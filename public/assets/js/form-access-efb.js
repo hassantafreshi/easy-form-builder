@@ -70,16 +70,28 @@
       const first = form.querySelector('.efb-acc-input');
       if (first) first.focus();
     }
+    // S28: back to the same page; a payer's return (efb_pay, taken out of the address by the payment script) goes with it.
+    function again() {
+      const q = card.dataset.ret || '';
+      if (q) {
+        try {
+          const u = new URL(location.href);
+          new URLSearchParams(q).forEach((v, k) => u.searchParams.set(k, v));
+          if (u.toString() !== location.href) { location.replace(u.toString()); return; }
+        } catch (e) { /* reload below */ }
+      }
+      location.reload();
+    }
     async function send(step, input) {
       busy(true);
       let res;
       try { res = await post('unlock', { form_id: fid, step: step, input: input }); } catch (e) { res = null; }
       const d = res && res.data;
-      if (d && d.ok) { location.reload(); return; }
+      if (d && d.ok) { again(); return; }
       busy(false);
-      if (d && (d.final || d.code === 'efb_access_next')) { location.reload(); return; }
+      if (d && (d.final || d.code === 'efb_access_next')) { again(); return; }
       // The provider went back to another step (a code that ended, "already answered"): the message survives the reload.
-      if (d && d.step && d.step !== (form.dataset.step || '')) { try { sessionStorage.setItem('efb_acc_msg_' + fid, d.message || ''); } catch (e) {} location.reload(); return; }
+      if (d && d.step && d.step !== (form.dataset.step || '')) { try { sessionStorage.setItem('efb_acc_msg_' + fid, d.message || ''); } catch (e) {} again(); return; }
       showErr(d && d.message);
     }
     form.addEventListener('submit', (e) => {

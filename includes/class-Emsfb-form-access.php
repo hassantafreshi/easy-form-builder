@@ -529,6 +529,21 @@ class Form_Access {
 		return function_exists('esc_attr') ? esc_attr((string) $s) : htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 	}
 
+	/**
+	 * S28: a payer back from the provider (?efb_pay=&efb_ps=) on a locked form keeps that return through the unlock: the
+	 * payment script takes it out of the address at once, so the card carries it and form-access-efb.js puts it back
+	 * on the reload. Only the signed return's own shapes (the status is asked again with its signature).
+	 */
+	private static function pay_return_attr() {
+		$g = function ($k) { return isset($_GET[$k]) && is_string($_GET[$k]) ? (string) wp_unslash($_GET[$k]) : ''; }; // phpcs:ignore WordPress.Security.NonceVerification -- read-only, checked shapes
+		$uid = $g('efb_pay');
+		$sig = $g('efb_ps');
+		if (!preg_match('/^[0-9A-Za-z]{22}$/D', $uid) || !preg_match('/^[0-9a-f]{32}$/D', $sig)) return '';
+		$q = array('efb_pay' => $uid, 'efb_ps' => $sig);
+		if ($g('efb_pc') === '1') $q['efb_pc'] = '1';
+		return ' data-ret="' . self::a(http_build_query($q)) . '"';
+	}
+
 	/** The lock screen of the first unsatisfied provider (Form_Gate::render_gate); its own form, no answers of the form. */
 	public static function screen_html($s0, $fid, array $pend) {
 		$fid = (int) $fid;
@@ -536,7 +551,7 @@ class Form_Access {
 		$p = $pend['provider'];
 		$sc = $p ? $p->screen(Form_Gate::row0($s0), $fid, $pend['pending']) : array('title' => $t['accUnavailable'], 'text' => '', 'icon' => 'bi-lock-fill', 'fields' => array(), 'step' => 'missing', 'final' => true);
 		$id = 'efb-acc-' . $fid;
-		$h = '<div class="efb efb-acc-card efb-gate-card my-4 p-4" id="' . $id . '" data-formid="' . $fid . '" data-provider="' . self::a($pend['id']) . '" data-scope="' . self::a($pend['scope']) . '" data-step="' . self::a($sc['step'] ?? '') . '" role="region" aria-labelledby="' . $id . '-t">';
+		$h = '<div class="efb efb-acc-card efb-gate-card my-4 p-4" id="' . $id . '" data-formid="' . $fid . '" data-provider="' . self::a($pend['id']) . '" data-scope="' . self::a($pend['scope']) . '" data-step="' . self::a($sc['step'] ?? '') . '"' . self::pay_return_attr() . ' role="region" aria-labelledby="' . $id . '-t">';
 		$h .= '<div class="efb efb-gate-icon ' . self::a(preg_match('/^bi-[a-z0-9-]+$/', $sc['icon'] ?? '') ? $sc['icon'] : 'bi-lock-fill') . ' display-4 mb-2 text-center" aria-hidden="true"></div>';
 		$h .= '<h2 class="efb efb-acc-title fs-4 text-center mb-2" id="' . $id . '-t" dir="auto">' . self::e($sc['title'] ?? '') . '</h2>';
 		if (($sc['text'] ?? '') !== '') $h .= '<p class="efb efb-acc-text text-center mb-3" dir="auto" style="white-space:pre-line">' . self::e($sc['text']) . '</p>';
