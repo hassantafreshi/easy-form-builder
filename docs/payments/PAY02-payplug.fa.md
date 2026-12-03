@@ -346,3 +346,7 @@ Core rule (unchanged, gateway-neutral): the payer e-mail is the field chosen in 
 person who fills in the form is the one who pays, and that field is where the form's own confirmation
 goes. New: the add-ons no longer fall back to *another* e-mail field of the form ("the first e-mail
 answered"), which may hold somebody else's address (a friend, a colleague).
+
+## فاز ۲: پرداخت دوره‌ای (P2-PAY-B، ۲۰۲۶-۱۲-۰۳)
+
+وضعیت: **ساخته نشد** (`supports.recurring` = `false`). PayPlug موتور اشتراک ندارد؛ فقط کارت ذخیره (`save_card=true`) و پرداخت بعدی با `payment_method` = شناسهٔ کارت و `initiator`، و این ویژگی فقط برای حساب‌های PayPlug Pro است (https://docs.payplug.com/guide-savecard-en.html). یعنی `mit`: EFB باید خودش زمان‌بندی و برداشت کند، با SCA/PSD2 (معافیت MIT پس از پرداخت اول با 3DS). پیشنهاد، خطرها، سیاست تلاش دوباره، ایمیل‌ها و برآورد: PAY00 §۲۶.۸. فرم دوره‌ای با این درگاه در سازنده `pay_recurring_unsupported` می‌گیرد و هرگز یک‌باره برداشت نمی‌شود.

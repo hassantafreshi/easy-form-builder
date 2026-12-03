@@ -176,7 +176,7 @@ public function parse_webhook( \WP_REST_Request $r, Settings $s ): ?Webhook_Even
 
 ## ۱۱. دوره‌ای
 
-ماژول Subscriptions Paymob `native` است؛ ولی API دقیق ساخت پلن و اشتراک در این پژوهش خوانده نشد → فاز ۱b پس از مطالعهٔ بخش Subscriptions (پرسش باز ۴).
+ماژول Subscriptions Paymob `native` است؛ ولی API دقیق ساخت پلن و اشتراک در این پژوهش خوانده نشد → فاز ۲ هم ساخته نشد؛ دلیل در بخش «فاز ۲: پرداخت دوره‌ای» در پایان.
 
 ## ۱۲. امنیت
 
@@ -318,3 +318,7 @@ goes. New: the add-ons no longer fall back to *another* e-mail field of the form
 answered"), which may hold somebody else's address (a friend, a colleague).
 
 Tests: `test-addon-paymob-errors.php` (10).
+
+## فاز ۲: پرداخت دوره‌ای (P2-PAY-B، ۲۰۲۶-۱۲-۰۳)
+
+وضعیت: **ساخته نشد** (`supports.recurring` = `false`؛ §۱۱ به‌روز). Paymob ماژول Subscriptions دارد (Paymob پرداخت‌های بعدی را انجام می‌دهد، پس `native`)، ولی: plan باید پیش از پرداخت ساخته شود (`frequency` با بازه‌های هفتگی، دوهفتگی، ماهانه، فصلی، شش‌ماهه و سالانه؛ روزانه ندارد)، اشتراک یک integration جدای Online 3DS می‌خواهد و دورهٔ آزمایشی یک integration دیگر که فقط پشتیبانی می‌دهد (https://developers.paymob.com/paymob-docs/developers/subscription/create-subscription-plan ، https://developers.paymob.com/paymob-docs/developers/subscription/create-subscription). بدون حساب آزمایشی با این integrationها شکل دقیق درخواست و webhook تمدید تأیید نشد، پس درگاه جعلی قابل اعتماد نمی‌شد. پیشنهاد پیش‌فرض: پس از گرفتن integrationها از Paymob، `native` با plan برای هر (مبلغ، بازه) مثل PayPal.

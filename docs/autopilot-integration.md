@@ -786,6 +786,10 @@ only on test sites (registered by the e2e mu-plugin).
   `setting:pay_tax_fees` (Free Plus, `pay_tax_rate|mode|label`, `pay_fee_fixed|pct|label`),
   `setting:pay_receipts` (Free Plus, `pay_receipt*`), `setting:pay_csv` (Free Plus, site scope:
   the Payments CSV export; no form key),
+  `setting:pay_recurring` (Pro, P2-PAY-B: row 0 `paymentmethod` = `day|week|month|year`, `pay_recur_count`,
+  `pay_trial_days`, `pay_setup_fee`, `pay_recur_coupon`; offer only the intervals in
+  `payment_gateways.<slug>.supports.recurring === 'native'` and the builder's check `pay_recurring_unsupported`;
+  an agent never cancels a subscription),
   `addon:AdnMOL` … `addon:AdnXND` (Free Plus). New top-level `payment_gateways.<slug>` =
   `{addon, installed, label, configured:{test,live}, mode, currencies, countries, methods, supports,
   field_schema, defaults}` (`methods` entries are `[id, label]` or `[id, label, {logo, currencies,
@@ -2212,7 +2216,9 @@ Owner rule: payment gateways are always add-ons. What an integration reads and d
   `POST …/run` (one batch of 20), `POST …/rollback {form_id}`, `POST …/rollback-all` (every moved form; `{done, failed:
   {form_id: code}, status}`, 207 when some failed), `POST …/migrate {form_id}`. Statuses: `pending`,
   `migrated`, `rolled_back`, `waiting_addon`, `waiting_keys`, `recurring`, `gateway_unsupported`, `several_gateways`,
-  `amount_differs`, `not_ready`, `failed`. A rollback (QA3-003, 2026-11-25) undoes only the move: edits made since are
+  `amount_differs`, `not_ready`, `failed`. Since P2-PAY-B a Stripe/PayPal subscription form moves too (same interval): `not_ready` with reason
+  `pay_recurring_plan` until the site is Pro, `waiting_addon` (reason `recurring`) until the add-on runs that
+  interval; subscriptions the older field started stay on its Older payments screen. A rollback (QA3-003, 2026-11-25) undoes only the move: edits made since are
   kept (reason `edits_kept`); a moved field changed or removed since answers `409 field_changed`; each move refreshes
   the backup. Before going back to 4.3.1 or older, every moved form is moved back (Payments › Moved forms; the
   upgrader warns). An agent never moves or rolls back a form on its own: it reports the list and links to Settings ›

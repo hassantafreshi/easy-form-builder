@@ -574,6 +574,7 @@ public function handle_webhook( \WP_REST_Request $r ) {
 - `supports.recurring`: `native` (درگاه زمان‌بندی می‌کند: Mollie subscriptions، Paymob subscriptions، Xendit SUBSCRIPTION، Omise schedules) یا `mit` (درگاه فقط کارت ذخیره دارد و EFB باید هر دوره برداشت کند: Tap، PayTabs، Payplug). فاز ۱ فقط `native`؛ موتور `mit` (cron تمدید، تلاش دوباره، ایمیل کارت منقضی) فاز ۲ و نیاز به تصمیم مالک دارد (پرسش باز ۳).
 - تمدیدها از webhook درگاه ردیف `renewal` می‌سازند؛ اقدام‌های «پس از پرداخت» برای تمدید فقط اگر `pay_act_renewal=1` (پیش‌فرض: فقط ایمیل رسید به بازدیدکننده).
 - لغو اشتراک از صفحهٔ پرداخت‌ها (`Gateway::cancel()`)؛ لینک لغو برای بازدیدکننده فاز ۲.
+- **فاز ۲ ساخته شد (P2-PAY-B):** §۲۶ (`native` برای Stripe، PayPal و Mollie؛ پیشنهاد `mit` در §۲۶.۸).
 
 ## ۱۲. رسید و ایمیل
 
@@ -902,6 +903,7 @@ public function handle_webhook( \WP_REST_Request $r ) {
   5. **جمع کل** = پایه + مالیات افزوده + کارمزد. سپس حداقل/حداکثر درگاه روی جمع کل.
 - کلیدهای ردیف ۰ (هر فرم، نه هر فیلد، تا در فرم چند درگاهی یکی باشد): `pay_tax_rate` (۰ تا ۱۰۰، سه رقم اعشار)، `pay_tax_mode` (`''` = افزوده، `inclusive`)، `pay_tax_label` (۶۰ نویسه)، `pay_fee_fixed` (واحد اصلی ارز)، `pay_fee_pct` (۰ تا ۲۰، دو رقم)، `pay_fee_label`. همه در `Field::sanitize_key()` و همزاد JS، و در `sanitize_obj_msg_efb()` پاک‌سازی می‌شوند.
 - `Pricing::adjust()` و همزاد `adjust()` در `payment-core-efb.js` (بردارهای مشترک). کوپن از `$ctx['coupon']` می‌آید تا `Pricing` خالص بماند؛ کوپنی که همهٔ مبلغ را بپوشاند `coupon_covers_all` است (درگاه صفر را نمی‌گیرد؛ پرسش باز ۱ همین بخش).
+- **گام درگاه (P2 review R0):** ارزی که درگاه فقط با واحد کامل می‌پذیرد (افزونه با فیلتر `efb_currency_charge_exponent($e, $iso, $gateway)` اعلام می‌کند: PayPal برای HUF و TWD، Xendit برای IDR) گام `Currency::step()` = ۱۰^(نما − نمای درگاه) دارد. تخفیف، مالیات افزوده و کارمزد هر کدام به این گام گرد می‌شوند (`Pricing::snap()`، نیم به بالا؛ همزاد JS با `ctx.steps` از `efb_pay_vars.gateways[slug].steps`). نمای ذخیرهٔ مبلغ عوض نشد تا ردیف‌های قدیمی درست بمانند. قیمت کسری خود مالک (مثل ۹۹۹٫۵۰ فورینت) در PayPal پیش از ذخیره با `amount_not_whole` رد و به مالک هشدار داده می‌شود.
 - quote کلیدهای تازه فقط وقتی لازم است می‌گیرد (`tax_rate`، `tax_mode`، `tax_label`، `fee_label`، `coupon:{code, kind, pct?}`)، پس hash فرم‌های قدیمی عوض نمی‌شود.
 - ساخته‌نشده و دلیل: `pay_qty` (تعداد کنار گزینه) و `tax_exempt` روی گزینه — بیرون از دامنهٔ این بسته؛ در ماتریس تست «تعداد» با شمار اقلام نمایش داده شده است. `pay_fee_mode` (اختیاری برای کمک مالی) هم ساخته نشد؛ برای EUR/GBP و ارزهای EEA در سازنده هشدار PSD2 نمایش داده می‌شود.
 
@@ -913,6 +915,7 @@ public function handle_webhook( \WP_REST_Request $r ) {
 - **بازدیدکننده:** کادر کد با دکمهٔ «اعمال» / «حذف»، پیام درون‌خطی با `role="status"` (مثلاً «این کد منقضی شده است»)، و ردیف «تخفیف (کد)» در خلاصه. `POST payments/coupon {form_id, code}` (nonce، ۱۰ بار در دقیقه برای هر بازدیدکننده) فقط می‌گوید کد چه می‌دهد؛ چیزی نگه داشته یا شمرده نمی‌شود.
 - **سرور منبع حقیقت است:** `payments/quote` و `payments/create` کد را از `pay.coupon_code` می‌خوانند (`Frontend::pay_extras()` روی `rest_request_before_callbacks`، تا کلاس عمومی تغییر نکند)، `Coupons::check()` دوباره بررسی می‌کند و `Pricing` با آن قیمت می‌دهد. پاسخ برای «ناشناخته»، «غیرفعال» و «برای فرم دیگر» یکی است (`coupon_invalid`).
 - **شمارش:** پیش از ذخیرهٔ پاسخ یک استفاده با `UPDATE … SET held = held + 1 WHERE … (max_uses = 0 OR used + held < max_uses)` اتمی نگه داشته می‌شود (رقابت دو پرداخت هم‌زمان). روی `efb_payment_status_changed`: `paid` → `used+1` و `held−1`؛ `failed/canceled/expired` → `held−1`؛ `refunded` کامل → `used−1`. هر گام یک‌بار برای هر پرداخت (`Store::claim_event('coupon', …)`). شکست شروع (`start()` که اکشن را صدا نمی‌زند) نگه‌داشت را صریحاً آزاد می‌کند. «تلاش دوباره» نگه‌داشت تلاش باز قبلی را به ارث می‌برد، یا اگر قبلی بسته شده نگه‌داشت تازه می‌گیرد (اگر کد تمام شده باشد `coupon_used_up`). پرداخت دیرهنگامِ پس از انقضا هم شمرده می‌شود (پول گرفته شده است)، حتی بالای حد.
+- **تغییر نام و حذف (P2 review R1، R2، R4):** کدی که استفاده شده یا نگه‌داشت باز دارد تغییر نام نمی‌دهد (`code_used`؛ فیلد کد فقط‌خواندنی) و تا پرداخت بازی دارد حذف نمی‌شود. سقف هر ایمیل پس از ذخیرهٔ ردیف تا شناسهٔ همین پرداخت دوباره شمرده می‌شود (دو ارسال هم‌زمان: دومی `coupon_email_used`). «تلاش دوباره»ای که ردیفش ذخیره نشود نگه‌داشت را پس می‌دهد (R3).
 - **خروجی‌ها:** ردیف پرداخت پاسخ `pay_subtotal`، `pay_coupon`، `pay_discount`، `pay_tax`، `pay_tax_mode`، `pay_tax_rate`، `pay_tax_label`، `pay_fee`، `pay_fee_label` می‌گیرد؛ نمایشگر پاسخ، ایمیل‌ها (برچسب‌ها)، رسید و CSV (پاسخ‌ها و پرداخت‌ها) آن‌ها را نشان می‌دهند.
 
 ### ۲۵.۳ رسید (§۱۲.۲)
@@ -928,7 +931,7 @@ public function handle_webhook( \WP_REST_Request $r ) {
 
 ### ۲۵.۵ CSV پرداخت‌ها
 
-- پیوند «Download CSV» کنار دکمهٔ فیلتر در فهرست «پرداخت‌ها» با همان فیلترها (`Store::search`، صفحه‌به‌صفحه، حداکثر ۲۰۰۰۰ ردیف؛ `Export` در `class-Emsfb-payment-admin-extra.php`). ۱۶ ستون: تاریخ، فرم، وضعیت، حالت، درگاه، مبلغ، ارز، بازپرداخت‌شده، کد تخفیف، تخفیف، مالیات، کارمزد، پرداخت‌کننده، شناسهٔ تراکنش، کد پیگیری، پیوند. با محافظ فرمول CSV، BOM و CRLF؛ nonce و مجوز و سطح بررسی می‌شود. «پیوند» صفحهٔ جزئیات پرداخت است، چون نشانی مدیریتی‌ای که یک پاسخ را باز کند وجود ندارد (پرسش باز ۴). خروجی «پاسخ‌ها» هم ستون‌های کد تخفیف، تخفیف، مالیات و کارمزد را دارد.
+- پیوند «Download CSV» کنار دکمهٔ فیلتر در فهرست «پرداخت‌ها» با همان فیلترها (`Store::search`، صفحه‌به‌صفحه، حداکثر ۲۰۰۰۰ ردیف؛ `Export` در `class-Emsfb-payment-admin-extra.php`). ۱۶ ستون: تاریخ، فرم، وضعیت، حالت، درگاه، مبلغ، ارز، بازپرداخت‌شده، کد تخفیف، تخفیف، مالیات، کارمزد، پرداخت‌کننده، شناسهٔ تراکنش، کد پیگیری، پیوند. با محافظ فرمول CSV، BOM و CRLF؛ nonce و مجوز و سطح بررسی می‌شود. «پیوند» صفحهٔ جزئیات پرداخت است، چون نشانی مدیریتی‌ای که یک پاسخ را باز کند وجود ندارد (پرسش باز ۴). خروجی «پاسخ‌ها» هم ستون‌های کد تخفیف، تخفیف، مالیات و کارمزد را دارد. مقدار فیلترها با `rawurlencode` در پیوند می‌روند (P2 review R5).
 
 ### ۲۵.۶ قیمت قدیمی (PAY-2، BUGS-FOUND ردیف‌های ۱۴۱ و ۱۴۲)
 
@@ -965,6 +968,89 @@ public function handle_webhook( \WP_REST_Request $r ) {
 3. `pay_qty`، `tax_exempt` روی گزینه و `pay_fee_mode` ساخته نشد. پیشنهاد پیش‌فرض: در بستهٔ بعدی، اگر مالک بخواهد.
 4. ستون «پیوند» CSV به صفحهٔ جزئیات پرداخت می‌رود (نشانی مدیریتی برای باز کردن یک پاسخ نیست). پیشنهاد پیش‌فرض: همین، تا نشانی یک پاسخ ساخته شود.
 5. Stripe و Xendit با کد تخفیف فقط جمع کل را می‌فرستند (سطر منفی نمی‌پذیرند). پیشنهاد پیش‌فرض: همین؛ ساختن coupon در Stripe برای هر پرداخت ارزش پیچیدگی‌اش را ندارد.
+
+## ۲۶. فاز ۲ (P2-PAY-B): پرداخت دوره‌ای
+
+وضعیت: **پیاده و تست شد** (P2-PAY-B، ۲۰۲۶-۱۲-۰۳). جای «فاز ۲» در §۱۱ را می‌گیرد. فقط `native`: درگاهی که خودش زمان‌بندی و برداشت می‌کند. موتور `mit` (EFB خودش هر دوره برداشت کند) ساخته نشد؛ پیشنهادش در §۲۶.۸ است.
+
+### ۲۶.۱ فرم و سازنده
+
+- کلیدهای ردیف ۰: `paymentmethod` (`charge` یا `day`/`week`/`month`/`year`، همان کلید قدیمی)، `pay_recur_count` (۰ یا خالی = تا لغو؛ ۲ تا ۱۰۰)، `pay_trial_days` (۰ تا ۳۶۵)، `pay_setup_fee` (واحد اصلی ارز)، `pay_recur_coupon` (`''` = کد تخفیف فقط روی پرداخت اول، `all` = روی همهٔ پرداخت‌ها). پاک‌سازی در `Field::sanitize_key()` و همزاد JS؛ `Field::recurring_of()` و `recurringOf()`.
+- سازنده: «نوع پرداخت» در پنل فیلد درگاه با فقط بازه‌هایی که درگاه می‌تواند (`recurring_options()`)؛ بازهٔ ناممکن «· در دسترس نیست» و بررسی قرمز `pay_recurring_unsupported` با دلیل (بازه، دورهٔ آزمایشی، هزینهٔ راه‌اندازی، کد روی همه، تعداد). بدون Pro: یادداشت و دکمهٔ «See options» که پنجرهٔ ارتقای F18 را برای `setting:pay_recurring` باز می‌کند؛ فرم دوره‌ای بدون Pro آماده نیست (`pay_recurring_plan`، خطا).
+- بازدیدکننده: خلاصه «امروز» و «سپس X هر ماه» (با `<bdi>`)، تعداد پرداخت‌ها و پایان دورهٔ آزمایشی؛ پیام تشکر و رسید همان.
+
+### ۲۶.۲ قرارداد درگاه (اختیاری؛ همه با `method_exists`)
+
+- `supports()['recurring']` = `'native'`.
+- `recurring_options(Settings)` → `{intervals[], trial, setup_fee, coupon_every, zero_first, count: 'native'|'efb', max_count, portal}`.
+- `create()` با `Checkout_Context::$recurring` (بازه، تعداد، روزهای آزمایشی، `renewal_minor`، `setup_fee_minor`، برچسب): درگاهی که اشتراک را همان‌جا می‌سازد `Create_Result::$sub_ref` را برمی‌گرداند (Stripe، PayPal).
+- `start_subscription(Payment, Settings, Checkout_Context)`: برای درگاهی که اول فقط پرداخت می‌گیرد و پس از `paid` اشتراک می‌سازد (Mollie). شکست → وضعیت `failed` و ایمیل `start_failed` به پرداخت‌کننده و مالک (پول اول گرفته شده است؛ مالک بازپرداخت را تصمیم می‌گیرد).
+- `fetch_subscription(Payment, Settings)` → `Subscription_State::of(status, next_at, charges[], customer_ref)` یا `error`/`mismatch`؛ هر charge = `{ref, status, amount_minor, currency, paid_at, first, refunded_minor}`.
+- `cancel_subscription(Payment, Settings, $at_period_end)`، `manage_url(Payment, Settings, $return_url)` (پورتال درگاه؛ `''` = ندارد)، `webhook_sub_ref(Webhook_Event, Settings)` (برای webhookی که فقط شناسهٔ اشتراک دارد).
+- `Webhook_Event::$sub_ref` و `Remote_State::$sub_ref`/`$customer_ref`.
+
+### ۲۶.۳ قیمت‌گذاری (`Pricing::recurring_quote()` و همزاد `recurringQuote()`)
+
+- یک دوره = جمع اقلام فرم. **تمدید** = دوره − تخفیف (فقط اگر کد روی همه) + مالیات افزوده؛ کارمزد ندارد.
+- **امروز** = (آزمایشی ? ۰ : یک دوره) + هزینهٔ راه‌اندازی − تخفیف + مالیات + کارمزد. کد فقط‌اول روی دورهٔ آزمایشیِ بی‌مبلغ رد می‌شود (`coupon_trial`). حداقل/حداکثر درگاه روی هر دو مبلغ (امروز صفر مجاز است اگر `zero_first`).
+- quote کلید `recurring` می‌گیرد: `interval`، `count`، `trial_days`، `coupon_mode`، `setup_fee_minor`، `period_subtotal_minor`، `period_items`، `renewal_minor`، `renewal_discount_minor`، `renewal_tax_minor`، `renewal_tax_inclusive_minor`، `first_period_minor`.
+- **شمار پرداخت‌ها** = (آزمایشی ? ۰ : ۱) + تمدیدهای پرداخت‌شده. درگاه با `count: 'native'` خودش می‌شمارد (PayPal `total_cycles`، Mollie `times`)؛ وگرنه هسته پس از آخرین پرداخت لغو در پایان دوره می‌خواهد و وضعیت «completed» است.
+
+### ۲۶.۴ چرخهٔ عمر (`Payments\Subscriptions`)
+
+- پرداخت اول ردیف `kind = subscription`؛ هر تمدید ردیف `kind = renewal` با `parent_id`. کلید تلاش تمدید از مرجع charge ساخته می‌شود (UUID)، پس UNIQUE (form_id, attempt_key) ثبت دوباره را ناممکن می‌کند. `failed → paid` (تلاش دوبارهٔ درگاه) مجاز است.
+- وضعیت‌ها (`next_json.sub`): `pending`، `trialing`، `active`، `past_due`، `canceled`، `completed`، `failed`. هر webhook فقط `sync()` را صدا می‌زند که کل اشتراک را دوباره از درگاه می‌خواند؛ webhook تکراری، دیر یا نامرتب چیزی را عقب نمی‌برد. مسیریابی webhook: `gateway_ref`، سپس `efb_uid` امضاشده، سپس `sub_ref` رویداد یا `webhook_sub_ref()`، سپس `gateway_sub_ref` ردیف اشتراک یا تمدید.
+- بررسی روزانه (`emsfb_daily_maintenance`): حداکثر ۲۵ اشتراک باز، هر کدام حداکثر یک بار در ۲۰ ساعت (لغو از داشبورد درگاه بی webhook هم دیده می‌شود).
+- لغو: مالک از جزئیات پرداخت (فوری)، پرداخت‌کننده از صفحهٔ امضاشدهٔ پیوند رسید (در پایان دوره) یا پورتال درگاه اگر `portal`.
+- ایمیل‌ها (یک بار برای هر رویداد، `Store::claim_event('submail', …)`، به زبان پرداخت): تمدید ناموفق (با دکمهٔ «Manage your subscription»)، لغو، پایان (completed)، شروع ناموفق؛ مالک هم یک ایمیل کوتاه می‌گیرد (جز لغوی که خودش کرده). رسید هر تمدید پرداخت‌شده همان رسید §۲۵.۳.
+- مدیر: ستون «اشتراک» در فهرست پرداخت‌ها و فیلتر، کادر اشتراک در جزئیات (وضعیت، پرداخت بعدی، تمدیدها، لغو)، ستون‌های پاسخ و CSV.
+
+### ۲۶.۵ درگاه‌ها
+
+| درگاه | وضعیت | چگونه | مستند |
+|---|---|---|---|
+| Stripe (افزونهٔ stripe) | `native` | Checkout `mode=subscription`؛ آزمایشی `trial_period_days`؛ مازاد پرداخت اول یک سطر یک‌باره، کمبود (کد فقط‌اول) coupon یک‌بارمصرف؛ invoiceها charge؛ پورتال مشتری | https://docs.stripe.com/payments/checkout/build-subscriptions ، https://docs.stripe.com/billing/subscriptions/webhooks |
+| PayPal (افزونهٔ paypal) | `native` | محصول و plan (کش)، `POST /v1/billing/subscriptions`؛ TRIAL رایگان یا تخفیف‌دار، REGULAR با `total_cycles`، `setup_fee`؛ تراکنش‌ها charge؛ بدون پورتال | https://developer.paypal.com/docs/api/subscriptions/v1/ |
+| Mollie | `native` | مشتری، پرداخت `sequenceType=first` (روش‌هایی که mandate می‌سازند؛ مبلغ صفر فقط کارت و PayPal)، پس از `paid` اشتراک با `mandateId`، `times`، `startDate`؛ بدون پورتال | https://docs.mollie.com/docs/recurring-payments ، https://docs.mollie.com/reference/create-subscription |
+| Xendit | نه (این بسته) | اشتراک تازه (`session_type: SUBSCRIPTION` و `/recurring/plans` با `api-version` تازه) در میانهٔ مهاجرت از نسخهٔ قدیمی است و راهنمای مهاجرت دربارهٔ endpoint و نسخه با مرجع یکی نیست؛ بی حساب آزمایشی نمی‌شد درست ساخت | https://docs.xendit.co/docs/migrate-from-legacy-subscriptions-to-new-subscriptions ، https://docs.xendit.co/apidocs/create-session |
+| Omise | نه | Schedules API کارت را زمان‌بندی می‌کند، ولی افزونهٔ Omise فقط PromptPay دارد (QR، بی کارت و بی customer)؛ دوره‌ای یعنی اول جریان کارت (Omise.js، توکن، customer) | https://docs.omise.co/schedules-api |
+| Paymob | نه | Subscriptions یک integration 3DS جدا می‌خواهد (آزمایشی یک integration دیگر از پشتیبانی)، plan برای هر مبلغ و بازه‌های محدود (هفتگی تا سالانه، بی روزانه)؛ بدون حساب نمی‌شد درست تأیید کرد | https://developers.paymob.com/paymob-docs/developers/subscription/create-subscription-plan |
+| Tap، PayTabs، PayPlug | نه (`mit`) | فقط کارت ذخیره و برداشت به ابتکار فروشنده؛ §۲۶.۸ | |
+| ZarinPal/Persia Pay، offline | نه | درگاه اشتراک یا کارت ذخیره ندارد؛ offline درگاه نیست | |
+
+نسخه‌ها: Mollie ۱٫۲٫۰؛ Stripe و PayPal ثابت نسخهٔ جدا ندارند (§۲۵.۷). هر سه با `class_exists(Subscription_State)` روی هستهٔ قدیمی‌تر `recurring = false` می‌گویند و یک‌باره می‌مانند، پس حداقل نسخهٔ هسته عوض نشد؛ دوره‌ای هستهٔ پس از 4.3.2 را می‌خواهد.
+
+### ۲۶.۶ فرم‌های اشتراکی قدیمی (BUGS-FOUND ردیف ۵۸۲)
+
+- فرم Stripe/PayPal قدیمی با `paymentmethod` = `day`/`week`/`month`/`year` حالا منتقل می‌شود اگر درگاه تازه آن بازه را بتواند و سایت Pro باشد (وگرنه `not_ready`/`pay_recurring_plan` یا `waiting_addon`، و دوباره بررسی می‌شود). بازه حفظ می‌شود؛ ورودی‌های `recurring` که 4.3.2 ثبت کرده بود دوباره بررسی می‌شوند (`Legacy_Migration::is_final()`). بازگشت بایت‌به‌بایت.
+- Persia Pay دوره‌ای و مقدار ناشناخته (مثل `subscription`) `recurring` نهایی می‌ماند. Persia Pay با زیردرگاه غیر زرین‌پال (مثلاً `payping`) `gateway_unsupported` نهایی است: افزونه فقط زرین‌پال را پیاده کرده، پس نه منتقل‌شدنی است نه دوره‌ای.
+- **اشتراک‌هایی که کد قدیمی ساخته بود وارد ردیف‌های تازه نمی‌شوند**: شناسهٔ پرداخت (`efb_uid`) ندارند، به ردیف پاسخ با شناسه گره نخورده‌اند و کد قدیمی هرگز تمدیدشان را ثبت نمی‌کرد (webhook نداشت). پس کنترل‌کنندهٔ قدیمی فقط برای همین اشتراک‌ها می‌ماند: صفحه‌های «Older Stripe payments» و «Older PayPal payments» (تا وقتی `emsfb_pay_` ردیف آن درگاه را دارد) فهرست، جزئیات و لغو (PayPal: تعلیق، ادامه و خواندن زنده) را با کلیدهای خود افزونه انجام می‌دهند؛ انتقال کلیدها را کپی می‌کند و پاک نمی‌کند. تمدیدها همچنان در داشبورد Stripe/PayPal دیده می‌شوند. webhook چنین اشتراکی در endpoint تازه ۲۰۰ می‌گیرد و چیزی را تغییر نمی‌دهد. تست: `test-payout-migration.php` بخش K.
+
+### ۲۶.۷ سطح نسخه
+
+`setting:pay_recurring` = `pro` (کلیدهای فرم بالا، برچسب `upgFtrPayRecurring`)؛ پس از کاهش پلن، فرم دوره‌ای پرداخت تازه نمی‌گیرد (`pay_recurring_plan`) ولی اشتراک‌های موجود ادامه دارند و لغو ممکن است.
+
+### ۲۶.۸ پیشنهاد `mit` برای Tap، PayTabs و PayPlug (ساخته نشد؛ تصمیم مالک)
+
+- **مستند:** Tap: Save Card با فعال‌سازی مدیر حساب، توکن از کارت ذخیره و charge با `customer_initiated=false` و payment agreement (https://developers.tap.company/docs/recurring-payments). PayTabs: پرداخت اول `tokenise`، بعدی `tran_class=recurring` با `token` و `tran_ref` اول، با فعال‌سازی پشتیبانی (https://docs.paytabs.com/PT2-API-Endpoints/Token-Based-Transactions/Step-2-Using-Token/Token-Based-Transactions-Recurring). PayPlug: `save_card=true` سپس پرداخت با `payment_method` = کارت ذخیره و `initiator`؛ ویژگی حساب‌های PayPlug Pro (https://docs.payplug.com/guide-savecard-en.html).
+- **طرح:** درگاه `recurring = 'mit'` و `charge_saved(Payment, Settings, $token, $amount_minor, $idem)`؛ cron ساعتی هسته اشتراک‌های سررسید را با قفل ردیف (`claim_event('mit', sub|period)`) برداشت می‌کند؛ توکن رمزشده (`Secrets`) روی ردیف اشتراک، هرگز در مرورگر یا لاگ.
+- **تلاش دوباره:** روز ۱، ۳، ۵، ۷ پس از سررسید (۴ تلاش)، سپس `past_due` → `canceled` در روز ۸؛ هر تلاش کلید idempotency جدا؛ کد ردی که «دوباره نکن» است (کارت دزدی، بسته) فوراً متوقف می‌کند.
+- **ایمیل‌ها:** یادآوری ۳ روز پیش از تمدید سالانه (قانون برخی کشورها)، تمدید ناموفق با پیوند به‌روزرسانی کارت (پرداخت CIT تازه با ۳DS)، کارت رو به انقضا (۳۰ روز پیش)، لغو.
+- **خطرها:** مسئولیت زمان‌بندی، تکرار برداشت و اختلاف ساعت با ما؛ SCA/PSD2 برای PayPlug (معافیت MIT پس از پرداخت اول با ۳DS)؛ قوانین کارت شبکه (CIT/MIT و نشانهٔ شبکه)؛ وردپرس بی cron واقعی (WP-Cron فقط با بازدید) → دیرکرد؛ فعال‌سازی حساب نزد هر درگاه.
+- **برآورد:** هسته (cron، قفل، تلاش دوباره، ایمیل‌ها، صفحهٔ به‌روزرسانی کارت) حدود ۴ تا ۵ روز؛ هر درگاه ۱٫۵ تا ۲ روز با درگاه جعلی و تست؛ آزمایش با حساب واقعی جدا.
+
+### ۲۶.۹ تست
+
+- واحد: `tests/test-pay-recurring.php` (کلیدها، quote، create، چرخهٔ عمر با درگاه آزمایشی)، `tests/test-pay-recurring-matrix.js` (۹۶۰ ترکیب ارز × بازه × تعداد × آزمایشی × راه‌اندازی × کد × مالیات × کارمزد: مرورگر = سرور = پرداخت ذخیره‌شده = درخواست درگاه)، `tests/test-addon-recurring.php` (Stripe، PayPal، Mollie روی API جعلی هر درگاه که قواعد مستند را بررسی می‌کند: ماتریس، شکل درخواست، چرخهٔ عمر، webhook تکراری/دیر/جعلی، لغو سه‌گانه، تعداد)، `tests/test-payout-migration.php` (E و K)، `tests/test-pay-capabilities.php`، `tests/test-pay-access-id.php`.
+- e2e: `tests/e2e-wp/scenario-pay-b.js` (سازنده و بازه‌های درگاه، خلاصه و پرداخت، تمدید با webhook و تکرار آن، تمدید ناموفق، کادر اشتراک و فیلتر، لغو مالک و لغو از سوی درگاه، access_id؛ axe و تصویرها fa_IR 375، ar 375، en 1280). لغو پرداخت‌کننده در تست‌های واحد..
+
+### ۲۶.۱۰ پرسش‌های باز
+
+1. `mit` برای Tap/PayTabs/PayPlug (§۲۶.۸). پیشنهاد پیش‌فرض: نه در 4.4؛ اگر مالک بخواهد، یک درگاه اول (پیشنهاد: PayTabs، چون توکن و `tran_class=recurring` در API عمومی مستند است) با همین طرح.
+2. Xendit، Paymob، Omise: پیشنهاد پیش‌فرض: Xendit پس از پایدار شدن اشتراک تازه با حساب آزمایشی؛ Paymob با integration جدا از پشتیبانی؛ Omise فقط اگر جریان کارت اضافه شود.
+3. اشتراک‌های قدیمی وارد ردیف‌های تازه نمی‌شوند (§۲۶.۶). پیشنهاد پیش‌فرض: همین؛ تا 5.0 صفحه‌های قدیمی می‌مانند و پیش از حذف قرارداد قدیمی، مالک دربارهٔ اشتراک‌های هنوز فعال (پیام به مالک سایت) تصمیم می‌گیرد.
+4. شروع ناموفق اشتراک Mollie پس از پرداخت اول: بازپرداخت خودکار نیست. پیشنهاد پیش‌فرض: همین (مالک ایمیل می‌گیرد و از صفحهٔ پرداخت بازپرداخت می‌کند).
+5. پورتال Stripe فقط وقتی در داشبورد Stripe پیکربندی شده؛ وگرنه صفحهٔ لغو EFB. پیشنهاد پیش‌فرض: همین.
 
 ## پیوست: آنچه پیاده شد (۲۰۲۶-۱۱-۱۲)
 

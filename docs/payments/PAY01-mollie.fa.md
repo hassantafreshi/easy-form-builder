@@ -322,7 +322,7 @@ public function fetch( Payment $p, Settings $s ): Remote_State {
 - فایل‌های تغییرکرده: gateway (`refund()`، `cancel()`).
 - تست‌ها: `test-addon-mollie-refund-settings.php` (جزئی، کامل، `Idempotency-Key` = `emsfb_pmt_rfd_.idem_key`، تلاش دوباره همان بازپرداخت، ۴۲۲، وضعیت failed، JPY)؛ بازپرداخت کامل در سناریوی `mollie`.
 - وضعیت ترجمه: همان بالا.
-- مورد باز: **دوره‌ای پیاده نشد** (`supports.recurring = false`؛ PAY00 فاز ۱ دوره‌ای ندارد).
+- مورد باز: **دوره‌ای پیاده نشد** (`supports.recurring = false`؛ PAY00 فاز ۱ دوره‌ای ندارد). → در فاز ۲ ساخته شد (بخش «فاز ۲: پرداخت دوره‌ای» در پایان).
 - اقدام بعدی: دوره‌ای (customers، mandate، subscriptions) در فاز ۱b.
 
 ### E. ترجمه و zip
@@ -385,3 +385,15 @@ goes. New: the add-ons no longer fall back to *another* e-mail field of the form
 answered"), which may hold somebody else's address (a friend, a colleague).
 
 Tests: `test-addon-mollie-errors.php` (17; methods without order lines, the optional option, bank transfer e-mail, iDEAL without billing address).
+
+## فاز ۲: پرداخت دوره‌ای (P2-PAY-B، ۲۰۲۶-۱۲-۰۳)
+
+وضعیت: **ساخته و تست شد** (`supports.recurring = 'native'`؛ افزونه ۱٫۲٫۰؛ طرح هسته در PAY00 §۲۶). جای §۷.۴ و مورد باز «دوره‌ای پیاده نشد» را می‌گیرد.
+
+- **مستند:** https://docs.mollie.com/docs/recurring-payments ، https://docs.mollie.com/reference/create-customer ، https://docs.mollie.com/reference/create-subscription ، https://docs.mollie.com/reference/list-subscription-payments ، https://docs.mollie.com/reference/cancel-subscription
+- **پرداخت اول:** `POST /v2/customers` (Idempotency-Key `uid|customer`)، سپس پرداخت با `customerId` و `sequenceType=first`. روش‌ها فقط آن‌هایی که mandate می‌سازند: `creditcard`، `paypal`، `ideal`، `bancontact`، `belfius`، `kbc`، `eps`، `sofort`، `trustly`، `mybank` (پرداخت مستقیم بانکی بعدی‌ها SEPA Direct Debit است). پرداخت اول صفر (دورهٔ آزمایشی بی هزینهٔ راه‌اندازی) فقط `creditcard` و `paypal`. دوره‌ای بدون `lines`.
+- **ساخت اشتراک** (`start_subscription()` پس از `paid`): پرداخت دوباره خوانده می‌شود (uid، `paid`، حالت، `customerId`، `mandateId`)، سپس `POST /v2/customers/{cst}/subscriptions` با `amount` = تمدید، `interval` (`1 day`، `1 week`، `1 month`، `12 months`)، `startDate` (یک دوره پس از امروز، یا پایان دورهٔ آزمایشی)، `times` = تعداد − (آزمایشی ? ۰ : ۱)، `description` یکتا (نام فرم – کد پیگیری)، `mandateId`، `metadata.efb_uid` و `webhookUrl` امضاشده؛ Idempotency-Key `uid|subscription`. مرجع ذخیره‌شده `cst_…:sub_…`.
+- **خواندن:** `GET …/subscriptions/{sub}` (شناسه، حالت، uid) و `GET …/subscriptions/{sub}/payments?limit=250` (هر پرداخت یک charge). `past_due` وقتی تازه‌ترین charge ناموفق است. `count` را Mollie می‌شمارد (`times`).
+- **webhook:** Mollie فقط `id` پرداخت می‌فرستد؛ پرداخت تمدید `subscriptionId` دارد. `webhook_sub_ref()` بدون فراخوانی شبکه، از `efb_uid` امضاشده در نشانی، `gateway_sub_ref` ردیف اشتراک را پیدا می‌کند؛ شناسهٔ بی‌امضا هیچ درخواستی به Mollie نمی‌فرستد.
+- **لغو:** `DELETE /v2/customers/{cst}/subscriptions/{sub}`؛ Mollie پورتال پرداخت‌کننده ندارد (لغو از صفحهٔ امضاشدهٔ EFB). لغو از داشبورد Mollie با بررسی روزانه دیده می‌شود.
+- **تست:** `tests/test-addon-recurring.php` (درگاه جعلی Mollie: mandate لازم، description یکتا، ارزهای بی اعشار، مبلغ صفر فقط برای first روی کارت/PayPal).

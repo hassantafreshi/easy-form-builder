@@ -188,7 +188,7 @@ public function parse_webhook( \WP_REST_Request $r, Settings $s ): ?Webhook_Even
 
 ## ۱۱. دوره‌ای
 
-Tap در مستندات عمومی موتور اشتراک ندارد؛ فقط ذخیرهٔ کارت (`save_card` + `customer.id`، و KFAST برای KNET) و charge به ابتکار فروشنده. پس `supports.recurring = 'mit'` و در فاز ۱ غیرفعال (PAY00 §۱۱، پرسش باز ۳ PAY00).
+Tap در مستندات عمومی موتور اشتراک ندارد؛ فقط ذخیرهٔ کارت (`save_card` + `customer.id`، و KFAST برای KNET) و charge به ابتکار فروشنده. پس `mit` لازم است؛ در فاز ۲ هم ساخته نشد (`supports.recurring = false`؛ پیشنهاد در PAY00 §۲۶.۸).
 
 ## ۱۲. امنیت
 
@@ -337,3 +337,7 @@ goes. New: the add-ons no longer fall back to *another* e-mail field of the form
 answered"), which may hold somebody else's address (a friend, a colleague).
 
 Tests: `test-addon-tappay-errors.php` (19: called without a payer e-mail, the add-on refuses before Tap and does not use another e-mail field).
+
+## فاز ۲: پرداخت دوره‌ای (P2-PAY-B، ۲۰۲۶-۱۲-۰۳)
+
+وضعیت: **ساخته نشد** (`supports.recurring` = `false`؛ §۱۱ به‌روز). Tap اشتراک زمان‌بندی‌شده ندارد؛ دوره‌ای در مستند Tap یعنی Save Card (با فعال‌سازی مدیر حساب) → Card ID، Customer ID و Payment Agreement ID، سپس توکن از کارت ذخیره و charge با `customer_initiated=false` (برای mada هم) (https://developers.tap.company/docs/recurring-payments ، https://developers.tap.company/docs/save-card-use-case-scenarios). یعنی `mit`؛ پیشنهاد و برآورد در PAY00 §۲۶.۸.

@@ -183,7 +183,7 @@ public function parse_return( array $post, Payment $p ): ?string {              
 
 ## ۱۱. دوره‌ای
 
-PayTabs توکن (`tokenise`) و `tran_class: recurring` دارد ولی زمان‌بندی را فروشنده انجام می‌دهد → `supports.recurring = 'mit'`؛ فاز ۲ (PAY00 §۱۱).
+PayTabs توکن (`tokenise`) و `tran_class: recurring` دارد ولی زمان‌بندی را فروشنده انجام می‌دهد → `mit`؛ فاز ۲ ساخته نشد (پیشنهاد در PAY00 §۲۶.۸).
 
 ## ۱۲. امنیت
 
@@ -327,3 +327,7 @@ goes. New: the add-ons no longer fall back to *another* e-mail field of the form
 answered"), which may hold somebody else's address (a friend, a colleague).
 
 Tests: `test-addon-paytabs-errors.php` (14); e2e scenario `paytabs` chooses the payer e-mail in the payment field.
+
+## فاز ۲: پرداخت دوره‌ای (P2-PAY-B، ۲۰۲۶-۱۲-۰۳)
+
+وضعیت: **ساخته نشد** (`supports.recurring` = `false`). PayTabs پرداخت اول با `tokenise` و پرداخت‌های بعدی `tran_type=sale`، `tran_class=recurring` با `token` و `tran_ref` اول دارد، ولی زمان‌بندی با فروشنده است و ویژگی باید از سوی پشتیبانی PayTabs روی پروفایل فعال شود (https://docs.paytabs.com/PT2-API-Endpoints/Token-Based-Transactions/Step-2-Using-Token/Token-Based-Transactions-Recurring ، https://docs.paytabs.com/PT2-API-Endpoints/Integration-Types-Manuals/Request-Response-Parameters/Request-Response-transaction-class). یعنی `mit`؛ پیشنهاد و برآورد در PAY00 §۲۶.۸.

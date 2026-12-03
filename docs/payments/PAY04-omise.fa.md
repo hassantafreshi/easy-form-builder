@@ -175,7 +175,7 @@ public function parse_webhook( \WP_REST_Request $r, Settings $s ): ?Webhook_Even
 
 ## ۱۰. دوره‌ای
 
-PromptPay دوره‌ای نیست. کارت با Schedules API (۱b یا فاز ۲): `supports.recurring = 'native'` فقط برای کارت.
+PromptPay دوره‌ای نیست. کارت با Schedules API ممکن است، ولی افزونه جریان کارت ندارد؛ فاز ۲ ساخته نشد (بخش «فاز ۲: پرداخت دوره‌ای» در پایان).
 
 ## ۱۱. امنیت
 
@@ -316,3 +316,7 @@ Omise: no payer requirement; `fetch()` gives the reason of an unpaid PromptPay c
 
 PromptPay is paid in the payer's banking app from the QR code; Omise sends nothing to the payer, the
 form's own confirmation does.
+
+## فاز ۲: پرداخت دوره‌ای (P2-PAY-B، ۲۰۲۶-۱۲-۰۳)
+
+وضعیت: **ساخته نشد** (`supports.recurring` = `false`؛ §۱۰ به‌روز). Omise با Schedules API کارت ذخیره‌شدهٔ یک customer را زمان‌بندی می‌کند (`every`/`period`/`start_date`/`end_date` و شیء `charge`؛ https://docs.omise.co/schedules-api)، پس برای کارت `native` ممکن است. ولی افزونهٔ Omise فقط PromptPay دارد (QR، بی کارت، بی customer) و PromptPay دوره‌ای نیست. دوره‌ای اول جریان کارت می‌خواهد (Omise.js در مرورگر، توکن، `POST /customers` با کارت، 3DS)، که بیرون از این بسته است. پیشنهاد پیش‌فرض: همراه جریان کارت Omise، با `Schedules` به‌عنوان `native` (شمارش با `end_date`).

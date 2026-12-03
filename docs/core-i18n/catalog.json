@@ -4,8 +4,8 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 4821,
-        "obsolete": 537
+        "active": 4918,
+        "obsolete": 534
     },
     "entries": [
         {
@@ -51,6 +51,21 @@
                 "addon:paypal"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%1$d of %2$d",
+            "context": null,
+            "plural": null,
+            "translators": "1: payments made so far, 2: number of payments in all",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -938,6 +953,21 @@
             "obsolete_since": "4.3.1"
         },
         {
+            "msgid": "%d day",
+            "context": null,
+            "plural": "%d days",
+            "translators": "%d: a number of days",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "%d form",
             "context": null,
             "plural": "%d forms",
@@ -1283,6 +1313,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "%s cannot add a setup fee to a subscription. Remove the setup fee or choose another gateway.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-registry.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "%s cannot be used here.",
             "context": null,
             "plural": null,
@@ -1311,6 +1356,111 @@
             "first_seen": "4.3.1",
             "status": "obsolete",
             "obsolete_since": "4.3.1"
+        },
+        {
+            "msgid": "%s cannot charge at the interval chosen in Payment type. Choose another interval or another gateway.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-registry.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s cannot give free trial days. Remove the trial or choose another gateway.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-registry.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s cannot keep a discount on every payment. Set discount codes to apply to the first payment only.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-registry.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s cannot start a subscription with nothing to pay today. Add a setup fee, or remove the trial.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-registry.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s cannot stop after that many payments. Choose fewer payments, or \"until canceled\".",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-registry.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s cannot take recurring payments, so visitors cannot pay this form. Set Payment type to One-time, or use a gateway that supports subscriptions.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-registry.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s cannot take recurring payments. Choose a gateway that supports subscriptions to offer them.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "%s characters left",
@@ -2038,6 +2188,21 @@
             "obsolete_since": "4.3.2"
         },
         {
+            "msgid": "%s payments in all",
+            "context": null,
+            "plural": null,
+            "translators": "%s: a number of payments (2 or more)",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "%s place left",
             "context": null,
             "plural": "%s places left",
@@ -2547,6 +2712,66 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "/ day",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "/ month",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "/ week",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "/ year",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -3076,6 +3301,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "A discount code applies to",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "A discount code was already issued for this username. Check that earlier email, or contact support.",
             "context": null,
             "plural": null,
@@ -3448,6 +3688,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "A payment of a subscription is refunded in the %s dashboard. Then record it here with \"Mark as refunded outside EFB\".",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-admin.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -4318,6 +4573,7 @@
             "files": [
                 "includes/functions.php",
                 "includes/payments/class-Emsfb-payment-admin-extra.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php",
                 "includes/phrases.php"
             ],
             "scope": [
@@ -5969,6 +6225,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "All payments of your subscription were made. Nothing more will be charged.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "All phrases are back to their defaults. Select Save to keep this.",
             "context": null,
             "plural": null,
@@ -6293,7 +6564,8 @@
                 "includes/payments/class-Emsfb-payment-admin-extra.php",
                 "includes/payments/class-Emsfb-payment-admin.php",
                 "includes/payments/class-Emsfb-payment-frontend.php",
-                "includes/payments/class-Emsfb-payment-service.php"
+                "includes/payments/class-Emsfb-payment-service.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -10146,12 +10418,58 @@
             "obsolete_since": "4.2.0"
         },
         {
+            "msgid": "Cancel subscription",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Cancel the subscription",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Cancel this subscription now? No more payments will be taken. Payments already made are not refunded.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Canceled",
             "context": null,
             "plural": null,
             "translators": "",
             "files": [
-                "includes/payments/class-Emsfb-payment-admin.php"
+                "includes/payments/class-Emsfb-payment-admin.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -12996,16 +13314,16 @@
             "msgid": "Completed",
             "context": null,
             "plural": null,
-            "translators": "Completed = payment status",
+            "translators": "",
             "files": [
-                "includes/phrases.php"
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
             ],
             "first_seen": "4.2.0",
-            "status": "obsolete",
-            "obsolete_since": "4.2.0"
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Compose and send an SMS message",
@@ -13258,7 +13576,8 @@
             "plural": null,
             "translators": "",
             "files": [
-                "includes/payments/class-Emsfb-payment-receipt.php"
+                "includes/payments/class-Emsfb-payment-receipt.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -15403,6 +15722,7 @@
                 "includes/payments/class-Emsfb-payment-admin-extra.php",
                 "includes/payments/class-Emsfb-payment-admin.php",
                 "includes/payments/class-Emsfb-payment-receipt.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php",
                 "includes/phrases.php"
             ],
             "scope": [
@@ -17880,6 +18200,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Due today",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Duplicate",
             "context": null,
             "plural": null,
@@ -18221,6 +18556,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Each renewal",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -20712,6 +21062,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Ends at the end of the paid period",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "English",
             "context": null,
             "plural": null,
@@ -21645,6 +22010,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Every day",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Every feature, with no limits, and support included.",
             "context": null,
             "plural": null,
@@ -21690,6 +22070,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Every month",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Every payment",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Every required part",
             "context": null,
             "plural": null,
@@ -21701,6 +22111,36 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Every week",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Every year",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -21983,7 +22423,8 @@
             "translators": "Title shown when a required-field validation step fails translators: Status chip shown when the email test failed",
             "files": [
                 "includes/functions.php",
-                "includes/payments/class-Emsfb-payment-admin.php"
+                "includes/payments/class-Emsfb-payment-admin.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -24211,6 +24652,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Free for the first %s days",
+            "context": null,
+            "plural": null,
+            "translators": "%s: a number of days (2 or more)",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Free for the first day",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Free plan activated - no additional features.",
             "context": null,
             "plural": null,
@@ -24282,6 +24753,36 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Free trial",
+            "context": null,
+            "plural": null,
+            "translators": "%d: a number of days",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Free trial (days)",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -32033,6 +32534,51 @@
             "obsolete_since": "4.2.0"
         },
         {
+            "msgid": "Manage or cancel your subscription",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-receipt.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Manage payment method and billing",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Manage your subscription",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Manual access lists",
             "context": null,
             "plural": null,
@@ -33620,7 +34166,8 @@
             "files": [
                 "includes/payments/class-Emsfb-payment-admin-extra.php",
                 "includes/payments/class-Emsfb-payment-admin.php",
-                "includes/payments/class-Emsfb-payment-receipt.php"
+                "includes/payments/class-Emsfb-payment-receipt.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -34974,6 +35521,23 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Next payment",
+            "context": null,
+            "plural": null,
+            "translators": "P2-PAY-B: export column and entry detail, the date of a subscription's next payment",
+            "files": [
+                "includes/functions.php",
+                "includes/payments/class-Emsfb-payment-admin-extra.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Next year",
             "context": null,
             "plural": null,
@@ -34985,6 +35549,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Next: %s",
+            "context": null,
+            "plural": null,
+            "translators": "%s: a date",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -35864,6 +36443,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "No more payments will be taken. Payments already made are not refunded.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "No notes yet.",
             "context": null,
             "plural": null,
@@ -36055,6 +36649,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "No renewal yet.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -36635,7 +37244,8 @@
             "plural": null,
             "translators": "",
             "files": [
-                "includes/payments/class-Emsfb-payment-admin-extra.php"
+                "includes/payments/class-Emsfb-payment-admin-extra.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -37121,6 +37731,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Number of payments (empty = until canceled)",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -37872,6 +38497,51 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "One-time or recurring",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "One-time payment",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "One-time payments",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-admin.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -38678,6 +39348,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Open the subscription",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Open the verification settings",
             "context": null,
             "plural": null,
@@ -39303,7 +39988,8 @@
             "plural": null,
             "translators": "",
             "files": [
-                "includes/payments/class-Emsfb-payment-admin.php"
+                "includes/payments/class-Emsfb-payment-admin.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -40342,6 +41028,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Payment overdue",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Payment pending",
             "context": null,
             "plural": null,
@@ -40509,6 +41210,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Payment type",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Payment, registration and login forms always refuse spam.",
             "context": null,
             "plural": null,
@@ -40527,11 +41243,12 @@
             "msgid": "Payments",
             "context": null,
             "plural": null,
-            "translators": "",
+            "translators": "1: payments made so far, 2: number of payments in all",
             "files": [
                 "includes/class-Emsfb-review-request.php",
                 "includes/functions.php",
-                "includes/payments/class-Emsfb-payment-admin.php"
+                "includes/payments/class-Emsfb-payment-admin.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -40652,7 +41369,8 @@
             "plural": null,
             "translators": "",
             "files": [
-                "includes/payments/class-Emsfb-payment-admin.php"
+                "includes/payments/class-Emsfb-payment-admin.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -45071,7 +45789,8 @@
             "plural": null,
             "translators": "",
             "files": [
-                "includes/payments/class-Emsfb-payment-frontend.php"
+                "includes/payments/class-Emsfb-payment-frontend.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -45306,6 +46025,51 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Recurring payments (subscriptions)",
+            "context": null,
+            "plural": null,
+            "translators": "P2-PAY-B: name of a locked feature in the upgrade dialog",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Recurring payments (subscriptions) are part of Pro.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Recurring payments need the Pro plan. Until then this form cannot take payments: set Payment type to One-time, or upgrade.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-registry.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Red",
             "context": null,
             "plural": null,
@@ -45493,7 +46257,8 @@
             "files": [
                 "includes/payments/class-Emsfb-payment-admin-extra.php",
                 "includes/payments/class-Emsfb-payment-admin.php",
-                "includes/payments/class-Emsfb-payment-receipt.php"
+                "includes/payments/class-Emsfb-payment-receipt.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -46164,6 +46929,37 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Renewal",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Renewals",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-admin.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -50668,6 +51464,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Setup fee",
+            "context": null,
+            "plural": null,
+            "translators": "P2-PAY-B: the line of a recurring payment's one-time setup fee",
+            "files": [
+                "includes/payments/class-Emsfb-payment-pricing.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Setup fee (paid once, with the first payment)",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Setup finished. Notifications are on.",
             "context": null,
             "plural": null,
@@ -53003,6 +53829,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Starting",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Starting email delivery test…",
             "context": null,
             "plural": null,
@@ -53119,6 +53960,7 @@
                 "includes/payments/class-Emsfb-payment-admin.php",
                 "includes/payments/class-Emsfb-payment-receipt.php",
                 "includes/payments/class-Emsfb-payment-service.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php",
                 "includes/phrases.php"
             ],
             "scope": [
@@ -54052,16 +54894,32 @@
             "msgid": "Subscription",
             "context": null,
             "plural": null,
-            "translators": "Subscription = payment type label",
+            "translators": "",
             "files": [
-                "includes/phrases.php"
+                "includes/payments/class-Emsfb-payment-admin.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
             ],
             "first_seen": "4.2.0",
-            "status": "obsolete",
-            "obsolete_since": "4.2.0"
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Subscription %1$s (%2$s)",
+            "context": null,
+            "plural": null,
+            "translators": "1: the subscription's status, e.g. Canceled; 2: the confirmation code",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Subscription Details",
@@ -54139,6 +54997,37 @@
             "obsolete_since": "4.3.2"
         },
         {
+            "msgid": "Subscription reference",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Subscription status",
+            "context": null,
+            "plural": null,
+            "translators": "P2-PAY-B: export column and entry detail, the state of a subscription (Active, Canceled …)",
+            "files": [
+                "includes/functions.php",
+                "includes/payments/class-Emsfb-payment-admin-extra.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Subscription suspended successfully.",
             "context": null,
             "plural": null,
@@ -54152,6 +55041,21 @@
             "first_seen": "4.2.0",
             "status": "obsolete",
             "obsolete_since": "4.3.2"
+        },
+        {
+            "msgid": "Subscriptions",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-admin.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Subtotal",
@@ -55562,7 +56466,8 @@
             "plural": null,
             "translators": "",
             "files": [
-                "includes/payments/class-Emsfb-payment-receipt.php"
+                "includes/payments/class-Emsfb-payment-receipt.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -57572,6 +58477,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The discount code was not deleted: payments with it are still waiting. Turn it off instead, or delete it once they are done.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-admin-extra.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The discount code was saved.",
             "context": null,
             "plural": null,
@@ -58000,6 +58920,21 @@
             "translators": "F11 phase 2 / F22: builder label",
             "files": [
                 "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The first payment only",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
             ],
             "scope": [
                 "core"
@@ -58594,6 +59529,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The gateway did not cancel the subscription (%s). Try again, or cancel it in the gateway dashboard.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: the error the gateway gave",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The gateway refused the refund (%s). Nothing was refunded. Try again later or refund it in the gateway's dashboard.",
             "context": null,
             "plural": null,
@@ -58885,6 +59835,21 @@
             "translators": "",
             "files": [
                 "includes/payments/class-Emsfb-payment-receipt.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The link may be incomplete.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -60176,6 +61141,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The subscription was canceled.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The survey has been successfully completed.",
             "context": null,
             "plural": null,
@@ -60187,6 +61167,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The tax is added to every payment; a fee is charged with the first payment only. The visitor sees what is paid today and what each renewal costs. Renewals and cancellations are listed in Payments.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -60822,6 +61817,22 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Then %s",
+            "context": null,
+            "plural": null,
+            "translators": "%s: the amount of each renewal with its interval, e.g. \"€10.00 / month\" translators: %s: how often, e.g. \"every month\"",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php",
+                "includes/payments/class-Emsfb-payment-receipt.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "There is a problem",
             "context": null,
             "plural": null,
@@ -61409,6 +62420,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "This code was already used or is waiting for a payment, so it cannot be renamed.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-admin-extra.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This code was already used or is waiting for a payment, so it cannot be renamed. Add a new code instead.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-admin-extra.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "This conversation is closed. Please send a new form.",
             "context": null,
             "plural": null,
@@ -61420,6 +62461,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This could not be done now. Please try again later or contact the site owner.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -61562,7 +62618,7 @@
             "msgid": "This email address has already been used.",
             "context": null,
             "plural": null,
-            "translators": "",
+            "translators": "F03 visitor error on a unique email field (sent after the form is submitted)",
             "files": [
                 "includes/functions.php"
             ],
@@ -62482,6 +63538,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "This is a renewal of a subscription.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "This is a sample form submission.",
             "context": null,
             "plural": null,
@@ -62778,6 +63849,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This page is not available.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -63189,6 +64275,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This subscription is not active.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -64494,6 +65595,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Trial",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Trigger webhook",
             "context": null,
             "plural": null,
@@ -64860,16 +65976,17 @@
             "msgid": "Type",
             "context": null,
             "plural": null,
-            "translators": "F10: e-signature tab: sign by typing the name",
+            "translators": "",
             "files": [
-                "includes/functions.php"
+                "includes/payments/class-Emsfb-payment-admin-extra.php",
+                "includes/payments/class-Emsfb-payment-admin.php"
             ],
             "scope": [
                 "core"
             ],
             "first_seen": "4.3.1",
-            "status": "obsolete",
-            "obsolete_since": "4.3.1"
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Type it twice",
@@ -65987,6 +67104,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Until canceled",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Until then these languages use the translations from WordPress.org: %s",
             "context": null,
             "plural": null,
@@ -65998,6 +67130,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Until you cancel. You can cancel at any time from the link in your receipt.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -68292,6 +69439,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Waiting: subscriptions need the Pro plan",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Waiting: update or turn on the add-on",
             "context": null,
             "plural": null,
@@ -68694,6 +69856,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "We could not take the renewal payment of %s. Please check your payment method; the provider will try again.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: the amount, e.g. €10.00",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -71199,6 +72376,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Yes, cancel my subscription",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Yes, turn notifications on",
             "context": null,
             "plural": null,
@@ -72781,6 +73973,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Your first payment was received, but the payment provider did not start the subscription. The site owner has been told.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Your form emails are going to the spam folder",
             "context": null,
             "plural": null,
@@ -73107,6 +74314,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Your payment for %s did not go through",
+            "context": null,
+            "plural": null,
+            "translators": "%s: the form's name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -73713,6 +74935,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Your subscription",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Your subscription needs renewing before the missing add-ons can be restored.",
             "context": null,
             "plural": null,
@@ -73724,6 +74961,81 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Your subscription to %s could not start",
+            "context": null,
+            "plural": null,
+            "translators": "%s: the form's name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Your subscription to %s is complete",
+            "context": null,
+            "plural": null,
+            "translators": "%s: the form's name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Your subscription to %s was canceled",
+            "context": null,
+            "plural": null,
+            "translators": "%s: the form's name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Your subscription was canceled. Nothing more will be charged.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Your subscription will end at the end of the paid period. Nothing more will be charged.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -74616,6 +75928,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "by the payer",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "by the site",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "calculation, formula, total",
             "context": null,
             "plural": null,
@@ -75111,6 +76453,21 @@
             "obsolete_since": "4.2.0"
         },
         {
+            "msgid": "ends at the end of the period",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "ends with",
             "context": null,
             "plural": null,
@@ -75158,6 +76515,66 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "every day",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "every month",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "every week",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "every year",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -79277,7 +80694,8 @@
             "plural": null,
             "translators": "F06 a day that cannot be chosen",
             "files": [
-                "includes/functions.php"
+                "includes/functions.php",
+                "includes/payments/class-Emsfb-payment-frontend.php"
             ],
             "scope": [
                 "core"
@@ -79808,6 +81226,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "renewal failed",
+            "context": null,
+            "plural": null,
+            "translators": "1: the subscription's status, e.g. Canceled; 2: the confirmation code",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },

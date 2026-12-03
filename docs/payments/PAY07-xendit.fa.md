@@ -179,7 +179,7 @@ Payment Session چند تلاش را می‌پذیرد؛ تلاش ناموفق s
 
 ## ۱۱. دوره‌ای (۱b)
 
-`session_type: SUBSCRIPTION` با پیکربندی اشتراک (طرح در مرجع Subscriptions)؛ webhook «Subscription Webhook» برای تمدید → ردیف `renewal`. GCash دوره‌ای کانال `GCASH_LINK_AND_PAY` و فعال‌سازی شریک می‌خواهد.
+(فاز ۲ هم ساخته نشد؛ دلیل در بخش «فاز ۲: پرداخت دوره‌ای» در پایان.) `session_type: SUBSCRIPTION` با پیکربندی اشتراک (طرح در مرجع Subscriptions)؛ webhook «Subscription Webhook» برای تمدید → ردیف `renewal`. GCash دوره‌ای کانال `GCASH_LINK_AND_PAY` و فعال‌سازی شریک می‌خواهد.
 
 ## ۱۲. امنیت
 
@@ -321,3 +321,11 @@ goes. New: the add-ons no longer fall back to *another* e-mail field of the form
 answered"), which may hold somebody else's address (a friend, a colleague).
 
 Tests: `test-addon-xendit-errors.php` (9); e2e scenario `xendit` chooses the payer e-mail in the payment field.
+
+## فاز ۲: پرداخت دوره‌ای (P2-PAY-B، ۲۰۲۶-۱۲-۰۳)
+
+وضعیت: **ساخته نشد** (`supports.recurring` = `false`؛ §۱۱ به‌روز). اشتراک Xendit در حال مهاجرت از نسخهٔ قدیمی (`/recurring/plans` با `api-version: 2022-04-10`) به نسخهٔ تازه (`POST /sessions` با `session_type: SUBSCRIPTION` و شیء `subscription.schedule`، یا `/recurring/plans` با نسخهٔ تازه برای توکن موجود؛ رویدادهای `payment_session.completed` و `recurring_plan.*`) است و راهنمای مهاجرت دربارهٔ endpoint و نسخهٔ لازم با مرجع API یکی نیست (https://docs.xendit.co/docs/migrate-from-legacy-subscriptions-to-new-subscriptions ، https://docs.xendit.co/apidocs/create-session ، https://docs.xendit.co/docs/fixed-amount-subscriptions). ساختن روی شکل ناپایدار بی حساب آزمایشی خطر اشتراکی را دارد که تمدیدش ثبت نشود. پیشنهاد پیش‌فرض: پس از پایدار شدن نسخهٔ تازه و با حساب آزمایشی، `native` با Session اشتراک (همان جریان میزبان فعلی).
+
+## بازبینی P2 (R0، ۲۰۲۶-۱۲-۰۳)
+
+Xendit روپیهٔ اندونزی (IDR) را فقط با واحد کامل می‌گیرد. افزونه (نسخهٔ 1.1.1) با فیلتر هستهٔ `efb_currency_charge_exponent` برای `xendit` و IDR نمای ۰ اعلام می‌کند تا تخفیف درصدی، مالیات و کارمزد در سرور و مرورگر به روپیهٔ کامل گرد شوند (PAY00 §۲۵.۱؛ BUGS-FOUND بخش «P2 review»). مبلغ ذخیره‌شده و `wire_amount` تغییر نکرد.

@@ -400,6 +400,13 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * New: Stripe, PayPal, Mollie, Xendit and Paymob show the visitor each item, the tax and the fee on their payment page where their API allows it. Update these add-ons.
 * Fixed: A paySelect answer keeps the price of the chosen option in the entry, the e-mail and the CSV, as a radio-button answer does.
 * Fixed: Older Stripe, PayPal and Persia Pay payment forms charge a priced choice even when the browser leaves its price out. Update these add-ons.
+* New: Recurring payments (Pro): charge every day, week, month or year, with a number of payments, a free trial and a setup fee. The visitor sees what is paid today and what each renewal costs; renewals, failed renewals and cancellations are listed in Payments, and the owner or the payer can cancel.
+* New: Stripe, PayPal and Mollie take recurring payments through their own subscriptions. Update these add-ons.
+* New: A payment form locked with an Access List keeps the visitor's access ID in the entry saved before the payment.
+* Changed: Older Stripe and PayPal subscription forms move to the new payment fields once the add-on is updated and the site has Pro. Subscriptions they already started keep running and stay on the add-on's Older payments screen.
+* Fixed: A percent discount, a tax or a fee is rounded to whole units where the gateway takes no smaller amount (PayPal in HUF and TWD, Xendit in IDR), so the payment is no longer refused. Update these add-ons.
+* Fixed: A discount code that payments already used or still wait for can no longer be renamed, nor deleted while payments wait, and a code limited to one use per e-mail cannot be used twice by two payments sent at once.
+* Fixed: The Payments list's CSV link keeps a search with "+", "&" or "#" in it.
 * New: Form access: a form password or access code, a minimum age, opening hours, a time limit to fill the form, a landing page and a timed redirect after sending, different end messages by answer, and a kiosk mode that resets the form. Saved drafts are encrypted.
 * New: Access List add-on (Pro): let only the people on your list open a form, checked against a list you upload, a Google Sheet, your own web address, or a one-time code by e-mail or SMS (SMS through the WP SMS plugin).
 * New: "Only once" values can compare exactly, ignoring case, or also ignoring Arabic and Persian letter forms (ي/ی, ك/ک). A repeated e-mail address now reads "This email address has already been used.", and you can change that text.
