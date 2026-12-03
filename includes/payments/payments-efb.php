@@ -20,6 +20,8 @@ foreach ( array(
 	'class-Emsfb-payment-registry.php',
 	'payment-field-functions-efb.php',
 	'class-Emsfb-payment-pricing.php',
+	'class-Emsfb-payment-coupons.php',
+	'class-Emsfb-payment-receipt.php',
 	'class-Emsfb-payment-service.php',
 	'class-Emsfb-payment-frontend.php',
 	// PAY-OUT step 3: the deprecated members of the legacy_gateway contract (_Public uses the trait; one more release).
@@ -39,6 +41,9 @@ if ( is_admin() && is_readable( __DIR__ . '/class-Emsfb-payment-admin.php' ) ) {
 // Core ships no gateway: every gateway is an add-on that registers on efb_register_payment_gateways.
 \Emsfb\Payments\Legacy_Migration::register();
 
+// Phase 2: a discount code's uses follow the payment's status; the payer's receipt once paid.
+\Emsfb\Payments\Coupons::register();
+\Emsfb\Payments\Receipt::register();
 add_action( 'emsfb_pmt_reconcile', array( '\Emsfb\Payments\Service', 'reconcile' ) );
 // PAY00 §9: the webhook through the front door (?efb_pay_webhook=<gateway>) for hosts that block the REST API.
 add_action( 'parse_request', array( '\Emsfb\Payments\Routes', 'fallback_webhook' ), 0 );

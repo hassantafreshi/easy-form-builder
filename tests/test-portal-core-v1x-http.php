@@ -166,7 +166,7 @@ try {
 		return $H->http('POST', '/wp-json/Emsfb/v1/forms/draft/save', $body, array('X-WP-Nonce' => $p['nonce'] ?? '', 'sid' => $p['sid'] ?? '', 'X-Forwarded-For' => $ip));
 	};
 	$sv = $save($pg['url'] . '?utm=x&efb_resume=' . str_repeat('a', 64));
-	t('DB 1.13: the upgrade ran (emsfb_draft_.page_url)', array($H->ctl('option', 'Emsfb_db_version'), $sv['status']), array('1.13', 200));
+	t('DB 1.13 or later: the upgrade ran (emsfb_draft_.page_url)', array(version_compare((string) $H->ctl('option', 'Emsfb_db_version'), '1.13', '>='), $sv['status']), array(true, 200));
 	$X->c20('reset');
 	$Q = new EfbPortalHttpClient($H);
 	$sq = $X->signin($Q, $mail_d);

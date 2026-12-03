@@ -31,7 +31,9 @@
    var OPTION_TYPES = ['field', 'select', 'text', 'code', 'checkbox'];
    var FORMATS = ['email', 'phone', 'phone_e164', 'country'];
    var PAY_FORM_TYPES = ['payment'];
-   var FORM_KEYS = ['pay_act_admin_mail', 'pay_act_user_mail', 'pay_act_sms', 'pay_act_tlg', 'pay_act_gs', 'pay_act_wh', 'pay_fail_notify'];
+   var FORM_KEYS = ['pay_act_admin_mail', 'pay_act_user_mail', 'pay_act_sms', 'pay_act_tlg', 'pay_act_gs', 'pay_act_wh', 'pay_fail_notify',
+      'pay_coupon', 'pay_tax_rate', 'pay_tax_mode', 'pay_tax_label', 'pay_fee_fixed', 'pay_fee_pct', 'pay_fee_label',
+      'pay_receipt', 'pay_receipt_sub', 'pay_receipt_msg'];
    var NAMED = { primary: '#0d6efd', success: '#198754', secondary: '#6c757d', danger: '#ff455f', warning: '#e9c31a', info: '#31d2f2', light: '#fbfbfb', darkb: '#202a8d', pinkEfb: '#ff4b93', dark: '#212529', white: '#ffffff' };
    var SIZES = { sm: ['.4rem .85rem', '.875rem'], md: ['.65rem 1.1rem', '1rem'], lg: ['.85rem 1.4rem', '1.15rem'] };
    var EXPONENTS = {
@@ -149,6 +151,30 @@
       v = latinDigits(ptrim(v));
       return /^\d{1,9}(\.\d{1,4})?$/.test(v) ? v : '';
    }
+   // Twin of Field::scaled(): '9.5', 3 → 9500; no floating point.
+   function scaled(v, digits) {
+      if (typeof v === 'number' && Number.isInteger(v)) v = String(v);
+      if (typeof v !== 'string') return null;
+      var m = latinDigits(ptrim(v)).match(new RegExp('^(\\d{1,6})(?:\\.(\\d{1,' + digits + '}))?$'));
+      if (!m) return null;
+      var f = (m[2] || ''); while (f.length < digits) f += '0';
+      return parseInt(m[1], 10) * Math.pow(10, digits) + parseInt(f || '0', 10);
+   }
+   function rate(v, digits, max) {
+      var n = scaled(v, digits);
+      if (n === null || n <= 0 || n > max) return '';
+      var d = Math.pow(10, digits), f = String(n % d);
+      while (f.length < digits) f = '0' + f;
+      f = f.replace(/0+$/, '');
+      return String(Math.floor(n / d)) + (f !== '' ? '.' + f : '');
+   }
+   function para(v, max) {
+      if (typeof v !== 'string') return '';
+      v = v.split(/\r\n|\r|\n|@efb@nq#/).slice(0, 40).map(function (l) { return text(l, max); }).join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+      var cps = Array.from(v);
+      if (cps.length > max) v = cps.slice(0, max).join('').replace(/[ \t\n\r\0\x0B]+$/, '');
+      return v.split('\n').join('@efb@nq#');
+   }
    function idList(v, allowed) {
       if (typeof v !== 'string') return '';
       var out = [];
@@ -261,6 +287,14 @@
          case 'pay_act_admin_mail': case 'pay_act_user_mail': case 'pay_act_sms': case 'pay_act_tlg': case 'pay_act_gs': case 'pay_act_wh':
             return isStr && ['paid', 'submit', 'both'].indexOf(v) !== -1 ? v : '';
          case 'pay_fail_notify': return v === 'admin' ? 'admin' : '';
+         case 'pay_coupon': case 'pay_receipt': return v === 1 || v === '1' || v === true ? '1' : '';
+         case 'pay_tax_rate': return rate(v, 3, 100000);
+         case 'pay_fee_pct': return rate(v, 2, 2000);
+         case 'pay_tax_mode': return v === 'inclusive' ? 'inclusive' : '';
+         case 'pay_tax_label': case 'pay_fee_label': return text(v, 60);
+         case 'pay_fee_fixed': { var fd = decimal(v); return fd !== '' && parseFloat(fd) > 0 ? fd : ''; }
+         case 'pay_receipt_sub': return text(v, 200);
+         case 'pay_receipt_msg': return para(v, 4000);
       }
       return '';
    }
@@ -427,17 +461,19 @@
       var ftype = get(form[0], 'type');
       ftype = typeof ftype === 'string' ? ftype : '';
       var confEmail = confirmationEmailField(form);
+      var multi = !!site.multi, gids = [];
       var count = 0;
       form.forEach(function (r, i) {
          if (i === 0 || !r || typeof r !== 'object' || typeof r.type !== 'string' || !has(r, 'id_') || !isScalar(r.id_) || !has(infos, r.type)) return;
          var g = infos[r.type] || {};
          var base = function (o) { return Object.assign({ field_id: phpStr(r.id_), gateway: r.type }, o); };
          count++;
-         if (count === 2) out.push(base({ code: 'pay_multiple_fields', level: 'error' }));
+         gids.push(phpStr(r.id_));
+         if (count === 2) out.push(base({ code: 'pay_multiple_fields', level: multi ? 'info' : 'error' }));
          var mode = g.mode === 'live' ? 'live' : 'test';
+         if (count === 1 && PAY_FORM_TYPES.indexOf(ftype) === -1) out.push(base({ code: 'pay_form_type', level: 'error', form_type: ftype }));
+         if ((count === 1 || multi) && has(g, 'ready') && g.ready === false) out.push(base({ code: 'pay_not_configured', level: 'error', mode: mode }));
          if (count === 1) {
-            if (PAY_FORM_TYPES.indexOf(ftype) === -1) out.push(base({ code: 'pay_form_type', level: 'error', form_type: ftype }));
-            if (has(g, 'ready') && g.ready === false) out.push(base({ code: 'pay_not_configured', level: 'error', mode: mode }));
             if (g.mode === 'test') out.push(base({ code: 'pay_test_mode', level: 'info' }));
             if (mode === 'live' && site.webhook_local) out.push(base({ code: 'pay_webhook_local', level: 'warning' }));
          }
@@ -489,6 +525,14 @@
             else if (forM !== null && !required[v]) out.push(base({ code: 'pay_option_not_required', level: 'info', key: d.key, label: d.label, target: v }));
          });
       });
+      return multi && count > 1 ? multiLevels(out, gids) : out;
+   }
+   // Twin of Field::multi_levels() (§25.4).
+   function multiLevels(out, gids) {
+      var bad = {}, n = 0;
+      out.forEach(function (w) { if (w.level === 'error' && ['pay_form_type', 'pay_multiple_fields'].indexOf(w.code) === -1 && !bad[w.field_id]) { bad[w.field_id] = true; n++; } });
+      if (n >= gids.length) return out;
+      out.forEach(function (w) { if (bad[w.field_id] && w.level === 'error' && w.code !== 'pay_form_type') { w.level = 'warning'; w.unusable = true; } });
       return out;
    }
    function offeredMethods(row, info) {
@@ -683,17 +727,29 @@
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
    }
 
+   // Twin of Field::coupon_html() (§25.2).
+   function couponHtml(id, c) {
+      var g = function (k) { return esc(c[k] == null ? '' : String(c[k])); };
+      return '<div class="efb efb-pf-el efb-pf-coupon" data-pf-el="coupon"><label class="efb efb-pf-sum-title" for="' + id + '_pfcpn">' + g('label') + '</label>' +
+         '<div class="efb efb-pf-coupon-row"><input type="text" class="efb efb-pf-coupon-in" id="' + id + '_pfcpn" data-pf-coupon maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" aria-describedby="' + id + '_pfcpnm">' +
+         '<button type="button" class="efb efb-pf-coupon-btn" data-pf-coupon-apply>' + g('apply') + '</button>' +
+         '<button type="button" class="efb efb-pf-coupon-btn" data-pf-coupon-remove hidden>' + g('remove') + '</button></div>' +
+         '<div class="efb efb-pf-coupon-msg" id="' + id + '_pfcpnm" role="status" aria-live="polite" data-pf-coupon-msg></div></div>';
+   }
    function html(r, t, ctx) {
       var id = esc(ctx.id);
       var o = '<div class="efb efb-pf" data-pf="' + id + '" data-gw="' + esc(ctx.gateway) + '" data-formid="' + esc(ctx.form_id) + '" data-layout="' + r.layout + '" data-label-pos="' + r.label_pos + '" data-digits="' + r.digits + '" role="group" aria-labelledby="' + id + '_pflab">';
       o += '<div class="efb efb-pf-label' + (r.label_pos === 'hidden' ? ' efb-pf-sr' : '') + '" id="' + id + '_pflab">' + esc(ctx.label) + '</div>';
       o += '<div class="efb efb-pf-test" data-pf-el="test" role="note"' + (ctx.test ? '' : ' hidden') + '><i class="efb bi-cone-striped" aria-hidden="true"></i> ' + esc(t.test) + '</div>';
       o += '<div class="efb efb-pf-body">';
+      var cpn = ctx.coupon && typeof ctx.coupon === 'object' ? couponHtml(id, ctx.coupon) : '';
+      if (cpn !== '' && r.order.indexOf('summary') === -1) o += cpn;
       r.order.forEach(function (el) {
          switch (el) {
             case 'summary':
-               o += '<div class="efb efb-pf-el efb-pf-summary" data-pf-el="summary" data-pf-mode="' + r.summary + '"><div class="efb efb-pf-sum-title">' + esc(t.summary) + '</div>' +
+               o += cpn + '<div class="efb efb-pf-el efb-pf-summary" data-pf-el="summary" data-pf-mode="' + r.summary + '"><div class="efb efb-pf-sum-title">' + esc(t.summary) + '</div>' +
                   (r.summary === 'lines' ? '<ul class="efb efb-pf-lines" data-pf-lines></ul>' : '') +
+                  (ctx.adj ? '<ul class="efb efb-pf-lines efb-pf-adj" data-pf-adj hidden></ul>' : '') +
                   '<div class="efb efb-pf-total"><span>' + esc(t.total) + '</span> <bdi data-pf-total></bdi></div></div>';
                break;
             case 'amount':
@@ -776,6 +832,46 @@
       if (!other && pre.length) return 'pwyw_out_of_range';
       if ((min !== null && m < min) || (max !== null && m > max)) return 'pwyw_out_of_range';
       return m;
+   }
+
+   // Twin of Pricing::part(): round(m × num / den) half up, integers only.
+   function part(m, num, den) {
+      if (!(m > 0) || !(num > 0) || !(den > 0)) return 0;
+      var q = Math.floor(m / den), r = m % den;
+      return q * num + Math.floor((2 * r * num + den) / (2 * den));
+   }
+   // Twin of Pricing::adjust() (§8.6): coupon → base → tax → fee → total.
+   function adjust(q, form0, coupon) {
+      var cur = q.currency, sub = q.subtotal_minor, discount = 0;
+      if (coupon && typeof coupon === 'object' && has(coupon, 'code')) {
+         var min = coupon.min_minor ? parseInt(coupon.min_minor, 10) : 0;
+         if (min > 0 && sub < min) return { ok: false, error: 'coupon_min_total', limit_minor: min, currency: cur };
+         var fixed = coupon.kind === 'fixed';
+         discount = fixed ? Math.max(0, parseInt(coupon.amount_minor || 0, 10)) : part(sub, Math.max(0, Math.min(10000, parseInt(coupon.pct || 0, 10))), 10000);
+         discount = Math.min(discount, sub);
+         q.coupon = { code: String(coupon.code), kind: fixed ? 'fixed' : 'percent' };
+         if (!fixed) q.coupon.pct = parseInt(coupon.pct, 10);
+      }
+      var base = sub - discount;
+      var rate = scaled(sanitizeKey('pay_tax_rate', get(form0, 'pay_tax_rate')), 3);
+      var incl = sanitizeKey('pay_tax_mode', get(form0, 'pay_tax_mode')) === 'inclusive';
+      var tax = 0, taxIn = 0;
+      if (rate) {
+         if (incl) taxIn = part(base, rate, 100000 + rate); else tax = part(base, rate, 100000);
+         q.tax_rate = sanitizeKey('pay_tax_rate', get(form0, 'pay_tax_rate'));
+         q.tax_mode = incl ? 'inclusive' : 'exclusive';
+         q.tax_label = sanitizeKey('pay_tax_label', get(form0, 'pay_tax_label'));
+      }
+      var fee = 0;
+      var ff = sanitizeKey('pay_fee_fixed', get(form0, 'pay_fee_fixed'));
+      var fp = scaled(sanitizeKey('pay_fee_pct', get(form0, 'pay_fee_pct')), 2);
+      if (ff !== '') fee += fromDecimal(ff, cur) || 0;
+      if (fp) fee += part(base + tax, fp, 10000);
+      if (ff !== '' || fp) q.fee_label = sanitizeKey('pay_fee_label', get(form0, 'pay_fee_label'));
+      q.discount_minor = discount; q.tax_minor = tax; q.tax_inclusive_minor = taxIn; q.fee_minor = fee;
+      q.total_minor = base + tax + fee;
+      if (q.total_minor <= 0) return { ok: false, error: discount > 0 ? 'coupon_covers_all' : 'no_amount' };
+      return q;
    }
 
    function quote(form, rows, ctx) {
@@ -907,6 +1003,8 @@
       var subtotal = items.reduce(function (a, b) { return a + b.total_minor; }, 0);
       var q = { ok: true, currency: currency, items: items, subtotal_minor: subtotal, discount_minor: 0, coupon: null, fee_minor: 0, tax_minor: 0, tax_inclusive_minor: 0, total_minor: subtotal, recurring: null };
       if (q.total_minor <= 0) return err('no_amount');
+      q = adjust(q, form0, ctx.coupon || null);
+      if (!q.ok) return q;
       var mins = supports.min_minor || {}, maxs = supports.max_minor || {};
       if (has(mins, currency) && q.total_minor < Number(mins[currency])) return { ok: false, error: 'below_min', limit_minor: Number(mins[currency]), currency: currency };
       if (has(maxs, currency) && q.total_minor > Number(maxs[currency])) return { ok: false, error: 'above_max', limit_minor: Number(maxs[currency]), currency: currency };
@@ -922,7 +1020,7 @@
       contrast: contrast, autoText: autoText, darken: darken, presets: presets, decimal: decimal,
       i18nDecode: i18nDecode, i18nEncode: i18nEncode, b64urlEncode: b64urlEncode, b64urlDecode: b64urlDecode,
       exponent: exponent, fromDecimal: fromDecimal, toDecimal: toDecimal, format: format, latinDigits: latinDigits,
-      quote: quote, donationMinor: donationMinor
+      quote: quote, donationMinor: donationMinor, adjust: adjust, part: part, scaled: scaled
    };
    if (typeof module !== 'undefined' && module.exports) module.exports = core;
    if (root && typeof root.efbPayCoreEfb === 'undefined') root.efbPayCoreEfb = core;

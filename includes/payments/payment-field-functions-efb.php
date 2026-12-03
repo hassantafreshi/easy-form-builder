@@ -51,7 +51,43 @@ class Field {
 
 	/** Row-0 keys: when each notification channel runs for a payment form (§7.5). */
 	public static function form_keys() {
-		return array( 'pay_act_admin_mail', 'pay_act_user_mail', 'pay_act_sms', 'pay_act_tlg', 'pay_act_gs', 'pay_act_wh', 'pay_fail_notify' );
+		return array( 'pay_act_admin_mail', 'pay_act_user_mail', 'pay_act_sms', 'pay_act_tlg', 'pay_act_gs', 'pay_act_wh', 'pay_fail_notify',
+			'pay_coupon', 'pay_tax_rate', 'pay_tax_mode', 'pay_tax_label', 'pay_fee_fixed', 'pay_fee_pct', 'pay_fee_label',
+			'pay_receipt', 'pay_receipt_sub', 'pay_receipt_msg' );
+	}
+
+	/**
+	 * PAY00 §8.6: a decimal string as an integer of 10^-$digits units ('9.5', 3 → 9500), or null. No floating point;
+	 * Persian/Arabic digits accepted. Twin: efbPayCoreEfb.scaled().
+	 */
+	public static function scaled( $v, $digits ) {
+		if ( is_int( $v ) ) $v = (string) $v;
+		if ( ! is_string( $v ) ) return null;
+		$v = Money::latin_digits( trim( $v ) );
+		if ( ! preg_match( '/^(\d{1,6})(?:\.(\d{1,' . (int) $digits . '}))?$/', $v, $m ) ) return null;
+		return (int) $m[1] * (int) pow( 10, $digits ) + (int) str_pad( isset( $m[2] ) ? $m[2] : '', $digits, '0' );
+	}
+
+	/** A rate kept as its shortest decimal text when 0 < rate <= $max (in units of 10^-$digits); else ''. */
+	private static function rate( $v, $digits, $max ) {
+		$n = self::scaled( $v, $digits );
+		if ( $n === null || $n <= 0 || $n > $max ) return '';
+		$d = (int) pow( 10, $digits );
+		$f = rtrim( str_pad( (string) ( $n % $d ), $digits, '0', STR_PAD_LEFT ), '0' );
+		return (string) intdiv( $n, $d ) . ( $f !== '' ? '.' . $f : '' );
+	}
+
+	/**
+	 * Plain text that keeps line breaks (a receipt message): text() per line, at most 40 lines and $max code points.
+	 * Line breaks are stored as @efb@nq# like every multi-line value of the form JSON. Twin: para() in JS.
+	 */
+	public static function para( $v, $max ) {
+		if ( ! is_string( $v ) || ! preg_match( '//u', $v ) ) return '';
+		$lines = array();
+		foreach ( array_slice( preg_split( '/\r\n|\r|\n|@efb@nq#/', $v ), 0, 40 ) as $l ) $lines[] = self::text( $l, $max );
+		$v = trim( preg_replace( '/\n{3,}/', "\n\n", implode( "\n", $lines ) ), "\n" );
+		if ( preg_match_all( '/./us', $v, $m ) > $max ) $v = rtrim( implode( '', array_slice( $m[0], 0, $max ) ) );
+		return str_replace( "\n", '@efb@nq#', $v );
 	}
 
 	public static function is_key( $k ) {
@@ -243,6 +279,26 @@ class Field {
 				return is_string( $v ) && in_array( $v, array( 'paid', 'submit', 'both' ), true ) ? $v : '';
 			case 'pay_fail_notify':
 				return $v === 'admin' ? 'admin' : '';
+			// PAY00 phase 2 (row 0): discount box, tax, fee, receipt.
+			case 'pay_coupon':
+			case 'pay_receipt':
+				return in_array( $v, array( 1, '1', true ), true ) ? '1' : '';
+			case 'pay_tax_rate':
+				return self::rate( $v, 3, 100000 );
+			case 'pay_fee_pct':
+				return self::rate( $v, 2, 2000 );
+			case 'pay_tax_mode':
+				return $v === 'inclusive' ? 'inclusive' : '';
+			case 'pay_tax_label':
+			case 'pay_fee_label':
+				return self::text( $v, 60 );
+			case 'pay_fee_fixed':
+				$d = self::decimal( $v );
+				return $d !== '' && (float) $d > 0 ? $d : '';
+			case 'pay_receipt_sub':
+				return self::text( $v, 200 );
+			case 'pay_receipt_msg':
+				return self::para( $v, 4000 );
 		}
 		return '';
 	}
@@ -508,18 +564,22 @@ class Field {
 		$ftype = self::get( $form[0], 'type' );
 		$ftype = is_string( $ftype ) ? $ftype : '';
 		$conf_email = self::confirmation_email_field( $form );
+		$multi = ! empty( $site['multi'] );
+		$gids = array();
 		$count = 0;
 		foreach ( $form as $i => $r ) {
 			if ( $i === 0 || ! is_array( $r ) || ! isset( $r['type'], $r['id_'] ) || ! is_string( $r['type'] ) || ! is_scalar( $r['id_'] ) || ! isset( $infos[ $r['type'] ] ) ) continue;
 			$g = $infos[ $r['type'] ];
 			$base = array( 'field_id' => (string) $r['id_'], 'gateway' => $r['type'] );
+			$gids[] = (string) $r['id_'];
 			$count++;
 			// Form-level checks once (at the first payment field); the field's own checks for every field.
-			if ( $count === 2 ) $out[] = $base + array( 'code' => 'pay_multiple_fields', 'level' => 'error' );
+			// Phase 2 (§25.4): several gateway fields are the visitor's choice with Pro ($site['multi']), else an error.
+			if ( $count === 2 ) $out[] = $base + array( 'code' => 'pay_multiple_fields', 'level' => $multi ? 'info' : 'error' );
 			$mode = isset( $g['mode'] ) && $g['mode'] === 'live' ? 'live' : 'test';
+			if ( $count === 1 && ! in_array( $ftype, self::PAY_FORM_TYPES, true ) ) $out[] = $base + array( 'code' => 'pay_form_type', 'level' => 'error', 'form_type' => $ftype );
+			if ( ( $count === 1 || $multi ) && isset( $g['ready'] ) && $g['ready'] === false ) $out[] = $base + array( 'code' => 'pay_not_configured', 'level' => 'error', 'mode' => $mode );
 			if ( $count === 1 ) {
-				if ( ! in_array( $ftype, self::PAY_FORM_TYPES, true ) ) $out[] = $base + array( 'code' => 'pay_form_type', 'level' => 'error', 'form_type' => $ftype );
-				if ( isset( $g['ready'] ) && $g['ready'] === false ) $out[] = $base + array( 'code' => 'pay_not_configured', 'level' => 'error', 'mode' => $mode );
 				if ( isset( $g['mode'] ) && $g['mode'] === 'test' ) $out[] = $base + array( 'code' => 'pay_test_mode', 'level' => 'info' );
 				if ( $mode === 'live' && ! empty( $site['webhook_local'] ) ) $out[] = $base + array( 'code' => 'pay_webhook_local', 'level' => 'warning' );
 			}
@@ -572,6 +632,26 @@ class Field {
 				if ( ! isset( $types[ $v ] ) ) $out[] = $base + array( 'code' => 'pay_option_field_missing', 'level' => $all_m ? 'error' : 'warning', 'key' => $d['key'], 'label' => $d['label'] );
 				elseif ( $d['field_types'] && ! in_array( $types[ $v ], $d['field_types'], true ) ) $out[] = $base + array( 'code' => 'pay_option_field_type', 'level' => 'warning', 'key' => $d['key'], 'label' => $d['label'] );
 				elseif ( $for !== null && empty( $required[ $v ] ) ) $out[] = $base + array( 'code' => 'pay_option_not_required', 'level' => 'info', 'key' => $d['key'], 'label' => $d['label'], 'target' => $v );
+			}
+		}
+		return $multi && $count > 1 ? self::multi_levels( $out, $gids ) : $out;
+	}
+
+	/**
+	 * §25.4: in a form with several gateway fields, a gateway that cannot take payments (its own errors) is left out of
+	 * the visitor's choice instead of blocking the form, as long as one gateway can: its errors become warnings
+	 * marked unusable. Twin: multiLevels() in JS.
+	 */
+	public static function multi_levels( array $out, array $gids ) {
+		$bad = array();
+		foreach ( $out as $w ) {
+			if ( $w['level'] === 'error' && ! in_array( $w['code'], array( 'pay_form_type', 'pay_multiple_fields' ), true ) ) $bad[ $w['field_id'] ] = true;
+		}
+		if ( count( $bad ) >= count( $gids ) ) return $out;
+		foreach ( $out as $k => $w ) {
+			if ( isset( $bad[ $w['field_id'] ] ) && $w['level'] === 'error' && $w['code'] !== 'pay_form_type' ) {
+				$out[ $k ]['level'] = 'warning';
+				$out[ $k ]['unusable'] = true;
 			}
 		}
 		return $out;
@@ -871,11 +951,15 @@ class Field {
 		$o .= '<div class="efb efb-pf-label' . ( $r['label_pos'] === 'hidden' ? ' efb-pf-sr' : '' ) . '" id="' . $id . '_pflab">' . self::esc( $ctx['label'] ) . '</div>';
 		$o .= '<div class="efb efb-pf-test" data-pf-el="test" role="note"' . ( ! empty( $ctx['test'] ) ? '' : ' hidden' ) . '><i class="efb bi-cone-striped" aria-hidden="true"></i> ' . self::esc( $t['test'] ) . '</div>';
 		$o .= '<div class="efb efb-pf-body">';
+		// Phase 2 (§25.2): the discount code box, before the summary (or first when the summary is hidden).
+		$cpn = ! empty( $ctx['coupon'] ) && is_array( $ctx['coupon'] ) ? self::coupon_html( $id, $ctx['coupon'] ) : '';
+		if ( $cpn !== '' && ! in_array( 'summary', $r['order'], true ) ) $o .= $cpn;
 		foreach ( $r['order'] as $el ) {
 			switch ( $el ) {
 				case 'summary':
-					$o .= '<div class="efb efb-pf-el efb-pf-summary" data-pf-el="summary" data-pf-mode="' . $r['summary'] . '"><div class="efb efb-pf-sum-title">' . self::esc( $t['summary'] ) . '</div>'
+					$o .= $cpn . '<div class="efb efb-pf-el efb-pf-summary" data-pf-el="summary" data-pf-mode="' . $r['summary'] . '"><div class="efb efb-pf-sum-title">' . self::esc( $t['summary'] ) . '</div>'
 						. ( $r['summary'] === 'lines' ? '<ul class="efb efb-pf-lines" data-pf-lines></ul>' : '' )
+						. ( ! empty( $ctx['adj'] ) ? '<ul class="efb efb-pf-lines efb-pf-adj" data-pf-adj hidden></ul>' : '' )
 						. '<div class="efb efb-pf-total"><span>' . self::esc( $t['total'] ) . '</span> <bdi data-pf-total></bdi></div></div>';
 					break;
 				case 'amount':
@@ -931,6 +1015,16 @@ class Field {
 		}
 		$o .= '</div><div class="efb efb-pf-status" role="status" aria-live="polite" data-pf-status tabindex="-1"></div></div>';
 		return $o;
+	}
+
+	/** The discount code box (§25.2): $c = label, apply, remove texts. Twin: couponHtml() in JS. */
+	public static function coupon_html( $id, array $c ) {
+		$g = function ( $k ) use ( $c ) { return self::esc( isset( $c[ $k ] ) ? (string) $c[ $k ] : '' ); };
+		return '<div class="efb efb-pf-el efb-pf-coupon" data-pf-el="coupon"><label class="efb efb-pf-sum-title" for="' . $id . '_pfcpn">' . $g( 'label' ) . '</label>'
+			. '<div class="efb efb-pf-coupon-row"><input type="text" class="efb efb-pf-coupon-in" id="' . $id . '_pfcpn" data-pf-coupon maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" aria-describedby="' . $id . '_pfcpnm">'
+			. '<button type="button" class="efb efb-pf-coupon-btn" data-pf-coupon-apply>' . $g( 'apply' ) . '</button>'
+			. '<button type="button" class="efb efb-pf-coupon-btn" data-pf-coupon-remove hidden>' . $g( 'remove' ) . '</button></div>'
+			. '<div class="efb efb-pf-coupon-msg" id="' . $id . '_pfcpnm" role="status" aria-live="polite" data-pf-coupon-msg></div></div>';
 	}
 
 	/* ------------------------------------------------------------------ submit */

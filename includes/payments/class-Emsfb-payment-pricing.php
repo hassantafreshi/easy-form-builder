@@ -10,7 +10,8 @@
  *  - the payment field itself: a fixed amount (pf_fixed) and/or a donation (pf_amount = donation:
  *    a preset from pf_presets, or any amount in [pf_min, pf_max] when pf_other = 1);
  *  - F04-G: calc fields with calc_as_price (Pro), computed by Calc::price_items() from the answers.
- * Coupons, tax and fees are part of the quote shape (0 in phase 1).
+ * Phase 2 (§8.6): a coupon ($ctx['coupon'], already checked by Coupons::check()), then the form's fee and tax
+ * (row 0: pay_fee_*, pay_tax_*), all in integer minor units rounded half up; see adjust().
  *
  * The browser has a twin for display only (efbPayCoreEfb.quote() in payment-core-efb.js).
  */
@@ -182,6 +183,8 @@ class Pricing {
 			'recurring'           => null,
 		);
 		if ( $q['total_minor'] <= 0 ) return self::err( 'no_amount' );
+		$q = self::adjust( $q, $form0, isset( $ctx['coupon'] ) && is_array( $ctx['coupon'] ) ? $ctx['coupon'] : null, $gateway );
+		if ( empty( $q['ok'] ) ) return $q;
 		$min_minor = isset( $supports['min_minor'][ $currency ] ) ? (int) $supports['min_minor'][ $currency ] : null;
 		$max_minor = isset( $supports['max_minor'][ $currency ] ) ? (int) $supports['max_minor'][ $currency ] : null;
 		if ( $min_minor !== null && $q['total_minor'] < $min_minor ) return self::err( 'below_min' ) + array( 'limit_minor' => $min_minor, 'currency' => $currency );
@@ -192,6 +195,68 @@ class Pricing {
 		}
 		$q['hash'] = self::hash( $q );
 		return $q;
+	}
+
+	/**
+	 * PAY00 §8.6: discount, fee and tax on a quote with a positive subtotal. Order, the same on every gateway:
+	 *  1. discount = the coupon on the subtotal (percent, rounded half up; or a fixed amount), at most the subtotal;
+	 *  2. base = subtotal - discount;
+	 *  3. tax: exclusive → round(base × rate) is added; inclusive → round(base × rate / (1 + rate)) is the part of
+	 *     base that is tax (shown, not added);
+	 *  4. fee = fixed + round((base + exclusive tax) × percent), added and not taxed;
+	 *  5. total = base + exclusive tax + fee.
+	 * $coupon: code, kind (percent|fixed), pct (1/100 of a percent, 1..10000) or amount_minor (in this currency),
+	 * min_minor (optional). Twin: adjust() in payment-core-efb.js.
+	 */
+	public static function adjust( array $q, array $form0, $coupon = null, $gateway = '' ) {
+		$cur = $q['currency'];
+		$sub = (int) $q['subtotal_minor'];
+		$discount = 0;
+		if ( is_array( $coupon ) && isset( $coupon['code'] ) ) {
+			$min = isset( $coupon['min_minor'] ) ? (int) $coupon['min_minor'] : 0;
+			if ( $min > 0 && $sub < $min ) return self::err( 'coupon_min_total' ) + array( 'limit_minor' => $min, 'currency' => $cur );
+			if ( ( $coupon['kind'] ?? '' ) === 'fixed' ) {
+				$discount = max( 0, (int) ( $coupon['amount_minor'] ?? 0 ) );
+			} else {
+				$discount = self::part( $sub, max( 0, min( 10000, (int) ( $coupon['pct'] ?? 0 ) ) ), 10000 );
+			}
+			$discount = min( $discount, $sub );
+			$q['coupon'] = array( 'code' => (string) $coupon['code'], 'kind' => ( $coupon['kind'] ?? '' ) === 'fixed' ? 'fixed' : 'percent' );
+			if ( $q['coupon']['kind'] === 'percent' ) $q['coupon']['pct'] = (int) $coupon['pct'];
+		}
+		$base = $sub - $discount;
+		$rate = Field::scaled( Field::sanitize_key( 'pay_tax_rate', $form0['pay_tax_rate'] ?? '' ), 3 );
+		$incl = Field::sanitize_key( 'pay_tax_mode', $form0['pay_tax_mode'] ?? '' ) === 'inclusive';
+		$tax = 0; $tax_in = 0;
+		if ( $rate ) {
+			if ( $incl ) $tax_in = self::part( $base, $rate, 100000 + $rate );
+			else $tax = self::part( $base, $rate, 100000 );
+			$q['tax_rate'] = Field::sanitize_key( 'pay_tax_rate', $form0['pay_tax_rate'] );
+			$q['tax_mode'] = $incl ? 'inclusive' : 'exclusive';
+			$q['tax_label'] = Field::sanitize_key( 'pay_tax_label', $form0['pay_tax_label'] ?? '' );
+		}
+		$fee = 0;
+		$ff = Field::sanitize_key( 'pay_fee_fixed', $form0['pay_fee_fixed'] ?? '' );
+		$fp = Field::scaled( Field::sanitize_key( 'pay_fee_pct', $form0['pay_fee_pct'] ?? '' ), 2 );
+		if ( $ff !== '' ) $fee += (int) Money::from_decimal( $ff, $cur, $gateway );
+		if ( $fp ) $fee += self::part( $base + $tax, $fp, 10000 );
+		if ( $ff !== '' || $fp ) $q['fee_label'] = Field::sanitize_key( 'pay_fee_label', $form0['pay_fee_label'] ?? '' );
+		$q['discount_minor'] = $discount;
+		$q['tax_minor'] = $tax;
+		$q['tax_inclusive_minor'] = $tax_in;
+		$q['fee_minor'] = $fee;
+		$q['total_minor'] = $base + $tax + $fee;
+		if ( $q['total_minor'] <= 0 ) return self::err( $discount > 0 ? 'coupon_covers_all' : 'no_amount' );
+		return $q;
+	}
+
+	/** round($m × $num / $den) half up, for $m >= 0, without overflow (twin: part() in JS, exact below 2^53). */
+	public static function part( $m, $num, $den ) {
+		$m = (int) $m; $num = (int) $num; $den = (int) $den;
+		if ( $m <= 0 || $num <= 0 || $den <= 0 ) return 0;
+		$q = intdiv( $m, $den );
+		$r = $m % $den;
+		return $q * $num + intdiv( 2 * $r * $num + $den, 2 * $den );
 	}
 
 	/** The donation in minor units, or an error code. */

@@ -557,7 +557,8 @@ class EmsfbEmailHandler {
         // is already composed and escaped by the caller.
         $isProblemReportState = in_array($state, ['addonsDlProblem', 'reportProblem'], true);
         // F11-E: the "continue your form" link (Drafts::email_html(): form name, link, its end; no answers).
-        $isResumeState = $state === 'resumeLink';
+        // PAY00 §12.2: the payer's receipt (Payments\Receipt::compose(): message, amounts, receipt link) is composed the same way.
+        $isResumeState = $state === 'resumeLink' || $state === 'payReceipt';
         // F02: a one-time code (Verification::email_html(): the code, its lifetime, "ignore it", the site
         // name). No button, no link, no value of the form; the footer is plain text here too.
         $isOtpState = $state === 'otpCode';
@@ -610,7 +611,7 @@ class EmsfbEmailHandler {
         }
 
         if ($isResumeState) {
-            $title = esc_html__('Continue your form', 'easy-form-builder');
+            $title = $state === 'payReceipt' ? esc_html__('Payment receipt', 'easy-form-builder') : esc_html__('Continue your form', 'easy-form-builder');
         }
 
         if ($isOtpState) {

@@ -2955,6 +2955,261 @@
    "op": "sanitize",
    "k": "pf_i18n_b64",
    "v": "eyJlbiI6eyJidG4iOiJcIj48c2NyaXB0Png8L3NjcmlwdD4ifX0"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_coupon",
+   "v": "1"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_coupon",
+   "v": 1
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_coupon",
+   "v": true
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_coupon",
+   "v": "0"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_coupon",
+   "v": "yes"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_coupon",
+   "v": null
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_receipt",
+   "v": "1"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_receipt",
+   "v": ""
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_receipt",
+   "v": 0
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "9"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "9.5"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "۹٫۲۵"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "12.3456"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "0"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "100"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "100.001"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "-1"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "8,5"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": " 7.500 "
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "abc"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": 19
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_rate",
+   "v": "0.001"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_pct",
+   "v": "2.9"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_pct",
+   "v": "0.5"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_pct",
+   "v": "20"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_pct",
+   "v": "20.01"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_pct",
+   "v": "3.333"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_pct",
+   "v": "0"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_pct",
+   "v": 2
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_mode",
+   "v": "inclusive"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_mode",
+   "v": "exclusive"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_mode",
+   "v": "INCLUSIVE"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_mode",
+   "v": ""
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_label",
+   "v": "VAT <b>9%</b>"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_label",
+   "v": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_tax_label",
+   "v": "مالیات"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_label",
+   "v": "Service fee"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_label",
+   "v": "\u0007bad"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_fixed",
+   "v": "0.30"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_fixed",
+   "v": "0"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_fixed",
+   "v": "12.34567"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_fixed",
+   "v": "۲"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_fixed",
+   "v": "abc"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_fee_fixed",
+   "v": 5
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_receipt_sub",
+   "v": "Your receipt for {form_name}"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_receipt_sub",
+   "v": "<script>x</script>"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_receipt_msg",
+   "v": "Hello\nLine 2\r\n\n\n\nEnd"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_receipt_msg",
+   "v": "A@efb@nq#B@efb@nq#@efb@nq#@efb@nq#C"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_receipt_msg",
+   "v": "<b>x</b>\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_receipt_msg",
+   "v": "\n\n  lead\n"
+  },
+  {
+   "op": "sanitize",
+   "k": "pay_receipt_msg",
+   "v": 5
   }
  ],
  "field": [
@@ -3177,6 +3432,89 @@
     "gateway": "efbmock",
     "form_id": "1",
     "label": "x"
+   }
+  },
+  {
+   "op": "field",
+   "row": {
+    "id_": "pf1",
+    "type": "efbmock",
+    "name": "Payment"
+   },
+   "form0": {
+    "button_color": "btn-primary"
+   },
+   "opts": {},
+   "locale": "en_US",
+   "defaults": {
+    "btn": "Pay %amount%",
+    "secure": "Payments are processed securely by Mock. Your card details never reach this website.",
+    "summary": "Order summary",
+    "methods": "Choose a payment method",
+    "pending": "Waiting",
+    "success": "Paid",
+    "fail": "Not paid",
+    "redirect": "Taking you…",
+    "test": "Test mode: no real payment will be taken.",
+    "amount": "Amount",
+    "other": "Other amount",
+    "total": "Total"
+   },
+   "ctx": {
+    "id": "pf1",
+    "gateway": "efbmock",
+    "form_id": "7",
+    "label": "Payment",
+    "test": true,
+    "preview": false,
+    "coupon": {
+     "label": "Discount code",
+     "apply": "Apply",
+     "remove": "Remove \"x\""
+    },
+    "adj": true
+   }
+  },
+  {
+   "op": "field",
+   "row": {
+    "id_": "pf1",
+    "type": "efbmock",
+    "name": "Payment",
+    "pf_order": "button,methods",
+    "pf_hide": "summary"
+   },
+   "form0": {
+    "button_color": "btn-primary"
+   },
+   "opts": {},
+   "locale": "en_US",
+   "defaults": {
+    "btn": "Pay %amount%",
+    "secure": "Payments are processed securely by Mock. Your card details never reach this website.",
+    "summary": "Order summary",
+    "methods": "Choose a payment method",
+    "pending": "Waiting",
+    "success": "Paid",
+    "fail": "Not paid",
+    "redirect": "Taking you…",
+    "test": "Test mode: no real payment will be taken.",
+    "amount": "Amount",
+    "other": "Other amount",
+    "total": "Total"
+   },
+   "ctx": {
+    "id": "pf1",
+    "gateway": "efbmock",
+    "form_id": "7",
+    "label": "Payment",
+    "test": true,
+    "preview": false,
+    "coupon": {
+     "label": "Code",
+     "apply": "Apply",
+     "remove": "Remove"
+    }
    }
   }
  ]

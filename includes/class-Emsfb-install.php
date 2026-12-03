@@ -583,6 +583,7 @@ class Install {
 			self::create_table_if_absent( $sql );
 			$applied[] = "{$short}: CREATE TABLE";
 		}
+		$applied = array_merge( $applied, self::upgrade_coupon_columns() );
 		// The Payments screen and its AJAX actions check this capability (administrators only).
 		if ( function_exists( 'get_role' ) ) {
 			$role = get_role( 'administrator' );
@@ -591,6 +592,34 @@ class Install {
 			}
 		}
 		return $applied;
+	}
+
+	/**
+	 * PAY00 phase 2 (DB 1.14): the coupon columns of an emsfb_coupon_ made before (amounts and minimums per
+	 * currency, uses held by open payments, note, updated_at). One ALTER with only the missing columns; idempotent.
+	 *
+	 * @return array<int, string> Applied steps.
+	 */
+	public static function upgrade_coupon_columns() {
+		global $wpdb;
+		$table = $wpdb->prefix . 'emsfb_coupon_';
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) return array();
+		$want = array(
+			'amounts'     => "ADD COLUMN amounts varchar(500) NOT NULL DEFAULT ''",
+			'min_amounts' => "ADD COLUMN min_amounts varchar(500) NOT NULL DEFAULT ''",
+			'held'        => 'ADD COLUMN held int(11) unsigned NOT NULL DEFAULT 0',
+			'note'        => "ADD COLUMN note varchar(190) NOT NULL DEFAULT ''",
+			'updated_at'  => 'ADD COLUMN updated_at datetime NULL',
+		);
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange -- table from $wpdb->prefix
+		$have = $wpdb->get_col( "SHOW COLUMNS FROM `{$table}`" );
+		$add = array();
+		foreach ( $want as $col => $sql ) {
+			if ( ! in_array( $col, (array) $have, true ) ) $add[] = $sql;
+		}
+		if ( ! $add ) return array();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange -- table from $wpdb->prefix, columns fixed above
+		return false !== $wpdb->query( "ALTER TABLE `{$table}` " . implode( ', ', $add ) ) ? array( 'emsfb_coupon_: ' . implode( ', ', $add ) ) : array();
 	}
 
 	/** F03: CREATE TABLE statement of emsfb_uniq_ (dbDelta format). */

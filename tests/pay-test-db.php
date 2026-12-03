@@ -112,7 +112,7 @@ function efb_pay_test_load() {
 	$d = __DIR__ . '/../includes/payments/';
 	foreach (array('class-Emsfb-payment-http.php', 'class-Emsfb-payment-store.php', 'class-Emsfb-payment-money.php', 'class-Emsfb-payment-secrets.php',
 		'class-Emsfb-payment-gateway.php', 'class-Emsfb-payment-registry.php', 'class-Emsfb-payment-pricing.php', 'payment-field-functions-efb.php',
-		'class-Emsfb-payment-service.php') as $f) {
+		'class-Emsfb-payment-service.php', 'class-Emsfb-payment-coupons.php', 'class-Emsfb-payment-receipt.php') as $f) {
 		if (is_readable($d . $f)) require_once $d . $f;
 	}
 }

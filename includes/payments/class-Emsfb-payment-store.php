@@ -156,6 +156,11 @@ class Store {
   ends_at datetime NULL,
   active tinyint(1) NOT NULL DEFAULT 1,
   created_at datetime NOT NULL,
+  amounts varchar(500) NOT NULL DEFAULT '',
+  min_amounts varchar(500) NOT NULL DEFAULT '',
+  held int(11) unsigned NOT NULL DEFAULT 0,
+  note varchar(190) NOT NULL DEFAULT '',
+  updated_at datetime NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY uq_code (code)
 ) {$charset_collate};",

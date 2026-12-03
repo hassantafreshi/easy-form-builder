@@ -236,8 +236,8 @@ class Registry {
 			$infos[ $slug ] = array( 'currencies' => array_values( (array) $sup['currencies'] ), 'field_schema' => $schema, 'label' => (string) $g->label(), 'methods' => $methods,
 				'ready' => $ready, 'mode' => $s->mode(), 'min_minor' => (array) $sup['min_minor'], 'max_minor' => (array) $sup['max_minor'] );
 		}
-		foreach ( Field::warnings( $form, $infos, array( 'webhook_local' => Service::site_is_local() ) ) as $w ) {
-			$out[] = array( 'code' => $w['code'], 'm' => self::warning_text( $w, $infos[ $w['gateway'] ], $form ), 'level' => $w['level'], 'field_id' => $w['field_id'], 'gateway' => $w['gateway'] );
+		foreach ( Field::warnings( $form, $infos, array( 'webhook_local' => Service::site_is_local(), 'multi' => Service::multi_ok() ) ) as $w ) {
+			$out[] = array( 'code' => $w['code'], 'm' => self::warning_text( $w, $infos[ $w['gateway'] ], $form ), 'level' => $w['level'], 'field_id' => $w['field_id'], 'gateway' => $w['gateway'] ) + ( empty( $w['unusable'] ) ? array() : array( 'unusable' => true ) );
 		}
 		foreach ( $form as $i => $r ) {
 			if ( $i === 0 || ! is_array( $r ) || ! isset( $r['type'], $r['id_'] ) || ! is_string( $r['type'] ) || ! isset( $infos[ $r['type'] ] ) ) continue;
@@ -509,9 +509,16 @@ class Readiness {
 			$issues[] = array( 'code' => 'pay_plan', 'level' => 'error', 'field_id' => '', 'gateway' => '',
 				'm' => __( 'Online payments are not part of the plan of this site, so visitors cannot pay. Choose a plan that includes payments.', 'easy-form-builder' ) );
 		}
+		$out['gateways'] = array();
 		if ( $registered ) {
+			$unusable = array();
 			foreach ( Registry::form_warnings( $form ) as $w ) {
 				if ( isset( $w['level'] ) && $w['level'] === 'error' ) $issues[] = array( 'code' => $w['code'], 'level' => 'error', 'field_id' => (string) $w['field_id'], 'gateway' => (string) $w['gateway'], 'm' => (string) $w['m'] );
+				if ( ! empty( $w['unusable'] ) ) $unusable[ (string) $w['field_id'] ] = true;
+			}
+			// §25.4: the gateway fields the visitor can choose (all but the unusable ones of a several-gateway form).
+			foreach ( $form as $i => $r ) {
+				if ( $i > 0 && is_array( $r ) && isset( $r['type'], $r['id_'] ) && is_string( $r['type'] ) && Registry::has( $r['type'] ) && ! isset( $unusable[ (string) $r['id_'] ] ) ) $out['gateways'][] = (string) $r['id_'];
 			}
 		}
 		foreach ( $issues as $k => $is ) $issues[ $k ]['fix'] = self::fix_of( $is, (int) $form_id );
@@ -519,7 +526,7 @@ class Readiness {
 		$out['ready'] = ! $issues;
 		if ( function_exists( 'apply_filters' ) ) {
 			$f = apply_filters( 'efb_payment_readiness', $out, $form, (int) $form_id );
-			if ( is_array( $f ) && isset( $f['ready'], $f['issues'] ) && is_array( $f['issues'] ) ) $out = array( 'has_payment' => ! empty( $f['has_payment'] ), 'ready' => (bool) $f['ready'] && ! $f['issues'], 'issues' => array_values( $f['issues'] ) );
+			if ( is_array( $f ) && isset( $f['ready'], $f['issues'] ) && is_array( $f['issues'] ) ) $out = array( 'has_payment' => ! empty( $f['has_payment'] ), 'ready' => (bool) $f['ready'] && ! $f['issues'], 'issues' => array_values( $f['issues'] ), 'gateways' => $out['gateways'] );
 		}
 		return $out;
 	}

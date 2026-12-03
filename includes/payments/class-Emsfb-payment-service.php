@@ -29,6 +29,12 @@ class Service {
 		return true;
 	}
 
+	/** §25.4: several gateway fields on one form (the visitor chooses): Pro (setting:pay_multi_gateway). */
+	public static function multi_ok() {
+		if ( function_exists( 'efb_plan_at_least_efb' ) ) return (bool) efb_plan_at_least_efb( 'pro' );
+		return class_exists( '\Emsfb\Builder_Api' ) ? \Emsfb\Builder_Api::plan_at_least( 'pro' ) : false;
+	}
+
 	private static function site_secret() {
 		$s = function_exists( 'get_option' ) ? get_option( self::SITE_SECRET_OPTION, '' ) : '';
 		if ( ! is_string( $s ) || strlen( $s ) < 32 ) {
@@ -94,6 +100,9 @@ class Service {
 	 * then the filter efb_payment_message( $text, $code, $extra, $gateway_slug ). $extra may name the
 	 * gateway ('gateway' => slug) and carry the values a text uses (amount, method, label).
 	 */
+	/** The discount code of this payments/create or payments/quote request (Frontend::pay_extras()). */
+	public static $request_coupon = '';
+
 	/** The gateway of the create / retry this request serves (for its own messages). */
 	private static $gw_slug = '';
 
@@ -214,6 +223,10 @@ class Service {
 			case 'currency_unsupported':
 			case 'pay_unavailable':
 			default:
+				if ( strpos( (string) $code, 'coupon_' ) === 0 && class_exists( __NAMESPACE__ . '\\Coupons' ) ) {
+					$cm = Coupons::message( $code, $extra );
+					if ( $cm !== '' ) return $cm;
+				}
 				return __( 'This form cannot take payments at the moment. Please contact the site owner.', 'easy-form-builder' );
 		}
 	}
@@ -288,10 +301,58 @@ class Service {
 		self::$gw_slug = $gw->slug();
 		if ( ! self::plan_ok() ) return self::fail( 'pay_unavailable' );
 		$sup = array_merge( ( new Gateway_Defaults() )->supports(), (array) $gw->supports() );
-		$quote = Pricing::quote( $form, isset( $a['rows'] ) && is_array( $a['rows'] ) ? $a['rows'] : array(), array( 'field_id' => (string) $field['id_'], 'gateway' => $gw->slug(), 'supports' => $sup ) );
-		if ( empty( $quote['ok'] ) ) return self::fail( $quote['error'], isset( $quote['field_id'] ) ? array( 'field_id' => $quote['field_id'] ) : array() );
 		$locale = isset( $a['locale'] ) && is_string( $a['locale'] ) && preg_match( '/^[a-z]{2,3}(_[A-Z]{2})?$/', $a['locale'] ) ? $a['locale'] : ( function_exists( 'determine_locale' ) ? determine_locale() : '' );
-		return array( 'success' => true, 'quote' => array( 'total_minor' => (int) $quote['total_minor'], 'currency' => $quote['currency'], 'amount' => Money::format( (int) $quote['total_minor'], $quote['currency'], $locale, $gw->slug() ) ) );
+		$coupon = self::coupon_of( $a, $form );
+		if ( isset( $coupon['error'] ) ) return self::fail( $coupon['error'] );
+		$quote = Pricing::quote( $form, isset( $a['rows'] ) && is_array( $a['rows'] ) ? $a['rows'] : array(), array( 'field_id' => (string) $field['id_'], 'gateway' => $gw->slug(), 'supports' => $sup, 'coupon' => $coupon ) );
+		if ( empty( $quote['ok'] ) ) return self::quote_fail( $quote, $locale, $gw->slug() );
+		$out = array( 'total_minor' => (int) $quote['total_minor'], 'currency' => $quote['currency'], 'amount' => Money::format( (int) $quote['total_minor'], $quote['currency'], $locale, $gw->slug() ) );
+		foreach ( array( 'subtotal_minor', 'discount_minor', 'fee_minor', 'tax_minor', 'tax_inclusive_minor' ) as $k ) $out[ $k ] = (int) $quote[ $k ];
+		return array( 'success' => true, 'quote' => $out );
+	}
+
+	/**
+	 * PAY00 §8.6: the parts of the amount kept on the entry's payment row (viewer, e-mails, CSV, receipt), in the
+	 * gateway's decimals; only the parts the quote has.
+	 */
+	public static function breakdown( array $quote, $slug = '' ) {
+		$cur = (string) $quote['currency'];
+		$d = function ( $m ) use ( $cur, $slug ) { return Money::to_decimal_string( (int) $m, $cur, $slug ); };
+		$out = array();
+		if ( ! empty( $quote['discount_minor'] ) || ! empty( $quote['fee_minor'] ) || ! empty( $quote['tax_minor'] ) || ! empty( $quote['tax_inclusive_minor'] ) ) $out['pay_subtotal'] = $d( $quote['subtotal_minor'] );
+		if ( ! empty( $quote['coupon']['code'] ) ) {
+			$out['pay_coupon'] = (string) $quote['coupon']['code'];
+			$out['pay_discount'] = $d( $quote['discount_minor'] );
+		}
+		if ( ! empty( $quote['tax_minor'] ) || ! empty( $quote['tax_inclusive_minor'] ) ) {
+			$out['pay_tax'] = $d( ! empty( $quote['tax_minor'] ) ? $quote['tax_minor'] : $quote['tax_inclusive_minor'] );
+			$out['pay_tax_mode'] = ! empty( $quote['tax_minor'] ) ? 'exclusive' : 'inclusive';
+			$out['pay_tax_label'] = isset( $quote['tax_label'] ) ? (string) $quote['tax_label'] : '';
+			$out['pay_tax_rate'] = isset( $quote['tax_rate'] ) ? (string) $quote['tax_rate'] : '';
+		}
+		if ( ! empty( $quote['fee_minor'] ) ) {
+			$out['pay_fee'] = $d( $quote['fee_minor'] );
+			$out['pay_fee_label'] = isset( $quote['fee_label'] ) ? (string) $quote['fee_label'] : '';
+		}
+		return $out;
+	}
+
+	/** A failed Pricing::quote() as an answer (a limit's amount in the text). */
+	private static function quote_fail( array $quote, $locale, $slug ) {
+		$extra = isset( $quote['field_id'] ) ? array( 'field_id' => $quote['field_id'] ) : array();
+		if ( isset( $quote['limit_minor'] ) ) $extra['amount'] = Money::format( $quote['limit_minor'], $quote['currency'], $locale, $slug );
+		return self::fail( $quote['error'], $extra );
+	}
+
+	/**
+	 * PAY00 §8.7: the coupon of a quote / create request (coupon_code), checked on the stored form: null without a
+	 * code, ['error' => code] when it cannot be used, else the Pricing ctx coupon (with its id).
+	 */
+	private static function coupon_of( array $a, array $form, $email = '' ) {
+		$code = isset( $a['coupon_code'] ) && is_scalar( $a['coupon_code'] ) ? trim( (string) $a['coupon_code'] ) : self::$request_coupon;
+		if ( $code === '' || ! class_exists( __NAMESPACE__ . '\\Coupons' ) ) return null;
+		$c = Coupons::check( $code, $form, isset( $a['form_id'] ) ? (int) $a['form_id'] : 0, $email );
+		return empty( $c['ok'] ) ? array( 'error' => $c['error'] ) : $c['coupon'];
 	}
 
 	/* ------------------------------------------------------------------ create */
@@ -318,6 +379,8 @@ class Service {
 		if ( $ready['has_payment'] && ! $ready['ready'] ) return self::fail( 'pay_not_ready', array( 'issues' => array_column( $ready['issues'], 'code' ) ) );
 		$gw = $field ? Registry::get( isset( $field['type'] ) ? (string) $field['type'] : '' ) : null;
 		if ( ! $gw ) return self::fail( 'pay_unavailable' );
+		// §25.4: the chosen gateway must be one the visitor could choose (enabled on the form and ready).
+		if ( $ready['has_payment'] && isset( $ready['gateways'] ) && ! in_array( $fid, $ready['gateways'], true ) ) return self::fail( 'pay_unavailable' );
 		self::$gw_slug = $gw->slug();
 		if ( ! self::plan_ok() ) return self::fail( 'pay_unavailable' );
 		if ( ! Store::ready() ) return self::fail( 'pay_unavailable' );
@@ -333,12 +396,10 @@ class Service {
 		if ( $prev ) return self::replay( $prev );
 
 		$sup = array_merge( ( new Gateway_Defaults() )->supports(), (array) $gw->supports() );
-		$quote = Pricing::quote( $form, $a['rows'], array( 'field_id' => $fid, 'gateway' => $slug, 'supports' => $sup ) );
-		if ( empty( $quote['ok'] ) ) {
-			$extra = isset( $quote['field_id'] ) ? array( 'field_id' => $quote['field_id'] ) : array();
-			if ( isset( $quote['limit_minor'] ) ) $extra['amount'] = Money::format( $quote['limit_minor'], $quote['currency'], isset( $a['locale'] ) ? $a['locale'] : '', $slug );
-			return self::fail( $quote['error'], $extra );
-		}
+		$coupon = self::coupon_of( $a, $form );
+		if ( isset( $coupon['error'] ) ) return self::fail( $coupon['error'] );
+		$quote = Pricing::quote( $form, $a['rows'], array( 'field_id' => $fid, 'gateway' => $slug, 'supports' => $sup, 'coupon' => $coupon ) );
+		if ( empty( $quote['ok'] ) ) return self::quote_fail( $quote, isset( $a['locale'] ) ? $a['locale'] : '', $slug );
 		$locale = isset( $a['locale'] ) && is_string( $a['locale'] ) && preg_match( '/^[a-z]{2,3}(_[A-Z]{2})?$/', $a['locale'] ) ? $a['locale'] : ( function_exists( 'determine_locale' ) ? determine_locale() : '' );
 		$method = isset( $a['method'] ) && is_string( $a['method'] ) && preg_match( '/^[a-z0-9_]{1,30}$/', $a['method'] ) ? $a['method'] : '';
 		$limit = self::method_limit( $gw, $settings, $method, (int) $quote['total_minor'], $quote['currency'], $locale );
@@ -369,6 +430,7 @@ class Service {
 			'mode'            => $mode,
 			'pay_uid'         => $uid,
 		);
+		$pay_row += self::breakdown( $quote, $slug );
 		// The payer values the gateway needs (empty or in the wrong format): a field-level answer
 		// before anything is stored, so a visitor who corrects the field leaves no half entry behind.
 		$plain_rows = array();
@@ -378,6 +440,17 @@ class Service {
 		try { $schema = $gw->field_schema(); } catch ( \Throwable $e ) { $schema = array(); }
 		$missing = self::payer_check( $gw, $settings, $form, $field, $schema, $plain_rows, $method, isset( $a['payer_email'] ) ? (string) $a['payer_email'] : '' );
 		if ( $missing ) return $missing;
+		// The checkout context core builds for the gateway: the field's options, the payer from the
+		// mapped fields, the submitted rows (read only), the browser adapter's token (never stored).
+		$options = Field::gateway_options( $field, $schema );
+		$payer = Field::payer( $plain_rows, $options, isset( $a['payer_email'] ) ? (string) $a['payer_email'] : '', $form );
+		// §8.7: the per-e-mail limit once the payer is known, then one use held before anything is stored (race-safe).
+		if ( $coupon ) {
+			$again = Coupons::check( $coupon['code'], $form, $form_id, strtolower( $payer['email'] ) );
+			if ( empty( $again['ok'] ) ) return self::fail( $again['error'] );
+			if ( ! empty( $again['per_email'] ) && $payer['email'] === '' ) return self::fail( 'coupon_email_needed' );
+			if ( ! Coupons::hold( $coupon['id'] ) ) return self::fail( 'coupon_used_up' );
+		}
 
 		$rows = array();
 		foreach ( $a['rows'] as $r ) {
@@ -389,12 +462,10 @@ class Service {
 			if ( is_array( $r ) && ( $r['type'] ?? '' ) === 'w_link' ) $rows[] = $r;
 		}
 		$entry = call_user_func( $a['store_entry'], $rows );
-		if ( ! is_array( $entry ) || empty( $entry['track'] ) ) return self::fail( 'gateway_error' );
-
-		// The checkout context core builds for the gateway: the field's options, the payer from the
-		// mapped fields, the submitted rows (read only), the browser adapter's token (never stored).
-		$options = Field::gateway_options( $field, $schema );
-		$payer = Field::payer( $plain_rows, $options, isset( $a['payer_email'] ) ? (string) $a['payer_email'] : '', $form );
+		if ( ! is_array( $entry ) || empty( $entry['track'] ) ) {
+			if ( $coupon ) Coupons::unhold( $coupon['id'] );
+			return self::fail( 'gateway_error' );
+		}
 
 		$return_to = '';
 		if ( ! empty( $a['page_url'] ) && is_string( $a['page_url'] ) ) {
@@ -412,6 +483,7 @@ class Service {
 			'amount_minor' => (int) $quote['total_minor'],
 			'currency'     => $quote['currency'],
 			'quote'        => wp_json_encode_efb_pay( $quote ),
+			'coupon_code'  => $coupon ? (string) $coupon['code'] : '',
 			'attempt_key'  => $attempt,
 			'payer_email'  => substr( $payer['email'], 0, 190 ),
 			'payer_name'   => substr( $payer['name'], 0, 190 ),
@@ -420,6 +492,7 @@ class Service {
 			'ip'           => isset( $a['ip'] ) ? substr( (string) $a['ip'], 0, 45 ) : '',
 		) );
 		if ( ! $p ) {
+			if ( $coupon ) Coupons::unhold( $coupon['id'] );
 			$prev = Store::find_by_attempt( $form_id, $attempt );
 			return $prev ? self::replay( $prev ) : self::fail( 'gateway_error' );
 		}
@@ -464,6 +537,7 @@ class Service {
 		if ( ! $res instanceof Create_Result || ! $res->ok || $res->gateway_ref === '' ) {
 			$err = $res instanceof Result ? $res->error . ' ' . $res->message : 'bad_result';
 			Store::transition( $p['id'], 'failed' );
+			if ( ! empty( $p['coupon_code'] ) && class_exists( __NAMESPACE__ . '\\Coupons' ) ) Coupons::release( $p );
 			Store::log_event( $p['id'], $slug, 'api', array( 'type' => 'create_failed', 'from_status' => 'created', 'to_status' => 'failed', 'note' => Redactor::redact_string( $err ) ) );
 			return self::create_failure( $gw, $settings, $p, $res, $ctx );
 		}
@@ -690,6 +764,9 @@ class Service {
 			$gate = apply_filters( 'efb_payment_retry_gate', null, $prev );
 			if ( is_array( $gate ) && ! empty( $gate['code'] ) ) return self::fail( (string) $gate['code'], array( 'visitor' => isset( $gate['m'] ) ? (string) $gate['m'] : '' ) );
 		}
+		// §8.7: the code's use goes with the new attempt (taken over, or held again when the old one was closed).
+		$carried = empty( $prev['coupon_code'] ) ? 1 : Coupons::carry( $prev );
+		if ( $carried === 0 ) return self::fail( 'coupon_used_up' );
 
 		$p = Store::insert( array(
 			'uid'          => Store::new_uid(),
@@ -702,6 +779,7 @@ class Service {
 			'amount_minor' => (int) $prev['amount_minor'],
 			'currency'     => (string) $prev['currency'],
 			'quote'        => (string) $prev['quote'],
+			'coupon_code'  => (string) $prev['coupon_code'],
 			'attempt_key'  => $attempt,
 			'payer_email'  => (string) $prev['payer_email'],
 			'payer_name'   => (string) $prev['payer_name'],
@@ -710,6 +788,7 @@ class Service {
 			'ip'           => (string) $prev['ip'],
 		) );
 		if ( ! $p ) {
+			if ( $carried < 0 ) Coupons::unhold( -$carried );
 			$again = Store::find_by_attempt( (int) $prev['form_id'], $attempt );
 			return $again ? self::replay( $again ) : self::fail( 'gateway_error' );
 		}
@@ -1248,6 +1327,8 @@ class Service {
 			$form = self::form_rows( $p['form_id'] );
 			$f0 = is_array( $form ) && isset( $form[0] ) ? $form[0] : array();
 			if ( isset( $f0['trackingCode'] ) && in_array( $f0['trackingCode'], array( true, 1, '1', 'true' ), true ) ) $out['track'] = $p['track'];
+			// §12.2: the printable receipt, linked from the thank-you message.
+			if ( class_exists( __NAMESPACE__ . '\\Receipt' ) && Receipt::on( $f0 ) ) $out['receipt'] = Receipt::url( $p );
 			if ( isset( $f0['thank_you'], $f0['rePage'] ) && $f0['thank_you'] === 'rdrct' && is_string( $f0['rePage'] ) && $f0['rePage'] !== '' ) {
 				$url = str_replace( '@efb@', '/', $f0['rePage'] );
 				$url = function_exists( 'esc_url_raw' ) ? esc_url_raw( $url ) : $url;

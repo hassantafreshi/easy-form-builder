@@ -50,7 +50,8 @@ if (!defined("EMSFB_DB_VERSION")) {
     // 1.12 (F20-core, the customer portal contract): emsfb_msg_own_ (owner index), KEY uid and owner_state /
     // owner_state_at on emsfb_msg_.
     // 1.13 (portal contract 1.4): emsfb_draft_.page_url (the page a "continue later" draft was saved on).
-    define("EMSFB_DB_VERSION", '1.13');
+    // 1.14 (PAY00 phase 2): emsfb_coupon_.amounts / min_amounts / held / note / updated_at.
+    define("EMSFB_DB_VERSION", '1.14');
 }
 if (!defined("EMSFB_API_VERSION")) {
     // Version of the integration API (efbBuilderApi, efb_var.capabilities, field templates,

@@ -476,5 +476,30 @@ class Routes {
 			'callback'            => array( Service::class, 'handle_poll' ),
 			'permission_callback' => array( $public, 'check_nonce_permission_efb' ),
 		) );
+		// PAY00 phase 2: what a discount code gives (§8.7), and the printable receipt (§12.2).
+		register_rest_route( 'Emsfb/v1', 'payments/coupon', array(
+			'methods'             => 'POST',
+			'callback'            => array( Coupons::class, 'rest' ),
+			'permission_callback' => array( $public, 'check_nonce_permission_efb' ),
+		) );
+		register_rest_route( 'Emsfb/v1', 'payments/receipt', array(
+			'methods'             => 'GET',
+			'callback'            => array( Receipt::class, 'rest' ),
+			'permission_callback' => '__return_true', // the HMAC signature s is checked in the handler
+		) );
+		add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'pay_extras' ), 10, 3 );
+	}
+
+	/**
+	 * payments/create and payments/quote: the phase-2 parts of the request's pay object (coupon_code) for
+	 * Service, read here so the submit handler stays as it is. Only shapes are checked; Service checks the rest.
+	 */
+	public static function pay_extras( $response, $handler, $request ) {
+		if ( $request instanceof \WP_REST_Request && preg_match( '#^/Emsfb/v1/payments/(create|quote)$#', (string) $request->get_route() ) ) {
+			$j = $request->get_json_params();
+			$pay = is_array( $j ) && isset( $j['pay'] ) && is_array( $j['pay'] ) ? $j['pay'] : array();
+			Service::$request_coupon = isset( $pay['coupon_code'] ) ? Coupons::code( $pay['coupon_code'] ) : '';
+		}
+		return $response;
 	}
 }

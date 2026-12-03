@@ -7469,6 +7469,17 @@ class efbFunction {
 					case 'pay_act_gs':
 					case 'pay_act_wh':
 					case 'pay_fail_notify':
+					// PAY00 phase 2 (row 0): discount box, tax, fee, receipt.
+					case 'pay_coupon':
+					case 'pay_tax_rate':
+					case 'pay_tax_mode':
+					case 'pay_tax_label':
+					case 'pay_fee_fixed':
+					case 'pay_fee_pct':
+					case 'pay_fee_label':
+					case 'pay_receipt':
+					case 'pay_receipt_sub':
+					case 'pay_receipt_msg':
 						$valp[$key][$k] = class_exists('\\Emsfb\\Payments\\Field') ? \Emsfb\Payments\Field::sanitize_key($k, $v) : '';
 					break;
 					default:

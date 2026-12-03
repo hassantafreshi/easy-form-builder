@@ -1,0 +1,346 @@
+<?php
+/**
+ * PAY00 §8.7 (phase 2, Pro): discount codes of one-time payments.
+ *
+ * The server is the only judge: payments/coupon tells the browser what a code gives (for the summary), and
+ * payments/create checks it again, prices with it (Pricing::adjust()) and holds one use before the payment row
+ * exists. A use is counted on paid only:
+ *   create            held + 1 (atomic: refused when used + held reached the limit)
+ *   paid              used + 1, held - 1
+ *   failed / canceled / expired (never paid)   held - 1
+ *   refunded (whole)  used - 1
+ * Each step runs once per payment (Store::claim_event() on "coupon|<step>|<payment id>"), whatever the order
+ * or number of webhooks; a late "paid" after an expiry still counts (the money was taken), even over the limit.
+ */
+namespace Emsfb\Payments;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Coupons {
+
+	const ERRORS = array( 'coupon_invalid', 'coupon_expired', 'coupon_not_started', 'coupon_used_up', 'coupon_min_total', 'coupon_currency', 'coupon_email_used', 'coupon_email_needed', 'coupon_covers_all', 'coupon_off' );
+
+	public static function register() {
+		if ( function_exists( 'add_action' ) ) add_action( 'efb_payment_status_changed', array( __CLASS__, 'on_status' ), 5, 4 );
+	}
+
+	public static function table() {
+		return Store::table( 'emsfb_coupon_' );
+	}
+
+	/** Upper case A-Z 0-9 _ - (Persian/Arabic digits read), 1–40 characters; '' when it is not a code. */
+	public static function code( $v ) {
+		if ( ! is_scalar( $v ) ) return '';
+		$v = strtoupper( Money::latin_digits( trim( (string) $v ) ) );
+		return preg_match( '/^[A-Z0-9_-]{1,40}$/', $v ) ? $v : '';
+	}
+
+	/** The coupon feature on this form: the form's switch (row 0 pay_coupon) and the Pro plan. */
+	public static function enabled( array $form0 ) {
+		if ( Field::sanitize_key( 'pay_coupon', isset( $form0['pay_coupon'] ) ? $form0['pay_coupon'] : '' ) !== '1' ) return false;
+		return self::plan_ok();
+	}
+
+	public static function plan_ok() {
+		if ( function_exists( 'efb_plan_at_least_efb' ) ) return (bool) efb_plan_at_least_efb( 'pro' );
+		if ( class_exists( '\Emsfb\Builder_Api' ) ) return \Emsfb\Builder_Api::plan_at_least( 'pro' );
+		return false;
+	}
+
+	/* ------------------------------------------------------------------ rows */
+
+	public static function find( $code ) {
+		global $wpdb;
+		$code = self::code( $code );
+		if ( $code === '' ) return null;
+		$t = self::table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		$r = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE code = %s", $code ), ARRAY_A );
+		return $r ? self::cast( $r ) : null;
+	}
+
+	public static function get( $id ) {
+		global $wpdb;
+		$t = self::table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		$r = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE id = %d", (int) $id ), ARRAY_A );
+		return $r ? self::cast( $r ) : null;
+	}
+
+	/** Every coupon, newest first (the admin list; a site has tens, not thousands). */
+	public static function all() {
+		global $wpdb;
+		$t = self::table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		$rows = $wpdb->get_results( "SELECT * FROM `{$t}` ORDER BY id DESC LIMIT 500", ARRAY_A );
+		return array_map( array( __CLASS__, 'cast' ), is_array( $rows ) ? $rows : array() );
+	}
+
+	private static function cast( array $r ) {
+		foreach ( array( 'id', 'value', 'min_total', 'max_uses', 'used', 'per_email', 'active', 'held' ) as $k ) {
+			if ( isset( $r[ $k ] ) ) $r[ $k ] = (int) $r[ $k ];
+		}
+		$r['held'] = isset( $r['held'] ) ? (int) $r['held'] : 0;
+		foreach ( array( 'amounts', 'min_amounts' ) as $k ) {
+			$d = isset( $r[ $k ] ) && is_string( $r[ $k ] ) && $r[ $k ] !== '' ? json_decode( $r[ $k ], true ) : array();
+			$r[ $k ] = is_array( $d ) ? $d : array();
+		}
+		// A row stored before DB 1.14 (one currency in value / currency / min_total).
+		if ( $r['kind'] === 'fixed' && ! $r['amounts'] && ! empty( $r['currency'] ) ) $r['amounts'] = array( $r['currency'] => (int) $r['value'] );
+		if ( ! $r['min_amounts'] && ! empty( $r['min_total'] ) && ! empty( $r['currency'] ) ) $r['min_amounts'] = array( $r['currency'] => (int) $r['min_total'] );
+		return $r;
+	}
+
+	/**
+	 * The admin's input as a row, or ['error' => key]. In: code, kind (percent|fixed), percent ('12.5'), amounts
+	 * {CUR: '10.00'}, min_amounts {CUR: '50'}, starts / ends ('Y-m-d', site time; ends is the last valid day),
+	 * max_uses, per_email, forms ('1,4'), active, note.
+	 */
+	public static function sanitize( array $in ) {
+		$code = self::code( isset( $in['code'] ) ? $in['code'] : '' );
+		if ( $code === '' ) return array( 'error' => 'code' );
+		$kind = isset( $in['kind'] ) && $in['kind'] === 'fixed' ? 'fixed' : 'percent';
+		$row = array( 'code' => $code, 'kind' => $kind, 'value' => 0, 'currency' => '', 'min_total' => 0 );
+		$money = function ( $list ) {
+			$out = array();
+			if ( ! is_array( $list ) ) return $out;
+			foreach ( $list as $cur => $v ) {
+				$cur = Currency::code( $cur );
+				$d = Field::decimal( is_scalar( $v ) ? (string) $v : '' );
+				if ( $cur === '' || $d === '' ) continue;
+				$m = Money::from_decimal( $d, $cur );
+				if ( $m !== null && $m > 0 ) $out[ $cur ] = $m;
+				if ( count( $out ) >= 20 ) break;
+			}
+			return $out;
+		};
+		if ( $kind === 'percent' ) {
+			$p = Field::scaled( isset( $in['percent'] ) ? $in['percent'] : '', 2 );
+			if ( ! $p || $p > 10000 ) return array( 'error' => 'percent' );
+			$row['value'] = $p;
+			$row['amounts'] = '';
+		} else {
+			$a = $money( isset( $in['amounts'] ) ? $in['amounts'] : array() );
+			if ( ! $a ) return array( 'error' => 'amounts' );
+			$row['amounts'] = wp_json_encode_efb_pay( $a );
+			$row['currency'] = (string) key( $a );
+			$row['value'] = (int) reset( $a );
+		}
+		$mins = $money( isset( $in['min_amounts'] ) ? $in['min_amounts'] : array() );
+		$row['min_amounts'] = $mins ? wp_json_encode_efb_pay( $mins ) : '';
+		$tz = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+		foreach ( array( 'starts' => array( 'starts_at', '00:00:00' ), 'ends' => array( 'ends_at', '23:59:59' ) ) as $k => $spec ) {
+			$v = isset( $in[ $k ] ) && is_string( $in[ $k ] ) ? Money::latin_digits( trim( $in[ $k ] ) ) : '';
+			$row[ $spec[0] ] = null;
+			if ( $v === '' ) continue;
+			if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $v ) || ! checkdate( (int) substr( $v, 5, 2 ), (int) substr( $v, 8, 2 ), (int) substr( $v, 0, 4 ) ) ) return array( 'error' => $k );
+			$d = new \DateTime( $v . ' ' . $spec[1], $tz );
+			$d->setTimezone( new \DateTimeZone( 'UTC' ) );
+			$row[ $spec[0] ] = $d->format( 'Y-m-d H:i:s' );
+		}
+		if ( $row['starts_at'] && $row['ends_at'] && $row['ends_at'] < $row['starts_at'] ) return array( 'error' => 'ends' );
+		$row['max_uses'] = max( 0, min( 1000000, (int) Field::int( isset( $in['max_uses'] ) ? $in['max_uses'] : '0', 0, 1000000 ) ) );
+		$row['per_email'] = max( 0, min( 100, (int) Field::int( isset( $in['per_email'] ) ? $in['per_email'] : '0', 0, 100 ) ) );
+		$forms = array();
+		foreach ( explode( ',', isset( $in['forms'] ) && is_scalar( $in['forms'] ) ? (string) $in['forms'] : '' ) as $f ) {
+			$f = (int) trim( $f );
+			if ( $f > 0 && ! in_array( $f, $forms, true ) ) $forms[] = $f;
+			if ( count( $forms ) >= 60 ) break;
+		}
+		$row['forms'] = implode( ',', $forms );
+		$row['active'] = isset( $in['active'] ) && in_array( $in['active'], array( 1, '1', true ), true ) ? 1 : 0;
+		$row['note'] = Field::text( isset( $in['note'] ) ? $in['note'] : '', 190 );
+		return $row;
+	}
+
+	/** Insert ($id 0) or update; ['ok'=>true,'id'] or ['ok'=>false,'error'=>key] ('exists': the code is taken). */
+	public static function save( array $in, $id = 0 ) {
+		global $wpdb;
+		$row = self::sanitize( $in );
+		if ( isset( $row['error'] ) ) return array( 'ok' => false, 'error' => $row['error'] );
+		$other = self::find( $row['code'] );
+		if ( $other && (int) $other['id'] !== (int) $id ) return array( 'ok' => false, 'error' => 'exists' );
+		$row['updated_at'] = Store::now();
+		if ( $id ) {
+			if ( ! self::get( $id ) ) return array( 'ok' => false, 'error' => 'missing' );
+			$ok = $wpdb->update( self::table(), $row, array( 'id' => (int) $id ) );
+			return $ok === false ? array( 'ok' => false, 'error' => 'db' ) : array( 'ok' => true, 'id' => (int) $id );
+		}
+		$row['created_at'] = $row['updated_at'];
+		$row['used'] = 0;
+		$row['held'] = 0;
+		$ok = $wpdb->insert( self::table(), $row );
+		return $ok === false || ! $wpdb->insert_id ? array( 'ok' => false, 'error' => 'db' ) : array( 'ok' => true, 'id' => (int) $wpdb->insert_id );
+	}
+
+	public static function delete( $id ) {
+		global $wpdb;
+		return (bool) $wpdb->delete( self::table(), array( 'id' => (int) $id ) );
+	}
+
+	/* ------------------------------------------------------------------ check */
+
+	/**
+	 * Whether a code can be used now on this form in this currency (by this e-mail, when given).
+	 * Unknown, switched off and "not for this form" give the same answer (coupon_invalid): a code is not confirmed.
+	 *
+	 * @return array ['ok'=>true,'coupon'=>(Pricing ctx coupon + id)] or ['ok'=>false,'error'=>code]
+	 */
+	public static function check( $code, array $form, $form_id, $email = '' ) {
+		$form0 = isset( $form[0] ) && is_array( $form[0] ) ? $form[0] : array();
+		if ( ! self::enabled( $form0 ) ) return self::err( 'coupon_off' );
+		$c = self::find( $code );
+		if ( ! $c || ! $c['active'] ) return self::err( 'coupon_invalid' );
+		if ( $c['forms'] !== '' && ! in_array( (string) (int) $form_id, explode( ',', $c['forms'] ), true ) ) return self::err( 'coupon_invalid' );
+		$now = gmdate( 'Y-m-d H:i:s', Store::time() );
+		if ( ! empty( $c['starts_at'] ) && $now < $c['starts_at'] ) return self::err( 'coupon_not_started' );
+		if ( ! empty( $c['ends_at'] ) && $now > $c['ends_at'] ) return self::err( 'coupon_expired' );
+		if ( $c['max_uses'] > 0 && $c['used'] + $c['held'] >= $c['max_uses'] ) return self::err( 'coupon_used_up' );
+		$cur = Currency::code( isset( $form0['currency'] ) ? $form0['currency'] : '' );
+		$out = array( 'id' => $c['id'], 'code' => $c['code'], 'kind' => $c['kind'] );
+		if ( $c['kind'] === 'fixed' ) {
+			if ( ! isset( $c['amounts'][ $cur ] ) ) return self::err( 'coupon_currency' );
+			$out['amount_minor'] = (int) $c['amounts'][ $cur ];
+		} else {
+			$out['pct'] = (int) $c['value'];
+		}
+		if ( isset( $c['min_amounts'][ $cur ] ) ) $out['min_minor'] = (int) $c['min_amounts'][ $cur ];
+		if ( $email !== '' && $c['per_email'] > 0 && self::uses_by( $c['code'], $email ) >= $c['per_email'] ) return self::err( 'coupon_email_used' );
+		return array( 'ok' => true, 'coupon' => $out, 'per_email' => $c['per_email'] );
+	}
+
+	/** Payments of this e-mail with this code that are paid or still on their way. */
+	public static function uses_by( $code, $email ) {
+		global $wpdb;
+		$t = Store::table( 'emsfb_pmt_' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` WHERE coupon_code = %s AND LOWER(payer_email) = %s AND status IN ('created','pending','authorized','paid','partially_refunded')", $code, strtolower( trim( (string) $email ) ) ) );
+	}
+
+	/** One use held for a payment about to be stored: false when the limit is reached meanwhile (race). */
+	public static function hold( $id ) {
+		global $wpdb;
+		$t = self::table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		return (int) $wpdb->query( $wpdb->prepare( "UPDATE `{$t}` SET held = held + 1 WHERE id = %d AND active = 1 AND (max_uses = 0 OR used + held < max_uses)", (int) $id ) ) === 1;
+	}
+
+	/** Gives back a hold taken by hold() when no payment row was stored after all. */
+	public static function unhold( $id ) {
+		self::bump( (int) $id, 'held', -1 );
+	}
+
+	private static function bump( $id, $col, $by ) {
+		global $wpdb;
+		$t = self::table();
+		$col = $col === 'used' ? 'used' : 'held';
+		$sql = $by > 0 ? "UPDATE `{$t}` SET {$col} = {$col} + 1 WHERE id = %d" : "UPDATE `{$t}` SET {$col} = {$col} - 1 WHERE id = %d AND {$col} > 0";
+		// phpcs:ignore WordPress.DB.PreparedSQL -- table from $wpdb->prefix, column from an allow-list
+		$wpdb->query( $wpdb->prepare( $sql, $id ) );
+	}
+
+	/** Once per payment and step (claim_event is INSERT IGNORE on a unique key). */
+	private static function once( array $p, $step ) {
+		return Store::claim_event( 'coupon', hash( 'sha256', 'coupon|' . $step . '|' . (int) $p['id'] ), array( 'payment_id' => (int) $p['id'], 'source' => 'api', 'type' => 'coupon_' . $step, 'note' => (string) $p['coupon_code'] ) );
+	}
+
+	private static function was( array $p, $step ) {
+		global $wpdb;
+		$t = Store::table( 'emsfb_pmt_evt_' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM `{$t}` WHERE gateway = 'coupon' AND event_key = %s", hash( 'sha256', 'coupon|' . $step . '|' . (int) $p['id'] ) ) );
+	}
+
+	/** efb_payment_status_changed: hold → use / release; refunded → use given back. */
+	public static function on_status( $p, $from = '', $to = '', $source = '' ) {
+		if ( ! is_array( $p ) || empty( $p['coupon_code'] ) || empty( $p['id'] ) || ( $p['kind'] ?? 'one_time' ) !== 'one_time' ) return;
+		$c = self::find( $p['coupon_code'] );
+		if ( ! $c ) return;
+		if ( $to === 'paid' ) {
+			if ( self::once( $p, 'use' ) ) self::bump( $c['id'], 'used', 1 );
+			if ( self::once( $p, 'release' ) ) self::bump( $c['id'], 'held', -1 );
+		} elseif ( in_array( $to, array( 'failed', 'canceled', 'expired' ), true ) ) {
+			if ( self::once( $p, 'release' ) ) self::bump( $c['id'], 'held', -1 );
+		} elseif ( $to === 'refunded' ) {
+			if ( self::was( $p, 'use' ) && self::once( $p, 'unuse' ) ) self::bump( $c['id'], 'used', -1 );
+			if ( self::once( $p, 'release' ) ) self::bump( $c['id'], 'held', -1 );
+		}
+	}
+
+	/** A payment that failed before the status machine ran (Service::start()): its hold is given back. */
+	public static function release( array $p ) {
+		if ( empty( $p['coupon_code'] ) ) return;
+		$c = self::find( $p['coupon_code'] );
+		if ( $c && self::once( $p, 'release' ) ) self::bump( $c['id'], 'held', -1 );
+	}
+
+	/**
+	 * Service::retry(): the new attempt of a payment with a code takes over the hold of the attempt it replaces
+	 * while that one is still open (its later cancel then releases nothing), else holds a use of its own.
+	 * Returns 1 (taken over), -id of the coupon for a new hold (give it back with
+	 * unhold() when no row is stored), 0 when the code ran out or was deleted meanwhile (no new attempt is made).
+	 */
+	public static function carry( array $prev ) {
+		$c = self::find( $prev['coupon_code'] );
+		if ( ! $c ) return 0;
+		if ( in_array( $prev['status'], array( 'created', 'pending' ), true ) && self::once( $prev, 'release' ) ) return 1;
+		return self::hold( $c['id'] ) ? -(int) $c['id'] : 0;
+	}
+
+	/**
+	 * POST payments/coupon {form_id, code} (nonce, 10 a minute per visitor): what the code gives on this form, for
+	 * the summary. Nothing is held or counted; payments/create checks it again.
+	 */
+	public static function rest( \WP_REST_Request $r ) {
+		$j = $r->get_json_params();
+		$j = is_array( $j ) ? $j : array();
+		$send = function ( $data, $status = 200 ) {
+			$res = new \WP_REST_Response( $data, $status );
+			$res->header( 'Cache-Control', 'no-store, max-age=0' );
+			return $res;
+		};
+		if ( ! Service::rate_ok( 'cp', function_exists( 'apply_filters' ) ? (int) apply_filters( 'efb_payment_coupon_per_minute', 10 ) : 10 ) ) {
+			return $send( array( 'ok' => false, 'code' => 'efb_rate_limited', 'm' => Service::message( 'rate_limited' ) ), 429 );
+		}
+		$form_id = isset( $j['form_id'] ) && is_scalar( $j['form_id'] ) ? (int) $j['form_id'] : 0;
+		$form = $form_id > 0 ? Service::form_rows( $form_id ) : null;
+		$c = is_array( $form ) ? self::check( isset( $j['code'] ) ? $j['code'] : '', $form, $form_id ) : self::err( 'coupon_invalid' );
+		if ( empty( $c['ok'] ) ) return $send( array( 'ok' => false, 'code' => $c['error'], 'm' => self::message( $c['error'] ) ) );
+		$out = $c['coupon'];
+		unset( $out['id'] );
+		return $send( array( 'ok' => true, 'coupon' => $out ) );
+	}
+
+	private static function err( $code ) {
+		return array( 'ok' => false, 'error' => $code );
+	}
+
+	/** The visitor's text of a coupon error code ('' for another code). */
+	public static function message( $code, $extra = array() ) {
+		switch ( $code ) {
+			case 'coupon_invalid':
+			case 'coupon_off':
+				return __( 'This code is not valid.', 'easy-form-builder' );
+			case 'coupon_expired':
+				return __( 'This code has expired.', 'easy-form-builder' );
+			case 'coupon_not_started':
+				return __( 'This code is not active yet.', 'easy-form-builder' );
+			case 'coupon_used_up':
+				return __( 'This code has reached its usage limit.', 'easy-form-builder' );
+			case 'coupon_email_used':
+				return __( 'This code has already been used with your e-mail address.', 'easy-form-builder' );
+			case 'coupon_email_needed':
+				return __( 'Please enter your e-mail address to use this code.', 'easy-form-builder' );
+			case 'coupon_currency':
+				return __( 'This code cannot be used with this currency.', 'easy-form-builder' );
+			case 'coupon_min_total':
+				/* translators: %s: the minimum amount with its currency, e.g. $50.00 */
+				return sprintf( __( 'This code needs an order of at least %s.', 'easy-form-builder' ), isset( $extra['amount'] ) ? $extra['amount'] : '' );
+			case 'coupon_covers_all':
+				return __( 'This code covers the whole amount, which cannot be paid online. Please contact the site owner.', 'easy-form-builder' );
+		}
+		return '';
+	}
+}

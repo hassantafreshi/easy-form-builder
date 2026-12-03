@@ -3407,6 +3407,782 @@
     null
    ],
    "ctx": {}
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "EUR",
+     "pay_tax_rate": "9",
+     "pay_tax_label": "VAT"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {}
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "EUR",
+     "pay_tax_rate": "9",
+     "pay_tax_mode": "inclusive"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {}
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "EUR",
+     "pay_fee_fixed": "0.30",
+     "pay_fee_pct": "2.9",
+     "pay_fee_label": "Fee"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {}
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "EUR",
+     "pay_tax_rate": "19",
+     "pay_fee_fixed": "0.30",
+     "pay_fee_pct": "2.9"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {
+    "coupon": {
+     "code": "SAVE",
+     "kind": "percent",
+     "pct": 1250
+    }
+   }
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "JPY",
+     "pay_tax_rate": "10"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {
+    "coupon": {
+     "code": "YEN",
+     "kind": "fixed",
+     "amount_minor": 5
+    }
+   }
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "KWD",
+     "pay_tax_rate": "5",
+     "pay_tax_mode": "inclusive",
+     "pay_fee_pct": "1"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {
+    "coupon": {
+     "code": "K",
+     "kind": "fixed",
+     "amount_minor": 1000
+    }
+   }
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "EUR"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {
+    "coupon": {
+     "code": "BIG",
+     "kind": "fixed",
+     "amount_minor": 999999
+    }
+   }
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "EUR",
+     "pay_fee_fixed": "1"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {
+    "coupon": {
+     "code": "BIG",
+     "kind": "fixed",
+     "amount_minor": 999999
+    }
+   }
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "EUR"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {
+    "coupon": {
+     "code": "MIN",
+     "kind": "percent",
+     "pct": 1000,
+     "min_minor": 5000
+    }
+   }
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "EUR",
+     "pay_tax_rate": "abc",
+     "pay_fee_pct": "99"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {}
+  },
+  {
+   "op": "quote",
+   "form": [
+    {
+     "type": "payment",
+     "currency": "EUR",
+     "pay_tax_rate": "100"
+    },
+    {
+     "id_": "r",
+     "type": "payRadio",
+     "name": "Ticket"
+    },
+    {
+     "id_": "r1",
+     "parent": "r",
+     "type": "option",
+     "value": "A",
+     "price": "19.99"
+    },
+    {
+     "id_": "r2",
+     "parent": "r",
+     "type": "option",
+     "value": "B",
+     "price": "7"
+    },
+    {
+     "id_": "c",
+     "type": "payCheckbox",
+     "name": "Extras"
+    },
+    {
+     "id_": "c1",
+     "parent": "c",
+     "type": "option",
+     "value": "X",
+     "price": "3.33"
+    },
+    {
+     "id_": "c2",
+     "parent": "c",
+     "type": "option",
+     "value": "Y",
+     "price": "0.01"
+    }
+   ],
+   "rows": [
+    {
+     "id_": "r",
+     "id_ob": "r1",
+     "type": "payRadio"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c1",
+     "type": "payCheckbox"
+    },
+    {
+     "id_": "c",
+     "id_ob": "c2",
+     "type": "payCheckbox"
+    }
+   ],
+   "ctx": {
+    "coupon": {
+     "code": "ALL",
+     "kind": "percent",
+     "pct": 10000
+    }
+   }
   }
  ]
 }
