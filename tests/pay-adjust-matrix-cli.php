@@ -40,7 +40,13 @@ foreach ($in['cases'] as $c) {
 	if ($c['coupon'] !== '') { $ck = Coupons::check($c['coupon'], $form, 0); $coupon = $ck['ok'] ? $ck['coupon'] : array('error' => $ck['error']); }
 	$q = Pricing::quote($form, $rows, array('field_id' => 'pf', 'gateway' => 'efbmock', 'coupon' => $coupon, 'server_prices' => false));
 	unset($q['hash']);
-	$res = array('coupon' => $coupon, 'quote' => $q, 'stored_minor' => null, 'gateway_minor' => null, 'error' => null);
+	$res = array('coupon' => $coupon, 'quote' => $q, 'stored_minor' => null, 'gateway_minor' => null, 'error' => null, 'lines' => null);
+	if (!empty($q['ok'])) {
+		// The gateway lines (Pricing::lines()): they exist and add up; the flat list (no discount) too.
+		$l = Pricing::lines($q, $q['total_minor']);
+		$flat = $l && $l['flat'] ? array_sum(array_column($l['flat'], 'total_minor')) : null;
+		$res['lines'] = $l === null ? 'none' : ($l['flat'] === null ? ($q['discount_minor'] > 0 ? 'ok' : 'no flat') : ($flat === $q['total_minor'] ? 'ok' : 'flat ' . $flat));
+	}
 	$fid = $db->add_form($form, 'payment');
 	$attempt = sprintf('%08x-%04x-4%03x-8%03x-%012x', mt_rand(), mt_rand(0, 65535), mt_rand(0, 4095), mt_rand(0, 4095), mt_rand());
 	$r = Service::create(array('form_id' => $fid, 'form' => $form, 'rows' => array_merge($rows, array(array('type' => 'w_link', 'value' => 'https://site.example/p/', 'amount' => -1))),

@@ -107,8 +107,21 @@ class Efb_Test_Payout_Fake {
 			$ik = (string) ( $h['idempotency-key'] ?? '' );
 			if ( $ik !== '' && isset( $s['idem'][ 'stripe|' . $ik ] ) ) return self::answer( 200, self::stripe_session( $s['stripe'][ $s['idem'][ 'stripe|' . $ik ] ] ) );
 			$li = $p['line_items'][0] ?? array();
+			// P2-PAY-A: line_items as the Create Checkout Session reference describes them (payment mode: 1 to 100 lines,
+			// unit_amount a non-negative integer, quantity ≥ 1, a product name, one currency); amount_total is their sum.
+			$total = 0;
+			$lis = (array) ( $p['line_items'] ?? array() );
+			if ( ! $lis || count( $lis ) > 100 ) return self::answer( 400, array( 'error' => array( 'type' => 'invalid_request_error', 'param' => 'line_items', 'message' => 'line_items: 1 to 100 in payment mode' ) ) );
+			foreach ( $lis as $k => $l ) {
+				$ua = (string) ( $l['price_data']['unit_amount'] ?? '' );
+				$q = (string) ( $l['quantity'] ?? '' );
+				if ( ! ctype_digit( $ua ) || ! ctype_digit( $q ) || (int) $q < 1 || trim( (string) ( $l['price_data']['product_data']['name'] ?? '' ) ) === '' || (string) ( $l['price_data']['currency'] ?? '' ) !== (string) ( $li['price_data']['currency'] ?? '' ) ) {
+					return self::answer( 400, array( 'error' => array( 'type' => 'invalid_request_error', 'param' => 'line_items[' . $k . ']', 'message' => 'Invalid line item' ) ) );
+				}
+				$total += (int) $ua * (int) $q;
+			}
 			$id = self::id( 'cs_' . ( $live ? 'live' : 'test' ) . '_', 24 );
-			$s['stripe'][ $id ] = array( 'id' => $id, 'livemode' => $live, 'amount' => (int) ( $li['price_data']['unit_amount'] ?? 0 ), 'currency' => (string) ( $li['price_data']['currency'] ?? '' ), 'name' => (string) ( $li['price_data']['product_data']['name'] ?? '' ),
+			$s['stripe'][ $id ] = array( 'id' => $id, 'livemode' => $live, 'amount' => $total, 'currency' => (string) ( $li['price_data']['currency'] ?? '' ), 'name' => (string) ( $li['price_data']['product_data']['name'] ?? '' ),
 				'metadata' => (array) ( $p['metadata'] ?? array() ), 'status' => 'open', 'payment_status' => 'unpaid', 'pi' => self::id( 'pi_', 24 ), 'pi_status' => 'requires_payment_method', 'refunded' => 0,
 				'success_url' => (string) ( $p['success_url'] ?? '' ), 'cancel_url' => (string) ( $p['cancel_url'] ?? '' ), 'email' => (string) ( $p['customer_email'] ?? '' ), 'request' => $p );
 			if ( $ik !== '' ) $s['idem'][ 'stripe|' . $ik ] = $id;
@@ -159,6 +172,31 @@ class Efb_Test_Payout_Fake {
 			$rid = (string) ( $h['paypal-request-id'] ?? '' );
 			if ( $rid !== '' && isset( $s['idem'][ 'paypal|' . $rid ] ) ) return self::answer( 200, self::paypal_order( $s['paypal'][ $s['idem'][ 'paypal|' . $rid ] ] ) );
 			$pu = $b['purchase_units'][0] ?? array();
+			// P2-PAY-A: amount.breakdown and items as the Orders v2 reference describes them: value = item_total + tax_total
+			// + shipping + handling + insurance − shipping_discount − discount; item_total = Σ unit_amount × quantity.
+			$cur = (string) ( $pu['amount']['currency_code'] ?? '' );
+			$mm = function ( $a ) use ( $cur ) { return is_array( $a ) && ( $a['currency_code'] ?? '' ) === $cur && is_string( $a['value'] ?? null ) && preg_match( '/^\d+(\.\d+)?$/', $a['value'] ) ? \Emsfb\Payments\Money::from_decimal( $a['value'], $cur, 'paypalcheckout' ) : null; };
+			$bad = function ( $issue ) { return self::answer( 422, array( 'name' => 'UNPROCESSABLE_ENTITY', 'details' => array( array( 'issue' => $issue ) ), 'message' => 'The requested action could not be performed.' ) ); };
+			if ( isset( $pu['amount']['breakdown'] ) ) {
+				$bd = $pu['amount']['breakdown'];
+				$v = function ( $k ) use ( $bd, $mm ) { return isset( $bd[ $k ] ) ? $mm( $bd[ $k ] ) : 0; };
+				foreach ( array( 'item_total', 'tax_total', 'shipping', 'handling', 'insurance', 'shipping_discount', 'discount' ) as $k ) if ( $v( $k ) === null ) return $bad( 'INVALID_PARAMETER_VALUE' );
+				if ( $v( 'item_total' ) + $v( 'tax_total' ) + $v( 'shipping' ) + $v( 'handling' ) + $v( 'insurance' ) - $v( 'shipping_discount' ) - $v( 'discount' ) !== $mm( $pu['amount'] ) ) return $bad( 'AMOUNT_MISMATCH' );
+				if ( isset( $pu['items'] ) ) {
+					$it = 0;
+					$tx = 0;
+					foreach ( (array) $pu['items'] as $i ) {
+						$u = $mm( $i['unit_amount'] ?? null );
+						if ( $u === null || ! preg_match( '/^[1-9][0-9]{0,9}$/', (string) ( $i['quantity'] ?? '' ) ) || trim( (string) ( $i['name'] ?? '' ) ) === '' ) return $bad( 'INVALID_PARAMETER_VALUE' );
+						$it += $u * (int) $i['quantity'];
+						if ( isset( $i['tax'] ) ) $tx += $mm( $i['tax'] ) * (int) $i['quantity'];
+					}
+					if ( $it !== $v( 'item_total' ) ) return $bad( 'ITEM_TOTAL_MISMATCH' );
+					if ( $tx !== $v( 'tax_total' ) ) return $bad( 'TAX_TOTAL_MISMATCH' );
+				}
+			} elseif ( isset( $pu['items'] ) ) {
+				return $bad( 'ITEM_TOTAL_REQUIRED' );
+			}
 			$id = self::id( '', 17, 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789' );
 			$s['paypal'][ $id ] = array( 'id' => $id, 'status' => 'PAYER_ACTION_REQUIRED', 'custom_id' => (string) ( $pu['custom_id'] ?? '' ), 'amount' => (array) ( $pu['amount'] ?? array() ), 'capture' => '', 'capture_id' => '', 'refunds' => array(), 'decline' => 0,
 				'return_url' => (string) ( $b['payment_source']['paypal']['experience_context']['return_url'] ?? '' ), 'cancel_url' => (string) ( $b['payment_source']['paypal']['experience_context']['cancel_url'] ?? '' ), 'request' => $b, 'live' => strpos( $url, 'sandbox' ) === false );

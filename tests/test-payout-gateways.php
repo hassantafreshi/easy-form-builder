@@ -19,6 +19,9 @@
  *  7  errors: the provider down (503) → no payment link, the reason provider_unavailable; a forged return (another
  *     reference) changes nothing.
  *
+ *  P2-PAY-A: Stripe Checkout lines (items, tax, fee; one total with a discount code) and PayPal's amount breakdown and
+ *     items; the fakes check them as the providers' references describe.
+ *
  * Run: php tests/test-payout-gateways.php
  */
 define('ABSPATH', __DIR__ . '/');
@@ -227,6 +230,42 @@ foreach ($G as $slug => $c) {
 	po_return($p6, $bad);
 	$t("$slug 7 a return that names another payment's reference changes nothing (still pending)", Store::get($p6['id'])['status'], 'pending');
 }
+
+/* ---- P2-PAY-A: line items (Stripe) and the amount breakdown (PayPal) ------------------------------------------- */
+echo "\n=== P2-PAY-A line items\n";
+$GLOBALS['opts']['emsfb_pro'] = 1; // discount codes are Pro
+\Emsfb\Payments\Coupons::save(array('code' => 'TEN', 'percent' => '10', 'active' => '1'));
+$po_adj = function ($slug, $extra, $code = '') use ($db, $G) {
+	$form = po_form($slug, 'usd', array('25', '12.5'));
+	$form[0] = array_merge($form[0], array('pay_coupon' => '1'), $extra);
+	$fid = $db->add_form($form, 'payment');
+	$attempt = sprintf('%08x-%04x-4%03x-8%03x-%012x', mt_rand(), mt_rand(0, 65535), mt_rand(0, 4095), mt_rand(0, 4095), mt_rand());
+	$res = Service::create(array('form_id' => $fid, 'form' => $form, 'rows' => array(array('id_' => 'em', 'type' => 'email', 'name' => 'Email', 'value' => 'payer@example.test'), array('id_' => 'rad', 'id_ob' => 'ro1', 'type' => 'payRadio', 'value' => 'Adult')),
+		'field_id' => 'pf', 'attempt_key' => $attempt, 'method' => '', 'coupon_code' => $code, 'expected_minor' => null, 'page_url' => 'https://site.example/pay/', 'locale' => 'en_US', 'ip' => '203.0.113.7', 'payer_email' => 'payer@example.test', 'description' => '',
+		'store_entry' => function ($rows) use ($db, $fid) {
+			$id = $db->add_entry($fid, $rows, gmdate('Y-m-d H:i:s'), array('read_' => 2, 'track' => 'EFB' . mt_rand(10000, 99999)));
+			return array('track' => $db->get_var('SELECT track FROM wp_emsfb_msg_ WHERE msg_id = ' . (int) $id), 'msg_id' => $id);
+		}));
+	if (empty($res['success'])) return array($res, null, null);
+	$p = Store::find_by_uid($res['pay']['uid']);
+	return array($res, $p, Efb_Test_Payout_Fake::get($slug === 'stripecheckout' ? 'stripe' : 'paypal', $p['gateway_ref']));
+};
+$taxfee = array('pay_tax_rate' => '9', 'pay_tax_label' => 'VAT', 'pay_fee_fixed' => '0.30', 'pay_fee_pct' => '2.9', 'pay_fee_label' => 'Service');
+// 25.00; VAT 9 % = 2.25; fee 0.30 + 2.9 % of 27.25 = 0.30 + 0.79 = 1.09; total 28.34.
+list($res, $p, $fk) = $po_adj('stripecheckout', $taxfee);
+$lines = array_map(function ($l) { return $l['price_data']['product_data']['name'] . ' ' . $l['quantity'] . '×' . $l['price_data']['unit_amount']; }, $fk['request']['line_items'] ?? array());
+$t('stripecheckout: tax and fee: three Checkout lines (the item, VAT 9%, Service) that add up to the amount', array($res['success'] ?? null, $lines, $fk['amount'], (int) $p['amount_minor']), array(true, array('Ticket: Adult 1×2500', 'VAT 9% 1×225', 'Service 1×109'), 2834, 2834));
+list($res, $p, $fk) = $po_adj('stripecheckout', $taxfee, 'TEN');
+$t('stripecheckout: with a discount code: one line with the total (a Checkout line cannot be negative)', array($res['success'] ?? null, count($fk['request']['line_items']), $fk['amount'], (int) $p['amount_minor']), array(true, 1, (int) $p['amount_minor'], $fk['amount']));
+list($res, $p, $fk) = $po_adj('paypalcheckout', $taxfee);
+$bd = $fk['request']['purchase_units'][0]['amount']['breakdown'] ?? array();
+$t('paypalcheckout: tax and fee: breakdown item_total 25.00 + tax_total 2.25 + handling 1.09 = 28.34, no items (the tax is on the order)', array($res['success'] ?? null, $bd['item_total']['value'] ?? '', $bd['tax_total']['value'] ?? '', $bd['handling']['value'] ?? '', $fk['amount']['value'], isset($fk['request']['purchase_units'][0]['items'])), array(true, '25.00', '2.25', '1.09', '28.34', false));
+list($res, $p, $fk) = $po_adj('paypalcheckout', array('pay_tax_rate' => '20', 'pay_tax_mode' => 'inclusive'), 'TEN');
+$pu = $fk['request']['purchase_units'][0];
+$t('paypalcheckout: discount code and an included tax: item_total 25.00 − discount 2.50 = 22.50, with the items', array($res['success'] ?? null, $pu['amount']['breakdown']['item_total']['value'], $pu['amount']['breakdown']['discount']['value'], $pu['amount']['value'], array_map(function ($i) { return $i['name'] . ' ' . $i['quantity'] . '×' . $i['unit_amount']['value']; }, $pu['items'])),
+	array(true, '25.00', '2.50', '22.50', array('Ticket: Adult 1×25.00')));
+list($res, $p, $fk) = $po_adj('stripecheckout', array());
+$t('stripecheckout: no adjustments: one line, the item', array_map(function ($l) { return $l['price_data']['product_data']['name'] . ' ' . $l['price_data']['unit_amount']; }, $fk['request']['line_items']), array('Ticket: Adult 2500'));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

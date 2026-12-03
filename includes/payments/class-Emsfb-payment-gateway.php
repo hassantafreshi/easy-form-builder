@@ -47,6 +47,7 @@ abstract class Gateway {
 			'min_minor'      => array(),             // array( 'EUR' => 30 )
 			'max_minor'      => array(),
 			'webhook_auth'   => 'refetch',           // signature | token | refetch
+			'line_items'     => false,               // P2-PAY-A: the request lists the items (Pricing::lines()), else one total
 		);
 	}
 

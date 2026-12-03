@@ -311,5 +311,20 @@ $t('no key or token in the payment events', strpos($ev, 'xnd_development') === f
 $px = \Emsfb\Payments\Store::find_by_uid(xnd_create($db)['pay']['uid']);
 $t('choose_channels(): the field options core passes ($ctx->field) decide, not the stored form', $g->choose_channels(new \Emsfb\Payments\Payment(array_merge($px, array('form_id' => 999999))), Settings::load('xendit'), '', array('pf_methods' => 'qris')), array('qris'));
 
+/* ---- P2-PAY-A: the session's items (PAY sessions; positive only) ----------------------------------------------- */
+$GLOBALS['opts']['emsfb_pro'] = 1; // discount codes are Pro
+\Emsfb\Payments\Coupons::save(array('code' => 'HEMAT', 'kind' => 'fixed', 'amounts' => array('IDR' => '10000'), 'active' => '1'));
+$fx = xnd_form();
+$fx[0] += array('pay_coupon' => '1', 'pay_tax_rate' => '11', 'pay_tax_label' => 'PPN', 'pay_fee_fixed' => '1000', 'pay_fee_label' => 'Layanan');
+$res = xnd_create($db, array('form' => $fx));
+list($b, $raw) = xnd_last_session_body();
+// 150000 + 2500 = 152500; PPN 11 % = 16775; fee 1000; total 170275.
+$t('P2-PAY-A: tax and fee: Xendit accepts the items (Full, Fee, PPN 11%, Layanan) that add up to 170275', array($res['success'] ?? null, array_map(function ($i) { return $i['type'] . ' ' . $i['name'] . ' ' . $i['quantity'] . '×' . $i['net_unit_amount']; }, $b['items'] ?? array()), (int) $b['amount']),
+	array(true, array('DIGITAL_SERVICE Ticket: Full 1×150000', 'DIGITAL_SERVICE Fee 1×2500', 'FEE PPN 11% 1×16775', 'FEE Layanan 1×1000'), 170275));
+$t('… the amounts are JSON numbers (no quotes), like the session amount', strpos($raw, '"net_unit_amount":150000') !== false && strpos($raw, '__EFB_XND_') === false, true);
+$res = xnd_create($db, array('form' => $fx, 'coupon_code' => 'HEMAT'));
+list($b) = xnd_last_session_body();
+$t('P2-PAY-A: with a discount code: no items (an item cannot be negative), the amount 159175', array($res['success'] ?? null, isset($b['items']), (int) $b['amount']), array(true, false, 159175));
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

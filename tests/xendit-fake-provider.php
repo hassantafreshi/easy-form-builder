@@ -204,6 +204,20 @@ class Efb_Test_Xendit_Fake {
 		}
 		if ( isset( $b['metadata'] ) && ( count( (array) $b['metadata'] ) > 20 || count( array_filter( (array) $b['metadata'], function ( $v ) { return strlen( (string) $v ) > 80; } ) ) ) ) return self::err( 400, 'INVALID_METADATA', 'metadata' );
 		if ( isset( $b['customer'] ) && ( empty( $b['customer']['reference_id'] ) || empty( $b['customer']['individual_detail']['given_names'] ) || ( isset( $b['customer']['type'] ) ? $b['customer']['type'] : '' ) !== 'INDIVIDUAL' ) ) return self::err( 400, 'API_VALIDATION_ERROR', 'customer' );
+		// P2-PAY-A: items as the Create Session reference describes them (PAY sessions only; reference_id, type, name,
+		// net_unit_amount (a number), quantity ≥ 1, category); the fake also wants Σ net_unit_amount × quantity = amount.
+		if ( isset( $b['items'] ) ) {
+			if ( $b['session_type'] !== 'PAY' ) return self::err( 400, 'ITEMS_NOT_SUPPORTED', 'Items are allowed for session type PAY only' );
+			$sum = 0.0;
+			foreach ( (array) $b['items'] as $it ) {
+				foreach ( array( 'reference_id', 'type', 'name', 'category' ) as $k ) if ( ! isset( $it[ $k ] ) || ! is_string( $it[ $k ] ) || $it[ $k ] === '' || strlen( $it[ $k ] ) > 255 ) return self::err( 400, 'API_VALIDATION_ERROR', 'items.' . $k );
+				if ( ! in_array( $it['type'], array( 'DIGITAL_PRODUCT', 'PHYSICAL_PRODUCT', 'DIGITAL_SERVICE', 'PHYSICAL_SERVICE', 'FEE' ), true ) ) return self::err( 400, 'API_VALIDATION_ERROR', 'items.type' );
+				if ( ! isset( $it['net_unit_amount'] ) || ! is_int( $it['net_unit_amount'] ) && ! is_float( $it['net_unit_amount'] ) || $it['net_unit_amount'] < 0 ) return self::err( 400, 'API_VALIDATION_ERROR', 'items.net_unit_amount' );
+				if ( ! isset( $it['quantity'] ) || ! is_int( $it['quantity'] ) || $it['quantity'] < 1 ) return self::err( 400, 'API_VALIDATION_ERROR', 'items.quantity' );
+				$sum += $it['net_unit_amount'] * $it['quantity'];
+			}
+			if ( abs( $sum - (float) self::raw_amount( $raw ) ) > 0.001 ) return self::err( 400, 'INVALID_AMOUNT', 'items do not add up to amount (fake)' );
+		}
 		$s['n']++;
 		$x = self::fixture( 'session-create-201' )['body'];
 		$token = substr( hash( 'sha256', $b['reference_id'] . $s['n'] . uniqid( '', true ) ), 0, 8 );

@@ -8,7 +8,8 @@
  *  - no fee, a fixed fee + 2.9 %;
  *  - one or three priced items (a payCheckbox; a quantity field is not part of phase 2).
  * Browser = payment-core-efb.js quote(); server = Pricing::quote() with the checked code; stored = Service::create();
- * gateway = the amount the mock provider received. Also checked: total = subtotal − discount + tax + fee.
+ * gateway = the amount the mock provider received. Also checked: total = subtotal − discount + tax + fee, and the
+ * gateway lines of Pricing::lines() (items, tax, fee, discount) add up to the total.
  *
  * Run: node tests/test-pay-adjust-matrix.js
  */
@@ -51,7 +52,7 @@ function browser(c, coupon) {
   return core.quote(form, rows, ctx);
 }
 const keys = ['total_minor', 'subtotal_minor', 'discount_minor', 'tax_minor', 'tax_inclusive_minor', 'fee_minor'];
-const bad = { parity: [], stored: [], gateway: [], sum: [], coupon: [] };
+const bad = { parity: [], stored: [], gateway: [], sum: [], coupon: [], lines: [] };
 let ok = 0;
 cases.forEach((c, i) => {
   const r = out[i];
@@ -65,12 +66,14 @@ cases.forEach((c, i) => {
   if (r.stored_minor !== s.total_minor) bad.stored.push(`${name}: quote ${s.total_minor} stored ${r.stored_minor} (${r.error})`);
   if (r.gateway_minor !== s.total_minor) bad.gateway.push(`${name}: quote ${s.total_minor} gateway ${r.gateway_minor} (${r.gateway_value})`);
   if (s.total_minor !== s.subtotal_minor - s.discount_minor + s.tax_minor + s.fee_minor) bad.sum.push(`${name}: ${JSON.stringify(s)}`);
+  if (r.lines !== 'ok') bad.lines.push(`${name}: ${r.lines}`);
 });
 t(`${cases.length} combinations: every discount code is accepted by the server`, bad.coupon.length === 0, bad.coupon.slice(0, 3).join('\n  '));
 t(`browser = server on all ${cases.length} combinations (total, subtotal, discount, tax, included tax, fee)`, bad.parity.length === 0, bad.parity.slice(0, 3).join('\n  '));
 t(`server quote = the payment stored by create (${ok} payable combinations)`, bad.stored.length === 0, bad.stored.slice(0, 3).join('\n  '));
 t('server quote = the amount in the gateway\'s request (mock provider)', bad.gateway.length === 0, bad.gateway.slice(0, 3).join('\n  '));
 t('total = subtotal − discount + tax + fee (an included tax is only shown)', bad.sum.length === 0, bad.sum.slice(0, 3).join('\n  '));
+t('the gateway lines (Pricing::lines()) add up to the total; without a discount the flat list (items + tax + fee) too', bad.lines.length === 0, bad.lines.slice(0, 3).join('\n  '));
 
 // Spot values worked by hand.
 const find = (o) => { const i = cases.findIndex((c) => Object.keys(o).every((k) => JSON.stringify(c[k]) === JSON.stringify(o[k]))); return out[i].quote; };

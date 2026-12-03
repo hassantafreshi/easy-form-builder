@@ -307,5 +307,19 @@ $gx->create(new \Emsfb\Payments\Payment(array_merge($px, array('msg_id' => 0, 'i
 $bd = pmb_last_intention()['billing_data'];
 $t('billing_data from $ctx->rows (no read of the stored entry)', array($bd['first_name'], $bd['last_name'], $bd['phone_number']), array('Hana', 'Fouad', '01098765432'));
 
+/* ---- P2-PAY-A: items with the tax and the fee; one line with a discount code ------------------------------------- */
+$GLOBALS['opts']['emsfb_pro'] = 1; // discount codes are Pro
+\Emsfb\Payments\Coupons::save(array('code' => 'NILE', 'percent' => '10', 'active' => '1'));
+$fx = pmb_form();
+$fx[0] += array('pay_coupon' => '1', 'pay_tax_rate' => '14', 'pay_tax_label' => 'VAT', 'pay_fee_fixed' => '5', 'pay_fee_label' => 'Service');
+$res = pmb_create($db, array('form' => $fx));
+$b = pmb_last_intention();
+// 500 + 100 = 600; VAT 14 % = 84; fee 5; total 689.00.
+$t('P2-PAY-A: tax and fee: Paymob accepts items with VAT 14% and Service lines that add up to 68900', array($res['success'] ?? null, array_map(function ($i) { return $i['name'] . ' ' . $i['amount']; }, $b['items']), $b['amount']),
+	array(true, array('Workshop: Workshop seat 50000', 'Materials 10000', 'VAT 14% 8400', 'Service 500'), 68900));
+$res = pmb_create($db, array('form' => $fx, 'coupon_code' => 'NILE'));
+$b = pmb_last_intention();
+$t('P2-PAY-A: with a discount code: one line with the total (no negative line)', array($res['success'] ?? null, count($b['items']), $b['items'][0]['amount'], $b['amount']), array(true, 1, $b['amount'], $b['amount']));
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

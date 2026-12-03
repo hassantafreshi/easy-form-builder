@@ -251,6 +251,52 @@ class Pricing {
 		return $q;
 	}
 
+	/**
+	 * P2-PAY-A (§25.6): the lines of a stored quote for a gateway that takes line items (supports()['line_items']):
+	 * items: the priced items (label, qty, unit_minor, total_minor; zero-priced ones left out); item_total_minor,
+	 * discount_minor, tax_minor (added tax only; an included tax is already in the items), tax_inclusive_minor,
+	 * fee_minor and their labels; flat: the items plus a tax line and a fee line, all positive, for an API without
+	 * a discount (null when there is a discount). null when the quote has no items or its parts do not add up to
+	 * $total_minor (the gateway then sends the single total).
+	 *
+	 * @return array|null
+	 */
+	public static function lines( $quote, $total_minor ) {
+		if ( ! is_array( $quote ) || empty( $quote['items'] ) || ! is_array( $quote['items'] ) ) return null;
+		$items = array();
+		$sum = 0;
+		foreach ( $quote['items'] as $it ) {
+			if ( ! is_array( $it ) || ! isset( $it['total_minor'] ) || ! is_numeric( $it['total_minor'] ) || (int) $it['total_minor'] < 0 ) return null;
+			$m = (int) $it['total_minor'];
+			if ( $m === 0 ) continue;
+			$qty = isset( $it['qty'] ) && (int) $it['qty'] > 0 ? (int) $it['qty'] : 1;
+			$unit = isset( $it['unit_minor'] ) ? (int) $it['unit_minor'] : $m;
+			if ( $unit * $qty !== $m ) { $qty = 1; $unit = $m; }
+			$label = trim( preg_replace( '/[\x00-\x1F<>]/u', ' ', str_replace( '@efb@dq#', '"', (string) ( $it['label'] ?? '' ) ) ) );
+			$items[] = array( 'label' => $label !== '' ? $label : 'Item', 'qty' => $qty, 'unit_minor' => $unit, 'total_minor' => $m );
+			$sum += $m;
+		}
+		if ( ! $items ) return null;
+		$n = function ( $k ) use ( $quote ) { return isset( $quote[ $k ] ) && is_numeric( $quote[ $k ] ) ? max( 0, (int) $quote[ $k ] ) : 0; };
+		$out = array( 'items' => $items, 'item_total_minor' => $sum, 'discount_minor' => $n( 'discount_minor' ), 'tax_minor' => $n( 'tax_minor' ),
+			'tax_inclusive_minor' => $n( 'tax_inclusive_minor' ), 'fee_minor' => $n( 'fee_minor' ), 'flat' => null );
+		if ( $sum - $out['discount_minor'] + $out['tax_minor'] + $out['fee_minor'] !== (int) $total_minor ) return null;
+		$wp = function_exists( '__' );
+		/* translators: P2-PAY-A: name of the tax line sent to a payment gateway when the form gives no tax name */
+		$tl = isset( $quote['tax_label'] ) && trim( (string) $quote['tax_label'] ) !== '' ? trim( (string) $quote['tax_label'] ) : ( $wp ? __( 'Tax', 'easy-form-builder' ) : 'Tax' );
+		if ( isset( $quote['tax_rate'] ) && (string) $quote['tax_rate'] !== '' ) $tl .= ' ' . $quote['tax_rate'] . '%';
+		$out['tax_label'] = $tl;
+		/* translators: P2-PAY-A: name of the fee line sent to a payment gateway when the form gives no fee name */
+		$out['fee_label'] = isset( $quote['fee_label'] ) && trim( (string) $quote['fee_label'] ) !== '' ? trim( (string) $quote['fee_label'] ) : ( $wp ? __( 'Fee', 'easy-form-builder' ) : 'Fee' );
+		if ( $out['discount_minor'] === 0 ) {
+			$flat = $items;
+			if ( $out['tax_minor'] > 0 ) $flat[] = array( 'label' => $tl, 'qty' => 1, 'unit_minor' => $out['tax_minor'], 'total_minor' => $out['tax_minor'] );
+			if ( $out['fee_minor'] > 0 ) $flat[] = array( 'label' => $out['fee_label'], 'qty' => 1, 'unit_minor' => $out['fee_minor'], 'total_minor' => $out['fee_minor'] );
+			$out['flat'] = $flat;
+		}
+		return $out;
+	}
+
 	/** Minor units at the currency's own exponent → at the gateway's (twin: rescale() in JS). */
 	public static function rescale( $m, $cur, $gateway = '' ) {
 		if ( (string) $gateway === '' || Currency::exponent( $cur, $gateway ) === Currency::exponent( $cur ) ) return (int) $m;

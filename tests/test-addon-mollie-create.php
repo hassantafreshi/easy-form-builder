@@ -14,6 +14,8 @@
  *  - a repeated click (same attempt) and a repeated create (same Idempotency-Key) create one payment;
  *  - Mollie's 422 / 409 / network error → "could not be started", the row failed, no secret anywhere.
  *
+ *  - P2-PAY-A: the payment's lines (items, tax and fee, the discount code) add up to the amount.
+ *
  * Run: php tests/test-addon-mollie-create.php
  */
 define('ABSPATH', __DIR__ . '/');
@@ -191,6 +193,21 @@ Efb_Test_Mollie_Fake::set('down', 1);
 $res = efb_mollie_create($db);
 $t('network error → not started (POST is never retried by core)', array($res['success'], $res['code']), array(false, 'provider_unavailable'));
 Efb_Test_Mollie_Fake::set('down', 0);
+
+/* ---- P2-PAY-A: lines (items, tax and fee as surcharges, the discount code as a discount line) ---------------- */
+$GLOBALS['opts']['emsfb_pro'] = 1; // discount codes are Pro
+\Emsfb\Payments\Coupons::save(array('code' => 'MOL10', 'percent' => '10', 'active' => '1'));
+$adj = efb_mollie_form();
+$adj[0] += array('pay_coupon' => '1', 'pay_tax_rate' => '9', 'pay_tax_label' => 'BTW', 'pay_fee_fixed' => '0.30', 'pay_fee_label' => 'Service');
+$res = efb_mollie_create($db, $adj, null, array('coupon_code' => 'MOL10'));
+$b = efb_mollie_last('POST', '#^/v2/payments$#')['body'];
+// 25.00 − 2.50 = 22.50; BTW 9 % = 2.03 (2.025 half up); fee 0.30; total 24.83.
+$t('P2-PAY-A: discount code + tax + fee: Mollie accepts the lines; amount 24.83', array($res['success'], $b['amount']['value']), array(true, '24.83'));
+$t('… lines: the item 25.00, BTW 9% 2.03 and Service 0.30 as surcharges, the code as a discount −2.50', array_map(function ($l) { return ($l['type'] ?? 'item') . ' ' . $l['description'] . ' ' . $l['totalAmount']['value']; }, $b['lines']),
+	array('item Ticket: Adult 25.00', 'surcharge BTW 9% 2.03', 'surcharge Service 0.30', 'discount Discount MOL10 -2.50'));
+$plain = efb_mollie_create($db);
+$b = efb_mollie_last('POST', '#^/v2/payments$#')['body'];
+$t('P2-PAY-A: a form without adjustments: one line that equals the amount', array($plain['success'], count($b['lines']), $b['lines'][0]['totalAmount']['value'], $b['amount']['value']), array(true, 1, '25.00', '25.00'));
 
 $all = json_encode($db->get_results('SELECT * FROM wp_emsfb_pmt_evt_', ARRAY_A)) . json_encode($db->get_results('SELECT * FROM wp_emsfb_pmt_', ARRAY_A));
 $t('no API key in the payment rows or the event log', strpos($all, efb_mollie_key('test')) === false && strpos($all, efb_mollie_key('live')) === false, true);

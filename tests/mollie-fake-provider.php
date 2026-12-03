@@ -188,6 +188,22 @@ class Efb_Test_Mollie_Fake {
 				return self::answer( 201, $b );
 			}
 			if ( ! is_array( $body ) || empty( $body['amount']['value'] ) || empty( $body['description'] ) ) return self::err( 'error-422' );
+			// P2-PAY-A: lines as Mollie's Create payment reference describes them (each totalAmount = unitPrice × quantity,
+			// a discount line negative, every line in the payment's currency, the lines adding up to amount).
+			if ( isset( $body['lines'] ) ) {
+				$cur = (string) $body['amount']['currency'];
+				$m = function ( $a ) use ( $cur ) { return is_array( $a ) && ( $a['currency'] ?? '' ) === $cur && is_string( $a['value'] ?? null ) ? \Emsfb\Payments\Money::from_decimal( $a['value'], $cur ) : null; };
+				$sum = 0;
+				foreach ( (array) $body['lines'] as $l ) {
+					$u = $m( $l['unitPrice'] ?? null );
+					$tt = $m( $l['totalAmount'] ?? null );
+					$q = $l['quantity'] ?? 0;
+					$neg = in_array( $l['type'] ?? 'physical', array( 'discount', 'store_credit', 'gift_card' ), true );
+					if ( ! is_int( $q ) || $q < 1 || $u === null || $tt === null || trim( (string) ( $l['description'] ?? '' ) ) === '' || $u * $q !== $tt || ( $neg ? $u >= 0 : $u < 0 ) ) return self::answer( 422, array( 'status' => 422, 'title' => 'Unprocessable Entity', 'detail' => 'The line is invalid', 'field' => 'lines' ) );
+					$sum += $tt;
+				}
+				if ( $sum !== $m( $body['amount'] ) ) return self::answer( 422, array( 'status' => 422, 'title' => 'Unprocessable Entity', 'detail' => 'The amount of the lines does not match the payment amount', 'field' => 'lines' ) );
+			}
 			$tpl = self::fixture( 'create-201' )['body'];
 			$id = 'tr_' . substr( str_replace( array( '+', '/', '=' ), '', base64_encode( random_bytes( 16 ) ) ), 0, 10 );
 			$base = $s['checkout_base'] !== '' ? $s['checkout_base'] : 'https://www.mollie.com/checkout/select-method/';
