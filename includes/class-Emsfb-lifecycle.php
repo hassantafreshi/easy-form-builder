@@ -76,6 +76,7 @@ class Lifecycle {
 	const USER_META = array(
 		'efb_pending_verification', 'efb_pp', 'efb_dt_card_dismissed', 'efb_split_notice_dismissed', 'efb_renew_notice',
 		'efb_builder_single_key_shortcuts', 'efb_default_name_format', 'efb_default_addr_scheme',
+		'efb_admin_hc', // F16 phase 2 (J): the admin's high-contrast mode
 	);
 
 	/** User meta prefixes: emsfb_ (notices) and efb_cols_<form> (the entries table's columns). */

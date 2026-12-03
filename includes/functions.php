@@ -13,6 +13,10 @@ if (is_readable(__DIR__ . '/email-next-steps-efb.php')) {
 if (is_readable(__DIR__ . '/step-bg-functions-efb.php')) {
     require_once __DIR__ . '/step-bg-functions-efb.php';
 }
+// F16 phase 2: the navigation buttons' markup choice and the admin's high-contrast mode.
+if (is_readable(__DIR__ . '/a11y-functions-efb.php')) {
+    require_once __DIR__ . '/a11y-functions-efb.php';
+}
 // PAY00: the payment field's keys (pf_*, pay_act_*) are sanitized by Payments\Field.
 if (is_readable(__DIR__ . '/payments/payment-field-functions-efb.php') && is_readable(__DIR__ . '/payments/class-Emsfb-payment-money.php')) {
     require_once __DIR__ . '/payments/class-Emsfb-payment-money.php';

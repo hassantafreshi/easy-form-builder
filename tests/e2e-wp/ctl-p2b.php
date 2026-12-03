@@ -9,6 +9,8 @@
  *   fav-items            what My fields holds (the option emsfb_favorite_fields)
  *   fav-clear            empties My fields
  *   fav-clean <json>     Favorite_Fields_Efb::clean() of {"rows":[...],"rules":[...]} (what a save would keep)
+ *   page2 <f1> <f2> [block] [classic]  a page with two forms
+ *   theme <slug>         switch_theme() to a theme already installed (the theme matrix)
  *   setting <key> [json] read (or write, through set_setting_Emsfb) one site setting
  *
  * Every command prints one JSON document on its last line. Local test site only.
@@ -69,6 +71,26 @@ switch ( $p2b_cmd ) {
 		$in = is_array( $in ) ? $in : array();
 		$r  = \Emsfb\Favorite_Fields_Efb::clean( isset( $in['rows'] ) && is_array( $in['rows'] ) ? $in['rows'] : array(), isset( $in['rules'] ) && is_array( $in['rules'] ) ? $in['rules'] : array() );
 		efb_p2b_out( is_array( $r ) ? array( 'rows' => $r[0], 'rules' => $r[1] ) : array( 'error' => $r ) );
+		break;
+
+	case 'page2':
+		// A page with two forms (shortcodes, or the block with "block"); args: <fid1> <fid2> [block] [classic].
+		$a = isset( $p2b_rest[0] ) ? (int) $p2b_rest[0] : 0;
+		$b = isset( $p2b_rest[1] ) ? (int) $p2b_rest[1] : 0;
+		$blk = in_array( 'block', $p2b_rest, true );
+		$one = function ( $id ) use ( $blk ) {
+			return $blk ? '<!-- wp:easy-form-builder/form {"formId":"' . $id . '"} /-->' : '<!-- wp:shortcode -->[EMS_Form_Builder id=' . $id . ']<!-- /wp:shortcode -->';
+		};
+		// "classic": the content as the classic editor stores it (no block comments; wpautop runs on it).
+		$content = in_array( 'classic', $p2b_rest, true ) ? "Intro text.\n\n[EMS_Form_Builder id=$a]\n\nBetween.\n\n[EMS_Form_Builder id=$b]" : $one( $a ) . "\n" . $one( $b );
+		$pid = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'EFB p2b two forms', 'post_content' => $content, 'meta_input' => array( '_efb_e2e' => 1 ) ) );
+		efb_p2b_out( array( 'id' => $pid, 'url' => get_permalink( $pid ) ) );
+		break;
+
+	case 'theme':
+		// Activates a theme (its slug); prints the active one. Only themes already in wp-content/themes.
+		if ( isset( $p2b_rest[0] ) && wp_get_theme( $p2b_rest[0] )->exists() ) switch_theme( $p2b_rest[0] );
+		efb_p2b_out( array( 'theme' => get_stylesheet() ) );
 		break;
 
 	case 'setting':

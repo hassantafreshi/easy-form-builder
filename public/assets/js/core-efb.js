@@ -2,9 +2,10 @@ let exportView_emsFormBuilder = [];
 let stepsCount;
 let sessionPub_emsFormBuilder = "reciveFromClient"
 
-/* Submit, Next and Previous are <a role="button"> without href; with
- * tabindex="0" they are reachable by Tab, and this gives them the Enter and
- * Space keys of a real button (WCAG 2.1.1). */
+/* Submit, Next and Previous are <button type="button"> (F16 phase 2): the browser gives them Enter and Space.
+ * A site that keeps the old links (setting legacy_link_buttons / filter efb_legacy_link_buttons) has
+ * <a role="button" tabindex="0"> without href: this gives those the keys of a real button (WCAG 2.1.1). It
+ * never runs for a <button>, so a key press is one click, never two. */
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
   var t = e.target;
@@ -605,9 +606,16 @@ async function createStepsOfPublic() {
   if (typeof MutationObserver !== 'undefined') document.querySelectorAll('.body_efb').forEach((b) => b.querySelectorAll('#next_efb, #btn_send_efb, #prev_efb').forEach((n) => {
     if (n.dataset.efbAd) return;
     n.dataset.efbAd = '1';
-    const sync = () => { if (n.classList.contains('disabled')) n.setAttribute('aria-disabled', 'true'); else n.removeAttribute('aria-disabled'); };
+    // F16 phase 2: a <button> stays focusable when off (aria-disabled, not the disabled attribute, so the focus is not
+    // lost and the title still says why); one that gets the disabled attribute from other code shows the same look.
+    const sync = () => {
+      if (n.disabled === true && !n.classList.contains('disabled')) { n.dataset.efbAdAttr = '1'; n.classList.add('disabled'); }
+      else if (n.disabled !== true && n.dataset.efbAdAttr === '1') { delete n.dataset.efbAdAttr; n.classList.remove('disabled'); }
+      const off = n.classList.contains('disabled') || n.disabled === true;
+      if (off) n.setAttribute('aria-disabled', 'true'); else n.removeAttribute('aria-disabled');
+    };
     sync();
-    new MutationObserver(sync).observe(n, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(sync).observe(n, { attributes: true, attributeFilter: ['class', 'disabled'] });
   }));
   // F16-G: "leave this page?" while a form with warn_unsaved holds what the visitor typed.
   if (window.EFBInline) document.querySelectorAll('.body_efb[data-formid]').forEach((b) => { if (efb_on_efb((efb_rows_efb(b.dataset.formid)[0] || {}).warn_unsaved) && !efb_unsaved_off_efb(b.dataset.formid)) EFBInline.watch(b); });

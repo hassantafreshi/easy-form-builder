@@ -2145,6 +2145,12 @@ class Admin {
                 $m[$key] = current_user_can('manage_options')
                     ? \Emsfb\Revisions::sanitize_setting($key, $value)
                     : (is_object($ac) && isset($ac->$key) ? \Emsfb\Revisions::sanitize_setting($key, $ac->$key) : (string) \Emsfb\Revisions::DEFAULT_KEEP);
+            }else if($key == 'legacy_link_buttons'){
+                // F16 phase 2: '1' keeps Next / Previous / Send as the old links (a theme that cannot live with <button>);
+                // an administrator's choice (manage_options). Anything else is the default, '0'.
+                $m[$key] = current_user_can('manage_options')
+                    ? (in_array($value, array(1, '1', true, 'true'), true) ? '1' : '0')
+                    : (is_object($ac) && isset($ac->$key) && in_array($ac->$key, array(1, '1', true, 'true'), true) ? '1' : '0');
             }else if(class_exists('\Emsfb\Entries') && \Emsfb\Entries::is_setting_key($key)){
                 // F14: trash_days and ai_entries_access (assistants reading entries) are an administrator's choice.
                 $m[$key] = current_user_can('manage_options')

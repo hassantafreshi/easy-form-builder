@@ -2655,6 +2655,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 	 * button (against both ends of a gradient), the label is drawn white or near-black, whichever reads better; the
 	 * stored form keeps its value. Unknown classes are left as they are. Twin: efb_btn_text_class_efb() (new-efb.js).
 	 */
+	/**
+	 * F16 phase 2: Next, Previous and Send are real <button type="button"> elements (keyboard, screen readers and
+	 * forms handle them natively). The site setting legacy_link_buttons (Settings › General › Theme compatibility) or
+	 * the filter efb_legacy_link_buttons brings back the old <a role="button" tabindex="0"> for a theme that cannot
+	 * live with the new markup. Ids and classes are the same in both.
+	 *
+	 * @param int $form_id The form (0: any).
+	 * @return bool true: the old links.
+	 */
+	public static function legacy_link_buttons_efb($form_id = 0) {
+		return function_exists('efb_legacy_link_buttons_efb') ? efb_legacy_link_buttons_efb($form_id) : false;
+	}
+
+	/** The opening and closing of a navigation button: array(open, close); open has no ">" (attributes follow). */
+	public static function nav_tag_efb($form_id = 0) {
+		return self::legacy_link_buttons_efb($form_id)
+			? array('<a role="button" tabindex="0"', '</a>')
+			: array('<button type="button"', '</button>');
+	}
+
 	public static function button_text_class_efb($btn, $text) {
 		static $bgs = array(
 			'primary' => array('#3644d2'), 'darkb' => array('#202a8d', '#4757e7'), 'pinkEfb' => array('#ff4b93', '#ce0051'),
@@ -2735,10 +2755,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$next_icon = strlen($valj_efb[0]->button_Next_icon) > 3 && $valj_efb[0]->button_Next_icon != 'bi-undefined' && $valj_efb[0]->button_Next_icon!='bXXX' ? sprintf('<i class="efb %s %s %s %s" id="button_group_icon"></i>', $valj_efb[0]->button_Next_icon, $icon_spacing_next_class, $valj_efb[0]->icon_color, $valj_efb[0]->el_height) : '';
 		$class_disabled = '';
 		$btn_text_efb = self::button_text_class_efb($valj_efb[0]->button_color, $valj_efb[0]->el_text_color ?? '');
+		list($nav_open, $nav_close) = self::nav_tag_efb($formId); // F16 phase 2: <button>, or the old links (legacy_link_buttons)
 
 		$s = sprintf(
 			'<div class="efb d-flex %s %s text-center efb mx-3" id="f_btn_send_efb" data-tag="buttonNav" data-formid="%s">
-				<a id="btn_send_efb" role="button" tabindex="0" class="efb text-decoration-none mx-0 btn p-2 %s %s %s %s %s efb-btn-lg btn_send_efb" data-formid="%s" data-currentstep="1" onclick="btn_navigate_handle_efb(\'%s\' ,\'%s\' ,\'%s\',this)">%s<span id="button_group_button_single_text" class="efb %s" >%s</span></a>
+				' . $nav_open . ' id="btn_send_efb" class="efb text-decoration-none mx-0 btn p-2 %s %s %s %s %s efb-btn-lg btn_send_efb" data-formid="%s" data-currentstep="1" onclick="btn_navigate_handle_efb(\'%s\' ,\'%s\' ,\'%s\',this)">%s<span id="button_group_button_single_text" class="efb %s" >%s</span>' . $nav_close . '
 			</div>',
 			$btns_align,
 			$state == 0 ? 'd-block' : 'd-none',
@@ -2759,8 +2780,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		$d = sprintf(
 			'<div class="efb d-flex %s %s %s text-center efb" id="f_button_form_np" data-formid="%s" data-step="1">
-				<a id="prev_efb"  data-formid="%s" data-currentstep="1" role="button" tabindex="0" class="efb text-decoration-none btn p-2  %s %s %s efb-btn-lg m-1 d-none prev_efb" onclick="btn_navigate_handle_efb(\'%s\' ,\'%s\' ,\'%s\',this)">%s<span id="button_group_Previous_button_text" class="efb %s">%s</span></a>
-				<a id="next_efb"  data-formid="%s" data-currentstep="1" role="button" tabindex="0" class="efb text-decoration-none btn %s p-2 %s %s %s efb-btn-lg m-1 next_efb" onclick="btn_navigate_handle_efb(\'%s\' ,\'%s\' ,\'%s\',this)"><span id="button_group_Next_button_text" class="efb %s">%s</span>%s</a>
+				' . $nav_open . ' id="prev_efb"  data-formid="%s" data-currentstep="1" class="efb text-decoration-none btn p-2  %s %s %s efb-btn-lg m-1 d-none prev_efb" onclick="btn_navigate_handle_efb(\'%s\' ,\'%s\' ,\'%s\',this)">%s<span id="button_group_Previous_button_text" class="efb %s">%s</span>' . $nav_close . '
+				' . $nav_open . ' id="next_efb"  data-formid="%s" data-currentstep="1" class="efb text-decoration-none btn %s p-2 %s %s %s efb-btn-lg m-1 next_efb" onclick="btn_navigate_handle_efb(\'%s\' ,\'%s\' ,\'%s\',this)"><span id="button_group_Next_button_text" class="efb %s">%s</span>%s' . $nav_close . '
 			</div>',
 			$btns_align,
 			$state == 1 ? 'd-block' : 'd-none',

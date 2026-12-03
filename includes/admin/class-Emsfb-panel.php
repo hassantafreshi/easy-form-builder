@@ -273,6 +273,9 @@ class Panel_edit  {
 				'ajax_url' => admin_url('admin-ajax.php'),
 				'nonce'=> wp_create_nonce("wp_rest"),
 				'pro' => $pro ? 1 : 0,
+				'legacy_btn' => function_exists('efb_legacy_link_buttons_efb') && efb_legacy_link_buttons_efb() ? 1 : 0, // F16 phase 2: the preview draws the same buttons as the site
+				'admin_hc' => function_exists('efb_admin_hc_on_efb') && efb_admin_hc_on_efb() ? 1 : 0, // F16 phase 2 (J)
+				'admin_hc_css' => EMSFB_PLUGIN_URL . 'includes/admin/assets/css/admin-hc-efb.css?ver=' . EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/admin-hc-efb.css'),
 				'check' => 0,
 				'rtl' => $rtl,
 				'text' => $lang,
@@ -393,6 +396,9 @@ class Panel_edit  {
 			// F15 phase 2: version note, selecting several fields, compact view (builder-bulk-efb.js).
 			wp_enqueue_script('efb-builder-bulk-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/builder-bulk-efb.js', array('efb-productivity-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/builder-bulk-efb.js'));
 			wp_enqueue_style('efb-builder-bulk-css', EMSFB_PLUGIN_URL . 'includes/admin/assets/css/builder-bulk-efb.css', array('efb-productivity-css'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/builder-bulk-efb.css'));
+			// F16 phase 2 (I): the accessibility check of the builder (a11y-check-efb.js; its styles are in builder-bulk-efb.css).
+			wp_enqueue_script('efb-a11y-check-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/a11y-check-efb.js', array('efb-builder-bulk-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/a11y-check-efb.js'));
+			if (function_exists('efb_admin_hc_on_efb') && efb_admin_hc_on_efb()) wp_enqueue_style('efb-admin-hc-css', EMSFB_PLUGIN_URL . 'includes/admin/assets/css/admin-hc-efb.css', array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/admin-hc-efb.css')); // F16 phase 2 (J)
 
 			if ( isset( $addons['AdnSMF'] ) && (int) $addons['AdnSMF'] >= 1 ) {
 				wp_enqueue_style('efb-conditional-logic-css', EMSFB_PLUGIN_URL . 'vendor/logic/logic/assets/admin/css/conditional-logic-efb.css', array(), EMSFB_PLUGIN_VERSION);

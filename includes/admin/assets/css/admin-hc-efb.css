@@ -1,0 +1,23 @@
+/* Easy Form Builder - the admin's high-contrast mode (F16 phase 2 "J"; docs/feature-gaps/F16-a11y-inline-validation.fa.md §17).
+   Loaded only when the user turned it on (user meta efb_admin_hc); the body then has the class efb-hc. Text at least 7:1,
+   a border on every control, a 3px focus ring, switches that say on or off in words as well as colour, no faint shadows.
+   Logical properties only (RTL). */
+body.efb-hc { --efb-hc-fg: #000; --efb-hc-bg: #fff; --efb-hc-muted: #1f1f1f; --efb-hc-line: #000; --efb-hc-link: #0033a0; --efb-hc-focus: #0033a0; }
+body.efb-hc .efb, body.efb-hc #wpbody-content .efb { text-shadow: none !important; }
+body.efb-hc .efb.text-muted, body.efb-hc .efb .text-muted, body.efb-hc .efb.text-secondary, body.efb-hc .efb small, body.efb-hc .efb .fs-7 { color: var(--efb-hc-muted) !important; }
+body.efb-hc .efb.card, body.efb-hc .efb .card, body.efb-hc .efb.crd, body.efb-hc .efb-pd-dlg, body.efb-hc #sideBoxEfb, body.efb-hc .efb-bulk-bar { box-shadow: none !important; border: 2px solid var(--efb-hc-line) !important; }
+body.efb-hc .efb.form-control, body.efb-hc .efb.form-select, body.efb-hc .efb input:not([type=checkbox]):not([type=radio]), body.efb-hc .efb select, body.efb-hc .efb textarea, body.efb-hc #sideBoxEfb .elEdit { border: 2px solid var(--efb-hc-line) !important; color: var(--efb-hc-fg) !important; background-color: var(--efb-hc-bg) !important; }
+body.efb-hc .efb .btn, body.efb-hc .efb.btn { border-width: 2px !important; border-style: solid !important; box-shadow: none !important; }
+body.efb-hc .efb .btn-outline-secondary, body.efb-hc .efb .btn-outline-primary, body.efb-hc .efb .btn-link, body.efb-hc .efb .nav-link { color: var(--efb-hc-fg) !important; border-color: var(--efb-hc-line) !important; }
+body.efb-hc .efb a:not(.btn), body.efb-hc .efb .btn-link { color: var(--efb-hc-link) !important; text-decoration: underline !important; }
+body.efb-hc .efb :focus-visible, body.efb-hc .efb-pd-dlg :focus-visible, body.efb-hc #dropZoneEFB section.efbField:focus-visible { outline: 3px solid var(--efb-hc-focus) !important; outline-offset: 2px !important; box-shadow: none !important; }
+body.efb-hc .efb input[type=checkbox], body.efb-hc .efb input[type=radio] { border: 2px solid var(--efb-hc-line) !important; }
+/* A switch says on / off in words, not only by its colour. */
+body.efb-hc .efb .form-switch .form-check-input:checked + label::after, body.efb-hc .efb .form-switch .form-check-input:checked ~ .form-check-label::after { content: " (" attr(data-efb-on) ")"; }
+body.efb-hc .efb .form-switch .form-check-input:not(:checked) + label::after, body.efb-hc .efb .form-switch .form-check-input:not(:checked) ~ .form-check-label::after { content: " (" attr(data-efb-off) ")"; }
+body.efb-hc .efb .form-switch .form-check-input:checked { background-color: #003d99 !important; border-color: #000 !important; }
+/* The builder canvas: every field framed, the selected one obvious. */
+body.efb-hc #dropZoneEFB section.efbField:not(.stepNo) { outline: 1px solid #595959; outline-offset: 2px; }
+body.efb-hc #dropZoneEFB section.efbField.efb-ms-sel { outline: 3px solid #000 !important; background-color: #fff3b0 !important; }
+body.efb-hc .efb-a11y-sev, body.efb-hc .efb-bulk-note-btn .efb-bulk-dot { border: 2px solid #000 !important; }
+body.efb-hc #efbHcBtn[aria-pressed="true"] { background: #000 !important; color: #fff !important; }

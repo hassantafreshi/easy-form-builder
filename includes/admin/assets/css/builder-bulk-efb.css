@@ -66,3 +66,22 @@ body.efb-ms-mode #dropZoneEFB section.efbField:not(.stepNo) { cursor: copy; }
 #listCatEfb .efb-fav-tab { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 36px; border: 1px dashed #adb5bd; border-radius: 8px; background: transparent; color: inherit; }
 #listCatEfb .efb-fav-tab:hover, #listCatEfb .efb-fav-tab:focus-visible { border-style: solid; border-color: #0d6efd; color: #0d6efd; }
 @media (max-width: 576px) { #listCatEfb .efb-fav-tab { min-height: 44px; } }
+
+/* ---------------------------------------------------------------- F16 phase 2 (I): the accessibility check (a11y-check-efb.js) */
+.efb-a11y-btn { position: relative; }
+.efb-a11y-btn .efb-a11y-n { display: inline-block; min-width: 1.25rem; padding: 0 .3rem; margin-inline-start: .25rem; border-radius: 1rem; background: #b02a37; color: #fff; font-size: .75rem; line-height: 1.25rem; text-align: center; }
+.efb-a11y-btn .efb-a11y-n[hidden] { display: none; }
+.efb-a11y-list { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; }
+.efb-a11y-item { padding: .6rem .25rem; border-block-end: 1px solid #dee2e6; }
+.efb-a11y-item:last-child { border-block-end: 0; }
+.efb-a11y-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.efb-a11y-sev { display: inline-block; padding: .05rem .5rem; border-radius: 1rem; font-size: .78rem; font-weight: 600; border: 1px solid currentColor; }
+.efb-a11y-sev.efb-a11y-error { color: #8a1c27; background: #fde8ea; }
+.efb-a11y-sev.efb-a11y-warning { color: #6b4a00; background: #fff4d6; }
+.efb-a11y-sev.efb-a11y-info { color: #0b4f8a; background: #e7f1fc; }
+.efb-a11y-field { font-weight: 600; overflow-wrap: anywhere; unicode-bidi: isolate; }
+.efb-a11y-step { color: #495057; font-size: .8rem; }
+.efb-a11y-msg { margin: .3rem 0 .4rem; color: #212529; }
+.efb-a11y-acts { display: flex; flex-wrap: wrap; gap: .35rem; }
+.efb-a11y-acts .btn { display: inline-flex; align-items: center; gap: .3rem; min-height: 36px; }
+@media (max-width: 576px) { .efb-a11y-acts .btn { min-height: 44px; flex: 1 1 auto; justify-content: center; } }

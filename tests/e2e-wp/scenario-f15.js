@@ -115,7 +115,7 @@ module.exports = function (S) {
       await admin.waitForSelector('#efbScDlg', { timeout: 5000 });
       await sleep(200);
       const dlg = await admin.evaluate(() => { const d = document.getElementById('efbScDlg'); return { role: d.getAttribute('role'), modal: d.getAttribute('aria-modal'), title: document.getElementById(d.getAttribute('aria-labelledby')).textContent, rows: d.querySelectorAll('tbody tr').length, focus: d.contains(document.activeElement) }; });
-      R.check('f15a: "?" opens "Keyboard shortcuts" (role=dialog, aria-modal, labelled, 10 rows, focus inside)', dlg.role === 'dialog' && dlg.modal === 'true' && dlg.title === 'Keyboard shortcuts' && dlg.rows === 10 && dlg.focus, dlg);
+      R.check('f15a: "?" opens "Keyboard shortcuts" (role=dialog, aria-modal, labelled, 12 rows: F15 phase 2 added the two selection shortcuts, focus inside)', dlg.role === 'dialog' && dlg.modal === 'true' && dlg.title === 'Keyboard shortcuts' && dlg.rows === 12 && dlg.focus, dlg);
       await admin.screenshot({ path: SHOT('f15a-shortcuts-en-1280') });
       const pref = admin.waitForResponse((r) => /action=efb_set_builder_pref/.test(r.request().postData() || ''), { timeout: 10000 }).catch(() => null);
       await admin.click('#efbScSingle');

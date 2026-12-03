@@ -38,6 +38,9 @@ class Builder_Tools {
 		'close'     => array('Escape'),
 		'preview'   => array('Alt+KeyP'),
 		'help'      => array('Shift+Slash'),
+		// F15 phase 2 (builder-bulk-efb.js): several fields at once.
+		'multiSelect' => array('Shift+Click', 'Ctrl/Cmd+Click', 'Shift+Space'),
+		'selectAll' => array('Ctrl/Cmd+KeyA'),
 	);
 
 	public static function register() {
