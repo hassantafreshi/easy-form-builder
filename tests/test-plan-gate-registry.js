@@ -99,7 +99,7 @@ if (!fs.existsSync(FILE)) {
   const block = val.slice(val.indexOf('const fields_efb = ['), val.indexOf('];', val.indexOf('const fields_efb = [')));
   const fields = [];
   block.replace(/id:\s*'([A-Za-z_]+)'[^}]*?pro:\s*(true|false)/g, (m, id, pro) => { fields.push([id, pro === 'true']); return m; });
-  const addonPro = ['pdate', 'ardate', 'persiaPay'];
+  const addonPro = ['pdate', 'ardate', 'persiaPay', 'drawing']; // drawing: the Drawing Board add-on (Pro)
   const badF = fields.filter(([id, pro]) => req('field:' + id) !== (addonPro.includes(id) ? 'pro' : (pro ? 'free_plus' : 'free')));
   check(`every palette field (${fields.length}) has the level of fields_efb[].pro`, fields.length >= 40 && badF.length === 0, badF);
 

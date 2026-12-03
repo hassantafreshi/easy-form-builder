@@ -112,6 +112,22 @@ Stock::on_message_deleted(600, 7, 'TRK', $ans(7, 'a'));
 t('a failed payment gives the pool place back once (the later delete gives nothing twice)', $pool_used($p), $before - 1);
 t('deleting a pool removes its count; its choices stop counting', array(Stock::pool_delete($p), $pool_used($p), Stock::claims($F7, $ans(7, 'a')), Stock::pool_delete($p)), array(true, 0, array(), false));
 
+/* 5b (owner rule 23): linking a choice that already counts its own stock to a shared pool keeps its own count */
+$own = function ($pool) { return array(array('type' => 'form'),
+	array('id_' => 'seat9', 'type' => 'radio', 'name' => 'Seat', 'inv_on' => '1', 'inv_release' => '1'),
+	array_merge(array('id_' => 'e9', 'type' => 'option', 'parent' => 'seat9', 'value' => 'Balcony', 'inv_cap' => '10'), $pool !== '' ? array('inv_pool' => $pool) : array())); };
+$own_used = function () use (&$db) { return (int) $db->get_var("SELECT used FROM wp_emsfb_stock_ WHERE form_id = 9 AND option_id = 'e9'"); };
+for ($i = 0; $i < 3; $i++) Stock::reserve(9, Stock::claims($own(''), $ans(9, 'e')));
+$p9 = Stock::pool_save('', 'Balcony pool', 5);
+$before9 = $own_used();
+$linked = Stock::left(9, $own($p9));
+Stock::reserve(9, Stock::claims($own($p9), $ans(9, 'e')));
+$after9 = array($own_used(), $pool_used($p9));
+$unlinked = Stock::left(9, $own(''));
+Stock::pool_delete($p9);
+t('5b a choice with 3 of 10 sold keeps its 3 when linked to a pool: left = min(own 7, pool 5); a new answer counts on both; unlinked or the pool deleted: its own count stays',
+	array($before9, $linked, $after9, $unlinked, $own_used()), array(3, array('e9' => 5), array(4, 1), array('e9' => 6), 4));
+
 /* 6 */
 if (!function_exists('pcntl_fork')) {
 	echo "[SKIP] race: pcntl is not available\n";

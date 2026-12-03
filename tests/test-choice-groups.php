@@ -72,6 +72,11 @@ foreach (array('select', 'multiselect', 'radio', 'checkbox') as $ty) {
 	$h = grp_render($ty, array(array('A'), array('B'), array('C')));
 	t("3 {$ty}: an old form (no optgroup) has no group markup", array(strpos($h, 'optgroup'), strpos($h, 'efb-opt-group'), strpos($h, 'efb-ms-grp'), strpos($h, 'data-grp')), array(false, false, false, false));
 }
+// Owner rule 23: a saved choice whose text starts with "##" (allowed before phase 2) stays an ordinary choice with the same text; groups come only from the optgroup key.
+foreach (array('select', 'radio', 'checkbox', 'multiselect') as $ty) {
+	$h = grp_render($ty, array(array('## VIP'), array('##'), array('B')));
+	t("3 {$ty}: a saved choice \"## VIP\" or \"##\" keeps its text and makes no group", array(strpos($h, '## VIP') !== false, strpos($h, 'optgroup'), strpos($h, 'efb-opt-group'), strpos($h, 'efb-ms-grp')), array(true, false, false, false));
+}
 $h = grp_render('imgRadio', $G);
 t('3 imgRadio ignores the key (image grid)', strpos($h, 'efb-opt-group'), false);
 /* 4 */

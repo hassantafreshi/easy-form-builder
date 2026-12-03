@@ -8,6 +8,10 @@
  *  p2f-f05  F05 tail: choice groups in a select (<optgroup>), multiselect, radio and checkbox (labelled groups);
  *           ranking results on the entries screen (table, CSV button); shared stock pools in the builder (add a
  *           pool, a choice linked to it, the page shows what the pool has left); axe; fa_IR / ar 375, en 1280.
+ *  p2f-f10  F10 tail: PDF viewer (<object> + link, the card under 576 px, only a PDF of this site), fill in the blanks
+ *           (AdnFIB: named boxes, required = every blank, the stored row, the entries screen), drawing board
+ *           (AdnDRW: toolbar, mouse and touch, Undo, the PNG stored, RTL order); two forms on one page; another
+ *           WordPress theme; axe; fa_IR / ar 375, en 1280; the builder's tiles.
  *
  * Wired in tests/e2e-wp/run.js.
  */
@@ -301,5 +305,229 @@ module.exports = function (S) {
       R.check('p2f-f05 builder: each choice of the field can be linked to a pool (Shared stock select)', /ElPoolOptions-/.test(opt) && /Workshop seats \(12\)/.test(opt), opt.length);
     }
     S.wp('option', 'delete', 'emsfb_stock_pools');
+  });
+  scenario('p2f-f10', 'P2 F10 tail: PDF viewer, fill in the blanks (AdnFIB), drawing board (AdnDRW); two forms, another theme, touch; axe; fa_IR / ar 375, en 1280', async ({ context, adminPage }) => {
+    const fsx = require('fs');
+    // Pro (the Drawing Board is a Pro add-on): a plan of 1 needs this site's activation code (ctl-f21.php pro).
+    const c21 = (...a) => { const out = S.wp('eval-file', path.join(__dirname, 'ctl-f21.php'), ...a.map(String)).trim().split('\n'); return JSON.parse(out[out.length - 1]); };
+    c21('pro');
+    ctl('addon-flag', 'AdnDRW', '1');
+    ctl('addon-flag', 'AdnFIB', '1');
+    // a small PDF in the media library
+    const pdfFile = path.join(CFG.out, 'p2f-terms.pdf');
+    const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>', null, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+    const txt = 'BT /F1 18 Tf 30 100 Td (Terms of service) Tj ET';
+    objs[3] = `<< /Length ${txt.length} >>\nstream\n${txt}\nendstream`;
+    let pdf = '%PDF-1.4\n'; const offs = [];
+    objs.forEach((o, i) => { offs.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    fsx.writeFileSync(pdfFile, pdf);
+    const att = S.wp('media', 'import', pdfFile, '--porcelain').trim().split('\n').pop();
+    const pdfUrl = S.wp('eval', `echo wp_get_attachment_url(${Number(att)});`).trim();
+    R.check('p2f-f10 setup: a PDF in the media library', /\.pdf$/.test(pdfUrl), pdfUrl);
+
+    const mk = (name) => form(name, [
+      { key: 'pdf', type: 'pdfview', name: 'Terms of service', src: pdfUrl, pdf_height: '450', pdf_dl: '1', message: 'Please read before you sign.' },
+      { key: 'bad', type: 'pdfview', name: 'Elsewhere', src: 'https://evil.example/x.pdf' },
+      { key: 'fib', type: 'blanks', name: 'Capitals', value: 'Paris is the capital of [[country]] and Rome of [[second country]].', required: '1', message: 'One word each.' },
+      { key: 'drw', type: 'esign', name: 'Sketch', esign_board: '1', required: '1', el_height: 'h-xxl-efb', icon: 'bi-x-lg', icon_color: 'text-white', button_single_text: 'Clear', button_color: 'btn-primary' },
+      { key: 'who', type: 'text', name: 'Your name' },
+    ]);
+    const A = mk('P2 F10 tail A');
+    const urlA = pageOf(A.form_id);
+    const open = async (url, label, opts, waitId) => {
+      const p = await (await context(opts || {}, label)).newPage();
+      await p.goto(url, { waitUntil: 'load' });
+      await p.waitForSelector(byId((waitId || A.ids.fib) + '_'), { timeout: 20000 });
+      await sleep(1000);
+      return p;
+    };
+    const draw = async (p, id, pts) => {
+      const c = await p.$(byId(id + '_'));
+      await c.scrollIntoViewIfNeeded();
+      const b = await c.boundingBox();
+      await p.mouse.move(b.x + b.width * pts[0][0], b.y + b.height * pts[0][1]);
+      await p.mouse.down();
+      for (const q of pts.slice(1)) await p.mouse.move(b.x + b.width * q[0], b.y + b.height * q[1], { steps: 6 });
+      await p.mouse.up();
+      await sleep(400);
+    };
+    const sigLen = (p, id) => p.evaluate((i) => { const h = document.getElementById(i + '-sig-data'); return h && /^data:image\/png;base64,/.test(h.value) ? h.value.length : 0; }, id);
+
+    // en 1280
+    const g = await open(urlA, 'p2f-f10-en');
+    const m1 = await g.evaluate((ids) => {
+      const f = (id) => document.getElementById(id);
+      const obj = document.querySelector(`[id="${ids.pdf}-f"] object`);
+      const card = document.querySelector(`[id="${ids.pdf}-f"] .efb-pdf-card`);
+      const boxes = Array.from(document.querySelectorAll(`[id="${ids.fib}_fib"] input`));
+      const bar = f(ids.drw + '_drawbar');
+      return {
+        obj: obj ? [obj.getAttribute('type'), obj.getAttribute('data'), getComputedStyle(obj).display !== 'none', !!obj.querySelector('a.efb-pdf-open')] : null,
+        card: card ? getComputedStyle(card).display : null,
+        bad: (document.querySelector(`[id="${ids.bad}-f"]`) || {}).innerText || '',
+        badObj: !!document.querySelector(`[id="${ids.bad}-f"] object`),
+        boxes: boxes.map((b) => b.id.replace(ids.fib, '#') + ':' + b.getAttribute('aria-label') + ':' + b.required),
+        group: (f(ids.fib + '-f') || {}).getAttribute ? [f(ids.fib + '-f').getAttribute('role'), (f(f(ids.fib + '-f').getAttribute('aria-labelledby')) || {}).textContent] : null,
+        bar: bar ? [bar.getAttribute('role'), bar.querySelectorAll('button').length, bar.querySelectorAll('[aria-pressed="true"]').length] : null,
+        board: (f(ids.drw + '_') || {}).dataset ? f(ids.drw + '_').dataset.board : null,
+        touch: f(ids.drw + '_') ? getComputedStyle(f(ids.drw + '_')).touchAction : null,
+        icons: bar ? ['.bi-pencil', '.bi-arrow-counterclockwise'].map((c) => getComputedStyle(bar.querySelector(c), '::before').content).concat(getComputedStyle(document.querySelector(`[id="${ids.pdf}-f"] .efb-pdf-card .bi-file-earmark-pdf`), '::before').content) : null,
+      };
+    }, A.ids);
+    R.check('p2f-f10 PDF: <object type="application/pdf"> of the site\'s PDF with the "Open the PDF" link inside; no card at 1280 px', m1.obj && m1.obj[0] === 'application/pdf' && m1.obj[1] === pdfUrl && m1.obj[2] && m1.obj[3] && m1.card === 'none', m1.obj);
+    R.check('p2f-f10 PDF: a PDF of another site is not shown ("No PDF chosen yet")', !m1.badObj && /No PDF/i.test(m1.bad), m1.bad);
+    R.check('p2f-f10 blanks: two boxes named for screen readers, both required, in a group named by the label', JSON.stringify(m1.boxes) === '["#_:country:true","#_2:second country:true"]' && m1.group && m1.group[0] === 'group' && /Capitals/.test(m1.group[1] || ''), m1);
+    R.check('p2f-f10 icons: the pen, Undo and PDF icons are drawn (not in the form JSON)', m1.icons && m1.icons.every((c) => c && c !== 'none' && c !== 'normal' && c !== '""'), m1.icons);
+    R.check('p2f-f10 board: a toolbar (2 tools, 6 colours, 3 widths, Undo; pen, black and medium pressed) on a canvas with touch-action none', m1.bar && m1.bar[0] === 'toolbar' && m1.bar[1] === 12 && m1.bar[2] === 3 && m1.board === '1' && m1.touch === 'none', m1);
+
+    // required: nothing sent while a blank or the board is empty; the boxes keep what was typed
+    await g.fill(byId(A.ids.fib + '_'), 'France');
+    await sleep(500);
+    const half = await g.evaluate((id) => { const m = document.getElementById(id + '_-message'); return { msg: m ? m.textContent.trim() : '', shown: m ? getComputedStyle(m).display !== 'none' : false, row: sendBack_emsFormBuilder_pub.some((r) => r.id_ === id) }; }, A.ids.fib);
+    R.check('p2f-f10 blanks: one of two filled: "Please fill in every blank.", no answer yet', /fill in every blank/i.test(half.msg) && half.shown && !half.row, half);
+    await g.fill(byId(A.ids.fib + '_2'), 'Italy');
+    await sleep(500);
+    const full = await g.evaluate((id) => { const r = sendBack_emsFormBuilder_pub.find((x) => x.id_ === id); const m = document.getElementById(id + '_-message'); return { v: r ? r.value : null, t: r ? r.type : null, hidden: !m || getComputedStyle(m).display === 'none' }; }, A.ids.fib);
+    R.check('p2f-f10 blanks: both filled: one answer row, the answers in order joined with @efb!, the message gone', full.v === 'France@efb!Italy' && full.t === 'blanks' && full.hidden, full);
+    // the board: draw, change colour, draw, undo
+    await draw(g, A.ids.drw, [[0.1, 0.3], [0.5, 0.7], [0.8, 0.3]]);
+    const l1 = await sigLen(g, A.ids.drw);
+    await g.click(`[id="${A.ids.drw}_drawbar"] [data-draw-color="#dc2626"]`);
+    await g.click(`[id="${A.ids.drw}_drawbar"] [data-draw-width="10"]`);
+    await draw(g, A.ids.drw, [[0.2, 0.8], [0.9, 0.8]]);
+    const l2 = await sigLen(g, A.ids.drw);
+    const pressed = await g.evaluate((id) => Array.from(document.querySelectorAll(`[id="${id}_drawbar"] [aria-pressed="true"]`)).map((b) => b.dataset.drawTool || b.dataset.drawColor || b.dataset.drawWidth), A.ids.drw);
+    await g.click(`[id="${A.ids.drw}_drawbar"] [data-draw-undo]`);
+    await sleep(500);
+    const un = await g.evaluate((id) => ({ live: (document.getElementById(id + '_drawlive') || {}).textContent || '', len: (document.getElementById(id + '-sig-data') || {}).value.length, row: (sendBack_emsFormBuilder_pub.find((x) => x.id_ === id) || {}).value || '' }), A.ids.drw);
+    R.check('p2f-f10 board: a drawn line becomes the PNG answer; red and thick pressed after the click', l1 > 100 && l2 > 100 && JSON.stringify(pressed) === '["pen","#dc2626","10"]', { l1, l2, pressed });
+    R.check('p2f-f10 board: Undo removes the last line (the live region says so; the answer follows)', /removed/i.test(un.live) && un.row.startsWith('data:image/png;base64,') && un.row.length === un.len, un.live);
+    await g.$eval(byId(A.ids.fib + '-f'), (e) => e.scrollIntoView({ block: 'start' }));
+    await g.screenshot({ path: SHOT('p2f-f10-en-1280'), fullPage: false });
+    const ax = await axe(g, '.body_efb, [id^="body_efb"]');
+    R.check('p2f-f10 axe (en 1280: PDF viewer, blanks, board): 0 serious / critical', ax.length === 0, ax);
+    c21('mu');
+    c21('mails', 'clear');
+    await g.click('#btn_send_efb');
+    await g.waitForFunction(() => /Confirmation Code|Thank you/i.test(document.body.innerText), null, { timeout: 25000 }).catch(() => null);
+    await sleep(800);
+    const mails = c21('mails') || [];
+    S.wp('option', 'update', 'efb_e2e_f21_mailer', '0');
+    R.check('p2f-f10 e-mail: the blanks answer is the sentence with the answers', mails.some((m) => String(m.html || '').includes('Paris is the capital of France and Rome of Italy.')), mails.map((m) => m.subject));
+    const ents = ctl('entries', String(A.form_id));
+    const e = ents[0] || {};
+    let rows = [];
+    try { rows = Array.isArray(e.content) ? e.content : JSON.parse(String(e.content || '[]').replace(/@efb@dq#/g, '"')); if (!Array.isArray(rows)) rows = Object.values(rows); } catch (x) { rows = []; }
+    const rf = rows.find((r) => r && r.id_ === A.ids.fib) || {};
+    const rd = rows.find((r) => r && r.id_ === A.ids.drw) || {};
+    R.check('p2f-f10 stored: blanks value, the sentence (label) and the sentence with the answers (disp)', rf.value === 'France@efb!Italy' && rf.type === 'blanks' && /\[\[country\]\]/.test(rf.label || '') && rf.disp === 'Paris is the capital of France and Rome of Italy.', rf);
+    R.check('p2f-f10 stored: the drawing as a PNG (esign), no row for the PDF viewer', /^data:image\/png;base64,/.test(rd.value || '') && rd.type === 'esign' && !rows.some((r) => r && (r.id_ === A.ids.pdf || r.id_ === A.ids.bad)), { t: rd.type, n: rows.length });
+
+    // touch (a phone): draw with a finger; the page does not scroll
+    const tp = await open(urlA, 'p2f-f10-touch', { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+    const c = await tp.$(byId(A.ids.drw + '_'));
+    await c.scrollIntoViewIfNeeded();
+    const b = await c.boundingBox();
+    const y0 = await tp.evaluate(() => scrollY);
+    const cdp = await tp.context().newCDPSession(tp);
+    const tpt = (x, y) => [{ x: b.x + b.width * x, y: b.y + b.height * y, id: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tpt(0.1, 0.5) });
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tpt(0.1 + i * 0.1, 0.5 - i * 0.04) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(500);
+    const tl = await sigLen(tp, A.ids.drw);
+    const y1 = await tp.evaluate(() => scrollY);
+    const card = await tp.evaluate((id) => { const o = document.querySelector(`[id="${id}-f"] object`); const k = document.querySelector(`[id="${id}-f"] .efb-pdf-card`); return { obj: o ? getComputedStyle(o).display : null, card: k ? getComputedStyle(k).display : null, link: k ? !!k.querySelector('a[target="_blank"]') : false }; }, A.ids.pdf);
+    R.check('p2f-f10 touch: a finger draws a line (the PNG answer) and the page does not scroll', tl > 100 && Math.abs(y1 - y0) < 2, { tl, y0, y1 });
+    R.check('p2f-f10 PDF at 375 px: the card with "Open the PDF" instead of the viewer', card.obj === 'none' && card.card !== 'none' && card.link, card);
+
+    // fa_IR and ar at 375 px: the toolbar reads right to left (tools first, at the right)
+    for (const loc of ['fa_IR', 'ar']) {
+      ctl('locale', loc);
+      try {
+        const m = await open(urlA, 'p2f-f10-' + loc, { viewport: { width: 375, height: 812 } });
+        const lay = await m.evaluate((ids) => {
+          const g3 = Array.from(document.querySelectorAll(`[id="${ids.drw}_drawbar"] .efb-draw-grp`)).map((x) => x.getBoundingClientRect());
+          const bt = Array.from(document.querySelectorAll(`[id="${ids.drw}_drawbar"] button`)).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
+          const ins = Array.from(document.querySelectorAll(`[id="${ids.fib}_fib"] input`)).map((x) => x.getBoundingClientRect());
+          return { dir: getComputedStyle(document.getElementById(ids.drw + '_drawbar')).direction, toolsRight: g3.length === 3 && g3[0].right >= g3[1].right, min: Math.min(...bt.map((r) => Math.min(r.width, r.height))), ins: ins.map((r) => Math.round(r.height)), scroll: document.documentElement.scrollWidth <= innerWidth + 1 };
+        }, A.ids);
+        R.check(`p2f-f10 ${loc} 375 px: RTL toolbar (tools first, at the right), 44 px buttons, boxes at least 32 px high, no sideways scroll`, lay.dir === 'rtl' && lay.toolsRight && lay.min >= 44 && lay.ins.every((h) => h >= 32) && lay.scroll, lay);
+        await m.$eval(byId(A.ids.fib + '-f'), (e) => e.scrollIntoView({ block: 'start' }));
+        await m.screenshot({ path: SHOT(`p2f-f10-${loc}-375`) });
+        const a2 = await axe(m, '.body_efb, [id^="body_efb"]');
+        R.check(`p2f-f10 axe (${loc} 375): 0 serious / critical`, a2.length === 0, a2);
+      } finally { ctl('locale', ''); }
+    }
+
+    // two forms on one page: each sends its own answers
+    const B = form('P2 F10 tail B', [
+      { key: 'fib', type: 'blanks', name: 'Colours', value: 'The sky is [[sky colour]].' },
+      { key: 'drw', type: 'esign', name: 'Doodle', esign_board: '1', icon: 'bi-x-lg', icon_color: 'text-white', button_single_text: 'Clear', button_color: 'btn-primary' },
+    ]);
+    const pid = S.wp('post', 'create', '--post_type=page', '--post_status=publish', '--post_title=P2 F10 two forms', `--post_content=[EMS_Form_Builder id=${A.form_id}]\n\n[EMS_Form_Builder id=${B.form_id}]`, '--porcelain').trim();
+    const two = await open(CFG.base + '/?page_id=' + pid, 'p2f-f10-two', {}, B.ids.fib);
+    await two.fill(byId(B.ids.fib + '_'), 'blue');
+    await sleep(500);
+    await draw(two, B.ids.drw, [[0.2, 0.2], [0.7, 0.6]]);
+    const tw = await two.evaluate(([a, b]) => ({
+      fib: sendBack_emsFormBuilder_pub.filter((r) => r.id_ === b.fib).map((r) => String(r.form_id) + ':' + r.value),
+      drw: sendBack_emsFormBuilder_pub.filter((r) => r.id_ === b.drw).map((r) => String(r.form_id)),
+      aRows: sendBack_emsFormBuilder_pub.filter((r) => r.id_ === a.fib || r.id_ === a.drw).length,
+      bars: document.querySelectorAll('.efb-draw-bar').length,
+      ids: (() => { const own = [a.fib, a.drw, b.fib, b.drw]; const all = Array.from(document.querySelectorAll('[id]')).map((x) => x.id).filter((i) => own.some((o) => i.startsWith(o))); return all.length - new Set(all).size; })(),
+    }), [A.ids, B.ids]);
+    R.check('p2f-f10 two forms on one page: form B\'s blank and board send rows for form B only; two toolbars; no duplicate id in these fields', JSON.stringify(tw.fib) === JSON.stringify([B.form_id + ':blue']) && JSON.stringify(tw.drw) === JSON.stringify([String(B.form_id)]) && tw.aRows === 0 && tw.bars === 2 && tw.ids === 0, tw);
+    S.wp('post', 'delete', pid, '--force');
+
+    // another WordPress theme
+    const theme = S.wp('theme', 'list', '--status=active', '--field=name').trim();
+    const other = ['twentytwentythree', 'twentytwentyfour', 'twentytwentyfive'].find((t) => t !== theme);
+    S.wp('theme', 'activate', other);
+    try {
+      const th = await open(urlA, 'p2f-f10-theme');
+      const lk = await th.evaluate((ids) => {
+        const ins = Array.from(document.querySelectorAll(`[id="${ids.fib}_fib"] input`)).map((x) => x.getBoundingClientRect());
+        const bt = Array.from(document.querySelectorAll(`[id="${ids.drw}_drawbar"] button`)).map((x) => x.getBoundingClientRect());
+        const cv = document.getElementById(ids.drw + '_').getBoundingClientRect();
+        return { ins: ins.map((r) => Math.round(r.height)), inline: ins.length === 2 && Math.abs(ins[0].top - ins[1].top) < 80, btn: Math.min(...bt.map((r) => Math.min(r.width, r.height))), cv: Math.round(cv.width) };
+      }, A.ids);
+      R.check(`p2f-f10 theme ${other}: the boxes stay inline and readable, the toolbar keeps 44 px buttons, the board has a width`, lk.ins.every((h) => h >= 32) && lk.btn >= 44 && lk.cv > 200, lk);
+      await th.$eval(byId(A.ids.fib + '-f'), (e) => e.scrollIntoView({ block: 'start' }));
+      await th.screenshot({ path: SHOT('p2f-f10-theme-en-1280') });
+    } finally { S.wp('theme', 'activate', theme); }
+
+    // the entries screen: the sentence with the answers
+    const admin = await adminPage();
+    await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
+    await admin.waitForFunction(() => typeof fun_get_messages_by_id === 'function', null, { timeout: 20000 });
+    await admin.evaluate((id) => { form_type_emsFormBuilder = 'form'; fun_get_messages_by_id(Number(id)); }, A.form_id);
+    await admin.waitForSelector('#efbEnt .efb-ent-table', { timeout: 20000 });
+    await sleep(500);
+    await admin.click(`#btn-m-${e.msg_id}`);
+    await admin.waitForSelector('#resp_efb .efb-msg-blank', { timeout: 20000 }).catch(() => null);
+    const vw = await admin.evaluate(() => ({ b: Array.from(document.querySelectorAll('#resp_efb .efb-msg-blank')).map((x) => x.textContent), img: !!document.querySelector('#resp_efb .efb-msg-esign-img, #resp_efb img[src^="data:image/png"]') }));
+    R.check('p2f-f10 entries: the sentence with the answers in bold, the drawing as an image', JSON.stringify(vw.b) === '["France","Italy"]' && vw.img, vw);
+    await admin.screenshot({ path: SHOT('p2f-f10-entry-en-1280') });
+    const a3 = await axe(admin, '#resp_efb');
+    R.check('p2f-f10 entries axe: 0 serious / critical', a3.length === 0, a3);
+
+    // the builder: the three tiles
+    await openNewForm(admin);
+    const pv = await addTile(admin, 'pdfview');
+    const bl = await addTile(admin, 'blanks');
+    const dr = await addTile(admin, 'drawing');
+    R.check('p2f-f10 builder: the tiles add a PDF viewer, a blanks field with a sample sentence and a board (an e-signature with esign_board)', pv.type === 'pdfview' && bl.type === 'blanks' && /\[\[/.test(bl.value || '') && dr.type === 'esign' && dr.esign_board === '1', [pv.type, bl.type, bl.value, dr.type, dr.esign_board]);
+    await openField(admin, bl);
+    await admin.fill('#fibSentenceEl', 'I live in [[city]], [[country]].');
+    await admin.press('#fibSentenceEl', 'Tab');
+    await sleep(600);
+    const cv = await admin.evaluate((id) => ({ v: valj_efb.find((r) => r.id_ === id).value, n: document.querySelectorAll(`#dropZoneEFB [id="${id}_fib"] input`).length, note: (document.getElementById('fibCountEl') || {}).textContent }), bl.id_);
+    R.check('p2f-f10 builder: the sentence box updates the field, the canvas (2 boxes) and the count', cv.v === 'I live in [[city]], [[country]].' && cv.n === 2 && /2/.test(cv.note || ''), cv);
+    await admin.screenshot({ path: SHOT('p2f-f10-builder-en-1280') });
+    const a4 = await axe(admin, '#sideBoxEfb');
+    R.check('p2f-f10 builder axe (blanks settings): 0 serious / critical', a4.length === 0, a4);
   });
 };

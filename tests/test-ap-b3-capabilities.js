@@ -86,7 +86,7 @@ const bad = keys.filter((k) => F(free, 'addon:' + k).package !== lvl(k in tiers 
 c.check(`every add-on (${keys.length}) has the level of addon_required_package_efb()`, keys.length >= 20 && bad.length === 0, bad);
 // Field levels equal fields_efb[].pro (through the generated data file).
 const pal = JSON.parse(fs.readFileSync(path.join(ROOT, 'includes/data/field-templates-efb.json'), 'utf8')).palette;
-const addonFields = ['pdate', 'ardate', 'persiaPay', 'stripe', 'paypal'];
+const addonFields = ['pdate', 'ardate', 'persiaPay', 'stripe', 'paypal', 'drawing']; // drawing: the Drawing Board add-on (Pro)
 const badF = Object.keys(pal).filter((t) => !addonFields.includes(t) && F(free, 'field:' + t).package !== (pal[t].pro ? 'free_plus' : 'free'));
 c.check(`every palette field (${Object.keys(pal).length}) has the level of fields_efb[].pro`, badF.length === 0, badF);
 c.check('EMSFB_API_VERSION = 1 in emsfb.php', /define\("EMSFB_API_VERSION", 1\);/.test(fs.readFileSync(path.join(ROOT, 'emsfb.php'), 'utf8')));

@@ -81,6 +81,18 @@ t_xss('GIF bytes under a PNG prefix are rejected', esign_canonical($gif_as_png) 
 t_xss('empty signature payload is rejected', esign_canonical($empty_payload) === '');
 t_xss('non-string values are rejected', esign_canonical(array('x')) === '' && esign_canonical(null) === '' && esign_canonical(12) === '');
 
+/* F10 phase 2: a drawing board sends at most 1.5 MB of PNG (2,097,152 base64 characters); a larger image is refused
+ * (the add-on scales it down first and tells the visitor to undo some lines when it is still too large). */
+function esign_png_with_text_efb($png, $bytes) {
+	$data = "Comment\0" . str_repeat('a', $bytes);
+	$chunk = pack('N', strlen($data)) . 'tEXt' . $data . hex2bin(hash('crc32b', 'tEXt' . $data));
+	return 'data:image/png;base64,' . base64_encode(substr($png, 0, 33) . $chunk . substr($png, 33));
+}
+$under = esign_png_with_text_efb($png_bin, 1500000 - strlen($png_bin) - 30);
+$over = esign_png_with_text_efb($png_bin, 1600000);
+t_xss('a 1.5 MB drawing (base64 under 2,097,152 characters) is accepted', strlen($under) - 22 <= 2097152 && esign_canonical($under) === $under);
+t_xss('a larger image (over 2,097,152 base64 characters) is refused', strlen($over) - 22 > 2097152 && esign_canonical($over) === '');
+
 /* ---------------------------------------------------------------------------
  * 2. The esign branch in the source pins the stored type and validates base64.
  * ------------------------------------------------------------------------- */

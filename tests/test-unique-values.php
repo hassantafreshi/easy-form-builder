@@ -242,6 +242,14 @@ $st = get_option('emsfb_uniq_bf_21');
 t('8 cs: the state has the new signature and is done', array($st['fields'], $st['done']), array(array('tx:cs'), true));
 t('8 cs: "ali" is accepted, "Ali" is refused (stored answer hashed again)', array($c($txt_cs, 'ali')['ok'], $c($txt_cs, 'Ali')['ok']), array(true, false));
 t('8 cs: the claim of an answer that is not stored stays', (int) $db->get_var("SELECT COUNT(*) FROM wp_emsfb_uniq_ WHERE form_id = 21 AND msg_id = 0"), 1);
+// Owner rule 23: a change of unique_case never rewrites an entry; back to "ci" the old comparison returns; a second save changes nothing.
+$content_before = $db->get_var("SELECT content FROM wp_emsfb_msg_ WHERE form_id = 21");
+U::on_form_saved(21, $frm);
+$hashes = $db->get_col("SELECT vhash FROM wp_emsfb_uniq_ WHERE form_id = 21 ORDER BY vhash");
+U::on_form_saved(21, $frm);
+t('8 rule 23: entries untouched by a change of unique_case; back to ci "ali" is refused again; a second save changes no claim',
+	array($db->get_var("SELECT content FROM wp_emsfb_msg_ WHERE form_id = 21") === $content_before, $c($txt, 'ali')['ok'], count($hashes) === 2 && $db->get_col("SELECT vhash FROM wp_emsfb_uniq_ WHERE form_id = 21 ORDER BY vhash") === $hashes),
+	array(true, false, true));
 update_option('emsfb_uniq_bf_22', array('fields' => array('tx'), 'cursor' => 0, 'done' => true));
 t('8 a 4.3.2 state of plain ids: backfill done for that field', U::backfill_done(22, 'tx'), true);
 update_option('emsfb_uniq_bf_22', array('fields' => array('tx:fold'), 'cursor' => 0, 'done' => false));
