@@ -129,5 +129,29 @@ $t('6 R25 a value the rule writes this time (equal to what the browser sent) is 
 $q = Pricing::quote($form, $stale, array('field_id' => 'pay'));
 $t('6 R25 and the stale total is not charged', $q['error'] ?? $q['total_minor'], 'no_amount');
 
+/* 7 R26 (P2 review): a read-only computed price inside a section a rule hides (F10-B) is not charged. The validator
+ * ignores only the section's id; core expanded the hidden section on the submit path only, so the server price
+ * charged the total of a section the visitor never saw (45.00 here). */
+$sec_form = array(
+	array('type' => 'payment', 'getway' => 'efbmock', 'currency' => 'usd', 'logic_rules' => array(
+		array('id' => 'calc', 'enabled' => true, 'priority' => 1, 'conditions' => array('type' => 'group', 'operator' => 'AND', 'items' => array(array('type' => 'condition', 'source' => 'field', 'field_id' => 'guests', 'compare' => 'is_not_empty', 'value' => ''))),
+			'actions' => array(array('type' => 'calculate', 'target' => 'total', 'value' => '{guests} * 5', 'decimals' => 2))),
+		bug04_rule('hidesec', 'gt', '5', array('type' => 'hide_field', 'target' => 'sec')),
+	)),
+	array('type' => 'step', 'id_' => '1', 'step' => 1),
+	array('id_' => 'guests', 'type' => 'number', 'name' => 'Guests', 'step' => 1, 'amount' => 2),
+	array('id_' => 'base', 'type' => 'prcfld', 'name' => 'Base', 'step' => 1, 'amount' => 3),
+	array('id_' => 'pay', 'type' => 'efbmock', 'step' => 1, 'amount' => 4),
+	array('id_' => 'sec', 'type' => 'section', 'name' => 'Premium extras', 'step' => 1, 'amount' => 5),
+	array('id_' => 'total', 'type' => 'prcfld', 'name' => 'Surcharge', 'step' => 1, 'amount' => 6, 'disabled' => 1),
+);
+$base5 = array('id_' => 'base', 'type' => 'prcfld', 'value' => '5', 'price' => '5');
+list($rows, $err) = \Emsfb\Builder_Api::apply_server_prices(array($many, $base5), $sec_form);
+$t('7 R26 9 guests hide the section: apply_server_prices() adds no row for the read-only total inside it', array($err, $row_of($rows, 'total')), array(null, null));
+$q = Pricing::quote($sec_form, array($many, $base5), array('field_id' => 'pay'));
+$t('7 R26 Pricing::quote() charges the typed base only (5.00 = 500 minor), not the hidden surcharge', $q['total_minor'] ?? $q, 500);
+$q = Pricing::quote($sec_form, array($guests, $base5), array('field_id' => 'pay'));
+$t('7 R26 3 guests (section shown): base 5 + surcharge 15 = 2000 minor', $q['total_minor'] ?? $q, 2000);
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

@@ -596,6 +596,9 @@ class Builder_Api {
 		if (!is_array($result) || empty($result['is_conditional'])) return array($rows, 'price_not_computable');
 		if (isset($result['stabilized']) && $result['stabilized'] === false) return array($rows, 'price_not_computable');
 		$ignored = array_flip(isset($result['ignored_fields']) ? (array) $result['ignored_fields'] : array());
+		// R26: a section a rule hides hides its fields here too, as on the submit path (F10-B), so it charges nothing.
+		if ($ignored && !class_exists('\\Emsfb\\Layout') && is_readable(__DIR__ . '/class-Emsfb-layout.php')) require_once __DIR__ . '/class-Emsfb-layout.php';
+		if ($ignored && class_exists('\\Emsfb\\Layout')) list(, $ignored) = Layout::expand_hidden_sections($form, $ignored);
 		$matched = array_flip(array_map('strval', isset($result['matched_rules']) ? (array) $result['matched_rules'] : array()));
 		$values = isset($result['values_map']) && is_array($result['values_map']) ? $result['values_map'] : array();
 		$out = $answers;
