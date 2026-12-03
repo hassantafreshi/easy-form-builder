@@ -6618,6 +6618,8 @@ class efbFunction {
 			"palette_syn_heading" => $state && isset($ac->text->palette_syn_heading) ? $ac->text->palette_syn_heading : esc_html__('title, header','easy-form-builder'),
 			/* translators: F15: builder palette search: other words for the section field, comma separated; write the words people use in your language (not a translation of each English word) */
 			"palette_syn_section" => $state && isset($ac->text->palette_syn_section) ? $ac->text->palette_syn_section : esc_html__('group, divider','easy-form-builder'),
+			/* translators: F15: builder palette search: other words for the pdfview field, comma separated; write the words people use in your language (not a translation of each English word) */
+			"palette_syn_pdfview" => $state && isset($ac->text->palette_syn_pdfview) ? $ac->text->palette_syn_pdfview : esc_html__('pdf, document, viewer, terms','easy-form-builder'),
 			/* translators: F15: builder palette search: other words for the color field, comma separated; write the words people use in your language (not a translation of each English word) */
 			"palette_syn_color" => $state && isset($ac->text->palette_syn_color) ? $ac->text->palette_syn_color : esc_html__('colour, picker','easy-form-builder'),
 			/* translators: F15: builder palette search: other words for the rating field, comma separated; write the words people use in your language (not a translation of each English word) */
