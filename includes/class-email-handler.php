@@ -1997,7 +1997,7 @@ table { border-collapse: collapse !important; }
         $html = (string) $html;
         if (!$this->st_url_efb || strpos($html, '{') === false) return strtr($html, $replacements);
         $keep = array();
-        $tok = '%efb-st-' . mt_rand() . '-';
+        $tok = '%efb-st-' . substr(md5($html), 0, 12) . '-'; // unique in this text; a visitor's answer cannot know it
         $urls = $this->st_url_efb + $replacements;
         $html = preg_replace_callback('/(\s(?:href|src)\s*=\s*)(["\'])([^"\']*\{[^"\']*)\2/i', function ($m) use (&$keep, $tok, $urls) {
             $k = $tok . count($keep) . '%';
