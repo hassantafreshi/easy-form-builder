@@ -387,6 +387,7 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * Security: CAPTCHA secret keys, the activation code and the e-mail link key are stored encrypted in the database, and admin pages no longer receive them.
 * Fixed: On Persian sites the Pro price reads "۱٫۴ میلیون تومان" when the price from the server is not available.
 * New: Smart tags such as {field:id}, {entry:track} and {site:name} work in the global e-mail template (Settings › Email template), filled in for each entry like the form's own e-mail.
+* Changed: Conditional Logic: a hidden field offers the conditions that suit its value (number, date or text), is marked "(hidden)" in the field list and is no longer offered as the target of an action. Update the Conditional Logic add-on.
 * Fixed: A price field that is read-only (its "disabled" setting) and computed by a Conditional Logic rule is now charged. Update the Conditional Logic add-on.
 
 = 4.3.2 =
