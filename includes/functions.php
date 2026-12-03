@@ -5118,6 +5118,14 @@ class efbFunction {
 			"vrfNoCodeTips" => $state && isset($ac->text->vrfNoCodeTips) ? $ac->text->vrfNoCodeTips : esc_html__('Check the number or address and your spam folder. You can ask for a new code when the timer ends.','easy-form-builder'),
 			/* translators: F02 visitor: announced when the code box opens */
 			"vrfCodeSentA11y" => $state && isset($ac->text->vrfCodeSentA11y) ? $ac->text->vrfCodeSentA11y : esc_html__('Enter the code you received.','easy-form-builder'),
+			/* translators: F02 visitor: the form has a CAPTCHA that must be solved before a code is sent */
+			"vrfCaptchaFirst" => $state && isset($ac->text->vrfCaptchaFirst) ? $ac->text->vrfCaptchaFirst : esc_html__('Complete the security check first, then we will send your code.','easy-form-builder'),
+			/* translators: F02 visitor: the CAPTCHA answer of the code request is too old or used */
+			"vrfCaptchaExpired" => $state && isset($ac->text->vrfCaptchaExpired) ? $ac->text->vrfCaptchaExpired : esc_html__('The security check expired. Please complete it again.','easy-form-builder'),
+			/* translators: F02 visitor: shown in place of the CAPTCHA box once it was solved for the code request */
+			"vrfCaptchaDone" => $state && isset($ac->text->vrfCaptchaDone) ? $ac->text->vrfCaptchaDone : esc_html__('Security check complete.','easy-form-builder'),
+			/* translators: F02 visitor: a signed-in visitor whose account has this e-mail or number needs no code */
+			"vrfAccount" => $state && isset($ac->text->vrfAccount) ? $ac->text->vrfAccount : esc_html__('Verified with your account','easy-form-builder'),
 			/* translators: F02 SMS text: %1$s = code, %2$s = site name */
 			"vrfSmsBody" => $state && isset($ac->text->vrfSmsBody) ? $ac->text->vrfSmsBody : esc_html__('%1$s is your %2$s verification code.','easy-form-builder'),
 			/* translators: F02 e-mail subject: %s = site name */
@@ -5256,6 +5264,24 @@ class efbFunction {
 			"vrfBadgeSms" => $state && isset($ac->text->vrfBadgeSms) ? $ac->text->vrfBadgeSms : esc_html__('Verified by SMS','easy-form-builder'),
 			/* translators: F02 response viewer badge */
 			"vrfBadgeEmail" => $state && isset($ac->text->vrfBadgeEmail) ? $ac->text->vrfBadgeEmail : esc_html__('Verified by email','easy-form-builder'),
+			/* translators: F02 entry viewer and exports: a mobile or e-mail answer of a field with codes that was not verified */
+			"vrfNotVerified" => $state && isset($ac->text->vrfNotVerified) ? $ac->text->vrfNotVerified : esc_html__('Not verified','easy-form-builder'),
+			/* translators: F02 entry viewer badge: the signed-in visitor's WordPress account had this e-mail or number */
+			"vrfBadgeAccount" => $state && isset($ac->text->vrfBadgeAccount) ? $ac->text->vrfBadgeAccount : esc_html__('Verified with the account','easy-form-builder'),
+			/* translators: F02 CSV/XLSX verified column: verified */
+			"vrfYes" => $state && isset($ac->text->vrfYes) ? $ac->text->vrfYes : esc_html__('Yes','easy-form-builder'),
+			/* translators: F02 CSV/XLSX verified column: not verified */
+			"vrfNo" => $state && isset($ac->text->vrfNo) ? $ac->text->vrfNo : esc_html__('No','easy-form-builder'),
+			/* translators: F02 CSV/XLSX: header of the column next to a mobile or e-mail column; %s = the field name */
+			"vrfColSuffix" => $state && isset($ac->text->vrfColSuffix) ? $ac->text->vrfColSuffix : esc_html__('%s (verified)','easy-form-builder'),
+			/* translators: F02 builder: field option */
+			"vrfSkipAccount" => $state && isset($ac->text->vrfSkipAccount) ? $ac->text->vrfSkipAccount : esc_html__('Skip the code for signed-in users whose account has this value','easy-form-builder'),
+			/* translators: F02 builder: help under the option */
+			"vrfSkipAccountHelp" => $state && isset($ac->text->vrfSkipAccountHelp) ? $ac->text->vrfSkipAccountHelp : esc_html__('E-mail: the WordPress account e-mail. Mobile: the user meta field set in Settings, Verification. The server checks it at submit.','easy-form-builder'),
+			/* translators: F02 settings: the meta key read for the signed-in exemption of mobile fields */
+			"vrfPhoneMeta" => $state && isset($ac->text->vrfPhoneMeta) ? $ac->text->vrfPhoneMeta : esc_html__('User meta field with the mobile number','easy-form-builder'),
+			/* translators: F02 settings: help */
+			"vrfPhoneMetaHelp" => $state && isset($ac->text->vrfPhoneMetaHelp) ? $ac->text->vrfPhoneMetaHelp : esc_html__('For example billing_phone. The number must be stored in international form (+ and country code). Empty: mobile fields never skip the code.','easy-form-builder'),
 			/* translators: F02 settings status */
 			"vrfChannelReady" => $state && isset($ac->text->vrfChannelReady) ? $ac->text->vrfChannelReady : esc_html__('Ready','easy-form-builder'),
 			/* translators: F02 settings status */

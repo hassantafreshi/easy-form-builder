@@ -281,7 +281,7 @@
       if (status >= 500 && root.EFBRequestHealth) root.EFBRequestHealth.report('verify', status);
       const er = new Error((j && (j.message || (j.data && j.data.m))) || T('vrfFailed', 'We could not send the code. Please try again shortly.'));
       er.code = j && j.code; er.status = status;
-      er.data = Object.assign({}, (j && j.data) || {}, j && j.retry_after !== undefined ? { retry_after: j.retry_after } : {}, j && j.attempts_left !== undefined ? { attempts_left: j.attempts_left } : {});
+      er.data = Object.assign({}, (j && j.data) || {}, j && j.retry_after !== undefined ? { retry_after: j.retry_after } : {}, j && j.attempts_left !== undefined ? { attempts_left: j.attempts_left } : {}, j && typeof j.captcha_pass === 'string' ? { captcha_pass: j.captcha_pass, captcha_pass_ttl: j.captcha_pass_ttl } : {});
       if ((er.code === 'efb_context_expired' || er.code === 'efb_identity_changed') && root.EFBRuntime && typeof root.EFBRuntime.reset === 'function') root.EFBRuntime.reset(fid);
       throw er;
     }
@@ -322,6 +322,113 @@
     }).catch(() => { /* silent by design (§3.6) */ });
   }
 
+  /* F02 phase 2 (P2-1): the form's CAPTCHA comes before any code, for every provider, and one solve covers the code
+     and the final submit. verify/send gives back a signed pass once the CAPTCHA passed; while it lives the form's
+     widget is hidden ("Security check complete.") and the submit sends the pass in its place, once (the server's
+     efb_captcha_pre_verify). EFBCaptcha's needsWidgetToken / beforeSend / reset are wrapped here, so captcha-efb.js
+     stays as it is. A widget on a later step gets a copy in the code block; once solved the request goes on (the
+     question CAPTCHA "solves" on every key, so there the visitor presses Send again). */
+  const cpTok = {}; const cpPass = {};
+  function cpBox(fid) { return document.querySelector('.efb-captcha[data-provider][data-formid="' + Number(fid) + '"]'); }
+  function cpWidget(cap, fid) { return !!cpBox(fid) && !(typeof cap.isInvisible === 'function' && cap.isInvisible(fid)); }
+  function cpProvider(el) { return el ? String(el.getAttribute('data-provider') || '') : ''; }
+  function passOf(fid) { const p = cpPass[Number(fid)]; return p && p.e > Date.now() ? p.v : ''; }
+  function cpDropInline(fid) {
+    document.querySelectorAll('.efb-captcha[data-efb-inline="' + Number(fid) + '"]').forEach((el) => { const w = el.closest('.efb-captcha-inline'); (w || el).remove(); });
+    forForm(fid).forEach((c) => { c.cpTok = ''; });
+  }
+  function cpHook(cap) {
+    if (cap._efbVp) return;
+    cap._efbVp = 1;
+    const nw = cap.needsWidgetToken; const bs = cap.beforeSend; const rs = cap.reset;
+    cap.needsWidgetToken = (fid) => !passOf(fid) && nw(fid);
+    cap.beforeSend = async (data, fid) => { const p = passOf(fid); if (p && cpWidget(cap, fid)) { data.valid = p; return true; } return bs(data, fid); };
+    cap.reset = (fid, ctx) => {
+      const n = Number(fid); const p = cpPass[n];
+      if (p) {
+        clearTimeout(p.t); delete cpPass[n];
+        const el = cpBox(n);
+        if (el) { el.hidden = false; try { cap.message(el, ''); } catch (e) { /* ignore */ } }
+      }
+      if (n > 0) delete cpTok[n];
+      return rs(fid, ctx);
+    };
+  }
+  /** A pass in the answer (verify/send after the CAPTCHA passed) stands for the form's widget until it ends. */
+  function keepPass(c, d) {
+    const cap = root.EFBCaptcha; const fid = Number(c.fid);
+    if (!d || typeof d.captcha_pass !== 'string' || d.captcha_pass.indexOf('efbvp1.') !== 0 || !cap || !cpWidget(cap, fid)) return;
+    cpHook(cap);
+    const sec = Math.max(30, (Number(d.captcha_pass_ttl) || 1200) - 30);
+    if (cpPass[fid]) clearTimeout(cpPass[fid].t);
+    cpPass[fid] = { v: d.captcha_pass, e: Date.now() + sec * 1000, t: setTimeout(() => cap.reset(fid), sec * 1000) };
+    delete cpTok[fid];
+    cpDropInline(fid);
+    const el = cpBox(fid);
+    if (el) { el.hidden = true; try { cap.message(el, T('vrfCaptchaDone', 'Security check complete.')); } catch (e) { /* ignore */ } }
+  }
+  /** The copy of the form's widget inside this code block (the form's own is on a later step). */
+  function cpInline(cap, c) {
+    const fid = Number(c.fid); const src = cpBox(fid);
+    if (!src || !c.wrap) return null;
+    let el = c.wrap.querySelector('.efb-captcha[data-efb-inline]');
+    if (el) return el;
+    const id = c.vid + '_vrf-cp';
+    const w = document.createElement('div');
+    w.className = 'efb row mx-0 efb-captcha-box efb-captcha-inline';
+    w.id = id; w.tabIndex = -1;
+    w.setAttribute('role', 'group');
+    w.setAttribute('aria-labelledby', id + '-l');
+    const lb = document.createElement('span');
+    lb.className = 'efb efb-sr-only'; lb.id = id + '-l'; lb.textContent = T('captchaLabel', 'Security check');
+    el = document.createElement('div');
+    el.className = src.className;
+    ['data-provider', 'data-sitekey', 'data-lang', 'data-efb-captcha', 'data-ctx'].forEach((k) => { const v = src.getAttribute(k); if (v !== null) el.setAttribute(k, v); });
+    el.setAttribute('data-efb-inline', String(fid));
+    el._vis = 1;
+    const m = document.createElement('small');
+    m.className = 'efb text-danger efb-captcha-msg'; m.setAttribute('role', 'alert'); m.setAttribute('aria-live', 'assertive');
+    w.append(lb, el, m);
+    // captcha-efb.js hands a solved token to el._res (and nowhere else): it is re-armed for a later solve.
+    const arm = () => { el._res = (t) => { arm(); c.cpTok = t || ''; if (t && cpProvider(el) !== 'question' && (c.state === 'idle' || c.state === 'error') && c.cpWait) send(c); }; };
+    arm();
+    const before = c.err && c.err.parentNode === c.wrap ? c.err : null;
+    c.wrap.insertBefore(w, before);
+    try { if (!cap.render(el, 1)) cap.scan(); } catch (e) { /* the observer of captcha-efb.js draws it */ }
+    return el;
+  }
+  if (typeof document !== 'undefined') {
+    // The form's own widget solved (captcha-efb.js efb:captcha): its token is the next code request's; a block that
+    // waited for it goes on.
+    document.addEventListener('efb:captcha', (e) => {
+      const d = (e && e.detail) || {}; const fid = Number(d.formId);
+      if (!(fid > 0) || !d.token || d.ctx === 'tracker') return;
+      cpTok[fid] = d.token;
+      forForm(fid).forEach((c) => { if (c.cpWait && cpProvider(cpBox(fid)) !== 'question' && (c.state === 'idle' || c.state === 'error')) send(c); });
+    });
+  }
+  /**
+   * What a code request sends for the form's CAPTCHA: {} (none), {captcha} (a fresh or solved token), {captcha_pass}
+   * (this session's pass) or {wait: el} (a widget to solve first: the form's own when it is on screen, else a copy).
+   */
+  async function captchaProof(c) {
+    const cap = root.EFBCaptcha; const fid = Number(c.fid);
+    if (!cap || !cpBox(fid)) return {};
+    if (!cpWidget(cap, fid)) {
+      let t = '';
+      try { t = typeof cap.otpToken === 'function' ? await cap.otpToken(fid, 'efb_otp') : ''; } catch (e) { t = ''; }
+      return t ? { captcha: t } : {};
+    }
+    const p = passOf(fid);
+    if (p) return { captcha_pass: p };
+    if (c.cpTok) { const t = c.cpTok; c.cpTok = ''; return { captcha: t }; }
+    if (cpTok[fid]) { const t = cpTok[fid]; delete cpTok[fid]; return { captcha: t }; }
+    const main = cpBox(fid);
+    if (main && !main.hidden && main.offsetParent !== null && !main.closest('.d-none')) return { wait: main };
+    const el = cpInline(cap, c);
+    return el ? { wait: el } : {};
+  }
+
   async function send(c) {
     const v = currentValue(c);
     if (!v) { showError(c, T('vrfDestination', 'Please enter a valid number or address first.')); return; }
@@ -333,10 +440,32 @@
     if (c.send) c.send.disabled = true;
     if (c.status) c.status.textContent = T('vrfSending', 'Sending code…');
     try {
-      // F12b: a form behind an invisible CAPTCHA sends its token for the action efb_otp ('' for a visible widget).
-      let cp = '';
-      try { cp = root.EFBCaptcha && typeof root.EFBCaptcha.otpToken === 'function' ? await root.EFBCaptcha.otpToken(Number(c.fid), 'efb_otp') : ''; } catch (e) { cp = ''; }
-      const j = await post(c, 'verify/send', Object.assign({ destination: v, channel: c.channel, lang: (root.efb_var && root.efb_var.wp_lan) || '' }, cp ? { captcha: cp, request_id: (root.crypto && root.crypto.randomUUID) ? root.crypto.randomUUID() : '' } : {}));
+      // F12b / F02 phase 2: the form's CAPTCHA comes before any code (every provider). An invisible one gives a token
+      // for the action efb_otp; a widget sends its solved token or this session's pass, else its copy opens here and
+      // the request goes on once it is solved (the question CAPTCHA: the visitor presses Send again).
+      const cp = await captchaProof(c);
+      c.cpWait = !!(cp && cp.wait);
+      if (c.cpWait) {
+        setState(c, 'idle');
+        if (c.status) c.status.textContent = '';
+        showError(c, T('vrfCaptchaFirst', 'Complete the security check first, then we will send your code.'));
+        refreshSend(c);
+        try { const b = cp.wait.closest('.efb-captcha-box'); if (b) b.focus(); } catch (e) { /* ignore */ }
+        return;
+      }
+      let j;
+      try {
+        j = await post(c, 'verify/send', Object.assign({ destination: v, channel: c.channel, lang: (root.efb_var && root.efb_var.wp_lan) || '' }, cp.captcha ? { captcha: cp.captcha, request_id: (root.crypto && root.crypto.randomUUID) ? root.crypto.randomUUID() : '' } : {}, cp.captcha_pass ? { captcha_pass: cp.captcha_pass } : {}));
+      } catch (e) {
+        keepPass(c, e.data);
+        // The token or pass was not taken: a fresh solve (the form's widget is reset, a copy here is drawn again).
+        if (String(e.code || '').indexOf('efb_captcha_') === 0 && root.EFBCaptcha) {
+          try { if (cp.captcha_pass || !c.wrap.querySelector('[data-efb-inline]')) root.EFBCaptcha.reset(Number(c.fid)); } catch (x) { /* ignore */ }
+          cpDropInline(Number(c.fid));
+        }
+        throw e;
+      }
+      keepPass(c, j);
       c.challenge = String(j.challenge_id || '');
       c.sentValue = v;
       c.len = Number(j.code_length) || c.len;

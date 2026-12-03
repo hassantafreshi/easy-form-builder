@@ -3724,6 +3724,9 @@ public function check_nonce_permission_efb($request) {
 						'form'       => $form_fields_array[0],
 						'settings'   => $plugin_settings,
 						'request_id' => isset($request_data['request_id']) && is_string($request_data['request_id']) ? $request_data['request_id'] : '',
+						// F02 phase 2: the pass of this session's code request stands for the widget (efb_captcha_pre_verify).
+						'form_id'    => intval($request_data['id'] ?? 0),
+						'sid'        => isset($session_id) ? (string) $session_id : '',
 						'kind'       => isset($request_data['captcha_kind']) && $request_data['captcha_kind'] === 'v2' ? 'v2' : '',
 						// A spam answer must not create an account: register / login refuse a low score (D1).
 						'low_score'  => $captcha_d1_efb || \Emsfb\Captcha::low_action($plugin_settings) === 'block' ? 'block' : 'soft',

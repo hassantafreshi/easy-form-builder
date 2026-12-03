@@ -74,6 +74,13 @@ class Verification {
 		'vrfDestination'  => 'Please enter a valid number or address first.',
 		'vrfBlocked'      => 'This request was blocked. Please try again later.',
 		'vrfRefresh'      => 'This form was updated. Please refresh the page.',
+		'vrfCaptchaFirst' => 'Complete the security check first, then we will send your code.',
+		'vrfCaptchaExpired' => 'The security check expired. Please complete it again.',
+		'vrfCaptchaDone'  => 'Security check complete.',
+		'vrfAccount'      => 'Verified with your account',
+		'vrfNotVerified'  => 'Not verified',
+		'vrfYes'          => 'Yes',
+		'vrfNo'           => 'No',
 		'vrfSmsBody'      => '%1$s is your %2$s verification code.',
 		'vrfEmailSubject' => 'Your verification code for %s',
 		'vrfEmailBody'    => 'Enter this code to continue:',
@@ -114,6 +121,7 @@ class Verification {
 		add_filter('wp_privacy_personal_data_erasers', array(__CLASS__, 'register_eraser'));
 		add_action('wp_ajax_efb_verify_settings_Emsfb', array(__CLASS__, 'ajax_settings'));
 		add_action('wp_ajax_efb_verify_test_send_Emsfb', array(__CLASS__, 'ajax_test_send'));
+		add_filter('efb_captcha_pre_verify', array(__CLASS__, 'captcha_pre_verify'), 10, 4);
 	}
 
 	public static function routes() {
@@ -285,7 +293,7 @@ class Verification {
 	public static function public_keys() {
 		return array('vrfSend', 'vrfSending', 'vrfSentSms', 'vrfSentEmail', 'vrfCodeLabel', 'vrfVerify', 'vrfVerified', 'vrfResendIn', 'vrfResend', 'vrfEdit',
 			'vrfWrong', 'vrfExpired', 'vrfLocked', 'vrfCountry', 'vrfLimit', 'vrfFailed', 'vrfRequired', 'vrfUnavailable', 'vrfEmailRetype', 'vrfEmailMismatch',
-			'vrfDestination', 'vrfBlocked', 'vrfRefresh', 'vrfNoCode', 'vrfNoCodeTips', 'vrfCodeSentA11y');
+			'vrfDestination', 'vrfBlocked', 'vrfRefresh', 'vrfNoCode', 'vrfNoCodeTips', 'vrfCodeSentA11y', 'vrfCaptchaFirst', 'vrfCaptchaExpired', 'vrfCaptchaDone', 'vrfAccount');
 	}
 
 	public static function server_keys() {
@@ -1012,21 +1020,119 @@ class Verification {
 		$d = is_array($d) ? $d : array();
 		$out = array('success' => false, 'code' => $res->get_error_code(), 'message' => $res->get_error_message(), 'status' => isset($d['status']) ? (int) $d['status'] : 400);
 		foreach (array('retry_after', 'attempts_left') as $k) if (isset($d[$k])) $out[$k] = (int) $d[$k];
+		if (isset($d['captcha_pass']) && is_string($d['captcha_pass'])) { $out['captcha_pass'] = $d['captcha_pass']; $out['captcha_pass_ttl'] = (int) ($d['captcha_pass_ttl'] ?? 0); }
 		if (class_exists('\\WP_REST_Response')) return new \WP_REST_Response($out, 200);
 		return $out;
 	}
 
-	/** F12b: the invisible CAPTCHA of a code request (action efb_otp); true when none is asked, else a WP_Error. */
+	/* ================================================================ CAPTCHA before a code (phase 2, P2-1) */
+
+	const PASS_PREFIX = 'efbvp1.';
+
+	/** Lifetime of a CAPTCHA pass in seconds (filter efb_verify_captcha_pass_ttl, 60..3600, default 20 minutes). */
+	public static function pass_ttl() {
+		$v = function_exists('apply_filters') ? (int) apply_filters('efb_verify_captcha_pass_ttl', 1200) : 1200;
+		return max(60, min(3600, $v));
+	}
+
+	/** Code requests one pass covers (resend, a corrected number): filter efb_verify_captcha_pass_sends, 1..10, default 3. */
+	public static function pass_sends() {
+		$v = function_exists('apply_filters') ? (int) apply_filters('efb_verify_captcha_pass_sends', 3) : 3;
+		return max(1, min(10, $v));
+	}
+
+	private static function sid_tag($sid) {
+		return substr(hash('sha256', 'efb-vp|' . (string) $sid), 0, 32);
+	}
+
+	/**
+	 * A signed proof that this session solved the form's CAPTCHA (one solve for the code and the final submit):
+	 * efbvp1.<body>.<hmac>; body = random id, form, session tag, provider, expiry. Nothing is stored until it is used.
+	 */
+	public static function pass_issue($fid, $sid, $provider) {
+		$p = array('v' => 1, 'n' => bin2hex(random_bytes(9)), 'f' => (int) $fid, 's' => self::sid_tag($sid), 'p' => preg_replace('/[^a-z0-9_]/', '', (string) $provider), 'e' => self::now() + self::pass_ttl());
+		$body = self::b64u(function_exists('wp_json_encode') ? wp_json_encode($p) : json_encode($p));
+		return self::PASS_PREFIX . $body . '.' . hash_hmac('sha256', $body, self::key('cpass'));
+	}
+
+	/** The pass's payload when it is well signed, for this form and session and not expired; null otherwise. */
+	public static function pass_read($pass, $fid, $sid) {
+		if (!is_string($pass) || strlen($pass) > 600 || strpos($pass, self::PASS_PREFIX) !== 0) return null;
+		$rest = substr($pass, strlen(self::PASS_PREFIX));
+		if (substr_count($rest, '.') !== 1) return null;
+		list($body, $sig) = explode('.', $rest);
+		if (!preg_match('/^[A-Za-z0-9_-]+$/', $body) || !preg_match('/^[a-f0-9]{64}$/', $sig)) return null;
+		if (!hash_equals(hash_hmac('sha256', $body, self::key('cpass')), $sig)) return null;
+		$p = json_decode((string) base64_decode(strtr($body, '-_', '+/'), true), true);
+		if (!is_array($p) || ($p['v'] ?? 0) !== 1 || !isset($p['n'], $p['f'], $p['s'], $p['p'], $p['e'])) return null;
+		if ((int) $p['f'] !== (int) $fid || !hash_equals((string) $p['s'], self::sid_tag($sid)) || (int) $p['e'] < self::now()) return null;
+		return $p;
+	}
+
+	/** One more use of a pass under its cap (atomic; false at the cap or on a database error). */
+	private static function pass_take($pass, $scope, $cap, $exp) {
+		if (!class_exists('\\Emsfb\\Rate_Limit') || !Rate_Limit::ready()) return false;
+		return Rate_Limit::reserve($scope, hash('sha256', (string) $pass), '0', gmdate('Y-m-d H:i:s', (int) $exp + 600), (int) $cap);
+	}
+
+	/**
+	 * efb_captcha_pre_verify (Spam::verify_captcha): the form's final submit may send the pass of this session's code
+	 * request instead of a new widget token. Once, for the same form and session, before it expires.
+	 */
+	public static function captcha_pre_verify($pre, $token, $context, $args) {
+		if ($pre !== null || $context !== 'form' || !is_string($token) || strpos($token, self::PASS_PREFIX) !== 0) return $pre;
+		$fid = isset($args['form_id']) ? (int) $args['form_id'] : 0;
+		$sid = isset($args['sid']) && is_scalar($args['sid']) ? (string) $args['sid'] : '';
+		$p = $fid > 0 && $sid !== '' ? self::pass_read($token, $fid, $sid) : null;
+		$ok = $p && self::pass_take($token, 'vcpuse', 1, $p['e']);
+		return array('ok' => (bool) $ok, 'code' => $ok ? '' : 'expired', 'provider' => $p ? (string) $p['p'] : '', 'score' => null, 'spam' => false);
+	}
+
+	/**
+	 * F12b row 19 / phase 2 P2-1: the CAPTCHA of a code request. Every provider counts (a visible widget too): a form
+	 * with a usable CAPTCHA sends a fresh token (invisible ones for the action efb_otp) or this session's pass. Returns
+	 * true (none asked), ['issue' => provider] (a token passed: a pass is given back), ['pass' => pass] (a pass used)
+	 * or a WP_Error (efb_captcha_missing / _expired / the provider's code).
+	 */
 	public static function otp_captcha(array $st) {
 		if (!class_exists('\\Emsfb\\Spam') || !class_exists('\\Emsfb\\Captcha\\Registry') || !Captcha::form_on($st['rows'][0])) return true;
 		$eff = Captcha\Registry::effective_for($st['rows'][0]);
-		if (!$eff['provider'] || $eff['provider']->kind() !== 'invisible') return true;
+		if (!$eff['provider']) return true;
+		if (function_exists('apply_filters') && !apply_filters('efb_verify_require_captcha', true, $st['fid'], $eff['id'])) return true;
 		$tok = isset($st['j']['captcha']) && is_string($st['j']['captcha']) ? $st['j']['captcha'] : '';
+		$pass = isset($st['j']['captcha_pass']) && is_string($st['j']['captcha_pass']) ? $st['j']['captcha_pass'] : '';
+		if ($pass !== '' && $tok === '') {
+			$p = self::pass_read($pass, $st['fid'], $st['sid']);
+			if ($p && self::pass_take($pass, 'vcpsend', self::pass_sends(), $p['e'])) return array('pass' => $pass);
+			self::trace('verify.captcha', array('form_id' => $st['fid'], 'code' => 'pass_expired'));
+			return self::err('efb_captcha_expired', self::t('vrfCaptchaExpired'), 422);
+		}
+		if ($tok === '') {
+			self::trace('verify.captcha', array('form_id' => $st['fid'], 'code' => 'missing'));
+			return self::err('efb_captcha_missing', self::t('vrfCaptchaFirst'), 422);
+		}
 		$rid = isset($st['j']['request_id']) && is_string($st['j']['request_id']) ? $st['j']['request_id'] : '';
-		$r = Spam::verify_captcha($tok, 'otp', array('form' => $st['rows'][0], 'provider' => $eff['id'], 'action' => 'efb_otp', 'low_score' => 'block', 'request_id' => $rid));
-		if (!empty($r['ok'])) return true;
+		$args = array('form' => $st['rows'][0], 'provider' => $eff['id'], 'low_score' => 'block', 'request_id' => $rid);
+		// The invisible kinds ask for a token of their own action; a widget's token is the form's (its box or the copy in the code block).
+		if ($eff['provider']->kind() === 'invisible') $args['action'] = 'efb_otp';
+		$r = Spam::verify_captcha($tok, 'otp', $args);
+		if (!empty($r['ok'])) return array('issue' => (string) $eff['id']);
 		self::trace('verify.captcha', array('form_id' => $st['fid'], 'code' => $r['code']));
+		if (in_array($r['code'], array('missing', 'expired', 'replay'), true)) return self::err('efb_captcha_' . $r['code'], self::t($r['code'] === 'missing' ? 'vrfCaptchaFirst' : 'vrfCaptchaExpired'), 422);
 		return self::err('efb_captcha_' . ($r['code'] !== '' ? $r['code'] : 'failed'), Spam::captcha_message($r['code'], $st['rows'][0]), 422);
+	}
+
+	/** The pass to give back with a code request's answer (success or refusal after the CAPTCHA passed). */
+	private static function with_pass($res, $cp, array $st) {
+		if (!is_array($cp)) return $res;
+		$pass = isset($cp['pass']) ? $cp['pass'] : self::pass_issue($st['fid'], $st['sid'], $cp['issue']);
+		$extra = array('captcha_pass' => $pass, 'captcha_pass_ttl' => self::pass_ttl());
+		if ($res instanceof \WP_Error) {
+			$d = $res->get_error_data();
+			return new \WP_Error($res->get_error_code(), $res->get_error_message(), array_merge(is_array($d) ? $d : array(), $extra));
+		}
+		if ($res instanceof \WP_REST_Response) return new \WP_REST_Response(array_merge((array) $res->get_data(), $extra), $res->get_status());
+		return is_array($res) ? array_merge($res, $extra) : $res;
 	}
 
 	public static function rest_send($r) {
@@ -1045,11 +1151,16 @@ class Verification {
 				}
 			}
 		}
-		// F12b row 19: a form protected by an invisible CAPTCHA (reCAPTCHA v2 invisible / v3) sends its token with the
-		// code request, for the action efb_otp (a low v3 score is refused); a visible widget is solved for the form's
-		// own send, so it is not asked for here. Checked before anything costs (SMS / e-mail).
+		// F12b row 19 and F02 phase 2 (S3/S6): a form with a CAPTCHA (any provider) sends a solved token or this
+		// session's pass with the code request; checked before anything costs (SMS / e-mail). An invisible one asks for
+		// the action efb_otp (a low v3 score is refused); a widget's token is given back as a pass for the final submit.
 		$cp = self::otp_captcha($st);
 		if (is_wp_error($cp)) return $cp;
+		return self::with_pass(self::send_code($st), $cp, $st);
+	}
+
+	/** verify/send after the CAPTCHA: channel, destination, bots, limits, the code, delivery. */
+	private static function send_code(array $st) {
 		$ch = $st['spec']['channel'];
 		$s = self::settings();
 		$cs = $s[$ch];

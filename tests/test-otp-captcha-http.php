@@ -8,7 +8,9 @@
  *    efb_captcha_action; a low score → efb_captcha_low_score (never "spam" here); a good efb_otp token → the code is
  *    sent; the same token again from another request → efb_captcha_replay;
  *  - reCAPTCHA v2 invisible: no token → refused; a token → sent;
- *  - a visible widget (v2 checkbox): not asked for on the code request (it is solved for the form's own send);
+ *  - a visible widget (v2 checkbox), F02 phase 2: asked for before any SMS too (no token → efb_captcha_missing); a
+ *    solved token → sent with a pass (captcha_pass); the pass covers the next code request of the session and the
+ *    form's final submit once (efb_captcha_pre_verify), never another session's submit;
  *  - CAPTCHA off on the form: not asked; the hidden field still refuses as before.
  *
  * Run (the e2e site, under the e2e lock): php tests/test-otp-captcha-http.php
@@ -18,20 +20,22 @@ $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 
 $plan0 = (string) ($H->ctl('state')['emsfb_pro'] ?? '3');
-$H->ctl('plan', '1');
+$H->ctl('plan', '3');
 $H->ctlb('mu');
 $H->ctlb('mock', '1');
 $H->ctlb('rl-reset');
 $H->ctl('f02-mu');
+$H->ctl('set-option', 'efb_e2e_f02_plan', '1');
 $H->ctl('addon-flag', 'AdnSS', '1');
 $H->ctl('f02-wpsms', '1', 'ok');
 $H->ctl('f02-settings', json_encode(array('sms' => array('allowed_countries' => array('ir')))));
-$H->ctl('f12-setting', 'siteKey=e2e-v2-site-placeholder&secretKey=e2e-v2-secret-placeholder&rciSiteKey=e2e-v2i-site-placeholder&rciSecretKey=e2e-v2i-secret-placeholder&rc3SiteKey=e2e-v3-site-placeholder&rc3SecretKey=e2e-v3-secret-placeholder&rc3Threshold=0.5&spam_min_time=0&captcha_provider=recaptcha_v2');
-$mob = array(array('key' => 'mb', 'type' => 'mobile', 'name' => 'Mobile', 'otp_enabled' => '1', 'otp_channel' => 'sms', 'otp_required_when' => 'always'));
+$H->ctl('f12-setting', 'siteKey=e2e-v2-site-placeholder&secretKey=e2e-v2-secret-placeholder&rciSiteKey=e2e-v2i-site-placeholder&rciSecretKey=e2e-v2i-secret-placeholder&rc3SiteKey=e2e-v3-site-placeholder&rc3SecretKey=e2e-v3-secret-placeholder&rc3Threshold=0.5&spam_min_time=0&spam_honeypot=1&captcha_provider=recaptcha_v2');
+$mob = array(array('key' => 'mb', 'type' => 'mobile', 'name' => 'Mobile', 'otp_enabled' => '1', 'otp_channel' => 'sms', 'otp_required_when' => 'always'), array('key' => 'nm', 'type' => 'text', 'name' => 'Name'));
 $F = array(
 	'v3' => $H->ctl('f03-form', 'F12b otp v3', json_encode($mob), 'captcha=1&captcha_provider=recaptcha_v3'),
 	'v2i' => $H->ctl('f03-form', 'F12b otp v2i', json_encode($mob), 'captcha=1&captcha_provider=recaptcha_v2i'),
 	'v2' => $H->ctl('f03-form', 'F12b otp v2', json_encode($mob), 'captcha=1&captcha_provider=recaptcha_v2'),
+	'v2f' => $H->ctl('f03-form', 'F02 otp v2 filled', json_encode(array(array_merge($mob[0], array('otp_required_when' => 'filled')), $mob[1])), 'captcha=1&captcha_provider=recaptcha_v2'),
 	'off' => $H->ctl('f03-form', 'F12b otp off', json_encode($mob), ''),
 );
 $sent = function () use ($H) { $l = $H->ctl('f02-sms'); return is_array($l) ? count($l) : -1; };
@@ -69,16 +73,50 @@ t('no token: refused (efb_captcha_missing)', array($a['code'] ?? '', $sent()), a
 $a = $send('v2i', array('captcha' => $tok()));
 t('a token: sent', array($a['success'] ?? null, $sent()), array(true, 2));
 
-echo "--- visible widget / CAPTCHA off ---\n";
+echo "--- visible widget (F02 phase 2: one solve for the code and the submit) / CAPTCHA off ---\n";
 $a = $send('v2');
-t('a visible v2 checkbox is not asked for on the code request: sent', array($a['success'] ?? null, $sent()), array(true, 3));
+t('a visible v2 checkbox without a token: efb_captcha_missing with the friendly text, no SMS', array($a['code'] ?? '', $a['message'] ?? '', $sent()), array('efb_captcha_missing', 'Complete the security check first, then we will send your code.', 2));
+$fid2 = (int) $F['v2']['form_id'];
+$H->ctl('f02-rows', (string) $fid2, 'reset');
+$H->fresh_jar();
+$p2 = $H->prepare($fid2);
+$hdr = array('X-WP-Nonce' => $p2['json']['nonce'], 'sid' => $p2['json']['sid']);
+$body = function ($extra) use ($fid2, $F, $p2) { return array_merge(array('form_id' => $fid2, 'field_id' => $F['v2']['ids']['mb'], 'runtime_token' => $p2['json']['runtime_token'], 'destination' => '+98912' . random_int(1000000, 9999999), 'channel' => 'sms', 'efb_hp' => ''), $extra); };
+$a = $H->http('POST', '/wp-json/Emsfb/v1/verify/send', $body(array('captcha' => $tok(), 'request_id' => EfbF11Http::uuid())), $hdr)['json'];
+$pass = is_array($a) ? (string) ($a['captcha_pass'] ?? '') : '';
+t('a solved v2 token: sent, a signed pass back (efbvp1.…, 1200 s)', array($a['success'] ?? null, $sent(), strpos($pass, 'efbvp1.') === 0, $a['captcha_pass_ttl'] ?? 0), array(true, 3, true, 1200));
+$b2 = $body(array('captcha_pass' => $pass));
+$a = $H->http('POST', '/wp-json/Emsfb/v1/verify/send', $b2, $hdr)['json'];
+t('the pass on the next code request of the session (another number): sent without a new solve', array($a['success'] ?? null, $sent()), array(true, 4));
+// The final submit: a form whose mobile field is optional ("when filled"), so only the CAPTCHA decides.
+$fx = (int) $F['v2f']['form_id'];
+$H->fresh_jar();
+$pa = $H->prepare($fx);
+$ha = array('X-WP-Nonce' => $pa['json']['nonce'], 'sid' => $pa['json']['sid']);
+$a = $H->http('POST', '/wp-json/Emsfb/v1/verify/send', array('form_id' => $fx, 'field_id' => $F['v2f']['ids']['mb'], 'runtime_token' => $pa['json']['runtime_token'], 'destination' => '+98912' . random_int(1000000, 9999999), 'channel' => 'sms', 'efb_hp' => '', 'captcha' => $tok(), 'request_id' => EfbF11Http::uuid()), $ha)['json'];
+$px = is_array($a) ? (string) ($a['captcha_pass'] ?? '') : '';
+$rows = array(array('id_' => $F['v2f']['ids']['nm'], 'name' => 'Name', 'type' => 'text', 'value' => 'Visitor'));
+$jarA = $H->jar;
+$H->jar = sys_get_temp_dir() . '/efb-f11-jar-b-' . getmypid();
+$other = EfbF11Http::answer($H->submit($fx, $rows, array('valid' => $px)));
+@unlink($H->jar);
+$H->jar = $jarA;
+t('the pass in another session\'s submit: refused by the CAPTCHA check (efb_captcha_expired, "complete it again")', array($other['success'] ?? null, $other['code'] ?? ''), array(false, 'efb_captcha_expired'));
+$H->fresh_jar();
+$pa = $H->prepare($fx);
+$ha = array('X-WP-Nonce' => $pa['json']['nonce'], 'sid' => $pa['json']['sid']);
+$a = $H->http('POST', '/wp-json/Emsfb/v1/verify/send', array('form_id' => $fx, 'field_id' => $F['v2f']['ids']['mb'], 'runtime_token' => $pa['json']['runtime_token'], 'destination' => '+98912' . random_int(1000000, 9999999), 'channel' => 'sms', 'efb_hp' => '', 'captcha' => $tok(), 'request_id' => EfbF11Http::uuid()), $ha)['json'];
+$px = is_array($a) ? (string) ($a['captcha_pass'] ?? '') : '';
+$ans = EfbF11Http::answer($H->submit($fx, $rows, array('valid' => $px), $pa));
+t('the final submit of the same session with the pass in place of the widget token: stored (one solve for the code and the submit)', array($ans['success'] ?? null, strpos($px, 'efbvp1.') === 0), array(true, true));
 $a = $send('off');
-t('CAPTCHA off: sent', array($a['success'] ?? null, $sent()), array(true, 4));
+t('CAPTCHA off: sent', array($a['success'] ?? null, $sent()), array(true, 7));
 $a = $send('off', array('efb_hp' => 'http://bot.example'));
-t('the hidden field filled still refuses (efb_spam_rejected)', array($a['code'] ?? '', $sent()), array('efb_spam_rejected', 4));
+t('the hidden field filled still refuses (efb_spam_rejected)', array($a['code'] ?? '', $sent()), array('efb_spam_rejected', 7));
 
 foreach ($F as $f) $H->ctl('f12-delete-form', (string) $f['form_id']);
 $H->ctl('f02-wpsms', '0');
+$H->ctl('set-option', 'efb_e2e_f02_plan', 'del');
 $H->ctl('addon-flag', 'AdnSS', '0');
 $H->ctlb('mock', '0');
 $H->ctl('f12-setting', 'siteKey=del&secretKey=del&rciSiteKey=del&rciSecretKey=del&rc3SiteKey=del&rc3SecretKey=del&rc3Threshold=del&captcha_provider=del');

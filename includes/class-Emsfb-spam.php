@@ -604,13 +604,21 @@ class Spam {
 	 * $context: 'form' (args form = row 0: its provider), 'tracker', 'reply', 'portal_signin', 'login' or any [a-z0-9_]
 	 * name. args: provider (else the form's / the site's effective one), request_id (idempotency_key: a network retry
 	 * is not a replay), kind ('v2': the checkbox of a v3 form with rc3_fallback), action, low_score ('block' default
-	 * outside a form, 'soft' = ok with spam true), settings. Returns ['ok' => bool, 'code' => '' | config | missing |
+	 * outside a form, 'soft' = ok with spam true), settings, form_id and sid (the submit's, for efb_captcha_pre_verify). Returns ['ok' => bool, 'code' => '' | config | missing |
 	 * network | invalid_response | failed | expired | replay | hostname | action | low_score | challenge,
 	 * 'provider' => string, 'score' => float|null, 'spam' => bool]. Filter efb_captcha_verify_result.
 	 */
 	public static function verify_captcha($token, $context = 'form', array $args = array()) {
 		$context = preg_replace('/[^a-z0-9_]/', '', strtolower((string) $context));
 		if ($context === '') $context = 'form';
+		// F02 phase 2: an answer decided before the provider is asked (the CAPTCHA pass of a code request, one solve for
+		// the code and the final submit). null = ask the provider. args may carry form_id and sid (the submit's).
+		$pre = function_exists('apply_filters') ? apply_filters('efb_captcha_pre_verify', null, $token, $context, $args) : null;
+		if (is_array($pre) && isset($pre['ok'])) {
+			$out = array('ok' => !empty($pre['ok']), 'code' => (string) ($pre['code'] ?? ''), 'provider' => (string) ($pre['provider'] ?? ''), 'score' => null, 'spam' => false);
+			if (!$out['ok'] && function_exists('do_action')) do_action('efb_captcha_failed', $context, $out['provider'], $out['code']);
+			return function_exists('apply_filters') ? apply_filters('efb_captcha_verify_result', $out, $context, $args) : $out;
+		}
 		$settings = isset($args['settings']) ? $args['settings'] : null;
 		$s0 = isset($args['form']) && (is_array($args['form']) || is_object($args['form'])) ? (is_object($args['form']) ? json_decode(json_encode($args['form']), true) : $args['form']) : array();
 		if (isset($args['provider']) && Captcha\Registry::get($args['provider'])) $provider = $args['provider'];
