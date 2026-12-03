@@ -359,6 +359,15 @@
   flex: 1;
   word-break: break-word;
 }
+/* F02 phase 2: the verified badge (with its time) goes under the answer when the row is narrow, never squeezes it. */
+.efb-resp-viewer .efb-msg-field-row:has(> .efb-vrf-badge) > .efb-msg-field-value {
+  flex: 1 1 14ch;
+}
+.efb-resp-viewer .efb-msg-field-row > .efb-vrf-badge {
+  white-space: normal;
+  text-align: start;
+  max-width: 100%;
+}
 .efb-resp-viewer .efb-msg-field-value .efb-formatted {
   display: inline;
 }

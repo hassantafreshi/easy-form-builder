@@ -4,6 +4,16 @@
  * CAPTCHA services through stand-in scripts (Playwright routes) and the siteverify mock (efb-e2e-f12b.php), the
  * reverse lookup through the Nominatim stand-in (efb-e2e-f17.php): no request leaves the machine.
  *
+ *  f02ex  Signed in, no code (P2-3): a subscriber whose account e-mail and phone meta (account_phone_meta) match sees
+ *         "Verified with your account" on both fields, no SMS, no e-mail; the entry is stored with verified_via=account
+ *         and its time; another address still asks for a code; a guest with the same values gets no shortcut (no
+ *         data-skip, a code asked). axe; fa_IR / ar 375, en 1280.
+ *  f02vc  The verified column (P2-2): the response viewer's badge with the time in <bdi>, "Verified with the account",
+ *         a grey "Not verified" for an old entry; the server CSV's "<name> (verified)" column; axe; fa_IR / ar 375,
+ *         en 1280.
+ *  f02ui  The admin side of P2-3: the builder switch "Skip the code for signed-in users…" under an e-mail with a code
+ *         and a mobile with a code (hidden without a code), saved as otp_skip_account; Settings › Verification's
+ *         "User meta field with the mobile number" saved and cleaned; axe; fa_IR / ar 375, en 1280.
  *  f02cp  CAPTCHA before a code (S3/S6): a reCAPTCHA v2 checkbox on the last step; "Send code" on step 1 opens a copy
  *         of the widget in the code block ("Complete the security check first…", no request, no SMS); solving it
  *         sends the code by itself (the token in verify/send); the answer's pass hides the form's own widget on the
@@ -17,7 +27,7 @@
 const path = require('path');
 
 module.exports = function (S) {
-  const { scenario, R, ctl, wp, CFG, sleep, SHOT } = S;
+  const { scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm, addTile, closePanel } = S;
   const byId = (id) => `[id="${id}"]`;
   const form = (name, fields, row0, steps) => ctl('f03-form', name, JSON.stringify(fields), row0 || '', String(steps || 1));
   const pageOf = (fid) => ctl('page', String(fid)).url;
@@ -44,13 +54,13 @@ module.exports = function (S) {
         b.textContent = 'Verify'; b.onclick = function () { var a = (W.__cbNext || {}).google; if (W.__cbNext) delete W.__cbNext.google; o.callback(tok(a)); b.textContent = 'Verified'; };
         el.appendChild(b); return id; } };
   })();`;
-  async function guest(context, url, label, opts) {
+  async function guest(context, url, label, opts, noCaptcha) {
     const ctx = await context(opts || {}, label);
     await ctx.route(/^https:\/\/(www\.google\.com|www\.recaptcha\.net)\/recaptcha\//, (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: FAKE }));
     const g = await ctx.newPage();
     await g.goto(url, { waitUntil: 'load' });
     await g.waitForSelector('[id^="body_efb_"]', { state: 'attached', timeout: 20000 });
-    await g.waitForFunction(() => window.EFBCaptcha && window.EFBVerify, null, { timeout: 20000 });
+    await g.waitForFunction((n) => (n || window.EFBCaptcha) && window.EFBVerify, !!noCaptcha, { timeout: 20000 });
     await sleep(800);
     return g;
   }
@@ -91,6 +101,254 @@ module.exports = function (S) {
     ctl('f02-settings', JSON.stringify({ sms: { allowed_countries: ['ir'] } }));
   };
   const teardownF02 = () => { ctl('f02-wpsms', '0'); ctl('addon-flag', 'AdnSS', '0'); ctl('set-option', 'efb_e2e_f02_plan', 'del'); };
+
+  /* ================================================================== f02ex */
+  scenario('f02ex', 'F02 phase 2: a signed-in visitor whose account has the e-mail / number needs no code; another value and a guest still do; axe, fa_IR / ar 375, en 1280', async ({ context }) => {
+    setupF02();
+    ctl('f02-settings', JSON.stringify({ account_phone_meta: 'billing_phone' }));
+    const U = ctl('user', 'efb_e2e_vrf', 'subscriber');
+    wp('user', 'meta', 'update', String(U.id), 'billing_phone', '+989121234567');
+    const made = [];
+    const wait = (g, vid, st) => g.waitForFunction((a) => { const e = document.getElementById(a[0] + '_vrf'); return e && e.getAttribute('data-state') === a[1]; }, [vid, st], { timeout: 8000 }).then(() => true).catch(() => false);
+    const look = (g, vid) => g.evaluate((v) => {
+      const e = (s) => document.getElementById(v + s);
+      return { state: e('_vrf').getAttribute('data-state'), skip: e('_vrf').getAttribute('data-skip'), status: e('_vrf-status').textContent, send: !!e('_vrf-send') && !e('_vrf-send').hidden && !e('_vrf-send').disabled };
+    }, vid);
+    async function member(opts, label, to) {
+      const ctx = await context(opts || {}, label);
+      const p = await ctx.newPage();
+      await p.goto(CFG.base + '/wp-login.php?redirect_to=' + encodeURIComponent(to), { waitUntil: 'domcontentloaded' });
+      await p.fill('#user_login', U.login);
+      await p.fill('#user_pass', U.password);
+      await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click('#wp-submit')]);
+      await p.waitForFunction(() => window.EFBVerify, null, { timeout: 20000 });
+      return p;
+    }
+    async function typeIn(g, vid, v) { await g.fill(byId(vid + '_'), ''); await g.click(byId(vid + '_')); await g.keyboard.type(v); await g.press(byId(vid + '_'), 'Tab'); await sleep(1300); }
+    try {
+      const F = form('F02 account exemption', [
+        { key: 'eml', type: 'email', name: 'Email', required: 1, email_confirm_mode: 'otp', otp_skip_account: '1' },
+        { key: 'mob', type: 'mobile', name: 'Mobile', required: 1, otp_enabled: '1', otp_skip_account: '1' },
+      ]);
+      made.push(F);
+      ctl('f02-rows', String(F.form_id), 'reset');
+      ctl('f02-sms', 'clear');
+      const url = pageOf(F.form_id);
+      const g = await member({}, 'f02ex-user', url);
+      const probes = [];
+      g.on('request', (r) => { if (/verify\/send|verify%2Fsend/.test(r.url())) { try { probes.push(JSON.parse(r.postData() || '{}')); } catch (e) { probes.push({}); } } });
+      await g.waitForFunction((i) => !!(document.getElementById(i + '_') && document.getElementById(i + '_').closest('.iti')), F.ids.mob, { timeout: 20000 });
+      await sleep(600);
+      await typeIn(g, F.ids.eml, 'someone.else@example.test');
+      let e1 = await look(g, F.ids.eml);
+      R.check('f02ex: signed in, another e-mail: no shortcut, "Send code" offered', e1.skip === '1' && e1.state === 'idle' && e1.send, e1);
+      await typeIn(g, F.ids.eml, 'EFB_E2E_VRF@example.test');
+      await wait(g, F.ids.eml, 'verified');
+      e1 = await look(g, F.ids.eml);
+      R.check('f02ex: the account e-mail (any case): "Verified with your account", no "Send code", nothing sent', e1.state === 'verified' && /Verified with your account/.test(e1.status) && !e1.send && probes.every((p) => p.exempt_check === 1), { e1, probes: probes.length });
+      await typeNumber(g, F.ids.mob, '+989121234567');
+      await wait(g, F.ids.mob, 'verified');
+      const m1 = await look(g, F.ids.mob);
+      R.check('f02ex: the number of the account\'s phone meta: verified with the account, no SMS', m1.state === 'verified' && /Verified with your account/.test(m1.status) && smsCount() === 0, { m1, sms: smsCount() });
+      const ax = await axe(g, `#body_efb_${F.form_id}`);
+      R.check('f02ex: axe: no serious or critical issue in the form with both fields verified with the account', Array.isArray(ax) && ax.length === 0, ax);
+      await g.screenshot({ path: SHOT('f02ex-account-en-1280'), fullPage: true });
+      const ra = g.waitForResponse((x) => /forms\/message\/add|forms%2Fmessage%2Fadd/.test(x.url()), { timeout: 30000 }).catch(() => null);
+      await g.click(`#body_efb_${F.form_id} ${(await g.isVisible(`#body_efb_${F.form_id} #btn_send_efb`)) ? '#btn_send_efb' : '#next_efb'}`);
+      const rr = await ra;
+      let a = null; try { a = rr ? await rr.json() : null; } catch (e) { a = null; }
+      a = a && (a.data || a);
+      await sleep(800);
+      const rows = (ctl('entries', String(F.form_id)) || []).slice(-1)[0];
+      const cont = rows ? (Array.isArray(rows.content) ? rows.content : Object.values(rows.content || {})) : [];
+      const re = cont.find((x) => x && x.id_ === F.ids.eml) || {};
+      const rm = cont.find((x) => x && x.id_ === F.ids.mob) || {};
+      R.check('f02ex: Send stores the entry; both rows verified_via=account with the time (UTC), set by the server', !!a && a.success === true && re.verified === 'email' && re.verified_via === 'account' && rm.verified === 'sms' && rm.verified_via === 'account' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(re.verified_at || ''), { a: a && a.success, re, rm });
+      await g.context().close();
+
+      // A guest with the very same values: no data-skip, no probe, a code is asked.
+      const h = await guest(context, url, 'f02ex-guest', {}, true);
+      const gp = [];
+      h.on('request', (r) => { if (/verify\/send|verify%2Fsend/.test(r.url())) gp.push(r.postData()); });
+      await typeIn(h, F.ids.eml, 'efb_e2e_vrf@example.test');
+      const ge = await look(h, F.ids.eml);
+      R.check('f02ex: a guest with the account e-mail: no shortcut (no data-skip, no probe), "Send code" offered', ge.skip === null && ge.state === 'idle' && ge.send && gp.length === 0, { ge, gp: gp.length });
+      // Asked outside the page (no sign-in cookie): the server's answer is never "exempt".
+      const forged = await fetch(CFG.base + '/wp-json/Emsfb/v1/verify/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ form_id: F.form_id, field_id: F.ids.eml, destination: 'efb_e2e_vrf@example.test', exempt_check: 1 }) }).then((x) => x.json()).catch(() => null);
+      R.check('f02ex: a guest who asks the server directly (exempt_check) is not exempt', !forged || forged.exempt !== true, forged);
+      await h.context().close();
+
+      for (const loc of ['fa_IR', 'ar']) {
+        ctl('locale', loc);
+        const p = await member({ viewport: { width: 375, height: 812 }, locale: loc.replace('_', '-') }, 'f02ex-' + loc, url);
+        await sleep(600);
+        await typeIn(p, F.ids.eml, 'efb_e2e_vrf@example.test');
+        await wait(p, F.ids.eml, 'verified');
+        const st = await look(p, F.ids.eml);
+        const ph = await phone(p);
+        const dir = await p.evaluate((v) => getComputedStyle(document.getElementById(v + '_vrf')).direction, F.ids.eml);
+        await p.screenshot({ path: SHOT('f02ex-account-' + loc + '-375'), fullPage: true });
+        R.check(`f02ex: ${loc} 375 px: verified with the account, right to left, no sideways scroll`, st.state === 'verified' && st.status.length > 5 && dir === 'rtl' && ph.scroll <= 0, { st, dir, ph });
+        await p.context().close();
+      }
+    } finally {
+      ctl('locale', '');
+      ctl('f02-settings', JSON.stringify({ account_phone_meta: '' }));
+      del(...made);
+      teardownF02();
+    }
+  });
+
+  /* ================================================================== f02vc */
+  scenario('f02vc', 'F02 phase 2: the verified column: viewer badge with time / account / "Not verified", the CSV column, axe, fa_IR / ar 375, en 1280', async ({ adminPage }) => {
+    if (!['1', '3'].includes(String(ctl('state').emsfb_pro))) ctl('plan', 3);
+    const made = [];
+    try {
+      const F = form('F02 verified column', [
+        { key: 'mob', type: 'mobile', name: 'Mobile', otp_enabled: '1' },
+        { key: 'eml', type: 'email', name: 'Email', email_confirm_mode: 'otp' },
+      ]);
+      made.push(F);
+      const seed = (rows, extra) => ctl('f14-seed', String(F.form_id), JSON.stringify(rows), extra || '');
+      const s1 = seed([{ id_: F.ids.mob, name: 'Mobile', type: 'mobile', value: '+989121234567', verified: 'sms', verified_at: '2027-01-15 08:00:00' },
+        { id_: F.ids.eml, name: 'Email', type: 'email', value: 'sara@example.test', verified: 'email', verified_via: 'account', verified_at: '2027-01-15 08:01:00' }], 'date=2027-01-15 08:02:00');
+      const s2 = seed([{ id_: F.ids.mob, name: 'Mobile', type: 'mobile', value: '+989120000000' }, { id_: F.ids.eml, name: 'Email', type: 'email', value: 'old@example.test' }], 'date=2026-01-01 10:00:00');
+      async function openList(admin) {
+        await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
+        await admin.waitForFunction(() => typeof fun_get_messages_by_id === 'function' && window.EfbEntries, null, { timeout: 20000 });
+        const btn = await admin.$(`.efb-act-msg[data-id="${F.form_id}"]`);
+        if (btn) await btn.click(); else await admin.evaluate((id) => { form_type_emsFormBuilder = 'form'; fun_get_messages_by_id(Number(id)); }, F.form_id);
+        await admin.waitForSelector('#efbEnt .efb-ent-table', { timeout: 20000 });
+        await sleep(500);
+      }
+      const badges = (admin) => admin.evaluate(() => Array.from(document.querySelectorAll('#resp_efb .efb-vrf-badge')).map((b) => ({ v: b.dataset.verified, via: b.dataset.via || '', text: b.textContent.trim(), bdi: !!b.querySelector('bdi'), title: b.getAttribute('title') || '' })));
+      async function view(admin, id) {
+        await admin.click(`#btn-m-${id}`);
+        await admin.waitForFunction(() => document.querySelectorAll('#resp_efb .efb-msg-field-row').length >= 2, null, { timeout: 20000 });
+        await sleep(400);
+      }
+      const admin = await adminPage();
+      await openList(admin);
+      await view(admin, s1.msg_id);
+      let b = await badges(admin);
+      const sms = b.find((x) => x.v === 'sms') || {};
+      const acc = b.find((x) => x.v === 'email') || {};
+      R.check('f02vc: viewer: "Verified by SMS" with the time in <bdi>, the UTC time in its title', /Verified by SMS/.test(sms.text) && sms.bdi && sms.title === '2027-01-15 08:00:00 UTC', sms);
+      R.check('f02vc: viewer: "Verified with the account" for an account entry', acc.via === 'account' && /Verified with the account/.test(acc.text) && acc.bdi, acc);
+      const ax = await axe(admin, '#resp_efb');
+      R.check('f02vc: axe: no serious or critical issue in the response viewer with the badges', Array.isArray(ax) && ax.length === 0, ax);
+      await admin.screenshot({ path: SHOT('f02vc-viewer-en-1280') });
+      await admin.keyboard.press('Escape');
+      await openList(admin);
+      await view(admin, s2.msg_id);
+      b = await badges(admin);
+      R.check('f02vc: viewer: an old entry of a code field: a grey "Not verified" on both', b.length === 2 && b.every((x) => x.v === 'none' && /Not verified/.test(x.text)), b);
+      await admin.keyboard.press('Escape');
+      await openList(admin);
+      await admin.click('#efbEnt [data-ent="export"]');
+      await admin.waitForSelector('#efbEntDlg #efbXGo', { timeout: 8000 });
+      const dl = admin.waitForEvent('download', { timeout: 30000 });
+      await admin.click('#efbXGo');
+      const d = await dl;
+      const file = SHOT('f02vc-' + d.suggestedFilename()).replace(/\.png$/, '');
+      await d.saveAs(file);
+      const lines = require('fs').readFileSync(file, 'utf8').replace(/^\uFEFF/, '').split('\r\n');
+      const head = lines[0].split(',');
+      const iM = head.indexOf('Mobile (verified)');
+      const iE = head.indexOf('Email (verified)');
+      const row = (needle) => (lines.find((l) => l.indexOf(needle) !== -1) || '').split(',');
+      R.check('f02vc: CSV: "Mobile (verified)" after "Mobile", "Email (verified)" after "Email"', iM === head.indexOf('Mobile') + 1 && iE === head.indexOf('Email') + 1, head);
+      R.check('f02vc: CSV: "Yes (2027-01-15 08:00 UTC)" for the verified entry, "No" for the old one', row('sara@example.test')[iM] === 'Yes (2027-01-15 08:00 UTC)' && row('old@example.test')[iM] === 'No' && row('old@example.test')[iE] === 'No', { a: row('sara@example.test'), b: row('old@example.test') });
+      await admin.context().close();
+      for (const loc of ['fa_IR', 'ar']) {
+        ctl('locale', loc);
+        const p = await adminPage({ viewport: { width: 375, height: 812 }, locale: loc.replace('_', '-') }, 'f02vc-' + loc);
+        await openList(p);
+        await view(p, s1.msg_id);
+        const bb = await badges(p);
+        const lay = await p.evaluate(() => { const b = document.querySelector('#resp_efb .efb-vrf-badge'); const r = b && b.getBoundingClientRect(); return { dir: getComputedStyle(document.getElementById('resp_efb')).direction, fits: !!r && r.left >= -1 && r.right <= innerWidth + 1 }; });
+        await p.screenshot({ path: SHOT('f02vc-viewer-' + loc + '-375') });
+        R.check(`f02vc: ${loc} 375 px: the badges with their time, right to left, inside the screen`, bb.length === 2 && bb.every((x) => x.bdi) && lay.dir === 'rtl' && lay.fits, { bb, lay });
+        await p.context().close();
+      }
+    } finally {
+      ctl('locale', '');
+      del(...made);
+    }
+  });
+
+  /* ================================================================== f02ui */
+  scenario('f02ui', 'F02 phase 2: the builder switch otp_skip_account and the settings field account_phone_meta; axe, fa_IR / ar 375, en 1280', async ({ adminPage }) => {
+    setupF02();
+    try {
+      const shots = async (loc, vp) => {
+        ctl('locale', loc === 'en' ? '' : loc);
+        const admin = await adminPage(vp ? { viewport: vp, locale: loc.replace('_', '-') } : {}, 'f02ui-' + loc);
+        await openNewForm(admin);
+        const e = await addTile(admin, 'email');
+        await admin.click(`#dropZoneEFB [data-id="${e.dataId}"] label, #dropZoneEFB [data-id="${e.dataId}"]`, { position: { x: 20, y: 10 } });
+        await admin.waitForSelector('#vrfEmailModeEl', { timeout: 10000 });
+        const hidden0 = await admin.evaluate(() => { const b = document.getElementById('vrfSkipEl'); return !b || b.closest('[data-vrf-show]').offsetParent === null; });
+        await admin.selectOption('#vrfEmailModeEl', 'otp');
+        await sleep(400);
+        const sw = await admin.evaluate(() => { const b = document.getElementById('vrfSkipEl'); if (!b) return null; const r = b.getBoundingClientRect(); return { shown: b.closest('[data-vrf-show]').offsetParent !== null, pressed: b.getAttribute('aria-pressed'), label: (document.querySelector('label[for="vrfSkipEl"]') || {}).textContent || '', help: b.getAttribute('aria-describedby'), h: r.height, w: r.width }; });
+        return { admin, e, hidden0, sw };
+      };
+      const { admin, e, hidden0, sw } = await shots('en');
+      R.check('f02ui: the switch is hidden while the e-mail has no code, shown for "code", off by default, labelled, with its help line', hidden0 && sw && sw.shown && sw.pressed === 'false' && /Skip the code for signed-in users/.test(sw.label) && sw.help === 'vrfSkipElHelp', { hidden0, sw });
+      await admin.click('#vrfSkipEl');
+      await sleep(300);
+      const on = await admin.evaluate(() => document.getElementById('vrfSkipEl').getAttribute('aria-pressed'));
+      const ax = await axe(admin, '.efb-vrf-ctl:has(#vrfSkipEl)');
+      R.check('f02ui: axe: no serious or critical issue in the switch block (a pressed-state button, its label and help)', Array.isArray(ax) && ax.length === 0, ax);
+      await admin.screenshot({ path: SHOT('f02ui-builder-switch-en-1280') });
+      const m = await addTile(admin, 'mobile');
+      await admin.click(`#dropZoneEFB [data-id="${m.dataId}"] label, #dropZoneEFB [data-id="${m.dataId}"]`, { position: { x: 20, y: 10 } });
+      await sleep(600);
+      const mob0 = await admin.evaluate(() => { const b = document.getElementById('vrfSkipSmsEl'); return b ? b.closest('[data-vrf-show]').offsetParent !== null : null; });
+      R.check('f02ui: the mobile\'s switch is hidden while its code is off', mob0 === false, mob0);
+      await closePanel(admin);
+      const saved = admin.waitForResponse((x) => /admin-ajax\.php/.test(x.url()) && /add_form_Emsfb|update_form_Emsfb/.test(x.request().postData() || ''), { timeout: 20000 }).catch(() => null);
+      await admin.evaluate(() => saveFormEfb(1));
+      const sres = await saved;
+      const sj = sres ? await sres.json() : {};
+      await sleep(800);
+      const fid0 = Number(String((sj.data && (sj.data.value || sj.data.id)) || '').replace(/\D+/g, '')) || await admin.evaluate(() => Number(form_ID_emsFormBuilder));
+      const rows0 = (ctl('form', String(fid0)) || {}).form_structer || [];
+      const er = rows0.find((r) => r && r.id_ === e.id_) || {};
+      R.check('f02ui: switched on and saved: otp_skip_account = "1" on the e-mail row', on === 'true' && er.otp_skip_account === '1' && er.email_confirm_mode === 'otp', { on, er: { k: er.otp_skip_account, m: er.email_confirm_mode } });
+      if (fid0) del(fid0);
+      // Settings › Verification: the user meta field of the mobile number.
+      await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb&state=setting&tab=verify', { waitUntil: 'load' });
+      await admin.waitForSelector('#vrfs-PhoneMeta', { timeout: 20000 });
+      const f0 = await admin.evaluate(() => { const i = document.getElementById('vrfs-PhoneMeta'); const l = document.querySelector('label[for="vrfs-PhoneMeta"]'); return { v: i.value, dir: i.getAttribute('dir'), label: l ? l.textContent : '', ph: i.placeholder }; });
+      R.check('f02ui: Settings: "User meta field with the mobile number", empty by default, left to right, an example as placeholder', f0.v === '' && f0.dir === 'ltr' && /User meta field/.test(f0.label) && f0.ph === 'billing_phone', f0);
+      await admin.fill('#vrfs-PhoneMeta', " billing phone'<b>");
+      const axs = await axe(admin, '#vrfs-PhoneMeta');
+      await admin.screenshot({ path: SHOT('f02ui-settings-en-1280'), fullPage: false });
+      await Promise.all([admin.waitForEvent('load', { timeout: 30000 }), admin.click('#save-stng-efb')]);
+      const kept = ctl('f02-settings').settings.account_phone_meta;
+      R.check('f02ui: Save keeps a meta key only ("billingphoneb"); axe clean around the field', kept === 'billingphoneb' && Array.isArray(axs) && axs.length === 0, { kept, axs });
+      ctl('f02-settings', JSON.stringify({ account_phone_meta: '' }));
+      await admin.context().close();
+      for (const loc of ['fa_IR', 'ar']) {
+        const r = await shots(loc, { width: 375, height: 812 });
+        const ph = await phone(r.admin);
+        await r.admin.evaluate(() => document.getElementById('vrfSkipEl').scrollIntoView({ block: 'center' }));
+        await sleep(300);
+        await r.admin.screenshot({ path: SHOT('f02ui-builder-switch-' + loc + '-375') });
+        R.check(`f02ui: ${loc} 375 px: the switch is shown, right to left, no sideways scroll`, r.sw && r.sw.shown && ph.dir === 'rtl' && ph.scroll <= 0, { sw: r.sw, ph });
+        await r.admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb&state=setting&tab=verify', { waitUntil: 'load' });
+        await r.admin.waitForSelector('#vrfs-PhoneMeta', { timeout: 20000 });
+        await r.admin.evaluate(() => document.getElementById('vrfs-PhoneMeta').scrollIntoView({ block: 'center' }));
+        await r.admin.screenshot({ path: SHOT('f02ui-settings-' + loc + '-375') });
+        await r.admin.context().close();
+      }
+    } finally {
+      ctl('locale', '');
+      teardownF02();
+    }
+  });
 
   /* ================================================================== f02cp */
   scenario('f02cp', 'F02 phase 2: CAPTCHA before a code (copy in the code block, solved once for the code and the submit), refused token, axe, fa_IR / ar 375, en 1280', async ({ context }) => {
