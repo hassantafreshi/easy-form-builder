@@ -2,7 +2,7 @@
  * F16-D: focus and the steps, by keyboard only (spec §4.4, subtask D). Real renderer + shipped scripts in Chromium.
  *
  *  - every step is a fieldset with tabindex=-1 and a hidden legend "Step 2 of 3: Contact" (first child);
- *  - Next (Enter on the role=button link): the focus on the new step, "Step 2 of 3" in the live region; Previous the
+ *  - Next (Enter on the button; F16 phase 2: a <button type="button">, was a role=button link): the focus on the new step, "Step 2 of 3" in the live region; Previous the
  *    same; the focus never falls to <body> (not when Next turns into Send and is hidden either);
  *  - the whole form by keyboard only (Tab, typing, Space on a radio, Enter on Next / Send);
  *  - sent: the thank-you heading has the focus; a redirect: the link has the focus, the wait is 10 s for a blur-timed
@@ -41,8 +41,8 @@ const where = (page) => page.evaluate(() => { const a = document.activeElement; 
   await page.keyboard.press('Space'); // the first radio
   await page.waitForTimeout(200);
   let tries = 0;
-  while ((await where(page)) !== 'A#next_efb' && tries++ < 8) await page.keyboard.press('Tab');
-  check('D2 Tab reaches Next', (await where(page)) === 'A#next_efb', await where(page));
+  while ((await where(page)) !== 'BUTTON#next_efb' && tries++ < 8) await page.keyboard.press('Tab');
+  check('D2 Tab reaches Next', (await where(page)) === 'BUTTON#next_efb', await where(page));
   await page.keyboard.press('Enter');
   await page.waitForTimeout(800);
   let st = await page.evaluate(() => ({ act: document.activeElement.id, live: document.getElementById('efb-live-51').textContent, step: document.getElementById('body_efb_51').dataset.currentstep }));
@@ -52,7 +52,7 @@ const where = (page) => page.evaluate(() => { const a = document.activeElement; 
   check('D3 Tab from the step goes to its first field', (await where(page)) === 'INPUT#em_', await where(page));
   await page.keyboard.type('ana@example.com');
   tries = 0;
-  while ((await where(page)) !== 'A#prev_efb' && tries++ < 8) await page.keyboard.press('Tab');
+  while ((await where(page)) !== 'BUTTON#prev_efb' && tries++ < 8) await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(800);
   st = await page.evaluate(() => ({ act: document.activeElement.id, live: document.getElementById('efb-live-51').textContent }));

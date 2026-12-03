@@ -164,6 +164,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 					list($ph_efb, $ph_attr_efb) = $this->st_attr_efb($vj->placeholder, 'placeholder', 'data-st-ph');
 					$placeholder = sprintf('placeholder="%s"', esc_attr($ph_efb)) . $ph_attr_efb;
 				}
+				// F16 phase 2 (H): a floating label needs a placeholder to tell "empty" (:placeholder-shown).
+				if (self::float_label_efb($vj) && ($placeholder === '' || strpos($placeholder, 'placeholder=""') === 0)) $placeholder = 'placeholder=" "' . ($placeholder === '' ? '' : substr($placeholder, strlen('placeholder=""')));
 				$telPattern = ($elementId === 'tel') ? 'pattern="^\+?(?:[0-9]|\s|\.|\(|\)|-){7,25}$"' : '';
 				$lenAttributes = $this->generateLengthAttributes_efb($elementId, $vj);
 				$classes = $elementId !== 'range' ? sprintf('form-control %s', $vj->el_border_color) : 'form-range';
@@ -613,6 +615,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 		return $a === '' ? '' : 'aria-label="' . $a . '"';
 	}
 
+	/** F16 phase 2 (H): the field types that can show a floating label (one-line text boxes). */
+	const FLOAT_TYPES_EFB = array('text', 'email', 'url', 'password', 'number', 'tel', 'firstName', 'lastName', 'postalcode', 'address_line');
+
+	/** True when this field's label floats inside the box (label_position "float", a type of FLOAT_TYPES_EFB, label shown). */
+	public static function float_label_efb($val) {
+		return is_object($val) && isset($val->label_position, $val->type) && $val->label_position === 'float'
+			&& in_array($val->type, self::FLOAT_TYPES_EFB, true) && !(isset($val->hflabel) && (string) $val->hflabel === '1')
+			&& !(isset($val->icon_input) && trim((string) $val->icon_input) !== '');
+	}
+
 	private function get_position_col_el($val, $state) {
 		$el_parent = "null";
 		$el_label =  "null";
@@ -690,12 +702,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$input_col = 'col-md-5';
 				break;
 		}
-		if (isset($val->label_position) && $val->label_position == "up") {
+		if (isset($val->label_position) && ($val->label_position == "up" || $val->label_position == "float")) {
 			$label_col = 'col-md-12';
 			$input_col = 'col-md-12';
-			if ($state === true) {
-
-			}
+			// F16 phase 2 (H): a floating label sits inside the box (text-like fields only; others show it above).
+			if (self::float_label_efb($val)) $parent_row = 'efb-float';
 		} else {
 			$parent_row = 'row';
 			if ($state === true) {

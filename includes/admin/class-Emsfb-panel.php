@@ -398,7 +398,6 @@ class Panel_edit  {
 			wp_enqueue_style('efb-builder-bulk-css', EMSFB_PLUGIN_URL . 'includes/admin/assets/css/builder-bulk-efb.css', array('efb-productivity-css'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/builder-bulk-efb.css'));
 			// F16 phase 2 (I): the accessibility check of the builder (a11y-check-efb.js; its styles are in builder-bulk-efb.css).
 			wp_enqueue_script('efb-a11y-check-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/a11y-check-efb.js', array('efb-builder-bulk-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/a11y-check-efb.js'));
-			if (function_exists('efb_admin_hc_on_efb') && efb_admin_hc_on_efb()) wp_enqueue_style('efb-admin-hc-css', EMSFB_PLUGIN_URL . 'includes/admin/assets/css/admin-hc-efb.css', array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/admin-hc-efb.css')); // F16 phase 2 (J)
 
 			if ( isset( $addons['AdnSMF'] ) && (int) $addons['AdnSMF'] >= 1 ) {
 				wp_enqueue_style('efb-conditional-logic-css', EMSFB_PLUGIN_URL . 'vendor/logic/logic/assets/admin/css/conditional-logic-efb.css', array(), EMSFB_PLUGIN_VERSION);

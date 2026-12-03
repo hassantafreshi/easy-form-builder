@@ -1187,6 +1187,10 @@ function show_setting_window_efb(idset, opts) {
         <label class="efb  ntb btn-primary bi-chevron-bar-right ${valj_efb[indx].label_position && (valj_efb[indx].label_position == 'beside' || valj_efb[indx].label_position == 'besie') ? `active` : ''}" onclick="funSetPosElEfb('${idset}','beside')">
   <input type="radio" name="options" class="efb  opButtonEfb elEdit" data-id="${idset}"  id="labelPostionEl" value="beside"> ${efb_var.text.beside}
         </label>
+        ${typeof efbFloatTypesEfb !== 'undefined' && efbFloatTypesEfb.includes(valj_efb[indx].type) ? `<span class="efb  border-right border border-light "></span>
+        <label class="efb  ntb btn-primary bi-input-cursor-text ${valj_efb[indx].label_position == 'float' ? `active` : ''}" title="${efb_var.text.labelFloatHelp || 'The label sits inside the box and moves up when the visitor types.'}" onclick="funSetPosElEfb('${idset}','float')">
+  <input type="radio" name="options" class="efb  opButtonEfb elEdit" data-id="${idset}"  id="labelPostionEl" value="float"> ${efb_var.text.labelFloat || 'Inside the box'}
+        </label>` : ''}
       </div></div></div>`;
 
     const widthEls = `<div class="efb efb-desktop-settings-efb ${deskHideEfb}">

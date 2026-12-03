@@ -163,7 +163,7 @@
     A3: ['a11yA3', 'Two fields in this step have the same label. Give each one its own.'],
     A4: ['a11yA4', 'The placeholder is long. Instructions are easier to read as help text under the field.'],
     A5: ['a11yA5', 'A picture choice has no text. People who cannot see the picture cannot choose it.'],
-    A6: ['a11yA6', 'The link text does not say where it goes (for example "click here").'],
+    A6: ['a11yA6', 'The link text does not say where it goes (for example “click here”).'],
     A7: ['a11yA7', 'The text colour is hard to read on the background (contrast %s:1, at least 4.5:1 is needed).'],
     A8: ['a11yA8', 'After sending, the page moves on by itself after a few seconds. Some people need more time to read the message.'],
     A9: ['a11yA9', 'Autofill is off for a personal field. Visitors have to type it all.'],
@@ -260,6 +260,66 @@
     tools.appendChild(b);
     paintBtn();
   }
+
+  /* F16 phase 2: Settings › General › Theme compatibility (list_form-efb.js draws it). Out of the way in a closed
+   * section; open by itself when the switch is on, so a site that needed it sees why. */
+  W.efb_compat_settings_html_efb = function (settings, cls) {
+    var on = !!(settings && [1, '1', true, 'true'].indexOf(settings.legacy_link_buttons) !== -1);
+    var esc = function (x) { return String(x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    return '<details class="efb card-body ' + esc(cls || '') + ' py-1 mt-3" data-f16="compat"' + (on ? ' open' : '') + '>'
+      + '<summary class="efb fw-bold fs-6 mb-1">' + esc(T('compatTitle', 'Theme compatibility')) + '</summary>'
+      + '<div class="efb form-check mt-2"><input type="checkbox" class="efb form-check-input" id="legacyLinkBtn_efb"' + (on ? ' checked' : '') + ' aria-describedby="legacyLinkBtnHelp_efb">'
+      + '<label class="efb form-check-label" for="legacyLinkBtn_efb">' + esc(T('legacyBtn', 'Use links for the Next, Previous and Send buttons (older themes)')) + '</label></div>'
+      + '<small class="efb text-muted d-block mt-1 fs-7" id="legacyLinkBtnHelp_efb">' + esc(T('legacyBtnHelp', 'Forms now use real buttons, which work better with keyboards and screen readers and look the same. Turn this on only if your theme shows these buttons wrongly.')) + '</small></details>';
+  };
+  W.efb_compat_settings_patch_efb = function () {
+    var i = document.getElementById('legacyLinkBtn_efb');
+    return i ? { legacy_link_buttons: i.checked ? '1' : '0' } : {};
+  };
+
+  /* F16 phase 2 "J": high contrast for this admin user only (user meta efb_admin_hc); switched live, kept on reload. */
+  function hcOn() { return document.body.classList.contains('efb-hc'); }
+  function hcSheet(on) {
+    var l = document.getElementById('efb-admin-hc-css-css');
+    if (on && !l && P() && W.efb_var && W.efb_var.admin_hc_css) {
+      l = el('link', { rel: 'stylesheet', id: 'efb-admin-hc-css-css', href: W.efb_var.admin_hc_css });
+      document.head.appendChild(l);
+    }
+    if (l) l.disabled = !on;
+  }
+  function hcPaint() {
+    var b = document.getElementById('efbHcBtn');
+    if (b) b.setAttribute('aria-pressed', hcOn() ? 'true' : 'false');
+  }
+  function hcToggle() {
+    var on = !hcOn();
+    document.body.classList.toggle('efb-hc', on);
+    hcSheet(on);
+    hcPaint();
+    var v = W.efb_var || {};
+    if (!v.ajax_url) return;
+    var fd = new FormData();
+    fd.append('action', 'efb_admin_hc_Emsfb');
+    fd.append('on', on ? '1' : '0');
+    fd.append('nonce', v.nonce || '');
+    fetch(v.ajax_url, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.data || j.data.success !== true) { if (typeof W.alert_message_efb === 'function') W.alert_message_efb('', T('a11yHcNotSaved', 'High contrast is on for this page only; it could not be saved.'), 6, 'warning'); }
+    }).catch(function () { /* the page keeps the choice until it is reloaded */ });
+  }
+  function mountHc() {
+    if (document.getElementById('efbHcBtn')) { hcPaint(); return; }
+    if (!P()) return;
+    var host = document.querySelector('#navbar .efb.d-flex') || document.getElementById('efbPdTools');
+    if (!host) return;
+    var b = el('button', { type: 'button', class: 'efb btn nav-link efb-hc-btn mx-1', id: 'efbHcBtn', title: T('a11yHighContrast', 'High contrast'), 'aria-pressed': 'false', onclick: hcToggle }, [
+      el('i', { class: 'efb bi-circle-half', 'aria-hidden': 'true' }),
+      el('span', { class: 'efb visually-hidden', text: T('a11yHighContrast', 'High contrast') }),
+    ]);
+    host.insertBefore(b, host.firstChild);
+    hcPaint();
+  }
+  if (W.efb_var && Number(W.efb_var.admin_hc) === 1 && document.body && !hcOn()) document.body.classList.add('efb-hc');
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountHc); else setTimeout(mountHc, 0);
 
   document.addEventListener('efb:form-changed', later);
   document.addEventListener('efb:canvas-rendered', function () { mount(); later(); });

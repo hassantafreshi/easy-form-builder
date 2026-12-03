@@ -69,3 +69,11 @@ if (!function_exists('efb_admin_hc_on_efb')) {
 		});
 	}
 }
+
+/** The high-contrast style sheet on every Easy Form Builder admin screen of a user who turned it on. */
+function efb_admin_hc_enqueue_efb() {
+	if ( ! efb_admin_hc_screen_efb() || ! efb_admin_hc_on_efb() ) return;
+	$file = 'includes/admin/assets/css/admin-hc-efb.css';
+	wp_enqueue_style( 'efb-admin-hc-css', EMSFB_PLUGIN_URL . $file, array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime( EMSFB_PLUGIN_DIRECTORY . $file ) );
+}
+if ( function_exists( 'add_action' ) ) add_action( 'admin_enqueue_scripts', 'efb_admin_hc_enqueue_efb', 30 );

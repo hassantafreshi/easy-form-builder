@@ -2217,6 +2217,10 @@ class efbFunction {
 			"username" => $state && isset($ac->text->username) ? $ac->text->username : esc_html__('Username','easy-form-builder'),
 			/* translators: Beside = next to/alongside (label position) */
 			"beside" => $state && isset($ac->text->beside) ? $ac->text->beside : esc_html__('Beside','easy-form-builder'),
+			/* translators: F16 phase 2: builder, label position option: the label is shown inside the text box and moves up while typing (a "floating label") */
+			"labelFloat" => $state && isset($ac->text->labelFloat) ? $ac->text->labelFloat : esc_html__('Inside the box','easy-form-builder'),
+			/* translators: F16 phase 2: tooltip of the "Inside the box" label position */
+			"labelFloatHelp" => $state && isset($ac->text->labelFloatHelp) ? $ac->text->labelFloatHelp : esc_html__('The label sits inside the box and moves up when the visitor types.','easy-form-builder'),
 			"invalidEmail" => $state && isset($ac->text->invalidEmail) ? $ac->text->invalidEmail : esc_html__('Invalid Email address','easy-form-builder'),
 			"clearUnnecessaryFiles" => $state && isset($ac->text->clearUnnecessaryFiles) ? $ac->text->clearUnnecessaryFiles : esc_html__('Delete unnecessary files','easy-form-builder'),
 			"youCanRemoveUnnecessaryFileUploaded" => $state && isset($ac->text->youCanRemoveUnnecessaryFileUploaded) ? $ac->text->youCanRemoveUnnecessaryFileUploaded : esc_html__('Remove leftover files from incomplete form submissions. These are uploads that were never finalized.','easy-form-builder'),
@@ -5021,6 +5025,70 @@ class efbFunction {
 			"a11yAcGrpPay" => $state && isset($ac->text->a11yAcGrpPay) ? $ac->text->a11yAcGrpPay : esc_html__('Payment','easy-form-builder'),
 			/* translators: F16 form builder: group in the "Browser autofill" list */
 			"a11yAcGrpOther" => $state && isset($ac->text->a11yAcGrpOther) ? $ac->text->a11yAcGrpOther : esc_html__('Other','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A1) */
+			"a11yA1" => $state && isset($ac->text->a11yA1) ? $ac->text->a11yA1 : esc_html__('This field has no label. Screen readers cannot say what to type.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A2) */
+			"a11yA2" => $state && isset($ac->text->a11yA2) ? $ac->text->a11yA2 : esc_html__('The label is hidden and only the placeholder says what to type. The placeholder goes away while typing.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A3) */
+			"a11yA3" => $state && isset($ac->text->a11yA3) ? $ac->text->a11yA3 : esc_html__('Two fields in this step have the same label. Give each one its own.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A4) */
+			"a11yA4" => $state && isset($ac->text->a11yA4) ? $ac->text->a11yA4 : esc_html__('The placeholder is long. Instructions are easier to read as help text under the field.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A5) */
+			"a11yA5" => $state && isset($ac->text->a11yA5) ? $ac->text->a11yA5 : esc_html__('A picture choice has no text. People who cannot see the picture cannot choose it.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A6) */
+			"a11yA6" => $state && isset($ac->text->a11yA6) ? $ac->text->a11yA6 : esc_html__('The link text does not say where it goes (for example “click here”).','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check; %s is a contrast ratio such as 2.5 */
+			"a11yA7" => $state && isset($ac->text->a11yA7) ? $ac->text->a11yA7 : esc_html__('The text colour is hard to read on the background (contrast %s:1, at least 4.5:1 is needed).','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A8) */
+			"a11yA8" => $state && isset($ac->text->a11yA8) ? $ac->text->a11yA8 : esc_html__('After sending, the page moves on by itself after a few seconds. Some people need more time to read the message.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A9) */
+			"a11yA9" => $state && isset($ac->text->a11yA9) ? $ac->text->a11yA9 : esc_html__('Autofill is off for a personal field. Visitors have to type it all.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A10) */
+			"a11yA10" => $state && isset($ac->text->a11yA10) ? $ac->text->a11yA10 : esc_html__('The HTML block has an image without a text (alt) or skips a heading level.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A11) */
+			"a11yA11" => $state && isset($ac->text->a11yA11) ? $ac->text->a11yA11 : esc_html__('The CAPTCHA asks a picture puzzle. Visitors who cannot see it need another way.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder (rule A12) */
+			"a11yA12" => $state && isset($ac->text->a11yA12) ? $ac->text->a11yA12 : esc_html__('Errors are shown while visitors are still typing. Showing them after the visitor leaves a field is easier to follow.','easy-form-builder'),
+			/* translators: F16 phase 2: builder toolbar button that opens the accessibility check */
+			"a11yCheck" => $state && isset($ac->text->a11yCheck) ? $ac->text->a11yCheck : esc_html__('Check accessibility','easy-form-builder'),
+			/* translators: F16 phase 2: short label of the accessibility check button in the builder toolbar */
+			"a11yCheckShort" => $state && isset($ac->text->a11yCheckShort) ? $ac->text->a11yCheckShort : esc_html__('Accessibility','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder */
+			"a11yFixAutofill" => $state && isset($ac->text->a11yFixAutofill) ? $ac->text->a11yFixAutofill : esc_html__('Turn autofill on','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder */
+			"a11yFixColor" => $state && isset($ac->text->a11yFixColor) ? $ac->text->a11yFixColor : esc_html__('Use the default colour','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder */
+			"a11yFixMoveHelp" => $state && isset($ac->text->a11yFixMoveHelp) ? $ac->text->a11yFixMoveHelp : esc_html__('Move to the help text','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder */
+			"a11yFixShowLabel" => $state && isset($ac->text->a11yFixShowLabel) ? $ac->text->a11yFixShowLabel : esc_html__('Show the label','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder */
+			"a11yFixTiming" => $state && isset($ac->text->a11yFixTiming) ? $ac->text->a11yFixTiming : esc_html__('Switch to recommended','easy-form-builder'),
+			/* translators: F16 phase 2: undo-history label of a one-click accessibility fix; %s is the fix, e.g. "Show the label" */
+			"a11yFixed" => $state && isset($ac->text->a11yFixed) ? $ac->text->a11yFixed : esc_html__('Accessibility: %s','easy-form-builder'),
+			/* translators: F16 phase 2: %s is the number of findings of the accessibility check */
+			"a11yFound" => $state && isset($ac->text->a11yFound) ? $ac->text->a11yFound : esc_html__('Found %s things to look at. Nothing is blocked: the form still saves.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder */
+			"a11yGoTo" => $state && isset($ac->text->a11yGoTo) ? $ac->text->a11yGoTo : esc_html__('Go to field','easy-form-builder'),
+			/* translators: F16 phase 2: shown when the high-contrast choice could not be saved */
+			"a11yHcNotSaved" => $state && isset($ac->text->a11yHcNotSaved) ? $ac->text->a11yHcNotSaved : esc_html__('High contrast is on for this page only; it could not be saved.','easy-form-builder'),
+			/* translators: F16 phase 2: toggle for a high-contrast admin view (only for the current user) */
+			"a11yHighContrast" => $state && isset($ac->text->a11yHighContrast) ? $ac->text->a11yHighContrast : esc_html__('High contrast','easy-form-builder'),
+			/* translators: F16 phase 2: %s is a number of accessibility findings */
+			"a11yIssuesN" => $state && isset($ac->text->a11yIssuesN) ? $ac->text->a11yIssuesN : esc_html__('%s to look at','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder */
+			"a11yNoIssue" => $state && isset($ac->text->a11yNoIssue) ? $ac->text->a11yNoIssue : esc_html__('Nothing found. Well done.','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder */
+			"a11ySevError" => $state && isset($ac->text->a11ySevError) ? $ac->text->a11ySevError : esc_html__('Problem','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder */
+			"a11ySevInfo" => $state && isset($ac->text->a11ySevInfo) ? $ac->text->a11ySevInfo : esc_html__('Tip','easy-form-builder'),
+			/* translators: F16 phase 2: accessibility check of the form builder */
+			"a11ySevWarn" => $state && isset($ac->text->a11ySevWarn) ? $ac->text->a11ySevWarn : esc_html__('Check','easy-form-builder'),
+			/* translators: F16 phase 2: Settings, General tab: a section for theme compatibility options */
+			"compatTitle" => $state && isset($ac->text->compatTitle) ? $ac->text->compatTitle : esc_html__('Theme compatibility','easy-form-builder'),
+			/* translators: F16 phase 2: Settings checkbox; the old link-style form buttons for themes that show the new buttons wrongly */
+			"legacyBtn" => $state && isset($ac->text->legacyBtn) ? $ac->text->legacyBtn : esc_html__('Use links for the Next, Previous and Send buttons (older themes)','easy-form-builder'),
+			/* translators: F16 phase 2: help text under the legacy buttons checkbox */
+			"legacyBtnHelp" => $state && isset($ac->text->legacyBtnHelp) ? $ac->text->legacyBtnHelp : esc_html__('Forms now use real buttons, which work better with keyboards and screen readers and look the same. Turn this on only if your theme shows these buttons wrongly.','easy-form-builder'),
 			/* translators: F03 label of the password strength meter */
 			"tvPwStrength" => $state && isset($ac->text->tvPwStrength) ? $ac->text->tvPwStrength : esc_html__('Password strength','easy-form-builder'),
 			/* translators: F03 password strength level */

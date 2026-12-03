@@ -14,6 +14,10 @@ require_once __DIR__ . '/../includes/class-Emsfb-a11y.php';
 if (is_readable(__DIR__ . '/../includes/class-Emsfb-repeater.php')) require_once __DIR__ . '/../includes/class-Emsfb-repeater.php';
 if (is_readable(__DIR__ . '/../includes/class-Emsfb-choices.php')) { require_once __DIR__ . '/../includes/class-Emsfb-stock.php'; require_once __DIR__ . '/../includes/class-Emsfb-choices.php'; }
 $GLOBALS['efb_test_rtl'] = getenv('EFB_TEST_RTL') === '1';
+// F16 phase 2: EFB_TEST_LEGACY_BTN=1 draws Next, Previous and Send as the old links (setting legacy_link_buttons).
+if (!function_exists('get_setting_Emsfb')) { function get_setting_Emsfb($m = '') { return (object) array('legacy_link_buttons' => getenv('EFB_TEST_LEGACY_BTN') === '1' ? '1' : '0'); } }
+if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
+require_once __DIR__ . '/../includes/a11y-functions-efb.php';
 $in = json_decode(stream_get_contents(STDIN), true);
 $TX = array('tfnapca' => 'Not available', 'thisFeatureAvailableFreePlusPro' => 'Free Plus', 'updateUrbrowser' => 'Update', 'nothingSelected' => 'Nothing selected');
 $out = array();

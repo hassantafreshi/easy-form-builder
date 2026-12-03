@@ -9734,6 +9734,11 @@ function send_data_efb() {
   }
 }
 
+/* F16 phase 2 (H): the field types that can show a floating label, as Formbuilder::FLOAT_TYPES_EFB. */
+const efbFloatTypesEfb = ['text', 'email', 'url', 'password', 'number', 'tel', 'firstName', 'lastName', 'postalcode', 'address_line'];
+function efbFloatLabelEfb(row) {
+  return !!row && row.label_position === 'float' && efbFloatTypesEfb.includes(row.type) && String(row.hflabel) !== '1' && !(row.icon_input && String(row.icon_input).trim() !== '');
+}
 function get_position_col_el(dataId, state) {
   const indx = valj_efb.findIndex(x => x.dataId == dataId);
   let el_parent = document.querySelector(`section[id="${valj_efb[indx].id_}"]`) || document.getElementById(valj_efb[indx].id_) || "null";
@@ -9807,12 +9812,14 @@ function get_position_col_el(dataId, state) {
       input_col = `col-md-5`;
       break;
   }
-  if (valj_efb[indx].label_position == "up") {
+  if (valj_efb[indx].label_position == "up" || valj_efb[indx].label_position == "float") {
     label_col = `col-md-12`;
     input_col = `col-md-12`;
-    if (state == true) {
-    }
+    // F16 phase 2 (H): a floating label (text-like fields; the same rule as Formbuilder::float_label_efb).
+    if (efbFloatLabelEfb(valj_efb[indx])) parent_row = 'efb-float';
+    if (state == true && el_parent != "null") el_parent.classList.toggle('efb-float', parent_row === 'efb-float');
   } else {
+    if (state == true && el_parent != "null") el_parent.classList.remove('efb-float');
     parent_row = 'row';
     if (state == true) {
     }
