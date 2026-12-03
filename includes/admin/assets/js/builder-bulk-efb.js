@@ -25,13 +25,43 @@
   /** Types that are never a "field" of a selection. */
   var NOT_FIELD = ['form', 'step', 'option', 'r_matrix'];
   /** Types with no answer: required does not apply. */
-  var NO_ANSWER = ['html', 'heading', 'link', 'divider', 'space', 'section', 'pdate', 'ardate', 'booking', 'steps', 'image', 'paragraph', 'hidden'];
+  var NO_ANSWER = ['html', 'heading', 'link', 'divider', 'space', 'section', 'booking', 'steps', 'image', 'paragraph', 'hidden'];
   /** Keys never kept in a saved favourite (secrets and notification targets of this site). */
   var SECRET_KEY = /(secret|token|api_?key|apikey|chat_id|admin_phone|admin_numbers|password|passwd|webhook|smsnoti|^noti$|email_to)/i;
   /** Field types that belong to a payment form: never part of a favourite. */
   var PAY_TYPE = /^(stripe|paypal|persiaPay|payRadio|payCheckbox|paySelect|payMultiselect|chlRadio|chlCheckBox|prcfld|payment|pay_[a-z0-9_]+)$/;
+  /** The fixed fields of a login / register form (admin-efb.js EFB_AUTH_FIELDS_EFB; the canvas has no delete for them). */
+  var AUTH_FALLBACK = { login: ['emaillogin', 'passwordlogin'], register: ['usernameRegisterEFB', 'passwordRegisterEFB', 'emailRegisterEFB'] };
+  /** The name / address group keys (name-address-builder-efb.js KEYS): a copy that is not a whole group drops them. */
+  var NA_KEY = /^(cmp_grp|cmp_kind|cmp_role|name_[a-z_]+|addr_[a-z_]+)$/;
+  /** {id}, {field:id} and {id.part}: the calc grammar (calc-efb.js ref) and the smart tags. Ids as the server allows them. */
+  var REF_RE = /\{(field:)?([A-Za-z0-9_-]{1,40})(?:\.([A-Za-z0-9_-]{1,40}))?\}/g;
+  /** Keys of a row that hold the id of another row (besides parent, group, rows_from, value, cmp_grp, addr_copy_from). */
+  var ID_KEY = /(_field|_field_id|_target)$/;
+  /** Keys of a logic rule that never hold a field id. */
+  var RULE_SKIP = { id: 1, type: 1, operator: 1, logic: 1 };
 
   function isOpt(r) { return !!r && OPTION_TYPES.indexOf(r.type) !== -1; }
+  /** A payment field: the fixed types, ttlprc, every gateway of the core payment registry (efb_var.pay: gateways and
+   *  field_types, the catalogue's slugs too, so a gateway whose add-on is off counts) and any row with gateway keys. */
+  function isPay(r) {
+    if (!r || typeof r !== 'object') return false;
+    var t = String(r.type || '');
+    if (PAY_TYPE.test(t) || t === 'ttlprc') return true;
+    var g = typeof globalThis !== 'undefined' ? globalThis : root;
+    var p = g && g.efb_var && g.efb_var.pay;
+    if (p && p.gateways && Object.prototype.hasOwnProperty.call(p.gateways, t)) return true;
+    if (p && Array.isArray(p.field_types) && p.field_types.indexOf(t) !== -1) return true;
+    return Object.keys(r).some(function (k) { return /^pgw_/.test(k); });
+  }
+  /** The ids a login / register form cannot lose. */
+  function protectedIds(list) {
+    var t = list && list[0] ? String(list[0].type || '') : '';
+    var m = AUTH_FALLBACK;
+    try { if (typeof EFB_AUTH_FIELDS_EFB === 'object' && EFB_AUTH_FIELDS_EFB) m = EFB_AUTH_FIELDS_EFB; } catch (e) { /* not the builder */ } // eslint-disable-line no-undef
+    return Array.isArray(m[t]) ? m[t].slice() : [];
+  }
+  function stripNa(r) { Object.keys(r).forEach(function (k) { if (NA_KEY.test(k)) delete r[k]; }); return r; }
   function isField(r) { return !!r && typeof r === 'object' && NOT_FIELD.indexOf(r.type) === -1; }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   function idOf(list, key) {
@@ -71,7 +101,10 @@
   function removeRows(list, ids) {
     list = clone(list);
     var drop = {};
-    withChildren(list, ids).forEach(function (id) { drop[id] = 1; });
+    // The login / register fields stay (P2 review B5): the canvas has no delete for them and the save refuses without them.
+    var fixed = protectedIds(list);
+    var kept = [];
+    withChildren(list, ids).forEach(function (id) { if (fixed.indexOf(id) !== -1) kept.push(id); else drop[id] = 1; });
     var out = list.filter(function (r, i) { return i === 0 || !(r && (drop[r.id_] || (r.parent && drop[r.parent]))); });
     out.forEach(function (r, i) { if (i > 0 && r && r.rows_from && drop[r.rows_from]) r.rows_from = ''; });
     var r0 = out[0] || {};
@@ -84,7 +117,7 @@
       var had = list.some(function (r, i) { return i > 0 && r && drop[r.id_] && /^(stripe|paypal|persiaPay)$/.test(r.type); });
       if (had) r0.type = 'form';
     }
-    return { list: renumber(out), removed: Object.keys(drop) };
+    return { list: renumber(out), removed: Object.keys(drop), kept: kept };
   }
 
   /** Copies of fields right after each one (options and group fields with new ids). nid() makes an id. */
@@ -98,24 +131,12 @@
       if (i < 1) return;
       var src = list[i];
       var block = [src].concat(src.type === 'repeater' ? list.filter(function (x) { return isField(x) && x.group === src.id_; }) : []);
-      var map = {};
-      block.forEach(function (b) { map[b.id_] = nid(); });
-      var copies = [];
-      block.forEach(function (b) {
-        var c = clone(b);
-        c.id_ = map[b.id_]; c.dataId = c.id_ + '-id';
-        if (b === src) c.name = (b.name || '') + (copyWord ? ' - ' + copyWord : '');
-        if (c.group && map[c.group]) c.group = map[c.group];
-        if (c.cmp_grp) { delete c.cmp_grp; delete c.cmp_role; }
-        copies.push(c);
-        list.forEach(function (o) {
-          if (o && isOpt(o) && o.parent === b.id_) {
-            var oc = clone(o); var oid = nid();
-            oc.id_ = oid; oc.dataId = oid + '-id'; if (oc.id_op !== undefined) oc.id_op = oid; oc.parent = c.id_;
-            copies.push(oc);
-          }
-        });
-      });
+      var withOpts = [];
+      block.forEach(function (b) { withOpts.push(b); list.forEach(function (o) { if (o && isOpt(o) && o.parent === b.id_) withOpts.push(o); }); });
+      // One remap for the block: a calculation inside a copied group reads the copy's own fields (B2).
+      var copies = copyRows(withOpts, nid, list, true).rows;
+      copies.forEach(function (c) { if (!isOpt(c)) stripNa(c); }); // a copied part is a plain field, as the single duplicate makes it (B10)
+      copies[0].name = (src.name || '') + (copyWord ? ' - ' + copyWord : '');
       var last = i;
       for (var k = i + 1; k < list.length; k++) { var x = list[k]; if (x && isField(x) && x.group === src.id_) last = k; else if (x && !isOpt(x)) break; }
       Array.prototype.splice.apply(list, [last + 1, 0].concat(copies));
@@ -131,6 +152,12 @@
     var all = withChildren(list, ids);
     var set = {}; all.forEach(function (id) { set[id] = 1; });
     var moving = list.filter(function (r, i) { return i > 0 && isField(r) && set[r.id_]; });
+    // A field of a repeater moved without its group leaves the group (P2 review B1): the group stays in its step.
+    moving.forEach(function (r) {
+      if (!r.group || set[r.group]) return;
+      var g = list.find(function (x, i) { return i > 0 && x && x.id_ === r.group; });
+      if (!g || Number(g.step) !== step) r.group = '';
+    });
     var rest = list.filter(function (r, i) { return i === 0 || !(isField(r) && set[r.id_]); });
     var at = rest.findIndex(function (r, i) { return i > 0 && r && r.type === 'step' && Number(r.step) > step; });
     if (at === -1) {
@@ -180,6 +207,81 @@
     return out;
   }
 
+  /* ---- copies: the one id remap (P2 review B2, B3, B12-B15, B17) ---- */
+
+  /** {id} / {field:id} / {id.part} in a text, through map (old id → new id); a part that is a copied id follows too. */
+  function remapText(s, map) {
+    return String(s).replace(REF_RE, function (m, f, id, part) {
+      if (!map[id]) return m;
+      return '{' + (f || '') + map[id] + (part !== undefined ? '.' + (map[part] || part) : '') + '}';
+    });
+  }
+  /** The ids a text names with {…} (the id and a part that is an id). */
+  function textRefs(s, isId) {
+    var out = [];
+    String(s).replace(REF_RE, function (m, f, id, part) { if (isId(id)) out.push(id); if (part !== undefined && isId(part)) out.push(part); return m; });
+    return out;
+  }
+  /** Every field / option id a logic rule uses: string values that are an id, and {…} references inside strings
+   *  (a "calculate" action's formula). isId(s) says whether s is an id of the form. */
+  function ruleRefs(rule, isId) {
+    var out = [];
+    (function walk(v, k) {
+      if (typeof v === 'string') { if (isId(v)) out.push(v); textRefs(v, isId).forEach(function (x) { out.push(x); }); return; }
+      if (Array.isArray(v)) { v.forEach(function (x) { walk(x, k); }); return; }
+      if (v && typeof v === 'object') Object.keys(v).forEach(function (key) { if (!RULE_SKIP[key]) walk(v[key], key); });
+    })(rule, '');
+    return out;
+  }
+  /** A copy of a rule with its ids (whole strings and {…} references) through map. */
+  function remapRule(rule, map) {
+    return (function walk(v) {
+      if (typeof v === 'string') return map[v] ? map[v] : remapText(v, map);
+      if (Array.isArray(v)) return v.map(walk);
+      if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (key) { o[key] = RULE_SKIP[key] ? v[key] : walk(v[key]); }); return o; }
+      return v;
+    })(rule);
+  }
+  /**
+   * Copies of rows with new ids, every reference between them remapped: id_, dataId, id_op, parent, group, rows_from,
+   * value (an id or a list of ids, or {…} smart tags), formula ({id}, {field:id}, {id.part}), the name / address group
+   * key (cmp_grp: the id of the group's first part, so each copy is its own group) and addr_copy_from, and keys that end
+   * in _field / _target. Each row gets its own id, so options that shared an id_ stay apart (B17).
+   *   dest      the form the copies go into: a reference to a row outside the copies is kept when dest has that row
+   *   keepGroup a group outside the copies is kept (a duplicate in the same form) instead of cleared (an insert)
+   * Returns {rows, map}.
+   */
+  function copyRows(src, nid, dest, keepGroup) {
+    var rows = clone(src), map = {}, own = [];
+    rows.forEach(function (r, i) {
+      own[i] = nid();
+      if (r.id_ !== undefined && map[r.id_] === undefined) map[r.id_] = own[i];
+      if (isOpt(r) && r.id_op !== undefined && map[r.id_op] === undefined) map[r.id_op] = own[i];
+    });
+    var have = {}, haveGrp = {};
+    (dest || []).forEach(function (x, i) { if (i > 0 && x && x.id_ !== undefined) have[x.id_] = 1; if (i > 0 && x && x.cmp_grp) haveGrp[x.cmp_grp] = 1; });
+    var grp = {};
+    rows.forEach(function (r, i) { if (typeof r.cmp_grp === 'string' && r.cmp_grp && !grp[r.cmp_grp]) grp[r.cmp_grp] = map[r.cmp_grp] || own[i]; });
+    var outside = function (v) { return have[v] ? v : ''; };
+    rows.forEach(function (r, i) {
+      r.id_ = own[i]; r.dataId = r.id_ + '-id';
+      if (r.id_op !== undefined) r.id_op = r.id_;
+      if (r.parent && map[r.parent]) r.parent = map[r.parent];
+      if (r.group) r.group = map[r.group] || (keepGroup ? outside(r.group) : '');
+      if (r.rows_from) r.rows_from = map[r.rows_from] || outside(r.rows_from);
+      if (r.cmp_grp) r.cmp_grp = grp[r.cmp_grp];
+      if (r.addr_copy_from) {
+        var cf = grp[r.addr_copy_from] || map[r.addr_copy_from] || (haveGrp[r.addr_copy_from] ? r.addr_copy_from : '');
+        if (cf) r.addr_copy_from = cf; else delete r.addr_copy_from;
+      }
+      if (typeof r.formula === 'string') r.formula = remapText(r.formula, map);
+      if (typeof r.value === 'string') r.value = map[r.value] || remapText(r.value, map);
+      else if (Array.isArray(r.value)) r.value = r.value.map(function (v) { return typeof v === 'string' && map[v] ? map[v] : v; });
+      Object.keys(r).forEach(function (k) { if (ID_KEY.test(k) && typeof r[k] === 'string' && map[r[k]]) r[k] = map[r[k]]; });
+    });
+    return { rows: rows, map: map };
+  }
+
   /**
    * A group of fields as a favourite ("My fields", F15 §17.2): the rows of the fields and their options (no form row,
    * no step), without secret-like keys, notification flags or payment fields, and the logic rules that only use these
@@ -195,17 +297,20 @@
       var mine = (isField(r) && set[r.id_]) || (isOpt(r) && set[r.parent]);
       if (!mine) return;
       var owner = isOpt(r) ? list.find(function (x) { return x && x.id_ === r.parent; }) : r;
-      if (owner && PAY_TYPE.test(String(owner.type))) { if (!isOpt(r)) skipped.push(r.id_); return; }
+      if (owner && isPay(owner)) { if (!isOpt(r)) skipped.push(r.id_); return; }
       rows.push(scrub(clone(r)));
     });
-    var keep = {}; rows.forEach(function (r) { keep[r.id_] = 1; });
+    var keep = {}; rows.forEach(function (r) { keep[r.id_] = 1; if (r.id_op !== undefined) keep[r.id_op] = 1; });
+    var known = {}; list.forEach(function (x, i) { if (i > 0 && x && x.type !== 'step' && x.id_ !== undefined) { known[x.id_] = 1; if (x.id_op !== undefined) known[x.id_op] = 1; } });
+    var isId = function (s) { return Object.prototype.hasOwnProperty.call(known, s); };
     var rules = [];
     var lr = list[0] && Array.isArray(list[0].logic_rules) ? list[0].logic_rules : [];
     lr.forEach(function (rule) {
-      var j; try { j = JSON.stringify(rule); } catch (e) { return; }
+      if (!rule || typeof rule !== 'object') return;
       // A rule that shows, hides or jumps to a step belongs to the form it was made in.
-      if (Array.isArray(rule && rule.actions) && rule.actions.some(function (a) { return a && /_step$/.test(String(a.type)); })) return;
-      var found = (j.match(/"[a-z0-9]{6,12}"/g) || []).map(function (s) { return s.slice(1, -1); }).filter(function (s) { return idOf(list, s) || list.some(function (x) { return x && x.id_ === s; }); });
+      if (Array.isArray(rule.actions) && rule.actions.some(function (a) { return a && /_step$/.test(String(a.type)); })) return;
+      // Its ids, any id syntax (AutoPilot's qty, unit_price), a calculate formula's {id} too (B14, B15).
+      var found = ruleRefs(rule, isId);
       if (found.length && found.every(function (s) { return keep[s]; })) rules.push(clone(rule));
     });
     return { rows: rows, rules: rules, skipped: skipped };
@@ -223,22 +328,13 @@
    */
   function favInsert(list, fav, step, nid) {
     list = clone(list);
-    var rows = clone(fav && Array.isArray(fav.rows) ? fav.rows : []).filter(function (r) { return r && typeof r === 'object' && r.type && !PAY_TYPE.test(String(r.type)) && NOT_FIELD.slice(0, 2).indexOf(r.type) === -1; });
-    var map = {};
-    rows.forEach(function (r) { if (r.id_ !== undefined) map[r.id_] = nid(); });
-    rows.forEach(function (r) {
-      scrub(r);
-      var old = r.id_;
-      r.id_ = map[old]; r.dataId = r.id_ + '-id';
-      if (r.id_op !== undefined) r.id_op = r.id_;
-      if (r.parent && map[r.parent]) r.parent = map[r.parent];
-      if (r.group) r.group = map[r.group] || '';
-      if (r.rows_from) r.rows_from = map[r.rows_from] || '';
-      if (typeof r.formula === 'string') r.formula = r.formula.replace(/\{([a-z0-9]{6,12})\}/g, function (m, id) { return map[id] ? '{' + map[id] + '}' : m; });
-      if (typeof r.value === 'string' && map[r.value]) r.value = map[r.value];
-      else if (Array.isArray(r.value)) r.value = r.value.map(function (v) { return map[v] || v; });
-      r.step = Number(step) || 1;
-    });
+    var src = (fav && Array.isArray(fav.rows) ? fav.rows : []).filter(function (r) { return r && typeof r === 'object' && r.type && NOT_FIELD.slice(0, 2).indexOf(r.type) === -1; });
+    // Payment fields never go in (a favourite saved before 1.0.1 may hold a gateway field or ttlprc), nor their options.
+    var payIds = {}; src.forEach(function (r) { if (!isOpt(r) && isPay(r)) payIds[r.id_] = 1; });
+    src = src.filter(function (r) { return !(isOpt(r) ? payIds[r.parent] : payIds[r.id_]); });
+    var cp = copyRows(src.map(function (r) { return scrub(clone(r)); }), nid, list, false);
+    var rows = cp.rows, map = cp.map;
+    rows.forEach(function (r) { r.step = Number(step) || 1; });
     var fields = rows.filter(function (r) { return !isOpt(r); });
     var opts = rows.filter(isOpt);
     var stepNo = Number(step) || 1;
@@ -247,8 +343,7 @@
     Array.prototype.splice.apply(list, [at, 0].concat(fields));
     Array.prototype.push.apply(list, opts);
     var rules = (fav && Array.isArray(fav.rules) ? clone(fav.rules) : []).map(function (rule) {
-      var j = JSON.stringify(rule).replace(/"([a-z0-9]{6,12})"/g, function (m, id) { return map[id] ? '"' + map[id] + '"' : m; });
-      var nr = JSON.parse(j);
+      var nr = remapRule(rule, map);
       if (nr && typeof nr === 'object' && nr.id !== undefined) nr.id = 'r' + nid();
       return nr;
     });
@@ -270,7 +365,7 @@
   var pure = {
     NOTE_MAX: NOTE_MAX, renumber: renumber, withChildren: withChildren, removeRows: removeRows, duplicateRows: duplicateRows,
     moveRows: moveRows, setKey: setKey, canRequire: canRequire, logicRefs: logicRefs, favPack: favPack, favInsert: favInsert,
-    composeNote: composeNote, isField: isField,
+    composeNote: composeNote, isField: isField, copyRows: copyRows, remapRule: remapRule, ruleRefs: ruleRefs, isPay: isPay, protectedIds: protectedIds,
   };
   if (typeof document === 'undefined' || typeof window === 'undefined') return pure;
 
@@ -301,6 +396,8 @@
   /* ------------------------------------------------------------------ 1: version note */
 
   var note = '';
+  var noteFor = null; // the form the note was written for (B6: it never goes to another form opened in the same page)
+  function curForm() { try { return typeof form_ID_emsFormBuilder !== 'undefined' ? String(form_ID_emsFormBuilder) : ''; } catch (e) { return ''; } } // eslint-disable-line no-undef
   function wrapSaveMeta() {
     var orig = W.efbSaveMetaEfb;
     if (typeof orig !== 'function' || orig.efbBulk) return;
@@ -313,7 +410,7 @@
     W.efbSaveMetaEfb = f;
   }
   /** The note the next save keeps with its version (AutoPilot may set it too); '' clears it. */
-  W.efbSetVersionNoteEfb = function (text) { note = composeNote(text, ''); paintNoteBtn(); return note; };
+  W.efbSetVersionNoteEfb = function (text) { note = composeNote(text, ''); noteFor = curForm(); paintNoteBtn(); return note; };
   W.efbVersionNoteEfb = function () { return note; };
   document.addEventListener('efb:form-saved', function () { if (note) { note = ''; paintNoteBtn(); } });
 
@@ -341,7 +438,7 @@
       el('div', { class: 'efb d-flex justify-content-between gap-2 mt-1' }, [el('small', { id: 'efbVerNoteHelp', class: 'efb text-muted', text: T('verNoteHelp', 'Optional. It is kept with the version your next save makes, and shown in Versions.') }), count]),
     ]);
     var dlg;
-    var keep = function () { note = composeNote(ta.value, ''); paintNoteBtn(); };
+    var keep = function () { note = composeNote(ta.value, ''); noteFor = curForm(); paintNoteBtn(); };
     var foot = [
       el('button', { type: 'button', class: 'efb btn btn-outline-secondary efb-pd-btn', text: T('verNoteKeep', 'Keep for the next save'), onclick: function () { keep(); dlg.close(); if (note) say(T('verNoteKept', 'The note will be saved with the next version.')); } }),
       el('button', { type: 'button', class: 'efb btn btn-primary efb-pd-btn', text: T('verNoteSave', 'Save now with this note'), onclick: function () { keep(); dlg.close(); if (typeof saveFormEfb === 'function') saveFormEfb(1); /* eslint-disable-line no-undef */ } }),
@@ -391,7 +488,7 @@
       if (!r) return;
       var info = typeInfo(r.type);
       var label = String(r.name || r.value || '').replace(/\s+/g, ' ').trim() || info.name;
-      var sig = r.type + '|' + label + '|' + (Number(r.required) === 1 ? 1 : 0);
+      var sig = r.type + '|' + label + '|' + (Number(r.required) === 1 ? 1 : 0) + '|' + String(list[0] && list[0].type);
       var row = s.querySelector(':scope > .efb-cmp-row');
       if (row && row.dataset.sig === sig) return;
       if (row) row.remove();
@@ -403,7 +500,8 @@
         el('span', { class: 'efb efb-cmp-acts' }, [
           cbtn('bi-gear-wide-connected', T('edit', 'Edit'), label, function () { if (typeof W.show_setting_window_efb === 'function') W.show_setting_window_efb(r.dataId); }),
           cbtn('bi-clipboard-plus', T('duplicate', 'Duplicate'), label, function () { if (typeof W.show_duplicate_fun === 'function') W.show_duplicate_fun(r.id_, r.name || ''); }),
-          cbtn('bi-trash text-danger', T('delete', 'Delete'), label, function () { var l = rows() || []; if (typeof W.show_delete_window_efb === 'function') W.show_delete_window_efb(r.dataId, l.indexOf(r)); }),
+          // A login / register form keeps its fixed fields: no delete, as on the canvas (B5).
+          protectedIds(list).indexOf(r.id_) === -1 ? cbtn('bi-trash text-danger', T('delete', 'Delete'), label, function () { var l = rows() || []; if (typeof W.show_delete_window_efb === 'function') W.show_delete_window_efb(r.dataId, l.indexOf(r)); }) : null,
         ]),
       ]);
       s.insertBefore(row, s.firstChild);
@@ -433,12 +531,22 @@
   function ids() { return sel.map(function (d) { return d.replace(/-id$/, ''); }); }
   function paintSel() {
     var set = {}; sel.forEach(function (d) { set[d] = 1; });
+    var any = sel.length > 0;
+    if (any) selText();
     sections().forEach(function (s) {
       var on = !!set[s.dataset.id];
       s.classList.toggle('efb-ms-sel', on);
       if (on) s.setAttribute('data-efb-ms', '1'); else s.removeAttribute('data-efb-ms');
+      // The selected state for screen readers (B11): the section's name stays "Edit field: X", its description says "Selected".
+      var d = (s.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) { return x && x !== 'efbMsSelTxt'; });
+      if (on) d.push('efbMsSelTxt');
+      if (d.length) s.setAttribute('aria-describedby', d.join(' ')); else s.removeAttribute('aria-describedby');
     });
     paintBar();
+  }
+  function selText() {
+    if (document.getElementById('efbMsSelTxt')) return;
+    document.body.appendChild(el('span', { id: 'efbMsSelTxt', class: 'efb visually-hidden', text: T('msSelected', 'Selected') }));
   }
   /** Drops picks whose field left the form (the canvas may still be drawing: the state decides). */
   function prune() {
@@ -488,7 +596,7 @@
     if (!s) return;
     var mod = e.shiftKey || e.ctrlKey || e.metaKey;
     if (!mod && !selectMode) { if (sel.length && e.type === 'click') clearSel(true); return; }
-    if (e.target.closest && e.target.closest('.btn-edit-holder, .BtnSideEfb, [id^="dupElEFb-"], [id^="deleteElEFb-"]')) return;
+    if (e.target.closest && e.target.closest('.btn-edit-holder, .BtnSideEfb, .efb-cmp-acts, [id^="dupElEFb-"], [id^="deleteElEFb-"]')) return;
     e.preventDefault();
     e.stopPropagation();
     if (e.stopImmediatePropagation) e.stopImmediatePropagation();
@@ -542,6 +650,8 @@
       valj_efb = res.list; // eslint-disable-line no-undef
       try { amount_el_efb = res.list.filter(function (r, i) { return i > 0 && r && !isOpt(r); }).length; } catch (e) { /* not the builder */ } // eslint-disable-line no-undef
       try { step_el_efb = Number(res.list[0].steps) || 1; } catch (e) { /* not the builder */ } // eslint-disable-line no-undef
+      // The saved form type follows row 0, as the single delete and undo keep it (B9).
+      try { if (res.list[0] && res.list[0].type) form_type_emsFormBuilder = res.list[0].type; } catch (e) { /* not the builder */ } // eslint-disable-line no-undef
       try { sessionStorage.setItem('valj_efb', JSON.stringify(res.list)); } catch (e) { /* storage blocked */ }
       if (typeof W.sideMenuEfb === 'function' && document.querySelector('#sideBoxEfb.show')) { try { W.sideMenuEfb(0); } catch (e) { /* closed */ } }
       try { activeEl_efb = 0; } catch (e) { /* not the builder */ } // eslint-disable-line no-undef
@@ -573,16 +683,27 @@
     d.textContent = t;
     return d.outerHTML;
   }
+  /** The fixed login / register fields among the picked ones (they stay), as a sentence; '' when none. */
+  function keptText(list) {
+    var fixed = protectedIds(rows() || []);
+    var n = list.filter(function (id) { return fixed.indexOf(id) !== -1; }).length;
+    return n ? label('msKeptAuth', '%s fields stay: a login or sign-up form needs them.', n) : '';
+  }
   function askDelete() {
     var p = P();
-    var list = ids();
-    if (!p || !list.length) return;
+    var all = ids();
+    if (!p || !all.length) return;
+    var fixed = protectedIds(rows() || []);
+    var list = all.filter(function (id) { return fixed.indexOf(id) === -1; });
+    var kept = keptText(all);
+    if (!list.length) { say(kept); if (typeof W.alert_message_efb === 'function') W.alert_message_efb('', kept, 5, 'info'); return; }
     var refs = logicRefs(rows() || [], list);
     var names = list.map(function (id) { var r = (rows() || []).find(function (x) { return x && x.id_ === id; }); return r ? (r.name || r.type) : id; });
     var body = el('div', null, [
       el('p', { class: 'efb mb-2', text: label('msDeleteQ', 'Delete %s fields? You can undo it.', list.length) }),
       el('ul', { class: 'efb efb-bulk-names' }, names.slice(0, 12).map(function (n) { return el('li', null, [el('bdi', { text: n })]); }).concat(names.length > 12 ? [el('li', { text: '…' })] : [])),
       refs.length ? el('p', { class: 'efb alert alert-warning py-2 mb-0 efb-bulk-refs', role: 'note', text: refsText(refs) }) : null,
+      kept ? el('p', { class: 'efb alert alert-info py-2 mt-2 mb-0 efb-bulk-kept', role: 'note', text: kept }) : null,
     ]);
     var dlg;
     dlg = p.dialog({ id: 'efbBulkDelDlg', title: T('msDelete', 'Delete fields'), body: body, foot: [
@@ -602,7 +723,12 @@
         r.list.forEach(function () {});
         if (l.some(function (x) { return x && x.type === 'maps' && r.removed.indexOf(x.id_) !== -1; })) { var m = document.getElementById('maps'); if (m) m.draggable = true; var mb = document.getElementById('maps_b'); if (mb) mb.classList.remove('disabled'); }
         return { list: r.list, ids: r.removed };
-      }).then(function () { sel = []; paintSel(); say(label('msDeleted', '%s fields deleted.', n)); });
+      }).then(function () {
+        var fixed = protectedIds(rows() || []);
+        var gone = list.filter(function (id) { return fixed.indexOf(id) === -1; }).length;
+        var kept = keptText(list);
+        sel = []; paintSel(); say(label('msDeleted', '%s fields deleted.', gone) + (kept ? ' ' + kept : ''));
+      });
     } else if (kind === 'dup') {
       out = apply(label('hBulkDup', 'Duplicate %s fields', n), function (l) { return duplicateRows(l, list, nid, T('copy', 'copy')); })
         .then(function (res) { if (res && res.ids) { sel = res.ids.map(function (i) { return i + '-id'; }); paintSel(); } say(label('msDuplicated', '%s fields duplicated.', n)); });
@@ -619,8 +745,11 @@
       }).then(function () { paintSel(); say(label(on ? 'msRequired' : 'msOptional', on ? '%s fields are now required.' : '%s fields are now optional.', n - skipped) + (skipped ? ' ' + label('msSkipped', '%s had nothing to fill in and were left as they were.', skipped) : '')); });
     } else if (kind === 'width') {
       var w = String(arg);
-      out = apply(String(T('hBulkWidth', 'Set the width of %1$s fields to %2$s')).replace('%1$s', num(n)).replace('%2$s', w + '%'), function (l) { return setKey(l, list, 'size', w); })
-        .then(function () { paintSel(); say(String(T('msWidth', 'Width set to %s.')).replace('%s', w + '%')); });
+      // In the Mobile view the width is the phone width (mobile_size), as the field's own control sets it (B8).
+      var mob = false;
+      try { mob = typeof currentViewEfb !== 'undefined' && currentViewEfb === 'mobile' && (typeof W.efbHasMobileProAccessEfb !== 'function' || W.efbHasMobileProAccessEfb()); } catch (e) { mob = false; } // eslint-disable-line no-undef
+      out = apply(String(T('hBulkWidth', 'Set the width of %1$s fields to %2$s')).replace('%1$s', num(n)).replace('%2$s', w + '%'), function (l) { return setKey(l, list, mob ? 'mobile_size' : 'size', w); })
+        .then(function () { paintSel(); say(String(mob ? T('msWidthMobile', 'Width on phones set to %s.') : T('msWidth', 'Width set to %s.')).replace('%s', w + '%')); });
     }
     return out || Promise.resolve(false);
   }
@@ -718,6 +847,7 @@
   function onBuilt() {
     if (!builderOn()) return;
     wrapSaveMeta();
+    if (note && noteFor !== null && noteFor !== curForm()) { note = ''; noteFor = null; }
     mountNoteBtn();
     mountViewBtns();
     mountFavTab();

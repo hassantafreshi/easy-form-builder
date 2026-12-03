@@ -516,6 +516,8 @@ class Frontend {
 		foreach ( Registry::slugs() as $slug ) $g[ $slug ] = Registry::public_info( $slug );
 		return array(
 			'gateways' => $g,
+			// P2 review B16: every gateway field type, the catalogue's too (an add-on that is off), for "My fields".
+			'field_types' => array_values( array_unique( array_merge( Registry::slugs(), array_values( Registry::addons() ) ) ) ),
 			'plan_ok'  => Service::plan_ok(),
 			'mobile'   => self::mobile_ok(),
 			'settings' => admin_url( 'admin.php?page=Emsfb_payments&tab=gateways' ),
