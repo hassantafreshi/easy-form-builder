@@ -4104,6 +4104,8 @@ public function check_nonce_permission_efb($request) {
 								$validated_items = array_values(array_filter((array) $validated_items, function ($item) {
 									return is_array($item) && (!isset($item['type']) || !is_string($item['type']) || strpos($item['type'], 'pay') === false);
 								}));
+								// P24: the follow-up skips the gate (the place was taken), so the unlocked identity is added here.
+								if (class_exists('\\Emsfb\\Form_Access')) $validated_items = \Emsfb\Form_Access::entry_rows($validated_items, (int) $form_id);
 								if ($payment_gateway == "persiaPay") $validated_items[] = $result;
 								if ($payment_gateway == "paypal") {
 									// error_log('[EFB][PayPal][SUBMIT] Merge data: saved_payment_count=' . (is_array($saved_payment_content) ? count($saved_payment_content) : 0) . ', filtered_submit_count=' . (is_array($filtered) ? count($filtered) : 0) . ', validated_count=' . (is_array($validated_items) ? count($validated_items) : 0));

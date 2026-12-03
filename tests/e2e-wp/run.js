@@ -2191,6 +2191,11 @@ require('./scenario-pay-steps.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT });
  * Discount codes screen and the payments CSV, with axe and fa_IR / ar 375 px screenshots: tests/e2e-wp/scenario-pay-a.js. */
 require('./scenario-pay-a.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT });
 
+/* P2-PAY-B (PAY00 §26): recurring payments with the test gateway: the builder's section, today vs each renewal, renewal,
+ * failed, duplicate and provider-cancel webhooks, the admin history and Cancel, access_id on a locked payment form, axe and
+ * fa_IR / ar 375 px screenshots: tests/e2e-wp/scenario-pay-b.js. */
+require('./scenario-pay-b.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, builderReady, canvasDrawn, closePanel });
+
 /* The core changes the AI builder plugin needs (AI-1, AI-4, AI-8): the builder's payment panel and Settings at 375 px
  * (fa_IR, ar) and en 1280, a draft in the forms list and on the page, efb:form-saved with the save warnings, an imported
  * form without the keys the builder draws with, drawn and saved (ai-bare), the field settings panel whole on a desktop
