@@ -1381,6 +1381,8 @@ class efbFunction {
 
     protected static $cached_settings = null;
     protected static $cached_lang = null;
+    /** L10N-1: set (to the language) while \Emsfb\L10n_Overrides::defaults() builds the default phrases, without the site's changes. */
+    public static $l10n_defaults_efb = false;
 
     public function invalidate_settings_cache($old, $new, $option = '') {
         self::$req_cache = [];
@@ -1515,7 +1517,9 @@ class efbFunction {
             static::$cached_settings = get_setting_Emsfb();
             static::$cached_lang = $this->detect_current_lang_slug();
         }
-	$ac = $this->normalize_text_settings_compat(static::$cached_settings);
+	// L10N-1: once the saved phrases are only the changes, the old compatibility code is not used.
+	$efb_dflt = self::$l10n_defaults_efb;
+	$ac = $efb_dflt !== false || (class_exists('\\Emsfb\\L10n_Overrides') && \Emsfb\L10n_Overrides::migrated()) ? static::$cached_settings : $this->normalize_text_settings_compat(static::$cached_settings);
 	static::$cached_settings = $ac;
         $efb_lang = static::$cached_lang;
         $efb_needX    = ($inp === 1);
@@ -1547,7 +1551,7 @@ class efbFunction {
         // add-on files, so it needs no signature.
         $efb_locale    = function_exists('determine_locale') ? determine_locale() : $efb_lang;
         $efb_addon_sig = is_array($inp) ? 'subset' : emsfb_addon_i18n_signature_efb();
-        $efb_ck_final = "langfinal:" . EMSFB_PLUGIN_VERSION . ":$efb_lang:$efb_locale:$efb_addon_sig:$efb_ver:$efb_subset:$page_request";
+        $efb_ck_final = "langfinal:" . EMSFB_PLUGIN_VERSION . ":$efb_lang:$efb_locale:$efb_addon_sig:$efb_ver:$efb_subset:$page_request" . ($efb_dflt !== false ? ':dflt:' . $efb_dflt : '');
 
         if (isset(self::$req_cache[$efb_ck_final])) {
             return self::$req_cache[$efb_ck_final];
@@ -1559,7 +1563,7 @@ class efbFunction {
         }
 
 		$ac= get_setting_Emsfb();
-		$state= $ac!=='null' && isset($ac->text) && gettype($ac->text)!='string' ? true : false ;
+		$state= $efb_dflt === false && $ac!=='null' && isset($ac->text) && gettype($ac->text)!='string' ? true : false ;
 		$s= 'easy-form-builder';
 		$lang = [
 
@@ -2274,6 +2278,28 @@ class efbFunction {
 			"translateDiscount" => $state && isset($ac->text->translateDiscount) ? $ac->text->translateDiscount : esc_html__('If your language translation is not available yet, translate it and get a %3$s lifetime discount! Contribute via the %1$sWordPress.org translation portal%2$s.','easy-form-builder'),
 			"discountOff" => $state && isset($ac->text->discountOff) ? $ac->text->discountOff : esc_html__('OFF','easy-form-builder'),
 			"translateLocal" => $state && isset($ac->text->translateLocal) ? $ac->text->translateLocal : esc_html__('You can translate Easy Form Builder into your preferred language by translating the following sentences. WARNING: If your WordPress site is multilingual, do not change the values below.','easy-form-builder'),
+			/* translators: Settings › Localization: a note above the list of phrases */
+			"l10nSaved" => $state && isset($ac->text->l10nSaved) ? $ac->text->l10nSaved : esc_html__('Only the phrases you change are saved. The others follow the plugin\'s updates and your site\'s language.','easy-form-builder'),
+			/* translators: Settings › Localization: the search box of the list of phrases (placeholder and name) */
+			"l10nSearch" => $state && isset($ac->text->l10nSearch) ? $ac->text->l10nSearch : esc_html__('Search phrases','easy-form-builder'),
+			/* translators: Settings › Localization: %1$s is how many phrases the search shows, %2$s how many there are */
+			"l10nShown" => $state && isset($ac->text->l10nShown) ? $ac->text->l10nShown : esc_html__('%1$s of %2$s phrases','easy-form-builder'),
+			/* translators: Settings › Localization: %s is how many phrases the site changed */
+			"l10nChangedN" => $state && isset($ac->text->l10nChangedN) ? $ac->text->l10nChangedN : esc_html__('Changed: %s','easy-form-builder'),
+			/* translators: Settings › Localization: a check box that lists only the phrases the site changed */
+			"l10nChangedOnly" => $state && isset($ac->text->l10nChangedOnly) ? $ac->text->l10nChangedOnly : esc_html__('Show changed only','easy-form-builder'),
+			/* translators: Settings › Localization: a mark on a phrase whose text differs from the plugin\'s default */
+			"l10nChanged" => $state && isset($ac->text->l10nChanged) ? $ac->text->l10nChanged : esc_html__('Changed','easy-form-builder'),
+			/* translators: Settings › Localization: under a changed phrase; %s is the plugin\'s own text of it */
+			"l10nDefault" => $state && isset($ac->text->l10nDefault) ? $ac->text->l10nDefault : esc_html__('Default: %s','easy-form-builder'),
+			/* translators: Settings › Localization: a button that puts one phrase back to the plugin\'s default */
+			"l10nReset" => $state && isset($ac->text->l10nReset) ? $ac->text->l10nReset : esc_html__('Reset this phrase','easy-form-builder'),
+			/* translators: Settings › Localization: a button that puts every phrase back to the plugin\'s default */
+			"l10nResetAll" => $state && isset($ac->text->l10nResetAll) ? $ac->text->l10nResetAll : esc_html__('Reset all','easy-form-builder'),
+			/* translators: Settings › Localization: shown after Reset all */
+			"l10nResetDone" => $state && isset($ac->text->l10nResetDone) ? $ac->text->l10nResetDone : esc_html__('All phrases are back to their defaults. Select Save to keep this.','easy-form-builder'),
+			/* translators: Settings › Localization: the search found nothing */
+			"l10nNoMatch" => $state && isset($ac->text->l10nNoMatch) ? $ac->text->l10nNoMatch : esc_html__('No phrase matches your search.','easy-form-builder'),
 			"enterValidURL" => $state && isset($ac->text->enterValidURL) ? $ac->text->enterValidURL : esc_html__('Please enter a valid URL. Protocol is required (http://, https://)','easy-form-builder'),
 			"emailOrUsername" => $state && isset($ac->text->emailOrUsername) ? $ac->text->emailOrUsername : esc_html__('Email or Username','easy-form-builder'),
 			"contactusForm" => $state && isset($ac->text->contactusForm) ? $ac->text->contactusForm : esc_html__('Contact Us Form','easy-form-builder'),
@@ -10926,6 +10952,11 @@ public function addon_add_efb($value) {
 
 		if($st=='null' || !is_object($st)){
 			$st=get_setting_Emsfb();
+		}
+		// L10N-1: the saved phrases are moved while the row still says which version saved them.
+		if (class_exists('\\Emsfb\\L10n_Overrides') && !\Emsfb\L10n_Overrides::migrated()) {
+			\Emsfb\L10n_Overrides::maybe_migrate();
+			if (\Emsfb\L10n_Overrides::migrated()) $st = get_setting_Emsfb();
 		}
 		$previous_settings = is_object( $st ) ? wp_json_encode( $st ) : '';
 		$st = $this->normalize_addon_settings_efb($st);

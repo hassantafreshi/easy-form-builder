@@ -1456,7 +1456,8 @@ function fun_show_setting__emsFormBuilder() {
     }
     const f = (name) => {
       if (valueJson_ws_setting.hasOwnProperty(name)==true) { return valueJson_ws_setting[name] } else { return 'null' } }
-    if (valueJson_ws_setting.text) text = valueJson_ws_setting.text
+    // L10N-1: the stored phrases are only the changes; efb_var.text already holds them over the defaults, so the list
+    // keeps every phrase (it used to be replaced by the stored object, which was the whole set).
 
     activeCode = f('activeCode');
     sitekey = f(`siteKey`);
@@ -1521,7 +1522,9 @@ function fun_show_setting__emsFormBuilder() {
     act_local_efb= act_local_efb =='null'  || act_local_efb==false ? false :true
   }
 
-  Object.entries(text).forEach(([key, value]) => {
+  // L10N-1: the list with search, changed marks and reset (l10n-settings-efb.js); the plain list without it.
+  if (typeof efbL10nEfb === 'object' && efbL10nEfb) textList += efbL10nEfb.list(text);
+  else Object.entries(text).forEach(([key, value]) => {
     state = key == "easyFormBuilder" ? "d-none" : "d-block";
     // BUG-03 (301): a prefixed id (a bare phrase key collided with other ids); the key is in data-key.
     const locVal = String(value == null ? '' : value).replace(/"/g, '&quot;');
@@ -2036,6 +2039,8 @@ function fun_show_setting__emsFormBuilder() {
       }
     })
   }
+
+  if (typeof efbL10nEfb === 'object' && efbL10nEfb) efbL10nEfb.bind(document.getElementById('textList-efb'), text);
 
   efb_apply_setting_deeplink();
   efb_pay_moves_load_efb();
@@ -3780,7 +3785,9 @@ function fun_set_setting_emsFormBuilder(state_auto = 0, done) {
     // JSON.stringify handles line breaks; keep closing tags and URL slashes.
     const emailBtnBgColor = f('emailBtnBgColor_emsFormBuilder') || '#202a8d';
     const emailBtnTextColor = f('emailBtnTextColor_emsFormBuilder') || '#ffffff';
-    let text = act_local_efb==true ? (typeof efb_local_text_efb === 'object' && efb_local_text_efb ? efb_local_text_efb : efb_var.text) :'';
+    const localText = typeof efb_local_text_efb === 'object' && efb_local_text_efb ? efb_local_text_efb : efb_var.text;
+    // L10N-1: only the phrases the admin changed (the others follow the plugin's updates).
+    let text = act_local_efb==true ? (typeof efbL10nEfb === 'object' && efbL10nEfb ? efbL10nEfb.changes(localText) : localText) :'';
     if(typeof text != 'object' && text!=''){
         noti_message_efb('Localization not found. It seems there may be a conflict with a plugin and Easy Form Builder. Please reach out to the Easy Form Builder support team for assistance', 'danger', 'content-efb');
       return false;

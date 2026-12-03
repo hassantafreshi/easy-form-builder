@@ -23,13 +23,13 @@ const t = (name, actual, expected) => {
 const js = fs.readFileSync(path.join(root, 'includes/admin/assets/js/list_form-efb.js'), 'utf8');
 
 /* ---- row 301 ---- */
-const loopStart = js.indexOf('  Object.entries(text).forEach(([key, value]) => {');
-const loopEnd = js.indexOf('  });', loopStart) + 5;
-t('the Localization list loop is found', loopStart > 0 && loopEnd > loopStart, true);
-const loop = js.slice(loopStart, loopEnd);
-const build = new Function('text', 'efb_var', 'let state; let textList = ""; ' + loop + '; return textList;');
-const html = build({ vrfWebOtp: 'Get the code by SMS', create: 'Create', easyFormBuilder: 'Easy Form Builder', forbiddenChr: 'x' }, { text: { localization: 'Localization' } });
-const tags = html.match(/<input [^>]*>/g) || [];
+// L10N-1: the list is drawn by l10n-settings-efb.js (efbL10nEfb.list()); list_form-efb.js calls it.
+const l10nJs = fs.readFileSync(path.join(root, 'includes/admin/assets/js/l10n-settings-efb.js'), 'utf8');
+t('the Localization list is drawn by efbL10nEfb.list()', js.includes('textList += efbL10nEfb.list(text);'), true);
+const build = (text, efbVar) => { const g = { efb_var: efbVar }; new Function('window', l10nJs)(g); return g.efbL10nEfb.list(text); };
+const phrases = { vrfWebOtp: 'Get the code by SMS', create: 'Create', easyFormBuilder: 'Easy Form Builder', forbiddenChr: 'x' };
+const html = build(phrases, { text: Object.assign({ localization: 'Localization' }, phrases), l10n: { o: {} } });
+const tags = (html.match(/<input [^>]*>/g) || []).filter((x) => /efbLoc_/.test(x));
 t('one input per phrase (forbiddenChr left out)', tags.length, 3);
 t('every input has exactly one id', tags.map((x) => (x.match(/\sid="/g) || []).length), [1, 1, 1]);
 t('the ids are prefixed (efbLoc_<key>), never the bare key', tags.map((x) => (x.match(/\sid="([^"]+)"/) || [])[1]), ['efbLoc_vrfWebOtp', 'efbLoc_create', 'efbLoc_easyFormBuilder']);

@@ -387,6 +387,8 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * Security: CAPTCHA secret keys, the activation code and the e-mail link key are stored encrypted in the database, and admin pages no longer receive them.
 * Fixed: On Persian sites the Pro price reads "۱٫۴ میلیون تومان" when the price from the server is not available.
 * New: Smart tags such as {field:id}, {entry:track} and {site:name} work in the global e-mail template (Settings › Email template), filled in for each entry like the form's own e-mail.
+* Changed: Settings › Localization saves only the phrases you change, so the others follow plugin updates and your site's language. The list marks changed phrases, shows each one's default, and has a search box, "Show changed only", "Reset this phrase" and "Reset all".
+* Fixed: Sites that saved the Localization list before keep only the phrases they really changed: reworded and newly translated phrases now show after an update.
 * Changed: Conditional Logic: a hidden field offers the conditions that suit its value (number, date or text), is marked "(hidden)" in the field list and is no longer offered as the target of an action. Update the Conditional Logic add-on.
 * Fixed: A price field that is read-only (its "disabled" setting) and computed by a Conditional Logic rule is now charged. Update the Conditional Logic add-on.
 * New: Discount codes for payment forms (Pro): percent or fixed amounts per currency, a minimum total, use limits and dates, managed under Payments › Discount codes. The visitor applies a code in the payment field and the server checks it again.

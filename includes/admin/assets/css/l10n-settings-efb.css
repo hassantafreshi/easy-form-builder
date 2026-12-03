@@ -1,0 +1,25 @@
+/* L10N-1: Settings › Localization (l10n-settings-efb.js). Logical properties: the same rules in RTL. */
+.efb-l10n-note { margin: 0 0 .5rem; font-size: .875rem; color: #50575e; }
+.efb-l10n-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-block-end: .25rem; }
+.efb-l10n-tools .efb-l10n-search { flex: 1 1 14rem; min-width: 0; max-width: 28rem; min-height: 2.5rem; }
+.efb-l10n-only { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-size: .875rem; cursor: pointer; }
+.efb-l10n-only input { margin: 0; }
+.efb.btn.efb-l10n-resetall, .efb.btn.efb-l10n-reset { min-height: 2.25rem; border: 1px solid #8c8f94; background: #fff; color: #1d2327; border-radius: .375rem; padding: .25rem .75rem; }
+.efb.btn.efb-l10n-resetall:not(:disabled):hover, .efb.btn.efb-l10n-reset:hover { border-color: #202a8d; color: #202a8d; }
+.efb-l10n-resetall:focus-visible, .efb-l10n-reset:focus-visible, .efb-l10n-search:focus-visible { outline: 2px solid #202a8d; outline-offset: 2px; }
+.efb-l10n-count, .efb-l10n-empty, .efb-l10n-done { margin: .25rem 0; font-size: .8125rem; color: #50575e; }
+.efb-l10n-done { color: #0a5c36; }
+.efb-l10n-rows { display: flex; flex-direction: column; gap: .5rem; }
+.efb-l10n-row { padding: .25rem 0; border-inline-start: 3px solid transparent; padding-inline-start: .5rem; }
+.efb-l10n-row .efb-l10n-input { width: 100%; max-width: 48rem; margin: 0; }
+.efb-l10n-meta { display: none; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin-block-start: .25rem; max-width: 48rem; }
+.efb-l10n-changed { border-inline-start-color: #202a8d; }
+.efb-l10n-changed .efb-l10n-meta { display: flex; }
+.efb-l10n-changed .efb-l10n-input { color: #1d2327 !important; }
+.efb-l10n-badge { display: inline-block; padding: .05rem .5rem; border-radius: 1rem; background: #e8eaf8; color: #202a8d; font-size: .75rem; font-weight: 600; }
+.efb-l10n-default { flex: 1 1 12rem; min-width: 0; font-size: .8125rem; color: #50575e; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+	#textList-efb { padding-inline: 0 !important; }
+	.efb-l10n-tools .efb-l10n-search { flex-basis: 100%; max-width: none; }
+	.efb-l10n-reset { flex: 1 0 100%; }
+}

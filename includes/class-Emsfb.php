@@ -616,6 +616,9 @@ class Emsfb {
             \Emsfb\Split::register();
         }
 
+        // L10N-1: Settings › Localization stores only the changed phrases (the move of a whole saved object, on init).
+        if ($this->require_plugin_file_efb('includes/class-Emsfb-l10n-overrides.php')) \Emsfb\L10n_Overrides::register();
+
         // F08: smart tags, hidden fields, answer piping and URL prefill (one resolver, server twin of
         // smart-tags-efb.js). Optional: every caller checks class_exists('\Emsfb\Smart_Tags').
         if ($this->require_plugin_file_efb('includes/class-Emsfb-smart-tags.php')) {
@@ -2611,8 +2614,9 @@ class Emsfb {
     }
 
     public static function get_locale_script_chars_efb() {
-        static $cache = null;
-        if ($cache !== null) return $cache;
+        static $by_locale = array(); // per language: a switch_to_locale() (L10N-1) gets its own
+        $loc_key = get_locale();
+        if (array_key_exists($loc_key, $by_locale)) return $by_locale[$loc_key];
 
         $lang_full  = strtok(get_locale(), '_');
         $lang_short = substr($lang_full, 0, 2);
@@ -2730,7 +2734,7 @@ class Emsfb {
 
         $lang = isset($map[$lang_full]) ? $lang_full : (isset($map[$lang_short]) ? $lang_short : null);
         if ($lang === null) {
-            $cache = false;
+            $by_locale[$loc_key] = false;
             return false;
         }
 
@@ -2751,8 +2755,8 @@ class Emsfb {
             }
         }
 
-        $cache = ['alpha' => $alpha, 'digits' => $digits];
-        return $cache;
+        $by_locale[$loc_key] = ['alpha' => $alpha, 'digits' => $digits];
+        return $by_locale[$loc_key];
     }
 
     /** UTF-8 bytes of a code point ('' if none). COMP-01: mb_chr() needs mbstring, polyfilled only from WP 7.1. */

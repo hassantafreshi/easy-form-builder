@@ -53,7 +53,7 @@ t('… and read back as they were (get_setting_Emsfb(), get_option())', $back, $
 t('… get_setting_Emsfb("raw") (what older code and add-ons decode) gives them in plain text', $st['raw_mode_plain'] === true);
 t('no copy at rest holds a secret in plain text (row, transient, option copy, options)', $st['plain_at_rest'] === array(), $st['plain_at_rest']);
 
-$v = $S('verify', 'efbx-sec05-token-' . str_repeat('t', 30), $M['secretKey']);
+$v = $S('verify', 'efbx-sec05-token-' . $rnd . str_repeat('t', 22), $M['secretKey']);
 t('reCAPTCHA still verifies: siteverify gets the secret in plain text, not the encrypted text', ($v['called'] ?? false) && ($v['secret_is_expected'] ?? false) && !($v['secret_encrypted'] ?? true) && ($v['ok'] ?? false), $v);
 
 // Admin screens: nothing of a secret, plain or encrypted.

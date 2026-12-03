@@ -92,3 +92,38 @@ expensive parts were repeated, not the translation itself:
    spawn per variant.
 
 Item 2 and 3 would remove roughly half of the 58 spawns.
+
+## Settings › Localization: only the changed phrases (L10N-1, phase 2)
+
+Up to 4.3.2 the Localization screen (`act_local_efb`) saved the whole phrase object in the settings row (`text`), in the
+language the screen was shown in. A phrase that an update reworded or newly translated then kept its old text on that
+site for good. Now:
+
+- **Stored:** `text` holds only the phrases that differ from the defaults (`\Emsfb\L10n_Overrides`,
+  `includes/class-Emsfb-l10n-overrides.php`). The save (`set_settings_Emsfb`) compares what the screen sends with the
+  defaults of the screen's language (`for_save()`), after undoing what the old save did to a phrase (`norm()`: the quote
+  stand-ins `̎ᐥ` / `ᐠ`, entities, tags, `%XX`, white space). Stored phrases of an add-on that is not active (not on the
+  screen) are kept. Nothing changed is `{}`; the switch off still stores `''`.
+- **Runtime:** `text_efb()` already took each phrase from `text` when set and the default otherwise, so a missing phrase
+  is the current default in the current language. `text_efb()` has a defaults-only mode
+  (`efbFunction::$l10n_defaults_efb`, its own cache key) that `L10n_Overrides::defaults($locale)` uses, with
+  `switch_to_locale()` for another language.
+- **Move (once, on `init` and before `setting_version_efb_update()` overwrites `efb_version`; option `emsfb_l10n_diff`):**
+  an entry is kept only when it differs from the current defaults in the site's language, English and each
+  administrator's profile language (the languages the old screen could have saved it in), and, for a row whose
+  `efb_version` is 4.3.2 or earlier, from the 4.3.1 / 4.3.2 defaults in `includes/data/l10n-legacy-defaults-efb.php`.
+  A row of an unknown version is compared with the current defaults only. The eleven phrases the old compatibility code
+  (`normalize_text_settings_compat()`) forced to their defaults are dropped; that code is not used after the move, so
+  those phrases can be changed now. Phrases of add-ons that are not active are kept (their defaults are unknown here).
+  A failed write is tried again after 10 minutes.
+- **Screen:** `includes/admin/assets/js/l10n-settings-efb.js` and `css/l10n-settings-efb.css`: a "Changed" mark, the
+  default under a changed phrase, "Reset this phrase", "Reset all", a search box (key, text or default) with a count,
+  "Show changed only". `efb_var.l10n.o` gives the defaults of the changed phrases. The save sends only the changes.
+- **When you reword a phrase:** run `php tests/core-i18n/l10n-legacy-snapshot.php` (it reads 4.3.1 and 4.3.2 from git
+  and writes the snapshot of their defaults that this version words differently). `tests/test-l10n-overrides.php` fails
+  until you do. Only the shapes `"key" => $state && isset($ac->text->key) ? … : __('…')` and `'key' => __('…')` in
+  `text_efb()` and `includes/phrases.php` are read; a phrase built another way (sprintf, a computed value) has no
+  snapshot entry and is compared with the current defaults only.
+- **Tests:** `tests/test-l10n-overrides.php` (pure), `tests/test-l10n-overrides-http.php` (the move, the runtime merge,
+  the save, the screen's data on the test site), `tests/test-l10n-settings-ui.js` (the screen in Chromium, 375 px RTL),
+  `tests/test-bug03-settings-list.js`.

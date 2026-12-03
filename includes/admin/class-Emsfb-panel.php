@@ -276,6 +276,8 @@ class Panel_edit  {
 				'check' => 0,
 				'rtl' => $rtl,
 				'text' => $lang,
+				// L10N-1: Settings › Localization: the defaults of the phrases this site changed (to mark and reset them).
+				'l10n' => class_exists('\\Emsfb\\L10n_Overrides') ? \Emsfb\L10n_Overrides::panel_data() : array('o' => (object) array()),
 				'siteName' => get_bloginfo('name'),
 				'siteUrl' => home_url(),
 				'adminEmail' => get_option('admin_email'),
@@ -438,6 +440,9 @@ class Panel_edit  {
 			if (class_exists('\\Emsfb\\Calendar')) \Emsfb\Calendar::enqueue_admin(false);
 			// F12: Settings › Captchas (the CAPTCHA services and spam protection without a CAPTCHA), before list_form-efb.js draws the tab.
 			wp_enqueue_script('efb-spam-settings-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/spam-settings-efb.js', array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/spam-settings-efb.js'), true);
+			// L10N-1: Settings › Localization (search, changed marks, reset), before list_form-efb.js draws the tab.
+			wp_enqueue_script('efb-l10n-settings-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/l10n-settings-efb.js', array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/l10n-settings-efb.js'), true);
+			wp_enqueue_style('efb-l10n-settings-css', EMSFB_PLUGIN_URL . 'includes/admin/assets/css/l10n-settings-efb.css', array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/l10n-settings-efb.css'));
 			wp_register_script('Emsfb-list_form-efb-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/list_form-efb.js', array('efb-main-js', 'efb-email-test-ui'),EMSFB_PLUGIN_VERSION, true);
 			wp_enqueue_script('Emsfb-list_form-efb-js');
 

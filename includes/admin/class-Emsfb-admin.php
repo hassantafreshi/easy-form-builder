@@ -2174,6 +2174,9 @@ class Admin {
                     if ($text_key === '' || !is_scalar($text_value)) continue;
                     $m[$key][$text_key] = sanitize_text_field((string) $text_value);
                 }
+                // L10N-1: only the phrases that differ from the defaults are stored (an update's new wording reaches the
+                // others), with the stored phrases of an add-on that is not active.
+                if (class_exists('\Emsfb\L10n_Overrides')) $m[$key] = \Emsfb\L10n_Overrides::for_save($m[$key], is_object($ac) && isset($ac->text) ? $ac->text : null);
             }else{
                 $m[$key] = sanitize_text_field($value);
             }
