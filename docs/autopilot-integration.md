@@ -2536,3 +2536,33 @@ Nothing here breaks an existing AutoPilot call. New things AutoPilot can read or
   opacity (step 5) that makes the text readable, or `null`.
 - **Accessibility check.** `EfbA11yCheck.audit(rows, opts)` and `EfbA11yCheck.fix(rows, issue)` are
   pure; AutoPilot can run `audit` on its draft and show the same plain-language list.
+
+## P2-FIX-W2-REST: review 2 (S13 to S28, S100) and the upgrade audit (U1, U4 to U7) (2026-12-03)
+
+Nothing here breaks an existing AutoPilot call. What changed for code that reads or calls these:
+
+- **Address "Same as" (S16).** The filter `efb_addr_finish_rows ( array $rows, array $fields, array $ignored )` gets
+  a third argument: the ids conditional logic hid. A callback with two parameters keeps working.
+- **PDF viewer hosts (S22).** Filter `efb_pdf_hosts ( string[] $hosts )`: the hosts a `pdfview` address may use
+  (home, site and upload base URL hosts by default). The builder reads the same list from `efb_var.pdf_hosts`.
+- **Timer start (S25).** `forms/access/start` answers `tl` (a signed start token). Send it back as `tl` with the
+  submit and with `forms/draft/save`; `forms/draft/load` returns it as `tl_token`. A submit with no start is stored
+  with the note "Start time unknown", never refused.
+- **Shared send limits (S26).** `Verification::send_limits( $channel, $fid, $sid, $dest_hash, $e164, $ip_key, $s = null, $new_dest = true, $count_shared = true )`: with false
+  the site's daily budget and the form and prefix caps are checked but not counted.
+- **Drafts (S21).** A `blanks` row is kept in a draft. Front-end hook: `window.EFBBlanks.restoreRow( row, formId )`
+  (fill-blanks 1.0.1) returns true when it put the answer back. New phrase key `draftRestoredSome` (`%s` = the
+  names of the fields to fill in again).
+- **Payment return on a locked form (S28).** The lock card carries `data-ret` (`efb_pay`, `efb_ps`, `efb_pc` only);
+  the unlock puts them back in the address.
+- **Secrets at rest (U1, U4, U5, S24, S100).** `\Emsfb\Setting_Secrets`: `OPTIONS` adds
+  `emsfb_telegram_bot_token`; `nested_out( $value )` / `nested_in()` for `emsfb_googlesheet_settings`
+  (`connections[*].private_key`); `stripeSKey`, `paypalSKey` and `payToken` are sealed once moved to `emsfb_pgw_*`;
+  `plaintext_mode()` (constant `EFB_SECRETS_PLAINTEXT` or option `emsfb_secrets_plaintext`, set by "Prepare to go
+  back", admin-post `efb_secrets_back`, undone by `efb_secrets_resume`); `code_grace_left()` (30 days for an unreadable
+  activation code); `restore_pro()` (cause `domain` and a code that validates here). The flag
+  `emsfb_secrets_at_rest` is now `2`. Add-ons read secrets through `get_setting_Emsfb()` or these helpers, never the
+  raw option. AutoPilot never writes these options.
+- **Older date pickers (U7).** `script_loader_tag` drops the add-ons' own jQuery copies (handles
+  `persiandatapicker-jq-efb`, `hijri-query3-4-1-jq-efb`); both pickers run on WordPress's jQuery.
+- **SMS without an admin phone (U6).** `\Emsfb\Email_Monitor::sms_phone_missing( $settings )`; notice id `sms_phone`.

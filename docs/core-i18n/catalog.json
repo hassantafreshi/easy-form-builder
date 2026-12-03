@@ -4,8 +4,8 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 5124,
-        "obsolete": 539
+        "active": 5125,
+        "obsolete": 540
     },
     "entries": [
         {
@@ -12876,6 +12876,7 @@
             "plural": null,
             "translators": "F06 picker",
             "files": [
+                "includes/class-Emsfb-formbuilder.php",
                 "includes/functions.php"
             ],
             "scope": [
@@ -24584,8 +24585,8 @@
                 "core"
             ],
             "first_seen": "4.3.2",
-            "status": "active",
-            "obsolete_since": null
+            "status": "obsolete",
+            "obsolete_since": "4.3.2"
         },
         {
             "msgid": "For example: I could not find the form email settings&hellip;",
@@ -35799,6 +35800,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Most of your saved answers were restored. Please fill in again: %s. Also enter files and passwords again.",
+            "context": null,
+            "plural": null,
+            "translators": "F11: banner after opening a resume link (or an offline restore) when some answers could not be shown again; %s: the names of those fields, as a list",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Move %1$s fields to step %2$s",
             "context": null,
             "plural": null,
@@ -40155,6 +40171,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Only a field users cannot change themselves, such as a number your site has already verified. Never billing_phone or another field of the profile or account page: anyone can type someone else's number there. The number must be in international form (+ and country code). Empty (the default): mobile fields never skip the code.",
+            "context": null,
+            "plural": null,
+            "translators": "F02 settings: help under the user meta field of the signed-in exemption (review 2 S14: a field users cannot edit)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },

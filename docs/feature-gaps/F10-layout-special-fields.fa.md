@@ -470,3 +470,12 @@ Checkpoint
 - `vis_mode` و `vis_roles` باید روی schema عمومی (`forms/{id}/schema`) و `entries.read` هم مثل رندر اعمال شوند: فیلدی که این بیننده نمی‌بیند در schema نمی‌آید و پاسخ `Cache-Control: private, no-store` می‌گیرد.
 - تغییر `vis_mode`/`vis_roles` یا روشن کردن `rich_text` در `security_changes` پیش‌نمایش گزارش می‌شود. گیت Pro نمایش بر اساس نقش با `efb_plan_at_least_efb('pro')` باشد.
 - برای دستیار بازدیدکننده: `section` بدون مقدار است (`assistant: "none"`)؛ `esign` در هر دو حالت `visitor_only` است؛ textarea غنی متن ساده می‌گیرد و سرور HTML را پاک می‌کند. دستیار مرور پیش از ارسال را دور نمی‌زند و دکمهٔ ارسال را خودش نمی‌زند.
+
+---
+
+### بازبینی موج ۲ (P2-FIX-W2-REST، ۲۰۲۶-۱۲-۰۳)
+رفتارهای تغییرکرده (جزئیات در BUGS-FOUND، بخش «P2 review 2: … بقیهٔ حوزه‌ها»):
+- **PDF (S22):** `pdf_src_efb()` میزبان‌های home، site و upload (`wp_get_upload_dir()`) را می‌پذیرد، با فیلتر `efb_pdf_hosts`، و هر نشانی پیوستی را که `attachment_url_to_postid()` بشناسد (رسانهٔ offload). سازنده همان فهرست را از `efb_var.pdf_hosts` می‌خواند.
+- **جای خالی، بازگردانی (S21):** پیش‌نویس ردیف `blanks` را نگه می‌دارد؛ core پیش از فیلدهای ساده `EFBBlanks.restoreRow(row, fid)` افزونه (fill-blanks 1.0.1) را صدا می‌زند که پاسخ‌ها را با `@efb!` در جعبه‌ها می‌گذارد. افزونهٔ قدیمی‌تر: فیلد در بنر «Please fill in again» نام برده می‌شود.
+- **جای خالی، نمایشگر پاسخ‌ها (S23):** `efb_fib_sentence_efb()` جمله را مثل افزونه می‌سازد (۲۰ جای خالی، نام تا ۶۰ نویسه)، پس جای خالی بی‌نام یا با نام بلند جابه‌جا نمی‌شود.
+- **امضا (B2):** دکمهٔ پاک کردن امضایی که بی `button_single_text` ساخته شده (API) متن ترجمه‌شدهٔ «Clear» را دارد.

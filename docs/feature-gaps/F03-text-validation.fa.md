@@ -511,3 +511,10 @@ if ($is_valid == 1 && is_array($validated_item) && class_exists('\Emsfb\Field_Ru
 - backfill یکتایی (`efb_unique_backfill_Emsfb`) باید از هوک مشترک `efb_form_saved` راه بیفتد، نه فقط از JS سازنده؛ وگرنه فیلد `unique` که API ساخته هرگز backfill نمی‌شود.
 - کلیدهای پولی در `manifest.features.field_rules.gated_keys` گزارش شوند (`unique`، `pattern_b64`، `email_domain_mode`، `pw_strength_min`). گیت سرور با `efb_plan_at_least_efb('free_plus')` انجام شود، نه `is_efb_pro(1)` (تعارض C3).
 - schema عمومی `pattern_b64` و `email_domains` را نشان نمی‌دهد. کدهای خطای `Field_Rules` (`unique`، `pattern`، `domain`، `mismatch`، `strength`، `words`) کدهای پایداری هستند که دستیار بازدیدکننده از `setValue`/`validate` دریافت می‌کند.
+
+---
+
+### بازبینی موج ۲ (P2-FIX-W2-REST، ۲۰۲۶-۱۲-۰۳)
+رفتارهای تغییرکرده (جزئیات در BUGS-FOUND، بخش «P2 review 2: … بقیهٔ حوزه‌ها»):
+- **راهنمای غلط املایی ایمیل (S19):** فقط از پایانهٔ نادرست (نه یک پایانهٔ واقعی)، نقطهٔ جاافتاده، یا غلط املایی دقیق نام یک ارائه‌دهندهٔ فهرست‌شده با همان پایانه؛ هیچ دامنهٔ واقعی (yahoo.co.in، mail.de، hotmail.ca، email.ir) تغییر داده نمی‌شود.
+- **یکتایی با «تا کردن» (S20):** تا پایان بازسازی هش‌ها، اسکن پشتیبان در حالت fold هر حرف کلید مقایسه را با `_` و بینشان `%` می‌جوید، پس پاسخ قدیمی با ي/ك، اعراب، کشیده یا رقم دیگر پیدا می‌شود؛ تصمیم نهایی همان مقایسهٔ کلید است.

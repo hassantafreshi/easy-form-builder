@@ -384,6 +384,22 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 
 = Unreleased =
 
+* Fixed: Going back to an older version and then updating again no longer turns Pro off; the plugin screens warn before an older version is installed, with a "Prepare to go back" button.
+* Fixed: The Telegram bot token, the Google Sheets private key, payment secret keys and settings from older versions are now stored encrypted too.
+* Fixed: With WP SMS chosen and no admin phone number set, sending a form no longer fails; the plugin screens say the phone number is missing.
+* Fixed: The older Persian and Hijri date pickers work together on one page.
+* Fixed: A timed form no longer refuses the answers when its start cookie is missing.
+* Fixed: "Same as" another address no longer blocks sending when conditional logic hides the target address.
+* Fixed: The e-mail typo hint no longer suggests changing correct addresses such as yahoo.co.in or mail.de.
+* Fixed: Deleting a form or an entry gives back exactly the shared stock places its entries took.
+* Fixed: A PDF from the site's own media library is shown when the media files are on another host (CDN).
+* Fixed: A saved draft brings back fill-in-the-blanks answers; the banner names any answer the visitor has to fill in again.
+* Fixed: The entries viewer shows fill-in-the-blanks answers in the right blanks.
+* Fixed: A payer coming back to a locked form sees the payment result after unlocking it.
+* Fixed: A solved CAPTCHA is kept when a code request fails for another reason; a reused check no longer expires early.
+* Fixed: Unique answers with "ignore letter forms" also find older Arabic and Persian answers right after the setting is changed.
+* Fixed: An unreadable activation code keeps Pro for 30 days only, with a notice of the days left.
+* Fixed: A signature's Clear button always has a label.
 * Fixed: A password, age or access-list lock now also applies when the page is opened from a payment return link.
 * Fixed: Kiosk mode: when the form starts again for the next person, the age question and the time limit start afresh too.
 * Fixed: A timed form keeps its deadline on the server; an answer sent without a recorded start asks the visitor to reload the page.
