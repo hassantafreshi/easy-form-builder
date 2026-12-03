@@ -60,6 +60,7 @@ module.exports = function (S) {
     pa('mock2', '1');
     ctl('mails', 'clear');
     try {
+      pa('coupon-del', 'SUMMER5'); // typed on the Discount codes screen below; left by an interrupted run
       pa('coupon', 'SAVE10', 'percent', '10');
       pa('coupon', 'ONCE', 'fixed', '5', '1');
       const F = pa('form', 'single', 'P2 coupon tax fee e2e');
@@ -262,6 +263,7 @@ module.exports = function (S) {
         }
       }
     } finally {
+      pa('coupon-del', 'SUMMER5', 'SAVE10', 'ONCE');
       pa('mock2', '0');
       f21('off');
     }

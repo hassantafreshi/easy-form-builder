@@ -14,6 +14,7 @@
  *   coupon <code> <percent|fixed> <value> [max_uses] [min]
  *                            a discount code (fixed: EUR), saved through Coupons::save()
  *   coupon-get <code>        the stored code (used, held)
+ *   coupon-del <code>...     delete these codes if they exist (the codes the scenario types on the screen)
  *   refund <payment id>      a full refund recorded through Service::record_external_refund()
  *
  * Every command prints one JSON document on its last line. Local test site only; no real keys.
@@ -89,6 +90,15 @@ switch ( $efb_pa_cmd ) {
 
 	case 'coupon-get':
 		efb_pa_out( \Emsfb\Payments\Coupons::find( isset( $efb_pa_rest[0] ) ? $efb_pa_rest[0] : '' ) );
+		break;
+
+	case 'coupon-del':
+		$gone = array();
+		foreach ( $efb_pa_rest as $code ) {
+			$old = \Emsfb\Payments\Coupons::find( $code );
+			if ( $old ) { \Emsfb\Payments\Coupons::delete( $old['id'] ); $gone[] = $code; }
+		}
+		efb_pa_out( array( 'deleted' => $gone ) );
 		break;
 
 	case 'refund':
