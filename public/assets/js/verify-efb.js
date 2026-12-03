@@ -392,8 +392,8 @@
     // captcha-efb.js hands a solved token to el._res (and nowhere else): it is re-armed for a later solve.
     const arm = () => { el._res = (t) => { arm(); c.cpTok = t || ''; if (t && cpProvider(el) !== 'question' && (c.state === 'idle' || c.state === 'error') && c.cpWait) send(c); }; };
     arm();
-    const before = c.err && c.err.parentNode === c.wrap ? c.err : null;
-    c.wrap.insertBefore(w, before);
+    // After the sentence that asks for it (read first), inside the code block.
+    if (c.err && c.err.parentNode) c.err.parentNode.insertBefore(w, c.err.nextSibling); else c.wrap.appendChild(w);
     try { if (!cap.render(el, 1)) cap.scan(); } catch (e) { /* the observer of captcha-efb.js draws it */ }
     return el;
   }

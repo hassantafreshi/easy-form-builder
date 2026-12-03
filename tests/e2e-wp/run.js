@@ -2234,6 +2234,10 @@ require('./scenario-p2-fields.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, ope
 /* Phase 2, batch P2-FIX-W1: the fixes of the review of the wave-1 code (R7–R26): tests/e2e-wp/scenario-p2-fixw1.js. */
 require('./scenario-p2-fixw1.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT });
 
+/* Phase 2, batch P2-VERIFY-ADDR: F02 CAPTCHA before a code, verified column, signed-in exemption; F17 my location,
+ * same as previous address, {name:}: tests/e2e-wp/scenario-p2-verify-addr.js. */
+require('./scenario-p2-verify-addr.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm });
+
 /* ---------------------------------------------------------------------------------------------
  * main
  * ------------------------------------------------------------------------------------------- */

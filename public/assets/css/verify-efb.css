@@ -34,3 +34,7 @@ input.efb-vrf-done { border-color: #198754 !important; }
   .efb-vrf-coderow { flex-direction: column; }
   .efb-vrf-check { width: 100%; }
 }
+/* F02 phase 2: the copy of the form's CAPTCHA inside the code block (the form's own is on a later step). */
+.efb.efb-captcha-inline { margin: .5rem 0 0; padding: .5rem; border: 1px dashed #c3c8e6; border-radius: .5rem; max-width: 100%; }
+.efb.efb-captcha-inline:focus { outline: 2px solid #202a8d; outline-offset: 2px; }
+.efb.efb-captcha-inline .efb-captcha { margin: 0 !important; max-width: 100%; }

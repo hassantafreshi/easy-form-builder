@@ -87,7 +87,29 @@ Returns `['ok' => bool, 'code' => string, 'provider' => string, 'score' => float
 
 Args: `provider`, `request_id` / `idempotency_key` (a UUID; a network retry with the same id is not a replay), `kind`
 (`v2`: the checkbox of a v3 form with the fallback), `action`, `low_score` (`block` default outside forms, `soft` = ok
-with `spam` true), `settings` (tests).
+with `spam` true), `settings` (tests), `form_id` and `sid` (the submit's, for `efb_captcha_pre_verify`).
+
+#### One solve for a code request and the submit (F02 phase 2)
+
+Every service's token is single use (the services' own rule, and core's `first_use` replay check), so the same
+token can never pay for both an F02 code request (`verify/send`) and the form's final submit. Core therefore checks
+the CAPTCHA of a code request for every provider (before any SMS or e-mail is sent) and gives back a **pass**: a
+signed, 20-minute proof (`efbvp1.<body>.<hmac>`, bound to the form and the visitor's session; filters
+`efb_verify_captcha_pass_ttl`, `efb_verify_captcha_pass_sends`, `efb_verify_require_captcha`). The pass covers up to
+three more code requests and the final submit **once**, through the filter `efb_captcha_pre_verify`, which
+`verify_captcha()` asks first (an array answer is used, still through `efb_captcha_verify_result`; `null` = ask the
+service).
+
+| Provider | Kind | Token reusable? | Code request sends | Final submit sends |
+|---|---|---|---|---|
+| reCAPTCHA v2 checkbox | widget | no (siteverify answers `timeout-or-duplicate`) | the widget's token (or its copy in the code block) | the pass |
+| reCAPTCHA v2 invisible | invisible | no | a token from `execute()` | a fresh token |
+| reCAPTCHA v3 | invisible | no; the action is checked (`efb_otp` / `efb_submit`) | a token for `efb_otp` | a fresh token for `efb_submit` |
+| hCaptcha | widget | no (`already-seen-response`) | the widget's token | the pass |
+| Cloudflare Turnstile | widget | no (`timeout-or-duplicate`; `idempotency_key` only for a network retry) | the widget's token | the pass |
+| Friendly Captcha | widget | no (v2 `response_timeout_or_duplicate`) | the solution | the pass |
+| ALTCHA (add-on) | endpoint | no (core's replay check) | the solution | the pass |
+| Question CAPTCHA (add-on) | endpoint | no (core's replay check) | the answer | the pass |
 
 The request is a POST with a timeout of 8 seconds and no redirects, only to the service's own verify host; the remote
 IP is never sent. The official test keys of the services pass (their dummy hostname is not checked).
@@ -217,6 +239,7 @@ window.EFBCaptcha.provider('my_id', {
 | `efb_captcha_providers` | filter `($list)` | the registered list (remove one on a site) |
 | `efb_captcha_active_for_form` | filter `($provider, $args)` | the provider protecting a form |
 | `efb_captcha_verify_result` | filter `($result, $context, $args)` | change the answer for a context |
+| `efb_captcha_pre_verify` | filter `(null, $token, $context, $args)` | answer before the service is asked (core: the F02 pass at the submit) |
 | `efb_captcha_failed` | action `($context, $provider, $code)` | count refusals (rate limits, logs without tokens) |
 | `efb_captcha_check_hostname` | filter `($check, $provider)` | false for a site served on several domains |
 | `efb_reply_rate_limits` | filter `(['ip' => [600, 10], 'track' => [3600, 30]])` | the reply box's limits (D3) |
