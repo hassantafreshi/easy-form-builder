@@ -3577,6 +3577,7 @@ public function check_nonce_permission_efb($request) {
 						if ($rpt_at_efb) $this->unique_pending_efb[$rpt_uk_efb]['f'] = $rpt_at_efb['field_id'];
 					}
 				}
+				if (!empty($this->gate_s0) && class_exists('\\Emsfb\\Form_Access')) $validated_items = \Emsfb\Form_Access::entry_rows($validated_items, $this->gate_fid); // P24: access_id
 				$this->value = $this->efb_encode_rows_for_storage_efb($validated_items);
 				$this->gate_items = $validated_items; // F11: the normalized e-mail for lim_email
 				// F05: the capacities of the chosen choices are taken in insert_message_db() (\Emsfb\Stock, atomic).
@@ -5100,6 +5101,10 @@ public function check_nonce_permission_efb($request) {
 		}
 		if ((int) $msg_id > 0 && !empty($this->pay_create_efb) && $this->gate_claims) {
 			\Emsfb\Form_Gate::hold_save((int) $msg_id, $this->gate_fid, $this->gate_claims);
+		}
+		if ((int) $msg_id > 0) { // phase 2: the places to give back on a delete (A2), the time limit ends (A9)
+			\Emsfb\Form_Gate::ledger_save((int) $msg_id, $this->gate_claims);
+			if (class_exists('\\Emsfb\\Form_Access')) \Emsfb\Form_Access::after_insert($this->gate_fid);
 		}
 	}
 
@@ -7253,7 +7258,7 @@ public function check_nonce_permission_efb($request) {
 	}
 
 	private function get_conditional_confirmation_result($form_fields_array, $submitted_values) {
-		if (empty($form_fields_array[0]['confirmation_rules']) || !is_array($form_fields_array[0]['confirmation_rules'])) return null;
+		if (empty($form_fields_array[0]['confirmation_rules']) || !is_array($form_fields_array[0]['confirmation_rules'])) return apply_filters('efb_submit_confirmation', null, $form_fields_array, $submitted_values); // A8: end_rules
 		$values = $this->efb_conditional_values_map($form_fields_array, $submitted_values);
 		foreach ($this->efb_conditional_sorted_rules($form_fields_array[0]['confirmation_rules']) as $rule) {
 			if (!$this->efb_evaluate_conditional_group($rule['conditions'] ?? [], $values)) continue;

@@ -67,3 +67,58 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 	.efb-draft-link { flex-direction: column; }
 	.efb-draft-link .btn { min-block-size: 44px; }
 }
+
+/* Phase 2 / F22: the lock screen (password, age, access list), the landing screen, the welcome line, the time
+ * limit and kiosk mode. The cards look like the gate cards of F11 (same radius and spacing); logical properties
+ * only (RTL), 44 px touch targets, no fixed widths (375 px without sideways scroll). */
+.efb-acc-card, .efb-land-card {
+	max-inline-size: 32rem;
+	margin-inline: auto;
+	border: 1px solid rgba(0, 0, 0, .12);
+	border-radius: 12px;
+	background: #fff;
+	color: #1f2937;
+	box-sizing: border-box;
+	overflow-wrap: anywhere;
+}
+.efb-acc-card .efb-gate-icon, .efb-land-card .efb-gate-icon { color: var(--efb-primary, #202a8d); }
+.efb-acc-card .efb-acc-title { color: #111827; }
+.efb-acc-card .efb-acc-text, .efb-land-card .efb-land-text { color: #374151; white-space: pre-line; }
+.efb-acc-card .efb-acc-input { min-block-size: 44px; font-size: 1rem; }
+.efb-acc-card .efb-acc-input[aria-invalid="true"] { border-color: #b42318; }
+.efb-acc-card .efb-acc-err { color: #b42318 !important; font-weight: 600; }
+.efb-acc-card .efb-acc-btn, .efb-land-card .efb-land-start, .efb-acc-leave, .efb-kiosk-next .btn, .efb-kiosk-idle .btn { min-block-size: 44px; min-inline-size: 44px; }
+.efb-acc-card .efb-acc-btns .efb-acc-btn { flex: 1 1 10rem; }
+.efb-acc-card .efb-acc-forgot summary { cursor: pointer; min-block-size: 44px; display: flex; align-items: center; color: #1d4ed8; text-decoration: underline; }
+.efb-acc-card .efb-acc-forgot p { color: #374151; }
+.efb-acc-card .efb-acc-note { color: #4b5563 !important; }
+.efb-acc-card :focus-visible, .efb-land-card :focus-visible, .efb-acc-welcome :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.efb-acc-inert { opacity: .45; pointer-events: none; user-select: none; }
+.efb-acc-welcome { border-radius: 8px; background: #eef2ff; color: #1e1b4b; }
+.efb-acc-welcome .efb-acc-leave { color: #1d4ed8; }
+.efb-acc-locked { background-color: #f3f4f6 !important; }
+.efb-timer {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 5;
+	border-radius: 8px;
+	background: #f8fafc;
+	border: 1px solid #cbd5e1;
+	color: #0f172a;
+	font-variant-numeric: tabular-nums;
+}
+.efb-timer .efb-timer-v { font-weight: 700; font-size: 1.15rem; min-inline-size: 4ch; text-align: center; }
+.efb-timer.efb-timer-low { background: #fef2f2; border-color: #b42318; color: #7f1d1d; }
+.efb-kiosk-idle {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1rem;
+	background: rgba(15, 23, 42, .6);
+}
+.efb-kiosk-idle-box { background: #fff; color: #111827; border-radius: 12px; max-inline-size: 28rem; inline-size: 100%; }
+.efb-rd-count { color: #374151; }
+@media (prefers-reduced-motion: reduce) { .efb-timer { transition: none; } }

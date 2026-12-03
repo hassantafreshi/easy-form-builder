@@ -37,6 +37,7 @@ class Form_Gate {
 		'lim_total', 'lim_user', 'lim_ip', 'lim_cookie', 'lim_email', 'lim_period', 'lim_email_field', 'lim_show_left',
 		'lim_full_msg', 'lim_user_msg', 'sched_open', 'sched_close', 'sched_grace', 'sched_pending_msg', 'sched_closed_msg',
 		'allowed_roles', 'custom_css', 'draft_on', 'draft_days', 'partial_on', 'partial_days', 'partial_consent', 'partial_need_contact',
+		'sched_weekly', 'sched_weekly_msg',
 	);
 
 	const PERIODS = array('ever', 'day', 'week', 'month', 'year');
@@ -48,6 +49,8 @@ class Form_Gate {
 		'full'    => 'efb_form_full',
 		'limited' => 'efb_limit_reached',
 		'role'    => 'efb_role_denied',
+		'hours'   => 'efb_form_outside_hours',
+		'locked'  => 'efb_access_required',
 	);
 
 	/** Plan of each part (spec "سطح نسخه"; the owner may change it with the filter efb_f11_plan). */
@@ -153,6 +156,7 @@ class Form_Gate {
 			case 'lim_user_msg':
 			case 'sched_pending_msg':
 			case 'sched_closed_msg':
+			case 'sched_weekly_msg':
 				$t = is_scalar($v) ? (function_exists('sanitize_text_field') ? sanitize_text_field((string) $v) : trim(preg_replace('/<[^>]*>/', '', (string) $v))) : '';
 				return function_exists('mb_substr') ? mb_substr($t, 0, 300) : substr($t, 0, 300);
 			case 'sched_open':
@@ -177,8 +181,73 @@ class Form_Gate {
 				return self::sanitize_roles($v);
 			case 'custom_css':
 				return Form_Css::sanitize_stored($v);
+			case 'sched_weekly':
+				return self::weekly_encode(self::weekly_parse($v));
 		}
 		return null;
+	}
+
+	/* ------------------------------------------------------------ weekly hours (phase 2, A1) */
+
+	/**
+	 * 'DAYS@HH:MM-HH:MM;…' (days 0 = Sunday … 6 = Saturday, like date('w')) → [[days[], start min, end min], …].
+	 * An end before its start crosses midnight; 24:00 is the end of the day. At most 14 windows; bad ones are dropped.
+	 */
+	public static function weekly_parse($v) {
+		if (!is_string($v) || $v === '' || strlen($v) > 400) return array();
+		$out = array();
+		foreach (explode(';', self::weekly_digits($v)) as $part) {
+			if (count($out) >= 14 || !preg_match('/^\s*([0-6]{1,7})@(\d{2}):(\d{2})-(\d{2}):(\d{2})\s*$/', $part, $m)) continue;
+			$a = (int) $m[2] * 60 + (int) $m[3];
+			$b = (int) $m[4] * 60 + (int) $m[5];
+			if ((int) $m[3] > 59 || (int) $m[5] > 59 || $a >= 1440 || $b > 1440 || $a === $b) continue;
+			$days = array_values(array_unique(array_map('intval', str_split($m[1]))));
+			sort($days);
+			$out[] = array($days, $a, $b);
+		}
+		return $out;
+	}
+
+	private static function weekly_digits($v) {
+		return preg_replace_callback('/[۰-۹٠-٩]/u', function ($m) { return self::digits($m[0]); }, $v);
+	}
+
+	public static function weekly_encode(array $w) {
+		$hm = function ($n) { return sprintf('%02d:%02d', intdiv($n, 60), $n % 60); };
+		return implode(';', array_map(function ($x) use ($hm) { return implode('', $x[0]) . '@' . $hm($x[1]) . '-' . $hm($x[2]); }, $w));
+	}
+
+	/** Whether the form is inside one of its weekly windows at $ts (site time). */
+	public static function weekly_open(array $w, $ts) {
+		if (!$w) return true;
+		$l = (new \DateTimeImmutable('@' . (int) $ts))->setTimezone(self::tz());
+		$dow = (int) $l->format('w');
+		$min = (int) $l->format('G') * 60 + (int) $l->format('i');
+		foreach ($w as $x) {
+			list($days, $a, $b) = $x;
+			if ($a < $b) { if (in_array($dow, $days, true) && $min >= $a && $min < $b) return true; continue; }
+			if (in_array($dow, $days, true) && $min >= $a) return true;
+			if (in_array(($dow + 6) % 7, $days, true) && $min < $b) return true;
+		}
+		return false;
+	}
+
+	/** The next opening after $ts (unix), searched 8 days ahead; null when none. */
+	public static function weekly_next(array $w, $ts) {
+		if (!$w) return null;
+		$l = (new \DateTimeImmutable('@' . (int) $ts))->setTimezone(self::tz())->setTime(0, 0);
+		$best = null;
+		for ($k = 0; $k <= 8; $k++) {
+			$day = $l->modify('+' . $k . ' day');
+			$dow = (int) $day->format('w');
+			foreach ($w as $x) {
+				if (!in_array($dow, $x[0], true)) continue;
+				$at = $day->setTime(intdiv($x[1], 60), $x[1] % 60)->getTimestamp();
+				if ($at > $ts && ($best === null || $at < $best)) $best = $at;
+			}
+			if ($best !== null) break;
+		}
+		return $best;
 	}
 
 	/** Comma list of existing role slugs. */
@@ -234,6 +303,8 @@ class Form_Gate {
 			'partial_days' => $num('partial_days', 1, 365) ?: 30,
 			'partial_consent' => $g('partial_consent') === 'notice' ? 'notice' : 'checkbox',
 			'partial_need_contact' => $g('partial_need_contact') !== '0',
+			'weekly'     => self::weekly_parse($g('sched_weekly')),
+			'weekly_msg' => $g('sched_weekly_msg'),
 		);
 	}
 
@@ -267,7 +338,7 @@ class Form_Gate {
 
 	/** Whether row 0 holds anything this class enforces. */
 	public static function has_rules(array $cfg) {
-		return $cfg['total'] > 0 || $cfg['open'] !== null || $cfg['close'] !== null || ($cfg['members_only'] && $cfg['roles']) || self::person_dims($cfg);
+		return $cfg['total'] > 0 || $cfg['open'] !== null || $cfg['close'] !== null || ($cfg['members_only'] && $cfg['roles']) || self::person_dims($cfg) || !empty($cfg['weekly']);
 	}
 
 	/* ------------------------------------------------------------ time */
@@ -489,12 +560,25 @@ class Form_Gate {
 			$in_grace = $cfg['grace'] > 0 && $t0 !== null && (int) $t0 < $cfg['close'] && $now < $cfg['close'] + $cfg['grace'] * 60;
 			if (!$in_grace) return self::with_state($out, 'closed');
 		}
+		if ($cfg['weekly'] && !self::weekly_open($cfg['weekly'], $now)) {
+			// Phase 2 (A1): outside the weekly hours. sched_grace keeps a session that started inside the window.
+			$t0 = isset($ctx['t0']) ? $ctx['t0'] : null;
+			$in_grace = $cfg['grace'] > 0 && $t0 !== null && self::weekly_open($cfg['weekly'], (int) $t0) && self::weekly_open($cfg['weekly'], $now - $cfg['grace'] * 60);
+			if (!$in_grace) {
+				$out['next'] = $out['opens_at'] = self::weekly_next($cfg['weekly'], $now);
+				return self::with_state($out, 'hours');
+			}
+		}
 		if ($cfg['close'] !== null) $out['next'] = $cfg['close'];
 		if ($cfg['total'] > 0) {
 			$used = self::total_used($ctx['fid']);
 			$out['used'] = $used;
 			$out['left'] = max(0, $cfg['total'] - $used);
 			if ($used >= $cfg['total']) return self::with_state($out, 'full');
+		}
+		// Phase 2 (P24): a lock (password, age, access list) this visitor has not opened yet.
+		if ((!isset($ctx['access']) || $ctx['access']) && class_exists('\\Emsfb\\Form_Access') && Form_Access::locked($s0, $ctx['fid'])) {
+			return self::with_state($out, 'locked');
 		}
 		$slot = self::period_slot($cfg['period'], (new \DateTimeImmutable('@' . $now)));
 		foreach (self::person_dims($cfg) as $dim) {
@@ -531,7 +615,7 @@ class Form_Gate {
 
 	public static function error(array $st, array $cfg) {
 		$data = array('status' => 403, 'state' => $st['state']);
-		$re = $st['state'] === 'pending' ? $st['opens_at'] : ($st['state'] === 'limited' ? $st['until'] : null);
+		$re = in_array($st['state'], array('pending', 'hours'), true) ? $st['opens_at'] : ($st['state'] === 'limited' ? $st['until'] : null);
 		if ($re) $data['reopen_at'] = (int) $re;
 		return new \WP_Error($st['code'], self::message($st, $cfg), $data);
 	}
@@ -546,6 +630,9 @@ class Form_Gate {
 			'schedPendingM'    => 'This form opens on %s.',
 			'schedClosedM'     => 'This form closed on %s and no longer accepts answers.',
 			'roleDeniedM'      => 'Your account does not have access to this form.',
+			'schedHoursM'      => 'This form is open at set hours. It opens again on %s.',
+			'schedHoursNoneM'  => 'This form is closed right now.',
+			'accReqM'          => 'Please unlock this form to continue.',
 		);
 		$fn = function_exists('get_efbFunction') ? get_efbFunction() : null;
 		$got = ($fn && method_exists($fn, 'text_efb')) ? (array) $fn->text_efb($keys) : array();
@@ -556,7 +643,7 @@ class Form_Gate {
 
 	/** The visitor's sentence for a state (the form's own text first). Plain text, not escaped. */
 	public static function message(array $st, array $cfg) {
-		$l = self::texts(array('limFullM', 'limReachedM', 'limReachedUntilM', 'schedPendingM', 'schedClosedM', 'roleDeniedM'));
+		$l = self::texts(array('limFullM', 'limReachedM', 'limReachedUntilM', 'schedPendingM', 'schedClosedM', 'roleDeniedM', 'schedHoursM', 'schedHoursNoneM', 'accReqM'));
 		// %s = the date; any other % in the owner's own text stays as typed.
 		// The date is isolated (U+2068 FSI ... U+2069 PDI) so a Persian date inside an English
 		// sentence, or the reverse, keeps its order; the card's dir="auto" picks the sentence's side.
@@ -573,6 +660,12 @@ class Form_Gate {
 				return $st['until'] ? $fill($l['limReachedUntilM'], self::fmt_date($st['until'])) : $l['limReachedM'];
 			case 'role':
 				return $l['roleDeniedM'];
+			case 'hours':
+				$wm = isset($cfg['weekly_msg']) ? (string) $cfg['weekly_msg'] : '';
+				if (empty($st['opens_at'])) return $wm !== '' ? str_replace('%s', '', $wm) : $l['schedHoursNoneM'];
+				return $fill($wm !== '' ? $wm : $l['schedHoursM'], self::fmt_date($st['opens_at']));
+			case 'locked':
+				return $l['accReqM'];
 		}
 		return '';
 	}
@@ -606,16 +699,21 @@ class Form_Gate {
 		$fid = (int) $fid;
 		$out = array('claims' => array(), 'cookie' => '');
 		$dims = self::person_dims($cfg);
-		if ($cfg['total'] <= 0 && !$dims) return $out;
+		// Phase 2 (P24, A9): the lock, the provider's own claims (once per row) and the time limit, again at the submit.
+		$acc = class_exists('\\Emsfb\\Form_Access') ? Form_Access::reserve($s0, $fid) : array();
+		if (is_wp_error($acc)) return $acc;
+		if ($cfg['total'] <= 0 && !$dims) { $out['claims'] = $acc; return $out; }
 		if (!Rate_Limit::ready()) {
 			// Fail closed: a cap that cannot be counted is not an open door.
+			self::release($acc);
 			return new \WP_Error('efb_form_full', self::message(array('state' => 'full'), $cfg), array('status' => 503));
 		}
-		$claims = array();
+		$claims = $acc;
 		if ($cfg['total'] > 0) {
 			$b = self::total_bucket($fid);
 			$seed = Rate_Limit::peek_bucket($b) === null ? self::entry_count($fid) : 0;
 			if (!Rate_Limit::reserve_bucket($b, 'lt:' . $fid, Rate_Limit::NEVER, $cfg['total'], $seed)) {
+				self::release($claims);
 				return new \WP_Error('efb_form_full', self::message(array('state' => 'full'), $cfg), array('status' => 403, 'state' => 'full'));
 			}
 			$claims[] = array('b' => $b, 's' => 'lt:' . $fid, 'e' => Rate_Limit::NEVER, 'l' => $cfg['total']);
@@ -736,8 +834,8 @@ class Form_Gate {
 		if (!is_array($rows) || !isset($rows[0])) return $r;
 		$cfg = self::cfg($rows[0]);
 		$created = isset($prev['created_at']) ? strtotime($prev['created_at'] . ' UTC') : null;
-		$st = self::state($rows[0], self::context($fid, array('t0' => $created, 'uid' => 0, 'logged_in' => false, 'cookie' => '', 'ip_key' => '')));
-		if (in_array($st['state'], array('closed', 'pending'), true)) return array('code' => $st['code'], 'm' => self::message($st, $cfg));
+		$st = self::state($rows[0], self::context($fid, array('t0' => $created, 'uid' => 0, 'logged_in' => false, 'cookie' => '', 'ip_key' => '', 'access' => false)));
+		if (in_array($st['state'], array('closed', 'pending', 'hours'), true)) return array('code' => $st['code'], 'm' => self::message($st, $cfg));
 		$h = self::hold_get((int) $prev['msg_id']);
 		if (!$h || empty($h['r'])) return $r;
 		$taken = array();
@@ -761,14 +859,72 @@ class Form_Gate {
 		$scopes = array();
 		foreach ((array) $form_ids as $f) if ((int) $f > 0) $scopes[] = 'lt:' . (int) $f;
 		if ($scopes) Rate_Limit::reset_scopes($scopes);
+		self::ledger_release((array) $ids);
 		foreach ((array) $ids as $id) self::hold_delete((int) $id);
 		self::flush_cache();
+	}
+
+	/* ------------------------------------------------------------ claims ledger (phase 2, A2) */
+
+	const LEDGER = 'emsfb_gclaim_';
+
+	public static function ledger_ddl($prefix, $collate = '') {
+		return "CREATE TABLE {$prefix}" . self::LEDGER . " (\n\tid bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n\tmsg_id bigint(20) unsigned NOT NULL,\n\tbucket char(64) NOT NULL,\n\tscope varchar(16) NOT NULL,\n\tPRIMARY KEY  (id),\n\tKEY msg_id (msg_id)\n) {$collate};";
+	}
+
+	private static $ledger_ok = null;
+
+	/** The ledger table, created the first time it is needed (no database version step). */
+	public static function ledger_ready($create = false) {
+		global $wpdb;
+		if (self::$ledger_ok !== null) return self::$ledger_ok;
+		$t = $wpdb->prefix . self::LEDGER;
+		$ok = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t;
+		if (!$ok && $create && class_exists('\\Emsfb\\Install')) $ok = Install::addon_table(self::ledger_ddl($wpdb->prefix, method_exists($wpdb, 'get_charset_collate') ? $wpdb->get_charset_collate() : ''));
+		return self::$ledger_ok = (bool) $ok;
+	}
+
+	/**
+	 * After the entry is stored: which per-person places (user, IP, cookie, e-mail, a list row) it took, so a
+	 * permanent delete gives them back. The total is rebuilt from the entries anyway, so it is not written.
+	 */
+	public static function ledger_save($msg_id, array $claims) {
+		global $wpdb;
+		$rows = array_filter($claims, function ($c) { return is_array($c) && isset($c['b'], $c['s']) && strpos((string) $c['s'], 'lt:') !== 0; });
+		if ((int) $msg_id <= 0 || !$rows || !self::ledger_ready(true)) return;
+		foreach ($rows as $c) $wpdb->insert($wpdb->prefix . self::LEDGER, array('msg_id' => (int) $msg_id, 'bucket' => (string) $c['b'], 'scope' => substr((string) $c['s'], 0, 16)), array('%d', '%s', '%s'));
+	}
+
+	/**
+	 * A permanent delete (delete now, or empty the trash): each place the entries took is given back once. Moving to
+	 * the trash gives nothing back (a restore must not pass the limit). A payment whose place was already given
+	 * back (hold r = 1) is skipped. Entries stored before the ledger existed only free the total, as before.
+	 */
+	public static function ledger_release(array $ids) {
+		global $wpdb;
+		$ids = array_values(array_filter(array_map('intval', $ids)));
+		if (!$ids || !self::ledger_ready()) return 0;
+		$t = $wpdb->prefix . self::LEDGER;
+		$n = 0;
+		foreach (array_chunk($ids, 200) as $chunk) {
+			$in = implode(',', array_fill(0, count($chunk), '%d'));
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders built above
+			$rows = $wpdb->get_results($wpdb->prepare("SELECT msg_id, bucket FROM %i WHERE msg_id IN ({$in})", array_merge(array($t), $chunk)), ARRAY_A);
+			foreach ((array) $rows as $r) {
+				$h = self::hold_get((int) $r['msg_id']);
+				if ($h && !empty($h['r'])) continue;
+				if (Rate_Limit::release_bucket($r['bucket'])) $n++;
+			}
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders built above
+			$wpdb->query($wpdb->prepare("DELETE FROM %i WHERE msg_id IN ({$in})", array_merge(array($t), $chunk)));
+		}
+		return $n;
 	}
 
 	public static function on_form_deleted($fid) {
 		$fid = (int) $fid;
 		if ($fid <= 0) return;
-		Rate_Limit::reset_scopes(array('lt:' . $fid, 'lu:' . $fid, 'li:' . $fid, 'lc:' . $fid, 'le:' . $fid));
+		Rate_Limit::reset_scopes(array('lt:' . $fid, 'lu:' . $fid, 'li:' . $fid, 'lc:' . $fid, 'le:' . $fid, 'la:' . $fid));
 	}
 
 	/** The daily job: counters whose period ended. */
@@ -785,7 +941,7 @@ class Form_Gate {
 		}
 		$fid = isset($_POST['form_id']) ? absint(wp_unslash($_POST['form_id'])) : 0;
 		if ($fid <= 0) wp_send_json_success(array('success' => false, 'm' => $lang['somethingWentWrongPleaseRefresh']), 200);
-		$n = Rate_Limit::reset_scopes(array('lu:' . $fid, 'li:' . $fid, 'lc:' . $fid, 'le:' . $fid));
+		$n = Rate_Limit::reset_scopes(array('lu:' . $fid, 'li:' . $fid, 'lc:' . $fid, 'le:' . $fid, 'la:' . $fid));
 		wp_send_json_success(array('success' => true, 'removed' => (int) $n, 'm' => isset($lang['limResetDone']) ? $lang['limResetDone'] : 'Done'), 200);
 	}
 
@@ -837,7 +993,7 @@ class Form_Gate {
 	 */
 	public static function status($s0, $fid) {
 		$cfg = self::cfg($s0);
-		$ctx = self::context((int) $fid, array('uid' => 0, 'roles' => array(), 'logged_in' => false, 'manager' => false, 'ip_key' => '', 'cookie' => ''));
+		$ctx = self::context((int) $fid, array('uid' => 0, 'roles' => array(), 'logged_in' => false, 'manager' => false, 'ip_key' => '', 'cookie' => '', 'access' => false));
 		$st = self::state($s0, $ctx);
 		$inactive = array();
 		$wanted = array_filter(array('user', 'ip', 'cookie', 'email'), function ($d) use ($cfg) { return $cfg[$d] > 0; });
@@ -901,6 +1057,7 @@ class Form_Gate {
 	 */
 	public static function normalize_form_settings(array $rows, $old_rows = null) {
 		if (!isset($rows[0]) || !is_array($rows[0])) return $rows;
+		if (class_exists('\\Emsfb\\Form_Access')) $rows = Form_Access::normalize($rows, $old_rows);
 		if (isset($rows[0]['lim_email_field']) && $rows[0]['lim_email_field'] !== '') {
 			$ok = false;
 			foreach ($rows as $i => $r) {
@@ -931,6 +1088,8 @@ class Form_Gate {
 			'plan_popup'   => self::plan_ok('popup'),
 			'ip_mode'      => class_exists('\\Emsfb\\Privacy') ? Privacy::setting('prv_ip_mode') : 'store',
 			'gate_rest'    => function_exists('rest_url') ? rest_url('Emsfb/v1/forms/gate') : '/wp-json/Emsfb/v1/forms/gate',
+			'start_of_week' => function_exists('get_option') ? (int) get_option('start_of_week', 1) : 1,
+			'access'       => class_exists('\\Emsfb\\Form_Access') ? array_keys(Form_Access::providers()) : array(),
 		);
 		return $vars;
 	}
@@ -969,7 +1128,7 @@ class Form_Gate {
 			'methods' => array('GET'),
 			'builder' => 'efbBuilderApi.formGate',
 			'codes'   => array_values(self::CODES),
-			'states'  => array('open', 'pending', 'closed', 'full', 'limited', 'role'),
+			'states'  => array('open', 'pending', 'closed', 'full', 'limited', 'role', 'hours', 'locked'),
 			'keys'    => self::KEYS,
 			'periods' => self::PERIODS,
 			'spec'    => 'F11',
@@ -980,7 +1139,7 @@ class Form_Gate {
 	/* ------------------------------------------------------------ render */
 
 	/** Icon of each state (Bootstrap Icons, decorative). */
-	const ICONS = array('open' => 'bi-check2-circle', 'pending' => 'bi-hourglass-split', 'closed' => 'bi-calendar-x', 'full' => 'bi-people-fill', 'limited' => 'bi-person-check', 'role' => 'bi-shield-lock-fill');
+	const ICONS = array('open' => 'bi-check2-circle', 'pending' => 'bi-hourglass-split', 'closed' => 'bi-calendar-x', 'full' => 'bi-people-fill', 'limited' => 'bi-person-check', 'role' => 'bi-shield-lock-fill', 'hours' => 'bi-clock-history', 'locked' => 'bi-lock-fill');
 
 	/**
 	 * The lock card (twin of efb_gate_card_html_efb() in core-efb.js; tests/test-f11-parity.js).
@@ -1019,13 +1178,18 @@ class Form_Gate {
 	 */
 	public static function render_gate($s0, $fid, $cacheable = null) {
 		$cfg = self::cfg($s0);
-		if (!self::has_rules($cfg)) return null;
+		// Phase 2 (P24): a locked form's page is never cached (its unlocked copy is one person's form).
+		$acc = class_exists('\\Emsfb\\Form_Access') && Form_Access::chain($s0);
+		if (!self::has_rules($cfg) && !$acc) return null;
+		if ($acc) { Form_Access::no_cache(); $cacheable = false; }
 		if ($cacheable === null) $cacheable = class_exists('\\Emsfb\\Cache_Compat') ? Cache_Compat::can_cache(true) : false;
 		$st = self::state($s0, self::context((int) $fid));
 		$msg = $st['state'] === 'open' ? '' : self::message($st, $cfg);
 		if (!$cacheable) {
+			$pend = $acc ? Form_Access::pending($s0, (int) $fid) : null;
+			if ($st['state'] === 'locked' && $pend) return array('card_only' => true, 'hide_form' => true, 'html' => Form_Access::screen_html($s0, $fid, $pend));
 			if ($st['state'] !== 'open') return array('card_only' => true, 'hide_form' => true, 'html' => self::card_html($st['state'], $msg, $fid, $st['next'], 'card'));
-			$html = '';
+			$html = $pend && $pend['scope'] === 'fill' ? Form_Access::screen_html($s0, $fid, $pend) : '';
 			if ($cfg['show_left'] && $cfg['total'] > 0 && $st['left'] !== null) $html .= self::left_html($st['left'], $fid);
 			if ($st['next'] && $st['next'] - self::now() < DAY_IN_SECONDS_EFB) $html .= self::card_html('open', '', $fid, $st['next'], 'card');
 			return array('card_only' => false, 'hide_form' => false, 'html' => $html);

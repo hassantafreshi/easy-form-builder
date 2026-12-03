@@ -398,7 +398,8 @@
               ${numEl('schedGraceEl', 'sched_grace', T('schedGrace', 'Minutes still accepted after closing (for pages opened before)'), 0, 60, '')}
               ${textEl('schedPendingMsgEl', 'sched_pending_msg', T('schedPendingMsg', 'Message before the form opens'))}
               ${textEl('schedClosedMsgEl', 'sched_closed_msg', T('schedClosedMsg', 'Message after the form closed'))}
-              ${numEl('limTotalEl', 'lim_total', T('limTotal', 'Maximum number of answers'), 1, 10000000, esc(T('limTotalHelp', 'Empty = no limit. Deleting an answer frees its place.')))}
+              ${typeof root.efbAccessSchedEls === 'function' ? root.efbAccessSchedEls() : ''}
+              ${numEl('limTotalEl', 'lim_total', T('limTotal', 'Maximum number of answers'), 1, 10000000, esc(T('limTotalHelp', 'Empty = no limit. Deleting an answer frees its place.') + ' ' + T('limTrashNote', 'Moving an answer to the trash keeps its place (also for the per-person limits); deleting it for good or emptying the trash frees it.')))}
               ${toggleEl('limShowLeftEl', 'lim_show_left', T('limShowLeft', 'Show the number of places left'))}
               ${textEl('limFullMsgEl', 'lim_full_msg', T('limFullMsg', 'Message when the form is full'))}
               ${numEl('limUserEl', 'lim_user', T('limPerUser', 'Answers per logged-in user'), 1, 100000, '', 'person')}
@@ -422,6 +423,7 @@
               </div>
               ${toggleEl('partialNeedContactEl', 'partial_need_contact', T('partialNeedContact', 'Only when an email or mobile number is filled in'), 'drafts', val('partial_need_contact') !== '0')}
               ${numEl('partialDaysEl', 'partial_days', T('partialDays', 'Partial answers are kept for (days)'), 1, 365, '', 'drafts')}
+              ${typeof root.efbAccessLockEls === 'function' ? root.efbAccessLockEls() : ''}
               ${cssEl()}
             </div>
           </div>

@@ -50,6 +50,8 @@ if (!function_exists('efb_addon_contract_versions')) {
 			// count_gte / count_lte are kept by the save and read the same), a jump passes over a step with no field for the
 			// visitor, rule edits are named in the builder's Undo.
 			'logic'           => array('version' => 1.2, 'min' => 1, 'core' => false),
+			// P24 (F22): a form's lock (Emsfb\Form_Access, Access_Provider, filter efb_access_providers); the Access List add-on (AdnACL) gives "acl".
+			'access_gate'     => array('version' => 1, 'min' => 1, 'core' => class_exists('\\Emsfb\\Form_Access')),
 			'portal'          => array('version' => defined('EMSFB_PORTAL_API') ? (int) EMSFB_PORTAL_API : 1, 'min' => 1, 'core' => function_exists('efb_portal_core_api')),
 		);
 	}

@@ -567,6 +567,8 @@ class Emsfb {
             && $this->require_plugin_file_efb('includes/class-Emsfb-form-gate.php');
         if ($f11_ok) {
             \Emsfb\Form_Gate::register();
+            // Phase 2 / F22: the access_gate contract (P24: password, age, an add-on's list), the start, end and time screens.
+            if ($this->require_plugin_file_efb('includes/class-Emsfb-form-access.php')) \Emsfb\Form_Access::register();
         }
         if ($this->require_plugin_file_efb('includes/class-Emsfb-drafts.php') && method_exists('\Emsfb\Drafts', 'register')) {
             \Emsfb\Drafts::register();

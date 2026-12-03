@@ -334,7 +334,9 @@ class Create {
 		$efb_val_js_version = is_readable($efb_val_js_path) ? (string) filemtime($efb_val_js_path) : EMSFB_PLUGIN_VERSION;
 		wp_enqueue_script('efb-val-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/val-efb.js', array('jquery', 'efb-email-test-ui'), $efb_val_js_version, true);
 		// F11: the form settings' "Access and limits" section and the per-form CSS cleaner (twin of Form_Css).
-		wp_enqueue_script('efb-form-limits-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/form-limits-efb.js', array('efb-val-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/form-limits-efb.js'), true);
+		// F11 phase 2 / F22: weekly hours, the form lock (P24) and the start and end screens; before form-limits-efb.js, which places them.
+		wp_enqueue_script('efb-form-access-builder-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/form-access-builder-efb.js', array('efb-val-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/form-access-builder-efb.js'), true);
+		wp_enqueue_script('efb-form-limits-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/form-limits-efb.js', array('efb-val-js', 'efb-form-access-builder-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/form-limits-efb.js'), true);
 		// F03: the field-rule engine (twin of Field_Rules) and its settings-panel controls.
 		wp_enqueue_script('efb-field-rules-js', EMSFB_PLUGIN_URL . 'public/assets/js/field-rules-efb.js', array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'public/assets/js/field-rules-efb.js'), true);
 		wp_enqueue_script('efb-field-rules-builder-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/field-rules-builder-efb.js', array('efb-val-js', 'efb-field-rules-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/field-rules-builder-efb.js'), true);

@@ -2249,6 +2249,7 @@ function efb_sendback_for_storage_efb(rows) {
   // Every writer of localStorage['sendback'] goes through here: note when, so
   // answers left behind expire (efb_expire_stored_answers_efb).
   try { localStorage.setItem('sendback_t', String(Date.now())); } catch (e) {}
+  if (window.EFB_NO_LOCAL_SAVE) return '[]'; // phase 2 (A10): kiosk mode keeps no answer in the browser
   if (!Array.isArray(rows)) return JSON.stringify(rows);
   // F12: never the CAPTCHA token (row captcha_v2) either: it is spent once and belongs to this send only.
   return JSON.stringify(rows.filter(r => !(r && typeof r === 'object' && String(r.type || '').toLowerCase() === 'password') && !(r && typeof r === 'object' && (r.id_ === 'captcha_v2' || r.type === 'captcha_v2')) && !(typeof efb_mask_row_sensitive_efb === 'function' && efb_mask_row_sensitive_efb(r))));
@@ -2523,17 +2524,21 @@ async function response_fill_form_efb(res ,form_id=0) {
     // redirect_url; their own cases below redirect, m is not a URL for them.
     if(valj_efb.length>0 && valj_efb[0].hasOwnProperty('thank_you')==true && valj_efb[0].thank_you=='rdrct' && typeof res.data.m === 'string' && t.type != 'register' && t.type != 'login'){
       // F16-D (WCAG 2.2.1): the link has the focus, the wait is 10 s with less motion or the blur timing, and "Stay on this page" stops it.
-      const rdWait = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || efb_vt_on_efb(form_id) ? 10000 : 3700;
+      // Phase 2 (A7): rdrct_delay seconds (1-30) with a visible countdown; 0 / absent = the wait above.
+      const rdD = Number(valj_efb[0].rdrct_delay) || 0;
+      const rdWait = rdD > 0 ? rdD * 1000 : ((window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || efb_vt_on_efb(form_id) ? 10000 : 3700);
       efb_final_step.innerHTML = `
       <h3 class="efb fs-4 text-center">${efb_var.text.sentSuccessfully}</h3>
       <h3 class="efb  text-center">${efb_var.text.pWRedirect} <br><a class="efb text-darkb efb-rd-link" href="${efb_attr_url_efb(res.data.m)}">${efb_var.text.orClickHere}</a></h3>
+      ${rdD > 0 && window.EFBAccess ? window.EFBAccess.redirectCountdown(rdD) : ''}
       <div class="efb text-center"><button type="button" class="efb btn btn-outline-secondary efb-stay mt-2">${efb_var.text.a11yStay || 'Stay on this page'}</button></div>
       `
       const rdTimer = setTimeout(function() {
         window.location.href = res.data.m;
       }, rdWait);
+      const rdTick = rdD > 0 && window.EFBAccess ? window.EFBAccess.redirectTick(efb_final_step, rdD) : null;
       const stay = efb_final_step.querySelector('.efb-stay');
-      if (stay) stay.addEventListener('click', () => { clearTimeout(rdTimer); stay.remove(); });
+      if (stay) stay.addEventListener('click', () => { clearTimeout(rdTimer); if (rdTick) clearInterval(rdTick); const rc = efb_final_step.querySelector('.efb-rd-count'); if (rc) rc.remove(); stay.remove(); });
       try { efb_final_step.querySelector('.efb-rd-link').focus({ preventScroll: true }); } catch (e) { /* hidden */ }
       return ;
     }
@@ -3035,7 +3040,7 @@ function efb_failure_cause_efb(info) {
   const s = info ? Number(info.status) || 0 : 0, c = info ? String(info.code || '') : '';
   if (!s) return 'unknown_outcome';
   // F11: the form gate (closed, not open yet, full, per-person limit, role) says it in its own words.
-  if (['efb_form_pending', 'efb_form_closed', 'efb_form_full', 'efb_limit_reached', 'efb_role_denied'].includes(c)) {
+  if (['efb_form_pending', 'efb_form_closed', 'efb_form_full', 'efb_limit_reached', 'efb_role_denied', 'efb_form_outside_hours', 'efb_access_required', 'efb_time_up'].includes(c)) {
     if (c === 'efb_form_full' && typeof document !== 'undefined') document.querySelectorAll('.efb-gate-left').forEach((e) => e.remove()); // QA2-016: no "1 place left" over "full"
     return 'form_gate';
   }
@@ -5803,7 +5808,7 @@ const check_form_payment_filled_efb = (form_id=0) =>{
  * form: prepare says which one is right now. A card in "card" mode (or a hidden one that only
  * carries the next change) reloads the page when the form opens or closes within a day.
  * ------------------------------------------------------------------------------------------- */
-const EFB_GATE_ICONS = { open: 'bi-check2-circle', pending: 'bi-hourglass-split', closed: 'bi-calendar-x', full: 'bi-people-fill', limited: 'bi-person-check', role: 'bi-shield-lock-fill' };
+const EFB_GATE_ICONS = { open: 'bi-check2-circle', pending: 'bi-hourglass-split', closed: 'bi-calendar-x', full: 'bi-people-fill', limited: 'bi-person-check', role: 'bi-shield-lock-fill', hours: 'bi-clock-history', locked: 'bi-lock-fill' };
 function efb_gate_escape_efb(v) {
   return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }

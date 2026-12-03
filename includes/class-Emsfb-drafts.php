@@ -267,6 +267,54 @@ class Drafts {
 
 	/* ---- save */
 
+	/* ---- phase 2 (A3): a guest's saved answers are encrypted with a key only the resume link holds */
+
+	/** The key of one draft: HKDF-SHA256 of the resume token (the site's salt as salt). The token is never stored. */
+	public static function content_key($token) {
+		$salt = function_exists('wp_salt') ? wp_salt('auth') : 'efb';
+		return hash_hkdf('sha256', (string) $token, 32, 'efb-draft-v1', $salt);
+	}
+
+	public static function is_sealed($content) {
+		return is_string($content) && (strpos($content, 'efbenc1:') === 0 || strpos($content, 'efbenc2:') === 0);
+	}
+
+	/**
+	 * Encrypts stored content: 'efbenc1:' + base64(nonce . XChaCha20-Poly1305) with sodium (WordPress ships
+	 * sodium_compat), or 'efbenc2:' + base64(iv . tag . AES-256-GCM) with OpenSSL; the plain content when neither
+	 * exists (the draft stays readable, as before). The associated data is fixed ('efb-draft').
+	 */
+	public static function seal($content, $token) {
+		$key = self::content_key($token);
+		if (function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) {
+			$n = random_bytes(24);
+			return 'efbenc1:' . base64_encode($n . sodium_crypto_aead_xchacha20poly1305_ietf_encrypt((string) $content, 'efb-draft', $n, $key));
+		}
+		if (function_exists('openssl_encrypt') && in_array('aes-256-gcm', openssl_get_cipher_methods(), true)) {
+			$iv = random_bytes(12);
+			$tag = '';
+			$c = openssl_encrypt((string) $content, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, 'efb-draft');
+			if ($c !== false) return 'efbenc2:' . base64_encode($iv . $tag . $c);
+		}
+		return (string) $content;
+	}
+
+	/** The plain content of a sealed draft with its token; null when the token does not open it. Plain content passes. */
+	public static function unseal($content, $token) {
+		if (!self::is_sealed($content)) return $content;
+		$raw = base64_decode(substr($content, 8), true);
+		if ($raw === false) return null;
+		$key = self::content_key($token);
+		if (strpos($content, 'efbenc1:') === 0) {
+			if (strlen($raw) < 40 || !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_decrypt')) return null;
+			$p = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(substr($raw, 24), 'efb-draft', substr($raw, 0, 24), $key);
+			return $p === false ? null : $p;
+		}
+		if (strlen($raw) < 29 || !function_exists('openssl_decrypt')) return null;
+		$p = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16), 'efb-draft');
+		return $p === false ? null : $p;
+	}
+
 	public static function rest_save($r) {
 		$s = self::start($r, 'resume');
 		if (is_wp_error($s)) return $s;
@@ -292,11 +340,14 @@ class Drafts {
 		$token = '';
 		// Portal contract 1.4: the page it was saved on (its "Continue" link in the customer portal leads back there).
 		$page = self::has_page_col() ? array('page_url' => self::page_of(isset($s['j']['url']) ? $s['j']['url'] : '')) : array();
+		// A3: a guest's draft is sealed with its own token (an older plain draft is sealed now: the lazy migration).
 		if ($row) {
+			if ($uid === 0) $content = self::seal($content, $given);
 			$wpdb->update($t, array('content' => $content, 'step' => $step, 'updated_at' => self::utc(), 'expires_at' => $expires) + ($page && $page['page_url'] !== '' ? $page : array()), array('id' => (int) $row['id']));
 			$token = $given;
 		} else {
 			$token = bin2hex(random_bytes(32));
+			if ($uid === 0) $content = self::seal($content, $token);
 			$ok = $wpdb->insert($t, array('kind' => 'resume', 'fid' => $s['fid'], 'token_hash' => self::token_hash($token), 'owner_hash' => self::owner_hash($s['proof']), 'uid' => $uid,
 				'content' => $content, 'step' => $step, 'progress' => self::progress($rows, $s['rows']), 'contact_mask' => '', 'ip_hash' => self::ip_hash($ip, $s['fid']), 'status' => 'active',
 				'created_at' => self::utc(), 'updated_at' => self::utc(), 'expires_at' => $expires) + $page);
@@ -334,7 +385,13 @@ class Drafts {
 		if (!$cfg['draft_on'] || !Form_Gate::plan_ok('drafts')) return $fail();
 		$err = Form_Gate::check(self::access_only($form[0]), Form_Gate::context($fid));
 		if ($err) return $err;
-		$rows = Privacy::decode_content($row['content']);
+		$plain = self::unseal($row['content'], $token);
+		if ($plain === null) return $fail();
+		if ((int) $row['uid'] === 0 && !self::is_sealed($row['content'])) {
+			$sealed = self::seal($plain, $token); // A3: lazy migration of a guest draft saved before encryption
+			if (self::is_sealed($sealed)) $wpdb->update($t, array('content' => $sealed), array('id' => (int) $row['id']));
+		}
+		$rows = Privacy::decode_content($plain);
 		return new \WP_REST_Response(array('success' => true, 'rows' => self::clean_rows(is_array($rows) ? $rows : array(), $form), 'step' => (int) $row['step'],
 			'expires_at' => gmdate('c', strtotime($row['expires_at'] . ' UTC')), 'expires_text' => self::expiry_text($row['expires_at'])), 200);
 	}
@@ -639,6 +696,9 @@ class Drafts {
 	public static function reissue_link($draft_id, $page = '') {
 		if (!self::ready()) return '';
 		global $wpdb;
+		// A3: a sealed draft opens only with its own token; a new token could not open it ('' = cannot).
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		if (self::is_sealed((string) $wpdb->get_var($wpdb->prepare('SELECT content FROM `' . self::table() . '` WHERE id = %d', (int) $draft_id)))) return '';
 		$token = bin2hex(random_bytes(32));
 		$n = $wpdb->update(self::table(), array('token_hash' => self::token_hash($token), 'updated_at' => self::utc()), array('id' => (int) $draft_id, 'kind' => 'resume', 'status' => 'active'));
 		return (int) $n === 1 ? self::resume_url($page, $token) : '';

@@ -2834,6 +2834,208 @@ class efbFunction {
 			"prvPiiAuto" => $state && isset($ac->text->prvPiiAuto) ? $ac->text->prvPiiAuto : esc_html__('By field type (%s)','easy-form-builder'),
 			/* translators: F13: option of the anonymization field setting: keep the answer */
 			"prvPiiNo" => $state && isset($ac->text->prvPiiNo) ? $ac->text->prvPiiNo : esc_html__('No','easy-form-builder'),
+			/* translators: F11 phase 2: builder, screen readers. %s: row number */
+			"schedWeeklyRow" => $state && isset($ac->text->schedWeeklyRow) ? $ac->text->schedWeeklyRow : esc_html__('Opening hours %s','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"schedFrom" => $state && isset($ac->text->schedFrom) ? $ac->text->schedFrom : esc_html__('From','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"schedTo" => $state && isset($ac->text->schedTo) ? $ac->text->schedTo : esc_html__('To','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"schedWeeklyDel" => $state && isset($ac->text->schedWeeklyDel) ? $ac->text->schedWeeklyDel : esc_html__('Remove these hours','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"schedWeekly" => $state && isset($ac->text->schedWeekly) ? $ac->text->schedWeekly : esc_html__('Weekly opening hours','easy-form-builder'),
+			/* translators: F11 phase 2: builder. %s: the site time zone */
+			"schedWeeklyHelp" => $state && isset($ac->text->schedWeeklyHelp) ? $ac->text->schedWeeklyHelp : esc_html__('Empty = open at all hours. Times are in the site time zone (%s). An end before the start runs past midnight.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"schedWeeklyAdd" => $state && isset($ac->text->schedWeeklyAdd) ? $ac->text->schedWeeklyAdd : esc_html__('Add opening hours','easy-form-builder'),
+			/* translators: F11 phase 2: builder. Keep %s: it becomes the next opening time */
+			"schedWeeklyMsg" => $state && isset($ac->text->schedWeeklyMsg) ? $ac->text->schedWeeklyMsg : esc_html__('Message outside the opening hours (%s = next opening)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"schedWeeklyErr" => $state && isset($ac->text->schedWeeklyErr) ? $ac->text->schedWeeklyErr : esc_html__('Pick at least one day and two different times for each row.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accLockNone" => $state && isset($ac->text->accLockNone) ? $ac->text->accLockNone : esc_html__('No lock','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accPwOn" => $state && isset($ac->text->accPwOn) ? $ac->text->accPwOn : esc_html__('A password','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accAcl" => $state && isset($ac->text->accAcl) ? $ac->text->accAcl : esc_html__('An access list (Google Sheet, webhook or a list)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accLock" => $state && isset($ac->text->accLock) ? $ac->text->accLock : esc_html__('Who can open this form','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accLockSel" => $state && isset($ac->text->accLockSel) ? $ac->text->accLockSel : esc_html__('Lock','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accPwChange" => $state && isset($ac->text->accPwChange) ? $ac->text->accPwChange : esc_html__('New password (empty = keep the current one)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accPwLabel" => $state && isset($ac->text->accPwLabel) ? $ac->text->accPwLabel : esc_html__('Password','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accPwIsSet" => $state && isset($ac->text->accPwIsSet) ? $ac->text->accPwIsSet : esc_html__('A password is set. It is stored only as a hash and is never shown.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accPwHelp" => $state && isset($ac->text->accPwHelp) ? $ac->text->accPwHelp : esc_html__('Visitors type it to open the form. It is stored only as a hash.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accScope" => $state && isset($ac->text->accScope) ? $ac->text->accScope : esc_html__('What the lock covers','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accScopeVF" => $state && isset($ac->text->accScopeVF) ? $ac->text->accScopeVF : esc_html__('Seeing and filling the form','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accScopeF" => $state && isset($ac->text->accScopeF) ? $ac->text->accScopeF : esc_html__('Filling only (the form is visible)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accTitle" => $state && isset($ac->text->accTitle) ? $ac->text->accTitle : esc_html__('Title of the lock screen','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accText" => $state && isset($ac->text->accText) ? $ac->text->accText : esc_html__('Text of the lock screen','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"accForgot" => $state && isset($ac->text->accForgot) ? $ac->text->accForgot : esc_html__('Text under “Forgot?” (who to contact)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"ageMin" => $state && isset($ac->text->ageMin) ? $ac->text->ageMin : esc_html__('Minimum age (empty = no age check)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"ageHelp" => $state && isset($ac->text->ageHelp) ? $ac->text->ageHelp : esc_html__('Visitors confirm their age before they see the form. This is not an identity check.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"ageMode" => $state && isset($ac->text->ageMode) ? $ac->text->ageMode : esc_html__('How visitors answer','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"ageModeC" => $state && isset($ac->text->ageModeC) ? $ac->text->ageModeC : esc_html__('A button: “I am old enough”','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"ageModeD" => $state && isset($ac->text->ageModeD) ? $ac->text->ageModeD : esc_html__('Date of birth','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endOpIs" => $state && isset($ac->text->endOpIs) ? $ac->text->endOpIs : esc_html__('is','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endOpNot" => $state && isset($ac->text->endOpNot) ? $ac->text->endOpNot : esc_html__('is not','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endOpHas" => $state && isset($ac->text->endOpHas) ? $ac->text->endOpHas : esc_html__('contains','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endOpGt" => $state && isset($ac->text->endOpGt) ? $ac->text->endOpGt : esc_html__('is more than','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endOpLt" => $state && isset($ac->text->endOpLt) ? $ac->text->endOpLt : esc_html__('is less than','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endOpEmpty" => $state && isset($ac->text->endOpEmpty) ? $ac->text->endOpEmpty : esc_html__('is empty','easy-form-builder'),
+			/* translators: F11 phase 2: builder. %s: ending number */
+			"endRuleN" => $state && isset($ac->text->endRuleN) ? $ac->text->endRuleN : esc_html__('Ending %s','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endWhen" => $state && isset($ac->text->endWhen) ? $ac->text->endWhen : esc_html__('When the answer to','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endOp" => $state && isset($ac->text->endOp) ? $ac->text->endOp : esc_html__('Condition','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endVal" => $state && isset($ac->text->endVal) ? $ac->text->endVal : esc_html__('Value','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endTitle" => $state && isset($ac->text->endTitle) ? $ac->text->endTitle : esc_html__('Title of this ending','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endText" => $state && isset($ac->text->endText) ? $ac->text->endText : esc_html__('Text of this ending','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endUrl" => $state && isset($ac->text->endUrl) ? $ac->text->endUrl : esc_html__('Or go to this address (optional)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endDel" => $state && isset($ac->text->endDel) ? $ac->text->endDel : esc_html__('Remove this ending','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"startEnd" => $state && isset($ac->text->startEnd) ? $ac->text->startEnd : esc_html__('Start and end screens','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"landOn" => $state && isset($ac->text->landOn) ? $ac->text->landOn : esc_html__('Show a start screen before the form','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"landTitle" => $state && isset($ac->text->landTitle) ? $ac->text->landTitle : esc_html__('Title (empty = the form name)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"landText" => $state && isset($ac->text->landText) ? $ac->text->landText : esc_html__('Description','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"landBtn" => $state && isset($ac->text->landBtn) ? $ac->text->landBtn : esc_html__('Start button label','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"rdDelay" => $state && isset($ac->text->rdDelay) ? $ac->text->rdDelay : esc_html__('Seconds before the redirect after sending (0-30)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"rdDelayHelp" => $state && isset($ac->text->rdDelayHelp) ? $ac->text->rdDelayHelp : esc_html__('Only when “After sending” goes to another page. A countdown and a “Stay on this page” button are shown.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endRules" => $state && isset($ac->text->endRules) ? $ac->text->endRules : esc_html__('Endings by answer','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endRulesHelp" => $state && isset($ac->text->endRulesHelp) ? $ac->text->endRulesHelp : esc_html__('The first ending that matches is shown after sending; otherwise the usual thank-you message. Conditional Logic confirmation rules come first.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"endAdd" => $state && isset($ac->text->endAdd) ? $ac->text->endAdd : esc_html__('Add an ending','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"timeLimit" => $state && isset($ac->text->timeLimit) ? $ac->text->timeLimit : esc_html__('Time to fill the form (minutes, empty = no limit)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"timeLimitHelp" => $state && isset($ac->text->timeLimitHelp) ? $ac->text->timeLimitHelp : esc_html__('The clock starts when the form is shown (or Start is pressed) and keeps running on reload.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"timeMode" => $state && isset($ac->text->timeMode) ? $ac->text->timeMode : esc_html__('When the time is up','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"timeModeS" => $state && isset($ac->text->timeModeS) ? $ac->text->timeModeS : esc_html__('Send the answers automatically','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"timeModeB" => $state && isset($ac->text->timeModeB) ? $ac->text->timeModeB : esc_html__('Close the form','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"kioskOn" => $state && isset($ac->text->kioskOn) ? $ac->text->kioskOn : esc_html__('Kiosk mode (a shared device)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"kioskHelp" => $state && isset($ac->text->kioskHelp) ? $ac->text->kioskHelp : esc_html__('After each answer the form starts again. Nothing is kept in the browser; “Save and continue later” and partial answers are turned off.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"kioskResetL" => $state && isset($ac->text->kioskResetL) ? $ac->text->kioskResetL : esc_html__('Seconds before the form starts again','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"kioskIdleL" => $state && isset($ac->text->kioskIdleL) ? $ac->text->kioskIdleL : esc_html__('Clear an unfinished answer after this many idle seconds (empty = never)','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: builder label */
+			"limTrashNote" => $state && isset($ac->text->limTrashNote) ? $ac->text->limTrashNote : esc_html__('Moving an answer to the trash keeps its place (also for the per-person limits); deleting it for good or emptying the trash frees it.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accReqM" => $state && isset($ac->text->accReqM) ? $ac->text->accReqM : esc_html__('Please unlock this form to continue.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accPwTitle" => $state && isset($ac->text->accPwTitle) ? $ac->text->accPwTitle : esc_html__('This form is protected','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accPwText" => $state && isset($ac->text->accPwText) ? $ac->text->accPwText : esc_html__('Enter the password to open the form.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accPwWrong" => $state && isset($ac->text->accPwWrong) ? $ac->text->accPwWrong : esc_html__('That password is not right. Please try again.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accUnlock" => $state && isset($ac->text->accUnlock) ? $ac->text->accUnlock : esc_html__('Open the form','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accContinue" => $state && isset($ac->text->accContinue) ? $ac->text->accContinue : esc_html__('Continue','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accForgotDef" => $state && isset($ac->text->accForgotDef) ? $ac->text->accForgotDef : esc_html__('Forgot it? Contact the form owner.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accForgotQ" => $state && isset($ac->text->accForgotQ) ? $ac->text->accForgotQ : esc_html__('Forgot?','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: too many wrong tries. %s: minutes to wait */
+			"accTooMany" => $state && isset($ac->text->accTooMany) ? $ac->text->accTooMany : esc_html__('Too many tries. Please try again in %s minutes.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accUnavailable" => $state && isset($ac->text->accUnavailable) ? $ac->text->accUnavailable : esc_html__('This form is not available right now.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accAgain" => $state && isset($ac->text->accAgain) ? $ac->text->accAgain : esc_html__('Please unlock the form again.','easy-form-builder'),
+			/* translators: F22: after unlocking. %s: the person's name */
+			"accWelcome" => $state && isset($ac->text->accWelcome) ? $ac->text->accWelcome : esc_html__('Welcome, %s','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accLeave" => $state && isset($ac->text->accLeave) ? $ac->text->accLeave : esc_html__('Not you? Sign out','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accChecking" => $state && isset($ac->text->accChecking) ? $ac->text->accChecking : esc_html__('Checking…','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accNetErr" => $state && isset($ac->text->accNetErr) ? $ac->text->accNetErr : esc_html__('We could not check that right now. Please try again.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"ageTitle" => $state && isset($ac->text->ageTitle) ? $ac->text->ageTitle : esc_html__('Age check','easy-form-builder'),
+			/* translators: F11 phase 2: age gate. %s: the minimum age */
+			"ageText" => $state && isset($ac->text->ageText) ? $ac->text->ageText : esc_html__('This form is for people aged %s or older.','easy-form-builder'),
+			/* translators: F11 phase 2: age gate button. %s: the minimum age */
+			"ageYes" => $state && isset($ac->text->ageYes) ? $ac->text->ageYes : esc_html__('I am %s or older','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"ageNo" => $state && isset($ac->text->ageNo) ? $ac->text->ageNo : esc_html__('I am younger','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"ageDob" => $state && isset($ac->text->ageDob) ? $ac->text->ageDob : esc_html__('Date of birth','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"ageDobBad" => $state && isset($ac->text->ageDobBad) ? $ac->text->ageDobBad : esc_html__('Please enter a real date of birth.','easy-form-builder'),
+			/* translators: F11 phase 2: age gate. %s: the minimum age */
+			"ageDenied" => $state && isset($ac->text->ageDenied) ? $ac->text->ageDenied : esc_html__('Sorry, this form is only for people aged %s or older.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"landStart" => $state && isset($ac->text->landStart) ? $ac->text->landStart : esc_html__('Start','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"timeLeftL" => $state && isset($ac->text->timeLeftL) ? $ac->text->timeLeftL : esc_html__('Time left','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"timeUpM" => $state && isset($ac->text->timeUpM) ? $ac->text->timeUpM : esc_html__('The time to fill this form is over.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"timeUpSend" => $state && isset($ac->text->timeUpSend) ? $ac->text->timeUpSend : esc_html__('Time is up. Sending your answers…','easy-form-builder'),
+			/* translators: F11 phase 2: time limit, announced to screen readers. %s: minutes */
+			"timeWarn" => $state && isset($ac->text->timeWarn) ? $ac->text->timeWarn : esc_html__('%s minutes left','easy-form-builder'),
+			/* translators: F11 phase 2: time limit. %s: seconds */
+			"timeWarnS" => $state && isset($ac->text->timeWarnS) ? $ac->text->timeWarnS : esc_html__('%s seconds left','easy-form-builder'),
+			/* translators: F11 phase 2: start screen. %s: minutes */
+			"timeIntro" => $state && isset($ac->text->timeIntro) ? $ac->text->timeIntro : esc_html__('You have %s minutes to fill this form.','easy-form-builder'),
+			/* translators: F11 phase 2: before the redirect. %s: seconds */
+			"rdCount" => $state && isset($ac->text->rdCount) ? $ac->text->rdCount : esc_html__('Going to the next page in %s seconds.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"rdGo" => $state && isset($ac->text->rdGo) ? $ac->text->rdGo : esc_html__('Go now','easy-form-builder'),
+			/* translators: F11 phase 2: kiosk mode. %s: seconds */
+			"kioskReset" => $state && isset($ac->text->kioskReset) ? $ac->text->kioskReset : esc_html__('The form starts again in %s seconds.','easy-form-builder'),
+			/* translators: F11 phase 2: kiosk mode. %s: seconds */
+			"kioskIdle" => $state && isset($ac->text->kioskIdle) ? $ac->text->kioskIdle : esc_html__('Are you still there? The form will be cleared in %s seconds.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"kioskStay" => $state && isset($ac->text->kioskStay) ? $ac->text->kioskStay : esc_html__('I\'m still here','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"kioskNew" => $state && isset($ac->text->kioskNew) ? $ac->text->kioskNew : esc_html__('Start a new answer','easy-form-builder'),
+			/* translators: F11 phase 2: the form is outside its weekly opening hours. %s: date and time of the next opening */
+			"schedHoursM" => $state && isset($ac->text->schedHoursM) ? $ac->text->schedHoursM : esc_html__('This form is open at set hours. It opens again on %s.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"schedHoursNoneM" => $state && isset($ac->text->schedHoursNoneM) ? $ac->text->schedHoursNoneM : esc_html__('This form is closed right now.','easy-form-builder'),
+			/* translators: F11 phase 2 / F22: visitor */
+			"accEmpty" => $state && isset($ac->text->accEmpty) ? $ac->text->accEmpty : esc_html__('Please fill in this field.','easy-form-builder'),
 			/* translators: F11: shown instead of a form that reached its total number of answers */
 			"limFullM" => $state && isset($ac->text->limFullM) ? $ac->text->limFullM : esc_html__('This form has reached its limit and no longer accepts answers.','easy-form-builder'),
 			/* translators: F11: above a form with a total limit. %s: number of places */
@@ -7234,8 +7436,23 @@ class efbFunction {
 					case 'partial_days':
 					case 'partial_consent':
 					case 'partial_need_contact':
+					case 'sched_weekly':
+					case 'sched_weekly_msg':
 						if ((int) $key === 0 && class_exists('\\Emsfb\\Form_Gate')) {
 							$valp[$key][$k] = \Emsfb\Form_Gate::sanitize_key($k, $v);
+						} else {
+							$valp[$key][$k] = is_scalar($v) ? sanitize_text_field($v) : '';
+						}
+					break;
+					// Phase 2 / F22 (row 0): the lock (acc_pw is hashed and removed by the save), age gate, landing screen,
+					// timed redirect, endings by answer, time limit and kiosk mode: Form_Access::sanitize_key.
+					case 'acc_lock': case 'acc_scope': case 'acc_title': case 'acc_text': case 'acc_forgot': case 'acc_pw': case 'acc_pw_set':
+					case 'age_min': case 'age_mode': case 'land_on': case 'land_title': case 'land_text': case 'land_btn': case 'rdrct_delay':
+					case 'end_rules': case 'time_limit': case 'time_mode': case 'kiosk_on': case 'kiosk_reset': case 'kiosk_idle':
+						if ((int) $key === 0 && class_exists('\\Emsfb\\Form_Access')) {
+							$valp[$key][$k] = \Emsfb\Form_Access::sanitize_key($k, $v);
+						} elseif ((int) $key === 0) {
+							unset($valp[$key][$k]);
 						} else {
 							$valp[$key][$k] = is_scalar($v) ? sanitize_text_field($v) : '';
 						}
