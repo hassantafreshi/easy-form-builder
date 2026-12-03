@@ -9,6 +9,9 @@
  *     the pool row says 1; both forms show 0 left.
  *  3. Moving the entry to the trash keeps the place; deleting it for good gives it back (inv_release), as the
  *     choice's own places do (F05, the F11 claims).
+ *  3b. Review 2 S17: a new entry of form B takes the place again; the admin deletes form B (admin-ajax
+ *     remove_id_Emsfb: the form row goes before its entries): the place goes back to the pool, and the pool
+ *     ledger keeps no row of the deleted entry.
  *  4. Deleting the pool removes its count; the choices stop counting against it.
  *
  * Run (under the e2e lock): source the e2e env; php tests/test-stock-pools-http.php
@@ -101,6 +104,19 @@ $wp('eval', 'global $wpdb; $wpdb->update($wpdb->prefix . "emsfb_msg_", array("en
 t('the entry in the trash: the pool keeps its place', $pool_used($pid), '1');
 $H->ctl('f11-delete-entry', (string) $mid);
 t('deleted for good (inv_release): the place goes back to the pool', $pool_used($pid), '0');
+
+/* 3b S17 */
+$H->fresh_jar();
+$rows = array(array('form_id' => $B['form_id'], 'amount' => 2, 'id_' => $B['ids']['seat'], 'name' => 'Seat', 'id_ob' => $B['ids']['a'], 'type' => 'radio', 'value' => 'Concert hall'));
+$sub = $H->submit($B['form_id'], $rows);
+$bm = (array) $H->ctl('entries', (string) $B['form_id']);
+t('3b a new entry of form B takes the pool place again', array(count($bm), $pool_used($pid)), array(1, '1'));
+$ledger = function ($mid) use ($wp) { return $wp('eval', 'global $wpdb; $t = $wpdb->prefix . "emsfb_stkpl_"; echo $wpdb->get_var("SHOW TABLES LIKE \'$t\'") === $t ? (int) $wpdb->get_var("SELECT COUNT(*) FROM $t WHERE msg_id = ' . (int) $mid . '") : -1;'); };
+$bmid = isset($bm[0]['msg_id']) ? (int) $bm[0]['msg_id'] : 0;
+t('3b the pool ledger names the place the entry took', $ledger($bmid), '1');
+$x = $admin->http('POST', '/wp-admin/admin-ajax.php', $form_body(array('action' => 'remove_id_Emsfb', 'nonce' => $nonce, 'id' => $B['form_id'])), array('Content-Type' => 'application/x-www-form-urlencoded'), false);
+t('3b S17: the admin deletes form B; its entry\'s pool place goes back', array(strpos($x['body'], '"success":true') !== false, count((array) $H->ctl('entries', (string) $B['form_id'])), $pool_used($pid)), array(true, 0, '0'));
+t('3b the ledger row of the deleted entry is gone', $ledger($bmid), '0');
 
 /* 4 */
 $r = $pools(array('op' => 'delete', 'id' => $pid));

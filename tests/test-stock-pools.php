@@ -38,6 +38,8 @@ use Emsfb\Choices;
 function pool_db($file = null) {
 	$db = new EfbF11TestDb($file);
 	$db->exec_mysql_ddl(Stock::ddl($db->prefix, ''));
+	$db->exec_mysql_ddl(Stock::ledger_ddl($db->prefix, ''));
+	Stock::reset_ledger_ready();
 	return $db;
 }
 $db = $GLOBALS['wpdb'] = pool_db();
@@ -97,10 +99,12 @@ t('left(): min(own capacity, the pool)', Stock::left(7, $F7), array('a7' => 8, '
 eval('namespace Emsfb\Payments; class Service { static function form_rows($fid) { return $GLOBALS["form_" . $fid]; } }');
 $GLOBALS['form_7'] = $F7;
 $GLOBALS['form_9'] = $form(9, array('inv_release' => ''));
+// Review 2 S18: the stored entry writes down the pool place it took (the submit path's ledger_add).
+Stock::ledger_add(501, Stock::reserve(7, Stock::claims($F7, $ans(7, 'a')))['taken'], $F7);
 $before = $pool_used($p);
 Stock::on_message_deleted(501, 7, 'TRK', $ans(7, 'a'));
 t('a permanent delete with inv_release gives the pool place back', $pool_used($p), $before - 1);
-Stock::reserve(9, Stock::claims($GLOBALS['form_9'], $ans(9, 'a')));
+Stock::ledger_add(502, Stock::reserve(9, Stock::claims($GLOBALS['form_9'], $ans(9, 'a')))['taken'], $GLOBALS['form_9']);
 $before = $pool_used($p);
 Stock::on_message_deleted(502, 9, 'TRK', $ans(9, 'a'));
 t('without inv_release: the pool keeps it', $pool_used($p), $before);

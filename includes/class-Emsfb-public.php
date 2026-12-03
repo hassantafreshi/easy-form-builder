@@ -5307,6 +5307,8 @@ public function check_nonce_permission_efb($request) {
 		if (!empty($this->stock_taken_efb) && (int) $msg_id > 0 && class_exists('\\Emsfb\\Stock')) {
 			// payments/create (PAY00): the entry is "pending payment" (same rule as F11's places and F03's values).
 			if (!empty($this->pay_create_efb)) \Emsfb\Stock::hold_save((int) $msg_id, (int) $this->stock_fid_efb, $this->stock_taken_efb);
+			// Review 2 S17/S18: the pool places this entry took, so a delete gives back exactly those.
+			\Emsfb\Stock::ledger_add((int) $msg_id, $this->stock_taken_efb, isset($this->stock_form_efb) ? $this->stock_form_efb : null);
 		}
 		$this->stock_taken_efb = array();
 	}

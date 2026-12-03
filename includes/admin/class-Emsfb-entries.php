@@ -1804,6 +1804,9 @@ class Entries {
 			return array('ok' => false, 'code' => 'efb_entry_conflict', 'm' => self::t('entConflict', 'This entry was changed in the meantime. Refresh and try again.'));
 		}
 		if ($uq_drop) Unique_Values::drop_claims($fid, $uq_drop);
+		// Review 2 S18: a pool place goes back only when this entry took it (the pool ledger); a new one is written down.
+		if ($st_take) Stock::ledger_add((int) $msg_id, $st_take, $form);
+		if ($st_give) $st_give = Stock::ledger_give((int) $msg_id, $st_give);
 		if ($st_give) {
 			$fields = array();
 			foreach ($form as $i => $r) if ($i > 0 && is_array($r) && isset($r['id_'])) $fields[(string) $r['id_']] = $r;

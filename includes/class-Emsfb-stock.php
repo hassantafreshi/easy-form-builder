@@ -31,6 +31,14 @@
  * the last place of a pool goes to exactly one submission of any form. The claim of a pool keeps the field and
  * choice of the answer (f, o: messages and field_id stay the same) and names its row with fid / tf / to. It is
  * given back exactly like a choice's own place (inv_release on a permanent delete, a failed payment).
+ *
+ * Review 2 (S17, S18): what an entry took from a pool is written down when it is stored (the pool ledger,
+ * {prefix}emsfb_stkpl_: msg_id, pool, field, choice, inv_release at that time), and a delete or an edit gives back
+ * exactly those places, never what today's links would say. So a choice linked to a pool after its entries were
+ * made gives nothing back for them, a choice unlinked later (or a lapsed plan) still gives back what it took, and
+ * deleting a whole form gives its entries' pool places back (the form row is gone by then: the ledger keeps the
+ * inv_release of the field). The pool counts already stored are kept as they are (owner rule 23); an entry stored
+ * before the ledger (no row) gives no pool place back, as nothing says it took one.
  */
 
 namespace Emsfb;
@@ -46,6 +54,7 @@ class Stock {
 	const MIGRATED_OPTION = 'emsfb_stock_migrated';
 	const POOLS_OPTION = 'emsfb_stock_pools';
 	const POOL_FIELD = '@pool';
+	const LEDGER = 'emsfb_stkpl_';
 
 	private static $ready = null;
 
@@ -422,22 +431,121 @@ class Stock {
 	/**
 	 * efb_message_deleted (every delete path of F13, one entry at a time): the places of a deleted entry
 	 * go back when its field says so (inv_release = "1"). A payment whose places were already given back
-	 * gives nothing twice.
+	 * gives nothing twice. Review 2: the pool places are the ones the ledger says the entry took (S18), and
+	 * they go back even when the whole form was deleted first (S17; the ledger keeps the field's inv_release).
 	 */
 	public static function on_message_deleted($msg_id, $form_id, $track = '', $rows = array()) {
 		$h = self::hold_get($msg_id);
 		self::hold_delete($msg_id);
+		$took = self::ledger_take((int) $msg_id);
 		if ($h && !empty($h['r'])) return;
 		$form = class_exists('\\Emsfb\\Payments\\Service') ? Payments\Service::form_rows((int) $form_id) : null;
-		if (!is_array($form) || !is_array($rows)) return;
-		$claims = $h ? $h['c'] : self::claims($form, $rows);
 		$fields = array();
-		foreach ($form as $i => $f) if ($i > 0 && is_array($f) && isset($f['id_'])) $fields[(string) $f['id_']] = $f;
+		if (is_array($form)) foreach ($form as $i => $f) if ($i > 0 && is_array($f) && isset($f['id_'])) $fields[(string) $f['id_']] = $f;
+		$own = array();
+		if ($h) $own = self::own_claims($h['c']);
+		elseif (is_array($form) && is_array($rows)) $own = self::own_claims(self::claims($form, $rows));
+		$pool = $took !== null ? $took : ($h ? self::pool_claims($h['c']) : array());
 		$give = array();
-		foreach ($claims as $c) {
-			if (isset($fields[$c['f']]) && Choices::on($fields[$c['f']], 'inv_release')) $give[] = $c;
+		foreach ($own as $c) if (isset($fields[$c['f']]) && Choices::on($fields[$c['f']], 'inv_release')) $give[] = $c;
+		foreach ($pool as $c) {
+			$rel = isset($fields[$c['f']]) ? Choices::on($fields[$c['f']], 'inv_release') : !empty($c['rel']);
+			if ($rel) $give[] = $c;
 		}
 		if ($give) self::release((int) $form_id, $give);
+	}
+
+	/** The claims on a choice's own row (not a pool). */
+	public static function own_claims(array $claims) {
+		return array_values(array_filter($claims, function ($c) { return is_array($c) && !isset($c['tf']); }));
+	}
+
+	/** The claims on a shared pool. */
+	public static function pool_claims(array $claims) {
+		return array_values(array_filter($claims, function ($c) { return is_array($c) && isset($c['tf'], $c['to']) && $c['tf'] === self::POOL_FIELD; }));
+	}
+
+	/* ------------------------------------------------------------ pool ledger (review 2, S17 / S18) */
+
+	public static function ledger_ddl($prefix, $collate = '') {
+		return "CREATE TABLE {$prefix}" . self::LEDGER . " (\n\tid bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n\tmsg_id bigint(20) unsigned NOT NULL,\n\tpool varchar(40) NOT NULL,\n\tfield_id varchar(40) NOT NULL,\n\toption_id varchar(40) NOT NULL,\n\trel tinyint(1) NOT NULL DEFAULT 0,\n\tPRIMARY KEY  (id),\n\tKEY msg_id (msg_id)\n) {$collate};";
+	}
+
+	private static $ledger_ok = null;
+
+	/** The ledger table, created the first time an entry takes a pool place (no database version step). */
+	public static function ledger_ready($create = false) {
+		global $wpdb;
+		if (self::$ledger_ok === true || (self::$ledger_ok === false && !$create)) return self::$ledger_ok;
+		if (!is_object($wpdb)) return false;
+		$t = $wpdb->prefix . self::LEDGER;
+		$ok = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t;
+		if (!$ok && $create && class_exists('\\Emsfb\\Install')) $ok = (bool) Install::addon_table(self::ledger_ddl($wpdb->prefix, method_exists($wpdb, 'get_charset_collate') ? $wpdb->get_charset_collate() : ''));
+		return self::$ledger_ok = (bool) $ok;
+	}
+
+	public static function reset_ledger_ready() {
+		self::$ledger_ok = null;
+	}
+
+	/**
+	 * After the entry is stored (or an edit took a new pool place): one row per pool place it took, with the field's
+	 * inv_release at that time ($form_rows: the stored form; a missing field counts as "give back").
+	 */
+	public static function ledger_add($msg_id, array $claims, $form_rows = null) {
+		global $wpdb;
+		$pool = self::pool_claims($claims);
+		if ((int) $msg_id <= 0 || !$pool || !self::ledger_ready(true)) return 0;
+		$fields = array();
+		if (is_array($form_rows)) foreach ($form_rows as $i => $f) if ($i > 0 && is_array($f) && isset($f['id_'])) $fields[(string) $f['id_']] = $f;
+		$n = 0;
+		foreach ($pool as $c) {
+			$rel = isset($fields[(string) $c['f']]) ? (Choices::on($fields[(string) $c['f']], 'inv_release') ? 1 : 0) : 1;
+			$n += (int) $wpdb->insert($wpdb->prefix . self::LEDGER, array('msg_id' => (int) $msg_id, 'pool' => substr((string) $c['to'], 0, 40), 'field_id' => substr((string) $c['f'], 0, 40), 'option_id' => substr((string) $c['o'], 0, 40), 'rel' => $rel), array('%d', '%s', '%s', '%s', '%d'));
+		}
+		return $n;
+	}
+
+	/** The pool places an entry took, as claims (with rel), or null when the ledger has nothing for it. */
+	public static function ledger_of($msg_id) {
+		global $wpdb;
+		if ((int) $msg_id <= 0 || !self::ledger_ready()) return null;
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		$rows = (array) $wpdb->get_results($wpdb->prepare('SELECT id, pool, field_id, option_id, rel FROM `' . $wpdb->prefix . self::LEDGER . '` WHERE msg_id = %d ORDER BY id', (int) $msg_id), ARRAY_A);
+		if (!$rows) return null;
+		$out = array();
+		foreach ($rows as $r) $out[] = array('f' => (string) $r['field_id'], 'o' => (string) $r['option_id'], 'cap' => 0, 'seed' => 0, 'label' => '', 'fid' => 0, 'tf' => self::POOL_FIELD, 'to' => (string) $r['pool'], 'rel' => (int) $r['rel'], 'lid' => (int) $r['id']);
+		return $out;
+	}
+
+	/** ledger_of() and the rows removed (a delete), or null. */
+	public static function ledger_take($msg_id) {
+		global $wpdb;
+		$took = self::ledger_of($msg_id);
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		if ($took !== null) $wpdb->query($wpdb->prepare('DELETE FROM `' . $wpdb->prefix . self::LEDGER . '` WHERE msg_id = %d', (int) $msg_id));
+		return $took;
+	}
+
+	/**
+	 * An edit: of the pool claims an edit would give back ($give, worked out from today's links), only those the entry
+	 * took (one ledger row each) stay; their rows are removed. The other claims of $give are returned as they are.
+	 */
+	public static function ledger_give($msg_id, array $give) {
+		global $wpdb;
+		$pool = self::pool_claims($give);
+		if (!$pool) return $give;
+		$took = self::ledger_of($msg_id);
+		$out = self::own_claims($give);
+		$drop = array();
+		foreach ($pool as $c) {
+			foreach ((array) $took as $k => $l) {
+				if ($l['f'] === (string) $c['f'] && $l['o'] === (string) $c['o'] && $l['to'] === (string) $c['to']) { $out[] = $c; $drop[] = $l['lid']; unset($took[$k]); break; }
+			}
+		}
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		foreach ($drop as $id) $wpdb->query($wpdb->prepare('DELETE FROM `' . $wpdb->prefix . self::LEDGER . '` WHERE id = %d', (int) $id));
+		return $out;
 	}
 
 	public static function forget_form($fid) {
