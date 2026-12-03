@@ -624,7 +624,8 @@ Events on `document`:
   `creator_form_builder_Efb()` (`val-efb.js`), the templates (`admin-efb.js`,
   `forms-efb.js`) and the CF7 importer. A private form (only logged-in visitors) is `stateForm`
   (enforced at render, in `forms/session/prepare` and on submit); the notification email template
-  is the global setting `emailTemp`.
+  is the global setting `emailTemp`, which resolves the same smart tags as the form's e-mail for each
+  entry (F08-1; escaped, rawurlencoded inside an href / src).
 - **Done.** Not removed (old forms carry them). Marked deprecated in the code
   (`creator_form_builder_Efb()`), in the registry (`capabilities.deprecated_keys`, B3) and here.
 - **Test.** `node tests/test-ap-b9-deprecated-keys.js` fails if a reader appears (then the key is no

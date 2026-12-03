@@ -7724,7 +7724,10 @@ public function check_nonce_permission_efb($request) {
             add_filter('wp_mail', $attach_cb_efb, 20);
         }
     }
+    $st_on_efb = class_exists('\\Emsfb\\Smart_Tags'); // F08-1: this entry, for the tags of the global e-mail template
+    if ($st_on_efb) \Emsfb\Smart_Tags::$mail_ctx = $this->smart_ctx_efb;
     $check = $this->efbFunction->send_email_state_new($to, $subject, $cont, $pro, $state, $link_w, $this->setting);
+    if ($st_on_efb) \Emsfb\Smart_Tags::$mail_ctx = null;
     if (null !== $attach_cb_efb) remove_filter('wp_mail', $attach_cb_efb, 20);
     if (null !== $reply_to_cb) {
         remove_filter('emsfb_owner_reply_to_efb', $reply_to_cb);

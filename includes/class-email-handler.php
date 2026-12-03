@@ -10,6 +10,12 @@ class EmsfbEmailHandler {
 
     private static $text_cache = [];
 
+    /** F08-1: the place of the copy being built ('email_admin' / 'email_visitor'); null = from its state. */
+    private $st_where_efb = null;
+
+    /** F08-1: the global template's tags of this e-mail, rawurlencoded (for an href / src). */
+    private $st_url_efb = array();
+
     public function __construct($efb_instance = null) {
         $this->efb_instance = $efb_instance;
     }
@@ -282,7 +288,9 @@ class EmsfbEmailHandler {
                     $copy_content_type = (1 === $i && is_array($state) && isset($state[3]) && is_string($state[3]))
                         ? $state[3]
                         : $email_content_type;
+                    $this->st_where_efb = 0 === $i ? 'email_admin' : 'email_visitor'; // F08-1
                     $message = $this->email_template_efb($pro, $state[$i], $cont[$i], $link[$i], $copy_content_type, $st);
+                    $this->st_where_efb = null;
 
                     // DEBUG LOG: final composed email (gated on EMSFB_EMAIL_DEBUG)
                     $this->log_email_debug($state[$i], $to[$i], $sub[$i], $message, $link[$i], $copy_content_type);
@@ -652,7 +660,7 @@ class EmsfbEmailHandler {
         $html_email = $this->generate_html_email_template($title, $message, $footer, $automatic_email_disclaimer, $d, $align, $templateConfig);
 
         if ($temp != "0") {
-            $html_email = $this->apply_custom_template($temp, $message, $title, $blogName, $blogURL, $adminEmail, $footer, $automatic_email_disclaimer);
+            $html_email = $this->apply_custom_template($temp, $message, $title, $blogName, $blogURL, $adminEmail, $footer, $automatic_email_disclaimer, $state);
         }
 
         return $html_email;
@@ -1394,7 +1402,7 @@ class EmsfbEmailHandler {
         return $html;
     }
 
-    private function apply_custom_template($temp, $message, $title, $blogName, $blogURL, $adminEmail, $footer, $disclaimer) {
+    private function apply_custom_template($temp, $message, $title, $blogName, $blogURL, $adminEmail, $footer, $disclaimer, $state = '') {
         $replacements = [
             'shortcode_message' => $message,
             'shortcode_title' => $title,
@@ -1409,7 +1417,7 @@ class EmsfbEmailHandler {
         }
 
         if ($efbdata_json) {
-            $rebuilt = $this->generate_from_efbdata($efbdata_json, $replacements);
+            $rebuilt = $this->generate_from_efbdata($efbdata_json, $replacements, $state);
             if ($rebuilt !== false) {
                 return '' === $disclaimer ? $this->strip_reply_disclaimer_efb($rebuilt) : $rebuilt;
             }
@@ -1420,7 +1428,13 @@ class EmsfbEmailHandler {
 
         $temp = preg_replace('/\n?<!-- EFBDATA:.*? -->/', '', $temp);
 
-        $temp = strtr($temp, $replacements);
+        // F08-1: the template's smart tags, for this e-mail's entry; a template without a tag goes on exactly as before.
+        $st_html = $this->smart_tpl_maps_efb(str_replace('@efb@', '/', $temp), $state);
+        if ($st_html) {
+            $temp = $this->smart_strtr_efb(str_replace('@efb@', '/', $temp), $replacements + $st_html);
+        } else {
+            $temp = strtr($temp, $replacements);
+        }
 
         $temp = preg_replace(['/http:(?:@efb@)+/', '/https:(?:@efb@)+/'], ['http://', 'https://'], $temp);
         $temp = str_replace(array('@efb@', '{efb_plugin_url}'), array('/', EMSFB_PLUGIN_URL), $temp); // QA1-023
@@ -1486,13 +1500,17 @@ class EmsfbEmailHandler {
         return trim($value);
     }
 
-    private function generate_from_efbdata($efbdata_encoded, $replacements) {
+    private function generate_from_efbdata($efbdata_encoded, $replacements, $state = '') {
         $data = json_decode(urldecode($efbdata_encoded), true);
         if (!$data || !isset($data['blocks']) || !is_array($data['blocks'])) {
             return false;
         }
 
         $blocks = $data['blocks'];
+        // F08-1: the smart tags of the blocks' texts, links and HTML, for this e-mail's entry.
+        $st_text = '';
+        array_walk_recursive($blocks, function ($v) use (&$st_text) { if (is_string($v)) $st_text .= $v . "\n"; });
+        $replacements += $this->smart_tpl_maps_efb($st_text, $state);
         $gs = $data['globalSettings'] ?? [];
 
         $bgColor        = $gs['bgColor']        ?? '#f8f9fa';
@@ -1714,7 +1732,7 @@ table { border-collapse: collapse !important; }
 
     private function render_button_block($d, $gs, $replacements) {
         $text        = strtr(($d['text'] ?? 'Click Here'), $replacements);
-        $url         = esc_url(strtr(($d['url'] ?? '#'), $replacements));
+        $url         = esc_url(strtr(($d['url'] ?? '#'), $this->st_url_efb + $replacements));
         $bgColor     = esc_attr($d['bgColor'] ?? '#202a8d');
         $textColor   = esc_attr($d['textColor'] ?? '#ffffff');
         $borderRad   = intval($d['borderRadius'] ?? 8);
@@ -1786,7 +1804,7 @@ table { border-collapse: collapse !important; }
         $widthUnit = $d['widthUnit'] ?? '%';
         $align     = esc_attr($d['align'] ?? 'center');
         $padding   = esc_attr($d['padding'] ?? '10px 30px');
-        $link      = !empty($d['link']) ? esc_url(strtr($d['link'], $replacements)) : '';
+        $link      = !empty($d['link']) ? esc_url(strtr($d['link'], $this->st_url_efb + $replacements)) : '';
         $contentBg = esc_attr($gs['contentBgColor'] ?? '#ffffff');
 
         $w = esc_attr($width . $widthUnit);
@@ -1811,8 +1829,8 @@ table { border-collapse: collapse !important; }
         $globalFont = $gs['fontFamily'] ?? "'Segoe UI', Tahoma, Geneva, Verdana, Arial, sans-serif";
         $fontFam    = $this->safe_css_value(!empty($d['fontFamily']) ? $d['fontFamily'] : $globalFont);
 
-        $leftContent  = strtr(($d['leftContent'] ?? ''), $replacements);
-        $rightContent = strtr(($d['rightContent'] ?? ''), $replacements);
+        $leftContent  = $this->smart_strtr_efb(($d['leftContent'] ?? ''), $replacements);
+        $rightContent = $this->smart_strtr_efb(($d['rightContent'] ?? ''), $replacements);
         $halfGap = intval($gap / 2);
 
         return '<tr><td style="padding: ' . $padding . '; background-color: ' . $bgColor . ';">
@@ -1836,7 +1854,7 @@ table { border-collapse: collapse !important; }
 
         $linksHtml = '';
         foreach ($links as $link) {
-            $url   = esc_url(strtr(($link['url'] ?? '#'), $replacements));
+            $url   = esc_url(strtr(($link['url'] ?? '#'), $this->st_url_efb + $replacements));
             $name  = $link['name'] ?? '';
             $icon  = $link['icon'] ?? '';
             $label = esc_attr($name ?: ucfirst($icon));
@@ -1953,8 +1971,39 @@ table { border-collapse: collapse !important; }
     }
 
     private function render_html_block($d, $replacements) {
-        $html = strtr(($d['html'] ?? ''), $replacements);
+        $html = $this->smart_strtr_efb(($d['html'] ?? ''), $replacements);
         return '<tr><td>' . $html . '</td></tr>';
+    }
+
+    /**
+     * F08-1: the global template's smart tags for this e-mail ({tag => value escaped for HTML}; [] without a tag), the
+     * rawurlencoded values kept for links. The admin's copy may use every tag, the visitor's not ip / cookie.
+     */
+    private function smart_tpl_maps_efb($text, $state) {
+        $this->st_url_efb = array();
+        if (!is_string($text) || strpos($text, '{') === false || !class_exists('\\Emsfb\\Smart_Tags')) return array();
+        $where = null !== $this->st_where_efb ? $this->st_where_efb : ('newMessage' === $state ? 'email_admin' : 'email_visitor');
+        list($html, $this->st_url_efb) = \Emsfb\Smart_Tags::mail_template_maps($text, $where);
+        return $html;
+    }
+
+    /**
+     * strtr() of template HTML, where a tag inside an href / src gets its rawurlencoded value (a visitor's answer can
+     * neither end the attribute nor choose the link's scheme or host). One pass: no value is read as a shortcode.
+     * Without a tag of this e-mail it is strtr() as before.
+     */
+    private function smart_strtr_efb($html, $replacements) {
+        $html = (string) $html;
+        if (!$this->st_url_efb || strpos($html, '{') === false) return strtr($html, $replacements);
+        $keep = array();
+        $tok = '%efb-st-' . mt_rand() . '-';
+        $urls = $this->st_url_efb + $replacements;
+        $html = preg_replace_callback('/(\s(?:href|src)\s*=\s*)(["\'])([^"\']*\{[^"\']*)\2/i', function ($m) use (&$keep, $tok, $urls) {
+            $k = $tok . count($keep) . '%';
+            $keep[$k] = $m[1] . $m[2] . strtr($m[3], $urls) . $m[2];
+            return $k;
+        }, $html);
+        return strtr(strtr($html, $replacements), $keep);
     }
 
     private function get_social_emoji($icon) {

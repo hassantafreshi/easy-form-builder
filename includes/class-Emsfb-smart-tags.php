@@ -750,6 +750,34 @@ class Smart_Tags {
 		return isset($po->post_status) && $po->post_status === 'publish' && empty($po->post_password);
 	}
 
+	/**
+	 * F08-1: the entry whose e-mails are being sent, for the tags of the global e-mail template (Settings). The
+	 * submission sets it around its send (send_email_Emsfb_) and puts back null; null = an e-mail of no entry.
+	 */
+	public static $mail_ctx = null;
+
+	/**
+	 * F08-1: the tags of the global e-mail template for one e-mail, as {tag as written => value}: [0] escaped for HTML,
+	 * [1] rawurlencoded (inside an href / src). Same tags, places ($where: email_admin / email_visitor) and fallbacks
+	 * as the form's own e-mail. The context is $mail_ctx, or the site and the time of sending for an e-mail of no
+	 * entry (a {field:…} tag then gives its fallback). A {name} token counts only when the form has that field, so a
+	 * template's CSS or {efb_plugin_url} is never read as a tag. [[], []] when the text has no tag.
+	 */
+	public static function mail_template_maps($text, $where) {
+		$html = array();
+		$url = array();
+		if (!is_string($text) || strpos($text, '{') === false) return array($html, $url);
+		$now = time();
+		$ctx = is_array(self::$mail_ctx) ? self::$mail_ctx : array('site' => self::site(), 'now' => $now, 'tz' => self::site_offset($now));
+		foreach (self::tags($text, true) as $t) {
+			$raw = $t['raw'];
+			if (isset($html[$raw]) || ($t['legacy'] && !self::has_field($ctx, $t['arg']))) continue;
+			$html[$raw] = self::resolve($raw, $ctx, 'html', $where);
+			$url[$raw] = self::resolve($raw, $ctx, 'url_query', $where);
+		}
+		return array($html, $url);
+	}
+
 	public static function site() {
 		return array(
 			'name' => function_exists('get_bloginfo') ? wp_strip_all_tags((string) get_bloginfo('name')) : '',
