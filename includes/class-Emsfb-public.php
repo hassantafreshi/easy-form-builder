@@ -7212,7 +7212,7 @@ public function check_nonce_permission_efb($request) {
 		if ($this->smart_ctx_efb === null) return null;
 		if (empty($this->smart_ctx_efb['values']) && is_array($validated_items)) $this->smart_ctx_efb['values'] = \Emsfb\Smart_Tags::values_of($validated_items, $this->smart_ctx_efb['fields']);
 		if (empty($this->smart_ctx_efb['ovals']) && is_array($validated_items)) $this->smart_ctx_efb['ovals'] = \Emsfb\Smart_Tags::ovals_of($validated_items); // F05
-		$this->smart_ctx_efb['entry'] = array('track' => (string) $track);
+		$this->smart_ctx_efb['entry'] = \Emsfb\Smart_Tags::entry_of($validated_items, $track); // with {access_id} / {access_name} (F22)
 		return $this->smart_ctx_efb;
 	}
 

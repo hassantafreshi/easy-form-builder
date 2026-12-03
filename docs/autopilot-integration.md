@@ -626,6 +626,9 @@ Events on `document`:
   (enforced at render, in `forms/session/prepare` and on submit); the notification email template
   is the global setting `emailTemp`, which resolves the same smart tags as the form's e-mail for each
   entry (F08-1; escaped, rawurlencoded inside an href / src).
+  E-mails (form and global template) also take `{access_id}` and `{access_name}` (F22 Access List; empty without it).
+  More server-only tags come through the registry (`Smart_Tags::registry()`, filter `efb_smart_tags_registry`); the
+  validator does not report a registered tag as unknown.
 - **Done.** Not removed (old forms carry them). Marked deprecated in the code
   (`creator_form_builder_Efb()`), in the registry (`capabilities.deprecated_keys`, B3) and here.
 - **Test.** `node tests/test-ap-b9-deprecated-keys.js` fails if a reader appears (then the key is no

@@ -39,6 +39,37 @@ class Smart_Tags {
 		return $ns;
 	}
 
+	/**
+	 * Tags registered by name, resolved on the server only (phase 2): name => ['places' => [where, …], 'value' =>
+	 * callable($arg, $ctx) giving a string or null]. A name is 2-16 of a-z, 0-9 and _ (a letter first); it is written
+	 * {name}, {name|fallback} or {name:arg|fallback} and wins over a legacy {field_id} token of the same text. Core's:
+	 * {access_id} (the identity that opened the form through an access list, F22; never a password) and {access_name}
+	 * (the list row's display name, empty when the row has none), in e-mails. More through the filter
+	 * efb_smart_tags_registry (P2-VERIFY-ADDR's {name:…}). Read once per request after init.
+	 */
+	public static function registry() {
+		static $done = null;
+		if ($done !== null) return $done;
+		$entry = function ($k) { return function ($arg, $ctx) use ($k) { return $arg === '' && isset($ctx['entry'][$k]) && is_scalar($ctx['entry'][$k]) ? (string) $ctx['entry'][$k] : null; }; };
+		$r = array(
+			'access_id'   => array('places' => array('email_admin', 'email_visitor'), 'value' => $entry('access_id')),
+			'access_name' => array('places' => array('email_admin', 'email_visitor'), 'value' => $entry('access_name')),
+		);
+		if (function_exists('apply_filters')) { $f = apply_filters('efb_smart_tags_registry', $r); if (is_array($f)) $r = $f; }
+		foreach ($r as $k => $d) if (!is_string($k) || !preg_match('/^[a-z][a-z0-9_]{1,15}$/D', $k) || in_array($k, self::NS, true) || !is_array($d) || !isset($d['value']) || !is_callable($d['value'])) unset($r[$k]);
+		if (!function_exists('did_action') || did_action('init')) $done = $r;
+		return $r;
+	}
+
+	/** The entry part of an e-mail's context: the confirmation code and the access list's rows (F22), if stored. */
+	public static function entry_of($items, $track) {
+		$e = array('track' => (string) $track);
+		foreach ((array) $items as $r) {
+			if (is_array($r) && isset($r['id_'], $r['value']) && in_array($r['id_'], array('access_id', 'access_name'), true) && is_scalar($r['value'])) $e[$r['id_']] = (string) $r['value'];
+		}
+		return $e;
+	}
+
 	/** Known namespaces (geo: the Visitor Country add-on's, server-side only, empty without it). */
 	const NS = array('get', 'cookie', 'ref', 'page', 'post', 'user', 'date', 'ip', 'uid', 'field', 'form', 'site', 'entry', 'geo');
 
@@ -89,6 +120,7 @@ class Smart_Tags {
 		$ns = (string) $ns;
 		$arg = (string) $arg;
 		$full = $arg === '' ? $ns : $ns . ':' . $arg;
+		if (!in_array($ns, self::NS, true) && ($reg = self::registry()) && isset($reg[$ns])) return in_array((string) $where, (array) ($reg[$ns]['places'] ?? array()), true);
 		switch ((string) $where) {
 			case 'default':
 				return in_array($ns, array('get', 'cookie', 'page', 'post', 'user', 'date', 'form', 'site'), true);
@@ -150,6 +182,9 @@ class Smart_Tags {
 	/** The inside of one {…}, or null when it is not a tag. */
 	private static function interpret($inner) {
 		if (preg_match('/^([a-z]{2,6})(?::([^|]{1,64}))?(?:\|([^{}]{0,80}))?$/uD', $inner, $m) && in_array($m[1], self::NS, true)) {
+			return array('t' => 'tag', 'ns' => $m[1], 'arg' => isset($m[2]) ? $m[2] : '', 'fb' => isset($m[3]) ? $m[3] : '', 'hasfb' => isset($m[3]), 'legacy' => false);
+		}
+		if (preg_match('/^([a-z][a-z0-9_]{1,15})(?::([^|]{1,64}))?(?:\|([^{}]{0,80}))?$/uD', $inner, $m) && ($reg = self::registry()) && isset($reg[$m[1]])) {
 			return array('t' => 'tag', 'ns' => $m[1], 'arg' => isset($m[2]) ? $m[2] : '', 'fb' => isset($m[3]) ? $m[3] : '', 'hasfb' => isset($m[3]), 'legacy' => false);
 		}
 		if (preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $inner)) {
@@ -343,6 +378,8 @@ class Smart_Tags {
 				$g = apply_filters('efb_smart_tag_value', null, 'geo', $arg, $ctx);
 				return is_scalar($g) && (string) $g !== '' ? (string) $g : null;
 		}
+		$reg = self::registry();
+		if (isset($reg[$ns])) { $v = call_user_func($reg[$ns]['value'], $arg, $ctx); return is_scalar($v) ? (string) $v : null; }
 		return null;
 	}
 
@@ -668,7 +705,7 @@ class Smart_Tags {
 			foreach (array('value', 'name', 'message', 'placeholder', 'email_sub', 'rePage') as $k) {
 				if (!isset($r[$k]) || !is_string($r[$k]) || strpos($r[$k], '{') === false) continue;
 				if (preg_match_all('/\{([a-z][a-z0-9_]{0,15}):[^{}]{0,200}\}/u', $r[$k], $mm)) {
-					foreach ($mm[1] as $j => $ns) if (!in_array($ns, self::NS, true)) $errors[] = array('code' => 'smart_unknown_tag', 'path' => 'rows[' . $i . '].' . $k, 'tag' => $mm[0][$j]);
+					foreach ($mm[1] as $j => $ns) if (!in_array($ns, self::NS, true) && !isset(self::registry()[$ns])) $errors[] = array('code' => 'smart_unknown_tag', 'path' => 'rows[' . $i . '].' . $k, 'tag' => $mm[0][$j]);
 				}
 				foreach (self::tags($r[$k]) as $t) {
 					if ($t['ns'] === 'ip' || $t['ns'] === 'cookie' || ($t['ns'] === 'user' && $t['arg'] === 'email')) $flags['pii_capture'] = true;
