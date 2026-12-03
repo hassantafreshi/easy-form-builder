@@ -6,6 +6,8 @@
  *
  *  R14  e-mail + code: a listed and an unlisted address get the same answers — the code screen, then the resend wait
  *       after "use another address", and "this code has expired" once the code's time is over.
+ *  S27  (review 2) a listed address whose code cannot be sent: the same code screen with a gentle line for everyone
+ *       ("try again or contact us"), and the owner's alert e-mail.
  *  R21  one send session across "use another address" (core's per-session send limits count).
  *  R16  25 people behind one address open a shared-password form (only failures count towards the 20).
  *  R15  a row whose end date the owner moved into the past is refused at the submit (efb_access_expired).
@@ -87,6 +89,27 @@ $IP = $ip();
 t('R14: after the code\'s time, a listed address: "this code has expired"', $expired($member2), 'efb_access_expired_code');
 $IP = $ip();
 t('R14: and an unlisted one too (no longer "wrong code" for ever)', $expired("other{$run}@example.test"), 'efb_access_expired_code');
+// Review 2 S27: a listed address whose code cannot be sent (the site's e-mail is broken): the same code screen with
+// the gentle line every visitor reads, and the owner gets core's "codes could not be sent" e-mail (at most once in 6 h).
+$failing = "f{$run}@example.test";
+$A('list', (string) $fid, base64_encode("Email\n{$member}\n{$member2}\n{$failing}\n"));
+$wpe = function ($php) use ($H) { $parts = array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval', $php, '--path=' . $H->site, '--allow-root')); return trim((string) shell_exec(implode(' ', array_map('escapeshellarg', $parts)) . ' 2>/dev/null')); };
+$wpe('update_option("efb_e2e_acl_mail_fail", array("' . $failing . '"), false); delete_transient("efb_verify_alert_sent_send_failed_email"); update_option("efb_e2e_mails", array(), false); update_option("efb_e2e_capture_mail", 1, false);');
+$H->fresh_jar();
+$IP = $ip();
+$fa = $unlock($fid, array('ident' => $failing));
+$pg = $H->http('GET', $H->page($fid), null, array('X-Forwarded-For' => $IP), false);
+$mails = (array) $H->ctl('mails');
+$alert = array_values(array_filter($mails, function ($x) { return strpos((string) ($x['subject'] ?? ''), 'Verification codes need your attention') !== false; }));
+t('S27: a listed address whose code cannot be sent sees the code screen (as before, R14)', $fa['code'] ?? '', 'efb_access_next');
+t('S27: the code screen says, for everyone: no code after a minute? try again or contact us', (bool) preg_match('/efb-acc-note[^>]*>[^<]*try again or contact us/', $pg['body']), true);
+t('S27: the owner gets one e-mail: verification codes need attention', count($alert), 1);
+$H->fresh_jar();
+$IP = $ip();
+$unlock($fid, array('ident' => "stranger2{$run}@example.test"));
+$pg2 = $H->http('GET', $H->page($fid), null, array('X-Forwarded-For' => $IP), false);
+t('S27: an unlisted address reads the very same line (nothing revealed)', (bool) preg_match('/efb-acc-note[^>]*>[^<]*try again or contact us/', $pg2['body']), true);
+$wpe('delete_option("efb_e2e_acl_mail_fail");');
 // R21: one session of sends: a first address, "use another address", a second one.
 $H->fresh_jar();
 $IP = $ip();

@@ -95,4 +95,18 @@ $conv = V::conversion('sms', 3600);
 vt('25 codes sent, none entered', array($conv['sent'], $conv['verified']), array(25, 0));
 vt('the owner was told once (possible SMS pumping)', count(array_filter($GLOBALS['efb_mails'], function ($m) { return strpos($m['body'], 'pumping') !== false; })), 1);
 
+/* ---------------------------------------------------------------- review 2 S26: an access list's unlisted "sends" */
+vt_env();
+$fid = vt_form(array(vt_mobile('mob1')));
+$S = V::settings();
+$res = array();
+for ($i = 0; $i < 70; $i++) $res[] = V::send_limits('sms', $fid, 'sid' . $i, 'dh' . $i, '+98912' . str_pad((string) $i, 7, '0', STR_PAD_LEFT), '198.51.' . intdiv($i, 4) . '.' . $i, $S, true, false);
+vt('S26: 70 unlisted numbers from many IPs (nothing is sent): every one allowed, none counted on the shared caps',
+	array(count(array_filter($res, 'is_null')), V::count_of('vsfh', (string) (int) $fid, 3600), V::count_of('vsph', '98912', 3600), V::count_of('vsbd', 'site', 86400)), array(70, 0, 0, 0));
+vt('S26: the visitor\'s own limits still count (IP, address, session)', array(V::count_of('vsih', '198.51.0.0', 3600), V::count_of('vsdh', 'dh0', 3600)), array(1, 1));
+for ($i = 0; $i < 10; $i++) V::send_limits('sms', $fid, 'm' . $i, 'mh' . $i, '+98912099' . str_pad((string) $i, 4, '0', STR_PAD_LEFT), '192.0.2.' . $i, $S, true, true);
+$u = V::send_limits('sms', $fid, 'x1', 'xh1', '+989120001234', '203.0.113.99', $S, true, false);
+$m = V::send_limits('sms', $fid, 'x2', 'xh2', '+989120001235', '203.0.113.98', $S, true, true);
+vt('S26: once real sends fill a shared cap (10 an hour for one prefix), an unlisted number gets the same answer as a listed one', array($u['code'] ?? null, $m['code'] ?? null), array('limit', 'limit'));
+
 vt_done();

@@ -9,7 +9,19 @@
  *  (2) a fake Google Sheets API for the Google Sheets add-on: a token is put in its cache by the scenario (ctl), the
  *      spreadsheet "e2e-sheet" has one tab "Members" whose rows are the option efb_e2e_acl_sheet_rows; every read is
  *      counted in efb_e2e_acl_sheet_reads. Nothing reaches oauth2.googleapis.com or sheets.googleapis.com.
+ *  (3) review 2 S27: an e-mail to an address listed in the option efb_e2e_acl_mail_fail "fails" (wp_mail() answers
+ *      false), after the suite's own capture recorded it.
  */
+add_filter(
+	'pre_wp_mail',
+	static function ( $pre, $atts ) {
+		$fail = get_option( 'efb_e2e_acl_mail_fail', array() );
+		$to   = is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : (string) $atts['to'];
+		return is_array( $fail ) && in_array( strtolower( trim( $to ) ), $fail, true ) ? false : $pre;
+	},
+	99,
+	2
+);
 add_filter(
 	'pre_http_request',
 	static function ( $pre, $args, $url ) {

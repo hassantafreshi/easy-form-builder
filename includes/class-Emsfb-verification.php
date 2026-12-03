@@ -918,8 +918,11 @@ class Verification {
 	/**
 	 * The atomic send limits (spec §5.4, §8): null when every one allows the send (each counted),
 	 * else array('code' => 'limit'|'budget', 'retry_after' => seconds). A database error refuses.
+	 * $count_shared = false (review 2 S26: an access list's "send" to an address that is not on it, which sends
+	 * nothing): the site's daily budget and the form and prefix caps are checked, so the answer is the same, but not
+	 * counted; the visitor's own limits (address, IP, session) still count.
 	 */
-	public static function send_limits($channel, $fid, $sid, $dest_hash, $e164, $ip_key, $s = null, $new_dest = true) {
+	public static function send_limits($channel, $fid, $sid, $dest_hash, $e164, $ip_key, $s = null, $new_dest = true, $count_shared = true) {
 		$s = $s === null ? self::settings() : $s;
 		$c = $channel === 'sms' ? 's' : 'e';
 		$cs = $s[$channel];
@@ -935,14 +938,21 @@ class Verification {
 		}
 		$checks[] = array('vss', (int) $fid . '|' . $sid, 86400, self::limit('sid_sends', $L['sid_sends'], $ctx));
 		if ($new_dest) $checks[] = array('vsn', (int) $fid . '|' . $sid, 86400, self::limit('sid_destinations', $L['sid_destinations'], $ctx));
+		$shared = array();
 		if ($channel === 'sms') {
-			$checks[] = array('vsfh', (string) (int) $fid, 3600, self::limit('form_hour_sms', $L['form_hour_sms'], $ctx));
-			$checks[] = array('vsph', substr(ltrim((string) $e164, '+'), 0, 6), 3600, self::limit('prefix_hour_sms', $L['prefix_hour_sms'], $ctx));
+			$shared[] = array('vsfh', (string) (int) $fid, 3600, self::limit('form_hour_sms', $L['form_hour_sms'], $ctx));
+			$shared[] = array('vsph', substr(ltrim((string) $e164, '+'), 0, 6), 3600, self::limit('prefix_hour_sms', $L['prefix_hour_sms'], $ctx));
 		}
+		if ($count_shared) $checks = array_merge($checks, $shared);
 		foreach ($checks as $k) {
 			if (!self::hit($k[0], $k[1], $k[2], $k[3])) return array('code' => 'limit', 'retry_after' => self::slot_left($k[2]));
 		}
-		if (!self::hit('v' . $c . 'bd', 'site', 86400, self::limit('daily_budget_' . $channel, $cs['daily_budget'], $ctx))) {
+		$budget = self::limit('daily_budget_' . $channel, $cs['daily_budget'], $ctx);
+		if (!$count_shared) {
+			foreach ($shared as $k) if ((int) $k[3] > 0 && self::count_of($k[0], $k[1], $k[2]) >= (int) $k[3]) return array('code' => 'limit', 'retry_after' => self::slot_left($k[2]));
+			return (int) $budget > 0 && self::count_of('v' . $c . 'bd', 'site', 86400) >= (int) $budget ? array('code' => 'budget', 'retry_after' => self::slot_left(86400)) : null;
+		}
+		if (!self::hit('v' . $c . 'bd', 'site', 86400, $budget)) {
 			self::alert('budget_full', $channel);
 			return array('code' => 'budget', 'retry_after' => self::slot_left(86400));
 		}
