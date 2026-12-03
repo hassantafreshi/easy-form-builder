@@ -131,6 +131,25 @@ for p in sys.argv[1:]:
     b = open(p, 'rb').read()
     if b.startswith(b'\xef\xbb\xbf'): open(p, 'wb').write(b[3:])"
 printf 'Country, province and city lists: %s at %s (MIT).\n' "$GEO_REPO" "$GEO_COMMIT" > "$GEO/README.txt"
+# A few Arabic names of the pinned lists are misspelt (F17 phase 2): bin/geo-corrections.json fixes them here, each
+# one exactly once (a "from" that is gone and a "to" that is not there stops the fetch).
+python3 -I - "$GEO" "$(dirname "$0")/geo-corrections.json" <<'PY'
+import json, os, sys
+geo, fixes = sys.argv[1], json.load(open(sys.argv[2], encoding='utf-8'))['fixes']
+done = 0
+for f in fixes:
+    p = os.path.join(geo, f['file'])
+    s = open(p, encoding='utf-8').read()
+    n = s.count(f['from'])
+    if n == 1:
+        open(p, 'w', encoding='utf-8', newline='').write(s.replace(f['from'], f['to'])); done += 1
+    elif n == 0 and f['to'] in s:
+        print('geo correction already upstream (remove it from geo-corrections.json):', f['file'], f['to'])
+    else:
+        sys.exit('geo correction does not apply (%d matches): %s %s' % (n, f['file'], f['from']))
+with open(os.path.join(geo, 'README.txt'), 'a', encoding='utf-8') as r:
+    r.write('Corrected by bin/geo-corrections.json: %d Arabic names (ISO 3166-2:AE, ISO 3166-2:EG).\n' % done)
+PY
 
 # Chart.js (MIT) for the poll results.
 curl -fsS "$CHART_URL" -o "$VENDOR_JS/chart.umd.min.js"

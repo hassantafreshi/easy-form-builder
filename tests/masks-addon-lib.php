@@ -1,6 +1,6 @@
 <?php
 /**
- * SPLIT §10.1: the 18 postal_code presets are the Address & Postal add-on's (AdnADR, data/postal-presets-efb.json).
+ * SPLIT §10.1: the 19 postal_code presets are the Address & Postal add-on's (AdnADR, data/postal-presets-efb.json).
  * The masks tests run as a site with the add-on: the catalogue they read is core's plus the add-on's presets, and the
  * add-on's labels. The add-on is found at vendor/address (a symlink to vendores-efb) or EFB_ADDRESS_DIR.
  */

@@ -35,5 +35,19 @@ t('tr: province, district (the town) as the city, neighbourhood, street, buildin
 m = L.mapOsm('intl', { road: 'Main St', city: 'Springfield', country: 'United States' });
 t('intl: line 1, city, country; empty parts left out', m.line1 === 'Main St' && m.city_text === 'Springfield' && m.country === 'United States' && !('postal' in m) && !('state' in m), m);
 t('no address: an empty map', Object.keys(L.mapOsm('ir', {})).length === 0);
+
+// F17 phase 2 (P2-1) "Use my location": the pure helpers of the button.
+t('coord(): 4 decimals (about 11 m), as the server rounds them', L.coord(35.68919975) === '35.6892' && L.coord(-33.867851) === '-33.8679' && L.coord(-0.00001) === '0' && L.coord(51.389) === '51.389');
+global.efb_adr_lookup = { rest: 'https://site.test/wp-json/Emsfb/v1/geo/', text: {} };
+const proxy = { dataset: { mode: 'proxy', formid: '7' } };
+let u = L.reverseUrl(proxy, 35.68919975, 51.3889736);
+t('reverseUrl(), proxy: this site\'s geo/reverse with the rounded position and the form', u === 'https://site.test/wp-json/Emsfb/v1/geo/reverse?lat=35.6892&lon=51.389&lang=en&fid=7', u);
+u = L.reverseUrl({ dataset: { mode: 'direct', formid: '7', url: 'https://geo.example.org' } }, 35.68919975, 51.3889736);
+t('reverseUrl(), direct: the service\'s /reverse, jsonv2 with address details, no form id', u === 'https://geo.example.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=35.6892&lon=51.389&accept-language=en', u);
+t('geoErrorKey(): permission denied (1) → locDenied; unavailable (2) and timeout (3) → locTimeout', L.geoErrorKey({ code: 1 }) === 'locDenied' && L.geoErrorKey({ code: 2 }) === 'locTimeout' && L.geoErrorKey({ code: 3 }) === 'locTimeout' && L.geoErrorKey(null) === 'locTimeout');
+const el = (tag, value, req, extra) => Object.assign({ tagName: tag, value: value, required: !!req, disabled: false, getAttribute: (k) => (k === 'aria-required' && req ? 'true' : null) }, extra || {});
+const sel = (value, req, placeholder) => el('SELECT', value, req, { selectedIndex: 0, options: [{ disabled: !!placeholder, id: placeholder ? 'efbNotingSelected' : 'o1' }] });
+const miss = L.missingRequired({ state: sel('Tehran', true), city: sel('', true, true), street: el('INPUT', 'Valiasr', true), plaque: el('INPUT', ' ', true), unit: el('INPUT', '', false) });
+t('missingRequired(): the required parts still empty after a fill (a placeholder city, a blank plaque); optional ones are not', JSON.stringify(miss) === JSON.stringify(['city', 'plaque']), miss);
 console.log(`\nRESULTS: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

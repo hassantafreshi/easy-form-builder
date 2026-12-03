@@ -25,7 +25,7 @@
     addrCounty: 'County', addrPostcode: 'Postcode', postalcode: 'Postal code', zip: 'ZIP code',
   };
   const L = (k) => T(k, EN[k] || k);
-  const KEYS = ['cmp_grp', 'cmp_kind', 'name_format', 'name_part', 'name_strict', 'addr_scheme', 'addr_part', 'addr_cascade', 'addr_lookup', 'addr_req_mode'];
+  const KEYS = ['cmp_grp', 'cmp_kind', 'name_format', 'name_part', 'name_strict', 'addr_scheme', 'addr_part', 'addr_cascade', 'addr_lookup', 'addr_req_mode', 'addr_locate', 'addr_copy_from'];
   const NAME_PARTS = ['prefix', 'first', 'middle', 'last', 'father', 'grandfather', 'family', 'full'];
   const rnd = () => Math.random().toString(36).substr(2, 9);
   const kindSet = (kind) => (kind === 'name' ? CFG().name_formats : CFG().schemes) || {};
@@ -37,14 +37,14 @@
     if (v === null || v === undefined || typeof v === 'object') return '';
     v = String(v).trim();
     switch (k) {
-      case 'cmp_grp': return /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : '';
+      case 'cmp_grp': case 'addr_copy_from': return /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : '';
       case 'cmp_kind': return v === 'name' || v === 'address' ? v : '';
       case 'name_format': return CFG().name_formats && CFG().name_formats[v] ? v : '';
       case 'name_part': return NAME_PARTS.indexOf(v) !== -1 ? v : '';
       case 'addr_scheme': return CFG().schemes && CFG().schemes[v] ? v : '';
       case 'addr_part': return addrParts().indexOf(v) !== -1 ? v : '';
       case 'addr_req_mode': return v === 'sa_short_or_full' ? v : '';
-      case 'name_strict': case 'addr_cascade': case 'addr_lookup': return ['1', 'true', 'on'].indexOf(v.toLowerCase()) !== -1 ? '1' : '0';
+      case 'name_strict': case 'addr_cascade': case 'addr_lookup': case 'addr_locate': return ['1', 'true', 'on'].indexOf(v.toLowerCase()) !== -1 ? '1' : '0';
     }
     return '';
   }
@@ -211,6 +211,27 @@
     return `<div class="efb mx-1 my-2"><button type="button" id="${id}" data-id="${esc(idset)}" data-key="${key}" class="efb mx-0 btn h-s-efb btn-toggle efb-na-ctl ${on ? 'active' : ''}" aria-pressed="${on ? 'true' : 'false'}" ${disabled ? 'disabled' : ''} ${help ? `aria-describedby="${id}Help"` : ''} onclick="efbNaChangeEfb(this)"><div class="efb handle"></div></button>
       <label class="efb form-check-label pt-1" for="${id}" dir="auto">${esc(label)}</label>${help ? `<small class="efb d-block text-muted fs-7" id="${id}Help" dir="auto">${esc(help)}</small>` : ''}</div>`;
   }
+  /** A row is a repeater's child (F09: group names an existing repeater row). */
+  function inRepeater(r, rows) { return !!(r && r.group && rows.some((x) => x && x.type === 'repeater' && x.id_ === r.group)); }
+  /**
+   * Phase 2 "Same as previous address": the address groups before this one with the same format, outside repeaters
+   * ([{grp, label}]); label: the heading just above the group, else its first part's label.
+   */
+  function efbNaSameSources(r, rows) {
+    rows = rows || (typeof valj_efb !== 'undefined' ? valj_efb : []);
+    if (!r || r.cmp_kind !== 'address' || inRepeater(r, rows)) return [];
+    const at = rows.findIndex((x) => x && x.cmp_grp === r.cmp_grp);
+    const out = [], seen = {};
+    rows.forEach((x, i) => {
+      if (i < 1 || i >= at || !x || x.cmp_kind !== 'address' || !x.cmp_grp || seen[x.cmp_grp] || x.cmp_grp === r.cmp_grp) return;
+      seen[x.cmp_grp] = 1;
+      if (x.addr_scheme !== r.addr_scheme || inRepeater(x, rows)) return;
+      let label = '';
+      for (let j = i - 1; j > 0 && !label; j--) { const h = rows[j]; if (!h || h.cmp_grp) break; if ((h.type === 'heading' || h.type === 'section') && h.value) label = String(h.value).replace(/<[^>]*>/g, '').trim(); }
+      out.push({ grp: x.cmp_grp, label: label || String(x.name || '') });
+    });
+    return out;
+  }
   /** The group block at the top of a part's settings. */
   function efbNaPanelEfb(indx, idset) {
     if (typeof valj_efb === 'undefined' || !valj_efb[indx] || !valj_efb[indx].cmp_grp) return;
@@ -227,6 +248,16 @@
     if (r.cmp_kind === 'address' && r.type === 'cityList') h += toggle('addrCascadeEl', 'addr_cascade', r.addr_cascade === '1', T('addrCascade', 'Cities follow the chosen province'), idset);
     if (r.cmp_kind === 'address' && isFirst) {
       h += toggle('addrLookupEl', 'addr_lookup', r.addr_lookup === '1', T('addrLookupOpt', 'Add an address search button'), idset, !CFG().adr && r.addr_lookup !== '1', CFG().adr ? T('addrLookupPrivacy', 'Searching sends the address the visitor types to OpenStreetMap.') : T('addrLookupNeedsAdr', 'Address search needs the Address & Postal add-on.'));
+      h += toggle('addrLocateEl', 'addr_locate', r.addr_locate === '1', T('addrLocateOpt', 'Add a "Use my location" button'), idset, !CFG().adr && r.addr_locate !== '1', CFG().adr ? T('addrLocatePrivacy', 'The visitor\'s location is sent to OpenStreetMap to find the address, only when they click the button.') : T('addrLocateNeedsAdr', '"Use my location" needs the Address & Postal add-on.'));
+      const src = efbNaSameSources(r);
+      if (src.length || r.addr_copy_from) {
+        const off = !CFG().adr && !r.addr_copy_from;
+        h += `<div class="efb mx-1 my-2"><label for="addrCopyFromEl" class="efb form-label mb-1 fs-7" dir="auto">${esc(T('addrSameAsOpt', 'Offer "Same as" another address'))}</label>
+        <select id="addrCopyFromEl" class="efb form-select border-d rounded-4 efb-na-ctl" data-id="${esc(idset)}" data-key="addr_copy_from" onchange="efbNaChangeEfb(this)" style="min-height:44px" aria-describedby="addrCopyFromElHelp" ${off ? 'disabled' : ''}>
+        <option value="" ${r.addr_copy_from ? '' : 'selected'}>${esc(T('addrSameAsNone', 'No'))}</option>
+        ${src.map((x, n) => `<option value="${esc(x.grp)}" ${r.addr_copy_from === x.grp ? 'selected' : ''}>${esc((n + 1) + '. ' + x.label)}</option>`).join('')}</select>
+        <small class="efb d-block text-muted fs-7" id="addrCopyFromElHelp" dir="auto">${esc(CFG().adr ? T('addrSameAsHelp', 'The visitor can tick "Same as" to copy an address above of the same format.') : T('addrSameAsNeedsAdr', '"Same as" needs the Address & Postal add-on.'))}</small></div>`;
+      }
       if (r.addr_scheme === 'sa') h += `<div class="efb mx-1 my-2"><label for="addrReqModeEl" class="efb form-label mb-1 fs-7" dir="auto">${esc(T('addrReqMode', 'Required parts'))}</label>
         <select id="addrReqModeEl" class="efb form-select border-d rounded-4 efb-na-ctl" data-id="${esc(idset)}" data-key="addr_req_mode" onchange="efbNaChangeEfb(this)" style="min-height:44px">
         <option value="" ${r.addr_req_mode ? '' : 'selected'}>${esc(T('addrReqAll', 'Every required part'))}</option>
@@ -247,8 +278,9 @@
       el.classList.toggle('active', on); el.setAttribute('aria-pressed', on ? 'true' : 'false');
       v = on ? '1' : '0';
     } else v = efbNaClean(key, el.value);
-    if (key === 'addr_lookup' && v === '1' && !CFG().adr) return;
-    if (v === '' || (key === 'addr_lookup' && v === '0')) delete r[key]; else r[key] = v;
+    if ((key === 'addr_lookup' || key === 'addr_locate' || key === 'addr_copy_from') && v !== '' && v !== '0' && !CFG().adr) return;
+    if (key === 'addr_copy_from' && v !== '' && !efbNaSameSources(r).some((x) => x.grp === v)) return;
+    if (v === '' || ((key === 'addr_lookup' || key === 'addr_locate') && v === '0')) delete r[key]; else r[key] = v;
     if (typeof efbApiNoteUserEditEfb === 'function') { try { efbApiNoteUserEditEfb(); } catch (e) { /* no API */ } }
   }
   /** "Delete the whole group": every part and its options. */
@@ -257,6 +289,7 @@
     const ids = valj_efb.filter((x) => x && x.cmp_grp === grp).map((x) => x.id_);
     if (!ids.length) return;
     for (let j = valj_efb.length - 1; j > 0; j--) { const x = valj_efb[j]; if (x && (ids.indexOf(x.id_) !== -1 || (x.type === 'option' && ids.indexOf(x.parent) !== -1))) valj_efb.splice(j, 1); }
+    valj_efb.forEach((x) => { if (x && x.addr_copy_from === grp) delete x.addr_copy_from; }); // a "Same as" of the deleted group
     if (typeof efbHistHintEfb === 'function') efbHistHintEfb(T('cmpDelGroup', 'Delete the whole group'), 'nadel|' + grp);
     if (typeof state_modal_show_efb === 'function') { try { const sb = document.getElementById('sideBoxEfb'); if (sb && sb.classList.contains('show') && typeof sideMenuEfb === 'function') sideMenuEfb(0); } catch (e) { /* panel */ } }
     redraw();
@@ -264,7 +297,7 @@
   /** The duplicate of one part is an ordinary field again (two "postal" parts in one group would be ambiguous). */
   function efbNaStripKeys(row) { KEYS.forEach((k) => { delete row[k]; }); return row; }
 
-  const api = { efbNaClean, efbNaAcFor, efbNaDefault, efbNaPatch, efbNaPlanEfb, efbNaAfterAddEfb, efbNaChooseEfb, efbNaPanelEfb, efbNaChangeEfb, efbNaDeleteGroupEfb, efbNaLoadStates, efbNaStripKeys, EFB_NA_KEYS: KEYS };
+  const api = { efbNaClean, efbNaAcFor, efbNaDefault, efbNaPatch, efbNaPlanEfb, efbNaAfterAddEfb, efbNaChooseEfb, efbNaPanelEfb, efbNaChangeEfb, efbNaDeleteGroupEfb, efbNaLoadStates, efbNaStripKeys, efbNaSameSources, EFB_NA_KEYS: KEYS };
   Object.keys(api).forEach((k) => { root[k] = api[k]; });
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

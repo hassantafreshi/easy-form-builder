@@ -23,6 +23,19 @@
  *         last step ("Security check complete.") and the submit sends the pass in its place: stored, nothing asked
  *         twice. A refused token: no SMS, the copy drawn again. axe on the code block; fa_IR / ar 375, en 1280.
  *
+ *  f17-loc  "Use my location" (F17 P2-1, AdnADR): the button only on a click and only in a secure context (hidden when
+ *         isSecureContext is false); a mocked position (Playwright geolocation) → GET geo/reverse → the Nominatim
+ *         stand-in: one request from the server with 4 decimals and the plugin's user agent, nothing from the browser
+ *         to OpenStreetMap, the parts filled (province, city after its list, street, plaque, postal code) and sent;
+ *         partly filled (focus on the first empty required part), no address, permission denied, timeout; 404 for a
+ *         form without lookup / locate; the privacy line and the attribution by the button; axe; fa_IR / ar 375, en 1280.
+ *  f17-name {name:<group>} in a real admin e-mail subject (whole name, a part, the fallback of an unknown group).
+ *  f17-same "Same as previous address" (F17 P2-3, AdnADR): the builder offers the billing group to the shipping group
+ *         (named by its heading), "Use my location" switch; setNameAddress refuses a wrong source; the page: the box
+ *         "Same as Billing address" (unticked), ticked → parts copied, read-only / disabled, kept in step with the
+ *         billing parts; unticked → editable with the values; sent ticked → the shipping rows are the billing values,
+ *         the first with same_as; AdnADR off → no box; axe; fa_IR / ar 375, en 1280.
+ *
  * Wired in tests/e2e-wp/run.js.
  */
 'use strict';
@@ -30,7 +43,7 @@
 const path = require('path');
 
 module.exports = function (S) {
-  const { scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm, addTile, closePanel } = S;
+  const { scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm, addTile, closePanel, openField } = S;
   const byId = (id) => `[id="${id}"]`;
   const form = (name, fields, row0, steps) => ctl('f03-form', name, JSON.stringify(fields), row0 || '', String(steps || 1));
   const pageOf = (fid) => ctl('page', String(fid)).url;
@@ -543,6 +556,278 @@ module.exports = function (S) {
       ctlb('mock', '0');
       ctl('f12-setting', GOOGLE_DEL);
       teardownF02();
+    }
+  });
+
+  /* ================================================================== F17 phase 2 helpers */
+  const c17 = (...a) => { const out = wp('eval-file', path.join(__dirname, 'ctl-f17.php'), ...a.map(String)).trim().split('\n'); return JSON.parse(out[out.length - 1]); };
+  const f17Page = (title, groups) => { const f = c17('form', title, JSON.stringify(groups)); f.url = c17('page', title, f.form_id).url; return f; };
+  const CITIES = { tehran: [{ n: 'Tehran', l: 'تهران' }, { n: 'Shemiran', l: 'شمیران' }], riyadh: [{ n: 'Riyadh', l: 'الرياض' }, { n: 'Diriyah', l: 'الدرعية' }], isfahan: [{ n: 'Isfahan', l: 'اصفهان' }] };
+  /** A visitor (context options: geolocation, permissions, viewport, locale); the CDN's city lists answered here. */
+  async function f17Guest(context, url, label, opts, init) {
+    const ctx = await context(opts || {}, label);
+    const p = await ctx.newPage();
+    p.efbOut = [];
+    p.on('request', (r) => { const u = r.url(); if (!/^https?:\/\/127\.0\.0\.1/.test(u) && !/^data:/.test(u)) p.efbOut.push(u); });
+    await p.route(/json\/cites\/[a-z]{2}\/([a-z_]+)\.json/, (r) => { const m = r.request().url().match(/json\/cites\/[a-z]{2}\/([a-z_]+)\.json/); return r.fulfill({ contentType: 'application/json', body: JSON.stringify(CITIES[m[1]] || [{ n: 'Centre', l: 'Centre' }]) }); });
+    if (init) await p.addInitScript(init);
+    await p.goto(url, { waitUntil: 'load' });
+    await p.waitForFunction(() => window.EFBNameAddr && document.querySelector('[id^="body_efb_"]'), null, { timeout: 20000 });
+    await sleep(1200);
+    return p;
+  }
+  const valOf = (p, parts) => p.evaluate((pp) => Object.fromEntries(Object.entries(pp).map(([k, id]) => { const e = document.getElementById(id + '_') || document.getElementById(id + '_options'); return [k, !e ? null : e.tagName === 'SELECT' ? ((e.options[e.selectedIndex] || {}).textContent || '') : e.value]; })), parts);
+  async function sendForm(p) {
+    const resp = p.waitForResponse((x) => /forms\/message\/add|forms%2Fmessage%2Fadd/.test(x.url()) && x.request().method() === 'POST', { timeout: 30000 }).catch(() => null);
+    await p.click('#btn_send_efb');
+    const r = await resp;
+    let j = null; try { j = r ? await r.json() : null; } catch (e) { j = null; }
+    await sleep(1200);
+    return { body: j && (j.data || j), sent: r ? r.request().postDataJSON() : null };
+  }
+  const f17Setup = () => { if (!['1', '3'].includes(String(ctl('state').emsfb_pro))) ctl('plan', 3); ctl('locale', ''); c17('mu'); c17('geo', 'clear'); c17('adr', '1', 'proxy'); };
+
+  /* ================================================================== f17-loc */
+  scenario('f17-loc', 'F17 phase 2: "Use my location": click only, secure context only, reverse through the site (4 decimals, plugin UA), filled / partly / none / denied / timeout, 404, axe, fa_IR / ar 375, en 1280', async ({ context }) => {
+    f17Setup();
+    const made = [];
+    try {
+      const IRF = f17Page('F17 locate IR', [{ kind: 'address', format: 'ir', locate: 1 }]); made.push(IRF.form_id);
+      const SAF = f17Page('F17 locate SA', [{ kind: 'address', format: 'sa', locate: 1 }]); made.push(SAF.form_id);
+      const NOF = f17Page('F17 locate none', [{ kind: 'address', format: 'ir' }]); made.push(NOF.form_id);
+      const IR = IRF.groups[0], SA = SAF.groups[0];
+      const stored = c17('rows', IRF.form_id).find((r) => r && r.id_ === IR.grp) || {};
+      R.check('f17-loc: the form keeps addr_locate "1" on the group\'s first part (saved through the sanitizer)', stored.addr_locate === '1', stored.addr_locate);
+      const geo = (lat, lon) => ({ geolocation: { latitude: lat, longitude: lon }, permissions: ['geolocation'] });
+      let p = await f17Guest(context, IRF.url, 'f17loc-ir', geo(35.68919975, 51.3889736));
+      const box = `.efb-addr-locate[data-grp="${IR.grp}"]`;
+      const ui = await p.evaluate((b) => { const x = document.querySelector(b); const btn = x && x.querySelector('.efb-adl-go'); const n = x && document.getElementById(btn.getAttribute('aria-describedby')); return x && { hidden: x.hidden, inFs: !!x.closest('fieldset.efb-cmp'), btn: btn.textContent.trim(), h: Math.round(btn.getBoundingClientRect().height), notice: n ? n.textContent : '', attr: !!x.querySelector('a[href="https://www.openstreetmap.org/copyright"]'), secure: window.isSecureContext }; }, box);
+      R.check('f17-loc: the button in the group\'s fieldset (secure context), 44 px, "Use my location", the privacy line (through this site) and the OpenStreetMap attribution next to it', ui && !ui.hidden && ui.inFs && ui.btn === 'Use my location' && ui.h >= 44 && /through this site/.test(ui.notice) && ui.attr && ui.secure, ui);
+      await sleep(600);
+      R.check('f17-loc: nothing is asked before a click (no reverse request)', c17('geo').calls.length === 0, c17('geo').calls);
+      await p.click(box + ' .efb-adl-go');
+      await p.waitForFunction((b) => /filled in/.test(document.querySelector(b + ' .efb-adl-status').textContent), box, { timeout: 15000 }).catch(() => null);
+      await sleep(1500);
+      const calls = c17('geo').calls;
+      const st = await p.evaluate((b) => ({ status: document.querySelector(b + ' .efb-adl-status').textContent, busy: document.querySelector(b).getAttribute('aria-busy') }), box);
+      R.check('f17-loc: one request from the server to /reverse with the position rounded to 4 decimals (35.6892, 51.389) and the plugin\'s user agent; the browser sent nothing to OpenStreetMap', calls.length === 1 && /\/reverse\?/.test(calls[0].url) && /lat=35\.6892&/.test(calls[0].url) && /lon=51\.389&/.test(calls[0].url) && !/35\.68919/.test(calls[0].url) && calls[0].ua === 'EasyFormBuilder/' + calls[0].ua.split('/')[1].split(' ')[0] + ' (+https://wordpress.org/plugins/easy-form-builder/)' && p.efbOut.filter((u) => /openstreetmap|nominatim/.test(u)).length === 0, { calls, out: p.efbOut });
+      const got = await valOf(p, IR.parts);
+      R.check('f17-loc: the parts filled: the province from the list, the city after its list, street, plaque, postal code; "filled in, please check" in the live region', /Tehran/.test(got.state) && /Tehran/.test(got.city) && /ولیعصر/.test(got.street) && got.plaque === '12' && got.postal === '1234567890' && /filled in/.test(st.status) && st.busy === null, { got, st });
+      const ax = await axe(p, box);
+      R.check('f17-loc: axe: no serious or critical issue in the block', Array.isArray(ax) && ax.length === 0, ax);
+      await p.evaluate((b) => document.querySelector(b).scrollIntoView({ block: 'center' }), box);
+      await p.screenshot({ path: SHOT('f17-loc-filled-en-1280') });
+      const sent = await sendForm(p);
+      R.check('f17-loc: the filled form is sent and stored (the server checks the values like typed ones)', sent.body && sent.body.success === true, sent.body);
+      await p.context().close();
+      // The same place again (another visitor 2 m away): the server's cache, no new request.
+      p = await f17Guest(context, IRF.url, 'f17loc-cache', geo(35.68921, 51.38898));
+      await p.click(box + ' .efb-adl-go');
+      await p.waitForFunction((b) => /filled in/.test(document.querySelector(b + ' .efb-adl-status').textContent), box, { timeout: 15000 }).catch(() => null);
+      R.check('f17-loc: a position 2 m away: the same rounded place from the server\'s cache (no second request)', c17('geo').calls.length === 1, c17('geo').calls.length);
+      await p.context().close();
+      // Partly filled: Riyadh's region and city only → the first empty required part gets the focus.
+      p = await f17Guest(context, SAF.url, 'f17loc-sa', geo(24.7136, 46.6753));
+      const sbox = `.efb-addr-locate[data-grp="${SA.grp}"]`;
+      await p.click(sbox + ' .efb-adl-go');
+      await p.waitForFunction((b) => /Part of the address/.test(document.querySelector(b + ' .efb-adl-status').textContent), sbox, { timeout: 15000 }).catch(() => null);
+      await sleep(800);
+      const part = await p.evaluate((a) => ({ status: document.querySelector(a.b + ' .efb-adl-status').textContent, focus: document.activeElement && document.activeElement.id }), { b: sbox });
+      const sav = await valOf(p, SA.parts);
+      R.check('f17-loc: partly found (region and city only): "Part of the address was filled in…", the focus on the first empty required part (building number)', /Part of the address/.test(part.status) && part.focus === SA.parts.building_no + '_' && /Riyadh|الرياض/.test(sav.state) && /Riyadh/.test(sav.city), { part, sav });
+      await p.context().close();
+      // No address at the place.
+      p = await f17Guest(context, SAF.url, 'f17loc-none', geo(1.5, 1.5));
+      await p.click(sbox + ' .efb-adl-go');
+      await p.waitForFunction((b) => /No address found/.test(document.querySelector(b + ' .efb-adl-status').textContent), sbox, { timeout: 15000 }).catch(() => null);
+      R.check('f17-loc: no address at the place: "No address found", nothing filled', await p.evaluate((b) => /No address found/.test(document.querySelector(b + ' .efb-adl-status').textContent), sbox), null);
+      await p.context().close();
+      // Permission denied and timeout (the browser's answers, made here).
+      const fake = (code) => `(() => { const g = { getCurrentPosition: (ok, err) => setTimeout(() => err({ code: ${code}, message: 'x' }), 50) }; Object.defineProperty(Navigator.prototype, 'geolocation', { get: () => g, configurable: true }); })();`;
+      const n0 = c17('geo').calls.length;
+      p = await f17Guest(context, SAF.url, 'f17loc-denied', {}, fake(1));
+      await p.click(sbox + ' .efb-adl-go');
+      await sleep(800);
+      const den = await p.evaluate((b) => ({ s: document.querySelector(b + ' .efb-adl-status').textContent, dis: document.querySelector(b + ' .efb-adl-go').disabled }), sbox);
+      R.check('f17-loc: permission denied: "Location access was not allowed. Type the address yourself…", the button usable again, nothing sent', /not allowed/.test(den.s) && !den.dis && c17('geo').calls.length === n0, den);
+      await p.context().close();
+      p = await f17Guest(context, SAF.url, 'f17loc-timeout', {}, fake(3));
+      await p.click(sbox + ' .efb-adl-go');
+      await sleep(800);
+      R.check('f17-loc: timeout / unavailable: "Your location could not be found…"', /could not be found/.test(await p.evaluate((b) => document.querySelector(b + ' .efb-adl-status').textContent, sbox)), null);
+      await p.context().close();
+      // Not a secure context: the button stays hidden.
+      p = await f17Guest(context, SAF.url, 'f17loc-http', {}, `Object.defineProperty(window, 'isSecureContext', { get: () => false, configurable: true });`);
+      R.check('f17-loc: not a secure context (plain HTTP): the button stays hidden', await p.evaluate((b) => document.querySelector(b).hidden === true, sbox), null);
+      await p.context().close();
+      // The route is not a public proxy.
+      const req = (await context({}, 'f17loc-api')).request;
+      const s404 = (await req.get(CFG.base + '/wp-json/Emsfb/v1/geo/reverse?lat=35.7&lon=51.4&fid=' + NOF.form_id)).status();
+      const s400 = (await req.get(CFG.base + '/wp-json/Emsfb/v1/geo/reverse?lat=95&lon=51.4&fid=' + IRF.form_id)).status();
+      R.check('f17-loc: geo/reverse answers 404 for a form without lookup / locate, 400 for a latitude out of range', s404 === 404 && s400 === 400, { s404, s400 });
+      // fa_IR and ar at 375 px.
+      for (const loc of ['fa_IR', 'ar']) {
+        ctl('locale', loc);
+        p = await f17Guest(context, SAF.url, 'f17loc-' + loc, Object.assign(geo(24.7136, 46.6753), { viewport: { width: 375, height: 812 }, locale: loc.replace('_', '-') }));
+        await p.click(sbox + ' .efb-adl-go');
+        await sleep(3500);
+        const lay = await p.evaluate((b) => { const x = document.querySelector(b); const r = x.querySelector('.efb-adl-go').getBoundingClientRect(); return { dir: getComputedStyle(x).direction, fits: r.left >= -1 && r.right <= innerWidth + 1, h: r.height, scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }, sbox);
+        const axl = await axe(p, sbox);
+        await p.evaluate((b) => document.querySelector(b).scrollIntoView({ block: 'start' }), sbox);
+        await p.screenshot({ path: SHOT('f17-loc-' + loc + '-375') });
+        R.check(`f17-loc: ${loc} 375 px: right to left, the button fits (44 px), no sideways scroll, axe clean`, lay.dir === 'rtl' && lay.fits && lay.h >= 44 && lay.scroll <= 0 && Array.isArray(axl) && axl.length === 0, { lay, axl });
+        await p.context().close();
+      }
+    } finally {
+      ctl('locale', '');
+      del(...made);
+    }
+  });
+
+  /* ================================================================== f17-name */
+  scenario('f17-name', 'F17 phase 2: {name:<group>} in a real admin e-mail subject (the whole name, a part), sent by a visitor', async ({ context }) => {
+    f17Setup();
+    const made = [];
+    try {
+      ctl('mails', 'clear');
+      const f = c17('form', 'F17 name tag', JSON.stringify([{ kind: 'name', format: 'pfl' }]), '', JSON.stringify({ email_sub: 'Lead {name:@g0@} / {name:@g0@:last} / {name:zz|Friend}' }));
+      made.push(f.form_id);
+      const url = c17('page', 'F17 name tag', f.form_id).url;
+      const N = f.groups[0];
+      const p = await f17Guest(context, url, 'f17name');
+      await p.selectOption(`[id="${N.parts.prefix}_options"]`, { label: 'Dr' }).catch(() => p.selectOption(`[id="${N.parts.prefix}_options"]`, { index: 3 }));
+      for (const [k, v] of [['first', 'Sara'], ['last', 'Ahmadi']]) { await p.fill(`[id="${N.parts[k]}_"]`, v); await p.press(`[id="${N.parts[k]}_"]`, 'Tab'); }
+      await sleep(500);
+      const sent = await sendForm(p);
+      let mails = [];
+      for (let i = 0; i < 30 && !mails.some((m) => /^Lead /.test(m.subject || '')); i++) { await sleep(500); mails = ctl('mails') || []; }
+      const sub = (mails.find((m) => /^Lead /.test(m.subject || '')) || {}).subject || '';
+      R.check('f17-name: the admin e-mail subject: {name:<group>} = "Dr Sara Ahmadi", {name:<group>:last} = "Ahmadi", an unknown group its fallback', sent.body && sent.body.success === true && sub === 'Lead Dr Sara Ahmadi / Ahmadi / Friend', { sub, body: sent.body });
+      await p.context().close();
+    } finally {
+      del(...made);
+    }
+  });
+
+  /* ================================================================== f17-same */
+  scenario('f17-same', 'F17 phase 2: "Same as previous address": the builder\'s choice, the box, copy / read-only / in step / untick, stored copy with same_as, AdnADR off, axe, fa_IR / ar 375, en 1280', async ({ context, adminPage }) => {
+    f17Setup();
+    const made = [];
+    try {
+      // The builder: two Iranian addresses; the second offers the first; "Use my location" can be switched on.
+      const panel = async (loc, vp) => {
+        ctl('locale', loc === 'en' ? '' : loc);
+        const a = await adminPage(vp ? { viewport: vp, locale: loc.replace('_', '-') } : {}, 'f17same-b-' + loc);
+        await openNewForm(a);
+        const addIr = async (n) => {
+          await a.evaluate(() => document.getElementById('address_b').click());
+          await a.waitForSelector('.efb-na-pick', { timeout: 8000 });
+          await a.click('.efb-na-pick[data-fmt="ir"]');
+          await a.waitForFunction((k) => valj_efb.filter((r) => r.addr_scheme === 'ir' && r.type !== 'option').length === k, 8 * n, { timeout: 10000 });
+          await sleep(1200);
+        };
+        await addIr(1);
+        await addIr(2);
+        const g = await a.evaluate(() => { const rows = valj_efb.filter((r) => r.addr_scheme === 'ir' && r.type !== 'option'); return { first: rows[0].cmp_grp, second: rows[8].cmp_grp, dataId: rows[8].dataId, dataId1: rows[0].dataId }; });
+        await openField(a, { dataId: g.dataId });
+        await a.waitForSelector('#addrCopyFromEl', { timeout: 8000 });
+        return { a, g };
+      };
+      const { a, g } = await panel('en');
+      const ui = await a.evaluate(() => { const s = document.getElementById('addrCopyFromEl'); const l = document.querySelector('label[for="addrCopyFromEl"]'); const loc = document.getElementById('addrLocateEl'); return { opts: Array.from(s.options).map((o) => o.value), label: l && l.textContent, dis: s.disabled, help: s.getAttribute('aria-describedby'), h: s.getBoundingClientRect().height, loc: loc && !loc.disabled, locLabel: (document.querySelector('label[for="addrLocateEl"]') || {}).textContent }; });
+      R.check('f17-same: builder: the second address offers the first ("Offer \\"Same as\\" another address", No + one group), 44 px, its help; "Use my location" switch enabled with AdnADR', ui.opts.length === 2 && ui.opts[0] === '' && ui.opts[1] === g.first && /Same as/.test(ui.label) && !ui.dis && ui.help === 'addrCopyFromElHelp' && ui.h >= 44 && ui.loc && /Use my location/.test(ui.locLabel), ui);
+      await a.selectOption('#addrCopyFromEl', g.first);
+      await a.click('#addrLocateEl');
+      await sleep(400);
+      const kept = await a.evaluate((gr) => { const r = valj_efb.find((x) => x.cmp_grp === gr); return { cf: r.addr_copy_from, lc: r.addr_locate }; }, g.second);
+      R.check('f17-same: builder: the choice and the switch are written on the group\'s first part (addr_copy_from, addr_locate "1")', kept.cf === g.first && kept.lc === '1', kept);
+      const axb = await axe(a, '#efbNaPanel');
+      R.check('f17-same: builder: axe clean in the group block', Array.isArray(axb) && axb.length === 0, axb);
+      await a.evaluate(() => document.getElementById('addrCopyFromEl').scrollIntoView({ block: 'center' }));
+      await a.screenshot({ path: SHOT('f17-same-builder-en-1280') });
+      await closePanel(a);
+      const api = await a.evaluate((gg) => {
+        const out = {};
+        try { efbBuilderApi.setNameAddress(gg.dataId1, { addr_copy_from: gg.second }, { refresh: false }); out.below = 'accepted'; } catch (e) { out.below = e.code; }
+        try { out.ok = efbBuilderApi.setNameAddress(gg.dataId, { addr_copy_from: '' }, { refresh: false }).changed; } catch (e) { out.ok = e.code; }
+        return out;
+      }, g);
+      R.check('f17-same: AutoPilot: setNameAddress refuses a source below (invalid_setting) and removes the choice with ""', api.below === 'invalid_setting' && api.ok && Object.values(api.ok)[0].addr_copy_from === '', api);
+      await a.context().close();
+      for (const loc of ['fa_IR', 'ar']) {
+        const r = await panel(loc, { width: 375, height: 812 });
+        const ph = await phone(r.a);
+        await r.a.evaluate(() => document.getElementById('addrCopyFromEl').scrollIntoView({ block: 'center' }));
+        await sleep(300);
+        await r.a.screenshot({ path: SHOT('f17-same-builder-' + loc + '-375') });
+        R.check(`f17-same: builder ${loc} 375 px: the choice is shown, right to left, no sideways scroll`, ph.dir === 'rtl' && ph.scroll <= 0, ph);
+        await r.a.context().close();
+      }
+      ctl('locale', '');
+      // The page.
+      const F = f17Page('F17 same', [{ kind: 'address', format: 'ir', heading: 'Billing address' }, { kind: 'address', format: 'ir', heading: 'Shipping address', copy_from: 0 }]); made.push(F.form_id);
+      const B = F.groups[0], SH = F.groups[1];
+      const rows = c17('rows', F.form_id);
+      R.check('f17-same: the form keeps addr_copy_from (the billing group) on the shipping group\'s first part', (rows.find((r) => r && r.id_ === SH.grp) || {}).addr_copy_from === B.grp, null);
+      let p = await f17Guest(context, F.url, 'f17same-page');
+      const box = `.efb-addr-same[data-grp="${SH.grp}"]`;
+      const bx = await p.evaluate((b) => { const x = document.querySelector(b); const cb = x && x.querySelector('input[type=checkbox]'); const l = x && x.querySelector('label'); return x && { first: x.parentElement.matches('fieldset.efb-cmp') && x === x.parentElement.querySelector(':scope > :not(legend)'), checked: cb.checked, label: l.textContent, bdi: !!l.querySelector('bdi'), lh: Math.round(l.getBoundingClientRect().height), desc: document.getElementById(cb.getAttribute('aria-describedby')).textContent }; }, box);
+      R.check('f17-same: the box first in the shipping fieldset: "Same as Billing address" (the name in <bdi>), unticked, a 44 px label, its hint', bx && bx.first && !bx.checked && bx.label === 'Same as Billing address' && bx.bdi && bx.lh >= 44 && /copied here/.test(bx.desc), bx);
+      // The billing address.
+      await p.selectOption(`[id="${B.parts.state}_options"]`, { index: 1 });
+      await sleep(1500);
+      await p.selectOption(`[id="${B.parts.city}_options"]`, { index: 1 });
+      for (const [k, v] of [['street', 'خیابان ولیعصر'], ['plaque', '12'], ['postal', '1234567890']]) { await p.fill(`[id="${B.parts[k]}_"]`, v); await p.press(`[id="${B.parts[k]}_"]`, 'Tab'); }
+      await sleep(600);
+      await p.click(box + ' label');
+      await sleep(3000);
+      const bill = await valOf(p, B.parts), ship = await valOf(p, SH.parts);
+      const lockd = await p.evaluate((pp) => ({ street: document.getElementById(pp.street + '_').readOnly && document.getElementById(pp.street + '_').getAttribute('aria-readonly') === 'true', state: document.getElementById(pp.state + '_options').disabled }), SH.parts);
+      R.check('f17-same: ticked: the shipping parts take the billing values (province, city, street, plaque, postal code); text parts read-only (aria-readonly), lists disabled', ['state', 'city', 'street', 'plaque', 'postal'].every((k) => ship[k] === bill[k] && bill[k]) && lockd.street && lockd.state, { bill, ship, lockd });
+      await p.fill(`[id="${B.parts.street}_"]`, 'خیابان انقلاب');
+      await p.press(`[id="${B.parts.street}_"]`, 'Tab');
+      await sleep(900);
+      R.check('f17-same: a later change of the billing street is copied (kept in step)', (await valOf(p, SH.parts)).street === 'خیابان انقلاب', null);
+      const axs = await axe(p, `fieldset[data-cmp="${SH.grp}"]`);
+      R.check('f17-same: axe: no serious or critical issue in the shipping fieldset with the box', Array.isArray(axs) && axs.length === 0, axs);
+      await p.evaluate((b) => document.querySelector(b).scrollIntoView({ block: 'center' }), box);
+      await p.screenshot({ path: SHOT('f17-same-page-en-1280') });
+      await p.click(box + ' label');
+      await sleep(500);
+      const open = await p.evaluate((pp) => ({ ro: document.getElementById(pp.street + '_').readOnly, dis: document.getElementById(pp.state + '_options').disabled, v: document.getElementById(pp.street + '_').value }), SH.parts);
+      R.check('f17-same: unticked: the parts are editable again and keep the copied values', !open.ro && !open.dis && open.v === 'خیابان انقلاب', open);
+      await p.click(box + ' label');
+      await sleep(2500);
+      const sent = await sendForm(p);
+      const entry = c17('entry', F.form_id).entry;
+      const sRows = (entry && entry.rows || []).filter((r) => r && r.grp === SH.grp);
+      const bRows = (entry && entry.rows || []).filter((r) => r && r.grp === B.grp);
+      const sp = Object.fromEntries(sRows.map((r) => [r.part, r.value])), bp = Object.fromEntries(bRows.map((r) => [r.part, r.value]));
+      R.check('f17-same: sent ticked: the request carries na_same {shipping: billing}; the stored shipping rows are the billing values, the first with same_as', sent.body && sent.body.success === true && sent.sent && sent.sent.na_same && sent.sent.na_same[SH.grp] === B.grp && sRows.length >= 4 && ['street', 'plaque', 'postal'].every((k) => sp[k] === bp[k]) && sRows[0].same_as === B.grp, { body: sent.body, na: sent.sent && sent.sent.na_same, sp, bp, first: sRows[0] });
+      await p.context().close();
+      // fa_IR and ar at 375 px.
+      for (const loc of ['fa_IR', 'ar']) {
+        ctl('locale', loc);
+        p = await f17Guest(context, F.url, 'f17same-' + loc, { viewport: { width: 375, height: 812 }, locale: loc.replace('_', '-') });
+        await p.click(box + ' label');
+        await sleep(800);
+        const lay = await p.evaluate((b) => { const x = document.querySelector(b); const r = x.getBoundingClientRect(); return { dir: getComputedStyle(x).direction, fits: r.left >= -1 && r.right <= innerWidth + 1, scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth, label: x.querySelector('label').textContent }; }, box);
+        const axl = await axe(p, `fieldset[data-cmp="${SH.grp}"]`);
+        await p.evaluate((b) => document.querySelector(b).scrollIntoView({ block: 'start' }), box);
+        await p.screenshot({ path: SHOT('f17-same-page-' + loc + '-375') });
+        R.check(`f17-same: ${loc} 375 px: the box right to left, fits, no sideways scroll, axe clean`, lay.dir === 'rtl' && lay.fits && lay.scroll <= 0 && Array.isArray(axl) && axl.length === 0, { lay, axl });
+        await p.context().close();
+      }
+      ctl('locale', '');
+      // The add-on off: no box, the shipping address is filled by hand as before.
+      c17('adr', '0', 'proxy');
+      p = await f17Guest(context, F.url, 'f17same-off');
+      R.check('f17-same: AdnADR off: no "Same as" box', await p.evaluate(() => document.querySelectorAll('.efb-addr-same').length === 0), null);
+      await p.context().close();
+    } finally {
+      ctl('locale', '');
+      c17('adr', '1', 'proxy');
+      del(...made);
     }
   });
 };

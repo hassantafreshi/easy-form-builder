@@ -1390,6 +1390,7 @@ async function actionSendData_emsFormBuilder(form_id=0) {
     efb_rules_add_confirms_efb(data, form_id);
     // F02: the tokens of verified numbers / addresses and the second e-mail copies travel beside the answers.
     if (window.EFBVerify && typeof window.EFBVerify.addToRequest === 'function') window.EFBVerify.addToRequest(data, form_id);
+    if (window.EFBNameAddr && typeof window.EFBNameAddr.addToRequest === 'function') window.EFBNameAddr.addToRequest(data, form_id); // F17 "Same as"
     // F12: the hidden trap field's value beside the answers (every branch: form, payment, payments/create).
     efb_spam_add_to_request_efb(data, form_id);
     /* Owner rule (Conditional Logic forward jump): every gateway field is on a step the visitor's answers jumped
@@ -1435,6 +1436,7 @@ async function efb_review_quote_efb(form_id, field_id) {
     const data = { value: JSON.stringify(rows), name: vj.formName, id: form_id, valid: '', type: vj.type, url: location.href.split('?')[0], query: efb_page_query_efb(), sid: vj.sid, page_id: ajax_object_efm.page_id, pay: Object.assign({ field_id: String(field_id || '') }, window.EFBPay && typeof window.EFBPay.extras === 'function' ? window.EFBPay.extras(form_id) : {}) };
     efb_rules_add_confirms_efb(data, form_id);
     if (window.EFBVerify && typeof window.EFBVerify.addToRequest === 'function') window.EFBVerify.addToRequest(data, form_id);
+    if (window.EFBNameAddr && typeof window.EFBNameAddr.addToRequest === 'function') window.EFBNameAddr.addToRequest(data, form_id); // F17 "Same as"
     efb_spam_add_to_request_efb(data, form_id); // F12
     if (window.EFBRuntime && typeof window.EFBRuntime.decorate === 'function') { try { await window.EFBRuntime.decorate(data, Number(form_id) || 0, 'quote'); } catch (e) { /* the page's own session */ } }
     const rest = (typeof efb_var !== 'undefined' && efb_var.rest_url) ? efb_var.rest_url : ((typeof ajax_object_efm !== 'undefined' && ajax_object_efm.rest_url) ? ajax_object_efm.rest_url : '/wp-json/');

@@ -3186,8 +3186,9 @@ public function check_nonce_permission_efb($request) {
 			$form_fields_array = json_decode($form_structure_json, true);
 			// SPLIT §4.1: a field an absent add-on draws (the map, a calc result) is shown as a notice: never required.
 			if (is_array($form_fields_array) && class_exists('\\Emsfb\\Split')) $form_fields_array = \Emsfb\Split::unrequire_absent($form_fields_array);
-			// F17: a Saudi address in "short address or full address" mode with a short code sent: its other parts are optional.
-			if (is_array($form_fields_array) && class_exists('\\Emsfb\\Address_Schemes') && is_array($submitted_values ?? null)) $form_fields_array = \Emsfb\Address_Schemes::prepare_form($form_fields_array, $submitted_values);
+			// F17: a Saudi address in "short address or full address" mode with a short code sent: its other parts are optional
+			// (and AdnADR's "Same as", request key na_same).
+			if (is_array($form_fields_array) && class_exists('\\Emsfb\\Address_Schemes') && is_array($submitted_values ?? null)) $form_fields_array = \Emsfb\Address_Schemes::prepare_form($form_fields_array, $submitted_values, $request_data);
 			$form_structure_json = null;
 			// F05: choices built from the site (posts, terms, users, CSV), expanded again with the same ids, so a
 			// choice that is gone (deleted, made private) is not accepted and every check below sees the real list.

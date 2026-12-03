@@ -4905,6 +4905,15 @@ class efbFunction {
 			"addrLookupOpt" => $state && isset($ac->text->addrLookupOpt) ? $ac->text->addrLookupOpt : esc_html__('Add an address search button','easy-form-builder'),
 			"addrLookupNeedsAdr" => $state && isset($ac->text->addrLookupNeedsAdr) ? $ac->text->addrLookupNeedsAdr : esc_html__('Address search needs the Address & Postal add-on.','easy-form-builder'),
 			"addrLookupPrivacy" => $state && isset($ac->text->addrLookupPrivacy) ? $ac->text->addrLookupPrivacy : esc_html__('Searching sends the address the visitor types to OpenStreetMap.','easy-form-builder'),
+			/* translators: F17 form builder: switch on the first part of an address group (the AdnADR add-on) */
+			"addrLocateOpt" => $state && isset($ac->text->addrLocateOpt) ? $ac->text->addrLocateOpt : esc_html__('Add a "Use my location" button','easy-form-builder'),
+			"addrLocatePrivacy" => $state && isset($ac->text->addrLocatePrivacy) ? $ac->text->addrLocatePrivacy : esc_html__('The visitor\'s location is sent to OpenStreetMap to find the address, only when they click the button.','easy-form-builder'),
+			"addrLocateNeedsAdr" => $state && isset($ac->text->addrLocateNeedsAdr) ? $ac->text->addrLocateNeedsAdr : esc_html__('"Use my location" needs the Address & Postal add-on.','easy-form-builder'),
+			/* translators: F17 form builder: list of the address groups above that a visitor can copy */
+			"addrSameAsOpt" => $state && isset($ac->text->addrSameAsOpt) ? $ac->text->addrSameAsOpt : esc_html__('Offer "Same as" another address','easy-form-builder'),
+			"addrSameAsNone" => $state && isset($ac->text->addrSameAsNone) ? $ac->text->addrSameAsNone : esc_html__('No','easy-form-builder'),
+			"addrSameAsHelp" => $state && isset($ac->text->addrSameAsHelp) ? $ac->text->addrSameAsHelp : esc_html__('The visitor can tick "Same as" to copy an address above of the same format.','easy-form-builder'),
+			"addrSameAsNeedsAdr" => $state && isset($ac->text->addrSameAsNeedsAdr) ? $ac->text->addrSameAsNeedsAdr : esc_html__('"Same as" needs the Address & Postal add-on.','easy-form-builder'),
 			"addrReqMode" => $state && isset($ac->text->addrReqMode) ? $ac->text->addrReqMode : esc_html__('Required parts','easy-form-builder'),
 			"addrReqAll" => $state && isset($ac->text->addrReqAll) ? $ac->text->addrReqAll : esc_html__('Every required part','easy-form-builder'),
 			"addrSaShortOrFullOpt" => $state && isset($ac->text->addrSaShortOrFullOpt) ? $ac->text->addrSaShortOrFullOpt : esc_html__('The short address, or the full National Address','easy-form-builder'),
@@ -7734,6 +7743,8 @@ class efbFunction {
 					case 'addr_cascade':
 					case 'addr_lookup':
 					case 'addr_req_mode':
+					case 'addr_locate':
+					case 'addr_copy_from':
 						if (!class_exists('\\Emsfb\\Address_Schemes') && is_readable(__DIR__ . '/class-Emsfb-address-schemes.php')) require_once __DIR__ . '/class-Emsfb-address-schemes.php';
 						$valp[$key][$k] = class_exists('\\Emsfb\\Address_Schemes') && $key > 0 ? \Emsfb\Address_Schemes::sanitize_key($k, $v) : '';
 						if ($valp[$key][$k] === '') unset($valp[$key][$k]);

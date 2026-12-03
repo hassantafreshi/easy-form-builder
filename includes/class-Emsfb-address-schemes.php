@@ -25,7 +25,7 @@ if (!defined('ABSPATH')) {
 class Address_Schemes {
 
 	const VERSION = 1;
-	const KEYS = array('cmp_grp', 'cmp_kind', 'name_format', 'name_part', 'name_strict', 'addr_scheme', 'addr_part', 'addr_cascade', 'addr_lookup', 'addr_req_mode');
+	const KEYS = array('cmp_grp', 'cmp_kind', 'name_format', 'name_part', 'name_strict', 'addr_scheme', 'addr_part', 'addr_cascade', 'addr_lookup', 'addr_req_mode', 'addr_locate', 'addr_copy_from');
 	const NAME_PARTS = array('prefix', 'first', 'middle', 'last', 'father', 'grandfather', 'family', 'full');
 	const MODES = array('', 'sa_short_or_full');
 
@@ -153,14 +153,14 @@ class Address_Schemes {
 		if (!is_scalar($v)) return '';
 		$v = trim((string) $v);
 		switch ($k) {
-			case 'cmp_grp': return preg_match('/^[A-Za-z0-9_-]{1,40}$/', $v) ? $v : '';
+			case 'cmp_grp': case 'addr_copy_from': return preg_match('/^[A-Za-z0-9_-]{1,40}$/', $v) ? $v : '';
 			case 'cmp_kind': return in_array($v, array('name', 'address'), true) ? $v : '';
 			case 'name_format': return isset(self::name_formats()[$v]) ? $v : '';
 			case 'name_part': return in_array($v, self::NAME_PARTS, true) ? $v : '';
 			case 'addr_scheme': return isset(self::schemes()[$v]) ? $v : '';
 			case 'addr_part': return in_array($v, self::addr_parts(), true) ? $v : '';
 			case 'addr_req_mode': return in_array($v, self::MODES, true) && $v !== '' ? $v : '';
-			case 'name_strict': case 'addr_cascade': case 'addr_lookup': return in_array(strtolower($v), array('1', 'true', 'on'), true) ? '1' : '0';
+			case 'name_strict': case 'addr_cascade': case 'addr_lookup': case 'addr_locate': return in_array(strtolower($v), array('1', 'true', 'on'), true) ? '1' : '0';
 		}
 		return '';
 	}
@@ -215,8 +215,19 @@ class Address_Schemes {
 
 	/* ------------------------------------------------------------------ submit */
 
-	/** Before the required check: a Saudi group in "short address or full address" mode with a short code sent needs no other part. */
-	public static function prepare_form(array $fields, array $submitted) {
+	/**
+	 * Before the required check: a Saudi group in "short address or full address" mode with a short code sent needs no
+	 * other part. Then the contract filter efb_addr_prepare_form($fields, $submitted, $req) (AdnADR, phase 2: a group
+	 * ticked "Same as" another needs none of its parts; it marks them na_same_src, see check_row()).
+	 */
+	public static function prepare_form(array $fields, array $submitted, $req = array()) {
+		$fields = self::prepare_sa($fields, $submitted);
+		if (!function_exists('apply_filters')) return $fields;
+		$out = apply_filters('efb_addr_prepare_form', $fields, $submitted, is_array($req) ? $req : array());
+		return is_array($out) ? $out : $fields;
+	}
+
+	private static function prepare_sa(array $fields, array $submitted) {
 		$grps = array();
 		foreach ($fields as $f) {
 			if (is_array($f) && !empty($f['addr_req_mode']) && $f['addr_req_mode'] === 'sa_short_or_full' && !empty($f['cmp_grp'])) $grps[(string) $f['cmp_grp']] = true;
@@ -255,7 +266,10 @@ class Address_Schemes {
 		$fail = function ($code, $key, $en) use ($name, $lanText, $item) {
 			return array('ok' => false, 'item' => $item, 'm' => self::msg($key, $name, $lanText, $en), 'code' => 'na_' . $code);
 		};
-		if ($f['cmp_kind'] === 'name') {
+		// A part of a group the add-on rebuilds from another group (na_same_src, set by efb_addr_prepare_form): what the
+		// browser sent for it is not read; finish_rows() gets its value from the source group's checked rows.
+		if (!empty($f['na_same_src'])) $value = '';
+		elseif ($f['cmp_kind'] === 'name') {
 			$value = trim(preg_replace('/\s+/u', ' ', $value));
 			$strict = isset($f['name_strict']) && (string) $f['name_strict'] === '1';
 			if ($strict && $value !== '' && $type !== 'select' && !self::name_ok($value)) return $fail('name', 'nmInvalidX', '%s can only have letters, spaces, hyphens, apostrophes and dots.');
@@ -299,6 +313,16 @@ class Address_Schemes {
 	 * @return array ok, rows, m, field_id, code
 	 */
 	public static function finish_rows(array $fields, array $rows, array $lanText, $locale = '') {
+		// Contract filter efb_addr_finish_rows($rows, $fields) (AdnADR "Same as"): the rows, or a WP_Error whose data
+		// names field_id (the group that cannot be filled), before the group rules and the display line.
+		if (function_exists('apply_filters')) {
+			$f_rows = apply_filters('efb_addr_finish_rows', $rows, $fields);
+			if (is_object($f_rows) && is_a($f_rows, 'WP_Error')) {
+				$d = $f_rows->get_error_data();
+				return array('ok' => false, 'rows' => $rows, 'm' => $f_rows->get_error_message(), 'field_id' => is_array($d) && isset($d['field_id']) ? (string) $d['field_id'] : '', 'code' => (string) $f_rows->get_error_code());
+			}
+			if (is_array($f_rows)) $rows = array_values($f_rows);
+		}
 		$req = array();
 		foreach ($fields as $f) {
 			if (!is_array($f) || empty($f['cmp_grp']) || empty($f['addr_req_mode']) || $f['addr_req_mode'] !== 'sa_short_or_full') continue;
@@ -551,6 +575,11 @@ class Address_Schemes {
 		$out['features']['setting:addr_scheme'] = $e(array('cmp_grp', 'cmp_kind=address', 'addr_scheme', 'addr_part', 'addr_cascade', 'addr_req_mode'), 'addrSchPick', 'free_plus');
 		$prev = isset($out['features']['setting:addr_lookup']) && is_array($out['features']['setting:addr_lookup']) ? $out['features']['setting:addr_lookup'] : array();
 		$out['features']['setting:addr_lookup'] = array_merge($e(array('addr_lookup'), 'addrLookup', 'free_plus', 'AdnADR', $adr, $adr ? null : 'addon'), array_intersect_key($prev, array('available_now' => 1, 'reason' => 1, 'prompt_state' => 1, 'message_key' => 1)));
+		// Phase 2 (AdnADR): "Use my location" and "Same as previous address"; the add-on refines available_now (plan, mode).
+		foreach (array('addr_locate' => 'addrLocateOpt', 'addr_copy_from' => 'addrSameAsOpt') as $k => $lb) {
+			$prev = isset($out['features']['setting:' . $k]) && is_array($out['features']['setting:' . $k]) ? $out['features']['setting:' . $k] : array();
+			$out['features']['setting:' . $k] = array_merge($e(array($k), $lb, 'free_plus', 'AdnADR', $adr, $adr ? null : 'addon'), array_intersect_key($prev, array('available_now' => 1, 'reason' => 1, 'prompt_state' => 1, 'message_key' => 1)));
+		}
 		$out['name_address'] = array(
 			'v' => self::VERSION,
 			'field_keys' => self::KEYS,
@@ -560,7 +589,7 @@ class Address_Schemes {
 			'name_parts' => self::NAME_PARTS,
 			'req_modes' => array('sa_short_or_full'),
 			'composites' => self::composites(),
-			'needs_addon' => array('addr_lookup' => 'AdnADR', 'mask_preset (postal)' => 'AdnADR'),
+			'needs_addon' => array('addr_lookup' => 'AdnADR', 'addr_locate' => 'AdnADR', 'addr_copy_from' => 'AdnADR', 'mask_preset (postal)' => 'AdnADR'),
 			'adr_active' => $adr,
 			'builder' => 'efbBuilderApi.newItems("name"|"address", {format|scheme}) / efbBuilderApi.setNameAddress(id, keys)',
 			'display' => 'efb_name_display() / efb_address_display() (PHP), window.EFBNameAddr (JS), version 1',
@@ -576,6 +605,8 @@ class Address_Schemes {
 		if (!$def) return $e;
 		$e['group'] = array('id' => (string) $r['cmp_grp'], 'kind' => (string) $r['cmp_kind'], 'format' => (string) ($r['cmp_kind'] === 'name' ? $r['name_format'] : $r['addr_scheme']), 'part' => (string) $def['p']);
 		if (!empty($r['addr_lookup']) && (string) $r['addr_lookup'] === '1') $e['group']['lookup'] = self::adr_active();
+		if (!empty($r['addr_locate']) && (string) $r['addr_locate'] === '1') $e['group']['locate'] = self::adr_active();
+		if (!empty($r['addr_copy_from']) && is_string($r['addr_copy_from'])) $e['group']['same_as'] = array('group' => $r['addr_copy_from'], 'request_key' => 'na_same {group: source group} (the visitor ticked "Same as")');
 		if (!empty($r['addr_cascade']) && (string) $r['addr_cascade'] === '1') $e['group']['cascade'] = 'set the state first; the city list loads after it';
 		if (!empty($r['addr_req_mode'])) $e['group']['req_mode'] = (string) $r['addr_req_mode'];
 		return $e;

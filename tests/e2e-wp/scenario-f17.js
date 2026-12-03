@@ -161,7 +161,7 @@ module.exports = function (S) {
       efbBuilderApi.setNameAddress(city.id_, { addr_cascade: '1' }, { refresh: false });
       return out;
     });
-    R.check('f17-a: efbBuilderApi.newItems("address", {scheme: "sa", req_mode}) → the eight Saudi parts, the mode on the first', Array.isArray(api.items) && api.items.length === 8 && api.items[0] === 'building_no:sa_short_or_full', api.items);
+    R.check('f17-a: efbBuilderApi.newItems("address", {scheme: "sa", req_mode}) → the nine Saudi parts (the unit number since phase 2), the mode on the first', Array.isArray(api.items) && api.items.length === 9 && api.items[0] === 'building_no:sa_short_or_full', api.items);
     R.check('f17-a: address search without AdnADR → addon_required (AdnADR); an unknown format → invalid_setting', api.lookup === 'addon_required:AdnADR' && api.bad === 'invalid_setting', api);
     R.check('f17-a: newItems("address") without a scheme is the composite of before (country, state, city, line, postal)', api.old === 'conturyList,stateProvince,cityList,address_line,postalcode', api.old);
     R.check('f17-a: setNameAddress: addr_cascade written; addr_lookup refused (addon_required); a name key on an address part refused', api.set && Object.values(api.set)[0].addr_cascade === '0' && api.setLookup === 'addon_required' && api.wrong === 'invalid_setting', api);

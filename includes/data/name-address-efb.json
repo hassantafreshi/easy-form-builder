@@ -66,10 +66,11 @@
       {"p": "district", "t": "address_line", "el": "address_line", "lb": "addrDistrict", "ac": "address-level3", "r": 1, "sz": 50, "mn": 2, "mx": 100},
       {"p": "state", "t": "stateProvince", "el": "stateProvince", "lb": "addrRegion", "ac": "address-level1", "r": 1, "sz": 50, "cc": "sa"},
       {"p": "city", "t": "cityList", "el": "cityList", "lb": "city", "ac": "address-level2", "r": 1, "sz": 50, "cas": 1},
-      {"p": "postal", "t": "postalcode", "el": "postalcode", "lb": "postalcode", "ac": "postal-code", "r": 1, "sz": 25, "n": 1, "nm": "s", "rx": "^\\d{5}$", "mask": "sa.postal_code"},
+      {"p": "postal", "t": "postalcode", "el": "postalcode", "lb": "postalcode", "ac": "postal-code", "r": 1, "sz": 25, "n": 1, "nm": "s", "rx": "^\\d{5}$", "mask": "sa.postal_code5"},
       {"p": "additional_no", "t": "address_line", "el": "address_line", "lb": "addrAdditionalNo", "ac": "off", "r": 1, "sz": 25, "n": 1, "nm": "s", "rx": "^\\d{4}$"},
+      {"p": "unit", "t": "address_line", "el": "address_line", "lb": "addrUnit", "ac": "off", "r": 0, "sz": 25, "n": 1, "nm": "s", "rx": "^\\d{1,4}$"},
       {"p": "short_code", "t": "address_line", "el": "address_line", "lb": "addrShortCode", "ac": "off", "r": 0, "sz": 50, "ltr": 1, "nm": "su", "rx": "^[A-Z]{4}\\d{4}$", "opt": 1, "mask": "sa.short_address"}
-    ], "disp": [["building_no+street", "district"], ["city", "postal~additional_no"], ["state"], ["#short_code"]]},
+    ], "disp": [["building_no+street", "district", "#unit"], ["city", "postal~additional_no"], ["state"], ["#short_code"]]},
     "ae": {"lb": "addrSchAe", "cc": "AE", "parts": [
       {"p": "state", "t": "stateProvince", "el": "stateProvince", "lb": "addrEmirate", "ac": "address-level1", "r": 1, "sz": 50, "cc": "ae"},
       {"p": "area", "t": "address_line", "el": "address_line", "lb": "addrArea", "ac": "address-level2", "r": 1, "sz": 50, "mn": 2, "mx": 100},

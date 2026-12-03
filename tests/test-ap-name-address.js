@@ -28,7 +28,7 @@ const php = (code, input) => JSON.parse(execFileSync('php', ['-r', `define('ABSP
   const f = caps.features || {};
   c.check('registry: setting:name_format free, setting:addr_scheme free_plus, setting:addr_lookup AdnADR', f['setting:name_format'] && f['setting:name_format'].package === 'free' && f['setting:addr_scheme'].package === 'free_plus' && f['setting:addr_lookup'].addon === 'AdnADR', [f['setting:name_format'], f['setting:addr_lookup']]);
   const na = caps.name_address || {};
-  c.check('capabilities.name_address: v1, 10 keys, 6 name formats, 11 schemes, composites, needs_addon', na.v === 1 && na.field_keys.length === 10 && na.name_formats.length === 6 && na.address_schemes.length === 11 && na.composites.address.ir.length === 8 && na.needs_addon.addr_lookup === 'AdnADR', na.address_schemes);
+  c.check('capabilities.name_address: v1, 12 keys (addr_locate, addr_copy_from: phase 2), 6 name formats, 11 schemes, composites, needs_addon', na.v === 1 && na.field_keys.length === 12 && na.name_formats.length === 6 && na.address_schemes.length === 11 && na.composites.address.ir.length === 8 && na.needs_addon.addr_lookup === 'AdnADR', na.address_schemes);
   const cfg = php(`echo json_encode(Emsfb\\Address_Schemes::localize_vars(array())['name_address']);`);
   const run = async (adr) => {
     const form = blankForm();
@@ -72,7 +72,7 @@ const php = (code, input) => JSON.parse(execFileSync('php', ['-r', `define('ABSP
   const off = await run(false);
   c.check('newItems name ar4: four parts (first, father, grandfather optional, family), strict letters, one group', JSON.stringify(off.name.map((x) => x.slice(0, 3))) === JSON.stringify([['firstName', 'first', '1'], ['text', 'father', '1'], ['text', 'grandfather', '1'], ['lastName', 'family', '1']]) && off.name[2][3] === 0 && off.name.every((x) => x[4] === '25' && x[5]), off.name);
   c.check('newItems name pfl: the title\'s choices (English: Mr, Mrs, Ms, Mx, Dr)', JSON.stringify(off.prefix) === '["Mr","Mrs","Ms","Mx","Dr"]', off.prefix);
-  c.check('newItems address sa: eight parts, the mode on the first, the region list of SA empty (the builder loads it), the city cascading without options, no postal mask without AdnADR', off.sa.length === 8 && off.sa[0][2] === 'sa_short_or_full' && off.sa[3][0] === 'stateProvince' && off.sa[3][4] === 'SA' && off.sa[3][5] === 0 && off.sa[4][3] === '1' && off.sa[4][5] === 0 && off.sa.every((x) => x[6] === ''), off.sa);
+  c.check('newItems address sa: nine parts (unit, phase 2), the mode on the first, the region list of SA empty (the builder loads it), the city cascading without options, no postal mask without AdnADR', off.sa.length === 9 && off.sa[0][2] === 'sa_short_or_full' && off.sa[3][0] === 'stateProvince' && off.sa[3][4] === 'SA' && off.sa[3][5] === 0 && off.sa[4][3] === '1' && off.sa[4][5] === 0 && off.sa.every((x) => x[6] === ''), off.sa);
   c.check('lookup without AdnADR: addon_required (AdnADR); an unknown scheme: invalid_setting', off.lookup.code === 'addon_required' && off.lookup.addon === 'AdnADR' && off.bad.code === 'invalid_setting', [off.lookup, off.bad]);
   c.check('newItems without a format: the composites of before (5 address fields, first + last name)', off.old === 'conturyList,stateProvince,cityList,address_line,postalcode' && off.oldName === 'firstName,lastName', [off.old, off.oldName]);
   c.check('setNameAddress: addr_cascade on the city, addr_req_mode "" removes the mode from the first part; set again', off.set1 && off.set1.group && JSON.stringify(off.after) === '["","0"]' && off.after2 === 'sa_short_or_full', [off.set1, off.after, off.after2]);
@@ -83,7 +83,7 @@ const php = (code, input) => JSON.parse(execFileSync('php', ['-r', `define('ABSP
   c.check('… the PHP twin answers the same', JSON.stringify(phpClean) === JSON.stringify(off.clean), phpClean);
   c.check('autocomplete of a part (builder twin): postal-code, additional-name; an old firstName given-name', JSON.stringify(off.ac) === '["postal-code","additional-name","given-name"]', off.ac);
   const on = await run(true);
-  c.check('with AdnADR: lookup accepted on the first part, the postal masks set (sa.postal_code, sa.short_address)', on.lookup === '1' && on.sa.find((x) => x[1] === 'postal')[6] === 'sa.postal_code' && on.sa.find((x) => x[1] === 'short_code')[6] === 'sa.short_address', [on.lookup, on.sa]);
+  c.check('with AdnADR: lookup accepted on the first part, the postal masks set (sa.postal_code5: the 5-digit part, phase 2; sa.short_address)', on.lookup === '1' && on.sa.find((x) => x[1] === 'postal')[6] === 'sa.postal_code5' && on.sa.find((x) => x[1] === 'short_code')[6] === 'sa.short_address', [on.lookup, on.sa]);
   c.check('with AdnADR: setNameAddress addr_lookup "1" written on the first part', on.lkVal === '1', on.lk);
   c.check('the cascading city carries its scheme\'s country (SA)', off.sa[4][4] === 'SA', off.sa[4]);
   c.check('no page errors', off.errors.length === 0 && on.errors.length === 0, [off.errors, on.errors]);

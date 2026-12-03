@@ -299,11 +299,27 @@
     });
   }
 
+  /**
+   * Phase 2 (AdnADR "Same as previous address"): the request key na_same {target group: source group} of the ticked
+   * boxes (core-efb.js, beside the answers). The server copies only what it checked of the source group itself.
+   */
+  function addToRequest(data, form_id) {
+    if (!data || typeof data !== 'object' || typeof document === 'undefined') return;
+    var map = {}, n = 0;
+    Array.prototype.forEach.call(scope(form_id).querySelectorAll('.efb-addr-same input[type="checkbox"][data-src]'), function (cb) {
+      var box = cb.closest ? cb.closest('.efb-addr-same') : null;
+      if (!cb.checked || cb.disabled || (box && box.hidden)) return;
+      var t = String(cb.dataset.grp || ''), s = String(cb.dataset.src || '');
+      if (/^[A-Za-z0-9_-]{1,40}$/.test(t) && /^[A-Za-z0-9_-]{1,40}$/.test(s)) { map[t] = s; n++; }
+    });
+    if (n) data.na_same = map;
+  }
+
   var api = {
     version: 1,
     latinDigits: latin, normalize: normalize, checkValue: checkValue, nameOk: nameOk,
     sep: sep, nameText: nameText, addressText: addressText, groups: groups, groupText: groupText,
-    check: check, notRequired: notRequired, cityFailed: cityFailed, listFailed: listFailed, fixedStates: fixedStates, cityLoading: cityLoading, parts: parts, fill: fill,
+    check: check, notRequired: notRequired, cityFailed: cityFailed, listFailed: listFailed, fixedStates: fixedStates, cityLoading: cityLoading, parts: parts, fill: fill, addToRequest: addToRequest,
   };
   W.EFBNameAddr = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

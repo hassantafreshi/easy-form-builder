@@ -23,7 +23,7 @@ require_once __DIR__ . '/../includes/class-Emsfb-addon-keys.php';
 use Emsfb\Masks;
 
 $zip = array('id_' => 'z', 'type' => 'text', 'mask_preset' => 'us.zip', 'milen' => '', 'mlen' => '10');
-t('core alone: us.zip is not in the catalogue (140 → 122 presets)', array(Masks::preset('us.zip'), count(Masks::catalog()['masks'])), array(null, 122));
+t('core alone: us.zip is not in the catalogue (141 → 122 presets)', array(Masks::preset('us.zip'), count(Masks::catalog()['masks'])), array(null, 122));
 $r = Masks::check_field($zip, '1234 5');
 t('core alone: a postal field takes the value as typed (no format rule, never locked)', array($r['ok'], $r['stored']), array(true, '1234 5'));
 $v = Masks::validate_field_keys($zip);
@@ -39,7 +39,7 @@ require_once $dir . '/class-Emsfb-address.php';
 $GLOBALS['efb_f'] = array('efb_mask_presets' => array('\Emsfb\Address_Efb', 'presets'));
 if (!function_exists('apply_filters')) { function apply_filters($h, $v) { return isset($GLOBALS['efb_f'][$h]) ? call_user_func($GLOBALS['efb_f'][$h], $v) : $v; } }
 Masks::reset();
-t('with the add-on: the 18 postal presets are back (140)', array(is_array(Masks::preset('us.zip')), is_array(Masks::preset('ir.postal_code')), count(Masks::catalog()['masks'])), array(true, true, 140));
+t('with the add-on: the 19 postal presets are back (141; sa.postal_code5 since F17 phase 2)', array(is_array(Masks::preset('us.zip')), is_array(Masks::preset('ir.postal_code')), count(Masks::catalog()['masks'])), array(true, true, 141));
 $r = Masks::check_field($zip, 'AB-12');
 t('with the add-on: the ZIP rule applies again', $r['ok'], false);
 $r = Masks::check_field($zip, '90210');

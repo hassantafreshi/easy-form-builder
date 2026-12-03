@@ -4,7 +4,10 @@
  *
  *   form <name> <groups json> [old]   a form with name / address groups, built from Address_Schemes' definitions the way the
  *                                     builder's chooser builds them (efbNaPatch), saved through the real sanitizer. groups:
- *                                     [{kind: name|address, format, strict?, lookup?, mode?, step?}]; "old" adds the
+ *                                     [{kind: name|address, format, strict?, lookup?, mode?, step?, locate?, copy_from?
+ *                                     (the index of an earlier group: addr_copy_from, phase 2), heading? (a heading row
+ *                                     above the group)}]; [row0 json]: form settings merged into row 0,
+ *                                     "@g0@", "@g1@" … replaced by the group ids (phase 2: {name:@g0@} in a subject); "old" adds the
  *                                     composite of before F17 (firstName, lastName, country, state, city, address_line,
  *                                     postalcode without the keys). State lists of a fixed country get a few options of
  *                                     the test data (no CDN). The answer: form_id, groups [{grp, kind, format, parts: {part: id_}}], old.
@@ -104,6 +107,7 @@ switch ( $f17_cmd ) {
 			$set  = $kind === 'name' ? \Emsfb\Address_Schemes::name_formats() : \Emsfb\Address_Schemes::schemes();
 			if ( ! isset( $set[ $fmt ] ) ) efb_f17_out( array( 'error' => 'unknown format ' . $fmt ) );
 			$step = isset( $g['step'] ) ? (int) $g['step'] : 1;
+			if ( ! empty( $g['heading'] ) ) $add( 'heading', 'heading', array( 'value' => (string) $g['heading'], 'step' => $step, 'name' => 'Heading' ) );
 			$grp = ''; $parts = array();
 			foreach ( $set[ $fmt ]['parts'] as $i => $p ) {
 				$f = array( 'name' => isset( $text[ $p['lb'] ] ) ? $text[ $p['lb'] ] : $p['lb'], 'required' => $p['r'] ? 1 : 0, 'size' => (string) $p['sz'], 'step' => $step, 'cmp_kind' => $kind );
@@ -116,6 +120,8 @@ switch ( $f17_cmd ) {
 					if ( ! empty( $p['mask'] ) && ! empty( $g['masks'] ) ) $f['mask_preset'] = $p['mask'];
 					if ( $i === 0 && ! empty( $g['lookup'] ) ) $f['addr_lookup'] = '1';
 					if ( $i === 0 && ! empty( $g['mode'] ) ) $f['addr_req_mode'] = 'sa_short_or_full';
+					if ( $i === 0 && ! empty( $g['locate'] ) ) $f['addr_locate'] = '1';
+					if ( $i === 0 && isset( $g['copy_from'] ) && isset( $out[ (int) $g['copy_from'] ] ) ) $f['addr_copy_from'] = $out[ (int) $g['copy_from'] ]['grp'];
 				}
 				$id = $add( $p['t'], $p['el'], $f );
 				if ( $grp === '' ) $grp = $id;
@@ -135,6 +141,10 @@ switch ( $f17_cmd ) {
 			foreach ( array( array( 'text', 'firstName', 'First name', '50' ), array( 'text', 'lastName', 'Last name', '50' ), array( 'address_line', 'address_line', 'Address', '100' ), array( 'postalcode', 'postalcode', 'Postal Code', '100' ) ) as $o ) {
 				$oldIds[ $o[1] ] = $add( $o[0], $o[1], array( 'name' => $o[2], 'size' => $o[3], 'step' => 1, 'required' => 0 ) );
 			}
+		}
+		if ( ! empty( $f17_rest[3] ) && is_array( $r0 = json_decode( $f17_rest[3], true ) ) ) {
+			$r0 = json_decode( preg_replace_callback( '/@g(\d+)@/', function ( $m ) use ( $out ) { return isset( $out[ (int) $m[1] ] ) ? $out[ (int) $m[1] ]['grp'] : ''; }, wp_json_encode( $r0 ) ), true );
+			$rows[0] = array_merge( $rows[0], $r0 );
 		}
 		$clean = $fn->sanitize_obj_msg_efb( $rows );
 		if ( class_exists( '\Emsfb\Form_Gate' ) ) $clean = \Emsfb\Form_Gate::normalize_form_settings( $clean, null );

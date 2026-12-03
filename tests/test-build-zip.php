@@ -43,7 +43,26 @@ $lock = (string) @file_get_contents("$root/bin/public-assets.lock.sha256");
 // after the lock's day stopped at the lock check (final regression, 2026-11-26).
 $fetch = (string) @file_get_contents("$root/bin/fetch-public-assets.sh");
 t('bin/fetch-public-assets.sh writes nothing that depends on the day (no date in the pinned files)', $fetch !== '' && !preg_match('/\$\(date\b/', $fetch));
-t('bin/public-assets.lock.sha256 pins the fetched fonts, Chart.js and the lists', preg_match_all('/^[0-9a-f]{64}  public\/assets\/fonts\//m', $lock) > 20 && strpos($lock, '  public/assets/js/vendor/chart.umd.min.js') !== false && (bool) preg_match('/^[0-9a-f]{64}  public\/assets\/json\/geo\/ \(\d+ files\)$/m', $lock));
+// F17 phase 2 (P2-4): the misspelt Arabic names of the pinned lists (ابو ظبى، دبى، بنى سويف، مطروخ) are fixed at fetch time.
+$gc = json_decode((string) @file_get_contents("$root/bin/geo-corrections.json"), true);
+$gcOk = is_array($gc) && !empty($gc['fixes']);
+foreach ($gcOk ? $gc['fixes'] : array() as $f) $gcOk = $gcOk && !empty($f['file']) && isset($f['from'], $f['to']) && $f['from'] !== $f['to'];
+t('bin/geo-corrections.json lists the AE / EG corrections', $gcOk && strpos(json_encode($gc, JSON_UNESCAPED_UNICODE), 'مطروح') !== false);
+$gcPy = preg_match('/geo-corrections\.json" <<\'PY\'\n(.*?)\nPY\n/s', $fetch, $m) ? $m[1] : '';
+$gcDir = sys_get_temp_dir() . '/efb-geo-fix-' . getmypid();
+@mkdir("$gcDir/json/states", 0777, true); @mkdir("$gcDir/json/cites/ae", 0777, true);
+file_put_contents("$gcDir/json/states/ae.json", '{"ABU":{"n":"Abu Dhabi","l":"ابو ظبى","s":"ABU"},"DUB":{"n":"Dubai","l":"دبى","s":"DUB"}}');
+file_put_contents("$gcDir/json/states/eg.json", '{"BSW":{"n":"Beni Suef","l":"بنى سويف","s":"BSW"},"MTR":{"n":"Matrouh","l":"مطروخ","s":"MTR"}}');
+file_put_contents("$gcDir/json/cites/ae/abu.json", '{"1":{"n":"Abu Zaby","l":"ابو ظبى"}}');
+file_put_contents("$gcDir/json/states/1.json", "{\"l\": \"بنى سويف\",\n\"l\": \"مطروخ\",\n\"l\": \"ابو ظبى\",\n\"l\": \"دبى\"}");
+file_put_contents("$gcDir/README.txt", "lists\n");
+file_put_contents("$gcDir/fix.py", $gcPy);
+$gcOut = $gcPy !== '' ? shell_exec('python3 -I ' . escapeshellarg("$gcDir/fix.py") . ' ' . escapeshellarg($gcDir) . ' ' . escapeshellarg("$root/bin/geo-corrections.json") . ' 2>&1; echo rc=$?') : '';
+$gcAe = (string) @file_get_contents("$gcDir/json/states/ae.json") . @file_get_contents("$gcDir/json/states/eg.json") . @file_get_contents("$gcDir/json/cites/ae/abu.json") . @file_get_contents("$gcDir/json/states/1.json");
+t('bin/fetch-public-assets.sh applies them (أبو ظبي، دبي، بني سويف، مطروح، Abu Dhabi; none of the old spellings left)', strpos((string) $gcOut, 'rc=0') !== false && substr_count($gcAe, 'أبو ظبي') === 3 && substr_count($gcAe, 'مطروح') === 2 && strpos($gcAe, 'Abu Dhabi"') !== false && !preg_match('/ابو ظبى|"دبى"|بنى سويف|مطروخ|Abu Zaby/u', $gcAe));
+array_map('unlink', array_merge(glob("$gcDir/*.*"), glob("$gcDir/json/states/*"), glob("$gcDir/json/cites/ae/*")));
+@rmdir("$gcDir/json/cites/ae"); @rmdir("$gcDir/json/cites"); @rmdir("$gcDir/json/states"); @rmdir("$gcDir/json"); @rmdir($gcDir);
+t('bin/public-assets.lock.sha256 pins the fetched fonts, Chart.js and the lists',preg_match_all('/^[0-9a-f]{64}  public\/assets\/fonts\//m', $lock) > 20 && strpos($lock, '  public/assets/js/vendor/chart.umd.min.js') !== false && (bool) preg_match('/^[0-9a-f]{64}  public\/assets\/json\/geo\/ \(\d+ files\)$/m', $lock));
 
 /* The repository itself. */
 t('no public/assets/js/jquery.js stub (Plugin Check: library_core_files)', !file_exists("$root/public/assets/js/jquery.js"));

@@ -926,6 +926,8 @@
    * setNameAddress('pc1', {addr_cascade: '1'}), ('n1', {name_strict: '0'}), ('a1', {addr_lookup: '1', addr_req_mode: 'sa_short_or_full'}).
    * Keys: name_strict (text parts of a name), addr_cascade (a city list), addr_lookup and addr_req_mode (the group's first part;
    * sa only). addr_lookup "1" needs the Address & Postal add-on (addon_required); a bad value throws invalid_setting.
+   * Phase 2 (AdnADR too): addr_locate "1" ("Use my location"), addr_copy_from = the group id of an address group above
+   * with the same scheme, outside repeaters ("Same as"; "" removes it).
    * Returns {id, group, changed: {id_: {key: value}}}.
    */
   function setNameAddress(id, keys, opts) {
@@ -940,17 +942,24 @@
     var changed = {};
     var naCfg = (typeof efb_var !== 'undefined' && efb_var && efb_var.name_address) || {};
     Object.keys(keys || {}).forEach(function (k) {
-      if (['name_strict', 'addr_cascade', 'addr_lookup', 'addr_req_mode'].indexOf(k) < 0) throw fail('invalid_setting', k + ' is not a name / address option.');
+      if (['name_strict', 'addr_cascade', 'addr_lookup', 'addr_req_mode', 'addr_locate', 'addr_copy_from'].indexOf(k) < 0) throw fail('invalid_setting', k + ' is not a name / address option.');
       var raw = keys[k];
       var v = efbNaClean(k, raw);
       if (k === 'addr_req_mode' && raw !== '' && raw != null && v === '') throw fail('invalid_setting', 'addr_req_mode "' + raw + '" (use "" or "sa_short_or_full").');
       if (k === 'addr_req_mode' && v !== '' && first.addr_scheme !== 'sa') throw fail('invalid_setting', 'addr_req_mode is for the sa scheme only.');
       if (k === 'addr_lookup' && v === '1' && !addonActive('AdnADR', !!naCfg.adr)) throw addonFail('AdnADR', 'Address search');
+      if (k === 'addr_locate' && v === '1' && !addonActive('AdnADR', !!naCfg.adr)) throw addonFail('AdnADR', 'Use my location');
+      if (k === 'addr_copy_from' && raw !== '' && raw != null) {
+        if (!addonActive('AdnADR', !!naCfg.adr)) throw addonFail('AdnADR', 'Same as previous address');
+        var srcs = typeof efbNaSameSources === 'function' ? efbNaSameSources(first, list) : [];
+        if (v === '' || !srcs.some(function (x) { return x.grp === v; })) throw fail('invalid_setting', 'addr_copy_from "' + raw + '" is not an address group above with the same scheme (outside repeaters).');
+      }
       if (k === 'name_strict' && (row.cmp_kind !== 'name' || row.type !== 'text')) throw fail('invalid_setting', 'name_strict is for the text parts of a name.');
       if (k === 'addr_cascade' && row.type !== 'cityList') throw fail('invalid_setting', 'addr_cascade is for a city list.');
-      var target = (k === 'addr_lookup' || k === 'addr_req_mode') ? first : row;
-      if (row.cmp_kind !== 'address' && (k === 'addr_lookup' || k === 'addr_req_mode')) throw fail('invalid_setting', k + ' is for an address group.');
-      if (v === '' || (k === 'addr_lookup' && v === '0')) delete target[k]; else target[k] = v;
+      var grpKey = ['addr_lookup', 'addr_req_mode', 'addr_locate', 'addr_copy_from'].indexOf(k) >= 0;
+      var target = grpKey ? first : row;
+      if (row.cmp_kind !== 'address' && grpKey) throw fail('invalid_setting', k + ' is for an address group.');
+      if (v === '' || ((k === 'addr_lookup' || k === 'addr_locate') && v === '0')) delete target[k]; else target[k] = v;
       changed[target.id_] = changed[target.id_] || {};
       changed[target.id_][k] = target[k] === undefined ? '' : target[k];
     });

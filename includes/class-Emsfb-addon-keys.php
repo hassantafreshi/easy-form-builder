@@ -26,7 +26,7 @@ class Addon_Keys {
 	const VERSION = 1;
 
 	/** Mask presets of the postal category (F01 catalogue), owned by AdnADR. */
-	const POSTAL_PRESETS = array('ir.postal_code', 'sa.postal_code', 'sa.short_address', 'eg.postal_code', 'kw.postal_code', 'om.postal_code', 'jo.postal_code',
+	const POSTAL_PRESETS = array('ir.postal_code', 'sa.postal_code', 'sa.postal_code5', 'sa.short_address', 'eg.postal_code', 'kw.postal_code', 'om.postal_code', 'jo.postal_code',
 		'ma.postal_code', 'dz.postal_code', 'tn.postal_code', 'us.zip', 'uk.postcode', 'ca.postal_code', 'au.postcode', 'in.pin', 'de.plz', 'br.cep', 'nl.postcode');
 
 	/**
@@ -59,7 +59,7 @@ class Addon_Keys {
 		'AdnADR' => array(
 			'contract' => 'address',
 			'types'    => array('maps'),
-			'fields'   => array('*' => array('addr_lookup')),
+			'fields'   => array('*' => array('addr_lookup', 'addr_locate', 'addr_copy_from')),
 			'options'  => array(),
 			'row0'     => array(),
 			'values'   => array('mask_preset' => self::POSTAL_PRESETS),

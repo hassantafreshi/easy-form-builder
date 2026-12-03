@@ -83,7 +83,7 @@ $r = $q(array('q' => 'Valiasr & #12', 'cc' => 'ir', 'lang' => 'fa-IR', 'fid' => 
 t('a search: 200, one request', $r->status === 200 && count($GLOBALS['CALLS']) === 1, $r->data);
 $u = $GLOBALS['CALLS'][0]['url'];
 t('the query URL-encoded (& and # intact), countrycodes, accept-language, jsonv2 with address details, 5 at most', strpos($u, 'https://nominatim.openstreetmap.org/search?') === 0 && strpos($u, 'q=Valiasr%20%26%20%2312') !== false && strpos($u, 'countrycodes=ir') !== false && strpos($u, 'accept-language=fa-IR') !== false && strpos($u, 'format=jsonv2') !== false && strpos($u, 'limit=5') !== false, $u);
-t('the site\'s user agent and referer', $GLOBALS['CALLS'][0]['ua'] === 'EasyFormBuilder/4.3.1 (WordPress; +site.test)' && $GLOBALS['CALLS'][0]['ref'] === 'https://site.test/');
+t('the plugin\'s user agent (not the site, phase 2) and the site as referer', $GLOBALS['CALLS'][0]['ua'] === 'EasyFormBuilder/4.3.1 (+https://wordpress.org/plugins/easy-form-builder/)' && $GLOBALS['CALLS'][0]['ref'] === 'https://site.test/');
 $res = $r->data['results'];
 t('the answer: five at most, display_name without markup, only known address keys', count($res) === 5 && $res[0]['display_name'] === 'Valiasr St, Tehran' && !isset($res[0]['address']['secret']) && $res[0]['address']['postcode'] === '1234567890' && !isset($res[0]['osm_id']), $res[0]);
 $tick();

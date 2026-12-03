@@ -2236,7 +2236,7 @@ require('./scenario-p2-fixw1.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT });
 
 /* Phase 2, batch P2-VERIFY-ADDR: F02 CAPTCHA before a code, verified column, signed-in exemption; F17 my location,
  * same as previous address, {name:}: tests/e2e-wp/scenario-p2-verify-addr.js. */
-require('./scenario-p2-verify-addr.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm, addTile, closePanel });
+require('./scenario-p2-verify-addr.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm, addTile, closePanel, openField });
 
 /* ---------------------------------------------------------------------------------------------
  * main

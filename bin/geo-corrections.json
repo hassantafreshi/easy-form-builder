@@ -1,0 +1,14 @@
+{
+  "about": "Corrections bin/fetch-public-assets.sh applies to the pinned country lists (F17 phase 2, P2-4: ISO 3166-2:AE and ISO 3166-2:EG Arabic names). Each 'from' must occur in the file once; when the dataset has been fixed upstream ('to' already there) the step says so and goes on. Remove an entry once the pinned commit carries the fix.",
+  "fixes": [
+    {"file": "json/states/ae.json", "from": "\"l\":\"ابو ظبى\"", "to": "\"l\":\"أبو ظبي\""},
+    {"file": "json/states/ae.json", "from": "\"l\":\"دبى\"", "to": "\"l\":\"دبي\""},
+    {"file": "json/cites/ae/abu.json", "from": "{\"n\":\"Abu Zaby\",\"l\":\"ابو ظبى\"}", "to": "{\"n\":\"Abu Dhabi\",\"l\":\"أبو ظبي\"}"},
+    {"file": "json/states/eg.json", "from": "\"l\":\"بنى سويف\"", "to": "\"l\":\"بني سويف\""},
+    {"file": "json/states/eg.json", "from": "\"l\":\"مطروخ\"", "to": "\"l\":\"مطروح\""},
+    {"file": "json/states/1.json", "from": "\"l\": \"بنى سويف\"", "to": "\"l\": \"بني سويف\""},
+    {"file": "json/states/1.json", "from": "\"l\": \"مطروخ\"", "to": "\"l\": \"مطروح\""},
+    {"file": "json/states/1.json", "from": "\"l\": \"ابو ظبى\"", "to": "\"l\": \"أبو ظبي\""},
+    {"file": "json/states/1.json", "from": "\"l\": \"دبى\"", "to": "\"l\": \"دبي\""}
+  ]
+}

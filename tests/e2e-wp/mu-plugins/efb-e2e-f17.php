@@ -5,6 +5,8 @@
  * every outbound request to a Nominatim address is answered here (never sent), counted in the option efb_e2e_f17_calls
  * (url, user-agent, referer), and answers a fixed Tehran / Riyadh / London result, or a postcode result. Requests to any
  * other OpenStreetMap host are counted as "leak" (the test fails on one).
+ * Phase 2 ("Use my location", /reverse): latitude 35.6892 → a whole Tehran address; 24.7136 → Riyadh's region and
+ * city only (a partly filled address); anything else → Nominatim's "Unable to geocode".
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -20,6 +22,13 @@ add_filter( 'pre_http_request', static function ( $pre, $args, $url ) {
 	update_option( 'efb_e2e_f17_calls', $c, false );
 	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $q );
 	$cc = isset( $q['countrycodes'] ) ? $q['countrycodes'] : '';
+	if ( substr( (string) wp_parse_url( $url, PHP_URL_PATH ), -8 ) === '/reverse' ) {
+		$lat = isset( $q['lat'] ) ? (string) $q['lat'] : '';
+		if ( $lat === '35.6892' ) $body = array( 'place_id' => 1, 'display_name' => '12, خیابان ولیعصر، یوسف‌آباد، تهران', 'lat' => '35.6892', 'lon' => '51.389', 'address' => array( 'house_number' => '12', 'road' => 'خیابان ولیعصر', 'suburb' => 'یوسف‌آباد', 'city' => 'Tehran', 'state' => 'Tehran', 'postcode' => '1234567890', 'country' => 'Iran', 'country_code' => 'ir' ) );
+		elseif ( $lat === '24.7136' ) $body = array( 'place_id' => 2, 'display_name' => 'Riyadh', 'lat' => '24.7136', 'lon' => '46.6753', 'address' => array( 'city' => 'Riyadh', 'state' => 'Riyadh', 'country' => 'Saudi Arabia', 'country_code' => 'sa' ) );
+		else $body = array( 'error' => 'Unable to geocode' );
+		return array( 'headers' => array(), 'body' => wp_json_encode( $body ), 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => null );
+	}
 	if ( isset( $q['postalcode'] ) ) {
 		$a = $cc === 'us' ? array( 'city' => 'Beverly Hills', 'state' => 'California', 'postcode' => $q['postalcode'], 'country' => 'United States' ) : array( 'city' => 'Tehran', 'state' => 'Tehran', 'postcode' => $q['postalcode'] );
 		$body = array( array( 'display_name' => 'Postcode ' . $q['postalcode'], 'lat' => '1', 'lon' => '1', 'address' => $a ) );

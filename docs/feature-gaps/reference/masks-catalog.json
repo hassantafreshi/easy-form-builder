@@ -1825,6 +1825,59 @@
       ]
     },
     {
+      "id": "sa.postal_code5",
+      "country": "SA",
+      "category": "postal_code",
+      "label": {
+        "en": "Saudi postal code (5 digits)",
+        "fa": "کد پستی عربستان (۵ رقم)",
+        "ar": "الرمز البريدي السعودي (5 أرقام)"
+      },
+      "mask": "99999",
+      "formatter": null,
+      "placeholder": {
+        "en": "12643",
+        "fa": "۱۲۶۴۳",
+        "ar": "12643"
+      },
+      "regex": "^\\d{5}$",
+      "regex_strict": null,
+      "length": 5,
+      "checksum": null,
+      "validator": null,
+      "inputmode": "numeric",
+      "autocomplete": "postal-code",
+      "dir": "ltr",
+      "strip": " ",
+      "uppercase": false,
+      "fold_letters": null,
+      "pad_left": null,
+      "store": "normalized",
+      "examples_valid": [
+        "12643",
+        "١٢٦٤٣"
+      ],
+      "examples_invalid": [
+        {
+          "value": "1264",
+          "expect": "format",
+          "reason": "4 digits"
+        },
+        {
+          "value": "12643-2929",
+          "expect": "format",
+          "reason": "the additional number is a part of its own in the National Address"
+        }
+      ],
+      "synthetic_examples": true,
+      "verification": "confirmed",
+      "notes": "National Address postal code alone: 5 digits (the 4-digit additional number is its own part). For the Saudi National Address format of the address field.",
+      "sources": [
+        "https://splonline.com.sa/en/national-address-1/",
+        "https://en.wikipedia.org/wiki/Postal_codes_in_Saudi_Arabia"
+      ]
+    },
+    {
       "id": "sa.short_address",
       "country": "SA",
       "category": "postal_code",
@@ -1876,8 +1929,8 @@
         }
       ],
       "synthetic_examples": true,
-      "verification": "unverified",
-      "notes": "(unverified) 4 letters (region, branch, division, unique) + 4 digits (building number) as printed by Saudi Post / SPL.",
+      "verification": "confirmed",
+      "notes": "4 letters (region, branch, division, unique) + 4 digits (building number), as SPL prints it on the National Address (checked 2026-12-03).",
       "sources": [
         "https://splonline.com.sa/en/national-address-1/"
       ]
