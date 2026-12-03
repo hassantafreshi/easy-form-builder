@@ -5823,6 +5823,7 @@ class efbFunction {
 			"invPoolLeft" => $state && isset($ac->text->invPoolLeft) ? $ac->text->invPoolLeft : esc_html__('Left','easy-form-builder'),
 			"invPoolAdd" => $state && isset($ac->text->invPoolAdd) ? $ac->text->invPoolAdd : esc_html__('Add a pool','easy-form-builder'),
 			"invPoolSave" => $state && isset($ac->text->invPoolSave) ? $ac->text->invPoolSave : esc_html__('Save','easy-form-builder'),
+			/* translators: %s: the name of a shared stock pool (a label of a button that deletes it) */
 			"invPoolDel" => $state && isset($ac->text->invPoolDel) ? $ac->text->invPoolDel : esc_html__('Delete %s','easy-form-builder'),
 			"invPoolDelQ" => $state && isset($ac->text->invPoolDelQ) ? $ac->text->invPoolDelQ : esc_html__('Delete this pool? The choices linked to it stop counting against it.','easy-form-builder'),
 			"invPoolNameM" => $state && isset($ac->text->invPoolNameM) ? $ac->text->invPoolNameM : esc_html__('Please enter a name for the pool.','easy-form-builder'),

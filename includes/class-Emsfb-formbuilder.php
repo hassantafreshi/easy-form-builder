@@ -2990,10 +2990,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	 */
 	public static function pdf_src_efb($src) {
 		if (!is_string($src) || $src === '' || preg_match('/[\s"\'<>]/', $src)) return '';
-		$p = function_exists('wp_parse_url') ? wp_parse_url($src) : parse_url($src);
+		$p = wp_parse_url($src);
 		if (!is_array($p) || empty($p['path']) || !preg_match('/\.pdf$/i', $p['path'])) return '';
 		if (!isset($p['host'])) return (strpos($src, '/') === 0 && strpos($src, '//') !== 0) ? $src : '';
-		$home = function_exists('home_url') ? (function_exists('wp_parse_url') ? wp_parse_url(home_url(), PHP_URL_HOST) : parse_url(home_url(), PHP_URL_HOST)) : '';
+		$home = function_exists('home_url') ? wp_parse_url(home_url(), PHP_URL_HOST) : '';
 		return isset($p['scheme']) && in_array(strtolower($p['scheme']), array('http', 'https'), true) && is_string($home) && strtolower($p['host']) === strtolower($home) ? $src : '';
 	}
 

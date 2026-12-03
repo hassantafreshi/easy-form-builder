@@ -327,7 +327,7 @@ class Stock {
 
 	/** Adds or changes a pool (a new one when $id is ''); returns its id, or '' when the name is empty. */
 	public static function pool_save($id, $name, $cap) {
-		$name = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $name)));
+		$name = trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags((string) $name)));
 		if (function_exists('mb_substr')) $name = mb_substr($name, 0, 80, 'UTF-8');
 		if ($name === '') return '';
 		$all = self::pools();

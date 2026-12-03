@@ -24,6 +24,7 @@ function t($name, $actual, $expected) {
 	$failed++;
 }
 if (!function_exists('get_locale')) { function get_locale() { return 'en_US'; } }
+if (!function_exists('wp_parse_url')) { function wp_parse_url($u, $c = -1) { return parse_url($u, $c); } }
 if (!function_exists('home_url')) { function home_url($p = '') { return 'https://site.example' . $p; } }
 require __DIR__ . '/field-rules-render-lib.php';
 $TX = array('tfnapca' => 'Not available', 'thisFeatureAvailableFreePlusPro' => 'Free Plus', 'updateUrbrowser' => 'Update your browser', 'nothingSelected' => 'Nothing selected');

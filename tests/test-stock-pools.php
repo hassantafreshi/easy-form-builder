@@ -29,6 +29,7 @@ function efb_plan_at_least_efb($p) { return $GLOBALS['plan_ok']; }
 function current_time($t, $gmt = 0) { return gmdate('Y-m-d H:i:s'); }
 if (!function_exists('wp_rand')) { function wp_rand() { return mt_rand(); } }
 if (!function_exists('delete_option')) { function delete_option($k) { unset($GLOBALS['opts'][$k]); return true; } }
+if (!function_exists('wp_strip_all_tags')) { function wp_strip_all_tags($s) { return trim(strip_tags((string) $s)); } }
 require_once __DIR__ . '/../includes/class-Emsfb-choices.php';
 require_once __DIR__ . '/../includes/class-Emsfb-stock.php';
 use Emsfb\Stock;
