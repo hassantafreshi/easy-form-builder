@@ -49,12 +49,14 @@ class Admin_Bar_Development_Mode {
 		}
 
 		$enabled = '1' === (string) get_option( 'emsfb_dev_mode', '0' );
+		// Raw text, escaped once where it is printed: the label by esc_html() below, the tooltip by
+		// WP_Admin_Bar (it runs esc_attr() on meta['title']). Escaping here too showed &#039; in the bar.
 		$label   = $enabled
-			? esc_html__( 'Sandbox: On', 'easy-form-builder' )
-			: esc_html__( 'Sandbox: Off', 'easy-form-builder' );
+			? __( 'Sandbox: On', 'easy-form-builder' )
+			: __( 'Sandbox: Off', 'easy-form-builder' );
 		$tooltip = $enabled
-			? esc_attr__( 'Development Mode is on. Click to turn it off.', 'easy-form-builder' )
-			: esc_attr__( 'Development Mode is off. Click to turn it on.', 'easy-form-builder' );
+			? __( 'Development Mode is on. Click to turn it off.', 'easy-form-builder' )
+			: __( 'Development Mode is off. Click to turn it on.', 'easy-form-builder' );
 		$logo_url = EMSFB_PLUGIN_URL . 'includes/admin/assets/image/logo-gray.png';
 
 		$title = sprintf(
@@ -107,7 +109,9 @@ class Admin_Bar_Development_Mode {
 
 		// The labels sit one level down, which is past the entity decoding
 		// WP_Scripts::localize() does, and the script writes them with
-		// textContent - so &hellip; has to be resolved before it is handed over.
+		// textContent - so they go over as plain text (__(), not esc_html__(),
+		// which turned an apostrophe into a visible &#039;) and &hellip; is
+		// resolved before it is handed over. JSON encoding keeps them inert.
 		wp_localize_script(
 			'efb-admin-bar-dev-mode',
 			'efbAdminBarDevMode',
@@ -116,12 +120,12 @@ class Admin_Bar_Development_Mode {
 					'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
 					'nonce'       => wp_create_nonce( 'efb_toggle_development_mode' ),
 					'labels'      => array(
-						'on'       => esc_html__( 'Sandbox: On', 'easy-form-builder' ),
-						'off'      => esc_html__( 'Sandbox: Off', 'easy-form-builder' ),
-						'updating' => esc_html__( 'Updating&hellip;', 'easy-form-builder' ),
-						'reload'   => esc_html__( 'Reload now', 'easy-form-builder' ),
-						'close'    => esc_html__( 'Close notification', 'easy-form-builder' ),
-						'error'    => esc_html__( 'Unable to change Development Mode. Please try again.', 'easy-form-builder' ),
+						'on'       => __( 'Sandbox: On', 'easy-form-builder' ),
+						'off'      => __( 'Sandbox: Off', 'easy-form-builder' ),
+						'updating' => __( 'Updating&hellip;', 'easy-form-builder' ),
+						'reload'   => __( 'Reload now', 'easy-form-builder' ),
+						'close'    => __( 'Close notification', 'easy-form-builder' ),
+						'error'    => __( 'Unable to change Development Mode. Please try again.', 'easy-form-builder' ),
 					),
 				)
 			)
@@ -139,7 +143,7 @@ class Admin_Bar_Development_Mode {
 		if ( ! check_ajax_referer( 'efb_toggle_development_mode', 'nonce', false ) || ! $this->current_user_can_manage_mode() ) {
 			wp_send_json_error(
 				array(
-					'message' => esc_html__( 'You do not have permission to change Development Mode.', 'easy-form-builder' ),
+					'message' => __( 'You do not have permission to change Development Mode.', 'easy-form-builder' ),
 				),
 				403
 			);
@@ -151,15 +155,15 @@ class Admin_Bar_Development_Mode {
 		if ( ! update_option( 'emsfb_dev_mode', $enabled ? '1' : '0' ) ) {
 			wp_send_json_error(
 				array(
-					'message' => esc_html__( 'Unable to change Development Mode. Please try again.', 'easy-form-builder' ),
+					'message' => __( 'Unable to change Development Mode. Please try again.', 'easy-form-builder' ),
 				),
 				500
 			);
 		}
 
 		$message = $enabled
-			? esc_html__( 'Development Mode is enabled. Reload this page to use sandbox services.', 'easy-form-builder' )
-			: esc_html__( 'Development Mode is disabled. Reload this page to use production services.', 'easy-form-builder' );
+			? __( 'Development Mode is enabled. Reload this page to use sandbox services.', 'easy-form-builder' )
+			: __( 'Development Mode is disabled. Reload this page to use production services.', 'easy-form-builder' );
 
 		wp_send_json_success(
 			array(

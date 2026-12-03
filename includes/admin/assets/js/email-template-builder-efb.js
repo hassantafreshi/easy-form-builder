@@ -14,6 +14,11 @@
     }
     return fallback || key;
   };
+  /* efb_var.text (and efb_var.siteName, from the escaped blogname option) arrive HTML-escaped: an apostrophe
+     is &#039;. Where this file escapes a phrase again with escHtml_efb(), it decodes it once first (dec_efb),
+     so the text is escaped exactly once and the admin never sees &#039; or &amp;amp;. The default text of a
+     block is block data (the email escapes it with sanitizeText_efb()), so it is seeded as plain text too. */
+  const dec_efb = (s) => String(s == null ? '' : s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
 
   const EMAIL_SAFE_FONTS_efb = [
     { label: 'Segoe UI',      value: "'Segoe UI', Tahoma, Geneva, Verdana, Arial, sans-serif" },
@@ -259,7 +264,7 @@
       icon: 'bi-text-paragraph',
       category: 'content',
       defaultData: {
-        text: t_efb('ebTextDefault', 'Your text here…'),
+        text: dec_efb(t_efb('ebTextDefault', 'Your text here…')),
         color: '#333333',
         fontSize: '16',
         fontFamily: '',
@@ -306,7 +311,7 @@
       icon: 'bi-link-45deg',
       category: 'content',
       defaultData: {
-        text: t_efb('ebVisitWebsite', 'Visit Website'),
+        text: dec_efb(t_efb('ebVisitWebsite', 'Visit Website')),
         url: 'shortcode_website_url',
         bgColor: '#202a8d',
         textColor: '#ffffff',
@@ -460,7 +465,7 @@
       icon: 'bi-card-text',
       category: 'layout',
       defaultData: {
-        text: t_efb('ebFooterDefault', 'Sent by shortcode_website_name'),
+        text: dec_efb(t_efb('ebFooterDefault', 'Sent by shortcode_website_name')),
         color: '#6b7280',
         fontSize: '13',
         fontFamily: '',
@@ -513,7 +518,7 @@
         { type: 'message', data: { padding: '40px 30px', bgColor: '#ffffff', color: '#333333', fontSize: '16' } },
         { type: 'spacer', data: { height: '20', bgColor: '#ffffff' } },
         { type: 'footer', data: { text: 'shortcode_website_name | shortcode_admin_email', color: '#6b7280', fontSize: '14', align: 'center', bgColor: '#f8f9fa', padding: '30px' } },
-        { type: 'text', data: { text: t_efb('ebDisclaimerText', 'This email was sent automatically. Please do not reply directly.'), color: '#64748b', fontSize: '12', align: 'center', padding: '15px 25px' } }
+        { type: 'text', data: { text: dec_efb(t_efb('ebDisclaimerText', 'This email was sent automatically. Please do not reply directly.')), color: '#64748b', fontSize: '12', align: 'center', padding: '15px 25px' } }
       ]
     },
 
@@ -528,7 +533,7 @@
           ]
         },
         { type: 'message', data: { padding: '35px 30px', bgColor: '#1f2937', color: '#d1d5db', fontSize: '15' } },
-        { type: 'button', data: { text: t_efb('ebViewWebsite', 'View Website'), url: 'shortcode_website_url', bgColor: '#4f46e5', textColor: '#ffffff', borderRadius: '6', padding: '14px 36px', fontSize: '16', align: 'center', containerPadding: '25px 30px' } },
+        { type: 'button', data: { text: dec_efb(t_efb('ebViewWebsite', 'View Website')), url: 'shortcode_website_url', bgColor: '#4f46e5', textColor: '#ffffff', borderRadius: '6', padding: '14px 36px', fontSize: '16', align: 'center', containerPadding: '25px 30px' } },
         { type: 'divider', data: { color: '#374151', thickness: '1', width: '100', padding: '10px 30px' } },
         { type: 'footer', data: { text: 'shortcode_website_name | shortcode_admin_email', color: '#9ca3af', fontSize: '13', align: 'center', bgColor: '#111827', padding: '25px 30px', borderRadius: '0 0 8px 8px' } }
       ],
@@ -562,7 +567,7 @@
           ]
         },
         { type: 'message', data: { padding: '40px 40px', bgColor: '#ffffff', color: '#475569', fontSize: '15' } },
-        { type: 'button', data: { text: t_efb('ebViewWebsite', 'View Website') + ' →', url: 'shortcode_website_url', bgColor: '#1e293b', textColor: '#ffffff', borderRadius: '4', padding: '14px 40px', fontSize: '15', align: 'center', containerPadding: '20px 30px' } },
+        { type: 'button', data: { text: dec_efb(t_efb('ebViewWebsite', 'View Website')) + ' →', url: 'shortcode_website_url', bgColor: '#1e293b', textColor: '#ffffff', borderRadius: '4', padding: '14px 40px', fontSize: '15', align: 'center', containerPadding: '20px 30px' } },
         { type: 'divider', data: { color: '#e2e8f0', thickness: '1', width: '80', padding: '20px 30px' } },
         { type: 'text', data: { text: 'shortcode_website_name', color: '#64748b', fontSize: '13', align: 'center', padding: '5px 30px' } },
         { type: 'footer', data: { text: 'shortcode_admin_email', color: '#64748b', fontSize: '11', align: 'center', bgColor: '#f8fafc', padding: '25px 30px', borderRadius: '0 0 8px 8px' } }
@@ -581,7 +586,7 @@
           ]
         },
         { type: 'message', data: { padding: '35px 30px', bgColor: '#faf5ff', color: '#4c1d95', fontSize: '16' } },
-        { type: 'button', data: { text: t_efb('ebViewWebsite', 'View Website'), url: 'shortcode_website_url', bgColor: '#8b5cf6', textColor: '#ffffff', borderRadius: '25', padding: '14px 35px', fontSize: '16', align: 'center', containerPadding: '20px 30px' } },
+        { type: 'button', data: { text: dec_efb(t_efb('ebViewWebsite', 'View Website')), url: 'shortcode_website_url', bgColor: '#8b5cf6', textColor: '#ffffff', borderRadius: '25', padding: '14px 35px', fontSize: '16', align: 'center', containerPadding: '20px 30px' } },
         { type: 'divider', data: { color: '#e9d5ff', thickness: '1', width: '80', padding: '15px 30px' } },
         { type: 'social', data: { color: '#8b5cf6', align: 'center', padding: '10px 30px', iconSize: '24', links: [{icon:'facebook',name:'Facebook',url:'#'},{icon:'x',name:'X',url:'#'},{icon:'instagram',name:'Instagram',url:'#'}] } },
         { type: 'footer', data: { text: 'shortcode_website_name | shortcode_admin_email', color: '#7c3aed', fontSize: '13', align: 'center', bgColor: '#faf5ff', padding: '25px 30px', borderRadius: '0 0 8px 8px' } }
@@ -901,7 +906,7 @@ ${blocksHtml}
       html += `<div class="efb-canvas-block ${isSelected ? 'efb-block-selected' : ''} ${isMessage ? 'efb-block-required' : ''}"
         data-block-id="${block.id}" data-index="${index}" draggable="true"
         role="listitem" tabindex="0"
-        aria-label="${escHtml_efb(label)} - ${t_efb('ebBlock', 'Block')} ${index + 1}"${isSelected ? ' aria-current="true"' : ''}>
+        aria-label="${escHtml_efb(dec_efb(label))} - ${escHtml_efb(dec_efb(t_efb('ebBlock', 'Block')))} ${index + 1}"${isSelected ? ' aria-current="true"' : ''}>
         <div class="efb-block-label">
           <span><i class="efb ${def?.icon || 'bi-square'}"></i> ${label}</span>
           <div class="efb-block-actions" role="toolbar" aria-label="${t_efb('ebBlockActions', 'Block actions')}">
@@ -1012,9 +1017,9 @@ ${blocksHtml}
       formTitle = valueJson_ws_p[0].formName;
     }
     const map = {
-      'shortcode_message': t_efb('ebMessageContent', 'Message Content'),
-      'shortcode_title': formTitle,
-      'shortcode_website_name': siteName,
+      'shortcode_message': dec_efb(t_efb('ebMessageContent', 'Message Content')),
+      'shortcode_title': dec_efb(formTitle),
+      'shortcode_website_name': dec_efb(siteName),
       'shortcode_website_url': siteUrl,
       'shortcode_admin_email': adminEmail
     };
@@ -1367,7 +1372,7 @@ ${blocksHtml}
           html += `<div class="efb-social-link-card" data-link-idx="${li}">
             <div class="efb-sl-header">
               ${iconPreview}
-              <span class="efb-sl-name">${escHtml_efb(preset?.label || link.name || t_efb('ebCustom', 'Custom'))}</span>
+              <span class="efb-sl-name">${escHtml_efb(preset?.label || link.name || dec_efb(t_efb('ebCustom', 'Custom')))}</span>
               <button class="efb-blk-btn efb-blk-btn-danger" onclick="efbEmailBuilder.removeSocialLink_efb('${block.id}',${li})" title="${t_efb('delete', 'Delete')}"><i class="efb bi-x"></i></button>
             </div>
             <div class="efb-sl-body">
@@ -1579,7 +1584,7 @@ ${blocksHtml}
 
   function _shortcodeChipHtml_efb(code) {
     const labelFn = _SHORTCODE_LABELS_efb[code];
-    const label = labelFn ? labelFn() : code;
+    const label = labelFn ? dec_efb(labelFn()) : code;
     return `<span class="efb-chip" contenteditable="false" data-shortcode="${escHtml_efb(code)}"><i class="efb bi-braces me-1"></i>${escHtml_efb(label)}<button type="button" class="efb-chip-remove" tabindex="-1">&times;</button></span>`;
   }
 
@@ -2423,7 +2428,7 @@ ${blocksHtml}
           const reqBadge = sc.required ? `<span class="efb-sc-req-dot" title="${t_efb('ebSCRequired', 'Required')}">●</span>` : '';
           html += `<div class="efb-sc-item${reqClass}">
             <div class="efb-sc-item-top">
-              <div class="efb-sc-item-info" data-efb-tooltip="${escHtml_efb(sc.desc)}">
+              <div class="efb-sc-item-info" data-efb-tooltip="${escHtml_efb(dec_efb(sc.desc))}">
                 <span class="efb-sc-item-label">${reqBadge}${sc.label}</span>
                 <code class="efb-sc-item-code">${sc.code}</code>
               </div>

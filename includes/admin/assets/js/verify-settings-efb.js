@@ -10,7 +10,10 @@
 (function (root) {
   'use strict';
 
-  const T = (k, fb) => { try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return root.efb_var.text[k]; } catch (e) { /* ignore */ } return fb; };
+  /* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;). Every phrase is decoded once here
+     and escaped once where it is written (esc() for markup, textContent as is), so the admin never sees an entity. */
+  const dec = (s) => String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
+  const T = (k, fb) => { try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return dec(root.efb_var.text[k]); } catch (e) { /* ignore */ } return fb; };
   const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   const digits = (v) => String(v == null ? '' : v).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
   let current = null;

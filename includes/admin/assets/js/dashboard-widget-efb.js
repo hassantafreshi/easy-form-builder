@@ -7,7 +7,9 @@
 
   if (typeof efb_dw === 'undefined') return;
 
-  var t   = efb_dw.text || {};
+  /* efb_dw.text holds esc_html__() output (an apostrophe arrives as &#039;). The labels are written with
+     .text() and on the canvas, so each phrase is decoded once here; markup built below escapes it once (escHtml). */
+  var t   = decodeTexts(efb_dw.text || {});
   var currentPeriod = 'week';
   var chartData = null;
   var statsRequestId = 0;
@@ -133,14 +135,14 @@
       period: period
     }, function (res) {
       if (!res || !res.success || !res.data.errors.length) {
-        list.html('<div class="efb-dw-errors-empty">' + (t.dwNoData || 'No data available for this period') + '</div>');
+        list.html('<div class="efb-dw-errors-empty">' + escHtml(t.dwNoData || 'No data available for this period') + '</div>');
         return;
       }
       var html = '<table><thead><tr>' +
-        '<th>' + (t.ddate || 'Date') + '</th>' +
-        '<th>' + (t.dwRecipient || 'Recipient') + '</th>' +
-        '<th>' + (t.subject || 'Subject') + '</th>' +
-        '<th>' + (fmt(t.dwErrorDetail, t.error || 'Error') || (t.error || 'Error') + ' Details') + '</th>' +
+        '<th>' + escHtml(t.ddate || 'Date') + '</th>' +
+        '<th>' + escHtml(t.dwRecipient || 'Recipient') + '</th>' +
+        '<th>' + escHtml(t.subject || 'Subject') + '</th>' +
+        '<th>' + escHtml(fmt(t.dwErrorDetail, t.error || 'Error') || (t.error || 'Error') + ' Details') + '</th>' +
         '</tr></thead><tbody>';
       res.data.errors.forEach(function (e) {
         html += '<tr>';
@@ -153,7 +155,7 @@
       html += '</tbody></table>';
       list.html(html);
     }).fail(function () {
-      list.html('<div class="efb-dw-errors-empty">' + (t.dwNoData || 'No data available for this period') + '</div>');
+      list.html('<div class="efb-dw-errors-empty">' + escHtml(t.dwNoData || 'No data available for this period') + '</div>');
     });
   }
 
@@ -391,6 +393,15 @@
 
   function showLoading(state) {
     $('#efb-dw-loading')[state ? 'show' : 'hide']();
+  }
+
+  function decodeTexts(obj) {
+    var out = {};
+    Object.keys(obj).forEach(function (k) {
+      var v = obj[k];
+      out[k] = typeof v === 'string' ? v.replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&') : v;
+    });
+    return out;
   }
 
   function escHtml(str) {

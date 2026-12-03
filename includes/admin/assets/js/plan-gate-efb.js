@@ -127,7 +127,9 @@ var efb_upg_state_efb = null; // the dialog on screen: {opts, view, busy, opener
 function efb_upg_t_efb(key, fallback) {
   var t = (typeof efb_var !== 'undefined' && efb_var && efb_var.text) ? efb_var.text : {};
   var v = t[key];
-  return typeof v === 'string' && v !== '' && v.indexOf('T:') !== 0 ? v : fallback;
+  // The phrases are esc_html__() output; every caller escapes again (efb_upg_fmt_efb, efb_upg_esc_efb) or
+  // writes textContent, so the phrase is decoded once here (the dialog showed "is a Pro feature l&#039;...").
+  return typeof v === 'string' && v !== '' && v.indexOf('T:') !== 0 ? efb_upg_dec_efb(v) : fallback;
 }
 
 function efb_upg_esc_efb(s) {

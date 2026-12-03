@@ -226,7 +226,10 @@
   /* ================================================================== page helpers */
 
   var W = window;
-  function T(k, d) { return (W.efb_var && W.efb_var.text && W.efb_var.text[k]) || d; }
+  /* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;). This file writes text with DOM
+     APIs (textContent, setAttribute) or esc(), so each phrase is decoded once here and never shows an entity. */
+  function dec(s) { return String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); }
+  function T(k, d) { var v = W.efb_var && W.efb_var.text && W.efb_var.text[k]; return v ? dec(v) : d; }
   function rtl() { return !!(W.efb_var && Number(W.efb_var.rtl) === 1) || document.documentElement.dir === 'rtl'; }
   function locale() { var l = (W.efb_var && (W.efb_var.wp_lan || W.efb_var.language)) || document.documentElement.lang || 'en'; return String(l).replace('_', '-'); }
   function num(n) { try { return Number(n).toLocaleString(locale()); } catch (e) { return String(n); } }

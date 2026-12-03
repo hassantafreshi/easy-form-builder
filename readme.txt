@@ -392,6 +392,7 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * Fixed: A new step picture starts with a 55% overlay that passes the contrast check; trying "Picture" no longer changes the text colour, and a picture the site would not keep is refused with the reason.
 * Changed: With the OceanWP theme, Next, Previous and Send stay link buttons until you change Theme compatibility; a notice explains why.
 * My Fields 1.0.1: payment fields of every gateway are left out, names with "<" are kept as typed, and a save the database did not keep is reported.
+* Fixed: Admin screens no longer show &#039; or &amp; instead of an apostrophe or an ampersand (Verification settings, versions kept, the upgrade dialog, the dashboard widget, the e-mail template builder, the Sandbox item in the admin bar, the Google Sheets settings page).
 * Fixed: Going back to an older version and then updating again no longer turns Pro off; the plugin screens warn before an older version is installed, with a "Prepare to go back" button.
 * Fixed: The Telegram bot token, the Google Sheets private key, payment secret keys and settings from older versions are now stored encrypted too.
 * Fixed: With WP SMS chosen and no admin phone number set, sending a form no longer fails; the plugin screens say the phone number is missing.
