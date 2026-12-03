@@ -25,6 +25,11 @@ $t('field:efbmock is Free Plus, available on Free Plus', array($f['field:efbmock
 $t('...with its form_patch', $f['field:efbmock']['form_patch'], array('type' => 'payment', 'getway' => 'efbmock'));
 $t('setting:pay_style / pay_pwyw / pay_delayed_actions Free Plus, pay_style_mobile Pro', array($f['setting:pay_style']['package'], $f['setting:pay_pwyw']['package'], $f['setting:pay_delayed_actions']['package'], $f['setting:pay_style_mobile']['package']), array('free_plus', 'free_plus', 'free_plus', 'pro'));
 $t('pay_delayed_actions lists the pay_act_* keys', in_array('pay_act_admin_mail', $f['setting:pay_delayed_actions']['form_keys'], true), true);
+// P2-PAY-A: discount codes and several gateways are Pro; tax and fees, receipts and the CSV Free Plus.
+$t('P2-PAY-A: pay_coupons / pay_multi_gateway Pro, pay_tax_fees / pay_receipts / pay_csv Free Plus', array($f['setting:pay_coupons']['package'], $f['setting:pay_multi_gateway']['package'], $f['setting:pay_tax_fees']['package'], $f['setting:pay_receipts']['package'], $f['setting:pay_csv']['package']), array('pro', 'pro', 'free_plus', 'free_plus', 'free_plus'));
+$t('P2-PAY-A: form keys (pay_coupon, pay_tax_rate, pay_fee_fixed, pay_receipt_msg) and the CSV on the site', array($f['setting:pay_coupons']['form_keys'], in_array('pay_tax_rate', $f['setting:pay_tax_fees']['form_keys'], true), in_array('pay_fee_fixed', $f['setting:pay_tax_fees']['form_keys'], true), in_array('pay_receipt_msg', $f['setting:pay_receipts']['form_keys'], true), $f['setting:pay_csv']['scope']), array(array('pay_coupon'), true, true, true, 'site'));
+$fnp = file_get_contents(__DIR__ . '/../includes/functions.php');
+$t('P2-PAY-A: the five label keys have phrases', count(array_filter(array('upgFtrPayCoupons', 'upgFtrPayMulti', 'upgFtrPayTaxFees', 'upgFtrPayReceipts', 'upgFtrPayCsv'), function ($k) use ($fnp, $f) { return strpos($fnp, '"' . $k . '" =>') !== false; })), 5);
 $g = $cap['payment_gateways']['efbmock'];
 $t('payment_gateways.efbmock: configured, mode, methods, supports', array($g['configured'], $g['mode'], count($g['methods']), $g['supports']['webhook_auth']), array(array('test' => true, 'live' => true), 'test', 2, 'signature'));
 $t('payment_keys.efbmock = true; stripe/paypal still reported', array($cap['payment_keys']['efbmock'], array_key_exists('stripe', $cap['payment_keys'])), array(true, true));

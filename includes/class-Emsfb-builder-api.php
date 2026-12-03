@@ -326,6 +326,13 @@ class Builder_Api {
 			// The gateways' own options on their field (Gateway::field_schema(): payer mapping pgw_map_*,
 			// other pgw_* keys); each gateway lists its keys in payment_gateways[slug].field_schema.
 			$add('setting:pay_gateway_options', 'setting', 'free_plus', null, array('form_keys' => array('pgw_*'), 'label_key' => 'upgFtrPayStyle'));
+			// P2-PAY-A (PAY00 §25): discount codes, tax and fees, receipts, several gateways on one form, the CSV.
+			// pay_multi_gateway has no form key: it is used when the form has more than one payment field.
+			$add('setting:pay_coupons', 'setting', 'pro', null, array('form_keys' => array('pay_coupon'), 'label_key' => 'upgFtrPayCoupons'));
+			$add('setting:pay_multi_gateway', 'setting', 'pro', null, array('form_keys' => array(), 'label_key' => 'upgFtrPayMulti', 'detect' => 'payment_fields>1'));
+			$add('setting:pay_tax_fees', 'setting', 'free_plus', null, array('form_keys' => array('pay_tax_rate', 'pay_tax_mode', 'pay_tax_label', 'pay_fee_fixed', 'pay_fee_pct', 'pay_fee_label'), 'label_key' => 'upgFtrPayTaxFees'));
+			$add('setting:pay_receipts', 'setting', 'free_plus', null, array('form_keys' => array('pay_receipt', 'pay_receipt_sub', 'pay_receipt_msg'), 'label_key' => 'upgFtrPayReceipts'));
+			$add('setting:pay_csv', 'setting', 'free_plus', null, array('form_keys' => array(), 'scope' => 'site', 'label_key' => 'upgFtrPayCsv'));
 			$add('setting:pay_style_mobile', 'setting', 'pro', null, array('form_keys' => array('mobile_pf_order', 'mobile_pf_hide', 'mobile_pf_btn_size', 'mobile_pf_btn_width', 'mobile_pf_methods_style'), 'label_key' => 'upgFtrMobileLayout'));
 		}
 		// The "payment form" template starts a Stripe form: Free Plus, and the Stripe add-on.

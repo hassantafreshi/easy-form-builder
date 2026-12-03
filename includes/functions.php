@@ -3038,6 +3038,16 @@ class efbFunction {
 			"upgFtrPayDonation" => $state && isset($ac->text->upgFtrPayDonation) ? $ac->text->upgFtrPayDonation : esc_html__('Donation amounts on payments','easy-form-builder'),
 			/* translators: PAY00: name of a locked feature in the upgrade dialog */
 			"upgFtrPayActions" => $state && isset($ac->text->upgFtrPayActions) ? $ac->text->upgFtrPayActions : esc_html__('When payment notifications are sent','easy-form-builder'),
+			/* translators: P2-PAY-A: name of a locked feature in the upgrade dialog */
+			"upgFtrPayCoupons" => $state && isset($ac->text->upgFtrPayCoupons) ? $ac->text->upgFtrPayCoupons : esc_html__('Discount codes on payments','easy-form-builder'),
+			/* translators: P2-PAY-A: name of a locked feature in the upgrade dialog */
+			"upgFtrPayMulti" => $state && isset($ac->text->upgFtrPayMulti) ? $ac->text->upgFtrPayMulti : esc_html__('Several payment gateways on one form','easy-form-builder'),
+			/* translators: P2-PAY-A: name of a locked feature in the upgrade dialog */
+			"upgFtrPayTaxFees" => $state && isset($ac->text->upgFtrPayTaxFees) ? $ac->text->upgFtrPayTaxFees : esc_html__('Tax and fees on payments','easy-form-builder'),
+			/* translators: P2-PAY-A: name of a locked feature in the upgrade dialog */
+			"upgFtrPayReceipts" => $state && isset($ac->text->upgFtrPayReceipts) ? $ac->text->upgFtrPayReceipts : esc_html__('Payment receipts','easy-form-builder'),
+			/* translators: P2-PAY-A: name of a locked feature in the upgrade dialog */
+			"upgFtrPayCsv" => $state && isset($ac->text->upgFtrPayCsv) ? $ac->text->upgFtrPayCsv : esc_html__('Download payments as CSV','easy-form-builder'),
 			/* translators: PAY00: name of a locked feature in the upgrade dialog */
 			"upgFtrPayGateway" => $state && isset($ac->text->upgFtrPayGateway) ? $ac->text->upgFtrPayGateway : esc_html__('Payment gateways','easy-form-builder'),
 			/* translators: PAY00: add-on name */
