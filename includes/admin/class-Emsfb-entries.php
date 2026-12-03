@@ -1220,13 +1220,16 @@ class Entries {
 				if (!empty($f0['pay_coupon'])) array_push($want, '_coupon', '_discount');
 				if (!empty($f0['pay_tax_rate'])) $want[] = '_tax';
 				if (!empty($f0['pay_fee_fixed']) || !empty($f0['pay_fee_pct'])) $want[] = '_fee';
+				// P2-PAY-B: a recurring form's subscription state and next payment date.
+				if (isset($f0['paymentmethod']) && in_array($f0['paymentmethod'], array('day', 'week', 'month', 'year'), true)) array_push($want, '_sub_status', '_sub_next');
 			}
 			$want[] = '_deleted';
 		}
 		$meta_h = array('_track' => self::tx('trackNo', 'Confirmation Code'), '_date' => self::tx('ddate', 'Date'), '_status' => self::tx('entStatusCol', 'Status'),
 			'_read' => self::tx('read', 'Read'), '_star' => self::tx('entStarred', 'Starred'), '_ip' => self::tx('ip', 'IP'), '_notes' => self::tx('entNotes', 'Notes'),
 			'_edited' => self::tx('entEditedCol', 'Last edit'), '_pay' => self::tx('payAmount', 'Amount'), '_pay_status' => self::tx('entPayStatus', 'Payment status'), '_tid' => self::tx('entTid', 'Transaction ID'),
-			'_coupon' => self::tx('entCoupon', 'Discount code'), '_discount' => self::tx('entDiscount', 'Discount'), '_tax' => self::tx('entTax', 'Tax'), '_fee' => self::tx('entFee', 'Fee'));
+			'_coupon' => self::tx('entCoupon', 'Discount code'), '_discount' => self::tx('entDiscount', 'Discount'), '_tax' => self::tx('entTax', 'Tax'), '_fee' => self::tx('entFee', 'Fee'),
+			'_sub_status' => self::tx('entSubStatus', 'Subscription status'), '_sub_next' => self::tx('entSubNext', 'Next payment'));
 		$cols = array();
 		foreach ($want as $k) {
 			if (isset($meta_h[$k])) { $cols[] = array($meta_h[$k], 'meta', $k, null); continue; }
@@ -1348,7 +1351,7 @@ class Entries {
 				if (!is_array($r) || !((isset($r['type']) && $r['type'] === 'payment') || (isset($r['id_']) && $r['id_'] === 'payment'))) continue;
 				if ($key === '_tid') return isset($r['paymentIntent']) && is_scalar($r['paymentIntent']) ? (string) $r['paymentIntent'] : '';
 				// P2-PAY-A: the parts of the amount the payment row keeps (Payments\Service::breakdown()).
-				$parts = array('_coupon' => 'pay_coupon', '_discount' => 'pay_discount', '_tax' => 'pay_tax', '_fee' => 'pay_fee');
+				$parts = array('_coupon' => 'pay_coupon', '_discount' => 'pay_discount', '_tax' => 'pay_tax', '_fee' => 'pay_fee', '_sub_status' => 'sub_status', '_sub_next' => 'sub_next');
 				if (isset($parts[$key])) return isset($r[$parts[$key]]) && is_scalar($r[$parts[$key]]) ? (string) $r[$parts[$key]] : '';
 				if ($key === '_pay_status') return isset($r['status']) && is_scalar($r['status']) ? (string) $r['status'] : ((int) $e['read_'] === 2 ? 'pending' : 'paid');
 				$amt = isset($r['paymentAmount']) ? $r['paymentAmount'] : (isset($r['total']) ? $r['total'] : '');

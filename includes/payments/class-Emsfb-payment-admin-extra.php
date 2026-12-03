@@ -307,7 +307,7 @@ class Export {
 	/** The list's filters from a request (the same keys as the Payments list). */
 	public static function filters( array $g ) {
 		$f = array();
-		foreach ( array( 'gateway', 'status', 'mode', 'q', 'from', 'to' ) as $k ) $f[ $k ] = isset( $g[ $k ] ) && is_scalar( $g[ $k ] ) ? sanitize_text_field( wp_unslash( (string) $g[ $k ] ) ) : '';
+		foreach ( array( 'gateway', 'status', 'mode', 'q', 'from', 'to', 'kind' ) as $k ) $f[ $k ] = isset( $g[ $k ] ) && is_scalar( $g[ $k ] ) ? sanitize_text_field( wp_unslash( (string) $g[ $k ] ) ) : '';
 		$f['form_id'] = isset( $g['form_id'] ) ? absint( $g['form_id'] ) : 0;
 		return $f;
 	}
@@ -320,7 +320,9 @@ class Export {
 	public static function header() {
 		return array( __( 'Date', 'easy-form-builder' ), __( 'Form', 'easy-form-builder' ), __( 'Status', 'easy-form-builder' ), __( 'Mode', 'easy-form-builder' ), __( 'Gateway', 'easy-form-builder' ),
 			__( 'Amount', 'easy-form-builder' ), __( 'Currency', 'easy-form-builder' ), __( 'Refunded', 'easy-form-builder' ), __( 'Discount code', 'easy-form-builder' ), __( 'Discount', 'easy-form-builder' ),
-			__( 'Tax', 'easy-form-builder' ), __( 'Fee', 'easy-form-builder' ), __( 'Payer', 'easy-form-builder' ), __( 'Transaction ID', 'easy-form-builder' ), __( 'Confirmation Code', 'easy-form-builder' ), __( 'Link', 'easy-form-builder' ) );
+			__( 'Tax', 'easy-form-builder' ), __( 'Fee', 'easy-form-builder' ), __( 'Payer', 'easy-form-builder' ), __( 'Transaction ID', 'easy-form-builder' ), __( 'Confirmation Code', 'easy-form-builder' ), __( 'Link', 'easy-form-builder' ),
+			// P2-PAY-B: one-time, subscription or renewal; a subscription's state and next payment date.
+			__( 'Type', 'easy-form-builder' ), __( 'Subscription status', 'easy-form-builder' ), __( 'Next payment', 'easy-form-builder' ) );
 	}
 
 	/** One payment as CSV cells (amounts in the payment's own decimals, as the gateway counted them). */
@@ -331,6 +333,7 @@ class Export {
 		$g = Registry::get( $p['gateway'] );
 		$tax = ! empty( $q['tax_minor'] ) ? $q['tax_minor'] : ( ! empty( $q['tax_inclusive_minor'] ) ? $q['tax_inclusive_minor'] : 0 );
 		$fid = (int) $p['form_id'];
+		$sub = ( $p['kind'] ?? '' ) === 'subscription' && class_exists( __NAMESPACE__ . '\\Subscriptions' ) ? Subscriptions::data( $p ) : null;
 		return array(
 			Admin::local_time( $p['created_at'] ),
 			isset( $names[ $fid ] ) && $names[ $fid ] !== '' ? $names[ $fid ] . ' (#' . $fid . ')' : '#' . $fid,
@@ -348,6 +351,9 @@ class Export {
 			$p['gateway_ref'],
 			$p['track'],
 			admin_url( 'admin.php?page=' . Admin::SLUG . '&payment=' . (int) $p['id'] ),
+			(string) ( $p['kind'] ?? 'one_time' ),
+			$sub ? Subscriptions::status_label( $sub['status'] ) : '',
+			$sub && $sub['next_at'] && in_array( $sub['status'], Subscriptions::OPEN, true ) ? gmdate( 'Y-m-d', (int) $sub['next_at'] ) : '',
 		);
 	}
 

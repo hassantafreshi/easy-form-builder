@@ -1266,6 +1266,9 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
         let padj = '';
         if (c.pay_coupon) padj += `<div class="efb-msg-payment-item efb-msg-payment-coupon"><span class="efb-msg-payment-label">${ptx.entDiscount || 'Discount'} (<bdi dir="ltr">${c.pay_coupon}</bdi>)</span><span class="efb-msg-payment-val"><bdi>−${pfmt(c.pay_discount)}</bdi></span></div>`;
         if (c.pay_tax) padj += `<div class="efb-msg-payment-item efb-msg-payment-tax"><span class="efb-msg-payment-label">${c.pay_tax_label || ptx.entTax || 'Tax'}${c.pay_tax_rate ? ` (<bdi>${c.pay_tax_rate}%</bdi>)` : ''}</span><span class="efb-msg-payment-val"><bdi>${pfmt(c.pay_tax)}</bdi></span></div>`;
+        /* P2-PAY-B: a subscription's state (in the site's words) and its next payment date. */
+        if (c.sub_status) padj += `<div class="efb-msg-payment-item efb-msg-payment-sub"><span class="efb-msg-payment-label">${ptx.entSubStatus || 'Subscription status'}</span><span class="efb-msg-payment-val"><span class="efb-msg-payment-badge">${c.sub_state || c.sub_status}</span></span></div>`;
+        if (c.sub_next && c.sub_next !== '-') padj += `<div class="efb-msg-payment-item efb-msg-payment-subnext"><span class="efb-msg-payment-label">${ptx.entSubNext || 'Next payment'}</span><span class="efb-msg-payment-val"><bdi dir="ltr">${c.sub_next}</bdi></span></div>`;
         if (c.pay_fee) padj += `<div class="efb-msg-payment-item efb-msg-payment-fee"><span class="efb-msg-payment-label">${c.pay_fee_label || ptx.entFee || 'Fee'}</span><span class="efb-msg-payment-val"><bdi>${pfmt(c.pay_fee)}</bdi></span></div>`;
         m += `<div class="efb efb-msg-payment" data-pay-uid="${c.pay_uid}">
             <div class="efb-msg-payment-header"><i class="bi bi-credit-card"></i> ${efb_var.text.payment} ${c.mode == 'test' ? '<span class="efb badge bg-warning text-dark ms-1">TEST</span>' : ''}</div>

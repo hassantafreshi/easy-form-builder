@@ -6682,6 +6682,10 @@ class efbFunction {
 			"entTax" => $state && isset($ac->text->entTax) ? $ac->text->entTax : esc_html__('Tax','easy-form-builder'),
 			/* translators: P2-PAY-A: export column, the fee added to the payment */
 			"entFee" => $state && isset($ac->text->entFee) ? $ac->text->entFee : esc_html__('Fee','easy-form-builder'),
+			/* translators: P2-PAY-B: export column and entry detail, the state of a subscription (Active, Canceled …) */
+			"entSubStatus" => $state && isset($ac->text->entSubStatus) ? $ac->text->entSubStatus : esc_html__('Subscription status','easy-form-builder'),
+			/* translators: P2-PAY-B: export column and entry detail, the date of a subscription's next payment */
+			"entSubNext" => $state && isset($ac->text->entSubNext) ? $ac->text->entSubNext : esc_html__('Next payment','easy-form-builder'),
 			/* translators: F14 entries tab */
 			"entAll" => $state && isset($ac->text->entAll) ? $ac->text->entAll : esc_html__('All','easy-form-builder'),
 			/* translators: F14 entries tab */

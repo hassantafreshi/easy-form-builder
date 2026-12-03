@@ -229,7 +229,7 @@ $t('coupon screen: saved through Coupons::save(): upper case, both currencies, f
 $t('coupon screen: a refused save names the reason', array(Coupons::save(array_merge($in, array('code' => 'a b')))['error'], \Emsfb\Payments\Admin_Coupons::error_text('exists') !== \Emsfb\Payments\Admin_Coupons::error_text('code')), array('code', true));
 $pp = Store::get($p['id']);
 $cells = \Emsfb\Payments\Export::cells($pp, array((int) $pp['form_id'] => 'Shop'));
-$t('CSV: one payment: form name, status, amount and currency, code, discount, tax, fee, payer, link', array($cells[1], $cells[5], $cells[6], $cells[8], $cells[9], $cells[12], strpos($cells[15], 'page=Emsfb_payments&payment=' . $pp['id']) !== false, count($cells), count(\Emsfb\Payments\Export::header())), array('Shop (#' . $pp['form_id'] . ')', '22.00', 'EUR', 'FIVEOFF', '5.00', 'buyer@example.test', true, 16, 16));
+$t('CSV: one payment: form name, status, amount and currency, code, discount, tax, fee, payer, link', array($cells[1], $cells[5], $cells[6], $cells[8], $cells[9], $cells[12], strpos($cells[15], 'page=Emsfb_payments&payment=' . $pp['id']) !== false, count($cells), count(\Emsfb\Payments\Export::header()), $cells[16]), array('Shop (#' . $pp['form_id'] . ')', '22.00', 'EUR', 'FIVEOFF', '5.00', 'buyer@example.test', true, 19, 19, 'one_time'));
 $pp['payer_email'] = '=HYPERLINK("http://evil.test")';
 $line = \Emsfb\Entries::csv_line(\Emsfb\Payments\Export::cells($pp));
 $t('CSV: a payer text that starts a formula is written as text (leading apostrophe), quoted', strpos($line, '"\'=HYPERLINK(""http://evil.test"")"') !== false, true);

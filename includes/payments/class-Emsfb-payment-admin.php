@@ -282,7 +282,9 @@ class Admin {
 	private static function list_tab() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- filters of a read-only list
 		$f = array();
-		foreach ( array( 'gateway', 'status', 'mode', 'q', 'from', 'to' ) as $k ) $f[ $k ] = isset( $_GET[ $k ] ) ? sanitize_text_field( wp_unslash( $_GET[ $k ] ) ) : '';
+		foreach ( array( 'gateway', 'status', 'mode', 'q', 'from', 'to', 'kind' ) as $k ) $f[ $k ] = isset( $_GET[ $k ] ) ? sanitize_text_field( wp_unslash( $_GET[ $k ] ) ) : '';
+		$subs = class_exists( __NAMESPACE__ . '\\Subscriptions' );
+		if ( ! $subs || ! in_array( $f['kind'], array( 'one_time', 'subscription', 'renewal' ), true ) ) $f['kind'] = '';
 		$f['form_id'] = isset( $_GET['form_id'] ) ? absint( $_GET['form_id'] ) : 0;
 		$f['page'] = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
 		$f['per_page'] = isset( $_GET['per_page'] ) ? absint( $_GET['per_page'] ) : 20;
@@ -300,20 +302,29 @@ class Admin {
 		foreach ( Registry::all() as $slug => $g ) echo '<option value="' . esc_attr( $slug ) . '"' . selected( $f['gateway'], $slug, false ) . '>' . esc_html( $g->label() ) . '</option>';
 		echo '</select></label> <label>' . esc_html__( 'Status', 'easy-form-builder' ) . ' <select name="status"><option value="">' . esc_html__( 'All', 'easy-form-builder' ) . '</option>';
 		foreach ( Store::STATUSES as $s ) echo '<option value="' . esc_attr( $s ) . '"' . selected( $f['status'], $s, false ) . '>' . esc_html( self::status_label( $s ) ) . '</option>';
-		echo '</select></label> <label>' . esc_html__( 'Mode', 'easy-form-builder' ) . ' <select name="mode"><option value="">' . esc_html__( 'All', 'easy-form-builder' ) . '</option><option value="test"' . selected( $f['mode'], 'test', false ) . '>' . esc_html( self::mode_label( 'test' ) ) . '</option><option value="live"' . selected( $f['mode'], 'live', false ) . '>' . esc_html( self::mode_label( 'live' ) ) . '</option></select></label>';
+		echo '</select></label>';
+		// P2-PAY-B: one-time payments, subscriptions (with their state and next date) or renewals.
+		if ( $subs ) {
+			echo ' <label>' . esc_html__( 'Type', 'easy-form-builder' ) . ' <select name="kind"><option value="">' . esc_html__( 'All', 'easy-form-builder' ) . '</option>';
+			foreach ( array( 'one_time' => __( 'One-time payments', 'easy-form-builder' ), 'subscription' => __( 'Subscriptions', 'easy-form-builder' ), 'renewal' => __( 'Renewals', 'easy-form-builder' ) ) as $k => $l ) echo '<option value="' . esc_attr( $k ) . '"' . selected( $f['kind'], $k, false ) . '>' . esc_html( $l ) . '</option>';
+			echo '</select></label>';
+		}
+		echo ' <label>' . esc_html__( 'Mode', 'easy-form-builder' ) . ' <select name="mode"><option value="">' . esc_html__( 'All', 'easy-form-builder' ) . '</option><option value="test"' . selected( $f['mode'], 'test', false ) . '>' . esc_html( self::mode_label( 'test' ) ) . '</option><option value="live"' . selected( $f['mode'], 'live', false ) . '>' . esc_html( self::mode_label( 'live' ) ) . '</option></select></label>';
 		echo ' <label>' . esc_html__( 'From', 'easy-form-builder' ) . ' <input type="date" name="from" value="' . esc_attr( $f['from'] ) . '"></label> <label>' . esc_html__( 'To', 'easy-form-builder' ) . ' <input type="date" name="to" value="' . esc_attr( $f['to'] ) . '"></label>';
 		echo ' <label>' . esc_html__( 'Search', 'easy-form-builder' ) . ' <input type="search" name="q" value="' . esc_attr( $f['q'] ) . '" placeholder="' . esc_attr__( 'Reference, confirmation code, e-mail', 'easy-form-builder' ) . '"></label> <button class="button">' . esc_html__( 'Filter', 'easy-form-builder' ) . '</button>'
 			// §25.5: the list as a CSV file, with these filters (Free Plus, like Payments).
 			. ( ! empty( $res['rows'] ) && class_exists( __NAMESPACE__ . '\\Export' ) ? ' <a class="button efb-pay-csv" href="' . esc_url( Export::url( $f ) ) . '">' . esc_html__( 'Download CSV', 'easy-form-builder' ) . '</a>' : '' ) . '</form>';
 
 		if ( empty( $res['rows'] ) ) {
-			$filtered = $f['gateway'] !== '' || $f['status'] !== '' || $f['mode'] !== '' || $f['q'] !== '' || $f['from'] !== '' || $f['to'] !== '' || $f['form_id'] > 0;
+			$filtered = $f['kind'] !== '' || $f['gateway'] !== '' || $f['status'] !== '' || $f['mode'] !== '' || $f['q'] !== '' || $f['from'] !== '' || $f['to'] !== '' || $f['form_id'] > 0;
 			echo '<p class="efb-pay-empty" data-code="' . ( $filtered ? 'pay_no_match' : 'pay_none' ) . '">' . esc_html( $filtered ? __( 'No payments match these filters.', 'easy-form-builder' ) : __( 'No payments yet.', 'easy-form-builder' ) ) . '</p>';
 			if ( $filtered ) echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ) . '">' . esc_html__( 'Show all payments', 'easy-form-builder' ) . '</a></p>';
 			return;
 		}
 		// QA3-008: WordPress' list-table pattern (cards on a phone).
 		$cols = array( 'date' => __( 'Date', 'easy-form-builder' ), 'form' => __( 'Form', 'easy-form-builder' ), 'track' => __( 'Confirmation Code', 'easy-form-builder' ), 'gateway' => __( 'Gateway', 'easy-form-builder' ), 'method' => __( 'Method', 'easy-form-builder' ), 'amount' => __( 'Amount', 'easy-form-builder' ), 'status' => __( 'Status', 'easy-form-builder' ), 'mode' => __( 'Mode', 'easy-form-builder' ), 'payer' => __( 'Payer', 'easy-form-builder' ) );
+		$any_sub = $subs && ( $f['kind'] === 'subscription' || $f['kind'] === 'renewal' || array_filter( $res['rows'], function ( $p ) { return ( $p['kind'] ?? '' ) !== 'one_time'; } ) );
+		if ( $any_sub ) $cols['sub'] = __( 'Subscription', 'easy-form-builder' );
 		echo '<table class="wp-list-table widefat fixed striped table-view-list efb-pay-table"><thead><tr>';
 		foreach ( $cols as $k => $h ) echo '<th scope="col" class="manage-column column-' . esc_attr( $k ) . ( $k === 'date' ? ' column-primary' : '' ) . '">' . esc_html( $h ) . '</th>';
 		echo '</tr></thead><tbody>';
@@ -330,6 +341,7 @@ class Admin {
 				'mode'    => $p['mode'] === 'live' ? esc_html( self::mode_label( 'live' ) ) : '<span class="efb-pay-test">' . esc_html( self::mode_label( 'test' ) ) . '</span>',
 				'payer'   => '<bdi>' . esc_html( $p['payer_email'] ) . '</bdi>',
 			);
+			if ( $any_sub ) $cell['sub'] = Subscriptions::admin_cell( $p );
 			echo '<tr><td class="column-date column-primary" data-colname="' . esc_attr( $cols['date'] ) . '"><a href="' . esc_url( $link ) . '"><bdi>' . esc_html( self::local_time( $p['created_at'] ) ) . '</bdi></a>'
 				. '<button type="button" class="toggle-row"><span class="screen-reader-text">' . esc_html__( 'Show more details', 'easy-form-builder' ) . '</span></button></td>';
 			foreach ( $cell as $k => $v ) echo '<td class="column-' . esc_attr( $k ) . '" data-colname="' . esc_attr( $cols[ $k ] ) . '">' . $v . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each cell escaped above
@@ -397,7 +409,11 @@ class Admin {
 		$n = wp_create_nonce( 'efb_pay_action' );
 		echo '<div class="efb-pay-actions" data-id="' . (int) $p['id'] . '" data-nonce="' . esc_attr( $n ) . '">';
 		if ( $g && in_array( $p['status'], array( 'created', 'pending', 'authorized' ), true ) ) echo '<button type="button" class="button" data-efb-pay="recheck">' . esc_html__( 'Check status now', 'easy-form-builder' ) . '</button> ';
-		if ( $g && in_array( $p['status'], array( 'paid', 'partially_refunded' ), true ) ) {
+		$recurring = ( $p['kind'] ?? '' ) === 'subscription' || ( $p['kind'] ?? '' ) === 'renewal';
+		if ( $g && $recurring && in_array( $p['status'], array( 'paid', 'partially_refunded' ), true ) ) {
+			/* translators: %s: gateway name */
+			echo '<p class="efb-pay-sub-refund">' . esc_html( sprintf( __( 'A payment of a subscription is refunded in the %s dashboard. Then record it here with "Mark as refunded outside EFB".', 'easy-form-builder' ), $g->label() ) ) . '</p>';
+		} elseif ( $g && in_array( $p['status'], array( 'paid', 'partially_refunded' ), true ) ) {
 			if ( ! empty( $sup['refund'] ) ) {
 				$left = Money::to_decimal_string( max( 0, $p['amount_minor'] - $p['refunded_minor'] - Service::pending_refunds( $p['id'] ) ), $p['currency'], $p['gateway'] );
 				echo '<label>' . esc_html__( 'Amount', 'easy-form-builder' ) . ' <input type="text" inputmode="decimal" dir="ltr" size="8" id="efbPayRefundAmt" value="' . esc_attr( $left ) . '"' . ( empty( $sup['partial_refund'] ) ? ' readonly' : '' ) . '></label> ';
@@ -433,6 +449,7 @@ class Admin {
 			}
 			echo '</ul>';
 		}
+		if ( $recurring && class_exists( __NAMESPACE__ . '\\Subscriptions' ) ) echo Subscriptions::admin_box( $p ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in admin_box()
 		echo '<span class="efb-pay-msg" role="status" aria-live="polite"></span></div>';
 		$dash = $g ? $g->dashboard_url( new Payment( $p ) ) : '';
 		if ( $dash ) echo '<p><a href="' . esc_url( $dash ) . '" target="_blank" rel="noopener">' . esc_html__( 'Open in the gateway dashboard', 'easy-form-builder' ) . '</a></p>';
@@ -670,6 +687,11 @@ class Admin {
 			if ( ! $r['ok'] ) wp_send_json_error( array( 'm' => Service::refund_message( $r, $p ), 'code' => 'refund_' . $r['error'] ) );
 			wp_send_json_success( array( 'm' => __( 'Recorded as refunded.', 'easy-form-builder' ), 'status' => Store::get( $p['id'] )['status'] ) );
 		}
+		if ( $do === 'sub_cancel' && class_exists( __NAMESPACE__ . '\\Subscriptions' ) ) {
+			$r = Subscriptions::admin_cancel( $p, get_current_user_id() );
+			if ( ! $r['ok'] ) wp_send_json_error( array( 'm' => $r['m'] ) );
+			wp_send_json_success( array( 'm' => $r['m'] ) );
+		}
 		if ( $do === 'refund_settle' ) {
 			$to = isset( $_POST['to'] ) && $_POST['to'] === 'refunded' ? 'refunded' : 'failed';
 			$ok = Service::settle_refund( $p, isset( $_POST['refund'] ) ? absint( $_POST['refund'] ) : 0, $to, 'admin', get_current_user_id() );
@@ -742,6 +764,7 @@ class Admin {
 			. 'var act=b.getAttribute("data-efb-pay");if(b.getAttribute("data-action-id"))d.append("action_id",b.getAttribute("data-action-id"));'
 			. 'if(act==="refund"){var amt=document.getElementById("efbPayRefundAmt");var v=amt?amt.value:"";if(!window.confirm(b.getAttribute("data-confirm").replace("%1$s",v+" "+b.getAttribute("data-currency"))))return;d.append("amount",v);}'
 			. 'if(act==="mark_refunded"){var ea=document.getElementById("efbPayExtAmt"),er=document.getElementById("efbPayExtReason");var ev=ea?ea.value:"";if(er&&!er.value.trim()){er.focus();if(er.reportValidity)er.reportValidity();return;}if(!window.confirm(b.getAttribute("data-confirm").replace("%1$s",ev+" "+b.getAttribute("data-currency"))))return;d.append("amount",ev);d.append("reason",er?er.value:"");}'
+			. 'if(act==="sub_cancel"&&!window.confirm(b.getAttribute("data-confirm")))return;'
 			. 'if(act==="refund_settle"){if(!window.confirm(b.getAttribute("data-confirm")))return;d.append("refund",b.getAttribute("data-refund"));d.append("to",b.getAttribute("data-to"));}'
 			. 'b.disabled=true;fetch(' . wp_json_encode( admin_url( 'admin-ajax.php' ) ) . ',{method:"POST",credentials:"same-origin",body:d}).then(function(r){return r.json();}).then(function(j){b.disabled=false;if(msg)msg.textContent=(j&&j.data&&j.data.m)||"";if(j&&j.success&&act!=="test_connection"&&act!=="gateway_action")setTimeout(function(){location.reload();},700);}).catch(function(){b.disabled=false;});});})();' );
 	}

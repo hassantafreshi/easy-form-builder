@@ -525,6 +525,7 @@ class Store {
 		if ( ! empty( $f['status'] ) && in_array( $f['status'], self::STATUSES, true ) ) { $where[] = 'status = %s'; $args[] = $f['status']; }
 		if ( ! empty( $f['mode'] ) && in_array( $f['mode'], array( 'test', 'live' ), true ) ) { $where[] = 'mode = %s'; $args[] = $f['mode']; }
 		if ( ! empty( $f['form_id'] ) ) { $where[] = 'form_id = %d'; $args[] = (int) $f['form_id']; }
+		if ( ! empty( $f['kind'] ) && in_array( $f['kind'], array( 'one_time', 'subscription', 'renewal' ), true ) ) { $where[] = 'kind = %s'; $args[] = $f['kind']; }
 		if ( ! empty( $f['from'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $f['from'] ) ) { $where[] = 'created_at >= %s'; $args[] = $f['from'] . ' 00:00:00'; }
 		if ( ! empty( $f['to'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $f['to'] ) ) { $where[] = 'created_at <= %s'; $args[] = $f['to'] . ' 23:59:59'; }
 		if ( isset( $f['q'] ) && is_string( $f['q'] ) && trim( $f['q'] ) !== '' ) {

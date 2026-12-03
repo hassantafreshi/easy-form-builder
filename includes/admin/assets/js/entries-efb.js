@@ -685,7 +685,7 @@
 
   /* ------------------------------------------------------------------ export (H): CSV / XLSX from the server */
   const EXPORT_META = [['_track', 'trackNo', 'Confirmation Code'], ['_date', 'ddate', 'Date'], ['_status', 'entStatusCol', 'Status'], ['_read', 'read', 'Read'], ['_star', 'entStarred', 'Starred'], ['_ip', 'ip', 'IP'], ['_notes', 'entNotes', 'Notes'], ['_edited', 'entEditedCol', 'Last edit']];
-  const PAY_META = [['_pay', 'payAmount', 'Amount'], ['_pay_status', 'entPayStatus', 'Payment status'], ['_tid', 'entTid', 'Transaction ID'], ['_coupon', 'entCoupon', 'Discount code'], ['_discount', 'entDiscount', 'Discount'], ['_tax', 'entTax', 'Tax'], ['_fee', 'entFee', 'Fee']];
+  const PAY_META = [['_pay', 'payAmount', 'Amount'], ['_pay_status', 'entPayStatus', 'Payment status'], ['_tid', 'entTid', 'Transaction ID'], ['_coupon', 'entCoupon', 'Discount code'], ['_discount', 'entDiscount', 'Discount'], ['_tax', 'entTax', 'Tax'], ['_fee', 'entFee', 'Fee'], ['_sub_status', 'entSubStatus', 'Subscription status'], ['_sub_next', 'entSubNext', 'Next payment']];
 
   /** The export dialog: which entries, which format, which columns, how choices are written. */
   function exportDialog(opener, onlySelected) {

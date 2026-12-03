@@ -139,3 +139,8 @@ label.efb-pf-gw input[type="radio"].efb.efb-pf-gw-in { visibility: visible; flex
 	.efb-pf, .efb-pf-btn, .efb-pf-chip, .efb-pf-method, .efb-pf-gw, .efb-pf-coupon-btn { border: 1px solid CanvasText; background: Canvas; color: CanvasText; forced-color-adjust: auto; }
 	.efb-pf-chip[aria-checked="true"], .efb-pf-method[aria-checked="true"] { outline: 2px solid Highlight; }
 }
+/* P2-PAY-B: a recurring form's total ("/ month") and its renewal lines. */
+.efb-pf-total > span:first-child { flex: 1 1 auto; }
+.efb-pf-total > .efb-pf-per { margin-inline-start: -.6rem; font-weight: 400; }
+.efb-pf .efb-pf-recur { list-style: none; margin: 0; padding: 0; }
+.efb-pf .efb-pf-recur .efb-pf-line-note { color: #495057; font-size: .875rem; }

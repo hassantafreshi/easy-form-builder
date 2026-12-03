@@ -106,6 +106,47 @@
       ul.hidden = !ul.children.length;
    }
 
+   /**
+    * P2-PAY-B §26.4: a recurring form says what is paid today and what each renewal costs
+    * ("Total 100,000 / month"; "Free for the first 14 days"; "Then 100,000 / month, 12 payments in all").
+    */
+   function num(el, n) {
+      if (el.getAttribute('data-digits') !== 'locale') return String(n);
+      try { return new Intl.NumberFormat(String(V.locale || 'en').replace('_', '-')).format(n); } catch (e) { return String(n); }
+   }
+   function recurLines(el, q) {
+      var tot = el.querySelector('.efb-pf-total');
+      if (!tot) return;
+      var per = tot.querySelector('[data-pf-per]'), box = el.querySelector('[data-pf-recur]');
+      var r = q && q.ok ? q.recurring : null;
+      if (!r) { if (per) per.remove(); if (box) box.remove(); return; }
+      var perTxt = T('per_' + r.interval);
+      var same = !r.trial_days && q.total_minor === r.renewal_minor;
+      if (same) {
+         if (!per) { per = document.createElement('span'); per.className = 'efb efb-pf-per'; per.setAttribute('data-pf-per', ''); tot.appendChild(per); }
+         per.textContent = ' ' + perTxt;
+      } else if (per) per.remove();
+      var lab = tot.querySelector('span:not([data-pf-per])');
+      if (lab) { if (!lab._efbTotal) lab._efbTotal = lab.textContent; lab.textContent = same ? lab._efbTotal : T('recurToday'); }
+      if (!box) { box = document.createElement('ul'); box.className = 'efb efb-pf-lines efb-pf-recur'; box.setAttribute('data-pf-recur', ''); tot.insertAdjacentElement('afterend', box); }
+      box.innerHTML = '';
+      var line = function (txt, amount) {
+         var li = document.createElement('li');
+         li.className = 'efb efb-pf-line efb-pf-line-note';
+         var parts = String(txt).split('%s');
+         var a = document.createElement('span');
+         a.appendChild(document.createTextNode(parts[0]));
+         if (amount !== undefined && parts.length > 1) {
+            var b = document.createElement('bdi'); b.textContent = amount; a.appendChild(b);
+            a.appendChild(document.createTextNode(parts.slice(1).join('')));
+         }
+         li.appendChild(a); box.appendChild(li);
+      };
+      if (r.trial_days) line(r.trial_days === 1 ? T('recurTrial1') : T('recurTrial').split('%s').join(num(el, r.trial_days)));
+      line(T('recurThen'), fmt(el, r.renewal_minor, q.currency) + ' ' + perTxt);
+      line(r.count > 0 ? T('recurCount').split('%s').join(num(el, r.count)) : T('recurUntil'));
+   }
+
    function couponMsg(el, m, kind) {
       var n = el.querySelector('[data-pf-coupon-msg]');
       if (!n) return;
@@ -208,6 +249,7 @@
          });
       }
       adjLines(el, q);
+      recurLines(el, q);
       el.querySelectorAll('[data-pf-preset]').forEach(function (b) {
          var m = C().fromDecimal(b.getAttribute('data-pf-preset'), cur, g.exponents);
          var bdi = b.querySelector('bdi');

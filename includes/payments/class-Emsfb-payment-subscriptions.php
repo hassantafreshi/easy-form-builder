@@ -476,7 +476,7 @@ class Subscriptions {
 		if ( ! is_array( $sp ) ) return;
 		$d = self::data( $sp );
 		$plan = self::plan( $sp );
-		$fields = array( 'sub_status' => $d['status'], 'sub_next' => $d['next_at'] ? gmdate( 'Y-m-d', (int) $d['next_at'] ) : '-', 'sub_paid' => (string) (int) $d['paid'] );
+		$fields = array( 'sub_status' => $d['status'], 'sub_state' => self::status_label( $d['status'] ), 'sub_next' => $d['next_at'] ? gmdate( 'Y-m-d', (int) $d['next_at'] ) : '-', 'sub_paid' => (string) (int) $d['paid'] );
 		if ( $plan ) {
 			$fields['sub_interval'] = (string) $plan['interval'];
 			$fields['sub_renewal'] = Money::to_decimal_string( (int) $plan['renewal_minor'], $sp['currency'], $sp['gateway'] );
@@ -671,5 +671,69 @@ class Subscriptions {
 				. '<button type="submit" class="efb-sb-danger">' . esc_html__( 'Yes, cancel my subscription', 'easy-form-builder' ) . '</button></form></details>';
 		}
 		return $h . '</main></body></html>';
+	}
+
+	/* ------------------------------------------------------------------ admin */
+
+	/** The Payments list's column for a subscription row: its state and next date. */
+	public static function admin_cell( array $p ) {
+		if ( ( $p['kind'] ?? '' ) === 'renewal' ) return esc_html__( 'Renewal', 'easy-form-builder' );
+		if ( ( $p['kind'] ?? '' ) !== 'subscription' ) return '';
+		$d = self::data( $p );
+		$h = esc_html( self::status_label( $d['status'] ) );
+		if ( $d['ending'] === 'cancel' && in_array( $d['status'], self::OPEN, true ) ) $h .= ' · ' . esc_html__( 'ends at the end of the period', 'easy-form-builder' );
+		/* translators: %s: a date */
+		if ( $d['next_at'] && in_array( $d['status'], self::OPEN, true ) ) $h .= '<br><span class="description">' . esc_html( sprintf( __( 'Next: %s', 'easy-form-builder' ), self::date_label( $d['next_at'] ) ) ) . '</span>';
+		return $h;
+	}
+
+	/** The subscription part of a payment's details screen: its state, the renewals, the cancel button. */
+	public static function admin_box( array $p ) {
+		$sp = self::of( $p );
+		if ( ! $sp ) return '';
+		$base = admin_url( 'admin.php?page=' . Admin::SLUG . '&payment=' );
+		if ( (int) $sp['id'] !== (int) $p['id'] ) {
+			return '<p class="efb-pay-sub-parent">' . esc_html__( 'This is a renewal of a subscription.', 'easy-form-builder' ) . ' <a href="' . esc_url( $base . (int) $sp['id'] ) . '">' . esc_html__( 'Open the subscription', 'easy-form-builder' ) . '</a></p>';
+		}
+		$d = self::data( $sp );
+		$plan = self::plan( $sp );
+		$m = function ( $minor ) use ( $sp ) { return Money::format( (int) $minor, $sp['currency'], get_user_locale(), $sp['gateway'] ); };
+		$h = '<section class="efb-pay-card efb-pay-sub" aria-labelledby="efbPaySubH"><h3 id="efbPaySubH">' . esc_html__( 'Subscription', 'easy-form-builder' ) . '</h3><table class="widefat efb-pay-kv"><tbody>';
+		$kv = array( __( 'Status', 'easy-form-builder' ) => self::status_label( $d['status'] ) . ( $d['ending'] === 'cancel' && in_array( $d['status'], self::OPEN, true ) ? ' · ' . __( 'ends at the end of the period', 'easy-form-builder' ) : '' ) );
+		if ( $plan ) {
+			$kv[ __( 'Each renewal', 'easy-form-builder' ) ] = $m( $plan['renewal_minor'] ) . ' ' . self::interval_label( $plan['interval'] );
+			/* translators: %d: a number of days */
+			if ( (int) $plan['trial_days'] > 0 ) $kv[ __( 'Free trial', 'easy-form-builder' ) ] = sprintf( _n( '%d day', '%d days', (int) $plan['trial_days'], 'easy-form-builder' ), (int) $plan['trial_days'] );
+			$kv[ __( 'Payments', 'easy-form-builder' ) ] = (int) $plan['count'] > 0
+				/* translators: 1: payments made so far, 2: number of payments in all */
+				? sprintf( __( '%1$d of %2$d', 'easy-form-builder' ), ( (int) $plan['trial_days'] > 0 ? 0 : 1 ) + (int) $d['paid'], (int) $plan['count'] )
+				: __( 'Until canceled', 'easy-form-builder' );
+		}
+		$kv[ __( 'Next payment', 'easy-form-builder' ) ] = in_array( $d['status'], self::OPEN, true ) && $d['next_at'] ? self::date_label( $d['next_at'] ) : '-';
+		if ( $d['canceled_at'] ) $kv[ __( 'Canceled', 'easy-form-builder' ) ] = self::date_label( $d['canceled_at'] ) . ( $d['by'] === 'payer' ? ' · ' . __( 'by the payer', 'easy-form-builder' ) : ( $d['by'] === 'admin' ? ' · ' . __( 'by the site', 'easy-form-builder' ) : '' ) );
+		$kv[ __( 'Subscription reference', 'easy-form-builder' ) ] = (string) $sp['gateway_sub_ref'];
+		foreach ( $kv as $k => $v ) $h .= '<tr><th scope="row">' . esc_html( $k ) . '</th><td><bdi>' . esc_html( (string) $v ) . '</bdi></td></tr>';
+		$h .= '</tbody></table>';
+		$open = in_array( $d['status'], self::OPEN, true ) && (string) $sp['gateway_sub_ref'] !== '' && Registry::get( $sp['gateway'] );
+		if ( $open ) {
+			$h .= '<p><button type="button" class="button button-secondary" data-efb-pay="sub_cancel" data-confirm="' . esc_attr__( 'Cancel this subscription now? No more payments will be taken. Payments already made are not refunded.', 'easy-form-builder' ) . '">' . esc_html__( 'Cancel subscription', 'easy-form-builder' ) . '</button></p>';
+		}
+		$list = self::renewals( $sp['id'] );
+		$h .= '<h4>' . esc_html__( 'Renewals', 'easy-form-builder' ) . '</h4>';
+		if ( ! $list ) return $h . '<p class="description">' . esc_html__( 'No renewal yet.', 'easy-form-builder' ) . '</p></section>';
+		$h .= '<table class="widefat striped efb-pay-renewals"><thead><tr><th scope="col">' . esc_html__( 'Date', 'easy-form-builder' ) . '</th><th scope="col">' . esc_html__( 'Amount', 'easy-form-builder' ) . '</th><th scope="col">' . esc_html__( 'Status', 'easy-form-builder' ) . '</th></tr></thead><tbody>';
+		foreach ( $list as $r ) {
+			$h .= '<tr><td><a href="' . esc_url( $base . (int) $r['id'] ) . '"><bdi>' . esc_html( Admin::local_time( $r['paid_at'] ? $r['paid_at'] : $r['created_at'] ) ) . '</bdi></a></td><td><bdi>' . esc_html( $m( $r['amount_minor'] ) ) . '</bdi></td><td>' . esc_html( Admin::status_label( $r['status'] ) ) . '</td></tr>';
+		}
+		return $h . '</tbody></table></section>';
+	}
+
+	/** The admin's cancel (Payments → payment → Cancel subscription). */
+	public static function admin_cancel( array $p, $user_id ) {
+		$r = self::cancel( $p, 'admin', $user_id );
+		if ( $r['ok'] ) return array( 'ok' => true, 'm' => __( 'The subscription was canceled.', 'easy-form-builder' ) );
+		if ( $r['error'] === 'not_active' ) return array( 'ok' => false, 'm' => __( 'This subscription is not active.', 'easy-form-builder' ) );
+		/* translators: %s: the error the gateway gave */
+		return array( 'ok' => false, 'm' => $r['message'] !== '' ? $r['message'] : sprintf( __( 'The gateway did not cancel the subscription (%s). Try again, or cancel it in the gateway dashboard.', 'easy-form-builder' ), $r['error'] ) );
 	}
 }

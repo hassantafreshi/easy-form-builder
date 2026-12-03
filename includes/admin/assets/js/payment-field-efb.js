@@ -92,7 +92,7 @@
       Object.keys(P().gateways || {}).forEach(function (k) {
          var g = info(k);
          var sup = g.supports || {};
-         infos[k] = { currencies: g.currencies || [], field_schema: g.field_schema || [], methods: g.methods || [], mode: g.mode, ready: typeof g.ready === 'boolean' ? g.ready : (g.configured ? !!g.configured[g.mode] : null), min_minor: sup.min_minor || {}, max_minor: sup.max_minor || {} };
+         infos[k] = { currencies: g.currencies || [], field_schema: g.field_schema || [], methods: g.methods || [], mode: g.mode, ready: typeof g.ready === 'boolean' ? g.ready : (g.configured ? !!g.configured[g.mode] : null), min_minor: sup.min_minor || {}, max_minor: sup.max_minor || {}, recurring: g.recurring || null };
       });
       var label = (info(row.type) || {}).label || row.type;
       var fmt = function (m, cur) { return core().format(m, cur, P().locale || 'en', 'latn'); };
@@ -126,11 +126,13 @@
             }
             case 'pay_multiple_fields': if (w.level === 'info') return L('wMultiInfo', 'This form has several payment fields: visitors choose how to pay. Give each one a different gateway.');
                return L('wMultiple', 'This form has more than one payment field. A form can take one payment: remove the others.');
+            case 'pay_recurring_plan': return L('wRecurPlan', 'Recurring payments need the Pro plan. Until then this form cannot take payments: set Payment type to One-time, or upgrade.');
+            case 'pay_recurring_unsupported': { var rt = P().labels && P().labels.wRecur ? P().labels.wRecur : {}; return String(rt[w.why] || rt.recurring_unsupported || '%s: recurring payments are not available.').split('%s').join(label); }
             case 'pay_form_type': return sub(L('wFormType', 'A payment field only works in a payment form. This form is a "%s" form: create a payment form or remove the payment field.'), [w.form_type || '-']);
          }
          return '';
       };
-      return core().warnings(r, infos, { webhook_local: !!P().site_local, multi: !!P().multi }).filter(function (w) { return w.field_id === row.id_; }).map(function (w) { return Object.assign({}, w, { m: text(w) }); });
+      return core().warnings(r, infos, { webhook_local: !!P().site_local, multi: !!P().multi, recurring_plan: P().recurring_plan !== false }).filter(function (w) { return w.field_id === row.id_; }).map(function (w) { return Object.assign({}, w, { m: text(w) }); });
    }
 
    function warningsHtml(row) {
@@ -306,6 +308,36 @@
          '<button type="button" class="efb btn btn-sm btn-outline-danger mt-2" data-efb-pf-lang-reset="' + esc(loc) + '">' + esc(L('resetTexts', 'Back to the default translation')) + '</button>';
    }
 
+   /**
+    * P2-PAY-B §26.4: one-time or recurring (row 0's paymentmethod) and the plan's options. Only what the
+    * gateway can do is offered; a form that is already recurring on a gateway that cannot keeps its value
+    * with a plain message (the save-time warning says the same).
+    */
+   function recurHtml(row, g, f0) {
+      var C = core();
+      var o = g.recurring || null;
+      var rec = C.recurringOf(f0);
+      var names = { day: L('recurDay', 'Every day'), week: L('recurWeek', 'Every week'), month: L('recurMonth', 'Every month'), year: L('recurYear', 'Every year') };
+      var ivs = o && Array.isArray(o.intervals) ? o.intervals.filter(function (x) { return C.INTERVALS.indexOf(x) !== -1; }) : [];
+      var plan = P().recurring_plan !== false;
+      var opts = [['charge', L('recurOnce', 'One-time payment')]];
+      if (plan) ivs.forEach(function (x) { opts.push([x, names[x]]); });
+      if (rec && opts.every(function (x) { return x[0] !== rec.interval; })) opts.push([rec.interval, names[rec.interval] + ' · ' + L('recurNa', 'not available')]);
+      var h = selectRow('efbPfRecurEl', '0:paymentmethod', L('recurType', 'Payment type'), rec ? rec.interval : 'charge', opts);
+      if (!plan) h += '<p class="efb small text-muted" role="note">' + esc(L('recurPro', 'Recurring payments (subscriptions) are part of Pro.')) + '</p>';
+      else if (!ivs.length) h += '<p class="efb small text-muted" role="note">' + esc(L('recurNone', '%s cannot take recurring payments. Choose a gateway that supports subscriptions to offer them.').split('%s').join(g.label || row.type)) + '</p>';
+      if (!rec) return h;
+      var s = function (k) { return C.sanitizeKey(k, f0[k]); };
+      var max = o && o.max_count ? Number(o.max_count) : 100;
+      h += inputRow('efbPfRecurCountEl', '0:pay_recur_count', L('recurCount', 'Number of payments (empty = until canceled)'), s('pay_recur_count'), 'type="number" min="2" max="' + Math.min(100, max) + '" inputmode="numeric" dir="ltr" placeholder="∞"');
+      if ((o && o.trial) || s('pay_trial_days')) h += inputRow('efbPfTrialEl', '0:pay_trial_days', L('recurTrial', 'Free trial (days)'), s('pay_trial_days'), 'type="number" min="1" max="365" inputmode="numeric" dir="ltr" placeholder="0"');
+      if ((o && o.setup_fee) || s('pay_setup_fee')) h += inputRow('efbPfSetupEl', '0:pay_setup_fee', L('recurSetup', 'Setup fee (paid once, with the first payment)'), s('pay_setup_fee'), 'inputmode="decimal" dir="ltr" placeholder="0"');
+      if (P().coupons && C.sanitizeKey('pay_coupon', f0.pay_coupon) === '1' && ((o && o.coupon_every) || s('pay_recur_coupon'))) {
+         h += selectRow('efbPfRecurCpnEl', '0:pay_recur_coupon', L('recurCoupon', 'A discount code applies to'), s('pay_recur_coupon'), [['', L('recurCpnFirst', 'The first payment only')], ['all', L('recurCpnAll', 'Every payment')]]);
+      }
+      return h + '<p class="efb small text-muted mt-2">' + esc(L('recurHelp', 'The tax is added to every payment; a fee is charged with the first payment only. The visitor sees what is paid today and what each renewal costs. Renewals and cancellations are listed in Payments.')) + '</p>';
+   }
+
    function inner(indx) {
       var r = rows();
       var row = r[indx];
@@ -393,6 +425,7 @@
       return warningsHtml(row) + section('efbPfSecGw', L('secGateway', 'Gateway'), gw, true) +
          (opts ? section('efbPfSecOpts', L('secOptions', 'Payer details and gateway options'), opts, true) : '') +
          section('efbPfSecAmount', L('secAmount', 'Amount'), amount, true) +
+         section('efbPfSecRecur', L('secRecur', 'One-time or recurring'), recurHtml(row, g, f0), !!C.recurringOf(f0)) +
          section('efbPfSecBtn', L('secButton', 'Button'), button, false) +
          section('efbPfSecLayout', L('secLayout', 'Layout'), layout, false) +
          section('efbPfSecTexts', L('secTexts', 'Texts and languages'), textsHtml(row, langSel[row.id_]), false) +
@@ -534,6 +567,12 @@
          var parts = key.split(':');
          writeI18n(row, parts[1], parts[2], C.sanitizeKey('pf_t_summary', val));
          repaint(row); changed();
+         return;
+      }
+      if (key === '0:paymentmethod') {
+         if (e.type !== 'change') return;
+         r[0].paymentmethod = C.INTERVALS.indexOf(val) !== -1 ? val : 'charge';
+         rerender(indx, el.id); repaint(row); changed();
          return;
       }
       if (key.indexOf('0:') === 0) {

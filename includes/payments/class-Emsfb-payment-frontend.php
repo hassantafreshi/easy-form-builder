@@ -77,6 +77,20 @@ class Frontend {
 			'network' => __( 'We could not reach the site. Check your internet connection and try again. You have not been charged.', 'easy-form-builder' ),
 			'returnedCancel' => __( 'You left the payment page before paying. You have not been charged. You can try again.', 'easy-form-builder' ),
 			'rateLimited' => __( 'Too many payment attempts. Please wait a minute and try again.', 'easy-form-builder' ),
+			// P2-PAY-B: a recurring form's summary.
+			'per_day'    => __( '/ day', 'easy-form-builder' ),
+			'per_week'   => __( '/ week', 'easy-form-builder' ),
+			'per_month'  => __( '/ month', 'easy-form-builder' ),
+			'per_year'   => __( '/ year', 'easy-form-builder' ),
+			'recurToday' => __( 'Due today', 'easy-form-builder' ),
+			'recurTrial1' => __( 'Free for the first day', 'easy-form-builder' ),
+			/* translators: %s: a number of days (2 or more) */
+			'recurTrial' => __( 'Free for the first %s days', 'easy-form-builder' ),
+			/* translators: %s: the amount of each renewal with its interval, e.g. "€10.00 / month" */
+			'recurThen'  => __( 'Then %s', 'easy-form-builder' ),
+			/* translators: %s: a number of payments (2 or more) */
+			'recurCount' => __( '%s payments in all', 'easy-form-builder' ),
+			'recurUntil' => __( 'Until you cancel. You can cancel at any time from the link in your receipt.', 'easy-form-builder' ),
 			// Phase 2: the discount code box, the summary's extra lines and the receipt link.
 			'cpnEmpty'   => __( 'Please enter a discount code.', 'easy-form-builder' ),
 			'cpnChecking' => __( 'Checking the code…', 'easy-form-builder' ),
@@ -448,9 +462,39 @@ class Frontend {
 			/* translators: followed by a list of tags such as {payment_amount} */
 			'receiptTags' => __( 'Tags you can use:', 'easy-form-builder' ),
 			'wMultiple' => __( 'This form has more than one payment field. A form can take one payment: remove the others.', 'easy-form-builder' ),
+			// P2-PAY-B §26.4: one-time or recurring.
+			'secRecur'   => __( 'One-time or recurring', 'easy-form-builder' ),
+			'recurType'  => __( 'Payment type', 'easy-form-builder' ),
+			'recurOnce'  => __( 'One-time payment', 'easy-form-builder' ),
+			'recurDay'   => __( 'Every day', 'easy-form-builder' ),
+			'recurWeek'  => __( 'Every week', 'easy-form-builder' ),
+			'recurMonth' => __( 'Every month', 'easy-form-builder' ),
+			'recurYear'  => __( 'Every year', 'easy-form-builder' ),
+			'recurNa'    => __( 'not available', 'easy-form-builder' ),
+			'recurPro'   => __( 'Recurring payments (subscriptions) are part of Pro.', 'easy-form-builder' ),
+			/* translators: %s: gateway name */
+			'recurNone'  => __( '%s cannot take recurring payments. Choose a gateway that supports subscriptions to offer them.', 'easy-form-builder' ),
+			'recurCount' => __( 'Number of payments (empty = until canceled)', 'easy-form-builder' ),
+			'recurTrial' => __( 'Free trial (days)', 'easy-form-builder' ),
+			'recurSetup' => __( 'Setup fee (paid once, with the first payment)', 'easy-form-builder' ),
+			'recurCoupon' => __( 'A discount code applies to', 'easy-form-builder' ),
+			'recurCpnFirst' => __( 'The first payment only', 'easy-form-builder' ),
+			'recurCpnAll' => __( 'Every payment', 'easy-form-builder' ),
+			'recurHelp'  => __( 'The tax is added to every payment; a fee is charged with the first payment only. The visitor sees what is paid today and what each renewal costs. Renewals and cancellations are listed in Payments.', 'easy-form-builder' ),
+			'wRecurPlan' => Registry::warning_text( array( 'code' => 'pay_recurring_plan', 'gateway' => '' ), array( 'label' => '' ) ),
+			'wRecur'     => self::recurring_warning_texts(),
 			/* translators: %s: the form's type (e.g. survey) */
 			'wFormType' => __( 'A payment field only works in a payment form. This form is a "%s" form: create a payment form or remove the payment field.', 'easy-form-builder' ),
 		);
+	}
+
+	/** The recurring warnings by reason, with %s for the gateway's name (the builder fills it in). */
+	private static function recurring_warning_texts() {
+		$out = array();
+		foreach ( array( 'recurring_unsupported', 'recurring_interval', 'recurring_trial', 'recurring_setup_fee', 'recurring_coupon_every', 'recurring_count', 'recurring_zero_first' ) as $why ) {
+			$out[ $why ] = Registry::recurring_text( '%s', array( 'why' => $why ) );
+		}
+		return $out;
 	}
 
 	/** efb_var.pay on the builder screens: every gateway, without any secret. */
@@ -470,6 +514,7 @@ class Frontend {
 			'coupons'  => class_exists( __NAMESPACE__ . '\Coupons' ) && Coupons::plan_ok(),
 			'coupons_url' => admin_url( 'admin.php?page=Emsfb_payments&tab=coupons' ),
 			'receipt_tags' => class_exists( __NAMESPACE__ . '\Receipt' ) ? Receipt::TAGS : array(),
+			'recurring_plan' => class_exists( __NAMESPACE__ . '\Subscriptions' ) && Subscriptions::plan_ok(),
 		);
 	}
 

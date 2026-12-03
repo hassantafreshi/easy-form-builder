@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Receipt {
 
 	const TAGS = array( 'payment_amount', 'payment_id', 'payment_status', 'payment_gateway', 'payment_method', 'payment_date', 'payment_items',
-		'subtotal', 'discount', 'coupon', 'tax', 'fee', 'receipt_link', 'tracking_code', 'form_name', 'site_name' );
+		'subtotal', 'discount', 'coupon', 'tax', 'fee', 'receipt_link', 'tracking_code', 'form_name', 'site_name', 'subscription_status', 'next_payment_date' );
 
 	/** How the page is sent (tests replace it). */
 	public static $emit = null;
@@ -101,7 +101,13 @@ class Receipt {
 			'tracking_code'   => (string) $p['track'],
 			'form_name'       => isset( $form0['formName'] ) && is_scalar( $form0['formName'] ) ? str_replace( '@efb@dq#', '"', (string) $form0['formName'] ) : '',
 			'site_name'       => function_exists( 'get_bloginfo' ) ? wp_strip_all_tags( (string) get_bloginfo( 'name' ) ) : '',
-		);
+		) + self::sub_tags( $p );
+	}
+
+	/** P2-PAY-B: {subscription_status} and {next_payment_date} (empty for a one-time payment). */
+	private static function sub_tags( array $p ) {
+		$sp = class_exists( __NAMESPACE__ . '\\Subscriptions' ) ? Subscriptions::of( $p ) : null;
+		return $sp ? Subscriptions::tags_of( $sp ) : array( 'subscription_status' => '', 'next_payment_date' => '' );
 	}
 
 	/** {payment_*} … in $text (already HTML) replaced by escaped values; {payment_items} by the table. */
