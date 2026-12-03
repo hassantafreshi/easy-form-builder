@@ -2220,9 +2220,15 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .efb-float:has(.h-xxl-efb) { --efb-fl-h: 74px; }
 .efb-float:has(.h-xxxl-efb) { --efb-fl-h: 89px; }
 @supports selector(:has(a)) {
-  .efb-float:not(:focus-within):has(input:placeholder-shown:not(:-webkit-autofill)) > label[id$="_labG"] {
+  .efb-float:not(:focus-within):not(:has([aria-invalid="true"], .input-group-text)):has(input:placeholder-shown:not(:-webkit-autofill)) > label[id$="_labG"] {
     transform: translateY(calc((var(--efb-fl-h) - 1.2em) / 2)) scale(1);
   }
-  .efb-float:not(:focus-within) input:placeholder-shown::placeholder { color: transparent !important; }
+  .efb-float:not(:focus-within):not(:has([aria-invalid="true"], .input-group-text)) input:placeholder-shown::placeholder { color: transparent !important; }
+  /* P2 review B20 / B21: while the field shows an error (the message sits above or below the box) or has a prefix or
+     suffix (a currency added on the page, a mask), the label goes back above the box, as "Above the box" draws it. */
+  .efb-float:has([aria-invalid="true"], .input-group-text) > label[id$="_labG"] {
+    position: static; transform: none; max-width: 100%; white-space: normal; overflow: visible; margin-inline-start: 0 !important; padding: .5rem 0 .25rem !important; pointer-events: auto;
+  }
+  .efb-float:has([aria-invalid="true"], .input-group-text) input.form-control { padding-top: .375rem !important; padding-bottom: .375rem !important; }
 }
 @media (prefers-reduced-motion: reduce) { .efb-float > label[id$="_labG"] { transition: none; } }

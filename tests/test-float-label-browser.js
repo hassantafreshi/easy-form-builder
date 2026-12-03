@@ -63,6 +63,44 @@ const geo = (page, id) => page.evaluate((id) => {
     check(t('no page errors'), page.errors.length === 0, page.errors);
     await ctx.close();
   }
+  /* P2 review builder B20 / B21 / B22: the label goes back above the box when something else holds its place */
+  const f2 = () => ({ row0: { steps: 1, val_timing: 'blur' }, fields: [
+    { id_: 'pa', type: 'text', name: 'Price', label_position: 'float', prefix: 'USD$' },
+    { id_: 'pb', type: 'text', name: 'Code', label_position: 'float', message: 'Six letters', message_place: 'above' },
+    { id_: 'pc', type: 'email', name: 'Mail', label_position: 'float', placeholder: 'you@example.com', mobile_hflabel: '1' },
+    { id_: 'pd', type: 'email', name: 'Work e-mail', label_position: 'float', required: '1' },
+    { id_: 'pe', type: 'text', name: 'Next', label_position: 'up' },
+  ] });
+  for (const dir of ['ltr', 'rtl']) {
+    const { ctx, page } = await L.open(browser, { 62: f2() }, { dir });
+    const t = (s) => `${dir}: ${s}`;
+    const cls = await page.evaluate(() => ['pa', 'pb', 'pc', 'pd'].map((id) => document.getElementById(id).classList.contains('efb-float')));
+    check(t('B21 / B20 / B22: a prefix, help above the box or a label hidden on phones: no floating label'), JSON.stringify(cls) === JSON.stringify([false, false, false, true]), cls);
+    await page.focus('#pd_');
+    await page.keyboard.type('bad');
+    await page.focus('#pe_');
+    await page.waitForTimeout(400);
+    const e = await page.evaluate(() => {
+      const l = document.getElementById('pd_labG').getBoundingClientRect(), i = document.getElementById('pd_').getBoundingClientRect();
+      const m = document.getElementById('pd_-message'); const mr = m.getBoundingClientRect();
+      const shown = m.textContent.trim() !== '' && mr.height > 0;
+      const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      return { shown, inv: document.getElementById('pd_').getAttribute('aria-invalid'), overMsg: shown && overlap(l, mr), overInput: overlap(l, i), above: l.bottom <= i.top + 1 };
+    });
+    check(t('B20: with an error shown, the label sits above the box, over neither the message nor the box'), e.shown && e.inv === 'true' && !e.overMsg && !e.overInput && e.above, e);
+    await page.fill('#pd_', 'ok@example.com');
+    await page.focus('#pe_');
+    await page.waitForTimeout(400);
+    const ok = await page.evaluate(() => { const l = document.getElementById('pd_labG').getBoundingClientRect(), i = document.getElementById('pd_').getBoundingClientRect(); return { inside: l.top >= i.top - 1 && l.bottom <= i.bottom + 1, inv: document.getElementById('pd_').getAttribute('aria-invalid') }; });
+    check(t('B20: the error fixed, the label floats inside the box again'), ok.inside && ok.inv !== 'true', ok);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await L.open(browser, { 63: f2() }, { dir: 'rtl', viewport: { width: 375, height: 800 } });
+    const m = await page.evaluate(() => ({ lab: getComputedStyle(document.getElementById('pc_labG')).display, ph: getComputedStyle(document.getElementById('pc_'), '::placeholder').color }));
+    check('B22: 375 px, label hidden on phones: the placeholder shows (the box is not empty of cues)', m.lab === 'none' && m.ph !== 'rgba(0, 0, 0, 0)', m);
+    await ctx.close();
+  }
   await browser.close();
   done();
 })().catch((e) => { console.error(e); process.exit(1); });

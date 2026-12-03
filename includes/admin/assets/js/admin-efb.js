@@ -9737,7 +9737,13 @@ function send_data_efb() {
 /* F16 phase 2 (H): the field types that can show a floating label, as Formbuilder::FLOAT_TYPES_EFB. */
 const efbFloatTypesEfb = ['text', 'email', 'url', 'password', 'number', 'tel', 'firstName', 'lastName', 'postalcode', 'address_line'];
 function efbFloatLabelEfb(row) {
-  return !!row && row.label_position === 'float' && efbFloatTypesEfb.includes(row.type) && String(row.hflabel) !== '1' && !(row.icon_input && String(row.icon_input).trim() !== '');
+  if (!(!!row && row.label_position === 'float' && efbFloatTypesEfb.includes(row.type) && String(row.hflabel) !== '1' && !(row.icon_input && String(row.icon_input).trim() !== ''))) return false;
+  // P2 review B20-B22 (as Formbuilder::float_label_efb): a prefix / suffix, help text above the box or a label hidden on phones keep the label above.
+  if (['prefix', 'suffix'].some((k) => row[k] != null && String(row[k]).trim() !== '')) return false;
+  if (row.message_place === 'above' && String(row.message || '').replace(/<[^>]*>/g, '').trim() !== '') return false;
+  const r0 = typeof valj_efb !== 'undefined' && valj_efb[0] ? valj_efb[0] : {};
+  const pro = typeof efbHasMobileProAccessEfb === 'function' ? efbHasMobileProAccessEfb() : false;
+  return !(pro && (Number(row.mobile_hflabel) === 1 || Number(r0.global_mobile_hflabel) === 1));
 }
 function get_position_col_el(dataId, state) {
   const indx = valj_efb.findIndex(x => x.dataId == dataId);

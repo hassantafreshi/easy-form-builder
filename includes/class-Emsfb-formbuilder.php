@@ -165,7 +165,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$placeholder = sprintf('placeholder="%s"', esc_attr($ph_efb)) . $ph_attr_efb;
 				}
 				// F16 phase 2 (H): a floating label needs a placeholder to tell "empty" (:placeholder-shown).
-				if (self::float_label_efb($vj) && ($placeholder === '' || strpos($placeholder, 'placeholder=""') === 0)) $placeholder = 'placeholder=" "' . ($placeholder === '' ? '' : substr($placeholder, strlen('placeholder=""')));
+				if (self::float_label_efb($vj, isset($this->valj_efb[0]) ? $this->valj_efb[0] : null, $this->pro_efb) && ($placeholder === '' || strpos($placeholder, 'placeholder=""') === 0)) $placeholder = 'placeholder=" "' . ($placeholder === '' ? '' : substr($placeholder, strlen('placeholder=""')));
 				$telPattern = ($elementId === 'tel') ? 'pattern="^\+?(?:[0-9]|\s|\.|\(|\)|-){7,25}$"' : '';
 				$lenAttributes = $this->generateLengthAttributes_efb($elementId, $vj);
 				$classes = $elementId !== 'range' ? sprintf('form-control %s', $vj->el_border_color) : 'form-range';
@@ -618,11 +618,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 	/** F16 phase 2 (H): the field types that can show a floating label (one-line text boxes). */
 	const FLOAT_TYPES_EFB = array('text', 'email', 'url', 'password', 'number', 'tel', 'firstName', 'lastName', 'postalcode', 'address_line');
 
-	/** True when this field's label floats inside the box (label_position "float", a type of FLOAT_TYPES_EFB, label shown). */
-	public static function float_label_efb($val) {
-		return is_object($val) && isset($val->label_position, $val->type) && $val->label_position === 'float'
+	/**
+	 * True when this field's label floats inside the box (label_position "float", a type of FLOAT_TYPES_EFB, label shown).
+	 * P2 review B21 / B22 / B20: the label stays above the box when something else holds that place: a prefix or suffix
+	 * (a number's currency too), help text shown above the box, or a label hidden on phones (the box would show
+	 * neither a label nor a placeholder there). An error under or over the box is handled in the CSS (style-efb.css).
+	 * The JavaScript twin is efbFloatLabelEfb() (admin-efb.js).
+	 */
+	public static function float_label_efb($val, $row0 = null, $pro = false) {
+		if (!(is_object($val) && isset($val->label_position, $val->type) && $val->label_position === 'float'
 			&& in_array($val->type, self::FLOAT_TYPES_EFB, true) && !(isset($val->hflabel) && (string) $val->hflabel === '1')
-			&& !(isset($val->icon_input) && trim((string) $val->icon_input) !== '');
+			&& !(isset($val->icon_input) && trim((string) $val->icon_input) !== ''))) return false;
+		foreach (array('prefix', 'suffix') as $k) if (isset($val->$k) && is_scalar($val->$k) && trim((string) $val->$k) !== '') return false;
+		if (isset($val->message_place, $val->message) && $val->message_place === 'above' && trim(strip_tags((string) $val->message)) !== '') return false;
+		if ($pro && ((isset($val->mobile_hflabel) && (int) $val->mobile_hflabel === 1) || (is_object($row0) && isset($row0->global_mobile_hflabel) && (int) $row0->global_mobile_hflabel === 1))) return false;
+		if ($val->type === 'number' && class_exists('\\Emsfb\\Calc') && \Emsfb\Calc::is_f4($val)) {
+			$cfg = \Emsfb\Calc::field_config($val, $row0);
+			if ((!empty($cfg['cur']) && (string) $cfg['cur']['s'] !== '') || (string) $cfg['prefix'] !== '' || (string) $cfg['suffix'] !== '') return false;
+		}
+		return true;
 	}
 
 	private function get_position_col_el($val, $state) {
@@ -706,7 +720,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$label_col = 'col-md-12';
 			$input_col = 'col-md-12';
 			// F16 phase 2 (H): a floating label sits inside the box (text-like fields only; others show it above).
-			if (self::float_label_efb($val)) $parent_row = 'efb-float';
+			if (self::float_label_efb($val, isset($this->valj_efb[0]) ? $this->valj_efb[0] : null, $this->pro_efb)) $parent_row = 'efb-float';
 		} else {
 			$parent_row = 'row';
 			if ($state === true) {
