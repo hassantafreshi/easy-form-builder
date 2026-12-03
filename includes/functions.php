@@ -2288,13 +2288,13 @@ class efbFunction {
 			"l10nChangedN" => $state && isset($ac->text->l10nChangedN) ? $ac->text->l10nChangedN : esc_html__('Changed: %s','easy-form-builder'),
 			/* translators: Settings › Localization: a check box that lists only the phrases the site changed */
 			"l10nChangedOnly" => $state && isset($ac->text->l10nChangedOnly) ? $ac->text->l10nChangedOnly : esc_html__('Show changed only','easy-form-builder'),
-			/* translators: Settings › Localization: a mark on a phrase whose text differs from the plugin\'s default */
+			/* translators: Settings › Localization: a mark on a phrase whose text differs from the plugin's default */
 			"l10nChanged" => $state && isset($ac->text->l10nChanged) ? $ac->text->l10nChanged : esc_html__('Changed','easy-form-builder'),
-			/* translators: Settings › Localization: under a changed phrase; %s is the plugin\'s own text of it */
+			/* translators: Settings › Localization: under a changed phrase; %s is the plugin's own text of it */
 			"l10nDefault" => $state && isset($ac->text->l10nDefault) ? $ac->text->l10nDefault : esc_html__('Default: %s','easy-form-builder'),
-			/* translators: Settings › Localization: a button that puts one phrase back to the plugin\'s default */
+			/* translators: Settings › Localization: a button that puts one phrase back to the plugin's default */
 			"l10nReset" => $state && isset($ac->text->l10nReset) ? $ac->text->l10nReset : esc_html__('Reset this phrase','easy-form-builder'),
-			/* translators: Settings › Localization: a button that puts every phrase back to the plugin\'s default */
+			/* translators: Settings › Localization: a button that puts every phrase back to the plugin's default */
 			"l10nResetAll" => $state && isset($ac->text->l10nResetAll) ? $ac->text->l10nResetAll : esc_html__('Reset all','easy-form-builder'),
 			/* translators: Settings › Localization: shown after Reset all */
 			"l10nResetDone" => $state && isset($ac->text->l10nResetDone) ? $ac->text->l10nResetDone : esc_html__('All phrases are back to their defaults. Select Save to keep this.','easy-form-builder'),

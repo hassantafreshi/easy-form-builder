@@ -4,7 +4,7 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 4792,
+        "active": 4801,
         "obsolete": 537
     },
     "entries": [
@@ -643,6 +643,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%1$s of %2$s phrases",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: %1$s is how many phrases the search shows, %2$s how many there are",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -5924,6 +5939,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "All phrases are back to their defaults. Select Save to keep this.",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: shown after Reset all",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "All required add-ons were restored.",
             "context": null,
             "plural": null,
@@ -10738,7 +10768,7 @@
             "msgid": "Changed",
             "context": null,
             "plural": null,
-            "translators": "F15: versions dialog comparison heading",
+            "translators": "Settings › Localization: a mark on a phrase whose text differs from the plugin's default translators: F15: versions dialog comparison heading",
             "files": [
                 "includes/functions.php"
             ],
@@ -10746,6 +10776,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Changed: %s",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: %s is how many phrases the site changed",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -15757,6 +15802,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Default: %s",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: under a changed phrase; %s is the plugin's own text of it",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -35744,6 +35804,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "No phrase matches your search.",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: the search found nothing",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "No query parameters",
             "context": null,
             "plural": null,
@@ -37888,6 +37963,21 @@
             "translators": "",
             "files": [
                 "includes/payments/class-Emsfb-payment-admin.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Only the phrases you change are saved. The others follow the plugin's updates and your site's language.",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: a note above the list of phrases",
+            "files": [
+                "includes/functions.php"
             ],
             "scope": [
                 "core"
@@ -46427,7 +46517,7 @@
             "msgid": "Reset all",
             "context": null,
             "plural": null,
-            "translators": "Reset all = restores every color and font to the plugin defaults",
+            "translators": "Settings › Localization: a button that puts every phrase back to the plugin's default translators: Reset all = restores every color and font to the plugin defaults",
             "files": [
                 "includes/functions.php"
             ],
@@ -46465,6 +46555,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Reset this phrase",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: a button that puts one phrase back to the plugin's default",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -48636,6 +48741,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Search phrases",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: the search box of the list of phrases (placeholder and name)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -50818,6 +50938,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Show changed only",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: a check box that lists only the phrases the site changed",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
