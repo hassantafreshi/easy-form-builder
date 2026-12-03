@@ -12079,6 +12079,12 @@ public function addon_add_efb($value) {
 
 		return false;
 	}
+	/** Upgrade audit U1: whether an activation code (as stored, "<hash>@…") passes the local domain check of this site. */
+	public function code_valid_here_efb($code) {
+		$code = (string) $code;
+		return strlen($code) > 5 && $this->validated_pro_efb(explode('@', $code)[0]);
+	}
+
 	/** R23: whether the stored activation code (its option or the settings row) is encrypted under other security keys. */
 	public function active_code_unreadable_efb() {
 		return class_exists('\\Emsfb\\Setting_Secrets') && \Emsfb\Setting_Secrets::stored_unreadable(array('emsfb_pro_activeCode', 'activeCode'));
@@ -12102,9 +12108,17 @@ public function addon_add_efb($value) {
 					update_option('emsfb_pro_activeCode', $activeCode);
 				}elseif ($this->active_code_unreadable_efb()) {
 					/* R23: a code stored encrypted under other security keys (a moved site, new salts) is unreadable, not
-					 * missing: the plan is kept and nothing is deleted; Setting_Secrets::notice() asks for the code again. */
-					$this->emsfb_pro_log('is_efb_pro: the stored activation code cannot be decrypted (the security keys changed); the plan is kept', 'pro_code_unreadable');
-					return true;
+					 * missing: nothing is deleted; Setting_Secrets::notice() asks for the code again. Review 2 S24: the plan
+					 * is kept for a grace period only (Setting_Secrets::CODE_GRACE_DAYS, the notice counts the days down);
+					 * then Pro is off as for a code of another domain (the stored code is kept, the card asks for it). */
+					if (\Emsfb\Setting_Secrets::code_grace_left() > 0) {
+						$this->emsfb_pro_log('is_efb_pro: the stored activation code cannot be decrypted (the security keys changed); the plan is kept for the grace period', 'pro_code_unreadable');
+						return true;
+					}
+					update_option('emsfb_pro', 0);
+					$this->license_lapse_cause_efb('domain');
+					$this->emsfb_pro_log('is_efb_pro: the stored activation code still cannot be decrypted after the grace period; Pro is off until the code is entered again');
+					return false;
 				}else{
 					delete_option('emsfb_pro');
 					return false;

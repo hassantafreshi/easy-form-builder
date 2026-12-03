@@ -10,9 +10,11 @@
  *    the e-mail links (email_key); the filter efb_encrypted_setting_keys may add keys;
  *  - the options emsfb_pro_activeCode and emsfb_email_key (filters on get_option / update_option, so their readers and
  *    writers are unchanged).
- * Not here: the Stripe / PayPal / Zarinpal keys of the row (stripeSKey, paypalSKey, payToken), which the payment add-ons
- * move into their own encrypted store and read from the row as plain text until then; site keys and the map key, which
- * are public by design.
+ * Upgrade audit U4 / U5 (version 2 of the move): every settings row (the older rows too, not only the newest), the
+ * Telegram bot token (option emsfb_telegram_bot_token), the private keys of the Google Sheets connections (option
+ * emsfb_googlesheet_settings, connections[*][private_key]) and the row's Stripe / PayPal / Zarinpal secrets (stripeSKey,
+ * paypalSKey, payToken) once that gateway's keys are in the payment framework's own encrypted store (emsfb_pgw_*);
+ * until then the payment add-ons read them from the row as plain text. Site keys and the map key are public by design.
  *
  * get_setting_Emsfb() gives the plugin and its add-ons the values in plain text, in memory only; efbFunction::
  * set_setting_Emsfb() encrypts them before it writes (an unchanged value keeps its stored text). A secret that cannot be
@@ -22,9 +24,12 @@
  * screens asks the admin to enter it again; meanwhile the plan is kept (efbFunction::is_efb_pro()) and a form that
  * uses that CAPTCHA gets the soft check of a CAPTCHA without keys (F12b §5: the hidden field and the minimum time).
  * Only the admin's "Remove the unreadable CAPTCHA keys" (forget_unreadable()) clears such keys.
- * Sites are moved once (migrate(), on init; the option emsfb_secrets_at_rest). Before going back to a release without
- * this, define EFB_SECRETS_PLAINTEXT as true in wp-config.php and open one page: the secrets are written back in plain
- * text and stay so while the constant is set.
+ * Sites are moved once (migrate(), on init; the option emsfb_secrets_at_rest, 2 for this version of the move). Before
+ * going back to a release without this, the admin clicks "Prepare to go back" (the Plugins screen, and the warning
+ * WordPress shows before an older version is uploaded; option emsfb_secrets_plaintext), or defines EFB_SECRETS_PLAINTEXT
+ * as true in wp-config.php: the secrets are written back in plain text and stay so until "Encrypt the keys again".
+ * Upgrade audit U1: a site that went back without that step lost Pro there (the old release read the encrypted code as
+ * another domain's); restore_pro() gives it back here when the code is valid for this domain.
  */
 namespace Emsfb;
 
@@ -36,7 +41,22 @@ class Setting_Secrets {
 
 	const KEYS = array('secretKey', 'rciSecretKey', 'rc3SecretKey', 'hcSecretKey', 'tsSecretKey', 'activeCode', 'email_key');
 
-	const OPTIONS = array('emsfb_pro_activeCode', 'emsfb_email_key');
+	const OPTIONS = array('emsfb_pro_activeCode', 'emsfb_email_key', 'emsfb_telegram_bot_token');
+
+	/** U5: options that hold arrays: the option => the secret's key in each item of its "connections". */
+	const NESTED = array('emsfb_googlesheet_settings' => 'private_key');
+
+	/** U5: the row's gateway secrets => the payment framework's store of the gateway they moved to. */
+	const GATEWAY_KEYS = array('stripeSKey' => 'stripecheckout', 'paypalSKey' => 'paypalcheckout', 'payToken' => 'zarinpalgate');
+
+	/** The version of the move (1: SEC-05; 2: every row, the Telegram and Google Sheets keys, the moved gateway keys). */
+	const MOVE_VERSION = 2;
+
+	/** U1: "Prepare to go back" (the secrets in plain text until "Encrypt the keys again"); the time it was clicked. */
+	const BACK = 'emsfb_secrets_plaintext';
+
+	/** S24: how long the plan is kept while the activation code cannot be read. */
+	const CODE_GRACE_DAYS = 30;
 
 	/** 1 when this site's secrets were moved to encrypted storage. */
 	const FLAG = 'emsfb_secrets_at_rest';
@@ -64,21 +84,55 @@ class Setting_Secrets {
 			add_filter('option_' . $o, array(__CLASS__, 'option_out'), 1, 2);
 			add_filter('pre_update_option_' . $o, array(__CLASS__, 'option_in'), 99, 3);
 		}
+		foreach (array_keys(self::NESTED) as $o) {
+			add_filter('option_' . $o, array(__CLASS__, 'nested_out'), 1, 2);
+			add_filter('pre_update_option_' . $o, array(__CLASS__, 'nested_in'), 99, 3);
+		}
 		add_action('init', array(__CLASS__, 'maybe_migrate'), 20);
 		add_action('admin_notices', array(__CLASS__, 'notice'));
+		add_action('admin_notices', array(__CLASS__, 'back_notice'));
 		add_action('admin_post_efb_secrets_forget', array(__CLASS__, 'forget_action'));
+		add_action('admin_post_efb_secrets_back', array(__CLASS__, 'back_action'));
+		add_action('admin_post_efb_secrets_resume', array(__CLASS__, 'resume_action'));
+		add_filter('upgrader_source_selection', array(__CLASS__, 'downgrade_feedback'), 10, 4);
+		add_filter('install_plugin_overwrite_comparison_details', array(__CLASS__, 'downgrade_compare'), 10, 3);
 	}
 
 	/** The keys of the row that are kept encrypted. */
 	public static function keys() {
 		$k = self::KEYS;
 		if (function_exists('apply_filters')) $k = (array) apply_filters('efb_encrypted_setting_keys', $k);
-		// The payment add-ons read these from the row in plain text until they have moved them (their own store).
-		return array_values(array_diff(array_filter($k, 'is_string'), array('stripeSKey', 'paypalSKey', 'payToken', 'stripePKey', 'paypalPKey')));
+		// U5: the gateway secrets are opened wherever they are encrypted; they are encrypted only once moved (gateway_moved()).
+		$k = array_merge(array_filter($k, 'is_string'), array_keys(self::GATEWAY_KEYS));
+		return array_values(array_unique(array_diff($k, array('stripePKey', 'paypalPKey'))));
 	}
 
+	/** @var array<string,bool> */
+	private static $moved = array();
+
+	/**
+	 * U5: whether a row's gateway secret ($key of GATEWAY_KEYS) has its gateway's keys in the payment framework's store
+	 * (emsfb_pgw_<slug> with a secret), so nothing reads it from the row any more and it can be encrypted there.
+	 */
+	public static function gateway_moved($key) {
+		if (!isset(self::GATEWAY_KEYS[$key])) return false;
+		if (!isset(self::$moved[$key])) {
+			$raw = function_exists('get_option') ? get_option('emsfb_pgw_' . self::GATEWAY_KEYS[$key], array()) : array();
+			if (is_string($raw)) $raw = json_decode($raw, true);
+			self::$moved[$key] = is_array($raw) && !empty($raw['secret']) && is_array($raw['secret']);
+		}
+		return self::$moved[$key];
+	}
+
+	/** Tests. */
+	public static function reset_moved() {
+		self::$moved = array();
+	}
+
+	/** Whether the secrets are kept in plain text: EFB_SECRETS_PLAINTEXT, or the admin's "Prepare to go back". */
 	public static function plaintext_mode() {
-		return defined('EFB_SECRETS_PLAINTEXT') && EFB_SECRETS_PLAINTEXT;
+		if (defined('EFB_SECRETS_PLAINTEXT') && EFB_SECRETS_PLAINTEXT) return true;
+		return function_exists('get_option') && (int) get_option(self::BACK, 0) > 0;
 	}
 
 	/** Whether encryption can be used here (the payment framework's helper and sodium or OpenSSL). */
@@ -126,6 +180,7 @@ class Setting_Secrets {
 		if ((string) $key !== '' && (is_string($plain) && $plain !== '' && !self::is_sealed($plain) || isset(self::$clearing[(string) $key]))) self::flag($key, false);
 		if (self::plaintext_mode()) return self::open_value($plain);
 		if (!is_string($plain) || $plain === '' || self::is_sealed($plain) || !self::key_ready() || !self::crypto()) return $plain;
+		if (isset(self::GATEWAY_KEYS[(string) $key]) && !self::is_sealed($stored) && !self::gateway_moved((string) $key)) return $plain;
 		if (self::is_sealed($stored) && \Emsfb\Payments\Secrets::decrypt($stored) === $plain) return $stored;
 		$e = \Emsfb\Payments\Secrets::encrypt($plain);
 		return is_string($e) && $e !== '' ? $e : $plain;
@@ -172,6 +227,7 @@ class Setting_Secrets {
 		$a = is_object($row) ? get_object_vars($row) : (is_array($row) ? $row : array());
 		foreach (self::keys() as $k) {
 			if (!isset($a[$k]) || !is_string($a[$k]) || $a[$k] === '') continue;
+			if (!self::plaintext_mode() && isset(self::GATEWAY_KEYS[$k]) && !self::gateway_moved($k)) continue;
 			if (self::plaintext_mode() ? self::is_sealed($a[$k]) : !self::is_sealed($a[$k])) return true;
 		}
 		return false;
@@ -231,12 +287,40 @@ class Setting_Secrets {
 		return $v;
 	}
 
+	/** U5: get_option() of an array option of NESTED: each connection's secret in plain text. */
+	public static function nested_out($value, $option = '') {
+		if (self::$raw || !is_array($value)) return $value;
+		return self::nested_map($value, (string) $option, null, function ($v, $st, $o) { return self::open_value($v, $o); });
+	}
+
+	/** U5: update_option() of an array option of NESTED: each connection's secret encrypted (the stored text when unchanged). */
+	public static function nested_in($value, $old_value = null, $option = '') {
+		if (!is_array($value)) return $value;
+		self::$raw = true;
+		$stored = function_exists('get_option') ? get_option((string) $option, array()) : array();
+		self::$raw = false;
+		return self::nested_map($value, (string) $option, is_array($stored) ? $stored : array(), function ($v, $st, $o) { return self::seal_value($v, $st, $o); });
+	}
+
+	private static function nested_map(array $value, $option, $stored, $fn) {
+		$f = isset(self::NESTED[$option]) ? self::NESTED[$option] : '';
+		if ($f === '' || !isset($value['connections']) || !is_array($value['connections'])) return $value;
+		foreach ($value['connections'] as $id => $c) {
+			if (!is_array($c) || !isset($c[$f]) || !is_string($c[$f]) || $c[$f] === '') continue;
+			$st = is_array($stored) && isset($stored['connections'][$id][$f]) ? $stored['connections'][$id][$f] : null;
+			$value['connections'][$id][$f] = $fn($c[$f], $st, $option);
+		}
+		return $value;
+	}
+
 	/* ---------------------------------------------------------------- migration */
 
 	public static function maybe_migrate() {
 		if (!self::key_ready()) return;
+		self::restore_pro();
+		self::scan_captcha();
 		$flag = (int) get_option(self::FLAG, 0);
-		if (self::plaintext_mode() ? $flag === 0 : $flag >= 1) return;
+		if (self::plaintext_mode() ? $flag === 0 : $flag >= self::MOVE_VERSION) return;
 		if (function_exists('get_transient') && get_transient('emsfb_secrets_move_wait')) return;
 		if (!self::migrate() && function_exists('set_transient')) set_transient('emsfb_secrets_move_wait', 1, 600);
 	}
@@ -250,6 +334,7 @@ class Setting_Secrets {
 	 */
 	public static function migrate() {
 		if (!self::plaintext_mode() && !self::crypto()) return false;
+		self::$moved = array();
 		global $wpdb;
 		if (!is_object($wpdb) || !method_exists($wpdb, 'get_var') || !class_exists('\\efbFunction')) return false;
 		$row = self::table_row();
@@ -267,6 +352,8 @@ class Setting_Secrets {
 			if ($back === null || self::needs_move($back)) return false;
 			foreach ($set as $k => $v) if (!isset($back[$k]) || self::open_value($back[$k], $k) !== $v) return false;
 		}
+		// U4: the older rows of the table (set_setting_Emsfb() writes only the newest one).
+		if (!self::migrate_older_rows()) return false;
 		foreach (self::OPTIONS as $o) {
 			$s = self::stored_option($o);
 			if (!is_string($s) || $s === '' || (self::plaintext_mode() ? !self::is_sealed($s) : self::is_sealed($s))) continue;
@@ -278,8 +365,103 @@ class Setting_Secrets {
 			self::$raw = false;
 			if (!$ok || get_option($o, '') !== $plain) return false;
 		}
-		if (self::plaintext_mode()) delete_option(self::FLAG); else update_option(self::FLAG, 1, true);
+		foreach (array_keys(self::NESTED) as $o) if (!self::migrate_nested($o)) return false;
+		if (self::plaintext_mode()) delete_option(self::FLAG); else update_option(self::FLAG, self::MOVE_VERSION, true);
 		return true;
+	}
+
+	/**
+	 * U4: each older row of the settings table with a secret in plain text (or, in plain-text mode, encrypted) is written
+	 * the same way as the newest one, then read back. A value that cannot be read is left as it is and the move is tried
+	 * again later. The values open to the same text; "Prepare to go back" writes them back in plain text.
+	 */
+	private static function migrate_older_rows() {
+		global $wpdb;
+		if (!method_exists($wpdb, 'get_results') || !method_exists($wpdb, 'update')) return true;
+		$t = $wpdb->prefix . 'emsfb_setting';
+		$suppress = method_exists($wpdb, 'suppress_errors') ? $wpdb->suppress_errors(true) : null;
+		$max = (int) $wpdb->get_var("SELECT MAX(id) FROM `{$t}`"); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the table name is built from $wpdb->prefix
+		$rows = $max > 0 ? $wpdb->get_results("SELECT id, setting FROM `{$t}` WHERE id < {$max} ORDER BY id ASC", 'ARRAY_A') : array(); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- an integer and the table name
+		if ($suppress !== null) $wpdb->suppress_errors($suppress);
+		$plain = self::plaintext_mode();
+		foreach ((array) $rows as $r) {
+			$raw = is_array($r) && isset($r['setting']) ? (string) $r['setting'] : '';
+			$d = function_exists('emsfb_json_decode_efb') ? emsfb_json_decode_efb($raw, true) : json_decode($raw, true);
+			if (!is_array($d) || !self::needs_move($d)) continue;
+			$want = array();
+			foreach (self::keys() as $k) {
+				if (!isset($d[$k]) || !is_string($d[$k]) || $d[$k] === '') continue;
+				if ($plain ? !self::is_sealed($d[$k]) : self::is_sealed($d[$k])) continue;
+				$want[$k] = self::open_value($d[$k], $k);
+				if ($want[$k] === '') return false;
+				$d[$k] = $plain ? $want[$k] : self::seal_value($want[$k], null, $k);
+			}
+			if (!$want) continue;
+			if ($wpdb->update($t, array('setting' => self::json($d)), array('id' => (int) $r['id'])) === false) return false;
+			$back = $wpdb->get_var('SELECT setting FROM `' . $t . '` WHERE id = ' . (int) $r['id']); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- an integer and the table name
+			$b = function_exists('emsfb_json_decode_efb') ? emsfb_json_decode_efb((string) $back, true) : json_decode((string) $back, true);
+			foreach ($want as $k => $v) if (!is_array($b) || !isset($b[$k]) || self::open_value($b[$k], $k) !== $v) return false;
+		}
+		return true;
+	}
+
+	/** U5: the secrets of an array option of NESTED, written encrypted (or in plain text), then read back. */
+	private static function migrate_nested($o) {
+		$s = self::stored_option($o);
+		$f = self::NESTED[$o];
+		if (!is_array($s) || empty($s['connections']) || !is_array($s['connections'])) return true;
+		$plain = self::plaintext_mode();
+		$want = array();
+		foreach ($s['connections'] as $id => $c) {
+			if (!is_array($c) || !isset($c[$f]) || !is_string($c[$f]) || $c[$f] === '') continue;
+			if ($plain ? !self::is_sealed($c[$f]) : self::is_sealed($c[$f])) continue;
+			$want[$id] = self::open_value($c[$f], $o);
+			if ($want[$id] === '') return false;
+			$s['connections'][$id][$f] = $plain ? $want[$id] : self::seal_value($want[$id], null, $o);
+		}
+		if (!$want) return true;
+		self::$raw = true;
+		$ok = update_option($o, $s);
+		self::$raw = false;
+		if (!$ok) return false;
+		$back = get_option($o, array());
+		foreach ($want as $id => $v) if (!isset($back['connections'][$id][$f]) || $back['connections'][$id][$f] !== $v) return false;
+		return true;
+	}
+
+	/* ---------------------------------------------------------------- the plan (U1, S24) */
+
+	/**
+	 * U1: a site that went back to a release without SEC-05 without "Prepare to go back" lost Pro there: the old release
+	 * read the encrypted activation code as another domain's (emsfb_pro 0, cause "domain") and the next update kept it so.
+	 * When the code opens and is valid for this domain (the same local check as efbFunction::is_efb_pro()), Pro is back
+	 * and the cause is cleared. Nothing else is changed; a code of another domain stays refused.
+	 * @return bool whether Pro was given back
+	 */
+	public static function restore_pro() {
+		if (!function_exists('get_option') || (string) get_option('emsfb_pro', '') !== '0') return false;
+		if (!class_exists('\\Emsfb\\Renewal_Reminder') || \Emsfb\Renewal_Reminder::lapse_cause() !== 'domain') return false;
+		$code = (string) get_option('emsfb_pro_activeCode', '');
+		if (strlen($code) < 5 || !function_exists('get_efbFunction')) return false;
+		$f = get_efbFunction();
+		if (!is_object($f) || !method_exists($f, 'code_valid_here_efb') || !$f->code_valid_here_efb($code)) return false;
+		update_option('emsfb_pro', 1);
+		\Emsfb\Renewal_Reminder::set_cause('');
+		if (method_exists($f, 'emsfb_pro_log')) $f->emsfb_pro_log('restore_pro: the activation code is valid for this domain again (after going back to an older release); Pro is back', 'pro_restored');
+		return true;
+	}
+
+	/**
+	 * S24: seconds of the grace period left while the activation code cannot be read (the site's security keys changed):
+	 * CODE_GRACE_DAYS from the time it was first found unreadable. 0 when it is over.
+	 */
+	public static function code_grace_left($now = null) {
+		$f = self::flags();
+		$since = array();
+		foreach (array('emsfb_pro_activeCode', 'activeCode') as $k) if (isset($f[$k]) && (int) $f[$k] > 0) $since[] = (int) $f[$k];
+		$now = $now === null ? time() : (int) $now;
+		$start = $since ? min($since) : $now;
+		return max(0, $start + self::CODE_GRACE_DAYS * 86400 - $now);
 	}
 
 	/** The settings table's last row, read from the table (never a cache), as an array; null when there is none. */
@@ -315,6 +497,51 @@ class Setting_Secrets {
 		if ($on) $f[$key] = time(); else unset($f[$key]);
 		if ($f) update_option(self::UNREADABLE, $f, true);
 		elseif (function_exists('delete_option')) delete_option(self::UNREADABLE);
+		if ($on && self::is_captcha_key($key)) self::mail_captcha_soft();
+	}
+
+	/** Review 2 S100: a CAPTCHA secret: one of the row's (CAPTCHA_KEYS) or an add-on provider's (captcha_<id>). */
+	public static function is_captcha_key($key) {
+		return in_array((string) $key, self::CAPTCHA_KEYS, true) || strpos((string) $key, 'captcha_') === 0;
+	}
+
+	/** S100: flag (or unflag) a key from outside (tests; an add-on provider's keys: captcha_<id>). */
+	public static function mark($key, $on) {
+		self::flag((string) $key, (bool) $on);
+	}
+
+	/**
+	 * S100: the add-on CAPTCHA providers' secrets (captcha_<id> of the settings row, read by Captcha\Registry::stored())
+	 * are checked here, at most once an hour (the CAPTCHA runtime layer stays as it is): one that cannot be read is
+	 * flagged (the notice, one e-mail), one readable again is unflagged.
+	 * @param bool $force check now (tests)
+	 */
+	public static function scan_captcha($force = false) {
+		if (!$force && (!function_exists('get_transient') || get_transient('efb_secrets_cp_scan'))) return;
+		if (function_exists('set_transient')) set_transient('efb_secrets_cp_scan', 1, 3600);
+		global $wpdb;
+		if (!is_object($wpdb) || !method_exists($wpdb, 'get_var')) return;
+		foreach (self::table_row() ?: array() as $k => $v) {
+			if (strpos((string) $k, 'captcha_') !== 0 || !is_array($v) || empty($v['secret']) || !is_array($v['secret'])) continue;
+			self::flag($k, (bool) array_filter($v['secret'], array(__CLASS__, 'unreadable_text')));
+		}
+	}
+
+	/**
+	 * S100: the first time a CAPTCHA key is found unreadable, one e-mail to the site's admin address (at most one a day):
+	 * the forms that use it get the soft check meanwhile, and the notice is only on some admin screens.
+	 */
+	private static function mail_captcha_soft() {
+		if (!function_exists('wp_mail') || !function_exists('get_transient') || get_transient('efb_secrets_captcha_mail')) return;
+		set_transient('efb_secrets_captcha_mail', 1, 86400);
+		$to = (string) get_option('admin_email', '');
+		if ($to === '') return;
+		/* translators: S100: subject of the e-mail sent when a CAPTCHA key cannot be read; %s is the site name */
+		$subject = sprintf(__('[%s] Your forms\' CAPTCHA needs its keys again', 'easy-form-builder'), wp_specialchars_decode((string) get_option('blogname', ''), ENT_QUOTES));
+		/* translators: S100: body of the e-mail sent when a CAPTCHA key cannot be read */
+		$body = __('Easy Form Builder cannot read a CAPTCHA secret key it saved, because this site\'s security keys (the salts in wp-config.php) have changed. Until you enter the key again, forms that use this CAPTCHA are checked only by the hidden field and the minimum time.', 'easy-form-builder')
+			. "\n\n" . (function_exists('admin_url') ? admin_url('admin.php?page=Emsfb&state=setting&tab=captchas') : '');
+		wp_mail($to, $subject, $body);
 	}
 
 	/**
@@ -352,6 +579,14 @@ class Setting_Secrets {
 		foreach (self::CAPTCHA_KEYS as $k) {
 			if (isset($flags[$k]) || (isset($row[$k]) && self::unreadable_text($row[$k]))) { $set[$k] = ''; self::$clearing[$k] = true; }
 		}
+		// S100: an add-on provider's keys (captcha_<id>): its unreadable secrets go, its site key and settings stay.
+		foreach ($row as $k => $v) {
+			if (strpos((string) $k, 'captcha_') !== 0 || !is_array($v) || !isset($v['secret']) || !is_array($v['secret'])) continue;
+			$keep = array_filter($v['secret'], function ($e) { return !self::unreadable_text($e); });
+			if (count($keep) === count($v['secret']) && !isset($flags[$k])) continue;
+			$v['secret'] = $keep;
+			$set[$k] = $v;
+		}
 		$mail = isset($flags['email_key']) || (isset($row['email_key']) && self::unreadable_text($row['email_key']));
 		if ($mail) $set['email_key'] = function_exists('wp_generate_password') ? wp_generate_password(20, false) : bin2hex(random_bytes(10));
 		if (!$set) return 0;
@@ -380,9 +615,12 @@ class Setting_Secrets {
 		$l = array();
 		foreach ($keys as $k) {
 			if (in_array($k, array('secretKey', 'rciSecretKey', 'rc3SecretKey'), true)) $l['g'] = /* translators: SEC-05: an item of the list of keys the plugin cannot read */ __('the reCAPTCHA secret key', 'easy-form-builder');
-			elseif (in_array($k, self::CAPTCHA_KEYS, true)) $l['c'] = /* translators: SEC-05: an item of the list of keys the plugin cannot read (another CAPTCHA service's key kept in the settings) */ __('a CAPTCHA secret key', 'easy-form-builder');
+			elseif (self::is_captcha_key($k)) $l['c'] = /* translators: SEC-05: an item of the list of keys the plugin cannot read (another CAPTCHA service's key kept in the settings) */ __('a CAPTCHA secret key', 'easy-form-builder');
 			elseif ($k === 'activeCode' || $k === 'emsfb_pro_activeCode') $l['a'] = /* translators: SEC-05: an item of the list of keys the plugin cannot read */ __('the activation code', 'easy-form-builder');
 			elseif ($k === 'email_key' || $k === 'emsfb_email_key') $l['m'] = /* translators: SEC-05: an item of the list of keys the plugin cannot read; the key that signs the links in the plugin's e-mails */ __('the key of the links in e-mails', 'easy-form-builder');
+			elseif ($k === 'emsfb_telegram_bot_token') $l['t'] = /* translators: U5: an item of the list of keys the plugin cannot read */ __('the Telegram bot token', 'easy-form-builder');
+			elseif (isset(self::NESTED[$k])) $l['s'] = /* translators: U5: an item of the list of keys the plugin cannot read */ __('the Google Sheets key', 'easy-form-builder');
+			elseif (isset(self::GATEWAY_KEYS[$k])) $l['p'] = /* translators: U5: an item of the list of keys the plugin cannot read */ __('a payment key', 'easy-form-builder');
 		}
 		return array_values($l);
 	}
@@ -408,7 +646,7 @@ class Setting_Secrets {
 		if (!$keys) return;
 		$labels = self::labels($keys);
 		if (!$labels) return;
-		$captcha = (bool) array_intersect($keys, self::CAPTCHA_KEYS);
+		$captcha = (bool) array_filter($keys, array(__CLASS__, 'is_captcha_key'));
 		$code = (bool) array_intersect($keys, array('activeCode', 'emsfb_pro_activeCode'));
 		echo '<div class="notice notice-error efb" id="efb-secrets-unreadable" role="alert"><p dir="auto"><strong>'
 			/* translators: SEC-05: title of the notice shown when the plugin cannot decrypt keys it saved */
@@ -424,9 +662,16 @@ class Setting_Secrets {
 				. esc_html__('Until then, forms that use this CAPTCHA are checked only by the hidden field and the minimum time, not by the CAPTCHA.', 'easy-form-builder') . '</p>';
 		}
 		if ($code) {
-			echo '<p dir="auto">'
-				/* translators: SEC-05: the activation code cannot be read; the site keeps its plan */
-				. esc_html__('Your plan is kept meanwhile. Enter your activation code again so it can be checked.', 'easy-form-builder') . '</p>';
+			// Review 2 S24: the plan is kept for a grace period only; the days left are counted down here.
+			$left = self::code_grace_left();
+			$days = (int) ceil($left / 86400);
+			echo '<p dir="auto">' . ($left > 0
+				? esc_html(sprintf(
+					/* translators: S24: the activation code cannot be read; %s is a number of days */
+					_n('Your plan is kept for %s more day. Enter your activation code again so it can be checked.', 'Your plan is kept for %s more days. Enter your activation code again so it can be checked.', $days, 'easy-form-builder'),
+					number_format_i18n($days)))
+				/* translators: S24: the grace period is over; Pro is off until the activation code is entered again */
+				: esc_html__('Pro is off until you enter your activation code again. Your forms, entries and settings are all still here.', 'easy-form-builder')) . '</p>';
 		}
 		echo '<p dir="auto">'
 			/* translators: SEC-05: how to get the saved keys back without typing them again */
@@ -441,5 +686,112 @@ class Setting_Secrets {
 				. esc_html__('Remove the unreadable CAPTCHA keys', 'easy-form-builder') . '</button></form>';
 		}
 		echo '</p></div>';
+	}
+
+	/* ---------------------------------------------------------------- going back to an older release (U1) */
+
+	/** Whether this site keeps its secrets encrypted (so an older release could not read them). */
+	public static function at_rest() {
+		return function_exists('get_option') && (int) get_option(self::FLAG, 0) >= 1 && !self::plaintext_mode();
+	}
+
+	/** The confirmation page of "Prepare to go back" (admin-post.php?action=efb_secrets_back). */
+	public static function back_url() {
+		return function_exists('admin_url') ? admin_url('admin-post.php?action=efb_secrets_back') : '';
+	}
+
+	private static function back_text() {
+		/* translators: U1: the warning before an older Easy Form Builder is installed over this one */
+		return __('Before installing an older version, click "Prepare to go back". Easy Form Builder then keeps its keys (CAPTCHA, activation code, e-mail, Telegram, Google Sheets) in plain text, so the older version can read them and your Pro plan stays on.', 'easy-form-builder');
+	}
+
+	private static function back_button() {
+		/* translators: U1: button; writes the plugin's keys back in plain text before an older version is installed */
+		return __('Prepare to go back', 'easy-form-builder');
+	}
+
+	/** The Easy Form Builder version in an unpacked folder, else ''. */
+	private static function package_version($dir) {
+		if (class_exists('\\Emsfb\\Payments\\Legacy_Migration') && method_exists('\\Emsfb\\Payments\\Legacy_Migration', 'package_version')) return \Emsfb\Payments\Legacy_Migration::package_version($dir);
+		$main = rtrim((string) $dir, '/\\') . '/emsfb.php';
+		if ((string) $dir === '' || !is_readable($main)) return '';
+		$head = (string) file_get_contents($main, false, null, 0, 8192); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- the plugin header of a local folder
+		if (!preg_match('/^[ \t\/*#@]*Plugin Name:\s*Easy Form Builder\s*$/mi', $head)) return '';
+		return preg_match('/^[ \t\/*#@]*Version:\s*([0-9][0-9.]*)/mi', $head, $m) ? $m[1] : '';
+	}
+
+	private static function is_older($new) {
+		$cur = defined('EMSFB_PLUGIN_VERSION') ? (string) EMSFB_PLUGIN_VERSION : '';
+		return is_string($new) && $new !== '' && $cur !== '' && version_compare($new, $cur, '<');
+	}
+
+	/** upgrader_source_selection: an older version over this one while the keys are encrypted → a warning (nothing blocked). */
+	public static function downgrade_feedback($source, $remote = '', $upgrader = null, $extra = array()) {
+		if (is_string($source) && self::at_rest() && self::is_older(self::package_version($source)) && is_object($upgrader) && isset($upgrader->skin) && method_exists($upgrader->skin, 'feedback')) {
+			$upgrader->skin->feedback(esc_html(self::back_text() . ' ' . self::back_url()));
+		}
+		return $source;
+	}
+
+	/** The Upload screen's version comparison: the same warning and the button, before the owner chooses. */
+	public static function downgrade_compare($table, $current = array(), $new = array()) {
+		if (!self::at_rest() || stripos((string) ($current['Name'] ?? ''), 'Easy Form Builder') === false || !self::is_older((string) ($new['Version'] ?? ''))) return $table;
+		return $table . '<div class="notice notice-warning inline efb-secrets-downgrade-warn"><p dir="auto">' . esc_html(self::back_text()) . '</p><p><a class="button button-primary" style="min-height:44px;display:inline-flex;align-items:center" href="' . esc_url(self::back_url()) . '">' . esc_html(self::back_button()) . '</a></p></div>';
+	}
+
+	/**
+	 * "Prepare to go back": GET shows what it does and asks to confirm; the confirmed POST (nonce) keeps the keys in plain
+	 * text (as EFB_SECRETS_PLAINTEXT) and writes them back now. Nothing else is changed.
+	 */
+	public static function back_action() {
+		if (!current_user_can('manage_options')) wp_die(esc_html__('Sorry, you are not allowed to do that.', 'easy-form-builder'), 403);
+		$plugins = admin_url('plugins.php');
+		if (strtoupper(isset($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) : 'GET') !== 'POST') {
+			$html = '<h1 dir="auto">' . esc_html(self::back_button()) . '</h1><p dir="auto">' . esc_html(self::back_text()) . '</p><p dir="auto">'
+				/* translators: U1: the confirmation page of "Prepare to go back" */
+				. esc_html__('If you stay on this version instead, encrypt the keys again from the notice on the Plugins screen.', 'easy-form-builder') . '</p>'
+				. '<form method="post" action="' . esc_url(self::back_url()) . '" style="display:flex;flex-wrap:wrap;gap:8px">' . wp_nonce_field('efb_secrets_back', '_wpnonce', true, false)
+				. '<button type="submit" class="button button-primary" style="min-height:44px">' . esc_html(self::back_button()) . '</button>'
+				. '<a class="button" style="min-height:44px;display:inline-flex;align-items:center" href="' . esc_url($plugins) . '">' . esc_html__('Cancel', 'easy-form-builder') . '</a></form>';
+			wp_die($html, esc_html(self::back_button()), array('response' => 200)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above
+		}
+		check_admin_referer('efb_secrets_back');
+		update_option(self::BACK, time(), true);
+		$ok = self::migrate();
+		wp_safe_redirect(add_query_arg('efb_secrets_back', $ok ? 1 : 0, $plugins));
+		exit;
+	}
+
+	/** "Encrypt the keys again": the admin stays on this version; the next request encrypts them. */
+	public static function resume_action() {
+		if (!current_user_can('manage_options')) wp_die(esc_html__('Sorry, you are not allowed to do that.', 'easy-form-builder'), 403);
+		check_admin_referer('efb_secrets_resume');
+		delete_option(self::BACK);
+		delete_option(self::FLAG);
+		$ok = self::migrate();
+		$back = wp_get_referer();
+		wp_safe_redirect(add_query_arg('efb_secrets_resumed', $ok ? 1 : 0, $back ? $back : admin_url('plugins.php')));
+		exit;
+	}
+
+	/** While prepared to go back (not by the constant): a notice on the Plugins screen and the plugin's screens. */
+	public static function back_notice() {
+		if (!function_exists('current_user_can') || !current_user_can('manage_options') || !self::notice_screen()) return;
+		if (isset($_GET['efb_secrets_resumed'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the result of the notice's own action, shown once
+			echo '<div class="notice notice-success is-dismissible efb"><p dir="auto">'
+				/* translators: U1: after "Encrypt the keys again" */
+				. esc_html__('Easy Form Builder keeps its keys encrypted again.', 'easy-form-builder') . '</p></div>';
+		}
+		if ((int) get_option(self::BACK, 0) <= 0) return;
+		echo '<div class="notice notice-warning efb" id="efb-secrets-back"><p dir="auto"><strong>'
+			/* translators: U1: the notice while the keys are kept in plain text for going back to an older version */
+			. esc_html__('Ready to go back to an older version', 'easy-form-builder') . '</strong></p><p dir="auto">'
+			/* translators: U1: the notice while the keys are kept in plain text for going back to an older version */
+			. esc_html__('Easy Form Builder keeps its keys in plain text, so an older version can read them. If you stay on this version, encrypt them again.', 'easy-form-builder')
+			. '</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin:0 0 8px"><input type="hidden" name="action" value="efb_secrets_resume">';
+		wp_nonce_field('efb_secrets_resume');
+		echo '<button type="submit" class="button button-primary" style="min-height:44px">'
+			/* translators: U1: button; the admin stays on this version and the keys are encrypted again */
+			. esc_html__('Encrypt the keys again', 'easy-form-builder') . '</button></form></div>';
 	}
 }

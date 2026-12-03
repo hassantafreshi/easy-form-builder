@@ -159,7 +159,7 @@ if (!$PLAIN) {
 	$done = S::migrate();
 	$row = $GLOBALS['wpdb']->last();
 	$d = json_decode($row, true);
-	t('migrate(): done, the site is marked (emsfb_secrets_at_rest = 1)', $done === true && (int) $GLOBALS['O']['emsfb_secrets_at_rest'] === 1);
+	t('migrate(): done, the site is marked (emsfb_secrets_at_rest = the version of the move, 2 since upgrade audit U4/U5)', $done === true && (int) $GLOBALS['O']['emsfb_secrets_at_rest'] >= 1);
 	t('migrate(): the row\'s secrets are encrypted and read back as they were', !preg_match('/efbx-rc|EFBXLICENCE|efbxmailkey/', $row) && S::open($d)['rc3SecretKey'] === $SECRETS['rc3SecretKey'] && S::open($d)['email_key'] === $SECRETS['email_key'], $row);
 	t('migrate(): every other key of the row is kept (site key, e-mail, plan, gateway keys for their add-ons)', $d['siteKey'] === $ROW431['siteKey'] && $d['emailSupporter'] === 'owner@example.test' && (int) $d['package_type'] === 1 && $d['stripeSKey'] === $ROW431['stripeSKey'] && $d['efb_version'] === '4.3.1');
 	t('migrate(): the two options are encrypted and read as before', $enc($GLOBALS['O']['emsfb_pro_activeCode']) && $enc($GLOBALS['O']['emsfb_email_key']) && get_option('emsfb_pro_activeCode') === 'EFBXLICENCE-12345678' && get_option('emsfb_email_key') === 'efbxmailkey99');

@@ -46,7 +46,7 @@ t('seeded as 4.3.1 left it: the secrets in plain text in the row, the transient 
 $H->fresh_jar();
 $g = $H->http('GET', '/', null, array(), false);
 $st = $S('state', json_encode($M));
-t('after one request: the site is marked moved (emsfb_secrets_at_rest = 1)', $g['status'] === 200 && $st['mark'] === '1', array($g['status'], $st['mark']));
+t('after one request: the site is marked moved (emsfb_secrets_at_rest = 2, the version of the move)', $g['status'] === 200 && $st['mark'] === '2', array($g['status'], $st['mark']));
 $enc = true; $back = true; foreach ($st['keys'] as $k => $v) { $enc = $enc && $v['encrypted']; $back = $back && $v['reads_back']; }
 t('the reCAPTCHA secrets and the e-mail link key (row) and emsfb_email_key (option) are stored encrypted', $enc, $st['keys']);
 t('… and read back as they were (get_setting_Emsfb(), get_option())', $back, $st['keys']);
