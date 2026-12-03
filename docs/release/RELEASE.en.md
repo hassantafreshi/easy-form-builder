@@ -15,6 +15,14 @@ it is never built by hand and never committed.
 - The unit suite is green: `php tests/run-suite.php` (site tests under the e2e lock), and the e2e suite on a test site.
 - Everything for the release is committed: the build packs the commit, not the working tree.
 
+### Going back to an older release (encrypted secrets)
+
+Since phase 2 (SEC-05) the settings' secrets (reCAPTCHA secret keys, the activation code, the e-mail link key) are
+stored encrypted, and 4.3.2 or older reads them as they are stored. Before installing an older release, add
+`define('EFB_SECRETS_PLAINTEXT', true);` to wp-config.php and open any page of the site once: the secrets are written
+back in plain text and stay so while the constant is set. Remove the constant after updating again; the next page
+encrypts them.
+
 ## 2. Build
 
 ```bash

@@ -1990,6 +1990,8 @@ class Admin {
                 elseif ($stored_secret_efb !== '') $m[$secret_key_efb] = $stored_secret_efb;
             }
         }
+        /* SEC-05: the e-mail link key is the server's; the screen no longer gets it, so a stored key is kept. */
+        if (is_array($m) && is_object($ac) && isset($ac->email_key) && is_string($ac->email_key) && strlen($ac->email_key) > 5) $m['email_key'] = $ac->email_key;
         /* F12b-L: a CAPTCHA add-on's settings (captcha_<id>) are saved by its own screen only. This window never
          * receives them (redact_settings()); anything posted under such a key is dropped here, so set_setting_Emsfb()'s
          * wipe guard keeps the stored value instead of a stale or empty copy. */

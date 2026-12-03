@@ -12072,7 +12072,9 @@ public function addon_add_efb($value) {
         if (is_object($new_decoded)) {
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table_name is built from $wpdb->prefix
             $existing_raw = $wpdb->get_var("SELECT setting FROM `{$table_name}` ORDER BY id DESC LIMIT 1");
-            $existing = emsfb_json_decode_efb($existing_raw);
+            $existing = $existing_sealed = emsfb_json_decode_efb($existing_raw);
+            $secrets = class_exists('\Emsfb\Setting_Secrets');
+            if ($secrets) $existing = \Emsfb\Setting_Secrets::open($existing_sealed); // SEC-05: merged in plain text
             if (is_object($existing)) {
                 $base = class_exists('\Emsfb') && method_exists('\Emsfb', 'settings_base_efb') ? \Emsfb::settings_base_efb() : null;
                 $same = function ($a, $b) { return wp_json_encode($a) === wp_json_encode($b); };
@@ -12089,6 +12091,11 @@ public function addon_add_efb($value) {
                 if ($merged) {
                     $json = wp_json_encode($new_decoded, JSON_UNESCAPED_UNICODE);
                 }
+            }
+            // SEC-05: the secrets are stored encrypted (an unchanged one keeps its stored text).
+            if ($secrets) {
+                $sealed = \Emsfb\Setting_Secrets::seal($new_decoded, $existing_sealed, $sealed_changed);
+                if ($sealed_changed) $json = wp_json_encode($sealed, JSON_UNESCAPED_UNICODE);
             }
         }
 

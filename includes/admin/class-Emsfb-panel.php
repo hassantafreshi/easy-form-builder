@@ -289,7 +289,7 @@ class Panel_edit  {
 				'wp_lan'=>get_locale(),
 				'location'=>$location,
 				// F12b D4: secrets are write-only: never in a page (set / last four only).
-				'setting'=>class_exists('\\Emsfb\\Captcha\\Registry') ? \Emsfb\Captcha\Admin::redact_settings($ac) : $ac,
+				'setting'=>class_exists('\\Emsfb\\Setting_Secrets') ? \Emsfb\Setting_Secrets::page_copy($ac) : (class_exists('\\Emsfb\\Captcha\\Registry') ? \Emsfb\Captcha\Admin::redact_settings($ac) : $ac),
 				'v_efb'=>EMSFB_PLUGIN_VERSION,
 				'colors'=>$colors,
 				'sid'=>$sid,
@@ -414,7 +414,8 @@ class Panel_edit  {
 			if (!empty($stng) && isset($stng[0]->setting)) {
 				$decoded = \emsfb_json_decode_efb($stng[0]->setting);
 				if ($decoded !== null) {
-					// F12b D4: the settings screen gets every secret as {"set":true,"last4":…}, never its value.
+					// F12b D4: the settings screen gets every secret as {"set":true,"last4":…}, never its value (SEC-05: read in plain text first).
+					if (class_exists('\\Emsfb\\Setting_Secrets')) { $decoded = \Emsfb\Setting_Secrets::open($decoded); unset($decoded->email_key); } // the server keeps the e-mail link key
 					if (class_exists('\\Emsfb\\Captcha\\Registry')) $decoded = \Emsfb\Captcha\Admin::redact_settings($decoded);
 					$stng[0]->setting = json_encode($decoded, JSON_UNESCAPED_UNICODE);
 				} elseif (class_exists('\\Emsfb\\Captcha\\Registry')) {

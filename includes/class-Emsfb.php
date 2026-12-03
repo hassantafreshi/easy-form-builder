@@ -501,6 +501,8 @@ class Emsfb {
     public function includes(): void {
         // The JSON helpers are used by settings, forms, uploads and add-ons alike.
         $json_ok = function_exists('emsfb_json_decode_efb') || $this->require_plugin_file_efb('includes/json-efb.php');
+        // SEC-05 (phase 2): the settings' secrets are encrypted at rest; first, so the option filters are in place.
+        if ($this->require_plugin_file_efb('includes/class-Emsfb-setting-secrets.php')) \Emsfb\Setting_Secrets::register();
         $runtime_ok = $this->require_plugin_file_efb('includes/class-Emsfb-form-runtime.php');
         if ($runtime_ok) {
             \Emsfb\Form_Runtime::register();
@@ -1461,6 +1463,7 @@ class Emsfb {
         }
         if (self::$settings_base_raw_efb === null) return null;
         $d = function_exists('emsfb_json_decode_efb') ? emsfb_json_decode_efb(self::$settings_base_raw_efb) : json_decode(self::$settings_base_raw_efb);
+        if (is_object($d) && class_exists('\Emsfb\Setting_Secrets')) $d = \Emsfb\Setting_Secrets::open($d); // SEC-05: compared with what callers hand back
         return is_object($d) ? $d : null;
     }
 
@@ -1484,7 +1487,10 @@ class Emsfb {
             if (self::$settings_base_raw_efb === null && is_object($cached)) {
                 self::$settings_base_raw_efb = wp_json_encode($cached, JSON_UNESCAPED_UNICODE);
             }
-            $staticCache[$mode] = $cached;
+            // SEC-05: every cache holds the secrets encrypted; the caller gets them in plain text (memory only).
+            $sk = class_exists('\Emsfb\Setting_Secrets');
+            if ($sk) $cached = \Emsfb\Setting_Secrets::open($cached);
+            if (!$sk || \Emsfb\Setting_Secrets::key_ready()) $staticCache[$mode] = $cached;
             return $cached;
         }
 
@@ -1671,8 +1677,10 @@ class Emsfb {
                 break;
         }
 
-        $staticCache[$mode] = $result;
         wp_cache_set($cacheKey, $result, 'emsfb', 3600);
+        $sk = $mode !== 'pub' && class_exists('\Emsfb\Setting_Secrets');
+        if ($sk) $result = \Emsfb\Setting_Secrets::open($result);
+        if (!$sk || \Emsfb\Setting_Secrets::key_ready()) $staticCache[$mode] = $result; // a copy read before the key exists is not kept
 
         return $result;
     }

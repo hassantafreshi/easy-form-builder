@@ -2826,15 +2826,16 @@ public function check_nonce_permission_efb($request) {
 	private function get_submission_settings_efb(&$source) {
 		$source = 'object-cache';
 		$settings = wp_cache_get('emsfb_settings', 'emsfb');
+		$sb = class_exists('\Emsfb\Setting_Secrets');
 		if (!is_array($settings) || empty($settings)) {
 			$source = 'storage';
 			$decoded = get_setting_Emsfb('decoded');
 			$settings = (is_object($decoded) || is_array($decoded)) ? json_decode(wp_json_encode($decoded), true) : [];
 			$settings = is_array($settings) ? $settings : [];
 			if (!empty($settings)) {
-				wp_cache_set('emsfb_settings', $settings, 'emsfb', 3600);
+				wp_cache_set('emsfb_settings', $sb ? \Emsfb\Setting_Secrets::seal($settings) : $settings, 'emsfb', 3600); // SEC-05
 			}
-		}
+		} elseif ($sb) $settings = \Emsfb\Setting_Secrets::open($settings);
 		// Keep the submission gate and the mail template on the same snapshot.
 		$this->setting = json_decode(wp_json_encode($settings));
 		return $settings;

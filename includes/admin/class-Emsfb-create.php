@@ -312,7 +312,7 @@ class Create {
 			'privacy_url'=>function_exists('get_privacy_policy_url') ? get_privacy_policy_url() : '', // the terms field's default link (QA-2 note)
 			'location'=>$location,
 			'v_efb'=>EMSFB_PLUGIN_VERSION,
-			'setting'=>class_exists('\\Emsfb\\Captcha\\Registry') ? \Emsfb\Captcha\Admin::redact_settings($settings) : $settings,
+			'setting'=>class_exists('\\Emsfb\\Setting_Secrets') ? \Emsfb\Setting_Secrets::page_copy($settings) : (class_exists('\\Emsfb\\Captcha\\Registry') ? \Emsfb\Captcha\Admin::redact_settings($settings) : $settings),
 			'colors'=>$colors,
 			'zone_area'=>_Public::geo_base_url_efb(),
 			'plugins'=>$plugins,

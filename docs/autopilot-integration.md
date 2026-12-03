@@ -596,6 +596,11 @@ Events on `document`:
     requires_reload:true, new}`. `new` is kept for compatibility but without secrets
     (`Builder_Api::redact_settings()`). The error answers (`addon_plan_required`,
     `required_package`) are unchanged.
+  - `efb_var.setting` on the Create, Panel and Add-ons screens holds no secret (SEC-05, phase 2:
+    `Setting_Secrets::page_copy()`): CAPTCHA secret keys as `{"set":true}`, the activation code,
+    `email_key` and `payToken` as `"••••••"` when set (`""` when not). Read the plan from
+    `package_type`, never from `activeCode`. The secrets are stored encrypted (`enc:v1:`);
+    `get_setting_Emsfb()` gives PHP code their plain value.
   - Browser (`actionSendAddons_efb()`, `admin-efb.js`): patches `efb_var.addons`,
     `efb_var.setting` and `efb_var.capabilities` with `efb_var_patch_efb()`, then dispatches a
     **cancelable** `efb:addon-installed` with `detail {addon, addons, requires_reload}`. The page
