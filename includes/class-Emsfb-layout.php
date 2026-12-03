@@ -444,6 +444,24 @@ class Layout {
 		return array($kept, $out, $dropped);
 	}
 
+	/**
+	 * Review 2 S22: the hosts of "this site" for a PDF: home_url, site_url and the upload base URL
+	 * (wp_get_upload_dir()), plus the filter efb_pdf_hosts (a CDN host). The builder gets the same list
+	 * (efb_var.pdf_hosts, from localize_vars) and, with $builder, the host the media library gives a PDF today (an offloaded library).
+	 */
+	public static function pdf_hosts($builder = false) {
+		$urls = array(function_exists('home_url') ? home_url() : '', function_exists('site_url') ? site_url() : '');
+		if (function_exists('wp_get_upload_dir')) { $u = wp_get_upload_dir(); if (is_array($u) && !empty($u['baseurl'])) $urls[] = (string) $u['baseurl']; }
+		if ($builder && function_exists('get_posts') && function_exists('wp_get_attachment_url')) {
+			$last = get_posts(array('post_type' => 'attachment', 'post_mime_type' => 'application/pdf', 'post_status' => 'inherit', 'numberposts' => 1, 'fields' => 'ids', 'no_found_rows' => true));
+			if ($last) $urls[] = (string) wp_get_attachment_url((int) $last[0]);
+		}
+		$hosts = array();
+		foreach ($urls as $u) { $h = is_string($u) && $u !== '' ? wp_parse_url($u, PHP_URL_HOST) : ''; if (is_string($h) && $h !== '') $hosts[] = strtolower($h); }
+		if (function_exists('apply_filters')) $hosts = (array) apply_filters('efb_pdf_hosts', $hosts);
+		return array_values(array_unique(array_filter(array_map(function ($h) { return is_string($h) ? strtolower(trim($h)) : ''; }, $hosts), 'strlen')));
+	}
+
 	/** efb_admin_localize_vars: efb_var.roles = [{slug, name}] (translated names) for the builder's visibility control. */
 	public static function localize_vars($vars, $context = '') {
 		if (!is_array($vars)) return $vars;
@@ -452,6 +470,8 @@ class Layout {
 			foreach ((array) wp_roles()->get_names() as $slug => $name) $roles[] = array('slug' => (string) $slug, 'name' => function_exists('translate_user_role') ? translate_user_role($name) : (string) $name);
 		}
 		$vars['roles'] = $roles;
+		// Review 2 S22: the hosts a PDF of this site may come from (the same list as Formbuilder::pdf_src_efb()).
+		$vars['pdf_hosts'] = self::pdf_hosts(true);
 		return $vars;
 	}
 

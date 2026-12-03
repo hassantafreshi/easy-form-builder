@@ -2985,7 +2985,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	 * F10 phase 2 (§17.3): the PDF viewer, a display element with no answer (like heading). The browser's own viewer in
 	 * an <object> with a link inside it (a browser without a PDF viewer shows the link); under 576px wide only the
 	 * "Open the PDF" card (layout-efb.css), because phones do not show a PDF inside a page reliably. No pdf.js. The PDF
-	 * must be on this site (same host, .pdf); anything else draws no viewer. Twin: efbLayoutPdfMarkup()
+	 * must be on this site (its home, site or upload host, or an attachment WordPress resolves, .pdf); anything else draws
+	 * no viewer. Twin: efbLayoutPdfMarkup()
 	 * (layout-builder-efb.js), held byte for byte by tests/test-pdfview-render.php.
 	 */
 	public static function pdf_src_efb($src) {
@@ -2993,8 +2994,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$p = wp_parse_url($src);
 		if (!is_array($p) || empty($p['path']) || !preg_match('/\.pdf$/i', $p['path'])) return '';
 		if (!isset($p['host'])) return (strpos($src, '/') === 0 && strpos($src, '//') !== 0) ? $src : '';
-		$home = function_exists('home_url') ? wp_parse_url(home_url(), PHP_URL_HOST) : '';
-		return isset($p['scheme']) && in_array(strtolower($p['scheme']), array('http', 'https'), true) && is_string($home) && strtolower($p['host']) === strtolower($home) ? $src : '';
+		if (!isset($p['scheme']) || !in_array(strtolower($p['scheme']), array('http', 'https'), true)) return '';
+		$hosts = class_exists('\\Emsfb\\Layout') ? Layout::pdf_hosts() : array(strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST)));
+		if (in_array(strtolower($p['host']), $hosts, true)) return $src;
+		// Review 2 S22: media offloaded to a CDN or S3 (WP Offload Media and the like resolve their own addresses).
+		return function_exists('attachment_url_to_postid') && (int) attachment_url_to_postid($src) > 0 ? $src : '';
 	}
 
 	public function generate_pdfview_efb($vj, $formId) {

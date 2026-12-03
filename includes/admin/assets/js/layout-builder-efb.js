@@ -142,14 +142,27 @@
   /* ------------------------------------------------------------------ F10 phase 2: the PDF viewer */
 
   const PDF_HEIGHTS = ['300', '450', '600', '800'];
-  /** The PDF's address when it may be shown: on this site (same host, or a path), http(s), ending in .pdf (twin of Formbuilder::pdf_src_efb()). */
+  /** Hosts of PDFs picked from the media library in this session (an offloaded library answers with its CDN host). */
+  const pdfPicked = [];
+  /** The hosts of this site for a PDF: efb_var.pdf_hosts (Layout::pdf_hosts(): home, site, upload base, filter), this page's host, and picked ones. */
+  function pdfHosts() {
+    const out = [];
+    try { if (Array.isArray(root.efb_var && root.efb_var.pdf_hosts)) root.efb_var.pdf_hosts.forEach((x) => out.push(String(x).toLowerCase())); } catch (e) { /* no list */ }
+    if (root.location && root.location.hostname) out.push(String(root.location.hostname).toLowerCase());
+    return out.concat(pdfPicked);
+  }
+  /**
+   * The PDF's address when it may be shown: on this site (one of its hosts, or a path), http(s), ending in .pdf (twin of
+   * Formbuilder::pdf_src_efb(); review 2 S22: the upload base URL's host counts, and a PDF picked from the media library).
+   * host: one host or a list; none = pdfHosts().
+   */
   function efbLayoutPdfSrc(src, host) {
     if (typeof src !== 'string' || src === '' || /[\s"'<>]/.test(src)) return '';
     const m = /^(?:([a-zA-Z][a-zA-Z0-9+.-]*):)?(?:\/\/([^/?#:]*)(?::\d+)?)?([^?#]*)/.exec(src);
     if (!m || !/\.pdf$/i.test(m[3] || '')) return '';
     if (m[2] === undefined) return src.charAt(0) === '/' && src.slice(0, 2) !== '//' && !m[1] ? src : '';
-    const h = host !== undefined ? host : (root.location ? root.location.hostname : '');
-    return /^https?$/i.test(m[1] || '') && String(m[2]).toLowerCase() === String(h).toLowerCase() ? src : '';
+    const hs = (host === undefined ? pdfHosts() : [].concat(host)).map((x) => String(x).toLowerCase());
+    return /^https?$/i.test(m[1] || '') && hs.indexOf(String(m[2]).toLowerCase()) !== -1 ? src : '';
   }
   /** The viewer's markup: the twin of Formbuilder::generate_pdfview_efb(). inert (the canvas): the card, never the PDF itself. */
   function efbLayoutPdfMarkup(r, formId, inert, host) {
@@ -212,6 +225,8 @@
       const url = a && a.get('url');
       const el = document.getElementById('pdfSrcEl');
       if (!url || !el) return;
+      const ph = /^https?:\/\/([^/?#:]+)/i.exec(String(url));
+      if (ph && pdfPicked.indexOf(ph[1].toLowerCase()) === -1) pdfPicked.push(ph[1].toLowerCase());
       el.value = url;
       el.dispatchEvent(new Event('change', { bubbles: true }));
     });

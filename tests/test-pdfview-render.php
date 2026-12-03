@@ -8,6 +8,9 @@
  *     document"); no answer input; title and description escaped.
  *  2  Only a PDF of this site: same host (http / https) or a path; another host, javascript:, data:, a protocol-
  *     relative address, an address that is not .pdf or that holds a quote: no viewer ("No PDF chosen yet").
+ *     Review 2 S22: the site_url host, the upload base URL's host (wp_get_upload_dir()) and an attachment address
+ *     WordPress resolves (attachment_url_to_postid, an offloaded library) count as this site; the builder's twin
+ *     reads the same host list (efb_var.pdf_hosts) and accepts a PDF picked from the media library.
  *  3  Closing tags: a heading, a PDF viewer and a text field open and close the same number of <div>.
  *  4  The JS twin (efbLayoutPdfMarkup in layout-builder-efb.js) prints the same string; on the canvas (inert) it
  *     draws the card only (never loads the PDF) and its links are out of the tab order.
@@ -26,7 +29,12 @@ function t($name, $actual, $expected) {
 if (!function_exists('get_locale')) { function get_locale() { return 'en_US'; } }
 if (!function_exists('wp_parse_url')) { function wp_parse_url($u, $c = -1) { return parse_url($u, $c); } }
 if (!function_exists('home_url')) { function home_url($p = '') { return 'https://site.example' . $p; } }
+// Review 2 S22: the admin works on www., the uploads sit on a media host, an offload plugin resolves its S3 address.
+if (!function_exists('site_url')) { function site_url($p = '') { return 'https://www.site.example' . $p; } }
+if (!function_exists('wp_get_upload_dir')) { function wp_get_upload_dir() { return array('baseurl' => 'https://media.site.example/wp-content/uploads'); } }
+if (!function_exists('attachment_url_to_postid')) { function attachment_url_to_postid($u) { return $u === 'https://bucket.s3.example/2026/12/terms.pdf' ? 42 : 0; } }
 require __DIR__ . '/field-rules-render-lib.php';
+if (!class_exists('\\Emsfb\\Layout')) require_once __DIR__ . '/../includes/class-Emsfb-layout.php';
 $TX = array('tfnapca' => 'Not available', 'thisFeatureAvailableFreePlusPro' => 'Free Plus', 'updateUrbrowser' => 'Update your browser', 'nothingSelected' => 'Nothing selected');
 
 function efb_pdf_render(array $rows, $i, $fid = 7) {
@@ -61,6 +69,14 @@ $cases = array(
 $got = array();
 foreach ($cases as $u => $ok) $got[$u] = \Emsfb\Formbuilder::pdf_src_efb($u) !== '';
 t('2 only a PDF of this site (same host or a path, http / https, .pdf)', $got, $cases);
+$s22 = array('https://www.site.example/wp-content/uploads/t.pdf' => true, 'https://media.site.example/wp-content/uploads/2026/12/t.pdf' => true,
+	'https://bucket.s3.example/2026/12/terms.pdf' => true, 'https://bucket.s3.example/2026/12/other.pdf' => false, 'https://evil.example/wp-content/uploads/t.pdf' => false);
+$got = array();
+foreach ($s22 as $u => $ok) $got[$u] = \Emsfb\Formbuilder::pdf_src_efb($u) !== '';
+t('2 S22: the site_url host, the upload base host and a resolved attachment are this site; another host is not', $got, $s22);
+$node = 'global.window = global; global.document = { createElement: () => ({}) }; global.location = { hostname: "www.site.example" }; global.efb_var = { pdf_hosts: ' . json_encode(\Emsfb\Layout::pdf_hosts()) . ' }; require(' . json_encode(__DIR__ . '/../includes/admin/assets/js/layout-builder-efb.js') . ');'
+	. ' console.log(JSON.stringify(["https://media.site.example/u/t.pdf", "https://SITE.example/t.pdf", "https://www.site.example/t.pdf", "https://evil.example/t.pdf"].map((u) => efbLayoutPdfSrc(u) !== "")));';
+t('2 S22: the builder\'s twin reads the same hosts (efb_var.pdf_hosts)', json_decode((string) shell_exec('node -e ' . escapeshellarg($node)), true), array(true, true, true, false));
 $h = efb_pdf_render(array($pdf('p4', array('src' => 'https://evil.example/x.pdf'))), 2);
 t('2 another site: no viewer, no link, "No PDF chosen yet"', array(strpos($h, '<object'), strpos($h, 'evil.example'), strpos($h, 'No PDF chosen yet.') !== false), array(false, false, true));
 
