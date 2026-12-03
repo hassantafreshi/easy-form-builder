@@ -51,6 +51,16 @@ class Emsfb {
 
     }
 
+    /**
+     * Upgrade audit U7: the Persian and Arabic date picker add-ons each print their own copy of jQuery (1.10.1, 3.4.1),
+     * which replaces the page's jQuery; with both on one page the second copy drops the first picker ("persianDatepicker
+     * is not a function") and every other script loses WordPress's jQuery. Those copies are not printed: both pickers
+     * attach to WordPress's jQuery (their scripts already depend on it). Works with the add-ons already installed.
+     */
+    public static function datepicker_jquery_tag_efb($tag, $handle) {
+        return ($handle === 'persiandatapicker-jq-efb' || $handle === 'hijri-query3-4-1-jq-efb') ? '' : $tag;
+    }
+
     /** Whether this WordPress (or $version) is at least MIN_WP_VERSION_EFB. */
     public static function wp_version_supported_efb($version = null): bool {
         if ($version === null) {
@@ -137,6 +147,7 @@ class Emsfb {
             [$this, 'plugin_deactivation_cleanup_efb']
         );
 
+        add_filter('script_loader_tag', [__CLASS__, 'datepicker_jquery_tag_efb'], 10, 2);
         add_action('activated_plugin', [$this, 'handle_new_plugin_activation_efb'], 10, 2);
         add_action('deactivated_plugin', [$this, 'handle_plugin_deactivation_efb'], 10, 1);
         /* deactivate_plugins() fires deactivated_plugin inside its loop and only
