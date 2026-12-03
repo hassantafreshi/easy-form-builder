@@ -261,9 +261,13 @@ class Coupons {
 		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM `{$t}` WHERE gateway = 'coupon' AND event_key = %s", hash( 'sha256', 'coupon|' . $step . '|' . (int) $p['id'] ) ) );
 	}
 
-	/** efb_payment_status_changed: hold → use / release; refunded → use given back. */
+	/**
+	 * efb_payment_status_changed: hold → use / release; refunded → use given back. P2 review 2 S3: a subscription's first
+	 * payment (kind subscription) holds the code like a one-time payment, so it is counted the same way; a renewal
+	 * that repeats the discount (coupon on every payment) never held one and is not counted again.
+	 */
 	public static function on_status( $p, $from = '', $to = '', $source = '' ) {
-		if ( ! is_array( $p ) || empty( $p['coupon_code'] ) || empty( $p['id'] ) || ( $p['kind'] ?? 'one_time' ) !== 'one_time' ) return;
+		if ( ! is_array( $p ) || empty( $p['coupon_code'] ) || empty( $p['id'] ) || ! in_array( $p['kind'] ?? 'one_time', array( 'one_time', 'subscription' ), true ) ) return;
 		$c = self::find( $p['coupon_code'] );
 		if ( ! $c ) return;
 		if ( $to === 'paid' ) {

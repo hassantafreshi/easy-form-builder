@@ -170,6 +170,8 @@ Idempotency-Key: <emsfb_pmt_rfd_.idem_key>
 3. پس از `paid` و mandate معتبر: `POST /v2/customers/{cst}/subscriptions` با `amount`، `interval` از `paymentmethod` (`day`→`"1 day"`، `week`→`"1 week"`، `month`→`"1 month"`، `year`→`"12 months"`)، `times` از `pay_recur_count` (۰ → حذف)، `startDate` (امروز + یک دوره، یا + `pay_trial_days`)، `webhookUrl` همان آدرس.
 4. پرداخت‌های بعدی با `subscriptionId` → ردیف `renewal`؛ لغو با `DELETE /v2/customers/{cst}/subscriptions/{sub}`.
 - Wero دوره‌ای نیست؛ اگر فرم دوره‌ای است، `wero` از `methods` حذف می‌شود (`GET /v2/methods?sequenceType=first`).
+- P2 review 2 (S12، نسخهٔ ۱٫۲٫۱): `methods_for()` با `ctx['recurring']` فقط `MANDATE_METHODS` را به بازدیدکننده نشان می‌دهد و با `zero_first` (آزمایشی بی هزینهٔ راه‌اندازی) فقط `ZERO_METHODS` (کارت، PayPal)؛ فرم یک‌باره همهٔ روش‌ها.
+- P2 review 2 (S10): خطای موقت `POST …/subscriptions` (۵xx، ۴۲۹، شبکه) اشتراک را ناموفق نمی‌کند؛ هسته تا ۶ بار دوباره امتحان می‌کند (PAY00 §۲۶.۱۱).
 
 ## ۸. بررسی webhook (طرح کد)
 

@@ -13,7 +13,11 @@
  *  d  a canceled subscription at the provider (its own webhook) → canceled;
  *  e  P24 access_id on a locked payment form: the entry stored before payment holds access_id and access_name;
  *  f  axe: no serious or critical issue on the summary and the admin subscription box; screenshots fa_IR 375, ar 375,
- *     en 1280 (pay-b-*.png).
+ *     en 1280 (pay-b-*.png);
+ *  g  P2 review 2: a gateway that cannot end a subscription by itself (count "efb") hides "Number of payments" and says
+ *     why (S9); 4.3.2 forms with a leftover repeat setting keep charging once, the owner's notice lists them with
+ *     "Make it a subscription" (one click) and "Keep one-time payments" (S4); a subscription that could not be started
+ *     yet shows "trying again" with the next try (S10); en 1280, fa_IR 375, ar 375 (pay-b-r2-*.png).
  */
 'use strict';
 const path = require('path');
@@ -185,6 +189,53 @@ module.exports = function (S) {
       await sp.screenshot({ path: SHOT(`pay-b-manage-${loc}-${w}`), fullPage: true });
     }
     ctl('locale', '');
+
+    /* g: P2 review 2 (S9 builder note, S4 leftover notice, S10 start retry) */
+    const LA = pb('form', 'month', '', 'Gym membership 4.3.2');
+    const LB = pb('form', 'week', '', 'Yoga class 4.3.2');
+    const lo = pb('leftover', String(LA.form_id), String(LB.form_id));
+    const ra = pb('row0', String(LA.form_id));
+    R.check('pay-b/g: S4: both 4.3.2 forms keep charging once (paymentmethod charge, the old value kept, a backup)', lo.changed.length >= 2 && ra.row0.paymentmethod === 'charge' && ra.row0.pay_recur_was === 'month' && ra.backup, { lo: lo.changed, r: ra });
+    pb('recur-opts', JSON.stringify({ count: 'efb' }));
+    const FC = pb('form', 'month', '', 'P2 count efb e2e');
+    await builderPanel(admin, Number(FC.form_id));
+    const pg = await admin.evaluate(() => ({ count: !!document.getElementById('efbPfRecurCountEl'), note: Array.from(document.querySelectorAll('#efbPfSecRecur [role="note"]')).map((n) => n.textContent).join(' | ') }));
+    R.check('pay-b/g: count "efb": no "Number of payments" box, a plain note says the subscription runs until canceled (S9)', !pg.count && /cannot end a subscription by itself/.test(pg.note), pg);
+    for (const [loc, w] of [['en_US', 1280], ['fa_IR', 375], ['ar', 375]]) {
+      if (loc !== 'en_US') { ctl('locale', loc); await admin.setViewportSize({ width: w, height: 812 }); await builderPanel(admin, Number(FC.form_id)); }
+      await admin.evaluate(() => { const n = document.querySelector('#efbPfSecRecur [role="note"]'); if (n) n.scrollIntoView({ block: 'center' }); });
+      await sleep(300);
+      await admin.screenshot({ path: SHOT(`pay-b-r2-count-note-${loc}-${w}`), fullPage: false });
+    }
+    ctl('locale', '');
+    await admin.setViewportSize({ width: 1280, height: 900 });
+    pb('recur-opts', '-');
+    const retry = pb('start-retry', String(paid.id));
+    const shots = [['en_US', 1280], ['fa_IR', 375], ['ar', 375]];
+    for (const [loc, w] of shots) {
+      ctl('locale', loc === 'en_US' ? '' : loc);
+      await admin.setViewportSize({ width: w, height: w < 500 ? 812 : 900 });
+      await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb_payments', { waitUntil: 'load' });
+      const n = await admin.evaluate(() => { const b = document.querySelector('.efb-pay-recur-left'); return b ? { text: b.textContent.replace(/\s+/g, ' '), forms: b.querySelectorAll('input[name="form"]').length, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, h: Array.from(b.querySelectorAll('button.button')).map((x) => x.getBoundingClientRect().height) } : null; });
+      R.check(`pay-b/g: ${loc} ${w}px: the Payments screen lists the forms that still charge once, each with "Make it a subscription", no sideways scroll`, n && n.forms >= 2 && /still charge once/.test(n.text) && n.sw <= n.cw + 1 && n.h.every((x) => x >= (w < 500 ? 44 : 30)), n);
+      if (loc === 'en_US') { const v = await axe(admin, '.efb-pay-recur-left'); R.check('pay-b/g: axe: no serious or critical issue on the notice', v.length === 0, v); }
+      await admin.screenshot({ path: SHOT(`pay-b-r2-leftover-${loc}-${w}`), fullPage: true });
+      await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb_payments&payment=' + retry.id, { waitUntil: 'load' });
+      const sb = await admin.evaluate(() => { const b = document.querySelector('.efb-pay-sub'); return b ? { text: b.textContent.replace(/\s+/g, ' '), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth } : null; });
+      R.check(`pay-b/g: ${loc} ${w}px: a subscription not started yet says the provider could not be reached and when EFB tries again (S10)`, sb && /could not be reached/.test(sb.text) && /try 3 of 6/.test(sb.text) && sb.sw <= sb.cw + 1, sb);
+      await admin.screenshot({ path: SHOT(`pay-b-r2-start-retry-${loc}-${w}`), fullPage: true });
+    }
+    ctl('locale', '');
+    await admin.setViewportSize({ width: 1280, height: 900 });
+    await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb_payments', { waitUntil: 'load' });
+    await Promise.all([admin.waitForNavigation({ timeout: 15000 }).catch(() => null), admin.click(`.efb-pay-recur-left input[name="form"][value="${LA.form_id}"] ~ button`)]);
+    const okmsg = await admin.evaluate(() => Array.from(document.querySelectorAll('.notice-success')).map((n) => n.textContent).join(' '));
+    const rb = pb('row0', String(LA.form_id));
+    R.check('pay-b/g: "Make it a subscription": the form is monthly again and the owner is told', rb.row0.paymentmethod === 'month' && !('pay_recur_was' in rb.row0) && /is a subscription now/.test(okmsg), { row0: rb.row0.paymentmethod, okmsg });
+    await Promise.all([admin.waitForNavigation({ timeout: 15000 }).catch(() => null), admin.click('.efb-pay-recur-keep button')]);
+    const gone = await admin.evaluate(() => !document.querySelector('.efb-pay-recur-left'));
+    const rbb = pb('row0', String(LB.form_id));
+    R.check('pay-b/g: "Keep one-time payments": the notice is gone, the other form still charges once', gone && rbb.row0.paymentmethod === 'charge', { gone, pm: rbb.row0.paymentmethod });
 
     /* e: access_id on a locked payment form (P24) */
     ctl('f11-mu');

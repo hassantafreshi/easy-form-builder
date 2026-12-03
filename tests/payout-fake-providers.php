@@ -80,7 +80,9 @@ class Efb_Test_Payout_Fake {
 			$c['customer'] = self::id( 'cus_', 14 );
 			$s['stripe_sub'][ $sid ] = array( 'id' => $sid, 'livemode' => $c['livemode'], 'status' => $trial > 0 ? 'trialing' : 'active', 'customer' => $c['customer'], 'metadata' => (array) ( $rq['subscription_data']['metadata'] ?? array() ),
 				'interval' => $c['interval'], 'renewal' => $c['renewal'], 'currency' => $c['currency'], 'trial_end' => $trial > 0 ? $now + $trial * 86400 : null,
-				'current_period_end' => $now + ( $trial > 0 ? $trial * 86400 : self::period( $c['interval'] ) ), 'cancel_at_period_end' => false, 'canceled_at' => null, 'ended_at' => null );
+				'current_period_end' => $trial > 0 ? $now + $trial * 86400 : self::period_end( $now, $c['interval'], 1 ), 'cancel_at_period_end' => false, 'canceled_at' => null, 'ended_at' => null,
+				// P2 review 2 S9: the first paid period's start (the trial's end with a trial), Stripe's billing_cycle_anchor.
+				'billing_cycle_anchor' => $trial > 0 ? $now + $trial * 86400 : $now, 'periods' => $trial > 0 ? 0 : 1, 'cancel_at' => null );
 			self::save( $s );
 			self::stripe_invoice( $sid, 'paid', $c['amount'], 'subscription_create' );
 			$s = self::state();
@@ -95,9 +97,18 @@ class Efb_Test_Payout_Fake {
 		$s = self::state();
 		if ( ! isset( $s['stripe_sub'][ $sid ] ) || $s['stripe_sub'][ $sid ]['status'] === 'canceled' ) return '';
 		$sub = $s['stripe_sub'][ $sid ];
+		// P2 review 2 S9: like Stripe, a subscription whose cancel_at has come is canceled instead of charged again.
+		if ( ! empty( $sub['cancel_at'] ) && (int) $sub['cancel_at'] <= (int) $sub['current_period_end'] ) {
+			$s['stripe_sub'][ $sid ] = array_merge( $sub, array( 'status' => 'canceled', 'canceled_at' => (int) $sub['cancel_at'], 'ended_at' => (int) $sub['cancel_at'] ) );
+			self::save( $s );
+			return '';
+		}
 		$sub['status'] = $status === 'paid' ? 'active' : 'past_due';
 		$sub['trial_end'] = $status === 'paid' ? null : $sub['trial_end'];
-		if ( $status === 'paid' ) $sub['current_period_end'] = max( time(), (int) $sub['current_period_end'] ) + self::period( $sub['interval'] );
+		if ( $status === 'paid' ) {
+			$sub['periods'] = (int) ( $sub['periods'] ?? 0 ) + 1;
+			$sub['current_period_end'] = isset( $sub['billing_cycle_anchor'] ) ? self::period_end( (int) $sub['billing_cycle_anchor'], $sub['interval'], $sub['periods'] ) : max( time(), (int) $sub['current_period_end'] ) + self::period( $sub['interval'] );
+		}
 		$s['stripe_sub'][ $sid ] = $sub;
 		self::save( $s );
 		return self::stripe_invoice( $sid, $status, (int) $sub['renewal'], 'subscription_cycle' );
@@ -121,6 +132,12 @@ class Efb_Test_Payout_Fake {
 			'amount_due' => $amount, 'amount_paid' => $status === 'paid' ? $amount : 0, 'currency' => $sub['currency'], 'paid_at' => $status === 'paid' ? time() : null, 'charge' => $amount > 0 ? self::id( 'ch_', 24 ) : null, 'refunded' => 0, 'n' => count( $s['stripe_inv'] ) );
 		self::save( $s );
 		return $iid;
+	}
+
+	/** Calendar periods as Stripe bills them (the add-on's own rule when it is loaded). */
+	private static function period_end( $anchor, $iv, $n ) {
+		if ( class_exists( '\\Emsfb\\Payments\\Stripe_Checkout_Gateway' ) && method_exists( '\\Emsfb\\Payments\\Stripe_Checkout_Gateway', 'period_end' ) ) return \Emsfb\Payments\Stripe_Checkout_Gateway::period_end( $anchor, $iv, $n );
+		return (int) $anchor + (int) $n * self::period( $iv );
 	}
 
 	private static function period( $iv ) {
@@ -226,7 +243,15 @@ class Efb_Test_Payout_Fake {
 				$sub = array_merge( $sub, array( 'status' => 'canceled', 'canceled_at' => time(), 'ended_at' => time() ) );
 			} elseif ( $method === 'POST' ) {
 				parse_str( $raw, $p );
-				if ( isset( $p['cancel_at_period_end'] ) ) $sub['cancel_at_period_end'] = $p['cancel_at_period_end'] === 'true';
+				if ( isset( $p['cancel_at_period_end'] ) ) {
+					$sub['cancel_at_period_end'] = $p['cancel_at_period_end'] === 'true';
+					$sub['cancel_at'] = $sub['cancel_at_period_end'] ? $sub['current_period_end'] : null; // Stripe: the end moves to the period's end, or goes
+				}
+				if ( isset( $p['cancel_at'] ) ) {
+					if ( ! empty( $s['refuse_cancel_at'] ) ) return self::answer( 503, array( 'error' => array( 'message' => 'Service unavailable (fake)' ) ) );
+					$sub['cancel_at'] = $p['cancel_at'] === '' ? null : (int) $p['cancel_at'];
+					$sub['cancel_at_period_end'] = false;
+				}
 			}
 			$s['stripe_sub'][ $m[1] ] = $sub;
 			self::save( $s );
@@ -307,7 +332,8 @@ class Efb_Test_Payout_Fake {
 
 	private static function stripe_subscription( array $sub ) {
 		return array( 'id' => $sub['id'], 'object' => 'subscription', 'livemode' => $sub['livemode'], 'status' => $sub['status'], 'customer' => $sub['customer'], 'metadata' => $sub['metadata'],
-			'current_period_end' => $sub['current_period_end'], 'trial_end' => $sub['trial_end'], 'cancel_at_period_end' => $sub['cancel_at_period_end'], 'canceled_at' => $sub['canceled_at'], 'ended_at' => $sub['ended_at'],
+			'current_period_end' => $sub['current_period_end'], 'trial_end' => $sub['trial_end'], 'cancel_at_period_end' => $sub['cancel_at_period_end'],
+			'billing_cycle_anchor' => $sub['billing_cycle_anchor'] ?? null, 'cancel_at' => $sub['cancel_at'] ?? null, 'canceled_at' => $sub['canceled_at'], 'ended_at' => $sub['ended_at'],
 			'items' => array( 'data' => array( array( 'price' => array( 'unit_amount' => $sub['renewal'], 'currency' => $sub['currency'], 'recurring' => array( 'interval' => $sub['interval'], 'interval_count' => 1 ) ) ) ) ) );
 	}
 

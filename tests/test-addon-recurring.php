@@ -159,7 +159,7 @@ foreach ($G as $slug => $name) {
 	$o = Subscriptions::options($g, Settings::load($slug));
 	$t("$name 1 recurring native; day/week/month/year, trial, setup fee, every-payment coupon, a first payment of 0",
 		array($g->supports()['recurring'], $o['intervals'], $o['trial'], $o['setup_fee'], $o['coupon_every'], $o['zero_first']), array('native', array('day', 'week', 'month', 'year'), true, true, true, true));
-	$t("$name 1 count: " . ($slug === 'stripecheckout' ? 'EFB stops it' : 'the provider stops it') . '; portal ' . ($slug === 'stripecheckout' ? 'yes' : 'no'), array($o['count'], $o['portal']), array($slug === 'stripecheckout' ? 'efb' : 'native', $slug === 'stripecheckout'));
+	$t("$name 1 count: " . ($slug === 'stripecheckout' ? 'Stripe ends it on a date EFB sets (cancel_at)' : 'the provider stops it') . '; portal ' . ($slug === 'stripecheckout' ? 'yes' : 'no'), array($o['count'], $o['portal']), array($slug === 'stripecheckout' ? 'end_after' : 'native', $slug === 'stripecheckout'));
 }
 
 /* 2 matrix: browser = server = gateway --------------------------------------- */

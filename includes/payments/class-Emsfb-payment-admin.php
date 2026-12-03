@@ -45,6 +45,7 @@ class Admin {
 		if ( class_exists( '\\Emsfb\\Notices' ) ) {
 			// An add-on made for another framework version cannot load: its payments fail now (the one "error").
 			\Emsfb\Notices::add( 'payment_addon_version', array( 'render' => array( __CLASS__, 'version_notice' ), 'priority' => 95, 'severity' => 'error', 'screens' => 'admin' ) );
+			if ( class_exists( __NAMESPACE__ . '\\Recur_Leftover' ) ) \Emsfb\Notices::add( 'payment_recur_leftover', array( 'render' => array( __NAMESPACE__ . '\\Recur_Leftover', 'notice' ), 'priority' => 80, 'severity' => 'warning', 'screens' => 'efb' ) );
 			\Emsfb\Notices::add( 'payment_cron', array( 'render' => array( __CLASS__, 'cron_notice' ), 'priority' => 85, 'severity' => 'warning', 'screens' => 'efb' ) );
 		} else {
 			add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
@@ -138,6 +139,7 @@ class Admin {
 	public static function notices() {
 		self::version_notice();
 		self::cron_notice();
+		if ( class_exists( __NAMESPACE__ . '\\Recur_Leftover' ) ) Recur_Leftover::notice();
 	}
 
 	/** A payment add-on made for another version of the framework: it is not loaded, so its payments fail now. */
@@ -270,6 +272,7 @@ class Admin {
 			return;
 		}
 		self::readiness_summary();
+		if ( class_exists( __NAMESPACE__ . '\\Recur_Leftover' ) ) Recur_Leftover::notice( true ); // S4: on Payments always in view (not one of the rotating notices)
 		if ( $tab === 'gateways' ) self::gateways_tab();
 		elseif ( $id ) self::details( $id );
 		else self::list_tab();
@@ -721,6 +724,9 @@ class Admin {
 			return;
 		}
 		echo '<p>' . esc_html( Legacy_Migration::downgrade_text( count( $ids ) ) ) . '</p>';
+		// U2: subscription forms charge once in 4.3.2 and older (no recurring payments there).
+		$sub = method_exists( __NAMESPACE__ . '\\Legacy_Migration', 'recurring_text' ) ? Legacy_Migration::recurring_text( Legacy_Migration::subscription_ids() ) : '';
+		if ( $sub !== '' ) echo '<div class="notice notice-warning inline efb-notice"><p>' . esc_html( $sub ) . '</p></div>';
 		echo '<p class="description">' . esc_html__( 'Only the payment field changes; your later edits are kept.', 'easy-form-builder' ) . '</p><ul class="efb-pay-moved">';
 		$log = Legacy_Migration::log_all();
 		foreach ( $ids as $id ) {

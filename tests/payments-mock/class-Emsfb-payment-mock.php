@@ -194,7 +194,7 @@ class Mock_Gateway extends Gateway {
 	/* ---- P2-PAY-B: subscriptions ---- */
 
 	public function recurring_options( Settings $s ) {
-		$o = array( 'intervals' => array( 'day', 'week', 'month', 'year' ), 'trial' => true, 'setup_fee' => true, 'coupon_every' => true, 'zero_first' => true, 'count' => 'efb', 'max_count' => 0, 'portal' => false );
+		$o = array( 'intervals' => array( 'day', 'week', 'month', 'year' ), 'trial' => true, 'setup_fee' => true, 'coupon_every' => true, 'zero_first' => true, 'count' => 'end_after', 'max_count' => 0, 'portal' => false );
 		$x = get_option( 'efb_mock_recur_opts' );
 		return is_array( $x ) ? array_merge( $o, $x ) : $o;
 	}
@@ -212,7 +212,14 @@ class Mock_Gateway extends Gateway {
 				'currency' => (string) $c['amount']['currency'], 'paid_at' => isset( $c['paidAt'] ) ? strtotime( $c['paidAt'] ) : null, 'first' => ! empty( $c['first'] ) );
 		}
 		return Subscription_State::of( isset( $map[ $j['status'] ] ) ? $map[ $j['status'] ] : 'pending', array( 'next_at' => isset( $j['next_at'] ) ? (int) $j['next_at'] : null,
-			'canceled_at' => isset( $j['canceled_at'] ) ? (int) $j['canceled_at'] : null, 'cancel_at_period_end' => ! empty( $j['cancel_at_period_end'] ), 'charges' => $charges, 'customer_ref' => 'mcus_1' ) );
+			'canceled_at' => isset( $j['canceled_at'] ) ? (int) $j['canceled_at'] : null, 'cancel_at_period_end' => ! empty( $j['cancel_at_period_end'] ), 'charges' => $charges, 'customer_ref' => 'mcus_1',
+			'ends_at' => ! empty( $j['ends_at'] ) ? (int) $j['ends_at'] : null ) );
+	}
+
+	/** P2 review 2 S9: the provider ends the subscription by itself after $plan['count'] payments. */
+	public function end_after( Payment $p, Settings $s, array $plan ) {
+		$r = $this->request( 'POST', 'https://' . self::HOST . '/v1/subscriptions/' . rawurlencode( $p->gateway_sub_ref ) . '/end', array( 'headers' => $this->auth( $s, $p->mode ), 'body' => array( 'count' => (int) $plan['count'] ) ) );
+		return $r['ok'] ? Result::ok() : Result::fail( $r['error'] ?: 'bad_response' );
 	}
 
 	public function cancel_subscription( Payment $p, Settings $s, $at_period_end = false ) {
@@ -395,10 +402,15 @@ class Mock_Provider {
 			if ( isset( $all[ $sb['first_payment'] ] ) ) { $all[ $sb['first_payment'] ]['subscription'] = $id; self::save( $all ); }
 			return self::answer( 201, $sb );
 		}
-		if ( preg_match( '#^/v1/subscriptions/(msub_[a-f0-9]+)(/cancel)?$#', $path, $m ) ) {
+		if ( preg_match( '#^/v1/subscriptions/(msub_[a-f0-9]+)(/cancel|/end)?$#', $path, $m ) ) {
 			$subs = self::subs();
 			if ( ! isset( $subs[ $m[1] ] ) ) return self::answer( 404, array( 'error' => 'not_found' ) );
-			if ( $method === 'POST' && ! empty( $m[2] ) ) {
+			if ( $method === 'POST' && isset( $m[2] ) && $m[2] === '/end' ) {
+				if ( get_option( 'efb_mock_end_down' ) ) return self::answer( 503, array( 'error' => 'unavailable' ) );
+				$subs[ $m[1] ]['ends_at'] = Store::time() + max( 1, (int) ( $body['count'] ?? 1 ) ) * self::period( (string) ( $subs[ $m[1] ]['interval'] ?? 'month' ) );
+				$subs[ $m[1] ]['end_calls'] = (int) ( $subs[ $m[1] ]['end_calls'] ?? 0 ) + 1;
+				self::save_subs( $subs );
+			} elseif ( $method === 'POST' && ! empty( $m[2] ) ) {
 				if ( ! empty( $body['at_period_end'] ) ) $subs[ $m[1] ]['cancel_at_period_end'] = true;
 				else { $subs[ $m[1] ]['status'] = 'canceled'; $subs[ $m[1] ]['canceled_at'] = Store::time(); $subs[ $m[1] ]['next_at'] = null; }
 				self::save_subs( $subs );

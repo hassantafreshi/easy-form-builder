@@ -34,6 +34,7 @@ class Subscriptions {
 		if ( ! function_exists( 'add_action' ) ) return;
 		add_action( 'efb_payment_paid', array( __CLASS__, 'on_paid' ), 15, 2 );
 		add_action( 'emsfb_pmt_subs_sync', array( __CLASS__, 'daily' ) );
+		add_action( 'emsfb_pmt_subs_start', array( __CLASS__, 'retry_starts' ) );
 		add_action( 'emsfb_daily_maintenance', array( __CLASS__, 'daily' ) );
 	}
 
@@ -58,7 +59,7 @@ class Subscriptions {
 		if ( ! $iv ) return null;
 		$b = function ( $k ) use ( $o ) { return ! empty( $o[ $k ] ); };
 		return array( 'intervals' => $iv, 'trial' => $b( 'trial' ), 'setup_fee' => $b( 'setup_fee' ), 'coupon_every' => $b( 'coupon_every' ),
-			'zero_first' => $b( 'zero_first' ), 'count' => isset( $o['count'] ) && $o['count'] === 'native' ? 'native' : 'efb',
+			'zero_first' => $b( 'zero_first' ), 'count' => isset( $o['count'] ) && in_array( $o['count'], array( 'native', 'end_after' ), true ) ? $o['count'] : 'efb',
 			'max_count' => isset( $o['max_count'] ) ? max( 0, (int) $o['max_count'] ) : 0, 'portal' => $b( 'portal' ) );
 	}
 
@@ -77,7 +78,7 @@ class Subscriptions {
 		$n = is_string( $sp['next_json'] ?? null ) && $sp['next_json'] !== '' ? json_decode( $sp['next_json'], true ) : array();
 		$d = is_array( $n ) && isset( $n['sub'] ) && is_array( $n['sub'] ) ? $n['sub'] : array();
 		return $d + array( 'status' => 'pending', 'next_at' => null, 'canceled_at' => null, 'by' => '', 'ending' => '', 'customer_ref' => '',
-			'paid' => 0, 'failed' => 0, 'checked_at' => null, 'mailed' => array() );
+			'paid' => 0, 'failed' => 0, 'checked_at' => null, 'mailed' => array(), 'ends_at' => null, 'start_tries' => 0, 'start_retry_at' => null, 'start_error' => '' );
 	}
 
 	private static function save( array $sp, array $d ) {
@@ -85,6 +86,7 @@ class Subscriptions {
 		$n = $cur && is_string( $cur['next_json'] ) && $cur['next_json'] !== '' ? json_decode( $cur['next_json'], true ) : array();
 		$n = is_array( $n ) ? $n : array();
 		$n['sub'] = $d;
+		$n['sub_closed'] = in_array( isset( $d['status'] ) ? $d['status'] : '', self::OPEN, true ) ? 0 : 1; // S2: due() leaves closed ones out
 		Store::update( $sp['id'], array( 'next_json' => wp_json_encode_efb_pay( $n ) ) );
 	}
 
@@ -120,19 +122,60 @@ class Subscriptions {
 		return array_values( array_filter( array_map( function ( $r ) { return Store::get( (int) $r['id'] ); }, $rows ) ) );
 	}
 
+	/**
+	 * P2 review 2 S1: the renewals EFB has recorded as paid (paid, partly or fully refunded later), from its own rows:
+	 * a provider lists only its latest charges (Stripe: 24 invoices), so a count read from that list stops growing.
+	 */
+	public static function paid_count( $sub_id ) {
+		global $wpdb;
+		$t = Store::table( 'emsfb_pmt_' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` WHERE parent_id = %d AND kind = 'renewal' AND status IN ('paid','partially_refunded','refunded')", (int) $sub_id ) );
+	}
+
 	/** Subscriptions the daily check should read (open, not read for 20 hours), oldest check first. */
 	public static function due( $limit = 25 ) {
 		global $wpdb;
 		$t = Store::table( 'emsfb_pmt_' );
+		$out = array(); $mark = array();
+		// P2 review 2 S2: a closed subscription is never read again, so its old check time would always sort first and,
+		// after about 100 of them, fill the whole page. Closed ones carry a mark in next_json (set by save(); an older row
+		// is marked here the first time it is met) that the query leaves out, and the pages go on until $limit are found.
+		$closed = '%' . $wpdb->esc_like( '"sub_closed":1' ) . '%';
+		for ( $page = 0; $page < 20 && count( $out ) < $limit; $page++ ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id FROM `{$t}` WHERE kind = 'subscription' AND status IN ('paid','partially_refunded') AND gateway_sub_ref <> '' AND ( next_json IS NULL OR next_json NOT LIKE %s ) ORDER BY last_checked_at IS NOT NULL, last_checked_at ASC, id ASC LIMIT %d OFFSET %d", $closed, 100, $page * 100 ), ARRAY_A );
+			foreach ( $rows as $r ) {
+				$sp = Store::get( (int) $r['id'] );
+				if ( ! $sp ) continue;
+				$d = self::data( $sp );
+				if ( ! in_array( $d['status'], self::OPEN, true ) ) { $mark[] = array( $sp, $d ); continue; }
+				if ( $d['checked_at'] && (int) $d['checked_at'] > Store::time() - 20 * 3600 ) continue;
+				$out[] = $sp;
+				if ( count( $out ) >= $limit ) break;
+			}
+			if ( count( $rows ) < 100 ) break;
+		}
+		foreach ( $mark as $m ) self::save( $m[0], $m[1] ); // after the pages, so the OFFSET stays right
+		return $out;
+	}
+
+	/**
+	 * P2 review 2 S5/S10: paid first payments whose subscription could not be started yet (a temporary error of the
+	 * provider) and whose next try is due.
+	 */
+	public static function start_due( $limit = 10 ) {
+		global $wpdb;
+		$t = Store::table( 'emsfb_pmt_' );
+		$retry = '%' . $wpdb->esc_like( '"start_retry_at":' ) . '%';
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id FROM `{$t}` WHERE kind = 'subscription' AND status IN ('paid','partially_refunded') AND gateway_sub_ref <> '' ORDER BY last_checked_at IS NOT NULL, last_checked_at ASC, id ASC LIMIT %d", (int) $limit * 4 ), ARRAY_A );
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id FROM `{$t}` WHERE kind = 'subscription' AND status IN ('paid','partially_refunded') AND gateway_sub_ref = '' AND next_json LIKE %s ORDER BY id ASC LIMIT %d", $retry, 200 ), ARRAY_A );
 		$out = array();
 		foreach ( $rows as $r ) {
 			$sp = Store::get( (int) $r['id'] );
 			if ( ! $sp ) continue;
 			$d = self::data( $sp );
-			if ( ! in_array( $d['status'], self::OPEN, true ) ) continue;
-			if ( $d['checked_at'] && (int) $d['checked_at'] > Store::time() - 20 * 3600 ) continue;
+			if ( $d['status'] !== 'pending' || empty( $d['start_retry_at'] ) || (int) $d['start_retry_at'] > Store::time() ) continue;
 			$out[] = $sp;
 			if ( count( $out ) >= $limit ) break;
 		}
@@ -151,27 +194,80 @@ class Subscriptions {
 		if ( ! $gw ) return;
 		$s = Settings::load( $p['gateway'] );
 		$p = Store::get( $p['id'] );
-		if ( (string) $p['gateway_sub_ref'] === '' && method_exists( $gw, 'start_subscription' ) ) {
-			$plan = self::plan( $p );
-			$c = new Checkout_Context( array( 'webhook_url' => Service::webhook_url( $p['gateway'] ), 'locale' => (string) $p['locale'], 'payer_email' => (string) $p['payer_email'],
-				'metadata' => array( 'efb_uid' => $p['uid'], 'form_id' => (int) $p['form_id'], 'track' => $p['track'] ) ) );
-			$c->recurring = self::context_plan( $p, $plan );
-			try { $r = $gw->start_subscription( new Payment( $p ), $s, $c ); } catch ( \Throwable $e ) { $r = Result::fail( 'exception', Redactor::redact_string( $e->getMessage() ) ); }
-			if ( $r instanceof Result && $r->ok && (string) $r->sub_ref !== '' ) {
-				Store::update( $p['id'], array( 'gateway_sub_ref' => substr( (string) $r->sub_ref, 0, 100 ) ) );
-				Store::log_event( $p['id'], $p['gateway'], 'api', array( 'type' => 'subscription_started', 'note' => 'sub ' . $r->sub_ref ) );
-			} elseif ( $r instanceof Result && ! $r->unsupported ) {
-				$d = self::data( $p );
-				$d['status'] = 'failed';
-				self::save( $p, $d );
-				Store::log_event( $p['id'], $p['gateway'], 'api', array( 'type' => 'subscription_failed', 'note' => Redactor::redact_string( $r->error . ' ' . $r->message ) ) );
-				self::mail( 'start_failed', Store::get( $p['id'] ) );
-				self::update_entry( Store::get( $p['id'] ) );
-				return;
-			}
-			$p = Store::get( $p['id'] );
-		}
+		if ( (string) $p['gateway_sub_ref'] === '' && method_exists( $gw, 'start_subscription' ) && ! self::start( $gw, $s, $p, 'api' ) ) return;
+		$p = Store::get( $p['id'] );
 		if ( (string) $p['gateway_sub_ref'] !== '' ) self::sync( $p, 'api' );
+	}
+
+	/** Seconds before each new try to start a subscription after a temporary error (P2 review 2 S5/S10). */
+	const START_BACKOFF = array( 300, 3600, 6 * 3600, 24 * 3600, 48 * 3600 );
+
+	/** A provider error worth another try: unreachable, 5xx, 429 or an exception (the same rule as on_webhook()). */
+	public static function retryable( $error ) {
+		$error = (string) $error;
+		return strpos( $error, 'network' ) === 0 || (bool) preg_match( '/^http_(5\d\d|429)$/', $error ) || $error === 'exception' || $error === 'timeout';
+	}
+
+	/**
+	 * start_subscription() once. A temporary error keeps the subscription "Starting" and plans the next try (backoff,
+	 * START_BACKOFF; the daily check is the safety net); the owner sees it on the payment and the payer is told only
+	 * when every try failed or the provider refused. Safe to repeat: the gateways send an idempotency key.
+	 *
+	 * @return bool true when it started (or there was nothing to start)
+	 */
+	public static function start( Gateway $gw, Settings $s, array $p, $source ) {
+		$plan = self::plan( $p );
+		$c = new Checkout_Context( array( 'webhook_url' => Service::webhook_url( $p['gateway'] ), 'locale' => (string) $p['locale'], 'payer_email' => (string) $p['payer_email'],
+			'metadata' => array( 'efb_uid' => $p['uid'], 'form_id' => (int) $p['form_id'], 'track' => $p['track'] ) ) );
+		$c->recurring = self::context_plan( $p, $plan );
+		try { $r = $gw->start_subscription( new Payment( $p ), $s, $c ); } catch ( \Throwable $e ) { $r = Result::fail( 'exception', Redactor::redact_string( $e->getMessage() ) ); }
+		$d = self::data( $p );
+		if ( $r instanceof Result && $r->ok && (string) $r->sub_ref !== '' ) {
+			Store::update( $p['id'], array( 'gateway_sub_ref' => substr( (string) $r->sub_ref, 0, 100 ) ) );
+			Store::log_event( $p['id'], $p['gateway'], $source, array( 'type' => 'subscription_started', 'note' => 'sub ' . $r->sub_ref . ( $d['start_tries'] ? ' (try ' . ( (int) $d['start_tries'] + 1 ) . ')' : '' ) ) );
+			if ( $d['start_tries'] || $d['start_retry_at'] ) {
+				$d['start_retry_at'] = null; $d['start_error'] = '';
+				self::save( Store::get( $p['id'] ), $d );
+			}
+			return true;
+		}
+		if ( ! $r instanceof Result || $r->unsupported ) return true;
+		$err = Redactor::redact_string( $r->error . ' ' . $r->message );
+		$tries = (int) $d['start_tries'] + 1;
+		if ( self::retryable( $r->error ) && $tries <= count( self::START_BACKOFF ) ) {
+			$d['start_tries'] = $tries;
+			$d['start_retry_at'] = Store::time() + self::START_BACKOFF[ $tries - 1 ];
+			$d['start_error'] = Field::text( (string) $r->error, 60 );
+			self::save( $p, $d );
+			Store::log_event( $p['id'], $p['gateway'], $source, array( 'type' => 'subscription_start_retry', 'note' => $err . ' · try ' . $tries . ' of ' . ( count( self::START_BACKOFF ) + 1 ) ) );
+			if ( function_exists( 'wp_schedule_single_event' ) ) wp_schedule_single_event( (int) $d['start_retry_at'] + 5, 'emsfb_pmt_subs_start' );
+			self::update_entry( Store::get( $p['id'] ) );
+			return false;
+		}
+		$d['status'] = 'failed';
+		$d['start_retry_at'] = null;
+		$d['start_error'] = Field::text( (string) $r->error, 60 );
+		self::save( $p, $d );
+		Store::log_event( $p['id'], $p['gateway'], $source, array( 'type' => 'subscription_failed', 'note' => $err ) );
+		self::mail( 'start_failed', Store::get( $p['id'] ) );
+		self::update_entry( Store::get( $p['id'] ) );
+		return false;
+	}
+
+	/** emsfb_pmt_subs_start (and the daily check): the subscriptions whose next try to start is due. */
+	public static function retry_starts( $limit = 10 ) {
+		if ( ! Store::ready() ) return 0;
+		$n = 0;
+		foreach ( self::start_due( $limit ) as $p ) {
+			$gw = Registry::get( $p['gateway'] );
+			if ( ! $gw || ! method_exists( $gw, 'start_subscription' ) ) continue;
+			$n++;
+			if ( self::start( $gw, Settings::load( $p['gateway'] ), $p, 'cron' ) ) {
+				$p = Store::get( $p['id'] );
+				if ( (string) $p['gateway_sub_ref'] !== '' ) self::sync( $p, 'cron' );
+			}
+		}
+		return $n;
 	}
 
 	/** The plan as Checkout_Context::$recurring (the stored quote's 'recurring' plus a label and the start). */
@@ -207,32 +303,46 @@ class Subscriptions {
 		$before = $d['status'];
 		$plan = self::plan( $sp );
 		// Every charge the provider lists, once.
-		$paid = 0; $failed_new = array();
+		$failed_new = array();
 		foreach ( (array) $st->charges as $c ) {
 			if ( ! is_array( $c ) || empty( $c['ref'] ) || ! empty( $c['first'] ) ) continue;
 			$r = self::record_charge( $sp, $c, $plan, $source );
 			if ( ! $r ) continue;
-			if ( in_array( $r['row']['status'], array( 'paid', 'partially_refunded', 'refunded' ), true ) ) $paid++;
 			if ( $r['new_status'] === 'failed' ) $failed_new[] = $r['row'];
 		}
 		$status = in_array( $st->status, Subscription_State::STATUSES, true ) ? $st->status : $before;
 		if ( $status === 'canceled' && $d['ending'] === 'count' ) $status = 'completed';
-		$d['paid'] = max( (int) $d['paid'], $paid );
+		// P2 review 2 S1: the paid renewals EFB recorded (its own rows), not the provider's latest page of charges.
+		$d['paid'] = max( (int) $d['paid'], self::paid_count( $sp['id'] ) );
 		$d['failed'] = (int) $d['failed'] + count( $failed_new );
+		// P2 review 2 S0: an end at the period's end that was undone at the provider (Renew in its portal, "Don't
+		// cancel" in its dashboard) is undone here too, so the count check, the cancel and the next date work again.
+		if ( $d['ending'] !== '' && in_array( $status, self::OPEN, true ) && ! $st->cancel_at_period_end ) {
+			Store::log_event( $sp['id'], $sp['gateway'], $source, array( 'type' => 'subscription_resumed', 'note' => 'the provider no longer ends it (' . $d['ending'] . ')' ) );
+			$d['ending'] = '';
+		}
+		if ( $st->cancel_at_period_end && $d['ending'] === '' ) $d['ending'] = 'cancel';
+		$d['ends_at'] = $st->ends_at ? (int) $st->ends_at : null;
 		$d['next_at'] = in_array( $status, array( 'canceled', 'completed', 'failed' ), true ) || $d['ending'] !== '' ? null : ( $st->next_at ? (int) $st->next_at : null );
 		if ( $st->canceled_at && ! $d['canceled_at'] ) $d['canceled_at'] = (int) $st->canceled_at;
 		if ( in_array( $status, array( 'canceled', 'completed' ), true ) && ! $d['canceled_at'] ) $d['canceled_at'] = Store::time();
 		if ( $status === 'canceled' && $d['by'] === '' ) $d['by'] = 'provider';
 		if ( $st->customer_ref !== '' ) $d['customer_ref'] = substr( (string) $st->customer_ref, 0, 100 );
-		if ( $st->cancel_at_period_end && $d['ending'] === '' ) $d['ending'] = 'cancel';
 		$d['status'] = $status;
 		$d['checked_at'] = Store::time();
 		self::save( $sp, $d );
 		if ( $status !== $before ) Store::log_event( $sp['id'], $sp['gateway'], $source, array( 'type' => 'subscription_status', 'from_status' => substr( $before, 0, 20 ), 'to_status' => substr( $status, 0, 20 ), 'verified' => 1 ) );
 		if ( $st->note !== '' ) Store::log_event( $sp['id'], $sp['gateway'], $source, array( 'type' => 'note', 'note' => Field::text( (string) $st->note, 200 ) ) );
 		$sp = Store::get( $sp['id'] );
-		// "count" payments: EFB stops a subscription whose provider cannot stop by itself.
 		$o = self::options( $gw, $s );
+		// P2 review 2 S9: the provider ends it by itself after the last payment (Stripe: cancel_at), set at the first
+		// read and again whenever a read shows no end (removed at the provider), so no late read can cost the payer.
+		if ( $plan && (int) $plan['count'] > 0 && $o && $o['count'] === 'end_after' && in_array( $status, array( 'active', 'trialing', 'past_due' ), true ) && $d['ending'] === '' && ! $st->ends_at ) {
+			try { $er = $gw->end_after( new Payment( $sp ), $s, $plan ); } catch ( \Throwable $e ) { $er = Result::fail( 'exception', Redactor::redact_string( $e->getMessage() ) ); }
+			if ( $er instanceof Result && $er->ok ) Store::log_event( $sp['id'], $sp['gateway'], $source, array( 'type' => 'subscription_end_set', 'note' => 'ends by itself after ' . (int) $plan['count'] . ' payments' . ( $er->message !== '' ? ' (' . Field::text( $er->message, 80 ) . ')' : '' ) ) );
+			elseif ( $er instanceof Result && ! $er->unsupported ) Store::log_event( $sp['id'], $sp['gateway'], $source, array( 'type' => 'subscription_end_failed', 'note' => Redactor::redact_string( $er->error . ' ' . $er->message ) ) );
+		}
+		// "count" payments: EFB stops a subscription whose provider cannot stop by itself (and is the backstop of end_after).
 		if ( $plan && (int) $plan['count'] > 0 && in_array( $status, array( 'active', 'trialing', 'past_due' ), true ) && $d['ending'] === '' ) {
 			$periods = ( (int) $plan['trial_days'] > 0 ? 0 : 1 ) + $d['paid'];
 			if ( $periods >= (int) $plan['count'] && ( ! $o || $o['count'] !== 'native' ) ) {
@@ -370,7 +480,8 @@ class Subscriptions {
 		$sp = self::of( $sp );
 		if ( ! $sp ) return array( 'ok' => false, 'error' => 'not_subscription', 'message' => '' );
 		$d = self::data( $sp );
-		if ( ! in_array( $d['status'], self::OPEN, true ) || $d['ending'] !== '' ) return array( 'ok' => false, 'error' => 'not_active', 'message' => '' );
+		// P2 review 2 S0: the owner can still stop at once a subscription that ends at the end of its period.
+		if ( ! in_array( $d['status'], self::OPEN, true ) || ( $d['ending'] !== '' && $by === 'payer' ) ) return array( 'ok' => false, 'error' => 'not_active', 'message' => '' );
 		if ( (string) $sp['gateway_sub_ref'] === '' ) return array( 'ok' => false, 'error' => 'not_started', 'message' => '' );
 		$gw = Registry::get( $sp['gateway'] );
 		if ( ! $gw ) return array( 'ok' => false, 'error' => 'no_gateway', 'message' => '' );
@@ -422,6 +533,7 @@ class Subscriptions {
 		set_transient( 'emsfb_pmt_subs_lock', 1, 300 );
 		$n = 0; $stopped = array();
 		try {
+			self::retry_starts(); // P2 review 2 S5/S10: the safety net of the planned tries
 			foreach ( self::due( $limit ) as $sp ) {
 				if ( isset( $stopped[ $sp['gateway'] ] ) ) continue;
 				$r = self::sync( $sp, 'cron' );
@@ -682,6 +794,8 @@ class Subscriptions {
 		$d = self::data( $p );
 		$h = esc_html( self::status_label( $d['status'] ) );
 		if ( $d['ending'] === 'cancel' && in_array( $d['status'], self::OPEN, true ) ) $h .= ' · ' . esc_html__( 'ends at the end of the period', 'easy-form-builder' );
+		/* translators: shown after "Starting" in the Payments list: the provider could not start the subscription yet */
+		if ( $d['status'] === 'pending' && ! empty( $d['start_retry_at'] ) ) $h .= ' · ' . esc_html__( 'trying again', 'easy-form-builder' );
 		/* translators: %s: a date */
 		if ( $d['next_at'] && in_array( $d['status'], self::OPEN, true ) ) $h .= '<br><span class="description">' . esc_html( sprintf( __( 'Next: %s', 'easy-form-builder' ), self::date_label( $d['next_at'] ) ) ) . '</span>';
 		return $h;
@@ -711,6 +825,12 @@ class Subscriptions {
 		}
 		$kv[ __( 'Next payment', 'easy-form-builder' ) ] = in_array( $d['status'], self::OPEN, true ) && $d['next_at'] ? self::date_label( $d['next_at'] ) : '-';
 		if ( $d['canceled_at'] ) $kv[ __( 'Canceled', 'easy-form-builder' ) ] = self::date_label( $d['canceled_at'] ) . ( $d['by'] === 'payer' ? ' · ' . __( 'by the payer', 'easy-form-builder' ) : ( $d['by'] === 'admin' ? ' · ' . __( 'by the site', 'easy-form-builder' ) : '' ) );
+		if ( $d['status'] === 'pending' && ! empty( $d['start_retry_at'] ) ) {
+			/* translators: 1: date and time of the next try, 2: the try's number, 3: the number of tries in all */
+			$txt = sprintf( __( 'The payment provider could not be reached to start the subscription. The first payment is safe. EFB tries again on %1$s (try %2$d of %3$d); if every try fails, you and the payer get an e-mail.', 'easy-form-builder' ),
+				Admin::local_time( gmdate( 'Y-m-d H:i:s', (int) $d['start_retry_at'] ) ), (int) $d['start_tries'] + 1, count( self::START_BACKOFF ) + 1 );
+			$kv[ __( 'Start', 'easy-form-builder' ) ] = $txt;
+		}
 		$kv[ __( 'Subscription reference', 'easy-form-builder' ) ] = (string) $sp['gateway_sub_ref'];
 		foreach ( $kv as $k => $v ) $h .= '<tr><th scope="row">' . esc_html( $k ) . '</th><td><bdi>' . esc_html( (string) $v ) . '</bdi></td></tr>';
 		$h .= '</tbody></table>';

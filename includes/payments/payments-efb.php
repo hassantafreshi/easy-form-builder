@@ -30,6 +30,8 @@ foreach ( array(
 	'legacy-gateway-shim-efb.php',
 	// PAY-OUT step 5: the forms of the older fields move to the add-ons' framework fields (backup, log, rollback).
 	'class-Emsfb-payment-legacy-migration.php',
+	// P2 review 2 S4: forms of 4.3.2 with a leftover repeat setting keep taking one-time payments (backup, notice, restore).
+	'class-Emsfb-payment-recur-leftover.php',
 ) as $efb_pay_file ) {
 	require_once __DIR__ . '/' . $efb_pay_file;
 }
@@ -45,6 +47,7 @@ if ( is_admin() && is_readable( __DIR__ . '/class-Emsfb-payment-admin.php' ) ) {
 
 // Core ships no gateway: every gateway is an add-on that registers on efb_register_payment_gateways.
 \Emsfb\Payments\Legacy_Migration::register();
+\Emsfb\Payments\Recur_Leftover::register();
 
 // Phase 2: a discount code's uses follow the payment's status; the payer's receipt once paid.
 \Emsfb\Payments\Coupons::register();

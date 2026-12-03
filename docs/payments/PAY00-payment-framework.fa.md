@@ -982,7 +982,8 @@ public function handle_webhook( \WP_REST_Request $r ) {
 ### ۲۶.۲ قرارداد درگاه (اختیاری؛ همه با `method_exists`)
 
 - `supports()['recurring']` = `'native'`.
-- `recurring_options(Settings)` → `{intervals[], trial, setup_fee, coupon_every, zero_first, count: 'native'|'efb', max_count, portal}`.
+- `recurring_options(Settings)` → `{intervals[], trial, setup_fee, coupon_every, zero_first, count: 'native'|'end_after'|'efb', max_count, portal}`. `count: 'efb'` با تعداد پرداخت پذیرفته نمی‌شود (`recurring_count_efb`، §۲۶.۱۱).
+- `end_after(Payment, Settings, $plan)` (برای `count: 'end_after'`): درگاه پایان اشتراک را روی خود درگاه پس از N دوره می‌گذارد؛ `Subscription_State::$ends_at` آن را برمی‌گرداند.
 - `create()` با `Checkout_Context::$recurring` (بازه، تعداد، روزهای آزمایشی، `renewal_minor`، `setup_fee_minor`، برچسب): درگاهی که اشتراک را همان‌جا می‌سازد `Create_Result::$sub_ref` را برمی‌گرداند (Stripe، PayPal).
 - `start_subscription(Payment, Settings, Checkout_Context)`: برای درگاهی که اول فقط پرداخت می‌گیرد و پس از `paid` اشتراک می‌سازد (Mollie). شکست → وضعیت `failed` و ایمیل `start_failed` به پرداخت‌کننده و مالک (پول اول گرفته شده است؛ مالک بازپرداخت را تصمیم می‌گیرد).
 - `fetch_subscription(Payment, Settings)` → `Subscription_State::of(status, next_at, charges[], customer_ref)` یا `error`/`mismatch`؛ هر charge = `{ref, status, amount_minor, currency, paid_at, first, refunded_minor}`.
@@ -994,7 +995,7 @@ public function handle_webhook( \WP_REST_Request $r ) {
 - یک دوره = جمع اقلام فرم. **تمدید** = دوره − تخفیف (فقط اگر کد روی همه) + مالیات افزوده؛ کارمزد ندارد.
 - **امروز** = (آزمایشی ? ۰ : یک دوره) + هزینهٔ راه‌اندازی − تخفیف + مالیات + کارمزد. کد فقط‌اول روی دورهٔ آزمایشیِ بی‌مبلغ رد می‌شود (`coupon_trial`). حداقل/حداکثر درگاه روی هر دو مبلغ (امروز صفر مجاز است اگر `zero_first`).
 - quote کلید `recurring` می‌گیرد: `interval`، `count`، `trial_days`، `coupon_mode`، `setup_fee_minor`، `period_subtotal_minor`، `period_items`، `renewal_minor`، `renewal_discount_minor`، `renewal_tax_minor`، `renewal_tax_inclusive_minor`، `first_period_minor`.
-- **شمار پرداخت‌ها** = (آزمایشی ? ۰ : ۱) + تمدیدهای پرداخت‌شده. درگاه با `count: 'native'` خودش می‌شمارد (PayPal `total_cycles`، Mollie `times`)؛ وگرنه هسته پس از آخرین پرداخت لغو در پایان دوره می‌خواهد و وضعیت «completed» است.
+- **شمار پرداخت‌ها** = (آزمایشی ? ۰ : ۱) + تمدیدهای پرداخت‌شده. درگاه با `count: 'native'` خودش می‌شمارد (PayPal `total_cycles`، Mollie `times`)؛ با `'end_after'` درگاه در تاریخ پایانی که EFB می‌گذارد خودش تمام می‌کند (Stripe `cancel_at`)؛ در هر دو حال هسته پس از آخرین پرداخت هم لغو در پایان دوره می‌خواهد (پشتیبان) و وضعیت «completed» است. شمار از ردیف‌های تمدید خود EFB است، نه از فهرست درگاه.
 
 ### ۲۶.۴ چرخهٔ عمر (`Payments\Subscriptions`)
 
@@ -1049,8 +1050,25 @@ public function handle_webhook( \WP_REST_Request $r ) {
 1. `mit` برای Tap/PayTabs/PayPlug (§۲۶.۸). پیشنهاد پیش‌فرض: نه در 4.4؛ اگر مالک بخواهد، یک درگاه اول (پیشنهاد: PayTabs، چون توکن و `tran_class=recurring` در API عمومی مستند است) با همین طرح.
 2. Xendit، Paymob، Omise: پیشنهاد پیش‌فرض: Xendit پس از پایدار شدن اشتراک تازه با حساب آزمایشی؛ Paymob با integration جدا از پشتیبانی؛ Omise فقط اگر جریان کارت اضافه شود.
 3. اشتراک‌های قدیمی وارد ردیف‌های تازه نمی‌شوند (§۲۶.۶). پیشنهاد پیش‌فرض: همین؛ تا 5.0 صفحه‌های قدیمی می‌مانند و پیش از حذف قرارداد قدیمی، مالک دربارهٔ اشتراک‌های هنوز فعال (پیام به مالک سایت) تصمیم می‌گیرد.
-4. شروع ناموفق اشتراک Mollie پس از پرداخت اول: بازپرداخت خودکار نیست. پیشنهاد پیش‌فرض: همین (مالک ایمیل می‌گیرد و از صفحهٔ پرداخت بازپرداخت می‌کند).
+4. شروع ناموفق اشتراک Mollie پس از پرداخت اول: خطای موقت حالا تا ۶ بار دوباره امتحان می‌شود (§۲۶.۱۱)؛ پس از شکست همه، بازپرداخت خودکار نیست. پیشنهاد پیش‌فرض: همین (مالک ایمیل می‌گیرد و از صفحهٔ پرداخت بازپرداخت می‌کند).
 5. پورتال Stripe فقط وقتی در داشبورد Stripe پیکربندی شده؛ وگرنه صفحهٔ لغو EFB. پیشنهاد پیش‌فرض: همین.
+
+### ۲۶.۱۱ بازبینی موج ۲ (P2-FIX-W2-PAY، ۲۰۲۶-۱۲-۰۳؛ BUGS-FOUND «P2 review 2»)
+
+- **قاعده:** پرداخت‌کننده هرگز بیش از تعداد توافق‌شده شارژ نمی‌شود. `recurring_options()['count']`: `native` (برنامهٔ درگاه پس از N می‌ایستد)، `end_after` (درگاه در تاریخی که EFB می‌گذارد خودش تمام می‌کند)، `efb` (فقط لغو EFB پس از پرداخت N). `efb` با تعداد دیگر پیشنهاد نمی‌شود: سازنده کادر «Number of payments» را پنهان می‌کند و یادداشت «%s cannot end a subscription by itself …» می‌آید؛ فرمی که تعداد دارد هشدار قرمز `pay_recurring_unsupported` (علت `recurring_count_efb`) و رد پیش از ذخیره می‌گیرد. اشتراک «تا لغو» همان درگاه کار می‌کند.
+- **Stripe `end_after`:** پس از اولین sync (و هر خواندنی که پایانی نمی‌بیند) `POST /v1/subscriptions/{id}` با `cancel_at` = `billing_cycle_anchor` (یا پایان آزمایشی) + N دوره. Checkout در `subscription_data` فیلد `cancel_at` ندارد، پس پس از ساخت گذاشته می‌شود. دوره‌های ماه و سال تقویمی‌اند مانند Stripe (لنگر ۳۱ ژانویه → آخرین روز ماه‌های کوتاه‌تر)، روز و هفته با ثانیه. مستند: https://docs.stripe.com/api/subscriptions/update#update_subscription-cancel_at ، https://docs.stripe.com/billing/subscriptions/cancel («Set a custom cancel date»)، https://docs.stripe.com/billing/subscriptions/billing-cycle . Schedules (`end_behavior=cancel` با `iterations`) هم مستندند ولی با آزمایشی و قیمت درون‌خطی باید همهٔ فازها دوباره گفته شوند؛ `cancel_at` ساده‌تر است و لغو EFB پس از پرداخت N پشتیبان می‌ماند. شکست گذاشتن (`subscription_end_failed`) در خواندن بعدی دوباره امتحان می‌شود.
+- **ارز Stripe:** ISK و UGX در API دو رقمی‌اند و باید با ۰۰ تمام شوند (۵ ISK = ۵۰۰)؛ MGA بی اعشار است. افزونه `to_wire()` / `from_wire()` را روی مبلغ، سطرها، کوپن، خواندن و بازپرداخت به کار می‌برد؛ هسته MGA را با `efb_currency_charge_exponent` = ۰ گرد می‌کند و مبلغ کسری (`amount_not_whole`) پیش از ذخیره رد می‌شود. مستند: https://docs.stripe.com/currencies#zero-decimal و #special-cases .
+- **شمار پرداخت‌ها:** `Subscriptions::paid_count()` از ردیف‌های تمدید (paid، partially_refunded، refunded)؛ Stripe فقط ۲۴ فاکتور اخیر را می‌دهد.
+- **لغو پس‌گرفته (S0):** اگر درگاه دیگر `cancel_at_period_end` نمی‌گوید، `ending` پاک می‌شود (`subscription_resumed`)؛ مالک همیشه فوری لغو می‌کند، پرداخت‌کننده فقط یک بار.
+- **بررسی روزانه:** `next_json.sub_closed` (۰/۱) با هر ذخیره؛ `due()` بسته‌ها را کنار می‌گذارد و ردیف‌های قدیمی بی علامت را در پیمایش (صفحه‌های ۱۰۰تایی) علامت می‌زند.
+- **شروع اشتراک (S5، S10):** خطای موقت (`network*`، `http_5xx`، `http_429`، `timeout`، `exception`) → وضعیت «Starting»، `start_tries`/`start_retry_at`/`start_error` در `next_json.sub`، رویداد `emsfb_pmt_subs_start` و بررسی روزانه؛ فاصله‌ها ۵ دقیقه، ۱ ساعت، ۶ ساعت، ۱ روز، ۲ روز (۶ تلاش). مدیر در ستون اشتراک «· trying again» و در جزئیات ردیف «Start» با زمان تلاش بعدی می‌بیند؛ ایمیل «شروع ناموفق» فقط پس از شکست آخر.
+- **کوپن:** کد پرداخت اول اشتراک مثل یک‌باره شمرده/آزاد می‌شود؛ تمدیدها نه.
+- **PayPal پس از آزمایشی رایگان:** تراکنشی «اول» نیست وقتی امروز صفر پرداخت شده؛ اولین برداشت ردیف تمدید است. مبلغ تمدید هم در `amount_problem()` بررسی می‌شود (HUF/TWD کسری با آزمایشی).
+- **Mollie:** فرم دوره‌ای در `methods_for()` فقط روش‌های mandate، و با مبلغ صفر امروز فقط کارت و PayPal (`Frontend::info_ctx()` → `recurring`، `zero_first`).
+- **فرم‌های 4.3.2 با `paymentmethod` باقی‌مانده (S4):** `Recur_Leftover` (یک بار، پشتیبان بی autoload، `pay_recur_was`، کادر صفحهٔ Payments با بازگردانی یک‌کلیکی). شرط: `getway` نوع یک فیلد تازه است، فیلد قدیمی ندارد، هیچ‌یک از `pay_recur_count`، `pay_trial_days`، `pay_setup_fee`، `pay_recur_coupon` پر نیست، پرداخت اشتراک ندارد و انتقال فیلد قدیمی آن را نساخته.
+- **بازگشت به 4.3.2 (U2):** `Legacy_Migration::lacks_recurring()` (پوشهٔ بسته بی `includes/payments/class-Emsfb-payment-subscriptions.php`، یا نسخهٔ ≤ `NO_RECURRING_UPTO` = 4.3.2) و `subscription_ids()`؛ هشدار در صفحهٔ بارگذاری، هنگام نصب و برگهٔ «Moved forms».
+- **نسخه‌ها:** Mollie ۱٫۲٫۱؛ Stripe و PayPal ثابت نسخه ندارند (zip تازه). روی هستهٔ قدیمی‌تر `end_after` ناشناخته `efb` خوانده می‌شود و هستهٔ قدیمی همان لغو پس از پرداخت N را دارد.
+- **تست:** `tests/test-p2-review2-payments.php` (۶۰ بررسی؛ ۴۶ روی dev4 شکست)، `tests/fixtures/s4-432-payment-forms.json`، `scenario-pay-b.js` بخش g.
 
 ## پیوست: آنچه پیاده شد (۲۰۲۶-۱۱-۱۲)
 

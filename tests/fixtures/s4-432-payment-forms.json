@@ -1,0 +1,514 @@
+{
+ "about": "P2 review 2 S4: payment forms as Easy Form Builder 4.3.2 stored them (row 0 keys of 2fa87e19). expect: charge = kept one-time by the migration, same = untouched.",
+ "cases": [
+  {
+   "name": "A swapped by hand: new Stripe field, leftover month",
+   "rows": [
+    {
+     "formName": "Form",
+     "email": "owner@example.test",
+     "trackingCode": true,
+     "EfbVersion": "4.3.2",
+     "button_single_text": "Submit",
+     "button_color": "btn-primary",
+     "icon": "bi-check2-square",
+     "steps": 1,
+     "type": "payment",
+     "getway": "stripecheckout",
+     "currency": "usd",
+     "stateForm": false,
+     "thank_you": "msg",
+     "thank_you_message": {
+      "icon": "bi-hand-thumbs-up",
+      "thankYou": "Thank you"
+     },
+     "paymentmethod": "month"
+    },
+    {
+     "type": "step",
+     "id_": "1",
+     "step": 1,
+     "name": "Step 1"
+    },
+    {
+     "id_": "em",
+     "type": "email",
+     "name": "Email",
+     "step": 1,
+     "amount": 1
+    },
+    {
+     "id_": "rad",
+     "type": "payRadio",
+     "name": "Plan",
+     "step": 1,
+     "amount": 2
+    },
+    {
+     "id_": "ro1",
+     "parent": "rad",
+     "type": "option",
+     "value": "Adult",
+     "price": "25",
+     "amount": 3
+    },
+    {
+     "id_": "pf",
+     "type": "stripecheckout",
+     "name": "Pay",
+     "step": 1,
+     "amount": 4
+    }
+   ],
+   "expect": "charge",
+   "was": "month"
+  },
+  {
+   "name": "B one-time Stripe",
+   "rows": [
+    {
+     "formName": "Form",
+     "email": "owner@example.test",
+     "trackingCode": true,
+     "EfbVersion": "4.3.2",
+     "button_single_text": "Submit",
+     "button_color": "btn-primary",
+     "icon": "bi-check2-square",
+     "steps": 1,
+     "type": "payment",
+     "getway": "stripecheckout",
+     "currency": "usd",
+     "stateForm": false,
+     "thank_you": "msg",
+     "thank_you_message": {
+      "icon": "bi-hand-thumbs-up",
+      "thankYou": "Thank you"
+     },
+     "paymentmethod": "charge"
+    },
+    {
+     "type": "step",
+     "id_": "1",
+     "step": 1,
+     "name": "Step 1"
+    },
+    {
+     "id_": "em",
+     "type": "email",
+     "name": "Email",
+     "step": 1,
+     "amount": 1
+    },
+    {
+     "id_": "rad",
+     "type": "payRadio",
+     "name": "Plan",
+     "step": 1,
+     "amount": 2
+    },
+    {
+     "id_": "ro1",
+     "parent": "rad",
+     "type": "option",
+     "value": "Adult",
+     "price": "25",
+     "amount": 3
+    },
+    {
+     "id_": "pf",
+     "type": "stripecheckout",
+     "name": "Pay",
+     "step": 1,
+     "amount": 4
+    }
+   ],
+   "expect": "same"
+  },
+  {
+   "name": "C older Stripe field (the older-field move handles it)",
+   "rows": [
+    {
+     "formName": "Form",
+     "email": "owner@example.test",
+     "trackingCode": true,
+     "EfbVersion": "4.3.2",
+     "button_single_text": "Submit",
+     "button_color": "btn-primary",
+     "icon": "bi-check2-square",
+     "steps": 1,
+     "type": "payment",
+     "getway": "stripe",
+     "currency": "usd",
+     "stateForm": false,
+     "thank_you": "msg",
+     "thank_you_message": {
+      "icon": "bi-hand-thumbs-up",
+      "thankYou": "Thank you"
+     },
+     "paymentmethod": "month"
+    },
+    {
+     "type": "step",
+     "id_": "1",
+     "step": 1,
+     "name": "Step 1"
+    },
+    {
+     "id_": "em",
+     "type": "email",
+     "name": "Email",
+     "step": 1,
+     "amount": 1
+    },
+    {
+     "id_": "rad",
+     "type": "payRadio",
+     "name": "Plan",
+     "step": 1,
+     "amount": 2
+    },
+    {
+     "id_": "ro1",
+     "parent": "rad",
+     "type": "option",
+     "value": "Adult",
+     "price": "25",
+     "amount": 3
+    },
+    {
+     "id_": "pf",
+     "type": "stripe",
+     "name": "Pay",
+     "step": 1,
+     "amount": 4
+    }
+   ],
+   "expect": "same"
+  },
+  {
+   "name": "D set with the recurring settings",
+   "rows": [
+    {
+     "formName": "Form",
+     "email": "owner@example.test",
+     "trackingCode": true,
+     "EfbVersion": "4.3.2",
+     "button_single_text": "Submit",
+     "button_color": "btn-primary",
+     "icon": "bi-check2-square",
+     "steps": 1,
+     "type": "payment",
+     "getway": "paypalcheckout",
+     "currency": "usd",
+     "stateForm": false,
+     "thank_you": "msg",
+     "thank_you_message": {
+      "icon": "bi-hand-thumbs-up",
+      "thankYou": "Thank you"
+     },
+     "paymentmethod": "year",
+     "pay_recur_count": "12"
+    },
+    {
+     "type": "step",
+     "id_": "1",
+     "step": 1,
+     "name": "Step 1"
+    },
+    {
+     "id_": "em",
+     "type": "email",
+     "name": "Email",
+     "step": 1,
+     "amount": 1
+    },
+    {
+     "id_": "rad",
+     "type": "payRadio",
+     "name": "Plan",
+     "step": 1,
+     "amount": 2
+    },
+    {
+     "id_": "ro1",
+     "parent": "rad",
+     "type": "option",
+     "value": "Adult",
+     "price": "25",
+     "amount": 3
+    },
+    {
+     "id_": "pf",
+     "type": "paypalcheckout",
+     "name": "Pay",
+     "step": 1,
+     "amount": 4
+    }
+   ],
+   "expect": "same"
+  },
+  {
+   "name": "E has subscription payments",
+   "rows": [
+    {
+     "formName": "Form",
+     "email": "owner@example.test",
+     "trackingCode": true,
+     "EfbVersion": "4.3.2",
+     "button_single_text": "Submit",
+     "button_color": "btn-primary",
+     "icon": "bi-check2-square",
+     "steps": 1,
+     "type": "payment",
+     "getway": "efbmock",
+     "currency": "usd",
+     "stateForm": false,
+     "thank_you": "msg",
+     "thank_you_message": {
+      "icon": "bi-hand-thumbs-up",
+      "thankYou": "Thank you"
+     },
+     "paymentmethod": "week"
+    },
+    {
+     "type": "step",
+     "id_": "1",
+     "step": 1,
+     "name": "Step 1"
+    },
+    {
+     "id_": "em",
+     "type": "email",
+     "name": "Email",
+     "step": 1,
+     "amount": 1
+    },
+    {
+     "id_": "rad",
+     "type": "payRadio",
+     "name": "Plan",
+     "step": 1,
+     "amount": 2
+    },
+    {
+     "id_": "ro1",
+     "parent": "rad",
+     "type": "option",
+     "value": "Adult",
+     "price": "25",
+     "amount": 3
+    },
+    {
+     "id_": "pf",
+     "type": "efbmock",
+     "name": "Pay",
+     "step": 1,
+     "amount": 4
+    }
+   ],
+   "expect": "same",
+   "subs": true
+  },
+  {
+   "name": "F gateway field removed",
+   "rows": [
+    {
+     "formName": "Form",
+     "email": "owner@example.test",
+     "trackingCode": true,
+     "EfbVersion": "4.3.2",
+     "button_single_text": "Submit",
+     "button_color": "btn-primary",
+     "icon": "bi-check2-square",
+     "steps": 1,
+     "type": "payment",
+     "getway": "stripecheckout",
+     "currency": "usd",
+     "stateForm": false,
+     "thank_you": "msg",
+     "thank_you_message": {
+      "icon": "bi-hand-thumbs-up",
+      "thankYou": "Thank you"
+     },
+     "paymentmethod": "month"
+    },
+    {
+     "type": "step",
+     "id_": "1",
+     "step": 1,
+     "name": "Step 1"
+    },
+    {
+     "id_": "em",
+     "type": "email",
+     "name": "Email",
+     "step": 1,
+     "amount": 1
+    },
+    {
+     "id_": "rad",
+     "type": "payRadio",
+     "name": "Plan",
+     "step": 1,
+     "amount": 2
+    },
+    {
+     "id_": "ro1",
+     "parent": "rad",
+     "type": "option",
+     "value": "Adult",
+     "price": "25",
+     "amount": 3
+    }
+   ],
+   "expect": "same"
+  },
+  {
+   "name": "G moved by the older-field move",
+   "rows": [
+    {
+     "formName": "Form",
+     "email": "owner@example.test",
+     "trackingCode": true,
+     "EfbVersion": "4.3.2",
+     "button_single_text": "Submit",
+     "button_color": "btn-primary",
+     "icon": "bi-check2-square",
+     "steps": 1,
+     "type": "payment",
+     "getway": "stripecheckout",
+     "currency": "usd",
+     "stateForm": false,
+     "thank_you": "msg",
+     "thank_you_message": {
+      "icon": "bi-hand-thumbs-up",
+      "thankYou": "Thank you"
+     },
+     "paymentmethod": "month"
+    },
+    {
+     "type": "step",
+     "id_": "1",
+     "step": 1,
+     "name": "Step 1"
+    },
+    {
+     "id_": "em",
+     "type": "email",
+     "name": "Email",
+     "step": 1,
+     "amount": 1
+    },
+    {
+     "id_": "rad",
+     "type": "payRadio",
+     "name": "Plan",
+     "step": 1,
+     "amount": 2
+    },
+    {
+     "id_": "ro1",
+     "parent": "rad",
+     "type": "option",
+     "value": "Adult",
+     "price": "25",
+     "amount": 3
+    },
+    {
+     "id_": "pf",
+     "type": "stripecheckout",
+     "name": "Pay",
+     "step": 1,
+     "amount": 4
+    }
+   ],
+   "expect": "same",
+   "moved": true
+  },
+  {
+   "name": "H contact form",
+   "rows": [
+    {
+     "formName": "Contact",
+     "type": "form",
+     "steps": 1,
+     "EfbVersion": "4.3.2"
+    },
+    {
+     "type": "step",
+     "id_": "1",
+     "step": 1
+    },
+    {
+     "id_": "em",
+     "type": "email",
+     "name": "Email",
+     "step": 1
+    }
+   ],
+   "expect": "same"
+  },
+  {
+   "name": "I Mollie day, unicode name ‌فرم",
+   "rows": [
+    {
+     "formName": "فرم \"ماهانه\"",
+     "email": "owner@example.test",
+     "trackingCode": true,
+     "EfbVersion": "4.3.2",
+     "button_single_text": "Submit",
+     "button_color": "btn-primary",
+     "icon": "bi-check2-square",
+     "steps": 1,
+     "type": "payment",
+     "getway": "mollie",
+     "currency": "usd",
+     "stateForm": false,
+     "thank_you": "msg",
+     "thank_you_message": {
+      "icon": "bi-hand-thumbs-up",
+      "thankYou": "Thank you"
+     },
+     "paymentmethod": "day"
+    },
+    {
+     "type": "step",
+     "id_": "1",
+     "step": 1,
+     "name": "Step 1"
+    },
+    {
+     "id_": "em",
+     "type": "email",
+     "name": "Email",
+     "step": 1,
+     "amount": 1
+    },
+    {
+     "id_": "rad",
+     "type": "payRadio",
+     "name": "Plan",
+     "step": 1,
+     "amount": 2
+    },
+    {
+     "id_": "ro1",
+     "parent": "rad",
+     "type": "option",
+     "value": "Adult",
+     "price": "25",
+     "amount": 3
+    },
+    {
+     "id_": "pf",
+     "type": "mollie",
+     "name": "Pay",
+     "step": 1,
+     "amount": 4
+    }
+   ],
+   "expect": "charge",
+   "was": "day"
+  }
+ ]
+}

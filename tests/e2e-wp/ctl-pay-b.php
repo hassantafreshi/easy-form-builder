@@ -18,6 +18,12 @@
  *                            the subscription is canceled at the fake provider (as from its dashboard); prints the
  *                            signed webhook
  *
+ *   leftover <form id>...    P2 review 2 S4: these forms get a 4.3.2 leftover (row 0 paymentmethod kept, no recurring keys),
+ *                            then the one-time scan runs again (its flag cleared); prints what it changed
+ *   row0 <form id>           the stored row 0 of a form
+ *   start-retry <payment id> P2 review 2 S10: a copy of this subscription's first payment whose subscription could not be
+ *                            started yet (provider unreachable, try 2 of 6 planned in an hour); prints its id
+ *
  * Every command prints one JSON document on its last line. Local test site only; no real keys.
  */
 
@@ -74,6 +80,33 @@ switch ( $efb_pb_cmd ) {
 		$fid = (int) $wpdb->insert_id;
 		do_action( 'efb_form_created', $fid, $clean, array( 'form_id' => $fid, 'source' => 'e2e', 'user_id' => 1 ) );
 		efb_pb_out( array( 'form_id' => $fid, 'email' => $em, 'radio' => $rad, 'o1' => $o1, 'o2' => $o2, 'pf' => $pf, 'row0' => $clean[0] ) );
+		break;
+
+	case 'leftover':
+		foreach ( $efb_pb_rest as $fid ) {
+			$f = \Emsfb\Payments\Legacy_Migration::read_form( (int) $fid );
+			$rows = $f['rows'];
+			foreach ( array( 'pay_recur_count', 'pay_trial_days', 'pay_setup_fee', 'pay_recur_coupon', 'pay_recur_was' ) as $k ) unset( $rows[0][ $k ] );
+			$wpdb->update( $wpdb->prefix . 'emsfb_form', array( 'form_structer' => str_replace( '"', '\\"', wp_json_encode( $rows, JSON_UNESCAPED_UNICODE ) ) ), array( 'form_id' => (int) $fid ) );
+		}
+		delete_option( \Emsfb\Payments\Recur_Leftover::LOG );
+		efb_pb_out( array( 'changed' => \Emsfb\Payments\Recur_Leftover::run(), 'log' => \Emsfb\Payments\Recur_Leftover::log() ) );
+		break;
+
+	case 'row0':
+		$f = \Emsfb\Payments\Legacy_Migration::read_form( isset( $efb_pb_rest[0] ) ? (int) $efb_pb_rest[0] : 0 );
+		efb_pb_out( array( 'row0' => $f ? $f['rows'][0] : null, 'backup' => (bool) get_option( \Emsfb\Payments\Recur_Leftover::BAK . (int) ( $efb_pb_rest[0] ?? 0 ) ) ) );
+		break;
+
+	case 'start-retry':
+		$src = \Emsfb\Payments\Store::get( isset( $efb_pb_rest[0] ) ? (int) $efb_pb_rest[0] : 0 );
+		if ( ! $src ) efb_pb_out( array( 'error' => 'no payment' ) );
+		$row = \Emsfb\Payments\Store::insert( array( 'form_id' => $src['form_id'], 'field_id' => $src['field_id'], 'msg_id' => $src['msg_id'], 'track' => $src['track'], 'gateway' => $src['gateway'], 'mode' => $src['mode'], 'kind' => 'subscription',
+			'amount_minor' => $src['amount_minor'], 'currency' => $src['currency'], 'quote' => $src['quote'], 'attempt_key' => wp_generate_uuid4(), 'gateway_ref' => 'mck_retry' . wp_rand( 1000, 99999 ) ) );
+		$id = $row ? (int) $row['id'] : 0;
+		$sub = array( 'status' => 'pending', 'start_tries' => 2, 'start_retry_at' => time() + 3600, 'start_error' => 'http_503' );
+		$wpdb->update( \Emsfb\Payments\Store::table( 'emsfb_pmt_' ), array( 'status' => 'paid', 'paid_at' => gmdate( 'Y-m-d H:i:s' ), 'next_json' => wp_json_encode( array( 'sub' => $sub, 'sub_closed' => 0 ) ) ), array( 'id' => (int) $id ) );
+		efb_pb_out( array( 'id' => (int) $id ) );
 		break;
 
 	case 'recur-opts':

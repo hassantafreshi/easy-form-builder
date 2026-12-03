@@ -133,7 +133,7 @@ class Frontend {
 	 */
 	public static function field_markup( $row, $form0, $form_id, $rows = null ) {
 		$type = (string) Field::get( $row, 'type' );
-		$info = Registry::public_info( $type, array( 'currency' => (string) Field::get( $form0, 'currency' ) ) );
+		$info = Registry::public_info( $type, self::info_ctx( $form0 ) );
 		$id = (string) Field::get( $row, 'id_' );
 		if ( is_array( $rows ) ) {
 			$ready = Readiness::of_form( $rows, (int) $form_id );
@@ -190,7 +190,7 @@ class Frontend {
 		foreach ( self::gateway_rows( $rows ) as $r ) {
 			$fid = (string) Field::get( $r, 'id_' );
 			if ( ! in_array( $fid, $choice, true ) ) continue;
-			$info = Registry::public_info( (string) Field::get( $r, 'type' ), array( 'currency' => $cur ) );
+			$info = Registry::public_info( (string) Field::get( $r, 'type' ), self::info_ctx( $form0 ) );
 			if ( ! $info ) continue;
 			$logos = '';
 			foreach ( array_slice( (array) $info['logos'], 0, 3 ) as $l ) {
@@ -201,6 +201,17 @@ class Frontend {
 			$n++;
 		}
 		return $h . '</div></fieldset>';
+	}
+
+	/**
+	 * Registry::public_info()'s $ctx for a form: its currency and, for a recurring form (P2 review 2 S12), the flags that
+	 * keep the methods list to those that can start a subscription (zero_first: nothing is paid today).
+	 */
+	public static function info_ctx( $form0 ) {
+		$ctx = array( 'currency' => (string) Field::get( $form0, 'currency' ) );
+		$rec = Field::recurring_of( is_object( $form0 ) ? (array) $form0 : $form0 );
+		if ( $rec ) $ctx += array( 'recurring' => true, 'zero_first' => $rec['trial_days'] > 0 && $rec['setup_fee'] === '' );
+		return $ctx;
 	}
 
 	/** The gateway field rows of a form (objects or arrays). */
@@ -219,7 +230,7 @@ class Frontend {
 		$css = '';
 		$form0 = isset( $rows[0] ) ? $rows[0] : array();
 		foreach ( self::gateway_rows( $rows ) as $r ) {
-			$info = Registry::public_info( (string) Field::get( $r, 'type' ), array( 'currency' => (string) Field::get( $form0, 'currency' ) ) );
+			$info = Registry::public_info( (string) Field::get( $r, 'type' ), self::info_ctx( $form0 ) );
 			$res = Field::resolve( $r, $form0, array( 'methods' => $info ? $info['methods'] : array(), 'logos' => $info ? $info['logos'] : array(), 'mobile' => self::mobile_ok(), 'defaults' => $info ? $info['defaults']['pf'] : array() ) );
 			$css .= Field::css( $res, (string) Field::get( $r, 'id_' ) );
 		}
@@ -475,6 +486,8 @@ class Frontend {
 			/* translators: %s: gateway name */
 			'recurNone'  => __( '%s cannot take recurring payments. Choose a gateway that supports subscriptions to offer them.', 'easy-form-builder' ),
 			'recurCount' => __( 'Number of payments (empty = until canceled)', 'easy-form-builder' ),
+			/* translators: %s: gateway name */
+			'recurCountEfb' => __( '%s cannot end a subscription by itself after a set number of payments, so this subscription runs until it is canceled.', 'easy-form-builder' ),
 			'recurTrial' => __( 'Free trial (days)', 'easy-form-builder' ),
 			'recurSetup' => __( 'Setup fee (paid once, with the first payment)', 'easy-form-builder' ),
 			'recurCoupon' => __( 'A discount code applies to', 'easy-form-builder' ),
@@ -491,7 +504,7 @@ class Frontend {
 	/** The recurring warnings by reason, with %s for the gateway's name (the builder fills it in). */
 	private static function recurring_warning_texts() {
 		$out = array();
-		foreach ( array( 'recurring_unsupported', 'recurring_interval', 'recurring_trial', 'recurring_setup_fee', 'recurring_coupon_every', 'recurring_count', 'recurring_zero_first' ) as $why ) {
+		foreach ( array( 'recurring_unsupported', 'recurring_interval', 'recurring_trial', 'recurring_setup_fee', 'recurring_coupon_every', 'recurring_count', 'recurring_count_efb', 'recurring_zero_first' ) as $why ) {
 			$out[ $why ] = Registry::recurring_text( '%s', array( 'why' => $why ) );
 		}
 		return $out;

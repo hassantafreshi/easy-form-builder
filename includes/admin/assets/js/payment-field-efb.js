@@ -330,7 +330,9 @@
       if (!rec) return h;
       var s = function (k) { return C.sanitizeKey(k, f0[k]); };
       var max = o && o.max_count ? Number(o.max_count) : 100;
-      h += inputRow('efbPfRecurCountEl', '0:pay_recur_count', L('recurCount', 'Number of payments (empty = until canceled)'), s('pay_recur_count'), 'type="number" min="2" max="' + Math.min(100, max) + '" inputmode="numeric" dir="ltr" placeholder="∞"');
+      // P2 review 2 S9: a gateway that cannot end a subscription by itself is not offered a set number of payments.
+      if (!o || o.count !== 'efb' || s('pay_recur_count')) h += inputRow('efbPfRecurCountEl', '0:pay_recur_count', L('recurCount', 'Number of payments (empty = until canceled)'), s('pay_recur_count'), 'type="number" min="2" max="' + Math.min(100, max) + '" inputmode="numeric" dir="ltr" placeholder="∞"');
+      if (o && o.count === 'efb') h += '<p class="efb small text-muted" role="note">' + esc(L('recurCountEfb', '%s cannot end a subscription by itself after a set number of payments, so this subscription runs until it is canceled.').split('%s').join(g.label || row.type)) + '</p>';
       if ((o && o.trial) || s('pay_trial_days')) h += inputRow('efbPfTrialEl', '0:pay_trial_days', L('recurTrial', 'Free trial (days)'), s('pay_trial_days'), 'type="number" min="1" max="365" inputmode="numeric" dir="ltr" placeholder="0"');
       if ((o && o.setup_fee) || s('pay_setup_fee')) h += inputRow('efbPfSetupEl', '0:pay_setup_fee', L('recurSetup', 'Setup fee (paid once, with the first payment)'), s('pay_setup_fee'), 'inputmode="decimal" dir="ltr" placeholder="0"');
       if (P().coupons && C.sanitizeKey('pay_coupon', f0.pay_coupon) === '1' && ((o && o.coupon_every) || s('pay_recur_coupon'))) {

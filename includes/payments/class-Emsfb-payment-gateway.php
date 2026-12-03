@@ -234,7 +234,9 @@ abstract class Gateway {
 	 *   setup_fee    a one-time amount with the first payment
 	 *   coupon_every a discount on every renewal (a lower renewal amount)
 	 *   zero_first   a first payment of 0 (trial without setup fee, or a coupon that pays the first period)
-	 *   count        'native' (the provider stops after N payments) | 'efb' (core cancels after the N-th)
+	 *   count        'native' (the provider's plan stops after N payments) | 'end_after' (the provider stops by itself on a
+	 *                date core asks for through end_after(), P2 review 2 S9) | 'efb' (only core's cancel after the N-th:
+	 *                it depends on a timely read, so core does not offer a set number of payments on such a gateway)
 	 *   max_count    the provider's own limit on N (0 = none)
 	 *   portal       the provider has a page where the payer manages the subscription (manage_url())
 	 * Core never offers a setting the gateway cannot do: the builder hides it and create() refuses it.
@@ -250,6 +252,16 @@ abstract class Gateway {
 	 * $ctx->recurring holds the plan (Pricing quote 'recurring'). @return Result with sub_ref; unsupported = nothing to do.
 	 */
 	public function start_subscription( Payment $p, Settings $s, Checkout_Context $ctx ) {
+		return Result::unsupported();
+	}
+
+	/**
+	 * P2 review 2 S9 (recurring_options() count 'end_after'): ask the provider to end the subscription of $p by itself
+	 * after the plan's number of payments ($plan: the stored quote's 'recurring', count > 0), so the payer is never
+	 * charged again even when no webhook or daily check comes in time. Core calls it whenever a read shows no end yet
+	 * (Subscription_State::$ends_at null), so an end removed at the provider is set again. @return Result
+	 */
+	public function end_after( Payment $p, Settings $s, array $plan ) {
 		return Result::unsupported();
 	}
 
@@ -627,6 +639,8 @@ class Subscription_State {
 	public $canceled_at = null;
 	/** Set when the provider will stop at the end of the period (a cancel already asked). */
 	public $cancel_at_period_end = false;
+	/** P2 review 2 S9: a later date the provider already ends the subscription on by itself (unix seconds), or null. */
+	public $ends_at = null;
 	/**
 	 * The subscription's charges, newest first or in any order: array( array( 'ref' => provider id of the charge,
 	 * 'status' => paid|failed|pending|refunded|partially_refunded, 'amount_minor' => int, 'currency' => 'EUR',

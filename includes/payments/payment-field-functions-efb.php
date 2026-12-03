@@ -89,6 +89,9 @@ class Field {
 		if ( $rec['trial_days'] > 0 && empty( $o['trial'] ) ) return 'recurring_trial';
 		if ( $rec['setup_fee'] !== '' && empty( $o['setup_fee'] ) ) return 'recurring_setup_fee';
 		if ( $rec['coupon'] === 'all' && empty( $o['coupon_every'] ) ) return 'recurring_coupon_every';
+		// P2 review 2 S9: only a provider that stops by itself (its plan, or an end date EFB sets) keeps a payer from being
+		// charged past the count when a read comes late, so a gateway with count 'efb' is not offered a set number.
+		if ( $rec['count'] > 0 && isset( $o['count'] ) && $o['count'] === 'efb' ) return 'recurring_count_efb';
 		if ( $rec['count'] > 0 && ! empty( $o['max_count'] ) && $rec['count'] > (int) $o['max_count'] ) return 'recurring_count';
 		if ( $zero_first === null ) $zero_first = $rec['trial_days'] > 0 && $rec['setup_fee'] === '';
 		if ( $zero_first && empty( $o['zero_first'] ) ) return 'recurring_zero_first';

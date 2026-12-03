@@ -419,6 +419,17 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * New: A payment form locked with an Access List keeps the visitor's access ID in the entry saved before the payment.
 * Changed: Older Stripe and PayPal subscription forms move to the new payment fields once the add-on is updated and the site has Pro. Subscriptions they already started keep running and stay on the add-on's Older payments screen.
 * Fixed: A percent discount, a tax or a fee is rounded to whole units where the gateway takes no smaller amount (PayPal in HUF and TWD, Xendit in IDR), so the payment is no longer refused. Update these add-ons.
+* Fixed: A subscription with a set number of payments now always stops after the last one: Stripe ends it on its own on the right date, and the count no longer stops working after more than 24 payments or after the payer undoes a cancellation. Update the Stripe add-on.
+* Changed: A gateway that cannot end a subscription by itself after a set number of payments no longer offers "Number of payments" (the builder says why); such a subscription runs until it is canceled.
+* Fixed: Stripe charges Icelandic króna (ISK) and Ugandan shilling (UGX) amounts correctly (they were 100 times too low) and Malagasy ariary (MGA) in whole ariary (it was 100 times too high). Update the Stripe add-on.
+* Fixed: PayPal: after a free trial, the first real charge is listed as a payment of the subscription and counted. Update the PayPal add-on.
+* Fixed: PayPal: a recurring form whose renewal would have a fraction PayPal cannot take (HUF, TWD) is refused before anything is stored, also with a free trial. Update the PayPal add-on.
+* Fixed: Mollie: a recurring form offers the visitor only the payment methods that can start a subscription. Update the Mollie add-on.
+* Fixed: When the payment provider cannot be reached right after the first payment, starting the subscription is tried again (after 5 minutes, then up to 2 days); the Payments screen shows it, and only if every try fails are you and the payer told.
+* Fixed: A discount code used on a subscription's first payment is counted as used, and a checkout that was not finished gives the code back.
+* Fixed: The daily subscription check no longer misses open subscriptions on sites with many ended ones.
+* Fixed: Payment forms of 4.3.2 and older that kept a repeat setting from an older payment field keep charging once, as before. The Payments screen lists them with a one-click "Make it a subscription"; the original form is kept in a backup.
+* Changed: Before going back to 4.3.2 or older, Easy Form Builder now warns about subscription forms, which would charge their payers only once there, and offers to move the moved forms back first.
 * Fixed: A discount code that payments already used or still wait for can no longer be renamed, nor deleted while payments wait, and a code limited to one use per e-mail cannot be used twice by two payments sent at once.
 * Fixed: The Payments list's CSV link keeps a search with "+", "&" or "#" in it.
 * New: Form access: a form password or access code, a minimum age, opening hours, a time limit to fill the form, a landing page and a timed redirect after sending, different end messages by answer, and a kiosk mode that resets the form. Saved drafts are encrypted.

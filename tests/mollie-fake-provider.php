@@ -234,6 +234,8 @@ class Efb_Test_Mollie_Fake {
 			$cid = $m[1];
 			if ( ! isset( $s['customers'][ $cid ] ) || $s['customers'][ $cid ]['mode'] !== $mode ) return self::err( 'error-404', 'No customer exists with token ' . $cid . '.' );
 			if ( $method === 'POST' && empty( $m[2] ) ) {
+				// P2 review 2 S10: 'fail_subs' => n answers the next n subscription creations with a 503 (Mollie briefly down).
+				if ( ! empty( $s['fail_subs'] ) ) { $s['fail_subs'] = (int) $s['fail_subs'] - 1; self::save( $s ); return self::answer( 503, array( 'status' => 503, 'title' => 'Service Unavailable', 'detail' => 'fake' ) ); }
 				$idem = isset( $h['Idempotency-Key'] ) ? (string) $h['Idempotency-Key'] : '';
 				if ( $idem !== '' && isset( $s['idem'][ $idem ] ) ) return self::answer( 201, self::sub_body( $s['subs'][ $s['idem'][ $idem ][1] ] ) );
 				$mandate = '';

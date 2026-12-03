@@ -328,18 +328,78 @@ class Legacy_Migration {
 		return preg_match( '/^[ \t\/*#@]*Version:\s*([0-9][0-9.]*)/mi', $head, $m ) ? $m[1] : '';
 	}
 
+	/**
+	 * P2 upgrade audit U2: the last release whose new payment fields take one-time payments only. A subscription form
+	 * (row 0 paymentmethod day|week|month|year with a new gateway field: moved from an older field or set with the
+	 * recurring settings) charges its payer once there and no subscription starts. Compared by the release's own
+	 * version (the Upload screen has only its header) and, where the unpacked package is known, by the recurring
+	 * contract itself (class-Emsfb-payment-subscriptions.php), so it also holds while this version is still 4.3.2.
+	 */
+	const NO_RECURRING_UPTO = '4.3.2';
+
+	/** Whether the Easy Form Builder of $version (or of the unpacked folder $dir) has no recurring payments. */
+	public static function lacks_recurring( $version, $dir = '' ) {
+		if ( (string) $dir !== '' && self::package_version( $dir ) !== '' ) return ! is_readable( rtrim( (string) $dir, '/\\' ) . '/includes/payments/class-Emsfb-payment-subscriptions.php' );
+		return is_string( $version ) && $version !== '' && version_compare( $version, self::NO_RECURRING_UPTO, '<=' );
+	}
+
+	/** The subscription forms of the new payment fields: array( moved => ids the older-field move made, other => ids ). */
+	public static function subscription_ids() {
+		global $wpdb;
+		$t = $wpdb->prefix . 'emsfb_form';
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		$list = $wpdb->get_col( $wpdb->prepare( "SELECT form_id FROM `{$t}` WHERE form_structer LIKE %s ORDER BY form_id ASC", '%' . $wpdb->esc_like( 'paymentmethod' ) . '%' ) );
+		$moved = self::moved_ids();
+		$out = array( 'moved' => array(), 'other' => array() );
+		foreach ( (array) $list as $id ) {
+			$f = self::read_form( (int) $id );
+			$r0 = $f && is_array( $f['rows'] ) && isset( $f['rows'][0] ) ? $f['rows'][0] : null;
+			if ( ! Field::recurring_of( $r0 ) || ! isset( $r0['getway'] ) || in_array( $r0['getway'], self::TYPES, true ) || self::legacy_fields( $f['rows'] ) || ! in_array( $r0['getway'], array_column( array_filter( $f['rows'], 'is_array' ), 'type' ), true ) ) continue;
+			$out[ in_array( (int) $id, $moved, true ) ? 'moved' : 'other' ][] = (int) $id;
+		}
+		return $out;
+	}
+
+	/** The subscription part of the warning before going back to a release without recurring payments, or ''. */
+	public static function recurring_text( array $sub ) {
+		$out = array();
+		if ( $sub['moved'] ) {
+			/* translators: %s: number of forms */
+			$out[] = sprintf( _n( '%s subscription form would charge its payers only once in Easy Form Builder 4.3.2 and older: their new payment fields take one-time payments only. Move it back to its older field first (Easy Form Builder › Payments › Moved forms); the older field keeps the subscription.', '%s subscription forms would charge their payers only once in Easy Form Builder 4.3.2 and older: their new payment fields take one-time payments only. Move them back to their older fields first (Easy Form Builder › Payments › Moved forms); the older fields keep the subscriptions.', count( $sub['moved'] ), 'easy-form-builder' ), number_format_i18n( count( $sub['moved'] ) ) );
+		}
+		if ( $sub['other'] ) {
+			/* translators: %s: number of forms */
+			$out[] = sprintf( _n( '%s other subscription form would also charge only once there. Keep this version while it takes subscriptions.', '%s other subscription forms would also charge only once there. Keep this version while they take subscriptions.', count( $sub['other'] ), 'easy-form-builder' ), number_format_i18n( count( $sub['other'] ) ) );
+		}
+		return implode( ' ', $out );
+	}
+
+	/** The whole warning for going to $version (or the folder $dir): moved fields, subscriptions; '' when none. */
+	public static function downgrade_warning( $version, $dir = '' ) {
+		$moved = self::moved_ids();
+		$parts = array();
+		if ( $moved && self::is_older( $version ) ) $parts[] = self::downgrade_text( count( $moved ) );
+		if ( self::lacks_recurring( $version, $dir ) ) {
+			$t = self::recurring_text( self::subscription_ids() );
+			if ( $t !== '' ) $parts[] = $t;
+		}
+		return implode( ' ', $parts );
+	}
+
 	/** upgrader_source_selection: an older version over this one while forms are moved → a warning (nothing blocked). */
 	public static function downgrade_feedback( $source, $remote = '', $upgrader = null, $extra = array() ) {
-		$n = is_string( $source ) && self::is_older( self::package_version( $source ) ) ? count( self::moved_ids() ) : 0;
-		if ( $n && is_object( $upgrader ) && isset( $upgrader->skin ) && method_exists( $upgrader->skin, 'feedback' ) ) $upgrader->skin->feedback( esc_html( self::downgrade_text( $n ) . ' ' . self::downgrade_url() ) );
+		$w = is_string( $source ) ? self::downgrade_warning( self::package_version( $source ), $source ) : '';
+		if ( $w !== '' && is_object( $upgrader ) && isset( $upgrader->skin ) && method_exists( $upgrader->skin, 'feedback' ) ) $upgrader->skin->feedback( esc_html( $w . ' ' . self::downgrade_url() ) );
 		return $source;
 	}
 
 	/** The Upload screen's version comparison: the same warning, before the owner chooses. */
 	public static function downgrade_compare( $table, $current = array(), $new = array() ) {
-		$n = count( self::moved_ids() );
-		if ( ! $n || stripos( (string) ( $current['Name'] ?? '' ), 'Easy Form Builder' ) === false || ! self::is_older( (string) ( $new['Version'] ?? '' ) ) ) return $table;
-		return $table . '<div class="notice notice-warning inline efb-pay-downgrade-warn"><p>' . esc_html( self::downgrade_text( $n ) ) . '</p><p><a class="button" href="' . esc_url( self::downgrade_url() ) . '">' . esc_html__( 'Move the forms back first', 'easy-form-builder' ) . '</a></p></div>';
+		if ( stripos( (string) ( $current['Name'] ?? '' ), 'Easy Form Builder' ) === false ) return $table;
+		$w = self::downgrade_warning( (string) ( $new['Version'] ?? '' ) );
+		if ( $w === '' ) return $table;
+		$btn = self::moved_ids() ? '<p><a class="button" href="' . esc_url( self::downgrade_url() ) . '">' . esc_html__( 'Move the forms back first', 'easy-form-builder' ) . '</a></p>' : '';
+		return $table . '<div class="notice notice-warning inline efb-pay-downgrade-warn"><p>' . esc_html( $w ) . '</p>' . $btn . '</div>';
 	}
 
 	/* ------------------------------------------------------------------------------------------------- batches */

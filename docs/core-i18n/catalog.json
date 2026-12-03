@@ -4,8 +4,8 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 5096,
-        "obsolete": 537
+        "active": 5124,
+        "obsolete": 539
     },
     "entries": [
         {
@@ -1448,6 +1448,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "%s cannot end a subscription by itself after a set number of payments, so the payer could be charged once more. Leave Number of payments empty (until canceled), or choose another gateway.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-registry.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s cannot end a subscription by itself after a set number of payments, so this subscription runs until it is canceled.",
+            "context": null,
+            "plural": null,
+            "translators": "%s: gateway name",
+            "files": [
+                "includes/payments/class-Emsfb-payment-frontend.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "%s cannot give free trial days. Remove the trial or choose another gateway.",
             "context": null,
             "plural": null,
@@ -2323,6 +2353,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "%s other subscription form would also charge only once there. Keep this version while it takes subscriptions.",
+            "context": null,
+            "plural": "%s other subscription forms would also charge only once there. Keep this version while they take subscriptions.",
+            "translators": "%s: number of forms",
+            "files": [
+                "includes/payments/class-Emsfb-payment-legacy-migration.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "%s payment entries were anonymized and kept for financial records.",
             "context": null,
             "plural": null,
@@ -2334,6 +2379,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s payment form still charges once",
+            "context": null,
+            "plural": "%s payment forms still charge once",
+            "translators": "%s: number of forms",
+            "files": [
+                "includes/payments/class-Emsfb-payment-recur-leftover.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -2589,6 +2649,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s subscription form would charge its payers only once in Easy Form Builder 4.3.2 and older: their new payment fields take one-time payments only. Move it back to its older field first (Easy Form Builder › Payments › Moved forms); the older field keeps the subscription.",
+            "context": null,
+            "plural": "%s subscription forms would charge their payers only once in Easy Form Builder 4.3.2 and older: their new payment fields take one-time payments only. Move them back to their older fields first (Easy Form Builder › Payments › Moved forms); the older fields keep the subscriptions.",
+            "translators": "%s: number of forms",
+            "files": [
+                "includes/payments/class-Emsfb-payment-legacy-migration.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -9149,6 +9224,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Before installing an older version, click \"Prepare to go back\". Easy Form Builder then keeps its keys (CAPTCHA, activation code, e-mail, Telegram, Google Sheets) in plain text, so the older version can read them and your Pro plan stays on.",
+            "context": null,
+            "plural": null,
+            "translators": "U1: the warning before an older Easy Form Builder is installed over this one",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Before the text",
             "context": null,
             "plural": null,
@@ -10841,6 +10931,7 @@
             "plural": null,
             "translators": "Cancel = discards the edits made in the Colors & Fonts dialog translators: F14: dialog button translators: Cancel = generic cancel action",
             "files": [
+                "includes/class-Emsfb-setting-secrets.php",
                 "includes/functions.php",
                 "includes/payments/class-Emsfb-payment-admin-extra.php",
                 "includes/phrases.php"
@@ -19688,6 +19779,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Easy Form Builder cannot read a CAPTCHA secret key it saved, because this site's security keys (the salts in wp-config.php) have changed. Until you enter the key again, forms that use this CAPTCHA are checked only by the hidden field and the minimum time.",
+            "context": null,
+            "plural": null,
+            "translators": "S100: body of the e-mail sent when a CAPTCHA key cannot be read",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Easy Form Builder cannot read a secret key it saved, because the site's security keys have changed. Enter your CAPTCHA secret keys and activation code again in Settings.",
             "context": null,
             "plural": null,
@@ -19949,6 +20055,36 @@
             "translators": "",
             "files": [
                 "includes/class-Emsfb.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Easy Form Builder keeps its keys encrypted again.",
+            "context": null,
+            "plural": null,
+            "translators": "U1: after \"Encrypt the keys again\"",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Easy Form Builder keeps its keys in plain text, so an older version can read them. If you stay on this version, encrypt them again.",
+            "context": null,
+            "plural": null,
+            "translators": "U1: the notice while the keys are kept in plain text for going back to an older version",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
             ],
             "scope": [
                 "core"
@@ -21853,6 +21989,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Encrypt the keys again",
+            "context": null,
+            "plural": null,
+            "translators": "U1: button; the admin stays on this version and the keys are encrypted again",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -24524,7 +24675,8 @@
                 "includes/page-builders/gutenberg/editor.js",
                 "includes/page-builders/visual-composer/class-Emsfb-visual-composer.php",
                 "includes/payments/class-Emsfb-payment-admin-extra.php",
-                "includes/payments/class-Emsfb-payment-admin.php"
+                "includes/payments/class-Emsfb-payment-admin.php",
+                "includes/payments/class-Emsfb-payment-recur-leftover.php"
             ],
             "scope": [
                 "core"
@@ -29136,6 +29288,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "If you stay on this version instead, encrypt the keys again from the notice on the Plugins screen.",
+            "context": null,
+            "plural": null,
+            "translators": "U1: the confirmation page of \"Prepare to go back\"",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "If you would rather fix the connection, ask your hosting provider why outgoing requests from %s are being blocked.",
             "context": null,
             "plural": null,
@@ -31218,6 +31385,21 @@
             "first_seen": "4.2.0",
             "status": "obsolete",
             "obsolete_since": "4.2.0"
+        },
+        {
+            "msgid": "Keep one-time payments",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-recur-leftover.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Keep only one section open at a time",
@@ -33560,6 +33742,21 @@
             "translators": "F15 phase 2: undo history entry",
             "files": [
                 "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Make it a subscription (%s)",
+            "context": null,
+            "plural": null,
+            "translators": "%s: how often, e.g. \"every month\"",
+            "files": [
+                "includes/payments/class-Emsfb-payment-recur-leftover.php"
             ],
             "scope": [
                 "core"
@@ -40684,6 +40881,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Open the SMS settings",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/class-Emsfb-email-monitor.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Open the form",
             "context": null,
             "plural": null,
@@ -45616,6 +45828,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Prepare to go back",
+            "context": null,
+            "plural": null,
+            "translators": "U1: button; writes the plugin's keys back in plain text before an older version is installed",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Preparing",
             "context": null,
             "plural": null,
@@ -46230,6 +46457,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Pro is off until you enter your activation code again. Your forms, entries and settings are all still here.",
+            "context": null,
+            "plural": null,
+            "translators": "S24: the grace period is over; Pro is off until the activation code is entered again",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -47388,6 +47630,21 @@
             "first_seen": "4.2.0",
             "status": "obsolete",
             "obsolete_since": "4.2.0"
+        },
+        {
+            "msgid": "Ready to go back to an older version",
+            "context": null,
+            "plural": null,
+            "translators": "U1: the notice while the keys are kept in plain text for going back to an older version",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Ready to record",
@@ -50446,6 +50703,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "SMS notifications are on, but no admin phone number is set, so no SMS reaches you. Add your number in the SMS settings.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/class-Emsfb-email-monitor.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -55231,7 +55503,8 @@
             "files": [
                 "includes/captcha/class-Emsfb-captcha-screen.php",
                 "includes/payments/class-Emsfb-payment-admin-extra.php",
-                "includes/payments/class-Emsfb-payment-admin.php"
+                "includes/payments/class-Emsfb-payment-admin.php",
+                "includes/payments/class-Emsfb-payment-recur-leftover.php"
             ],
             "scope": [
                 "core"
@@ -55652,7 +55925,8 @@
             "plural": null,
             "translators": "F11 phase 2 / F22: visitor translators: F12b: builder: CAPTCHA option value (alignment: the start of the line)",
             "files": [
-                "includes/functions.php"
+                "includes/functions.php",
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
             ],
             "scope": [
                 "core"
@@ -55793,6 +56067,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Start time unknown: this answer of a timed form came from a page that had no record of when the visitor started (for example an older or cached page, or the timer could not start), so its time limit was not checked. The answers were kept.",
+            "context": null,
+            "plural": null,
+            "translators": "review 2 S25: a note the entries viewer shows on an answer of a timed form sent from a page that had no record of the timer's start",
+            "files": [
+                "includes/class-Emsfb-form-access.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -61212,6 +61501,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The form is a subscription now. Check its recurring settings in the form's payment settings.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-recur-leftover.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The form is being prepared. This page will reload automatically.",
             "context": null,
             "plural": null,
@@ -61338,6 +61642,21 @@
             "translators": "F11 phase 2: kiosk mode. %s: seconds",
             "files": [
                 "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The form was changed since, so nothing was changed now. Turn on recurring payments in the form's payment settings.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-recur-leftover.php"
             ],
             "scope": [
                 "core"
@@ -62393,6 +62712,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The payment provider could not be reached to start the subscription. The first payment is safe. EFB tries again on %1$s (try %2$d of %3$d); if every try fails, you and the payer get an e-mail.",
+            "context": null,
+            "plural": null,
+            "translators": "1: date and time of the next try, 2: the try's number, 3: the number of tries in all",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -63605,6 +63939,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The timer could not start. Your answers are still accepted.",
+            "context": null,
+            "plural": null,
+            "translators": "review 2 S25: a timed form's timer could not start (network, a blocked request); the visitor may still fill and send the form",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The total also counts the priced choices and price fields of the form. The server computes the amount; the browser only shows it.",
             "context": null,
             "plural": null,
@@ -64293,6 +64642,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "These forms kept a repeat setting from an older payment field. Easy Form Builder 4.3.2 and older charged them once, so they still charge once and nothing changed for your visitors. If a form should be a subscription, turn it on here.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/payments/class-Emsfb-payment-recur-leftover.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -68062,7 +68426,7 @@
             "msgid": "Try again",
             "context": null,
             "plural": null,
-            "translators": "Button that runs the email check again. translators: F18: button translators: F07 visitor: button",
+            "translators": "Button that runs the email check again. translators: review 2 S25: button next to \"The timer could not start\" translators: F18: button translators: F07 visitor: button",
             "files": [
                 "includes/class-Emsfb-review-request.php",
                 "includes/class-Emsfb-split.php",
@@ -72350,8 +72714,8 @@
                 "core"
             ],
             "first_seen": "4.3.2",
-            "status": "active",
-            "obsolete_since": null
+            "status": "obsolete",
+            "obsolete_since": "4.3.2"
         },
         {
             "msgid": "We could not finish the check, so we do not know yet. Notifications are unchanged; try again now, or later from Email Settings.",
@@ -76979,6 +77343,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Your plan is kept for %s more day. Enter your activation code again so it can be checked.",
+            "context": null,
+            "plural": "Your plan is kept for %s more days. Enter your activation code again so it can be checked.",
+            "translators": "S24: the activation code cannot be read; %s is a number of days",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Your plan is kept meanwhile. Enter your activation code again so it can be checked.",
             "context": null,
             "plural": null,
@@ -76990,8 +77369,8 @@
                 "core"
             ],
             "first_seen": "4.3.2",
-            "status": "active",
-            "obsolete_since": null
+            "status": "obsolete",
+            "obsolete_since": "4.3.2"
         },
         {
             "msgid": "Your rating",
@@ -77970,6 +78349,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "[%s] Your forms' CAPTCHA needs its keys again",
+            "context": null,
+            "plural": null,
+            "translators": "S100: subject of the e-mail sent when a CAPTCHA key cannot be read; %s is the site name",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "\\D, \\W and \\S cannot be used inside [ ]",
             "context": null,
             "plural": null,
@@ -78012,6 +78406,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "a payment key",
+            "context": null,
+            "plural": null,
+            "translators": "U5: an item of the list of keys the plugin cannot read",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -84310,6 +84719,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "the Google Sheets key",
+            "context": null,
+            "plural": null,
+            "translators": "U5: an item of the list of keys the plugin cannot read",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "the Telegram bot token",
+            "context": null,
+            "plural": null,
+            "translators": "U5: an item of the list of keys the plugin cannot read",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "the activation code",
             "context": null,
             "plural": null,
@@ -84546,6 +84985,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "trying again",
+            "context": null,
+            "plural": null,
+            "translators": "shown after \"Starting\" in the Payments list: the provider could not start the subscription yet",
+            "files": [
+                "includes/payments/class-Emsfb-payment-subscriptions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },

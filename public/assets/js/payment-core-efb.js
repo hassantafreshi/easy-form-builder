@@ -872,6 +872,7 @@
       if (rec.trial_days > 0 && !o.trial) return 'recurring_trial';
       if (rec.setup_fee !== '' && !o.setup_fee) return 'recurring_setup_fee';
       if (rec.coupon === 'all' && !o.coupon_every) return 'recurring_coupon_every';
+      if (rec.count > 0 && o.count === 'efb') return 'recurring_count_efb';
       if (rec.count > 0 && o.max_count && rec.count > Number(o.max_count)) return 'recurring_count';
       if (zeroFirst == null) zeroFirst = rec.trial_days > 0 && rec.setup_fee === '';
       if (zeroFirst && !o.zero_first) return 'recurring_zero_first';

@@ -417,10 +417,16 @@ class Service {
 			if ( $bad ) return $bad;
 		}
 		$check_minor = $recurring && (int) $quote['total_minor'] === 0 ? (int) $quote['recurring']['renewal_minor'] : (int) $quote['total_minor'];
-		$limit = self::method_limit( $gw, $settings, $method, $check_minor, $quote['currency'], $locale );
+		$mctx = $recurring ? array( 'recurring' => true, 'zero_first' => (int) $quote['total_minor'] === 0 ) : array();
+		$limit = self::method_limit( $gw, $settings, $method, $check_minor, $quote['currency'], $locale, $mctx );
 		if ( $limit ) return $limit;
-		$bad = self::amount_problem( $gw, $settings, $mode, $check_minor, $quote['currency'] );
-		if ( $bad ) return $bad;
+		// P2 review 2 S11: a recurring form's renewal is checked too (not only today's amount), so a renewal the
+		// gateway cannot write is refused before anything is stored, with the owner's alert.
+		foreach ( array_unique( $recurring ? array( (int) $quote['total_minor'], (int) $quote['recurring']['renewal_minor'] ) : array( $check_minor ) ) as $amt ) {
+			if ( $amt <= 0 ) continue;
+			$bad = self::amount_problem( $gw, $settings, $mode, $amt, $quote['currency'] );
+			if ( $bad ) return $bad;
+		}
 		if ( isset( $a['expected_minor'] ) && $a['expected_minor'] !== null && $a['expected_minor'] !== '' && (int) $a['expected_minor'] !== (int) $quote['total_minor'] ) {
 			$r = self::fail( 'quote_changed', array( 'amount' => Money::format( $quote['total_minor'], $quote['currency'], $locale, $slug ) ) );
 			$r['total_minor'] = $quote['total_minor'];
@@ -733,9 +739,9 @@ class Service {
 	 * The chosen method's own limits (Gateway::methods() extras min_minor / max_minor): a specific
 	 * answer instead of the provider's generic refusal. null when the amount fits or there is no limit.
 	 */
-	private static function method_limit( Gateway $gw, Settings $s, $method, $total, $currency, $locale ) {
+	private static function method_limit( Gateway $gw, Settings $s, $method, $total, $currency, $locale, array $extra = array() ) {
 		if ( $method === '' ) return null;
-		try { $list = Registry::normalize_methods( $gw->methods_for( $s, array( 'currency' => $currency, 'amount_minor' => $total ) ), '' ); } catch ( \Throwable $e ) { return null; }
+		try { $list = Registry::normalize_methods( $gw->methods_for( $s, array( 'currency' => $currency, 'amount_minor' => $total ) + $extra ), '' ); } catch ( \Throwable $e ) { return null; }
 		foreach ( $list as $m ) {
 			if ( $m[0] !== $method || ! isset( $m[2] ) ) continue;
 			$min = isset( $m[2]['min_minor'][ $currency ] ) ? (int) $m[2]['min_minor'][ $currency ] : null;

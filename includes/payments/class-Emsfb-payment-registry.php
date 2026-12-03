@@ -275,6 +275,9 @@ class Registry {
 			case 'recurring_count':
 				/* translators: %s: gateway name */
 				return sprintf( __( '%s cannot stop after that many payments. Choose fewer payments, or "until canceled".', 'easy-form-builder' ), $label );
+			case 'recurring_count_efb':
+				/* translators: %s: gateway name */
+				return sprintf( __( '%s cannot end a subscription by itself after a set number of payments, so the payer could be charged once more. Leave Number of payments empty (until canceled), or choose another gateway.', 'easy-form-builder' ), $label );
 			case 'recurring_zero_first':
 				/* translators: %s: gateway name */
 				return sprintf( __( '%s cannot start a subscription with nothing to pay today. Add a setup fee, or remove the trial.', 'easy-form-builder' ), $label );
@@ -390,7 +393,10 @@ class Registry {
 		$cur = isset( $ctx['currency'] ) && is_string( $ctx['currency'] ) && preg_match( '/^[A-Za-z]{3}$/', $ctx['currency'] ) ? strtoupper( $ctx['currency'] ) : '';
 		$methods = array();
 		try {
-			$methods = $cur !== '' ? (array) $g->methods_for( $s, array( 'currency' => $cur, 'amount_minor' => isset( $ctx['amount_minor'] ) ? (int) $ctx['amount_minor'] : null ) ) : (array) $g->methods( $s );
+			$mctx = array( 'currency' => $cur, 'amount_minor' => isset( $ctx['amount_minor'] ) ? (int) $ctx['amount_minor'] : null );
+			// P2 review 2 S12: a recurring form asks only for the methods that can start a subscription.
+			if ( ! empty( $ctx['recurring'] ) ) $mctx += array( 'recurring' => true, 'zero_first' => ! empty( $ctx['zero_first'] ) );
+			$methods = $cur !== '' ? (array) $g->methods_for( $s, $mctx ) : (array) $g->methods( $s );
 		} catch ( \Throwable $e ) {
 			$methods = array();
 		}
@@ -401,7 +407,9 @@ class Registry {
 		// and the page count as the server does (payment-core-efb.js exponent()).
 		$exps = array();
 		$steps = array();
-		foreach ( (array) $sup['currencies'] as $c ) {
+		// P2 review 2 S8: also the form's own currency, for a gateway that takes every currency (an empty list) but has
+		// its own rule for some (Stripe: MGA in whole ariary).
+		foreach ( array_unique( array_merge( (array) $sup['currencies'], $cur !== '' ? array( $cur ) : array() ) ) as $c ) {
 			$c = Currency::code( $c );
 			if ( $c !== '' && Currency::exponent( $c, $slug ) !== Currency::exponent( $c ) ) $exps[ $c ] = Currency::exponent( $c, $slug );
 			if ( $c !== '' && Currency::step( $c, $slug ) > 1 ) $steps[ $c ] = Currency::step( $c, $slug ); // P2 review R0
