@@ -36,6 +36,9 @@ unset( $efb_pay_file );
 if ( is_admin() && is_readable( __DIR__ . '/class-Emsfb-payment-admin.php' ) ) {
 	require_once __DIR__ . '/class-Emsfb-payment-admin.php';
 	\Emsfb\Payments\Admin::register();
+	// Phase 2: Payments → Discount codes, and the payments CSV.
+	require_once __DIR__ . '/class-Emsfb-payment-admin-extra.php';
+	\Emsfb\Payments\Admin_Coupons::register();
 }
 
 // Core ships no gateway: every gateway is an add-on that registers on efb_register_payment_gateways.

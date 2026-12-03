@@ -654,7 +654,9 @@
          // §25.3: the printable receipt (a signed link from the server; opened in a new tab).
          if (st.receipt && /^https?:\/\//.test(st.receipt)) {
             var fin2 = body ? (body.querySelector('.efb-pf-receipt-wrap') || null) : null;
-            var host = msg || (body ? body.querySelector('[id^="efb-final-step"], .efb-final-step') : null) || body;
+            // In the thank-you message the visitor sees (the payment field's step is hidden once paid).
+            var fin3 = body && typeof efb_get_final_step_efb === 'function' ? efb_get_final_step_efb(fid, body) : null;
+            var host = (fin3 && !fin3.classList.contains('d-none') ? fin3 : null) || msg || body;
             if (host && !fin2) {
                var p = document.createElement('p');
                p.className = 'efb efb-pf-receipt-wrap';
@@ -662,7 +664,7 @@
                a.className = 'efb efb-pf-receipt'; a.href = st.receipt; a.target = '_blank'; a.rel = 'noopener noreferrer';
                a.textContent = T('receipt');
                p.appendChild(a);
-               (msg && msg.parentNode ? msg.parentNode : host).appendChild(p);
+               (host === msg && msg.parentNode ? msg.parentNode : host).appendChild(p);
             }
          }
          var live = document.getElementById('efb-pf-live-' + fid);

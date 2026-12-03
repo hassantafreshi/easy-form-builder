@@ -190,7 +190,7 @@ class Admin {
 		echo $i > 10 ? '</ul></details></section>' : '</ul></section>';
 	}
 
-	private static function status_label( $s ) {
+	public static function status_label( $s ) {
 		$l = array(
 			'created'            => __( 'Created', 'easy-form-builder' ),
 			'pending'            => __( 'Pending', 'easy-form-builder' ),
@@ -205,7 +205,7 @@ class Admin {
 		return isset( $l[ $s ] ) ? $l[ $s ] : $s;
 	}
 
-	private static function mode_label( $m ) {
+	public static function mode_label( $m ) {
 		/* translators: payment mode badge in the Payments list (upper case in English): LIVE = real money, TEST = no real money */
 		return $m === 'live' ? _x( 'LIVE', 'payment mode badge', 'easy-form-builder' ) : _x( 'TEST', 'payment mode badge', 'easy-form-builder' );
 	}
@@ -215,7 +215,7 @@ class Admin {
 		return '<span class="efb-pay-badge efb-pay-' . esc_attr( isset( $c[ $s ] ) ? $c[ $s ] : 'secondary' ) . '">' . esc_html( self::status_label( $s ) ) . '</span>';
 	}
 
-	private static function local_time( $utc ) {
+	public static function local_time( $utc ) {
 		if ( ! $utc ) return '';
 		$ts = strtotime( $utc . ' UTC' );
 		return function_exists( 'wp_date' ) ? wp_date( 'Y-m-d H:i', $ts ) : gmdate( 'Y-m-d H:i', $ts );
@@ -224,7 +224,7 @@ class Admin {
 	public static function page() {
 		if ( ! self::can() || ! self::available() ) wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'easy-form-builder' ) );
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only screen parameters
-		$tab = isset( $_GET['tab'] ) && in_array( $_GET['tab'], array( 'gateways', 'older', 'downgrade' ), true ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'payments';
+		$tab = isset( $_GET['tab'] ) && in_array( $_GET['tab'], array( 'gateways', 'coupons', 'older', 'downgrade' ), true ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'payments';
 		if ( $tab === 'older' && ! self::$older ) $tab = 'payments';
 		$moved = self::moved();
 		$id = isset( $_GET['payment'] ) ? absint( $_GET['payment'] ) : 0;
@@ -236,6 +236,10 @@ class Admin {
 		echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__( 'Payments', 'easy-form-builder' ) . '">';
 		echo '<a class="nav-tab' . ( $tab === 'payments' ? ' nav-tab-active' : '' ) . '" href="' . esc_url( $base ) . '"' . ( $tab === 'payments' ? ' aria-current="page"' : '' ) . '>' . esc_html__( 'Payments', 'easy-form-builder' ) . '</a>';
 		echo '<a class="nav-tab' . ( $tab === 'gateways' ? ' nav-tab-active' : '' ) . '" href="' . esc_url( $base . '&tab=gateways' ) . '"' . ( $tab === 'gateways' ? ' aria-current="page"' : '' ) . '>' . esc_html__( 'Gateway settings', 'easy-form-builder' ) . '</a>';
+		// §25.2: discount codes (Pro; the tab stays so codes made before a downgrade can be seen and deleted).
+		if ( class_exists( __NAMESPACE__ . '\\Admin_Coupons' ) ) {
+			echo '<a class="nav-tab' . ( $tab === 'coupons' ? ' nav-tab-active' : '' ) . '" href="' . esc_url( $base . '&tab=coupons' ) . '"' . ( $tab === 'coupons' ? ' aria-current="page"' : '' ) . '>' . esc_html__( 'Discount codes', 'easy-form-builder' ) . '</a>';
+		}
 		if ( self::$older ) {
 			echo '<a class="nav-tab' . ( $tab === 'older' ? ' nav-tab-active' : '' ) . '" href="' . esc_url( $base . '&tab=older' ) . '"' . ( $tab === 'older' ? ' aria-current="page"' : '' ) . '>' . esc_html__( 'Older payments', 'easy-form-builder' ) . '</a>';
 		}
@@ -248,7 +252,7 @@ class Admin {
 			echo '</div>';
 			return;
 		}
-		if ( ! self::active() && $tab !== 'gateways' ) {
+		if ( ! self::active() && $tab !== 'gateways' && $tab !== 'coupons' ) {
 			echo '<div class="notice notice-info inline efb-pay-readonly" data-code="pay_read_only"><p>' . esc_html__( 'No payment add-on is active, so this list is read only. To check a payment again or refund it, turn its add-on on in Add-ons.', 'easy-form-builder' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=Emsfb_addon' ) ) . '">' . esc_html__( 'Open Add-ons', 'easy-form-builder' ) . '</a></p></div>';
 		}
 		if ( ! Store::ready() ) {
@@ -257,6 +261,11 @@ class Admin {
 		}
 		if ( $tab === 'older' ) {
 			self::older_tab();
+			echo '</div>';
+			return;
+		}
+		if ( $tab === 'coupons' && class_exists( __NAMESPACE__ . '\\Admin_Coupons' ) ) {
+			Admin_Coupons::tab();
 			echo '</div>';
 			return;
 		}
@@ -293,7 +302,9 @@ class Admin {
 		foreach ( Store::STATUSES as $s ) echo '<option value="' . esc_attr( $s ) . '"' . selected( $f['status'], $s, false ) . '>' . esc_html( self::status_label( $s ) ) . '</option>';
 		echo '</select></label> <label>' . esc_html__( 'Mode', 'easy-form-builder' ) . ' <select name="mode"><option value="">' . esc_html__( 'All', 'easy-form-builder' ) . '</option><option value="test"' . selected( $f['mode'], 'test', false ) . '>' . esc_html( self::mode_label( 'test' ) ) . '</option><option value="live"' . selected( $f['mode'], 'live', false ) . '>' . esc_html( self::mode_label( 'live' ) ) . '</option></select></label>';
 		echo ' <label>' . esc_html__( 'From', 'easy-form-builder' ) . ' <input type="date" name="from" value="' . esc_attr( $f['from'] ) . '"></label> <label>' . esc_html__( 'To', 'easy-form-builder' ) . ' <input type="date" name="to" value="' . esc_attr( $f['to'] ) . '"></label>';
-		echo ' <label>' . esc_html__( 'Search', 'easy-form-builder' ) . ' <input type="search" name="q" value="' . esc_attr( $f['q'] ) . '" placeholder="' . esc_attr__( 'Reference, confirmation code, e-mail', 'easy-form-builder' ) . '"></label> <button class="button">' . esc_html__( 'Filter', 'easy-form-builder' ) . '</button></form>';
+		echo ' <label>' . esc_html__( 'Search', 'easy-form-builder' ) . ' <input type="search" name="q" value="' . esc_attr( $f['q'] ) . '" placeholder="' . esc_attr__( 'Reference, confirmation code, e-mail', 'easy-form-builder' ) . '"></label> <button class="button">' . esc_html__( 'Filter', 'easy-form-builder' ) . '</button>'
+			// §25.5: the list as a CSV file, with these filters (Free Plus, like Payments).
+			. ( ! empty( $res['rows'] ) && class_exists( __NAMESPACE__ . '\\Export' ) ? ' <a class="button efb-pay-csv" href="' . esc_url( Export::url( $f ) ) . '">' . esc_html__( 'Download CSV', 'easy-form-builder' ) . '</a>' : '' ) . '</form>';
 
 		if ( empty( $res['rows'] ) ) {
 			$filtered = $f['gateway'] !== '' || $f['status'] !== '' || $f['mode'] !== '' || $f['q'] !== '' || $f['from'] !== '' || $f['to'] !== '' || $f['form_id'] > 0;
@@ -709,7 +720,8 @@ class Admin {
 			. '.efb-pay-admin :is(p,.notice p,.description,li,label,.efb-pay-msg){unicode-bidi:plaintext}.rtl .efb-pay-admin :is(p,.notice p,.description,li,.efb-pay-msg){text-align:right}'
 			. '.efb-pay-table .column-date{width:9.5rem}.efb-pay-table .column-form{width:4rem}.efb-pay-table .column-mode{width:4.5rem}.efb-pay-table code{white-space:nowrap}.efb-pay-table td{overflow-wrap:anywhere}'
 			. '@media (max-width:782px){.efb-pay-admin .efb-pay-filters label{display:flex;flex-direction:column;flex:1 1 9rem;min-width:0}.efb-pay-admin .efb-pay-filters :is(select,input){max-width:100%;min-height:40px}.efb-pay-table .column-date{width:auto}.efb-pay-table td.column-primary::before{content:none!important;display:none}.efb-pay-table tr td:nth-child(n+2){flex:0 1 100%}.efb-pay-table td code{white-space:normal}.efb-pay-kv th{width:auto}.efb-pay-kv td{overflow-wrap:anywhere}.efb-pay-admin .nav-tab{margin-block-end:4px}}'
-			. '.efb-pay-moved{list-style:disc;padding-inline-start:1.25rem;margin-inline-start:0}</style>';
+			. '.efb-pay-moved{list-style:disc;padding-inline-start:1.25rem;margin-inline-start:0}'
+			. ( class_exists( __NAMESPACE__ . '\\Admin_Coupons' ) ? Admin_Coupons::style() : '' ) . '</style>';
 	}
 
 	private static function script() {

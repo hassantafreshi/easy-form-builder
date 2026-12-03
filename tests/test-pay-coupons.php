@@ -213,5 +213,26 @@ $cells = array();
 foreach (array('_coupon', '_discount', '_tax', '_fee', '_pay') as $k) $cells[] = \Emsfb\Entries::export_cell(array('', 'meta', $k, null), array($prow), $e, array());
 $t('entries export: discount code, discount, tax and fee columns', $cells, array('FIVEOFF', '5.00', '2.70', '0.50', '22.00 EUR'));
 
+// Payments → Discount codes (the posted form) and the payments CSV (§25.5).
+foreach (array('admin_url' => 'return "http://x.test/wp-admin/" . $a;', 'wp_unslash' => 'return $a;', 'absint' => 'return abs((int) $a);', 'get_user_locale' => 'return "en_US";') as $fn => $body) {
+	if (!function_exists($fn)) eval("function {$fn}(\$a = '') { {$body} }");
+}
+if (!function_exists('is_admin')) { function is_admin() { return false; } }
+if (!class_exists('\Emsfb\Privacy')) require_once __DIR__ . '/../includes/class-Emsfb-privacy.php';
+require_once __DIR__ . '/../includes/payments/class-Emsfb-payment-admin.php';
+require_once __DIR__ . '/../includes/payments/class-Emsfb-payment-admin-extra.php';
+$in = \Emsfb\Payments\Admin_Coupons::input(array('code' => ' spring-5 ', 'kind' => 'fixed', 'amounts_cur' => array('EUR', '', 'usd', 'EUR'), 'amounts_val' => array('5', '9', '6.5', '7'), 'min_amounts_cur' => array(''), 'min_amounts_val' => array(''), 'forms' => array('3', 'x', '4'), 'active' => '1', 'max_uses' => '10'));
+$t('coupon screen: the posted rows become {currency: amount} (empty and repeated currencies left out), forms as ids', array($in['amounts'], $in['forms'], $in['active'], $in['kind']), array(array('EUR' => '5', 'USD' => '6.5'), '3,0,4', 1, 'fixed'));
+$sv = Coupons::save($in);
+$c = Coupons::find('SPRING-5');
+$t('coupon screen: saved through Coupons::save(): upper case, both currencies, forms 3 and 4', array($sv['ok'], $c['amounts'], $c['forms'], $c['max_uses']), array(true, array('EUR' => 500, 'USD' => 650), '3,4', 10));
+$t('coupon screen: a refused save names the reason', array(Coupons::save(array_merge($in, array('code' => 'a b')))['error'], \Emsfb\Payments\Admin_Coupons::error_text('exists') !== \Emsfb\Payments\Admin_Coupons::error_text('code')), array('code', true));
+$pp = Store::get($p['id']);
+$cells = \Emsfb\Payments\Export::cells($pp, array((int) $pp['form_id'] => 'Shop'));
+$t('CSV: one payment: form name, status, amount and currency, code, discount, tax, fee, payer, link', array($cells[1], $cells[5], $cells[6], $cells[8], $cells[9], $cells[12], strpos($cells[15], 'page=Emsfb_payments&payment=' . $pp['id']) !== false, count($cells), count(\Emsfb\Payments\Export::header())), array('Shop (#' . $pp['form_id'] . ')', '22.00', 'EUR', 'FIVEOFF', '5.00', 'buyer@example.test', true, 16, 16));
+$pp['payer_email'] = '=HYPERLINK("http://evil.test")';
+$line = \Emsfb\Entries::csv_line(\Emsfb\Payments\Export::cells($pp));
+$t('CSV: a payer text that starts a formula is written as text (leading apostrophe), quoted', strpos($line, '"\'=HYPERLINK(""http://evil.test"")"') !== false, true);
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
