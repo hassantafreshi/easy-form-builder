@@ -73,5 +73,17 @@ setAnswer('guests', 4);
 runtime.evaluate(5);
 check('4 guests: back to 20', totalRow() && Number(totalRow().value) === 20, totalRow());
 
+/* R25 (P2 review): the visitor empties "guests", so the rule no longer writes the read-only total. Before the fix
+ * the row from the earlier evaluation stayed in the answers (set_values is a diff), and core refused the submit. */
+const delAnswer = (id) => { const i = sendBack_emsFormBuilder_pub.findIndex(r => r.id_ === id); if (i !== -1) sendBack_emsFormBuilder_pub.splice(i, 1); };
+delAnswer('guests');
+runtime.evaluate(5);
+check('R25 guests emptied: the read-only total no rule writes any more leaves the answers', !totalRow(), totalRow());
+setAnswer('guests', 2);
+runtime.evaluate(5);
+check('R25 guests 2 again: the rule writes 10', totalRow() && Number(totalRow().value) === 10, totalRow());
+runtime.evaluate(5);
+check('R25 a second evaluation with nothing changed keeps the written 10 (equal value, empty diff)', totalRow() && Number(totalRow().value) === 10, totalRow());
+
 console.log(`\n========================================\nRESULTS: ${pass} passed, ${fail} failed\n========================================`);
 process.exit(fail ? 1 : 0);

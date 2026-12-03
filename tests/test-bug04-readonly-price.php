@@ -114,5 +114,20 @@ $t('5 and charged 15 as before', Pricing::quote($plain, array($guests), array('f
 $p = $v->prepare_submission($plain, array($guests));
 $t('5 enabled / disabled lists unchanged for it (empty)', array($p['logic_result']['enabled_fields'], $p['logic_result']['disabled_fields']), array(array(), array('note')));
 
+/* 6 R25 (P2 review): a read-only field keeps no value a rule no longer writes. The browser held total=15 from an
+ * earlier evaluation; the visitor then emptied "guests", so the rule does not fire. Before the fix the stale row
+ * stayed, core held the field disabled and refused the whole submission ("Total" has an answer). */
+$stale = array(array('id_' => 'guests', 'id_ob' => 'guests_', 'type' => 'number', 'name' => 'Guests', 'value' => ''), array('id_' => 'total', 'type' => 'prcfld', 'value' => '15.00', 'price' => '15'));
+$p = $v->prepare_submission($form, $stale);
+$t('6 R25 a stale value of a read-only field no rule wrote is dropped from the answers', $row_of($p['submitted_values'], 'total'), null);
+$t('6 R25 the field stays disabled (core\'s check then finds no answer and accepts the submission)', array(in_array('total', $p['logic_result']['disabled_fields'], true), in_array('total', $p['logic_result']['enabled_fields'], true)), array(true, false));
+$p = $v->prepare_submission($form, array($guests, array('id_' => 'note', 'type' => 'text', 'value' => 'invented')));
+$t('6 R25 an answer the browser invents for a read-only field no rule writes is dropped too', $row_of($p['submitted_values'], 'note'), null);
+$setv = bug04_form(array(), array(bug04_rule('fifty', 'is', '9', array('type' => 'set_value', 'target' => 'total', 'value' => '50'))));
+$p = $v->prepare_submission($setv, array($many, array('id_' => 'total', 'type' => 'prcfld', 'value' => '50')));
+$t('6 R25 a value the rule writes this time (equal to what the browser sent) is kept', (string) ($row_of($p['submitted_values'], 'total')['value'] ?? ''), '50');
+$q = Pricing::quote($form, $stale, array('field_id' => 'pay'));
+$t('6 R25 and the stale total is not charged', $q['error'] ?? $q['total_minor'], 'no_amount');
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
