@@ -12430,6 +12430,12 @@ msgstr ""
 #. translators: F02 settings: help under the user meta field of the signed-in
 #. exemption (review 2 S14: a field users cannot edit)
 #: includes/functions.php:5451
+msgid "Only a field users cannot change themselves, such as a number your site has already verified. Never billing_phone or another field of the profile or account page: anyone can type a number that belongs to someone else there. The number must be in international form (+ and country code). Empty (the default): mobile fields never skip the code."
+msgstr ""
+
+#. translators: F02 settings: help under the user meta field of the signed-in
+#. exemption (review 2 S14: a field users cannot edit)
+#: includes/functions.php
 msgid "Only a field users cannot change themselves, such as a number your site has already verified. Never billing_phone or another field of the profile or account page: anyone can type someone else's number there. The number must be in international form (+ and country code). Empty (the default): mobile fields never skip the code."
 msgstr ""
 

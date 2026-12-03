@@ -6143,7 +6143,7 @@ function efb_draft_banner_efb(fid, text, kind, startOver) {
   div.id = 'efb-draft-banner-' + fid;
   div.className = 'efb alert ' + (kind === 'error' ? 'alert-warning' : 'alert-info') + ' d-flex flex-wrap align-items-center gap-2 mx-3 my-2 efb-draft-banner';
   div.setAttribute('role', 'status');
-  div.innerHTML = '<span class="efb">' + efb_gate_escape_efb(text) + '</span>' + (startOver ? ' <button type="button" class="efb btn btn-sm btn-outline-secondary" data-efb-draft-startover="' + fid + '">' + efb_gate_escape_efb(efb_f11_text_efb('draftStartOver', 'Start over')) + '</button>' : '');
+  div.innerHTML = '<span class="efb" dir="auto">' + efb_gate_escape_efb(text) + '</span>' + (startOver ? ' <button type="button" class="efb btn btn-sm btn-outline-secondary" data-efb-draft-startover="' + fid + '">' + efb_gate_escape_efb(efb_f11_text_efb('draftStartOver', 'Start over')) + '</button>' : '');
   body.parentNode.insertBefore(div, body);
   const so = div.querySelector('[data-efb-draft-startover]');
   if (so) so.addEventListener('click', async () => {

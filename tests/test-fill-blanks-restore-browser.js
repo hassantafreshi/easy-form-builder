@@ -50,7 +50,8 @@ const S = JSON.parse(seed);
 
 (async () => {
   const b = await W.launch();
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const vw = Number(process.env.EFB_SHOT_W || 1280); // screenshots at another width (EFB_SHOT_DIR, EFB_SHOT_W, EFB_SHOT_TAG)
+  const ctx = await b.newContext({ viewport: { width: vw, height: 900 } });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e.message)));
   await p.goto(S.url, { waitUntil: 'load' }); await p.waitForTimeout(1200);
@@ -75,7 +76,7 @@ const S = JSON.parse(seed);
   t('1 the answer row is back (answers in order)', back.row, ['blanks', 'France@efb!Spain']);
   t('1 the other answer is back too', back.name, 'Ann');
   t('1 the banner names only the field the form cannot show again (yes/no), not the blanks', /fill in again: I agree\./.test(back.banner) && !/Capitals/.test(back.banner), true);
-  if (process.env.EFB_SHOT_DIR) await p2.screenshot({ path: path.join(process.env.EFB_SHOT_DIR, 's21-blanks-restored-1280.png'), fullPage: true });
+  if (process.env.EFB_SHOT_DIR) await p2.screenshot({ path: path.join(process.env.EFB_SHOT_DIR, 's21-blanks-restored-' + (process.env.EFB_SHOT_TAG || vw) + '.png'), fullPage: true });
 
   // 2: an add-on without restoreRow (an older copy): the field is named in the banner.
   const named = await p2.evaluate(async (fid) => {
@@ -85,9 +86,10 @@ const S = JSON.parse(seed);
       { id_: 's21yes01', id_ob: 's21yes01_', type: 'yesNo', name: 'Agree', value: 'Yes', form_id: fid }];
     const skipped = await efb_apply_saved_rows_efb(fid, rows);
     window.EFBBlanks.restoreRow = keep;
-    return { skipped, names: efb_skipped_names_efb(skipped, rows) };
+    let list = 'Capitals, Agree'; try { list = new Intl.ListFormat(document.documentElement.lang || undefined, { type: 'conjunction' }).format(['Capitals', 'Agree']); } catch (e) {}
+    return { skipped, names: efb_skipped_names_efb(skipped, rows) === list }; // en: "Capitals and Agree", fa: "Capitals و Agree"
   }, S.fid);
-  t('2 the fields that did not come back are named', named, { skipped: ['s21fib001', 's21yes01'], names: 'Capitals and Agree' });
+  t('2 the fields that did not come back are named, as a list in the page\'s language', [named.skipped, named.names], [['s21fib001', 's21yes01'], true]);
   t('3 no script error', errs, []);
   await b.close();
   W.wpEval(`wp_delete_post(${S.pid}, true); global $wpdb; $wpdb->delete($wpdb->prefix . 'emsfb_form', array('form_id' => ${S.fid})); \\efbFunction::set_setting_Emsfb((object) array('AdnFIB' => ${JSON.stringify(S.fib)}));`);
