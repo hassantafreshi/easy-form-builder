@@ -925,6 +925,11 @@ Save rules: `Emsfb\Field_Rules::sanitize_key()` = `EfbRules.sanitizeKey()` (pari
 | `email_domain_mode`, `email_domains` | `none` / `allow` / `deny`; comma list (`example.com`, `*.example.com`, `*.edu`, `name@example.com`, `*@example.com`), punycode | email | **Free Plus** |
 | `pw_strength_min` | `"0"`–`"4"` | password | **Free Plus** |
 | `msg_format`, `msg_minlen`, `msg_maxlen`, `msg_words`, `msg_pattern`, `msg_unique`, `msg_domain`, `msg_mismatch`, `msg_strength` | plain text ≤ 200 (no `" < >`), `%s` = the label | per rule | builder: Free Plus (like `customRequiredMsg`); the server reads a stored one on every plan |
+| `unique_case` (phase 2) | `ci` (default, absent = `ci`, the 4.3.2 key) / `cs` (exact; on email the domain still ignores case) / `fold` (ignore case, ي ى → ی, ك → ک, no tatweel or harakat) | with `unique` | Free (the key; `unique` itself stays Free Plus) |
+| `email_suggest` (phase 2) | `"1"`/`"0"`: "Did you mean …?" under the field, never blocks; a new email field gets `"1"` | email | Free |
+| `name_attr` (phase 2) | `^[A-Za-z][A-Za-z0-9_\-:.]{0,63}$`, not reserved (`submit`, `action`, `method`, `target`, `length`, `elements`, `id`, `name`, `form`, `reset`, `enctype`, `encoding`, `acceptcharset`, `nodename`, `children`, `style`), unique in the form (a later duplicate is dropped on save) | text, textarea, email, tel, url, number, password, postalcode, address_line, firstName, lastName | Free |
+| `datalist` (phase 2) | suggestions joined with `@efb!`, ≤ 200 items of ≤ 100 characters, no repeats; free typing still allowed | text, email, tel, url, number, postalcode, address_line, firstName, lastName | Free |
+| `deny_empty`, `deny_empty_msg` (phase 2, **form row 0**) | `"1"`/`"0"`; plain text ≤ 200: a submit whose every answer is empty, spaces or the field's untouched default is refused | form | Free |
 
 - **Builder.** `efbBuilderApi.setFieldRules(id, patch)` (id = `id_` or `dataId`) writes with the save
   rules; `{pattern: '<plain regex>'}` is linted and stored as `pattern_b64`. Throws `pattern_invalid`
@@ -946,6 +951,13 @@ Save rules: `Emsfb\Field_Rules::sanitize_key()` = `EfbRules.sanitizeKey()` (pari
   `msg_format`). After `efb_unique_fail_per_minute` (10) unique refusals a minute from one visitor
   the answer is the general sentence without `field_id`. "Try again" on a payment whose unique value
   another entry took meanwhile answers `efb_field_unique` from `payments/retry`.
+- **Phase 2 (2026-12-03).** An empty form refused by `deny_empty` answers `{success:false, m}` (the owner's
+  `deny_empty_msg`, else `PleaseFillForm`), no `code`. A unique e-mail field refuses with "This email
+  address has already been used." (`tvUniqueEm_`, editable in the texts). Changing `unique_case` on a
+  form with answers re-hashes that field's older answers on save. Registry: `setting:field_email_suggest`,
+  `setting:field_name_attr`, `setting:field_datalist` (Free, `scope: 'field'`), `setting:form_deny_empty`
+  (Free, `scope: 'form'`); `setting:field_unique` lists `unique_case` in its `form_keys`. Filter
+  `efb_email_suggest_domains` (array of domains) changes the typo list.
 - **Password confirmation** travels as the request key `password_confirms: {<id_>: value}`, never as
   an answer row; an assistant filling a form for a visitor sends it the same way.
 - **Password answers are never stored (4.3.2, owner decision, SEC-04).** The answer to a `password`

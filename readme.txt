@@ -402,6 +402,12 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * Fixed: Older Stripe, PayPal and Persia Pay payment forms charge a priced choice even when the browser leaves its price out. Update these add-ons.
 * New: Form access: a form password or access code, a minimum age, opening hours, a time limit to fill the form, a landing page and a timed redirect after sending, different end messages by answer, and a kiosk mode that resets the form. Saved drafts are encrypted.
 * New: Access List add-on (Pro): let only the people on your list open a form, checked against a list you upload, a Google Sheet, your own web address, or a one-time code by e-mail or SMS (SMS through the WP SMS plugin).
+* New: "Only once" values can compare exactly, ignoring case, or also ignoring Arabic and Persian letter forms (ي/ی, ك/ک). A repeated e-mail address now reads "This email address has already been used.", and you can change that text.
+* New: E-mail fields suggest a fix for common typos ("Did you mean name@gmail.com?") with a one-click "Use this" button. It never blocks sending and is on for new e-mail fields.
+* New: A custom HTML name attribute for text fields (for browser autofill and developers), checked to be safe and unique in the form.
+* New: "Do not accept an empty form": a form setting that refuses a submission with nothing but empty answers or untouched default values, with your own message. The server checks it too.
+* New: Suggestions while typing for text fields (a list the visitor can pick from or ignore).
+* Fixed: A help text shown "while the field has focus" no longer moves the Send button away from a click.
 
 = 4.3.2 =
 

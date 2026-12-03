@@ -423,15 +423,18 @@ if ($is_valid == 1 && is_array($validated_item) && class_exists('\Emsfb\Field_Ru
 - فهرست: gmail.com، googlemail.com، yahoo.com، hotmail.com، outlook.com، live.com، msn.com، icloud.com، me.com، aol.com، proton.me، protonmail.com، gmx.de، gmx.com، web.de، mail.ru، yandex.ru، yandex.com، zoho.com، yahoo.co.uk، hotmail.co.uk، chmail.ir، و فیلتر PHP `efb_email_suggest_domains` که از طریق `ajax_object_efm` به کلاینت می‌رسد.
 - رشته‌ها: `tvSuggest` «Suggest a fix for common email typos»، `tvDidYouMean` «Did you mean %s?»، `tvUseThis` «Use this».
 
-**Checkpoint**
-- فایل‌های تغییرکرده:
-- تست‌ها:
-- وضعیت ترجمه:
-- مورد باز:
-- اقدام بعدی:
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ رایگان)**
+- ساخته شد: `email_suggest` (پیش‌فرض روشن برای فیلد email تازه)، `EfbRules.suggestEmail()` با Damerau-Levenshtein (OSA) و فهرست بالا، پسوندهای غلط (`con`، `cm`، `comm`، `cpm`، `ocm`، `cmo`، `vom`، `xom`، `coom` ← `com`؛ `ri`، `ire` ← `ir`)، و فهرست دامنه‌های واقعی که هرگز «اصلاح» نمی‌شوند (`mail.com`، `email.com`، `gmx.net`، …). پیام در `<div class="efb-suggest" aria-live="polite">` بعد از ورودی، نشانی داخل `<bdi dir="ltr">`، دکمهٔ واقعی `<button type="button">` «Use this» که مقدار را می‌گذارد، input و change می‌فرستد و فوکوس را به فیلد برمی‌گرداند. پیام روی blur و ۹۰۰ میلی‌ثانیه پس از توقف تایپ می‌آید تا Tab به دکمه برسد؛ یک پیشنهاد دو بار اعلام نمی‌شود. مانع ارسال نیست. فیلتر `efb_email_suggest_domains` فقط وقتی فهرست را تغییر دهد به کلاینت فرستاده می‌شود.
+- فایل‌ها: `public/assets/js/field-rules-efb.js`، `includes/class-Emsfb-field-rules.php` (`SUGGEST_DOMAINS`، `client_config`)، `includes/class-Emsfb-formbuilder.php` (`generateRuleExtras_efb`)، `includes/admin/assets/js/field-rules-builder-efb.js`، `admin-efb.js` (پیش‌فرض فیلد تازه).
+- تست‌ها: `tests/test-field-rules-phase2.js` (برابری JS و PHP، پیشنهادها، DOM و مکث تایپ)، e2e `p2f-f03` (live region، دکمه، کلیک، Tab و Enter، fa_IR و ar در ۳۷۵، دو فرم در یک صفحه، axe).
+- وضعیت ترجمه: رشته‌ها قابل ترجمه‌اند؛ ترجمه نشده‌اند.
 
 ### J2. نمایش راهنما هنگام فوکوس یا پیش از ورودی (Fluent Forms)
 در زیرتسک G با `message_place = focus | above` پوشش داده شده است. کار اضافه‌ای ندارد، جز بازبینی دوبارهٔ رقیب.
+
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳)**
+- پوشش زیرتسک G تأیید شد (`message_place = focus`، توضیح در `aria-describedby` می‌ماند؛ e2e `p2f-f03`).
+- نقص پیداشده و رفع‌شده: متن راهنمای «هنگام فوکوس» روی mousedown بسته می‌شد، دکمهٔ ارسال زیر نشانگر بالا می‌رفت و کلیک گم می‌شد. اکنون ۰٫۴ ثانیه بعد از خروج فوکوس جمع می‌شود (`public/assets/css/field-rules-efb.css`؛ `visibility` و `max-height`، خواندن صفحه‌خوان تغییری نکرد).
 
 ### J3. ویژگی name سفارشی (Fluent، Ninja)
 - کلید `name_attr`: `^[A-Za-z][A-Za-z0-9_\-:.]{0,63}$`، یکتا در فرم (بررسی سازنده)، و فهرست رزرو: `submit|action|method|target|length|elements|id|name|form`.
@@ -439,36 +442,28 @@ if ($is_valid == 1 && is_array($validated_item) && class_exists('\Emsfb\Field_Ru
 - اثر جانبی: ردیف اولیهٔ sendBack در `createStepsOfPublic` نام را از `el.name` برمی‌دارد (`core-efb.js:596`). ولی `handle_change_event_efb_v4` از `ob.name` استفاده می‌کند و سرور نام را از فیلد ذخیره‌شده تثبیت می‌کند (`stored_row_name_efb`، پس از 3424)، پس مقدار ذخیره‌شده تغییری نمی‌کند. تست این را ثابت می‌کند.
 - رشته: `tvNameAttr` «HTML name attribute (for developers)».
 
-**Checkpoint**
-- فایل‌های تغییرکرده:
-- تست‌ها:
-- وضعیت ترجمه:
-- مورد باز:
-- اقدام بعدی:
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ رایگان)**
+- ساخته شد: `name_attr` برای text، textarea، email، tel، url، number، password، postalcode، address_line، firstName و lastName. الگو همان بالا؛ رزرو: فهرست بالا به‌اضافهٔ `reset`، `enctype`، `encoding`، `acceptcharset`، `nodename`، `children`، `style` (نام‌هایی که ویژگی‌های DOM فرم را می‌پوشانند). نام بد یا رزرو در ذخیره حذف می‌شود؛ تکراری‌ها با `Field_Rules::dedupe_names()` پس از نرمال‌سازهای ذخیره حذف می‌شوند (اولی می‌ماند). سازنده پیام نقش alert و `aria-invalid` می‌دهد و آخرین نام درست را نگه می‌دارد. شناسه‌ها و نگاشت `id_` دست نمی‌خورند؛ سرور نام ذخیره‌شده را از فیلد می‌گیرد (تست HTTP).
+- تست‌ها: `tests/test-field-rules-phase2.js`، `tests/test-field-rules-phase2-wp.php`، `tests/test-field-rules-render.php`، e2e `p2f-f03`.
 
 ### J4. جلوگیری از ارسال فرم خالی (Fluent Forms)
 - امروز ارسال کاملاً خالی در سرور (2573-2584) و کلاینت (1489) رد می‌شود. شکاف این است که فرمی که فقط مقدار پیش‌فرض دست‌نخورده، فقط فاصله، یا فقط ردیف خودکار دارد پذیرفته می‌شود.
 - کلید سطح فرم `deny_empty` (`0|1`) و `deny_empty_msg` روی `valj_efb[0]` (Recipe C، playbook §4). وقتی روشن است، ارسالی که پس از trim هیچ مقداری متفاوت از `value` پیش‌فرض فیلدش ندارد (به‌جز ردیف‌های `w_link` و فیلدهای پنهان F08)، رد می‌شود. محل سرور: پس از حلقه و کنار `count == 0` (3449-3452). کلاینت: `validation_before_send_efb`.
 - رشته‌ها: `tvDenyEmpty` «Do not accept an empty form»، و `PleaseFillForm` موجود به‌عنوان پیام پیش‌فرض.
 
-**Checkpoint**
-- فایل‌های تغییرکرده:
-- تست‌ها:
-- وضعیت ترجمه:
-- مورد باز:
-- اقدام بعدی:
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ رایگان)**
+- ساخته شد: `deny_empty` و `deny_empty_msg` روی ردیف ۰ (سوییچ و متن در «تنظیمات فرم»). `Field_Rules::form_filled()` و دوقلوی `efb_form_filled_efb()`: ردیف‌های hiddenField، w_link و payment، مقدار خالی یا فقط فاصله، `@file@` بدون نشانی، و مقدار برابر پیش‌فرض فیلد (یا شناسه/برچسب گزینهٔ پیش‌فرض) «پاسخ» شمرده نمی‌شوند. سرور در `class-Emsfb-public.php` پس از بررسی فیلد پنهان F08 رد می‌کند (`success:false`، پیام مالک escape شده، وگرنه `PleaseFillForm`). کلاینت بی‌توجه به پرچم `logic` رد می‌کند و چیزی نمی‌فرستد.
+- تست‌ها: `tests/test-field-rules-phase2.js` (برابری)، `tests/test-field-rules-phase2-wp.php` (HTTP: فقط پیش‌فرض، فقط فاصله، پیام مالک، پیام پیش‌فرض، فرم خاموش بی‌تغییر)، e2e `p2f-f03`.
 
 ### J5. فهرست پیشنهاد هنگام تایپ (datalist، Contact Form 7)
 - کلید `datalist`: رشتهٔ scalar با جداکنندهٔ موجود `@efb!` (playbook §10.5)، حداکثر ۲۰۰ مورد و هر مورد ۱۰۰ نویسه. در سازنده یک textarea با یک مورد در هر سطر وجود دارد. `sanitize_text_field` newline را حذف می‌کند، پس پیش از ذخیره join با `@efb!` انجام می‌شود.
 - رندر: `list="${id}_-dl"` روی ورودی، و `<datalist id="${id}_-dl">` در یک خط و **داخل** wrapper توضیح (`efb-field-description`، `formbuilder.php:36`)، تا wpautop آن را نشکند. اعتبارسنجی ندارد. برای فهرست بسته باید از select استفاده کرد. پشتیبانی iOS Safari محدود است و در راهنما ذکر شود.
 - رشته: `tvDatalist` «Suggestions while typing (one per line)».
 
-**Checkpoint**
-- فایل‌های تغییرکرده:
-- تست‌ها:
-- وضعیت ترجمه:
-- مورد باز:
-- اقدام بعدی:
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ رایگان)**
+- ساخته شد: `datalist` برای text، email، tel، url، number، postalcode، address_line، firstName و lastName؛ در سازنده textarea با یک مورد در هر سطر، شمارنده و حذف تکراری؛ ذخیره با `@efb!`، حداکثر ۲۰۰ مورد و ۱۰۰ نویسه. رندر: `list="{id}_-dl"` و `<div class="efb efb-dl-wrap"><datalist>` (تکهٔ بلوکی، امن در برابر wpautop). مقدار آزاد پذیرفته می‌شود.
+- مرورگرها: Chromium در e2e آزموده شد. WebKit و موبایل در این محیط در دسترس نبود (آزموده نشد).
+- تست‌ها: `tests/test-field-rules-phase2.js`، `tests/test-field-rules-render.php`، e2e `p2f-f03`.
 
 سایر گسترش‌ها: پیش‌بررسی زندهٔ unique با مسیر REST محدودشده، دامنهٔ unique «در همهٔ فرم‌ها» یا «در یک بازهٔ زمانی»، و پیام سفارشی سطح فرم برای هر نوع خطا.
 
@@ -496,7 +491,7 @@ if ($is_valid == 1 && is_array($validated_item) && class_exists('\Emsfb\Field_Ru
    **تصمیم مالک (۲۰۲۶-۱۱-۱۹، B5 / SEC-04):** رمز هرگز ذخیره نمی‌شود. `validate_rows_efb()` پس از همهٔ بررسی‌ها (اجباری، طول، قدرت و تأیید F03 با `raw_passwords`) مقدار ردیف `password` را با `_Public::PASSWORD_MASK_EFB` (`••••`) جایگزین می‌کند؛ پس پاسخ ذخیره‌شده، ایمیل، CSV/XLSX، integrationها و لاگ‌ها رمز را ندارند و ردیف نشان می‌دهد که فیلد پر شده است. ایمیل پاسخ‌های پیش از 4.3.2 هم ماسک می‌شود؛ نمایشگر از قبل ستاره نشان می‌داد. فرم‌های ثبت‌نام و ورود مسیر خودشان را دارند و تغییری نکردند. هش (`wp_hash_password`) ساخته نشد. تست `tests/test-password-never-stored-http.php`. **پاسخ‌های پیش از 4.3.2 (B7):** پس از ارتقا یک بار در پس‌زمینه `Emsfb\Password_Scrub` (`includes/class-Emsfb-password-scrub.php`) مقدار رمز فیلدهای password، ردیف‌های رمز فرم ثبت‌نام و ورود و تاریخچهٔ ویرایش آن‌ها را با همان `••••` جایگزین می‌کند (WP-Cron، برش‌های ۲۰۰۰ شناسه، گزارش در گزینهٔ `emsfb_password_scrub`)؛ تا آن زمان برون‌بری CSV/XLSX آن‌ها را ماسک می‌کند. تست‌ها `tests/test-password-scrub.php` و `tests/test-password-scrub-site.php`.
 2. `KEY form_id` لازم نشد: `form_date (form_id, date)` از F13 با `form_id` شروع می‌شود.
 3. پرداخت در انتظار مقدار unique را قفل می‌کند؛ ناموفق/لغو/منقضی آزاد می‌کند (اگر تلاش زندهٔ دیگری نباشد)، «Try again» دوباره می‌گیرد یا `efb_field_unique` می‌دهد، و پرداختِ دیر مقدار را اگر آزاد باشد دوباره می‌گیرد. همان قاعدهٔ جای F11.
-4. `unique_case` ساخته نشد؛ مقایسه بدون حساسیت به حروف است.
+4. `unique_case` ساخته نشد؛ مقایسه بدون حساسیت به حروف است. **فاز ۲ (۲۰۲۶-۱۲-۰۳، رایگان):** کلید `unique_case` ساخته شد: `ci` (پیش‌فرض و همان کلید 4.3.2، پس ادعاهای قدیمی معتبر می‌مانند)، `cs` (دقیق؛ برای email بخش محلی حساس و دامنه بی‌حساسیت) و `fold` (بی‌حساسیت به حروف، به‌علاوهٔ یکی کردن ي/ى ← ی و ك ← ک، حذف کشیده و اعراب). تغییر حالت در ذخیرهٔ فرم ادعاهای پاسخ‌های آن فیلد را حذف و از نو (backfill) می‌سازد؛ ادعاهای پرداختِ در انتظار (`msg_id` صفر یا NULL) می‌مانند. پیام فیلد email «This email address has already been used.» (`tvUniqueEm_`، قابل ویرایش در متن‌ها) است و تا وقتی زبانی آن را ترجمه نکرده، جملهٔ کلی همان زبان نشان داده می‌شود. پاسخ سرور چیزی بیش از قبل لو نمی‌دهد (همان `efb_field_unique`).
 5. پیشوند و پسوند در ایمیل و CSV نمی‌آیند (v1).
 6. سطح نسخه (§14) همان پیشنهاد سند است و با `efb_plan_at_least_efb` / `Builder_Api::plan_at_least` و فیلتر `efb_f03_plan` (`$need, $part`) قابل تغییر است: رایگان = نویسه و کلمه، شمارنده، فقط‌خواندنی، پیشوند و پسوند، جای راهنما، تأیید و نمایش رمز؛ Free Plus = unique، الگو، دامنهٔ ایمیل، حداقل قدرت رمز، و جعبه‌های «پیام هر قاعده» در سازنده (پیام ذخیره‌شده در هر پلن خوانده می‌شود).
 - جدول unique همان طرح این سند است (نه جدول `Rate_Limit` F11)، چون آزادسازی با حذف پاسخ به `msg_id` نیاز دارد و راز نباید با `wp_salt` بچرخد؛ ولی الگوی ادعای اتمیک F11 (`INSERT IGNORE` تک‌دستور، قابل‌حمل روی SQLite)، محدودکنندهٔ F11 برای سوءاستفاده و `Client_Ip` (قواعد پراکسی F13) دوباره استفاده شدند.

@@ -4,7 +4,7 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 4801,
+        "active": 4821,
         "obsolete": 537
     },
     "entries": [
@@ -2248,6 +2248,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "%s suggestions",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J5 builder status. %s: the number of suggestions",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "%s unsaved changes",
             "context": null,
             "plural": null,
@@ -3162,6 +3177,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "A form with nothing filled in, or with only the default values, is not sent, even when no field is required.",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J4 form setting note",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -6164,6 +6194,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Also ignore Arabic and Persian letter forms (ي = ی, ك = ک)",
+            "context": null,
+            "plural": null,
+            "translators": "F03 phase 2 option of \"Compare values\"; keep the example letters as they are",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Alt Text",
             "context": null,
             "plural": null,
@@ -6644,6 +6689,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Another field of this form already has this name.",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J3 builder error",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -12903,6 +12963,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Compare values",
+            "context": null,
+            "plural": null,
+            "translators": "F03 phase 2 builder select under \"Accept each value only once\": how two values are compared",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Compare with current",
             "context": null,
             "plural": null,
@@ -16544,6 +16619,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Did you mean %s?",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J1 visitor hint under an email field. %s: the corrected email address",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Different numbers or addresses in one visit",
             "context": null,
             "plural": null,
@@ -17017,6 +17107,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Do not accept an empty form",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J4 form setting switch",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -21660,6 +21765,21 @@
             "obsolete_since": "4.3.1"
         },
         {
+            "msgid": "Exactly as typed (Ali ≠ ali)",
+            "context": null,
+            "plural": null,
+            "translators": "F03 phase 2 option of \"Compare values\"; keep the example names",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Example link",
             "context": null,
             "plural": null,
@@ -22912,6 +23032,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "For example \"Did you mean name@gmail.com?\". The visitor can still send what they typed.",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J1 builder note under the typo switch; keep the example address",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -25498,6 +25633,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "HTML name attribute (for developers)",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J3 builder: the name attribute of the input, for browser autofill or a CRM",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "HTML tags are not allowed.",
             "context": null,
             "plural": null,
@@ -27566,6 +27716,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Ignore upper and lower case (Ali = ali)",
+            "context": null,
+            "plural": null,
+            "translators": "F03 phase 2 option of \"Compare values\"; keep the example names",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -30695,6 +30860,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Letters, digits, _ - : . and a letter first. Leave empty to keep the default.",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J3 builder note under the name box",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Letters, digits, _ and / only. Shown in your reCAPTCHA admin console.",
             "context": null,
             "plural": null,
@@ -32634,6 +32814,21 @@
             "first_seen": "4.2.0",
             "status": "obsolete",
             "obsolete_since": "4.2.0"
+        },
+        {
+            "msgid": "Message for an empty form",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J4 form setting: the visitor message; empty = the default sentence",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Message outside the opening hours (%s = next opening)",
@@ -54065,6 +54260,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Suggest a fix for common email typos",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J1 builder switch on an email field",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Suggested",
             "context": null,
             "plural": null,
@@ -54091,6 +54301,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Suggestions while typing (one per line)",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J5 builder: a list the visitor can pick from while typing",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -60386,6 +60611,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The visitor can pick one or type anything else. For a closed list, use a drop-down field.",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J5 builder note under the suggestion list",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The visitor gets a confirmation email at the address typed in “%s”.",
             "context": null,
             "plural": null,
@@ -61315,6 +61555,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This email address has already been used.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -62478,6 +62733,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This name is reserved by the browser. Please choose another.",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J3 builder error: names such as submit or action break a form",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -66293,6 +66563,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Use letters, digits, _ - : . and start with a letter.",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J3 builder error: the typed name has a character that cannot be used",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Use recaptcha.net where google.com is blocked.",
             "context": null,
             "plural": null,
@@ -66336,6 +66621,21 @@
             "first_seen": "4.3.1",
             "status": "obsolete",
             "obsolete_since": "4.3.1"
+        },
+        {
+            "msgid": "Use this",
+            "context": null,
+            "plural": null,
+            "translators": "F03 J1 visitor button that puts the suggested email address in the field",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Use this background for every step? Steps with their own background will use it too.",
