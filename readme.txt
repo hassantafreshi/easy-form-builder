@@ -389,6 +389,14 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * New: Smart tags such as {field:id}, {entry:track} and {site:name} work in the global e-mail template (Settings › Email template), filled in for each entry like the form's own e-mail.
 * Changed: Conditional Logic: a hidden field offers the conditions that suit its value (number, date or text), is marked "(hidden)" in the field list and is no longer offered as the target of an action. Update the Conditional Logic add-on.
 * Fixed: A price field that is read-only (its "disabled" setting) and computed by a Conditional Logic rule is now charged. Update the Conditional Logic add-on.
+* New: Discount codes for payment forms (Pro): percent or fixed amounts per currency, a minimum total, use limits and dates, managed under Payments › Discount codes. The visitor applies a code in the payment field and the server checks it again.
+* New: Tax and fees on payment forms: a tax rate added to the price or included in it, and a fixed or percent fee, each with its own label, shown in the summary, the entry and the payment details.
+* New: Payment receipts: the payer can get an e-mail receipt with the amount, discount, tax and fee once the payment succeeds.
+* New: Several payment gateways on one form (Pro): the visitor chooses how to pay; the server accepts only a gateway that can take that form's payment.
+* New: Download the Payments list as a CSV file, with the same filters as the screen.
+* New: Stripe, PayPal, Mollie, Xendit and Paymob show the visitor each item, the tax and the fee on their payment page where their API allows it. Update these add-ons.
+* Fixed: A paySelect answer keeps the price of the chosen option in the entry, the e-mail and the CSV, as a radio-button answer does.
+* Fixed: Older Stripe, PayPal and Persia Pay payment forms charge a priced choice even when the browser leaves its price out. Update these add-ons.
 
 = 4.3.2 =
 
