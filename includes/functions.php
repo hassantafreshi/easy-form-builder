@@ -5139,6 +5139,16 @@ class efbFunction {
 			"a11ySevInfo" => $state && isset($ac->text->a11ySevInfo) ? $ac->text->a11ySevInfo : esc_html__('Tip','easy-form-builder'),
 			/* translators: F16 phase 2: accessibility check of the form builder */
 			"a11ySevWarn" => $state && isset($ac->text->a11ySevWarn) ? $ac->text->a11ySevWarn : esc_html__('Check','easy-form-builder'),
+			/* translators: P2 review builder: the accessibility check's one-click fix of a faint text colour */
+			"a11yFixColorRead" => $state && isset($ac->text->a11yFixColorRead) ? $ac->text->a11yFixColorRead : esc_html__('Use a readable colour','easy-form-builder'),
+			/* translators: P2 review builder: high-contrast mode, the word after a switch that is on */
+			"a11yHcOn" => $state && isset($ac->text->a11yHcOn) ? $ac->text->a11yHcOn : esc_html__('On','easy-form-builder'),
+			/* translators: P2 review builder: high-contrast mode, the word after a switch that is off */
+			"a11yHcOff" => $state && isset($ac->text->a11yHcOff) ? $ac->text->a11yHcOff : esc_html__('Off','easy-form-builder'),
+			/* translators: P2 review builder: Settings, Theme compatibility, for a user who is not an administrator */
+			"compatAdminOnly" => $state && isset($ac->text->compatAdminOnly) ? $ac->text->compatAdminOnly : esc_html__('Only an administrator can change this.','easy-form-builder'),
+			/* translators: P2 review builder: Settings, Theme compatibility, when the box is ticked because the OceanWP theme is active */
+			"compatAutoOcean" => $state && isset($ac->text->compatAutoOcean) ? $ac->text->compatAutoOcean : esc_html__('On because your theme, OceanWP, draws the new buttons a little lower. Your choice here is kept.','easy-form-builder'),
 			/* translators: F16 phase 2: Settings, General tab: a section for theme compatibility options */
 			"compatTitle" => $state && isset($ac->text->compatTitle) ? $ac->text->compatTitle : esc_html__('Theme compatibility','easy-form-builder'),
 			/* translators: F16 phase 2: Settings checkbox; the old link-style form buttons for themes that show the new buttons wrongly */
@@ -6938,6 +6948,12 @@ class efbFunction {
 			"msOptional" => $state && isset($ac->text->msOptional) ? $ac->text->msOptional : esc_html__('%s fields are now optional.','easy-form-builder'),
 			/* translators: F15 phase 2: %s is a number of fields such as headings */
 			"msSkipped" => $state && isset($ac->text->msSkipped) ? $ac->text->msSkipped : esc_html__('%s had nothing to fill in and were left as they were.','easy-form-builder'),
+			/* translators: P2 review builder: %s is a number of fields that a login or sign-up form cannot lose (they are not deleted) */
+			"msKeptAuth" => $state && isset($ac->text->msKeptAuth) ? $ac->text->msKeptAuth : esc_html__('%s fields stay: a login or sign-up form needs them.','easy-form-builder'),
+			/* translators: P2 review builder: %s is a percentage such as 50%; the width used on phones (Mobile view) */
+			"msWidthMobile" => $state && isset($ac->text->msWidthMobile) ? $ac->text->msWidthMobile : esc_html__('Width on phones set to %s.','easy-form-builder'),
+			/* translators: P2 review builder: read by screen readers on a field that is part of the selection */
+			"msSelected" => $state && isset($ac->text->msSelected) ? $ac->text->msSelected : esc_html__('Selected','easy-form-builder'),
 			/* translators: F15 phase 2: %s is a percentage such as 50% */
 			"msWidth" => $state && isset($ac->text->msWidth) ? $ac->text->msWidth : esc_html__('Width set to %s.','easy-form-builder'),
 			/* translators: F15 phase 2: undo history entry; %s is a number */

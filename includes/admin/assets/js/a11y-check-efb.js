@@ -33,6 +33,8 @@
   var VAGUE = ['click here', 'here', 'more', 'read more', 'link', 'this', 'this link', 'click', 'اینجا', 'کلیک کنید', 'اینجا کلیک کنید', 'بیشتر', 'هنا', 'اضغط هنا', 'انقر هنا', 'المزيد', 'hier', 'klicken sie hier', 'ici', 'cliquez ici', 'aquí', 'haz clic aquí'];
   var LONG_PLACEHOLDER = 40;
   var SEV = { error: 0, warning: 1, info: 2 };
+  /** CAPTCHA providers that may ask a picture puzzle (Turnstile, reCAPTCHA v3, ALTCHA, the question, Friendly do not). */
+  var PICTURE_CAPTCHA = { recaptcha_v2: 1, recaptcha_v2i: 1, hcaptcha: 1 };
 
   function on(v) { return v === 1 || v === '1' || v === true || v === 'true'; }
   function txt(v) { return typeof v === 'string' ? v.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim() : ''; }
@@ -55,14 +57,77 @@
   /** A colour class of the builder (colorDEfb-1a2b3c) as #1a2b3c, else null. */
   function classColor(c) { var m = /colorDEfb-([0-9a-f]{6})\b/i.exec(String(c || '')); return m ? '#' + m[1].toLowerCase() : null; }
 
-  /** The background a step's text is read on: the step's own colour (F19 step_bg_color), else the page's (opts.bg), else white. */
+  function rgbOf(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }); }
+  function toHex(c3) { return '#' + c3.map(function (v) { var h = Math.round(Math.max(0, Math.min(255, v))).toString(16); return h.length < 2 ? '0' + h : h; }).join(''); }
+  /** The lowest contrast of a colour over a background's samples (#rrggbb each). */
+  function worst(fg, smp) { var m = 21; smp.forEach(function (b) { var x = contrast(fg, b); if (x !== null && x < m) m = x; }); return m; }
+  /** F19's core (step-bg-efb.js): the builder page has it as efbStepBgCoreEfb; Node loads the file next to this one. */
+  var SBG = null;
+  function sbg() {
+    if (SBG) return SBG;
+    var g = typeof globalThis !== 'undefined' ? globalThis : root;
+    SBG = g && g.efbStepBgCoreEfb ? g.efbStepBgCoreEfb : null;
+    if (!SBG && typeof require === 'function') { try { SBG = require('./step-bg-efb.js'); } catch (e) { SBG = null; } }
+    return SBG;
+  }
+  /**
+   * What a step's text is read on (P2 review B25, B34): {smp: [#rrggbb …], text: true when the step sets the text colour
+   * itself (step_bg_text: labels and help text follow it, not the field's own colour)}. The step's background as the
+   * public form draws it (its type: none, solid, a gradient's colours, a picture's worst cases under its overlay; a step
+   * with none of its own takes the form's), else the page's (opts.bg), else white.
+   */
   function bgOf(rows, step, opts) {
-    var s = rows.find(function (r) { return r && r.type === 'step' && Number(r.step) === Number(step); });
-    var c = s && typeof s.step_bg_color === 'string' && /^#[0-9a-f]{6}$/i.test(s.step_bg_color) ? s.step_bg_color : null;
-    return c || (opts && opts.bg) || '#ffffff';
+    var s = rows.find(function (r) { return r && r.type === 'step' && Number(r.step) === Number(step); }) || {};
+    var core = sbg();
+    if (core) {
+      var res = core.resolve(s, rows[0] || {}, { gradient: true, image: true });
+      if (res) return { smp: core.samples(res).map(toHex), text: res.text !== '' };
+    } else if (s.step_bg_type === 'solid' && /^#[0-9a-f]{6}$/i.test(String(s.step_bg_color || ''))) {
+      return { smp: [s.step_bg_color], text: !!s.step_bg_text };
+    }
+    return { smp: [(opts && /^#[0-9a-f]{6}$/i.test(String(opts.bg || '')) && opts.bg) || '#ffffff'], text: false };
   }
 
   var COLOR_KEYS = [['label_text_color', 'text-labelEfb'], ['el_text_color', 'text-labelEfb'], ['message_text_color', 'text-muted']];
+  /** The colour of the builder's text classes a fix may choose. */
+  var TEXT_HEX = { 'text-labelEfb': '#657096', 'text-muted': '#6c757d', 'text-white': '#ffffff', 'text-dark': '#212529' };
+  /** Fields whose text (el_text_color) sits on a button: its colour is the background (B23). */
+  var BUTTON_KIND = { yesNo: 'text-white' };
+  var BTN_HEX = { 'btn-primary': '#3644d2', 'btn-darkb': '#202a8d', 'btn-danger': '#e91a26', 'btn-pinkEfb': '#ff4b93', 'btn-info': '#31d2f2', 'btn-warning': '#e9c31a', 'btn-success': '#0fda31', 'btn-muted': '#6e6e6e', 'btn-labelEfb': '#657096' };
+  /** Fields whose text (el_text_color) is typed in a white box. */
+  var BOX_KIND = { text: 1, email: 1, password: 1, tel: 1, url: 1, number: 1, textarea: 1, date: 1, pdate: 1, ardate: 1, mobile: 1, select: 1, multiselect: 1,
+    conturyList: 1, stateProvince: 1, cityList: 1, firstName: 1, lastName: 1, postalcode: 1, address_line: 1, zipcode: 1, fullName: 1 };
+  /** The background one colour key of a field is read on, as samples; null when it is not known or the step decides the colour. */
+  function keyBg(r, key, bg) {
+    var k = kind(r);
+    if (key === 'el_text_color' && BUTTON_KIND[k]) {
+      var b = String(r.button_color || '');
+      var c = BTN_HEX[b] || classColor(b);
+      return c ? [c] : null;
+    }
+    if (key === 'el_text_color' && BOX_KIND[k]) return ['#ffffff'];
+    return bg.text ? null : bg.smp;
+  }
+  /** A readable class for a key: the field's default first, then dark or white text; null when none reaches 4.5:1. */
+  function readable(r, key, smp) {
+    var dflt = key === 'el_text_color' && BUTTON_KIND[kind(r)] ? BUTTON_KIND[kind(r)] : (COLOR_KEYS.find(function (ck) { return ck[0] === key; }) || [0, 'text-labelEfb'])[1];
+    var c = [dflt, 'text-dark', 'text-white'].find(function (cls) { return worst(TEXT_HEX[cls], smp) >= 4.5; });
+    return c || null;
+  }
+  /** The custom colours of a field under 4.5:1 on their real background: [{key, ratio, to}]. */
+  function lowColors(rows, r, opts) {
+    var bg = bgOf(rows, r.step, opts);
+    var out = [];
+    COLOR_KEYS.forEach(function (ck) {
+      var c = classColor(r[ck[0]]);
+      if (!c) return;
+      var smp = keyBg(r, ck[0], bg);
+      if (!smp) return;
+      var ratio = worst(c, smp);
+      if (ratio < 4.5) out.push({ key: ck[0], ratio: ratio, to: readable(r, ck[0], smp) });
+    });
+    return out;
+  }
 
   function audit(rows, opts) {
     opts = opts || {};
@@ -92,9 +157,9 @@
         if (bare) add('A5', 'error', r, { count: bare });
       }
       if (k === 'link' && VAGUE.indexOf(txt(r.value).toLowerCase().replace(/[.!…:]+$/, '')) !== -1) add('A6', 'warning', r);
-      var bg = bgOf(rows, r.step, opts);
-      var low = COLOR_KEYS.filter(function (ck) { var c = classColor(r[ck[0]]); var ratio = c ? contrast(c, bg) : null; return ratio !== null && ratio < 4.5; });
-      if (low.length) add('A7', 'warning', r, { keys: low.map(function (ck) { return ck[0]; }), ratio: Math.round(contrast(classColor(r[low[0][0]]), bg) * 10) / 10, fix: 'default_colors' });
+      var low = lowColors(rows, r, opts);
+      // The fix changes only the reported colours, each to one that is readable there; without one: "Go to field" only.
+      if (low.length) add('A7', 'warning', r, { keys: low.map(function (x) { return x.key; }), ratio: Math.round(low[0].ratio * 10) / 10, fix: low.every(function (x) { return x.to; }) ? 'default_colors' : null });
       if (PERSONAL[k] && String(r.autocomplete || '') === 'off') add('A9', 'warning', r, { fix: 'autocomplete_on' });
       if (k === 'html' && typeof r.value === 'string') {
         var html = r.value.replace(/@efb@sq#/g, "'").replace(/@efb@dq#/g, '"');
@@ -106,7 +171,9 @@
       }
     });
     if (r0.thank_you === 'rdrct') add('A8', 'warning', null);
-    if (on(r0.captcha) && opts.captcha !== 'none' && opts.captcha !== 'other') add('A11', 'info', null);
+    // Only a picture puzzle (B27): the form's own provider, else the site's (efb_var.captcha_kind).
+    var cp = typeof r0.captcha_provider === 'string' && /^[a-z0-9_]{2,32}$/.test(r0.captcha_provider) ? r0.captcha_provider : opts.captcha;
+    if (on(r0.captcha) && PICTURE_CAPTCHA[cp]) add('A11', 'info', null);
     if (r0.val_timing !== 'blur') add('A12', 'info', null, { fix: 'timing_blur' });
     out.sort(function (a, b) { return SEV[a.severity] - SEV[b.severity] || a.step - b.step; });
     return out;
@@ -128,10 +195,15 @@
         r.message = r.placeholder;
         r.placeholder = '';
         return list;
-      case 'default_colors':
+      case 'default_colors': {
         if (!r) return null;
-        COLOR_KEYS.forEach(function (ck) { if (classColor(r[ck[0]])) r[ck[0]] = ck[1]; });
+        // Only the colours that are still too faint now (B24), each to a readable one (B23); others stay as they are.
+        var keys = Array.isArray(issue.keys) ? issue.keys : [];
+        var low = lowColors(list, r, issue.opts || {}).filter(function (x) { return keys.indexOf(x.key) !== -1 && x.to; });
+        if (!low.length) return null;
+        low.forEach(function (x) { r[x.key] = x.to; });
         return list;
+      }
       case 'autocomplete_on':
         if (!r) return null;
         r.autocomplete = '';
@@ -174,7 +246,7 @@
   var FIXES = {
     show_label: ['a11yFixShowLabel', 'Show the label'],
     move_placeholder: ['a11yFixMoveHelp', 'Move to the help text'],
-    default_colors: ['a11yFixColor', 'Use the default colour'],
+    default_colors: ['a11yFixColorRead', 'Use a readable colour'],
     autocomplete_on: ['a11yFixAutofill', 'Turn autofill on'],
     timing_blur: ['a11yFixTiming', 'Switch to recommended'],
   };
@@ -199,14 +271,15 @@
   function apply(issue, label) {
     var B = W.EfbBulk;
     if (!B || typeof B.commit !== 'function') return Promise.resolve(false);
-    return B.commit(label, function (l) { var n = fix(l, issue); return n ? { list: n, ids: issue.field_id ? [issue.field_id] : [] } : null; });
+    return B.commit(label, function (l) { var n = fix(l, Object.assign({}, issue, { opts: opts() })); return n ? { list: n, ids: issue.field_id ? [issue.field_id] : [] } : null; });
   }
   function goTo(issue, dlg) {
     if (!issue.field_id) return;
     if (dlg) dlg.close();
     var s = document.querySelector('#dropZoneEFB section.efbField[data-id="' + issue.field_id + '-id"]');
     if (s) { try { s.scrollIntoView({ block: 'center' }); } catch (e) { /* old browsers */ } }
-    if (typeof W.show_setting_window_efb === 'function') { try { W.show_setting_window_efb(issue.field_id + '-id'); } catch (e) { /* the panel is the builder's */ } }
+    // refresh: an open panel of the same field stays open (it toggled closed before, B28).
+    if (typeof W.show_setting_window_efb === 'function') { try { W.show_setting_window_efb(issue.field_id + '-id', { refresh: true }); } catch (e) { /* the panel is the builder's */ } }
     else if (s) s.click();
   }
 
@@ -268,23 +341,47 @@
 
   /* F16 phase 2: Settings › General › Theme compatibility (list_form-efb.js draws it). Out of the way in a closed
    * section; open by itself when the switch is on, so a site that needed it sees why. */
+  /* An administrator's choice (B0): others see it, disabled, with a note. Never saved: the theme's default (OceanWP: on). */
+  function compatCan() { return !!(W.efb_var && W.efb_var.privacy && W.efb_var.privacy.can_manage); }
+  function compatSaved(settings) { return !!(settings && Object.prototype.hasOwnProperty.call(settings, 'legacy_link_buttons')); }
+  var compatSettings = null;
   W.efb_compat_settings_html_efb = function (settings, cls) {
-    var on = !!(settings && [1, '1', true, 'true'].indexOf(settings.legacy_link_buttons) !== -1);
+    compatSettings = settings || null;
+    var auto = !compatSaved(settings) && !!(W.efb_var && Number(W.efb_var.legacy_btn_auto) === 1);
+    var on = auto || !!(settings && [1, '1', true, 'true'].indexOf(settings.legacy_link_buttons) !== -1);
+    var can = compatCan();
     var esc = function (x) { return String(x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     return '<details class="efb card-body ' + esc(cls || '') + ' py-1 mt-3" data-f16="compat"' + (on ? ' open' : '') + '>'
       + '<summary class="efb fw-bold fs-6 mb-1">' + esc(T('compatTitle', 'Theme compatibility')) + '</summary>'
-      + '<div class="efb form-check mt-2"><input type="checkbox" class="efb form-check-input" id="legacyLinkBtn_efb"' + (on ? ' checked' : '') + ' aria-describedby="legacyLinkBtnHelp_efb">'
+      + (can ? '' : '<p class="efb text-muted fs-7 mt-2 mb-0" role="note" id="legacyLinkBtnNote_efb">' + esc(T('compatAdminOnly', 'Only an administrator can change this.')) + '</p>')
+      + '<div class="efb form-check mt-2"><input type="checkbox" class="efb form-check-input" id="legacyLinkBtn_efb"' + (on ? ' checked' : '') + (can ? '' : ' disabled') + ' aria-describedby="legacyLinkBtnHelp_efb' + (can ? '' : ' legacyLinkBtnNote_efb') + '">'
       + '<label class="efb form-check-label" for="legacyLinkBtn_efb">' + esc(T('legacyBtn', 'Use links for the Next, Previous and Send buttons (older themes)')) + '</label></div>'
-      + '<small class="efb text-muted d-block mt-1 fs-7" id="legacyLinkBtnHelp_efb">' + esc(T('legacyBtnHelp', 'Forms now use real buttons, which work better with keyboards and screen readers and look the same. Turn this on only if your theme shows these buttons wrongly.')) + '</small></details>';
+      + '<small class="efb text-muted d-block mt-1 fs-7" id="legacyLinkBtnHelp_efb">' + esc(T('legacyBtnHelp', 'Forms now use real buttons, which work better with keyboards and screen readers and look the same. Turn this on only if your theme shows these buttons wrongly.')) + '</small>'
+      + (auto ? '<small class="efb text-muted d-block mt-1 fs-7" id="legacyLinkBtnAuto_efb">' + esc(T('compatAutoOcean', 'On because your theme, OceanWP, draws the new buttons a little lower. Your choice here is kept.')) + '</small>' : '')
+      + '</details>';
   };
   W.efb_compat_settings_patch_efb = function () {
     var i = document.getElementById('legacyLinkBtn_efb');
-    return i ? { legacy_link_buttons: i.checked ? '1' : '0' } : {};
+    if (!i) return {};
+    var v = i.checked ? '1' : '0';
+    if (!compatSaved(compatSettings)) {
+      // Never saved: an untouched box keeps the theme's default (nothing is stored), a non-administrator stores nothing.
+      var auto = !!(W.efb_var && Number(W.efb_var.legacy_btn_auto) === 1);
+      if (!compatCan() || v === (auto ? '1' : '0')) return {};
+    }
+    return { legacy_link_buttons: v };
   };
 
   /* F16 phase 2 "J": high contrast for this admin user only (user meta efb_admin_hc); switched live, kept on reload. */
   function hcOn() { return document.body.classList.contains('efb-hc'); }
+  /** The words a switch says in high contrast (B26): CSS reads them from these properties. */
+  function hcWords() {
+    var q = function (x) { return JSON.stringify(' (' + String(x) + ')'); };
+    document.body.style.setProperty('--efb-hc-on', q(T('a11yHcOn', 'On')));
+    document.body.style.setProperty('--efb-hc-off', q(T('a11yHcOff', 'Off')));
+  }
   function hcSheet(on) {
+    if (on && document.body) hcWords();
     var l = document.getElementById('efb-admin-hc-css-css');
     if (on && !l && P() && W.efb_var && W.efb_var.admin_hc_css) {
       l = el('link', { rel: 'stylesheet', id: 'efb-admin-hc-css-css', href: W.efb_var.admin_hc_css });
@@ -324,6 +421,7 @@
     hcPaint();
   }
   if (W.efb_var && Number(W.efb_var.admin_hc) === 1 && document.body && !hcOn()) document.body.classList.add('efb-hc');
+  if (document.body && hcOn()) hcWords();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountHc); else setTimeout(mountHc, 0);
 
   document.addEventListener('efb:form-changed', later);

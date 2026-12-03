@@ -64,14 +64,14 @@ const a7 = base([{ type: 'text', id_: 'g1', name: 'A', step: 1, label_text_color
 t('A7: a light custom colour on white → warning with the contrast', [one(a7, 'A7').ratio, one(a7, 'A7').keys], [1.9, ['label_text_color']]);
 t('A7: dark enough is fine', rules(base([{ type: 'text', id_: 'g2', name: 'A', step: 1, label_text_color: 'colorDEfb-333333' }])), []);
 const a7s = base([{ type: 'text', id_: 'g3', name: 'A', step: 1, label_text_color: 'colorDEfb-333333' }]);
-a7s[1].step_bg_color = '#202020';
+a7s[1].step_bg_type = 'solid'; a7s[1].step_bg_color = '#202020';
 t('A7: read on the step\'s own background (F19)', rules(a7s), ['A7']);
 t('A7 fix: the default colour classes', C.fix(a7, one(a7, 'A7'))[2].label_text_color, 'text-labelEfb');
 t('contrast: black on white is 21', Math.round(C.contrast('#000000', '#ffffff')), 21);
 
 /* A8, A11, A12 (row 0) */
 t('A8: a timed redirect → warning', rules(base([], { thank_you: 'rdrct' })), ['A8']);
-t('A11: a CAPTCHA → info', rules(base([], { captcha: '1' })), ['A11']);
+t('A11: a picture CAPTCHA → info', rules(base([], { captcha: '1' }), { captcha: 'recaptcha_v2' }), ['A11']);
 t('A11: not when the page says the CAPTCHA has another way', rules(base([], { captcha: '1' }), { captcha: 'other' }), []);
 const a12 = base([], { val_timing: 'change' });
 t('A12: errors while typing (an older form) → info with "Switch to recommended"', [one(a12, 'A12').severity, one(a12, 'A12').fix], ['info', 'timing_blur']);

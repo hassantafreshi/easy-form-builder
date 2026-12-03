@@ -12,9 +12,11 @@ body.efb-hc .efb .btn-outline-secondary, body.efb-hc .efb .btn-outline-primary, 
 body.efb-hc .efb a:not(.btn), body.efb-hc .efb .btn-link { color: var(--efb-hc-link) !important; text-decoration: underline !important; }
 body.efb-hc .efb :focus-visible, body.efb-hc .efb-pd-dlg :focus-visible, body.efb-hc #dropZoneEFB section.efbField:focus-visible { outline: 3px solid var(--efb-hc-focus) !important; outline-offset: 2px !important; box-shadow: none !important; }
 body.efb-hc .efb input[type=checkbox], body.efb-hc .efb input[type=radio] { border: 2px solid var(--efb-hc-line) !important; }
-/* A switch says on / off in words, not only by its colour. */
-body.efb-hc .efb .form-switch .form-check-input:checked + label::after, body.efb-hc .efb .form-switch .form-check-input:checked ~ .form-check-label::after { content: " (" attr(data-efb-on) ")"; }
-body.efb-hc .efb .form-switch .form-check-input:not(:checked) + label::after, body.efb-hc .efb .form-switch .form-check-input:not(:checked) ~ .form-check-label::after { content: " (" attr(data-efb-off) ")"; }
+/* A switch says on / off in words, not only by its colour. The words come from the page (a11y-check-efb.js sets
+   --efb-hc-on / --efb-hc-off, translated); without them nothing is added. "/ ''" keeps them out of the label's
+   accessible name: the switch already tells screen readers its state. */
+body.efb-hc .efb .form-switch .form-check-input:checked + label::after, body.efb-hc .efb .form-switch .form-check-input:checked ~ .form-check-label::after { content: var(--efb-hc-on, none); content: var(--efb-hc-on, none) / ""; }
+body.efb-hc .efb .form-switch .form-check-input:not(:checked) + label::after, body.efb-hc .efb .form-switch .form-check-input:not(:checked) ~ .form-check-label::after { content: var(--efb-hc-off, none); content: var(--efb-hc-off, none) / ""; }
 body.efb-hc .efb .form-switch .form-check-input:checked { background-color: #003d99 !important; border-color: #000 !important; }
 /* The builder canvas: every field framed, the selected one obvious. */
 body.efb-hc #dropZoneEFB section.efbField:not(.stepNo) { outline: 1px solid #595959; outline-offset: 2px; }

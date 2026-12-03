@@ -21,8 +21,14 @@ if (!is_readable($dir . '/class-Emsfb-favorite-fields.php')) { echo "[SKIP] the 
 $GLOBALS['opt'] = array(); $GLOBALS['autoload'] = array(); $GLOBALS['nonce_ok'] = true; $GLOBALS['can'] = true; $GLOBALS['pro'] = true;
 function get_option($k, $d = false) { return array_key_exists($k, $GLOBALS['opt']) ? $GLOBALS['opt'][$k] : $d; }
 function add_option($k, $v, $x = '', $auto = 'yes') { $GLOBALS['opt'][$k] = $v; $GLOBALS['autoload'][$k] = $auto; return true; }
-function update_option($k, $v, $auto = null) { $GLOBALS['opt'][$k] = $v; if ($auto !== null) $GLOBALS['autoload'][$k] = $auto; return true; }
-function sanitize_text_field($s) { return trim(preg_replace('/[\r\n\t ]+/', ' ', strip_tags((string) $s))); }
+$GLOBALS['db_down'] = false;
+function update_option($k, $v, $auto = null) { if ($GLOBALS['db_down']) return false; $GLOBALS['opt'][$k] = $v; if ($auto !== null) $GLOBALS['autoload'][$k] = $auto; return true; }
+// As WordPress: a lone '<' becomes '&lt;' (wp_pre_kses_less_than), tags go.
+function sanitize_text_field($s) { $s = preg_replace('/<(?![a-zA-Z\/])/', '&lt;', (string) $s); return trim(preg_replace('/[\r\n\t ]+/', ' ', strip_tags($s))); }
+function wp_strip_all_tags($s) { return strip_tags((string) $s); }
+function wp_cache_delete() { return true; }
+// The core payment registry (Emsfb\Payments\Registry): mollie is on, xendit's add-on is off (catalogue only).
+eval('namespace Emsfb\\Payments; class Registry { public static function is_field_type($t) { return $t === "mollie"; } public static function addons() { return array("AdnMOL" => "mollie", "AdnXND" => "xendit"); } }');
 function sanitize_key($s) { return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $s)); }
 function wp_unslash($s) { return $s; }
 function wp_json_encode($v) { return json_encode($v); }
@@ -69,6 +75,14 @@ t('clean: more than 256 KB → too_big', F::clean(array(array('type' => 'html', 
 t('label: plain text, one line, 80 characters', array(F::clean_label("  <b>Ship</b>\n to "), mb_strlen(F::clean_label(str_repeat('ب', 200)))), array('Ship to', 80));
 t('scrub: keys that look secret', array_keys(F::scrub(array('token' => 1, 'apikey' => 1, 'chat_id' => 1, 'admin_phone' => 1, 'password' => 1, 'webhook_url' => 1, 'notice' => 1, 'label' => 1))), array('notice', 'label'));
 
+/* P2 review builder B16: gateway fields of the payment registry and ttlprc are never kept */
+$c = F::clean(array(array('type' => 'text', 'id_' => 'txt001'), array('type' => 'mollie', 'id_' => 'mol001', 'pgw_map_email' => 'txt001'), array('type' => 'xendit', 'id_' => 'xen001'),
+	array('type' => 'ttlprc', 'id_' => 'ttl001'), array('type' => 'kenpay', 'id_' => 'ken001', 'pgw_methods' => 'card'), array('type' => 'option', 'id_' => 'op1', 'parent' => 'mol001')), array());
+t('B16: gateway fields (on, off), ttlprc, gateway keys and their options are not kept', array_map(function ($r) { return $r['id_']; }, $c[0]), array('txt001'));
+/* B18: a label is plain text */
+t('B18: "Age < 18" is kept as typed (no &lt;)', F::clean_label('Age < 18 consent'), 'Age < 18 consent');
+t('B18: tags still go, control characters become spaces', F::clean_label("<b>A</b>\x07 &amp; B"), 'A & B');
+
 /* admin-ajax efb_fav */
 $item = json_encode(array('rows' => array(array('type' => 'text', 'id_' => 'txt001', 'name' => 'A', 'token' => 'T')), 'rules' => array()));
 $GLOBALS['nonce_ok'] = false;
@@ -92,6 +106,13 @@ t('ajax: an unknown op', ajax(array('op' => 'zap', 'id' => $id))[0]['code'], 'ba
 t('ajax: delete', array(ajax(array('op' => 'delete', 'id' => $id))[0]['success'], count(get_option(F::OPTION))), array(true, 0));
 for ($i = 0; $i < F::MAX_ITEMS; $i++) ajax(array('op' => 'save', 'label' => 'I' . $i, 'item' => $item));
 t('ajax: at most 50 items', array(count(get_option(F::OPTION)), ajax(array('op' => 'save', 'label' => 'one more', 'item' => $item))[0]['code']), array(50, 'full'));
+
+/* B19: a write the database did not keep is reported, not "saved" */
+$before = get_option(F::OPTION);
+$GLOBALS['db_down'] = true;
+t('B19: rename that the database did not keep → store error', ajax(array('op' => 'rename', 'id' => $before[0]['id'], 'label' => 'New name'))[0], array('success' => false, 'code' => 'store'));
+t('B19: delete that the database did not keep → store error', ajax(array('op' => 'delete', 'id' => $before[0]['id']))[0]['code'], 'store');
+$GLOBALS['db_down'] = false;
 
 /* files */
 $routes = file_get_contents($dir . '/routes-efb.php');
