@@ -830,4 +830,79 @@ module.exports = function (S) {
       del(...made);
     }
   });
+
+  /* ================================================================== p2va-qa */
+  scenario('p2va-qa', 'P2-VERIFY-ADDR QA: two forms on one page in another theme, double clicks, a slow reverse lookup, the back button, odd input; "Send code" twice', async ({ context }) => {
+    f17Setup();
+    const made = [];
+    const theme0 = wp('eval', 'echo get_stylesheet();').trim();
+    try {
+      wp('theme', 'activate', 'twentytwentythree');
+      const A = c17('form', 'QA same', JSON.stringify([{ kind: 'address', format: 'ir', heading: 'Billing address' }, { kind: 'address', format: 'ir', heading: 'Shipping address', copy_from: 0 }])); made.push(A.form_id);
+      const L = c17('form', 'QA locate', JSON.stringify([{ kind: 'address', format: 'ir', locate: 1 }])); made.push(L.form_id);
+      const url = c17('page', 'QA two forms', A.form_id + ',' + L.form_id).url;
+      const B = A.groups[0], SH = A.groups[1], G = L.groups[0];
+      const sbox = `.efb-addr-same[data-grp="${SH.grp}"]`, lbox = `.efb-addr-locate[data-grp="${G.grp}"]`;
+      c17('geo', 'clear');
+      let p = await f17Guest(context, url, 'p2va-two', { geolocation: { latitude: 35.6892, longitude: 51.389 }, permissions: ['geolocation'] });
+      const both = await p.evaluate((a) => ({ forms: document.querySelectorAll('[id^="body_efb_"]').length, same: !!document.querySelector(a.s), loc: !!document.querySelector(a.l) && !document.querySelector(a.l).hidden, theme: document.body.className.includes('wp-theme-twentytwentythree') || !!document.querySelector('link[href*="twentytwentythree"]') }), { s: sbox, l: lbox });
+      R.check('p2va-qa: two forms on one page (Twenty Twenty-Three): the "Same as" box of one and the "Use my location" button of the other are both there', both.forms === 2 && both.same && both.loc, both);
+      // A slow lookup and a double click: one request, "Finding…" and a busy button meanwhile, then filled.
+      let browserCalls = 0;
+      await p.route(/geo\/reverse|geo%2Freverse/, async (r) => { browserCalls++; await sleep(2500); return r.continue(); });
+      await p.dblclick(lbox + ' .efb-adl-go');
+      await sleep(700);
+      const mid = await p.evaluate((b) => ({ s: document.querySelector(b + ' .efb-adl-status').textContent, busy: document.querySelector(b).getAttribute('aria-busy'), dis: document.querySelector(b + ' .efb-adl-go').disabled }), lbox);
+      await p.waitForFunction((b) => /filled in/.test(document.querySelector(b + ' .efb-adl-status').textContent), lbox, { timeout: 20000 }).catch(() => null);
+      await sleep(1200);
+      const got = await valOf(p, G.parts), other = await valOf(p, B.parts);
+      R.check('p2va-qa: a double click on "Use my location" with a slow answer: one request, "Finding your address…" and a busy, disabled button while waiting, then the parts of that form only', browserCalls === 1 && c17('geo').calls.length === 1 && /Finding/.test(mid.s) && mid.busy === 'true' && mid.dis && /Tehran/.test(got.city) && got.postal === '1234567890' && !other.postal, { browserCalls, server: c17('geo').calls.length, mid, got, other });
+      // Odd input in the source, then a double click on the box: it ends unticked, the parts open.
+      await p.selectOption(`[id="${B.parts.state}_options"]`, { index: 1 });
+      await sleep(1500);
+      await p.selectOption(`[id="${B.parts.city}_options"]`, { index: 1 });
+      p.efbDialog = 0; p.on('dialog', (d) => { p.efbDialog++; d.dismiss().catch(() => null); });
+      for (const [k, v] of [['street', '<img src=x onerror=alert(1)> خیابان «آزادی» & co'], ['plaque', '12'], ['postal', '1234567890']]) { await p.fill(`[id="${B.parts[k]}_"]`, v); await p.press(`[id="${B.parts[k]}_"]`, 'Tab'); }
+      await p.dblclick(sbox + ' label');
+      await sleep(1500);
+      const dbl = await p.evaluate((a) => ({ cb: document.querySelector(a.b + ' input').checked, ro: document.getElementById(a.st + '_').readOnly, dis: document.getElementById(a.sv + '_options').disabled }), { b: sbox, st: SH.parts.street, sv: SH.parts.state });
+      R.check('p2va-qa: a double click on "Same as": unticked again, the parts editable (never a ticked box with open parts or the reverse)', !dbl.cb && !dbl.ro && !dbl.dis, dbl);
+      await p.click(sbox + ' label');
+      await sleep(2500);
+      const ship = await valOf(p, SH.parts), bill = await valOf(p, B.parts);
+      R.check('p2va-qa: odd input (markup, quotes, &) is copied as text, the same as the billing field shows it, nothing runs', ship.street === bill.street && /خیابان «آزادی» & co$/.test(ship.street) && p.efbDialog === 0 && !(await p.evaluate(() => !!document.querySelector('img[src="x"]'))), { ship, bill, d: p.efbDialog });
+      // The back button: away and back; the box and the parts agree.
+      await p.goto(CFG.base + '/', { waitUntil: 'load' });
+      await p.goBack({ waitUntil: 'load' });
+      await p.waitForFunction(() => window.EFBNameAddr && document.querySelector('[id^="body_efb_"]'), null, { timeout: 20000 });
+      await sleep(2500);
+      const back = await p.evaluate((a) => { const cb = document.querySelector(a.b + ' input'); const st = document.getElementById(a.st + '_'); return { cb: cb.checked, ro: st.readOnly, v: st.value, src: document.getElementById(a.bs + '_').value }; }, { b: sbox, st: SH.parts.street, bs: B.parts.street });
+      R.check('p2va-qa: back button: the box and the parts agree (ticked = locked with the billing values, unticked = open)', back.cb ? back.ro && back.v === back.src : !back.ro, back);
+      await p.context().close();
+    } finally {
+      try { wp('theme', 'activate', theme0 || 'twentytwentyfive'); } catch (e) { /* keep going */ }
+      ctl('locale', '');
+      del(...made);
+    }
+    // F02: "Send code" clicked twice quickly sends one SMS.
+    setupF02();
+    const made2 = [];
+    try {
+      const F = form('F02 QA', [{ key: 'mob', type: 'mobile', name: 'Mobile', required: 1, otp_enabled: '1' }]);
+      made2.push(F);
+      ctl('f02-rows', String(F.form_id), 'reset');
+      ctl('f02-sms', 'clear');
+      const g = await guest(context, pageOf(F.form_id), 'p2va-f02', {}, true);
+      let sends = 0;
+      g.on('request', (r) => { if (/verify\/send|verify%2Fsend/.test(r.url()) && r.method() === 'POST') sends++; });
+      await typeNumber(g, F.ids.mob, '+989121234567');
+      await g.dblclick(byId(F.ids.mob + '_vrf-send'));
+      await sleep(2500);
+      R.check('p2va-qa: "Send code" double-clicked: one request, one SMS', sends === 1 && smsCount() === 1, { sends, sms: smsCount() });
+      await g.context().close();
+    } finally {
+      del(...made2);
+      teardownF02();
+    }
+  });
 };

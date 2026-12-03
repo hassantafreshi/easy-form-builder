@@ -77,7 +77,7 @@ const core = fs.readFileSync(path.join(__dirname, '..', 'public/assets/js/core-e
     c.t('otpToken (visible checkbox / no box): nothing asked', [await P.C.otpToken(13, 'efb_otp'), await P.C.otpToken(99, 'efb_otp')], ['', '']);
   }
   const vsrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'public/assets/js/verify-efb.js'), 'utf8');
-  c.t('verify-efb.js: the send-code request carries EFBCaptcha.otpToken(form, "efb_otp") with a request id', /otpToken\(Number\(c\.fid\), 'efb_otp'\)[\s\S]{0,400}post\(c, 'verify\/send'[\s\S]{0,200}captcha: cp, request_id/.test(vsrc), true);
+  c.t('verify-efb.js: the send-code request carries EFBCaptcha.otpToken(form, "efb_otp") with a request id (F02 phase 2: through captchaProof())', /cap\.otpToken\(fid, 'efb_otp'\)[\s\S]{0,120}captcha: t/.test(vsrc) && /post\(c, 'verify\/send'[\s\S]{0,200}captcha: cp\.captcha, request_id/.test(vsrc), true);
   /* core-efb.js wiring */
   const resp = core.slice(core.indexOf('async function response_fill_form_efb('), core.indexOf('async function response_fill_form_efb(') + 2400);
   c.t('core: efb_captcha_challenge → EFBCaptcha.challenge(form), not a reset', /res\.data\.code === 'efb_captcha_challenge' && window\.EFBCaptcha && typeof window\.EFBCaptcha\.challenge === 'function' && window\.EFBCaptcha\.challenge\(form_id\)\) \{[\s\S]{0,800}return;\s*\} else if \(!\(res && res\.data && res\.data\.success == true\) && window\.EFBCaptcha/.test(resp), true);

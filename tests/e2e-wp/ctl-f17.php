@@ -14,7 +14,7 @@
  *   rows <form id>                    the stored rows of a form (decoded)
  *   entry <form id>                   the last stored answer of the form (rows decoded) and its e-mail body (P22 line)
  *   display <rows json> <locale>      efb_name_address_groups() of rows (PHP twin check)
- *   page <title> <form id>            a page with the form
+ *   page <title> <form id>[,<form id>…]   a page with the form (several forms: one after the other)
  *   mu                                copy mu-plugins/efb-e2e-f17.php (the Nominatim stand-in) into the site
  *   geo [clear]                       the stand-in's calls; clear also empties the search cache and the lock
  *   adr <0|1> [mode] [url]            the Address & Postal add-on off / on (settings flag AdnADR) and its search settings
@@ -174,7 +174,7 @@ switch ( $f17_cmd ) {
 		break;
 	case 'page':
 		$title = isset( $f17_rest[0] ) ? $f17_rest[0] : 'F17 page';
-		$id = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $title, 'post_content' => '<!-- wp:shortcode -->[EMS_Form_Builder id=' . (int) $f17_rest[1] . ']<!-- /wp:shortcode -->', 'meta_input' => array( '_efb_e2e' => 1 ) ) );
+		$id = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $title, 'post_content' => implode( "\n", array_map( function ( $fid ) { return '<!-- wp:shortcode -->[EMS_Form_Builder id=' . (int) $fid . ']<!-- /wp:shortcode -->'; }, explode( ',', (string) $f17_rest[1] ) ) ), 'meta_input' => array( '_efb_e2e' => 1 ) ) );
 		efb_f17_out( array( 'id' => $id, 'url' => get_permalink( $id ) ) );
 		break;
 	case 'mu':
