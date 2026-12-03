@@ -101,7 +101,7 @@ nested groups are not counted).
 |---|---|---|---|
 | `show_field` / `hide_field` | field id | – | a field targeted by `show_field` starts hidden; hidden fields are ignored on submit |
 | `set_required` / `set_optional` | field id | – | overrides the field's `required` for this submit |
-| `enable_field` / `disable_field` | field id | – | a disabled field is ignored on submit |
+| `enable_field` / `disable_field` | field id | – | a field a rule disables is ignored on submit. A field's own `disabled` setting is **read-only** (contract 1.2, BUG-04): never required, but a value a rule writes there (a computed total) is stored and charged (`read_only_fields`) |
 | `show_step` / `hide_step` | step `id_` | – | a hidden step ignores its fields |
 | `jump_to_step` | step `id_` | – | browser navigation; a **forward** jump skips the steps it passes over (below) |
 | `set_value` | field id | `value`; `value_type`: `static` (default) or `autofill_key` (value names an `autofill_conditions[].source`) | the server writes the value into the submission |

@@ -380,6 +380,10 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 
 == Changelog ==
 
+= Unreleased =
+
+* Fixed: A price field that is read-only (its "disabled" setting) and computed by a Conditional Logic rule is now charged. Update the Conditional Logic add-on.
+
 = 4.3.2 =
 
 Requires WordPress 6.3 or later. The full list of changes, with the notes for developers, is in CHANGELOG.md in the plugin folder.

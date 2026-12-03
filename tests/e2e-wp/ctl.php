@@ -517,9 +517,10 @@ switch ( $efb_e2e_cmd ) {
 				array( 'id' => 'weekend', 'enabled' => true, 'priority' => 1, 'conditions' => $cond( '6,7' ), 'actions' => array( array( 'type' => 'calculate', 'target' => $tot, 'value' => '20', 'decimals' => 2 ) ) ),
 				array( 'id' => 'weekday', 'enabled' => true, 'priority' => 2, 'conditions' => $cond( '1,2,3,4,5' ), 'actions' => array( array( 'type' => 'calculate', 'target' => $tot, 'value' => '10', 'decimals' => 2 ) ) ),
 			);
-		} elseif ( 'computed' === $kind ) {
+		} elseif ( 'computed' === $kind || 'computed-ro' === $kind ) {
+			// BUG-04 ("computed-ro"): the total has its own "disabled" (read-only) setting; it is still charged.
 			$rows[] = array_merge( $base, array( 'id_' => $num, 'dataId' => $num . '-id', 'type' => 'number', 'elementId' => 'number', 'name' => 'Guests', 'amount' => 3, 'required' => 1 ) );
-			$rows[] = array_merge( $base, array( 'id_' => $tot, 'dataId' => $tot . '-id', 'type' => 'prcfld', 'elementId' => 'prcfld', 'name' => 'Total', 'amount' => 4, 'milen' => '0' ) );
+			$rows[] = array_merge( $base, array( 'id_' => $tot, 'dataId' => $tot . '-id', 'type' => 'prcfld', 'elementId' => 'prcfld', 'name' => 'Total', 'amount' => 4, 'milen' => '0' ), 'computed-ro' === $kind ? array( 'disabled' => 1 ) : array() );
 			$rows[0]['logic'] = '1';
 			$rows[0]['logic_rules'] = array( array( 'id' => 'calc', 'enabled' => true, 'priority' => 1, 'conditions' => array( 'type' => 'group', 'operator' => 'AND', 'items' => array( array( 'type' => 'condition', 'source' => 'field', 'field_id' => $num, 'compare' => 'is_not_empty', 'value' => '' ) ) ), 'actions' => array( array( 'type' => 'calculate', 'target' => $tot, 'value' => '{' . $num . '} * 5', 'decimals' => 2 ) ) ) );
 		} elseif ( 'calc' === $kind ) {

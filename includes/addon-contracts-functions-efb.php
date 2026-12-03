@@ -49,7 +49,7 @@ if (!function_exists('efb_addon_contract_versions')) {
 			// ADD-03 (B8 → B6): the Conditional Logic add-on (AdnSMF). 1.1 = an upload field is its number of files (gte / lte;
 			// count_gte / count_lte are kept by the save and read the same), a jump passes over a step with no field for the
 			// visitor, rule edits are named in the builder's Undo.
-			'logic'           => array('version' => 1.1, 'min' => 1, 'core' => false),
+			'logic'           => array('version' => 1.2, 'min' => 1, 'core' => false),
 			'portal'          => array('version' => defined('EMSFB_PORTAL_API') ? (int) EMSFB_PORTAL_API : 1, 'min' => 1, 'core' => function_exists('efb_portal_core_api')),
 		);
 	}

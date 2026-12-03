@@ -3456,8 +3456,8 @@ public function check_nonce_permission_efb($request) {
 				 * even if a disabled/hidden field's value slipped through the
 				 * normalization pass above (stale client data, race condition,
 				 * tampered request), never let it reach the saved submission
-				 * record. ignored_fields already covers hidden, disabled, and
-				 * hidden-step fields, so this single check is the structural
+				 * record. ignored_fields already covers hidden, rule-disabled and
+				 * hidden-step fields (a read-only field is not ignored, BUG-04), so this single check is the structural
 				 * source of truth for "should this value ever be persisted".
 				 * Scoped strictly to conditional forms (AdnSMF active AND form
 				 * has active logic_rules) — plain forms are untouched.

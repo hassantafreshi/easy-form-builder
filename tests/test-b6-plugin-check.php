@@ -158,7 +158,7 @@ t('the files nothing loads stay out of the plugin', !$back, implode(', ', $back)
 if (!defined('ABSPATH')) define('ABSPATH', $root . '/');
 require_once "$root/includes/addon-contracts-functions-efb.php";
 $cv = efb_addon_contract_versions();
-t('efb_addon_contract_versions() lists logic 1.1 (min 1, an add-on contract)', isset($cv['logic']) && $cv['logic']['version'] == 1.1 && $cv['logic']['min'] == 1 && $cv['logic']['core'] === false, json_encode($cv['logic'] ?? null));
+t('efb_addon_contract_versions() lists logic 1.2 (min 1, an add-on contract)', isset($cv['logic']) && $cv['logic']['version'] == 1.2 && $cv['logic']['min'] == 1 && $cv['logic']['core'] === false, json_encode($cv['logic'] ?? null));
 preg_match('/\$allowed_compares = array\(([^)]*)\)/s', $fn, $ac);
 $bapi = $rd('includes/class-Emsfb-builder-api.php');
 t('the logic save keeps count_gte / count_lte, Builder_Api::LOGIC_COMPARES knows them, core reads them as gte / lte', isset($ac[1]) && strpos($ac[1], "'count_gte', 'count_lte'") !== false && preg_match("/const LOGIC_COMPARES = array\\([^;]*'count_gte', 'count_lte'\\);/s", $bapi) === 1 && strpos($rd('includes/class-Emsfb-public.php'), "if (\$compare === 'count_gte' || \$compare === 'count_lte') \$compare = substr(\$compare, 6);") !== false);

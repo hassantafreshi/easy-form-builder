@@ -1440,6 +1440,15 @@ scenario('9', 'PAY00 payments with the test gateway: builder, fixed / computed /
   await payClick(g);
   R.check('9d: a request with the computed price lowered to 1 pays 15.00 (the server runs the rule)', /15\.00 EUR/.test(await g.textContent('#amount')));
   await g.close();
+  // BUG-04 (row 120): the same total with its own "disabled" (read-only) setting is still shown and charged.
+  const CR = ctl('pay-form', 'computed-ro', 'Pay computed read-only e2e');
+  g = await payGuest(context, ctl('page', String(CR.form_id)).url, async (p) => { await p.fill(`[data-id="${CR.email}-el"]`, 'calc-ro@example.test'); await p.fill(`[data-id="${CR.guests}-el"]`, '3'); await p.press(`[data-id="${CR.guests}-el"]`, 'Tab'); });
+  await sleep(800);
+  R.check('9d/read-only: the total is read-only on the page and 3 guests × 5 is shown as €15.00', (await g.textContent('[data-pf-total]')) === '€15.00' && await g.isDisabled(`[data-id="${CR.total}-el"]`), await g.textContent('[data-pf-total]'));
+  await payClick(g);
+  R.check('9d/read-only: the provider is asked for 15.00 EUR', /15\.00 EUR/.test(await g.textContent('#amount')));
+  R.check('9d/read-only: the payment is stored for 1500 minor', Number((payRows(CR.form_id)[0] || {}).amount_minor) === 1500, payRows(CR.form_id)[0]);
+  await g.close();
   ctl('addon-flag', 'AdnSMF', '0');
 
   /* 9e donation: presets, other amount, limits */

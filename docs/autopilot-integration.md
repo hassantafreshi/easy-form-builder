@@ -2045,10 +2045,11 @@ was then rebuilt with the same 156 entries.
 - ~~Core, `Builder_Api::apply_server_prices()`: a request without the answers a rule reads kept the
   browser's value of the price field.~~ **Fixed in core** (see B7: the engine runs without the
   browser's rows of the computed fields; a rule that cannot give a number refuses the payment).
-- A computed price field whose own setting is `disabled` is left out by both engines (browser
-  runtime and `Emsfb_Logic_Validator`: `ignored_fields` = hidden + disabled), so it is never
-  charged. Consistent between browser and server, but surprising for "a read-only computed price";
-  telling "read-only" from "left out" would be an add-on change. Until then do not disable it.
+- ~~A computed price field whose own setting is `disabled` is left out by both engines, so it is
+  never charged.~~ **Fixed in the Conditional Logic add-on (contract 1.2, BUG-04):** a field's own
+  `disabled` setting is read-only (`read_only_fields`): never required, and a value a rule writes
+  there is stored and charged. Only a rule's `disable_field`, hiding, or a hidden step leaves a field
+  out. A read-only computed total is fine to build.
 - ~~PayPal subscriptions: `create_plan()` formatted every amount with two decimals.~~ **Done:
   `5e37845`** (item 6 below).
 - Core still carries an older `public/assets/js/persia_pay-efb.js` (same `pay*`/`prcfld` filter).
