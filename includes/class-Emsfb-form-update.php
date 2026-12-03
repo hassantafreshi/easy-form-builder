@@ -416,7 +416,7 @@ class Form_Update {
 		if (!class_exists('\\Emsfb\\Admin') && defined('EMSFB_PLUGIN_DIRECTORY')) require_once EMSFB_PLUGIN_DIRECTORY . 'includes/admin/class-Emsfb-admin.php';
 		if (!class_exists('\\Emsfb\\Admin') || !method_exists('\\Emsfb\\Admin', 'save_existing_form_efb')) return self::err('package_unavailable', 'The form cannot be saved right now.', 503);
 		$adm = (new \ReflectionClass('\\Emsfb\\Admin'))->newInstanceWithoutConstructor();
-		// The builder refuses a script (Admin::isScript()); here any <script in a value of the change, before the sanitizer.
+		// Any <script in a value of the change is refused before the sanitizer (which would strip it from a builder save).
 		if (self::has_script($patches)) return self::err('html_not_allowed', 'Scripts are not allowed in a form.', 400);
 		$source = isset($args['source']) && is_string($args['source']) && preg_match('/^[a-z_]{2,20}$/', $args['source']) ? $args['source'] : 'autopilot';
 		$note = isset($args['note']) && is_scalar($args['note']) ? (function_exists('sanitize_text_field') ? sanitize_text_field((string) $args['note']) : (string) $args['note']) : '';

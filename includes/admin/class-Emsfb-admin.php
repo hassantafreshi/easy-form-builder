@@ -369,11 +369,8 @@ class Admin {
             $response = ['success' => false, "m" => $m];
             wp_send_json_success($response, 200);
         }
-        if ($this->isScript(json_encode( $post_value),JSON_UNESCAPED_UNICODE) || $this->isScript(json_encode($name,JSON_UNESCAPED_UNICODE))) {
-            $m = $lang['nAllowedUseHtml'];
-            $response = ['success' => false, "m" => $m];
-            wp_send_json_success($response, 200);
-        }
+        // BUG-04 c: no isScript() check here (it ran on json_encode() of the text and never matched); the sanitizer of
+        // save_existing_form_efb() (sanitize_obj_msg_efb) keeps scripts out (tests/test-bug04-save-script-http.php).
         $valp =\emsfb_json_normalize_efb($post_value);
 		$valp = json_decode($valp,true);
         // QA5-002: the builder sends the hash of the form it opened (base_hash); a save made elsewhere since (the assistant,
