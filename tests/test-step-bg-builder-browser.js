@@ -316,13 +316,14 @@ const STEP = (n, name) => ({ id_: String(n), type: 'step', dataId: String(n), cl
   await open('1');
   await click('#efbSbgMode_image');
   r = await row('1');
-  check('Picture: safe defaults (dark overlay 40%, readable text) and the media library opens for pictures', r.step_bg_type === 'image' && r.step_bg_overlay === '#000000' && r.step_bg_overlay_op === '40' && r.step_bg_text === 'auto'
+  check('Picture: safe defaults (dark overlay at the readable ' + coreJs.NEW_OVERLAY_OP + '%, P2 review B32; the text colour is left alone until a picture is chosen, B33) and the media library opens for pictures', r.step_bg_type === 'image' && r.step_bg_overlay === '#000000' && r.step_bg_overlay_op === String(coreJs.NEW_OVERLAY_OP) && coreJs.NEW_OVERLAY_OP === 55 && !('step_bg_text' in r)
     && (await page.evaluate(() => window.mediaFrame && window.mediaFrame.opened && window.mediaFrame.o.library.type === 'image')), sbgKeys(r));
   await page.evaluate(() => window.mediaFrame.h.select());
   r = await row('1');
-  check('the "large" size for computers, a smaller one for phones', r.step_bg_image === 'https://site.test/u/hill-1024x683.jpg' && r.step_bg_image_m === 'https://site.test/u/hill-768x512.jpg', r);
+  check('the "large" size for computers, a smaller one for phones; the text turns automatic with the picture', r.step_bg_image === 'https://site.test/u/hill-1024x683.jpg' && r.step_bg_image_m === 'https://site.test/u/hill-768x512.jpg' && r.step_bg_text === 'auto', r);
   s = await section(1);
-  check('canvas step header shows the picture under the overlay', /url\("https:\/\/site\.test\/u\/hill-1024x683\.jpg"\)/.test(s.img) && /linear-gradient\(rgba\(0, 0, 0, 0\.4\)/.test(s.img), s.img);
+  check('canvas step header shows the picture under the overlay', /url\("https:\/\/site\.test\/u\/hill-1024x683\.jpg"\)/.test(s.img) && /linear-gradient\(rgba\(0, 0, 0, 0\.55\)/.test(s.img), s.img);
+  await input('#efbSbgOvOpEl', '40');
   badge = await page.evaluate(() => document.getElementById('efbSbgContrastEl').innerHTML);
   const want = coreJs.overlayFix('#000000', '40', 'auto');
   check('a light overlay: "hard to read" warning with a one-click fix', badge.includes('T:sbgImgContrastLow') && badge.includes('efbSbgFix_fixov') && want && want.op > 40, badge);
@@ -355,6 +356,39 @@ const STEP = (n, name) => ({ id_: String(n), type: 'step', dataId: String(n), cl
   check('see-through colour: a note for dark themes with a one-click "Make it solid"', badge.includes('T:sbgDarkNote') && badge.includes('efbSbgFix_fixsolid'), badge);
   await click('#efbSbgFix_fixsolid');
   check('"Make it solid" sets the opacity to 100', (await row('1')).step_bg_opacity === '100');
+
+  /* P2 review builder (BUGS-FOUND "P2 review builder"): B33, B30, B29, B31 */
+  await open('2');
+  await click('#efbSbgMode_solid');
+  await page.evaluate(() => { const r = valj_efb.find((x) => x.type === 'step' && x.id_ === '2'); delete r.step_bg_text; window.mediaFrame = null; });
+  await click('#efbSbgMode_image');
+  await click('#efbSbgMode_solid');
+  r = await row('2');
+  check('B33: trying Picture and coming back (no picture chosen) keeps "Keep field colors"', !('step_bg_text' in r) && r.step_bg_type === 'solid', sbgKeys(r));
+  await click('#efbSbgMode_image');
+  await page.evaluate(() => { efb_var_patch_efb({ sbg_hosts: ['site.test', 'media.site.test'] }); window.mediaPick = { url: 'http://other.test/a.jpg', sizes: {} }; window.alerts = []; window.alert_message_efb = (t, m) => window.alerts.push(m); window.mediaFrame.h.select(); });
+  r = await row('2');
+  check('B30: an http picture from another host is refused with the reason (the save would drop it)', !('step_bg_image' in r) && (await page.evaluate(() => window.alerts.join())).includes('T:sbgImgBadUrl'), r);
+  await page.evaluate(() => { window.mediaPick = { url: 'http://media.site.test/u/a.jpg', sizes: {} }; window.mediaFrame.h.select(); });
+  r = await row('2');
+  check('B30: an http picture from the site\'s uploads host is kept', r.step_bg_image === 'http://media.site.test/u/a.jpg', r.step_bg_image);
+  const keptPhp = php(`define('ABSPATH','/'); function home_url(){return 'http://site.test';} function site_url(){return 'http://site.test';} function content_url(){return 'http://site.test/wp-content';} function wp_upload_dir(){return array('baseurl'=>'http://media.site.test/u');} function wp_parse_url($u,$c=-1){return parse_url($u,$c);} require '${STEPBG_PHP}'; echo efb_step_bg_url_site_efb('http://media.site.test/u/a.jpg') . '|' . efb_step_bg_url_site_efb('http://other.test/a.jpg') . '|' . efb_step_bg_url_site_efb('HTTPS://cdn.test/a.jpg');`);
+  check('B30: the save keeps the uploads host too, drops another http host, takes https in any case', keptPhp === 'http://media.site.test/u/a.jpg||HTTPS://cdn.test/a.jpg', keptPhp);
+  await page.evaluate(() => { document.documentElement.dir = 'rtl'; document.body.style.direction = 'rtl'; });
+  await open('2');
+  const bar = await page.evaluate(() => { const b = document.getElementById('efbSbgBarEl'); b.scrollIntoView({ block: 'center' }); const rc = b.getBoundingClientRect(); return { x: rc.left, y: rc.top, w: rc.width, h: rc.height, dir: getComputedStyle(b).direction, rng: document.getElementById('efbSbgFocalXEl').getAttribute('dir') }; });
+  await page.mouse.click(bar.x + bar.w * 0.2, bar.y + bar.h * 0.5);
+  r = await row('2');
+  const dot = await page.evaluate(() => { const d = document.querySelector('#efbSbgBarEl .efb-sbg-dot'); const b = document.getElementById('efbSbgBarEl').getBoundingClientRect(); const rc = d.getBoundingClientRect(); return Math.round((rc.left + rc.width / 2 - b.left) / b.width * 100); });
+  check('B29: RTL: a click 20% from the left keeps the left part in view (physical 20), the dot is drawn there, "Across" runs left to right', bar.dir === 'rtl' && r.step_bg_focal === '20 50' && Math.abs(dot - 20) <= 2 && bar.rng === 'ltr', [bar, r.step_bg_focal, dot]);
+  await page.evaluate(() => { document.documentElement.dir = 'ltr'; document.body.style.direction = ''; const x = valj_efb.find((q) => q.type === 'step' && q.id_ === '2'); x.step_bg_text = '#222222'; x.step_bg_overlay = '#808080'; x.step_bg_overlay_op = '40'; });
+  await open('2');
+  badge = await page.evaluate(() => document.getElementById('efbSbgContrastEl').innerHTML);
+  check('B31: dark custom text on a grey overlay: the offer is a light overlay', badge.includes('efbSbgFix_fixovdark') && badge.includes('T:sbgFixOverlayLight'), badge);
+  await click('#efbSbgFix_fixovdark');
+  r = await row('2');
+  badge = await page.evaluate(() => document.getElementById('efbSbgContrastEl').innerHTML);
+  check('B31: the fix sets a white overlay strong enough, the text colour stays, the warning turns OK', r.step_bg_overlay === '#ffffff' && Number(r.step_bg_overlay_op) >= 40 && r.step_bg_text === '#222222' && badge.includes('T:sbgContrastOk'), [r.step_bg_overlay, r.step_bg_overlay_op, badge.slice(0, 60)]);
 
   check('no page errors while using the panel', errors.length === 0, errors);
   if (bootErrors.length) console.log('note: errors while loading the builder scripts without WordPress (not from F19): ' + JSON.stringify(bootErrors));

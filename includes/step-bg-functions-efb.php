@@ -86,9 +86,30 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 		$v = efb_step_bg_url_efb( $v );
 		if ( $v === '' ) return '';
 		$host = strtolower( (string) wp_parse_url( $v, PHP_URL_HOST ) );
-		$home = function_exists( 'home_url' ) ? strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) : '';
-		if ( $home !== '' && $host === $home ) return $v;
+		if ( $host !== '' && in_array( $host, efb_step_bg_site_hosts_efb(), true ) ) return $v;
 		return stripos( $v, 'https://' ) === 0 ? $v : '';
+	}
+
+	/**
+	 * P2 review B30: the hosts of this site a picture may come from over http: the home and site addresses and the
+	 * uploads folder (the media library may live on another host, www or not, or an offload host). The builder gets
+	 * the same list (efb_var.sbg_hosts) and checks a picked or pasted picture the same way.
+	 */
+	function efb_step_bg_site_hosts_efb() {
+		$urls = array();
+		if ( function_exists( 'home_url' ) ) $urls[] = home_url();
+		if ( function_exists( 'site_url' ) ) $urls[] = site_url();
+		if ( function_exists( 'content_url' ) ) $urls[] = content_url();
+		if ( function_exists( 'wp_upload_dir' ) ) { $up = wp_upload_dir( null, false ); if ( is_array( $up ) && ! empty( $up['baseurl'] ) ) $urls[] = $up['baseurl']; }
+		$out = array();
+		foreach ( $urls as $u ) { $h = strtolower( (string) wp_parse_url( (string) $u, PHP_URL_HOST ) ); if ( $h !== '' ) $out[] = $h; }
+		return array_values( array_unique( $out ) );
+	}
+	if ( function_exists( 'add_filter' ) ) {
+		add_filter( 'efb_admin_localize_vars', function ( $vars ) {
+			if ( is_array( $vars ) ) $vars['sbg_hosts'] = efb_step_bg_site_hosts_efb();
+			return $vars;
+		}, 34 );
 	}
 
 	/** step_bg_stops to a list of [hex, pos]; fewer than two valid stops gives an empty list. */

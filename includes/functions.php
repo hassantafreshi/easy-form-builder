@@ -2806,6 +2806,8 @@ class efbFunction {
 			"sbgFixOverlay" => $state && isset($ac->text->sbgFixOverlay) ? $ac->text->sbgFixOverlay : esc_html__('Make the overlay stronger (%s)','easy-form-builder'),
 			/* translators: F19 phase 2: step background picture, builder panel */
 			"sbgFixOverlayDark" => $state && isset($ac->text->sbgFixOverlayDark) ? $ac->text->sbgFixOverlayDark : esc_html__('Use a dark overlay','easy-form-builder'),
+			/* translators: P2 review builder: a picture step's fix when dark text cannot be read on a dark overlay */
+			"sbgFixOverlayLight" => $state && isset($ac->text->sbgFixOverlayLight) ? $ac->text->sbgFixOverlayLight : esc_html__('Use a light overlay','easy-form-builder'),
 			/* translators: F19 phase 2: step background picture, builder panel */
 			"sbgFixSolid" => $state && isset($ac->text->sbgFixSolid) ? $ac->text->sbgFixSolid : esc_html__('Make it solid','easy-form-builder'),
 			/* translators: F19 phase 2: step background picture, builder panel */

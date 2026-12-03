@@ -336,8 +336,24 @@
       return best;
    }
 
+   /**
+    * P2 review B31: when the overlay's own colour cannot reach 4.5:1 for the text at any strength, the overlay that can:
+    * a light one for dark custom text, a dark one otherwise. {ov, op, text} or null (then only "readable text" helps).
+    */
+   function overlaySwap(ov, op, text) {
+      var fg = text && text !== 'auto' ? hex(text) : '';
+      var cand = fg && luminance(rgb(fg)) < 0.18 ? '#ffffff' : '#000000';
+      if (cand === (hex(ov) || '#000000')) return null;
+      var f = overlayFix(cand, 0, text);
+      return f ? { ov: cand, op: f.op, text: f.text } : null;
+   }
+
+   /* P2 review B32: the overlay strength a new picture starts with: the lowest that is readable on any picture with
+    * automatic text (55 for the default black overlay; the stored default when nothing is set stays 40). */
+   var NEW_OVERLAY_OP = (overlayFix('#000000', 40, 'auto') || { op: 40 }).op;
+
    var core = {
-      KEYS: KEYS, hex: hex, int: int, url: url, focal: focal, overlayFix: overlayFix, parseStops: parseStops, stopsString: stopsString, sanitizeKey: sanitizeKey,
+      KEYS: KEYS, hex: hex, int: int, url: url, focal: focal, overlayFix: overlayFix, overlaySwap: overlaySwap, NEW_OVERLAY_OP: NEW_OVERLAY_OP, parseStops: parseStops, stopsString: stopsString, sanitizeKey: sanitizeKey,
       resolve: resolve, colorCss: colorCss, gradientCss: gradientCss, rgb: rgb, luminance: luminance,
       samples: samples, contrast: contrast, autoText: autoText, textColor: textColor, css: css
    };
@@ -468,6 +484,13 @@
       return 'background-color:' + colorCss(r.stops[0][0], r.opacity) + ';' + (g ? 'background-image:' + g + ';' : '');
    }
 
+   /* The fix offered when the overlay's colour cannot help (B31): the overlay that can, else automatic text. */
+   function imgSwapBtn(row, r, fixBtn) {
+      var sw = overlaySwap(r.stops[0][0], r.opacity, row.step_bg_text);
+      if (sw) return fixBtn('fixovdark', sw.ov === '#ffffff' ? T('sbgFixOverlayLight', 'Use a light overlay') : T('sbgFixOverlayDark', 'Use a dark overlay'));
+      return row.step_bg_text && row.step_bg_text !== 'auto' ? fixBtn('fixtext', T('sbgFixText', 'Use readable text')) : '';
+   }
+
    function contrastHtml(row) {
       var rows = rowsEfb();
       var r = resolve(row, rows[0], planOpts());
@@ -484,7 +507,7 @@
       if (r.kind === 'image') {
          var f = overlayFix(r.stops[0][0], r.opacity, row.step_bg_text);
          return '<i class="efb bi-exclamation-triangle text-danger"></i> ' + esc(T('sbgImgContrastLow', 'Text may be hard to read on some parts of the picture (contrast %s:1, at least 4.5:1 is needed).').replace('%s', shown))
-            + (f ? fixBtn('fixov', T('sbgFixOverlay', 'Make the overlay stronger (%s)').replace('%s', String(f.op) + '%')) : fixBtn('fixovdark', T('sbgFixOverlayDark', 'Use a dark overlay')));
+            + (f ? fixBtn('fixov', T('sbgFixOverlay', 'Make the overlay stronger (%s)').replace('%s', String(f.op) + '%')) : imgSwapBtn(row, r, fixBtn));
       }
       var auto = autoText(smp);
       var autoOk = contrast(auto, smp) >= 4.5;
@@ -558,7 +581,7 @@
       if (mode === 'image') {
          var img = url(row.step_bg_image);
          h += '<div class="efb efb-sbg-bar efb-sbg-pic mb-2" id="' + id + 'BarEl" data-efb-sbg="focal" role="img" aria-label="' + esc(T('sbgFocalHint', 'Click the part of the picture that must stay in view')) + '" style="' + (r ? summary(r) : '') + '">'
-            + (img ? '<span class="efb efb-sbg-dot" style="inset-inline-start:' + (focal(row.step_bg_focal) || '50 50').split(' ')[0] + '%;top:' + (focal(row.step_bg_focal) || '50 50').split(' ')[1] + '%"></span>' : '') + '</div>';
+            + (img ? '<span class="efb efb-sbg-dot" style="left:' + (focal(row.step_bg_focal) || '50 50').split(' ')[0] + '%;top:' + (focal(row.step_bg_focal) || '50 50').split(' ')[1] + '%"></span>' : '') + '</div>';
          h += '<div class="efb d-flex flex-wrap gap-2 mb-2"><button type="button" class="efb btn btn-sm btn-primary" data-efb-sbg="pick" id="' + id + 'PickEl"><i class="efb bi-image"></i> ' + esc(img ? T('sbgImgChange', 'Change picture') : T('sbgImgChoose', 'Choose a picture')) + '</button>'
             + (img ? '<button type="button" class="efb btn btn-sm btn-outline-danger" data-efb-sbg="imgdel" id="' + id + 'ImgDelEl"><i class="efb bi-trash"></i> ' + esc(T('sbgImgRemove', 'Remove')) + '</button>' : '') + '</div>';
          h += '<details class="efb mb-2"' + (img && img.indexOf(location.host) === -1 ? ' open' : '') + '><summary class="efb fs-7">' + esc(T('sbgImgPaste', 'Or paste a picture address')) + '</summary>'
@@ -571,7 +594,7 @@
                + '<option value="cover"' + (size === 'cover' ? ' selected' : '') + '>' + esc(T('sbgImgCover', 'Fill the step (may crop)')) + '</option>'
                + '<option value="contain"' + (size === 'contain' ? ' selected' : '') + '>' + esc(T('sbgImgContain', 'Show the whole picture')) + '</option></select>';
             h += '<fieldset class="efb mb-2"><legend class="efb form-label fs-7 mb-1">' + esc(T('sbgFocal', 'Focus point')) + '</legend>'
-               + '<div class="efb d-flex align-items-center gap-2"><label for="' + id + 'FocalXEl" class="efb fs-7">' + esc(T('sbgFocalX', 'Across')) + '</label><input type="range" min="0" max="100" step="5" id="' + id + 'FocalXEl" data-efb-sbg="focalx" value="' + fc[0] + '" class="efb form-range"></div>'
+               + '<div class="efb d-flex align-items-center gap-2"><label for="' + id + 'FocalXEl" class="efb fs-7">' + esc(T('sbgFocalX', 'Across')) + '</label><input type="range" min="0" max="100" step="5" id="' + id + 'FocalXEl" dir="ltr" data-efb-sbg="focalx" value="' + fc[0] + '" class="efb form-range"></div>'
                + '<div class="efb d-flex align-items-center gap-2"><label for="' + id + 'FocalYEl" class="efb fs-7">' + esc(T('sbgFocalY', 'Down')) + '</label><input type="range" min="0" max="100" step="5" id="' + id + 'FocalYEl" data-efb-sbg="focaly" value="' + fc[1] + '" class="efb form-range"></div></fieldset>';
             var ovop = sanitizeKey('step_bg_overlay_op', row.step_bg_overlay_op) || '40';
             h += '<div class="efb d-flex align-items-center gap-2 mb-1"><label for="' + id + 'OvEl" class="efb form-label mb-0">' + esc(T('sbgOverlay', 'Overlay color')) + '</label><input type="color" id="' + id + 'OvEl" data-efb-sbg="ovc" value="' + (hex(row.step_bg_overlay) || '#000000') + '"></div>'
@@ -672,13 +695,24 @@
          var sz = a.sizes || {};
          var big = url((sz.large || sz.full || a).url || '');
          if (!big) { if (typeof alert_message_efb === 'function') alert_message_efb('', T('sbgImgBad', 'This file cannot be used as a background. Choose a .jpg, .png, .gif, .webp or .avif picture.'), 8, 'warning'); return; }
+         // The save keeps it only from this site or over https (B30): say so now instead of losing it on save.
+         if (!siteOk(big)) { if (typeof alert_message_efb === 'function') alert_message_efb('', T('sbgImgBadUrl', 'This address cannot be used: it must be a .jpg, .png, .gif, .webp or .avif file, and from another site it must start with https://.'), 8, 'warning'); return; }
          row.step_bg_image = big;
+         if (!row.step_bg_text) row.step_bg_text = 'auto';
          var small = url(((sz.medium_large || sz.medium) || {}).url || '');
          if (small && small !== big) row.step_bg_image_m = small; else delete row.step_bg_image_m;
          rerender(indx, 'efbSbgPickEl');
          paintCanvas();
       });
       frame.open();
+   };
+   /* The save's rule (efb_step_bg_url_site_efb): https, or a host of this site (home, site, uploads; efb_var.sbg_hosts). */
+   var siteOk = function (u) {
+      var p;
+      try { p = new URL(u); } catch (e) { return false; }
+      if (p.protocol === 'https:') return true;
+      var hosts = (root.efb_var && Array.isArray(root.efb_var.sbg_hosts) && root.efb_var.sbg_hosts.length) ? root.efb_var.sbg_hosts : [location.hostname];
+      return hosts.map(function (h) { return String(h).toLowerCase(); }).indexOf(p.hostname.toLowerCase()) !== -1;
    };
    var latin = function (v) {
       return String(v).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
@@ -707,11 +741,14 @@
             if (v === 'gradient' && gradientLocked()) return;
             if (v === 'image' && imageLocked()) return;
             if (v === 'image') {
-               // Safe defaults: a dark overlay at 40% and readable text; the picture comes next.
+               // Safe defaults: a dark overlay strong enough for automatic text on any picture (B32); the text colour turns
+               // automatic only once a picture is chosen (B33: trying "Picture" changes nothing else).
                row.step_bg_type = 'image';
                if (!hex(row.step_bg_overlay)) row.step_bg_overlay = '#000000';
-               if (sanitizeKey('step_bg_overlay_op', row.step_bg_overlay_op) === '') row.step_bg_overlay_op = '40';
-               if (!row.step_bg_text) row.step_bg_text = 'auto';
+               if (sanitizeKey('step_bg_overlay_op', row.step_bg_overlay_op) === '') {
+                  var f0 = overlayFix(row.step_bg_overlay, 40, row.step_bg_text || 'auto');
+                  row.step_bg_overlay_op = String(f0 ? f0.op : NEW_OVERLAY_OP);
+               }
                rerender(indx, 'efbSbgMode_image');
                paintCanvas();
                if (!url(row.step_bg_image)) pickImage(row, indx);
@@ -738,14 +775,14 @@
             if (e.type !== 'change') return;
             var msg = document.getElementById('efbSbgUrlMsgEl');
             var u2 = url(el.value);
-            if (el.value.trim() !== '' && (u2 === '' || (u2.indexOf('https://') !== 0 && u2.indexOf('//' + location.host + '/') === -1))) {
+            if (el.value.trim() !== '' && (u2 === '' || !siteOk(u2))) {
                // Explain, do not block: the old picture stays until the address is fixed.
                if (msg) { msg.textContent = T('sbgImgBadUrl', 'This address cannot be used: it must be a .jpg, .png, .gif, .webp or .avif file, and from another site it must start with https://.'); msg.className = 'efb d-block text-danger fs-7'; }
                el.setAttribute('aria-invalid', 'true');
                return;
             }
             el.removeAttribute('aria-invalid');
-            if (u2 === '') { delete row.step_bg_image; } else { row.step_bg_image = u2; }
+            if (u2 === '') { delete row.step_bg_image; } else { row.step_bg_image = u2; if (!row.step_bg_text) row.step_bg_text = 'auto'; }
             delete row.step_bg_image_m;
             rerender(indx, 'efbSbgUrlEl');
             paintCanvas();
@@ -756,7 +793,7 @@
             var rc = el.getBoundingClientRect();
             if (!rc.width || !rc.height) return;
             var fx = Math.round(Math.max(0, Math.min(100, (e.clientX - rc.left) / rc.width * 100)) / 5) * 5;
-            if (getComputedStyle(el).direction === 'rtl') fx = 100 - fx;
+            // background-position is physical (from the left) in every direction: no mirroring (B29).
             var fy = Math.round(Math.max(0, Math.min(100, (e.clientY - rc.top) / rc.height * 100)) / 5) * 5;
             row.step_bg_focal = fx + ' ' + fy;
             rerender(indx, 'efbSbgFocalXEl');
@@ -770,16 +807,18 @@
             cur[act === 'focalx' ? 0 : 1] = nv;
             row.step_bg_focal = cur.join(' ');
             var dot = document.querySelector('#efbSbgBarEl .efb-sbg-dot');
-            if (dot) { dot.style.insetInlineStart = cur[0] + '%'; dot.style.top = cur[1] + '%'; }
+            if (dot) { dot.style.left = cur[0] + '%'; dot.style.top = cur[1] + '%'; }
             break;
          }
          case 'ovc': if (!hex(el.value)) return; row.step_bg_overlay = hex(el.value); break;
          case 'ovop': { var o2 = sanitizeKey('step_bg_overlay_op', latin(el.value)); if (o2 === '') return; row.step_bg_overlay_op = o2; break; }
          case 'fixed': if (el.checked) row.step_bg_fixed = '1'; else delete row.step_bg_fixed; break;
          case 'fixov': case 'fixovdark': {
-            if (act === 'fixovdark') row.step_bg_overlay = '#000000';
-            var fx2 = overlayFix(row.step_bg_overlay, row.step_bg_overlay_op || '40', row.step_bg_text);
-            if (!fx2) return;
+            // The row changes only once a readable result is found (B31).
+            var fx2 = act === 'fixovdark' ? overlaySwap(row.step_bg_overlay, row.step_bg_overlay_op || '40', row.step_bg_text)
+               : overlayFix(row.step_bg_overlay, row.step_bg_overlay_op || '40', row.step_bg_text);
+            if (!fx2) { rerender(indx, 'efbSbgOvOpEl'); return; }
+            if (fx2.ov) row.step_bg_overlay = fx2.ov;
             row.step_bg_overlay_op = String(fx2.op);
             row.step_bg_text = row.step_bg_text && row.step_bg_text !== 'auto' ? row.step_bg_text : 'auto';
             rerender(indx, 'efbSbgOvOpEl');
