@@ -254,7 +254,7 @@ module.exports = function (S) {
             const res = await a.request.get(csvHref);
             const body = (await res.text()).replace(/^﻿/, '');
             const lines = body.trim().split(/\r\n/);
-            R.check('pay-a/f: Download CSV with the filter (gateway efbmock): the header, only efbmock rows, the SAVE10 row with 25.75 / 2.25 / 1.00', res.status() === 200 && /^Date,Form,Status,Mode,Gateway,Amount,Currency,Refunded,Discount code,Discount,Tax,Fee,Payer,Transaction ID,Confirmation Code,Link$/.test(lines[0]) && lines.some((x) => /SAVE10/.test(x) && /25\.75/.test(x) && /2\.25/.test(x) && /1\.00/.test(x)) && !lines.some((x) => /Second test gateway/.test(x)), lines.slice(0, 4));
+            R.check('pay-a/f: Download CSV with the filter (gateway efbmock): the header (with P2-PAY-B\'s Type / Subscription status / Next payment), only efbmock rows, the SAVE10 row with 25.75 / 2.25 / 1.00', res.status() === 200 && /^Date,Form,Status,Mode,Gateway,Amount,Currency,Refunded,Discount code,Discount,Tax,Fee,Payer,Transaction ID,Confirmation Code,Link,Type,Subscription status,Next payment$/.test(lines[0]) && lines.some((x) => /SAVE10/.test(x) && /25\.75/.test(x) && /2\.25/.test(x) && /1\.00/.test(x)) && !lines.some((x) => /Second test gateway/.test(x)), lines.slice(0, 4));
             const nonce = await a.request.get(csvHref.replace(/_wpnonce=[^&]+/, '_wpnonce=bad'));
             R.check('pay-a/f: the CSV link with a wrong nonce is refused', nonce.status() === 403 || /not allowed|link you followed/i.test(await nonce.text()), nonce.status());
           }
