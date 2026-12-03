@@ -443,6 +443,10 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * New: Saudi national address: an optional unit number and a 5-digit postcode format for new address groups.
 * Fixed: Arabic names of Abu Dhabi, Dubai, Beni Suef and Matrouh in the province lists; saved answers keep what was typed.
 * Changed: Address search and "Use my location" identify the plugin, not your site, to OpenStreetMap, as its usage policy asks.
+* New: PDF viewer: show a PDF from your media library inside the form, with an "Open the PDF" button on phones and an optional download link. Free.
+* New: Fill in the Blanks add-on (Free Plus): a sentence with small answer boxes, such as "The capital of France is [[capital]]". Each box is named for screen readers; the entry, the e-mail and the CSV show the answers in the sentence's order.
+* New: Drawing Board add-on (Pro): turns a signature field into a drawing board with a pen, an eraser, six colours, three line widths and Undo. It works with a mouse, a pen or a finger, and the drawing is kept with the entry like a signature.
+* Changed: A drawn signature or drawing can now be up to 1.5 MB; a larger one is refused with a message.
 
 = 4.3.2 =
 

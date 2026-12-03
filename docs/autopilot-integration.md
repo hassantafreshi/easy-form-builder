@@ -1538,6 +1538,31 @@ page only when a form uses it; builder: `includes/admin/assets/js/layout-builder
   `test-esign-typed-browser.js`, `test-esign-stored-xss.php`, `test-layout-builder-change.js`,
   `test-layout-save-schema.php`, `test-ap-layout.js` and the e2e scenarios `f10a` … `f10f`, `f10pay`.
 
+### F10 phase 2. PDF viewer (`pdfview`), fill in the blanks (`blanks`, `AdnFIB`), drawing board (`esign_board`, `AdnDRW`)
+
+| Type / key | On | Values | Plan |
+|---|---|---|---|
+| type `pdfview` (structure, no answer row) | a field | `src` (a `.pdf` of this site: same host or a path; anything else draws no viewer), `pdf_height` (`300` \| `450` \| `600` \| `800`, default `600`), `pdf_dl` (`1` default \| `0`), `name` (title), `message` | free (core) |
+| type `blanks` | a field | `value` = the sentence; each blank is `[[name]]` (name ≤ 60 characters, read by screen readers; empty = "Answer"); ≤ 20 blanks; no mark = one blank at the end; `required` = every blank | Free Plus, add-on `AdnFIB` (contract `blanks` v1) |
+| `esign_board` (`1`) | an `esign` field | a drawing board (pen, eraser, 6 colours, 3 widths, Undo); the answer is the signature's PNG (≤ 2,097,152 base64 characters); no `sig_*` keys | Pro, add-on `AdnDRW` (contract `drawing_board` v1) |
+
+- **Builder.** Palette ids `pdfview`, `blanks` and `drawing`; `efbBuilderApi.newItems('drawing')` gives an `esign` row
+  with `esign_board: "1"`. Without the add-on, `newItems('blanks' | 'drawing')` throws `addon_required` (`AdnFIB` /
+  `AdnDRW`); the palette tiles show the F18 upgrade dialog (`field:blanks`, `field:drawing` in the registry).
+- **Answer rows.** `blanks`: `{type: "blanks", value: "a@efb!b", label: <the sentence>, disp: <the sentence with the
+  answers, "___" for an empty one>}`; the server checks the number of answers against the saved sentence and refuses
+  with the visitor message `fibBad` / `fibReq`. A board answers like a drawn signature (`type: "esign"`). `pdfview`
+  has no row.
+- **Display.** Entries screen: the sentence with the answers in bold; e-mail: `disp`; CSV: one column, the answers in
+  order with the export's separator, an empty blank keeps its place.
+- **Registry.** `capabilities.layout.pdfview` (`keys`, `scroll_to_end: false` with the reason),
+  `capabilities.layout.blanks` and `capabilities.layout.drawing_board` (when the add-on is on), `setting:esign_board`;
+  `forms/{id}/schema` gives a blanks field `blanks: {names, answer}`.
+- **Hooks for add-ons.** `efb_blanks_row` (the row or a message), `efb_render_field` (type `blanks`),
+  `efb_esign_parts` / `efb_esign_row` (the board), `efb_public_icons` (icons an add-on draws outside the form JSON).
+- **Tests.** `test-pdfview-render.php`, `test-fill-blanks.php`, `test-drawing-board.php`, `test-esign-stored-xss.php`
+  (size cap), `test-esign-font-coverage.php` (Aref Ruqaa) and the e2e scenario `p2f-f10`.
+
 ### F14. Entries management (read-only entries API, registry entries, hooks)
 
 Spec: `docs/feature-gaps/F14-entries-management.fa.md`; SitePilot contract §5.5 `entries.read`. Server:
@@ -2179,6 +2204,8 @@ never a hand-kept list.
 | `field:calc`, `setting:number_format`, `setting:range_dual`, `setting:calc_option` (F04) | `AdnCLC` Numbers & Calculations | Free Plus | — |
 | `setting:calc_price` (a calc result as the amount to pay) | `AdnCLC` | Free Plus | Pro |
 | `setting:esign_mode` (typed signature, F10-E) | `AdnTSG` Typed Signature | Free Plus | — (drawn signature stays in core) |
+| `field:blanks` (fill in the blanks, F10 phase 2) | `AdnFIB` Fill in the Blanks | Free Plus | — |
+| `field:drawing`, `setting:esign_board` (drawing board, F10 phase 2) | `AdnDRW` Drawing Board | Pro | — (without it the field is a plain signature) |
 | `field:maps`, `setting:addr_lookup` (F17 address search), `setting:addr_locate` ("Use my location"), `setting:addr_copy_from` ("Same as"), postcode → city | `AdnADR` Address & Postal | every plan | Free Plus |
 | `mask_preset` = one of the 18 postal presets (`ir.postal_code`, `us.zip`, `uk.postcode`, …) | `AdnADR` | every plan | free |
 | `setting:smart_geo`: `{geo:country}`, `{geo:country_name}`, hidden-field "Visitor country" preset, `geo_on`, `geo_notice` | `AdnGEO` Visitor Country | **Free Plus and Pro** (owner) | the site admin enters their own ipinfo.io or ip-api.com key |
@@ -2194,7 +2221,7 @@ never a hand-kept list.
 - `efb_var.capabilities` / `get_efbFunction()->capabilities_efb()`: `features[key].addon`, `available_now`,
   `reason` (`plan` | `addon`), `addons[code]` (installed and on); new block `split = {v:1, moved:{feature: code}}` and
   `contracts` = `efb_addon_contracts()` (`{calc, typed_signature, address, booking, legacy_gateway, smart_tags_ext,
-  form_package, captcha, payments}` with `version`, `min`, `providers`, `provider_addon`, `active`, `outdated`;
+  form_package, captcha, payments, drawing_board, blanks}` with `version`, `min`, `providers`, `provider_addon`, `active`, `outdated`;
   `portal_core` joins with F20). `capabilities.split.addons[code]` = `{name, package, contract, installed, active,
   state: active | addon | plan | update, can_install}`; `capabilities.split.codes` lists the codes below.
   `efb_var.addon_catalog` (code → package, name, contract) and `efb_var.addon_keys` (the keys each add-on owns,

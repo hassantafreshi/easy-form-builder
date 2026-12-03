@@ -4,7 +4,7 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 4973,
+        "active": 4995,
         "obsolete": 537
     },
     "entries": [
@@ -3181,6 +3181,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "A PDF from this site's media library. On phones the form shows a button that opens it.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "A Pro version feature",
             "context": null,
             "plural": null,
@@ -3898,6 +3913,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "A sentence with small boxes to fill in, such as \"The capital of France is ___\". Each answer is kept on its own and shown in the sentence.",
+            "context": null,
+            "plural": null,
+            "translators": "Fill in the Blanks add-on card description on the Add-ons page",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -11923,6 +11953,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Choose a PDF from this site's media library (an address on another site is not shown).",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Choose a form to display on your page.",
             "context": null,
             "plural": null,
@@ -12130,6 +12175,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Choose from the media library",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -16446,7 +16506,7 @@
             "msgid": "Delete %s",
             "context": null,
             "plural": null,
-            "translators": "F15: undo history entry; %s is a field label translators: %s: the discount code",
+            "translators": "%s: the name of a shared stock pool (a label of a button that deletes it) translators: F15: undo history entry; %s is a field label translators: %s: the discount code",
             "files": [
                 "includes/functions.php",
                 "includes/payments/class-Emsfb-payment-admin-extra.php"
@@ -18094,6 +18154,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Download the PDF",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Download the results (CSV)",
             "context": null,
             "plural": null,
@@ -18318,6 +18393,36 @@
             "first_seen": "4.3.1",
             "status": "obsolete",
             "obsolete_since": "4.3.1"
+        },
+        {
+            "msgid": "Drawing Board",
+            "context": null,
+            "plural": null,
+            "translators": "Drawing Board add-on card title on the Add-ons page (F10 phase 2)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Drawing board",
+            "context": null,
+            "plural": null,
+            "translators": "builder palette tile: the drawing board field",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Drinks",
@@ -23187,6 +23292,36 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Fill in the Blanks",
+            "context": null,
+            "plural": null,
+            "translators": "Fill in the Blanks add-on card title on the Add-ons page (F10 phase 2)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Fill in the blanks",
+            "context": null,
+            "plural": null,
+            "translators": "builder palette tile: the fill-in-the-blanks field",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -31571,6 +31706,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Let visitors draw or sketch in the form with a pen, six colours, three widths, an eraser and undo; the drawing is saved as an image with the entry.",
+            "context": null,
+            "plural": null,
+            "translators": "Drawing Board add-on card description on the Add-ons page",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Let visitors sign by typing their name in a handwriting font, beside or instead of drawing.",
             "context": null,
             "plural": null,
@@ -35961,6 +36111,21 @@
             "obsolete_since": "4.3.1"
         },
         {
+            "msgid": "No PDF chosen yet.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "No Response",
             "context": null,
             "plural": null,
@@ -39664,6 +39829,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Open the PDF",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Open the form",
             "context": null,
             "plural": null,
@@ -40190,6 +40370,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "PDF document",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "PDF download ready.",
             "context": null,
             "plural": null,
@@ -40205,6 +40400,36 @@
             "first_seen": "4.2.0",
             "status": "obsolete",
             "obsolete_since": "4.3.2"
+        },
+        {
+            "msgid": "PDF file",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "PDF viewer",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "PHP requirements are ready.",
@@ -52443,6 +52668,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Show a download link",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Show a list of problems at the top of the form",
             "context": null,
             "plural": null,
@@ -58520,6 +58760,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The capital of France is [[capital]].",
+            "context": null,
+            "plural": null,
+            "translators": "the sample sentence of a new fill-in-the-blanks field; keep the double square brackets; the word inside them names the blank for screen readers",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -65483,6 +65738,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "To ask visitors to confirm they read it, add a terms checkbox after the viewer.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "To create a payment form to collect online payments, install a payment add-on such as the %s Add-on first.",
             "context": null,
             "plural": null,
@@ -69603,6 +69873,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Viewer height",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -77147,6 +77432,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "drawing, sketch, draw, paint, doodle",
+            "context": null,
+            "plural": null,
+            "translators": "F15: builder palette search: other words for the drawing field, comma separated; write the words people use in your language (not a translation of each English word)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "dropdown, select, list",
             "context": null,
             "plural": null,
@@ -77464,6 +77764,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "fill in the blanks, cloze, gaps, sentence",
+            "context": null,
+            "plural": null,
+            "translators": "F15: builder palette search: other words for the blanks field, comma separated; write the words people use in your language (not a translation of each English word)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -81810,6 +82125,21 @@
             "translators": "payment mode badge in the Payments list (upper case in English): LIVE = real money, TEST = no real money",
             "files": [
                 "includes/payments/class-Emsfb-payment-admin.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "pdf, document, viewer, terms",
+            "context": null,
+            "plural": null,
+            "translators": "F15: builder palette search: other words for the pdfview field, comma separated; write the words people use in your language (not a translation of each English word)",
+            "files": [
+                "includes/functions.php"
             ],
             "scope": [
                 "core"
