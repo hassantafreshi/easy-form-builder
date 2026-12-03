@@ -72,6 +72,24 @@ class Addon_Keys {
 			'row0'     => array('booking'),
 			'values'   => array(),
 		),
+		// F10 phase 2: the drawing board is an e-signature with esign_board (without the add-on: a plain signature).
+		'AdnDRW' => array(
+			'contract' => 'drawing_board',
+			'types'    => array(),
+			'fields'   => array('esign' => array('esign_board')),
+			'options'  => array(),
+			'row0'     => array(),
+			'values'   => array(),
+		),
+		// F10 phase 2: the fill-in-the-blanks field (type blanks; the sentence with [[label]] marks is its value).
+		'AdnFIB' => array(
+			'contract' => 'blanks',
+			'types'    => array('blanks'),
+			'fields'   => array(),
+			'options'  => array(),
+			'row0'     => array(),
+			'values'   => array(),
+		),
 		'AdnGEO' => array(
 			'contract' => 'smart_tags_ext',
 			'types'    => array(),

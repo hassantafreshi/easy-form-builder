@@ -569,6 +569,8 @@ const efb_addon_card_ui_efb = {
   AdnADR: ['TAdnADR', 'DAdnADR', 'bi-geo-alt', 'address postal zip map location'],
   AdnBEF: ['TAdnBEF', 'DAdnBEF', 'bi-calendar-check', 'booking reservation capacity date'],
   AdnGEO: ['TAdnGEO', 'DAdnGEO', 'bi-globe', 'country ip geolocation hidden'],
+  AdnDRW: ['TAdnDRW', 'DAdnDRW', 'bi-palette', 'drawing board sketch canvas pen paint image'],
+  AdnFIB: ['TAdnFIB', 'DAdnFIB', 'bi-input-cursor-text', 'fill blanks cloze sentence quiz gap'],
   AdnACL: ['TAdnACL', 'DAdnACL', 'bi-person-lock', 'access list members password otp login google sheet webhook restrict'],
   AdnMOL: ['mollieTAddon', '', 'bi-credit-card', 'pay payment gateway mollie'],
   AdnPPG: ['payplugTAddon', '', 'bi-credit-card', 'pay payment gateway payplug'],
@@ -2775,6 +2777,7 @@ let change_el_edit_Efb = (el) => {
       case "pdfSrcEl":
       case "pdfHeightEl":
       case "pdfDlEl":
+      case "fibSentenceEl":
         // F10: the review page, sections, rich text, visibility by role, typed signature (layout-builder-efb.js).
         if (typeof efbLayoutBuilderChange === 'function') efbLayoutBuilderChange(el, indx);
         break;
@@ -5124,7 +5127,7 @@ let sampleElpush_efb = (rndm, elementId) => {
     || elementId == "paySelect" || elementId == "payRadio" || elementId == "payCheckbox" || elementId == "heading" || elementId == "link" || elementId == "stripe" || elementId == "persiaPay" || elementId == "trmCheckbox") { pro = true }
 
   if (elementId != "file" && elementId != "dadfile" && elementId != "html" && elementId != "steps" && elementId != "heading" && elementId != "link"
-    && elementId != "section" && elementId != "pdfview" && elementId != "audio_recorder" && elementId != "video_recorder" && elementId != "screen_recorder") {
+    && elementId != "section" && elementId != "pdfview" && elementId != "blanks" && elementId != "audio_recorder" && elementId != "video_recorder" && elementId != "screen_recorder") {
 
     valj_efb.push({
       id_: rndm, dataId: `${rndm}-id`, type: type, elementId: elementId, placeholder: efb_var.text[elementId], value: '', size: size, message: "",
@@ -5214,6 +5217,13 @@ let sampleElpush_efb = (rndm, elementId) => {
     valj_efb.push({
       id_: rndm, dataId: `${rndm}-id`, type: elementId, elementId: elementId, name: efb_var.text.section || 'Section', message: '', classes: '', amount: amount_el_efb, step: step_el_efb,
       size: 100, collapsible: '1', collapsed: '0', el_text_size: 'fs-5', el_text_color: 'text-labelEfb', label_align: label_align, pro: pro
+    })
+  } else if (elementId == "blanks") {
+    // F10 phase 2: the sentence with [[label]] marks is the value (the Fill in the Blanks add-on draws and checks it).
+    valj_efb.push({
+      id_: rndm, dataId: `${rndm}-id`, type: elementId, elementId: elementId, name: efb_var.text.blanks || 'Fill in the blanks', message: '', classes: '', amount: amount_el_efb, step: step_el_efb,
+      size: 100, required: 0, value: efb_var.text.blanksSample || 'The capital of France is [[capital]].', label_text_size: 'fs-6', label_position: 'up', label_text_color: pub_label_text_color_efb,
+      el_text_size: 'fs-6', el_text_color: txt_color, message_text_color: pub_message_text_color_efb, label_align: label_align, message_align: 'justify-content-start', el_border_color: 'border-d', pro: pro
     })
   } else if (elementId == "pdfview") {
     // F10 phase 2: a PDF from the media library (layout-builder-efb.js); no answer.
@@ -7881,6 +7891,9 @@ const add_new_option_view_select = (idin, value, id_ob, tag, parentsID) => {
 }
 
 function addNewElement(elementId, rndm, editState, previewSate) {
+  // F10 phase 2: the "Drawing board" tile adds an e-signature with esign_board (the Drawing Board add-on draws its tools).
+  const drawNewEfb = elementId === 'drawing' && editState == false;
+  if (elementId === 'drawing') elementId = 'esign';
   let pos = [``, ``, ``, ``]
   const shwBtn = previewSate != true ? 'showBtns' : '';
   let indexVJ = editState != false ? valj_efb.findIndex(x => x.id_ == rndm) : 0;
@@ -7941,6 +7954,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
   }
   if (editState == false && ((elementId != "steps" && step_el_efb >= 0) || (elementId == "steps" && step_el_efb >= 0)) && ((pro_efb == false && step_el_efb < 3) || pro_efb == true)) { sampleElpush_efb(rndm, elementId); }
   let iVJ = editState == false ? valj_efb.length - 1 : valj_efb.findIndex(x => x.id_ == rndm);
+  if (drawNewEfb && valj_efb[iVJ]) Object.assign(valj_efb[iVJ], { esign_board: '1', name: efb_var.text.drawBoard || 'Drawing board', el_height: 'h-xxl-efb' });
   let dataTag = 'text'
   const desc = `<small id="${rndm}-des" class="efb  form-text d-flex  fs-7 col-sm-12 efb ${previewSate == true && pos[1] == 'col-md-4' || valj_efb[iVJ].message_align != "justify-content-start" ? `` : `mx-4`}  ${valj_efb[iVJ].message_align}  ${valj_efb[iVJ].message_text_color} ${ valj_efb[iVJ].hasOwnProperty('message_text_size') ? valj_efb[iVJ].message_text_size : ''} ">${valj_efb[iVJ].message} </small> `;
   const  label = `<label for="${rndm}_" class="efb mx-0 px-0 pt-2 pb-1  ${previewSate == true ? pos[2] :"col-md-12"} col-sm-12 col-form-label ${valj_efb[iVJ].hasOwnProperty('hflabel') && Number(valj_efb[iVJ].hflabel)==1 ? 'd-none' :''} ${valj_efb[iVJ].label_text_color} ${valj_efb[iVJ].label_align} ${valj_efb[iVJ].label_text_size != "default" ? valj_efb[iVJ].label_text_size : ''} " id="${rndm}_labG" ><span id="${rndm}_lab" class="efb  ${valj_efb[iVJ].label_text_size}">${valj_efb[iVJ].name}</span><span class="efb  mx-1 text-danger" id="${rndm}_req" aria-hidden="true">${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? '*' : ''}</span></label>`
@@ -8744,6 +8758,11 @@ function addNewElement(elementId, rndm, editState, previewSate) {
     case 'heading':
       dataTag = elementId;
       ui =typeof headning_el_pro_efb =="function" ?headning_el_pro_efb (rndm,pos,iVJ) :public_pro_message();
+      break;
+    case 'blanks':
+      // F10 phase 2: the Fill in the Blanks add-on's markup (efb_render_field on the page); without it the notice.
+      dataTag = elementId;
+      ui = `${label}${ttip}<div class="efb ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show" id="${rndm}-f">${typeof efbBlanksCanvas === 'function' ? efbBlanksCanvas(valj_efb[iVJ], previewSate == true) : efb_addon_needed_html_efb('AdnFIB')}${desc}`;
       break;
     case 'pdfview':
       // F10 phase 2: the same markup as the page (PHP generate_pdfview_efb); the card on the canvas, the viewer in the preview.

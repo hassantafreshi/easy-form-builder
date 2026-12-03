@@ -1155,6 +1155,17 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
       if (advIso && advText.indexOf('(' + advIso + ')') !== -1) advHtml = advText.replace('(' + advIso + ')', `<bdi dir="ltr">(${advIso})</bdi>`);
       value = `<bdi class="efb efb-msg-date" data-type="advdate" title="${advTip.replace(/"/g, '&quot;')}">${advHtml}</bdi>`;
       m += `<div class="efb efb-msg-field-row"><span class="efb-msg-field-label"><i class="bi bi-calendar-date"></i> ${title}:</span> <span class="efb-msg-field-value">${value}</span></div>`;
+    } else if (c.type == "blanks" && typeof c.value === 'string') {
+      /* F10 phase 2: a fill-in-the-blanks answer as its sentence (label, the template the visitor saw) with each answer
+         in bold where its blank was; without the sentence, the answers in order. The row is escaped already. */
+      s = true;
+      const fibAns = c.value.split('@efb!');
+      let fibN = 0;
+      const fibOut = typeof c.label === 'string' && c.label !== '' && /\[\[[^\]]{1,60}\]\]/.test(c.label)
+        ? c.label.replace(/\[\[([^\]]{1,60})\]\]/g, (w, lab) => { const a = fibAns[fibN++]; return a !== undefined && a !== '' ? `<b class="efb efb-msg-blank" title="${lab}">${a}</b>` : `<span class="efb efb-msg-blank-empty" title="${lab}">___</span>`; })
+        : fibAns.filter((a) => a !== '').join(' · ');
+      value = `<bdi class="efb efb-msg-blanks" dir="auto" data-csv="${fibAns.join(' · ').replace(/"/g, '&quot;')}">${fibOut}</bdi>`;
+      m += `<div class="efb efb-msg-field-row" data-type="blanks"><span class="efb-msg-field-label">${c.hasOwnProperty('name') ? c.name : ''}:</span> <span class="efb-msg-field-value">${value}</span></div>`;
     } else if ((c.type == "number" || c.type == "calc" || c.type == "range") && typeof c.disp === 'string' && c.disp !== '') {
       /* F04: the number as the field shows it (disp, the server's own text: separators, local digits, affixes,
          currency), isolated so an affix never flips on a right-to-left page; the stored number in the tooltip.

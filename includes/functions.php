@@ -4249,6 +4249,20 @@ class efbFunction {
 			"TAdnACL" => $state && isset($ac->text->TAdnACL) ? $ac->text->TAdnACL : esc_html__('Access List','easy-form-builder'),
 			/* translators: Access List add-on card description on the Add-ons page */
 			"DAdnACL" => $state && isset($ac->text->DAdnACL) ? $ac->text->DAdnACL : esc_html__('Open a form only for the people on your list: a Google Sheet, your own server or a list you upload. Password, username, ID or a one-time code by e-mail or text message.','easy-form-builder'),
+			/* translators: Drawing Board add-on card title on the Add-ons page (F10 phase 2) */
+			"TAdnDRW" => $state && isset($ac->text->TAdnDRW) ? $ac->text->TAdnDRW : esc_html__('Drawing Board','easy-form-builder'),
+			/* translators: Drawing Board add-on card description on the Add-ons page */
+			"DAdnDRW" => $state && isset($ac->text->DAdnDRW) ? $ac->text->DAdnDRW : esc_html__('Let visitors draw or sketch in the form with a pen, six colours, three widths, an eraser and undo; the drawing is saved as an image with the entry.','easy-form-builder'),
+			/* translators: Fill in the Blanks add-on card title on the Add-ons page (F10 phase 2) */
+			"TAdnFIB" => $state && isset($ac->text->TAdnFIB) ? $ac->text->TAdnFIB : esc_html__('Fill in the Blanks','easy-form-builder'),
+			/* translators: Fill in the Blanks add-on card description on the Add-ons page */
+			"DAdnFIB" => $state && isset($ac->text->DAdnFIB) ? $ac->text->DAdnFIB : esc_html__('A sentence with small boxes to fill in, such as "The capital of France is ___". Each answer is kept on its own and shown in the sentence.','easy-form-builder'),
+			/* translators: builder palette tile: the drawing board field */
+			"drawBoard" => $state && isset($ac->text->drawBoard) ? $ac->text->drawBoard : esc_html__('Drawing board','easy-form-builder'),
+			/* translators: builder palette tile: the fill-in-the-blanks field */
+			"blanks" => $state && isset($ac->text->blanks) ? $ac->text->blanks : esc_html__('Fill in the blanks','easy-form-builder'),
+			/* translators: the sample sentence of a new fill-in-the-blanks field; keep the double square brackets; the word inside them names the blank for screen readers */
+			"blanksSample" => $state && isset($ac->text->blanksSample) ? $ac->text->blanksSample : esc_html__('The capital of France is [[capital]].','easy-form-builder'),
 			/* translators: %s: name of an Easy Form Builder add-on (a product name, not translated). Shown on a field or form whose feature is now an add-on */
 			"addonNeededT" => $state && isset($ac->text->addonNeededT) ? $ac->text->addonNeededT : esc_html__('Needs the %s add-on','easy-form-builder'),
 			/* translators: Button that installs an Easy Form Builder add-on */
@@ -6620,6 +6634,10 @@ class efbFunction {
 			"palette_syn_section" => $state && isset($ac->text->palette_syn_section) ? $ac->text->palette_syn_section : esc_html__('group, divider','easy-form-builder'),
 			/* translators: F15: builder palette search: other words for the pdfview field, comma separated; write the words people use in your language (not a translation of each English word) */
 			"palette_syn_pdfview" => $state && isset($ac->text->palette_syn_pdfview) ? $ac->text->palette_syn_pdfview : esc_html__('pdf, document, viewer, terms','easy-form-builder'),
+			/* translators: F15: builder palette search: other words for the drawing field, comma separated; write the words people use in your language (not a translation of each English word) */
+			"palette_syn_drawing" => $state && isset($ac->text->palette_syn_drawing) ? $ac->text->palette_syn_drawing : esc_html__('drawing, sketch, draw, paint, doodle','easy-form-builder'),
+			/* translators: F15: builder palette search: other words for the blanks field, comma separated; write the words people use in your language (not a translation of each English word) */
+			"palette_syn_blanks" => $state && isset($ac->text->palette_syn_blanks) ? $ac->text->palette_syn_blanks : esc_html__('fill in the blanks, cloze, gaps, sentence','easy-form-builder'),
 			/* translators: F15: builder palette search: other words for the color field, comma separated; write the words people use in your language (not a translation of each English word) */
 			"palette_syn_color" => $state && isset($ac->text->palette_syn_color) ? $ac->text->palette_syn_color : esc_html__('colour, picker','easy-form-builder'),
 			/* translators: F15: builder palette search: other words for the rating field, comma separated; write the words people use in your language (not a translation of each English word) */

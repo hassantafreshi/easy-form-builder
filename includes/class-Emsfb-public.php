@@ -1539,6 +1539,9 @@ public function check_nonce_permission_efb($request) {
 				// F10-C: the rich text editor's toolbar icons (drawn by rich-text-efb.js, not in the form JSON).
 				if (class_exists('\\Emsfb\\Layout') && \Emsfb\Layout::json_has_rich((string) $value)) { foreach (array('bi-type-bold', 'bi-type-italic', 'bi-type-underline', 'bi-list-ul', 'bi-list-ol', 'bi-link-45deg', 'bi-quote', 'bi-type-h3', 'bi-eraser') as $rte_icon_efb) $icons_[0][] = $rte_icon_efb; }
 
+				// F10 phase 2: icons drawn outside the form JSON: the PDF viewer's, and an add-on's (efb_public_icons: the drawing board's tools).
+				if (strpos((string) $value, 'pdfview') !== false) $icons_[0][] = 'bi-file-earmark-pdf';
+				$icons_[0] = (array) apply_filters('efb_public_icons', $icons_[0], (string) $value);
 				$iconsd = array_merge($icons_[0] , $icons[0]);
 
 				$icons_ = array_unique($iconsd);
@@ -8233,7 +8236,7 @@ public function check_nonce_permission_efb($request) {
 				// F04: a number, slider or calc result with its display (disp, written by the server from the field's
 				// format: separators, local digits, affixes, currency); the number is isolated so a currency or a
 				// suffix next to it never flips in a right-to-left mail client.
-				if (isset($c['type']) && in_array($c['type'], array('number', 'range', 'calc'), true) && isset($c['disp']) && is_string($c['disp']) && $c['disp'] !== '') {
+				if (isset($c['type']) && in_array($c['type'], array('number', 'range', 'calc', 'blanks'), true) && isset($c['disp']) && is_string($c['disp']) && $c['disp'] !== '') {
 					$addPair($title, '<b style="unicode-bidi:plaintext"><span dir="auto" style="unicode-bidi:isolate">' . $this->email_escape_leaf_efb($c['disp']) . '</span></b>');
 					continue;
 				}
@@ -9555,6 +9558,14 @@ public function check_nonce_permission_efb($request) {
 							}
 							$still_processing = false;
 							break;
+						case 'blanks':
+							// F10 phase 2: the Fill in the Blanks add-on checks the answers (efb_blanks_row): a row, or a message.
+							$fib_efb = apply_filters('efb_blanks_row', null, $item, $f, $this->lanText);
+							$is_valid = is_array($fib_efb) ? 1 : 0;
+							$validated_item = $is_valid ? $fib_efb : null;
+							if (is_string($fib_efb)) { $error_message = $fib_efb; $error_field_id = (string) $f['id_']; }
+							$still_processing = false;
+							break;
 						case 'maps':
 							/* filter_attributes_by_type_efb skips the 'value' key for
 							 * every type, so a marker's address rode into storage
@@ -10206,7 +10217,8 @@ public function check_nonce_permission_efb($request) {
 		$prefix = 'data:image/png;base64,';
 		if (!is_string($value) || strpos($value, $prefix) !== 0) return '';
 		$b64 = substr($value, strlen($prefix));
-		if ($b64 === '' || preg_match('/^[A-Za-z0-9+\/]+={0,2}$/', $b64) !== 1) return '';
+		// F10 phase 2: at most 1.5 MB of PNG (a drawing board is larger than a signature).
+		if ($b64 === '' || strlen($b64) > 2097152 || preg_match('/^[A-Za-z0-9+\/]+={0,2}$/', $b64) !== 1) return '';
 		$bin = base64_decode($b64, true);
 		if (!is_string($bin) || strlen($bin) < 24 || strncmp($bin, "\x89PNG\r\n\x1a\n", 8) !== 0) return '';
 		/* Walk the chunks: IHDR first, IEND last and at the very end, every

@@ -3626,6 +3626,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$dataTag = "maps";
 					break;
 
+				case 'blanks':
+					// F10 phase 2: the Fill in the Blanks add-on (AdnFIB) draws the sentence and its boxes (efb_render_field);
+					// without it the field shows the add-on notice and is not required (Split::unrequire_absent).
+					$fib_efb = function_exists('apply_filters') ? apply_filters('efb_render_field', null, 'blanks', $vj, array('element_id' => $element_Id, 'form_id' => $form_id, 'label' => $label, 'ttip' => $ttip, 'desc' => $desc, 'pos' => $pos, 'mobile_pos' => $this->mobile_pos, 'texts' => $texts, 'preview' => true)) : null;
+					$ui = is_array($fib_efb) && isset($fib_efb['ui']) && is_string($fib_efb['ui']) ? $fib_efb['ui'] : $this->addon_needed_message_efb('AdnFIB', $texts);
+					$dataTag = 'blanks';
+					break;
+
 				case 'rating':
 
 					// Free on every plan since 4.3.1 (emsfb_free_element_types_efb()).
@@ -3875,7 +3883,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$tagT = in_array($elementId, ["esign", "yesNo", "rating"]) ? '' : 'def';
 			$stepNo = (int)$vj->step - 1;
 			// Field types whose markup opens no inner "-f" wrapper: they get one closing tag below.
-			$single_close_efb = ['option', 'html', 'stripe', 'heading', 'section', 'pdfview', 'link','conturyList','country','stateProvince','statePro','city','cityList','maps','ttlprc','audio_recorder','video_recorder','screen_recorder','repeater'];
+			$single_close_efb = ['option', 'html', 'stripe', 'heading', 'section', 'pdfview', 'blanks', 'link','conturyList','country','stateProvince','statePro','city','cityList','maps','ttlprc','audio_recorder','video_recorder','screen_recorder','repeater'];
 			// Every other type gets two, the first for its "-f" wrapper. On a plan
 			// without the field, its markup is only the plan notice, so that first
 			// tag closed the form container and the following fields fell outside it.

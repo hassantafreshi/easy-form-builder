@@ -74,6 +74,9 @@ class Addon_Catalog {
 		'AdnFRC' => array('dir' => 'friendly-captcha', 'name' => 'Friendly Captcha', 'package' => 3, 'contract' => 'captcha_provider', 'files' => array('vendor/friendly-captcha/routes-efb.php'), 'i18n' => array('vendor/friendly-captcha/friendly-captcha-phrases-efb.php', 'vendor/friendly-captcha/languages/locales.json'), 'loader' => 'routes'),
 		// F22 (P2-ACCESS): the Access List (Pro). Core's contract access_gate v1 (Form_Access); no help page yet (help_url '').
 		'AdnACL' => array('dir' => 'access-list', 'name' => 'Access List', 'package' => 1, 'contract' => 'access_gate', 'files' => array('vendor/access-list/routes-efb.php'), 'i18n' => array('vendor/access-list/access-list-phrases-efb.php', 'vendor/access-list/languages/locales.json'), 'loader' => 'routes'),
+		// F10 phase 2: the drawing board (an e-signature with esign_board; Pro) and the fill-in-the-blanks field (Free Plus).
+		'AdnDRW' => array('dir' => 'drawing-board', 'name' => 'Drawing Board', 'package' => 1, 'contract' => 'drawing_board', 'files' => array('vendor/drawing-board/routes-efb.php'), 'i18n' => array('vendor/drawing-board/drawing-board-phrases-efb.php', 'vendor/drawing-board/languages/locales.json'), 'loader' => 'routes'),
+		'AdnFIB' => array('dir' => 'fill-blanks', 'name' => 'Fill in the Blanks', 'package' => 3, 'contract' => 'blanks', 'files' => array('vendor/fill-blanks/routes-efb.php'), 'i18n' => array('vendor/fill-blanks/fill-blanks-phrases-efb.php', 'vendor/fill-blanks/languages/locales.json'), 'loader' => 'routes'),
 		// F20: the customer portal is not an add-on: it is the separate, free plugin EFB Customer Portal (efb-customer-portal),
 		// on every plan (portal contract 1.1; capabilities.portal_core.plugin describes it). No catalogue entry, no plan gate.
 	);

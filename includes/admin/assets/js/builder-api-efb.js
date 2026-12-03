@@ -482,6 +482,9 @@
     // SPLIT §10.2 / §6: the map field and the calc field are their add-ons' (AdnADR, AdnCLC).
     if (paletteId === 'maps' && !addonActive('AdnADR', typeof efbCreateMap === 'function')) throw addonFail('AdnADR', 'The map field');
     if (paletteId === 'calc' && !addonActive('AdnCLC', !!window.EFBCalc)) throw addonFail('AdnCLC', 'A calculated field');
+    // F10 phase 2: the drawing board and the fill-in-the-blanks field are their add-ons' (AdnDRW, AdnFIB).
+    if (paletteId === 'drawing' && !addonActive('AdnDRW', typeof window.efbDrawParts === 'function')) throw addonFail('AdnDRW', 'The drawing board');
+    if (paletteId === 'blanks' && !addonActive('AdnFIB', typeof window.efbBlanksCanvas === 'function')) throw addonFail('AdnFIB', 'A fill-in-the-blanks field');
     // QA2-001: the old Jalali / Hijri pickers are add-ons (without them use advdate with cal_default persian / islamic-umalqura).
     var oldCal = { pdate: 'AdnPDP', ardate: 'AdnADP' }[paletteId];
     if (oldCal && Number(typeof efb_var !== 'undefined' && efb_var.addons && efb_var.addons[oldCal]) !== 1) throw addonFail(oldCal, 'This date field');

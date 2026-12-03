@@ -151,7 +151,7 @@ class Builder_Api {
 		// SPLIT add-ons.
 		'AdnCLC' => 'TAdnCLC', 'AdnTSG' => 'TAdnTSG', 'AdnADR' => 'TAdnADR', 'AdnBEF' => 'TAdnBEF', 'AdnGEO' => 'TAdnGEO',
 		// F22.
-		'AdnACL' => 'TAdnACL',
+		'AdnACL' => 'TAdnACL', 'AdnDRW' => 'TAdnDRW', 'AdnFIB' => 'TAdnFIB',
 	);
 
 	/** B9: row-0 keys that no JS or PHP reads (checked by tests/test-ap-b9-deprecated-keys.js). */
@@ -242,7 +242,7 @@ class Builder_Api {
 
 		// Fields: fields_efb[].pro (val-efb.js) through the generated template file; a type whose
 		// add-on is Pro stays Pro whatever the palette says.
-		$field_addons = array('pdate' => 'AdnPDP', 'ardate' => 'AdnADP', 'persiaPay' => 'AdnPPF', 'stripe' => 'AdnSPF', 'paypal' => 'AdnPAP');
+		$field_addons = array('pdate' => 'AdnPDP', 'ardate' => 'AdnADP', 'persiaPay' => 'AdnPPF', 'stripe' => 'AdnSPF', 'paypal' => 'AdnPAP', 'drawing' => 'AdnDRW', 'blanks' => 'AdnFIB');
 		$file = dirname(__FILE__) . '/data/field-templates-efb.json';
 		$data = is_readable($file) ? json_decode((string) file_get_contents($file), true) : null;
 		$palette = is_array($data) && isset($data['palette']) ? $data['palette'] : array();

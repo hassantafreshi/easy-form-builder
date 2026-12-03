@@ -104,6 +104,12 @@
   "esign": {
    "pro": true
   },
+  "drawing": {
+   "pro": true
+  },
+  "blanks": {
+   "pro": true
+  },
   "switch": {
    "pro": true
   },

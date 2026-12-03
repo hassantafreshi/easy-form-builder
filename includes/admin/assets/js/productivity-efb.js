@@ -65,7 +65,7 @@
     paypal: 'paypal, payment', url: 'url, link, website, web address', conturyList: 'country, nation, countries',
     stateProvince: 'state, province, region', cityList: 'city, town', esign: 'signature, sign, e-signature',
     'switch': 'switch, toggle, on off', chlCheckBox: 'checklist, quantity, product list', heading: 'heading, title, header',
-    section: 'section, group, divider, collapsible', pdfview: 'pdf, document, viewer, terms', color: 'color, colour, picker', rating: 'rating, stars, review, score',
+    section: 'section, group, divider, collapsible', pdfview: 'pdf, document, viewer, terms', drawing: 'drawing, sketch, draw, paint, doodle', blanks: 'fill in the blanks, cloze, gaps, sentence', color: 'color, colour, picker', rating: 'rating, stars, review, score',
     yesNo: 'yes no, two buttons, confirm', link: 'link, button, url', html: 'html, code, custom content, embed',
     pointr5: 'score 5, points, likert', pointr10: 'score 10, nps, net promoter, points', imgRadio: 'image choice, picture, image radio',
     pdate: 'persian date, jalali, shamsi, calendar', ardate: 'arabic date, hijri, calendar', trmCheckbox: 'terms, consent, agree, gdpr, privacy',

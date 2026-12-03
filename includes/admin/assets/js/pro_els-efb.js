@@ -46,7 +46,9 @@ esign_el_pro_efb =(previewSate, pos , rndm,iVJ,desc)=>{
     const corner = valj_efb[iVJ].hasOwnProperty('corner') ? valj_efb[iVJ].corner: 'rounded-3'
     let disabled = valj_efb[iVJ].hasOwnProperty('disabled') &&  valj_efb[iVJ].disabled==1? 'disabled' : ''
     // F10-E: the tabs and the name box of a signature that may be typed (layout-builder-efb.js); nothing for draw-only.
-    const sigParts = typeof efbLayoutSigParts === 'function' ? efbLayoutSigParts(valj_efb[iVJ], previewSate != true) : ['', '', ''];
+    let sigParts = typeof efbLayoutSigParts === 'function' ? efbLayoutSigParts(valj_efb[iVJ], previewSate != true) : ['', '', ''];
+    // F10 phase 2: a drawing board (esign_board) gets the Drawing Board add-on's toolbar instead (draw only).
+    if (valj_efb[iVJ].esign_board === '1' && typeof efbDrawParts === 'function') sigParts = efbDrawParts(valj_efb[iVJ], previewSate != true);
     return `<div class="efb  ${pos[3]} col-sm-12" id ="${rndm}-f">
     ${sigParts[0]}<canvas class="efb  sign-efb bg-white ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_border_color} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-code="${rndm}"  data-id="${rndm}-el" id="${rndm}_"  ${valj_efb[iVJ].message!='' ? `aria-describedby="${valj_efb[iVJ].id_}-des"` : ""}${sigParts[1]} >
         ${efb_var.text.updateUrbrowser}
@@ -1260,6 +1262,8 @@ fun_event_esign_efb=(id,form_id,disabled,v)=>{
   c2d_contex_efb = ctx;
   let ratio = 1;
   efb_esign_pen_efb(ctx, ratio);
+  // F10 phase 2: a drawing board is the Drawing Board add-on's (pen, colours, eraser, undo; pointer events).
+  if (canvas.dataset.board === '1' && window.EFBDraw && typeof window.EFBDraw.wire === 'function') return window.EFBDraw.wire(canvas, id, form_id, disabled, v);
 
   if(disabled) return;
 

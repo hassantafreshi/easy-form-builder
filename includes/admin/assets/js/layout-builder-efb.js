@@ -395,6 +395,9 @@
       case 'sigFontEl':
         // SPLIT §7: the Typed Signature add-on's settings (typed-signature-builder-efb.js).
         return typeof root.efbSigBuilderChange === 'function' ? root.efbSigBuilderChange(el, indx) : false;
+      case 'fibSentenceEl':
+        // The Fill in the Blanks add-on's sentence (fill-blanks-efb.js).
+        return typeof root.efbBlanksBuilderChange === 'function' ? root.efbBlanksBuilderChange(el, indx) : false;
       case 'pdfSrcEl':
       case 'pdfHeightEl':
       case 'pdfDlEl': {

@@ -182,6 +182,9 @@ const fields_efb = [
   { name: efb_var.text.stateProvince, icon: 'bi-triangle-fill', id: 'stateProvince', pro: true, tag:'advance all' },
   { name: efb_var.text.cityList, icon: 'bi-circle', id: 'cityList', pro: true, tag:'advance all' },
   { name: efb_var.text.esign, icon: 'bi-pen', id: 'esign', pro: true, tag:'advance all' },
+  // F10 phase 2: an e-signature with the Drawing Board add-on's tools (AdnDRW, Pro); a fill-in-the-blanks sentence (AdnFIB, Free Plus).
+  { name: efb_var.text.drawBoard || 'Drawing board', icon: 'bi-palette', id: 'drawing', pro: true, tag:'advance all' },
+  { name: efb_var.text.blanks || 'Fill in the blanks', icon: 'bi-input-cursor-text', id: 'blanks', pro: true, tag:'advance all' },
   { name: efb_var.text.switch, icon: 'bi-toggle2-on', id: 'switch', pro: true, tag:'advance all' },
   { name: efb_var.text.chlCheckBox, icon: 'bi-card-checklist', id: 'chlCheckBox', pro: true, tag:'advance all' },
   { name: efb_var.text.heading, icon: 'bi-fonts', id: 'heading', pro: false, tag:'advance all' },
@@ -1820,6 +1823,20 @@ function show_setting_window_efb(idset, opts) {
     <div class="efb  clearfix"></div>
                 `
         break;
+      case "blanks":
+        // F10 phase 2: the Fill in the Blanks add-on's settings (the sentence, the answer key); without it the notice.
+        body = `
+    <div class="efb  mb-3">
+    ${labelEls}
+    ${desEls}
+    ${typeof efbBlanksPanelEls === 'function' ? efbBlanksPanelEls(indx, idset) : (typeof efb_addon_needed_html_efb === 'function' ? efb_addon_needed_html_efb('AdnFIB') : '')}
+    ${requireEls}
+    ${typeof efbLayoutVisEls === 'function' ? efbLayoutVisEls(indx, idset) : ''}
+    ${widthEls}
+    ${classesEls}
+    <div class="efb  clearfix"></div>
+                `
+        break;
       case "pdfview":
         // F10 phase 2: the PDF viewer (layout-builder-efb.js): title, description, file, height, download link.
         body = `
@@ -1975,7 +1992,8 @@ function show_setting_window_efb(idset, opts) {
         <div class="efb  mb-3">
         <!--  not   advanced-->
         ${Nadvanced}
-        ${el.dataset.tag == 'esign' && typeof efbLayoutSigEls === 'function' ? efbLayoutSigEls(indx, idset) : (el.dataset.tag == 'esign' && valj_efb[indx] && (valj_efb[indx].esign_mode === 'type' || valj_efb[indx].esign_mode === 'both') && typeof efb_addon_needed_html_efb === 'function' ? efb_addon_needed_html_efb('AdnTSG') : '')}
+        ${el.dataset.tag == 'esign' && valj_efb[indx] && valj_efb[indx].esign_board === '1' ? '' : el.dataset.tag == 'esign' && typeof efbLayoutSigEls === 'function' ? efbLayoutSigEls(indx, idset) : (el.dataset.tag == 'esign' && valj_efb[indx] && (valj_efb[indx].esign_mode === 'type' || valj_efb[indx].esign_mode === 'both') && typeof efb_addon_needed_html_efb === 'function' ? efb_addon_needed_html_efb('AdnTSG') : '')}
+        ${el.dataset.tag == 'esign' && valj_efb[indx] && valj_efb[indx].esign_board === '1' ? (typeof efbDrawPanelEls === 'function' ? efbDrawPanelEls(indx, idset) : (typeof efb_addon_needed_html_efb === 'function' ? efb_addon_needed_html_efb('AdnDRW') : '')) : ''}
         ${el.dataset.tag == 'advdate' && typeof efbAdvdatePanelEls === 'function' ? efbAdvdatePanelEls(indx, idset) : ''}
         ${el.dataset.tag == 'date' && typeof efbAdvdateUpgradeEls === 'function' ? efbAdvdateUpgradeEls(indx, idset) : ''}
         ${typeof efbPrefillEls === 'function' ? efbPrefillEls(indx, idset) : ''}
