@@ -841,13 +841,18 @@
       return q * num + Math.floor((2 * r * num + den) / (2 * den));
    }
    // Twin of Pricing::adjust() (§8.6): coupon → base → tax → fee → total.
+   // Twin of Pricing::rescale(): a coupon's amount at the currency's own exponent → at the gateway's (EXP, set by quote()).
+   function rescale(m, cur) {
+      if (!EXP || exponent(cur) === exponent(cur, {})) return m;
+      return fromDecimal(toDecimal(m, cur, {}), cur) || 0;
+   }
    function adjust(q, form0, coupon) {
       var cur = q.currency, sub = q.subtotal_minor, discount = 0;
       if (coupon && typeof coupon === 'object' && has(coupon, 'code')) {
-         var min = coupon.min_minor ? parseInt(coupon.min_minor, 10) : 0;
+         var min = coupon.min_minor ? rescale(parseInt(coupon.min_minor, 10), cur) : 0;
          if (min > 0 && sub < min) return { ok: false, error: 'coupon_min_total', limit_minor: min, currency: cur };
          var fixed = coupon.kind === 'fixed';
-         discount = fixed ? Math.max(0, parseInt(coupon.amount_minor || 0, 10)) : part(sub, Math.max(0, Math.min(10000, parseInt(coupon.pct || 0, 10))), 10000);
+         discount = fixed ? Math.max(0, rescale(parseInt(coupon.amount_minor || 0, 10), cur)) : part(sub, Math.max(0, Math.min(10000, parseInt(coupon.pct || 0, 10))), 10000);
          discount = Math.min(discount, sub);
          q.coupon = { code: String(coupon.code), kind: fixed ? 'fixed' : 'percent' };
          if (!fixed) q.coupon.pct = parseInt(coupon.pct, 10);

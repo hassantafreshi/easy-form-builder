@@ -213,10 +213,11 @@ class Pricing {
 		$sub = (int) $q['subtotal_minor'];
 		$discount = 0;
 		if ( is_array( $coupon ) && isset( $coupon['code'] ) ) {
-			$min = isset( $coupon['min_minor'] ) ? (int) $coupon['min_minor'] : 0;
+			// A coupon's amounts are kept at the currency's own exponent; a gateway may count it with another (BUGS-FOUND 214).
+			$min = isset( $coupon['min_minor'] ) ? self::rescale( (int) $coupon['min_minor'], $cur, $gateway ) : 0;
 			if ( $min > 0 && $sub < $min ) return self::err( 'coupon_min_total' ) + array( 'limit_minor' => $min, 'currency' => $cur );
 			if ( ( $coupon['kind'] ?? '' ) === 'fixed' ) {
-				$discount = max( 0, (int) ( $coupon['amount_minor'] ?? 0 ) );
+				$discount = max( 0, self::rescale( (int) ( $coupon['amount_minor'] ?? 0 ), $cur, $gateway ) );
 			} else {
 				$discount = self::part( $sub, max( 0, min( 10000, (int) ( $coupon['pct'] ?? 0 ) ) ), 10000 );
 			}
@@ -248,6 +249,13 @@ class Pricing {
 		$q['total_minor'] = $base + $tax + $fee;
 		if ( $q['total_minor'] <= 0 ) return self::err( $discount > 0 ? 'coupon_covers_all' : 'no_amount' );
 		return $q;
+	}
+
+	/** Minor units at the currency's own exponent → at the gateway's (twin: rescale() in JS). */
+	public static function rescale( $m, $cur, $gateway = '' ) {
+		if ( (string) $gateway === '' || Currency::exponent( $cur, $gateway ) === Currency::exponent( $cur ) ) return (int) $m;
+		$r = Money::from_decimal( Money::to_decimal_string( (int) $m, $cur ), $cur, $gateway );
+		return $r === null ? 0 : (int) $r;
 	}
 
 	/** round($m × $num / $den) half up, for $m >= 0, without overflow (twin: part() in JS, exact below 2^53). */

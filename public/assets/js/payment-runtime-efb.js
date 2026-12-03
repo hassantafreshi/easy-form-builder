@@ -133,7 +133,8 @@
          inp.value = d.coupon.code;
          var q = refresh(el);
          if (q && q.couponOff) { el._coupon = null; refresh(el); return; }
-         var what = d.coupon.kind === 'fixed' ? fmt(el, d.coupon.amount_minor, q.currency) : String(Number(d.coupon.pct) / 100) + '%';
+         // The discount as the summary counts it (at the gateway's exponent, capped at the items' total).
+         var what = d.coupon.kind === 'fixed' ? (q && q.ok !== false && q.currency ? fmt(el, q.discount_minor, q.currency) : d.coupon.code) : String(Number(d.coupon.pct) / 100) + '%';
          el._cpnText = T('cpnApplied').replace('%1$s', d.coupon.code).replace('%2$s', what);
          couponMsg(el, el._cpnText, 'ok');
          state(true);

@@ -685,7 +685,7 @@
 
   /* ------------------------------------------------------------------ export (H): CSV / XLSX from the server */
   const EXPORT_META = [['_track', 'trackNo', 'Confirmation Code'], ['_date', 'ddate', 'Date'], ['_status', 'entStatusCol', 'Status'], ['_read', 'read', 'Read'], ['_star', 'entStarred', 'Starred'], ['_ip', 'ip', 'IP'], ['_notes', 'entNotes', 'Notes'], ['_edited', 'entEditedCol', 'Last edit']];
-  const PAY_META = [['_pay', 'payAmount', 'Amount'], ['_pay_status', 'entPayStatus', 'Payment status'], ['_tid', 'entTid', 'Transaction ID']];
+  const PAY_META = [['_pay', 'payAmount', 'Amount'], ['_pay_status', 'entPayStatus', 'Payment status'], ['_tid', 'entTid', 'Transaction ID'], ['_coupon', 'entCoupon', 'Discount code'], ['_discount', 'entDiscount', 'Discount'], ['_tax', 'entTax', 'Tax'], ['_fee', 'entFee', 'Fee']];
 
   /** The export dialog: which entries, which format, which columns, how choices are written. */
   function exportDialog(opener, onlySelected) {
@@ -693,7 +693,7 @@
     const useSel = onlySelected && sel > 0;
     const fields = (S.fields || []).filter((f) => !f.group);
     const meta = EXPORT_META.concat(S.formType === 'payment' ? PAY_META : []);
-    const defOn = (id) => ['_track', '_date', '_pay', '_pay_status', '_tid'].includes(id) || id.charAt(0) !== '_';
+    const defOn = (id) => ['_track', '_date', '_pay', '_pay_status', '_tid', '_coupon'].includes(id) || id.charAt(0) !== '_';
     const cb = (id, label) => `<div class="efb form-check efb-ent-colitem"><input type="checkbox" class="efb form-check-input efb-ent-xcol" id="efbXc-${esc(id)}" value="${esc(id)}" ${defOn(id) ? 'checked' : ''}><label class="efb form-check-label" for="efbXc-${esc(id)}"><bdi>${esc(label)}</bdi></label></div>`;
     const xlsxGem = planOk('xlsx') ? '' : ` ${icon('bi-gem')}`;
     /* Radios outside their label (the admin stylesheet hides a radio inside a label). */

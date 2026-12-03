@@ -194,5 +194,24 @@ $off = cp_form(array('pay_receipt' => ''));
 $GLOBALS['efb_sent'] = array();
 $t('receipt off on the form: no e-mail, no link', array(Receipt::on_paid(array_merge($p, array('id' => $p['id'] + 1000)), array('rows' => $entry_rows, 'form' => $off)), count($GLOBALS['efb_sent'])), array(false, 0));
 
+// BUGS-FOUND 214 with coupons: a gateway that counts IDR without decimals gets the coupon in its own units.
+add_filter('efb_currency_exponent', function ($e, $iso = '', $gw = '') { return $iso === 'IDR' && $gw === 'xidr' ? 0 : $e; });
+$q0 = array('currency' => 'IDR', 'subtotal_minor' => 150000, 'items' => array());
+$fx = array('code' => 'IDR', 'kind' => 'fixed', 'amount_minor' => 1050, 'min_minor' => 10000000);
+$a = Pricing::adjust($q0, array(), $fx, 'xidr');
+$b = Pricing::adjust(array('currency' => 'IDR', 'subtotal_minor' => 15000000, 'items' => array()), array(), $fx, '');
+$t('coupon amounts follow the gateway\'s exponent (IDR 10.50 → 11 units, minimum 100000.00 → 100000 units)', array($a['discount_minor'] ?? $a, $a['total_minor'] ?? null, $b['discount_minor'], $b['total_minor']), array(11, 149989, 1050, 14998950));
+
+// The entries export: the payment row's parts as columns.
+if (!class_exists('\Emsfb\Entries')) {
+	if (!function_exists('esc_html__')) { function esc_html__($s) { return $s; } }
+	require_once __DIR__ . '/../includes/admin/class-Emsfb-entries.php';
+}
+$prow = array('type' => 'payment', 'id_' => 'payment', 'paymentAmount' => '22.00', 'paymentcurrency' => 'eur', 'pay_coupon' => 'FIVEOFF', 'pay_discount' => '5.00', 'pay_tax' => '2.70', 'pay_fee' => '0.50');
+$e = array('read_' => 0);
+$cells = array();
+foreach (array('_coupon', '_discount', '_tax', '_fee', '_pay') as $k) $cells[] = \Emsfb\Entries::export_cell(array('', 'meta', $k, null), array($prow), $e, array());
+$t('entries export: discount code, discount, tax and fee columns', $cells, array('FIVEOFF', '5.00', '2.70', '0.50', '22.00 EUR'));
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

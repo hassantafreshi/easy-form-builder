@@ -6390,6 +6390,14 @@ class efbFunction {
 			"entPayStatus" => $state && isset($ac->text->entPayStatus) ? $ac->text->entPayStatus : esc_html__('Payment status','easy-form-builder'),
 			/* translators: F14: export column */
 			"entTid" => $state && isset($ac->text->entTid) ? $ac->text->entTid : esc_html__('Transaction ID','easy-form-builder'),
+			/* translators: P2-PAY-A: export column, the discount code used on the payment */
+			"entCoupon" => $state && isset($ac->text->entCoupon) ? $ac->text->entCoupon : esc_html__('Discount code','easy-form-builder'),
+			/* translators: P2-PAY-A: export column, the amount taken off by the discount code */
+			"entDiscount" => $state && isset($ac->text->entDiscount) ? $ac->text->entDiscount : esc_html__('Discount','easy-form-builder'),
+			/* translators: P2-PAY-A: export column, the tax of the payment */
+			"entTax" => $state && isset($ac->text->entTax) ? $ac->text->entTax : esc_html__('Tax','easy-form-builder'),
+			/* translators: P2-PAY-A: export column, the fee added to the payment */
+			"entFee" => $state && isset($ac->text->entFee) ? $ac->text->entFee : esc_html__('Fee','easy-form-builder'),
 			/* translators: F14 entries tab */
 			"entAll" => $state && isset($ac->text->entAll) ? $ac->text->entAll : esc_html__('All','easy-form-builder'),
 			/* translators: F14 entries tab */
