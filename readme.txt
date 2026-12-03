@@ -382,6 +382,7 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 
 = Unreleased =
 
+* Fixed: AutoPilot: adding the first field to a brand-new form through the builder API gives the form its first step, so the field shows on the published form.
 * Fixed: A price field that is read-only (its "disabled" setting) and computed by a Conditional Logic rule is now charged. Update the Conditional Logic add-on.
 
 = 4.3.2 =

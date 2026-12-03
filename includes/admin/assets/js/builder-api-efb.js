@@ -352,6 +352,15 @@
     }
     // The canvas finds a row by dataId (id_ + '-id'); fill it when the caller left it out.
     add.forEach(function (r) { if (!r.dataId && r.type !== 'step') r.dataId = r.id_ + '-id'; });
+    // BUG-04 b (BUGS-FOUND row 127): a brand-new form has no step row yet (the first palette click adds it). Give it
+    // step 1 first, as the palette does, so the first field is not put where the step belongs (never drawn after Save).
+    if (list[0] && !list.some(function (r, i) { return i > 0 && r && r.type === 'step'; })) {
+      var first = typeof efb_new_step_row_efb === 'function' ? efb_new_step_row_efb(1, 1)
+        : { id_: '1', type: 'step', dataId: '1', classes: '', id: '1', name: '', icon: 'bi-ui-checks-grid', step: 1, amount: 1, EfbVersion: 2, message: '', visible: 1 };
+      list.splice(1, 0, first);
+      list[0].steps = Math.max(1, Number(list[0].steps) || 1);
+      if (typeof step_el_efb !== 'undefined' && !(Number(step_el_efb) >= 1)) step_el_efb = 1;
+    }
     var at;
     var stepRow = null;
     if (add.some(function (r) { return r.type === 'step'; })) {

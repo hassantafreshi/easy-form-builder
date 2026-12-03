@@ -700,10 +700,11 @@ scenario('5', 'AutoPilot: efbBuilderApi, capabilities, API version, login/regist
   R.check('5: capabilities: field:esign available, setting:mobile_layout needs Pro, addon:AdnSS not available (no add-on)', base.esign && base.esign.available_now === true && base.mobileLayout && base.mobileLayout.package === 'pro' && base.mobileLayout.available_now === false && base.sms && base.sms.available_now === false, { esign: base.esign, ml: base.mobileLayout, sms: base.sms });
   R.check('5: payment_keys are booleans only (no key values)', base.payKeys && Object.values(base.payKeys).every((v) => typeof v === 'boolean'), base.payKeys);
 
-  // Build with the API: eight text fields, then the address block → country 9, state 10 (A1 shape).
+  // Build with the API: step 1 (insertItems adds it to a brand-new form), seven text fields, then the address block
+  // → country 9, state 10 (A1 shape: two string amounts across the 9 / 10 boundary).
   const built = await page.evaluate(async () => {
     const ids = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 7; i++) {
       const rows = efbBuilderApi.newItems('text', { label: 'T' + (i + 1) });
       ids.push(...efbBuilderApi.insertItems(rows).ids);
     }
@@ -713,11 +714,13 @@ scenario('5', 'AutoPilot: efbBuilderApi, capabilities, API version, login/regist
     const f = efbBuilderApi.getForm();
     const copyIsDeep = (() => { f[1].name = 'changed-in-copy'; return valj_efb[1].name !== 'changed-in-copy'; })();
     const am = (t) => (f.find((x) => x.type === t) || {}).amount;
-    return { rendered, copyIsDeep, country: am('conturyList'), state: am('stateProvince'), city: am('cityList'), types: f.filter((x) => x.type !== 'option').map((x) => x.type), onCanvas: f.filter((x, i) => i > 0 && x.type !== 'option').every((x) => !!document.querySelector('#dropZoneEFB [data-id="' + x.dataId + '"]')), inserted: r.ids };
+    return { rendered, copyIsDeep, row1: f[1] && f[1].type, firstId: ids[0], country: am('conturyList'), state: am('stateProvince'), city: am('cityList'), types: f.filter((x) => x.type !== 'option').map((x) => x.type), onCanvas: f.filter((x, i) => i > 0 && x.type !== 'option').every((x) => !!document.querySelector('#dropZoneEFB [data-id="' + x.dataId + '"]')), inserted: r.ids };
   });
   R.check('5: insertItems + render(): the Promise resolves complete and every new field is on the canvas', built.rendered && built.rendered.complete === true && built.onCanvas, built);
   R.check('5: getForm() is a deep copy', built.copyIsDeep);
-  R.check('5/A1: the address block inserted after 8 fields is numbered country 9 → state 10 → city 11', built.country === 9 && built.state === 10 && built.city === 11, built);
+  // BUG-04 b (BUGS-FOUND row 127): a brand-new form gets its step 1 from insertItems(), not the first field in its place.
+  R.check('5: insertItems() on a brand-new form: row 1 is the step, the first field after it', built.row1 === 'step', built.row1);
+  R.check('5/A1: the address block inserted after the step and 7 fields is numbered country 9 → state 10 → city 11', built.country === 9 && built.state === 10 && built.city === 11, built);
 
   // refreshSettingsPanel: panel of a field open → setForm with a new label → render → refresh.
   const panel = await page.evaluate(async () => {
@@ -761,6 +764,7 @@ scenario('5', 'AutoPilot: efbBuilderApi, capabilities, API version, login/regist
   await sleep(800);
   await g.selectOption(byId(ids.c + '_options'), { label: 'Iran (ایران)' });
   const ok = await g.waitForFunction((id) => Array.from(document.getElementById(id + '_options').options).some((o) => /Tehran/.test(o.text)), ids.s, { timeout: 20000 }).then(() => true).catch(() => false);
+  R.check('5 (row 127): public page: the first field inserted through the API is drawn (T1)', await g.isVisible(`[data-id="${built.firstId}-el"]`), built.firstId);
   R.check('5/A1: public page: choosing Iran fills the State list right after it (9 → 10)', ok, await g.evaluate((id) => Array.from(document.getElementById(id + '_options').options).slice(0, 5).map((o) => o.text), ids.s));
 
   // B4: form type login via the API, register via the form-settings select.
@@ -1040,9 +1044,7 @@ scenario('8', 'F13 privacy: IP setting, guest entry without IP, retention cron w
 
   // 8b a form built with the builder API, its Privacy section, saved through admin-ajax.
   await openNewForm(admin);
-  // The first field comes from the palette: a blank form gets its step row from the first palette
-  // field, and efbBuilderApi.insertItems() into a form without one puts the field where the step
-  // belongs (BUGS-FOUND, open: found here).
+  // The first field comes from the palette (scenario 5 checks insertItems() on a brand-new form, BUGS-FOUND row 127).
   await addTile(admin, 'email');
   await closePanel(admin);
   const built = await admin.evaluate(async () => {
