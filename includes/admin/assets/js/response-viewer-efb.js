@@ -7,6 +7,24 @@
  * pass through here first. Kept self-contained: this file also renders the
  * public response box, where list_form-efb.js (and its escaper) is not loaded.
  */
+/**
+ * F10 phase 2 / review 2 S23: a fill-in-the-blanks answer as its sentence (the template the visitor saw, escaped
+ * already) with each answer in bold where its blank was; the blanks are found as the add-on's parse() finds them
+ * ([[…]] with any name, an empty one too; at most 20; the rest stays text), so the answers line up with the e-mail
+ * and the CSV. Without a blank in the sentence: the answers in order.
+ */
+function efb_fib_sentence_efb(label, answers) {
+  const ans = Array.isArray(answers) ? answers : [];
+  if (typeof label !== 'string' || !/\[\[[^\[\]]*\]\]/.test(label)) return ans.filter((a) => a !== '').join(' · ');
+  let n = 0;
+  return label.replace(/\[\[([^\[\]]*)\]\]/g, (w, lab) => {
+    if (n >= 20) return w;
+    const a = ans[n++];
+    const t = String(lab).trim().slice(0, 60);
+    return a !== undefined && a !== '' ? `<b class="efb efb-msg-blank" title="${t}">${a}</b>` : `<span class="efb efb-msg-blank-empty" title="${t}">___</span>`;
+  });
+}
+
 function escHtmlEfb(value) {
   return String(value == null ? '' : value).replace(/[&<>"'`]/g, function (ch) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[ch];
@@ -1160,10 +1178,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
          in bold where its blank was; without the sentence, the answers in order. The row is escaped already. */
       s = true;
       const fibAns = c.value.split('@efb!');
-      let fibN = 0;
-      const fibOut = typeof c.label === 'string' && c.label !== '' && /\[\[[^\]]{1,60}\]\]/.test(c.label)
-        ? c.label.replace(/\[\[([^\]]{1,60})\]\]/g, (w, lab) => { const a = fibAns[fibN++]; return a !== undefined && a !== '' ? `<b class="efb efb-msg-blank" title="${lab}">${a}</b>` : `<span class="efb efb-msg-blank-empty" title="${lab}">___</span>`; })
-        : fibAns.filter((a) => a !== '').join(' · ');
+      const fibOut = efb_fib_sentence_efb(c.label, fibAns);
       value = `<bdi class="efb efb-msg-blanks" dir="auto" data-csv="${fibAns.join(' · ').replace(/"/g, '&quot;')}">${fibOut}</bdi>`;
       m += `<div class="efb efb-msg-field-row" data-type="blanks"><span class="efb-msg-field-label">${c.hasOwnProperty('name') ? c.name : ''}:</span> <span class="efb-msg-field-value">${value}</span></div>`;
     } else if ((c.type == "number" || c.type == "calc" || c.type == "range") && typeof c.disp === 'string' && c.disp !== '') {
