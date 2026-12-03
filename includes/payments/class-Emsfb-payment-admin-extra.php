@@ -100,10 +100,10 @@ class Admin_Coupons {
 		$pro = Coupons::plan_ok();
 		echo '<section class="efb-pay-coupons" aria-labelledby="efbPayCouponsH">';
 		echo '<h2 id="efbPayCouponsH">' . esc_html__( 'Discount codes', 'easy-form-builder' ) . '</h2>';
-		if ( $msg === 'saved' ) echo '<div class="notice notice-success inline" role="status"><p>' . esc_html__( 'The discount code was saved.', 'easy-form-builder' ) . '</p></div>';
-		if ( $msg === 'deleted' ) echo '<div class="notice notice-success inline" role="status"><p>' . esc_html__( 'The discount code was deleted.', 'easy-form-builder' ) . '</p></div>';
+		if ( $msg === 'saved' ) echo '<div class="efb-notice notice notice-success inline" role="status"><p>' . esc_html__( 'The discount code was saved.', 'easy-form-builder' ) . '</p></div>';
+		if ( $msg === 'deleted' ) echo '<div class="efb-notice notice notice-success inline" role="status"><p>' . esc_html__( 'The discount code was deleted.', 'easy-form-builder' ) . '</p></div>';
 		if ( ! $pro ) {
-			echo '<div class="notice notice-info inline" data-code="pay_coupons_pro"><p>' . esc_html__( 'Discount codes are part of Pro. Codes made before stay listed here; visitors cannot use them on this plan.', 'easy-form-builder' ) . '</p></div>';
+			echo '<div class="efb-notice notice notice-info inline" data-code="pay_coupons_pro"><p>' . esc_html__( 'Discount codes are part of Pro. Codes made before stay listed here; visitors cannot use them on this plan.', 'easy-form-builder' ) . '</p></div>';
 		}
 		if ( $pro && ( $edit === 'new' || absint( $edit ) > 0 ) ) {
 			self::form( $edit === 'new' ? 0 : absint( $edit ) );
@@ -175,7 +175,7 @@ class Admin_Coupons {
 	private static function form( $id ) {
 		$c = $id ? Coupons::get( $id ) : null;
 		if ( $id && ! $c ) {
-			echo '<div class="notice notice-error inline"><p>' . esc_html( self::error_text( 'missing' ) ) . '</p></div><p><a href="' . esc_url( self::url() ) . '">' . esc_html__( 'All discount codes', 'easy-form-builder' ) . '</a></p>';
+			echo '<div class="efb-notice notice notice-error inline"><p>' . esc_html( self::error_text( 'missing' ) ) . '</p></div><p><a href="' . esc_url( self::url() ) . '">' . esc_html__( 'All discount codes', 'easy-form-builder' ) . '</a></p>';
 			return;
 		}
 		// The input sent back after a refused save (kept for five minutes, for this user only).
@@ -200,7 +200,7 @@ class Admin_Coupons {
 		$err = $back ? (string) $back['error'] : '';
 		echo '<p><a href="' . esc_url( self::url() ) . '">← ' . esc_html__( 'All discount codes', 'easy-form-builder' ) . '</a></p>';
 		echo '<h3>' . esc_html( $c ? sprintf( /* translators: %s: the discount code */ __( 'Edit %s', 'easy-form-builder' ), $c['code'] ) : __( 'Add a discount code', 'easy-form-builder' ) ) . '</h3>';
-		if ( $err !== '' ) echo '<div class="notice notice-error inline" role="alert" id="efbCpnErr"><p>' . esc_html( self::error_text( $err ) ) . '</p></div>';
+		if ( $err !== '' ) echo '<div class="efb-notice notice notice-error inline" role="alert" id="efbCpnErr"><p>' . esc_html( self::error_text( $err ) ) . '</p></div>';
 		if ( $c ) {
 			/* translators: %1$s: times used, %2$s: number of payments not finished yet */
 			echo '<p class="description">' . esc_html( sprintf( __( 'Used %1$s times; %2$s payments not finished yet hold a use.', 'easy-form-builder' ), number_format_i18n( $c['used'] ), number_format_i18n( $c['held'] ) ) ) . '</p>';
