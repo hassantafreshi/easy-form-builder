@@ -14,6 +14,9 @@
  *  f02ui  The admin side of P2-3: the builder switch "Skip the code for signed-in users…" under an e-mail with a code
  *         and a mobile with a code (hidden without a code), saved as otp_skip_account; Settings › Verification's
  *         "User meta field with the mobile number" saved and cleaned; axe; fa_IR / ar 375, en 1280.
+ *  f02hs  Human Shield guards verify/send (P2-5): with the add-on on in "soft block", "Send code" carries the human
+ *         token (minted for verify/send) and the SMS goes out; the same request without a token is refused, no SMS;
+ *         the add-on's settings screen has the switch and the per-IP budget; axe; fa_IR / ar 375, en 1280.
  *  f02cp  CAPTCHA before a code (S3/S6): a reCAPTCHA v2 checkbox on the last step; "Send code" on step 1 opens a copy
  *         of the widget in the code block ("Complete the security check first…", no request, no SMS); solving it
  *         sends the code by itself (the token in verify/send); the answer's pass hides the form's own widget on the
@@ -347,6 +350,88 @@ module.exports = function (S) {
     } finally {
       ctl('locale', '');
       teardownF02();
+    }
+  });
+
+  /* ================================================================== f02hs */
+  scenario('f02hs', 'F02 phase 2: Human Shield guards verify/send (token on "Send code", refused without it), its settings fields; axe, fa_IR / ar 375, en 1280', async ({ context, adminPage }) => {
+    const planBefore = String(ctl('state').emsfb_pro);
+    setupF02();
+    const hsSet = (patch) => wp('eval', `$o = get_option('emsfb_human_shield_settings', array()); if (!is_array($o)) $o = array(); update_option('emsfb_human_shield_settings', array_merge($o, json_decode('${JSON.stringify(patch)}', true)), false); echo 'ok';`);
+    const hsBefore = wp('eval', "echo wp_json_encode(get_option('emsfb_human_shield_settings', null));").trim();
+    ctl('addon-flag', 'AdnHSH', '1');
+    hsSet({ enabled: 1, mode: 'soft_block', protect_verify_send: 1, verify_send_ip_per_minute: 5, ip_allowlist: '', ip_blocklist: '' });
+    const made = [];
+    try {
+      const F = form('F02 shield', [{ key: 'mob', type: 'mobile', name: 'Mobile', required: 1, otp_enabled: '1' }]);
+      made.push(F);
+      ctl('f02-rows', String(F.form_id), 'reset');
+      ctl('f02-sms', 'clear');
+      // The test browser reports navigator.webdriver (the shield counts it against the score); a visitor's does not.
+      const g0 = await context({}, 'f02hs');
+      await g0.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); });
+      const g = await g0.newPage();
+      await g.goto(pageOf(F.form_id), { waitUntil: 'load' });
+      await g.waitForFunction(() => window.EFBVerify, null, { timeout: 20000 });
+      await g.waitForFunction(() => !!window.EFBHumanShield, null, { timeout: 15000 });
+      const heads = [];
+      g.on('request', (r) => { if (/verify\/send|verify%2Fsend/.test(r.url())) heads.push(r.headers()); });
+      await g.waitForFunction((i) => !!(document.getElementById(i + '_') && document.getElementById(i + '_').closest('.iti')), F.ids.mob, { timeout: 20000 });
+      // A person: a few moves and keys before the request (the shield scores the page's interaction).
+      await g.mouse.move(200, 300); await g.mouse.move(420, 380, { steps: 12 });
+      await g.mouse.wheel(0, 120);
+      await typeNumber(g, F.ids.mob, '+989121234567');
+      await sleep(1500);
+      const resp = g.waitForResponse((x) => /verify\/send|verify%2Fsend/.test(x.url()), { timeout: 30000 }).catch(() => null);
+      await g.click(byId(F.ids.mob + '_vrf-send'));
+      const r1 = await resp;
+      let j1 = null; try { j1 = r1 ? await r1.json() : null; } catch (e) { j1 = null; }
+      await sleep(800);
+      const b = await block(g, F.ids.mob);
+      R.check('f02hs: "Send code" carries the human token (X-EFB-Human-Token), the shield lets it through, one SMS, the code box opens',
+        heads.length >= 1 && !!heads[heads.length - 1]['x-efb-human-token'] && !!j1 && j1.success === true && smsCount() === 1 && b.boxOpen, { h: heads.map((h) => !!h['x-efb-human-token']), j1: j1 && { success: j1.success, code: j1.code, m: j1.message }, sms: smsCount(), b });
+      await g.screenshot({ path: SHOT('f02hs-code-sent-en-1280'), fullPage: true });
+      await g.context().close();
+      const bare = await fetch(CFG.base + '/wp-json/Emsfb/v1/verify/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ form_id: F.form_id, field_id: F.ids.mob, destination: '+989121234568' }) }).then((x) => x.json()).catch(() => null);
+      const code = bare && ((bare.data && bare.data.code) || bare.code);
+      R.check('f02hs: the same request without a token is refused by the shield (efb_human_shield_blocked), no SMS', !!bare && bare.success === false && code === 'efb_human_shield_blocked' && smsCount() === 1, { bare, sms: smsCount() });
+      // The add-on's settings screen (Human Shield is a Pro add-on: on other plans its screen is the Pro card).
+      ctl('plan', 1);
+      const shot = async (loc, vp) => {
+        ctl('locale', loc === 'en' ? '' : loc);
+        const a = await adminPage(vp ? { viewport: vp, locale: loc.replace('_', '-') } : {}, 'f02hs-' + loc);
+        await a.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb_human_shield_efb', { waitUntil: 'load' });
+        await a.waitForSelector('.efb-hs-tab', { timeout: 20000 });
+        const tab = await a.$('.efb-hs-tab[data-tab="protection"]');
+        if (tab) await tab.click();
+        await a.waitForSelector('[data-setting="verify_send_ip_per_minute"]', { timeout: 20000 });
+        await a.evaluate(() => document.querySelector('[data-setting="verify_send_ip_per_minute"]').scrollIntoView({ block: 'center' }));
+        await sleep(300);
+        return a;
+      };
+      const a = await shot('en');
+      const st = await a.evaluate(() => { const n = document.querySelector('[data-setting="verify_send_ip_per_minute"]'); const c = document.querySelector('[data-setting="protect_verify_send"]'); return { n: n.value, c: c.checked, nl: n.closest('label').textContent, cl: c.closest('label').textContent }; });
+      R.check('f02hs: settings: "Verification code requests per IP/min" = 5 and "Protect verification code requests" on', st.n === '5' && st.c && /Verification code requests per IP\/min/.test(st.nl) && /Protect verification code requests/.test(st.cl), st);
+      const ax = await axe(a, '.efb-hs-field:has([data-setting="verify_send_ip_per_minute"])');
+      const ax2 = await axe(a, '.efb-hs-toggle:has([data-setting="protect_verify_send"])');
+      R.check('f02hs: axe: no serious or critical issue on the two new settings', Array.isArray(ax) && ax.length === 0 && Array.isArray(ax2) && ax2.length === 0, { ax, ax2 });
+      await a.screenshot({ path: SHOT('f02hs-settings-en-1280') });
+      await a.context().close();
+      for (const loc of ['fa_IR', 'ar']) {
+        const p = await shot(loc, { width: 375, height: 812 });
+        const ph = await phone(p);
+        await p.screenshot({ path: SHOT('f02hs-settings-' + loc + '-375') });
+        R.check(`f02hs: ${loc} 375 px: the settings screen right to left, no sideways scroll`, ph.dir === 'rtl' && ph.scroll <= 0, ph);
+        await p.context().close();
+      }
+    } finally {
+      ctl('locale', '');
+      del(...made);
+      if (hsBefore && hsBefore !== 'null') wp('eval', `update_option('emsfb_human_shield_settings', json_decode('${hsBefore.replace(/'/g, "\\'")}', true), false);`);
+      else wp('eval', "delete_option('emsfb_human_shield_settings');");
+      ctl('addon-flag', 'AdnHSH', '0');
+      teardownF02();
+      if (String(ctl('state').emsfb_pro) !== planBefore) ctl('plan', Number(planBefore) || 3);
     }
   });
 
