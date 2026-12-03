@@ -1,7 +1,13 @@
-.efb {direction: rtl !important;}
-/* A field marked dir="ltr" (keys, secrets, addresses) stays left to right: the line above would flip it and clip its
-   start (a key or "Saved (•••• 1234)" read from the wrong end). */
-.efb[dir="ltr"] {direction: ltr !important; text-align: left;}
+/* BUG-04 d (BUGS-FOUND row 291): right to left, the plugin's outermost boxes read right to left (also inside a theme
+   wrapper that sets ltr), and everything in them inherits it. No !important and no rule on every .efb: a part marked
+   dir="ltr" (keys, secrets, addresses, a masked input, an affix group) or given an LTR class keeps its direction without
+   an !important of its own. :where() keeps the rule at zero specificity. */
+:where(.efb:not(.efb .efb, [dir="ltr"] .efb, [dir])) {direction: rtl;}
+/* A field marked dir="ltr" lines its text up on the left ("Saved (•••• 1234)" read from its start). */
+.efb[dir="ltr"] {text-align: left;}
+/* WordPress's admin turns e-mail, URL and password inputs ltr; the plugin's own (the builder's canvas, its settings)
+   read like the public form, as before. A field marked dir="ltr" is left alone. */
+.wp-admin input.efb:is([type="email"], [type="url"], [type="password"]):not([dir]) {direction: rtl;}
 .wp-menu-name {text-align: initial;}
 .search-form-control.efb {    padding-right: 40px!important;padding-left:10px!important;}
 input[type=file].efb {    padding: 3px 14px;}
@@ -219,14 +225,12 @@ body.rtl .efb input.intlPhone::placeholder,
     margin-right: 0 !important;
     margin-left: .25rem !important;
 }
-/* Confirmation codes and shortcodes are Latin text: read them left to right.
-   The RTL rule above (direction: rtl !important on .efb) together with
-   Bootstrap's bidi-override on <code> printed 261102XUJMS as SMJUX201162. */
-code.efb, .efb code {direction: ltr !important; unicode-bidi: isolate !important;}
-/* F01 input masks: phone numbers, IDs and IBANs are LTR sequences. Without this the
-   ".efb {direction: rtl !important}" rule above shows +98 912 as "912 98+" and the caret
-   jumps between bidi runs. The field still lines up with the RTL form on the right. */
-input.efb.efb-ltr-in-rtl, input.efb[data-mask-preset], input.efb[data-mask] {direction: ltr !important; text-align: right;}
+/* Confirmation codes and shortcodes are Latin text: read them left to right, isolated from the RTL line (an RTL
+   paragraph with Bootstrap's bidi-override on <code> printed 261102XUJMS as SMJUX201162). */
+code.efb, .efb code {direction: ltr; unicode-bidi: isolate;}
+/* F01 input masks: phone numbers, IDs and IBANs are LTR sequences (+98 912 not "912 98+", the caret stays in one run).
+   The field still lines up with the RTL form on the right. */
+input.efb.efb-ltr-in-rtl, input.efb[data-mask-preset], input.efb[data-mask] {direction: ltr; text-align: right;}
 
 /* BLD-01: right to left the field settings panel is docked on the right (the palette's side): its shadow falls on the
    canvas side, the left. */
