@@ -4,7 +4,7 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 4968,
+        "active": 4973,
         "obsolete": 537
     },
     "entries": [
@@ -45468,6 +45468,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Put back every phrase as it was saved before the update? Phrases you changed since then are replaced. The page reloads.",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: the question before \"Restore the phrases saved before the update\"",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Put the code in the subject (shown on lock screens)",
             "context": null,
             "plural": null,
@@ -48282,6 +48297,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Restore the phrases saved before the update",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: a link, shown after an update moved the saved phrases, that puts back the phrases as they were saved before that update",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -60958,6 +60988,37 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The phrases could not be restored. Please try again.",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization, \"Restore the phrases saved before the update\": the write failed translators: Settings › Localization: \"Restore the phrases saved before the update\" did not work (for example the connection was lost)",
+            "files": [
+                "includes/class-Emsfb-l10n-overrides.php",
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The phrases saved before the update are back.",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization: shown after \"Restore the phrases saved before the update\" worked, just before the page reloads",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The plugin keeps working normally, in English, until the translation is installed.",
             "context": null,
             "plural": null,
@@ -62521,6 +62582,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "There is no saved copy of the phrases to restore.",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Localization, \"Restore the phrases saved before the update\": the saved copy is gone",
+            "files": [
+                "includes/class-Emsfb-l10n-overrides.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -73539,8 +73615,9 @@
             "msgid": "You do not have permission to do this.",
             "context": null,
             "plural": null,
-            "translators": "",
+            "translators": "Settings › Localization, \"Restore the phrases saved before the update\": the user may not change settings",
             "files": [
+                "includes/class-Emsfb-l10n-overrides.php",
                 "includes/class-Emsfb-verification.php",
                 "includes/functions.php"
             ],
