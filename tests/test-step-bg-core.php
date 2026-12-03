@@ -188,6 +188,7 @@ foreach (array(0 => 'free', 3 => 'free_plus', 1 => 'pro') as $pkg => $plan) {
 	t("registry ($plan): step_bg_image present, Free Plus", $im ? array($im['package'], $im['available_now'], $im['label_key']) : null, array('free_plus', $pkg !== 0, 'upgFtrStepBgImage'));
 }
 if (!function_exists('home_url')) { function home_url($p = '') { return 'http://site.test' . $p; } }
+if (!function_exists('wp_parse_url')) { function wp_parse_url($u, $c = -1) { return parse_url($u, $c); } }
 t('save path: a picture of this site (http too) is kept', efb_step_bg_url_site_efb('http://site.test/wp-content/uploads/a-1024x683.jpg'), 'http://site.test/wp-content/uploads/a-1024x683.jpg');
 t('save path: a pasted picture from another site must be https', array(efb_step_bg_url_site_efb('https://cdn.test/a.webp'), efb_step_bg_url_site_efb('http://cdn.test/a.webp')), array('https://cdn.test/a.webp', ''));
 $pic = array(array('type' => 'form', 'steps' => 1), array('type' => 'step', 'id_' => '1', 'step' => 1, 'step_bg_type' => 'image', 'step_bg_image' => 'https://cdn.test/a.webp', 'step_bg_overlay' => '#000000', 'step_bg_overlay_op' => '60', 'step_bg_text' => 'auto'));

@@ -156,7 +156,7 @@ const FA = {
     if (!d) return null;
     return { role: d.getAttribute('role'), modal: d.getAttribute('aria-modal'), title: document.getElementById(d.getAttribute('aria-labelledby')).textContent, rows: d.querySelectorAll('tbody tr').length, kbd: d.querySelectorAll('kbd').length, focusIn: d.contains(document.activeElement), check: !!document.getElementById('efbScSingle') };
   });
-  c.check('"?" opens "Keyboard shortcuts": role=dialog, aria-modal, labelled, 10 rows with <kbd>, focus inside', prevented && dlg && dlg.role === 'dialog' && dlg.modal === 'true' && dlg.title.length > 0 && dlg.rows === 10 && dlg.kbd >= 12 && dlg.focusIn, dlg);
+  c.check('"?" opens "Keyboard shortcuts": role=dialog, aria-modal, labelled, 12 rows with <kbd> (F15 phase 2: several fields, all of the step), focus inside', prevented && dlg && dlg.role === 'dialog' && dlg.modal === 'true' && dlg.title.length > 0 && dlg.rows === 12 && dlg.kbd >= 12 && dlg.focusIn, dlg);
   for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
   c.check('Tab keeps the focus inside the dialog', await page.evaluate(() => document.getElementById('efbScDlg').contains(document.activeElement)));
   posts.length = 0;

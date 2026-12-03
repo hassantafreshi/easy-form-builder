@@ -85,8 +85,8 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 	function efb_step_bg_url_site_efb( $v ) {
 		$v = efb_step_bg_url_efb( $v );
 		if ( $v === '' ) return '';
-		$host = strtolower( (string) parse_url( $v, PHP_URL_HOST ) );
-		$home = function_exists( 'home_url' ) ? strtolower( (string) parse_url( home_url(), PHP_URL_HOST ) ) : '';
+		$host = strtolower( (string) wp_parse_url( $v, PHP_URL_HOST ) );
+		$home = function_exists( 'home_url' ) ? strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) : '';
 		if ( $home !== '' && $host === $home ) return $v;
 		return stripos( $v, 'https://' ) === 0 ? $v : '';
 	}

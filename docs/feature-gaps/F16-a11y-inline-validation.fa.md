@@ -432,10 +432,11 @@ F16 قاعدهٔ اعتبارسنجی تازه‌ای اضافه نمی‌کند
 | Astra | ۰ | درست |
 | Hello Elementor | ۰ | درست |
 | GeneratePress | ۰ | درست |
-| OceanWP | فقط مدت انیمیشن hover (۰٫۱۵ ثانیه به‌جای ۰٫۳)؛ رنگ‌ها و اندازه‌ها یکسان | درست |
+| OceanWP | اندازه، جا و رنگ‌ها یکسان؛ متن درون دکمه ۰٫۸ تا ۱٫۵px پایین‌تر و مدت انیمیشن hover ‏۰٫۱۵/۰٫۵ ثانیه به‌جای ۰٫۳ (پایین) | درست |
 | Kadence | ۰ | درست |
 | Blocksy | ۰ | درست |
 
+  مقایسهٔ پیکسلی اسکرین‌شات‌ها (انیمیشن خاموش، Chromium 153): در ۸ پوسته **۰ پیکسل** اختلاف (رایانه و گوشی). OceanWP: فقط متن دکمه‌ها (نوار ۱۶ و ۳۲ پیکسلی). علت: OceanWP اندازهٔ پایهٔ قلم (rem) را کوچک می‌کند، پس `p-2` ‏۵px می‌شود و در ارتفاع ثابت `h-l-efb` (‏۵۸px) ۳px خالی می‌ماند؛ لینک این فضا را زیر متن می‌گذاشت و `<button>` مرورگر محتوا را عمودی وسط می‌چیند. با CSS نمی‌شود این رفتار button را خاموش کرد (`align-content`/`align-items` اثری ندارند)؛ ترفند `::after` بلند در Chromium درست بود ولی در Firefox که محتوای سرریز را هم وسط می‌چیند خطر جابه‌جایی بزرگ دارد و Firefox/WebKit این‌جا نصب نیست، پس ساخته نشد. راه برگشت: کلید «Theme compatibility». مدت انیمیشن از `transition` خود پوسته برای `button` است و رنگ و اندازه را عوض نمی‌کند.
   پیش از reset اختلاف‌ها این‌ها بودند: letter-spacing (TT5)، سایهٔ دکمهٔ پوسته (Astra، Kadence)، `white-space:nowrap` (Hello)، حلقهٔ فوکوس `[tabindex]` (Hello). اسکرین‌شات‌ها: `p2b-btn-<theme>-<legacy|new>-<desk|phone>.png` و `p2b-btn-{en-1280,fa_IR-375,ar-375}.png`.
 - تست: `tests/test-nav-buttons-browser.js` (۲۲؛ هر دو حالت)، `tests/test-a11y-phase2.php`، `tests/test-a11y-browser.js` (D2 حالا `BUTTON#next_efb`)، e2e `p2b-btn`.
 
