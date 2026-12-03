@@ -710,7 +710,7 @@ only on test sites (registered by the e2e mu-plugin).
 | `pf_btn_fg` | gateway field | `auto` (readable black/white) or `#rrggbb` |
 | `pf_btn_radius` / `pf_card_radius` | gateway field | `"0"`–`"40"` / `"0"`–`"24"` |
 | `pf_btn_size`, `pf_btn_width`, `pf_btn_icon`, `pf_btn_icon_pos` | gateway field | `sm/md/lg`, `auto/full`, `none`/`bi-lock`/`bi-lock-fill`/`bi-credit-card`/`bi-wallet2`/`bi-qr-code`/`bi-bag-check`/`bi-heart`, `start/end` |
-| `pf_order` / `pf_hide` | gateway field | comma list of `summary,amount,coupon,methods,fields,button,secure,logos` (each once; `fields` and `button` cannot be hidden; `coupon` is reserved for phase 2) |
+| `pf_order` / `pf_hide` | gateway field | comma list of `summary,amount,coupon,methods,fields,button,secure,logos` (each once; `fields` and `button` cannot be hidden; `coupon` is accepted but has no place of its own: when the form's `pay_coupon` is on, the code box is drawn just above the summary, or first when the summary is hidden) |
 | `pf_layout`, `pf_methods_style`, `pf_methods`, `pf_summary`, `pf_label_pos`, `pf_logo_size`, `pf_digits` | gateway field | `stack/split`, `list/grid/tabs/select`, method ids, `lines/total`, `top/start/hidden`, `sm/md`, `latn/locale` |
 | `pf_i18n_b64` | gateway field | base64url(JSON `{"de_DE":{"btn":"…","secure":"…",…}}`), keys `btn secure summary methods pending success fail redirect test amount other total`, ≤ 30 locales, ≤ 200 characters each |
 | `pf_secure_text`, `pf_t_summary`, `pf_t_methods`, `pf_t_pending`, `pf_t_success`, `pf_t_fail`, `pf_t_amount` | gateway field | text ≤ 200 |
@@ -778,6 +778,11 @@ only on test sites (registered by the e2e mu-plugin).
   `field_id`), so a test submission must fill those fields in that format.
 - **Registry.** `field:<slug>` (Free Plus + its add-on, `form_patch`), `setting:pay_style`,
   `setting:pay_pwyw`, `setting:pay_delayed_actions` (Free Plus), `setting:pay_style_mobile` (Pro),
+  `setting:pay_coupons` (Pro, `form_keys: ['pay_coupon']`; codes are site-wide and owner-managed),
+  `setting:pay_multi_gateway` (Pro, `detect: 'payment_fields>1'`: more than one gateway field on a form),
+  `setting:pay_tax_fees` (Free Plus, `pay_tax_rate|mode|label`, `pay_fee_fixed|pct|label`),
+  `setting:pay_receipts` (Free Plus, `pay_receipt*`), `setting:pay_csv` (Free Plus, site scope:
+  the Payments CSV export; no form key),
   `addon:AdnMOL` … `addon:AdnXND` (Free Plus). New top-level `payment_gateways.<slug>` =
   `{addon, installed, label, configured:{test,live}, mode, currencies, countries, methods, supports,
   field_schema, defaults}` (`methods` entries are `[id, label]` or `[id, label, {logo, currencies,
