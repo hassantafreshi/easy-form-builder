@@ -5770,6 +5770,21 @@ class efbFunction {
 			"soldOut" => $state && isset($ac->text->soldOut) ? $ac->text->soldOut : esc_html__('Fully booked','easy-form-builder'),
 			/* translators: F05 builder */
 			"invRelease" => $state && isset($ac->text->invRelease) ? $ac->text->invRelease : esc_html__('Free the place when an entry is deleted','easy-form-builder'),
+			"invPool" => $state && isset($ac->text->invPool) ? $ac->text->invPool : esc_html__('Shared stock','easy-form-builder'),
+			"invPoolNone" => $state && isset($ac->text->invPoolNone) ? $ac->text->invPoolNone : esc_html__('Not shared','easy-form-builder'),
+			"invPools" => $state && isset($ac->text->invPools) ? $ac->text->invPools : esc_html__('Shared stock pools','easy-form-builder'),
+			"invPoolHelp" => $state && isset($ac->text->invPoolHelp) ? $ac->text->invPoolHelp : esc_html__('A shared stock pool counts the places of choices in several forms together. Each answer with a linked choice takes one place of the pool.','easy-form-builder'),
+			"invPoolName" => $state && isset($ac->text->invPoolName) ? $ac->text->invPoolName : esc_html__('Pool name','easy-form-builder'),
+			"invPoolCap" => $state && isset($ac->text->invPoolCap) ? $ac->text->invPoolCap : esc_html__('Places','easy-form-builder'),
+			"invPoolUsed" => $state && isset($ac->text->invPoolUsed) ? $ac->text->invPoolUsed : esc_html__('Taken','easy-form-builder'),
+			"invPoolLeft" => $state && isset($ac->text->invPoolLeft) ? $ac->text->invPoolLeft : esc_html__('Left','easy-form-builder'),
+			"invPoolAdd" => $state && isset($ac->text->invPoolAdd) ? $ac->text->invPoolAdd : esc_html__('Add a pool','easy-form-builder'),
+			"invPoolSave" => $state && isset($ac->text->invPoolSave) ? $ac->text->invPoolSave : esc_html__('Save','easy-form-builder'),
+			"invPoolDel" => $state && isset($ac->text->invPoolDel) ? $ac->text->invPoolDel : esc_html__('Delete %s','easy-form-builder'),
+			"invPoolDelQ" => $state && isset($ac->text->invPoolDelQ) ? $ac->text->invPoolDelQ : esc_html__('Delete this pool? The choices linked to it stop counting against it.','easy-form-builder'),
+			"invPoolNameM" => $state && isset($ac->text->invPoolNameM) ? $ac->text->invPoolNameM : esc_html__('Please enter a name for the pool.','easy-form-builder'),
+			"invPoolCapM" => $state && isset($ac->text->invPoolCapM) ? $ac->text->invPoolCapM : esc_html__('Please enter the number of places (a whole number).','easy-form-builder'),
+			"invPoolEmpty" => $state && isset($ac->text->invPoolEmpty) ? $ac->text->invPoolEmpty : esc_html__('No pools yet.','easy-form-builder'),
 			/* translators: F05 builder: %s = a number */
 			"invUsed" => $state && isset($ac->text->invUsed) ? $ac->text->invUsed : esc_html__('Taken: %s','easy-form-builder'),
 			/* translators: F05 builder */

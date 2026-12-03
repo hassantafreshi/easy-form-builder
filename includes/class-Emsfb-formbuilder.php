@@ -1140,7 +1140,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$g_efb = class_exists('\\Emsfb\\Choices') ? \Emsfb\Choices::group_of($i) : '';
 			if ($g_efb !== $grp_efb && $g_efb !== '') {
 				$grp_n_efb++;
-				$optn .= '<tr class="efb efb-ms-grp" aria-hidden="true" data-grp="' . $grp_n_efb . '"><td colspan="3" class="efb fw-bold fs-7 pt-2" id="' . esc_attr($rndm) . '-g' . $grp_n_efb . '" dir="auto">' . esc_html($g_efb) . '</td></tr>';
+				$optn .= '<tr class="efb efb-ms-grp" aria-hidden="true" data-grp="' . $grp_n_efb . '"><td colspan="3" class="efb fw-bold fs-7 pt-2" id="' . esc_attr($rndm) . '-g' . $grp_n_efb . '"><bdi>' . esc_html($g_efb) . '</bdi></td></tr>';
 			}
 			$grp_efb = $g_efb;
 			$ch_opt_efb = isset($ch_parts_efb['opt'][(string) $i->id_]) ? $ch_parts_efb['opt'][(string) $i->id_] : array('attr' => '', 'disabled' => false, 'hidden' => false, 'suffix' => '');
@@ -3460,7 +3460,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 								if ($g_efb !== '') {
 									$grp_n_efb++;
 									$gid_efb = esc_attr($element_Id) . '-g' . $grp_n_efb;
-									$optn .= '<div class="efb efb-opt-group col-12 px-0' . ($col != '' ? ' row mx-0' : '') . '" role="group" aria-labelledby="' . $gid_efb . '"><div class="efb efb-opt-group-h fw-bold fs-7 mt-2 mb-1 col-12" id="' . $gid_efb . '" dir="auto">' . esc_html($g_efb) . '</div>';
+									$optn .= '<div class="efb efb-opt-group col-12 px-0' . ($col != '' ? ' row mx-0' : '') . '" role="group" aria-labelledby="' . $gid_efb . '"><div class="efb efb-opt-group-h fw-bold fs-7 mt-2 mb-1 col-12" id="' . $gid_efb . '"><bdi>' . esc_html($g_efb) . '</bdi></div>';
 								}
 								$grp_efb = $g_efb;
 							}

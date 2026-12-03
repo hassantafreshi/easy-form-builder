@@ -24,6 +24,13 @@
  *    deleting the form removes its counts.
  * Without the table (an incomplete upgrade) a choice with a capacity is refused (efb_stock_unavailable,
  * 503): never the old unlocked path (open question 3).
+ *
+ * Phase 2, shared stock pools (Pro, the plan of capacities): a pool (option emsfb_stock_pools: id => name, cap)
+ * is one row of the same table with form_id 0, field_id "@pool" and option_id = the pool id. A choice linked to
+ * it (inv_pool, on a field with inv_on) takes one place of the pool too, with the same conditional UPDATE, so
+ * the last place of a pool goes to exactly one submission of any form. The claim of a pool keeps the field and
+ * choice of the answer (f, o: messages and field_id stay the same) and names its row with fid / tf / to. It is
+ * given back exactly like a choice's own place (inv_release on a permanent delete, a failed payment).
  */
 
 namespace Emsfb;
@@ -37,6 +44,8 @@ class Stock {
 	const TABLE = 'emsfb_stock_';
 	const HOLD_OPTION = 'efb_stkh_';
 	const MIGRATED_OPTION = 'emsfb_stock_migrated';
+	const POOLS_OPTION = 'emsfb_stock_pools';
+	const POOL_FIELD = '@pool';
 
 	private static $ready = null;
 
@@ -162,10 +171,13 @@ class Stock {
 			}
 			foreach ($picked as $o) {
 				$cap = self::cap($f, $o);
-				if ($cap === null) continue;
+				$pool = self::pool_of($f, $o);
+				if ($cap === null && $pool === null) continue;
 				// F09: the same choice in several repeater rows takes one place per row (ri in the key).
 				$key = $pid . "\x00" . (string) $o['id_'] . (isset($it['ri']) && is_scalar($it['ri']) ? "\x00" . (string) $it['ri'] : '');
-				$out[$key] = array('f' => $pid, 'o' => (string) $o['id_'], 'cap' => $cap, 'seed' => self::seed($o), 'label' => (string) ($o['value'] ?? ''));
+				if ($cap !== null) $out[$key] = array('f' => $pid, 'o' => (string) $o['id_'], 'cap' => $cap, 'seed' => self::seed($o), 'label' => (string) ($o['value'] ?? ''));
+				// Phase 2: one place of the shared pool as well (its own row: form 0, "@pool", the pool id).
+				if ($pool !== null) $out[$key . "\x00@"] = array('f' => $pid, 'o' => (string) $o['id_'], 'cap' => $pool['cap'], 'seed' => 0, 'label' => (string) ($o['value'] ?? ''), 'fid' => 0, 'tf' => self::POOL_FIELD, 'to' => $pool['id']);
 			}
 		}
 		ksort($out, SORT_STRING);
@@ -186,10 +198,11 @@ class Stock {
 		$taken = array();
 		foreach ($claims as $c) {
 			$now = self::now_sql();
+			list($rf, $rfield, $ropt) = self::row_of($fid, $c);
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-			$ins = $wpdb->query($wpdb->prepare("INSERT IGNORE INTO `{$t}` (form_id, field_id, option_id, used, updated) VALUES (%d, %s, %s, %d, %s)", (int) $fid, (string) $c['f'], (string) $c['o'], (int) $c['seed'], $now));
+			$ins = $wpdb->query($wpdb->prepare("INSERT IGNORE INTO `{$t}` (form_id, field_id, option_id, used, updated) VALUES (%d, %s, %s, %d, %s)", $rf, $rfield, $ropt, (int) $c['seed'], $now));
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-			$ok = $ins === false ? false : $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET used = used + 1, updated = %s WHERE form_id = %d AND field_id = %s AND option_id = %s AND used < %d", $now, (int) $fid, (string) $c['f'], (string) $c['o'], (int) $c['cap']));
+			$ok = $ins === false ? false : $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET used = used + 1, updated = %s WHERE form_id = %d AND field_id = %s AND option_id = %s AND used < %d", $now, $rf, $rfield, $ropt, (int) $c['cap']));
 			if ($ok !== 1) {
 				self::release($fid, $taken);
 				return $ins === false || $ok === false ? array('ok' => false, 'error' => 'unavailable', 'claim' => $c) : array('ok' => false, 'claim' => $c);
@@ -207,8 +220,9 @@ class Stock {
 		$n = 0;
 		foreach ($claims as $c) {
 			if (!is_array($c) || !isset($c['f'], $c['o'])) continue;
+			list($rf, $rfield, $ropt) = self::row_of($fid, $c);
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-			$n += (int) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET used = used - 1, updated = %s WHERE form_id = %d AND field_id = %s AND option_id = %s AND used > 0", self::now_sql(), (int) $fid, (string) $c['f'], (string) $c['o']));
+			$n += (int) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET used = used - 1, updated = %s WHERE form_id = %d AND field_id = %s AND option_id = %s AND used > 0", self::now_sql(), $rf, $rfield, $ropt));
 		}
 		return $n;
 	}
@@ -220,10 +234,11 @@ class Stock {
 		$t = self::table();
 		$n = 0;
 		foreach ($claims as $c) {
+			list($rf, $rfield, $ropt) = self::row_of($fid, $c);
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-			$wpdb->query($wpdb->prepare("INSERT IGNORE INTO `{$t}` (form_id, field_id, option_id, used, updated) VALUES (%d, %s, %s, %d, %s)", (int) $fid, (string) $c['f'], (string) $c['o'], (int) $c['seed'], self::now_sql()));
+			$wpdb->query($wpdb->prepare("INSERT IGNORE INTO `{$t}` (form_id, field_id, option_id, used, updated) VALUES (%d, %s, %s, %d, %s)", $rf, $rfield, $ropt, (int) $c['seed'], self::now_sql()));
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-			$n += (int) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET used = used + 1, updated = %s WHERE form_id = %d AND field_id = %s AND option_id = %s", self::now_sql(), (int) $fid, (string) $c['f'], (string) $c['o']));
+			$n += (int) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET used = used + 1, updated = %s WHERE form_id = %d AND field_id = %s AND option_id = %s", self::now_sql(), $rf, $rfield, $ropt));
 		}
 		return $n;
 	}
@@ -240,21 +255,100 @@ class Stock {
 			$f = $fields[(string) $r['parent']];
 			if (!self::tracked($f)) continue;
 			$cap = self::cap($f, $r);
-			if ($cap === null) continue;
-			$caps[(string) $r['parent'] . "\x00" . (string) $r['id_']] = array($cap, self::seed($r), (string) $r['id_']);
+			$pool = self::pool_of($f, $r);
+			if ($cap === null && $pool === null) continue;
+			$caps[(string) $r['parent'] . "\x00" . (string) $r['id_']] = array($cap, self::seed($r), (string) $r['id_'], $pool);
 		}
 		if (!$caps) return array();
 		$used = array();
+		$pool_used = array();
 		if (self::ready()) {
 			$t = self::table();
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
 			foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT field_id, option_id, used FROM `{$t}` WHERE form_id = %d", (int) $fid), ARRAY_A) as $r) {
 				$used[(string) $r['field_id'] . "\x00" . (string) $r['option_id']] = (int) $r['used'];
 			}
+			if (array_filter(array_column($caps, 3))) $pool_used = self::pool_used();
 		}
 		$out = array();
-		foreach ($caps as $k => $c) $out[$c[2]] = max(0, $c[0] - (isset($used[$k]) ? $used[$k] : $c[1]));
+		foreach ($caps as $k => $c) {
+			$l = $c[0] === null ? null : max(0, $c[0] - (isset($used[$k]) ? $used[$k] : $c[1]));
+			// Phase 2: a choice in a shared pool has at most what the pool has left.
+			if ($c[3] !== null) { $pl = max(0, $c[3]['cap'] - (isset($pool_used[$c[3]['id']]) ? $pool_used[$c[3]['id']] : 0)); $l = $l === null ? $pl : min($l, $pl); }
+			$out[$c[2]] = $l;
+		}
 		return $out;
+	}
+
+	/* ------------------------------------------------------------ shared pools (phase 2) */
+
+	/** The row of a claim: [form_id, field_id, option_id] (a pool claim names its own row). */
+	public static function row_of($fid, array $c) {
+		if (isset($c['tf'], $c['to'])) return array(isset($c['fid']) ? (int) $c['fid'] : 0, (string) $c['tf'], (string) $c['to']);
+		return array((int) $fid, (string) $c['f'], (string) $c['o']);
+	}
+
+	/** One key per counted row (form, field, choice), e.g. to compare the claims of an entry before and after an edit. */
+	public static function row_key($fid, array $c) {
+		return implode("\x00", self::row_of($fid, $c));
+	}
+
+	/** The pools: id => ['name' => text, 'cap' => places]. */
+	public static function pools() {
+		$p = function_exists('get_option') ? get_option(self::POOLS_OPTION, array()) : array();
+		$out = array();
+		foreach (is_array($p) ? $p : array() as $id => $v) {
+			$id = Choices::sanitize_key('inv_pool', $id);
+			if ($id === '' || !is_array($v)) continue;
+			$out[$id] = array('name' => isset($v['name']) && is_scalar($v['name']) ? (string) $v['name'] : $id, 'cap' => isset($v['cap']) ? max(0, (int) $v['cap']) : 0);
+		}
+		return $out;
+	}
+
+	/** The pool a choice counts against: ['id', 'cap'] or null (no link, an unknown pool, no Pro plan, a field without capacities). */
+	public static function pool_of($f, $opt) {
+		if (!is_array($opt) || !isset($opt['inv_pool']) || !is_scalar($opt['inv_pool']) || (string) $opt['inv_pool'] === '') return null;
+		if (!Choices::on($f, 'inv_on') || !Choices::plan_ok('inventory') || !Choices::plan_ok('pool')) return null;
+		$all = self::pools();
+		$id = Choices::sanitize_key('inv_pool', $opt['inv_pool']);
+		return isset($all[$id]) ? array('id' => $id, 'cap' => $all[$id]['cap']) : null;
+	}
+
+	/** pool id => places taken. */
+	public static function pool_used() {
+		global $wpdb;
+		if (!self::ready()) return array();
+		$t = self::table();
+		$out = array();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT option_id, used FROM `{$t}` WHERE form_id = 0 AND field_id = %s", self::POOL_FIELD), ARRAY_A) as $r) $out[(string) $r['option_id']] = (int) $r['used'];
+		return $out;
+	}
+
+	/** Adds or changes a pool (a new one when $id is ''); returns its id, or '' when the name is empty. */
+	public static function pool_save($id, $name, $cap) {
+		$name = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $name)));
+		if (function_exists('mb_substr')) $name = mb_substr($name, 0, 80, 'UTF-8');
+		if ($name === '') return '';
+		$all = self::pools();
+		$id = Choices::sanitize_key('inv_pool', $id);
+		if ($id === '' || !isset($all[$id])) { do { $id = 'p' . substr(md5(uniqid('', true) . wp_rand()), 0, 8); } while (isset($all[$id])); }
+		$all[$id] = array('name' => $name, 'cap' => max(0, min(1000000, (int) $cap)));
+		update_option(self::POOLS_OPTION, $all, false);
+		return $id;
+	}
+
+	/** Deletes a pool and its count; the choices linked to it stop counting against it. */
+	public static function pool_delete($id) {
+		global $wpdb;
+		$all = self::pools();
+		$id = Choices::sanitize_key('inv_pool', $id);
+		if ($id === '' || !isset($all[$id])) return false;
+		unset($all[$id]);
+		update_option(self::POOLS_OPTION, $all, false);
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		if (self::ready()) $wpdb->query($wpdb->prepare('DELETE FROM `' . self::table() . '` WHERE form_id = 0 AND field_id = %s AND option_id = %s', self::POOL_FIELD, $id));
+		return true;
 	}
 
 	/* ------------------------------------------------------------ payments */

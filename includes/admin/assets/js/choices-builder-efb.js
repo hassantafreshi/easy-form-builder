@@ -29,7 +29,7 @@
   const has = (type, part) => { const R = rules(); return !!R && R.TYPES[part] && R.TYPES[part].indexOf(type) !== -1; };
   const icon = () => (typeof iconMarginGlobal !== 'undefined' ? iconMarginGlobal : 'me-1');
 
-  const CAP = { inventory: 'setting:choice_inventory', dynamic: 'setting:choice_dynamic', ranking: 'field:ranking' };
+  const CAP = { inventory: 'setting:choice_inventory', dynamic: 'setting:choice_dynamic', ranking: 'field:ranking', pool: 'setting:choice_stock_pool' };
   function isPaid() {
     return (typeof pro_efb !== 'undefined' && pro_efb === true) || !!(root.efb_var && (root.efb_var.pro == '1' || root.efb_var.pro === 1 || root.efb_var.pro === true));
   }
@@ -112,6 +112,9 @@
     }
     if (has(p.type, 'inventory') && on(p, 'inv_on')) {
       out += `<div class="efb col-sm-12">${inputEl(o, 'ElCapOptions-' + oid, 'inv_cap', T('invCap', 'Available'), { numeric: true, plan: 'inventory', help: T('invCapNone', 'Empty = no limit') })}</div>`;
+      // phase 2: a shared stock pool (places counted with choices of other forms)
+      const pools = poolList();
+      if (pools.length || o.inv_pool) out += `<div class="efb col-sm-12">${selectEl(o, 'ElPoolOptions-' + oid, 'inv_pool', T('invPool', 'Shared stock'), [['', T('invPoolNone', 'Not shared')]].concat(pools.map((q) => [q.id, q.name + ' (' + q.cap + ')'])).concat(o.inv_pool && !pools.some((q) => q.id === o.inv_pool) ? [[o.inv_pool, o.inv_pool]] : []), '', { plan: 'pool' })}</div>`;
     }
     // F04: the choice's calculation value (calc-builder-efb.js), next to the stored value.
     if (typeof root.efbCalcOptionEls === 'function') out += root.efbCalcOptionEls(o, p);
@@ -148,6 +151,7 @@
         html += selectEl(r, 'invShowEl', 'inv_show', T('invShowMode', 'When a choice is used up'), [['disable', T('invShowDisable', 'Show it turned off')], ['hide', T('invShowHide', 'Hide it')], ['label', T('invShowLabel', 'Show “Fully booked” next to it')]], 'disable', { plan: 'inventory' });
         html += toggleEl(r, 'invLeftEl', 'inv_left', T('invShowLeft', 'Show how many are left'), { plan: 'inventory' });
         html += toggleEl(r, 'invReleaseEl', 'inv_release', T('invRelease', 'Free the place when an entry is deleted'), { plan: 'inventory' });
+        html += `<div class="efb mx-1 my-2"><button type="button" class="efb btn btn-sm btn-outline-pink fs-7" id="invPoolsBtn" onclick="efb_stock_pools_efb(this)"${lock('pool')}><i class="efb bi-boxes ${icon()}" aria-hidden="true"></i>${esc(T('invPools', 'Shared stock pools'))}</button>${gem('pool')}</div>`;
         html += `<small class="efb form-text text-muted d-block fs-8 mx-2">${esc(T('invCap', 'Available'))}: ${esc(T('shwattr', 'Show attributes'))}</small>`;
       }
       html += '</div>';
@@ -212,7 +216,7 @@
     }
     const field = r.type === 'option' ? rowById(r.parent) : r;
     if (['op_other', 'inv_on', 'dyn_src', 'op_select_all'].indexOf(key) !== -1) refreshPanel();
-    if (field && ['opt_value', 'op_other_max', 'inv_release', 'inv_cap', 'dyn_limit', 'dyn_term', 'dyn_role', 'dyn_tax', 'dyn_post_type', 'dyn_orderby'].indexOf(key) === -1) redraw(field.id_);
+    if (field && ['opt_value', 'op_other_max', 'inv_release', 'inv_cap', 'inv_pool', 'dyn_limit', 'dyn_term', 'dyn_role', 'dyn_tax', 'dyn_post_type', 'dyn_orderby'].indexOf(key) === -1) redraw(field.id_);
     changed();
   }
   function changed() {
@@ -291,6 +295,66 @@
     const body = new URLSearchParams(Object.assign({ action, nonce }, data || {}));
     return fetch(url, { method: 'POST', credentials: 'same-origin', body }).then((r) => r.json());
   }
+  /* ------------------------------------------------------------------ shared stock pools (phase 2) */
+
+  // efb_var is read-only: the pools changed in the dialog are kept here.
+  let poolCache = null;
+  const poolList = () => poolCache || ((root.efb_var && root.efb_var.choices && root.efb_var.choices.pools) || []);
+  function poolRows(list) {
+    if (!list.length) return `<p class="efb fs-7 text-muted">${esc(T('invPoolEmpty', 'No pools yet.'))}</p>`;
+    return `<div class="efb table-responsive"><table class="efb table table-sm align-middle mb-2"><caption class="efb visually-hidden">${esc(T('invPools', 'Shared stock pools'))}</caption>
+      <thead><tr><th scope="col">${esc(T('invPoolName', 'Pool name'))}</th><th scope="col">${esc(T('invPoolCap', 'Places'))}</th><th scope="col">${esc(T('invPoolUsed', 'Taken'))}</th><th scope="col">${esc(T('invPoolLeft', 'Left'))}</th><th scope="col"><span class="efb visually-hidden">${esc(T('invPoolSave', 'Save'))}</span></th></tr></thead>
+      <tbody>${list.map((q) => `<tr data-pool="${esc(q.id)}">
+        <td><input type="text" maxlength="80" class="efb form-control form-control-sm border-d" id="efbPoolName-${esc(q.id)}" value="${esc(q.name)}" dir="auto" aria-label="${esc(T('invPoolName', 'Pool name'))}"></td>
+        <td><input type="text" inputmode="numeric" maxlength="7" class="efb form-control form-control-sm border-d" id="efbPoolCap-${esc(q.id)}" value="${esc(q.cap)}" style="max-inline-size:6rem" aria-label="${esc(T('invPoolCap', 'Places'))}: ${esc(q.name)}"></td>
+        <td>${esc(q.used)}</td><td>${esc(q.left)}</td>
+        <td class="efb text-nowrap"><button type="button" class="efb btn btn-sm btn-primary" onclick="efb_stock_pool_save_efb('${esc(q.id)}')">${esc(T('invPoolSave', 'Save'))}</button>
+        <button type="button" class="efb btn btn-sm btn-outline-danger" onclick="efb_stock_pool_del_efb('${esc(q.id)}')" aria-label="${esc(T('invPoolDel', 'Delete %s').replace('%s', q.name))}"><i class="efb bi-trash" aria-hidden="true"></i></button></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function poolAnswer(res) {
+    const d = res && res.success && res.data;
+    const msg = document.getElementById('efbPoolMsg');
+    if (!d) { if (msg) msg.textContent = (res && res.data && res.data.m) || T('somethingWentWrongPleaseRefresh', 'Something went wrong.'); return null; }
+    if (msg) msg.textContent = '';
+    poolCache = d.pools.map((q) => ({ id: q.id, name: q.name, cap: q.cap }));
+    const box = document.getElementById('efbPoolList');
+    if (box) box.innerHTML = poolRows(d.pools);
+    refreshPanel();
+    return d;
+  }
+  /** "Shared stock pools": list, add, change and delete the pools (AJAX efb_stock_pools_Emsfb). */
+  function efb_stock_pools_efb(btn) {
+    if (!plan('pool')) { efb_ch_gem_efb({ getAttribute: () => CAP.pool }); return null; }
+    const body = `<div class="efb efb-pools" id="efbPoolBox">
+      <p class="efb fs-7 text-muted" id="efbPoolHelp" dir="auto">${esc(T('invPoolHelp', 'A shared stock pool counts the places of choices in several forms together.'))}</p>
+      <div id="efbPoolList" aria-describedby="efbPoolHelp">${poolRows(poolList().map((q) => Object.assign({ used: '…', left: '…' }, q)))}</div>
+      <div class="efb row mx-0 g-2 align-items-end mt-2">
+        <div class="efb col-sm-6 px-1"><label for="efbPoolNewName" class="efb form-label fs-7 mb-1">${esc(T('invPoolName', 'Pool name'))}</label><input type="text" maxlength="80" id="efbPoolNewName" class="efb form-control border-d rounded-4" dir="auto"></div>
+        <div class="efb col-sm-3 px-1"><label for="efbPoolNewCap" class="efb form-label fs-7 mb-1">${esc(T('invPoolCap', 'Places'))}</label><input type="text" inputmode="numeric" maxlength="7" id="efbPoolNewCap" class="efb form-control border-d rounded-4"></div>
+        <div class="efb col-sm-3 px-1"><button type="button" class="efb btn btn-primary btn-sm w-100" id="efbPoolAdd" onclick="efb_stock_pool_save_efb('')">${esc(T('invPoolAdd', 'Add a pool'))}</button></div>
+      </div>
+      <p class="efb fs-7 text-danger mt-2 mb-0" id="efbPoolMsg" role="alert"></p>
+    </div>`;
+    if (typeof show_modal_efb === 'function') {
+      const painted = show_modal_efb(body, T('invPools', 'Shared stock pools'), 'bi-boxes', 'saveBox', { flow: 'stock-pools', opener: btn, onShown: () => { const t = document.getElementById('efbPoolNewName'); if (t) t.focus(); } });
+      if (painted && typeof state_modal_show_efb === 'function') state_modal_show_efb(1);
+    }
+    return ajax('efb_stock_pools_Emsfb', { op: 'list' }).then(poolAnswer).catch(() => null);
+  }
+  function efb_stock_pool_save_efb(id) {
+    const name = document.getElementById(id ? 'efbPoolName-' + id : 'efbPoolNewName');
+    const cap = document.getElementById(id ? 'efbPoolCap-' + id : 'efbPoolNewCap');
+    return ajax('efb_stock_pools_Emsfb', { op: 'save', id: id || '', name: name ? name.value : '', cap: cap ? cap.value : '' }).then((res) => {
+      const d = poolAnswer(res);
+      if (d && !id) { const n = document.getElementById('efbPoolNewName'); const c = document.getElementById('efbPoolNewCap'); if (n) { n.value = ''; n.focus(); } if (c) c.value = ''; }
+      return d;
+    }).catch(() => null);
+  }
+  function efb_stock_pool_del_efb(id) {
+    if (typeof confirm === 'function' && !confirm(T('invPoolDelQ', 'Delete this pool? The choices linked to it stop counting against it.'))) return Promise.resolve(null);
+    return ajax('efb_stock_pools_Emsfb', { op: 'delete', id }).then((res) => { const d = poolAnswer(res); const n = document.getElementById('efbPoolNewName'); if (n) n.focus(); return d; }).catch(() => null);
+  }
+
   function presetOptions() {
     const idx = (root.efb_var && root.efb_var.choices && root.efb_var.choices.presets) || {};
     const groups = { fa: 'فارسی', ar: 'العربية', en: 'English' };
@@ -448,7 +512,7 @@
     frame.open();
   }
 
-  const api = { efbChoicesPanelEls, efbChoicesOptionEls, efbBulkBtnEl, efbChoicesCanvasParts, efbRankingEl, efb_ch_change_efb, efb_ch_gem_efb, efb_bulk_options_modal, efb_bulk_preset_efb, efb_bulk_preview_efb, efb_bulk_apply_efb, efb_dyn_preview_efb, efb_dyn_csv_pick_efb, efb_choices_apply_items_efb: applyItems, efb_choices_redraw_efb: redraw };
+  const api = { efbChoicesPanelEls, efbChoicesOptionEls, efbBulkBtnEl, efbChoicesCanvasParts, efbRankingEl, efb_ch_change_efb, efb_ch_gem_efb, efb_bulk_options_modal, efb_bulk_preset_efb, efb_bulk_preview_efb, efb_bulk_apply_efb, efb_dyn_preview_efb, efb_dyn_csv_pick_efb, efb_stock_pools_efb, efb_stock_pool_save_efb, efb_stock_pool_del_efb, efb_stock_pool_list_efb: poolList, efb_choices_apply_items_efb: applyItems, efb_choices_redraw_efb: redraw };
   Object.keys(api).forEach((k) => { root[k] = api[k]; });
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

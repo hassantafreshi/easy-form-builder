@@ -1749,7 +1749,7 @@ class Entries {
 		// F05: places of choices with a capacity (taken now, all or nothing; given back by the field's rule).
 		$st_take = array(); $st_give = array();
 		if (class_exists('\\Emsfb\\Stock')) {
-			$key = function ($c) { return $c['f'] . "\x00" . $c['o']; };
+			$key = function ($c) use ($fid) { return Stock::row_key($fid, $c); };
 			$before = array(); $after = array();
 			foreach (Stock::claims($form, $old) as $c) $before[$key($c)][] = $c;
 			foreach (Stock::claims($form, $merged) as $c) $after[$key($c)][] = $c;

@@ -1,0 +1,111 @@
+<?php
+/**
+ * F05 phase 2: shared stock pools on a real WordPress (the e2e site; tests/f11-http-lib.php), over HTTP.
+ *
+ *  1. The pools AJAX (efb_stock_pools_Emsfb): a visitor is refused; the admin adds a pool, a name and a number
+ *     of places are required; the list answers used / left.
+ *  2. Two forms with a choice linked to one pool of 1 place: 20 submissions of both forms at the same moment
+ *     (20 sessions, curl_multi): exactly 1 entry, 19 answers efb_choice_full naming the field and the choice;
+ *     the pool row says 1; both forms show 0 left.
+ *  3. Moving the entry to the trash keeps the place; deleting it for good gives it back (inv_release), as the
+ *     choice's own places do (F05, the F11 claims).
+ *  4. Deleting the pool removes its count; the choices stop counting against it.
+ *
+ * Run (under the e2e lock): source the e2e env; php tests/test-stock-pools-http.php
+ */
+$passed = 0;
+$failed = 0;
+function t($name, $actual, $expected) {
+	global $passed, $failed;
+	if ($actual === $expected) { echo "[PASS] {$name}\n"; $passed++; return; }
+	echo "[FAIL] {$name}: expected " . var_export($expected, true) . ', got ' . var_export($actual, true) . "\n";
+	$failed++;
+}
+require __DIR__ . '/f11-http-lib.php';
+$H = new EfbF11Http();
+if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->ctl('plan', '3');
+$H->ctl('f11-mu');
+$H->ctl('f05-mu');
+$H->ctl('set-option', 'efb_e2e_f05_plan', 'open');
+$wp = function (...$a) { $parts = array_merge(preg_split('/\s+/', trim(getenv('EFB_E2E_WPCLI') ?: 'wp')), $a, array('--path=' . getenv('EFB_E2E_SITE_DIR'), '--allow-root')); return trim((string) shell_exec(implode(' ', array_map('escapeshellarg', $parts)) . ' 2>/dev/null')); };
+$pool_used = function ($id) use ($wp) { return $wp('eval', 'global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT used FROM {$wpdb->prefix}emsfb_stock_ WHERE form_id = 0 AND field_id = %s AND option_id = %s", "@pool", "' . $id . '"));'); };
+$form_body = function ($pp) { return http_build_query($pp); };
+
+/* 1 */
+$H->fresh_jar();
+$x = $H->http('POST', '/wp-admin/admin-ajax.php', $form_body(array('action' => 'efb_stock_pools_Emsfb', 'op' => 'save', 'name' => 'Visitor', 'cap' => '9')), array('Content-Type' => 'application/x-www-form-urlencoded'), false);
+t('a visitor cannot add a pool', array(strpos($x['body'], '"success":true'), strpos($wp('option', 'get', 'emsfb_stock_pools', '--format=json'), 'Visitor')), array(false, false));
+$admin = new EfbF11Http();
+t('the admin logs in', $admin->login(getenv('EFB_E2E_USER') ?: 'admin', getenv('EFB_E2E_PASS') ?: 'admin-pass-123'), true);
+$nonce = trim($admin->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body']);
+$pools = function ($data) use ($admin, $nonce, $form_body) { $r = $admin->http('POST', '/wp-admin/admin-ajax.php', $form_body(array_merge(array('action' => 'efb_stock_pools_Emsfb', 'nonce' => $nonce), $data)), array('Content-Type' => 'application/x-www-form-urlencoded'), false); return json_decode($r['body'], true); };
+$r = $pools(array('op' => 'save', 'name' => '', 'cap' => '1'));
+t('a name is required (code name)', array($r['success'] ?? null, $r['data']['code'] ?? null), array(false, 'name'));
+$r = $pools(array('op' => 'save', 'name' => 'Hall', 'cap' => 'many'));
+t('the places must be a whole number (code cap)', array($r['success'] ?? null, $r['data']['code'] ?? null), array(false, 'cap'));
+$r = $pools(array('op' => 'save', 'name' => 'Concert hall <b>', 'cap' => '۱'));
+$pid = $r['data']['id'] ?? '';
+$mine = array_values(array_filter((array) ($r['data']['pools'] ?? array()), function ($q) use ($pid) { return $q['id'] === $pid; }));
+t('the admin adds a pool (Persian digits read); the list answers used and left', array($r['success'] ?? null, $mine[0] ?? null), array(true, array('id' => $pid, 'name' => 'Concert hall', 'cap' => 1, 'used' => 0, 'left' => 1)));
+
+/* 2 */
+$mk = function ($name) use ($H, $pid) {
+	return $H->ctl('f03-form', $name, json_encode(array(
+		array('key' => 'seat', 'type' => 'radio', 'name' => 'Seat', 'required' => 1, 'inv_on' => '1', 'inv_release' => '1'),
+		array('key' => 'a', 'type' => 'option', 'parent_key' => 'seat', 'value' => 'Concert hall', 'inv_pool' => $pid),
+		array('key' => 'b', 'type' => 'option', 'parent_key' => 'seat', 'value' => 'Lobby'),
+	)), '', '1');
+};
+$A = $mk('F05 pool form A'); $B = $mk('F05 pool form B');
+$stored = null;
+foreach ($A['rows'] as $row) if (($row['id_'] ?? '') === $A['ids']['a']) $stored = $row['inv_pool'] ?? null;
+t('inv_pool kept by the builder\'s save rules', $stored, $pid);
+$preps = array();
+for ($i = 0; $i < 20; $i++) { $F = $i % 2 ? $A : $B; $H->fresh_jar(); $preps[] = array($F, $H->prepare($F['form_id']), $H->jar); }
+$mh = curl_multi_init();
+$hs = array();
+foreach ($preps as $pp) {
+	list($F, $prep, $jar) = $pp;
+	$pj = $prep['json'];
+	$fid = $F['form_id'];
+	$rows = array(array('form_id' => $fid, 'amount' => 2, 'session' => 'reciveFromClient', 'id_' => $F['ids']['seat'], 'name' => 'Seat', 'id_ob' => $F['ids']['a'], 'type' => 'radio', 'value' => 'Concert hall'));
+	$body = json_encode(array('id' => $fid, 'type' => 'form', 'sid' => $pj['sid'], 'runtime_token' => $pj['runtime_token'], 'request_id' => EfbF11Http::uuid(), 'name' => 'F05', 'url' => $H->base . '/', 'page_id' => 0, 'value' => json_encode($rows)));
+	$ch = curl_init($H->base . '/wp-json/Emsfb/v1/forms/message/add');
+	curl_setopt_array($ch, array(CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEFILE => $jar, CURLOPT_COOKIEJAR => $jar, CURLOPT_TIMEOUT => 120,
+		CURLOPT_HTTPHEADER => array('Content-Type: application/json', 'X-WP-Nonce: ' . $pj['nonce'], 'sid: ' . $pj['sid'], 'form-id: ' . $fid, 'Origin: ' . $H->base, 'Referer: ' . $H->base . '/')));
+	curl_multi_add_handle($mh, $ch);
+	$hs[] = array($ch, $F);
+}
+do { curl_multi_exec($mh, $run); curl_multi_select($mh, 1.0); } while ($run > 0);
+$ok = 0; $full = 0;
+foreach ($hs as $h) {
+	$j = json_decode(curl_multi_getcontent($h[0]), true);
+	$a = is_array($j) && isset($j['data']) ? $j['data'] : $j;
+	if (!empty($a['success'])) $ok++;
+	elseif (($a['code'] ?? '') === 'efb_choice_full' && ($a['field_id'] ?? '') === $h[1]['ids']['seat'] && ($a['option_id'] ?? '') === $h[1]['ids']['a'] && strpos((string) $a['m'], 'Concert hall') !== false) $full++;
+	curl_multi_remove_handle($mh, $h[0]);
+}
+curl_multi_close($mh);
+$entries = count((array) $H->ctl('entries', (string) $A['form_id'])) + count((array) $H->ctl('entries', (string) $B['form_id']));
+t('20 at once from two forms on the last place of the pool: exactly 1 entry', array($ok, $entries), array(1, 1));
+t('the other 19 are told the choice is full (field and choice of their own form named)', $full, 19);
+t('the pool row says 1', $pool_used($pid), '1');
+$la = $H->ctl('f05-stock', (string) $A['form_id'])['left']; $lb = $H->ctl('f05-stock', (string) $B['form_id'])['left'];
+t('both forms show 0 left for the linked choice; the other choice has no limit', array($la, $lb), array(array($A['ids']['a'] => 0), array($B['ids']['a'] => 0)));
+
+/* 3 */
+$e = array_merge((array) $H->ctl('entries', (string) $A['form_id']), (array) $H->ctl('entries', (string) $B['form_id']));
+$mid = (int) $e[0]['msg_id'];
+$wp('eval', 'global $wpdb; $wpdb->update($wpdb->prefix . "emsfb_msg_", array("entry_status" => 2), array("msg_id" => ' . $mid . '));');
+t('the entry in the trash: the pool keeps its place', $pool_used($pid), '1');
+$H->ctl('f11-delete-entry', (string) $mid);
+t('deleted for good (inv_release): the place goes back to the pool', $pool_used($pid), '0');
+
+/* 4 */
+$r = $pools(array('op' => 'delete', 'id' => $pid));
+t('deleting the pool: gone from the list', in_array($pid, array_column((array) ($r['data']['pools'] ?? array()), 'id'), true), false);
+t('the linked choice stops counting', $H->ctl('f05-stock', (string) $A['form_id'])['left'], array());
+
+echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
+exit($failed ? 1 : 0);

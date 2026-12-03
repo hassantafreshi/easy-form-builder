@@ -12,15 +12,16 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const loc = () => String((root.efb_var && (root.efb_var.wp_lan || root.efb_var.language)) || 'en').replace('_', '-');
   const num = (n) => { if (n === null || n === undefined) return '—'; try { return new Intl.NumberFormat(loc(), { maximumFractionDigits: 2 }).format(n); } catch (e) { return String(n); } };
-  const formId = () => (typeof form_ID_emsFormBuilder !== 'undefined' ? Number(form_ID_emsFormBuilder) : 0);
+  // The entries screen keeps its form in EfbEntries.state.fid; the older list in form_ID_emsFormBuilder.
+  const formId = () => Number((root.EfbEntries && root.EfbEntries.state && root.EfbEntries.state.fid) || (typeof form_ID_emsFormBuilder !== 'undefined' ? form_ID_emsFormBuilder : 0)) || 0;
   let last = [];
 
-  /** The toolbar button (only for a form with a ranking question). */
-  function efb_rank_btn_efb() {
+  /** The toolbar button (only for a form with a ranking question); small: the entries screen's head buttons. */
+  function efb_rank_btn_efb(small) {
     const ids = ((root.efb_var && root.efb_var.choices && root.efb_var.choices.rank_forms) || []).map(Number);
     if (ids.indexOf(formId()) === -1) return '';
     const label = esc(T('rnkResults', 'Ranking results'));
-    return `<button type="button" class="efb btn efb btn-outline-pink mt-2 mx-1" id="efbRankResultsBtn" aria-label="${label}" onclick="if (typeof efb_gate_efb !== 'function' || efb_gate_efb('field:ranking', {fallback:'free_plus', origin:'responses', opener:this})) efb_rank_results_efb()"><i class="efb bi-sort-numeric-down mx-2" aria-hidden="true"></i><span class="efb d-none d-sm-inline">${label}</span></button>`;
+    return `<button type="button" class="efb btn efb ${small === true ? 'btn-sm btn-outline-secondary' : 'btn-outline-pink mt-2 mx-1'}" id="efbRankResultsBtn" aria-label="${label}" onclick="if (typeof efb_gate_efb !== 'function' || efb_gate_efb('field:ranking', {fallback:'free_plus', origin:'responses', opener:this})) efb_rank_results_efb()"><i class="efb bi-sort-numeric-down mx-2" aria-hidden="true"></i><span class="efb d-none d-sm-inline">${label}</span></button>`;
   }
 
   /** One question: heading, the number of answers and the table with its bars. */
@@ -95,6 +96,10 @@
   }
 
   root.efb_rank_btn_efb = efb_rank_btn_efb;
+  // The entries screen (entries-efb.js) draws its head buttons from EfbEntries.headButtons.
+  root.EfbEntries = root.EfbEntries || {};
+  root.EfbEntries.headButtons = root.EfbEntries.headButtons || [];
+  if (!root.EfbEntries.headButtons.some((f) => f.efbRank)) { const hb = () => efb_rank_btn_efb(true); hb.efbRank = true; root.EfbEntries.headButtons.push(hb); }
   root.efb_rank_results_efb = efb_rank_results_efb;
   root.efb_rank_csv_efb = efb_rank_csv_efb;
   root.EfbRankResults = { card, csv };

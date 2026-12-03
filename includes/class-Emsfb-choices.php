@@ -74,6 +74,7 @@ class Choices {
 		add_action('wp_ajax_efb_choice_presets_Emsfb', array(__CLASS__, 'ajax_presets'));
 		add_action('wp_ajax_efb_dyn_preview_Emsfb', array(__CLASS__, 'ajax_dyn_preview'));
 		add_action('wp_ajax_efb_ranking_results_Emsfb', array(__CLASS__, 'ajax_ranking_results'));
+		add_action('wp_ajax_efb_stock_pools_Emsfb', array(__CLASS__, 'ajax_stock_pools'));
 		add_filter('efb_admin_localize_vars', array(__CLASS__, 'localize_vars'), 26, 2);
 		add_filter('efb_capabilities', array(__CLASS__, 'capabilities'), 25, 2);
 		add_filter('efb_form_schema_field', array(__CLASS__, 'schema_field'), 12, 3);
@@ -271,7 +272,7 @@ class Choices {
 		if (!is_array($vars)) return $vars;
 		$vars['choices'] = array(
 			'presets' => self::preset_index(),
-			'plan'    => array('inventory' => self::plan_ok('inventory'), 'dynamic' => self::plan_ok('dynamic'), 'ranking' => self::plan_ok('ranking')),
+			'plan'    => array('inventory' => self::plan_ok('inventory'), 'dynamic' => self::plan_ok('dynamic'), 'ranking' => self::plan_ok('ranking'), 'pool' => self::plan_ok('pool')),
 			'calc'    => (bool) (function_exists('apply_filters') ? apply_filters('efb_choices_calc_column', false) : false),
 		);
 		// Phase 2: the forms with a ranking question (the entries screen shows "Ranking results" for them).
@@ -280,6 +281,8 @@ class Choices {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
 			$vars['choices']['rank_forms'] = array_map('intval', (array) $wpdb->get_col("SELECT form_id FROM `{$wpdb->prefix}emsfb_form` WHERE form_structer LIKE '%ranking%'"));
 		}
+		// Phase 2: the shared stock pools (the choice settings list them; managed with AJAX efb_stock_pools_Emsfb).
+		if (class_exists('\\Emsfb\\Stock')) foreach (Stock::pools() as $id => $p) $vars['choices']['pools'][] = array('id' => $id, 'name' => $p['name'], 'cap' => $p['cap']);
 		return $vars;
 	}
 
@@ -533,6 +536,32 @@ class Choices {
 		if (!self::plan_ok('ranking')) wp_send_json_error(array('code' => 'plan', 'm' => esc_html__('You are not allowed to do that.', 'easy-form-builder')), 403);
 		$fid = isset($_POST['form_id']) ? absint(wp_unslash($_POST['form_id'])) : 0;
 		wp_send_json_success(array('fields' => array_values(self::ranking_results($fid))));
+	}
+
+	/**
+	 * AJAX efb_stock_pools_Emsfb (builder, phase 2): op list | save (id, name, cap) | delete (id); answers
+	 * {pools: [{id, name, cap, used, left}]}. Changing a pool needs the plan of capacities (Pro).
+	 */
+	public static function ajax_stock_pools() {
+		self::ajax_guard();
+		$op = isset($_POST['op']) ? sanitize_key(wp_unslash($_POST['op'])) : 'list';
+		if ($op !== 'list' && (!self::plan_ok('inventory') || !self::plan_ok('pool'))) wp_send_json_error(array('code' => 'plan', 'm' => esc_html__('You are not allowed to do that.', 'easy-form-builder')), 403);
+		$id = isset($_POST['id']) ? self::sanitize_key('inv_pool', wp_unslash($_POST['id'])) : '';
+		if ($op === 'save') {
+			$cap = isset($_POST['cap']) ? self::ascii_digits(wp_unslash($_POST['cap'])) : '';
+			if (!preg_match('/^\d{1,7}$/D', trim($cap))) wp_send_json_error(array('code' => 'cap', 'm' => self::t('invPoolCapM')), 400);
+			$id = Stock::pool_save($id, isset($_POST['name']) ? sanitize_text_field(wp_unslash($_POST['name'])) : '', (int) $cap);
+			if ($id === '') wp_send_json_error(array('code' => 'name', 'm' => self::t('invPoolNameM')), 400);
+		} elseif ($op === 'delete') {
+			Stock::pool_delete($id);
+		}
+		$used = Stock::pool_used();
+		$out = array();
+		foreach (Stock::pools() as $pid => $p) {
+			$u = isset($used[$pid]) ? $used[$pid] : 0;
+			$out[] = array('id' => $pid, 'name' => $p['name'], 'cap' => $p['cap'], 'used' => $u, 'left' => max(0, $p['cap'] - $u));
+		}
+		wp_send_json_success(array('pools' => $out, 'id' => $id));
 	}
 
 	/* ------------------------------------------------------------------ page markup (C, E) */

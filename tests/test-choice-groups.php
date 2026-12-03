@@ -54,14 +54,14 @@ foreach (array('select', 'paySelect') as $ty) {
 }
 foreach (array('multiselect', 'payMultiselect') as $ty) {
 	$h = grp_render($ty, $G);
-	preg_match_all('/<tr class="efb efb-ms-grp" aria-hidden="true" data-grp="(\d)"><td[^>]*id="fx-g\d"[^>]*>([^<]*)<\/td><\/tr>/', $h, $m);
+	preg_match_all('/<tr class="efb efb-ms-grp" aria-hidden="true" data-grp="(\d)"><td[^>]*id="fx-g\d"[^>]*><bdi>([^<]*)<\/bdi><\/td><\/tr>/', $h, $m);
 	t("1 {$ty}: one heading row per group (hidden from screen readers), escaped", array($m[1], $m[2]), array(array('1', '2'), array('Fruit', 'Veg &amp; &quot;greens&quot;')));
 	t("1 {$ty}: a grouped choice is described by its heading and carries data-grp; others not", array((bool) preg_match('/data-row="o1"[^>]*data-grp="1" aria-describedby="fx-g1"/', $h), (bool) preg_match('/data-row="o3"[^>]*data-grp="2" aria-describedby="fx-g2"/', $h), (bool) preg_match('/data-row="o4"[^>]*aria-describedby/', $h)), array(true, true, false));
 }
 /* 2 */
 foreach (array('radio', 'checkbox', 'payRadio', 'payCheckbox', 'chlRadio', 'chlCheckBox') as $ty) {
 	$h = grp_render($ty, $G, $ty === 'chlRadio' || $ty === 'chlCheckBox' ? array('pholder_chl_value' => 'qty') : array());
-	preg_match_all('/<div class="efb efb-opt-group[^"]*" role="group" aria-labelledby="(fx-g\d)"><div class="efb efb-opt-group-h[^"]*" id="(fx-g\d)" dir="auto">([^<]*)<\/div>/', $h, $m);
+	preg_match_all('/<div class="efb efb-opt-group[^"]*" role="group" aria-labelledby="(fx-g\d)"><div class="efb efb-opt-group-h[^"]*" id="(fx-g\d)"><bdi>([^<]*)<\/bdi><\/div>/', $h, $m);
 	t("2 {$ty}: a role=group per group named by its heading", array($m[1], $m[2], $m[3]), array(array('fx-g1', 'fx-g2'), array('fx-g1', 'fx-g2'), array('Fruit', 'Veg &amp; &quot;greens&quot;')));
 	$g1 = substr($h, strpos($h, 'aria-labelledby="fx-g1"'), strpos($h, 'aria-labelledby="fx-g2"') - strpos($h, 'aria-labelledby="fx-g1"'));
 	t("2 {$ty}: Apple and Pear inside the first group, Loose before it", array(strpos($g1, 'id="o1"') !== false, strpos($g1, 'id="o2"') !== false, strpos($g1, 'id="o0"') === false), array(true, true, true));
