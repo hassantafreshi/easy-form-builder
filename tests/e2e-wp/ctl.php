@@ -214,6 +214,10 @@ switch ( $efb_e2e_cmd ) {
 
 	case 'plan':
 		// Only so a scenario can run on its own; the suite itself changes plans through the UI.
+		// TEST SET-UP ONLY: `plan 1` writes Pro (emsfb_pro = 1, package_type 1) WITHOUT an activation code, so a
+		// scenario can show a Pro screen without the licence server. The plugin itself only sets 1 after a code
+		// passes (settings save, licence check, restore). A site left on `plan 1` therefore says "Pro" with no
+		// emsfb_pro_activeCode: that is this helper, not a product bug. Scenarios put the plan back (usually 3).
 		$pkg = isset( $efb_e2e_rest[0] ) ? (int) $efb_e2e_rest[0] : 2;
 		update_option( 'emsfb_pro', $pkg );
 		// Through set_setting_Emsfb(), so the settings table row says the same: a later settings write syncs emsfb_pro

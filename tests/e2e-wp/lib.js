@@ -146,4 +146,31 @@ function makeReport() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-module.exports = { CFG, ROOT, wp, ctl, freshInstall, launch, guard, login, makeReport, sleep, ALLOW, BENIGN_PAGEERRORS };
+/* The forms list (admin.php?page=Emsfb) shows the first forms only and 5 more per "Show more", so on a site
+   with many forms (the shared test site holds hundreds) a form made by a scenario is often not on the first
+   screen. Find its row the way a person does: "Show more" until the row is there; if the button is gone first
+   (or after `maxMore` clicks), draw the whole list with the list's own renderer. Then click the row's real button.
+   action: 'msg' (entries), 'edit' (builder), 'publish' (a draft). Returns how the row was reached. */
+async function openFormRow(page, formId, action = 'msg', { maxMore = 80 } = {}) {
+  const id = String(formId);
+  const sel = `.efb-act-${action}[data-id="${id}"]`;
+  if (!/[?&]page=Emsfb(&|$)/.test(page.url()) || /state=/.test(page.url())) await page.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof fun_emsFormBuilder_render_view === 'function' && typeof valueJson_ws_form !== 'undefined' && document.getElementById('emsFormBuilder-list'), null, { timeout: 20000 });
+  let how = 'first-page';
+  for (let i = 0; i < maxMore && !(await page.$(sel)); i++) {
+    if (!(await page.isVisible('#more_emsFormBuilder').catch(() => false))) break;
+    how = 'show-more';
+    await page.click('#more_emsFormBuilder');
+    await sleep(150);
+  }
+  if (!(await page.$(sel))) {
+    how = 'whole-list';
+    await page.evaluate(() => fun_emsFormBuilder_render_view(valueJson_ws_form.length));
+  }
+  await page.waitForSelector(sel, { state: 'attached', timeout: 20000 });
+  await page.$eval(sel, (b) => b.scrollIntoView({ block: 'center' }));
+  await page.click(sel);
+  return how;
+}
+
+module.exports = { CFG, ROOT, wp, ctl, freshInstall, launch, guard, login, makeReport, sleep, openFormRow, ALLOW, BENIGN_PAGEERRORS };

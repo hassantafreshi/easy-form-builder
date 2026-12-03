@@ -47,7 +47,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { CFG, ROOT, ctl, wp, freshInstall, launch, guard, login, makeReport, sleep } = require('./lib.js');
+const { CFG, ROOT, ctl, wp, freshInstall, launch, guard, login, makeReport, sleep, openFormRow } = require('./lib.js');
 
 const Masks = require(path.join(ROOT, 'public', 'assets', 'js', 'masks-efb.js'));
 const PE = require('./pay-errors-e2e.js');
@@ -596,7 +596,8 @@ scenario('3', 'Publish; a guest fills the form (Persian digits, paste, caret, ch
   // Response viewer (admin).
   const admin = await adminPage();
   await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
-  await admin.click(`.efb-act-msg[data-id="${SHARED.formId}"]`);
+  // The list paginates ("Show more"): on a site with many forms this one is not on the first screen.
+  await openFormRow(admin, SHARED.formId, 'msg');
   await admin.waitForSelector(`#btn-m-${SHARED.entry.msg_id}`, { timeout: 20000 });
   await admin.click(`#btn-m-${SHARED.entry.msg_id}`);
   await admin.waitForFunction(() => document.querySelectorAll('.efb-msg-field-row').length > 3, null, { timeout: 20000 });
@@ -950,12 +951,8 @@ scenario('6', 'fa_IR and 375 px: F18 dialog (en/fa × desktop/phone), RTL public
   if (SHARED.entry && SHARED.entry.msg_id) {
     const admin = await adminPage({}, 'admin-fa');
     await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
-    // A site with many forms lists 25 at first and 5 more per "Show more": until the form is there (scenario 6 on its own makes a new one).
-    for (let i = 0; i < 400 && !(await admin.$(`.efb-act-msg[data-id="${SHARED.formId}"]`)) && (await admin.isVisible('#more_emsFormBuilder').catch(() => false)); i++) {
-      await admin.click('#more_emsFormBuilder');
-      await sleep(200);
-    }
-    await admin.click(`.efb-act-msg[data-id="${SHARED.formId}"]`);
+    // A site with many forms lists the first ones and 5 more per "Show more" (scenario 6 on its own makes a new form).
+    await openFormRow(admin, SHARED.formId, 'msg');
     await admin.waitForSelector(`#btn-m-${SHARED.entry.msg_id}`, { timeout: 20000 });
     await admin.click(`#btn-m-${SHARED.entry.msg_id}`);
     await admin.waitForFunction(() => document.querySelectorAll('.efb-msg-field-row').length > 3, null, { timeout: 20000 });

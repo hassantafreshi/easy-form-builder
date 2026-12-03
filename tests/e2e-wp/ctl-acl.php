@@ -54,6 +54,8 @@ switch ( $acl_cmd ) {
 		break;
 
 	case 'on':
+		// TEST SET-UP ONLY: Pro (emsfb_pro = 1) without an activation code, so the ACL / Google Sheets screens open
+		// without the licence server (see ctl.php `plan`).
 		update_option( 'emsfb_pro', 1 );
 		$s = get_setting_Emsfb( 'decoded' );
 		if ( is_object( $s ) ) {
