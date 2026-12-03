@@ -102,5 +102,18 @@ t('its postcode part keeps the mask it was saved with (sa.postal_code)', $fields
 
 array_map('unlink', array_filter(array("$tmp/probe.php", "$tmp/rows.json", "$tmp/old/includes/class-Emsfb-address-schemes.php", "$tmp/old/includes/data/name-address-efb.json"), 'file_exists'));
 @rmdir("$tmp/old/includes/data"); @rmdir("$tmp/old/includes"); @rmdir("$tmp/old"); @rmdir("$tmp/new"); @rmdir($tmp);
+// Review 2 input B1: the Offline Forms add-on (vendor/offline) carries the same lists; the same corrections apply there.
+$off = getenv('EFB_OFFLINE_DIR') ?: dirname(__DIR__) . '/vendor/offline';
+if (is_dir("$off/json/states")) {
+	$fx = json_decode((string) file_get_contents(dirname(__DIR__) . '/bin/geo-corrections.json'), true);
+	$bad = array();
+	foreach ($fx['fixes'] as $f) {
+		$c = (string) @file_get_contents("$off/" . $f['file']);
+		if (strpos($c, $f['from']) !== false || strpos($c, $f['to']) === false) $bad[] = $f['file'] . ': ' . $f['to'];
+	}
+	t('Offline Forms: the corrected Arabic names (أبو ظبي، دبي، بني سويف، مطروح, the city Abu Dhabi); no old spelling left', $bad, array());
+} else {
+	echo "[SKIP] Offline Forms is not in vendor/offline\n";
+}
 echo "\nRESULTS: {$pass} passed, {$fail} failed\n";
 exit($fail ? 1 : 0);
