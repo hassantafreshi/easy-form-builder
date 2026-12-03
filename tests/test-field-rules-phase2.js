@@ -44,9 +44,29 @@ sk.forEach((a, i) => t('1 sanitizeKey = sanitize_key ' + JSON.stringify(a), R.sa
 const [doms] = php([{ fn: 'const', args: ['SUGGEST_DOMAINS'] }]);
 t('2 the same domain list on both sides', R.SUGGEST_DOMAINS, doms);
 const sv = { 'ali@gmial.com': 'ali@gmail.com', 'ali@gamil.com': 'ali@gmail.com', 'Ali.R@yaho.com': 'Ali.R@yahoo.com', 'a@hotmial.com': 'a@hotmail.com', 'a@gmail.con': 'a@gmail.com',
-  'a@outlok.com': 'a@outlook.com', 'a@chmail.ri': 'a@chmail.ir', 'a@icloud.cm': 'a@icloud.com', 'a@yahoo.comm': 'a@yahoo.com', 'x@gmail': 'x@gmail.com', 'a@۱gmial.com': 'a@gmail.com',
+  'a@outlok.com': 'a@outlook.com', 'a@chmail.ri': 'a@chmail.ir', 'a@icloud.cm': 'a@icloud.com', 'a@yahoo.comm': 'a@yahoo.com', 'x@gmail': 'x@gmail.com',
   'a@gmail.com': null, 'a@mail.com': null, 'a@gmx.net': null, 'a@company.ir': null, 'a@university.edu': null, 'no-at-sign': null, '@gmail.com': null, 'a@': null, '': null };
 Object.keys(sv).forEach((k) => t('2 suggestEmail ' + JSON.stringify(k), R.suggestEmail(k), sv[k]));
+// S19 (review 2): a real address is never "corrected". The hint comes only from an exact list of known
+// misspellings (a swapped, doubled or dropped letter, never the first one, and a few common wrong keys) of a
+// listed provider's name, with the ending kept exactly, or from a wrong ending (.con, .ri) that is not a real one.
+const real = ['gmail.com', 'googlemail.com', 'yahoo.com', 'ymail.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'me.com', 'mac.com',
+  'aol.com', 'yandex.com', 'mail.ru', 'protonmail.com', 'proton.me', 'gmx.de', 'web.de',
+  // country variants the old nearest-domain step changed (review 2 S19)
+  'yahoo.co.in', 'yahoo.co.jp', 'hotmail.co.jp', 'mail.de', 'gmx.fr', 'hotmail.ca', 'live.ca', 'web.com', 'yandex.ua', 'yandex.kz', 'yandex.by',
+  'yahoo.com.br', 'outlook.de', 'outlook.sa', 'hotmail.sa', 'live.com.sa', 'yahoo.com.eg', 'gmail.ru', 'cloud.com', 'al.com', 'mail.com',
+  // Iranian
+  'chmail.ir', 'email.ir', 'mail.ir', 'mihanmail.ir', 'iran.ir', 'ut.ac.ir', 'aut.ac.ir', 'sharif.edu', 'irancell.ir', 'parsonline.net', 'shatel.ir', 'yahoo.ir',
+  // Arab
+  'maktoob.com', 'emirates.net.ae', 'eim.ae', 'batelco.com.bh', 'omantel.net.om', 'qatar.net.qa', 'stc.com.sa', 'kuwait.net.kw', 'gmail.sa', 'menara.ma', 'tunisie.tn'];
+real.forEach((d) => t('2 S19 a real domain is kept: ' + d, R.suggestEmail('Ali@' + d), null));
+const typo = { 'a@gmial.com': 'a@gmail.com', 'a@gmaill.com': 'a@gmail.com', 'a@gmai.com': 'a@gmail.com', 'a@gnail.com': 'a@gmail.com', 'a@hotmal.com': 'a@hotmail.com',
+  'a@hotmial.co.uk': 'a@hotmail.co.uk', 'a@yahooo.com': 'a@yahoo.com', 'a@yhaoo.co.uk': 'a@yahoo.co.uk', 'a@icluod.com': 'a@icloud.com', 'a@outlook.con': 'a@outlook.com',
+  'a@gmial.con': 'a@gmail.com', 'a@chmial.ir': 'a@chmail.ir', 'a@yandx.ru': 'a@yandex.ru', 'a@gmailcom': 'a@gmail.com', 'a@company.con': 'a@company.com',
+  'a@gmail.c۰m': 'a@gmail.com', 'a@protonmial.com': 'a@protonmail.com',
+  // a real ending is never changed for a domain that is not a provider (.cm is Cameroon)
+  'a@company.cm': null, 'a@gmial.co.in': null, 'a@hotmial.ca': null };
+Object.keys(typo).forEach((k) => t('2 S19 typo ' + JSON.stringify(k), R.suggestEmail(k), typo[k]));
 t('2 a site list (filter) is used when given', R.suggestEmail('a@exmaple.org', ['example.org']), 'a@example.org');
 t('2 editDistance: transposition counts one', [R.editDistance('gmial.com', 'gmail.com', 2), R.editDistance('abc', 'xyz', 1)], [1, 2]);
 

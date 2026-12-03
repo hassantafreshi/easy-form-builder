@@ -628,7 +628,14 @@
     'yahoo.es', 'yahoo.it', 'hotmail.fr', 'hotmail.de', 'hotmail.it', 'hotmail.es', 'live.fr', 'live.de', 'live.it', 'live.co.uk', 'outlook.fr', 'outlook.de', 'aol.co.uk', 'aim.com',
     'qq.com', '163.com', '126.com', 'naver.com', 'daum.net', 'mail.ir', 'gmail.ir', 'yahoo.ca', 'inbox.ru', 'list.ru', 'bk.ru', 'ya.ru'];
   /** Endings typed by mistake for the real ones (§17 J1: .con .cm .comm .ri). */
-  var SUGGEST_TLD = { con: 'com', cm: 'com', comm: 'com', cpm: 'com', ocm: 'com', cmo: 'com', vom: 'com', xom: 'com', coom: 'com', ri: 'ir', ire: 'ir' };
+  var SUGGEST_TLD = { con: 'com', cm: 'com', comm: 'com', cpm: 'com', ocm: 'com', cmo: 'com', vom: 'com', xom: 'com', coom: 'com', c0m: 'com', ri: 'ir', ire: 'ir' };
+  /** Of those, the ones that are real endings (.cm is Cameroon): fixed only when the result is a listed provider. */
+  var SUGGEST_TLD_REAL = ['cm'];
+  /** Common wrong keys that are not a swapped, doubled or dropped letter (review 2 S19: an exact list, no fuzzy match). */
+  var SUGGEST_MISTYPED = { gmail: ['gnail', 'gmaul', 'gmeil', 'gmsil', 'gmaik', 'gimail', 'gmaio', 'gmaol', 'gmqil'],
+    hotmail: ['hotnail', 'hotmsil', 'hormail', 'hotmaik', 'hitmail', 'hotmaul', 'hptmail', 'hotmeil'],
+    yahoo: ['yahou', 'yshoo', 'yaboo', 'yahpo', 'tahoo', 'uahoo'], outlook: ['outllok', 'outlool', 'putlook', 'outlokk'],
+    icloud: ['icould', 'iclould'], protonmail: ['protommail'] };
   /** Damerau-Levenshtein distance (optimal string alignment), capped: stops once every cell is over max. */
   function editDistance(a, b, max) {
     if (Math.abs(a.length - b.length) > max) { return max + 1; }
@@ -647,10 +654,41 @@
     }
     return d[a.length][b.length];
   }
+  var typoCache = {};
   /**
-   * J1: the address the visitor probably meant, or null. A domain of the list (or a known real one) is kept; a
-   * wrong ending is fixed (gmail.con → gmail.com); else the nearest common domain at distance ≤ 2 (≤ 1 for a
-   * domain shorter than 6 characters). Only the part after the last @ changes; nothing is ever blocked.
+   * The exact misspellings of a provider name (review 2 S19): two neighbours swapped, one letter doubled, one
+   * letter dropped (never the first: mail is not gmail, cloud is not icloud), plus SUGGEST_MISTYPED. A name shorter
+   * than 5 letters (me, aol, gmx, live) has none: its near neighbours are too often real domains.
+   */
+  function typosOf(name) {
+    if (Object.prototype.hasOwnProperty.call(typoCache, name)) { return typoCache[name]; }
+    var out = {}, i;
+    if (name.length >= 5) {
+      for (i = 0; i < name.length - 1; i++) { out[name.slice(0, i) + name.charAt(i + 1) + name.charAt(i) + name.slice(i + 2)] = 1; }
+      for (i = 0; i < name.length; i++) { out[name.slice(0, i + 1) + name.charAt(i) + name.slice(i + 1)] = 1; }
+      for (i = 1; i < name.length; i++) { out[name.slice(0, i) + name.slice(i + 1)] = 1; }
+    }
+    (SUGGEST_MISTYPED[name] || []).forEach(function (x) { out[x] = 1; });
+    delete out[name];
+    typoCache[name] = out;
+    return out;
+  }
+  /** The listed domain whose name `dom` misspells with exactly the same ending (gmial.com → gmail.com), or null. */
+  function providerOf(dom, list) {
+    for (var k = 0; k < list.length; k++) {
+      var d = list[k], p = d.indexOf('.');
+      if (p < 1) { continue; }
+      var suf = d.slice(p);
+      if (dom.length > suf.length && dom.slice(-suf.length) === suf && typosOf(d.slice(0, p))[dom.slice(0, -suf.length)] === 1) { return d; }
+    }
+    return null;
+  }
+  /**
+   * J1: the address the visitor probably meant, or null. Only the part after the last @ changes; nothing is ever
+   * blocked. Review 2 S19: never a nearest-domain guess, so a real address (yahoo.co.in, mail.de, hotmail.ca) is
+   * never "corrected". A hint comes only from (1) a wrong ending (gmail.con → gmail.com; a real ending such as .cm
+   * only when the result is a listed provider), (2) a missing dot or ending of a listed domain (gmail, gmailcom), or
+   * (3) an exact known misspelling of a listed provider's name with the same ending (gmial.com, hotmial.co.uk).
    */
   function suggestEmail(value, domains) {
     var v = asciiDigits(String(value === null || value === undefined ? '' : value)).trim();
@@ -662,15 +700,17 @@
     if (!/^[a-z0-9.-]+$/.test(dom) || list.indexOf(dom) !== -1 || SUGGEST_KEEP.indexOf(dom) !== -1) { return null; }
     var cand = dom;
     var dot = dom.lastIndexOf('.');
-    if (dot > 0 && Object.prototype.hasOwnProperty.call(SUGGEST_TLD, dom.slice(dot + 1))) { cand = dom.slice(0, dot + 1) + SUGGEST_TLD[dom.slice(dot + 1)]; }
-    else if (dot === -1 && list.indexOf(dom + '.com') !== -1) { cand = dom + '.com'; }
-    if (list.indexOf(cand) !== -1) { return cand === dom ? null : local + '@' + cand; }
-    var max = cand.length < 6 ? 1 : 2;
-    var best = null, bestD = max + 1;
-    list.forEach(function (x) {
-      var dd = editDistance(cand, x, max);
-      if (dd < bestD) { bestD = dd; best = x; }
-    });
+    var tld = dot > 0 ? dom.slice(dot + 1) : '';
+    if (tld && Object.prototype.hasOwnProperty.call(SUGGEST_TLD, tld)) {
+      var fixed = dom.slice(0, dot + 1) + SUGGEST_TLD[tld];
+      if (SUGGEST_TLD_REAL.indexOf(tld) === -1 || list.indexOf(fixed) !== -1 || providerOf(fixed, list) !== null) { cand = fixed; }
+    } else if (dot === -1) {
+      for (var k = 0; k < list.length; k++) {
+        if (list[k] === dom + '.com' || list[k].replace(/\./g, '') === dom) { cand = list[k]; break; }
+      }
+    }
+    if (list.indexOf(cand) !== -1 || SUGGEST_KEEP.indexOf(cand) !== -1) { return cand === dom ? null : local + '@' + cand; }
+    var best = providerOf(cand, list);
     if (best !== null) { return local + '@' + best; }
     return cand !== dom ? local + '@' + cand : null;
   }
