@@ -2352,8 +2352,24 @@ async function efb_restore_offline_answers_efb() {
     if (!Array.isArray(structure) || !structure[0]) continue;
     const head = structure[0];
     if (!(head.AfLnFrm === true || Number(head.AfLnFrm) === 1) || head.type === 'payment') continue;
-    await efb_apply_saved_rows_efb(fid, rows);
+    const skipped = await efb_apply_saved_rows_efb(fid, rows);
+    // S21: answers that could not be shown are named, so the visitor fills them in again.
+    const names = efb_skipped_names_efb(skipped, rows);
+    if (names) efb_draft_banner_efb(fid, efb_f11_text_efb('draftRestoredSome', 'Most of your saved answers were restored. Please fill in again: %s. Also enter files and passwords again.').replace('%s', names), 'info', false);
   }
+}
+/* S21: the names of the saved answers the form could not show again, as a list in the page's language. */
+function efb_skipped_names_efb(skipped, rows) {
+  if (!Array.isArray(skipped) || !skipped.length) return '';
+  const seen = [];
+  for (const id of skipped) {
+    const r = (rows || []).find((x) => x && x.id_ === id);
+    const n = r && typeof r.name === 'string' ? r.name.trim() : '';
+    if (n && seen.indexOf(n) === -1) seen.push(n);
+  }
+  if (!seen.length) return '';
+  const list = seen.length > 5 ? seen.slice(0, 5).concat('…') : seen;
+  try { return new Intl.ListFormat(document.documentElement.lang || undefined, { type: 'conjunction' }).format(list); } catch (e) { return list.join(', '); }
 }
 /* Fills a form with saved answers through the normal change handler, so every check and rule
  * runs (shared by the offline restore and F11 "save and continue later"). Returns the ids of
@@ -2367,6 +2383,8 @@ async function efb_apply_saved_rows_efb(fid, rows) {
       if (!row || typeof row !== 'object' || Number(row.form_id) !== fid || !row.id_ob) continue;
       // F05: an "Other" text and a ranking go back through their own controls.
       if (window.EfbChoices && window.EfbChoices.restoreRow(row, fid)) continue;
+      // S21: an add-on field (fill-in-the-blanks) puts its own answer back in its boxes.
+      if (window.EFBBlanks && typeof window.EFBBlanks.restoreRow === 'function') { let ok = false; try { ok = window.EFBBlanks.restoreRow(row, fid); } catch (e) { ok = false; } if (ok) continue; }
       // Only fields whose visible state is the control itself. Yes/No, switch,
       // image choices, ratings, phone (intl-tel-input) and the like draw their
       // own UI: checking their hidden input put an answer in the entry that
@@ -6159,7 +6177,7 @@ async function efb_draft_resume_efb() {
     try { sessionStorage.setItem('efb_draft_' + fid, token); } catch (e) {}
     if (res.tl_token && window.EFBAccess && typeof window.EFBAccess.setToken === 'function') window.EFBAccess.setToken(fid, res.tl_token, true); // S25: the draft's start
     const rows = (res.rows || []).map((r) => Object.assign({}, r, { form_id: fid }));
-    await efb_apply_saved_rows_efb(fid, rows);
+    const skipped = await efb_apply_saved_rows_efb(fid, rows);
     // To the saved step: Next as the visitor would press it (every step is checked).
     for (let i = 1; i < Number(res.step || 1); i++) {
       const body = document.getElementById('body_efb_' + fid);
@@ -6171,7 +6189,9 @@ async function efb_draft_resume_efb() {
       await new Promise((ok) => setTimeout(ok, 350));
       if (efb_f11_step_efb(fid) === before) break;
     }
-    efb_draft_banner_efb(fid, efb_f11_text_efb('draftRestored', 'Your saved answers were restored. Enter files and passwords again.'), 'info', true);
+    const names = efb_skipped_names_efb(skipped, rows); // S21: name what did not come back
+    efb_draft_banner_efb(fid, names ? efb_f11_text_efb('draftRestoredSome', 'Most of your saved answers were restored. Please fill in again: %s. Also enter files and passwords again.').replace('%s', names)
+      : efb_f11_text_efb('draftRestored', 'Your saved answers were restored. Enter files and passwords again.'), 'info', true);
     return true;
   }
   return false;

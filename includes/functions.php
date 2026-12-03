@@ -3280,6 +3280,8 @@ class efbFunction {
 			"draftKeepSafe" => $state && isset($ac->text->draftKeepSafe) ? $ac->text->draftKeepSafe : esc_html__('Anyone with this link can see your saved answers. Keep it private.','easy-form-builder'),
 			/* translators: F11: banner after opening a resume link */
 			"draftRestored" => $state && isset($ac->text->draftRestored) ? $ac->text->draftRestored : esc_html__('Your saved answers were restored. Enter files and passwords again.','easy-form-builder'),
+			/* translators: F11: banner after opening a resume link (or an offline restore) when some answers could not be shown again; %s: the names of those fields, as a list */
+			"draftRestoredSome" => $state && isset($ac->text->draftRestoredSome) ? $ac->text->draftRestoredSome : esc_html__('Most of your saved answers were restored. Please fill in again: %s. Also enter files and passwords again.','easy-form-builder'),
 			/* translators: F11: banner button */
 			"draftStartOver" => $state && isset($ac->text->draftStartOver) ? $ac->text->draftStartOver : esc_html__('Start over','easy-form-builder'),
 			/* translators: F11: resume link expired or wrong */

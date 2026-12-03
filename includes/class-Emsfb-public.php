@@ -1416,7 +1416,7 @@ public function check_nonce_permission_efb($request) {
 			'mskFormat_','mskChecksum_','mskRule_','mskIncomplete_','mskRange_',
 			/* F11: the form gate's sentences, save and continue, partial answers, popup. */
 			'limFullM','limLeft','limReachedM','limReachedUntilM','schedPendingM','schedClosedM','roleDeniedM',
-			'draftSave','draftSaved','draftCopy','draftEmail','draftSendLink','draftLinkSent','draftExpires','draftNotSaved','draftKeepSafe','draftRestored','draftStartOver','draftInvalid','draftFailed',
+			'draftSave','draftSaved','draftCopy','draftEmail','draftSendLink','draftLinkSent','draftExpires','draftNotSaved','draftKeepSafe','draftRestored','draftRestoredSome','draftStartOver','draftInvalid','draftFailed',
 			'partialConsent','partialNotice','popupClose',
 			/* F03 field rules: messages, counter, password strength and toggle, help button. */
 			'tvUnique_','tvUniqueEm_','tvDidYouMean','tvUseThis','tvMinLen_','tvMaxLen_','tvMinWords_','tvMaxWords_','tvPattern_','tvDomAllow_','tvDomDeny_','tvPwMismatch_','tvPwWeak_',
@@ -10462,6 +10462,7 @@ public function check_nonce_permission_efb($request) {
 			'calc' => true,
 			/* F09: the group's own row (its number of rows); rg / ri are written by the server (Repeater::fold()). */
 			'repeater' => true,
+			'blanks' => true, // S21: a draft keeps the answers (a submit checks them through efb_blanks_row)
 		];
 
 			// PAY00: a registered gateway field (its row carries the donation amount in value).
