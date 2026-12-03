@@ -299,10 +299,31 @@ class Drafts {
 		return (string) $content;
 	}
 
+	/**
+	 * R12: a sealed draft carries, after "|o:", the keyed hashes of its owner's answers (e-mail 'e', phone 'p': the
+	 * Owner_Index rule of the entries, 32 hex each). The site's privacy tools and the customer portal find the draft by
+	 * them; nobody reads an address from them. Plain content and drafts without such an answer get nothing.
+	 */
+	public static function tag_owners($sealed, $plain, $fid) {
+		if (!self::is_sealed($sealed) || !class_exists('\\Emsfb\\Owner_Index')) return $sealed;
+		$rows = Privacy::decode_content($plain);
+		$form = class_exists('\\Emsfb\\Payments\\Service') ? Payments\Service::form_rows((int) $fid) : null;
+		$tags = array();
+		foreach (Owner_Index::owners_of(is_array($rows) ? $rows : array(), is_array($form) && isset($form[0]) && is_array($form[0]) ? $form[0] : array()) as $o) $tags[] = $o['k'] . substr($o['h'], 0, 32);
+		return $tags ? $sealed . '|o:' . implode(',', array_slice(array_unique($tags), 0, 8)) : $sealed;
+	}
+
+	/** R12: the owner tags of a sealed draft (['e1f…', 'p0a…']). */
+	public static function owner_tags($content) {
+		$p = is_string($content) && self::is_sealed($content) ? strpos($content, '|o:') : false;
+		return $p === false ? array() : array_values(array_filter(explode(',', substr($content, $p + 3)), function ($x) { return (bool) preg_match('/^[ep][a-f0-9]{32}$/', $x); }));
+	}
+
 	/** The plain content of a sealed draft with its token; null when the token does not open it. Plain content passes. */
 	public static function unseal($content, $token) {
 		if (!self::is_sealed($content)) return $content;
-		$raw = base64_decode(substr($content, 8), true);
+		$cut = strpos($content, '|');
+		$raw = base64_decode($cut === false ? substr($content, 8) : substr($content, 8, $cut - 8), true);
 		if ($raw === false) return null;
 		$key = self::content_key($token);
 		if (strpos($content, 'efbenc1:') === 0) {
@@ -341,13 +362,14 @@ class Drafts {
 		// Portal contract 1.4: the page it was saved on (its "Continue" link in the customer portal leads back there).
 		$page = self::has_page_col() ? array('page_url' => self::page_of(isset($s['j']['url']) ? $s['j']['url'] : '')) : array();
 		// A3: a guest's draft is sealed with its own token (an older plain draft is sealed now: the lazy migration).
+		$plain = $content;
 		if ($row) {
-			if ($uid === 0) $content = self::seal($content, $given);
+			if ($uid === 0) $content = self::tag_owners(self::seal($content, $given), $plain, $s['fid']);
 			$wpdb->update($t, array('content' => $content, 'step' => $step, 'updated_at' => self::utc(), 'expires_at' => $expires) + ($page && $page['page_url'] !== '' ? $page : array()), array('id' => (int) $row['id']));
 			$token = $given;
 		} else {
 			$token = bin2hex(random_bytes(32));
-			if ($uid === 0) $content = self::seal($content, $token);
+			if ($uid === 0) $content = self::tag_owners(self::seal($content, $token), $plain, $s['fid']);
 			$ok = $wpdb->insert($t, array('kind' => 'resume', 'fid' => $s['fid'], 'token_hash' => self::token_hash($token), 'owner_hash' => self::owner_hash($s['proof']), 'uid' => $uid,
 				'content' => $content, 'step' => $step, 'progress' => self::progress($rows, $s['rows']), 'contact_mask' => '', 'ip_hash' => self::ip_hash($ip, $s['fid']), 'status' => 'active',
 				'created_at' => self::utc(), 'updated_at' => self::utc(), 'expires_at' => $expires) + $page);
@@ -388,7 +410,7 @@ class Drafts {
 		$plain = self::unseal($row['content'], $token);
 		if ($plain === null) return $fail();
 		if ((int) $row['uid'] === 0 && !self::is_sealed($row['content'])) {
-			$sealed = self::seal($plain, $token); // A3: lazy migration of a guest draft saved before encryption
+			$sealed = self::tag_owners(self::seal($plain, $token), $plain, $fid); // A3: lazy migration of a guest draft saved before encryption
 			if (self::is_sealed($sealed)) $wpdb->update($t, array('content' => $sealed), array('id' => (int) $row['id']));
 		}
 		$rows = Privacy::decode_content($plain);
@@ -650,10 +672,17 @@ class Drafts {
 		$user = function_exists('get_user_by') ? get_user_by('email', $email) : false;
 		$uid = $user && isset($user->ID) ? (int) $user->ID : 0;
 		$like = '%' . $wpdb->esc_like($email) . '%';
+		// R12: a sealed guest draft is found by its owner tag (its metadata only is exported; it is erased whole).
+		$h = class_exists('\\Emsfb\\Owner_Index') ? Owner_Index::hash('e', $email) : '';
+		$tag = $h !== '' ? 'e' . substr($h, 0, 32) : '-';
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		$cand = (array) $wpdb->get_results($wpdb->prepare("SELECT id, kind, fid, uid, content, step, created_at, updated_at, expires_at, status FROM `{$t}` WHERE content LIKE %s OR (uid > 0 AND uid = %d) ORDER BY id ASC LIMIT %d", $like, $uid, (int) $limit), ARRAY_A);
+		$cand = (array) $wpdb->get_results($wpdb->prepare("SELECT id, kind, fid, uid, content, step, created_at, updated_at, expires_at, status FROM `{$t}` WHERE content LIKE %s OR content LIKE %s OR (uid > 0 AND uid = %d) ORDER BY id ASC LIMIT %d", $like, '%|o:%' . $wpdb->esc_like($tag) . '%', $uid, (int) $limit), ARRAY_A);
 		$out = array();
 		foreach ($cand as $c) {
+			if (self::is_sealed($c['content'])) {
+				if (($uid > 0 && (int) $c['uid'] === $uid) || in_array($tag, self::owner_tags($c['content']), true)) { $c['rows'] = array(); $out[] = $c; }
+				continue;
+			}
 			$rows = Privacy::decode_content($c['content']);
 			$form = class_exists('\\Emsfb\\Payments\\Service') ? Payments\Service::form_rows((int) $c['fid']) : null;
 			$f0 = is_array($form) && isset($form[0]) && is_array($form[0]) ? $form[0] : array();
@@ -682,7 +711,9 @@ class Drafts {
 		$out = array();
 		foreach ($cand as $c) {
 			$mine = (int) $c['uid'] > 0 && in_array((int) $c['uid'], $uids, true);
-			if (!$mine && $hashes) {
+			if (!$mine && $hashes && self::is_sealed($c['content'])) {
+				foreach (self::owner_tags($c['content']) as $tg) foreach (array_keys($hashes) as $h) if (substr($tg, 1) === substr((string) $h, 0, 32)) { $mine = true; break 2; } // R12
+			} elseif (!$mine && $hashes) {
 				$rows = Privacy::decode_content($c['content']);
 				$form = class_exists('\\Emsfb\\Payments\\Service') ? Payments\Service::form_rows((int) $c['fid']) : null;
 				foreach (Owner_Index::owners_of(is_array($rows) ? $rows : array(), is_array($form) && isset($form[0]) && is_array($form[0]) ? $form[0] : array()) as $o) if (isset($hashes[$o['h']])) { $mine = true; break; }

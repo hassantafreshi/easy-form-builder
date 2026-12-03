@@ -14,6 +14,8 @@
  *                            in any text is replaced by that field's id), saved through the builder's sanitizer and
  *                            Form_Gate's rules; prints form_id and ids
  *   secret <form_id>         whether the form's password secret option exists (R11)
+ *   drafts-find <email>      R12: the drafts WordPress' privacy tools find for an address (id, sealed, rows) and the
+ *                            customer portal's (Drafts::of_identity) for the same address
  */
 if (!defined('ABSPATH')) {
 	fwrite(STDERR, "Run through WP-CLI\n");
@@ -140,6 +142,14 @@ switch ($fx_cmd) {
 	case 'secret':
 		$fid = isset($fx_rest[0]) ? (int) $fx_rest[0] : 0;
 		fx_out(array('secret' => get_option('emsfb_form_secret_' . $fid, '') !== ''));
+		break;
+
+	case 'drafts-find':
+		$em = isset($fx_rest[0]) ? (string) $fx_rest[0] : '';
+		$found = array_map(function ($d) { return array('id' => (int) $d['id'], 'fid' => (int) $d['fid'], 'sealed' => \Emsfb\Drafts::is_sealed($d['content']), 'rows' => count($d['rows'])); }, \Emsfb\Drafts::find($em));
+		$h = \Emsfb\Owner_Index::hash('e', $em);
+		$portal = array_map(function ($d) { return (int) $d['id']; }, \Emsfb\Drafts::of_identity(array(array('k' => 'e', 'h' => $h))));
+		fx_out(array('find' => $found, 'portal' => $portal));
 		break;
 
 	default:
