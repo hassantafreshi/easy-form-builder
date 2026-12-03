@@ -188,10 +188,21 @@ class Unique_Values {
 		$frag = str_replace('"', '\\"', trim((string) json_encode(str_replace('"', '@efb@dq#', $v), JSON_UNESCAPED_UNICODE), '"'));
 		$msg = $wpdb->prefix . 'emsfb_msg_';
 		$want = self::key($f, $v);
+		$like = '%' . $wpdb->esc_like($frag) . '%';
+		// Review 2 S20: "fold" equates letter forms (ي ى ی, ك ک), digits of every script, and ignores the tatweel, the
+		// short-vowel marks and invisible marks, which a LIKE on the typed text does not: the stored answer would not be
+		// fetched. Each letter of the key in turn, a folded letter or a digit as any one character, anything between.
+		if (Field_Rules::unique_mode($f) === 'fold') {
+			$like = '%';
+			foreach (preg_split('//u', $want, -1, PREG_SPLIT_NO_EMPTY) as $c) {
+				if (preg_match('/[\x{06CC}\x{06A9}\p{Nd}]/u', $c)) $like .= '_%';
+				elseif (preg_match('/[\p{L}\p{M}]/u', $c)) $like .= $wpdb->esc_like($c) . '%';
+			}
+		}
 		$after = 0;
 		for ($round = 0; $round < 50; $round++) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-			$rows = (array) $wpdb->get_results($wpdb->prepare("SELECT msg_id, content FROM `{$msg}` WHERE form_id = %d AND msg_id > %d AND content LIKE %s ORDER BY msg_id LIMIT 200", (int) $fid, $after, '%' . $wpdb->esc_like($frag) . '%'), ARRAY_A);
+			$rows = (array) $wpdb->get_results($wpdb->prepare("SELECT msg_id, content FROM `{$msg}` WHERE form_id = %d AND msg_id > %d AND content LIKE %s ORDER BY msg_id LIMIT 200", (int) $fid, $after, $like), ARRAY_A);
 			foreach ($rows as $r) {
 				$after = (int) $r['msg_id'];
 				foreach (self::decode($r['content']) as $row) {

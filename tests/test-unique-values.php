@@ -255,5 +255,16 @@ t('8 a 4.3.2 state of plain ids: backfill done for that field', U::backfill_done
 update_option('emsfb_uniq_bf_22', array('fields' => array('tx:fold'), 'cursor' => 0, 'done' => false));
 t('8 a field id with its mode is found in the state', U::backfill_done(22, 'tx'), false);
 
+/* review 2 S20: switched to "fold", backfill not done yet: the scan finds the stored answer in another letter form */
+foreach (array('علي كريمي' => 'T231', 'عَلـی ۱۲' => 'T232', 'Other' => 'T233') as $sv => $trk) {
+	$content = str_replace('"', '\\"', json_encode(array(array('id_' => 'tx', 'name' => 'Name', 'type' => 'text', 'value' => $sv)), JSON_UNESCAPED_UNICODE));
+	$db->insert('wp_emsfb_msg_', array('form_id' => 23, 'track' => $trk, 'content' => $content, 'date' => '2026-11-01 10:00:00'));
+}
+update_option('emsfb_uniq_bf_23', array('fields' => array('tx:fold'), 'cursor' => 0, 'done' => false));
+$h = function ($v) use ($txt_fo) { return U::vhash(23, 'tx', U::key($txt_fo, $v)); };
+t('S20 fold before the backfill: "علی کریمی" (Persian ی ک) finds the stored "علي كريمي" (Arabic ي ك)', U::taken(23, $txt_fo, array('value' => 'علی کریمی'), $h('علی کریمی')), true);
+t('S20 … "علی 12" finds "عَلـی ۱۲" (short vowel, tatweel, Persian digits)', U::taken(23, $txt_fo, array('value' => 'علی 12'), $h('علی 12')), true);
+t('S20 … a different name is still free', U::taken(23, $txt_fo, array('value' => 'رضا'), $h('رضا')), false);
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
