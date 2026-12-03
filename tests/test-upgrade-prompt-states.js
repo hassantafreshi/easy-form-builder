@@ -249,6 +249,8 @@ async function scenario(label, opts, fn) {
     c.check('fa: exact Persian headline', st.headline === want, { got: st.headline, want });
     c.check('fa: "Free Plus" is isolated in <bdi>', /<bdi>Free Plus<\/bdi>/.test(st.headlineHtml), st.headlineHtml);
     c.check('fa: Activate label in Persian', st.buttons[0].text === FA.upgActivateFreePlus, st.buttons[0].text);
+    // The dialog grows in with a transition: measure once its buttons stop changing size (up to 3 s), not mid-way.
+    await page.waitForFunction(() => { const bs = Array.from(document.querySelectorAll('#save-result-foot-efb .efb-dlg-btn')).map((b) => b.getBoundingClientRect().height); const k = bs.join(); const same = window.__efbLastBs === k; window.__efbLastBs = k; return same && bs.length > 0; }, null, { timeout: 3000, polling: 150 }).catch(() => {});
     const lay = await page.evaluate(() => {
       const bs = Array.from(document.querySelectorAll('#save-result-foot-efb .efb-dlg-btn')).map((b) => b.getBoundingClientRect());
       const foot = document.getElementById('save-result-foot-efb').getBoundingClientRect();

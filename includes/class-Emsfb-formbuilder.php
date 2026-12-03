@@ -1819,7 +1819,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$randomId, $randomId,
 				$vj->icon_color ?? '', $disabled,
 				// Review 2 B2: a field made without a button text (through the API) still names its button.
-				isset($vj->button_single_text) && trim((string) $vj->button_single_text) !== '' ? $vj->button_single_text : (isset($texts['clear']) ? $texts['clear'] : esc_html__('Clear', 'easy-form-builder'))
+				isset($vj->button_single_text) && trim((string) $vj->button_single_text) !== '' ? $vj->button_single_text : (isset($texts['clear']) ? $texts['clear'] : (function_exists('esc_html__') ? esc_html__('Clear', 'easy-form-builder') : 'Clear'))
 			);
 
 			return $ui;
