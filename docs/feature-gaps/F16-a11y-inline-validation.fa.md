@@ -369,6 +369,12 @@ F16 قاعدهٔ اعتبارسنجی تازه‌ای اضافه نمی‌کند
 **Checkpoint (۲۰۲۶-۱۱-۱۵)**
 - ساخته نشد (فاز ۲، اختیاری).
 
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ رایگان؛ P2-BUILDER)**
+- گزینهٔ سوم «Inside the box» در «Label position» فقط برای text، email، url، password، number، tel، firstName، lastName، postalcode و address_line (`Formbuilder::FLOAT_TYPES_EFB` = `efbFloatTypesEfb`). با برچسب پنهان یا آیکن ورودی، و برای select و بقیهٔ انواع، برچسب بالا می‌ماند (بی‌هشدار، چون نتیجه همان رفتار امن است).
+- ساختار `.form-floating` بوت‌استرپ استفاده **نشد** (بستهٔ بوت‌استرپ افزونه آن را ندارد و markup را عوض می‌کرد). فقط کلاس `efb-float` روی wrapper (`get_position_col_el` در PHP و JS) و `placeholder=" "` برای فیلد بی‌placeholder؛ CSS در `style-efb.css`: برچسب واقعی `<label for>` جای خود را در ابتدای کادر نگه می‌دارد (`margin-inline-start`، راست‌به‌چپ درست)، خالی و بی‌فوکوس داخل کادر وسط است و با فوکوس، مقدار یا autofill بالا می‌رود و کوچک می‌شود. placeholder مدیر فقط با فوکوس دیده می‌شود (منتقل نمی‌شود). بدون `:has()` برچسب همیشه بالا می‌ماند. `prefers-reduced-motion` بی‌انیمیشن. ارتفاع `h-d-efb` در این حالت ۵۰px است.
+- محدودیت: موبایل «beside» (Pro) شناور را خاموش می‌کند؛ پیشوند و پسوند F03 و آیکن ورودی پشتیبانی نمی‌شوند (همان «بالا»).
+- تست: `tests/test-float-label-browser.js` (۲۰، LTR و RTL)، e2e `p2b-float` (سازنده، ذخیره، صفحهٔ عمومی en ۱۲۸۰ و fa_IR ۳۷۵، axe).
+
 ### I. بررسی‌کنندهٔ دسترس‌پذیری در سازنده (GF 3.0، Jotform، Typeform)
 - دکمهٔ «Check accessibility» در نوار سازنده، و اجرای خودکار پیش از save (غیرمسدودکننده: تعداد هشدارها روی دکمهٔ save). تابع خالص `efb_a11y_audit_efb(valj_efb) → [{rule, severity, field_id, message}]` در فایل تازهٔ `includes/admin/assets/js/a11y-check-efb.js` (قابل اجرا در Node برای تست).
 - قواعد:
@@ -390,6 +396,12 @@ F16 قاعدهٔ اعتبارسنجی تازه‌ای اضافه نمی‌کند
 **Checkpoint (۲۰۲۶-۱۱-۱۵)**
 - ساخته نشد (فاز ۲، اختیاری).
 
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ رایگان؛ P2-BUILDER)**
+- `includes/admin/assets/js/a11y-check-efb.js` (`EfbA11yCheck`): بخش خالص `audit(rows, opts)` و `fix(rows, issue)` در Node هم اجرا می‌شود. دکمهٔ «Accessibility» با نشان شمار مشکل‌ها و هشدارها (نکته‌ها شمرده نمی‌شوند) در نوار ابزار؛ پنجره فهرست را به ترتیب «Problem»، «Check»، «Tip» با جملهٔ ساده نشان می‌دهد. **مسدودکننده نیست**: ذخیره همیشه کار می‌کند (تصمیم ۲۲).
+- A1 تا A12 مثل بالا؛ A7 تضاد را روی رنگ پس‌زمینهٔ مرحله (F19) یا سفید می‌سنجد؛ A11 وقتی سایت CAPTCHA جایگزین دارد ساکت است.
+- رفع یک‌کلیکی (هر کدام **یک** گام Undo با نام «Accessibility: …» از راه `EfbBulk.commit`): A2 «Show the label» (اگر نام خالی است placeholder نام می‌شود)، A4 «Move to the help text» (فقط وقتی توضیح خالی است)، A7 «Use the default colour»، A9 «Turn autofill on»، A12 «Switch to recommended» (`val_timing: blur`). بقیه «Go to field» دارند (`show_setting_window_efb`).
+- تست: `tests/test-a11y-audit.js` (۳۵)، e2e `p2b-a11y` (en ۱۲۸۰، fa_IR ۳۷۵، axe روی پنجره).
+
 ### J. حالت تضاد بالا در پیشخوان (Forminator)
 - toggle در نوار سازنده و صفحهٔ تنظیمات. user meta `efb_admin_hc` با AJAX §۸. فیلتر `admin_body_class` کلاس `efb-hc` را اضافه می‌کند و `includes/admin/assets/css/admin-hc-efb.css` فقط در صورت روشن بودن enqueue می‌شود (`class-Emsfb-create.php:287` و `class-Emsfb-panel.php`).
 - محتوا: تضاد متن ≥ ۷:۱، حاشیهٔ همهٔ کنترل‌ها، حلقهٔ فوکوس ۳ پیکسلی، toggleها با متن روشن یا خاموش علاوه بر رنگ، و حذف سایه‌های کم‌تضاد. صرف‌نظر از toggle، `@media (prefers-contrast: more)` و `(forced-colors: active)` در CSS پیشخوان و صفحهٔ عمومی پشتیبانی می‌شوند.
@@ -398,6 +410,34 @@ F16 قاعدهٔ اعتبارسنجی تازه‌ای اضافه نمی‌کند
 **Checkpoint (۲۰۲۶-۱۱-۱۵)**
 - ساخته نشد (فاز ۲، اختیاری).
 - از J فقط CSS عمومی `forced-colors` / `prefers-contrast` / `prefers-reduced-motion` آمد.
+
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ رایگان؛ P2-BUILDER)**
+- دکمهٔ `#efbHcBtn` (آیکن نیم‌دایره، نام «High contrast»، `aria-pressed`) در سرصفحهٔ صفحه‌های افزونه (یا نوار سازنده). فقط برای همین کاربر: user meta `efb_admin_hc` با admin-ajax `wp_ajax_efb_admin_hc_Emsfb` (nonce `wp_rest` و مجوز داشبورد افزونه). بی‌بارگذاری دوباره روشن و خاموش می‌شود؛ پس از بارگذاری، سرور کلاس `efb-hc` را با `admin_body_class` (فقط صفحه‌های `page=emsfb*`) و `admin-hc-efb.css` را با `admin_enqueue_scripts` می‌گذارد. اگر ذخیره نشود، پیام می‌گوید فقط برای همین صفحه روشن است.
+- تنظیمات سایت نیست (هر مدیر انتخاب خودش را دارد)؛ حذف داده هنگام حذف افزونه با «delete data» (`Lifecycle::USER_META`).
+- تست: `tests/test-a11y-phase2.php` (ajax، کلاس، صفحه‌ها، تضاد رنگ‌های CSS ≥ ۷:۱)، e2e `p2b-hc`.
+
+### K. دکمه‌های Next، Previous و Send به‌صورت `<button>` (فاز ۲، P2-BUILDER)
+**Checkpoint (۲۰۲۶-۱۲-۰۳؛ رایگان)**
+- هشدار مالک: «در بعضی پوسته‌ها یا خود وردپرس تگ `button` مشکل دارد». پس: `<button type="button" tabindex="0">` با همان id، کلاس، `data-*` و `onclick` لینک قبلی (`Formbuilder::nav_tag_efb`؛ پیش‌نمایش سازنده در `new-efb.js` با `efb_var.legacy_btn`). `type="button"` فرم را هرگز ارسال نمی‌کند؛ `tabindex="0"` فقط برای این‌که پوسته‌هایی که `[tabindex]` را سبک می‌دهند (حلقهٔ فوکوس Hello Elementor) دکمه را مثل لینک ببینند.
+- reset محدود در `style-efb.css` با انتخابگر `button#next_efb.efb.btn` و دو همتای آن: `appearance:none`، و `letter-spacing`، `word-spacing`، `text-transform`، `text-shadow`، `white-space`، `font-family` و `font-style` به ارث مثل لینک، `min-width/min-height:auto`، و `box-shadow:none` فقط بیرون از فوکوس (حلقهٔ فوکوس بوت‌استرپ و F16 دست نمی‌خورد). `background-image` عمداً reset نمی‌شود چون رنگ `btn-darkb` گرادیان است.
+- غیرفعال: کلاس `disabled` همچنان، `aria-disabled` با MutationObserver همگام (حالا ویژگی `disabled` هم)؛ ویژگی بومی `disabled` گذاشته نمی‌شود تا دکمه فوکوس‌پذیر بماند. محافظ کلیک اضافه **نشد**، چون پرداخت و قفل دسترسی `.click()` را با برنامه صدا می‌زنند (همان رفتار لینک). Enter و Space را خود مرورگر روی button اجرا می‌کند و کنترل‌کنندهٔ keydown `core-efb.js` فقط برای `A` است؛ پس دوبار اجرا نمی‌شود.
+- راه برگشت: Settings › General › «Theme compatibility» (بخش بسته؛ اگر روشن باشد باز است) کلید `legacy_link_buttons` (فقط مدیر سایت تغییر می‌دهد)، و فیلتر `efb_legacy_link_buttons` (مقدار، شناسهٔ فرم) که آخرین تصمیم است.
+- ماتریس پوسته (`x/btn-measure.js` در scratchpad این دسته؛ دو فرم در یک صفحه، صفحهٔ بلوکی و ویرایشگر کلاسیک، ۱۲۸۰ و ۳۷۵؛ ۴۳ ویژگی محاسبه‌شده، اندازه و جای هر دکمه در حالت عادی، hover، فوکوس صفحه‌کلید و مرحلهٔ ۲؛ کلیک، Enter، Space، کلاس disabled):
+
+| پوسته | اختلاف لینک و دکمه | کلیک / Enter / Space / disabled |
+|---|---|---|
+| Twenty Twenty-Three | ۰ | درست |
+| Twenty Twenty-Four | ۰ | درست |
+| Twenty Twenty-Five | ۰ | درست |
+| Astra | ۰ | درست |
+| Hello Elementor | ۰ | درست |
+| GeneratePress | ۰ | درست |
+| OceanWP | فقط مدت انیمیشن hover (۰٫۱۵ ثانیه به‌جای ۰٫۳)؛ رنگ‌ها و اندازه‌ها یکسان | درست |
+| Kadence | ۰ | درست |
+| Blocksy | ۰ | درست |
+
+  پیش از reset اختلاف‌ها این‌ها بودند: letter-spacing (TT5)، سایهٔ دکمهٔ پوسته (Astra، Kadence)، `white-space:nowrap` (Hello)، حلقهٔ فوکوس `[tabindex]` (Hello). اسکرین‌شات‌ها: `p2b-btn-<theme>-<legacy|new>-<desk|phone>.png` و `p2b-btn-{en-1280,fa_IR-375,ar-375}.png`.
+- تست: `tests/test-nav-buttons-browser.js` (۲۲؛ هر دو حالت)، `tests/test-a11y-phase2.php`، `tests/test-a11y-browser.js` (D2 حالا `BUTTON#next_efb`)، e2e `p2b-btn`.
 
 ## ۱۸. پرسش‌های باز
 

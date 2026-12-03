@@ -104,6 +104,30 @@ switch ( $p2b_cmd ) {
 		efb_p2b_out( array( $k => is_object( $s ) && isset( $s->$k ) ? $s->$k : null ) );
 		break;
 
+	case 'img':
+		// A 320x200 picture in uploads/efb-e2e/ (a sky-to-hill gradient) for the step background tests; prints its URL.
+		$up = wp_upload_dir();
+		$dir = trailingslashit( $up['basedir'] ) . 'efb-e2e';
+		wp_mkdir_p( $dir );
+		$file = $dir . '/p2b-hill.png';
+		if ( function_exists( 'imagecreatetruecolor' ) ) {
+			$im = imagecreatetruecolor( 320, 200 );
+			for ( $y = 0; $y < 200; $y++ ) { $c = imagecolorallocate( $im, 60 + (int) ( $y * 0.5 ), 120 + (int) ( $y * 0.4 ), 200 - (int) ( $y * 0.6 ) ); imageline( $im, 0, $y, 319, $y, $c ); }
+			imagefilledellipse( $im, 220, 230, 360, 160, imagecolorallocate( $im, 40, 110, 50 ) );
+			imagepng( $im, $file );
+			imagedestroy( $im );
+		} else {
+			file_put_contents( $file, base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' ) );
+		}
+		efb_p2b_out( array( 'url' => trailingslashit( $up['baseurl'] ) . 'efb-e2e/p2b-hill.png', 'file' => $file ) );
+		break;
+
+	case 'usermeta':
+		// The admin's high-contrast choice (user 1); "del" removes it.
+		if ( isset( $p2b_rest[0] ) && 'del' === $p2b_rest[0] ) delete_user_meta( 1, 'efb_admin_hc' );
+		efb_p2b_out( array( 'efb_admin_hc' => get_user_meta( 1, 'efb_admin_hc', true ) ) );
+		break;
+
 	default:
 		efb_p2b_out( array( 'error' => 'unknown command' ) );
 }

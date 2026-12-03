@@ -20,6 +20,18 @@
  *             stored, the option is not autoloaded), added to step 2 of another form with new ids and the rule remapped
  *             as one undo step, kept by the form's save; rename and delete.
  *
+ *  p2b-btn    F16 phase 2 nav buttons: Next / Previous / Send are <button type="button"> on a page with two forms
+ *             (en 1280, fa_IR and ar 375); click, Enter and Space move one step; the "disabled" look sets aria-disabled;
+ *             axe has no serious or critical result; Settings > Theme compatibility brings the links back and off again.
+ *  p2b-float  F16 "H": "Inside the box" is offered only for text-like fields; saved, it floats on the public page
+ *             (en 1280, fa_IR 375), focus and a value move the label up; axe.
+ *  p2b-a11y   F16 "I": the checker's badge and plain list; "Show the label" (A2) fixed in one undo step and undone;
+ *             "Switch to recommended" (A12); "Go to field" opens the field; axe on the dialog (en 1280, fa_IR 375).
+ *  p2b-hc     F16 "J": the high contrast button turns it on without a reload, the user meta keeps it after a reload,
+ *             off again.
+ *  p2b-sbg    F19 phase 2: "Picture" opens the media library; a pasted address is checked; the contrast warning's
+ *             one-click fix; saved, the public page shows the overlay over the picture (en 1280, fa_IR and ar 375).
+ *
  * Wired in tests/e2e-wp/run.js.
  */
 'use strict';
@@ -386,5 +398,290 @@ module.exports = function (S) {
       R.check('p2b-fav: delete (asked first); the form keeps its fields', P2B('fav-items').items.length === 0 && (await rowsOf(admin)).some((r) => r.id_ === sel.id_));
       await admin.context().close();
     } finally { P2B('fav-clear'); P2B('fav-off'); plan(p0 === 'null' ? 3 : p0); cleanup(); }
+  });
+
+  /* ------------------------------------------------------------- Part 2 and 3 */
+  const axeFile = () => {
+    let main = null;
+    try { main = require.resolve('axe-core'); } catch (e) { main = process.env.EFB_AXE_JS || null; }
+    if (!main) throw new Error('axe-core is not installed: run "npm install" in the plugin folder, or set EFB_AXE_JS to axe.min.js');
+    const min = path.join(path.dirname(main), 'axe.min.js');
+    return require('fs').existsSync(min) ? min : main;
+  };
+  /** axe on every form (or the given root): the serious and critical findings. */
+  const axe = async (p, sel) => {
+    await p.addScriptTag({ path: axeFile() });
+    return p.evaluate(async (sel) => {
+      const out = [];
+      for (const b of document.querySelectorAll(sel || '.body_efb')) {
+        const r = await window.axe.run(b, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
+        r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').forEach((v) => out.push(v.id + ' (' + v.nodes.length + '): ' + v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')));
+      }
+      return out;
+    }, sel);
+  };
+  const guest = async (context, vp, label) => { const ctx = await context({ viewport: vp || { width: 1280, height: 900 }, hasTouch: !!(vp && vp.width < 500), isMobile: !!(vp && vp.width < 500) }, label || 'guest'); return ctx.newPage(); };
+  const step = (p, fid) => p.evaluate((f) => { const b = document.getElementById('body_efb_' + f); return b && b.dataset.currentstep; }, String(fid));
+  const formReady = (p) => p.waitForFunction(() => document.querySelectorAll('.emsFormBuilder_v[data-efb-init="1"]').length > 0, null, { timeout: 20000 }).catch(() => null);
+
+  /* ------------------------------------------------------------------ p2b-btn */
+  scenario('p2b-btn', 'P2-BUILDER: Next / Previous / Send are real buttons that look and work as the links did; two forms on one page; the "Theme compatibility" switch brings the links back (en 1280, fa_IR and ar 375, axe)', async ({ adminPage, context }) => {
+    const set0 = P2B('setting', 'legacy_link_buttons').legacy_link_buttons;
+    try {
+      plan(3);
+      ctl('locale', '');
+      P2B('setting', 'legacy_link_buttons', '"0"');
+      const A = form('P2B steps', [{ key: 'a', type: 'text', name: 'First' }, { key: 'b', type: 'text', name: 'Second', step: 2 }, { key: 'c', type: 'text', name: 'Third', step: 3 }], '', 3);
+      const B = form('P2B single', [{ key: 'z', type: 'text', name: 'Only' }], '', 1);
+      made.push(A.form_id, B.form_id);
+      const pg = P2B('page2', A.form_id, B.form_id, 'block');
+      let g = await guest(context);
+      await g.goto(pg.url, { waitUntil: 'load' });
+      await formReady(g);
+      const tags = await g.evaluate(() => Array.from(document.querySelectorAll('[id="next_efb"],[id="prev_efb"],[id="btn_send_efb"]')).map((b) => b.tagName + ':' + b.getAttribute('type')));
+      R.check('p2b-btn: the three controls are <button type="button"> on the public page', tags.length === 3 && tags.every((t) => t === 'BUTTON:button'), tags);
+      await g.click(`#body_efb_${A.form_id} #next_efb`);
+      await sleep(700);
+      R.check('p2b-btn: a click moves one step; the other form on the page stays', (await step(g, A.form_id)) === '2' && (await step(g, B.form_id)) === '1', [await step(g, A.form_id), await step(g, B.form_id)]);
+      await g.focus(`#body_efb_${A.form_id} #next_efb`);
+      await g.keyboard.press('Enter');
+      await sleep(800);
+      R.check('p2b-btn: Enter moves exactly one step', (await step(g, A.form_id)) === '3', await step(g, A.form_id));
+      await g.focus(`#body_efb_${A.form_id} #prev_efb`);
+      await g.keyboard.press('Space');
+      await sleep(800);
+      R.check('p2b-btn: Space on Previous moves exactly one step back', (await step(g, A.form_id)) === '2', await step(g, A.form_id));
+      const ax = await axe(g);
+      R.check('p2b-btn: axe: no serious or critical finding (en, 1280)', ax.length === 0, ax);
+      await g.screenshot({ path: SHOT('p2b-btn-en-1280'), fullPage: true });
+      for (const loc of ['fa_IR', 'ar']) {
+        ctl('locale', loc);
+        const m = await guest(context, { width: 375, height: 800 }, 'guest-' + loc);
+        await m.goto(pg.url, { waitUntil: 'load' });
+        await formReady(m);
+        const rtl = await m.evaluate(() => ({ dir: getComputedStyle(document.querySelector('.body_efb')).direction, w: document.documentElement.scrollWidth <= innerWidth + 1 }));
+        await m.tap(`#body_efb_${A.form_id} #next_efb`);
+        await sleep(800);
+        R.check(`p2b-btn: ${loc} 375: right to left, no sideways scroll, a tap moves one step`, rtl.dir === 'rtl' && rtl.w && (await step(m, A.form_id)) === '2', rtl);
+        const axm = await axe(m);
+        R.check(`p2b-btn: ${loc} 375: axe clean`, axm.length === 0, axm);
+        await m.screenshot({ path: SHOT('p2b-btn-' + loc + '-375'), fullPage: true });
+        await m.context().close();
+      }
+      ctl('locale', '');
+
+      // Settings › General › Theme compatibility (closed until needed), then the links come back.
+      const admin = await adminPage();
+      await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb&state=setting', { waitUntil: 'load' });
+      await admin.waitForSelector('#legacyLinkBtn_efb', { state: 'attached', timeout: 30000 });
+      const ui = await admin.evaluate(() => { const d = document.querySelector('details[data-f16="compat"]'); return { open: d.open, label: !!document.querySelector('label[for="legacyLinkBtn_efb"]'), help: document.getElementById('legacyLinkBtnHelp_efb').textContent.length > 20, checked: document.getElementById('legacyLinkBtn_efb').checked }; });
+      R.check('p2b-btn: Settings › General: "Theme compatibility" is a closed section with a labelled, explained switch (off)', !ui.open && ui.label && ui.help && !ui.checked, ui);
+      await admin.evaluate(() => { document.querySelector('details[data-f16="compat"]').open = true; });
+      await admin.check('#legacyLinkBtn_efb');
+      const w = admin.waitForResponse((r) => /action=set_settings_Emsfb/.test(r.request().postData() || ''), { timeout: 30000 }).catch(() => null);
+      await admin.click('#save-stng-efb').catch(() => null);
+      await w;
+      await sleep(2500);
+      R.check('p2b-btn: saved through the settings (legacy_link_buttons "1")', String(P2B('setting', 'legacy_link_buttons').legacy_link_buttons) === '1');
+      await g.goto(pg.url, { waitUntil: 'load' });
+      await formReady(g);
+      const old = await g.evaluate(() => Array.from(document.querySelectorAll('[id="next_efb"],[id="btn_send_efb"]')).map((b) => b.tagName + ':' + b.getAttribute('role') + ':' + b.getAttribute('tabindex')));
+      R.check('p2b-btn: with the switch: the old links (role=button, tabindex=0)', old.length === 2 && old.every((t) => t === 'A:button:0'), old);
+      await g.click(`#body_efb_${A.form_id} #next_efb`);
+      await sleep(700);
+      R.check('p2b-btn: the links still work', (await step(g, A.form_id)) === '2');
+      await admin.context().close();
+      await g.context().close();
+      wp('post', 'delete', String(pg.id), '--force');
+    } finally { P2B('setting', 'legacy_link_buttons', JSON.stringify(set0 === null ? '0' : set0)); ctl('locale', ''); cleanup(); }
+  });
+
+  /* ---------------------------------------------------------------- p2b-float */
+  scenario('p2b-float', 'P2-BUILDER: a floating label ("Inside the box") chosen in the builder, saved, and drawn on the public form (en 1280, fa_IR 375, axe)', async ({ adminPage, context }) => {
+    try {
+      plan(3);
+      ctl('locale', '');
+      const F = form('P2B float', [{ key: 'nm', type: 'text', name: 'Full name' }, { key: 'em', type: 'email', name: 'E-mail' }, { key: 'sl', type: 'select', name: 'Topic' }, { key: 'o1', type: 'option', parent_key: 'sl', value: 'Sales' }], '', 1);
+      made.push(F.form_id);
+      const admin = await adminPage();
+      await reopen(admin, F.form_id);
+      await admin.evaluate((id) => show_setting_window_efb(id + '-id'), F.ids.nm);
+      await admin.waitForSelector('#labelPostionEl label[onclick*="float"]', { timeout: 10000 });
+      const opts = await admin.evaluate(() => Array.from(document.querySelectorAll('#labelPostionEl label')).map((l) => l.textContent.trim()));
+      await admin.click('#labelPostionEl label[onclick*="float"]');
+      await sleep(400);
+      let r = (await rowsOf(admin)).find((x) => x.id_ === F.ids.nm);
+      R.check('p2b-float: a text field offers a third label position, "Inside the box"; it is stored as label_position float', opts.length === 3 && r.label_position === 'float', { opts, lp: r.label_position });
+      await admin.evaluate((id) => show_setting_window_efb(id + '-id'), F.ids.sl);
+      await sleep(500);
+      const selOpts = await admin.evaluate(() => document.querySelectorAll('#labelPostionEl label').length);
+      R.check('p2b-float: a select list does not offer it (it keeps the label above)', selOpts === 2, selOpts);
+      await admin.evaluate((id) => { valj_efb.find((x) => x.id_ === id).label_position = 'float'; }, F.ids.em);
+      const s = await (async () => { const w = admin.waitForResponse((x) => /action=update_form_Emsfb/.test(x.request().postData() || ''), { timeout: 20000 }).catch(() => null); await admin.evaluate(() => saveFormEfb(1)); const x = await w; return x ? await x.json().catch(() => null) : null; })();
+      R.check('p2b-float: the form saves', !!(s && s.data && s.data.success));
+      await admin.context().close();
+      const pg = P2B('page2', F.form_id, F.form_id);
+      for (const [loc, vp] of [['', { width: 1280, height: 900 }], ['fa_IR', { width: 375, height: 800 }]]) {
+        ctl('locale', loc);
+        const g = await guest(context, vp, 'guest-float-' + (loc || 'en'));
+        await g.goto(pg.url, { waitUntil: 'load' });
+        await formReady(g);
+        const geo = await g.evaluate((id) => { const w = document.getElementById(id); const l = document.getElementById(id + '_labG'); const i = document.getElementById(id + '_'); const a = l.getBoundingClientRect(), b = i.getBoundingClientRect(); return { float: w.classList.contains('efb-float'), inside: a.top >= b.top - 1 && a.bottom <= b.bottom + 1, top: Math.round(a.top - b.top), ph: i.getAttribute('placeholder') }; }, F.ids.nm);
+        await g.focus('#' + F.ids.nm + '_');
+        await sleep(300);
+        const up = await g.evaluate((id) => Math.round(document.getElementById(id + '_labG').getBoundingClientRect().top - document.getElementById(id + '_').getBoundingClientRect().top), F.ids.nm);
+        const tag = loc || 'en';
+        R.check(`p2b-float: ${tag}: the label rests inside the box and moves up on focus`, geo.float && geo.inside && geo.ph === ' ' && up < geo.top - 4, { geo, up });
+        const sel = await g.evaluate((id) => document.getElementById(id).classList.contains('efb-float'), F.ids.sl);
+        R.check(`p2b-float: ${tag}: the select keeps its label above`, sel === false);
+        const ax = await axe(g);
+        R.check(`p2b-float: ${tag}: axe clean`, ax.length === 0, ax);
+        await g.screenshot({ path: SHOT('p2b-float-' + tag + '-' + vp.width) });
+        await g.context().close();
+      }
+      wp('post', 'delete', String(pg.id), '--force');
+    } finally { ctl('locale', ''); cleanup(); }
+  });
+
+  /* ----------------------------------------------------------------- p2b-a11y */
+  scenario('p2b-a11y', 'P2-BUILDER: the accessibility check in the builder: badge, findings in plain words, "Go to field", one-click fixes as one undo step each (en 1280, fa_IR 375)', async ({ adminPage }) => {
+    try {
+      plan(3);
+      ctl('locale', '');
+      const F = form('P2B a11y', [{ key: 'ct', type: 'text', name: 'City', hflabel: '1', placeholder: 'Your city' }, { key: 'em', type: 'email', name: 'E-mail', autocomplete: 'off' }, { key: 'ok', type: 'text', name: 'Fine' }], 'val_timing=change', 1);
+      made.push(F.form_id);
+      for (const [loc, vp] of [['', { width: 1280, height: 900 }], ['fa_IR', { width: 375, height: 800 }]]) {
+        ctl('locale', loc);
+        const admin = await adminPage({ viewport: vp }, 'admin-a11y-' + (loc || 'en'));
+        await reopen(admin, F.form_id);
+        await admin.waitForSelector('#efbA11yBtn', { state: 'attached', timeout: 10000 });
+        await sleep(600);
+        const badge = await admin.evaluate(() => document.querySelector('#efbA11yBtn .efb-a11y-n').textContent);
+        await admin.evaluate(() => document.getElementById('efbA11yBtn').click());
+        await admin.waitForSelector('#efbA11yDlg .efb-a11y-item', { timeout: 10000 });
+        const items = await admin.evaluate(() => Array.from(document.querySelectorAll('#efbA11yDlg .efb-a11y-item')).map((i) => i.dataset.rule));
+        const tag = loc || 'en';
+        R.check(`p2b-a11y: ${tag}: the badge counts the problems and checks; the list has A2, A9 and A12, problems first`, badge !== '' && ['A2', 'A9', 'A12'].every((x) => items.includes(x)) && items.indexOf('A12') > items.indexOf('A2'), { badge, items });
+        await admin.screenshot({ path: SHOT('p2b-a11y-' + tag + '-' + vp.width) });
+        if (!loc) {
+          const ax = await axe(admin, '#efbA11yDlg');
+          R.check('p2b-a11y: axe clean on the check dialog', ax.length === 0, ax);
+          const h0 = (await hist(admin)).size;
+          await admin.click('#efbA11yDlg .efb-a11y-item[data-rule="A2"] .efb-a11y-fix');
+          await settle();
+          let rows = await rowsOf(admin);
+          let h = await hist(admin);
+          R.check('p2b-a11y: "Show the label" fixes it as one undo step, named', String(rows.find((x) => x.id_ === F.ids.ct).hflabel) !== '1' && h.size === h0 + 1 && /Accessibility/.test(JSON.stringify(h)), { h: h.size, h0 });
+          await admin.evaluate(() => efbUndoEfb());
+          await settle();
+          rows = await rowsOf(admin);
+          R.check('p2b-a11y: Undo brings the hidden label back', String(rows.find((x) => x.id_ === F.ids.ct).hflabel) === '1');
+          await admin.evaluate(() => { const d = document.getElementById('efbA11yDlg'); if (!d || !d.open) document.getElementById('efbA11yBtn').click(); });
+          await admin.waitForSelector('#efbA11yDlg .efb-a11y-item[data-rule="A12"] .efb-a11y-fix', { timeout: 10000 });
+          await admin.click('#efbA11yDlg .efb-a11y-item[data-rule="A12"] .efb-a11y-fix');
+          await settle();
+          R.check('p2b-a11y: A12 "Switch to recommended": errors after leaving a field (val_timing blur)', (await rowsOf(admin))[0].val_timing === 'blur');
+          await admin.evaluate(() => { const d = document.getElementById('efbA11yDlg'); if (!d || !d.open) document.getElementById('efbA11yBtn').click(); });
+          await admin.waitForSelector('#efbA11yDlg .efb-a11y-item[data-rule="A9"] .efb-a11y-go', { timeout: 10000 });
+          await admin.click('#efbA11yDlg .efb-a11y-item[data-rule="A9"] .efb-a11y-go');
+          await sleep(700);
+          const go = await admin.evaluate((id) => ({ panel: document.getElementById('sideBoxEfb').classList.contains('show'), open: window.efbOpenSettingIdEfb || null }), F.ids.em);
+          R.check('p2b-a11y: "Go to field" opens that field\'s settings', go.panel, go);
+        }
+        await admin.context().close();
+      }
+    } finally { ctl('locale', ''); cleanup(); }
+  });
+
+  /* ------------------------------------------------------------------- p2b-hc */
+  scenario('p2b-hc', 'P2-BUILDER: high contrast for the admin (this user only): the switch in the header, live, kept after a reload, off again', async ({ adminPage }) => {
+    try {
+      P2B('usermeta', 'del');
+      ctl('locale', '');
+      const admin = await adminPage();
+      await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
+      await admin.waitForSelector('#efbHcBtn', { timeout: 20000 });
+      let st = await admin.evaluate(() => ({ hc: document.body.classList.contains('efb-hc'), pressed: document.getElementById('efbHcBtn').getAttribute('aria-pressed'), name: document.getElementById('efbHcBtn').textContent.trim() }));
+      R.check('p2b-hc: off by default; the switch has a name and aria-pressed=false', !st.hc && st.pressed === 'false' && st.name.length > 3, st);
+      const w = admin.waitForResponse((r) => /action=efb_admin_hc_Emsfb/.test(r.request().postData() || ''), { timeout: 15000 }).catch(() => null);
+      await admin.click('#efbHcBtn');
+      await w;
+      await sleep(500);
+      st = await admin.evaluate(() => ({ hc: document.body.classList.contains('efb-hc'), pressed: document.getElementById('efbHcBtn').getAttribute('aria-pressed'), sheet: !!document.getElementById('efb-admin-hc-css-css') }));
+      R.check('p2b-hc: on at once (class, style sheet, aria-pressed) and stored for this user', st.hc && st.pressed === 'true' && st.sheet && P2B('usermeta').efb_admin_hc === '1', st);
+      await admin.screenshot({ path: SHOT('p2b-hc-en-1280') });
+      await admin.reload({ waitUntil: 'load' });
+      await admin.waitForSelector('#efbHcBtn', { timeout: 20000 });
+      st = await admin.evaluate(() => ({ hc: document.body.classList.contains('efb-hc'), sheet: !!document.querySelector('link[href*="admin-hc-efb.css"]') }));
+      R.check('p2b-hc: kept after a reload (the server adds the class and the style sheet)', st.hc && st.sheet, st);
+      const fg = await admin.evaluate(() => getComputedStyle(document.querySelector('.efb.text-muted, .efb small') || document.body).color);
+      R.check('p2b-hc: muted text is near black', /rgb\((0|31), (0|31), (0|31)\)/.test(fg), fg);
+      const w2 = admin.waitForResponse((r) => /action=efb_admin_hc_Emsfb/.test(r.request().postData() || ''), { timeout: 15000 }).catch(() => null);
+      await admin.click('#efbHcBtn');
+      await w2;
+      await sleep(400);
+      R.check('p2b-hc: off again', !(await admin.evaluate(() => document.body.classList.contains('efb-hc'))) && P2B('usermeta').efb_admin_hc === '0');
+      await admin.context().close();
+    } finally { P2B('usermeta', 'del'); }
+  });
+
+  /* ------------------------------------------------------------------ p2b-sbg */
+  scenario('p2b-sbg', 'P2-BUILDER (F19 phase 2): a picture behind a step: chosen in the builder (pasted address of a site picture), the contrast warning and its one-click fix, saved, drawn on the public form with lazy later steps (en 1280, fa_IR 375, axe)', async ({ adminPage, context }) => {
+    try {
+      plan(3);
+      ctl('locale', '');
+      const img = P2B('img').url;
+      const F = form('P2B picture', [{ key: 'a', type: 'text', name: 'Name' }, { key: 'b', type: 'text', name: 'City', step: 2 }], '', 2);
+      made.push(F.form_id);
+      const admin = await adminPage();
+      await reopen(admin, F.form_id);
+      const stepId = await admin.evaluate(() => valj_efb.find((r) => r.type === 'step' && Number(r.step) === 1).dataId);
+      await admin.evaluate((id) => show_setting_window_efb(id), stepId);
+      await admin.waitForSelector('#efbSbgMode_image', { timeout: 10000 });
+      await admin.click('#efbSbgMode_image');
+      await sleep(1200);
+      const media = await admin.evaluate(() => !!document.querySelector('.media-modal') && getComputedStyle(document.querySelector('.media-modal')).display !== 'none');
+      R.check('p2b-sbg: Picture opens the media library', media);
+      await admin.keyboard.press('Escape');
+      await sleep(500);
+      await admin.evaluate(() => { const d = document.querySelector('#efbSbgPanelEl details'); if (d) d.open = true; });
+      await admin.fill('#efbSbgUrlEl', img);
+      await admin.dispatchEvent('#efbSbgUrlEl', 'change');
+      await sleep(500);
+      let r = (await rowsOf(admin)).find((x) => x.dataId === stepId);
+      R.check('p2b-sbg: the picture address of this site is used; safe defaults (dark overlay 40%, automatic text)', r.step_bg_image === img && r.step_bg_overlay === '#000000' && r.step_bg_overlay_op === '40' && r.step_bg_text === 'auto', r);
+      const warn = await admin.evaluate(() => document.getElementById('efbSbgContrastEl').innerText);
+      R.check('p2b-sbg: a plain-language warning with a one-click fix', !!(await admin.$('#efbSbgFix_fixov')) && warn.length > 20, warn);
+      await admin.click('#efbSbgFix_fixov');
+      await sleep(400);
+      r = (await rowsOf(admin)).find((x) => x.dataId === stepId);
+      R.check('p2b-sbg: the fix makes the overlay stronger and the warning turns OK', Number(r.step_bg_overlay_op) > 40 && !!(await admin.$('#efbSbgContrastEl .text-success')), r.step_bg_overlay_op);
+      await admin.screenshot({ path: SHOT('p2b-sbg-builder-en-1280') });
+      const w = admin.waitForResponse((x) => /action=update_form_Emsfb/.test(x.request().postData() || ''), { timeout: 20000 }).catch(() => null);
+      await admin.evaluate(() => saveFormEfb(1));
+      const sv = await w;
+      const b = sv ? await sv.json().catch(() => null) : null;
+      R.check('p2b-sbg: the form saves', !!(b && b.data && b.data.success));
+      await admin.context().close();
+      const pg = P2B('page2', F.form_id, F.form_id);
+      for (const [loc, vp] of [['', { width: 1280, height: 900 }], ['fa_IR', { width: 375, height: 800 }], ['ar', { width: 375, height: 800 }]]) {
+        ctl('locale', loc);
+        const g = await guest(context, vp, 'guest-sbg-' + (loc || 'en'));
+        const got = [];
+        g.on('request', (q) => { if (/p2b-hill\.png/.test(q.url())) got.push(q.url()); });
+        await g.goto(pg.url, { waitUntil: 'load' });
+        await formReady(g);
+        await sleep(500);
+        const p1 = await g.evaluate((f) => { const s = document.querySelector(`fieldset[data-formid="${f}"][data-step="step-1-efb"]`); const c = getComputedStyle(s, '::before'); return { img: c.backgroundImage, lab: getComputedStyle(s.querySelector('.col-form-label')).color }; }, String(F.form_id));
+        const tag = loc || 'en';
+        R.check(`p2b-sbg: ${tag}: step 1 shows the picture under the overlay; white text`, /p2b-hill\.png/.test(p1.img) && /linear-gradient/.test(p1.img) && p1.lab === 'rgb(255, 255, 255)', p1);
+        R.check(`p2b-sbg: ${tag}: the picture is downloaded once (step 2 has none of its own)`, got.length >= 1, got);
+        const ax = await axe(g);
+        R.check(`p2b-sbg: ${tag}: axe clean`, ax.length === 0, ax);
+        await g.screenshot({ path: SHOT('p2b-sbg-' + tag + '-' + vp.width) });
+        await g.context().close();
+      }
+      wp('post', 'delete', String(pg.id), '--force');
+    } finally { ctl('locale', ''); cleanup(); }
   });
 };

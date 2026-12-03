@@ -332,6 +332,16 @@ S2{color:#ffffff}S2 :is(.col-form-label,.col-form-label>span:not(.text-danger),.
 - **انتقال نرم بین دو گرادیانت** با `@property` (فقط با تعداد نقطهٔ برابر).
 - هیچ ردیفی از جدول فاز ۲ در README به F19 ارجاع نشده است.
 
+### ۱۷.۱ تصویر پس‌زمینه — Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ Free Plus؛ P2-BUILDER)
+- **تصمیم پلن: Free Plus** (مثل گرادیانت)، کلید رجیستری `setting:step_bg_image` با برچسب `upgFtrStepBgImage`. بی‌پلن، فقط رنگ overlay به‌صورت رنگ ثابت نمایش داده می‌شود (داده می‌ماند).
+- کلیدها (هر دو سو در `efb_step_bg_keys_efb` / `KEYS`): `step_bg_type: "image"`، `step_bg_image` (اندازهٔ `large` کتابخانهٔ رسانه)، `step_bg_image_m` (`medium_large` یا `medium` برای گوشی)، `step_bg_size` (`cover`/`contain`)، `step_bg_focal` (`"X Y"` درصد)، `step_bg_overlay` (رنگ)، `step_bg_overlay_op` (۰ تا ۱۰۰، پیش‌فرض ۴۰)، `step_bg_fixed` (`'1'`؛ فقط رایانه با ماوس، `@media (min-width:768px) and (hover:hover)`؛ روی گوشی هرگز).
+- URL: فقط http(s)، پسوند تصویر (jpg، jpeg، png، gif، webp، avif) و هیچ‌یک از نویسه‌های `" ' ( ) \ < > #` و فاصله (`efb_step_bg_url_efb` = `url()` در JS، بردارهای مشترک). در ذخیره (`sanitize_obj_msg_efb`) `efb_step_bg_url_site_efb`: تصویر همین سایت پذیرفته، آدرس چسبانده از سایت دیگر فقط با https. CSS: `url("…")` با همین آدرس پاک‌شده؛ تست fuzz و بردار خصمانه.
+- CSS (PHP و JS بایت‌به‌بایت): `::before{background-image:linear-gradient(O,O),url("U");background-size:auto,S;background-position:center,X% Y%;background-repeat:no-repeat}`؛ تصویر گوشی در `@media (max-width:767.98px)`؛ «Overlay color only» روی گوشی تصویر را برمی‌دارد.
+- بارگذاری تنبل: مرحله‌های بعدی `d-none` هستند و ‎::before‎ آن‌ها ساخته نمی‌شود، پس تصویرشان تا نمایش مرحله دانلود نمی‌شود (تست مرورگر شمار درخواست‌ها را می‌سنجد).
+- کنتراست: تصویر ناشناخته است، پس روی overlay روی سیاه و روی سفید (بدترین حالت‌ها) سنجیده می‌شود؛ متن «خودکار» همان را انتخاب می‌کند. هشدار ساده با رفع یک‌کلیکی «Make the overlay stronger (N%)» (`overlayFix`: کمترین مضرب ۵ که ۴.۵:۱ بدهد) یا «Use a dark overlay». برای رنگ و گرادیان نیمه‌شفاف، یادداشت «پوستهٔ تیره» با «Make it solid»، و برای کنتراست کم «Use readable text» (پاسخ پرسش باز ۲).
+- سازنده: حالت «Picture» با `wp.media` (کتابخانهٔ تصویر)، «Change» و «Remove»، «Or paste a picture address» (آدرس نادرست توضیح داده می‌شود و ذخیره نمی‌شود، تصویر قبلی می‌ماند)، اندازه، نقطهٔ تمرکز (کلیک روی پیش‌نمایش یا دو لغزنده)، رنگ و شدت overlay، «Keep the picture still while scrolling (computers only)». پیش‌فرض امن: overlay سیاه ۴۰٪ و متن خودکار. پیش‌نمایش زنده روی بوم و پیش‌نمایش فرم.
+- تست: `tests/test-step-bg-core.php` (۱۸۶)، `tests/test-step-bg-parity.js` (۲۰۸، fuzz با تصویر)، `tests/test-step-bg-builder-browser.js` (۷۳)، `tests/test-step-bg-image-browser.js` (۱۵)، e2e `p2b-sbg`.
+
 ## ۱۸. پرسش‌های باز
 
 1. سطح پلن (§۱۳) را مالک محصول تأیید کند.

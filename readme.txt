@@ -447,6 +447,16 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * New: Fill in the Blanks add-on (Free Plus): a sentence with small answer boxes, such as "The capital of France is [[capital]]". Each box is named for screen readers; the entry, the e-mail and the CSV show the answers in the sentence's order.
 * New: Drawing Board add-on (Pro): turns a signature field into a drawing board with a pen, an eraser, six colours, three line widths and Undo. It works with a mouse, a pen or a finger, and the drawing is kept with the entry like a signature.
 * Changed: A drawn signature or drawing can now be up to 1.5 MB; a larger one is refused with a message.
+* New: Builder: select several fields at once (Shift-click, Ctrl/Cmd-click, Ctrl/Cmd+A for the step) and change the width, make them required, duplicate, move to another step or delete them in one go. Each action is one undo step; deleting warns when a Conditional Logic rule uses the fields.
+* New: Builder: on a phone or tablet, "Select fields" lets you pick fields with a tap.
+* New: Builder: a short note (up to 190 characters) can be saved with a version of the form and is shown in Versions.
+* New: Builder: compact view shows every field as one line, for long forms.
+* New: My fields (Pro add-on): save a group of fields, with their choices and rules, and add it to any form. Payment fields and secret keys are never saved.
+* Changed: The Next, Previous and Send buttons of forms are now real buttons (better for keyboards and screen readers). They look and work the same. If a theme shows them differently, turn on Settings > General > Theme compatibility > "Use links for the Next, Previous and Send buttons (older themes)", or use the filter efb_legacy_link_buttons (value, form id).
+* New: Builder: an Accessibility check lists problems in plain words (missing labels, low contrast, unclear link text and more), with "Go to field" and one-click fixes. It never blocks saving.
+* New: A high contrast mode for the plugin's admin pages, per user (the half-circle button at the top).
+* New: Labels "Inside the box" (floating labels) for one-line text boxes.
+* New: Step backgrounds can be a picture from the Media Library, with a focus point, cover or fit, a colour overlay and a smaller picture on phones (Free Plus). The builder warns when the text would be hard to read and offers a one-click fix.
 
 = 4.3.2 =
 

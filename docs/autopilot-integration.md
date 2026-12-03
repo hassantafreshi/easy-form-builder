@@ -2498,3 +2498,41 @@ closed, the panel is `visibility: hidden` (nothing of it in the tab order). `efb
 | `node tests/test-ai-save-event.js` (the event's detail; `newItems()` parity) | 18 passed |
 | `php tests/test-ai-core-apis-http.php` (real WordPress: AI-1 … AI-7 over admin-ajax, REST with a nonce and with an application password, pages as a visitor and an admin) | 56 passed |
 | e2e `ai-375`, `ai-draft`, `ai-event` (fa_IR / ar 375 px, en 1280) | 28 + 8 + 4 passed |
+
+## P2-BUILDER: builder productivity, real nav buttons, floating labels, picture step backgrounds (2026-12-03)
+
+Nothing here breaks an existing AutoPilot call. New things AutoPilot can read or write:
+
+- **Bulk edits and the version note.** `setting:builder_bulk` (free, `scope: builder`): the owner's
+  multi-select bar. Each bulk action (and each "My fields" insert, each accessibility fix) is one undo
+  entry and fires `efb:builder-mutate` with `detail.source === 'bulk'` (AutoPilot's own edits keep
+  their source). `efbSetVersionNoteEfb(text)` sets the note saved with the next version (plain text,
+  190 characters at most, returns the stored text); `rev_note` in the save request still works. The
+  server stores the note with `sanitize_text_field`, so markup is removed (`<b>x</b>` → `x`).
+- **My fields.** `setting:favorite_fields` (`pro`, add-on `AdnFAV`, `scope: site`, option
+  `emsfb_favorite_fields`). AutoPilot does not write the option; the owner saves sets in the builder.
+- **Label position.** `label_position` takes a third value, `float` ("Inside the box"), honoured only
+  for `text`, `email`, `url`, `password`, `number`, `tel`, `firstName`, `lastName`, `postalcode`,
+  `address_line` with a visible label and no `icon_input`; elsewhere it renders as `up`.
+- **Nav buttons.** Next / Previous / Send are `<button type="button" tabindex="0">` with the same ids,
+  classes and `data-*`. Site setting `legacy_link_buttons` (`'1'`/`'0'`, admin only; AutoPilot does not
+  change it) and the filter `efb_legacy_link_buttons ( bool $on, int $form_id )` bring back the links.
+  Code that looks for `a#next_efb` should use `#next_efb`.
+- **Picture step backgrounds.** `setting:step_bg_image` (`free_plus`). Keys on a step row or row 0:
+
+| Key | Values |
+|---|---|
+| `step_bg_type` | adds `image` |
+| `step_bg_image` | picture address (http/https, jpg/jpeg/png/gif/webp/avif, no quotes, brackets, `#`, spaces; ≤ 2048). Same site, or https for another site |
+| `step_bg_image_m` | smaller picture for phones (same rules), optional |
+| `step_bg_size` | `cover` (default) · `contain` |
+| `step_bg_focal` | `"X Y"`, 0–100 each, default `"50 50"` |
+| `step_bg_overlay` | `#rrggbb`, default `#000000` |
+| `step_bg_overlay_op` | `"0"`–`"100"`, default `"40"` |
+| `step_bg_fixed` | `'1'` = keep still while scrolling (computers with a mouse only) |
+
+  An invalid value is stored as `''`. Below Free Plus the step shows the overlay colour only (the
+  keys are kept). `efbStepBgCoreEfb.overlayFix(overlay, opacity, text)` returns the smallest overlay
+  opacity (step 5) that makes the text readable, or `null`.
+- **Accessibility check.** `EfbA11yCheck.audit(rows, opts)` and `EfbA11yCheck.fix(rows, issue)` are
+  pure; AutoPilot can run `audit` on its draft and show the same plain-language list.

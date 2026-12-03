@@ -436,17 +436,37 @@ h.on('change', fn);         // toolbar state
 - کلاس `efb-builder-compact` روی `#dropZoneEFB`: هر فیلد یک سطر ۴۰px با آیکن نوع، برچسب، نشان اجباری/نقش/منطق و دکمه‌های تنظیم؛ پیش‌نمایش کنترل پنهان. فقط CSS و یک تابع کوچک که پس از `editFormEfb` کلاس را دوباره می‌گذارد؛ state دست نمی‌خورد، پس history و redesign متأثر نیستند.
 - کشیدن‌ورها همان `enableDragSort` است.
 
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ رایگان؛ P2-BUILDER)**
+- دکمهٔ «Compact» (`#efbCompactBtn`، `aria-pressed`) در نوار ابزار سازنده؛ کلاس `efb-cmp` روی بوم: هر فیلد یک سطر (حداکثر ۵۶px) با آیکن نوع و برچسب و دکمهٔ ویرایش؛ ترجیح در `localStorage` همان مرورگر (نه user meta: فقط راحتی نمایش است و به سرور نمی‌رود)؛ پس از بارگذاری دوباره می‌ماند.
+- کشیدن کاشی پالت روی سطر فشرده آن را بلافاصله پس از همان سطر می‌گذارد؛ دکمهٔ ویرایش سطر پنل همان فیلد را باز می‌کند.
+- تست: e2e `p2b-note` (بخش compact)، `p2b-touch` (۳۷۵px، fa_IR و ar).
+
 ### ۱۷.۲ فیلدهای منتخب قابل استفادهٔ دوباره (Ninja Forms Favorite Fields)
 - ذخیرهٔ یک فیلد پیکربندی‌شده (با ردیف‌های گزینه) به‌عنوان «منتخب»: گزینهٔ سایت `emsfb_favorite_fields` (آرایهٔ حداکثر ۵۰ عضوی از `{id, label, rows:[…]}`)، با AJAX‌های `efb_fav_save`/`efb_fav_list`/`efb_fav_delete` و همان بررسی‌های §۸.
 - ردیف‌ها پیش از ذخیره از `sanitize_obj_msg_efb` بگذرند (آرایهٔ ردیف‌ها با یک ردیف ۰ ساختگی که پس از پاک‌سازی حذف می‌شود).
 - درج: دستهٔ جدید «منتخب‌ها» در `#listCatEfb`؛ هنگام درج، `id_` و `dataId` جدید ساخته و `parent` گزینه‌ها بازنگاشت شود (همان `remap_import_ids_efb`)، `step` و `amount` از محل درج. یک ورودی history.
 - راز: فیلد منتخب از نوع `email` با `noti` یا `mobile` با `smsnoti` بدون آن پرچم‌ها ذخیره شود.
 
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ Pro؛ افزونهٔ جدا AdnFAV «My Fields»)**
+- افزونه: `vendor/favorite-fields` (مخزن افزونه‌ها)، قرارداد هسته `favorite_fields` v1 (`addon-contracts-functions-efb.php`)، کاتالوگ `AdnFAV` (package 1). هسته فقط `EfbBulk.favPack` و `EfbBulk.favInsert` (خالص، `builder-bulk-efb.js`) و جای زبانهٔ «My fields» در `#listCatEfb` را دارد؛ بی‌افزونه یا روی پلن پایین‌تر، زبانه و ستارهٔ نوار انتخاب پنجرهٔ ارتقای F18 را باز می‌کنند (`setting:favorite_fields`).
+- ذخیره: گزینهٔ `emsfb_favorite_fields` (autoload خاموش)، ۵۰ مورد، ۲۰۰ ردیف و ۲۵۶KB در هر مورد؛ admin-ajax `efb_fav` (nonce `efb_fav`، مجوز، Pro) با op ‌های list/save/rename/delete. پیش از ذخیره: ردیف فرم و مرحله، فیلدهای پرداخت و گزینه‌هایشان، کلیدهای رازمانند (تودرتو هم)، پرچم‌های اعلان، `amount` و `step` حذف و ردیف‌ها از `sanitize_obj_msg_efb` رد می‌شوند؛ قاعده‌های منطقی که فقط به فیلدهای انتخاب‌شده اشاره دارند همراه می‌روند (قاعده‌های مرحله نه).
+- درج: شناسه‌های تازه، `parent` گزینه‌ها و هدف قاعده‌ها بازنگاشت، در مرحلهٔ انتخاب‌شده؛ **یک** گام Undo (`EfbBulk.commit`، رویداد `efb:builder-mutate` با source `bulk`). نام‌ها متن ساده (۸۰ نویسه) و با `textContent` نمایش داده می‌شوند.
+- نکتهٔ F09: همین قابلیت معنی (الف) «Subform» را (درج بلوک فیلدهای آماده در فرم دیگر) پوشش می‌دهد؛ F09 §۱۹.۲ به‌روز شد.
+- تست: `tests/test-favorite-fields.php` (۲۶)، `tests/test-builder-bulk.js`، e2e `p2b-fav`.
+
 ### ۱۷.۳ انتخاب چند فیلد هم‌زمان (Formidable)
 - Ctrl/⌘+کلیک و Shift+کلیک روی کارت‌ها؛ کلاس `field-multi-selected-efb` در کنار `.field-selected-efb` موجود (`admin-efb.js:5003-5012`)؛ آرایهٔ `efbMultiSel` از `dataId`ها.
 - اقدام‌های گروهی در نوار شناور: حذف (یک تأیید، یک ورودی history)، تکثیر، انتقال به مرحلهٔ X، تغییر عرض (`size`)، اجباری/غیراجباری، `vis_mode` (F10). هر اقدام گروهی **یک** `begin/commit` دارد.
 - میان‌برها: Delete و Ctrl+D روی مجموعه؛ Esc پاک کردن انتخاب؛ Ctrl+A در بوم (وقتی فوکوس در کادر نیست) همهٔ فیلدهای مرحلهٔ فعلی.
 - پنل تنظیمات وقتی بیش از یک فیلد انتخاب شده فقط تنظیمات مشترک را نشان دهد (فاز بعد).
+
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ رایگان؛ P2-BUILDER)**
+- `includes/admin/assets/js/builder-bulk-efb.js` (`EfbBulk`): Shift+کلیک (بازه از فیلد باز در پنل)، Ctrl/⌘+کلیک، Shift+Space، Ctrl/⌘+A (همهٔ فیلدهای مرحله)، Esc. پنل تنظیمات با شروع انتخاب چندتایی بسته می‌شود.
+- نوار شناور `#efbBulkBar`: عرض، اجباری (بلوک HTML و انواع بدون «اجباری» دست نمی‌خورند)، تکثیر، انتقال به مرحله، حذف. هر اقدام **یک** ورودی history با نام خوانا («Width 50% (3 fields)») و رویداد `efb:builder-mutate` (source `bulk`). حذف می‌پرسد، نام فیلدها را می‌آورد و اگر قاعدهٔ منطق شرطی به آن‌ها اشاره کند هشدار می‌دهد (حذف تکی هم)؛ مسدود نمی‌کند. Undo گزینه‌ها و ارجاع قاعده را برمی‌گرداند.
+- لمسی: دکمهٔ «Select fields» (`#efbSelectModeBtn`) در ۳۷۵px؛ لمس انتخاب می‌کند، نوار درون صفحه، دکمه‌های ۴۴px، راست‌به‌چپ. touchstart در حالت انتخاب به jQuery UI sortable نمی‌رسد (خطای `_createHelper` رفع شد).
+- یادداشت نسخه: دکمهٔ «Note» (`#efbNoteBtn`) و «Save now with this note»؛ حداکثر ۱۹۰ نویسه؛ با نسخه ذخیره و در «Versions» با `textContent` نمایش داده می‌شود؛ AutoPilot: `efbSetVersionNoteEfb(text)` و `rev_note` همچنان کار می‌کنند. سرور با `sanitize_text_field` برچسب‌های HTML را حذف می‌کند، پس `<b>x</b>` به‌صورت `x` ذخیره می‌شود (عمدی).
+- میان‌برها در راهنمای میان‌برها و `Builder_Tools::SHORTCUTS` (`multiSelect`، `selectAll`).
+- تست: `tests/test-builder-bulk.js` (۴۴)، `tests/test-palette-search.js`، e2e `p2b-ms`، `p2b-touch`، `p2b-note`.
 
 ---
 

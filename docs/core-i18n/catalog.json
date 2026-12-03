@@ -4,7 +4,7 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 4995,
+        "active": 5096,
         "obsolete": 537
     },
     "entries": [
@@ -406,6 +406,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "%1$s fields moved to step %2$s.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: %1$s number of fields, %2$s step number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "%1$s form uses %2$s, which is not available now. It is protected by %3$s.",
             "context": null,
             "plural": "%1$s forms use %2$s, which is not available now. They are protected by %3$s.",
@@ -665,7 +680,7 @@
             "msgid": "%1$s of %2$s characters",
             "context": null,
             "plural": null,
-            "translators": "F03 visitor counter under a field. %1$s: used, %2$s: maximum",
+            "translators": "F03 visitor counter under a field. %1$s: used, %2$s: maximum translators: F15 phase 2: %1$s typed characters, %2$s the limit",
             "files": [
                 "includes/functions.php"
             ],
@@ -1808,6 +1823,66 @@
             "obsolete_since": null
         },
         {
+            "msgid": "%s fields are now optional.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: %s is a number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s fields are now required.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: %s is a number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s fields deleted.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: %s is a number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s fields duplicated.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: %s is a number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "%s fields found",
             "context": null,
             "plural": null,
@@ -1819,6 +1894,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s fields selected",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: %s is a number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -1889,6 +1979,21 @@
             "translators": "%s: number of forms",
             "files": [
                 "includes/payments/class-Emsfb-payment-admin.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s had nothing to fill in and were left as they were.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: %s is a number of fields such as headings",
+            "files": [
+                "includes/functions.php"
             ],
             "scope": [
                 "core"
@@ -2492,6 +2597,21 @@
             "context": null,
             "plural": null,
             "translators": "F03 J5 builder status. %s: the number of suggestions",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s to look at",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: %s is a number of accessibility findings",
             "files": [
                 "includes/functions.php"
             ],
@@ -3162,6 +3282,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "A .jpg, .png, .gif, .webp or .avif file. From another site it must start with https://.",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -3842,6 +3977,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "A picture choice has no text. People who cannot see the picture cannot choose it.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A5)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "A repeater group holds at most %s fields.",
             "context": null,
             "plural": null,
@@ -4458,6 +4608,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Accessibility",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: short label of the accessibility check button in the builder toolbar",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Accessibility: %s",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: undo-history label of a one-click accessibility fix; %s is the fix, e.g. \"Show the label\"",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Accounting & Sell question",
             "context": null,
             "plural": null,
@@ -4469,6 +4649,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Across",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: slider of the focus point, horizontal position",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -4531,6 +4726,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Actions for the selected fields",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: name of the toolbar shown when several fields are selected",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -5920,6 +6130,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "After sending, the page moves on by itself after a few seconds. Some people need more time to read the message.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A8)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -8334,6 +8559,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Autofill is off for a personal field. Visitors have to type it all.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A9)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Automatic",
             "context": null,
             "plural": null,
@@ -9811,6 +10051,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Builder view",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: name of the group of view buttons above the canvas",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Building forms",
             "context": null,
             "plural": null,
@@ -11142,6 +11397,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Careful: %s rules or calculations use these fields. They stop working until you change them.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: delete question; %s is a number of Conditional Logic rules or calculations",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Carried over",
             "context": null,
             "plural": null,
@@ -11289,6 +11559,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Change picture",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -11443,6 +11728,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Check",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Check Box",
             "context": null,
             "plural": null,
@@ -11484,6 +11784,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Check accessibility",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: builder toolbar button that opens the accessibility check",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -12040,6 +12355,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Choose a picture",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -12630,6 +12960,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Clear the selection",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: button",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Clear this answer when anonymizing",
             "context": null,
             "plural": null,
@@ -12641,6 +12986,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Click",
+            "context": null,
+            "plural": null,
+            "translators": "the mouse click in a keyboard shortcut (\"Shift + Click\")",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -12776,6 +13136,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Click the part of the picture that must stay in view",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -13487,6 +13862,51 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Compact view",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: button that shows each field as one line",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Compact view off.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: screen reader message",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Compact view on: one line per field.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: screen reader message",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -16519,6 +16939,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Delete %s fields",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: undo history entry; %s is a number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Delete %s fields? You can undo it.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: %s is a number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Delete all data when the plugin is deleted",
             "context": null,
             "plural": null,
@@ -16560,6 +17010,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Delete fields",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: dialog title",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -17971,6 +18436,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Down",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: slider of the focus point, vertical position",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Download",
             "context": null,
             "plural": null,
@@ -18571,6 +19051,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Duplicate %s fields",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: undo history entry; %s is a number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -22280,6 +22775,21 @@
             "obsolete_since": "4.3.2"
         },
         {
+            "msgid": "Errors are shown while visitors are still typing. Showing them after the visitor leaves a field is easier to follow.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A12)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Essential Features",
             "context": null,
             "plural": null,
@@ -23326,6 +23836,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Fill the step (may crop)",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Fill with",
             "context": null,
             "plural": null,
@@ -23715,6 +24240,21 @@
             "first_seen": "4.2.0",
             "status": "obsolete",
             "obsolete_since": "4.2.0"
+        },
+        {
+            "msgid": "Focus point",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: the part of a background picture that always stays in view",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Font",
@@ -24697,6 +25237,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Forms now use real buttons, which work better with keyboards and screen readers and look the same. Turn this on only if your theme shows these buttons wrongly.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: help text under the legacy buttons checkbox",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Forms with the older Stripe, PayPal or Persia Pay field are moved one by one to the add-on's new field. They charge the same amounts, and earlier entries and receipts stay as they are. You can move a form back.",
             "context": null,
             "plural": null,
@@ -24770,6 +25325,21 @@
             "first_seen": "4.2.0",
             "status": "obsolete",
             "obsolete_since": "4.3.2"
+        },
+        {
+            "msgid": "Found %s things to look at. Nothing is blocked: the form still saves.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: %s is the number of findings of the accessibility check",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Four-part Arabic name",
@@ -25863,6 +26433,21 @@
             "context": null,
             "plural": null,
             "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Go to field",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder",
             "files": [
                 "includes/functions.php"
             ],
@@ -27181,6 +27766,36 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "High contrast",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: toggle for a high-contrast admin view (only for the current user)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "High contrast is on for this page only; it could not be saved.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: shown when the high-contrast choice could not be saved",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -29184,6 +29799,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Inside the box",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: builder, label position option: the label is shown inside the text box and moves up while typing (a \"floating label\")",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Inspector",
             "context": null,
             "plural": null,
@@ -30545,6 +31175,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Keep for the next save",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: version note dialog button",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Keep in place",
             "context": null,
             "plural": null,
@@ -30646,6 +31291,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Keep the picture still while scrolling (computers only)",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -32879,6 +33539,51 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Make %s fields optional",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: undo history entry",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Make %s fields required",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: undo history entry",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Make it solid",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Make read-only after prefill",
             "context": null,
             "plural": null,
@@ -32920,6 +33625,21 @@
                 "addon:paypal"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Make the overlay stronger (%s)",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: one-click fix button; %s is the new overlay strength, e.g. 60%",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -34882,6 +35602,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Move %1$s fields to step %2$s",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: undo history entry",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Move %s",
             "context": null,
             "plural": null,
@@ -35124,6 +35859,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Move to step",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: list of steps in the selection toolbar",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Move to the help text",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Move to trash",
             "context": null,
             "plural": null,
@@ -35335,6 +36100,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "My Fields",
+            "context": null,
+            "plural": null,
+            "translators": "My Fields add-on card title on the Add-ons page (F15 phase 2): reusable favourite fields",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "My Website",
             "context": null,
             "plural": null,
@@ -35361,6 +36141,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "My fields",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: tab of the field list with the saved favourite fields",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -37813,7 +38608,7 @@
             "msgid": "Note",
             "context": null,
             "plural": null,
-            "translators": "F15: versions dialog column",
+            "translators": "F15: versions dialog column translators: F15 phase 2: short label of the version note button",
             "files": [
                 "includes/functions.php"
             ],
@@ -37851,6 +38646,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Note for this version",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: builder toolbar button and dialog title; a short note kept with the version the next save makes",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -37911,6 +38721,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Nothing found. Well done.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -38657,6 +39482,21 @@
             "translators": "%1$s: date and time, %2$s: gateway name, %3$s: Live or Test, %4$s: the gateway's own explanation",
             "files": [
                 "includes/payments/class-Emsfb-payment-service.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "On a theme with a dark page, a see-through background looks darker than here.",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: note under a see-through step background",
+            "files": [
+                "includes/functions.php"
             ],
             "scope": [
                 "core"
@@ -40027,14 +40867,30 @@
             "msgid": "Optional",
             "context": null,
             "plural": null,
-            "translators": "Optional = marks a field as not required",
+            "translators": "F15 phase 2: button that makes the selected fields optional translators: Optional = marks a field as not required",
             "files": [
+                "includes/functions.php",
                 "includes/phrases.php"
             ],
             "scope": [
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Optional. It is kept with the version your next save makes, and shown in Versions.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: help under the version note box",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -40073,6 +40929,21 @@
             "context": null,
             "plural": null,
             "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Or paste a picture address",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
             "files": [
                 "includes/functions.php"
             ],
@@ -40276,6 +41147,51 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Overlay color",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Overlay color only",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Overlay strength",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -42488,6 +43404,51 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Picture",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background mode button: a picture",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Picture size",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Picture step backgrounds",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: plan name of the picture step backgrounds feature (upgrade prompt)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -45288,6 +46249,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Problem",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Professional",
             "context": null,
             "plural": null,
@@ -47249,7 +48225,7 @@
             "msgid": "Remove",
             "context": null,
             "plural": null,
-            "translators": "F09: button that confirms removing a row translators: F12b: settings: button that removes a saved secret key",
+            "translators": "F19 phase 2: step background picture, builder panel translators: F09: button that confirms removing a row translators: F12b: settings: button that removes a saved secret key",
             "files": [
                 "includes/functions.php",
                 "includes/payments/class-Emsfb-payment-frontend.php"
@@ -48139,7 +49115,7 @@
             "msgid": "Required",
             "context": null,
             "plural": null,
-            "translators": "Required = field must be filled out",
+            "translators": "Required = field must be filled out translators: F15 phase 2: button that makes the selected fields required",
             "files": [
                 "includes/functions.php"
             ],
@@ -50003,6 +50979,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Save fields you have set up, alone or as a group, and add them to any form from “My fields” in the field list.",
+            "context": null,
+            "plural": null,
+            "translators": "My Fields add-on card description",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Save my answers before I send them.",
             "context": null,
             "plural": null,
@@ -50014,6 +51005,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Save now with this note",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: version note dialog button",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -50089,6 +51095,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Save to My fields",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: button that keeps the selected fields for other forms (My Fields add-on)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -51263,6 +52284,81 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Select every field of the step",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: keyboard shortcuts dialog",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Select fields",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: button that turns on selecting several fields by tapping them",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Select mode off.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: screen reader message",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Select mode on: tap fields to select them.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: screen reader message",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Select several fields",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: keyboard shortcuts dialog",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Select the Email Settings tab",
             "context": null,
             "plural": null,
@@ -51381,6 +52477,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Selection cleared.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: screen reader message",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -52105,6 +53216,21 @@
             "first_seen": "4.2.0",
             "status": "obsolete",
             "obsolete_since": "4.2.0"
+        },
+        {
+            "msgid": "Set the width of %1$s fields to %2$s",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: undo history entry; %2$s is a percentage",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Set up form notifications",
@@ -52986,6 +54112,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Show the label",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Show the number of places left",
             "context": null,
             "plural": null,
@@ -53014,6 +54155,21 @@
             "first_seen": "4.3.1",
             "status": "obsolete",
             "obsolete_since": "4.3.1"
+        },
+        {
+            "msgid": "Show the whole picture",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "Show this field in public survey results",
@@ -56426,6 +57582,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Switch to recommended",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Sync",
             "context": null,
             "plural": null,
@@ -57469,6 +58640,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Text may be hard to read on some parts of the picture (contrast %s:1, at least 4.5:1 is needed).",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: warning; %s is a contrast ratio such as 2.5",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Text may be hard to read: contrast %s:1, at least 4.5:1 is needed. Choose “Automatic” text color or change the background.",
             "context": null,
             "plural": null,
@@ -57981,6 +59167,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The CAPTCHA asks a picture puzzle. Visitors who cannot see it need another way.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A11)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The CAPTCHA keys of this form are not set. Visitors see the form with basic spam protection.",
             "context": null,
             "plural": null,
@@ -58067,6 +59268,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The HTML block has an image without a text (alt) or skips a heading level.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A10)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -60536,6 +61752,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The label is hidden and only the placeholder says what to type. The placeholder goes away while typing.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A2)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The label sits inside the box and moves up when the visitor types.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: tooltip of the \"Inside the box\" label position",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The language files could not be installed: %s.",
             "context": null,
             "plural": null,
@@ -60731,6 +61977,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The link text does not say where it goes (for example “click here”).",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A6)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The link was sent.",
             "context": null,
             "plural": null,
@@ -60907,6 +62168,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The note will be saved with the next version.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: screen reader message",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -61263,6 +62539,21 @@
             "context": null,
             "plural": null,
             "translators": "Settings › Localization: shown after \"Restore the phrases saved before the update\" worked, just before the page reloads",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The placeholder is long. Instructions are easier to read as help text under the field.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A4)",
             "files": [
                 "includes/functions.php"
             ],
@@ -62284,6 +63575,21 @@
             "obsolete_since": "4.3.1"
         },
         {
+            "msgid": "The text colour is hard to read on the background (contrast %s:1, at least 4.5:1 is needed).",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check; %s is a contrast ratio such as 2.5",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The time to fill this form is over.",
             "context": null,
             "plural": null,
@@ -62765,6 +64071,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Theme compatibility",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: Settings, General tab: a section for theme compatibility options",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Then %s",
             "context": null,
             "plural": null,
@@ -63122,6 +64443,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This address cannot be used: it must be a .jpg, .png, .gif, .webp or .avif file, and from another site it must start with https://.",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -63700,6 +65036,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "This field has no label. Screen readers cannot say what to type.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A1)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "This field is currently unavailable. Please contact the site administrator.",
             "context": null,
             "plural": null,
@@ -63786,6 +65137,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This file cannot be used as a background. Choose a .jpg, .png, .gif, .webp or .avif picture.",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -65617,6 +66983,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Tip",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Title",
             "context": null,
             "plural": null,
@@ -66831,6 +68212,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Turn autofill on",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Turn off spam checks for this form",
             "context": null,
             "plural": null,
@@ -66947,6 +68343,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Two fields in this step have the same label. Give each one its own.",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder (rule A3)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -68628,6 +70039,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Use a dark overlay",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Use a real, active mailbox rather than a temporary address.",
             "context": null,
             "plural": null,
@@ -68733,6 +70159,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Use links for the Next, Previous and Send buttons (older themes)",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: Settings checkbox; the old link-style form buttons for themes that show the new buttons wrongly",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Use readable text",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Use recaptcha.net where google.com is blocked.",
             "context": null,
             "plural": null,
@@ -68744,6 +70200,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Use the default colour",
+            "context": null,
+            "plural": null,
+            "translators": "F16 phase 2: accessibility check of the form builder",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -68834,6 +70305,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Use this picture",
+            "context": null,
+            "plural": null,
+            "translators": "F19 phase 2: step background picture, builder panel",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -69617,6 +71103,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Version note (added)",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: version note button when a note waits for the next save",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -72196,7 +73697,7 @@
             "msgid": "Width",
             "context": null,
             "plural": null,
-            "translators": "",
+            "translators": "F15 phase 2: list of widths in the selection toolbar",
             "files": [
                 "includes/functions.php",
                 "includes/payments/class-Emsfb-payment-frontend.php"
@@ -72250,6 +73751,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Width set to %s.",
+            "context": null,
+            "plural": null,
+            "translators": "F15 phase 2: %s is a percentage such as 50%",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
