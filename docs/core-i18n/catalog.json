@@ -4,7 +4,7 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 5125,
+        "active": 5133,
         "obsolete": 541
     },
     "entries": [
@@ -1932,6 +1932,21 @@
             "context": null,
             "plural": null,
             "translators": "F15 phase 2: %s is a number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s fields stay: a login or sign-up form needs them.",
+            "context": null,
+            "plural": null,
+            "translators": "P2 review builder: %s is a number of fields that a login or sign-up form cannot lose (they are not deleted)",
             "files": [
                 "includes/functions.php"
             ],
@@ -11650,6 +11665,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Change it in Settings › General › Theme compatibility",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/a11y-functions-efb.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -39436,7 +39466,7 @@
             "msgid": "Off",
             "context": null,
             "plural": null,
-            "translators": "F16 form builder: \"Browser autofill\" option translators: F02 builder option",
+            "translators": "F16 form builder: \"Browser autofill\" option translators: P2 review builder: high-contrast mode, the word after a switch that is off translators: F02 builder option",
             "files": [
                 "includes/functions.php",
                 "includes/payments/class-Emsfb-payment-admin-extra.php"
@@ -39662,7 +39692,7 @@
             "msgid": "On",
             "context": null,
             "plural": null,
-            "translators": "",
+            "translators": "P2 review builder: high-contrast mode, the word after a switch that is on",
             "files": [
                 "includes/functions.php"
             ],
@@ -39708,6 +39738,21 @@
             "context": null,
             "plural": null,
             "translators": "F19 phase 2: note under a see-through step background",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "On because your theme, OceanWP, draws the new buttons a little lower. Your choice here is kept.",
+            "context": null,
+            "plural": null,
+            "translators": "P2 review builder: Settings, Theme compatibility, when the box is ticked because the OceanWP theme is active",
             "files": [
                 "includes/functions.php"
             ],
@@ -40306,6 +40351,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Only an administrator can change this.",
+            "context": null,
+            "plural": null,
+            "translators": "P2 review builder: Settings, Theme compatibility, for a user who is not an administrator",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -52711,7 +52771,7 @@
             "msgid": "Selected",
             "context": null,
             "plural": null,
-            "translators": "",
+            "translators": "P2 review builder: read by screen readers on a field that is part of the selection",
             "files": [
                 "includes/functions.php"
             ],
@@ -70464,6 +70524,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Use a light overlay",
+            "context": null,
+            "plural": null,
+            "translators": "P2 review builder: a picture step's fix when dark text cannot be read on a dark overlay",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Use a readable colour",
+            "context": null,
+            "plural": null,
+            "translators": "P2 review builder: the accessibility check's one-click fix of a faint text colour",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Use a real, active mailbox rather than a temporary address.",
             "context": null,
             "plural": null,
@@ -74161,6 +74251,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Width on phones set to %s.",
+            "context": null,
+            "plural": null,
+            "translators": "P2 review builder: %s is a percentage such as 50%; the width used on phones (Mobile view)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -78211,6 +78316,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Your theme, OceanWP, draws the new form buttons a little lower than its own, so Easy Form Builder uses the classic link buttons for Next, Previous and Send. Your forms look as before.",
+            "context": null,
+            "plural": null,
+            "translators": "P2 review builder: a notice on the plugin's screens when the OceanWP theme is active",
+            "files": [
+                "includes/a11y-functions-efb.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
