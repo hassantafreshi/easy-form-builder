@@ -3052,6 +3052,10 @@ class efbFunction {
 			"timeWarnS" => $state && isset($ac->text->timeWarnS) ? $ac->text->timeWarnS : esc_html__('%s seconds left','easy-form-builder'),
 			/* translators: F11 phase 2: start screen. %s: minutes */
 			"timeIntro" => $state && isset($ac->text->timeIntro) ? $ac->text->timeIntro : esc_html__('You have %s minutes to fill this form.','easy-form-builder'),
+			/* translators: review 2 S25: a timed form's timer could not start (network, a blocked request); the visitor may still fill and send the form */
+			"timeStartFail" => $state && isset($ac->text->timeStartFail) ? $ac->text->timeStartFail : esc_html__('The timer could not start. Your answers are still accepted.','easy-form-builder'),
+			/* translators: review 2 S25: button next to "The timer could not start" */
+			"timeRetry" => $state && isset($ac->text->timeRetry) ? $ac->text->timeRetry : esc_html__('Try again','easy-form-builder'),
 			/* translators: F11 phase 2: before the redirect. %s: seconds */
 			"rdCount" => $state && isset($ac->text->rdCount) ? $ac->text->rdCount : esc_html__('Going to the next page in %s seconds.','easy-form-builder'),
 			/* translators: F11 phase 2 / F22: visitor */

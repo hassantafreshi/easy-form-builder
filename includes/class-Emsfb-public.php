@@ -5020,6 +5020,8 @@ public function check_nonce_permission_efb($request) {
 	 */
 	private function gate_reserve_efb() {
 		if (!empty($this->gate_reserved) || empty($this->gate_s0) || !class_exists('\\Emsfb\\Form_Gate')) return;
+		// Review 2 S25: the timed form's signed start token the page sends (no cookie needed).
+		if (class_exists('\\Emsfb\\Form_Access') && method_exists('\\Emsfb\\Form_Access', 'submit_token') && isset($this->operation_data['tl_token']) && is_string($this->operation_data['tl_token'])) \Emsfb\Form_Access::submit_token((int) $this->gate_fid, $this->operation_data['tl_token']);
 		$r = \Emsfb\Form_Gate::reserve_for_submit($this->gate_s0, is_array($this->gate_items) ? $this->gate_items : array(), $this->gate_fid, $this->gate_ctx);
 		if (is_wp_error($r)) {
 			\Emsfb\Form_Runtime::abort($this->operation_key);
@@ -5120,7 +5122,7 @@ public function check_nonce_permission_efb($request) {
 		}
 		if ((int) $msg_id > 0) { // phase 2: the places to give back on a delete (A2), the time limit ends (A9)
 			\Emsfb\Form_Gate::ledger_save((int) $msg_id, $this->gate_claims);
-			if (class_exists('\\Emsfb\\Form_Access')) \Emsfb\Form_Access::after_insert($this->gate_fid);
+			if (class_exists('\\Emsfb\\Form_Access')) \Emsfb\Form_Access::after_insert($this->gate_fid, (int) $msg_id);
 		}
 	}
 

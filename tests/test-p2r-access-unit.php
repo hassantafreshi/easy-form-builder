@@ -3,7 +3,8 @@
  * P2 review (batch P2-FIX-W1), the access fixes of core, standalone (the stubs of test-form-access-unit.php, REST
  * stubs here). BUGS-FOUND "P2 review"; review findings R6, R7, R8, R10 (server half), R11, R13, R17, R18.
  *
- *  R6   a timed form's submit without a recorded start is refused (efb_time_none); a locked form keeps its start in
+ *  R6   (review 2 S25: a submit without a recorded start is now accepted and flagged; the signed start token of
+ *       forms/access/start, sent with the submit, needs no cookie) a locked form keeps its start in
  *       the access session (dropping the cookie loses nothing); "again" no longer renews a timer that ran out.
  *  R7   a payment return (?efb_pay=) skips the schedule, never the lock: render_gate(…, access_only) gives the lock
  *       screen (card only) for a view_fill lock, the fill-scope screen above the form, null when unlocked.
@@ -92,9 +93,9 @@ $code = function ($r) { return is_wp_error($r) ? $r->get_error_code() : (is_arra
 A::$cookies = array();
 G::$now = $ts('2026-12-07 10:00');
 $f1 = $form(1, array('time_limit' => '10'));
-t('R6: a timed form sent with no start known (the cookie dropped) is refused: efb_time_none', $code(A::reserve($f1, 1)), 'efb_time_none');
-$e = A::reserve($f1, 1);
-t('R6: the refusal says how to go on (reload)', is_wp_error($e) && preg_match('/reload the page/i', $e->get_error_message()), true);
+// Review 2 S25 replaces R6's refusal: with no start known (an older page, no cookie, no token) the answers are taken
+// and flagged for the owner (after_insert writes the note), never lost.
+t('S25: a timed form sent with no start known is accepted (flagged "start time unknown"), never efb_time_none', $code(A::reserve($f1, 1)), 'ok');
 $st = $rest('rest_start', 1);
 t('R6: forms/access/start records the start', array($st['ok'], $st['started']), array(true, G::$now));
 t('R6: with the start known, a submit inside the limit passes', A::reserve($f1, 1), array());
@@ -119,6 +120,37 @@ t('R6: the timer cookie dropped, the session still knows the start', A::started(
 G::$now += 13 * 60;
 t('R6: so a late submit of a locked form is refused without the cookie too', $code(A::reserve($f2, 2)), 'efb_time_up');
 t('R6: and start gives back the same start', $rest('rest_start', 2)['started'], $s2['started']);
+
+/* ------------------------------------------------------------ S25 the signed start token (no cookie needed) */
+A::$cookies = array();
+G::$now = $ts('2026-12-08 09:00');
+$f5 = $form(5, array('time_limit' => '10'));
+$s5 = $rest('rest_start', 5);
+$tok = $s5['tl'] ?? '';
+t('S25: forms/access/start answers a signed token: start, nonce, HMAC', (bool) preg_match('/^' . G::$now . '\.[a-f0-9]{16}\.[a-f0-9]{32}$/', $tok), true);
+A::$cookies = array(); // the cookie was blocked (a cross-site iframe, a privacy setting)
+t('S25: without the cookie or the token the start is not known', A::started(5), null);
+A::submit_token(5, $tok);
+t('S25: the token the submit carries gives the start', A::started(5), $s5['started']);
+t('S25: so the submit inside the limit passes without any cookie', A::reserve($f5, 5), array());
+$r5 = $rest('rest_start', 5, array('tl' => $tok));
+t('S25: a reload without the cookie keeps the token\'s start (and the same token)', array($r5['started'], $r5['tl']), array($s5['started'], $tok));
+G::$now += 13 * 60;
+t('S25: past the limit and the grace with the token → efb_time_up', $code(A::reserve($f5, 5)), 'efb_time_up');
+A::after_insert(5);
+A::$cookies = array();
+A::submit_token(5, (G::$now) . substr($tok, strpos($tok, '.')));
+t('S25: a token whose start was moved is ignored (no start known)', A::started(5), null);
+A::after_insert(5);
+A::submit_token(5, $tok);
+A::$cookies = array();
+t('S25: a token of another form names nothing', A::tl_token_time(6, $tok), null);
+$sig = new ReflectionMethod(A::class, 'tl_sign'); $sig->setAccessible(true);
+$later = G::$now - 60;
+A::$cookies['efb_tl_5'] = $later . '.' . $sig->invoke(null, 5, $later);
+t('S25: the cookie and the token disagree: the earlier start counts', A::started(5), $s5['started']);
+A::after_insert(5);
+A::$cookies = array();
 
 /* ------------------------------------------------------------ R8 / R10 kiosk restart */
 A::$cookies = array();

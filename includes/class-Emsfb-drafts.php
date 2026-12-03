@@ -47,6 +47,9 @@ class Drafts {
 		return $wpdb->prefix . self::TABLE;
 	}
 
+	/** Review 2 S25: the row of a draft that keeps a timed form's start token (never a field: clean_rows drops it). */
+	const TL_ROW = '@efb_tl';
+
 	/** CREATE TABLE in the dbDelta format of Install (spec "جدول پیش‌نویس"). */
 	public static function ddl($prefix, $charset_collate = '') {
 		return "CREATE TABLE {$prefix}" . self::TABLE . " (
@@ -344,7 +347,10 @@ class Drafts {
 			return self::err('rest_too_many_requests', self::texts(array('tooManyRequests'))['tooManyRequests'], 429);
 		}
 		$rows = self::clean_rows(isset($s['j']['rows']) ? $s['j']['rows'] : array(), $s['rows']);
-		$content = Privacy::encode_content($rows);
+		$keep = $rows;
+		// Review 2 S25: a timed form's signed start token travels with the draft (rest_load gives it back).
+		if (isset($s['j']['tl']) && is_string($s['j']['tl']) && class_exists('\\Emsfb\\Form_Access') && Form_Access::tl_token_time($s['fid'], $s['j']['tl']) !== null) $keep[] = array('id_' => self::TL_ROW, 'type' => self::TL_ROW, 'value' => $s['j']['tl']);
+		$content = Privacy::encode_content($keep);
 		if (strlen($content) > self::MAX_BYTES) return self::err('efb_draft_too_large', self::texts(array('draftFailed'))['draftFailed'], 413);
 		$step = isset($s['j']['step']) && is_numeric($s['j']['step']) ? max(1, min(500, (int) $s['j']['step'])) : 1;
 		global $wpdb;
@@ -414,8 +420,12 @@ class Drafts {
 			if (self::is_sealed($sealed)) $wpdb->update($t, array('content' => $sealed), array('id' => (int) $row['id']));
 		}
 		$rows = Privacy::decode_content($plain);
-		return new \WP_REST_Response(array('success' => true, 'rows' => self::clean_rows(is_array($rows) ? $rows : array(), $form), 'step' => (int) $row['step'],
-			'expires_at' => gmdate('c', strtotime($row['expires_at'] . ' UTC')), 'expires_text' => self::expiry_text($row['expires_at'])), 200);
+		$tl = '';
+		foreach (is_array($rows) ? $rows : array() as $k => $x) if (is_array($x) && isset($x['id_']) && $x['id_'] === self::TL_ROW) { $tl = isset($x['value']) && is_string($x['value']) ? $x['value'] : ''; unset($rows[$k]); }
+		$out = array('success' => true, 'rows' => self::clean_rows(is_array($rows) ? array_values($rows) : array(), $form), 'step' => (int) $row['step'],
+			'expires_at' => gmdate('c', strtotime($row['expires_at'] . ' UTC')), 'expires_text' => self::expiry_text($row['expires_at']));
+		if ($tl !== '' && class_exists('\\Emsfb\\Form_Access') && Form_Access::tl_token_time($fid, $tl) !== null) $out['tl_token'] = $tl;
+		return new \WP_REST_Response($out, 200);
 	}
 
 	/* ---- e-mail the link */

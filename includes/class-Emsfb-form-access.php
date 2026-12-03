@@ -376,6 +376,8 @@ class Form_Access {
 			'timeWarn'     => '%s minutes left',
 			'timeWarnS'    => '%s seconds left',
 			'timeIntro'    => 'You have %s minutes to fill this form.',
+			'timeStartFail' => 'The timer could not start. Your answers are still accepted.',
+			'timeRetry'    => 'Try again',
 			'rdCount'      => 'Going to the next page in %s seconds.',
 			'rdGo'         => 'Go now',
 			'kioskReset'   => 'The form starts again in %s seconds.',
@@ -670,16 +672,47 @@ class Form_Access {
 	}
 
 	/**
+	 * Review 2 S25: the signed start token. forms/access/start returns it, the page keeps it (and a saved draft keeps
+	 * it) and sends it with the submit, so a blocked or dropped cookie (a cross-site iframe, a privacy setting, output
+	 * sent before the header) never refuses an honest visitor. "{start}.{nonce}.{HMAC of form, start, nonce}": the
+	 * visitor cannot move the start; like the cookie, a new start only comes from a page that has neither.
+	 */
+	public static function tl_token($fid, $ts, $nonce = null) {
+		$nonce = is_string($nonce) && preg_match('/^[a-f0-9]{16}$/', $nonce) ? $nonce : bin2hex(random_bytes(8));
+		return (int) $ts . '.' . $nonce . '.' . substr(hash_hmac('sha256', 'efb-tl2|' . (int) $fid . '|' . (int) $ts . '|' . $nonce, Rate_Limit::key('tl')), 0, 32);
+	}
+
+	/** The start time a token names, or null (no token, another form, a changed digit). */
+	public static function tl_token_time($fid, $tok) {
+		if (!is_string($tok) || !preg_match('/^(\d{9,11})\.([a-f0-9]{16})\.([a-f0-9]{32})$/', $tok, $m)) return null;
+		return hash_equals(self::tl_token($fid, $m[1], $m[2]), $tok) ? (int) $m[1] : null;
+	}
+
+	/** The token the submit (or the start request) carries: form id => token. */
+	private static $tl_given = array();
+
+	/** Form_Gate / the submit: the start token sent with this request (data.tl_token). */
+	public static function submit_token($fid, $tok) {
+		if ((int) $fid > 0 && is_string($tok) && $tok !== '') self::$tl_given[(int) $fid] = substr($tok, 0, 80);
+	}
+
+	/** Form ids whose answer was taken without a known start (review 2 S25): the entry gets a note for the owner. */
+	private static $tl_unknown = array();
+
+	/**
 	 * The start time of this visitor's timer, null when not started: the one kept in the access session of a locked
-	 * form (R6: dropping the cookie does not drop it), else the signed cookie.
+	 * form (R6: dropping the cookie does not drop it), else the earliest of the signed cookie and the signed token.
 	 */
 	public static function started($fid) {
 		$s = self::session($fid);
 		if (!empty($s['p']) && isset($s['tl']) && is_int($s['tl'])) return $s['tl'];
+		$found = array();
 		$jar = is_array(self::$cookies) ? self::$cookies : $_COOKIE;
 		$v = isset($jar[self::tl_name($fid)]) && is_string($jar[self::tl_name($fid)]) ? $jar[self::tl_name($fid)] : '';
-		if (!preg_match('/^(\d{9,11})\.([a-f0-9]{24})$/', $v, $m)) return null;
-		return hash_equals(self::tl_sign($fid, $m[1]), $m[2]) ? (int) $m[1] : null;
+		if (preg_match('/^(\d{9,11})\.([a-f0-9]{24})$/', $v, $m) && hash_equals(self::tl_sign($fid, $m[1]), $m[2])) $found[] = (int) $m[1];
+		$t = isset(self::$tl_given[(int) $fid]) ? self::tl_token_time($fid, self::$tl_given[(int) $fid]) : null;
+		if ($t !== null) $found[] = $t;
+		return $found ? min($found) : null;
 	}
 
 	/** Unix time the form must be sent by (without the grace), null without a timer. */
@@ -700,15 +733,18 @@ class Form_Access {
 		$c = self::cfg($rows[0]);
 		if ($c['time_limit'] <= 0) return new \WP_REST_Response(array('ok' => true, 'ends_at' => null), 200);
 		if (self::locked($rows[0], $fid)) return new \WP_REST_Response(array('ok' => false, 'code' => 'efb_access_required'), 403);
+		// S25: the page's token (a reload without the cookie, a resumed draft) keeps the start it names.
+		if (isset($j['tl']) && is_string($j['tl'])) self::submit_token($fid, $j['tl']);
 		$t = self::started($fid);
 		$now = Form_Gate::now();
 		if ($t === null) {
 			$t = $now;
-			self::tl_set($fid, $t, $t + ($c['time_limit'] + self::TIME_GRACE) * 60 + 86400);
 			$s = self::session($fid);
 			if (!empty($s['p'])) { $s['tl'] = $t; self::session_put($fid, $s); }
 		}
-		return new \WP_REST_Response(array('ok' => true, 'started' => $t, 'ends_at' => $t + $c['time_limit'] * 60, 'now' => $now, 'mode' => $c['time_mode']), 200);
+		self::tl_set($fid, $t, $t + ($c['time_limit'] + self::TIME_GRACE) * 60 + 86400);
+		$given = isset(self::$tl_given[$fid]) && self::tl_token_time($fid, self::$tl_given[$fid]) === $t ? self::$tl_given[$fid] : self::tl_token($fid, $t);
+		return new \WP_REST_Response(array('ok' => true, 'started' => $t, 'ends_at' => $t + $c['time_limit'] * 60, 'now' => $now, 'mode' => $c['time_mode'], 'tl' => $given), 200);
 	}
 
 	private static function tl_set($fid, $t, $expires) {
@@ -740,12 +776,12 @@ class Form_Access {
 		$c = self::cfg($s0);
 		if ($c['time_limit'] > 0) {
 			$t = self::started($fid);
-			// R6: a timed form needs its start; a submit without one (the cookie dropped) is refused, not let through.
+			// Review 2 S25 (replaces R6's refusal): no cookie and no token (an older or cached page, start never reached
+			// the server) never loses the visitor's answers: they are taken, and the entry tells the owner the time
+			// could not be checked (after_insert adds the note).
 			if ($t === null) {
-				/* translators: F11 phase 2: a timed form was sent, but this browser has no record of its start (the cookie was blocked or removed) */
-				return new \WP_Error('efb_time_none', function_exists('__') ? __('We could not find when you started this timed form. Please reload the page to start it again.', 'easy-form-builder') : 'We could not find when you started this timed form. Please reload the page to start it again.', array('status' => 403, 'state' => 'time_none'));
-			}
-			if (Form_Gate::now() > $t + ($c['time_limit'] + self::TIME_GRACE) * 60) {
+				self::$tl_unknown[$fid] = true;
+			} elseif (Form_Gate::now() > $t + ($c['time_limit'] + self::TIME_GRACE) * 60) {
 				return new \WP_Error('efb_time_up', self::texts(array('timeUpM'))['timeUpM'], array('status' => 403, 'state' => 'time_up'));
 			}
 		}
@@ -815,9 +851,27 @@ class Form_Access {
 		return $items;
 	}
 
-	/** After the entry is stored: the timer ends (a new answer starts a new one). */
-	public static function after_insert($fid) {
+	/**
+	 * After the entry is stored: the timer ends (a new answer starts a new one). Review 2 S25: an answer taken without
+	 * a known start gets a note on the entry (the entries viewer shows it), and a line in the trace.
+	 */
+	public static function after_insert($fid, $msg_id = 0) {
+		$fid = (int) $fid;
+		if (!empty(self::$tl_unknown[$fid])) {
+			unset(self::$tl_unknown[$fid]);
+			if ((int) $msg_id > 0) self::note_time_unknown((int) $msg_id);
+		}
+		unset(self::$tl_given[$fid]);
 		if (self::started($fid) !== null) self::tl_clear($fid);
+	}
+
+	/** The owner's note on an entry whose time could not be checked (a system note: no author). */
+	private static function note_time_unknown($msg_id) {
+		global $wpdb;
+		/* translators: review 2 S25: a note the entries viewer shows on an answer of a timed form sent from a page that had no record of the timer's start */
+		$m = function_exists('__') ? __('Start time unknown: this answer of a timed form came from a page that had no record of when the visitor started (for example an older or cached page, or the timer could not start), so its time limit was not checked. The answers were kept.', 'easy-form-builder') : 'Start time unknown: the time limit was not checked.';
+		if (!is_object($wpdb) || !class_exists('\\Emsfb\\Entries') || !defined('\\Emsfb\\Entries::NOTES')) return;
+		$wpdb->insert($wpdb->prefix . Entries::NOTES, array('msg_id' => (int) $msg_id, 'user_id' => 0, 'note' => $m, 'date' => function_exists('wp_date') ? wp_date('Y-m-d H:i:s') : gmdate('Y-m-d H:i:s')));
 	}
 
 	/* ------------------------------------------------------------ endings */
@@ -879,7 +933,7 @@ class Form_Access {
 		$v = function ($p) use ($d) { return (defined('EMSFB_PLUGIN_VERSION') ? EMSFB_PLUGIN_VERSION : '1') . '.' . (int) @filemtime($d . $p); };
 		wp_enqueue_style('efb-form-access', EMSFB_PLUGIN_URL . 'public/assets/css/form-access-efb.css', array(), $v('public/assets/css/form-access-efb.css'));
 		wp_enqueue_script('efb-access-js', EMSFB_PLUGIN_URL . 'public/assets/js/form-access-efb.js', array(), $v('public/assets/js/form-access-efb.js'), true);
-		$keys = array('accChecking', 'accNetErr', 'accWelcome', 'accLeave', 'landStart', 'timeLeftL', 'timeUpM', 'timeUpSend', 'timeWarn', 'timeWarnS', 'timeIntro', 'rdCount', 'rdGo', 'kioskReset', 'kioskIdle', 'kioskStay', 'kioskNew');
+		$keys = array('accChecking', 'accNetErr', 'accWelcome', 'accLeave', 'landStart', 'timeLeftL', 'timeUpM', 'timeUpSend', 'timeWarn', 'timeWarnS', 'timeIntro', 'timeStartFail', 'timeRetry', 'rdCount', 'rdGo', 'kioskReset', 'kioskIdle', 'kioskStay', 'kioskNew');
 		wp_localize_script('efb-access-js', 'efb_access_var', array(
 			'rest' => function_exists('rest_url') ? rest_url('Emsfb/v1/forms/access/') : '/wp-json/Emsfb/v1/forms/access/',
 			'text' => self::texts($keys),

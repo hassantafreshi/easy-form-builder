@@ -4,7 +4,8 @@
  * over HTTP as a browser. BUGS-FOUND "P2 review".
  *
  *  R7   ?efb_pay=1 / ?Authority=… on the page of a password-locked form: the lock screen, not the form, never cached.
- *  R6   a timed form sent without its start (no timer cookie) is refused with efb_time_none; with it, stored.
+ *  R6   (review 2 S25) a timed form sent without its start is stored with an owner's note "Start time unknown"; the
+ *       signed token of forms/access/start, sent with the submit, works without any cookie.
  *  R18  a planted access session id is not kept by the unlock (Set-Cookie carries a new one).
  *  R11  "Duplicate" of a password-locked form: the copy opens with the same password.
  *  R12  a guest's sealed draft is found by WordPress' privacy exporter / eraser and by the customer portal's lookup.
@@ -69,12 +70,40 @@ t('R11: a visitor opens the copy with the same password (not "not available")', 
 $T = $H->ctl('f11-form', 'P2R timed', 'time_limit=5&time_mode=block');
 $H->fresh_jar();
 $rows = array(array('id_' => $T['email'], 'name' => 'Email', 'type' => 'email', 'value' => 'timed.r6@example.test'));
+$wpe = function ($php) use ($H) { $parts = array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval', $php, '--path=' . $H->site, '--allow-root')); return trim((string) shell_exec(implode(' ', array_map('escapeshellarg', $parts)) . ' 2>/dev/null')); };
+$last_note = function ($fid) use ($wpe) { return $wpe('global $wpdb; $m = (int) $wpdb->get_var($wpdb->prepare("SELECT MAX(msg_id) FROM {$wpdb->prefix}emsfb_msg_ WHERE form_id = %d", ' . (int) $fid . ')); echo (string) $wpdb->get_var($wpdb->prepare("SELECT note FROM {$wpdb->prefix}emsfb_msg_notes_ WHERE msg_id = %d ORDER BY note_id DESC LIMIT 1", $m));'); };
 $a = EfbF11Http::answer($H->submit($T['form_id'], $rows));
-t('R6: a timed form sent with no timer cookie is refused: efb_time_none, with "reload the page"', array(!empty($a['success']), (bool) preg_match('/reload the page/i', json_encode($a))), array(false, true));
+t('S25: a timed form sent with no start known (no cookie, no token: an older page) is stored, never refused', !empty($a['success']), true);
+t('S25: the entry carries a note for the owner: start time unknown', (bool) preg_match('/^Start time unknown/', $last_note($T['form_id'])), true);
 $s = $api('forms/access/start', array('form_id' => $T['form_id']));
-t('R6: forms/access/start records the start (signed cookie)', array($s['json']['ok'] ?? null, (bool) preg_match('/^set-cookie:\s*efb_tl_' . $T['form_id'] . '=/im', $s['headers'])), array(true, true));
+$tok = (string) ($s['json']['tl'] ?? '');
+t('R6/S25: forms/access/start records the start (signed cookie) and answers the signed token', array($s['json']['ok'] ?? null, (bool) preg_match('/^set-cookie:\s*efb_tl_' . $T['form_id'] . '=/im', $s['headers']), (bool) preg_match('/^\d{9,11}\.[a-f0-9]{16}\.[a-f0-9]{32}$/', $tok)), array(true, true, true));
 $a = EfbF11Http::answer($H->submit($T['form_id'], $rows));
 t('R6: with its start, the answer is stored', !empty($a['success']), true);
+$H->fresh_jar();   // the cookie is blocked (a cross-site iframe): only the page's token is left
+$s = $api('forms/access/start', array('form_id' => $T['form_id']));
+$tok = (string) ($s['json']['tl'] ?? '');
+$H->fresh_jar();
+$r2 = $api('forms/access/start', array('form_id' => $T['form_id'], 'tl' => $tok));
+t('S25: a reload without the cookie keeps the token\'s start', array($r2['json']['started'] ?? null, $r2['json']['tl'] ?? null), array($s['json']['started'] ?? 0, $tok));
+$H->fresh_jar();
+$a = EfbF11Http::answer($H->submit($T['form_id'], $rows, array('tl_token' => $tok)));
+t('S25: the submit with the token and no cookie is stored, with no "start time unknown" note', array(!empty($a['success']), $last_note($T['form_id'])), array(true, ''));
+
+// S25: a saved draft keeps the start token (a resumed timed form keeps its start, on another device too).
+$TD = $H->ctl('f11-form', 'P2R timed draft', 'time_limit=5&time_mode=block&draft_on=1&draft_days=30', '2');
+$H->fresh_jar();
+$s = $api('forms/access/start', array('form_id' => $TD['form_id']));
+$tok = (string) ($s['json']['tl'] ?? '');
+$prep = $H->prepare($TD['form_id']);
+$p = (array) $prep['json'];
+$sv = $H->http('POST', '/wp-json/Emsfb/v1/forms/draft/save', array('form_id' => $TD['form_id'], 'runtime_token' => $p['runtime_token'] ?? '', 'rows' => array(array('id_' => $TD['email'], 'name' => 'Email', 'type' => 'email', 'value' => 'tl.draft@example.test')), 'step' => 1, 'url' => $H->base . '/p2r/', 'tl' => $tok), array('X-WP-Nonce' => $p['nonce'] ?? '', 'sid' => $p['sid'] ?? '', 'X-Forwarded-For' => $RUN_IP));
+$rt = (string) ($sv['json']['resume_token'] ?? '');
+$H->fresh_jar();
+$prep = $H->prepare($TD['form_id']);
+$p = (array) $prep['json'];
+$ld = $H->http('POST', '/wp-json/Emsfb/v1/forms/draft/load', array('form_id' => $TD['form_id'], 'resume_token' => $rt), array('X-WP-Nonce' => $p['nonce'] ?? '', 'sid' => $p['sid'] ?? '', 'X-Forwarded-For' => $RUN_IP));
+t('S25: the draft gives back the start token; the answers come back without it', array($ld['json']['tl_token'] ?? null, count((array) ($ld['json']['rows'] ?? array())), strpos(json_encode($ld['json']['rows'] ?? array()), 'efb_tl')), array($tok, 1, false));
 
 /* ------------------------------------------------------------ R12 */
 $D = $H->ctl('f11-form', 'P2R drafts', 'draft_on=1&draft_days=30', '2');

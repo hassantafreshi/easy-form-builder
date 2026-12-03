@@ -3181,6 +3181,8 @@ async function efb_fetch_public_request_efb(url, options, operation, sid, fid) {
     if (efb_vis_view_efb(form_id)) data.vis_view = 'public'; // F10-D
     // F11-E: the saved answers this submission completes (emptied on the server once it is stored).
     try { const dt = sessionStorage.getItem('efb_draft_' + Number(form_id)); if (dt && /^[a-f0-9]{64}$/.test(dt)) data.draft_token = dt; } catch (e) {}
+    // Review 2 S25: a timed form's signed start token (form-access-efb.js), so no cookie is needed.
+    if (window.EFBAccess && typeof window.EFBAccess.tlToken === 'function') { const tl = window.EFBAccess.tlToken(Number(form_id)); if (tl) data.tl_token = tl; }
     // F12: a reCAPTCHA v3 form asks Google for a fresh token right before sending (it lives two minutes); none in 10 s:
     // not sent, the visitor reads the CAPTCHA message. "valid" is out of the request's fingerprint, so a retry is no 409.
     if (window.EFBCaptcha && typeof window.EFBCaptcha.beforeSend === 'function') {
@@ -3267,7 +3269,7 @@ async function efb_fetch_public_request_efb(url, options, operation, sid, fid) {
       throw unreadable;
     }
 	if (window.EFBRuntime && responseData?.data?.success === true) window.EFBRuntime.complete(Number(form_id)||0,'form');
-    if (responseData?.data?.success === true) { try { sessionStorage.removeItem('efb_draft_' + Number(form_id)); } catch (e) {} if (typeof efb_partial_stop_efb === 'function') efb_partial_stop_efb(form_id); }
+    if (responseData?.data?.success === true) { try { sessionStorage.removeItem('efb_draft_' + Number(form_id)); } catch (e) {} if (typeof efb_partial_stop_efb === 'function') efb_partial_stop_efb(form_id); if (window.EFBAccess && typeof window.EFBAccess.tlDone === 'function') window.EFBAccess.tlDone(form_id); }
 
     await response_fill_form_efb(responseData, form_id);
     if (localStorage.getItem('sendback')) localStorage.removeItem('sendback');
@@ -6025,7 +6027,7 @@ async function efb_draft_save_efb(fid, btn) {
   try {
     let token = '';
     try { token = sessionStorage.getItem('efb_draft_' + fid) || ''; } catch (e) {}
-    const res = await efb_f11_post_efb('forms/draft/save', fid, { rows: efb_draft_rows_efb(fid), step: efb_f11_step_efb(fid), resume_token: token, url: efb_f11_page_url_efb() });
+    const res = await efb_f11_post_efb('forms/draft/save', fid, { rows: efb_draft_rows_efb(fid), step: efb_f11_step_efb(fid), resume_token: token, url: efb_f11_page_url_efb(), tl: window.EFBAccess && window.EFBAccess.tlToken ? window.EFBAccess.tlToken(fid) : '' });
     try { if (res.resume_token) sessionStorage.setItem('efb_draft_' + fid, res.resume_token); } catch (e) {}
     efb_draft_status_efb(fid, '', '');
     efb_draft_dialog_efb(fid, res);
@@ -6147,6 +6149,7 @@ async function efb_draft_resume_efb() {
     } catch (e) { res = null; }
     if (!res || !res.success) { efb_draft_banner_efb(fid, efb_f11_text_efb('draftInvalid', 'This link has expired or is not valid.'), 'error', false); continue; }
     try { sessionStorage.setItem('efb_draft_' + fid, token); } catch (e) {}
+    if (res.tl_token && window.EFBAccess && typeof window.EFBAccess.setToken === 'function') window.EFBAccess.setToken(fid, res.tl_token, true); // S25: the draft's start
     const rows = (res.rows || []).map((r) => Object.assign({}, r, { form_id: fid }));
     await efb_apply_saved_rows_efb(fid, rows);
     // To the saved step: Next as the visitor would press it (every step is checked).

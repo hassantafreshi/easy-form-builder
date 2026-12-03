@@ -186,15 +186,61 @@
 
   /* ------------------------------------------------------------------ time limit */
   function mmss(s) { s = Math.max(0, Math.floor(s)); return digits(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); }
+  /*
+   * Review 2 S25: the signed start token of forms/access/start, kept in the page (and, outside kiosk mode, in this tab's
+   * sessionStorage, so a reload keeps the same start without the cookie) and sent with the submit (core-efb.js) and
+   * the draft. No cookie is needed, so a blocked cookie never refuses an honest visitor.
+   */
+  const tls = {};
+  const TL_RE = /^\d{9,11}\.[a-f0-9]{16}\.[a-f0-9]{32}$/;
+  function tlToken(fid) {
+    fid = Number(fid);
+    if (tls[fid]) return tls[fid];
+    try { const v = root.EFB_NO_LOCAL_SAVE ? '' : (root.sessionStorage.getItem('efb_tl_' + fid) || ''); if (TL_RE.test(v)) return (tls[fid] = v); } catch (e) { /* storage blocked */ }
+    return '';
+  }
+  function setToken(fid, tok, sync) {
+    fid = Number(fid);
+    if (typeof tok !== 'string' || !TL_RE.test(tok)) return;
+    tls[fid] = tok;
+    try { if (!root.EFB_NO_LOCAL_SAVE) root.sessionStorage.setItem('efb_tl_' + fid, tok); } catch (e) { /* storage blocked: the page keeps it */ }
+    // A resumed draft names an earlier start: the running timer follows it.
+    if (sync && timers[fid]) timers[fid].sync();
+  }
+  /** After the answer was stored: the next answer starts its own timer. */
+  function tlDone(fid) {
+    fid = Number(fid);
+    delete tls[fid];
+    try { root.sessionStorage.removeItem('efb_tl_' + fid); } catch (e) { /* nothing kept */ }
+  }
+  const timers = {};
+  /** start failed: a quiet card above the form with "Try again" (the answers are accepted anyway). */
+  function startFailed(f, body) {
+    if (document.getElementById('efb-timer-' + f.id)) return;
+    const box = document.createElement('div');
+    box.className = 'efb efb-timer efb-timer-fail d-flex flex-wrap align-items-center justify-content-center gap-2 my-2 p-2';
+    box.id = 'efb-timer-' + f.id;
+    box.setAttribute('role', 'status');
+    box.innerHTML = '<i class="efb bi-stopwatch" aria-hidden="true"></i><span class="efb" dir="auto"></span><button type="button" class="efb btn btn-sm btn-outline-secondary efb-timer-retry"></button>';
+    box.querySelector('span').textContent = T('timeStartFail', 'The timer could not start. Your answers are still accepted.');
+    const b = box.querySelector('button');
+    b.textContent = T('timeRetry', 'Try again');
+    b.addEventListener('click', () => { box.remove(); timer(f); });
+    body.parentNode.insertBefore(box, body);
+  }
   async function timer(f) {
     const body = document.getElementById('body_efb_' + f.id);
     if (!body || document.getElementById('efb-timer-' + f.id)) return;
     let res;
-    try { res = await post('start', { form_id: f.id }); } catch (e) { return; }
+    try { res = await post('start', { form_id: f.id, tl: tlToken(f.id) }); } catch (e) { res = null; }
     const d = res && res.data;
-    if (!d || !d.ok || !d.ends_at) return;
+    if (!d || !d.ok || !d.ends_at) { if (!(res && res.status === 403 && d && d.code === 'efb_access_required')) startFailed(f, body); return; }
+    if (d.tl) setToken(f.id, d.tl, false);
     const skew = Date.now() / 1000 - Number(d.now || Date.now() / 1000);
-    const ends = Number(d.ends_at) + skew;
+    let ends = Number(d.ends_at) + skew;
+    timers[f.id] = { sync: async () => {
+      try { const r2 = await post('start', { form_id: f.id, tl: tlToken(f.id) }); const d2 = r2 && r2.data; if (d2 && d2.ok && d2.ends_at) { ends = Number(d2.ends_at) + Date.now() / 1000 - Number(d2.now || Date.now() / 1000); if (d2.tl) setToken(f.id, d2.tl, false); tick(); } } catch (e) { /* the shown time stays */ }
+    } };
     const box = document.createElement('div');
     box.className = 'efb efb-timer d-flex align-items-center justify-content-center gap-2 my-2 p-2';
     box.id = 'efb-timer-' + f.id;
@@ -347,7 +393,7 @@
       else if (Number(r.time_limit) > 0) whenRendered(f.id, () => timer(f));
     });
   }
-  const api = { boot, redirectCountdown, redirectTick, digits, _mmss: mmss };
+  const api = { boot, redirectCountdown, redirectTick, digits, tlToken, setToken, tlDone, _mmss: mmss };
   root.EFBAccess = api;
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
