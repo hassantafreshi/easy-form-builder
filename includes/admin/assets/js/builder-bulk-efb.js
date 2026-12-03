@@ -203,6 +203,8 @@
     var lr = list[0] && Array.isArray(list[0].logic_rules) ? list[0].logic_rules : [];
     lr.forEach(function (rule) {
       var j; try { j = JSON.stringify(rule); } catch (e) { return; }
+      // A rule that shows, hides or jumps to a step belongs to the form it was made in.
+      if (Array.isArray(rule && rule.actions) && rule.actions.some(function (a) { return a && /_step$/.test(String(a.type)); })) return;
       var found = (j.match(/"[a-z0-9]{6,12}"/g) || []).map(function (s) { return s.slice(1, -1); }).filter(function (s) { return idOf(list, s) || list.some(function (x) { return x && x.id_ === s; }); });
       if (found.length && found.every(function (s) { return keep[s]; })) rules.push(clone(rule));
     });
@@ -479,6 +481,7 @@
     paintSel(); announceCount();
   }
 
+  var lastTap = 0;
   function onPick(e) {
     if (!builderOn()) return;
     var s = sectionOf(e.target);
@@ -489,7 +492,10 @@
     e.preventDefault();
     e.stopPropagation();
     if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-    if (e.type !== 'click') return; // touchend in select mode: the click that follows does the work
+    // A tap in select mode: the touchend does the work (its preventDefault() stops the click that would follow; a
+    // click that still comes right after is the same tap).
+    if (e.type === 'touchend') lastTap = Date.now();
+    else if (Date.now() - lastTap < 700) return;
     seedFromActive();
     if (typeof W.sideMenuEfb === 'function' && document.querySelector('#sideBoxEfb.show')) { try { W.sideMenuEfb(0); } catch (x) { /* closed */ } }
     if (typeof W.deactive_element_efb === 'function') { try { W.deactive_element_efb(); } catch (x) { /* nothing selected */ } }
@@ -722,7 +728,21 @@
     if (dz && typeof MutationObserver !== 'undefined') { obs = new MutationObserver(repaint); obs.observe(dz, { childList: true, subtree: false }); }
   }
   document.addEventListener('click', onPick, true);
-  document.addEventListener('touchend', function (e) { if (selectMode) onPick(e); }, true);
+  // A tap selects; a finger that moved (a scroll) does not.
+  var touchAt = null;
+  document.addEventListener('touchstart', function (e) {
+    var t = e.touches && e.touches[0];
+    touchAt = t ? { x: t.clientX, y: t.clientY } : null;
+    // In select mode a field is not dragged: the canvas's touch-to-mouse bridge (jquery-dd-efb.js) would start a sort
+    // that never gets its mouseup, because the tap ends here.
+    if (selectMode && builderOn() && sectionOf(e.target) && !(e.target.closest && e.target.closest('.btn-edit-holder, .efb-cmp-acts'))) e.stopPropagation();
+  }, { capture: true, passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (!selectMode) return;
+    var t = e.changedTouches && e.changedTouches[0];
+    if (touchAt && t && (Math.abs(t.clientX - touchAt.x) > 10 || Math.abs(t.clientY - touchAt.y) > 10)) return;
+    onPick(e);
+  }, true);
   W.addEventListener('keydown', onKey, true);
   document.addEventListener('efb:canvas-rendered', repaint);
   document.addEventListener('efb:form-changed', function (e) { if (e.detail && e.detail.source !== 'bulk') repaint(); });

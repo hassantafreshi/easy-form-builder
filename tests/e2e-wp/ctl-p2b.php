@@ -4,12 +4,11 @@
  *
  *   wp eval-file tests/e2e-wp/ctl-p2b.php <command> [args]
  *
- *   fav-on               Pro, the add-on AdnFAV (My fields) on
+ *   fav-on               Pro (with a placeholder activation code for this host), the add-on AdnFAV (My fields) on
  *   fav-off              AdnFAV off (the add-on's files stay)
  *   fav-items            what My fields holds (the option emsfb_favorite_fields)
  *   fav-clear            empties My fields
  *   fav-clean <json>     Favorite_Fields_Efb::clean() of {"rows":[...],"rules":[...]} (what a save would keep)
- *   revs <fid>           the versions of a form: id, source, note
  *   setting <key> [json] read (or write, through set_setting_Emsfb) one site setting
  *
  * Every command prints one JSON document on its last line. Local test site only.
@@ -33,14 +32,17 @@ switch ( $p2b_cmd ) {
 	case 'fav-on':
 	case 'fav-off':
 		$on = 'fav-on' === $p2b_cmd ? 1 : 0;
-		$s  = get_setting_Emsfb( 'decoded' );
+		// Pro needs an activation code for this host (is_efb_pro() drops a Pro plan without one); a test placeholder.
+		$code = md5( (string) wp_parse_url( get_option( 'siteurl' ), PHP_URL_HOST ) ) . '@E2EP2BPLACEHOLDER';
+		$s    = get_setting_Emsfb( 'decoded' );
 		if ( is_object( $s ) ) {
-			if ( $on ) $s->package_type = 1;
+			if ( $on ) { $s->package_type = 1; $s->activeCode = $code; }
 			$s->AdnFAV = $on;
 			\efbFunction::set_setting_Emsfb( $s );
 		}
 		if ( $on ) {
 			update_option( 'emsfb_pro', 1 );
+			update_option( 'emsfb_pro_activeCode', $code );
 			update_option( 'emsfb_addon_AdnFAV', 1 );
 		} else {
 			delete_option( 'emsfb_addon_AdnFAV' );
@@ -67,16 +69,6 @@ switch ( $p2b_cmd ) {
 		$in = is_array( $in ) ? $in : array();
 		$r  = \Emsfb\Favorite_Fields_Efb::clean( isset( $in['rows'] ) && is_array( $in['rows'] ) ? $in['rows'] : array(), isset( $in['rules'] ) && is_array( $in['rules'] ) ? $in['rules'] : array() );
 		efb_p2b_out( is_array( $r ) ? array( 'rows' => $r[0], 'rules' => $r[1] ) : array( 'error' => $r ) );
-		break;
-
-	case 'revs':
-		global $wpdb;
-		$fid = isset( $p2b_rest[0] ) ? (int) $p2b_rest[0] : 0;
-		$t   = $wpdb->prefix . 'emsfb_form_revisions';
-		$cols = $wpdb->get_col( "SHOW COLUMNS FROM `$t`" ); // phpcs:ignore WordPress.DB
-		$want = array_values( array_intersect( array( 'id', 'rev_id', 'form_id', 'source', 'note', 'created_at' ), (array) $cols ) );
-		$rows = $want ? $wpdb->get_results( $wpdb->prepare( 'SELECT `' . implode( '`,`', $want ) . "` FROM `$t` WHERE form_id = %d ORDER BY 1 DESC LIMIT 20", $fid ), ARRAY_A ) : array(); // phpcs:ignore WordPress.DB
-		efb_p2b_out( array( 'cols' => $cols, 'rows' => $rows ) );
 		break;
 
 	case 'setting':

@@ -2237,6 +2237,8 @@ require('./scenario-p2-fixw1.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, open
 /* Phase 2, batch P2-VERIFY-ADDR: F02 CAPTCHA before a code, verified column, signed-in exemption; F17 my location,
  * same as previous address, {name:}: tests/e2e-wp/scenario-p2-verify-addr.js. */
 require('./scenario-p2-verify-addr.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm, addTile, closePanel, openField });
+// Phase 2, P2-BUILDER: several fields at once, the version note, the compact view, My fields (tests/e2e-wp/scenario-p2-builder.js).
+require('./scenario-p2-builder.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, builderReady, canvasDrawn });
 
 /* ---------------------------------------------------------------------------------------------
  * main

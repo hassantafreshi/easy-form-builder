@@ -103,7 +103,7 @@ t('textarea, select, contenteditable, role=textbox are', [P.isTextTarget(elOf('T
 t('a div, a button, null are not', [P.isTextTarget(elOf('DIV')), P.isTextTarget(elOf('BUTTON')), P.isTextTarget(null)], [false, false, false]);
 
 /* ---- the help table */
-t('the help lists every action with its phrase', P.shortcutRows(false).map((r) => r[1]), ['scSave', 'scUndo', 'scRedo', 'scSearch', 'scDelete', 'scDuplicate', 'scMove', 'scClose', 'scPreview', 'scHelp']);
+t('the help lists every action with its phrase', P.shortcutRows(false).map((r) => r[1]), ['scSave', 'scUndo', 'scRedo', 'scSearch', 'scDelete', 'scDuplicate', 'scMove', 'scClose', 'scPreview', 'scHelp', 'scMultiSel', 'scSelAll']);
 t('macOS shows ⌘ instead of Ctrl', P.shortcutRows(true)[0][3][0][0], '⌘');
 
 console.log('\n========================================');

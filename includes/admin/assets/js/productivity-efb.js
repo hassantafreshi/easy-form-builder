@@ -130,6 +130,7 @@
   /** The help dialog's rows: action, phrase key, English, keys. mac: ⌘ instead of Ctrl. */
   function shortcutRows(mac) {
     var c = mac ? '⌘' : 'Ctrl';
+    var click = (typeof window !== 'undefined' && window.efb_var && window.efb_var.text && window.efb_var.text.scClick) || 'Click';
     return [
       ['save', 'scSave', 'Save', [[c, 'S']]],
       ['undo', 'scUndo', 'Undo', [[c, 'Z']]],
@@ -141,6 +142,9 @@
       ['close', 'scClose', 'Close panel', [['Esc']]],
       ['preview', 'scPreview', 'Preview', [['Alt', 'P']]],
       ['help', 'scHelp', 'Show shortcuts', [['?']]],
+      // F15 phase 2 (builder-bulk-efb.js): several fields at once. "Click" is a phrase (scClick) when the page has it.
+      ['multisel', 'scMultiSel', 'Select several fields', [['Shift', click], [c, click], ['Shift', 'Space']]],
+      ['selall', 'scSelAll', 'Select every field of the step', [[c, 'A']]],
     ];
   }
 

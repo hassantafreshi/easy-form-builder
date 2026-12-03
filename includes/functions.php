@@ -6834,6 +6834,8 @@ class efbFunction {
 			"scMultiSel" => $state && isset($ac->text->scMultiSel) ? $ac->text->scMultiSel : esc_html__('Select several fields','easy-form-builder'),
 			/* translators: F15 phase 2: keyboard shortcuts dialog */
 			"scSelAll" => $state && isset($ac->text->scSelAll) ? $ac->text->scSelAll : esc_html__('Select every field of the step','easy-form-builder'),
+			/* translators: the mouse click in a keyboard shortcut ("Shift + Click") */
+			"scClick" => $state && isset($ac->text->scClick) ? $ac->text->scClick : esc_html__('Click','easy-form-builder'),
 			/* translators: F15: versions dialog badge of the newest version */
 			"revCurrent" => $state && isset($ac->text->revCurrent) ? $ac->text->revCurrent : esc_html__('Current','easy-form-builder'),
 			/* translators: F15: versions dialog; %1$s and %2$s are numbers */
