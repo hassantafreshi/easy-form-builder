@@ -6,7 +6,8 @@
  *  - lookup key: HMAC with the pepper (another pepper, another key; the identifier is not in it);
  *  - passwords: plain, sha256 and bcrypt columns; constant-time compares; nothing of the password kept in clear;
  *  - the second factor (date of birth, last 4 digits, a column, a password);
- *  - expiry (end of day in the site's zone; a cell that is not a date counts as ended);
+ *  - expiry (end of day in the site's zone; a cell that is not a date counts as ended; R20: day or month first,
+ *    Unix times);
  *  - CSV (comma, semicolon, tab, quotes, BOM, CRLF, duplicate and empty headers, encoding);
  *  - the cache record of a row for every mode (only the mapped cells are kept);
  *  - the webhook answer (2xx JSON with allow only) and its signature; the masked identifier of the log.
@@ -80,6 +81,12 @@ $x = M::expiry('2026-12-31', $tz);
 t('expiry: a day ends at 23:59:59 in the site zone', gmdate('Y-m-d H:i:s', $x), '2026-12-31 20:29:59');
 t('expiry: with a time', gmdate('Y-m-d H:i', M::expiry('۲۰۲۶/۰۱/۰۲ 08:30', $tz)), '2026-01-02 05:00');
 t('expiry: empty → 0 (never), not a date → -1', array(M::expiry('', $tz), M::expiry('soon', $tz), M::expiry('2026-02-30', $tz)), array(0, -1, -1));
+// P2 review R20: day or month first, Unix times.
+t('R20 expiry: 31/12/2026 and 12/31/2026 are the same day (the part above 12 is the day)', array(M::expiry('31/12/2026', $tz), M::expiry('12/31/2026', $tz)), array($x, $x));
+t('R20 expiry: 03/02/2026 is 3 February by default, 2 March with month first; a time is kept', array(gmdate('m-d', M::expiry('03/02/2026', $tz)), gmdate('m-d', M::expiry('03/02/2026', $tz, 'mdy')), gmdate('Y-m-d H:i', M::expiry('12/31/2026 18:00', $tz))), array('02-03', '03-02', '2026-12-31 14:30'));
+t('R20 expiry: a Unix time in seconds or milliseconds (a webhook)', array(M::expiry('1798675200', $tz), M::expiry('1798675200000', $tz)), array(1798675200, 1798675200));
+t('R20 expiry: still -1 for what is not a date (13/13/2026)', M::expiry('13/13/2026', $tz), -1);
+t('R20 dob: 12/31/2001 (month first, clear), 31/12/2001; 02/03/2001 by the order', array(M::dob('12/31/2001'), M::dob('31/12/2001'), M::dob('02/03/2001'), M::dob('02/03/2001', 'mdy')), array('2001-12-31', '2001-12-31', '2001-03-02', '2001-02-03'));
 t('expired(): past, future, never, not a date', array(M::expired($x, $x + 1), M::expired($x, $x - 1), M::expired(0, PHP_INT_MAX), M::expired(-1, 0)), array(true, false, false, true));
 
 /* CSV */

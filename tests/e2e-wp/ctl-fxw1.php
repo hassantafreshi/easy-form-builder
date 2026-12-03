@@ -16,6 +16,10 @@
  *   secret <form_id>         whether the form's password secret option exists (R11)
  *   drafts-find <email>      R12: the drafts WordPress' privacy tools find for an address (id, sealed, rows) and the
  *                            customer portal's (Drafts::of_identity) for the same address
+ *   acc-age <fid> <cookie> <seconds>   R14: the one-time code waiting in that access session (and its challenge row,
+ *                            when one was sent) becomes <seconds> older
+ *   vrf-sids <fid>           R21: the send sessions (sid) of the access list's code challenges of the form
+ *   acl-time <fid> <json> [n]   R19: milliseconds of the wizard's test lookup (no counter) for that input, n runs
  */
 if (!defined('ABSPATH')) {
 	fwrite(STDERR, "Run through WP-CLI\n");
@@ -150,6 +154,36 @@ switch ($fx_cmd) {
 		$h = \Emsfb\Owner_Index::hash('e', $em);
 		$portal = array_map(function ($d) { return (int) $d['id']; }, \Emsfb\Drafts::of_identity(array(array('k' => 'e', 'h' => $h))));
 		fx_out(array('find' => $found, 'portal' => $portal));
+		break;
+
+	case 'acc-age':
+		$fid = (int) ($fx_rest[0] ?? 0);
+		$sec = (int) ($fx_rest[2] ?? 3600);
+		$key = 'efb_acc_' . substr(hash('sha256', 'efb-acc|' . (string) ($fx_rest[1] ?? '')), 0, 40);
+		$s = get_transient($key);
+		$q = is_array($s) && isset($s['q']['acl']) ? $s['q']['acl'] : null;
+		if (!$q) fx_out(array('error' => 'no pending code'));
+		if (!empty($q['exp'])) $s['q']['acl']['exp'] = (int) $q['exp'] - $sec;
+		set_transient($key, $s, 3600);
+		$n = 0;
+		if (!empty($q['cid'])) $n = (int) $wpdb->query($wpdb->prepare('UPDATE `' . \Emsfb\Verification::table() . '` SET expires_at = %s WHERE challenge_id = %s', gmdate('Y-m-d H:i:s', time() - $sec), (string) $q['cid'])); // phpcs:ignore
+		fx_out(array('aged' => true, 'challenge' => $n, 'cid' => $q['cid'] !== ''));
+		break;
+
+	case 'vrf-sids':
+		$fid = (int) ($fx_rest[0] ?? 0);
+		fx_out(array('sids' => $wpdb->get_col($wpdb->prepare('SELECT sid FROM `' . \Emsfb\Verification::table() . "` WHERE fid = %d AND field_id = 'acl' ORDER BY created_at", $fid)))); // phpcs:ignore
+		break;
+
+	case 'acl-time':
+		$fid = (int) ($fx_rest[0] ?? 0);
+		$in = json_decode((string) ($fx_rest[1] ?? '{}'), true);
+		$n = max(1, (int) ($fx_rest[2] ?? 3));
+		$ms = array();
+		$found = null;
+		for ($i = 0; $i < $n; $i++) { $t = microtime(true); $r = \Emsfb\Acl_Provider::test_row($fid, is_array($in) ? $in : array()); $ms[] = (microtime(true) - $t) * 1000; $found = !empty($r['found']); }
+		sort($ms);
+		fx_out(array('median_ms' => round($ms[(int) floor(count($ms) / 2)], 2), 'found' => $found));
 		break;
 
 	default:
