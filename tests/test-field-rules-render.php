@@ -15,6 +15,9 @@
  *  G3 wpautop (WordPress' own, from EFB_E2E_SITE_DIR): no <p> or <br> more than the same field
  *     without the keys ([SKIP] without the site).
  *  G4 textarea: the placeholder is escaped (§18.4).
+ *  J  phase 2: J1 data-efb-suggest and an empty polite live region (only on e-mail with the switch); J3 the
+ *     owner's name attribute (escaped shape, never a reserved one, not on a select); J5 list= and a one-line
+ *     <datalist> with escaped options in a block piece; wpautop adds nothing (G3).
  *  0  A field without the keys: no F03 attribute, class or id.
  *
  * Run: php tests/test-field-rules-render.php
@@ -86,6 +89,8 @@ if (!$have_wp_fmt) {
 		array('email', array('message' => 'Desc', 'message_place' => 'focus', 'prefix' => '@')),
 		array('textarea', array('message' => 'Desc', 'message_place' => 'tooltip', 'counter' => 'chars', 'mlen' => '50')),
 		array('text', array('counter' => 'words', 'wmax' => '9', 'readonly' => '1', 'value' => 'x')),
+		array('email', array('email_suggest' => '1', 'datalist' => 'a@x.com@efb!b@y.com', 'name_attr' => 'mail', 'message' => 'Desc')),
+		array('text', array('datalist' => 'Tehran@efb!Shiraz', 'message' => 'Desc', 'message_place' => 'tooltip')),
 	) as $i => $c) {
 		$keys = array_diff_key($c[1], array('message' => 1, 'value' => 1));
 		$with = efb_fr_render(efb_fr_field('w' . $i, $c[0], $c[1]));
@@ -97,6 +102,18 @@ if (!$have_wp_fmt) {
 /* G4 */
 $h = efb_fr_render(efb_fr_field('p1', 'textarea', array('placeholder' => 'Say "hi" <now>')));
 t('G4 textarea placeholder escaped', strpos($h, 'placeholder="Say &quot;hi&quot; &lt;now&gt;"') !== false, true);
+
+/* J phase 2 */
+$h = efb_fr_render(efb_fr_field('j1', 'email', array('email_suggest' => '1')));
+t('J1 e-mail with the switch: data-efb-suggest and an empty polite live region', (bool) (preg_match('/<input [^>]*id="j1_"[^>]*data-efb-suggest="1"/', $h) && strpos($h, '<div class="efb efb-suggest fs-7" id="j1_-suggest" aria-live="polite"></div>') !== false), true);
+t('J1 not on a text field, not with the switch off', strpos(efb_fr_render(efb_fr_field('j2', 'text', array('email_suggest' => '1'))) . efb_fr_render(efb_fr_field('j3', 'email', array('email_suggest' => '0'))), 'suggest') === false, true);
+$h = efb_fr_render(efb_fr_field('j4', 'text', array('name_attr' => 'crm_first')));
+t('J3 the name attribute on the input; the id and data-vid stay the field id', (bool) preg_match('/<input [^>]*data-vid="j4"[^>]*id="j4_"[^>]* name="crm_first"/', $h), true);
+t('J3 a reserved or bad name is never printed', strpos(efb_fr_render(efb_fr_field('j5', 'text', array('name_attr' => 'submit'))) . efb_fr_render(efb_fr_field('j6', 'text', array('name_attr' => 'a"b'))), 'name="') === false, true);
+t('J3 textarea and password', array((bool) preg_match('/<textarea [^>]*name="notes"/', efb_fr_render(efb_fr_field('j7', 'textarea', array('name_attr' => 'notes')))), (bool) preg_match('/<input [^>]*name="pw"/', efb_fr_render(efb_fr_field('j8', 'password', array('name_attr' => 'pw'))))), array(true, true));
+$h = efb_fr_render(efb_fr_field('j9', 'text', array('datalist' => 'Tehran@efb!Shiraz & Co@efb!Tabriz')));
+t('J5 list= and the datalist on one line, options escaped', (bool) (preg_match('/<input [^>]*id="j9_"[^>]* list="j9_-dl"/', $h) && strpos($h, '<div class="efb efb-dl-wrap"><datalist id="j9_-dl"><option value="Tehran"></option><option value="Shiraz &amp; Co"></option><option value="Tabriz"></option></datalist></div>') !== false), true);
+t('J5 not on a textarea', strpos(efb_fr_render(efb_fr_field('j10', 'textarea', array('datalist' => 'a@efb!b'))), 'datalist') === false, true);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

@@ -2018,6 +2018,23 @@ function efb_rpt_hidden_efb(form_id, row) {
   const w = efb_get_by_id_in_form_efb(form_id, row.rpt_group);
   return !!(w && (w.classList.contains('d-none') || w.classList.contains('efb-anim-hide')));
 }
+/** F03 J4: whether the answers hold one value of the visitor's own (twin of Field_Rules::form_filled). */
+function efb_form_filled_efb(rows, sent, form_id) {
+  const by = {};
+  rows.forEach((r, i) => { if (i > 0 && r && r.id_ !== undefined) by[String(r.id_)] = r; });
+  return (sent || []).some((row) => {
+    if (!row || typeof row !== 'object' || (form_id && row.form_id !== undefined && Number(row.form_id) !== Number(form_id))) return false;
+    if (['hiddenField', 'w_link', 'payment'].includes(row.type) || row.value === null || typeof row.value === 'object' || row.value === undefined) return false;
+    const v = String(row.value).replace(/\r\n|\r|@n#/g, '\n').trim();
+    if (v === '' || (v === '@file@' && !row.url)) return false;
+    const f = by[String(row.id_)];
+    if (f && f.type === 'hiddenField') return false;
+    let d = f && f.value !== undefined && f.value !== null && typeof f.value !== 'object' ? String(f.value).trim() : '';
+    const dl = d !== '' && by[d] && by[d].value !== undefined ? [d, String(by[d].value).trim()] : (d !== '' ? [d] : []);
+    return !dl.includes(v);
+  });
+}
+function efb_esc_text_efb(s) { const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
 async function validation_before_send_efb(form_id) {
   let valj_efb
   if (form_id){
@@ -2108,10 +2125,13 @@ async function validation_before_send_efb(form_id) {
     }
   }
   require = require > fill ? 1 : 0;
-  if (((count[1] == 0 && count[0] != 0) || (count[0] == 0 && count[1] == 0) || require == 1) && ( (valj_efb[0].hasOwnProperty("logic")== true || valj_efb[0].hasOwnProperty("logic")==false) && valj_efb[0].logic==false )) {
+  // F03 J4: "Do not accept an empty form": untouched defaults are not an answer (Field_Rules::form_filled on the server).
+  const denyEmpty_efb = efb_on_efb(valj_efb[0].deny_empty) && !efb_form_filled_efb(valj_efb, sendBack_emsFormBuilder_pub, form_id);
+  if (denyEmpty_efb) { count[1] = 0; require = 0; }
+  if ((denyEmpty_efb || (count[1] == 0 && count[0] != 0) || (count[0] == 0 && count[1] == 0) || require == 1) && ( (valj_efb[0].hasOwnProperty("logic")== true || valj_efb[0].hasOwnProperty("logic")==false) && valj_efb[0].logic==false )) {
     const body_efb = document.getElementById(id_body);
     const efb_final_step = efb_get_final_step_efb(form_id, body_efb);
-    if (efb_final_step) efb_final_step.innerHTML = `<h3 class='efb emsFormBuilder'><i class="efb nmsgefb bi-exclamation-triangle-fill text-center fs-2 efb"></i></h1><h3 class="efb fs-3 efb text-muted">${ajax_object_efm.text.error}</h3> <span class="efb mb-2 fs-5 efb text-muted"> ${require != 1 ? ajax_object_efm.text.PleaseFillForm : ajax_object_efm.text.pleaseFillInRequiredFields} </br></span>
+    if (efb_final_step) efb_final_step.innerHTML = `<h3 class='efb emsFormBuilder'><i class="efb nmsgefb bi-exclamation-triangle-fill text-center fs-2 efb"></i></h1><h3 class="efb fs-3 efb text-muted">${ajax_object_efm.text.error}</h3> <span class="efb mb-2 fs-5 efb text-muted"> ${require != 1 ? (denyEmpty_efb && valj_efb[0].deny_empty_msg ? efb_esc_text_efb(valj_efb[0].deny_empty_msg) : ajax_object_efm.text.PleaseFillForm) : ajax_object_efm.text.pleaseFillInRequiredFields} </br></span>
      <div class="efb m-1">${efb_error_prev_button_efb(valj_efb, btn_prev)}</div></div>`;
     smoothy_scroll_postion_efb(id_body)
     for (const v of valj_efb) {

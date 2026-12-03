@@ -81,7 +81,7 @@ t('1 one entry, one claim row holding that entry', array(count($e), count($u), (
 
 /* 2 */
 $a = EfbF11Http::answer($H->submit($fid, $row('  SAME@Example.TEST ')));
-t('2 other case and spaces: refused with the default sentence', array($a['success'] ?? null, $a['code'] ?? '', $a['m'] ?? ''), array(false, 'efb_field_unique', 'This value has already been used.'));
+t('2 other case and spaces: refused with the e-mail sentence (phase 2)', array($a['success'] ?? null, $a['code'] ?? '', $a['m'] ?? ''), array(false, 'efb_field_unique', 'This email address has already been used.'));
 $a = EfbF11Http::answer($H->submit($fid, $row('m1@example.test', '۰۹۱۲۱۲۳۴۵۶۷')));
 t('2 a masked mobile in Persian digits is saved (canonical)', $a['success'] ?? null, true);
 $a = EfbF11Http::answer($H->submit($fid, $row('m2@example.test', '0912 123 4567')));

@@ -130,14 +130,23 @@ class Unique_Values {
 	public static function key($f, $v) {
 		$v = Field_Rules::value_text(is_scalar($v) ? (string) $v : '');
 		$type = Field_Rules::type_of($f);
-		if ($type === 'email') return strtolower(self::email_norm($v));
+		$mode = Field_Rules::unique_mode($f);
+		if ($type === 'email') {
+			$e = self::email_norm($v);
+			// Exact (phase 2, unique_case=cs): the part before @ keeps its case; a domain never has one.
+			$at = strrpos($e, '@');
+			return $mode === 'cs' && $at !== false ? substr($e, 0, $at) . strtolower(substr($e, $at)) : strtolower($e);
+		}
 		if (isset($f['mask_preset']) && is_string($f['mask_preset']) && $f['mask_preset'] !== '' && class_exists('\\Emsfb\\Masks')) {
 			$r = Masks::check_field(array_merge($f, array('mask_store' => 'canonical')), $v);
 			if (!empty($r['ok']) && empty($r['legacy']) && $r['stored'] !== '') return (string) $r['stored'];
 		}
-		$n = class_exists('\\Emsfb\\Masks') ? Masks::normalize($v, array()) : trim(preg_replace('/\s+/u', ' ', $v));
+		$n = class_exists('\\Emsfb\\Masks') ? Masks::normalize($v, $mode === 'fold' ? array('fold_letters' => 'fa') : array()) : trim(preg_replace('/\s+/u', ' ', $v));
 		if ($type === 'number' && is_numeric($n)) return (string) (0 + $n);
-		return self::nfc(function_exists('mb_strtolower') ? mb_strtolower($n, 'UTF-8') : strtolower($n));
+		// fold (phase 2): Arabic and Persian letter forms are one letter (ي ى = ی, ك = ک by the F01 fold), and the
+		// tatweel and the short-vowel marks do not count (علی = عَلی = علـی).
+		if ($mode === 'fold') $n = (string) preg_replace('/[\x{0640}\x{064B}-\x{065F}\x{0670}]/u', '', $n);
+		return self::nfc($mode === 'cs' ? $n : (function_exists('mb_strtolower') ? mb_strtolower($n, 'UTF-8') : strtolower($n)));
 	}
 
 	/** _Public::normalize_email_input_efb(): digits, full-width @ and dots, invisible marks, trim. */
@@ -397,6 +406,25 @@ class Unique_Values {
 		return $out;
 	}
 
+	/**
+	 * Phase 2: the backfill signature of the unique fields, 'id' (ci, the 4.3.2 comparison) or 'id:cs' / 'id:fold',
+	 * so a changed comparison hashes the older answers again (a 4.3.2 state of plain ids stays valid).
+	 */
+	public static function signature($fields) {
+		$out = array();
+		foreach ((array) $fields as $id => $f) {
+			$m = Field_Rules::unique_mode($f);
+			$out[] = $m === 'ci' ? (string) $id : $id . ':' . $m;
+		}
+		sort($out);
+		return $out;
+	}
+
+	/** The field ids of a signature. */
+	public static function sig_ids($sig) {
+		return array_map(function ($x) { $p = strrpos((string) $x, ':'); return $p === false ? (string) $x : substr((string) $x, 0, $p); }, (array) $sig);
+	}
+
 	public static function bf_state($fid) {
 		$s = function_exists('get_option') ? get_option(self::BF_OPTION . (int) $fid, null) : null;
 		return is_array($s) ? $s : null;
@@ -405,7 +433,7 @@ class Unique_Values {
 	/** Whether the older answers of this field are all hashed. */
 	public static function backfill_done($fid, $field_id) {
 		$s = self::bf_state($fid);
-		if (!$s || !isset($s['fields']) || !in_array((string) $field_id, (array) $s['fields'], true)) {
+		if (!$s || !isset($s['fields']) || !in_array((string) $field_id, self::sig_ids((array) $s['fields']), true)) {
 			// A field nobody started a backfill for: done only when the form has no older answer.
 			return !self::has_answers($fid);
 		}
@@ -482,16 +510,27 @@ class Unique_Values {
 	public static function on_form_saved($fid, $rows = array(), $context = array()) {
 		$fid = (int) $fid;
 		if ($fid <= 0) return;
-		$fields = array_keys(self::unique_fields($rows));
+		$fields = self::signature(self::unique_fields($rows));
 		$s = self::bf_state($fid);
 		if (!$fields) {
 			if ($s && function_exists('delete_option')) delete_option(self::BF_OPTION . $fid);
 			return;
 		}
 		$old = $s && isset($s['fields']) ? (array) $s['fields'] : array();
-		sort($fields);
 		sort($old);
 		if ($s && $old === $fields) return;
+		// Phase 2: a field whose comparison changed drops the hashes of its stored answers (they were made the
+		// other way); the backfill below makes them again. Claims of requests in flight and of answers that are
+		// not stored (msg_id 0) stay, so a value seen before is still refused.
+		$changed = array_diff(self::sig_ids(array_diff($old, $fields)), array_diff(self::sig_ids($old), self::sig_ids($fields)));
+		if ($changed && self::ready()) {
+			global $wpdb;
+			$t = self::table();
+			foreach (array_unique($changed) as $fld) {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+				$wpdb->query($wpdb->prepare("DELETE FROM `{$t}` WHERE form_id = %d AND field_id = %s AND msg_id > 0", $fid, (string) $fld));
+			}
+		}
 		// A new set of unique fields: hash every older answer again (INSERT IGNORE keeps what is there).
 		$s = array('fields' => $fields, 'cursor' => 0, 'done' => !self::has_answers($fid), 'inserted' => 0, 'duplicates' => 0, 'started' => self::now());
 		if (function_exists('update_option')) update_option(self::BF_OPTION . $fid, $s, false);

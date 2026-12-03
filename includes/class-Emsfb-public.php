@@ -1419,7 +1419,7 @@ public function check_nonce_permission_efb($request) {
 			'draftSave','draftSaved','draftCopy','draftEmail','draftSendLink','draftLinkSent','draftExpires','draftNotSaved','draftKeepSafe','draftRestored','draftStartOver','draftInvalid','draftFailed',
 			'partialConsent','partialNotice','popupClose',
 			/* F03 field rules: messages, counter, password strength and toggle, help button. */
-			'tvUnique_','tvMinLen_','tvMaxLen_','tvMinWords_','tvMaxWords_','tvPattern_','tvDomAllow_','tvDomDeny_','tvPwMismatch_','tvPwWeak_',
+			'tvUnique_','tvUniqueEm_','tvDidYouMean','tvUseThis','tvMinLen_','tvMaxLen_','tvMinWords_','tvMaxWords_','tvPattern_','tvDomAllow_','tvDomDeny_','tvPwMismatch_','tvPwWeak_',
 			'tvCharsLeft','tvWordsLeft','tvCharsUsed','tvWordsUsed','tvLimitHint','tvLimitWordsHint',
 			'tvPwShow','tvPwHide','tvPwStrength','tvPwWeak','tvPwFair','tvPwGood','tvPwStrong','tvPwConfirmLbl','tvHelpBtn',
 			/* F02 one-time codes (Verification::public_keys()), and 'verify', the code box's placeholder. */
@@ -2595,7 +2595,7 @@ public function check_nonce_permission_efb($request) {
 			$core_deps[] = 'efb-masks-js';
 		}
 		// F03: the field-rule engine only on pages with a field that has one of its keys.
-		if (is_string($form_structure_json) && preg_match('/\\\\?"(?:unique|wmin|wmax|counter|pattern_b64|email_domain_mode|readonly|prefix|suffix|message_place|pw_confirm|pw_meter|pw_toggle|pw_strength_min|msg_[a-z]+)\\\\?"\s*:/', $form_structure_json)) {
+		if (is_string($form_structure_json) && preg_match('/\\\\?"(?:unique|wmin|wmax|counter|pattern_b64|email_domain_mode|email_suggest|readonly|prefix|suffix|message_place|pw_confirm|pw_meter|pw_toggle|pw_strength_min|msg_[a-z]+)\\\\?"\s*:/', $form_structure_json)) {
 			wp_register_script('efb-field-rules-js', self::asset_efb('public/assets/js/field-rules-efb.js')[0], array(), self::asset_efb('public/assets/js/field-rules-efb.js')[1], true);
 			wp_enqueue_script('efb-field-rules-js');
 			wp_enqueue_style('efb-field-rules-css', self::asset_efb('public/assets/css/field-rules-efb.css')[0], array(), self::asset_efb('public/assets/css/field-rules-efb.css')[1]);
@@ -2858,7 +2858,7 @@ public function check_nonce_permission_efb($request) {
 			/* F11 form gate (Form_Gate::message() reads them through text_efb() too). */
 			'limFullM', 'limReachedM', 'limReachedUntilM', 'schedPendingM', 'schedClosedM', 'roleDeniedM',
 			/* F03 field rules (Field_Rules::message_keys()). */
-			'tvUnique_', 'tvMinLen_', 'tvMaxLen_', 'tvMinWords_', 'tvMaxWords_', 'tvPattern_', 'tvDomAllow_', 'tvDomDeny_', 'tvPwMismatch_', 'tvPwWeak_',
+			'tvUnique_', 'tvUniqueEm_', 'tvMinLen_', 'tvMaxLen_', 'tvMinWords_', 'tvMaxWords_', 'tvPattern_', 'tvDomAllow_', 'tvDomDeny_', 'tvPwMismatch_', 'tvPwWeak_',
 			/* F02 one-time codes (Verification::server_keys()). */
 			'vrfExpired', 'vrfRequired', 'vrfEmailMismatch', 'vrfUnavailable', 'vrfRefresh',
 			/* F06 advanced date field (Calendar::message()). */
@@ -3213,6 +3213,8 @@ public function check_nonce_permission_efb($request) {
 				&& !in_array($submission_type, array('logout', 'recovery'), true)) {
 				wp_send_json_success(['success' => false, 'm' => isset($this->lanText['PleaseFillForm']) ? $this->lanText['PleaseFillForm'] : 'Please complete the form.'], 200);
 			}
+			// F03 J4: "Do not accept an empty form": nothing but untouched defaults is not an answer.
+			if (class_exists('\\Emsfb\\Field_Rules') && !\Emsfb\Field_Rules::form_filled($form_fields_array, $submitted_values)) wp_send_json_success(['success' => false, 'm' => \Emsfb\Field_Rules::empty_msg($form_fields_array, $this->lanText)], 200);
 
 			// F04: Conditional Logic reads calc fields as the server computes them from the answers (not the
 			// browser's rows); the stored results are computed again after the field loop (Calc::submit_rows).

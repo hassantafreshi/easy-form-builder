@@ -21,6 +21,7 @@
 
   function rowById(dataId) {
     if (typeof valj_efb === 'undefined') return null;
+    if (dataId === 'formSet') return valj_efb[0] || null;
     const i = valj_efb.findIndex((x) => x && x.dataId == dataId);
     return i > 0 ? valj_efb[i] : null;
   }
@@ -134,7 +135,17 @@
     if (R_.typeOk(r, 'readonly')) html += toggleEl(r, idset, 'readonlyEl', 'readonly', T('tvReadonly', 'Read-only'));
     if (R_.typeOk(r, 'affix')) html += `<div class="efb row g-2">${textEl(r, idset, 'prefixEl', 'prefix', T('tvPrefix', 'Prefix'), { max: 24, wrap: 'col-6' })}${textEl(r, idset, 'suffixEl', 'suffix', T('tvSuffix', 'Suffix'), { max: 24, wrap: 'col-6' })}</div>`;
     if (R_.typeOk(r, 'help')) html += selEl(r, idset, 'messagePlaceEl', 'message_place', T('tvHelpPlace', 'Show the description'), [['below', T('tvHelpBelow', 'Below the field')], ['above', T('tvHelpAbove', 'Above the field')], ['focus', T('tvHelpFocus', 'While the field is in focus')], ['tooltip', T('tvHelpTip', 'Behind a help button')]], 'below');
-    if (R_.typeOk(r, 'unique')) html += toggleEl(r, idset, 'uniqueEl', 'unique', T('tvUnique', 'Accept each value only once'), { plan: 'unique', help: esc(T('tvUniqueHint', 'Checked when the form is sent. Earlier entries are checked too.')) });
+    if (R_.typeOk(r, 'unique')) {
+      html += toggleEl(r, idset, 'uniqueEl', 'unique', T('tvUnique', 'Accept each value only once'), { plan: 'unique', help: esc(T('tvUniqueHint', 'Checked when the form is sent. Earlier entries are checked too.')) });
+      // Phase 2: how two values compare (no key = ignore case, as in 4.3.2).
+      html += selEl(r, idset, 'uniqueCaseEl', 'unique_case', T('tvUniqueCase', 'Compare values'), [
+        ['ci', T('tvUniqueCi', 'Ignore upper and lower case (Ali = ali)')],
+        ['fold', T('tvUniqueFold', 'Also ignore Arabic and Persian letter forms (ي = ی, ك = ک)')],
+        ['cs', T('tvUniqueCs', 'Exactly as typed (Ali ≠ ali)')],
+      ], 'ci', { plan: 'unique', wrap: 'efb-fr-unique-case' + (R_.on(r, 'unique') ? '' : ' d-none') });
+    }
+    // J1: the e-mail typo hint (on for a new e-mail field).
+    if (R_.typeOk(r, 'suggest')) html += toggleEl(r, idset, 'emailSuggestEl', 'email_suggest', T('tvSuggest', 'Suggest a fix for common email typos'), { help: esc(T('tvSuggestHint', 'For example "Did you mean name@gmail.com?". The visitor can still send what they typed.')) });
     return html ? `<div class="efb efb-fr-main mt-2">${html}</div>` : '';
   }
 
@@ -313,11 +324,86 @@
     </div>`;
   }
 
+  /** J5: suggestions while typing (one per line; stored with @efb!). */
+  function datalistEls(r, idset) {
+    const R_ = R();
+    if (!R_ || !R_.typeOk(r, 'datalist')) return '';
+    const v = typeof r.datalist === 'string' && r.datalist !== '' ? r.datalist.split('@efb!').join('\n') : '';
+    return `<div class="efb mt-3 efb-fr-datalist" id="frDatalistBoxEl">
+      <label for="datalistEl" class="efb mb-1 fs-7 fw-bold"><i class="efb bi-list-ul fs-7 ${icon()}" aria-hidden="true"></i>${esc(T('tvDatalist', 'Suggestions while typing (one per line)'))}</label>
+      <textarea rows="3" class="efb form-control efb border-d rounded-4" id="datalistEl" data-id="${esc(idset)}" data-key="datalist" aria-describedby="datalistHelpEl datalistCountEl" onchange="efb_fr_datalist_change_efb(this)">${esc(v)}</textarea>
+      <small class="efb form-text text-muted d-block mt-1 fs-8" id="datalistHelpEl">${esc(T('tvDatalistHint', 'The visitor can pick one or type anything else. For a closed list, use a drop-down field.'))}</small>
+      <small class="efb d-block mt-1 fs-8 text-muted" id="datalistCountEl" role="status"></small>
+    </div>`;
+  }
+  function efb_fr_datalist_change_efb(el) {
+    const R_ = R();
+    const r = rowById(el.getAttribute('data-id'));
+    if (!R_ || !r) return;
+    r.datalist = R_.datalistClean(el.value);
+    const items = r.datalist === '' ? [] : r.datalist.split('@efb!');
+    el.value = items.join('\n');
+    const n = document.getElementById('datalistCountEl');
+    if (n) n.textContent = items.length ? T('tvDatalistCount', '%s suggestions').replace('%s', String(items.length)) : '';
+    if (typeof efbApiNoteUserEditEfb === 'function') { try { efbApiNoteUserEditEfb(); } catch (e) {} }
+  }
+
+  /** J3: the HTML name attribute (for developers: autofill, a CRM). The entry keeps mapping by the field id. */
+  function nameAttrEls(r, idset) {
+    const R_ = R();
+    if (!R_ || !R_.typeOk(r, 'name_attr')) return '';
+    const v = typeof r.name_attr === 'string' ? r.name_attr : '';
+    return `<div class="efb mt-3 efb-fr-name" id="frNameAttrBoxEl">
+      <label for="nameAttrEl" class="efb mb-1 fs-7 fw-bold"><i class="efb bi-code fs-7 ${icon()}" aria-hidden="true"></i>${esc(T('tvNameAttr', 'HTML name attribute (for developers)'))}</label>
+      <input type="text" maxlength="64" class="efb form-control efb h-d-efb border-d rounded-4 font-monospace" id="nameAttrEl" data-id="${esc(idset)}" data-key="name_attr" dir="ltr" spellcheck="false" autocomplete="off" value="${esc(v)}" aria-describedby="nameAttrHelpEl nameAttrMsgEl" onchange="efb_fr_name_change_efb(this)">
+      <small class="efb form-text text-muted d-block mt-1 fs-8" id="nameAttrHelpEl">${esc(T('tvNameAttrHint', 'Letters, digits, _ - : . and a letter first. Leave empty to keep the default.'))}</small>
+      <small class="efb text-danger d-block mt-1 fs-8" id="nameAttrMsgEl" role="alert"></small>
+    </div>`;
+  }
+  /** Why a name cannot be used ('' = it can): its shape, a reserved word, or another field of this form has it. */
+  function nameAttrProblem(r, raw) {
+    const R_ = R();
+    const s = String(raw || '').trim();
+    if (s === '') return '';
+    if (!R_.nameAttrClean(s)) return /^[A-Za-z][A-Za-z0-9_\-:.]{0,63}$/.test(s) ? T('tvNameReserved', 'This name is reserved by the browser. Please choose another.') : T('tvNameBad', 'Use letters, digits, _ - : . and start with a letter.');
+    const dup = typeof valj_efb !== 'undefined' && valj_efb.some((x, i) => i > 0 && x && x !== r && typeof x.name_attr === 'string' && x.name_attr.toLowerCase() === s.toLowerCase());
+    return dup ? T('tvNameDup', 'Another field of this form already has this name.') : '';
+  }
+  function efb_fr_name_change_efb(el) {
+    const R_ = R();
+    const r = rowById(el.getAttribute('data-id'));
+    if (!R_ || !r) return;
+    const msg = document.getElementById('nameAttrMsgEl');
+    const why = nameAttrProblem(r, el.value);
+    if (why) {
+      if (msg) msg.textContent = why;
+      el.setAttribute('aria-invalid', 'true');
+      return; // the last good name stays
+    }
+    if (msg) msg.textContent = '';
+    el.removeAttribute('aria-invalid');
+    r.name_attr = R_.nameAttrClean(el.value);
+    el.value = r.name_attr;
+    if (typeof efbApiNoteUserEditEfb === 'function') { try { efbApiNoteUserEditEfb(); } catch (e) {} }
+  }
+
+  /** J4 (form settings): refuse a form with nothing filled in, with an optional message of the owner. */
+  function efbFieldRulesFormEls() {
+    if (typeof valj_efb === 'undefined' || !valj_efb[0]) return '';
+    const r0 = valj_efb[0];
+    const R_ = R();
+    const on = R_ ? R_.on(r0, 'deny_empty') : r0.deny_empty === '1';
+    return `<div class="efb efb-fr-form mt-2">
+      ${toggleEl(r0, 'formSet', 'denyEmptyEl', 'deny_empty', T('tvDenyEmpty', 'Do not accept an empty form'), { help: esc(T('tvDenyEmptyHint', 'A form with nothing filled in, or with only the default values, is not sent, even when no field is required.')) })}
+      ${textEl(r0, 'formSet', 'denyEmptyMsgEl', 'deny_empty_msg', T('tvDenyEmptyMsg', 'Message for an empty form'), { placeholder: T('PleaseFillForm', 'Please complete the form.'), wrap: 'efb-fr-deny-msg' + (on ? '' : ' d-none') })}
+    </div>`;
+  }
+
   /** Controls of the advanced part (#collapseAdvanced). */
   function efbFieldRulesAdvEls(indx, idset) {
     if (typeof valj_efb === 'undefined' || !valj_efb[indx]) return '';
     const r = valj_efb[indx];
-    return wordsEls(r, idset) + patternEls(r, idset) + domainEls(r, idset) + passwordEls(r, idset) + efbFieldRulesMsgEls(indx, idset);
+    return wordsEls(r, idset) + patternEls(r, idset) + domainEls(r, idset) + passwordEls(r, idset) + datalistEls(r, idset) + nameAttrEls(r, idset) + efbFieldRulesMsgEls(indx, idset);
   }
 
   /* ------------------------------------------------------------------ handler */
@@ -348,6 +434,9 @@
 
   /** Side effects of a change: exclusive switches, live canvas preview. */
   function efb_fr_after_change_efb(r, key, el) {
+    // Phase 2: the comparison choice is shown while "only once" is on.
+    if (key === 'deny_empty') { const w = document.querySelector('.efb-fr-deny-msg'); if (w) w.classList.toggle('d-none', r.deny_empty !== '1'); }
+    if (key === 'unique') { const w = document.querySelector('.efb-fr-unique-case'); if (w) w.classList.toggle('d-none', r.unique !== '1'); }
     // F: read-only and disabled exclude each other (§4.6).
     if (key === 'readonly' && r.readonly === '1' && Number(r.disabled) === 1) {
       r.disabled = 0;
@@ -450,7 +539,7 @@
     else if (typeof efb_capability_prompt_efb === 'function') efb_capability_prompt_efb(cap, 3, btn);
   }
 
-  const api = { efbFieldRulesMainEls, efbFieldRulesAdvEls, efbFieldRulesMsgEls, efb_fr_change_efb, efb_fr_gem_efb, efb_fr_after_change_efb, efb_fr_decorate_efb, efb_fr_pattern_input_efb, efb_fr_pattern_test_efb, efb_fr_backfill_efb, efb_fr_domains_change_efb };
+  const api = { efbFieldRulesMainEls, efbFieldRulesAdvEls, efbFieldRulesMsgEls, efb_fr_change_efb, efb_fr_gem_efb, efb_fr_after_change_efb, efb_fr_decorate_efb, efb_fr_pattern_input_efb, efb_fr_pattern_test_efb, efb_fr_backfill_efb, efb_fr_domains_change_efb, efb_fr_datalist_change_efb, efb_fr_name_change_efb, efb_fr_name_problem_efb: nameAttrProblem, efbFieldRulesFormEls };
   Object.keys(api).forEach((k) => { root[k] = api[k]; });
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

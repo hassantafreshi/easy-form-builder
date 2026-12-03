@@ -14,7 +14,12 @@
   var KEYS = ['unique', 'unique_scope', 'wmin', 'wmax', 'counter', 'counter_style', 'pattern_b64', 'pattern_case', 'pattern_ascii',
     'email_domain_mode', 'email_domains', 'readonly', 'prefix', 'suffix', 'message_place',
     'pw_confirm', 'pw_meter', 'pw_toggle', 'pw_strength_min', 'pw_confirm_label',
-    'msg_format', 'msg_minlen', 'msg_maxlen', 'msg_words', 'msg_pattern', 'msg_unique', 'msg_domain', 'msg_mismatch', 'msg_strength'];
+    'msg_format', 'msg_minlen', 'msg_maxlen', 'msg_words', 'msg_pattern', 'msg_unique', 'msg_domain', 'msg_mismatch', 'msg_strength',
+    'unique_case', 'email_suggest', 'name_attr', 'datalist'];
+  var UNIQUE_MODES = ['ci', 'cs', 'fold'];
+  var NAME_RESERVED = ['submit', 'action', 'method', 'target', 'length', 'elements', 'id', 'name', 'form', 'reset', 'enctype', 'encoding', 'acceptcharset', 'nodename', 'children', 'style'];
+  var DATALIST_MAX = 200;
+  var DATALIST_LEN = 100;
   var MSG_RULES = ['format', 'minlen', 'maxlen', 'words', 'pattern', 'unique', 'domain', 'mismatch', 'strength'];
   var CODES = ['required', 'format', 'minlen', 'maxlen', 'words', 'pattern', 'domain', 'mismatch', 'strength', 'unique'];
   var GATED = ['unique', 'pattern_b64', 'email_domain_mode', 'pw_strength_min'];
@@ -28,10 +33,14 @@
     readonly: ['text', 'textarea', 'email', 'tel', 'url', 'number', 'postalcode', 'address_line', 'firstName', 'lastName'],
     affix: ['text', 'number', 'email', 'url', 'tel', 'postalcode', 'address_line', 'firstName', 'lastName'],
     help: ['text', 'textarea', 'email', 'tel', 'url', 'number', 'password', 'postalcode', 'address_line', 'firstName', 'lastName', 'mobile', 'pdate', 'ardate', 'prcfld'],
-    password: ['password']
+    password: ['password'],
+    suggest: ['email'],
+    name_attr: ['text', 'textarea', 'email', 'tel', 'url', 'number', 'password', 'postalcode', 'address_line', 'firstName', 'lastName'],
+    datalist: ['text', 'email', 'tel', 'url', 'number', 'postalcode', 'address_line', 'firstName', 'lastName']
   };
   var DEFAULTS = {
     tvUnique_: 'This value has already been used.',
+    tvUniqueEm_: 'This email address has already been used.',
     tvMinLen_: '%1$s needs at least %2$s characters.',
     tvMaxLen_: '%1$s can have at most %2$s characters.',
     tvMinWords_: '%1$s needs at least %2$s words.',
@@ -128,6 +137,12 @@
       case 'unique':
       case 'readonly': return [1, '1', true, 'true'].indexOf(v) !== -1 ? '1' : '0';
       case 'unique_scope': return 'form';
+      case 'unique_case': return UNIQUE_MODES.indexOf(v) !== -1 ? v : 'ci';
+      case 'email_suggest': return [1, '1', true, 'true'].indexOf(v) !== -1 ? '1' : '0';
+      case 'name_attr': return nameAttrClean(v);
+      case 'datalist': return datalistClean(v);
+      case 'deny_empty': return [1, '1', true, 'true'].indexOf(v) !== -1 ? '1' : '0';
+      case 'deny_empty_msg': return plain(v, 200);
       case 'email_domain_mode': return ['none', 'allow', 'deny'].indexOf(v) !== -1 ? v : 'none';
       case 'email_domains': return (v === null || v === undefined || typeof v === 'object') ? '' : domainsList(String(v)).value;
       case 'prefix':
@@ -142,6 +157,28 @@
       case 'pattern_ascii': return [0, '0', false, 'false'].indexOf(v) !== -1 ? '0' : '1';
     }
     return plain(v, 200);
+  }
+  /** J3: a valid custom name attribute ('' = none), twin of Field_Rules::name_attr_clean(). */
+  function nameAttrClean(v) {
+    if (v === null || v === undefined || typeof v === 'object' || typeof v === 'boolean') { return ''; }
+    var s = String(v).trim();
+    if (!/^[A-Za-z][A-Za-z0-9_\-:.]{0,63}$/.test(s)) { return ''; }
+    return NAME_RESERVED.indexOf(s.replace(/[-_:.]/g, '').toLowerCase()) !== -1 ? '' : s;
+  }
+  /** J5: the stored suggestion list (one per line or @efb!), twin of Field_Rules::datalist_clean(). */
+  function datalistClean(v) {
+    if (v === null || v === undefined || typeof v === 'object' || typeof v === 'boolean') { return ''; }
+    var out = [];
+    String(v).split(/\r\n|\r|\n|@efb!/).some(function (it) {
+      it = plain(it, DATALIST_LEN);
+      if (it !== '' && out.indexOf(it) === -1) { out.push(it); }
+      return out.length >= DATALIST_MAX;
+    });
+    return out.join('@efb!');
+  }
+  /** Phase 2: the comparison of a unique field (ci default, cs exact, fold = ignore case and Arabic / Persian letter forms). */
+  function uniqueMode(f) {
+    return f && UNIQUE_MODES.indexOf(f.unique_case) !== -1 ? f.unique_case : 'ci';
   }
   // #endregion keys
 
@@ -501,15 +538,19 @@
   function uniqueKey(f, v) {
     var s = valueText(v);
     var type = typeOf(f);
+    var mode = uniqueMode(f);
     if (type === 'email') {
-      s = asciiDigits(s).replace(/[\uFF20]/g, '@').replace(/[\uFF0E\u3002\u066B\u06D4]/g, '.').replace(/[\u00A0\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '');
-      return s.trim().toLowerCase();
+      s = asciiDigits(s).replace(/[\uFF20]/g, '@').replace(/[\uFF0E\u3002\u066B\u06D4]/g, '.').replace(/[\u00A0\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '').trim();
+      var at = s.lastIndexOf('@');
+      return mode === 'cs' && at !== -1 ? s.slice(0, at) + s.slice(at).toLowerCase() : s.toLowerCase();
     }
     var n = asciiDigits(s).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD]/g, '').replace(/[\u00A0\u2007\u202F\u3000]/g, ' ')
       .replace(/\u066B/g, '.').replace(/[\u066C\u060C]/g, ',').replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-')
       .replace(/\uFF0B/g, '+').replace(/\uFF0F/g, '/').replace(/\uFF1A/g, ':').replace(/[\t\n\v\f\r ]+/g, ' ').trim();
+    if (mode === 'fold') { n = n.replace(/[\u064A\u0649]/g, '\u06CC').replace(/\u0643/g, '\u06A9'); }
     if (type === 'number' && n !== '' && isFinite(Number(n)) && /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(n)) { return String(Number(n)); }
-    return n.normalize('NFC').toLowerCase();
+    if (mode === 'fold') { n = n.replace(/[\u0640\u064B-\u065F\u0670]/g, ''); }
+    return mode === 'cs' ? n.normalize('NFC') : n.normalize('NFC').toLowerCase();
   }
   // #endregion unique
 
@@ -578,12 +619,110 @@
   }
   // #endregion check
 
+  // #region suggest (J1)
+  /** Common mailbox domains (F03 §17 J1; the site can change the list with the PHP filter efb_email_suggest_domains). */
+  var SUGGEST_DOMAINS = ['gmail.com', 'googlemail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'aol.com',
+    'proton.me', 'protonmail.com', 'gmx.de', 'gmx.com', 'web.de', 'mail.ru', 'yandex.ru', 'yandex.com', 'zoho.com', 'yahoo.co.uk', 'hotmail.co.uk', 'chmail.ir'];
+  /** Real domains that are one or two letters from a common one: never "corrected" (mail.com is not gmail.com). */
+  var SUGGEST_KEEP = ['mail.com', 'email.com', 'gmx.net', 'gmx.at', 'gmx.ch', 'mac.com', 'ymail.com', 'rocketmail.com', 'hey.com', 'pm.me', 'fastmail.com', 'yahoo.fr', 'yahoo.de',
+    'yahoo.es', 'yahoo.it', 'hotmail.fr', 'hotmail.de', 'hotmail.it', 'hotmail.es', 'live.fr', 'live.de', 'live.it', 'live.co.uk', 'outlook.fr', 'outlook.de', 'aol.co.uk', 'aim.com',
+    'qq.com', '163.com', '126.com', 'naver.com', 'daum.net', 'mail.ir', 'gmail.ir', 'yahoo.ca', 'inbox.ru', 'list.ru', 'bk.ru', 'ya.ru'];
+  /** Endings typed by mistake for the real ones (§17 J1: .con .cm .comm .ri). */
+  var SUGGEST_TLD = { con: 'com', cm: 'com', comm: 'com', cpm: 'com', ocm: 'com', cmo: 'com', vom: 'com', xom: 'com', coom: 'com', ri: 'ir', ire: 'ir' };
+  /** Damerau-Levenshtein distance (optimal string alignment), capped: stops once every cell is over max. */
+  function editDistance(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) { return max + 1; }
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (j = 0; j <= b.length; j++) { d[0][j] = j; }
+    for (i = 1; i <= a.length; i++) {
+      var low = max + 1;
+      for (j = 1; j <= b.length; j++) {
+        var c = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+        if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) { d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); }
+        if (d[i][j] < low) { low = d[i][j]; }
+      }
+      if (low > max) { return max + 1; }
+    }
+    return d[a.length][b.length];
+  }
+  /**
+   * J1: the address the visitor probably meant, or null. A domain of the list (or a known real one) is kept; a
+   * wrong ending is fixed (gmail.con → gmail.com); else the nearest common domain at distance ≤ 2 (≤ 1 for a
+   * domain shorter than 6 characters). Only the part after the last @ changes; nothing is ever blocked.
+   */
+  function suggestEmail(value, domains) {
+    var v = asciiDigits(String(value === null || value === undefined ? '' : value)).trim();
+    var at = v.lastIndexOf('@');
+    if (at < 1 || at === v.length - 1) { return null; }
+    var local = v.slice(0, at);
+    var dom = v.slice(at + 1).toLowerCase().replace(/\.+$/, '');
+    var list = (domains && domains.length ? domains : SUGGEST_DOMAINS).map(function (x) { return String(x).toLowerCase(); });
+    if (!/^[a-z0-9.-]+$/.test(dom) || list.indexOf(dom) !== -1 || SUGGEST_KEEP.indexOf(dom) !== -1) { return null; }
+    var cand = dom;
+    var dot = dom.lastIndexOf('.');
+    if (dot > 0 && Object.prototype.hasOwnProperty.call(SUGGEST_TLD, dom.slice(dot + 1))) { cand = dom.slice(0, dot + 1) + SUGGEST_TLD[dom.slice(dot + 1)]; }
+    else if (dot === -1 && list.indexOf(dom + '.com') !== -1) { cand = dom + '.com'; }
+    if (list.indexOf(cand) !== -1) { return cand === dom ? null : local + '@' + cand; }
+    var max = cand.length < 6 ? 1 : 2;
+    var best = null, bestD = max + 1;
+    list.forEach(function (x) {
+      var dd = editDistance(cand, x, max);
+      if (dd < bestD) { bestD = dd; best = x; }
+    });
+    if (best !== null) { return local + '@' + best; }
+    return cand !== dom ? local + '@' + cand : null;
+  }
+  /** Browser part: on leaving an e-mail field with data-efb-suggest, a polite hint with a real button. */
+  function bindSuggest(doc) {
+    if (!doc || !doc.addEventListener || doc.efbSuggestBound) { return; }
+    doc.efbSuggestBound = true;
+    var T = function (k, fb) { try { var t = (typeof efb_var !== 'undefined' && efb_var.text) || {}; return t[k] ? String(t[k]) : fb; } catch (e) { return fb; } };
+    var domains = function () { try { var c = typeof ajax_object_efm !== 'undefined' && ajax_object_efm.field_rules; return c && c.suggest && c.suggest.length ? c.suggest : null; } catch (e) { return null; } };
+    var box = function (el) { return el && el.id ? doc.getElementById(el.id + '-suggest') : null; };
+    var clear = function (b) { if (b) { b.textContent = ''; } };
+    doc.addEventListener('focusout', function (e) {
+      var el = e.target;
+      if (!el || !el.getAttribute || el.getAttribute('data-efb-suggest') !== '1') { return; }
+      var b = box(el);
+      if (!b) { return; }
+      var s = suggestEmail(el.value, domains());
+      if (!s) { clear(b); return; }
+      var text = T('tvDidYouMean', 'Did you mean %s?').split('%s');
+      b.textContent = '';
+      b.appendChild(doc.createTextNode(text[0] || ''));
+      var bd = doc.createElement('bdi'); bd.setAttribute('dir', 'ltr'); bd.textContent = s; b.appendChild(bd);
+      b.appendChild(doc.createTextNode(text.slice(1).join('%s')));
+      var btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'efb btn btn-link efb-suggest-use p-0 mx-1 align-baseline';
+      btn.textContent = T('tvUseThis', 'Use this');
+      btn.setAttribute('aria-label', T('tvUseThis', 'Use this') + ': ' + s);
+      btn.addEventListener('click', function () {
+        el.value = s;
+        clear(b);
+        try { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } catch (er) { /* old browser */ }
+        el.focus();
+      });
+      b.appendChild(btn);
+    });
+    doc.addEventListener('input', function (e) {
+      var el = e.target;
+      if (el && el.getAttribute && el.getAttribute('data-efb-suggest') === '1') { clear(box(el)); }
+    });
+  }
+  if (typeof document !== 'undefined') { bindSuggest(document); }
+  // #endregion suggest
+
   return {
     KEYS: KEYS, MSG_RULES: MSG_RULES, CODES: CODES, GATED: GATED, TYPES: TYPES, DEFAULTS: DEFAULTS,
     on: on, typeOk: typeOk, activeRules: activeRules, hasRules: hasRules, plain: plain, sanitizeKey: sanitizeKey,
     valueText: valueText, countChars: countChars, countWords: countWords, counter: counter, asciiDigits: asciiDigits, counterText: counterText, fmtNum: fmtNum, partOk: partOk,
     b64urlEncode: b64urlEncode, b64urlDecode: b64urlDecode, lintRegex: lintRegex, patternSubject: patternSubject, checkPattern: checkPattern, fieldPattern: fieldPattern, uniqueKey: uniqueKey,
     isReadonly: isReadonly, asciiHost: asciiHost, domainsList: domainsList, matchDomain: matchDomain, mismatchMessage: mismatchMessage, pwScore: pwScore, COMMON_PASSWORDS: COMMON_PASSWORDS,
-    message: message, firstError: firstError
+    message: message, firstError: firstError,
+    UNIQUE_MODES: UNIQUE_MODES, uniqueMode: uniqueMode, nameAttrClean: nameAttrClean, datalistClean: datalistClean,
+    SUGGEST_DOMAINS: SUGGEST_DOMAINS, editDistance: editDistance, suggestEmail: suggestEmail
   };
 });

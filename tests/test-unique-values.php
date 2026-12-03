@@ -24,6 +24,10 @@
  *     came back takes it again; a retry with the value still free takes it.
  *  7. WordPress personal data: the exporter lists the fingerprints of an address (not the address),
  *     the eraser removes them.
+ *  8. Phase 2 (unique_case): no key = 4.3.2's keys byte for byte; "cs" keeps case (an e-mail domain
+ *     never has one); "fold" makes ي ى = ی, ك = ک and drops the tatweel and short vowels; a changed
+ *     comparison drops the hashes of stored answers and hashes them again (claims of answers that are
+ *     not stored stay); a 4.3.2 backfill state of plain ids still counts as done.
  *
  * Run: php tests/test-unique-values.php
  */
@@ -122,7 +126,8 @@ $r = $chk($em, 'ali@gmail.com');
 t('3 a new value passes with its claim', array($r['ok'], $r['unique']['f'], $r['unique']['h'] === $h), array(true, 'em', true));
 U::claim(5, array($r['unique']), 11);
 $r = $chk($em, 'Ali@Gmail.COM');
-t('3 the same address in other case: refused, code unique, default sentence', array($r['ok'], $r['code'], $r['m']), array(false, 'unique', 'This value has already been used.'));
+t('3 the same address in other case: refused, code unique, the e-mail sentence (phase 2)', array($r['ok'], $r['code'], $r['m']), array(false, 'unique', 'This email address has already been used.'));
+t('3 a text field keeps the general sentence', FR::msg($txt, 'unique', 'tvUnique_', array()), 'This value has already been used.');
 t('3 msg_unique', $chk($em + array('msg_unique' => 'You are already registered.'), 'ali@gmail.com')['m'], 'You are already registered.');
 $GLOBALS['efb_f03_plan'] = 'free_plus';
 t('3 without the plan: no rule (the form still works)', $chk($em, 'ali@gmail.com')['ok'], true);
@@ -214,6 +219,33 @@ $x = U::export('me@example.com');
 t('7 exporter: one item, form and field named, the address not in it', array(count($x['data']), $x['data'][0]['data'][0]['value'], strpos(json_encode($x), 'me@example') === false), array(1, 'Signup', true));
 $e = U::erase('ME@example.com');
 t('7 eraser removes the fingerprint', array($e['items_removed'], (int) $db->get_var("SELECT COUNT(*) FROM wp_emsfb_uniq_")), array(true, 0));
+
+/* 8 phase 2: unique_case */
+$txt_cs = $txt + array('unique_case' => 'cs');
+$txt_fo = $txt + array('unique_case' => 'fold');
+t('8 no key and "ci" are the 4.3.2 key', array(U::key($txt, 'Ali  ۱۲'), U::key($txt + array('unique_case' => 'ci'), 'Ali  ۱۲'), U::key($txt + array('unique_case' => 'bogus'), 'Ali')), array('ali 12', 'ali 12', 'ali'));
+t('8 cs: Ali ≠ ali (digits and spaces still normalized)', array(U::key($txt_cs, ' Ali  ۱۲ '), U::key($txt_cs, 'ali 12')), array('Ali 12', 'ali 12'));
+t('8 cs e-mail: the part before @ keeps its case, the domain does not', U::key($em + array('unique_case' => 'cs'), 'Ali@Gmail.COM'), 'Ali@gmail.com');
+t('8 fold: ي = ی, ك = ک, tatweel and short vowels do not count, case ignored', array(U::key($txt_fo, 'علي كريمي'), U::key($txt_fo, 'علی کریمی'), U::key($txt_fo, 'عَلـی'), U::key($txt_fo, 'ABC')), array('علی کریمی', 'علی کریمی', 'علی', 'abc'));
+t('8 ci does not fold letters (old forms unchanged)', U::key($txt, 'علي') === U::key($txt, 'علی'), false);
+t('8 sanitize_key unique_case', array(FR::sanitize_key('unique_case', 'fold'), FR::sanitize_key('unique_case', 'cs'), FR::sanitize_key('unique_case', 'x'), FR::sanitize_key('unique_case', array())), array('fold', 'cs', 'ci', 'ci'));
+t('8 signature: ci is the plain id (4.3.2 states stay valid)', U::signature(array('a' => $txt, 'b' => $txt_cs, 'c' => $txt_fo)), array('a', 'b:cs', 'c:fold'));
+$db = fresh_db();
+$frm = array(array('type' => 'form'), array('type' => 'step'), $txt);
+$db->insert('wp_emsfb_msg_', array('form_id' => 21, 'track' => 'K1', 'content' => str_replace('"', '\\"', json_encode(array(array('id_' => 'tx', 'type' => 'text', 'value' => 'Ali')))), 'date' => '2026-11-01'));
+U::on_form_saved(21, $frm);
+$c = function ($f, $v) { return FR::check($f, array('id_' => 'tx', 'type' => 'text', 'value' => $v), array(), array(), array(), array('form_id' => 21)); };
+t('8 ci: "ali" is refused after "Ali"', $c($txt, 'ali')['ok'], false);
+U::claim(21, array(array('f' => 'tx', 'h' => U::vhash(21, 'tx', U::key($txt, 'Zed')))), 0); // an answer that is not stored
+U::on_form_saved(21, array(array('type' => 'form'), array('type' => 'step'), $txt_cs));
+$st = get_option('emsfb_uniq_bf_21');
+t('8 cs: the state has the new signature and is done', array($st['fields'], $st['done']), array(array('tx:cs'), true));
+t('8 cs: "ali" is accepted, "Ali" is refused (stored answer hashed again)', array($c($txt_cs, 'ali')['ok'], $c($txt_cs, 'Ali')['ok']), array(true, false));
+t('8 cs: the claim of an answer that is not stored stays', (int) $db->get_var("SELECT COUNT(*) FROM wp_emsfb_uniq_ WHERE form_id = 21 AND msg_id = 0"), 1);
+update_option('emsfb_uniq_bf_22', array('fields' => array('tx'), 'cursor' => 0, 'done' => true));
+t('8 a 4.3.2 state of plain ids: backfill done for that field', U::backfill_done(22, 'tx'), true);
+update_option('emsfb_uniq_bf_22', array('fields' => array('tx:fold'), 'cursor' => 0, 'done' => false));
+t('8 a field id with its mode is found in the state', U::backfill_done(22, 'tx'), false);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

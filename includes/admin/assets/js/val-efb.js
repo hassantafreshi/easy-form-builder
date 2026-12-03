@@ -2408,6 +2408,7 @@ function show_setting_window_efb(idset, opts) {
   ${surveyChartTypeEls()}
   ${loadingTypeEls()}
   ${typeof efbA11yFormEls === 'function' ? efbA11yFormEls() : '<!-- F16 a11y-builder-efb.js not loaded -->'}
+  ${typeof efbFieldRulesFormEls === 'function' && (valj_efb[0].type=="form" || valj_efb[0].type=="payment" || valj_efb[0].type=="survey") ? efbFieldRulesFormEls() : '<!-- F03 J4 -->'}
   ${typeof efbUploadFormEls === 'function' && (valj_efb[0].type=="form" || valj_efb[0].type=="payment") ? efbUploadFormEls() : '<!-- F07 -->'}
   ${typeof efbActiveAutoFillEls !== 'undefined' ? efbActiveAutoFillEls(0) : '<!--efb-->'}
   <!-- content_colors_setting_efb() -->

@@ -5266,6 +5266,7 @@ let sampleElpush_efb = (rndm, elementId) => {
   if (elementId == "email") {
     // The visitor's confirmation e-mail is on by default (4.3.2): the first e-mail field of a form is its recipient.
     efbEmailRecipientOnAdd(valj_efb, valj_efb[valj_efb.length - 1]);
+    valj_efb[valj_efb.length - 1].email_suggest = '1'; // F03 J1: the typo hint is on for a new e-mail field
     setTimeout(() => {
       efb_builder_maybe_warn_email_delivery();
     }, 250);

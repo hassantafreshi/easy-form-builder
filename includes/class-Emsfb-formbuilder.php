@@ -387,6 +387,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 			}
 			$out['after'] .= sprintf('<div class="efb efb-counter-wrap"><div id="%s_-counter" class="efb efb-counter fs-7" aria-hidden="true" data-counter="%s" data-style="%s" data-max="%d"></div>%s</div>', esc_attr($rndm), esc_attr($c['kind']), esc_attr($c['style']), (int) $c['max'], $hint);
 		}
+		// Phase 2 (F03 §17). J3: the owner's name attribute (autofill, a CRM); the entry still maps by the field id.
+		$nm = \Emsfb\Field_Rules::name_attr($f);
+		if ($nm !== '') $out['attrs'] .= ' name="' . esc_attr($nm) . '"';
+		// J1: the typo hint's live region (empty until a hint is shown; field-rules-efb.js fills it on blur).
+		if (\Emsfb\Field_Rules::type_ok($f, 'suggest') && \Emsfb\Field_Rules::on($f, 'email_suggest')) {
+			$out['attrs'] .= ' data-efb-suggest="1"';
+			$out['after'] .= '<div class="efb efb-suggest fs-7" id="' . esc_attr($rndm) . '_-suggest" aria-live="polite"></div>';
+		}
+		// J5: suggestions while typing; any other value is still accepted (one line, so wpautop leaves it whole).
+		$dl = \Emsfb\Field_Rules::datalist($f);
+		if ($dl) {
+			$out['attrs'] .= ' list="' . esc_attr($rndm) . '_-dl"';
+			$out['after'] .= '<div class="efb efb-dl-wrap"><datalist id="' . esc_attr($rndm) . '_-dl">' . implode('', array_map(function ($o) { return '<option value="' . esc_attr($o) . '"></option>'; }, $dl)) . '</datalist></div>';
+		}
 		return $out;
 	}
 

@@ -27,7 +27,23 @@ class Field_Rules {
 		'email_domain_mode', 'email_domains', 'readonly', 'prefix', 'suffix', 'message_place',
 		'pw_confirm', 'pw_meter', 'pw_toggle', 'pw_strength_min', 'pw_confirm_label',
 		'msg_format', 'msg_minlen', 'msg_maxlen', 'msg_words', 'msg_pattern', 'msg_unique', 'msg_domain', 'msg_mismatch', 'msg_strength',
+		// Phase 2 (spec §17): unique comparison, e-mail typo hint (J1), HTML name (J3), suggestions (J5).
+		'unique_case', 'email_suggest', 'name_attr', 'datalist',
 	);
+
+	/** Phase 2: how unique values compare (unique_case); no key = 'ci', the comparison of 4.3.2. */
+	const UNIQUE_MODES = array('ci', 'cs', 'fold');
+
+	/** J3: names a custom name attribute may not take (they shadow form properties in the DOM). */
+	const NAME_RESERVED = array('submit', 'action', 'method', 'target', 'length', 'elements', 'id', 'name', 'form', 'reset', 'enctype', 'encoding', 'acceptcharset', 'nodename', 'children', 'style');
+
+	/** J1: the common mailbox domains of the typo hint (twin: EfbRules.SUGGEST_DOMAINS; filter efb_email_suggest_domains). */
+	const SUGGEST_DOMAINS = array('gmail.com', 'googlemail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'aol.com',
+		'proton.me', 'protonmail.com', 'gmx.de', 'gmx.com', 'web.de', 'mail.ru', 'yandex.ru', 'yandex.com', 'zoho.com', 'yahoo.co.uk', 'hotmail.co.uk', 'chmail.ir');
+
+	/** J5: at most this many suggestions of at most this many characters each. */
+	const DATALIST_MAX = 200;
+	const DATALIST_LEN = 100;
 
 	/** Rules with their own message key (msg_<rule>). */
 	const MSG_RULES = array('format', 'minlen', 'maxlen', 'words', 'pattern', 'unique', 'domain', 'mismatch', 'strength');
@@ -50,11 +66,16 @@ class Field_Rules {
 		'affix'    => array('text', 'number', 'email', 'url', 'tel', 'postalcode', 'address_line', 'firstName', 'lastName'),
 		'help'     => array('text', 'textarea', 'email', 'tel', 'url', 'number', 'password', 'postalcode', 'address_line', 'firstName', 'lastName', 'mobile', 'pdate', 'ardate', 'prcfld'),
 		'password' => array('password'),
+		// Phase 2: J1 hint (e-mail), J3 custom name (inputs that are one control; radio / checkbox use name to group), J5 datalist.
+		'suggest'  => array('email'),
+		'name_attr' => array('text', 'textarea', 'email', 'tel', 'url', 'number', 'password', 'postalcode', 'address_line', 'firstName', 'lastName'),
+		'datalist' => array('text', 'email', 'tel', 'url', 'number', 'postalcode', 'address_line', 'firstName', 'lastName'),
 	);
 
 	/** English defaults of the visitor messages (text_efb() has the same keys; used when a phrase is missing). */
 	const DEFAULTS = array(
 		'tvUnique_'      => 'This value has already been used.',
+		'tvUniqueEm_'    => 'This email address has already been used.',
 		'tvMinLen_'      => '%1$s needs at least %2$s characters.',
 		'tvMaxLen_'      => '%1$s can have at most %2$s characters.',
 		'tvMinWords_'    => '%1$s needs at least %2$s words.',
@@ -93,17 +114,21 @@ class Field_Rules {
 			'setting:field_readonly'         => array('readonly', array('readonly'), 'tvReadonly'),
 			'setting:field_affix_help'       => array('affix', array('prefix', 'suffix', 'message_place'), 'tvHelpPlace'),
 			'setting:field_password_ux'      => array('password', array('pw_confirm', 'pw_confirm_label', 'pw_meter', 'pw_toggle'), 'tvPwConfirm'),
-			'setting:field_unique'           => array('unique', array('unique', 'unique_scope', 'msg_unique'), 'tvUnique'),
+			'setting:field_unique'           => array('unique', array('unique', 'unique_scope', 'unique_case', 'msg_unique'), 'tvUnique'),
+			'setting:field_email_suggest'    => array('limits', array('email_suggest'), 'tvSuggest'),
+			'setting:field_name_attr'        => array('limits', array('name_attr'), 'tvNameAttr'),
+			'setting:field_datalist'         => array('limits', array('datalist'), 'tvDatalist'),
 			'setting:field_pattern'          => array('pattern', array('pattern_b64', 'pattern_case', 'pattern_ascii', 'msg_pattern'), 'tvPattern'),
 			'setting:field_email_domains'    => array('domains', array('email_domain_mode', 'email_domains', 'msg_domain'), 'tvEmailDomains'),
 			'setting:field_password_strength' => array('strength', array('pw_strength_min', 'msg_strength'), 'tvPwMin'),
 			'setting:field_rule_messages'    => array('messages', array('msg_format', 'msg_minlen', 'msg_maxlen', 'msg_words', 'msg_mismatch'), 'tvErrMsgs'),
 		);
+		$entries['setting:form_deny_empty'] = array('limits', array('deny_empty', 'deny_empty_msg'), 'tvDenyEmpty', 'form');
 		foreach ($entries as $key => $e) {
 			$need = self::need($e[0]);
 			$ok = class_exists('\\Emsfb\\Builder_Api') ? Builder_Api::plan_at_least($need, $package) : true;
 			$out['features'][$key] = array(
-				'kind' => 'setting', 'scope' => 'field', 'package' => $need, 'addon' => null, 'available_now' => $ok, 'reason' => $ok ? null : 'plan',
+				'kind' => 'setting', 'scope' => isset($e[3]) ? $e[3] : 'field', 'package' => $need, 'addon' => null, 'available_now' => $ok, 'reason' => $ok ? null : 'plan',
 				'prompt_state' => $need === 'free_plus' ? 3 : ($need === 'pro' ? 1 : 0),
 				'message_key' => $need === 'free_plus' ? 'thisFeatureAvailableFreePlusPro' : ($need === 'pro' ? 'proUnlockMsg' : null),
 				'form_keys' => $e[1], 'label_key' => $e[2],
@@ -143,7 +168,7 @@ class Field_Rules {
 
 	/** ajax_object_efm.field_rules: the paid parts this site honours (the browser skips the others, as the server does). */
 	public static function client_config() {
-		return array(
+		$cfg = array(
 			'paid'     => self::plan_ok('unique') && self::plan_ok('pattern') && self::plan_ok('domains') && self::plan_ok('strength'),
 			'parts'    => array(
 				'unique'   => self::plan_ok('unique'),
@@ -152,6 +177,12 @@ class Field_Rules {
 				'strength' => self::plan_ok('strength'),
 			),
 		);
+		// J1: a site's own domain list travels only when it differs from the one the script has.
+		$dom = function_exists('apply_filters') ? apply_filters('efb_email_suggest_domains', self::SUGGEST_DOMAINS) : self::SUGGEST_DOMAINS;
+		if (is_array($dom) && $dom !== self::SUGGEST_DOMAINS) {
+			$cfg['suggest'] = array_values(array_slice(array_filter(array_map(function ($d) { return is_string($d) ? strtolower(trim($d)) : ''; }, $dom), function ($d) { return (bool) preg_match('/^[a-z0-9.-]{3,100}$/', $d); }), 0, 200));
+		}
+		return $cfg;
 	}
 
 	/** Plan a part needs (filter efb_f03_plan, $part). */
@@ -217,6 +248,18 @@ class Field_Rules {
 				return in_array($v, array(1, '1', true, 'true'), true) ? '1' : '0';
 			case 'unique_scope':
 				return 'form'; // only "in this form" in v1 (§4.2)
+			case 'unique_case':
+				return in_array($v, self::UNIQUE_MODES, true) ? $v : 'ci';
+			case 'email_suggest':
+				return in_array($v, array(1, '1', true, 'true'), true) ? '1' : '0';
+			case 'name_attr':
+				return self::name_attr_clean($v);
+			case 'deny_empty':
+				return in_array($v, array(1, '1', true, 'true'), true) ? '1' : '0';
+			case 'deny_empty_msg':
+				return self::plain($v, 200);
+			case 'datalist':
+				return self::datalist_clean($v);
 			case 'email_domain_mode':
 				return in_array($v, array('none', 'allow', 'deny'), true) ? $v : 'none';
 			case 'email_domains':
@@ -286,6 +329,93 @@ class Field_Rules {
 	/** A read-only field (§4.6): shown, focusable, sent, and on the server always its stored value. */
 	public static function is_readonly($f) {
 		return is_array($f) && self::type_ok($f, 'readonly') && self::on($f, 'readonly') && !self::on($f, 'disabled');
+	}
+
+	/** Phase 2: the comparison of a unique field (ci = ignore case, cs = exact, fold = ignore case and Arabic / Persian letter forms). */
+	public static function unique_mode($f) {
+		return is_array($f) && isset($f['unique_case']) && in_array($f['unique_case'], self::UNIQUE_MODES, true) ? $f['unique_case'] : 'ci';
+	}
+
+	/** J3: a valid custom name attribute ('' = none): a letter, then letters, digits, _ - : . (64 at most), not a reserved name. */
+	public static function name_attr_clean($v) {
+		if (!is_scalar($v) || is_bool($v)) return '';
+		$s = trim((string) $v);
+		if (!preg_match('/^[A-Za-z][A-Za-z0-9_\-:.]{0,63}$/', $s)) return '';
+		return in_array(strtolower(str_replace(array('-', '_', ':', '.'), '', $s)), self::NAME_RESERVED, true) ? '' : $s;
+	}
+
+	/** J3: the custom name of a field the page prints (type and value checked); '' = the field id as before. */
+	public static function name_attr($f) {
+		return is_array($f) && self::type_ok($f, 'name_attr') && isset($f['name_attr']) ? self::name_attr_clean($f['name_attr']) : '';
+	}
+
+	/**
+	 * J3: every row of a form keeps a name that no other row has (the first one wins; the builder warns
+	 * first). Returns the rows with duplicates emptied. A name never changes the submit mapping (id_).
+	 */
+	public static function dedupe_names($rows) {
+		$seen = array();
+		foreach ((array) $rows as $i => $r) {
+			if (!is_array($r) || !isset($r['name_attr']) || $r['name_attr'] === '') continue;
+			$k = strtolower((string) $r['name_attr']);
+			if (isset($seen[$k])) $rows[$i]['name_attr'] = '';
+			else $seen[$k] = true;
+		}
+		return $rows;
+	}
+
+	/** J5: the stored suggestion list: one per line or @efb!, plain text, trimmed, no empty or repeated item. */
+	public static function datalist_clean($v) {
+		if (!is_scalar($v) || is_bool($v)) return '';
+		$items = preg_split('/\r\n|\r|\n|@efb!/', (string) $v);
+		$out = array();
+		foreach ($items as $it) {
+			$it = self::plain($it, self::DATALIST_LEN);
+			if ($it === '' || in_array($it, $out, true)) continue;
+			$out[] = $it;
+			if (count($out) >= self::DATALIST_MAX) break;
+		}
+		return implode('@efb!', $out);
+	}
+
+	/** J5: the suggestions of a field as a list (type checked). */
+	public static function datalist($f) {
+		if (!is_array($f) || !self::type_ok($f, 'datalist') || !isset($f['datalist']) || !is_scalar($f['datalist']) || $f['datalist'] === '') return array();
+		$s = self::datalist_clean($f['datalist']);
+		return $s === '' ? array() : explode('@efb!', $s);
+	}
+
+	/**
+	 * J4 (row 0 deny_empty): whether a submission holds at least one answer of the visitor's own: a row whose
+	 * trimmed value is not empty and not the field's untouched default (a choice: not its default option).
+	 * Hidden values (F08) and the page-link row do not count. A form without deny_empty: always true.
+	 */
+	public static function form_filled($rows, $submitted) {
+		if (!is_array($rows) || !isset($rows[0]) || !self::on($rows[0], 'deny_empty')) return true;
+		$by = array();
+		foreach ($rows as $i => $r) if ($i > 0 && is_array($r) && isset($r['id_'])) $by[(string) $r['id_']] = $r;
+		foreach ((array) $submitted as $row) {
+			if (!is_array($row) || !isset($row['value']) || !is_scalar($row['value'])) continue;
+			$type = isset($row['type']) ? (string) $row['type'] : '';
+			if (in_array($type, array('hiddenField', 'w_link', 'payment'), true)) continue;
+			$v = trim(self::value_text((string) $row['value']));
+			if ($v === '' || $v === '@file@' && empty($row['url'])) continue;
+			$f = isset($row['id_'], $by[(string) $row['id_']]) ? $by[(string) $row['id_']] : null;
+			if ($f && isset($f['type']) && $f['type'] === 'hiddenField') continue;
+			$dflt = $f && isset($f['value']) && is_scalar($f['value']) ? trim((string) $f['value']) : '';
+			// A choice's default is an option id: compare with that option's label too.
+			if ($dflt !== '' && isset($by[$dflt]['value']) && is_scalar($by[$dflt]['value'])) $dflt = array($dflt, trim((string) $by[$dflt]['value']));
+			if (is_array($dflt) ? in_array($v, $dflt, true) : ($dflt !== '' && $v === $dflt)) continue;
+			return true;
+		}
+		return false;
+	}
+
+	/** J4: the owner's "empty form" message (plain text, escaped), else the phrase PleaseFillForm. */
+	public static function empty_msg($rows, $lanText) {
+		$m = is_array($rows) && isset($rows[0]['deny_empty_msg']) && is_scalar($rows[0]['deny_empty_msg']) ? trim((string) $rows[0]['deny_empty_msg']) : '';
+		if ($m !== '') return self::esc($m);
+		return is_array($lanText) && !empty($lanText['PleaseFillForm']) ? $lanText['PleaseFillForm'] : 'Please complete the form.';
 	}
 
 	/** A field whose values are accepted once (type, switch and plan). */
@@ -420,7 +550,7 @@ class Field_Rules {
 			// entry); two rows of one entry with the same value are refused when the claims are taken.
 			if (isset($f['rpt_base']) && is_scalar($f['rpt_base']) && $f['rpt_base'] !== '') $f['id_'] = (string) $f['rpt_base'];
 			$h = Unique_Values::vhash($fid, $f['id_'], Unique_Values::key($f, $item['value']));
-			$m = self::msg($f, 'unique', 'tvUnique_', $lanText);
+			$m = self::msg($f, 'unique', self::type_of($f) === 'email' ? 'tvUniqueEm_' : 'tvUnique_', $lanText);
 			if (Unique_Values::taken($fid, $f, $item, $h)) {
 				if (!Unique_Values::fail_allowed($fid)) {
 					// Someone is testing values: the answer no longer says which field or why.

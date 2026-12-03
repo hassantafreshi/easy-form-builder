@@ -27,6 +27,7 @@ foreach ((array) $in as $c) {
 		case 'pw_score': $out[] = FR::pw_score($a[0], $a[1]); break;
 		case 'domains_list': $out[] = FR::domains_list($a[0]); break;
 		case 'unique_key': $out[] = \Emsfb\Unique_Values::key($a[0], $a[1]); break;
+		case 'const': $out[] = constant('\\Emsfb\\Field_Rules::' . $a[0]); break;
 		case 'first_error':
 			// check() on one value; the code of the first failing rule (null = passes).
 			$f = $a[0];

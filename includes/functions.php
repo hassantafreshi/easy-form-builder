@@ -4715,6 +4715,40 @@ class efbFunction {
 			"tvUnique" => $state && isset($ac->text->tvUnique) ? $ac->text->tvUnique : esc_html__('Accept each value only once','easy-form-builder'),
 			/* translators: F03 builder note under the unique switch */
 			"tvUniqueHint" => $state && isset($ac->text->tvUniqueHint) ? $ac->text->tvUniqueHint : esc_html__('Checked when the form is sent. Earlier entries are checked too.','easy-form-builder'),
+			/* translators: F03 phase 2 builder select under "Accept each value only once": how two values are compared */
+			"tvUniqueCase" => $state && isset($ac->text->tvUniqueCase) ? $ac->text->tvUniqueCase : esc_html__('Compare values','easy-form-builder'),
+			/* translators: F03 phase 2 option of "Compare values"; keep the example names */
+			"tvUniqueCi" => $state && isset($ac->text->tvUniqueCi) ? $ac->text->tvUniqueCi : esc_html__('Ignore upper and lower case (Ali = ali)','easy-form-builder'),
+			/* translators: F03 phase 2 option of "Compare values"; keep the example letters as they are */
+			"tvUniqueFold" => $state && isset($ac->text->tvUniqueFold) ? $ac->text->tvUniqueFold : esc_html__('Also ignore Arabic and Persian letter forms (ي = ی, ك = ک)','easy-form-builder'),
+			/* translators: F03 phase 2 option of "Compare values"; keep the example names */
+			"tvUniqueCs" => $state && isset($ac->text->tvUniqueCs) ? $ac->text->tvUniqueCs : esc_html__('Exactly as typed (Ali ≠ ali)','easy-form-builder'),
+			/* translators: F03 J1 builder switch on an email field */
+			"tvSuggest" => $state && isset($ac->text->tvSuggest) ? $ac->text->tvSuggest : esc_html__('Suggest a fix for common email typos','easy-form-builder'),
+			/* translators: F03 J1 builder note under the typo switch; keep the example address */
+			"tvSuggestHint" => $state && isset($ac->text->tvSuggestHint) ? $ac->text->tvSuggestHint : esc_html__('For example "Did you mean name@gmail.com?". The visitor can still send what they typed.','easy-form-builder'),
+			/* translators: F03 J3 builder: the name attribute of the input, for browser autofill or a CRM */
+			"tvNameAttr" => $state && isset($ac->text->tvNameAttr) ? $ac->text->tvNameAttr : esc_html__('HTML name attribute (for developers)','easy-form-builder'),
+			/* translators: F03 J3 builder note under the name box */
+			"tvNameAttrHint" => $state && isset($ac->text->tvNameAttrHint) ? $ac->text->tvNameAttrHint : esc_html__('Letters, digits, _ - : . and a letter first. Leave empty to keep the default.','easy-form-builder'),
+			/* translators: F03 J3 builder error: the typed name has a character that cannot be used */
+			"tvNameBad" => $state && isset($ac->text->tvNameBad) ? $ac->text->tvNameBad : esc_html__('Use letters, digits, _ - : . and start with a letter.','easy-form-builder'),
+			/* translators: F03 J3 builder error: names such as submit or action break a form */
+			"tvNameReserved" => $state && isset($ac->text->tvNameReserved) ? $ac->text->tvNameReserved : esc_html__('This name is reserved by the browser. Please choose another.','easy-form-builder'),
+			/* translators: F03 J3 builder error */
+			"tvNameDup" => $state && isset($ac->text->tvNameDup) ? $ac->text->tvNameDup : esc_html__('Another field of this form already has this name.','easy-form-builder'),
+			/* translators: F03 J5 builder: a list the visitor can pick from while typing */
+			"tvDatalist" => $state && isset($ac->text->tvDatalist) ? $ac->text->tvDatalist : esc_html__('Suggestions while typing (one per line)','easy-form-builder'),
+			/* translators: F03 J5 builder note under the suggestion list */
+			"tvDatalistHint" => $state && isset($ac->text->tvDatalistHint) ? $ac->text->tvDatalistHint : esc_html__('The visitor can pick one or type anything else. For a closed list, use a drop-down field.','easy-form-builder'),
+			/* translators: F03 J5 builder status. %s: the number of suggestions */
+			"tvDatalistCount" => $state && isset($ac->text->tvDatalistCount) ? $ac->text->tvDatalistCount : esc_html__('%s suggestions','easy-form-builder'),
+			/* translators: F03 J4 form setting switch */
+			"tvDenyEmpty" => $state && isset($ac->text->tvDenyEmpty) ? $ac->text->tvDenyEmpty : esc_html__('Do not accept an empty form','easy-form-builder'),
+			/* translators: F03 J4 form setting note */
+			"tvDenyEmptyHint" => $state && isset($ac->text->tvDenyEmptyHint) ? $ac->text->tvDenyEmptyHint : esc_html__('A form with nothing filled in, or with only the default values, is not sent, even when no field is required.','easy-form-builder'),
+			/* translators: F03 J4 form setting: the visitor message; empty = the default sentence */
+			"tvDenyEmptyMsg" => $state && isset($ac->text->tvDenyEmptyMsg) ? $ac->text->tvDenyEmptyMsg : esc_html__('Message for an empty form','easy-form-builder'),
 			/* translators: F03 builder switch: the field shows its default value and the visitor cannot change it */
 			"tvReadonly" => $state && isset($ac->text->tvReadonly) ? $ac->text->tvReadonly : esc_html__('Read-only','easy-form-builder'),
 			/* translators: F03 builder: short text shown before the input box, e.g. +98 or $ */
@@ -5006,6 +5040,12 @@ class efbFunction {
 			"tvRx_too_complex" => $state && isset($ac->text->tvRx_too_complex) ? $ac->text->tvRx_too_complex : esc_html__('too many unlimited repeats','easy-form-builder'),
 			/* translators: F03 visitor error when the value was used in an earlier entry */
 			"tvUnique_" => $state && isset($ac->text->tvUnique_) ? $ac->text->tvUnique_ : esc_html__('This value has already been used.','easy-form-builder'),
+			/* translators: F03 visitor error on a unique email field (sent after the form is submitted) */
+			"tvUniqueEm_" => $state && isset($ac->text->tvUniqueEm_) ? $ac->text->tvUniqueEm_ : esc_html__('This email address has already been used.','easy-form-builder'),
+			/* translators: F03 J1 visitor hint under an email field. %s: the corrected email address */
+			"tvDidYouMean" => $state && isset($ac->text->tvDidYouMean) ? $ac->text->tvDidYouMean : esc_html__('Did you mean %s?','easy-form-builder'),
+			/* translators: F03 J1 visitor button that puts the suggested email address in the field */
+			"tvUseThis" => $state && isset($ac->text->tvUseThis) ? $ac->text->tvUseThis : esc_html__('Use this','easy-form-builder'),
 			/* translators: F03 visitor error. %1$s: field label, %2$s: number */
 			"tvMinLen_" => $state && isset($ac->text->tvMinLen_) ? $ac->text->tvMinLen_ : esc_html__('%1$s needs at least %2$s characters.','easy-form-builder'),
 			/* translators: F03 visitor error. %1$s: field label, %2$s: number */
@@ -7519,6 +7559,12 @@ class efbFunction {
 					case 'msg_domain':
 					case 'msg_mismatch':
 					case 'msg_strength':
+					case 'unique_case':
+					case 'email_suggest':
+					case 'name_attr':
+					case 'datalist':
+					case 'deny_empty':
+					case 'deny_empty_msg':
 						if (!class_exists('\\Emsfb\\Field_Rules') && is_readable(__DIR__ . '/class-Emsfb-field-rules.php')) require_once __DIR__ . '/class-Emsfb-field-rules.php';
 						$valp[$key][$k] = class_exists('\\Emsfb\\Field_Rules') ? \Emsfb\Field_Rules::sanitize_key($k, $v) : '';
 					break;
@@ -7787,6 +7833,8 @@ class efbFunction {
 			// F09: repeater limits in order, children in their group's step and right after it, `group` only where it makes a child.
 			if (!class_exists('\\Emsfb\\Repeater') && is_readable(__DIR__ . '/class-Emsfb-repeater.php')) require_once __DIR__ . '/class-Emsfb-repeater.php';
 			if (class_exists('\\Emsfb\\Repeater')) $valp = \Emsfb\Repeater::normalize_rows($valp);
+			// F03 J3: a custom name attribute stays unique in the form.
+			if (class_exists('\\Emsfb\\Field_Rules')) $valp = \Emsfb\Field_Rules::dedupe_names($valp);
 		}
 		return $valp;
 	}
