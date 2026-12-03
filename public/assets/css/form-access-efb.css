@@ -122,3 +122,6 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 .efb-kiosk-idle-box { background: #fff; color: #111827; border-radius: 12px; max-inline-size: 28rem; inline-size: 100%; }
 .efb-rd-count { color: #374151; }
 @media (prefers-reduced-motion: reduce) { .efb-timer { transition: none; } }
+/* The plugin's RTL sheet sets direction: rtl !important on every .efb, which beats dir="auto": each sentence of the
+   lock and landing cards takes its direction from its own text (an English or untranslated phrase in an RTL site). */
+.efb-acc-card [dir="auto"], .efb-acc-card summary, .efb-land-card [dir="auto"], .efb-acc-welcome-t, .efb-rd-count, .efb-timer-l { unicode-bidi: plaintext !important; }

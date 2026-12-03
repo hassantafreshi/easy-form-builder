@@ -150,6 +150,8 @@ class Builder_Api {
 		'AdnPTB' => 'paytabsTAddon', 'AdnPMB' => 'paymobTAddon', 'AdnXND' => 'xenditTAddon',
 		// SPLIT add-ons.
 		'AdnCLC' => 'TAdnCLC', 'AdnTSG' => 'TAdnTSG', 'AdnADR' => 'TAdnADR', 'AdnBEF' => 'TAdnBEF', 'AdnGEO' => 'TAdnGEO',
+		// F22.
+		'AdnACL' => 'TAdnACL',
 	);
 
 	/** B9: row-0 keys that no JS or PHP reads (checked by tests/test-ap-b9-deprecated-keys.js). */

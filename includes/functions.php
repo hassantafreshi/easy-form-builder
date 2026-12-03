@@ -4209,6 +4209,10 @@ class efbFunction {
 			"TAdnGEO" => $state && isset($ac->text->TAdnGEO) ? $ac->text->TAdnGEO : esc_html__('Visitor Country','easy-form-builder'),
 			/* translators: Visitor Country add-on card description on the Add-ons page */
 			"DAdnGEO" => $state && isset($ac->text->DAdnGEO) ? $ac->text->DAdnGEO : esc_html__('Fill a hidden field with the visitor\'s country, found from the IP address by the service you choose with your own API key.','easy-form-builder'),
+			/* translators: Access List add-on card title on the Add-ons page (F22) */
+			"TAdnACL" => $state && isset($ac->text->TAdnACL) ? $ac->text->TAdnACL : esc_html__('Access List','easy-form-builder'),
+			/* translators: Access List add-on card description on the Add-ons page */
+			"DAdnACL" => $state && isset($ac->text->DAdnACL) ? $ac->text->DAdnACL : esc_html__('Open a form only for the people on your list: a Google Sheet, your own server or a list you upload. Password, username, ID or a one-time code by e-mail or text message.','easy-form-builder'),
 			/* translators: %s: name of an Easy Form Builder add-on (a product name, not translated). Shown on a field or form whose feature is now an add-on */
 			"addonNeededT" => $state && isset($ac->text->addonNeededT) ? $ac->text->addonNeededT : esc_html__('Needs the %s add-on','easy-form-builder'),
 			/* translators: Button that installs an Easy Form Builder add-on */

@@ -569,6 +569,7 @@ const efb_addon_card_ui_efb = {
   AdnADR: ['TAdnADR', 'DAdnADR', 'bi-geo-alt', 'address postal zip map location'],
   AdnBEF: ['TAdnBEF', 'DAdnBEF', 'bi-calendar-check', 'booking reservation capacity date'],
   AdnGEO: ['TAdnGEO', 'DAdnGEO', 'bi-globe', 'country ip geolocation hidden'],
+  AdnACL: ['TAdnACL', 'DAdnACL', 'bi-person-lock', 'access list members password otp login google sheet webhook restrict'],
   AdnMOL: ['mollieTAddon', '', 'bi-credit-card', 'pay payment gateway mollie'],
   AdnPPG: ['payplugTAddon', '', 'bi-credit-card', 'pay payment gateway payplug'],
   AdnTAP: ['tapTAddon', '', 'bi-credit-card', 'pay payment gateway tap'],

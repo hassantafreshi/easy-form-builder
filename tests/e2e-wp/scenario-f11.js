@@ -164,7 +164,9 @@ module.exports = function (S) {
       const back = await g.evaluate((fid) => ({ open: document.getElementById('efb-draft-dlg-' + fid).open, focus: document.activeElement && document.activeElement.id }), F.form_id);
       R.check('f11e: Esc closes the dialog and the focus returns to "Save and continue later"', !back.open && back.focus === 'efb-draft-save-' + F.form_id, back);
       const rows = ctl('f11-drafts', String(F.form_id));
-      R.check('f11e: the database row has the answers but not the password', rows.length === 1 && rows[0].content.indexOf('Tabriz') !== -1 && rows[0].content.indexOf('pw-never-saved') === -1, rows.map((r) => r.content));
+      // Phase 2 (A3): a guest's draft is encrypted with a key from the link; the plain answers (without the password)
+      // are checked through the link below.
+      R.check('f11e: one database row, encrypted (efbenc…): neither the answers nor the password readable', rows.length === 1 && /^efbenc[12]:/.test(rows[0].content) && rows[0].content.indexOf('Tabriz') === -1 && rows[0].content.indexOf('pw-never-saved') === -1, rows.map((r) => String(r.content).slice(0, 40)));
       R.check('f11e: no partial answers are sent (the form does not keep them)', partials.length === 0, partials);
       // Another browser opens the link.
       const h = await (await context({}, 'f11-resume')).newPage();

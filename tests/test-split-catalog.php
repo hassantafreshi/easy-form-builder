@@ -55,7 +55,7 @@ $old_files = array(
 $keys = $fn->get_all_addon_keys_efb();
 t('the old keys keep their order', array_slice($keys, 0, count($old_keys)), $old_keys);
 // F12b: the five CAPTCHA add-ons come after the SPLIT ones (codes approved by owner 2026-11-14).
-t('the SPLIT add-ons are appended (then the F12b CAPTCHA add-ons)', array_slice($keys, count($old_keys)), array('AdnCLC', 'AdnTSG', 'AdnADR', 'AdnGEO', 'AdnCTS', 'AdnHCP', 'AdnALT', 'AdnQCP', 'AdnFRC'));
+t('the SPLIT add-ons are appended (then the F12b CAPTCHA add-ons, then F22 Access List)', array_slice($keys, count($old_keys)), array('AdnCLC', 'AdnTSG', 'AdnADR', 'AdnGEO', 'AdnCTS', 'AdnHCP', 'AdnALT', 'AdnQCP', 'AdnFRC', 'AdnACL'));
 // Portal contract 1.1 (owner, 2026-11-19): the customer portal is the separate, free plugin EFB Customer Portal on every
 // plan, not an add-on: no AdnPRT entry, so no plan gate and no "buy Pro" card for it (capabilities.portal_core.plugin).
 t('portal contract 1.1: no AdnPRT in the catalogue (the free plugin EFB Customer Portal), so no plan of its own', array(\Emsfb\Addon_Catalog::get('AdnPRT'), in_array('AdnPRT', $keys, true)), array(null, false));

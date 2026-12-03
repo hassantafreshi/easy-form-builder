@@ -1520,7 +1520,12 @@ public function check_nonce_permission_efb($request) {
 				'bi-check2-circle',
 				'bi-bookmark',
 				'bi-clipboard',
-				'bi-envelope'
+				'bi-envelope',
+				'bi-lock-fill',
+				'bi-person-x',
+				'bi-clock-history',
+				'bi-stopwatch',
+				'bi-hourglass-bottom'
 			]];
 			$bootstrap_icons ='';
 			 $iconst_html_preload ='<div style="display:none;">';
@@ -7258,7 +7263,7 @@ public function check_nonce_permission_efb($request) {
 	}
 
 	private function get_conditional_confirmation_result($form_fields_array, $submitted_values) {
-		if (empty($form_fields_array[0]['confirmation_rules']) || !is_array($form_fields_array[0]['confirmation_rules'])) return apply_filters('efb_submit_confirmation', null, $form_fields_array, $submitted_values); // A8: end_rules
+		if (empty($form_fields_array[0]['confirmation_rules']) || !is_array($form_fields_array[0]['confirmation_rules'])) return function_exists('apply_filters') ? apply_filters('efb_submit_confirmation', null, $form_fields_array, $submitted_values) : null; // A8
 		$values = $this->efb_conditional_values_map($form_fields_array, $submitted_values);
 		foreach ($this->efb_conditional_sorted_rules($form_fields_array[0]['confirmation_rules']) as $rule) {
 			if (!$this->efb_evaluate_conditional_group($rule['conditions'] ?? [], $values)) continue;

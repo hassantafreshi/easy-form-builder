@@ -2249,7 +2249,7 @@ function efb_sendback_for_storage_efb(rows) {
   // Every writer of localStorage['sendback'] goes through here: note when, so
   // answers left behind expire (efb_expire_stored_answers_efb).
   try { localStorage.setItem('sendback_t', String(Date.now())); } catch (e) {}
-  if (window.EFB_NO_LOCAL_SAVE) return '[]'; // phase 2 (A10): kiosk mode keeps no answer in the browser
+  if (typeof window !== 'undefined' && window.EFB_NO_LOCAL_SAVE) return '[]'; // phase 2 (A10): kiosk mode keeps no answer in the browser
   if (!Array.isArray(rows)) return JSON.stringify(rows);
   // F12: never the CAPTCHA token (row captcha_v2) either: it is spent once and belongs to this send only.
   return JSON.stringify(rows.filter(r => !(r && typeof r === 'object' && String(r.type || '').toLowerCase() === 'password') && !(r && typeof r === 'object' && (r.id_ === 'captcha_v2' || r.type === 'captcha_v2')) && !(typeof efb_mask_row_sensitive_efb === 'function' && efb_mask_row_sensitive_efb(r))));

@@ -78,6 +78,8 @@
       if (d && d.ok) { location.reload(); return; }
       busy(false);
       if (d && (d.final || d.code === 'efb_access_next')) { location.reload(); return; }
+      // The provider went back to another step (a code that ended, "already answered"): the message survives the reload.
+      if (d && d.step && d.step !== (form.dataset.step || '')) { try { sessionStorage.setItem('efb_acc_msg_' + fid, d.message || ''); } catch (e) {} location.reload(); return; }
       showErr(d && d.message);
     }
     form.addEventListener('submit', (e) => {
@@ -91,6 +93,7 @@
       submitter = null;
     });
     form.querySelectorAll('.efb-acc-input').forEach((i) => i.addEventListener('input', () => { i.removeAttribute('aria-invalid'); if (err) err.classList.add('d-none'); }));
+    try { const m = sessionStorage.getItem('efb_acc_msg_' + fid); if (m) { sessionStorage.removeItem('efb_acc_msg_' + fid); showErr(m); } } catch (e) {}
   }
 
   /* ------------------------------------------------------------------ unlocked: welcome and prefill */
@@ -252,7 +255,7 @@
 
   /* ------------------------------------------------------------------ timed redirect (core-efb.js calls these) */
   function redirectCountdown(n) {
-    return '<p class="efb text-center efb-rd-count" aria-live="polite" aria-atomic="true">' + fill(T('rdCount', 'Going to the next page in %s seconds.'), n).replace(/</g, '&lt;') + '</p>';
+    return '<p class="efb text-center efb-rd-count" dir="auto" aria-live="polite" aria-atomic="true">' + fill(T('rdCount', 'Going to the next page in %s seconds.'), n).replace(/</g, '&lt;') + '</p>';
   }
   function redirectTick(box, n) {
     let left = n;

@@ -788,6 +788,26 @@ switch ( $efb_e2e_cmd ) {
 		efb_e2e_out( $out );
 		break;
 
+	case 'f11-tl':
+		// F11 phase 2 (A9): a time-limit cookie that started <seconds> ago: <form_id> <seconds>. Prints {name, value}.
+		$fid = isset( $efb_e2e_rest[0] ) ? (int) $efb_e2e_rest[0] : 0;
+		$ts  = time() - ( isset( $efb_e2e_rest[1] ) ? (int) $efb_e2e_rest[1] : 0 );
+		$m   = new ReflectionMethod( '\Emsfb\Form_Access', 'tl_sign' );
+		$m->setAccessible( true );
+		efb_e2e_out( array( 'name' => 'efb_tl_' . $fid, 'value' => $ts . '.' . $m->invoke( null, $fid, $ts ) ) );
+		break;
+
+	case 'f11-draft-plain':
+		// F11 phase 2 (A3): turn the newest draft of a form back into a draft saved before encryption (plain content),
+		// with the resume token of its link: <form_id> <token>. Prints whether it was sealed and could be opened.
+		$fid = isset( $efb_e2e_rest[0] ) ? (int) $efb_e2e_rest[0] : 0;
+		$tok = isset( $efb_e2e_rest[1] ) ? (string) $efb_e2e_rest[1] : '';
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, content FROM {$wpdb->prefix}emsfb_draft_ WHERE fid = %d ORDER BY id DESC LIMIT 1", $fid ), ARRAY_A ); // phpcs:ignore
+		$plain = $row ? \Emsfb\Drafts::unseal( $row['content'], $tok ) : null;
+		if ( $row && null !== $plain ) $wpdb->update( $wpdb->prefix . 'emsfb_draft_', array( 'content' => $plain ), array( 'id' => (int) $row['id'] ) );
+		efb_e2e_out( array( 'id' => $row ? (int) $row['id'] : 0, 'was_sealed' => $row ? \Emsfb\Drafts::is_sealed( $row['content'] ) : false, 'opened' => null !== $plain ) );
+		break;
+
 	case 'payments':
 		$fid = isset( $efb_e2e_rest[0] ) ? (int) $efb_e2e_rest[0] : 0;
 		$sql = $fid ? $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}emsfb_pmt_ WHERE form_id = %d ORDER BY id DESC", $fid ) : "SELECT * FROM {$wpdb->prefix}emsfb_pmt_ ORDER BY id DESC"; // phpcs:ignore

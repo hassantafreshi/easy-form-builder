@@ -210,7 +210,7 @@ class Form_Access {
 				return self::text($v, 300);
 			case 'acc_text':
 			case 'land_text':
-				$t = is_scalar($v) ? (function_exists('sanitize_textarea_field') ? sanitize_textarea_field((string) $v) : trim(strip_tags((string) $v))) : '';
+				$t = is_scalar($v) ? (function_exists('sanitize_textarea_field') ? sanitize_textarea_field((string) $v) : trim(preg_replace('/<[^>]*>/', '', (string) $v))) : '';
 				return function_exists('mb_substr') ? mb_substr($t, 0, 600) : substr($t, 0, 600);
 			case 'acc_pw':
 				// Kept only until the save hashes it (normalize_form_settings); never echoed.
@@ -255,7 +255,7 @@ class Form_Access {
 			$f = isset($r['f']) && is_string($r['f']) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $r['f']) ? $r['f'] : '';
 			$op = isset($r['op']) && in_array($r['op'], self::END_OPS, true) ? $r['op'] : 'is';
 			$u = isset($r['u']) && is_string($r['u']) && preg_match('#^https?://#i', trim($r['u'])) ? (function_exists('esc_url_raw') ? esc_url_raw(trim($r['u'])) : trim($r['u'])) : '';
-			$m = isset($r['m']) && is_scalar($r['m']) ? (function_exists('sanitize_textarea_field') ? sanitize_textarea_field((string) $r['m']) : strip_tags((string) $r['m'])) : '';
+			$m = isset($r['m']) && is_scalar($r['m']) ? (function_exists('sanitize_textarea_field') ? sanitize_textarea_field((string) $r['m']) : preg_replace('/<[^>]*>/', '', (string) $r['m'])) : '';
 			$row = array('f' => $f, 'op' => $op, 'v' => self::text($r['v'] ?? '', 200), 't' => self::text($r['t'] ?? '', 150), 'm' => function_exists('mb_substr') ? mb_substr($m, 0, 1000) : substr($m, 0, 1000), 'u' => strlen($u) <= 500 ? $u : '');
 			if ($f === '' || ($row['t'] === '' && $row['m'] === '' && $row['u'] === '')) continue;
 			$out[] = $row;
@@ -852,6 +852,13 @@ class Form_Access {
 		foreach ($entries as $k => $e) {
 			$out['features'][$k] = array('kind' => 'setting', 'package' => 'free', 'addon' => null, 'available_now' => true, 'reason' => null, 'prompt_state' => 0, 'message_key' => null, 'form_keys' => $e[0], 'label_key' => $e[1]);
 		}
+		// F22: the Access List is Pro and lives in the add-on AdnACL; core lists it so the builder and AutoPilot know the plan.
+		$pkg = isset($out['plan']['package_type']) ? $out['plan']['package_type'] : null;
+		$plan_ok = class_exists('\\Emsfb\\Builder_Api') ? Builder_Api::plan_at_least('pro', $pkg) : false;
+		$addon_ok = isset(self::providers()['acl']);
+		$prev = isset($out['features']['setting:form_access_list']) && is_array($out['features']['setting:form_access_list']) ? $out['features']['setting:form_access_list'] : array();
+		$out['features']['setting:form_access_list'] = array_merge(array('kind' => 'setting', 'package' => 'pro', 'addon' => 'AdnACL', 'available_now' => $plan_ok && $addon_ok,
+			'reason' => $plan_ok ? ($addon_ok ? null : 'addon') : 'plan', 'prompt_state' => 1, 'message_key' => 'proUnlockMsg', 'form_keys' => array('acc_lock=acl', 'acc_scope', 'acc_title', 'acc_text', 'acc_forgot'), 'label_key' => 'accAcl'), $prev);
 		$out['form_access'] = array(
 			'contract'  => 'access_gate',
 			'version'   => self::CONTRACT,

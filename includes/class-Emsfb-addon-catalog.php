@@ -72,6 +72,8 @@ class Addon_Catalog {
 		'AdnALT' => array('dir' => 'altcha', 'name' => 'ALTCHA', 'package' => 3, 'contract' => 'captcha_provider', 'files' => array('vendor/altcha/routes-efb.php'), 'i18n' => array('vendor/altcha/altcha-phrases-efb.php', 'vendor/altcha/languages/locales.json'), 'loader' => 'routes'),
 		'AdnQCP' => array('dir' => 'question-captcha', 'name' => 'Question CAPTCHA', 'package' => 3, 'contract' => 'captcha_provider', 'files' => array('vendor/question-captcha/routes-efb.php'), 'i18n' => array('vendor/question-captcha/question-captcha-phrases-efb.php', 'vendor/question-captcha/languages/locales.json'), 'loader' => 'routes'),
 		'AdnFRC' => array('dir' => 'friendly-captcha', 'name' => 'Friendly Captcha', 'package' => 3, 'contract' => 'captcha_provider', 'files' => array('vendor/friendly-captcha/routes-efb.php'), 'i18n' => array('vendor/friendly-captcha/friendly-captcha-phrases-efb.php', 'vendor/friendly-captcha/languages/locales.json'), 'loader' => 'routes'),
+		// F22 (P2-ACCESS): the Access List (Pro). Core's contract access_gate v1 (Form_Access); no help page yet (help_url '').
+		'AdnACL' => array('dir' => 'access-list', 'name' => 'Access List', 'package' => 1, 'contract' => 'access_gate', 'files' => array('vendor/access-list/routes-efb.php'), 'i18n' => array('vendor/access-list/access-list-phrases-efb.php', 'vendor/access-list/languages/locales.json'), 'loader' => 'routes'),
 		// F20: the customer portal is not an add-on: it is the separate, free plugin EFB Customer Portal (efb-customer-portal),
 		// on every plan (portal contract 1.1; capabilities.portal_core.plugin describes it). No catalogue entry, no plan gate.
 	);
