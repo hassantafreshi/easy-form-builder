@@ -4,8 +4,8 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 4928,
-        "obsolete": 535
+        "active": 4950,
+        "obsolete": 537
     },
     "entries": [
         {
@@ -1298,6 +1298,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "%s answers",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 ranking results: %s is a number of answers",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "%s can only have letters, spaces, hyphens, apostrophes and dots.",
             "context": null,
             "plural": null,
@@ -1474,6 +1489,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s choice groups",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 builder, the \"Add in bulk\" preview. %s: a number of choice groups",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -3496,6 +3526,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "A line “## Group name” starts a group of choices; “##” alone ends it.",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 builder, under the \"Add in bulk\" box. Keep “## ” as it is",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "A link in “%s” is now plain text.",
             "context": null,
             "plural": null,
@@ -3808,6 +3853,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "A shared stock pool counts the places of choices in several forms together. Each answer with a linked choice takes one place of the pool.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -4746,6 +4806,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Add a pool",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -7247,6 +7322,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "obsolete",
+            "obsolete_since": "4.3.2"
+        },
+        {
+            "msgid": "Arab League member states",
+            "context": null,
+            "plural": null,
+            "translators": "F05 ready-made list",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -8316,6 +8406,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Average rank",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 ranking results: a column, the average place of a choice (1 = first)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -11694,6 +11799,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Choice",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 ranking results: a column, the choice",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -16474,6 +16594,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Delete this pool? The choices linked to it stop counting against it.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Delete unnecessary files",
             "context": null,
             "plural": null,
@@ -17880,6 +18015,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Download the results (CSV)",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 ranking results: a button",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -25998,7 +26148,7 @@
             "msgid": "Group",
             "context": null,
             "plural": null,
-            "translators": "F17 form builder: the name / address group block of a part",
+            "translators": "F17 form builder: the name / address group block of a part translators: F05 phase 2 builder: the group a choice belongs to (shown as a heading above its choices)",
             "files": [
                 "includes/functions.php"
             ],
@@ -31642,8 +31792,8 @@
                 "core"
             ],
             "first_seen": "4.3.1",
-            "status": "active",
-            "obsolete_since": null
+            "status": "obsolete",
+            "obsolete_since": "4.3.2"
         },
         {
             "msgid": "Link",
@@ -36638,6 +36788,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "No pools yet.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "No query parameters",
             "context": null,
             "plural": null,
@@ -36649,6 +36814,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "No ranking answers yet.",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 ranking results: a form without a ranking question or without answers",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -37250,6 +37430,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Not shared",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -41997,6 +42192,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Places",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Plain",
             "context": null,
             "plural": null,
@@ -42662,6 +42872,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Please enter a name for the pool.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Please enter a number in %s.",
             "context": null,
             "plural": null,
@@ -42961,6 +43186,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Please enter the number of places (a whole number).",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -43660,6 +43900,51 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Points",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 ranking results: a column, the Borda points of a choice (more = ranked higher)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Points: each answer gives a choice the number of choices minus its place (Borda count). Average rank: 1 is first, counted over the answers that ranked it.",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 ranking results: how the points are counted",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Pool name",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -45424,6 +45709,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Ranked by",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 ranking results: a column, how many answers ranked the choice",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Ranking",
             "context": null,
             "plural": null,
@@ -45435,6 +45735,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Ranking results",
+            "context": null,
+            "plural": null,
+            "translators": "F05 phase 2 entries screen: a button and dialog title",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -51645,6 +51960,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Shared stock",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Shared stock pools",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Sheba (Iranian IBAN)",
             "context": null,
             "plural": null,
@@ -55830,6 +56175,21 @@
             "context": null,
             "plural": null,
             "translators": "%s: name of a payment add-on. Card description on the Add-ons page while the add-on server's catalogue cannot be reached (QA3-007)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Taken",
+            "context": null,
+            "plural": null,
+            "translators": "",
             "files": [
                 "includes/functions.php"
             ],

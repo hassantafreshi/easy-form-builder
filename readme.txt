@@ -415,6 +415,10 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * New: "Do not accept an empty form": a form setting that refuses a submission with nothing but empty answers or untouched default values, with your own message. The server checks it too.
 * New: Suggestions while typing for text fields (a list the visitor can pick from or ignore).
 * Fixed: A help text shown "while the field has focus" no longer moves the Send button away from a click.
+* New: Choice groups: a line "## Group name" in "Add in bulk" (or the Group box of a choice) groups choices under a heading in drop-downs, multi-select lists, radio buttons and checkboxes. Shuffled choices stay in their group.
+* New: Shared stock (Pro): one number of places shared by choices in several forms, for example the seats of one hall sold by two forms. The last place goes to exactly one visitor.
+* New: Ranking results: the average rank and the points of each choice of a ranking question, as a table on the Responses screen with a CSV download, and in the public results of a survey.
+* Changed: The ready-made list of Arab states is now called "Arab League member states" (the same 22 members).
 
 = 4.3.2 =
 

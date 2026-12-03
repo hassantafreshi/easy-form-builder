@@ -277,6 +277,8 @@ module.exports = function (S) {
     // the builder: shared stock pools
     await openNewForm(admin);
     const rad = await addTile(admin, 'radio');
+    const so = await admin.evaluate((id) => { const r = efbBuilderApi.setOptions(id, '## Floor 1\nRoom A\nRoom B\n##\nGarden', { refresh: false }); return { added: r.added, groups: valj_efb.filter((o) => o.parent === id).map((o) => o.value + ':' + (o.optgroup || '')) }; }, rad.id_);
+    R.check('p2f-f05 AutoPilot: setOptions with "## Floor 1" stores the group on its choices only', so.added === 3 && JSON.stringify(so.groups) === '["Room A:Floor 1","Room B:Floor 1","Garden:"]', so);
     await openField(admin, rad);
     await admin.click('#invOnEl');
     await sleep(500);

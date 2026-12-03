@@ -1299,6 +1299,7 @@
       if (pay) o.price = 0;
       if (it.value !== undefined) o.opt_value = it.value;
       if (it.calc !== undefined) o.calc = it.calc;
+      if (it.optgroup && f.C.rules.TYPES.group && f.C.rules.TYPES.group.indexOf(f.row.type) !== -1) o.optgroup = it.optgroup; // F05 phase 2: "## Group"
       return o;
     });
     Array.prototype.splice.apply(list, [at, 0].concat(add));

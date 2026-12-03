@@ -1263,6 +1263,8 @@ which now has `role="radiogroup"` / `"group"`, `aria-labelledby` and `data-formi
 | `inv_on`, `inv_show` (`disable` \| `hide` \| `label`), `inv_left`, `inv_release`; option `inv_cap` (0–1000000; empty = no limit) | field / option | **Pro** |
 | `dyn_src` (`posts` \| `terms` \| `users` \| `csv`), `dyn_post_type`, `dyn_tax`, `dyn_term`, `dyn_role`, `dyn_orderby` (`title` \| `date` \| `menu_order` \| `name`), `dyn_order`, `dyn_limit` (1–500), `dyn_csv` (attachment id) | field (radio, checkbox, select, multiselect) | **Pro** |
 | type `ranking`: option rows as for radio; `rank_top` (0 = all), `rank_touch`, `op_random` | field | **Free Plus** |
+| `optgroup` (phase 2; plain text ≤ 80; consecutive choices with one name form a group; never `group`, the F09 key) | option row of radio, checkbox, select, multiselect, payRadio, payCheckbox, paySelect, payMultiselect, chlRadio, chlCheckBox | Free |
+| `inv_pool` (phase 2; a pool id, `[a-z0-9]` ≤ 20, from `capabilities` / AJAX `efb_stock_pools_Emsfb`; only on a field with `inv_on`) | option row (stock types) | **Pro** |
 
 - **Answer rows.** `ov` (the stored value of the chosen option), `other` (`'1'` on the `{field}_oth` row) and
   `ids` (ranking: the option ids in order, joined with `,`) are written by the server; a browser's `ov` /
@@ -1309,6 +1311,28 @@ which now has `role="radiogroup"` / `"group"`, `aria-labelledby` and `data-formi
   `test-response-viewer-escaping.js`, `test-cf7-importer.php` and the e2e scenarios `f05a` … `f05g`,
   `f05pay` (AutoPilot: `f05a` `setOptions`, `setChoices`, the `choice_value_dup` refusal of `insertItems`,
   capabilities and the real save).
+- **Phase 2 (2026-12-03).**
+  - **Choice groups.** `optgroup` renders as `<optgroup label>` in a select, a heading row (`aria-hidden`, the
+    choices `aria-describedby` it) in a multiselect and a `role="group"` named by its heading in radio /
+    checkbox lists. The shuffle keeps groups in place and shuffles inside each. Bulk add (`setOptions` lines,
+    the bulk editor): `## Group name` starts a group, `##` alone ends it. Stored values stay unique per field.
+    Registry: `setting:choice_groups` (free, `option.optgroup`).
+  - **Shared stock pools.** A pool is `{id, name, cap}` (WordPress option `emsfb_stock_pools`; its count is the
+    `emsfb_stock_` row `form_id 0, field_id "@pool", option_id id`). A choice with `inv_pool` takes one place of
+    the pool as well as its own `inv_cap` (all or nothing, the same conditional UPDATE): a full pool answers
+    `efb_choice_full` with the field and choice of the answer. Given back like the choice's own place (a
+    permanent delete with `inv_release`, a failed payment once; the trash keeps it). `left` in the schema and
+    `forms/session/prepare` = the lower of the choice's and the pool's places left. Manage pools with AJAX
+    `efb_stock_pools_Emsfb` (`op` = `list` | `save` (`id` empty for a new one, `name`, `cap` 0–1000000) |
+    `delete` (`id`); nonce `wp_rest`, an admin; changes need Pro): answers `{pools: [{id, name, cap, used,
+    left}], id}`; codes `name`, `cap`, `plan`. Registry: `setting:choice_stock_pool` (Pro, `option.inv_pool`).
+  - **Ranking results.** `Choices::ranking_stats()` / AJAX `efb_ranking_results_Emsfb` (`form_id`; nonce, an
+    admin, the ranking plan) answers `{fields: [{field_id, field_name, labels, ids, avg, borda, ranked, total,
+    n}]}` sorted by Borda points (each answer gives `n − position`; the last place 0), then average rank. Trash
+    and spam are not counted. A survey whose results are shown (`survey_chart_type` not `none`) returns the same
+    numbers in `survey_results[]` with `category: "ranking"`.
+  - **Tests.** `test-choice-groups.php`, `test-choice-ranking-stats.php`, `test-choice-ranking-results-http.php`,
+    `test-ranking-results-js.js`, `test-stock-pools.php`, `test-stock-pools-http.php`, e2e `p2f-f05`.
 
 ### F04. Numbers and calculations (`num_*` keys, type `calc`, option `calc`, `range_mode`, `efbBuilderApi.setCalc` / `validateFormula`, `window.EFBCalc`, codes)
 

@@ -482,6 +482,16 @@ CREATE TABLE {$wpdb->prefix}emsfb_stock_ (
 ### ۱۷.۱ گروه‌بندی گزینه‌ها (optgroup، منبع: Fluent Forms)
 کلید `group` روی گزینه. در select و multiselect، گزینه‌های پشت‌سرهم با یک `group` داخل `<optgroup label>` (با `esc_attr`) قرار می‌گیرند. در radio و checkbox، یک عنوان `<div role="presentation" class="efb efb-opt-group">` می‌آید. ترتیب تصادفی فقط داخل هر گروه انجام می‌شود. نحو افزودن گروهی `## نام گروه` است (§۴.۱). هزینه کم است و می‌تواند به زیرتسک A اضافه شود.
 
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ رایگان)**
+- کلید به `optgroup` تغییر نام داد (تعارض C2 با `group` در F09). متن ساده، حداکثر ۸۰ نویسه (`Choices::sanitize_key` = `EfbChoices.rules.sanitizeKey`). انواع: radio، checkbox، select، multiselect، payRadio، payCheckbox، paySelect، payMultiselect، chlRadio، chlCheckBox (`TYPES['group']`). imgRadio و ranking کلید را نادیده می‌گیرند.
+- رایگان: فقط نمایش است و دادهٔ تازه‌ای نمی‌سازد؛ مقدارها (`opt_value`) در کل فیلد یکتا می‌مانند، نه در هر گروه.
+- رندر: select و paySelect با `<optgroup label>`؛ multiselect یک ردیف عنوان `aria-hidden` پیش از هر گروه، و گزینه‌های گروه با `aria-describedby` به آن عنوان؛ radio و checkbox یک `<div role="group" aria-labelledby>` با عنوان دیداری. به‌جای `role="presentation"` پیشنهادی سند، `role="group"` گذاشته شد تا صفحه‌خوان نام گروه را هنگام ورود اعلام کند. نام گروه داخل `<bdi>` است تا عنوان هم‌جهت فیلد بماند (عنوان انگلیسی در صفحهٔ راست‌به‌چپ راست‌چین است).
+- فرم قدیمی (بدون کلید) دقیقاً همان HTML قبلی را می‌گیرد (تست).
+- ترتیب تصادفی فقط داخل هر گروه و بین گروه‌ها ثابت (`runsOf` و `shuffleRuns` در `choices-efb.js`، کلید `sessionStorage` هر گروه `{field}_g{n}`).
+- افزودن گروهی: خط `## نام` گروه را شروع می‌کند و `##` تنها آن را می‌بندد؛ پیش‌نمایش شمار گروه‌ها را نشان می‌دهد. سازنده: کادر «Group» در «Show attributes» هر گزینه.
+- محدودیت ثبت‌شده: بوم سازنده گروه‌ها را نشان نمی‌دهد (فقط صفحهٔ عمومی)؛ جست‌وجوی multiselect عنوان گروهی را که متنش با عبارت جست‌وجو نمی‌خواند پنهان می‌کند.
+- تست‌ها: `tests/test-choice-groups.php`، `tests/test-bulk-options-parse.js`، `tests/test-choices-runtime.js`، e2e `p2f-f05`.
+
 ### ۱۷.۲ آیکون برای گزینه‌ها (منبع: WPForms)
 کلید `icon` (`bi-*`) روی گزینه. Bootstrap Icons از قبل در صفحهٔ عمومی بارگذاری می‌شود (`class-Emsfb-public.php:2219-2220`). یک انتخابگر آیکون با جست‌وجو در سازنده لازم است. رندر `<i class="efb bi {icon}" aria-hidden="true">` پیش از برچسب، و حالت «کارت آیکون» با `op_style` تازهٔ `icons`.
 
@@ -500,6 +510,25 @@ CREATE TABLE {$wpdb->prefix}emsfb_stock_ (
 ### ۱۷.۷ فیلد پسندیدن و نپسندیدن (منبع: MetForm)
 نوع تازه لازم نیست. `yesNo` (`current-capabilities` §۲) سبک `yn_style:"thumbs"` می‌گیرد که دو دکمه با `bi-hand-thumbs-up`/`bi-hand-thumbs-down` و `aria-pressed` رندر می‌کند. مقدار ذخیره و منطق شرطی (`yes`/`no` در 5996-5999) بدون تغییر می‌مانند.
 
+### ۱۷.۸ نتیجهٔ سؤال رتبه‌بندی (فاز ۲)
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ Free Plus، همان سطح فیلد `ranking`)**
+- `Choices::ranking_stats()`: برای هر گزینه میانگین رتبه (جمع جایگاه‌ها تقسیم بر شمار پاسخ‌هایی که آن را رتبه داده‌اند)، امتیاز Borda (هر پاسخ به گزینه «شمار گزینه‌ها منهای جایگاه» می‌دهد؛ آخر = ۰) و «رتبه‌داده‌شده توسط». ترتیب: امتیاز نزولی، سپس میانگین صعودی، سپس ترتیب فرم. پاسخ با `ids` خوانده می‌شود؛ پاسخ قدیمی بدون `ids` با برچسب‌ها. تکرار و شناسهٔ ناشناخته نادیده گرفته می‌شود. در `rank_top` گزینهٔ رتبه‌نگرفته امتیاز و میانگین ندارد.
+- صفحهٔ پاسخ‌ها: دکمهٔ «Ranking results» (فقط برای فرم دارای `ranking`، از `EfbEntries.headButtons` و فهرست قدیمی)، دیالوگ با جدول و نوار CSS (عدد در جدول برای صفحه‌خوان؛ نوار `aria-hidden`)، و «Download the results (CSV)» با BOM و محافظ فرمول. AJAX `efb_ranking_results_Emsfb` (nonce و دسترسی مدیر، سطح ranking). پاسخ‌های سطل زباله و اسپم شمرده نمی‌شوند (`Entries::active_sql`)؛ خواندن ۵۰۰تایی.
+- نتیجهٔ عمومی: نظرسنجی با `survey_chart_type` غیر از `none` برای فیلد ranking دستهٔ `ranking` را برمی‌گرداند و `poll-chart-efb.js` جدول امتیاز، میانگین و شمار را نشان می‌دهد (همهٔ متن‌ها escape).
+- دلیل سطح: نتیجه بخشی از همان فیلد است و سطح جدا لازم نیست.
+- تست‌ها: `tests/test-choice-ranking-stats.php`، `tests/test-choice-ranking-results-http.php`، `tests/test-ranking-results-js.js`، e2e `p2f-f05`.
+
+### ۱۷.۹ موجودی مشترک بین فرم‌ها (پاسخ پرسش باز ۲)
+**Checkpoint (فاز ۲، ۲۰۲۶-۱۲-۰۳؛ Pro، همان سطح موجودی هر گزینه)**
+- مخزن (pool): گزینهٔ وردپرس `emsfb_stock_pools` (شناسه ← نام و ظرفیت؛ داده است نه تنظیم، مثل نگه‌داشت‌های پرداخت). شمارش در همان جدول `emsfb_stock_` با `form_id = 0`، `field_id = '@pool'` و `option_id` = شناسهٔ مخزن.
+- کلید گزینه `inv_pool` (`[a-z0-9]`، حداکثر ۲۰). فقط روی فیلدی که `inv_on` دارد و با سطح Pro اثر دارد. گزینه‌ای که هم `inv_cap` و هم مخزن دارد دو جا می‌گیرد (همه یا هیچ).
+- گرفتن جا: همان `UPDATE … used = used + 1 WHERE used < cap` شرطی؛ آخرین جای مخزن فقط به یک ارسال از هر فرمی می‌رسد. ادعای مخزن `f` و `o` پاسخ را نگه می‌دارد (پیام و `field_id` و `option_id` همان قبلی) و ردیف خود را با `fid`، `tf` و `to` نام می‌برد (`Stock::row_of`، `row_key`).
+- پس دادن: مثل جای خود گزینه و ادعاهای F11 (`5f676c01`): حذف دائمی با `inv_release` پس می‌دهد، سطل زباله نه؛ پرداخت ناموفق یک بار؛ ویرایش پاسخ ادعاها را به‌ازای ردیف شمرده‌شده مقایسه می‌کند. حذف فرم شمارش مخزن را پاک نمی‌کند؛ حذف مخزن شمارش آن را پاک می‌کند و گزینه‌های پیوندی دیگر شمرده نمی‌شوند.
+- `left()`: کمینهٔ «باقی‌ماندهٔ خود گزینه» و «باقی‌ماندهٔ مخزن».
+- سازنده: دکمهٔ «Shared stock pools» زیر تنظیمات ظرفیت (دیالوگ: افزودن، تغییر، حذف؛ گرفته و باقی‌مانده)، و فهرست «Shared stock» در ویژگی‌های هر گزینه. AJAX `efb_stock_pools_Emsfb` (`list`، `save`، `delete`؛ nonce و مدیر؛ تغییر فقط با Pro). `efb_var` فقط‌خواندنی است، پس فهرست تازه در خود ماژول نگه داشته می‌شود.
+- دلیل سطح: ادامهٔ موجودی هر گزینه است که Pro است؛ مخزن بدون آن معنا ندارد.
+- مسابقه: `tests/test-stock-pools.php` (۲۰ پردازه با pcntl_fork از دو فرم روی مخزن ۱ و ۵ جا: دقیقاً ۱ و ۵) و `tests/test-stock-pools-http.php` (۲۰ ارسال هم‌زمان curl_multi از دو فرم روی آخرین جا: دقیقاً ۱ پاسخ، ۱۹ `efb_choice_full`). سایت آزمایشی SQLite است؛ MySQL در این محیط نبود و همان الگوی شرطی F11 و F03 است.
+
 ---
 
 ## ۱۸. پرسش‌های باز
@@ -513,11 +542,11 @@ CREATE TABLE {$wpdb->prefix}emsfb_stock_ (
 
 **پاسخ‌های اجرا (۲۰۲۶-۱۱-۱۴؛ مالک می‌تواند تغییر دهد):**
 1. اختیاری با پیش‌فرض خاموش: کلید `inv_release` روی فیلد؛ پاسخی که هنوز منتظر پرداخت است با حذف جا را پس نمی‌دهد (نگه‌داشت پرداخت خودش این کار را می‌کند).
-2. ساخته نشد؛ جدول با کلید `(form_id, field_id, option_id)` برای `form_id = 0` آماده است.
+2. فاز ۲ (۲۰۲۶-۱۲-۰۳): ساخته شد (§۱۷.۹)؛ Pro، ردیف‌های `form_id = 0`.
 3. رد می‌شود: فرم دارای موجودی بدون جدول با `efb_stock_unavailable` (HTTP 503) پاسخی نمی‌پذیرد؛ فرم‌های بدون موجودی اثری نمی‌گیرند.
 4. `|` (با `\|` برای خود نویسه) و مقدار سوم برای `calc` F04 وقتی فعال باشد.
 5. ذخیره نمی‌شود (فقط در `sessionStorage` همان نشست برای ثبات ترتیب).
-6. فهرست `arab_states` همان ۲۲ عضو است و فلسطین (`PS`) و سوریه (`SY`) هر کدام یک گزینه با نام کوتاه رایج عربی‌اند (`سوريا`، `فلسطين`)؛ نام‌گذاری را مالک تأیید کند.
+6. فهرست `arab_states` همان ۲۲ عضو است و فلسطین (`PS`) و سوریه (`SY`) هر کدام یک گزینه با نام کوتاه رایج عربی‌اند (`سوريا`، `فلسطين`)؛ نام‌گذاری را مالک تأیید کند. فاز ۲ (۲۰۲۶-۱۲-۰۳): برچسب فهرست خنثی شد: «Arab League member states» (`plArabStates`)؛ اعضا همان ۲۲ تا (تست `test-choice-presets.php`).
 
 ---
 
@@ -538,7 +567,7 @@ CREATE TABLE {$wpdb->prefix}emsfb_stock_ (
 قرارداد کامل: [reference/sitepilot-compatibility.en.md](reference/sitepilot-compatibility.en.md) (§۶.۲ `option` و `keys_choices`، §۶.۳، چک‌لیست F05 در §۹).
 
 - کلیدهای گزینه (`opt_value`، `op_lock`، `inv_cap`، `icon`) و والد (`op_random`، `op_other`، `op_other_label`، `op_other_max`، `op_select_all`، `minSelect`، `maxSelect`، `inv_on`، `inv_show`، `inv_left`، `inv_release`، `dyn_*`، `rank_top`، `rank_touch`) و نوع `ranking` با همین نام‌ها در قرارداد هستند. `options[].value` در SitePilot به `opt_value` و برچسب به `value` ردیف گزینه نگاشت می‌شود.
-- **تعارض C2:** کلید فاز ۲ `group` روی ردیف گزینه با کلید `group` فیلد فرزند در F09 هم‌نام است. پیشنهاد: پیش از انتشار به `optgroup` تغییر نام دهد.
+- **تعارض C2 (حل شد):** کلید گروه گزینه `optgroup` نام گرفت، نه `group` (کلید فیلد فرزند F09). کلید `inv_pool` (Pro) و `setting:choice_groups` و `setting:choice_stock_pool` در رجیستری هستند.
 - پاک کردن transientهای `efb_dyn_*` باید از هوک مشترک `efb_form_saved` انجام شود تا ذخیره از مسیر API هم آن‌ها را پاک کند.
 - `dyn_src: "users"` نام کاربران را عمومی می‌کند؛ دستیار فقط با `allow.dyn_users` می‌تواند آن را بسازد. `inv_on` و `dyn_src` در `gated_keys` با سطح Pro و گیت `efb_plan_at_least_efb('pro')` گزارش شوند (تعارض C3).
 - schema عمومی برای هر گزینه `id`، `label` و `value` (از `opt_value`) می‌دهد. موجودی فقط وقتی `inv_left` روشن است. `setValue` شناسهٔ گزینه، برچسب یا `opt_value` را می‌پذیرد. ردیف پاسخ `ov` را سرور می‌نویسد.
