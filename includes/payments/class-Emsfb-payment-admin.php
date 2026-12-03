@@ -377,6 +377,16 @@ class Admin {
 		if ( is_array( $q ) && ! empty( $q['items'] ) ) {
 			echo '<h3>' . esc_html__( 'Order summary', 'easy-form-builder' ) . '</h3><ul>';
 			foreach ( $q['items'] as $it ) echo '<li>' . esc_html( $it['label'] ) . ': <bdi>' . esc_html( Money::format( $it['total_minor'], $q['currency'], get_user_locale(), $p['gateway'] ) ) . '</bdi></li>';
+			// §25.1: the discount, tax and fee the total was made of.
+			$fm = function ( $m ) use ( $q, $p ) { return Money::format( (int) $m, $q['currency'], get_user_locale(), $p['gateway'] ); };
+			$tx = ( isset( $q['tax_label'] ) && $q['tax_label'] !== '' ? $q['tax_label'] : __( 'Tax', 'easy-form-builder' ) ) . ( ! empty( $q['tax_rate'] ) ? ' ' . $q['tax_rate'] . '%' : '' );
+			/* translators: %s: the discount code */
+			if ( ! empty( $q['discount_minor'] ) ) echo '<li>' . esc_html( sprintf( __( 'Discount (%s)', 'easy-form-builder' ), isset( $q['coupon']['code'] ) ? $q['coupon']['code'] : '' ) ) . ': <bdi>−' . esc_html( $fm( $q['discount_minor'] ) ) . '</bdi></li>';
+			if ( ! empty( $q['tax_minor'] ) ) echo '<li>' . esc_html( $tx ) . ': <bdi>' . esc_html( $fm( $q['tax_minor'] ) ) . '</bdi></li>';
+			/* translators: %s: the tax name with its rate, e.g. VAT 9% */
+			if ( ! empty( $q['tax_inclusive_minor'] ) ) echo '<li>' . esc_html( sprintf( __( 'Includes %s', 'easy-form-builder' ), $tx ) ) . ': <bdi>' . esc_html( $fm( $q['tax_inclusive_minor'] ) ) . '</bdi></li>';
+			if ( ! empty( $q['fee_minor'] ) ) echo '<li>' . esc_html( isset( $q['fee_label'] ) && $q['fee_label'] !== '' ? $q['fee_label'] : __( 'Fee', 'easy-form-builder' ) ) . ': <bdi>' . esc_html( $fm( $q['fee_minor'] ) ) . '</bdi></li>';
+			if ( isset( $q['total_minor'] ) ) echo '<li><strong>' . esc_html__( 'Total', 'easy-form-builder' ) . ': <bdi>' . esc_html( $fm( $q['total_minor'] ) ) . '</bdi></strong></li>';
 			echo '</ul><p class="description">' . esc_html__( 'Quote', 'easy-form-builder' ) . ' <code>' . esc_html( substr( (string) ( $q['hash'] ?? '' ), 0, 16 ) ) . '</code></p>';
 		}
 		if ( ! $g ) {

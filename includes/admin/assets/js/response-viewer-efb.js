@@ -1260,12 +1260,20 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
         const pcur = /^[A-Za-z]{3}$/.test(String(c.paymentcurrency || '')) ? String(c.paymentcurrency).toUpperCase() : currency;
         let pamt = c.paymentAmount;
         try { pamt = Number(c.paymentAmount).toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: pcur }); } catch (e) {}
+        /* P2-PAY-A: the parts of the amount kept on the payment row (Payments\Service::breakdown()). */
+        const pfmt = (v) => { let o = v; try { o = Number(v).toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: pcur }); } catch (e) {} return o; };
+        const ptx = efb_var.text || {};
+        let padj = '';
+        if (c.pay_coupon) padj += `<div class="efb-msg-payment-item efb-msg-payment-coupon"><span class="efb-msg-payment-label">${ptx.entDiscount || 'Discount'} (<bdi dir="ltr">${c.pay_coupon}</bdi>)</span><span class="efb-msg-payment-val"><bdi>−${pfmt(c.pay_discount)}</bdi></span></div>`;
+        if (c.pay_tax) padj += `<div class="efb-msg-payment-item efb-msg-payment-tax"><span class="efb-msg-payment-label">${c.pay_tax_label || ptx.entTax || 'Tax'}${c.pay_tax_rate ? ` (<bdi>${c.pay_tax_rate}%</bdi>)` : ''}</span><span class="efb-msg-payment-val"><bdi>${pfmt(c.pay_tax)}</bdi></span></div>`;
+        if (c.pay_fee) padj += `<div class="efb-msg-payment-item efb-msg-payment-fee"><span class="efb-msg-payment-label">${c.pay_fee_label || ptx.entFee || 'Fee'}</span><span class="efb-msg-payment-val"><bdi>${pfmt(c.pay_fee)}</bdi></span></div>`;
         m += `<div class="efb efb-msg-payment" data-pay-uid="${c.pay_uid}">
             <div class="efb-msg-payment-header"><i class="bi bi-credit-card"></i> ${efb_var.text.payment} ${c.mode == 'test' ? '<span class="efb badge bg-warning text-dark ms-1">TEST</span>' : ''}</div>
             <div class="efb-msg-payment-grid">
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payment}</span><span class="efb-msg-payment-val">${c.paymentGateway}${c.method ? ' · ' + c.method : ''}</span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payment} ${efb_var.text.id}</span><span class="efb-msg-payment-val efb-msg-payment-id"><bdi dir="ltr">${c.paymentIntent || '-'}</bdi></span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payAmount}</span><span class="efb-msg-payment-val efb-msg-payment-amount"><bdi>${pamt}</bdi></span></div>
+            ${padj}
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.status || 'Status'}</span><span class="efb-msg-payment-val"><span class="efb-msg-payment-badge">${c.status || ''}</span></span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.ddate}</span><span class="efb-msg-payment-val">${c.paymentCreated || ''}</span></div>
             </div></div>`
