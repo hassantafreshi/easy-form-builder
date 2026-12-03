@@ -15,8 +15,10 @@
 .efb.input-group.efb-affix > .efb-affix-text { white-space: nowrap; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
 /* G: the description while the field has focus, or behind a help button (toggletip). Hidden text is still
  * read by screen readers through aria-describedby. */
-.efb.efb-help-focus { display: none; }
-.efb.ttEfb:focus-within > .efb.efb-help-focus { display: block; }
+/* The focus help folds away a moment after the field loses focus: a click on a button below it (Send) lands
+ * before the page moves up under the pointer. */
+.efb.efb-help-focus { max-height: 0; overflow: hidden; visibility: hidden; transition: max-height 0s linear .4s, visibility 0s linear .4s; }
+.efb.ttEfb:focus-within > .efb.efb-help-focus { max-height: 100em; visibility: visible; transition: none; }
 .efb.efb-help-pop { display: none; }
 .efb.efb-help-pop.efb-help-open { display: block; }
 .efb.efb-help-btn { inline-size: 1.6rem; block-size: 1.6rem; min-inline-size: 24px; min-block-size: 24px; border-radius: 50%; border: 1px solid #657096; background: #fff; color: #1a1a2e; font-weight: 700; line-height: 1; padding: 0; cursor: pointer; }

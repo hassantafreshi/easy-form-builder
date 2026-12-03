@@ -56,7 +56,7 @@ function makeDoc() {
   const nodes = {};
   const mk = (tag) => {
     const n = { tagName: tag.toUpperCase(), children: [], attrs: {}, listeners: {}, _text: '', className: '', type: '', value: '',
-      setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] === undefined ? null : this.attrs[k]; },
+      setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] === undefined ? null : this.attrs[k]; }, removeAttribute(k) { delete this.attrs[k]; },
       appendChild(c) { this.children.push(c); return c; }, addEventListener(e, f) { (this.listeners[e] = this.listeners[e] || []).push(f); },
       dispatchEvent(ev) { (this.events = this.events || []).push(ev.type); return true; }, focus() { this.focused = true; } };
     Object.defineProperty(n, 'textContent', { get() { return this._text + this.children.map((c) => c.textContent).join(''); }, set(v) { this._text = String(v); this.children = []; } });
@@ -84,8 +84,21 @@ btn.listeners.click[0]();
 t('2 the button puts the address in, sends input + change, empties the hint, focus back', [input.value, input.events, box.textContent, input.focused], ['sara@gmail.com', ['input', 'change'], '', true]);
 input.value = 'sara@yaho.com';
 doc.listeners.focusout.forEach((f) => f({ target: input }));
+const shownYahoo = box.textContent;
 doc.listeners.input.forEach((f) => f({ target: input }));
-t('2 typing again empties the hint', box.textContent, '');
+t('2 a keystroke that keeps the same hint does not clear it (no second announcement)', [shownYahoo.includes('sara@yahoo.com'), box.textContent === shownYahoo], [true, true]);
+input.value = 'sara@example.org';
+doc.listeners.input.forEach((f) => f({ target: input }));
+t('2 typing something else empties the hint at once', box.textContent, '');
+const in3 = doc.mk('input'); in3.id = 'e3_'; in3.setAttribute('data-efb-suggest', '1');
+const box3 = doc.mk('div'); doc.nodes['e3_-suggest'] = box3;
+in3.value = 'sara@yaho.com';
+doc.listeners.input.forEach((f) => f({ target: in3 }));
+const early = box3.textContent;
+setTimeout(() => {
+  t('2 while typing nothing; after a pause the hint comes (the button is then next in the Tab order)', [early, box3.textContent.includes('sara@yahoo.com')], ['', true]);
+  done();
+}, 1000);
 plainInput.value = 'x@gmial.com';
 doc.listeners.focusout.forEach((f) => f({ target: plainInput }));
 t('2 a field without the switch gets nothing', doc.nodes['e2_-suggest'].textContent, '');
@@ -124,5 +137,7 @@ const off = [{ type: 'form' }].concat(rows.slice(1));
 t('5 a form without deny_empty: the server says filled', php([{ fn: 'form_filled', args: [off, []] }])[0], true);
 t('5 empty_msg: the owner\'s text escaped, else PleaseFillForm', php([{ fn: 'empty_msg', args: [[{ deny_empty_msg: 'Tell us <b>something</b>' }], {}] }, { fn: 'empty_msg', args: [[{}], { PleaseFillForm: 'X' }] }]), ['Tell us &lt;b&gt;something&lt;/b&gt;', 'X']);
 
-console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+function done() {
+  console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+}

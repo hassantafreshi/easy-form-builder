@@ -682,15 +682,15 @@
     var domains = function () { try { var c = typeof ajax_object_efm !== 'undefined' && ajax_object_efm.field_rules; return c && c.suggest && c.suggest.length ? c.suggest : null; } catch (e) { return null; } };
     var box = function (el) { return el && el.id ? doc.getElementById(el.id + '-suggest') : null; };
     var clear = function (b) { if (b) { b.textContent = ''; } };
-    doc.addEventListener('focusout', function (e) {
-      var el = e.target;
-      if (!el || !el.getAttribute || el.getAttribute('data-efb-suggest') !== '1') { return; }
+    var show = function (el) {
       var b = box(el);
       if (!b) { return; }
       var s = suggestEmail(el.value, domains());
       if (!s) { clear(b); return; }
+      if (b.getAttribute('data-for') === s && b.textContent !== '') { return; } // already said: not announced twice
       var text = T('tvDidYouMean', 'Did you mean %s?').split('%s');
       b.textContent = '';
+      b.setAttribute('data-for', s);
       b.appendChild(doc.createTextNode(text[0] || ''));
       var bd = doc.createElement('bdi'); bd.setAttribute('dir', 'ltr'); bd.textContent = s; b.appendChild(bd);
       b.appendChild(doc.createTextNode(text.slice(1).join('%s')));
@@ -702,14 +702,27 @@
       btn.addEventListener('click', function () {
         el.value = s;
         clear(b);
+        b.removeAttribute('data-for');
         try { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } catch (er) { /* old browser */ }
         el.focus();
       });
       b.appendChild(btn);
+    };
+    var timers = {};
+    // After a pause in typing (so Tab reaches the button) and on leaving the field.
+    doc.addEventListener('focusout', function (e) {
+      var el = e.target;
+      if (!el || !el.getAttribute || el.getAttribute('data-efb-suggest') !== '1') { return; }
+      clearTimeout(timers[el.id]);
+      show(el);
     });
     doc.addEventListener('input', function (e) {
       var el = e.target;
-      if (el && el.getAttribute && el.getAttribute('data-efb-suggest') === '1') { clear(box(el)); }
+      if (!el || !el.getAttribute || el.getAttribute('data-efb-suggest') !== '1') { return; }
+      var b = box(el);
+      if (b && suggestEmail(el.value, domains()) !== b.getAttribute('data-for')) { clear(b); }
+      clearTimeout(timers[el.id]);
+      timers[el.id] = setTimeout(function () { show(el); }, 900);
     });
   }
   if (typeof document !== 'undefined') { bindSuggest(document); }

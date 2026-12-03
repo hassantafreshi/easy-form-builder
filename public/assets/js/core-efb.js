@@ -2128,7 +2128,8 @@ async function validation_before_send_efb(form_id) {
   // F03 J4: "Do not accept an empty form": untouched defaults are not an answer (Field_Rules::form_filled on the server).
   const denyEmpty_efb = efb_on_efb(valj_efb[0].deny_empty) && !efb_form_filled_efb(valj_efb, sendBack_emsFormBuilder_pub, form_id);
   if (denyEmpty_efb) { count[1] = 0; require = 0; }
-  if ((denyEmpty_efb || (count[1] == 0 && count[0] != 0) || (count[0] == 0 && count[1] == 0) || require == 1) && ( (valj_efb[0].hasOwnProperty("logic")== true || valj_efb[0].hasOwnProperty("logic")==false) && valj_efb[0].logic==false )) {
+  // An empty form is empty with or without conditional logic: J4 does not wait on the logic flag.
+  if (denyEmpty_efb || (((count[1] == 0 && count[0] != 0) || (count[0] == 0 && count[1] == 0) || require == 1) && ( (valj_efb[0].hasOwnProperty("logic")== true || valj_efb[0].hasOwnProperty("logic")==false) && valj_efb[0].logic==false ))) {
     const body_efb = document.getElementById(id_body);
     const efb_final_step = efb_get_final_step_efb(form_id, body_efb);
     if (efb_final_step) efb_final_step.innerHTML = `<h3 class='efb emsFormBuilder'><i class="efb nmsgefb bi-exclamation-triangle-fill text-center fs-2 efb"></i></h1><h3 class="efb fs-3 efb text-muted">${ajax_object_efm.text.error}</h3> <span class="efb mb-2 fs-5 efb text-muted"> ${require != 1 ? (denyEmpty_efb && valj_efb[0].deny_empty_msg ? efb_esc_text_efb(valj_efb[0].deny_empty_msg) : ajax_object_efm.text.PleaseFillForm) : ajax_object_efm.text.pleaseFillInRequiredFields} </br></span>

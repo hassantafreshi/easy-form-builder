@@ -289,7 +289,7 @@
     const list = typeof r.email_domains === 'string' ? r.email_domains.split(',').join(', ') : '';
     return `<div class="efb mt-3 efb-fr-domains" id="frDomainsBoxEl">
       ${selEl(r, idset, 'emailDomainModeEl', 'email_domain_mode', T('tvEmailDomains', 'Email domains'), [['none', T('tvDomNone', 'Any domain')], ['allow', T('tvDomAllow', 'Only these domains')], ['deny', T('tvDomDeny', 'Block these domains')]], 'none', { plan: 'domains' })}
-      <textarea rows="2" class="efb form-control efb border-d rounded-4" id="emailDomainsEl" data-id="${esc(idset)}" data-key="email_domains" dir="ltr" spellcheck="false" aria-describedby="emailDomainsHelpEl emailDomainsCountEl" onchange="efb_fr_domains_change_efb(this)"${lock('domains')}>${esc(list)}</textarea>
+      <textarea rows="2" class="efb form-control efb border-d rounded-4" id="emailDomainsEl" aria-label="${esc(T('tvEmailDomains', 'Email domains'))}" data-id="${esc(idset)}" data-key="email_domains" dir="ltr" spellcheck="false" aria-describedby="emailDomainsHelpEl emailDomainsCountEl" onchange="efb_fr_domains_change_efb(this)"${lock('domains')}>${esc(list)}</textarea>
       <small class="efb form-text text-muted d-block mt-1 fs-8" id="emailDomainsHelpEl">${esc(T('tvDomHint', 'Separate with commas: example.com, *.edu, name@example.com'))}</small>
       <small class="efb d-block mt-1 fs-8" id="emailDomainsCountEl" role="status"></small>
     </div>`;

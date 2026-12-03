@@ -19,7 +19,7 @@
  *        a wrong value shows msg_pattern, a request changed after the browser check is refused
  *        (efb_field_pattern) and nothing is stored.
  *  f03d  D: unique values: builder switch (Free Plus) and Save, the save hook hashes the older answers;
- *        a guest with a used address gets "This value has already been used." at the field after Send
+ *        a guest with a used address gets "This email address has already been used." at the field after Send
  *        (role=alert, aria-invalid) and nothing is stored; a paid form (test gateway): a pending payment
  *        holds the address, a failed one gives it back, another visitor pays with it, the first
  *        visitor's "Try again" is refused with the sentence; fa_IR at 375 px.
@@ -369,7 +369,7 @@ module.exports = function (S) {
     const second = await sendAs('f03d-2', 'DUP@Example.test');
     await sleep(400);
     const st2 = await fieldState(second.p, F.ids.email);
-    R.check('f03d: the same address in other case: "This value has already been used." at the field (role=alert, aria-invalid), efb_field_unique, one entry', second.ans && second.ans.code === 'efb_field_unique' && st2.text === 'This value has already been used.' && st2.role === 'alert' && st2.invalid === 'true' && (ctl('entries', String(F.form_id)) || []).length === 1, { ans: second.ans, st2 });
+    R.check('f03d: the same address in other case: "This email address has already been used." (P2: the e-mail sentence) at the field (role=alert, aria-invalid), efb_field_unique, one entry', second.ans && second.ans.code === 'efb_field_unique' && st2.text === 'This email address has already been used.' && st2.role === 'alert' && st2.invalid === 'true' && (ctl('entries', String(F.form_id)) || []).length === 1, { ans: second.ans, st2 });
     ctl('locale', 'fa_IR');
     try {
       const fa = await sendAs('f03d-fa', 'dup@example.test', { viewport: { width: 375, height: 760 } });
@@ -567,10 +567,10 @@ module.exports = function (S) {
       await g.click('h1, body', { position: { x: 5, y: 5 } }).catch(() => {});
       const closed2 = await g.evaluate((s) => document.querySelector(s).getAttribute('aria-expanded'), btn);
       R.check('f03g: the help button: Enter opens (text shown), Escape closes and keeps focus, Space opens, a click outside closes', open1.exp === 'true' && open1.vis && closed1.exp === 'false' && closed1.focus && open2 === 'true' && closed2 === 'false', { open1, closed1, open2, closed2 });
-      const fb = await g.evaluate((id) => getComputedStyle(document.getElementById(id + '-desw')).display, F.ids.weight);
+      const fb = await g.evaluate((id) => getComputedStyle(document.getElementById(id + '-desw')).visibility, F.ids.weight);
       await g.focus(byId(F.ids.weight + '_'));
-      const fa = await g.evaluate((id) => getComputedStyle(document.getElementById(id + '-desw')).display, F.ids.weight);
-      R.check('f03g: "while in focus": hidden, shown when the field has focus', fb === 'none' && fa !== 'none', { fb, fa });
+      const fa = await g.evaluate((id) => getComputedStyle(document.getElementById(id + '-desw')).visibility, F.ids.weight);
+      R.check('f03g: "while in focus": hidden, shown when the field has focus', fb === 'hidden' && fa === 'visible', { fb, fa });
       const above = await g.evaluate((id) => { const d = document.getElementById(id + '-des'); const i = document.getElementById(id + '_'); return d.getBoundingClientRect().bottom <= i.getBoundingClientRect().top + 1; }, F.ids.city);
       R.check('f03g: "above the field": the description is above the input', above);
     } finally { ctl('locale', ''); }
