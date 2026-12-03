@@ -1135,8 +1135,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 			? \Emsfb\Choices::render_parts(json_decode(wp_json_encode($vj), true), json_decode(wp_json_encode(array_values($optns_obj)), true), $formId, $this->stock_left)
 			: array('opt' => array());
 
+		$grp_efb = ''; $grp_n_efb = 0; // F05 phase 2: a heading row before each group (the choices name it)
 		foreach ($optns_obj as $i) {
+			$g_efb = class_exists('\\Emsfb\\Choices') ? \Emsfb\Choices::group_of($i) : '';
+			if ($g_efb !== $grp_efb && $g_efb !== '') {
+				$grp_n_efb++;
+				$optn .= '<tr class="efb efb-ms-grp" aria-hidden="true" data-grp="' . $grp_n_efb . '"><td colspan="3" class="efb fw-bold fs-7 pt-2" id="' . esc_attr($rndm) . '-g' . $grp_n_efb . '" dir="auto">' . esc_html($g_efb) . '</td></tr>';
+			}
+			$grp_efb = $g_efb;
 			$ch_opt_efb = isset($ch_parts_efb['opt'][(string) $i->id_]) ? $ch_parts_efb['opt'][(string) $i->id_] : array('attr' => '', 'disabled' => false, 'hidden' => false, 'suffix' => '');
+			if ($g_efb !== '') $ch_opt_efb['attr'] .= ' data-grp="' . $grp_n_efb . '" aria-describedby="' . esc_attr($rndm) . '-g' . $grp_n_efb . '"';
 			$c = "efb bi-square efb";
 			if ($s && in_array($i->id_, $vj->value)) {
 				$c = "bi-check-square text-info efb";
@@ -2419,7 +2427,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 			? \Emsfb\Choices::render_parts(\Emsfb\Stock::mark_rows(array(json_decode(wp_json_encode($this->valj_efb[0]), true), json_decode(wp_json_encode($vj), true)))[1], json_decode(wp_json_encode(array_values($optns_obj)), true), $formId, $this->stock_left)
 			: array('wrap' => '', 'opt' => array());
 
+        $grp_efb = ''; // F05 phase 2: consecutive choices of one group inside one <optgroup>
         foreach ($optns_obj as $i) {
+            $g_efb = class_exists('\\Emsfb\\Choices') ? \Emsfb\Choices::group_of($i) : '';
+            if ($g_efb !== $grp_efb) {
+                if ($grp_efb !== '') $options .= '</optgroup>';
+                if ($g_efb !== '') $options .= '<optgroup label="' . esc_attr($g_efb) . '">';
+                $grp_efb = $g_efb;
+            }
             $selected = ($vj->value == $i->id_ || (property_exists($i, 'id_old') && $vj->value == $i->id_old)) ? 'selected' : '';
             $ch_opt_efb = isset($ch_parts_efb['opt'][(string) $i->id_]) ? $ch_parts_efb['opt'][(string) $i->id_] : array('attr' => '', 'disabled' => false, 'hidden' => false, 'suffix' => '');
 			if ($selected == 'selected') {
@@ -2448,6 +2463,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 (isset($opt_text_efb) && $opt_text_efb !== $i->value ? $opt_text_efb : esc_html($i->value)) . esc_html($ch_note_efb)
             );
         }
+        if ($grp_efb !== '') $options .= '</optgroup>';
 
         $required = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
         $readonly = $previewSate != true ? 'readonly' : '';
@@ -3434,7 +3450,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 						$ch_parts_efb = class_exists('\\Emsfb\\Choices') && class_exists('\\Emsfb\\Stock')
 							? \Emsfb\Choices::render_parts(\Emsfb\Stock::mark_rows(array(json_decode(wp_json_encode($this->valj_efb[0]), true), json_decode(wp_json_encode($vj), true)))[1], json_decode(wp_json_encode(array_values($optns_obj)), true), $form_id, $this->stock_left)
 							: array('wrap' => '', 'before' => '', 'after' => '', 'opt' => array());
+						// F05 phase 2: consecutive choices of one group in a labelled group (role=group + its heading).
+						$grp_efb = ''; $grp_n_efb = 0;
+						$grp_ok_efb = class_exists('\\Emsfb\\Choices') && in_array($elementId, \Emsfb\Choices::TYPES['group'], true);
 						foreach ($optns_obj as $i) {
+							$g_efb = $grp_ok_efb ? \Emsfb\Choices::group_of($i) : '';
+							if ($g_efb !== $grp_efb) {
+								if ($grp_efb !== '') $optn .= '</div>';
+								if ($g_efb !== '') {
+									$grp_n_efb++;
+									$gid_efb = esc_attr($element_Id) . '-g' . $grp_n_efb;
+									$optn .= '<div class="efb efb-opt-group col-12 px-0' . ($col != '' ? ' row mx-0' : '') . '" role="group" aria-labelledby="' . $gid_efb . '"><div class="efb efb-opt-group-h fw-bold fs-7 mt-2 mb-1 col-12" id="' . $gid_efb . '" dir="auto">' . esc_html($g_efb) . '</div>';
+								}
+								$grp_efb = $g_efb;
+							}
 							$checked = "";
 							$ch_opt_efb = isset($ch_parts_efb['opt'][(string) $i->id_]) ? $ch_parts_efb['opt'][(string) $i->id_] : array('attr' => '', 'class' => '', 'disabled' => false, 'hidden' => false, 'suffix' => '');
 							if ((strpos($tp, "radio") !== false || (strpos($tp, "select") !== false && strpos($tp, "multi") === false)) && ($parent->value == $i->id_ || (isset($i->id_old) && $parent->value == $i->id_old))) {
@@ -3484,6 +3513,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 								strlen($pay) > 2 ? sprintf('<span class="efb col fw-bold text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="%s-price" class="efb efb-crrncy">%s</span></span>', $i->id_, $prc):''
 							);
 						}
+						if ($grp_efb !== '') $optn .= '</div>';
 
 						$temp = $elementId == "imgRadio" ? "row justify-content-center" : "";
 						// F16-E (row 14): the group's label names it through aria-labelledby (its for="" pointed at nothing);

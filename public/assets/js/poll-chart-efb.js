@@ -51,7 +51,11 @@ function renderSurveyResultsChart(data, container, formId) {
 
     const chartType = chartTypeform_efb!= 'null'  ? chartTypeform_efb : defaultChartType;
 
-    if (chartType === 'stats') {
+    if (result.category === 'ranking') {
+      // F05 phase 2: a ranking question is a table of points and average rank (with CSS bars), whatever the chart type.
+      chartDiv.innerHTML = renderRankingCard(result);
+      chartsWrapper.appendChild(chartDiv);
+    } else if (chartType === 'stats') {
       chartDiv.innerHTML = renderStatsCard(result);
       chartsWrapper.appendChild(chartDiv);
     } else if (chartType === 'nps') {
@@ -91,6 +95,22 @@ function renderSurveyResultsChart(data, container, formId) {
       }
     }
   });
+}
+
+/** F05 phase 2: the results of a ranking question (Choices::ranking_stats): choice, points, average rank, ranked by. */
+function renderRankingCard(result) {
+  const t = (typeof efbPollChart !== 'undefined' && efbPollChart.text) ? efbPollChart.text : {};
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const lang = document.documentElement.lang || undefined;
+  const num = (n) => { if (n === null || n === undefined) return '—'; try { return new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(n); } catch (e) { return String(n); } };
+  const max = Math.max(1, ...(result.borda || [0]));
+  const rows = (result.labels || []).map((l, i) => `<tr><th scope="row" class="efb fw-normal" dir="auto">${esc(l)}</th>
+    <td class="efb"><span class="efb efb-rank-res-bar" aria-hidden="true" style="display:inline-block;block-size:.6rem;min-inline-size:2px;max-inline-size:60%;inline-size:${Math.round((result.borda[i] / max) * 60)}%;background:rgba(32, 42, 141, 0.8);border-radius:3px;margin-inline-end:.4rem;vertical-align:middle"></span>${num(result.borda[i])}</td>
+    <td class="efb">${num(result.avg[i])}</td><td class="efb">${num(result.ranked[i])}</td></tr>`).join('');
+  return `<h5 class="efb fs-6 mb-3 text-center" dir="auto">${esc(result.field_name)}</h5>
+    <div class="efb table-responsive"><table class="efb table table-sm mb-0">
+    <thead><tr><th scope="col">${esc(t.rnkChoice || 'Choice')}</th><th scope="col">${esc(t.rnkBorda || 'Points')}</th><th scope="col">${esc(t.rnkAvg || 'Average rank')}</th><th scope="col">${esc(t.rnkTimes || 'Ranked by')}</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
 }
 
 function renderStatsCard(result) {

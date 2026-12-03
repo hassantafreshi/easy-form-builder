@@ -373,7 +373,7 @@ CREATE TABLE {$wpdb->prefix}emsfb_stock_ (
 | `rnkReq` | Please put the items in %s in order. |
 | `csvOptVal` | Export choices as |
 
-نام‌های فهرست‌های آماده (`plIrProv` «Provinces of Iran»، `plArabStates` «Arab League countries»، `plSaRegions` «Regions of Saudi Arabia»، `plAeEmirates` «Emirates of the UAE»، `plEgGov` «Governorates of Egypt»، `plGcc` «GCC countries»، `plHijriMonths` «Hijri months»، `plJalaliMonths` «Solar Hijri months»، `plUsStates` «U.S. states»، `plCaProv` «Canadian provinces and territories»، `plLikert` «Agreement scale»، `plSatisf` «Satisfaction scale» و …) هم کلید ترجمه می‌گیرند. قالب کلیدها، زیرمجموعه‌ها و مسیر ترجمهٔ همهٔ زبان‌ها طبق playbook §۸ و `docs/tasks/CLAUDE-HANDOFF.fa.md` است.
+نام‌های فهرست‌های آماده (`plIrProv` «Provinces of Iran»، `plArabStates` «Arab League member states»، `plSaRegions` «Regions of Saudi Arabia»، `plAeEmirates` «Emirates of the UAE»، `plEgGov` «Governorates of Egypt»، `plGcc` «GCC countries»، `plHijriMonths` «Hijri months»، `plJalaliMonths` «Solar Hijri months»، `plUsStates` «U.S. states»، `plCaProv` «Canadian provinces and territories»، `plLikert` «Agreement scale»، `plSatisf` «Satisfaction scale» و …) هم کلید ترجمه می‌گیرند. قالب کلیدها، زیرمجموعه‌ها و مسیر ترجمهٔ همهٔ زبان‌ها طبق playbook §۸ و `docs/tasks/CLAUDE-HANDOFF.fa.md` است.
 
 ---
 

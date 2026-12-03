@@ -625,6 +625,7 @@ function fun_ws_show_list_messages(value) {
   if (form_type_emsFormBuilder == 'form' || form_type_emsFormBuilder == 'payment') {
     head += `<button type="button" class="efb btn efb btn-outline-pink mt-2 mx-1" id="efbPartialTabBtn" onclick="efb_partial_tab_efb()" title="${efb_var.text.partialEntries || 'Partial'}"><i class="efb bi-hourglass-split mx-2" aria-hidden="true"></i><span class="efb d-none d-sm-inline">${efb_var.text.partialEntries || 'Partial'}</span></button>`;
   }
+  if (typeof efb_rank_btn_efb === 'function') head += efb_rank_btn_efb(); // F05 phase 2: ranking results
    head +=`
   <div class="efb" id="selectedBtnlistEfb">
   <button  class="efb  btn efb btn-danger text-white mt-2 ec-efb" data-eventform="deleteSelectedRow"  title="${efb_var.text.delete}" >  <i class="efb  bi-trash mx-2"></i></button >

@@ -21,7 +21,7 @@
 
   /* ------------------------------------------------------------------ keys and their rules */
 
-  const OPTION_KEYS = ['opt_value', 'op_lock', 'inv_cap'];
+  const OPTION_KEYS = ['opt_value', 'op_lock', 'inv_cap', 'optgroup', 'inv_pool'];
   const PARENT_KEYS = ['op_random', 'op_other', 'op_other_label', 'op_other_max', 'op_select_all', 'minSelect', 'maxSelect',
     'inv_on', 'inv_show', 'inv_left', 'inv_release', 'dyn_src', 'dyn_post_type', 'dyn_tax', 'dyn_term', 'dyn_role',
     'dyn_orderby', 'dyn_order', 'dyn_limit', 'dyn_csv', 'rank_top', 'rank_touch'];
@@ -33,6 +33,7 @@
     inventory: ['radio', 'checkbox', 'select', 'multiselect', 'imgRadio', 'payRadio', 'payCheckbox', 'paySelect', 'payMultiselect'],
     dynamic: ['radio', 'checkbox', 'select', 'multiselect'],
     ranking: ['ranking'],
+    group: ['radio', 'checkbox', 'select', 'multiselect', 'payRadio', 'payCheckbox', 'paySelect', 'payMultiselect', 'chlRadio', 'chlCheckBox'],
   };
   const FLAGS = ['op_lock', 'op_random', 'op_other', 'op_select_all', 'inv_on', 'inv_left', 'inv_release'];
   const ENUMS = {
@@ -70,6 +71,8 @@
     switch (k) {
       case 'opt_value': return plain(v, 200);
       case 'op_other_label': return plain(v, 80);
+      case 'optgroup': return plain(v, 80);
+      case 'inv_pool': return String(v).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
       case 'dyn_post_type':
       case 'dyn_tax': return String(v).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
       case 'dyn_term': return String(v).toLowerCase().split(',').map((x) => x.trim().replace(/[^a-z0-9_-]/g, '')).filter(Boolean).slice(0, 50).join(',');
@@ -83,14 +86,16 @@
 
   /**
    * Lines → choices. "Label", "Label|value", "Label|value|calc" ("\|" is a "|" in the text). Empty lines
-   * are skipped; "## Name" lines (choice groups, a later phase) are skipped and counted; " < > are removed
-   * and reported. opts: {calc: bool (the third column is kept only then), existing: [{label, value}]}.
-   * @return {{items: Array<{label: string, value: string, calc?: string}>, stripped: number[], dupLabels: string[],
-   *           dupValues: string[], skippedGroups: number, tooMany: boolean, lines: number}}
+   * are skipped; a "## Name" line starts a choice group (phase 2: the next choices get optgroup = Name; "##"
+   * alone ends it); " < > are removed and reported. Stored values stay unique across groups.
+   * opts: {calc: bool (the third column is kept only then), existing: [{label, value}]}.
+   * @return {{items: Array<{label: string, value: string, calc?: string, optgroup?: string}>, stripped: number[], dupLabels: string[],
+   *           dupValues: string[], groups: number, skippedGroups: number, tooMany: boolean, lines: number}}
    */
   function parseBulk(text, opts) {
     opts = opts || {};
-    const out = { items: [], stripped: [], dupLabels: [], dupValues: [], skippedGroups: 0, tooMany: false, lines: 0, emptyLabel: [] };
+    const out = { items: [], stripped: [], dupLabels: [], dupValues: [], groups: 0, skippedGroups: 0, tooMany: false, lines: 0, emptyLabel: [] };
+    let group = '';
     const seenL = {}, seenV = {};
     (opts.existing || []).forEach((e) => {
       if (!e) return;
@@ -102,7 +107,8 @@
     lines.forEach((raw, n) => {
       const line = raw.replace(/^﻿/, '');
       if (line.trim() === '') return;
-      if (/^##\s/.test(line.trim())) { out.skippedGroups++; return; }
+      const gm = /^##(?:\s+(.*))?$/.exec(line.trim());
+      if (gm) { group = plain(gm[1] || '', 80); if (group !== '') out.groups++; return; }
       out.lines++;
       if (out.items.length >= MAX_BULK) { out.tooMany = true; return; }
       const parts = line.replace(/\\\|/g, '\u0000').split('|').map((p) => p.replace(/\u0000/g, '|'));
@@ -115,6 +121,7 @@
       const item = { label };
       if (value !== '' && value !== label) item.value = value;
       if (opts.calc && calc !== '' && /^-?\d+(\.\d+)?$/.test(calc)) item.calc = calc;
+      if (group !== '') item.optgroup = group;
       const lk = label.toLowerCase();
       if (seenL[lk]) out.dupLabels.push(label); else seenL[lk] = true;
       const vk = item.value !== undefined ? item.value : label;
@@ -231,31 +238,46 @@
   function fieldRow(fid, id) { return rowsOf(fid).find((r) => r && r.id_ === id) || null; }
   function optionsOf(fid, id) { return rowsOf(fid).filter((r) => r && r.type === 'option' && r.parent === id); }
 
+  /* Phase 2: choices are shuffled inside each run of neighbours (a group, or the choices between groups); the groups
+     keep their order. The first run keeps the field's session key (one run = the order before groups); run n uses
+     {field}_g{n}. */
+  function runsOf(parents, ok) {
+    const out = [];
+    parents.forEach((p) => {
+      let cur = null;
+      Array.from(p.children).forEach((c) => {
+        if (ok(c)) { if (!cur) { cur = { parent: p, nodes: [] }; out.push(cur); } cur.nodes.push(c); } else cur = null;
+      });
+    });
+    return out;
+  }
+  function shuffleRuns(fid, f, runs, getId, isLocked) {
+    runs.forEach((g, n) => {
+      const ids = g.nodes.map(getId);
+      const order = sessionOrder(fid, n === 0 ? f.id_ : f.id_ + '_g' + n, ids, g.nodes.filter(isLocked).map(getId));
+      applyOrder(g.parent, g.nodes, order, getId);
+    });
+  }
   function shuffleField(fid, f, box) {
     const t = f.type;
     if (t === 'select' || t === 'paySelect') {
       const sel = byId(fid, f.id_ + '_options');
       if (!sel) return;
-      const nodes = Array.from(sel.querySelectorAll('option')).filter((o) => o.dataset && o.dataset.op);
-      const ids = nodes.map((o) => o.dataset.op);
-      const order = sessionOrder(fid, f.id_, ids, nodes.filter((o) => o.dataset.lock === '1').map((o) => o.dataset.op));
-      applyOrder(sel, nodes, order, (o) => o.dataset.op);
+      const runs = runsOf([sel].concat(Array.from(sel.querySelectorAll('optgroup'))), (o) => o.tagName === 'OPTION' && !!(o.dataset && o.dataset.op));
+      shuffleRuns(fid, f, runs, (o) => o.dataset.op, (o) => o.dataset.lock === '1');
       return;
     }
     if (t === 'multiselect' || t === 'payMultiselect') {
       const list = root.document.querySelector('[data-list="menu-' + f.id_ + '"] tbody') || root.document.querySelector('table.menu-' + f.id_ + ' tbody');
       if (!list) return;
-      const nodes = Array.from(list.querySelectorAll('tr.efblist[data-row]'));
-      const ids = nodes.map((n) => n.dataset.row);
-      const order = sessionOrder(fid, f.id_, ids, nodes.filter((n) => n.dataset.lock === '1').map((n) => n.dataset.row));
-      applyOrder(list, nodes, order, (n) => n.dataset.row);
+      const runs = runsOf([list], (n) => n.tagName === 'TR' && n.classList.contains('efblist') && !!n.dataset.row);
+      shuffleRuns(fid, f, runs, (n) => n.dataset.row, (n) => n.dataset.lock === '1');
       return;
     }
     if (!box) return;
-    const nodes = Array.from(box.children).filter((n) => n.dataset && n.dataset.id && n.classList.contains('form-check') && !n.classList.contains('efb-selall'));
-    const ids = nodes.map((n) => n.dataset.id);
-    const locked = nodes.filter((n) => n.dataset.lock === '1' || n.classList.contains('efb-other')).map((n) => n.dataset.id);
-    applyOrder(box, nodes, sessionOrder(fid, f.id_, ids, locked), (n) => n.dataset.id);
+    const groups = Array.from(box.children).filter((n) => n.classList && n.classList.contains('efb-opt-group'));
+    const runs = runsOf([box].concat(groups), (n) => !!(n.dataset && n.dataset.id) && n.classList.contains('form-check') && !n.classList.contains('efb-selall'));
+    shuffleRuns(fid, f, runs, (n) => n.dataset.id, (n) => n.dataset.lock === '1' || n.classList.contains('efb-other'));
   }
 
   function choiceInputs(box) {

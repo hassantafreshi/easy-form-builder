@@ -105,6 +105,11 @@
     if (has(p.type, 'random') && p.type !== 'ranking') {
       out += `<div class="efb col-sm-12 d-flex align-items-center">${toggleEl(o, 'ElLockOptions-' + oid, 'op_lock', T('opLock', 'Keep in place'))}</div>`;
     }
+    // phase 2: the choice's group (consecutive choices with one name are shown together under it)
+    if (has(p.type, 'group')) {
+      out += `<label for="ElGroupOptions-${oid}" class="efb form-label mx-1 my-0 py-0 fs-7 col-sm-3">${esc(T('optGroup', 'Group'))}</label>
+      <input type="text" maxlength="80" id="ElGroupOptions-${oid}" value="${esc(o.optgroup || '')}" data-id="${oid}" data-key="optgroup" dir="auto" class="efb efb-ch text-muted mb-1 fs-7 border-d rounded-4 col-sm-8" onchange="efb_ch_change_efb(this)">`;
+    }
     if (has(p.type, 'inventory') && on(p, 'inv_on')) {
       out += `<div class="efb col-sm-12">${inputEl(o, 'ElCapOptions-' + oid, 'inv_cap', T('invCap', 'Available'), { numeric: true, plan: 'inventory', help: T('invCapNone', 'Empty = no limit') })}</div>`;
     }
@@ -304,7 +309,8 @@
       <select id="efbBulkPreset" class="efb form-select efb border-d rounded-4 mb-1" onchange="efb_bulk_preset_efb(this.value)">${presetOptions()}</select>
       <small class="efb form-text text-muted d-block fs-8 mb-2">${esc(T('plCountryHint', 'For countries, use the Country field.'))}</small>
       <label for="efbBulkText" class="efb form-label fs-7 mb-1">${esc(T('bulkHelp', 'One choice per line. Use “Label|value” to store a different value.'))}</label>
-      <textarea id="efbBulkText" class="efb form-control efb border-d rounded-4" rows="9" dir="auto" style="unicode-bidi:plaintext" spellcheck="false" oninput="efb_bulk_preview_efb()" aria-describedby="efbBulkPreview"></textarea>
+      <textarea id="efbBulkText" class="efb form-control efb border-d rounded-4" rows="9" dir="auto" style="unicode-bidi:plaintext" spellcheck="false" oninput="efb_bulk_preview_efb()" aria-describedby="efbBulkGroupHelp efbBulkPreview"></textarea>
+      <small class="efb form-text text-muted d-block fs-8 mt-1" id="efbBulkGroupHelp" dir="auto">${esc(T('bulkGroupHelp', 'A line “## Group name” starts a group of choices; “##” alone ends it.'))}</small>
       <div class="efb d-flex flex-wrap gap-3 my-2" role="radiogroup" aria-label="${esc(T('bulkAdd', 'Add in bulk'))}">
         <div class="efb form-check"><input class="efb form-check-input" type="radio" name="efbBulkMode" id="efbBulkModeAppend" value="append" checked onchange="efb_bulk_preview_efb()"><label class="efb form-check-label fs-7" for="efbBulkModeAppend">${esc(T('bulkAppend', 'Add to the end'))}</label></div>
         <div class="efb form-check"><input class="efb form-check-input" type="radio" name="efbBulkMode" id="efbBulkModeReplace" value="replace" onchange="efb_bulk_preview_efb()"><label class="efb form-check-label fs-7" for="efbBulkModeReplace">${esc(T('bulkReplace', 'Replace current choices'))}</label></div>
@@ -344,7 +350,7 @@
     lines.push(T('bulkCount', '%1$s choices, %2$s repeated labels').replace('%1$s', D(res.items.length)).replace('%2$s', D(res.dupLabels.length)));
     if (res.stripped.length) lines.push(T('bulkStripped', 'The characters " < and > were removed from lines %s.').replace('%s', (() => { const a = res.stripped.map(D); try { return new Intl.ListFormat(String((window.efb_var && (efb_var.wp_lan || efb_var.language)) || 'en').replace('_', '-'), { type: 'unit' }).format(a); } catch (e) { return a.join(', '); } })()));
     if (res.tooMany) lines.push(T('bulkTooMany', 'Only the first 500 lines are added.'));
-    if (res.skippedGroups) lines.push(T('bulkGroupsLater', 'Lines that start with “## ” (choice groups) are not used yet.'));
+    if (res.groups) lines.splice(1, 0, T('bulkGroups', '%s choice groups').replace('%s', D(res.groups)));
     if (res.dupValues.length) lines.push(T('bulkDupValue', 'These stored values are used twice: %s').replace('%s', res.dupValues.slice(0, 10).join(', ')));
     box.textContent = '';
     lines.forEach((l, i) => { const p = document.createElement('div'); p.textContent = l; p.setAttribute('dir', 'auto'); if (i > 0) p.className = 'efb text-warning'; box.appendChild(p); });
@@ -385,6 +391,7 @@
           if (pay) row.price = 0;
           if (it.value !== undefined && it.value !== '') row.opt_value = it.value;
           if (it.calc !== undefined) row.calc = it.calc;
+          if (it.optgroup && has(p ? p.type : '', 'group')) row.optgroup = it.optgroup;
           if (tag === 'imgRadio') { row.sub_value = T('sampleDescription', ''); row.src = ''; }
           list().push(row);
         }

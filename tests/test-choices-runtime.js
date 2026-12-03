@@ -63,6 +63,8 @@ function page(lang, dir) {
     <div class="efb efb-rank" id="tp_options" data-efb-rank="1" data-formid="1" data-vid="tp" data-top="2" data-touch="0" data-random="0"><ol class="efb efb-rank-list">
       ${['One', 'Two', 'Three'].map((l, i) => `<li class="efb efb-rank-item" tabindex="0" data-op="j${i + 1}" data-label="${l}" id="j${i + 1}-v"><span class="efb efb-rank-n">${i + 1}</span><span class="efb efb-rank-label">${l}</span><span class="efb efb-rank-btns"><button type="button" class="efb efb-rank-up">↑</button><button type="button" class="efb efb-rank-down">↓</button></span></li>`).join('')}
     </ol><div class="efb efb-rank-live" aria-live="polite"></div></div>
+    <div class="efb" id="gr_options" role="radiogroup">${opt('gr', 'g0', 'Loose')}<div class="efb efb-opt-group col-12 px-0" role="group" aria-labelledby="gr-g1"><div class="efb efb-opt-group-h" id="gr-g1">Fruit</div>${opt('gr', 'g1', 'Apple')}${opt('gr', 'g2', 'Pear')}${opt('gr', 'g3', 'Plum')}${opt('gr', 'g4', 'Fig')}</div><div class="efb efb-opt-group col-12 px-0" role="group" aria-labelledby="gr-g2"><div class="efb efb-opt-group-h" id="gr-g2">Veg</div>${opt('gr', 'g5', 'Kale')}${opt('gr', 'g6', 'Leek')}${opt('gr', 'g7', 'Okra')}${opt('gr', 'g8', 'Pea')}</div>${opt('gr', 'g9', 'Last')}</div>
+    <select id="gs_options" data-random="1"><option disabled id="efbNotingSelected">Pick</option><option data-op="h0">Loose</option><optgroup label="A"><option data-op="h1">1</option><option data-op="h2">2</option><option data-op="h3">3</option><option data-op="h4">4</option></optgroup><optgroup label="B"><option data-op="h5">5</option><option data-op="h6">6</option><option data-op="h7">7</option></optgroup></select>
   </div>
   <script>
     var ajax_object_efm = { language: '${lang === 'fa' ? 'fa_IR' : 'en_US'}', text: { otherReq: 'Describe your Other answer for %s.', maxSelM_: 'Choose at most %2$s options in %1$s.', minSelM_: 'Choose at least %2$s options in %1$s.', rnkReq: 'Order %s.', rnkMoved: '%1$s, position %2$s of %3$s', invLeftN: '%s left', soldOut: 'Fully booked' } };
@@ -73,7 +75,9 @@ function page(lang, dir) {
       { id_: 'tg', type: 'checkbox', name: 'Tags', op_select_all: '1', op_other: '1' }, ...['t1','t2','t3'].map((id) => ({ id_: id, type: 'option', parent: 'tg' })),
       { id_: 'two', type: 'checkbox', name: 'Pick two', maxSelect: '2', minSelect: '2' }, ...['w1','w2','w3'].map((id) => ({ id_: id, type: 'option', parent: 'two' })),
       { id_: 'st', type: 'radio', name: 'Seat', inv_on: '1', inv_left: '1', inv_show: 'disable' }, { id_: 's1', type: 'option', parent: 'st', value: 'Front' }, { id_: 's2', type: 'option', parent: 'st', value: 'Back' }, { id_: 's3', type: 'option', parent: 'st', value: 'Hidden' },
-      { id_: 'rk', type: 'ranking', name: 'Priorities', required: 1 }, { id_: 'tp', type: 'ranking', name: 'Top two', rank_top: '2', rank_touch: '0' }];
+      { id_: 'rk', type: 'ranking', name: 'Priorities', required: 1 }, { id_: 'tp', type: 'ranking', name: 'Top two', rank_top: '2', rank_touch: '0' },
+      { id_: 'gr', type: 'radio', name: 'Food', op_random: '1' }, ...['g0','g1','g2','g3','g4','g5','g6','g7','g8','g9'].map((id) => ({ id_: id, type: 'option', parent: 'gr' })),
+      { id_: 'gs', type: 'select', name: 'Pick', op_random: '1' }, ...['h0','h1','h2','h3','h4','h5','h6','h7'].map((id) => ({ id_: id, type: 'option', parent: 'gs' }))];
     window.get_structure_by_form_id_efb = () => ROWS;
     window.sendback_state_handler_efb_v4 = () => {};
     window.handle_change_event_efb_v4 = (el, fid) => {
@@ -107,6 +111,17 @@ function page(lang, dir) {
   t('the order is kept under efb_ord_{form}_{field}', JSON.parse(stored), o1);
   const seen = new Set();
   for (let i = 0; i < 8; i++) seen.add(JSON.stringify(await p.evaluate(() => EfbChoices.sessionOrder('9', 'f' + Math.random(), ['a', 'b', 'c', 'd', 'e'], ['e'], { getItem: () => null, setItem: () => {} }))));
+  // P2: choice groups are shuffled inside the group; the groups and the choices between them keep their places
+  const grp = await p.evaluate(() => {
+    const box = document.getElementById('gr_options');
+    const kids = [...box.children].map((n) => n.classList.contains('efb-opt-group') ? 'G:' + [...n.children].map((c) => c.dataset.id || 'h').join(',') : n.dataset.id);
+    const sel = document.getElementById('gs_options');
+    const sk = [...sel.children].map((n) => n.tagName === 'OPTGROUP' ? n.label + ':' + [...n.children].map((c) => c.dataset.op).sort().join(',') : (n.dataset.op || 'ph'));
+    return { kids, sk, keys: ['efb_ord_1_gr_g1', 'efb_ord_1_gr_g2', 'efb_ord_1_gs_g1'].map((k) => !!sessionStorage.getItem(k)) };
+  });
+  const sorted = (g) => g.replace(/^G:h,/, '').split(',').sort().join(',');
+  t('P2 groups: radio groups keep their place and members, heading first; select optgroups keep theirs', [grp.kids[0], grp.kids[3], /^G:h,/.test(grp.kids[1]) && /^G:h,/.test(grp.kids[2]), sorted(grp.kids[1]), sorted(grp.kids[2]), grp.sk, grp.keys],
+    ['g0', 'g9', true, 'g1,g2,g3,g4', 'g5,g6,g7,g8', ['ph', 'h0', 'A:h1,h2,h3,h4', 'B:h5,h6,h7'], [true, true, true]]);
   t('other sessions get other orders (8 tries), the locked one always last', [seen.size > 1, [...seen].every((s) => JSON.parse(s)[4] === 'e')], [true, true]);
 
   // Other

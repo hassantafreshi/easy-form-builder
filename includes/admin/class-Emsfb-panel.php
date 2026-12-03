@@ -445,6 +445,8 @@ class Panel_edit  {
 			wp_enqueue_style('efb-l10n-settings-css', EMSFB_PLUGIN_URL . 'includes/admin/assets/css/l10n-settings-efb.css', array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/l10n-settings-efb.css'));
 			wp_register_script('Emsfb-list_form-efb-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/list_form-efb.js', array('efb-main-js', 'efb-email-test-ui'),EMSFB_PLUGIN_VERSION, true);
 			wp_enqueue_script('Emsfb-list_form-efb-js');
+			// F05 phase 2: "Ranking results" on the entries screen of a form with a ranking question.
+			wp_enqueue_script('efb-rank-results-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/ranking-results-efb.js', array('Emsfb-list_form-efb-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/ranking-results-efb.js'), true);
 
 			// F14: the entries screen (list on the server, filters, star / spam / trash, notes, edit, resend, export, print, statistics).
 			wp_register_script('efb-entries-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/entries-efb.js', array('Emsfb-list_form-efb-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/entries-efb.js'), true);

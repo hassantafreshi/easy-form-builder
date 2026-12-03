@@ -5706,8 +5706,12 @@ class efbFunction {
 			"bulkTooMany" => $state && isset($ac->text->bulkTooMany) ? $ac->text->bulkTooMany : esc_html__('Only the first 500 lines are added.','easy-form-builder'),
 			/* translators: F05 builder: %s = the repeated stored values */
 			"bulkDupValue" => $state && isset($ac->text->bulkDupValue) ? $ac->text->bulkDupValue : esc_html__('These stored values are used twice: %s','easy-form-builder'),
-			/* translators: F05 builder */
-			"bulkGroupsLater" => $state && isset($ac->text->bulkGroupsLater) ? $ac->text->bulkGroupsLater : esc_html__('Lines that start with “## ” (choice groups) are not used yet.','easy-form-builder'),
+			/* translators: F05 phase 2 builder, the "Add in bulk" preview. %s: a number of choice groups */
+			"bulkGroups" => $state && isset($ac->text->bulkGroups) ? $ac->text->bulkGroups : esc_html__('%s choice groups','easy-form-builder'),
+			/* translators: F05 phase 2 builder, under the "Add in bulk" box. Keep “## ” as it is */
+			"bulkGroupHelp" => $state && isset($ac->text->bulkGroupHelp) ? $ac->text->bulkGroupHelp : esc_html__('A line “## Group name” starts a group of choices; “##” alone ends it.','easy-form-builder'),
+			/* translators: F05 phase 2 builder: the group a choice belongs to (shown as a heading above its choices) */
+			"optGroup" => $state && isset($ac->text->optGroup) ? $ac->text->optGroup : esc_html__('Group','easy-form-builder'),
 			/* translators: F05 builder */
 			"presetLists" => $state && isset($ac->text->presetLists) ? $ac->text->presetLists : esc_html__('Ready-made lists','easy-form-builder'),
 			/* translators: F05 builder */
@@ -5812,6 +5816,24 @@ class efbFunction {
 			"rnkMoved" => $state && isset($ac->text->rnkMoved) ? $ac->text->rnkMoved : esc_html__('%1$s, position %2$s of %3$s','easy-form-builder'),
 			/* translators: F05 visitor */
 			"rnkConfirm" => $state && isset($ac->text->rnkConfirm) ? $ac->text->rnkConfirm : esc_html__('Keep this order','easy-form-builder'),
+			/* translators: F05 phase 2 ranking results: a column, the average place of a choice (1 = first) */
+			"rnkAvg" => $state && isset($ac->text->rnkAvg) ? $ac->text->rnkAvg : esc_html__('Average rank','easy-form-builder'),
+			/* translators: F05 phase 2 ranking results: a column, the Borda points of a choice (more = ranked higher) */
+			"rnkBorda" => $state && isset($ac->text->rnkBorda) ? $ac->text->rnkBorda : esc_html__('Points','easy-form-builder'),
+			/* translators: F05 phase 2 ranking results: a column, how many answers ranked the choice */
+			"rnkTimes" => $state && isset($ac->text->rnkTimes) ? $ac->text->rnkTimes : esc_html__('Ranked by','easy-form-builder'),
+			/* translators: F05 phase 2 ranking results: a column, the choice */
+			"rnkChoice" => $state && isset($ac->text->rnkChoice) ? $ac->text->rnkChoice : esc_html__('Choice','easy-form-builder'),
+			/* translators: F05 phase 2 entries screen: a button and dialog title */
+			"rnkResults" => $state && isset($ac->text->rnkResults) ? $ac->text->rnkResults : esc_html__('Ranking results','easy-form-builder'),
+			/* translators: F05 phase 2 ranking results: how the points are counted */
+			"rnkHow" => $state && isset($ac->text->rnkHow) ? $ac->text->rnkHow : esc_html__('Points: each answer gives a choice the number of choices minus its place (Borda count). Average rank: 1 is first, counted over the answers that ranked it.','easy-form-builder'),
+			/* translators: F05 phase 2 ranking results: %s is a number of answers */
+			"rnkAnswers" => $state && isset($ac->text->rnkAnswers) ? $ac->text->rnkAnswers : esc_html__('%s answers','easy-form-builder'),
+			/* translators: F05 phase 2 ranking results: a button */
+			"rnkCsv" => $state && isset($ac->text->rnkCsv) ? $ac->text->rnkCsv : esc_html__('Download the results (CSV)','easy-form-builder'),
+			/* translators: F05 phase 2 ranking results: a form without a ranking question or without answers */
+			"rnkNone" => $state && isset($ac->text->rnkNone) ? $ac->text->rnkNone : esc_html__('No ranking answers yet.','easy-form-builder'),
 			/* translators: F05 visitor: %s = the field label */
 			"rnkReq" => $state && isset($ac->text->rnkReq) ? $ac->text->rnkReq : esc_html__('Please put the items in %s in order.','easy-form-builder'),
 			/* translators: F05 visitor */
@@ -5847,7 +5869,7 @@ class efbFunction {
 			/* translators: F05 ready-made list */
 			"plFaAge" => $state && isset($ac->text->plFaAge) ? $ac->text->plFaAge : esc_html__('Age range (Persian)','easy-form-builder'),
 			/* translators: F05 ready-made list */
-			"plArabStates" => $state && isset($ac->text->plArabStates) ? $ac->text->plArabStates : esc_html__('Arab League countries','easy-form-builder'),
+			"plArabStates" => $state && isset($ac->text->plArabStates) ? $ac->text->plArabStates : esc_html__('Arab League member states','easy-form-builder'),
 			/* translators: F05 ready-made list */
 			"plSaRegions" => $state && isset($ac->text->plSaRegions) ? $ac->text->plSaRegions : esc_html__('Regions of Saudi Arabia','easy-form-builder'),
 			/* translators: F05 ready-made list */
@@ -7625,6 +7647,8 @@ class efbFunction {
 					case 'dyn_csv':
 					case 'rank_top':
 					case 'rank_touch':
+					case 'optgroup': // phase 2: the group label of a choice
+					case 'inv_pool': // phase 2: the shared stock pool of a choice (Pro)
 						if (!class_exists('\\Emsfb\\Choices') && is_readable(__DIR__ . '/class-Emsfb-choices.php')) require_once __DIR__ . '/class-Emsfb-choices.php';
 						$valp[$key][$k] = class_exists('\\Emsfb\\Choices') ? \Emsfb\Choices::sanitize_key($k, $v) : (is_scalar($v) ? sanitize_text_field($v) : '');
 					break;

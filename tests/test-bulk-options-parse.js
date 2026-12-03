@@ -30,7 +30,12 @@ t('appending: values and labels already in the field count', [r.dupValues, r.dup
 r = C.parseBulk('Label|Label');
 t('a stored value equal to its label is not stored (value = label)', r.items, [{ label: 'Label' }]);
 r = C.parseBulk('## Group one\nA\n## Group two\nB');
-t('group lines are skipped and counted (a later phase)', [r.items.length, r.skippedGroups], [2, 2]);
+t('P2: "## Name" starts a choice group: the next choices carry optgroup, groups counted', [r.items, r.groups], [[{ label: 'A', optgroup: 'Group one' }, { label: 'B', optgroup: 'Group two' }], 2]);
+r = C.parseBulk('Before\n## Fruit <b>\nApple|a\n##\nAfter|a');
+t('P2: "##" alone ends the group; a group name is plain text; stored values stay unique across groups', [r.items.map((i) => i.optgroup || ''), r.dupValues, r.groups], [['', 'Fruit', ''], ['a'], 1]);
+r = C.parseBulk('##Not a group\nX');
+t('P2: "##" glued to text is a choice, not a group', r.items.map((i) => i.label), ['##Not a group', 'X']);
+t('P2: optgroup is a choice key with the save rule (plain, 80)', [C.rules.OPTION_KEYS.indexOf('optgroup') !== -1, C.rules.sanitizeKey('optgroup', '  <i>Fruit</i> "x" '), Array.from(C.rules.sanitizeKey('optgroup', 'g'.repeat(90))).length], [true, 'Fruit x', 80]);
 r = C.parseBulk('﻿First\r\nSecond\rThird');
 t('a BOM and CRLF / CR line ends', r.items.map((i) => i.label), ['First', 'Second', 'Third']);
 r = C.parseBulk('|only value\n   |   ');

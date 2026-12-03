@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) {
 
 class Choices {
 
-	const OPTION_KEYS = array('opt_value', 'op_lock', 'inv_cap');
+	const OPTION_KEYS = array('opt_value', 'op_lock', 'inv_cap', 'optgroup', 'inv_pool');
 	const PARENT_KEYS = array('op_random', 'op_other', 'op_other_label', 'op_other_max', 'op_select_all', 'minSelect', 'maxSelect',
 		'inv_on', 'inv_show', 'inv_left', 'inv_release', 'dyn_src', 'dyn_post_type', 'dyn_tax', 'dyn_term', 'dyn_role',
 		'dyn_orderby', 'dyn_order', 'dyn_limit', 'dyn_csv', 'rank_top', 'rank_touch');
@@ -35,6 +35,8 @@ class Choices {
 		'inventory'  => array('radio', 'checkbox', 'select', 'multiselect', 'imgRadio', 'payRadio', 'payCheckbox', 'paySelect', 'payMultiselect'),
 		'dynamic'    => array('radio', 'checkbox', 'select', 'multiselect'),
 		'ranking'    => array('ranking'),
+		// phase 2: choice groups ("## Name" in the bulk editor): <optgroup> in a list, a labelled group in radio / checkbox
+		'group'      => array('radio', 'checkbox', 'select', 'multiselect', 'payRadio', 'payCheckbox', 'paySelect', 'payMultiselect', 'chlRadio', 'chlCheckBox'),
 	);
 	const FLAGS = array('op_lock', 'op_random', 'op_other', 'op_select_all', 'inv_on', 'inv_left', 'inv_release');
 	const ENUMS = array(
@@ -47,7 +49,7 @@ class Choices {
 
 	/** Plan of each part (spec §14; the owner may change it with the filter efb_choices_plan). */
 	const PLAN = array('bulk' => 'free', 'value' => 'free', 'random' => 'free', 'other' => 'free', 'select_all' => 'free', 'minmax' => 'free',
-		'inventory' => 'pro', 'dynamic' => 'pro', 'ranking' => 'free_plus');
+		'inventory' => 'pro', 'dynamic' => 'pro', 'ranking' => 'free_plus', 'group' => 'free', 'pool' => 'pro');
 
 	/** Stable error codes of the submit (SitePilot contract). */
 	const CODES = array('other' => 'efb_choice_other', 'min' => 'efb_choice_min', 'max' => 'efb_choice_max', 'invalid' => 'efb_choice_invalid',
@@ -71,6 +73,7 @@ class Choices {
 		if (!function_exists('add_action')) return;
 		add_action('wp_ajax_efb_choice_presets_Emsfb', array(__CLASS__, 'ajax_presets'));
 		add_action('wp_ajax_efb_dyn_preview_Emsfb', array(__CLASS__, 'ajax_dyn_preview'));
+		add_action('wp_ajax_efb_ranking_results_Emsfb', array(__CLASS__, 'ajax_ranking_results'));
 		add_filter('efb_admin_localize_vars', array(__CLASS__, 'localize_vars'), 26, 2);
 		add_filter('efb_capabilities', array(__CLASS__, 'capabilities'), 25, 2);
 		add_filter('efb_form_schema_field', array(__CLASS__, 'schema_field'), 12, 3);
@@ -122,6 +125,8 @@ class Choices {
 		switch ($k) {
 			case 'opt_value': return self::plain($v, 200);
 			case 'op_other_label': return self::plain($v, 80);
+			case 'optgroup': return self::plain($v, 80);
+			case 'inv_pool': return substr(preg_replace('/[^a-z0-9]/', '', strtolower((string) $v)), 0, 20);
 			case 'dyn_post_type':
 			case 'dyn_tax': return substr(preg_replace('/[^a-z0-9_-]/', '', strtolower((string) $v)), 0, 40);
 			case 'dyn_term':
@@ -183,6 +188,12 @@ class Choices {
 			if ($i > 0 && is_array($r) && ($r['type'] ?? '') === 'option' && isset($r['parent']) && (string) $r['parent'] === (string) $parent) $out[] = $r;
 		}
 		return $out;
+	}
+
+	/** Phase 2: the group label of a choice ('' = none); consecutive choices with one label form a group. */
+	public static function group_of($opt) {
+		if (is_object($opt)) $opt = (array) $opt;
+		return is_array($opt) && isset($opt['optgroup']) && is_scalar($opt['optgroup']) ? trim((string) $opt['optgroup']) : '';
 	}
 
 	/** The stored value of a choice: opt_value, or its label when none is set. */
@@ -263,6 +274,12 @@ class Choices {
 			'plan'    => array('inventory' => self::plan_ok('inventory'), 'dynamic' => self::plan_ok('dynamic'), 'ranking' => self::plan_ok('ranking')),
 			'calc'    => (bool) (function_exists('apply_filters') ? apply_filters('efb_choices_calc_column', false) : false),
 		);
+		// Phase 2: the forms with a ranking question (the entries screen shows "Ranking results" for them).
+		if ($context === 'panel' && isset($GLOBALS['wpdb']) && is_object($GLOBALS['wpdb'])) {
+			global $wpdb;
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+			$vars['choices']['rank_forms'] = array_map('intval', (array) $wpdb->get_col("SELECT form_id FROM `{$wpdb->prefix}emsfb_form` WHERE form_structer LIKE '%ranking%'"));
+		}
 		return $vars;
 	}
 
@@ -432,6 +449,90 @@ class Choices {
 		$row['ov'] = implode('@efb!', $vals) . '@efb!';
 		$row['ids'] = implode(',', $ids);
 		return array('ok' => true, 'row' => $row, 'm' => '', 'code' => '');
+	}
+
+	/* ------------------------------------------------------------------ ranking results (phase 2) */
+
+	/**
+	 * The results of one ranking field from its answers: per choice the average rank (1 = first; over the answers
+	 * that ranked it), the Borda points (n - position, n = the field's number of choices; a choice left out of a
+	 * top-N answer gets 0) and how many answers ranked it. Sorted by points, then average rank, then the form's
+	 * order. Answers are matched by choice id (ids), else by label (older answers).
+	 * @return array{category:string,chart_type:string,labels:string[],ids:string[],avg:array,borda:int[],ranked:int[],data:int[],total:int,n:int}
+	 */
+	public static function ranking_stats(array $f, array $rows, array $answers) {
+		$opts = array();
+		$by_label = array();
+		foreach (self::options_of($rows, isset($f['id_']) ? $f['id_'] : '') as $k => $o) {
+			$id = (string) $o['id_'];
+			$opts[$id] = array('label' => (string) (isset($o['value']) ? $o['value'] : ''), 'sum' => 0, 'cnt' => 0, 'pts' => 0, 'i' => $k);
+			$by_label[html_entity_decode($opts[$id]['label'], ENT_QUOTES, 'UTF-8')] = $id;
+		}
+		$n = count($opts);
+		$total = 0;
+		foreach ($answers as $a) {
+			if (!is_array($a)) continue;
+			$order = array();
+			if (isset($a['ids']) && is_scalar($a['ids']) && (string) $a['ids'] !== '') {
+				foreach (explode(',', (string) $a['ids']) as $id) { $id = trim($id); if (isset($opts[$id])) $order[] = $id; }
+			} elseif (isset($a['value']) && is_scalar($a['value'])) {
+				foreach (explode('@efb!', (string) $a['value']) as $l) { $l = html_entity_decode(trim($l), ENT_QUOTES, 'UTF-8'); if ($l !== '' && isset($by_label[$l])) $order[] = $by_label[$l]; }
+			}
+			$order = array_values(array_unique($order));
+			if (!$order) continue;
+			$total++;
+			foreach ($order as $p => $id) { $opts[$id]['sum'] += $p + 1; $opts[$id]['cnt']++; $opts[$id]['pts'] += max(0, $n - ($p + 1)); }
+		}
+		uasort($opts, function ($a, $b) {
+			if ($a['pts'] !== $b['pts']) return $b['pts'] - $a['pts'];
+			$x = $a['cnt'] ? $a['sum'] / $a['cnt'] : PHP_INT_MAX; $y = $b['cnt'] ? $b['sum'] / $b['cnt'] : PHP_INT_MAX;
+			return $x == $y ? $a['i'] - $b['i'] : ($x < $y ? -1 : 1);
+		});
+		$out = array('category' => 'ranking', 'chart_type' => 'ranking', 'labels' => array(), 'ids' => array(), 'avg' => array(), 'borda' => array(), 'ranked' => array(), 'data' => array(), 'total' => $total, 'n' => $n);
+		foreach ($opts as $id => $o) {
+			$out['labels'][] = $o['label'];
+			$out['ids'][] = $id;
+			$out['avg'][] = $o['cnt'] ? round($o['sum'] / $o['cnt'], 2) : null;
+			$out['borda'][] = $o['pts'];
+			$out['ranked'][] = $o['cnt'];
+		}
+		$out['data'] = $out['borda'];
+		return $out;
+	}
+
+	/** The results of every ranking field of a form (active entries only; read in batches). field id => stats + name. */
+	public static function ranking_results($form_id) {
+		global $wpdb;
+		$rows = class_exists('\\Emsfb\\Entries') ? Entries::form_rows((int) $form_id) : null;
+		if (!is_array($rows)) return array();
+		$fields = array();
+		foreach ($rows as $i => $r) if ($i > 0 && is_array($r) && ($r['type'] ?? '') === 'ranking' && isset($r['id_'])) $fields[(string) $r['id_']] = $r;
+		if (!$fields) return array();
+		$answers = array_fill_keys(array_keys($fields), array());
+		$t = $wpdb->prefix . 'emsfb_msg_';
+		$last = 0;
+		$active = class_exists('\\Emsfb\\Entries') ? Entries::active_sql() : '';
+		do {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- table from $wpdb->prefix, active_sql() is a fixed clause
+			$batch = (array) $wpdb->get_results($wpdb->prepare("SELECT msg_id, content FROM `{$t}` WHERE form_id = %d AND msg_id > %d{$active} ORDER BY msg_id LIMIT 500", (int) $form_id, $last), ARRAY_A);
+			foreach ($batch as $m) {
+				$last = (int) $m['msg_id'];
+				$items = class_exists('\\Emsfb\\Privacy') ? Privacy::decode_content($m['content']) : json_decode((string) $m['content'], true);
+				if (!is_array($items)) continue;
+				foreach ($items as $it) if (is_array($it) && isset($it['id_'], $answers[(string) $it['id_']]) && ($it['type'] ?? '') === 'ranking') $answers[(string) $it['id_']][] = $it;
+			}
+		} while (count($batch) === 500);
+		$out = array();
+		foreach ($fields as $id => $f) $out[$id] = array('field_id' => $id, 'field_name' => (string) ($f['name'] ?? $id)) + self::ranking_stats($f, $rows, $answers[$id]);
+		return $out;
+	}
+
+	/** AJAX efb_ranking_results_Emsfb (entries screen): {fields: [stats…]}; the ranking plan, like the field. */
+	public static function ajax_ranking_results() {
+		self::ajax_guard();
+		if (!self::plan_ok('ranking')) wp_send_json_error(array('code' => 'plan', 'm' => esc_html__('You are not allowed to do that.', 'easy-form-builder')), 403);
+		$fid = isset($_POST['form_id']) ? absint(wp_unslash($_POST['form_id'])) : 0;
+		wp_send_json_success(array('fields' => array_values(self::ranking_results($fid))));
 	}
 
 	/* ------------------------------------------------------------------ page markup (C, E) */
@@ -751,6 +852,8 @@ class Choices {
 			'setting:choice_limits'     => array('minmax', array('minSelect', 'maxSelect'), 'maxSelect'),
 			'setting:choice_inventory'  => array('inventory', array('inv_on', 'inv_show', 'inv_left', 'inv_release', 'option.inv_cap'), 'invTrack'),
 			'setting:choice_dynamic'    => array('dynamic', array('dyn_src', 'dyn_post_type', 'dyn_tax', 'dyn_term', 'dyn_role', 'dyn_orderby', 'dyn_order', 'dyn_limit', 'dyn_csv'), 'dynSource'),
+			'setting:choice_groups'     => array('group', array('option.optgroup'), 'optGroup'),
+			'setting:choice_stock_pool' => array('pool', array('option.inv_pool'), 'invPool'),
 		);
 		foreach ($entries as $key => $e) {
 			$need = isset(self::PLAN[$e[0]]) ? self::PLAN[$e[0]] : 'free';
@@ -775,7 +878,7 @@ class Choices {
 			'option_keys' => self::OPTION_KEYS,
 			'field_keys'  => self::PARENT_KEYS,
 			'types'       => self::TYPES,
-			'limits'      => array('opt_value' => 200, 'op_other_label' => 80, 'op_other_max' => self::LIMITS['op_other_max'], 'dyn_limit' => self::LIMITS['dyn_limit'], 'bulk_lines' => 500, 'csv_rows' => self::CSV_MAX_ROWS),
+			'limits'      => array('opt_value' => 200, 'op_other_label' => 80, 'optgroup' => 80, 'op_other_max' => self::LIMITS['op_other_max'], 'dyn_limit' => self::LIMITS['dyn_limit'], 'bulk_lines' => 500, 'csv_rows' => self::CSV_MAX_ROWS),
 			'enums'       => self::ENUMS,
 			'presets'     => array_keys(self::presets()),
 			'answer'      => array('ov' => 'written by the server (the stored value of the chosen choice); never sent', 'other' => '{field}_oth, other = "1", never priced', 'ranking' => 'value = labels joined with @efb!, ov = stored values, ids = choice ids joined with ","'),

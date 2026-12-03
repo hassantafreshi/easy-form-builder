@@ -2048,7 +2048,7 @@ public function check_nonce_permission_efb($request) {
 						wp_register_script('poll-chart-efb-js', self::asset_efb('public/assets/js/poll-chart-efb.js')[0], array('jquery'), self::asset_efb('public/assets/js/poll-chart-efb.js')[1], true);
 						wp_enqueue_script('poll-chart-efb-js');
 						wp_localize_script('poll-chart-efb-js', 'efbPollChart', array(
-							'text' => $this->efbFunction->text_efb(array('pcResponses','pcAverage','pcMin','pcMax','pcAvgLength')),
+							'text' => $this->efbFunction->text_efb(array('pcResponses','pcAverage','pcMin','pcMax','pcAvgLength','rnkAvg','rnkBorda','rnkTimes','rnkChoice')),
 							// SEC-02: Chart.js bundled by the release build (bin/fetch-public-assets.sh); '' = not bundled.
 							'chartjs' => is_readable(EMSFB_PLUGIN_DIRECTORY . 'public/assets/js/vendor/chart.umd.min.js') ? self::asset_efb('public/assets/js/vendor/chart.umd.min.js')[0] : '',
 						));
@@ -11754,7 +11754,8 @@ public function check_nonce_permission_efb($request) {
 			'number' => 'numeric',
 			'date' => 'date',
 			'pdate' => 'date',
-			'ardate' => 'date'
+			'ardate' => 'date',
+			'ranking' => 'ranking'
 		];
 
 		$public_fields = [];
@@ -12008,6 +12009,9 @@ public function check_nonce_permission_efb($request) {
 					case 'numeric':
 						$field['values'][] = floatval($value);
 						break;
+					case 'ranking':
+						$field['values'][] = $item;
+						break;
 
 					case 'text':
 						$field['values'][] = mb_strlen($value);
@@ -12046,6 +12050,9 @@ public function check_nonce_permission_efb($request) {
 			];
 
 			switch ($field['category']) {
+				case 'ranking': // P2: average rank and Borda points (Choices::ranking_stats)
+					foreach ($formObj as $rf) if (($rf['id_'] ?? '') === $field_id) $result = array_merge($result, \Emsfb\Choices::ranking_stats($rf, $formObj, $field['values']));
+					break;
 				case 'choice':
 					$labels = [];
 					$data = [];

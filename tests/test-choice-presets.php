@@ -46,6 +46,7 @@ foreach ($p as $id => $l) {
 }
 t('Tehran is IR-23 and Alborz IR-30 (ISO 3166-2:IR)', array_column($p['ir_provinces']['items'], 1, 0)['تهران'] . '|' . array_column($p['ir_provinces']['items'], 1, 0)['البرز'], 'IR-23|IR-30');
 t('the Arab League list has Palestine (PS) and Syria (SY)', count(array_intersect(array('PS', 'SY'), array_column($p['arab_states']['items'], 1))), 2);
+t('P2: the Arab League list is named by membership (neutral), 22 members by default', array($p['arab_states']['name'], count($p['arab_states']['items'])), array('Arab League member states', 22));
 t('no world country list (the Country field exists)', count(array_filter(array_keys($p), function ($k) { return strpos($k, 'countr') !== false; })), 0);
 $idx = \Emsfb\Choices::preset_index();
 t('the index has names and counts only (no items)', array(isset($idx['ir_provinces']['items']), $idx['ir_provinces']['count'], $idx['ir_provinces']['lang']), array(false, 31, 'fa'));

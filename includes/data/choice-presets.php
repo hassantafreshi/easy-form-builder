@@ -71,7 +71,7 @@ return array(
 	)),
 
 	/* ------------------------------------------------------------------ Arabic */
-	'arab_states' => array('lang' => 'ar', 'name_key' => 'plArabStates', 'name' => 'Arab League countries', 'items' => array(
+	'arab_states' => array('lang' => 'ar', 'name_key' => 'plArabStates', 'name' => 'Arab League member states', 'items' => array(
 		array('الأردن', 'JO'), array('الإمارات العربية المتحدة', 'AE'), array('البحرين', 'BH'), array('تونس', 'TN'), array('الجزائر', 'DZ'),
 		array('جيبوتي', 'DJ'), array('السعودية', 'SA'), array('السودان', 'SD'), array('سوريا', 'SY'), array('الصومال', 'SO'),
 		array('العراق', 'IQ'), array('عُمان', 'OM'), array('فلسطين', 'PS'), array('قطر', 'QA'), array('جزر القمر', 'KM'),
