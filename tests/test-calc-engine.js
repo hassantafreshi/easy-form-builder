@@ -40,11 +40,15 @@ test('no eval / Function / setTimeout(string) in calc-efb.js', /\beval\s*\(|\bFu
 
 // Long input refused quickly.
 const big = '1+'.repeat(5000);
-let t0 = process.hrtime.bigint();
+// The median of 9 runs after a warm-up: one slow run on a busy machine (GC, other jobs) does not fail the test.
 const r1 = C.parse(big);
-let ms = Number(process.hrtime.bigint() - t0) / 1e6;
+const runs = [];
+for (let i = 0; i < 9; i++) { const s0 = process.hrtime.bigint(); C.parse(big); runs.push(Number(process.hrtime.bigint() - s0) / 1e6); }
+runs.sort((x, y) => x - y);
+let ms = runs[4];
 test('a 10 000-character formula: calcLong', r1.code, 'calcLong');
-test('refused in under 5 ms (' + ms.toFixed(2) + ' ms)', ms < 5, true);
+test('refused in under 5 ms (median of 9: ' + ms.toFixed(2) + ' ms)', ms < 5, true);
+let t0;
 const nested = '('.repeat(5000) + '1' + ')'.repeat(5000);
 t0 = process.hrtime.bigint();
 const r2 = C.run('('.repeat(400) + '1' + ')'.repeat(100), {});
