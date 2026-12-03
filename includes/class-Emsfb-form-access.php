@@ -305,7 +305,9 @@ class Form_Access {
 	public static function normalize(array $rows, $old_rows = null) {
 		if (!isset($rows[0]) || !is_array($rows[0])) return $rows;
 		$pw = isset($rows[0]['acc_pw']) && is_string($rows[0]['acc_pw']) ? $rows[0]['acc_pw'] : '';
-		unset($rows[0]['acc_pw']);
+		// R11: "a password is set" comes from this save or the stored form, never from the incoming rows (an import
+		// carries no password, so its copy asks the owner for one instead of looking set and opening for nobody).
+		unset($rows[0]['acc_pw'], $rows[0]['acc_pw_set']);
 		if ($pw !== '' && function_exists('wp_hash_password')) {
 			self::$pending_pw = wp_hash_password($pw);
 			$rows[0]['acc_pw_set'] = '1';
@@ -321,6 +323,13 @@ class Form_Access {
 		if (self::$pending_pw === null || (int) $fid <= 0) return;
 		update_option('emsfb_form_secret_' . (int) $fid, array('pw' => self::$pending_pw, 't' => time()), false);
 		self::$pending_pw = null;
+	}
+
+	/** R11: a duplicated form keeps its password (the hash is copied on this site; an export never carries it). */
+	public static function copy_secret($from, $to) {
+		if ((int) $from <= 0 || (int) $to <= 0 || !function_exists('update_option') || self::secret($to) !== '') return;
+		$o = get_option('emsfb_form_secret_' . (int) $from, array());
+		if (is_array($o) && isset($o['pw']) && is_string($o['pw']) && $o['pw'] !== '') update_option('emsfb_form_secret_' . (int) $to, $o, false);
 	}
 
 	public static function on_form_deleted($fid) {
@@ -433,9 +442,11 @@ class Form_Access {
 		return $s + array('p' => array(), 'q' => array());
 	}
 
-	private static function session_put($fid, array $s) {
+	/** $rotate (R18): a new id at each unlock, so an id planted before the unlock (session fixation) opens nothing. */
+	private static function session_put($fid, array $s, $rotate = false) {
 		$c = self::cookie_get(self::cookie_name($fid));
-		if ($c === '') $c = bin2hex(random_bytes(16));
+		if ($c !== '' && $rotate && function_exists('delete_transient')) delete_transient(self::tkey($c));
+		if ($c === '' || $rotate) $c = bin2hex(random_bytes(16));
 		$ttl = 3600 * self::SESSION_H;
 		foreach ((array) $s['p'] as $cl) if (is_array($cl) && isset($cl['ttl']) && (int) $cl['ttl'] > 0) $ttl = min(30 * 86400, max(900, (int) $cl['ttl']));
 		$s['f'] = (int) $fid;
@@ -594,9 +605,11 @@ class Form_Access {
 		$res = $pend['provider']->unlock($rows[0], $fid, $input, $step, $pend['pending']);
 		$sess = self::session($fid);
 		if (!empty($res['ok'])) {
+			$t0 = self::started($fid);
 			$sess['p'][$pend['id']] = isset($res['claims']) && is_array($res['claims']) ? $res['claims'] : array();
 			unset($sess['q'][$pend['id']]);
-			self::session_put($fid, $sess);
+			if ($t0 !== null) $sess['tl'] = $t0; // R6: a timer started before the unlock (fill scope) is kept by the session
+			self::session_put($fid, $sess, true);
 			$next = self::pending($rows[0], $fid);
 			return new \WP_REST_Response(array('ok' => true, 'done' => $next === null, 'reload' => true), 200);
 		}
@@ -632,10 +645,16 @@ class Form_Access {
 		return new \WP_REST_Response($out, 200);
 	}
 
-	/** POST forms/access/reset {form_id}: "Not you?" ends the visitor's session of this form. */
+	/**
+	 * POST forms/access/reset {form_id}: "Not you?" or a kiosk restart ends the visitor's session of this form. On a
+	 * kiosk or locked form the timer ends with it (R8): the next person starts their own. A form without either keeps
+	 * the timer (a reset never buys an open form more time, R6).
+	 */
 	public static function rest_reset($r) {
 		$f = self::rest_form($r);
 		if ($f instanceof \WP_REST_Response) return $f;
+		$c = self::cfg($f[1][0]);
+		if ($c['kiosk'] || self::chain($f[1][0])) self::tl_clear($f[0]);
 		self::session_end($f[0]);
 		return new \WP_REST_Response(array('ok' => true, 'reload' => true), 200);
 	}
@@ -650,8 +669,13 @@ class Form_Access {
 		return substr(hash_hmac('sha256', 'efb-tl|' . (int) $fid . '|' . (int) $ts, Rate_Limit::key('tl')), 0, 24);
 	}
 
-	/** The start time of this visitor's timer (the signed cookie), null when not started. */
+	/**
+	 * The start time of this visitor's timer, null when not started: the one kept in the access session of a locked
+	 * form (R6: dropping the cookie does not drop it), else the signed cookie.
+	 */
 	public static function started($fid) {
+		$s = self::session($fid);
+		if (!empty($s['p']) && isset($s['tl']) && is_int($s['tl'])) return $s['tl'];
 		$jar = is_array(self::$cookies) ? self::$cookies : $_COOKIE;
 		$v = isset($jar[self::tl_name($fid)]) && is_string($jar[self::tl_name($fid)]) ? $jar[self::tl_name($fid)] : '';
 		if (!preg_match('/^(\d{9,11})\.([a-f0-9]{24})$/', $v, $m)) return null;
@@ -665,8 +689,9 @@ class Form_Access {
 	}
 
 	/**
-	 * POST forms/access/start {form_id, again?}: starts the timer once (a reload keeps it). "again" starts a new
-	 * one only after the last answer was stored (kiosk, "send another") or the old one ended.
+	 * POST forms/access/start {form_id}: starts the timer once (a reload keeps it). The server alone decides when a
+	 * new one starts (R6, R8): after an answer was stored (after_insert), or a kiosk / "Not you?" reset (rest_reset).
+	 * A timer that ran out stays out; the client's old "again" flag is ignored.
 	 */
 	public static function rest_start($r) {
 		$f = self::rest_form($r);
@@ -677,10 +702,11 @@ class Form_Access {
 		if (self::locked($rows[0], $fid)) return new \WP_REST_Response(array('ok' => false, 'code' => 'efb_access_required'), 403);
 		$t = self::started($fid);
 		$now = Form_Gate::now();
-		$over = $t !== null && $now > $t + ($c['time_limit'] + self::TIME_GRACE) * 60;
-		if ($t === null || ($over && !empty($j['again']))) {
+		if ($t === null) {
 			$t = $now;
 			self::tl_set($fid, $t, $t + ($c['time_limit'] + self::TIME_GRACE) * 60 + 86400);
+			$s = self::session($fid);
+			if (!empty($s['p'])) { $s['tl'] = $t; self::session_put($fid, $s); }
 		}
 		return new \WP_REST_Response(array('ok' => true, 'started' => $t, 'ends_at' => $t + $c['time_limit'] * 60, 'now' => $now, 'mode' => $c['time_mode']), 200);
 	}
@@ -691,6 +717,14 @@ class Form_Access {
 		if (is_array(self::$cookies)) { if ($v === '') unset(self::$cookies[$name]); else self::$cookies[$name] = $v; return; }
 		if (headers_sent() || !function_exists('setcookie')) return;
 		setcookie($name, $v, array('expires' => $expires, 'path' => defined('COOKIEPATH') && COOKIEPATH ? COOKIEPATH : '/', 'secure' => function_exists('is_ssl') ? is_ssl() : false, 'httponly' => true, 'samesite' => 'Lax'));
+		if ($v === '') unset($_COOKIE[$name]); else $_COOKIE[$name] = $v;
+	}
+
+	/** The timer ends: its cookie and its copy in the access session. */
+	private static function tl_clear($fid) {
+		self::tl_set($fid, null, time() - 3600);
+		$s = self::session($fid);
+		if (!empty($s['p']) && isset($s['tl'])) { unset($s['tl']); self::session_put($fid, $s); }
 	}
 
 	/* ------------------------------------------------------------ submit */
@@ -706,7 +740,12 @@ class Form_Access {
 		$c = self::cfg($s0);
 		if ($c['time_limit'] > 0) {
 			$t = self::started($fid);
-			if ($t !== null && Form_Gate::now() > $t + ($c['time_limit'] + self::TIME_GRACE) * 60) {
+			// R6: a timed form needs its start; a submit without one (the cookie dropped) is refused, not let through.
+			if ($t === null) {
+				/* translators: F11 phase 2: a timed form was sent, but this browser has no record of its start (the cookie was blocked or removed) */
+				return new \WP_Error('efb_time_none', function_exists('__') ? __('We could not find when you started this timed form. Please reload the page to start it again.', 'easy-form-builder') : 'We could not find when you started this timed form. Please reload the page to start it again.', array('status' => 403, 'state' => 'time_none'));
+			}
+			if (Form_Gate::now() > $t + ($c['time_limit'] + self::TIME_GRACE) * 60) {
 				return new \WP_Error('efb_time_up', self::texts(array('timeUpM'))['timeUpM'], array('status' => 403, 'state' => 'time_up'));
 			}
 		}
@@ -742,8 +781,29 @@ class Form_Access {
 			if (!isset($all[$pid]) || !is_array($cl)) continue;
 			$v = (array) $all[$pid]->visitor($s0, (int) $fid, $cl);
 			if (!empty($v['lock_prefill']) && !empty($v['prefill']) && is_array($v['prefill'])) {
-				foreach ($items as $i => $it) {
-					if (is_array($it) && isset($it['id_'], $v['prefill'][$it['id_']]) && is_scalar($v['prefill'][$it['id_']]) && is_scalar($it['value'] ?? null)) $items[$i]['value'] = (string) $v['prefill'][$it['id_']];
+				// R17: each locked value that names a field of the form is stored as the list says it: the browser's rows
+				// of that field (one or several, any value) give way to one row, which is added when the browser left it out.
+				$fields = array();
+				foreach (is_array($rows) ? $rows : array() as $k => $fr) {
+					$fr = is_object($fr) ? get_object_vars($fr) : $fr;
+					if ($k > 0 && is_array($fr) && isset($fr['id_'], $fr['type']) && !in_array($fr['type'], array('step', 'form', 'option'), true)) $fields[(string) $fr['id_']] = $fr;
+				}
+				foreach ($v['prefill'] as $key => $val) {
+					$key = (string) $key;
+					if (!is_scalar($val) || (is_array($rows) && !isset($fields[$key]))) continue;
+					$at = null;
+					foreach ($items as $i => $it) {
+						if (!is_array($it) || !isset($it['id_']) || (string) $it['id_'] !== $key) continue;
+						if ($at === null) { $at = $i; continue; }
+						unset($items[$i]);
+					}
+					if ($at !== null) {
+						if ((string) ($items[$at]['value'] ?? '') !== (string) $val) unset($items[$at]['id_ob']);
+						$items[$at]['value'] = (string) $val;
+					} elseif (isset($fields[$key])) {
+						$items[] = array('id_' => $key, 'type' => (string) $fields[$key]['type'], 'name' => (string) ($fields[$key]['name'] ?? $key), 'value' => (string) $val, 'amount' => (int) ($fields[$key]['amount'] ?? 0), 'session' => '');
+					}
+					$items = array_values($items);
 				}
 			}
 			foreach ((array) $all[$pid]->entry_rows($s0, (int) $fid, $cl) as $row) {
@@ -757,7 +817,7 @@ class Form_Access {
 
 	/** After the entry is stored: the timer ends (a new answer starts a new one). */
 	public static function after_insert($fid) {
-		if (self::started($fid) !== null) self::tl_set($fid, null, time() - 3600);
+		if (self::started($fid) !== null) self::tl_clear($fid);
 	}
 
 	/* ------------------------------------------------------------ endings */

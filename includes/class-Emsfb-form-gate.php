@@ -566,6 +566,8 @@ class Form_Gate {
 			$in_grace = $cfg['grace'] > 0 && $t0 !== null && self::weekly_open($cfg['weekly'], (int) $t0) && self::weekly_open($cfg['weekly'], $now - $cfg['grace'] * 60);
 			if (!$in_grace) {
 				$out['next'] = $out['opens_at'] = self::weekly_next($cfg['weekly'], $now);
+				// R13: no "opens again" at or after the final close: the form will not open then ("closed right now").
+				if ($cfg['close'] !== null && $out['next'] !== null && $out['next'] >= $cfg['close']) $out['next'] = $out['opens_at'] = null;
 				return self::with_state($out, 'hours');
 			}
 		}
@@ -1176,10 +1178,18 @@ class Form_Gate {
 	 * A page that cannot be cached gets the card instead of the form; a cacheable page (widget,
 	 * popup, footer) gets both, and core-efb.js asks forms/session/prepare which one to show.
 	 */
-	public static function render_gate($s0, $fid, $cacheable = null) {
+	public static function render_gate($s0, $fid, $cacheable = null, $access_only = false) {
 		$cfg = self::cfg($s0);
 		// Phase 2 (P24): a locked form's page is never cached (its unlocked copy is one person's form).
 		$acc = class_exists('\\Emsfb\\Form_Access') && Form_Access::chain($s0);
+		/* R7: a payer back from the provider (?efb_pay= / ?Authority=, any value) skips the schedule and the
+		 * limits, never the access lock: the lock screen still replaces a view_fill form, never cached. */
+		if ($access_only) {
+			$pend = $acc ? Form_Access::pending($s0, (int) $fid) : null;
+			if (!$pend) return null;
+			Form_Access::no_cache();
+			return array('card_only' => $pend['scope'] === 'view_fill', 'hide_form' => $pend['scope'] === 'view_fill', 'html' => Form_Access::screen_html($s0, $fid, $pend));
+		}
 		if (!self::has_rules($cfg) && !$acc) return null;
 		if ($acc) { Form_Access::no_cache(); $cacheable = false; }
 		if ($cacheable === null) $cacheable = class_exists('\\Emsfb\\Cache_Compat') ? Cache_Compat::can_cache(true) : false;

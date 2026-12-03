@@ -3924,6 +3924,7 @@ class Admin {
                 // F15-D / P23: the add-ons' settings of the form (SMS / Telegram texts and numbers, a sheet mapping …)
                 // go with the copy; the save hooks run as for a new form (versions "duplicate", privacy map, unique values).
                 if (class_exists('\Emsfb\Form_Package')) \Emsfb\Form_Package::duplicate_extras($id, $this->id_);
+                if (class_exists('\Emsfb\Form_Access')) \Emsfb\Form_Access::copy_secret($id, $this->id_); // R11: the copy keeps its password
                 $dup_rows_efb = json_decode(\emsfb_json_normalize_efb($val->form_structer), true);
                 if (is_array($dup_rows_efb)) do_action('efb_form_created', (int) $this->id_, $dup_rows_efb, array('form_id' => (int) $this->id_, 'source' => 'duplicate', 'user_id' => get_current_user_id()));
             }
