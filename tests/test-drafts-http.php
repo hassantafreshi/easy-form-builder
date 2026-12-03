@@ -64,7 +64,12 @@ t('save: 200, a 64-hex token, the link with ?efb_resume=<token>, its end', array
 $d = $H->ctl('f11-drafts', (string) $fid);
 $dump = json_encode($d);
 t('one draft row (kind resume, step 2)', array(count($d), $d[0]['kind'] ?? '', (int) ($d[0]['step'] ?? 0)), array(1, 'resume', 2));
-t('stored: email, name, city', strpos($dump, 'draft.person@example.test') !== false && strpos($dump, 'Draft Person') !== false && strpos($dump, 'Shiraz') !== false, true);
+// Review 2 input B3: a guest draft is sealed at rest (Drafts::seal, keyed by the resume token), so the stored text is read
+// back through forms/draft/load with the token; the raw row must not show the answers.
+$lv = $post('forms/draft/load', array('resume_token' => $tok), $prep);
+$vals = json_encode(array_map(function ($x) { return $x['value'] ?? ''; }, (array) ($lv['json']['rows'] ?? array())), JSON_UNESCAPED_UNICODE);
+t('stored: email, name, city (read back with the token)', array($lv['status'], strpos($vals, 'draft.person@example.test') !== false, strpos($vals, 'Draft Person') !== false, strpos($vals, 'Shiraz') !== false), array(200, true, true, true));
+t('stored sealed: the raw row shows none of them', array(strpos($dump, 'draft.person@example.test'), strpos($dump, 'Draft Person'), strpos($dump, 'Shiraz')), array(false, false, false));
 t('not stored: the password, the upload field, an unknown field, the payment row', array(strpos($dump, 'hunter2'), strpos($dump, 'evil.test'), strpos($dump, 'should not be kept'), strpos($dump, 'tok_123')), array(false, false, false, false));
 $noip = json_encode(array_map(function ($x) { unset($x['page_url']); return $x; }, (array) $d)); // the page is this site's address (127.0.0.1 on the test site)
 t('not stored: the token itself (only its HMAC) and no raw IP', array(strpos($dump, $tok), (bool) preg_match('/^[a-f0-9]{64}$/', $d[0]['token_hash']), strpos($noip, '127.0.0.1')), array(false, true, false));
