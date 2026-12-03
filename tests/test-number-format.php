@@ -45,7 +45,7 @@ t('{field:a} reads the display, {field:a.value} the number', array($vals['a'], $
 
 // The e-mail and the submit handler.
 $src = file_get_contents(__DIR__ . '/../includes/class-Emsfb-public.php');
-t('e-mail: number / range / calc rows print disp isolated', strpos($src, "in_array(\$c['type'], array('number', 'range', 'calc'), true) && isset(\$c['disp'])") !== false && strpos($src, '<span dir="auto" style="unicode-bidi:isolate">\' . $this->email_escape_leaf_efb($c[\'disp\'])') !== false, true);
+t('e-mail: number / range / calc (and F10 phase 2 blanks) rows print disp isolated', strpos($src, "in_array(\$c['type'], array('number', 'range', 'calc', 'blanks'), true) && isset(\$c['disp'])") !== false && strpos($src, '<span dir="auto" style="unicode-bidi:isolate">\' . $this->email_escape_leaf_efb($c[\'disp\'])') !== false, true);
 t('submit: the number branch writes the server\'s display (Calc::with_display)', strpos($src, '\\Emsfb\\Calc::with_display($validated_item, $f,') !== false, true);
 
 echo "\nRESULTS: $pass passed, $fail failed\n";
