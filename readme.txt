@@ -391,7 +391,7 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * Fixed: "Duplicate" of a password-locked form keeps its password.
 * Fixed: Weekly hours no longer announce a next opening after the form's final closing date.
 * Fixed: Values locked by an access list cannot be left out of an answer to change them.
-* Fixed: Sealed guest drafts are found by WordPress' personal data export and erase tools and by the customer portal.
+* Fixed: Sealed guest drafts are found by WordPress' personal data export and erase tools.
 * Fixed: After the site's security keys change, stored keys and the activation code are kept (never wiped) and the Pro plan stays; the Dashboard explains what to re-enter.
 * Fixed: A read-only field no longer keeps a value a logic rule stopped writing, so the answer is accepted.
 * Fixed: A read-only price inside a section a rule hides is not charged.
