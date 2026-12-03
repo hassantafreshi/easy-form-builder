@@ -148,7 +148,16 @@
     return state;
   }
 
-  const api = { asciiDigits, codeDigits, normPhone, normEmail, normDest, localDigits, fmtTime, parts, fill, sanitizeKey, fieldSpec, emailMode, reduce, STATES, EMAIL_MODES };
+  /** Review 2 S15: how long the page keeps a pass (seconds; 30 s before the server's end); 0 or less: drop it now. */
+  function passSeconds(ttl) {
+    const n = ttl === undefined || ttl === null || ttl === '' ? 1200 : Number(ttl);
+    return (Number.isFinite(n) ? n : 1200) - 30;
+  }
+  /** Review 2 S13: whether a solved token goes back for the next try (refused before the CAPTCHA was checked). */
+  function tokenBack(cp, code, data) {
+    return !!(cp && cp.captcha) && String(code || '').indexOf('efb_captcha_') !== 0 && !(data && typeof data.captcha_pass === 'string');
+  }
+  const api = { asciiDigits, codeDigits, normPhone, normEmail, normDest, localDigits, fmtTime, parts, fill, sanitizeKey, fieldSpec, emailMode, reduce, passSeconds, tokenBack, STATES, EMAIL_MODES };
   if (typeof document === 'undefined') return api;
 
   /* ================================================================ page runtime */
@@ -360,8 +369,10 @@
     const cap = root.EFBCaptcha; const fid = Number(c.fid);
     if (!d || typeof d.captcha_pass !== 'string' || d.captcha_pass.indexOf('efbvp1.') !== 0 || !cap || !cpWidget(cap, fid)) return;
     cpHook(cap);
-    const sec = Math.max(30, (Number(d.captcha_pass_ttl) || 1200) - 30);
+    // Review 2 S15: the pass's own time left (a pass used again is not given a new lifetime); none left: a fresh solve.
+    const sec = passSeconds(d.captcha_pass_ttl);
     if (cpPass[fid]) clearTimeout(cpPass[fid].t);
+    if (sec <= 0) { delete cpPass[fid]; try { cap.reset(fid); } catch (e) { /* ignore */ } return; }
     cpPass[fid] = { v: d.captcha_pass, e: Date.now() + sec * 1000, t: setTimeout(() => cap.reset(fid), sec * 1000) };
     delete cpTok[fid];
     cpDropInline(fid);
@@ -422,8 +433,8 @@
     }
     const p = passOf(fid);
     if (p) return { captcha_pass: p };
-    if (c.cpTok) { const t = c.cpTok; c.cpTok = ''; return { captcha: t }; }
-    if (cpTok[fid]) { const t = cpTok[fid]; delete cpTok[fid]; return { captcha: t }; }
+    if (c.cpTok) { const t = c.cpTok; c.cpTok = ''; return { captcha: t, src: 'inline' }; }
+    if (cpTok[fid]) { const t = cpTok[fid]; delete cpTok[fid]; return { captcha: t, src: 'main' }; }
     const main = cpBox(fid);
     if (main && !main.hidden && main.offsetParent !== null && !main.closest('.d-none')) return { wait: main };
     const el = cpInline(cap, c);
@@ -463,6 +474,10 @@
         if (String(e.code || '').indexOf('efb_captcha_') === 0 && root.EFBCaptcha) {
           try { if (cp.captcha_pass || !c.wrap.querySelector('[data-efb-inline]')) root.EFBCaptcha.reset(Number(c.fid)); } catch (x) { /* ignore */ }
           cpDropInline(Number(c.fid));
+        } else if (tokenBack(cp, e.code, e.data)) {
+          // Review 2 S13: refused before the CAPTCHA was checked (a wait, a limit, the network): the solved token is
+          // kept for the next try, so the visitor is not asked to solve a widget that already shows as solved.
+          if (cp.src === 'inline') c.cpTok = cp.captcha; else cpTok[Number(c.fid)] = cp.captcha;
         }
         throw e;
       }

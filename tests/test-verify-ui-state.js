@@ -76,5 +76,17 @@ if (!php) { failed++; console.log('[FAIL] the PHP twin did not answer'); } else 
   });
 }
 
+/* 5. review 2 S13 / S15: the CAPTCHA token and pass around a code request */
+const has = typeof V.passSeconds === 'function' && typeof V.tokenBack === 'function';
+test('S15: a new pass is kept 30 s less than its 20 minutes', has && V.passSeconds(1200), 1170);
+test('S15: a reused pass with 5 minutes left is kept 4.5 minutes (not 20 again)', has && V.passSeconds(300), 270);
+test('S15: a pass with no time left is dropped at once (0 is not "unknown")', has && V.passSeconds(0) <= 0, true);
+test('S15: no time given (an older server): the default lifetime', has && V.passSeconds(undefined), 1170);
+test('S13: refused before the CAPTCHA was checked (a wait, a limit, the network): the solved token goes back', has && V.tokenBack({ captcha: 'tok' }, 'efb_human_shield_quarantine', {}), true);
+test('S13: … also with no answer at all', has && V.tokenBack({ captcha: 'tok' }, '', undefined), true);
+test('S13: the CAPTCHA refused it: a fresh solve (not put back)', has && V.tokenBack({ captcha: 'tok' }, 'efb_captcha_replay', {}), false);
+test('S13: the CAPTCHA passed and a pass came back: the pass stands in, the token is not put back', has && V.tokenBack({ captcha: 'tok' }, 'efb_verify_send_failed', { captcha_pass: 'efbvp1.x.y' }), false);
+test('S13: a pass was sent (no token): nothing to put back', has && V.tokenBack({ captcha_pass: 'efbvp1.x.y' }, 'efb_rate_limited', {}), false);
+
 console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

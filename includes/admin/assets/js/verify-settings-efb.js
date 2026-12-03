@@ -111,7 +111,7 @@
           ${num('vrfs-SmsLen', T('vrfCodeLength', 'Code length (digits)'), s.sms.code_length, RANGE.code_length)}
           ${num('vrfs-SmsTtl', T('vrfTtl', 'Code lifetime (seconds)'), s.sms.ttl, RANGE.ttl)}
           ${num('vrfs-SmsBudget', T('vrfDailyBudget', 'Daily budget (codes per day)'), s.sms.daily_budget, RANGE.daily_budget)}
-          ${txt('vrfs-PhoneMeta', T('vrfPhoneMeta', 'User meta field with the mobile number'), s.account_phone_meta || '', { dir: 'ltr', col: 'col-md-6', placeholder: 'billing_phone', help: T('vrfPhoneMetaHelp', 'For example billing_phone. The number must be stored in international form (+ and country code). Empty: mobile fields never skip the code.') })}
+          ${txt('vrfs-PhoneMeta', T('vrfPhoneMeta', 'User meta field with the mobile number'), s.account_phone_meta || '', { dir: 'ltr', col: 'col-md-6', placeholder: '', help: T('vrfPhoneMetaHelp', 'Only a field users cannot change themselves, such as a number your site has already verified. Never billing_phone or another field of the profile or account page: anyone can type someone else\'s number there. The number must be in international form (+ and country code). Empty (the default): mobile fields never skip the code.') })}
         </div>
         ${chk('vrfs-WebOtp', T('vrfWebOtp', 'Add the line for automatic code filling (@domain #code)'), Number(s.sms.webotp) === 1)}
         ${stats('sms')}

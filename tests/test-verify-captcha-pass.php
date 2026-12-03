@@ -70,6 +70,7 @@ vt('the same token again → efb_captcha_replay with the "expired" text, no SMS'
 /* ---------------------------------------------------------------- the pass at send */
 list($st, $d) = vt_send($fid, 'mob1', $num(), 'sid-a', array('captcha_pass' => $pass));
 vt('the pass stands for the widget on the next code request (another number) → sent, the same pass back', array($st, $sms(), $d['captcha_pass'] ?? ''), array(200, 2, $pass));
+vt('review 2 S15: a pass used again comes back with the time it has left (here all of it), not a new lifetime', $d['captcha_pass_ttl'] ?? null, 1200);
 list($st, $d) = vt_send($fid, 'mob1', $num(), 'sid-b', array('captcha_pass' => $pass));
 vt('another session with this pass → efb_captcha_expired, no SMS', array($d['code'], $sms()), array('efb_captcha_expired', 2));
 $fid2 = $form('recaptcha_v2');
@@ -97,6 +98,12 @@ $pass = V::pass_issue($fid, 'sid-a', 'recaptcha_v2');
 $codes = array();
 for ($i = 0; $i < 4; $i++) { list($st, $d) = vt_send($fid, 'mob1', $num(), 'sid-a', array('captcha_pass' => $pass)); $codes[] = $st === 200 ? 'sent' : $d['code']; }
 vt('the default cap: three code requests with one pass, the fourth → efb_captcha_expired', $codes, array('sent', 'sent', 'sent', 'efb_captcha_expired'));
+vt_env(); vt_provider(); V::register();
+$fid = $form('recaptcha_v2');
+$pass = V::pass_issue($fid, 'sid-a', 'recaptcha_v2');
+V::$now += 900;   // 15 minutes later: Resend with the same pass
+list($st, $d) = vt_send($fid, 'mob1', $num(), 'sid-a', array('captcha_pass' => $pass));
+vt('review 2 S15: 15 minutes later the same pass comes back with 5 minutes left (the page drops it in time)', array($st, $d['captcha_pass_ttl'] ?? null), array(200, 300));
 vt_env(); vt_provider(); V::register();
 $fid = $form('recaptcha_v2');
 $pass = V::pass_issue($fid, 'sid-a', 'recaptcha_v2');

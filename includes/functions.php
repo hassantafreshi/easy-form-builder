@@ -5445,8 +5445,8 @@ class efbFunction {
 			"vrfSkipAccountHelp" => $state && isset($ac->text->vrfSkipAccountHelp) ? $ac->text->vrfSkipAccountHelp : esc_html__('E-mail: the WordPress account e-mail. Mobile: the user meta field set in Settings, Verification. The server checks it at submit.','easy-form-builder'),
 			/* translators: F02 settings: the meta key read for the signed-in exemption of mobile fields */
 			"vrfPhoneMeta" => $state && isset($ac->text->vrfPhoneMeta) ? $ac->text->vrfPhoneMeta : esc_html__('User meta field with the mobile number','easy-form-builder'),
-			/* translators: F02 settings: help */
-			"vrfPhoneMetaHelp" => $state && isset($ac->text->vrfPhoneMetaHelp) ? $ac->text->vrfPhoneMetaHelp : esc_html__('For example billing_phone. The number must be stored in international form (+ and country code). Empty: mobile fields never skip the code.','easy-form-builder'),
+			/* translators: F02 settings: help under the user meta field of the signed-in exemption (review 2 S14: a field users cannot edit) */
+			"vrfPhoneMetaHelp" => $state && isset($ac->text->vrfPhoneMetaHelp) ? $ac->text->vrfPhoneMetaHelp : esc_html__('Only a field users cannot change themselves, such as a number your site has already verified. Never billing_phone or another field of the profile or account page: anyone can type someone else\'s number there. The number must be in international form (+ and country code). Empty (the default): mobile fields never skip the code.','easy-form-builder'),
 			/* translators: F02 settings status */
 			"vrfChannelReady" => $state && isset($ac->text->vrfChannelReady) ? $ac->text->vrfChannelReady : esc_html__('Ready','easy-form-builder'),
 			/* translators: F02 settings status */

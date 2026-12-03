@@ -1156,7 +1156,7 @@ class Verification {
 		$pass = isset($st['j']['captcha_pass']) && is_string($st['j']['captcha_pass']) ? $st['j']['captcha_pass'] : '';
 		if ($pass !== '' && $tok === '') {
 			$p = self::pass_read($pass, $st['fid'], $st['sid']);
-			if ($p && self::pass_take($pass, 'vcpsend', self::pass_sends(), $p['e'])) return array('pass' => $pass);
+			if ($p && self::pass_take($pass, 'vcpsend', self::pass_sends(), $p['e'])) return array('pass' => $pass, 'e' => (int) $p['e']);
 			self::trace('verify.captcha', array('form_id' => $st['fid'], 'code' => 'pass_expired'));
 			return self::err('efb_captcha_expired', self::t('vrfCaptchaExpired'), 422);
 		}
@@ -1179,7 +1179,8 @@ class Verification {
 	private static function with_pass($res, $cp, array $st) {
 		if (!is_array($cp)) return $res;
 		$pass = isset($cp['pass']) ? $cp['pass'] : self::pass_issue($st['fid'], $st['sid'], $cp['issue']);
-		$extra = array('captcha_pass' => $pass, 'captcha_pass_ttl' => self::pass_ttl());
+		// Review 2 S15: a pass used again keeps its own expiry (the page must not keep it past that).
+		$extra = array('captcha_pass' => $pass, 'captcha_pass_ttl' => isset($cp['pass'], $cp['e']) ? max(0, (int) $cp['e'] - self::now()) : self::pass_ttl());
 		if ($res instanceof \WP_Error) {
 			$d = $res->get_error_data();
 			return new \WP_Error($res->get_error_code(), $res->get_error_message(), array_merge(is_array($d) ? $d : array(), $extra));

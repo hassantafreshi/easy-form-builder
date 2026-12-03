@@ -105,4 +105,12 @@ vt('markup: data-skip only for a field with the switch and a signed-in visitor',
 $js = file_get_contents(__DIR__ . '/../public/assets/js/verify-efb.js');
 vt('browser: asks with exempt_check, never decides alone', strpos($js, 'exempt_check: 1') !== false && strpos($js, 'probeAccount') !== false, true);
 
+// Review 2 S14: the user meta must be one users cannot change (billing_phone on a shop is typed by the customer).
+vt_env();
+$fx = file_get_contents(__DIR__ . '/../includes/functions.php');
+$vs = file_get_contents(__DIR__ . '/../includes/admin/assets/js/verify-settings-efb.js');
+vt('S14: the meta field is empty by default (mobile fields never skip the code)', V::settings()['account_phone_meta'], '');
+vt('S14: the help says it must be a field users cannot change, and never billing_phone', array(strpos($fx, 'Only a field users cannot change themselves') !== false, strpos($fx, 'For example billing_phone') === false), array(true, true));
+vt('S14: the settings box no longer suggests billing_phone', array(strpos($vs, "placeholder: 'billing_phone'") === false, strpos($vs, 'Only a field users cannot change themselves') !== false), array(true, true));
+
 vt_done();
