@@ -39,6 +39,8 @@ switch ( $p2b_cmd ) {
 		$s    = get_setting_Emsfb( 'decoded' );
 		if ( is_object( $s ) ) {
 			if ( $on ) { $s->package_type = 1; $s->activeCode = $code; }
+			// Off: the placeholder code goes too (a Settings save checks the stored code and would refuse it).
+			if ( ! $on && isset( $s->activeCode ) && substr( (string) $s->activeCode, -18 ) === '@E2EP2BPLACEHOLDER' ) { $s->activeCode = ''; }
 			$s->AdnFAV = $on;
 			\efbFunction::set_setting_Emsfb( $s );
 		}
@@ -48,6 +50,7 @@ switch ( $p2b_cmd ) {
 			update_option( 'emsfb_addon_AdnFAV', 1 );
 		} else {
 			delete_option( 'emsfb_addon_AdnFAV' );
+			if ( substr( (string) get_option( 'emsfb_pro_activeCode', '' ), -18 ) === '@E2EP2BPLACEHOLDER' ) { delete_option( 'emsfb_pro_activeCode' ); }
 		}
 		efb_p2b_out( array( 'on' => $on, 'files' => is_readable( EMSFB_PLUGIN_DIRECTORY . '/vendor/favorite-fields/routes-efb.php' ) ) );
 		break;

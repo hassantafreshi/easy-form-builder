@@ -4,7 +4,7 @@
    Logical properties only (RTL). */
 body.efb-hc { --efb-hc-fg: #000; --efb-hc-bg: #fff; --efb-hc-muted: #1f1f1f; --efb-hc-line: #000; --efb-hc-link: #0033a0; --efb-hc-focus: #0033a0; }
 body.efb-hc .efb, body.efb-hc #wpbody-content .efb { text-shadow: none !important; }
-body.efb-hc .efb.text-muted, body.efb-hc .efb .text-muted, body.efb-hc .efb.text-secondary, body.efb-hc .efb small, body.efb-hc .efb .fs-7 { color: var(--efb-hc-muted) !important; }
+body.efb-hc .efb.text-muted, body.efb-hc .efb .text-muted, body.efb-hc .efb.text-secondary, body.efb-hc .efb small, body.efb-hc .efb .fs-7, body.efb-hc #wpbody-content code.efb, body.efb-hc #wpbody-content .efb code, body.efb-hc #wpbody-content .efb.text-muted, body.efb-hc #wpbody-content .efb .text-muted { color: var(--efb-hc-muted) !important; }
 body.efb-hc .efb.card, body.efb-hc .efb .card, body.efb-hc .efb.crd, body.efb-hc .efb-pd-dlg, body.efb-hc #sideBoxEfb, body.efb-hc .efb-bulk-bar { box-shadow: none !important; border: 2px solid var(--efb-hc-line) !important; }
 body.efb-hc .efb.form-control, body.efb-hc .efb.form-select, body.efb-hc .efb input:not([type=checkbox]):not([type=radio]), body.efb-hc .efb select, body.efb-hc .efb textarea, body.efb-hc #sideBoxEfb .elEdit { border: 2px solid var(--efb-hc-line) !important; color: var(--efb-hc-fg) !important; background-color: var(--efb-hc-bg) !important; }
 body.efb-hc .efb .btn, body.efb-hc .efb.btn { border-width: 2px !important; border-style: solid !important; box-shadow: none !important; }

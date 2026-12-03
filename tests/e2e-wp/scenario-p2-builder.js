@@ -480,9 +480,10 @@ module.exports = function (S) {
       await admin.check('#legacyLinkBtn_efb');
       const w = admin.waitForResponse((r) => /action=set_settings_Emsfb/.test(r.request().postData() || ''), { timeout: 30000 }).catch(() => null);
       await admin.click('#save-stng-efb').catch(() => null);
-      await w;
-      await sleep(2500);
-      R.check('p2b-btn: saved through the settings (legacy_link_buttons "1")', String(P2B('setting', 'legacy_link_buttons').legacy_link_buttons) === '1');
+      const wr = await w;
+      await admin.waitForURL(/save=ok/, { waitUntil: 'load', timeout: 20000 }).catch(() => {});
+      await sleep(800);
+      R.check('p2b-btn: saved through the settings (legacy_link_buttons "1")', String(P2B('setting', 'legacy_link_buttons').legacy_link_buttons) === '1', wr ? (await wr.text().catch(() => '')).slice(0, 200) : 'no response');
       await g.goto(pg.url, { waitUntil: 'load' });
       await formReady(g);
       const old = await g.evaluate(() => Array.from(document.querySelectorAll('[id="next_efb"],[id="btn_send_efb"]')).map((b) => b.tagName + ':' + b.getAttribute('role') + ':' + b.getAttribute('tabindex')));
@@ -527,7 +528,7 @@ module.exports = function (S) {
         await g.goto(pg.url, { waitUntil: 'load' });
         await formReady(g);
         const geo = await g.evaluate((id) => { const w = document.getElementById(id); const l = document.getElementById(id + '_labG'); const i = document.getElementById(id + '_'); const a = l.getBoundingClientRect(), b = i.getBoundingClientRect(); return { float: w.classList.contains('efb-float'), inside: a.top >= b.top - 1 && a.bottom <= b.bottom + 1, top: Math.round(a.top - b.top), ph: i.getAttribute('placeholder') }; }, F.ids.nm);
-        await g.focus('#' + F.ids.nm + '_');
+        await g.focus('[id="' + F.ids.nm + '_"]');
         await sleep(300);
         const up = await g.evaluate((id) => Math.round(document.getElementById(id + '_labG').getBoundingClientRect().top - document.getElementById(id + '_').getBoundingClientRect().top), F.ids.nm);
         const tag = loc || 'en';
@@ -576,7 +577,8 @@ module.exports = function (S) {
           await settle();
           rows = await rowsOf(admin);
           R.check('p2b-a11y: Undo brings the hidden label back', String(rows.find((x) => x.id_ === F.ids.ct).hflabel) === '1');
-          await admin.evaluate(() => { const d = document.getElementById('efbA11yDlg'); if (!d || !d.open) document.getElementById('efbA11yBtn').click(); });
+          await admin.evaluate(() => { if (!document.getElementById('efbA11yDlg')) document.getElementById('efbA11yBtn').click(); });
+          R.check('p2b-a11y: one check window at a time', await admin.evaluate(() => { document.getElementById('efbA11yBtn').click(); return document.querySelectorAll('[id="efbA11yDlg"]').length; }) === 1);
           await admin.waitForSelector('#efbA11yDlg .efb-a11y-item[data-rule="A12"] .efb-a11y-fix', { timeout: 10000 });
           await admin.click('#efbA11yDlg .efb-a11y-item[data-rule="A12"] .efb-a11y-fix');
           await settle();

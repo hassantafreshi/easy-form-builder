@@ -210,8 +210,11 @@
     else if (s) s.click();
   }
 
+  var curDlg = null;
   function open() {
     if (!P()) return;
+    // One check window at a time (a second click or shortcut while it is open keeps the same one).
+    if (curDlg && curDlg.el && document.body.contains(curDlg.el)) { if (curDlg.redraw) curDlg.redraw(); return curDlg; }
     var box = el('div', { class: 'efb efb-a11y-body' });
     var dlg = P().dialog({ id: 'efbA11yDlg', wide: true, title: T('a11yCheck', 'Check accessibility'), body: box, foot: [el('button', { type: 'button', class: 'efb btn btn-outline-secondary efb-pd-btn', 'data-pd': 'close', text: T('close', 'Close') })] });
     function draw(focusFirst) {
@@ -245,6 +248,8 @@
       if (focusFirst) { var b = box.querySelector('button'); if (b) b.focus(); }
     }
     draw(false);
+    dlg.redraw = function () { draw(true); };
+    curDlg = dlg;
     return dlg;
   }
 
