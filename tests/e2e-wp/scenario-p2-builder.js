@@ -30,7 +30,11 @@
  *  p2b-hc     F16 "J": the high contrast button turns it on without a reload, the user meta keeps it after a reload,
  *             off again.
  *  p2b-sbg    F19 phase 2: "Picture" opens the media library; a pasted address is checked; the contrast warning's
- *             one-click fix; saved, the public page shows the overlay over the picture (en 1280, fa_IR and ar 375).
+ *             one-click fix; saved, the public page shows the overlay over the picture; a new picture starts at a readable 55%
+ *             overlay (P2 review B32) (en 1280, fa_IR and ar 375).
+ *  p2b-review P2 review builder: a prefix, help above the box and an error put the floating label above (B20, B21);
+ *             OceanWP with Theme compatibility never saved: links, the box ticked with its note, a dismissible notice,
+ *             an untouched save stores nothing, Off wins (owner rule 22) (en 1280, fa_IR and ar 375).
  *
  * Wired in tests/e2e-wp/run.js.
  */
@@ -651,7 +655,10 @@ module.exports = function (S) {
       await admin.dispatchEvent('#efbSbgUrlEl', 'change');
       await sleep(500);
       let r = (await rowsOf(admin)).find((x) => x.dataId === stepId);
-      R.check('p2b-sbg: the picture address of this site is used; safe defaults (dark overlay 40%, automatic text)', r.step_bg_image === img && r.step_bg_overlay === '#000000' && r.step_bg_overlay_op === '40' && r.step_bg_text === 'auto', r);
+      R.check('p2b-sbg: the picture address of this site is used; safe defaults (dark overlay 55%, readable on its own, P2 review B32; automatic text)', r.step_bg_image === img && r.step_bg_overlay === '#000000' && String(r.step_bg_overlay_op) === '55' && r.step_bg_text === 'auto', r);
+      R.check('p2b-sbg: B32: the new picture shows no contrast warning', !!(await admin.$('#efbSbgContrastEl .text-success')) && !(await admin.$('#efbSbgFix_fixov')));
+      await admin.evaluate(() => { const el = document.getElementById('efbSbgOvOpEl'); el.value = '40'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+      await sleep(400);
       const warn = await admin.evaluate(() => document.getElementById('efbSbgContrastEl').innerText);
       R.check('p2b-sbg: a plain-language warning with a one-click fix', !!(await admin.$('#efbSbgFix_fixov')) && warn.length > 20, warn);
       await admin.click('#efbSbgFix_fixov');
@@ -685,5 +692,120 @@ module.exports = function (S) {
       }
       wp('post', 'delete', String(pg.id), '--force');
     } finally { ctl('locale', ''); cleanup(); }
+  });
+
+  /* -------------------------------------------------------------- p2b-review */
+  scenario('p2b-review', 'P2 review builder: the floating label goes above for a prefix, help above the box and an error (B20, B21); with OceanWP and nothing saved, Next / Previous / Send are links, the settings box shows why and a notice can be dismissed (rule 22) (en 1280, fa_IR and ar 375)', async ({ adminPage, context }) => {
+    const set0 = P2B('setting', 'legacy_link_buttons').legacy_link_buttons;
+    const theme0 = P2B('theme').theme;
+    const meta = (del) => { try { if (del) wp('user', 'meta', 'delete', CFG.user, 'efb_compat_notice_dismissed'); return wp('user', 'meta', 'get', CFG.user, 'efb_compat_notice_dismissed').trim(); } catch (e) { return ''; } };
+    const VPS = [['', { width: 1280, height: 900 }], ['fa_IR', { width: 375, height: 800 }], ['ar', { width: 375, height: 800 }]];
+    // The plugin's screens gather notices in a list behind the bell button (class-Emsfb-notices.php); open it.
+    const openNotices = (pg) => pg.evaluate(() => { const n = document.getElementById('efb-compat-notice'); const l = document.getElementById('efbNmList'); if (n && l && l.contains(n) && l.hidden) { const t = document.querySelector('.efb-nm-toggle'); if (t) t.click(); } });
+    try {
+      plan(3);
+      ctl('locale', '');
+      const F = form('P2B review float', [
+        { key: 'pr', type: 'text', name: 'Price', label_position: 'float', prefix: 'USD$' },
+        { key: 'hp', type: 'text', name: 'Code', label_position: 'float', message: 'Six letters', message_place: 'above' },
+        { key: 'em', type: 'email', name: 'Work e-mail', label_position: 'float', required: 1 },
+        { key: 'nx', type: 'text', name: 'Next' },
+      ], 'val_timing=blur', 1);
+      made.push(F.form_id);
+      const pg = P2B('page2', F.form_id, F.form_id);
+      for (const [loc, vp] of VPS) {
+        ctl('locale', loc);
+        const tag = loc || 'en';
+        const g = await guest(context, vp, 'guest-review-' + tag);
+        await g.goto(pg.url, { waitUntil: 'load' });
+        await formReady(g);
+        const cls = await g.evaluate((ids) => ids.map((id) => document.getElementById(id).classList.contains('efb-float')), [F.ids.pr, F.ids.hp, F.ids.em]);
+        R.check(`p2b-review: ${tag}: B21 / B20: a prefix or help above the box keeps the label above; the plain e-mail floats`, JSON.stringify(cls) === '[false,false,true]', cls);
+        await g.fill('[id="' + F.ids.em + '_"]', 'bad');
+        await g.focus('[id="' + F.ids.nx + '_"]');
+        await sleep(700);
+        const e = await g.evaluate((id) => {
+          const l = document.getElementById(id + '_labG').getBoundingClientRect(), i = document.getElementById(id + '_').getBoundingClientRect();
+          const m = document.getElementById(id + '_-message'); const mr = m ? m.getBoundingClientRect() : null;
+          const ov = (a, b) => !!(a && b) && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          return { inv: document.getElementById(id + '_').getAttribute('aria-invalid'), msg: m ? m.textContent.trim().length : 0, overMsg: ov(l, mr), overInput: ov(l, i), above: l.bottom <= i.top + 1 };
+        }, F.ids.em);
+        R.check(`p2b-review: ${tag}: B20: with the error shown the label is above the box, over neither the box nor the message`, e.inv === 'true' && e.msg > 0 && !e.overMsg && !e.overInput && e.above, e);
+        R.check(`p2b-review: ${tag}: no horizontal scroll`, await noHScroll(g));
+        await g.screenshot({ path: SHOT('p2b-review-float-' + tag + '-' + vp.width), fullPage: true });
+        await g.context().close();
+      }
+      ctl('locale', '');
+
+      /* OceanWP, nothing saved */
+      P2B('theme', 'oceanwp');
+      P2B('setting', 'legacy_link_buttons', 'null');
+      meta(true);
+      R.check('p2b-review: OceanWP is the active theme and the setting was never saved', P2B('theme').theme === 'oceanwp' && P2B('setting', 'legacy_link_buttons').legacy_link_buttons === null);
+      let g = await guest(context);
+      await g.goto(pg.url, { waitUntil: 'load' });
+      await formReady(g);
+      const tags = await g.evaluate(() => Array.from(document.querySelectorAll('[id="btn_send_efb"]')).map((b) => b.tagName));
+      R.check('p2b-review: rule 22: with OceanWP and nothing saved, Send is the old link', tags.length > 0 && tags.every((t) => t === 'A'), tags);
+      await g.context().close();
+      for (const [loc, vp] of VPS) {
+        ctl('locale', loc);
+        const tag = loc || 'en';
+        const admin = await adminPage({ viewport: vp }, 'admin-review-' + tag);
+        await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb&state=setting', { waitUntil: 'load' });
+        await admin.waitForSelector('#legacyLinkBtn_efb', { state: 'attached', timeout: 30000 });
+        await sleep(600);
+        await openNotices(admin);
+        await sleep(300);
+        const ui = await admin.evaluate(() => { const d = document.querySelector('details[data-f16="compat"]'); const n = document.getElementById('efb-compat-notice'); return { open: d.open, checked: document.getElementById('legacyLinkBtn_efb').checked, auto: !!document.getElementById('legacyLinkBtnAuto_efb'), notice: !!n && n.offsetHeight > 0, dismiss: !!(n && n.querySelector('.notice-dismiss')) }; });
+        R.check(`p2b-review: ${tag}: Settings: the section is open, the box ticked with the OceanWP note; the dismissible notice is shown`, ui.open && ui.checked && ui.auto && ui.notice && ui.dismiss, ui);
+        await admin.screenshot({ path: SHOT('p2b-review-notice-' + tag + '-' + vp.width) });
+        await admin.evaluate(() => { const d = document.querySelector('details[data-f16="compat"]'); d.scrollIntoView({ block: 'center' }); });
+        await sleep(300);
+        await admin.screenshot({ path: SHOT('p2b-review-compat-' + tag + '-' + vp.width) });
+        await admin.context().close();
+      }
+      ctl('locale', '');
+      const admin = await adminPage();
+      await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb&state=setting', { waitUntil: 'load' });
+      await admin.waitForSelector('#legacyLinkBtn_efb', { state: 'attached', timeout: 30000 });
+      await sleep(600);
+      let w = admin.waitForResponse((r) => /action=set_settings_Emsfb/.test(r.request().postData() || ''), { timeout: 30000 }).catch(() => null);
+      await admin.click('#save-stng-efb').catch(() => null);
+      await w;
+      await admin.waitForURL(/save=ok/, { waitUntil: 'load', timeout: 20000 }).catch(() => {});
+      await sleep(800);
+      R.check('p2b-review: a save without touching the box does not store the theme default', P2B('setting', 'legacy_link_buttons').legacy_link_buttons === null, P2B('setting', 'legacy_link_buttons'));
+      await openNotices(admin);
+      await sleep(300);
+      const dz = admin.waitForResponse((r) => /action=efb_compat_notice_Emsfb/.test(r.request().postData() || ''), { timeout: 15000 }).catch(() => null);
+      await admin.click('#efb-compat-notice .notice-dismiss');
+      await dz;
+      await sleep(500);
+      await admin.reload({ waitUntil: 'load' });
+      await admin.waitForSelector('#legacyLinkBtn_efb', { state: 'attached', timeout: 30000 });
+      R.check('p2b-review: dismissed: remembered for this administrator, not shown again', meta() !== '' && !(await admin.$('#efb-compat-notice')), meta());
+      await admin.evaluate(() => { document.querySelector('details[data-f16="compat"]').open = true; });
+      await admin.uncheck('#legacyLinkBtn_efb');
+      w = admin.waitForResponse((r) => /action=set_settings_Emsfb/.test(r.request().postData() || ''), { timeout: 30000 }).catch(() => null);
+      await admin.click('#save-stng-efb').catch(() => null);
+      await w;
+      await admin.waitForURL(/save=ok/, { waitUntil: 'load', timeout: 20000 }).catch(() => {});
+      await sleep(800);
+      R.check('p2b-review: the owner turns it off: "0" is stored and wins over the theme', String(P2B('setting', 'legacy_link_buttons').legacy_link_buttons) === '0');
+      g = await guest(context);
+      await g.goto(pg.url, { waitUntil: 'load' });
+      await formReady(g);
+      const t2 = await g.evaluate(() => Array.from(document.querySelectorAll('[id="btn_send_efb"]')).map((b) => b.tagName));
+      R.check('p2b-review: OceanWP with the saved choice Off: Send is a <button>', t2.length > 0 && t2.every((t) => t === 'BUTTON'), t2);
+      await g.context().close();
+      await admin.context().close();
+      wp('post', 'delete', String(pg.id), '--force');
+    } finally {
+      P2B('theme', theme0);
+      P2B('setting', 'legacy_link_buttons', JSON.stringify(set0 === undefined ? null : set0));
+      meta(true);
+      ctl('locale', ''); cleanup();
+    }
   });
 };

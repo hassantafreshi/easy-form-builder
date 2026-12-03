@@ -2148,7 +2148,7 @@ class Admin {
             }else if($key == 'legacy_link_buttons'){
                 // F16 phase 2: '1' keeps Next / Previous / Send as the old links (a theme that cannot live with <button>);
                 // an administrator's choice (manage_options). Anything else is the default, '0'.
-                if (current_user_can('manage_options')) $m[$key] = in_array($value, array(1, '1', true, 'true'), true) ? '1' : '0';
+                if (current_user_can('manage_options') && $value !== null && $value !== '') $m[$key] = in_array($value, array(1, '1', true, 'true'), true) ? '1' : '0';
                 elseif (is_object($ac) && isset($ac->$key)) $m[$key] = in_array($ac->$key, array(1, '1', true, 'true'), true) ? '1' : '0';
                 else unset($m[$key]); // never saved: stays unsaved, so the theme's default still applies (P2 review builder)
             }else if(class_exists('\Emsfb\Entries') && \Emsfb\Entries::is_setting_key($key)){

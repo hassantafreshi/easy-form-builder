@@ -344,7 +344,7 @@
    * section; open by itself when the switch is on, so a site that needed it sees why. */
   /* An administrator's choice (B0): others see it, disabled, with a note. Never saved: the theme's default (OceanWP: on). */
   function compatCan() { return !!(W.efb_var && W.efb_var.privacy && W.efb_var.privacy.can_manage); }
-  function compatSaved(settings) { return !!(settings && Object.prototype.hasOwnProperty.call(settings, 'legacy_link_buttons')); }
+  function compatSaved(settings) { return !!(settings && Object.prototype.hasOwnProperty.call(settings, 'legacy_link_buttons') && settings.legacy_link_buttons !== null && settings.legacy_link_buttons !== ''); }
   var compatSettings = null;
   W.efb_compat_settings_html_efb = function (settings, cls) {
     compatSettings = settings || null;
