@@ -5984,8 +5984,14 @@ msgstr ""
 #. translators: SEC-05: shown on the plugin's screens when a saved secret (a
 #. CAPTCHA secret key, the activation code) cannot be decrypted because the
 #. site's security keys (wp-config.php salts) changed
-#: includes/class-Emsfb-setting-secrets.php:284
+#: includes/class-Emsfb-setting-secrets.php
 msgid "Easy Form Builder cannot read a secret key it saved, because the site's security keys have changed. Enter your CAPTCHA secret keys and activation code again in Settings."
+msgstr ""
+
+#. translators: SEC-05: title of the notice shown when the plugin cannot
+#. decrypt keys it saved
+#: includes/class-Emsfb-setting-secrets.php:415
+msgid "Easy Form Builder cannot read some keys it saved"
 msgstr ""
 
 #: includes/class-Emsfb-uploads.php:133
@@ -8722,6 +8728,12 @@ msgstr ""
 
 #: includes/admin/class-Emsfb-admin.php
 msgid "If the score is above 70 — enable the \"This site can send emails\" switch and save"
+msgstr ""
+
+#. translators: SEC-05: how to get the saved keys back without typing them
+#. again
+#: includes/class-Emsfb-setting-secrets.php:433
+msgid "If the site was moved, putting the old security keys back in wp-config.php makes them readable again."
 msgstr ""
 
 #. translators: F20 customer portal: %s = the masked address or number
@@ -12040,6 +12052,7 @@ msgstr ""
 
 #: includes/class-Emsfb-renewal-reminder.php:783
 #: includes/class-Emsfb-renewal-reminder.php:792
+#: includes/class-Emsfb-setting-secrets.php:434
 msgid "Open Settings"
 msgstr ""
 
@@ -13571,7 +13584,7 @@ msgstr ""
 msgid "Pro Version"
 msgstr ""
 
-#: includes/functions.php:11876
+#: includes/functions.php:11886
 msgid "Pro Version Required"
 msgstr ""
 
@@ -13607,8 +13620,8 @@ msgid "Pro features are paused on %s"
 msgstr ""
 
 #: includes/class-Emsfb-renewal-reminder.php:623
-#: includes/class-Emsfb-renewal-reminder.php:788 includes/functions.php:11869
-#: includes/functions.php:11923
+#: includes/class-Emsfb-renewal-reminder.php:788 includes/functions.php:11879
+#: includes/functions.php:11933
 msgid "Pro features are paused on this site"
 msgstr ""
 
@@ -14166,6 +14179,12 @@ msgstr ""
 msgid "Remove the saved key? The forms that use it lose this check until you add a new one."
 msgstr ""
 
+#. translators: SEC-05: button; removes the CAPTCHA secret keys the plugin
+#. cannot decrypt (the admin then enters new ones)
+#: includes/class-Emsfb-setting-secrets.php:441
+msgid "Remove the unreadable CAPTCHA keys"
+msgstr ""
+
 #. translators: F11 phase 2 / F22: builder label
 #: includes/functions.php:2870
 msgid "Remove these hours"
@@ -14212,7 +14231,7 @@ msgstr ""
 #: includes/class-Emsfb-renewal-reminder.php:454
 #: includes/class-Emsfb-renewal-reminder.php:647
 #: includes/class-Emsfb-renewal-reminder.php:778 includes/functions.php:3368
-#: includes/functions.php:11872 includes/functions.php:11924
+#: includes/functions.php:11882 includes/functions.php:11934
 msgid "Renew Pro"
 msgstr ""
 
@@ -15510,7 +15529,7 @@ msgstr ""
 msgid "Setting"
 msgstr ""
 
-#: includes/class-Emsfb-setting-secrets.php:285 includes/functions.php:3591
+#: includes/class-Emsfb-setting-secrets.php:405 includes/functions.php:3591
 msgid "Settings"
 msgstr ""
 
@@ -16072,6 +16091,7 @@ msgstr ""
 msgid "Sorry, you are not allowed to access this page."
 msgstr ""
 
+#: includes/class-Emsfb-setting-secrets.php:370
 #: includes/payments/class-Emsfb-payment-admin.php:635
 msgid "Sorry, you are not allowed to do that."
 msgstr ""
@@ -17164,7 +17184,7 @@ msgid "The %s add-on for Easy Form Builder enables you to integrate your WordPre
 msgstr ""
 
 #. translators: %s: the add-on's name
-#: includes/functions.php:11879
+#: includes/functions.php:11889
 #, php-format
 msgid "The %s add-on is a Pro feature. Please upgrade to Easy Form Builder Pro to access this functionality."
 msgstr ""
@@ -17912,6 +17932,12 @@ msgstr ""
 
 #: includes/class-Emsfb-language-packs.php:1984
 msgid "The installation could not be started from this page. You can continue in English; it will be tried again in the background."
+msgstr ""
+
+#. translators: SEC-05: after the admin removed the CAPTCHA secret keys the
+#. plugin could not read
+#: includes/class-Emsfb-setting-secrets.php:404
+msgid "The keys Easy Form Builder could not read were removed. Enter new CAPTCHA keys in Settings to turn the CAPTCHA back on."
 msgstr ""
 
 #. translators: builder, Buttons panel: the form's button label colour reads
@@ -19297,6 +19323,13 @@ msgstr ""
 msgid "This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply."
 msgstr ""
 
+#. translators: SEC-05: %s is a list such as "the reCAPTCHA secret key, the
+#. activation code"
+#: includes/class-Emsfb-setting-secrets.php:418
+#, php-format
+msgid "This site's security keys (the salts in wp-config.php) have changed since they were saved: %s. Enter them again in Settings."
+msgstr ""
+
 #. translators: F19: shown when the step follows the form default
 #: includes/functions.php:2778
 msgid "This step uses the form default."
@@ -20160,6 +20193,12 @@ msgstr ""
 msgid "Until then these languages use the translations from WordPress.org: %s"
 msgstr ""
 
+#. translators: SEC-05: what visitors get while the CAPTCHA secret key cannot
+#. be read
+#: includes/class-Emsfb-setting-secrets.php:424
+msgid "Until then, forms that use this CAPTCHA are checked only by the hidden field and the minimum time, not by the CAPTCHA."
+msgstr ""
+
 #: includes/payments/class-Emsfb-payment-frontend.php:93
 msgid "Until you cancel. You can cancel at any time from the link in your receipt."
 msgstr ""
@@ -20238,7 +20277,7 @@ msgstr ""
 #. translators: Upgrade to Pro = button text for upgrading
 #: includes/class-Emsfb-email-monitor.php:2056 includes/functions.php:1435
 #: includes/functions.php:1779 includes/functions.php:1940
-#: includes/functions.php:11883
+#: includes/functions.php:11893
 msgid "Upgrade to Pro"
 msgstr ""
 
@@ -21986,7 +22025,7 @@ msgstr ""
 msgid "Your Easy Form Builder Pro subscription ended on %s. Your forms, entries and settings are all still here. Renew and Pro comes back as soon as the renewal is confirmed — no setup needed."
 msgstr ""
 
-#: includes/class-Emsfb-renewal-reminder.php:802 includes/functions.php:11870
+#: includes/class-Emsfb-renewal-reminder.php:802 includes/functions.php:11880
 msgid "Your Easy Form Builder Pro subscription has ended. Your forms, entries and settings are all still here. Renew and Pro comes back as soon as the renewal is confirmed — no setup needed."
 msgstr ""
 
@@ -22317,6 +22356,12 @@ msgstr ""
 msgid "Your payment was declined. You have not been charged. Please try another card or payment method."
 msgstr ""
 
+#. translators: SEC-05: the activation code cannot be read; the site keeps its
+#. plan
+#: includes/class-Emsfb-setting-secrets.php:429
+msgid "Your plan is kept meanwhile. Enter your activation code again so it can be checked."
+msgstr ""
+
 #: includes/class-Emsfb-review-request.php:1237
 msgid "Your rating"
 msgstr ""
@@ -22631,6 +22676,12 @@ msgstr ""
 #. (shown after "This pattern cannot be used:")
 #: includes/functions.php:5030
 msgid "\\D, \\W and \\S cannot be used inside [ ]"
+msgstr ""
+
+#. translators: SEC-05: an item of the list of keys the plugin cannot read
+#. (another CAPTCHA service's key kept in the settings)
+#: includes/class-Emsfb-setting-secrets.php:383
+msgid "a CAPTCHA secret key"
 msgstr ""
 
 #: includes/payments/class-Emsfb-payment-frontend.php:409
@@ -24669,6 +24720,11 @@ msgstr ""
 msgid "text, single line, short answer, input"
 msgstr ""
 
+#. translators: SEC-05: an item of the list of keys the plugin cannot read
+#: includes/class-Emsfb-setting-secrets.php:384
+msgid "the activation code"
+msgstr ""
+
 #. translators: F03 builder, why an owner's regular expression cannot be used
 #. (shown after "This pattern cannot be used:")
 #: includes/functions.php:5020
@@ -24684,8 +24740,19 @@ msgstr ""
 msgid "the hidden field and the minimum time"
 msgstr ""
 
+#. translators: SEC-05: an item of the list of keys the plugin cannot read; the
+#. key that signs the links in the plugin's e-mails
+#: includes/class-Emsfb-setting-secrets.php:385
+msgid "the key of the links in e-mails"
+msgstr ""
+
 #: includes/class-Emsfb-language-packs.php:2242
 msgid "the language server answered with an error"
+msgstr ""
+
+#. translators: SEC-05: an item of the list of keys the plugin cannot read
+#: includes/class-Emsfb-setting-secrets.php:382
+msgid "the reCAPTCHA secret key"
 msgstr ""
 
 #. translators: %s: server host name

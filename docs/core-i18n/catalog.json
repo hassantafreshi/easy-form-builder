@@ -4,8 +4,8 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 4918,
-        "obsolete": 534
+        "active": 4928,
+        "obsolete": 535
     },
     "entries": [
         {
@@ -18859,6 +18859,21 @@
                 "core"
             ],
             "first_seen": "4.3.2",
+            "status": "obsolete",
+            "obsolete_since": "4.3.2"
+        },
+        {
+            "msgid": "Easy Form Builder cannot read some keys it saved",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: title of the notice shown when the plugin cannot decrypt keys it saved",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -27949,6 +27964,21 @@
             "first_seen": "4.2.0",
             "status": "obsolete",
             "obsolete_since": "4.3.2"
+        },
+        {
+            "msgid": "If the site was moved, putting the old security keys back in wp-config.php makes them readable again.",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: how to get the saved keys back without typing them again",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
         },
         {
             "msgid": "If we find submissions for %s, a code is on its way.",
@@ -39218,7 +39248,8 @@
             "plural": null,
             "translators": "",
             "files": [
-                "includes/class-Emsfb-renewal-reminder.php"
+                "includes/class-Emsfb-renewal-reminder.php",
+                "includes/class-Emsfb-setting-secrets.php"
             ],
             "scope": [
                 "core"
@@ -46691,6 +46722,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Remove the unreadable CAPTCHA keys",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: button; removes the CAPTCHA secret keys the plugin cannot decrypt (the admin then enters new ones)",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Remove these hours",
             "context": null,
             "plural": null,
@@ -53264,6 +53310,7 @@
             "plural": null,
             "translators": "",
             "files": [
+                "includes/class-Emsfb-setting-secrets.php",
                 "includes/payments/class-Emsfb-payment-admin.php"
             ],
             "scope": [
@@ -59619,6 +59666,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The keys Easy Form Builder could not read were removed. Enter new CAPTCHA keys in Settings to turn the CAPTCHA back on.",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: after the admin removed the CAPTCHA secret keys the plugin could not read",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The label colour is hard to read on this button (%s; at least 4.5:1 is needed). Choose another button or label colour.",
             "context": null,
             "plural": null,
@@ -64264,6 +64326,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "This site's security keys (the salts in wp-config.php) have changed since they were saved: %s. Enter them again in Settings.",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: %s is a list such as \"the reCAPTCHA secret key, the activation code\"",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "This step uses the form default.",
             "context": null,
             "plural": null,
@@ -67130,6 +67207,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Until then, forms that use this CAPTCHA are checked only by the hidden field and the minimum time, not by the CAPTCHA.",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: what visitors get while the CAPTCHA secret key cannot be read",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -74379,6 +74471,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Your plan is kept meanwhile. Enter your activation code again so it can be checked.",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: the activation code cannot be read; the site keeps its plan",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Your rating",
             "context": null,
             "plural": null,
@@ -75366,6 +75473,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "a CAPTCHA secret key",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: an item of the list of keys the plugin cannot read (another CAPTCHA service's key kept in the settings)",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -81635,6 +81757,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "the activation code",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: an item of the list of keys the plugin cannot read",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "the character ~ cannot be used",
             "context": null,
             "plural": null,
@@ -81680,6 +81817,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "the key of the links in e-mails",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: an item of the list of keys the plugin cannot read; the key that signs the links in the plugin's e-mails",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "the language server answered with an error",
             "context": null,
             "plural": null,
@@ -81691,6 +81843,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "the reCAPTCHA secret key",
+            "context": null,
+            "plural": null,
+            "translators": "SEC-05: an item of the list of keys the plugin cannot read",
+            "files": [
+                "includes/class-Emsfb-setting-secrets.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
