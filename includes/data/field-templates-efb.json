@@ -317,7 +317,8 @@
      "el_align": "justify-content-start",
      "pro": false,
      "icon_input": "",
-     "noti": 1
+     "noti": 1,
+     "email_suggest": "1"
     }
    ],
    "form_patch": {

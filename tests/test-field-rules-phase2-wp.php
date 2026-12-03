@@ -53,6 +53,12 @@ $H->ctl('f03-uniq', (string) $E['form_id'], 'reset');
 $sub($E, 'mail', 'p2@example.test', array('type' => 'email'));
 $a = $sub($E, 'mail', 'P2@Example.test', array('type' => 'email'));
 t('2 a unique e-mail: the e-mail sentence', $a['m'] ?? '', 'This email address has already been used.');
+// a site language that has not translated the e-mail sentence yet: its general sentence, never English beside it
+$H->ctl('locale', 'fa_IR');
+try {
+	$a = $sub($E, 'mail', 'p2@example.test', array('type' => 'email'));
+} finally { $H->ctl('locale', ''); }
+t('2 fa_IR without the e-mail sentence translated: the general sentence of that language', $a['m'] ?? '', 'This value has already been used.');
 $H->ctl('f03-field', (string) $E['form_id'], $E['ids']['mail'], 'msg_unique=' . rawurlencode('You are already on the list.'));
 t('2 the owner\'s message wins', $sub($E, 'mail', 'p2@example.test', array('type' => 'email'))['m'] ?? '', 'You are already on the list.');
 

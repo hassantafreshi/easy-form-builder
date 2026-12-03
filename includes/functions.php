@@ -5041,8 +5041,7 @@ class efbFunction {
 			/* translators: F03 visitor error when the value was used in an earlier entry */
 			"tvUnique_" => $state && isset($ac->text->tvUnique_) ? $ac->text->tvUnique_ : esc_html__('This value has already been used.','easy-form-builder'),
 			/* translators: F03 visitor error on a unique email field (sent after the form is submitted) */
-			// Until a language has this sentence, it keeps the general one in that language (not English in a Persian form).
-			"tvUniqueEm_" => $state && isset($ac->text->tvUniqueEm_) ? $ac->text->tvUniqueEm_ : ((($efb_uem_t = esc_html__('This email address has already been used.','easy-form-builder')) === 'This email address has already been used.' && strpos((string) determine_locale(), 'en') !== 0) ? ($state && isset($ac->text->tvUnique_) ? $ac->text->tvUnique_ : esc_html__('This value has already been used.','easy-form-builder')) : $efb_uem_t),
+			"tvUniqueEm_" => $state && isset($ac->text->tvUniqueEm_) ? $ac->text->tvUniqueEm_ : esc_html__('This email address has already been used.','easy-form-builder'),
 			/* translators: F03 J1 visitor hint under an email field. %s: the corrected email address */
 			"tvDidYouMean" => $state && isset($ac->text->tvDidYouMean) ? $ac->text->tvDidYouMean : esc_html__('Did you mean %s?','easy-form-builder'),
 			/* translators: F03 J1 visitor button that puts the suggested email address in the field */
@@ -7083,6 +7082,8 @@ class efbFunction {
 			/* translators: a button: load the saved form again (verb) */
 			'staleReload' => __('Reload', 'easy-form-builder'),
 		) as $k => $v) $lang[$k] = $state && isset($ac->text->$k) ? $ac->text->$k : esc_html($v);
+		// F03 phase 2: until a language has the e-mail sentence, its general "already used" sentence (not English in a Persian form).
+		if (!($state && isset($ac->text->tvUniqueEm_)) && $lang['tvUniqueEm_'] === 'This email address has already been used.' && strpos((string) determine_locale(), 'en') !== 0) $lang['tvUniqueEm_'] = $lang['tvUnique_'];
 
 		$rtrn =[];
 		$st="null";
