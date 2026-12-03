@@ -52,9 +52,9 @@ t('legacy: a filter answer is read as a boolean', efb_legacy_link_buttons_efb(1)
 $GLOBALS['filter'] = null; $GLOBALS['setting'] = (object) array('legacy_link_buttons' => '0');
 $fb = file_get_contents(__DIR__ . '/../includes/class-Emsfb-formbuilder.php');
 t('renderer: Next / Previous / Send use nav_tag_efb (no literal <a> left)', array(substr_count($fb, '$nav_open . \' id="btn_send_efb"'), substr_count($fb, '$nav_open . \' id="next_efb"'), substr_count($fb, '$nav_open . \' id="prev_efb"'), (bool) preg_match('/<a role="button" tabindex="0" id="(next|prev|btn_send)_efb"/', $fb)), array(1, 1, 1, false));
-t('renderer: button type="button" by default, the link with the switch', (bool) preg_match('/\?\s*array\(\'<a role="button" tabindex="0"\', \'<\/a>\'\)\s*:\s*array\(\'<button type="button"\', \'<\/button>\'\)/', $fb), true);
+t('renderer: button type="button" by default, the link with the switch', (bool) preg_match('/\?\s*array\(\'<a role="button" tabindex="0"\', \'<\/a>\'\)\s*:\s*array\(\'<button type="button" tabindex="0"\', \'<\/button>\'\)/', $fb), true);
 $nj = file_get_contents(__DIR__ . '/../includes/admin/assets/js/new-efb.js');
-t('builder preview (new-efb.js) follows efb_var.legacy_btn', (bool) preg_match('/legacy_btn\) === 1 \? \[\'<a role="button" tabindex="0"\', \'<\/a>\'\] : \[\'<button type="button"\', \'<\/button>\'\]/', $nj), true);
+t('builder preview (new-efb.js) follows efb_var.legacy_btn', (bool) preg_match('/legacy_btn\) === 1 \? \[\'<a role="button" tabindex="0"\', \'<\/a>\'\] : \[\'<button type="button" tabindex="0"\', \'<\/button>\'\]/', $nj), true);
 
 /* J: high contrast */
 $_GET = array('page' => 'Emsfb_create');

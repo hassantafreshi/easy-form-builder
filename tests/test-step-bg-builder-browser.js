@@ -148,7 +148,7 @@ const STEP = (n, name) => ({ id_: String(n), type: 'step', dataId: String(n), cl
     const p = document.getElementById('efbSbgPanelEl');
     return p && { modes: [...p.querySelectorAll('[data-efb-sbg="mode"]')].map((b) => b.dataset.v + ':' + b.getAttribute('aria-checked')), text: p.textContent, group: !!p.querySelector('[role="radiogroup"]') };
   });
-  check('panel shown in the step settings with four modes, inherit checked', p0 && p0.modes.join() === 'inherit:true,none:false,solid:false,gradient:false' && p0.group, p0);
+  check('panel shown in the step settings with five modes (F19 phase 2: Picture), inherit checked', p0 && p0.modes.join() === 'inherit:true,none:false,solid:false,gradient:false,image:false' && p0.group, p0);
   check('no form default yet: hint says how to set one', p0 && p0.text.includes('T:sbgInheritNone'));
 
   await click('#efbSbgMode_solid');
@@ -297,6 +297,64 @@ const STEP = (n, name) => ({ id_: String(n), type: 'step', dataId: String(n), cl
   check('mobile view: step 2 header not painted', (await section(2)).attr === null);
   await page.evaluate(() => { currentViewEfb = 'desktop'; efbStepBgPaintCanvasEfb(); });
   check('desktop view: step 2 header painted again', (await section(2)).attr === '1');
+
+  /* ---- F19 phase 2: a picture behind the step ---- */
+  const coreJs = require(path.join(R, 'step-bg-efb.js'));
+  await page.evaluate(() => { efb_var_patch_efb({ pro: 0 }, { package_type: 2 }); pro_efb = false; window.upgradeCalls = []; currentViewEfb = 'desktop'; });
+  await open('1');
+  const before = sbgKeys(await row('1')).map((k) => k).join();
+  check('Free: Picture carries the gem', await page.evaluate(() => !!document.querySelector('#efbSbgMode_image .bi-gem')));
+  await click('#efbSbgMode_image');
+  calls = await page.evaluate(() => window.upgradeCalls.map((c) => c.feature + '/' + c.fallback));
+  check('Free: Picture opens the upgrade dialog for setting:step_bg_image (Free Plus); nothing written', calls.join() === 'setting:step_bg_image/free_plus' && sbgKeys(await row('1')).join() === before, calls);
+  await page.evaluate(() => {
+    efb_var_patch_efb({ pro: 1 }, { package_type: 3 }); pro_efb = true;
+    window.wp = Object.assign(window.wp || {}, { media: (o) => { const h = {}; window.mediaFrame = { o, h, opened: false, on: (e, f) => { h[e] = f; }, open: () => { window.mediaFrame.opened = true; },
+      state: () => ({ get: () => ({ first: () => ({ toJSON: () => window.mediaPick }) }) }) }; return window.mediaFrame; } });
+    window.mediaPick = { url: 'https://site.test/u/hill.jpg', sizes: { large: { url: 'https://site.test/u/hill-1024x683.jpg' }, medium_large: { url: 'https://site.test/u/hill-768x512.jpg' } } };
+  });
+  await open('1');
+  await click('#efbSbgMode_image');
+  r = await row('1');
+  check('Picture: safe defaults (dark overlay 40%, readable text) and the media library opens for pictures', r.step_bg_type === 'image' && r.step_bg_overlay === '#000000' && r.step_bg_overlay_op === '40' && r.step_bg_text === 'auto'
+    && (await page.evaluate(() => window.mediaFrame && window.mediaFrame.opened && window.mediaFrame.o.library.type === 'image')), sbgKeys(r));
+  await page.evaluate(() => window.mediaFrame.h.select());
+  r = await row('1');
+  check('the "large" size for computers, a smaller one for phones', r.step_bg_image === 'https://site.test/u/hill-1024x683.jpg' && r.step_bg_image_m === 'https://site.test/u/hill-768x512.jpg', r);
+  s = await section(1);
+  check('canvas step header shows the picture under the overlay', /url\("https:\/\/site\.test\/u\/hill-1024x683\.jpg"\)/.test(s.img) && /linear-gradient\(rgba\(0, 0, 0, 0\.4\)/.test(s.img), s.img);
+  badge = await page.evaluate(() => document.getElementById('efbSbgContrastEl').innerHTML);
+  const want = coreJs.overlayFix('#000000', '40', 'auto');
+  check('a light overlay: "hard to read" warning with a one-click fix', badge.includes('T:sbgImgContrastLow') && badge.includes('efbSbgFix_fixov') && want && want.op > 40, badge);
+  await click('#efbSbgFix_fixov');
+  r = await row('1');
+  badge = await page.evaluate(() => document.getElementById('efbSbgContrastEl').innerHTML);
+  check('the fix raises the overlay just enough (' + (want && want.op) + '%) and the warning turns OK', r.step_bg_overlay_op === String(want.op) && badge.includes('T:sbgContrastOk'), [r.step_bg_overlay_op, badge.slice(0, 80)]);
+  await input('#efbSbgFocalXEl', '30');
+  await input('#efbSbgSizeEl', 'contain', 'change');
+  await page.evaluate(() => { const c = document.getElementById('efbSbgFixedEl'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
+  r = await row('1');
+  check('focus point, size and "keep still" written', r.step_bg_focal === '30 50' && r.step_bg_size === 'contain' && r.step_bg_fixed === '1', [r.step_bg_focal, r.step_bg_size, r.step_bg_fixed]);
+  await page.evaluate(() => { document.querySelector('#efbSbgPanelEl details').open = true; });
+  await input('#efbSbgUrlEl', 'http://other.test/a.png', 'change');
+  const bad = await page.evaluate(() => ({ msg: document.getElementById('efbSbgUrlMsgEl').className, inv: document.getElementById('efbSbgUrlEl').getAttribute('aria-invalid') }));
+  r = await row('1');
+  check('a pasted http address from another site: explained, not saved, the picture stays', /text-danger/.test(bad.msg) && bad.inv === 'true' && r.step_bg_image === 'https://site.test/u/hill-1024x683.jpg', bad);
+  await input('#efbSbgUrlEl', 'https://cdn.test/b.webp', 'change');
+  r = await row('1');
+  check('a pasted https picture is used (no phone size then)', r.step_bg_image === 'https://cdn.test/b.webp' && !('step_bg_image_m' in r), r);
+  const sanImg = JSON.parse(php(`define('ABSPATH','/'); require '${STEPBG_PHP}'; $r = json_decode(stream_get_contents(STDIN), true); $o = array(); foreach ($r as $k => $v) if (in_array($k, efb_step_bg_keys_efb(), true)) $o[$k] = efb_step_bg_sanitize_key_efb($k, $v) === $v; echo json_encode($o);`, JSON.stringify(r)));
+  check('every picture key the builder wrote is a fixed point of the PHP sanitizer', Object.values(sanImg).length >= 8 && Object.values(sanImg).every(Boolean), sanImg);
+  await click('#efbSbgImgDelEl');
+  r = await row('1');
+  check('Remove: the picture keys go, the mode stays Picture', r.step_bg_type === 'image' && !('step_bg_image' in r) && !('step_bg_focal' in r));
+  /* a see-through colour: the dark-theme note with "Make it solid" */
+  await click('#efbSbgMode_solid');
+  await input('#efbSbgOpacityEl', '70');
+  badge = await page.evaluate(() => document.getElementById('efbSbgContrastEl').innerHTML);
+  check('see-through colour: a note for dark themes with a one-click "Make it solid"', badge.includes('T:sbgDarkNote') && badge.includes('efbSbgFix_fixsolid'), badge);
+  await click('#efbSbgFix_fixsolid');
+  check('"Make it solid" sets the opacity to 100', (await row('1')).step_bg_opacity === '100');
 
   check('no page errors while using the panel', errors.length === 0, errors);
   if (bootErrors.length) console.log('note: errors while loading the builder scripts without WordPress (not from F19): ' + JSON.stringify(bootErrors));

@@ -275,6 +275,8 @@ class Builder_Api {
 			// F19: per-step background (step rows, and row 0 as the form default). mobile_step_bg is under mobile_layout.
 			'setting:step_bg_color'          => array('free', null, array('step_bg_type=solid', 'step_bg_color', 'step_bg_opacity', 'step_bg_text'), 'upgFtrStepBgColor'),
 			'setting:step_bg_gradient'       => array('free_plus', null, array('step_bg_type=linear', 'step_bg_type=radial', 'step_bg_stops', 'step_bg_angle', 'step_bg_pos'), 'upgFtrStepBgGradient'),
+			// F19 phase 2: a picture behind a step (Free Plus, like the gradients; decision in docs F19 §19).
+			'setting:step_bg_image'          => array('free_plus', null, array('step_bg_type=image', 'step_bg_image', 'step_bg_image_m', 'step_bg_size', 'step_bg_focal', 'step_bg_overlay', 'step_bg_overlay_op', 'step_bg_fixed'), 'upgFtrStepBgImage'),
 			// F13: privacy keys of the form (free: legal requirements, never behind a plan).
 			'setting:privacy_ip'             => array('free', null, array('prv_ip'), 'prvIpMode'),
 			'setting:privacy_retention'      => array('free', null, array('prv_days'), 'prvDays'),

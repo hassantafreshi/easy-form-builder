@@ -2683,7 +2683,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	public static function nav_tag_efb($form_id = 0) {
 		return self::legacy_link_buttons_efb($form_id)
 			? array('<a role="button" tabindex="0"', '</a>')
-			: array('<button type="button"', '</button>');
+			: array('<button type="button" tabindex="0"', '</button>'); // tabindex: themes that style [tabindex] (Hello Elementor's focus ring) treat it as they did the link
 	}
 
 	public static function button_text_class_efb($btn, $text) {

@@ -45,14 +45,22 @@ let seed = 20261112;
 const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const pool = {
-  step_bg_type: ['', 'none', 'solid', 'linear', 'radial', 'Linear', 'x;}', null],
+  step_bg_type: ['', 'none', 'solid', 'linear', 'radial', 'Linear', 'x;}', null, 'image', 'image'],
   step_bg_color: ['#abc', '#A1B2C3', '#12', 'red', ' #fff ', '#ffffff;}', 7],
   step_bg_stops: ['#fff 0,#000 100', '#123 50,#abcdef 10,#999 90', '#fff 0', '#fff 0,#000 100%', '#000 999,#fff 0', '#1 0,#2 1', '#aaa 1,#bbb 2,#ccc 3,#ddd 4,#eee 5,#fff 6', ''],
   step_bg_angle: ['0', '360', '45.5', 720, -3, 'x', '', 12.49],
   step_bg_pos: ['center', 'top', 'left', 'nope', ''],
   step_bg_opacity: ['0', '5', '33', '99.5', '100', '150', 'x', 50],
   step_bg_text: ['', 'auto', '#fff', '#000000', 'black'],
-  mobile_step_bg: ['', 'none', 'solid', 'x']
+  mobile_step_bg: ['', 'none', 'solid', 'x'],
+  // F19 phase 2: pictures, hostile ones too.
+  step_bg_image: ['https://site.test/a.jpg', 'http://site.test/u/b-1024x683.webp?v=2', 'https://x.test/a.png");}body{x:y', 'javascript:x.png', 'https://x.test/a b.png', 7, ''],
+  step_bg_image_m: ['https://site.test/a-768x512.jpg', 'https://x.test/a.svg', ''],
+  step_bg_size: ['cover', 'contain', 'auto', ''],
+  step_bg_focal: ['30 70', '0 100', '101 5', '50%', ''],
+  step_bg_overlay: ['#000', '#ffffff', 'black', ''],
+  step_bg_overlay_op: ['0', '45', '100', '150', 'x'],
+  step_bg_fixed: ['1', '', 'yes']
 };
 const forms = [];
 for (let n = 0; n < 60; n++) {
@@ -62,6 +70,7 @@ for (let n = 0; n < 60; n++) {
   const steps = 1 + Math.floor(rnd() * 4);
   for (let s = 1; s <= steps; s++) rows.push(rnd() < 0.6 ? mk({ type: 'step', id_: String(s), step: s }) : { type: 'step', id_: String(s), step: s });
   forms.push({ rows, opts: { gradient: rnd() < 0.7, mobile: rnd() < 0.5 } });
+  if (rnd() < 0.3) forms[forms.length - 1].opts.image = rnd() < 0.5;
 }
 const fuzzFile = path.join(require('os').tmpdir(), 'efb-step-bg-fuzz-' + process.pid + '.json');
 fs.writeFileSync(fuzzFile, JSON.stringify(forms));
@@ -85,7 +94,8 @@ forms.forEach((f, i) => {
   if (js) painted++;
   const san = f.rows.map((row) => { const r = {}; Object.keys(row).forEach((k) => { r[k] = core.KEYS.includes(k) ? core.sanitizeKey(k, row[k]) : row[k]; }); return r; });
   if (JSON.stringify(san) === JSON.stringify(phpFuzz[i].san)) sameSan++; else console.log('  fuzz sanitize mismatch #' + i);
-  check(`fuzz #${i}: CSS free of markup, url() and braces from input`, !/<|url\(|javascript|x;\}|;\}x|ffffff;\}/.test(js), js);
+  const urls = (js.match(/url\(/g) || []).length, safe = (js.match(/url\("https?:\/\/[A-Za-z0-9\-._~\/%!$&*+,;=:@?]+"\)/g) || []).length;
+  check(`fuzz #${i}: CSS free of markup and braces from input; url() only around a sanitized picture`, !/<|javascript|x;\}|;\}x|ffffff;\}|body\{/.test(js) && urls === safe, js);
 });
 eq('fuzz: CSS identical in PHP and JS for 60 random forms', same, forms.length);
 eq('fuzz: sanitizer identical in PHP and JS', sameSan, forms.length);

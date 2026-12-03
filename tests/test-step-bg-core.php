@@ -83,12 +83,14 @@ foreach ($V['css'] as $i => $c) {
 	if ($c['expected'] !== null) t("css #$i exact ({$c['name']})", $a, $c['expected']);
 	foreach (isset($c['contains']) ? $c['contains'] : array() as $j => $needle) t("css #$i contains #$j", strpos($a, $needle) !== false, true);
 	foreach (isset($c['absent']) ? $c['absent'] : array() as $j => $needle) t("css #$i lacks " . $needle, strpos($a, $needle) === false, true);
-	foreach (array('</', '<', 'javascript', 'expression', 'body{', 'url(') as $bad) {
+	foreach (array('</', '<', 'javascript', 'expression', 'body{') as $bad) {
 		if (strpos($a, $bad) !== false) t("css #$i free of '$bad'", false, true);
 	}
+	// F19 phase 2: url( only as url("…") of a sanitized picture.
+	if (preg_match_all('/url\(/', $a) !== preg_match_all('~url\("https?://[A-Za-z0-9\-._\~/%!$&*+,;=:@?]+"\)~', $a)) t("css #$i url() only as a quoted, sanitized picture", false, true);
 	$css_out[] = $a;
 }
-t('every css vector free of markup, url() and script', true, true);
+t('every css vector free of markup and script; url() only around a sanitized picture', true, true);
 // Hand the PHP output to the JS parity test (tests/test-step-bg-parity.js reads it from stdout).
 if (in_array('--emit-css', $argv, true)) { echo "\nCSSJSON:" . json_encode($css_out, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n"; }
 
@@ -178,6 +180,23 @@ foreach (array(0 => 'free', 3 => 'free_plus', 1 => 'pro') as $pkg => $plan) {
 		t('registry: form keys of step_bg_gradient', $g['form_keys'], array('step_bg_type=linear', 'step_bg_type=radial', 'step_bg_stops', 'step_bg_angle', 'step_bg_pos'));
 	}
 }
+
+/* ---- F19 phase 2: pictures ---- */
+foreach (array(0 => 'free', 3 => 'free_plus', 1 => 'pro') as $pkg => $plan) {
+	$caps = \Emsfb\Builder_Api::capabilities(array('package' => $pkg, 'settings' => array()));
+	$im = isset($caps['features']['setting:step_bg_image']) ? $caps['features']['setting:step_bg_image'] : null;
+	t("registry ($plan): step_bg_image present, Free Plus", $im ? array($im['package'], $im['available_now'], $im['label_key']) : null, array('free_plus', $pkg !== 0, 'upgFtrStepBgImage'));
+}
+if (!function_exists('home_url')) { function home_url($p = '') { return 'http://site.test' . $p; } }
+t('save path: a picture of this site (http too) is kept', efb_step_bg_url_site_efb('http://site.test/wp-content/uploads/a-1024x683.jpg'), 'http://site.test/wp-content/uploads/a-1024x683.jpg');
+t('save path: a pasted picture from another site must be https', array(efb_step_bg_url_site_efb('https://cdn.test/a.webp'), efb_step_bg_url_site_efb('http://cdn.test/a.webp')), array('https://cdn.test/a.webp', ''));
+$pic = array(array('type' => 'form', 'steps' => 1), array('type' => 'step', 'id_' => '1', 'step' => 1, 'step_bg_type' => 'image', 'step_bg_image' => 'https://cdn.test/a.webp', 'step_bg_overlay' => '#000000', 'step_bg_overlay_op' => '60', 'step_bg_text' => 'auto'));
+t('Free Plus / Pro: the picture is printed', strpos(efb_step_bg_form_css_efb($pic, 9, true), 'url("https://cdn.test/a.webp")') !== false, true);
+t('Free: only the overlay colour, no picture', array(strpos(efb_step_bg_form_css_efb($pic, 9, false), 'url('), strpos(efb_step_bg_form_css_efb($pic, 9, false), '::before{background-color:rgba(0,0,0,0.6)}') !== false), array(false, true));
+$sv = $fn->sanitize_obj_msg_efb(array(array('type' => 'form'), array('type' => 'step', 'id_' => '1', 'step_bg_type' => 'image', 'step_bg_image' => 'http://cdn.test/a.png', 'step_bg_image_m' => 'https://site.test/a-768x512.png', 'step_bg_focal' => '30.4 70', 'step_bg_size' => 'contain', 'step_bg_overlay' => '#FFF', 'step_bg_overlay_op' => '200', 'step_bg_fixed' => 'yes')));
+$sv1 = is_array($sv) && isset($sv[1]) ? (array) $sv[1] : array();
+t('save path (sanitize_obj_msg_efb): every picture key cleaned', array_intersect_key($sv1, array_flip(array('step_bg_type', 'step_bg_image', 'step_bg_image_m', 'step_bg_focal', 'step_bg_size', 'step_bg_overlay', 'step_bg_overlay_op', 'step_bg_fixed'))),
+	array('step_bg_type' => 'image', 'step_bg_image' => '', 'step_bg_image_m' => 'https://site.test/a-768x512.png', 'step_bg_focal' => '30 70', 'step_bg_size' => 'contain', 'step_bg_overlay' => '#ffffff', 'step_bg_overlay_op' => '100', 'step_bg_fixed' => ''));
 
 echo "\n========================================\nRESULTS: $pass passed, $fail failed\n========================================\n";
 exit($fail ? 1 : 0);

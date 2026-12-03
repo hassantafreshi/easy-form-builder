@@ -14,6 +14,14 @@
  *   step_bg_angle    0..360            step_bg_pos   center|top|bottom|left|right
  *   step_bg_opacity  0..100            step_bg_text  '' | auto | #rrggbb
  *   mobile_step_bg   '' | none | solid
+ *
+ * Phase 2 (a picture, step_bg_type "image"; Free Plus like the gradients):
+ *   step_bg_image    http(s) URL of a .jpg/.jpeg/.png/.gif/.webp/.avif (the "large" size from the media library)
+ *   step_bg_image_m  the same picture in a smaller size for phones (optional)
+ *   step_bg_size     cover | contain      step_bg_focal  "X Y" (0..100 each; the part that stays in view)
+ *   step_bg_overlay  #rrggbb (a colour over the picture, so text stays readable)
+ *   step_bg_overlay_op 0..100 (default 40)  step_bg_fixed '' | 1 (the picture stays while scrolling; never on phones)
+ * The text contrast of a picture is measured on the overlay over black and over white (the worst cases).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 	/** Every key this feature stores; sanitize_obj_msg_efb() routes these to efb_step_bg_sanitize_key_efb(). */
 	function efb_step_bg_keys_efb() {
-		return array( 'step_bg_type', 'step_bg_color', 'step_bg_stops', 'step_bg_angle', 'step_bg_pos', 'step_bg_opacity', 'step_bg_text', 'mobile_step_bg' );
+		return array( 'step_bg_type', 'step_bg_color', 'step_bg_stops', 'step_bg_angle', 'step_bg_pos', 'step_bg_opacity', 'step_bg_text', 'mobile_step_bg', 'step_bg_image', 'step_bg_image_m', 'step_bg_size', 'step_bg_focal', 'step_bg_overlay', 'step_bg_overlay_op', 'step_bg_fixed' );
 	}
 
 	/** '#rgb' / '#rrggbb' (any case) to '#rrggbb'; anything else ''. */
@@ -51,6 +59,36 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 		if ( $n < $min ) $n = $min;
 		if ( $n > $max ) $n = $max;
 		return (string) $n;
+	}
+
+	/**
+	 * A picture URL that is safe inside url("…") of a style sheet, or ''. http(s) only, a picture file name, and none of
+	 * the characters that could end the string or the rule (quotes, brackets, back slash, spaces, <, >, #).
+	 */
+	function efb_step_bg_url_efb( $v ) {
+		if ( ! is_string( $v ) ) return '';
+		$v = trim( $v );
+		if ( $v === '' || strlen( $v ) > 2048 ) return '';
+		return preg_match( '~^https?://[a-z0-9.-]+(?::\d{1,5})?/[A-Za-z0-9\-._\~/%!$&*+,;=:@]*\.(?:jpe?g|png|gif|webp|avif)(?:\?[A-Za-z0-9\-._\~/%!$&*+,;=:@]*)?$~i', $v ) ? $v : '';
+	}
+
+	/** "X Y" with two whole numbers 0..100 (the focal point in percent), or ''. */
+	function efb_step_bg_focal_efb( $v ) {
+		if ( ! is_string( $v ) || ! preg_match( '/^\s*(\d{1,3}(?:\.\d+)?)\s+(\d{1,3}(?:\.\d+)?)\s*$/', $v, $m ) ) return '';
+		return efb_step_bg_int_efb( $m[1], 0, 100 ) . ' ' . efb_step_bg_int_efb( $m[2], 0, 100 );
+	}
+
+	/**
+	 * The save path's extra rule for a picture URL (not in the shared vectors: it needs the site address): a picture
+	 * from this site's media library is kept; one pasted from another site must use https.
+	 */
+	function efb_step_bg_url_site_efb( $v ) {
+		$v = efb_step_bg_url_efb( $v );
+		if ( $v === '' ) return '';
+		$host = strtolower( (string) parse_url( $v, PHP_URL_HOST ) );
+		$home = function_exists( 'home_url' ) ? strtolower( (string) parse_url( home_url(), PHP_URL_HOST ) ) : '';
+		if ( $home !== '' && $host === $home ) return $v;
+		return stripos( $v, 'https://' ) === 0 ? $v : '';
 	}
 
 	/** step_bg_stops to a list of [hex, pos]; fewer than two valid stops gives an empty list. */
@@ -85,7 +123,7 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 	function efb_step_bg_sanitize_key_efb( $k, $v ) {
 		switch ( $k ) {
 			case 'step_bg_type':
-				return is_string( $v ) && in_array( $v, array( 'none', 'solid', 'linear', 'radial' ), true ) ? $v : '';
+				return is_string( $v ) && in_array( $v, array( 'none', 'solid', 'linear', 'radial', 'image' ), true ) ? $v : '';
 			case 'step_bg_color':
 				return efb_step_bg_hex_efb( $v );
 			case 'step_bg_stops':
@@ -101,6 +139,19 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 				return efb_step_bg_hex_efb( $v );
 			case 'mobile_step_bg':
 				return is_string( $v ) && in_array( $v, array( 'none', 'solid' ), true ) ? $v : '';
+			case 'step_bg_image':
+			case 'step_bg_image_m':
+				return efb_step_bg_url_efb( $v );
+			case 'step_bg_size':
+				return is_string( $v ) && in_array( $v, array( 'cover', 'contain' ), true ) ? $v : '';
+			case 'step_bg_focal':
+				return efb_step_bg_focal_efb( $v );
+			case 'step_bg_overlay':
+				return efb_step_bg_hex_efb( $v );
+			case 'step_bg_overlay_op':
+				return efb_step_bg_int_efb( $v, 0, 100 );
+			case 'step_bg_fixed':
+				return $v === '1' || $v === 1 || $v === true ? '1' : '';
 		}
 		return '';
 	}
@@ -133,7 +184,29 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 		if ( $type === 'none' ) return null;
 		$op = efb_step_bg_sanitize_key_efb( 'step_bg_opacity', efb_step_bg_get_efb( $src, 'step_bg_opacity' ) );
 		$op = $op === '' ? 100 : (int) $op;
-		if ( $type === 'solid' ) {
+		$img = null;
+		if ( $type === 'image' ) {
+			$url = efb_step_bg_url_efb( efb_step_bg_get_efb( $src, 'step_bg_image' ) );
+			if ( $url === '' ) return null;
+			$ov = efb_step_bg_hex_efb( efb_step_bg_get_efb( $src, 'step_bg_overlay' ) );
+			$ovop = efb_step_bg_sanitize_key_efb( 'step_bg_overlay_op', efb_step_bg_get_efb( $src, 'step_bg_overlay_op' ) );
+			$op = $ovop === '' ? 40 : (int) $ovop;
+			$stops = array( array( $ov === '' ? '#000000' : $ov, 0 ) );
+			// Without the plan (Free Plus): only the overlay colour, as a plain colour.
+			$image_ok = isset( $opts['image'] ) ? ! empty( $opts['image'] ) : $gradient;
+			$kind = $image_ok ? 'image' : 'solid';
+			if ( $image_ok ) {
+				$size = efb_step_bg_sanitize_key_efb( 'step_bg_size', efb_step_bg_get_efb( $src, 'step_bg_size' ) );
+				$focal = efb_step_bg_focal_efb( efb_step_bg_get_efb( $src, 'step_bg_focal' ) );
+				$img = array(
+					'url'   => $url,
+					'url_m' => efb_step_bg_url_efb( efb_step_bg_get_efb( $src, 'step_bg_image_m' ) ),
+					'size'  => $size === '' ? 'cover' : $size,
+					'focal' => $focal === '' ? '50% 50%' : str_replace( ' ', '% ', $focal ) . '%',
+					'fixed' => efb_step_bg_sanitize_key_efb( 'step_bg_fixed', efb_step_bg_get_efb( $src, 'step_bg_fixed' ) ) === '1',
+				);
+			}
+		} elseif ( $type === 'solid' ) {
 			$c = efb_step_bg_hex_efb( efb_step_bg_get_efb( $src, 'step_bg_color' ) );
 			if ( $c === '' ) return null;
 			$stops = array( array( $c, 0 ) );
@@ -149,6 +222,7 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 		$mob = $mobile_ok ? efb_step_bg_sanitize_key_efb( 'mobile_step_bg', efb_step_bg_get_efb( $src, 'mobile_step_bg' ) ) : '';
 		if ( $mob === 'solid' && $kind === 'solid' ) $mob = '';
 		return array(
+			'image'   => $img,
 			'kind'    => $kind,
 			'stops'   => $stops,
 			'angle'   => $angle === '' ? 135 : (int) $angle,
@@ -203,6 +277,14 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 
 	/** Background samples of a resolved background: the stops and 8 points inside every segment. */
 	function efb_step_bg_samples_efb( $r ) {
+		if ( $r['kind'] === 'image' ) {
+			// The picture is unknown: the overlay over black and over white are the worst cases.
+			$a = $r['opacity'] / 100;
+			$h = $r['stops'][0][0];
+			$black = array();
+			foreach ( array( 1, 3, 5 ) as $i ) $black[] = $a * hexdec( substr( $h, $i, 2 ) );
+			return array( $black, efb_step_bg_rgb_efb( $h, $r['opacity'] ) );
+		}
 		$rgbs = array();
 		foreach ( $r['stops'] as $s ) $rgbs[] = efb_step_bg_rgb_efb( $s[0], $r['opacity'] );
 		if ( count( $rgbs ) < 2 ) return $rgbs;
@@ -292,7 +374,15 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 			list( $s, $r ) = $p;
 			$base = efb_step_bg_color_css_efb( $r['stops'][0][0], $r['opacity'] );
 			$grad = efb_step_bg_gradient_css_efb( $r );
-			$css .= $s . '::before{background-color:' . $base . ( $grad !== '' ? ';background-image:' . $grad : '' ) . '}';
+			if ( $r['kind'] === 'image' ) {
+				$im = $r['image'];
+				$layer = 'linear-gradient(' . $base . ',' . $base . ')';
+				$css .= $s . '::before{background-image:' . $layer . ',url("' . $im['url'] . '");background-size:auto,' . $im['size'] . ';background-position:center,' . $im['focal'] . ';background-repeat:no-repeat}';
+				if ( $im['fixed'] ) $css .= '@media (min-width:768px) and (hover:hover){' . $s . '::before{background-attachment:scroll,fixed}}';
+				if ( $im['url_m'] !== '' && $r['mobile'] === '' ) $mobile .= $s . '::before{background-image:' . $layer . ',url("' . $im['url_m'] . '")}';
+			} else {
+				$css .= $s . '::before{background-color:' . $base . ( $grad !== '' ? ';background-image:' . $grad : '' ) . '}';
+			}
 			$samples = efb_step_bg_samples_efb( $r );
 			$fg = efb_step_bg_text_color_efb( $r, $samples );
 			if ( $fg !== '' ) {
@@ -320,6 +410,7 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 	function efb_step_bg_form_css_efb( $rows, $form_id, $pro ) {
 		$opts = array(
 			'gradient' => (bool) $pro,
+			'image'    => (bool) $pro,
 			'mobile'   => function_exists( 'efb_plan_at_least_efb' ) ? (bool) efb_plan_at_least_efb( 'pro' ) : false,
 		);
 		return efb_step_bg_css_efb( $rows, 'fieldset.steps-efb[data-formid="' . intval( $form_id ) . '"]', $opts );

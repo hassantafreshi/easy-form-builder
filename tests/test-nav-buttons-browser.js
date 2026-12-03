@@ -1,7 +1,7 @@
 /**
  * F16 phase 2: Next, Previous and Send are <button type="button"> (were <a role="button" tabindex="0">). Real PHP
  * renderer + shipped scripts in Chromium, both ways (EFB_TEST_LEGACY_BTN=1: the "Theme compatibility" switch):
- *  - the markup: button type=button, no role / tabindex; the same ids, classes, data and onclick as the links;
+ *  - the markup: button type=button tabindex=0 (as the link, for themes that style [tabindex]), no role; the same ids, classes, data and onclick as the links;
  *  - a click, Enter and Space each move one step (never two: no double fire);
  *  - the "disabled" look sets aria-disabled and back; the button stays focusable (no native disabled);
  *  - a script's .click() still works (payment and access gates call it), as with the links;
@@ -29,10 +29,10 @@ const step = (page, fid) => page.evaluate((fid) => document.getElementById('body
   process.env.EFB_TEST_LEGACY_BTN = '1';
   const old = L.render({ 71: form(), 72: single() });
   const zn = zone(nu[71].html + nu[72].html), zo = zone(old[71].html + old[72].html);
-  check('new: every nav control is <button type="button">', zn.length === 3 && zn.every((t) => /^<button type="button" /.test(t)), zn);
-  check('new: no role or tabindex on the buttons', zn.every((t) => !/\srole=|\stabindex=/.test(t)));
+  check('new: every nav control is <button type="button" tabindex="0"> (tabindex: themes that style [tabindex] treat it as the link)', zn.length === 3 && zn.every((t) => /^<button type="button" tabindex="0" /.test(t)), zn);
+  check('new: no role on the buttons', zn.every((t) => !/\srole=/.test(t)));
   check('legacy switch: the old <a role="button" tabindex="0"> links', zo.length === 3 && zo.every((t) => /^<a role="button" tabindex="0" /.test(t)), zo);
-  const same = zn.map((t, i) => { const a = attrs(t), b = attrs(zo[i]); delete a.type; delete b.role; delete b.tabindex; return JSON.stringify(a) === JSON.stringify(b); });
+  const same = zn.map((t, i) => { const a = attrs(t), b = attrs(zo[i]); delete a.type; delete b.role; return JSON.stringify(a) === JSON.stringify(b); });
   check('same ids, classes, data-* and onclick both ways', same.every(Boolean), same);
 
   const browser = await L.launch();

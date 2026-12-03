@@ -2800,6 +2800,60 @@ class efbFunction {
 			"sbgMobileNone" => $state && isset($ac->text->sbgMobileNone) ? $ac->text->sbgMobileNone : esc_html__('No background','easy-form-builder'),
 			/* translators: F19: mobile background option: use only the first gradient colour */
 			"sbgMobileSolid" => $state && isset($ac->text->sbgMobileSolid) ? $ac->text->sbgMobileSolid : esc_html__('First color only','easy-form-builder'),
+			/* translators: F19 phase 2: note under a see-through step background */
+			"sbgDarkNote" => $state && isset($ac->text->sbgDarkNote) ? $ac->text->sbgDarkNote : esc_html__('On a theme with a dark page, a see-through background looks darker than here.','easy-form-builder'),
+			/* translators: F19 phase 2: one-click fix button; %s is the new overlay strength, e.g. 60% */
+			"sbgFixOverlay" => $state && isset($ac->text->sbgFixOverlay) ? $ac->text->sbgFixOverlay : esc_html__('Make the overlay stronger (%s)','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgFixOverlayDark" => $state && isset($ac->text->sbgFixOverlayDark) ? $ac->text->sbgFixOverlayDark : esc_html__('Use a dark overlay','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgFixSolid" => $state && isset($ac->text->sbgFixSolid) ? $ac->text->sbgFixSolid : esc_html__('Make it solid','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgFixText" => $state && isset($ac->text->sbgFixText) ? $ac->text->sbgFixText : esc_html__('Use readable text','easy-form-builder'),
+			/* translators: F19 phase 2: the part of a background picture that always stays in view */
+			"sbgFocal" => $state && isset($ac->text->sbgFocal) ? $ac->text->sbgFocal : esc_html__('Focus point','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgFocalHint" => $state && isset($ac->text->sbgFocalHint) ? $ac->text->sbgFocalHint : esc_html__('Click the part of the picture that must stay in view','easy-form-builder'),
+			/* translators: F19 phase 2: slider of the focus point, horizontal position */
+			"sbgFocalX" => $state && isset($ac->text->sbgFocalX) ? $ac->text->sbgFocalX : esc_html__('Across','easy-form-builder'),
+			/* translators: F19 phase 2: slider of the focus point, vertical position */
+			"sbgFocalY" => $state && isset($ac->text->sbgFocalY) ? $ac->text->sbgFocalY : esc_html__('Down','easy-form-builder'),
+			/* translators: F19 phase 2: step background mode button: a picture */
+			"sbgImage" => $state && isset($ac->text->sbgImage) ? $ac->text->sbgImage : esc_html__('Picture','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgBad" => $state && isset($ac->text->sbgImgBad) ? $ac->text->sbgImgBad : esc_html__('This file cannot be used as a background. Choose a .jpg, .png, .gif, .webp or .avif picture.','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgBadUrl" => $state && isset($ac->text->sbgImgBadUrl) ? $ac->text->sbgImgBadUrl : esc_html__('This address cannot be used: it must be a .jpg, .png, .gif, .webp or .avif file, and from another site it must start with https://.','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgChange" => $state && isset($ac->text->sbgImgChange) ? $ac->text->sbgImgChange : esc_html__('Change picture','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgChoose" => $state && isset($ac->text->sbgImgChoose) ? $ac->text->sbgImgChoose : esc_html__('Choose a picture','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgContain" => $state && isset($ac->text->sbgImgContain) ? $ac->text->sbgImgContain : esc_html__('Show the whole picture','easy-form-builder'),
+			/* translators: F19 phase 2: warning; %s is a contrast ratio such as 2.5 */
+			"sbgImgContrastLow" => $state && isset($ac->text->sbgImgContrastLow) ? $ac->text->sbgImgContrastLow : esc_html__('Text may be hard to read on some parts of the picture (contrast %s:1, at least 4.5:1 is needed).','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgCover" => $state && isset($ac->text->sbgImgCover) ? $ac->text->sbgImgCover : esc_html__('Fill the step (may crop)','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgFixed" => $state && isset($ac->text->sbgImgFixed) ? $ac->text->sbgImgFixed : esc_html__('Keep the picture still while scrolling (computers only)','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgPaste" => $state && isset($ac->text->sbgImgPaste) ? $ac->text->sbgImgPaste : esc_html__('Or paste a picture address','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgPasteHelp" => $state && isset($ac->text->sbgImgPasteHelp) ? $ac->text->sbgImgPasteHelp : esc_html__('A .jpg, .png, .gif, .webp or .avif file. From another site it must start with https://.','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgRemove" => $state && isset($ac->text->sbgImgRemove) ? $ac->text->sbgImgRemove : esc_html__('Remove','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgSize" => $state && isset($ac->text->sbgImgSize) ? $ac->text->sbgImgSize : esc_html__('Picture size','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgImgUse" => $state && isset($ac->text->sbgImgUse) ? $ac->text->sbgImgUse : esc_html__('Use this picture','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgMobileOverlay" => $state && isset($ac->text->sbgMobileOverlay) ? $ac->text->sbgMobileOverlay : esc_html__('Overlay color only','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgOverlay" => $state && isset($ac->text->sbgOverlay) ? $ac->text->sbgOverlay : esc_html__('Overlay color','easy-form-builder'),
+			/* translators: F19 phase 2: step background picture, builder panel */
+			"sbgOverlayOp" => $state && isset($ac->text->sbgOverlayOp) ? $ac->text->sbgOverlayOp : esc_html__('Overlay strength','easy-form-builder'),
+			/* translators: F19 phase 2: plan name of the picture step backgrounds feature (upgrade prompt) */
+			"upgFtrStepBgImage" => $state && isset($ac->text->upgFtrStepBgImage) ? $ac->text->upgFtrStepBgImage : esc_html__('Picture step backgrounds','easy-form-builder'),
 			/* translators: F13: title of the settings tab and of the form-settings section about personal data */
 			"prvTitle" => $state && isset($ac->text->prvTitle) ? $ac->text->prvTitle : esc_html__('Privacy','easy-form-builder'),
 			/* translators: F13: setting: whether the visitor's IP address and browser are stored with each entry */
@@ -7769,7 +7823,18 @@ class efbFunction {
 					case 'step_bg_opacity':
 					case 'step_bg_text':
 					case 'mobile_step_bg':
+					// F19 phase 2: a picture (step_bg_type "image").
+					case 'step_bg_size':
+					case 'step_bg_focal':
+					case 'step_bg_overlay':
+					case 'step_bg_overlay_op':
+					case 'step_bg_fixed':
 						$valp[$key][$k] = function_exists('efb_step_bg_sanitize_key_efb') ? efb_step_bg_sanitize_key_efb($k, $v) : '';
+					break;
+					// A picture from this site's media library, or a pasted https address of a picture file.
+					case 'step_bg_image':
+					case 'step_bg_image_m':
+						$valp[$key][$k] = function_exists('efb_step_bg_url_site_efb') ? efb_step_bg_url_site_efb($v) : '';
 					break;
 					// F11 form gate, save and resume, custom CSS (row 0 only): allow-lists, numbers in range,
 					// local date-times, existing role slugs, base64 CSS cleaned by Form_Css. '' = not set.
