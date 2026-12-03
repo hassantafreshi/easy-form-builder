@@ -81,11 +81,115 @@
 
    /* ---- live summary -------------------------------------------------- */
 
+   /* ---- phase 2: discount, tax and fee lines; the discount code box; the choice of gateway ---- */
+
+   /** The summary's lines after the items (§25.1): subtotal, discount, tax, fee; an included tax as a note. */
+   function adjLines(el, q) {
+      var ul = el.querySelector('[data-pf-adj]');
+      if (!ul) return;
+      ul.innerHTML = '';
+      var add = function (label, minor, neg, note) {
+         var li = document.createElement('li');
+         li.className = 'efb efb-pf-line' + (note ? ' efb-pf-line-note' : '');
+         var a = document.createElement('span'); a.textContent = label;
+         var b = document.createElement('bdi'); b.textContent = (neg ? '\u2212' : '') + fmt(el, minor, q.currency);
+         li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+      };
+      if (q.ok && (q.discount_minor || q.tax_minor || q.fee_minor || q.tax_inclusive_minor)) {
+         var taxName = (q.tax_label || T('tax')) + (q.tax_rate ? ' ' + q.tax_rate + '%' : '');
+         add(T('subtotal'), q.subtotal_minor);
+         if (q.discount_minor) add(T('discount').replace('%s', q.coupon ? q.coupon.code : ''), q.discount_minor, true);
+         if (q.tax_minor) add(taxName, q.tax_minor);
+         if (q.fee_minor) add(q.fee_label || T('fee'), q.fee_minor);
+         if (q.tax_inclusive_minor) add(T('taxIncl').replace('%s', taxName), q.tax_inclusive_minor, false, true);
+      }
+      ul.hidden = !ul.children.length;
+   }
+
+   function couponMsg(el, m, kind) {
+      var n = el.querySelector('[data-pf-coupon-msg]');
+      if (!n) return;
+      n.textContent = m || '';
+      n.className = 'efb efb-pf-coupon-msg' + (kind ? ' efb-pf-status-' + kind : '');
+      var inp = el.querySelector('[data-pf-coupon]');
+      if (inp) { if (kind === 'error') inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); }
+   }
+
+   function couponSetup(el) {
+      var box = el.querySelector('[data-pf-el="coupon"]');
+      if (!box) return;
+      var inp = box.querySelector('[data-pf-coupon]'), apply = box.querySelector('[data-pf-coupon-apply]'), rem = box.querySelector('[data-pf-coupon-remove]');
+      var state = function (on) { apply.hidden = on; rem.hidden = !on; inp.readOnly = on; };
+      var go = async function () {
+         var code = C().latinDigits(String(inp.value || '')).trim().toUpperCase();
+         if (!code) { couponMsg(el, T('cpnEmpty'), 'error'); inp.focus(); return; }
+         apply.setAttribute('aria-busy', 'true'); apply.disabled = true;
+         couponMsg(el, T('cpnChecking'), '');
+         var d;
+         try { d = await post('coupon', { form_id: Number(el.getAttribute('data-formid')), code: code }, undefined, el.getAttribute('data-formid')); } catch (e) { d = { ok: false, m: (e && e.message) || T('network') }; }
+         apply.removeAttribute('aria-busy'); apply.disabled = false;
+         if (!d || !d.ok || !d.coupon) { el._coupon = null; couponMsg(el, (d && d.m) || T('noScript'), 'error'); refresh(el); return; }
+         el._coupon = d.coupon;
+         inp.value = d.coupon.code;
+         var q = refresh(el);
+         if (q && q.couponOff) { el._coupon = null; refresh(el); return; }
+         var what = d.coupon.kind === 'fixed' ? fmt(el, d.coupon.amount_minor, q.currency) : String(Number(d.coupon.pct) / 100) + '%';
+         el._cpnText = T('cpnApplied').replace('%1$s', d.coupon.code).replace('%2$s', what);
+         couponMsg(el, el._cpnText, 'ok');
+         state(true);
+         rem.focus();
+      };
+      apply.addEventListener('click', go);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } });
+      rem.addEventListener('click', function () {
+         el._coupon = null; el._cpnText = '';
+         inp.value = '';
+         state(false);
+         couponMsg(el, T('cpnRemoved'), '');
+         refresh(el);
+         inp.focus();
+      });
+   }
+
+   /** §25.4: the chosen gateway's field is shown, the others hidden (and never the one that sends). */
+   function chooserSetup(fs) {
+      if (fs._efbPay) return;
+      fs._efbPay = true;
+      var fid = fs.getAttribute('data-formid');
+      var pick = function () {
+         var on = fs.querySelector('[data-pf-gw-choice]:checked');
+         var id = on ? on.value : '';
+         document.querySelectorAll('[data-pf-gwbox][data-formid="' + fid + '"]').forEach(function (b) {
+            b.hidden = b.getAttribute('data-pf-gwbox') !== id;
+            var el = b.querySelector('.efb-pf');
+            if (el && !b.hidden) { PENDING[fid] = null; markRequired(el); refresh(el); }
+         });
+      };
+      fs.addEventListener('change', pick);
+      pick();
+   }
+
+   /** The gateway field that pays for this form: the visitor's choice, else the only one. */
+   function current(fid) {
+      return document.querySelector('[data-pf-gwbox][data-formid="' + fid + '"]:not([hidden]) .efb-pf[data-formid="' + fid + '"]') || document.querySelector('.efb-pf[data-formid="' + fid + '"]');
+   }
+
    function refresh(el) {
       var s = structure(el.getAttribute('data-formid'));
       if (!s || !C()) return null;
       var g = gw(el);
-      var q = C().quote(s, sendRows(el.getAttribute('data-formid')), { field_id: el.getAttribute('data-pf'), exponents: g.exponents, supports: { min_minor: g.min_minor || {}, max_minor: g.max_minor || {}, currencies: g.currencies || [] } });
+      var qctx = { field_id: el.getAttribute('data-pf'), exponents: g.exponents, supports: { min_minor: g.min_minor || {}, max_minor: g.max_minor || {}, currencies: g.currencies || [] }, coupon: el._coupon || null };
+      var q = C().quote(s, sendRows(el.getAttribute('data-formid')), qctx);
+      // §25.2: a code that no longer fits the order (its minimum, or it covers everything) is shown, not applied.
+      if (!q.ok && el._coupon && /^coupon_/.test(q.error)) {
+         couponMsg(el, q.error === 'coupon_min_total' ? T('cpnMin').replace('%s', fmt(el, q.limit_minor, q.currency)) : T('cpnAll'), 'error');
+         qctx.coupon = null;
+         q = C().quote(s, sendRows(el.getAttribute('data-formid')), qctx);
+         q.couponOff = true;
+      } else if (el._coupon && el._cpnOff) {
+         couponMsg(el, el._cpnText || '', 'ok');
+      }
+      el._cpnOff = !!q.couponOff;
       el._q = q;
       var cur = q.currency || String((s[0] && s[0].currency) || '').toUpperCase();
       // QA3-001: back on a fresh page, the stored payment's amount.
@@ -102,6 +206,7 @@
             li.appendChild(a); li.appendChild(b); ul.appendChild(li);
          });
       }
+      adjLines(el, q);
       el.querySelectorAll('[data-pf-preset]').forEach(function (b) {
          var m = C().fromDecimal(b.getAttribute('data-pf-preset'), cur, g.exponents);
          var bdi = b.querySelector('bdi');
@@ -191,6 +296,7 @@
       if (sel) { el._method = sel.value; sel.addEventListener('change', function () { el._method = sel.value; markRequired(el); }); }
       var payBtn = el.querySelector('[data-pf-pay]');
       if (payBtn) payBtn.addEventListener('click', function () { pay(el); });
+      couponSetup(el);
       markRequired(el);
       refresh(el);
    }
@@ -409,7 +515,7 @@
    }
 
    async function submit(data, fid) {
-      var el = PENDING[fid] || document.querySelector('.efb-pf[data-formid="' + fid + '"]');
+      var el = PENDING[fid] || current(fid);
       if (!el) return false;
       if (!el._attempt) el._attempt = uuid();
       el._sid = data.sid;
@@ -420,6 +526,7 @@
             attempt_key: el._attempt,
             method: el._method || '',
             expected_minor: q && q.ok ? q.total_minor : null,
+            coupon_code: el._coupon && !(q && q.couponOff) ? el._coupon.code : '',
             page_url: location.href.split('#')[0],
             locale: V.locale || ''
          }
@@ -543,6 +650,20 @@
          }
          var msg = document.querySelector('#body_efb_' + fid + ' .efb-pf-status') || null;
          if (msg) msg.textContent = st.message || T('success');
+         // §25.3: the printable receipt (a signed link from the server; opened in a new tab).
+         if (st.receipt && /^https?:\/\//.test(st.receipt)) {
+            var fin2 = body ? (body.querySelector('.efb-pf-receipt-wrap') || null) : null;
+            var host = msg || (body ? body.querySelector('[id^="efb-final-step"], .efb-final-step') : null) || body;
+            if (host && !fin2) {
+               var p = document.createElement('p');
+               p.className = 'efb efb-pf-receipt-wrap';
+               var a = document.createElement('a');
+               a.className = 'efb efb-pf-receipt'; a.href = st.receipt; a.target = '_blank'; a.rel = 'noopener noreferrer';
+               a.textContent = T('receipt');
+               p.appendChild(a);
+               (msg && msg.parentNode ? msg.parentNode : host).appendChild(p);
+            }
+         }
          var live = document.getElementById('efb-pf-live-' + fid);
          if (live) live.textContent = st.message || T('success');
       }
@@ -646,7 +767,10 @@
       try { st = await getStatus(uid, sig); } catch (e) { return; }
       if (!st || !st.form_id) return;
       var fid = String(st.form_id);
-      var el = document.querySelector('.efb-pf[data-formid="' + fid + '"]');
+      // §25.4: back from the provider of the gateway the visitor chose.
+      var radio = st.field_id ? document.querySelector('[data-pf-choose][data-formid="' + fid + '"] [data-pf-gw-choice][value="' + String(st.field_id).replace(/[^A-Za-z0-9_-]/g, '') + '"]') : null;
+      if (radio && !radio.checked) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+      var el = current(fid);
       if (el) {
          var banner = el.querySelector('[data-pf-el="test"]');
          if (banner) banner.hidden = !st.test_mode;
@@ -671,6 +795,7 @@
 
    function init() {
       document.querySelectorAll('.efb-pf[data-pf][data-formid]').forEach(setup);
+      document.querySelectorAll('[data-pf-choose]').forEach(chooserSetup);
       returned();
    }
 
@@ -685,6 +810,8 @@
       version: 1,
       isGateway: function (slug) { return !!(V.gateways && Object.prototype.hasOwnProperty.call(V.gateways, slug)); },
       submit: submit,
+      /** The phase-2 parts of a payments/quote request (F10 review page): the chosen gateway field and the code. */
+      extras: function (fid) { var el = current(fid); return el ? { field_id: el.getAttribute('data-pf'), coupon_code: el._coupon && !el._cpnOff ? el._coupon.code : '' } : {}; },
       refresh: function (fid) { document.querySelectorAll('.efb-pf[data-formid="' + fid + '"]').forEach(refresh); },
       /** A gateway add-on's browser adapter: EFBPay.registerAdapter('<slug>', {prepare(ctx){…}, mount(ctx){…}}).
           prepare(ctx) (optional) runs before payments/create and resolves to {token, data}, null or false. */
@@ -698,5 +825,5 @@
    else setTimeout(init, 0);
    // Forms drawn later (popups, page builders): set up when they appear.
    var tries = 0;
-   var again = setInterval(function () { tries++; document.querySelectorAll('.efb-pf[data-pf][data-formid]').forEach(setup); if (tries > 20) clearInterval(again); }, 500);
+   var again = setInterval(function () { tries++; document.querySelectorAll('.efb-pf[data-pf][data-formid]').forEach(setup); document.querySelectorAll('[data-pf-choose]').forEach(chooserSetup); if (tries > 20) clearInterval(again); }, 500);
 })(typeof window !== 'undefined' ? window : null);

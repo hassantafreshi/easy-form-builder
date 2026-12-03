@@ -73,7 +73,7 @@
 	transition: background-color .15s ease;
 }
 .efb-pf button.efb-pf-btn:hover { background: var(--efb-pf-btn-bg-h); color: var(--efb-pf-btn-fg-h); }
-.efb-pf-btn:focus-visible, .efb-pf-chip:focus-visible, .efb-pf-method:focus-visible, .efb-pf-other-in:focus-visible, .efb-pf-method-select:focus-visible {
+.efb-pf-btn:focus-visible, .efb-pf-chip:focus-visible, .efb-pf-method:focus-visible, .efb-pf-other-in:focus-visible, .efb-pf-method-select:focus-visible, .efb-pf-coupon-in:focus-visible, .efb-pf-coupon-btn:focus-visible {
 	outline: 3px solid var(--efb-pf-accent); outline-offset: 2px;
 }
 .efb-pf button.efb-pf-btn[disabled] { opacity: .65; cursor: progress; }
@@ -104,10 +104,36 @@
 /* A form with steps: on the step that holds the field, the last step's "Submit" (#next_efb) is the Pay button's job too. */
 .efb-pf-form.efb-pf-on-step #next_efb { display: none !important; }
 .efb-pf-done #btn_send_efb, .efb-pf-done #next_efb, .efb-pf-done #prev_efb { display: none !important; }
+/* Phase 2: the discount code box, the summary's discount / tax / fee lines, the choice of gateway. */
+.efb-pf ul.efb-pf-adj[hidden] { display: none; }
+.efb-pf .efb-pf-adj .efb-pf-line { font-size: .95rem; }
+.efb-pf .efb-pf-adj .efb-pf-line-note { color: #495057; font-size: .875rem; }
+.efb-pf-coupon-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.efb-pf input.efb-pf-coupon-in { flex: 1 1 10rem; min-width: 0; min-height: 44px; padding: .3rem .6rem; color: #212529; background: #fff; border: 1px solid var(--efb-pf-card-border); border-radius: .5rem; text-transform: uppercase; }
+.efb-pf input.efb-pf-coupon-in[aria-invalid="true"] { border-color: #b02a37; }
+.efb-pf button.efb-pf-coupon-btn { min-height: 44px; min-width: 44px; padding: .4rem .9rem; border: 1px solid var(--efb-pf-accent); border-radius: .5rem; background: #fff; color: var(--efb-pf-accent); font: inherit; font-weight: 600; cursor: pointer; }
+.efb-pf button.efb-pf-coupon-btn[hidden] { display: none; }
+.efb-pf-coupon-msg { font-size: .9rem; margin-block-start: .3rem; unicode-bidi: plaintext; }
+.efb-pf-coupon-msg:empty { display: none; }
+.efb-pf-coupon-msg.efb-pf-status-error { color: #b02a37; }
+.efb-pf-coupon-msg.efb-pf-status-ok { color: #146c43; }
+fieldset.efb-pf-choose { border: 0; padding: 0; margin: .5rem 0 0; min-width: 0; }
+.efb-pf-choose legend { float: none; width: auto; padding: 0; }
+.efb-pf-choose-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .5rem; }
+label.efb-pf-gw { display: flex; align-items: center; gap: .6rem; min-height: 44px; margin: 0; padding: .55rem .8rem; border: 1px solid var(--efb-pf-card-border, #dee2e6); border-radius: .6rem; background: #fff; color: #212529; cursor: pointer; text-align: start; }
+label.efb-pf-gw:has(input:checked) { border-color: var(--efb-pf-accent, #202a8d); box-shadow: inset 0 0 0 1px var(--efb-pf-accent, #202a8d); font-weight: 600; }
+label.efb-pf-gw:has(input:focus-visible) { outline: 3px solid var(--efb-pf-accent, #202a8d); outline-offset: 2px; }
+.efb-pf-gw input.efb-pf-gw-in { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--efb-pf-accent, #202a8d); }
+.efb-pf-gw-name { flex: 1 1 auto; overflow-wrap: anywhere; }
+.efb-pf-gw-logos { display: inline-flex; gap: .3rem; flex: 0 0 auto; }
+.efb-pf-gw-logo { height: 20px; width: auto; max-width: 3.5rem; object-fit: contain; }
+.efb-pf-gwbox[hidden] { display: none !important; }
+.efb-pf-receipt { display: inline-block; margin-block-start: .4rem; }
 @media (max-width: 767.98px) {
 	.efb-pf { padding: .8rem; }
+	.efb-pf-choose-list { grid-template-columns: 1fr; }
 }
 @media (forced-colors: active) {
-	.efb-pf, .efb-pf-btn, .efb-pf-chip, .efb-pf-method { border: 1px solid CanvasText; background: Canvas; color: CanvasText; forced-color-adjust: auto; }
+	.efb-pf, .efb-pf-btn, .efb-pf-chip, .efb-pf-method, .efb-pf-gw, .efb-pf-coupon-btn { border: 1px solid CanvasText; background: Canvas; color: CanvasText; forced-color-adjust: auto; }
 	.efb-pf-chip[aria-checked="true"], .efb-pf-method[aria-checked="true"] { outline: 2px solid Highlight; }
 }

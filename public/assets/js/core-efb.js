@@ -1432,7 +1432,7 @@ async function efb_review_quote_efb(form_id, field_id) {
     const vj = fun_sid_efb(form_id);
     let rows = sendBack_emsFormBuilder_pub.filter((x) => x && Number(x.form_id) === Number(form_id) && x.id_ !== 'captcha_v2');
     rows = efb_repeater_wire_rows_efb(rows, form_id);
-    const data = { value: JSON.stringify(rows), name: vj.formName, id: form_id, valid: '', type: vj.type, url: location.href.split('?')[0], query: efb_page_query_efb(), sid: vj.sid, page_id: ajax_object_efm.page_id, pay: { field_id: String(field_id || '') } };
+    const data = { value: JSON.stringify(rows), name: vj.formName, id: form_id, valid: '', type: vj.type, url: location.href.split('?')[0], query: efb_page_query_efb(), sid: vj.sid, page_id: ajax_object_efm.page_id, pay: Object.assign({ field_id: String(field_id || '') }, window.EFBPay && typeof window.EFBPay.extras === 'function' ? window.EFBPay.extras(form_id) : {}) };
     efb_rules_add_confirms_efb(data, form_id);
     if (window.EFBVerify && typeof window.EFBVerify.addToRequest === 'function') window.EFBVerify.addToRequest(data, form_id);
     efb_spam_add_to_request_efb(data, form_id); // F12

@@ -77,6 +77,23 @@ class Frontend {
 			'network' => __( 'We could not reach the site. Check your internet connection and try again. You have not been charged.', 'easy-form-builder' ),
 			'returnedCancel' => __( 'You left the payment page before paying. You have not been charged. You can try again.', 'easy-form-builder' ),
 			'rateLimited' => __( 'Too many payment attempts. Please wait a minute and try again.', 'easy-form-builder' ),
+			// Phase 2: the discount code box, the summary's extra lines and the receipt link.
+			'cpnEmpty'   => __( 'Please enter a discount code.', 'easy-form-builder' ),
+			'cpnChecking' => __( 'Checking the code…', 'easy-form-builder' ),
+			/* translators: %1$s: the discount code, %2$s: what it gives, e.g. 10% or €5.00 */
+			'cpnApplied' => __( 'Code %1$s applied: %2$s off.', 'easy-form-builder' ),
+			'cpnRemoved' => __( 'The code was removed.', 'easy-form-builder' ),
+			'subtotal'   => __( 'Subtotal', 'easy-form-builder' ),
+			/* translators: %s: the discount code, e.g. SPRING10 */
+			'discount'   => __( 'Discount (%s)', 'easy-form-builder' ),
+			'tax'        => __( 'Tax', 'easy-form-builder' ),
+			'fee'        => __( 'Fee', 'easy-form-builder' ),
+			/* translators: %s: the tax name with its rate, e.g. VAT 9% */
+			'taxIncl'    => __( 'Includes %s', 'easy-form-builder' ),
+			'receipt'    => __( 'View and print the receipt', 'easy-form-builder' ),
+			/* translators: %s: the minimum amount with its currency, e.g. $50.00 */
+			'cpnMin'     => __( 'This code needs an order of at least %s.', 'easy-form-builder' ),
+			'cpnAll'     => __( 'This code covers the whole amount, which cannot be paid online. Please contact the site owner.', 'easy-form-builder' ),
 		);
 	}
 
@@ -111,16 +128,65 @@ class Frontend {
 			$ready = array( 'has_payment' => true, 'ready' => $ok, 'issues' => array() );
 			if ( ! $ok ) $ready['issues'][] = array( 'code' => 'pay_not_configured', 'level' => 'error', 'field_id' => $id, 'gateway' => $type, 'm' => self::builder_labels()['notConfigured'], 'fix' => Readiness::fix_of( array( 'code' => 'pay_not_configured' ) ) );
 		}
+		// §25.4: a gateway the visitor cannot choose in a several-gateway form is left out (the others take the payment).
+		$choice = isset( $ready['gateways'] ) && count( self::gateway_rows( $rows ) ) > 1 ? $ready['gateways'] : array();
+		if ( $info && $ready['ready'] && $choice && ! in_array( $id, $choice, true ) ) return '';
 		if ( ! $info || ! $ready['ready'] ) return Readiness::public_notice( $ready, $id, $form_id );
 		$r = Field::resolve( $row, $form0, array( 'methods' => $info['methods'], 'logos' => $info['logos'], 'mobile' => self::mobile_ok(), 'defaults' => $info['defaults']['pf'] ) );
 		$t = Field::texts( $row, self::locale(), self::default_texts( $info['label'], $info['defaults']['texts'] ) );
-		return Field::html( $r, $t, array(
+		$f0 = json_decode( (string) wp_json_encode( $form0 ), true );
+		$f0 = is_array( $f0 ) ? $f0 : array();
+		$coupon = class_exists( __NAMESPACE__ . '\\Coupons' ) && Coupons::enabled( $f0 );
+		$adj = $coupon || Field::sanitize_key( 'pay_tax_rate', isset( $f0['pay_tax_rate'] ) ? $f0['pay_tax_rate'] : '' ) !== ''
+			|| Field::sanitize_key( 'pay_fee_fixed', isset( $f0['pay_fee_fixed'] ) ? $f0['pay_fee_fixed'] : '' ) !== ''
+			|| Field::sanitize_key( 'pay_fee_pct', isset( $f0['pay_fee_pct'] ) ? $f0['pay_fee_pct'] : '' ) !== '';
+		$html = Field::html( $r, $t, array(
 			'id'      => $id,
 			'gateway' => $type,
 			'form_id' => (string) $form_id,
 			'label'   => (string) Field::get( $row, 'name' ),
 			'test'    => $info['mode'] !== 'live',
+			'adj'     => $adj,
+			'coupon'  => $coupon ? self::coupon_texts() : null,
 		) );
+		if ( count( $choice ) < 2 ) return $html;
+		$first = $choice[0] === $id;
+		return ( $first ? self::chooser( $rows, $choice, $form_id, $form0 ) : '' )
+			. '<div class="efb efb-pf-gwbox" data-pf-gwbox="' . esc_attr( $id ) . '" data-formid="' . esc_attr( (string) $form_id ) . '"' . ( $first ? '' : ' hidden' ) . '>' . $html . '</div>';
+	}
+
+	/** The discount code box's texts (Field::coupon_html()). */
+	public static function coupon_texts() {
+		return array(
+			'label'  => __( 'Discount code', 'easy-form-builder' ),
+			'apply'  => __( 'Apply', 'easy-form-builder' ),
+			'remove' => __( 'Remove', 'easy-form-builder' ),
+		);
+	}
+
+	/**
+	 * §25.4: the visitor's choice of gateway (radio cards with the gateway's name and marks), at the first gateway
+	 * field the visitor can choose. Native radios: arrow keys move, the label is the whole card (44 px and more).
+	 */
+	public static function chooser( $rows, array $choice, $form_id, $form0 ) {
+		$cur = (string) Field::get( $form0, 'currency' );
+		$name = 'efb_pf_gw_' . (int) $form_id;
+		$h = '<fieldset class="efb efb-pf-choose" data-pf-choose data-formid="' . esc_attr( (string) $form_id ) . '"><legend class="efb efb-pf-sum-title">' . esc_html__( 'Choose how to pay', 'easy-form-builder' ) . '</legend><div class="efb efb-pf-choose-list">';
+		$n = 0;
+		foreach ( self::gateway_rows( $rows ) as $r ) {
+			$fid = (string) Field::get( $r, 'id_' );
+			if ( ! in_array( $fid, $choice, true ) ) continue;
+			$info = Registry::public_info( (string) Field::get( $r, 'type' ), array( 'currency' => $cur ) );
+			if ( ! $info ) continue;
+			$logos = '';
+			foreach ( array_slice( (array) $info['logos'], 0, 3 ) as $l ) {
+				if ( is_array( $l ) && isset( $l[0] ) && is_string( $l[0] ) && $l[0] !== '' ) $logos .= '<img class="efb efb-pf-gw-logo" src="' . esc_url( $l[0] ) . '" alt="" aria-hidden="true" loading="lazy" decoding="async">';
+			}
+			$h .= '<label class="efb efb-pf-gw"><input type="radio" class="efb efb-pf-gw-in" name="' . esc_attr( $name ) . '" value="' . esc_attr( $fid ) . '" data-pf-gw-choice' . ( $n === 0 ? ' checked' : '' ) . '>'
+				. '<span class="efb efb-pf-gw-name">' . esc_html( Field::text( (string) $info['label'], 80 ) ) . '</span>' . ( $logos !== '' ? '<span class="efb efb-pf-gw-logos">' . $logos . '</span>' : '' ) . '</label>';
+			$n++;
+		}
+		return $h . '</div></fieldset>';
 	}
 
 	/** The gateway field rows of a form (objects or arrays). */
