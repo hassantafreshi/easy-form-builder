@@ -28,7 +28,9 @@ preg_match('/define\(\s*"EMSFB_PLUGIN_VERSION"\s*,\s*"([^"]+)"/', $main, $cv);
 /* REL-01: the version, the Stable tag, the changelog and the Upgrade Notice. */
 t('the header Version is EMSFB_PLUGIN_VERSION', $version !== null && isset($cv[1]) && $version === $cv[1], $version . ' / ' . ($cv[1] ?? '?'));
 t('readme.txt: Stable tag is the plugin version', $hdr($readme, 'Stable tag') === $version, (string) $hdr($readme, 'Stable tag'));
-t('readme.txt: no "= Unreleased =" entry', strpos($readme, '= Unreleased =') === false);
+// Phase 2 (the batches' common rules): changes not released yet are bullets of one "= Unreleased =" entry, the
+// changelog's first, right before "= <version> ="; the release renames it to the new version (and adds its notice).
+t('readme.txt: "= Unreleased =" only once, as bullets right before "= ' . $version . ' =" (none in the Upgrade Notice)', substr_count($readme, '= Unreleased =') === 0 || (substr_count($readme, '= Unreleased =') === 1 && preg_match('/== Changelog ==\n\n= Unreleased =\n\n(\* [^\n]+\n)+\n= ' . preg_quote((string) $version, '/') . ' =/', $readme) === 1));
 
 $section = function ($name) use ($readme) {
 	$i = strpos($readme, "== $name ==");
@@ -39,6 +41,7 @@ $section = function ($name) use ($readme) {
 };
 $cl = (string) $section('Changelog');
 preg_match_all('/^= ([^=]+?) =\s*$/m', $cl, $clh);
+if (isset($clh[1][0]) && $clh[1][0] === 'Unreleased') array_shift($clh[1]);
 t('the changelog starts with "= ' . $version . ' ="', isset($clh[1][0]) && $clh[1][0] === $version, $clh[1][0] ?? 'none');
 $entry = preg_match('/^= ' . preg_quote((string) $version, '/') . ' =\s*$(.*?)(?=^= |\z)/ms', $cl, $em) ? $em[1] : '';
 $bullets = preg_match_all('/^\* /m', $entry);

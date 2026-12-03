@@ -173,10 +173,13 @@ function efb_upg_num_efb(n) {
   try { return Number(n).toLocaleString(efb_upg_locale_efb()); } catch (e) { return String(n); }
 }
 
-/* I18N-05: the yearly Pro price as the server writes it (efb_var.pro_price.text: "$27", "۱٬۳۰۰٬۰۰۰ تومان"). */
+/* I18N-05: the yearly Pro price as the server writes it (efb_var.pro_price.text: "$27", "۱٬۴۰۰٬۰۰۰ تومان").
+   No server price (owner decision 16): a Persian site reads "۱٫۴ میلیون تومان", others $27. */
 function efb_upg_price_text_efb() {
   var p = typeof efb_var !== 'undefined' && efb_var && efb_var.pro_price;
-  return p && p.text ? efb_upg_dec_efb(p.text) : '$' + efb_upg_num_efb(27);
+  if (p && p.text && String(p.text).trim()) return efb_upg_dec_efb(p.text);
+  var fa = typeof efb_var !== 'undefined' && efb_var && efb_var.language === 'fa_IR';
+  return fa ? '\u06F1\u066B\u06F4 \u0645\u06CC\u0644\u06CC\u0648\u0646 \u062A\u0648\u0645\u0627\u0646' : '$' + efb_upg_num_efb(27);
 }
 /** "$27/year" in the site language (the phrase keeps a placeholder for the server's price). */
 function efb_upg_price_efb() {

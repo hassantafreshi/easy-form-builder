@@ -10,6 +10,8 @@ it is never built by hand and never committed.
 - `readme.txt`: the changelog starts with `= <version> =` (short and user-facing, at most 30 bullets), the Upgrade
   Notice has `= <version> =` (at most 300 characters), and `== External services ==` names every host the code calls
   (the test scans the code). The full list of changes goes to `CHANGELOG.md` under `## <version>`.
+- Between releases, changes are listed as bullets of one `= Unreleased =` entry, the changelog's first. At the release,
+  rename it to `= <version> =` (and write that version's upgrade notice); the tests accept it only there.
 - The unit suite is green: `php tests/run-suite.php` (site tests under the e2e lock), and the e2e suite on a test site.
 - Everything for the release is committed: the build packs the commit, not the working tree.
 

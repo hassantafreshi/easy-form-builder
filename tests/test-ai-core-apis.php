@@ -186,7 +186,8 @@ t('AI-7 the registry, the templates and the form package read the constant (no v
 preg_match('/^Stable tag:\s*(\S+)/m', file_get_contents(__DIR__ . '/../readme.txt'), $st);
 // B1 REL-01: 4.3.2 is the release (the Stable tag moved with it, and its changelog is "= 4.3.2 =", no "Unreleased");
 // tests/test-release-readme.php checks the rest of the release text.
-t('AI-7 readme.txt: the Stable tag is the plugin version and the changelog starts with it (REL-01)', isset($st[1]) && $st[1] === $hv[1] && strpos(file_get_contents(__DIR__ . '/../readme.txt'), "== Changelog ==\n\n= {$hv[1]} =") !== false && strpos(file_get_contents(__DIR__ . '/../readme.txt'), '= Unreleased =') === false, $st[1] ?? null);
+// Phase 2: changes not released yet sit in one "= Unreleased =" entry right before it (renamed at the release).
+t('AI-7 readme.txt: the Stable tag is the plugin version and the changelog starts with it (REL-01)', isset($st[1]) && $st[1] === $hv[1] && preg_match('/== Changelog ==\n\n(= Unreleased =\n\n(\* [^\n]+\n)+\n)?= ' . preg_quote($hv[1], '/') . ' =/', file_get_contents(__DIR__ . '/../readme.txt')) === 1 && substr_count(file_get_contents(__DIR__ . '/../readme.txt'), '= Unreleased =') <= 1, $st[1] ?? null);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

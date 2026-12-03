@@ -449,13 +449,17 @@ class Builder_Api {
 	/**
 	 * I18N-05 (owner decision 14): the yearly Pro price comes from the server: {amount, currency, text} in the site
 	 * language. The licence server may store it (option emsfb_pro_price); the filter efb_pro_price may change it. Sites
-	 * in Persian pay in Toman (IRT).
+	 * in Persian pay in Toman (IRT). Without a server price (owner decision 16) a Persian site reads "۱٫۴ میلیون تومان"
+	 * (1,400,000 IRT; fallback true), other sites $27.
 	 */
 	public static function pro_price() {
 		$loc = function_exists('get_locale') ? get_locale() : 'en_US';
 		$p = function_exists('get_option') ? get_option('emsfb_pro_price', null) : null;
-		if (!is_array($p) || !isset($p['amount'], $p['currency'])) $p = $loc === 'fa_IR' ? array('amount' => 1300000, 'currency' => 'IRT') : array('amount' => 27, 'currency' => 'USD');
+		$fb = !is_array($p) || !isset($p['amount'], $p['currency']);
+		if ($fb) $p = $loc === 'fa_IR' ? array('amount' => 1400000, 'currency' => 'IRT') : array('amount' => 27, 'currency' => 'USD');
+		$p0 = $p;
 		$p = function_exists('apply_filters') ? apply_filters('efb_pro_price', $p) : $p;
+		$fb = $fb && $p === $p0;
 		$n = class_exists('\NumberFormatter') ? (new \NumberFormatter($loc, \NumberFormatter::DECIMAL))->format((float) $p['amount']) : (string) $p['amount'];
 		if ($p['currency'] !== 'IRT' && class_exists('\NumberFormatter')) {
 			$f = new \NumberFormatter($loc, \NumberFormatter::CURRENCY);
@@ -464,7 +468,8 @@ class Builder_Api {
 		} elseif ($p['currency'] !== 'IRT') $n = '$' . $n;
 		/* translators: %s: an amount in Iranian toman */
 		$t = $p['currency'] === 'IRT' ? sprintf(__('%s Toman', 'easy-form-builder'), $n) : $n;
-		return array('amount' => $p['amount'], 'currency' => (string) $p['currency'], 'text' => (string) $t);
+		if ($fb && $loc === 'fa_IR') $t = '۱٫۴ میلیون تومان'; // decision 16: the owner's wording, a Persian-only fallback
+		return array('amount' => $p['amount'], 'currency' => (string) $p['currency'], 'text' => (string) $t, 'fallback' => $fb);
 	}
 
 	/**

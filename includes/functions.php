@@ -2506,7 +2506,7 @@ class efbFunction {
 			"clsdrspn" => $state  &&  isset($ac->text->clsdrspn) ? $ac->text->clsdrspn : esc_html__('The response has been closed by Admin.','easy-form-builder'),
 			"clsdrspo" => $state  &&  isset($ac->text->clsdrspo) ? $ac->text->clsdrspo : esc_html__('The response has been opened by Admin.','easy-form-builder'),
 			"open" => $state  &&  isset($ac->text->open) ? $ac->text->open : esc_html__('Open','easy-form-builder'),
-			/* translators: I18N-05: %s: the yearly Pro price with its currency, from the server ("$27", "۱٬۳۰۰٬۰۰۰ تومان") */
+			/* translators: I18N-05: %s: the yearly Pro price with its currency, from the server ("$27", "۱٬۴۰۰٬۰۰۰ تومان"; "۱٫۴ میلیون تومان" when the server has no price) */
 			"priceyr" => $state  &&  isset($ac->text->priceyr) ? $ac->text->priceyr : esc_html__('%s/year','easy-form-builder'),
 			"cols" => $state  &&  isset($ac->text->cols) ? $ac->text->cols : esc_html__('columns','easy-form-builder'),
 			"col" => $state  &&  isset($ac->text->col) ? $ac->text->col : esc_html__('column','easy-form-builder'),

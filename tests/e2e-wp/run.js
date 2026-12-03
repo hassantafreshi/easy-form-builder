@@ -2216,6 +2216,9 @@ require('./scenario-qa1.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, openNewFo
 /* FX-PUB (4.3.2): the fixes of the QA-2 report (visitor runtime): tests/e2e-wp/scenario-qa2.js. */
 require('./scenario-qa2.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT });
 
+/* Phase 2, batch P2-SMALL: the Pro price without a server price (F18, decision 16): tests/e2e-wp/scenario-p2-small.js. */
+require('./scenario-p2-small.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm });
+
 /* ---------------------------------------------------------------------------------------------
  * main
  * ------------------------------------------------------------------------------------------- */

@@ -37,7 +37,8 @@ $bapi = (string) file_get_contents($root . '/includes/class-Emsfb-builder-api.ph
 preg_match('/public static function pro_price\(\) \{.*?\n\t\}\n/s', $bapi, $pm);
 eval('namespace Emsfb; class FX_Price { ' . ($pm[0] ?? 'public static function pro_price() { return array(); }') . ' }');
 $fa = \Emsfb\FX_Price::pro_price();
-t('fa_IR: the price is in Toman, written by the server (Persian digits when intl is there)', $fa['currency'] === 'IRT' && strpos($fa['text'], 'Toman') !== false && (class_exists('NumberFormatter') ? strpos($fa['text'], '۱٬۳۰۰٬۰۰۰') !== false : true), $fa);
+// Owner decision 16: with no server price a Persian site reads "۱٫۴ میلیون تومان" (tests/test-f18-price-fallback.php).
+t('fa_IR: the price is in Toman, written by the server ("۱٫۴ میلیون تومان" without a server price)', $fa['currency'] === 'IRT' && $fa['text'] === '۱٫۴ میلیون تومان', $fa);
 $GLOBALS['fx_loc'] = 'en_US';
 $en = \Emsfb\FX_Price::pro_price();
 t('en_US: 27 USD, written "$27"', $en['amount'] === 27 && $en['currency'] === 'USD' && (class_exists('NumberFormatter') ? $en['text'] === '$27' : $en['text'] !== ''), $en);
