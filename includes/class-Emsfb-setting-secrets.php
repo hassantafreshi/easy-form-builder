@@ -16,7 +16,12 @@
  *
  * get_setting_Emsfb() gives the plugin and its add-ons the values in plain text, in memory only; efbFunction::
  * set_setting_Emsfb() encrypts them before it writes (an unchanged value keeps its stored text). A secret that cannot be
- * read (the site's security keys changed) reads as empty: the admin is asked to enter it again; nothing is sent with it.
+ * read (the site's security keys changed) reads as empty, so nothing is sent with it, but it is never wiped (P2 review
+ * R23 / R24): an empty value never replaces its stored text, so putting the old security keys back brings it back. It
+ * is flagged (option emsfb_secrets_unreadable) and a notice on the Dashboard, the Plugins screen and the plugin's
+ * screens asks the admin to enter it again; meanwhile the plan is kept (efbFunction::is_efb_pro()) and a form that
+ * uses that CAPTCHA gets the soft check of a CAPTCHA without keys (F12b §5: the hidden field and the minimum time).
+ * Only the admin's "Remove the unreadable CAPTCHA keys" (forget_unreadable()) clears such keys.
  * Sites are moved once (migrate(), on init; the option emsfb_secrets_at_rest). Before going back to a release without
  * this, define EFB_SECRETS_PLAINTEXT as true in wp-config.php and open one page: the secrets are written back in plain
  * text and stay so while the constant is set.
@@ -44,6 +49,15 @@ class Setting_Secrets {
 	/** The option filters pass the stored text through while set. */
 	private static $raw = false;
 
+	/** R23: the keys that could not be read, kept for the other screens' notice ({key: time}). */
+	const UNREADABLE = 'emsfb_secrets_unreadable';
+
+	/** The CAPTCHA secrets of the row (what forget_unreadable() may clear). */
+	const CAPTCHA_KEYS = array('secretKey', 'rciSecretKey', 'rc3SecretKey', 'hcSecretKey', 'tsSecretKey');
+
+	/** R24: the keys the admin removes on purpose in this request (an empty value may then replace them). */
+	private static $clearing = array();
+
 	public static function register() {
 		if (!function_exists('add_filter')) return;
 		foreach (self::OPTIONS as $o) {
@@ -52,6 +66,7 @@ class Setting_Secrets {
 		}
 		add_action('init', array(__CLASS__, 'maybe_migrate'), 20);
 		add_action('admin_notices', array(__CLASS__, 'notice'));
+		add_action('admin_post_efb_secrets_forget', array(__CLASS__, 'forget_action'));
 	}
 
 	/** The keys of the row that are kept encrypted. */
@@ -91,13 +106,24 @@ class Setting_Secrets {
 		$p = self::crypto() ? \Emsfb\Payments\Secrets::decrypt($v) : null;
 		if ($p === null) {
 			self::$unreadable[(string) $key] = true;
+			self::flag($key, true);
 			return '';
 		}
+		self::flag($key, false);
 		return $p;
 	}
 
+	/** R24: whether $stored is encrypted text this site cannot read now (its security keys changed). */
+	public static function unreadable_text($stored) {
+		if (!self::is_sealed($stored) || !self::key_ready()) return false;
+		return !self::crypto() || \Emsfb\Payments\Secrets::decrypt($stored) === null;
+	}
+
 	/** What to store for $plain: its encrypted text ($stored when that already holds the same value). */
-	public static function seal_value($plain, $stored = null) {
+	public static function seal_value($plain, $stored = null, $key = '') {
+		// R24: an empty value never wipes a secret that cannot be read; only the admin's removal does (forget_unreadable()).
+		if (($plain === '' || $plain === null) && !isset(self::$clearing[(string) $key]) && self::unreadable_text($stored)) return $stored;
+		if ((string) $key !== '' && (is_string($plain) && $plain !== '' && !self::is_sealed($plain) || isset(self::$clearing[(string) $key]))) self::flag($key, false);
 		if (self::plaintext_mode()) return self::open_value($plain);
 		if (!is_string($plain) || $plain === '' || self::is_sealed($plain) || !self::key_ready() || !self::crypto()) return $plain;
 		if (self::is_sealed($stored) && \Emsfb\Payments\Secrets::decrypt($stored) === $plain) return $stored;
@@ -133,7 +159,7 @@ class Setting_Secrets {
 		$st = is_object($stored) ? get_object_vars($stored) : (is_array($stored) ? $stored : array());
 		$out = self::walk($row, function ($v, $k) use ($st, &$changed) {
 			if ($v === '••••••' && isset($st[$k]) && is_string($st[$k])) $v = self::open_value($st[$k], $k); // SEC-05: the option copy's mask, written back
-			$n = self::seal_value($v, isset($st[$k]) ? $st[$k] : null);
+			$n = self::seal_value($v, isset($st[$k]) ? $st[$k] : null, $k);
 			if ($n !== $v) $changed = true;
 			return $n;
 		});
@@ -190,11 +216,11 @@ class Setting_Secrets {
 
 	/** update_option(): the encrypted text (the stored one when the value did not change). */
 	public static function option_in($value, $old_value = null, $option = '') {
-		if (!is_string($value) || $value === '') return $value;
+		if (!is_string($value)) return $value;
 		self::$raw = true;
 		$stored = function_exists('get_option') ? get_option((string) $option, '') : '';
 		self::$raw = false;
-		return self::seal_value($value, $stored);
+		return self::seal_value($value, $stored, (string) $option);
 	}
 
 	/** An option's stored text (not opened). */
@@ -274,14 +300,146 @@ class Setting_Secrets {
 		return array_keys(self::$unreadable);
 	}
 
-	public static function notice() {
-		if (!self::$unreadable || !function_exists('current_user_can') || !current_user_can('manage_options')) return;
+	/** R23: the keys flagged as unreadable on any request ({key: time}). */
+	public static function flags() {
+		$f = function_exists('get_option') ? get_option(self::UNREADABLE, array()) : array();
+		return is_array($f) ? $f : array();
+	}
+
+	/** R23: flag (or unflag) a key; the option is written only when it changes, and removed when empty. */
+	private static function flag($key, $on) {
+		$key = (string) $key;
+		if ($key === '' || !function_exists('get_option') || !function_exists('update_option')) return;
+		$f = self::flags();
+		if ($on === isset($f[$key])) return;
+		if ($on) $f[$key] = time(); else unset($f[$key]);
+		if ($f) update_option(self::UNREADABLE, $f, true);
+		elseif (function_exists('delete_option')) delete_option(self::UNREADABLE);
+	}
+
+	/**
+	 * R23: whether any of $keys (option names of OPTIONS or keys of the settings row) is stored encrypted under other
+	 * security keys. Reads what is stored (never a cache); flags what it finds.
+	 */
+	public static function stored_unreadable(array $keys) {
+		$row = null;
+		foreach ($keys as $k) {
+			if (in_array($k, self::OPTIONS, true)) {
+				$v = function_exists('get_option') ? self::stored_option($k) : '';
+			} else {
+				if ($row === null) { global $wpdb; $row = is_object($wpdb) && method_exists($wpdb, 'get_var') ? (self::table_row() ?: array()) : array(); }
+				$v = isset($row[$k]) ? $row[$k] : '';
+			}
+			if (self::unreadable_text($v)) {
+				self::flag($k, true);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The admin's explicit choice in the notice: the CAPTCHA secrets that cannot be read are removed (so the notice
+	 * goes; the forms keep the soft check until new keys are entered), and an unreadable e-mail link key is replaced
+	 * by a new one. The activation code is never removed here: the admin enters it again in Settings.
+	 * @return int how many keys were removed or replaced
+	 */
+	public static function forget_unreadable() {
+		if (!class_exists('\\efbFunction')) return 0;
+		$flags = self::flags();
+		$row = self::table_row() ?: array();
+		$set = array();
+		foreach (self::CAPTCHA_KEYS as $k) {
+			if (isset($flags[$k]) || (isset($row[$k]) && self::unreadable_text($row[$k]))) { $set[$k] = ''; self::$clearing[$k] = true; }
+		}
+		$mail = isset($flags['email_key']) || (isset($row['email_key']) && self::unreadable_text($row['email_key']));
+		if ($mail) $set['email_key'] = function_exists('wp_generate_password') ? wp_generate_password(20, false) : bin2hex(random_bytes(10));
+		if (!$set) return 0;
+		$open = self::open($row);
+		$ok = \efbFunction::set_setting_Emsfb((object) $set, isset($open['emailSupporter']) && is_string($open['emailSupporter']) ? $open['emailSupporter'] : '');
+		self::$clearing = array();
+		if (!$ok) return 0;
+		if ($mail && self::unreadable_text(self::stored_option('emsfb_email_key'))) update_option('emsfb_email_key', $set['email_key']);
+		foreach (array_keys($set) as $k) self::flag($k, false);
+		if ($mail) self::flag('emsfb_email_key', false);
+		return count($set);
+	}
+
+	/** admin-post.php?action=efb_secrets_forget (the notice's button). */
+	public static function forget_action() {
+		if (!current_user_can('manage_options')) wp_die(esc_html__('Sorry, you are not allowed to do that.', 'easy-form-builder'), 403);
+		check_admin_referer('efb_secrets_forget');
+		$n = self::forget_unreadable();
+		$back = wp_get_referer();
+		wp_safe_redirect(add_query_arg('efb_secrets_forgot', (int) $n, $back ? $back : admin_url('index.php')));
+		exit;
+	}
+
+	/** Labels of the flagged keys, for the notice. */
+	private static function labels(array $keys) {
+		$l = array();
+		foreach ($keys as $k) {
+			if (in_array($k, array('secretKey', 'rciSecretKey', 'rc3SecretKey'), true)) $l['g'] = /* translators: SEC-05: an item of the list of keys the plugin cannot read */ __('the reCAPTCHA secret key', 'easy-form-builder');
+			elseif (in_array($k, self::CAPTCHA_KEYS, true)) $l['c'] = /* translators: SEC-05: an item of the list of keys the plugin cannot read (another CAPTCHA service's key kept in the settings) */ __('a CAPTCHA secret key', 'easy-form-builder');
+			elseif ($k === 'activeCode' || $k === 'emsfb_pro_activeCode') $l['a'] = /* translators: SEC-05: an item of the list of keys the plugin cannot read */ __('the activation code', 'easy-form-builder');
+			elseif ($k === 'email_key' || $k === 'emsfb_email_key') $l['m'] = /* translators: SEC-05: an item of the list of keys the plugin cannot read; the key that signs the links in the plugin's e-mails */ __('the key of the links in e-mails', 'easy-form-builder');
+		}
+		return array_values($l);
+	}
+
+	/** Whether the notice belongs on this screen: the Dashboard, Plugins, and the plugin's own screens. */
+	private static function notice_screen() {
 		$page = isset($_GET['page']) ? sanitize_text_field(wp_unslash($_GET['page'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen, nothing is changed
-		if (strpos($page, 'Emsfb') !== 0) return;
+		if (strpos($page, 'Emsfb') === 0) return true;
+		$sc = function_exists('get_current_screen') ? get_current_screen() : null;
+		return is_object($sc) && isset($sc->id) && in_array($sc->id, array('dashboard', 'plugins'), true);
+	}
+
+	public static function notice() {
+		if (!function_exists('current_user_can') || !current_user_can('manage_options') || !self::notice_screen()) return;
 		$url = function_exists('admin_url') ? admin_url('admin.php?page=Emsfb&state=setting') : '';
-		echo '<div class="notice notice-error efb" id="efb-secrets-unreadable"><p>'
-			/* translators: SEC-05: shown on the plugin's screens when a saved secret (a CAPTCHA secret key, the activation code) cannot be decrypted because the site's security keys (wp-config.php salts) changed */
-			. esc_html__('Easy Form Builder cannot read a secret key it saved, because the site\'s security keys have changed. Enter your CAPTCHA secret keys and activation code again in Settings.', 'easy-form-builder')
-			. ' <a href="' . esc_url($url) . '">' . esc_html__('Settings', 'easy-form-builder') . '</a></p></div>';
+		if (isset($_GET['efb_secrets_forgot'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the result of the notice's own action, shown once
+			echo '<div class="notice notice-success is-dismissible efb"><p dir="auto">'
+				/* translators: SEC-05: after the admin removed the CAPTCHA secret keys the plugin could not read */
+				. esc_html__('The keys Easy Form Builder could not read were removed. Enter new CAPTCHA keys in Settings to turn the CAPTCHA back on.', 'easy-form-builder')
+				. ' <a href="' . esc_url($url) . '">' . esc_html__('Settings', 'easy-form-builder') . '</a></p></div>';
+		}
+		$keys = array_keys(self::flags() + self::$unreadable);
+		if (!$keys) return;
+		$labels = self::labels($keys);
+		if (!$labels) return;
+		$captcha = (bool) array_intersect($keys, self::CAPTCHA_KEYS);
+		$code = (bool) array_intersect($keys, array('activeCode', 'emsfb_pro_activeCode'));
+		echo '<div class="notice notice-error efb" id="efb-secrets-unreadable" role="alert"><p dir="auto"><strong>'
+			/* translators: SEC-05: title of the notice shown when the plugin cannot decrypt keys it saved */
+			. esc_html__('Easy Form Builder cannot read some keys it saved', 'easy-form-builder') . '</strong></p><p dir="auto">'
+			. esc_html(sprintf(
+				/* translators: SEC-05: %s is a list such as "the reCAPTCHA secret key, the activation code" */
+				__('This site\'s security keys (the salts in wp-config.php) have changed since they were saved: %s. Enter them again in Settings.', 'easy-form-builder'),
+				implode(', ', $labels)
+			)) . '</p>';
+		if ($captcha) {
+			echo '<p dir="auto">'
+				/* translators: SEC-05: what visitors get while the CAPTCHA secret key cannot be read */
+				. esc_html__('Until then, forms that use this CAPTCHA are checked only by the hidden field and the minimum time, not by the CAPTCHA.', 'easy-form-builder') . '</p>';
+		}
+		if ($code) {
+			echo '<p dir="auto">'
+				/* translators: SEC-05: the activation code cannot be read; the site keeps its plan */
+				. esc_html__('Your plan is kept meanwhile. Enter your activation code again so it can be checked.', 'easy-form-builder') . '</p>';
+		}
+		echo '<p dir="auto">'
+			/* translators: SEC-05: how to get the saved keys back without typing them again */
+			. esc_html__('If the site was moved, putting the old security keys back in wp-config.php makes them readable again.', 'easy-form-builder')
+			. '</p><p class="efb-secrets-actions" style="display:flex;flex-wrap:wrap;gap:8px"><a class="button button-primary" style="min-height:44px;display:inline-flex;align-items:center" href="' . esc_url($url) . '">' . esc_html__('Open Settings', 'easy-form-builder') . '</a>';
+		if ($captcha && function_exists('admin_url') && function_exists('wp_nonce_field')) {
+			echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline;margin:0">'
+				. '<input type="hidden" name="action" value="efb_secrets_forget">';
+			wp_nonce_field('efb_secrets_forget');
+			echo '<button type="submit" class="button" style="min-height:44px">'
+				/* translators: SEC-05: button; removes the CAPTCHA secret keys the plugin cannot decrypt (the admin then enters new ones) */
+				. esc_html__('Remove the unreadable CAPTCHA keys', 'easy-form-builder') . '</button></form>';
+		}
+		echo '</p></div>';
 	}
 }

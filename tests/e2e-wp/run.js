@@ -2226,6 +2226,8 @@ require('./scenario-qa2.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT });
 require('./scenario-p2-small.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm });
 /* Phase 2, batch P2-FIELDS: F03 tail (J1–J5, unique_case), F05 tail, F10 tail: tests/e2e-wp/scenario-p2-fields.js. */
 require('./scenario-p2-fields.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm, addTile, closePanel, openField, settle, builderReady });
+/* Phase 2, batch P2-FIX-W1: the fixes of the review of the wave-1 code (R7–R26): tests/e2e-wp/scenario-p2-fixw1.js. */
+require('./scenario-p2-fixw1.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT });
 
 /* ---------------------------------------------------------------------------------------------
  * main

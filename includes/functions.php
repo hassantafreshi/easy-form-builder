@@ -11716,6 +11716,11 @@ public function addon_add_efb($value) {
 
 		return false;
 	}
+	/** R23: whether the stored activation code (its option or the settings row) is encrypted under other security keys. */
+	public function active_code_unreadable_efb() {
+		return class_exists('\\Emsfb\\Setting_Secrets') && \Emsfb\Setting_Secrets::stored_unreadable(array('emsfb_pro_activeCode', 'activeCode'));
+	}
+
 	public function is_efb_pro($s=1) {
 
 		if ($s == 1) {
@@ -11732,6 +11737,11 @@ public function addon_add_efb($value) {
 
 				if(strlen($activeCode)>5){
 					update_option('emsfb_pro_activeCode', $activeCode);
+				}elseif ($this->active_code_unreadable_efb()) {
+					/* R23: a code stored encrypted under other security keys (a moved site, new salts) is unreadable, not
+					 * missing: the plan is kept and nothing is deleted; Setting_Secrets::notice() asks for the code again. */
+					$this->emsfb_pro_log('is_efb_pro: the stored activation code cannot be decrypted (the security keys changed); the plan is kept', 'pro_code_unreadable');
+					return true;
 				}else{
 					delete_option('emsfb_pro');
 					return false;
