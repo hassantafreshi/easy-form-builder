@@ -3180,7 +3180,8 @@ public function check_nonce_permission_efb($request) {
 		$has_multiple_emails = false;
 		$should_send_email = false;
 		if (isset($plugin_settings['sms_config']) && $plugin_settings['sms_config'] == "wpsms") {
-			$numbers = isset($plugin_settings['phnNo']) ? $plugin_settings['phnNo'] : [];
+			// Upgrade audit U6: no admin phone set (the key missing, or not a string) is no fatal error; the admin is told (Email_Monitor).
+			$numbers = isset($plugin_settings['phnNo']) && is_scalar($plugin_settings['phnNo']) ? (string) $plugin_settings['phnNo'] : '';
 			if (strlen($numbers) > 5) $phone_numbers[0] = explode(',', $numbers);
 			$sms_notification_enabled = 1;
 		}
@@ -6605,7 +6606,7 @@ public function check_nonce_permission_efb($request) {
 		$smsnoti = (isset($valn[0]['smsnoti']) && intval($valn[0]['smsnoti'])==1) ? 1 :0;
 		if($smsnoti){
 			$phone_numbers=[[],[]];
-			if(isset($setting->sms_config) && isset($setting->phnNo) && strlen($setting->phnNo)>5){
+			if(isset($setting->sms_config) && isset($setting->phnNo) && is_string($setting->phnNo) && strlen($setting->phnNo)>5){
 				$phone_numbers[0] =explode(',',$setting->phnNo);
 			}
 			$have_noti_id=[];

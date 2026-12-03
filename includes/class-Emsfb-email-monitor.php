@@ -36,6 +36,7 @@ class Email_Monitor {
         if (!class_exists('\\Emsfb\\Notices') && is_readable(__DIR__ . '/class-Emsfb-notices.php')) require_once __DIR__ . '/class-Emsfb-notices.php';
         if (class_exists('\\Emsfb\\Notices')) {
             Notices::add('email_delivery', ['render' => [__CLASS__, 'render_delivery_failure_notice'], 'priority' => 75, 'severity' => 'warning', 'screens' => 'admin']);
+            Notices::add('sms_phone', ['render' => [__CLASS__, 'render_sms_phone_notice'], 'priority' => 45, 'severity' => 'warning', 'screens' => 'efb']);
         } else {
             add_action('admin_notices', [__CLASS__, 'render_delivery_failure_notice']);
         }
@@ -120,6 +121,26 @@ class Email_Monitor {
      *
      * @return void
      */
+    /**
+     * Upgrade audit U6: SMS notifications through WP SMS are on, but no admin phone number is set (or it is too short to
+     * be used), so the admin gets no SMS. The submit no longer fails on it; this says so on the plugin's screens.
+     * @param array|object|null $s the settings
+     */
+    public static function sms_phone_missing($s) {
+        $s = is_object($s) ? get_object_vars($s) : (is_array($s) ? $s : array());
+        if (!isset($s['sms_config']) || $s['sms_config'] !== 'wpsms') return false;
+        return !isset($s['phnNo']) || !is_string($s['phnNo']) || strlen(trim($s['phnNo'])) <= 5;
+    }
+
+    public static function render_sms_phone_notice() {
+        if (!current_user_can('manage_options')) return;
+        if (!self::sms_phone_missing(function_exists('get_setting_Emsfb') ? get_setting_Emsfb('decoded') : null)) return;
+        echo '<div class="efb notice notice-warning efb-sms-phone-notice" dir="auto"><p>'
+            . esc_html__('SMS notifications are on, but no admin phone number is set, so no SMS reaches you. Add your number in the SMS settings.', 'easy-form-builder')
+            . '</p><p><a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=Emsfb&state=setting&tab=sms')) . '">'
+            . esc_html__('Open the SMS settings', 'easy-form-builder') . '</a></p></div>';
+    }
+
     public static function render_delivery_failure_notice() {
         if (!current_user_can('manage_options')) {
             return;

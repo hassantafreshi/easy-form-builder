@@ -7356,7 +7356,7 @@ class efbFunction {
 			$phone_numbers=[[],[]];
 			$setting = get_setting_Emsfb();
 
-			$numbers = is_object($setting) && isset($setting->sms_config) && isset($setting->phnNo) && strlen($setting->phnNo)>5  ? explode(',',$setting->phnNo) :[];
+			$numbers = is_object($setting) && isset($setting->sms_config) && isset($setting->phnNo) && is_string($setting->phnNo) && strlen($setting->phnNo)>5  ? explode(',',$setting->phnNo) :[];
 			$phone_numbers[0]= $numbers;
 
 			$have_noti_id =[];
