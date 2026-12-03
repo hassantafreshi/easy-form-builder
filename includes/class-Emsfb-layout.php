@@ -173,11 +173,11 @@ class Layout {
 
 	/**
 	 * Whether the stored form JSON (the raw column, quotes escaped or not) needs layout-efb.js on the page.
-	 * Later parts add their own keys.
+	 * Later parts add their own keys (F10 phase 2: a PDF viewer needs only the style).
 	 */
 	public static function json_needs_runtime($json) {
 		if (!is_string($json) || $json === '') return false;
-		return (bool) preg_match('/\\\\?"review_before_submit\\\\?"\s*:\s*\\\\?"?(?:1|true)|type\\\\?"\s*:\s*\\\\?"section\\\\?"/', $json) || self::json_has_rich($json);
+		return (bool) preg_match('/\\\\?"review_before_submit\\\\?"\s*:\s*\\\\?"?(?:1|true)|type\\\\?"\s*:\s*\\\\?"(?:section|pdfview)\\\\?"/', $json) || self::json_has_rich($json);
 	}
 
 	/** Whether the stored form JSON has an e-signature that may be typed (the fonts and the typing on the page). */
@@ -598,6 +598,10 @@ class Layout {
 				'cache' => 'a page with such a form is not page-cached; a page the site caches anyway shows only the fields every visitor sees', 'administrators' => 'follow the rule like any role'),
 			'section'   => array('type' => 'section', 'keys' => array('collapsible', 'collapsed'), 'form_key' => 'section_accordion', 'members' => 'the fields after it in its step, up to the next section or step (never stored)',
 				'answer' => 'none (no row is sent)', 'not_in' => 'a repeater group (a group may sit inside a section)', 'assistant' => 'none'),
+			// F10 phase 2 (§17.3): the PDF viewer (free).
+			'pdfview'   => array('type' => 'pdfview', 'keys' => array('name', 'message', 'src', 'pdf_height', 'pdf_dl'), 'heights' => array('300', '450', '600', '800'),
+				'src' => 'a PDF of this site (same host or a path, ending in .pdf); anything else shows no viewer', 'phones' => 'under 576px wide only an "Open the PDF" card',
+				'answer' => 'none (no row is sent)', 'scroll_to_end' => 'not offered: the browser\'s PDF viewer tells the page nothing about scrolling', 'assistant' => 'none'),
 			'plan'      => array_map(array(__CLASS__, 'need'), array_combine(array_keys(self::PLAN), array_keys(self::PLAN))),
 			'spec'      => 'F10',
 		);

@@ -124,7 +124,7 @@ class Form_Package {
 			'text', 'name', 'firstName', 'lastName', 'password', 'email', 'number', 'textarea', 'checkbox', 'radio', 'select', 'multiselect', 'tel', 'mobile', 'range',
 			'date', 'advdate', 'file', 'dadfile', 'audio_recorder', 'video_recorder', 'screen_recorder', 'payCheckbox', 'payRadio', 'paySelect', 'payMultiselect', 'prcfld',
 			'ttlprc', 'maps', 'stripe', 'paypal', 'persiaPay', 'persiapay', 'zarinPal', 'url', 'conturyList', 'country', 'stateProvince', 'statePro', 'cityList', 'city',
-			'address_line', 'postalcode', 'esign', 'switch', 'chlCheckBox', 'chlRadio', 'heading', 'section', 'color', 'rating', 'yesNo', 'link', 'html', 'pointr5', 'pointr10',
+			'address_line', 'postalcode', 'esign', 'switch', 'chlCheckBox', 'chlRadio', 'heading', 'section', 'pdfview', 'blanks', 'color', 'rating', 'yesNo', 'link', 'html', 'pointr5', 'pointr10',
 			'imgRadio', 'pdate', 'ardate', 'trmCheckbox', 'ranking', 'calc', 'repeater', 'hiddenField', 'table_matrix', 'smartcr', 'sample', 'booking', 'steps');
 		if (class_exists('\\Emsfb\\Payments\\Registry')) foreach ((array) Payments\Registry::slugs() as $slug) $t[] = (string) $slug;
 		// The gateway add-ons' field types also while their add-on is off here (PAY00 catalogue; PAY-OUT: stripecheckout,

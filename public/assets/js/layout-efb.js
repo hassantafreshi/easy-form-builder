@@ -31,7 +31,7 @@
   var SIG_FAMILIES = { latin: 'EFB Sig Latin', arabic: 'EFB Sig Arabic' };
   var LEGACY_PAY_TYPES = ['stripe', 'paypal', 'persiaPay', 'persiapay', 'zarinPal'];
   /** Rows that are never an answer on the review page (structure, secrets, hidden values). */
-  var SKIP_TYPES = ['form', 'step', 'option', 'r_matrix', 'html', 'heading', 'link', 'steps', 'buttonNav', 'ttlprc', 'section',
+  var SKIP_TYPES = ['form', 'step', 'option', 'r_matrix', 'html', 'heading', 'link', 'steps', 'buttonNav', 'ttlprc', 'section', 'pdfview',
     'password', 'pswRegister', 'pswLogin', 'hiddenField', 'captcha', 'stripe', 'paypal', 'persiaPay', 'persiapay', 'zarinPal', 'payment'];
   var SECRET_IDS = ['passwordRegisterEFB', 'repasswordRegisterEFB', 'passwordlogin'];
   var FILE_TYPES = ['file', 'dadfile', 'audio_recorder', 'video_recorder', 'screen_recorder'];

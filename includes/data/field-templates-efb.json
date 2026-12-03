@@ -116,6 +116,9 @@
   "section": {
    "pro": false
   },
+  "pdfview": {
+   "pro": false
+  },
   "color": {
    "pro": true
   },
@@ -5765,6 +5768,25 @@
      "el_text_size": "fs-5",
      "el_text_color": "text-labelEfb",
      "label_align": "txt-left",
+     "pro": false
+    }
+   ],
+   "form_patch": null
+  },
+  "pdfview": {
+   "rows": [
+    {
+     "id_": "⟦id:0⟧",
+     "dataId": "⟦id:0⟧-id",
+     "type": "pdfview",
+     "elementId": "pdfview",
+     "name": "⟦pdfview⟧",
+     "message": "",
+     "classes": "",
+     "size": 100,
+     "src": "",
+     "pdf_height": "600",
+     "pdf_dl": "1",
      "pro": false
     }
    ],

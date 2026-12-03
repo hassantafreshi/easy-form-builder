@@ -2655,12 +2655,14 @@ let change_el_edit_Efb = (el) => {
         valj_efb[indx].name = el.value;
         // F10-B: a section's title is text only (the page escapes it too).
         if (valj_efb[indx].type == 'section') { valj_efb[indx].name = sanitize_text_efb(el.value); document.getElementById(`${valj_efb[indx].id_}_lab`).textContent = valj_efb[indx].name; break; }
+        if (valj_efb[indx].type == 'pdfview' && typeof efbLayoutPdfRedraw === 'function') { valj_efb[indx].name = sanitize_text_efb(el.value); efbLayoutPdfRedraw(indx); break; }
         document.getElementById(`${valj_efb[indx].id_}_lab`).innerHTML = sanitize_text_efb(el.value)
 
         break;
       case "desEl":
         valj_efb[indx].message = el.value;
         if (valj_efb[indx].type == 'section' && typeof efbLayoutSectionRedraw === 'function') { valj_efb[indx].message = sanitize_text_efb(el.value); efbLayoutSectionRedraw(indx); break; }
+        if (valj_efb[indx].type == 'pdfview' && typeof efbLayoutPdfRedraw === 'function') { valj_efb[indx].message = sanitize_text_efb(el.value); efbLayoutPdfRedraw(indx); break; }
         document.getElementById(`${valj_efb[indx].id_}-des`).innerHTML =sanitize_text_efb(el.value)
         break;
       case 'bookDateExpEl':
@@ -2770,6 +2772,9 @@ let change_el_edit_Efb = (el) => {
       case "visModeEl":
       case "sigModeEl":
       case "sigFontEl":
+      case "pdfSrcEl":
+      case "pdfHeightEl":
+      case "pdfDlEl":
         // F10: the review page, sections, rich text, visibility by role, typed signature (layout-builder-efb.js).
         if (typeof efbLayoutBuilderChange === 'function') efbLayoutBuilderChange(el, indx);
         break;
@@ -5119,7 +5124,7 @@ let sampleElpush_efb = (rndm, elementId) => {
     || elementId == "paySelect" || elementId == "payRadio" || elementId == "payCheckbox" || elementId == "heading" || elementId == "link" || elementId == "stripe" || elementId == "persiaPay" || elementId == "trmCheckbox") { pro = true }
 
   if (elementId != "file" && elementId != "dadfile" && elementId != "html" && elementId != "steps" && elementId != "heading" && elementId != "link"
-    && elementId != "section" && elementId != "audio_recorder" && elementId != "video_recorder" && elementId != "screen_recorder") {
+    && elementId != "section" && elementId != "pdfview" && elementId != "audio_recorder" && elementId != "video_recorder" && elementId != "screen_recorder") {
 
     valj_efb.push({
       id_: rndm, dataId: `${rndm}-id`, type: type, elementId: elementId, placeholder: efb_var.text[elementId], value: '', size: size, message: "",
@@ -5209,6 +5214,12 @@ let sampleElpush_efb = (rndm, elementId) => {
     valj_efb.push({
       id_: rndm, dataId: `${rndm}-id`, type: elementId, elementId: elementId, name: efb_var.text.section || 'Section', message: '', classes: '', amount: amount_el_efb, step: step_el_efb,
       size: 100, collapsible: '1', collapsed: '0', el_text_size: 'fs-5', el_text_color: 'text-labelEfb', label_align: label_align, pro: pro
+    })
+  } else if (elementId == "pdfview") {
+    // F10 phase 2: a PDF from the media library (layout-builder-efb.js); no answer.
+    valj_efb.push({
+      id_: rndm, dataId: `${rndm}-id`, type: elementId, elementId: elementId, name: efb_var.text.pdfview || 'PDF viewer', message: '', classes: '', amount: amount_el_efb, step: step_el_efb,
+      size: 100, src: '', pdf_height: '600', pdf_dl: '1', pro: pro
     })
   } else if (elementId == "link") {
     valj_efb.push({
@@ -8734,6 +8745,11 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       dataTag = elementId;
       ui =typeof headning_el_pro_efb =="function" ?headning_el_pro_efb (rndm,pos,iVJ) :public_pro_message();
       break;
+    case 'pdfview':
+      // F10 phase 2: the same markup as the page (PHP generate_pdfview_efb); the card on the canvas, the viewer in the preview.
+      dataTag = elementId;
+      ui = typeof efbLayoutPdfMarkup === 'function' ? efbLayoutPdfMarkup(valj_efb[iVJ], form_ID_emsFormBuilder || 0, previewSate != true) : '';
+      break;
     case 'section':
       // F10-B: the same markup as the page (PHP generate_section_efb); inert on the canvas, live in the preview.
       dataTag = elementId;
@@ -8920,7 +8936,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
     ${previewSate != true && pro_efb == false && pro_el==true ? proActiv : ''}
     ${previewSate != true ? contorl : '<!--efb.app-->'}
     ${previewSate != true && pro_efb == false && pro_el==true  ? '</div>' : ''}
-    ${(previewSate == true && elementId != 'option' && elementId != "html" && elementId != "stripe" && elementId != "heading" && elementId != "section" && elementId != "link" && !(elementId == 'repeater' && typeof efbRptPreviewEls === 'function')) || previewSate != true ? endTags : '</div>'}
+    ${(previewSate == true && elementId != 'option' && elementId != "html" && elementId != "stripe" && elementId != "heading" && elementId != "section" && elementId != "pdfview" && elementId != "link" && !(elementId == 'repeater' && typeof efbRptPreviewEls === 'function')) || previewSate != true ? endTags : '</div>'}
     ${previewSate == false  ? ` </section><!--endTag EFB-->` :''}
      <!--endTag EFB-->
     `;

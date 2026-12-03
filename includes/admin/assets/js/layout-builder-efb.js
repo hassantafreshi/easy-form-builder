@@ -139,6 +139,85 @@
     try { if (typeof EFBRich !== 'undefined') (root || document).querySelectorAll('textarea[data-rte="1"]').forEach((ta) => { if (!ta.closest('#dropZoneEFB')) EFBRich.mount(ta); }); } catch (e) { /* plain textareas */ }
   }
 
+  /* ------------------------------------------------------------------ F10 phase 2: the PDF viewer */
+
+  const PDF_HEIGHTS = ['300', '450', '600', '800'];
+  /** The PDF's address when it may be shown: on this site (same host, or a path), http(s), ending in .pdf (twin of Formbuilder::pdf_src_efb()). */
+  function efbLayoutPdfSrc(src, host) {
+    if (typeof src !== 'string' || src === '' || /[\s"'<>]/.test(src)) return '';
+    const m = /^(?:([a-zA-Z][a-zA-Z0-9+.-]*):)?(?:\/\/([^/?#:]*)(?::\d+)?)?([^?#]*)/.exec(src);
+    if (!m || !/\.pdf$/i.test(m[3] || '')) return '';
+    if (m[2] === undefined) return src.charAt(0) === '/' && src.slice(0, 2) !== '//' && !m[1] ? src : '';
+    const h = host !== undefined ? host : (root.location ? root.location.hostname : '');
+    return /^https?$/i.test(m[1] || '') && String(m[2]).toLowerCase() === String(h).toLowerCase() ? src : '';
+  }
+  /** The viewer's markup: the twin of Formbuilder::generate_pdfview_efb(). inert (the canvas): the card, never the PDF itself. */
+  function efbLayoutPdfMarkup(r, formId, inert, host) {
+    if (!r) return '';
+    const id = String(r.id_ == null ? '' : r.id_);
+    const name = r.name == null || typeof r.name === 'object' ? '' : String(r.name);
+    const msg = r.message == null || typeof r.message === 'object' ? '' : String(r.message);
+    const src = efbLayoutPdfSrc(r.src, host);
+    const h = PDF_HEIGHTS.indexOf(String(r.pdf_height)) !== -1 ? String(r.pdf_height) : '600';
+    const dl = r.pdf_dl === undefined || r.pdf_dl === '' || on(r.pdf_dl);
+    const extra = typeof r.classes === 'string' ? r.classes.replace(/,/g, ' ').replace(/[^A-Za-z0-9_ -]/g, '').trim() : '';
+    const label = name !== '' ? name : T('pdfDoc', 'PDF document');
+    let out = `<div class="efb px-0 mx-0 col-12 efb-pdfview${extra !== '' ? ' ' + extra : ''}${inert ? ' efb-pdf-canvas' : ''}" id="${attr(id)}-f" data-formid="${attr(String(formId))}" data-pdf="${attr(id)}">`
+      + (name !== '' ? `<p class="efb efb-pdf-title fs-6 mb-1 text-labelEfb" id="${attr(id)}_lab">${esc(name)}</p>` : '')
+      + (msg !== '' ? `<small id="${attr(id)}-des" class="efb form-text text-muted d-block mb-1">${esc(msg)}</small>` : '');
+    if (src === '') return out + `<p class="efb efb-pdf-none text-muted fs-7">${esc(T('pdfNone', 'No PDF chosen yet.'))}</p></div>`;
+    const link = `<a class="efb btn efb-pdf-open" href="${attr(src)}" target="_blank" rel="noopener"${inert ? ' tabindex="-1"' : ''}><i class="efb bi-file-earmark-pdf mx-1" aria-hidden="true"></i>${esc(T('pdfOpen', 'Open the PDF'))}</a>`;
+    return out + (inert ? '' : `<object class="efb efb-pdf-obj rounded-3" data="${attr(src)}" type="application/pdf" style="height:${h}px" aria-label="${attr(label)}">${link}</object>`)
+      + `<div class="efb efb-pdf-card rounded-3"><i class="efb bi-file-earmark-pdf fs-4" aria-hidden="true"></i><span class="efb efb-pdf-name">${esc(label)}</span>${link}</div>`
+      + (dl ? `<p class="efb efb-pdf-dl fs-7 mt-1 mb-0"><a class="efb" href="${attr(src)}" download${inert ? ' tabindex="-1"' : ''}>${esc(T('pdfDownload', 'Download the PDF'))}</a></p>` : '')
+      + '</div>';
+  }
+  function efbLayoutPdfRedraw(indx) {
+    const r = list()[indx];
+    const old = r ? document.getElementById(`${r.id_}-f`) : null;
+    if (!old) return;
+    const t = document.createElement('div');
+    t.innerHTML = efbLayoutPdfMarkup(r, typeof form_ID_emsFormBuilder !== 'undefined' ? form_ID_emsFormBuilder : 0, !!old.closest('#dropZoneEFB'));
+    old.replaceWith(t.firstElementChild);
+  }
+  /** The viewer's own settings (show_setting_window_efb case 'pdfview'): the file, the height, the download link. */
+  function efbLayoutPdfPanelEls(indx, idset) {
+    const r = list()[indx];
+    if (!r) return '';
+    const h = PDF_HEIGHTS.indexOf(String(r.pdf_height)) !== -1 ? String(r.pdf_height) : '600';
+    const dl = r.pdf_dl === undefined || r.pdf_dl === '' || on(r.pdf_dl);
+    const bad = typeof r.src === 'string' && r.src !== '' && efbLayoutPdfSrc(r.src) === '';
+    const media = !!(root.wp && root.wp.media);
+    return `<div class="efb efb-layout-pdf mt-2" id="efbLayoutPdf" data-id="${esc(r.id_)}">
+      <label for="pdfSrcEl" class="efb form-label mb-1"><i class="efb bi-file-earmark-pdf fs-7 mx-1" aria-hidden="true"></i>${esc(T('pdfSrc', 'PDF file'))}</label>
+      <input type="url" dir="ltr" class="efb elEdit form-control border-d rounded-4 mb-1" id="pdfSrcEl" data-id="${esc(idset)}" data-key="src" value="${attr(typeof r.src === 'string' ? r.src : '')}" placeholder="https://" aria-describedby="pdfSrcHelp"${bad ? ' aria-invalid="true"' : ''}>
+      ${media ? `<button type="button" class="efb btn btn-outline-secondary btn-sm mb-1" id="pdfPickBtn" onclick="efbLayoutPdfPick(${Number(indx)})"><i class="efb bi-folder2-open mx-1" aria-hidden="true"></i>${esc(T('pdfChoose', 'Choose from the media library'))}</button>` : ''}
+      <small class="efb form-text ${bad ? 'text-danger' : 'text-muted'} fs-8 d-block" id="pdfSrcHelp">${esc(bad ? T('pdfBad', 'Choose a PDF from this site\'s media library (an address on another site is not shown).') : T('pdfSrcHelp', 'A PDF from this site\'s media library. On phones the form shows a button that opens it.'))}</small>
+      <label for="pdfHeightEl" class="efb form-label mt-2 mb-1">${esc(T('pdfHeight', 'Viewer height'))}</label>
+      <select class="efb elEdit form-select border-d rounded-4 mb-1" id="pdfHeightEl" data-id="${esc(idset)}" data-key="pdf_height">
+        ${PDF_HEIGHTS.map((v) => `<option value="${v}" ${v === h ? 'selected' : ''}>${v} px</option>`).join('')}
+      </select>
+      <div class="efb form-check form-switch mx-1 my-2">
+        <input type="checkbox" role="switch" class="efb elEdit form-check-input" id="pdfDlEl" data-id="${esc(idset)}" data-key="pdf_dl" ${dl ? 'checked' : ''}>
+        <label class="efb form-check-label" for="pdfDlEl">${esc(T('pdfDl', 'Show a download link'))}</label></div>
+      <small class="efb form-text text-muted fs-8 d-block">${esc(T('pdfHelp', 'To ask visitors to confirm they read it, add a terms checkbox after the viewer.'))}</small>
+    </div>`;
+  }
+  /** The media library, PDFs only (wp.media, loaded on the builder screen). */
+  function efbLayoutPdfPick(indx) {
+    if (!(root.wp && root.wp.media)) return;
+    const frame = root.wp.media({ title: T('pdfChoose', 'Choose from the media library'), library: { type: 'application/pdf' }, multiple: false });
+    frame.on('select', () => {
+      const a = frame.state().get('selection').first();
+      const url = a && a.get('url');
+      const el = document.getElementById('pdfSrcEl');
+      if (!url || !el) return;
+      el.value = url;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    frame.open();
+  }
+
   /* ------------------------------------------------------------------ C: rich text */
 
   /** Whether a plan part is open on this site (the registry efb_var.capabilities, else efb_var.pro). */
@@ -316,6 +395,26 @@
       case 'sigFontEl':
         // SPLIT §7: the Typed Signature add-on's settings (typed-signature-builder-efb.js).
         return typeof root.efbSigBuilderChange === 'function' ? root.efbSigBuilderChange(el, indx) : false;
+      case 'pdfSrcEl':
+      case 'pdfHeightEl':
+      case 'pdfDlEl': {
+        const r = L[indx];
+        if (!r || r.type !== 'pdfview') return false;
+        if (el.id === 'pdfSrcEl') {
+          r.src = String(el.value || '').trim().slice(0, 2000);
+          const bad = r.src !== '' && efbLayoutPdfSrc(r.src) === '';
+          el.setAttribute('aria-invalid', bad ? 'true' : 'false');
+          const help = document.getElementById('pdfSrcHelp');
+          if (help) { help.textContent = bad ? T('pdfBad', 'Choose a PDF from this site\'s media library (an address on another site is not shown).') : T('pdfSrcHelp', 'A PDF from this site\'s media library. On phones the form shows a button that opens it.'); help.classList.toggle('text-danger', bad); help.classList.toggle('text-muted', !bad); }
+        } else if (el.id === 'pdfHeightEl') {
+          r.pdf_height = PDF_HEIGHTS.indexOf(el.value) !== -1 ? el.value : '600';
+        } else {
+          r.pdf_dl = el.checked ? '1' : '0';
+        }
+        efbLayoutPdfRedraw(indx);
+        changed('setting', [r.id_]);
+        return true;
+      }
       case 'sectionAccordionEl':
         L[0].section_accordion = sanitize('section_accordion', el.checked ? '1' : '0');
         changed('setting', []);
@@ -341,6 +440,6 @@
   }
 
   const api = { efbLayoutFormEls, efbLayoutBuilderChange, efbLayoutSectionMarkup, efbLayoutSectionRedraw, efbLayoutSectionPanelEls, efbLayoutAccordionEls, efbLayoutPreviewInit,
-    efbLayoutRichAttrs, efbLayoutRichEls, efbLayoutVisEls, efbLayoutVisMark };
+    efbLayoutRichAttrs, efbLayoutRichEls, efbLayoutVisEls, efbLayoutVisMark, efbLayoutPdfSrc, efbLayoutPdfMarkup, efbLayoutPdfRedraw, efbLayoutPdfPanelEls, efbLayoutPdfPick };
   Object.keys(api).forEach((k) => { root[k] = api[k]; });
 })(typeof window !== 'undefined' ? window : globalThis);

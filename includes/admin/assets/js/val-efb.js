@@ -186,6 +186,7 @@ const fields_efb = [
   { name: efb_var.text.chlCheckBox, icon: 'bi-card-checklist', id: 'chlCheckBox', pro: true, tag:'advance all' },
   { name: efb_var.text.heading, icon: 'bi-fonts', id: 'heading', pro: false, tag:'advance all' },
   { name: efb_var.text.section || 'Section', icon: 'bi-arrows-collapse', id: 'section', pro: false, tag:'advance all' },
+  { name: efb_var.text.pdfview || 'PDF viewer', icon: 'bi-file-earmark-pdf', id: 'pdfview', pro: false, tag:'advance all' },
 
   { name: efb_var.text.color, icon: 'bi-palette', id: 'color', pro: true, tag:'basic all' },
   { name: efb_var.text.rating, icon: 'bi-star', id: 'rating', pro: false, tag:'advance all' },
@@ -286,7 +287,7 @@ const EFB_PRV_NON_PII_TYPES = ['radio', 'checkbox', 'option', 'select', 'multise
 const efb_prv_pii_default_efb = (type) => !(EFB_PRV_NON_PII_TYPES.includes(type) || String(type).indexOf('pay') === 0);
 const prvPiiEls = (indx) => {
   const row = valj_efb[indx];
-  if (!row || ['ttlprc', 'html', 'heading', 'section', 'link', 'step', 'steps'].includes(row.type)) return '';
+  if (!row || ['ttlprc', 'html', 'heading', 'section', 'pdfview', 'link', 'step', 'steps'].includes(row.type)) return '';
   const cur = row.hasOwnProperty('prv_pii') ? String(row.prv_pii) : '';
   const yes = (efb_var.text && efb_var.text.yes) || 'Yes';
   const no = efb_prv_text_efb('prvPiiNo', 'No');
@@ -1815,6 +1816,19 @@ function show_setting_window_efb(idset, opts) {
     ${widthEls}
     ${mobileWidthEls}
     ${typeof efbLayoutVisEls === 'function' ? efbLayoutVisEls(indx, idset) : ''}
+    ${classesEls}
+    <div class="efb  clearfix"></div>
+                `
+        break;
+      case "pdfview":
+        // F10 phase 2: the PDF viewer (layout-builder-efb.js): title, description, file, height, download link.
+        body = `
+    <div class="efb  mb-3">
+    ${labelEls}
+    ${desEls}
+    ${typeof efbLayoutPdfPanelEls === 'function' ? efbLayoutPdfPanelEls(indx, idset) : '<!-- F10 layout-builder-efb.js not loaded -->'}
+    ${typeof efbLayoutVisEls === 'function' ? efbLayoutVisEls(indx, idset) : ''}
+    ${widthEls}
     ${classesEls}
     <div class="efb  clearfix"></div>
                 `

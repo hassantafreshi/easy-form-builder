@@ -5966,7 +5966,7 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.
  * nonce, same origin). The resume token lives in sessionStorage of this tab only.
  * ------------------------------------------------------------------------------------------- */
 const EFB_DRAFT_NOT_SAVED = ['password', 'file', 'dadfile', 'esign', 'audio_recorder', 'video_recorder', 'screen_recorder', 'image', 'document', 'media', 'allformat', 'zip',
-  'stripe', 'paypal', 'persiaPay', 'persiapay', 'zarinPal', 'payment', 'captcha_v2', 'prcfld', 'ttlprc', 'html', 'heading', 'section', 'link', 'step', 'steps', 'w_link'];
+  'stripe', 'paypal', 'persiaPay', 'persiapay', 'zarinPal', 'payment', 'captcha_v2', 'prcfld', 'ttlprc', 'html', 'heading', 'section', 'pdfview', 'link', 'step', 'steps', 'w_link'];
 function efb_f11_text_efb(k, fb) {
   try { const t = (typeof ajax_object_efm !== 'undefined' && ajax_object_efm && ajax_object_efm.text) ? ajax_object_efm.text : null; if (t && t[k]) return t[k]; } catch (e) {}
   return fb;

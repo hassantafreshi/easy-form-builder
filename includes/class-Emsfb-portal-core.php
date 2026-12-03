@@ -51,7 +51,7 @@ class Portal_Core {
 		'edit' => false, 'edit_hours' => 24, 'drafts' => false, 'from_date' => '');
 	const PROOF_TTL = 600;
 	/** Answer types never shown to the owner (secrets, raw data, the page link). */
-	const HIDDEN_TYPES = array('password', 'pswRegister', 'pswLogin', 'w_link', 'payment', 'html', 'heading', 'link', 'step', 'captcha_v2');
+	const HIDDEN_TYPES = array('password', 'pswRegister', 'pswLogin', 'w_link', 'payment', 'html', 'heading', 'pdfview', 'link', 'step', 'captcha_v2');
 
 	/* ================================================================ registry */
 

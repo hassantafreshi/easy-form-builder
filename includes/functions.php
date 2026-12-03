@@ -6188,6 +6188,18 @@ class efbFunction {
 			"rteLinkBad" => $state && isset($ac->text->rteLinkBad) ? $ac->text->rteLinkBad : esc_html__('Only web (http, https) and e-mail links are allowed.','easy-form-builder'),
 			/* translators: F10: section settings help */
 			"sectionHelp" => $state && isset($ac->text->sectionHelp) ? $ac->text->sectionHelp : esc_html__('The section holds the fields after it in this step, up to the next section.','easy-form-builder'),
+			"pdfview" => $state && isset($ac->text->pdfview) ? $ac->text->pdfview : esc_html__('PDF viewer','easy-form-builder'),
+			"pdfDoc" => $state && isset($ac->text->pdfDoc) ? $ac->text->pdfDoc : esc_html__('PDF document','easy-form-builder'),
+			"pdfOpen" => $state && isset($ac->text->pdfOpen) ? $ac->text->pdfOpen : esc_html__('Open the PDF','easy-form-builder'),
+			"pdfDownload" => $state && isset($ac->text->pdfDownload) ? $ac->text->pdfDownload : esc_html__('Download the PDF','easy-form-builder'),
+			"pdfNone" => $state && isset($ac->text->pdfNone) ? $ac->text->pdfNone : esc_html__('No PDF chosen yet.','easy-form-builder'),
+			"pdfSrc" => $state && isset($ac->text->pdfSrc) ? $ac->text->pdfSrc : esc_html__('PDF file','easy-form-builder'),
+			"pdfChoose" => $state && isset($ac->text->pdfChoose) ? $ac->text->pdfChoose : esc_html__('Choose from the media library','easy-form-builder'),
+			"pdfSrcHelp" => $state && isset($ac->text->pdfSrcHelp) ? $ac->text->pdfSrcHelp : esc_html__('A PDF from this site\'s media library. On phones the form shows a button that opens it.','easy-form-builder'),
+			"pdfBad" => $state && isset($ac->text->pdfBad) ? $ac->text->pdfBad : esc_html__('Choose a PDF from this site\'s media library (an address on another site is not shown).','easy-form-builder'),
+			"pdfHeight" => $state && isset($ac->text->pdfHeight) ? $ac->text->pdfHeight : esc_html__('Viewer height','easy-form-builder'),
+			"pdfDl" => $state && isset($ac->text->pdfDl) ? $ac->text->pdfDl : esc_html__('Show a download link','easy-form-builder'),
+			"pdfHelp" => $state && isset($ac->text->pdfHelp) ? $ac->text->pdfHelp : esc_html__('To ask visitors to confirm they read it, add a terms checkbox after the viewer.','easy-form-builder'),
 			/* translators: F10: builder, a field's setting: who sees the field */
 			"visFor" => $state && isset($ac->text->visFor) ? $ac->text->visFor : esc_html__('Show this field to','easy-form-builder'),
 			/* translators: F10: builder, Show this field to: every visitor */

@@ -2981,10 +2981,48 @@ if ( ! defined( 'ABSPATH' ) ) {
 			. '<div class="efb efb-section-region row mx-0 px-0" id="' . esc_attr($id) . '-region" role="region" aria-labelledby="' . esc_attr($id) . '-h"></div></div>';
 	}
 
+	/**
+	 * F10 phase 2 (§17.3): the PDF viewer, a display element with no answer (like heading). The browser's own viewer in
+	 * an <object> with a link inside it (a browser without a PDF viewer shows the link); under 576px wide only the
+	 * "Open the PDF" card (layout-efb.css), because phones do not show a PDF inside a page reliably. No pdf.js. The PDF
+	 * must be on this site (same host, .pdf); anything else draws no viewer. Twin: efbLayoutPdfMarkup()
+	 * (layout-builder-efb.js), held byte for byte by tests/test-pdfview-render.php.
+	 */
+	public static function pdf_src_efb($src) {
+		if (!is_string($src) || $src === '' || preg_match('/[\s"\'<>]/', $src)) return '';
+		$p = function_exists('wp_parse_url') ? wp_parse_url($src) : parse_url($src);
+		if (!is_array($p) || empty($p['path']) || !preg_match('/\.pdf$/i', $p['path'])) return '';
+		if (!isset($p['host'])) return (strpos($src, '/') === 0 && strpos($src, '//') !== 0) ? $src : '';
+		$home = function_exists('home_url') ? (function_exists('wp_parse_url') ? wp_parse_url(home_url(), PHP_URL_HOST) : parse_url(home_url(), PHP_URL_HOST)) : '';
+		return isset($p['scheme']) && in_array(strtolower($p['scheme']), array('http', 'https'), true) && is_string($home) && strtolower($p['host']) === strtolower($home) ? $src : '';
+	}
+
+	public function generate_pdfview_efb($vj, $formId) {
+		$id = isset($vj->id_) ? (string) $vj->id_ : '';
+		$t = function ($k, $d) { $x = function_exists('get_efbFunction') ? get_efbFunction()->text_efb(array($k)) : array(); return isset($x[$k]) && $x[$k] !== '' ? $x[$k] : $d; };
+		$name = isset($vj->name) && is_scalar($vj->name) ? (string) $vj->name : '';
+		$msg = isset($vj->message) && is_scalar($vj->message) ? (string) $vj->message : '';
+		$src = self::pdf_src_efb(isset($vj->src) ? $vj->src : '');
+		$h = isset($vj->pdf_height) && in_array((string) $vj->pdf_height, array('300', '450', '600', '800'), true) ? (string) $vj->pdf_height : '600';
+		$dl = !isset($vj->pdf_dl) || $vj->pdf_dl === '' || in_array($vj->pdf_dl, array(true, 1, '1'), true);
+		$extra = isset($vj->classes) && is_string($vj->classes) ? trim(preg_replace('/[^A-Za-z0-9_ -]/', '', str_replace(',', ' ', $vj->classes))) : '';
+		$label = $name !== '' ? $name : $t('pdfDoc', 'PDF document');
+		$open = $t('pdfOpen', 'Open the PDF');
+		$out = '<div class="efb px-0 mx-0 col-12 efb-pdfview' . ($extra !== '' ? ' ' . $extra : '') . '" id="' . esc_attr($id) . '-f" data-formid="' . esc_attr((string) $formId) . '" data-pdf="' . esc_attr($id) . '">'
+			. ($name !== '' ? '<p class="efb efb-pdf-title fs-6 mb-1 text-labelEfb" id="' . esc_attr($id) . '_lab">' . esc_html($name) . '</p>' : '')
+			. ($msg !== '' ? '<small id="' . esc_attr($id) . '-des" class="efb form-text text-muted d-block mb-1">' . esc_html($msg) . '</small>' : '');
+		if ($src === '') return $out . '<p class="efb efb-pdf-none text-muted fs-7">' . esc_html($t('pdfNone', 'No PDF chosen yet.')) . '</p></div>';
+		$link = '<a class="efb btn efb-pdf-open" href="' . esc_url($src) . '" target="_blank" rel="noopener"><i class="efb bi-file-earmark-pdf mx-1" aria-hidden="true"></i>' . esc_html($open) . '</a>';
+		return $out . '<object class="efb efb-pdf-obj rounded-3" data="' . esc_url($src) . '" type="application/pdf" style="height:' . $h . 'px" aria-label="' . esc_attr($label) . '">' . $link . '</object>'
+			. '<div class="efb efb-pdf-card rounded-3"><i class="efb bi-file-earmark-pdf fs-4" aria-hidden="true"></i><span class="efb efb-pdf-name">' . esc_html($label) . '</span>' . $link . '</div>'
+			. ($dl ? '<p class="efb efb-pdf-dl fs-7 mt-1 mb-0"><a class="efb" href="' . esc_url($src) . '" download>' . esc_html($t('pdfDownload', 'Download the PDF')) . '</a></p>' : '')
+			. '</div>';
+	}
+
 	public function addNewElement_efb($i, $rndm,$form_id,$texts,$pro) {
 		$this->pro_efb =$pro;
 
-		$nfield = ['html','stripe','paypal','persiapay','persiaPay','zarinPal','heading','link','section'];
+		$nfield = ['html','stripe','paypal','persiapay','persiaPay','zarinPal','heading','link','section','pdfview'];
 		$element_Id = $this->valj_efb[$i]->id_;
 		$elementId = $this->valj_efb[$i]->type;
 		$currency = isset($this->valj_efb[0]->currency) ? $this->valj_efb[0]->currency : 'USD';
@@ -3642,6 +3680,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$ui = $this->generate_section_efb($vj, $form_id);
 					$dataTag = $elementId;
 				break;
+				case 'pdfview':
+					// F10 phase 2: a PDF from the media library, shown in the form (free).
+					$ui = $this->generate_pdfview_efb($vj, $form_id);
+					$dataTag = $elementId;
+				break;
 				case 'link':
 
 					$ui = $pro == true ? $this->generate_link_efb(true, $pos, $rndm, $vj, $form_id) : $this->public_pro_message_efb($texts['tfnapca'], isset($texts['thisFeatureAvailableFreePlusPro']) ? $texts['thisFeatureAvailableFreePlusPro'] : '');
@@ -3832,7 +3875,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$tagT = in_array($elementId, ["esign", "yesNo", "rating"]) ? '' : 'def';
 			$stepNo = (int)$vj->step - 1;
 			// Field types whose markup opens no inner "-f" wrapper: they get one closing tag below.
-			$single_close_efb = ['option', 'html', 'stripe', 'heading', 'section', 'link','conturyList','country','stateProvince','statePro','city','cityList','maps','ttlprc','audio_recorder','video_recorder','screen_recorder','repeater'];
+			$single_close_efb = ['option', 'html', 'stripe', 'heading', 'section', 'pdfview', 'link','conturyList','country','stateProvince','statePro','city','cityList','maps','ttlprc','audio_recorder','video_recorder','screen_recorder','repeater'];
 			// Every other type gets two, the first for its "-f" wrapper. On a plan
 			// without the field, its markup is only the plan notice, so that first
 			// tag closed the form container and the following fields fell outside it.

@@ -65,3 +65,22 @@
 .efb-vis-mark { white-space: normal; text-align: start; }
 
 /* F10-E: the typed signature's fonts and tabs are the Typed Signature add-on's (AdnTSG, SPLIT §7). */
+
+/* ---- F10 phase 2: the PDF viewer (pdfview). The browser's viewer above 576px; below it only the "Open the PDF" card,
+   because phones do not show a PDF inside a page reliably. ---- */
+.efb.efb-pdfview { margin-block: .5rem; }
+.efb.efb-pdfview .efb-pdf-title { unicode-bidi: plaintext; text-align: start; font-weight: 600; }
+.efb.efb-pdfview .efb-pdf-obj { display: block; inline-size: 100%; min-block-size: 200px; border: 1px solid #ced4da; background: #f8f9fa; }
+.efb.efb-pdfview .efb-pdf-obj .efb-pdf-open { margin: 1rem; }
+.efb.efb-pdfview .efb-pdf-card { display: none; align-items: center; gap: .75rem; flex-wrap: wrap; padding: .75rem 1rem; border: 1px solid #ced4da; background: #f8f9fa; color: #212529; }
+.efb.efb-pdfview .efb-pdf-name { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
+.efb.efb-pdfview .efb-pdf-open { display: inline-flex; align-items: center; min-height: 44px; padding: .375rem 1rem; border: 1px solid #0b5ed7; border-radius: .5rem; background: #fff; color: #0a58ca; text-decoration: none; }
+.efb.efb-pdfview .efb-pdf-open:hover { background: #0b5ed7; color: #fff; }
+.efb.efb-pdfview .efb-pdf-open:focus-visible, .efb.efb-pdfview .efb-pdf-dl a:focus-visible { outline: 3px solid #0d6efd; outline-offset: 2px; }
+.efb.efb-pdfview .efb-pdf-dl a { color: #0a58ca; text-decoration: underline; display: inline-block; min-height: 24px; }
+.efb.efb-pdfview.efb-pdf-canvas .efb-pdf-obj { display: none; }
+.efb.efb-pdfview.efb-pdf-canvas .efb-pdf-card { display: flex; }
+@media (max-width: 575.98px) {
+  .efb.efb-pdfview .efb-pdf-obj { display: none; }
+  .efb.efb-pdfview .efb-pdf-card { display: flex; }
+}
