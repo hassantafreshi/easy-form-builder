@@ -3276,6 +3276,8 @@ class efbFunction {
 			"upgFtrPayReceipts" => $state && isset($ac->text->upgFtrPayReceipts) ? $ac->text->upgFtrPayReceipts : esc_html__('Payment receipts','easy-form-builder'),
 			/* translators: P2-PAY-A: name of a locked feature in the upgrade dialog */
 			"upgFtrPayCsv" => $state && isset($ac->text->upgFtrPayCsv) ? $ac->text->upgFtrPayCsv : esc_html__('Download payments as CSV','easy-form-builder'),
+			/* translators: P2-PAY-B: name of a locked feature in the upgrade dialog */
+			"upgFtrPayRecurring" => $state && isset($ac->text->upgFtrPayRecurring) ? $ac->text->upgFtrPayRecurring : esc_html__('Recurring payments (subscriptions)','easy-form-builder'),
 			/* translators: PAY00: name of a locked feature in the upgrade dialog */
 			"upgFtrPayGateway" => $state && isset($ac->text->upgFtrPayGateway) ? $ac->text->upgFtrPayGateway : esc_html__('Payment gateways','easy-form-builder'),
 			/* translators: PAY00: add-on name */
@@ -7793,6 +7795,11 @@ class efbFunction {
 					case 'pay_receipt':
 					case 'pay_receipt_sub':
 					case 'pay_receipt_msg':
+					// P2-PAY-B (row 0): recurring payments.
+					case 'pay_recur_count':
+					case 'pay_trial_days':
+					case 'pay_setup_fee':
+					case 'pay_recur_coupon':
 						$valp[$key][$k] = class_exists('\\Emsfb\\Payments\\Field') ? \Emsfb\Payments\Field::sanitize_key($k, $v) : '';
 					break;
 					default:

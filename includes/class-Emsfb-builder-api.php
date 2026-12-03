@@ -335,6 +335,9 @@ class Builder_Api {
 			$add('setting:pay_tax_fees', 'setting', 'free_plus', null, array('form_keys' => array('pay_tax_rate', 'pay_tax_mode', 'pay_tax_label', 'pay_fee_fixed', 'pay_fee_pct', 'pay_fee_label'), 'label_key' => 'upgFtrPayTaxFees'));
 			$add('setting:pay_receipts', 'setting', 'free_plus', null, array('form_keys' => array('pay_receipt', 'pay_receipt_sub', 'pay_receipt_msg'), 'label_key' => 'upgFtrPayReceipts'));
 			$add('setting:pay_csv', 'setting', 'free_plus', null, array('form_keys' => array(), 'scope' => 'site', 'label_key' => 'upgFtrPayCsv'));
+			// P2-PAY-B (PAY00 §26): recurring payments on a gateway with native subscriptions. The interval is row 0's
+			// paymentmethod (charge = one-time), shared with the older Stripe / PayPal fields, so those values stay theirs too.
+			$add('setting:pay_recurring', 'setting', 'pro', null, array('form_keys' => array('paymentmethod=day', 'paymentmethod=week', 'paymentmethod=month', 'paymentmethod=year', 'pay_recur_count', 'pay_trial_days', 'pay_setup_fee', 'pay_recur_coupon'), 'label_key' => 'upgFtrPayRecurring'));
 			$add('setting:pay_style_mobile', 'setting', 'pro', null, array('form_keys' => array('mobile_pf_order', 'mobile_pf_hide', 'mobile_pf_btn_size', 'mobile_pf_btn_width', 'mobile_pf_methods_style'), 'label_key' => 'upgFtrMobileLayout'));
 		}
 		// The "payment form" template starts a Stripe form: Free Plus, and the Stripe add-on.

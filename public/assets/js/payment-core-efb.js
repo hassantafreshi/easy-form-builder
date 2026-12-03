@@ -33,7 +33,8 @@
    var PAY_FORM_TYPES = ['payment'];
    var FORM_KEYS = ['pay_act_admin_mail', 'pay_act_user_mail', 'pay_act_sms', 'pay_act_tlg', 'pay_act_gs', 'pay_act_wh', 'pay_fail_notify',
       'pay_coupon', 'pay_tax_rate', 'pay_tax_mode', 'pay_tax_label', 'pay_fee_fixed', 'pay_fee_pct', 'pay_fee_label',
-      'pay_receipt', 'pay_receipt_sub', 'pay_receipt_msg'];
+      'pay_receipt', 'pay_receipt_sub', 'pay_receipt_msg', 'pay_recur_count', 'pay_trial_days', 'pay_setup_fee', 'pay_recur_coupon'];
+   var INTERVALS = ['day', 'week', 'month', 'year'];
    var NAMED = { primary: '#0d6efd', success: '#198754', secondary: '#6c757d', danger: '#ff455f', warning: '#e9c31a', info: '#31d2f2', light: '#fbfbfb', darkb: '#202a8d', pinkEfb: '#ff4b93', dark: '#212529', white: '#ffffff' };
    var SIZES = { sm: ['.4rem .85rem', '.875rem'], md: ['.65rem 1.1rem', '1rem'], lg: ['.85rem 1.4rem', '1.15rem'] };
    var EXPONENTS = {
@@ -295,6 +296,10 @@
          case 'pay_fee_fixed': { var fd = decimal(v); return fd !== '' && parseFloat(fd) > 0 ? fd : ''; }
          case 'pay_receipt_sub': return text(v, 200);
          case 'pay_receipt_msg': return para(v, 4000);
+         case 'pay_recur_count': { var rn = typeof v === 'number' && v % 1 === 0 ? v : (isStr && /^\d{1,3}$/.test(v) ? parseInt(v, 10) : 0); return rn >= 2 && rn <= 100 ? String(rn) : ''; }
+         case 'pay_trial_days': { var tn = typeof v === 'number' && v % 1 === 0 ? v : (isStr && /^\d{1,3}$/.test(v) ? parseInt(v, 10) : 0); return tn >= 1 && tn <= 365 ? String(tn) : ''; }
+         case 'pay_setup_fee': { var sd = decimal(v); return sd !== '' && parseFloat(sd) > 0 ? sd : ''; }
+         case 'pay_recur_coupon': return v === 'all' ? 'all' : '';
       }
       return '';
    }
@@ -463,6 +468,7 @@
       var confEmail = confirmationEmailField(form);
       var multi = !!site.multi, gids = [];
       var count = 0;
+      var rec = recurringOf(form[0]);
       form.forEach(function (r, i) {
          if (i === 0 || !r || typeof r !== 'object' || typeof r.type !== 'string' || !has(r, 'id_') || !isScalar(r.id_) || !has(infos, r.type)) return;
          var g = infos[r.type] || {};
@@ -473,6 +479,11 @@
          var mode = g.mode === 'live' ? 'live' : 'test';
          if (count === 1 && PAY_FORM_TYPES.indexOf(ftype) === -1) out.push(base({ code: 'pay_form_type', level: 'error', form_type: ftype }));
          if ((count === 1 || multi) && has(g, 'ready') && g.ready === false) out.push(base({ code: 'pay_not_configured', level: 'error', mode: mode }));
+         if (rec) {
+            if (count === 1 && has(site, 'recurring_plan') && !site.recurring_plan) out.push(base({ code: 'pay_recurring_plan', level: 'error' }));
+            var why = recurringMisfit(g.recurring || null, rec);
+            if (why !== '') out.push(base({ code: 'pay_recurring_unsupported', level: 'error', why: why, interval: rec.interval }));
+         }
          if (count === 1) {
             if (g.mode === 'test') out.push(base({ code: 'pay_test_mode', level: 'info' }));
             if (mode === 'live' && site.webhook_local) out.push(base({ code: 'pay_webhook_local', level: 'warning' }));
@@ -530,9 +541,9 @@
    // Twin of Field::multi_levels() (§25.4).
    function multiLevels(out, gids) {
       var bad = {}, n = 0;
-      out.forEach(function (w) { if (w.level === 'error' && ['pay_form_type', 'pay_multiple_fields'].indexOf(w.code) === -1 && !bad[w.field_id]) { bad[w.field_id] = true; n++; } });
+      out.forEach(function (w) { if (w.level === 'error' && ['pay_form_type', 'pay_multiple_fields', 'pay_recurring_plan'].indexOf(w.code) === -1 && !bad[w.field_id]) { bad[w.field_id] = true; n++; } });
       if (n >= gids.length) return out;
-      out.forEach(function (w) { if (bad[w.field_id] && w.level === 'error' && w.code !== 'pay_form_type') { w.level = 'warning'; w.unusable = true; } });
+      out.forEach(function (w) { if (bad[w.field_id] && w.level === 'error' && w.code !== 'pay_form_type' && w.code !== 'pay_recurring_plan') { w.level = 'warning'; w.unusable = true; } });
       return out;
    }
    function offeredMethods(row, info) {
@@ -846,9 +857,34 @@
       if (!EXP || exponent(cur) === exponent(cur, {})) return m;
       return fromDecimal(toDecimal(m, cur, {}), cur) || 0;
    }
-   function adjust(q, form0, coupon) {
+   // Twin of Field::recurring_of() (P2-PAY-B §26.2): null for a one-time form.
+   function recurringOf(form0) {
+      var pm = form0 && typeof form0.paymentmethod === 'string' ? form0.paymentmethod : '';
+      if (INTERVALS.indexOf(pm) === -1) return null;
+      var g = function (k) { return sanitizeKey(k, get(form0, k)); };
+      return { interval: pm, count: parseInt(g('pay_recur_count') || '0', 10), trial_days: parseInt(g('pay_trial_days') || '0', 10),
+         setup_fee: g('pay_setup_fee'), coupon: g('pay_recur_coupon') === 'all' ? 'all' : 'first' };
+   }
+   // Twin of Field::recurring_misfit(): '' when a gateway with options o can run the recurring setting rec.
+   function recurringMisfit(o, rec, zeroFirst) {
+      if (!o || typeof o !== 'object' || !Array.isArray(o.intervals) || !o.intervals.length) return 'recurring_unsupported';
+      if (o.intervals.indexOf(rec.interval) === -1) return 'recurring_interval';
+      if (rec.trial_days > 0 && !o.trial) return 'recurring_trial';
+      if (rec.setup_fee !== '' && !o.setup_fee) return 'recurring_setup_fee';
+      if (rec.coupon === 'all' && !o.coupon_every) return 'recurring_coupon_every';
+      if (rec.count > 0 && o.max_count && rec.count > Number(o.max_count)) return 'recurring_count';
+      if (zeroFirst == null) zeroFirst = rec.trial_days > 0 && rec.setup_fee === '';
+      if (zeroFirst && !o.zero_first) return 'recurring_zero_first';
+      return '';
+   }
+   function adjust(q, form0, coupon, opts) {
+      opts = opts || {};
       var cur = q.currency, sub = q.subtotal_minor, discount = 0;
-      if (coupon && typeof coupon === 'object' && has(coupon, 'code')) {
+      if (coupon && typeof coupon === 'object' && has(coupon, 'code') && has(opts, 'discount')) {
+         discount = Math.min(Math.max(0, parseInt(opts.discount, 10) || 0), sub);
+         q.coupon = { code: String(coupon.code), kind: coupon.kind === 'fixed' ? 'fixed' : 'percent' };
+         if (q.coupon.kind === 'percent') q.coupon.pct = parseInt(coupon.pct, 10);
+      } else if (coupon && typeof coupon === 'object' && has(coupon, 'code')) {
          var min = coupon.min_minor ? rescale(parseInt(coupon.min_minor, 10), cur) : 0;
          if (min > 0 && sub < min) return { ok: false, error: 'coupon_min_total', limit_minor: min, currency: cur };
          var fixed = coupon.kind === 'fixed';
@@ -870,12 +906,43 @@
       var fee = 0;
       var ff = sanitizeKey('pay_fee_fixed', get(form0, 'pay_fee_fixed'));
       var fp = scaled(sanitizeKey('pay_fee_pct', get(form0, 'pay_fee_pct')), 2);
+      if ((has(opts, 'fee') && !opts.fee) || (opts.zero_ok && base + tax <= 0)) { ff = ''; fp = 0; }
       if (ff !== '') fee += fromDecimal(ff, cur) || 0;
       if (fp) fee += part(base + tax, fp, 10000);
       if (ff !== '' || fp) q.fee_label = sanitizeKey('pay_fee_label', get(form0, 'pay_fee_label'));
       q.discount_minor = discount; q.tax_minor = tax; q.tax_inclusive_minor = taxIn; q.fee_minor = fee;
       q.total_minor = base + tax + fee;
-      if (q.total_minor <= 0) return { ok: false, error: discount > 0 ? 'coupon_covers_all' : 'no_amount' };
+      if (q.total_minor <= 0 && !opts.zero_ok) return { ok: false, error: discount > 0 ? 'coupon_covers_all' : 'no_amount' };
+      return q;
+   }
+
+   // Twin of Pricing::recurring_quote() (P2-PAY-B §26.3): today's payment on top, every renewal in q.recurring.
+   function recurringQuote(rec, items, period, currency, form0, ctx, supports) {
+      if (period <= 0) return { ok: false, error: 'no_amount' };
+      var coupon = ctx.coupon || null, every = rec.coupon === 'all';
+      var blank = function (its, sub) { return { ok: true, currency: currency, items: its, subtotal_minor: sub, discount_minor: 0, coupon: null, fee_minor: 0, tax_minor: 0, tax_inclusive_minor: 0, total_minor: sub, recurring: null }; };
+      var renew = adjust(blank(items, period), form0, every ? coupon : null, { fee: false });
+      if (!renew.ok) return renew;
+      var setup = rec.setup_fee !== '' ? (fromDecimal(rec.setup_fee, currency) || 0) : 0;
+      var trial = rec.trial_days > 0;
+      var first = trial ? [] : items.slice();
+      if (setup > 0) first.push({ id: 'setup', label: String(ctx.setup_label || 'Setup fee'), qty: 1, unit_minor: setup, total_minor: setup, kind: 'setup' });
+      var base = (trial ? 0 : period) + setup;
+      if (coupon && !every && base <= 0) return { ok: false, error: 'coupon_trial' };
+      var opts = { zero_ok: true };
+      if (every && coupon) opts.discount = trial ? 0 : renew.discount_minor;
+      var q = adjust(blank(first, base), form0, coupon, opts);
+      if (!q.ok) return q;
+      q.recurring = { interval: rec.interval, count: rec.count, trial_days: rec.trial_days, coupon_mode: every ? 'all' : 'first', setup_fee_minor: setup,
+         period_subtotal_minor: period, period_items: items, renewal_minor: renew.total_minor, renewal_discount_minor: renew.discount_minor,
+         renewal_tax_minor: renew.tax_minor, renewal_tax_inclusive_minor: renew.tax_inclusive_minor, first_period_minor: trial ? 0 : renew.total_minor };
+      var mins = supports.min_minor || {}, maxs = supports.max_minor || {};
+      var amounts = [q.total_minor, renew.total_minor];
+      for (var i = 0; i < 2; i++) {
+         if (i === 0 && amounts[i] === 0) continue;
+         if (has(mins, currency) && amounts[i] < Number(mins[currency])) return { ok: false, error: 'below_min', limit_minor: Number(mins[currency]), currency: currency };
+         if (has(maxs, currency) && amounts[i] > Number(maxs[currency])) return { ok: false, error: 'above_max', limit_minor: Number(maxs[currency]), currency: currency };
+      }
       return q;
    }
 
@@ -1006,6 +1073,11 @@
          }
       }
       var subtotal = items.reduce(function (a, b) { return a + b.total_minor; }, 0);
+      var rec = recurringOf(form0);
+      if (rec) {
+         if (has(supports, 'recurring') && supports.recurring !== 'native') return err('recurring_unsupported');
+         return recurringQuote(rec, items, subtotal, currency, form0, ctx, supports);
+      }
       var q = { ok: true, currency: currency, items: items, subtotal_minor: subtotal, discount_minor: 0, coupon: null, fee_minor: 0, tax_minor: 0, tax_inclusive_minor: 0, total_minor: subtotal, recurring: null };
       if (q.total_minor <= 0) return err('no_amount');
       q = adjust(q, form0, ctx.coupon || null);
@@ -1025,7 +1097,7 @@
       contrast: contrast, autoText: autoText, darken: darken, presets: presets, decimal: decimal,
       i18nDecode: i18nDecode, i18nEncode: i18nEncode, b64urlEncode: b64urlEncode, b64urlDecode: b64urlDecode,
       exponent: exponent, fromDecimal: fromDecimal, toDecimal: toDecimal, format: format, latinDigits: latinDigits,
-      quote: quote, donationMinor: donationMinor, adjust: adjust, part: part, scaled: scaled
+      quote: quote, donationMinor: donationMinor, adjust: adjust, part: part, scaled: scaled, recurringOf: recurringOf, recurringMisfit: recurringMisfit, INTERVALS: INTERVALS
    };
    if (typeof module !== 'undefined' && module.exports) module.exports = core;
    if (root && typeof root.efbPayCoreEfb === 'undefined') root.efbPayCoreEfb = core;

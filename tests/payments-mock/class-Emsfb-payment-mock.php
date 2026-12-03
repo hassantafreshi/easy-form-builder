@@ -13,6 +13,12 @@
  *
  * Webhooks: JSON {id, type, data:{id}} signed with X-Mock-Signature = hex(HMAC-SHA256(body,
  * webhook_secret)). The gateway verifies the signature and then asks the provider (refetch).
+ *
+ * P2-PAY-B: native subscriptions. create() with Checkout_Context::$recurring also creates a subscription at the
+ * provider (POST /v1/subscriptions: first payment = the payment row's amount, then renewal_minor every interval);
+ * the provider starts it when the first payment is paid. Tests add renewals (Mock_Provider::renew()), end or cancel
+ * it, and send webhooks {id, type, data:{id: charge, subscription: msub_…}}. Option efb_mock_recur_opts narrows
+ * recurring_options() (tests of a gateway that cannot do a setting).
  */
 namespace Emsfb\Payments;
 
@@ -36,7 +42,7 @@ class Mock_Gateway extends Gateway {
 			'flows'          => array( 'redirect' ),
 			'refund'         => true,
 			'partial_refund' => true,
-			'recurring'      => false,
+			'recurring'      => 'native',
 			'authorize'      => false,
 			'currencies'     => array(),
 			'countries'      => array(),
@@ -111,6 +117,18 @@ class Mock_Gateway extends Gateway {
 		if ( ! $r['ok'] || ! is_array( $r['json'] ) || empty( $r['json']['id'] ) ) return Create_Result::fail( $r['error'] ?: 'bad_response' );
 		$res = Create_Result::redirect( $r['json']['id'], (string) $r['json']['checkoutUrl'] );
 		$res->status = 'pending';
+		if ( is_array( $ctx->recurring ) ) {
+			$rc = $ctx->recurring;
+			$sr = $this->request( 'POST', 'https://' . self::HOST . '/v1/subscriptions', array(
+				'headers' => array_merge( $this->auth( $s ), array( 'Idempotency-Key' => 'sub-' . $p->idem_key ) ),
+				'body'    => array( 'first_payment' => $r['json']['id'], 'interval' => $rc['interval'], 'count' => (int) $rc['count'], 'trial_days' => (int) $rc['trial_days'],
+					'first' => array( 'value' => $this->format_amount( $p->amount_minor, $p->currency ), 'currency' => $p->currency ),
+					'renewal' => array( 'value' => $this->format_amount( (int) $rc['renewal_minor'], $p->currency ), 'currency' => $p->currency ),
+					'setup_fee_minor' => (int) $rc['setup_fee_minor'], 'label' => (string) $rc['label'], 'metadata' => $ctx->metadata ),
+			) );
+			if ( ! $sr['ok'] || ! is_array( $sr['json'] ) || empty( $sr['json']['id'] ) ) return Create_Result::fail( $sr['error'] ?: 'bad_response' );
+			$res->sub_ref = (string) $sr['json']['id'];
+		}
 		return $res;
 	}
 
@@ -132,7 +150,7 @@ class Mock_Gateway extends Gateway {
 			if ( $rf['status'] === 'refunded' ) $refunded += (int) $rf['amount_minor'];
 		}
 		if ( $status === 'paid' && $refunded > 0 && $amount ) $status = $refunded >= $amount ? 'refunded' : 'partially_refunded';
-		return Remote_State::of( $status, $amount, $cur, array( 'paid_at' => isset( $j['paidAt'] ) ? $j['paidAt'] : null, 'method' => isset( $j['method'] ) ? (string) $j['method'] : '', 'refunded_minor' => $refunded, 'refunds' => $refunds, 'raw' => Redactor::redact( $j ) ) );
+		return Remote_State::of( $status, $amount, $cur, array( 'sub_ref' => isset( $j['subscription'] ) ? (string) $j['subscription'] : '', 'paid_at' => isset( $j['paidAt'] ) ? $j['paidAt'] : null, 'method' => isset( $j['method'] ) ? (string) $j['method'] : '', 'refunded_minor' => $refunded, 'refunds' => $refunds, 'raw' => Redactor::redact( $j ) ) );
 	}
 
 	public function parse_webhook( \WP_REST_Request $r, Settings $s ) {
@@ -151,6 +169,7 @@ class Mock_Gateway extends Gateway {
 			'gateway_ref'   => (string) $j['data']['id'],
 			'event_id'      => isset( $j['id'] ) ? (string) $j['id'] : '',
 			'type'          => isset( $j['type'] ) ? (string) $j['type'] : '',
+			'sub_ref'       => isset( $j['data']['subscription'] ) ? (string) $j['data']['subscription'] : '',
 			'needs_refetch' => true,
 			'payload'       => Redactor::redact( $j ),
 		) );
@@ -170,6 +189,35 @@ class Mock_Gateway extends Gateway {
 
 	public function dashboard_url( Payment $p ) {
 		return '';
+	}
+
+	/* ---- P2-PAY-B: subscriptions ---- */
+
+	public function recurring_options( Settings $s ) {
+		$o = array( 'intervals' => array( 'day', 'week', 'month', 'year' ), 'trial' => true, 'setup_fee' => true, 'coupon_every' => true, 'zero_first' => true, 'count' => 'efb', 'max_count' => 0, 'portal' => false );
+		$x = get_option( 'efb_mock_recur_opts' );
+		return is_array( $x ) ? array_merge( $o, $x ) : $o;
+	}
+
+	public function fetch_subscription( Payment $p, Settings $s ) {
+		if ( $p->gateway_sub_ref === '' ) return Subscription_State::error( 'no_ref' );
+		$r = $this->request( 'GET', 'https://' . self::HOST . '/v1/subscriptions/' . rawurlencode( $p->gateway_sub_ref ), array( 'headers' => $this->auth( $s, $p->mode ), 'timeout' => 8 ) );
+		if ( ! $r['ok'] || ! is_array( $r['json'] ) ) return Subscription_State::error( $r['error'] ?: 'bad_response' );
+		$j = $r['json'];
+		if ( isset( $j['metadata']['efb_uid'] ) && (string) $j['metadata']['efb_uid'] !== $p->uid ) return Subscription_State::mismatch( 'mismatch_uid' );
+		$map = array( 'incomplete' => 'pending', 'trialing' => 'trialing', 'active' => 'active', 'past_due' => 'past_due', 'canceled' => 'canceled' );
+		$charges = array();
+		foreach ( (array) $j['charges'] as $c ) {
+			$charges[] = array( 'ref' => (string) $c['id'], 'status' => (string) $c['status'], 'amount_minor' => (int) Money::from_decimal( (string) $c['amount']['value'], (string) $c['amount']['currency'] ),
+				'currency' => (string) $c['amount']['currency'], 'paid_at' => isset( $c['paidAt'] ) ? strtotime( $c['paidAt'] ) : null, 'first' => ! empty( $c['first'] ) );
+		}
+		return Subscription_State::of( isset( $map[ $j['status'] ] ) ? $map[ $j['status'] ] : 'pending', array( 'next_at' => isset( $j['next_at'] ) ? (int) $j['next_at'] : null,
+			'canceled_at' => isset( $j['canceled_at'] ) ? (int) $j['canceled_at'] : null, 'cancel_at_period_end' => ! empty( $j['cancel_at_period_end'] ), 'charges' => $charges, 'customer_ref' => 'mcus_1' ) );
+	}
+
+	public function cancel_subscription( Payment $p, Settings $s, $at_period_end = false ) {
+		$r = $this->request( 'POST', 'https://' . self::HOST . '/v1/subscriptions/' . rawurlencode( $p->gateway_sub_ref ) . '/cancel', array( 'headers' => $this->auth( $s, $p->mode ), 'body' => array( 'at_period_end' => (bool) $at_period_end ) ) );
+		return $r['ok'] ? Result::ok() : Result::fail( $r['error'] ?: 'bad_response' );
 	}
 }
 
@@ -215,7 +263,79 @@ class Mock_Provider {
 		if ( $status === 'paid' ) $all[ $id ]['paidAt'] = gmdate( 'c' );
 		if ( $amount !== null ) $all[ $id ]['amount']['value'] = (string) $amount;
 		self::save( $all );
+		if ( $status === 'paid' ) self::start_sub( $id );
 		return true;
+	}
+
+	const SUBS = 'efb_mock_provider_subs';
+
+	public static function subs() {
+		$v = get_option( self::SUBS, array() );
+		return is_array( $v ) ? $v : array();
+	}
+
+	public static function save_subs( array $subs ) {
+		update_option( self::SUBS, $subs, false );
+	}
+
+	private static function period( $iv ) {
+		return array( 'day' => 86400, 'week' => 7 * 86400, 'month' => 30 * 86400, 'year' => 365 * 86400 )[ $iv ];
+	}
+
+	/** The first payment was paid: the subscription starts (trialing with a trial, else active). */
+	private static function start_sub( $payment_id ) {
+		$subs = self::subs();
+		foreach ( $subs as $id => $sb ) {
+			if ( $sb['first_payment'] !== $payment_id || $sb['status'] !== 'incomplete' ) continue;
+			$now = Store::time();
+			$subs[ $id ]['status'] = $sb['trial_days'] > 0 ? 'trialing' : 'active';
+			$subs[ $id ]['next_at'] = $now + ( $sb['trial_days'] > 0 ? $sb['trial_days'] * 86400 : self::period( $sb['interval'] ) );
+			$subs[ $id ]['charges'][] = array( 'id' => $payment_id, 'status' => 'paid', 'amount' => $sb['first'], 'paidAt' => gmdate( 'c', $now ), 'first' => true );
+		}
+		self::save_subs( $subs );
+	}
+
+	/** Tests: the provider charges a renewal ($status paid | failed | pending); returns the charge id. */
+	public static function renew( $sub_id, $status = 'paid', $amount = null ) {
+		$subs = self::subs();
+		if ( ! isset( $subs[ $sub_id ] ) ) return '';
+		$sb = $subs[ $sub_id ];
+		$id = 'mch_' . substr( bin2hex( random_bytes( 6 ) ), 0, 10 );
+		$amt = $sb['renewal'];
+		if ( $amount !== null ) $amt['value'] = (string) $amount;
+		array_unshift( $subs[ $sub_id ]['charges'], array( 'id' => $id, 'status' => $status, 'amount' => $amt, 'paidAt' => $status === 'paid' ? gmdate( 'c', Store::time() ) : null ) );
+		if ( $status === 'paid' ) { $subs[ $sub_id ]['status'] = 'active'; $subs[ $sub_id ]['next_at'] = (int) $sb['next_at'] + self::period( $sb['interval'] ); }
+		if ( $status === 'failed' ) $subs[ $sub_id ]['status'] = 'past_due';
+		self::save_subs( $subs );
+		return $id;
+	}
+
+	/** Tests: a charge's status changes later (pending → paid, paid → refunded). */
+	public static function set_charge( $sub_id, $charge_id, $status ) {
+		$subs = self::subs();
+		foreach ( $subs[ $sub_id ]['charges'] as $i => $c ) {
+			if ( $c['id'] === $charge_id ) { $subs[ $sub_id ]['charges'][ $i ]['status'] = $status; if ( $status === 'paid' ) $subs[ $sub_id ]['charges'][ $i ]['paidAt'] = gmdate( 'c', Store::time() ); }
+		}
+		self::save_subs( $subs );
+	}
+
+	/** Tests: the provider's own state (e.g. canceled in its dashboard, or the period ended after a cancel at period end). */
+	public static function set_sub( $sub_id, array $fields ) {
+		$subs = self::subs();
+		if ( ! isset( $subs[ $sub_id ] ) ) return false;
+		$subs[ $sub_id ] = array_merge( $subs[ $sub_id ], $fields );
+		self::save_subs( $subs );
+		return true;
+	}
+
+	/** Tests: a signed webhook about a subscription's charge. */
+	public static function sub_webhook( $sub_id, $charge_id, $event_id, $type = 'subscription.updated', $secret = 'whs_unit_test_secret' ) {
+		$body = json_encode( array( 'id' => $event_id, 'type' => $type, 'data' => array( 'id' => $charge_id !== '' ? $charge_id : $sub_id, 'subscription' => $sub_id ) ) );
+		$r = new \WP_REST_Request( 'POST' );
+		$r->set_param( 'gateway', 'efbmock' );
+		$r->set_body( $body );
+		$r->set_header( 'X-Mock-Signature', hash_hmac( 'sha256', $body, $secret ) );
+		return $r;
 	}
 
 	private static function answer( $code, $body ) {
@@ -261,6 +381,29 @@ class Mock_Provider {
 			$all[ $id ] = $p;
 			self::save( $all );
 			return self::answer( 201, $p );
+		}
+		if ( $method === 'POST' && $path === '/v1/subscriptions' ) {
+			$subs = self::subs();
+			$idem = isset( $h['Idempotency-Key'] ) ? (string) $h['Idempotency-Key'] : '';
+			foreach ( $subs as $sb ) {
+				if ( $idem !== '' && $sb['idem'] === $idem ) return self::answer( 201, $sb );
+			}
+			$id = 'msub_' . substr( bin2hex( random_bytes( 8 ) ), 0, 12 );
+			$sb = array( 'id' => $id, 'status' => 'incomplete', 'mode' => $mode, 'idem' => $idem, 'charges' => array(), 'next_at' => null, 'canceled_at' => null, 'cancel_at_period_end' => false ) + (array) $body;
+			$subs[ $id ] = $sb;
+			self::save_subs( $subs );
+			if ( isset( $all[ $sb['first_payment'] ] ) ) { $all[ $sb['first_payment'] ]['subscription'] = $id; self::save( $all ); }
+			return self::answer( 201, $sb );
+		}
+		if ( preg_match( '#^/v1/subscriptions/(msub_[a-f0-9]+)(/cancel)?$#', $path, $m ) ) {
+			$subs = self::subs();
+			if ( ! isset( $subs[ $m[1] ] ) ) return self::answer( 404, array( 'error' => 'not_found' ) );
+			if ( $method === 'POST' && ! empty( $m[2] ) ) {
+				if ( ! empty( $body['at_period_end'] ) ) $subs[ $m[1] ]['cancel_at_period_end'] = true;
+				else { $subs[ $m[1] ]['status'] = 'canceled'; $subs[ $m[1] ]['canceled_at'] = Store::time(); $subs[ $m[1] ]['next_at'] = null; }
+				self::save_subs( $subs );
+			}
+			return self::answer( 200, $subs[ $m[1] ] );
 		}
 		if ( $method === 'GET' && preg_match( '#^/v1/payments/(mck_[a-f0-9]+)$#', $path, $m ) ) {
 			return isset( $all[ $m[1] ] ) ? self::answer( 200, $all[ $m[1] ] ) : self::answer( 404, array( 'error' => 'not_found' ) );

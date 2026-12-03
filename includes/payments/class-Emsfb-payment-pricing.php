@@ -169,6 +169,11 @@ class Pricing {
 
 		$subtotal = 0;
 		foreach ( $items as $it ) $subtotal += $it['total_minor'];
+		$rec = Field::recurring_of( $form0 );
+		if ( $rec !== null ) {
+			if ( array_key_exists( 'recurring', $supports ) && $supports['recurring'] !== 'native' ) return self::err( 'recurring_unsupported' );
+			return self::recurring_quote( $rec, $items, $subtotal, $currency, $form0, $form, $rows, $ctx, $supports, $gateway );
+		}
 		$q = array(
 			'ok'                  => true,
 			'currency'            => $currency,
@@ -198,6 +203,66 @@ class Pricing {
 	}
 
 	/**
+	 * P2-PAY-B (§26.3): the quote of a recurring form. The top-level amounts are the payment of today (the first
+	 * period unless there is a trial, plus the setup fee); 'recurring' describes every renewal:
+	 *  - renewal = the period's items, the coupon only when pay_recur_coupon = all, the tax; never the fee;
+	 *  - today   = (trial ? 0 : the period's items) + setup fee; the coupon on that (first-only mode) or the renewal's
+	 *              own discount (every-payment mode); the tax on it; the fee when something is charged today.
+	 * Today may be 0 (a trial without setup fee, or a coupon that pays the whole first period): the gateway then
+	 * only saves the payment method. A first-only coupon with nothing to reduce today is refused (coupon_trial).
+	 */
+	private static function recurring_quote( array $rec, array $items, $period, $currency, array $form0, array $form, array $rows, array $ctx, array $supports, $gateway ) {
+		if ( $period <= 0 ) return self::err( 'no_amount' );
+		$coupon = isset( $ctx['coupon'] ) && is_array( $ctx['coupon'] ) ? $ctx['coupon'] : null;
+		$every = $rec['coupon'] === 'all';
+		$blank = array( 'ok' => true, 'currency' => $currency, 'discount_minor' => 0, 'coupon' => null, 'fee_minor' => 0, 'tax_minor' => 0,
+			'tax_inclusive_minor' => 0, 'recurring' => null );
+		$renew = self::adjust( $blank + array( 'items' => $items, 'subtotal_minor' => $period, 'total_minor' => $period ), $form0, $every ? $coupon : null, $gateway, array( 'fee' => false ) );
+		if ( empty( $renew['ok'] ) ) return $renew;
+		$setup = $rec['setup_fee'] !== '' ? (int) Money::from_decimal( $rec['setup_fee'], $currency, $gateway ) : 0;
+		$trial = $rec['trial_days'] > 0;
+		$first = $trial ? array() : $items;
+		if ( $setup > 0 ) {
+			/* translators: P2-PAY-B: the line of a recurring payment's one-time setup fee */
+			$first[] = self::item( 'setup', function_exists( '__' ) ? __( 'Setup fee', 'easy-form-builder' ) : 'Setup fee', $setup, 'setup' );
+		}
+		$base = ( $trial ? 0 : $period ) + $setup;
+		if ( $coupon && ! $every && $base <= 0 ) return self::err( 'coupon_trial' );
+		$q = $blank + array( 'items' => $first, 'subtotal_minor' => $base, 'total_minor' => $base );
+		$opts = array( 'zero_ok' => true );
+		if ( $every && $coupon ) $opts['discount'] = $trial ? 0 : (int) $renew['discount_minor'];
+		$q = self::adjust( $q, $form0, $coupon, $gateway, $opts );
+		if ( empty( $q['ok'] ) ) return $q;
+		$q['recurring'] = array(
+			'interval'                    => $rec['interval'],
+			'count'                       => $rec['count'],
+			'trial_days'                  => $rec['trial_days'],
+			'coupon_mode'                 => $every ? 'all' : 'first',
+			'setup_fee_minor'             => $setup,
+			'period_subtotal_minor'       => $period,
+			'period_items'                => $items,
+			'renewal_minor'               => (int) $renew['total_minor'],
+			'renewal_discount_minor'      => (int) $renew['discount_minor'],
+			'renewal_tax_minor'           => (int) $renew['tax_minor'],
+			'renewal_tax_inclusive_minor' => (int) $renew['tax_inclusive_minor'],
+			'first_period_minor'          => $trial ? 0 : (int) $renew['total_minor'],
+		);
+		$min_minor = isset( $supports['min_minor'][ $currency ] ) ? (int) $supports['min_minor'][ $currency ] : null;
+		$max_minor = isset( $supports['max_minor'][ $currency ] ) ? (int) $supports['max_minor'][ $currency ] : null;
+		foreach ( array( $q['total_minor'], $renew['total_minor'] ) as $i => $m ) {
+			if ( $i === 0 && $m === 0 ) continue;
+			if ( $min_minor !== null && $m < $min_minor ) return self::err( 'below_min' ) + array( 'limit_minor' => $min_minor, 'currency' => $currency );
+			if ( $max_minor !== null && $m > $max_minor ) return self::err( 'above_max' ) + array( 'limit_minor' => $max_minor, 'currency' => $currency );
+		}
+		if ( function_exists( 'apply_filters' ) ) {
+			$f = apply_filters( 'efb_payment_quote', $q, $form, $rows, $ctx );
+			if ( is_array( $f ) && isset( $f['total_minor'] ) && is_int( $f['total_minor'] ) ) $q = $f;
+		}
+		$q['hash'] = self::hash( $q );
+		return $q;
+	}
+
+	/**
 	 * PAY00 §8.6: discount, fee and tax on a quote with a positive subtotal. Order, the same on every gateway:
 	 *  1. discount = the coupon on the subtotal (percent, rounded half up; or a fixed amount), at most the subtotal;
 	 *  2. base = subtotal - discount;
@@ -208,11 +273,17 @@ class Pricing {
 	 * $coupon: code, kind (percent|fixed), pct (1/100 of a percent, 1..10000) or amount_minor (in this currency),
 	 * min_minor (optional). Twin: adjust() in payment-core-efb.js.
 	 */
-	public static function adjust( array $q, array $form0, $coupon = null, $gateway = '' ) {
+	public static function adjust( array $q, array $form0, $coupon = null, $gateway = '', array $opts = array() ) {
 		$cur = $q['currency'];
 		$sub = (int) $q['subtotal_minor'];
 		$discount = 0;
-		if ( is_array( $coupon ) && isset( $coupon['code'] ) ) {
+		// P2-PAY-B: $opts fee (false: no fee, a renewal), discount (the coupon's amount already known: every-payment
+		// mode on the first payment), zero_ok (a recurring first payment may be 0; then no fee either).
+		if ( is_array( $coupon ) && isset( $coupon['code'] ) && isset( $opts['discount'] ) ) {
+			$discount = min( max( 0, (int) $opts['discount'] ), $sub );
+			$q['coupon'] = array( 'code' => (string) $coupon['code'], 'kind' => ( $coupon['kind'] ?? '' ) === 'fixed' ? 'fixed' : 'percent' );
+			if ( $q['coupon']['kind'] === 'percent' ) $q['coupon']['pct'] = (int) $coupon['pct'];
+		} elseif ( is_array( $coupon ) && isset( $coupon['code'] ) ) {
 			// A coupon's amounts are kept at the currency's own exponent; a gateway may count it with another (BUGS-FOUND 214).
 			$min = isset( $coupon['min_minor'] ) ? self::rescale( (int) $coupon['min_minor'], $cur, $gateway ) : 0;
 			if ( $min > 0 && $sub < $min ) return self::err( 'coupon_min_total' ) + array( 'limit_minor' => $min, 'currency' => $cur );
@@ -239,6 +310,7 @@ class Pricing {
 		$fee = 0;
 		$ff = Field::sanitize_key( 'pay_fee_fixed', $form0['pay_fee_fixed'] ?? '' );
 		$fp = Field::scaled( Field::sanitize_key( 'pay_fee_pct', $form0['pay_fee_pct'] ?? '' ), 2 );
+		if ( isset( $opts['fee'] ) && ! $opts['fee'] || ! empty( $opts['zero_ok'] ) && $base + $tax <= 0 ) { $ff = ''; $fp = 0; }
 		if ( $ff !== '' ) $fee += (int) Money::from_decimal( $ff, $cur, $gateway );
 		if ( $fp ) $fee += self::part( $base + $tax, $fp, 10000 );
 		if ( $ff !== '' || $fp ) $q['fee_label'] = Field::sanitize_key( 'pay_fee_label', $form0['pay_fee_label'] ?? '' );
@@ -247,7 +319,7 @@ class Pricing {
 		$q['tax_inclusive_minor'] = $tax_in;
 		$q['fee_minor'] = $fee;
 		$q['total_minor'] = $base + $tax + $fee;
-		if ( $q['total_minor'] <= 0 ) return self::err( $discount > 0 ? 'coupon_covers_all' : 'no_amount' );
+		if ( $q['total_minor'] <= 0 && empty( $opts['zero_ok'] ) ) return self::err( $discount > 0 ? 'coupon_covers_all' : 'no_amount' );
 		return $q;
 	}
 

@@ -587,6 +587,12 @@ class Routes {
 			'callback'            => array( Receipt::class, 'rest' ),
 			'permission_callback' => '__return_true', // the HMAC signature s is checked in the handler
 		) );
+		// P2-PAY-B: the payer's subscription page (status, payments, cancel), linked from the receipt.
+		register_rest_route( 'Emsfb/v1', 'payments/subscription', array(
+			'methods'             => array( 'GET', 'POST' ),
+			'callback'            => array( Subscriptions::class, 'rest' ),
+			'permission_callback' => '__return_true', // the HMAC signature s is checked in the handler
+		) );
 		add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'pay_extras' ), 10, 3 );
 	}
 

@@ -60,6 +60,11 @@ class Receipt {
 			/* translators: %s: the tax name with its rate, e.g. VAT 9% */
 			$out[] = array( sprintf( __( 'Includes %s', 'easy-form-builder' ), self::tax_label( $q ) ), (int) $q['tax_inclusive_minor'], 'tax_in' );
 		}
+		// P2-PAY-B: a subscription's first payment says what each renewal costs.
+		if ( isset( $q['recurring']['renewal_minor'] ) && class_exists( __NAMESPACE__ . '\\Subscriptions' ) ) {
+			/* translators: %s: how often, e.g. "every month" */
+			$out[] = array( sprintf( __( 'Then %s', 'easy-form-builder' ), Subscriptions::interval_label( (string) $q['recurring']['interval'] ) ), (int) $q['recurring']['renewal_minor'], 'tax_in' );
+		}
 		return $out;
 	}
 
@@ -167,8 +172,17 @@ class Receipt {
 			. '<p style="margin:0 0 12px;line-height:1.6">' . preg_replace( '/(?:<br>\s*){2,}/', '</p><p style="margin:0 0 12px;line-height:1.6">', nl2br( $body, false ) ) . '</p>'
 			. ( strpos( $msg, '{payment_items}' ) === false ? $table : '' )
 			. '<p style="text-align:center;margin:24px 0"><a href="' . esc_url( $tags['receipt_link'] ) . '" style="display:inline-block;padding:12px 28px;border-radius:8px;background:#3644d2;color:#ffffff;text-decoration:none;font-weight:600">' . esc_html__( 'View and print the receipt', 'easy-form-builder' ) . '</a></p>'
+			. self::manage_html( $p )
 			. '</div>';
 		return array( 'subject' => Field::text( $sub, 200 ), 'html' => $html, 'rtl' => $rtl );
+	}
+
+	/** P2-PAY-B: the signed "manage or cancel my subscription" link of a subscription's payment ('' otherwise). */
+	private static function manage_html( array $p ) {
+		if ( ! class_exists( __NAMESPACE__ . '\\Subscriptions' ) || ! in_array( $p['kind'] ?? '', array( 'subscription', 'renewal' ), true ) ) return '';
+		$sp = Subscriptions::of( $p );
+		if ( ! $sp ) return '';
+		return '<p style="text-align:center;margin:0 0 24px"><a href="' . esc_url( Subscriptions::manage_link( $sp ) ) . '">' . esc_html__( 'Manage or cancel your subscription', 'easy-form-builder' ) . '</a></p>';
 	}
 
 	/** The recipient: the answer of the form's confirmation e-mail field (email_to), else the payer's e-mail. */
@@ -184,7 +198,8 @@ class Receipt {
 
 	/** efb_payment_paid: the e-mail, once per payment. */
 	public static function on_paid( $p, $ctx = array() ) {
-		if ( ! is_array( $p ) || empty( $p['id'] ) || ( $p['kind'] ?? 'one_time' ) !== 'one_time' ) return false;
+		// P2-PAY-B: a subscription's first payment and each renewal have their own receipt.
+		if ( ! is_array( $p ) || empty( $p['id'] ) || ! in_array( $p['kind'] ?? 'one_time', array( 'one_time', 'subscription', 'renewal' ), true ) ) return false;
 		$form = isset( $ctx['form'] ) && is_array( $ctx['form'] ) && $ctx['form'] ? $ctx['form'] : Service::form_rows( $p['form_id'] );
 		$form0 = is_array( $form ) && isset( $form[0] ) && is_array( $form[0] ) ? $form[0] : array();
 		if ( ! self::on( $form0 ) ) return false;
@@ -261,7 +276,7 @@ class Receipt {
 			$amt = $l[1] < 0 ? '−' . Money::format( -$l[1], $p['currency'], $locale, $p['gateway'] ) : Money::format( $l[1], $p['currency'], $locale, $p['gateway'] );
 			$h .= '<tr class="' . esc_attr( $l[2] ) . '"><td>' . esc_html( $l[0] ) . '</td><td><bdi>' . esc_html( $amt ) . '</bdi></td></tr>';
 		}
-		$h .= '</tbody></table><div class="efb-rc-actions"><button type="button" onclick="window.print()">' . esc_html__( 'Print', 'easy-form-builder' ) . '</button></div></main></body></html>';
+		$h .= '</tbody></table>' . self::manage_html( $p ) . '<div class="efb-rc-actions"><button type="button" onclick="window.print()">' . esc_html__( 'Print', 'easy-form-builder' ) . '</button></div></main></body></html>';
 		return $h;
 	}
 }

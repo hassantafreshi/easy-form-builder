@@ -53,7 +53,46 @@ class Field {
 	public static function form_keys() {
 		return array( 'pay_act_admin_mail', 'pay_act_user_mail', 'pay_act_sms', 'pay_act_tlg', 'pay_act_gs', 'pay_act_wh', 'pay_fail_notify',
 			'pay_coupon', 'pay_tax_rate', 'pay_tax_mode', 'pay_tax_label', 'pay_fee_fixed', 'pay_fee_pct', 'pay_fee_label',
-			'pay_receipt', 'pay_receipt_sub', 'pay_receipt_msg' );
+			'pay_receipt', 'pay_receipt_sub', 'pay_receipt_msg', 'pay_recur_count', 'pay_trial_days', 'pay_setup_fee', 'pay_recur_coupon' );
+	}
+
+	/** P2-PAY-B (§26): the recurring intervals of row 0's paymentmethod ('charge' or '' = one-time). */
+	const INTERVALS = array( 'day', 'week', 'month', 'year' );
+
+	/**
+	 * P2-PAY-B (§26.2): the recurring setting of a form (row 0), or null for a one-time form:
+	 * interval (day|week|month|year), count (0 = until canceled, else 2..100 paid periods), trial_days (0..365),
+	 * setup_fee (decimal string, '' = none), coupon ('first' = the first payment only, 'all' = every payment).
+	 */
+	public static function recurring_of( $form0 ) {
+		if ( ! is_array( $form0 ) ) return null;
+		$pm = isset( $form0['paymentmethod'] ) && is_string( $form0['paymentmethod'] ) ? $form0['paymentmethod'] : '';
+		if ( ! in_array( $pm, self::INTERVALS, true ) ) return null;
+		$g = function ( $k ) use ( $form0 ) { return self::sanitize_key( $k, isset( $form0[ $k ] ) ? $form0[ $k ] : '' ); };
+		return array(
+			'interval'   => $pm,
+			'count'      => (int) $g( 'pay_recur_count' ),
+			'trial_days' => (int) $g( 'pay_trial_days' ),
+			'setup_fee'  => $g( 'pay_setup_fee' ),
+			'coupon'     => $g( 'pay_recur_coupon' ) === 'all' ? 'all' : 'first',
+		);
+	}
+
+	/**
+	 * P2-PAY-B: why a gateway with these recurring options (Subscriptions::options() shape, null = none) cannot run
+	 * the form's recurring setting (recurring_of()): '' = it can. $zero_first: the first payment is 0 (null = known
+	 * from the setting: a trial without setup fee). Twin: recurringMisfit() in payment-core-efb.js.
+	 */
+	public static function recurring_misfit( $o, array $rec, $zero_first = null ) {
+		if ( ! is_array( $o ) || empty( $o['intervals'] ) ) return 'recurring_unsupported';
+		if ( ! in_array( $rec['interval'], (array) $o['intervals'], true ) ) return 'recurring_interval';
+		if ( $rec['trial_days'] > 0 && empty( $o['trial'] ) ) return 'recurring_trial';
+		if ( $rec['setup_fee'] !== '' && empty( $o['setup_fee'] ) ) return 'recurring_setup_fee';
+		if ( $rec['coupon'] === 'all' && empty( $o['coupon_every'] ) ) return 'recurring_coupon_every';
+		if ( $rec['count'] > 0 && ! empty( $o['max_count'] ) && $rec['count'] > (int) $o['max_count'] ) return 'recurring_count';
+		if ( $zero_first === null ) $zero_first = $rec['trial_days'] > 0 && $rec['setup_fee'] === '';
+		if ( $zero_first && empty( $o['zero_first'] ) ) return 'recurring_zero_first';
+		return '';
 	}
 
 	/**
@@ -299,6 +338,18 @@ class Field {
 				return self::text( $v, 200 );
 			case 'pay_receipt_msg':
 				return self::para( $v, 4000 );
+			// P2-PAY-B (§26.2, row 0): recurring payments (the interval itself is row 0's paymentmethod).
+			case 'pay_recur_count':
+				$n = is_int( $v ) || ( is_string( $v ) && preg_match( '/^\d{1,3}$/', $v ) ) ? (int) $v : 0;
+				return $n >= 2 && $n <= 100 ? (string) $n : '';
+			case 'pay_trial_days':
+				$n = is_int( $v ) || ( is_string( $v ) && preg_match( '/^\d{1,3}$/', $v ) ) ? (int) $v : 0;
+				return $n >= 1 && $n <= 365 ? (string) $n : '';
+			case 'pay_setup_fee':
+				$d = self::decimal( $v );
+				return $d !== '' && (float) $d > 0 ? $d : '';
+			case 'pay_recur_coupon':
+				return $v === 'all' ? 'all' : '';
 		}
 		return '';
 	}
@@ -567,6 +618,7 @@ class Field {
 		$multi = ! empty( $site['multi'] );
 		$gids = array();
 		$count = 0;
+		$rec = self::recurring_of( $form[0] );
 		foreach ( $form as $i => $r ) {
 			if ( $i === 0 || ! is_array( $r ) || ! isset( $r['type'], $r['id_'] ) || ! is_string( $r['type'] ) || ! is_scalar( $r['id_'] ) || ! isset( $infos[ $r['type'] ] ) ) continue;
 			$g = $infos[ $r['type'] ];
@@ -579,6 +631,13 @@ class Field {
 			$mode = isset( $g['mode'] ) && $g['mode'] === 'live' ? 'live' : 'test';
 			if ( $count === 1 && ! in_array( $ftype, self::PAY_FORM_TYPES, true ) ) $out[] = $base + array( 'code' => 'pay_form_type', 'level' => 'error', 'form_type' => $ftype );
 			if ( ( $count === 1 || $multi ) && isset( $g['ready'] ) && $g['ready'] === false ) $out[] = $base + array( 'code' => 'pay_not_configured', 'level' => 'error', 'mode' => $mode );
+			// P2-PAY-B: a recurring form needs Pro ($site['recurring_plan'] when the caller knows it) and a gateway that
+			// can run its setting; never charged one-time instead.
+			if ( $rec ) {
+				if ( $count === 1 && array_key_exists( 'recurring_plan', $site ) && ! $site['recurring_plan'] ) $out[] = $base + array( 'code' => 'pay_recurring_plan', 'level' => 'error' );
+				$why = self::recurring_misfit( isset( $g['recurring'] ) ? $g['recurring'] : null, $rec );
+				if ( $why !== '' ) $out[] = $base + array( 'code' => 'pay_recurring_unsupported', 'level' => 'error', 'why' => $why, 'interval' => $rec['interval'] );
+			}
 			if ( $count === 1 ) {
 				if ( isset( $g['mode'] ) && $g['mode'] === 'test' ) $out[] = $base + array( 'code' => 'pay_test_mode', 'level' => 'info' );
 				if ( $mode === 'live' && ! empty( $site['webhook_local'] ) ) $out[] = $base + array( 'code' => 'pay_webhook_local', 'level' => 'warning' );
@@ -645,11 +704,11 @@ class Field {
 	public static function multi_levels( array $out, array $gids ) {
 		$bad = array();
 		foreach ( $out as $w ) {
-			if ( $w['level'] === 'error' && ! in_array( $w['code'], array( 'pay_form_type', 'pay_multiple_fields' ), true ) ) $bad[ $w['field_id'] ] = true;
+			if ( $w['level'] === 'error' && ! in_array( $w['code'], array( 'pay_form_type', 'pay_multiple_fields', 'pay_recurring_plan' ), true ) ) $bad[ $w['field_id'] ] = true;
 		}
 		if ( count( $bad ) >= count( $gids ) ) return $out;
 		foreach ( $out as $k => $w ) {
-			if ( isset( $bad[ $w['field_id'] ] ) && $w['level'] === 'error' && $w['code'] !== 'pay_form_type' ) {
+			if ( isset( $bad[ $w['field_id'] ] ) && $w['level'] === 'error' && $w['code'] !== 'pay_form_type' && $w['code'] !== 'pay_recurring_plan' ) {
 				$out[ $k ]['level'] = 'warning';
 				$out[ $k ]['unusable'] = true;
 			}

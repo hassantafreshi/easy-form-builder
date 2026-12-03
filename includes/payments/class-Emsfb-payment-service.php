@@ -308,6 +308,13 @@ class Service {
 		if ( empty( $quote['ok'] ) ) return self::quote_fail( $quote, $locale, $gw->slug() );
 		$out = array( 'total_minor' => (int) $quote['total_minor'], 'currency' => $quote['currency'], 'amount' => Money::format( (int) $quote['total_minor'], $quote['currency'], $locale, $gw->slug() ) );
 		foreach ( array( 'subtotal_minor', 'discount_minor', 'fee_minor', 'tax_minor', 'tax_inclusive_minor' ) as $k ) $out[ $k ] = (int) $quote[ $k ];
+		if ( ! empty( $quote['recurring'] ) ) {
+			$bad = self::recurring_problem( $gw, Settings::load( $gw->slug() ), $quote );
+			if ( $bad ) return $bad;
+			$rc = $quote['recurring'];
+			$out['recurring'] = array( 'interval' => $rc['interval'], 'count' => (int) $rc['count'], 'trial_days' => (int) $rc['trial_days'], 'renewal_minor' => (int) $rc['renewal_minor'],
+				'setup_fee_minor' => (int) $rc['setup_fee_minor'], 'renewal' => Money::format( (int) $rc['renewal_minor'], $quote['currency'], $locale, $gw->slug() ) );
+		}
 		return array( 'success' => true, 'quote' => $out );
 	}
 
@@ -402,9 +409,17 @@ class Service {
 		if ( empty( $quote['ok'] ) ) return self::quote_fail( $quote, isset( $a['locale'] ) ? $a['locale'] : '', $slug );
 		$locale = isset( $a['locale'] ) && is_string( $a['locale'] ) && preg_match( '/^[a-z]{2,3}(_[A-Z]{2})?$/', $a['locale'] ) ? $a['locale'] : ( function_exists( 'determine_locale' ) ? determine_locale() : '' );
 		$method = isset( $a['method'] ) && is_string( $a['method'] ) && preg_match( '/^[a-z0-9_]{1,30}$/', $a['method'] ) ? $a['method'] : '';
-		$limit = self::method_limit( $gw, $settings, $method, (int) $quote['total_minor'], $quote['currency'], $locale );
+		// P2-PAY-B: a recurring form needs Pro and a gateway that can run its setting; a first payment of 0 (trial) is
+		// checked against the limits with the renewal's amount.
+		$recurring = ! empty( $quote['recurring'] );
+		if ( $recurring ) {
+			$bad = self::recurring_problem( $gw, $settings, $quote );
+			if ( $bad ) return $bad;
+		}
+		$check_minor = $recurring && (int) $quote['total_minor'] === 0 ? (int) $quote['recurring']['renewal_minor'] : (int) $quote['total_minor'];
+		$limit = self::method_limit( $gw, $settings, $method, $check_minor, $quote['currency'], $locale );
 		if ( $limit ) return $limit;
-		$bad = self::amount_problem( $gw, $settings, $mode, (int) $quote['total_minor'], $quote['currency'] );
+		$bad = self::amount_problem( $gw, $settings, $mode, $check_minor, $quote['currency'] );
 		if ( $bad ) return $bad;
 		if ( isset( $a['expected_minor'] ) && $a['expected_minor'] !== null && $a['expected_minor'] !== '' && (int) $a['expected_minor'] !== (int) $quote['total_minor'] ) {
 			$r = self::fail( 'quote_changed', array( 'amount' => Money::format( $quote['total_minor'], $quote['currency'], $locale, $slug ) ) );
@@ -482,6 +497,7 @@ class Service {
 			'mode'         => $mode,
 			'amount_minor' => (int) $quote['total_minor'],
 			'currency'     => $quote['currency'],
+			'kind'         => $recurring ? 'subscription' : 'one_time',
 			'quote'        => wp_json_encode_efb_pay( $quote ),
 			'coupon_code'  => $coupon ? (string) $coupon['code'] : '',
 			'attempt_key'  => $attempt,
@@ -506,6 +522,7 @@ class Service {
 			'field'        => $options,
 			'payer'        => $payer,
 		) );
+		if ( $recurring ) $ctx->recurring = Subscriptions::context_plan( $p, $quote['recurring'] );
 		return self::start( $gw, $settings, $p, $ctx, $method, $locale, $a, $quote );
 	}
 
@@ -549,6 +566,7 @@ class Service {
 			'expires_at'  => $res->expires_at ? gmdate( 'Y-m-d H:i:s', is_numeric( $res->expires_at ) ? (int) $res->expires_at : strtotime( $res->expires_at ) ) : null,
 			'next_json'   => wp_json_encode_efb_pay( $next ),
 		) );
+		if ( (string) $res->sub_ref !== '' ) Store::update( $p['id'], array( 'gateway_sub_ref' => substr( (string) $res->sub_ref, 0, 100 ) ) );
 		Store::log_event( $p['id'], $slug, 'api', array( 'type' => 'created', 'from_status' => 'created', 'to_status' => 'pending', 'note' => 'ref ' . $res->gateway_ref ) );
 		$p = Store::get( $p['id'] );
 		// A provider that says "paid" already is checked against its API, never taken from create().
@@ -878,6 +896,11 @@ class Service {
 	 */
 	public static function apply_remote_state( array $p, $st, $source ) {
 		if ( ! $st instanceof Remote_State || ! $st->ok || ! in_array( $st->status, Store::STATUSES, true ) ) return $p['status'];
+		// P2-PAY-B: the subscription the provider started with this first payment.
+		if ( ( $p['kind'] ?? '' ) === 'subscription' && (string) $st->sub_ref !== '' && (string) $p['gateway_sub_ref'] === '' ) {
+			Store::update( $p['id'], array( 'gateway_sub_ref' => substr( (string) $st->sub_ref, 0, 100 ) ) );
+			$p = Store::get( $p['id'] );
+		}
 		$to = $st->status;
 		$from = $p['status'];
 		$open = in_array( $from, array( 'created', 'pending', 'authorized' ), true );
@@ -1219,10 +1242,26 @@ class Service {
 			}
 		}
 		if ( $p && $p['gateway'] !== $slug ) $p = null;
+		// P2-PAY-B: an event about a subscription (a renewal, a cancel at the provider) is routed by its reference.
+		$sub_ref = isset( $ev->sub_ref ) ? (string) $ev->sub_ref : '';
+		if ( $sub_ref === '' && ! $p && $ev->gateway_ref !== '' && method_exists( $gw, 'webhook_sub_ref' ) ) {
+			try { $sub_ref = (string) $gw->webhook_sub_ref( $ev, $s ); } catch ( \Throwable $e ) { $sub_ref = ''; }
+		}
+		if ( $sub_ref === '' && $p && ( $p['kind'] ?? '' ) === 'subscription' ) $sub_ref = (string) $p['gateway_sub_ref'];
 		if ( ! Store::claim_event( $slug, $key, array( 'payment_id' => $p ? $p['id'] : null, 'source' => 'webhook', 'type' => (string) $ev->type, 'verified' => $ev->verified ? 1 : 0, 'payload' => $ev->payload, 'http_code' => 200 ) ) ) {
 			return self::rest( null, 200 ); // duplicate delivery
 		}
+		if ( $p && ( $p['kind'] ?? '' ) === 'renewal' ) $p = null; // a renewal is only ever read through its subscription
+		if ( ! $p && $sub_ref !== '' ) {
+			$r = Subscriptions::on_webhook( $slug, $sub_ref );
+			if ( $r === 'retry' ) {
+				Store::release_event( $slug, $key );
+				return self::rest( null, 503 );
+			}
+			return self::rest( null, 200 );
+		}
 		if ( ! $p ) return self::rest( null, 200 ); // not one of ours: no outbound call
+		$was_final = ! empty( $p['finalized_at'] );
 		if ( $ev->needs_refetch || ! $ev->verified || ! $ev->state instanceof Remote_State ) {
 			$res = self::refresh( $p, 'webhook' );
 			if ( ! $res['ok'] && ! empty( $res['mismatch'] ) ) {
@@ -1238,7 +1277,24 @@ class Service {
 		} else {
 			self::apply_remote_state( $p, $ev->state, 'webhook' );
 		}
+		// The first payment of a subscription: the subscription is read too (status, next charge).
+		$p = Store::get( $p['id'] );
+		if ( $was_final && ( $p['kind'] ?? '' ) === 'subscription' && (string) $p['gateway_sub_ref'] !== '' ) Subscriptions::on_webhook( $slug, (string) $p['gateway_sub_ref'] );
 		return self::rest( null, 200 );
+	}
+
+	/**
+	 * P2-PAY-B: a recurring quote the gateway (or the plan) cannot run: null when it can, else an answer. The form's
+	 * readiness already warns the owner; this refuses it before anything is stored, never charging it one-time.
+	 */
+	private static function recurring_problem( Gateway $gw, Settings $s, array $quote ) {
+		if ( ! Subscriptions::plan_ok() ) return self::fail( 'pay_unavailable' );
+		$form_rec = array( 'interval' => $quote['recurring']['interval'], 'count' => (int) $quote['recurring']['count'], 'trial_days' => (int) $quote['recurring']['trial_days'],
+			'setup_fee' => (int) $quote['recurring']['setup_fee_minor'] > 0 ? '1' : '', 'coupon' => ! empty( $quote['coupon'] ) && $quote['recurring']['coupon_mode'] === 'all' ? 'all' : 'first' );
+		$why = Subscriptions::misfit( $gw, $form_rec, (int) $quote['total_minor'] === 0, $s );
+		if ( $why === '' ) return null;
+		Store::log_event( null, $gw->slug(), 'api', array( 'type' => 'recurring_refused', 'note' => $why ) );
+		return self::fail( 'pay_unavailable' );
 	}
 
 	public static function handle_return( \WP_REST_Request $r ) {

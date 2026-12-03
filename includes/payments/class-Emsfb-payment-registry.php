@@ -234,9 +234,12 @@ class Registry {
 			try { $methods = self::normalize_methods( $g->methods( $s ) ); } catch ( \Throwable $e ) { $methods = array(); }
 			try { $ready = (bool) $g->is_configured( $s, $s->mode() ); } catch ( \Throwable $e ) { $ready = false; }
 			$infos[ $slug ] = array( 'currencies' => array_values( (array) $sup['currencies'] ), 'field_schema' => $schema, 'label' => (string) $g->label(), 'methods' => $methods,
-				'ready' => $ready, 'mode' => $s->mode(), 'min_minor' => (array) $sup['min_minor'], 'max_minor' => (array) $sup['max_minor'] );
+				'ready' => $ready, 'mode' => $s->mode(), 'min_minor' => (array) $sup['min_minor'], 'max_minor' => (array) $sup['max_minor'],
+				'recurring' => class_exists( __NAMESPACE__ . '\\Subscriptions' ) ? Subscriptions::options( $g, $s ) : null );
 		}
-		foreach ( Field::warnings( $form, $infos, array( 'webhook_local' => Service::site_is_local(), 'multi' => Service::multi_ok() ) ) as $w ) {
+		$site = array( 'webhook_local' => Service::site_is_local(), 'multi' => Service::multi_ok() );
+		if ( class_exists( __NAMESPACE__ . '\\Subscriptions' ) ) $site['recurring_plan'] = Subscriptions::plan_ok();
+		foreach ( Field::warnings( $form, $infos, $site ) as $w ) {
 			$out[] = array( 'code' => $w['code'], 'm' => self::warning_text( $w, $infos[ $w['gateway'] ], $form ), 'level' => $w['level'], 'field_id' => $w['field_id'], 'gateway' => $w['gateway'] ) + ( empty( $w['unusable'] ) ? array() : array( 'unusable' => true ) );
 		}
 		foreach ( $form as $i => $r ) {
@@ -254,10 +257,40 @@ class Registry {
 		return $out;
 	}
 
+	/** P2-PAY-B: why a gateway cannot run the form's recurring setting, in the owner's words. */
+	public static function recurring_text( $label, array $w ) {
+		switch ( isset( $w['why'] ) ? $w['why'] : '' ) {
+			case 'recurring_interval':
+				/* translators: %s: gateway name */
+				return sprintf( __( '%s cannot charge at the interval chosen in Payment type. Choose another interval or another gateway.', 'easy-form-builder' ), $label );
+			case 'recurring_trial':
+				/* translators: %s: gateway name */
+				return sprintf( __( '%s cannot give free trial days. Remove the trial or choose another gateway.', 'easy-form-builder' ), $label );
+			case 'recurring_setup_fee':
+				/* translators: %s: gateway name */
+				return sprintf( __( '%s cannot add a setup fee to a subscription. Remove the setup fee or choose another gateway.', 'easy-form-builder' ), $label );
+			case 'recurring_coupon_every':
+				/* translators: %s: gateway name */
+				return sprintf( __( '%s cannot keep a discount on every payment. Set discount codes to apply to the first payment only.', 'easy-form-builder' ), $label );
+			case 'recurring_count':
+				/* translators: %s: gateway name */
+				return sprintf( __( '%s cannot stop after that many payments. Choose fewer payments, or "until canceled".', 'easy-form-builder' ), $label );
+			case 'recurring_zero_first':
+				/* translators: %s: gateway name */
+				return sprintf( __( '%s cannot start a subscription with nothing to pay today. Add a setup fee, or remove the trial.', 'easy-form-builder' ), $label );
+		}
+		/* translators: %s: gateway name */
+		return sprintf( __( '%s cannot take recurring payments, so visitors cannot pay this form. Set Payment type to One-time, or use a gateway that supports subscriptions.', 'easy-form-builder' ), $label );
+	}
+
 	/** The owner's words for one of Field::warnings() (twin: payment-field-efb.js warningsHtml()). */
 	public static function warning_text( array $w, array $info, $form = array() ) {
 		$label = $info['label'];
 		switch ( $w['code'] ) {
+			case 'pay_recurring_plan':
+				return __( 'Recurring payments need the Pro plan. Until then this form cannot take payments: set Payment type to One-time, or upgrade.', 'easy-form-builder' );
+			case 'pay_recurring_unsupported':
+				return self::recurring_text( $label, $w );
 			case 'pay_currency':
 				/* translators: %1$s: gateway name, %2$s: currency codes, %3$s: the form's currency */
 				return sprintf( __( '%1$s only accepts %2$s. This form uses %3$s, so visitors cannot pay. Change the currency in the payment field.', 'easy-form-builder' ), $label, implode( ', ', $w['allowed'] ), $w['currency'] !== '' ? $w['currency'] : '-' );
@@ -386,6 +419,8 @@ class Registry {
 			'supports'     => $sup,
 			'field_schema' => $schema,
 			'defaults'     => self::field_defaults( $g ),
+			// P2-PAY-B: what this gateway's subscriptions can do (null = no recurring payments).
+			'recurring'    => class_exists( __NAMESPACE__ . '\\Subscriptions' ) ? Subscriptions::options( $g, $s ) : null,
 		);
 	}
 }

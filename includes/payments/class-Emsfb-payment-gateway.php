@@ -40,7 +40,7 @@ abstract class Gateway {
 			'flows'          => array( 'redirect' ), // redirect | embedded | qr
 			'refund'         => false,
 			'partial_refund' => false,
-			'recurring'      => false,               // false | 'native' | 'mit' (phase 1: one-time only)
+			'recurring'      => false,               // false | 'native' | 'mit' (P2-PAY-B: native = recurring_options() and the hooks below)
 			'authorize'      => false,
 			'currencies'     => array(),             // empty = any
 			'countries'      => array(),
@@ -225,6 +225,57 @@ abstract class Gateway {
 		return '';
 	}
 
+	/* ------------------------------------------------------------------ recurring (P2-PAY-B, PAY00 §26; API 1, optional) */
+
+	/**
+	 * What this gateway's own subscriptions can do (only read when supports()['recurring'] = 'native'):
+	 *   intervals    subset of day | week | month | year (one interval each, e.g. every 1 month)
+	 *   trial        free days before the first period
+	 *   setup_fee    a one-time amount with the first payment
+	 *   coupon_every a discount on every renewal (a lower renewal amount)
+	 *   zero_first   a first payment of 0 (trial without setup fee, or a coupon that pays the first period)
+	 *   count        'native' (the provider stops after N payments) | 'efb' (core cancels after the N-th)
+	 *   max_count    the provider's own limit on N (0 = none)
+	 *   portal       the provider has a page where the payer manages the subscription (manage_url())
+	 * Core never offers a setting the gateway cannot do: the builder hides it and create() refuses it.
+	 */
+	public function recurring_options( Settings $s ) {
+		return array( 'intervals' => array(), 'trial' => false, 'setup_fee' => false, 'coupon_every' => false, 'zero_first' => false,
+			'count' => 'efb', 'max_count' => 0, 'portal' => false );
+	}
+
+	/**
+	 * After the first payment of a subscription is paid (finalized), for a gateway whose create() only takes the
+	 * first payment and saves the method (a first payment that saves a mandate, then a subscription on it).
+	 * $ctx->recurring holds the plan (Pricing quote 'recurring'). @return Result with sub_ref; unsupported = nothing to do.
+	 */
+	public function start_subscription( Payment $p, Settings $s, Checkout_Context $ctx ) {
+		return Result::unsupported();
+	}
+
+	/** The provider's truth about the subscription of $p (gateway_sub_ref) and its charges. @return Subscription_State */
+	public function fetch_subscription( Payment $p, Settings $s ) {
+		return Subscription_State::error( 'unsupported' );
+	}
+
+	/** Stops the subscription at the provider: now, or at the end of the paid period ($at_period_end). @return Result */
+	public function cancel_subscription( Payment $p, Settings $s, $at_period_end = false ) {
+		return Result::unsupported();
+	}
+
+	/** The provider's own page where the payer manages the subscription ('' = none: core's cancel page is used). */
+	public function manage_url( Payment $p, Settings $s, $return_url ) {
+		return '';
+	}
+
+	/**
+	 * A webhook about a charge core does not know (a renewal): the subscription reference it belongs to, or ''.
+	 * Only needed when parse_webhook() cannot set Webhook_Event::$sub_ref itself (e.g. a provider that posts only an id).
+	 */
+	public function webhook_sub_ref( Webhook_Event $ev, Settings $s ) {
+		return '';
+	}
+
 	/** Whether the keys of $mode are present and readable. */
 	public function is_configured( Settings $s, $mode ) {
 		foreach ( (array) $this->settings_schema() as $f ) {
@@ -265,6 +316,10 @@ class Payment {
 	public $created_at = '';
 	public $expires_at = null;
 	public $quote = array();
+	/** P2-PAY-B: one_time | subscription | renewal; the subscription's reference at the provider; the first payment's row id of a renewal. */
+	public $kind = 'one_time';
+	public $gateway_sub_ref = '';
+	public $parent_id = 0;
 
 	public function __construct( array $row = array() ) {
 		foreach ( $row as $k => $v ) {
@@ -276,7 +331,7 @@ class Payment {
 			}
 			$this->$k = $v;
 		}
-		foreach ( array( 'id', 'form_id', 'msg_id', 'amount_minor', 'refunded_minor' ) as $k ) $this->$k = (int) $this->$k;
+		foreach ( array( 'id', 'form_id', 'msg_id', 'amount_minor', 'refunded_minor', 'parent_id' ) as $k ) $this->$k = (int) $this->$k;
 	}
 
 	public function amount_decimal() {
@@ -316,6 +371,13 @@ class Checkout_Context {
 	public $client_token = '';
 	/** Small public data from prepare() (flat, scalar values, at most 2 KB as JSON). */
 	public $client_data = array();
+	/**
+	 * P2-PAY-B: null for a one-time payment; for a subscription the plan from Pricing (quote 'recurring'):
+	 * interval, count (0 = until canceled), trial_days, setup_fee_minor, renewal_minor (every renewal),
+	 * first_period_minor, coupon_mode, period_items …, plus label (the plan's name) and start_at (unix seconds).
+	 * The first payment is Payment::$amount_minor (today: may be 0 with a trial).
+	 */
+	public $recurring = null;
 
 	public function __construct( array $a = array() ) {
 		foreach ( $a as $k => $v ) {
@@ -341,6 +403,9 @@ class Result {
 	public $reason = '';
 	/** With reason payer_invalid: the field option (pgw_map_*) whose value the provider refused. */
 	public $payer_key = '';
+
+	/** P2-PAY-B: the subscription's reference at the provider (start_subscription(), Create_Result). */
+	public $sub_ref = '';
 
 	/** Fluent: Create_Result::fail( 'card_declined', 'log' )->because( 'insufficient_funds' ), ->because( 'payer_invalid', 'pgw_map_phone' ). */
 	public function because( $reason, $payer_key = '' ) {
@@ -435,6 +500,9 @@ class Remote_State {
 	public $method = '';
 	public $refunded_minor = 0;
 	public $raw = array();
+	/** P2-PAY-B: the subscription this first payment started at the provider, and the provider's customer ('' = none). */
+	public $sub_ref = '';
+	public $customer_ref = '';
 
 	public static function of( $status, $amount_minor, $currency, array $extra = array() ) {
 		$s = new static();
@@ -524,6 +592,8 @@ class Webhook_Event {
 	public $needs_refetch = true;
 	/** Remote_State when the verified event carries the state itself (needs_refetch = false). */
 	public $state = null;
+	/** P2-PAY-B: the subscription the event is about (core then reads it again with fetch_subscription()). */
+	public $sub_ref = '';
 	public $payload = array();
 
 	public function __construct( array $a = array() ) {
@@ -534,5 +604,59 @@ class Webhook_Event {
 
 	public static function rejected( $payload = array() ) {
 		return new static( array( 'auth_failed' => true, 'payload' => $payload ) );
+	}
+}
+
+/**
+ * P2-PAY-B (PAY00 §26.4): the provider's truth about a subscription, from Gateway::fetch_subscription(). Core keeps
+ * nothing it did not read here: every webhook and the daily check read the whole subscription again, so an event
+ * that comes twice or late changes nothing.
+ */
+class Subscription_State {
+	const STATUSES = array( 'pending', 'trialing', 'active', 'past_due', 'canceled', 'completed', 'failed' );
+
+	public $ok = false;
+	public $error = '';
+	/** true: the answer is about another subscription, site or mode (logged, never applied). */
+	public $mismatch = false;
+	/** One of STATUSES. */
+	public $status = '';
+	/** The next charge (unix seconds), or null. */
+	public $next_at = null;
+	/** When it was canceled / ended at the provider (unix seconds), or null. */
+	public $canceled_at = null;
+	/** Set when the provider will stop at the end of the period (a cancel already asked). */
+	public $cancel_at_period_end = false;
+	/**
+	 * The subscription's charges, newest first or in any order: array( array( 'ref' => provider id of the charge,
+	 * 'status' => paid|failed|pending|refunded|partially_refunded, 'amount_minor' => int, 'currency' => 'EUR',
+	 * 'paid_at' => unix seconds|null, 'first' => bool (the first payment: already EFB's subscription row),
+	 * 'refunded_minor' => int ) ). Core records each one once as a renewal of the subscription.
+	 */
+	public $charges = array();
+	public $customer_ref = '';
+	/** A note for the owner (event log). */
+	public $note = '';
+
+	public static function of( $status, array $extra = array() ) {
+		$s = new static();
+		$s->ok = true;
+		$s->status = (string) $status;
+		foreach ( $extra as $k => $v ) {
+			if ( property_exists( $s, $k ) ) $s->$k = $v;
+		}
+		return $s;
+	}
+
+	public static function error( $code ) {
+		$s = new static();
+		$s->error = (string) $code;
+		return $s;
+	}
+
+	public static function mismatch( $code ) {
+		$s = static::error( $code );
+		$s->mismatch = true;
+		return $s;
 	}
 }
