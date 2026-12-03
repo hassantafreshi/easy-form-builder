@@ -2548,8 +2548,10 @@ async function response_fill_form_efb(res ,form_id=0) {
     if(valj_efb.length>0 && valj_efb[0].hasOwnProperty('thank_you')==true && valj_efb[0].thank_you=='rdrct' && typeof res.data.m === 'string' && t.type != 'register' && t.type != 'login'){
       // F16-D (WCAG 2.2.1): the link has the focus, the wait is 10 s with less motion or the blur timing, and "Stay on this page" stops it.
       // Phase 2 (A7): rdrct_delay seconds (1-30) with a visible countdown; 0 / absent = the wait above.
-      const rdD = Number(valj_efb[0].rdrct_delay) || 0;
-      const rdWait = rdD > 0 ? rdD * 1000 : ((window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || efb_vt_on_efb(form_id) ? 10000 : 3700);
+      // R9: a delay under 10 s never shortens the 10 s of less motion or the blur timing; the countdown says the real wait.
+      const rdSlow = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || efb_vt_on_efb(form_id);
+      const rdD = (Number(valj_efb[0].rdrct_delay) || 0) > 0 ? Math.max(Number(valj_efb[0].rdrct_delay), rdSlow ? 10 : 0) : 0;
+      const rdWait = rdD > 0 ? rdD * 1000 : (rdSlow ? 10000 : 3700);
       efb_final_step.innerHTML = `
       <h3 class="efb fs-4 text-center">${efb_var.text.sentSuccessfully}</h3>
       <h3 class="efb  text-center">${efb_var.text.pWRedirect} <br><a class="efb text-darkb efb-rd-link" href="${efb_attr_url_efb(res.data.m)}">${efb_var.text.orClickHere}</a></h3>

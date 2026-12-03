@@ -186,11 +186,11 @@
 
   /* ------------------------------------------------------------------ time limit */
   function mmss(s) { s = Math.max(0, Math.floor(s)); return digits(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); }
-  async function timer(f, again) {
+  async function timer(f) {
     const body = document.getElementById('body_efb_' + f.id);
     if (!body || document.getElementById('efb-timer-' + f.id)) return;
     let res;
-    try { res = await post('start', { form_id: f.id, again: !!again }); } catch (e) { return; }
+    try { res = await post('start', { form_id: f.id }); } catch (e) { return; }
     const d = res && res.data;
     if (!d || !d.ok || !d.ends_at) return;
     const skew = Date.now() / 1000 - Number(d.now || Date.now() / 1000);
@@ -279,7 +279,8 @@
     const idleS = Number(r.kiosk_idle) || 0;
     const restart = async () => {
       try { localStorage.removeItem('sendback'); sessionStorage.clear(); } catch (e) {}
-      if (r.acc_lock) { try { await post('reset', { form_id: f.id }); } catch (e) {} }
+      // R8 / R10: the server ends this person's session, age answer and timer, so the next person starts afresh.
+      try { await post('reset', { form_id: f.id }); } catch (e) {}
       location.reload();
     };
     document.addEventListener('efb:submit-result', (e) => {

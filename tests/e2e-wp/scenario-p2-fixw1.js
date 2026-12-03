@@ -9,7 +9,8 @@
  *  fxw-r25    R25: a read-only field a logic rule filled and then no longer fills: the submit is accepted.
  *  fxw-acc    R7 (?efb_pay= no longer skips the lock), R8 / R10 (kiosk restart: a new timer and a new age check),
  *             R9 (a short redirect delay still gives 10 s with reduced motion), R13 (no "next opening" after the
- *             final close) — the visitor's screens at fa_IR 375, ar 375 and en 1280.
+ *             final close), R6 (a timed form sent without its start: "reload the page"), R20 (the access list's
+ *             "How dates are written in the list") — the screens at fa_IR 375, ar 375 and en 1280.
  *
  * Wired in tests/e2e-wp/run.js. Site control: tests/e2e-wp/ctl-fxw1.php.
  */
@@ -17,8 +18,10 @@
 
 const path = require('path');
 
+const SIZES = [['en_US', 1280, 'en-1280'], ['fa_IR', 375, 'fa_IR-375'], ['ar', 375, 'ar-375']];
+
 module.exports = function (S) {
-  const { scenario, R, ctl, wp, CFG, sleep, SHOT } = S;
+  const { scenario, R, ctl, wp, CFG, sleep, SHOT, openNewForm, addTile } = S;
   const fx = (...a) => {
     const out = wp('eval-file', path.join(__dirname, 'ctl-fxw1.php'), ...a).trim().split('\n');
     return JSON.parse(out[out.length - 1]);
@@ -91,6 +94,206 @@ module.exports = function (S) {
       sec('restore');
       if (plan) ctl('plan', plan);
       fx('sec05-state');
+    }
+  });
+
+  /* ------------------------------------------------------------------ fxw-acc */
+  const enc = (s) => encodeURIComponent(s);
+  const byId = (id) => `[id="${id}"]`;
+  const A = (...a) => { const out = wp('eval-file', path.join(__dirname, 'ctl-acl.php'), ...a).trim().split('\n'); return JSON.parse(out[out.length - 1]); };
+  const view = (w) => ({ viewport: { width: w, height: w < 600 ? 812 : 900 } });
+  function form(name, kv) {
+    const F = ctl('f11-form', name, kv || '', '1');
+    F.url = ctl('page', String(F.form_id)).url;
+    return F;
+  }
+  async function open(context, url, label, opts) {
+    const p = await (await context(opts || {}, label)).newPage();
+    await p.goto(url, { waitUntil: 'load' });
+    return p;
+  }
+  /** Right to left (or not), no sideways scroll, the element inside the screen. */
+  async function layout(p, sel) {
+    return p.evaluate((s) => {
+      const e = document.querySelector(s);
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      return { text: e.innerText.replace(/\s+/g, ' ').trim(), dir: getComputedStyle(e).direction, scroll: document.documentElement.scrollWidth <= innerWidth + 1, fits: r.left >= -1 && r.right <= innerWidth + 1 };
+    }, sel);
+  }
+  async function shot(p, sel, name) {
+    await p.$eval(sel, (e) => e.scrollIntoView({ block: 'center' })).catch(() => null);
+    await sleep(300);
+    await p.screenshot({ path: SHOT(name) });
+  }
+  const okLayout = (d, loc) => !!d && d.scroll && d.fits && (loc === 'en_US' ? d.dir === 'ltr' : d.dir === 'rtl');
+  async function pressUnlock(p, button) {
+    let got;
+    const done = new Promise((ok) => { got = ok; });
+    await p.route('**/forms/access/unlock*', async (route) => {
+      const r = await route.fetch();
+      let j = {};
+      try { j = JSON.parse(await r.text()); } catch (e) { j = {}; }
+      got(j);
+      await route.fulfill({ response: r });
+    });
+    await p.click(button);
+    const res = await Promise.race([done, sleep(20000).then(() => ({ timeout: true }))]);
+    await p.unroute('**/forms/access/unlock*');
+    await p.waitForLoadState('load');
+    await sleep(1200);
+    return res;
+  }
+  async function send(p, F, email) {
+    await p.fill(byId(F.email + '_'), email);
+    const w = p.waitForResponse((x) => /forms\/message\/add/.test(x.url()), { timeout: 30000 }).catch(() => null);
+    await p.click('#btn_send_efb');
+    const r = await w;
+    let j = null;
+    try { j = r ? await r.json() : null; } catch (e) { j = null; }
+    return (j && (j.data || j)) || {};
+  }
+
+  scenario('fxw-acc', 'R7 / R13 / R6 / R8 / R10 / R9 / R20: the lock on a payment return, the final close, a timed form without its start, the kiosk restart, the reduced-motion redirect, the list\'s date order', async ({ context, adminPage }) => {
+    ctl('f11-mu');
+    if (String(ctl('state').emsfb_pro) !== '3') ctl('plan', 3);
+    try {
+      /* R7: ?efb_pay=1 on a password-locked form → the lock screen. */
+      const P = form('FXW R7 locked', 'acc_lock=password&acc_pw=open-r7&acc_scope=view_fill');
+      const payUrl = P.url + (P.url.indexOf('?') === -1 ? '?' : '&') + 'efb_pay=1';
+      /* R13: weekly hours (every day 00:00-00:01) and the final close later today, before the next opening. */
+      const close = wp('eval', 'echo wp_date("Y-m-d\\TH:i", time() + 1800);').trim();
+      const W = form('FXW R13 hours', 'sched_weekly=' + enc('0123456@00:00-00:01') + '&sched_weekly_msg=&sched_close=' + enc(close));
+      /* R6: a timed form, its start cookie removed before the submit. */
+      const T = form('FXW R6 timed', 'time_limit=5&time_mode=block');
+      for (const [loc, w, tag] of SIZES) {
+        ctl('locale', loc === 'en_US' ? '' : loc);
+        const a = await open(context, payUrl, 'fxw-r7-' + tag, view(w));
+        await a.waitForSelector('.efb-acc-card', { timeout: 20000 });
+        const d = await layout(a, '.efb-acc-card');
+        const formShown = await a.$(byId(P.email + '_')) !== null;
+        R.check(`fxw-acc: R7 ${loc} ${w}: ?efb_pay=1 on a password-locked form shows the lock screen, not the form`, okLayout(d, loc) && !formShown, { d, formShown });
+        await shot(a, '.efb-acc-card', 'fxw-r7-lock-' + tag);
+        await a.context().close();
+
+        const b = await open(context, W.url, 'fxw-r13-' + tag, view(w));
+        await b.waitForSelector('[data-efb-gate="hours"]', { timeout: 15000 });
+        const g = await b.evaluate(() => { const n = document.querySelector('[data-efb-gate="hours"]'); return { text: n.textContent.trim(), next: n.dataset.efbGateNext || '' }; });
+        const gl = await layout(b, '[data-efb-gate="hours"]');
+        R.check(`fxw-acc: R13 ${loc} ${w}: the next weekly opening is after the final close → "This form is closed right now." (no "opens again")`, /closed right now/.test(g.text) && !/opens again/.test(g.text) && !g.next && okLayout(gl, loc), { g, gl, close });
+        await shot(b, '[data-efb-gate="hours"]', 'fxw-r13-closed-' + tag);
+        await b.context().close();
+
+        const c = await open(context, T.url, 'fxw-r6-' + tag, view(w));
+        await c.waitForSelector('#efb-timer-' + T.form_id, { timeout: 20000 });
+        const jar = await c.context().cookies();
+        R.check(`fxw-acc: R6 ${loc}: set-up — the timer started (efb_tl cookie)`, jar.some((k) => k.name === 'efb_tl_' + T.form_id), jar.map((k) => k.name));
+        await c.context().clearCookies();
+        await c.context().addCookies(jar.filter((k) => k.name !== 'efb_tl_' + T.form_id));
+        c.efbFailOnPurpose = /forms\/message\/add/;
+        const r = await send(c, T, 'r6.' + tag + '@example.test');
+        await sleep(1500);
+        const seen = await c.evaluate(() => document.body.innerText);
+        R.check(`fxw-acc: R6 ${loc} ${w}: a timed form sent without its start is refused with "Please reload the page to start it again."`, r.success !== true && /reload the page to start it again/.test(JSON.stringify(r)) && /reload the page to start it again/.test(seen), { r, seen: seen.slice(0, 300) });
+        await c.screenshot({ path: SHOT('fxw-r6-time-none-' + tag) });
+        await c.context().close();
+      }
+      ctl('locale', '');
+
+      /* R8 / R10: kiosk, age check and time limit; after the idle restart the next person gets the age check and a new timer. */
+      const K = form('FXW R8 kiosk', 'kiosk_on=1&kiosk_idle=1&time_limit=1&time_mode=submit&age_min=18&age_mode=confirm');
+      const k = await open(context, K.url, 'fxw-r8');
+      await k.waitForSelector('.efb-acc-card', { timeout: 20000 });
+      const u1 = await pressUnlock(k, '.efb-acc-btn[value="yes"]');
+      await k.waitForSelector('#efb-timer-' + K.form_id, { timeout: 20000 });
+      R.check('fxw-acc: R8 set-up — the age check passed, the form and its timer shown', u1.ok === true || !!(await k.$(byId(K.email + '_'))), u1);
+      await k.fill(byId(K.email + '_'), 'first.person@example.test');
+      // The first person walks away: 1 s idle + 15 s warning → restart.
+      await k.waitForSelector('.efb-kiosk-idle', { timeout: 10000 });
+      await k.waitForSelector('.efb-acc-card', { timeout: 30000 });
+      await sleep(800);
+      const age = await k.evaluate((fid) => ({ card: !!document.querySelector('.efb-acc-card .efb-acc-btn[value="yes"]'), form: !!document.querySelector('#body_efb_' + fid + ':not(.d-none)') && !document.getElementById('efb-acc-' + fid) }), K.form_id);
+      R.check('fxw-acc: R10 after the kiosk idle restart the next person is asked the age question again', age.card, age);
+      await pressUnlock(k, '.efb-acc-btn[value="yes"]');
+      await k.waitForSelector('#efb-timer-' + K.form_id, { timeout: 20000 });
+      await sleep(600);
+      const tv = await k.evaluate((fid) => document.querySelector('#efb-timer-' + fid + ' .efb-timer-v').textContent, K.form_id);
+      const secs = (() => { const m = /^(\d+):(\d\d)$/.exec(tv); return m ? Number(m[1]) * 60 + Number(m[2]) : -1; })();
+      R.check('fxw-acc: R8 the next person\'s timer starts afresh (about 1:00, not the ~0:40 left of the first person)', secs >= 50, { tv, secs });
+      const val = await k.evaluate((id) => document.getElementById(id + '_').value, K.email);
+      R.check('fxw-acc: R8 the form is empty for the next person', val === '', val);
+      await k.context().close();
+
+      /* R9: reduced motion, rdrct_delay=2 → the countdown says 10 seconds and waits them. */
+      const target = CFG.base + '/?efb_e2e_after=r9';
+      const D = form('FXW R9 redirect', 'thank_you=rdrct&rePage=' + enc(target) + '&rdrct_delay=2');
+      const m = await open(context, D.url, 'fxw-r9', { reducedMotion: 'reduce' });
+      await m.waitForSelector(byId(D.email + '_'), { timeout: 20000 });
+      await sleep(800);
+      await send(m, D, 'r9@example.test');
+      await m.waitForSelector('.efb-rd-count', { timeout: 15000 });
+      const c1 = await m.evaluate(() => document.querySelector('.efb-rd-count').textContent);
+      R.check('fxw-acc: R9 with reduced motion a 2 s delay becomes 10 s, and the countdown says so', /in (10|9) seconds/.test(c1), c1);
+      await shot(m, '#efb-final-step', 'fxw-r9-countdown-en-1280');
+      await sleep(3500);
+      R.check('fxw-acc: R9 no redirect after 3.5 s', !/efb_e2e_after=r9/.test(m.url()) && /in [4-7] seconds/.test(await m.evaluate(() => document.querySelector('.efb-rd-count').textContent)), m.url());
+      await m.waitForURL(/efb_e2e_after=r9/, { timeout: 12000 }).catch(() => null);
+      R.check('fxw-acc: R9 after the 10 s the visitor is on the next page', /efb_e2e_after=r9/.test(m.url()), m.url());
+      await m.context().close();
+
+      /* R20: the access list's step 3 "How dates are written in the list" (en 1280, fa_IR 375, ar 375). */
+      A('mu');
+      let on = A('on');
+      if (!on.acl) on = A('on');
+      R.check('fxw-acc: R20 set-up — the Access List add-on is on', !!on.acl, on);
+      for (const [loc, w, tag] of SIZES) {
+        ctl('locale', loc === 'en_US' ? '' : loc);
+        const ad = await adminPage(Object.assign(view(w), { locale: loc.replace('_', '-') }), 'fxw-r20-' + tag);
+        await openNewForm(ad);
+        await addTile(ad, 'email');
+        const saved = ad.waitForResponse((x) => /admin-ajax\.php/.test(x.url()) && /add_form_Emsfb|update_form_Emsfb/.test(x.request().postData() || ''), { timeout: 20000 }).catch(() => null);
+        await ad.evaluate(() => saveFormEfb(1));
+        await saved; await sleep(1200);
+        if (await ad.$('#settingModalEfb.show')) { await ad.click('#settingModalEfb-close'); await ad.waitForFunction(() => !document.querySelector('#settingModalEfb.show'), null, { timeout: 8000 }).catch(() => {}); await sleep(500); }
+        await ad.evaluate(() => show_setting_window_efb('formSet'));
+        await sleep(900);
+        await ad.evaluate(() => document.getElementById('access_collapse').click());
+        await sleep(600);
+        await ad.selectOption('#accLockSel', 'acl');
+        await ad.waitForSelector('#efbAccPanel .efb-acl-prog', { timeout: 15000 });
+        await ad.fill('#efbAccPanel .efb-acl-paste', 'email,name,born,ends\nr20@example.test,R20,03/02/2001,05/04/2099\n');
+        await ad.click('#efbAccPanel .efb-acl-upload');
+        await ad.waitForFunction(() => /rows (in use|read)/.test((document.querySelector('#efbAccPanel .efb-acl-msg') || {}).textContent || ''), null, { timeout: 15000 });
+        await ad.click('#efbAccPanel .efb-acl-next');
+        await ad.waitForFunction(() => /Identity/.test((document.querySelector('.efb-acl-dot[aria-current="step"]') || {}).textContent || ''), null, { timeout: 15000 });
+        await ad.check('#efbAccPanel input[value="email_otp"]');
+        await sleep(400);
+        await ad.click('#efbAccPanel .efb-acl-next');
+        await ad.waitForSelector('#efbAccPanel .efb-acl-dord', { timeout: 15000 });
+        await ad.selectOption('#efbAccPanel .efb-acl-col[data-col="key"]', 'email');
+        await ad.selectOption('#efbAccPanel .efb-acl-col[data-col="exp"]', 'ends');
+        const s = await ad.evaluate(() => {
+          const sel = document.querySelector('#efbAccPanel .efb-acl-dord');
+          const lab = document.querySelector('label[for="' + sel.id + '"]');
+          const r = sel.getBoundingClientRect();
+          return { label: lab && lab.textContent, opts: [...sel.options].map((o) => o.value + '=' + o.textContent), val: sel.value, help: (document.getElementById(sel.getAttribute('aria-describedby')) || {}).textContent, h: Math.round(r.height), fits: r.left >= -1 && r.right <= innerWidth + 1, scroll: document.documentElement.scrollWidth <= innerWidth + 1, dir: getComputedStyle(sel).direction };
+        });
+        R.check(`fxw-acc: R20 ${loc} ${w}: step 3 asks "How dates are written in the list" (day first by default / month first), labelled and described`, /How dates are written in the list/.test(s.label || '') && s.opts.join('|') === 'dmy=Day first: 31/12/2026|mdy=Month first: 12/31/2026' && s.val === 'dmy' && /2026-12-31/.test(s.help || '') && s.fits && s.h >= 24 && (loc === 'en_US' ? s.dir === 'ltr' : s.dir === 'rtl'), s);
+        if (loc === 'en_US') {
+          await ad.selectOption('#efbAccPanel .efb-acl-dord', 'mdy');
+          await ad.click('#efbAccPanel .efb-acl-next');
+          await ad.waitForFunction(() => /Access/.test((document.querySelector('.efb-acl-dot[aria-current="step"]') || {}).textContent || ''), null, { timeout: 15000 });
+          const fid = await ad.evaluate(() => Number(form_ID_emsFormBuilder));
+          const cfg = JSON.parse(wp('eval', `echo wp_json_encode(\\Emsfb\\Acl_Store::public_cfg(${fid}));`).trim().split('\n').pop());
+          R.check('fxw-acc: R20 "Month first" is saved with the list\'s settings (date_order mdy)', cfg.date_order === 'mdy', cfg);
+          await ad.click('#efbAccPanel .efb-acl-back').catch(() => null);
+          await ad.waitForSelector('#efbAccPanel .efb-acl-dord', { timeout: 15000 }).catch(() => null);
+        }
+        await shot(ad, '#efbAccPanel .efb-acl-dord', 'fxw-r20-dates-' + tag);
+        await ad.context().close();
+      }
+    } finally {
+      ctl('locale', '');
     }
   });
 };
