@@ -775,3 +775,14 @@ F20-core در گزارش نخست ساخته نشد (بودجهٔ اندازهٔ
 | کم | Plugin Check دو خطای `NotPrepared` تازه داشت. | `payments/class-Emsfb-payment-admin.php` | **رفع شد**: `prepare( … %i … )`؛ `tests/test-b6-plugin-check.php` |
 | آزمون | `f04a`، `test-upload-runtime-http.php` و ده آزمون/سناریوی دیگر پشت تغییرهای عمدی دسته‌های رفع مانده بودند. | `tests/` | **به‌روز شد**؛ محصول درست بود |
 
+
+## F11 فاز ۲ و F22 فهرست دسترسی (P2-ACCESS، ۲۰۲۶-۱۲-۰۳)
+
+| شدت | یافته | محل | وضعیت |
+|---|---|---|---|
+| متوسط | آیکن‌های کارت‌های دروازه (قفل، ساعت کاری، رد سن، زمان‌سنج، شمارش معکوس) در صفحهٔ عمومی کشیده نمی‌شدند: آیکن‌های Bootstrap فقط از JSON فرم و فهرست ثابت درج می‌شوند. | `includes/class-Emsfb-public.php` (فهرست پیش‌بارگذاری) | **رفع شد**: `bi-lock-fill`، `bi-person-x`، `bi-clock-history`، `bi-stopwatch`، `bi-hourglass-bottom` افزوده شد |
+| متوسط | در سایت راست‌به‌چپ قاعدهٔ `.efb {direction: rtl !important}` بر `dir="auto"` چیره می‌شد و علامت‌گذاری متن کارت قفل، صفحهٔ پایان و شمارش معکوس جابه‌جا دیده می‌شد. | `public/assets/css/form-access-efb.css` | **رفع شد**: `unicode-bidi: plaintext`؛ عکس‌های fa_IR و ar در ۳۷۵ |
+| کم | فوکوس روی ورودی کارت قفل (رمز، فهرست دسترسی) درخواست `forms/session/prepare` می‌فرستاد و در کنسول خطای 403 می‌داد. | `public/assets/js/request-health-efb.js` | **رفع شد**: ورودی‌های `.efb-gate-card` نادیده گرفته می‌شوند؛ e2e `acl-ui` |
+| کم (آزمون) | کد کیوسک فاز ۲ بدون `window` در Node می‌شکست و `test-masks-runtime.js` و `test-spam-client.js` را از کار انداخت. | `public/assets/js/core-efb.js` | **رفع شد**: بررسی `typeof window` |
+| کم | بارگذاری فهرست پیش از انتخاب ستون‌ها پیام «0 ردیف در حال استفاده (2 ردیف رد شد)» می‌داد. | `access-list/class-acl-store.php` | **رفع شد**: سرستون نگه داشته می‌شود و پیام «N ردیف خوانده شد؛ ستون‌ها را در گام ۳ انتخاب کنید» |
+| یادداشت (سایت آزمون) | بدون مجوز، `is_efb_pro()` در نخستین ارسال `emsfb_pro` را پاک می‌کند؛ سناریوهای F11 فاز ۲ با طرح Free Plus (۳) اجرا می‌شوند. رفتار محصول نیست که تغییر کند. | `tests/e2e-wp/scenario-f11p2.js` | **ثبت شد** |

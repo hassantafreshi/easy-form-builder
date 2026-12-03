@@ -445,7 +445,8 @@ stable, never renamed; new ones may be added. Map to SitePilot's codes (T8):
 
 Field-level codes inside `errors[]` reuse the specs' own codes: F01 `empty|format|checksum|rule|length|incomplete|unknown_mask`,
 F03 rule names (`unique`, `pattern`, `domain`, `mismatch`, `strength`, `words`), F06 §4.3 list,
-F02 `efb_verify_*`, F11 `efb_form_pending|efb_form_closed|efb_form_full|efb_limit_reached|efb_role_denied`.
+F02 `efb_verify_*`, F11 `efb_form_pending|efb_form_closed|efb_form_full|efb_limit_reached|efb_role_denied`,
+F11 phase 2 and F22 `efb_access_required|efb_access_denied|efb_access_locked|efb_access_unavailable|efb_age_denied|efb_time_up|efb_form_outside_hours` (§15).
 The assistant branches on `code`, never on `message`.
 
 ### 5.8 Hooks EFB exposes
@@ -1387,3 +1388,24 @@ every plan): docs/portal/portal-core-contract.en.md (§10: the minor versions).
   exposed; changes of the portal's sign-in methods or allowed actions belong in `security_changes` when the add-on's
   settings API exists.
 
+## 15. F11 phase 2 and F22: form access (P2-ACCESS, 2026-12-03)
+
+Core contract `access_gate` v1 (`Emsfb\Form_Access`, providers through the filter `efb_access_providers`); the
+Access List is the Pro add-on `AdnACL`. Specs: F11 ("phase 2"), F22.
+
+- **Row-0 keys** (all free in core): `sched_weekly`, `sched_weekly_msg` (opening hours); `acc_lock`
+  (`''` | `password` | `acl`), `acc_scope` (`view_fill` | `fill`), `acc_title`, `acc_text`, `acc_forgot`, `acc_pw`
+  (write-only: stored as a hash, `acc_pw_set` tells it is set); `age_min`, `age_mode`; `land_on`, `land_title`,
+  `land_text`, `land_btn`; `rdrct_delay`; `end_rules` (b64 JSON); `time_limit`, `time_mode`; `kiosk_on`,
+  `kiosk_reset`, `kiosk_idle`. `acc_lock=acl` needs `AdnACL` on a Pro plan; its list, sheet, web address and secrets
+  are the add-on's settings (option `emsfb_acl_form_<fid>`), never in the form JSON.
+- **Registry:** `features["setting:form_weekly_hours" | "setting:form_password" | "setting:form_age_gate" |
+  "setting:form_landing" | "setting:form_redirect_delay" | "setting:form_endings" | "setting:form_time_limit" |
+  "setting:form_kiosk"]` (package `free`) and `features["setting:form_access_list"]` (package `pro`, addon `AdnACL`,
+  `reason` `plan` | `addon` | null). `capabilities.form_access` = `{contract: "access_gate", version, providers,
+  routes, codes, keys, spec}`.
+- **Routes** (visitor): `forms/access/unlock`, `forms/access/me`, `forms/access/reset`, `forms/access/start`.
+- **Rules for the connector:** an agent may create or change these keys but never sets, reads or sends a password,
+  an access-list secret, a member list or a one-time code; it reports `acc_lock`, `acc_pw`, `age_min`, `time_limit`
+  and `kiosk_on` changes in `security_changes`. The visitor assistant never unlocks a form for the visitor, never
+  answers the age question for them and never restarts the time limit; it branches on the codes above.

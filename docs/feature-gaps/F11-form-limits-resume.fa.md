@@ -498,6 +498,17 @@ if (($this->operation_data['type'] ?? '') !== 'payment_followup' && class_exists
 
 **A10 — حالت کیوسک.** `kiosk_on`، `kiosk_reset` (ثانیه پس از ارسال، پیش‌فرض ۵)، `kiosk_idle` (ثانیهٔ بی‌کاری، ۰ = خاموش). چیزی در مرورگر ذخیره نمی‌شود (`sendback` محلی، پیش‌نویس، پاسخ نیمه‌کاره خاموش)، پس از ارسال یا بی‌کاری فرم پاک و از نو آماده می‌شود. هشدار بی‌کاری ۱۵ ثانیه پیش از پاک شدن با دکمهٔ «I'm still here».
 
+
+**آنچه ساخته شد (۲۰۲۶-۱۲-۰۳).** A1 تا A10 در هسته و رایگان (کامیت‌های `feat(F11 phase 2, P24)` و پس از آن). تفاوت‌ها با متن بالا:
+- A4: محدودیت شکست رمز برای هر فرم است (`ap:<fid>`، ۱۰ شکست در ۱۵ دقیقه) و جدا از آن هر IP در دقیقه ۳۰ بار می‌تواند هر قفلی را امتحان کند (`acx`، فیلتر `efb_access_unlock_per_minute`). تغییر رمز همهٔ نشست‌های باز شده با رمز قبلی را می‌بندد.
+- A5: حالت `dob` ورودی `type="date"` مرورگر است (تقویم شمسی ساخته نشد)؛ «I am younger» پاسخ نهایی همان نشست است.
+- A7: به‌جای «Go now»، پیوند «or click here» فوکوس می‌گیرد و دکمهٔ «Stay on this page» (F16-D) شمارش و تغییر مسیر را متوقف می‌کند؛ عدد شمارش در fa و ar با رقم همان زبان است.
+- A8: عملگرها `is`، `not`، `has`، `gt`، `lt`، `empty` (بی حساسیت به حروف؛ برای گزینه‌های چندتایی هر مقدار جدا سنجیده می‌شود)؛ حداکثر ۱۰ پایان.
+- A9: بازدیدکننده‌ای که صفحهٔ شروع دارد زمانش با «Start» شروع می‌شود، بقیه با نمایش فرم؛ بارگذاری دوباره زمان را از نو شروع نمی‌کند (کوکی امضاشده).
+- کارت‌های قفل، شروع و شمارش با `unicode-bidi: plaintext` جهت هر جمله را از متن خودش می‌گیرند (قاعدهٔ `direction: rtl !important` برگهٔ RTL افزونه `dir="auto"` را بی‌اثر می‌کرد). آیکن‌های `bi-lock-fill`، `bi-person-x`، `bi-clock-history`، `bi-stopwatch` و `bi-hourglass-bottom` به فهرست آیکن‌های همیشه‌بارگذاری‌شدهٔ صفحه اضافه شدند.
+- فوکوس در ورودی‌های کارت قفل دیگر `forms/session/prepare` را صدا نمی‌زند (پیش از باز شدن قفل، سرور جلسه نمی‌دهد و درخواست ۴۰۳ در کنسول می‌ماند).
+- تست: `tests/test-form-access-unit.php` (۶۷) و e2e `tests/e2e-wp/scenario-f11p2.js` (هشت سناریو: `f11w`، `f11rel`، `f11enc`، `f11pw`، `f11age`، `f11end`، `f11tl`، `f11kio`؛ ۵۶ بررسی، axe روی صفحهٔ قفل، صفحهٔ شروع و شمارش معکوس، تصویر fa_IR و ar در ۳۷۵ پیکسل).
+
 ---
 
 ## پرسش‌های باز
@@ -533,6 +544,8 @@ if (($this->operation_data['type'] ?? '') !== 'payment_followup' && class_exists
 - کدهای `efb_form_pending`، `efb_form_closed`، `efb_form_full`، `efb_limit_reached` و `efb_role_denied` کدهای پایدار برای دستیارند. schema عمومی بلوک `gate: {state, closes_at, left?}` دارد (`left` فقط با `lim_show_left`).
 - دستیار بازدیدکننده پاسخ نیمه‌کاره یا پیش‌نویس را از طرف بازدیدکننده ذخیره نمی‌کند و رضایت `partial_consent` را خودش نمی‌زند. تغییر `lim_*`، `sched_*` و `allowed_roles` در `security_changes` گزارش می‌شود.
 - اگر F11 زودتر از F12 و F14 اجرا شود، فیلتر شمارش (`entry_status NOT IN ('spam','trash')`) باید با تصمیم نهایی تعارض C1 هم‌خوان شود.
+
+- فاز ۲ (P2-ACCESS، ۲۰۲۶-۱۲-۰۳): کلیدهای `sched_weekly*`، `acc_*`، `age_*`، `land_*`، `rdrct_delay`، `end_rules`، `time_*` و `kiosk_*`، کدهای `efb_access_*`، `efb_age_denied`، `efb_time_up` و `efb_form_outside_hours`، رجیستری `setting:form_*` و `capabilities.form_access` در [reference/sitepilot-compatibility.en.md](reference/sitepilot-compatibility.en.md) §۱۵ آمده‌اند. دستیار رمز، کد یک‌بارمصرف یا پاسخ سن را از طرف بازدیدکننده نمی‌فرستد.
 
 ### FX-PUB (۲۰۲۶-۱۱-۲۶)
 - `Form_Gate::left_text()`: «1 place left» با `_n()` برای جملهٔ انگلیسی؛ جملهٔ ترجمه‌شده یا متن مالک همان‌طور می‌ماند. پاسخ `forms/gate/state` کلید `left_text` دارد.

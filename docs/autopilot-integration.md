@@ -876,6 +876,32 @@ New form keys in the contract (`docs/feature-gaps/F11-form-limits-resume.fa.md`;
   `test-partial-entries-http.php`) and the e2e scenarios `f11b` … `f11h`, `f11pay` (B: AutoPilot
   `formGate()` and `capabilities.form_gate`).
 
+### F11 phase 2 and F22. Form access: password, access list, age, hours, landing, endings, time limit, kiosk
+
+Contract: `docs/feature-gaps/reference/sitepilot-compatibility.en.md` §15; specs F11 ("phase 2") and F22.
+
+- **Keys (row 0, free in core).** `sched_weekly`, `sched_weekly_msg`, `acc_lock` (`''`, `password`, `acl`),
+  `acc_scope` (`view_fill`, `fill`), `acc_title`, `acc_text`, `acc_forgot`, `acc_pw` (write-only, stored as a hash;
+  `acc_pw_set` says it is set), `age_min`, `age_mode`, `land_on`, `land_title`, `land_text`, `land_btn`,
+  `rdrct_delay`, `end_rules` (b64 JSON), `time_limit`, `time_mode`, `kiosk_on`, `kiosk_reset`, `kiosk_idle`.
+  `acc_lock=acl` needs the Pro add-on `AdnACL` (Access List); its source, columns and secrets are the add-on's
+  settings, not form keys.
+- **Registry.** `setting:form_weekly_hours`, `setting:form_password`, `setting:form_age_gate`,
+  `setting:form_landing`, `setting:form_redirect_delay`, `setting:form_endings`, `setting:form_time_limit`,
+  `setting:form_kiosk` (free); `setting:form_access_list` (Pro, addon `AdnACL`, `reason` `plan` or `addon`).
+  Top level `form_access` = `{contract: 'access_gate', version, providers, routes, codes, keys, spec}`.
+- **Codes.** `efb_access_required`, `efb_access_denied`, `efb_access_locked`, `efb_access_unavailable`,
+  `efb_age_denied`, `efb_time_up`, `efb_form_outside_hours`.
+- **Agent rules.** An agent may set the keys and reports `acc_lock`, `acc_pw`, `age_min`, `time_limit` and
+  `kiosk_on` changes as security changes. It never types a password, a one-time code or an age answer for a
+  visitor, never uploads or reads an access list, and never stores a webhook secret.
+- **Hooks.** `efb_access_providers` (filter: add a lock provider), `efb_submit_confirmation` (filter: the end
+  message chosen at submit), `efb_googlesheet_read` (filter in the Google Sheets add-on: read a sheet range,
+  used by the Access List).
+- **Tests.** `php tests/test-form-access-unit.php`, `php tests/test-access-list-match.php`, e2e `f11w`,
+  `f11rel`, `f11enc`, `f11pw`, `f11age`, `f11end`, `f11tl`, `f11kio`, `acl-list`, `acl-otp`, `acl-sms`,
+  `acl-sheet`, `acl-hook`, `acl-ui`.
+
 ### F03. Text field validation (field keys, `efbBuilderApi.setFieldRules`, codes)
 
 New field keys in the contract (`docs/feature-gaps/F03-text-validation.fa.md`; SitePilot contract

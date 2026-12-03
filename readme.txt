@@ -397,6 +397,8 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * New: Stripe, PayPal, Mollie, Xendit and Paymob show the visitor each item, the tax and the fee on their payment page where their API allows it. Update these add-ons.
 * Fixed: A paySelect answer keeps the price of the chosen option in the entry, the e-mail and the CSV, as a radio-button answer does.
 * Fixed: Older Stripe, PayPal and Persia Pay payment forms charge a priced choice even when the browser leaves its price out. Update these add-ons.
+* New: Form access: a form password or access code, a minimum age, opening hours, a time limit to fill the form, a landing page and a timed redirect after sending, different end messages by answer, and a kiosk mode that resets the form. Saved drafts are encrypted.
+* New: Access List add-on (Pro): let only the people on your list open a form, checked against a list you upload, a Google Sheet, your own web address, or a one-time code by e-mail or SMS (SMS through the WP SMS plugin).
 
 = 4.3.2 =
 
