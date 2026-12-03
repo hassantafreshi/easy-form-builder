@@ -4,7 +4,7 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 4703,
+        "active": 4792,
         "obsolete": 537
     },
     "entries": [
@@ -1856,6 +1856,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "%s minutes left",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: time limit, announced to screen readers. %s: minutes",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "%s more rows. See the whole answer in the dashboard.",
             "context": null,
             "plural": null,
@@ -2124,6 +2139,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s seconds left",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: time limit. %s: seconds",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -2851,6 +2881,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "A button: “I am old enough”",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "A calculation used as the amount to pay needs the Pro plan.",
             "context": null,
             "plural": null,
@@ -3297,6 +3342,36 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "A password",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "A password is set. It is stored only as a hash and is never shown.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -3888,6 +3963,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Access List",
+            "context": null,
+            "plural": null,
+            "translators": "Access List add-on card title on the Add-ons page (F22)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Access and limits",
             "context": null,
             "plural": null,
@@ -4389,6 +4479,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Add an ending",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Add an “Other” choice",
             "context": null,
             "plural": null,
@@ -4610,6 +4715,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Add opening hours",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -5293,6 +5413,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "After each answer the form starts again. Nothing is kept in the browser; “Save and continue later” and partial answers are turned off.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "After one solved check, no new check for (minutes)",
             "context": null,
             "plural": null,
@@ -5364,6 +5499,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Age check",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -6213,6 +6363,21 @@
             "obsolete_since": "4.2.0"
         },
         {
+            "msgid": "An access list (Google Sheet, webhook or a list)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "An answer came back that could not be read, so delivery was not checked. Try again later.",
             "context": null,
             "plural": null,
@@ -6735,6 +6900,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Are you still there? The form will be cleared in %s seconds.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: kiosk mode. %s: seconds",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -11065,6 +11245,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Checking…",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Children Library Card",
             "context": null,
             "plural": null,
@@ -11682,6 +11877,21 @@
             "obsolete_since": "4.2.0"
         },
         {
+            "msgid": "Clear an unfinished answer after this many idle seconds (empty = never)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Clear filters",
             "context": null,
             "plural": null,
@@ -12058,6 +12268,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Close the form",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -12681,7 +12906,7 @@
             "msgid": "Condition",
             "context": null,
             "plural": null,
-            "translators": "F14: accessible name",
+            "translators": "F11 phase 2 / F22: builder label translators: F14: accessible name",
             "files": [
                 "includes/functions.php"
             ],
@@ -13342,6 +13567,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Continue",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -15192,7 +15432,7 @@
             "msgid": "Date of birth",
             "context": null,
             "plural": null,
-            "translators": "F16 builder, \"Browser autofill\" list: what the browser fills in translators: F06 builder, advanced date field panel",
+            "translators": "F16 builder, \"Browser autofill\" list: what the browser fills in translators: F11 phase 2 / F22: builder label translators: F11 phase 2 / F22: visitor translators: F06 builder, advanced date field panel",
             "files": [
                 "includes/data/autocomplete-labels-efb.php",
                 "includes/functions.php"
@@ -16007,7 +16247,7 @@
             "msgid": "Description",
             "context": null,
             "plural": null,
-            "translators": "",
+            "translators": "F11 phase 2 / F22: builder label",
             "files": [
                 "includes/functions.php"
             ],
@@ -19915,6 +20155,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Empty = open at all hours. Times are in the site time zone (%s). An end before the start runs past midnight.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: builder. %s: the site time zone",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Empty = the global setting. 0 = never for this form.",
             "context": null,
             "plural": null,
@@ -20262,6 +20517,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Ending %s",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: builder. %s: ending number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Endings by answer",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "English",
             "context": null,
             "plural": null,
@@ -20560,6 +20845,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Enter the password to open the form.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -22030,6 +22330,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Filling only (the form is visible)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Filter",
             "context": null,
             "plural": null,
@@ -22586,6 +22901,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Forgot it? Contact the form owner.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Forgot?",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Form",
             "context": null,
             "plural": null,
@@ -23025,6 +23370,7 @@
             "plural": null,
             "translators": "",
             "files": [
+                "includes/class-Emsfb-form-access.php",
                 "includes/class-Emsfb-form-gate.php",
                 "includes/class-Emsfb-public.php",
                 "includes/functions.php",
@@ -23808,7 +24154,7 @@
             "msgid": "From",
             "context": null,
             "plural": null,
-            "translators": "F06 range: first date translators: F14: date range start",
+            "translators": "F11 phase 2 / F22: builder label translators: F06 range: first date translators: F14: date range start",
             "files": [
                 "includes/functions.php",
                 "includes/payments/class-Emsfb-payment-admin.php"
@@ -24412,6 +24758,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Go now",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Go to the <a href=\"%s\" style=\"font-weight:600;\">Easy Form Builder Panel</a>",
             "context": null,
             "plural": null,
@@ -24438,6 +24799,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Going to the next page in %s seconds.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: before the redirect. %s: seconds",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -26173,6 +26549,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "How visitors answer",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "How visitors sign",
             "context": null,
             "plural": null,
@@ -26252,6 +26643,36 @@
             "context": null,
             "plural": null,
             "translators": "FR-01: first-run plan chooser, Pro plan; Human Shield is the security add-on's name",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "I am %s or older",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: age gate button. %s: the minimum age",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "I am younger",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
             "files": [
                 "includes/functions.php"
             ],
@@ -26364,6 +26785,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "I'm still here",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -29203,6 +29639,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Kiosk mode (a shared device)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Kosher",
             "context": null,
             "plural": null,
@@ -30817,6 +31268,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Lock",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Log cleared.",
             "context": null,
             "plural": null,
@@ -32110,6 +32576,21 @@
             "obsolete_since": "4.2.0"
         },
         {
+            "msgid": "Message outside the opening hours (%s = next opening)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: builder. Keep %s: it becomes the next opening time",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Message sent",
             "context": null,
             "plural": null,
@@ -32498,6 +32979,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Minimum age (empty = no age check)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -33482,6 +33978,21 @@
             "obsolete_since": "4.3.2"
         },
         {
+            "msgid": "Moving an answer to the trash keeps its place (also for the per-person limits); deleting it for good or emptying the trash frees it.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Moving from Contact Form 7?",
             "context": null,
             "plural": null,
@@ -34112,6 +34623,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "New password (empty = keep the current one)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -35008,6 +35534,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "No lock",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "No logs yet.",
             "context": null,
             "plural": null,
@@ -35860,6 +36401,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Not you? Sign out",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -37461,6 +38017,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Only when “After sending” goes to another page. A countdown and a “Stay on this page” button are shown.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Only you can see this",
             "context": null,
             "plural": null,
@@ -37702,6 +38273,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Open a form only for the people on your list: a Google Sheet, your own server or a list you upload. Password, username, ID or a one-time code by e-mail or text message.",
+            "context": null,
+            "plural": null,
+            "translators": "Access List add-on card description on the Add-ons page",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Open and Closed Message Status",
             "context": null,
             "plural": null,
@@ -37765,7 +38351,7 @@
             "msgid": "Open the form",
             "context": null,
             "plural": null,
-            "translators": "F11: default text of the button that opens a popup form",
+            "translators": "F11 phase 2 / F22: visitor translators: F11: default text of the button that opens a popup form",
             "files": [
                 "includes/functions.php"
             ],
@@ -37818,6 +38404,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Opening hours %s",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: builder, screen readers. %s: row number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -37953,6 +38554,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Or go to this address (optional)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -38715,7 +39331,7 @@
             "msgid": "Password",
             "context": null,
             "plural": null,
-            "translators": "Password = input field for password",
+            "translators": "Password = input field for password translators: F11 phase 2 / F22: builder label",
             "files": [
                 "includes/functions.php"
             ],
@@ -40212,6 +40828,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Pick at least one day and two different times for each row.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Pickup Address",
             "context": null,
             "plural": null,
@@ -41057,6 +41688,21 @@
             "obsolete_since": "4.3.1"
         },
         {
+            "msgid": "Please enter a real date of birth.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Please enter a valid URL. Protocol is required (http://, https://)",
             "context": null,
             "plural": null,
@@ -41441,7 +42087,7 @@
             "msgid": "Please fill in this field.",
             "context": null,
             "plural": null,
-            "translators": "F06 visitor error",
+            "translators": "F11 phase 2 / F22: visitor translators: F06 visitor error",
             "files": [
                 "includes/functions.php"
             ],
@@ -41754,6 +42400,36 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Please unlock the form again.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Please unlock this form to continue.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -44965,6 +45641,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Remove these hours",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Remove this color",
             "context": null,
             "plural": null,
@@ -44976,6 +45667,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Remove this ending",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -47964,6 +48670,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Seconds before the form starts again",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Seconds before the redirect after sending (0-30)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Secret Key",
             "context": null,
             "plural": null,
@@ -48236,6 +48972,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Seeing and filling the form",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -49008,6 +49759,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Send the answers automatically",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -49976,6 +50742,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Show a start screen before the form",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -51290,6 +52071,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Sorry, this form is only for people aged %s or older.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: age gate. %s: the minimum age",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Sorry, you are not allowed to access this page.",
             "context": null,
             "plural": null,
@@ -51715,7 +52511,7 @@
             "msgid": "Start",
             "context": null,
             "plural": null,
-            "translators": "F12b: builder: CAPTCHA option value (alignment: the start of the line)",
+            "translators": "F11 phase 2 / F22: visitor translators: F12b: builder: CAPTCHA option value (alignment: the start of the line)",
             "files": [
                 "includes/functions.php"
             ],
@@ -51757,6 +52553,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Start a new answer",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Start and end (range)",
             "context": null,
             "plural": null,
@@ -51768,6 +52579,36 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Start and end screens",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Start button label",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -54536,6 +55377,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Text of the lock screen",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Text of the “Other” choice",
             "context": null,
             "plural": null,
@@ -54547,6 +55403,36 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Text of this ending",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Text under “Forgot?” (who to contact)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -54758,6 +55644,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "That password is not right. Please try again.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -55921,6 +56822,21 @@
             "obsolete_since": "4.3.1"
         },
         {
+            "msgid": "The clock starts when the form is shown (or Start is pressed) and keeps running on reload.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The code expires in %s minutes.",
             "context": null,
             "plural": null,
@@ -56718,6 +57634,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The first ending that matches is shown after sending; otherwise the usual thank-you message. Conditional Logic confirmation rules come first.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The first time must come before the last time.",
             "context": null,
             "plural": null,
@@ -57029,6 +57960,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The form starts again in %s seconds.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: kiosk mode. %s: seconds",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -59065,6 +60011,21 @@
             "obsolete_since": "4.3.1"
         },
         {
+            "msgid": "The time to fill this form is over.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The total also counts the priced choices and price fields of the form. The server computes the amount; the browser only shows it.",
             "context": null,
             "plural": null,
@@ -60725,6 +61686,36 @@
             "obsolete_since": null
         },
         {
+            "msgid": "This form is closed right now.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This form is for people aged %s or older.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: age gate. %s: the minimum age",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "This form is not available for your account.",
             "context": null,
             "plural": null,
@@ -60736,6 +61727,51 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This form is not available right now.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This form is open at set hours. It opens again on %s.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: the form is outside its weekly opening hours. %s: date and time of the next opening",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "This form is protected",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -61604,6 +62640,7 @@
             "plural": null,
             "translators": "",
             "files": [
+                "includes/class-Emsfb-form-access.php",
                 "includes/class-Emsfb-form-gate.php"
             ],
             "scope": [
@@ -62021,6 +63058,51 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Time is up. Sending your answers…",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Time left",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Time to fill the form (minutes, empty = no limit)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Time waited",
             "context": null,
             "plural": null,
@@ -62081,6 +63163,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Title (empty = the form name)",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Title Text",
             "context": null,
             "plural": null,
@@ -62111,10 +63208,40 @@
             "obsolete_since": "4.2.0"
         },
         {
+            "msgid": "Title of the lock screen",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Title of this ending",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "To",
             "context": null,
             "plural": null,
-            "translators": "F06 range: last date translators: F14: date range end",
+            "translators": "F11 phase 2 / F22: builder label translators: F06 range: last date translators: F14: date range end",
             "files": [
                 "includes/functions.php",
                 "includes/payments/class-Emsfb-payment-admin.php"
@@ -62609,6 +63736,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Too many tries. Please try again in %s minutes.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: too many wrong tries. %s: minutes to wait",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -65424,6 +66566,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Value",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Value Text",
             "context": null,
             "plural": null,
@@ -66355,6 +67512,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Visitors confirm their age before they see the form. This is not an identity check.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Visitors do not see a draft. Publish it when it is ready.",
             "context": null,
             "plural": null,
@@ -66391,6 +67563,21 @@
             "translators": "",
             "files": [
                 "includes/payments/class-Emsfb-payment-admin-extra.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Visitors type it to open the form. It is stored only as a hash.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
             ],
             "scope": [
                 "core"
@@ -66907,6 +68094,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "We could not check that right now. Please try again.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: visitor",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -67500,6 +68702,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Weekly opening hours",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Weight",
             "context": null,
             "plural": null,
@@ -67541,6 +68758,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Welcome, %s",
+            "context": null,
+            "plural": null,
+            "translators": "F22: after unlocking. %s: the person's name",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -67602,6 +68834,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "What the lock covers",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -67876,6 +69123,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "When the answer to",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "When the field is filled in",
             "context": null,
             "plural": null,
@@ -67924,7 +69186,7 @@
             "msgid": "When the time is up",
             "context": null,
             "plural": null,
-            "translators": "F13: setting: what happens to an entry when its retention time is over",
+            "translators": "F13: setting: what happens to an entry when its retention time is over translators: F11 phase 2 / F22: builder label",
             "files": [
                 "includes/functions.php"
             ],
@@ -68157,6 +69419,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Who can open this form",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -69997,6 +71274,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "You have %s minutes to fill this form.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: start screen. %s: minutes",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -73117,7 +74409,7 @@
             "msgid": "contains",
             "context": null,
             "plural": null,
-            "translators": "F14: condition operator",
+            "translators": "F11 phase 2 / F22: builder label translators: F14: condition operator",
             "files": [
                 "includes/functions.php"
             ],
@@ -77158,7 +78450,7 @@
             "msgid": "is",
             "context": null,
             "plural": null,
-            "translators": "F14: condition operator",
+            "translators": "F11 phase 2 / F22: builder label translators: F14: condition operator",
             "files": [
                 "includes/functions.php"
             ],
@@ -77173,7 +78465,7 @@
             "msgid": "is empty",
             "context": null,
             "plural": null,
-            "translators": "F14: condition operator",
+            "translators": "F11 phase 2 / F22: builder label translators: F14: condition operator",
             "files": [
                 "includes/functions.php"
             ],
@@ -77181,6 +78473,51 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "is less than",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "is more than",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "is not",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2 / F22: builder label",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
