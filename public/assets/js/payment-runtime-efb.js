@@ -220,7 +220,7 @@
       var s = structure(el.getAttribute('data-formid'));
       if (!s || !C()) return null;
       var g = gw(el);
-      var qctx = { field_id: el.getAttribute('data-pf'), exponents: g.exponents, supports: { min_minor: g.min_minor || {}, max_minor: g.max_minor || {}, currencies: g.currencies || [] }, coupon: el._coupon || null };
+      var qctx = { field_id: el.getAttribute('data-pf'), exponents: g.exponents, steps: g.steps, supports: { min_minor: g.min_minor || {}, max_minor: g.max_minor || {}, currencies: g.currencies || [] }, coupon: el._coupon || null };
       var q = C().quote(s, sendRows(el.getAttribute('data-formid')), qctx);
       // §25.2: a code that no longer fits the order (its minimum, or it covers everything) is shown, not applied.
       if (!q.ok && el._coupon && /^coupon_/.test(q.error)) {

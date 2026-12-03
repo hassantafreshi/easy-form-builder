@@ -39,6 +39,19 @@ class Currency {
 		}
 		return $e;
 	}
+
+	/**
+	 * P2 review R0: the smallest amount, in minor units at exponent($iso, $gateway), the gateway can charge (1 = every
+	 * minor unit). A gateway that takes a currency in whole units only (for example HUF, TWD or IDR at some providers) answers
+	 * filter efb_currency_charge_exponent with 0, and Pricing::adjust() rounds the discount, tax and fee to that step,
+	 * so a whole price stays whole (twin: step() in payment-core-efb.js, from the gateway's "steps").
+	 */
+	public static function step( $iso, $gateway = '' ) {
+		$e = self::exponent( $iso, $gateway );
+		if ( (string) $gateway === '' || ! function_exists( 'apply_filters' ) ) return 1;
+		$c = apply_filters( 'efb_currency_charge_exponent', $e, self::code( $iso ), (string) $gateway );
+		return is_int( $c ) && $c >= 0 && $c < $e ? (int) pow( 10, $e - $c ) : 1;
+	}
 }
 
 class Money {

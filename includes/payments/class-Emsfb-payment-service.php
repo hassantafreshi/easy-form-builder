@@ -513,6 +513,14 @@ class Service {
 			return $prev ? self::replay( $prev ) : self::fail( 'gateway_error' );
 		}
 		Store::log_event( $p['id'], $slug, 'api', array( 'type' => 'create', 'to_status' => 'created', 'note' => 'quote ' . $quote['hash'] ) );
+		// P2 review R2: two payments sent at once by one e-mail both passed the per-e-mail check; counted again now
+		// that this row is stored, only the earlier ones keep the code.
+		if ( $coupon && ! empty( $again['per_email'] ) && Coupons::uses_by( $coupon['code'], $payer['email'], $p['id'] ) > (int) $again['per_email'] ) {
+			Store::transition( $p['id'], 'failed' );
+			Coupons::release( $p );
+			Store::log_event( $p['id'], $slug, 'api', array( 'type' => 'create_failed', 'from_status' => 'created', 'to_status' => 'failed', 'note' => 'coupon_email_used' ) );
+			return self::fail( 'coupon_email_used' );
+		}
 
 		// The description is the stored form's name (server truth); the browser's copy only when it has none.
 		$desc = isset( $form0['formName'] ) && is_string( $form0['formName'] ) && trim( $form0['formName'] ) !== '' ? $form0['formName'] : ( isset( $a['description'] ) ? (string) $a['description'] : '' );
@@ -807,6 +815,11 @@ class Service {
 		) );
 		if ( ! $p ) {
 			if ( $carried < 0 ) Coupons::unhold( -$carried );
+			// P2 review R3: the hold was taken over from $prev (its release is claimed) but no row was stored: give it back.
+			if ( $carried === 1 && ! empty( $prev['coupon_code'] ) ) {
+				$c = Coupons::find( $prev['coupon_code'] );
+				if ( $c ) Coupons::unhold( $c['id'] );
+			}
 			$again = Store::find_by_attempt( (int) $prev['form_id'], $attempt );
 			return $again ? self::replay( $again ) : self::fail( 'gateway_error' );
 		}
@@ -1247,7 +1260,7 @@ class Service {
 		if ( $sub_ref === '' && ! $p && $ev->gateway_ref !== '' && method_exists( $gw, 'webhook_sub_ref' ) ) {
 			try { $sub_ref = (string) $gw->webhook_sub_ref( $ev, $s ); } catch ( \Throwable $e ) { $sub_ref = ''; }
 		}
-		if ( $sub_ref === '' && $p && ( $p['kind'] ?? '' ) === 'subscription' ) $sub_ref = (string) $p['gateway_sub_ref'];
+		if ( $sub_ref === '' && $p && in_array( $p['kind'] ?? '', array( 'subscription', 'renewal' ), true ) ) $sub_ref = (string) $p['gateway_sub_ref']; // a renewal already stored (a later refund, a status change)
 		if ( ! Store::claim_event( $slug, $key, array( 'payment_id' => $p ? $p['id'] : null, 'source' => 'webhook', 'type' => (string) $ev->type, 'verified' => $ev->verified ? 1 : 0, 'payload' => $ev->payload, 'http_code' => 200 ) ) ) {
 			return self::rest( null, 200 ); // duplicate delivery
 		}

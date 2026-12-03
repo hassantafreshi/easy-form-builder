@@ -116,6 +116,14 @@ pz('PAY-2: an option row without price is still billed 70,000 from the form, and
 $r = pz_pay(pz_form(), array(array('id_' => 'meal', 'id_ob' => 'zz', 'type' => 'payRadio', 'name' => 'Meal', 'value' => 'Caviar')));
 pz('PAY-2: an option that is not on the form, without price: refused, no bill', pz_amount() === null && is_array($r) && $r['success'] === false, array(pz_amount(), $r));
 
+// P2 review R100: a payMultiselect row without `ids` and without price was billed nothing, with no warning.
+$gift_fields = array(array('id_' => 'gift', 'type' => 'payMultiselect', 'name' => 'Gifts', 'step' => 1, 'amount' => 4),
+	array('id_' => 'g1', 'parent' => 'gift', 'type' => 'option', 'value' => 'Mug', 'price' => '30000', 'step' => 1), array('id_' => 'g2', 'parent' => 'gift', 'type' => 'option', 'value' => 'Pen', 'price' => '20000', 'step' => 1));
+$r = pz_pay(pz_form(array(), $gift_fields), array($fish, array('id_' => 'gift', 'type' => 'payMultiselect', 'name' => 'Gifts', 'value' => 'Mug,Pen')));
+pz('R100: a payMultiselect without ids is billed by its texts (70,000 + 30,000 + 20,000), and the owner is warned', pz_amount() == 120000 && count($GLOBALS['mails']) === 1, array(pz_amount(), $GLOBALS['mails'], $r));
+$r = pz_pay(pz_form(array(), $gift_fields), array($fish, array('id_' => 'gift', 'type' => 'payMultiselect', 'name' => 'Gifts', 'value' => 'Mug,Gold')));
+pz('R100: a text that is no option of this field: refused, no bill', pz_amount() === null && is_array($r) && $r['success'] === false, array(pz_amount(), $r));
+
 // A price field the visitor types (no rule): bounded by the field's min/max, like core.
 $tip_field = array('id_' => 'tip', 'type' => 'prcfld', 'name' => 'Tip', 'step' => 1, 'amount' => 4, 'milen' => '10000', 'mlen' => '100000');
 $tip = function ($v) { return array('id_' => 'tip', 'id_ob' => 'tip_', 'type' => 'prcfld', 'name' => 'Tip', 'value' => $v, 'price' => $v); };

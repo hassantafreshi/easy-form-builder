@@ -400,12 +400,15 @@ class Registry {
 		// BUGS-FOUND 214: the currencies this gateway counts with another exponent (efb_currency_exponent), so the builder
 		// and the page count as the server does (payment-core-efb.js exponent()).
 		$exps = array();
+		$steps = array();
 		foreach ( (array) $sup['currencies'] as $c ) {
 			$c = Currency::code( $c );
 			if ( $c !== '' && Currency::exponent( $c, $slug ) !== Currency::exponent( $c ) ) $exps[ $c ] = Currency::exponent( $c, $slug );
+			if ( $c !== '' && Currency::step( $c, $slug ) > 1 ) $steps[ $c ] = Currency::step( $c, $slug ); // P2 review R0
 		}
 		return array(
 			'exponents'    => (object) $exps,
+			'steps'        => (object) $steps,
 			'slug'         => $slug,
 			'ready'        => $ready,
 			'addon'        => (string) $g->addon_key(),

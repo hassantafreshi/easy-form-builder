@@ -877,6 +877,9 @@
       if (zeroFirst && !o.zero_first) return 'recurring_zero_first';
       return '';
    }
+   var STEPS = null;
+   // Twin of Pricing::snap(): m rounded half up to a multiple of step.
+   function snap(m, step) { return m <= 0 || step <= 1 ? Math.max(0, m) : Math.floor((m + Math.floor(step / 2)) / step) * step; }
    function adjust(q, form0, coupon, opts) {
       opts = opts || {};
       var cur = q.currency, sub = q.subtotal_minor, discount = 0;
@@ -893,12 +896,15 @@
          q.coupon = { code: String(coupon.code), kind: fixed ? 'fixed' : 'percent' };
          if (!fixed) q.coupon.pct = parseInt(coupon.pct, 10);
       }
+      // P2 review R0: in the gateway's chargeable step (STEPS, set by quote(); twin of Currency::step()).
+      var step = STEPS && has(STEPS, cur) ? Math.max(1, parseInt(STEPS[cur], 10) || 1) : 1;
+      discount = Math.min(snap(discount, step), sub);
       var base = sub - discount;
       var rate = scaled(sanitizeKey('pay_tax_rate', get(form0, 'pay_tax_rate')), 3);
       var incl = sanitizeKey('pay_tax_mode', get(form0, 'pay_tax_mode')) === 'inclusive';
       var tax = 0, taxIn = 0;
       if (rate) {
-         if (incl) taxIn = part(base, rate, 100000 + rate); else tax = part(base, rate, 100000);
+         if (incl) taxIn = part(base, rate, 100000 + rate); else tax = snap(part(base, rate, 100000), step);
          q.tax_rate = sanitizeKey('pay_tax_rate', get(form0, 'pay_tax_rate'));
          q.tax_mode = incl ? 'inclusive' : 'exclusive';
          q.tax_label = sanitizeKey('pay_tax_label', get(form0, 'pay_tax_label'));
@@ -909,6 +915,7 @@
       if ((has(opts, 'fee') && !opts.fee) || (opts.zero_ok && base + tax <= 0)) { ff = ''; fp = 0; }
       if (ff !== '') fee += fromDecimal(ff, cur) || 0;
       if (fp) fee += part(base + tax, fp, 10000);
+      fee = snap(fee, step);
       if (ff !== '' || fp) q.fee_label = sanitizeKey('pay_fee_label', get(form0, 'pay_fee_label'));
       q.discount_minor = discount; q.tax_minor = tax; q.tax_inclusive_minor = taxIn; q.fee_minor = fee;
       q.total_minor = base + tax + fee;
@@ -947,9 +954,10 @@
    }
 
    function quote(form, rows, ctx) {
-      var prev = EXP;
+      var prev = EXP, prevS = STEPS;
       EXP = ctx && ctx.exponents ? ctx.exponents : null;
-      try { return quoteIn(form, rows, ctx); } finally { EXP = prev; }
+      STEPS = ctx && ctx.steps ? ctx.steps : null;
+      try { return quoteIn(form, rows, ctx); } finally { EXP = prev; STEPS = prevS; }
    }
    function quoteIn(form, rows, ctx) {
       ctx = ctx || {};

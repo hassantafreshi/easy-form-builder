@@ -296,13 +296,17 @@ class Pricing {
 			$q['coupon'] = array( 'code' => (string) $coupon['code'], 'kind' => ( $coupon['kind'] ?? '' ) === 'fixed' ? 'fixed' : 'percent' );
 			if ( $q['coupon']['kind'] === 'percent' ) $q['coupon']['pct'] = (int) $coupon['pct'];
 		}
+		// P2 review R0: discount, added tax and fee in the gateway's chargeable step (whole units for a gateway that
+		// takes that currency without decimals), so a whole price stays chargeable. 1 = every minor unit (no change).
+		$step = Currency::step( $cur, $gateway );
+		$discount = min( self::snap( $discount, $step ), $sub );
 		$base = $sub - $discount;
 		$rate = Field::scaled( Field::sanitize_key( 'pay_tax_rate', $form0['pay_tax_rate'] ?? '' ), 3 );
 		$incl = Field::sanitize_key( 'pay_tax_mode', $form0['pay_tax_mode'] ?? '' ) === 'inclusive';
 		$tax = 0; $tax_in = 0;
 		if ( $rate ) {
 			if ( $incl ) $tax_in = self::part( $base, $rate, 100000 + $rate );
-			else $tax = self::part( $base, $rate, 100000 );
+			else $tax = self::snap( self::part( $base, $rate, 100000 ), $step );
 			$q['tax_rate'] = Field::sanitize_key( 'pay_tax_rate', $form0['pay_tax_rate'] );
 			$q['tax_mode'] = $incl ? 'inclusive' : 'exclusive';
 			$q['tax_label'] = Field::sanitize_key( 'pay_tax_label', $form0['pay_tax_label'] ?? '' );
@@ -313,6 +317,7 @@ class Pricing {
 		if ( isset( $opts['fee'] ) && ! $opts['fee'] || ! empty( $opts['zero_ok'] ) && $base + $tax <= 0 ) { $ff = ''; $fp = 0; }
 		if ( $ff !== '' ) $fee += (int) Money::from_decimal( $ff, $cur, $gateway );
 		if ( $fp ) $fee += self::part( $base + $tax, $fp, 10000 );
+		$fee = self::snap( $fee, $step );
 		if ( $ff !== '' || $fp ) $q['fee_label'] = Field::sanitize_key( 'pay_fee_label', $form0['pay_fee_label'] ?? '' );
 		$q['discount_minor'] = $discount;
 		$q['tax_minor'] = $tax;
@@ -374,6 +379,12 @@ class Pricing {
 		if ( (string) $gateway === '' || Currency::exponent( $cur, $gateway ) === Currency::exponent( $cur ) ) return (int) $m;
 		$r = Money::from_decimal( Money::to_decimal_string( (int) $m, $cur ), $cur, $gateway );
 		return $r === null ? 0 : (int) $r;
+	}
+
+	/** $m rounded half up to a multiple of $step (twin: snap() in JS). */
+	public static function snap( $m, $step ) {
+		$m = (int) $m; $step = (int) $step;
+		return $m <= 0 || $step <= 1 ? max( 0, $m ) : intdiv( $m + intdiv( $step, 2 ), $step ) * $step;
 	}
 
 	/** round($m × $num / $den) half up, for $m >= 0, without overflow (twin: part() in JS, exact below 2^53). */

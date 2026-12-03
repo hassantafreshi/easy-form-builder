@@ -61,6 +61,7 @@ class Admin_Coupons {
 			'starts'  => __( 'The first day is not a valid date.', 'easy-form-builder' ),
 			'ends'    => __( 'The last day must be a valid date on or after the first day.', 'easy-form-builder' ),
 			'missing' => __( 'This discount code no longer exists.', 'easy-form-builder' ),
+			'code_used' => __( 'This code was already used or is waiting for a payment, so it cannot be renamed. Add a new code instead.', 'easy-form-builder' ),
 			'plan'    => __( 'Discount codes are part of Pro.', 'easy-form-builder' ),
 		);
 		return isset( $l[ $key ] ) ? $l[ $key ] : __( 'The discount code could not be saved. Please try again.', 'easy-form-builder' );
@@ -102,6 +103,7 @@ class Admin_Coupons {
 		echo '<h2 id="efbPayCouponsH">' . esc_html__( 'Discount codes', 'easy-form-builder' ) . '</h2>';
 		if ( $msg === 'saved' ) echo '<div class="efb-notice notice notice-success inline" role="status"><p>' . esc_html__( 'The discount code was saved.', 'easy-form-builder' ) . '</p></div>';
 		if ( $msg === 'deleted' ) echo '<div class="efb-notice notice notice-success inline" role="status"><p>' . esc_html__( 'The discount code was deleted.', 'easy-form-builder' ) . '</p></div>';
+		if ( $msg === 'open' ) echo '<div class="efb-notice notice notice-error inline" role="alert"><p>' . esc_html__( 'The discount code was not deleted: payments with it are still waiting. Turn it off instead, or delete it once they are done.', 'easy-form-builder' ) . '</p></div>';
 		if ( ! $pro ) {
 			echo '<div class="efb-notice notice notice-info inline" data-code="pay_coupons_pro"><p>' . esc_html__( 'Discount codes are part of Pro. Codes made before stay listed here; visitors cannot use them on this plan.', 'easy-form-builder' ) . '</p></div>';
 		}
@@ -209,7 +211,7 @@ class Admin_Coupons {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="efb-pay-card efb-cpn-form" novalidate>';
 		wp_nonce_field( self::SAVE );
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::SAVE ) . '"><input type="hidden" name="id" value="' . (int) $id . '">';
-		echo '<p><label for="efbCpnCode">' . esc_html__( 'Code', 'easy-form-builder' ) . '</label><br><input type="text" id="efbCpnCode" name="code" maxlength="40" dir="ltr" autocomplete="off" spellcheck="false" class="regular-text efb-cpn-code" required aria-describedby="efbCpnCodeHelp" value="' . esc_attr( $v( 'code', $c ? $c['code'] : '' ) ) . '"' . ( $err === 'code' || $err === 'exists' ? ' aria-invalid="true"' : '' ) . '><br><span class="description" id="efbCpnCodeHelp">' . esc_html__( 'Letters A to Z, digits, - and _. Visitors may type it in small letters.', 'easy-form-builder' ) . '</span></p>';
+		echo '<p><label for="efbCpnCode">' . esc_html__( 'Code', 'easy-form-builder' ) . '</label><br><input type="text" id="efbCpnCode" name="code" maxlength="40" dir="ltr" autocomplete="off" spellcheck="false" class="regular-text efb-cpn-code" required aria-describedby="efbCpnCodeHelp" value="' . esc_attr( $c && ( (int) $c['used'] > 0 || (int) $c['held'] > 0 ) ? $c['code'] : $v( 'code', $c ? $c['code'] : '' ) ) . '"' . ( $c && ( (int) $c['used'] > 0 || (int) $c['held'] > 0 ) ? ' readonly' : '' ) . ( $err === 'code' || $err === 'exists' ? ' aria-invalid="true"' : '' ) . '><br><span class="description" id="efbCpnCodeHelp">' . esc_html( $c && ( (int) $c['used'] > 0 || (int) $c['held'] > 0 ) ? __( 'This code was already used or is waiting for a payment, so it cannot be renamed.', 'easy-form-builder' ) : __( 'Letters A to Z, digits, - and _. Visitors may type it in small letters.', 'easy-form-builder' ) ) . '</span></p>';
 		echo '<fieldset class="efb-cpn-kind"><legend>' . esc_html__( 'Type of discount', 'easy-form-builder' ) . '</legend>';
 		echo '<p><input type="radio" id="efbCpnKindP" name="kind" value="percent"' . checked( $kind !== 'fixed', true, false ) . '> <label for="efbCpnKindP">' . esc_html__( 'A percentage of the items', 'easy-form-builder' ) . '</label></p>';
 		echo '<p><input type="radio" id="efbCpnKindF" name="kind" value="fixed"' . checked( $kind === 'fixed', true, false ) . '> <label for="efbCpnKindF">' . esc_html__( 'A fixed amount', 'easy-form-builder' ) . '</label></p></fieldset>';
@@ -285,8 +287,9 @@ class Admin_Coupons {
 		if ( ! Admin::can() || ! check_admin_referer( self::DELETE ) ) wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'easy-form-builder' ), 403 );
 		$id = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0;
 		$c = Coupons::get( $id );
-		if ( $c && Coupons::delete( $id ) ) Store::log_event( null, 'coupon', 'admin', array( 'type' => 'coupon_deleted', 'note' => $c['code'] . ' by user ' . get_current_user_id() ) );
-		wp_safe_redirect( self::url( array( 'efb_cmsg' => 'deleted' ) ) );
+		$ok = $c && Coupons::delete( $id );
+		if ( $ok ) Store::log_event( null, 'coupon', 'admin', array( 'type' => 'coupon_deleted', 'note' => $c['code'] . ' by user ' . get_current_user_id() ) );
+		wp_safe_redirect( self::url( array( 'efb_cmsg' => $c && ! $ok ? 'open' : 'deleted' ) ) );
 		exit;
 	}
 
@@ -314,7 +317,8 @@ class Export {
 
 	/** The download link for these filters. */
 	public static function url( array $f ) {
-		return wp_nonce_url( add_query_arg( array_merge( array_filter( $f ), array( 'action' => self::ACTION ) ), admin_url( 'admin-post.php' ) ), self::ACTION );
+		// P2 review R5: add_query_arg() does not encode new values ('+', '&', '#' in a search would change it).
+		return wp_nonce_url( add_query_arg( array_merge( array_map( 'rawurlencode', array_map( 'strval', array_filter( $f ) ) ), array( 'action' => self::ACTION ) ), admin_url( 'admin-post.php' ) ), self::ACTION );
 	}
 
 	public static function header() {

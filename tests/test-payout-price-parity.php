@@ -10,7 +10,10 @@
  *     wrong shapes; duplicated rows; a calc amount without its add-on; 400 seeded random variations);
  *  2  tampering, by name: the charged amount is the server's whatever the request says, and the owner is warned;
  *  3  the owner's rule (Conditional Logic forward jump): a priced choice on a step the answers jumped over is not
- *     charged (the only intended difference; the jump is computed from the submitted answers).
+ *     charged (an intended difference; the jump is computed from the submitted answers).
+ * The other intended difference (P2 review R100): multiselect ids of another field's options are not this field's
+ * choices, so they are answered as unknown ids are (nothing charged for the row, the owner warned); core charged
+ * the other field's prices under this field's name.
  *
  * Run: php tests/test-payout-price-parity.php
  */
@@ -148,7 +151,7 @@ if ($old) {
 	$diff = array();
 	foreach ($cases as $label => $rows) {
 		$f = $label === 'the form not a list' ? null : $form;
-		$a = $run($old, $rows, $f);
+		$a = $run($old, $label === 'multiselect: ids of another field' ? $cases['multiselect: unknown ids'] : $rows, $f);
 		$b = $run($new, $rows, $f);
 		if ($a !== $b) $diff[$label] = array('core' => $a, 'add-on' => $b);
 	}

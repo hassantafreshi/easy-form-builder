@@ -164,7 +164,10 @@ class Coupons {
 		if ( $other && (int) $other['id'] !== (int) $id ) return array( 'ok' => false, 'error' => 'exists' );
 		$row['updated_at'] = Store::now();
 		if ( $id ) {
-			if ( ! self::get( $id ) ) return array( 'ok' => false, 'error' => 'missing' );
+			$was = self::get( $id );
+			if ( ! $was ) return array( 'ok' => false, 'error' => 'missing' );
+			// P2 review R1/R4: payments know a code by its text; once one used it or holds it, the text stays.
+			if ( $was['code'] !== $row['code'] && ( (int) $was['used'] > 0 || (int) $was['held'] > 0 ) ) return array( 'ok' => false, 'error' => 'code_used' );
 			$ok = $wpdb->update( self::table(), $row, array( 'id' => (int) $id ) );
 			return $ok === false ? array( 'ok' => false, 'error' => 'db' ) : array( 'ok' => true, 'id' => (int) $id );
 		}
@@ -175,8 +178,11 @@ class Coupons {
 		return $ok === false || ! $wpdb->insert_id ? array( 'ok' => false, 'error' => 'db' ) : array( 'ok' => true, 'id' => (int) $wpdb->insert_id );
 	}
 
+	/** P2 review R4: not while payments that hold it are open (their outcome would be lost, or counted on a new code of that name). */
 	public static function delete( $id ) {
 		global $wpdb;
+		$c = self::get( $id );
+		if ( $c && (int) $c['held'] > 0 ) return false;
 		return (bool) $wpdb->delete( self::table(), array( 'id' => (int) $id ) );
 	}
 
@@ -212,11 +218,13 @@ class Coupons {
 	}
 
 	/** Payments of this e-mail with this code that are paid or still on their way. */
-	public static function uses_by( $code, $email ) {
+	public static function uses_by( $code, $email, $upto_id = 0 ) {
 		global $wpdb;
 		$t = Store::table( 'emsfb_pmt_' );
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` WHERE coupon_code = %s AND LOWER(payer_email) = %s AND status IN ('created','pending','authorized','paid','partially_refunded')", $code, strtolower( trim( (string) $email ) ) ) );
+		// P2 review R2: $upto_id counts only the rows stored up to that payment (the re-check after insert).
+		$and = (int) $upto_id > 0 ? $wpdb->prepare( ' AND id <= %d', (int) $upto_id ) : '';
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix, $and prepared
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` WHERE coupon_code = %s AND LOWER(payer_email) = %s AND status IN ('created','pending','authorized','paid','partially_refunded')", $code, strtolower( trim( (string) $email ) ) ) . $and );
 	}
 
 	/** One use held for a payment about to be stored: false when the limit is reached meanwhile (race). */
