@@ -33,8 +33,9 @@
   var VAGUE = ['click here', 'here', 'more', 'read more', 'link', 'this', 'this link', 'click', 'اینجا', 'کلیک کنید', 'اینجا کلیک کنید', 'بیشتر', 'هنا', 'اضغط هنا', 'انقر هنا', 'المزيد', 'hier', 'klicken sie hier', 'ici', 'cliquez ici', 'aquí', 'haz clic aquí'];
   var LONG_PLACEHOLDER = 40;
   var SEV = { error: 0, warning: 1, info: 2 };
-  /** CAPTCHA providers that may ask a picture puzzle (Turnstile, reCAPTCHA v3, ALTCHA, the question, Friendly do not). */
-  var PICTURE_CAPTCHA = { recaptcha_v2: 1, recaptcha_v2i: 1, hcaptcha: 1 };
+  /** CAPTCHA providers that may ask a picture puzzle: Google's checkbox ones here, the add-ons' from the server
+   *  (efb_var.captcha_picture, class-Emsfb-a11y.php). The others (invisible, proof of work, a question) do not. */
+  var PICTURE_CAPTCHA = ['recaptcha_v2', 'recaptcha_v2i'];
 
   function on(v) { return v === 1 || v === '1' || v === true || v === 'true'; }
   function txt(v) { return typeof v === 'string' ? v.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim() : ''; }
@@ -173,7 +174,7 @@
     if (r0.thank_you === 'rdrct') add('A8', 'warning', null);
     // Only a picture puzzle (B27): the form's own provider, else the site's (efb_var.captcha_kind).
     var cp = typeof r0.captcha_provider === 'string' && /^[a-z0-9_]{2,32}$/.test(r0.captcha_provider) ? r0.captcha_provider : opts.captcha;
-    if (on(r0.captcha) && PICTURE_CAPTCHA[cp]) add('A11', 'info', null);
+    if (on(r0.captcha) && PICTURE_CAPTCHA.concat(Array.isArray(opts.captchaPicture) ? opts.captchaPicture : []).indexOf(cp) !== -1) add('A11', 'info', null);
     if (r0.val_timing !== 'blur') add('A12', 'info', null, { fix: 'timing_blur' });
     out.sort(function (a, b) { return SEV[a.severity] - SEV[b.severity] || a.step - b.step; });
     return out;
@@ -227,7 +228,7 @@
   function el(t, a, k) { return P().el(t, a, k); }
   function num(n) { return P() ? P().num(n) : String(n); }
   function rows() { try { return typeof valj_efb !== 'undefined' && Array.isArray(valj_efb) ? valj_efb : null; } catch (e) { return null; } } /* eslint-disable-line no-undef */
-  function opts() { return { captcha: W.efb_var && W.efb_var.captcha_kind ? String(W.efb_var.captcha_kind) : undefined }; }
+  function opts() { var v = W.efb_var || {}; return { captcha: v.captcha_kind ? String(v.captcha_kind) : undefined, captchaPicture: Array.isArray(v.captcha_picture) ? v.captcha_picture : undefined }; }
 
   var MSG = {
     A1: ['a11yA1', 'This field has no label. Screen readers cannot say what to type.'],

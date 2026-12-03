@@ -176,6 +176,8 @@ class A11y {
 		$vars['a11y'] = array('tokens' => self::TOKENS, 'auto' => self::AUTO, 'defaults' => self::defaults(1), 'labels' => is_readable($f) ? include $f : array());
 		// The site's CAPTCHA provider (the check's A11 tip is only for a picture puzzle; a form may name its own).
 		if (class_exists('\\Emsfb\\Captcha\\Registry')) $vars['captcha_kind'] = \Emsfb\Captcha\Registry::site_provider();
+		// The add-on providers that may ask a picture puzzle (Google's are known to the check), by the add-on id map.
+		if (class_exists('\\Emsfb\\Captcha\\Admin') && isset(\Emsfb\Captcha\Admin::ADDONS['AdnHCP'])) $vars['captcha_picture'] = array(\Emsfb\Captcha\Admin::ADDONS['AdnHCP']);
 		return $vars;
 	}
 }

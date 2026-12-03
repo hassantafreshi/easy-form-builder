@@ -630,7 +630,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			&& in_array($val->type, self::FLOAT_TYPES_EFB, true) && !(isset($val->hflabel) && (string) $val->hflabel === '1')
 			&& !(isset($val->icon_input) && trim((string) $val->icon_input) !== ''))) return false;
 		foreach (array('prefix', 'suffix') as $k) if (isset($val->$k) && is_scalar($val->$k) && trim((string) $val->$k) !== '') return false;
-		if (isset($val->message_place, $val->message) && $val->message_place === 'above' && trim(strip_tags((string) $val->message)) !== '') return false;
+		if (isset($val->message_place, $val->message) && $val->message_place === 'above' && trim(wp_strip_all_tags((string) $val->message)) !== '') return false;
 		if ($pro && ((isset($val->mobile_hflabel) && (int) $val->mobile_hflabel === 1) || (is_object($row0) && isset($row0->global_mobile_hflabel) && (int) $row0->global_mobile_hflabel === 1))) return false;
 		if ($val->type === 'number' && class_exists('\\Emsfb\\Calc') && \Emsfb\Calc::is_f4($val)) {
 			$cfg = \Emsfb\Calc::field_config($val, $row0);

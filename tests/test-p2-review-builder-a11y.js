@@ -68,7 +68,8 @@ const a7 = (rows, opts) => C.audit(rows, opts).filter((i) => i.rule === 'A7');
 
 /* B27: the CAPTCHA tip */
 {
-  const cp = (kind, own) => C.audit(base([], Object.assign({ captcha: '1' }, own ? { captcha_provider: own } : {})), { captcha: kind }).filter((i) => i.rule === 'A11').length;
+  // captchaPicture: the add-on picture providers the server names (efb_var.captcha_picture)
+  const cp = (kind, own) => C.audit(base([], Object.assign({ captcha: '1' }, own ? { captcha_provider: own } : {})), { captcha: kind, captchaPicture: ['hcaptcha'] }).filter((i) => i.rule === 'A11').length;
   t('B27: reCAPTCHA v2 and hCaptcha → tip', [cp('recaptcha_v2'), cp('hcaptcha')], [1, 1]);
   t('B27: Turnstile, reCAPTCHA v3, ALTCHA, the question, Friendly → no tip', ['turnstile', 'recaptcha_v3', 'altcha', 'question', 'friendly'].map((k) => cp(k)), [0, 0, 0, 0, 0]);
   t('B27: a form\'s own provider wins over the site\'s', [cp('recaptcha_v2', 'turnstile'), cp('turnstile', 'hcaptcha')], [0, 1]);
