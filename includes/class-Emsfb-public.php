@@ -9900,7 +9900,7 @@ public function check_nonce_permission_efb($request) {
 		unset($pw_row_efb);
 		// F17: the group rules (Saudi "short address or full address") and each group's display line (na_full).
 		if ($is_valid == 1 && class_exists('\\Emsfb\\Address_Schemes') && \Emsfb\Address_Schemes::form_has_groups($form_fields_array)) {
-			$na_fin_efb = \Emsfb\Address_Schemes::finish_rows($form_fields_array, $validated_items, is_array($this->lanText) ? $this->lanText : array());
+			$na_fin_efb = \Emsfb\Address_Schemes::finish_rows($form_fields_array, $validated_items, is_array($this->lanText) ? $this->lanText : array(), '', isset($ctx['ignored']) && is_array($ctx['ignored']) ? $ctx['ignored'] : array());
 			if (!$na_fin_efb['ok']) {
 				$is_valid = 0;
 				$error_message = $na_fin_efb['m'];

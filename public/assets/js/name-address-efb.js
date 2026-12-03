@@ -310,6 +310,9 @@
       var box = cb.closest ? cb.closest('.efb-addr-same') : null;
       if (!cb.checked || cb.disabled || (box && box.hidden)) return;
       var t = String(cb.dataset.grp || ''), s = String(cb.dataset.src || '');
+      // Review 2 S16: a target group that conditional logic hid (every part in a hidden wrapper) is not asked for.
+      var tp = parts(form_id, t), tk = Object.keys(tp);
+      if (tk.length && tk.every(function (p) { return !!(tp[p].closest && tp[p].closest('[aria-hidden="true"], [data-logic-hidden="1"], [data-logic-skipped="1"]')); })) return;
       if (/^[A-Za-z0-9_-]{1,40}$/.test(t) && /^[A-Za-z0-9_-]{1,40}$/.test(s)) { map[t] = s; n++; }
     });
     if (n) data.na_same = map;

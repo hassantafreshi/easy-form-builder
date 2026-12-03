@@ -116,6 +116,14 @@ $f2 = $fields; foreach ($f2 as $i => $f) if (($f['cmp_grp'] ?? '') === 'b1') $f2
 $out = $run(A::prepare_form($f2, $hidden, $req), $hidden);
 t('a hidden or empty source: na_same_empty on the shipping group\'s first part', $out['err'] ?? null, 'na_same_empty@s1');
 t('… with the add-on\'s sentence', strpos($out['m'] ?? '', 'There is no address to copy') === 0, true);
+// Review 2 S16: conditional logic hid the target group too (core passes the hidden ids as $ignored): no error.
+$prep = A::prepare_form($f2, $hidden, $req);
+$fin = A::finish_rows($prep, array(), $lan, 'en_US', array('s1' => true, 's2' => true, 's3' => true));
+t('S16: the target hidden by conditional logic is left alone: no na_same_empty', array($fin['ok'] ?? null, (string) ($fin['code'] ?? '')), array(true, ''));
+$fin = A::finish_rows($prep, array(), $lan, 'en_US', array('s1' => true));
+t('S16: only part of the target hidden: the error stays', $fin['code'] ?? null, 'na_same_empty');
+$fin = A::finish_rows($prep, array(), $lan, 'en_US');
+t('S16: nothing hidden (an older core): the error stays', $fin['code'] ?? null, 'na_same_empty');
 
 /* ---- the box on the page ---- */
 $GLOBALS['wpdb']->forms[7] = addslashes(json_encode($fields));

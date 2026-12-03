@@ -312,11 +312,12 @@ class Address_Schemes {
 	 * valid short code or every part the form requires; the first row of each group gets na_full.
 	 * @return array ok, rows, m, field_id, code
 	 */
-	public static function finish_rows(array $fields, array $rows, array $lanText, $locale = '') {
-		// Contract filter efb_addr_finish_rows($rows, $fields) (AdnADR "Same as"): the rows, or a WP_Error whose data
-		// names field_id (the group that cannot be filled), before the group rules and the display line.
+	public static function finish_rows(array $fields, array $rows, array $lanText, $locale = '', array $ignored = array()) {
+		// Contract filter efb_addr_finish_rows($rows, $fields, $ignored) (AdnADR "Same as"): the rows, or a WP_Error whose
+		// data names field_id (the group that cannot be filled), before the group rules and the display line. $ignored
+		// (review 2 S16): field id => true for the fields conditional logic hid (a hidden group is never asked for).
 		if (function_exists('apply_filters')) {
-			$f_rows = apply_filters('efb_addr_finish_rows', $rows, $fields);
+			$f_rows = apply_filters('efb_addr_finish_rows', $rows, $fields, $ignored);
 			if (is_object($f_rows) && is_a($f_rows, 'WP_Error')) {
 				$d = $f_rows->get_error_data();
 				return array('ok' => false, 'rows' => $rows, 'm' => $f_rows->get_error_message(), 'field_id' => is_array($d) && isset($d['field_id']) ? (string) $d['field_id'] : '', 'code' => (string) $f_rows->get_error_code());
