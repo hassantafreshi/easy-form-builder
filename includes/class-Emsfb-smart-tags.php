@@ -45,7 +45,8 @@ class Smart_Tags {
 	 * {name}, {name|fallback} or {name:arg|fallback} and wins over a legacy {field_id} token of the same text. Core's:
 	 * {access_id} (the identity that opened the form through an access list, F22; never a password) and {access_name}
 	 * (the list row's display name, empty when the row has none), in e-mails. More through the filter
-	 * efb_smart_tags_registry (P2-VERIFY-ADDR's {name:…}, F02's {verified:<field id>}). Read once per request after init.
+	 * efb_smart_tags_registry (F17's {name:…}, F02's {verified:<field id>}, with what they need in the entry through
+	 * efb_smart_tags_entry). Read once per request after init.
 	 */
 	public static function registry() {
 		static $done = null;
@@ -61,16 +62,17 @@ class Smart_Tags {
 		return $r;
 	}
 
-	/** The entry part of an e-mail's context: the confirmation code and the access list's rows (F22), if stored. */
+	/**
+	 * The entry part of an e-mail's context: the confirmation code and the access list's rows (F22), if stored. A
+	 * registered tag adds only what it reads through the filter efb_smart_tags_entry ($entry, $rows): F02's
+	 * verification marks (vrf), F17's name groups (names); never the whole answer.
+	 */
 	public static function entry_of($items, $track) {
 		$e = array('track' => (string) $track);
 		foreach ((array) $items as $r) {
 			if (is_array($r) && isset($r['id_'], $r['value']) && in_array($r['id_'], array('access_id', 'access_name'), true) && is_scalar($r['value'])) $e[$r['id_']] = (string) $r['value'];
-			// F02 phase 2: the server's verification marks ({verified:<field id>}, registered by Verification).
-			if (is_array($r) && isset($r['id_'], $r['verified']) && is_scalar($r['id_']) && in_array($r['verified'], array('sms', 'email'), true)) {
-				$e['vrf'][(string) $r['id_']] = array('at' => isset($r['verified_at']) && is_string($r['verified_at']) ? $r['verified_at'] : '', 'via' => isset($r['verified_via']) && $r['verified_via'] === 'account' ? 'account' : '');
-			}
 		}
+		if (function_exists('apply_filters')) { $f = apply_filters('efb_smart_tags_entry', $e, (array) $items); if (is_array($f)) $e = $f; }
 		return $e;
 	}
 

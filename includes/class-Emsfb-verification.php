@@ -125,6 +125,7 @@ class Verification {
 		add_action('wp_ajax_efb_verify_test_send_Emsfb', array(__CLASS__, 'ajax_test_send'));
 		add_filter('efb_captcha_pre_verify', array(__CLASS__, 'captcha_pre_verify'), 10, 4);
 		add_filter('efb_smart_tags_registry', array(__CLASS__, 'smart_tags'), 10, 1);
+		add_filter('efb_smart_tags_entry', array(__CLASS__, 'smart_entry'), 10, 2);
 	}
 
 	/**
@@ -132,19 +133,31 @@ class Verification {
 	 * server verified (by a code or, P2-3, with the account), "No" for a value without the mark, nothing (the tag's
 	 * fallback) for an empty answer.
 	 */
+	public static function smart_entry($e, $rows) {
+		if (!is_array($e)) return $e;
+		foreach ((array) $rows as $m) {
+			if (!is_array($m) || !isset($m['id_']) || !is_scalar($m['id_']) || (string) $m['id_'] === '') continue;
+			$has = isset($m['value']) && is_scalar($m['value']) && trim((string) $m['value']) !== '';
+			if (isset($m['verified']) && in_array($m['verified'], array('sms', 'email'), true)) {
+				$e['vrf'][(string) $m['id_']] = array('at' => isset($m['verified_at']) && is_string($m['verified_at']) ? $m['verified_at'] : '', 'via' => ($m['verified_via'] ?? '') === 'account' ? 'account' : '');
+			} elseif ($has && isset($m['type']) && in_array($m['type'], array('mobile', 'email'), true)) {
+				$e['vrf'][(string) $m['id_']] = false; // a value without the server's mark: "No"
+			}
+		}
+		return $e;
+	}
+
 	public static function smart_tags($r) {
 		if (!is_array($r)) return $r;
 		$r['verified'] = array('places' => array('email_admin', 'email_visitor'), 'value' => function ($arg, $ctx) {
+			if ($arg === '' && isset($ctx['fields']['verified']) && class_exists('\\Emsfb\\Smart_Tags')) return Smart_Tags::field_value('verified', $ctx); // an old {verified} field token
 			if (!is_string($arg) || !preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $arg)) return null;
-			if (isset($ctx['entry']['vrf'][$arg]) && is_array($ctx['entry']['vrf'][$arg])) {
-				$m = $ctx['entry']['vrf'][$arg];
-				$at = isset($m['at']) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/', (string) $m['at']) ? substr((string) $m['at'], 0, 16) . ' UTC' : '';
-				$yes = ($m['via'] ?? '') === 'account' ? self::t('vrfBadgeAccount') : self::t('vrfYes');
-				return $yes . ($at !== '' ? ' (' . $at . ')' : '');
-			}
-			$v = isset($ctx['values'][$arg]) ? $ctx['values'][$arg] : null;
-			if (is_array($v)) $v = implode('', array_filter($v, 'is_scalar'));
-			return is_scalar($v) && trim((string) $v) !== '' ? self::t('vrfNo') : null;
+			if (!isset($ctx['entry']['vrf']) || !is_array($ctx['entry']['vrf']) || !array_key_exists($arg, $ctx['entry']['vrf'])) return null;
+			$m = $ctx['entry']['vrf'][$arg];
+			if (!is_array($m)) return self::t('vrfNo');
+			$at = isset($m['at']) && is_string($m['at']) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/', $m['at']) ? substr($m['at'], 0, 16) . ' UTC' : '';
+			$yes = ($m['via'] ?? '') === 'account' ? self::t('vrfBadgeAccount') : self::t('vrfYes');
+			return $yes . ($at !== '' ? ' (' . $at . ')' : '');
 		});
 		return $r;
 	}

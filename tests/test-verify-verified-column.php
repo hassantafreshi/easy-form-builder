@@ -51,21 +51,26 @@ vt('the claim\'s time is when the code was accepted (not the submit)', is_array(
 $reg = V::smart_tags(array());
 vt('registry entry "verified" for the two e-mails only', $reg['verified']['places'], array('email_admin', 'email_visitor'));
 $rows = array(
-	V::stamp(array('id_' => 'mob1', 'value' => '+989121234567'), $claim),
-	V::stamp(array('id_' => 'eml1', 'value' => 'a@b.co'), array('channel' => 'email', 'via' => 'account', 'verified_at' => '2027-01-15 09:30:00')),
-	array('id_' => 'eml2', 'value' => 'old@b.co'),
-	array('id_' => 'eml3', 'value' => ''),
-	array('id_' => 'txt', 'value' => 'hi', 'verified' => 'fax'),
+	V::stamp(array('id_' => 'mob1', 'type' => 'mobile', 'value' => '+989121234567'), $claim),
+	V::stamp(array('id_' => 'eml1', 'type' => 'email', 'value' => 'a@b.co'), array('channel' => 'email', 'via' => 'account', 'verified_at' => '2027-01-15 09:30:00')),
+	array('id_' => 'eml2', 'type' => 'email', 'value' => 'old@b.co'),
+	array('id_' => 'eml3', 'type' => 'email', 'value' => ''),
+	array('id_' => 'txt', 'type' => 'text', 'value' => 'hi', 'verified' => 'fax'),
+	array('id_' => 'pw', 'type' => 'password', 'value' => 'secret'),
 );
+vt('entry_of() without the filter: the code and access rows only (nothing of the answer)', ST::entry_of($rows, 'T-1'), array('track' => 'T-1'));
+$GLOBALS['efb_filters']['efb_smart_tags_entry'][] = array('\\Emsfb\\Verification', 'smart_entry');
 $entry = ST::entry_of($rows, 'T-1');
-vt('entry_of(): the marks of the verified rows only', array_keys($entry['vrf']), array('mob1', 'eml1'));
-$ctx = array('entry' => $entry, 'values' => array('mob1' => '+989121234567', 'eml1' => 'a@b.co', 'eml2' => 'old@b.co', 'eml3' => ''));
+vt('efb_smart_tags_entry: the marks only (time, account), "no mark" for a mobile / e-mail value; no other value travels', $entry['vrf'], array('mob1' => array('at' => '2027-01-15 08:00:00', 'via' => ''), 'eml1' => array('at' => '2027-01-15 09:30:00', 'via' => 'account'), 'eml2' => false));
+vt('… and no password, no text answer', strpos(json_encode($entry), 'secret') === false && strpos(json_encode($entry), 'hi') === false, true);
+$ctx = array('entry' => $entry);
 $val = $reg['verified']['value'];
 vt('{verified:mob1} → Yes (time UTC)', $val('mob1', $ctx), 'Yes (2027-01-15 08:00 UTC)');
 vt('{verified:eml1} → with the account', $val('eml1', $ctx), 'Verified with the account (2027-01-15 09:30 UTC)');
 vt('{verified:eml2} → No (a value without the mark)', $val('eml2', $ctx), 'No');
 vt('{verified:eml3} → nothing (the fallback)', $val('eml3', $ctx), null);
 vt('{verified:<bad id>} → nothing', $val('a b', $ctx), null);
+vt('{verified:txt} (not a mobile / e-mail, a forged mark) → nothing', $val('txt', $ctx), null);
 $GLOBALS['efb_filters']['efb_smart_tags_registry'][] = array('\\Emsfb\\Verification', 'smart_tags');
 vt('through Smart_Tags: the admin e-mail resolves it', ST::resolve('Mobile verified: {verified:mob1}', $ctx, 'text', 'email_admin'), 'Mobile verified: Yes (2027-01-15 08:00 UTC)');
 vt('through Smart_Tags: the fallback for an empty answer', ST::resolve('{verified:eml3|n/a}', $ctx, 'text', 'email_visitor'), 'n/a');

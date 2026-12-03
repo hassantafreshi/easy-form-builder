@@ -38,6 +38,53 @@ class Address_Schemes {
 		add_filter('efb_admin_localize_vars', array(__CLASS__, 'localize_vars'), 34, 2);
 		add_action('wp_ajax_efb_na_default', array(__CLASS__, 'ajax_default'));
 		add_filter('efb_field_templates', array(__CLASS__, 'field_templates'), 10, 3);
+		add_filter('efb_smart_tags_registry', array(__CLASS__, 'smart_tags'), 12, 1);
+		add_filter('efb_smart_tags_entry', array(__CLASS__, 'smart_entry'), 12, 2);
+	}
+
+	/* ------------------------------------------------------------------ {name:…} (phase 2) */
+
+	/** Locales that say the family name first ({name:<grp>} and :full). */
+	const FAMILY_FIRST = array('ja', 'zh', 'ko', 'hu', 'vi');
+
+	/** efb_smart_tags_entry: the name groups of the answer (grp => set, parts), nothing else. */
+	public static function smart_entry($e, $rows) {
+		if (!is_array($e)) return $e;
+		foreach (self::groups((array) $rows) as $g) if ($g['kind'] === 'name') $e['names'][$g['grp']] = array('set' => $g['set'], 'parts' => $g['parts']);
+		return $e;
+	}
+
+	/**
+	 * efb_smart_tags_registry: {name:<group>} the whole name in the format's order (family name first in Japanese,
+	 * Chinese, Korean, Hungarian and Vietnamese), {name:<group>:first|last|middle|prefix|father|grandfather|family|full}
+	 * one part (:full = the whole name). <group> is the id of the group's first part (cmp_grp). In the notification
+	 * e-mails (subject and text); free (the name format is).
+	 */
+	public static function smart_tags($r) {
+		if (!is_array($r)) return $r;
+		$r['name'] = array('places' => array('email_admin', 'email_visitor'), 'value' => function ($arg, $ctx) {
+			// A form with a field whose id is "name": its old {name} token still gives that answer.
+			if ($arg === '' && isset($ctx['fields']['name']) && class_exists('\\Emsfb\\Smart_Tags')) return Smart_Tags::field_value('name', $ctx);
+			if (!is_string($arg) || !preg_match('/^([A-Za-z0-9_-]{1,40})(?::(' . implode('|', self::NAME_PARTS) . '))?$/D', $arg, $m)) return null;
+			$g = isset($ctx['entry']['names'][$m[1]]) && is_array($ctx['entry']['names'][$m[1]]) ? $ctx['entry']['names'][$m[1]] : null;
+			if (!$g || !isset($g['parts']) || !is_array($g['parts'])) return null;
+			$sub = isset($m[2]) ? $m[2] : '';
+			if ($sub !== '' && $sub !== 'full') {
+				$v = isset($g['parts'][$sub]) && is_scalar($g['parts'][$sub]) ? trim((string) $g['parts'][$sub]) : '';
+				return $v !== '' ? $v : null;
+			}
+			$v = self::name_local($g['parts'], isset($g['set']) ? (string) $g['set'] : '', self::locale());
+			return $v !== '' ? $v : null;
+		});
+		return $r;
+	}
+
+	/** A whole name in the order of a locale: the format's order, family name first where the language says it so. */
+	public static function name_local(array $parts, $format, $locale) {
+		if (!in_array(strtolower(substr((string) $locale, 0, 2)), self::FAMILY_FIRST, true) || empty($parts['last']) || empty($parts['first'])) return self::name_text($parts, $format);
+		$out = array();
+		foreach (array('prefix', 'last', 'first', 'middle') as $p) if (isset($parts[$p]) && trim((string) $parts[$p]) !== '') $out[] = trim((string) $parts[$p]);
+		return implode(' ', $out);
 	}
 
 	/** The chooser's "Always use this": the user's own default format (user meta efb_default_name_format / efb_default_addr_scheme). */
