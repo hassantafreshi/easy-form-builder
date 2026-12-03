@@ -390,6 +390,9 @@ class Panel_edit  {
 			wp_enqueue_script('efb-history-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/history-efb.js', array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/history-efb.js'));
 			wp_enqueue_script('efb-productivity-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/productivity-efb.js', array('efb-history-js', 'Emsfb-admin-js', 'efb-val-js', 'efb-main-js', 'efb-builder-api-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/productivity-efb.js'));
 			wp_enqueue_style('efb-productivity-css', EMSFB_PLUGIN_URL . 'includes/admin/assets/css/productivity-efb.css', array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/productivity-efb.css'));
+			// F15 phase 2: version note, selecting several fields, compact view (builder-bulk-efb.js).
+			wp_enqueue_script('efb-builder-bulk-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/builder-bulk-efb.js', array('efb-productivity-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/builder-bulk-efb.js'));
+			wp_enqueue_style('efb-builder-bulk-css', EMSFB_PLUGIN_URL . 'includes/admin/assets/css/builder-bulk-efb.css', array('efb-productivity-css'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/builder-bulk-efb.css'));
 
 			if ( isset( $addons['AdnSMF'] ) && (int) $addons['AdnSMF'] >= 1 ) {
 				wp_enqueue_style('efb-conditional-logic-css', EMSFB_PLUGIN_URL . 'vendor/logic/logic/assets/admin/css/conditional-logic-efb.css', array(), EMSFB_PLUGIN_VERSION);

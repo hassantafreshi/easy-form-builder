@@ -572,6 +572,7 @@ const efb_addon_card_ui_efb = {
   AdnDRW: ['TAdnDRW', 'DAdnDRW', 'bi-palette', 'drawing board sketch canvas pen paint image'],
   AdnFIB: ['TAdnFIB', 'DAdnFIB', 'bi-input-cursor-text', 'fill blanks cloze sentence quiz gap'],
   AdnACL: ['TAdnACL', 'DAdnACL', 'bi-person-lock', 'access list members password otp login google sheet webhook restrict'],
+  AdnFAV: ['TAdnFAV', 'DAdnFAV', 'bi-star', 'my fields favorite favourite reuse saved fields group template'],
   AdnMOL: ['mollieTAddon', '', 'bi-credit-card', 'pay payment gateway mollie'],
   AdnPPG: ['payplugTAddon', '', 'bi-credit-card', 'pay payment gateway payplug'],
   AdnTAP: ['tapTAddon', '', 'bi-credit-card', 'pay payment gateway tap'],
@@ -5669,8 +5670,10 @@ function show_delete_window_efb(idset,iVJ) {
   // F09: a group is deleted with the fields inside it; say how many.
   const delRowEfb = valj_efb.find(x => x && x.dataId == idset);
   const delMsgEfb = delRowEfb && delRowEfb.type == 'repeater' && typeof efbRptDeleteText === 'function' ? efbRptDeleteText(delRowEfb.id_) : efb_var.text.areYouSureYouWantDeleteItem;
-  const body = efb_build_confirm_body('danger', 'bi-trash', efb_var.text.delete, delMsgEfb, itemLabel);
+  let body = efb_build_confirm_body('danger', 'bi-trash', efb_var.text.delete, delMsgEfb, itemLabel);
   const is_step = document.getElementById(idset) ? document.getElementById(idset).classList.contains('stepNavEfb') : false;
+  // F15 phase 2: rules and calculations that use the field are named before it goes (the same warning as a bulk delete).
+  if (!is_step && window.EfbBulk && typeof EfbBulk.refsWarning === 'function') body += EfbBulk.refsWarning([idset]);
   // The first step cannot be removed, so there is no question to ask.
   const step_el = is_step ? document.getElementById(idset) : null;
   if (is_step && !(step_el && step_el.dataset.id != 1)) return;

@@ -77,6 +77,8 @@ class Addon_Catalog {
 		// F10 phase 2: the drawing board (an e-signature with esign_board; Pro) and the fill-in-the-blanks field (Free Plus).
 		'AdnDRW' => array('dir' => 'drawing-board', 'name' => 'Drawing Board', 'package' => 1, 'contract' => 'drawing_board', 'files' => array('vendor/drawing-board/routes-efb.php'), 'i18n' => array('vendor/drawing-board/drawing-board-phrases-efb.php', 'vendor/drawing-board/languages/locales.json'), 'loader' => 'routes'),
 		'AdnFIB' => array('dir' => 'fill-blanks', 'name' => 'Fill in the Blanks', 'package' => 3, 'contract' => 'blanks', 'files' => array('vendor/fill-blanks/routes-efb.php'), 'i18n' => array('vendor/fill-blanks/fill-blanks-phrases-efb.php', 'vendor/fill-blanks/languages/locales.json'), 'loader' => 'routes'),
+		// F15 phase 2 (P2-BUILDER): My Fields, reusable favourite fields (Pro). Core's contract favorite_fields v1 (builder-bulk-efb.js: EfbBulk.favPack / favInsert).
+		'AdnFAV' => array('dir' => 'favorite-fields', 'name' => 'My Fields', 'package' => 1, 'contract' => 'favorite_fields', 'files' => array('vendor/favorite-fields/routes-efb.php'), 'i18n' => array('vendor/favorite-fields/favorite-fields-phrases-efb.php', 'vendor/favorite-fields/languages/locales.json'), 'loader' => 'routes'),
 		// F20: the customer portal is not an add-on: it is the separate, free plugin EFB Customer Portal (efb-customer-portal),
 		// on every plan (portal contract 1.1; capabilities.portal_core.plugin describes it). No catalogue entry, no plan gate.
 	);

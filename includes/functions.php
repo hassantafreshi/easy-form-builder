@@ -4267,6 +4267,10 @@ class efbFunction {
 			"blanks" => $state && isset($ac->text->blanks) ? $ac->text->blanks : esc_html__('Fill in the blanks','easy-form-builder'),
 			/* translators: the sample sentence of a new fill-in-the-blanks field; keep the double square brackets; the word inside them names the blank for screen readers */
 			"blanksSample" => $state && isset($ac->text->blanksSample) ? $ac->text->blanksSample : esc_html__('The capital of France is [[capital]].','easy-form-builder'),
+			/* translators: My Fields add-on card title on the Add-ons page (F15 phase 2): reusable favourite fields */
+			"TAdnFAV" => $state && isset($ac->text->TAdnFAV) ? $ac->text->TAdnFAV : esc_html__('My Fields','easy-form-builder'),
+			/* translators: My Fields add-on card description */
+			"DAdnFAV" => $state && isset($ac->text->DAdnFAV) ? $ac->text->DAdnFAV : esc_html__('Save fields you have set up, alone or as a group, and add them to any form from “My fields” in the field list.','easy-form-builder'),
 			/* translators: %s: name of an Easy Form Builder add-on (a product name, not translated). Shown on a field or form whose feature is now an add-on */
 			"addonNeededT" => $state && isset($ac->text->addonNeededT) ? $ac->text->addonNeededT : esc_html__('Needs the %s add-on','easy-form-builder'),
 			/* translators: Button that installs an Easy Form Builder add-on */
@@ -6744,6 +6748,92 @@ class efbFunction {
 			"revSteps" => $state && isset($ac->text->revSteps) ? $ac->text->revSteps : esc_html__('Steps','easy-form-builder'),
 			/* translators: F15: versions dialog column */
 			"revNote" => $state && isset($ac->text->revNote) ? $ac->text->revNote : esc_html__('Note','easy-form-builder'),
+			/* translators: F15 phase 2: builder toolbar button and dialog title; a short note kept with the version the next save makes */
+			"verNote" => $state && isset($ac->text->verNote) ? $ac->text->verNote : esc_html__('Note for this version','easy-form-builder'),
+			/* translators: F15 phase 2: short label of the version note button */
+			"verNoteShort" => $state && isset($ac->text->verNoteShort) ? $ac->text->verNoteShort : esc_html__('Note','easy-form-builder'),
+			/* translators: F15 phase 2: version note button when a note waits for the next save */
+			"verNoteSet" => $state && isset($ac->text->verNoteSet) ? $ac->text->verNoteSet : esc_html__('Version note (added)','easy-form-builder'),
+			/* translators: F15 phase 2: help under the version note box */
+			"verNoteHelp" => $state && isset($ac->text->verNoteHelp) ? $ac->text->verNoteHelp : esc_html__('Optional. It is kept with the version your next save makes, and shown in Versions.','easy-form-builder'),
+			/* translators: F15 phase 2: %1$s typed characters, %2$s the limit */
+			"verNoteCount" => $state && isset($ac->text->verNoteCount) ? $ac->text->verNoteCount : esc_html__('%1$s of %2$s characters','easy-form-builder'),
+			/* translators: F15 phase 2: version note dialog button */
+			"verNoteKeep" => $state && isset($ac->text->verNoteKeep) ? $ac->text->verNoteKeep : esc_html__('Keep for the next save','easy-form-builder'),
+			/* translators: F15 phase 2: screen reader message */
+			"verNoteKept" => $state && isset($ac->text->verNoteKept) ? $ac->text->verNoteKept : esc_html__('The note will be saved with the next version.','easy-form-builder'),
+			/* translators: F15 phase 2: version note dialog button */
+			"verNoteSave" => $state && isset($ac->text->verNoteSave) ? $ac->text->verNoteSave : esc_html__('Save now with this note','easy-form-builder'),
+			/* translators: F15 phase 2: name of the group of view buttons above the canvas */
+			"builderView" => $state && isset($ac->text->builderView) ? $ac->text->builderView : esc_html__('Builder view','easy-form-builder'),
+			/* translators: F15 phase 2: button that shows each field as one line */
+			"compactView" => $state && isset($ac->text->compactView) ? $ac->text->compactView : esc_html__('Compact view','easy-form-builder'),
+			/* translators: F15 phase 2: screen reader message */
+			"compactOn" => $state && isset($ac->text->compactOn) ? $ac->text->compactOn : esc_html__('Compact view on: one line per field.','easy-form-builder'),
+			/* translators: F15 phase 2: screen reader message */
+			"compactOff" => $state && isset($ac->text->compactOff) ? $ac->text->compactOff : esc_html__('Compact view off.','easy-form-builder'),
+			/* translators: F15 phase 2: button that turns on selecting several fields by tapping them */
+			"selectMode" => $state && isset($ac->text->selectMode) ? $ac->text->selectMode : esc_html__('Select fields','easy-form-builder'),
+			/* translators: F15 phase 2: screen reader message */
+			"selectModeOn" => $state && isset($ac->text->selectModeOn) ? $ac->text->selectModeOn : esc_html__('Select mode on: tap fields to select them.','easy-form-builder'),
+			/* translators: F15 phase 2: screen reader message */
+			"selectModeOff" => $state && isset($ac->text->selectModeOff) ? $ac->text->selectModeOff : esc_html__('Select mode off.','easy-form-builder'),
+			/* translators: F15 phase 2: name of the toolbar shown when several fields are selected */
+			"msBar" => $state && isset($ac->text->msBar) ? $ac->text->msBar : esc_html__('Actions for the selected fields','easy-form-builder'),
+			/* translators: F15 phase 2: %s is a number */
+			"msCount" => $state && isset($ac->text->msCount) ? $ac->text->msCount : esc_html__('%s fields selected','easy-form-builder'),
+			/* translators: F15 phase 2: screen reader message */
+			"msCleared" => $state && isset($ac->text->msCleared) ? $ac->text->msCleared : esc_html__('Selection cleared.','easy-form-builder'),
+			/* translators: F15 phase 2: button */
+			"msClear" => $state && isset($ac->text->msClear) ? $ac->text->msClear : esc_html__('Clear the selection','easy-form-builder'),
+			/* translators: F15 phase 2: list of steps in the selection toolbar */
+			"msMoveTo" => $state && isset($ac->text->msMoveTo) ? $ac->text->msMoveTo : esc_html__('Move to step','easy-form-builder'),
+			/* translators: F15 phase 2: list of widths in the selection toolbar */
+			"msWidthQ" => $state && isset($ac->text->msWidthQ) ? $ac->text->msWidthQ : esc_html__('Width','easy-form-builder'),
+			/* translators: F15 phase 2: button that makes the selected fields required */
+			"msReq" => $state && isset($ac->text->msReq) ? $ac->text->msReq : esc_html__('Required','easy-form-builder'),
+			/* translators: F15 phase 2: button that makes the selected fields optional */
+			"msOpt" => $state && isset($ac->text->msOpt) ? $ac->text->msOpt : esc_html__('Optional','easy-form-builder'),
+			/* translators: F15 phase 2: dialog title */
+			"msDelete" => $state && isset($ac->text->msDelete) ? $ac->text->msDelete : esc_html__('Delete fields','easy-form-builder'),
+			/* translators: F15 phase 2: %s is a number */
+			"msDeleteQ" => $state && isset($ac->text->msDeleteQ) ? $ac->text->msDeleteQ : esc_html__('Delete %s fields? You can undo it.','easy-form-builder'),
+			/* translators: F15 phase 2: %s is a number */
+			"msDeleted" => $state && isset($ac->text->msDeleted) ? $ac->text->msDeleted : esc_html__('%s fields deleted.','easy-form-builder'),
+			/* translators: F15 phase 2: %s is a number */
+			"msDuplicated" => $state && isset($ac->text->msDuplicated) ? $ac->text->msDuplicated : esc_html__('%s fields duplicated.','easy-form-builder'),
+			/* translators: F15 phase 2: %1$s number of fields, %2$s step number */
+			"msMoved" => $state && isset($ac->text->msMoved) ? $ac->text->msMoved : esc_html__('%1$s fields moved to step %2$s.','easy-form-builder'),
+			/* translators: F15 phase 2: %s is a number */
+			"msRequired" => $state && isset($ac->text->msRequired) ? $ac->text->msRequired : esc_html__('%s fields are now required.','easy-form-builder'),
+			/* translators: F15 phase 2: %s is a number */
+			"msOptional" => $state && isset($ac->text->msOptional) ? $ac->text->msOptional : esc_html__('%s fields are now optional.','easy-form-builder'),
+			/* translators: F15 phase 2: %s is a number of fields such as headings */
+			"msSkipped" => $state && isset($ac->text->msSkipped) ? $ac->text->msSkipped : esc_html__('%s had nothing to fill in and were left as they were.','easy-form-builder'),
+			/* translators: F15 phase 2: %s is a percentage such as 50% */
+			"msWidth" => $state && isset($ac->text->msWidth) ? $ac->text->msWidth : esc_html__('Width set to %s.','easy-form-builder'),
+			/* translators: F15 phase 2: undo history entry; %s is a number */
+			"hBulkDel" => $state && isset($ac->text->hBulkDel) ? $ac->text->hBulkDel : esc_html__('Delete %s fields','easy-form-builder'),
+			/* translators: F15 phase 2: undo history entry; %s is a number */
+			"hBulkDup" => $state && isset($ac->text->hBulkDup) ? $ac->text->hBulkDup : esc_html__('Duplicate %s fields','easy-form-builder'),
+			/* translators: F15 phase 2: undo history entry */
+			"hBulkMove" => $state && isset($ac->text->hBulkMove) ? $ac->text->hBulkMove : esc_html__('Move %1$s fields to step %2$s','easy-form-builder'),
+			/* translators: F15 phase 2: undo history entry */
+			"hBulkReq" => $state && isset($ac->text->hBulkReq) ? $ac->text->hBulkReq : esc_html__('Make %s fields required','easy-form-builder'),
+			/* translators: F15 phase 2: undo history entry */
+			"hBulkOpt" => $state && isset($ac->text->hBulkOpt) ? $ac->text->hBulkOpt : esc_html__('Make %s fields optional','easy-form-builder'),
+			/* translators: F15 phase 2: undo history entry; %2$s is a percentage */
+			"hBulkWidth" => $state && isset($ac->text->hBulkWidth) ? $ac->text->hBulkWidth : esc_html__('Set the width of %1$s fields to %2$s','easy-form-builder'),
+			/* translators: F15 phase 2: delete question; %s is a number of Conditional Logic rules or calculations */
+			"delRefsWarn" => $state && isset($ac->text->delRefsWarn) ? $ac->text->delRefsWarn : esc_html__('Careful: %s rules or calculations use these fields. They stop working until you change them.','easy-form-builder'),
+			/* translators: F15 phase 2: button that keeps the selected fields for other forms (My Fields add-on) */
+			"favSave" => $state && isset($ac->text->favSave) ? $ac->text->favSave : esc_html__('Save to My fields','easy-form-builder'),
+			/* translators: F15 phase 2: tab of the field list with the saved favourite fields */
+			"favTab" => $state && isset($ac->text->favTab) ? $ac->text->favTab : esc_html__('My fields','easy-form-builder'),
+			/* translators: F15 phase 2: keyboard shortcuts dialog */
+			"scMultiSel" => $state && isset($ac->text->scMultiSel) ? $ac->text->scMultiSel : esc_html__('Select several fields','easy-form-builder'),
+			/* translators: F15 phase 2: keyboard shortcuts dialog */
+			"scSelAll" => $state && isset($ac->text->scSelAll) ? $ac->text->scSelAll : esc_html__('Select every field of the step','easy-form-builder'),
 			/* translators: F15: versions dialog badge of the newest version */
 			"revCurrent" => $state && isset($ac->text->revCurrent) ? $ac->text->revCurrent : esc_html__('Current','easy-form-builder'),
 			/* translators: F15: versions dialog; %1$s and %2$s are numbers */

@@ -152,6 +152,8 @@ class Builder_Api {
 		'AdnCLC' => 'TAdnCLC', 'AdnTSG' => 'TAdnTSG', 'AdnADR' => 'TAdnADR', 'AdnBEF' => 'TAdnBEF', 'AdnGEO' => 'TAdnGEO',
 		// F22.
 		'AdnACL' => 'TAdnACL', 'AdnDRW' => 'TAdnDRW', 'AdnFIB' => 'TAdnFIB',
+		// F15 phase 2.
+		'AdnFAV' => 'TAdnFAV',
 	);
 
 	/** B9: row-0 keys that no JS or PHP reads (checked by tests/test-ap-b9-deprecated-keys.js). */
@@ -310,6 +312,10 @@ class Builder_Api {
 			'setting:response_admin_login' => array('free_plus', 'admines'),
 		);
 		foreach ($site_list as $key => $s) $add($key, 'setting', $s[0], null, array('form_keys' => array(), 'scope' => 'site', 'label_key' => $s[1]));
+		// F15 phase 2: My Fields, favourite fields saved per site and put into any form (AdnFAV, Pro). Builder only: the form
+		// gets ordinary rows with new ids, so no form key belongs to it. Selecting several fields and the compact view are free.
+		$add('setting:favorite_fields', 'setting', 'pro', 'AdnFAV', array('form_keys' => array(), 'scope' => 'site', 'label_key' => 'TAdnFAV', 'option' => 'emsfb_favorite_fields'));
+		$add('setting:builder_bulk', 'setting', 'free', null, array('form_keys' => array(), 'scope' => 'builder', 'label_key' => 'msBar'));
 		// F13: the site's privacy settings (Settings > Privacy), free. settings_keys are the
 		// emsfb_setting keys; only an administrator (manage_options) may change them.
 		$add('setting:privacy_site', 'setting', 'free', null, array('form_keys' => array(), 'scope' => 'site', 'label_key' => 'prvTitle',

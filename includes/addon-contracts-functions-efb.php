@@ -55,6 +55,8 @@ if (!function_exists('efb_addon_contract_versions')) {
 			// F10 phase 2: the Drawing Board add-on (AdnDRW: esign_board on an e-signature) and Fill in the Blanks (AdnFIB: type blanks).
 			'drawing_board'   => array('version' => 1, 'min' => 1, 'core' => false),
 			'blanks'          => array('version' => 1, 'min' => 1, 'core' => false),
+			// F15 phase 2: My Fields (AdnFAV) uses the builder's EfbBulk.favPack / favInsert (builder-bulk-efb.js).
+			'favorite_fields' => array('version' => 1, 'min' => 1, 'core' => true),
 			'portal'          => array('version' => defined('EMSFB_PORTAL_API') ? (int) EMSFB_PORTAL_API : 1, 'min' => 1, 'core' => function_exists('efb_portal_core_api')),
 		);
 	}
