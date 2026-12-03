@@ -342,6 +342,13 @@ S2{color:#ffffff}S2 :is(.col-form-label,.col-form-label>span:not(.text-danger),.
 - سازنده: حالت «Picture» با `wp.media` (کتابخانهٔ تصویر)، «Change» و «Remove»، «Or paste a picture address» (آدرس نادرست توضیح داده می‌شود و ذخیره نمی‌شود، تصویر قبلی می‌ماند)، اندازه، نقطهٔ تمرکز (کلیک روی پیش‌نمایش یا دو لغزنده)، رنگ و شدت overlay، «Keep the picture still while scrolling (computers only)». پیش‌فرض امن: overlay سیاه ۴۰٪ و متن خودکار. پیش‌نمایش زنده روی بوم و پیش‌نمایش فرم.
 - تست: `tests/test-step-bg-core.php` (۱۸۶)، `tests/test-step-bg-parity.js` (۲۰۸، fuzz با تصویر)، `tests/test-step-bg-builder-browser.js` (۷۳)، `tests/test-step-bg-image-browser.js` (۱۵)، e2e `p2b-sbg`.
 
+### ۱۷.۲ بازبینی فاز ۲ (P2 review builder، ۲۰۲۶-۱۲-۰۳)
+- **پیش‌فرض overlay تصویر در سازنده: ۵۵٪ سیاه** (`NEW_OVERLAY_OP`، از `overlayFix('#000000', 40, 'auto')`). بدترین حالت (overlay روی سفید) با متن سفید ۴٫۷۴:۱ است؛ ۴۰٪ قبلی ۲٫۸۵:۱ بود و همیشه هشدار می‌داد. مقدار پیش‌فرض resolver برای داده‌های قدیم ۴۰ می‌ماند.
+- امتحان «Picture» رنگ متن مرحله را عوض نمی‌کند؛ فقط انتخاب تصویر آن را «خودکار» می‌کند.
+- «Use a dark overlay» با متن تیرهٔ سفارشی overlay روشن پیشنهاد می‌دهد و ردیف را فقط وقتی تغییر می‌دهد که نتیجه خوانا باشد.
+- تصویری که سرور هنگام ذخیره حذف می‌کرد (http از میزبان دیگر) همان‌جا با دلیل رد می‌شود؛ سرور میزبان‌های home، site، content و uploads را می‌پذیرد (`efb_step_bg_site_hosts_efb`).
+- نقطهٔ کانونی در راست‌به‌چپ قرینه نمی‌شود.
+
 ## ۱۸. پرسش‌های باز
 
 1. سطح پلن (§۱۳) را مالک محصول تأیید کند.

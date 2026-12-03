@@ -384,6 +384,14 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 
 = Unreleased =
 
+* Fixed: Copying fields in bulk or adding them from My fields gives each copy of a name or address its own group, and calculations and logic rules point to the copies.
+* Fixed: Bulk delete keeps the fixed fields of a login or sign-up form, as the canvas does, and says so.
+* Fixed: Bulk "Required" works on Persian and Hijri date fields; bulk width in the Mobile view sets the width on phones.
+* Fixed: A floating label no longer covers the error message, help text above the box, or a prefix or suffix; with the label hidden on phones the placeholder shows.
+* Fixed: The accessibility check judges button text on its button and the step background as it is drawn, and its one-click fix changes only the colour it reported.
+* Fixed: A new step picture starts with a 55% overlay that passes the contrast check; trying "Picture" no longer changes the text colour, and a picture the site would not keep is refused with the reason.
+* Changed: With the OceanWP theme, Next, Previous and Send stay link buttons until you change Theme compatibility; a notice explains why.
+* My Fields 1.0.1: payment fields of every gateway are left out, names with "<" are kept as typed, and a save the database did not keep is reported.
 * Fixed: Going back to an older version and then updating again no longer turns Pro off; the plugin screens warn before an older version is installed, with a "Prepare to go back" button.
 * Fixed: The Telegram bot token, the Google Sheets private key, payment secret keys and settings from older versions are now stored encrypted too.
 * Fixed: With WP SMS chosen and no admin phone number set, sending a form no longer fails; the plugin screens say the phone number is missing.
