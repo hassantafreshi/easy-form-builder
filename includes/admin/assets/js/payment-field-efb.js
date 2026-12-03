@@ -52,6 +52,8 @@
       var cur = String(f0.currency || '').toUpperCase();
       if (!cur || (g.currencies && g.currencies.length && g.currencies.indexOf(cur) === -1)) f0.currency = (g.currencies && g.currencies.length ? g.currencies[0] : 'EUR');
       if (!Object.prototype.hasOwnProperty.call(f0, 'paymentmethod')) f0.paymentmethod = 'charge';
+      // §25.3: the first gateway field of a form turns the receipt e-mail on (the owner can turn it off).
+      if (!r.some(function (x, i) { return i !== iVJ && x && isGateway(x.type); })) f0.pay_receipt = '1';
       if (typeof form_type_emsFormBuilder !== 'undefined') form_type_emsFormBuilder = 'payment';
    }
 
@@ -122,12 +124,13 @@
                var mn = (w.methods || []).map(function (id) { var m = ((info(w.gateway) || {}).methods || []).find(function (x) { return String(x[0]) === id; }); return m ? m[1] : id; });
                return sub(L('wMethodCur', '%1$s: %2$s cannot take %3$s, so it is not offered on this form. Choose other methods or change the currency.'), [label, mn.join(', '), w.currency]);
             }
-            case 'pay_multiple_fields': return L('wMultiple', 'This form has more than one payment field. A form can take one payment: remove the others.');
+            case 'pay_multiple_fields': if (w.level === 'info') return L('wMultiInfo', 'This form has several payment fields: visitors choose how to pay. Give each one a different gateway.');
+               return L('wMultiple', 'This form has more than one payment field. A form can take one payment: remove the others.');
             case 'pay_form_type': return sub(L('wFormType', 'A payment field only works in a payment form. This form is a "%s" form: create a payment form or remove the payment field.'), [w.form_type || '-']);
          }
          return '';
       };
-      return core().warnings(r, infos, { webhook_local: !!P().site_local }).filter(function (w) { return w.field_id === row.id_; }).map(function (w) { return Object.assign({}, w, { m: text(w) }); });
+      return core().warnings(r, infos, { webhook_local: !!P().site_local, multi: !!P().multi }).filter(function (w) { return w.field_id === row.id_; }).map(function (w) { return Object.assign({}, w, { m: text(w) }); });
    }
 
    function warningsHtml(row) {
@@ -361,6 +364,27 @@
       var notif = '<p class="efb small text-muted">' + esc(L('actHelp', 'An unpaid entry stays "pending payment". Choose when each notification goes out.')) + '</p>' +
          acts.map(function (a) { return selectRow('efbPfAct_' + a[0], '0:' + a[0], a[1], C.sanitizeKey(a[0], f0[a[0]]) || 'paid', when); }).join('') +
          '<div class="efb form-check mt-2"><input class="efb form-check-input" type="checkbox" id="efbPfFailEl" data-efb-pf="0:pay_fail_notify"' + (C.sanitizeKey('pay_fail_notify', f0.pay_fail_notify) === 'admin' ? ' checked' : '') + '><label class="efb form-check-label" for="efbPfFailEl">' + esc(L('failNotify', 'E-mail the owner when a payment fails or expires')) + '</label></div>';
+      // §25.1–25.3: row-0 keys of the whole form (one discount box, tax, fee and receipt per form).
+      var fee = C.sanitizeKey('pay_fee_fixed', f0.pay_fee_fixed) !== '' || C.sanitizeKey('pay_fee_pct', f0.pay_fee_pct) !== '';
+      var adj = (P().coupons ?
+            '<div class="efb form-check mt-2"><input class="efb form-check-input" type="checkbox" id="efbPfCouponEl" data-efb-pf="0:pay_coupon"' + (C.sanitizeKey('pay_coupon', f0.pay_coupon) === '1' ? ' checked' : '') + ' aria-describedby="efbPfCouponHelpEl"><label class="efb form-check-label" for="efbPfCouponEl">' + esc(L('coupon', 'Show a discount code box')) + '</label></div>' +
+            '<p class="efb small text-muted mb-1" id="efbPfCouponHelpEl">' + esc(L('couponHelp', 'Create the codes in Payments → Discount codes. The server checks every code.')) + (P().coupons_url ? ' <a class="efb" href="' + esc(P().coupons_url) + '" target="_blank" rel="noopener">' + esc(L('couponOpen', 'Open discount codes')) + '</a>' : '') + '</p>'
+            : '<p class="efb small text-muted">' + esc(L('couponPro', 'Discount codes are part of Pro.')) + '</p>') +
+         inputRow('efbPfTaxRateEl', '0:pay_tax_rate', L('taxRate', 'Tax rate (%)'), C.sanitizeKey('pay_tax_rate', f0.pay_tax_rate), 'inputmode="decimal" dir="ltr" placeholder="0"') +
+         selectRow('efbPfTaxModeEl', '0:pay_tax_mode', L('taxMode', 'The prices'), C.sanitizeKey('pay_tax_mode', f0.pay_tax_mode), [['', L('taxExcl', 'Do not include the tax: it is added')], ['inclusive', L('taxIncl', 'Already include the tax: it is only shown')]]) +
+         inputRow('efbPfTaxLabelEl', '0:pay_tax_label', L('taxLabel', 'Name of the tax'), C.sanitizeKey('pay_tax_label', f0.pay_tax_label), 'maxlength="60" placeholder="' + esc(L('taxDefault', 'Tax')) + '"') +
+         inputRow('efbPfFeeFixedEl', '0:pay_fee_fixed', L('feeFixed', 'Fixed fee'), C.sanitizeKey('pay_fee_fixed', f0.pay_fee_fixed), 'inputmode="decimal" dir="ltr" placeholder="0"') +
+         inputRow('efbPfFeePctEl', '0:pay_fee_pct', L('feePct', 'Fee (% of the total, up to 20)'), C.sanitizeKey('pay_fee_pct', f0.pay_fee_pct), 'inputmode="decimal" dir="ltr" placeholder="0"') +
+         inputRow('efbPfFeeLabelEl', '0:pay_fee_label', L('feeLabel', 'Name of the fee'), C.sanitizeKey('pay_fee_label', f0.pay_fee_label), 'maxlength="60" placeholder="' + esc(L('feeDefault', 'Fee')) + '"') +
+         '<p class="efb small text-muted mt-2">' + esc(L('adjHelp', 'Order: the discount comes off the items, the tax is worked out on what is left, and the fee is added last (it is not taxed). The summary, the server and the gateway show the same total.')) + '</p>' +
+         (eea ? '<p class="efb small text-danger" role="note" id="efbPfFeeEuEl"' + (fee ? '' : ' hidden') + '>' + esc(L('feeEu', 'In the EU and the UK a fee for paying by consumer card is not allowed. Use a fee only where your local rules allow it.')) + '</p>' : '');
+      var rtags = (P().receipt_tags || []).map(function (t) { return '{' + t + '}'; }).join(' ');
+      var rec = '<div class="efb form-check mt-2"><input class="efb form-check-input" type="checkbox" id="efbPfReceiptEl" data-efb-pf="0:pay_receipt"' + (C.sanitizeKey('pay_receipt', f0.pay_receipt) === '1' ? ' checked' : '') + '><label class="efb form-check-label" for="efbPfReceiptEl">' + esc(L('receipt', 'E-mail a receipt when the payment is made')) + '</label></div>' +
+         '<p class="efb small text-muted mb-1">' + esc(L('receiptHelp', 'It goes to the e-mail field chosen for the confirmation e-mail, or else to the payer\'s e-mail, with a link to a printable receipt.')) + '</p>' +
+         inputRow('efbPfReceiptSubEl', '0:pay_receipt_sub', L('receiptSub', 'Subject'), C.sanitizeKey('pay_receipt_sub', f0.pay_receipt_sub), 'maxlength="200" placeholder="' + esc(L('receiptSubDef', '')) + '"') +
+         '<label for="efbPfReceiptMsgEl" class="efb form-label mt-2 mb-1">' + esc(L('receiptMsg', 'Message')) + '</label>' +
+         '<textarea id="efbPfReceiptMsgEl" data-efb-pf="0:pay_receipt_msg" class="efb form-control border-d rounded-4 mb-1" rows="5" maxlength="4000" aria-describedby="efbPfReceiptTagsEl" placeholder="' + esc(L('receiptMsgDef', '')) + '">' + esc(String(C.sanitizeKey('pay_receipt_msg', f0.pay_receipt_msg) || '').split('@efb@nq#').join('\n')) + '</textarea>' +
+         '<p class="efb small text-muted" id="efbPfReceiptTagsEl" dir="auto">' + esc(L('receiptTags', 'Tags you can use:')) + ' <span dir="ltr">' + esc(rtags) + '</span></p>';
       var mobile = P().mobile ?
          selectRow('efbPfMSizeEl', 'mobile_pf_btn_size', L('size', 'Size'), s('mobile_pf_btn_size'), [['', L('asDesktop', 'As on wide screens')], ['sm', L('small', 'Small')], ['md', L('medium', 'Medium')], ['lg', L('large', 'Large')]]) +
          selectRow('efbPfMWidthEl', 'mobile_pf_btn_width', L('width', 'Width'), s('mobile_pf_btn_width'), [['', L('asDesktop', 'As on wide screens')], ['full', L('full', 'Full width')], ['auto', L('fit', 'Fit the text')]]) +
@@ -372,6 +396,8 @@
          section('efbPfSecBtn', L('secButton', 'Button'), button, false) +
          section('efbPfSecLayout', L('secLayout', 'Layout'), layout, false) +
          section('efbPfSecTexts', L('secTexts', 'Texts and languages'), textsHtml(row, langSel[row.id_]), false) +
+         section('efbPfSecAdj', L('secAdjust', 'Discount, tax and fees'), adj, false) +
+         section('efbPfSecReceipt', L('secReceipt', 'Receipt'), rec, false) +
          section('efbPfSecNotif', L('secNotify', 'Notifications'), notif, false) +
          section('efbPfSecMobile', L('secMobile', 'Phones'), mobile, false);
    }
@@ -510,7 +536,22 @@
          repaint(row); changed();
          return;
       }
-      if (key.indexOf('0:') === 0) { var k0 = key.slice(2); setKey(r[0], k0, val === 'paid' ? '' : val); changed(); return; }
+      if (key.indexOf('0:') === 0) {
+         var k0 = key.slice(2);
+         if (k0 === 'pay_receipt_msg') val = String(val).split(/\r\n|\r|\n/).join('@efb@nq#');
+         if (e.type === 'input' && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.type !== 'checkbox') {
+            // Typing: keep the half-typed text in the box, write only what is valid.
+            var s0 = C.sanitizeKey(k0, val);
+            if (s0 !== '' || String(val).trim() === '') { if (s0 === '') delete r[0][k0]; else r[0][k0] = s0; }
+            changed();
+            return;
+         }
+         setKey(r[0], k0, val === 'paid' ? '' : val);
+         var eu = document.getElementById('efbPfFeeEuEl');
+         if (eu) eu.hidden = !(r[0].pay_fee_fixed || r[0].pay_fee_pct);
+         repaint(row); changed();
+         return;
+      }
       if ((e.type === 'input' && el.tagName === 'INPUT' && el.type !== 'color')) {
          // Typing: keep the half-typed text in the box, write only what is valid.
          var sv = C.sanitizeKey(key, val);

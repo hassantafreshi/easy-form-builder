@@ -123,11 +123,12 @@ class Receipt {
 	}
 
 	public static function default_subject() {
-		/* translators: %s: the form's name */
+		/* translators: {form_name} is a tag that becomes the form's name: keep it as written */
 		return __( 'Your receipt: {form_name}', 'easy-form-builder' );
 	}
 
 	public static function default_message() {
+		/* translators: the words in braces are tags that become the payment's details: keep them as written */
 		return __( "Thank you for your payment of {payment_amount}.\n\nPayment ID: {payment_id}\nDate: {payment_date}", 'easy-form-builder' );
 	}
 

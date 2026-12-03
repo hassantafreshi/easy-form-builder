@@ -417,6 +417,36 @@ class Frontend {
 			'wDonMin' => __( '%1$s accepts payments from %2$s. The smallest donation of this form (%3$s) is below it.', 'easy-form-builder' ),
 			/* translators: %1$s: gateway name, %2$s: payment methods, %3$s: the form's currency */
 			'wMethodCur' => __( '%1$s: %2$s cannot take %3$s, so it is not offered on this form. Choose other methods or change the currency.', 'easy-form-builder' ),
+			'wMultiInfo' => __( 'This form has several payment fields: visitors choose how to pay. Give each one a different gateway.', 'easy-form-builder' ),
+			'secAdjust' => __( 'Discount, tax and fees', 'easy-form-builder' ),
+			'coupon' => __( 'Show a discount code box', 'easy-form-builder' ),
+			'couponHelp' => __( 'Create the codes in Payments → Discount codes. The server checks every code.', 'easy-form-builder' ),
+			'couponOpen' => __( 'Open discount codes', 'easy-form-builder' ),
+			'couponPro' => __( 'Discount codes are part of Pro.', 'easy-form-builder' ),
+			'taxRate' => __( 'Tax rate (%)', 'easy-form-builder' ),
+			/* translators: label of a choice: whether the form's prices already include the tax */
+			'taxMode' => __( 'The prices', 'easy-form-builder' ),
+			'taxExcl' => __( 'Do not include the tax: it is added', 'easy-form-builder' ),
+			'taxIncl' => __( 'Already include the tax: it is only shown', 'easy-form-builder' ),
+			'taxLabel' => __( 'Name of the tax', 'easy-form-builder' ),
+			/* translators: default name of the tax line in the payment summary */
+			'taxDefault' => __( 'Tax', 'easy-form-builder' ),
+			'feeFixed' => __( 'Fixed fee', 'easy-form-builder' ),
+			'feePct' => __( 'Fee (% of the total, up to 20)', 'easy-form-builder' ),
+			'feeLabel' => __( 'Name of the fee', 'easy-form-builder' ),
+			/* translators: default name of the fee line in the payment summary */
+			'feeDefault' => __( 'Fee', 'easy-form-builder' ),
+			'adjHelp' => __( 'Order: the discount comes off the items, the tax is worked out on what is left, and the fee is added last (it is not taxed). The summary, the server and the gateway show the same total.', 'easy-form-builder' ),
+			'feeEu' => __( 'In the EU and the UK a fee for paying by consumer card is not allowed. Use a fee only where your local rules allow it.', 'easy-form-builder' ),
+			'secReceipt' => __( 'Receipt', 'easy-form-builder' ),
+			'receipt' => __( 'E-mail a receipt when the payment is made', 'easy-form-builder' ),
+			'receiptHelp' => __( 'It goes to the e-mail field chosen for the confirmation e-mail, or else to the payer\'s e-mail, with a link to a printable receipt.', 'easy-form-builder' ),
+			'receiptSub' => __( 'Subject', 'easy-form-builder' ),
+			'receiptSubDef' => class_exists( __NAMESPACE__ . '\\Receipt' ) ? Receipt::default_subject() : '',
+			'receiptMsg' => __( 'Message', 'easy-form-builder' ),
+			'receiptMsgDef' => class_exists( __NAMESPACE__ . '\\Receipt' ) ? Receipt::default_message() : '',
+			/* translators: followed by a list of tags such as {payment_amount} */
+			'receiptTags' => __( 'Tags you can use:', 'easy-form-builder' ),
 			'wMultiple' => __( 'This form has more than one payment field. A form can take one payment: remove the others.', 'easy-form-builder' ),
 			/* translators: %s: the form's type (e.g. survey) */
 			'wFormType' => __( 'A payment field only works in a payment form. This form is a "%s" form: create a payment form or remove the payment field.', 'easy-form-builder' ),
@@ -436,6 +466,10 @@ class Frontend {
 			'labels'   => self::builder_labels(),
 			'locale'   => self::locale(),
 			'site_local' => Service::site_is_local(),
+			'multi'    => Service::multi_ok(),
+			'coupons'  => class_exists( __NAMESPACE__ . '\Coupons' ) && Coupons::plan_ok(),
+			'coupons_url' => admin_url( 'admin.php?page=Emsfb_payments&tab=coupons' ),
+			'receipt_tags' => class_exists( __NAMESPACE__ . '\Receipt' ) ? Receipt::TAGS : array(),
 		);
 	}
 
