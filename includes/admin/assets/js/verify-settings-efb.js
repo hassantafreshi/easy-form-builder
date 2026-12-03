@@ -111,6 +111,7 @@
           ${num('vrfs-SmsLen', T('vrfCodeLength', 'Code length (digits)'), s.sms.code_length, RANGE.code_length)}
           ${num('vrfs-SmsTtl', T('vrfTtl', 'Code lifetime (seconds)'), s.sms.ttl, RANGE.ttl)}
           ${num('vrfs-SmsBudget', T('vrfDailyBudget', 'Daily budget (codes per day)'), s.sms.daily_budget, RANGE.daily_budget)}
+          ${txt('vrfs-PhoneMeta', T('vrfPhoneMeta', 'User meta field with the mobile number'), s.account_phone_meta || '', { dir: 'ltr', col: 'col-md-6', placeholder: 'billing_phone', help: T('vrfPhoneMetaHelp', 'For example billing_phone. The number must be stored in international form (+ and country code). Empty: mobile fields never skip the code.') })}
         </div>
         ${chk('vrfs-WebOtp', T('vrfWebOtp', 'Add the line for automatic code filling (@domain #code)'), Number(s.sms.webotp) === 1)}
         ${stats('sms')}
@@ -169,6 +170,7 @@
       email: { code_length: n('vrfs-EmailLen'), ttl: n('vrfs-EmailTtl'), daily_budget: n('vrfs-EmailBudget'), blocked_domains: val('vrfs-Blocked'),
         code_in_subject: document.getElementById('vrfs-CodeInSubject').checked ? 1 : 0, max_sends_dest_hour: n('vrfs-EmailDestHour'), max_sends_dest_day: n('vrfs-EmailDestDay') },
       limits: limits,
+      account_phone_meta: val('vrfs-PhoneMeta').trim(),
     };
     return post('efb_verify_settings_Emsfb', { op: 'save', settings: JSON.stringify(settings) }).then((r) => {
       if (r && r.success) { current = r.state; return { ok: true }; }

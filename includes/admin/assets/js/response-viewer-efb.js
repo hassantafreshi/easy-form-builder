@@ -1238,8 +1238,16 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
         const ltrEfb = typeof c.value === 'string' && /^[+(0-9A-Z][0-9A-Z +\-\/().:]*$/.test(c.value);
         const bdiEfb = c.type.includes('imgRadio') ? text_nr_efb(q,1) : `<bdi${ltrEfb ? ' dir="ltr"' : ''}>${text_nr_efb(q,1)}</bdi>`;
         // F02: the server's badge on a value verified with a one-time code (never sent by the browser).
+        // Phase 2: with the time it was kept (the admin's local time, the UTC value in its title) and "with the
+        // account" (P2-3); a field that asks for a code without the mark: "Not verified" (an entry kept before the code).
+        const vrfTxtEfb = (k, fb) => (efb_var.text && efb_var.text[k]) || fb;
+        const vrfAtEfb = typeof c.verified_at === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(c.verified_at) ? c.verified_at : '';
+        let vrfWhenEfb = '';
+        if (vrfAtEfb) { try { vrfWhenEfb = new Date(vrfAtEfb.replace(' ', 'T') + 'Z').toLocaleString(String(typeof lan_name_emsFormBuilder !== 'undefined' ? lan_name_emsFormBuilder : 'en').replace('_', '-'), { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { vrfWhenEfb = vrfAtEfb + ' UTC'; } }
+        const vrfNeedEfb = typeof window !== 'undefined' && window.efb_vrf_fields_efb && window.efb_vrf_fields_efb[c.id_] && typeof c.value === 'string' && c.value.trim() !== '' && c.value !== '@prv@';
         const vrfEfb = (c.verified === 'sms' || c.verified === 'email')
-          ? ` <span class="efb badge bg-success efb-vrf-badge" data-verified="${c.verified}"><i class="efb bi-patch-check" aria-hidden="true"></i> ${c.verified === 'sms' ? ((efb_var.text && efb_var.text.vrfBadgeSms) || 'Verified by SMS') : ((efb_var.text && efb_var.text.vrfBadgeEmail) || 'Verified by email')}</span>` : '';
+          ? ` <span class="efb badge bg-success efb-vrf-badge" data-verified="${c.verified}"${c.verified_via === 'account' ? ' data-via="account"' : ''}${vrfAtEfb ? ` title="${vrfAtEfb} UTC"` : ''}><i class="efb bi-patch-check" aria-hidden="true"></i> ${c.verified_via === 'account' ? vrfTxtEfb('vrfBadgeAccount', 'Verified with the account') : (c.verified === 'sms' ? vrfTxtEfb('vrfBadgeSms', 'Verified by SMS') : vrfTxtEfb('vrfBadgeEmail', 'Verified by email'))}${vrfWhenEfb ? ` · <bdi>${text_nr_efb(vrfWhenEfb, 1)}</bdi>` : ''}</span>`
+          : (vrfNeedEfb ? ` <span class="efb badge bg-secondary efb-vrf-badge" data-verified="none"><i class="efb bi-dash-circle" aria-hidden="true"></i> ${vrfTxtEfb('vrfNotVerified', 'Not verified')}</span>` : '');
         m += `<div class="efb efb-msg-field-row"><span class="efb-msg-field-label">${title}:</span> <span class="efb-msg-field-value">${bdiEfb}</span>${vrfEfb}</div>`
       }
     if (c.type == "payment") {

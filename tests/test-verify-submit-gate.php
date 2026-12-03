@@ -97,7 +97,7 @@ vt('the gate runs after the field loop\'s refusal and before the rows are encode
 $gate = substr($pub, $p_gate, strpos($pub, '// End verification gate.') - $p_gate);
 vt('the gate reads the tokens and copies from the request keys, the logic\'s ignored fields, the runtime sid', array(strpos($gate, "\$request_data['verifications']") !== false, strpos($gate, "\$request_data['email_confirms']") !== false, strpos($gate, '$_ignored_set') !== false, strpos($gate, "\$runtime_proof['sid']") !== false), array(true, true, true, true));
 vt('a refusal answers success:false with m, field_id and the code', strpos($gate, "wp_send_json_success(array('success' => false, 'm' => \$vr_efb->get_error_message(), 'field_id' =>") !== false, true);
-vt('the badge "verified" is set by the server only, after the gate', strpos($gate, "\$vi_efb['verified'] = \$vr_efb[(string) \$vi_efb['id_']]['channel'];") !== false, true);
+vt('the badge "verified" is set by the server only, after the gate (Verification::stamp, phase 2: with its time)', strpos($gate, "\$vi_efb = \\Emsfb\\Verification::stamp(\$vi_efb, \$vr_efb[(string) \$vi_efb['id_']]);") !== false, true);
 $ins = substr($pub, strpos($pub, 'public function insert_message_db('), 3000);
 $o_unique = strpos($ins, '$this->unique_claim_efb();'); $o_vr = strpos($ins, '$this->verification_consume_efb();'); $o_insert = strpos($ins, '$this->db->insert($table_name, $row_efb)');
 vt('insert_message_db: consume after the F11 places and F03 claims, before the insert', $o_unique !== false && $o_unique < $o_vr && $o_vr < $o_insert, true);

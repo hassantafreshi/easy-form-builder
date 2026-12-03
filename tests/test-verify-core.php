@@ -90,10 +90,10 @@ vt('token: garbage → refused', V::token_verify('nonsense'), false);
 vt('token: an array → refused', V::token_verify(array('x')), false);
 
 /* ---------------------------------------------------------------- field keys */
-vt('field_spec: mobile with otp_enabled', V::field_spec(vt_mobile()), array('channel' => 'sms', 'otp' => true, 'retype' => false, 'when' => 'filled'));
+vt('field_spec: mobile with otp_enabled', V::field_spec(vt_mobile()), array('channel' => 'sms', 'otp' => true, 'retype' => false, 'when' => 'filled', 'skip' => false));
 vt('field_spec: mobile without the key = old behaviour', V::field_spec(array('id_' => 'm', 'type' => 'mobile')), null);
-vt('field_spec: e-mail retype only', V::field_spec(vt_email('e', 'retype')), array('channel' => 'email', 'otp' => false, 'retype' => true, 'when' => 'filled'));
-vt('field_spec: e-mail retype_otp, always', V::field_spec(vt_email('e', 'retype_otp', array('email_otp_required_when' => 'always'))), array('channel' => 'email', 'otp' => true, 'retype' => true, 'when' => 'always'));
+vt('field_spec: e-mail retype only', V::field_spec(vt_email('e', 'retype')), array('channel' => 'email', 'otp' => false, 'retype' => true, 'when' => 'filled', 'skip' => false));
+vt('field_spec: e-mail retype_otp, always', V::field_spec(vt_email('e', 'retype_otp', array('email_otp_required_when' => 'always'))), array('channel' => 'email', 'otp' => true, 'retype' => true, 'when' => 'always', 'skip' => false));
 vt('field_spec: unknown mode = none', V::field_spec(vt_email('e', 'magic')), null);
 vt('field_spec: a text field never', V::field_spec(array('id_' => 't', 'type' => 'text', 'otp_enabled' => '1')), null);
 vt('sanitize_key otp_enabled true → "1"', V::sanitize_key('otp_enabled', true), '1');

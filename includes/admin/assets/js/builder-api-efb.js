@@ -1155,8 +1155,8 @@
    * efb_verify_unavailable (a code this site cannot send now: e.mode = 'sms' | 'email', e.reason). Turning a
    * code off on a saved form is a security change worth telling the owner. Returns {changed, values}.
    */
-  var VRF_MOBILE = ['otp_enabled', 'otp_channel', 'otp_required_when', 'otp_countries', 'otp_btn_label'];
-  var VRF_EMAIL = ['email_confirm_mode', 'email_retype_label', 'email_otp_required_when', 'email_otp_subject', 'email_otp_body'];
+  var VRF_MOBILE = ['otp_enabled', 'otp_channel', 'otp_required_when', 'otp_countries', 'otp_btn_label', 'otp_skip_account'];
+  var VRF_EMAIL = ['email_confirm_mode', 'email_retype_label', 'email_otp_required_when', 'email_otp_subject', 'email_otp_body', 'otp_skip_account'];
   function setVerification(id, patch, opts) {
     var Vf = window.EFBVerify;
     if (!Vf) throw fail('builder_not_ready', 'The verification rules (verify-efb.js) are not loaded.');

@@ -582,6 +582,9 @@ class Entries {
 				'step' => isset($r['step']) ? (int) $r['step'] : 0, 'amount' => isset($r['amount']) ? (float) $r['amount'] : 0);
 			if (isset($r['group']) && is_scalar($r['group']) && $r['group'] !== '') $f['group'] = (string) $r['group'];
 			if (isset($opts[$f['id']])) $f['options'] = $opts[$f['id']];
+			// F02 phase 2: a field that asks for a code (its verified column in exports, "Not verified" in the viewer).
+			$vs = class_exists('\\Emsfb\\Verification') ? Verification::field_spec($r) : null;
+			if ($vs && !empty($vs['otp'])) $f['vrf'] = $vs['channel'];
 			$out[] = $f;
 		}
 		usort($out, function ($a, $b) { return $a['step'] === $b['step'] ? ($a['amount'] < $b['amount'] ? -1 : ($a['amount'] > $b['amount'] ? 1 : 0)) : ($a['step'] < $b['step'] ? -1 : 1); });
@@ -1257,6 +1260,8 @@ class Entries {
 				continue;
 			}
 			$cols[] = array($f['name'], 'field', $f['id'], array('type' => $f['type'], 'ri' => null));
+			// F02 phase 2: "<name> (verified)" beside a field that asks for a code: Yes (time UTC) / No.
+			if (!empty($f['vrf'])) $cols[] = array(str_replace('%s', $f['name'], self::tx('vrfColSuffix', '%s (verified)')), 'vrf', $f['id'], array('type' => $f['type'], 'ri' => null));
 		}
 		return $cols;
 	}
@@ -1333,6 +1338,23 @@ class Entries {
 		return implode($a['sep_multi'], array_filter(explode('@efb!', $v), 'strlen'));
 	}
 
+	/**
+	 * F02 phase 2: the verified cell of a field: "Yes (2026-12-03 10:15 UTC)" (the time when the server kept it), "No"
+	 * for a value without the server's mark, '' for no value.
+	 */
+	public static function verified_text(array $rows, $id) {
+		foreach ($rows as $r) {
+			if (!is_array($r) || !isset($r['id_']) || (string) $r['id_'] !== $id) continue;
+			if (isset($r['value']) && $r['value'] === Privacy::REDACTED) return '';
+			if (isset($r['verified']) && in_array($r['verified'], array('sms', 'email'), true)) {
+				$at = isset($r['verified_at']) && is_string($r['verified_at']) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/', $r['verified_at']) ? substr($r['verified_at'], 0, 16) . ' UTC' : '';
+				return self::tx('vrfYes', 'Yes') . ($at !== '' ? ' (' . $at . ')' : '');
+			}
+			return isset($r['value']) && is_scalar($r['value']) && trim((string) $r['value']) !== '' && $r['value'] !== Privacy::REDACTED ? self::tx('vrfNo', 'No') : '';
+		}
+		return '';
+	}
+
 	/** One cell of an export. */
 	public static function export_cell(array $col, array $rows, array $e, array $a, $notes = '') {
 		list(, $kind, $key, $x) = $col;
@@ -1360,6 +1382,7 @@ class Entries {
 			}
 			return $key === '_pay_status' && (int) $e['read_'] === 2 ? 'pending' : '';
 		}
+		if ($kind === 'vrf') return self::verified_text($rows, (string) $key);
 		$parts = array();
 		foreach ($rows as $r) {
 			if (!is_array($r) || !isset($r['id_']) || (string) $r['id_'] !== (string) $key) continue;

@@ -3568,7 +3568,7 @@ public function check_nonce_permission_efb($request) {
 					$this->verification_claims = array_values($vr_efb);
 					// The badge is set by the server only (a client-sent "verified" key never survives filter_attributes_by_type_efb()).
 					foreach ($validated_items as &$vi_efb) {
-						if (is_array($vi_efb) && isset($vi_efb['id_']) && isset($vr_efb[(string) $vi_efb['id_']])) $vi_efb['verified'] = $vr_efb[(string) $vi_efb['id_']]['channel'];
+						if (is_array($vi_efb) && isset($vi_efb['id_']) && isset($vr_efb[(string) $vi_efb['id_']])) $vi_efb = \Emsfb\Verification::stamp($vi_efb, $vr_efb[(string) $vi_efb['id_']]);
 					}
 					unset($vi_efb);
 				}
@@ -4149,7 +4149,7 @@ public function check_nonce_permission_efb($request) {
 									foreach ($filtered as $fk_efb => $fr_efb) {
 										if (is_array($fr_efb) && isset($fr_efb['id_']) && isset($vr_by_field_efb[(string) $fr_efb['id_']])) {
 											$filtered[$fk_efb]['value'] = $vr_by_field_efb[(string) $fr_efb['id_']]['value'];
-											$filtered[$fk_efb]['verified'] = $vr_by_field_efb[(string) $fr_efb['id_']]['channel'];
+											$filtered[$fk_efb] = \Emsfb\Verification::stamp($filtered[$fk_efb], $vr_by_field_efb[(string) $fr_efb['id_']]);
 										}
 									}
 									$this->value = sanitize_text_field(json_encode($filtered, JSON_UNESCAPED_UNICODE));

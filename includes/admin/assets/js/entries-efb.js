@@ -420,7 +420,12 @@
         if (typeof W.alert_message_efb === 'function') W.alert_message_efb('', (res && res.m) || T('somethingWentWrongPleaseRefresh', 'Something went wrong. Please refresh the page.'), 8, 'danger');
         return null;
       }
-      if (Array.isArray(res.fields)) S.fields = res.fields;
+      if (Array.isArray(res.fields)) {
+        S.fields = res.fields;
+        // F02 phase 2: the fields that ask for a code, for the response viewer's "Not verified" mark.
+        W.efb_vrf_fields_efb = {};
+        res.fields.forEach((f) => { if (f && f.vrf) W.efb_vrf_fields_efb[f.id] = f.vrf; });
+      }
       if (Array.isArray(res.cols)) S.cols = res.cols.filter((c) => c.charAt(0) === '_' || (S.fields || []).some((f) => f.id === c));
       S.rows = res.rows || [];
       S.total = Number(res.total) || 0;

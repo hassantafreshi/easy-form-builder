@@ -415,7 +415,7 @@ final class Repeater {
 	/* ------------------------------------------------------------------ the submission (spec §9.2) */
 
 	/** Keys of a child that do not apply in a row: one-time codes (F02) are not offered inside rows. */
-	const ROW_DROP_KEYS = array('otp_enabled', 'otp_channel', 'otp_required_when', 'email_confirm_mode', 'email_otp_required_when');
+	const ROW_DROP_KEYS = array('otp_enabled', 'otp_channel', 'otp_required_when', 'email_confirm_mode', 'email_otp_required_when', 'otp_skip_account');
 
 	private static function msg($key, $lanText, $name, $n = null) {
 		$t = self::t($key, $lanText);

@@ -7790,6 +7790,7 @@ class efbFunction {
 					case 'otp_required_when':
 					case 'otp_countries':
 					case 'otp_btn_label':
+					case 'otp_skip_account':
 					case 'email_confirm_mode':
 					case 'email_retype_label':
 					case 'email_otp_required_when':

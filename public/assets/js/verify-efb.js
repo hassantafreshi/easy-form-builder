@@ -99,7 +99,8 @@
   /** Verification::sanitize_key() (save rule of one field key; iso list checked against the server's table there). */
   function sanitizeKey(k, v) {
     switch (k) {
-      case 'otp_enabled': return on(typeof v === 'string' ? v.trim().toLowerCase() : v) ? '1' : '0';
+      case 'otp_enabled':
+      case 'otp_skip_account': return on(typeof v === 'string' ? v.trim().toLowerCase() : v) ? '1' : '0';
       case 'otp_channel': return 'sms';
       case 'otp_required_when':
       case 'email_otp_required_when': return v === 'always' ? 'always' : 'filled';
@@ -123,10 +124,10 @@
   /** Verification::field_spec(). */
   function fieldSpec(f) {
     if (!f || typeof f !== 'object') return null;
-    if (f.type === 'mobile' && on(f.otp_enabled)) return { channel: 'sms', otp: true, retype: false, when: f.otp_required_when === 'always' ? 'always' : 'filled' };
+    if (f.type === 'mobile' && on(f.otp_enabled)) return { channel: 'sms', otp: true, retype: false, when: f.otp_required_when === 'always' ? 'always' : 'filled', skip: on(f.otp_skip_account) };
     if (f.type === 'email' && emailMode(f) !== 'none') {
       const m = emailMode(f);
-      return { channel: 'email', otp: m === 'otp' || m === 'retype_otp', retype: m === 'retype' || m === 'retype_otp', when: f.email_otp_required_when === 'always' ? 'always' : 'filled' };
+      return { channel: 'email', otp: m === 'otp' || m === 'retype_otp', retype: m === 'retype' || m === 'retype_otp', when: f.email_otp_required_when === 'always' ? 'always' : 'filled', skip: on(f.otp_skip_account) };
     }
     return null;
   }
@@ -245,7 +246,7 @@
   function reset(c, keepError) {
     stopTimers(c);
     abortOtp(c);
-    c.token = null; c.verifiedValue = null; c.challenge = null;
+    c.token = null; c.verifiedValue = null; c.challenge = null; c.exempt = false;
     if (c.box) c.box.hidden = true;
     if (c.code) { c.code.value = ''; c.code.removeAttribute('aria-invalid'); }
     if (c.input) { c.input.readOnly = false; c.input.classList.remove('efb-vrf-done'); }
@@ -579,6 +580,29 @@
       return;
     }
     refreshSend(c);
+    if (c.skip) { clearTimeout(c.probeT); c.probeT = setTimeout(() => probeAccount(c), 600); }
+  }
+
+  /**
+   * Phase 2 (P2-3): a signed-in visitor (the block has data-skip only then) whose account has this value: the server
+   * says so (verify/send with exempt_check: nothing sent, nothing counted) and no code is asked. The submit is checked
+   * again on the server (signed out in between = the code is asked there).
+   */
+  async function probeAccount(c) {
+    const v = currentValue(c);
+    if (!c.skip || !c.otp || !v || c.probing || c.probed === v || ['sending', 'code_sent', 'verifying', 'verified'].indexOf(c.state) !== -1) return;
+    c.probing = true; c.probed = v;
+    let j = null;
+    try { j = await post(c, 'verify/send', { destination: v, channel: c.channel, exempt_check: 1 }); } catch (e) { j = null; }
+    c.probing = false;
+    if (!j || j.exempt !== true || currentValue(c) !== v || c.state !== 'idle') return;
+    c.exempt = true; c.token = null; c.verifiedValue = v;
+    setState(c, 'verified');
+    showError(c, '');
+    if (c.input) c.input.classList.add('efb-vrf-done');
+    if (c.status) { c.status.textContent = ''; const ok = document.createElement('span'); ok.className = 'efb efb-vrf-ok'; ok.textContent = T('vrfAccount', 'Verified with your account'); c.status.appendChild(ok); }
+    if (c.send) c.send.hidden = true;
+    if (typeof root.sendback_state_handler_efb_v4 === 'function') { try { root.sendback_state_handler_efb_v4(c.vid, true, 0, c.fid); } catch (e) { /* older core */ } }
   }
 
   /** The second e-mail box: the message is told at the second box, on blur (or at Send). */
@@ -652,7 +676,7 @@
       const c = {
         fid, vid, wrap: w, channel: w.getAttribute('data-channel') === 'sms' ? 'sms' : 'email', otp: true,
         len: Number(w.getAttribute('data-len')) || 6, when: w.getAttribute('data-when') === 'always' ? 'always' : 'filled',
-        retype: w.getAttribute('data-retype') === '1', countries: String(w.getAttribute('data-countries') || '').split(',').filter(Boolean),
+        retype: w.getAttribute('data-retype') === '1', skip: w.getAttribute('data-skip') === '1', countries: String(w.getAttribute('data-countries') || '').split(',').filter(Boolean),
         input: $('_'), confirm: $('_confirm'), send: $('_vrf-send'), status: $('_vrf-status'), err: $('_vrf-error'), box: $('_vrf-box'),
         code: $('_vrf-code'), checkBtn: $('_vrf-check'), resend: $('_vrf-resend'), timerEl: $('_vrf-timer'), edit: $('_vrf-edit'), help: $('_vrf-help'), tips: $('_vrf-tips'),
         state: 'idle', token: null, verifiedValue: null, sentValue: null, challenge: null, locked: false,
@@ -661,6 +685,7 @@
       ctrls[key] = c;
       w.setAttribute('data-state', 'idle');
       bind(c);
+      if (c.skip && currentValue(c)) setTimeout(() => probeAccount(c), 300); // a value the page filled in (the account's)
     });
     // "Type it twice" without a code: only the second box.
     doc.querySelectorAll('input.efb-email-confirm[data-for]').forEach((box) => {
@@ -707,7 +732,7 @@
         continue;
       }
       const v = currentValue(c);
-      if (!c.token || !v || v !== c.verifiedValue) { needVerify(c); return false; }
+      if ((!c.token && !c.exempt) || !v || v !== c.verifiedValue) { needVerify(c); return false; }
     }
     return true;
   }

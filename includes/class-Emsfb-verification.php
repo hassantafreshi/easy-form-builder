@@ -42,8 +42,8 @@ class Verification {
 	const CHANNELS = array('email', 'sms');
 
 	/** Field keys (spec §4.1); all optional, absent = today's behaviour. */
-	const MOBILE_KEYS = array('otp_enabled', 'otp_channel', 'otp_required_when', 'otp_countries', 'otp_btn_label');
-	const EMAIL_KEYS = array('email_confirm_mode', 'email_retype_label', 'email_otp_required_when', 'email_otp_subject', 'email_otp_body');
+	const MOBILE_KEYS = array('otp_enabled', 'otp_channel', 'otp_required_when', 'otp_countries', 'otp_btn_label', 'otp_skip_account');
+	const EMAIL_KEYS = array('email_confirm_mode', 'email_retype_label', 'email_otp_required_when', 'email_otp_subject', 'email_otp_body', 'otp_skip_account');
 	const EMAIL_MODES = array('none', 'retype', 'otp', 'retype_otp');
 
 	/** Plan of each part (decision: retype free, e-mail code Free Plus, SMS code Pro like SMS notifications; filter efb_verify_plan). */
@@ -81,6 +81,8 @@ class Verification {
 		'vrfNotVerified'  => 'Not verified',
 		'vrfYes'          => 'Yes',
 		'vrfNo'           => 'No',
+		'vrfBadgeAccount' => 'Verified with the account',
+		'vrfColSuffix'    => '%s (verified)',
 		'vrfSmsBody'      => '%1$s is your %2$s verification code.',
 		'vrfEmailSubject' => 'Your verification code for %s',
 		'vrfEmailBody'    => 'Enter this code to continue:',
@@ -122,6 +124,29 @@ class Verification {
 		add_action('wp_ajax_efb_verify_settings_Emsfb', array(__CLASS__, 'ajax_settings'));
 		add_action('wp_ajax_efb_verify_test_send_Emsfb', array(__CLASS__, 'ajax_test_send'));
 		add_filter('efb_captcha_pre_verify', array(__CLASS__, 'captcha_pre_verify'), 10, 4);
+		add_filter('efb_smart_tags_registry', array(__CLASS__, 'smart_tags'), 10, 1);
+	}
+
+	/**
+	 * Phase 2 (P2-2): {verified:<field id>} in the notification e-mails: "Yes (2026-12-03 10:15 UTC)" for a value the
+	 * server verified (by a code or, P2-3, with the account), "No" for a value without the mark, nothing (the tag's
+	 * fallback) for an empty answer.
+	 */
+	public static function smart_tags($r) {
+		if (!is_array($r)) return $r;
+		$r['verified'] = array('places' => array('email_admin', 'email_visitor'), 'value' => function ($arg, $ctx) {
+			if (!is_string($arg) || !preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $arg)) return null;
+			if (isset($ctx['entry']['vrf'][$arg]) && is_array($ctx['entry']['vrf'][$arg])) {
+				$m = $ctx['entry']['vrf'][$arg];
+				$at = isset($m['at']) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/', (string) $m['at']) ? substr((string) $m['at'], 0, 16) . ' UTC' : '';
+				$yes = ($m['via'] ?? '') === 'account' ? self::t('vrfBadgeAccount') : self::t('vrfYes');
+				return $yes . ($at !== '' ? ' (' . $at . ')' : '');
+			}
+			$v = isset($ctx['values'][$arg]) ? $ctx['values'][$arg] : null;
+			if (is_array($v)) $v = implode('', array_filter($v, 'is_scalar'));
+			return is_scalar($v) && trim((string) $v) !== '' ? self::t('vrfNo') : null;
+		});
+		return $r;
 	}
 
 	public static function routes() {
@@ -152,6 +177,8 @@ class Verification {
 				'fail_dest_day' => 10, 'fail_ip_hour' => 30,
 			),
 			'token_ttl' => 1800,
+			// F02 phase 2 (P2-3): the user meta field holding a signed-in user's mobile number ('' = never skipped).
+			'account_phone_meta' => '',
 		);
 	}
 
@@ -246,6 +273,7 @@ class Verification {
 			$out['limits'][$k] = self::int_in($l[$k] ?? $v, 1, 10000, $v);
 		}
 		$out['token_ttl'] = self::int_in($in['token_ttl'] ?? $d['token_ttl'], 300, 7200, $d['token_ttl']);
+		$out['account_phone_meta'] = isset($in['account_phone_meta']) && is_string($in['account_phone_meta']) ? substr(preg_replace('/[^A-Za-z0-9_\-]/', '', $in['account_phone_meta']), 0, 64) : '';
 		return $out;
 	}
 
@@ -521,11 +549,11 @@ class Verification {
 		if (!is_array($f) || !isset($f['type'])) return null;
 		if ($f['type'] === 'mobile' && isset($f['otp_enabled']) && self::on($f['otp_enabled'])) {
 			$when = isset($f['otp_required_when']) && $f['otp_required_when'] === 'always' ? 'always' : 'filled';
-			return array('channel' => 'sms', 'otp' => true, 'retype' => false, 'when' => $when);
+			return array('channel' => 'sms', 'otp' => true, 'retype' => false, 'when' => $when, 'skip' => isset($f['otp_skip_account']) && self::on($f['otp_skip_account']));
 		}
 		if ($f['type'] === 'email' && self::email_mode($f) !== 'none') {
 			$when = isset($f['email_otp_required_when']) && $f['email_otp_required_when'] === 'always' ? 'always' : 'filled';
-			return array('channel' => 'email', 'otp' => self::email_needs_otp($f), 'retype' => self::email_needs_retype($f), 'when' => $when);
+			return array('channel' => 'email', 'otp' => self::email_needs_otp($f), 'retype' => self::email_needs_retype($f), 'when' => $when, 'skip' => isset($f['otp_skip_account']) && self::on($f['otp_skip_account']));
 		}
 		return null;
 	}
@@ -548,6 +576,7 @@ class Verification {
 	public static function sanitize_key($k, $v) {
 		switch ($k) {
 			case 'otp_enabled':
+			case 'otp_skip_account':
 				return is_scalar($v) && self::on(is_string($v) ? strtolower(trim($v)) : $v) ? '1' : '0';
 			case 'otp_channel':
 				return 'sms';
@@ -787,6 +816,7 @@ class Verification {
 		$taken = array();
 		foreach ($claims as $c) {
 			$cid = is_array($c) ? (string) ($c['cid'] ?? '') : '';
+			if ($cid === '' && is_array($c) && ($c['via'] ?? '') === 'account') { $taken[] = $c; continue; } // P2-3: no code to use
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
 			$n = $cid !== '' ? $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET status = 'consumed', consumed_at = %s WHERE challenge_id = %s AND status = 'verified' AND consumed_at IS NULL", self::utc(), $cid)) : 0;
 			if ($n !== 1) {
@@ -963,7 +993,7 @@ class Verification {
 		if (class_exists('\\Emsfb\\Request_Health') && !Request_Health::same_origin()) return self::err('efb_origin_denied', 'Same origin required.', 403);
 		$j = is_object($r) && method_exists($r, 'get_json_params') ? $r->get_json_params() : null;
 		if (!is_array($j)) return self::err('efb_verify_invalid', 'Invalid request.', 400);
-		foreach (array('form_id', 'field_id', 'runtime_token', 'destination', 'challenge_id', 'code', 'lang', 'channel') as $k) {
+		foreach (array('form_id', 'field_id', 'runtime_token', 'destination', 'challenge_id', 'code', 'lang', 'channel', 'exempt_check') as $k) {
 			if (isset($j[$k]) && !is_scalar($j[$k])) return self::err('efb_verify_invalid', 'Invalid request.', 400);
 		}
 		$fid = isset($j['form_id']) ? (int) $j['form_id'] : 0;
@@ -1138,6 +1168,12 @@ class Verification {
 	public static function rest_send($r) {
 		$st = self::start($r);
 		if (is_wp_error($st)) return $st;
+		// Phase 2 (P2-3): "does my account have this value?" for a field that skips the code for its own account. Nothing
+		// is sent, counted or asked (no CAPTCHA): the answer is about the signed-in visitor's own account only.
+		if (!empty($st['j']['exempt_check'])) {
+			$norm = self::normalize_destination($st['spec']['channel'], isset($st['j']['destination']) ? $st['j']['destination'] : '');
+			return new \WP_REST_Response(array('success' => true, 'exempt' => !empty($st['spec']['skip']) && self::account_match($st['spec']['channel'], $norm)), 200);
+		}
 		/* F12: the form's hidden trap field filled → no code is sent (nothing spent on an SMS or an e-mail for a bot).
 		 * The runtime token (JavaScript) is already required by start(); the minimum time is not asked here (a person
 		 * may type a number and ask for the code within seconds). */
@@ -1438,6 +1474,11 @@ class Verification {
 			if (!self::plan_ok($spec['channel']) || !self::channel_ready($spec['channel'])) return $fail('efb_verify_unavailable', self::t('vrfUnavailable', $lt));
 			$norm = self::normalize_destination($spec['channel'], $value);
 			$tok = isset($tokens[$id]) && is_string($tokens[$id]) ? self::token_verify($tokens[$id]) : false;
+			// Phase 2 (P2-3): a signed-in visitor whose account has this very value needs no code (the server decides).
+			if (!$tok && $norm !== null && !empty($spec['skip']) && self::account_match($spec['channel'], $norm)) {
+				$claims[$id] = array('cid' => '', 'field_id' => $id, 'channel' => $spec['channel'], 'value' => $value, 'via' => 'account', 'verified_at' => self::utc());
+				continue;
+			}
 			if ($norm === null || !$tok) return $fail('efb_verify_required', $required_msg);
 			if ((int) $tok['fid'] !== $fid || (string) $tok['fld'] !== $id || (string) $tok['ch'] !== $spec['channel'] || !hash_equals((string) $tok['sid'], $sid)
 				|| (isset($ctx['runtime_sid']) && $ctx['runtime_sid'] !== null && !hash_equals((string) $tok['sid'], (string) $ctx['runtime_sid']))
@@ -1447,13 +1488,44 @@ class Verification {
 			global $wpdb;
 			$t = self::table();
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-			$row = self::ready() ? $wpdb->get_row($wpdb->prepare("SELECT status, consumed_at, dest_hash FROM `{$t}` WHERE challenge_id = %s AND fid = %d AND field_id = %s", (string) $tok['cid'], $fid, $id), ARRAY_A) : null;
+			$row = self::ready() ? $wpdb->get_row($wpdb->prepare("SELECT status, consumed_at, dest_hash, verified_at FROM `{$t}` WHERE challenge_id = %s AND fid = %d AND field_id = %s", (string) $tok['cid'], $fid, $id), ARRAY_A) : null;
 			if (!is_array($row) || $row['status'] !== 'verified' || !empty($row['consumed_at']) || !hash_equals((string) $row['dest_hash'], (string) $tok['dh'])) {
 				return $fail('efb_verify_required', $required_msg);
 			}
-			$claims[$id] = array('cid' => (string) $tok['cid'], 'field_id' => $id, 'channel' => $spec['channel'], 'value' => $value);
+			$claims[$id] = array('cid' => (string) $tok['cid'], 'field_id' => $id, 'channel' => $spec['channel'], 'value' => $value, 'verified_at' => isset($row['verified_at']) && is_string($row['verified_at']) ? substr($row['verified_at'], 0, 19) : self::utc());
 		}
 		return $claims;
+	}
+
+	/**
+	 * Phase 2 (P2-3): the signed-in user's account has this normalized value: the account e-mail, or the user meta
+	 * field the administrator named (account_phone_meta) for a mobile number in international form.
+	 */
+	public static function account_match($channel, $norm) {
+		if ($norm === null || !function_exists('is_user_logged_in') || !is_user_logged_in() || !function_exists('wp_get_current_user')) return false;
+		$u = wp_get_current_user();
+		if (!$u || empty($u->ID)) return false;
+		if ($channel === 'email') $raw = (string) $u->user_email;
+		else {
+			$mk = (string) self::settings()['account_phone_meta'];
+			$raw = $mk !== '' && function_exists('get_user_meta') ? get_user_meta((int) $u->ID, $mk, true) : '';
+			if (!is_scalar($raw)) return false;
+		}
+		$a = self::normalize_destination($channel, (string) $raw);
+		return $a !== null && hash_equals($a, (string) $norm);
+	}
+
+	/**
+	 * Phase 2 (P2-2): the server's marks on a stored answer row: verified (sms / email), verified_at (UTC
+	 * Y-m-d H:i:s) and verified_via (account, P2-3). Whatever the browser sent for them is replaced or dropped.
+	 */
+	public static function stamp($row, array $claim) {
+		if (!is_array($row)) return $row;
+		unset($row['verified_at'], $row['verified_via']);
+		$row['verified'] = (string) $claim['channel'];
+		if (!empty($claim['verified_at']) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', (string) $claim['verified_at'])) $row['verified_at'] = (string) $claim['verified_at'];
+		if (($claim['via'] ?? '') === 'account') $row['verified_via'] = 'account';
+		return $row;
 	}
 
 	/* ================================================================ cleanup, privacy */
@@ -1625,6 +1697,11 @@ class Verification {
 			'setting:verify_email_retype' => array('retype', null, array('email_confirm_mode=retype', 'email_retype_label'), 'vrfModeRetype', 'email'),
 			'setting:verify_email_otp'    => array('email', null, array('email_confirm_mode=otp', 'email_confirm_mode=retype_otp', 'email_otp_required_when', 'email_otp_subject', 'email_otp_body'), 'vrfModeOtp', 'email'),
 			'setting:verify_sms_otp'      => array('sms', 'AdnSS', array('otp_enabled', 'otp_channel', 'otp_required_when', 'otp_countries', 'otp_btn_label'), 'vrfEnableSms', 'sms'),
+			// Phase 2: the signed-in exemption (the plan of the field's code: e-mail Free Plus, SMS Pro), the CAPTCHA before
+			// a code and the verified column of the entries and exports (every plan, core).
+			'setting:otp_skip_account'    => array('email', null, array('otp_skip_account'), 'vrfSkipAccount', 'email'),
+			'setting:verify_captcha_gate' => array('retype', null, array('captcha'), 'vrfCaptchaFirst', 'email'),
+			'setting:verify_column'       => array('retype', null, array(), 'vrfColSuffix', 'email'),
 		);
 		foreach ($entries as $key => $e) {
 			$need = self::plan_need($e[0]);
@@ -1648,8 +1725,9 @@ class Verification {
 			'retype_package' => self::plan_need('retype'),
 			'downgrade' => 'blocks_submit',
 			'routes'   => array('send' => 'Emsfb/v1/verify/send', 'check' => 'Emsfb/v1/verify/check'),
-			'request_keys' => array('verifications' => '{<field id_>: token}', 'email_confirms' => '{<field id_>: text}'),
-			'codes'    => array('efb_verify_required', 'efb_verify_mismatch', 'efb_verify_unavailable', 'efb_verify_invalid', 'efb_verify_disabled', 'efb_verify_destination', 'efb_verify_country', 'efb_verify_cooldown', 'efb_verify_limit', 'efb_verify_blocked', 'efb_verify_provider', 'efb_verify_expired', 'efb_verify_locked', 'efb_verify_wrong'),
+			'request_keys' => array('verifications' => '{<field id_>: token}', 'email_confirms' => '{<field id_>: text}', 'captcha' => 'a solved token (verify/send)', 'captcha_pass' => 'the pass verify/send gave back', 'exempt_check' => '1: does the signed-in account have this value'),
+			'entry_keys' => array('verified' => 'sms|email', 'verified_at' => 'UTC Y-m-d H:i:s', 'verified_via' => 'account'),
+			'codes'    => array('efb_verify_required', 'efb_verify_mismatch', 'efb_verify_unavailable', 'efb_verify_invalid', 'efb_verify_disabled', 'efb_verify_destination', 'efb_verify_country', 'efb_verify_cooldown', 'efb_verify_limit', 'efb_verify_blocked', 'efb_verify_provider', 'efb_verify_expired', 'efb_verify_locked', 'efb_verify_wrong', 'efb_captcha_missing', 'efb_captcha_expired'),
 			'dom_event' => 'efb:verify-state',
 			'spec'     => 'F02',
 		);

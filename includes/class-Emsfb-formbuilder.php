@@ -522,7 +522,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$out['open'] = '<div class="efb efb-vrf-row" id="' . $id . '_vrf-row">';
 			$out['close'] = '<button type="button" class="efb btn efb-vrf-send" id="' . $id . '_vrf-send" data-vid="' . $id . '" aria-describedby="' . $id . '_vrf-status" disabled>' . esc_html($btn) . '</button></div>';
 			$out['describedby'][] = $rndm . '_vrf-status';
-			$after .= '<div class="efb efb-vrf" id="' . $id . '_vrf" data-vid="' . $id . '" data-formid="' . esc_attr($form_id) . '" data-channel="' . esc_attr($spec['channel']) . '" data-len="' . $len . '" data-when="' . esc_attr($spec['when']) . '" data-retype="' . ($spec['retype'] ? '1' : '0') . '" data-countries="' . esc_attr(implode(',', $countries)) . '">'
+			$after .= '<div class="efb efb-vrf" id="' . $id . '_vrf" data-vid="' . $id . '" data-formid="' . esc_attr($form_id) . '" data-channel="' . esc_attr($spec['channel']) . '" data-len="' . $len . '" data-when="' . esc_attr($spec['when']) . '" data-retype="' . ($spec['retype'] ? '1' : '0') . '"' . (!empty($spec['skip']) && function_exists('is_user_logged_in') && is_user_logged_in() ? ' data-skip="1"' : '') . ' data-countries="' . esc_attr(implode(',', $countries)) . '">'
 				. '<div class="efb efb-vrf-status fs-7" id="' . $id . '_vrf-status" role="status" aria-live="polite"></div>'
 				. '<div class="efb efb-vrf-error fs-7 text-danger" id="' . $id . '_vrf-error" role="alert"></div>'
 				. '<div class="efb efb-vrf-box" id="' . $id . '_vrf-box" hidden>'

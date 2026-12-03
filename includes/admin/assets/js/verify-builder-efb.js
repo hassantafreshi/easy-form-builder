@@ -85,6 +85,19 @@
     </div>`;
   }
 
+  /** Phase 2 (P2-3): an on/off switch with its help line (the builder's toggle look). */
+  function toggleEl(r, idset, id, key, label, help, show) {
+    const onNow = String(r && r[key]) === '1';
+    return `<div class="efb mx-1 my-2 efb-vrf-ctl" data-vrf-show="${show}">
+        <button type="button" id="${id}" data-id="${esc(idset)}" data-key="${key}" class="efb mx-0 btn h-s-efb btn-toggle efb-vrf-in ${onNow ? 'active' : ''}" aria-pressed="${onNow ? 'true' : 'false'}" aria-describedby="${id}Help" autocomplete="off" onclick="efb_vrf_change_efb(this)"><div class="efb handle"></div></button>
+        <label class="efb form-check-label fs-7" for="${id}">${esc(label)}</label>
+        <small class="efb form-text text-muted d-block mt-1 fs-8" id="${id}Help">${esc(help)}</small>
+        <div class="efb efb-vrf-msg fs-8 text-danger" id="${id}Msg" role="alert"></div>
+      </div>`;
+  }
+  const skipEl = (r, idset, show) => toggleEl(r, idset, show === 'sms' ? 'vrfSkipSmsEl' : 'vrfSkipEl', 'otp_skip_account', T('vrfSkipAccount', 'Skip the code for signed-in users whose account has this value'),
+    T('vrfSkipAccountHelp', 'E-mail: the WordPress account e-mail. Mobile: the user meta field set in Settings, Verification. The server checks it at submit.'), show);
+
   /** Controls of the main part of the panel for a mobile or e-mail field (val-efb.js inserts them). */
   function efbVerifyBuilderEls(indx, idset, tag) {
     if (typeof valj_efb === 'undefined' || !valj_efb[indx]) return '';
@@ -107,6 +120,7 @@
       html += textEl(r, idset, 'vrfSubjectEl', 'email_otp_subject', T('vrfSubject', 'E-mail subject ([website_name], [otp_code])'), { max: 150, show: 'otp' });
       html += textEl(r, idset, 'vrfBodyEl', 'email_otp_body', T('vrfBody', 'E-mail text (must contain [otp_code])'), { max: 1000, show: 'otp', area: true });
       html += textEl(r, idset, 'vrfBtnLabelEl', 'otp_btn_label', T('vrfBtnLabel', 'Button text'), { max: 60, show: 'otp', placeholder: T('vrfSend', 'Send code') });
+      html += skipEl(r, idset, 'otp');
     } else if (tag === 'mobile') {
       const onNow = V() ? V().sanitizeKey('otp_enabled', r.otp_enabled) === '1' : String(r.otp_enabled) === '1';
       const locked = !planOk('sms');
@@ -120,6 +134,7 @@
       html += selEl(r, idset, 'vrfSmsWhenEl', 'otp_required_when', T('vrfWhen', 'Ask for the code'), [['filled', T('vrfWhenFilled', 'When the field is filled in')], ['always', T('vrfWhenAlways', 'Always (an empty field cannot be sent)')]], 'filled', { show: 'sms' });
       html += textEl(r, idset, 'vrfCountriesEl', 'otp_countries', T('vrfCountries', 'Countries that may receive the code (ISO codes, empty = the site list)'), { max: 300, show: 'sms', dir: 'ltr', placeholder: (st.countries || []).join(',') });
       html += textEl(r, idset, 'vrfSmsBtnEl', 'otp_btn_label', T('vrfBtnLabel', 'Button text'), { max: 60, show: 'sms', placeholder: T('vrfSend', 'Send code') });
+      html += skipEl(r, idset, 'sms');
     }
     if (!html) return '';
     setTimeout(() => { efb_vrf_visibility_efb(idset); }, 0);
