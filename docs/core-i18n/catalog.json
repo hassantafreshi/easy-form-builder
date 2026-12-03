@@ -4,7 +4,7 @@
     "plugin_version": "4.3.2",
     "updated": "2026-12-03",
     "counts": {
-        "active": 4950,
+        "active": 4968,
         "obsolete": 537
     },
     "entries": [
@@ -21,6 +21,36 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "\"Same as\" needs the Address & Postal add-on.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "\"Use my location\" needs the Address & Postal add-on.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -1024,6 +1054,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "%s (verified)",
+            "context": null,
+            "plural": null,
+            "translators": "F02 CSV/XLSX: header of the column next to a mobile or e-mail column; %s = the field name",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -4761,6 +4806,21 @@
                 "core"
             ],
             "first_seen": "4.2.0",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Add a \"Use my location\" button",
+            "context": null,
+            "plural": null,
+            "translators": "F17 form builder: switch on the first part of an address group (the AdnADR add-on)",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -13431,6 +13491,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Complete the security check first, then we will send your code.",
+            "context": null,
+            "plural": null,
+            "translators": "F02 visitor: the form has a CAPTCHA that must be solved before a code is sent",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Completed",
             "context": null,
             "plural": null,
@@ -18635,6 +18710,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "E-mail: the WordPress account e-mail. Mobile: the user meta field set in Settings, Verification. The server checks it at submit.",
+            "context": null,
+            "plural": null,
+            "translators": "F02 builder: help under the option",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "EFB",
             "context": null,
             "plural": null,
@@ -23646,6 +23736,21 @@
             "context": null,
             "plural": null,
             "translators": "F03 J1 builder note under the typo switch; keep the example address",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "For example billing_phone. The number must be stored in international form (+ and country code). Empty: mobile fields never skip the code.",
+            "context": null,
+            "plural": null,
+            "translators": "F02 settings: help",
             "files": [
                 "includes/functions.php"
             ],
@@ -35781,7 +35886,7 @@
             "msgid": "No",
             "context": null,
             "plural": null,
-            "translators": "F13: option of the anonymization field setting: keep the answer translators: Form template option values",
+            "translators": "F13: option of the anonymization field setting: keep the answer translators: Form template option values translators: F02 CSV/XLSX verified column: not verified",
             "files": [
                 "includes/functions.php",
                 "includes/page-builders/elementor/class-Emsfb-elementor-widget.php",
@@ -37480,6 +37585,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Not verified",
+            "context": null,
+            "plural": null,
+            "translators": "F02 entry viewer and exports: a mobile or e-mail answer of a field with codes that was not verified",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Not what I needed",
             "context": null,
             "plural": null,
@@ -38160,6 +38280,21 @@
             "context": null,
             "plural": null,
             "translators": "LIFE-01: help under the checkbox \"Delete all data when the plugin is deleted\"",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Offer \"Same as\" another address",
+            "context": null,
+            "plural": null,
+            "translators": "F17 form builder: list of the address groups above that a visitor can copy",
             "files": [
                 "includes/functions.php"
             ],
@@ -50309,6 +50444,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Security check complete.",
+            "context": null,
+            "plural": null,
+            "translators": "F02 visitor: shown in place of the CAPTCHA box once it was solved for the code request",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Security check failed. Please reload the page.",
             "context": null,
             "plural": null,
@@ -53118,6 +53268,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Skip the code for signed-in users whose account has this value",
+            "context": null,
+            "plural": null,
+            "translators": "F02 builder: field option",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -61248,6 +61413,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The security check expired. Please complete it again.",
+            "context": null,
+            "plural": null,
+            "translators": "F02 visitor: the CAPTCHA answer of the code request is too old or used",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The security service is not available right now. Your form still works.",
             "context": null,
             "plural": null,
@@ -62043,6 +62223,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "The visitor can tick \"Same as\" to copy an address above of the same format.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "The visitor gets a confirmation email at the address typed in “%s”.",
             "context": null,
             "plural": null,
@@ -62099,6 +62294,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "The visitor's location is sent to OpenStreetMap to find the address, only when they click the button.",
+            "context": null,
+            "plural": null,
+            "translators": "",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -68463,6 +68673,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "User meta field with the mobile number",
+            "context": null,
+            "plural": null,
+            "translators": "F02 settings: the meta key read for the signed-in exemption of mobile fields",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "User role",
             "context": null,
             "plural": null,
@@ -68941,6 +69166,36 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Verified with the account",
+            "context": null,
+            "plural": null,
+            "translators": "F02 entry viewer badge: the signed-in visitor's WordPress account had this e-mail or number",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Verified with your account",
+            "context": null,
+            "plural": null,
+            "translators": "F02 visitor: a signed-in visitor whose account has this e-mail or number needs no code",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -70218,6 +70473,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "We could not find when you started this timed form. Please reload the page to start it again.",
+            "context": null,
+            "plural": null,
+            "translators": "F11 phase 2: a timed form was sent, but this browser has no record of its start (the cookie was blocked or removed)",
+            "files": [
+                "includes/class-Emsfb-form-access.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },
@@ -72797,7 +73067,7 @@
             "msgid": "Yes",
             "context": null,
             "plural": null,
-            "translators": "",
+            "translators": "F02 CSV/XLSX verified column: verified",
             "files": [
                 "includes/functions.php",
                 "includes/page-builders/elementor/class-Emsfb-elementor-widget.php",

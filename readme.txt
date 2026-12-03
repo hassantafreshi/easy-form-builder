@@ -303,6 +303,8 @@ WhiteStudio's terms and privacy policy: [whitestudio.team/privacy-policy-terms](
 
 **Webhooks you add**: a webhook rule of the Conditional Logic add-on sends the entry's answers to the address you enter.
 
+**OpenStreetMap Nominatim** (nominatim.openstreetmap.org, or a Nominatim-compatible address the site sets): only with the Address & Postal add-on, in address groups where you turn on "Add an address search button" or "Add a "Use my location" button", and only when the visitor uses them. Search sends the text the visitor typed; "Use my location" sends the visitor's position (rounded to about 11 m) after they click the button and their browser allows it. By default the request goes through your site (the visitor's IP address is not passed on; answers are kept for a week); you can choose the visitor's browser instead. [Usage policy](https://operations.osmfoundation.org/policies/nominatim/), [Privacy](https://osmfoundation.org/wiki/Privacy_Policy), [Terms](https://osmfoundation.org/wiki/Terms_of_Use).
+
 **Add-ons** connect only to their own service, after you set them up: payment gateways (Stripe, PayPal, ZarinPal, Mollie, Payplug, Tap Payments, Omise, PayTabs, Paymob, Xendit), Google Sheets, Telegram, SMS through WP SMS, CAPTCHA providers (Cloudflare Turnstile, hCaptcha, Friendly Captcha), OpenStreetMap for address search (Address & Postal) and the IP location service you choose (Visitor Country).
 
 == Installation ==
@@ -419,6 +421,16 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * New: Shared stock (Pro): one number of places shared by choices in several forms, for example the seats of one hall sold by two forms. The last place goes to exactly one visitor.
 * New: Ranking results: the average rank and the points of each choice of a ranking question, as a table on the Responses screen with a CSV download, and in the public results of a survey.
 * Changed: The ready-made list of Arab states is now called "Arab League member states" (the same 22 members).
+* New: Verification codes: a form with any CAPTCHA (including a visible box, ALTCHA or the question CAPTCHA) asks for it before it sends a code by SMS or e-mail; the visitor solves it once for the code and the submit.
+* New: Verification codes: the entry viewer and the CSV/Excel export show whether a mobile number or e-mail was verified, and when; e-mail tag {verified:field id}.
+* New: Verification codes: an option per field to skip the code for signed-in users whose account e-mail (or the phone number saved in their profile) matches.
+* New: Human Shield add-on: also guards the request for a verification code.
+* New: Address & Postal add-on: a "Use my location" button fills an address group from the visitor's position (on a click, on secure pages only).
+* New: Address & Postal add-on: "Same as" another address above (for example shipping same as billing), kept in step until unticked.
+* New: E-mail smart tag {name:group} with the whole name in its format's order, or one part such as {name:group:first}.
+* New: Saudi national address: an optional unit number and a 5-digit postcode format for new address groups.
+* Fixed: Arabic names of Abu Dhabi, Dubai, Beni Suef and Matrouh in the province lists; saved answers keep what was typed.
+* Changed: Address search and "Use my location" identify the plugin, not your site, to OpenStreetMap, as its usage policy asks.
 
 = 4.3.2 =
 

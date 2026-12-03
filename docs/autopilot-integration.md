@@ -1007,6 +1007,7 @@ today's behaviour). Save rule: `Emsfb\Verification::sanitize_key()` = `EFBVerify
 | `otp_required_when` | `filled` / `always` | mobile | Pro |
 | `otp_countries` | list of ISO codes (`["ir"]`), intersected with Settings → Verification's list; empty = that list | mobile | Pro |
 | `otp_btn_label` | plain text ≤ 60 (default "Send code") | mobile, email | — |
+| `otp_skip_account` | `"1"` / `"0"` (default off) | mobile, email | the plan of the field's code (phase 2): a signed-in visitor whose account e-mail, or the user meta named in Settings › Verification `account_phone_meta` (admin only, never in the form JSON), matches needs no code; the server decides at submit |
 
 - **SMS goes through WP SMS only** (owner rule). The SMS add-on registers one sender, a bridge to
   `wp_sms_send()` (https://wp-sms-pro.com/resources/wp_sms_send/), through the `efb_verify_providers`
@@ -1051,8 +1052,21 @@ today's behaviour). Save rule: `Emsfb\Verification::sanitize_key()` = `EFBVerify
   `efb_verify_failed` (`{fid, field_id, channel, dest_mask, provider}`, never the code or the full
   destination), `efb_verify_alert`, `efb_register_verification_rest_routes`. WordPress exporter / eraser
   `easy-form-builder-verification`.
+- **Phase 2 (2026-12-03).** *CAPTCHA before a code:* on a form with any CAPTCHA, `verify/send` needs `captcha`
+  (a fresh token; v3 action `efb_otp`) or `captcha_pass` (the signed pass `efbvp1.…` a successful send answered,
+  20 minutes, form and session bound, up to 3 more sends); the submit may carry the pass in place of the widget token
+  once (filter `efb_captcha_pre_verify` in `Spam::verify_captcha()`; `docs/spam/captcha-contract.en.md`). Refusals:
+  `efb_captcha_missing`, `efb_captcha_expired`. An assistant never solves a CAPTCHA: it leaves the button to the
+  visitor. *Verified column:* the stored row gets `verified`, `verified_at` (UTC) and `verified_via: 'account'` from the
+  server only; the CSV/XLSX export adds "<name> (verified)" after each code field; e-mail tag `{verified:<field id>}`.
+  *Account exemption:* `otp_skip_account` above; `verify/send` with `exempt_check: 1` only answers `{exempt}` about the
+  visitor's own account and sends nothing. `setVerification` accepts `otp_skip_account`. Registry:
+  `setting:otp_skip_account`, `setting:verify_captcha_gate`, `setting:verify_column`. With the Human Shield add-on
+  (`AdnHSH` 0.1.2) `verify/send` is guarded like a submit (setting `protect_verify_send`, budget
+  `verify_send_ip_per_minute`, default 5).
 - **Tests.** `test-verify-*.php|js`, `test-addon-smssended-verify.php` and the e2e scenarios `f02a` …
-  `f02e`, `f02pay` (AutoPilot: `f02e` `setVerification` and the save warning).
+  `f02e`, `f02pay` (AutoPilot: `f02e` `setVerification` and the save warning); phase 2: `test-verify-captcha-pass.php`,
+  `test-verify-verified-column.php`, `test-verify-account-exempt.php`, e2e `f02cp`, `f02vc`, `f02ex`, `f02ui`, `f02hs`.
 
 ### F06. Advanced date field `advdate` (field keys, `efbBuilderApi.setDateConfig`, `window.EFBCalendar`, REST, codes)
 
@@ -1790,7 +1804,9 @@ Address & Postal add-on (`AdnADR`, installable on every plan; its search is Free
   `fl`, `pfl`, `fml`, `ar4`, `ar3`; addresses `intl`, `ir`, `sa`, `ae`, `eg`, `us`, `uk`, `ca`, `de`, `jp`, `tr`. Part keys:
   `name_strict` (`"1"`: letters only, the default of new name parts), `addr_cascade` (`"1"` on a city list: its cities
   follow the group's province), `addr_lookup` (`"1"` on the first part: address search, `AdnADR`), `addr_req_mode`
-  (`"sa_short_or_full"` on the first part of an `sa` group). Unknown values are dropped on save; no `name` / `address`
+  (`"sa_short_or_full"` on the first part of an `sa` group), phase 2: `addr_locate` (`"1"` on the first part: a "Use my
+  location" button, `AdnADR`) and `addr_copy_from` (on the first part: the `cmp_grp` of an address group above with the
+  same scheme, outside repeaters: "Same as …", `AdnADR`). Unknown values are dropped on save; no `name` / `address`
   type is ever stored. The parts' stored types are the old ones (`text`, `select`, `address_line`, `postalcode`,
   `stateProvince`, `cityList`, `conturyList`), so every older reader still works.
 - **Builder.** `efbBuilderApi.newItems('address', {scheme: 'ir'})`, `('name', {format: 'ar4'})` → the rows the chooser
@@ -1799,16 +1815,20 @@ Address & Postal add-on (`AdnADR`, installable on every plan; its search is Free
   part, or set the options yourself). `{lookup: true}` / `{req_mode: 'sa_short_or_full'}` as on the chooser; `lookup`
   without `AdnADR` throws `addon_required` (`e.addon = 'AdnADR'`); an unknown format `invalid_setting`. Without
   `format` / `scheme`, `newItems('name' | 'address')` returns the composites of before F17 (unchanged).
-  `efbBuilderApi.setNameAddress(id, {name_strict | addr_cascade | addr_lookup | addr_req_mode})` → `{id, group,
-  changed}`; the group keys go to the first part; `invalid_setting`, `not_in_group`, `unknown_field`, `addon_required`.
+  `efbBuilderApi.setNameAddress(id, {name_strict | addr_cascade | addr_lookup | addr_locate | addr_copy_from |
+  addr_req_mode})` → `{id, group, changed}`; the group keys go to the first part; `invalid_setting` (also a source that
+  is not an address group above with the same scheme, or in a repeater; `""` removes it), `not_in_group`,
+  `unknown_field`, `addon_required` (`addr_locate` / `addr_copy_from` without `AdnADR`).
 - **Server templates (B2).** `Builder_Api::field_templates('address', ['scheme' => 'sa'])` (`get_efbFunction()->field_templates_efb()`):
   the same rows, `needs_states` = the province lists to fill; every answer for `name` / `address` has `composite` (the
   parts of every format in order: `part`, `type`, `elementId`, `required`, `autocomplete`, `country`, `cascade`).
 - **Registry.** `capabilities.features["setting:name_format"]` (free), `["setting:addr_scheme"]` (free_plus),
-  `["setting:addr_lookup"]` (`addon: "AdnADR"`, `reason: "addon"` while it is off, `mode` when on);
+  `["setting:addr_lookup"]` (`addon: "AdnADR"`, `reason: "addon"` while it is off, `mode` when on),
+  `["setting:addr_locate"]`, `["setting:addr_copy_from"]` (free_plus, `AdnADR`; phase 2);
   `capabilities.name_address`: `v`, `field_keys`, `name_formats`, `address_schemes`, `addr_parts`, `name_parts`,
   `req_modes`, `composites`, `needs_addon`, `adr_active`.
-- **`forms/{id}/schema`.** A part has `group: {id, kind, format, part}` (+ `lookup`, `cascade`, `req_mode`) and its
+- **`forms/{id}/schema`.** A part has `group: {id, kind, format, part}` (+ `lookup`, `cascade`, `req_mode`, `locate`,
+  `same_as`) and its
   `autocomplete` token (given-name, address-level1, postal-code …). A visitor assistant fills parts by their token; for a
   cascading city set the province first, then the city once its list has loaded (`aria-busy` goes away).
 - **Page.** `window.EFBNameAddr` (v1): `fill(form_id, grp, {part: value})` (selects matched by the native or English
@@ -1820,6 +1840,14 @@ Address & Postal add-on (`AdnADR`, installable on every plan; its search is Free
   settings are the key `adr_lookup` of the settings row (the F12b-L rule for add-on settings; moved once from the
   option `emsfb_adr_lookup`); like a CAPTCHA add-on's `captcha_<id>` it is left out of every settings answer, and
   `features["setting:addr_lookup"].stored` says where it lives (never the value).
+- **Phase 2 page and server.** "Same as": the page sends `na_same: {<target grp>: <source grp>}` (built by
+  `EFBNameAddr.addToRequest()`); the server keeps only pairs the stored form holds and builds the target's rows from the
+  source (`same_as` on the first); a hidden or empty source answers `code: na_same_empty` on the target. Contract filters
+  `efb_addr_prepare_form($fields, $submitted, $req)` and `efb_addr_finish_rows($rows, $fields)` (may return a
+  `WP_Error` with `field_id`). An assistant filling a form can tick the box like a visitor or fill the parts itself.
+  "Use my location" uses the visitor's browser position and is never for an assistant; `Emsfb/v1/geo/reverse` is open
+  only for forms with `addr_lookup` or `addr_locate`. E-mail tag `{name:<grp>}` / `{name:<grp>:<part>}` (P2-SMALL
+  registry). Saudi groups have an optional `unit` part; new ones use mask `sa.postal_code5`.
 - **Tests.** `node tests/test-ap-name-address.js` (17), `php tests/test-address-validate.php`, `node tests/test-address-*.js`,
   `php tests/test-name-address-*.php`; e2e `f17-a` … `f17-f`.
 
@@ -2151,7 +2179,7 @@ never a hand-kept list.
 | `field:calc`, `setting:number_format`, `setting:range_dual`, `setting:calc_option` (F04) | `AdnCLC` Numbers & Calculations | Free Plus | — |
 | `setting:calc_price` (a calc result as the amount to pay) | `AdnCLC` | Free Plus | Pro |
 | `setting:esign_mode` (typed signature, F10-E) | `AdnTSG` Typed Signature | Free Plus | — (drawn signature stays in core) |
-| `field:maps`, `setting:addr_lookup` (F17 address search), postcode → city | `AdnADR` Address & Postal | every plan | Free Plus |
+| `field:maps`, `setting:addr_lookup` (F17 address search), `setting:addr_locate` ("Use my location"), `setting:addr_copy_from` ("Same as"), postcode → city | `AdnADR` Address & Postal | every plan | Free Plus |
 | `mask_preset` = one of the 18 postal presets (`ir.postal_code`, `us.zip`, `uk.postcode`, …) | `AdnADR` | every plan | free |
 | `setting:smart_geo`: `{geo:country}`, `{geo:country_name}`, hidden-field "Visitor country" preset, `geo_on`, `geo_notice` | `AdnGEO` Visitor Country | **Free Plus and Pro** (owner) | the site admin enters their own ipinfo.io or ip-api.com key |
 | `setting:advdate_availability` (`availability`, `bk_*`), the older booking form (`booking`, option `dateExp`) | `AdnBEF` Booking | Pro | editing and the template; availability is a later task (SPLIT §19) |

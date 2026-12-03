@@ -724,7 +724,7 @@ not assign `valj_efb` or call internal builder functions; they will change with 
       "otp_enabled": { "$ref": "#/$defs/flag", "x-efb-spec": "F02" }, "otp_channel": { "enum": ["sms"] },
       "otp_required_when": { "enum": ["filled", "always"] },
       "otp_countries": { "type": "array", "items": { "type": "string", "pattern": "^[a-z]{2}$" }, "x-efb-note": "array: needs its own sanitizer case" },
-      "otp_btn_label": { "type": "string" }, "c_c": { "type": "array" }, "c_n": { "type": "array" } } },
+      "otp_btn_label": { "type": "string" }, "otp_skip_account": { "$ref": "#/$defs/flag", "x-efb-note": "F02 phase 2, mobile and email" }, "c_c": { "type": "array" }, "c_n": { "type": "array" } } },
 
     "keys_email_confirm": { "properties": {
       "email_confirm_mode": { "enum": ["none", "retype", "otp", "retype_otp"], "x-efb-spec": "F02" },
@@ -769,7 +769,7 @@ not assign `valj_efb` or call internal builder functions; they will change with 
       "name_format": { "enum": ["full", "fl", "pfl", "fml", "ar4", "ar3"] },
       "name_part": { "enum": ["prefix", "first", "middle", "last", "father", "grandfather", "family", "full"] },
       "name_strict": { "$ref": "#/$defs/flag" }, "addr_scheme": { "enum": ["intl", "ir", "sa", "ae", "eg", "us", "uk", "ca", "de", "jp", "tr"] },
-      "addr_part": { "type": "string" }, "addr_cascade": { "$ref": "#/$defs/flag" }, "addr_lookup": { "$ref": "#/$defs/flag" },
+      "addr_part": { "type": "string" }, "addr_cascade": { "$ref": "#/$defs/flag" }, "addr_lookup": { "$ref": "#/$defs/flag" }, "addr_locate": { "$ref": "#/$defs/flag" }, "addr_copy_from": { "$ref": "#/$defs/id" },
       "addr_req_mode": { "enum": ["", "sa_short_or_full"] }, "country": { "type": "string" }, "statePov": { "type": "string" },
       "stylish": { "enum": ["1", "2", "3", 1, 2, 3] } } }
   }
@@ -1409,3 +1409,16 @@ Access List is the Pro add-on `AdnACL`. Specs: F11 ("phase 2"), F22.
   an access-list secret, a member list or a one-time code; it reports `acc_lock`, `acc_pw`, `age_min`, `time_limit`
   and `kiosk_on` changes in `security_changes`. The visitor assistant never unlocks a form for the visitor, never
   answers the age question for them and never restarts the time limit; it branches on the codes above.
+
+## 16. F02 and F17 phase 2 (P2-VERIFY-ADDR, 2026-12-03)
+
+Additions only; no key renamed, so sitepilot-ai needs no update to keep working.
+- **F02.** Field key `otp_skip_account` (`"1"`/`"0"`, mobile and e-mail, default off; the account phone meta name
+  `account_phone_meta` is an admin setting, never in the form JSON). `verify/send` on a form with a CAPTCHA needs
+  `captcha` or `captcha_pass` (new codes `efb_captcha_missing`, `efb_captcha_expired`); an assistant never solves a
+  CAPTCHA. Stored rows: `verified_at`, `verified_via` (server only). Registry: `setting:otp_skip_account`,
+  `setting:verify_captcha_gate`, `setting:verify_column`. E-mail tag `{verified:<field id>}`.
+- **F17.** Group keys `addr_locate` (flag) and `addr_copy_from` (a `cmp_grp` above with the same scheme), both
+  `AdnADR` (Free Plus): `setNameAddress` takes them, `addon_required` without the add-on. Schema `group.locate`,
+  `group.same_as`. Request key `na_same`; error code `na_same_empty`. Saudi scheme: optional part `unit`; preset
+  `sa.postal_code5`. E-mail tag `{name:<grp>[:<part>]}`. Details: `docs/autopilot-integration.md` (F02, F17).

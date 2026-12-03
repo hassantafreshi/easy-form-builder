@@ -1044,3 +1044,24 @@ sms.ir، Melipayamak، Ghasedak، IPPanel، Unifonic و Taqnyat. هر کدام �
 | P2-5 Human Shield | Pro (افزونهٔ موجود) | `human-shield` | قابلیت خود افزونه |
 
 رجیستری (`capabilities_efb()`، کلید `verify_*`): `verify_captcha_gate` (هسته، همه)، `setting:otp_skip_account` (پلن کانال)، `verify_column` (همه).
+
+### وضعیت فاز ۲ (۲۰۲۶-۱۲-۰۳): انجام شد
+
+| بند | وضعیت | آزمون |
+|---|---|---|
+| P2-1 CAPTCHA پیش از ارسال کد | **انجام شد** | `tests/test-verify-captcha-pass.php` (۳۲)، `tests/test-otp-captcha-http.php`، e2e `f02cp` (۹) |
+| P2-2 ستون «تأییدشده» | **انجام شد** | `tests/test-verify-verified-column.php` (۲۴)، e2e `f02vc` (۹، با CSV) |
+| P2-3 معافیت کاربر واردشده | **انجام شد** | `tests/test-verify-account-exempt.php` (۳۰)، e2e `f02ex` (۱۰) و `f02ui` (سازنده و تنظیمات) |
+| P2-4 WhatsApp و تماس صوتی | **ساخته نشد (با دلیل)** | یافته در بند P2-4 بالا: پل WP SMS کانالی برای هر پیام ندارد؛ WhatsApp انتخاب درگاه سراسری در WP SMS است و همان کد از همان پل می‌رود. منابع: https://wordpress.org/plugins/wp-sms/ (پرسش «Does WSMS support WhatsApp?»: «Sending WhatsApp messages depends on your gateway»)، https://wsms.io/gateways ، امضای `wp_sms_send($to, $msg, $is_flash, $from, $mediaUrls, $messageVariables)` در `includes/functions.php` نسخهٔ 7.2.15 |
+| P2-5 Human Shield روی `verify/send` | **انجام شد** | افزونه `human-shield` 0.1.2؛ `tests/test-human-shield-verify-route.php`، e2e `f02hs` (۷) |
+
+**انحراف‌ها از طرح بالا**
+- P2-5: سهمیهٔ پیش‌فرض `verify_send_ip_per_minute` **۵** شد، نه ۳. دلیل: ارسال دوباره و اصلاح شماره (تا ۳ ارسال با یک گذرنامهٔ CAPTCHA) و پرسش معافیت در یک دقیقه، با ۳ به بازدیدکنندهٔ واقعی می‌خورد. پرسش معافیت (`exempt_check`) چیزی نمی‌فرستد، توکن انسانی نمی‌خواهد و از سهمیه کم نمی‌کند.
+- P2-5: درخواست کد زود در فرم می‌آید؛ برای آن فقط حداقل ثابت زمان پر کردن آشکارساز اعمال می‌شود (کف فرم بلند، آدم واقعی را «خیلی سریع» نشان می‌داد). در BUGS-FOUND ثبت شد.
+- P2-2: برچسب `{verified:<id فیلد>}` و `{name:…}` (F17) از رجیستری P2-SMALL (`Smart_Tags::registry()`، فیلتر `efb_smart_tags_registry`) ثبت شدند، نه `efb_smart_tag_namespaces` که طرح F08 گفته بود. فیلتر تازهٔ `efb_smart_tags_entry` فقط دادهٔ لازم هر برچسب را به زمینهٔ ایمیل می‌دهد (کل پاسخ در آن نمی‌رود). این برچسب‌ها فقط در ایمیل مدیر و بازدیدکننده (موضوع و متن) کار می‌کنند، نه در فیلد پنهان، پیام تشکر یا تغییر مسیر.
+- P2-2: در ۳۷۵ پیکسل نشان «تأییدشده» با زمانش پاسخ را به یک نویسه در هر سطر می‌فشرد؛ اکنون زیر پاسخ می‌آید.
+- P2-1: آزمون HTTP قدیمی `test-otp-captcha-http.php` فیلد تله را در راه‌اندازی خود روشن می‌کند (محیط آزمون بی آن، مسیر CAPTCHA را دور می‌زد).
+
+**QA.** نماگرفت‌ها (fa_IR ۳۷۵، ar ۳۷۵، en ۱۲۸۰، همه دیده شدند): `f02cp-inline-*`، `f02ex-account-*`، `f02vc-viewer-*`، `f02ui-builder-switch-*`، `f02ui-settings-*`، `f02hs-settings-*` در پوشهٔ `out/` این batch. axe بی خطای serious/critical. آزمون اکتشافی (e2e `p2va-qa`): دو کلیک سریع روی «ارسال کد» = یک درخواست و یک پیامک؛ کد جعلی `verified`/`verified_via` از مرورگر دور ریخته می‌شود (`test-verify-verified-column.php`)؛ خروج از حساب میان پرسش معافیت و ثبت = سرور کد می‌خواهد (`test-verify-account-exempt.php`). در QA پیدا و رفع شد: فشرده شدن پاسخ زیر نشان در ۳۷۵ پیکسل.
+
+**تجربهٔ کاربری (تصمیم ۲۲).** یک بار حل CAPTCHA برای کد و ثبت (گذرنامه)؛ CAPTCHA نامرئی بی هیچ کار اضافه؛ جعبهٔ CAPTCHA درون همان بلوک کد با جملهٔ «پیش از دریافت کد…» به‌جای خطای خشک؛ گذرنامهٔ منقضی جعبه را بی گیر کردن برمی‌گرداند؛ کاربر واردشده با ایمیل یا شمارهٔ حسابش کد نمی‌خواهد (پیش‌فرض خاموش و امن)؛ «تأیید نشده» خاکستری و آرام، نه هشدار.
