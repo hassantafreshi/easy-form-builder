@@ -67,6 +67,7 @@
       + `<input type="search" id="efbL10nSearch" class="efb form-control efb-rounded efb-l10n-search" placeholder="${T('l10nSearch', 'Search phrases')}" aria-label="${T('l10nSearch', 'Search phrases')}" autocomplete="off">`
       + `<label class="efb efb-l10n-only"><input type="checkbox" id="efbL10nOnly" class="efb form-check-input"> ${T('l10nChangedOnly', 'Show changed only')}</label>`
       + `<button type="button" id="efbL10nResetAll" class="efb btn btn-sm efb-l10n-resetall"${nc ? '' : ' disabled'}>${T('l10nResetAll', 'Reset all')}</button>`
+      + (V().l10n && V().l10n.bk ? `<button type="button" id="efbL10nRestore" class="efb btn btn-link btn-sm efb-l10n-restore">${T('l10nRestore', 'Restore the phrases saved before the update')}</button>` : '')
       + `</div>`
       + `<p class="efb efb-l10n-count" id="efbL10nCount" dir="auto" role="status" aria-live="polite" data-total="${n}">${esc(counts(n, n, nc))}</p>`
       + `<p class="efb efb-l10n-done d-none" id="efbL10nDone" dir="auto" role="status"></p>`
@@ -144,6 +145,21 @@
         filter(box, text);
         const d = box.querySelector('#efbL10nDone');
         if (d) { d.textContent = decode(T('l10nResetDone', 'All phrases are back to their defaults. Select Save to keep this.')); d.classList.remove('d-none'); }
+      } else if (b.id === 'efbL10nRestore') {
+        // Decision 23: the phrases as they were saved before the update moved them (the server's copy), after a confirm.
+        if (!root.confirm(decode(T('l10nRestoreQ', 'Put back every phrase as it was saved before the update? Phrases you changed since then are replaced. The page reloads.')))) return;
+        b.disabled = true;
+        const d = box.querySelector('#efbL10nDone');
+        const say = (m, bad) => { if (d) { d.textContent = decode(m); d.classList.toggle('efb-l10n-bad', !!bad); d.classList.remove('d-none'); } };
+        const body = new URLSearchParams({ action: 'efb_l10n_restore', nonce: V().nonce || '' });
+        fetch(V().ajax_url || '/wp-admin/admin-ajax.php', { method: 'POST', credentials: 'same-origin', body })
+          .then((r) => r.json().catch(() => ({})))
+          .then((j) => {
+            if (j && j.success) { say(T('l10nRestoreDone', 'The phrases saved before the update are back.')); setTimeout(() => root.location.reload(), 1200); return; }
+            b.disabled = false;
+            say((j && j.data && j.data.m) || T('l10nRestoreFail', 'The phrases could not be restored. Please try again.'), true);
+          })
+          .catch(() => { b.disabled = false; say(T('l10nRestoreFail', 'The phrases could not be restored. Please try again.'), true); });
       }
     });
   }

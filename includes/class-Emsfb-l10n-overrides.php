@@ -13,7 +13,10 @@
  *    administrator, and, for a row saved by 4.3.2 or earlier, from the defaults of 4.3.1 and 4.3.2
  *    (includes/data/l10n-legacy-defaults-efb.php, made by tests/core-i18n/l10n-legacy-snapshot.php). Phrases of an
  *    add-on that is not active are kept: their defaults are not known here;
- *  - after the move, the old compatibility code (eleven phrases forced to their defaults, four filled) is not used.
+ *  - after the move, the old compatibility code (eleven phrases forced to their defaults, four filled) is not used;
+ *  - before the move, the saved phrase object is kept as it was in the non-autoloaded option emsfb_l10n_backup
+ *    ({version, plugin, date, text}; written once, never overwritten), and the Localization screen offers "Restore the
+ *    phrases saved before the update" while it exists (restore(), admin-ajax efb_l10n_restore).
  * The screen gets the defaults of the changed phrases (panel_data()) to mark them and to reset them.
  */
 namespace Emsfb;
@@ -30,12 +33,50 @@ class L10n_Overrides {
 	/** The last release whose Localization screen saved the whole phrase object. */
 	const LEGACY_VERSION = '4.3.2';
 
+	/** The saved phrase object as it was before the move (not autoloaded; written once). */
+	const BACKUP = 'emsfb_l10n_backup';
+
 	/** The phrases the old compatibility code always showed with their defaults: an entry for them changed nothing. */
 	const FORCED_KEYS = array('copyAndPasteBelowShortCodeTrackingCodeFinder', 'checkedBoxIANotRobot', 'proUnlockMsg', 'beforeUsingYourEmailServers', 'pcPreview', 'activateProVersion', 'fieldAvailableInProversion', 'enterAdminEmailReceiveNoti', 'howToAddGoogleMap', 'browseFile', 'freefeatureNotiEmail');
 
 	public static function register() {
 		if (!function_exists('add_action')) return;
 		add_action('init', array(__CLASS__, 'maybe_migrate'), 21);
+		add_action('wp_ajax_efb_l10n_restore', array(__CLASS__, 'ajax_restore'));
+	}
+
+	/** The backup of the phrases saved before the move: {version, plugin, date, text} or null. */
+	public static function backup() {
+		$b = function_exists('get_option') ? get_option(self::BACKUP, null) : null;
+		return is_array($b) && isset($b['text']) && is_array($b['text']) ? $b : null;
+	}
+
+	/**
+	 * Puts back the phrase object saved before the move (through set_setting_Emsfb()). The backup is kept, so this can
+	 * be done again. The phrases the old code always showed with their defaults are left out, as they were shown.
+	 */
+	public static function restore() {
+		$b = self::backup();
+		if (!$b || !class_exists('\\efbFunction') || !function_exists('get_setting_Emsfb')) return false;
+		$text = $b['text'];
+		foreach (self::FORCED_KEYS as $k) unset($text[$k]);
+		$row = get_setting_Emsfb();
+		$email = is_object($row) && isset($row->emailSupporter) && is_string($row->emailSupporter) ? $row->emailSupporter : '';
+		return \efbFunction::set_setting_Emsfb((object) array('text' => (object) $text), $email) !== false;
+	}
+
+	public static function ajax_restore() {
+		$fn = function_exists('get_efbFunction') ? get_efbFunction() : null;
+		$can = $fn && method_exists($fn, 'user_permission_efb_admin_dashboard') ? $fn->user_permission_efb_admin_dashboard() : current_user_can('manage_options');
+		if (!check_ajax_referer('wp_rest', 'nonce', false) || !$can) {
+			/* translators: Settings › Localization, "Restore the phrases saved before the update": the user may not change settings */
+			wp_send_json_error(array('m' => __('You do not have permission to do this.', 'easy-form-builder')), 403);
+		}
+		/* translators: Settings › Localization, "Restore the phrases saved before the update": the saved copy is gone */
+		if (!self::backup()) wp_send_json_error(array('m' => __('There is no saved copy of the phrases to restore.', 'easy-form-builder')), 404);
+		/* translators: Settings › Localization, "Restore the phrases saved before the update": the write failed */
+		if (!self::restore()) wp_send_json_error(array('m' => __('The phrases could not be restored. Please try again.', 'easy-form-builder')), 500);
+		wp_send_json_success(array('ok' => true));
 	}
 
 	public static function migrated() {
@@ -173,6 +214,11 @@ class L10n_Overrides {
 		}
 		if (!$sets) return false;
 		$keep = self::diff($text, $sets, $legacy);
+		// Decision 23: the object as it was saved is kept first (once; a later run never overwrites it), or nothing moves.
+		if (!self::backup()) {
+			add_option(self::BACKUP, array('version' => $ver, 'plugin' => defined('EMSFB_PLUGIN_VERSION') ? EMSFB_PLUGIN_VERSION : '', 'date' => gmdate('Y-m-d H:i:s'), 'text' => (array) $row->text), '', 'no');
+			if (!self::backup()) return false;
+		}
 		$email = isset($row->emailSupporter) && is_string($row->emailSupporter) ? $row->emailSupporter : '';
 		if (!\efbFunction::set_setting_Emsfb((object) array('text' => (object) $keep), $email)) return false;
 		update_option(self::FLAG, '1', true);
@@ -187,6 +233,7 @@ class L10n_Overrides {
 			$d = self::defaults();
 			if (is_array($d)) foreach (array_keys((array) $ac->text) as $k) if (isset($d[$k]) && is_scalar($d[$k])) $o[$k] = (string) $d[$k];
 		}
-		return array('o' => (object) $o);
+		$b = self::backup();
+		return array('o' => (object) $o, 'bk' => $b ? (string) $b['date'] : '');
 	}
 }

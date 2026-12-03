@@ -11,6 +11,8 @@
  *             R9 (a short redirect delay still gives 10 s with reduced motion), R13 (no "next opening" after the
  *             final close), R6 (a timed form sent without its start: "reload the page"), R20 (the access list's
  *             "How dates are written in the list") — the screens at fa_IR 375, ar 375 and en 1280.
+ *  fxw-l10n   L10N-1 / decision 23: the phrases saved before the update are kept, and Settings › Localization offers
+ *             "Restore the phrases saved before the update" (confirm, then the saved phrases are back).
  *
  * Wired in tests/e2e-wp/run.js. Site control: tests/e2e-wp/ctl-fxw1.php.
  */
@@ -294,6 +296,58 @@ module.exports = function (S) {
       }
     } finally {
       ctl('locale', '');
+    }
+  });
+
+  /* ------------------------------------------------------------------ fxw-l10n */
+  const L = (...a) => { const out = wp('eval-file', path.join(__dirname, 'ctl-l10n.php'), ...a).trim().split('\n'); return JSON.parse(out[out.length - 1]); };
+  async function l10nTab(a) {
+    await a.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb&state=setting&tab=localization', { waitUntil: 'load' });
+    await a.waitForSelector('#nav-text-tab', { timeout: 20000 });
+    await a.click('#nav-text-tab');
+    await a.waitForSelector('#efbL10nResetAll', { state: 'attached', timeout: 20000 });
+    await sleep(600);
+  }
+
+  scenario('fxw-l10n', 'L10N-1 / decision 23: the phrases saved before the update are kept and can be restored from Settings › Localization', async ({ adminPage, context }) => {
+    L('backup');
+    try {
+      L('seed', '4.3.1', JSON.stringify({ create: 'Build', no: 'NO' }));
+      const g = await (await context({}, 'fxw-l10n-visit')).newPage();
+      await g.goto(CFG.base + '/', { waitUntil: 'load' });
+      await g.close();
+      let st = L('state');
+      R.check('fxw-l10n: set-up — the move kept only the change, and the original is in emsfb_l10n_backup', st.mark === '1' && st.text && st.text.create === 'Build' && !('no' in st.text) && st.bk && st.bk.text.no === 'NO', { text: st.text, bk: !!st.bk });
+      for (const [loc, w, tag] of SIZES) {
+        ctl('locale', loc === 'en_US' ? '' : loc);
+        const a = await adminPage(Object.assign(view(w), { locale: loc.replace('_', '-') }), 'fxw-l10n-' + tag);
+        await l10nTab(a);
+        const d = await a.evaluate(() => {
+          const b = document.getElementById('efbL10nRestore');
+          if (!b) return null;
+          b.scrollIntoView({ block: 'center' });
+          const r = b.getBoundingClientRect();
+          return { text: b.textContent, h: Math.round(r.height), fits: r.left >= -1 && r.right <= innerWidth + 1, scroll: document.documentElement.scrollWidth <= innerWidth + 1, dir: getComputedStyle(b).direction };
+        });
+        R.check(`fxw-l10n: ${loc} ${w}: "Restore the phrases saved before the update" is offered (a button, 44 px, inside the screen)`, !!d && /Restore the phrases saved before the update/.test(d.text) && d.h >= 44 && d.fits && (loc === 'en_US' ? d.dir === 'ltr' : d.dir === 'rtl'), d);
+        await sleep(300);
+        await a.screenshot({ path: SHOT('fxw-l10n-restore-' + tag) });
+        if (loc === 'en_US') {
+          // The run's page guard accepts the confirm and keeps its text (page.__dialogs).
+          await a.click('#efbL10nRestore');
+          await a.waitForFunction(() => /are back/.test((document.getElementById('efbL10nDone') || {}).textContent || ''), null, { timeout: 15000 });
+          await a.screenshot({ path: SHOT('fxw-l10n-restored-en-1280') });
+          await a.waitForLoadState('load');
+          await sleep(2000);
+          st = L('state');
+          const asked = (a.__dialogs || []).join(' | ');
+          R.check('fxw-l10n: after the confirm ("Put back every phrase…") the phrases saved before the update are back, the copy kept', /Put back every phrase as it was saved before the update\?/.test(asked) && st.text && st.text.no === 'NO' && st.text.create === 'Build' && Object.keys(st.text).length > 1000 && !!st.bk, { asked, n: st.text && Object.keys(st.text).length, bk: !!st.bk });
+        }
+        await a.context().close();
+      }
+    } finally {
+      ctl('locale', '');
+      L('restore');
     }
   });
 };

@@ -2298,6 +2298,14 @@ class efbFunction {
 			"l10nResetAll" => $state && isset($ac->text->l10nResetAll) ? $ac->text->l10nResetAll : esc_html__('Reset all','easy-form-builder'),
 			/* translators: Settings › Localization: shown after Reset all */
 			"l10nResetDone" => $state && isset($ac->text->l10nResetDone) ? $ac->text->l10nResetDone : esc_html__('All phrases are back to their defaults. Select Save to keep this.','easy-form-builder'),
+			/* translators: Settings › Localization: a link, shown after an update moved the saved phrases, that puts back the phrases as they were saved before that update */
+			"l10nRestore" => $state && isset($ac->text->l10nRestore) ? $ac->text->l10nRestore : esc_html__('Restore the phrases saved before the update','easy-form-builder'),
+			/* translators: Settings › Localization: the question before "Restore the phrases saved before the update" */
+			"l10nRestoreQ" => $state && isset($ac->text->l10nRestoreQ) ? $ac->text->l10nRestoreQ : esc_html__('Put back every phrase as it was saved before the update? Phrases you changed since then are replaced. The page reloads.','easy-form-builder'),
+			/* translators: Settings › Localization: shown after "Restore the phrases saved before the update" worked, just before the page reloads */
+			"l10nRestoreDone" => $state && isset($ac->text->l10nRestoreDone) ? $ac->text->l10nRestoreDone : esc_html__('The phrases saved before the update are back.','easy-form-builder'),
+			/* translators: Settings › Localization: "Restore the phrases saved before the update" did not work (for example the connection was lost) */
+			"l10nRestoreFail" => $state && isset($ac->text->l10nRestoreFail) ? $ac->text->l10nRestoreFail : esc_html__('The phrases could not be restored. Please try again.','easy-form-builder'),
 			/* translators: Settings › Localization: the search found nothing */
 			"l10nNoMatch" => $state && isset($ac->text->l10nNoMatch) ? $ac->text->l10nNoMatch : esc_html__('No phrase matches your search.','easy-form-builder'),
 			"enterValidURL" => $state && isset($ac->text->enterValidURL) ? $ac->text->enterValidURL : esc_html__('Please enter a valid URL. Protocol is required (http://, https://)','easy-form-builder'),

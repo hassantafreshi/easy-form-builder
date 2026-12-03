@@ -61,6 +61,32 @@ ksort($got); $want = $real; ksort($want);
 t('only the real changes are kept: the defaults, the 4.3.1 wording and the forced phrases are dropped; an inactive add-on\'s phrase is kept', $got === $want && $st['text_is_object'], $got);
 t('… the switch stays on and the version is still the one that saved it (the move ran first)', $st['act_local_efb'] === true && $st['efb_version'] === '4.3.1', $st);
 
+/* 1b. Decision 23: the original is kept (not autoloaded, once), a second run changes nothing, and it can be restored. */
+$bk = $st['bk'] ?? null;
+t('L10N-1 backup: the phrase object as it was saved is kept before the move (every phrase, version 4.3.1, a date, not autoloaded)', is_array($bk) && count((array) ($bk['text'] ?? array())) > 1000 && ($bk['text']['create'] ?? '') === 'Build' && ($bk['text']['no'] ?? '') === 'NO' && $bk['version'] === '4.3.1' && preg_match('/^\d{4}-\d\d-\d\d /', (string) $bk['date']) && in_array($st['bk_autoload'], array('no', 'off', 'auto-off'), true), array(is_array($bk) ? array_diff_key($bk, array('text' => 1)) : $bk, $st['bk_autoload'] ?? null));
+$visit();
+$s1 = $C('state');
+$C('migrate');
+$s2 = $C('state');
+t('L10N-1 backup: a second run changes nothing (the same changes, the backup not overwritten)', $s1['text'] === $s2['text'] && $s1['bk'] === $s2['bk'] && is_array($s1['text']) && count($s1['text']) === 3, array(is_array($s1['text']) ? count($s1['text']) : $s1['text'], $s1['bk'] === $s2['bk']));
+$s1['text'] = array('create' => 'Changed after the update');
+$nonce = $H->admin();
+$pg = $H->http('GET', '/wp-admin/admin.php?page=Emsfb', null, array(), false);
+t('L10N-1 backup: the Settings screen knows a backup exists (efb_var.l10n.bk is its date)', (bool) preg_match('/"l10n":\{"o":\{[^}]*\},"bk":"\d{4}-/', $pg['body']), substr((string) strstr($pg['body'], '"l10n"'), 0, 160));
+$r = $H->ajax(array('action' => 'efb_l10n_restore', 'nonce' => 'bad'));
+t('L10N-1 restore: refused without the nonce (403)', $r['status'] === 403, $r['status']);
+$r = $H->ajax(array('action' => 'efb_l10n_restore', 'nonce' => $nonce));
+$s3 = $C('state');
+$want = $bk['text'];
+foreach (array('copyAndPasteBelowShortCodeTrackingCodeFinder', 'checkedBoxIANotRobot', 'proUnlockMsg', 'beforeUsingYourEmailServers', 'pcPreview', 'activateProVersion', 'fieldAvailableInProversion', 'enterAdminEmailReceiveNoti', 'howToAddGoogleMap', 'browseFile', 'freefeatureNotiEmail') as $k) unset($want[$k]);
+t('L10N-1 restore: "Restore the phrases saved before the update" puts back every saved phrase (the backup is kept)', !empty(json_decode($r['body'], true)['success']) && $s3['text'] === $want && $s3['bk'] === $s1['bk'] && $s3['mark'] === '1', array($r['status'], substr($r['body'], 0, 120), is_array($s3['text']) ? count($s3['text']) : $s3['text'], count($want)));
+$p = $C('phrases', 'en_US', json_encode(array('create', 'no')))['phrases'] ?? array();
+t('L10N-1 restore: the pages show the restored phrases again ("Build", "NO")', ($p['create'] ?? '') === 'Build' && ($p['no'] ?? '') === 'NO', $p);
+$visit();
+t('L10N-1 restore: a later request does not move them again (the mark stays)', $C('state')['text'] === $want, null);
+$C('seed', '4.3.1', json_encode($seed));
+$visit();
+
 /* 2. The runtime merge. */
 $p = $C('phrases', 'en_US', json_encode($keys))['phrases'] ?? array();
 t('English: the changes show; the reworded phrases show their new wording ("No", the new offline message, "%s/year")', $p['create'] === 'Build' && $p['trackNo'] === 'Ticket number' && $p['no'] === $en['no'] && $p['offlineMSend'] === $en['offlineMSend'] && $p['priceyr'] === $en['priceyr'] && $p['edit'] === $en['edit'], array($p, $en));
@@ -120,7 +146,7 @@ t('the switch off clears the saved phrases (as before)', $st['text'] === '', $st
 /* 6. The Settings screen. */
 $save(array('create' => 'Build4'));
 $pg = $H->http('GET', '/wp-admin/admin.php?page=Emsfb', null, array(), false);
-t('the Settings screen gets the default of each changed phrase (efb_var.l10n.o) and loads l10n-settings-efb.js', $pg['status'] === 200 && preg_match('/"l10n":\{"o":\{"create":"' . preg_quote($en['create'], '/') . '"\}\}/', $pg['body']) && strpos($pg['body'], 'l10n-settings-efb.js') !== false && strpos($pg['body'], 'l10n-settings-efb.css') !== false, substr((string) strstr($pg['body'], '"l10n"'), 0, 120));
+t('the Settings screen gets the default of each changed phrase (efb_var.l10n.o) and loads l10n-settings-efb.js', $pg['status'] === 200 && preg_match('/"l10n":\{"o":\{"create":"' . preg_quote($en['create'], '/') . '"\},"bk":"[^"]*"\}/', $pg['body']) && strpos($pg['body'], 'l10n-settings-efb.js') !== false && strpos($pg['body'], 'l10n-settings-efb.css') !== false, substr((string) strstr($pg['body'], '"l10n"'), 0, 120));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
