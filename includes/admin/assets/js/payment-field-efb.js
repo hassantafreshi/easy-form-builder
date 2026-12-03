@@ -324,7 +324,8 @@
       if (plan) ivs.forEach(function (x) { opts.push([x, names[x]]); });
       if (rec && opts.every(function (x) { return x[0] !== rec.interval; })) opts.push([rec.interval, names[rec.interval] + ' · ' + L('recurNa', 'not available')]);
       var h = selectRow('efbPfRecurEl', '0:paymentmethod', L('recurType', 'Payment type'), rec ? rec.interval : 'charge', opts);
-      if (!plan) h += '<p class="efb small text-muted" role="note">' + esc(L('recurPro', 'Recurring payments (subscriptions) are part of Pro.')) + '</p>';
+      if (!plan) h += '<p class="efb small text-muted" role="note">' + esc(L('recurPro', 'Recurring payments (subscriptions) are part of Pro.')) +
+         (typeof efb_upgrade_prompt_efb === 'function' ? ' <button type="button" class="efb btn btn-link btn-sm p-0 align-baseline" data-efb-lock="setting:pay_recurring" onclick="efb_upgrade_prompt_efb({feature:\'setting:pay_recurring\', fallback:\'pro\', origin:\'field_settings\', opener:this})">' + esc((window.efb_var && efb_var.text && efb_var.text.upgSeeOptions) || 'See options') + '</button>' : '') + '</p>';
       else if (!ivs.length) h += '<p class="efb small text-muted" role="note">' + esc(L('recurNone', '%s cannot take recurring payments. Choose a gateway that supports subscriptions to offer them.').split('%s').join(g.label || row.type)) + '</p>';
       if (!rec) return h;
       var s = function (k) { return C.sanitizeKey(k, f0[k]); };

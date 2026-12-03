@@ -6356,6 +6356,7 @@ class efbFunction {
 			"pmvAmount" => $state && isset($ac->text->pmvAmount) ? $ac->text->pmvAmount : esc_html__('Not moved: the amount would change','easy-form-builder'),
 			/* translators: PAY-OUT: status of a form that is not moved because it is not ready to take payments */
 			"pmvNotReady" => $state && isset($ac->text->pmvNotReady) ? $ac->text->pmvNotReady : esc_html__('Not moved yet: fix the form','easy-form-builder'),
+			"pmvRecurPro" => $state && isset($ac->text->pmvRecurPro) ? $ac->text->pmvRecurPro : esc_html__('Waiting: subscriptions need the Pro plan','easy-form-builder'),
 			/* translators: PAY-OUT: status of a form the admin moved back to the older field */
 			"pmvBack" => $state && isset($ac->text->pmvBack) ? $ac->text->pmvBack : esc_html__('Moved back','easy-form-builder'),
 			/* translators: PAY-OUT: button that moves a form back to the older payment field */

@@ -60,6 +60,9 @@ function capabilities(pkg, settings) {
       public function addon_plan_allows_install_efb($a) { $p = ${Number(pkg)}; $n = isset($GLOBALS['tiers'][$a]) ? $GLOBALS['tiers'][$a] : 1; return $n === 0 || $p === 1 || ($p === 3 && $n === 3); } }
     function get_efbFunction() { return new F(); }
     require '${API}';
+    // PAY00: the payment framework's registry (no gateway registered), so its setting:pay_* entries are listed too.
+    if (!function_exists('do_action')) { function do_action() {} }
+    foreach (array('class-Emsfb-payment-http.php', 'class-Emsfb-payment-store.php', 'class-Emsfb-payment-money.php', 'class-Emsfb-payment-secrets.php', 'class-Emsfb-payment-gateway.php', 'class-Emsfb-payment-registry.php') as $f) require_once '${INC}/payments/' . $f;
     $caps = \\Emsfb\\Builder_Api::capabilities(array('package' => ${Number(pkg)}));
     // Every module adds its entries through the efb_capabilities filter, in the plugin's priority order:
     // F11 (20) Form_Gate, F03 (21) Field_Rules, F02 / F06 (22) Verification / Calendar_Rest, F07 (23) Uploads,

@@ -10,11 +10,16 @@
  *  D  the same amount: every priced choice through the moved form's quote equals what the older field sent the
  *     provider (Stripe minor units incl. JPY, PayPal values incl. JPY, ZarinPal rials); a currency whose amount would
  *     change (ISK at Stripe: the older field sent x100) or a fraction PayPal would round (12.5 JPY) is not moved;
- *  E  what stays: subscriptions, a Persia Pay sub-gateway other than ZarinPal, two gateway fields (final, logged);
+ *  E  what stays: Persia Pay subscriptions, a Persia Pay sub-gateway other than ZarinPal, two gateway fields (final,
+ *     logged); P2-PAY-B: Stripe and PayPal subscription forms move, keeping their interval;
  *  F  batches of 20, waiting forms looked at again, a run lock;
  *  G  rollback: byte for byte, not moved again by the next batch, "Move again" on request, no backup → refused;
  *  H  entries and receipts untouched; a moved form whose add-on is off says which add-on it needs (pay_addon_inactive);
- *  I  the contract: legacy_gateway 2.2, deprecated 4.3.2, removed in 5.0; an add-on announcing 2 is still accepted.
+ *  I  the contract: legacy_gateway 2.2, deprecated 4.3.2, removed in 5.0; an add-on announcing 2 is still accepted;
+ *  K  P2-PAY-B: a 4.3.x Stripe subscription form logged "recurring" by 4.3.2 is looked at again and moved (interval
+ *     kept); the subscription the older field started, its entry and its renewals at Stripe are not touched (no call;
+ *     its webhook is answered 200 without a call); the moved form starts native subscriptions; a gateway without them:
+ *     waiting_addon; a rollback restores the 4.3.x form byte for byte.
  *
  * Run: php tests/test-payout-migration.php
  */
@@ -159,14 +164,25 @@ $t('D a typed amount (Min 2.5) charges the same: migrated', M::migrate_form($id)
 /* ---------------------------------------------------------------- E */
 echo "\n=== E what stays on the older field\n";
 foreach (array(
-	array(mg_form('stripe', array('paymentmethod' => 'month')), 'recurring', 'month'),
-	array(mg_form('paypal', array('paymentmethod' => 'year')), 'recurring', 'year'),
+	array(mg_form('persiaPay', array('paymentmethod' => 'month')), 'recurring', 'month'),
+	array(mg_form('stripe', array('paymentmethod' => 'subscription')), 'recurring', 'subscription'),
 	array(mg_form('persiaPay', array('persiaPay' => 'payping')), 'gateway_unsupported', 'payping'),
 ) as $c) {
 	$id = $db->add_form($c[0], 'payment');
 	$raw_c = mg_raw($db, $id);
 	$e = M::migrate_form($id);
 	$t("E {$c[1]} ({$c[2]}): stays, logged with why, final (not pending)", array($e['status'], $e['reason'], mg_raw($db, $id) === $raw_c, in_array($id, M::pending(), true)), array($c[1], $c[2], true, false));
+}
+foreach (array(array('stripe', 'month', 'stripecheckout'), array('paypal', 'year', 'paypalcheckout')) as $c) {
+	$id = $db->add_form(mg_form($c[0], array('paymentmethod' => $c[1])), 'payment');
+	$raw_c = mg_raw($db, $id);
+	$e = M::migrate_form($id);
+	$t("E P2-PAY-B a {$c[0]} subscription form on a site without Pro: not moved (not_ready, pay_recurring_plan), looked at again", array($e['status'], $e['reason'], mg_raw($db, $id) === $raw_c, in_array($id, M::pending(), true)), array('not_ready', 'pay_recurring_plan', true, true));
+	$GLOBALS['opts']['emsfb_pro'] = 1;
+	$e = M::migrate_form($id);
+	$GLOBALS['opts']['emsfb_pro'] = 3;
+	$r = mg_rows($db, $id);
+	$t("E P2-PAY-B ...with Pro it moves to the add-on's native subscriptions ({$c[1]}), the interval kept", array($e['status'], $r[6]['type'], $r[0]['getway'], $r[0]['paymentmethod']), array('migrated', $c[2], $c[2], $c[1]));
 }
 $two = mg_form('stripe');
 $two[] = array('id_' => 'pf2', 'type' => 'paypal', 'name' => 'PayPal', 'step' => 1);
@@ -353,6 +369,44 @@ $t('J ...nor when no form is moved', array(M::downgrade_compare('<t/>', array('N
 @unlink($pkg . '/emsfb.php'); @rmdir($pkg);
 $readme = (string) file_get_contents(__DIR__ . '/../readme.txt');
 $t('J readme.txt tells how to go back to 4.3.1 (move the payment forms back first, where)', array((bool) preg_match('/= How do I go back to (version )?4\.3\.1\b.*?=/i', $readme), (bool) preg_match('/Payments > Moved forms.{0,40}Move every form back/', $readme)), array(true, true));
+
+/* ---------------------------------------------------------------- K */
+echo "\n=== K P2-PAY-B: a 4.3.x subscription form and the subscriptions it started\n";
+$db = mg_env();
+mg_old_keys();
+$GLOBALS['opts']['emsfb_pro'] = 1; // Pro: subscriptions (setting:pay_recurring)
+\Emsfb\Payments\Subscriptions::register();
+// The form as 4.3.x stored it (escaped quotes), and an entry of a subscription the older Stripe field started.
+$fid = $db->add_form(mg_form('stripe', array('paymentmethod' => 'month', 'formName' => 'Gym 4.3')), 'payment');
+$raw43 = mg_raw($db, $fid);
+$legacy = array(array('id_' => 'em', 'type' => 'email', 'value' => 'payer@example.test'), array('id_' => 'payment', 'type' => 'payment', 'amount' => 25, 'paymentIntent' => 'sub_EfbLegacy0001', 'paymentGateway' => 'stripe',
+	'paymentCreated' => '2026-10-01', 'paymentcurrency' => 'usd', 'paymentmethod' => 'month', 'interval' => 'month', 'nextDate' => '2026-12-01'));
+$mid = $db->add_entry($fid, $legacy, '2026-10-01 10:00:00', array('read_' => 0, 'track' => 'EFB43001'));
+$entry_before = $db->row('wp_emsfb_msg_', 'msg_id = ' . (int) $mid);
+// What 4.3.2 logged for it: recurring (final then).
+$all = M::log_all();
+$all['forms'][$fid] = array('status' => 'recurring', 'reason' => 'month', 'from' => 'stripe', 'to' => '', 'name' => 'Gym 4.3', 'at' => '2026-11-20 10:00:00', 'by' => 'cron', 'events' => array(array('2026-11-20 10:00:00', 'recurring', 'month', 'cron')));
+update_option(M::LOG, $all, false);
+$t('K a subscription form logged "recurring" by 4.3.2 is pending again (its add-on may run it now)', in_array($fid, M::pending(), true), true);
+$t('K ...a Persia Pay one stays final', M::is_final(array('status' => 'recurring', 'reason' => 'month', 'from' => 'persiaPay')), true);
+$t('K with an add-on that has no native subscriptions: waiting_addon (reason recurring), looked at again later', array_intersect_key(M::plan(mg_form('paypal', array('paymentmethod' => 'month')), array('paypal' => 'zarinpalgate')), array('status' => 1, 'reason' => 1)), array('status' => 'waiting_addon', 'reason' => 'recurring'));
+$r = M::run_batch();
+$rows = mg_rows($db, $fid);
+$t('K the batch moves it: stripecheckout, paymentmethod month kept, logged recurring → migrated', array($r['done'][$fid] ?? null, $rows[6]['type'], $rows[0]['paymentmethod'], array_map(function ($ev) { return $ev[1]; }, M::log_get($fid)['events'])), array('migrated', 'stripecheckout', 'month', array('recurring', 'migrated')));
+$t('K the older subscription: its entry untouched, nothing asked of Stripe about it (no cancel, no read)', array($db->row('wp_emsfb_msg_', 'msg_id = ' . (int) $mid) === $entry_before, Efb_Test_Payout_Fake::count('stripe', 'DELETE', '/v1/subscriptions'), Efb_Test_Payout_Fake::count('stripe', 'GET', 'sub_EfbLegacy0001')), array(true, 0, 0));
+$GLOBALS['efb_transients'] = array();
+$wr = new WP_REST_Request('POST'); $wr->set_param('gateway', 'stripecheckout');
+$wr->set_body(json_encode(array('id' => 'evt_EfbLegacyRenew1', 'object' => 'event', 'type' => 'invoice.paid', 'livemode' => false, 'data' => array('object' => array('id' => 'in_EfbLegacy00001', 'subscription' => 'sub_EfbLegacy0001')))));
+$t('K its renewal at Stripe (invoice.paid of the older subscription): 200, no call, no row (it keeps renewing at Stripe as before)', array(\Emsfb\Payments\Service::handle_webhook($wr)->get_status(), Efb_Test_Payout_Fake::count('stripe', 'GET', 'sub_EfbLegacy0001'), count(\Emsfb\Payments\Store::search(array())['rows'] ?? array())), array(200, 0, 0));
+$q = \Emsfb\Payments\Pricing::quote($rows, array(array('id_' => 'rad', 'id_ob' => 'o1', 'type' => 'payRadio', 'value' => 'Adult')), array('gateway' => 'stripecheckout', 'field_id' => 'pf', 'supports' => Registry::get('stripecheckout')->supports()));
+$t('K the moved form quotes a subscription of 25.00 every month (what the older field charged each month)', array($q['ok'], $q['total_minor'], $q['recurring']['interval'] ?? null, $q['recurring']['renewal_minor'] ?? null), array(true, 2500, 'month', 2500));
+// The older subscriptions stay with the older handler (no import: they carry no payment uid and were never tied to an
+// entry by id): the add-ons' older payments screens list them from emsfb_pay_ (shown while that table holds rows of the
+// gateway), cancel them with the keys the add-on keeps (the move copies keys, never removes them), PayPal reads them live.
+$ss = (string) @file_get_contents($addons . '/stripe/class-Emsfb-stripe-payment.php');
+$ps = (string) @file_get_contents($addons . '/paypal/class-Emsfb-paypal-payment.php');
+$t('K the older screens still cancel and show the older subscriptions (Stripe: cancel; PayPal: cancel, suspend, reactivate, detail)', array(strpos($ss, "'wp_ajax_efb_stripe_cancel_subscription'") !== false, strpos($ss, 'Subscription::retrieve( $row->subscription_id )') !== false, strpos($ps, "'wp_ajax_efb_paypal_cancel_subscription'") !== false, strpos($ps, "'wp_ajax_efb_paypal_get_subscription_detail'") !== false), array(true, true, true, true));
+$t('K a rollback restores the 4.3.x form byte for byte', array(M::rollback($fid)['ok'], mg_raw($db, $fid) === $raw43), array(true, true));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

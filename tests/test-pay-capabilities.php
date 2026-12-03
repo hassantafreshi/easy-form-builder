@@ -30,6 +30,10 @@ $t('P2-PAY-A: pay_coupons / pay_multi_gateway Pro, pay_tax_fees / pay_receipts /
 $t('P2-PAY-A: form keys (pay_coupon, pay_tax_rate, pay_fee_fixed, pay_receipt_msg) and the CSV on the site', array($f['setting:pay_coupons']['form_keys'], in_array('pay_tax_rate', $f['setting:pay_tax_fees']['form_keys'], true), in_array('pay_fee_fixed', $f['setting:pay_tax_fees']['form_keys'], true), in_array('pay_receipt_msg', $f['setting:pay_receipts']['form_keys'], true), $f['setting:pay_csv']['scope']), array(array('pay_coupon'), true, true, true, 'site'));
 $fnp = file_get_contents(__DIR__ . '/../includes/functions.php');
 $t('P2-PAY-A: the five label keys have phrases', count(array_filter(array('upgFtrPayCoupons', 'upgFtrPayMulti', 'upgFtrPayTaxFees', 'upgFtrPayReceipts', 'upgFtrPayCsv'), function ($k) use ($fnp, $f) { return strpos($fnp, '"' . $k . '" =>') !== false; })), 5);
+// P2-PAY-B: recurring payments are Pro; the builder's Pro note opens the upgrade dialog (F18) for that key.
+$t('P2-PAY-B: setting:pay_recurring Pro, its form keys and phrase', array($f['setting:pay_recurring']['package'], in_array('paymentmethod=month', $f['setting:pay_recurring']['form_keys'], true), in_array('pay_trial_days', $f['setting:pay_recurring']['form_keys'], true), strpos($fnp, '"upgFtrPayRecurring" =>') !== false), array('pro', true, true, true));
+$pfj = file_get_contents(__DIR__ . '/../includes/admin/assets/js/payment-field-efb.js');
+$t('P2-PAY-B: the builder opens efb_upgrade_prompt_efb for setting:pay_recurring', strpos($pfj, "efb_upgrade_prompt_efb({feature:\\'setting:pay_recurring\\'") !== false, true);
 $g = $cap['payment_gateways']['efbmock'];
 $t('payment_gateways.efbmock: configured, mode, methods, supports', array($g['configured'], $g['mode'], count($g['methods']), $g['supports']['webhook_auth']), array(array('test' => true, 'live' => true), 'test', 2, 'signature'));
 $t('payment_keys.efbmock = true; stripe/paypal still reported', array($cap['payment_keys']['efbmock'], array_key_exists('stripe', $cap['payment_keys'])), array(true, true));

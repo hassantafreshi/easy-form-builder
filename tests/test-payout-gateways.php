@@ -123,7 +123,8 @@ foreach ($G as $slug => $c) {
 	/* 1 */
 	$t("$slug 1 registered by its add-on", $g ? array($g->slug(), $g->addon_key()) : null, array($slug, array('stripecheckout' => 'AdnSPF', 'paypalcheckout' => 'AdnPAP', 'zarinpalgate' => 'AdnPPF')[$slug]));
 	$sup = $g->supports();
-	$t("$slug 1 redirect flow, one-time only, refunds " . ($slug === 'zarinpalgate' ? 'not here' : 'full and partial'), array($sup['flows'], $sup['recurring'], $sup['refund'], $sup['partial_refund']), array(array('redirect'), false, $slug !== 'zarinpalgate', $slug !== 'zarinpalgate'));
+	// P2-PAY-B: Stripe and PayPal run subscriptions natively; ZarinPal has no recurring payments.
+	$t("$slug 1 redirect flow, " . ($slug === 'zarinpalgate' ? 'one-time only' : 'native subscriptions') . ', refunds ' . ($slug === 'zarinpalgate' ? 'not here' : 'full and partial'), array($sup['flows'], $sup['recurring'], $sup['refund'], $sup['partial_refund']), array(array('redirect'), $slug === 'zarinpalgate' ? false : 'native', $slug !== 'zarinpalgate', $slug !== 'zarinpalgate'));
 	$t("$slug 1 its own API hosts only", count(array_filter($g->api_hosts(), function ($h) { return !preg_match('/(stripe\.com|paypal\.com|zarinpal\.com)$/', $h); })), 0);
 	$t("$slug 1 Test connection without keys: refused (no_key)", $g->test_connection(Settings::load($slug), 'test')->error, 'no_key');
 	$s = Settings::load($slug);

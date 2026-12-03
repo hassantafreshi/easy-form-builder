@@ -4,7 +4,9 @@
  * (stripecheckout, paypalcheckout, zarinpalgate; filters efb_legacy_gateway_target / _seed / _same_amount). Per form,
  * once: only the gateway field's type and row 0 change, and only when the add-on, the keys, a one-time charge, ZarinPal,
  * the same amount and readiness allow it (else waiting_addon, waiting_keys, recurring, gateway_unsupported,
- * amount_differs, not_ready). A byte-for-byte backup (emsfb_pay_legacy_bak_<id>) before each move; a log per form
+ * amount_differs, not_ready). P2-PAY-B: a Stripe or PayPal subscription form (row 0 paymentmethod day | week | month |
+ * year) moves too, keeping its interval, once its add-on runs subscriptions natively (else waiting_addon, reason
+ * recurring); Persia Pay has no subscriptions (recurring, final). Subscriptions the older field started are not touched. A byte-for-byte backup (emsfb_pay_legacy_bak_<id>) before each move; a log per form
  * (emsfb_pay_legacy_migration). Rollback (QA3-003) undoes only the move; rollback_all() and the upgrader warning
  * (QA4-003) before going back to an older version. Batches of 20 (cron efb_pay_legacy_migrate, a 2-minute lock;
  * efb_legacy_migration_auto holds it). REST (manage_options): payments/legacy-migration, /run, /rollback,
@@ -86,9 +88,10 @@ class Legacy_Migration {
 
 	/**
 	 * What moving a form would do: array( ok, status, reason, rows (moved), from, to, field_id ). Nothing is written.
-	 * $targets: legacy type => slug (default: targets()).
+	 * $targets: legacy type => slug (default: targets()). $undo: the rows a past move wrote (rollback), whatever the
+	 * add-on can do now.
 	 */
-	public static function plan( array $rows, $targets = null ) {
+	public static function plan( array $rows, $targets = null, $undo = false ) {
 		$targets = $targets === null ? self::targets() : $targets;
 		$fields = self::legacy_fields( $rows );
 		$out = array( 'ok' => false, 'status' => '', 'reason' => '', 'rows' => null, 'from' => '', 'to' => '', 'field_id' => '' );
@@ -100,8 +103,13 @@ class Legacy_Migration {
 		$out['field_id'] = isset( $rows[ $i ]['id_'] ) && is_scalar( $rows[ $i ]['id_'] ) ? (string) $rows[ $i ]['id_'] : '';
 		$r0 = isset( $rows[0] ) && is_array( $rows[0] ) ? $rows[0] : array();
 		$pm = isset( $r0['paymentmethod'] ) && is_scalar( $r0['paymentmethod'] ) ? (string) $r0['paymentmethod'] : 'charge';
-		if ( $pm !== '' && $pm !== 'charge' ) return array( 'status' => 'recurring', 'reason' => $pm ) + $out;
 		$persia = in_array( $type, array( 'persiaPay', 'persiapay', 'zarinPal' ), true );
+		$recurring = $pm !== '' && $pm !== 'charge';
+		if ( $recurring ) {
+			// P2-PAY-B: the same interval on the add-on's native subscriptions (each period the same amount).
+			$why = $persia || ! in_array( $pm, array( 'day', 'week', 'month', 'year' ), true ) ? 'recurring' : ( $undo ? '' : self::recurring_wait( $targets, $type, $pm ) );
+			if ( $why !== '' ) return array( 'status' => $why, 'reason' => $why === 'recurring' ? $pm : 'recurring' ) + $out;
+		}
 		if ( $persia && isset( $r0['persiaPay'] ) && is_scalar( $r0['persiaPay'] ) && ! in_array( (string) $r0['persiaPay'], array( '', 'zarinPal', 'zarinpal' ), true ) ) {
 			return array( 'status' => 'gateway_unsupported', 'reason' => (string) $r0['persiaPay'] ) + $out;
 		}
@@ -112,7 +120,7 @@ class Legacy_Migration {
 		$new[ $i ]['type'] = $slug;
 		if ( isset( $new[ $i ]['elementId'] ) ) $new[ $i ]['elementId'] = $slug;
 		$new[0]['getway'] = $slug;
-		$new[0]['paymentmethod'] = 'charge';
+		$new[0]['paymentmethod'] = $recurring ? $pm : 'charge';
 		if ( $persia ) {
 			// ZarinPal charges rials: the older field sent the prices as rials whatever row 0 said.
 			$new[0]['currency'] = 'irr';
@@ -123,6 +131,25 @@ class Legacy_Migration {
 		$out['ok'] = true;
 		$out['status'] = 'ready';
 		return $out;
+	}
+
+	/**
+	 * P2-PAY-B: '' when the add-on of $type runs $interval natively; 'waiting_addon' while it is missing or older (looked
+	 * at again later).
+	 */
+	private static function recurring_wait( array $targets, $type, $interval ) {
+		$g = isset( $targets[ $type ] ) ? Registry::get( $targets[ $type ] ) : null;
+		$o = $g && class_exists( __NAMESPACE__ . '\\Subscriptions' ) ? Subscriptions::options( $g ) : null;
+		return $o && in_array( $interval, $o['intervals'], true ) ? '' : 'waiting_addon';
+	}
+
+	/**
+	 * Final for the automatic run (FINAL). P2-PAY-B: a Stripe or PayPal subscription form an older version logged as
+	 * "recurring" is looked at again, since its add-on may now run it.
+	 */
+	public static function is_final( $e ) {
+		if ( ! is_array( $e ) || ! isset( $e['status'] ) || ! in_array( $e['status'], self::FINAL, true ) ) return false;
+		return ! ( $e['status'] === 'recurring' && in_array( $e['from'] ?? '', array( 'stripe', 'paypal' ), true ) && in_array( $e['reason'] ?? '', array( 'day', 'week', 'month', 'year' ), true ) );
 	}
 
 	/**
@@ -174,7 +201,7 @@ class Legacy_Migration {
 		$form_id = (int) $form_id;
 		$log = self::log_get( $form_id );
 		if ( $log && $log['status'] === 'migrated' ) return $log;
-		if ( ! $force && $log && in_array( $log['status'], self::FINAL, true ) ) return $log;
+		if ( ! $force && self::is_final( $log ) ) return $log;
 		$f = self::read_form( $form_id );
 		if ( ! $f ) return self::log_set( $form_id, array( 'status' => 'no_form' ), $by );
 		if ( ! is_array( $f['rows'] ) ) return self::log_set( $form_id, array( 'status' => 'unreadable' ), $by );
@@ -232,7 +259,7 @@ class Legacy_Migration {
 		$orig = self::read_rows( $bak['raw'] );
 		$fields = is_array( $orig ) ? self::legacy_fields( $orig ) : array();
 		$to = isset( $log['to'] ) ? (string) $log['to'] : '';
-		$plan = $fields && $to !== '' ? self::plan( $orig, array( reset( $fields ) => $to ) ) : null;
+		$plan = $fields && $to !== '' ? self::plan( $orig, array( reset( $fields ) => $to ), true ) : null;
 		$now = $f['rows'];
 		if ( ! $plan || ! $plan['ok'] || ! is_array( $now ) ) return $bad;
 		if ( $now == $plan['rows'] ) return array( 'ok' => true, 'raw' => $bak['raw'], 'type' => $type, 'kept_edits' => false ); // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- same rows whatever the key order
@@ -342,7 +369,7 @@ class Legacy_Migration {
 		$out = array();
 		foreach ( self::candidates() as $id ) {
 			$e = isset( $log['forms'][ $id ] ) ? $log['forms'][ $id ] : null;
-			if ( $e && in_array( $e['status'], self::FINAL, true ) ) continue;
+			if ( self::is_final( $e ) ) continue;
 			$out[] = $id;
 		}
 		return $out;

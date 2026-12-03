@@ -12,6 +12,10 @@
  *   DELETE /v2/payments/{id}            canceled while open
  *   GET    /v2/methods                  methods-eur, minus methods whose limits do not fit amount[value]
  *   401 (error-401) for a key that is not test_/live_ + 20 alphanumerics, or contains "REVOKED"
+ *   P2-PAY-B: POST /v2/customers; a payment with sequenceType first (customerId; 0.00 only then, on creditcard or
+ *   paypal) gets a mandateId once paid; POST|GET|DELETE /v2/customers/{id}/subscriptions[/{id}] (a valid mandate
+ *   needed, description unique per customer), GET …/subscriptions/{id}/payments (newest first); renew() adds a
+ *   renewal payment (sequenceType recurring) as Mollie charges it
  * The mode of a payment is the mode of the key that created it, like at Mollie.
  *
  * State: the option efb_test_mollie_fake. Used by the PHP tests (tests/test-addon-mollie-*.php) and
@@ -37,7 +41,7 @@ class Efb_Test_Mollie_Fake {
 	public static function state() {
 		$s = get_option( self::OPTION, array() );
 		$s = is_array( $s ) ? $s : array();
-		return $s + array( 'payments' => array(), 'idem' => array(), 'down' => 0, 'inflight' => array(), 'checkout_base' => '', 'log' => array(), 'disabled' => array() );
+		return $s + array( 'payments' => array(), 'idem' => array(), 'down' => 0, 'inflight' => array(), 'checkout_base' => '', 'log' => array(), 'disabled' => array(), 'customers' => array(), 'subs' => array() );
 	}
 
 	public static function save( array $s ) {
@@ -67,6 +71,51 @@ class Efb_Test_Mollie_Fake {
 	public static function payment( $id ) {
 		$s = self::state();
 		return isset( $s['payments'][ $id ] ) ? $s['payments'][ $id ] : null;
+	}
+
+	/** P2-PAY-B: Mollie charges a subscription (a payment of sequenceType recurring, paid or failed). @return string its id */
+	public static function renew( $sid, $status = 'paid' ) {
+		$s = self::state();
+		if ( ! isset( $s['subs'][ $sid ] ) || $s['subs'][ $sid ]['status'] !== 'active' ) return '';
+		$sub = $s['subs'][ $sid ];
+		$id = 'tr_' . substr( md5( $sid . '|' . count( $s['payments'] ) . '|' . microtime( true ) ), 0, 10 );
+		$s['payments'][ $id ] = array( 'id' => $id, 'mode' => $sub['mode'], 'amount' => $sub['amount'], 'description' => $sub['description'], 'redirectUrl' => '', 'cancelUrl' => '', 'metadata' => $sub['metadata'],
+			'status' => $status === 'paid' ? 'paid' : 'failed', 'method' => 'creditcard', 'createdAt' => gmdate( 'c' ), 'paidAt' => $status === 'paid' ? gmdate( 'c' ) : null, 'checkout' => '', 'request' => array(),
+			'customerId' => $sub['customerId'], 'subscriptionId' => $sid, 'sequenceType' => 'recurring', 'mandateId' => $sub['mandateId'] );
+		if ( $status !== 'paid' ) $s['payments'][ $id ]['details'] = array( 'failureReason' => 'insufficient_funds' );
+		if ( isset( $sub['webhookUrl'] ) ) $s['payments'][ $id ]['webhookUrl'] = $sub['webhookUrl'];
+		if ( $status === 'paid' ) {
+			$step = array( '1 day' => '+1 day', '1 week' => '+1 week', '1 month' => '+1 month', '12 months' => '+12 months' );
+			$sub['nextPaymentDate'] = gmdate( 'Y-m-d', strtotime( $step[ $sub['interval'] ] ?? '+1 month', strtotime( $sub['nextPaymentDate'] . ' 00:00:00 UTC' ) ) );
+			if ( isset( $sub['timesRemaining'] ) ) {
+				$sub['timesRemaining']--;
+				if ( $sub['timesRemaining'] <= 0 ) { $sub['status'] = 'completed'; unset( $sub['nextPaymentDate'] ); }
+			}
+		}
+		$s['subs'][ $sid ] = $sub;
+		self::save( $s );
+		return $id;
+	}
+
+	public static function sub( $sid ) {
+		$s = self::state();
+		return isset( $s['subs'][ $sid ] ) ? $s['subs'][ $sid ] : null;
+	}
+
+	public static function set_sub( $sid, array $fields ) {
+		$s = self::state();
+		if ( ! isset( $s['subs'][ $sid ] ) ) return false;
+		$s['subs'][ $sid ] = array_merge( $s['subs'][ $sid ], $fields );
+		self::save( $s );
+		return true;
+	}
+
+	private static function sub_body( array $sub ) {
+		$b = array( 'resource' => 'subscription', 'id' => $sub['id'], 'mode' => $sub['mode'], 'createdAt' => $sub['createdAt'], 'status' => $sub['status'], 'amount' => $sub['amount'], 'interval' => $sub['interval'],
+			'startDate' => $sub['startDate'], 'description' => $sub['description'], 'method' => null, 'mandateId' => $sub['mandateId'], 'metadata' => $sub['metadata'], 'customerId' => $sub['customerId'],
+			'_links' => array( 'self' => array( 'href' => 'https://api.mollie.com/v2/customers/' . $sub['customerId'] . '/subscriptions/' . $sub['id'], 'type' => 'application/hal+json' ) ) );
+		foreach ( array( 'times', 'timesRemaining', 'nextPaymentDate', 'canceledAt', 'webhookUrl' ) as $k ) if ( isset( $sub[ $k ] ) ) $b[ $k ] = $sub[ $k ];
+		return $b;
 	}
 
 	public static function last_id() {
@@ -99,7 +148,7 @@ class Efb_Test_Mollie_Fake {
 		$name = 'get-' . $p['status'];
 		$file = __DIR__ . '/fixtures/payments/mollie/' . $name . '.json';
 		$b = is_readable( $file ) ? self::fixture( $name )['body'] : self::fixture( 'get-open' )['body'];
-		foreach ( array( 'id', 'mode', 'amount', 'description', 'redirectUrl', 'webhookUrl', 'metadata', 'status', 'createdAt', 'expiresAt', 'details' ) as $k ) {
+		foreach ( array( 'id', 'mode', 'amount', 'description', 'redirectUrl', 'webhookUrl', 'metadata', 'status', 'createdAt', 'expiresAt', 'details', 'customerId', 'sequenceType', 'subscriptionId', 'mandateId' ) as $k ) {
 			if ( array_key_exists( $k, $p ) ) $b[ $k ] = $p[ $k ];
 		}
 		if ( ! array_key_exists( 'webhookUrl', $p ) ) unset( $b['webhookUrl'] );
@@ -115,6 +164,8 @@ class Efb_Test_Mollie_Fake {
 			if ( ! empty( $p['chargedback'] ) ) $b['amountChargedBack'] = array( 'value' => self::dec( (int) $p['chargedback'], $cur ), 'currency' => $cur );
 			else unset( $b['amountChargedBack'] );
 		}
+		// P2-PAY-B: a paid first payment gives the customer a mandate.
+		if ( ( $p['sequenceType'] ?? '' ) === 'first' && $p['status'] === 'paid' && empty( $p['mandateId'] ) ) $b['mandateId'] = 'mdt_' . substr( md5( $p['id'] ), 0, 10 );
 		$b['isCancelable'] = $p['status'] === 'open';
 		$b['_links']['self']['href'] = 'https://api.mollie.com/v2/payments/' . $p['id'];
 		$b['_links']['dashboard']['href'] = 'https://www.mollie.com/dashboard/org_12345678/payments/' . $p['id'];
@@ -170,6 +221,60 @@ class Efb_Test_Mollie_Fake {
 			return self::answer( 200, $b );
 		}
 
+		if ( $method === 'POST' && $path === '/v2/customers' ) {
+			$idem = isset( $h['Idempotency-Key'] ) ? (string) $h['Idempotency-Key'] : '';
+			if ( $idem !== '' && isset( $s['idem'][ $idem ] ) ) return self::answer( 201, $s['customers'][ $s['idem'][ $idem ][1] ] );
+			$cid = 'cst_' . substr( md5( microtime( true ) . '|' . count( $s['customers'] ) ), 0, 10 );
+			$s['customers'][ $cid ] = array( 'resource' => 'customer', 'id' => $cid, 'mode' => $mode, 'name' => $body['name'] ?? null, 'email' => $body['email'] ?? null, 'metadata' => $body['metadata'] ?? null, 'createdAt' => gmdate( 'c' ) );
+			if ( $idem !== '' ) $s['idem'][ $idem ] = array( 'customer', $cid );
+			self::save( $s );
+			return self::answer( 201, $s['customers'][ $cid ] );
+		}
+		if ( preg_match( '#^/v2/customers/(cst_[A-Za-z0-9]+)/subscriptions(?:/(sub_[A-Za-z0-9]+)(/payments)?)?$#', $path, $m ) ) {
+			$cid = $m[1];
+			if ( ! isset( $s['customers'][ $cid ] ) || $s['customers'][ $cid ]['mode'] !== $mode ) return self::err( 'error-404', 'No customer exists with token ' . $cid . '.' );
+			if ( $method === 'POST' && empty( $m[2] ) ) {
+				$idem = isset( $h['Idempotency-Key'] ) ? (string) $h['Idempotency-Key'] : '';
+				if ( $idem !== '' && isset( $s['idem'][ $idem ] ) ) return self::answer( 201, self::sub_body( $s['subs'][ $s['idem'][ $idem ][1] ] ) );
+				$mandate = '';
+				foreach ( $s['payments'] as $p ) if ( ( $p['customerId'] ?? '' ) === $cid && ( $p['sequenceType'] ?? '' ) === 'first' && $p['status'] === 'paid' ) $mandate = 'mdt_' . substr( md5( $p['id'] ), 0, 10 );
+				$u = function ( $detail, $field ) { return self::answer( 422, array( 'status' => 422, 'title' => 'Unprocessable Entity', 'detail' => $detail, 'field' => $field ) ); };
+				if ( $mandate === '' ) return $u( 'The customer has no valid mandate', 'mandateId' );
+				if ( ! is_array( $body ) || ! is_string( $body['amount']['value'] ?? null ) || ! preg_match( in_array( $body['amount']['currency'] ?? '', array( 'JPY', 'ISK' ), true ) ? '/^\d+$/' : '/^\d+\.\d{2}$/', $body['amount']['value'] ) || (float) $body['amount']['value'] <= 0 ) return $u( 'The amount is invalid', 'amount' );
+				if ( ! preg_match( '/^\d+ (day|days|week|weeks|month|months)$/', (string) ( $body['interval'] ?? '' ) ) ) return $u( 'The interval is invalid', 'interval' );
+				if ( isset( $body['startDate'] ) && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $body['startDate'] ) ) return $u( 'The start date is invalid', 'startDate' );
+				if ( isset( $body['times'] ) && ( ! is_int( $body['times'] ) || $body['times'] < 1 ) ) return $u( 'The times is invalid', 'times' );
+				foreach ( $s['subs'] as $x ) if ( $x['customerId'] === $cid && $x['description'] === ( $body['description'] ?? '' ) && $x['status'] !== 'canceled' ) return $u( 'The description is not unique for this customer', 'description' );
+				if ( trim( (string) ( $body['description'] ?? '' ) ) === '' ) return $u( 'The description is required', 'description' );
+				$sid = 'sub_' . substr( md5( microtime( true ) . '|' . count( $s['subs'] ) ), 0, 10 );
+				$start = isset( $body['startDate'] ) ? $body['startDate'] : gmdate( 'Y-m-d' );
+				$sub = array( 'id' => $sid, 'mode' => $mode, 'customerId' => $cid, 'createdAt' => gmdate( 'c' ), 'status' => 'active', 'amount' => $body['amount'], 'interval' => $body['interval'], 'startDate' => $start, 'nextPaymentDate' => $start,
+					'description' => $body['description'], 'mandateId' => isset( $body['mandateId'] ) ? $body['mandateId'] : $mandate, 'metadata' => $body['metadata'] ?? null );
+				if ( isset( $body['times'] ) ) { $sub['times'] = $body['times']; $sub['timesRemaining'] = $body['times']; }
+				if ( isset( $body['webhookUrl'] ) ) $sub['webhookUrl'] = $body['webhookUrl'];
+				$s['subs'][ $sid ] = $sub;
+				if ( $idem !== '' ) $s['idem'][ $idem ] = array( 'subscription', $sid );
+				self::save( $s );
+				return self::answer( 201, self::sub_body( $sub ) );
+			}
+			$sid = isset( $m[2] ) ? $m[2] : '';
+			if ( $sid === '' || ! isset( $s['subs'][ $sid ] ) || $s['subs'][ $sid ]['customerId'] !== $cid ) return self::err( 'error-404', 'No subscription exists with token ' . $sid . '.' );
+			if ( $method === 'GET' && empty( $m[3] ) ) return self::answer( 200, self::sub_body( $s['subs'][ $sid ] ) );
+			if ( $method === 'GET' ) {
+				$out = array();
+				foreach ( array_reverse( $s['payments'] ) as $p ) if ( ( $p['subscriptionId'] ?? '' ) === $sid ) $out[] = self::body( $p );
+				return self::answer( 200, array( 'count' => count( $out ), '_embedded' => array( 'payments' => $out ), '_links' => array( 'next' => null ) ) );
+			}
+			if ( $method === 'DELETE' ) {
+				if ( in_array( $s['subs'][ $sid ]['status'], array( 'canceled', 'completed' ), true ) ) return self::answer( 422, array( 'status' => 422, 'title' => 'Unprocessable Entity', 'detail' => 'The subscription has been canceled' ) );
+				$s['subs'][ $sid ]['status'] = 'canceled';
+				$s['subs'][ $sid ]['canceledAt'] = gmdate( 'c' );
+				unset( $s['subs'][ $sid ]['nextPaymentDate'] );
+				self::save( $s );
+				return self::answer( 200, self::sub_body( $s['subs'][ $sid ] ) );
+			}
+		}
+
 		if ( $method === 'POST' && $path === '/v2/payments' ) {
 			// A test can make the next create fail with a given answer (e.g. 422 about the method).
 			if ( ! empty( $s['next_create_error'] ) ) {
@@ -188,6 +293,10 @@ class Efb_Test_Mollie_Fake {
 				return self::answer( 201, $b );
 			}
 			if ( ! is_array( $body ) || empty( $body['amount']['value'] ) || empty( $body['description'] ) ) return self::err( 'error-422' );
+			// P2-PAY-B: a first payment needs the customer (same mode); 0.00 only for a first payment on creditcard / paypal.
+			$seq = isset( $body['sequenceType'] ) ? (string) $body['sequenceType'] : 'oneoff';
+			if ( $seq === 'first' && ( ! isset( $s['customers'][ $body['customerId'] ?? '' ] ) || $s['customers'][ $body['customerId'] ]['mode'] !== $mode ) ) return self::answer( 422, array( 'status' => 422, 'title' => 'Unprocessable Entity', 'detail' => 'The customer id is invalid', 'field' => 'customerId' ) );
+			if ( (float) $body['amount']['value'] <= 0 && ( $seq !== 'first' || array_diff( (array) ( $body['method'] ?? array( 'x' ) ), array( 'creditcard', 'paypal' ) ) ) ) return self::answer( 422, array( 'status' => 422, 'title' => 'Unprocessable Entity', 'detail' => 'The amount is lower than the minimum', 'field' => 'amount' ) );
 			// P2-PAY-A: lines as Mollie's Create payment reference describes them (each totalAmount = unitPrice × quantity,
 			// a discount line negative, every line in the payment's currency, the lines adding up to amount).
 			if ( isset( $body['lines'] ) ) {
@@ -223,6 +332,7 @@ class Efb_Test_Mollie_Fake {
 				'request'     => $body,
 			);
 			if ( isset( $body['webhookUrl'] ) ) $p['webhookUrl'] = $body['webhookUrl'];
+			if ( $seq === 'first' ) { $p['sequenceType'] = 'first'; $p['customerId'] = $body['customerId']; }
 			$s['payments'][ $id ] = $p;
 			if ( $idem !== '' ) $s['idem'][ $idem ] = array( $hash, $id );
 			self::save( $s );

@@ -1344,6 +1344,8 @@ function efb_pay_moves_row_efb(f) {
     amount_differs: ['plan', T('pmvAmount', 'Not moved: the amount would change')],
     not_ready: ['keys', T('pmvNotReady', 'Not moved yet: fix the form')],
   }[f.status] || ['keys', T('pmvPending', 'Waiting to be moved')];
+  // P2-PAY-B: a subscription form waits for Pro (pay_recurring_plan), not for a fix of the form.
+  if (f.status === 'not_ready' && f.reason === 'pay_recurring_plan') st[1] = T('pmvRecurPro', 'Waiting: subscriptions need the Pro plan');
   const id = 'pmv_' + Number(f.form_id);
   const name = (f.name || '') + ' (#' + Number(f.form_id) + ')';
   let btn = '';
