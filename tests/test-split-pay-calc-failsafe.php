@@ -110,7 +110,8 @@ $t('contract calc is active', efb_addon_contract_active('calc'), true);
 $q = Pricing::quote($form, $rows('3', 'r2', array(array('id_' => 'fee', 'type' => 'calc', 'value' => '0.01', 'price' => '0.01'))));
 $t('payments/create: 20.00 + 65.5 × 3 = 216.50 from the server; the forged calc price is ignored', array($q['ok'], $q['total_minor']), array(true, 21650));
 $res = $legacy($rows('3', 'r2', array(array('id_' => 'fee', 'name' => 'Stay', 'type' => 'calc', 'value' => '196.50', 'price' => '196.50'))));
-$t('older routes: the server\'s calc amount is charged (196.50; this route prices the room from the row it is sent with)', array($res[0], round((float) $res[1], 2)), array('ok', 196.5));
+// PAY-2 (BUGS-FOUND row 141): the room row carries no price; it was skipped (196.50 charged), now it is priced from the form.
+$t('older routes: the server\'s calc amount and the room from the form are charged (20.00 + 196.50 = 216.50, as payments/create)', array($res[0], round((float) $res[1], 2)), array('ok', 216.5));
 $res = $legacy($rows('3', 'r2', array(array('id_' => 'fee', 'name' => 'Stay', 'type' => 'calc', 'value' => '1', 'price' => '1'))));
 $t('older routes: a lowered calc price is refused', $res[0], 'refused');
 $ready = \Emsfb\Split::payment_readiness(array('has_payment' => true, 'ready' => true, 'issues' => array()), $form, 7);

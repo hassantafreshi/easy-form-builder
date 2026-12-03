@@ -9370,6 +9370,8 @@ public function check_nonce_permission_efb($request) {
 									if (isset($item['type'])  && $fr['type'] == "option" && isset($fr['value']) && isset($item['value']) && $this->same_option_text_efb($fr['value'], $item['value']) &&  $fr['parent'] == $item['id_']) {
 										$is_valid = 1;
 										$item['value'] = $fr['value'];
+										// PAY-2: the stored price.
+										if ($f['type'] === 'paySelect' && isset($fr['price'])) $item['price'] = $fr['price'];
 										$validated_item = $item;
 										$still_processing = false;
 										if ($form_condition == 'booking') {

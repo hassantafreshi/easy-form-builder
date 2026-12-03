@@ -109,6 +109,13 @@ $fish = array('id_' => 'meal', 'id_ob' => 'm1', 'type' => 'payRadio', 'name' => 
 $r = pz_pay(pz_form(), array($fish));
 pz('an option priced 70,000 in the form is billed 70,000 whatever the browser says', pz_amount() == 70000 && is_array($r) && $r['success'] === true, array(pz_amount(), $r));
 
+// PAY-2 (BUGS-FOUND row 141): a priced choice whose request leaves out `price` was skipped (not billed).
+$fish_np = $fish; unset($fish_np['price']);
+$r = pz_pay(pz_form(), array($fish_np));
+pz('PAY-2: an option row without price is still billed 70,000 from the form, and the owner is warned', pz_amount() == 70000 && count($GLOBALS['mails']) === 1, array(pz_amount(), $GLOBALS['mails'], $r));
+$r = pz_pay(pz_form(), array(array('id_' => 'meal', 'id_ob' => 'zz', 'type' => 'payRadio', 'name' => 'Meal', 'value' => 'Caviar')));
+pz('PAY-2: an option that is not on the form, without price: refused, no bill', pz_amount() === null && is_array($r) && $r['success'] === false, array(pz_amount(), $r));
+
 // A price field the visitor types (no rule): bounded by the field's min/max, like core.
 $tip_field = array('id_' => 'tip', 'type' => 'prcfld', 'name' => 'Tip', 'step' => 1, 'amount' => 4, 'milen' => '10000', 'mlen' => '100000');
 $tip = function ($v) { return array('id_' => 'tip', 'id_ob' => 'tip_', 'type' => 'prcfld', 'name' => 'Tip', 'value' => $v, 'price' => $v); };
