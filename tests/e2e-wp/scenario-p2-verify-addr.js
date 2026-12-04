@@ -134,8 +134,7 @@ module.exports = function (S) {
       const ctx = await context(opts || {}, label);
       const p = await ctx.newPage();
       await p.goto(CFG.base + '/wp-login.php?redirect_to=' + encodeURIComponent(to), { waitUntil: 'domcontentloaded' });
-      await p.fill('#user_login', U.login);
-      await p.fill('#user_pass', U.password);
+      await require('./lib.js').fillLogin(p, U.login, U.password);
       await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click('#wp-submit')]);
       await p.waitForFunction(() => window.EFBVerify, null, { timeout: 20000 });
       return p;
@@ -153,7 +152,11 @@ module.exports = function (S) {
       const g = await member({}, 'f02ex-user', url);
       const probes = [];
       g.on('request', (r) => { if (/verify\/send|verify%2Fsend/.test(r.url())) { try { probes.push(JSON.parse(r.postData() || '{}')); } catch (e) { probes.push({}); } } });
-      await g.waitForFunction((i) => !!(document.getElementById(i + '_') && document.getElementById(i + '_').closest('.iti')), F.ids.mob, { timeout: 20000 });
+      await g.waitForFunction((i) => !!(document.getElementById(i + '_') && document.getElementById(i + '_').closest('.iti')), F.ids.mob, { timeout: 20000 }).catch(async (e) => {
+        // P2 final: seen twice in the full suite only (never alone); say what the page had, to tell the cause.
+        const d = await g.evaluate((i) => { const el = document.getElementById(i + '_'); return { url: location.href, ready: document.readyState, iti: typeof window.intlTelInput, field: el ? el.className : null, scripts: Array.from(document.scripts).filter((x) => /intlTel|pro_els|core-efb/.test(x.src)).map((x) => x.src.replace(/^.*\/wp-content\//, '')) }; }, F.ids.mob).catch(() => null);
+        throw new Error('no phone widget: ' + JSON.stringify(d) + ' | ' + e.message);
+      });
       await sleep(600);
       await typeIn(g, F.ids.eml, 'someone.else@example.test');
       let e1 = await look(g, F.ids.eml);
