@@ -377,7 +377,8 @@
     setTimeout(() => { live.textContent = text; }, 30);
     S.lastLive = text;
   }
-  const plain = (html) => String(html).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  /* Markup stripped, then each entity decoded once (dec: &#039; as esc_html__() writes it, &amp; last). */
+  const plain = (html) => dec(String(html).replace(/<[^>]*>/g, ''));
 
   function saveState() {
     const q = filterArgs();
@@ -739,7 +740,7 @@
       post(Object.assign({ action: 'efb_entries_export_check_Emsfb' }, data)).then((res) => {
         if (!res || res.success !== true) {
           if (res && res.code === 'efb_plan_required') { gate(res.feature === feature('xlsx') ? 'xlsx' : 'filter', opener); return; }
-          err.textContent = (res && res.m) || T('error', 'Error');
+          err.textContent = res && res.m ? dec(res.m) : T('error', 'Error'); // m: text_efb() (esc_html__()) output
           return;
         }
         const f = D.createElement('form');
@@ -1077,7 +1078,7 @@
         go.disabled = true;
         post({ action: 'efb_entry_resend_Emsfb', op: 'send', target: t, ids: JSON.stringify(ids), emails: t === 'custom' ? field.value : '' }).then((r) => {
           go.disabled = false;
-          const text = (r && r.m) || T('entResendFailed', 'The notification could not be sent.');
+          const text = r && r.m ? dec(r.m) : T('entResendFailed', 'The notification could not be sent.'); // m: esc_html__() output, decoded once
           msg.className = `efb small ${r && r.success === true ? 'text-success' : 'text-danger'}`;
           msg.textContent = digits(text);
           if (r && (r.code === 'efb_invalid_email' || r.code === 'efb_too_many')) { field.setAttribute('aria-invalid', 'true'); field.focus(); }
@@ -1192,7 +1193,7 @@
     if (!v.trim()) return;
     post({ action: 'efb_entry_notes_Emsfb', op: 'add', msg_id: S.current.entry.msg_id, note: v }).then((res) => {
       const err = D.getElementById('efbEntNoteErr');
-      if (!res || res.success !== true) { if (err) err.textContent = (res && res.m) || T('error', 'Error'); return; }
+      if (!res || res.success !== true) { if (err) err.textContent = res && res.m ? dec(res.m) : T('error', 'Error'); return; }
       S.current.notes = res.notes; S.current.log = res.log;
       const row = S.rows.find((r) => Number(r.msg_id) === Number(S.current.entry.msg_id));
       if (row) row.notes_count = res.notes.length;

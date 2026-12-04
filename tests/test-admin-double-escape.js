@@ -20,6 +20,10 @@
  * response viewer's Print item, the payment field's "See options", the plan downgrade dialog, the Auto-Populate
  * add-on's auth help, and a second source guard for local phrase helpers and server messages.
  *
+ * r4 adds: the builder's Versions dialog and shortcut setting (server d.m), the Auto-Populate target-form load error,
+ * a server-message guard for x && x.m / x.m || / a message kept in a variable, and a check that every local
+ * dec… / plain… helper decodes &#039; / &amp; / &quot; exactly once (entries-efb.js plain()).
+ *
  * Screens: Settings › Verification (verify-settings-efb.js), Settings › General › versions kept
  * (productivity-efb.js), the upgrade dialog (plan-gate-efb.js), the dashboard widget (dashboard-widget-efb.js),
  * Settings › Email template (email-template-builder-efb.js).
@@ -208,6 +212,26 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
       const ok = (x) => typeof x === 'string' && x.includes("l'x&y\"z") && !/&(#0*39|amp|quot);/.test(x);
       check('Undo button: title and aria-label read the plain phrase', ok(v.title) && ok(v.aria), v);
       check('Undo history: the entry label is plain text', ok(v.label), v);
+      await page.close();
+    }
+
+    /* r4: server messages of the builder's Versions dialog and the single-key shortcut setting (d.m is text_efb()). */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      await page.addScriptTag({ content: 'window.form_ID_emsFormBuilder = 5; window.state_check_ws_p = 0; window.fetch = () => Promise.resolve({ json: () => Promise.resolve({ success: true, data: { success: false, m: "Access denied" + window.EFB_SUFFIX } }) });' });
+      await page.addScriptTag({ content: JS('productivity-efb.js') });
+      await page.evaluate(() => { window.efbOpenRevisionsEfb(); });
+      await page.waitForTimeout(200);
+      const rev = await page.evaluate(() => (document.getElementById('efbRevStatus') || {}).textContent || '');
+      check('Versions dialog: a server error reads the plain message (escaped once)', PLAIN(rev), rev);
+      await page.evaluate(() => { document.querySelectorAll('.efb-pd-dlg [data-pd="close"]').forEach((b) => b.click()); window.efbPdOpenShortcutsEfb(); const c = document.getElementById('efbScSingle'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); });
+      await page.waitForTimeout(200);
+      const sc = await page.evaluate(() => (document.getElementById('efbScStatus') || {}).textContent || '');
+      check('Keyboard shortcuts: a failed save reads the plain server message (escaped once)', PLAIN(sc), sc);
+      const xss = await page.evaluate(() => document.querySelectorAll('[data-efb-xss]').length);
+      check('Versions / shortcuts: the decoded message is never markup', xss === 0, xss);
       await page.close();
     }
 
@@ -626,6 +650,24 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
           check('Auto-Populate › ' + label + ': the auth help reads the plain phrase (Bearer: "…without "Bearer " prefix")', v.length === 4 && v.every(PLAIN), v);
           await page.close();
         }
+        /* r4: the "Target form" list when the forms do not load: res.data.message is a phrase() (esc_html__()) answer. */
+        {
+          const page = await browser.newPage();
+          await page.setContent('<!doctype html><html><body><select id="efb_target_form"></select></body></html>');
+          await page.addScriptTag({ content: SETUP });
+          await page.addScriptTag({ content: JS('jquery.min-efb.js') });
+          await page.addScriptTag({ content: simple.code }).catch(() => {});
+          const v = await page.evaluate(async () => {
+            window.alert_message_efb = () => {};
+            jQuery.ajax = (o) => { o.success({ success: false, data: { message: 'Security check failed' + window.EFB_SUFFIX } }); };
+            await window.efb_init_step3();
+            const o = document.querySelector('#efb_target_form option');
+            return o ? o.textContent : '';
+          }).catch((e) => String(e));
+          const xss = await page.evaluate(() => document.querySelectorAll('[data-efb-xss]').length);
+          check('Auto-Populate › Target form: the load error reads the plain server message (escaped once)', PLAIN(v) && xss === 0, v);
+          await page.close();
+        }
         const cnt = pageSrc.code.split('\n').filter((l) => /countEl\.textContent\s*=/.test(l));
         check('Auto-Populate › Datasets: the counter is written with the plain phrase', cnt.length > 0 && cnt.every((l) => /dec\w*\(|plain|&#0\*39/.test(l)), cnt);
         const sim = simple.code.split('\n').filter((l) => /textContent\s*=.*efb_text\(/.test(l));
@@ -685,11 +727,52 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
           }
         });
         if (SERVER_PLAIN.includes(f)) continue;
+        /* r4: any server message (res.data.m, x && x.m, x.m ||, data.m ?), on the sink line or kept in a variable
+           first and written within the next lines. plain( counts as a decode: every local plain / dec helper is
+           checked below to decode &#039; (esc_html__()'s form). */
+        const SRV = /(res\.data\.m\b|\b(\w+)\s*&&\s*\2\.m\b|\b\w+\.m\s*\|\||\bdata\.m\s*\?)/;
+        const SINK = /(textContent\s*\+?=|innerText\s*=|\besc\w*\(\s*\(?)/;
+        const DECODED = /\bdec\w*\(|\bplain\w*\(|decode/;
+        /* Checked by hand: not an esc_html__() message, or decoded where it is fetched. */
+        const SERVER_OK = {
+          'form-access-builder-efb.js': [/esc\(r\.m \|\| ''\)/], // r.m is the ending's own text (rule data) in a textarea
+          'list_form-efb.js': [
+            /x && x\.m \? String\(x\.m\)/, // Payments\Readiness issues: __() plain text, escaped once for the title
+            /textContent = [^;]*\br\.m \|\| efb_txt_plain_efb\(/, // efb_privacy_post_efb() decodes m once (plainM)
+          ],
+        };
+        const ok = (x) => (SERVER_OK[f] || []).some((re) => re.test(x));
         lines.forEach((l, i) => {
-          if (/(textContent\s*\+?=|innerText\s*=|\besc\w*\(\s*\(?)[^;]*(res\.data\.m\b|\br\s*&&\s*r\.m\b|\br\.m\s*\|\|\s*(?:T\(|efb_)|data\.m\s*\?)/.test(l) && !/dec\w*\(|plain_efb|decode/.test(l)) hits.push(f + ':' + (i + 1) + ' server message');
+          if (new RegExp(SINK.source + '[^;]*' + SRV.source.replace('\\2', '\\3')).test(l) && !DECODED.test(l) && !ok(l)) hits.push(f + ':' + (i + 1) + ' server message');
+          const v = l.match(/(?:const|let|var)\s+(\w+)\s*=\s*([^;]*)/);
+          if (!v || !SRV.test(v[2]) || DECODED.test(v[2]) || ok(l)) return;
+          for (let j = i + 1; j < Math.min(lines.length, i + 8); j++) {
+            if (new RegExp(SINK.source + '[^;]*\\b' + v[1] + '\\b').test(lines[j]) && !DECODED.test(lines[j])) hits.push(f + ':' + (j + 1) + ' server message kept in ' + v[1] + ' (:' + (i + 1) + ')');
+          }
         });
       }
       check('Source guard: no undecoded phrase helper or server message written as text or escaped twice', hits.length === 0, hits);
+    }
+
+    /* r4: every one-line local decode helper (dec… / plain…) of the admin scripts decodes esc_html__()'s &#039; and
+       each entity once (entries-efb.js plain() knew only &#39;, so &#039; stayed in its edit / upload errors). */
+    {
+      const dir = path.join(ROOT, 'includes/admin/assets/js');
+      const bad = []; let n = 0;
+      for (const f of fs.readdirSync(dir).filter((x) => /\.js$/.test(x) && !/\.min/.test(x))) {
+        fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => {
+          let m = l.match(/^\s*(?:const|let|var)\s+((?:dec|plain)\w*)\s*=\s*\(?\s*(\w+)\s*\)?\s*=>\s*(.+?);?\s*$/);
+          let body = m && m[3];
+          if (!m) { m = l.match(/^\s*function\s+((?:dec|plain)\w*)\s*\(\s*(\w+)\s*\)\s*\{\s*return\s+(.+?);\s*\}\s*$/); body = m && m[3]; }
+          if (!m) return;
+          let fn; try { fn = new Function(m[2], 'return ' + body + ';'); } catch (e) { return; }
+          let out; try { out = fn("l&#039;x&amp;y&quot;z &amp;lt;b&amp;gt;"); } catch (e) { return; }
+          if (typeof out !== 'string' || out === "l&#039;x&amp;y&quot;z &amp;lt;b&amp;gt;") return; // not a decoder
+          n++;
+          if (out !== "l'x&y\"z &lt;b&gt;") bad.push(f + ':' + (i + 1) + ' ' + m[1] + '() → ' + out);
+        });
+      }
+      check('Local decode helpers decode &#039; / &amp; / &quot; exactly once (' + n + ' checked)', n >= 3 && bad.length === 0, bad);
     }
 
     /* Google Sheets add-on settings page (googlesheet-efb.js): server messages, the stored test result and sync log. */

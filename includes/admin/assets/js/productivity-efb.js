@@ -538,7 +538,7 @@
       var v = cb.checked ? '1' : '0';
       prefs.single_key_shortcuts = v;
       ajax({ action: 'efb_set_builder_pref', pref: 'single_key_shortcuts', value: v }).then(function (d) {
-        status.textContent = d && d.success ? T('saved', 'Saved') : ((d && d.m) || T('error', 'Error'));
+        status.textContent = d && d.success ? T('saved', 'Saved') : (d && d.m ? dec(d.m) : T('error', 'Error'));
       }, function () { status.textContent = T('error', 'Error'); });
     });
     var body = el('div', null, [
@@ -842,7 +842,7 @@
       status.textContent = T('loading', 'Loading') + '…';
       revGet(id).then(function (d) {
         status.textContent = '';
-        if (!d || !d.success || !d.revision) { status.textContent = (d && d.m) || T('error', 'Error'); status.classList.add('efb-pd-err'); return; }
+        if (!d || !d.success || !d.revision) { status.textContent = (d && d.m ? dec(d.m) : T('error', 'Error')); status.classList.add('efb-pd-err'); return; }
         var rev = d.revision;
         rev.date = meta ? meta.date : rev.created;
         if (Number(rev.form_id) !== formId()) { status.textContent = T('error', 'Error'); return; }
@@ -866,7 +866,7 @@
         }
       }, function () { status.textContent = T('error', 'Error'); status.classList.add('efb-pd-err'); });
     };
-    var load = function () { revList().then(function (d) { if (!d || !d.success) { status.textContent = (d && d.m) || T('error', 'Error'); status.classList.add('efb-pd-err'); return; } showList(d); }, function () { status.textContent = T('error', 'Error'); status.classList.add('efb-pd-err'); }); };
+    var load = function () { revList().then(function (d) { if (!d || !d.success) { status.textContent = (d && d.m ? dec(d.m) : T('error', 'Error')); status.classList.add('efb-pd-err'); return; } showList(d); }, function () { status.textContent = T('error', 'Error'); status.classList.add('efb-pd-err'); }); };
     load();
     return dlg;
   }

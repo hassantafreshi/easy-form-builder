@@ -984,3 +984,12 @@ F20-core در گزارش نخست ساخته نشد (بودجهٔ اندازهٔ
 | کم | افزونهٔ Auto-Populate: راهنمای احراز هویت (`bearerHelp`: «…without &quot;Bearer &quot; prefix» حتی در انگلیسی)، برچسب Custom Header، شمارنده‌ها. | `vendor/autofill/assets/js/autofill-api-efb-simple.js`، `autofill-api-efb.js`، `autofill-page-efb.js` | **رفع شد**: `efb_text_plain()`؛ zip بازسازی شد. همان تست |
 | — | `tests/addon-source-lib.{php,js}` به‌جای فایل‌های نصب‌شدهٔ افزونه، بی‌صدا نسخهٔ `origin/dev4` را می‌آزمود (نام شاخه ثابت، کپی PHP نه بایت‌به‌بایت). | `tests/addon-source-lib.php`، `.js` | **رفع شد**: همیشه فایل‌های نصب‌شده؛ عقب بودن از upstream با سطر `[WARN]`؛ `EFB_ADDON_REF` برای آزمودن آگاهانهٔ یک ref (بایت‌به‌بایت). تست `test-addon-source-lib.php` |
 | — | نگهبان منبع فقط `efb_var.text` مستقیم را می‌دید. | `test-admin-double-escape.js` | **انجام شد**: نگهبان دوم برای helperهای محلی بدون decode و پیام‌های سرور (فهرست helperهای فقط-markup با دلیل). |
+
+### دور پنجم (P2-FINAL-ESCAPE-R4، ۲۰۲۶-۱۲-۰۴)
+
+| شدت | یافته | محل | وضعیت |
+|---|---|---|---|
+| کم | صفحهٔ ورودی‌ها: پیام سرور (`m` از `Entries::t()`، خروجی `text_efb()`/`esc_html__()`) در خروجی گرفتن، یادداشت و ارسال دوباره بی decode با `textContent` نوشته می‌شد (`&#039;`، `&amp;`)؛ `plain()` هم `&#039;` را نمی‌شناخت و `&amp;` را پیش از بقیه decode می‌کرد (دو بار)، پس خطای ویرایش و بارگذاری فایل هم entity نشان می‌داد. | `entries-efb.js` | **رفع شد**: `dec()` یک بار؛ `plain()` = حذف نشانه‌گذاری + `dec()`. تست `test-admin-double-escape.js` (نگهبان منبع + آزمون همهٔ تابع‌های decode محلی) |
+| کم | سازنده: پنجرهٔ «نسخه‌ها» و تنظیم میان‌برهای تک‌کلیدی، پیام سرور (`error403`، `somethingWentWrongPleaseRefresh`) را با entity نشان می‌دادند (نشست منقضی، نداشتن دسترسی، فرم/نسخهٔ ناموجود). | `productivity-efb.js` | **رفع شد**: `dec(d.m)`. همان تست (رفتاری) |
+| کم | افزونهٔ Auto-Populate: فهرست «فرم مقصد» وقتی فرم‌ها بار نمی‌شدند پیام سرور (`security_check_failed`/`permission_denied`) یا `formsLoadFailed` را دو بار escape می‌کرد. | `vendor/autofill/assets/js/autofill-api-efb-simple.js` | **رفع شد**: `efb_dec()` سپس `efb_esc()`؛ zip بازسازی شد. همان تست |
+| — | نگهبان پیام سرور فقط `res.data.m` / `r && r.m` در همان سطر را می‌دید؛ اکنون `x && x.m`، `x.m ||`، پیامی که اول در متغیر نگه داشته می‌شود، و درستی خودِ تابع‌های decode محلی (`&#039;`) را هم می‌سنجد. | `tests/test-admin-double-escape.js` | **انجام شد** |
