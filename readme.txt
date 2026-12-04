@@ -385,6 +385,7 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 = Unreleased =
 
 * Fixed: After an update, the Stripe, PayPal and ZarinPal secret keys kept in the plugin's settings are encrypted too once their older payment forms have been moved (they stayed in plain text when the move finished after the keys were encrypted).
+* Fixed: The Stripe, PayPal and ZarinPal secret keys kept in the plugin's settings are encrypted only after the payment add-on has moved them to its own settings, so an older payment form never ends up with an unusable key.
 * Fixed: Copying fields in bulk or adding them from My fields gives each copy of a name or address its own group, and calculations and logic rules point to the copies.
 * Fixed: Bulk delete keeps the fixed fields of a login or sign-up form, as the canvas does, and says so.
 * Fixed: Bulk "Required" works on Persian and Hijri date fields; bulk width in the Mobile view sets the width on phones.

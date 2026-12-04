@@ -104,13 +104,20 @@ $GLOBALS['O']['emsfb_pgw_stripecheckout'] = array('mode' => 'test', 'secret' => 
 t('setup: row 3 encrypted, rows 1 and 2 plain (as the audit found)', $enc(json_decode($GLOBALS['wpdb']->rows[3]['setting'], true)['secretKey']) && json_decode($GLOBALS['wpdb']->rows[1]['setting'], true)['email_key'] === 'efbxmailkey99');
 
 S::maybe_migrate();
+// P2 final regression: the Stripe add-on moves the row's keys to its own store by reading the newest row as stored
+// (Legacy_Gateway_Keys_V1::migrate()); a key sealed before that move was sealed twice and could not be used.
+$r3a = json_decode($GLOBALS['wpdb']->rows[3]['setting'], true);
+t('U5: Stripe in emsfb_pgw_stripecheckout but the add-on has not moved the row\'s keys yet: the row\'s Stripe secret stays plain text', $r3a['stripeSKey'] === 'sk_test_efbx_gateway_key', $r3a);
+$GLOBALS['O']['emsfb_pay_stripe_moved'] = '1';   // the add-on's move done (it nulls the newest row's keys; the older rows keep theirs)
+S::reset_moved();
+S::migrate();
 $r1 = json_decode($GLOBALS['wpdb']->rows[1]['setting'], true);
 $r2 = json_decode($GLOBALS['wpdb']->rows[2]['setting'], true);
 $r3 = json_decode($GLOBALS['wpdb']->rows[3]['setting'], true);
 t('U4: the older rows\' secrets are encrypted (no plain secret in any row)', !preg_match('/efbx-rc2|EFBXLICENCE|efbxmailkey/', $GLOBALS['wpdb']->rows[1]['setting'] . $GLOBALS['wpdb']->rows[2]['setting']), $r1);
 t('U4: … and open to the same values', S::open($r1)['email_key'] === 'efbxmailkey99' && S::open($r2)['activeCode'] === 'EFBXLICENCE-12345678');
 t('U4: the other keys of the older rows are kept', $r1['siteKey'] === 'efbx-site-key-public' && (int) $r1['package_type'] === 1);
-t('U5: the row\'s Stripe secret is encrypted once Stripe\'s keys are in emsfb_pgw_stripecheckout (every row)', $enc($r3['stripeSKey']) && $enc($r1['stripeSKey']) && S::open($r3)['stripeSKey'] === 'sk_test_efbx_gateway_key', $r3);
+t('U5: the row\'s Stripe secret is encrypted once Stripe\'s keys are in emsfb_pgw_stripecheckout and the add-on moved its keys (every row)', $enc($r3['stripeSKey']) && $enc($r1['stripeSKey']) && S::open($r3)['stripeSKey'] === 'sk_test_efbx_gateway_key', $r3);
 t('U5: PayPal and Zarinpal (not moved) stay plain text for their add-ons', $r3['paypalSKey'] === 'efbx-paypal-secret-key' && $r3['payToken'] === 'efbx-zarinpal-merchant' && $r1['payToken'] === 'efbx-zarinpal-merchant');
 t('U5: the Telegram bot token is encrypted; get_option() reads it as before', $enc($GLOBALS['O']['emsfb_telegram_bot_token']) && get_option('emsfb_telegram_bot_token') === '123456:efbx-telegram-bot-token');
 $gs = $GLOBALS['O']['emsfb_googlesheet_settings'];
@@ -125,6 +132,10 @@ t('a second run changes nothing (idempotent)', json_encode(array($GLOBALS['wpdb'
  * encrypted (it stayed in plain text: stripeSKey / paypalSKey / payToken on the audit site). */
 $GLOBALS['O']['emsfb_pgw_paypalcheckout'] = array('mode' => 'live', 'secret' => array('live' => array('secret' => 'enc:v1:yy')));
 apply_filters('add_option_emsfb_pgw_paypalcheckout', 'emsfb_pgw_paypalcheckout');   // WordPress's add_option_{name} action
+// P2 final: the PayPal add-on has not moved the row's keys to its own store yet (it reads the newest row as stored).
+t('gateway moved later, the add-on\'s own move not done: no extra pass, the row stays plain for that move', (int) $GLOBALS['O']['emsfb_secrets_at_rest'] === 2 && json_decode($GLOBALS['wpdb']->rows[3]['setting'], true)['paypalSKey'] === 'efbx-paypal-secret-key');
+$GLOBALS['O']['emsfb_pay_paypal_moved'] = '1';
+apply_filters('add_option_emsfb_pay_paypal_moved', 'emsfb_pay_paypal_moved');   // the add-on's move done
 t('gateway moved later: the site is marked for one more pass (nothing written yet)', (int) $GLOBALS['O']['emsfb_secrets_at_rest'] === 1 && json_decode($GLOBALS['wpdb']->rows[3]['setting'], true)['paypalSKey'] === 'efbx-paypal-secret-key');
 S::maybe_migrate();
 $r1 = json_decode($GLOBALS['wpdb']->rows[1]['setting'], true);

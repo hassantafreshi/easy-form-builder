@@ -13,7 +13,8 @@
  * Upgrade audit U4 / U5 (version 2 of the move): every settings row (the older rows too, not only the newest), the
  * Telegram bot token (option emsfb_telegram_bot_token), the private keys of the Google Sheets connections (option
  * emsfb_googlesheet_settings, connections[*][private_key]) and the row's Stripe / PayPal / Zarinpal secrets (stripeSKey,
- * paypalSKey, payToken) once that gateway's keys are in the payment framework's own encrypted store (emsfb_pgw_*);
+ * paypalSKey, payToken) once that gateway's keys are in the payment framework's own encrypted store (emsfb_pgw_*) and
+ * the add-on has moved the row's keys to its own store (emsfb_pay_<type>_moved);
  * until then the payment add-ons read them from the row as plain text. Site keys and the map key are public by design.
  *
  * get_setting_Emsfb() gives the plugin and its add-ons the values in plain text, in memory only; efbFunction::
@@ -95,6 +96,11 @@ class Setting_Secrets {
 			add_action('add_option_emsfb_pgw_' . $slug, array(__CLASS__, 'gateway_saved'));
 			add_action('update_option_emsfb_pgw_' . $slug, array(__CLASS__, 'gateway_saved'));
 		}
+		// … and when the add-on has moved the row's keys to its own store (gateway_moved() waits for that).
+		foreach (array('stripe', 'paypal', 'persiapay') as $type) {
+			add_action('add_option_emsfb_pay_' . $type . '_moved', array(__CLASS__, 'gateway_saved'));
+			add_action('update_option_emsfb_pay_' . $type . '_moved', array(__CLASS__, 'gateway_saved'));
+		}
 		add_action('admin_notices', array(__CLASS__, 'notice'));
 		add_action('admin_notices', array(__CLASS__, 'back_notice'));
 		add_action('admin_post_efb_secrets_forget', array(__CLASS__, 'forget_action'));
@@ -125,7 +131,11 @@ class Setting_Secrets {
 		if (!isset(self::$moved[$key])) {
 			$raw = function_exists('get_option') ? get_option('emsfb_pgw_' . self::GATEWAY_KEYS[$key], array()) : array();
 			if (is_string($raw)) $raw = json_decode($raw, true);
-			self::$moved[$key] = is_array($raw) && !empty($raw['secret']) && is_array($raw['secret']);
+			// P2 final: and the add-on has moved the row's keys to its own store (emsfb_pay_<type>_moved). Its move reads
+			// the newest row as stored and copies it; sealed before that, the key was sealed twice and could not be used.
+			$addon = array('stripeSKey' => 'stripe', 'paypalSKey' => 'paypal', 'payToken' => 'persiapay');
+			self::$moved[$key] = is_array($raw) && !empty($raw['secret']) && is_array($raw['secret'])
+				&& function_exists('get_option') && (int) get_option('emsfb_pay_' . $addon[$key] . '_moved', 0) >= 1;
 		}
 		return self::$moved[$key];
 	}
