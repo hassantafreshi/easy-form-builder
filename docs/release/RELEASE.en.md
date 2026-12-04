@@ -145,7 +145,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    (all waived), 1,775 warnings. The owner's checklist: `RELEASE-CHECKLIST-4.3.2.fa.md`.
 
    Phase 2 (final regression, 2026-12-04, version still 4.3.2 in the header; the owner sets 4.4.0 before the
-   release build): `bin/build-zip.sh --ref cdff23f8` → `easy-form-builder-4.3.2.zip`, 9,904,714 bytes, 4,033 files,
-   sha256 `5db1e0a9d20887b4bed830526ec4e4ab7276dc520d73fa3646e9f020cd8e4608` (two builds, the same bytes); manifest
-   sha256 `80e0a8df124198b8cd4e2f375301afe84973f73637a7b08c91be40ee4cbb30c5`. Plugin Check 5 errors (the same waived
+   release build): `bin/build-zip.sh --ref 147a38bf` → `easy-form-builder-4.3.2.zip`, 9,904,882 bytes, 4,033 files,
+   sha256 `cb5cc1fe5c1448cfa7964cd32f1f4a48c0e9726d192bdbdbc80ce2c5c2784d11` (two builds, the same bytes); manifest
+   sha256 `6b8cca7c54dce549cbeb903c8ad6c02fc088ee942c435e11e1a15dce652951de`. Plugin Check 5 errors (the same waived
    five), 1,941 warnings. After the version bump the zip's bytes change: build twice again and record that sha256.
