@@ -24,8 +24,11 @@
  *   --json=PATH          write the results as JSON
  *   --logs=DIR           keep each file's output there (default: a temporary folder, printed at the end)
  *
- * The e2e lock: EFB_E2E_LOCK, else <the e2e site's parent>/e2e.lock (the shared site's convention), else
- * <temp>/efb-e2e.lock. EFB_E2E_LOCK_HELD=1 says the caller already holds it (for example `flock "$lock" php
+ *   --lock-path          print the e2e lock file and stop (the same as node tests/e2e-wp/run.js --lock-path)
+ *
+ * The e2e lock (the same default as tests/e2e-wp/lock-path.js, used by the e2e runner): EFB_E2E_LOCK, else beside
+ * the site (EFB_E2E_SITE_DIR, else EFB_WP_ROOT, else the shared e2e site): the shared site's <grandparent>/e2e.lock,
+ * any other site's <parent>/e2e.lock (a batch folder's own lock), else <temp>/efb-e2e.lock. EFB_E2E_LOCK_HELD=1 says the caller already holds it (for example `flock "$lock" php
  * tests/run-suite.php`), so the runner does not try to take it again (that would wait for itself). The e2e suite
  * (tests/e2e-wp/run.js) is run under the same lock: `flock "$lock" node tests/e2e-wp/run.js`, or --e2e here.
  *
@@ -36,7 +39,7 @@ if (PHP_SAPI !== 'cli') exit(2);
 $root = dirname(__DIR__);
 require_once __DIR__ . '/wp-env.php';
 
-$opt = array('no-site' => false, 'site-only' => false, 'jobs' => 0, 'lock-wait' => 0, 'e2e' => '', 'filter' => '', 'timeout' => 0, 'list' => false, 'json' => '', 'logs' => '');
+$opt = array('no-site' => false, 'site-only' => false, 'jobs' => 0, 'lock-wait' => 0, 'e2e' => '', 'filter' => '', 'timeout' => 0, 'list' => false, 'lock-path' => false, 'json' => '', 'logs' => '');
 $only = array();
 foreach (array_slice($argv, 1) as $a) {
 	if (preg_match('/^--([a-z0-9-]+)(?:=(.*))?$/', $a, $m)) {
@@ -57,14 +60,21 @@ function efb_suite_cpus() {
 	return $n > 0 ? $n : 1;
 }
 
-/** The e2e lock file. */
+/** The e2e lock file: keep in step with tests/e2e-wp/lock-path.js (tests/test-run-suite.php compares them). */
 function efb_suite_lock_path() {
 	$env = getenv('EFB_E2E_LOCK');
 	if (is_string($env) && $env !== '') return $env;
-	$site_parent = dirname(EFB_TEST_E2E_SITE, 2);
-	if (is_dir($site_parent)) return $site_parent . '/e2e.lock';
+	$root = (string) getenv('EFB_WP_ROOT');
+	if (strtolower($root) === 'none') $root = '';
+	$site = (string) getenv('EFB_E2E_SITE_DIR');
+	if ($site === '') $site = $root !== '' ? $root : EFB_TEST_E2E_SITE;
+	$site = rtrim($site, '/\\');
+	$norm = function ($p) { $r = realpath($p); return $r !== false ? $r : $p; };
+	$dir = $norm($site) === $norm(EFB_TEST_E2E_SITE) ? dirname($site, 2) : dirname($site);
+	if ($site !== '' && is_dir($dir)) return $dir . '/e2e.lock';
 	return rtrim(sys_get_temp_dir(), '/') . '/efb-e2e.lock';
 }
+if ($opt['lock-path']) { echo efb_suite_lock_path() . "\n"; exit(0); }
 
 /* 1. The files and their kind. */
 $files = array();

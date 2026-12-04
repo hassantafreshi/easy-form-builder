@@ -108,7 +108,7 @@ repository. Admin user `admin` / `admin-pass-123` are local test defaults only.
 Everything that uses the test site runs under one lock (`flock`), so a unit run never overlaps an e2e run:
 
 ```bash
-LOCK=${EFB_E2E_LOCK:-/path/to/e2e.lock}
+LOCK=$(node tests/e2e-wp/run.js --lock-path)   # EFB_E2E_LOCK, else beside the site (see tests/e2e-wp/lock-path.js)
 flock "$LOCK" node tests/e2e-wp/run.js 1 2 3
 php tests/run-suite.php                 # the unit suite: pure files in parallel (EFB_WP_ROOT=none), then the
                                         # site files one at a time under the lock, or [SKIP] while it is busy
@@ -118,6 +118,10 @@ EFB_WP_ROOT=none php tests/run-suite.php                             # without t
 
 `tests/run-suite.php` holds the lock itself; under an outer `flock` set `EFB_E2E_LOCK_HELD=1` so it does not wait
 for itself.
+The runner and `tests/run-suite.php` resolve the same lock by default: `EFB_E2E_LOCK` when set, else beside the site
+(`EFB_E2E_SITE_DIR`, else `EFB_WP_ROOT`): the shared site's `<grandparent>/e2e.lock`, a copy's `<parent>/e2e.lock`
+(so a batch site at `<folder>/site` locks `<folder>/e2e.lock`). `php tests/run-suite.php --lock-path` prints the same
+path. `run.js` prints a `[WARN]` line when it runs while nobody holds that lock.
 
 ```bash
 cd /path/to/easy-form-builder

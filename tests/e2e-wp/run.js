@@ -45,6 +45,11 @@
  */
 'use strict';
 
+// The e2e lock (the same default as tests/run-suite.php): print it, or warn when this run does not hold it.
+const LOCK = require('./lock-path.js');
+if (process.argv[2] === '--lock-path') { console.log(LOCK.lockPath()); process.exit(0); }
+LOCK.warnIfUnlocked();
+
 const fs = require('fs');
 const path = require('path');
 const { CFG, ROOT, ctl, wp, freshInstall, launch, guard, login, makeReport, sleep, openFormRow, unrouteSoon } = require('./lib.js');

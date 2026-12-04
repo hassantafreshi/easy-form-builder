@@ -96,6 +96,34 @@ file_put_contents($crash, '<?php echo "RESULTS: 2 passed, 0 failed\n"; exit(3);'
 list($code, $out) = $run(array('--no-site', $crash));
 t('a file that exits non-zero fails even when its count is clean', $code === 1 && strpos($out, 'exit 3') !== false, $out);
 
+/* The lock path: run-suite and the e2e runner (run.js through its lock-path.js) resolve the same default. */
+@mkdir("$tmp/batch/site", 0777, true);
+$SITE_VAR = 'EFB_' . 'E2E_SITE_DIR';
+$e2e_runner = $root . '/tests/e2e' . '-wp/run.js';
+$node = getenv('EFB_NODE') ?: 'node';
+$e2e_lock = function (array $env) use ($root, $node, $e2e_runner) {
+	$env = array_merge(getenv(), $env);
+	foreach ($env as $k => $v) if ($v === null) unset($env[$k]);
+	$p = proc_open(array($node, $e2e_runner, '--lock-path'), array(0 => array('file', '/dev/null', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes, $root, $env);
+	$out = stream_get_contents($pipes[1]); stream_get_contents($pipes[2]);
+	fclose($pipes[1]); fclose($pipes[2]); proc_close($p);
+	return trim($out);
+};
+$cases = array(
+	'the lock variable set' => array(array(), $lock),
+	'a batch site (the e2e site variable): <folder>/e2e.lock' => array(array($LOCK_VAR => null, $SITE_VAR => "$tmp/batch/site", 'EFB_WP_ROOT' => null), "$tmp/batch/e2e.lock"),
+	'EFB_WP_ROOT only: beside it' => array(array($LOCK_VAR => null, $SITE_VAR => null, 'EFB_WP_ROOT' => "$tmp/batch/site"), "$tmp/batch/e2e.lock"),
+	'the e2e site variable wins over EFB_WP_ROOT' => array(array($LOCK_VAR => null, $SITE_VAR => "$tmp/batch/site", 'EFB_WP_ROOT' => '/nowhere/site'), "$tmp/batch/e2e.lock"),
+	'nothing set (the shared default)' => array(array($LOCK_VAR => null, $SITE_VAR => null, 'EFB_WP_ROOT' => 'none'), null),
+);
+foreach ($cases as $label => $c) {
+	list(, $php_out) = $run(array('--lock-path'), $c[0]);
+	$php_out = trim($php_out);
+	$js_out = $e2e_lock(array_merge(array($LOCK_VAR => $lock), $c[0]));
+	t("lock path, $label: run-suite and the e2e runner agree", $php_out !== '' && $php_out === $js_out && ($c[1] === null || $php_out === $c[1]), "php=$php_out js=$js_out" . ($c[1] !== null ? " want={$c[1]}" : ''));
+}
+@rmdir("$tmp/batch/site"); @rmdir("$tmp/batch");
+
 array_map('unlink', glob("$tmp/*"));
 @rmdir($tmp);
 
