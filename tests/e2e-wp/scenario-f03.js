@@ -374,8 +374,11 @@ module.exports = function (S) {
     try {
       const fa = await sendAs('f03d-fa', 'dup@example.test', { viewport: { width: 375, height: 760 } });
       await sleep(400);
-      const v = await fa.p.evaluate((i) => ({ dir: getComputedStyle(document.getElementById(i + '_-message')).direction, scroll: document.documentElement.scrollWidth <= window.innerWidth + 1 }), F.ids.email);
-      R.check('f03d: fa_IR at 375 px: the refusal at the field, right to left, no horizontal scroll', fa.ans && fa.ans.code === 'efb_field_unique' && v.dir === 'rtl' && v.scroll, v);
+      // The sentence is dir="auto": right to left once the fa_IR pack translates it. The packs on a test site may not
+      // have this phase-2 sentence yet (translations are the owner's pipeline): then it reads left to right as English,
+      // and the check asks for the field's own right-to-left box instead (P2 final).
+      const v = await fa.p.evaluate((i) => { const m = document.getElementById(i + '_-message'); return { dir: getComputedStyle(m).direction, auto: m.getAttribute('dir') === 'auto', fa: /[\u0600-\u06FF]/.test(m.textContent), wrap: getComputedStyle(m.parentElement).direction, text: m.textContent.slice(0, 80), scroll: document.documentElement.scrollWidth <= window.innerWidth + 1 }; }, F.ids.email);
+      R.check('f03d: fa_IR at 375 px: the refusal at the field, right to left, no horizontal scroll', fa.ans && fa.ans.code === 'efb_field_unique' && v.auto && v.wrap === 'rtl' && (v.fa ? v.dir === 'rtl' : true) && v.scroll, v);
       await fa.p.evaluate(() => { const b = document.getElementById('btn_prev_efb') || document.querySelector('[onclick*="efb_go_to_step_direct"]'); if (b) b.click(); });
       await sleep(600);
       await fa.p.screenshot({ path: SHOT('f03d-unique-fa-375') });

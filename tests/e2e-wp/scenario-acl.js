@@ -448,6 +448,12 @@ module.exports = function (S) {
       const dlg = await a2.evaluate(() => { const d = document.querySelector('.efb-upg-dialog, #efbUpgradeDialog, [data-efb-upgrade], .modal.show'); return d ? d.textContent.slice(0, 200) : ''; });
       const sel = await a2.evaluate(() => document.getElementById('accLockSel').value);
       R.check('acl-ui: without the add-on the option says "— Pro" and choosing it opens the upgrade dialog (the lock is not set)', /Pro/.test(lbl) && dlg !== '' && sel !== 'acl', { lbl, dlg, sel });
-    } finally { A('on'); }
+    } finally {
+      A('on');
+      // The set-up's Pro is emsfb_pro = 1 without an activation code (ctl-acl.php `on`): not Pro for the plugin
+      // (efbFunction::is_efb_pro()), so the scenarios after this one saw a half-Pro site (P2 final: f02, f03c..h, f06,
+      // f07, f08 failed after acl-ui). Put the plan back to Free Plus, as the other scenarios do.
+      ctl('plan', 3);
+    }
   });
 };
