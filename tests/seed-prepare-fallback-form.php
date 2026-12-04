@@ -4,6 +4,11 @@
  * CAPTCHA, the confirmation code on) on its own page, and a page with the confirmation-code finder.
  * Idempotent (found by form name and page slugs). Prints the two paths as JSON on the last line.
  * Run from the plugin root: php tests/seed-prepare-fallback-form.php
+ *
+ * php tests/seed-prepare-fallback-form.php --cleanup removes the two pages again (the test calls it when it ends), so
+ * no page with this form's shortcode is left on the site: a later test that lists the forms placed on pages (the
+ * customer portal's) must not find a stale [EMS_Form_Builder id=N] whose id a new form may have taken. The form row
+ * and its test entries are kept (found again by name on the next run). Prints {"removed":[ids]} on the last line.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -19,6 +24,19 @@ if (!is_readable($wp_load)) {
 }
 define('WP_USE_THEMES', false);
 require_once $wp_load;
+
+$slugs = array('form' => 'efb-prepare-fallback', 'tracker' => 'efb-prepare-fallback-tracker');
+if (in_array('--cleanup', array_slice($argv, 1), true)) {
+    $removed = array();
+    foreach ($slugs as $slug) {
+        // Every page with exactly this slug, in any status (a -2 copy is not ours).
+        foreach (get_posts(array('name' => $slug, 'post_type' => 'page', 'post_status' => array('publish', 'draft', 'pending', 'private', 'future', 'trash'), 'numberposts' => -1, 'fields' => 'ids')) as $id) {
+            if (wp_delete_post((int) $id, true)) $removed[] = (int) $id;
+        }
+    }
+    echo wp_json_encode(array('removed' => $removed)) . "\n";
+    exit(0);
+}
 
 global $wpdb;
 $table = $wpdb->prefix . 'emsfb_form';
@@ -74,8 +92,8 @@ wp_cache_delete('efb_form_' . md5('form_' . $form_id), 'emsfb');
 wp_cache_delete('efb_form_' . $form_id, 'emsfb');
 
 $paths = array();
-foreach (array('form' => array('efb-prepare-fallback', '[EMS_Form_Builder id="' . $form_id . '"]'),
-               'tracker' => array('efb-prepare-fallback-tracker', '[Easy_Form_Builder_confirmation_code_finder]')) as $k => $p) {
+foreach (array('form' => array($slugs['form'], '[EMS_Form_Builder id="' . $form_id . '"]'),
+               'tracker' => array($slugs['tracker'], '[Easy_Form_Builder_confirmation_code_finder]')) as $k => $p) {
     $page = get_page_by_path($p[0]);
     $data = array('post_title' => 'EFB ' . $p[0], 'post_name' => $p[0], 'post_status' => 'publish', 'post_type' => 'page', 'post_content' => $p[1]);
     if ($page) { $data['ID'] = $page->ID; $id = wp_update_post($data, true); } else { $id = wp_insert_post($data, true); }

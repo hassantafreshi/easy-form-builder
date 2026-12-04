@@ -26,6 +26,7 @@ const wpEnv = require('./wp-env');
 const BASE = wpEnv.url();
 let FORM = process.env.EFB_FORM_PATH || '';
 let TRACKER = process.env.EFB_TRACKER_PATH || '';
+let seededPages = false;
 if (!FORM) {
   // No page named: the simple guest form and the code finder are seeded (tests/seed-prepare-fallback-form.php,
   // idempotent) on the WordPress of tests/wp-env.js.
@@ -33,6 +34,14 @@ if (!FORM) {
   const seeded = JSON.parse(wpEnv.phpScript('seed-prepare-fallback-form.php').trim().split('\n').pop());
   FORM = seeded.form;
   TRACKER = TRACKER || seeded.tracker;
+  seededPages = true;
+}
+/* The seeded pages are removed when the test ends (pass, fail or crash), so no stale page with the form's shortcode
+   is left for later tests (the customer portal's lists the forms placed on pages). */
+function removeSeededPages() {
+  if (!seededPages) return;
+  seededPages = false;
+  try { wpEnv.phpScript('seed-prepare-fallback-form.php', ['--cleanup']); } catch (e) { console.error('  the seeded pages could not be removed: ' + e.message); }
 }
 const USER = process.env.EFB_USER || '', PASS = process.env.EFB_PASS || '';
 const reply = (status, body) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -149,6 +158,7 @@ async function submit(browser, mode, user) {
     await context.close();
   }
   await browser.close();
+  removeSeededPages();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => { console.error(e); removeSeededPages(); process.exit(1); });

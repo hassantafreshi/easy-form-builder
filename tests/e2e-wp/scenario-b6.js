@@ -104,10 +104,11 @@ module.exports = function (S) {
   /* ================================================================== b6-local */
   scenario('b6-local', 'B6: the Panel\'s charts (Chart.js) and the builder\'s country list come from the plugin, not from Google or a CDN', async ({ adminPage }) => {
     const copied = [];
+    let fetched = ''; // our own temporary download, removed at the end (never EFB_B6_ASSETS / EFB_B5_ASSETS)
     try {
       let src = process.env.EFB_B6_ASSETS || process.env.EFB_B5_ASSETS || '';
       if (!src || !fs.existsSync(path.join(src, 'public/assets/json/geo/js/wp/countries.js'))) {
-        src = fs.mkdtempSync(path.join(os.tmpdir(), 'efb-b6-assets-'));
+        src = fetched = fs.mkdtempSync(path.join(os.tmpdir(), 'efb-b6-assets-'));
         execFileSync('bash', [path.join(ROOT, 'bin/fetch-public-assets.sh'), src], { stdio: 'ignore', timeout: 600000 });
       }
       for (const rel of ['public/assets/json/geo', 'public/assets/js/vendor']) {
@@ -132,6 +133,7 @@ module.exports = function (S) {
       }
     } finally {
       for (const to of copied) fs.rmSync(to, { recursive: true, force: true });
+      if (fetched) fs.rmSync(fetched, { recursive: true, force: true });
     }
   });
 };
