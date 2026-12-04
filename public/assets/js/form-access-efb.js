@@ -134,9 +134,17 @@
     try { c.dispatchEvent(new Event('change', { bubbles: true })); c.click && c.checked === false && c.click(); } catch (e) {}
     return true;
   }
+  /*
+   * The form's first field a visitor can use. The spam trap (Spam::honeypot_html(): .efb-hp, inert, tabindex -1) is
+   * printed with the page, before the fields are drawn: it neither says "the form is drawn" nor takes the focus.
+   */
+  function firstField(body) {
+    return [...body.querySelectorAll('input:not([type="hidden"]):not([disabled]),select,textarea')]
+      .find((el) => !el.closest('.efb-hp,[inert],[aria-hidden="true"]') && el.getAttribute('tabindex') !== '-1') || null;
+  }
   function whenRendered(fid, cb, tries) {
     const body = document.getElementById('body_efb_' + fid);
-    if (body && body.querySelector('input,select,textarea')) { cb(body); return; }
+    if (body && firstField(body)) { cb(body); return; }
     if ((tries || 0) > 60) return;
     setTimeout(() => whenRendered(fid, cb, (tries || 0) + 1), 250);
   }
@@ -191,7 +199,7 @@
     b.addEventListener('click', () => {
       card.remove();
       body.classList.remove('d-none');
-      whenRendered(f.id, (bd) => { const first = bd.querySelector('input:not([type="hidden"]):not([disabled]),select,textarea'); if (first) try { first.focus(); } catch (e) {} });
+      whenRendered(f.id, (bd) => { const first = firstField(bd); if (first) try { first.focus(); } catch (e) {} });
       if (lim > 0) timer(f);
     });
   }
