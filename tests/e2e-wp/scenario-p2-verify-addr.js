@@ -497,9 +497,14 @@ module.exports = function (S) {
       await g.fill(byId(F.ids.mob + '_vrf-code'), '');
       await g.type(byId(F.ids.mob + '_vrf-code'), code);
       await chk;
-      await sleep(600);
+      // P2 final run 8: a fixed 0.6 s was sometimes too short (Next pressed while it still looked disabled does nothing);
+      // Next is pressed once the block says verified and Next is enabled, and the
+      // check reads the page once step 2 is shown (10 s at most).
+      await g.waitForFunction((a) => { const e = document.getElementById(a[0] + '_vrf'); const n = document.querySelector('#body_efb_' + a[1] + ' #next_efb'); return e && e.getAttribute('data-state') === 'verified' && n && n.getAttribute('aria-disabled') !== 'true'; }, [F.ids.mob, F.form_id], { timeout: 10000 }).catch(() => {});
+      await sleep(300);
       await g.click(`#body_efb_${F.form_id} #next_efb`);
-      await sleep(900);
+      await g.waitForFunction((fid) => document.getElementById('body_efb_' + fid).dataset.currentstep === '2', F.form_id, { timeout: 10000 }).catch(() => {});
+      await sleep(600);
       const main = await g.evaluate((fid) => {
         const el = document.querySelector('.efb-captcha[data-provider][data-formid="' + fid + '"]');
         const box = el && el.closest('.efb-captcha-box');
