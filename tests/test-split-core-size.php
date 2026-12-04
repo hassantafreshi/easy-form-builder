@@ -38,7 +38,18 @@ const EFB_SPLIT_AFTER_CODE  = 12175102;   // subtask L, without languages
 // definition, EFBNameAddr (public), the builder's chooser and group settings, the P22 functions, the hooks in the
 // renderer / submit / viewer / CSV / e-mail and 77 phrases add about 125 KB (→ about 12,567,000 bytes without
 // languages). The core stays more than 100 KB under the size before SPLIT; the moved files stay out (checked below).
-const EFB_SPLIT_MIN_GAIN    = 100000;
+// Phase 2 (2026-12-04): the owner approved 19 phase-2 items (decisions in docs/feature-gaps/README.fa.md), all free or
+// Free Plus parts in core by the SPLIT rules, paid parts in add-ons. They add about 890 KB of code, so the core is now
+// larger than before SPLIT and the "gain" form of this guard no longer fits. Plain dev4 was already 22,419 bytes over
+// the old gate before phase 2. Measured per batch (code without languages): PAY-A +128,789 (coupons, tax/fees,
+// receipts, multi-gateway, payments CSV), ACCESS +139,022 (F11 access phase 2), SMALL ~+53,748 (F08, BUG-04, L10N-1,
+// F18 fallback, SEC-05), PAY-B +102,508 (native recurring), VERIFY-ADDR +48,666 (F02 tail, F17 tail), FIELDS
+// ~+109,000 (F03 tail, F05 stock pools/optgroup/ranking, F10 pdfview), FIX-W1 +25,758, BUILDER ~+144,000 (F15 bulk,
+// compact view; F16 real buttons, floating labels, a11y checker, admin high contrast; F19 step picture), FIX-W2-PAY
+// +31,639, FIX-W2-REST +55,867, FIX-BUILDER +32,484, final-escape ~+15,000 (13,479,402 bytes at 1e86a143).
+// The guard is now a ceiling with about 120 KB of headroom: a feature that needs more raises it on purpose, with the
+// reason. The moved files must still stay out, and the public class stays under 1,000,000 bytes (checked below).
+const EFB_SPLIT_MIN_GAIN    = -915268;   // ceiling = 12,684,732 + 915,268 = 13,600,000 bytes without languages
 
 $paths = array('includes', 'public', 'languages', 'composer', 'emsfb.php', 'autoload.php', 'index.php', 'readme.txt');
 $files = array();
@@ -65,7 +76,7 @@ foreach ($files as $f) {
 $code = $total - $lang;
 echo "measured ({$how}): " . count($files) . " files, {$total} bytes, {$code} without languages\n";
 t('core files found (the measure works)', count($files) > 100 && $code > 5000000, (string) count($files));
-t('the code is at least ' . EFB_SPLIT_MIN_GAIN . ' bytes under the size before SPLIT (' . EFB_SPLIT_BEFORE_CODE . ')', $code <= EFB_SPLIT_BEFORE_CODE - EFB_SPLIT_MIN_GAIN, "{$code} bytes; budget " . (EFB_SPLIT_BEFORE_CODE - EFB_SPLIT_MIN_GAIN));
+t('the code stays under the phase-2 ceiling (' . (EFB_SPLIT_BEFORE_CODE - EFB_SPLIT_MIN_GAIN) . ' bytes without languages)', $code <= EFB_SPLIT_BEFORE_CODE - EFB_SPLIT_MIN_GAIN, "{$code} bytes; budget " . (EFB_SPLIT_BEFORE_CODE - EFB_SPLIT_MIN_GAIN));
 t('the measured gain of subtask L is recorded (after < before)', EFB_SPLIT_AFTER_CODE < EFB_SPLIT_BEFORE_CODE - EFB_SPLIT_MIN_GAIN);
 
 $gone = array(
