@@ -17,6 +17,19 @@
 		return;
 	}
 
+	/*
+	 * The wording (strings_efb()) and the AJAX 'message' are esc_html__()
+	 * output, and the modal writes every one of them with textContent. Each is
+	 * decoded exactly once, so a translation reads "l'adresse", never
+	 * "l&#039;adresse"; textContent keeps any < > as text.
+	 */
+	function dec(s) { return String(s == null ? '' : s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); }
+
+	var text = {};
+	Object.keys(cfg.text).forEach(function (key) {
+		text[key] = dec(cfg.text[key]);
+	});
+
 	// The markup is printed by PHP further down the footer, so nothing is
 	// resolved until the document has finished parsing.
 	var modal;
@@ -148,13 +161,13 @@
 
 		var current = selectedReason();
 		if (!current) {
-			showError(cfg.text.chooseReason);
+			showError(text.chooseReason);
 			return;
 		}
 
 		var details = current.textarea ? current.textarea.value.trim() : '';
 		if (current.needsDetail && !details) {
-			showError(cfg.text.detailsRequired);
+			showError(text.detailsRequired);
 			if (current.textarea) {
 				current.textarea.focus();
 			}
@@ -164,7 +177,7 @@
 		// A one-word bug report is scored as coupon farming by the service, so
 		// ask for the sentence here rather than let it be filed as spam.
 		if (current.key === 'bug' && details.length < (cfg.minBugText || 15)) {
-			showError(cfg.text.detailsTooShort);
+			showError(text.detailsTooShort);
 			if (current.textarea) {
 				current.textarea.focus();
 			}
@@ -185,7 +198,7 @@
 		showError('');
 		submitButton.disabled = true;
 		skipButton.disabled = true;
-		submitButton.textContent = cfg.text.sending;
+		submitButton.textContent = text.sending;
 
 		// However this request ends - answer, error, or the browser giving up -
 		// the person still gets a way forward.
@@ -196,13 +209,10 @@
 					return;
 				}
 
-				var message = response && response.data && response.data.message
-					? response.data.message
-					: cfg.text.sendFailed;
-				failGracefully(message);
+				failGracefully(dec(response && response.data && response.data.message) || text.sendFailed);
 			})
 			.catch(function () {
-				failGracefully(cfg.text.sendFailed);
+				failGracefully(text.sendFailed);
 			});
 	}
 
@@ -274,7 +284,7 @@
 		submitButton.hidden = true;
 		skipButton.hidden = true;
 		continueButton.hidden = false;
-		doneMessage.textContent = data.message || cfg.text.thanksMessage;
+		doneMessage.textContent = dec(data.message) || text.thanksMessage;
 
 		var code = data.coupon && data.coupon.code ? data.coupon.code : '';
 		if (code) {
@@ -310,7 +320,7 @@
 		}
 
 		var done = function () {
-			copyButton.textContent = cfg.text.copied;
+			copyButton.textContent = text.copied;
 		};
 
 		if (navigator.clipboard && navigator.clipboard.writeText) {

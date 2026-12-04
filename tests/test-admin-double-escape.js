@@ -24,6 +24,11 @@
  * a server-message guard for x && x.m / x.m || / a message kept in a variable, and a check that every local
  * dec… / plain… helper decodes &#039; / &amp; / &quot; exactly once (entries-efb.js plain()).
  *
+ * r5 adds: the deactivation feedback modal and the review request modal (strings, outcome texts and the AJAX
+ * 'message'); the guards also see data.message / response.data.message, cfg.text.X, an undecoded alias of a text
+ * table and local sink functions (showError(…)); every decode helper is run whole with its dependencies (none is
+ * skipped); a missing add-on source prints a SKIPPED line saying how to set EFB_AUTOFILL_DIR / EFB_GOOGLESHEET_DIR.
+ *
  * Screens: Settings › Verification (verify-settings-efb.js), Settings › General › versions kept
  * (productivity-efb.js), the upgrade dialog (plan-gate-efb.js), the dashboard widget (dashboard-widget-efb.js),
  * Settings › Email template (email-template-builder-efb.js).
@@ -38,6 +43,15 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const JS = (f) => fs.readFileSync(path.join(ROOT, 'includes/admin/assets/js', f), 'utf8');
 let pass = 0, fail = 0;
+/* r5: an add-on whose source is missing is never passed over quietly: a SKIPPED line says what did not run and how
+   to point the test at it, and the RESULTS line counts it. */
+const skipped = [];
+const skipAddon = (what, addon, env, file) => {
+  skipped.push(what);
+  console.log('SKIPPED: ' + what + ' - the ' + addon + ' add-on source was not found (' + file + '). Set ' + env
+    + '=/path/to/vendores-efb/' + addon + ' (the add-on folder that holds ' + file + '), or link that folder as vendor/'
+    + addon + ' in this core checkout, then run the test again.');
+};
 const check = (label, ok, detail) => {
   if (ok) { pass++; console.log('[PASS] ' + label); } else { fail++; console.log('[FAIL] ' + label + (detail !== undefined ? ' ' + JSON.stringify(detail).slice(0, 400) : '')); }
 };
@@ -630,7 +644,7 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
       const simple = lib.addonSource('autofill', 'EFB_AUTOFILL_DIR', 'assets/js/autofill-api-efb-simple.js');
       const full = lib.addonSource('autofill', 'EFB_AUTOFILL_DIR', 'assets/js/autofill-api-efb.js');
       const pageSrc = lib.addonSource('autofill', 'EFB_AUTOFILL_DIR', 'assets/js/autofill-page-efb.js');
-      if (!simple || !full || !pageSrc) { console.log('[SKIP] Auto-Populate add-on source not found (set EFB_AUTOFILL_DIR)'); } else {
+      if (!simple || !full || !pageSrc) { skipAddon('Auto-Populate (autofill) checks', 'autofill', 'EFB_AUTOFILL_DIR', 'assets/js/autofill-api-efb-simple.js, autofill-api-efb.js, autofill-page-efb.js'); } else {
         console.log('[INFO] Auto-Populate add-on source: ' + simple.from);
         if (simple.warn) console.log('[WARN] ' + simple.warn);
         for (const [label, code, shell, run] of [
@@ -675,16 +689,169 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
       }
     }
 
+    /* r5: the deactivation feedback modal (Plugins screen, deactivation-feedback-efb.js). efb_deactivate.text is
+       strings_efb() (esc_html__() output) and the AJAX 'message' too (sendFailed, detailsRequired, the 403s,
+       thanksMessage / couponIssued); the modal writes them with textContent, so each is decoded exactly once. */
+    {
+      const DEACT_KEYS = ['chooseReason', 'detailsRequired', 'detailsTooShort', 'sending', 'sendFailed', 'thanksMessage', 'copied'];
+      const deactPage = async (answer) => {
+        const page = await browser.newPage();
+        await page.setContent('<!doctype html><html><body><div id="efb-deactivate-modal"><div class="efb-deactivate-box"><div class="efb-deactivate-body">'
+          + '<div class="efb-deactivate-reason" data-reason="bug" data-detail="1" data-contact="0"><input type="radio" name="efb_deactivate_reason" value="bug"><div class="efb-deactivate-panel"><textarea class="efb-deactivate-details"></textarea></div></div>'
+          + '<div class="efb-deactivate-reason" data-reason="other" data-detail="0" data-contact="0"><input type="radio" name="efb_deactivate_reason" value="other"></div>'
+          + '<p class="efb-deactivate-error" hidden></p></div><div class="efb-deactivate-done" hidden><p class="efb-deactivate-done-message"></p></div>'
+          + '<button class="efb-deactivate-skip"></button><button class="efb-deactivate-submit"></button><button class="efb-deactivate-continue" hidden></button></div></div></body></html>');
+        await page.addScriptTag({ content: SETUP });
+        await page.evaluate(({ keys, answer }) => {
+          const text = {}; keys.forEach((k) => { text[k] = k + window.EFB_SUFFIX; });
+          window.efb_deactivate = { ajaxUrl: '/ajax', nonce: 'n', plugin: 'easy-form-builder/easy-form-builder.php', minBugText: 15, text };
+          window.fetch = () => (answer ? Promise.resolve({ json: () => Promise.resolve(answer) }) : new Promise(() => {}));
+          window.setTimeout = ((st) => (fn, ms) => st(fn, ms > 2000 ? 1e9 : ms))(window.setTimeout); // no auto-continue
+        }, { keys: DEACT_KEYS, answer });
+        await page.addScriptTag({ content: JS('deactivation-feedback-efb.js') });
+        return page;
+      };
+      const err = (page) => page.evaluate(() => document.querySelector('.efb-deactivate-error').textContent);
+      let page = await deactPage(null);
+      await page.evaluate(() => document.querySelector('.efb-deactivate-submit').click());
+      check('Deactivation feedback: "choose one of the options" reads the plain phrase', PLAIN(await err(page)), await err(page));
+      await page.evaluate(() => { const r = document.querySelector('input[value="bug"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('.efb-deactivate-submit').click(); });
+      check('Deactivation feedback: "add a short description" reads the plain phrase', PLAIN(await err(page)), await err(page));
+      const sending = await page.evaluate(() => { document.querySelector('.efb-deactivate-details').value = 'The form does not send any e-mail at all.'; const b = document.querySelector('.efb-deactivate-submit'); b.click(); return b.textContent; });
+      check('Deactivation feedback: the Sending… button label reads the plain phrase', PLAIN(sending), sending);
+      await page.close();
+      for (const [label, answer] of [['a refused send (ok:false, sendFailed)', { success: true, data: { ok: false, message: SERVER_M } }],
+        ['a 403 (security check failed)', { success: false, data: { message: SERVER_M } }]]) {
+        page = await deactPage(answer);
+        await page.evaluate(() => { const r = document.querySelector('input[value="other"]'); r.checked = true; document.querySelector('.efb-deactivate-submit').click(); });
+        await page.waitForTimeout(100);
+        const t = await err(page);
+        check('Deactivation feedback: ' + label + ' reads the plain server message (escaped once)', PLAIN_M(t), t);
+        check('Deactivation feedback: ' + label + ' never becomes markup', await noXss(page));
+        await page.close();
+      }
+      page = await deactPage({ success: true, data: { ok: true, message: SERVER_M, coupon: { state: 'none', code: '' } } });
+      await page.evaluate(() => { const r = document.querySelector('input[value="other"]'); r.checked = true; document.querySelector('.efb-deactivate-submit').click(); });
+      await page.waitForTimeout(100);
+      const done = await page.evaluate(() => document.querySelector('.efb-deactivate-done-message').textContent);
+      check('Deactivation feedback: the thank-you message reads plain (escaped once)', PLAIN_M(done), done);
+      page.on('pageerror', () => {});
+      await page.close();
+      page = await deactPage(null);
+      await page.evaluate(() => { window.fetch = () => Promise.reject(new Error('offline')); const r = document.querySelector('input[value="other"]'); r.checked = true; document.querySelector('.efb-deactivate-submit').click(); });
+      await page.waitForTimeout(100);
+      check('Deactivation feedback: a network failure reads the plain phrase (sendFailed)', PLAIN(await err(page)), await err(page));
+      await page.close();
+    }
+
+    /* r5: the review request modal (review-request-efb.js). efb_review.text and the outcome texts are esc_html__()
+       output (a phrase pushed from the server included), and so is the AJAX 'message' (errUsername, errEmail,
+       errComment, failed, the 403s / 400); every one is written with textContent and decoded exactly once. */
+    {
+      const RV_KEYS = ['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'sending', 'errUsername', 'errEmail', 'errComment', 'failed'];
+      const rvPage = async (answer) => {
+        const page = await browser.newPage();
+        const step = (n, inner) => '<div class="efb-review__step" data-efb-review-step="' + n + '" hidden>' + (inner || '') + '</div>';
+        await page.setContent('<!doctype html><html><body><div id="efb-review-modal" hidden><div class="efb-dlg__shell" tabindex="-1">'
+          + step('ask', [1, 2, 3, 4, 5].map((s) => '<button data-efb-review-rate="' + s + '"></button>').join('') + '<p data-efb-review-hint></p>')
+          + step('praise') + step('claim', '<input data-efb-review-username><input data-efb-review-email>')
+          + step('checking', '<ol data-efb-review-checks><li><i></i></li><li><i></i></li><li><i></i></li></ol>')
+          + step('result', '<i data-efb-review-result-icon></i><h2 data-efb-review-result-title></h2><p data-efb-review-result-lead></p><p data-efb-review-result-detail hidden><i data-efb-review-detail-icon></i><span data-efb-review-detail-text></span></p>')
+          + step('feedback', '<textarea data-efb-review-comment></textarea><input type="checkbox" data-efb-review-contact>') + step('sent')
+          + '<p data-efb-review-error hidden></p><div class="efb-dlg__foot">'
+          + ['later', 'getCode', 'send', 'done', 'retry'].map((a) => '<button data-efb-review-action="' + a + '"><span>' + a + '</span></button>').join('')
+          + '</div></div></div></body></html>');
+        await page.addScriptTag({ content: SETUP });
+        await page.evaluate(({ keys, answer }) => {
+          const S = window.EFB_SUFFIX; const text = {}; keys.forEach((k) => { text[k] = k + S; });
+          const oc = (k) => ({ icon: 'bi-x', tone: 'good', detailIcon: 'bi-y', actions: ['done'], title: k + 'Title' + S, lead: k + 'Lead' + S, detail: k + 'Detail' + S });
+          window.efb_review = { ajaxUrl: '/ajax', nonce: 'n', threshold: 4, preview: 0, text, outcomes: { granted: oc('granted'), server: oc('server') } };
+          window.efbAnswer = answer;
+          window.fetch = () => (window.efbAnswer ? Promise.resolve({ json: () => Promise.resolve(window.efbAnswer) }) : new Promise(() => {}));
+        }, { keys: RV_KEYS, answer });
+        await page.addScriptTag({ content: JS('review-request-efb.js') });
+        return page;
+      };
+      const err = (page) => page.evaluate(() => document.querySelector('[data-efb-review-error]').textContent);
+      const show = (page, name) => page.evaluate((n) => { document.querySelectorAll('[data-efb-review-step]').forEach((s) => { s.hidden = s.getAttribute('data-efb-review-step') !== n; }); }, name);
+      let page = await rvPage(null);
+      const hint = await page.evaluate(() => document.querySelector('[data-efb-review-hint]').textContent);
+      check('Review request: the star hint reads the plain phrase', PLAIN(hint), hint);
+      await show(page, 'claim');
+      await page.evaluate(() => document.querySelector('[data-efb-review-action="getCode"]').click());
+      check('Review request: "enter your WordPress.org username" reads the plain phrase', PLAIN(await err(page)), await err(page));
+      await page.evaluate(() => { document.querySelector('[data-efb-review-username]').value = 'jo'; document.querySelector('[data-efb-review-action="getCode"]').click(); });
+      check('Review request: "enter a valid email" reads the plain phrase', PLAIN(await err(page)), await err(page));
+      await show(page, 'feedback');
+      await page.evaluate(() => document.querySelector('[data-efb-review-action="send"]').click());
+      check('Review request: "pick a topic or write a sentence" reads the plain phrase', PLAIN(await err(page)), await err(page));
+      const sending = await page.evaluate(() => { document.querySelector('[data-efb-review-comment]').value = 'More fields'; const b = document.querySelector('[data-efb-review-action="send"]'); b.click(); return b.querySelector('span').textContent; });
+      check('Review request: the Sending… button label reads the plain phrase', PLAIN(sending), sending);
+      await page.close();
+
+      for (const [label, answer] of [['a refused feedback (ok:false)', { success: true, data: { ok: false, message: SERVER_M } }], ['a 403 (security check failed)', { success: false, data: { message: SERVER_M } }]]) {
+        page = await rvPage(answer);
+        await show(page, 'feedback');
+        await page.evaluate(() => { document.querySelector('[data-efb-review-comment]').value = 'More fields'; document.querySelector('[data-efb-review-action="send"]').click(); });
+        await page.waitForTimeout(100);
+        const t = await err(page);
+        check('Review request › Feedback: ' + label + ' reads the plain server message (escaped once)', PLAIN_M(t), t);
+        check('Review request › Feedback: ' + label + ' never becomes markup', await noXss(page));
+        await page.close();
+      }
+      page = await rvPage({ success: true, data: { ok: false, message: SERVER_M } });
+      await show(page, 'claim');
+      await page.evaluate(() => { document.querySelector('[data-efb-review-username]').value = 'jo'; document.querySelector('[data-efb-review-email]').value = 'jo@example.test'; document.querySelector('[data-efb-review-action="getCode"]').click(); });
+      await page.waitForTimeout(2300);
+      const claimErr = await err(page);
+      check('Review request › Claim: a refused claim (errUsername / failed) reads the plain server message (escaped once)', PLAIN_M(claimErr), claimErr);
+      await page.evaluate(() => { window.efbAnswer = { success: true, data: { ok: true, outcome: 'granted', email: 'jo@example.test' } }; document.querySelector('[data-efb-review-action="getCode"]').click(); });
+      await page.waitForTimeout(2300);
+      const res = await page.evaluate(() => ['title', 'lead'].map((k) => document.querySelector('[data-efb-review-result-' + k + ']').textContent).concat(document.querySelector('[data-efb-review-detail-text]').textContent));
+      check('Review request › Result: the outcome title, lead and detail read the plain phrases', res.length === 3 && res.every(PLAIN), res);
+      check('Review request: no decoded text ever becomes markup', await noXss(page));
+      await page.close();
+    }
+
+    /* r5: a local function that writes its first parameter as text (showError(message) → errorLine.textContent =
+       message; failGracefully(message) → showError(message)) is a text sink too, for the guards below. */
+    const sinkFns = (lines) => {
+      const names = new Set();
+      for (let pass = 0; pass < 3; pass++) {
+        lines.forEach((l, i) => {
+          const m = l.match(/^(\s*)function\s+(\w+)\s*\(\s*(\w+)/);
+          if (!m || names.has(m[2])) return;
+          for (let j = i + 1; j < lines.length && !new RegExp('^' + m[1] + '\\}').test(lines[j]); j++) {
+            if (new RegExp('(textContent\\s*\\+?=|innerText\\s*=)\\s*' + m[3] + '\\b').test(lines[j])
+              || [...names].some((n) => new RegExp('\\b' + n + '\\(\\s*' + m[3] + '\\b').test(lines[j]))) { names.add(m[2]); break; }
+          }
+        });
+      }
+      return [...names];
+    };
+    const sinkRe = (base, lines) => { const fns = sinkFns(lines); return new RegExp('(' + base + (fns.length ? '|\\b(?:' + fns.join('|') + ')\\(' : '') + ')'); };
+
     /* Source guard: an efb_var.text phrase (esc_html__() output) written with textContent / innerText / title /
        placeholder / setAttribute / confirm() / alert() must be decoded once on that line. */
     {
       const dir = path.join(ROOT, 'includes/admin/assets/js');
       const hits = [];
+      /* r5: also cfg.text.X / efb_….text.X (a localized table of esc_html__() phrases, e.g. efb_deactivate.text),
+         a local sink function (showError(cfg.text.X)), and an undecoded alias of such a table
+         (var text = cfg.text || {}; … showError(text.failed)). */
+      const TABLE = /\b(?:efb_var|cfg|efb_\w+)\.text(?:\.\w+|\[)/;
+      const DEC = /plain_efb|\bdec\w*\(|decT|decode|&#0\*39|editFieldN|textContent = T\(/;
       for (const f of fs.readdirSync(dir).filter((x) => /\.js$/.test(x) && !/\.min/.test(x))) {
-        fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => {
-          if (!/(textContent\s*\+?=|innerText\s*=|\.title\s*=|\.placeholder\s*=|setAttribute\(|\bconfirm\(|\balert\()/.test(l)) return;
-          if (!/efb_var\.text\.\w+|efb_var\.text\[/.test(l)) return;
-          if (/plain_efb|\bdec\w*\(|decT|decode|&#0\*39|editFieldN|textContent = T\(/.test(l)) return; // decoded, or a __() phrase
+        const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
+        const SINK1 = sinkRe('textContent\\s*\\+?=|innerText\\s*=|\\.title\\s*=|\\.placeholder\\s*=|setAttribute\\(|\\bconfirm\\(|\\balert\\(', lines);
+        const aliases = [];
+        lines.forEach((l, i) => {
+          const a = l.match(/(?:var|let|const)\s+(\w+)\s*=\s*(?:window\.)?(?:cfg|efb_\w+)\.text\s*(?:\|\||;)/);
+          if (a && !DEC.test(l)) aliases.push(a[1]);
+          if (!SINK1.test(l)) return;
+          const viaAlias = aliases.some((n) => new RegExp('\\b' + n + '(?:\\.\\w+|\\[)').test(l));
+          if (!TABLE.test(l) && !viaAlias) return;
+          if (DEC.test(l)) return; // decoded, or a __() phrase
           hits.push(f + ':' + (i + 1));
         });
       }
@@ -708,7 +875,8 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
         'list_form-efb.js': ['t@efb_csv_opt_val_el_efb', 't@efb_secret_placeholder_efb', 't@efb_secret_tools_efb'],
         'val-efb.js': ['efb_prv_text_efb'], // efb_prv_nostore_note_efb(): markup
       };
-      const SERVER_PLAIN = ['verify-settings-efb.js'];
+      // admin-bar-dev-mode-efb.js: class-Emsfb-admin-bar.php sends its labels and every 'message' as __() plain text.
+      const SERVER_PLAIN = ['verify-settings-efb.js', 'admin-bar-dev-mode-efb.js'];
       const dir = path.join(ROOT, 'includes/admin/assets/js');
       const hits = [];
       for (const f of fs.readdirSync(dir).filter((x) => /\.js$/.test(x) && !/\.min/.test(x))) {
@@ -730,8 +898,10 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
         /* r4: any server message (res.data.m, x && x.m, x.m ||, data.m ?), on the sink line or kept in a variable
            first and written within the next lines. plain( counts as a decode: every local plain / dec helper is
            checked below to decode &#039; (esc_html__()'s form). */
-        const SRV = /(res\.data\.m\b|\b(\w+)\s*&&\s*\2\.m\b|\b\w+\.m\s*\|\||\bdata\.m\s*\?)/;
-        const SINK = /(textContent\s*\+?=|innerText\s*=|\besc\w*\(\s*\(?)/;
+        /* r5: also data.message / response.data.message (wp_send_json_* 'message', esc_html__() output) and a
+           local sink function (showError(data.message), failGracefully(message)). */
+        const SRV = /(res\.data\.m\b|\b(\w+)\s*&&\s*\2\.m\b|\b\w+\.m\s*\|\||\bdata\.m\s*\?|(?:\bdata|\.data)\.message\b)/;
+        const SINK = sinkRe('textContent\\s*\\+?=|innerText\\s*=|\\besc\\w*\\(\\s*\\(?', lines);
         const DECODED = /\bdec\w*\(|\bplain\w*\(|decode/;
         /* Checked by hand: not an esc_html__() message, or decoded where it is fetched. */
         const SERVER_OK = {
@@ -740,6 +910,8 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
             /x && x\.m \? String\(x\.m\)/, // Payments\Readiness issues: __() plain text, escaped once for the title
             /textContent = [^;]*\br\.m \|\| efb_txt_plain_efb\(/, // efb_privacy_post_efb() decodes m once (plainM)
           ],
+          // the onboarding e-mail check: saved.data.message is decoded on the next line (efb_onboarding_decode_efb)
+          'val-efb.js': [/efb_onboarding_back_to_address_efb\(\(saved && saved\.data && saved\.data\.message\)$/],
         };
         const ok = (x) => (SERVER_OK[f] || []).some((re) => re.test(x));
         lines.forEach((l, i) => {
@@ -754,32 +926,90 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
       check('Source guard: no undecoded phrase helper or server message written as text or escaped twice', hits.length === 0, hits);
     }
 
-    /* r4: every one-line local decode helper (dec… / plain…) of the admin scripts decodes esc_html__()'s &#039; and
-       each entity once (entries-efb.js plain() knew only &#39;, so &#039; stayed in its edit / upload errors). */
+    /* r4: every local decode helper (dec… / plain…) of the admin scripts decodes esc_html__()'s &#039; and each
+       entity once (entries-efb.js plain() knew only &#39;, so &#039; stayed in its edit / upload errors).
+       r5: a helper is never skipped because it cannot run on its own. It is read whole (one line or several), run in
+       Chromium (a helper may use document), and each name it needs from its file (entries-efb.js plain() → dec(),
+       l10n-settings-efb.js decode() → ENT) is read from that file and given to it. A helper that still throws, or
+       that cannot be read, is a failure. A helper for a table (decodeTexts(obj)) is given { k: phrase }. */
     {
       const dir = path.join(ROOT, 'includes/admin/assets/js');
+      /* The declaration that starts at line i, whole: brackets balanced (strings, template literals, regex literals
+         and // comments skipped); it ends at a ';' or a line end at depth 0 not followed by a continuation line. */
+      const stmtAt = (lines, i) => {
+        const start = lines[i].search(/\b(?:const|let|var|function)\b/);
+        let out = ''; let depth = 0; let opened = false;
+        for (let j = i; j < lines.length && j < i + 200; j++) {
+          const l = j === i ? lines[j].slice(start) : lines[j];
+          let prev = '';
+          for (let k = 0; k < l.length; k++) {
+            const c = l[k];
+            if (c === '/' && l[k + 1] === '/') break;
+            if (c === '"' || c === "'" || c === '`') { let q = k + 1; while (q < l.length && l[q] !== c) q += l[q] === '\\' ? 2 : 1; k = q; prev = c; continue; }
+            if (c === '/' && /[(,=:[!&|?{};+]|^$/.test(prev)) { let q = k + 1, cls = false; while (q < l.length && (cls || l[q] !== '/')) { if (l[q] === '\\') q++; else if (l[q] === '[') cls = true; else if (l[q] === ']') cls = false; q++; } k = q; prev = '/'; continue; }
+            if ('([{'.includes(c)) { depth++; opened = true; } else if (')]}'.includes(c)) depth--;
+            if (c === ';' && depth === 0) return out + l.slice(0, k + 1);
+            if (!/\s/.test(c)) prev = c;
+          }
+          out += l + '\n';
+          if (depth === 0 && opened) {
+            const next = (lines[j + 1] || '').trim();
+            if (!/^(\.|\?|:|\|\||&&|\+)/.test(next)) return out;
+          }
+        }
+        return null;
+      };
+      const defOf = (lines, name, before) => {
+        const re = new RegExp('^\\s*(?:(?:const|let|var)\\s+' + name + '\\s*=|function\\s+' + name + '\\s*\\()');
+        let at = -1;
+        for (let j = 0; j < lines.length; j++) if (re.test(lines[j]) && (at === -1 || j <= before)) at = j;
+        return at === -1 ? null : stmtAt(lines, at);
+      };
+      const IN = "l&#039;x&amp;y&quot;z &amp;lt;b&amp;gt;";
+      const WANT = "l'x&y\"z &lt;b&gt;";
+      const page = await browser.newPage();
       const bad = []; let n = 0;
       for (const f of fs.readdirSync(dir).filter((x) => /\.js$/.test(x) && !/\.min/.test(x))) {
-        fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => {
-          let m = l.match(/^\s*(?:const|let|var)\s+((?:dec|plain)\w*)\s*=\s*\(?\s*(\w+)\s*\)?\s*=>\s*(.+?);?\s*$/);
-          let body = m && m[3];
-          if (!m) { m = l.match(/^\s*function\s+((?:dec|plain)\w*)\s*\(\s*(\w+)\s*\)\s*\{\s*return\s+(.+?);\s*\}\s*$/); body = m && m[3]; }
-          if (!m) return;
-          let fn; try { fn = new Function(m[2], 'return ' + body + ';'); } catch (e) { return; }
-          let out; try { out = fn("l&#039;x&amp;y&quot;z &amp;lt;b&amp;gt;"); } catch (e) { return; }
-          if (typeof out !== 'string' || out === "l&#039;x&amp;y&quot;z &amp;lt;b&amp;gt;") return; // not a decoder
+        const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
+        for (let i = 0; i < lines.length; i++) {
+          const m = lines[i].match(/^\s*(?:(?:const|let|var)\s+((?:dec|plain)\w*)\s*=\s*(?:function\s*)?\(?\s*\w+[^)=]*\)?\s*(?:=>|\{)|function\s+((?:dec|plain)\w*)\s*\(\s*\w+)/);
+          if (!m) continue;
+          const name = m[1] || m[2];
+          const own = stmtAt(lines, i);
+          const where = f + ':' + (i + 1) + ' ' + name + '()';
+          if (!own) { bad.push(where + ' could not be read'); continue; }
+          const deps = [];
+          let r;
+          for (let tries = 0; tries < 8; tries++) {
+            r = await page.evaluate(({ src, name, IN }) => {
+              try {
+                const fn = new Function(src + '\nreturn ' + name + ';')();
+                let out = fn(IN);
+                if (out && typeof out === 'object') { const o = fn({ k: IN }); out = o && typeof o === 'object' ? o.k : out; }
+                return { out };
+              } catch (e) { return { err: String(e && e.message || e), ref: e instanceof ReferenceError }; }
+            }, { src: deps.concat(own).join('\n'), name, IN });
+            const missing = r.ref && (r.err.match(/^(\w+) is not defined/) || [])[1];
+            if (!missing) break;
+            const d = defOf(lines, missing, i);
+            if (!d || deps.includes(d)) break;
+            deps.unshift(d);
+          }
+          if (r.err) { bad.push(where + ' throws: ' + r.err); continue; }
+          if (typeof r.out !== 'string' || r.out === IN) continue; // not a decoder
           n++;
-          if (out !== "l'x&y\"z &lt;b&gt;") bad.push(f + ':' + (i + 1) + ' ' + m[1] + '() → ' + out);
-        });
+          if (r.out !== WANT) bad.push(where + ' → ' + r.out);
+        }
       }
-      check('Local decode helpers decode &#039; / &amp; / &quot; exactly once (' + n + ' checked)', n >= 3 && bad.length === 0, bad);
+      await page.close();
+      check('Local decode helpers decode &#039; / &amp; / &quot; exactly once (' + n + ' checked, none skipped)', n >= 3 && bad.length === 0, bad);
     }
 
     /* Google Sheets add-on settings page (googlesheet-efb.js): server messages, the stored test result and sync log. */
     /* EFB_GOOGLESHEET_DIR, else the installed vendor/googlesheet (what ships from that checkout); a checkout behind its
        upstream is named in a [WARN] line, EFB_ADDON_REF=<ref> tests a git ref instead (tests/addon-source-lib.js). */
     const gsSrc = require('./addon-source-lib.js').addonSource('googlesheet', 'EFB_GOOGLESHEET_DIR', 'assets/js/googlesheet-efb.js');
-    if (!gsSrc) { console.log('[SKIP] Google Sheets add-on source not found (set EFB_GOOGLESHEET_DIR)'); } else {
+    if (!gsSrc) { skipAddon('Google Sheets (googlesheet) checks', 'googlesheet', 'EFB_GOOGLESHEET_DIR', 'assets/js/googlesheet-efb.js'); } else {
       console.log('[INFO] Google Sheets add-on source: ' + gsSrc.from);
       if (gsSrc.warn) console.log('[WARN] ' + gsSrc.warn);
       const page = await browser.newPage();
@@ -818,6 +1048,6 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
   } finally {
     await browser.close();
   }
-  console.log(`RESULTS: ${pass} passed, ${fail} failed`);
+  console.log(`RESULTS: ${pass} passed, ${fail} failed` + (skipped.length ? `, SKIPPED: ${skipped.join('; ')}` : ''));
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

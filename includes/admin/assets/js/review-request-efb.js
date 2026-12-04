@@ -39,8 +39,28 @@
 		return;
 	}
 
-	var text = cfg.text || {};
-	var outcomes = cfg.outcomes || {};
+	/*
+	 * The wording, the outcome texts and the AJAX 'message' are esc_html__()
+	 * output (a phrase pushed from the server included), and the modal writes
+	 * every one of them with textContent. Each is decoded exactly once, so a
+	 * translation reads "l'adresse", never "l&#039;adresse".
+	 */
+	function dec(s) { return String(s == null ? '' : s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); }
+
+	function decodeTable(table, keys) {
+		var out = {};
+		Object.keys(table || {}).forEach(function (key) {
+			var value = table[key];
+			out[key] = (!keys || keys.indexOf(key) > -1) && typeof value === 'string' ? dec(value) : value;
+		});
+		return out;
+	}
+
+	var text = decodeTable(cfg.text);
+	var outcomes = {};
+	Object.keys(cfg.outcomes || {}).forEach(function (key) {
+		outcomes[key] = decodeTable(cfg.outcomes[key], ['title', 'lead', 'detail']);
+	});
 	var threshold = parseInt(cfg.threshold, 10) || 4;
 
 	/*
@@ -532,7 +552,7 @@
 				checkTimers.push(setTimeout(function () {
 					if (!response || !response.success || !data.ok) {
 						showStep('claim');
-						showError(data.message || text.failed || '');
+						showError(dec(data.message) || text.failed || '');
 						return;
 					}
 
@@ -602,7 +622,7 @@
 				busy(footButtons.send, false);
 
 				if (!response || !response.success || !data.ok) {
-					showError(data.message || text.failed || '');
+					showError(dec(data.message) || text.failed || '');
 					return;
 				}
 

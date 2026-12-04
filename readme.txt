@@ -397,6 +397,7 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * Fixed: The confirm dialog, Ranking results, the step background panel, the field rules' error-message boxes and counter, Partial answers, the Localization list and several notices and tooltips no longer show &#039; or &amp;.
 * Fixed: The builder preview's inline errors, server messages (Ranking results, stock pools, Reset the counters, Privacy), the entries CSV, the content preview, the Print item, the payment field's See options button, the plan downgrade dialog and the Auto-Populate add-on's sign-in help no longer show &#039;, &amp; or &quot;.
 * Fixed: Error messages in the Entries screen (export, notes, resend, edit and upload), the builder's Versions dialog and shortcut setting, and the Auto-Populate add-on's form list no longer show &#039; or &amp;.
+* Fixed: The deactivation feedback dialog and the review request dialog no longer show &#039; or &amp; in translated texts and error messages.
 * Fixed: Going back to an older version and then updating again no longer turns Pro off; the plugin screens warn before an older version is installed, with a "Prepare to go back" button.
 * Fixed: The Telegram bot token, the Google Sheets private key, payment secret keys and settings from older versions are now stored encrypted too.
 * Fixed: With WP SMS chosen and no admin phone number set, sending a form no longer fails; the plugin screens say the phone number is missing.
