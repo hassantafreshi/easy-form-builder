@@ -146,6 +146,24 @@ function makeReport() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/* Draws every row of the forms list with the list's own renderer. When the page lacks the admin markup
+   (#alert_efb), fun_emsFormBuilder_render_view() shows an alert ("AdminPagesNotLoaded") and draws nothing, so a
+   caller would wait 20 s for a row that never comes: fail at once with the reason instead (the alert is dismissed). */
+async function renderWholeList(page) {
+  let alerted = null;
+  const onDialog = (d) => { alerted = d.message(); d.dismiss().catch(() => {}); };
+  page.on('dialog', onDialog);
+  try {
+    const ready = await page.evaluate(() => !!document.getElementById('alert_efb'));
+    if (ready) await page.evaluate(() => fun_emsFormBuilder_render_view(valueJson_ws_form.length));
+    if (!ready || alerted !== null) {
+      throw new Error('forms list: the admin page did not load (AdminPagesNotLoaded: #alert_efb is missing' + (alerted !== null ? ', alert: ' + JSON.stringify(String(alerted).slice(0, 160)) : '') + '); ' + page.url());
+    }
+  } finally {
+    page.off('dialog', onDialog);
+  }
+}
+
 /* The forms list (admin.php?page=Emsfb) shows the first forms only and 5 more per "Show more", so on a site
    with many forms (the shared test site holds hundreds) a form made by a scenario is often not on the first
    screen. Find its row the way a person does: "Show more" until the row is there; if the button is gone first
@@ -165,12 +183,14 @@ async function openFormRow(page, formId, action = 'msg', { maxMore = 80 } = {}) 
   }
   if (!(await page.$(sel))) {
     how = 'whole-list';
-    await page.evaluate(() => fun_emsFormBuilder_render_view(valueJson_ws_form.length));
+    await renderWholeList(page);
   }
   await page.waitForSelector(sel, { state: 'attached', timeout: 20000 });
   await page.$eval(sel, (b) => b.scrollIntoView({ block: 'center' }));
   await page.click(sel);
   return how;
 }
+/* How many forms the list can show without drawing the whole list: the first 25, then 5 per "Show more" click. */
+openFormRow.reach = (maxMore = 80) => 25 + 5 * maxMore;
 
-module.exports = { CFG, ROOT, wp, ctl, freshInstall, launch, guard, login, makeReport, sleep, openFormRow, ALLOW, BENIGN_PAGEERRORS };
+module.exports = { CFG, ROOT, wp, ctl, freshInstall, launch, guard, login, makeReport, sleep, openFormRow, renderWholeList, ALLOW, BENIGN_PAGEERRORS };

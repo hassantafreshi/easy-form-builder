@@ -16,8 +16,11 @@
 (function (root) {
   'use strict';
 
+  /* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;); this file escapes once where it writes
+     (esc() / textContent), so a phrase is decoded once here and never shows an entity. */
+  const decT = (s) => String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
   const T = (k, fb) => {
-    try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return root.efb_var.text[k]; } catch (e) {}
+    try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return decT(root.efb_var.text[k]); } catch (e) {}
     return fb;
   };
   const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
@@ -33,7 +36,7 @@
     try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('valj_efb', JSON.stringify(valj_efb)); } catch (e) {}
     try { document.dispatchEvent(new CustomEvent('efb:form-changed', { detail: { source: 'user', action: action || 'repeater', ids: ids || [] } })); } catch (e) {}
   };
-  const say = (msg, kind) => { if (typeof alert_message_efb === 'function') alert_message_efb(kind === 'success' ? '' : T('error', 'Error'), msg, 8, kind || 'danger'); };
+  const say = (msg, kind) => { if (typeof alert_message_efb === 'function') alert_message_efb(kind === 'success' ? '' : esc(T('error', 'Error')), esc(msg), 8, kind || 'danger'); };
   const digits = (s) => (C() ? C().asciiDigits(s) : String(s));
 
   function isGroup(r) { return !!r && r.type === 'repeater'; }
@@ -229,7 +232,7 @@
     const ids = efbRptDropInto(gid, 'text', null);
     if (ids && ids[0]) {
       const r = rowById(ids[0]);
-      if (r) { r.name = T('name', 'Name'); const lab = document.getElementById(`${ids[0]}_lab`); if (lab) lab.textContent = r.name; }
+      if (r) { r.name = (root.efb_var && root.efb_var.text && root.efb_var.text.name) || 'Name'; const lab = document.getElementById(`${ids[0]}_lab`); if (lab) lab.textContent = r.name; }
     }
   }
 
@@ -260,7 +263,7 @@
       <select class="efb form-select" id="efbRptPickEl">${opts}</select>
       <button type="button" class="efb btn btn-primary mt-3" id="efbRptPickOk">${esc(T('ok', 'OK'))}</button></div>`;
     if (typeof show_modal_efb === 'function') {
-      show_modal_efb(body, T('moveToGroup', 'Move into group'), 'efb bi-box-arrow-in-right mx-2', 'deleteBox', {
+      show_modal_efb(body, esc(T('moveToGroup', 'Move into group')), 'efb bi-box-arrow-in-right mx-2', 'deleteBox', {
         onShown: () => {
           const ok = document.getElementById('efbRptPickOk');
           if (ok) ok.addEventListener('click', () => { moveInto(fid, document.getElementById('efbRptPickEl').value); if (typeof state_modal_show_efb === 'function') state_modal_show_efb(0); });
@@ -303,7 +306,7 @@
   /** The text of the delete question for a group ("Delete the group and the N fields inside it?"). */
   function efbRptDeleteText(gid) {
     const n = childrenOf(gid).length;
-    return String(T('rptDeleteConfirm', 'Delete the group and the %s fields inside it?')).replace('%s', n);
+    return esc(String(T('rptDeleteConfirm', 'Delete the group and the %s fields inside it?')).replace('%s', n)); // markup (the confirm body)
   }
 
   /** Duplicate a group with its fields and options (new ids; group remapped). */
@@ -445,13 +448,14 @@
     const L = list();
     const groups = L.filter((r, i) => i > 0 && isGroup(r));
     if (!groups.length) return '';
-    if (groups.length > capOf('groups', 10)) return String(T('rptGroupsCap', 'A form holds at most %s repeater groups.')).replace('%s', capOf('groups', 10));
+    // The message is markup (Save's dialog): escaped once here.
+    if (groups.length > capOf('groups', 10)) return esc(String(T('rptGroupsCap', 'A form holds at most %s repeater groups.')).replace('%s', capOf('groups', 10)));
     for (const g of groups) {
       const kids = childrenOf(g.id_);
-      if (!kids.length) return String(T('rptNoChildren', 'Add at least one field to the repeater group %s.')).replace('%s', g.name || g.id_);
+      if (!kids.length) return esc(String(T('rptNoChildren', 'Add at least one field to the repeater group %s.')).replace('%s', g.name || g.id_));
       kids.forEach((c) => { if (String(c.step) !== String(g.step)) c.step = g.step; });
       const bad = kids.find((c) => !allowed(c.type));
-      if (bad) return `${T('rptTypeNotAllowed', 'This field type cannot be placed inside a repeater group.')} (${bad.name || bad.id_})`;
+      if (bad) return esc(`${T('rptTypeNotAllowed', 'This field type cannot be placed inside a repeater group.')} (${bad.name || bad.id_})`);
     }
     return '';
   }

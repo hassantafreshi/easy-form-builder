@@ -82,7 +82,7 @@ module.exports = function (S) {
       /* c: forms list and admin notice */
       await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
       await admin.waitForSelector('#emsFormBuilder-list', { timeout: 20000 });
-      await admin.evaluate(() => fun_emsFormBuilder_render_view(1000)); // every form of the site on one page
+      await admin.evaluate(() => fun_emsFormBuilder_render_view(valueJson_ws_form.length)); // every form of the site on one page
       await admin.waitForSelector(`[data-efb-pay-notready="${fid}"]`, { timeout: 20000 });
       const list = await admin.evaluate((id) => {
         const b = document.querySelector(`[data-efb-pay-notready="${id}"]`);
@@ -149,7 +149,7 @@ module.exports = function (S) {
       R.check('readiness/f: keys added → the same form (not saved again) shows the Pay button, no notice, Send not disabled', !ready.blocked && ready.send !== 'true', ready);
       await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
       await admin.waitForSelector('#emsFormBuilder-list', { timeout: 20000 });
-      await admin.evaluate(() => fun_emsFormBuilder_render_view(1000));
+      await admin.evaluate(() => fun_emsFormBuilder_render_view(valueJson_ws_form.length));
       await admin.waitForSelector(`.efb-act-edit[data-id="${fid}"]`, { timeout: 20000 });
       const after = await admin.evaluate(async (id) => {
         const c = efb_var.capabilities.payments.readiness;

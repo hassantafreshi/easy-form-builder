@@ -224,7 +224,9 @@
 
   var W = window;
   function P() { return W.EfbProductivity || null; }
-  function T(k, d) { return (W.efb_var && W.efb_var.text && W.efb_var.text[k]) || d; }
+  /* efb_var.text holds esc_html__() output: decode it once here, every caller escapes once (el() uses DOM APIs, the HTML strings use esc()). */
+  function dec(s) { return String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); }
+  function T(k, d) { var v = W.efb_var && W.efb_var.text && W.efb_var.text[k]; return v ? dec(v) : d; }
   function el(t, a, k) { return P().el(t, a, k); }
   function num(n) { return P() ? P().num(n) : String(n); }
   function rows() { try { return typeof valj_efb !== 'undefined' && Array.isArray(valj_efb) ? valj_efb : null; } catch (e) { return null; } } /* eslint-disable-line no-undef */
@@ -406,7 +408,7 @@
     fd.append('on', on ? '1' : '0');
     fd.append('nonce', v.nonce || '');
     fetch(v.ajax_url, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
-      if (!j || !j.data || j.data.success !== true) { if (typeof W.alert_message_efb === 'function') W.alert_message_efb('', T('a11yHcNotSaved', 'High contrast is on for this page only; it could not be saved.'), 6, 'warning'); }
+      if (!j || !j.data || j.data.success !== true) { if (typeof W.alert_message_efb === 'function') W.alert_message_efb('', (W.efb_var && W.efb_var.text && W.efb_var.text.a11yHcNotSaved) || 'High contrast is on for this page only; it could not be saved.', 6, 'warning'); }
     }).catch(function () { /* the page keeps the choice until it is reloaded */ });
   }
   function mountHc() {

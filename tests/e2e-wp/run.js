@@ -56,6 +56,18 @@ const ONLY = process.argv.slice(2);
 const SHARED = {}; // carried between scenarios: form id, row ids, page URLs
 
 const SHOT = (name) => path.join(CFG.out, name + '.png');
+
+/* Opens the shared form's entries from the forms list and says how the row was reached (openFormRow: 'first-page',
+   'show-more' or 'whole-list'). While the list holds no more forms than first page + "Show more" can reach, drawing
+   the whole list means "Show more" did not bring the row: a regression of the list, reported here. */
+async function openFormRowChecked(page, tag) {
+  const how = await openFormRow(page, SHARED.formId, 'msg');
+  const rows = await page.evaluate(() => (typeof valueJson_ws_form !== 'undefined' && valueJson_ws_form ? valueJson_ws_form.length : -1)).catch(() => -1);
+  const reach = openFormRow.reach();
+  console.log(`  ${tag}: forms list row of form ${SHARED.formId} reached by ${how} (${rows} forms, Show more reaches ${reach})`);
+  if (rows >= 0 && rows <= reach) R.check(`${tag}: the forms list row is reached on the first page or through Show more (not by drawing the whole list)`, how !== 'whole-list', { how, rows, reach });
+  return how;
+}
 const FA_DIGITS = (s) => String(s).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
 
 /* ---------------------------------------------------------------------------------------------
@@ -597,7 +609,7 @@ scenario('3', 'Publish; a guest fills the form (Persian digits, paste, caret, ch
   const admin = await adminPage();
   await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
   // The list paginates ("Show more"): on a site with many forms this one is not on the first screen.
-  await openFormRow(admin, SHARED.formId, 'msg');
+  await openFormRowChecked(admin, '3');
   await admin.waitForSelector(`#btn-m-${SHARED.entry.msg_id}`, { timeout: 20000 });
   await admin.click(`#btn-m-${SHARED.entry.msg_id}`);
   await admin.waitForFunction(() => document.querySelectorAll('.efb-msg-field-row').length > 3, null, { timeout: 20000 });
@@ -952,7 +964,7 @@ scenario('6', 'fa_IR and 375 px: F18 dialog (en/fa × desktop/phone), RTL public
     const admin = await adminPage({}, 'admin-fa');
     await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
     // A site with many forms lists the first ones and 5 more per "Show more" (scenario 6 on its own makes a new form).
-    await openFormRow(admin, SHARED.formId, 'msg');
+    await openFormRowChecked(admin, '6');
     await admin.waitForSelector(`#btn-m-${SHARED.entry.msg_id}`, { timeout: 20000 });
     await admin.click(`#btn-m-${SHARED.entry.msg_id}`);
     await admin.waitForFunction(() => document.querySelectorAll('.efb-msg-field-row').length > 3, null, { timeout: 20000 });

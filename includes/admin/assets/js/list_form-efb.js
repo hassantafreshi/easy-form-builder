@@ -2553,6 +2553,9 @@ function efb_open_color_modal() {
   const esc = (s) => String(s === undefined || s === null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  /* For an attribute: a phrase decoded once, then esc() escapes it once (t() is esc_html__() output). */
+  const decT = (v) => String(v).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
+  const ta = (key, fallback) => esc(decT(t(key, fallback)));
 
   /* The stored palette. Kept in the same order the settings row uses. */
   const DEFAULTS = {
@@ -2894,7 +2897,7 @@ function efb_open_color_modal() {
   <div class="efb-clr-lbl">${t('respClrPresets', 'Presets')}</div>
   <div class="efb-clr-presets">${presetsHtml}</div>
   <div class="efb-clr-brandrow" id="efbClrBrandRow" hidden>
-   <input type="color" id="efbClrBrandColor" value="${esc(st.brand)}" title="${esc(t('respBrandColor', 'Your brand color'))}">
+   <input type="color" id="efbClrBrandColor" value="${esc(st.brand)}" title="${ta('respBrandColor', 'Your brand color')}">
    <div class="efb-clr-field__meta">
    <div class="efb-clr-brandrow__t">${t('respBrandColor', 'Your brand color')}</div>
    <div class="efb-clr-brandrow__s">${t('respBrandColorHint', 'Primary and primary dark are derived from it')}</div>
@@ -3067,12 +3070,12 @@ function efb_open_color_modal() {
     const colorFieldHtml = (key) => {
       const meta = FIELD_META[key];
       return `<div class="efb-clr-field" data-key="${key}">
-        <input type="color" value="${esc(st.vals[key])}" title="${esc(meta[0])}" data-color-key="${key}">
+        <input type="color" value="${esc(st.vals[key])}" title="${esc(decT(meta[0]))}" data-color-key="${key}">
         <div class="efb-clr-field__meta">
   <div class="efb-clr-field__t">${meta[0]}</div>
   <div class="efb-clr-field__s">${meta[1]}</div>
         </div>
-        <input type="text" class="efb-clr-hex" value="${esc(st.vals[key])}" spellcheck="false" autocomplete="off" aria-label="${esc(meta[0])}">
+        <input type="text" class="efb-clr-hex" value="${esc(st.vals[key])}" spellcheck="false" autocomplete="off" aria-label="${esc(decT(meta[0]))}">
       </div>`;
     };
 
@@ -3094,8 +3097,8 @@ function efb_open_color_modal() {
         </div>
         <div class="efb-clr-customfont" id="efbClrCustomFont"${st.family === '__custom__' ? '' : ' hidden'}>
   <div class="efb-clr-customfont__d">${t('respCustomFontDesc', 'Add your own font by entering the font name and its CSS URL (e.g. Google Fonts link).')}</div>
-  <input type="text" class="efb-clr-input" id="efbClrCustomFontName" placeholder="${esc(t('respCustomFontName', 'Font Name'))}" value="${esc(st.name)}" autocomplete="off">
-  <input type="url" class="efb-clr-input efb-clr-input--url" id="efbClrCustomFontUrl" placeholder="${esc(t('respCustomFontUrl', 'Font URL (CSS/Google Fonts)'))}" value="${esc(st.url)}" autocomplete="off">
+  <input type="text" class="efb-clr-input" id="efbClrCustomFontName" placeholder="${ta('respCustomFontName', 'Font Name')}" value="${esc(st.name)}" autocomplete="off">
+  <input type="url" class="efb-clr-input efb-clr-input--url" id="efbClrCustomFontUrl" placeholder="${ta('respCustomFontUrl', 'Font URL (CSS/Google Fonts)')}" value="${esc(st.url)}" autocomplete="off">
   <div class="efb-clr-sample">https://fonts.googleapis.com/css2?family=Vazirmatn&amp;display=swap</div>
         </div>
       </div>`;
@@ -3475,7 +3478,7 @@ function efb_open_color_modal() {
     foot.innerHTML = `
       <span class="efb-clr-dirty" id="efbClrDirty"><span class="efb-clr-dirty__dot"></span><span id="efbClrDirtyLabel"></span></span>
       <span class="efb-clr-foot__spacer"></span>
-      <button type="button" class="efb-clr-btn efb-clr-btn--reset" id="efbClrResetAll" title="${esc(t('respClrResetAll', 'Reset all'))}"><i class="bi bi-arrow-counterclockwise"></i><span class="efb-clr-btn__label">${t('respClrResetAll', 'Reset all')}</span></button>
+      <button type="button" class="efb-clr-btn efb-clr-btn--reset" id="efbClrResetAll" title="${ta('respClrResetAll', 'Reset all')}"><i class="bi bi-arrow-counterclockwise"></i><span class="efb-clr-btn__label">${t('respClrResetAll', 'Reset all')}</span></button>
       <button type="button" class="efb-clr-btn efb-clr-btn--cancel" id="efbClrCancel">${t('respClrCancel', 'Cancel')}</button>
       <button type="button" class="efb-clr-btn efb-clr-btn--save" id="efbClrSave" disabled><i class="bi bi-check2"></i>${t('respClrSave', 'Save changes')}</button>`;
     if (sections) sections.appendChild(foot);

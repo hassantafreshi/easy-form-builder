@@ -346,7 +346,7 @@ module.exports = function (S) {
       const a = await adminPage({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true }, 'qa2k');
       await a.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
       await a.waitForSelector('#emsFormBuilder-list', { timeout: 20000 });
-      await a.evaluate(() => fun_emsFormBuilder_render_view(1000));
+      await a.evaluate(() => fun_emsFormBuilder_render_view(valueJson_ws_form.length));
       await a.waitForSelector(`[data-efb-pay-notready="${P.form_id}"]`, { timeout: 20000 });
       await sleep(500);
       const m = await a.evaluate((fid) => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, ws: getComputedStyle(document.querySelector(`[data-efb-pay-notready="${fid}"]`)).whiteSpace }), P.form_id);

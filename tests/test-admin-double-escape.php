@@ -91,6 +91,20 @@ efb_t_check('admin bar: &hellip; still resolved for textContent', isset($l['upda
 try { $bar->toggle_development_mode(); } catch (\RuntimeException $e) {}
 $msg = is_array($GLOBALS['efb_t_json']) && isset($GLOBALS['efb_t_json']['message']) ? $GLOBALS['efb_t_json']['message'] : '';
 efb_t_check('admin bar: toggle message is plain text', $msg !== '' && strpos($msg, EFB_T_SUFFIX) !== false && strpos($msg, '&#039;') === false, $msg);
+
+/* 3b. Settings › Verification › Send a test code: the message goes over as plain text (the script writes it with
+   textContent / esc()); Verification::t() is text_efb() = esc_html__() output, so it was shown as l&#039;x. */
+if (!function_exists('wp_unslash')) { function wp_unslash($v) { return $v; } }
+if (!function_exists('sanitize_key')) { function sanitize_key($v) { return strtolower(preg_replace('/[^a-z0-9_\-]/i', '', (string) $v)); } }
+class Efb_T_Fn { public function text_efb($keys) { $o = array(); foreach ((array) $keys as $k) $o[$k] = esc_html__($k); return $o; } }
+function get_efbFunction() { return new Efb_T_Fn(); }
+require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-verification.php';
+$_POST = array('channel' => 'sms', 'to' => 'not a number', 'nonce' => 'n');
+$GLOBALS['efb_t_json'] = null;
+try { \Emsfb\Verification::ajax_test_send(); } catch (\RuntimeException $e) {}
+$vm = is_array($GLOBALS['efb_t_json']) && isset($GLOBALS['efb_t_json']['m']) ? $GLOBALS['efb_t_json']['m'] : '';
+efb_t_check('verification: test-send message is plain text', $vm === 'vrfDestination' . EFB_T_SUFFIX, $vm);
+$_POST = array();
 }
 
 /* 4. Google Sheets add-on: tx() gives the plain phrase, so esc_html(tx()) escapes it once. */

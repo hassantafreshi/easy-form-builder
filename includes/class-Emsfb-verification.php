@@ -330,6 +330,11 @@ class Verification {
 		return $cache[$key];
 	}
 
+	/** A phrase as plain text for a JSON message the admin script writes with textContent / esc() (t() is esc_html__() output). */
+	private static function t_plain($s) {
+		return function_exists('wp_specialchars_decode') ? wp_specialchars_decode((string) $s, ENT_QUOTES) : htmlspecialchars_decode((string) $s, ENT_QUOTES);
+	}
+
 	/** The phrase keys a visitor's page and the submit handler need. */
 	public static function public_keys() {
 		return array('vrfSend', 'vrfSending', 'vrfSentSms', 'vrfSentEmail', 'vrfCodeLabel', 'vrfVerify', 'vrfVerified', 'vrfResendIn', 'vrfResend', 'vrfEdit',
@@ -1837,13 +1842,13 @@ class Verification {
 		self::admin_guard();
 		$ch = isset($_POST['channel']) && $_POST['channel'] === 'email' ? 'email' : 'sms';
 		$dest = self::normalize_destination($ch, isset($_POST['to']) ? wp_unslash((string) $_POST['to']) : '');
-		if ($dest === null) wp_send_json_success(array('success' => false, 'm' => self::t('vrfDestination')), 200);
+		if ($dest === null) wp_send_json_success(array('success' => false, 'm' => self::t_plain(self::t('vrfDestination'))), 200);
 		$state = self::channel_state($ch);
-		if (!$state['ready']) wp_send_json_success(array('success' => false, 'm' => self::t($ch === 'sms' ? 'vrfSmsNotReady' : 'vrfEmailNotReady'), 'reason' => $state['reason']), 200);
+		if (!$state['ready']) wp_send_json_success(array('success' => false, 'm' => self::t_plain(self::t($ch === 'sms' ? 'vrfSmsNotReady' : 'vrfEmailNotReady')), 'reason' => $state['reason']), 200);
 		$s = self::settings();
 		$c = $ch === 'sms' ? 's' : 'e';
 		if (!self::hit('v' . $c . 'bd', 'site', 86400, self::limit('daily_budget_' . $ch, $s[$ch]['daily_budget'], array('channel' => $ch))) || !self::hit('vtst', (string) get_current_user_id(), 3600, 10)) {
-			wp_send_json_success(array('success' => false, 'm' => str_replace('%s', self::duration(self::slot_left(3600)), self::t('vrfLimit'))), 200);
+			wp_send_json_success(array('success' => false, 'm' => self::t_plain(str_replace('%s', self::duration(self::slot_left(3600)), self::t('vrfLimit')))), 200);
 		}
 		$code = self::make_code($s[$ch]['code_length']);
 		if ($ch === 'email') {
@@ -1852,6 +1857,6 @@ class Verification {
 		} else {
 			$res = self::send_sms(self::sms_provider($s), $dest, $code, $s['sms'], get_locale());
 		}
-		wp_send_json_success(array('success' => !empty($res['ok']), 'm' => !empty($res['ok']) ? self::t('vrfTestSent') : self::t('vrfFailed'), 'error' => !empty($res['ok']) ? '' : substr(preg_replace('/[^A-Za-z0-9_.:-]/', '', (string) ($res['error'] ?? '')), 0, 40)), 200);
+		wp_send_json_success(array('success' => !empty($res['ok']), 'm' => self::t_plain(!empty($res['ok']) ? self::t('vrfTestSent') : self::t('vrfFailed')), 'error' => !empty($res['ok']) ? '' : substr(preg_replace('/[^A-Za-z0-9_.:-]/', '', (string) ($res['error'] ?? '')), 0, 40)), 200);
 	}
 }

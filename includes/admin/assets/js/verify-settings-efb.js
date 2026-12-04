@@ -86,7 +86,8 @@
   function senderBox() {
     const L = current.links || {};
     const link = (href, text) => `<a class="efb" href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
-    let html = `<p class="efb fs-7 mb-1" id="vrfs-SmsVia">${esc(T('vrfSmsVia', 'SMS codes are sent through the WP SMS plugin. Its gateway, credentials and sender number are set up in WP SMS.'))} ${link(L.docs || 'https://wp-sms-pro.com/resources/wp_sms_send/', 'wp_sms_send()')}</p>`;
+    // The function name is code (LTR): isolated in <bdi dir="ltr"> so an RTL page does not show it as "()wp_sms_send".
+    let html = `<p class="efb fs-7 mb-1" id="vrfs-SmsVia">${esc(T('vrfSmsVia', 'SMS codes are sent through the WP SMS plugin. Its gateway, credentials and sender number are set up in WP SMS.'))} <a class="efb" href="${esc(L.docs || 'https://wp-sms-pro.com/resources/wp_sms_send/')}" target="_blank" rel="noopener"><bdi dir="ltr"><code class="efb">wp_sms_send()</code></bdi></a></p>`;
     if (!current.sms_addon || current.state.sms.reason === 'no_provider') html += `<p class="efb fs-7 text-danger mb-1" role="alert" id="vrfs-AddonOff">${esc(T('vrfNoProviders', 'The SMS add-on is off. Turn it on in Add-ons: SMS codes are sent through the WP SMS plugin.'))} ${link(L.addons || '#', T('vrfAddons', 'Add-ons'))}</p>`;
     if (!current.wp_sms) html += `<p class="efb fs-7 text-danger mb-1" role="alert" id="vrfs-WpSmsMissing">${esc(T('vrfWpSmsMissing', 'WP SMS is not installed or not active.'))} ${link(L.wp_sms_install || '#', T('vrfWpSmsInstall', 'Install and set up WP SMS'))}</p>`;
     else html += `<p class="efb fs-7 mb-1">${link(L.wp_sms_settings || '#', T('vrfWpSmsSettings', 'WP SMS settings'))}</p>`;

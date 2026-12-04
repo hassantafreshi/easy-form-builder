@@ -373,7 +373,9 @@
 
   var W = window;
   function P() { return W.EfbProductivity || null; }
-  function T(k, d) { return (W.efb_var && W.efb_var.text && W.efb_var.text[k]) || d; }
+  /* efb_var.text holds esc_html__() output: decoded once here; this file writes text with DOM APIs only. */
+  function dec(s) { return String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); }
+  function T(k, d) { var v = W.efb_var && W.efb_var.text && W.efb_var.text[k]; return v ? dec(v) : d; }
   function el(tag, attrs, kids) { if (P()) return P().el(tag, attrs, kids); var e = document.createElement(tag); return e; }
   function rtl() { return P() ? P().rtl() : document.documentElement.dir === 'rtl'; }
   function num(n) { return P() ? P().num(n) : String(n); }
@@ -696,7 +698,7 @@
     var fixed = protectedIds(rows() || []);
     var list = all.filter(function (id) { return fixed.indexOf(id) === -1; });
     var kept = keptText(all);
-    if (!list.length) { say(kept); if (typeof W.alert_message_efb === 'function') W.alert_message_efb('', kept, 5, 'info'); return; }
+    if (!list.length) { say(kept); if (typeof W.alert_message_efb === 'function') W.alert_message_efb('', kept.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), 5, 'info'); /* the toast is markup */ return; }
     var refs = logicRefs(rows() || [], list);
     var names = list.map(function (id) { var r = (rows() || []).find(function (x) { return x && x.id_ === id; }); return r ? (r.name || r.type) : id; });
     var body = el('div', null, [

@@ -655,13 +655,16 @@
   }
 
   /* The builder's entry points name the change that follows (admin-efb.js, pro_els-efb.js). */
-  W.efbHistHintEfb = function (label, key) { var h = ensureHist(); if (!h) return; h.begin(label, key); h.commit(); };
+  /* Callers pass efb_var.text phrases as they come (esc_html__() output, &#039;): the history keeps plain text, which
+     updateHistUi() and the toast write with DOM APIs, so a label is decoded once here and never shows an entity. */
+  function histLabel(label) { return label == null ? label : dec(label); }
+  W.efbHistHintEfb = function (label, key) { var h = ensureHist(); if (!h) return; h.begin(histLabel(label), key); h.commit(); };
   W.efbHistEditEfb = function (ctl) { W.efbHistHintEfb(editLabel(ctl), (ctl && ctl.id ? ctl.id : '') + '|' + (ctl && ctl.dataset ? ctl.dataset.id || '' : '')); };
   W.efbHistCommitEfb = function () { var h = ensureHist(); if (h) h.commit(); };
   W.efbHistLateEfb = function (labelKey, fallback) { var h = ensureHist(); if (h) h.late(T(labelKey, fallback || labelKey)); };
   W.efbHistResetEfb = function () { var h = ensureHist(); if (h) { h.reset(); updateHistUi(); } };
-  W.efbHistRecordEfb = function (label) { var h = ensureHist(); return h ? h.record(label) : null; };
-  W.efbHistBatchEfb = function (label, fn) { var h = ensureHist(); return h ? h.batch(label, fn) : fn(); };
+  W.efbHistRecordEfb = function (label) { var h = ensureHist(); return h ? h.record(histLabel(label)) : null; };
+  W.efbHistBatchEfb = function (label, fn) { var h = ensureHist(); return h ? h.batch(histLabel(label), fn) : fn(); };
   W.efbHistStateEfb = function () { var h = ensureHist(); return h ? h.state() : null; };
   W.efbUndoEfb = function () { return undoRedo('undo'); };
   W.efbRedoEfb = function () { return undoRedo('redo'); };

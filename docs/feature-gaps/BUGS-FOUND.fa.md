@@ -943,5 +943,18 @@ F20-core در گزارش نخست ساخته نشد (بودجهٔ اندازهٔ
 | متوسط | سازندهٔ قالب ایمیل: aria-label بلوک‌ها، پیش‌نمایش عنوان فرم و نام سایت، تراشه‌ها، راهنماها؛ متن پیش‌فرض بلوک‌ها با entity در دادهٔ بلوک ذخیره و در ایمیل دوباره escape می‌شد. | `email-template-builder-efb.js` | **رفع شد**؛ باز: قالب‌هایی که پیش‌تر با زبان دارای آپوستروف ذخیره شده‌اند متن قدیمی را نگه می‌دارند (مدیر می‌تواند ویرایش کند؛ دادهٔ ذخیره‌شده عوض نشد). همان تست |
 | کم | نوار مدیریت «Sandbox»: `esc_html(esc_html__())`، `esc_attr__` برای meta title که وردپرس دوباره escape می‌کند، و برچسب‌ها/پیام‌های `textContent` با `esc_html__`. | `class-Emsfb-admin-bar.php` | **رفع شد**. تست `test-admin-double-escape.php` |
 | متوسط | افزونهٔ Google Sheets: کل صفحهٔ تنظیمات («Drag &amp; drop» حتی در انگلیسی). | `googlesheet` (`tx()`، `googlesheet-efb.js`) | **رفع شد** (vendores-efb). همان تست PHP |
-| کم | دکمهٔ «کنتراست بالا» و بخش «سازگاری با پوسته» در تنظیمات › عمومی. | `a11y-check-efb.js` | **باز**: فایل در اختیار دستهٔ P2-FIX-BUILDER بود؛ اصلاح: `T()` در این فایل یک بار decode کند |
+| کم | دکمهٔ «کنتراست بالا» و بخش «سازگاری با پوسته» در تنظیمات › عمومی. | `a11y-check-efb.js` | **رفع شد** (دور دوم): `T()` یک بار decode می‌کند؛ پیام toast همچنان یک بار escape. همان تست |
+
+### دور دوم (P2-FINAL-ESCAPE-R1، ۲۰۲۶-۱۲-۰۴)
+
+| شدت | یافته | محل | وضعیت |
+|---|---|---|---|
+| کم | تنظیمات › تأیید › «ارسال کد آزمایشی»: پیام سرور (`vrfLimit`، `vrfFailed`، `vrfDestination`، `vrfTestSent`) خروجی `esc_html__` بود و با `textContent` نوشته می‌شد. | `class-Emsfb-verification.php` (`ajax_test_send`) | **رفع شد**: پیام JSON متن ساده است (`t_plain()`)؛ اسکریپت یک بار escape می‌کند. تست `test-admin-double-escape.php` |
+| کم | fa_IR: کارت تأیید `wp_sms_send()` را «()wp_sms_send» نشان می‌داد. | `verify-settings-efb.js` | **رفع شد**: `<bdi dir="ltr"><code>`. همان تست JS |
+| کم | پنجرهٔ «رنگ‌ها و فونت‌ها»: title/placeholder (رنگ برند، نام/نشانی فونت، بازنشانی همه، رنگ هر بخش) دوبار escape. | `list_form-efb.js` | **رفع شد** (`ta()`، `decT()`). همان تست |
+| کم | قالب ایمیل: بلوک تازهٔ شبکهٔ اجتماعی (نام) و alt لوگو/تصویر با entity ذخیره می‌شد. | `email-template-builder-efb.js` | **رفع شد**: متن ساده؛ alt در HTML با `escAttrOnce_efb` (entityهای قالب‌های قدیم دوباره escape نمی‌شوند؛ دادهٔ ذخیره‌شده دست نخورد). همان تست |
+| کم | راهنمای Undo/Redo سازنده و toast «Undone: …» `&#039;` نشان می‌داد (برچسب‌ها مستقیم از `efb_var.text`). | `productivity-efb.js` (`efbHistHintEfb`، `efbHistRecordEfb`، `efbHistBatchEfb`) | **رفع شد**: برچسب یک بار decode می‌شود. همان تست |
+| کم | پنل‌های سازنده با `esc(T())` و `T()` بی‌decode: دسترسی و محدودیت‌ها، دسترس‌پذیری، تقویم پیشرفته، گزینه‌ها، قواعد فیلد، چیدمان، تکرارشونده، بارگذاری، تأیید، چندانتخابی؛ افزونه‌های calc و typed-signature. | `form-limits-efb.js`، `form-access-builder-efb.js`، `a11y-builder-efb.js`، `calendar-builder-efb.js`، `choices-builder-efb.js`، `field-rules-builder-efb.js`، `layout-builder-efb.js`، `repeater-builder-efb.js`، `upload-builder-efb.js`، `verify-builder-efb.js`، `builder-bulk-efb.js`؛ `calc`، `typed-signature` | **رفع شد**: `T()` یک بار decode؛ جاهایی که متن به HTML می‌رفت (عنوان modal، toast، پیام ذخیره/حذف گروه تکرارشونده) یک بار `esc()`؛ مقدارهای ذخیره‌شده (نام پیش‌فرض، sub_value) مثل قبل. access-list از پیش decode می‌کرد. همان تست |
+| کم | Google Sheets: پیام‌های سرور (`wp_send_json` و `humanize_error`)، نتیجهٔ آزمون ذخیره‌شده و راهنمای آخرین همگام‌سازی، «%d ستون نوشته می‌شود» و پیوند «Open». | `googlesheet-efb.js` (`srv()`، `tp()`) | **رفع شد**: پیام یک بار decode و یک بار escape (پیام‌های ذخیره‌شدهٔ قدیم هم درست). همان تست |
+| — | e2e: `openFormRow` راه رسیدن به ردیف را گزارش می‌کند و اگر «Show more» باید کافی باشد، `whole-list` خطاست؛ `render_view` در حالت AdminPagesNotLoaded فوراً با پیام روشن شکست می‌خورد؛ readiness/qa2 `valueJson_ws_form.length`. | `tests/e2e-wp/lib.js`، `run.js`، `scenario-readiness.js`، `scenario-qa2.js` | **انجام شد** |
 

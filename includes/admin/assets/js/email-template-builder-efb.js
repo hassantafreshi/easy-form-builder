@@ -154,6 +154,13 @@
     return s;
   }
 
+  /* Escapes text for markup without escaping an entity again, like WordPress's esc_attr(): new blocks hold plain
+     text (dec_efb), templates saved before kept the phrase as esc_html__() gave it (l&#039;x) and are not rewritten. */
+  function escAttrOnce_efb(str) {
+    if (!str && str !== 0) return '';
+    return String(str).replace(/&(?!(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   function sanitizeUrl_efb(url) {
     if (!url) return '';
     let s = String(url).trim();
@@ -227,14 +234,14 @@
       defaultData: {
         src: (typeof efb_var !== 'undefined' && efb_var.images && efb_var.images.emailTemplate1)
               ? efb_var.images.emailTemplate1 : '',
-        alt: t_efb('ebLogo', 'Logo'),
+        alt: dec_efb(t_efb('ebLogo', 'Logo')),
         width: '120',
         align: 'center'
       },
       render(data) {
         const imgMargin = data.align === 'left' ? '0 auto 20px 0' : data.align === 'right' ? '0 0 20px auto' : '0 auto 20px auto';
         return `<tr><td align="${sanitizeAttr_efb(data.align)}">
-          <img src="${sanitizeUrl_efb(data.src)}" alt="${sanitizeAttr_efb(data.alt)}" style="width: ${sanitizeAttr_efb(data.width)}px; height: auto; display: block; margin: ${imgMargin}; border: none;" />
+          <img src="${sanitizeUrl_efb(data.src)}" alt="${escAttrOnce_efb(sanitizeAttr_efb(data.alt))}" style="width: ${sanitizeAttr_efb(data.width)}px; height: auto; display: block; margin: ${imgMargin}; border: none;" />
         </td></tr>`;
       }
     },
@@ -374,7 +381,7 @@
       category: 'content',
       defaultData: {
         src: '',
-        alt: t_efb('ebImage', 'Image'),
+        alt: dec_efb(t_efb('ebImage', 'Image')),
         width: '100',
         widthUnit: '%',
         align: 'center',
@@ -384,7 +391,7 @@
       render(data) {
         const safeWidth = sanitizeAttr_efb(data.width);
         const w = data.widthUnit === '%' ? `${safeWidth}%` : `${safeWidth}px`;
-        const img = `<img src="${sanitizeUrl_efb(data.src)}" alt="${sanitizeAttr_efb(data.alt)}" style="width: ${w}; max-width: 100%; height: auto; display: block; border: none;" />`;
+        const img = `<img src="${sanitizeUrl_efb(data.src)}" alt="${escAttrOnce_efb(sanitizeAttr_efb(data.alt))}" style="width: ${w}; max-width: 100%; height: auto; display: block; border: none;" />`;
         const linked = data.link ? `<a href="${sanitizeUrl_efb(data.link)}" target="_blank" style="text-decoration:none;">${img}</a>` : img;
         return `<tr><td align="${sanitizeAttr_efb(data.align)}" style="padding: ${sanitizeCss_efb(data.padding)};">
           ${linked}
@@ -435,7 +442,7 @@
         color: '#667eea',
         iconSize: '24',
         links: [
-          { icon: 'website', name: t_efb('ebWebsite', 'Website'), url: 'shortcode_website_url' }
+          { icon: 'website', name: dec_efb(t_efb('ebWebsite', 'Website')), url: 'shortcode_website_url' }
         ]
       },
       render(data) {
@@ -446,11 +453,11 @@
           if (l.icon === 'custom' && l.customSvg) {
             const svgStr = l.customSvg.includes('<svg') ? l.customSvg
               : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${iconSz}" height="${iconSz}">${l.customSvg}</svg>`;
-            iconHtml = _svgToImg_efb(svgStr, iconSz, sanitizeAttr_efb(l.name)) || sanitizeText_efb(l.name);
+            iconHtml = _svgToImg_efb(svgStr, iconSz, escAttrOnce_efb(sanitizeAttr_efb(l.name))) || escAttrOnce_efb(sanitizeAttr_efb(l.name));
           } else if (preset) {
             iconHtml = _socialSvgImg_efb(l.icon, iconSz, sanitizeCss_efb(data.color));
           } else {
-            iconHtml = sanitizeText_efb(l.name);
+            iconHtml = escAttrOnce_efb(sanitizeAttr_efb(l.name));
           }
           return `<a href="${sanitizeUrl_efb(l.url)}" target="_blank" style="display: inline-block; margin: 0 6px; text-decoration: none; vertical-align: middle; line-height: 1;">${iconHtml}</a>`;
         }).join('');

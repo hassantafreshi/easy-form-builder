@@ -15,8 +15,11 @@
 (function (root) {
   'use strict';
 
+  /* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;); this file escapes once where it writes
+     (esc() / textContent), so a phrase is decoded once here and never shows an entity. */
+  const decT = (s) => String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
   const T = (k, fb) => {
-    try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return root.efb_var.text[k]; } catch (e) {}
+    try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return decT(root.efb_var.text[k]); } catch (e) {}
     return fb;
   };
   const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
@@ -203,7 +206,7 @@
       if (dup) {
         el.value = r.opt_value || '';
         el.classList.add('border-danger');
-        if (typeof alert_message_efb === 'function') alert_message_efb(T('optValDup', 'Two choices cannot have the same stored value.'), '', 6, 'warning');
+        if (typeof alert_message_efb === 'function') alert_message_efb(esc(T('optValDup', 'Two choices cannot have the same stored value.')), '', 6, 'warning');
         return;
       }
       el.classList.remove('border-danger');
@@ -336,7 +339,7 @@
       <p class="efb fs-7 text-danger mt-2 mb-0" id="efbPoolMsg" role="alert"></p>
     </div>`;
     if (typeof show_modal_efb === 'function') {
-      const painted = show_modal_efb(body, T('invPools', 'Shared stock pools'), 'bi-boxes', 'saveBox', { flow: 'stock-pools', opener: btn, onShown: () => { const t = document.getElementById('efbPoolNewName'); if (t) t.focus(); } });
+      const painted = show_modal_efb(body, esc(T('invPools', 'Shared stock pools')), 'bi-boxes', 'saveBox', { flow: 'stock-pools', opener: btn, onShown: () => { const t = document.getElementById('efbPoolNewName'); if (t) t.focus(); } });
       if (painted && typeof state_modal_show_efb === 'function') state_modal_show_efb(1);
     }
     return ajax('efb_stock_pools_Emsfb', { op: 'list' }).then(poolAnswer).catch(() => null);
@@ -383,7 +386,7 @@
       <button type="button" class="efb btn btn-primary btn-sm mt-2" id="efbBulkApply" onclick="efb_bulk_apply_efb()" disabled>${esc(T('bulkApply', 'Add choices'))}</button>
     </div>`;
     if (typeof show_modal_efb === 'function') {
-      const painted = show_modal_efb(body, T('bulkAdd', 'Add in bulk'), 'bi-list-ul', 'saveBox', { flow: 'bulk-options', onShown: () => { const t = document.getElementById('efbBulkText'); if (t) t.focus(); } });
+      const painted = show_modal_efb(body, esc(T('bulkAdd', 'Add in bulk')), 'bi-list-ul', 'saveBox', { flow: 'bulk-options', onShown: () => { const t = document.getElementById('efbBulkText'); if (t) t.focus(); } });
       if (painted && typeof state_modal_show_efb === 'function') state_modal_show_efb(1);
     }
   }
@@ -456,7 +459,7 @@
           if (it.value !== undefined && it.value !== '') row.opt_value = it.value;
           if (it.calc !== undefined) row.calc = it.calc;
           if (it.optgroup && has(p ? p.type : '', 'group')) row.optgroup = it.optgroup;
-          if (tag === 'imgRadio') { row.sub_value = T('sampleDescription', ''); row.src = ''; }
+          if (tag === 'imgRadio') { row.sub_value = (root.efb_var && root.efb_var.text && root.efb_var.text.sampleDescription) || ''; /* stored as the builder always stored it */ row.src = ''; }
           list().push(row);
         }
         if (i < items.length) { (root.requestAnimationFrame || setTimeout)(step); return; }

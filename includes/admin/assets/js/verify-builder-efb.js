@@ -13,8 +13,11 @@
 (function (root) {
   'use strict';
 
+  /* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;); this file escapes once where it writes
+     (esc() / textContent), so a phrase is decoded once here and never shows an entity. */
+  const decT = (s) => String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
   const T = (k, fb) => {
-    try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return root.efb_var.text[k]; } catch (e) { /* ignore */ }
+    try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return decT(root.efb_var.text[k]); } catch (e) { /* ignore */ }
     return fb;
   };
   const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
@@ -160,7 +163,7 @@
   function msg(el, text) {
     const m = el ? document.getElementById(el.id + 'Msg') : null;
     if (m) m.textContent = text || '';
-    if (text && typeof alert_message_efb === 'function') { try { alert_message_efb('', text, 10, 'warning'); } catch (e) { /* ignore */ } }
+    if (text && typeof alert_message_efb === 'function') { try { alert_message_efb('', esc(text), 10, 'warning'); } catch (e) { /* ignore */ } }
   }
 
   /** One control changed: the server's rules, the plan and the channel are checked before writing. */
