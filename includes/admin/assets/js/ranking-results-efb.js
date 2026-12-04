@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
   /* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;): T() decodes it once; the markup escapes it
-     once with esc(), and the CSV gets the plain text. */
+     once with esc(), and the CSV gets the plain text. A server message (res.data.m, esc_html__()) is decoded the same way. */
   const dec = (s) => String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
   const T = (k, fb) => { const v = root.efb_var && root.efb_var.text && root.efb_var.text[k]; return v ? dec(v) : fb; };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -88,7 +88,7 @@
         const box = document.getElementById('efbRankResBox');
         const fields = res && res.success && res.data && Array.isArray(res.data.fields) ? res.data.fields : null;
         if (!box) return fields;
-        if (!fields) { box.innerHTML = `<p class="efb text-danger" role="alert">${esc((res && res.data && res.data.m) || T('somethingWentWrongPleaseRefresh', 'Something went wrong.'))}</p>`; return null; }
+        if (!fields) { box.innerHTML = `<p class="efb text-danger" role="alert">${esc((res && res.data && res.data.m && dec(res.data.m)) || T('somethingWentWrongPleaseRefresh', 'Something went wrong.'))}</p>`; return null; }
         last = fields;
         box.innerHTML = (fields.length ? fields.map(card).join('') : `<p class="efb">${esc(T('rnkNone', 'No ranking answers yet.'))}</p>`)
           + `<p class="efb fs-8 text-muted" dir="auto">${esc(T('rnkHow', ''))}</p>`

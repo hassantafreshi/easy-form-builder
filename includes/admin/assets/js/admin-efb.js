@@ -10838,7 +10838,10 @@ function efb_preview_row_of_efb(el) {
 function efb_preview_field_msg_efb(el) {
   const r = efb_preview_row_of_efb(el);
   if (!r || el.disabled || Number(r.hidden) === 1) return '';
-  const T = (k, fb) => (efb_var.text && typeof efb_var.text[k] === 'string' && efb_var.text[k] !== '' ? efb_var.text[k] : fb);
+  /* efb_var.text is esc_html__() output; EFBInline writes the message with textContent (and escapes it once in the
+     summary), so a phrase is decoded once here, or a French "d'au moins" shows as d&#039;au. */
+  const dec = (s) => String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
+  const T = (k, fb) => (efb_var.text && typeof efb_var.text[k] === 'string' && efb_var.text[k] !== '' ? dec(efb_var.text[k]) : fb);
   const choice = el.type === 'radio' || el.type === 'checkbox';
   const box = choice ? (document.getElementById(`${r.id_}_options`) || el.closest('fieldset, .efb')) : null;
   const val = choice ? (box && box.querySelector('input:checked') ? '1' : '') : String(el.value || '').trim();
@@ -10851,7 +10854,7 @@ function efb_preview_field_msg_efb(el) {
   if (r.type === 'url' && !/^https?:\/\/\S+\.\S+/i.test(val)) return T('enterValidURL', 'Please enter a valid URL.');
   if (typeof r.mask_preset === 'string' && r.mask_preset !== '' && typeof EfbMasks !== 'undefined') {
     const fd = efb_mask_preview_fd_efb(el);
-    if (fd) { const m = EfbMasks.fieldCheck(fd, el.value); if (!m.ok) return EfbMasks.fieldMessage(m.code, String(r.name || ''), String(el.getAttribute('placeholder') || ''), efb_var.text); }
+    if (fd) { const m = EfbMasks.fieldCheck(fd, el.value); if (!m.ok) return EfbMasks.fieldMessage(m.code, String(r.name || ''), String(el.getAttribute('placeholder') || ''), { mskFormat_: T('mskFormat_', ''), mskChecksum_: T('mskChecksum_', ''), mskRule_: T('mskRule_', ''), mskRange_: T('mskRange_', ''), mskIncomplete_: T('mskIncomplete_', '') }); }
   }
   const n = (v) => (v === undefined || v === null || String(v).trim() === '' ? NaN : Number(v));
   if (['number', 'range', 'prcfld'].includes(r.type)) {

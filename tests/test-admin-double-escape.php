@@ -12,7 +12,7 @@
  *
  * Plain PHP with small WordPress stubs (gettext adds " l'x&y\"z" to every phrase, the way a French translation
  * brings an apostrophe). The Google Sheets part needs the add-on source (EFB_GOOGLESHEET_DIR, else vendor/googlesheet;
- * see tests/addon-source-lib.php) and is skipped without it.
+ * see tests/addon-source-lib.php: the installed files) and is skipped without it.
  *
  * Run: php tests/test-admin-double-escape.php
  */
@@ -117,14 +117,15 @@ function efb_get_addon_phrases($k, $ac = null, $s = false) {
 namespace {
 function efb_get_addon_phrases($k, $ac = null, $s = false) { return \Emsfb\efb_get_addon_phrases($k, $ac, $s); }
 function get_setting_Emsfb() { return null; }
-/* EFB_GOOGLESHEET_DIR, else vendor/googlesheet (origin/dev4's copy when that checkout is only behind it): no
-   machine path, so the result does not depend on how old a local add-ons checkout is (tests/addon-source-lib.php). */
+/* EFB_GOOGLESHEET_DIR, else the installed vendor/googlesheet (what ships from that checkout); a checkout behind its
+   upstream is named in a [WARN] line, EFB_ADDON_REF=<ref> tests a git ref instead (tests/addon-source-lib.php). */
 require_once __DIR__ . '/addon-source-lib.php';
 $gssrc = efb_t_addon_source('googlesheet', 'EFB_GOOGLESHEET_DIR', 'class-Emsfb-googlesheet.php');
 if ($gssrc === null) {
 	echo "[SKIP] Google Sheets add-on source not found (set EFB_GOOGLESHEET_DIR)\n";
 } else {
 	echo "[INFO] Google Sheets add-on source: {$gssrc['from']}\n";
+	if ($gssrc['warn'] !== '') echo "[WARN] {$gssrc['warn']}\n";
 	if (!function_exists('emsfb_json_decode_efb')) { function emsfb_json_decode_efb($s, $a = false) { return json_decode($s, $a); } }
 	require $gssrc['path'];
 	$gs = (new \ReflectionClass('Emsfb\\GoogleSheetAddon'))->newInstanceWithoutConstructor();

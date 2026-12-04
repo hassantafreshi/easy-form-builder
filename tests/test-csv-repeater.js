@@ -27,7 +27,7 @@ const fn = (src, name) => {
   for (; j < src.length; j++) { if (src[j] === '{') depth++; else if (src[j] === '}' && --depth === 0) break; }
   return src.slice(i, j + 1);
 };
-const code = [fn(ne, 'efbParseJson'), fn(ne, 'replaceContentMessageEfb'), fn(lf, 'efb_csv_choice_row_efb'), fn(lf, 'efb_csv_repeater_rows_efb'), fn(lf, 'fun_export_rows_for_Subscribe_emsFormBuilder')].join('\n');
+const code = [fn(ne, 'efbParseJson'), fn(ne, 'replaceContentMessageEfb'), fn(lf, 'efb_txt_plain_efb'), fn(lf, 'efb_csv_choice_row_efb'), fn(lf, 'efb_csv_repeater_rows_efb'), fn(lf, 'fun_export_rows_for_Subscribe_emsFormBuilder')].join('\n');
 const sandbox = {};
 const run = new Function('window', 'efb_var', 'localStorage', 'form_type_emsFormBuilder', 'add_multi', `${code}; return { exp: fun_export_rows_for_Subscribe_emsFormBuilder, split: efb_csv_repeater_rows_efb };`);
 const W = { efb_csv_opt_val_now: 'label' };

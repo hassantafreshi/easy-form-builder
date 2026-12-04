@@ -561,7 +561,7 @@ function getContentPreview_efb(contentStr) {
     for (const c of parsed) {
       if (!c || !c.value || c.value === '@file@') continue;
       if (c.type === 'maps' || c.type === 'esign' || c.type === 'payment' || c.type ==='w_link') continue;
-      let val = c.value === '@prv@' ? ((efb_var.text && efb_var.text.prvRedacted) || 'Removed for privacy') // F13
+      let val = c.value === '@prv@' ? efb_txt_plain_efb((efb_var.text && efb_var.text.prvRedacted) || 'Removed for privacy') // F13 (escaped once below)
         : String(c.value).replace(/<[^>]*>/g, '').replace(/@efb@dq#/g, '"').replace(/@efb!/g, ',').replace(/@efb[^#]*#/g, ' ').replace(/,\s*$/, '').trim();
       if (val.length > 0) {
         // c.name/c.id_ come straight off the stored submission, not the
@@ -734,7 +734,7 @@ function efb_csv_choice_row_efb(r, mode) {
     const src = mode === 'value' && typeof r.ov === 'string' && r.ov !== '' ? r.ov : r.value;
     return Object.assign({}, r, { value: src.split('@efb!').filter((x) => x !== '').join(' > ') });
   }
-  if (r.other == '1') return Object.assign({}, r, { value: mode === 'value' ? r.value : t('otherOpt', 'Other') + ': ' + r.value });
+  if (r.other == '1') return Object.assign({}, r, { value: mode === 'value' ? r.value : efb_txt_plain_efb(t('otherOpt', 'Other')) + ': ' + r.value }); // the CSV is plain text
   if (mode === 'value' && typeof r.ov === 'string' && r.ov !== '') return Object.assign({}, r, { value: r.ov });
   return r;
 }
@@ -2392,8 +2392,11 @@ function efb_privacy_patch_efb() {
 }
 function efb_privacy_post_efb(action, extra) {
   return new Promise((resolve) => {
-    jQuery.post(ajax_object_efm.ajax_url, Object.assign({ action: action, nonce: _efb_core_nonce_ }, extra || {}), (res) => resolve(res && res.data ? res.data : { success: false }))
-      .fail(() => resolve({ success: false, m: efb_var.text.error }));
+    /* m (the server's error403, or efb_var.text.error on a network failure) is esc_html__() output; every caller
+       writes it with textContent, so it is decoded once here. */
+    const plainM = (d) => (d && typeof d.m === 'string' ? Object.assign({}, d, { m: efb_txt_plain_efb(d.m) }) : d);
+    jQuery.post(ajax_object_efm.ajax_url, Object.assign({ action: action, nonce: _efb_core_nonce_ }, extra || {}), (res) => resolve(res && res.data ? plainM(res.data) : { success: false }))
+      .fail(() => resolve(plainM({ success: false, m: efb_var.text.error })));
   });
 }
 /* "Clear IP addresses already stored": anonymized when the chosen mode is "anon",
@@ -4216,7 +4219,7 @@ function efb_csv_repeater_rows_efb(content) {
   const T = (k, fb) => (efb_var.text && efb_var.text[k]) || fb;
   return content.map((r) => {
     if (!r || typeof r !== 'object') return r;
-    if (r.type === 'repeater' && names[r.id_] !== undefined) return Object.assign({}, r, { name: String(T('rptCount', '%s (count)')).replace('%s', names[r.id_]) });
+    if (r.type === 'repeater' && names[r.id_] !== undefined) return Object.assign({}, r, { name: efb_txt_plain_efb(T('rptCount', '%s (count)')).replace('%s', names[r.id_]) }); // a CSV column: plain text
     if (r.rg === undefined || r.ri === undefined || !/^\d{1,4}$/.test(String(r.ri))) return r;
     return Object.assign({}, r, { name: `${names[r.rg] !== undefined ? names[r.rg] : r.rg} › ${r.name || r.id_} #${Number(r.ri) + 1}` });
   });
@@ -4270,7 +4273,7 @@ function fun_export_rows_for_Subscribe_emsFormBuilder(value) {
   let rows = Array.from(Array(value.length + 1), () => Array(colsEfb).fill('null@EFB'));
 
   rows[0][0] = 'id';
-  rows[0][1] = efb_var.text.createDate;
+  rows[0][1] = efb_txt_plain_efb(efb_var.text.createDate); // the CSV and the chart are plain text
 
   let i_count = -1;
   add_multi = (c, content, value_col_index, v) => {
@@ -4417,7 +4420,7 @@ function fun_export_rows_for_Subscribe_emsFormBuilder(value) {
   }
   const col_index = rows[0].findIndex(x => x == 'null@EFB');
 
-  const exp = Array.from(Array(rows.length), () => Array(col_index).fill(efb_var.text.noComment));
+  const exp = Array.from(Array(rows.length), () => Array(col_index).fill(efb_txt_plain_efb(efb_var.text.noComment)));
 
   for (let e in exp) {
     for (let i = 0; i < col_index; i++) {
@@ -4468,7 +4471,7 @@ function exportCSVFile_emsFormBuilder(items, fileTitle) {
  * @efb@dq# for a double quote). */
 function convertToCSV_emsFormBuilder(objArray) {
   var array = typeof objArray != 'object' ? JSON.parse(objArray) : objArray;
-  const prvRedacted = (typeof efb_var !== 'undefined' && efb_var.text && efb_var.text.prvRedacted) || 'Removed for privacy';
+  const prvRedacted = efb_txt_plain_efb((typeof efb_var !== 'undefined' && efb_var.text && efb_var.text.prvRedacted) || 'Removed for privacy'); // plain text in the file
   const decode = (val) => (val === '@prv@' ? prvRedacted : val)
     .replace(/@efb@nq#|@n#/g, '\n')
     .replace(/@efb@dq#/g, '"')

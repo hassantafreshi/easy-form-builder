@@ -28,6 +28,11 @@ function efb_fib_sentence_efb(label, answers) {
   });
 }
 
+/* efb_var.text is esc_html__() output: decoded once before escHtmlEfb(), or it is escaped twice (&amp;#039;). */
+function decHtmlEfb(value) {
+  return String(value == null ? '' : value).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
+}
+
 function escHtmlEfb(value) {
   return String(value == null ? '' : value).replace(/[&<>"'`]/g, function (ch) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[ch];
@@ -1803,7 +1808,7 @@ function toggleDlDropdown_EFB(btn) {
     '<li><a class="efb-dl-item" href="#" data-efb-dl="pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</a></li>' +
     '<li><a class="efb-dl-item" href="#" data-efb-dl="csv"><i class="bi bi-filetype-csv"></i> CSV</a></li>' +
     // F14-I: the same document, printed (the print dialog of the browser instead of "Save as PDF").
-    '<li><a class="efb-dl-item" href="#" data-efb-dl="print"><i class="bi bi-printer"></i> ' + escHtmlEfb((typeof efb_var !== 'undefined' && efb_var.text && efb_var.text.entPrint) || 'Print') + '</a></li>';
+    '<li><a class="efb-dl-item" href="#" data-efb-dl="print"><i class="bi bi-printer"></i> ' + escHtmlEfb(decHtmlEfb((typeof efb_var !== 'undefined' && efb_var.text && efb_var.text.entPrint) || 'Print')) + '</a></li>';
 
   menu.addEventListener('click', function(e) {
     var item = e.target.closest('[data-efb-dl]');

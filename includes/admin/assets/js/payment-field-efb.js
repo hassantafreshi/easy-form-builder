@@ -15,6 +15,8 @@
    var L = function (k, fb) { var l = P().labels || {}; return typeof l[k] === 'string' && l[k] !== '' ? l[k] : fb; };
    var rows = function () { return typeof valj_efb !== 'undefined' && Array.isArray(valj_efb) ? valj_efb : null; };
    var esc = function (s) { return core() ? core().esc(s) : String(s); };
+   /* An efb_var.text phrase (esc_html__() output), decoded once for esc(). */
+   var PT = function (k, fb) { var v = root.efb_var && root.efb_var.text && root.efb_var.text[k]; return typeof v === 'string' && v !== '' ? String(v).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&') : fb; };
    var define = function (name, value) {
       if (typeof root[name] === 'undefined') Object.defineProperty(root, name, { value: value, writable: true, configurable: true });
    };
@@ -325,7 +327,7 @@
       if (rec && opts.every(function (x) { return x[0] !== rec.interval; })) opts.push([rec.interval, names[rec.interval] + ' · ' + L('recurNa', 'not available')]);
       var h = selectRow('efbPfRecurEl', '0:paymentmethod', L('recurType', 'Payment type'), rec ? rec.interval : 'charge', opts);
       if (!plan) h += '<p class="efb small text-muted" role="note">' + esc(L('recurPro', 'Recurring payments (subscriptions) are part of Pro.')) +
-         (typeof efb_upgrade_prompt_efb === 'function' ? ' <button type="button" class="efb btn btn-link btn-sm p-0 align-baseline" data-efb-lock="setting:pay_recurring" onclick="efb_upgrade_prompt_efb({feature:\'setting:pay_recurring\', fallback:\'pro\', origin:\'field_settings\', opener:this})">' + esc((window.efb_var && efb_var.text && efb_var.text.upgSeeOptions) || 'See options') + '</button>' : '') + '</p>';
+         (typeof efb_upgrade_prompt_efb === 'function' ? ' <button type="button" class="efb btn btn-link btn-sm p-0 align-baseline" data-efb-lock="setting:pay_recurring" onclick="efb_upgrade_prompt_efb({feature:\'setting:pay_recurring\', fallback:\'pro\', origin:\'field_settings\', opener:this})">' + esc(PT('upgSeeOptions', 'See options')) + '</button>' : '') + '</p>';
       else if (!ivs.length) h += '<p class="efb small text-muted" role="note">' + esc(L('recurNone', '%s cannot take recurring payments. Choose a gateway that supports subscriptions to offer them.').split('%s').join(g.label || row.type)) + '</p>';
       if (!rec) return h;
       var s = function (k) { return C.sanitizeKey(k, f0[k]); };

@@ -317,7 +317,7 @@
   function poolAnswer(res) {
     const d = res && res.success && res.data;
     const msg = document.getElementById('efbPoolMsg');
-    if (!d) { if (msg) msg.textContent = (res && res.data && res.data.m) || T('somethingWentWrongPleaseRefresh', 'Something went wrong.'); return null; }
+    if (!d) { if (msg) msg.textContent = (res && res.data && res.data.m && decT(res.data.m)) || T('somethingWentWrongPleaseRefresh', 'Something went wrong.'); return null; } // m: esc_html__() / text_efb()
     if (msg) msg.textContent = '';
     poolCache = d.pools.map((q) => ({ id: q.id, name: q.name, cap: q.cap }));
     const box = document.getElementById('efbPoolList');

@@ -488,7 +488,7 @@
     btn.disabled = true;
     jQuery.post(root.efb_var.ajax_url || (typeof ajaxurl !== 'undefined' ? ajaxurl : ''), { action: 'efb_limits_reset_Emsfb', nonce: root.efb_var.nonce, form_id: fid }, (res) => {
       btn.disabled = false;
-      if (msg) msg.textContent = res && res.data && res.data.m ? res.data.m : '';
+      if (msg) msg.textContent = res && res.data && res.data.m ? decT(res.data.m) : ''; // m: text_efb() (esc_html__())
     }).fail(() => { btn.disabled = false; });
   }
   /* G: the stored CSS is previewed on the canvas whenever the builder draws it (open, setForm). */

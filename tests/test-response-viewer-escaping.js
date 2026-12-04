@@ -102,6 +102,8 @@ t('a saved reply draft is escaped before it re-enters the editor', /shortcodeToH
 t('a signature src must be a PNG data URL', /\^data:image\\\/png;base64,\[A-Za-z0-9\+\\\/\]\+=\{0,2\}\$/.test(src));
 
 const listSrc = fs.readFileSync(LIST, 'utf8');
+// efb_txt_plain_efb() (same file) decodes the phrases a lifted function writes as text.
+const plain = (listSrc.match(/function efb_txt_plain_efb\(v\) \{[\s\S]*?\n\}\n/) || [''])[0];
 const conv = listSrc.slice(listSrc.indexOf('function convertToCSV_emsFormBuilder'), listSrc.indexOf('function generat_csv_emsFormBuilder'));
 t('the second CSV exporter carries the same formula guard',
   conv.indexOf('val = "\'" + val;') !== -1 && /\^\[=\+\\-@\\t\\r\]/.test(conv));
@@ -112,7 +114,7 @@ console.log('\n=== F11-F partial answers tab ===');
   // answers themselves open through fun_emsFormBuilder_show_messages (the choke point above).
   const part = listSrc.slice(listSrc.indexOf('let efb_partial_rows_efb'), listSrc.indexOf('function efb_partial_open_efb'));
   const page = { html: '' };
-  const run = new Function('document', 'efb_var', part.replace('let efb_partial_rows_efb = [];', 'var efb_partial_rows_efb = [];') + '; return { render: efb_partial_render_efb, set: (r) => { efb_partial_rows_efb = r; } };');
+  const run = new Function('document', 'efb_var', plain + part.replace('let efb_partial_rows_efb = [];', 'var efb_partial_rows_efb = [];') + '; return { render: efb_partial_render_efb, set: (r) => { efb_partial_rows_efb = r; } };');
   const api = run({ getElementById: () => ({ set innerHTML(v) { page.html = v; } }) }, { text: { partialContact: 'Contact <i>' } });
   api.set([{ id: '3"><img src=x onerror=alert(1)>', date: '<script>alert(1)</script>', progress: '50"><b>', step: '2<x>', contact_mask: 'j***@e<img src=x>.com', rows: [] }]);
   api.render(7);
@@ -140,7 +142,7 @@ console.log('\n=== F05: stored values (ov), "Other" and rankings in the viewer a
   t('a multiselect lists its stored values with ", "', /\(a, b\)<\/small>$/.test(d), d);
   t('the ranking branch builds an <ol> from the escaped labels', /efb-msg-ranking/.test(src) && /String\(c\.value \|\| ''\)\.split\('@efb!'\)/.test(src));
   const lsrc = listSrc.slice(listSrc.indexOf('function efb_csv_choice_row_efb'), listSrc.indexOf('function efb_csv_choice_row_efb') + 1200);
-  const conv2 = new Function('efb_var', lsrc.slice(0, lsrc.indexOf('\n}\n') + 3) + 'return efb_csv_choice_row_efb;')({ text: { otherOpt: 'Other' } });
+  const conv2 = new Function('efb_var', plain + lsrc.slice(0, lsrc.indexOf('\n}\n') + 3) + 'return efb_csv_choice_row_efb;')({ text: { otherOpt: 'Other' } });
   t('CSV: a ranking as "A > B > C" (labels), its stored values in value mode', [conv2({ type: 'ranking', value: 'A@efb!B@efb!', ov: 'a@efb!b@efb!' }, 'label').value, conv2({ type: 'ranking', value: 'A@efb!B@efb!', ov: 'a@efb!b@efb!' }, 'value').value].join('|') === 'A > B|a > b');
   t('CSV: "Other: text" with labels, the text alone with values; a choice\'s ov only in value mode', [conv2({ type: 'radio', value: 'Teal', other: '1' }, 'label').value, conv2({ type: 'radio', value: 'Teal', other: '1' }, 'value').value, conv2({ type: 'radio', value: 'Tehran', ov: 'IR-23' }, 'label').value, conv2({ type: 'radio', value: 'Tehran', ov: 'IR-23' }, 'value').value].join('|') === 'Other: Teal|Teal|Tehran|IR-23');
   t('CSV: a stored value that is a formula is still neutralised by the exporter', csvEscape_EFB(conv2({ type: 'radio', value: 'x', ov: '=HYPERLINK("e")' }, 'value').value).indexOf("'=") !== -1);

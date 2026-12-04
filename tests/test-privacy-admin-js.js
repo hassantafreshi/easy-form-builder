@@ -41,7 +41,7 @@ function makeDoc(nodes) {
   };
 }
 const fns = [
-  'efb_prv_t_efb', 'efb_prv_can_manage_efb', 'efb_prv_digits_efb', 'efb_prv_number_efb', 'efb_num_setting_value_efb', 'efb_privacy_days_input_efb',
+  'efb_prv_t_efb', 'efb_txt_plain_efb', 'efb_prv_can_manage_efb', 'efb_prv_digits_efb', 'efb_prv_number_efb', 'efb_num_setting_value_efb', 'efb_privacy_days_input_efb',
   'efb_privacy_patch_efb', 'efb_privacy_save_needs_check_efb', 'efb_privacy_last_run_text_efb',
   'escapeContentPreviewText_efb', 'getContentPreview_efb', 'convertToCSV_emsFormBuilder',
 ].map((n) => grab(LIST, n)).join('\n');
@@ -144,7 +144,7 @@ t('builder: the field-type default mirrors the server list', (() => {
 // rows_ws_p (BUGS-FOUND): the export rows stay in memory, never in localStorage
 const store = { rows_ws_p: '[["old"]]' };
 const ls = { setItem: (k, v) => { store[k] = v; }, getItem: (k) => (k in store ? store[k] : null), removeItem: (k) => { delete store[k]; } };
-const exportFns = grab(LIST, 'fun_export_rows_for_Subscribe_emsFormBuilder') + grab(LIST, 'efb_rows_ws_p_efb');
+const exportFns = grab(LIST, 'fun_export_rows_for_Subscribe_emsFormBuilder') + grab(LIST, 'efb_rows_ws_p_efb') + grab(LIST, 'efb_txt_plain_efb');
 const ex = new Function('localStorage', 'window', `let form_type_emsFormBuilder = 'form'; let efb_var = { text: { createDate: 'Date', noComment: '-' } };
   const efbParseJson = (s) => JSON.parse(s); const replaceContentMessageEfb = (s) => s; let add_multi;
   ${exportFns}; return { fun_export_rows_for_Subscribe_emsFormBuilder, efb_rows_ws_p_efb };`);

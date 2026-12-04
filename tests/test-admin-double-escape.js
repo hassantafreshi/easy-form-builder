@@ -15,6 +15,11 @@
  * field, the partial-answers list, and a source guard for phrases written with textContent / title /
  * setAttribute / confirm().
  *
+ * r3 adds: the builder preview's inline errors, Ranking results / stock pools / limits reset / privacy server
+ * messages, the client-side CSV (createDate, noComment, otherOpt, rptCount, prvRedacted), the content preview, the
+ * response viewer's Print item, the payment field's "See options", the plan downgrade dialog, the Auto-Populate
+ * add-on's auth help, and a second source guard for local phrase helpers and server messages.
+ *
  * Screens: Settings › Verification (verify-settings-efb.js), Settings › General › versions kept
  * (productivity-efb.js), the upgrade dialog (plan-gate-efb.js), the dashboard widget (dashboard-widget-efb.js),
  * Settings › Email template (email-template-builder-efb.js).
@@ -423,6 +428,211 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
       await page.close();
     }
 
+    /* ---- r3 ---- */
+    const fnSrc = (file, name) => { const m = JS(file).match(new RegExp('\\nfunction ' + name + '\\([\\s\\S]*?\\n\\}\\n')); return m ? m[0] : ''; };
+    const SERVER_M = 'Server says l&#039;x&amp;y&quot;z &lt;i data-efb-xss=1&gt;'; // esc_html__() output sent as res.data.m
+    const PLAIN_M = (x) => typeof x === 'string' && x.includes("Server says l'x&y\"z <i data-efb-xss=1>") && !/&(#0*39|amp|quot|lt|gt);/.test(x);
+    const noXss = (page) => page.evaluate(() => document.querySelectorAll('[data-efb-xss]').length === 0);
+
+    /* Builder preview (admin-efb.js efb_preview_field_msg_efb): the message EFBInline writes with textContent. */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><input id="t1_" class="emsFormBuilder_v"><input id="e1_" type="email" class="emsFormBuilder_v" value="x"><input id="u1_" class="emsFormBuilder_v" value="ftp:x"><input id="m1_" class="emsFormBuilder_v" value="a"><input id="n1_" class="emsFormBuilder_v" value="1"></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      const src = fnSrc('admin-efb.js', 'efb_preview_row_of_efb') + fnSrc('admin-efb.js', 'efb_preview_field_msg_efb');
+      check('admin-efb.js: efb_preview_field_msg_efb found', /efb_preview_field_msg_efb/.test(src));
+      await page.addScriptTag({ content: src + 'window.efb_preview_field_msg_efb = efb_preview_field_msg_efb;' });
+      const v = await page.evaluate(() => {
+        window.valj_efb = [{ type: 'form' }, { id_: 't1', type: 'text', required: 1 }, { id_: 'e1', type: 'email' }, { id_: 'u1', type: 'url' }, { id_: 'm1', type: 'text', milen: '3', mlen: '9' }, { id_: 'n1', type: 'number', milen: '5' }];
+        return ['t1_', 'e1_', 'u1_', 'm1_', 'n1_'].map((id) => window.efb_preview_field_msg_efb(document.getElementById(id)));
+      });
+      check('Builder preview: inline errors are plain text (EFBInline writes them with textContent)', v.length === 5 && v.every(PLAIN), v);
+      const own = await page.evaluate(() => { window.valj_efb[1].customRequiredMsg = 'Mine &amp; yours'; return window.efb_preview_field_msg_efb(document.getElementById('t1_')); });
+      check('Builder preview: the admin\'s own required message is shown as stored (never rewritten)', own === 'Mine &amp; yours', own);
+      await page.close();
+    }
+
+    /* Ranking results: a refused request (403, res.data.m is esc_html__() output) reads plain, escaped once. */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><div id="dlg"></div></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      await page.addScriptTag({ content: 'var form_ID_emsFormBuilder = 7; window.efb_var.choices = { rank_forms: [7] };' });
+      await page.addScriptTag({ content: JS('ranking-results-efb.js') });
+      const t = await page.evaluate(async (m) => {
+        window.show_modal_efb = (body) => { document.getElementById('dlg').innerHTML = body; return true; };
+        window.fetch = () => Promise.resolve({ json: () => Promise.resolve({ success: false, data: { code: 'plan', m } }) });
+        await window.efb_rank_results_efb();
+        return document.querySelector('#efbRankResBox [role="alert"]').textContent;
+      }, SERVER_M);
+      check('Ranking results: the server\'s refusal reads plain (escaped once)', PLAIN_M(t), t);
+      check('Ranking results: the server\'s refusal never becomes markup', await noXss(page));
+      await page.close();
+    }
+
+    /* Shared stock pools (choices-builder-efb.js poolAnswer): the server's message (invPoolCapM, 403) is text. */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><input id="efbPoolNewName" value="P"><input id="efbPoolNewCap" value="x"><p id="efbPoolMsg"></p></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      await page.addScriptTag({ content: JS('choices-builder-efb.js') });
+      const t = await page.evaluate(async (m) => {
+        window.fetch = () => Promise.resolve({ json: () => Promise.resolve({ success: false, data: { code: 'cap', m } }) });
+        await window.efb_stock_pool_save_efb('');
+        return document.getElementById('efbPoolMsg').textContent;
+      }, SERVER_M);
+      check('Stock pools: the server\'s message reads plain', PLAIN_M(t), t);
+      await page.close();
+    }
+
+    /* Builder › Access and limits › Reset the counters (form-limits-efb.js): limResetDone / error403 are text_efb(). */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><button id="b"></button><span id="limResetMsg"></span></body></html>');
+      await page.addScriptTag({ content: SETUP + ' var form_ID_emsFormBuilder = 3;' });
+      await page.addScriptTag({ content: JS('jquery.min-efb.js') });
+      await page.addScriptTag({ content: JS('form-limits-efb.js') });
+      const t = await page.evaluate((m) => {
+        jQuery.post = (u, d, cb) => { const D = jQuery.Deferred(); cb({ success: true, data: { success: true, removed: 2, m } }); D.resolve(); return D.promise(); };
+        window.efb_limits_reset_efb(document.getElementById('b'));
+        return document.getElementById('limResetMsg').textContent;
+      }, SERVER_M);
+      check('Access and limits: "counters reset" reads plain', PLAIN_M(t), t);
+      await page.close();
+    }
+
+    /* Settings › Privacy: "Run now" and "Clear IP addresses" show the server's error403 (esc_html__()) and, on a network
+       failure, efb_var.text.error as plain text (efb_privacy_post_efb decodes m once). */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><span id="prvLastRun_efb"></span><span id="prvPurgeIpResult_efb"></span><input type="radio" name="prvIpMode_efb" value="none" checked></body></html>');
+      await page.addScriptTag({ content: SETUP + ' var ajax_object_efm = { ajax_url: "/ajax" }; var _efb_core_nonce_ = "n";' });
+      await page.addScriptTag({ content: JS('jquery.min-efb.js') });
+      await page.addScriptTag({ content: JS('list_form-efb.js') }).catch(() => {});
+      const v = await page.evaluate(async (m) => {
+        window.efb_var.privacy = { can_manage: true };
+        let mode = 'fail';
+        jQuery.post = (u, d, cb) => { const D = jQuery.Deferred(); if (mode === 'fail') D.reject(); else { cb({ success: false, data: { success: false, m } }); D.resolve(); } return D.promise(); };
+        await window.efb_privacy_run_now_efb(null);
+        const runFail = document.getElementById('prvLastRun_efb').textContent;
+        mode = '403';
+        await window.efb_privacy_run_now_efb(null);
+        const run403 = document.getElementById('prvLastRun_efb').textContent;
+        window.efb_confirm_efb = () => Promise.resolve(true);
+        await window.efb_privacy_purge_ip_efb(null);
+        const ip403 = document.getElementById('prvPurgeIpResult_efb').textContent;
+        mode = 'fail';
+        await window.efb_privacy_purge_ip_efb(null);
+        return { runFail, run403, ip403, ipFail: document.getElementById('prvPurgeIpResult_efb').textContent };
+      }, SERVER_M);
+      check('Privacy › Run now: a network failure reads the plain phrase', PLAIN(v.runFail), v);
+      check('Privacy › Run now: the server\'s refusal reads plain', PLAIN_M(v.run403), v);
+      check('Privacy › Clear IP addresses: the server\'s refusal reads plain', PLAIN_M(v.ip403), v);
+      check('Privacy › Clear IP addresses: a network failure reads the plain phrase', PLAIN(v.ipFail), v);
+      await page.close();
+    }
+
+    /* Entries (list_form-efb.js): the client-side CSV is plain text (createDate, noComment, otherOpt, rptCount,
+       prvRedacted decoded once), and the message list's content preview escapes "Removed for privacy" once. */
+    {
+      const page = await browser.newPage();
+      // A real origin: new-efb.js (efbParseJson, replaceContentMessageEfb) reads localStorage.
+      await page.route('http://efb.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body><div id="pv"></div></body></html>' }));
+      await page.goto('http://efb.test/wp-admin/');
+      await page.addScriptTag({ content: SETUP + ' var ajax_object_efm = { ajax_url: "/ajax" }; var _efb_core_nonce_ = "n";' });
+      await page.addScriptTag({ content: JS('jquery.min-efb.js') });
+      await page.addScriptTag({ content: JS('new-efb.js') }).catch(() => {});
+      await page.addScriptTag({ content: JS('list_form-efb.js') }).catch(() => {});
+      const v = await page.evaluate(() => {
+        const rpt = window.efb_csv_repeater_rows_efb([{ type: 'repeater', id_: 'g', name: 'G' }, { rg: 'g', ri: '0', id_: 'a', name: 'A', value: '1' }]);
+        const other = window.efb_csv_choice_row_efb({ value: 'v', other: '1' }, 'label');
+        const csv = window.convertToCSV_emsFormBuilder([['@prv@', 'x']]);
+        let pv = null;
+        try { pv = window.getContentPreview_efb(JSON.stringify([{ id_: 'q', name: 'Q', type: 'text', value: '@prv@' }])); } catch (e) { pv = { err: String(e) }; }
+        if (pv && typeof pv.full === 'string') document.getElementById('pv').innerHTML = pv.full;
+        return { rpt: rpt[0].name, other: other.value, csv, pvHtml: pv && pv.full, pvText: document.getElementById('pv').textContent };
+      });
+      const plainCsv = (x) => typeof x === 'string' && x.includes("l'x&y") && !/&(#0*39|amp|quot|lt|gt);/.test(x);
+      check('CSV: the repeater count column is named with the plain phrase', plainCsv(v.rpt), v.rpt);
+      check('CSV: an "Other" answer is prefixed with the plain phrase', plainCsv(v.other) && v.other.endsWith(': v'), v.other);
+      check('CSV: "Removed for privacy" is plain text in the file', v.csv.includes("prvRedacted l'x&y\"\"z <i data-efb-xss=1>") && !/&(#0*39|amp|quot|lt|gt);/.test(v.csv), v.csv);
+      check('Content preview: "Removed for privacy" escaped once (reads plain, no markup)', PLAIN(v.pvText) && await noXss(page), v);
+      const src = JS('list_form-efb.js');
+      check('CSV: the date column and empty cells use the plain phrase (createDate, noComment decoded once)',
+        /rows\[0\]\[1\] = efb_txt_plain_efb\(efb_var\.text\.createDate/.test(src) && /fill\(efb_txt_plain_efb\(efb_var\.text\.noComment/.test(src));
+      await page.close();
+    }
+
+    /* Response viewer › Download menu (response-viewer-efb.js): the Print item escaped once. */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><button id="dl"></button></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      await page.addScriptTag({ content: JS('response-viewer-efb.js') }).catch(() => {});
+      const t = await page.evaluate(() => { window.toggleDlDropdown_EFB(document.getElementById('dl')); const a = document.querySelector('[data-efb-dl="print"]'); return a ? a.textContent.trim() : null; });
+      check('Response viewer › Download › Print reads the plain phrase', PLAIN(t), t);
+      check('Response viewer › Download › Print never becomes markup', await noXss(page));
+      await page.close();
+    }
+
+    /* Builder › payment field › recurring plan locked: the "See options" button (payment-field-efb.js) escapes once. */
+    {
+      const line = JS('payment-field-efb.js').split('\n').find((l) => /upgSeeOptions/.test(l)) || '';
+      check('Payment field: "See options" is decoded once before esc()', /dec\w*\([^)]*upgSeeOptions|PT\('upgSeeOptions'/.test(line), line.trim().slice(0, 200));
+    }
+
+    /* Plan change › downgrade dialog (val-efb.js): title, text, plan names and buttons are written with textContent. */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      const src = fnSrc('val-efb.js', 'efb_plan_downgrade_copy_efb') + fnSrc('val-efb.js', 'show_plan_downgrade_confirmation_efb');
+      check('val-efb.js: the downgrade dialog functions found', /show_plan_downgrade_confirmation_efb/.test(src) && /efb_plan_downgrade_copy_efb/.test(src));
+      await page.addScriptTag({ content: src + 'window.efbDgCopy = efb_plan_downgrade_copy_efb; window.efbDgShow = show_plan_downgrade_confirmation_efb;' });
+      const v = await page.evaluate(() => {
+        window.efbDgShow(window.efbDgCopy('pro', 'free', true), () => {}, () => {});
+        const q = (s) => { const e = document.querySelector('#efb-plan-downgrade-confirmation ' + s); return e ? e.textContent.trim() : null; };
+        return [q('#efb-plan-downgrade-title'), q('.efb-plan-downgrade-message'), q('.efb-dlg__plan-tag--from'), q('.efb-plan-downgrade-to'), q('.efb-plan-downgrade-cancel span'), q('.efb-plan-downgrade-confirm span')];
+      });
+      check('Plan downgrade dialog: every text reads the plain phrase', v.every(PLAIN), v);
+      const r = await page.evaluate(ENTITY_SCAN, '#efb-plan-downgrade-confirmation');
+      check('Plan downgrade dialog: no entity, no markup', r.bad.length === 0, r.bad.slice(0, 6));
+      await page.close();
+    }
+
+    /* Auto-Populate add-on › API integrations (autofill): the auth help text is written with textContent. */
+    {
+      const lib = require('./addon-source-lib.js');
+      const simple = lib.addonSource('autofill', 'EFB_AUTOFILL_DIR', 'assets/js/autofill-api-efb-simple.js');
+      const full = lib.addonSource('autofill', 'EFB_AUTOFILL_DIR', 'assets/js/autofill-api-efb.js');
+      const pageSrc = lib.addonSource('autofill', 'EFB_AUTOFILL_DIR', 'assets/js/autofill-page-efb.js');
+      if (!simple || !full || !pageSrc) { console.log('[SKIP] Auto-Populate add-on source not found (set EFB_AUTOFILL_DIR)'); } else {
+        console.log('[INFO] Auto-Populate add-on source: ' + simple.from);
+        if (simple.warn) console.log('[WARN] ' + simple.warn);
+        for (const [label, code, shell, run] of [
+          ['autofill-api-efb-simple.js (the shipped screen)', simple.code,
+            '<input type="radio" name="efb_auth_type" value="bearer"><input type="radio" name="efb_auth_type" value="api_key"><input type="radio" name="efb_auth_type" value="basic"><input type="radio" name="efb_auth_type" value="custom"><div id="efb_auth_value_section"><label id="efb_auth_value_label"></label><input id="efb_api_auth_value"><small id="efb_auth_value_help"></small></div>',
+            () => ['bearer', 'api_key', 'basic', 'custom'].map((k) => { document.querySelector('input[value="' + k + '"]').checked = true; window.efb_update_auth_fields(); return document.getElementById('efb_auth_value_help').textContent + (k === 'custom' ? ' | ' + document.getElementById('efb_auth_value_label').textContent : ''); })],
+          ['autofill-api-efb.js', full.code,
+            '<select id="api_auth_type"><option value="bearer">b</option><option value="basic">b</option><option value="api_key">k</option><option value="custom">c</option></select><div id="auth_value_container"><small id="auth_help_text"></small></div>',
+            () => ['bearer', 'basic', 'api_key', 'custom'].map((k) => { document.getElementById('api_auth_type').value = k; window.efb_toggle_auth_fields(); return document.getElementById('auth_help_text').textContent; })],
+        ]) {
+          const page = await browser.newPage();
+          await page.setContent('<!doctype html><html><body>' + shell + '</body></html>');
+          await page.addScriptTag({ content: SETUP });
+          await page.addScriptTag({ content: JS('jquery.min-efb.js') });
+          await page.addScriptTag({ content: code }).catch(() => {});
+          const v = await page.evaluate(run).catch((e) => [String(e)]);
+          check('Auto-Populate › ' + label + ': the auth help reads the plain phrase (Bearer: "…without "Bearer " prefix")', v.length === 4 && v.every(PLAIN), v);
+          await page.close();
+        }
+        const cnt = pageSrc.code.split('\n').filter((l) => /countEl\.textContent\s*=/.test(l));
+        check('Auto-Populate › Datasets: the counter is written with the plain phrase', cnt.length > 0 && cnt.every((l) => /dec\w*\(|plain|&#0\*39/.test(l)), cnt);
+        const sim = simple.code.split('\n').filter((l) => /textContent\s*=.*efb_text\(/.test(l));
+        check('Auto-Populate › API integrations: no esc_html__() phrase is written with textContent undecoded', sim.length === 0, sim);
+      }
+    }
+
     /* Source guard: an efb_var.text phrase (esc_html__() output) written with textContent / innerText / title /
        placeholder / setAttribute / confirm() / alert() must be decoded once on that line. */
     {
@@ -439,12 +649,56 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
       check('Source guard: no esc_html__() phrase written as text without one decode', hits.length === 0, hits);
     }
 
+    /* Source guard (r3): a local helper that returns efb_var.text[k] without decoding it (const t = (k, fb) => …) is
+       only for markup; a line that writes its result as text (textContent / title / value / setAttribute / confirm /
+       alert), escapes it again (esc…() of it), or returns it from a function whose result is text is flagged. The
+       helpers below are checked by hand: they only feed innerHTML or attribute markup, where esc_html__() output is
+       already escaped once. And a server message (res.data.m / r.m) is esc_html__() / text_efb() output on these
+       screens: written as text or escaped again it must be decoded once (verify-settings-efb.js: the server sends
+       plain text with __() / t_plain(), so it is escaped there exactly once). */
+    {
+      const MARKUP_ONLY = {
+        // the e-mail prompt copy goes into alert_message_efb() / dialog markup; efb_confirm_efb() and
+        // alert_message_efb() take esc_html__() text (they decode / insert it once)
+        'admin-efb.js': ['t@efb_builder_prompt_copy', 'T@actionSendData_emsFormBuilder', 't@pro_show_efb'],
+        'field-rules-builder-efb.js': ['Th'], // lintHtml(): returned as markup for innerHTML
+        'response-viewer-efb.js': ['T@efbRptViewerBlockEfb', 'vrfTxtEfb@fun_emsFormBuilder_show_messages'], // markup
+        'list_form-efb.js': ['t@efb_csv_opt_val_el_efb', 't@efb_secret_placeholder_efb', 't@efb_secret_tools_efb'],
+        'val-efb.js': ['efb_prv_text_efb'], // efb_prv_nostore_note_efb(): markup
+      };
+      const SERVER_PLAIN = ['verify-settings-efb.js'];
+      const dir = path.join(ROOT, 'includes/admin/assets/js');
+      const hits = [];
+      for (const f of fs.readdirSync(dir).filter((x) => /\.js$/.test(x) && !/\.min/.test(x))) {
+        const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
+        const fnAt = (i) => { for (let j = i; j >= 0; j--) { const m = lines[j].match(/^\s*(?:async\s+)?function\s+(\w+)/); if (m) return m[1]; } return ''; };
+        lines.forEach((l, i) => {
+          const m = l.match(/(?:const|let|var)\s+(\w+)\s*=\s*(?:function\s*)?\(\s*\w+\s*,\s*\w+\s*\)\s*(?:=>)?.*efb_var\.text(?:\[|\s*&&)/);
+          if (!m || /dec\w*\(|decode|plain|unent|&#0\*39/.test(l)) return;
+          const name = m[1];
+          const allow = MARKUP_ONLY[f] || [];
+          if (allow.includes(name) || allow.includes(name + '@' + fnAt(i))) return;
+          const sink = new RegExp('(textContent\\s*\\+?=|innerText\\s*=|\\.title\\s*=|\\.placeholder\\s*=|\\.value\\s*=|setAttribute\\(|\\bconfirm\\(|\\balert\\(|\\besc\\w*\\(\\s*\\(?|validate:|\\breturn\\b|:\\s*)[^;]*\\b' + name + '\\(');
+          for (let j = i + 1; j < Math.min(lines.length, i + 80); j++) {
+            if (new RegExp('(?:const|let|var)\\s+' + name + '\\s*=').test(lines[j]) || /^(?:async\s+)?function\s/.test(lines[j])) break;
+            if (sink.test(lines[j]) && !/dec\w*\(|plain_efb|decode/.test(lines[j])) hits.push(f + ':' + (j + 1) + ' ' + name + '() from :' + (i + 1));
+          }
+        });
+        if (SERVER_PLAIN.includes(f)) continue;
+        lines.forEach((l, i) => {
+          if (/(textContent\s*\+?=|innerText\s*=|\besc\w*\(\s*\(?)[^;]*(res\.data\.m\b|\br\s*&&\s*r\.m\b|\br\.m\s*\|\|\s*(?:T\(|efb_)|data\.m\s*\?)/.test(l) && !/dec\w*\(|plain_efb|decode/.test(l)) hits.push(f + ':' + (i + 1) + ' server message');
+        });
+      }
+      check('Source guard: no undecoded phrase helper or server message written as text or escaped twice', hits.length === 0, hits);
+    }
+
     /* Google Sheets add-on settings page (googlesheet-efb.js): server messages, the stored test result and sync log. */
-    /* EFB_GOOGLESHEET_DIR, else vendor/googlesheet (origin/dev4's copy when that checkout is only behind it): no machine
-       path, so the result does not depend on how old a local add-ons checkout is (tests/addon-source-lib.js). */
+    /* EFB_GOOGLESHEET_DIR, else the installed vendor/googlesheet (what ships from that checkout); a checkout behind its
+       upstream is named in a [WARN] line, EFB_ADDON_REF=<ref> tests a git ref instead (tests/addon-source-lib.js). */
     const gsSrc = require('./addon-source-lib.js').addonSource('googlesheet', 'EFB_GOOGLESHEET_DIR', 'assets/js/googlesheet-efb.js');
     if (!gsSrc) { console.log('[SKIP] Google Sheets add-on source not found (set EFB_GOOGLESHEET_DIR)'); } else {
       console.log('[INFO] Google Sheets add-on source: ' + gsSrc.from);
+      if (gsSrc.warn) console.log('[WARN] ' + gsSrc.warn);
       const page = await browser.newPage();
       await page.setContent('<!doctype html><html><body><div id="efb-gs-alert" style="display:none"></div><div id="efb-googlesheet-root"></div></body></html>');
       await page.addScriptTag({ content: SETUP });

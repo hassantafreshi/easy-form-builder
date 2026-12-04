@@ -4085,7 +4085,8 @@ function show_setting_up_easy_form_builder_Efb() {
 function efb_plan_downgrade_copy_efb(currentPlan, targetPlan, removesActivationCode) {
     const isProToFreePlus = currentPlan === 'pro' && targetPlan === 'free_plus';
     const isFreePlusToFree = currentPlan === 'free_plus' && targetPlan === 'free';
-    const text = (key, fallback) => (efb_var && efb_var.text && efb_var.text[key]) || fallback;
+    /* Written with textContent by show_plan_downgrade_confirmation_efb(): esc_html__() output decoded once. */
+    const text = (key, fallback) => { const v = efb_var && efb_var.text && efb_var.text[key]; return v ? String(v).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&') : fallback; };
 
     // The plan being left and the plan being moved to. The dialog prints them
     // as a struck-through chip and a solid one, so the direction of the change

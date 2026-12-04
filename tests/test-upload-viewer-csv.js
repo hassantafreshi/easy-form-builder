@@ -54,7 +54,7 @@ c2.efbParseJson = (s) => JSON.parse(s);
 c2.replaceContentMessageEfb = (s) => s;
 c2.efbFileHrefEfb = ctx.efbFileHrefEfb;
 vm.createContext(c2);
-vm.runInContext(list.slice(start, end), c2);
+vm.runInContext((list.match(/function efb_txt_plain_efb\(v\) \{[\s\S]*?\n\}\n/) || [''])[0] + list.slice(start, end), c2); // + efb_txt_plain_efb() (same file)
 const content = JSON.stringify([
   { id_: 'docs', name: 'Documents', type: 'file', value: '@file@', url: u + 'efb-PLG-261113-AAAAAAAAAAAA.pdf', amount: 2 },
   { id_: 'docs', name: 'Documents', type: 'file', value: '@file@', url: u + 'efb-PLG-261113-BBBBBBBBBBBB.png', amount: 2 },

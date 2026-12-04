@@ -32,7 +32,10 @@ $php = "\xEF\xBB\xBF" . implode("\r\n", array_map(array('Emsfb\\Entries', 'csv_l
 $src = file_get_contents(__DIR__ . '/../includes/admin/assets/js/list_form-efb.js');
 preg_match('/function convertToCSV_emsFormBuilder\(objArray\) \{[\s\S]*?\n\}\n/', $src, $m);
 t('the JS function was found in list_form-efb.js', isset($m[0]), true);
-$js = "var efb_var = { text: {} };\n" . $m[0] . "\nprocess.stdout.write(Buffer.from(convertToCSV_emsFormBuilder(JSON.parse(require('fs').readFileSync(0, 'utf8'))), 'utf8').toString('base64'));";
+/* convertToCSV_emsFormBuilder() decodes the "Removed for privacy" phrase with efb_txt_plain_efb() (same file). */
+preg_match('/function efb_txt_plain_efb\(v\) \{[\s\S]*?\n\}\n/', $src, $mp);
+t('efb_txt_plain_efb() was found in list_form-efb.js', isset($mp[0]), true);
+$js = "var efb_var = { text: {} };\n" . ($mp[0] ?? '') . $m[0] . "\nprocess.stdout.write(Buffer.from(convertToCSV_emsFormBuilder(JSON.parse(require('fs').readFileSync(0, 'utf8'))), 'utf8').toString('base64'));";
 $tmp = tempnam(sys_get_temp_dir(), 'efbcsv') . '.js';
 file_put_contents($tmp, $js);
 $p = proc_open('node ' . escapeshellarg($tmp), array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes);

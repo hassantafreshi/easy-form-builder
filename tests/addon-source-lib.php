@@ -1,46 +1,53 @@
 <?php
 /**
- * Where a core test reads an add-on's source (P2 final-escape r2).
+ * Where a core test reads an add-on's source (twin of tests/addon-source-lib.js).
  *
- * Order: the env variable the test names (e.g. EFB_GOOGLESHEET_DIR), then vendor/<addon> next to this core.
- * No machine path is hard-coded. When that folder is a git checkout that is only BEHIND its origin/dev4 for the
- * add-on (an old checkout with no local change to it), the test reads origin/dev4's copy instead, so the result
- * never depends on how up to date the local add-ons checkout is. Local changes (commits ahead or edits) are tested
- * as they are.
+ * Order: the env variable the test names (e.g. EFB_GOOGLESHEET_DIR), then vendor/<addon> next to this core; no
+ * machine path and no branch name is hard-coded. The test always reads the add-on files that are INSTALLED there
+ * (what ships from that checkout), never a copy from some branch: a stale add-on fails the test instead of a newer
+ * copy passing in its place.
+ *
+ *  - When vendor/<addon> is a git checkout whose branch is behind its upstream (its @{u}, whatever branch that is;
+ *    counted for the add-on folder only), 'warn' says so, and the test prints it as a [WARN] line next to the result.
+ *  - EFB_ADDON_REF=<git ref> (e.g. origin/dev4, a release tag) reads that ref's blob of the file instead, byte for
+ *    byte (written to a temporary file as git printed it), for a deliberate check of another branch.
  *
  * efb_t_addon_source('googlesheet', 'EFB_GOOGLESHEET_DIR', 'class-Emsfb-googlesheet.php')
- *   → array('path' => readable file, 'from' => description) or null when the add-on is not there.
+ *   → array('path' => readable file, 'from' => description, 'warn' => '' or a sentence) or null when it is not there.
  */
 if (!function_exists('efb_t_addon_source')) {
 	function efb_t_addon_source($addon, $env, $rel) {
 		$dir = $env !== '' ? (string) getenv($env) : '';
 		if ($dir !== '') {
-			return is_readable($dir . '/' . $rel) ? array('path' => $dir . '/' . $rel, 'from' => $env) : null;
+			return is_readable($dir . '/' . $rel) ? array('path' => $dir . '/' . $rel, 'from' => "$env ($dir/$rel)", 'warn' => '') : null;
 		}
 		$dir = realpath(__DIR__ . '/../vendor/' . $addon);
 		if ($dir === false || !is_readable($dir . '/' . $rel)) return null;
 		$file = $dir . '/' . $rel;
-		$cwd = $dir;
-		$git = function ($args) use (&$cwd) {
-			$out = array(); $code = 1;
-			@exec('git -C ' . escapeshellarg($cwd) . ' ' . $args . ' 2>/dev/null', $out, $code);
-			return $code === 0 ? implode("\n", $out) : null;
+		/* Raw stdout of git (byte-exact), or null when git fails. */
+		$git = function ($args) use ($dir) {
+			$p = @proc_open(array_merge(array('git', '-C', $dir), $args), array(1 => array('pipe', 'w'), 2 => array('file', '/dev/null', 'w')), $pipes);
+			if (!is_resource($p)) return null;
+			$out = stream_get_contents($pipes[1]);
+			fclose($pipes[1]);
+			return proc_close($p) === 0 ? $out : null;
 		};
-		$top = $git('rev-parse --show-toplevel');
-		if ($top === null || $top === '') return array('path' => $file, 'from' => 'vendor/' . $addon);
-		$cwd = $top; // pathspecs below are relative to the top of the checkout
-		$sub = ltrim(substr($dir, strlen($top)), '/');
-		$behind = $git('rev-list --count HEAD..origin/dev4 -- ' . escapeshellarg($sub));
-		$ahead = $git('rev-list --count origin/dev4..HEAD -- ' . escapeshellarg($sub));
-		$dirty = $git('status --porcelain -- ' . escapeshellarg($sub));
-		if ($behind !== null && (int) $behind > 0 && $ahead === '0' && $dirty === '') {
-			$blob = $git('show ' . escapeshellarg('origin/dev4:' . ($sub !== '' ? $sub . '/' : '') . $rel));
-			if ($blob !== null) {
-				$tmp = sys_get_temp_dir() . '/efb-addon-src-' . md5($top . $sub . $rel) . '-' . basename($rel);
-				file_put_contents($tmp, $blob . "\n");
-				return array('path' => $tmp, 'from' => "origin/dev4 (the local checkout is $behind commit(s) behind for $sub/)");
-			}
+		$top = trim((string) $git(array('rev-parse', '--show-toplevel')));
+		$sub = $top !== '' ? ltrim(substr($dir, strlen($top)), '/') : '';
+		$ref = (string) getenv('EFB_ADDON_REF');
+		if ($ref !== '' && $top !== '') {
+			$blob = $git(array('show', $ref . ':' . ($sub !== '' ? $sub . '/' : '') . $rel));
+			if ($blob === null) return null;
+			$tmp = sys_get_temp_dir() . '/efb-addon-src-' . md5($top . $sub . $rel . $ref) . '-' . basename($rel);
+			file_put_contents($tmp, $blob);
+			return array('path' => $tmp, 'from' => "$ref (EFB_ADDON_REF)", 'warn' => '');
 		}
-		return array('path' => $file, 'from' => 'vendor/' . $addon);
+		$warn = '';
+		if ($top !== '') {
+			$up = trim((string) $git(array('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}')));
+			$behind = $up !== '' ? (int) trim((string) $git(array('rev-list', '--count', 'HEAD..@{u}', '--', '.'))) : 0;
+			if ($behind > 0) $warn = "the installed $addon add-on is $behind commit(s) behind $up ($dir): this run tests the installed, older files; update that checkout (or set EFB_ADDON_REF=$up) to test the newer code";
+		}
+		return array('path' => $file, 'from' => "vendor/$addon (installed files, $dir)", 'warn' => $warn);
 	}
 }
