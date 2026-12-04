@@ -96,6 +96,38 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    not uploaded yet. FX-PAY (QA-3, 2026-11-25) rebuilt paypal, stripe, xendit and persiapay (older payments screens
    in gettext, Xendit and ZarinPal amount checks before storage, ZarinPal texts in efb-persiapay with its fa_IR file).
    Install each on a clean 4.3.1 and a clean 4.3.2 site before publishing core.
+
+   **Phase 2 (final regression, 2026-12-04).** The add-ons repository `dev4` at `c54d5e9`: each of the 33 zips was
+   rebuilt in a scratch folder and has the same files and bytes as the committed one (booking and smssended: the same
+   files and bytes, an older zip layout, so another sha256 when rebuilt; the committed zips are the ones to upload).
+   Against the 4.3.2 list above (`208a437`), 4 zips are new and 15 changed; this table replaces the one above for
+   the phase-2 release:
+
+   | Zip | Version | Bytes | sha256 | |
+   |---|---|---|---|---|
+   | access-list.zip | 1.0.2 | 52567 | `00fe32120e079ce9b6ca0039210651a1e529c858128c75a65ab66ef5386b40a6` | new |
+   | address.zip | (no version field) | 100479 | `9d085c61ed193715f780264128cc3e18eb575ade2f2c30584d044cf9404ca54e` | changed |
+   | autofill.zip | (no version field) | 838335 | `82b4b2cd25a54e410b849d31669eb1d2b5d697069d2f74c7a699866acaaa2ced` | changed |
+   | calc.zip | (no version field) | 60298 | `8225ea751da79d1030bab2fb3080a0db046b6846a8eca4e5b79acf3618d485e9` | changed |
+   | drawing-board.zip | 1.0.0 | 14782 | `99a07fc71956af849429beb11f891304b2c5b2a6cf1f73e92ca80512835ca607` | new |
+   | favorite-fields.zip | 1.0.1 | 16018 | `3c30a993bbd5f84042bca53cbc7eb68213468363937c22a2787e07b1c78c113c` | new |
+   | fill-blanks.zip | 1.0.1 | 14669 | `4ddb41c1e4052c0a1a4b33da607161611d37ddf1c27c8c131084f78f9a14b9c0` | new |
+   | googlesheet.zip | (no version field) | 1565495 | `03671811c92839a25cdd001b9bfc447efc16980903c34b83f3ab64da3b21f3a3` | changed |
+   | human-shield.zip | (no version field) | 1144982 | `3c9e3ed1f63977a75fc8c663a0eb1e5c1ecad7bef7145649c298c14b2f4eacdc` | changed |
+   | logic.zip | (no version field) | 533641 | `0d862d056c0d4596a44ec28abae4ee9a4d332fe86d0eb6dae6bd03050038851e` | changed |
+   | mollie.zip | 1.2.1 | 27941 | `ba62fef2003375fc2e804ccb04e84138b40209d1dca514bdfcb46f972dba6050` | changed |
+   | offline.zip | (no version field) | 1998551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | changed |
+   | paymob.zip | 1.1.0 | 42378 | `15ef304c14cb627259d60810cdae8395e734b3ab0fc28f38b3b108ae26cf1930` | changed |
+   | paypal.zip | (no version field) | 406105 | `8b1bb01c3236bf245788b88b66c259513da23c0323dc2eb47978d2065bc62988` | changed |
+   | persiapay.zip | (no version field) | 38984 | `7925990446d473e616facd4e0a5a6d17a8c92b9b5a65f6112a065ad6c128e034` | changed |
+   | stripe.zip | 7.123.0 | 784657 | `143afff331d5e12fdd0111b364c8158066b8cb48176a56979e292232a164a33f` | changed |
+   | telegram.zip | (no version field) | 610555 | `5d410421227b888ed03305e5e4010e286ffb7d0903e30c6071bf87dfb02f8e31` | changed |
+   | typed-signature.zip | (no version field) | 112000 | `3b33e201844dd246d651b117b9326639f18b2af666216e750ac815015e0f168c` | changed |
+   | xendit.zip | 1.1.1 | 37136 | `b33b8d4bc2cb38403ddf42665fe4178fe092a2a4bf4dbbe24c1b135f0bbbea94` | changed |
+
+   Unchanged since 4.3.2: altcha, arabicdatepicker, booking, friendly-captcha, geo, hcaptcha, omise, payplug, paytabs, persiadatepicker, question-captcha, smssended, tappay, turnstile. Folders with no zip: import-export, composer, tests. Most add-ons have no version
+   field in their main file (the catalog's `v` is the only version); the owner sets the catalog `v` of each changed
+   zip, and bumps a header version where one exists.
 2. 24 hours later: commit the release folder to the wordpress.org SVN `trunk`, copy it to `tags/<version>`. The zip
    from step 2 is what goes there (unzip it into `trunk`).
 3. The same day: Easy Form Builder Data Tools 1.1.0 (its own repository): `bin/build-zip.sh` there packs the
@@ -111,3 +143,9 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    bytes, 4,014 files, sha256 `1ae016e93285d2391509b893cc842f90fb5218a1878b543c120960c336a1da2c` (two builds, the same
    bytes); manifest sha256 `106ef91c5cd94b06bb77fc64d99324c555a5e68bb62142105fb0d95a9ace7c47`. Plugin Check 5 errors
    (all waived), 1,775 warnings. The owner's checklist: `RELEASE-CHECKLIST-4.3.2.fa.md`.
+
+   Phase 2 (final regression, 2026-12-04, version still 4.3.2 in the header; the owner sets 4.4.0 before the
+   release build): `bin/build-zip.sh --ref cdff23f8` → `easy-form-builder-4.3.2.zip`, 9,904,714 bytes, 4,033 files,
+   sha256 `5db1e0a9d20887b4bed830526ec4e4ab7276dc520d73fa3646e9f020cd8e4608` (two builds, the same bytes); manifest
+   sha256 `80e0a8df124198b8cd4e2f375301afe84973f73637a7b08c91be40ee4cbb30c5`. Plugin Check 5 errors (the same waived
+   five), 1,941 warnings. After the version bump the zip's bytes change: build twice again and record that sha256.

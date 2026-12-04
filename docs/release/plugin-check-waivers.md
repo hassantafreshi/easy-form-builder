@@ -11,6 +11,8 @@ their root; what is left is listed below with the reason it stays.
 | After B6 (the zip of the B6 report) | 5 | 1,772 |
 | Final regression, before its fix (zip of `e624c7bd`): 2 `NotPrepared` errors in `includes/payments/class-Emsfb-payment-admin.php` | 7 | 1,776 |
 | Final regression, the 4.3.2 release zip (`bin/build-zip.sh --ref c2f6c32a`, sha256 `1ae016e9…`) | 5 | 1,775 |
+| Phase-2 final regression, before its fix (zip of `f93f17f4`): 10 `NotPrepared` (stock pools, pool ledger, sealed drafts, coupon `ALTER TABLE`), 6 `OutputNotEscaped` (recurring leftover notice, coupon form, Payments style), 1 `strip_tags` (`L10n_Overrides::norm()`), all fixed in `cdff23f8` | 23 | 1,943 |
+| Phase-2 final regression, after the fix (`bin/build-zip.sh --ref cdff23f8`, sha256 `5db1e0a9…`) | 5 | 1,941 |
 
 Run it with `EFB_PLUGIN_CHECK_WP=/path/to/wordpress EFB_WPCLI="php /path/to/wp-cli.phar" bin/build-zip.sh`
 (add `--allow-root` to `EFB_WPCLI` when the build runs as root, or WP-CLI refuses and the CSV comes out empty).
