@@ -46,6 +46,8 @@ class Lifecycle {
 		'efb_owner_index_backfill',
 		'efb_unique_backfill_event',
 		'efb_pay_legacy_migrate',
+		'efb_acl_cleanup', // the Access List add-on (daily)
+		'efb_acl_refresh', // the Access List add-on (one event per form, args array(form id))
 		'delete_preview_page_efb',
 		// Older versions.
 		'emsfb_download_addons_cron',
