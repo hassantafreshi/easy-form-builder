@@ -122,8 +122,16 @@ function guard(page, sink, label) {
 
 async function login(page, user, pass) {
   await page.goto(CFG.base + '/wp-login.php', { waitUntil: 'domcontentloaded' });
-  await page.fill('#user_login', user);
-  await page.fill('#user_pass', pass);
+  // wp-login.php focuses and selects the user box from a 200 ms timer; on a slow page that timer could fire between
+  // the two fills and the password went into the user box (P2 final: "login" timeouts in pay-a, paytabs, f10f …).
+  await page.waitForLoadState('load').catch(() => {});
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 3; i++) {
+    await page.fill('#user_login', user);
+    await page.fill('#user_pass', pass);
+    const ok = await page.evaluate(([u, p]) => document.getElementById('user_login').value === u && document.getElementById('user_pass').value === p, [user, pass]);
+    if (ok) break;
+  }
   await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.click('#wp-submit')]);
   if (/wp-login\.php/.test(page.url())) throw new Error('login failed for ' + user);
 }
