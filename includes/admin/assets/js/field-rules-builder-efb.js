@@ -18,6 +18,8 @@
     try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return decT(root.efb_var.text[k]); } catch (e) {}
     return fb;
   };
+  /* The phrases EfbRules.message() / counterText() read, decoded once (they return them as given). */
+  const TX = (keys) => { const o = {}; keys.forEach((k) => { o[k] = T(k, ''); }); return o; };
   const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   const R = () => root.EfbRules || (typeof EfbRules !== 'undefined' ? EfbRules : null);
   const icon = () => (typeof iconMarginGlobal !== 'undefined' ? iconMarginGlobal : 'me-1');
@@ -114,7 +116,7 @@
     const name = typeof r.name === 'string' ? r.name : '';
     const boxes = rules.map(([rule, key]) => {
       const n = { minlen: r.milen, maxlen: r.mlen, words: r.wmin || r.wmax }[rule];
-      const ph = R_ ? R_.message({ name: name }, '__', key, root.efb_var && root.efb_var.text, n || 'N').text : '';
+      const ph = R_ ? R_.message({ name: name }, '__', key, TX([key]), n || 'N').text : '';
       return textEl(r, idset, 'frMsg_' + rule + 'El', 'msg_' + rule, T('tvErrMsgs', 'Error messages') + ': ' + rule, { placeholder: ph, plan: 'messages' });
     }).join('');
     return `<div class="efb mt-3 efb-fr-msgs" id="frMsgsBoxEl">
@@ -512,7 +514,7 @@
             const des = host.querySelector('.efb-field-description') || host.querySelector(`[id="${r.id_}-des"]`);
             if (des && des.parentElement === host) host.insertBefore(box, des); else host.appendChild(box);
           }
-          box.firstChild.textContent = R_.counterText(c, 0, root.efb_var && root.efb_var.text, lang).text;
+          box.firstChild.textContent = R_.counterText(c, 0, TX(['tvCharsUsed', 'tvWordsUsed', 'tvCharsLeft', 'tvWordsLeft']), lang).text;
         }
       });
     });

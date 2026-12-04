@@ -89,10 +89,13 @@ window.efb_confirm_efb = (options = {}) => new Promise((resolve) => {
     return;
   }
 
+  /* Callers pass efb_var.text phrases (esc_html__() output: an apostrophe arrives as &#039;) or plain text. Decode
+     once, then escape once for the markup, so the dialog never shows &#039; / &amp; and never renders markup. */
+  const decodeOnce = (value) => String(value == null ? '' : value).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
   const escapeHtml = (value) => {
     const el = document.createElement('div');
-    el.textContent = String(value == null ? '' : value);
-    return el.innerHTML;
+    el.textContent = decodeOnce(value);
+    return el.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   };
   const variant = options.variant === 'info' ? 'info' : (options.variant === 'warning' ? 'warning' : 'danger');
   const title = options.title || (typeof efb_var !== 'undefined' && efb_var.text ? efb_var.text.warning : 'Confirm');

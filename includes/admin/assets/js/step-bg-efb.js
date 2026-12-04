@@ -384,9 +384,12 @@
       light: '#fbfbfb', darkb: '#202a8d', labelEfb: '#898aa9', d: '#83859f', pinkEfb: '#ff4b93', white: '#ffffff', dark: '#212529', muted: '#777777'
    };
 
+   /* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;): T() decodes it once, and every place
+      that writes it escapes once (esc() for markup, textContent / confirm() for text). */
+   var dec = function (s) { return String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); };
    var T = function (k, fb) {
       var t = root.efb_var && root.efb_var.text ? root.efb_var.text[k] : undefined;
-      return typeof t === 'string' && t !== '' ? t : fb;
+      return typeof t === 'string' && t !== '' ? dec(t) : fb;
    };
    var esc = function (s) {
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -689,14 +692,14 @@
    /* The media library (wp.media): the "large" size for computers and a smaller one for phones. */
    var pickImage = function (row, indx) {
       if (!root.wp || !root.wp.media) { var u = document.getElementById('efbSbgUrlEl'); if (u) { u.closest('details').open = true; u.focus(); } return; }
-      var frame = root.wp.media({ title: T('sbgImgChoose', 'Choose a picture'), library: { type: 'image' }, multiple: false, button: { text: T('sbgImgUse', 'Use this picture') } });
+      var frame = root.wp.media({ title: T('sbgImgChoose', 'Choose a picture'), library: { type: 'image' }, multiple: false, button: { text: T('sbgImgUse', 'Use this picture') } }); // wp.media writes these with $.text(): plain text
       frame.on('select', function () {
          var a = frame.state().get('selection').first().toJSON();
          var sz = a.sizes || {};
          var big = url((sz.large || sz.full || a).url || '');
-         if (!big) { if (typeof alert_message_efb === 'function') alert_message_efb('', T('sbgImgBad', 'This file cannot be used as a background. Choose a .jpg, .png, .gif, .webp or .avif picture.'), 8, 'warning'); return; }
+         if (!big) { if (typeof alert_message_efb === 'function') alert_message_efb('', esc(T('sbgImgBad', 'This file cannot be used as a background. Choose a .jpg, .png, .gif, .webp or .avif picture.')), 8, 'warning'); return; }
          // The save keeps it only from this site or over https (B30): say so now instead of losing it on save.
-         if (!siteOk(big)) { if (typeof alert_message_efb === 'function') alert_message_efb('', T('sbgImgBadUrl', 'This address cannot be used: it must be a .jpg, .png, .gif, .webp or .avif file, and from another site it must start with https://.'), 8, 'warning'); return; }
+         if (!siteOk(big)) { if (typeof alert_message_efb === 'function') alert_message_efb('', esc(T('sbgImgBadUrl', 'This address cannot be used: it must be a .jpg, .png, .gif, .webp or .avif file, and from another site it must start with https://.')), 8, 'warning'); return; }
          row.step_bg_image = big;
          if (!row.step_bg_text) row.step_bg_text = 'auto';
          var small = url(((sz.medium_large || sz.medium) || {}).url || '');

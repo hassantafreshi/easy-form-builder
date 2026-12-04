@@ -2574,6 +2574,9 @@ function efb_masks_panel_state_efb(row) {
   if (prev) prev.textContent = p === 'custom' ? efb_mask_sample_efb(row.mask_custom || '') : '';
 }
 // Fills the "Format / mask" select once the catalog is loaded (called by show_setting_window_efb).
+/* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;). Text written with textContent, a title
+   property or confirm() reads it decoded once, or the admin sees the entity. */
+function efb_adm_plain_efb(v) { return String(v == null ? '' : v).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); }
 function efb_masks_builder_init_efb(idset, indx) {
   const row = valj_efb[indx];
   const custom = document.getElementById('maskCustomEl');
@@ -2598,7 +2601,7 @@ function efb_masks_builder_init_efb(idset, indx) {
         const o = document.createElement('option');
         o.value = p.id;
         o.textContent = p.placeholder ? `${p.label} (${p.placeholder})` : p.label;
-        if (p.verification === 'unverified') { o.textContent += ' *'; o.title = efb_var.text.mskUnverified || 'Not checked against an official source'; }
+        if (p.verification === 'unverified') { o.textContent += ' *'; o.title = efb_adm_plain_efb(efb_var.text.mskUnverified || 'Not checked against an official source'); }
         if (p.id === cur) { o.selected = true; found = true; }
         og.appendChild(o);
       }
@@ -3275,7 +3278,7 @@ let change_el_edit_Efb = (el) => {
             if (ph === '' || (prevDef && ph === prevDef.placeholder) || (typeof paletteDefault === 'string' && ph === paletteDefault)) row.placeholder = def.placeholder;
           }
           const hasLen = (k) => row.hasOwnProperty(k) && String(row[k]) !== '' && String(row[k]) !== '0';
-          if ((hasLen('milen') || hasLen('mlen')) && window.confirm(efb_var.text.mskLenReplaced || 'This format sets the length. Remove the minimum and maximum length?')) {
+          if ((hasLen('milen') || hasLen('mlen')) && window.confirm(efb_adm_plain_efb(efb_var.text.mskLenReplaced || 'This format sets the length. Remove the minimum and maximum length?'))) {
             delete row.milen; delete row.mlen;
             const a = document.getElementById('miLenEl'); if (a) a.value = '';
             const b = document.getElementById('mLenEl'); if (b) b.value = '';
@@ -10305,8 +10308,8 @@ function handle_navbtn_efb(steps, device) {
             }
             document.getElementById("prev_efb").classList.remove("d-none");
           }else{
-             document.getElementById("title_efb").textContent = efb_var.text.finish;
-            document.getElementById("desc_efb").textContent = efb_var.text.finish;
+             document.getElementById("title_efb").textContent = efb_adm_plain_efb(efb_var.text.finish);
+            document.getElementById("desc_efb").textContent = efb_adm_plain_efb(efb_var.text.finish);
 
           }
           if (current_s_efb == steps_len_efb - 1) {

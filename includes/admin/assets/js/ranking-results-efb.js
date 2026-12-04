@@ -8,7 +8,10 @@
  */
 (function (root) {
   'use strict';
-  const T = (k, fb) => (root.efb_var && root.efb_var.text && root.efb_var.text[k]) || fb;
+  /* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;): T() decodes it once; the markup escapes it
+     once with esc(), and the CSV gets the plain text. */
+  const dec = (s) => String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
+  const T = (k, fb) => { const v = root.efb_var && root.efb_var.text && root.efb_var.text[k]; return v ? dec(v) : fb; };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const loc = () => String((root.efb_var && (root.efb_var.wp_lan || root.efb_var.language)) || 'en').replace('_', '-');
   const num = (n) => { if (n === null || n === undefined) return '—'; try { return new Intl.NumberFormat(loc(), { maximumFractionDigits: 2 }).format(n); } catch (e) { return String(n); } };
@@ -76,7 +79,7 @@
     const nonce = typeof _efb_nonce_ !== 'undefined' ? _efb_nonce_ : (root.efb_var && root.efb_var.nonce);
     const body = `<div class="efb" id="efbRankResBox" dir="${Number(root.efb_var && root.efb_var.rtl) === 1 ? 'rtl' : 'ltr'}">${typeof efbLoadingCard === 'function' ? efbLoadingCard('', 4) : ''}</div>`;
     if (typeof show_modal_efb === 'function') {
-      const painted = show_modal_efb(body, T('rnkResults', 'Ranking results'), 'bi-sort-numeric-down', 'chart', { flow: 'chart' });
+      const painted = show_modal_efb(body, esc(T('rnkResults', 'Ranking results')), 'bi-sort-numeric-down', 'chart', { flow: 'chart' });
       if (painted && typeof state_modal_show_efb === 'function') state_modal_show_efb(1);
     }
     return fetch(url, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ action: 'efb_ranking_results_Emsfb', nonce, form_id: String(formId()) }) })

@@ -536,7 +536,8 @@ const efbLegacyGatewayPanelEfb = (type) => {
   if (t.state === 'addon' || t.state === 'plan') {
     box = typeof efb_addon_needed_html_efb === 'function' ? efb_addon_needed_html_efb(code) : '';
   } else {
-    const msg = esc(efb_var.text.addonUpdateNeeded || 'Update %s to keep using it with this version.').replace('%s', `<bdi>${esc(name)}</bdi>`);
+    // addonUpdateNeeded is esc_html__() output: decoded once, then escaped once here.
+    const msg = esc(String(efb_var.text.addonUpdateNeeded || 'Update %s to keep using it with this version.').replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&')).replace('%s', `<bdi>${esc(name)}</bdi>`);
     box = `<div class="efb alert alert-warning efb-addon-needed my-1 d-flex flex-wrap align-items-center gap-2" role="note" data-efb-addon="${esc(code)}" style="unicode-bidi:plaintext"><i class="efb bi-puzzle" aria-hidden="true"></i><span class="efb">${msg}</span></div>`;
   }
   return `<div class="efb mb-3" data-efb-legacy-panel="${esc(type)}"><h2 class="efb text-muted">${esc(name)}</h2>${box}<div class="efb clearfix"></div></div>`;

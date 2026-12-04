@@ -452,13 +452,14 @@ set_dadfile_fun_efb = (id, indx,form_id=0) => {
     dropAreaEfb.addEventListener("dragover", (event) => {
       event.preventDefault();
       dropAreaEfb.classList.add("active");
-      dragTextEfb.textContent = (efb_var.text && efb_var.text.releaseToUpload) || "Release to upload";
+      // esc_html__() phrases written as text: decoded once ("Drag &amp; Drop" was shown as it is).
+      dragTextEfb.textContent = String((efb_var.text && efb_var.text.releaseToUpload) || "Release to upload").replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
     });
     dropAreaEfb.addEventListener("dragleave", () => {
 
       let n = valj_efb[indx].file;
       n = efb_var.text[n];
-      dragTextEfb.textContent = `${efb_var.text.dragAndDropA} ${n}`;
+      dragTextEfb.textContent = `${efb_var.text.dragAndDropA} ${n}`.replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
     });
     dropAreaEfb.addEventListener("drop", (event) => {
       event.preventDefault();

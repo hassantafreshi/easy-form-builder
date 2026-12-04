@@ -5,8 +5,15 @@
  * efb_var.text (and efb_dw.text) carry esc_html__() output, so a French "l'adresse" arrives as l&#039;adresse.
  * A script that escapes it again before innerHTML, or writes it with textContent, showed the entity to the admin.
  * Each screen below is drawn in Chromium with the shipped script and phrases escaped the way esc_html__() does
- * (every phrase ends in " l&#039;x&amp;y&quot;z"); the visible text and the aria-label / title / placeholder
- * attributes must read l'x&y"z and never show an entity.
+ * (every phrase ends in " l&#039;x&amp;y&quot;z &lt;i data-efb-xss=1&gt;"); the visible text and the aria-label /
+ * title / placeholder attributes must read l'x&y"z <i data-efb-xss=1> and never show an entity, and the decoded
+ * phrase must never become markup (no [data-efb-xss] element: escaped exactly once).
+ *
+ * r2 adds: the shared confirm dialog (new-efb.js efb_confirm_efb and its privacy callers), Ranking results,
+ * the legacy gateway "Update the add-on" notice (val-efb.js), Settings › Localization, the step background panel
+ * (step-bg-efb.js), the field-rules message boxes and counter (field-rules-builder-efb.js), the repeater's first
+ * field, the partial-answers list, and a source guard for phrases written with textContent / title /
+ * setAttribute / confirm().
  *
  * Screens: Settings › Verification (verify-settings-efb.js), Settings › General › versions kept
  * (productivity-efb.js), the upgrade dialog (plan-gate-efb.js), the dashboard widget (dashboard-widget-efb.js),
@@ -37,7 +44,7 @@ async function launch() {
 
 /* Every phrase key answers "<key> l&#039;x&amp;y&quot;z", like esc_html__() of a translation with ' & ". */
 const SETUP = `
-  window.EFB_SUFFIX = ' l&#039;x&amp;y&quot;z';
+  window.EFB_SUFFIX = ' l&#039;x&amp;y&quot;z &lt;i data-efb-xss=1&gt;';
   window.efbPhrases = new Proxy({}, { get: (o, k) => (typeof k === 'string' && k !== 'toJSON' && k !== 'then' ? k + window.EFB_SUFFIX : undefined), has: () => true });
   window.efb_var = { text: window.efbPhrases, rtl: 0, language: 'en_US', wp_lan: 'en_US', siteName: 'Tom &amp; Jerry&#039;s', siteUrl: 'https://example.test', adminEmail: 'a@example.test', images: {}, capabilities: {}, plan: 'free', can_change_plan: 1, ajax_url: '/ajax', nonce: 'n' };
   window.efb_dw = { ajax_url: '/ajax', nonce: 'n', rtl: 0, text: new Proxy({}, { get: (o, k) => (typeof k === 'string' && !/^(toJSON|then)$/.test(k) ? (k === 'dwVisits' || k === 'dwEmailsSent' ? '%s' + window.EFB_SUFFIX : k + window.EFB_SUFFIX) : undefined), ownKeys: () => ['dayly', 'weekly', 'page', 'email', 'error', 'dwVisits', 'dwSubmissions', 'dwEmailsSent', 'entTopForms', 'form', 'entViews', 'entSubmits', 'entConv', 'dwNoData', 'ddate', 'dwRecipient', 'subject', 'dwErrorDetail', 'dwEmailErrors'], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) };
@@ -57,8 +64,12 @@ const ENTITY_SCAN = (sel) => {
   root.querySelectorAll('[aria-label],[title],[placeholder],[data-efb-tooltip]').forEach((e) => {
     for (const a of ['aria-label', 'title', 'placeholder', 'data-efb-tooltip']) { const v = e.getAttribute(a); if (v && re.test(v)) out.push(a + '=' + v.slice(0, 90)); if (v && v.includes("l'x&y\"z")) seen++; }
   });
+  /* The decoded phrase must never be parsed as markup. */
+  document.querySelectorAll('[data-efb-xss]').forEach((e) => out.push('markup injected: <' + e.tagName.toLowerCase() + ' data-efb-xss>'));
   return { bad: out, seen };
 };
+/* Plain text: the phrase decoded once, no entity, the < > kept as text. */
+const PLAIN = (x) => typeof x === 'string' && x.includes("l'x&y\"z <i data-efb-xss=1>") && !/&(#0*39|amp|quot|lt|gt);/.test(x);
 
 async function screen(browser, name, scripts, body, act, sel, minSeen) {
   const page = await browser.newPage();
@@ -220,10 +231,220 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
       await page.close();
     }
 
+    /* ---- r2 ---- */
+    const MODAL_SHELL = '<div id="settingModalEfb" class="efb modal"><div id="settingModalEfb_" class="efb modal-dialog"><div class="efb modal-content"><div class="efb modal-header"><i id="settingModalEfb-icon"></i><h5 id="settingModalEfb-title"></h5></div><div id="settingModalEfb-sections"><div id="settingModalEfb-body"></div></div></div></div></div>';
+
+    /* The shared confirm dialog (new-efb.js efb_confirm_efb): its default title (efb_var.text.warning), the
+       "Remove the login and registration fields?" question (builder-api-efb.js) and the two privacy questions
+       (list_form-efb.js) are esc_html__() phrases; the dialog showed &#039; because it escaped them again. */
+    for (const [label, act] of [
+      ['Confirm dialog (default title + authFieldsRemoveQ)', () => { window.efb_confirm_efb({ variant: 'warning', message: window.efb_var.text.authFieldsRemoveQ }); }],
+      ['Confirm dialog › Privacy: clear stored IPs', () => { window.efb_var.privacy = { can_manage: true }; document.body.insertAdjacentHTML('beforeend', '<input type="radio" name="prvIpMode_efb" value="none" checked><span id="prvPurgeIpResult_efb"></span>'); window.efb_privacy_purge_ip_efb(null); }],
+      ['Confirm dialog › Privacy: automatic deletion on save', () => { window.efb_var.privacy = { can_manage: true }; window.efb_prv_preview_efb = { days: 30, count: 3 }; document.body.insertAdjacentHTML('beforeend', '<input id="prvDays_efb" value="30">'); window.efb_privacy_confirm_save_efb(); }],
+    ]) {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      // A real origin: new-efb.js reads localStorage, which about:blank refuses.
+      await page.route('http://efb.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body>' + MODAL_SHELL + '</body></html>' }));
+      await page.goto('http://efb.test/wp-admin/');
+      await page.addScriptTag({ content: SETUP + ' var ajax_object_efm = { ajax_url: "/ajax" }; var _efb_core_nonce_ = "n";' });
+      await page.addScriptTag({ content: JS('jquery.min-efb.js') });
+      await page.addScriptTag({ content: JS('new-efb.js') }).catch((e) => errors.push(String(e)));
+      if (/Privacy/.test(label)) await page.addScriptTag({ content: JS('list_form-efb.js') }).catch((e) => errors.push(String(e)));
+      await page.evaluate(() => { if (typeof window.state_modal_show_efb !== 'function') window.state_modal_show_efb = () => {}; }); // admin-efb.js
+      await page.evaluate(act).catch((e) => errors.push(String(e)));
+      await page.waitForTimeout(250);
+      const r = await page.evaluate(ENTITY_SCAN, '#settingModalEfb');
+      const t = await page.evaluate(() => ({ title: (document.querySelector('.efb-confirm-title') || {}).textContent || '', msg: (document.querySelector('.efb-confirm-message') || {}).textContent || '', head: document.getElementById('settingModalEfb-title').textContent }));
+      check(label + ': the question is drawn as plain text', PLAIN(t.msg), { t, errors: errors.slice(0, 3) });
+      check(label + ': the title is drawn as plain text', PLAIN(t.title) && PLAIN(t.head), t);
+      check(label + ': no entity, no markup', r.bad.length === 0, r.bad.slice(0, 6));
+      await page.close();
+    }
+
+    /* Ranking results (ranking-results-efb.js): the dialog, its table headers, the empty text, the help and the CSV. */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><div id="dlg"></div><div id="tb"></div></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      await page.addScriptTag({ content: 'var form_ID_emsFormBuilder = 7; window.efb_var.choices = { rank_forms: [7] };' });
+      await page.addScriptTag({ content: JS('ranking-results-efb.js') });
+      const v = await page.evaluate(async () => {
+        window.show_modal_efb = (body, title) => { document.getElementById('dlg').innerHTML = '<h1 id="dlgT">' + title + '</h1>' + body; return true; };
+        window.fetch = () => Promise.resolve({ json: () => Promise.resolve({ success: true, data: { fields: [{ field_name: 'Q', labels: ['A', 'B'], borda: [3, 1], avg: [1.2, 1.8], ranked: [2, 2], total: 2 }, { field_name: 'Q2', labels: ['C'], borda: [0], avg: [null], ranked: [0], total: 0 }] } }) });
+        document.getElementById('tb').innerHTML = window.efb_rank_btn_efb(true);
+        await window.efb_rank_results_efb();
+        let csv = '';
+        const B = window.Blob; window.Blob = function (parts, o) { csv = parts.join(''); return new B(parts, o); };
+        URL.createObjectURL = () => 'blob:x'; HTMLAnchorElement.prototype.click = () => {};
+        window.efb_rank_csv_efb();
+        return { title: document.getElementById('dlgT').textContent, csv };
+      });
+      const r = await page.evaluate(ENTITY_SCAN, 'body');
+      check('Ranking results: headers, empty text, help and buttons drawn (' + r.seen + ')', r.seen >= 9, r.seen);
+      check('Ranking results: no entity, no markup', r.bad.length === 0, r.bad.slice(0, 6));
+      check('Ranking results: the dialog title is plain text', PLAIN(v.title), v.title);
+      check('Ranking results: the CSV header has the plain phrases', v.csv.includes("rnkChoice l'x&y\"\"z <i data-efb-xss=1>") && !/&(#0*39|amp|quot|lt|gt);/.test(v.csv), v.csv.slice(0, 200));
+      await page.close();
+    }
+
+    /* The legacy gateway panel's "Update %s to keep using it with this version." (val-efb.js). */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><div id="host"></div></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      const src = JS('val-efb.js');
+      const fn = src.match(/const efbLegacyGatewayPanelEfb = \(type\) => \{[\s\S]*?\n\};\n/);
+      check('val-efb.js: efbLegacyGatewayPanelEfb found', !!fn);
+      if (fn) {
+        await page.addScriptTag({ content: fn[0] + 'window.efbLegacyGatewayPanelEfb = efbLegacyGatewayPanelEfb;' });
+        await page.evaluate(() => {
+          window.efb_var.text = new Proxy({}, { get: (o, k) => (k === 'addonUpdateNeeded' ? 'Update %s ' + window.EFB_SUFFIX : undefined) });
+          window.efb_var.legacy_gw = { types: { stripe: { code: 'stripe', state: 'update', name: 'Stripe' } } };
+          document.getElementById('host').innerHTML = window.efbLegacyGatewayPanelEfb('stripe');
+        });
+        const r = await page.evaluate(ENTITY_SCAN, '#host');
+        const t = await page.evaluate(() => document.querySelector('.efb-addon-needed').textContent.trim());
+        check('Legacy gateway panel: the update notice reads the plain phrase', PLAIN(t) && t.startsWith('Update Stripe'), t);
+        check('Legacy gateway panel: no entity, no markup', r.bad.length === 0, r.bad);
+      }
+      await page.close();
+    }
+
+    /* Settings › Localization row (l10n-settings-efb.js): data-tab carries the 'localization' phrase. */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><div id="host"></div></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      await page.addScriptTag({ content: JS('l10n-settings-efb.js') });
+      const v = await page.evaluate(() => {
+        const out = window.efbL10nEfb.list({ yes: 'Yes l&#039;x', localization: window.efb_var.text.localization });
+        document.getElementById('host').innerHTML = typeof out === 'string' ? out : (out && out.html) || '';
+        return Array.from(document.querySelectorAll('.efb-l10n-input')).map((e) => e.getAttribute('data-tab'));
+      });
+      check('Settings › Localization: data-tab reads the plain phrase', v.length > 0 && v.every(PLAIN), v);
+      await page.close();
+    }
+
+    /* Builder › step settings › Step background (step-bg-efb.js): 62 sbg* phrases through esc(T()). */
+    await screen(browser, 'Builder › Step background', ['step-bg-efb.js'], '<div id="host"></div>',
+      () => {
+        window.valj_efb = [{ type: 'form', steps: 2 }, { type: 'step', id_: 's1', step_bg: 'solid', step_bg_color: '#777777', step_bg_opacity: '60' }];
+        document.getElementById('host').innerHTML = window.efbStepBgPanelEfb(1);
+      }, '#host', 6);
+
+    /* Builder › field settings › Error messages (field-rules-builder-efb.js): each rule box's placeholder is the
+       default message (EfbRules.message() with efb_var.text), and the canvas counter (EfbRules.counterText()). */
+    {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.setContent('<!doctype html><html><body><div id="host"></div><div id="canvas"><div class="ttEfb"><input id="f1_"></div></div></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      await page.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'public/assets/js/field-rules-efb.js'), 'utf8') });
+      await page.addScriptTag({ content: JS('field-rules-builder-efb.js') });
+      const v = await page.evaluate(() => {
+        window.valj_efb = [{ type: 'form', steps: 1 }, { type: 'step' }, { id_: 'f1', dataId: 'f1-id', type: 'text', name: 'Your name', milen: '2', mlen: '10', unique: '1', pattern_b64: 'YQ', counter: 'chars' }];
+        document.getElementById('host').innerHTML = window.efbFieldRulesMsgEls(2, 'f1-id');
+        window.efb_fr_decorate_efb(document);
+        const c = document.querySelector('#canvas .efb-counter');
+        return { ph: Array.from(document.querySelectorAll('#host input[placeholder]')).map((e) => e.getAttribute('placeholder')), counter: c ? c.textContent : null };
+      });
+      check('Field rules › Error messages: placeholders drawn (' + v.ph.length + ')', v.ph.length >= 2, { v, errors: errors.slice(0, 3) });
+      check('Field rules › Error messages: every placeholder is the plain default message', v.ph.length > 0 && v.ph.every(PLAIN), v.ph.slice(0, 4));
+      check('Field rules › canvas counter reads the plain phrase', PLAIN(v.counter), v.counter);
+      const r = await page.evaluate(ENTITY_SCAN, 'body');
+      check('Field rules: no entity, no markup', r.bad.length === 0, r.bad.slice(0, 6));
+      await page.close();
+    }
+
+    /* Repeater: a duplicated group stores " - copy" like every name taken from efb_var.text (as given), the same form
+       the first field's "Name" is stored in; the canvas label of that field is written as plain text. */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      await page.addScriptTag({ content: JS('repeater-builder-efb.js') });
+      const v = await page.evaluate(() => {
+        window.valj_efb = [{ type: 'form', steps: 1 }, { type: 'step', id_: 's1' }, { id_: 'g1', dataId: 'g1-id', type: 'repeater', name: 'Group' }, { id_: 'c1', dataId: 'c1-id', type: 'text', group: 'g1', name: 'N' }];
+        try { window.efbRptDuplicate('g1'); } catch (e) { /* the redraw needs the builder */ }
+        const g = window.valj_efb.filter((r) => r && r.type === 'repeater');
+        return g.length > 1 ? g[1].name : null;
+      });
+      check('Repeater: a duplicated group is named with the phrase as stored for palette names', v === 'Group - copy' + ' l&#039;x&amp;y&quot;z &lt;i data-efb-xss=1&gt;', v);
+      const src = JS('repeater-builder-efb.js');
+      check('Repeater: the first field\'s canvas label is written decoded (textContent = T(\'name\'))', /lab\.textContent = T\('name', 'Name'\)/.test(src));
+      await page.close();
+    }
+
+    /* Settings › Privacy (list_form-efb.js): the texts written with textContent (preview count, last run, IPs
+       cleared, an error) read the plain phrase; the last run in the markup is escaped once. */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><div id="host"></div></body></html>');
+      await page.addScriptTag({ content: SETUP + ' var ajax_object_efm = { ajax_url: "/ajax" }; var _efb_core_nonce_ = "n";' });
+      await page.addScriptTag({ content: JS('jquery.min-efb.js') });
+      await page.addScriptTag({ content: JS('list_form-efb.js') }).catch(() => {});
+      const v = await page.evaluate(async () => {
+        window.efb_var.privacy = { can_manage: true, last_run: { time: 1700000000, deleted: 2, anonymized: 0 } };
+        document.getElementById('host').innerHTML = '<span id="prvPreview_efb"></span><span id="prvPurgeIpResult_efb"></span><input type="radio" name="prvIpMode_efb" value="none" checked><div id="tpl"></div><span id="prvLastRun2"></span>';
+        document.getElementById('tpl').innerHTML = window.efb_privacy_retention_html_efb({ prv_days: '30', prv_action: 'delete' }, 'mx-2', '');
+        let answer = { success: true, count: 3 };
+        window.efb_privacy_post_efb = () => Promise.resolve(answer);
+        await window.efb_privacy_preview_efb(30);
+        window.efb_confirm_efb = () => Promise.resolve(true);
+        answer = { success: true, changed: 4, done: true };
+        await window.efb_privacy_purge_ip_efb(null);
+        const done = document.getElementById('prvPurgeIpResult_efb').textContent;
+        answer = { success: false };
+        await window.efb_privacy_purge_ip_efb(null);
+        return { preview: document.getElementById('prvPreview_efb').textContent, done, err: document.getElementById('prvPurgeIpResult_efb').textContent };
+      });
+      check('Privacy: the preview count reads the plain phrase', PLAIN(v.preview), v);
+      check('Privacy: "stored addresses were updated" reads the plain phrase', PLAIN(v.done), v);
+      check('Privacy: the error reads the plain phrase', PLAIN(v.err), v);
+      const r = await page.evaluate(ENTITY_SCAN, '#host');
+      check('Privacy: the last run in the markup is escaped once (no entity, no markup)', r.bad.length === 0, r.bad);
+      await page.close();
+    }
+
+    /* Entries › Partial answers (list_form-efb.js efb_partial_render_efb): headers, labels and aria-labels. */
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><div id="content-efb"></div></body></html>');
+      await page.addScriptTag({ content: SETUP });
+      await page.addScriptTag({ content: JS('jquery.min-efb.js') });
+      await page.addScriptTag({ content: JS('list_form-efb.js') }).catch(() => {});
+      await page.evaluate(() => { window.efb_partial_rows_efb = [{ id: 1, date: '2026-01-01', progress: 50, step: 1, contact_mask: 'a***@x.test' }]; efb_partial_rows_efb = window.efb_partial_rows_efb; window.efb_partial_render_efb(3); });
+      const r = await page.evaluate(ENTITY_SCAN, '#content-efb');
+      check('Partial answers: phrases drawn (' + r.seen + ')', r.seen >= 8, r.seen);
+      check('Partial answers: no entity, no markup', r.bad.length === 0, r.bad.slice(0, 6));
+      await page.close();
+    }
+
+    /* Source guard: an efb_var.text phrase (esc_html__() output) written with textContent / innerText / title /
+       placeholder / setAttribute / confirm() / alert() must be decoded once on that line. */
+    {
+      const dir = path.join(ROOT, 'includes/admin/assets/js');
+      const hits = [];
+      for (const f of fs.readdirSync(dir).filter((x) => /\.js$/.test(x) && !/\.min/.test(x))) {
+        fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => {
+          if (!/(textContent\s*\+?=|innerText\s*=|\.title\s*=|\.placeholder\s*=|setAttribute\(|\bconfirm\(|\balert\()/.test(l)) return;
+          if (!/efb_var\.text\.\w+|efb_var\.text\[/.test(l)) return;
+          if (/plain_efb|\bdec\w*\(|decT|decode|&#0\*39|editFieldN|textContent = T\(/.test(l)) return; // decoded, or a __() phrase
+          hits.push(f + ':' + (i + 1));
+        });
+      }
+      check('Source guard: no esc_html__() phrase written as text without one decode', hits.length === 0, hits);
+    }
+
     /* Google Sheets add-on settings page (googlesheet-efb.js): server messages, the stored test result and sync log. */
-    const gsJs = [process.env.EFB_GOOGLESHEET_DIR || '', path.join(ROOT, 'vendor/googlesheet'), '/home/user/vendores-efb/googlesheet']
-      .map((d) => d && path.join(d, 'assets/js/googlesheet-efb.js')).find((f) => f && fs.existsSync(f));
-    if (!gsJs) { console.log('[SKIP] Google Sheets add-on source not found'); } else {
+    /* EFB_GOOGLESHEET_DIR, else vendor/googlesheet (origin/dev4's copy when that checkout is only behind it): no machine
+       path, so the result does not depend on how old a local add-ons checkout is (tests/addon-source-lib.js). */
+    const gsSrc = require('./addon-source-lib.js').addonSource('googlesheet', 'EFB_GOOGLESHEET_DIR', 'assets/js/googlesheet-efb.js');
+    if (!gsSrc) { console.log('[SKIP] Google Sheets add-on source not found (set EFB_GOOGLESHEET_DIR)'); } else {
+      console.log('[INFO] Google Sheets add-on source: ' + gsSrc.from);
       const page = await browser.newPage();
       await page.setContent('<!doctype html><html><body><div id="efb-gs-alert" style="display:none"></div><div id="efb-googlesheet-root"></div></body></html>');
       await page.addScriptTag({ content: SETUP });
@@ -233,7 +454,7 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
           settings: { enabled: 1, active_connection_id: 'c1', my_email: '', openssl: true, connections: [{ id: 'c1', label: 'Main', client_email: 'sa@example.iam.gserviceaccount.com', last_test: { ok: false, message: 'Token request failed l&#039;x&amp;y&quot;z' } }] },
           forms: [{ id: 5, name: 'Contact' }], bindings: { 5: { enabled: 1, spreadsheet_id: 'abc123', sheet_tab: 'Sheet1' } }, last_sync: { 5: { status: 'error', message: 'Sheet not shared l&#039;x&amp;y&quot;z' } }, templates: [] };
         jQuery.post = function () { var d = jQuery.Deferred(); d.resolve({ success: false, data: { message: 'Access denied l&#039;x&amp;y&quot;z' } }); return d.promise(); };` });
-      await page.addScriptTag({ content: fs.readFileSync(gsJs, 'utf8') });
+      await page.addScriptTag({ content: gsSrc.code });
       await page.waitForTimeout(200);
       const conn = await page.evaluate(ENTITY_SCAN, '#efb-googlesheet-root');
       const testMsg = await page.evaluate(() => { const e = document.querySelector('.efb-gs-conn-card-test'); return e ? e.textContent.trim() : ''; });
@@ -253,7 +474,7 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
       const ok = (x) => typeof x === 'string' && x.includes("l'x&y\"z") && !/&(#0*39|amp|quot);/.test(x);
       check('Google Sheets › Bindings: the last-sync tooltip reads the plain message', b.badge.some(ok), b);
       check('Google Sheets › Bindings: the Open link reads the plain phrase', b.open.length > 0 && b.open.every(ok), b);
-      const src = fs.readFileSync(gsJs, 'utf8');
+      const src = gsSrc.code;
       check('Google Sheets: "columns written" and every Open link use the plain phrase (tp)', !/esc\(fmt\(enabledTotal === 1 \? t\(/.test(src) && !/openLink\([^;]*,\s*t\('gs_open'/.test(src));
       await page.close();
     }

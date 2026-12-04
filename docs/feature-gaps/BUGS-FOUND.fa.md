@@ -958,3 +958,18 @@ F20-core در گزارش نخست ساخته نشد (بودجهٔ اندازهٔ
 | کم | Google Sheets: پیام‌های سرور (`wp_send_json` و `humanize_error`)، نتیجهٔ آزمون ذخیره‌شده و راهنمای آخرین همگام‌سازی، «%d ستون نوشته می‌شود» و پیوند «Open». | `googlesheet-efb.js` (`srv()`، `tp()`) | **رفع شد**: پیام یک بار decode و یک بار escape (پیام‌های ذخیره‌شدهٔ قدیم هم درست). همان تست |
 | — | e2e: `openFormRow` راه رسیدن به ردیف را گزارش می‌کند و اگر «Show more» باید کافی باشد، `whole-list` خطاست؛ `render_view` در حالت AdminPagesNotLoaded فوراً با پیام روشن شکست می‌خورد؛ readiness/qa2 `valueJson_ws_form.length`. | `tests/e2e-wp/lib.js`، `run.js`، `scenario-readiness.js`، `scenario-qa2.js` | **انجام شد** |
 
+### دور سوم (P2-FINAL-ESCAPE-R2، ۲۰۲۶-۱۲-۰۴)
+
+| شدت | یافته | محل | وضعیت |
+|---|---|---|---|
+| کم | پنجرهٔ تأیید مشترک (`efb_confirm_efb`) عنوان پیش‌فرض (`warning`) و پیام‌ها (`authFieldsRemoveQ`، `prvConfirm`/`prvPreview`، `prvPurgeIpQ`، پرسش «فرم جای دیگری تغییر کرده») را دوباره escape می‌کرد. | `new-efb.js` | **رفع شد**: ورودی یک بار decode، سپس یک بار escape (متن ساده هم درست). `confirm()` جایگزین در حریم خصوصی متن ساده می‌گیرد. تست `test-admin-double-escape.js` |
+| کم | نتایج رتبه‌بندی: سرستون‌ها، «هنوز پاسخی نیست»، راهنما، دکمهٔ CSV و سرستون‌های خود فایل CSV. | `ranking-results-efb.js` | **رفع شد**: `T()` یک بار decode؛ عنوان modal با `esc()`. همان تست |
+| کم | پنل درگاه قدیمی: «Update %s to keep using it with this version.» | `val-efb.js` (`efbLegacyGatewayPanelEfb`) | **رفع شد**. همان تست |
+| کم | تنظیمات › بومی‌سازی: `data-tab` هر ردیف. | `l10n-settings-efb.js` | **رفع شد**. همان تست |
+| کم | پنل «پس‌زمینهٔ گام» (۴۵ `esc(T())`، toast تصویر نامعتبر، `confirm()` اعمال به همه، عنوان wp.media). | `step-bg-efb.js` | **رفع شد**: `T()` یک بار decode؛ toast با `esc()`؛ wp.media با `$.text()` متن ساده می‌گیرد. همان تست |
+| کم | قواعد فیلد: placeholder جعبه‌های «پیام‌های خطا» و شمارندهٔ بوم (`EfbRules.message()`/`counterText()` با `efb_var.text` خام). | `field-rules-builder-efb.js` | **رفع شد**: عبارت‌ها پیش از دادن به `EfbRules` یک بار decode می‌شوند (`TX()`). همان تست |
+| کم | متن‌هایی که با `textContent`/`title`/`setAttribute`/`confirm()` نوشته می‌شدند: `mskUnverified`، `mskLenReplaced`، `finish`، `read`، `error403`/`error`، `download`، `preview`، `releaseToUpload`/`dragAndDropA`؛ متن‌های حریم خصوصی (پیش‌نمایش، آخرین اجرا، «نشانی‌ها به‌روز شد»). | `admin-efb.js`، `list_form-efb.js`، `response-viewer-efb.js`، `core-efb.js`، `pro_els-efb.js` | **رفع شد**؛ نگهبان منبع در همان تست جلوی نمونهٔ تازه را می‌گیرد |
+| کم | فهرست «پاسخ‌های ناتمام»: سرستون‌ها و aria-labelها دوبار escape. | `list_form-efb.js` (`efb_partial_render_efb`) | **رفع شد**. همان تست |
+| کم | گروه تکرارشونده: برچسب بوم فیلد نخست («Name») تا رسم دوباره entity نشان می‌داد؛ پس از دور دوم، «copy» در نام گروهِ کپی‌شده decode‌شده ذخیره می‌شد و با شکل نام‌های دیگر نمی‌خواند. | `repeater-builder-efb.js` | **رفع شد**: برچسب decode‌شده نوشته می‌شود؛ نام کپی مثل پیش از دور دوم (عبارت همان‌طور که `efb_var.text` می‌دهد) ذخیره می‌شود؛ دادهٔ ذخیره‌شده بازنویسی نمی‌شود. همان تست |
+| — | تست‌ها: پسوند عبارت `&lt;i data-efb-xss=1&gt;` دارد (decode بدون escape = تزریق نشانه‌گذاری، که تست می‌گیرد)؛ منبع Google Sheets بدون مسیر ثابت ماشین (`EFB_GOOGLESHEET_DIR`، وگرنه `vendor/googlesheet`، و اگر آن checkout فقط عقب‌تر از origin/dev4 باشد، نسخهٔ origin/dev4). | `tests/test-admin-double-escape.*`، `tests/addon-source-lib.*` | **انجام شد** |
+

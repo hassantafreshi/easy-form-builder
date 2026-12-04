@@ -1,4 +1,7 @@
 
+/* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;). Text written with textContent or confirm()
+   reads it decoded once, or the entity is shown. */
+function efb_rv_plain_efb(v) { return String(v == null ? '' : v).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); }
 /**
  * HTML-escape a single value before it is interpolated into any innerHTML
  * string in this file. A response row is attacker-controlled — an
@@ -1744,7 +1747,7 @@ function generatePDF_EFB(id, opts)
         printWindow = window.open(url, '_blank');
         if (printWindow) { setTimeout(function() { window.URL.revokeObjectURL(url); }, 5000); return; }
       } catch (e) {  }
-      if (confirm(efb_var.text.download || 'Open in new tab for printing?')) {
+      if (confirm(efb_rv_plain_efb(efb_var.text.download || 'Open in new tab for printing?'))) {
         var newWindow = window.open('about:blank', '_blank');
         if (newWindow) { newWindow.document.write(content); newWindow.document.close(); }
       }
@@ -1757,7 +1760,7 @@ function generatePDF_EFB(id, opts)
       printWindow.document.write(content);
       setTimeout(function() { if (printWindow && !printWindow.closed) printWindow.document.close(); }, 100);
     } catch (e) {
-      if (confirm(efb_var.text.download || 'Popup blocked. Try again?')) {
+      if (confirm(efb_rv_plain_efb(efb_var.text.download || 'Popup blocked. Try again?'))) {
         setTimeout(function() { generatePDF_EFB(id, opts); }, 1000);
       } else {
         var iframe = document.createElement('iframe');
@@ -2193,7 +2196,7 @@ function fun_send_replayMessage_emsFormBuilder(id) {
       await fun_sendBack_emsFormBuilder(responseMessage);
     } catch (error) {
       const state = document.getElementById('replay_state__emsFormBuilder');
-      if (state) state.textContent = efb_var.text.error;
+      if (state) state.textContent = efb_rv_plain_efb(efb_var.text.error);
       efb_reply_button_state_efb(false);
       return;
     }

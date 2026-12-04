@@ -673,11 +673,11 @@ function valid_file_emsFormBuilder(id) {
       if(elf==null) { rtrn = true; return; }
       let pp =0;
       elf.style.width = pp+'%';
-      elf.textContent = pp+'% = ' + efb_var.text.preview;
+      elf.textContent = pp+'% = ' + String(efb_var.text.preview).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); // esc_html__() phrase written as text: decoded once
       const x = setInterval(() => {
         pp+=5;
         elf.style.width = pp+'%';
-        elf.textContent = pp+'% = ' + efb_var.text.preview;
+        elf.textContent = pp+'% = ' + String(efb_var.text.preview).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); // esc_html__() phrase written as text: decoded once
         if(pp>=100){
           clearInterval(x);
           if (prA) prA.classList.add('d-none');

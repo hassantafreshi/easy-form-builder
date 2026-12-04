@@ -232,7 +232,8 @@
     const ids = efbRptDropInto(gid, 'text', null);
     if (ids && ids[0]) {
       const r = rowById(ids[0]);
-      if (r) { r.name = (root.efb_var && root.efb_var.text && root.efb_var.text.name) || 'Name'; const lab = document.getElementById(`${ids[0]}_lab`); if (lab) lab.textContent = r.name; }
+      // r.name keeps the form a new field from the palette stores (efb_var.text as given); the label shows it decoded.
+      if (r) { r.name = (root.efb_var && root.efb_var.text && root.efb_var.text.name) || 'Name'; const lab = document.getElementById(`${ids[0]}_lab`); if (lab) lab.textContent = T('name', 'Name'); }
     }
   }
 
@@ -316,7 +317,7 @@
     if (gi < 1) return false;
     const nid = () => Math.random().toString(36).substr(2, 9);
     const newG = nid();
-    const copy = Object.assign({}, L[gi], { id_: newG, dataId: `${newG}-id`, name: `${L[gi].name || ''} - ${T('copy', 'copy')}` });
+    const copy = Object.assign({}, L[gi], { id_: newG, dataId: `${newG}-id`, name: `${L[gi].name || ''} - ${(root.efb_var && root.efb_var.text && root.efb_var.text.copy) || 'copy'}` }); // stored like every name from efb_var.text (as given), not decoded
     const block = [copy];
     let last = gi;
     const kids = childrenOf(gid);

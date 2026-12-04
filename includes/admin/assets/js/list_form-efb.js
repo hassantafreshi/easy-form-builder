@@ -851,8 +851,8 @@ function fun_open_message_emsFormBuilder(msg_id, state) {
         iconRead = 'bi-chat-square-text';
       }
       btn.innerHTML = `<i class="efb ${iconRead} text-muted"></i>`;
-      btn.setAttribute('data-efb-tip', efb_var.text.read);
-      btn.setAttribute('aria-label', efb_var.text.read);
+      btn.setAttribute('data-efb-tip', efb_txt_plain_efb(efb_var.text.read));
+      btn.setAttribute('aria-label', efb_txt_plain_efb(efb_var.text.read));
     }
   }
 
@@ -1009,7 +1009,7 @@ function efb_response_admin_post_efb(data, onSuccess, operation) {
     const button = document.getElementById('replayB_emsFormBuilder');
     if (button) { button.disabled = false; button.classList.remove('disabled'); }
     const state = document.getElementById('replay_state__emsFormBuilder');
-    if (state) state.textContent = efb_var.text.error403 || efb_var.text.error;
+    if (state) state.textContent = efb_txt_plain_efb(efb_var.text.error403 || efb_var.text.error);
     // Keep the editor and attachment queue intact on an uncertain result.
     if (operation === 'admin_tracker') state_rply_btn_efb(100);
   };
@@ -2082,6 +2082,11 @@ const EFB_SETTING_TAB_ALIASES_EFB = {
 function efb_prv_t_efb(key, fallback) {
   return (typeof efb_var !== 'undefined' && efb_var.text && efb_var.text[key]) ? efb_var.text[key] : fallback;
 }
+/* efb_prv_t_efb() is esc_html__() output, ready for markup. Text written with textContent / confirm() reads it
+   decoded once (efb_txt_plain_efb), or a French "l'adresse" shows as l&#039;adresse. */
+function efb_txt_plain_efb(v) {
+  return String(v == null ? '' : v).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
+}
 function efb_prv_can_manage_efb() {
   return !!(typeof efb_var !== 'undefined' && efb_var.privacy && efb_var.privacy.can_manage);
 }
@@ -2292,16 +2297,16 @@ function efb_privacy_retention_html_efb(prv, mx, dis) {
         <input type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="efb form-control w-25 h-d-efb border-d efb-rounded" id="prvNoStoreFileDays_efb" value="${efb_prv_digits_efb(prv.prv_nostore_file_days)}" data-efb-num="1,365" ${dis}>
       </div>
       <div class="efb card-body ${mx} py-1">
-        <span class="efb text-muted" id="prvLastRun_efb" aria-live="polite">${efb_privacy_last_run_text_efb(efb_var.privacy && efb_var.privacy.last_run)}</span>
+        <span class="efb text-muted" id="prvLastRun_efb" aria-live="polite">${efb_partial_esc_efb(efb_privacy_last_run_text_efb(efb_var.privacy && efb_var.privacy.last_run))}</span>
         ${can ? `<button type="button" class="efb btn btn-outline-secondary btn-sm mx-2" id="prvRunNow_efb" onclick="efb_privacy_run_now_efb(this)"><i class="efb bi-play-circle mx-1"></i>${efb_prv_t_efb('prvRunNow', 'Run now')}</button>` : ''}
       </div>`;
 }
 function efb_privacy_last_run_text_efb(r) {
-  if (!r || !r.time) return efb_prv_t_efb('prvNeverRun', 'The automatic cleanup has not run yet.');
+  if (!r || !r.time) return efb_txt_plain_efb(efb_prv_t_efb('prvNeverRun', 'The automatic cleanup has not run yet.'));
   let when = String(r.time);
   try { when = new Date(Number(r.time) * 1000).toLocaleString(String((efb_var && efb_var.wp_lan) || 'en').replace('_', '-')); } catch (e) { /* keep the number */ }
   const n = (Number(r.deleted) || 0) + (Number(r.anonymized) || 0);
-  return efb_prv_t_efb('prvLastRun', 'Last run: %1$s, %2$s entries removed').replace('%1$s', when).replace('%2$s', efb_prv_number_efb(n));
+  return efb_txt_plain_efb(efb_prv_t_efb('prvLastRun', 'Last run: %1$s, %2$s entries removed')).replace('%1$s', when).replace('%2$s', efb_prv_number_efb(n));
 }
 /* The day field: Persian/Arabic digits are read as they are typed; the preview follows (debounced) for a valid
    number only. The box is never rewritten (QA1-010: "-5" was turned into 5 days). */
@@ -2322,14 +2327,14 @@ async function efb_privacy_preview_efb(days) {
   const r = await efb_privacy_post_efb('efb_privacy_preview_Emsfb', { days: d });
   const count = r && r.success ? Number(r.count) || 0 : 0;
   window.efb_prv_preview_efb = { days: d, count: count };
-  out.textContent = count > 0 ? efb_prv_count_text_efb(count) : '';
+  out.textContent = count > 0 ? efb_txt_plain_efb(efb_prv_count_text_efb(count)) : '';
   return count;
 }
 async function efb_privacy_run_now_efb(btn) {
   if (btn) btn.disabled = true;
   const r = await efb_privacy_post_efb('efb_privacy_run_now_Emsfb', {});
   const out = document.getElementById('prvLastRun_efb');
-  if (out) out.textContent = r && r.success ? efb_privacy_last_run_text_efb(r.last_run) : (r.m || efb_var.text.error);
+  if (out) out.textContent = r && r.success ? efb_privacy_last_run_text_efb(r.last_run) : (r.m || efb_txt_plain_efb(efb_var.text.error));
   if (r && r.success && efb_var.privacy) efb_var.privacy.last_run = r.last_run;
   if (btn) btn.disabled = false;
 }
@@ -2350,7 +2355,8 @@ async function efb_privacy_confirm_save_efb() {
   if (!count) return true;
   const msg = efb_prv_count_text_efb(count) + ' '
     + efb_prv_t_efb('prvConfirm', 'Entries older than %1$s days will be removed. This cannot be undone. Continue?').replace('%1$s', efb_prv_number_efb(d));
-  const ok = typeof window.efb_confirm_efb === 'function' ? window.efb_confirm_efb({ variant: 'warning', message: msg }) : Promise.resolve(window.confirm(msg));
+  // efb_confirm_efb() decodes once and escapes once; the browser's confirm() needs the plain text.
+  const ok = typeof window.efb_confirm_efb === 'function' ? window.efb_confirm_efb({ variant: 'warning', message: msg }) : Promise.resolve(window.confirm(efb_txt_plain_efb(msg)));
   setTimeout(() => { const c = document.querySelector('#modal-footer-efb .efb-btn-cancel'); if (c) c.focus(); }, 60);
   return ok;
 }
@@ -2398,16 +2404,16 @@ async function efb_privacy_purge_ip_efb(btn) {
   const mode = sel && sel.value === 'anon' ? 'anon' : 'none';
   const ok = typeof window.efb_confirm_efb === 'function'
     ? window.efb_confirm_efb({ variant: 'warning', message: efb_prv_t_efb('prvPurgeIpQ', 'Clear the IP addresses already stored in entries, replies and visit records? This cannot be undone.') })
-    : Promise.resolve(window.confirm(efb_prv_t_efb('prvPurgeIpQ', 'Clear the IP addresses already stored in entries, replies and visit records? This cannot be undone.')));
+    : Promise.resolve(window.confirm(efb_txt_plain_efb(efb_prv_t_efb('prvPurgeIpQ', 'Clear the IP addresses already stored in entries, replies and visit records? This cannot be undone.'))));
   setTimeout(() => { const c = document.querySelector('#modal-footer-efb .efb-btn-cancel'); if (c) c.focus(); }, 60);
   if (!(await ok)) return;
   if (btn) btn.disabled = true;
   let changed = 0;
   for (let i = 0; i < 50; i++) {
     const r = await efb_privacy_post_efb('efb_privacy_purge_ip_Emsfb', { mode: mode });
-    if (!r.success) { if (out) out.textContent = r.m || efb_var.text.error; break; }
+    if (!r.success) { if (out) out.textContent = r.m || efb_txt_plain_efb(efb_var.text.error); break; }
     changed += Number(r.changed) || 0;
-    if (r.done) { if (out) out.textContent = efb_prv_t_efb('prvPurgeIpDone', '%s stored addresses were updated.').replace('%s', efb_prv_number_efb(changed)); break; }
+    if (r.done) { if (out) out.textContent = efb_txt_plain_efb(efb_prv_t_efb('prvPurgeIpDone', '%s stored addresses were updated.')).replace('%s', efb_prv_number_efb(changed)); break; }
   }
   if (btn) btn.disabled = false;
 }
@@ -5657,7 +5663,7 @@ function efb_partial_tab_efb() {
   });
 }
 function efb_partial_render_efb(fid) {
-  const t = (k, fb) => efb_partial_esc_efb((efb_var.text && efb_var.text[k]) || fb);
+  const t = (k, fb) => efb_partial_esc_efb(efb_txt_plain_efb((efb_var.text && efb_var.text[k]) || fb)); // esc_html__() phrase: decoded once, escaped once
   const rows = efb_partial_rows_efb.map((r) => `<tr class="efb">
       <th scope="row" class="efb"><input class="efb form-check-input fs-8 efb-partial-cb" type="checkbox" value="${Number(r.id)}" aria-label="${t('select', 'Select')}"></th>
       <td class="efb" data-label="${t('ddate', 'Date')}">${efb_partial_esc_efb(r.date)}</td>

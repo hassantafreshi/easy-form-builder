@@ -43,7 +43,7 @@
     const ch = changed(text, key);
     const hide = key === 'easyFormBuilder' ? ' d-none' : '';
     return `<div class="efb efb-l10n-row${ch ? ' efb-l10n-changed' : ''}${hide}" data-key="${esc(key)}">`
-      + `<input type="text" id="efbLoc_${esc(key)}" data-key="${esc(key)}" class="efb sen sen-validate-efb form-control text-muted border-d efb-rounded h-d-efb efb-l10n-input" dir="auto" aria-label="${esc(decode(base(key)) || key)}" aria-describedby="efbLocD_${esc(key)}" required value="${v}" data-tab="${esc(T('localization', 'Localization'))}">`
+      + `<input type="text" id="efbLoc_${esc(key)}" data-key="${esc(key)}" class="efb sen sen-validate-efb form-control text-muted border-d efb-rounded h-d-efb efb-l10n-input" dir="auto" aria-label="${esc(decode(base(key)) || key)}" aria-describedby="efbLocD_${esc(key)}" required value="${v}" data-tab="${esc(decode(T('localization', 'Localization')))}">`
       + `<div class="efb efb-l10n-meta" id="efbLocD_${esc(key)}">`
       + `<span class="efb efb-l10n-badge">${T('l10nChanged', 'Changed')}</span>`
       + `<span class="efb efb-l10n-default" dir="auto">${esc(fmt(decode(T('l10nDefault', 'Default: %s')), decode(base(key))))}</span>`

@@ -11,8 +11,8 @@
  *     ("Drag &amp;amp; drop" in the markup, "&#039;" on screen in French or Italian).
  *
  * Plain PHP with small WordPress stubs (gettext adds " l'x&y\"z" to every phrase, the way a French translation
- * brings an apostrophe). The Google Sheets part needs the add-on source (vendor/googlesheet,
- * /home/user/vendores-efb/googlesheet or EFB_GOOGLESHEET_DIR) and is skipped without it.
+ * brings an apostrophe). The Google Sheets part needs the add-on source (EFB_GOOGLESHEET_DIR, else vendor/googlesheet;
+ * see tests/addon-source-lib.php) and is skipped without it.
  *
  * Run: php tests/test-admin-double-escape.php
  */
@@ -117,15 +117,16 @@ function efb_get_addon_phrases($k, $ac = null, $s = false) {
 namespace {
 function efb_get_addon_phrases($k, $ac = null, $s = false) { return \Emsfb\efb_get_addon_phrases($k, $ac, $s); }
 function get_setting_Emsfb() { return null; }
-$gsdir = '';
-foreach (array(getenv('EFB_GOOGLESHEET_DIR') ?: '', __DIR__ . '/../vendor/googlesheet', '/home/user/vendores-efb/googlesheet') as $d) {
-	if ($d !== '' && is_readable($d . '/class-Emsfb-googlesheet.php')) { $gsdir = $d; break; }
-}
-if ($gsdir === '') {
-	echo "[SKIP] Google Sheets add-on source not found\n";
+/* EFB_GOOGLESHEET_DIR, else vendor/googlesheet (origin/dev4's copy when that checkout is only behind it): no
+   machine path, so the result does not depend on how old a local add-ons checkout is (tests/addon-source-lib.php). */
+require_once __DIR__ . '/addon-source-lib.php';
+$gssrc = efb_t_addon_source('googlesheet', 'EFB_GOOGLESHEET_DIR', 'class-Emsfb-googlesheet.php');
+if ($gssrc === null) {
+	echo "[SKIP] Google Sheets add-on source not found (set EFB_GOOGLESHEET_DIR)\n";
 } else {
+	echo "[INFO] Google Sheets add-on source: {$gssrc['from']}\n";
 	if (!function_exists('emsfb_json_decode_efb')) { function emsfb_json_decode_efb($s, $a = false) { return json_decode($s, $a); } }
-	require $gsdir . '/class-Emsfb-googlesheet.php';
+	require $gssrc['path'];
 	$gs = (new \ReflectionClass('Emsfb\\GoogleSheetAddon'))->newInstanceWithoutConstructor();
 	$tx = new \ReflectionMethod('Emsfb\\GoogleSheetAddon', 'tx');
 	$tx->setAccessible(true);
