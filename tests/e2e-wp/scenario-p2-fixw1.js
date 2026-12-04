@@ -298,6 +298,9 @@ module.exports = function (S) {
       }
     } finally {
       ctl('locale', '');
+      // R20's set-up (ctl-acl.php on) stores Pro without an activation code: the plan this scenario set at its start
+      // comes back, or the next scenarios meet a site that says Pro but is not (P2 final: f02ex's mobile "unavailable").
+      ctl('plan', 3);
     }
   });
 

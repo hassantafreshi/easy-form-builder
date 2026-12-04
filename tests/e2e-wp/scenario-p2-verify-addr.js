@@ -154,7 +154,7 @@ module.exports = function (S) {
       g.on('request', (r) => { if (/verify\/send|verify%2Fsend/.test(r.url())) { try { probes.push(JSON.parse(r.postData() || '{}')); } catch (e) { probes.push({}); } } });
       await g.waitForFunction((i) => !!(document.getElementById(i + '_') && document.getElementById(i + '_').closest('.iti')), F.ids.mob, { timeout: 20000 }).catch(async (e) => {
         // P2 final: seen twice in the full suite only (never alone); say what the page had, to tell the cause.
-        const d = await g.evaluate((i) => { const el = document.getElementById(i + '_'); return { url: location.href, ready: document.readyState, iti: typeof window.intlTelInput, field: el ? el.className : null, scripts: Array.from(document.scripts).filter((x) => /intlTel|pro_els|core-efb/.test(x.src)).map((x) => x.src.replace(/^.*\/wp-content\//, '')) }; }, F.ids.mob).catch(() => null);
+        const d = await g.evaluate((i) => { const el = document.getElementById(i + '_'); const box = document.querySelector('[id^="body_efb_"]'); return { url: location.href, ready: document.readyState, iti: typeof window.intlTelInput, field: el ? el.className : null, want: i, box: box ? box.id + ': ' + box.innerText.replace(/\s+/g, ' ').slice(0, 300) : (document.querySelector('.entry-content, main') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 300), inputs: Array.from(document.querySelectorAll('input[id$="_"]')).map((x) => x.id + ':' + x.type).slice(0, 8), scripts: Array.from(document.scripts).filter((x) => /intlTel|pro_els|core-efb/.test(x.src)).map((x) => x.src.replace(/^.*\/wp-content\//, '')) }; }, F.ids.mob).catch(() => null);
         throw new Error('no phone widget: ' + JSON.stringify(d) + ' | ' + e.message);
       });
       await sleep(600);
