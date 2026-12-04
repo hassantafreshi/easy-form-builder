@@ -76,6 +76,9 @@ const ALLOW = [
   { re: /^Failed to load resource: the server responded with a status of 429/, src: /\/wp-json\/Emsfb\/v1\/forms\/response\/add/, why: 'the reply limit answers 429 by design' },
   // F12b-L: the settings screen of a CAPTCHA add-on that is not installed or active answers 404 by design (f12b-10).
   { re: /^Failed to load resource: the server responded with a status of 404/, src: /\/wp-admin\/admin\.php\?page=Emsfb_captcha&provider=/, why: 'the screen of a missing CAPTCHA add-on is a 404 page by design' },
+  // The browser asks every page's host for /favicon.ico; a test site without a site icon (PHP's built-in server sends
+  // a missing file as 404) answers 404. Not the plugin's request (P2 final: every scenario's /7 check failed on it).
+  { re: /^Failed to load resource: the server responded with a status of 404/, src: /^https?:\/\/[^/]+\/favicon\.ico$/, why: 'the browser\'s own favicon request on a site without one' },
 ];
 
 function isPluginSource(url, base) {
