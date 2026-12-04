@@ -120,6 +120,23 @@ $snap = json_encode(array($GLOBALS['wpdb']->rows, $GLOBALS['O']['emsfb_telegram_
 S::migrate();
 t('a second run changes nothing (idempotent)', json_encode(array($GLOBALS['wpdb']->rows, $GLOBALS['O']['emsfb_telegram_bot_token'], $GLOBALS['O']['emsfb_googlesheet_settings'])) === $snap);
 
+/* Upgrade audit (final dev4): the older payment forms are moved in the background AFTER the secrets move, so a
+ * gateway's keys reach emsfb_pgw_* when the site is already marked 2; the row's copy of that secret must still be
+ * encrypted (it stayed in plain text: stripeSKey / paypalSKey / payToken on the audit site). */
+$GLOBALS['O']['emsfb_pgw_paypalcheckout'] = array('mode' => 'live', 'secret' => array('live' => array('secret' => 'enc:v1:yy')));
+apply_filters('add_option_emsfb_pgw_paypalcheckout', 'emsfb_pgw_paypalcheckout');   // WordPress's add_option_{name} action
+t('gateway moved later: the site is marked for one more pass (nothing written yet)', (int) $GLOBALS['O']['emsfb_secrets_at_rest'] === 1 && json_decode($GLOBALS['wpdb']->rows[3]['setting'], true)['paypalSKey'] === 'efbx-paypal-secret-key');
+S::maybe_migrate();
+$r1 = json_decode($GLOBALS['wpdb']->rows[1]['setting'], true);
+$r3 = json_decode($GLOBALS['wpdb']->rows[3]['setting'], true);
+t('gateway moved later: the row\'s PayPal secret is encrypted on the next load (every row) and opens to the same value', $enc($r3['paypalSKey']) && $enc($r1['paypalSKey']) && S::open($r3)['paypalSKey'] === 'efbx-paypal-secret-key' && (int) $GLOBALS['O']['emsfb_secrets_at_rest'] === 2, $r3);
+t('gateway moved later: Zarinpal (still not moved) stays plain text', $r3['payToken'] === 'efbx-zarinpal-merchant');
+apply_filters('update_option_emsfb_pgw_paypalcheckout', null);
+t('gateway saved again with nothing left in plain text: no extra pass', (int) $GLOBALS['O']['emsfb_secrets_at_rest'] === 2);
+$snap = json_encode($GLOBALS['wpdb']->rows);
+S::migrate();
+t('gateway moved later: a second run changes nothing', json_encode($GLOBALS['wpdb']->rows) === $snap);
+
 // The add-ons' writes go through the same filters.
 update_option('emsfb_telegram_bot_token', '999:efbx-new-token');
 t('U5: a new Telegram token is stored encrypted', $enc($GLOBALS['O']['emsfb_telegram_bot_token']) && get_option('emsfb_telegram_bot_token') === '999:efbx-new-token');

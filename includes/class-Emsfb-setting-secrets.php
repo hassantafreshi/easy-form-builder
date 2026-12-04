@@ -89,6 +89,12 @@ class Setting_Secrets {
 			add_filter('pre_update_option_' . $o, array(__CLASS__, 'nested_in'), 99, 3);
 		}
 		add_action('init', array(__CLASS__, 'maybe_migrate'), 20);
+		// A gateway's keys reaching emsfb_pgw_* after the move (the background move of older payment forms runs later):
+		// the row's copy of that secret is encrypted on the next page load.
+		foreach (array_unique(self::GATEWAY_KEYS) as $slug) {
+			add_action('add_option_emsfb_pgw_' . $slug, array(__CLASS__, 'gateway_saved'));
+			add_action('update_option_emsfb_pgw_' . $slug, array(__CLASS__, 'gateway_saved'));
+		}
 		add_action('admin_notices', array(__CLASS__, 'notice'));
 		add_action('admin_notices', array(__CLASS__, 'back_notice'));
 		add_action('admin_post_efb_secrets_forget', array(__CLASS__, 'forget_action'));
@@ -122,6 +128,22 @@ class Setting_Secrets {
 			self::$moved[$key] = is_array($raw) && !empty($raw['secret']) && is_array($raw['secret']);
 		}
 		return self::$moved[$key];
+	}
+
+	/**
+	 * A gateway's keys were saved in emsfb_pgw_*: on a site already moved, the move runs once more on the next load
+	 * (maybe_migrate) so the row's plain-text copy of that gateway's secret is encrypted too. Nothing is written here.
+	 */
+	public static function gateway_saved() {
+		self::$moved = array();
+		global $wpdb;
+		if (!is_object($wpdb) || self::plaintext_mode() || !function_exists('get_option') || (int) get_option(self::FLAG, 0) < self::MOVE_VERSION) return;
+		$row = self::table_row();
+		$redo = false;
+		if (is_array($row)) foreach (array_keys(self::GATEWAY_KEYS) as $k) {
+			if (!empty($row[$k]) && is_string($row[$k]) && !self::is_sealed($row[$k]) && self::gateway_moved($k)) { $redo = true; break; }
+		}
+		if ($redo) update_option(self::FLAG, self::MOVE_VERSION - 1, true);
 	}
 
 	/** Tests. */
