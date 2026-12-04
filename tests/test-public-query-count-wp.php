@@ -54,9 +54,19 @@ if ( ! $fid ) { echo "[SKIP] could not create the form\n"; exit( 0 ); }
 /* A fresh request as far as caches go: what the previous page loads left in the object cache is gone. */
 wp_cache_flush();
 $log = array();
-$filter = function ( $q ) use ( &$log ) {
+// The plugin's files and its add-ons' (vendor/), as PHP reports them: a site that links the plugin or an add-on from
+// elsewhere (a symlink) reports the real path, not …/easy-form-builder/ (P2 final: the count read 0 there).
+$efb_dirs = array( wp_normalize_path( EMSFB_PLUGIN_DIRECTORY ) );
+foreach ( (array) glob( EMSFB_PLUGIN_DIRECTORY . 'vendor/*', GLOB_ONLYDIR ) as $d ) { $r = realpath( $d ); if ( $r ) $efb_dirs[] = trailingslashit( wp_normalize_path( $r ) ); }
+$is_efb = function ( $file ) use ( $efb_dirs ) {
+	$file = wp_normalize_path( $file );
+	if ( false !== strpos( $file, '/tests/' ) ) return false;
+	foreach ( $efb_dirs as $d ) if ( 0 === strpos( $file, $d ) ) return true;
+	return false !== strpos( $file, '/easy-form-builder/' );
+};
+$filter = function ( $q ) use ( &$log, $is_efb ) {
 	$efb = false;
-	foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 30 ) as $f ) { if ( isset( $f['file'] ) && false !== strpos( wp_normalize_path( $f['file'] ), '/easy-form-builder/' ) && false === strpos( $f['file'], '/tests/' ) ) { $efb = true; break; } }
+	foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 30 ) as $f ) { if ( isset( $f['file'] ) && $is_efb( $f['file'] ) ) { $efb = true; break; } }
 	if ( $efb && false === strpos( $q, 'efb_e2e_' ) ) $log[] = preg_replace( '/\s+/', ' ', substr( $q, 0, 140 ) );
 	return $q;
 };
@@ -67,7 +77,7 @@ remove_filter( 'query', $filter );
 t( 'the form was drawn', false !== strpos( $html, 'body_efb_' . $fid ) );
 $singles = array_values( array_filter( $log, function ( $q ) { return preg_match( "/option_name = '(emsfb_addon_[A-Za-z_]+|emsfb_prv_forms|emsfb_sms_db)'/", $q ); } ) );
 t( 'no single read of an add-on, privacy or SMS option (they were 20)', ! $singles, implode( ' | ', array_slice( $singles, 0, 5 ) ) );
-t( 'at most 15 queries of the plugin on a simple form page (' . count( $log ) . ')', count( $log ) <= 15, implode( "\n       ", $log ) );
+t( 'at most 15 queries of the plugin on a simple form page (' . count( $log ) . '), and the count sees them (more than 0)', count( $log ) > 0 && count( $log ) <= 15, implode( "\n       ", $log ) );
 echo '       queries: ' . count( $log ) . "\n";
 
 $wpdb->delete( $wpdb->prefix . 'emsfb_form', array( 'form_id' => $fid ) );
