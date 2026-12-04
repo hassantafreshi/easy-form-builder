@@ -529,5 +529,7 @@ module.exports = function (S) {
     await admin.screenshot({ path: SHOT('p2f-f10-builder-en-1280') });
     const a4 = await axe(admin, '#sideBoxEfb');
     R.check('p2f-f10 builder axe (blanks settings): 0 serious / critical', a4.length === 0, a4);
+    // The stand-in activation code goes (plan back to Free Plus), as pay-a does (P2 final).
+    c21('off');
   });
 };

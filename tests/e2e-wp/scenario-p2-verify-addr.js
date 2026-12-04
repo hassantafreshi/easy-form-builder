@@ -295,7 +295,13 @@ module.exports = function (S) {
 
   /* ================================================================== f02ui */
   scenario('f02ui', 'F02 phase 2: the builder switch otp_skip_account and the settings field account_phone_meta; axe, fa_IR / ar 375, en 1280', async ({ adminPage }) => {
+    // E-mail codes are Pro: this site's stand-in activation code (ctl-f21.php pro), off again at the end. It ran on a
+    // code another scenario had left behind (P2 final).
+    const c21 = (...a) => { const out = wp('eval-file', path.join(__dirname, 'ctl-f21.php'), ...a.map(String)).trim().split('\n'); return JSON.parse(out[out.length - 1]); };
     setupF02();
+    // The Settings save checks the stored code with the licence server: the F21 stand-in answers it.
+    c21('mu'); c21('license', '30'); c21('pro');
+    ctl('f02-settings', JSON.stringify({ account_phone_meta: '' })); // a run stopped mid-way may have left one
     try {
       const shots = async (loc, vp) => {
         ctl('locale', loc === 'en' ? '' : loc);
@@ -338,7 +344,8 @@ module.exports = function (S) {
       await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb&state=setting&tab=verify', { waitUntil: 'load' });
       await admin.waitForSelector('#vrfs-PhoneMeta', { timeout: 20000 });
       const f0 = await admin.evaluate(() => { const i = document.getElementById('vrfs-PhoneMeta'); const l = document.querySelector('label[for="vrfs-PhoneMeta"]'); return { v: i.value, dir: i.getAttribute('dir'), label: l ? l.textContent : '', ph: i.placeholder }; });
-      R.check('f02ui: Settings: "User meta field with the mobile number", empty by default, left to right, an example as placeholder', f0.v === '' && f0.dir === 'ltr' && /User meta field/.test(f0.label) && f0.ph === 'billing_phone', f0);
+      // Review 2 S14 (3086e371): no "billing_phone" example any more (a field users can change themselves is not safe).
+      R.check('f02ui: Settings: "User meta field with the mobile number", empty by default, left to right, no example placeholder (review 2 S14)', f0.v === '' && f0.dir === 'ltr' && /User meta field/.test(f0.label) && f0.ph === '', f0);
       await admin.fill('#vrfs-PhoneMeta', " billing phone'<b>");
       const axs = await axe(admin, '#vrfs-PhoneMeta');
       await admin.screenshot({ path: SHOT('f02ui-settings-en-1280'), fullPage: false });
@@ -362,6 +369,7 @@ module.exports = function (S) {
       }
     } finally {
       ctl('locale', '');
+      c21('off');
       teardownF02();
     }
   });

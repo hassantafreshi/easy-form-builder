@@ -270,5 +270,8 @@ module.exports = function (S) {
     await lp.waitForSelector('.efb-pf-receipt', { timeout: 20000 });
     const after = (ctl('entries', String(lfid))[0] || {}).content || [];
     R.check('pay-b/e: after the payment the entry still holds access_id', (after.find((r) => r && r.id_ === 'access_id') || {}).value === 'M-77', after.map((r) => r && r.id_));
+    // The site's stand-in activation code goes (plan back to Free Plus): a later Settings save sends the stored code
+    // and is refused once the stand-in is off (P2 final: b7-uninstall, f02ui failed on it).
+    f21('off');
   });
 };

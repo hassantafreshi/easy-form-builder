@@ -528,7 +528,10 @@ module.exports = function (S) {
       await g.waitForSelector('#efb-draft-dlg-' + F.form_id + '[open]', { timeout: 10000 });
       const link = await g.evaluate((fid) => document.getElementById('efb-draft-dlg-' + fid + '-url').value, F.form_id);
       const db = ctl('f11-drafts', String(F.form_id));
-      R.check('f09m: the stored draft keeps rg / ri', db.length === 1 && /"rg":"/.test(db[0].content.replace(/\\/g, '')) && /"ri":"1"/.test(db[0].content.replace(/\\/g, '')), db.map((r) => r.content.slice(0, 400)));
+      // A guest draft is stored sealed (F11 A3): read it with the token of its link.
+      const dro = ctl('f11-draft-open', String(F.form_id), (/efb_resume=([a-f0-9]{64})/.exec(link) || [])[1] || '');
+      const body = String(dro.content || '').replace(/\\/g, '');
+      R.check('f09m: the stored draft keeps rg / ri', db.length === 1 && /"rg":"/.test(body) && /"ri":"1"/.test(body), { sealed: dro.sealed, body: body.slice(0, 400) });
       // Another browser opens the link.
       const h = await (await context({}, 'f09m-resume')).newPage();
       await h.goto(link, { waitUntil: 'load' });

@@ -812,6 +812,16 @@ switch ( $efb_e2e_cmd ) {
 		efb_e2e_out( array( 'id' => $row ? (int) $row['id'] : 0, 'was_sealed' => $row ? \Emsfb\Drafts::is_sealed( $row['content'] ) : false, 'opened' => null !== $plain ) );
 		break;
 
+	case 'f11-draft-open':
+		// F11 phase 2 (A3): the newest draft of a form as stored, opened with the resume token of its link (a guest
+		// draft is sealed): <form_id> <token>. Prints {sealed, content} without changing the row.
+		$fid = isset( $efb_e2e_rest[0] ) ? (int) $efb_e2e_rest[0] : 0;
+		$tok = isset( $efb_e2e_rest[1] ) ? (string) $efb_e2e_rest[1] : '';
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, content FROM {$wpdb->prefix}emsfb_draft_ WHERE fid = %d ORDER BY id DESC LIMIT 1", $fid ), ARRAY_A ); // phpcs:ignore
+		$sealed = $row ? \Emsfb\Drafts::is_sealed( $row['content'] ) : false;
+		efb_e2e_out( array( 'sealed' => $sealed, 'content' => $row ? ( $sealed ? (string) \Emsfb\Drafts::unseal( $row['content'], $tok ) : (string) $row['content'] ) : '' ) );
+		break;
+
 	case 'payments':
 		$fid = isset( $efb_e2e_rest[0] ) ? (int) $efb_e2e_rest[0] : 0;
 		$sql = $fid ? $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}emsfb_pmt_ WHERE form_id = %d ORDER BY id DESC", $fid ) : "SELECT * FROM {$wpdb->prefix}emsfb_pmt_ ORDER BY id DESC"; // phpcs:ignore

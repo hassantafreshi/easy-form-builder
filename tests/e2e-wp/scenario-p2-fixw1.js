@@ -196,7 +196,9 @@ module.exports = function (S) {
         const r = await send(c, T, 'r6.' + tag + '@example.test');
         await sleep(1500);
         const seen = await c.evaluate(() => document.body.innerText);
-        R.check(`fxw-acc: R6 ${loc} ${w}: a timed form sent without its start is refused with "Please reload the page to start it again."`, r.success !== true && /reload the page to start it again/.test(JSON.stringify(r)) && /reload the page to start it again/.test(seen), { r, seen: seen.slice(0, 300) });
+        // Review 2 S25 (f627e44e): the start travels as a signed token kept by the page, and a missing start never
+        // refuses the answers (an older or cached page is stored with the note "Start time unknown" for the owner).
+        R.check(`fxw-acc: R6 ${loc} ${w}: a timed form sent after its start cookie is gone is still stored (the page's start token, review 2 S25), no "reload" refusal`, r.success === true && !/reload the page to start it again/.test(JSON.stringify(r)) && !/reload the page to start it again/.test(seen), { r, seen: seen.slice(0, 300) });
         await c.screenshot({ path: SHOT('fxw-r6-time-none-' + tag) });
         await c.context().close();
       }

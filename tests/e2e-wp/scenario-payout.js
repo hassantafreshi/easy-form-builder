@@ -118,7 +118,9 @@ module.exports = function (S) {
       await a.waitForFunction((id) => { const r = document.querySelector(`#efbPayMovesList [data-form="${id}"]`); return r && r.getAttribute('data-status') === 'migrated'; }, Number(S1.form_id), { timeout: 20000 });
       m = await moves(a);
       const st = (F) => m.find((x) => x.id === Number(F.form_id)) || {};
-      R.check('payout/a: Check now: Stripe, PayPal and Persia Pay "Moved" with Move back; the subscription "Stays on the older field" without a button', [S1, P1, Z1].every((F) => st(F).status === 'migrated' && st(F).text === 'Moved' && st(F).btn === 'Move back') && st(R1).status === 'recurring' && st(R1).text === 'Stays on the older field' && st(R1).btn === '', m);
+      // P2-PAY-B (Legacy_Migration, batch 20): a subscription form waits for the Pro plan (not_ready / pay_recurring_plan)
+      // instead of staying on the older field; this site is Free Plus.
+      R.check('payout/a: Check now: Stripe, PayPal and Persia Pay "Moved" with Move back; the subscription waits for the Pro plan', [S1, P1, Z1].every((F) => st(F).status === 'migrated' && st(F).text === 'Moved' && st(F).btn === 'Move back') && st(R1).status === 'not_ready' && /^Waiting: subscriptions need the Pro plan/.test(st(R1).text), m);
       await a.screenshot({ path: SHOT('payout-a-moved'), fullPage: true });
 
       const GW = [['stripecheckout', S1, 'stripe', '2500 USD'], ['paypalcheckout', P1, 'paypal', '25.00 USD'], ['zarinpalgate', Z1, 'zarinpal', '250000 IRR']];
