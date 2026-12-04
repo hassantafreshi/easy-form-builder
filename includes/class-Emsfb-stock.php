@@ -355,8 +355,7 @@ class Stock {
 		if ($id === '' || !isset($all[$id])) return false;
 		unset($all[$id]);
 		update_option(self::POOLS_OPTION, $all, false);
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		if (self::ready()) $wpdb->query($wpdb->prepare('DELETE FROM `' . self::table() . '` WHERE form_id = 0 AND field_id = %s AND option_id = %s', self::POOL_FIELD, $id));
+		if (self::ready()) $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE form_id = 0 AND field_id = %s AND option_id = %s', self::table(), self::POOL_FIELD, $id));
 		return true;
 	}
 
@@ -510,8 +509,7 @@ class Stock {
 	public static function ledger_of($msg_id) {
 		global $wpdb;
 		if ((int) $msg_id <= 0 || !self::ledger_ready()) return null;
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		$rows = (array) $wpdb->get_results($wpdb->prepare('SELECT id, pool, field_id, option_id, rel FROM `' . $wpdb->prefix . self::LEDGER . '` WHERE msg_id = %d ORDER BY id', (int) $msg_id), ARRAY_A);
+		$rows = (array) $wpdb->get_results($wpdb->prepare('SELECT id, pool, field_id, option_id, rel FROM %i WHERE msg_id = %d ORDER BY id', $wpdb->prefix . self::LEDGER, (int) $msg_id), ARRAY_A);
 		if (!$rows) return null;
 		$out = array();
 		foreach ($rows as $r) $out[] = array('f' => (string) $r['field_id'], 'o' => (string) $r['option_id'], 'cap' => 0, 'seed' => 0, 'label' => '', 'fid' => 0, 'tf' => self::POOL_FIELD, 'to' => (string) $r['pool'], 'rel' => (int) $r['rel'], 'lid' => (int) $r['id']);
@@ -522,8 +520,7 @@ class Stock {
 	public static function ledger_take($msg_id) {
 		global $wpdb;
 		$took = self::ledger_of($msg_id);
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		if ($took !== null) $wpdb->query($wpdb->prepare('DELETE FROM `' . $wpdb->prefix . self::LEDGER . '` WHERE msg_id = %d', (int) $msg_id));
+		if ($took !== null) $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE msg_id = %d', $wpdb->prefix . self::LEDGER, (int) $msg_id));
 		return $took;
 	}
 
@@ -543,8 +540,7 @@ class Stock {
 				if ($l['f'] === (string) $c['f'] && $l['o'] === (string) $c['o'] && $l['to'] === (string) $c['to']) { $out[] = $c; $drop[] = $l['lid']; unset($took[$k]); break; }
 			}
 		}
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		foreach ($drop as $id) $wpdb->query($wpdb->prepare('DELETE FROM `' . $wpdb->prefix . self::LEDGER . '` WHERE id = %d', (int) $id));
+		foreach ($drop as $id) $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE id = %d', $wpdb->prefix . self::LEDGER, (int) $id));
 		return $out;
 	}
 

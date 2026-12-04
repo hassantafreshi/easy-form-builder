@@ -16,6 +16,7 @@
 if (PHP_SAPI !== 'cli') exit(2);
 if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
 $root = dirname(__DIR__, 2);
+if (!function_exists('wp_strip_all_tags')) { function wp_strip_all_tags($t) { return trim(strip_tags((string) preg_replace('@<(script|style)[^>]*?>.*?</\\1>@si', '', (string) $t))); } } // WordPress's own, for a run without WordPress
 require_once $root . '/includes/class-Emsfb-l10n-overrides.php';
 
 const EFB_L10N_RELEASES = array('4.3.1' => '682893cf', '4.3.2' => '4b572955');

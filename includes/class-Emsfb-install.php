@@ -618,7 +618,7 @@ class Install {
 			if ( ! in_array( $col, (array) $have, true ) ) $add[] = $sql;
 		}
 		if ( ! $add ) return array();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange -- table from $wpdb->prefix, columns fixed above
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange -- DDL cannot be prepared: table from $wpdb->prefix, columns fixed above
 		return false !== $wpdb->query( "ALTER TABLE `{$table}` " . implode( ', ', $add ) ) ? array( 'emsfb_coupon_: ' . implode( ', ', $add ) ) : array();
 	}
 

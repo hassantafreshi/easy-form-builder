@@ -738,8 +738,7 @@ class Drafts {
 		if (!self::ready()) return '';
 		global $wpdb;
 		// A3: a sealed draft opens only with its own token; a new token could not open it ('' = cannot).
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		if (self::is_sealed((string) $wpdb->get_var($wpdb->prepare('SELECT content FROM `' . self::table() . '` WHERE id = %d', (int) $draft_id)))) return '';
+		if (self::is_sealed((string) $wpdb->get_var($wpdb->prepare('SELECT content FROM %i WHERE id = %d', self::table(), (int) $draft_id)))) return '';
 		$token = bin2hex(random_bytes(32));
 		$n = $wpdb->update(self::table(), array('token_hash' => self::token_hash($token), 'updated_at' => self::utc()), array('id' => (int) $draft_id, 'kind' => 'resume', 'status' => 'active'));
 		return (int) $n === 1 ? self::resume_url($page, $token) : '';

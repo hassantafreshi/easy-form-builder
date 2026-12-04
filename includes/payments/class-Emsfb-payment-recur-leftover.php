@@ -182,12 +182,14 @@ class Recur_Leftover {
 			. esc_html__( 'These forms kept a repeat setting from an older payment field. Easy Form Builder 4.3.2 and older charged them once, so they still charge once and nothing changed for your visitors. If a form should be a subscription, turn it on here.', 'easy-form-builder' ) . '</p><ul class="efb-pay-moved">';
 		foreach ( $forms as $id => $e ) {
 			$label = Subscriptions::interval_label( (string) $e['was'] );
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $post is built from escaped parts (esc_url, the nonce field)
 			echo '<li><a href="' . esc_url( admin_url( 'admin.php?page=Emsfb&state=edit-form&id=' . (int) $id ) ) . '"><bdi>' . esc_html( $e['name'] !== '' ? $e['name'] : __( 'Form', 'easy-form-builder' ) ) . '</bdi> <bdi>(#' . (int) $id . ')</bdi></a> ' . $post . '<input type="hidden" name="form" value="' . (int) $id . '"> <button class="button button-small" style="min-height:32px">'
 				/* translators: %s: how often, e.g. "every month" */
 				. esc_html( sprintf( __( 'Make it a subscription (%s)', 'easy-form-builder' ), $label ) ) . '</button></form></li>';
 		}
 		// A form cannot sit in a <p> (the parser would close the paragraph); 44 px buttons on a phone.
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $post is built from escaped parts (esc_url, the nonce field)
 		echo '</ul><div class="efb-pay-recur-keep" style="margin:.5em 0 1em">' . $post . '<button class="button" style="min-height:32px">' . esc_html__( 'Keep one-time payments', 'easy-form-builder' ) . '</button></form></div>'
-			. '<style>@media (max-width:782px){.efb-pay-recur-left .button{min-height:44px!important}}</style></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $post built from escaped parts
+			. '<style>@media (max-width:782px){.efb-pay-recur-left .button{min-height:44px!important}}</style></div>';
 	}
 }

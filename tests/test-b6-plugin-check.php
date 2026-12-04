@@ -170,5 +170,31 @@ foreach (array('includes/admin/class-Emsfb-admin.php' => "'m' =>'Security Error'
 if (strpos($rd('includes/class-Emsfb-choices.php'), "array('m' => 'Forbidden')") !== false) $lit[] = 'choices Forbidden';
 t('no fixed English in the answers of the admin AJAX, choices, form gate, form package and payment routes (PUB-03)', !$lit, implode(', ', $lit));
 
+/* ------------------------------------------------- 8. phase-2 final regression */
+// P2 final (2026-12-04): Plugin Check on the phase-2 zip counted 18 errors beyond the 5 waived ones: the stock pool and
+// draft queries glued their table into prepare() under an ignore that named the wrong sniff (NotPrepared), the coupon
+// ALTER TABLE likewise, three payment screens echoed pre-escaped parts with no (or a misplaced) ignore, and
+// L10n_Overrides::norm() used strip_tags() with one argument (a nested call the check in block 2 missed).
+$p2 = array();
+foreach (array('includes/class-Emsfb-stock.php', 'includes/class-Emsfb-drafts.php') as $p) {
+	foreach (explode("\n", $rd($p)) as $no => $line) {
+		if (preg_match('/->prepare\(\s*\'[^\']*`\'\s*\.\s*(self::table\(\)|\$wpdb->prefix)/', $line)) $p2[] = "$p:" . ($no + 1) . ' table glued into prepare()';
+	}
+}
+$ins = explode("\n", $rd('includes/class-Emsfb-install.php'));
+foreach ($ins as $no => $line) {
+	if (strpos($line, '"ALTER TABLE `{$table}` " . implode') !== false && ($no === 0 || !preg_match('/PreparedSQL(\.NotPrepared|,| --)/', $ins[$no - 1] . $line))) $p2[] = 'install.php:' . ($no + 1) . ' ALTER TABLE without a NotPrepared reason';
+}
+$esc = array('includes/payments/class-Emsfb-payment-recur-leftover.php' => '/\.\s*\$post\s*\./', 'includes/payments/class-Emsfb-payment-admin-extra.php' => '/\.\s*\$bad\(/', 'includes/payments/class-Emsfb-payment-admin.php' => '/Admin_Coupons::style\(\)/');
+foreach ($esc as $p => $re) {
+	$ls = explode("\n", $rd($p));
+	foreach ($ls as $no => $line) {
+		if (!preg_match($re, $line)) continue;
+		if (strpos($line, 'EscapeOutput.OutputNotEscaped') === false && ($no === 0 || strpos($ls[$no - 1], 'EscapeOutput.OutputNotEscaped') === false)) $p2[] = "$p:" . ($no + 1) . ' echo without its escaping reason on the line';
+	}
+}
+if (preg_match('/(?<![\w>:$])strip_tags\(/', $rd('includes/class-Emsfb-l10n-overrides.php'))) $p2[] = 'l10n-overrides strip_tags()';
+t('phase 2: no table glued into prepare() (%i), DDL and pre-escaped echoes carry the right sniff on their own line, no strip_tags()', !$p2, implode(', ', $p2));
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

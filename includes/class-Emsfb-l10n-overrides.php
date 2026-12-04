@@ -90,7 +90,7 @@ class L10n_Overrides {
 	public static function norm($s) {
 		$s = strtr((string) $s, array("\u{030E}\u{1425}" => '"', "\u{1425}" => '"', "\u{1420}" => "'"));
 		for ($i = 0; $i < 2; $i++) $s = html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-		$s = strip_tags((string) preg_replace('@<(script|style)[^>]*?>.*?</\\1>@si', '', $s));
+		$s = wp_strip_all_tags($s); // the tags, and a <script> / <style> with what it holds
 		$s = (string) preg_replace('/%[a-f0-9]{2}/i', '', $s);
 		return trim((string) preg_replace('/\s+/u', ' ', $s));
 	}

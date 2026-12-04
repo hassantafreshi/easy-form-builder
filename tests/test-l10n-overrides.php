@@ -26,6 +26,7 @@ function t($name, $got, $want) {
 }
 $file = $root . '/includes/class-Emsfb-l10n-overrides.php';
 if (!is_readable($file)) { t('includes/class-Emsfb-l10n-overrides.php exists', false, true); echo "\nRESULTS: {$passed} passed, {$failed} failed\n"; exit(1); }
+if (!function_exists('wp_strip_all_tags')) { function wp_strip_all_tags($t) { return trim(strip_tags((string) preg_replace('@<(script|style)[^>]*?>.*?</\\1>@si', '', (string) $t))); } } // WordPress's own, for a run without WordPress
 require_once $file;
 $L = '\\Emsfb\\L10n_Overrides';
 
