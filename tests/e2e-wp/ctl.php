@@ -1265,7 +1265,7 @@ switch ( $efb_e2e_cmd ) {
 		$norm = function ( $rows ) {
 			foreach ( (array) $rows as $i => $r ) {
 				if ( ! is_array( $r ) ) continue;
-				if ( 0 === $i ) { foreach ( array( 'autofill_id', 'st_uses', 'email' ) as $k ) unset( $rows[0][ $k ] ); }
+				if ( 0 === $i ) { foreach ( array( 'autofill_id', 'st_uses', 'email', 'acc_pw_set' ) as $k ) unset( $rows[0][ $k ] ); } // acc_pw_set: a form password never travels (P2 review R11)
 				unset( $rows[ $i ]['registered_count'] );
 			}
 			return wp_json_encode( $rows, JSON_UNESCAPED_UNICODE );
@@ -1292,7 +1292,7 @@ switch ( $efb_e2e_cmd ) {
 				else {
 					$diff = array();
 					foreach ( (array) $a as $i => $r ) { if ( ! isset( $b[ $i ] ) || wp_json_encode( $r ) !== wp_json_encode( $b[ $i ] ) ) { foreach ( array_unique( array_merge( array_keys( (array) $r ), array_keys( (array) ( $b[ $i ] ?? array() ) ) ) ) as $k ) { if ( wp_json_encode( $r[ $k ] ?? null ) !== wp_json_encode( $b[ $i ][ $k ] ?? null ) ) $diff[] = $i . '.' . $k; } } }
-					$sum['different'][ $fid ] = array_slice( array_values( array_diff( $diff, array( '0.autofill_id', '0.st_uses', '0.email' ) ) ), 0, 8 );
+					$sum['different'][ $fid ] = array_slice( array_values( array_diff( $diff, array( '0.autofill_id', '0.st_uses', '0.email', '0.acc_pw_set' ) ) ), 0, 8 );
 					if ( ! $sum['different'][ $fid ] ) { unset( $sum['different'][ $fid ] ); $sum['identical']++; }
 				}
 			}
