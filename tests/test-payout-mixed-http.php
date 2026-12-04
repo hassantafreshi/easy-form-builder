@@ -52,6 +52,7 @@ $H->ctl('plan', '3');
 $M->ctl('mu');
 foreach (array('AdnSPF', 'AdnPAP', 'AdnPPF') as $code) $H->ctl('addon-flag', $code, '1');
 
+$made = array(); // the forms this test made (deleted at the end)
 foreach ($COMBOS as $name => $combo) {
 	if ($only && !in_array($name, $only, true)) continue;
 	echo "\n=== {$name}\n";
@@ -87,6 +88,7 @@ foreach ($COMBOS as $name => $combo) {
 	} elseif ($newcore) {
 		$M->ctl('migration', 'reset');
 		$F6 = $M->ctl('legacy-form', 'stripe', 'PAY-OUT 6 ' . $name);
+		$made[] = $F6['form_id'] ?? 0;
 		$sha = $M->ctl('form-json', $F6['form_id'])['sha'];
 		$run = $M->ctl('migration-run');
 		t("$name 6 old add-ons: no framework field; a form of the older field waits for the update (waiting_addon), not written", array($pg['registered'], $run['done'][$F6['form_id']] ?? '', $M->ctl('form-json', $F6['form_id'])['sha'] === $sha), array(false, 'waiting_addon', true));
@@ -133,6 +135,7 @@ foreach ($COMBOS as $name => $combo) {
 
 	/* 3 */
 	$F = $M->ctl('legacy-form', 'stripe', 'PAY-OUT ' . $name);
+	$made[] = $F['form_id'] ?? 0;
 	$fid = (int) $F['form_id'];
 	$page = $H->http('GET', $H->page($fid), null, array(), false);
 	$box = (bool) preg_match('/class="efb\s+[^"]*stripe emsFormBuilder_v"/', $page['body']);
@@ -207,6 +210,7 @@ foreach ($COMBOS as $name => $combo) {
 	}
 }
 $M->restore();
+if ($made) $M->ctl('form-delete', ...$made);
 $M->ctl('fake', '0');
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";

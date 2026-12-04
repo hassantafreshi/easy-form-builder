@@ -78,6 +78,8 @@ if ( null !== $efb_c4 ) {
 	function wp_strip_all_tags( $t ) { return strip_tags( (string) $t ); }
 	function apply_filters( $tag, $value ) { return $value; }
 	function add_action() { return true; }
+	// includes/a11y-functions-efb.php (F16 phase 2) registers its filters next to its actions when functions.php loads.
+	function add_filter() { return true; }
 	function get_setting_Emsfb( $mode = 'decoded' ) { return $GLOBALS['efb_settings']; }
 	function emsfb_is_php_function_available_efb( $f ) { return function_exists( $f ); }
 	function emsfb_is_email_sending_enabled_efb( $s = null ) { return false; }
@@ -465,8 +467,9 @@ if ( file_exists( EMSFB_PLUGIN_DIRECTORY . 'vendor/human-shield/human-shield-phr
 	$efb_hs_group  = Emsfb_Addon_Phrases_HumanShield::group();
 	efb_i18n_assert( 'C2 human-shield core group keeps only the visitor messages', array_keys( $efb_hs_core ), array( 'hsDisabled', 'hsServiceNotAvailable', 'hsRefreshForm', 'hsTooManyRequests', 'hsChallengeMissing', 'hsChallengeExpired', 'hsChallengeUsed', 'hsFormMismatch', 'hsServiceTempUnavailable', 'hsFormExpired', 'hsCheckIncomplete', 'hsLooksUnusual', 'hsQuarantine', 'hsServiceUnavailable' ) );
 	efb_i18n_assert( 'C2 human-shield merge = remaining core keys + provider keys', array_keys( $efb_hs_merged ), array_keys( array_merge( $efb_hs_core, $efb_hs_group ) ) );
-	// 162 since ADD-01 (vendores-efb 7311efc: the screen in EFB's add-on screen form).
-	efb_i18n_assert( 'C2 human-shield provider supplies 162 keys, base() none', array( count( $efb_hs_group ), Emsfb_Addon_Phrases_HumanShield::base() ), array( 162, array() ) );
+	// 162 since ADD-01 (vendores-efb 7311efc: the screen in EFB's add-on screen form); 166 since 0.1.2
+	// (vendores-efb 5f957cf: the F02 code request guard's switch and budget field, label + hint each).
+	efb_i18n_assert( 'C2 human-shield provider supplies 166 keys, base() none', array( count( $efb_hs_group ), Emsfb_Addon_Phrases_HumanShield::base() ), array( 166, array() ) );
 	// The keys human-shield-admin-efb.js reads that no phrase source defined before 2026-09-17, and the unused hsEnabled.
 	efb_i18n_assert( 'C2 human-shield provider defines hsEnabled and the three keys the panel JS reads', array_values( array_diff( array( 'hsEnabled', 'hsPaidStopLossTitle', 'hsPaidStopLossDesc', 'hsFieldFailClosedLabel' ), array_keys( $efb_hs_group ) ) ), array() );
 	efb_i18n_assert( 'C2 human-shield visitor messages never come from the add-on file', array_values( array_intersect( array_keys( $efb_hs_group ), array_keys( $efb_hs_core ) ) ), array() );

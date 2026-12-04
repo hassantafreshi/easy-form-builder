@@ -38,6 +38,7 @@
  *                              three gateways' settings first
  *   migration-run              one batch now (as the cron event)
  *   readiness <form_id>        the payment readiness of a stored form (codes, the owner's words)
+ *   form-delete <id>…           delete forms a test made with legacy-form (names "PAY-OUT …" only)
  *   form-json <form_id>        the form's types (row 0 getway, currency, the gateway field) and the sha256 of its stored text
  *
  * Every command prints one JSON document on its last line. Local test site only.
@@ -163,6 +164,18 @@ switch ( $efb_po_cmd ) {
 		// The payment readiness of a stored form (codes and the owner's words).
 		$r = class_exists( '\\Emsfb\\Payments\\Readiness' ) ? \Emsfb\Payments\Readiness::for_form_id( (int) ( $efb_po_rest[0] ?? 0 ) ) : null;
 		efb_po_out( is_array( $r ) ? array( 'ready' => $r['ready'], 'issues' => array_map( function ( $i ) { return array( 'code' => $i['code'], 'm' => $i['m'], 'addon' => $i['addon'] ?? '' ); }, $r['issues'] ) ) : null );
+		break;
+
+	case 'form-delete':
+		// The forms a test made with legacy-form (names "PAY-OUT …" only): waiting ones would otherwise fill the next
+		// run's migration batch (Legacy_Migration::BATCH) on a site that runs the tests again and again.
+		$gone = array();
+		foreach ( $efb_po_rest as $id ) {
+			$id = (int) $id;
+			$n = (string) $wpdb->get_var( $wpdb->prepare( "SELECT form_name FROM {$wpdb->prefix}emsfb_form WHERE form_id = %d", $id ) ); // phpcs:ignore
+			if ( $id > 0 && 0 === strpos( $n, 'PAY-OUT ' ) && $wpdb->delete( $wpdb->prefix . 'emsfb_form', array( 'form_id' => $id ) ) ) $gone[] = $id;
+		}
+		efb_po_out( array( 'deleted' => $gone ) );
 		break;
 
 	case 'form-json':

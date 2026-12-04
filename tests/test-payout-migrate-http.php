@@ -81,7 +81,9 @@ $anon = $H->http('GET', '/wp-json/Emsfb/v1/payments/legacy-migration');
 t('M1 a visitor cannot read or run it (401)', array($anon['status'], $H->http('POST', '/wp-json/Emsfb/v1/payments/legacy-migration/run', array())['status']), array(401, 401));
 $run = $api('POST', '/run', array());
 $done = (array) ($run['json']['done'] ?? array());
-t('M2 one batch: Stripe, PayPal and Persia Pay moved; the subscription stays (recurring)', array($run['status'], $done[$S['form_id']] ?? '', $done[$P['form_id']] ?? '', $done[$Z['form_id']] ?? '', $done[$R['form_id']] ?? ''), array(200, 'migrated', 'migrated', 'migrated', 'recurring'));
+// P2-PAY-B (PAY00 spec): a monthly Stripe form moves to native subscriptions on Pro only; on Free Plus it waits
+// (not_ready / pay_recurring_plan) and is looked at again later, never written.
+t('M2 one batch: Stripe, PayPal and Persia Pay moved; the subscription waits for Pro (not_ready)', array($run['status'], $done[$S['form_id']] ?? '', $done[$P['form_id']] ?? '', $done[$Z['form_id']] ?? '', $done[$R['form_id']] ?? ''), array(200, 'migrated', 'migrated', 'migrated', 'not_ready'));
 $fj = array();
 foreach (array('S' => $S, 'P' => $P, 'Z' => $Z, 'R' => $R) as $k => $f) $fj[$k] = $M->ctl('form-json', $f['form_id']);
 t('M2 the forms now hold the add-ons\' framework fields (row 0 getway too); Persia Pay in rials', array($fj['S']['getway'], in_array('stripecheckout', $fj['S']['types'], true), $fj['P']['getway'], $fj['Z']['getway'], $fj['Z']['currency'], in_array('persiaPay', $fj['Z']['types'], true)), array('stripecheckout', true, 'paypalcheckout', 'zarinpalgate', 'irr', false));
@@ -89,10 +91,12 @@ t('M2 the subscription form is not written', $fj['R']['sha'], $sha0['R']);
 $cfg = array($M->ctl('pgw', 'stripecheckout'), $M->ctl('pgw', 'paypalcheckout'), $M->ctl('pgw', 'zarinpalgate'));
 t('M2 the keys were copied from the add-ons\' own keys, test mode (Stripe by its sk_test_ key; PayPal, ZarinPal: Development Mode)', array($cfg[0]['mode'], $cfg[0]['configured']['test'], $cfg[1]['mode'], $cfg[1]['configured']['test'], $cfg[2]['mode'], $cfg[2]['configured']['test']), array('test', true, 'test', true, 'test', true));
 $again = $api('POST', '/run', array());
-t('M3 another batch: nothing to do, nothing written', array($again['json']['done'] ?? null, $M->ctl('form-json', $S['form_id'])['sha'] === $fj['S']['sha']), array(array(), true));
+// Only forms that wait (the subscription, and any other waiting form the site holds) are looked at again.
+$again_moved = array_keys(array_filter((array) ($again['json']['done'] ?? array()), function ($x) { return $x !== 'not_ready'; }));
+t('M3 another batch: nothing moved, nothing written (only the waiting subscription looked at again)', array($again_moved, $again['json']['done'][$R['form_id']] ?? '', $M->ctl('form-json', $S['form_id'])['sha'] === $fj['S']['sha'], $M->ctl('form-json', $R['form_id'])['sha'] === $sha0['R']), array(array(), 'not_ready', true, true));
 $st = $api('GET', '');
 $s1 = $by($st['json'], $S['form_id']);
-t('M3 the list: Stripe moved (Move back offered), the subscription stays (no button)', array($s1['status'] ?? '', $s1['can_rollback'] ?? null, $by($st['json'], $R['form_id'])['status'] ?? '', $by($st['json'], $R['form_id'])['can_rollback'] ?? null), array('migrated', true, 'recurring', false));
+t('M3 the list: Stripe moved (Move back offered), the subscription waits for Pro (no Move back)', array($s1['status'] ?? '', $s1['can_rollback'] ?? null, $by($st['json'], $R['form_id'])['status'] ?? '', $by($st['json'], $R['form_id'])['reason'] ?? '', $by($st['json'], $R['form_id'])['can_rollback'] ?? null), array('migrated', true, 'not_ready', 'pay_recurring_plan', false));
 t('M4 the earlier entry is untouched by the move', (array) $H->ctl('entries', (string) $S['form_id']), $entries_before);
 $lk = $A->http('POST', '/wp-admin/admin-ajax.php', http_build_query(array('action' => 'get_track_id_Emsfb', 'nonce' => $rn, 'value' => $old_track)), array('Content-Type' => 'application/x-www-form-urlencoded'), false);
 $lv = EfbF11Http::answer($lk);
@@ -200,6 +204,7 @@ $M->ctl('fake', '0');
 $M->ctl('gw-fake', '0');
 $M->ctl('dev-mode', '0');
 $M->restore();
+$M->ctl('form-delete', $S['form_id'], $P['form_id'], $Z['form_id'], $R['form_id']);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

@@ -39,7 +39,7 @@ const check = (label, ok, detail) => { console.log((ok ? '[PASS] ' : '[FAIL] ') 
   await p.addScriptTag({ content: 'var efb_var={rtl:0,images:{head:"https://site.test/h.png"},text:new Proxy({esign:"Signature"},{get:(t,k)=>typeof k==="string"?(t[k]||k):undefined})};var lan_name_emsFormBuilder="en";'
     // efbOrderOf: every position compare of the viewer goes through new-efb.js's helper (A2, numeric order).
     + lift(newEfb, 'efbOrderOf') + lift(newEfb, 'replaceContentMessageEfb') + lift(newEfb, 'text_nr_efb') + lift(newEfb, 'efbParseJson') + imgRadio
-    + lift(list, 'escapeContentPreviewText_efb') + lift(list, 'getContentPreview_efb') + lift(list, 'convertToCSV_emsFormBuilder') });
+    + lift(list, 'escapeContentPreviewText_efb') + lift(list, 'getContentPreview_efb') + lift(list, 'efb_txt_plain_efb') + lift(list, 'convertToCSV_emsFormBuilder') }); // efb_txt_plain_efb: P2 final-escape r3 (the CSV decodes phrases once)
   await p.addScriptTag({ path: path.join(JS, 'response-viewer-efb.js') });
 
   // Stored the way the server stores it: " -> @efb@dq#, then the JSON's own quotes escaped.

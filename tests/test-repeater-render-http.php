@@ -36,6 +36,9 @@ if ($wp_load === '' || !is_readable($wp_load)) { echo "[SKIP] WordPress bootstra
 require $wp_load;
 global $wpdb;
 $write = in_array('--write', $argv, true);
+// The fixture is the markup of the current release line without a repeater. Rewritten (--write) in the phase-2 final
+// regression for two deliberate changes: F16 phase 2 draws Next / Previous / Send as <button> (legacy_link_buttons keeps
+// the old links), and F11 phase 2 (d03ec89d) preloads the gate cards' icons. Everything else stayed byte for byte.
 $fixture = __DIR__ . '/fixtures/f09-old-forms-page.json';
 
 $passed = 0; $failed = 0;
@@ -111,9 +114,11 @@ try {
 		list($rows, $html) = $render('F09 old ' . $name, $fields, 990001 + array_search($name, array_keys($OLD), true));
 		$out[$name] = $html;
 		if ($write) continue;
-		$same = isset($gold[$name]) && $gold[$name] === $html;
+		// The test site's own address (the fixture was written on 127.0.0.1:8088; a copy of the site runs on another port).
+		$host = function ($s) { return preg_replace('#https?://(?:127\.0\.0\.1|localhost)(?::\d+)?#', 'SITE', (string) $s); };
+		$same = isset($gold[$name]) && $host($gold[$name]) === $host($html);
 		if (!$same && isset($gold[$name])) {
-			$a = $gold[$name]; $b = $html; $n = min(strlen($a), strlen($b)); $i = 0;
+			$a = $host($gold[$name]); $b = $host($html); $n = min(strlen($a), strlen($b)); $i = 0;
 			while ($i < $n && $a[$i] === $b[$i]) $i++;
 			$detail = 'first difference at ' . $i . ': before …' . substr($a, max(0, $i - 80), 220) . '… now …' . substr($b, max(0, $i - 80), 220) . '…';
 		} else $detail = isset($gold[$name]) ? null : 'no fixture';

@@ -22,6 +22,15 @@ const done = () => { console.log(`\nRESULTS: ${passed} passed, ${failed} failed`
 W.skipWithoutWp('fill in the blanks restore');
 if (!fs.existsSync(path.join(__dirname, '..', 'vendor/fill-blanks'))) { console.log('[SKIP] vendor/fill-blanks is missing'); done(); }
 
+// The site the test needs, handed back at the end: Free Plus (yes/no field; AdnFIB is Free Plus) with the add-on on,
+// and drafts opened through the F11 e2e mu-plugin's own filter (efb_f11_plan; drafts are Pro, and Pro without an
+// activation code is not Pro: efbFunction::is_efb_pro()).
+const WAS = W.siteState({ plan: 3, addons: { AdnFIB: 1 } });
+const F11 = W.wpEval(`$dst = WPMU_PLUGIN_DIR . '/efb-e2e-f11.php'; if (!is_readable($dst)) { wp_mkdir_p(WPMU_PLUGIN_DIR); copy(${JSON.stringify(path.join(__dirname, 'e2e-wp', 'mu-plugins', 'efb-e2e-f11.php'))}, $dst); }
+  $was = get_option('efb_e2e_f11_plan', ''); update_option('efb_e2e_f11_plan', '1', false); echo wp_json_encode(array('was' => $was));`).trim().split('\n').pop();
+const restore = () => {
+  try { W.siteState({ plan: WAS.plan, addons: WAS.addons }); W.wpEval(`update_option('efb_e2e_f11_plan', ${JSON.stringify(String(JSON.parse(F11).was || ''))}, false);`); } catch (e) { console.log('restore: ' + e.message); }
+};
 const seed = W.wpEval(`
   global $wpdb;
   $base = array('dataId' => '', 'placeholder' => '', 'size' => '100', 'message' => '', 'id' => '', 'classes' => '', 'required' => '0', 'step' => '1',
@@ -92,6 +101,7 @@ const S = JSON.parse(seed);
   t('2 the fields that did not come back are named, as a list in the page\'s language', [named.skipped, named.names], [['s21fib001', 's21yes01'], true]);
   t('3 no script error', errs, []);
   await b.close();
-  W.wpEval(`wp_delete_post(${S.pid}, true); global $wpdb; $wpdb->delete($wpdb->prefix . 'emsfb_form', array('form_id' => ${S.fid})); \\efbFunction::set_setting_Emsfb((object) array('AdnFIB' => ${JSON.stringify(S.fib)}));`);
+  W.wpEval(`wp_delete_post(${S.pid}, true); global $wpdb; $wpdb->delete($wpdb->prefix . 'emsfb_form', array('form_id' => ${S.fid})); `);
+  restore();
   done();
-})().catch((e) => { console.log('[FAIL] ' + e.message); failed++; done(); });
+})().catch((e) => { console.log('[FAIL] ' + e.message); failed++; restore(); done(); });

@@ -214,8 +214,9 @@ sort( $keeps_free_plus );
 // Free Plus: Offline Forms, Conditional Logic, Stripe and PayPal (14c9b119), the add-ons that left core with SPLIT
 // (Calculations AdnCLC, Typed signature AdnTSG, Geo AdnGEO; Address AdnADR is on every plan), the CAPTCHA add-ons of
 // F12b (AdnCTS, AdnHCP, AdnALT, AdnQCP, AdnFRC) and the PAY01-07 gateways (AdnMOL, AdnPPG, AdnTAP, AdnOMS, AdnPTB,
-// AdnPMB, AdnXND) — docs/feature-gaps/SPLIT-core-addons.fa.md (Addon_Catalog), F12b-captcha, docs/payments/PAY0*.
-$free_plus_expected = array( 'AdnADR', 'AdnALT', 'AdnCLC', 'AdnCTS', 'AdnFRC', 'AdnGEO', 'AdnHCP', 'AdnMOL', 'AdnOF', 'AdnOMS', 'AdnPAP', 'AdnPMB', 'AdnPPG', 'AdnPTB', 'AdnQCP', 'AdnSMF', 'AdnSPF', 'AdnTAP', 'AdnTSG', 'AdnXND' );
+// AdnPMB, AdnXND) — docs/feature-gaps/SPLIT-core-addons.fa.md (Addon_Catalog), F12b-captcha, docs/payments/PAY0*;
+// F10 phase 2: Fill in the Blanks (AdnFIB) is Free Plus (716b411d, F10 spec; Drawing Board AdnDRW is Pro).
+$free_plus_expected = array( 'AdnADR', 'AdnALT', 'AdnCLC', 'AdnCTS', 'AdnFIB', 'AdnFRC', 'AdnGEO', 'AdnHCP', 'AdnMOL', 'AdnOF', 'AdnOMS', 'AdnPAP', 'AdnPMB', 'AdnPPG', 'AdnPTB', 'AdnQCP', 'AdnSMF', 'AdnSPF', 'AdnTAP', 'AdnTSG', 'AdnXND' );
 t( 'Free Plus keeps exactly the Free and Free Plus add-ons of the catalogue (Offline Forms, Conditional Logic, Stripe, PayPal, the SPLIT, CAPTCHA and PAY00 add-ons)',
 	$free_plus_expected === $keeps_free_plus, implode( ', ', $keeps_free_plus ) );
 

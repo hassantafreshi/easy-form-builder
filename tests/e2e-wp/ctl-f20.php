@@ -39,6 +39,7 @@
  *                              with the shortcode) | draft (an unpublished page); its id and URL
  *   unplace <post id>          deletes that post
  *   draft-row <draft id>       a draft's fid, status and page_url
+ *   draft-plain <id> <token>   a sealed guest draft (F11 A3) opened with its token and stored plain again
  *   raw-pmt-currency <msg id> <currency> <minor>  a paid payment row of the test gateway in another currency
  *   legacy-pmt <msg id>        only a payment row of the older gateways in the answers (30 USD, Stripe)
  *   raw-content <msg id> <json rows>  an entry's answers replaced (stored as the plugin stores them; no hook)
@@ -239,6 +240,13 @@ switch ( $f20_cmd ) {
 			'amount_minor' => (int) $f20_rest[2], 'currency' => (string) $f20_rest[1], 'refunded_minor' => 0, 'attempt_key' => wp_generate_uuid4(), 'idem_key' => hash( 'sha256', wp_generate_uuid4() ), 'gateway_ref' => 'tr_X', 'method' => 'card',
 			'payer_email' => '', 'paid_at' => $now, 'finalized_at' => $now, 'created_at' => $now, 'updated_at' => $now ) );
 		efb_f20_out( array( 'id' => (int) $wpdb->insert_id ) );
+		break;
+	case 'draft-plain':
+		// F11 A3: a sealed guest draft opened with its own token and stored plain again (as an older draft was), so the
+		// portal tests can reach Drafts::reissue_link(). Test site only.
+		$c = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT content FROM `' . \Emsfb\Drafts::table() . '` WHERE id = %d', (int) $f20_rest[0] ) ); // phpcs:ignore
+		$plain = \Emsfb\Drafts::is_sealed( $c ) ? \Emsfb\Drafts::unseal( $c, isset( $f20_rest[1] ) ? (string) $f20_rest[1] : '' ) : $c;
+		efb_f20_out( array( 'plain' => is_string( $plain ) && $wpdb->update( \Emsfb\Drafts::table(), array( 'content' => $plain ), array( 'id' => (int) $f20_rest[0] ) ) !== false && ! \Emsfb\Drafts::is_sealed( $plain ) ) );
 		break;
 	case 'draft-row':
 		efb_f20_out( $wpdb->get_row( $wpdb->prepare( 'SELECT fid, status, page_url FROM `' . \Emsfb\Drafts::table() . '` WHERE id = %d', (int) $f20_rest[0] ), ARRAY_A ) ); // phpcs:ignore

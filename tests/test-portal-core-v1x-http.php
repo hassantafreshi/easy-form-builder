@@ -173,6 +173,13 @@ try {
 	$dl = $Q->op('drafts');
 	$mine = array_values(array_filter((array) ($dl['data'] ?? array()), function ($d) use ($did_form) { return $d['form_id'] === $did_form; }));
 	t('a saved draft: the form\'s name and the page it was saved on (without the resume token), with its title', array(!empty($sd['success']), !empty($sq['verify']['success']), count($mine), $mine[0]['form'] ?? '', $mine[0]['page'] ?? '', $mine[0]['page_title'] ?? ''), array(true, true, 1, 'Portal v1x drafts ' . $run, $pg['url'] . '?utm=x', 'Portal place shortcode ' . $did_form));
+	// F11 phase 2 A3: a guest's draft is sealed with a key only its own resume link holds, so no new link can be issued
+	// for it ("send the link again" is impossible by design, F11 spec A3). The page logic of 1.4 is checked on an
+	// unsealed draft through the same function (the content as an older, plain draft: Drafts::reissue_link()).
+	$cur = (string) ($sv['json']['resume_token'] ?? '');
+	$lk = $Q->op('draft_link', array('id' => $mine[0]['id'] ?? 0, 'page' => ''));
+	t('F11 A3: efb_portal_draft_link() on a sealed guest draft gives no new link (the visitor\'s own link keeps working)', array(empty($lk['success']), $lk['code'] ?? '', strlen($cur)), array(true, 'efb_portal_not_found', 64));
+	t('setup: the draft stored plain again with its own token', $X->c20('draft-plain', $mine[0]['id'] ?? 0, $cur)['plain'] ?? false, true);
 	$lk = $Q->op('draft_link', array('id' => $mine[0]['id'] ?? 0, 'page' => ''));
 	t('efb_portal_draft_link(…, \'\'): a new link on that page (not the home page)', strpos((string) ($lk['data'] ?? ''), $pg['url'] . '?utm=x&efb_resume=') === 0, true);
 	$lk2 = $Q->op('draft_link', array('id' => $mine[0]['id'] ?? 0, 'page' => $H->base . '/other-page/'));
