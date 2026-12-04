@@ -47,7 +47,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { CFG, ROOT, ctl, wp, freshInstall, launch, guard, login, makeReport, sleep, openFormRow } = require('./lib.js');
+const { CFG, ROOT, ctl, wp, freshInstall, launch, guard, login, makeReport, sleep, openFormRow, unrouteSoon } = require('./lib.js');
 
 const Masks = require(path.join(ROOT, 'public', 'assets', 'js', 'masks-efb.js'));
 const PE = require('./pay-errors-e2e.js');
@@ -993,7 +993,7 @@ async function f13SaveSettings(admin) {
   await admin.route('**/admin-ajax.php', handler);
   await admin.click('#save-stng-efb');
   for (let i = 0; i < 100 && body === null; i++) await sleep(200);
-  await admin.unroute('**/admin-ajax.php', handler);
+  await unrouteSoon(admin, '**/admin-ajax.php', handler);
   // A successful Save reloads the screen (state=reload-setting&save=ok); let that navigation finish
   // before the test goes anywhere else, as a person would.
   if (body && body.data && body.data.success) await admin.waitForURL(/save=ok/, { waitUntil: 'load', timeout: 20000 }).catch(() => {});

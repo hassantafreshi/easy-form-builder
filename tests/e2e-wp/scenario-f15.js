@@ -408,7 +408,7 @@ module.exports = function (S) {
       // WordPress 7.1's page transition).
       await Promise.all([admin.waitForEvent('load', { timeout: 30000 }), admin.click('#save-stng-efb')]);
       for (let i = 0; i < 100 && body === null; i++) await sleep(200);
-      await admin.unroute('**/admin-ajax.php', handler);
+      await require('./lib.js').unrouteSoon(admin, '**/admin-ajax.php', handler);
       await sleep(800);
       v = ctl('f15-revs', String(F.form_id));
       R.check('f15c: "۲۰" is stored as 20 and Free Plus caps it at 10 earlier versions', body && body.data && body.data.success === true && v.keep === 10, { ok: body && body.data && body.data.success, keep: v.keep });

@@ -259,7 +259,7 @@ module.exports = function (S) {
     await admin.route('**/admin-ajax.php', handler);
     await admin.click('#save-stng-efb');
     for (let i = 0; i < 100 && body === null; i++) await sleep(200);
-    await admin.unroute('**/admin-ajax.php', handler);
+    await require('./lib.js').unrouteSoon(admin, '**/admin-ajax.php', handler);
     await sleep(1500);
     const s = setting('');
     R.check('f12b: Save stores the minimum time typed in Persian digits (۵ → 5), the disallowed words switch and 60 days', body && body.data && body.data.success && s.spam_min_time === '5' && s.spam_disallowed_keys === '1' && s.spam_retention_days === '60', { ok: body && body.data, s });

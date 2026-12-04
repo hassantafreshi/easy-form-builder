@@ -1119,7 +1119,7 @@ module.exports = function (S) {
       await admin.route('**/admin-ajax.php', handler);
       await admin.click('#save-stng-efb');
       for (let i = 0; i < 100 && body === null; i++) await sleep(200);
-      await admin.unroute('**/admin-ajax.php', handler);
+      await require('./lib.js').unrouteSoon(admin, '**/admin-ajax.php', handler);
       // The page reloads itself after a Save (state=reload-setting): let it finish before going on.
       await admin.waitForURL(/state=reload-setting/, { timeout: 15000 }).catch(() => {});
       await admin.waitForLoadState('load').catch(() => {});

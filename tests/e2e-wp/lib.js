@@ -134,6 +134,12 @@ async function fillLogin(page, user, pass) {
   }
 }
 
+/** page.unroute() that cannot hang the run: the Settings Save reloads the screen while the route is on, and removing
+ * the route then waited forever once (P2 final run 5, 8f: no timeout, the run stood still). 5 s at most. */
+async function unrouteSoon(page, url, handler) {
+  await Promise.race([page.unroute(url, handler).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
+}
+
 async function login(page, user, pass) {
   await page.goto(CFG.base + '/wp-login.php', { waitUntil: 'domcontentloaded' });
   await fillLogin(page, user, pass);
@@ -209,4 +215,4 @@ async function openFormRow(page, formId, action = 'msg', { maxMore = 80 } = {}) 
 /* How many forms the list can show without drawing the whole list: the first 25, then 5 per "Show more" click. */
 openFormRow.reach = (maxMore = 80) => 25 + 5 * maxMore;
 
-module.exports = { CFG, ROOT, wp, ctl, freshInstall, launch, guard, login, fillLogin, makeReport, sleep, openFormRow, renderWholeList, ALLOW, BENIGN_PAGEERRORS };
+module.exports = { CFG, ROOT, wp, ctl, freshInstall, launch, guard, login, fillLogin, unrouteSoon, makeReport, sleep, openFormRow, renderWholeList, ALLOW, BENIGN_PAGEERRORS };
