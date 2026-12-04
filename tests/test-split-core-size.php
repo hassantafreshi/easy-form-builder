@@ -81,10 +81,15 @@ t('the measured gain of subtask L is recorded (after < before)', EFB_SPLIT_AFTER
 
 $gone = array(
 	'includes/class-Emsfb-calc.php', 'public/assets/js/calc-efb.js', 'public/assets/css/calc-efb.css', 'includes/admin/assets/js/calc-builder-efb.js',
-	'public/assets/js/stripe_pay-efb.js', 'public/assets/js/persia_pay-efb.js', 'includes/importers', 'public/assets/fonts',
+	'public/assets/js/stripe_pay-efb.js', 'public/assets/js/persia_pay-efb.js', 'includes/importers',
+	'public/assets/fonts/OFL-aref-ruqaa.txt', 'public/assets/fonts/OFL-dancing-script.txt',
 );
 $back = array();
 foreach ($gone as $g) if (file_exists($root . '/' . $g)) $back[] = $g;
+// The typed-signature fonts (efb-sig-*.woff2) are the add-on's. public/assets/fonts itself is not: since SEC-02
+// bin/fetch-public-assets.sh puts the Response box fonts there (not in git, in every release zip), so the folder is
+// there after any build (P2 final: the whole folder was listed here and failed on every checkout that had built).
+foreach ((array) glob($root . '/public/assets/fonts/efb-sig-*') as $g) $back[] = substr($g, strlen($root) + 1);
 t('what moved to an add-on is not in core (calc, Stripe / PersiaPay scripts, typed-signature fonts, the CF7 importer)', !$back, implode(', ', $back));
 $pub = filesize($root . '/includes/class-Emsfb-public.php');
 t('the public class (read on every form request) is under 1,000,000 bytes (1,018,598 before SPLIT)', $pub < 1000000, (string) $pub);
