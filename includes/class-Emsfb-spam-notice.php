@@ -84,7 +84,7 @@ class Spam_Notice {
 	public static function render_suggest() {
 		if (!current_user_can('manage_options') || !self::on_efb_screen()) return;
 		if (!self::needed() || get_user_meta(get_current_user_id(), self::META, true)) return;
-		echo '<div class="notice notice-info is-dismissible efb efb-spam-notice" id="efb-spam-notice" data-efb-notice="spam" dir="auto"><p style="unicode-bidi:plaintext">'
+		echo '<div class="notice notice-info is-dismissible efb efb-spam-notice" id="efb-spam-notice" data-efb-notice="spam"><p style="unicode-bidi:plaintext">'
 			. esc_html(self::t('spamSuggestNotice', 'Easy Form Builder can now catch spam without a CAPTCHA: a hidden trap field and a minimum time to fill. Turn them on in Settings › Captchas.'))
 			. '</p><p class="efb-spam-notice-actions"><button type="button" class="button button-primary" data-efb-spam-do="enable">' . esc_html(self::t('spamTurnOnRecommended', 'Turn on recommended protection')) . '</button> <a class="button" href="'
 			. esc_url(admin_url('admin.php?page=Emsfb&state=setting&tab=captchas')) . '">' . esc_html(self::t('captchas', 'Captchas'))
