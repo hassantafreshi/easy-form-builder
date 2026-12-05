@@ -106,9 +106,7 @@ async function run() {
   try {
     await page.goto(`${ADMIN}/`);
     if (await page.locator('#user_login').count()) {
-      await page.fill('#user_login', wpEnv.admin().user);
-      await page.fill('#user_pass', wpEnv.admin().pass);
-      await page.click('#wp-submit');
+      await wpEnv.submitLogin(page, wpEnv.admin().user, wpEnv.admin().pass);
       await page.waitForURL('**/wp-admin/**');
     }
 

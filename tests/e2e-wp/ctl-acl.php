@@ -54,8 +54,12 @@ switch ( $acl_cmd ) {
 		break;
 
 	case 'on':
-		// TEST SET-UP ONLY: Pro (emsfb_pro = 1) without an activation code, so the ACL / Google Sheets screens open
-		// without the licence server (see ctl.php `plan`).
+		// TEST SET-UP ONLY: Pro (emsfb_pro = 1) with a stand-in activation code for this host, so the ACL / Google
+		// Sheets screens open without the licence server (see ctl.php `plan`). Since Q58 (P2 close-ux) Pro without
+		// any code becomes Free Plus on the next settings write, which turned the Access List off (P2 final2).
+		if ( '' === trim( (string) get_option( 'emsfb_pro_activeCode', '' ) ) ) {
+			update_option( 'emsfb_pro_activeCode', md5( (string) wp_parse_url( get_option( 'siteurl' ), PHP_URL_HOST ) ) . '@E2EPLANPLACEHOLDER' );
+		}
 		update_option( 'emsfb_pro', 1 );
 		$s = get_setting_Emsfb( 'decoded' );
 		if ( is_object( $s ) ) {

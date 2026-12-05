@@ -173,7 +173,7 @@ async function openPublic(page, url, track) {
     console.log('\n-- wp-admin Response viewer --');
     await page.goto(ADMIN + '/index.php', { waitUntil: 'domcontentloaded' });
     if (await page.locator('#user_login').count()) {
-      await page.fill('#user_login', wpEnv.admin().user); await page.fill('#user_pass', wpEnv.admin().pass); await page.click('#wp-submit');
+      await wpEnv.submitLogin(page, wpEnv.admin().user, wpEnv.admin().pass);
       await page.waitForLoadState('domcontentloaded');
       if (!(await page.locator('#user_login').count())) await context.storageState({ path: AUTH_FILE });
     }

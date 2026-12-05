@@ -47,9 +47,7 @@ async function shot(page, name) {
 
   // ── STEP 1: Login ─────────────────────────────────────────────────────────
   await page.goto(ADMIN + '/');
-  await page.fill('#user_login', wpEnv.admin().user);
-  await page.fill('#user_pass', wpEnv.admin().pass);
-  await page.click('#wp-submit');
+  await wpEnv.submitLogin(page, wpEnv.admin().user, wpEnv.admin().pass);
   await page.waitForURL('**/wp-admin/**', { timeout: 10000 });
   const dashTitle = await page.title();
   if (dashTitle.toLowerCase().includes('dashboard') || dashTitle.toLowerCase().includes('admin')) {

@@ -184,9 +184,7 @@ async function patchViaAdminAjax(page, patch) {
   try {
     await adminPage.goto(`${ADMIN}/`);
     if (await adminPage.locator('#user_login').count()) {
-      await adminPage.fill('#user_login', wpEnv.admin().user);
-      await adminPage.fill('#user_pass', wpEnv.admin().pass);
-      await adminPage.click('#wp-submit');
+      await wpEnv.submitLogin(adminPage, wpEnv.admin().user, wpEnv.admin().pass);
       await adminPage.waitForURL('**/wp-admin/**');
     }
 

@@ -56,9 +56,7 @@ function wp(code) {
 async function login(page) {
   await page.goto(ADMIN + '/index.php', { waitUntil: 'domcontentloaded' });
   if (await page.locator('#user_login').count()) {
-    await page.fill('#user_login', ADMIN_USER);
-    await page.fill('#user_pass', ADMIN_PASS);
-    await page.click('#wp-submit');
+    await wpEnv.submitLogin(page, ADMIN_USER, ADMIN_PASS);
     await page.waitForLoadState('domcontentloaded');
   }
   return !(await page.locator('#user_login').count());

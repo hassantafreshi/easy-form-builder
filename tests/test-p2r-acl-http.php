@@ -195,6 +195,11 @@ $c2 = $unlock($S['form_id'], array('ident' => 'T-1'));
 $c3 = $unlock($S['form_id'], array('ident' => 'T-1'));
 t('R22: a sheet that could never be read: "cannot check right now", not "not on the list"', array($c1['code'] ?? '', $c3['code'] ?? ''), array('efb_access_unavailable', 'efb_access_unavailable'));
 t('R22: three tries read Google once (not on every try)', $A('sheet-reads')['reads'] ?? -1, 1);
+// The plan back to Free Plus (the e2e default): `on` left Pro with a stand-in code, which a later test's Settings
+// save would send to the licence server (P2 final2).
+$A('off');
+$H->ctl('plan', '3');
+t('teardown: Free Plus again and the stand-in code removed', array((int) $H->ctl('option', 'emsfb_pro'), (string) $H->ctl('option', 'emsfb_pro_activeCode')), array(3, ''));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

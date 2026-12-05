@@ -59,9 +59,7 @@ function seed(mode) {
 async function login(page) {
   await page.goto(ADMIN + '/index.php', { waitUntil: 'domcontentloaded' });
   if (await page.locator('#user_login').count()) {
-    await page.fill('#user_login', wpEnv.admin().user);
-    await page.fill('#user_pass', wpEnv.admin().pass);
-    await page.click('#wp-submit');
+    await wpEnv.submitLogin(page, wpEnv.admin().user, wpEnv.admin().pass);
     await page.waitForLoadState('domcontentloaded');
   }
   return !(await page.locator('#user_login').count());
@@ -136,7 +134,7 @@ const read = () => (seed('read').settings || {});
   page.on('pageerror', (e) => jsErrors.push(e.message));
   // The browser's own favicon request is not the page's: PHP's built-in server answers it 404 (Apache hands it to
   // WordPress), and it is not a script error.
-  page.on('console', (m) => { if (m.type() === 'error' && !/\/favicon\.ico(\?|$)/.test((m.location() || {}).url || '')) jsErrors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/\/favicon\.ico(\?|$)/.test((m.location() || {}).url || '')) jsErrors.push(m.text() + ' @ ' + String((m.location() || {}).url || '').slice(0, 120)); });
 
   try {
     if (!t('admin login', await login(page))) throw new Error('login failed');

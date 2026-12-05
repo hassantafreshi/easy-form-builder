@@ -219,6 +219,15 @@ switch ( $efb_e2e_cmd ) {
 		// passes (settings save, licence check, restore). A site left on `plan 1` therefore says "Pro" with no
 		// emsfb_pro_activeCode: that is this helper, not a product bug. Scenarios put the plan back (usually 3).
 		$pkg = isset( $efb_e2e_rest[0] ) ? (int) $efb_e2e_rest[0] : 2;
+		// Since Q58 (P2 close-ux) package_type 1 becomes Pro only when an activation code exists (else Free Plus), so
+		// `plan 1` stores a stand-in code for this host when the site has none, and any other plan removes that
+		// stand-in again (a later Settings save would send it to the licence server). A real code is never touched.
+		$efb_e2e_code = (string) get_option( 'emsfb_pro_activeCode', '' );
+		if ( 1 === $pkg && '' === trim( $efb_e2e_code ) ) {
+			update_option( 'emsfb_pro_activeCode', md5( (string) wp_parse_url( get_option( 'siteurl' ), PHP_URL_HOST ) ) . '@E2EPLANPLACEHOLDER' );
+		} elseif ( 1 !== $pkg && '@E2EPLANPLACEHOLDER' === substr( $efb_e2e_code, -19 ) ) {
+			delete_option( 'emsfb_pro_activeCode' );
+		}
 		update_option( 'emsfb_pro', $pkg );
 		// Through set_setting_Emsfb(), so the settings table row says the same: a later settings write syncs emsfb_pro
 		// from that row's package_type, and a plan written only to the option came back on the next write.

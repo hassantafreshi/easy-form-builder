@@ -152,4 +152,24 @@ async function launch(options = {}) {
   throw tried[0] || new Error('no Chromium found (set EFB_CHROMIUM)');
 }
 
-module.exports = { site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, captureMail, skipWithoutWp, launch, E2E_SITE };
+/**
+ * Fill the wp-login form and send it, then wait for the next page. Both boxes are checked after filling: WordPress
+ * focuses and selects the user box a moment after the page loads, which sometimes put the password in the user box,
+ * and a bare click + waitForLoadState() could read the old page before the new one came (P2 final2: "login failed"
+ * in the full suite). The same fix as tests/e2e-wp/lib.js fillLogin (e4e0f4f0). Returns true when signed in.
+ */
+async function submitLogin(page, user, pass) {
+  await page.waitForLoadState('load').catch(() => {});
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 3; i++) {
+    await page.fill('#user_login', user);
+    await page.fill('#user_pass', pass);
+    const ok = await page.evaluate(([u, p]) => document.getElementById('user_login').value === u && document.getElementById('user_pass').value === p, [user, pass]);
+    if (ok) break;
+    await page.waitForTimeout(200);
+  }
+  await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {}), page.click('#wp-submit')]);
+  return !(await page.locator('#user_login').count());
+}
+
+module.exports = { submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, captureMail, skipWithoutWp, launch, E2E_SITE };

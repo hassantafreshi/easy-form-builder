@@ -72,8 +72,7 @@ async function newContext(browser, user) {
   if (user) {
     const page = await context.newPage();
     await page.goto(BASE + '/wp-login.php');
-    await page.fill('#user_login', USER); await page.fill('#user_pass', PASS);
-    await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);
+    await wpEnv.submitLogin(page, USER, PASS);
     await page.close();
   }
   return context;
