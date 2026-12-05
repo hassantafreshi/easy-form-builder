@@ -611,7 +611,7 @@ async function createStepsOfPublic() {
     const sync = () => {
       if (n.disabled === true && !n.classList.contains('disabled')) { n.dataset.efbAdAttr = '1'; n.classList.add('disabled'); }
       else if (n.disabled !== true && n.dataset.efbAdAttr === '1') { delete n.dataset.efbAdAttr; n.classList.remove('disabled'); }
-      const off = n.classList.contains('disabled') || n.disabled === true;
+      const off = n.classList.contains('disabled') || n.disabled === true || n.classList.contains('efb-vrf-wait'); // efb-vrf-wait: a code being checked (verify-efb.js)
       if (off) n.setAttribute('aria-disabled', 'true'); else n.removeAttribute('aria-disabled');
     };
     sync();
@@ -2906,11 +2906,16 @@ function efb_server_field_efb(form_id, d) {
   const text = EFBInline.plain(d.m);
   const m = efb_get_by_id_in_form_efb(form_id, `${id}_-message`);
   if (text && !(m && m.style.display === 'block' && m.textContent)) efb_set_field_error_efb(el, text, { msgEl: m });
-  if (!efb_on_efb((efb_rows_efb(form_id)[0] || {}).err_summary)) return false;
+  const sum = efb_on_efb((efb_rows_efb(form_id)[0] || {}).err_summary);
+  // P2 close-ux (decision 22): a field rule refusal (efb_field_*: a value already used, a pattern, …) goes back to the
+  // field's step with the sentence at the field, the answers kept, instead of the error view with "Previous".
+  const rule = typeof d.code === 'string' && d.code.indexOf('efb_field_') === 0;
+  if (!sum && !rule) return false;
   const row = efb_rows_efb(form_id).find((x) => x && x.id_ === id);
   efb_go_to_step_direct(form_id, row && row.step ? Number(row.step) : 1);
   const body = document.getElementById('body_efb_' + form_id);
-  EFBInline.summary(body, [{ id: id, label: EFBInline.labelOf(body, id), message: (m && m.textContent) || text }], { box: body.querySelector('.efb-errsum') });
+  if (sum) EFBInline.summary(body, [{ id: id, label: EFBInline.labelOf(body, id), message: (m && m.textContent) || text }], { box: body.querySelector('.efb-errsum') });
+  else setTimeout(() => { const t = efb_field_target_efb(form_id, id) || el; try { t.scrollIntoView({ block: 'center' }); } catch (e) {} try { t.focus({ preventScroll: true }); } catch (e) {} }, 150);
   return true;
 }
 /* F16-D (§4.4): a field hidden by logic loses its error and its summary line; focus inside it goes to its step. */

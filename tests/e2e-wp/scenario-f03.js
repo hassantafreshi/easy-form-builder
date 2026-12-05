@@ -426,6 +426,90 @@ module.exports = function (S) {
     R.check('f03d/pay: A\'s "Try again" is refused with the sentence (no new attempt)', rd && rd.success === false && rd.code === 'efb_field_unique' && /already been used/.test(said) && ctl('payments', String(P.form_id)).length === 2, { rd, said });
   });
 
+  /* ================================================================== f03u */
+  // P2 close-ux (decision 22): a unique refusal of a field on an earlier step (or on a one-step form) brings the visitor
+  // back to that step with the sentence at the field (role=alert, aria-invalid, focus), not to the full error page with
+  // "Previous"; what was typed stays (the field and the later steps). The owner's own sentence (msg_unique) is used.
+  scenario('f03u', 'F03-D on a multi-step form: the unique refusal returns to the field\'s step with the (owner\'s) sentence at the field, what was typed kept; fa_IR / ar 375, en 1280', async ({ context }) => {
+    plan3();
+    ctl('set-option', 'efb_e2e_unique_fail_limit', 'del');
+    const F = ctl('f03-form', 'F03 e2e unique steps', JSON.stringify([{ key: 'email', type: 'email', name: 'Email', required: 1, unique: '1', step: 1 }, { key: 'note', type: 'text', name: 'Note', step: 2 }]), '', '2');
+    const O = ctl('f03-form', 'F03 e2e unique own text', JSON.stringify([{ key: 'code', type: 'text', name: 'Member code', required: 1, unique: '1', msg_unique: 'This member code is already registered.', step: 1 }, { key: 'note', type: 'text', name: 'Note', step: 2 }]), '', '2');
+    ctl('f03-uniq', String(F.form_id), 'reset');
+    ctl('f03-uniq', String(O.form_id), 'reset');
+    const run = async (X, key, value, label, opts) => {
+      const p = await (await context(opts || {}, label)).newPage();
+      await p.goto(pageOf(X.form_id), { waitUntil: 'load' });
+      await p.waitForSelector(byId(X.ids[key] + '_'), { timeout: 20000 });
+      await sleep(800);
+      await p.fill(byId(X.ids[key] + '_'), value);
+      await p.press(byId(X.ids[key] + '_'), 'Tab');
+      await sleep(300);
+      await p.click(`#body_efb_${X.form_id} #next_efb`);
+      await p.waitForFunction((fid) => document.getElementById('body_efb_' + fid).dataset.currentstep === '2', X.form_id, { timeout: 10000 }).catch(() => {});
+      await p.fill(byId(X.ids.note + '_'), 'kept note');
+      await p.press(byId(X.ids.note + '_'), 'Tab');
+      await sleep(300);
+      const resp = p.waitForResponse((x) => /forms\/message\/add|forms%2Fmessage%2Fadd/.test(x.url()), { timeout: 30000 }).catch(() => null);
+      await p.click(`#body_efb_${X.form_id} #next_efb`);
+      const r = await resp;
+      let j = null; try { j = r ? await r.json() : null; } catch (e) { j = null; }
+      await sleep(1200);
+      const st = await p.evaluate((a) => {
+        const el = document.getElementById(a.f + '_');
+        const m = document.getElementById(a.f + '_-message');
+        const body = document.getElementById('body_efb_' + a.fid);
+        const fin = document.getElementById('efb-final-step');
+        const vis = (x) => !!(x && x.offsetParent !== null && getComputedStyle(x).display !== 'none');
+        return { step: body.dataset.currentstep, fieldShown: vis(el), value: el.value, note: document.getElementById(a.n + '_').value,
+          text: m ? m.textContent : '', msgShown: vis(m), role: m ? m.getAttribute('role') : '', invalid: el.getAttribute('aria-invalid'),
+          focus: document.activeElement ? document.activeElement.id : '', finalShown: vis(fin) && /already|registered|Previous/i.test(fin ? fin.textContent : ''),
+          dir: getComputedStyle(document.body).direction, scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      }, { f: X.ids[key], n: X.ids.note, fid: X.form_id });
+      return { p, ans: j && (j.data || j), st };
+    };
+    try {
+      const first = await run(F, 'email', 'steps@example.test', 'f03u-1');
+      R.check('f03u: the first visitor is saved', first.ans && first.ans.success === true, first.ans);
+      await first.p.context().close();
+      const b = await run(F, 'email', 'STEPS@example.test', 'f03u-2');
+      R.check('f03u: the same address: efb_field_unique with the field id', b.ans && b.ans.code === 'efb_field_unique' && b.ans.field_id === F.ids.email, b.ans);
+      R.check('f03u: back on step 1 with the field shown, no error page with "Previous"', b.st.step === '1' && b.st.fieldShown && !b.st.finalShown, b.st);
+      R.check('f03u: the sentence at the field (role=alert, aria-invalid, the focus on the field)', /already been used/.test(b.st.text) && b.st.msgShown && b.st.role === 'alert' && b.st.invalid === 'true' && b.st.focus === F.ids.email + '_', b.st);
+      R.check('f03u: what the visitor typed is kept (the address and the later step\'s note)', b.st.value === 'STEPS@example.test' && b.st.note === 'kept note', b.st);
+      await b.p.screenshot({ path: SHOT('f03u-unique-en-1280') });
+      // Fix the address and send again: stored.
+      await b.p.fill(byId(F.ids.email + '_'), 'other@example.test');
+      await b.p.press(byId(F.ids.email + '_'), 'Tab');
+      await sleep(300);
+      await b.p.click(`#body_efb_${F.form_id} #next_efb`);
+      await b.p.waitForFunction((fid) => document.getElementById('body_efb_' + fid).dataset.currentstep === '2', F.form_id, { timeout: 10000 }).catch(() => {});
+      const resp2 = b.p.waitForResponse((x) => /forms\/message\/add|forms%2Fmessage%2Fadd/.test(x.url()), { timeout: 30000 }).catch(() => null);
+      await b.p.click(`#body_efb_${F.form_id} #next_efb`);
+      let j2 = null; try { const r2 = await resp2; j2 = r2 ? await r2.json() : null; } catch (e) { j2 = null; }
+      R.check('f03u: a new address after the refusal is stored (the note too)', j2 && (j2.data || j2).success === true && (ctl('entries', String(F.form_id)) || []).length === 2, j2 && (j2.data || j2));
+      await b.p.context().close();
+      // The owner's own sentence.
+      const o1 = await run(O, 'code', 'M-100', 'f03u-o1');
+      await o1.p.context().close();
+      const o2 = await run(O, 'code', 'M-100', 'f03u-o2');
+      R.check('f03u: the owner\'s own unique sentence (msg_unique) at the field on step 1', o2.st.step === '1' && o2.st.text.indexOf('This member code is already registered.') !== -1 && o2.st.msgShown, o2.st);
+      await o2.p.context().close();
+      for (const loc of ['fa_IR', 'ar']) {
+        ctl('locale', loc);
+        try {
+          const x = await run(F, 'email', 'steps@example.test', 'f03u-' + loc, { viewport: { width: 375, height: 812 } });
+          R.check(`f03u: ${loc} 375: back on step 1, the sentence at the field, right to left, no sideways scroll`, x.st.step === '1' && x.st.msgShown && x.st.text !== '' && x.st.dir === 'rtl' && x.st.scroll <= 0 && !x.st.finalShown, x.st);
+          await x.p.screenshot({ path: SHOT('f03u-unique-' + loc + '-375'), fullPage: true });
+          await x.p.context().close();
+        } finally { ctl('locale', ''); }
+      }
+    } finally {
+      ctl('locale', '');
+      for (const X of [F, O]) { try { ctl('f12-delete-form', String(X.form_id)); } catch (e) { /* gone */ } }
+    }
+  });
+
   scenario('f03e', 'F03-E e-mail domains: builder list, guest and server, the payer e-mail of a paid form', async ({ context, adminPage }) => {
     plan3();
     const admin = await adminPage();

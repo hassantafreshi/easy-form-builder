@@ -1383,6 +1383,9 @@ class efbFunction {
     /** Why the last sms_ready_for_send_efb() call sent nothing (gateway text), for the trace. */
     public $last_sms_error_efb = '';
 
+    /** P2 close-ux: true when the last update_pro_status_efb() got no verdict from the licence server (unreachable, garbled). */
+    public $license_no_verdict_efb = false;
+
     protected static $cached_settings = null;
     protected static $cached_lang = null;
     /** L10N-1: set (to the language) while \Emsfb\L10n_Overrides::defaults() builds the default phrases, without the site's changes. */
@@ -5305,6 +5308,10 @@ class efbFunction {
 			"vrfCaptchaDone" => $state && isset($ac->text->vrfCaptchaDone) ? $ac->text->vrfCaptchaDone : esc_html__('Security check complete.','easy-form-builder'),
 			/* translators: F02 visitor: a signed-in visitor whose account has this e-mail or number needs no code */
 			"vrfAccount" => $state && isset($ac->text->vrfAccount) ? $ac->text->vrfAccount : esc_html__('Verified with your account','easy-form-builder'),
+			/* translators: Settings › Save, a warning: the other settings were saved but the licence server could not be reached to check the activation code */
+			"licUnchecked" => $state && isset($ac->text->licUnchecked) ? $ac->text->licUnchecked : esc_html__('Your settings were saved, but we could not reach the licence server to check your activation code. Your current plan and code are kept. Please try again later.','easy-form-builder'),
+			/* translators: F02 visitor: shown at the code field when Next or Send is pressed while the typed code is still being checked */
+			"vrfChecking" => $state && isset($ac->text->vrfChecking) ? $ac->text->vrfChecking : esc_html__('Please wait, we are checking your code…','easy-form-builder'),
 			/* translators: F02 SMS text: %1$s = code, %2$s = site name */
 			"vrfSmsBody" => $state && isset($ac->text->vrfSmsBody) ? $ac->text->vrfSmsBody : esc_html__('%1$s is your %2$s verification code.','easy-form-builder'),
 			/* translators: F02 e-mail subject: %s = site name */
@@ -11695,6 +11702,7 @@ public function addon_add_efb($value) {
 		// here, before the server was asked, so a site the server had deactivated
 		// was Pro while the request ran and for up to 21 days of any later outage.
 		$was_active = 1 === (int) get_option('emsfb_pro', 2);
+		$this->license_no_verdict_efb = false;
 		update_option('emsfb_pro_activeCode', $code);
 		$json = $this->make_post_request_efb($code);
 
@@ -11794,6 +11802,7 @@ public function addon_add_efb($value) {
 	 * @return bool Effective Pro state.
 	 */
 	private function handle_license_transport_failure_efb($code, $reason, $was_active = true) {
+		$this->license_no_verdict_efb = true;
 		if (!$was_active) {
 			$this->emsfb_pro_log(sprintf('update_pro_status_efb: licence server gave no verdict (%s). Pro was off; it stays off.', $reason));
 			update_option('emsfb_pro_activeCode', $code);
@@ -12891,6 +12900,10 @@ public function addon_add_efb($value) {
         $decoded_for_sync = json_decode($json);
         if ($decoded_for_sync !== null && isset($decoded_for_sync->package_type)) {
             $synced_pt = intval($decoded_for_sync->package_type);
+            // Q58 (P2 close-ux): Pro only with an activation code (in the row, the option, or stored but unreadable);
+            // a row that says Pro without one means Free Plus, never "Pro, no code" (every Pro and Free Plus field
+            // "unavailable" for visitors). A site with a code is never changed.
+            if ($synced_pt === 1 && method_exists('\Emsfb', 'has_activation_code_efb') && !\Emsfb::has_activation_code_efb($decoded_for_sync)) $synced_pt = 3;
             if (in_array($synced_pt, [0, 1, 2, 3], true)) {
                 $current_pro = get_option('emsfb_pro');
                 if (intval($current_pro) !== $synced_pt) {

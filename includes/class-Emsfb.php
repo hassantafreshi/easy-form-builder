@@ -1453,6 +1453,19 @@ class Emsfb {
      * @return object|null The decoded copy, or null when this request has not read the settings.
      */
     /**
+     * Q58 (P2 close-ux): whether the site holds an activation code: in the settings row (plain or encrypted), in the
+     * option emsfb_pro_activeCode (plain or encrypted), or one stored but unreadable after a key change (R23).
+     * Read without decrypting, so it is safe inside the settings read itself.
+     */
+    public static function has_activation_code_efb($row = null) {
+        if (is_object($row) && isset($row->activeCode) && is_scalar($row->activeCode) && trim((string) $row->activeCode) !== '') return true;
+        global $wpdb;
+        if (!isset($wpdb) || !is_object($wpdb) || !method_exists($wpdb, 'get_var')) return trim((string) get_option('emsfb_pro_activeCode', '')) !== '';
+        $raw = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", 'emsfb_pro_activeCode'));
+        return is_string($raw) && trim($raw) !== '';
+    }
+
+    /**
      * SEC-05: the copy of the settings row in the option emsfb_settings (older add-ons and the AI plugin read it) holds
      * no secret and is not autoloaded: each secret key of the row (Captcha\Admin::SECRET_SETTING_KEYS, the activation
      * code, the e-mail service key, the payment token) becomes "••••••" when set. The row itself is unchanged.
@@ -1684,7 +1697,8 @@ class Emsfb {
                 $stored_pt = isset($decoded->package_type) ? intval($decoded->package_type) : null;
 
                 if (($package_type == 10 || $package_type == -1) && $stored_pt !== null && in_array($stored_pt, [0, 1, 2, 3], true)) {
-                    $package_type = $stored_pt;
+                    // Q58 (P2 close-ux): the row's Pro becomes the plan only with an activation code (else Free Plus).
+                    $package_type = $stored_pt === 1 && !self::has_activation_code_efb($decoded) ? 3 : $stored_pt;
                     update_option('emsfb_pro', $package_type);
                 }
 

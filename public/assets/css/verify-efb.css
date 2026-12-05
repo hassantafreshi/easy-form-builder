@@ -23,6 +23,9 @@
 .efb-vrf-timer { color: #6b7280; unicode-bidi: plaintext; display: inline-block; }
 .efb-vrf-timer:empty { display: none; }
 .efb-vrf-ok { color: #157347; font-weight: 600; }
+/* P2 close-ux: Next / Send while a code is checked look off but still answer a press with the reason. */
+.efb.btn.efb-vrf-wait { opacity: .6; cursor: progress; }
+.efb-vrf-wait-msg { color: #374151; font-weight: 600; }
 .efb-vrf-ok::before { content: "\2713"; margin-inline-end: .35em; }
 input.efb-vrf-done { border-color: #198754 !important; }
 .efb-vrf-confirm-wrap { margin-top: .5rem; }

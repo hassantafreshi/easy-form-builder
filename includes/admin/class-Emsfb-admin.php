@@ -1934,7 +1934,7 @@ class Admin {
         $efbFunction = get_efbFunction();
         $ac= get_setting_Emsfb('decoded');
         $stored_active_code = is_object($ac) && isset($ac->activeCode) ? trim((string) $ac->activeCode) : '';
-        $text = ["pleaseDoNotAddJsCode","emailTemplate","addSCEmailM","messageSent","activationNcorrect","error403","somethingWentWrongPleaseRefresh","nAllowedUseHtml","PEnterMessage"];
+        $text = ["pleaseDoNotAddJsCode","emailTemplate","addSCEmailM","messageSent","activationNcorrect","error403","somethingWentWrongPleaseRefresh","nAllowedUseHtml","PEnterMessage","licUnchecked"];
         $lang= $efbFunction->text_efb($text);
          $currrent_user_can = $efbFunction->user_permission_efb_admin_dashboard();
         if (!check_ajax_referer('wp_rest', 'nonce', false) || !$currrent_user_can) {
@@ -1966,6 +1966,10 @@ class Admin {
         }
         $active_code_is_valid = false;
         $active_code_was_removed = false;
+        // P2 close-ux (decisions 22, 23): no verdict from the licence server (unreachable): the rest is saved, the stored
+        // code and plan stay as they are (never dropped, never granted), and the screen says so.
+        $licence_unchecked = false;
+        $stored_package = is_object($ac) && isset($ac->package_type) && is_numeric($ac->package_type) ? (int) $ac->package_type : null;
         /* "NotFoundEl" is what the settings screen reports for a field it could
          * not read. Stored as a key it silently replaced a working Stripe or
          * PayPal secret (the payment then failed with HTTP 401), so keep the
@@ -2038,6 +2042,10 @@ class Admin {
                     $m['package_type'] = 1;
                     $package_type = 1;
                     update_option('emsfb_pro', 1);
+                } else if (!empty($efbFunction->license_no_verdict_efb)) {
+                    $licence_unchecked = true;
+                    $m['activeCode'] = $stored_active_code;
+                    if ($stored_package !== null) $m['package_type'] = $stored_package; else unset($m['package_type']);
                 } else {
                     $active_code_is_valid = false;
                     $m['package_type'] = 2;
@@ -2052,6 +2060,10 @@ class Admin {
                 }
                 if ($active_code_was_removed) {
                     $m[$key] = 2;
+                    continue;
+                }
+                if ($licence_unchecked) {
+                    if ($stored_package !== null) $m[$key] = $stored_package; else unset($m[$key]);
                     continue;
                 }
                 $package_type = intval(sanitize_text_field($value));
@@ -2240,6 +2252,7 @@ class Admin {
         $efbFunction->set_setting_Emsfb( $setting, $email );
         $m = $lang['messageSent'];
         $response = ['success' => true, "m" => $m];
+        if ($licence_unchecked) { $response['licence_unchecked'] = true; $response['notice'] = $lang['licUnchecked']; }
         wp_send_json_success($response, 200);
     }
 

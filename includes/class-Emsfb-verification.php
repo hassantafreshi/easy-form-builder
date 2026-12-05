@@ -78,6 +78,7 @@ class Verification {
 		'vrfCaptchaExpired' => 'The security check expired. Please complete it again.',
 		'vrfCaptchaDone'  => 'Security check complete.',
 		'vrfAccount'      => 'Verified with your account',
+		'vrfChecking'     => 'Please wait, we are checking your code…',
 		'vrfNotVerified'  => 'Not verified',
 		'vrfYes'          => 'Yes',
 		'vrfNo'           => 'No',
@@ -126,6 +127,7 @@ class Verification {
 		add_filter('efb_captcha_pre_verify', array(__CLASS__, 'captcha_pre_verify'), 10, 4);
 		add_filter('efb_smart_tags_registry', array(__CLASS__, 'smart_tags'), 10, 1);
 		add_filter('efb_smart_tags_entry', array(__CLASS__, 'smart_entry'), 10, 2);
+		add_action('wp_print_footer_scripts', array(__CLASS__, 'page_texts'), 5);
 	}
 
 	/**
@@ -339,7 +341,20 @@ class Verification {
 	public static function public_keys() {
 		return array('vrfSend', 'vrfSending', 'vrfSentSms', 'vrfSentEmail', 'vrfCodeLabel', 'vrfVerify', 'vrfVerified', 'vrfResendIn', 'vrfResend', 'vrfEdit',
 			'vrfWrong', 'vrfExpired', 'vrfLocked', 'vrfCountry', 'vrfLimit', 'vrfFailed', 'vrfRequired', 'vrfUnavailable', 'vrfEmailRetype', 'vrfEmailMismatch',
-			'vrfDestination', 'vrfBlocked', 'vrfRefresh', 'vrfNoCode', 'vrfNoCodeTips', 'vrfCodeSentA11y', 'vrfCaptchaFirst', 'vrfCaptchaExpired', 'vrfCaptchaDone', 'vrfAccount');
+			'vrfDestination', 'vrfBlocked', 'vrfRefresh', 'vrfNoCode', 'vrfNoCodeTips', 'vrfCodeSentA11y', 'vrfCaptchaFirst', 'vrfCaptchaExpired', 'vrfCaptchaDone', 'vrfAccount', 'vrfChecking');
+	}
+
+	/**
+	 * P2 close-ux: the page's own phrase list (class-Emsfb-public.php text_) asks only for the first F02 keys, so the later
+	 * ones (CAPTCHA first, account, checking) fell back to English on translated sites. Before the footer scripts print,
+	 * a page that loads verify-efb.js gets every visitor phrase of public_keys() (translated, admin edits kept) as
+	 * window.efb_vrf_text, which verify-efb.js reads after efb_var.text. Text only: nothing private.
+	 */
+	public static function page_texts() {
+		if (!function_exists('wp_script_is') || (function_exists('is_admin') && is_admin()) || !wp_script_is('efb-verify-js', 'enqueued') || wp_script_is('efb-verify-js', 'done')) return;
+		$out = array();
+		foreach (self::public_keys() as $k) $out[$k] = self::t_plain(self::t($k));
+		wp_add_inline_script('efb-verify-js', 'window.efb_vrf_text=' . wp_json_encode($out, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ';', 'before');
 	}
 
 	public static function server_keys() {

@@ -1102,6 +1102,8 @@ class Portal_Core {
 	 * The published pages that show each form: form id => [[id, url, title]] (at most 20 a form). Read from WordPress'
 	 * posts (the shortcodes EMS_Form_Builder / ems_form_builder / efb_wpbakery_form / efb_vc_form, the block
 	 * easy-form-builder/form, Elementor's widget emsfb_form); kept in a transient until a post changes.
+	 * P2 close-ux: the most recently modified page first (then the newer ID), so a page left from a deleted form whose
+	 * id was used again does not win the draft link (draft_page()).
 	 */
 	public static function form_pages() {
 		$map = function_exists('get_transient') ? get_transient(self::PAGES_CACHE) : false;
@@ -1113,12 +1115,14 @@ class Portal_Core {
 		$in = implode(',', array_fill(0, count($types), '%s'));
 		$like = array('%EMS_Form_Builder%', '%ems_form_builder%', '%wp:easy-form-builder/form%', '%efb_wpbakery_form%', '%efb_vc_form%');
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix, placeholders built above
-		$posts = (array) $wpdb->get_results($wpdb->prepare("SELECT ID, post_content FROM `{$wpdb->posts}` WHERE post_status = 'publish' AND post_type IN ({$in}) AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s) ORDER BY ID LIMIT 1000", array_merge($types, $like)), ARRAY_A);
+		$posts = (array) $wpdb->get_results($wpdb->prepare("SELECT ID, post_content, post_modified_gmt FROM `{$wpdb->posts}` WHERE post_status = 'publish' AND post_type IN ({$in}) AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s) ORDER BY post_modified_gmt DESC, ID DESC LIMIT 1000", array_merge($types, $like)), ARRAY_A);
 		$found = array();
-		foreach ($posts as $p) foreach (self::form_ids_in((string) $p['post_content']) as $fid) $found[] = array($fid, (int) $p['ID']);
+		foreach ($posts as $p) foreach (self::form_ids_in((string) $p['post_content']) as $fid) $found[] = array($fid, (int) $p['ID'], (string) $p['post_modified_gmt']);
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tables from $wpdb, placeholders built above
-		$el = (array) $wpdb->get_results($wpdb->prepare("SELECT m.post_id, m.meta_value FROM `{$wpdb->postmeta}` m JOIN `{$wpdb->posts}` p ON p.ID = m.post_id WHERE m.meta_key = '_elementor_data' AND p.post_status = 'publish' AND p.post_type IN ({$in}) AND m.meta_value LIKE %s ORDER BY m.post_id LIMIT 500", array_merge($types, array('%emsfb_form%'))), ARRAY_A);
-		foreach ($el as $m) foreach (self::elementor_form_ids((string) $m['meta_value']) as $fid) $found[] = array($fid, (int) $m['post_id']);
+		$el = (array) $wpdb->get_results($wpdb->prepare("SELECT m.post_id, m.meta_value, p.post_modified_gmt FROM `{$wpdb->postmeta}` m JOIN `{$wpdb->posts}` p ON p.ID = m.post_id WHERE m.meta_key = '_elementor_data' AND p.post_status = 'publish' AND p.post_type IN ({$in}) AND m.meta_value LIKE %s ORDER BY p.post_modified_gmt DESC, m.post_id DESC LIMIT 500", array_merge($types, array('%emsfb_form%'))), ARRAY_A);
+		foreach ($el as $m) foreach (self::elementor_form_ids((string) $m['meta_value']) as $fid) $found[] = array($fid, (int) $m['post_id'], (string) $m['post_modified_gmt']);
+		// Both lists together, newest first (the modified time as text sorts as a date: Y-m-d H:i:s).
+		usort($found, function ($a, $b) { return strcmp($b[2], $a[2]) ?: $b[1] - $a[1]; });
 		foreach ($found as $x) {
 			list($fid, $pid) = $x;
 			if (isset($map[$fid]) && (count($map[$fid]) >= 20 || in_array($pid, array_column($map[$fid], 'id'), true))) continue;

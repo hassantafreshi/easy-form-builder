@@ -373,4 +373,57 @@ module.exports = function (S) {
       R.check('f21-g: the notice and the e-mail never hold the activation code or its secret part', !!n && all.indexOf(code.code) === -1 && all.indexOf(code.secret) === -1 && all.indexOf(encodeURIComponent(code.code)) === -1, { notice: !!n, mails: m.length });
     } finally { teardown(); }
   });
+  /* ------------------------------------------------------------------------------------------------ f21-off */
+  // P2 close-ux (decisions 22, 23): Settings › Save while the licence server cannot be reached. Before, the whole save
+  // was refused ("The activation code you entered is incorrect") and every edit was lost. Now the other settings are
+  // saved, the code and the plan stay as they were, and after the reload a warning says the licence could not be
+  // checked. tests/test-settings-licence-offline-http.php covers the cases on the server.
+  scenario('f21-off', 'Settings Save with the licence server down: saved, the code and the plan kept, a warning after the reload; fa_IR / ar 375, en 1280', async ({ adminPage }) => {
+    const run = async (loc, vp, tag) => {
+      fresh(loc === 'en' ? '' : loc);
+      ctl('set-option', 'emsfb_pro', '0'); // a lapsed licence, its code kept: the save re-checks the code it carries
+      c21('license', '30', 'mode=down');
+      const a = await adminPage(vp ? { viewport: vp } : {}, 'f21-off-' + tag);
+      await go(a, SETTINGS);
+      await a.waitForSelector('#save-stng-efb', { timeout: 20000 });
+      let j = null;
+      let done = null;
+      const got = new Promise((res) => { done = res; setTimeout(res, 30000); });
+      // The answer is read here (the page reloads right after it, so its body is gone for a response listener).
+      await a.route(/admin-ajax\.php/, async (route) => {
+        if (!/set_settings_Emsfb/.test(route.request().postData() || '')) return route.continue();
+        const resp = await route.fetch();
+        const body = await resp.text();
+        try { j = JSON.parse(body); } catch (e) { j = null; }
+        await route.fulfill({ response: resp, body });
+        done();
+      });
+      const nav = a.waitForURL(/save=lic|save=ok|state=setting/, { timeout: 30000 }).catch(() => null);
+      await a.click('#save-stng-efb');
+      await got;
+      await nav;
+      await a.waitForLoadState('load').catch(() => {});
+      await a.waitForFunction(() => Array.prototype.some.call(document.querySelectorAll('.alert, [role="alert"], #alert_efb, .efb-toast'), (x) => /licence server/.test(x.textContent || '') && x.offsetParent !== null), null, { timeout: 15000 }).catch(() => {});
+      const ui = await a.evaluate(() => {
+        const box = Array.prototype.find.call(document.querySelectorAll('.alert, [role="alert"], #alert_efb, .efb-toast'), (x) => /licence server/.test(x.textContent || ''));
+        return { url: location.search, shown: !!box && box.offsetParent !== null, text: box ? box.textContent.trim().slice(0, 240) : '', dir: getComputedStyle(document.body).direction, scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      const st = c21('state');
+      await a.screenshot({ path: SHOT('f21-off-settings-' + tag), fullPage: false });
+      await a.context().close();
+      return { j: j && (j.data || j), ui, pro: st.emsfb_pro };
+    };
+    try {
+      const en = await run('en', null, 'en-1280');
+      R.check('f21-off: the save succeeds with licence_unchecked (not "The activation code you entered is incorrect")', !!en.j && en.j.success === true && en.j.licence_unchecked === true, en.j);
+      R.check('f21-off: the plan stays as it was (Pro off, not granted on an outage), the code kept', en.pro === 0 && c21('state').emsfb_pro === 0, en.pro);
+      R.check('f21-off: after the reload the warning says the licence server could not be reached and the plan and code are kept', en.ui.shown && /could not reach the licence server/.test(en.ui.text), en.ui);
+      const ar = await run('ar', { width: 375, height: 812 }, 'ar-375');
+      R.check('f21-off: ar 375: saved with the warning, right to left, no sideways scroll', !!ar.j && ar.j.success === true && ar.ui.shown && ar.ui.dir === 'rtl' && ar.ui.scroll <= 0, ar.ui);
+      // A Persian site checks its code here, never on the licence server (by design: make_post_request_efb()), so an
+      // outage changes nothing there: an ordinary save, no warning.
+      const fa = await run('fa_IR', { width: 375, height: 812 }, 'fa_IR-375');
+      R.check('f21-off: fa_IR 375: the code is checked on the site (no server): an ordinary save, no warning, right to left, no sideways scroll', !!fa.j && fa.j.success === true && !fa.j.licence_unchecked && !fa.ui.shown && fa.ui.dir === 'rtl' && fa.ui.scroll <= 0, { j: fa.j, ui: fa.ui });
+    } finally { teardown(); }
+  });
 };

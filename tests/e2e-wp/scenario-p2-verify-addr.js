@@ -23,6 +23,10 @@
  *         last step ("Security check complete.") and the submit sends the pass in its place: stored, nothing asked
  *         twice. A refused token: no SMS, the copy drawn again. axe on the code block; fa_IR / ar 375, en 1280.
  *
+ *  f02wait Next / Send before the code is verified and while it is checked (P2 close-ux): the reason at the field in
+ *         a live region ("Please wait, we are checking your code…"), Next busy but clickable, then Next works; the later
+ *         phrases reach the page (window.efb_vrf_text); fa_IR / ar 375, en 1280.
+ *
  *  f17-loc  "Use my location" (F17 P2-1, AdnADR): the button only on a click and only in a secure context (hidden when
  *         isSecureContext is false); a mocked position (Playwright geolocation) → GET geo/reverse → the Nominatim
  *         stand-in: one request from the server with 4 decimals and the plugin's user agent, nothing from the browser
@@ -604,6 +608,79 @@ module.exports = function (S) {
   const f17Setup = () => { if (!['1', '3'].includes(String(ctl('state').emsfb_pro))) ctl('plan', 3); ctl('locale', ''); c17('mu'); c17('geo', 'clear'); c17('adr', '1', 'proxy'); };
 
   /* ================================================================== f17-loc */
+  /* ================================================================== f02wait */
+  // P2 close-ux (decision 22): Next / Send pressed before the code is verified, or while the code is being checked,
+  // always answers at the field in a live region ("Please verify … first" / "Please wait, we are checking your code…"),
+  // the button's look follows (aria-disabled + aria-busy while checking), and once verified Next works at once.
+  scenario('f02wait', 'F02: Next before verifying and while the code is checked: a polite message at the field (live region), the look in sync, then Next works; fa_IR / ar 375, en 1280', async ({ context }) => {
+    setupF02();
+    ctl('f12-setting', 'spam_min_time=0');
+    const made = [];
+    try {
+      const F = form('F02 wait for the code', [{ key: 'mob', type: 'mobile', name: 'Mobile', required: 1, otp_enabled: '1', step: 1 }, { key: 'name', type: 'text', name: 'Name', step: 2 }], '', 2);
+      made.push(F);
+      const run = async (loc, vp, tag) => {
+        ctl('f02-rows', String(F.form_id), 'reset');
+        ctl('f02-sms', 'clear');
+        ctl('locale', loc === 'en' ? '' : loc);
+        const g = await guest(context, pageOf(F.form_id), 'f02wait-' + tag, vp ? { viewport: vp } : {}, true);
+        let hold = null;
+        await g.route(/verify(\/|%2F)check/, async (route) => { await new Promise((res) => { hold = res; setTimeout(res, 8000); }); route.continue(); });
+        await g.waitForFunction((i) => !!(document.getElementById(i + '_') && document.getElementById(i + '_').closest('.iti')), F.ids.mob, { timeout: 20000 });
+        await typeNumber(g, F.ids.mob, '+989121234567');
+        await g.click(byId(F.ids.mob + '_vrf-send'));
+        await g.waitForFunction((v) => document.getElementById(v + '_vrf').getAttribute('data-state') === 'code_sent', F.ids.mob, { timeout: 15000 });
+        const read = () => g.evaluate((a) => {
+          const e = (s) => document.getElementById(a.v + s);
+          const n = document.querySelector('#body_efb_' + a.f + ' #next_efb');
+          const live = Array.prototype.filter.call(document.querySelectorAll('#body_efb_' + a.f + ' [aria-live], #body_efb_' + a.f + ' [role="alert"], #body_efb_' + a.f + ' [role="status"]'), (x) => x.offsetParent !== null && x.textContent.trim() !== '').map((x) => x.textContent.trim());
+          return { state: e('_vrf').getAttribute('data-state'), step: document.getElementById('body_efb_' + a.f).dataset.currentstep, live, ad: n.getAttribute('aria-disabled'), busy: n.getAttribute('aria-busy'), cls: n.className, focus: document.activeElement ? document.activeElement.id : '' };
+        }, { v: F.ids.mob, f: F.form_id });
+        // (1) Next before the code is typed.
+        await g.click(`#body_efb_${F.form_id} #next_efb`);
+        await sleep(500);
+        const r1 = await read();
+        // (2) the code typed, the check held: Next while checking.
+        const code = /(\d{6})/.exec((lastSms() || {}).msg || '') ? /(\d{6})/.exec(lastSms().msg)[1] : '';
+        await g.type(byId(F.ids.mob + '_vrf-code'), code);
+        await g.waitForFunction((v) => document.getElementById(v + '_vrf').getAttribute('data-state') === 'verifying', F.ids.mob, { timeout: 5000 }).catch(() => {});
+        const r2a = await read();
+        await g.click(`#body_efb_${F.form_id} #next_efb`, { force: true });
+        await sleep(500);
+        const r2 = await read();
+        if (tag !== 'en-1280') await g.screenshot({ path: SHOT('f02wait-checking-' + tag), fullPage: true });
+        else await g.screenshot({ path: SHOT('f02wait-checking-' + tag) });
+        const sc = await phone(g);
+        sc.texts = await g.evaluate(() => { const t = window.efb_vrf_text || {}; return ['vrfChecking', 'vrfCaptchaFirst', 'vrfCaptchaDone', 'vrfAccount'].filter((k) => typeof t[k] === 'string' && t[k] !== '').length; });
+        if (hold) hold();
+        await g.waitForFunction((v) => document.getElementById(v + '_vrf').getAttribute('data-state') === 'verified', F.ids.mob, { timeout: 15000 }).catch(() => {});
+        await sleep(400);
+        const r3 = await read();
+        await g.click(`#body_efb_${F.form_id} #next_efb`);
+        await g.waitForFunction((fid) => document.getElementById('body_efb_' + fid).dataset.currentstep === '2', F.form_id, { timeout: 8000 }).catch(() => {});
+        const r4 = await read();
+        await g.context().close();
+        return { r1, r2a, r2, r3, r4, sc };
+      };
+      const en = await run('en', null, 'en-1280');
+      console.log(JSON.stringify(en, null, 1));
+      R.check('f02wait: Next before the code: "Please verify … first" in a live region at the field, still step 1', en.r1.step === '1' && en.r1.live.some((t) => /verify/i.test(t)), en.r1);
+      R.check('f02wait: Next while the code is checked: "Please wait, we are checking your code…" in a live region, still step 1', en.r2.step === '1' && en.r2.live.some((t) => /checking your code/i.test(t)), en.r2);
+      R.check('f02wait: while checking, Next looks off and says so (aria-disabled, aria-busy)', en.r2a.ad === 'true' && en.r2a.busy === 'true', en.r2a);
+      R.check('f02wait: verified: the wait message gone, Next on (no aria-disabled / aria-busy)', en.r3.state === 'verified' && !en.r3.live.some((t) => /checking your code|verify .* first|before continuing/i.test(t)) && en.r3.ad !== 'true' && en.r3.busy !== 'true', en.r3);
+      R.check('f02wait: verified: Next goes to step 2 at once', en.r4.step === '2', en.r4);
+      R.check('f02wait: the later F02 phrases reach the page (window.efb_vrf_text: checking, CAPTCHA first / done, account), so a translated site does not fall back to English', en.sc.texts === 4, en.sc);
+      for (const loc of ['fa_IR', 'ar']) {
+        const x = await run(loc, { width: 375, height: 812 }, loc + '-375');
+        R.check(`f02wait: ${loc} 375: the messages at the field (live), right to left, no sideways scroll, then step 2`, x.r1.live.length > 0 && x.r2.live.length > 0 && x.r2.step === '1' && x.r4.step === '2' && x.sc.dir === 'rtl' && x.sc.scroll <= 0, x);
+      }
+    } finally {
+      ctl('locale', '');
+      del(...made);
+      teardownF02();
+    }
+  });
+
   scenario('f17-loc', 'F17 phase 2: "Use my location": click only, secure context only, reverse through the site (4 decimals, plugin UA), filled / partly / none / denied / timeout, 404, axe, fa_IR / ar 375, en 1280', async ({ context }) => {
     f17Setup();
     const made = [];

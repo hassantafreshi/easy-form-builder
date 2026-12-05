@@ -2,9 +2,9 @@
     "domain": "easy-form-builder",
     "about": "Every phrase looked up in the easy-form-builder text domain: the core plus add-ons that still use that domain. Maintained by tests/core-i18n/extract.php (agent efb-core-i18n); do not edit by hand.",
     "plugin_version": "4.3.2",
-    "updated": "2026-12-03",
+    "updated": "2026-12-04",
     "counts": {
-        "active": 5133,
+        "active": 5135,
         "obsolete": 541
     },
     "entries": [
@@ -45467,6 +45467,21 @@
             "obsolete_since": null
         },
         {
+            "msgid": "Please wait, we are checking your code…",
+            "context": null,
+            "plural": null,
+            "translators": "F02 visitor: shown at the code field when Next or Send is pressed while the typed code is still being checked",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
             "msgid": "Please wait, you will be redirected shortly.",
             "context": null,
             "plural": null,
@@ -77925,6 +77940,21 @@
                 "core"
             ],
             "first_seen": "4.3.1",
+            "status": "active",
+            "obsolete_since": null
+        },
+        {
+            "msgid": "Your settings were saved, but we could not reach the licence server to check your activation code. Your current plan and code are kept. Please try again later.",
+            "context": null,
+            "plural": null,
+            "translators": "Settings › Save, a warning: the other settings were saved but the licence server could not be reached to check the activation code",
+            "files": [
+                "includes/functions.php"
+            ],
+            "scope": [
+                "core"
+            ],
+            "first_seen": "4.3.2",
             "status": "active",
             "obsolete_since": null
         },

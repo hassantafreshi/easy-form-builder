@@ -384,6 +384,11 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 
 = Unreleased =
 
+* Fixed: Pressing Next or Send while a verification code is being checked now says "Please wait, we are checking your code…" at the field instead of doing nothing.
+* Fixed: A value already used (a unique field) on a multi-step form now takes the visitor back to that field with the message under it, keeping everything they typed, instead of an error page.
+* Fixed: Saving Settings while the licence server cannot be reached now saves your other settings, keeps your activation code and plan, and tells you the licence could not be checked.
+* Fixed: A settings row that says Pro but holds no activation code no longer turns every Pro and Free Plus field into "unavailable" for visitors; the site uses Free Plus until a code is entered.
+* Fixed: The later verification-code messages (security check first, verified with your account) now reach translated sites.
 * Fixed: After an update, the Stripe, PayPal and ZarinPal secret keys kept in the plugin's settings are encrypted too once their older payment forms have been moved (they stayed in plain text when the move finished after the keys were encrypted).
 * Fixed: The Stripe, PayPal and ZarinPal secret keys kept in the plugin's settings are encrypted only after the payment add-on has moved them to its own settings, so an older payment form never ends up with an unusable key.
 * Fixed: Copying fields in bulk or adding them from My fields gives each copy of a name or address its own group, and calculations and logic rules point to the copies.

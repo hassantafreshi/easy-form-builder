@@ -164,7 +164,7 @@
 
   const ctrls = {}; // "fid|vid" → control
   const T = (k, fb) => {
-    const sources = [root.efb_var && root.efb_var.text, root.ajax_object_efm && root.ajax_object_efm.text];
+    const sources = [root.efb_var && root.efb_var.text, root.ajax_object_efm && root.ajax_object_efm.text, root.efb_vrf_text]; // efb_vrf_text: Verification::page_texts()
     for (const s of sources) { if (s && typeof s[k] === 'string' && s[k] !== '') return s[k]; }
     return fb;
   };
@@ -535,6 +535,7 @@
     setState(c, reduce(c.state, 'check'));
     c.code.disabled = true;
     if (c.checkBtn) c.checkBtn.disabled = true;
+    navWait(c.fid, true);
     try {
       const j = await post(c, 'verify/check', { challenge_id: c.challenge, code: code });
       // A value changed while the request ran keeps nothing.
@@ -584,8 +585,26 @@
     } finally {
       c.code.disabled = false;
       if (c.checkBtn) c.checkBtn.disabled = false;
+      if (c.statusSaved && c.state !== 'verified' && c.status) { c.status.textContent = ''; c.statusSaved.forEach((n) => c.status.appendChild(n)); }
+      c.statusSaved = null;
+      navWait(c.fid, false);
       refreshSend(c);
     }
+  }
+
+  /**
+   * P2 close-ux (decision 22): while a code is being checked, the form's Next / Send look busy (aria-busy, and
+   * aria-disabled through core-efb.js's F16-E sync, which reads efb-vrf-wait) but stay clickable, so a press gets
+   * the "please wait" sentence at the field instead of nothing (a Bootstrap .disabled button takes no click at all).
+   */
+  function navWait(fid, on) {
+    const body = document.getElementById('body_efb_' + fid);
+    if (!body) return;
+    const still = on || forForm(fid).some((x) => x.state === 'verifying');
+    body.querySelectorAll('#next_efb, #btn_send_efb').forEach((b) => {
+      b.classList.toggle('efb-vrf-wait', still);
+      if (still) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+    });
   }
 
   function onValueChange(c) {
@@ -747,6 +766,7 @@
         continue;
       }
       const v = currentValue(c);
+      if (c.state === 'verifying') { pleaseWait(c); return false; }
       if ((!c.token && !c.exempt) || !v || v !== c.verifiedValue) { needVerify(c); return false; }
     }
     return true;
@@ -755,6 +775,18 @@
     setMixed(c.err, T('vrfRequired', 'Please verify %s before continuing.'), [{ text: fieldName(c), dir: 'auto' }]);
     c.err.hidden = false;
     focusField(c, c.state === 'code_sent' && c.code ? c.code : (c.send && !c.send.disabled ? c.send : c.input));
+  }
+  /** Next / Send while the code is checked: the reason in the block's polite live region; the focus stays put. */
+  function pleaseWait(c) {
+    showError(c, '');
+    if (!c.status) return;
+    if (!c.statusSaved) c.statusSaved = Array.prototype.slice.call(c.status.childNodes);
+    c.status.textContent = '';
+    const w = document.createElement('span');
+    w.className = 'efb efb-vrf-wait-msg';
+    w.textContent = T('vrfChecking', 'Please wait, we are checking your code…');
+    c.status.appendChild(w);
+    try { c.wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignore */ }
   }
   function focusField(c, el) {
     try { (el || c.input).scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignore */ }
