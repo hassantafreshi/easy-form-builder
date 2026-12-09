@@ -56,19 +56,22 @@ try {
 	// payment readiness is on Payments, not a notice. The stand-in here is a must-use plugin's closure in the Emsfb
 	// namespace: not a file of the plugin's folder, so the center leaves it where it is (only the plugin's and its
 	// add-ons' own callbacks are taken in; owner 2026-11-25: no separate plugin shows in it).
+	// Not the screen's to hide: another plugin's notice, and WordPress' own "WordPress x.y is available" nag (core's
+	// update-nag, printed whenever a core update is waiting; the plugin's noti_check() removes it in the browser).
+	$theirs = function ($n) { return !in_array($n, array('other-plugin-probe', 'update-nag'), true); };
 	$pbody = $get('page=Emsfb')['body'];
 	$panel = $notices($pbody);
 	t('the plugin\'s panel: the notice center, the stand-in add-on\'s notice (printed where it was, not taken in) and the other plugin\'s notice', array(strpos($pbody, 'id="efbNoticeCenter"') !== false, in_array('efb-addon-probe', $panel['outside'], true), (bool) preg_match('/data-efb-nm="[^"]*" class="notice notice-info efb-notice efb-addon-probe/', $pbody), in_array('other-plugin-probe', $panel['outside'], true)), array(true, true, false, true));
 
 	$r = $get('page=Emsfb_captcha&provider=turnstile&efb_msg=saved');
 	$sc = $notices($r['body']);
-	t('the add-on\'s screen (200): no site-wide notice of Easy Form Builder or of another of its add-ons above the form', array($r['status'], array_values(array_filter($sc['outside'], function ($n) { return $n !== 'other-plugin-probe'; }))), array(200, array()));
+	t('the add-on\'s screen (200): no site-wide notice of Easy Form Builder or of another of its add-ons above the form', array($r['status'], array_values(array_filter($sc['outside'], $theirs))), array(200, array()));
 	t('… its own notice is there ("Settings saved.", in its box)', array(count($sc['inside']), strpos($r['body'], 'Settings saved.') !== false), array(1, true));
 	t('… another plugin\'s notice stays (as on every admin screen)', in_array('other-plugin-probe', $sc['outside'], true), true);
 
 	$r = $get('page=Emsfb_captcha&provider=hcaptcha');
 	$nf = $notices($r['body']);
-	t('the screen of an add-on that is not on (404): only its own "not installed or not active"', array($r['status'], array_values(array_filter($nf['outside'], function ($n) { return $n !== 'other-plugin-probe'; })), count($nf['inside'])), array(404, array(), 1));
+	t('the screen of an add-on that is not on (404): only its own "not installed or not active"', array($r['status'], array_values(array_filter($nf['outside'], $theirs)), count($nf['inside'])), array(404, array(), 1));
 
 	// The Address & Postal add-on's "Address search" screen (another add-on's settings screen, its own folder).
 	$c17 = function (...$a) use ($H) {
@@ -78,7 +81,7 @@ try {
 	$c17('adr', '1');
 	$r = $get('page=Emsfb_adr_lookup');
 	$ad = $notices($r['body']);
-	t('the "Address search" screen of the Address & Postal add-on (200, its form): no site-wide notice of Easy Form Builder or of another of its add-ons', array($r['status'], strpos($r['body'], 'id="efbAdrForm"') !== false, array_values(array_filter($ad['outside'], function ($n) { return $n !== 'other-plugin-probe'; }))), array(200, true, array()));
+	t('the "Address search" screen of the Address & Postal add-on (200, its form): no site-wide notice of Easy Form Builder or of another of its add-ons', array($r['status'], strpos($r['body'], 'id="efbAdrForm"') !== false, array_values(array_filter($ad['outside'], $theirs))), array(200, true, array()));
 	t('… another plugin\'s notice stays there too', in_array('other-plugin-probe', $ad['outside'], true), true);
 	t('core\'s helper is one function the CAPTCHA screen and the add-on both call', array(strpos(file_get_contents($H->root . '/includes/captcha/class-Emsfb-captcha-screen.php'), 'efb_addon_screen_own_notices(') !== false, function_exists('efb_addon_screen_own_notices') || strpos(file_get_contents($H->root . '/includes/addon-contracts-functions-efb.php'), "function efb_addon_screen_own_notices(") !== false), array(true, true));
 
