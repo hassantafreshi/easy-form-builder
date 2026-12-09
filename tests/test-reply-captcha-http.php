@@ -50,13 +50,16 @@ t('no token: the CAPTCHA message, nothing stored', array(empty($a['success']), $
 $a = $reply($S1, $E1, EfbF12bHttp::tok(array('success' => false, 'error-codes' => array('invalid-input-response'))));
 t('a refused token: efb_captcha_failed, nothing stored', array($a['code'] ?? '', $count($E1)), array('efb_captcha_failed', $n0));
 $used = $ok();
-$a = $reply($S1, $E1, $used);
+$a = $a1 = $reply($S1, $E1, $used);
 $p1 = $H->ctlb('rpcp');
 t('a solved token: stored; the answer says until when the pass lasts (30 minutes)', array(!empty($a['success']), $count($E1), abs(((int) ($a['reply_pass_until'] ?? 0)) - (time() + 1800)) < 30, count($p1) === 1 && $p1[0] > 1750), array(true, $n0 + 1, true, true));
 sleep(2);
+$until1 = (int) ($a1['reply_pass_until'] ?? 0);
 $a = $reply($S1, $E1, '');
 $p2 = $H->ctlb('rpcp');
-t('the same session again: no new check, stored; the pass renewed (sliding: 30 minutes from this reply)', array(!empty($a['success']), $count($E1), $p2[0] >= $p1[0]), array(true, $n0 + 2, true));
+// Renewed = the new end is later than the first one (both from the server's answers). The seconds left that rpcp
+// reads depend on how long WP-CLI takes to start, so they only prove the pass is still about 30 minutes long.
+t('the same session again: no new check, stored; the pass renewed (sliding: 30 minutes from this reply)', array(!empty($a['success']), $count($E1), (int) ($a['reply_pass_until'] ?? 0) > $until1 && count($p2) === 1 && $p2[0] > 1750), array(true, $n0 + 2, true));
 $S2 = $session();
 $a = $reply($S2, $E1, '');
 t('another session (another tab or browser): asked again', $a['code'] ?? '', 'efb_captcha_missing');

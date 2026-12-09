@@ -81,18 +81,21 @@ foreach ($preps as $pp) {
 	$hs[] = array($ch, $F);
 }
 do { curl_multi_exec($mh, $run); curl_multi_select($mh, 1.0); } while ($run > 0);
-$ok = 0; $full = 0;
+$ok = 0; $full = 0; $odd = array();
 foreach ($hs as $h) {
-	$j = json_decode(curl_multi_getcontent($h[0]), true);
+	$raw_body = (string) curl_multi_getcontent($h[0]);
+	$j = json_decode($raw_body, true);
 	$a = is_array($j) && isset($j['data']) ? $j['data'] : $j;
 	if (!empty($a['success'])) $ok++;
 	elseif (($a['code'] ?? '') === 'efb_choice_full' && ($a['field_id'] ?? '') === $h[1]['ids']['seat'] && ($a['option_id'] ?? '') === $h[1]['ids']['a'] && strpos((string) $a['m'], 'Concert hall') !== false) $full++;
+	else $odd[] = curl_getinfo($h[0], CURLINFO_HTTP_CODE) . ' ' . substr($raw_body, 0, 300);
 	curl_multi_remove_handle($mh, $h[0]);
 }
 curl_multi_close($mh);
 $entries = count((array) $H->ctl('entries', (string) $A['form_id'])) + count((array) $H->ctl('entries', (string) $B['form_id']));
 t('20 at once from two forms on the last place of the pool: exactly 1 entry', array($ok, $entries), array(1, 1));
 t('the other 19 are told the choice is full (field and choice of their own form named)', $full, 19);
+if ($odd && $ok + $full < 20) echo '       other answers: ' . implode(' | ', $odd) . "\n"; // diagnostics only
 t('the pool row says 1', $pool_used($pid), '1');
 $la = $H->ctl('f05-stock', (string) $A['form_id'])['left']; $lb = $H->ctl('f05-stock', (string) $B['form_id'])['left'];
 t('both forms show 0 left for the linked choice; the other choice has no limit', array($la, $lb), array(array($A['ids']['a'] => 0), array($B['ids']['a'] => 0)));
@@ -115,6 +118,7 @@ $ledger = function ($mid) use ($wp) { return $wp('eval', 'global $wpdb; $t = $wp
 $bmid = isset($bm[0]['msg_id']) ? (int) $bm[0]['msg_id'] : 0;
 t('3b the pool ledger names the place the entry took', $ledger($bmid), '1');
 $x = $admin->http('POST', '/wp-admin/admin-ajax.php', $form_body(array('action' => 'remove_id_Emsfb', 'nonce' => $nonce, 'id' => $B['form_id'])), array('Content-Type' => 'application/x-www-form-urlencoded'), false);
+if (strpos($x['body'], '"success":true') === false) echo '       remove_id_Emsfb answered ' . ($x['status'] ?? '?') . ': ' . substr((string) $x['body'], 0, 300) . "\n"; // diagnostics only
 t('3b S17: the admin deletes form B; its entry\'s pool place goes back', array(strpos($x['body'], '"success":true') !== false, count((array) $H->ctl('entries', (string) $B['form_id'])), $pool_used($pid)), array(true, 0, '0'));
 t('3b the ledger row of the deleted entry is gone', $ledger($bmid), '0');
 

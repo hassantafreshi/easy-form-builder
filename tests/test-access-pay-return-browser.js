@@ -50,8 +50,9 @@ const at = (q) => S.url + (S.url.includes('?') ? '&' : '?') + q;
   const before = st.length;
   await p.fill('.efb-acc-card input[type=password]', 'open-s28');
   await p.click('.efb-acc-form button[type=submit]');
-  await p.waitForTimeout(3500);
-  const c = await p.evaluate(() => !!document.querySelector('[id^=body_efb_]'));
+  // Wait for the result, not a fixed time: under load the unlock, the reload and the status request take longer.
+  const c = await p.waitForSelector('[id^=body_efb_]', { timeout: 20000 }).then(() => true, () => false);
+  for (let i = 0; i < 40 && !st.slice(before).some((u) => /AbCdEfGhIjKlMnOpQrStUv/.test(u)); i++) await p.waitForTimeout(250);
   t('2 after the unlock the form is shown', c, true);
   t('2 the return is asked about again (payments/status with its uid and signature)', st.slice(before).some((u) => /AbCdEfGhIjKlMnOpQrStUv/.test(u)), true);
   t('3 no script error', errs, []);
