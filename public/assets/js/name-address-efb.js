@@ -171,7 +171,8 @@
    * form is never stuck. Called by pro_els-efb.js. Returns true when it handled the select.
    */
   function cityFailed(select) {
-    if (!select || !select.dataset || select.dataset.cascade !== '1' || typeof document === 'undefined') return false;
+    // Any address group's city: a cascading one, or the International format's (its list follows the chosen country).
+    if (!select || !select.dataset || (select.dataset.cascade !== '1' && select.dataset.addrPart !== 'city') || typeof document === 'undefined') return false;
     var vid = select.dataset.vid, form_id = select.dataset.formid;
     select.classList.remove('is-loading');
     select.removeAttribute('aria-busy');
@@ -197,6 +198,18 @@
     select.parentNode.insertBefore(box, select.nextSibling);
     box.addEventListener('change', function () { if (typeof W.handle_change_event_efb_v4 === 'function') W.handle_change_event_efb_v4(box, form_id); });
     var lab = document.getElementById(vid + '_labG'); if (lab) lab.setAttribute('for', box.id);
+    return true;
+  }
+  /** A later province's city list loaded into a select that cityFailed() had hidden: the list comes back, the box goes. */
+  function cityRestored(select) {
+    if (!select || !select.dataset || select.dataset.naManual !== '1' || typeof document === 'undefined') return false;
+    var box = document.getElementById(select.dataset.vid + '_');
+    if (box && box.tagName === 'INPUT' && box.dataset.addrPart === 'city') box.parentNode.removeChild(box);
+    delete select.dataset.naManual;
+    select.disabled = false;
+    select.classList.remove('d-none');
+    select.removeAttribute('aria-hidden');
+    var lab = document.getElementById(select.dataset.vid + '_labG'); if (lab) lab.setAttribute('for', select.id);
     return true;
   }
   /**
@@ -366,7 +379,7 @@
     version: 1,
     latinDigits: latin, normalize: normalize, checkValue: checkValue, nameOk: nameOk,
     sep: sep, nameText: nameText, addressText: addressText, groups: groups, groupText: groupText,
-    check: check, notRequired: notRequired, cityFailed: cityFailed, listFailed: listFailed, fixedStates: fixedStates, cityLoading: cityLoading, parts: parts, fill: fill, addToRequest: addToRequest,
+    check: check, notRequired: notRequired, cityFailed: cityFailed, cityRestored: cityRestored, listFailed: listFailed, fixedStates: fixedStates, cityLoading: cityLoading, parts: parts, fill: fill, addToRequest: addToRequest,
   };
   W.EFBNameAddr = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

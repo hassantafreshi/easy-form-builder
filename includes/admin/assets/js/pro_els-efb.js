@@ -1038,6 +1038,8 @@ async function callFetchCitiesEfb(idField,iso2_country,iso2_statePove, indx_stat
     state_el.classList.remove('is-loading');
     state_el.removeAttribute('aria-busy');
   state_el.disabled = false;
+    // F17: an earlier province's list could not load and a text box took the city's place: the list is back.
+    if (window.EFBNameAddr && window.EFBNameAddr.cityRestored) window.EFBNameAddr.cityRestored(state_el);
   }else{
     setTimeout(() => {
       state_el = document.getElementById(idField);
