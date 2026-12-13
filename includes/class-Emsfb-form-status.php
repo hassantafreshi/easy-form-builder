@@ -132,6 +132,40 @@ class Form_Status {
 		return true;
 	}
 
+	/**
+	 * QA round 3 (C-1): an older stored form can hold rows without a usable "type" (an empty row [], {"name":…} with
+	 * no type). Such a form is still drawn (readable() skips them), but the strict save check refused every Save of
+	 * it. A Save now drops those rows (they can never be drawn) and keeps the rest; row 0 (the form's settings) is
+	 * never dropped, so a structure whose row 0 is unusable is still refused by rows_ok().
+	 *
+	 * @param mixed $rows The decoded structure.
+	 * @return array array($rows, $dropped): $rows unchanged when it is not a list (rows_ok() refuses it), else the
+	 *               list without the unusable rows after row 0 (re-indexed); $dropped = how many were removed.
+	 */
+	public static function drop_broken_rows($rows) {
+		if (!is_array($rows) || $rows === array() || array_keys($rows) !== range(0, count($rows) - 1)) return array($rows, 0);
+		$out = array(); $dropped = 0;
+		foreach ($rows as $i => $r) {
+			if ($i === 0 || self::rows_ok(array($r))) { $out[] = $r; continue; }
+			$dropped++;
+		}
+		return array($out, $dropped);
+	}
+
+	/** C-1: the owner's sentence after a Save dropped $n rows; $kept: the form as it was is in Versions. */
+	public static function rows_removed_text($n, $kept) {
+		$n = max(1, (int) $n);
+		$num = function_exists('number_format_i18n') ? number_format_i18n($n) : (string) $n;
+		/* translators: %s: how many rows were removed. Shown after the builder's Save of an older form that held rows without a field type (they can never be shown to visitors) */
+		$t = function_exists('_n') ? _n('%s empty or broken row was removed from this form; visitors never saw it.', '%s empty or broken rows were removed from this form; visitors never saw them.', $n, 'easy-form-builder') : ($n === 1 ? '%s empty or broken row was removed from this form; visitors never saw it.' : '%s empty or broken rows were removed from this form; visitors never saw them.');
+		$t = sprintf($t, $num);
+		if ($kept) {
+			/* translators: follows the sentence about removed rows; "Versions" is the builder's button of the form's earlier versions */
+			$t .= ' ' . (function_exists('__') ? __('The previous version is kept in Versions.', 'easy-form-builder') : 'The previous version is kept in Versions.');
+		}
+		return $t;
+	}
+
 	/** g1-C: whether a stored form_structer (the escaped text in the table) can be drawn. */
 	public static function readable($raw) {
 		if (!is_string($raw) || $raw === '') return false;

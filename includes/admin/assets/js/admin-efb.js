@@ -1035,6 +1035,12 @@ function efb_apply_save_warnings_efb(warnings) {
       valj_efb.forEach((row) => { if (row && Object.prototype.hasOwnProperty.call(row, 'smsnoti')) row.smsnoti = 0; });
     } else if (w.code === 'telegram_disabled_addon_missing' && Array.isArray(valj_efb) && valj_efb[0]) {
       valj_efb[0].telegramnoti = 0;
+    } else if (w.code === 'form_rows_removed' && Array.isArray(valj_efb)) {
+      // C-1: the server dropped the rows without a type (never drawn); the open form drops them too, so the next Save is a plain one.
+      for (let i = valj_efb.length - 1; i > 0; i--) {
+        const r = valj_efb[i];
+        if (!r || typeof r !== 'object' || Array.isArray(r) || typeof r.type !== 'string' || r.type.trim() === '') valj_efb.splice(i, 1);
+      }
     }
     // PAY00: a payment check of level "info" (Test mode, a mapped field not marked Required) stays in the
     // field's panel; "error" (the form can never take the payment) is shown red. The form is saved either way.

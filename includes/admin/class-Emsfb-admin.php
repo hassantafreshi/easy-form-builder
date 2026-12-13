@@ -401,11 +401,15 @@ class Admin {
         $efbFunction = get_efbFunction();
         $lang = isset($ctx['lang']) && is_array($ctx['lang']) ? $ctx['lang'] : $efbFunction->text_efb(["sms_noti","msg_adons","error403","invalidRequire","nAllowedUseHtml","updated","upDMsg" ,"newMessageReceived","trackNo","url","newResponse","WeRecivedUrM","somethingWentWrongPleaseRefresh","smsOffAddonMissing","telegramOffAddonMissing","authFieldsMissing","login","register","smsAdminPhoneInvalid","smsFieldWithoutForm"]);
         $id = (int) $id;
+        // QA round 3 (C-1): rows without a usable "type" (an older form's empty or broken rows) can never be drawn; they
+        // are dropped here instead of refusing every Save of that form. The owner is told below (form_rows_removed).
+        $rows_dropped_efb = 0;
+        if (class_exists('\\Emsfb\\Form_Status')) list($valp, $rows_dropped_efb) = \Emsfb\Form_Status::drop_broken_rows($valp);
         // QA g1-6: never overwrite a stored form with a structure that cannot be read (a tampered request decoded to null
         // was stored as "null", and the form's page died with count(): null).
         if (!(class_exists('\\Emsfb\\Form_Status') ? \Emsfb\Form_Status::rows_ok($valp) : (is_array($valp) && isset($valp[0]) && is_array($valp[0])))) { // g1-C (round 2): [[]], [{}] and rows without a type too
-            /* translators: the builder's message when a form sent to the server cannot be read; nothing was saved */
-            return array('success' => false, 'r' => 'not_saved', 'code' => 'form_structure_invalid', 'm' => esc_html__('This form could not be saved: the server could not read its fields. Nothing was changed. Refresh the page and try again.', 'easy-form-builder'));
+            /* translators: the builder's message when a form sent to the server cannot be read; nothing was saved. "Versions" is the builder's button of the form's earlier versions */
+            return array('success' => false, 'r' => 'not_saved', 'code' => 'form_structure_invalid', 'm' => esc_html__('This form could not be saved: the server could not read its fields. Nothing was changed. You can bring back an earlier version with Versions.', 'easy-form-builder'));
         }
 		$sms_msg_new_noti="";
 		$sms_msg_responsed_noti="";
@@ -550,6 +554,14 @@ class Admin {
             $this->db = $wpdb;
         }
         $table_name = $this->db->prefix . "emsfb_form";
+        // C-1: the form as it was before rows were dropped is kept in Versions first (decision 23), and the owner is told.
+        if ($rows_dropped_efb > 0) {
+            $pre_raw_efb = $this->db->get_var($this->db->prepare("SELECT form_structer FROM `{$table_name}` WHERE form_id = %d", $id));
+            $pre_rows_efb = is_string($pre_raw_efb) ? json_decode(\emsfb_json_normalize_efb($pre_raw_efb), true) : null;
+            /* translators: the note of the version kept before a Save removed a form's empty or broken rows (Versions list) */
+            $kept_efb = class_exists('\\Emsfb\\Revisions') && \Emsfb\Revisions::keep_state($id, $pre_rows_efb, __('Before the empty or broken rows were removed', 'easy-form-builder'));
+            $save_warnings_efb[] = array('code' => 'form_rows_removed', 'count' => $rows_dropped_efb, 'versions' => $kept_efb, 'm' => \Emsfb\Form_Status::rows_removed_text($rows_dropped_efb, $kept_efb));
+        }
         // AI-2 form.update: written only when the stored form is still the one the change was made on (optimistic concurrency).
         $where_efb = ['form_id' => $id];
         if (isset($ctx['expected_raw']) && is_string($ctx['expected_raw'])) $where_efb['form_structer'] = $ctx['expected_raw'];

@@ -494,9 +494,12 @@ class Create {
 		$valp = json_decode($valp,true);
 		// QA g1-6: a structure that cannot be read (a tampered request) was stored as "null" with "successfully built", and
 		// the form's page then died. Refused with a clear message; nothing is written.
+		// QA round 3 (C-1): rows without a usable "type" (a copy of an older form) are dropped, not a reason to refuse.
+		$rows_dropped_efb = 0;
+		if (class_exists('\\Emsfb\\Form_Status')) list($valp, $rows_dropped_efb) = \Emsfb\Form_Status::drop_broken_rows($valp);
 		if (!(class_exists('\\Emsfb\\Form_Status') ? \Emsfb\Form_Status::rows_ok($valp) : (is_array($valp) && isset($valp[0]) && is_array($valp[0])))) { // g1-C (round 2): [[]], [{}] and rows without a type too
-			/* translators: the builder's message when a form sent to the server cannot be read; nothing was saved */
-			wp_send_json_success(array('success' => false, 'm' => esc_html__('This form could not be saved: the server could not read its fields. Nothing was changed. Refresh the page and try again.', 'easy-form-builder'), 'code' => 'form_structure_invalid'), 200);
+			/* translators: the builder's message when a new form sent to the server cannot be read; nothing was saved */
+			wp_send_json_success(array('success' => false, 'm' => esc_html__('This form could not be saved: the server could not read its fields. Nothing was saved.', 'easy-form-builder'), 'code' => 'form_structure_invalid'), 200);
 		}
 		// F03: a pattern the sanitizer would silently empty is refused with its path (API clients, AutoPilot).
 		if (is_array($valp) && class_exists('\Emsfb\Field_Rules')) {
@@ -513,6 +516,7 @@ class Create {
 		}
 		// A5: a notification whose add-on is not active is stored switched off, with a warning.
 		$save_warnings_efb = array();
+		if ($rows_dropped_efb > 0) $save_warnings_efb[] = array('code' => 'form_rows_removed', 'count' => $rows_dropped_efb, 'versions' => false, 'm' => \Emsfb\Form_Status::rows_removed_text($rows_dropped_efb, false)); // C-1
 		// F11: the same server rules as an update (no previous CSS on a new form).
 		if (is_array($valp) && class_exists('\Emsfb\Form_Gate')) {
 			$valp = \Emsfb\Form_Gate::normalize_form_settings($valp, null);

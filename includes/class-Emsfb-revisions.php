@@ -170,6 +170,24 @@ class Revisions {
 		return $id;
 	}
 
+	/**
+	 * QA round 3 (C-1): a Save is about to change the stored form by itself (rows without a type removed). The stored
+	 * state is kept as a version first, unless the newest version already holds exactly it (decision 23).
+	 *
+	 * @return bool Whether a version holding $rows exists now (false: versions off, no table, nothing to keep).
+	 */
+	public static function keep_state($form_id, $rows, $note = '') {
+		$form_id = (int) $form_id;
+		if ($form_id < 1 || !is_array($rows) || !$rows || !self::ready() || self::keep() < 1) return false;
+		global $wpdb;
+		$json = self::encode($rows);
+		if (!is_string($json) || $json === '') return false;
+		$last = $wpdb->get_var($wpdb->prepare('SELECT struct_hash FROM %i WHERE form_id = %d ORDER BY rev_id DESC LIMIT 1', self::table(), $form_id));
+		if ($last === md5($json)) return true;
+		$name = isset($rows[0]['formName']) && is_scalar($rows[0]['formName']) ? (string) $rows[0]['formName'] : '';
+		return self::insert($form_id, $rows, $json, array('source' => 'builder', 'user_id' => 0, 'name' => $name, 'note' => (string) $note)) > 0;
+	}
+
 	private static function insert($form_id, array $rows, $json, array $args) {
 		global $wpdb;
 		list($fields, $steps) = self::counts($rows);
