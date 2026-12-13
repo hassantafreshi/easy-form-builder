@@ -25,6 +25,8 @@ const { CFG, ctl, wp, launch, sleep } = require('./lib.js');
 const SHOTS = process.env.EFB_G3_SHOTS || path.join(CFG.out, 'g3');
 fs.mkdirSync(SHOTS, { recursive: true });
 const A = (...a) => { const out = wp('eval-file', path.join(__dirname, 'ctl-acl.php'), ...a).trim().split('\n'); return JSON.parse(out[out.length - 1]); };
+/** A CSS selector for an element id: field ids are random and may start with a digit ('#0gorw2kyi_' is not a valid selector). */
+const byId = (id) => '[id="' + String(id).replace(/["\\]/g, '\\$&') + '"]';
 let pass = 0, fail = 0;
 const check = (label, ok, detail) => { if (ok) { pass++; console.log('[PASS] ' + label); } else { fail++; console.log('[FAIL] ' + label + (detail !== undefined ? ' ' + JSON.stringify(detail).slice(0, 500) : '')); } };
 
@@ -142,16 +144,16 @@ async function hint(p, url) {
   /* a guest */
   await g.goto(U.E, { waitUntil: 'load' }); await sleep(3000);
   const ids = E.ids;
-  await g.fill('#' + ids.Name + '_', 'Sara Example');
-  await g.fill('#' + ids.Email + '_', 'sara@example.test');
-  await g.locator('#' + ids.Email + '_').blur(); await sleep(500);
+  await g.fill(byId(ids.Name + '_'), 'Sara Example');
+  await g.fill(byId(ids.Email + '_'), 'sara@example.test');
+  await g.locator(byId(ids.Email + '_')).blur(); await sleep(500);
   await g.click('.efb-vrf-send'); await sleep(2500);
   const atField = await g.evaluate((v) => { const e = document.getElementById(v + '_vrf-error'); return e && !e.hidden ? e.innerText.trim() : ''; }, ids.Email);
-  check('free: a guest who asks for a code reads the kind reason at the field', /not available right now/.test(atField), atField);
+  check('free: a guest who asks for a code reads the kind reason at the field', /cannot be sent right now/.test(atField), atField); // round 2: vrfFormBlocked (owner decision)
   await g.click('#btn_send_efb'); await sleep(2000);
   const afterSend = await g.evaluate((a) => ({ err: (document.getElementById(a.e + '_vrf-error') || {}).innerText || '', name: (document.getElementById(a.n + '_') || {}).value, email: (document.getElementById(a.e + '_') || {}).value, page: document.body.innerText }), { e: ids.Email, n: ids.Name });
   await g.screenshot({ path: path.join(SHOTS, 'g3-free-en-1280-visitor-email.png'), fullPage: true });
-  check('free: at Send the guest reads the same reason, not "Please verify …"', /not available right now/.test(afterSend.err) && afterSend.page.indexOf('Please verify') === -1, afterSend.err);
+  check('free: at Send the guest reads the same reason, not "Please verify …"', /cannot be sent right now/.test(afterSend.err) && afterSend.page.indexOf('Please verify') === -1, afterSend.err);
   check('free: what the guest typed is kept', afterSend.name === 'Sara Example' && afterSend.email === 'sara@example.test', afterSend);
   check('free: nothing was stored (fail closed)', (ctl('entries', String(E.form_id)) || []).length === 0);
   /* dismiss */
@@ -188,7 +190,7 @@ async function hint(p, url) {
   check('fa_IR 375: the admin hint shows on the public page', fh !== '', fh);
   const gfa = await (await b.newContext({ viewport: { width: 375, height: 812 } })).newPage();
   await gfa.goto(U.E, { waitUntil: 'load' }); await sleep(3000);
-  await gfa.fill('#' + ids.Email + '_', 'sara@example.test'); await gfa.locator('#' + ids.Email + '_').blur(); await sleep(400);
+  await gfa.fill(byId(ids.Email + '_'), 'sara@example.test'); await gfa.locator(byId(ids.Email + '_')).blur(); await sleep(400);
   await gfa.click('.efb-vrf-send'); await sleep(2500);
   await gfa.click('#btn_send_efb'); await sleep(1500);
   const faErr = await gfa.evaluate((v) => (document.getElementById(v + '_vrf-error') || {}).innerText || '', ids.Email);
