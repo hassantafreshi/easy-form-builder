@@ -477,11 +477,14 @@ class Setting_Secrets {
 		// "Prepare to go back" the cause is empty. A verdict of the licence server (expired, not_found, outage) still wins.
 		if (!class_exists('\\Emsfb\\Renewal_Reminder')) return false;
 		$cause = \Emsfb\Renewal_Reminder::lapse_cause();
-		if ($cause !== 'domain' && $cause !== '') return false;
+		if (!in_array($cause, array('domain', 'code', ''), true)) return false;
 		$code = (string) get_option('emsfb_pro_activeCode', '');
-		if (strlen($code) < 5 || !function_exists('get_efbFunction')) return false;
-		$f = get_efbFunction();
-		if (!is_object($f) || !method_exists($f, 'code_valid_here_efb') || !$f->code_valid_here_efb($code)) return false;
+		$f = strlen($code) < 5 || !function_exists('get_efbFunction') ? null : get_efbFunction();
+		if (!is_object($f) || !method_exists($f, 'code_valid_here_efb') || !$f->code_valid_here_efb($code)) {
+			// Refused: the card asks for the code.
+			if ($cause === '') \Emsfb\Renewal_Reminder::set_cause('code');
+			return false;
+		}
 		update_option('emsfb_pro', 1);
 		\Emsfb\Renewal_Reminder::set_cause('');
 		if ($cause === '') {

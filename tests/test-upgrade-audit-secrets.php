@@ -81,7 +81,7 @@ $csrc = (string) file_get_contents("$root/includes/class-Emsfb.php");
 preg_match('/    public static function settings_option_efb\(\$json\) \{.*?\n    \}\n/s', $csrc, $om);
 eval('class Emsfb { ' . ($om[0] ?? '') . ' }');
 // The plan's pieces restore_pro() uses: the lapse cause (Renewal_Reminder) and the local domain check (a code "md5(host)@…").
-eval('namespace Emsfb; class Renewal_Reminder { static function lapse_cause() { $c = (string) get_option("emsfb_license_lapse_cause", ""); return in_array($c, array("expired","not_found","domain","outage"), true) ? $c : ""; } static function set_cause($c) { if ($c === "") delete_option("emsfb_license_lapse_cause"); else update_option("emsfb_license_lapse_cause", $c); } }');
+eval('namespace Emsfb; class Renewal_Reminder { static function lapse_cause() { $c = (string) get_option("emsfb_license_lapse_cause", ""); return in_array($c, array("expired","not_found","domain","outage","code"), true) ? $c : ""; } static function set_cause($c) { if ($c === "") delete_option("emsfb_license_lapse_cause"); else update_option("emsfb_license_lapse_cause", $c); } }');
 class EfbAuditPlan { public $log = array(); public function code_valid_here_efb($c) { return strlen($c) > 5 && explode('@', $c)[0] === md5('site.test'); } public function emsfb_pro_log($m, $k = '') { $this->log[] = $m; } }
 $GLOBALS['PLAN'] = new EfbAuditPlan();
 function get_efbFunction() { return $GLOBALS['PLAN']; }
@@ -227,6 +227,16 @@ $GLOBALS['O']['emsfb_pro_activeCode'] = S::seal_value(md5('other.test') . '@efbx
 t('QA g1-3: no cause recorded, a code of another domain: no Pro', $has && S::restore_pro() === false && $GLOBALS['O']['emsfb_pro'] === '0');
 unset($GLOBALS['O']['emsfb_pro_activeCode']);
 t('QA g1-3: no cause recorded and no code: no Pro (Q58)', $has && S::restore_pro() === false && $GLOBALS['O']['emsfb_pro'] === '0');
+// QA round 4: the refusal records why (cause "code"): the card asks for the activation code, not "subscription has ended".
+t('R4: the refused restore (no code) records the cause "code"', ($GLOBALS['O']['emsfb_license_lapse_cause'] ?? '') === 'code', $GLOBALS['O']['emsfb_license_lapse_cause'] ?? '');
+$GLOBALS['O']['emsfb_pro_activeCode'] = S::seal_value($code);
+$r4 = array(S::restore_pro(), $GLOBALS['O']['emsfb_pro'], $GLOBALS['O']['emsfb_license_lapse_cause'] ?? '');
+t('R4: ... the code entered again (valid here) still gives Pro back, the cause cleared', $r4 === array(true, 1, ''), $r4);
+$GLOBALS['O']['emsfb_pro'] = '0'; unset($GLOBALS['O']['emsfb_license_lapse_cause']);
+$GLOBALS['O']['emsfb_pro_activeCode'] = S::seal_value(md5('other.test') . '@efbx');
+$r4 = array(S::restore_pro(), $GLOBALS['O']['emsfb_license_lapse_cause'] ?? '');
+t('R4: another site\'s code refused with no cause recorded: the cause "code" too', $r4 === array(false, 'code'), $r4);
+unset($GLOBALS['O']['emsfb_license_lapse_cause']);
 $GLOBALS['O']['emsfb_pro_activeCode'] = S::seal_value($code);
 $GLOBALS['O']['emsfb_license_lapse_cause'] = 'not_found';
 t('QA g1-3: the server said the code does not exist: not given back', $has && S::restore_pro() === false && $GLOBALS['O']['emsfb_pro'] === '0');

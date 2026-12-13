@@ -2541,6 +2541,9 @@ function efb_apply_setting_deeplink() {
   const params = new URLSearchParams(window.location.search);
   const slug = efb_normalize_setting_tab_efb(params.get('tab') || '');
   if (slug === '' || !efb_open_setting_tab_efb(slug)) return;
+  // The refused-restore card links to the licence field.
+  const fld = params.get('field') === 'activeCode_emsFormBuilder' && document.getElementById(params.get('field'));
+  if (fld) { fld.scrollIntoView({ block: 'center' }); fld.focus(); }
   if (slug !== 'email') return;
 
   const toggle = document.getElementById('hostSupportSmtp_emsFormBuilder');

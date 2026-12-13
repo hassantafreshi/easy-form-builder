@@ -762,7 +762,7 @@ class Renewal_Reminder {
 	 */
 	public static function lapse_cause() {
 		$c = function_exists('get_option') ? (string) get_option(self::OPT_CAUSE, '') : '';
-		return in_array($c, array('expired', 'not_found', 'domain', 'outage'), true) ? $c : '';
+		return in_array($c, array('expired', 'not_found', 'domain', 'outage', 'code'), true) ? $c : '';
 	}
 
 	public static function set_cause($cause) {
@@ -776,6 +776,15 @@ class Renewal_Reminder {
 		$cause = self::lapse_cause();
 		$st = self::state();
 		$t = array('cause' => $cause, 'url' => self::renew_url(), 'button' => __('Renew Pro', 'easy-form-builder'), 'check' => false);
+		if ($cause === 'code') { // restore_pro() refused
+			$t['title'] = __('Enter your activation code again', 'easy-form-builder');
+			/* translators: Pro is off: the activation code is missing or is another site's. */
+			$t['body'] = __('Pro is off on this site because it has no valid activation code. Enter your activation code in Easy Form Builder › Settings and press Save. Your forms, entries and settings are all still here.', 'easy-form-builder');
+			$t['url'] = function_exists('admin_url') ? admin_url('admin.php?page=Emsfb&state=setting&tab=general&field=activeCode_emsFormBuilder') : '';
+			$t['button'] = __('Enter the activation code', 'easy-form-builder');
+			$t['external'] = false;
+			return $t;
+		}
 		if ($cause === 'domain' || $cause === 'not_found') {
 			$t['title'] = __('This activation code doesn\'t match this site', 'easy-form-builder');
 			$t['body'] = __('If you moved this website to a new domain, re-activate your licence for it and paste the new code into Easy Form Builder › Settings. Your forms, entries and settings are all still here.', 'easy-form-builder');

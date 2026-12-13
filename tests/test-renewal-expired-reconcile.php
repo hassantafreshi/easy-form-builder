@@ -46,6 +46,11 @@ t('a long outage: paused, "press Save to check again", Settings', array(strpos($
 $setup();
 $h = $card();
 t('no cause recorded (a site from before): paused, never "expired"', array(strpos($h, 'Pro features are paused on this site') !== false, stripos(strip_tags($h), 'expired')), array(true, false));
+// QA round 4: a refused Pro restore (no code, or another site's code; Setting_Secrets::restore_pro()) said "subscription
+// has ended … Renew Pro". Its cause "code": Pro needs the activation code entered again, a link to the licence field.
+$setup(); RR::set_cause('code');
+$h = $card();
+t('a refused restore (cause "code"): "Enter your activation code again", the link to the licence field in Settings, no renew', array(RR::lapse_cause(), strpos($h, '>Enter your activation code again</strong>') !== false, strpos($h, 'href="https://site.example/wp-admin/admin.php?page=Emsfb&#038;state=setting&#038;tab=general&#038;field=activeCode_emsFormBuilder"') !== false, strpos($h, '>Enter the activation code</a>') !== false, strpos($h, 'target="_blank"'), stripos(strip_tags($h), 'renew'), stripos(strip_tags($h), 'has ended')), array('code', true, true, true, false, false, false));
 $setup(); RR::set_cause('bogus');
 t('an unknown cause value is ignored', RR::lapse_cause(), '');
 t('the card carries the efb marks (the notice cleaner keeps it) and data-efb-lapse', (bool) preg_match('/^<div class="efb [^"]*efb-renew-card" data-efb-lapse="paused" role="region" aria-label="Pro features are paused on this site">/', $card()), true);
