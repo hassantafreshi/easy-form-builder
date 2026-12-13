@@ -392,6 +392,9 @@
     var setSel = function (p) {
       var el = els[p]; if (!el || el.tagName !== 'SELECT' || map[p] == null) return false;
       var names = [map[p]].concat(p === 'city' && Array.isArray(map.city_alt) ? map.city_alt : []), o = null;
+      // The country of the province's ISO code ("SA-03" → data-iso "sa"): "السعودية" is not the list's name.
+      var cm = p === 'country' ? /^([A-Za-z]{2})-[A-Za-z0-9]{1,3}$/.exec(String(map.state_iso || '')) : null;
+      if (cm) o = realOptions(el).filter(function (x) { return String((x.dataset && x.dataset.iso) || '').toLowerCase() === cm[1].toLowerCase(); })[0] || null;
       for (var i = 0; i < names.length && !o; i++) o = optionMatch(el, names[i], p === 'state' ? map.state_iso : '', iso);
       if (!o) return false; el.value = o.value; o.selected = true; fire(el); done.push(p); return true;
     };

@@ -3,7 +3,8 @@
  * real site):
  *  - International format, "Use my location": EFBNameAddr.fill() chose the country, then looked for the province in the
  *    list that was still the default country's (GB), so the province and the city were never filled. fill() now waits
- *    for the province list of the chosen country (its options' data-isoc), then fills the province and the city.
+ *    for the province list of the chosen country (its options' data-isoc), then fills the province and the city. An
+ *    Arabic answer's country ("السعودية") is found through the province's ISO 3166-2 code ("SA-03" → data-iso "sa").
  *  - A "native (English)" place name wider than its select ("خراسان رضوی (Razavi Khorasan)" at 375 px, RTL) was cut.
  *    EFBNameAddr.fitSelect() (on each change of an address select) makes the text up to a fifth smaller so it fits,
  *    and a name still too long ends with "…" and keeps its whole text in the title.
@@ -64,6 +65,8 @@ const opt = (v, iso, isoc) => `<option value="${v}" data-iso="${iso}"${isoc ? ` 
     </script></body></html>`);
   for (const [what, map, want] of [
     ['Mashhad (en)', { country: 'Iran', state: 'Razavi Khorasan', city: 'Mashhad', line1: 'Eastern Tunnel' }, ['Iran (ایران)', 'خراسان رضوی (Razavi Khorasan)', 'مشهد (Mashhad)']],
+    ['Medina (ar: "السعودية" is not the list\'s name; the country comes from the province\'s ISO code SA-03)', { country: 'السعودية', state: 'منطقة المدينة المنورة', state_iso: 'SA-03', city: 'المدينة المنورة' }, ['Saudi Arabia (المملكة العربية السعودية)', 'المدينة المنورة (Medina)', 'المدينة المنورة (Medina)']],
+    ['Mashhad (en, the country changes again)', { country: 'Iran', state: 'Razavi Khorasan', city: 'Mashhad' }, ['Iran (ایران)', 'خراسان رضوی (Razavi Khorasan)', 'مشهد (Mashhad)']],
     ['Medina (en, after Iran: the country changes again)', { country: 'Saudi Arabia', state: 'Medina', city: 'Medina' }, ['Saudi Arabia (المملكة العربية السعودية)', 'المدينة المنورة (Medina)', 'المدينة المنورة (Medina)']],
   ]) {
     const r = await page.evaluate((map) => window.EFBNameAddr.fill('9', 'g9', map).then((done) => {

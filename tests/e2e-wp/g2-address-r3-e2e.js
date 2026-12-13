@@ -8,7 +8,8 @@
  *            "Batumi 2", leave the field, Send: the visitor still reads which characters are not allowed, never
  *            "This field is required." (en; fa_IR and ar at 375 px for Georgia). A valid name is stored.
  *  summary   The error summary does not repeat the label ("City: City cannot …").
- *  locate    International format, "Use my location": the country, then its province and city (Mashhad, Medina); a
+ *  locate    International format, "Use my location": the country, then its province and city (Mashhad en / fa, Medina
+ *            en / ar: an Arabic country name is found through the province's ISO code); a
  *            country chosen by hand clears the city list of the country before (no GB city under Iran).
  *  rtl       fa_IR at 375 px: a long province name ("خراسان رضوی (Razavi Khorasan)") is shown whole in its select.
  *
@@ -128,7 +129,7 @@ async function typedCity(browser, f, cc, st, lang, w) {
       await p.context().close();
     }
     if (on('locate')) {
-      for (const [fx, w, loc, want] of [['mashhad-en', 1280, 'en_US', { country: /Iran/, state: /Razavi/, city: /Mashhad/ }], ['medina-en', 1280, 'en_US', { country: /Saudi/, state: /Medina|Madinah/, city: /Medina|المدينة/ }], ['mashhad-fa', 375, 'fa_IR', { country: /Iran|ایران/, state: /Razavi|رضوی/, city: /مشهد/ }]]) {
+      for (const [fx, w, loc, want] of [['mashhad-en', 1280, 'en_US', { country: /Iran/, state: /Razavi/, city: /Mashhad/ }], ['medina-en', 1280, 'en_US', { country: /Saudi/, state: /Medina|Madinah/, city: /Medina|المدينة/ }], ['mashhad-fa', 375, 'fa_IR', { country: /Iran|ایران/, state: /Razavi|رضوی/, city: /مشهد/ }], ['medina-ar', 375, 'ar', { country: /Saudi/, state: /Madinah|المدينة/, city: /Medina|المدينة/ }]]) {
         ctl('locale', loc);
         const p = await page(browser, w, { geolocation: { latitude: 1, longitude: 1 }, permissions: ['geolocation'] });
         const body = fs.readFileSync(path.join(FIX, 'nominatim', fx + '.json'), 'utf8');
