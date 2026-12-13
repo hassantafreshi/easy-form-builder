@@ -48,7 +48,10 @@ $put = function ($pro, $c, $pkg) use ($eval) {
 	// The row first (set_setting_Emsfb() follows package_type into emsfb_pro), then the options.
 	$eval('$s = get_setting_Emsfb("decoded"); $s->activeCode = ' . var_export($c, true) . '; $s->package_type = ' . (int) $pkg . '; get_efbFunction()->set_setting_Emsfb(wp_json_encode($s, JSON_UNESCAPED_UNICODE), isset($s->emailSupporter) ? $s->emailSupporter : "");'
 		. ' update_option("emsfb_pro", ' . (int) $pro . '); ' . ($c === '' ? 'delete_option("emsfb_pro_activeCode");' : 'update_option("emsfb_pro_activeCode", ' . var_export($c, true) . ');')
-		. ' delete_option("emsfb_license_failed_since"); delete_option("emsfb_license_fail_reason"); echo "{}";');
+		. ' delete_option("emsfb_license_failed_since"); delete_option("emsfb_license_fail_reason");'
+		// A 4.3.2 lapse always records its cause; without one, Setting_Secrets::restore_pro() reads Pro off as a
+		// 4.3.1 round trip and gives Pro back (8062225), which is not the lapsed licence this test means.
+		. ' if (' . (int) $pro . ' === 0) update_option("emsfb_license_lapse_cause", "expired", false); else delete_option("emsfb_license_lapse_cause"); echo "{}";');
 };
 
 try {

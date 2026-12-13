@@ -381,6 +381,9 @@ module.exports = function (S) {
   scenario('f21-off', 'Settings Save with the licence server down: saved, the code and the plan kept, a warning after the reload; fa_IR / ar 375, en 1280', async ({ adminPage }) => {
     const run = async (loc, vp, tag) => {
       fresh(loc === 'en' ? '' : loc);
+      // A 4.3.2 lapse records its cause (first: each WP-CLI call loads WordPress, and with Pro off and no cause
+      // Setting_Secrets::restore_pro() takes it for a 4.3.1 round trip and gives Pro back).
+      ctl('set-option', 'emsfb_license_lapse_cause', 'expired');
       ctl('set-option', 'emsfb_pro', '0'); // a lapsed licence, its code kept: the save re-checks the code it carries
       c21('license', '30', 'mode=down');
       const a = await adminPage(vp ? { viewport: vp } : {}, 'f21-off-' + tag);
