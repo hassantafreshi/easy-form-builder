@@ -716,7 +716,9 @@ class EmsfbEmailHandler {
      * it was closed early by "'Segoe UI', Tahoma" and mail clients dropped the
      * whole declaration.
      */
-    private function build_content_div_style($msgStyles, $fallbackAlign = 'left') {
+    private function build_content_div_style($msgStyles, $fallbackAlign = null) {
+        // QA round 2 (g1-B): without a side given, the side the e-mail's language starts on (was always left).
+        if ($fallbackAlign === null) $fallbackAlign = is_rtl() ? 'right' : 'left';
         if ($msgStyles) {
             $align    = esc_attr($msgStyles['align'] ?? $fallbackAlign);
             $color    = esc_attr($msgStyles['color'] ?? '#333333');
@@ -1339,6 +1341,35 @@ class EmsfbEmailHandler {
         return null;
     }
 
+    /**
+     * QA g1-5: the direction of a designer template. "auto" (the default) or anything but a fixed ltr / rtl follows the
+     * language the e-mail is written in; a stored "ltr" counts only with the designer's marker dirSet (older versions
+     * stored "ltr" for every site on an English admin screen, never chosen). The stored template is never rewritten.
+     */
+    private function template_direction_efb($gs) {
+        $gs = is_array($gs) ? $gs : [];
+        return isset($gs['direction']) && ($gs['direction'] === 'rtl' || ($gs['direction'] === 'ltr' && !empty($gs['dirSet']))) ? $gs['direction'] : (is_rtl() ? 'rtl' : 'ltr');
+    }
+
+    /**
+     * QA g1-5 / round 2 (g1-B): the side the message (and the submitted-fields block) starts on. "start", or a left /
+     * right stored by an older version (no dirSet / alignSet marker: never chosen), becomes right or left from the
+     * template's direction: a real side, because some mail clients ignore text-align:start. Centre and a side the
+     * owner picked in this version stay.
+     *
+     * @param array $d  The message block's data.
+     * @param array $gs The template's global settings with _dir_efb / _marked_efb (see apply_custom_template()).
+     */
+    private function message_align_efb($d, $gs, $default = 'center') {
+        $align = (string) ($d['align'] ?? $default);
+        if ($align === 'start' || (empty($gs['_marked_efb']) && empty($d['alignSet']) && ($align === 'left' || $align === 'right'))) {
+            $align = ($gs['_dir_efb'] ?? (is_rtl() ? 'rtl' : 'ltr')) === 'rtl' ? 'right' : 'left';
+        } elseif ($align === 'end') {
+            $align = ($gs['_dir_efb'] ?? (is_rtl() ? 'rtl' : 'ltr')) === 'rtl' ? 'left' : 'right';
+        }
+        return in_array($align, ['left', 'right', 'center', 'justify'], true) ? $align : 'center';
+    }
+
     private function extract_message_block_styles($temp) {
         if (preg_match('/<!-- EFBDATA:([\S]+) -->/', $temp, $match)) {
             $data = json_decode(urldecode($match[1]), true);
@@ -1347,12 +1378,16 @@ class EmsfbEmailHandler {
                     if (isset($block['type']) && $block['type'] === 'message') {
                         $d = $block['data'] ?? [];
                         $gs = $data['globalSettings'] ?? [];
+                        $gs['_dir_efb'] = $this->template_direction_efb($gs);
+                        $gs['_marked_efb'] = !empty($gs['dirSet']);
                         return [
                             'bgColor'    => $d['bgColor'] ?? '#ffffff',
                             'color'      => $d['color'] ?? '#333333',
                             'fontSize'   => intval($d['fontSize'] ?? 16),
                             'fontFamily' => !empty($d['fontFamily']) ? $d['fontFamily'] : ($gs['fontFamily'] ?? ''),
-                            'align'      => $d['align'] ?? (is_rtl() ? 'right' : 'left'),
+                            // QA round 2 (g1-B): the submitted-fields block follows the same rule as the message block
+                            // (an older stored "left" no longer left-aligns fa_IR / ar admin mails).
+                            'align'      => $this->message_align_efb($d, $gs, is_rtl() ? 'right' : 'left'),
                             'padding'    => $d['padding'] ?? '40px 30px',
                         ];
                     }
@@ -1530,7 +1565,7 @@ class EmsfbEmailHandler {
         // QA g1-5: older versions stored "ltr" for every site on an English admin screen (the default, never chosen), which
         // made fa_IR / ar e-mails left-to-right. A stored "ltr" counts only when the owner picked it in the designer of
         // this version (its marker dirSet); else the site language decides. The stored template is never rewritten.
-        $direction      = isset($gs['direction']) && ($gs['direction'] === 'rtl' || ($gs['direction'] === 'ltr' && !empty($gs['dirSet']))) ? $gs['direction'] : (is_rtl() ? 'rtl' : 'ltr');
+        $direction      = $this->template_direction_efb($gs);
         $gs['_dir_efb'] = $direction;
         $gs['_marked_efb'] = !empty($gs['dirSet']);
 
@@ -1730,11 +1765,7 @@ table { border-collapse: collapse !important; }
         $fontSize   = intval($d['fontSize'] ?? 16);
         // QA g1-5: the message starts on the side its direction starts ("start"); a left / right stored by an older
         // version (its default, never chosen: no dirSet marker) does the same. Centre and a choice made now stay.
-        $align      = (string) ($d['align'] ?? 'center');
-        if ($align === 'start' || (empty($gs['_marked_efb']) && empty($d['alignSet']) && ($align === 'left' || $align === 'right'))) {
-            $align = ($gs['_dir_efb'] ?? (is_rtl() ? 'rtl' : 'ltr')) === 'rtl' ? 'right' : 'left';
-        }
-        $align      = esc_attr($align);
+        $align      = esc_attr($this->message_align_efb($d, $gs, 'center'));
         $globalFont = $gs['fontFamily'] ?? "'Segoe UI', Tahoma, Geneva, Verdana, Arial, sans-serif";
         $fontFam    = $this->safe_css_value(!empty($d['fontFamily']) ? $d['fontFamily'] : $globalFont);
 

@@ -32,6 +32,8 @@ $hs = file_get_contents(__DIR__ . '/../includes/class-email-handler.php');
 $GLOBALS['qa2_rtl'] = true;
 function is_rtl() { return $GLOBALS['qa2_rtl']; }
 $line = preg_match('/^\s*\$direction\s*=\s*isset\(\$gs\[\'direction\'\]\).*;$/m', $hs, $dm) ? $dm[0] : (preg_match('/^\s*\$direction\s*= \$gs\[\'direction\'\].*;$/m', $hs, $dm) ? $dm[0] : '$direction = "?";');
+// g1-B (round 2): the rule moved into template_direction_efb() (shared by the message and the submitted-fields block).
+if ($line === '$direction = "?";' && preg_match('/function template_direction_efb\(\$gs\) \{.*?\n\s*(return isset\(\$gs\[\'direction\'\]\).*?;)\n/s', $hs, $dm)) $line = '$direction = ' . substr($dm[1], 7);
 $dir = function ($gs) use ($line) { eval($line); return $direction; };
 // QA g1-5: a fixed "ltr" stays only when the owner picked it in the designer of this version (dirSet); an older stored
 // "ltr" (the old default) follows the e-mail's language too.

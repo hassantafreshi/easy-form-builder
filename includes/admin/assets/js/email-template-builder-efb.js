@@ -767,6 +767,10 @@ ${blocksHtml}
   const PU_efb = String(((window.efb_var || {}).images || {}).emailTemplate1 || '').replace(/public\/assets\/images\/email_template1\.png$/, '');
   const PH_efb = '{efb_plugin_url}';
   const swap_efb = (t, a, b) => (a ? String(t).split(a).join(b).split(encodeURIComponent(a)).join(encodeURIComponent(b)) : String(t));
+  /* QA round 2 (g1-B): opening Settings must not rewrite the stored template. While the designer opens a stored
+     template (initBuilder_efb) the hidden text box keeps the stored text as it is; it is written from the designer
+     only once the owner changes the template, so a later Save of an unrelated setting stores the same template. */
+  let keepStoredText_efb = false;
   function syncToTextarea_efb() {
     const textarea = document.getElementById(TEXTAREA_ID_efb);
     if (!textarea) return;
@@ -774,7 +778,7 @@ ${blocksHtml}
     try {
       const builderData = { blocks: builderState_efb.blocks, globalSettings: builderState_efb.globalSettings };
       const encoded = encodeURIComponent(JSON.stringify(builderData));
-      textarea.value = html + '\n<!-- EFBDATA:' + encoded + ' -->';
+      if (!keepStoredText_efb) textarea.value = html + '\n<!-- EFBDATA:' + encoded + ' -->';
       const jsonStore = document.getElementById('efb-builder-json');
       if (jsonStore) {
         jsonStore.value = JSON.stringify(builderData);
@@ -785,7 +789,7 @@ ${blocksHtml}
       if (btnBgEl) btnBgEl.value = gs.btnBgColor || '#202a8d';
       if (btnTxtEl) btnTxtEl.value = gs.btnTextColor || '#ffffff';
     } catch(e) {
-      textarea.value = html;
+      if (!keepStoredText_efb) textarea.value = html;
     }
   }
 
@@ -2582,6 +2586,9 @@ ${blocksHtml}
 
     const textarea = document.getElementById(TEXTAREA_ID_efb);
     const existingHtml = textarea ? swap_efb(textarea.value, PH_efb, PU_efb) : '';
+    // g1-B: a stored template stays byte for byte in the text box until the owner edits it (see keepStoredText_efb).
+    keepStoredText_efb = !!(textarea && String(textarea.value).trim().length >= 10);
+    try {
     tryParseExistingTemplate_efb(existingHtml);
 
     const _btnBgInit = document.getElementById('emailBtnBgColor_emsFormBuilder');
@@ -2601,6 +2608,9 @@ ${blocksHtml}
     initPropertyDelegation_efb();
     initTooltipHandler_efb();
     syncToTextarea_efb();
+    } finally {
+      keepStoredText_efb = false;
+    }
 
     if (window._efbKeyHandler) document.removeEventListener('keydown', window._efbKeyHandler);
     window._efbKeyHandler = (e) => {
