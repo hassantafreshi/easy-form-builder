@@ -2130,6 +2130,8 @@ div#optionListeHeadfb {	z-index: 1040;
    opacity: 0.8;
    pointer-events: none; /* QA g3 round 2: a decoration (see .top_circle-efb-1) */
 }
+/* QA g3 round 2: the notices on the plugin's screens are drawn above the decoration circles (not faded under them). */
+#wpbody-content .notice { position: relative; z-index: 1; }
 
 .field-selected-efb {	border: 1px dashed #ffbaba;
    border-radius: 5px !important;

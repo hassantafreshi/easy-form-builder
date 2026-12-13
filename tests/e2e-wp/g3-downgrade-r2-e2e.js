@@ -52,7 +52,7 @@ async function noticeLinksHit(p) {
   return p.evaluate(() => {
     const out = [];
     document.querySelectorAll('#wpbody-content .notice a[href]').forEach((a) => {
-      const r = a.getBoundingClientRect();
+      const r = a.getClientRects()[0] || a.getBoundingClientRect(); // a link that wraps: its first line box
       if (!r.width || !r.height || r.bottom < 0 || r.top > window.innerHeight) return;
       const x = r.left + Math.min(r.width / 2, 8), y = r.top + r.height / 2;
       const hit = document.elementFromPoint(x, y);
@@ -64,8 +64,8 @@ async function noticeLinksHit(p) {
 async function closePanel(p) { if (await p.evaluate(() => { const s = document.getElementById('sideBoxEfb'); return !!(s && s.classList.contains('show')); })) { await p.click('#sideBoxEfb a.BtnSideEfb.text-danger').catch(() => {}); await sleep(500); } }
 /** The builder's note of a verification field (the e-mail or SMS switch), as text and its isolated names. */
 async function builderNote(p, fid, type, noteId) {
-  await p.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' }); await sleep(2500);
-  await p.locator('.efb-act-edit[data-id="' + fid + '"]').first().click();
+  // Straight to the builder (as the notice's links do): on a site with many forms the row may be on a later page.
+  await p.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb&state=edit-form&id=' + fid, { waitUntil: 'load' });
   await p.waitForFunction(() => typeof valj_efb !== 'undefined' && valj_efb.length > 1 && document.getElementById('dropZoneEFB'), null, { timeout: 30000 }); await sleep(1500);
   const d = await p.evaluate((t) => { const r = valj_efb.find((x) => x && x.type === t); return r && r.dataId; }, type);
   await closePanel(p);
@@ -161,7 +161,7 @@ async function notice(p) {
   }
   await p.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' }); await sleep(2500);
   const link = p.locator('#efbUnavailNotice a[data-form-id="' + S.form_id + '"]');
-  const box = await link.boundingBox();
+  const box = await link.evaluate((a) => { const r = a.getClientRects()[0]; return r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null; });
   if (box) await p.mouse.click(box.x + Math.min(box.width / 2, 8), box.y + box.height / 2);
   await sleep(2500);
   check('notice: a real mouse click on a form link opens it in the builder', /state=edit-form&id=\d+/.test(p.url()), p.url());

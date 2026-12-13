@@ -43,6 +43,6 @@ input.efb-vrf-done { border-color: #198754 !important; }
 .efb.efb-captcha-inline .efb-captcha { margin: 0 !important; max-width: 100%; }
 /* QA g3 round 2: a code this plan cannot send: one kind sentence at the field (a plain note in the place of a field the
    plan does not draw; the error colour once Next / Send was pressed). */
-.efb-vrf-blocked-msg { color: #3c434a; background: #f6f7f7; border-inline-start: 3px solid #72aee6; border-radius: 4px; padding: 6px 10px; margin-top: 4px; overflow-wrap: anywhere; }
+.efb-vrf-blocked-msg { color: #3c434a; background: #f6f7f7; border: 1px solid #dcdcde; border-inline-start: 4px solid #8c8f94; border-radius: 4px; padding: 6px 10px; margin-top: 4px; overflow-wrap: anywhere; } /* the plan note's calm box (ca5b764) */
 .efb-vrf-blocked-msg.efb-vrf-blocked-on { color: #8a2424; border-inline-start-color: #d63638; background: #fcf0f1; }
 .efb-vrf-error.efb-vrf-blocked-on { unicode-bidi: plaintext; }
