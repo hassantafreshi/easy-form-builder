@@ -311,6 +311,23 @@
     panel.innerHTML = '';
     const p = root.efbAccessPanels && root.efbAccessPanels[id];
     if (p && typeof p.mount === 'function') { try { p.mount(panel, row0()); } catch (e) { panel.textContent = String(e && e.message || e); } }
+    else if (id === 'acl') panel.innerHTML = aclUnavailableHtml();
+  }
+  /* QA g3: a form saved with the access list on a site that cannot run it now (below Pro, or the add-on is off) says
+     why, instead of an empty panel: the form stays closed to visitors (fail closed) and the list is kept. */
+  function aclReason() {
+    const cap = root.efb_var && root.efb_var.capabilities && root.efb_var.capabilities.features && root.efb_var.capabilities.features['setting:form_access_list'];
+    if (cap && (cap.reason === 'plan' || cap.reason === 'addon')) return cap.reason;
+    return Number(root.efb_var && root.efb_var.setting && root.efb_var.setting.package_type) === 1 ? 'addon' : 'plan';
+  }
+  function aclUnavailableHtml() {
+    const plan = aclReason() === 'plan';
+    const base = (root.efb_var && root.efb_var.ajax_url) ? String(root.efb_var.ajax_url).replace(/admin-ajax\.php.*$/, '') : '/wp-admin/';
+    const text = plan ? T('accAclNeedsPlan', 'The access list needs the Pro plan. Until you upgrade, this form stays closed: visitors see "This form is not available right now." Your list and its settings are kept.')
+      : T('accAclAddonOff', 'The Access List add-on is off, so this form stays closed: visitors see "This form is not available right now." Turn the add-on on in Add-ons. Your list and its settings are kept.');
+    const link = plan ? `<a class="efb efb-acc-acl-plan" href="${esc(base + 'admin.php?page=Emsfb_addon')}" role="button" onclick="if(typeof efb_upgrade_prompt_efb==='function'){event.preventDefault();efb_upgrade_prompt_efb({feature:'addon:AdnACL',fallback:'pro',origin:'form_settings',opener:this});}">${esc(T('unavSeePlans', 'See the plans'))}</a>`
+      : `<a class="efb efb-acc-acl-addons" href="${esc(base + 'admin.php?page=Emsfb_addon')}">${esc(T('addons', 'Add-ons'))}</a>`;
+    return `<div class="efb efb-acc-acl-off alert alert-warning fs-7 mb-2 p-2" role="note" id="efbAccAclOff" data-reason="${plan ? 'plan' : 'addon'}" style="unicode-bidi:plaintext;overflow-wrap:anywhere">${esc(text)} ${link}</div>`;
   }
   if (typeof document !== 'undefined') {
     document.addEventListener('change', (e) => {

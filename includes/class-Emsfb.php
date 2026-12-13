@@ -728,6 +728,8 @@ class Emsfb {
         // Builder API for integrations such as AutoPilot (docs/autopilot-integration.md).
         // Optional: callers check class_exists('\Emsfb\Builder_Api').
         $this->require_plugin_file_efb('includes/class-Emsfb-builder-api.php');
+        // QA g3: published forms that use a feature the plan or an add-on no longer gives (admin notice, admin-only hint).
+        if ($this->require_plugin_file_efb('includes/class-Emsfb-unavailable-features.php')) \Emsfb\Unavailable_Features::register();
 
         // Payment framework (PAY00): gateway base class, registry, tables, REST routes, the
         // payment field. Optional: callers check class_exists('\Emsfb\Payments\Registry').
