@@ -401,6 +401,12 @@ class Admin {
         $efbFunction = get_efbFunction();
         $lang = isset($ctx['lang']) && is_array($ctx['lang']) ? $ctx['lang'] : $efbFunction->text_efb(["sms_noti","msg_adons","error403","invalidRequire","nAllowedUseHtml","updated","upDMsg" ,"newMessageReceived","trackNo","url","newResponse","WeRecivedUrM","somethingWentWrongPleaseRefresh","smsOffAddonMissing","telegramOffAddonMissing","authFieldsMissing","login","register","smsAdminPhoneInvalid","smsFieldWithoutForm"]);
         $id = (int) $id;
+        // QA g1-6: never overwrite a stored form with a structure that cannot be read (a tampered request decoded to null
+        // was stored as "null", and the form's page died with count(): null).
+        if (!is_array($valp) || !isset($valp[0]) || !is_array($valp[0])) {
+            /* translators: the builder's message when a form sent to the server cannot be read; nothing was saved */
+            return array('success' => false, 'r' => 'not_saved', 'code' => 'form_structure_invalid', 'm' => esc_html__('This form could not be saved: the server could not read its fields. Nothing was changed. Refresh the page and try again.', 'easy-form-builder'));
+        }
 		$sms_msg_new_noti="";
 		$sms_msg_responsed_noti="";
 		$sms_msg_recived_user="";

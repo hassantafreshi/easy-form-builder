@@ -492,6 +492,12 @@ class Create {
 
 		$valp =\emsfb_json_normalize_efb(wp_unslash($_POST['value']));
 		$valp = json_decode($valp,true);
+		// QA g1-6: a structure that cannot be read (a tampered request) was stored as "null" with "successfully built", and
+		// the form's page then died. Refused with a clear message; nothing is written.
+		if (!is_array($valp) || !isset($valp[0]) || !is_array($valp[0])) {
+			/* translators: the builder's message when a form sent to the server cannot be read; nothing was saved */
+			wp_send_json_success(array('success' => false, 'm' => esc_html__('This form could not be saved: the server could not read its fields. Nothing was changed. Refresh the page and try again.', 'easy-form-builder'), 'code' => 'form_structure_invalid'), 200);
+		}
 		// F03: a pattern the sanitizer would silently empty is refused with its path (API clients, AutoPilot).
 		if (is_array($valp) && class_exists('\Emsfb\Field_Rules')) {
 		    $rules_err_efb = \Emsfb\Field_Rules::validate_rows($valp);

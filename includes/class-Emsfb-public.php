@@ -1660,6 +1660,7 @@ public function check_nonce_permission_efb($request) {
 					$fs = preg_replace('/"email":"[^"]*"/', '"email":""', $fs);
 					$formObj= json_decode($fs,true);
 					$valj_efb = json_decode($fs, false, 512, JSON_UNESCAPED_UNICODE);
+					if(!is_array($valj_efb)||!isset($valj_efb[0]))return class_exists('\\Emsfb\\Form_Status')?\Emsfb\Form_Status::unreadable_note($this->id):'';
 					if(!empty($valj_efb[0]->stateForm) && ($valj_efb[0]->stateForm==true || $valj_efb[0]->stateForm==1) &&  is_user_logged_in()==false ){
 						$typeOfForm="";
 						$value="";

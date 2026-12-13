@@ -111,6 +111,21 @@ class Form_Status {
 	}
 
 	/**
+	 * QA g1-6: what the shortcode shows instead of a form whose stored structure is empty or cannot be read (it died with
+	 * count(): null before): a plain sentence for visitors, and for the plugin's admins why and where to fix it.
+	 */
+	public static function unreadable_note($form_id) {
+		/* translators: shown on a page instead of a form that cannot be shown (its stored fields cannot be read) */
+		$h = '<p style="margin:0">' . esc_html__('This form is not available right now.', 'easy-form-builder') . '</p>';
+		if (self::viewer_is_admin()) {
+			/* translators: shown only to the site's administrators under "This form is not available right now."; %d: the form's number */
+			$h .= '<p style="margin:6px 0 0;font-size:13px">' . esc_html(sprintf(__('Admins only: the saved fields of form %d cannot be read. Open it in Easy Form Builder and save it again, or restore an earlier version.', 'easy-form-builder'), (int) $form_id))
+				. ' <a href="' . esc_url(function_exists('admin_url') ? admin_url('admin.php?page=Emsfb') : 'admin.php?page=Emsfb') . '">' . esc_html__('Open the forms list', 'easy-form-builder') . '</a></p>';
+		}
+		return '<div class="efb efb-form-unavailable" role="status" dir="auto" style="margin:0 0 12px;padding:12px 14px;border:1px solid #d0d7de;border-radius:8px;background:#f6f8fa;color:#1f2328;font-size:15px;line-height:1.5">' . $h . '</div>';
+	}
+
+	/**
 	 * Draft or publish a form (the plugin's admins). Fires efb_form_status_changed. @return true|\WP_Error
 	 */
 	public static function set($form_id, $status) {
