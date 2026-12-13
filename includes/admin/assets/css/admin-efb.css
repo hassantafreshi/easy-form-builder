@@ -2118,6 +2118,7 @@ div#optionListeHeadfb {	z-index: 1040;
    top: -700px;
    right: 200px;
    opacity: 0.4;
+   pointer-events: none; /* QA g3 round 2: a decoration; it lay over the notices' links at 1280 px */
 }
 .top_circle-efb-2 {	position: absolute;
    top: -438px;
@@ -2127,6 +2128,7 @@ div#optionListeHeadfb {	z-index: 1040;
    background: #ff4b9361 !important;
    border-radius: 50%;
    opacity: 0.8;
+   pointer-events: none; /* QA g3 round 2: a decoration (see .top_circle-efb-1) */
 }
 
 .field-selected-efb {	border: 1px dashed #ffbaba;

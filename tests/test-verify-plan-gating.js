@@ -110,12 +110,12 @@ const planSt = (email, sms) => ({ email: { ready: false, reason: email }, sms: {
 const saved = () => { const r = rows(); r[2].email_confirm_mode = 'otp'; r[3].otp_enabled = '1'; return r; };
 b = boot('free', planSt('plan', 'plan'), saved());
 html = b.ctx.efbVerifyBuilderEls(2, 'e1-id', 'email');
-test('g3 Free Plus → Free: a saved e-mail code says it needs the Free Plus plan', [html.indexOf('vrfEmailNeedsPlan') !== -1 || html.indexOf('need the Free Plus plan') !== -1, html.indexOf('does not send e-mails') === -1], [true, true]);
+test('g3 Free Plus → Free: a saved e-mail code says it needs the Free Plus plan', [html.indexOf('need the <bdi>Free Plus</bdi> plan') !== -1, html.indexOf('does not send e-mails') === -1], [true, true]); // round 2: the admin's plan name, isolated
 test('g3 Free: the e-mail note links to the plans (the upgrade dialog), not to the settings', [html.indexOf('efb-vrf-plan') !== -1, /vrfEmailNotReadyEl[\s\S]*tab=verify/.test(html)], [true, false]);
 b = boot('free_plus', planSt('', 'plan'), saved());
 b.ctx.efb_var.verify.email = { ready: true, reason: '' };
 html = b.ctx.efbVerifyBuilderEls(3, 'm1-id', 'mobile');
-test('g3 Pro → Free Plus: a saved SMS code says it needs the Pro plan', [html.indexOf('need the Pro plan') !== -1, html.indexOf('WP SMS') === -1], [true, true]);
+test('g3 Pro → Free Plus: a saved SMS code says it needs the Pro plan', [html.indexOf('need the <bdi>Pro</bdi> plan') !== -1, html.indexOf('WP SMS') === -1], [true, true]); // round 2: the admin's plan name, isolated
 test('g3 Free Plus: the SMS note links to the plans', html.indexOf('data-cap="setting:verify_sms_otp"') !== -1, true);
 b.shown.length = 0;
 b.ctx.efb_vrf_gem_efb({ getAttribute: (k) => (k === 'data-cap' ? 'setting:verify_sms_otp' : null) });
@@ -124,6 +124,21 @@ test('g3 Free Plus: the plans link opens the Pro dialog', b.shown.includes('pro1
 b = boot('pro', st(false, false), saved());
 html = b.ctx.efbVerifyBuilderEls(2, 'e1-id', 'email') + b.ctx.efbVerifyBuilderEls(3, 'm1-id', 'mobile');
 test('g3 Pro: a channel that is not set up still says so, with the settings link', [html.indexOf('does not send e-mails') !== -1, html.indexOf('tab=verify') !== -1, html.indexOf('efb-vrf-plan') === -1], [true, true, true]);
+
+/* QA g3 round 2: SMS on Free (the mobile field is not shown: no visitor can send the form) has its own sentence; the plan
+   names are the admin's own phrases (freePlus / pro, the plan chooser's), isolated in the sentence. */
+b = boot('free', planSt('plan', 'plan'), saved());
+b.ctx.efb_var.text.pro = 'ویژه';
+b.ctx.efb_var.text.freePlus = 'رایگان پلاس';
+html = b.ctx.efbVerifyBuilderEls(3, 'm1-id', 'mobile');
+test('g3 r2 Free: the SMS note says the field is not shown, so visitors cannot send the form', [html.indexOf('not shown') !== -1, html.indexOf('a visitor who fills in') === -1], [true, true]);
+test('g3 r2 the SMS note names the plan with the admin\'s phrase (pro), isolated', html.indexOf('<bdi>ویژه</bdi>') !== -1, true);
+html = b.ctx.efbVerifyBuilderEls(2, 'e1-id', 'email');
+test('g3 r2 the e-mail note names the plan with the admin\'s phrase (freePlus), isolated', html.indexOf('<bdi>رایگان پلاس</bdi>') !== -1, true);
+b = boot('free_plus', planSt('', 'plan'), saved());
+b.ctx.efb_var.verify.email = { ready: true, reason: '' };
+html = b.ctx.efbVerifyBuilderEls(3, 'm1-id', 'mobile');
+test('g3 r2 Free Plus: the SMS note keeps "a visitor who fills in this field" (the field is shown)', [html.indexOf('fills in this field') !== -1, html.indexOf('not shown') === -1], [true, true]);
 
 console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

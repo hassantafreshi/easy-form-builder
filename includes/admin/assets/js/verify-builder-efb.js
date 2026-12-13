@@ -67,23 +67,33 @@
   }
   /* QA g3: why a channel cannot send. After a downgrade the plan is the cause (never "this site does not send e-mails" /
      "install WP SMS"): its own sentence and a link to the plans (the upgrade dialog of the registry entry). */
+  /* Round 2: %s = the plan's name as the rest of the admin writes it (freePlus / pro); SMS on Free has its own sentence
+     (the mobile field is not shown there, so no visitor can send the form). */
   const PLAN_TEXT = {
-    email: ['vrfEmailNeedsPlan', 'E-mail codes need the Free Plus plan. Until you upgrade, a visitor who fills in this field cannot send the form.'],
-    sms: ['vrfSmsNeedsPlan', 'SMS codes need the Pro plan. Until you upgrade, a visitor who fills in this field cannot send the form.'],
+    email: ['vrfEmailNeedsPlan', 'E-mail codes need the %s plan. Until you upgrade, a visitor who fills in this field cannot send the form.'],
+    sms: ['vrfSmsNeedsPlan', 'SMS codes need the %s plan. Until you upgrade, a visitor who fills in this field cannot send the form.'],
+    smsHidden: ['vrfSmsNeedsPlanHidden', 'SMS codes need the %s plan. On this plan the mobile field is not shown, so visitors cannot send this form until you upgrade.'],
   };
+  const planName = (ch) => (((state().plan || {})[ch] || 'pro') === 'free_plus' ? T('freePlus', 'Free Plus') : T('pro', 'Pro'));
+  const planTpl = (ch) => { const k = ch === 'sms' && !planOk('email') ? PLAN_TEXT.smsHidden : PLAN_TEXT[ch]; return T(k[0], k[1]); };
   const NOT_READY = {
     email: ['vrfEmailNotReady', 'This site does not send e-mails, so e-mail codes cannot be sent. Turn on e-mail sending first.'],
     sms: ['vrfSmsNotReady', 'SMS codes cannot be sent on this site yet.'],
   };
   const byPlan = (ch) => ((state()[ch] || {}).reason === 'plan') || !planOk(ch);
   function unreadyText(ch) {
-    const k = byPlan(ch) ? PLAN_TEXT[ch] : NOT_READY[ch];
+    if (byPlan(ch)) return planTpl(ch).split('%s').join(planName(ch));
+    const k = NOT_READY[ch];
     return T(k[0], k[1]);
+  }
+  /** The plan sentence as HTML: the plan's name isolated (an English sentence may hold a Persian name, and back). */
+  function planHtml(ch) {
+    return planTpl(ch).split('%s').map(esc).join(`<bdi>${esc(planName(ch))}</bdi>`);
   }
   function unreadyNote(id, ch) {
     if (!byPlan(ch)) return note(id, unreadyText(ch), 'warn', true);
     const label = T('unavSeePlans', 'See the plans');
-    return `<div class="efb efb-vrf-note fs-8 mt-1 text-danger" id="${id}" role="note" data-reason="plan">${esc(unreadyText(ch))} <a class="efb efb-vrf-plan" href="#" role="button" data-cap="${CAP[ch]}" onclick="event.preventDefault();efb_vrf_gem_efb(this)">${esc(label)}</a></div>`;
+    return `<div class="efb efb-vrf-note fs-8 mt-1 text-danger" id="${id}" role="note" data-reason="plan" dir="auto" style="unicode-bidi:plaintext">${planHtml(ch)} <a class="efb efb-vrf-plan" href="#" role="button" data-cap="${CAP[ch]}" onclick="event.preventDefault();efb_vrf_gem_efb(this)">${esc(label)}</a></div>`;
   }
   function textEl(r, idset, id, key, label, opts) {
     opts = opts || {};

@@ -69,9 +69,9 @@ vt('Free Plus: the SMS code is unavailable because of the plan', $codes(U::form_
 vt('Free Plus: the e-mail code still works', U::form_issues($email_form), array());
 vt('Free Plus: the access list is unavailable because of the plan', $codes(U::form_issues($acl_form)), array('access_list:plan'));
 $w = Verification::form_warnings($sms_form);
-vt('Free Plus: the save warning names the plan for SMS', isset($w[0]['m']) ? $w[0]['m'] : null, Verification::t('vrfSmsNeedsPlan'));
+vt('Free Plus: the save warning names the plan for SMS', isset($w[0]['m']) ? $w[0]['m'] : null, str_replace('%s', Verification::t('pro'), Verification::t('vrfSmsNeedsPlan')));
 vt('Free Plus: the save warning does not send the owner to WP SMS', isset($w[0]['m']) && strpos($w[0]['m'], 'WP SMS') === false, true);
-vt('Free Plus: the SMS warning text says Pro', strpos(Verification::t('vrfSmsNeedsPlan'), 'Pro') !== false, true);
+vt('Free Plus: the SMS warning text says Pro', strpos($w[0]['m'], 'Pro') !== false, true);
 
 /* 3. Free (after Free Plus): the e-mail code too. */
 vt_env(); vt_provider(); $GLOBALS['vt_plan'] = 'free'; $GLOBALS['vt_acc'] = array('password' => 1, 'age' => 1);
@@ -79,9 +79,9 @@ U::reset();
 vt('Free: the e-mail code is unavailable because of the plan', $codes(U::form_issues($email_form)), array('verify_email:plan'));
 vt('Free: a "type it twice" field needs no plan', U::form_issues($plain_form), array());
 $w = Verification::form_warnings($email_form);
-vt('Free: the save warning names the plan for e-mail', isset($w[0]['m']) ? $w[0]['m'] : null, Verification::t('vrfEmailNeedsPlan'));
+vt('Free: the save warning names the plan for e-mail', isset($w[0]['m']) ? $w[0]['m'] : null, str_replace('%s', Verification::t('freePlus'), Verification::t('vrfEmailNeedsPlan')));
 vt('Free: the save warning is not "this site does not send e-mails"', isset($w[0]['m']) && stripos($w[0]['m'], 'does not send') === false, true);
-vt('Free: the e-mail warning text says Free Plus', strpos(Verification::t('vrfEmailNeedsPlan'), 'Free Plus') !== false, true);
+vt('Free: the e-mail warning text says Free Plus', strpos($w[0]['m'], 'Free Plus') !== false, true);
 $GLOBALS['vt_email_off'] = 1;
 vt('Free with e-mail off: the plan is still the cause (it comes first)', $codes(U::form_issues($email_form)), array('verify_email:plan'));
 unset($GLOBALS['vt_email_off']);

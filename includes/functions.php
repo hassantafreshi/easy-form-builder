@@ -5402,12 +5402,14 @@ class efbFunction {
 			"vrfSmsNotReady" => $state && isset($ac->text->vrfSmsNotReady) ? $ac->text->vrfSmsNotReady : esc_html__('SMS codes are sent through the WP SMS plugin. Install and set up WP SMS and turn on the SMS add-on. Until then a visitor who fills in this field cannot send the form.','easy-form-builder'),
 			/* translators: F02 builder and save warning */
 			"vrfEmailNotReady" => $state && isset($ac->text->vrfEmailNotReady) ? $ac->text->vrfEmailNotReady : esc_html__('This site does not send e-mails, so e-mail codes cannot be sent. Turn on e-mail sending first.','easy-form-builder'),
-			/* translators: QA g3: builder, settings and save warning, after a plan downgrade; "Free Plus" is the name of a plan */
-			"vrfEmailNeedsPlan" => $state && isset($ac->text->vrfEmailNeedsPlan) ? $ac->text->vrfEmailNeedsPlan : esc_html__('E-mail codes need the Free Plus plan. Until you upgrade, a visitor who fills in this field cannot send the form.','easy-form-builder'),
-			/* translators: QA g3: builder, settings and save warning, after a plan downgrade; "Pro" is the name of a plan */
-			"vrfSmsNeedsPlan" => $state && isset($ac->text->vrfSmsNeedsPlan) ? $ac->text->vrfSmsNeedsPlan : esc_html__('SMS codes need the Pro plan. Until you upgrade, a visitor who fills in this field cannot send the form.','easy-form-builder'),
-			/* translators: QA g3: builder, form settings > Who can open this form, after a plan downgrade; "Pro" is the name of a plan */
-			"accAclNeedsPlan" => $state && isset($ac->text->accAclNeedsPlan) ? $ac->text->accAclNeedsPlan : esc_html__('The access list needs the Pro plan. Until you upgrade, this form stays closed: visitors see "This form is not available right now." Your list and its settings are kept.','easy-form-builder'),
+			/* translators: QA g3: builder, settings and save warning, after a plan downgrade; %s = the name of a plan (Free Plus) */
+			"vrfEmailNeedsPlan" => $state && isset($ac->text->vrfEmailNeedsPlan) ? $ac->text->vrfEmailNeedsPlan : esc_html__('E-mail codes need the %s plan. Until you upgrade, a visitor who fills in this field cannot send the form.','easy-form-builder'),
+			/* translators: QA g3: builder, settings and save warning, after a plan downgrade; %s = the name of a plan (Pro) */
+			"vrfSmsNeedsPlan" => $state && isset($ac->text->vrfSmsNeedsPlan) ? $ac->text->vrfSmsNeedsPlan : esc_html__('SMS codes need the %s plan. Until you upgrade, a visitor who fills in this field cannot send the form.','easy-form-builder'),
+			/* translators: QA g3: builder, settings and save warning, on the Free plan (the mobile field is not shown there); %s = the name of a plan (Pro) */
+			"vrfSmsNeedsPlanHidden" => $state && isset($ac->text->vrfSmsNeedsPlanHidden) ? $ac->text->vrfSmsNeedsPlanHidden : esc_html__('SMS codes need the %s plan. On this plan the mobile field is not shown, so visitors cannot send this form until you upgrade.','easy-form-builder'),
+			/* translators: QA g3: builder, form settings > Who can open this form, after a plan downgrade; %s = the name of a plan (Pro) */
+			"accAclNeedsPlan" => $state && isset($ac->text->accAclNeedsPlan) ? $ac->text->accAclNeedsPlan : esc_html__('The access list needs the %s plan. Until you upgrade, this form stays closed: visitors see "This form is not available right now." Your list and its settings are kept.','easy-form-builder'),
 			/* translators: QA g3: builder, form settings > Who can open this form, when the Access List add-on is off */
 			"accAclAddonOff" => $state && isset($ac->text->accAclAddonOff) ? $ac->text->accAclAddonOff : esc_html__('The Access List add-on is off, so this form stays closed: visitors see "This form is not available right now." Turn the add-on on in Add-ons. Your list and its settings are kept.','easy-form-builder'),
 			/* translators: QA g3: admin notice and admin-only hint: the name of a feature */
@@ -5417,19 +5419,25 @@ class efbFunction {
 			/* translators: QA g3: admin notice and admin-only hint: the name of a feature */
 			"unavFeatAcl" => $state && isset($ac->text->unavFeatAcl) ? $ac->text->unavFeatAcl : esc_html__('Access list','easy-form-builder'),
 			/* translators: QA g3: admin notice title; %s = a number of forms */
-			"unavTitle" => $state && isset($ac->text->unavTitle) ? $ac->text->unavTitle : esc_html__('Visitors cannot send %s of your published forms.','easy-form-builder'),
+			"unavTitle" => $state && isset($ac->text->unavTitle) ? $ac->text->unavTitle : esc_html__('%s of your published forms use a feature this site cannot run now.','easy-form-builder'),
 			/* translators: QA g3: admin notice; %1$s = a feature name, %2$s = a plan name (Free Plus or Pro) */
-			"unavNeedsPlan" => $state && isset($ac->text->unavNeedsPlan) ? $ac->text->unavNeedsPlan : esc_html__('%1$s: only on the %2$s plan, and this site is on a lower plan. Forms that use it:','easy-form-builder'),
+			"unavNeedsPlan" => $state && isset($ac->text->unavNeedsPlan) ? $ac->text->unavNeedsPlan : esc_html__('%1$s: only on the %2$s plan, and this site is on a lower plan.','easy-form-builder'),
 			/* translators: QA g3: admin notice; %s = a feature name */
-			"unavNeedsAddon" => $state && isset($ac->text->unavNeedsAddon) ? $ac->text->unavNeedsAddon : esc_html__('%s: its add-on is off. Forms that use it:','easy-form-builder'),
+			"unavNeedsAddon" => $state && isset($ac->text->unavNeedsAddon) ? $ac->text->unavNeedsAddon : esc_html__('%s: its add-on is off.','easy-form-builder'),
+			/* translators: QA g3: admin notice, after the cause; a list of forms follows */
+			"unavEffBlocked" => $state && isset($ac->text->unavEffBlocked) ? $ac->text->unavEffBlocked : esc_html__('Visitors cannot send these forms:','easy-form-builder'),
+			/* translators: QA g3: admin notice, after the cause (a verification code on a field that is not required); a list of forms follows */
+			"unavEffFilled" => $state && isset($ac->text->unavEffFilled) ? $ac->text->unavEffFilled : esc_html__('Visitors who fill in that field cannot send these forms (with the field left empty they can):','easy-form-builder'),
+			/* translators: QA g3: admin notice, after the cause (the access list); a list of forms follows */
+			"unavEffClosed" => $state && isset($ac->text->unavEffClosed) ? $ac->text->unavEffClosed : esc_html__('These forms stay closed to visitors:','easy-form-builder'),
 			/* translators: QA g3: admin notice, last line */
 			"unavKept" => $state && isset($ac->text->unavKept) ? $ac->text->unavKept : esc_html__('The forms and their settings are kept. Visitors see a short message instead of the feature.','easy-form-builder'),
 			/* translators: QA g3: public page, shown only to administrators above a form; %s = feature names */
 			"unavHint" => $state && isset($ac->text->unavHint) ? $ac->text->unavHint : esc_html__('Admins only: this form uses %s, which this site cannot run now, so visitors cannot send it.','easy-form-builder'),
-			/* translators: QA g3: the name of a plan */
-			"unavPlanFreePlus" => $state && isset($ac->text->unavPlanFreePlus) ? $ac->text->unavPlanFreePlus : esc_html__('Free Plus','easy-form-builder'),
-			/* translators: QA g3: the name of a plan */
-			"unavPlanPro" => $state && isset($ac->text->unavPlanPro) ? $ac->text->unavPlanPro : esc_html__('Pro','easy-form-builder'),
+			/* translators: QA g3: public page, shown only to administrators above a form (a verification code on a field that is not required); %s = feature names */
+			"unavHintFilled" => $state && isset($ac->text->unavHintFilled) ? $ac->text->unavHintFilled : esc_html__('Admins only: this form uses %s, which this site cannot run now, so visitors who fill in that field cannot send it.','easy-form-builder'),
+			/* translators: QA g3: public page, shown only to administrators above a form (the access list); %s = feature names */
+			"unavHintClosed" => $state && isset($ac->text->unavHintClosed) ? $ac->text->unavHintClosed : esc_html__('Admins only: this form uses %s, which this site cannot run now, so it stays closed to visitors.','easy-form-builder'),
 			/* translators: QA g3: link to the plans in the admin notice, the builder and Settings */
 			"unavSeePlans" => $state && isset($ac->text->unavSeePlans) ? $ac->text->unavSeePlans : esc_html__('See the plans','easy-form-builder'),
 			/* translators: F02 builder link */

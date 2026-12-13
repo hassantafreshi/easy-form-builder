@@ -53,13 +53,18 @@ class Unavailable_Features {
 			'unavFeatVerifyEmail' => 'E-mail verification codes',
 			'unavFeatVerifySms'   => 'SMS verification codes',
 			'unavFeatAcl'         => 'Access list',
-			'unavTitle'           => 'Visitors cannot send %s of your published forms.',
-			'unavNeedsPlan'       => '%1$s: only on the %2$s plan, and this site is on a lower plan. Forms that use it:',
-			'unavNeedsAddon'      => '%s: its add-on is off. Forms that use it:',
+			'unavTitle'           => '%s of your published forms use a feature this site cannot run now.',
+			'unavNeedsPlan'       => '%1$s: only on the %2$s plan, and this site is on a lower plan.',
+			'unavNeedsAddon'      => '%s: its add-on is off.',
+			'unavEffBlocked'      => 'Visitors cannot send these forms:',
+			'unavEffFilled'       => 'Visitors who fill in that field cannot send these forms (with the field left empty they can):',
+			'unavEffClosed'       => 'These forms stay closed to visitors:',
 			'unavKept'            => 'The forms and their settings are kept. Visitors see a short message instead of the feature.',
 			'unavHint'            => 'Admins only: this form uses %s, which this site cannot run now, so visitors cannot send it.',
-			'unavPlanFreePlus'    => 'Free Plus',
-			'unavPlanPro'         => 'Pro',
+			'unavHintFilled'      => 'Admins only: this form uses %s, which this site cannot run now, so visitors who fill in that field cannot send it.',
+			'unavHintClosed'      => 'Admins only: this form uses %s, which this site cannot run now, so it stays closed to visitors.',
+			'freePlus'            => 'Free Plus',
+			'pro'                 => 'Pro',
 			'unavSeePlans'        => 'See the plans',
 			'addons'              => 'Add-ons',
 		);
@@ -81,8 +86,12 @@ class Unavailable_Features {
 
 	/**
 	 * What of one form cannot run now: [{feature: verify_email | verify_sms | access_list, reason: plan | addon,
-	 * need: free_plus | pro}]. Only causes the owner cannot see on the form itself (the plan, an add-on that is off);
-	 * a channel that is not set up yet is told by the builder and the save warning as before.
+	 * need: free_plus | pro, effect: blocked | filled | closed}]. Only causes the owner cannot see on the form itself
+	 * (the plan, an add-on that is off); a channel that is not set up yet is told by the builder and the save warning
+	 * as before. Round 2, effect (what visitors meet, so the notice says "cannot send" only when it is true): blocked =
+	 * no visitor can send the form (a field the plan does not draw, an "always" code, a required field); filled = only
+	 * a visitor who fills in that optional field cannot (an empty one is not asked); closed = the access list keeps the
+	 * form closed.
 	 */
 	public static function form_issues($rows) {
 		$out = array();
@@ -90,19 +99,34 @@ class Unavailable_Features {
 		$type = isset($rows[0]['type']) ? (string) $rows[0]['type'] : '';
 		if (class_exists('\\Emsfb\\Verification') && !in_array($type, array('register', 'login'), true)) {
 			$seen = array();
-			foreach (Verification::form_fields($rows) as $spec) {
-				if (empty($spec['otp']) || isset($seen[$spec['channel']])) continue;
+			foreach (Verification::form_fields($rows) as $fid_ => $spec) {
+				if (empty($spec['otp'])) continue;
 				$st = Verification::channel_state($spec['channel']);
 				if ($st['ready'] || $st['reason'] !== 'plan') continue;
-				$seen[$spec['channel']] = true;
-				$out[] = array('feature' => 'verify_' . $spec['channel'], 'reason' => 'plan', 'need' => Verification::plan_need($spec['channel']));
+				$effect = self::verify_effect($rows, (string) $fid_, $spec);
+				if (isset($seen[$spec['channel']])) {
+					// One line per channel: the strongest effect of its fields.
+					if ($effect === 'blocked') $out[$seen[$spec['channel']]]['effect'] = 'blocked';
+					continue;
+				}
+				$seen[$spec['channel']] = count($out);
+				$out[] = array('feature' => 'verify_' . $spec['channel'], 'reason' => 'plan', 'need' => Verification::plan_need($spec['channel']), 'effect' => $effect);
 			}
 		}
 		$lock = isset($rows[0]['acc_lock']) && is_string($rows[0]['acc_lock']) ? $rows[0]['acc_lock'] : '';
 		if ($lock === 'acl' && class_exists('\\Emsfb\\Form_Access') && !isset(Form_Access::providers()['acl'])) {
-			$out[] = array('feature' => 'access_list', 'reason' => self::plan_at_least('pro') ? 'addon' : 'plan', 'need' => 'pro');
+			$out[] = array('feature' => 'access_list', 'reason' => self::plan_at_least('pro') ? 'addon' : 'plan', 'need' => 'pro', 'effect' => 'closed');
 		}
 		return $out;
+	}
+
+	/** Round 2: blocked or filled for a verification field (see form_issues()); Verification::validate_submission() is the rule. */
+	private static function verify_effect($rows, $id, array $spec) {
+		$f = null;
+		foreach ($rows as $i => $r) { if ($i > 0 && is_array($r) && isset($r['id_']) && (string) $r['id_'] === $id) { $f = $r; break; } }
+		if (!is_array($f)) return 'blocked';
+		if ($spec['when'] === 'always' || !Verification::plan_draws_field($f) || (isset($f['required']) && Verification::on($f['required']))) return 'blocked';
+		return 'filled';
 	}
 
 	/**
@@ -116,13 +140,14 @@ class Unavailable_Features {
 		foreach ((array) $list as $id => $f) {
 			$rows = isset($f['rows']) ? $f['rows'] : null;
 			foreach (self::form_issues($rows) as $i) {
-				$k = $i['feature'] . ':' . $i['reason'];
+				$k = $i['feature'] . ':' . $i['reason'] . ':' . $i['effect'];
 				if (!isset($groups[$k])) $groups[$k] = array_merge($i, array('forms' => array()));
 				$groups[$k]['forms'][(int) $id] = isset($f['name']) ? (string) $f['name'] : '';
 			}
 		}
 		$order = array('verify_email' => 0, 'verify_sms' => 1, 'access_list' => 2);
-		uasort($groups, function ($a, $b) use ($order) { return $order[$a['feature']] - $order[$b['feature']]; });
+		$eff = array('blocked' => 0, 'filled' => 1, 'closed' => 2);
+		uasort($groups, function ($a, $b) use ($order, $eff) { return ($order[$a['feature']] - $order[$b['feature']]) ?: ($eff[$a['effect']] - $eff[$b['effect']]); });
 		$out = array_values($groups);
 		if ($forms === null) self::$scan = $out;
 		return $out;
@@ -162,7 +187,7 @@ class Unavailable_Features {
 	/** What the dismissal remembers: the set of forms per feature and cause. */
 	public static function signature(array $scan) {
 		$s = array();
-		foreach ($scan as $g) $s[] = array($g['feature'], $g['reason'], array_keys($g['forms']));
+		foreach ($scan as $g) $s[] = array($g['feature'], $g['reason'], array_keys($g['forms'])); // the effect is left out: a dismissal holds for the same forms
 		return md5(function_exists('wp_json_encode') ? wp_json_encode($s) : json_encode($s));
 	}
 
@@ -170,8 +195,13 @@ class Unavailable_Features {
 		return self::t($f === 'verify_email' ? 'unavFeatVerifyEmail' : ($f === 'verify_sms' ? 'unavFeatVerifySms' : 'unavFeatAcl'));
 	}
 
+	/** Round 2: the plan's name as the rest of the admin writes it (the plan chooser's phrases freePlus / pro). */
 	private static function plan_name($need) {
-		return self::t($need === 'free_plus' ? 'unavPlanFreePlus' : 'unavPlanPro');
+		return self::t($need === 'free_plus' ? 'freePlus' : 'pro');
+	}
+
+	private static function effect_key($effect) {
+		return $effect === 'filled' ? 'unavEffFilled' : ($effect === 'closed' ? 'unavEffClosed' : 'unavEffBlocked');
 	}
 
 	private static function url($path) {
@@ -201,6 +231,7 @@ class Unavailable_Features {
 			$line = $g['reason'] === 'plan'
 				? str_replace(array('%1$s', '%2$s'), array($name, '<bdi>' . self::e(self::plan_name($g['need'])) . '</bdi>'), self::e(self::t('unavNeedsPlan')))
 				: str_replace('%s', $name, self::e(self::t('unavNeedsAddon')));
+			$line .= ' ' . self::e(self::t(self::effect_key($g['effect'])));
 			$links = array();
 			$forms = $g['forms'];
 			krsort($forms); // the newest first; a long list ends with "+N" (the forms list has them all)
@@ -247,10 +278,14 @@ class Unavailable_Features {
 		$names = array();
 		foreach ($issues as $i) $names[] = self::feature_name($i['feature']);
 		$plan = false;
-		foreach ($issues as $i) if ($i['reason'] === 'plan') $plan = true;
+		$effects = array();
+		foreach ($issues as $i) { if ($i['reason'] === 'plan') $plan = true; $effects[$i['effect']] = true; }
 		$link = $plan ? self::t('unavSeePlans') : self::t('addons');
+		// Round 2: what visitors meet, the strongest first (the access list keeps the form closed; a code that is asked of
+		// every visitor stops every send; else only a visitor who fills in that field).
+		$hk = isset($effects['closed']) ? 'unavHintClosed' : (isset($effects['blocked']) ? 'unavHint' : 'unavHintFilled');
 		return '<div class="efb efb-unavail-admin" role="note" dir="auto" data-form-id="' . (int) $fid . '" style="margin:0 0 12px;padding:10px 14px;border:1px dashed #b32d2e;border-radius:8px;background:#fcf0f1;color:#5c1a1b;font-size:14px;line-height:1.5;overflow-wrap:anywhere">'
-			. self::e(str_replace('%s', implode(', ', $names), self::t('unavHint')))
+			. self::e(str_replace('%s', implode(', ', $names), self::t($hk)))
 			. ' <a href="' . (function_exists('esc_url') ? esc_url(self::url('admin.php?page=Emsfb_addon')) : self::url('admin.php?page=Emsfb_addon')) . '">' . self::e($link) . '</a></div>';
 	}
 

@@ -80,12 +80,19 @@
   }
   /* QA g3: a channel below its plan (after a downgrade) says so, with a link to the plans, instead of "Not available". */
   const PLAN = {
-    email: ['vrfEmailNeedsPlan', 'E-mail codes need the Free Plus plan. Until you upgrade, a visitor who fills in this field cannot send the form.', 'setting:verify_email_otp', 'free_plus'],
-    sms: ['vrfSmsNeedsPlan', 'SMS codes need the Pro plan. Until you upgrade, a visitor who fills in this field cannot send the form.', 'setting:verify_sms_otp', 'pro'],
+    email: ['vrfEmailNeedsPlan', 'E-mail codes need the %s plan. Until you upgrade, a visitor who fills in this field cannot send the form.', 'setting:verify_email_otp', 'free_plus'],
+    sms: ['vrfSmsNeedsPlan', 'SMS codes need the %s plan. Until you upgrade, a visitor who fills in this field cannot send the form.', 'setting:verify_sms_otp', 'pro'],
+    smsHidden: ['vrfSmsNeedsPlanHidden', 'SMS codes need the %s plan. On this plan the mobile field is not shown, so visitors cannot send this form until you upgrade.', 'setting:verify_sms_otp', 'pro'],
   };
+  /* Round 2: the plan's name as the rest of the admin writes it (freePlus / pro), isolated in the sentence. */
+  function planHtml(p, hidden) {
+    const k = hidden ? PLAN.smsHidden : p;
+    const name = p[3] === 'free_plus' ? T('freePlus', 'Free Plus') : T('pro', 'Pro');
+    return T(k[0], k[1]).split('%s').map(esc).join(`<bdi>${esc(name)}</bdi>`);
+  }
   function stateLine(name, st, ch) {
     const plan = !st.ready && st.reason === 'plan' && PLAN[ch];
-    const why = plan ? ` <span class="efb d-block fs-7 mt-1" id="vrfs-Plan-${ch}" data-reason="plan" style="unicode-bidi:plaintext">${esc(T(plan[0], plan[1]))} <a class="efb efb-vrf-plan" href="${esc(plansUrl())}" data-cap="${plan[2]}" data-need="${plan[3]}">${esc(T('unavSeePlans', 'See the plans'))}</a></span>` : '';
+    const why = plan ? ` <span class="efb d-block fs-7 mt-1" id="vrfs-Plan-${ch}" data-reason="plan" dir="auto" style="unicode-bidi:plaintext">${planHtml(plan, ch === 'sms' && !!(current.state && current.state.email && current.state.email.reason === 'plan'))} <a class="efb efb-vrf-plan" href="${esc(plansUrl())}" data-cap="${plan[2]}" data-need="${plan[3]}">${esc(T('unavSeePlans', 'See the plans'))}</a></span>` : '';
     return `<li class="efb"><strong>${esc(name)}</strong>: <span class="efb ${st.ready ? 'text-success' : 'text-danger'}" data-vrf-ready="${st.ready ? 1 : 0}">${esc(st.ready ? T('vrfChannelReady', 'Ready') : T('vrfChannelOff', 'Not available'))}</span>${why}</li>`;
   }
   function plansUrl() {
