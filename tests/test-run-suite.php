@@ -96,6 +96,22 @@ file_put_contents($crash, '<?php echo "RESULTS: 2 passed, 0 failed\n"; exit(3);'
 list($code, $out) = $run(array('--no-site', $crash));
 t('a file that exits non-zero fails even when its count is clean', $code === 1 && strpos($out, 'exit 3') !== false, $out);
 
+/* QA round 4: a checkout without the add-ons in vendor/ (a fresh clone, CI) failed about 105 files that only load an
+ * add-on's file. With no add-on in vendor/ such a file is a SKIP, with one line that says why and how to link them;
+ * a real failure is still a failure, and with the add-ons there a missing add-on file still fails. */
+$needs = "$tmp/test-needs-addon.php";
+file_put_contents($needs, '<?php require_once __DIR__ . "/../vendor/calc/class-Emsfb-calc.php"; echo "RESULTS: 1 passed, 0 failed\n";');
+$needs_js = "$tmp/test-needs-addon.js";
+file_put_contents($needs_js, 'require("/nowhere/core/vendor/address/assets/js/address-efb.js"); console.log("RESULTS: 1 passed, 0 failed");');
+@mkdir("$tmp/no-addons/composer", 0777, true);
+list($code, $out) = $run(array('--no-site', $needs, $needs_js, $bad), array('EFB_SUITE_VENDOR' => "$tmp/no-addons"));
+t('vendor/ without add-ons: a file that fails only for a missing add-on file is skipped, not failed', strpos($out, '[SKIP] ' . $needs) !== false && strpos($out, '[SKIP] ' . $needs_js) !== false, $out);
+t('...one clear line says so and how to link the add-ons', substr_count($out, 'vendor/ has no add-on') === 1 && strpos($out, '2 files need the add-ons') !== false, $out);
+t('...a real failure still fails the run', $code === 1 && strpos($out, '[FAIL] ' . $bad) !== false, $out);
+list($code, $out) = $run(array('--no-site', $needs), array('EFB_SUITE_VENDOR' => $root . '/tests'));
+t('with add-ons in vendor/, a missing add-on file is still a failure', $code === 1 && strpos($out, '[FAIL] ' . $needs) !== false && strpos($out, 'vendor/ has no add-on') === false, $out);
+@rmdir("$tmp/no-addons/composer"); @rmdir("$tmp/no-addons");
+
 /* The lock path: run-suite and the e2e runner (run.js through its lock-path.js) resolve the same default. */
 @mkdir("$tmp/batch/site", 0777, true);
 $SITE_VAR = 'EFB_' . 'E2E_SITE_DIR';

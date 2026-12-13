@@ -32,6 +32,11 @@
  * tests/run-suite.php`), so the runner does not try to take it again (that would wait for itself). The e2e suite
  * (tests/e2e-wp/run.js) is run under the same lock: `flock "$lock" node tests/e2e-wp/run.js`, or --e2e here.
  *
+ * The add-ons: many files load an add-on's code from vendor/<addon> (linked from the add-ons repository, see
+ * tests/e2e-wp/README.md). When vendor/ holds no add-on (a fresh clone, CI; EFB_SUITE_VENDOR names another folder), a
+ * file that fails only because an add-on file is missing is a SKIP, and one line at the end says so and how to link
+ * them. Any other failure still fails; with the add-ons there, a missing add-on file fails as before.
+ *
  * Exit: 0 when no file failed (skips are not failures), 1 otherwise, 2 on a usage error. PHP 7.4 or later.
  */
 
@@ -52,6 +57,10 @@ foreach (array_slice($argv, 1) as $a) {
 $wp_none = strtolower((string) getenv('EFB_WP_ROOT')) === 'none';
 $no_site = $opt['no-site'] || $wp_none;
 $jobs = (int) $opt['jobs'] > 0 ? (int) $opt['jobs'] : max(1, min(4, efb_suite_cpus()));
+// QA round 4: whether vendor/ holds any add-on (a folder other than composer/).
+$vendor = (string) getenv('EFB_SUITE_VENDOR');
+if ($vendor === '') $vendor = "$root/vendor";
+define('EFB_SUITE_NO_ADDONS', !array_filter(glob(rtrim($vendor, '/') . '/*', GLOB_ONLYDIR) ?: array(), function ($d) { return basename($d) !== 'composer'; }));
 
 /** CPUs of this machine (1 when unknown). */
 function efb_suite_cpus() {
@@ -166,6 +175,12 @@ function efb_suite_result($file, $code, $secs, $log, $timed_out) {
 	$status = $timed_out || $code !== 0 || $failed > 0 ? 'FAIL' : ($skip ? 'SKIP' : 'PASS');
 	$why = $timed_out ? 'timed out' : ($code !== 0 && $failed === 0 ? "exit $code" : '');
 	if ($status === 'SKIP' && preg_match('/\[SKIP\]\s*(.+)/', $out, $sm)) $why = trim($sm[1]);
+	// No add-on in vendor/ and the file stopped on a missing add-on file (vendor/<addon>/… or the add-ons repository):
+	// not a failure of the code under test.
+	if ($status === 'FAIL' && !$timed_out && EFB_SUITE_NO_ADDONS && preg_match('#^.*(No such file|Failed opening|Cannot find module|ENOENT|not found).*(/vendor/(?!composer/|autoload)[A-Za-z0-9_-]+/|vendores-efb/).*$|^.*(/vendor/(?!composer/|autoload)[A-Za-z0-9_-]+/|vendores-efb/).*(No such file|Failed opening|Cannot find module|ENOENT|not found).*$#m', $out)) {
+		$status = 'SKIP';
+		$why = 'needs the add-ons in vendor/';
+	}
 	return array('status' => $status, 'passed' => $passed, 'failed' => $failed, 'counted' => $found, 'exit' => $code, 'seconds' => round($secs, 1), 'why' => $why, 'log' => $log);
 }
 
@@ -258,6 +273,8 @@ $sum = array('PASS' => 0, 'FAIL' => 0, 'SKIP' => 0);
 $checks = array('passed' => 0, 'failed' => 0);
 foreach ($results as $r) { $sum[$r['status']]++; $checks['passed'] += $r['passed']; $checks['failed'] += $r['failed']; }
 $secs = round(microtime(true) - $t0, 1);
+$no_addon = count(array_filter($results, function ($r) { return $r['status'] === 'SKIP' && $r['why'] === 'needs the add-ons in vendor/'; }));
+if ($no_addon) echo "\n[SKIP] vendor/ has no add-on: {$no_addon} files need the add-ons and were skipped, not failed. Link each add-on folder of the add-ons repository as vendor/<addon> (tests/e2e-wp/README.md) to run them.\n";
 echo "\n== " . count($results) . " files: {$sum['PASS']} passed, {$sum['FAIL']} failed, {$sum['SKIP']} skipped; checks: {$checks['passed']} passed, {$checks['failed']} failed; {$secs} s\n";
 foreach ($results as $name => $r) {
 	if ($r['status'] !== 'FAIL') continue;
