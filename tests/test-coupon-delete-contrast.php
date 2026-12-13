@@ -31,5 +31,23 @@ foreach (array('#ffffff' => 'white (a hovered button on a white row)', '#f6f7f7'
 	t(sprintf('contrast on %s: %.2f:1 >= 4.5:1', $what, $r), $r >= 4.5);
 }
 
+
+// QA round 4 (WordPress 7.2): the Edit button (a.button.button-small) takes the admin scheme's colour on a transparent
+// background: #007cba (the "fresh" scheme) is 4.26:1 on the striped row. The screen gives it WordPress's darker blue.
+t('the Edit buttons are still a.button.button-small in the codes table', strpos($src, '<a class="button button-small" href="') !== false);
+$needE = array('.efb-cpn-table .button:not(.button-link-delete)', '.efb-cpn-table .button:not(.button-link-delete):hover', '.efb-cpn-table .button:not(.button-link-delete):focus');
+$colorE = null;
+if (preg_match('/((?:\.efb-cpn-table \.button:not\(\.button-link-delete\)(?::hover|:focus)?,?)+)\{color:(#[0-9a-fA-F]{6})\}/', $style, $m)) {
+	$sel = explode(',', $m[1]); $colorE = $m[2];
+	t('the Edit rule covers the button at rest, on hover and on focus, scoped to the codes table', !array_diff($needE, $sel), $sel);
+} else {
+	t('the screen\'s style sets the Edit buttons\' colour', false, 'no rule');
+}
+// 7.2 hovers with a 4% tint of the scheme colour (#007cba) over the row: about #eef3f6 on the striped row.
+foreach (array('#ffffff' => 'white row', '#f6f7f7' => 'the grey button (6.9) and the striped row (7.2)', '#ecf2f5' => 'the striped row with 7.2\'s hover tint') as $bg => $what) {
+	$r = $colorE ? ratio($colorE, $bg) : ratio('#007cba', $bg);
+	t(sprintf('Edit contrast on %s: %.2f:1 >= 4.5:1', $what, $r), $r >= 4.5);
+}
+
 echo "\nRESULTS: {$pass} passed, {$fail} failed\n";
 exit($fail ? 1 : 0);
