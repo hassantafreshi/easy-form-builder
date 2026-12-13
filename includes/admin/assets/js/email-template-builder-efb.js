@@ -298,14 +298,16 @@
           color: '#333333',
           fontSize: '16',
           fontFamily: '',
-          align: isRtl_efb() ? 'right' : 'left'
+          align: 'start' // QA g1-5: the start side of the e-mail's direction (was the admin screen's side)
         };
       },
       render(data) {
         const ff = sanitizeCss_efb(data.fontFamily || _gFont_efb());
+        const gsd = builderState_efb.globalSettings.direction;
+        const ma = data.align === 'start' ? ((gsd === 'rtl' || (gsd !== 'ltr' && isRtl_efb())) ? 'right' : 'left') : data.align;
         return `<tr><td style="padding: ${sanitizeCss_efb(data.padding)}; background-color: ${sanitizeCss_efb(data.bgColor)};">
           <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-            <tr><td align="${sanitizeAttr_efb(data.align)}" style="color: ${sanitizeCss_efb(data.color)}; font-size: ${sanitizeAttr_efb(data.fontSize)}px; line-height: 1.6; text-align: ${sanitizeAttr_efb(data.align)}; font-family: ${ff};">
+            <tr><td align="${sanitizeAttr_efb(ma)}" style="color: ${sanitizeCss_efb(data.color)}; font-size: ${sanitizeAttr_efb(data.fontSize)}px; line-height: 1.6; text-align: ${sanitizeAttr_efb(ma)}; font-family: ${ff};">
               shortcode_message
             </td></tr>
           </table>
@@ -787,6 +789,17 @@ ${blocksHtml}
     }
   }
 
+  /* QA g1-5: the designer shows an older template the way the sender sends it: a stored "ltr" the owner never picked
+     (no dirSet) is "Automatic", and its message block's stored side is "start". Saved only if the owner saves. */
+  function olderDirection_efb() {
+    const gs = builderState_efb.globalSettings;
+    if (gs.dirSet) return;
+    if (gs.direction === 'ltr') gs.direction = 'auto';
+    for (const b of builderState_efb.blocks) {
+      if (b && b.type === 'message' && b.data && !b.data.alignSet && (b.data.align === 'left' || b.data.align === 'right')) b.data.align = 'start';
+    }
+  }
+
   function tryParseExistingTemplate_efb(html) {
     if (html && html.includes('<!-- EFBDATA:')) {
       const match = html.match(/<!-- EFBDATA:(.*?) -->/);
@@ -798,6 +811,7 @@ ${blocksHtml}
             if (saved.globalSettings) {
               builderState_efb.globalSettings = Object.assign(builderState_efb.globalSettings, saved.globalSettings);
             }
+            olderDirection_efb();
             return true;
           }
         } catch (e) {
@@ -814,6 +828,7 @@ ${blocksHtml}
           if (saved.globalSettings) {
             builderState_efb.globalSettings = Object.assign(builderState_efb.globalSettings, saved.globalSettings);
           }
+          olderDirection_efb();
           return true;
         }
       } catch (e) {}
@@ -1305,7 +1320,7 @@ ${blocksHtml}
         html += propColor_efb('color', t_efb('ebTextColor', 'Text Color'), data.color);
         html += propFontFamily_efb('fontFamily', t_efb('ebFontFamily', 'Font'), data.fontFamily);
         html += propFontSize_efb('fontSize', t_efb('ebFontSize', 'Font Size'), data.fontSize);
-        html += propSelect_efb('align', t_efb('align', 'Align'), data.align, ['left','center','right']);
+        html += propSelect_efb('align', t_efb('align', 'Align'), data.align, ['start','left','center','right']);
         break;
 
       case 'button':
@@ -1669,6 +1684,9 @@ ${blocksHtml}
       }
 
       b.data[prop] = target.value;
+      // QA g1-5: a left / right the owner picks for the message now is kept by the sender (alignSet); an older template's
+      // stored side follows the e-mail's direction instead.
+      if (prop === 'align' && b.type === 'message') b.data.alignSet = 1;
 
       if (immediate) {
         renderCanvas_efb();
@@ -2156,6 +2174,9 @@ ${blocksHtml}
       if (e.target.matches('.efb-gs-select')) {
         if (!_gsStateSaved_efb) { saveState_efb(); _gsStateSaved_efb = true; }
         builderState_efb.globalSettings[e.target.dataset.gs] = e.target.value;
+        // QA g1-5: a direction the owner picks in this version is kept by the sender; an older stored "ltr" (never chosen)
+        // follows the site language.
+        if (e.target.dataset.gs === 'direction') builderState_efb.globalSettings.dirSet = 1;
         updateCanvasGlobalStyles_efb();
         syncToTextarea_efb();
       }

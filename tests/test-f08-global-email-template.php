@@ -105,6 +105,8 @@ foreach (array(null, $ctx) as $round => $c) {
 	\Emsfb\Smart_Tags::$mail_ctx = $c;
 	foreach ($cases as $label => $k) {
 		$new = render_tpl('EmsfbEmailHandler', $k[0], $k[1], $k[2], '<h3>Msg {site:name} shortcode_title {field:name1}</h3>', $k[3]);
+		// QA g1-5 adds dir="auto" to the title and text blocks on purpose (mixed RTL text); the rest stays byte for byte.
+		$new = str_replace(array('<h1 dir="auto" ', '<p dir="auto" '), array('<h1 ', '<p '), $new);
 		$tag = $label . ($round ? ' (an entry being sent)' : ' (no entry)');
 		t('byte-identical: ' . $tag . ' (sha256 of before)', is_array($golden) && isset($golden[$label]) && hash('sha256', $new) === $golden[$label], array(hash('sha256', $new), substr($new, 0, 300)));
 		if ($old_src !== null) t('byte-identical: ' . $tag . ' (the class before, side by side)', $new === render_tpl('EmsfbEmailHandlerBefore', $k[0], $k[1], null, '<h3>Msg {site:name} shortcode_title {field:name1}</h3>', $k[3]));

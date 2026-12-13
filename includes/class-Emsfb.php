@@ -2390,9 +2390,14 @@ class Emsfb {
         return str_replace('"', "'", $normalized);
     }
 
-    /** QA1-023: this plugin's address in a template (plain, @efb@-encoded or URL-encoded, any host) → {efb_plugin_url}. */
+    /**
+     * QA1-023: this plugin's address in a template (plain, @efb@-encoded or URL-encoded, any host) → {efb_plugin_url}.
+     * QA g1-4: also the JSON-escaped forms of the designer's data (http:\/\/… and, URL-encoded, http%3A%5C%2F%5C%2F…), which
+     * kept the old host after a domain change. An encoded address never runs past its own quote (%22 / %27).
+     */
     public static function email_template_placeholder_efb($t) {
-        return preg_replace(array('#https?:(?:@efb@)+[^"\'\s<>]*?@efb@plugins@efb@easy-form-builder@efb@#', '#https?://[^"\'\s<>]*?/plugins/easy-form-builder/#', '#https?%3A%2F%2F[^"\'\s<>]*?%2Fplugins%2Feasy-form-builder%2F#i'), array('{efb_plugin_url}', '{efb_plugin_url}', '%7Befb_plugin_url%7D'), (string) $t);
+        $enc = '(?:(?!%22|%27)[^"\'\s<>])*?';
+        return preg_replace(array('#https?:(?:@efb@)+[^"\'\s<>]*?@efb@plugins@efb@easy-form-builder@efb@#', '#https?://[^"\'\s<>]*?/plugins/easy-form-builder/#', '#https?:\\\\/\\\\/[^"\'\s<>]*?\\\\/plugins\\\\/easy-form-builder\\\\/#', '#https?%3A%2F%2F' . $enc . '%2Fplugins%2Feasy-form-builder%2F#i', '#https?%3A%5C%2F%5C%2F' . $enc . '%5C%2Fplugins%5C%2Feasy-form-builder%5C%2F#i'), array('{efb_plugin_url}', '{efb_plugin_url}', '{efb_plugin_url}', '%7Befb_plugin_url%7D', '%7Befb_plugin_url%7D'), (string) $t);
     }
 
     /**
@@ -2409,7 +2414,7 @@ class Emsfb {
 
     public static function get_default_email_template_efb() {
         $direction = function_exists('is_rtl') && is_rtl() ? 'rtl' : 'ltr';
-        $message_align = $direction === 'rtl' ? 'right' : 'left';
+        $message_align = $direction === 'rtl' ? 'right' : 'left'; // the plain HTML copy; the designer data says "start" (QA g1-5)
         // QA1-023: the plugin's address as a placeholder, resolved when the e-mail is sent or the template drawn (a stored
         // absolute address kept the old host after a site move).
         // Stored as this site's address (4.3.1 reads it after a rollback); the sender maps an old host to this one.
@@ -2460,7 +2465,7 @@ class Emsfb {
                         'bgColor' => '#ffffff',
                         'color' => '#333333',
                         'fontSize' => '16',
-                        'align' => $message_align,
+                        'align' => 'start', // QA g1-5: the start side of the e-mail's own direction
                     ],
                 ],
                 [
@@ -2501,7 +2506,7 @@ class Emsfb {
                 'contentWidth' => '600',
                 'borderRadius' => '8',
                 'fontFamily' => "'Segoe UI', Tahoma, Geneva, Verdana, Arial, sans-serif",
-                'direction' => $direction,
+                'direction' => 'auto', // QA g1-5: the e-mail's language decides (a stored ltr made fa_IR mails left-to-right)
                 'btnBgColor' => '#202a8d',
                 'btnTextColor' => '#ffffff',
             ],

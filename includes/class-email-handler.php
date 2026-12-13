@@ -1508,6 +1508,13 @@ class EmsfbEmailHandler {
         }
 
         $blocks = $data['blocks'];
+        // QA g1-4: this plugin's address in the designer data (a logo stored before a domain change, or the placeholder)
+        // is sent as this site's address. Only the e-mail being built changes; the stored template stays as it is.
+        array_walk_recursive($blocks, function (&$v) {
+            if (is_string($v) && (strpos($v, '/plugins/easy-form-builder/') !== false || strpos($v, '{efb_plugin_url}') !== false)) {
+                $v = preg_replace('#https?://[^"\'\s<>]*?/plugins/easy-form-builder/#', EMSFB_PLUGIN_URL, str_replace('{efb_plugin_url}', EMSFB_PLUGIN_URL, $v));
+            }
+        });
         // F08-1: the smart tags of the blocks' texts, links and HTML, for this e-mail's entry.
         $st_text = '';
         array_walk_recursive($blocks, function ($v) use (&$st_text) { if (is_string($v)) $st_text .= $v . "\n"; });
@@ -1520,7 +1527,12 @@ class EmsfbEmailHandler {
         $borderRadius   = intval($gs['borderRadius'] ?? 8);
         $fontFamily     = $gs['fontFamily']      ?? "'Segoe UI', Tahoma, Geneva, Verdana, Arial, sans-serif";
         // QA2-018: "auto" (the default) or anything but a fixed ltr / rtl follows the language the e-mail is written in.
-        $direction      = isset($gs['direction']) && in_array($gs['direction'], array('ltr', 'rtl'), true) ? $gs['direction'] : (is_rtl() ? 'rtl' : 'ltr');
+        // QA g1-5: older versions stored "ltr" for every site on an English admin screen (the default, never chosen), which
+        // made fa_IR / ar e-mails left-to-right. A stored "ltr" counts only when the owner picked it in the designer of
+        // this version (its marker dirSet); else the site language decides. The stored template is never rewritten.
+        $direction      = isset($gs['direction']) && ($gs['direction'] === 'rtl' || ($gs['direction'] === 'ltr' && !empty($gs['dirSet']))) ? $gs['direction'] : (is_rtl() ? 'rtl' : 'ltr');
+        $gs['_dir_efb'] = $direction;
+        $gs['_marked_efb'] = !empty($gs['dirSet']);
 
         $rows_html = '';
         foreach ($blocks as $block) {
@@ -1691,7 +1703,7 @@ table { border-collapse: collapse !important; }
         $fontFam    = $this->safe_css_value(!empty($d['fontFamily']) ? $d['fontFamily'] : $globalFont);
 
         return '<tr><td align="' . $align . '">
-          <h1 style="margin: 0; padding: 0; color: ' . $color . '; font-size: ' . $fontSize . 'px; font-weight: ' . $fontWeight . '; line-height: 1.3; text-align: ' . $align . '; font-family: ' . $fontFam . ';">' . $text . '</h1>
+          <h1 dir="auto" style="margin: 0; padding: 0; color: ' . $color . '; font-size: ' . $fontSize . 'px; font-weight: ' . $fontWeight . '; line-height: 1.3; text-align: ' . $align . '; font-family: ' . $fontFam . ';">' . $text . '</h1>
         </td></tr>';
     }
 
@@ -1707,7 +1719,7 @@ table { border-collapse: collapse !important; }
         $contentBg  = esc_attr($gs['contentBgColor'] ?? '#ffffff');
 
         return '<tr><td style="padding: ' . $padding . '; background-color: ' . $contentBg . ';">
-          <p style="margin: 0; color: ' . $color . '; font-size: ' . $fontSize . 'px; line-height: ' . $lineHeight . '; text-align: ' . $align . '; font-family: ' . $fontFam . ';">' . $text . '</p>
+          <p dir="auto" style="margin: 0; color: ' . $color . '; font-size: ' . $fontSize . 'px; line-height: ' . $lineHeight . '; text-align: ' . $align . '; font-family: ' . $fontFam . ';">' . $text . '</p>
         </td></tr>';
     }
 
@@ -1716,7 +1728,13 @@ table { border-collapse: collapse !important; }
         $bgColor    = esc_attr($d['bgColor'] ?? '#ffffff');
         $color      = esc_attr($d['color'] ?? '#333333');
         $fontSize   = intval($d['fontSize'] ?? 16);
-        $align      = esc_attr($d['align'] ?? 'center');
+        // QA g1-5: the message starts on the side its direction starts ("start"); a left / right stored by an older
+        // version (its default, never chosen: no dirSet marker) does the same. Centre and a choice made now stay.
+        $align      = (string) ($d['align'] ?? 'center');
+        if ($align === 'start' || (empty($gs['_marked_efb']) && empty($d['alignSet']) && ($align === 'left' || $align === 'right'))) {
+            $align = ($gs['_dir_efb'] ?? (is_rtl() ? 'rtl' : 'ltr')) === 'rtl' ? 'right' : 'left';
+        }
+        $align      = esc_attr($align);
         $globalFont = $gs['fontFamily'] ?? "'Segoe UI', Tahoma, Geneva, Verdana, Arial, sans-serif";
         $fontFam    = $this->safe_css_value(!empty($d['fontFamily']) ? $d['fontFamily'] : $globalFont);
 

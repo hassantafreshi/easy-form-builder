@@ -33,7 +33,9 @@ $GLOBALS['qa2_rtl'] = true;
 function is_rtl() { return $GLOBALS['qa2_rtl']; }
 $line = preg_match('/^\s*\$direction\s*=\s*isset\(\$gs\[\'direction\'\]\).*;$/m', $hs, $dm) ? $dm[0] : (preg_match('/^\s*\$direction\s*= \$gs\[\'direction\'\].*;$/m', $hs, $dm) ? $dm[0] : '$direction = "?";');
 $dir = function ($gs) use ($line) { eval($line); return $direction; };
-et('QA2-018: a template saved as "auto" (or without a direction) is right to left in a Persian / Arabic e-mail; a fixed "ltr" stays', array($dir(array('direction' => 'auto')), $dir(array()), $dir(array('direction' => 'ltr'))) === array('rtl', 'rtl', 'ltr'), $line);
+// QA g1-5: a fixed "ltr" stays only when the owner picked it in the designer of this version (dirSet); an older stored
+// "ltr" (the old default) follows the e-mail's language too.
+et('QA2-018: a template saved as "auto" (or without a direction) is right to left in a Persian / Arabic e-mail; a fixed "ltr" stays', array($dir(array('direction' => 'auto')), $dir(array()), $dir(array('direction' => 'ltr', 'dirSet' => 1)), $dir(array('direction' => 'ltr'))) === array('rtl', 'rtl', 'ltr', 'rtl'), $line);
 et('QA2-018: the confirmation code is isolated (<bdi dir="ltr">) in every e-mail kind', substr_count($hs, "\"<bdi dir='ltr'>\" . \$track_id . \"</bdi>\"") >= 5 && strpos($hs, "\"<bdi dir='ltr'>\" . \$m . \"</bdi>\"") !== false);
 $bs = file_get_contents(__DIR__ . '/../includes/admin/assets/js/email-template-builder-efb.js');
 et('QA2-018: the designer saves "auto" by default and offers "Automatic (site language)"', substr_count($bs, "direction: 'auto'") === 2 && strpos($bs, '<option value="auto"') !== false);
