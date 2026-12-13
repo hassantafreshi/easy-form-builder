@@ -1,0 +1,72 @@
+{
+"DAR": {
+"n": "Daraa",
+"l": "درعا",
+"s": "DAR"
+},
+"DAY": {
+"n": "Deir ez-Zor",
+"l": "دير الزور",
+"s": "DAY"
+},
+"DIM": {
+"n": "Damascus",
+"l": "دمشق",
+"s": "DIM"
+},
+"HAL": {
+"n": "Aleppo",
+"l": "حلب",
+"s": "HAL"
+},
+"HAM": {
+"n": "Hama",
+"l": "حماة",
+"s": "HAM"
+},
+"HAS": {
+"n": "Al-Hasakah",
+"l": "الحسكة",
+"s": "HAS"
+},
+"HIM": {
+"n": "Homs",
+"l": "حمص",
+"s": "HIM"
+},
+"IDL": {
+"n": "Idlib",
+"l": "ادلب",
+"s": "IDL"
+},
+"LAT": {
+"n": "Latakia",
+"l": "اللاذقية",
+"s": "LAT"
+},
+"QUN": {
+"n": "Quneitra",
+"l": "القنيطرة",
+"s": "QUN"
+},
+"RAQ": {
+"n": "Ar-Raqqah",
+"l": "الرقة",
+"s": "RAQ"
+},
+"RDM": {
+"n": "Damascus Rural",
+"l": "ريف دمشق",
+"s": "RDM"
+},
+"SUW": {
+"n": "As-Suwayda",
+"l": "السويداء",
+"s": "SUW"
+},
+"TAR": {
+"n": "Tartus",
+"l": "طرطوس",
+"s": "TAR"
+}
+}

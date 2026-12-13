@@ -3,5 +3,30 @@
 "n": "Al-Ahmadi",
 "l": "الاحمدي",
 "s": "AHM"
+},
+"ASM": {
+"n": "Capital",
+"l": "العاصمة",
+"s": "ASM"
+},
+"FWN": {
+"n": "Farwaniya",
+"l": "الفروانية",
+"s": "FWN"
+},
+"HWL": {
+"n": "Hawalli",
+"l": "حولي",
+"s": "HWL"
+},
+"JHR": {
+"n": "Al-Jahra ",
+"l": "الجهراء",
+"s": "JHR"
+},
+"MAK": {
+"n": "Mubarak Al Kabeer",
+"l": "مبارك الكبير",
+"s": "MAK"
 }
 }

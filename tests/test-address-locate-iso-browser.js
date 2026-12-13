@@ -143,7 +143,7 @@ async function run(page, cc, map, withCity) {
   const broken = [];
   for (const cc of Object.keys(doc.map)) {
     const f = path.join(geoDir, cc + '.json');
-    if (!fs.existsSync(f)) continue;
+    if (!fs.existsSync(f)) { broken.push(cc + ': no states list in ' + path.relative(ROOT, geoDir)); continue; } // geo-mini must hold every country of the map (a fresh clone has no fetched lists)
     const codes = vals(read(f)).map((e) => e.s);
     const seen = {};
     for (const [k, v] of Object.entries(doc.map[cc])) { if (codes.indexOf(v) === -1 || seen[v]) broken.push(cc + '-' + k + '→' + v); seen[v] = 1; }

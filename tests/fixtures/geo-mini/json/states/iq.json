@@ -1,0 +1,97 @@
+{
+"ANB": {
+"n": "Al-Anbar",
+"l": "الانبار",
+"s": "ANB"
+},
+"ARB": {
+"n": "Arbil ",
+"l": "أربيل",
+"s": "ARB"
+},
+"BAB": {
+"n": "Babylon",
+"l": "بابل",
+"s": "BAB"
+},
+"BGD": {
+"n": "Baghdad",
+"l": "بغداد",
+"s": "BGD"
+},
+"BSR": {
+"n": "Basra",
+"l": "البصرة",
+"s": "BSR"
+},
+"DHI": {
+"n": "Theqar",
+"l": "ذي قار",
+"s": "DHI"
+},
+"DHK": {
+"n": "Dohuk",
+"l": "دهوك",
+"s": "DHK"
+},
+"DYL": {
+"n": "Diyala",
+"l": "ديالى",
+"s": "DYL"
+},
+"HLB": {
+"n": "Halabja",
+"l": "حلبجة",
+"s": "HLB"
+},
+"KRB": {
+"n": "Karbala",
+"l": "كربلاء",
+"s": "KRB"
+},
+"KRK": {
+"n": "Kirkuk",
+"l": "كركوك",
+"s": "KRK"
+},
+"MTN": {
+"n": "Al-Muthanna",
+"l": "المثنى",
+"s": "MTN"
+},
+"MYS": {
+"n": "Maysan",
+"l": "ميسان",
+"s": "MYS"
+},
+"NIN": {
+"n": "Nineveh",
+"l": "نينوى",
+"s": "NIN"
+},
+"NJF": {
+"n": "An-Najaf",
+"l": "النجف",
+"s": "NJF"
+},
+"QAD": {
+"n": "Al-Qadisiyah",
+"l": "القادسية",
+"s": "QAD"
+},
+"SLD": {
+"n": "Saladin",
+"l": "صلاح الدين",
+"s": "SLD"
+},
+"SLM": {
+"n": "As-Sulaymaniyah",
+"l": "السليمانية",
+"s": "SLM"
+},
+"WST": {
+"n": "Wasit",
+"l": "واسط",
+"s": "WST"
+}
+}

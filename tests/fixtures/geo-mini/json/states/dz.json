@@ -1,0 +1,292 @@
+{
+"ADE": {
+"n": "Ain Defla",
+"l": "عين الدفلى",
+"s": "ADE"
+},
+"ADR": {
+"n": "Adrar",
+"l": "أدرار",
+"s": "ADR"
+},
+"ANN": {
+"n": "Annaba",
+"l": "عنابة",
+"s": "ANN"
+},
+"ATE": {
+"n": "Ain Temouchent",
+"l": "عين تيموشنت",
+"s": "ATE"
+},
+"BAA": {
+"n": "Beni Abbes",
+"l": "بني عباس",
+"s": "BAA"
+},
+"BAT": {
+"n": "Batna",
+"l": "باتنة",
+"s": "BAT"
+},
+"BAY": {
+"n": "El Bayadh",
+"l": "البيض",
+"s": "BAY"
+},
+"BBA": {
+"n": "Bordj Bou Arreridj",
+"l": "برج بو عريريج",
+"s": "BBA"
+},
+"BBM": {
+"n": "Bordj Badji Mokhtar",
+"l": "برج باجي مختار",
+"s": "BBM"
+},
+"BEC": {
+"n": "Bechar",
+"l": "بشار",
+"s": "BEC"
+},
+"BEJ": {
+"n": "Bejaia",
+"l": "بجاية",
+"s": "BEJ"
+},
+"BIS": {
+"n": "Biskra",
+"l": "بسكرة",
+"s": "BIS"
+},
+"BLI": {
+"n": "Blida",
+"l": "البليدة",
+"s": "BLI"
+},
+"BOI": {
+"n": "Bouira",
+"l": "البويرة",
+"s": "BOI"
+},
+"BOM": {
+"n": "Boumerdes",
+"l": "بومرداس",
+"s": "BOM"
+},
+"CHL": {
+"n": "Chlef",
+"l": "الشلف",
+"s": "CHL"
+},
+"CON": {
+"n": "Constantine",
+"l": "قسنطينة",
+"s": "CON"
+},
+"DJA": {
+"n": "Djanet",
+"l": "جانت",
+"s": "DJA"
+},
+"DJE": {
+"n": "Djelfa",
+"l": "الجلفة",
+"s": "DJE"
+},
+"DJZ": {
+"n": "Algiers",
+"l": "الجزائر",
+"s": "DJZ"
+},
+"EMG": {
+"n": "El M'Ghair",
+"l": "المغير",
+"s": "EMG"
+},
+"EMN": {
+"n": "El Menia",
+"l": "المنيعة",
+"s": "EMN"
+},
+"GHA": {
+"n": "Ghardaia",
+"l": "غرداية",
+"s": "GHA"
+},
+"GUE": {
+"n": "Guelma",
+"l": "قالمة",
+"s": "GUE"
+},
+"ILL": {
+"n": "Illizi",
+"l": "إليزي",
+"s": "ILL"
+},
+"ING": {
+"n": "In Guezzam",
+"l": "عين قزام",
+"s": "ING"
+},
+"INS": {
+"n": "In Salah",
+"l": "عين صالح",
+"s": "INS"
+},
+"JIJ": {
+"n": "Jijel",
+"l": "جيجل",
+"s": "JIJ"
+},
+"KHE": {
+"n": "Khenchela",
+"l": "خنشلة",
+"s": "KHE"
+},
+"LAG": {
+"n": "Laghouat",
+"l": "الأغواط",
+"s": "LAG"
+},
+"MAS": {
+"n": "Mascara",
+"l": "معسكر",
+"s": "MAS"
+},
+"MED": {
+"n": "Medea",
+"l": "المدية",
+"s": "MED"
+},
+"MIL": {
+"n": "Mila",
+"l": "ميلة",
+"s": "MIL"
+},
+"MOS": {
+"n": "Mostaganem",
+"l": "مستغانم",
+"s": "MOS"
+},
+"MSI": {
+"n": "M'Sila",
+"l": "المسيلة",
+"s": "MSI"
+},
+"NAA": {
+"n": "Naama",
+"l": "النعامة",
+"s": "NAA"
+},
+"ODJ": {
+"n": "Ouled Djellal",
+"l": "أولاد جلال",
+"s": "ODJ"
+},
+"OEB": {
+"n": "Oum El Bouaghi",
+"l": "أم البواقي",
+"s": "OEB"
+},
+"ORA": {
+"n": "Oran",
+"l": "وهران",
+"s": "ORA"
+},
+"OUA": {
+"n": "Ouargla",
+"l": "ورقلة",
+"s": "OUA"
+},
+"OUE": {
+"n": "El Oued",
+"l": "الوادي",
+"s": "OUE"
+},
+"REL": {
+"n": "Relizane",
+"l": "غليزان",
+"s": "REL"
+},
+"SAH": {
+"n": "Souk Ahras",
+"l": "سوق أهراس",
+"s": "SAH"
+},
+"SAI": {
+"n": "Saida",
+"l": "سعيدة",
+"s": "SAI"
+},
+"SBA": {
+"n": "Sidi Bel Abbes",
+"l": "سيدي بلعباس",
+"s": "SBA"
+},
+"SET": {
+"n": "Setif",
+"l": "سطيف",
+"s": "SET"
+},
+"SKI": {
+"n": "Skikda",
+"l": "سكيكدة",
+"s": "SKI"
+},
+"TAM": {
+"n": "Tamanrasset",
+"l": "تمنراست",
+"s": "TAM"
+},
+"TAR": {
+"n": "El Tarf",
+"l": "الطارف",
+"s": "TAR"
+},
+"TEB": {
+"n": "Tebessa",
+"l": "تبسة",
+"s": "TEB"
+},
+"TIA": {
+"n": "Tiaret",
+"l": "تيارت",
+"s": "TIA"
+},
+"TIM": {
+"n": "Timimoun",
+"l": "تيميمون",
+"s": "TIM"
+},
+"TIN": {
+"n": "Tindouf",
+"l": "تيندوف",
+"s": "TIN"
+},
+"TIP": {
+"n": "Tipaza",
+"l": "تيبازة",
+"s": "TIP"
+},
+"TIS": {
+"n": "Tissemsilt",
+"l": "تيسمسيلت",
+"s": "TIS"
+},
+"TIZ": {
+"n": "Tizi Ouzou",
+"l": "تيزي وزو",
+"s": "TIZ"
+},
+"TLE": {
+"n": "Tlemcen",
+"l": "تلمسان",
+"s": "TLE"
+},
+"TOU": {
+"n": "Touggourt",
+"l": "تقرت",
+"s": "TOU"
+}
+}

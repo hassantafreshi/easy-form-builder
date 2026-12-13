@@ -1,0 +1,57 @@
+{
+"BJ": {
+"n": "Al Batinah South",
+"l": "جنوب الباطنة",
+"s": "BJ"
+},
+"BS": {
+"n": "Al Batinah North",
+"l": "شمال الباطنة",
+"s": "BS"
+},
+"BU": {
+"n": "Al-Buraymi",
+"l": "البريمي",
+"s": "BU"
+},
+"DA": {
+"n": "Ad-Dakhiliyah",
+"l": "الداخلية",
+"s": "DA"
+},
+"JA": {
+"n": "Dhofar",
+"l": "ظفار",
+"s": "JA"
+},
+"MA": {
+"n": "Muscat",
+"l": "مسقط",
+"s": "MA"
+},
+"MU": {
+"n": "Musandam",
+"l": "مسندم",
+"s": "MU"
+},
+"SJ": {
+"n": "Ash Sharqiyah South",
+"l": "جنوب الشرقية",
+"s": "SJ"
+},
+"SS": {
+"n": "Ash Sharqiyah North",
+"l": "شمال الشرقية",
+"s": "SS"
+},
+"WU": {
+"n": "Al-Wusta",
+"l": "الوسطى",
+"s": "WU"
+},
+"ZA": {
+"n": "Ad Dhahirah",
+"l": "الظاهرة",
+"s": "ZA"
+}
+}

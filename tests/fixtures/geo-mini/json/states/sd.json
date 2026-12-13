@@ -1,0 +1,92 @@
+{
+"BHR": {
+"n": "Red Sea",
+"l": "البحر الأحمر",
+"s": "BHR"
+},
+"GDF": {
+"n": "West Darfur",
+"l": "غرب دارفور",
+"s": "GDF"
+},
+"GKF": {
+"n": "West Kordofan",
+"l": "غرب كردفان",
+"s": "GKF"
+},
+"JDF": {
+"n": "South Darfur",
+"l": "جنوب دارفور",
+"s": "JDF"
+},
+"JKF": {
+"n": "South Kordofan",
+"l": "جنوب كردفان",
+"s": "JKF"
+},
+"JZR": {
+"n": "Al Gezira",
+"l": "الجزيرة",
+"s": "JZR"
+},
+"KSL": {
+"n": "Kassala",
+"l": "كسلا",
+"s": "KSL"
+},
+"KTM": {
+"n": "Khartoum",
+"l": "الخرطوم",
+"s": "KTM"
+},
+"NBY": {
+"n": "White Nile",
+"l": "النيل الأبيض",
+"s": "NBY"
+},
+"NNL": {
+"n": "River Nile",
+"l": "نهر النيل",
+"s": "NNL"
+},
+"NZR": {
+"n": "Blue Nile",
+"l": "النيل الأزرق",
+"s": "NZR"
+},
+"QDR": {
+"n": "Gadaref",
+"l": "القضارف",
+"s": "QDR"
+},
+"SKF": {
+"n": "North Kordofan",
+"l": "شمال كردفان",
+"s": "SKF"
+},
+"SMD": {
+"n": "North Darfur",
+"l": "شمال دارفور",
+"s": "SMD"
+},
+"SML": {
+"n": "Ash-Shamaliyah - Northern",
+"l": "الشمالية",
+"s": "SML"
+},
+"SNR": {
+"n": "Sennar",
+"l": "سنار",
+"s": "SNR"
+},
+"SQD": {
+"n": "East Darfur",
+"l": "شرق دارفور‏",
+"s": "SQD"
+},
+"WDF": {
+"n": "Central Darfur",
+"l": "‏وسط دارفور‎",
+"s": "WDF"
+}
+}

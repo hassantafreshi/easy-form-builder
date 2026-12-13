@@ -1,0 +1,407 @@
+{
+"ADA": {
+"n": "Adana",
+"l": "Adana",
+"s": "ADA"
+},
+"ADI": {
+"n": "Adıyaman",
+"l": "Adıyaman",
+"s": "ADI"
+},
+"AFY": {
+"n": "Afyonkarahisar ",
+"l": "Afyonkarahisar",
+"s": "AFY"
+},
+"AGR": {
+"n": "Agrı",
+"l": "Ağrı",
+"s": "AGR"
+},
+"AKS": {
+"n": "Aksaray",
+"l": "Aksaray",
+"s": "AKS"
+},
+"AMA": {
+"n": "Amasya",
+"l": "Amasya",
+"s": "AMA"
+},
+"ANK": {
+"n": "Ankara",
+"l": "Ankara",
+"s": "ANK"
+},
+"ANT": {
+"n": "Antalya",
+"l": "Antalya",
+"s": "ANT"
+},
+"ARD": {
+"n": "Ardahan",
+"l": "Ardahan",
+"s": "ARD"
+},
+"ART": {
+"n": "Artvin",
+"l": "Artvin",
+"s": "ART"
+},
+"AYD": {
+"n": "Aydın",
+"l": "Aydın",
+"s": "AYD"
+},
+"BAL": {
+"n": "Balıkesir",
+"l": "Balıkesir",
+"s": "BAL"
+},
+"BAR": {
+"n": "Bartın",
+"l": "Bartın",
+"s": "BAR"
+},
+"BAT": {
+"n": "Batman",
+"l": "Batman",
+"s": "BAT"
+},
+"BAY": {
+"n": "Bayburt",
+"l": "Bayburt",
+"s": "BAY"
+},
+"BIL": {
+"n": "Bilecik",
+"l": "Bilecik",
+"s": "BIL"
+},
+"BIN": {
+"n": "Bingol",
+"l": "Bingöl",
+"s": "BIN"
+},
+"BIT": {
+"n": "Bitlis",
+"l": "Bitlis",
+"s": "BIT"
+},
+"BOL": {
+"n": "Bolu",
+"l": "Bolu",
+"s": "BOL"
+},
+"BUD": {
+"n": "Burdur",
+"l": "Burdur",
+"s": "BUD"
+},
+"BUR": {
+"n": "Bursa",
+"l": "Bursa",
+"s": "BUR"
+},
+"CAK": {
+"n": "Cankırı",
+"l": "Çankırı",
+"s": "CAK"
+},
+"CAN": {
+"n": "Canakkale",
+"l": "Çanakkale",
+"s": "CAN"
+},
+"COR": {
+"n": "Corum",
+"l": "Çorum",
+"s": "COR"
+},
+"DEN": {
+"n": "Denizli",
+"l": "Denizli",
+"s": "DEN"
+},
+"DIY": {
+"n": "Diyarbakır",
+"l": "Diyarbakır",
+"s": "DIY"
+},
+"DÜZ": {
+"n": "Duzce",
+"l": "Düzce",
+"s": "DÜZ"
+},
+"EDI": {
+"n": "Edirne",
+"l": "Edirne",
+"s": "EDI"
+},
+"ELA": {
+"n": "Elazıg",
+"l": "Elâzığ",
+"s": "ELA"
+},
+"ERC": {
+"n": "Erzincan",
+"l": "Erzincan",
+"s": "ERC"
+},
+"ERZ": {
+"n": "Erzurum",
+"l": "Erzurum",
+"s": "ERZ"
+},
+"ESK": {
+"n": "Eskisehir",
+"l": "Eskişehir",
+"s": "ESK"
+},
+"GAZ": {
+"n": "Gaziantep",
+"l": "Gaziantep",
+"s": "GAZ"
+},
+"GIR": {
+"n": "Giresun",
+"l": "Giresun",
+"s": "GIR"
+},
+"GÜM": {
+"n": "Gumushane",
+"l": "Gümüşhane",
+"s": "GÜM"
+},
+"HAK": {
+"n": "Hakkari",
+"l": "Hakkâri",
+"s": "HAK"
+},
+"HAT": {
+"n": "Hatay",
+"l": "Antakya",
+"s": "HAT"
+},
+"IGD": {
+"n": "Igdır",
+"l": "Iğdır",
+"s": "IGD"
+},
+"ISP": {
+"n": "Isparta",
+"l": "Isparta",
+"s": "ISP"
+},
+"IST": {
+"n": "Istanbul",
+"l": "İstanbul",
+"s": "IST"
+},
+"IZM": {
+"n": "Izmir",
+"l": "İzmir",
+"s": "IZM"
+},
+"KAB": {
+"n": "Karabuk",
+"l": "Karabük",
+"s": "KAB"
+},
+"KAH": {
+"n": "Kahramanmaras",
+"l": "Kahramanmaraş",
+"s": "KAH"
+},
+"KAM": {
+"n": "Karaman",
+"l": "Karaman",
+"s": "KAM"
+},
+"KAR": {
+"n": "Kars",
+"l": "Kars",
+"s": "KAR"
+},
+"KAS": {
+"n": "Kastamonu",
+"l": "Kastamonu",
+"s": "KAS"
+},
+"KAY": {
+"n": "Kayseri",
+"l": "Kayseri",
+"s": "KAY"
+},
+"KIK": {
+"n": "Kırıkkale",
+"l": "Kırıkkale",
+"s": "KIK"
+},
+"KIL": {
+"n": "Kilis",
+"l": "Kilis",
+"s": "KIL"
+},
+"KIR": {
+"n": "Kırklareli",
+"l": "Kırklareli",
+"s": "KIR"
+},
+"KIS": {
+"n": "Kırsehir",
+"l": "Kırşehir",
+"s": "KIS"
+},
+"KOC": {
+"n": "Kocaeli",
+"l": "İzmit",
+"s": "KOC"
+},
+"KON": {
+"n": "Konya",
+"l": "Konya",
+"s": "KON"
+},
+"KÜT": {
+"n": "Kutahya",
+"l": "Kütahya",
+"s": "KÜT"
+},
+"MAL": {
+"n": "Malatya",
+"l": "Malatya",
+"s": "MAL"
+},
+"MAN": {
+"n": "Manisa",
+"l": "Manisa",
+"s": "MAN"
+},
+"MAR": {
+"n": "Mardin",
+"l": "Mardin",
+"s": "MAR"
+},
+"MER": {
+"n": "Mersin ",
+"l": "Mersin",
+"s": "MER"
+},
+"MUG": {
+"n": "Mugla",
+"l": "Muğla",
+"s": "MUG"
+},
+"MUS": {
+"n": "Mus",
+"l": "Muş",
+"s": "MUS"
+},
+"NEV": {
+"n": "Nevsehir",
+"l": "Nevşehir",
+"s": "NEV"
+},
+"NIG": {
+"n": "Nigde",
+"l": "Niğde",
+"s": "NIG"
+},
+"ORD": {
+"n": "Ordu",
+"l": "Ordu",
+"s": "ORD"
+},
+"OSM": {
+"n": "Osmaniye",
+"l": "Osmaniye",
+"s": "OSM"
+},
+"RIZ": {
+"n": "Rize",
+"l": "Rize",
+"s": "RIZ"
+},
+"SAK": {
+"n": "Sakarya",
+"l": "Adapazarı",
+"s": "SAK"
+},
+"SAM": {
+"n": "Samsun",
+"l": "Samsun",
+"s": "SAM"
+},
+"SAN": {
+"n": "Sanlıurfa",
+"l": "Şanlıurfa",
+"s": "SAN"
+},
+"SII": {
+"n": "Siirt",
+"l": "Siirt",
+"s": "SII"
+},
+"SIN": {
+"n": "Sinop",
+"l": "Sinop",
+"s": "SIN"
+},
+"SIR": {
+"n": "Sırnak",
+"l": "Şırnak",
+"s": "SIR"
+},
+"SIV": {
+"n": "Sivas",
+"l": "Sivas",
+"s": "SIV"
+},
+"TEK": {
+"n": "Tekirdag",
+"l": "Tekirdağ",
+"s": "TEK"
+},
+"TOK": {
+"n": "Tokat",
+"l": "Tokat",
+"s": "TOK"
+},
+"TRA": {
+"n": "Trabzon",
+"l": "Trabzon",
+"s": "TRA"
+},
+"TUN": {
+"n": "Tunceli",
+"l": "Tunceli",
+"s": "TUN"
+},
+"USA": {
+"n": "Usak",
+"l": "Uşak",
+"s": "USA"
+},
+"VAN": {
+"n": "Van",
+"l": "Van",
+"s": "VAN"
+},
+"YAL": {
+"n": "Yalova",
+"l": "Yalova",
+"s": "YAL"
+},
+"YOZ": {
+"n": "Yozgat",
+"l": "Yozgat",
+"s": "YOZ"
+},
+"ZON": {
+"n": "Zonguldak",
+"l": "Zonguldak",
+"s": "ZON"
+}
+}
