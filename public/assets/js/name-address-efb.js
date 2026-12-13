@@ -459,11 +459,45 @@
     if (n) data.na_same = map;
   }
 
+  /*
+   * A list of places shows "native (English)" names ("خراسان رضوی (Razavi Khorasan)"), often wider than a select on a
+   * phone, where the start of the name was cut (RTL, 375 px). The chosen name is fitted: the select's text is made up
+   * to a fifth smaller, and a name still too long ends with "…" and keeps its whole text in the title.
+   */
+  var meter = null;
+  function fitSelect(sel) {
+    if (!sel || sel.tagName !== 'SELECT' || !sel.dataset || !sel.dataset.addrPart || typeof W.getComputedStyle !== 'function') return;
+    if (sel.dataset.naFs === undefined) sel.dataset.naFs = sel.style.getPropertyValue('font-size') + '|' + sel.style.getPropertyPriority('font-size');
+    var own = sel.dataset.naFs.split('|');
+    if (own[0]) sel.style.setProperty('font-size', own[0], own[1]); else sel.style.removeProperty('font-size');
+    if (sel.dataset.naTitle) { sel.removeAttribute('title'); delete sel.dataset.naTitle; }
+    var o = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null, text = o ? String(o.text || '') : '';
+    var cs = W.getComputedStyle(sel), room = sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (!text || !(room > 0)) return;
+    try { meter = meter || document.createElement('canvas').getContext('2d'); } catch (e) { meter = null; }
+    if (!meter) return;
+    meter.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    var need = meter.measureText(text).width * 1.04 + 4; // the select draws mixed scripts a little wider than the canvas measures
+    if (need <= room) return;
+    var k = Math.max(0.8, room / need);
+    sel.style.setProperty('font-size', (Math.floor(parseFloat(cs.fontSize) * k * 10) / 10) + 'px', 'important'); // the form's size rule is !important
+    sel.style.textOverflow = 'ellipsis';
+    if (room / need < 0.8 && !sel.getAttribute('title')) { sel.title = text; sel.dataset.naTitle = '1'; }
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('change', function (e) { var t = e.target; if (t && t.tagName === 'SELECT' && t.dataset && t.dataset.addrPart) fitSelect(t); }, true);
+    var fitWait = 0;
+    W.addEventListener && W.addEventListener('resize', function () {
+      clearTimeout(fitWait);
+      fitWait = setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('select[data-addr-part]'), function (s) { if (s.style.fontSize || s.selectedIndex > 0) fitSelect(s); }); }, 200);
+    });
+  }
+
   var api = {
     version: 1,
     latinDigits: latin, normalize: normalize, checkValue: checkValue, nameOk: nameOk,
     sep: sep, nameText: nameText, addressText: addressText, groups: groups, groupText: groupText,
-    check: check, notRequired: notRequired, cityFailed: cityFailed, cityRestored: cityRestored, listFailed: listFailed, fixedStates: fixedStates, cityLoading: cityLoading, parts: parts, fill: fill, addToRequest: addToRequest,
+    check: check, notRequired: notRequired, cityFailed: cityFailed, cityRestored: cityRestored, listFailed: listFailed, fixedStates: fixedStates, cityLoading: cityLoading, parts: parts, fill: fill, addToRequest: addToRequest, fitSelect: fitSelect,
   };
   W.EFBNameAddr = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

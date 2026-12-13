@@ -228,7 +228,7 @@
     box.setAttribute('tabindex', '-1');
     box.setAttribute('aria-labelledby', tid);
     box.innerHTML = '<div role="alert"><h2 class="efb efb-errsum-t" id="' + esc(tid) + '">' + esc(sumTitle(n)) + '</h2><ul class="efb efb-errsum-l">'
-      + items.map((x) => '<li><a href="#' + esc(x.id) + '_" data-efb-field="' + esc(x.id) + '" dir="auto">' + (x.label ? '<bdi>' + esc(plain(x.label)) + '</bdi>: ' : '') + esc(plain(x.message)) + '</a></li>').join('') + '</ul></div>';
+      + items.map((x) => '<li><a href="#' + esc(x.id) + '_" data-efb-field="' + esc(x.id) + '" dir="auto">' + (x.label && !namesField(x.message, x.label) ? '<bdi>' + esc(plain(x.label)) + '</bdi>: ' : '') + esc(plain(x.message)) + '</a></li>').join('') + '</ul></div>';
     box.classList.remove('d-none');
     box.hidden = false;
     if (!box._efbBound) {
@@ -243,6 +243,9 @@
     if (opts.focus !== false) { try { box.focus({ preventScroll: true }); } catch (e) { box.focus(); } try { box.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) { /* idem */ } }
     return box;
   }
+  /** The message already starts with the field's name ("City cannot have …"): the summary does not say it twice. */
+  const bare = (t) => S(plain(t)).replace(/[\u2066-\u2069\u200e\u200f]/g, '').trim().toLowerCase();
+  const namesField = (msg, label) => { const l = bare(label), m = bare(msg); return l !== '' && m.indexOf(l) === 0 && !/^[\p{L}\p{N}]/u.test(m.slice(l.length)); };
   const sumTitle = (n) => (n === 1 ? T('a11yErrSumOne', 'There is a problem') : T('a11yErrSumN', '%s problems need your attention').replace('%s', num(n)));
   function hideSummary(scope, box) {
     box = box || (scope && scope.querySelector && scope.querySelector('.efb-errsum'));

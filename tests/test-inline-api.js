@@ -101,6 +101,13 @@ const page_html = (dir, lang) => `<!doctype html><html dir="${dir}" lang="${lang
   // every field, so nothing is pending any more (it did, under load: "P6 … {inv: null, msg: ''}").
   await page.waitForTimeout(400);
   check('P6 the server\'s messages stay: no re-check left from typing clears them', (await st('cd')).msg === 'Wrong code ' && (await st('cd')).inv === 'true', await st('cd'));
+  // QA g2 round 3: a message that starts with the field's name is not prefixed with it again ("City: City cannot …").
+  const sumNames = await page.evaluate(() => {
+    const f = document.getElementById('pf');
+    EFBInline.summary(f, [{ id: 'em', label: 'City', message: '⁨City⁩ cannot have these characters: ⁨2⁩' }, { id: 'cd', label: 'Code', message: 'This field is required.' }, { id: 'pl', label: 'E', message: 'Enter a plan' }], { focus: false });
+    return Array.from(f.querySelectorAll('.efb-errsum li')).map((li) => li.textContent.replace(/[⁦-⁩]/g, ''));
+  });
+  check('P6b the summary names a field once: "City cannot …" alone, "Code: This field is required.", a label that is only the start of a word is kept ("E: Enter a plan")', JSON.stringify(sumNames) === JSON.stringify(['City cannot have these characters: 2', 'Code: This field is required.', 'E: Enter a plan']), sumNames);
   const intl = await page.evaluate(() => ({ fa: EFBInline.num(12, 'fa_IR'), ar: EFBInline.num(12, 'ar_EG'), lfa: EFBInline.list(['الف', 'ب', 'ج'], 'fa_IR'), lar: EFBInline.list(['أ', 'ب'], 'ar'), len: EFBInline.list(['Bot score', 'Akismet'], 'en') }));
   check('P7 num(): ۱۲ in fa, ١٢ in ar_EG (the locale\'s own digits, from the browser\'s CLDR)', intl.fa === '۱۲' && intl.ar === '١٢', intl);
   check('P7 list(): the language\'s own join (fa "و" and its comma; en "and")', intl.lfa.indexOf('،') !== -1 && intl.lfa.indexOf(',') === -1 && intl.lfa.indexOf(' و ') !== -1 && intl.lar.indexOf('و') !== -1 && intl.len === 'Bot score and Akismet', intl);
