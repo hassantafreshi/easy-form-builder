@@ -396,21 +396,45 @@
       if (!o) return false; el.value = o.value; o.selected = true; fire(el); done.push(p); return true;
     };
     Object.keys(map).forEach(function (p) { if (p !== 'city' && p !== 'state' && p !== 'country' && p !== 'state_iso' && p !== 'city_alt') setText(p); });
-    setSel('country');
-    var before = els.city && els.city.tagName === 'SELECT' ? els.city.innerHTML : '';
-    var stateSet = setSel('state');
+    var countrySet = setSel('country');
+    return provinceList(form_id, grp, countrySet ? els.country : null, map.state).then(function () {
+      els = parts(form_id, grp);
+      var before = els.city && els.city.tagName === 'SELECT' ? els.city.innerHTML : '';
+      var stateSet = setSel('state');
+      if (!stateSet && els.state && els.state.tagName !== 'SELECT') setText('state');
+      return new Promise(function (resolve) {
+        var city = els.city;
+        if (!city || map.city == null || map.city === '') return resolve(done);
+        if (city.tagName !== 'SELECT') { setText('city'); return resolve(done); }
+        var tries = 0, idle = 0;
+        (function wait() {
+          var c = parts(form_id, grp).city;
+          if (c && c.tagName !== 'SELECT') { els.city = c; setText('city'); return resolve(done); }
+          if (setSel('city') || !stateSet || ++tries > 40) return resolve(done);
+          // The province's list is there (new options, not loading) and none of them is the place: the visitor chooses.
+          var ready = c && c.innerHTML !== before && !c.disabled && c.getAttribute('aria-busy') !== 'true' && !c.classList.contains('is-loading') && realOptions(c).length > 0;
+          if (ready && ++idle >= 2) { done.cityPick = true; return resolve(done); }
+          setTimeout(wait, 150);
+        })();
+      });
+    });
+  }
+  /**
+   * The International format: the country just chosen loads its own province list (pro_els-efb.js
+   * fun_check_link_state_efb). Resolves once the province select holds that country's provinces (data-isoc), or the
+   * list became a text box, or after about 8 s; at once when no country was chosen or no province is to be filled.
+   */
+  function provinceList(form_id, grp, country, state) {
+    var opt = country && country.tagName === 'SELECT' && country.selectedIndex >= 0 ? country.options[country.selectedIndex] : null;
+    var cc = opt && opt.dataset ? String(opt.dataset.iso || '').toLowerCase() : '';
+    if (!cc || state == null || state === '') return Promise.resolve();
     return new Promise(function (resolve) {
-      var city = els.city;
-      if (!city || map.city == null || map.city === '') return resolve(done);
-      if (city.tagName !== 'SELECT') { setText('city'); return resolve(done); }
-      var tries = 0, idle = 0;
+      var tries = 0;
       (function wait() {
-        var c = parts(form_id, grp).city;
-        if (c && c.tagName !== 'SELECT') { els.city = c; setText('city'); return resolve(done); }
-        if (setSel('city') || !stateSet || ++tries > 40) return resolve(done);
-        // The province's list is there (new options, not loading) and none of them is the place: the visitor chooses.
-        var ready = c && c.innerHTML !== before && !c.disabled && c.getAttribute('aria-busy') !== 'true' && !c.classList.contains('is-loading') && realOptions(c).length > 0;
-        if (ready && ++idle >= 2) { done.cityPick = true; return resolve(done); }
+        var el = parts(form_id, grp).state;
+        if (!el || el.tagName !== 'SELECT' || ++tries > 55) return resolve();
+        var list = realOptions(el);
+        if (!el.disabled && !el.classList.contains('is-loading') && list.length && list.every(function (o) { return String((o.dataset && o.dataset.isoc) || '').toLowerCase() === cc; })) return resolve();
         setTimeout(wait, 150);
       })();
     });

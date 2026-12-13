@@ -1070,6 +1070,7 @@ fun_check_link_state_efb=async(iso2_country , indx,form_id)=>{
   let state_el = document.getElementById(valj_efb[indx_state].id_+'_options');
    if(valj_efb[indx_state].country==iso2_country) return;
   valj_efb[indx_state].country=iso2_country;
+  efb_city_after_country_efb(indx_state);
   for(let i =0; i < valj_efb.length; i++){
     if(valj_efb[i].hasOwnProperty('parent') && valj_efb[i].parent==valj_efb[indx_state].id_){
       valj_efb.splice(i,1);
@@ -1077,6 +1078,37 @@ fun_check_link_state_efb=async(iso2_country , indx,form_id)=>{
     }
   }
    await callFetchStatesPovEfb(valj_efb[indx_state].id_+'_options', iso2_country, indx_state,'pubSelect');
+}
+/* The country changed: the city list of the country before (the form's default, e.g. GB) or the city typed for it
+ * goes; the list waits for the new province ("Choose the province first"), which loads its own cities. The city of the
+ * same address group, or a city right after the province in a form without groups. */
+function efb_city_after_country_efb(indx_state) {
+  const st = valj_efb[indx_state];
+  let ic = -1;
+  if (st && st.cmp_grp) {
+    ic = valj_efb.findIndex(x => x && x.cmp_grp === st.cmp_grp && (x.type === 'cityList' || x.type === 'city'));
+  } else {
+    for (let i = indx_state + 1; i < valj_efb.length; i++) {
+      const t = valj_efb[i] && valj_efb[i].type;
+      if (t === 'option') continue;
+      if (t === 'cityList' || t === 'city') ic = i;
+      break;
+    }
+  }
+  if (ic === -1) return;
+  const row = valj_efb[ic];
+  const el = document.getElementById(row.id_ + '_options');
+  if (el && window.EFBNameAddr && window.EFBNameAddr.cityRestored) window.EFBNameAddr.cityRestored(el);
+  for (let j = valj_efb.length - 1; j >= 0; j--) {
+    if (valj_efb[j] && valj_efb[j].parent === row.id_) valj_efb.splice(j, 1);
+  }
+  row.statePov = '';
+  if (typeof sendBack_emsFormBuilder_pub !== 'undefined' && Array.isArray(sendBack_emsFormBuilder_pub)) sendBack_emsFormBuilder_pub = sendBack_emsFormBuilder_pub.filter(x => x.id_ !== row.id_);
+  if (el) {
+    // The phrase is esc_html__() output, written as HTML like the other placeholders of these lists (decoded once).
+    el.innerHTML = `<option disabled selected id="efbNotingSelected">${efb_var.text.addrPickStateFirst || efb_var.text.nothingSelected}</option>`;
+    el.disabled = true;
+  }
 }
 async function callFetchStatesPovEfb(idField,iso2_country, indx_state,fieldType,autofilled=false) {
   if(!iso2_country) return;
