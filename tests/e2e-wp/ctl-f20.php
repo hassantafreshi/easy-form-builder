@@ -275,7 +275,10 @@ switch ( $f20_cmd ) {
 		efb_f20_out( array( 'rows' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}emsfb_msg_own_" ), 'seconds' => round( microtime( true ) - $t0, 2 ) ) ); // phpcs:ignore
 		break;
 	case 'bf-batch':
-		// One backfill batch now (what the cron event runs), with its time.
+		// One backfill batch now, as WP-Cron runs the event: its pending event is taken off first (WP-Cron unschedules an
+		// event before it runs it), so "next" says only whether this batch rescheduled itself. QA round 4: the event
+		// reindex had scheduled was still pending after a batch that did all the work, and read as a reschedule.
+		wp_clear_scheduled_hook( \Emsfb\Owner_Index::BF_HOOK );
 		$t0 = microtime( true );
 		$st = \Emsfb\Owner_Index::run_backfill( isset( $f20_rest[0] ) ? (int) $f20_rest[0] : 500, 20 );
 		efb_f20_out( array( 'st' => $st, 'seconds' => round( microtime( true ) - $t0, 2 ), 'next' => (bool) wp_next_scheduled( \Emsfb\Owner_Index::BF_HOOK ) ) );

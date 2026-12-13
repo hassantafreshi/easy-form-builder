@@ -34,10 +34,14 @@ try {
 	$H->ctl('set-option', 'emsfb_own_bf', 'del');
 	$H->ctl('set-option', 'emsfb_own_on', '1');
 	$on = $c20('call', 'efb_portal_reindex', '[true]');
-	$times = array(); $st = null; $n = 0;
-	do { $b = $c20('bf-batch', 500); $times[] = $b['seconds']; $st = $b['st']; $n++; } while (is_array($st) && empty($st['done']) && $n < 400);
+	// Each batch is run as WP-Cron runs the event (ctl-f20 bf-batch takes the pending event off first): next = whether
+	// that batch rescheduled itself. Every batch before the last reschedules; the last does not (QA round 4: the event
+	// reindex had scheduled made a one-batch backfill look like it was still rescheduling).
+	$times = array(); $st = null; $n = 0; $resched = array();
+	do { $b = $c20('bf-batch', 500); $times[] = $b['seconds']; $st = $b['st']; $resched[] = $b['next']; $n++; } while (is_array($st) && empty($st['done']) && $n < 400);
 	echo 'backfill: ' . count($times) . ' cron runs, the longest ' . max($times) . " s\n";
 	t('the backfill indexed every entry in cron runs, none over its 20-second budget, then stopped rescheduling', array(!empty($st['done']), max($times) <= 25, $b['next']), array(true, true, false));
+	t('each batch before the last rescheduled the next one', array_slice($resched, 0, -1), array_fill(0, count($resched) - 1, true));
 	$lk = $c20('time-lookup', $mail);
 	t('the owner of the last entry is found among them', $lk['found'] ?? 0, 1);
 	$bo = $c20('bulk-own', 180000);
