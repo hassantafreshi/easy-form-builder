@@ -261,18 +261,50 @@
     if (!select) return;
     if (busy) select.setAttribute('aria-busy', 'true'); else select.removeAttribute('aria-busy');
   }
-  function optionMatch(sel, v) {
-    var want = String(v).trim().toLowerCase();
+  /*
+   * The name of a place as a service writes it and as a list shows it, made comparable: lower case, Arabic / Persian
+   * letter forms made one (ي ی ى, ك ک, ة ه, أ إ آ ٱ ا, ؤ و, ئ), no diacritics, tatweel or ZWNJ, no punctuation, and
+   * without the generic words of an area ("Riyadh Region" / "منطقة الرياض", "Tehran Province" / "استان تهران",
+   * "Dubai Emirate", "محافظة القاهرة" are "riyadh", "الریاض", "tehran", "تهران", "dubai", "القاهره").
+   */
+  function placeKey(s) {
+    var t = String(s == null ? '' : s);
+    if (t.normalize) t = t.normalize('NFKC');
+    return latin(t).toLowerCase()
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[يىیئ]/g, 'ی').replace(/[كک]/g, 'ک').replace(/ة/g, 'ه')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ؤ/g, 'و')
+      .replace(/[‌‍]/g, ' ')
+      .replace(/[\-‐-―_.,;:'’`"()\[\]\/\\]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  var GENERIC = ['region', 'province', 'governorate', 'emirate', 'state', 'منطقة', 'استان', 'محافظة', 'إمارة', 'ولاية'].map(placeKey);
+  function placeCore(s) { return placeKey(s).split(' ').filter(function (w) { return w && GENERIC.indexOf(w) === -1; }).join(' '); }
+  /** The names an option shows: its text, and each half of "native (English)". */
+  function optionNames(o) {
+    var t = String(o.textContent || o.value).trim(), out = [t, String(o.value)];
+    var m = t.match(/^(.*)\(([^()]*)\)\s*$/);
+    if (m) out.push(m[1], m[2]);
+    return out.map(placeCore).filter(function (x) { return x; });
+  }
+  /**
+   * The option of a select for a place name $v (and its ISO 3166-2 code, e.g. "SA-01", when the options carry codes in
+   * data-iso): the code first, then a name equal to the option's text or one of its halves, then the one option (only
+   * one) whose name holds every word of $v. Never a guess between several ("القاهرة" is in three district names).
+   */
+  function optionMatch(sel, v, iso) {
+    var list = Array.prototype.filter.call(sel.options, function (o) { return !o.disabled && o.id !== 'efbNotingSelected' && String(o.value) !== ''; });
+    var code = /^[A-Za-z]{2}-([A-Za-z0-9]{1,3})$/.test(String(iso || '')) ? String(iso).split('-')[1].toLowerCase() : '';
+    if (code) {
+      for (var i = 0; i < list.length; i++) if (list[i].dataset && String(list[i].dataset.iso || '').toLowerCase() === code) return list[i];
+    }
+    var want = placeCore(v);
     if (!want) return null;
-    var best = null;
-    Array.prototype.some.call(sel.options, function (o) {
-      if (o.disabled && !o.value) return false;
-      var t = String(o.textContent || o.value).trim().toLowerCase();
-      if (t === want || String(o.value).toLowerCase() === want) { best = o; return true; }
-      if (!best && (t.indexOf(want) !== -1 || want.indexOf(t) !== -1) && t.length > 1) best = o;
-      return false;
+    for (var j = 0; j < list.length; j++) if (optionNames(list[j]).indexOf(want) !== -1) return list[j];
+    var words = want.split(' ');
+    var hits = list.filter(function (o) {
+      return optionNames(o).some(function (n) { var w = n.split(' '); return words.every(function (x) { return w.indexOf(x) !== -1; }); });
     });
-    return best;
+    return hits.length === 1 ? hits[0] : null;
   }
   function fire(el) { try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { /* old browsers */ } }
   /**
@@ -282,8 +314,15 @@
   function fill(form_id, grp, map) {
     var els = parts(form_id, grp), done = [];
     var setText = function (p) { var el = els[p]; if (!el || el.tagName === 'SELECT' || map[p] == null || map[p] === '') return; el.value = String(map[p]); fire(el); done.push(p); };
-    var setSel = function (p) { var el = els[p]; if (!el || el.tagName !== 'SELECT' || map[p] == null) return false; var o = optionMatch(el, map[p]); if (!o) return false; el.value = o.value; o.selected = true; fire(el); done.push(p); return true; };
-    Object.keys(map).forEach(function (p) { if (p !== 'city' && p !== 'state' && p !== 'country') setText(p); });
+    // state_iso (the province's ISO 3166-2 code) and city_alt (other names of the place, for a city list without it)
+    // are hints of the address add-on, not parts.
+    var setSel = function (p) {
+      var el = els[p]; if (!el || el.tagName !== 'SELECT' || map[p] == null) return false;
+      var names = [map[p]].concat(p === 'city' && Array.isArray(map.city_alt) ? map.city_alt : []), o = null;
+      for (var i = 0; i < names.length && !o; i++) o = optionMatch(el, names[i], p === 'state' ? map.state_iso : '');
+      if (!o) return false; el.value = o.value; o.selected = true; fire(el); done.push(p); return true;
+    };
+    Object.keys(map).forEach(function (p) { if (p !== 'city' && p !== 'state' && p !== 'country' && p !== 'state_iso' && p !== 'city_alt') setText(p); });
     setSel('country');
     var stateSet = setSel('state');
     return new Promise(function (resolve) {

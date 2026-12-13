@@ -1,12 +1,137 @@
 {
+"DQH": {
+"n": "Dakahlia",
+"l": "الدقهلية",
+"s": "DQH"
+},
+"BAH": {
+"n": "Red Sea",
+"l": "البحر الأحمر",
+"s": "BAH"
+},
+"BHR": {
+"n": "Beheira",
+"l": "البحيرة",
+"s": "BHR"
+},
+"FYM": {
+"n": "Fayoum",
+"l": "الفيوم",
+"s": "FYM"
+},
+"GHB": {
+"n": "Gharbia",
+"l": "الغربية",
+"s": "GHB"
+},
+"ISK": {
+"n": "Alexandria",
+"l": "الإسكندرية",
+"s": "ISK"
+},
+"ISM": {
+"n": "Ismailia",
+"l": "الإسماعيلية",
+"s": "ISM"
+},
+"JIZ": {
+"n": "Giza",
+"l": "الجيزة",
+"s": "JIZ"
+},
+"MNF": {
+"n": "Monufia",
+"l": "المنوفية",
+"s": "MNF"
+},
+"MNY": {
+"n": "Al-Minya",
+"l": "المنيا",
+"s": "MNY"
+},
 "QAH": {
 "n": "Cairo",
 "l": "القاهرة",
 "s": "QAH"
 },
+"QLY": {
+"n": "Qalyubia",
+"l": "القليوبية",
+"s": "QLY"
+},
+"UQS": {
+"n": "Luxor",
+"l": "الأقصر",
+"s": "UQS"
+},
+"WJD": {
+"n": "New Valley",
+"l": "الوادي الجديد",
+"s": "WJD"
+},
+"SQY": {
+"n": "Sharqia",
+"l": "الشرقية",
+"s": "SQY"
+},
+"SWS": {
+"n": "Suez",
+"l": "السويس",
+"s": "SWS"
+},
 "ASW": {
 "n": "Aswan",
 "l": "أسوان",
 "s": "ASW"
+},
+"ASY": {
+"n": "Asyut",
+"l": "أسيوط",
+"s": "ASY"
+},
+"BSW": {
+"n": "Beni Suef",
+"l": "بني سويف",
+"s": "BSW"
+},
+"BSD": {
+"n": "Port Said",
+"l": "بور سعيد",
+"s": "BSD"
+},
+"DMY": {
+"n": "Damietta",
+"l": "دمياط",
+"s": "DMY"
+},
+"KSH": {
+"n": "Kafr el-Sheikh",
+"l": "كفر الشيخ",
+"s": "KSH"
+},
+"MTR": {
+"n": "Matrouh",
+"l": "مطروح",
+"s": "MTR"
+},
+"QNA": {
+"n": "Qena",
+"l": "قنا",
+"s": "QNA"
+},
+"SWJ": {
+"n": "Sohag",
+"l": "سوهاج",
+"s": "SWJ"
+},
+"SJN": {
+"n": "South Sinai",
+"l": "جنوب سيناء",
+"s": "SJN"
+},
+"SSH": {
+"n": "North Sinai",
+"l": "شمال سيناء",
+"s": "SSH"
 }
 }

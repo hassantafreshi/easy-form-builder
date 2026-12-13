@@ -1,0 +1,157 @@
+{
+"ALB": {
+"n": "Alborz",
+"l": "البرز",
+"s": "ALB"
+},
+"ARD": {
+"n": "Ardabil",
+"l": "اردبیل",
+"s": "ARD"
+},
+"AZG": {
+"n": "West Azerbaijan",
+"l": "آذربایجان غربی",
+"s": "AZG"
+},
+"AZS": {
+"n": "East Azerbaijan",
+"l": "آذربایجان شرقی",
+"s": "AZS"
+},
+"BUS": {
+"n": "Bushehr",
+"l": "بوشهر",
+"s": "BUS"
+},
+"CMB": {
+"n": "Chaharmahal and Bakhtiari",
+"l": "چهارمحال و بختیاری",
+"s": "CMB"
+},
+"ESF": {
+"n": "Isfahan",
+"l": "اصفهان",
+"s": "ESF"
+},
+"FAR": {
+"n": "Fars",
+"l": "فارس",
+"s": "FAR"
+},
+"GIL": {
+"n": "Gilan",
+"l": "گیلان",
+"s": "GIL"
+},
+"GOL": {
+"n": "Golestan",
+"l": "گلستان",
+"s": "GOL"
+},
+"HAM": {
+"n": "Hamadan",
+"l": "همدان",
+"s": "HAM"
+},
+"HOR": {
+"n": "Hormozgan",
+"l": "هرمزگان",
+"s": "HOR"
+},
+"ILA": {
+"n": "Ilam",
+"l": "ایلام",
+"s": "ILA"
+},
+"KER": {
+"n": "Kerman",
+"l": "کرمان",
+"s": "KER"
+},
+"KMS": {
+"n": "Kermanshah",
+"l": "کرمانشاه",
+"s": "KMS"
+},
+"KHJ": {
+"n": "South Khorasan",
+"l": "خراسان جنوبی",
+"s": "KHJ"
+},
+"KHR": {
+"n": "Razavi Khorasan",
+"l": "خراسان رضوی",
+"s": "KHR"
+},
+"KHS": {
+"n": "North Khorasan",
+"l": "خراسان شمالی",
+"s": "KHS"
+},
+"KHU": {
+"n": "Khuzestan",
+"l": "خوزستان",
+"s": "KHU"
+},
+"KBA": {
+"n": "Kohgiluyeh and Boyer-Ahmad",
+"l": "کهگیلویه و بویراحمد",
+"s": "KBA"
+},
+"KOR": {
+"n": "Kurdistan",
+"l": "کردستان",
+"s": "KOR"
+},
+"LOR": {
+"n": "Lorestan",
+"l": "لرستان",
+"s": "LOR"
+},
+"MAR": {
+"n": "Markazi",
+"l": "مرکزی",
+"s": "MAR"
+},
+"MAZ": {
+"n": "Mazandaran",
+"l": "مازندران",
+"s": "MAZ"
+},
+"QAS": {
+"n": "Qazvin",
+"l": "قزوین",
+"s": "QAS"
+},
+"QOM": {
+"n": "Qom",
+"l": "قم",
+"s": "QOM"
+},
+"SEM": {
+"n": "Semnan",
+"l": "سمنان",
+"s": "SEM"
+},
+"SBA": {
+"n": "Sistan and Baluchestan",
+"l": "سیستان و بلوچستان",
+"s": "SBA"
+},
+"TEH": {
+"n": "Tehran",
+"l": "تهران",
+"s": "TEH"
+},
+"YAZ": {
+"n": "Yazd",
+"l": "یزد",
+"s": "YAZ"
+},
+"ZAN": {
+"n": "Zanjan",
+"l": "زنجان",
+"s": "ZAN"
+}
+}
