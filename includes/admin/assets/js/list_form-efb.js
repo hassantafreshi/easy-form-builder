@@ -1189,6 +1189,7 @@ function fun_show_content_page_emsFormBuilder(state) {
        rendered, and dropping it here would break every deep link into a tab.
        Replace instead of push when the URL already reads that way, otherwise a
        direct visit leaves a twin entry that makes the first Back do nothing. */
+    efb_deep_field_efb = new URLSearchParams(location.search).get('field') || ''; // dropped from the URL below
     const deepUrl = efb_setting_tab_url_efb(efb_setting_tab_slug_efb(new URLSearchParams(location.search).get('tab') || ''));
     if (location.search === deepUrl) history.replaceState("setting",null,deepUrl);
     else history.pushState("setting",null,deepUrl);
@@ -2472,6 +2473,7 @@ function efb_normalize_setting_tab_efb(slug) {
   return slug && document.querySelector(`#nav-tab [data-efb-tab="${slug}"]`) ? slug : '';
 }
 
+let efb_deep_field_efb = '';
 function efb_setting_tab_url_efb(slug) {
   return `?page=Emsfb&state=setting${slug ? '&tab=' + encodeURIComponent(slug) : ''}`;
 }
@@ -2542,7 +2544,8 @@ function efb_apply_setting_deeplink() {
   const slug = efb_normalize_setting_tab_efb(params.get('tab') || '');
   if (slug === '' || !efb_open_setting_tab_efb(slug)) return;
   // The refused-restore card links to the licence field.
-  const fld = params.get('field') === 'activeCode_emsFormBuilder' && document.getElementById(params.get('field'));
+  const fld = efb_deep_field_efb === 'activeCode_emsFormBuilder' && document.getElementById(efb_deep_field_efb);
+  efb_deep_field_efb = '';
   if (fld) { fld.scrollIntoView({ block: 'center' }); fld.focus(); }
   if (slug !== 'email') return;
 
