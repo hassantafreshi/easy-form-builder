@@ -242,8 +242,36 @@ class Split {
 		return $e;
 	}
 
-	/** Fields drawn by an add-on that is not usable now are not required (their notice is in their place). */
-	public static function unrequire_absent(array $rows) {
+	/**
+	 * Field types Formbuilder::addNewElement_efb() replaces with the plan notice when the site is on Free (is_efb_pro(1)
+	 * false: a form built on Free Plus / Pro, then the plan went down). Keep in step with _Public::plan_locked_field_types_efb().
+	 */
+	public static function plan_locked_types() {
+		return array('pdate', 'ardate', 'mobile', 'dadfile', 'audio_recorder', 'video_recorder', 'screen_recorder',
+			'esign', 'maps', 'stateprovince', 'statepro', 'city', 'citylist', 'html', 'link', 'yesno',
+			'pointr5', 'pointr10', 'smartcr', 'table_matrix', 'prcfld', 'ttlprc', 'stripe', 'ranking', 'calc', 'repeater');
+	}
+
+	/** Whether this site's plan draws every field type (Free Plus or Pro). */
+	public static function plan_draws_all() {
+		if (!function_exists('get_efbFunction')) return true;
+		$fn = get_efbFunction();
+		return is_object($fn) && method_exists($fn, 'is_efb_pro') ? (bool) $fn->is_efb_pro(1) : true;
+	}
+
+	/**
+	 * Fields drawn by an add-on that is not usable now, or of a type the plan does not draw, are not required (their
+	 * notice is in their place): the page's copy and the submit agree, so the visitor can send the form. $plan_all: the
+	 * plan_draws_all() answer (tests pass it).
+	 */
+	public static function unrequire_absent(array $rows, $plan_all = null) {
+		$plan_all = $plan_all === null ? self::plan_draws_all() : (bool) $plan_all;
+		if (!$plan_all) {
+			$locked = array_flip(self::plan_locked_types());
+			foreach ($rows as $i => $r) {
+				if ($i > 0 && is_array($r) && !empty($r['required']) && isset($r['type']) && is_string($r['type']) && isset($locked[strtolower($r['type'])])) $rows[$i]['required'] = false;
+			}
+		}
 		/* The Conditional Logic add-on off or gone while the form has rules: a field a rule shows, hides or requires (or
 		 * one on a step a rule shows or hides) is never required, so no visitor is blocked by a field a rule would have
 		 * hidden; the field stays on screen as an optional one until the add-on is back. */
