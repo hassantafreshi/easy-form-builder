@@ -310,11 +310,14 @@
     if (m) out.push(m[1], m[2]);
     return out.map(placeCore).filter(function (x, i, l) { return x && l.indexOf(x) === i; });
   }
-  /** Every word of $a is a word of $b, and the shorter of the two names is long enough to mean something. */
+  /**
+   * Every word of $a is a word of $b, $a is at least half of $b's words, and the shorter of the two names is long
+   * enough to mean something ("Alexandria" is not "Alexandria Port Police Office").
+   */
   function holds(b, a) {
     if (Math.min(a.replace(/ /g, '').length, b.replace(/ /g, '').length) < 4) return false;
-    var w = b.split(' ');
-    return a.split(' ').every(function (x) { return w.indexOf(x) !== -1; });
+    var w = b.split(' '), x = a.split(' ');
+    return x.length * 2 >= w.length && x.every(function (y) { return w.indexOf(y) !== -1; });
   }
   /** One option, or null when none or several fit (a district list where two entries share a name: never a guess). */
   function only(list, hits) {
