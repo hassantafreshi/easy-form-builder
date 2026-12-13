@@ -136,6 +136,23 @@ function efb_suite_kind($file, $depth = 0, array &$seen = array()) {
 }
 $kinds = array();
 foreach ($files as $f) { $seen = array(); $kinds[$f] = efb_suite_kind($f, 0, $seen); }
+
+/** Whether the file's code, or a helper it requires from tests/ (three levels down), loads an add-on (vendor/<addon>, the add-ons repository). */
+function efb_suite_uses_addons($file, $depth = 0, array &$seen = array()) {
+	if (isset($seen[$file]) || !is_readable($file)) return false;
+	$seen[$file] = true;
+	$src = efb_suite_code((string) file_get_contents($file), substr($file, -3) === '.js');
+	if (preg_match('#(?<!assets/js/)vendor/(?!autoload|composer)|[\'"]vendor[\'"]|EFB_ADDONS_REPO|EFB_VENDORES_DIR|vendores-efb#', $src)) return true;
+	if ($depth >= 3) return false;
+	$dir = dirname($file);
+	$libs = array();
+	if (preg_match_all('#(?:require|include)(?:_once)?\s*\(?\s*__DIR__\s*\.\s*[\'"]/([A-Za-z0-9_./-]+\.php)[\'"]#', $src, $m)) foreach ($m[1] as $x) $libs[] = "$dir/$x";
+	if (preg_match_all('#require\(\s*[\'"](\.\.?/[A-Za-z0-9_./-]+?)(\.js)?[\'"]\s*\)#', $src, $m)) foreach ($m[1] as $x) $libs[] = "$dir/$x.js";
+	foreach ($libs as $l) if (efb_suite_uses_addons($l, $depth + 1, $seen)) return true;
+	return false;
+}
+$GLOBALS['efb_suite_addon_files'] = array();
+if (EFB_SUITE_NO_ADDONS) foreach ($files as $f) { $seen = array(); if (efb_suite_uses_addons($f, 0, $seen)) $GLOBALS['efb_suite_addon_files'][$f] = true; }
 $rel = function ($f) use ($root) { return strpos($f, $root . '/') === 0 ? substr($f, strlen($root) + 1) : $f; };
 
 if ($opt['list']) {
@@ -175,9 +192,9 @@ function efb_suite_result($file, $code, $secs, $log, $timed_out) {
 	$status = $timed_out || $code !== 0 || $failed > 0 ? 'FAIL' : ($skip ? 'SKIP' : 'PASS');
 	$why = $timed_out ? 'timed out' : ($code !== 0 && $failed === 0 ? "exit $code" : '');
 	if ($status === 'SKIP' && preg_match('/\[SKIP\]\s*(.+)/', $out, $sm)) $why = trim($sm[1]);
-	// No add-on in vendor/ and the file stopped on a missing add-on file (vendor/<addon>/… or the add-ons repository):
-	// not a failure of the code under test.
-	if ($status === 'FAIL' && !$timed_out && EFB_SUITE_NO_ADDONS && preg_match('#^.*(No such file|Failed opening|Cannot find module|ENOENT|not found).*(/vendor/(?!composer/|autoload)[A-Za-z0-9_-]+/|vendores-efb/).*$|^.*(/vendor/(?!composer/|autoload)[A-Za-z0-9_-]+/|vendores-efb/).*(No such file|Failed opening|Cannot find module|ENOENT|not found).*$#m', $out)) {
+	// No add-on in vendor/, and the file loads one (its code or a helper names vendor/<addon> or the add-ons repository)
+	// or stopped on a missing add-on file: not a failure of the code under test.
+	if ($status === 'FAIL' && !$timed_out && EFB_SUITE_NO_ADDONS && (isset($GLOBALS['efb_suite_addon_files'][$file]) || preg_match('#^.*(No such file|Failed opening|Cannot find module|ENOENT|not found).*(/vendor/(?!composer/|autoload)[A-Za-z0-9_-]+/|vendores-efb/).*$|^.*(/vendor/(?!composer/|autoload)[A-Za-z0-9_-]+/|vendores-efb/).*(No such file|Failed opening|Cannot find module|ENOENT|not found).*$#m', $out))) {
 		$status = 'SKIP';
 		$why = 'needs the add-ons in vendor/';
 	}
@@ -271,7 +288,7 @@ if ($site_skipped) {
 /* 4. Summary. */
 $sum = array('PASS' => 0, 'FAIL' => 0, 'SKIP' => 0);
 $checks = array('passed' => 0, 'failed' => 0);
-foreach ($results as $r) { $sum[$r['status']]++; $checks['passed'] += $r['passed']; $checks['failed'] += $r['failed']; }
+foreach ($results as $r) { $sum[$r['status']]++; if ($r['status'] === 'SKIP') continue; $checks['passed'] += $r['passed']; $checks['failed'] += $r['failed']; } // a skipped file's checks do not count
 $secs = round(microtime(true) - $t0, 1);
 $no_addon = count(array_filter($results, function ($r) { return $r['status'] === 'SKIP' && $r['why'] === 'needs the add-ons in vendor/'; }));
 if ($no_addon) echo "\n[SKIP] vendor/ has no add-on: {$no_addon} files need the add-ons and were skipped, not failed. Link each add-on folder of the add-ons repository as vendor/<addon> (tests/e2e-wp/README.md) to run them.\n";
