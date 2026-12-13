@@ -282,46 +282,90 @@
    * The name of a place as a service writes it and as a list shows it, made comparable: lower case, Arabic / Persian
    * letter forms made one (ي ی ى, ك ک, ة ه, أ إ آ ٱ ا, ؤ و, ئ), no diacritics, tatweel or ZWNJ, no punctuation, and
    * without the generic words of an area ("Riyadh Region" / "منطقة الرياض", "Tehran Province" / "استان تهران",
-   * "Dubai Emirate", "محافظة القاهرة" are "riyadh", "الریاض", "tehran", "تهران", "dubai", "القاهره").
+   * "Dubai Emirate", "محافظة القاهرة", "شهر مشهد", "Governorate of Jeddah" are "riyadh", "ریاض", "tehran", "تهران",
+   * "dubai", "قاهره", "مشهد", "jeddah"). The Arabic article is left out of each word ("المدينة" / "مدینه").
    */
   function placeKey(s) {
     var t = String(s == null ? '' : s);
-    if (t.normalize) t = t.normalize('NFKC');
+    if (t.normalize) t = t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFKC');
     return latin(t).toLowerCase()
-      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[\u064b-\u0670\u06df\u0640]/g, '')
       .replace(/[يىیئ]/g, 'ی').replace(/[كک]/g, 'ک').replace(/ة/g, 'ه')
       .replace(/[أإآٱ]/g, 'ا').replace(/ؤ/g, 'و')
-      .replace(/[‌‍]/g, ' ')
-      .replace(/[\-‐-―_.,;:'’`"()\[\]\/\\]/g, ' ').replace(/\s+/g, ' ').trim();
+      .replace(/[\u200c\u200d]/g, ' ')
+      .replace(/[\-\u2010-\u2015_.,;:'\u2018\u2019\u02bf\u02be`"()\[\]\/\\]/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  var GENERIC = ['region', 'province', 'governorate', 'emirate', 'state', 'منطقة', 'استان', 'محافظة', 'إمارة', 'ولاية'].map(placeKey);
-  function placeCore(s) { return placeKey(s).split(' ').filter(function (w) { return w && GENERIC.indexOf(w) === -1; }).join(' '); }
+  var GENERIC = ['region', 'province', 'governorate', 'emirate', 'state', 'city', 'county', 'district', 'municipality', 'of',
+    'منطقة', 'استان', 'محافظة', 'إمارة', 'امارة', 'ولاية', 'مدينة', 'شهر', 'شهرستان', 'مركز', 'بخش'].map(placeKey);
+  function placeCore(s) {
+    var w = placeKey(s).split(' ').filter(function (x) { return x; });
+    var keep = w.filter(function (x) { return GENERIC.indexOf(x) === -1; });
+    // A name that is only a generic word ("مدینه", "City") stays itself: it is a name, not an empty match.
+    return (keep.length ? keep : w).map(function (x) { return x.length > 3 && x.indexOf('ال') === 0 ? x.slice(2) : x; }).join(' ');
+  }
   /** The names an option shows: its text, and each half of "native (English)". */
   function optionNames(o) {
     var t = String(o.textContent || o.value).trim(), out = [t, String(o.value)];
     var m = t.match(/^(.*)\(([^()]*)\)\s*$/);
     if (m) out.push(m[1], m[2]);
-    return out.map(placeCore).filter(function (x) { return x; });
+    return out.map(placeCore).filter(function (x, i, l) { return x && l.indexOf(x) === i; });
+  }
+  /** Every word of $a is a word of $b, and the shorter of the two names is long enough to mean something. */
+  function holds(b, a) {
+    if (Math.min(a.replace(/ /g, '').length, b.replace(/ /g, '').length) < 4) return false;
+    var w = b.split(' ');
+    return a.split(' ').every(function (x) { return w.indexOf(x) !== -1; });
+  }
+  /** One option, or null when none or several fit (a district list where two entries share a name: never a guess). */
+  function only(list, hits) {
+    if (hits.length !== 1) return null;
+    var mine = optionNames(hits[0]);
+    var twin = list.some(function (o) { return o !== hits[0] && optionNames(o).some(function (n) { return mine.indexOf(n) !== -1; }); });
+    return twin ? null : hits[0];
+  }
+  /*
+   * ISO 3166-2 code of a province ("SA-03") → the code of the bundled list's entry ("MDM"): public/assets/json/
+   * iso-3166-2-efb.json, made by bin/geo-iso3166-2.py from the bundled lists and Wikidata. Read once, only when a
+   * service answer brings a code ("Use my location"); window.efb_na_iso may hold it already.
+   */
+  var ISO_URL = (function () {
+    try { var c = typeof document !== 'undefined' && document.currentScript && document.currentScript.src; return c ? String(c).replace(/[?#].*$/, '').replace(/js\/[^\/]*$/, 'json/iso-3166-2-efb.json') : ''; } catch (e) { return ''; }
+  })();
+  var isoWait = null;
+  function isoMap() {
+    if (W.efb_na_iso && typeof W.efb_na_iso === 'object') return Promise.resolve(W.efb_na_iso.map || W.efb_na_iso);
+    if (!isoWait) {
+      isoWait = (ISO_URL && typeof fetch === 'function' ? fetch(ISO_URL, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }) : Promise.resolve({}))
+        .then(function (j) { return (j && j.map) || {}; }, function () { return {}; });
+    }
+    return isoWait;
   }
   /**
-   * The option of a select for a place name $v (and its ISO 3166-2 code, e.g. "SA-01", when the options carry codes in
-   * data-iso): the code first, then a name equal to the option's text or one of its halves, then the one option (only
-   * one) whose name holds every word of $v. Never a guess between several ("القاهرة" is in three district names).
+   * The option of a select for a place name $v (and its ISO 3166-2 code, e.g. "SA-03", when the options carry codes in
+   * data-iso): the code first (through the map to the bundled list's code, then as it is), then the one option whose
+   * name (its text or one of its halves) equals $v, then the one option whose name holds every word of $v or whose
+   * every word $v holds. Never a guess between several ("القاهرة" is in three district names of Cairo's list).
    */
-  function optionMatch(sel, v, iso) {
+  function optionMatch(sel, v, iso, map) {
     var list = Array.prototype.filter.call(sel.options, function (o) { return !o.disabled && o.id !== 'efbNotingSelected' && String(o.value) !== ''; });
-    var code = /^[A-Za-z]{2}-([A-Za-z0-9]{1,3})$/.test(String(iso || '')) ? String(iso).split('-')[1].toLowerCase() : '';
-    if (code) {
-      for (var i = 0; i < list.length; i++) if (list[i].dataset && String(list[i].dataset.iso || '').toLowerCase() === code) return list[i];
+    var m = /^([A-Za-z]{2})-([A-Za-z0-9]{1,3})$/.exec(String(iso || ''));
+    if (m) {
+      var cc = m[1].toLowerCase(), sub = m[2].toUpperCase(), own = map && map[cc] && map[cc][sub] ? String(map[cc][sub]).toLowerCase() : '';
+      var tryCode = function (code) {
+        for (var i = 0; i < list.length; i++) {
+          var d = list[i].dataset || {};
+          if (String(d.iso || '').toLowerCase() === code && (!d.isoc || String(d.isoc).toLowerCase() === cc)) return list[i];
+        }
+        return null;
+      };
+      var byCode = (own && tryCode(own)) || tryCode(sub.toLowerCase());
+      if (byCode) return byCode;
     }
     var want = placeCore(v);
     if (!want) return null;
-    for (var j = 0; j < list.length; j++) if (optionNames(list[j]).indexOf(want) !== -1) return list[j];
-    var words = want.split(' ');
-    var hits = list.filter(function (o) {
-      return optionNames(o).some(function (n) { var w = n.split(' '); return words.every(function (x) { return w.indexOf(x) !== -1; }); });
-    });
-    return hits.length === 1 ? hits[0] : null;
+    var same = list.filter(function (o) { return optionNames(o).indexOf(want) !== -1; });
+    if (same.length) return only(list, same);
+    return only(list, list.filter(function (o) { return optionNames(o).some(function (n) { return holds(n, want) || holds(want, n); }); }));
   }
   function fire(el) { try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { /* old browsers */ } }
   /**
@@ -329,6 +373,15 @@
    * a cascading list waits for the province's cities. Returns a Promise of the parts it filled. (AdnADR uses it.)
    */
   function fill(form_id, grp, map) {
+    return (map && map.state_iso ? isoMap() : Promise.resolve({})).then(function (iso) { return fillNow(form_id, grp, map, iso); });
+  }
+  function realOptions(sel) { return Array.prototype.filter.call(sel.options, function (o) { return !o.disabled && o.id !== 'efbNotingSelected' && String(o.value) !== ''; }); }
+  /**
+   * Fill a group's parts. The promise gives the parts filled; when the province was filled and its city list loaded
+   * but no city of it is the place (a list of districts, such as Cairo's), the array also says cityPick: true, so the
+   * page can ask the visitor to choose the city.
+   */
+  function fillNow(form_id, grp, map, iso) {
     var els = parts(form_id, grp), done = [];
     var setText = function (p) { var el = els[p]; if (!el || el.tagName === 'SELECT' || map[p] == null || map[p] === '') return; el.value = String(map[p]); fire(el); done.push(p); };
     // state_iso (the province's ISO 3166-2 code) and city_alt (other names of the place, for a city list without it)
@@ -336,21 +389,25 @@
     var setSel = function (p) {
       var el = els[p]; if (!el || el.tagName !== 'SELECT' || map[p] == null) return false;
       var names = [map[p]].concat(p === 'city' && Array.isArray(map.city_alt) ? map.city_alt : []), o = null;
-      for (var i = 0; i < names.length && !o; i++) o = optionMatch(el, names[i], p === 'state' ? map.state_iso : '');
+      for (var i = 0; i < names.length && !o; i++) o = optionMatch(el, names[i], p === 'state' ? map.state_iso : '', iso);
       if (!o) return false; el.value = o.value; o.selected = true; fire(el); done.push(p); return true;
     };
     Object.keys(map).forEach(function (p) { if (p !== 'city' && p !== 'state' && p !== 'country' && p !== 'state_iso' && p !== 'city_alt') setText(p); });
     setSel('country');
+    var before = els.city && els.city.tagName === 'SELECT' ? els.city.innerHTML : '';
     var stateSet = setSel('state');
     return new Promise(function (resolve) {
       var city = els.city;
       if (!city || map.city == null || map.city === '') return resolve(done);
       if (city.tagName !== 'SELECT') { setText('city'); return resolve(done); }
-      var tries = 0;
+      var tries = 0, idle = 0;
       (function wait() {
         var c = parts(form_id, grp).city;
         if (c && c.tagName !== 'SELECT') { els.city = c; setText('city'); return resolve(done); }
         if (setSel('city') || !stateSet || ++tries > 40) return resolve(done);
+        // The province's list is there (new options, not loading) and none of them is the place: the visitor chooses.
+        var ready = c && c.innerHTML !== before && !c.disabled && c.getAttribute('aria-busy') !== 'true' && !c.classList.contains('is-loading') && realOptions(c).length > 0;
+        if (ready && ++idle >= 2) { done.cityPick = true; return resolve(done); }
         setTimeout(wait, 150);
       })();
     });
