@@ -173,7 +173,26 @@ $r1 = json_decode($GLOBALS['wpdb']->rows[1]['setting'], true);
 $r3 = json_decode($GLOBALS['wpdb']->rows[3]['setting'], true);
 t('encrypt the keys again: every row and option encrypted, opening to the same values', $enc($r1['email_key']) && $enc($r3['secretKey']) && S::open($r3)['secretKey'] === 'efbx-rc2-secret-LATER-11' && $enc($GLOBALS['O']['emsfb_telegram_bot_token']) && (int) $GLOBALS['O']['emsfb_secrets_at_rest'] === 2);
 $sx = (string) file_get_contents("$root/includes/class-Emsfb-setting-secrets.php");
-t('the downgrade warning uses the plugin screens\' hooks and asks to confirm (a nonce, a POST)', strpos($sx, "'upgrader_source_selection'") !== false && strpos($sx, "'install_plugin_overwrite_comparison_details'") !== false && strpos($sx, "check_admin_referer('efb_secrets_back')") !== false);
+// QA fix g1 bug 2: WordPress applies 'install_plugin_overwrite_comparison' (wp-admin/includes/class-plugin-installer-skin.php,
+// since 5.5); the name with "_details" is never applied, so the warning and its button never showed.
+t('the downgrade warning uses the plugin screens\' hooks and asks to confirm (a nonce, a POST)', strpos($sx, "'upgrader_source_selection'") !== false && strpos($sx, "'install_plugin_overwrite_comparison'") !== false && strpos($sx, "check_admin_referer('efb_secrets_back')") !== false);
+t('QA g1-2: no hook named install_plugin_overwrite_comparison_details (WordPress never applies it)', strpos($sx, 'install_plugin_overwrite_comparison_details') === false && strpos((string) file_get_contents("$root/includes/payments/class-Emsfb-payment-legacy-migration.php"), 'install_plugin_overwrite_comparison_details') === false);
+t('QA g1-2: the warning is on the hook WordPress applies', isset($GLOBALS['F']['install_plugin_overwrite_comparison']) && !isset($GLOBALS['F']['install_plugin_overwrite_comparison_details']));
+if (!function_exists('esc_html')) { function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); } }
+if (!function_exists('esc_url')) { function esc_url($s) { return str_replace('&', '&#038;', (string) $s); } }
+if (!defined('EMSFB_PLUGIN_VERSION')) define('EMSFB_PLUGIN_VERSION', '4.3.2');
+$pkgDir = sys_get_temp_dir() . '/efb-dg-' . getmypid();
+@mkdir($pkgDir, 0777, true);
+file_put_contents($pkgDir . '/emsfb.php', "<?php\n/*\n * Plugin Name: Easy Form Builder\n * Version: 4.3.1\n */\n");
+$skin = new class { public $said = array(); public function feedback($m) { $this->said[] = $m; } };
+$up = new stdClass(); $up->skin = $skin;
+$GLOBALS['O']['emsfb_secrets_at_rest'] = 2;
+S::downgrade_feedback($pkgDir, '', $up, array());
+$said = $skin->said[0] ?? '';
+t('QA g1-2: the upload of 4.3.1 says "Prepare to go back" with a real link (not the address as escaped text)', count($skin->said) === 1 && strpos($said, '<a ') !== false && strpos($said, 'href="http://site.test/wp-admin/admin-post.php?action=efb_secrets_back"') !== false && strpos($said, '&lt;') === false, $said);
+$cmp = S::downgrade_compare('<table></table>', array('Name' => 'Easy Form Builder', 'Version' => '4.3.2'), array('Name' => 'Easy Form Builder', 'Version' => '4.3.1'));
+t('QA g1-2: the comparison table gets the warning and the button', strpos($cmp, '<table></table>') === 0 && strpos($cmp, 'efb-secrets-downgrade-warn') !== false && strpos($cmp, 'Prepare to go back') !== false);
+@unlink($pkgDir . '/emsfb.php'); @rmdir($pkgDir);
 
 /* U1: Pro back after a straight rollback */
 $code = md5('site.test') . '@efbx';
@@ -190,6 +209,29 @@ t('U1: an expired licence is not given back', $has && S::restore_pro() === false
 $GLOBALS['O']['emsfb_license_lapse_cause'] = 'domain';
 S::maybe_migrate();
 t('U1: it runs on its own (maybe_migrate on init)', $GLOBALS['O']['emsfb_pro'] === 1);
+
+/* QA fix g1 bug 3: 4.3.1 -> dev4 without "Prepare to go back". 4.3.1 never writes emsfb_license_lapse_cause: it only set
+ * emsfb_pro to 0 when it read the encrypted code as another domain's. The valid stored code gives Pro back (and asks the
+ * licence server soon); no code, or a code of another domain, never does (Q58); a server verdict (expired) still wins. */
+$GLOBALS['SCHED'] = array();
+if (!function_exists('wp_next_scheduled')) { function wp_next_scheduled($h, $a = array()) { return $GLOBALS['SCHED'][$h] ?? false; } }
+if (!function_exists('wp_schedule_single_event')) { function wp_schedule_single_event($t, $h, $a = array()) { $GLOBALS['SCHED'][$h] = $t; return true; } }
+$GLOBALS['O']['emsfb_pro'] = '0';
+unset($GLOBALS['O']['emsfb_license_lapse_cause']);
+$GLOBALS['O']['emsfb_pro_activeCode'] = S::seal_value($code);
+$GLOBALS['O']['emsfb_pro_ac_date'] = gmdate('Y-m-d H:i:s');
+t('QA g1-3: no cause recorded (4.3.1 round trip) and a valid stored code: Pro is back', $has && S::restore_pro() === true && $GLOBALS['O']['emsfb_pro'] === 1);
+t('QA g1-3: ... and the licence server is asked soon (last check made old, a check scheduled)', isset($GLOBALS['SCHED']['emsfb_revalidate_license']) && strtotime($GLOBALS['O']['emsfb_pro_ac_date']) < time() - 7 * 86400);
+$GLOBALS['O']['emsfb_pro'] = '0';
+$GLOBALS['O']['emsfb_pro_activeCode'] = S::seal_value(md5('other.test') . '@efbx');
+t('QA g1-3: no cause recorded, a code of another domain: no Pro', $has && S::restore_pro() === false && $GLOBALS['O']['emsfb_pro'] === '0');
+unset($GLOBALS['O']['emsfb_pro_activeCode']);
+t('QA g1-3: no cause recorded and no code: no Pro (Q58)', $has && S::restore_pro() === false && $GLOBALS['O']['emsfb_pro'] === '0');
+$GLOBALS['O']['emsfb_pro_activeCode'] = S::seal_value($code);
+$GLOBALS['O']['emsfb_license_lapse_cause'] = 'not_found';
+t('QA g1-3: the server said the code does not exist: not given back', $has && S::restore_pro() === false && $GLOBALS['O']['emsfb_pro'] === '0');
+$GLOBALS['O']['emsfb_license_lapse_cause'] = 'domain';
+S::restore_pro();
 
 /* S24 */
 $GLOBALS['O'][S::UNREADABLE] = array('emsfb_pro_activeCode' => time() - 10 * 86400);

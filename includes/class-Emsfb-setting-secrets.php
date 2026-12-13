@@ -107,7 +107,8 @@ class Setting_Secrets {
 		add_action('admin_post_efb_secrets_back', array(__CLASS__, 'back_action'));
 		add_action('admin_post_efb_secrets_resume', array(__CLASS__, 'resume_action'));
 		add_filter('upgrader_source_selection', array(__CLASS__, 'downgrade_feedback'), 10, 4);
-		add_filter('install_plugin_overwrite_comparison_details', array(__CLASS__, 'downgrade_compare'), 10, 3);
+		// WordPress applies 'install_plugin_overwrite_comparison' (5.5+) under the version table of Plugins › Upload.
+		add_filter('install_plugin_overwrite_comparison', array(__CLASS__, 'downgrade_compare'), 10, 3);
 	}
 
 	/** The keys of the row that are kept encrypted. */
@@ -472,13 +473,25 @@ class Setting_Secrets {
 	 */
 	public static function restore_pro() {
 		if (!function_exists('get_option') || (string) get_option('emsfb_pro', '') !== '0') return false;
-		if (!class_exists('\\Emsfb\\Renewal_Reminder') || \Emsfb\Renewal_Reminder::lapse_cause() !== 'domain') return false;
+		// QA g1-3: 4.3.1 and older never record a cause (they only set emsfb_pro to 0), so after a round trip without
+		// "Prepare to go back" the cause is empty. A verdict of the licence server (expired, not_found, outage) still wins.
+		if (!class_exists('\\Emsfb\\Renewal_Reminder')) return false;
+		$cause = \Emsfb\Renewal_Reminder::lapse_cause();
+		if ($cause !== 'domain' && $cause !== '') return false;
 		$code = (string) get_option('emsfb_pro_activeCode', '');
 		if (strlen($code) < 5 || !function_exists('get_efbFunction')) return false;
 		$f = get_efbFunction();
 		if (!is_object($f) || !method_exists($f, 'code_valid_here_efb') || !$f->code_valid_here_efb($code)) return false;
 		update_option('emsfb_pro', 1);
 		\Emsfb\Renewal_Reminder::set_cause('');
+		if ($cause === '') {
+			// Nothing says why Pro went off (an older release may also have recorded an expiry there): the licence server
+			// is asked again soon, and its answer decides as usual.
+			update_option('emsfb_pro_ac_date', gmdate('Y-m-d H:i:s', time() - 8 * 86400));
+			if (function_exists('wp_schedule_single_event') && function_exists('wp_next_scheduled') && !wp_next_scheduled('emsfb_revalidate_license')) {
+				wp_schedule_single_event(time() + 60, 'emsfb_revalidate_license');
+			}
+		}
 		if (method_exists($f, 'emsfb_pro_log')) $f->emsfb_pro_log('restore_pro: the activation code is valid for this domain again (after going back to an older release); Pro is back', 'pro_restored');
 		return true;
 	}
@@ -760,7 +773,8 @@ class Setting_Secrets {
 	/** upgrader_source_selection: an older version over this one while the keys are encrypted → a warning (nothing blocked). */
 	public static function downgrade_feedback($source, $remote = '', $upgrader = null, $extra = array()) {
 		if (is_string($source) && self::at_rest() && self::is_older(self::package_version($source)) && is_object($upgrader) && isset($upgrader->skin) && method_exists($upgrader->skin, 'feedback')) {
-			$upgrader->skin->feedback(esc_html(self::back_text() . ' ' . self::back_url()));
+			// The skin prints the text as HTML: the address is a real link ("%" kept literal for the skin's sprintf).
+			$upgrader->skin->feedback(str_replace('%', '&#37;', '<span dir="auto">' . esc_html(self::back_text()) . ' <a href="' . esc_url(self::back_url()) . '">' . esc_html(self::back_button()) . '</a></span>'));
 		}
 		return $source;
 	}

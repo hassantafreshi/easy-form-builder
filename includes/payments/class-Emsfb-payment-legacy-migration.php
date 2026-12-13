@@ -39,7 +39,7 @@ class Legacy_Migration {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_queue' ) );
 		add_filter( 'upgrader_source_selection', array( __CLASS__, 'downgrade_feedback' ), 10, 4 );
-		add_filter( 'install_plugin_overwrite_comparison_details', array( __CLASS__, 'downgrade_compare' ), 10, 3 );
+		add_filter( 'install_plugin_overwrite_comparison', array( __CLASS__, 'downgrade_compare' ), 10, 3 ); // the name WordPress applies (5.5+)
 	}
 
 	/* ------------------------------------------------------------------------------------------------ the map */
@@ -389,7 +389,7 @@ class Legacy_Migration {
 	/** upgrader_source_selection: an older version over this one while forms are moved → a warning (nothing blocked). */
 	public static function downgrade_feedback( $source, $remote = '', $upgrader = null, $extra = array() ) {
 		$w = is_string( $source ) ? self::downgrade_warning( self::package_version( $source ), $source ) : '';
-		if ( $w !== '' && is_object( $upgrader ) && isset( $upgrader->skin ) && method_exists( $upgrader->skin, 'feedback' ) ) $upgrader->skin->feedback( esc_html( $w . ' ' . self::downgrade_url() ) );
+		if ( $w !== '' && is_object( $upgrader ) && isset( $upgrader->skin ) && method_exists( $upgrader->skin, 'feedback' ) ) $upgrader->skin->feedback( str_replace( '%', '&#37;', esc_html( $w ) . ' <a href="' . esc_url( self::downgrade_url() ) . '">' . esc_html__( 'Move the forms back first', 'easy-form-builder' ) . '</a>' ) ); // a real link: the skin prints HTML
 		return $source;
 	}
 
