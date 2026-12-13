@@ -1245,12 +1245,18 @@ function actionSendAddonsUn_efb(val) {
       const payload = res && res.data ? res.data : {};
       if (payload.r == "done" && payload.value && payload.success == true) {
         alert_message_efb(efb_var.text.delAddon || 'The add-on was deleted.', '', 30, 'success'); // QA1-027: one phrase per noun
+        /* g1-A: removed, but a moved copy of its files could not be deleted: the server's sentence and the folder are
+           kept for the reloaded page (sessionStorage), where they show as a warning. */
+        if (payload.leftover && typeof payload.m === 'string') {
+          try { sessionStorage.setItem('efb_addon_leftover', JSON.stringify({ m: payload.m, p: String(payload.leftover) })); } catch (e) {}
+        }
         location.reload();
         return;
       }
       addons_btn_reset_efb(val);
       const m = typeof payload.m === 'string' && payload.m.length > 1 ? payload.m : efb_var.text.somethingWentWrongPleaseRefresh;
-      alert_message_efb(efb_var.text.error, m, 30, "danger");
+      // dir=auto: an English sentence (no translation yet) keeps its full stop in place in a right-to-left toast.
+      alert_message_efb(efb_var.text.error, '<span dir="auto">' + m + '</span>', 30, "danger");
     }).fail(function () {
       addons_btn_reset_efb(val);
       alert_message_efb(efb_var.text.error, efb_var.text.somethingWentWrongPleaseRefresh, 30, 'danger');
@@ -1259,6 +1265,18 @@ function actionSendAddonsUn_efb(val) {
   });
 
 }
+
+/* g1-A: the warning a Remove left for the reloaded Add-ons page (see actionSendAddonsUn_efb); shown once. Both parts
+   were escaped by the server; the path is isolated left to right in a <bdi>. */
+function addons_leftover_notice_efb() {
+  let v = null;
+  try { v = sessionStorage.getItem('efb_addon_leftover'); if (v) sessionStorage.removeItem('efb_addon_leftover'); } catch (e) { return; }
+  if (!v || typeof alert_message_efb !== 'function') return;
+  try { v = JSON.parse(v); } catch (e) { return; }
+  if (!v || typeof v.m !== 'string') return;
+  alert_message_efb(efb_var.text.warning || '', '<span dir="auto">' + v.m + '</span><bdi dir="ltr" style="display:block;overflow-wrap:anywhere;text-align:left">' + String(v.p || '') + '</bdi>', 120, 'warning');
+}
+if (typeof jQuery === 'function') jQuery(function () { addons_leftover_notice_efb(); });
 
 function fun_report_error(fun, err) {
 

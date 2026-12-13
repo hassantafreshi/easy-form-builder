@@ -112,7 +112,7 @@ $cat = (string) file_get_contents(__DIR__ . '/../includes/class-Emsfb-addon-cata
 t('add_addons_Emsfb downloads over an existing folder (only a linked one is skipped)', strpos($adm, "if (!\$directory_exists || !is_link(rtrim(\$directory, '/'))) {") !== false && strpos($adm, "'download_skipped_existing_directory'") === false, true);
 $inst = (string) file_get_contents(__DIR__ . '/../includes/class-Emsfb-addon-installer.php');
 t('both download paths install through Addon_Installer (staged, swapped, opcode cache)', strpos($adm, 'Addon_Installer::download_and_install($url)') !== false && strpos($fn, 'Addon_Installer::download_and_install($url)') !== false && strpos($inst, 'self::install_zip($tmp') !== false && strpos($adm . $fn, "unzip_file(EMSFB_PLUGIN_DIRECTORY . 'temp/temp.zip'") === false, true);
-t('Remove deletes the add-on\'s files (Addon_Installer::remove_folder)', strpos($adm, 'Addon_Installer::remove_folder(EMSFB_PLUGIN_DIRECTORY') !== false, true);
+t('Remove moves the add-on\'s folder out in one step, then deletes it (Addon_Installer::move_out / purge_moved)', strpos($adm, 'Addon_Installer::move_out(EMSFB_PLUGIN_DIRECTORY') !== false && strpos($adm, 'Addon_Installer::purge_moved(') !== false, true);
 t('the card of an outdated add-on offers Update (state "update" in efb_var.addon_catalog)', strpos($js, "addonState === 'update' ? (efb_var.text.addonUpdateBtn || 'Update')") !== false && strpos($cat, "'state' => \$state") !== false, true);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";

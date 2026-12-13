@@ -66,7 +66,7 @@ $adm = (string) file_get_contents(__DIR__ . '/../includes/admin/class-Emsfb-admi
 $s = strpos($adm, 'public function remove_addons_Emsfb()');
 $e = strpos($adm, 'public function update_message_state_Emsfb()');
 $fn = substr($adm, $s, $e - $s);
-$pRemove = strpos($fn, 'Addon_Installer::remove_folder(');
+$pRemove = strpos($fn, 'Addon_Installer::move_out('); // g1-A (round 2): one move out of vendor/, see test-addon-remove-atomic.php
 $pFlag = strpos($fn, '$ac->{$post_value}=0;');
 $pOpt = strpos($fn, 'delete_option($name_space);');
 t('the files are deleted before the flag and option are cleared', $pRemove !== false && $pFlag !== false && $pOpt !== false && $pRemove < $pFlag && $pRemove < $pOpt, true);

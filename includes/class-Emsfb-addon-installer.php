@@ -118,22 +118,78 @@ class Addon_Installer {
 	 *
 	 * @return bool Whether the folder is gone (true when there was none).
 	 */
-	public static function remove_folder($vendor_dir, $folder) {
+	public static function remove_folder($vendor_dir, $folder, $temp_dir = '') {
+		$r = self::remove_addon_folder($vendor_dir, $folder, $temp_dir);
+		return $r['state'] === 'gone';
+	}
+
+	/**
+	 * QA round 2 (g1-A): Remove in one step. Deleting the files in place could stop half way (one file the web server
+	 * may not delete): the rest was gone, the add-on stayed on, and the next admin view downloaded the released add-on
+	 * over the owner's folder. Now the whole folder is first moved into $temp_dir (same disk, one rename, move_out()):
+	 * when that move fails nothing was touched. Once it succeeded the add-on is out of vendor/; the caller switches it
+	 * off, then deletes the moved copy (purge_moved()). A copy that cannot be deleted stays in $temp_dir and is
+	 * reported, never put back or downloaded again.
+	 *
+	 * @return array{state:string,leftover:string} state: gone (no folder left in vendor/ or temp/), leftover (out of
+	 *         vendor/, but the moved copy at `leftover` could not be deleted), failed (nothing changed), linked (a
+	 *         development checkout, left in place), invalid (not an add-on folder name).
+	 */
+	public static function remove_addon_folder($vendor_dir, $folder, $temp_dir = '') {
+		$m = self::move_out($vendor_dir, $folder, $temp_dir);
+		if ($m['state'] !== 'moved') {
+			return array('state' => $m['state'], 'leftover' => '');
+		}
+		return self::purge_moved($m['moved']) ? array('state' => 'gone', 'leftover' => '') : array('state' => 'leftover', 'leftover' => $m['moved']);
+	}
+
+	/**
+	 * Move vendor/$folder into $temp_dir in one rename (default temp dir: the plugin's temp/, next to vendor/).
+	 *
+	 * @return array{state:string,moved:string} state: moved (now at `moved`), gone (there was no folder), failed
+	 *         (nothing changed), linked, invalid.
+	 */
+	public static function move_out($vendor_dir, $folder, $temp_dir = '') {
 		$folder = (string) $folder;
 		if (!preg_match('/^[a-z0-9_-]{1,40}$/', $folder)) {
-			return false;
+			return array('state' => 'invalid', 'moved' => '');
 		}
-		$target = rtrim(wp_normalize_path((string) $vendor_dir), '/') . '/' . $folder;
+		$vendor_dir = rtrim(wp_normalize_path((string) $vendor_dir), '/') . '/';
+		$target = $vendor_dir . $folder;
 		if (is_link($target)) {
-			return false;
+			return array('state' => 'linked', 'moved' => '');
 		}
 		if (!file_exists($target)) {
-			return true;
+			return array('state' => 'gone', 'moved' => '');
+		}
+		$temp_dir = (string) $temp_dir === '' ? dirname(rtrim($vendor_dir, '/')) . '/temp/' : rtrim(wp_normalize_path((string) $temp_dir), '/') . '/';
+		if (!is_dir($temp_dir) && !(function_exists('wp_mkdir_p') ? wp_mkdir_p($temp_dir) : @mkdir($temp_dir, 0755, true))) {
+			return array('state' => 'failed', 'moved' => '');
 		}
 		self::invalidate_opcache($target);
-		self::rrmdir($target);
+		$moved = $temp_dir . 'removed-' . $folder . '-' . self::rand_suffix();
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- one atomic move on the same disk; WP_Filesystem may need FTP details here
+		if (!@rename($target, $moved)) {
+			clearstatcache();
+			return array('state' => 'failed', 'moved' => '');
+		}
 		clearstatcache();
-		return !file_exists($target);
+		return array('state' => 'moved', 'moved' => $moved);
+	}
+
+	/** Delete a folder move_out() made. @return bool whether it is gone. */
+	public static function purge_moved($moved) {
+		$moved = (string) $moved;
+		if ($moved === '' || strpos(basename($moved), 'removed-') !== 0) {
+			return false;
+		}
+		self::rrmdir($moved);
+		clearstatcache();
+		return !file_exists($moved);
+	}
+
+	private static function rand_suffix() {
+		return function_exists('wp_generate_password') ? wp_generate_password(8, false, false) : substr(bin2hex(random_bytes(6)), 0, 8);
 	}
 
 	/**

@@ -1483,25 +1483,31 @@ class Admin {
             $ac->AdnGoS=0;
         }
         // QA3-002: "Remove" (confirmed with "Are you sure you want to delete this?") deletes the add-on's files as well, so
-        // a later Install downloads the current version; its settings and data stay for that reinstall. The files go
-        // first: when they cannot be deleted, the add-on stays as it was (flag, option, files) and the owner is told.
+        // a later Install downloads the current version; its settings and data stay for that reinstall.
+        // QA round 2 (g1-A): the folder first leaves vendor/ in ONE step (a rename into the plugin's temp/): when that
+        // move fails nothing was changed (flag, option, files, scheduled tasks) and the owner is told so. Deleting the
+        // files in place could stop half way, leave the add-on on with half its files, and the next admin view then
+        // downloaded the released add-on over the owner's folder. The moved copy is deleted only once the add-on is off;
+        // a copy that cannot be deleted stays in temp/ and the owner is told (it is never put back or downloaded again).
         $entry = class_exists('\\Emsfb\\Addon_Catalog') ? Addon_Catalog::get($post_value) : null;
+        $moved_out = '';
         if ($entry && $entry['dir'] !== '') {
             if (!class_exists('\\Emsfb\\Addon_Installer')) {
                 require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-addon-installer.php';
             }
             try {
-                $gone = Addon_Installer::remove_folder(EMSFB_PLUGIN_DIRECTORY . 'vendor/', $entry['dir']);
+                $move = Addon_Installer::move_out(EMSFB_PLUGIN_DIRECTORY . 'vendor/', $entry['dir'], EMSFB_PLUGIN_DIRECTORY . 'temp/');
             } catch (\Throwable $e) {
-                $gone = false;
+                $move = array('state' => 'failed', 'moved' => '');
             }
             // A linked folder (a development checkout) is left in place on purpose: the add-on is still switched off.
-            if (!$gone && !is_link(EMSFB_PLUGIN_DIRECTORY . 'vendor/' . $entry['dir'])) {
-                /* translators: shown on the Add-ons page when Remove cannot delete the add-on's files; nothing was changed */
-                $m = esc_html__('The add-on could not be removed: its files could not be deleted. Check that the web server may write to the plugin\'s vendor folder, then try again.', 'easy-form-builder');
+            if ($move['state'] === 'failed' || $move['state'] === 'invalid') {
+                /* translators: shown on the Add-ons page when Remove cannot move the add-on's folder out of the plugin; nothing was changed */
+                $m = esc_html__('The add-on could not be removed: its folder could not be moved. Nothing was changed and the add-on is still installed. Check that the web server may write to the plugin\'s vendor and temp folders, then try again.', 'easy-form-builder');
                 wp_send_json_success(['success' => false, 'm' => $m, 'code' => 'addon_remove_failed'], 200);
                 die();
             }
+            $moved_out = $move['state'] === 'moved' ? $move['moved'] : '';
         }
         $ac->{$post_value}=0;
         // F12b: an add-on that leaves may tidy up (a CAPTCHA add-on drops its public values from the page map).
@@ -1529,6 +1535,18 @@ class Admin {
         // F12b D4: the screen gets the settings without their secrets.
         $newAc = json_encode( class_exists('\Emsfb\Captcha\Registry') ? \Emsfb\Captcha\Admin::redact_settings($ac) : $ac, JSON_UNESCAPED_UNICODE );
         $response = ['success' => true, 'r' =>"done", 'value' => "add_addons_Emsfb",'new'=>$newAc];
+        // g1-A: the add-on is off now; only then its moved copy is deleted.
+        if ($moved_out !== '' && !Addon_Installer::purge_moved($moved_out)) {
+            $rel = wp_normalize_path($moved_out);
+            $base = wp_normalize_path(WP_CONTENT_DIR);
+            if (strpos($rel, $base) === 0) {
+                $rel = 'wp-content' . substr($rel, strlen($base));
+            }
+            /* translators: shown on the Add-ons page after Remove; the folder's path is shown after this sentence */
+            $response['m'] = esc_html__('The add-on was removed and switched off, but a leftover copy of its files could not be deleted. It is not used and will not be installed again. You can delete this folder yourself:', 'easy-form-builder');
+            $response['code'] = 'addon_remove_leftover';
+            $response['leftover'] = esc_html($rel);
+        }
         wp_send_json_success($response, 200);
     }
     public function update_message_state_Emsfb() {
