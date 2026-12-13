@@ -896,13 +896,13 @@ scenario('6', 'fa_IR and 375 px: F18 dialog (en/fa × desktop/phone), RTL public
       const g = await (await context({}, 'guest-free')).newPage();
       await g.goto(SHARED.pageUrl, { waitUntil: 'load' });
       await sleep(800);
-      const pub = await g.evaluate((st) => ({ credit: !!document.getElementById('copyrightEfb') && /Powered by/.test(document.getElementById('copyrightEfb').innerText), stateSelect: !!document.getElementById(st + '_options'), notice: Array.from(document.querySelectorAll('.bg-danger')).map((n) => n.textContent.trim()), mobile: !!document.querySelector('[data-mask-preset="ir.mobile"]') }), SHARED.F.state);
+      const pub = await g.evaluate((st) => ({ credit: !!document.getElementById('copyrightEfb') && /Powered by/.test(document.getElementById('copyrightEfb').innerText), stateSelect: !!document.getElementById(st + '_options'), notice: Array.from(document.querySelectorAll('.efb-plan-note')).map((n) => n.textContent.trim()), mobile: !!document.querySelector('[data-mask-preset="ir.mobile"]') }), SHARED.F.state);
       R.check('6/F18: on Free the public page shows no credit', !pub.credit, pub);
       R.check('6/F18: on Free a visitor sees the locked State field as a notice, the rest of the form still renders', !pub.stateSelect && pub.notice.length >= 1 && pub.mobile && !pub.notice.some((t) => /builder|Activate/i.test(t)), pub);
       const a = await adminPage({}, 'admin-public-free');
       await a.goto(SHARED.pageUrl, { waitUntil: 'load' });
       await sleep(800);
-      const link = await a.evaluate(() => { const l = Array.from(document.querySelectorAll('.bg-danger a')).find((x) => /efb_upgrade=/.test(x.href)); return l ? { href: l.href, text: l.textContent.trim(), note: l.parentElement.textContent.trim() } : null; });
+      const link = await a.evaluate(() => { const l = Array.from(document.querySelectorAll('.efb-plan-note a')).find((x) => /efb_upgrade=/.test(x.href)); return l ? { href: l.href, text: l.textContent.trim(), note: l.parentElement.textContent.trim() } : null; });
       R.check('6/F18-H: an administrator on the public page gets the note and a link to the dialog for field:stateProvince', link && /page=Emsfb_create/.test(link.href) && /efb_upgrade=field(:|%3A)stateProvince/.test(link.href), link);
       if (link) {
         await a.click(`a[href="${link.href.replace(/"/g, '\\"')}"]`).catch(() => a.goto(link.href));

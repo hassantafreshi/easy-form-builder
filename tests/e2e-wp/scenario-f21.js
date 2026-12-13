@@ -62,7 +62,9 @@ module.exports = function (S) {
       later: !!n.querySelector('[data-efb-renew="later"]'), check: !!n.querySelector('[data-efb-renew="check"]'),
       live: !!n.querySelector('[role="status"][aria-live="polite"]'),
       dir: getComputedStyle(n).direction, bidi: getComputedStyle(n.querySelector('.efb-renew-body') || n).unicodeBidi,
-      box: r(n), actions: r(n.querySelector('.efb-renew-actions')), btns: ['.efb-renew-go', '.efb-renew-later', '.efb-renew-check'].map((s) => r(n.querySelector(s))),
+      box: r(n), actions: r(n.querySelector('.efb-renew-actions')),
+      // WordPress before 7.0 pads a notice's <p> by 2 px: the buttons fill the content box, not the padding.
+      actionsPad: ((p) => (p ? parseFloat(getComputedStyle(p).paddingLeft) + parseFloat(getComputedStyle(p).paddingRight) : 0))(n.querySelector('.efb-renew-actions')), btns: ['.efb-renew-go', '.efb-renew-later', '.efb-renew-check'].map((s) => r(n.querySelector(s))),
       html: n.outerHTML,
       overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     };
@@ -294,7 +296,7 @@ module.exports = function (S) {
           await a.evaluate(() => document.getElementById('efb-renew-notice').scrollIntoView({ block: 'start' }));
           await (await a.$('#efb-renew-notice')).screenshot({ path: SHOT(`f21-notice-${tag}-${w}`) });
           await a.screenshot({ path: SHOT(`f21-dashboard-${tag}-${w}`), fullPage: false });
-          const inner = n.actions.w;
+          const inner = n.actions.w - (n.actionsPad || 0);
           const b = n.btns;
           const stacked = b.every((x) => x && x.w >= inner - 2 && x.h >= 44) && b[0].y < b[1].y && b[1].y < b[2].y;
           const oneRow = b.every((x) => x) && Math.abs(b[0].y - b[1].y) < 12 && Math.abs(b[1].y - b[2].y) < 12;
