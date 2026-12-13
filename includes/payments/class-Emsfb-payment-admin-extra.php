@@ -293,11 +293,12 @@ class Admin_Coupons {
 		exit;
 	}
 
+	/** QA round 3: Delete under Discount codes is #b32d2e (WordPress's darker red), at least 5.8:1 on the grey button and the striped row; #d63638 gave 4.4:1 on WordPress 6.9. */
 	public static function style() {
 		return '.efb-cpn-form{max-width:44rem;padding-block:1rem}.efb-cpn-form fieldset{border:1px solid #dcdcde;border-radius:6px;padding:.25rem 1rem .75rem;margin-block:1rem}.efb-cpn-form legend{font-weight:600;padding-inline:.25rem}'
 			. '.efb-cpn-mrow{display:flex;flex-wrap:wrap;gap:.25rem .5rem;align-items:center;margin-block:.35rem}.efb-cpn-mrow select,.efb-cpn-mrow input{min-height:40px}.efb-cpn-code{text-transform:uppercase}'
 			. '.efb-cpn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:0 1rem}.efb-cpn-form input[type=radio],.efb-cpn-form input[type=checkbox]{min-width:20px;min-height:20px}'
-			. '.efb-cpn-form .button,.efb-cpn-table .button{min-height:40px;display:inline-flex;align-items:center}.efb-cpn-del{display:inline}.efb-cpn-forms-list{max-height:18rem;overflow-y:auto;padding-inline-end:.5rem}.efb-pay-csv{margin-inline-start:.5rem}';
+			. '.efb-cpn-form .button,.efb-cpn-table .button{min-height:40px;display:inline-flex;align-items:center}.efb-cpn-del{display:inline}.efb-cpn-table .efb-cpn-del .button-link-delete,.efb-cpn-table .efb-cpn-del .button-link-delete:hover,.efb-cpn-table .efb-cpn-del .button-link-delete:focus{color:#b32d2e}.efb-cpn-forms-list{max-height:18rem;overflow-y:auto;padding-inline-end:.5rem}.efb-pay-csv{margin-inline-start:.5rem}';
 	}
 }
 
