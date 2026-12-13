@@ -19,6 +19,11 @@ if ( ! defined( 'ABSPATH' ) ) {
     public $verify_fields_efb = false;
     /** The last plan notice built, so a field drawn as nothing but that notice can be wrapped like its real markup. */
     private $last_pro_notice_efb = null;
+    /* QA round 2 (decision 22): the row being rendered, the groups (form id | cmp_grp) that already show their plan note,
+       and whether this row's place is left empty (a later part of such a group: one note per group, not per part). */
+    private $pro_notice_row_efb = null;
+    private $plan_note_grps_efb = array();
+    private $plan_note_skip_efb = false;
     /**
      * F08: the smart-tag context of this page as the HTML may carry it (the same for every visitor of it):
      * form id / name, site, host post, and the form's fields (for {field:…} pieces). Never a user value.
@@ -897,12 +902,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$url = admin_url('admin.php?page=Emsfb_create&efb_upgrade=field:' . $type);
 			$link = !empty($texts['upgAdminFieldLink']) ? $texts['upgAdminFieldLink'] : '';
 			$text = esc_html($texts['upgAdminFieldNote'])
-				. ($link !== '' ? ' <a class="efb text-white text-decoration-underline" href="' . esc_url($url) . '">' . esc_html($link) . '</a>' : '');
+				. ($link !== '' ? ' <a class="efb text-decoration-underline" style="color:inherit" href="' . esc_url($url) . '">' . esc_html($link) . '</a>' : '');
 		} elseif ($admin_text !== '' && function_exists('current_user_can') && current_user_can('edit_posts')) {
 			$text = $admin_text;
 		}
+		/* QA round 2 (decision 22): one calm note per field, and per address group (its parts the plan does not draw are
+		   named once: "Province · City"), not a red alert per part. dir="auto": an English sentence on a right-to-left
+		   page keeps its full stop at its end. */
+		$head = '';
+		$row = is_array($this->pro_notice_row_efb) ? $this->pro_notice_row_efb : null;
+		$vj = $row ? $row['vj'] : null;
+		$grp = is_object($vj) && !empty($vj->cmp_grp) && is_scalar($vj->cmp_grp) ? $row['form'] . '|' . $vj->cmp_grp : '';
+		if ($grp !== '') {
+			if (isset($this->plan_note_grps_efb[$grp])) {
+				$this->plan_note_skip_efb = true;
+				$this->last_pro_notice_efb = '';
+				return '';
+			}
+			$this->plan_note_grps_efb[$grp] = true;
+			$names = array();
+			$locked = array('stateProvince', 'statePro', 'cityList', 'city');
+			foreach ((array) $this->valj_efb as $o) {
+				if (is_object($o) && isset($o->cmp_grp, $o->type, $o->name) && $o->cmp_grp === $vj->cmp_grp && in_array($o->type, $locked, true) && is_scalar($o->name) && trim((string) $o->name) !== '') $names[] = '<bdi>' . esc_html(trim((string) $o->name)) . '</bdi>';
+			}
+			if ($names) $head = '<span class="efb d-block fw-bold mb-1">' . implode(' · ', array_unique($names)) . '</span>';
+		}
 		$r = sprintf(
-			'<div class="efb text-white fs-6 bg-danger px-1 rounded px-2 py-1">%s</div>',
+			'<div class="efb efb-plan-note fs-6 rounded px-2 py-1" role="note" dir="auto" style="background:#f6f7f7;color:#3c434a;border:1px solid #dcdcde;border-inline-start:4px solid #8c8f94">%s%s</div>',
+			$head,
 			$text
 		);
 		$this->last_pro_notice_efb = $r;
@@ -3084,6 +3111,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$vj = $this->valj_efb[$indexVJ];
 		$this->pro_notice_type_efb = $elementId;
 		$this->pro_notice_texts_efb = is_array($texts) ? $texts : array();
+		$this->pro_notice_row_efb = array('vj' => $vj, 'form' => (string) $form_id);
+		$this->plan_note_skip_efb = false;
 
 		if(in_array($elementId, ["option","r_matrix"])) return;
 
@@ -3930,7 +3959,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		if ($vj->type != "form" && $dataTag != "step" && $vj->type != 'option') {
 			// F04: a calc field set to "do not show the result" is computed, sent and stored, but not shown.
-			$hidden = (isset($vj->hidden) && $vj->hidden == 1) || ($elementId === 'hiddenField' && empty($this->hidden_note_ids_efb[(string) $vj->id_])) || ($elementId === 'calc' && isset($vj->calc_show) && $vj->calc_show === 'hidden') ? 'd-none' : '';
+			$hidden = (isset($vj->hidden) && $vj->hidden == 1) || $this->plan_note_skip_efb || ($elementId === 'hiddenField' && empty($this->hidden_note_ids_efb[(string) $vj->id_])) || ($elementId === 'calc' && isset($vj->calc_show) && $vj->calc_show === 'hidden') ? 'd-none' : '';
 			$tagId = in_array($elementId, ["firstName", "lastName", "address", "address_line", "postalcode"]) ? 'text' : $elementId;
 			$tagT = in_array($elementId, ["esign", "yesNo", "rating"]) ? '' : 'def';
 			$stepNo = (int)$vj->step - 1;
