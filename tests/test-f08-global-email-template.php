@@ -101,6 +101,18 @@ if (is_dir($root . '/.git') || is_file($root . '/.git')) {
 	if (is_string($o) && strpos($o, 'class EmsfbEmailHandler') !== false) $old_src = $o;
 }
 if ($old_src !== null) eval('?>' . str_replace('class EmsfbEmailHandler {', 'class EmsfbEmailHandlerBefore {', $old_src));
+// 3488d15 changed the default template itself ("auto" / "start"; the sender reads an older one the same way): the class
+// before is given the default template of its own commit, so the side by side compares the senders, not the templates.
+$default_before = null;
+if ($old_src !== null) {
+	$o = (string) shell_exec('git -C ' . escapeshellarg($root) . ' show 54b32bb1:includes/class-Emsfb.php 2>/dev/null');
+	preg_match('/    public static function normalize_email_template_quotes_efb\(\$html\) \{.*?\n    \}\n/s', $o, $b1);
+	preg_match('/    public static function get_default_email_template_efb\(\) \{.*?\n    \}\n/s', $o, $b2);
+	if (!empty($b1[0]) && !empty($b2[0])) {
+		eval('class F081_DefaultBefore { ' . $b1[0] . $b2[0] . ' }');
+		$default_before = F081_DefaultBefore::get_default_email_template_efb();
+	}
+}
 foreach (array(null, $ctx) as $round => $c) {
 	\Emsfb\Smart_Tags::$mail_ctx = $c;
 	foreach ($cases as $label => $k) {
@@ -109,7 +121,8 @@ foreach (array(null, $ctx) as $round => $c) {
 		$new = str_replace(array('<h1 dir="auto" ', '<p dir="auto" '), array('<h1 ', '<p '), $new);
 		$tag = $label . ($round ? ' (an entry being sent)' : ' (no entry)');
 		t('byte-identical: ' . $tag . ' (sha256 of before)', is_array($golden) && isset($golden[$label]) && hash('sha256', $new) === $golden[$label], array(hash('sha256', $new), substr($new, 0, 300)));
-		if ($old_src !== null) t('byte-identical: ' . $tag . ' (the class before, side by side)', $new === render_tpl('EmsfbEmailHandlerBefore', $k[0], $k[1], null, '<h3>Msg {site:name} shortcode_title {field:name1}</h3>', $k[3]));
+		$tpl_before = ($k[0] === $default && $default_before !== null) ? $default_before : $k[0];
+		if ($old_src !== null) t('byte-identical: ' . $tag . ' (the class before, side by side)', $new === render_tpl('EmsfbEmailHandlerBefore', $tpl_before, $k[1], null, '<h3>Msg {site:name} shortcode_title {field:name1}</h3>', $k[3]));
 	}
 }
 if ($old_src === null) echo "[SKIP] commit 54b32bb1 not in this checkout: compared with the golden hashes only\n";
