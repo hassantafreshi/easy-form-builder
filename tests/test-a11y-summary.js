@@ -75,7 +75,8 @@ const sum = (page, fid) => page.evaluate((f) => {
   check('C6 a refused field: back on its step (1), the final step hidden', srv.step === '1' && srv.s1 && srv.fin, srv);
   check('C6 the field shows the server\'s sentence as text, invalid', srv.msg === 'The value of Email is already used.' && srv.b === 0 && srv.inv === 'true', srv);
   s = await sum(page, 41);
-  check('C6 the summary has that one line and the focus', s.focus && JSON.stringify(s.links) === JSON.stringify(['em=Email: The value of Email is already used.']) && s.title === 'There is a problem', s);
+  // QA round 4: the sentence names the field ("The value of Email …"): the summary no longer puts "Email: " in front.
+  check('C6 the summary has that one line (the field named once) and the focus', s.focus && JSON.stringify(s.links) === JSON.stringify(['em=The value of Email is already used.']) && s.title === 'There is a problem', s);
   check('C7 efb:submit-result {form_id, ok:false, code, field_id}', JSON.stringify(srv.res) === JSON.stringify([{ form_id: 41, ok: false, code: 'efb_field_unique', field_id: 'em' }]), srv.res);
   check('C7 no page errors', page.errors.length === 0, page.errors);
   await ctx.close();
