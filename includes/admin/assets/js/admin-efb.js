@@ -1226,6 +1226,7 @@ function actionSendAddons_efb(val) {
 }
 function actionSendAddonsUn_efb(val) {
   if (!navigator.onLine) {
+    addons_btn_reset_efb(val);
     alert_message_efb('',efb_var.text.offlineSend, 17, 'danger')
     return;
   }
@@ -1238,24 +1239,21 @@ function actionSendAddonsUn_efb(val) {
         nonce: _efb_nonce_
       };
 
+    /* QA fix: a failed request (HTTP 500, network) used to leave the hourglass on the card for ever. Every path that
+       does not reload the page now gives the button back and says what happened, in plain words. */
     $.post(ajaxurl, data, function (res) {
-      if (res.data.r == "done") {
-        if (res.data.value && res.data.success == true) {
-          alert_message_efb(efb_var.text.delAddon || 'The add-on was deleted.', '', 30, 'success'); // QA1-027: one phrase per noun
-          location.reload();
-        } else {
-          alert(res, "error")
-          alert_message_efb(efb_var.text.error, `${efb_var.text.somethingWentWrongPleaseRefresh}, Code:400-1`, 30, "danger");
-
-        }
-      } else {
-        if (res.data.m == null || res.data.m.length > 1) {
-
-         alert_message_efb(efb_var.text.error, `${efb_var.text.somethingWentWrongPleaseRefresh}, Code:400-1`, 30, "danger");
-        } else {
-          alert_message_efb(efb_var.text.error, `${efb_var.text.somethingWentWrongPleaseRefresh}, Code:400-1`, 30, "danger");
-        }
+      const payload = res && res.data ? res.data : {};
+      if (payload.r == "done" && payload.value && payload.success == true) {
+        alert_message_efb(efb_var.text.delAddon || 'The add-on was deleted.', '', 30, 'success'); // QA1-027: one phrase per noun
+        location.reload();
+        return;
       }
+      addons_btn_reset_efb(val);
+      const m = typeof payload.m === 'string' && payload.m.length > 1 ? payload.m : efb_var.text.somethingWentWrongPleaseRefresh;
+      alert_message_efb(efb_var.text.error, m, 30, "danger");
+    }).fail(function () {
+      addons_btn_reset_efb(val);
+      alert_message_efb(efb_var.text.error, efb_var.text.somethingWentWrongPleaseRefresh, 30, 'danger');
     })
     return true;
   });

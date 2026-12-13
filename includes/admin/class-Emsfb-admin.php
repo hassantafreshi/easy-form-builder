@@ -1476,12 +1476,42 @@ class Admin {
             $ac->AdnBEF=0;
             $ac->AdnGoS=0;
         }
+        // QA3-002: "Remove" (confirmed with "Are you sure you want to delete this?") deletes the add-on's files as well, so
+        // a later Install downloads the current version; its settings and data stay for that reinstall. The files go
+        // first: when they cannot be deleted, the add-on stays as it was (flag, option, files) and the owner is told.
+        $entry = class_exists('\\Emsfb\\Addon_Catalog') ? Addon_Catalog::get($post_value) : null;
+        if ($entry && $entry['dir'] !== '') {
+            if (!class_exists('\\Emsfb\\Addon_Installer')) {
+                require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-addon-installer.php';
+            }
+            try {
+                $gone = Addon_Installer::remove_folder(EMSFB_PLUGIN_DIRECTORY . 'vendor/', $entry['dir']);
+            } catch (\Throwable $e) {
+                $gone = false;
+            }
+            // A linked folder (a development checkout) is left in place on purpose: the add-on is still switched off.
+            if (!$gone && !is_link(EMSFB_PLUGIN_DIRECTORY . 'vendor/' . $entry['dir'])) {
+                /* translators: shown on the Add-ons page when Remove cannot delete the add-on's files; nothing was changed */
+                $m = esc_html__('The add-on could not be removed: its files could not be deleted. Check that the web server may write to the plugin\'s vendor folder, then try again.', 'easy-form-builder');
+                wp_send_json_success(['success' => false, 'm' => $m, 'code' => 'addon_remove_failed'], 200);
+                die();
+            }
+        }
         $ac->{$post_value}=0;
         // F12b: an add-on that leaves may tidy up (a CAPTCHA add-on drops its public values from the page map).
         do_action('efb_addon_removed', $post_value);
-        // SPLIT §5.2: the Stripe add-on's background check of pending payments stops with it.
-        if ($post_value === 'AdnSPF' && function_exists('wp_clear_scheduled_hook')) {
-            wp_clear_scheduled_hook('emsfb_stripe_reconcile_efb');
+        // SPLIT §5.2: an add-on's background tasks stop with it (its files are gone, so it cannot clear them itself).
+        // wp_unschedule_hook() also clears the events scheduled with arguments (Access List's refresh of one form).
+        $crons = apply_filters('efb_addon_removed_cron_hooks', [
+            'AdnSPF' => array('emsfb_stripe_reconcile_efb'),
+            'AdnACL' => array('efb_acl_refresh', 'efb_acl_cleanup'),
+        ], $post_value);
+        foreach (isset($crons[$post_value]) ? (array) $crons[$post_value] : [] as $hook) {
+            if (function_exists('wp_unschedule_hook')) {
+                wp_unschedule_hook((string) $hook);
+            } elseif (function_exists('wp_clear_scheduled_hook')) {
+                wp_clear_scheduled_hook((string) $hook);
+            }
         }
         if(empty($this->db)){
             global $wpdb;
@@ -1490,15 +1520,6 @@ class Admin {
 
         delete_option($name_space);
         $efbFunction->set_setting_Emsfb( $ac, $ac->emailSupporter );
-        // QA3-002: "Remove" (confirmed with "Are you sure you want to delete this?") deletes the add-on's files as well, so
-        // a later Install downloads the current version; its settings and data stay for that reinstall.
-        $entry = class_exists('\\Emsfb\\Addon_Catalog') ? Addon_Catalog::get($post_value) : null;
-        if ($entry && $entry['dir'] !== '') {
-            if (!class_exists('\\Emsfb\\Addon_Installer')) {
-                require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-addon-installer.php';
-            }
-            Addon_Installer::remove_folder(EMSFB_PLUGIN_DIRECTORY . 'vendor/', $entry['dir']);
-        }
         // F12b D4: the screen gets the settings without their secrets.
         $newAc = json_encode( class_exists('\Emsfb\Captcha\Registry') ? \Emsfb\Captcha\Admin::redact_settings($ac) : $ac, JSON_UNESCAPED_UNICODE );
         $response = ['success' => true, 'r' =>"done", 'value' => "add_addons_Emsfb",'new'=>$newAc];

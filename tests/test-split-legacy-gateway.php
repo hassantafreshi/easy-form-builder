@@ -127,7 +127,7 @@ $t('core: no Stripe / PayPal / PersiaPay methods, no payment intents, no ZarinPa
 	strpos($src, 'function pay_paypal_capture_Emsfb_api') === false, strpos($src, 'validate_payment_zarinPal') === false, strpos($src, 'paymentIntents->create') === false,
 	strpos($fbsrc, 'function add_ui_stripe_efb') === false, strpos($fbsrc, 'function add_ui_zp_efb') === false), array_fill(0, 8, true));
 $t('core: stripe_pay-efb.js and the dead persia_pay-efb.js are gone (SPLIT §20 item 4)', array(is_file(__DIR__ . '/../public/assets/js/stripe_pay-efb.js'), is_file(__DIR__ . '/../public/assets/js/persia_pay-efb.js'), is_file($sdir . '/assets/js/stripe_pay-efb.js')), array(false, false, true));
-$t('core: the Stripe reconcile cron is the add-on\'s; core clears it when the add-on is removed', array(strpos($src, "add_action('emsfb_stripe_reconcile_efb'") === false, strpos(file_get_contents(__DIR__ . '/../includes/admin/class-Emsfb-admin.php'), "wp_clear_scheduled_hook('emsfb_stripe_reconcile_efb')") !== false), array(true, true));
+$t('core: the Stripe reconcile cron is the add-on\'s; core clears it when the add-on is removed', array(strpos($src, "add_action('emsfb_stripe_reconcile_efb'") === false, strpos(file_get_contents(__DIR__ . '/../includes/admin/class-Emsfb-admin.php'), "'AdnSPF' => array('emsfb_stripe_reconcile_efb')") !== false), array(true, true));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

@@ -31,6 +31,9 @@ function wp_mkdir_p($d) { return is_dir($d) || @mkdir($d, 0777, true); }
 function wp_generate_password($n = 12, $a = true, $b = false) { return substr(bin2hex(random_bytes($n)), 0, $n); }
 function wp_delete_file($f) { @unlink($f); }
 $GLOBALS['opcache_dirs'] = array();
+// download_and_install() calls WP_Filesystem() first; WordPress' wp_opcache_invalidate_directory() needs it (see
+// tests/test-addon-remove-no-filesystem.php for the path without it).
+$GLOBALS['wp_filesystem'] = new stdClass();
 function wp_opcache_invalidate_directory($d) { $GLOBALS['opcache_dirs'][] = $d; }
 function unzip_file($zip, $to) {
 	$z = new ZipArchive();

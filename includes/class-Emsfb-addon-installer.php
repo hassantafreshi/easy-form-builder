@@ -136,10 +136,19 @@ class Addon_Installer {
 		return !file_exists($target);
 	}
 
-	/** Tell PHP's opcode cache that the files under $dir changed (wp_opcache_invalidate_directory(), WordPress 5.5+). */
+	/**
+	 * Tell PHP's opcode cache that the files under $dir changed (wp_opcache_invalidate_directory(), WordPress 5.5+).
+	 * That function lists the folder through the global $wp_filesystem: Remove reached it without WP_Filesystem() and
+	 * died with "Call to a member function dirlist() on null". It is set up here when it can be, else the files are
+	 * walked directly.
+	 */
 	public static function invalidate_opcache($dir) {
+		global $wp_filesystem;
 		clearstatcache();
-		if (function_exists('wp_opcache_invalidate_directory')) {
+		if (!is_object($wp_filesystem) && function_exists('WP_Filesystem')) {
+			WP_Filesystem(); // false when the site needs FTP details: the direct walk below is used then
+		}
+		if (function_exists('wp_opcache_invalidate_directory') && is_object($wp_filesystem)) {
 			wp_opcache_invalidate_directory((string) $dir);
 			return;
 		}
