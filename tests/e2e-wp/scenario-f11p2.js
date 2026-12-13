@@ -60,8 +60,17 @@ module.exports = function (S) {
   }
   async function axe(p, sel) {
     await p.addScriptTag({ path: AXE }).catch(() => null);
+    // QA round 4 (the flaky f11end countdown check): after Send the pointer rests where "Stay on this page" appears.
+    // Its hover transition (color, background-color, 0.15 s) was running while axe measured it (1.33:1 to 2.27:1, half
+    // way), and axe's own scrolling moved the button under the pointer and started it again. The pointer is moved off
+    // the page's content first; then finite animations and transitions inside the checked part end (at most 3 s); the
+    // endless ones (the striped progress bar) are not waited for.
+    await p.mouse.move(0, 0).catch(() => null);
     return p.evaluate(async (s) => {
       if (!window.axe) return null;
+      const root = document.querySelector(s);
+      const run = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && root && root.contains(a.effect.target) && Number.isFinite(a.effect.getComputedTiming().endTime));
+      await Promise.race([Promise.all(run.map((a) => a.finished.catch(() => null))), new Promise((ok) => setTimeout(ok, 3000))]);
       const r = await axe.run(document.querySelector(s), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
       return r.violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => v.id + ':' + v.nodes.length);
     }, sel);
