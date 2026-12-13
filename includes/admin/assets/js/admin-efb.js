@@ -1280,7 +1280,8 @@ function addons_leftover_notice_efb() {
   if (!v || typeof alert_message_efb !== 'function') return;
   try { v = JSON.parse(v); } catch (e) { return; }
   if (!v || typeof v.m !== 'string') return;
-  alert_message_efb(efb_var.text.warning || '', '<span dir="auto">' + v.m + '</span><bdi dir="ltr" style="display:block;overflow-wrap:anywhere;text-align:left">' + String(v.p || '') + '</bdi>', 120, 'warning');
+  const head = String(efb_var.text.warning || ''); // QA round 3: the phrase is "warning"; a heading starts with a capital
+  alert_message_efb(head.charAt(0).toUpperCase() + head.slice(1), '<span dir="auto">' + v.m + '</span><bdi dir="ltr" style="display:block;overflow-wrap:anywhere;text-align:left">' + String(v.p || '') + '</bdi>', 120, 'warning');
 }
 if (typeof jQuery === 'function') jQuery(function () { addons_leftover_notice_efb(); });
 

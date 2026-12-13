@@ -5418,6 +5418,12 @@ class efbFunction {
 			"unavFeatVerifySms" => $state && isset($ac->text->unavFeatVerifySms) ? $ac->text->unavFeatVerifySms : esc_html__('SMS verification codes','easy-form-builder'),
 			/* translators: QA g3: admin notice and admin-only hint: the name of a feature */
 			"unavFeatAcl" => $state && isset($ac->text->unavFeatAcl) ? $ac->text->unavFeatAcl : esc_html__('Access list','easy-form-builder'),
+			/* translators: QA round 3: admin-only hint on the public page, the name of a feature inside the sentence "this form uses %s, which this site cannot run now" (lower case where the language has it) */
+			"unavFeatVerifyEmailIn" => $state && isset($ac->text->unavFeatVerifyEmailIn) ? $ac->text->unavFeatVerifyEmailIn : esc_html__('e-mail verification codes','easy-form-builder'),
+			/* translators: QA round 3: admin-only hint on the public page, the name of a feature inside the sentence "this form uses %s, which this site cannot run now" */
+			"unavFeatVerifySmsIn" => $state && isset($ac->text->unavFeatVerifySmsIn) ? $ac->text->unavFeatVerifySmsIn : esc_html__('SMS verification codes','easy-form-builder'),
+			/* translators: QA round 3: admin-only hint on the public page, the name of a feature inside the sentence "this form uses %s, which this site cannot run now" */
+			"unavFeatAclIn" => $state && isset($ac->text->unavFeatAclIn) ? $ac->text->unavFeatAclIn : esc_html__('the access list','easy-form-builder'),
 			/* translators: QA g3: admin notice title; %s = a number of forms */
 			"unavTitle" => $state && isset($ac->text->unavTitle) ? $ac->text->unavTitle : esc_html__('%s of your published forms use a feature this site cannot run now.','easy-form-builder'),
 			/* translators: QA g3: admin notice; %1$s = a feature name, %2$s = a plan name (Free Plus or Pro) */

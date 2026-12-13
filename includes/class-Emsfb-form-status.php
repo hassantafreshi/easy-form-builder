@@ -212,7 +212,7 @@ class Form_Status {
 				'm' => esc_html($m) , 'm2' => esc_html($restore ? $m2 : $m3), 'restore' => $restore,
 				// The date sits in a <bdi>: a local date (Persian digits) inside an untranslated English label keeps its order.
 				/* translators: the button in the banner of a form whose fields cannot be read; %s: the date of that version */
-				'btn' => $restore ? str_replace('{efb_d}', '<bdi>' . esc_html($restore['date']) . '</bdi>', esc_html(sprintf(__('Restore the last saved version (%s)', 'easy-form-builder'), '{efb_d}'))) : '',
+				'btn' => $restore ? str_replace('{efb_d}', '<bdi style="white-space:nowrap">' . esc_html($restore['date']) . '</bdi>', esc_html(sprintf(__('Restore the last saved version (%s)', 'easy-form-builder'), '{efb_d}'))) : '',
 			),
 			'base_hash' => '',
 		);

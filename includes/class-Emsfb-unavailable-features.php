@@ -53,6 +53,9 @@ class Unavailable_Features {
 			'unavFeatVerifyEmail' => 'E-mail verification codes',
 			'unavFeatVerifySms'   => 'SMS verification codes',
 			'unavFeatAcl'         => 'Access list',
+			'unavFeatVerifyEmailIn' => 'e-mail verification codes',
+			'unavFeatVerifySmsIn'   => 'SMS verification codes',
+			'unavFeatAclIn'         => 'the access list',
 			'unavTitle'           => '%s of your published forms use a feature this site cannot run now.',
 			'unavNeedsPlan'       => '%1$s: only on the %2$s plan, and this site is on a lower plan.',
 			'unavNeedsAddon'      => '%s: its add-on is off.',
@@ -195,6 +198,11 @@ class Unavailable_Features {
 		return self::t($f === 'verify_email' ? 'unavFeatVerifyEmail' : ($f === 'verify_sms' ? 'unavFeatVerifySms' : 'unavFeatAcl'));
 	}
 
+	/** QA round 3: the name inside a sentence ("this form uses e-mail verification codes"), not at its start. */
+	private static function feature_name_in($f) {
+		return self::t($f === 'verify_email' ? 'unavFeatVerifyEmailIn' : ($f === 'verify_sms' ? 'unavFeatVerifySmsIn' : 'unavFeatAclIn'));
+	}
+
 	/** Round 2: the plan's name as the rest of the admin writes it (the plan chooser's phrases freePlus / pro). */
 	private static function plan_name($need) {
 		return self::t($need === 'free_plus' ? 'freePlus' : 'pro');
@@ -215,6 +223,17 @@ class Unavailable_Features {
 		return $s;
 	}
 
+	/**
+	 * QA round 3: a number in the digits of the sentence it goes into. On fa_IR a sentence not translated yet (English)
+	 * began with a Persian digit ("۸ of your published forms…"); Latin digits there, the locale's digits in a sentence
+	 * written in Arabic script.
+	 */
+	public static function number_in($n, $sentence) {
+		$s = self::local_number($n);
+		if (preg_match('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', (string) $sentence)) return $s;
+		return strtr($s, array('۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9', '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9', '٬' => ',', '٫' => '.'));
+	}
+
 	/** The admin notice ('' when nothing is missing). */
 	public static function notice_html(array $scan) {
 		if (!$scan) return '';
@@ -223,7 +242,7 @@ class Unavailable_Features {
 		$esc_url = function ($u) { return function_exists('esc_url') ? esc_url($u) : htmlspecialchars($u, ENT_QUOTES, 'UTF-8'); };
 		$attr = function ($s) { return function_exists('esc_attr') ? esc_attr($s) : htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
 		$h = '<div class="efb notice notice-warning is-dismissible efb-unavail-notice" id="efbUnavailNotice" data-nonce="' . $attr(function_exists('wp_create_nonce') ? wp_create_nonce(self::NONCE) : '') . '" role="region" aria-labelledby="efbUnavailTitle">'
-			. '<p style="unicode-bidi:plaintext"><strong id="efbUnavailTitle">' . self::e(str_replace('%s', self::local_number(count($ids)), self::t('unavTitle'))) . '</strong></p>'
+			. '<p style="unicode-bidi:plaintext"><strong id="efbUnavailTitle">' . self::e(str_replace('%s', self::number_in(count($ids), self::t('unavTitle')), self::t('unavTitle'))) . '</strong></p>'
 			. '<ul style="list-style:disc;padding-inline-start:20px;margin-top:0">';
 		foreach ($scan as $g) {
 			$name = '<bdi>' . self::e(self::feature_name($g['feature'])) . '</bdi>';
@@ -240,7 +259,7 @@ class Unavailable_Features {
 				$label = $n !== '' ? $n : '#' . $id;
 				$links[] = '<a href="' . $esc_url(self::url('admin.php?page=Emsfb&state=edit-form&id=' . (int) $id)) . '" data-form-id="' . (int) $id . '"><bdi>' . self::e($label) . '</bdi></a>';
 			}
-			if ($more) $links[] = '<a href="' . $esc_url(self::url('admin.php?page=Emsfb')) . '" class="efb-unavail-more">+' . self::e(self::local_number($more)) . '</a>';
+			if ($more) $links[] = '<a href="' . $esc_url(self::url('admin.php?page=Emsfb')) . '" class="efb-unavail-more">+' . self::e(self::number_in($more, self::t(self::effect_key($g['effect'])))) . '</a>';
 			$h .= '<li data-feature="' . $attr($g['feature']) . '" data-reason="' . $attr($g['reason']) . '" style="unicode-bidi:plaintext;margin-bottom:6px">' . $line . ' ' . implode(', ', $links);
 			if ($g['reason'] === 'plan') {
 				$h .= ' · <a class="efb-unavail-upgrade" href="' . $esc_url(self::url('admin.php?page=Emsfb_addon')) . '">' . self::e(self::t('unavSeePlans')) . '</a>';
@@ -276,7 +295,7 @@ class Unavailable_Features {
 		$issues = self::form_issues($rows);
 		if (!$issues) return '';
 		$names = array();
-		foreach ($issues as $i) $names[] = self::feature_name($i['feature']);
+		foreach ($issues as $i) $names[] = self::feature_name_in($i['feature']);
 		$plan = false;
 		$effects = array();
 		foreach ($issues as $i) { if ($i['reason'] === 'plan') $plan = true; $effects[$i['effect']] = true; }

@@ -49,7 +49,9 @@ const EFB_SPLIT_AFTER_CODE  = 12175102;   // subtask L, without languages
 // +31,639, FIX-W2-REST +55,867, FIX-BUILDER +32,484, final-escape ~+15,000 (13,479,402 bytes at 1e86a143).
 // The guard is now a ceiling with about 120 KB of headroom: a feature that needs more raises it on purpose, with the
 // reason. The moved files must still stay out, and the public class stays under 1,000,000 bytes (checked below).
-const EFB_SPLIT_MIN_GAIN    = -915268;   // ceiling = 12,684,732 + 915,268 = 13,600,000 bytes without languages
+// QA round 3 (2026-12-13): origin/dev4 was at 13,599,882 bytes (118 bytes left); the owner-text fixes (the digits of the
+// downgrade notice, three mid-sentence phrases, the restore date, the toast heading) add about 2.5 KB. Raised by 5,000.
+const EFB_SPLIT_MIN_GAIN    = -920268;   // ceiling = 12,684,732 + 920,268 = 13,605,000 bytes without languages
 
 $paths = array('includes', 'public', 'languages', 'composer', 'emsfb.php', 'autoload.php', 'index.php', 'readme.txt');
 $files = array();

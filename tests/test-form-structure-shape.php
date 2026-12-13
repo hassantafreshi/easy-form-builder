@@ -80,7 +80,7 @@ $u = $ue(5);
 $rows = is_array($u) ? json_decode($u['ajax_value'], true) : null;
 t('unreadable_edit(): the builder gets an empty form of the same name and type (row 0 + step 1)', is_array($rows) && $rows[0]['type'] === 'form' && $rows[0]['formName'] === 'Contact' && $rows[1]['type'] === 'step' && count($rows) === 2 && S::rows_ok($rows), $u);
 t('... the newest readable version is offered (9 is unreadable, so 7)', is_array($u) && $u['unreadable']['restore']['rev_id'] === 7, $u);
-t('... with a button whose date is isolated (<bdi>) and a banner that says nothing was changed', is_array($u) && strpos($u['unreadable']['btn'], 'Restore the last saved version (<bdi>D7</bdi>)') !== false && strpos($u['unreadable']['m'], 'Nothing has been changed yet') !== false);
+t('... with a button whose date is isolated (<bdi>, kept on one line: QA round 3) and a banner that says nothing was changed', is_array($u) && strpos($u['unreadable']['btn'], 'Restore the last saved version (<bdi style="white-space:nowrap">D7</bdi>)') !== false && strpos($u['unreadable']['m'], 'Nothing has been changed yet') !== false);
 \Emsfb\Revisions::$revs = array(9 => array(array()));
 $u = $ue(5);
 t('no readable version: no button, the banner says how to go on', is_array($u) && $u['unreadable']['restore'] === null && $u['unreadable']['btn'] === '' && strpos($u['unreadable']['m2'], 'No earlier version of this form is kept') !== false, $u);

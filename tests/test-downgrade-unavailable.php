@@ -139,7 +139,7 @@ unset($GLOBALS['vt_umeta']);
 $GLOBALS['vt_admin'] = 1;
 $hint = U::hint_html(11, $email_form);
 vt('public: an administrator sees the admin-only hint', strpos($hint, 'efb-unavail-admin') !== false, true);
-vt('public: the hint names the feature', strpos($hint, U::t('unavFeatVerifyEmail')) !== false, true);
+vt('public: the hint names the feature (its mid-sentence name, QA round 3)', strpos($hint, U::t('unavFeatVerifyEmailIn')) !== false, true);
 $GLOBALS['vt_admin'] = 0;
 vt('public: a visitor sees nothing extra', U::hint_html(11, $email_form), '');
 
