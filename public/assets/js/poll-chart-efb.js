@@ -128,11 +128,13 @@ function renderRankingCard(result) {
 function renderStatsCard(result) {
   const efbPCT = (typeof efbPollChart !== 'undefined' && efbPollChart.text) ? efbPollChart.text : {};
   const isNumeric = result.category === 'numeric';
+  // count (number, text) or total (choice)
+  const responses = result.count !== undefined ? result.count : (result.total !== undefined ? result.total : 0);
   let statsHtml = `
     <h5 class="efb fs-6 mb-3 text-center">${result.field_name}</h5>
     <div class="efb stats-grid d-flex flex-wrap justify-content-center gap-3">
       <div class="efb stat-item text-center p-2 bg-white rounded">
-        <div class="efb fs-4 text-primary fw-bold">${result.count}</div>
+        <div class="efb fs-4 text-primary fw-bold">${responses}</div>
         <div class="efb fs-7 text-muted">${efbPCT.pcResponses || 'Responses'}</div>
       </div>
   `;
@@ -152,7 +154,7 @@ function renderStatsCard(result) {
         <div class="efb fs-7 text-muted">${efbPCT.pcMax || 'Max'}</div>
       </div>
     `;
-  } else {
+  } else if (result.avg_length !== undefined) { // text only
     statsHtml += `
       <div class="efb stat-item text-center p-2 bg-white rounded">
         <div class="efb fs-4 text-info fw-bold">${result.avg_length || 0}</div>
