@@ -111,11 +111,17 @@ t('4 an older address is refused now', $a['code'] ?? '', 'efb_field_unique');
 /* 5 */
 $H->ctl('set-option', 'efb_e2e_unique_fail_limit', '2');
 $uniq($fid, 'reset');
+// The limit counts per clock minute (Rate_Limit::hit(): floor(time / 60)): three submits that crossed a minute were
+// counted in two minutes and the third was allowed (a flaky failure). Start at the beginning of a minute (the site is
+// served from this machine: the same clock), and say so if the three still did not fall in one minute.
+if (time() % 60 > 30) sleep(61 - time() % 60);
+$min0 = intdiv(time(), 60);
 $codes = array();
 for ($i = 0; $i < 3; $i++) {
 	$a = EfbF11Http::answer($H->submit($fid, $row('same@example.test')));
 	$codes[] = array($a['code'] ?? '', !empty($a['field_id']) ? 'field' : 'nofield');
 }
+t('5 the three submits fell in one clock minute (the limit\'s window)', intdiv(time(), 60), $min0);
 t('5 limit 2 a minute: two answers name the field, the third is general', $codes, array(array('efb_field_unique', 'field'), array('efb_field_unique', 'field'), array('', 'nofield')));
 $H->ctl('set-option', 'efb_e2e_unique_fail_limit', 'del');
 $uniq($fid, 'reset');
