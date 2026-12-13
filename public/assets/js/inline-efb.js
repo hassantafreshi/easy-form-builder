@@ -243,9 +243,16 @@
     if (opts.focus !== false) { try { box.focus({ preventScroll: true }); } catch (e) { box.focus(); } try { box.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) { /* idem */ } }
     return box;
   }
-  /** The message already starts with the field's name ("City cannot have …"): the summary does not say it twice. */
-  const bare = (t) => S(plain(t)).replace(/[\u2066-\u2069\u200e\u200f]/g, '').trim().toLowerCase();
-  const namesField = (msg, label) => { const l = bare(label), m = bare(msg); return l !== '' && m.indexOf(l) === 0 && !/^[\p{L}\p{N}]/u.test(m.slice(l.length)); };
+  /** The message names the field as a whole word (its start, any case; or inside): not said twice. */
+  const bare = (t) => S(plain(t)).replace(/[\u2066-\u2069\u200e\u200f]/g, '').trim();
+  const namesField = (msg, label) => {
+    const l = bare(label), m = bare(msg);
+    if (l === '') return false;
+    const word = (at) => !/[\p{L}\p{N}\p{M}]/u.test(m.charAt(at - 1) || ' ') && !/^[\p{L}\p{N}\p{M}]/u.test(m.slice(at + l.length));
+    if (m.toLowerCase().indexOf(l.toLowerCase()) === 0 && word(0)) return true;
+    for (let at = m.indexOf(l, 1); at !== -1; at = m.indexOf(l, at + 1)) if (word(at)) return true;
+    return false;
+  };
   const sumTitle = (n) => (n === 1 ? T('a11yErrSumOne', 'There is a problem') : T('a11yErrSumN', '%s problems need your attention').replace('%s', num(n)));
   function hideSummary(scope, box) {
     box = box || (scope && scope.querySelector && scope.querySelector('.efb-errsum'));

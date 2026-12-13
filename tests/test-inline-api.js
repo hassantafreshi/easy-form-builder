@@ -108,6 +108,20 @@ const page_html = (dir, lang) => `<!doctype html><html dir="${dir}" lang="${lang
     return Array.from(f.querySelectorAll('.efb-errsum li')).map((li) => li.textContent.replace(/[⁦-⁩]/g, ''));
   });
   check('P6b the summary names a field once: "City cannot …" alone, "Code: This field is required.", a label that is only the start of a word is kept ("E: Enter a plan")', JSON.stringify(sumNames) === JSON.stringify(['City cannot have these characters: 2', 'Code: This field is required.', 'E: Enter a plan']), sumNames);
+  // QA round 4: the label inside the message, not at its start ("The Postal Code field is not in the correct format",
+  // "قالب فیلد Postal Code درست نیست"): named once. A label that is only part of a word ("Code" in "Postcode") is kept.
+  const sumMid = await page.evaluate(() => {
+    const f = document.getElementById('pf');
+    EFBInline.summary(f, [
+      { id: 'em', label: 'Postal Code', message: 'The Postal Code field is not in the correct format (example: 13456-78913).' },
+      { id: 'cd', label: 'Postal Code', message: 'قالب فیلد \u2068Postal Code\u2069 درست نیست (مثال: 13456-78913).' },
+      { id: 'pl', label: 'رمز پستی', message: 'قالب فیلد رمز پستی درست نیست.' },
+      { id: 'x1', label: 'Code', message: 'Enter a valid Postcode.' },
+      { id: 'x2', label: 'Name', message: 'Names cannot be empty.' },
+    ], { focus: false });
+    return Array.from(f.querySelectorAll('.efb-errsum li')).map((li) => li.textContent.replace(/[\u2066-\u2069]/g, ''));
+  });
+  check('P6c the label inside the message is not repeated in front ("Postal Code: The Postal Code field …" in en, fa), a label that is only part of a word is kept', JSON.stringify(sumMid) === JSON.stringify(['The Postal Code field is not in the correct format (example: 13456-78913).', 'قالب فیلد Postal Code درست نیست (مثال: 13456-78913).', 'قالب فیلد رمز پستی درست نیست.', 'Code: Enter a valid Postcode.', 'Name: Names cannot be empty.']), sumMid);
   const intl = await page.evaluate(() => ({ fa: EFBInline.num(12, 'fa_IR'), ar: EFBInline.num(12, 'ar_EG'), lfa: EFBInline.list(['الف', 'ب', 'ج'], 'fa_IR'), lar: EFBInline.list(['أ', 'ب'], 'ar'), len: EFBInline.list(['Bot score', 'Akismet'], 'en') }));
   check('P7 num(): ۱۲ in fa, ١٢ in ar_EG (the locale\'s own digits, from the browser\'s CLDR)', intl.fa === '۱۲' && intl.ar === '١٢', intl);
   check('P7 list(): the language\'s own join (fa "و" and its comma; en "and")', intl.lfa.indexOf('،') !== -1 && intl.lfa.indexOf(',') === -1 && intl.lfa.indexOf(' و ') !== -1 && intl.lar.indexOf('و') !== -1 && intl.len === 'Bot score and Akismet', intl);
