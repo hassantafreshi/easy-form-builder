@@ -442,6 +442,7 @@
   }
 
   async function send(c) {
+    if (c.blocked) { showBlocked(c); return; } // QA g3 round 2: the plan cannot send this code: no request, one kind sentence
     const v = currentValue(c);
     if (!v) { showError(c, T('vrfDestination', 'Please enter a valid number or address first.')); return; }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { showError(c, T('offlineMSend', 'You are offline. Please connect to the internet and try again.')); return; }
@@ -717,8 +718,11 @@
         input: $('_'), confirm: $('_confirm'), send: $('_vrf-send'), status: $('_vrf-status'), err: $('_vrf-error'), box: $('_vrf-box'),
         code: $('_vrf-code'), checkBtn: $('_vrf-check'), resend: $('_vrf-resend'), timerEl: $('_vrf-timer'), edit: $('_vrf-edit'), help: $('_vrf-help'), tips: $('_vrf-tips'),
         state: 'idle', token: null, verifiedValue: null, sentValue: null, challenge: null, locked: false,
+        // QA g3 round 2: a code this site's plan cannot send (data-blocked="plan"); data-drawn="0": the field itself is
+        // not drawn on this plan (only the sentence is, in its place).
+        blocked: w.getAttribute('data-blocked') === 'plan', drawn: w.getAttribute('data-drawn') !== '0',
       };
-      if (c.err) c.err.hidden = true;
+      if (c.err && c.drawn) c.err.hidden = true;
       ctrls[key] = c;
       w.setAttribute('data-state', 'idle');
       bind(c);
@@ -741,7 +745,8 @@
     return Object.keys(ctrls).filter((k) => k.split('|')[0] === String(fid)).map((k) => ctrls[k]);
   }
   function visible(c) {
-    return !!(c.input && c.input.offsetParent !== null && !c.input.closest('.d-none, .efb-anim-hide'));
+    const el = c.drawn === false ? c.wrap : c.input; // a field the plan does not draw: its sentence stands in its place
+    return !!(el && el.offsetParent !== null && !el.closest('.d-none, .efb-anim-hide'));
   }
   function stepOf(c) {
     const row = fieldRow(c.fid, c.vid);
@@ -759,6 +764,13 @@
       if (!visible(c)) continue;
       if (!last && stepOf(c) > Number(step)) continue;
       const empty = rawEmpty(c);
+      /* QA g3 round 2 (owner decision): a code whose channel is not on this plan fails closed whenever it would be
+         asked (filled, "always", or a field the plan does not draw): the same kind sentence as the server's, at the
+         field, and nothing the visitor typed is cleared. An optional field left empty is not asked. */
+      if (c.blocked && c.otp) {
+        if (!c.drawn || !empty || c.when === 'always') { showBlocked(c); return false; }
+        continue;
+      }
       if (c.retype && !(empty && String(c.confirm && c.confirm.value || '').trim() === '') && !checkConfirm(c, true)) {
         focusField(c, c.confirm);
         return false;
@@ -773,6 +785,11 @@
       if ((!c.token && !c.exempt) || !v || v !== c.verifiedValue) { needVerify(c); return false; }
     }
     return true;
+  }
+  function showBlocked(c) {
+    showError(c, T('vrfFormBlocked', 'This form cannot be sent right now. Please contact the site owner.'));
+    if (c.err) { c.err.setAttribute('dir', 'auto'); c.err.classList.add('efb-vrf-blocked-on'); if (!c.err.hasAttribute('tabindex')) c.err.tabIndex = -1; }
+    focusField(c, c.drawn === false ? c.err : c.input);
   }
   function needVerify(c) {
     if (c.unavailable && c.state === 'error') {

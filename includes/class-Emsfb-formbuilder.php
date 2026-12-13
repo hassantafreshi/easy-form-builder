@@ -529,7 +529,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$out['open'] = '<div class="efb efb-vrf-row" id="' . $id . '_vrf-row">';
 			$out['close'] = '<button type="button" class="efb btn efb-vrf-send" id="' . $id . '_vrf-send" data-vid="' . $id . '" aria-describedby="' . $id . '_vrf-status" disabled>' . esc_html($btn) . '</button></div>';
 			$out['describedby'][] = $rndm . '_vrf-status';
-			$after .= '<div class="efb efb-vrf" id="' . $id . '_vrf" data-vid="' . $id . '" data-formid="' . esc_attr($form_id) . '" data-channel="' . esc_attr($spec['channel']) . '" data-len="' . $len . '" data-when="' . esc_attr($spec['when']) . '" data-retype="' . ($spec['retype'] ? '1' : '0') . '"' . (!empty($spec['skip']) && function_exists('is_user_logged_in') && is_user_logged_in() ? ' data-skip="1"' : '') . ' data-countries="' . esc_attr(implode(',', $countries)) . '">'
+			// QA g3 round 2: a code this plan cannot send (data-blocked): verify-efb.js keeps the form from being sent with one kind sentence.
+			$after .= '<div class="efb efb-vrf" id="' . $id . '_vrf" data-vid="' . $id . '" data-formid="' . esc_attr($form_id) . '" data-channel="' . esc_attr($spec['channel']) . '" data-len="' . $len . '" data-when="' . esc_attr($spec['when']) . '" data-retype="' . ($spec['retype'] ? '1' : '0') . '"' . (!empty($spec['skip']) && function_exists('is_user_logged_in') && is_user_logged_in() ? ' data-skip="1"' : '') . (\Emsfb\Verification::plan_ok($spec['channel']) ? '' : ' data-blocked="plan"') . ' data-countries="' . esc_attr(implode(',', $countries)) . '">'
 				. '<div class="efb efb-vrf-status fs-7" id="' . $id . '_vrf-status" role="status" aria-live="polite"></div>'
 				. '<div class="efb efb-vrf-error fs-7 text-danger" id="' . $id . '_vrf-error" role="alert"></div>'
 				. '<div class="efb efb-vrf-box" id="' . $id . '_vrf-box" hidden>'
@@ -546,6 +547,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$out['after'] = $after;
 		if ($after !== '' || $out['open'] !== '') $this->verify_fields_efb = true;
 		return $out;
+	}
+
+	/**
+	 * QA g3 round 2 (owner decision): a mobile field with an SMS code on a plan that does not draw it. The owner's check
+	 * can never run, so the form is not sent (fail closed; Verification::validate_submission() refuses it too). In the
+	 * field's place every viewer reads one kind sentence (not the red "unavailable" notice); verify-efb.js keeps Next /
+	 * Send from going on past it. '' when the field asks for no code (the plan notice as before).
+	 */
+	private function blockedVerify_efb($vj, $rndm, $form_id) {
+		if (!class_exists('\\Emsfb\\Verification')) return '';
+		$f = is_object($vj) ? get_object_vars($vj) : (is_array($vj) ? $vj : array());
+		$spec = \Emsfb\Verification::field_spec($f);
+		if (!$spec || empty($spec['otp'])) return '';
+		$t = $this->pro_notice_texts_efb;
+		$msg = isset($t['vrfFormBlocked']) && is_string($t['vrfFormBlocked']) && $t['vrfFormBlocked'] !== '' ? $t['vrfFormBlocked'] : \Emsfb\Verification::t('vrfFormBlocked');
+		$id = esc_attr($rndm);
+		$this->verify_fields_efb = true;
+		return '<div class="efb efb-vrf efb-vrf-blocked" id="' . $id . '_vrf" data-vid="' . $id . '" data-formid="' . esc_attr($form_id) . '" data-channel="' . esc_attr($spec['channel']) . '" data-when="' . esc_attr($spec['when']) . '" data-retype="0" data-blocked="plan" data-drawn="0">'
+			. '<div class="efb efb-vrf-error efb-vrf-blocked-msg fs-7" id="' . $id . '_vrf-error" role="alert" dir="auto" tabindex="-1">' . esc_html(wp_specialchars_decode((string) $msg, ENT_QUOTES)) . '</div></div>';
 	}
 
 	/** aria-describedby="…" with more ids (the existing attribute, or a new one). */
@@ -3481,7 +3501,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 						 $js_s .= $temp[1];
 						 $optn= $temp[0];
 					}else{
-						$optn=$this->public_pro_message_efb($texts['tfnapca'], isset($texts['thisFeatureAvailableFreePlusPro']) ? $texts['thisFeatureAvailableFreePlusPro'] : '');
+						// QA g3 round 2: an SMS code the plan cannot draw stops the form with one kind sentence (never dropped silently).
+						$optn = $this->blockedVerify_efb($vj, $element_Id, $form_id);
+						if ($optn === '') $optn=$this->public_pro_message_efb($texts['tfnapca'], isset($texts['thisFeatureAvailableFreePlusPro']) ? $texts['thisFeatureAvailableFreePlusPro'] : '');
 					}
 					wp_register_script('intlTelInput-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/intlTelInput.min-efb.js', array(), EMSFB_PLUGIN_VERSION, true);
 					wp_enqueue_script('intlTelInput-js');

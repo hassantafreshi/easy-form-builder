@@ -69,6 +69,8 @@ class Verification {
 		'vrfFailed'       => 'We could not send the code. Please try again shortly.',
 		'vrfRequired'     => 'Please verify %s before continuing.',
 		'vrfUnavailable'  => 'Verification is not available right now. Please contact the site owner.',
+		// QA g3 round 2: a code whose channel is not on this plan (the form is never sent; the visitor keeps what they typed).
+		'vrfFormBlocked'  => 'This form cannot be sent right now. Please contact the site owner.',
 		// QA g3: the owner's reason after a plan downgrade (save warning, test send); the visitor keeps vrfUnavailable.
 		'vrfEmailNeedsPlan' => 'E-mail codes need the Free Plus plan. Until you upgrade, a visitor who fills in this field cannot send the form.',
 		'vrfSmsNeedsPlan' => 'SMS codes need the Pro plan. Until you upgrade, a visitor who fills in this field cannot send the form.',
@@ -343,7 +345,7 @@ class Verification {
 	/** The phrase keys a visitor's page and the submit handler need. */
 	public static function public_keys() {
 		return array('vrfSend', 'vrfSending', 'vrfSentSms', 'vrfSentEmail', 'vrfCodeLabel', 'vrfVerify', 'vrfVerified', 'vrfResendIn', 'vrfResend', 'vrfEdit',
-			'vrfWrong', 'vrfExpired', 'vrfLocked', 'vrfCountry', 'vrfLimit', 'vrfFailed', 'vrfRequired', 'vrfUnavailable', 'vrfEmailRetype', 'vrfEmailMismatch',
+			'vrfWrong', 'vrfExpired', 'vrfLocked', 'vrfCountry', 'vrfLimit', 'vrfFailed', 'vrfRequired', 'vrfUnavailable', 'vrfFormBlocked', 'vrfEmailRetype', 'vrfEmailMismatch',
 			'vrfDestination', 'vrfBlocked', 'vrfRefresh', 'vrfNoCode', 'vrfNoCodeTips', 'vrfCodeSentA11y', 'vrfCaptchaFirst', 'vrfCaptchaExpired', 'vrfCaptchaDone', 'vrfAccount', 'vrfChecking');
 	}
 
@@ -361,7 +363,7 @@ class Verification {
 	}
 
 	public static function server_keys() {
-		return array('vrfExpired', 'vrfRequired', 'vrfEmailMismatch', 'vrfUnavailable', 'vrfRefresh');
+		return array('vrfExpired', 'vrfRequired', 'vrfEmailMismatch', 'vrfUnavailable', 'vrfFormBlocked', 'vrfRefresh');
 	}
 
 	private static function plain($v, $max) {
@@ -657,6 +659,19 @@ class Verification {
 		if (function_exists('efb_plan_at_least_efb')) return (bool) efb_plan_at_least_efb($need);
 		if (class_exists('\\Emsfb\\Builder_Api')) return (bool) Builder_Api::plan_at_least($need);
 		return false;
+	}
+
+	/**
+	 * QA g3 round 2: whether this site's plan draws the field at all. On Free the plan-locked types (the mobile field
+	 * among them: Split::plan_locked_types(), Formbuilder::addNewElement_efb()) are replaced by a notice.
+	 */
+	public static function plan_draws_field($f) {
+		$type = is_array($f) && isset($f['type']) && is_string($f['type']) ? strtolower($f['type']) : '';
+		$locked = class_exists('\\Emsfb\\Split') ? Split::plan_locked_types() : array('mobile');
+		if (!in_array($type, $locked, true)) return true;
+		if (function_exists('efb_plan_at_least_efb')) return (bool) efb_plan_at_least_efb('free_plus');
+		if (class_exists('\\Emsfb\\Builder_Api')) return (bool) Builder_Api::plan_at_least('free_plus');
+		return true;
 	}
 
 	/** Registered adapters (id => Provider), from the efb_verify_providers filter. */
@@ -1257,7 +1272,8 @@ class Verification {
 		$state = self::channel_state($ch);
 		if (!$state['ready']) {
 			self::trace('verify.unavailable', array('form_id' => $st['fid'], 'channel' => $ch, 'reason' => $state['reason']));
-			return self::err('efb_verify_unavailable', self::t('vrfUnavailable'), 503);
+			// QA g3 round 2: not on this plan = the form cannot be sent at all (the same sentence as at Send).
+			return self::err('efb_verify_unavailable', self::t($state['reason'] === 'plan' ? 'vrfFormBlocked' : 'vrfUnavailable'), 503);
 		}
 		// 1. Destination.
 		$dest = self::normalize_destination($ch, isset($st['j']['destination']) ? $st['j']['destination'] : '');
@@ -1509,6 +1525,13 @@ class Verification {
 			$fail = function ($code, $m) use ($id) { return new \WP_Error($code, $m, array('field_id' => $id)); };
 			$required_msg = sprintf(self::t('vrfRequired', $lt), '<b>' . esc_html($name) . '</b>');
 			$value = isset($items[$id]['value']) && is_scalar($items[$id]['value']) ? trim((string) $items[$id]['value']) : '';
+			/* QA g3 round 2 (owner decision): a code whose channel is not on this plan fails closed whenever it would be
+			 * asked: a filled field, an "always" field, and a field the plan does not draw (the mobile field on Free: the
+			 * visitor cannot fill it, so the owner's check could never run; Split::unrequire_absent() drops its "required"
+			 * only so that this kind sentence, not "required", is what the visitor reads). */
+			if ($spec['otp'] && !self::plan_ok($spec['channel']) && ($value !== '' || $spec['when'] === 'always' || !self::plan_draws_field($f))) {
+				return $fail('efb_verify_unavailable', self::t('vrfFormBlocked', $lt));
+			}
 			if ($value === '') {
 				// "Always": an empty value is not verified (a required field is caught earlier anyway).
 				if ($spec['otp'] && $spec['when'] === 'always') return $fail('efb_verify_required', $required_msg);

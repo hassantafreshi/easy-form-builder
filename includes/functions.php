@@ -5288,6 +5288,8 @@ class efbFunction {
 			"vrfRequired" => $state && isset($ac->text->vrfRequired) ? $ac->text->vrfRequired : esc_html__('Please verify %s before continuing.','easy-form-builder'),
 			/* translators: F02 visitor error */
 			"vrfUnavailable" => $state && isset($ac->text->vrfUnavailable) ? $ac->text->vrfUnavailable : esc_html__('Verification is not available right now. Please contact the site owner.','easy-form-builder'),
+			/* translators: QA g3: visitor message at a field whose verification code this site's plan cannot send; the form is not sent */
+			"vrfFormBlocked" => $state && isset($ac->text->vrfFormBlocked) ? $ac->text->vrfFormBlocked : esc_html__('This form cannot be sent right now. Please contact the site owner.','easy-form-builder'),
 			/* translators: F02 visitor: label of the second e-mail box */
 			"vrfEmailRetype" => $state && isset($ac->text->vrfEmailRetype) ? $ac->text->vrfEmailRetype : esc_html__('Confirm email','easy-form-builder'),
 			/* translators: F02 visitor error */
