@@ -482,6 +482,7 @@
         throw e;
       }
       keepPass(c, j);
+      c.unavailable = false;
       c.challenge = String(j.challenge_id || '');
       c.sentValue = v;
       c.len = Number(j.code_length) || c.len;
@@ -508,6 +509,8 @@
       if (c.status) c.status.textContent = '';
       showError(c, e.message);
       if (e.code === 'efb_verify_locked') c.locked = true;
+      // QA g3: the site cannot send codes now (its plan, its set-up): Send says so again instead of "Please verify".
+      c.unavailable = e.code === 'efb_verify_unavailable';
       if (e.code === 'efb_verify_cooldown' || e.code === 'efb_verify_limit') {
         const wait = Number(e.data && e.data.retry_after) || 60;
         c.locked = true;
@@ -772,6 +775,13 @@
     return true;
   }
   function needVerify(c) {
+    if (c.unavailable && c.state === 'error') {
+      // QA g3: asking to verify again would send the visitor round in circles; the kind reason stays at the field and
+      // nothing they typed is cleared.
+      showError(c, T('vrfUnavailable', 'Verification is not available right now. Please contact the site owner.'));
+      focusField(c, c.input);
+      return;
+    }
     setMixed(c.err, T('vrfRequired', 'Please verify %s before continuing.'), [{ text: fieldName(c), dir: 'auto' }]);
     c.err.hidden = false;
     focusField(c, c.state === 'code_sent' && c.code ? c.code : (c.send && !c.send.disabled ? c.send : c.input));
