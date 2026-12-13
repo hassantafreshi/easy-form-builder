@@ -65,6 +65,26 @@
   function note(id, text, kind, link) {
     return `<div class="efb efb-vrf-note fs-8 mt-1 ${kind === 'warn' ? 'text-danger' : 'text-muted'}" id="${id}" role="note">${esc(text)}${link ? ` <a class="efb" href="${esc(settingsUrl())}" target="_blank" rel="noopener">${esc(T('vrfOpenSettings', 'Open the verification settings'))}</a>` : ''}</div>`;
   }
+  /* QA g3: why a channel cannot send. After a downgrade the plan is the cause (never "this site does not send e-mails" /
+     "install WP SMS"): its own sentence and a link to the plans (the upgrade dialog of the registry entry). */
+  const PLAN_TEXT = {
+    email: ['vrfEmailNeedsPlan', 'E-mail codes need the Free Plus plan. Until you upgrade, a visitor who fills in this field cannot send the form.'],
+    sms: ['vrfSmsNeedsPlan', 'SMS codes need the Pro plan. Until you upgrade, a visitor who fills in this field cannot send the form.'],
+  };
+  const NOT_READY = {
+    email: ['vrfEmailNotReady', 'This site does not send e-mails, so e-mail codes cannot be sent. Turn on e-mail sending first.'],
+    sms: ['vrfSmsNotReady', 'SMS codes cannot be sent on this site yet.'],
+  };
+  const byPlan = (ch) => ((state()[ch] || {}).reason === 'plan') || !planOk(ch);
+  function unreadyText(ch) {
+    const k = byPlan(ch) ? PLAN_TEXT[ch] : NOT_READY[ch];
+    return T(k[0], k[1]);
+  }
+  function unreadyNote(id, ch) {
+    if (!byPlan(ch)) return note(id, unreadyText(ch), 'warn', true);
+    const label = T('unavSeePlans', 'See the plans');
+    return `<div class="efb efb-vrf-note fs-8 mt-1 text-danger" id="${id}" role="note" data-reason="plan">${esc(unreadyText(ch))} <a class="efb efb-vrf-plan" href="#" role="button" data-cap="${CAP[ch]}" onclick="event.preventDefault();efb_vrf_gem_efb(this)">${esc(label)}</a></div>`;
+  }
   function textEl(r, idset, id, key, label, opts) {
     opts = opts || {};
     const v = r && typeof r[key] === 'string' ? r[key] : (Array.isArray(r[key]) ? r[key].join(',') : '');
@@ -117,7 +137,7 @@
         ['retype_otp', T('vrfModeRetypeOtp', 'Type it twice and send a code'), otpLocked],
       ], 'none', { gem: gem('email') });
       if (isAuthForm() && mode !== 'none') html += note('vrfAuthNoteEl', T('vrfNotOnRegister', 'Codes are not used on registration and login forms yet.'), 'warn');
-      if ((mode === 'otp' || mode === 'retype_otp') && !st.email.ready) html += note('vrfEmailNotReadyEl', T('vrfEmailNotReady', 'This site does not send e-mails, so e-mail codes cannot be sent. Turn on e-mail sending first.'), 'warn', true);
+      if ((mode === 'otp' || mode === 'retype_otp') && (!st.email.ready || !planOk('email'))) html += unreadyNote('vrfEmailNotReadyEl', 'email');
       html += textEl(r, idset, 'vrfRetypeLabelEl', 'email_retype_label', T('vrfRetypeLabel', 'Label of the second box'), { max: 60, show: 'retype', placeholder: T('vrfEmailRetype', 'Confirm email') });
       html += selEl(r, idset, 'vrfEmailWhenEl', 'email_otp_required_when', T('vrfWhen', 'Ask for the code'), [['filled', T('vrfWhenFilled', 'When the field is filled in')], ['always', T('vrfWhenAlways', 'Always (an empty field cannot be sent)')]], 'filled', { show: 'otp' });
       html += textEl(r, idset, 'vrfSubjectEl', 'email_otp_subject', T('vrfSubject', 'E-mail subject ([website_name], [otp_code])'), { max: 150, show: 'otp' });
@@ -133,7 +153,7 @@
         <div class="efb efb-vrf-msg fs-8 text-danger" id="vrfSmsElMsg" role="alert"></div>
       </div>`;
       if (isAuthForm() && onNow) html += note('vrfAuthNoteEl', T('vrfNotOnRegister', 'Codes are not used on registration and login forms yet.'), 'warn');
-      if (onNow && !st.sms.ready) html += note('vrfSmsNotReadyEl', T('vrfSmsNotReady', 'SMS codes cannot be sent on this site yet.'), 'warn', true);
+      if (onNow && (!st.sms.ready || !planOk('sms'))) html += unreadyNote('vrfSmsNotReadyEl', 'sms');
       html += selEl(r, idset, 'vrfSmsWhenEl', 'otp_required_when', T('vrfWhen', 'Ask for the code'), [['filled', T('vrfWhenFilled', 'When the field is filled in')], ['always', T('vrfWhenAlways', 'Always (an empty field cannot be sent)')]], 'filled', { show: 'sms' });
       html += textEl(r, idset, 'vrfCountriesEl', 'otp_countries', T('vrfCountries', 'Countries that may receive the code (ISO codes, empty = the site list)'), { max: 300, show: 'sms', dir: 'ltr', placeholder: (st.countries || []).join(',') });
       html += textEl(r, idset, 'vrfSmsBtnEl', 'otp_btn_label', T('vrfBtnLabel', 'Button text'), { max: 60, show: 'sms', placeholder: T('vrfSend', 'Send code') });
@@ -180,11 +200,11 @@
     msg(el, '');
     if (key === 'email_confirm_mode' && (v === 'otp' || v === 'retype_otp')) {
       if (!planOk('email')) { el.value = r.email_confirm_mode || 'none'; efb_vrf_gem_efb(CAP.email); return; }
-      if (!st.email.ready) { el.value = r.email_confirm_mode || 'none'; msg(el, T('vrfEmailNotReady', 'This site does not send e-mails, so e-mail codes cannot be sent. Turn on e-mail sending first.')); if (typeof efb_builder_delivery_needs_question === 'function') { try { efb_builder_delivery_needs_question(); } catch (e) { /* ignore */ } } return; }
+      if (!st.email.ready) { el.value = r.email_confirm_mode || 'none'; msg(el, unreadyText('email')); if (byPlan('email')) return; if (typeof efb_builder_delivery_needs_question === 'function') { try { efb_builder_delivery_needs_question(); } catch (e) { /* ignore */ } } return; }
     }
     if (key === 'otp_enabled' && v === '1') {
       if (!planOk('sms')) { efb_vrf_gem_efb(CAP.sms); return; }
-      if (!st.sms.ready) { msg(el, T('vrfSmsNotReady', 'SMS codes cannot be sent on this site yet.')); return; }
+      if (!st.sms.ready) { msg(el, unreadyText('sms')); return; }
     }
     if (key === 'email_otp_body' && v !== '' && v.indexOf('[otp_code]') === -1) { msg(el, T('vrfBodyNeedsCode', 'The e-mail text must contain [otp_code].')); return; }
     if (key === 'otp_countries') {

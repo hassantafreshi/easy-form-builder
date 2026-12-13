@@ -5398,6 +5398,12 @@ class efbFunction {
 			"vrfSmsNotReady" => $state && isset($ac->text->vrfSmsNotReady) ? $ac->text->vrfSmsNotReady : esc_html__('SMS codes are sent through the WP SMS plugin. Install and set up WP SMS and turn on the SMS add-on. Until then a visitor who fills in this field cannot send the form.','easy-form-builder'),
 			/* translators: F02 builder and save warning */
 			"vrfEmailNotReady" => $state && isset($ac->text->vrfEmailNotReady) ? $ac->text->vrfEmailNotReady : esc_html__('This site does not send e-mails, so e-mail codes cannot be sent. Turn on e-mail sending first.','easy-form-builder'),
+			/* translators: QA g3: builder, settings and save warning, after a plan downgrade; "Free Plus" is the name of a plan */
+			"vrfEmailNeedsPlan" => $state && isset($ac->text->vrfEmailNeedsPlan) ? $ac->text->vrfEmailNeedsPlan : esc_html__('E-mail codes need the Free Plus plan. Until you upgrade, a visitor who fills in this field cannot send the form.','easy-form-builder'),
+			/* translators: QA g3: builder, settings and save warning, after a plan downgrade; "Pro" is the name of a plan */
+			"vrfSmsNeedsPlan" => $state && isset($ac->text->vrfSmsNeedsPlan) ? $ac->text->vrfSmsNeedsPlan : esc_html__('SMS codes need the Pro plan. Until you upgrade, a visitor who fills in this field cannot send the form.','easy-form-builder'),
+			/* translators: QA g3: link to the plans in the admin notice, the builder and Settings */
+			"unavSeePlans" => $state && isset($ac->text->unavSeePlans) ? $ac->text->unavSeePlans : esc_html__('See the plans','easy-form-builder'),
 			/* translators: F02 builder link */
 			"vrfOpenSettings" => $state && isset($ac->text->vrfOpenSettings) ? $ac->text->vrfOpenSettings : esc_html__('Open the verification settings','easy-form-builder'),
 			/* translators: F02 settings */

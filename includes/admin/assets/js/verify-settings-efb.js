@@ -78,8 +78,28 @@
   function chk(id, label, on) {
     return `<div class="efb form-check my-1"><input class="efb form-check-input" type="checkbox" id="${id}" ${on ? 'checked' : ''}><label class="efb form-check-label mx-2" for="${id}">${esc(label)}</label></div>`;
   }
-  function stateLine(name, st) {
-    return `<li class="efb"><strong>${esc(name)}</strong>: <span class="efb ${st.ready ? 'text-success' : 'text-danger'}" data-vrf-ready="${st.ready ? 1 : 0}">${esc(st.ready ? T('vrfChannelReady', 'Ready') : T('vrfChannelOff', 'Not available'))}</span></li>`;
+  /* QA g3: a channel below its plan (after a downgrade) says so, with a link to the plans, instead of "Not available". */
+  const PLAN = {
+    email: ['vrfEmailNeedsPlan', 'E-mail codes need the Free Plus plan. Until you upgrade, a visitor who fills in this field cannot send the form.', 'setting:verify_email_otp', 'free_plus'],
+    sms: ['vrfSmsNeedsPlan', 'SMS codes need the Pro plan. Until you upgrade, a visitor who fills in this field cannot send the form.', 'setting:verify_sms_otp', 'pro'],
+  };
+  function stateLine(name, st, ch) {
+    const plan = !st.ready && st.reason === 'plan' && PLAN[ch];
+    const why = plan ? ` <span class="efb d-block fs-7 mt-1" id="vrfs-Plan-${ch}" data-reason="plan" style="unicode-bidi:plaintext">${esc(T(plan[0], plan[1]))} <a class="efb efb-vrf-plan" href="${esc(plansUrl())}" data-cap="${plan[2]}" data-need="${plan[3]}">${esc(T('unavSeePlans', 'See the plans'))}</a></span>` : '';
+    return `<li class="efb"><strong>${esc(name)}</strong>: <span class="efb ${st.ready ? 'text-success' : 'text-danger'}" data-vrf-ready="${st.ready ? 1 : 0}">${esc(st.ready ? T('vrfChannelReady', 'Ready') : T('vrfChannelOff', 'Not available'))}</span>${why}</li>`;
+  }
+  function plansUrl() {
+    const base = (root.efb_var && root.efb_var.ajax_url) ? String(root.efb_var.ajax_url).replace(/admin-ajax\.php.*$/, '') : '/wp-admin/';
+    return base + 'admin.php?page=Emsfb_addon';
+  }
+  /* The plans link opens the upgrade dialog of the registry entry where the page has it; else it is a plain link. */
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', (e) => {
+      const a = e.target && e.target.closest ? e.target.closest('#efb-verify-settings .efb-vrf-plan') : null;
+      if (!a || typeof root.efb_upgrade_prompt_efb !== 'function') return;
+      e.preventDefault();
+      root.efb_upgrade_prompt_efb({ feature: a.getAttribute('data-cap'), fallback: a.getAttribute('data-need'), origin: 'settings', opener: a });
+    });
   }
 
   /** Where SMS codes go and what is missing (the SMS add-on, WP SMS), with the links to fix it. */
@@ -88,7 +108,8 @@
     const link = (href, text) => `<a class="efb" href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
     // The function name is code (LTR): isolated in <bdi dir="ltr"> so an RTL page does not show it as "()wp_sms_send".
     let html = `<p class="efb fs-7 mb-1" id="vrfs-SmsVia">${esc(T('vrfSmsVia', 'SMS codes are sent through the WP SMS plugin. Its gateway, credentials and sender number are set up in WP SMS.'))} <a class="efb" href="${esc(L.docs || 'https://wp-sms-pro.com/resources/wp_sms_send/')}" target="_blank" rel="noopener"><bdi dir="ltr"><code class="efb">wp_sms_send()</code></bdi></a></p>`;
-    if (!current.sms_addon || current.state.sms.reason === 'no_provider') html += `<p class="efb fs-7 text-danger mb-1" role="alert" id="vrfs-AddonOff">${esc(T('vrfNoProviders', 'The SMS add-on is off. Turn it on in Add-ons: SMS codes are sent through the WP SMS plugin.'))} ${link(L.addons || '#', T('vrfAddons', 'Add-ons'))}</p>`;
+    // QA g3: below Pro the SMS add-on cannot run at all: the plan line above says why (not "the add-on is off").
+    if (current.state.sms.reason !== 'plan' && (!current.sms_addon || current.state.sms.reason === 'no_provider')) html += `<p class="efb fs-7 text-danger mb-1" role="alert" id="vrfs-AddonOff">${esc(T('vrfNoProviders', 'The SMS add-on is off. Turn it on in Add-ons: SMS codes are sent through the WP SMS plugin.'))} ${link(L.addons || '#', T('vrfAddons', 'Add-ons'))}</p>`;
     if (!current.wp_sms) html += `<p class="efb fs-7 text-danger mb-1" role="alert" id="vrfs-WpSmsMissing">${esc(T('vrfWpSmsMissing', 'WP SMS is not installed or not active.'))} ${link(L.wp_sms_install || '#', T('vrfWpSmsInstall', 'Install and set up WP SMS'))}</p>`;
     else html += `<p class="efb fs-7 mb-1">${link(L.wp_sms_settings || '#', T('vrfWpSmsSettings', 'WP SMS settings'))}</p>`;
     return html;
@@ -105,7 +126,7 @@
       return `<p class="efb fs-7 mb-1" data-vrf-stats="${ch}">${esc(T('vrfStats', 'Last 24 hours: %1$s codes sent, %2$s verified.').replace('%1$s', st.sent).replace('%2$s', st.verified))}</p>${warn ? `<p class="efb fs-7 text-danger" role="alert">${esc(T('vrfStatsWarn', 'Few codes are entered after being sent. This can be SMS pumping: check the limits and the countries.'))}</p>` : ''}`;
     };
     box.innerHTML = `
-      <ul class="efb list-unstyled fs-7" id="vrfs-ChannelStates">${stateLine(T('vrfEmailSection', 'E-mail codes'), current.state.email)}${stateLine(T('vrfSmsSection', 'SMS codes'), current.state.sms)}</ul>
+      <ul class="efb list-unstyled fs-7" id="vrfs-ChannelStates">${stateLine(T('vrfEmailSection', 'E-mail codes'), current.state.email, 'email')}${stateLine(T('vrfSmsSection', 'SMS codes'), current.state.sms, 'sms')}</ul>
       <p class="efb fs-8 text-muted" role="note">${esc(T('vrfSecurityNote', 'An SMS code shows that the visitor receives messages on that number. It is not a strong login factor.'))}</p>
       <fieldset class="efb border-0 p-0 mt-3"><legend class="efb fs-6 fw-bold">${esc(T('vrfSmsSection', 'SMS codes'))}</legend>
         ${senderBox()}

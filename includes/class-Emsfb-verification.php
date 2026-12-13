@@ -69,6 +69,9 @@ class Verification {
 		'vrfFailed'       => 'We could not send the code. Please try again shortly.',
 		'vrfRequired'     => 'Please verify %s before continuing.',
 		'vrfUnavailable'  => 'Verification is not available right now. Please contact the site owner.',
+		// QA g3: the owner's reason after a plan downgrade (save warning, test send); the visitor keeps vrfUnavailable.
+		'vrfEmailNeedsPlan' => 'E-mail codes need the Free Plus plan. Until you upgrade, a visitor who fills in this field cannot send the form.',
+		'vrfSmsNeedsPlan' => 'SMS codes need the Pro plan. Until you upgrade, a visitor who fills in this field cannot send the form.',
 		'vrfEmailRetype'  => 'Confirm email',
 		'vrfEmailMismatch' => 'The email addresses do not match.',
 		'vrfDestination'  => 'Please enter a valid number or address first.',
@@ -701,6 +704,12 @@ class Verification {
 		if (!self::sms_provider($s)) return array('ready' => false, 'reason' => 'sender_not_ready');
 		if (!$s['sms']['allowed_countries']) return array('ready' => false, 'reason' => 'no_countries');
 		return array('ready' => true, 'reason' => '');
+	}
+
+	/** QA g3: the owner's phrase for a channel that cannot send: the plan first (a downgrade), else the set-up. */
+	public static function unready_key($channel, $reason) {
+		if ($reason === 'plan') return $channel === 'sms' ? 'vrfSmsNeedsPlan' : 'vrfEmailNeedsPlan';
+		return $channel === 'sms' ? 'vrfSmsNotReady' : 'vrfEmailNotReady';
 	}
 
 	public static function channel_ready($channel) {
@@ -1702,7 +1711,7 @@ class Verification {
 			}
 			if ($spec['otp']) {
 				$state = self::channel_state($spec['channel']);
-				if (!$state['ready']) $w[] = array('code' => 'verify_unavailable', 'field_id' => $id, 'channel' => $spec['channel'], 'reason' => $state['reason'], 'm' => self::t($spec['channel'] === 'sms' ? 'vrfSmsNotReady' : 'vrfEmailNotReady'));
+				if (!$state['ready']) $w[] = array('code' => 'verify_unavailable', 'field_id' => $id, 'channel' => $spec['channel'], 'reason' => $state['reason'], 'm' => self::t(self::unready_key($spec['channel'], $state['reason'])));
 			}
 			if ($spec['channel'] === 'email' && $spec['otp'] && is_array($f) && isset($f['email_otp_body']) && trim((string) $f['email_otp_body']) !== '' && strpos((string) $f['email_otp_body'], '[otp_code]') === false) {
 				$w[] = array('code' => 'verify_body_without_code', 'field_id' => $id, 'm' => self::t('vrfBodyNeedsCode'));
@@ -1859,7 +1868,7 @@ class Verification {
 		$dest = self::normalize_destination($ch, isset($_POST['to']) ? wp_unslash((string) $_POST['to']) : '');
 		if ($dest === null) wp_send_json_success(array('success' => false, 'm' => self::t_plain(self::t('vrfDestination'))), 200);
 		$state = self::channel_state($ch);
-		if (!$state['ready']) wp_send_json_success(array('success' => false, 'm' => self::t_plain(self::t($ch === 'sms' ? 'vrfSmsNotReady' : 'vrfEmailNotReady')), 'reason' => $state['reason']), 200);
+		if (!$state['ready']) wp_send_json_success(array('success' => false, 'm' => self::t_plain(self::t(self::unready_key($ch, $state['reason']))), 'reason' => $state['reason']), 200);
 		$s = self::settings();
 		$c = $ch === 'sms' ? 's' : 'e';
 		if (!self::hit('v' . $c . 'bd', 'site', 86400, self::limit('daily_budget_' . $ch, $s[$ch]['daily_budget'], array('channel' => $ch))) || !self::hit('vtst', (string) get_current_user_id(), 3600, 10)) {
