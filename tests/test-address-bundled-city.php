@@ -50,7 +50,8 @@ t('us: "Route 7 Gateway" (no native name)', city($us, 'Route 7 Gateway', 'Connec
 // Typed text keeps the rule.
 $bad = city($eg, 'Flat 12 <b>', 'القاهرة (Cairo)');
 t('a typed value with a digit that is not in the list is refused', !$bad['ok'] && $bad['code'] === 'na_list');
-t('…its message says what to do (choose from the list, or type the name in letters)', !$bad['ok'] && stripos($bad['m'], 'list') !== false && stripos($bad['m'], 'letters') !== false, $bad['m']);
+// Round 2: the message says which characters are not allowed, never "choose from the list" (test-address-intl-city.php).
+t('…its message says which characters are not allowed (1 2 < >), not "choose from the list"', !$bad['ok'] && strpos($bad['m'], '&lt;') !== false && stripos($bad['m'], 'from the list') === false, $bad['m']);
 t('a typed place name without digits is still accepted', city($eg, 'Zamalek', 'القاهرة (Cairo)')['ok']);
 t('control characters are refused', !city($eg, "Abidin\x07", 'القاهرة (Cairo)')['ok']);
 t('more than 100 characters is refused', !city($eg, str_repeat('a', 101), 'القاهرة (Cairo)')['ok']);

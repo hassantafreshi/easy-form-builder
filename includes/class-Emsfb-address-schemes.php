@@ -295,10 +295,17 @@ class Address_Schemes {
 	public static function in_bundled_list($f, $value, array $fields = array(), array $submitted = array()) {
 		$f = self::arr($f);
 		$type = $f['type'] ?? '';
-		$cc = strtolower((string) ($f['country'] ?? ''));
 		$def = self::row_def($f);
-		if ($cc === '' && $def && !empty($def['cc'])) $cc = strtolower((string) $def['cc']);
-		if ($cc === '') $cc = strtolower(self::geo_key(self::geo_json('countries.json'), self::sent_of($f, 'conturyList', $fields, $submitted)));
+		// The country the visitor chose in the group, when the group has a country part (the international format: its
+		// province and city rows keep the builder's default country, "GB", which says nothing about the answer). It
+		// counts only as one of the form's own countries (an option of that part; its id_op is the ISO code).
+		$sent = self::sent_of($f, 'conturyList', $fields, $submitted);
+		if ($sent !== '') {
+			$cc = self::allowed_country($f, $sent, $fields);
+			if ($cc === null) return false;
+		} else {
+			$cc = $def && !empty($def['cc']) ? strtolower((string) $def['cc']) : strtolower((string) ($f['country'] ?? ''));
+		}
 		if (!preg_match('/^[a-z]{2}$/', $cc)) return false;
 		$states = self::geo_json('states/' . $cc . '.json');
 		if ($type === 'stateProvince') return self::geo_key($states, $value) !== '';
@@ -310,6 +317,41 @@ class Address_Schemes {
 			if (self::geo_key(self::geo_json('cites/' . $cc . '/' . $c . '.json'), $value) !== '') return true;
 		}
 		return false;
+	}
+
+	/**
+	 * The ISO code (lower case) of $value when it is one of the countries the group's country part offers; '' when the
+	 * part holds no options of its own (every country), then the bundled country list decides; null when not allowed.
+	 */
+	private static function allowed_country($f, $value, array $fields) {
+		$id = '';
+		foreach ($fields as $o) if (is_array($o) && ($o['type'] ?? '') === 'conturyList' && ($o['cmp_grp'] ?? '') === ($f['cmp_grp'] ?? '')) { $id = (string) ($o['id_'] ?? ''); break; }
+		$has = false;
+		foreach ($fields as $o) {
+			if (!is_array($o) || ($o['type'] ?? '') !== 'option' || (string) ($o['parent'] ?? '') !== $id || $id === '') continue;
+			$has = true;
+			if (isset($o['value']) && (string) $o['value'] === $value) {
+				$code = strtolower((string) ($o['id_op'] ?? ''));
+				if (preg_match('/^[a-z]{2}$/', $code)) return $code;
+				break;
+			}
+		}
+		if ($has && !isset($code)) return null;
+		$list = self::geo_json('countries.json');
+		$code = strtolower(self::geo_key($list, $value));
+		if ($code === '' && is_array($list)) {
+			// The list shows "English (native)" ("United Arab Emirates (الإمارات العربيّة المتّحدة)").
+			foreach ($list as $e) if (is_array($e) && isset($e['n'], $e['s2']) && is_string($e['n']) && ($value === $e['n'] || $value === $e['n'] . ' (' . ($e['l'] ?? '') . ')')) { $code = strtolower((string) $e['s2']); break; }
+		}
+		return preg_match('/^[a-z]{2}$/', $code) ? $code : null;
+	}
+
+	/** What a typed place may not hold, as the visitor reads it: each character once, U+XXXX for an invisible one. */
+	public static function bad_place_chars($value) {
+		preg_match_all('/[\x00-\x1F\x7F<>]|\d/u', (string) $value, $m);
+		$out = array();
+		foreach (array_unique($m[0]) as $c) $out[] = preg_match('/[\x00-\x1F\x7F]/', $c) ? sprintf('U+%04X', ord($c)) : $c;
+		return $out;
 	}
 
 	private static function msg($key, $name, $lanText, $en) {
@@ -360,7 +402,13 @@ class Address_Schemes {
 			} elseif ($value !== '' && ((function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value)) > 100 || preg_match('/[\x00-\x1F\x7F<>]/u', $value)
 				|| (preg_match('/\d/u', $value) && !self::in_bundled_list($f, $value, $fields, $submitted)))) {
 				// A digit is kept out of a typed place name, not out of a name of the bundled list ("قسم 15 مايو (15 Mayu)").
-				return $fail('list', 'addrPlaceX', 'Choose %s from the list, or type its name in letters only.');
+				// The message says what is wrong with what was typed (never "choose from the list": a visitor who did
+				// chose it there would be stuck).
+				$bad = self::bad_place_chars($value);
+				if (!$bad) return $fail('list', 'addrPlaceLongX', '%s is too long. Use at most 100 characters.');
+				$r = $fail('list', 'addrPlaceCharsX', '%1$s cannot have these characters: %2$s');
+				$r['m'] = str_replace(array('%1$s', '%2$s'), array(self::msg('', $name, array(), '%s'), esc_html(implode(' ', array_map(function ($c) { return "\u{2068}" . $c . "\u{2069}"; }, $bad)))), $r['m']);
+				return $r;
 			}
 		} else {
 			$r = self::check_value($def, $value);

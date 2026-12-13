@@ -133,7 +133,11 @@
     if (row.type === 'cityList') { // a typed city (the list could not load)
       var c = String(value).trim();
       // Only a typed place keeps the digit rule (a name of the list, "قسم 15 مايو (15 Mayu)", comes from the select).
-      return /[\x00-\x1F\x7F\d<>]/.test(c) || len(c) > 100 ? { ok: false, value: c, msg: T('addrPlaceX', 'Choose %s from the list, or type its name in letters only.').replace('%s', labelOf(row, el)) } : { ok: true, value: c };
+      // The message says which characters are not allowed (each isolated, FSI … PDI), or that it is too long.
+      var bad = (c.match(/[\x00-\x1F\x7F<>]|\d/g) || []).filter(function (x, i, l) { return l.indexOf(x) === i; })
+        .map(function (x) { return /[\x00-\x1F\x7F]/.test(x) ? 'U+' + ('000' + x.charCodeAt(0).toString(16).toUpperCase()).slice(-4) : x; });
+      if (bad.length) return { ok: false, value: c, msg: T('addrPlaceCharsX', '%1$s cannot have these characters: %2$s').replace('%1$s', labelOf(row, el)).replace('%2$s', bad.map(function (x) { return '\u2068' + x + '\u2069'; }).join(' ')) };
+      return len(c) > 100 ? { ok: false, value: c, msg: T('addrPlaceLongX', '%s is too long. Use at most 100 characters.').replace('%s', labelOf(row, el)) } : { ok: true, value: c };
     }
     var r = checkValue(defOf(el), value);
     if (r.ok) {
