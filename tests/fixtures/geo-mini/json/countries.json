@@ -1,0 +1,38 @@
+{
+"Egypt": {
+"n": "Egypt",
+"l": "مصر",
+"s2": "EG",
+"s3": "EGY",
+"c_c": "20",
+"r_a_n": "^0[1-59]\\d{7}$",
+"e_a_n": "021234567"
+},
+"Kuwait": {
+"n": "Kuwait",
+"l": "الكويت",
+"s2": "KW",
+"s3": "KWT",
+"c_c": "965",
+"r_a_n": "^(\\d{7})$",
+"e_a_n": "2468901"
+},
+"United Arab Emirates": {
+"n": "United Arab Emirates",
+"l": "الإمارات العربيّة المتّحدة",
+"s2": "AE",
+"s3": "ARE",
+"c_c": "971",
+"r_a_n": "^(0[2-9]\\d{7})$",
+"e_a_n": "026355555"
+},
+"United States Of America": {
+"n": "United States Of America",
+"l": "United States Of America",
+"s2": "US",
+"s3": "USA",
+"c_c": "1",
+"r_a_n": "^\\d{3}-\\d{3}-\\d{4}$",
+"e_a_n": "212-555-1212"
+}
+}

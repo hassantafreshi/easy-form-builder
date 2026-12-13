@@ -246,6 +246,72 @@ class Address_Schemes {
 		return $fields;
 	}
 
+	/** The folder of the bundled lists (public/assets/json/geo/json/ of a release build); tests point it elsewhere. */
+	public static $geo_dir = null;
+	private static $geo_cache = array();
+
+	private static function geo_json($rel) {
+		$dir = self::$geo_dir !== null ? self::$geo_dir : dirname(__DIR__) . '/public/assets/json/geo/json/';
+		$file = $dir . preg_replace('/\/(con|prn|aux|nul|com[1-9]|lpt[1-9])\.json$/i', '/_$1.json', $rel);
+		if (!array_key_exists($file, self::$geo_cache)) {
+			$d = is_readable($file) ? json_decode((string) file_get_contents($file), true) : null;
+			self::$geo_cache[$file] = is_array($d) ? $d : null;
+		}
+		return self::$geo_cache[$file];
+	}
+
+	/** The names a list entry {n, l} shows on the page (pro_els-efb.js: "native (English)", or one of them). */
+	private static function geo_names($e) {
+		if (!is_array($e) || !isset($e['n']) || !is_string($e['n'])) return array();
+		$clean = function ($t) { return preg_replace('/[!@#$%^&*()_,+}{?><":<=\]\[\';\/.\\\\|]/u', '-', (string) $t); };
+		$n = $clean($e['n']); $l = isset($e['l']) && is_string($e['l']) ? $clean($e['l']) : '';
+		$out = array($n);
+		if ($l !== '' && $l !== $n) { $out[] = $l; $out[] = $l . ' (' . $n . ')'; }
+		foreach (array('s', 's2') as $k) if (isset($e[$k]) && is_string($e[$k]) && $e[$k] !== '') $out[] = $e[$k];
+		return $out;
+	}
+
+	/** The key of the entry of $list whose name is $value, or ''. */
+	private static function geo_key($list, $value) {
+		if (!is_array($list) || $value === '') return '';
+		foreach ($list as $k => $e) if (in_array($value, self::geo_names($e), true)) return (string) (is_array($e) && !empty($e['s']) ? $e['s'] : (is_array($e) && !empty($e['s2']) ? $e['s2'] : $k));
+		return '';
+	}
+
+	/** What was sent for the part $type of the group of $f ('' when nothing). */
+	private static function sent_of($f, $type, array $fields, array $submitted) {
+		$id = '';
+		foreach ($fields as $o) if (is_array($o) && ($o['type'] ?? '') === $type && ($o['cmp_grp'] ?? '') === ($f['cmp_grp'] ?? '')) { $id = (string) ($o['id_'] ?? ''); break; }
+		if ($id === '') return '';
+		foreach ($submitted as $s) if (is_array($s) && isset($s['id_'], $s['value']) && (string) $s['id_'] === $id && is_scalar($s['value'])) return trim((string) $s['value']);
+		return '';
+	}
+
+	/**
+	 * A value of a list the page loads at run time (a province, a city) that is one of the bundled list's names for the
+	 * group's country, and for its province when the visitor sent one. Without the bundled lists (a copy that reads them
+	 * from the CDN) nothing is known: false.
+	 */
+	public static function in_bundled_list($f, $value, array $fields = array(), array $submitted = array()) {
+		$f = self::arr($f);
+		$type = $f['type'] ?? '';
+		$cc = strtolower((string) ($f['country'] ?? ''));
+		$def = self::row_def($f);
+		if ($cc === '' && $def && !empty($def['cc'])) $cc = strtolower((string) $def['cc']);
+		if ($cc === '') $cc = strtolower(self::geo_key(self::geo_json('countries.json'), self::sent_of($f, 'conturyList', $fields, $submitted)));
+		if (!preg_match('/^[a-z]{2}$/', $cc)) return false;
+		$states = self::geo_json('states/' . $cc . '.json');
+		if ($type === 'stateProvince') return self::geo_key($states, $value) !== '';
+		if ($type !== 'cityList') return false;
+		$st = strtolower(self::geo_key($states, self::sent_of($f, 'stateProvince', $fields, $submitted)));
+		$codes = $st !== '' ? array($st) : (is_array($states) ? array_map(function ($k, $e) { return strtolower(is_array($e) && !empty($e['s']) ? (string) $e['s'] : (string) $k); }, array_keys($states), $states) : array());
+		foreach ($codes as $c) {
+			if (!preg_match('/^[a-z0-9_-]{1,12}$/', $c)) continue;
+			if (self::geo_key(self::geo_json('cites/' . $cc . '/' . $c . '.json'), $value) !== '') return true;
+		}
+		return false;
+	}
+
 	private static function msg($key, $name, $lanText, $en) {
 		$t = isset($lanText[$key]) && is_string($lanText[$key]) && $lanText[$key] !== '' ? $lanText[$key] : $en;
 		// The field's name keeps its own direction inside the sentence (FSI … PDI: a Persian label in an English message).
@@ -256,7 +322,7 @@ class Address_Schemes {
 	 * The server check of one answer row of a part (after the type branch): its stored value and its group keys.
 	 * @return array ok, item, m, code
 	 */
-	public static function check_row($f, array $item, array $fields, array $lanText) {
+	public static function check_row($f, array $item, array $fields, array $lanText, array $submitted = array()) {
 		$f = self::arr($f);
 		$def = self::row_def($f);
 		if (!$def) return array('ok' => true, 'item' => $item, 'm' => '', 'code' => '');
@@ -291,8 +357,10 @@ class Address_Schemes {
 					if (is_array($o) && ($o['type'] ?? '') === 'option' && (string) ($o['parent'] ?? '') === (string) $f['id_'] && isset($o['value']) && (string) $o['value'] === $value) { $found = true; break; }
 				}
 				if (!$found) return $fail('list', 'addrInvalidX', '%s is not valid for this address format.');
-			} elseif ($value !== '' && (preg_match('/[\x00-\x1F\x7F\d<>]/u', $value) || (function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value)) > 100)) {
-				return $fail('list', 'addrInvalidX', '%s is not valid for this address format.');
+			} elseif ($value !== '' && ((function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value)) > 100 || preg_match('/[\x00-\x1F\x7F<>]/u', $value)
+				|| (preg_match('/\d/u', $value) && !self::in_bundled_list($f, $value, $fields, $submitted)))) {
+				// A digit is kept out of a typed place name, not out of a name of the bundled list ("قسم 15 مايو (15 Mayu)").
+				return $fail('list', 'addrPlaceX', 'Choose %s from the list, or type its name in letters only.');
 			}
 		} else {
 			$r = self::check_value($def, $value);

@@ -5068,6 +5068,8 @@ class efbFunction {
 			"addrCityManual" => $state && isset($ac->text->addrCityManual) ? $ac->text->addrCityManual : esc_html__('Type the city name','easy-form-builder'),
 			/* translators: F17 form: %s is the name of the field */
 			"addrInvalidX" => $state && isset($ac->text->addrInvalidX) ? $ac->text->addrInvalidX : esc_html__('%s is not valid for this address format.','easy-form-builder'),
+			/* translators: F17 form: a typed province or city refused (digits or < >); %s is the name of the field */
+			"addrPlaceX" => $state && isset($ac->text->addrPlaceX) ? $ac->text->addrPlaceX : esc_html__('Choose %s from the list, or type its name in letters only.','easy-form-builder'),
 			/* translators: F17 form: %s is the name of the field */
 			"addrPostalX" => $state && isset($ac->text->addrPostalX) ? $ac->text->addrPostalX : esc_html__('Enter a valid postal code for %s.','easy-form-builder'),
 			/* translators: F17 form: Saudi National Address */

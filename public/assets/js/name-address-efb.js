@@ -132,7 +132,8 @@
     if (!d.addrPart || el.tagName === 'SELECT') return { ok: true, value: value };
     if (row.type === 'cityList') { // a typed city (the list could not load)
       var c = String(value).trim();
-      return /[\x00-\x1F\x7F\d<>]/.test(c) || len(c) > 100 ? { ok: false, value: c, msg: T('addrInvalidX', '%s is not valid for this address format.').replace('%s', labelOf(row, el)) } : { ok: true, value: c };
+      // Only a typed place keeps the digit rule (a name of the list, "قسم 15 مايو (15 Mayu)", comes from the select).
+      return /[\x00-\x1F\x7F\d<>]/.test(c) || len(c) > 100 ? { ok: false, value: c, msg: T('addrPlaceX', 'Choose %s from the list, or type its name in letters only.').replace('%s', labelOf(row, el)) } : { ok: true, value: c };
     }
     var r = checkValue(defOf(el), value);
     if (r.ok) {
