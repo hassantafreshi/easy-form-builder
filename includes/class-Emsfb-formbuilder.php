@@ -5,6 +5,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
     class Formbuilder {
+       /**
+        * QA round 3: an add-on's note beside a hidden field (efb_hidden_field_note) goes through wp_kses_post(). Before
+        * WordPress 7.x, kses drops style="unicode-bidi:plaintext" (not in safe_style_css), so on 6.3-6.9 the Visitor
+        * Country notice lost its own direction and in RTL its full stop landed on the wrong side. That one property is
+        * allowed for this call only (kses still checks every other property and value).
+        */
+       public static function hidden_note_kses_efb($html) {
+           $allow = function ($props) { $props = is_array($props) ? $props : array(); if (!in_array('unicode-bidi', $props, true)) $props[] = 'unicode-bidi'; return $props; };
+           add_filter('safe_style_css', $allow);
+           try { return wp_kses_post((string) $html); } finally { remove_filter('safe_style_css', $allow); }
+       }
        public $valj_efb;
        private $pro_efb = false;
 	   public $pub_bg_button_color_efb='btn-primary';
@@ -3266,7 +3277,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					// here (the Visitor Country add-on's privacy notice); the field itself stays hidden.
 					$hdn_note_efb = function_exists('apply_filters') ? apply_filters('efb_hidden_field_note', '', $vj, $form_id, isset($this->valj_efb[0]) ? $this->valj_efb[0] : null) : '';
 					if (is_string($hdn_note_efb) && $hdn_note_efb !== '') {
-						$ui = '<div class="efb efb-hdn-note">' . wp_kses_post($hdn_note_efb) . '</div>' . $ui;
+						$ui = '<div class="efb efb-hdn-note">' . self::hidden_note_kses_efb($hdn_note_efb) . '</div>' . $ui;
 						$this->hidden_note_ids_efb[(string) $element_Id] = true;
 					}
 					$dataTag = 'hiddenField';
