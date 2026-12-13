@@ -724,7 +724,7 @@ class Admin {
 			return;
 		}
 		echo '<p>' . esc_html( Legacy_Migration::downgrade_text( count( $ids ) ) ) . '</p>';
-		// U2: subscription forms charge once in 4.3.2 and older (no recurring payments there).
+		// U2: subscription forms charge once in an older version without recurring payments.
 		$sub = method_exists( __NAMESPACE__ . '\\Legacy_Migration', 'recurring_text' ) ? Legacy_Migration::recurring_text( Legacy_Migration::subscription_ids() ) : '';
 		if ( $sub !== '' ) echo '<div class="notice notice-warning inline efb-notice"><p>' . esc_html( $sub ) . '</p></div>';
 		echo '<p class="description">' . esc_html__( 'Only the payment field changes; your later edits are kept.', 'easy-form-builder' ) . '</p><ul class="efb-pay-moved">';

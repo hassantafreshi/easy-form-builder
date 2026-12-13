@@ -365,7 +365,7 @@ class Legacy_Migration {
 		$out = array();
 		if ( $sub['moved'] ) {
 			/* translators: %s: number of forms */
-			$out[] = sprintf( _n( '%s subscription form would charge its payers only once in Easy Form Builder 4.3.2 and older: their new payment fields take one-time payments only. Move it back to its older field first (Easy Form Builder › Payments › Moved forms); the older field keeps the subscription.', '%s subscription forms would charge their payers only once in Easy Form Builder 4.3.2 and older: their new payment fields take one-time payments only. Move them back to their older fields first (Easy Form Builder › Payments › Moved forms); the older fields keep the subscriptions.', count( $sub['moved'] ), 'easy-form-builder' ), number_format_i18n( count( $sub['moved'] ) ) );
+			$out[] = sprintf( _n( '%s subscription form would charge its payers only once in an older Easy Form Builder without subscription payments, because its new payment field takes one-time payments only. Move it back to its older field first (Easy Form Builder › Payments › Moved forms); the older field keeps the subscription.', '%s subscription forms would charge their payers only once in an older Easy Form Builder without subscription payments, because their new payment fields take one-time payments only. Move them back to their older fields first (Easy Form Builder › Payments › Moved forms); the older fields keep the subscriptions.', count( $sub['moved'] ), 'easy-form-builder' ), number_format_i18n( count( $sub['moved'] ) ) );
 		}
 		if ( $sub['other'] ) {
 			/* translators: %s: number of forms */
@@ -389,7 +389,7 @@ class Legacy_Migration {
 	/** upgrader_source_selection: an older version over this one while forms are moved → a warning (nothing blocked). */
 	public static function downgrade_feedback( $source, $remote = '', $upgrader = null, $extra = array() ) {
 		$w = is_string( $source ) ? self::downgrade_warning( self::package_version( $source ), $source ) : '';
-		if ( $w !== '' && is_object( $upgrader ) && isset( $upgrader->skin ) && method_exists( $upgrader->skin, 'feedback' ) ) $upgrader->skin->feedback( str_replace( '%', '&#37;', esc_html( $w ) . ' <a href="' . esc_url( self::downgrade_url() ) . '">' . esc_html__( 'Move the forms back first', 'easy-form-builder' ) . '</a>' ) ); // a real link: the skin prints HTML
+		if ( $w !== '' && is_object( $upgrader ) && isset( $upgrader->skin ) && method_exists( $upgrader->skin, 'feedback' ) ) $upgrader->skin->feedback( str_replace( '%', '&#37;', '<span dir="auto">' . esc_html( $w ) . ' <a href="' . esc_url( self::downgrade_url() ) . '">' . esc_html__( 'Move the forms back first', 'easy-form-builder' ) . '</a></span>' ) ); // a real link: the skin prints HTML
 		return $source;
 	}
 
@@ -399,7 +399,7 @@ class Legacy_Migration {
 		$w = self::downgrade_warning( (string) ( $new['Version'] ?? '' ) );
 		if ( $w === '' ) return $table;
 		$btn = self::moved_ids() ? '<p><a class="button" href="' . esc_url( self::downgrade_url() ) . '">' . esc_html__( 'Move the forms back first', 'easy-form-builder' ) . '</a></p>' : '';
-		return $table . '<div class="notice notice-warning inline efb-pay-downgrade-warn"><p>' . esc_html( $w ) . '</p>' . $btn . '</div>';
+		return $table . '<div class="notice notice-warning inline efb-pay-downgrade-warn"><p dir="auto">' . esc_html( $w ) . '</p>' . $btn . '</div>';
 	}
 
 	/* ------------------------------------------------------------------------------------------------- batches */

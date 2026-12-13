@@ -361,6 +361,14 @@ $LM::downgrade_feedback($old, '', $up);
 $n1 = count($skin->said);
 $LM::downgrade_feedback($new, '', $up);
 $t('U2 the upload itself: a 4.3.2 package without the recurring contract warns; a 4.3.2-numbered build with it does not', array($n1, count($skin->said), strpos($skin->said[0] ?? '', 'only once') !== false), array(1, 1, true));
+// QA round 4: the Upload screen's box and the upload's progress line take their own direction (dir="auto": numbers
+// and full stops in place on fa_IR / ar); the sentences say "an older Easy Form Builder without subscription payments"
+// (not "4.3.2 and older" to an owner on 4.3.2), and the singular one has no stray colon nor "their".
+$t('R4 the Upload screen\'s box: <p dir="auto">', strpos($h432, '<div class="notice notice-warning inline efb-pay-downgrade-warn"><p dir="auto">') !== false, true);
+$t('R4 the progress line: <span dir="auto">…</span>', array(strpos($skin->said[0] ?? '', '<span dir="auto">') === 0, substr($skin->said[0] ?? '', -7)), array(true, '</span>'));
+$one = $LM::recurring_text(array('moved' => array(1), 'other' => array()));
+$two = $LM::recurring_text(array('moved' => array(1, 2), 'other' => array()));
+$t('R4 the sentences name no cut-off the owner is on, the singular has no ": their"', array(strpos($one . $two, '4.3.2 and older'), strpos($one, ': their'), strpos($one, 'their'), strpos($one, 'without subscription payments') !== false, strpos($two, 'without subscription payments') !== false), array(false, false, false, true, true));
 foreach (array($old, $new) as $d) { @unlink($d . '/includes/payments/class-Emsfb-payment-subscriptions.php'); @unlink($d . '/emsfb.php'); @rmdir($d . '/includes/payments'); @rmdir($d . '/includes'); @rmdir($d); }
 
 /* ---- S12 ------------------------------------------------------------------ */

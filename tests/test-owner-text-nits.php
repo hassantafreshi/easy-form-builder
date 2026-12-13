@@ -55,4 +55,10 @@ $js = (string) file_get_contents($root . '/includes/admin/assets/js/admin-efb.js
 $s = strpos($js, 'function addons_leftover_notice_efb()'); $jf = substr($js, $s, 1200);
 vt('the Remove toast heading starts with a capital', (bool) preg_match('/toUpperCase\(\)/', $jf) && strpos($jf, "alert_message_efb(efb_var.text.warning || ''") === false, true);
 
+// QA round 4: the shared admin toast's heading and text take their own direction (dir="auto"): an English sentence on
+// a fa_IR / ar screen keeps its numbers and full stop in place, a translated one reads right to left.
+$nj = (string) file_get_contents($root . '/includes/admin/assets/js/new-efb.js');
+$s = strpos($nj, 'function alert_message_efb('); $na = $s !== false ? substr($nj, $s, 2600) : '';
+vt('the toast heading (h6) and text (p) have dir="auto"', array((bool) preg_match('/<h6 class="efb mb-0" dir="auto"/', $na), (bool) preg_match('/<p class="efb mb-0" dir="auto"/', $na)), array(true, true));
+
 vt_done();
