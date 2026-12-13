@@ -5532,9 +5532,11 @@ async function fun_validation_efb_v4(form_id) {
       }
     }
     // F17: a part of a name or address with a value is checked again on Next / Send (a default, or a value the browser filled).
-    if (row > 1 && valj_efb[row].cmp_grp && window.EFBNameAddr && current_s_efb == valj_efb[row].step && !fun_el_select_in_efb(valj_efb[row].type)) {
+    // A list's part has no `${id}_` element, but a city list that could not load is a text box with that id
+    // (EFBNameAddr.cityFailed): its typed value is checked too, so the visitor keeps the real reason, not "required".
+    if (row > 1 && valj_efb[row].cmp_grp && window.EFBNameAddr && current_s_efb == valj_efb[row].step) {
       const naEl = efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_`);
-      if (naEl && typeof naEl.value === 'string' && naEl.value.trim() !== '') {
+      if (naEl && naEl.tagName !== 'SELECT' && typeof naEl.value === 'string' && naEl.value.trim() !== '') {
         const naR = window.EFBNameAddr.check(naEl, valj_efb[row], naEl.value);
         if (!naR.ok) {
           efb_set_field_error_efb(naEl, naR.msg);
