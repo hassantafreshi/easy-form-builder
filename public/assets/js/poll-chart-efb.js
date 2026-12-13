@@ -7,7 +7,10 @@ function renderSurveyResultsChart(data, container, formId) {
   const results = data.survey_results;
   const labels = data.survey_labels || { title: 'Survey Results', responses: 'Responses' };
 
-  const totalResponses = results.reduce((sum, r) => sum + (r.total || r.count || 0), 0);
+  // The number of entries (n, sent by the server), not the sum of every question's answers; an older server sends no n:
+  // the largest question total is then the closest count of people.
+  const withN = results.find((r) => r && Number.isFinite(Number(r.n)) && r.n !== null && r.n !== '');
+  const totalResponses = withN ? Number(withN.n) : results.reduce((m, r) => Math.max(m, Number(r.total || r.count || 0)), 0);
 
   const chartContainer = document.createElement('div');
   chartContainer.className = 'efb survey-results-container mt-4 p-3';
@@ -104,16 +107,26 @@ function renderRankingCard(result) {
   const lang = document.documentElement.lang || undefined;
   const num = (n) => { if (n === null || n === undefined) return '—'; try { return new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(n); } catch (e) { return String(n); } };
   const max = Math.max(1, ...(result.borda || [0]));
-  const rows = (result.labels || []).map((l, i) => `<tr><th scope="row" class="efb fw-normal" dir="auto">${esc(l)}</th>
-    <td class="efb"><span class="efb efb-rank-res-bar" aria-hidden="true" style="display:inline-block;block-size:.6rem;min-inline-size:2px;max-inline-size:60%;inline-size:${Math.round((result.borda[i] / max) * 60)}%;background:rgba(32, 42, 141, 0.8);border-radius:3px;margin-inline-end:.4rem;vertical-align:middle"></span>${num(result.borda[i])}</td>
-    <td class="efb">${num(result.avg[i])}</td><td class="efb">${num(result.ranked[i])}</td></tr>`).join('');
-  return `<h5 class="efb fs-6 mb-3 text-center" dir="auto">${esc(result.field_name)}</h5>
-    <div class="efb table-responsive"><table class="efb table table-sm mb-0">
-    <thead><tr><th scope="col">${esc(t.rnkChoice || 'Choice')}</th><th scope="col">${esc(t.rnkBorda || 'Points')}</th><th scope="col">${esc(t.rnkAvg || 'Average rank')}</th><th scope="col">${esc(t.rnkTimes || 'Ranked by')}</th></tr></thead>
+  // A phone (375 px) leaves the card about 240 px: below 320 px of card the rows stack (the choice and its bar on one
+  // line, its three numbers under it, each with its own heading); a very long choice still scrolls inside the box.
+  const hd = [esc(t.rnkChoice || 'Choice'), esc(t.rnkBorda || 'Points'), esc(t.rnkAvg || 'Average rank'), esc(t.rnkTimes || 'Ranked by')];
+  const rows = (result.labels || []).map((l, i) => `<tr><th scope="row" class="efb fw-normal" dir="auto">${esc(l)}
+    <span class="efb efb-rank-res-bar" aria-hidden="true" style="display:block;block-size:.45rem;min-inline-size:2px;inline-size:${Math.round((result.borda[i] / max) * 100)}%;background:rgba(32, 42, 141, 0.8);border-radius:3px;margin-block-start:.2rem"></span></th>
+    <td class="efb" data-label="${hd[1]}">${num(result.borda[i])}</td><td class="efb" data-label="${hd[2]}">${num(result.avg[i])}</td><td class="efb" data-label="${hd[3]}">${num(result.ranked[i])}</td></tr>`).join('');
+  return `<style>.efb-rank-res{container-type:inline-size;overflow-x:auto;-webkit-overflow-scrolling:touch;max-inline-size:100%}
+    .efb-rank-res table{inline-size:100%;font-size:.875rem}.efb-rank-res th[scope=row]{overflow-wrap:break-word}.efb-rank-res td{white-space:nowrap}
+    @container (max-width:320px){.efb-rank-res thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+    .efb-rank-res tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block-end:1px solid #dee2e6;padding-block:.25rem}
+    .efb-rank-res th[scope=row]{grid-column:1/-1;border:0}.efb-rank-res td{border:0;white-space:normal}
+    .efb-rank-res td::before{content:attr(data-label);display:block;font-size:.75rem;color:#5c636a}}</style>
+    <h5 class="efb fs-6 mb-3 text-center" dir="auto">${esc(result.field_name)}</h5>
+    <div class="efb table-responsive efb-rank-res"><table class="efb table table-sm mb-0">
+    <thead><tr><th scope="col">${hd[0]}</th><th scope="col">${hd[1]}</th><th scope="col">${hd[2]}</th><th scope="col">${hd[3]}</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 
 function renderStatsCard(result) {
+  const efbPCT = (typeof efbPollChart !== 'undefined' && efbPollChart.text) ? efbPollChart.text : {};
   const isNumeric = result.category === 'numeric';
   let statsHtml = `
     <h5 class="efb fs-6 mb-3 text-center">${result.field_name}</h5>

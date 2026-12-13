@@ -12234,6 +12234,7 @@ public function check_nonce_permission_efb($request) {
 					break;
 			}
 
+			$result['n'] = count($messages); // the entries that count: poll-chart-efb.js "Responses: n"
 			$results[] = $result;
 		}
 
