@@ -403,7 +403,7 @@ class Admin {
         $id = (int) $id;
         // QA g1-6: never overwrite a stored form with a structure that cannot be read (a tampered request decoded to null
         // was stored as "null", and the form's page died with count(): null).
-        if (!is_array($valp) || !isset($valp[0]) || !is_array($valp[0])) {
+        if (!(class_exists('\\Emsfb\\Form_Status') ? \Emsfb\Form_Status::rows_ok($valp) : (is_array($valp) && isset($valp[0]) && is_array($valp[0])))) { // g1-C (round 2): [[]], [{}] and rows without a type too
             /* translators: the builder's message when a form sent to the server cannot be read; nothing was saved */
             return array('success' => false, 'r' => 'not_saved', 'code' => 'form_structure_invalid', 'm' => esc_html__('This form could not be saved: the server could not read its fields. Nothing was changed. Refresh the page and try again.', 'easy-form-builder'));
         }
@@ -1603,6 +1603,12 @@ class Admin {
         }
         $table_name = $this->db->prefix . "emsfb_form";
         $value      = $this->db->get_var( $this->db->prepare( "SELECT form_structer FROM `$table_name` WHERE form_id = %d", $id ) );
+        // g1-C (round 2): a form whose stored fields cannot be read opens in the builder as an empty form with a banner and,
+        // when one is kept, "Restore the last saved version" (Form_Status::unreadable_edit()); nothing is written.
+        if (class_exists('\\Emsfb\\Form_Status') && !Form_Status::readable((string) $value) && ($u = Form_Status::unreadable_edit($id))) {
+            wp_send_json_success(array('success' => true, 'id' => $id) + $u, 200);
+            die();
+        }
 
         /*
          * Previously this endpoint always answered success=true even when no

@@ -913,6 +913,8 @@ function fun_get_form_by_id(id) {
           fun_ws_show_edit_form(id);
           state_page_efb = 'edit';
           localStorage.setItem('efb_auto_save', 0);
+          // g1-C: the stored fields could not be read; the builder shows an empty form (never saved by itself).
+          if (res.data.unreadable) setTimeout(() => efb_unreadable_banner_efb(res.data.unreadable), 900);
         }, len * p)
       } catch (error) {
         alert_message_efb('', (efb_var.text && efb_var.text.somethingWentWrongPleaseRefresh) || 'This form could not be loaded.', 17, 'danger');
@@ -921,6 +923,37 @@ function fun_get_form_by_id(id) {
     }).fail(function(jqXHR, textStatus, errorThrown) {
       alert_message_efb('', (efb_var.text && efb_var.text.somethingWentWrongPleaseRefresh) || 'This form could not be loaded.', 17, 'danger');
       fun_show_content_page_emsFormBuilder('forms');
+    });
+  });
+}
+/* g1-C (round 2): a form whose stored fields cannot be read opens in the builder (the edit pencil did nothing before)
+   as an empty form with this banner above the toolbar: what happened, that nothing was changed, and, when the server
+   found a readable saved version, "Restore the last saved version" (the Versions restore: loaded unsaved, kept only
+   when the owner clicks Save). The server's sentences are escaped; each is its own dir="auto" paragraph so an
+   English sentence keeps its full stop in place on a right-to-left screen. */
+function efb_unreadable_banner_efb(u) {
+  const panel = document.getElementById('panel_efb');
+  if (!panel || !u) return;
+  const old = document.getElementById('efb-unreadable-banner');
+  if (old) old.remove();
+  const box = document.createElement('div');
+  box.id = 'efb-unreadable-banner';
+  box.className = 'efb';
+  box.setAttribute('role', 'alert');
+  box.style.cssText = 'margin:0 0 12px;padding:12px 16px;border:1px solid #e0b100;border-inline-start-width:5px;border-radius:10px;background:#fff8db;color:#3d3200;font-size:14px;line-height:1.55;max-width:100%;box-sizing:border-box;';
+  const r = u.restore && Number(u.restore.rev_id) > 0 ? u.restore : null;
+  box.innerHTML = `<p class="efb m-0 fw-bold" dir="auto">${u.m || ''}</p><p class="efb mt-1 mb-0" dir="auto">${u.m2 || ''}</p>`
+    + (r && u.btn ? `<button type="button" id="efb-unreadable-restore" class="efb btn btn-primary btn-sm mt-2" style="min-height:44px;white-space:normal;max-width:100%"><i class="efb bi-clock-history mx-1" aria-hidden="true"></i><span dir="auto">${u.btn}</span></button><span id="efb-unreadable-status" class="efb d-block mt-1" role="status" aria-live="polite"></span>` : '');
+  panel.insertBefore(box, panel.firstChild);
+  const b = document.getElementById('efb-unreadable-restore');
+  if (!b) return;
+  b.addEventListener('click', () => {
+    if (typeof window.efbRevRestoreEfb !== 'function') return;
+    b.disabled = true;
+    window.efbRevRestoreEfb(Number(r.rev_id)).then(() => { box.remove(); }, () => {
+      b.disabled = false;
+      const st = document.getElementById('efb-unreadable-status');
+      if (st) st.innerHTML = (efb_var.text && efb_var.text.somethingWentWrongPleaseRefresh) || 'Something went wrong, please refresh the page.'; // escaped once by the server
     });
   });
 }

@@ -1354,6 +1354,7 @@ public function check_nonce_permission_efb($request) {
 				<h3 style='color:#202a8d;text-align: center;'>".esc_html__('Form does not exist !!','easy-form-builder')."</h3>
 				<h4 style='color:#ff4b93;text-align: center;'>".esc_html__('Easy Form Builder', 'easy-form-builder')."</h4></div></div>";
 			}
+			if(null===$is_track&&null!==$value_form_data&&class_exists('\\Emsfb\\Form_Status')&&!\Emsfb\Form_Status::readable($value_form_data->form_structer))return \Emsfb\Form_Status::unreadable_note($this->id);// g1-C
 			/* Health check only — the repair runs in the background. A form waits
 			 * only for the add-ons it uses; any other missing add-on is repaired in
 			 * the background while this form keeps working. */

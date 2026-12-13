@@ -111,6 +111,80 @@ class Form_Status {
 	}
 
 	/**
+	 * QA round 2 (g1-C): the least a form structure needs to be saved or drawn. A tampered save of [[]] or [{}] passed
+	 * the first check (row 0 only had to be an array) and the form's page died with HTTP 500 (property_exists() on an
+	 * array). A structure is a list of rows; every row is a field object (a non-empty key => value map, or a decoded
+	 * object) with a non-empty text "type"; row 0 (the form's settings) is one too.
+	 * $strict false (drawing a stored form, readable()): only row 0 must be such a row and the others arrays, so a form
+	 * an older version stored with an odd row is still drawn as before; a save is always strict.
+	 *
+	 * @param mixed $rows The decoded structure (json_decode, as arrays or objects).
+	 */
+	public static function rows_ok($rows, $strict = true) {
+		if (!is_array($rows) || $rows === array() || array_keys($rows) !== range(0, count($rows) - 1)) return false;
+		foreach ($rows as $i => $r) {
+			if (is_object($r)) $r = get_object_vars($r);
+			if (!is_array($r)) return false;
+			if (!$strict && $i > 0) continue;
+			if ($r === array() || array_keys($r) === range(0, count($r) - 1)) return false;
+			if (!isset($r['type']) || !is_string($r['type']) || trim($r['type']) === '') return false;
+		}
+		return true;
+	}
+
+	/** g1-C: whether a stored form_structer (the escaped text in the table) can be drawn. */
+	public static function readable($raw) {
+		if (!is_string($raw) || $raw === '') return false;
+		$fs = function_exists('emsfb_json_normalize_efb') ? \emsfb_json_normalize_efb($raw) : $raw;
+		return self::rows_ok(json_decode($fs, true), false);
+	}
+
+	/**
+	 * g1-C: what the builder gets when the owner opens (edit pencil) a form whose stored fields cannot be read. The edit
+	 * pencil did nothing for such a form, so the admins' hint ("open it and save it again, or restore an earlier
+	 * version") could not be followed. The builder now opens with an empty form of the same name and type (never saved
+	 * by itself), a banner saying so, and, when the form has a readable saved version, a one-click "Restore the last
+	 * saved version" (the builder's own restore: loaded unsaved, kept only when the owner clicks Save).
+	 *
+	 * @return array|null The get_form_id_Emsfb answer (without success / id), or null when there is no such form.
+	 */
+	public static function unreadable_edit($form_id) {
+		global $wpdb;
+		$form_id = (int) $form_id;
+		if ($form_id < 1 || !isset($wpdb)) return null;
+		$row = $wpdb->get_row($wpdb->prepare("SELECT form_name, form_type FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", $form_id));
+		if (!$row) return null;
+		$type = preg_match('/^[a-z_]{1,20}$/', (string) $row->form_type) ? (string) $row->form_type : 'form';
+		$rows = array(
+			array('type' => $type, 'steps' => 1, 'formName' => (string) $row->form_name, 'EfbVersion' => 2),
+			array('id_' => '1', 'type' => 'step', 'dataId' => '1', 'classes' => '', 'id' => '1', 'name' => '', 'icon' => 'bi-ui-checks-grid', 'step' => 1, 'amount' => 1, 'EfbVersion' => 2, 'message' => '', 'label_text_size' => 'fs-5', 'el_text_size' => 'fs-5', 'label_text_color' => 'text-darkb', 'el_text_color' => 'text-labelEfb', 'message_text_color' => 'text-muted', 'icon_color' => 'text-darkb', 'visible' => 1),
+		);
+		$restore = null;
+		if (class_exists('\\Emsfb\\Revisions')) {
+			foreach (Revisions::list_for_form($form_id) as $rv) {
+				$full = Revisions::get($rv['rev_id']);
+				if ($full && self::rows_ok($full['rows'])) { $restore = array('rev_id' => (int) $rv['rev_id'], 'date' => (string) $rv['date'], 'iso' => (string) $rv['iso']); break; }
+			}
+		}
+		/* translators: a banner at the top of the form builder; the form's saved fields could not be read, so the builder shows an empty form */
+		$m = __('The saved fields of this form cannot be read, so the builder shows an empty form. Nothing has been changed yet: the form stays as it is until you click Save.', 'easy-form-builder');
+		/* translators: the banner's second sentence when an earlier version of the form is kept */
+		$m2 = __('You can bring back the last version that was saved correctly.', 'easy-form-builder');
+		/* translators: the banner's second sentence when no earlier version of the form is kept */
+		$m3 = __('No earlier version of this form is kept. Add its fields again and click Save, or delete the form in the forms list.', 'easy-form-builder');
+		return array(
+			'ajax_value' => function_exists('wp_json_encode') ? wp_json_encode($rows, JSON_UNESCAPED_UNICODE) : json_encode($rows, JSON_UNESCAPED_UNICODE),
+			'unreadable' => array(
+				'm' => esc_html($m) , 'm2' => esc_html($restore ? $m2 : $m3), 'restore' => $restore,
+				// The date sits in a <bdi>: a local date (Persian digits) inside an untranslated English label keeps its order.
+				/* translators: the button in the banner of a form whose fields cannot be read; %s: the date of that version */
+				'btn' => $restore ? str_replace('{efb_d}', '<bdi>' . esc_html($restore['date']) . '</bdi>', esc_html(sprintf(__('Restore the last saved version (%s)', 'easy-form-builder'), '{efb_d}'))) : '',
+			),
+			'base_hash' => '',
+		);
+	}
+
+	/**
 	 * QA g1-6: what the shortcode shows instead of a form whose stored structure is empty or cannot be read (it died with
 	 * count(): null before): a plain sentence for visitors, and for the plugin's admins why and where to fix it.
 	 */

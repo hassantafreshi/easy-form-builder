@@ -963,7 +963,7 @@ function show_message_result_form_set_EFB(state, m) {
       <div class="efb-dlg__centered">
         <div class="efb-dlg__badge"><i class="bi bi-x-octagon" aria-hidden="true"></i></div>
         <div class="efb-dlg__headline">${efb_var.text.error}</div>
-        <div class="efb-dlg__text">${m}</div>
+        <div class="efb-dlg__text" dir="auto">${m}</div>
       </div>
     `;
 
