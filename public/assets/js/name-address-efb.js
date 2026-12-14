@@ -130,7 +130,7 @@
       return { ok: true, value: v };
     }
     if (!d.addrPart || el.tagName === 'SELECT') return { ok: true, value: value };
-    if (row.type === 'cityList') { // a typed city (the list could not load)
+    if (row.type === 'cityList' || row.type === 'stateProvince') { // a typed city or province (the list could not load)
       var c = String(value).trim();
       // Only a typed place keeps the digit rule (a name of the list, "قسم 15 مايو (15 Mayu)", comes from the select).
       // The message says which characters are not allowed (each isolated, FSI … PDI), or that it is too long.
@@ -174,6 +174,10 @@
   function cityFailed(select) {
     // Any address group's city: a cascading one, or the International format's (its list follows the chosen country).
     if (!select || !select.dataset || (select.dataset.cascade !== '1' && select.dataset.addrPart !== 'city') || typeof document === 'undefined') return false;
+    return swapBox(select, 'city', 'address-level2', T('addrCityManual', 'Type the city name'));
+  }
+  /** The text box that takes a list's place (the select hidden and off, the owner's "required" kept). */
+  function swapBox(select, part, ac, ph) {
     var vid = select.dataset.vid, form_id = select.dataset.formid;
     select.classList.remove('is-loading');
     select.removeAttribute('aria-busy');
@@ -185,11 +189,11 @@
     box.dataset.vid = vid;
     box.dataset.formid = form_id;
     box.dataset.grp = select.dataset.grp || '';
-    box.dataset.addrPart = 'city';
-    box.setAttribute('autocomplete', 'address-level2');
+    box.dataset.addrPart = part;
+    box.setAttribute('autocomplete', ac);
     box.setAttribute('dir', 'auto');
     box.setAttribute('aria-label', select.getAttribute('aria-label') || '');
-    box.setAttribute('placeholder', T('addrCityManual', 'Type the city name'));
+    box.setAttribute('placeholder', ph);
     if (select.getAttribute('aria-required')) box.setAttribute('aria-required', select.getAttribute('aria-required'));
     var db = select.getAttribute('aria-describedby'); if (db) box.setAttribute('aria-describedby', db);
     select.dataset.naManual = '1';
@@ -248,30 +252,10 @@
     if (!select || !select.dataset) return false;
     if (select.dataset.cascade === '1') return cityFailed(select);
     if (select.dataset.naFill !== '1' || typeof document === 'undefined') return false;
-    var vid = select.dataset.vid, form_id = select.dataset.formid;
-    select.classList.remove('is-loading');
-    select.removeAttribute('aria-busy');
-    if (document.getElementById(vid + '_')) return true;
-    var box = document.createElement('input');
-    box.type = 'text';
-    box.id = vid + '_';
-    box.className = select.className.replace(/\bform-select\b/, 'form-control input-efb');
-    box.dataset.vid = vid;
-    box.dataset.formid = form_id;
-    box.dataset.grp = select.dataset.grp || '';
-    box.dataset.addrPart = 'state';
-    box.setAttribute('autocomplete', 'address-level1');
-    box.setAttribute('dir', 'auto');
-    box.setAttribute('aria-label', select.getAttribute('aria-label') || '');
-    box.setAttribute('placeholder', select.getAttribute('aria-label') || '');
-    if (select.getAttribute('aria-required')) box.setAttribute('aria-required', select.getAttribute('aria-required'));
-    select.dataset.naManual = '1';
-    select.disabled = true;
-    select.classList.add('d-none');
-    select.setAttribute('aria-hidden', 'true');
-    select.parentNode.insertBefore(box, select.nextSibling);
-    box.addEventListener('change', function () { if (typeof W.handle_change_event_efb_v4 === 'function') W.handle_change_event_efb_v4(box, form_id); });
-    var lab = document.getElementById(vid + '_labG'); if (lab) lab.setAttribute('for', box.id);
+    swapBox(select, 'state', 'address-level1', select.getAttribute('aria-label') || '');
+    // A typed province never fills the group's city list ("Choose the province first"): the city is typed too.
+    var g = select.dataset.grp, city = g && scope(select.dataset.formid).querySelector('select[data-grp="' + String(g).replace(/"/g, '') + '"][data-addr-part="city"]');
+    if (city) cityFailed(city);
     return true;
   }
   /** Before a city list loads: busy, and the list stays closed until the province is chosen. */
