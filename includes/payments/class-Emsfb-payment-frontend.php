@@ -48,6 +48,7 @@ class Frontend {
 			'expired'    => __( 'The payment time ran out. Please try again.', 'easy-form-builder' ),
 			'checking'   => __( 'Checking the payment…', 'easy-form-builder' ),
 			'invalidAmt' => __( 'Please choose a valid amount.', 'easy-form-builder' ),
+			'noAmount'   => __( 'There is nothing to pay yet. Please choose an amount.', 'easy-form-builder' ),
 			'titleOk'    => __( 'Payment successful', 'easy-form-builder' ),
 			'titleFail'  => __( 'Payment not completed', 'easy-form-builder' ),
 			'noScript'   => __( 'This form cannot take payments at the moment. Please contact the site owner.', 'easy-form-builder' ),

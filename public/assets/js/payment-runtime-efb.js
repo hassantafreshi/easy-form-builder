@@ -184,6 +184,8 @@
          state(true);
          rem.focus();
       };
+      // QA r6 G1-2: the server refused the code at Pay (used up, expired meanwhile): the box says why, the code is off.
+      el._cpnRefused = function (m) { el._coupon = null; el._cpnText = ''; state(false); couponMsg(el, m, 'error'); refresh(el); inp.focus(); };
       apply.addEventListener('click', go);
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } });
       rem.addEventListener('click', function () {
@@ -475,6 +477,34 @@
       });
    }
 
+   /** A logic rule sets a price field: its amount may be known only to the server. */
+   function logicPrice(el) {
+      var s = structure(el.getAttribute('data-formid')) || [], r = s[0] && s[0].logic_rules;
+      return Array.isArray(r) && r.some(function (x) { return x && Array.isArray(x.actions) && x.actions.some(function (a) { return a && s.some(function (f) { return f && f.type === 'prcfld' && f.id_ === a.target; }); }); });
+   }
+
+   /** The first amount to choose: a suggested amount of the field, else the first visible priced field's input. */
+   function firstChoice(el) {
+      var vis = function (n) { return n && n.offsetParent !== null; };
+      var own = el.querySelector('[data-pf-preset],[data-pf-other]');
+      if (vis(own)) return own;
+      var body = document.getElementById('body_efb_' + el.getAttribute('data-formid')) || document, s = structure(el.getAttribute('data-formid')) || [];
+      for (var i = 1; i < s.length; i++) {
+         if (!s[i] || ['payRadio', 'paySelect', 'payCheckbox', 'payMultiselect', 'prcfld'].indexOf(s[i].type) === -1) continue;
+         var w = body.querySelector('[id="' + s[i].id_ + '"]'), n = w && w.querySelector('input:not([type=hidden]),select,textarea');
+         if (vis(n)) return n;
+      }
+      return null;
+   }
+
+   /** QA r6 G1-2: a refusal the visitor can fix keeps the form: its step again, the sentence beside Pay. */
+   var FIXABLE = /^(no_amount|invalid_selection|pwyw_out_of_range|below_min|above_max|method_(below_min|above_max|unavailable)|payer_(missing|invalid)|quote_changed|coupon_\w+)$/;
+   function stay(el, fid) {
+      if (typeof efb_go_to_step_direct === 'function') { try { efb_go_to_step_direct(Number(fid), stepOf(el) || stepsOf(fid)); } catch (e) { /* one step */ } }
+      var s = el.querySelector('[data-pf-status]');
+      if (s) s.focus();
+   }
+
    function pay(el) {
       if (el._retryable && el._last) { retry(el); return; }
       var q = refresh(el);
@@ -489,6 +519,13 @@
       }
       // Only what the visitor can fix here stops the click; the amount itself is the server's
       // (a price a logic rule computes may be unknown to this page and is computed there).
+      // QA r6 G1-2: nothing chosen yet: say so beside Pay and focus the first thing to choose; nothing is sent.
+      if (q && !q.ok && q.error === 'no_amount' && !logicPrice(el)) {
+         status(el, T('noAmount'), 'error');
+         var c = firstChoice(el);
+         if (c) c.focus();
+         return;
+      }
       if (q && !q.ok && q.error === 'pwyw_out_of_range') {
          status(el, T('invalidAmt'), 'error');
          var f = el.querySelector('[data-pf-other]') || el.querySelector('[data-pf-preset]');
@@ -579,9 +616,14 @@
       });
       var btn = el.querySelector('[data-pf-pay]');
       if (btn) { btn.setAttribute('aria-busy', 'true'); btn.disabled = true; }
-      var fail = function (m, extra) {
+      var fail = function (m, extra, code) {
          if (btn) { btn.removeAttribute('aria-busy'); btn.disabled = false; }
          status(el, m, 'error');
+         if (FIXABLE.test(code || '')) {
+            stay(el, fid);
+            if (/^coupon_/.test(code) && el._cpnRefused) { status(el, '', ''); el._cpnRefused(m); }
+            return;
+         }
          var res = { success: true, data: Object.assign({ success: false, m: m }, extra || {}) };
          if (typeof response_fill_form_efb === 'function') response_fill_form_efb(res, fid);
       };
@@ -604,7 +646,7 @@
             el.querySelectorAll('[data-pf-total],[data-pf-amount]').forEach(function (n) { n.textContent = fmt(el, d.total_minor, d.currency); });
          }
          var m = d.m || (json && json.data && json.data.m) || (d.code === 'efb_rate_limited' ? T('rateLimited') : T('noScript'));
-         fail(m, d.field_id ? { field_id: d.field_id } : {});
+         fail(m, d.field_id ? { field_id: d.field_id } : {}, d.code);
          // The server's payer check (or the provider refusing a payer value): the message at that field too.
          if (d.field_id && (d.code === 'payer_missing' || d.code === 'payer_invalid')) fieldMessage(el, d.field_id, m);
          return false;
