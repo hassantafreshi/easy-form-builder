@@ -26,3 +26,12 @@
 .efb.btn.efb-l10n-restore { min-height: 2.75rem; padding: .25rem .5rem; color: #202a8d; text-decoration: underline; }
 .efb-l10n-restore:focus-visible { outline: 2px solid #202a8d; outline-offset: 2px; }
 .efb-l10n-done.efb-l10n-bad { color: #b32d2e; }
+/* QA r6 G4-2: no 380px inner box; computers up to 70vh, phones (WordPress' 782px) the page scrolls; search stays in view. */
+#textList-efb.efb { height: auto; max-height: 70vh; }
+.efb-l10n-tools { position: sticky; inset-block-start: 0; z-index: 2; background: #fff; padding-block: .5rem; }
+@media (max-width: 782px) {
+	#textList-efb.efb { max-height: none; overflow: visible; }
+	.efb-l10n-tools { inset-block-start: 46px; }
+	#nav-text.active ~ #save-stng-efb { position: sticky; inset-block-end: .75rem; z-index: 3; box-shadow: 0 2px 8px #0005; }
+}
+@media (max-width: 600px) { .efb-l10n-tools { inset-block-start: 0; } }
