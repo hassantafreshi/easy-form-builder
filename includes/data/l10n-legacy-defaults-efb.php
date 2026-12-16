@@ -14,6 +14,7 @@ return array(
 	'advancedIntegrations' => array('85a8326e', 'ba81a4cd', '512630f7'),
 	'bulkGroupsLater' => array('89c4c235'),
 	'checkedBoxIANotRobot' => array('74e1de91', 'dfefa6ac', '9ab4ae9a'),
+	'customCssDropped' => array('43ba9f59'),
 	'excefb' => array('3fc280f3', 'f608a2da', 'b0b5cfcf'),
 	'foundResultsFor' => array('dbb340f0', 'e5bba6fe', '761f1420'),
 	'gotitdsmss' => array('2858a03b', '835a609e', '02938f97'),
@@ -33,6 +34,7 @@ return array(
 	'sSTDAddon' => array('bab394b0', '21ba48b2', '2a6af553'),
 	'sips' => array('5059b3b4', '1acaa4fd', 'ad92eb6b'),
 	'tDeleted' => array('263460c2', '67fc946a', 'c65e4923'),
+	'tvRx_lookbehind' => array('b1ac4af7'),
 	'unlockAdvancedFeatures' => array('f3e58e64', '71eaca15', '4d25f525'),
 	'yFreeVEnPro' => array('67246a74', '473f6f12', '55c9e8e3'),
 );

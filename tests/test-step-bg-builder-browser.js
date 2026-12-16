@@ -311,7 +311,7 @@ const STEP = (n, name) => ({ id_: String(n), type: 'step', dataId: String(n), cl
     efb_var_patch_efb({ pro: 1 }, { package_type: 3 }); pro_efb = true;
     window.wp = Object.assign(window.wp || {}, { media: (o) => { const h = {}; window.mediaFrame = { o, h, opened: false, on: (e, f) => { h[e] = f; }, open: () => { window.mediaFrame.opened = true; },
       state: () => ({ get: () => ({ first: () => ({ toJSON: () => window.mediaPick }) }) }) }; return window.mediaFrame; } });
-    window.mediaPick = { url: 'https://site.test/u/hill.jpg', sizes: { large: { url: 'https://site.test/u/hill-1024x683.jpg' }, medium_large: { url: 'https://site.test/u/hill-768x512.jpg' } } };
+    window.mediaPick = { url: 'https://site.test/u/hill.jpg', sizes: { large: { url: 'https://site.test/u/hill-1024x683.jpg', width: 1024, height: 683 }, medium_large: { url: 'https://site.test/u/hill-768x512.jpg', width: 768, height: 512 } } }; // wp.media sizes carry width / height (QA r6 G4-1 picks by width)
   });
   await open('1');
   await click('#efbSbgMode_image');

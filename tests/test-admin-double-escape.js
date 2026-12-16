@@ -154,7 +154,7 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
       const v = await page.evaluate(() => {
         window.efbEmailBuilder.init();
         ['social', 'logo', 'image'].forEach((t) => window.efbEmailBuilder.addBlock_efb(t));
-        const b = window.efbEmailBuilder.getState().blocks.slice(-3);
+        const b = window.efbEmailBuilder.getState().blocks.filter((x) => ['social', 'logo', 'image'].includes(x.type)); // QA r6 G4-4: added after the selected block, not at the end
         const box = document.createElement('div'); box.innerHTML = window.efbEmailBuilder.generateHTML();
         const alts = Array.from(box.querySelectorAll('img[alt]')).map((i) => i.getAttribute('alt')).filter((x) => x.includes('l\'x'));
         const altInput = document.querySelector('.efb-prop-input[data-prop="alt"]');
@@ -168,7 +168,7 @@ async function screen(browser, name, scripts, body, act, sel, minSeen) {
       // A template saved before (alt kept as esc_html__() gave it) still reads right: the canvas never escapes twice.
       const old = await page.evaluate(() => {
         const st = window.efbEmailBuilder.getState();
-        st.blocks[st.blocks.length - 1].data.alt = 'Old l&#039;x&amp;y';
+        st.blocks.filter((x) => x.type === 'image').pop().data.alt = 'Old l&#039;x&amp;y';
         window.efbEmailBuilder.updateBlockData_efb && window.efbEmailBuilder.syncToTextarea_efb();
         const html = window.efbEmailBuilder.generateHTML ? window.efbEmailBuilder.generateHTML() : '';
         return html.indexOf('alt="Old l&#039;x&amp;y"') !== -1 && html.indexOf('&amp;#039;') === -1;
