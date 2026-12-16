@@ -669,10 +669,12 @@
 
   function label(k, d, n) { return String(T(k, d)).replace('%s', num(n)); }
 
+  /* QA r6 G4-5: Intl's plural category of n in the page language: "one" takes the singular phrase. */
+  function efbOneEfb(n) { try { return new Intl.PluralRules((typeof document !== 'undefined' && document.documentElement.lang) || 'en').select(Number(n)) === 'one'; } catch (e) { return Number(n) === 1; } }
   function refsText(refs) {
     if (!refs.length) return '';
     var n = refs.reduce(function (a, r) { return a + r.count; }, 0);
-    return String(T('delRefsWarn', 'Careful: %s rules or calculations use these fields. They stop working until you change them.')).replace('%s', num(n));
+    return String(efbOneEfb(n) ? T('delRefsWarn1', 'Careful: %s rule or calculation uses these fields. It stops working until you change it.') : T('delRefsWarn', 'Careful: %s rules or calculations use these fields. They stop working until you change them.')).replace('%s', num(n));
   }
 
   /** The warning of a delete question as markup (a number in a fixed sentence; nothing typed by a person). */
@@ -893,7 +895,7 @@
     select: function (list) { sel = (list || []).map(function (i) { return /-id$/.test(i) ? i : i + '-id'; }); paintSel(); return sel.slice(); },
     selection: function () { return ids(); }, clear: clearSel, act: act, askDelete: askDelete, toggleCompact: toggleCompact,
     compactOn: compactOn, setSelectMode: function (v) { selectMode = !!v; document.body.classList.toggle('efb-ms-mode', selectMode); var b = document.getElementById('efbSelectModeBtn'); if (b) b.setAttribute('aria-pressed', selectMode ? 'true' : 'false'); },
-    openNote: openNote, onBuilt: onBuilt, steps: steps, refsWarning: refsWarning,
+    openNote: openNote, onBuilt: onBuilt, steps: steps, refsWarning: refsWarning, refsText: refsText,
     /** One undo step for a change of the whole form: fn(list) returns {list, ids}; the canvas is drawn again. */
     commit: apply, nid: nid, say: say,
   });

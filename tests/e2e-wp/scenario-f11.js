@@ -253,7 +253,7 @@ module.exports = function (S) {
     await admin.fill('#customCssEl', '.efb label{color:rgb(200, 10, 10) !important}\nbody{outline:3px solid rgb(0, 128, 0)}\n.x{background:url(javascript:alert(1))}');
     await sleep(800);
     const prev = await admin.evaluate(() => ({ css: (document.getElementById('efb-custom-css-preview') || {}).textContent || '', note: document.getElementById('customCssDroppedEl').textContent }));
-    R.check('f11g: live preview scoped to the canvas; the javascript: rule removed and counted', prev.css.indexOf('#dropZoneEFB .efb label') !== -1 && prev.css.indexOf('javascript') === -1 && /1 rules were removed/.test(prev.note), prev);
+    R.check('f11g: live preview scoped to the canvas; the javascript: rule removed and counted', prev.css.indexOf('#dropZoneEFB .efb label') !== -1 && prev.css.indexOf('javascript') === -1 && /1 rule was removed/.test(prev.note), prev);
     const saved = admin.waitForResponse((x) => /admin-ajax\.php/.test(x.url()) && /add_form_Emsfb|update_form_Emsfb/.test(x.request().postData() || ''), { timeout: 20000 }).catch(() => null);
     await admin.evaluate(() => saveFormEfb(1)); // the settings panel can cover the link while it slides
     const sres = await saved;

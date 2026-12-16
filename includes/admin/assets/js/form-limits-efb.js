@@ -464,6 +464,8 @@
     }
     if (typeof efbApiNoteUserEditEfb === 'function') { try { efbApiNoteUserEditEfb(); } catch (e) {} }
   }
+  /* QA r6 G4-5: Intl's plural category of n in the page language: "one" takes the singular phrase. */
+  function efbOneEfb(n) { try { return new Intl.PluralRules((typeof document !== 'undefined' && document.documentElement.lang) || 'en').select(Number(n)) === 'one'; } catch (e) { return Number(n) === 1; } }
   let cssTimer = null;
   function efb_limits_css_input_efb(el) {
     if (!el || el.disabled) return;
@@ -474,7 +476,7 @@
       efb_scope_css_preview_efb(css);
       const n = efb_css_dropped_efb(css);
       const note = document.getElementById('customCssDroppedEl');
-      if (note) { note.textContent = n > 0 ? T('customCssDropped', '%s rules were removed because they could load content from outside the page.').replace('%s', String(n)) : ''; note.classList.toggle('d-none', n === 0); }
+      if (note) { note.textContent = n > 0 ? (efbOneEfb(n) ? T('customCssDropped1', '%s rule was removed because it could load content from outside the page.') : T('customCssDropped', '%s rules were removed because they could load content from outside the page.')).replace('%s', String(n)) : ''; note.classList.toggle('d-none', n === 0); }
     }, 300);
   }
   function efb_limits_gem_efb(btn) {

@@ -3229,8 +3229,10 @@ class efbFunction {
 			"customCssHelp" => $state && isset($ac->text->customCssHelp) ? $ac->text->customCssHelp : esc_html__('Applies to this form only. :root, html and body mean the form itself.','easy-form-builder'),
 			/* translators: F11: builder note */
 			"customCssNoPerm" => $state && isset($ac->text->customCssNoPerm) ? $ac->text->customCssNoPerm : esc_html__('Only users who may post unfiltered HTML can change this CSS.','easy-form-builder'),
-			/* translators: F11: builder note. %s: number */
-			"customCssDropped" => $state && isset($ac->text->customCssDropped) ? $ac->text->customCssDropped : esc_html__('%s rules were removed because they could load content from outside the page.','easy-form-builder'),
+			/* translators: F11: builder note, one rule removed. %s: the number */
+			"customCssDropped1" => $state && isset($ac->text->customCssDropped1) ? $ac->text->customCssDropped1 : esc_html(_n('%s rule was removed because it could load content from outside the page.', '%s rules were removed because they could load content from outside the page.', 1, 'easy-form-builder')),
+			/* translators: F11: builder note, several rules removed. %s: the number */
+			"customCssDropped" => $state && isset($ac->text->customCssDropped) ? $ac->text->customCssDropped : esc_html(_n('%s rule was removed because it could load content from outside the page.', '%s rules were removed because they could load content from outside the page.', 2, 'easy-form-builder')),
 			/* translators: F11: builder switch */
 			"draftOn" => $state && isset($ac->text->draftOn) ? $ac->text->draftOn : esc_html__('Save and continue later','easy-form-builder'),
 			/* translators: F11: builder label */
@@ -5187,7 +5189,7 @@ class efbFunction {
 			/* translators: F03 builder, why an owner's regular expression cannot be used (shown after "This pattern cannot be used:") */
 			"tvRx_syntax" => $state && isset($ac->text->tvRx_syntax) ? $ac->text->tvRx_syntax : esc_html__('it is not a complete pattern','easy-form-builder'),
 			/* translators: F03 builder, why an owner's regular expression cannot be used (shown after "This pattern cannot be used:") */
-			"tvRx_lookbehind" => $state && isset($ac->text->tvRx_lookbehind) ? $ac->text->tvRx_lookbehind : esc_html__('look-behind (?<= and (?<! is not supported','easy-form-builder'),
+			"tvRx_lookbehind" => $state && isset($ac->text->tvRx_lookbehind) ? $ac->text->tvRx_lookbehind : esc_html__('look-behind is not supported: (?<= and (?<!','easy-form-builder'),
 			/* translators: F03 builder, why an owner's regular expression cannot be used (shown after "This pattern cannot be used:") */
 			"tvRx_named_group" => $state && isset($ac->text->tvRx_named_group) ? $ac->text->tvRx_named_group : esc_html__('named groups are not supported','easy-form-builder'),
 			/* translators: F03 builder, why an owner's regular expression cannot be used (shown after "This pattern cannot be used:") */
@@ -7043,8 +7045,10 @@ class efbFunction {
 			"hBulkOpt" => $state && isset($ac->text->hBulkOpt) ? $ac->text->hBulkOpt : esc_html__('Make %s fields optional','easy-form-builder'),
 			/* translators: F15 phase 2: undo history entry; %2$s is a percentage */
 			"hBulkWidth" => $state && isset($ac->text->hBulkWidth) ? $ac->text->hBulkWidth : esc_html__('Set the width of %1$s fields to %2$s','easy-form-builder'),
-			/* translators: F15 phase 2: delete question; %s is a number of Conditional Logic rules or calculations */
-			"delRefsWarn" => $state && isset($ac->text->delRefsWarn) ? $ac->text->delRefsWarn : esc_html__('Careful: %s rules or calculations use these fields. They stop working until you change them.','easy-form-builder'),
+			/* translators: F15 phase 2: delete question, one Conditional Logic rule or calculation; %s is the number */
+			"delRefsWarn1" => $state && isset($ac->text->delRefsWarn1) ? $ac->text->delRefsWarn1 : esc_html(_n('Careful: %s rule or calculation uses these fields. It stops working until you change it.', 'Careful: %s rules or calculations use these fields. They stop working until you change them.', 1, 'easy-form-builder')),
+			/* translators: F15 phase 2: delete question, several Conditional Logic rules or calculations; %s is the number */
+			"delRefsWarn" => $state && isset($ac->text->delRefsWarn) ? $ac->text->delRefsWarn : esc_html(_n('Careful: %s rule or calculation uses these fields. It stops working until you change it.', 'Careful: %s rules or calculations use these fields. They stop working until you change them.', 2, 'easy-form-builder')),
 			/* translators: F15 phase 2: button that keeps the selected fields for other forms (My Fields add-on) */
 			"favSave" => $state && isset($ac->text->favSave) ? $ac->text->favSave : esc_html__('Save to My fields','easy-form-builder'),
 			/* translators: F15 phase 2: tab of the field list with the saved favourite fields */

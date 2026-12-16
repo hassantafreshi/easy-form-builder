@@ -212,7 +212,7 @@
 
   /** English reason of a lint code (the phrase tvRx_<code> when the site has it; HTML-escaped). */
   const RX_EN = {
-    too_long: 'longer than 256 bytes', syntax: 'it is not a complete pattern', lookbehind: 'look-behind (?<= and (?<! is not supported',
+    too_long: 'longer than 256 bytes', syntax: 'it is not a complete pattern', lookbehind: 'look-behind is not supported: (?<= and (?<!',
     named_group: 'named groups are not supported', backref: 'back-references such as \\1 are not supported', inline_flag: 'inline flags such as (?i) are not supported; use the switch instead',
     atomic: 'atomic groups (?> are not supported', possessive: 'possessive repeats such as *+ are not supported', escape: 'this escape is not supported',
     posix_class: 'POSIX classes such as [[:alpha:]] are not supported', script_property: 'only \\p{L}, \\p{Lu}, \\p{Ll}, \\p{N}, \\p{Nd}, \\p{P}, \\p{S} and \\p{Z} are supported',
