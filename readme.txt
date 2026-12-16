@@ -386,6 +386,7 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 
 = Unreleased =
 
+* Security: The limit on confirmation code lookups could be avoided by sending a new Client-IP header, or an unreadable X-Forwarded-For with a new X-Real-IP, with each request when the site sits behind its own proxy. Client-IP is no longer read, X-Forwarded-For is read from the right as the proxy appends it, and the lookup limit and the per-minute request limits count IPv6 visitors per /64. If your proxy passes the visitor's X-Forwarded-For on without appending to it, set it to append or overwrite the header (nginx: $proxy_add_x_forwarded_for). A proxy outside your own network can be declared with the EFB_TRUSTED_PROXIES constant or in Human Shield's "Trusted proxy IPs".
 * Fixed: Pressing Next or Send while a verification code is being checked now says "Please wait, we are checking your code…" at the field instead of doing nothing.
 * Fixed: A value already used (a unique field) on a multi-step form now takes the visitor back to that field with the message under it, keeping everything they typed, instead of an error page.
 * Fixed: Saving Settings while the licence server cannot be reached now saves your other settings, keeps your activation code and plan, and tells you the licence could not be checked.

@@ -79,7 +79,7 @@ if ( get_option( 'efb_e2e_f12_http_log' ) ) {
 
 /* (7) efb_e2e_f12_shield = bot | human: a stand-in for Shield Security's public function (silentCAPTCHA). */
 if ( get_option( 'efb_e2e_f12_shield' ) && ! function_exists( 'shield_test_ip_is_bot' ) ) {
-	function shield_test_ip_is_bot( $ip ) {
+	function shield_test_ip_is_bot( $ip = null ) {
 		return get_option( 'efb_e2e_f12_shield' ) === 'bot';
 	}
 }

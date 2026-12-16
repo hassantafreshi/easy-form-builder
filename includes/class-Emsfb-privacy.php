@@ -425,9 +425,33 @@ class Privacy {
 	/** Loopback and private networks: a reverse proxy on the same host or LAN. */
 	const LOCAL = array('127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10', '::1/128', 'fc00::/7', 'fe80::/10');
 
-	/** Proxies whose forwarding headers are believed. Filter efb_trusted_proxies (IPs or CIDRs; [] trusts none). */
+	/**
+	 * Proxies whose forwarding headers are believed: the defaults above, the
+	 * EFB_TRUSTED_PROXIES constant (array or comma separated), Human Shield's
+	 * "Trusted proxy IPs" when the add-on is loaded and its "Trust proxy IP
+	 * headers" is on, then the
+	 * filter efb_trusted_proxies (IPs or CIDRs; [] trusts none).
+	 */
 	public static function trusted_proxies() {
 		$list = array_merge(self::LOCAL, self::CLOUDFLARE);
+		$extra = defined('EFB_TRUSTED_PROXIES') ? EFB_TRUSTED_PROXIES : array();
+		$extra = is_array($extra) ? $extra : preg_split('/[\s,;]+/', (string) $extra);
+		// Only while the add-on is loaded: without it the option is not read,
+		// so a site without Human Shield makes no extra query.
+		$hs = defined('EFB_HUMAN_SHIELD_LOADED') && function_exists('get_option') ? get_option('emsfb_human_shield_settings', array()) : array();
+		if (is_array($hs) && !empty($hs['trusted_proxy_headers']) && isset($hs['trusted_proxy_ips']) && is_string($hs['trusted_proxy_ips'])) {
+			$extra = array_merge($extra, preg_split('/[\r\n,;]+/', $hs['trusted_proxy_ips']));
+		}
+		foreach ($extra as $e) {
+			$e = is_string($e) ? trim($e) : '';
+			// Human Shield's "203.0.113.*" prefix form as a CIDR (IPv4 only).
+			// A bare "*" is dropped: it would trust every address.
+			if (preg_match('/^((?:\d{1,3}\.){1,3})\*$/', $e, $m)) {
+				$oct = explode('.', rtrim($m[1], '.'));
+				$e = implode('.', array_pad($oct, 4, '0')) . '/' . (8 * count($oct));
+			}
+			if ($e !== '') $list[] = $e;
+		}
 		if (function_exists('apply_filters')) {
 			$list = apply_filters('efb_trusted_proxies', $list);
 		}
@@ -444,6 +468,8 @@ class Privacy {
 		list($net, $bits) = explode('/', $range, 2);
 		$net_bin = @inet_pton($net);
 		if ($net_bin === false || strlen($net_bin) !== strlen($ip_bin)) return false;
+		// "1.2.3.4/", "/abc", "/-8" or "/40" is a typo, never "every address".
+		if (!preg_match('/^\d{1,3}$/', $bits) || (int) $bits > 8 * strlen($net_bin)) return false;
 		$bits = (int) $bits;
 		$bytes = intdiv($bits, 8);
 		if ($bytes > 0 && substr($ip_bin, 0, $bytes) !== substr($net_bin, 0, $bytes)) return false;
@@ -472,12 +498,29 @@ class Privacy {
 		return filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : '';
 	}
 
+	/** A rate-limit address: IPv6 by its /64 network (one subscriber), IPv4 as it is. Never stored. */
+	public static function limit_addr($ip) {
+		$ip = (string) $ip;
+		if (strpos($ip, ':') === false || !function_exists('inet_pton')) return $ip;
+		$bin = @inet_pton($ip);
+		if ($bin === false || strlen($bin) !== 16) return $ip;
+		if (substr($bin, 0, 12) === str_repeat("\0", 10) . "\xff\xff") return inet_ntop(substr($bin, 12));
+		// Only global unicast (2000::/3) is grouped per /64. Teredo (2001::/32) and
+		// prefixes that carry IPv4 hosts (NAT64 64:ff9b::/96, ...) keep the full address.
+		if ((ord($bin[0]) & 0xe0) !== 0x20 || substr($bin, 0, 4) === "\x20\x01\x00\x00") return inet_ntop($bin);
+		return 'v6:' . bin2hex(substr($bin, 0, 8));
+	}
+
 	/**
 	 * The visitor's address. REMOTE_ADDR, unless the request came through a
 	 * trusted proxy: then CF-Connecting-IP (Cloudflare), the right-most address
-	 * of X-Forwarded-For that is not itself a trusted proxy, X-Real-IP or
-	 * Client-IP. Headers sent straight by a visitor are ignored, so nobody can
-	 * choose the address that is stored or used as a rate-limit key.
+	 * of X-Forwarded-For that is not itself a trusted proxy (the last 10 hops
+	 * of its last 1024 bytes), or X-Real-IP when X-Forwarded-For has no readable
+	 * right-most hop. Client-IP is never read: no proxy sets it, so it is always
+	 * the visitor's own words. A proxy that passes the visitor's X-Forwarded-For
+	 * on without appending must overwrite it (nginx: $proxy_add_x_forwarded_for). Headers sent
+	 * straight by a visitor are ignored, so nobody can choose the address that
+	 * is stored or used as a rate-limit key.
 	 * '1.1.1.1' when there is no address at all (WP-CLI, cron), as before.
 	 *
 	 * @param array|null $server $_SERVER (tests pass their own).
@@ -495,22 +538,30 @@ class Privacy {
 			$proxies = self::trusted_proxies();
 			$cf = self::clean_ip($get('HTTP_CF_CONNECTING_IP'));
 			if ($cf !== '' && self::is_trusted_proxy($remote, self::CLOUDFLARE)) return $cf;
-			$xff = $get('HTTP_X_FORWARDED_FOR');
-			if ($xff !== '') {
-				$hops = array_reverse(array_map('trim', explode(',', $xff)));
-				$last = '';
-				foreach ($hops as $hop) {
-					$hop = self::clean_ip($hop);
-					if ($hop === '') break;
-					$last = $hop;
-					if (!self::is_trusted_proxy($hop, $proxies)) return $hop;
-				}
-				if ($last !== '') return $last;
+			// Forwarding headers are read as they are (clean_ip() accepts only an address):
+			// sanitize_text_field() turns a header with one invalid UTF-8 byte into '', which
+			// hid the hop the proxy appended and let the visitor's X-Real-IP through.
+			$raw = function ($k) use ($server) {
+				return isset($server[$k]) && is_scalar($server[$k]) ? (string) $server[$k] : '';
+			};
+			$xff = $raw('HTTP_X_FORWARDED_FOR');
+			if (strlen($xff) > 1024) {
+				// Bounded work from the right, where the proxies append: the last whole hops.
+				$xff = substr($xff, -1024);
+				$cut = strpos($xff, ',');
+				$xff = $cut === false ? '' : (string) substr($xff, $cut + 1);
 			}
-			foreach (array('HTTP_X_REAL_IP', 'HTTP_CLIENT_IP') as $h) {
-				$v = self::clean_ip($get($h));
-				if ($v !== '') return $v;
+			$last = '';
+			foreach (array_slice(array_reverse(explode(',', $xff)), 0, 10) as $hop) {
+				$hop = self::clean_ip($hop);
+				if ($hop === '') break;
+				$last = $hop;
+				if (!self::is_trusted_proxy($hop, $proxies)) return $hop;
 			}
+			if ($last !== '') return $last;
+			// No readable right-most hop: the proxy did not append one; nginx's X-Real-IP.
+			$real = self::clean_ip($raw('HTTP_X_REAL_IP'));
+			if ($real !== '') return $real;
 		}
 		return $remote !== '' ? $remote : '1.1.1.1';
 	}

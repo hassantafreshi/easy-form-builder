@@ -39,11 +39,11 @@ class Emsfb_Shield_SilentCaptcha_Integration {
 			return false;
 		}
 
+		// Shield is asked about the current visitor as Shield itself identifies it: its silentCAPTCHA
+		// signals are recorded under the address it detects (its own "visitor IP source"). Passing our
+		// address scored a proxy known only to Shield instead of the visitor, and let a forged
+		// X-Forwarded-For pick a clean address. Ours is only the fallback for a Shield that needs one.
 		$ip = isset($context['ip']) ? sanitize_text_field((string) $context['ip']) : '';
-		if ($ip === '') {
-			return false;
-		}
-
 		return $this->get_shield_bot_verdict_efb($ip) === true;
 	}
 
@@ -59,11 +59,17 @@ class Emsfb_Shield_SilentCaptcha_Integration {
 	private function get_shield_bot_verdict_efb(string $ip): ?bool {
 		try {
 			if (is_callable('\FernleafSystems\Wordpress\Plugin\Shield\Functions\test_ip_is_bot')) {
-				$result = \FernleafSystems\Wordpress\Plugin\Shield\Functions\test_ip_is_bot($ip);
+				$fn = '\FernleafSystems\Wordpress\Plugin\Shield\Functions\test_ip_is_bot';
 			} elseif (is_callable('shield_test_ip_is_bot')) {
-				$result = shield_test_ip_is_bot($ip);
+				$fn = 'shield_test_ip_is_bot';
 			} else {
 				return null;
+			}
+			try {
+				$result = $fn();
+			} catch (\ArgumentCountError $e) {
+				if ($ip === '') return null;
+				$result = $fn($ip);
 			}
 		} catch (\Throwable $e) {
 			return null;

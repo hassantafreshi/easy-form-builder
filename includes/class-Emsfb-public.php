@@ -487,7 +487,7 @@ public function check_nonce_permission_efb($request) {
 			return true;
 		}
 
-		$key   = $prefix . md5( $ip . '|' . gmdate( 'YmdHi' ) );
+		$key   = $prefix . md5( \Emsfb\Privacy::limit_addr( $ip ) . '|' . gmdate( 'YmdHi' ) );
 		$count = (int) get_transient( $key );
 		if ( $count >= $limit ) {
 			return false;
@@ -4515,7 +4515,7 @@ public function check_nonce_permission_efb($request) {
 		if ( empty( $ip ) ) {
 			return true; // never lock out when the IP cannot be determined
 		}
-		$hash = md5( $ip );
+		$hash = md5( \Emsfb\Privacy::limit_addr( $ip ) ); // IPv6 per /64: rotating inside one network is one visitor
 
 		// 1) Hard block if this IP recently produced too many not-found lookups.
 		//    This is the primary enumeration defense; legitimate users use a real
@@ -4553,7 +4553,7 @@ public function check_nonce_permission_efb($request) {
 		if ( empty( $ip ) ) {
 			return;
 		}
-		$hash        = md5( $ip );
+		$hash        = md5( \Emsfb\Privacy::limit_addr( $ip ) );
 		$fail_window = (int) apply_filters( 'efb_track_fail_window', 15 * MINUTE_IN_SECONDS );
 		$fails       = (int) get_transient( 'efb_trk_f_' . $hash );
 		set_transient( 'efb_trk_f_' . $hash, $fails + 1, $fail_window );

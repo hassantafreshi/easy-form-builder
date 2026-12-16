@@ -1,0 +1,162 @@
+<?php
+/**
+ * 4.3.1 security report (confirmation-code lookup limit avoided with a new X-Forwarded-For /
+ * Client-IP on every request): the hardening of Privacy::client_ip() on top of F13's rules,
+ * the declared proxies, the /64 rate-limit address, the admin panel and the Shield Security
+ * silentCAPTCHA question.
+ *
+ *  1. Client-IP is never read, even from a trusted proxy (no proxy sets it).
+ *  2. X-Forwarded-For: at most 10 hops from the right, a header over 1024 bytes is ignored,
+ *     an unreadable hop means the proxy, never another header.
+ *  3. X-Real-IP is still read from a trusted proxy when there is no X-Forwarded-For (nginx).
+ *  4. EFB_TRUSTED_PROXIES and Human Shield's "Trusted proxy IPs" (only with its switch on,
+ *     "203.0.113.*" prefixes, never a bare "*") add to the list; the filter has the last word.
+ *  5. limit_addr(): IPv6 by /64, mapped IPv4 as IPv4, IPv4 unchanged.
+ *  6. Source: the lookup throttle and the per-minute limiter key on limit_addr(); the admin
+ *     panel uses the resolver; no file under includes/ reads Client-IP.
+ *  7. Shield Security: asked about its own visitor (no address); ours only for a Shield
+ *     that requires one; errors never block.
+ *
+ * Run: php tests/test-client-ip-forwarding-hardening.php
+ */
+
+namespace FernleafSystems\Wordpress\Plugin\Shield\Functions {
+	function test_ip_is_bot($IP = null) {
+		$GLOBALS['shield_calls'][] = func_num_args() ? $IP : '(none)';
+		if (!empty($GLOBALS['shield_throw'])) throw new \Exception('not ready');
+		$ip = ($IP === null || $IP === '') ? $GLOBALS['shield_visitor'] : $IP;
+		return !in_array($ip, $GLOBALS['shield_humans'], true);
+	}
+}
+
+namespace {
+define('ABSPATH', __DIR__ . '/');
+
+$passed = 0;
+$failed = 0;
+function t($name, $actual, $expected) {
+	global $passed, $failed;
+	if ($actual === $expected) { echo "[PASS] {$name}\n"; $passed++; return; }
+	echo "[FAIL] {$name}: expected " . var_export($expected, true) . ', got ' . var_export($actual, true) . "\n";
+	$failed++;
+}
+
+$GLOBALS['opts'] = array();
+$GLOBALS['test_filters'] = array();
+function get_option($k, $d = false) { return array_key_exists($k, $GLOBALS['opts']) ? $GLOBALS['opts'][$k] : $d; }
+function apply_filters($h, $v) { if (isset($GLOBALS['test_filters'][$h])) return call_user_func($GLOBALS['test_filters'][$h], $v); return $v; }
+function add_filter($h, $cb) { $GLOBALS['wp_filters'][$h] = $cb; }
+function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
+// As WordPress: one invalid UTF-8 byte blanks the whole value (wp_check_invalid_utf8).
+function sanitize_text_field($v) { $v = is_scalar($v) ? (string) $v : ''; return preg_match('//u', $v) ? trim(strip_tags($v)) : ''; }
+
+require __DIR__ . '/../includes/class-Emsfb-privacy.php';
+use Emsfb\Privacy;
+
+$ip = function (array $s) { return Privacy::client_ip($s); };
+
+// ------------------------------------------------------------------ 1. Client-IP
+t('direct visitor: Client-IP ignored', $ip(array('REMOTE_ADDR' => '203.0.113.50', 'HTTP_CLIENT_IP' => '6.6.6.6')), '203.0.113.50');
+t('trusted proxy: Client-IP alone is not read', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_CLIENT_IP' => '6.6.6.6')), '127.0.0.1');
+t('trusted proxy: Client-IP never beats X-Real-IP', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_CLIENT_IP' => '6.6.6.6', 'HTTP_X_REAL_IP' => '198.51.100.11')), '198.51.100.11');
+
+// ------------------------------------------------------------------ 2. X-Forwarded-For walk
+t('right-most untrusted hop wins', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6, 198.51.100.9')), '198.51.100.9');
+t('unreadable right-most hop: never Client-IP', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9, junk', 'HTTP_CLIENT_IP' => '6.6.6.7')), '127.0.0.1');
+t('no readable right-most hop (proxy did not append): X-Real-IP', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => 'unknown', 'HTTP_X_REAL_IP' => '198.51.100.12')), '198.51.100.12');
+t('invalid UTF-8 cannot hide the appended hop', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "\xff, 203.0.113.9", 'HTTP_X_REAL_IP' => '6.6.6.9')), '203.0.113.9');
+for ($n = 1; $n <= 3; $n++) $seen[] = $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => "\xff\xfe, 203.0.113.9", 'HTTP_X_REAL_IP' => "6.6.6.$n"));
+t('invalid UTF-8 + rotating X-Real-IP: one address', array_unique($seen), array('203.0.113.9'));
+t('unreadable hop behind a trusted hop: that hop', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => 'junk, 10.0.0.9')), '10.0.0.9');
+$long = implode(', ', array_fill(0, 120, '198.51.100.1')) . ', 203.0.113.9';
+t('header over 1024 bytes: the appended hop still read', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => $long)), '203.0.113.9');
+t('padding without commas cannot hide the appended hop', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => str_repeat('a', 3000) . ', 203.0.113.9')), '203.0.113.9');
+t('one oversized token: nothing readable, the proxy', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => str_repeat('a', 3000))), '127.0.0.1');
+$deep = '203.0.113.9, ' . implode(', ', array_fill(0, 12, '10.0.0.1'));
+t('more than 10 trusted hops: stops at the 10th', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => $deep)), '10.0.0.1');
+t('public peer: XFF never read', $ip(array('REMOTE_ADDR' => '203.0.113.50', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6')), '203.0.113.50');
+t('Cloudflare edge: CF-Connecting-IP still used', $ip(array('REMOTE_ADDR' => '172.70.1.1', 'HTTP_CF_CONNECTING_IP' => '198.51.100.10')), '198.51.100.10');
+
+// ------------------------------------------------------------------ 3. X-Real-IP
+t('trusted proxy, no XFF: X-Real-IP', $ip(array('REMOTE_ADDR' => '192.168.1.1', 'HTTP_X_REAL_IP' => '198.51.100.11')), '198.51.100.11');
+t('trusted proxy with XFF: X-Real-IP not consulted', $ip(array('REMOTE_ADDR' => '192.168.1.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9', 'HTTP_X_REAL_IP' => '6.6.6.6')), '198.51.100.9');
+
+// ------------------------------------------------------------------ 4. declared proxies
+$lb = array('REMOTE_ADDR' => '198.51.100.200', 'HTTP_X_FORWARDED_FOR' => '203.0.113.5');
+t('undeclared public proxy: its own address', $ip($lb), '198.51.100.200');
+$GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => '198.51.100.200');
+t('Human Shield not loaded: its list is not read', $ip($lb), '198.51.100.200');
+define('EFB_HUMAN_SHIELD_LOADED', true);
+$GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 0, 'trusted_proxy_ips' => '198.51.100.200');
+t('Human Shield list with its switch off: not used', $ip($lb), '198.51.100.200');
+$GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => "192.0.2.1\n198.51.100.200;192.0.2.9");
+t('Human Shield list with its switch on: used', $ip($lb), '203.0.113.5');
+$GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => '198.51.100.*');
+t('Human Shield "198.51.100.*" prefix', $ip($lb), '203.0.113.5');
+t('prefix becomes a CIDR', in_array('198.51.100.0/24', Privacy::trusted_proxies(), true), true);
+$GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => '*');
+foreach (array('203.0.113.5/', '203.0.113.0/abc', '203.0.113.0/-8', '203.0.113.0/0x18', '203.0.113.0/40') as $typo) {
+	$GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => "10.0.0.0/8\n{$typo}");
+	t("malformed range '{$typo}' trusts nobody", $ip(array('REMOTE_ADDR' => '198.51.100.77', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6')), '198.51.100.77');
+}
+t('IPv4 /0 is still a range', Privacy::ip_in_range('8.8.8.8', '0.0.0.0/0'), true);
+$GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => '*');
+t('a bare "*" trusts nobody', $ip(array('REMOTE_ADDR' => '203.0.113.50', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6')), '203.0.113.50');
+$GLOBALS['opts']['emsfb_human_shield_settings'] = 'corrupted';
+t('corrupted Human Shield option: ignored', $ip($lb), '198.51.100.200');
+unset($GLOBALS['opts']['emsfb_human_shield_settings']);
+$GLOBALS['test_filters']['efb_trusted_proxies'] = function ($l) { return array_values(array_diff($l, array('198.51.100.0/24'))); };
+$GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => '198.51.100.0/24');
+t('the filter has the last word over the declared list', $ip($lb), '198.51.100.200');
+unset($GLOBALS['test_filters']['efb_trusted_proxies'], $GLOBALS['opts']['emsfb_human_shield_settings']);
+define('EFB_TRUSTED_PROXIES', '192.0.2.0/24, 198.51.100.200');
+t('EFB_TRUSTED_PROXIES (comma separated)', $ip($lb), '203.0.113.5');
+t('defaults still trusted with the constant', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
+
+// ------------------------------------------------------------------ 5. limit_addr
+t('IPv4 unchanged', Privacy::limit_addr('203.0.113.50'), '203.0.113.50');
+t('IPv6 in one /64 share a key', Privacy::limit_addr('2001:db8:1:2::1') === Privacy::limit_addr('2001:db8:1:2:ffff:ffff:ffff:ffff'), true);
+t('IPv6 in another /64 differ', Privacy::limit_addr('2001:db8:1:2::1') === Privacy::limit_addr('2001:db8:1:3::1'), false);
+t('two spellings of one IPv6 share a key', Privacy::limit_addr('2001:DB8:1:2:0:0:0:1'), Privacy::limit_addr('2001:db8:1:2::1'));
+t('mapped IPv4 keyed as IPv4', Privacy::limit_addr('::ffff:203.0.113.50'), '203.0.113.50');
+t('not an address: unchanged', Privacy::limit_addr('1.1.1.1'), '1.1.1.1');
+t('NAT64 hosts keep their own key', Privacy::limit_addr('64:ff9b::c633:6401') === Privacy::limit_addr('64:ff9b::cb00:7109'), false);
+t('Teredo hosts keep their own key', Privacy::limit_addr('2001:0:4136:e378:8000:63bf:3fff:fdd2') === Privacy::limit_addr('2001:0:4136:e378:8000:63bf:3fff:fdd3'), false);
+t('non-global IPv6 kept whole, one spelling', Privacy::limit_addr('FE80:0:0:0:0:0:0:1'), 'fe80::1');
+
+// ------------------------------------------------------------------ 6. source checks
+$root = __DIR__ . '/../';
+$pub = file_get_contents($root . 'includes/class-Emsfb-public.php');
+t('lookup throttle keys on limit_addr()', substr_count($pub, 'md5( \\Emsfb\\Privacy::limit_addr( $ip ) )'), 2);
+t('per-minute limiter keys on limit_addr()', strpos($pub, "md5( \\Emsfb\\Privacy::limit_addr( \$ip ) . '|' . gmdate( 'YmdHi' ) )") !== false, true);
+$panel = file_get_contents($root . 'includes/admin/class-Emsfb-panel.php');
+t('admin panel uses the resolver', strpos($panel, '$ip = \\Emsfb\\Privacy::client_ip();') !== false, true);
+$readers = array();
+$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . 'includes', FilesystemIterator::SKIP_DOTS));
+foreach ($it as $f) {
+	if (substr($f->getFilename(), -4) !== '.php') continue;
+	if (preg_match('/HTTP_CLIENT_IP/', (string) file_get_contents($f->getPathname()))) $readers[] = str_replace($root, '', $f->getPathname());
+}
+t('no file under includes/ reads Client-IP', $readers, array());
+
+// ------------------------------------------------------------------ 7. Shield Security
+require $root . 'includes/integrations/class-Emsfb-shield-silentcaptcha.php';
+new Emsfb_Shield_SilentCaptcha_Integration();
+$decide = function ($ctx) { $GLOBALS['shield_calls'] = array(); return call_user_func($GLOBALS['wp_filters']['efb_submit_bot_decision'], false, $ctx); };
+$on = array('setting' => array('shield_silent_captcha' => 1), 'form' => array());
+$GLOBALS['shield_visitor'] = '34.120.10.20';
+$GLOBALS['shield_humans'] = array('34.120.10.20');
+t('Shield: visitor behind a proxy only Shield knows is let through', $decide($on + array('ip' => '10.0.0.5')), false);
+t('Shield: asked about its own visitor, no address given', $GLOBALS['shield_calls'], array('(none)'));
+$GLOBALS['shield_visitor'] = '45.67.89.10';
+t('Shield: a bot is blocked', $decide($on + array('ip' => '45.67.89.10')), true);
+t('Shield: a forged address cannot clear a bot', $decide($on + array('ip' => '34.120.10.20')), true);
+t('Shield: option off, not asked', $decide(array('setting' => array('shield_silent_captcha' => 0), 'form' => array(), 'ip' => '1.2.3.4')), false);
+t('Shield: option off, no call', $GLOBALS['shield_calls'], array());
+$GLOBALS['shield_throw'] = true;
+t('Shield: an error never blocks', $decide($on), false);
+$GLOBALS['shield_throw'] = false;
+
+echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
+exit($failed ? 1 : 0);
+}

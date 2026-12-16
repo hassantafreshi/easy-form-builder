@@ -436,16 +436,9 @@ class Panel_edit  {
 				}
 			}
 			$lng = get_locale();
-			$ip =0;
-			if ( ! empty( $_SERVER['HTTP_CLIENT_IP'] ) ) {
-
-				$ip = isset($_SERVER['HTTP_CLIENT_IP']) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) ) : '0.0.0.0';
-			} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-
-				$ip = isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) : '0.0.0.0';
-			} else {
-				$ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '0.0.0.0';
-			}
+			// The same resolver as everywhere else: forwarding headers only from a trusted proxy.
+			if (!class_exists('\\Emsfb\\Privacy')) require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-privacy.php';
+			$ip = \Emsfb\Privacy::client_ip();
 			// F06: the calendar engines for advanced date answers in the response viewer and CSV.
 			if (class_exists('\\Emsfb\\Calendar')) \Emsfb\Calendar::enqueue_admin(false);
 			// F12: Settings › Captchas (the CAPTCHA services and spam protection without a CAPTCHA), before list_form-efb.js draws the tab.

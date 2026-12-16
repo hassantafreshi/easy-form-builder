@@ -9,6 +9,19 @@ published add their lines to the 4.3.2 section below.
 Database version 1.3 → 1.13 (the steps run automatically on the first request after the update). Requires
 WordPress 6.3 or later and PHP 7.4 or later.
 
+* Security (4.3.1 report: confirmation-code lookup limit avoided with a new `X-Forwarded-For` / `Client-IP` per
+  request): `Privacy::client_ip()` no longer reads `Client-IP`. From a trusted proxy the forwarding headers are read
+  raw (`sanitize_text_field()` blanked a header with one invalid UTF-8 byte, which hid the appended hop and let the
+  visitor's `X-Real-IP` through); `X-Forwarded-For` is walked from the right, the last 10 hops of its last 1024 bytes;
+  `X-Real-IP` only when it has no readable right-most hop. `ip_in_range()` refuses a malformed or out-of-range prefix
+  length (`1.2.3.4/`, `/abc`, `/-8`, `/40` matched every address). `trusted_proxies()` adds the `EFB_TRUSTED_PROXIES`
+  constant (array or comma separated) and Human Shield's `trusted_proxy_ips` when its `trusted_proxy_headers` is on
+  (`203.0.113.*` prefixes as CIDRs; a bare `*` and other prefix forms are ignored) before the `efb_trusted_proxies`
+  filter. The tracking-code throttle and the per-minute limiter key on `Privacy::limit_addr()` (IPv6 per /64 for global unicast; the
+  other limits are unchanged). The admin screen's `user_ip` uses the resolver. Shield Security silentCAPTCHA asks
+  `test_ip_is_bot()` about Shield's own visitor (no address; ours only when that Shield needs one). Still open by the
+  F13 default (loopback and private peers trusted): a local proxy that passes the visitor's `X-Forwarded-For` on
+  unchanged. Tests: `tests/test-client-ip-forwarding-hardening.php`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'
