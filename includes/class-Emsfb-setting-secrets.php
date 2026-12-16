@@ -652,9 +652,15 @@ class Setting_Secrets {
 	public static function forget_action() {
 		if (!current_user_can('manage_options')) wp_die(esc_html__('Sorry, you are not allowed to do that.', 'easy-form-builder'), 403);
 		check_admin_referer('efb_secrets_forget');
-		$n = self::forget_unreadable();
 		$back = wp_get_referer();
-		wp_safe_redirect(add_query_arg('efb_secrets_forgot', (int) $n, $back ? $back : admin_url('index.php')));
+		$back = $back ? $back : admin_url('index.php');
+		// G4-7 (decision 23): nothing is removed until the admin confirms; without confirm=1 the confirmation opens.
+		if (!isset($_POST['confirm']) || sanitize_text_field(wp_unslash($_POST['confirm'])) !== '1') {
+			wp_safe_redirect(add_query_arg('efb_secrets_confirm', '1', $back) . '#efb-secrets-confirm');
+			exit;
+		}
+		$n = self::forget_unreadable();
+		wp_safe_redirect(add_query_arg('efb_secrets_forgot', (int) $n, remove_query_arg('efb_secrets_confirm', $back)));
 		exit;
 	}
 
@@ -725,15 +731,46 @@ class Setting_Secrets {
 			/* translators: SEC-05: how to get the saved keys back without typing them again */
 			. esc_html__('If the site was moved, putting the old security keys back in wp-config.php makes them readable again.', 'easy-form-builder')
 			. '</p><p class="efb-secrets-actions" style="display:flex;flex-wrap:wrap;gap:8px"><a class="button button-primary" style="min-height:44px;display:inline-flex;align-items:center" href="' . esc_url($url) . '">' . esc_html__('Open Settings', 'easy-form-builder') . '</a>';
-		if ($captcha && function_exists('admin_url') && function_exists('wp_nonce_field')) {
-			echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:inline;margin:0">'
-				. '<input type="hidden" name="action" value="efb_secrets_forget">';
-			wp_nonce_field('efb_secrets_forget');
-			echo '<button type="submit" class="button" style="min-height:44px">'
+		$confirm = $captcha && function_exists('admin_url') && function_exists('wp_nonce_field') && function_exists('remove_query_arg');
+		if ($confirm) {
+			// G4-7: the button opens a confirmation in place (a plain link to it without JavaScript); nothing is removed yet.
+			$here = remove_query_arg(array('efb_secrets_forgot', 'efb_secrets_confirm'), isset($_SERVER['REQUEST_URI']) ? esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'])) : admin_url('index.php'));
+			echo '<a class="button" id="efb-secrets-forget-open" style="min-height:44px;display:inline-flex;align-items:center" href="' . esc_url(add_query_arg('efb_secrets_confirm', '1', $here) . '#efb-secrets-confirm') . '" aria-expanded="false" aria-controls="efb-secrets-confirm">'
 				/* translators: SEC-05: button; removes the CAPTCHA secret keys the plugin cannot decrypt (the admin then enters new ones) */
-				. esc_html__('Remove the unreadable CAPTCHA keys', 'easy-form-builder') . '</button></form>';
+				. esc_html__('Remove the unreadable CAPTCHA keys', 'easy-form-builder') . '</a>';
 		}
-		echo '</p></div>';
+		echo '</p>';
+		if ($confirm) {
+			$open = isset($_GET['efb_secrets_confirm']); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows the confirmation, nothing is changed
+			$gone = self::labels(array_filter($keys, array(__CLASS__, 'is_captcha_key')));
+			echo '<div class="efb-secrets-confirm" id="efb-secrets-confirm" role="group" aria-labelledby="efb-secrets-confirm-h" style="border-inline-start:4px solid #d63638;background:#fcf0f1;padding:8px 12px;margin:0 0 12px"' . ($open ? '' : ' hidden') . '>'
+				. '<p dir="auto" style="font-size:14px;margin:.5em 0"><strong id="efb-secrets-confirm-h" tabindex="-1">'
+				/* translators: G4-7: heading of the confirmation before the unreadable CAPTCHA keys are removed */
+				. esc_html__('Remove these keys?', 'easy-form-builder') . '</strong></p><ul style="list-style:disc;margin-inline-start:2em">';
+			foreach ($gone as $g) echo '<li><bdi>' . esc_html($g) . '</bdi></li>';
+			echo '</ul><p dir="auto">'
+				/* translators: G4-7: the confirmation before the unreadable CAPTCHA keys are removed; "Settings" and "Captchas" are the plugin's Settings screen and its tab */
+				. esc_html__('Your forms keep working: until you enter new keys in Settings › Captchas, they are checked by the hidden field and the minimum time instead of the CAPTCHA.', 'easy-form-builder') . '</p>';
+			if (array_intersect($keys, array('email_key', 'emsfb_email_key'))) {
+				echo '<p dir="auto">'
+					/* translators: G4-7: the confirmation; the key that signs the links in the plugin's e-mails cannot be read either and is replaced */
+					. esc_html__('The key of the links in e-mails, which cannot be read either, is replaced by a new one.', 'easy-form-builder') . '</p>';
+			}
+			echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px">'
+				. '<input type="hidden" name="action" value="efb_secrets_forget"><input type="hidden" name="confirm" value="1">';
+			wp_nonce_field('efb_secrets_forget');
+			echo '<button type="submit" class="button button-primary" style="min-height:44px">'
+				/* translators: G4-7: button in the confirmation; removes the CAPTCHA keys listed above */
+				. esc_html__('Remove these keys', 'easy-form-builder') . '</button>'
+				. '<a class="button" id="efb-secrets-confirm-cancel" style="min-height:44px;display:inline-flex;align-items:center" href="' . esc_url($here) . '">' . esc_html__('Cancel', 'easy-form-builder') . '</a></form></div>';
+			$js = "(function(){var b=document.getElementById('efb-secrets-forget-open'),p=document.getElementById('efb-secrets-confirm'),h=document.getElementById('efb-secrets-confirm-h'),c=document.getElementById('efb-secrets-confirm-cancel');if(!b||!p)return;"
+				. "function show(){p.hidden=false;b.setAttribute('aria-expanded','true');h.focus();}function hide(){p.hidden=true;b.setAttribute('aria-expanded','false');b.focus();}"
+				. "b.addEventListener('click',function(e){e.preventDefault();show();});c.addEventListener('click',function(e){e.preventDefault();hide();});"
+				. "p.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();hide();}});if(!p.hidden){b.setAttribute('aria-expanded','true');h.focus();}})();";
+			if (function_exists('wp_print_inline_script_tag')) wp_print_inline_script_tag($js);
+			else echo '<script>' . $js . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed script
+		}
+		echo '</div>';
 	}
 
 	/* ---------------------------------------------------------------- going back to an older release (U1) */
