@@ -562,7 +562,7 @@ class Form_Access {
 				$fid_ = $id . '-' . $fname;
 				$type = in_array($f['type'] ?? 'text', array('text', 'password', 'email', 'tel', 'date'), true) ? $f['type'] : 'text';
 				$h .= '<div class="efb mb-3"><label class="efb form-label efb-acc-label" for="' . $fid_ . '">' . self::e($f['label'] ?? '') . '</label>';
-				$h .= '<input class="efb form-control efb-acc-input" type="' . $type . '" id="' . $fid_ . '" name="' . $fname . '" autocomplete="' . self::a($f['autocomplete'] ?? 'off') . '"' . (!empty($f['inputmode']) ? ' inputmode="' . self::a($f['inputmode']) . '"' : '') . ($type === 'email' || $type === 'tel' || $type === 'password' ? ' dir="ltr"' : '') . ' required aria-describedby="' . $id . '-err"' . ($i === 0 ? ' data-first="1"' : '') . (isset($f['maxlength']) ? ' maxlength="' . (int) $f['maxlength'] . '"' : '') . '></div>';
+				$h .= '<input class="efb form-control efb-acc-input" type="' . $type . '" id="' . $fid_ . '" name="' . $fname . '" autocomplete="' . self::a($f['autocomplete'] ?? 'off') . '"' . (!empty($f['inputmode']) ? ' inputmode="' . self::a($f['inputmode']) . '"' : '') . ($type === 'email' || $type === 'tel' || $type === 'password' ? ' dir="ltr"' : '') . ' required aria-describedby="' . $id . '-err"' . ($i === 0 ? ' data-first="1"' : '') . (isset($f['maxlength']) ? ' maxlength="' . (int) $f['maxlength'] . '"' : '') . (!empty($f['placeholder']) ? ' placeholder="' . self::a($f['placeholder']) . '"' : '') . '></div>';
 			}
 			if (!empty($sc['note'])) $h .= '<p class="efb efb-acc-note fs-7 text-muted mb-3" dir="auto">' . self::e($sc['note']) . '</p>';
 			$h .= '<p class="efb efb-acc-err text-danger mb-2 d-none" id="' . $id . '-err" role="alert" dir="auto"></p>';
