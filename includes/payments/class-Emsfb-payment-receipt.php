@@ -126,7 +126,7 @@ class Receipt {
 			$strong = in_array( $l[2], array( 'total' ), true );
 			$muted = in_array( $l[2], array( 'tax_in' ), true );
 			$border = $l[2] === 'total' ? 'border-top:2px solid #222;' : 'border-top:1px solid #e5e7eb;';
-			$amt = $l[1] < 0 ? '−' . Money::format( -$l[1], $p['currency'], $locale, $p['gateway'] ) : Money::format( $l[1], $p['currency'], $locale, $p['gateway'] );
+			$amt = Money::format( $l[1], $p['currency'], $locale, $p['gateway'] ); // QA r6 G1-1: the locale places the minus
 			$style = 'padding:8px 4px;' . $border . ( $strong ? 'font-weight:700;' : '' ) . ( $muted ? 'color:#6b7280;font-size:13px;' : '' );
 			$h .= '<tr><td style="' . $style . 'text-align:' . $start . '">' . esc_html( $l[0] ) . '</td><td style="' . $style . 'text-align:' . $end . ';white-space:nowrap"><bdi>' . esc_html( $amt ) . '</bdi></td></tr>';
 		}
@@ -279,7 +279,7 @@ class Receipt {
 		}
 		$h .= '</dl><table><caption class="efb-rc-note" style="text-align:start;caption-side:top;padding-block-end:4px">' . esc_html__( 'Amounts', 'easy-form-builder' ) . '</caption><tbody>';
 		foreach ( self::lines( $p ) as $l ) {
-			$amt = $l[1] < 0 ? '−' . Money::format( -$l[1], $p['currency'], $locale, $p['gateway'] ) : Money::format( $l[1], $p['currency'], $locale, $p['gateway'] );
+			$amt = Money::format( $l[1], $p['currency'], $locale, $p['gateway'] ); // QA r6 G1-1: the locale places the minus
 			$h .= '<tr class="' . esc_attr( $l[2] ) . '"><td>' . esc_html( $l[0] ) . '</td><td><bdi>' . esc_html( $amt ) . '</bdi></td></tr>';
 		}
 		$h .= '</tbody></table>' . self::manage_html( $p ) . '<div class="efb-rc-actions"><button type="button" onclick="window.print()">' . esc_html__( 'Print', 'easy-form-builder' ) . '</button></div></main></body></html>';

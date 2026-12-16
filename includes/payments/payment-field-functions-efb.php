@@ -906,7 +906,7 @@ class Field {
 			'card_radius'   => $card_radius === '' ? 12 : (int) $card_radius,
 			'accent'        => $accent,
 			'logo_size'     => $s( 'pf_logo_size' ) ?: 'sm',
-			'digits'        => $s( 'pf_digits' ) ?: 'latn',
+			'digits'        => $s( 'pf_digits' ) ?: 'auto',
 			'amount'        => array(
 				'mode'    => $amount_mode,
 				'presets' => self::presets( is_string( self::get( $row, 'pf_presets' ) ) ? self::get( $row, 'pf_presets' ) : '' ),

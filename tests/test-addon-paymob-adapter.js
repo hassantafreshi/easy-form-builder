@@ -144,7 +144,7 @@ const state = (p) => p.evaluate(() => {
   t('Arabic RTL at 375 px: no horizontal scroll', rtl.scroll <= 0, rtl);
   t('...tiles at least 44 px high', rtl.h >= 44, rtl);
   t('...the mark sits on the start (right) side of the tile', rtl.markRight < rtl.markLeft, rtl);
-  t('...the amount in <bdi> with two decimals (600.00)', rtl.bdi.length > 0 && rtl.bdi.some((x) => /600[.,٫]00/.test(x)), rtl.bdi);
+  t('...the amount in <bdi> with two decimals (600.00; the page\'s Arabic digits)', rtl.bdi.length > 0 && rtl.bdi.some((x) => /600[.,٫]00/.test(x.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660))), rtl.bdi);
 
   s = await load('grid', '', 'SAR');
   t('SAR (grid): Egyptian methods removed; all, card, mada, STC Pay', JSON.stringify(s.tiles) === JSON.stringify(['all', 'card', 'mada', 'stcpay']), s.tiles);
@@ -153,7 +153,7 @@ const state = (p) => p.evaluate(() => {
 
   s = await load('list', '', 'OMR', true, '12.5', '0.125');
   t('OMR: all, card, OmanNet', JSON.stringify(s.tiles) === JSON.stringify(['all', 'card', 'omannet']), s.tiles);
-  t('...the amount with three decimals (12.625)', await p.evaluate(() => Array.from(document.querySelectorAll('bdi[data-pf-total],bdi[data-pf-amount]')).some((x) => /12[.,٫]625/.test(x.textContent))));
+  t('...the amount with three decimals (12.625)', await p.evaluate(() => Array.from(document.querySelectorAll('bdi[data-pf-total],bdi[data-pf-amount]')).some((x) => /12[.,٫]625/.test(x.textContent.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660)))));
 
   s = await load('select', '', 'EGP');
   t('select style, EGP: the same filtering', JSON.stringify(s.options) === JSON.stringify(['all', 'card', 'wallet', 'kiosk', 'valu', 'meeza']), s.options);

@@ -37,6 +37,7 @@ class Frontend {
 			'amount'   => __( 'Amount', 'easy-form-builder' ),
 			'other'    => __( 'Other amount', 'easy-form-builder' ),
 			'total'    => __( 'Total', 'easy-form-builder' ),
+			'toman'    => /* translators: %s: an amount in Iranian toman, e.g. 450,000 */ __( '%s Toman', 'easy-form-builder' ),
 		);
 	}
 
@@ -387,6 +388,8 @@ class Frontend {
 			'logoSize' => __( 'Logo size', 'easy-form-builder' ),
 			'digits' => __( 'Digits', 'easy-form-builder' ),
 			'localeDigits' => __( 'Digits of the language', 'easy-form-builder' ),
+			/* translators: builder, payment field, Digits: the default choice (Persian or Arabic digits on such a site, else 0-9) */
+			'digitsSite' => __( 'As the site language', 'easy-form-builder' ),
 			'actAdmin' => __( 'E-mail to the owner', 'easy-form-builder' ),
 			'actUser' => __( 'E-mail to the payer', 'easy-form-builder' ),
 			'actSms' => __( 'SMS', 'easy-form-builder' ),

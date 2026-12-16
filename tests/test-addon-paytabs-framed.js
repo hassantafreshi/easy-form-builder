@@ -159,7 +159,7 @@ const ALL = 'all,creditcard,mada,stcpay,applepay,knet,omannet,meezaqr,valu,aman,
       bdi: Array.from(document.querySelectorAll('bdi[data-pf-total],bdi[data-pf-amount]')).map((x) => x.textContent) };
   });
   t('Arabic RTL at 375 px: no horizontal scroll, tiles ≥ 44 px, the mark on the start (right) side', rtl.scroll <= 0 && rtl.h >= 44 && rtl.markRight < rtl.markLeft, rtl);
-  t('...the amount in <bdi> (12.63 SAR, two decimals)', rtl.bdi.length > 0 && rtl.bdi.every((x) => /12[.,٫]63/.test(x)), rtl.bdi);
+  t('...the amount in <bdi> (12.63 SAR, two decimals; the page\'s Arabic digits)', rtl.bdi.length > 0 && rtl.bdi.every((x) => /12[.,٫]63/.test(x.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660))), rtl.bdi);
 
   s = await load('grid', ALL, 'EGP');
   t('EGP (grid): mada, STC Pay, urpay and KNET removed; Meeza QR, valU, Aman kept', JSON.stringify(s.tiles) === JSON.stringify(['all', 'creditcard', 'applepay', 'meezaqr', 'valu', 'aman']), s.tiles);

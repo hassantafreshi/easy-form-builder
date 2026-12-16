@@ -102,18 +102,26 @@
       }
       return (neg ? '-' : '') + s;
    }
-   /** Display only. digits 'latn' keeps 0-9 in every language; 'locale' uses the language's digits. */
-   function format(minor, currency, locale, digits, exps) {
+   /**
+    * Display only. digits 'latn' keeps 0-9 in every language; 'locale' uses the language's digits; anything else
+    * (the default) follows the site language: Persian and Arabic digits there, 0-9 elsewhere (QA r6 G1-1: one digit
+    * system per page). The minus sign is the locale's (Intl). IRR and IRT show no decimals when there is no fraction
+    * (the stored exponent is unchanged); IRT reads as the phrase toman ('%s Toman', translated).
+    */
+   function format(minor, currency, locale, digits, exps, toman) {
       var cur = currencyCode(currency);
       var dec = toDecimal(minor, cur, exps);
       try {
-         var loc = String(locale || 'en').replace('_', '-');
-         var opt = { style: 'currency', currency: cur, minimumFractionDigits: exponent(cur, exps), maximumFractionDigits: exponent(cur, exps) };
-         // 'locale': the language's own digits. Arabic and Persian name them (ICU now gives Latin digits
-         // for plain "ar"): Arabic-Indic (arab) for Arabic, extended Arabic-Indic (arabext) for Persian.
-         if (digits !== 'locale') opt.numberingSystem = 'latn';
-         else if (/^(ar|ary|arq|arz)(-|$)/i.test(loc)) opt.numberingSystem = 'arab';
-         else if (/^(fa|ckb|ps|ur)(-|$)/i.test(loc)) opt.numberingSystem = 'arabext';
+         var loc = String(locale || 'en').replace('_', '-'), e = exponent(cur, exps);
+         var ar = /^(ar|ary|arq|arz)(-|$)/i.test(loc), fa = /^(fa|ckb|ps|ur)(-|$)/i.test(loc);
+         if ((cur === 'IRR' || cur === 'IRT') && Math.abs(Math.trunc(Number(minor) || 0)) % Math.pow(10, e) === 0) e = 0;
+         var opt = { style: 'currency', currency: cur, minimumFractionDigits: e, maximumFractionDigits: e };
+         // Arabic and Persian name their digits (ICU now gives Latin digits for plain "ar"): Arabic-Indic (arab)
+         // for Arabic, extended Arabic-Indic (arabext) for Persian.
+         if (digits === 'latn' || (digits !== 'locale' && !ar && !fa)) opt.numberingSystem = 'latn';
+         else if (ar) opt.numberingSystem = 'arab';
+         else if (fa) opt.numberingSystem = 'arabext';
+         if (cur === 'IRT') { delete opt.style; delete opt.currency; return String(toman || '%s Toman').split('%s').join(new Intl.NumberFormat(loc, opt).format(Number(dec))); }
          return new Intl.NumberFormat(loc, opt).format(Number(dec));
       } catch (e) {
          return (dec + ' ' + cur).trim();
@@ -663,7 +671,7 @@
          card_radius: cardRadius === '' ? 12 : parseInt(cardRadius, 10),
          accent: accent,
          logo_size: s('pf_logo_size') || 'sm',
-         digits: s('pf_digits') || 'latn',
+         digits: s('pf_digits') || 'auto',
          amount: {
             mode: amountMode,
             presets: presets(typeof get(row, 'pf_presets') === 'string' ? get(row, 'pf_presets') : ''),

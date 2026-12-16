@@ -113,10 +113,21 @@ class Money {
 		$dec = self::to_decimal_string( $minor, $cur, $gateway );
 		if ( class_exists( '\NumberFormatter' ) && $cur !== '' ) {
 			$loc = $locale !== '' ? $locale : 'en_US';
-			$f = new \NumberFormatter( $loc, \NumberFormatter::CURRENCY );
-			$f->setAttribute( \NumberFormatter::FRACTION_DIGITS, Currency::exponent( $cur, $gateway ) );
-			$out = $f->formatCurrency( (float) $dec, $cur );
-			if ( is_string( $out ) && $out !== '' ) return self::isolate_sign( $out, $cur, $loc );
+			$e = Currency::exponent( $cur, $gateway );
+			// QA r6 G1-1 (twin of format() in JS): no decimals for a whole IRR / IRT amount (the stored exponent is
+			// unchanged), Persian and Arabic digits named whatever the ICU default, and Toman as its phrase.
+			if ( ( $cur === 'IRR' || $cur === 'IRT' ) && abs( (int) $minor ) % (int) pow( 10, $e ) === 0 ) $e = 0;
+			$num = preg_match( '/^(ar|ary|arq|arz)([-_@]|$)/i', $loc ) ? 'arab' : ( preg_match( '/^(fa|ckb|ps|ur)([-_@]|$)/i', $loc ) ? 'arabext' : '' );
+			$f = new \NumberFormatter( $num !== '' && strpos( $loc, '@' ) === false ? $loc . '@numbers=' . $num : $loc, $cur === 'IRT' ? \NumberFormatter::DECIMAL : \NumberFormatter::CURRENCY );
+			$f->setAttribute( \NumberFormatter::FRACTION_DIGITS, $e );
+			if ( $cur === 'IRT' ) {
+				$out = $f->format( (float) $dec );
+				/* translators: %s: an amount in Iranian toman */
+				if ( is_string( $out ) && $out !== '' ) return sprintf( function_exists( '__' ) ? __( '%s Toman', 'easy-form-builder' ) : '%s Toman', $out );
+			} else {
+				$out = $f->formatCurrency( (float) $dec, $cur );
+				if ( is_string( $out ) && $out !== '' ) return self::isolate_sign( $out, $cur, $loc );
+			}
 		}
 		return trim( $dec . ' ' . $cur );
 	}

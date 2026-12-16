@@ -395,7 +395,7 @@
          inputRow('efbPfCardRadiusEl', 'pf_card_radius', L('cardRadius', 'Box corner radius (px)'), r0.card_radius, 'type="number" min="0" max="24"') +
          colorRow('efbPfAccentEl', 'pf_accent', L('accent', 'Accent and focus colour'), s('pf_accent'), r0.accent) +
          selectRow('efbPfLogoEl', 'pf_logo_size', L('logoSize', 'Logo size'), r0.logo_size, [['sm', L('small', 'Small')], ['md', L('medium', 'Medium')]]) +
-         selectRow('efbPfDigitsEl', 'pf_digits', L('digits', 'Digits'), r0.digits, [['latn', '0-9'], ['locale', L('localeDigits', 'Digits of the language')]]);
+         selectRow('efbPfDigitsEl', 'pf_digits', L('digits', 'Digits'), s('pf_digits'), [['', L('digitsSite', 'As the site language')], ['latn', '0-9'], ['locale', L('localeDigits', 'Digits of the language')]]);
       var acts = [['pay_act_admin_mail', L('actAdmin', 'E-mail to the owner')], ['pay_act_user_mail', L('actUser', 'E-mail to the payer')], ['pay_act_sms', L('actSms', 'SMS')], ['pay_act_tlg', 'Telegram'], ['pay_act_gs', 'Google Sheets'], ['pay_act_wh', L('actWh', 'Webhooks')]];
       var when = [['paid', L('whenPaid', 'After payment')], ['submit', L('whenSubmit', 'When the form is sent (before payment)')], ['both', L('whenBoth', 'Both')]];
       var notif = '<p class="efb small text-muted">' + esc(L('actHelp', 'An unpaid entry stays "pending payment". Choose when each notification goes out.')) + '</p>' +

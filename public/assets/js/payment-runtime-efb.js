@@ -64,7 +64,8 @@
       }
       return signs[k] && txt.indexOf(signs[k]) !== -1 ? txt.replace(signs[k], '\u2068' + signs[k] + '\u2069') : txt;
    };
-   var fmt = function (el, minor, cur) { return isolate(C().format(minor, cur, V.locale, el.getAttribute('data-digits') === 'locale' ? 'locale' : 'latn', gw(el).exponents), String(cur || '').toUpperCase()); };
+   /* QA r6 G1-1: data-digits "latn" / "locale" is the owner's choice; else the site language decides (one digit system per page). */
+   var fmt = function (el, minor, cur) { return isolate(C().format(minor, cur, V.locale, el.getAttribute('data-digits'), gw(el).exponents, T('toman')), String(cur || '').toUpperCase()); };
    /** The field's step (fieldset step-N-efb), 0 without steps. */
    var stepOf = function (el) {
       var w = el && el.closest ? el.closest('fieldset[data-step]') : null;
@@ -92,7 +93,7 @@
          var li = document.createElement('li');
          li.className = 'efb efb-pf-line' + (note ? ' efb-pf-line-note' : '');
          var a = document.createElement('span'); a.textContent = label;
-         var b = document.createElement('bdi'); b.textContent = (neg ? '\u2212' : '') + fmt(el, minor, q.currency);
+         var b = document.createElement('bdi'); b.textContent = fmt(el, neg ? -minor : minor, q.currency);
          li.appendChild(a); li.appendChild(b); ul.appendChild(li);
       };
       if (q.ok && (q.discount_minor || q.tax_minor || q.fee_minor || q.tax_inclusive_minor)) {
@@ -111,8 +112,10 @@
     * ("Total 100,000 / month"; "Free for the first 14 days"; "Then 100,000 / month, 12 payments in all").
     */
    function num(el, n) {
-      if (el.getAttribute('data-digits') !== 'locale') return String(n);
-      try { return new Intl.NumberFormat(String(V.locale || 'en').replace('_', '-')).format(n); } catch (e) { return String(n); }
+      var d = el.getAttribute('data-digits'), loc = String(V.locale || 'en').replace('_', '-'), o = {};
+      if (d === 'latn' || (d !== 'locale' && !/^(ar|ary|arq|arz|fa|ckb|ps|ur)(-|$)/i.test(loc))) return String(n);
+      if (/^(ar|ary|arq|arz)(-|$)/i.test(loc)) o.numberingSystem = 'arab'; else if (/^(fa|ckb|ps|ur)(-|$)/i.test(loc)) o.numberingSystem = 'arabext';
+      try { return new Intl.NumberFormat(loc, o).format(n); } catch (e) { return String(n); }
    }
    function recurLines(el, q) {
       var tot = el.querySelector('.efb-pf-total');
