@@ -38,6 +38,10 @@
 - بسته کامل عیب‌یابی دکمه فرم
 - راهنمای سریع، مرجع توابع و نمونه لاگ‌ها
 
+### Security
+
+- [Visitor IP address and trusted proxies](security-spam-protection/EFB-Client-IP-and-Trusted-Proxies.en.md): how rate limits identify a visitor, and how to declare a CDN or proxy (`EFB_TRUSTED_PROXIES`)
+
 ### Testing
 
 [فهرست تست‌ها](testing/README.md)

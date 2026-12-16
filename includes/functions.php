@@ -10,6 +10,11 @@ if (is_readable(__DIR__ . '/json-efb.php')) {
 if (is_readable(__DIR__ . '/email-next-steps-efb.php')) {
     require_once __DIR__ . '/email-next-steps-efb.php';
 }
+// The one place that decides which address a request came from (rate limits,
+// stored visitor IP). Every get_ip_address() delegates to it.
+if (is_readable(__DIR__ . '/class-Emsfb-client-ip.php')) {
+    require_once __DIR__ . '/class-Emsfb-client-ip.php';
+}
 
 /**
  * Return whether a genuinely new installation should show first-run setup.
@@ -4459,33 +4464,13 @@ class efbFunction {
 	  }
 
 	  public function get_ip_address() {
-        $ip='1.1.1.1';
-		if (!empty($_SERVER['HTTP_CLIENT_IP'])) {$ip =
-			sanitize_text_field(wp_unslash($_SERVER['HTTP_CLIENT_IP']));
-        } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) { $ip = sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR']));
-        // REMOTE_ADDR is absent under WP-CLI and WP-Cron, where this is reached
-        // through the scheduled jobs. Reading it unguarded logged a warning on
-        // every such run, and PHP 8.1+ then passed null on into strtolower().
-        } elseif (!empty($_SERVER['REMOTE_ADDR'])) { $ip = sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']));}
-        $ip = strval($ip);
-        $check =strpos($ip,',');
-        if($check !== false){$ip = substr($ip,0,$check);}
-        $ip = trim($ip);
-        /* Some proxies (Azure App Service, IIS ARR) forward "IP:port" or
-         * "[IPv6]:port"; keep the address part. */
-        if (preg_match('/^\[([0-9a-fA-F:.]+)\](?::\d+)?$/', $ip, $ip_m)) {
-            $ip = $ip_m[1];
-        } elseif (preg_match('/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/', $ip, $ip_m)) {
-            $ip = $ip_m[1];
+        // The shared resolver only believes forwarded headers from a trusted
+        // proxy. Without it (a partial update), the connection address alone.
+        if (class_exists('\\Emsfb\\Client_IP')) {
+            return \Emsfb\Client_IP::get();
         }
-        /* Client-IP / X-Forwarded-For are request headers: anything that is
-         * not an address was stored as the visitor's IP and used as a rate
-         * limit key. Fall back to the connection address in that case. */
-        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
-            $remote = isset($_SERVER['REMOTE_ADDR']) ? trim(sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']))) : '';
-            $ip = filter_var($remote, FILTER_VALIDATE_IP) !== false ? $remote : '1.1.1.1';
-        }
-        return $ip;
+        $remote = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? trim($_SERVER['REMOTE_ADDR']) : '';
+        return filter_var($remote, FILTER_VALIDATE_IP) !== false ? $remote : '1.1.1.1';
     }
 
 	public function addon_adds_cron_efb(){

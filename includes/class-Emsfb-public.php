@@ -380,7 +380,7 @@ public function check_nonce_permission_efb($request) {
 			return true;
 		}
 
-		$key   = $prefix . md5( $ip . '|' . gmdate( 'YmdHi' ) );
+		$key   = $prefix . md5( $this->efb_throttle_key( $ip ) . '|' . gmdate( 'YmdHi' ) );
 		$count = (int) get_transient( $key );
 		if ( $count >= $limit ) {
 			return false;
@@ -4352,7 +4352,7 @@ public function check_nonce_permission_efb($request) {
 		if ( empty( $ip ) ) {
 			return true; // never lock out when the IP cannot be determined
 		}
-		$hash = md5( $ip );
+		$hash = md5( $this->efb_throttle_key( $ip ) );
 
 		// 1) Hard block if this IP recently produced too many not-found lookups.
 		//    This is the primary enumeration defense; legitimate users use a real
@@ -4381,6 +4381,18 @@ public function check_nonce_permission_efb($request) {
 	}
 
 	/**
+	 * What a throttle counter is keyed on for this address: the address itself
+	 * for IPv4, the /64 for IPv6 (one subscriber owns a whole /64, so keying on
+	 * the full address would let one connection mint endless "new" visitors).
+	 *
+	 * @param string $ip Address from get_ip_address().
+	 * @return string
+	 */
+	private function efb_throttle_key( $ip ) {
+		return class_exists( '\\Emsfb\\Client_IP' ) ? \Emsfb\Client_IP::throttle_key( $ip ) : (string) $ip;
+	}
+
+	/**
 	 * Records a not-found tracking-code lookup for the current IP. Uses a sliding
 	 * window so an actively-enumerating IP stays blocked as long as it keeps
 	 * probing. Successful lookups never call this, so legitimate users are unaffected.
@@ -4390,7 +4402,7 @@ public function check_nonce_permission_efb($request) {
 		if ( empty( $ip ) ) {
 			return;
 		}
-		$hash        = md5( $ip );
+		$hash        = md5( $this->efb_throttle_key( $ip ) );
 		$fail_window = (int) apply_filters( 'efb_track_fail_window', 15 * MINUTE_IN_SECONDS );
 		$fails       = (int) get_transient( 'efb_trk_f_' . $hash );
 		set_transient( 'efb_trk_f_' . $hash, $fails + 1, $fail_window );
@@ -4765,30 +4777,13 @@ public function check_nonce_permission_efb($request) {
 
 	}
 	public function get_ip_address() {
-
-        $ip='1.1.1.1';
-		if (!empty($_SERVER['HTTP_CLIENT_IP'])) {$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
-        } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) { $ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
-        } else {$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );}
-        $ip = strval($ip);
-        $check =strpos($ip,',');
-        if($check !== false){$ip = substr($ip,0,$check);}
-        $ip = trim($ip);
-        /* Some proxies (Azure App Service, IIS ARR) forward "IP:port" or
-         * "[IPv6]:port"; keep the address part. */
-        if (preg_match('/^\[([0-9a-fA-F:.]+)\](?::\d+)?$/', $ip, $ip_m)) {
-            $ip = $ip_m[1];
-        } elseif (preg_match('/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/', $ip, $ip_m)) {
-            $ip = $ip_m[1];
+        // The shared resolver only believes forwarded headers from a trusted
+        // proxy. Without it (a partial update), the connection address alone.
+        if (class_exists('\\Emsfb\\Client_IP')) {
+            return \Emsfb\Client_IP::get();
         }
-        /* Client-IP / X-Forwarded-For are request headers: anything that is
-         * not an address was stored as the visitor's IP and used as a rate
-         * limit key. Fall back to the connection address in that case. */
-        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
-            $remote = isset($_SERVER['REMOTE_ADDR']) ? trim(sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']))) : '';
-            $ip = filter_var($remote, FILTER_VALIDATE_IP) !== false ? $remote : '1.1.1.1';
-        }
-        return $ip;
+        $remote = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? trim($_SERVER['REMOTE_ADDR']) : '';
+        return filter_var($remote, FILTER_VALIDATE_IP) !== false ? $remote : '1.1.1.1';
     }
 	public function file_upload_public(){
         $_POST['id']=intval( wp_unslash( $_POST['id'] ) );

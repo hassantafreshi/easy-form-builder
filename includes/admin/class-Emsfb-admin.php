@@ -3400,14 +3400,13 @@ class Admin {
         return preg_match("/\/[a-z]*>/i", $str) != 0;
     }
     public function get_ip_address() {
-        $ip='1.1.1.1';
-        if (!empty($_SERVER['HTTP_CLIENT_IP'])) {$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
-        } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) { $ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
-        } elseif (isset($_SERVER['REMOTE_ADDR'])) {$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );}
-        $ip = strval($ip);
-        $check =strpos($ip,',');
-        if($check !== false){$ip = substr($ip,0,$check);}
-        return $ip;
+        // The shared resolver only believes forwarded headers from a trusted
+        // proxy. Without it (a partial update), the connection address alone.
+        if (class_exists('\\Emsfb\\Client_IP')) {
+            return \Emsfb\Client_IP::get();
+        }
+        $remote = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? trim($_SERVER['REMOTE_ADDR']) : '';
+        return filter_var($remote, FILTER_VALIDATE_IP) !== false ? $remote : '1.1.1.1';
     }
     public function get_not_read_message() {
         if(empty($this->db)){
