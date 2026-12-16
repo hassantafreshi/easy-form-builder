@@ -55,7 +55,7 @@ A WordPress plugin for create forms by using an interactive drag & drop wizard. 
 * [Easy Form Builder 3.X.X](https://github.com/hassantafreshi/easy-form-builder/tree/v3) is deprecated.
 * [Easy Form Builder 4.X.X](https://github.com/hassantafreshi/easy-form-builder/tree/v4) is under active development. (recommended)
 
-**Latest release: 4.3.2** - security fix: the confirmation code lookup limit can no longer be avoided with forged Client-IP / X-Forwarded-For headers. Sites behind Cloudflare or another CDN: see the [trusted proxies note](docs/security-spam-protection/EFB-Client-IP-and-Trusted-Proxies.en.md). See the [changelog](https://wordpress.org/plugins/easy-form-builder/#developers).
+**Latest release: 4.3.2** - security fix: the confirmation code lookup limit can no longer be avoided with forged Client-IP / X-Forwarded-For headers. Sites behind a reverse proxy or a CDN such as Cloudflare: see the [trusted proxies note](docs/security-spam-protection/EFB-Client-IP-and-Trusted-Proxies.en.md). See the [changelog](https://wordpress.org/plugins/easy-form-builder/#developers).
 
 
 ## Features 💡

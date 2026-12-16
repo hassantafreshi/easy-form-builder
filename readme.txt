@@ -3,7 +3,7 @@ Contributors: hassantafreshi, mostafas1990, 6arshid, aminkhadivar, presskopp, wh
 Donate link: https://whitestudio.team/donate-easy-form-builder/
 Tags: form builder, contact form, email notification, multi step form, payment form
 Requires at least: 5.7
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 4.3.2
 Requires PHP: 7.4
 License: GPLv3 or later
@@ -378,12 +378,14 @@ If you notice any missing entries, incorrect names, or data issues related to co
 
 No personal or form submission data is sent to this external source. The CDN is used only to retrieve static geographic lists required for form fields.
 
-= My site is behind Cloudflare or a CDN. Why do all visitors show the same IP address? =
-Since 4.3.2 the Client-IP and X-Forwarded-For headers are only believed when the connection comes from a trusted proxy, because any visitor can send them. Proxies on the same server or private network are trusted automatically. A CDN that connects from public addresses has to be declared, with the ranges your provider publishes. Add this to wp-config.php:
+= My site is behind Cloudflare, a CDN or a reverse proxy. Why do all visitors show the same IP address? =
+Since 4.3.2 the X-Forwarded-For header is only believed when the connection comes from a proxy you declared, because any visitor can send it. Until then every visitor behind the proxy shares its address. If your web server already restores the visitor's address (mod_remoteip, nginx real_ip, most managed hosts), or you use Cloudflare with the official Cloudflare plugin active, nothing changes. Otherwise declare the proxy in one of these ways:
 
-`define( 'EFB_TRUSTED_PROXIES', array( '203.0.113.0/24', '2001:db8::/32' ) );`
+* Human Shield: turn on "Trust proxy IP headers" and list the proxy in "Trusted proxy IPs". Easy Form Builder uses the same list.
+* wp-config.php: `define( 'EFB_TRUSTED_PROXIES', array( '127.0.0.1', '203.0.113.0/24' ) );` with your proxy's address or your CDN's published ranges.
+* The `efb_trusted_proxies` filter.
 
-Replace the example ranges with your provider's. The same list can be changed with the `efb_trusted_proxies` filter, and `add_filter( 'efb_trusted_proxies', '__return_empty_array' );` trusts no proxy at all.
+The proxy must append the visitor's address to X-Forwarded-For.
 
 = Where can I find documentation and support? =
 For full setup instructions and guides, visit [ Easy Form Builder Documentation](https://whitestudio.team/documents)
@@ -458,7 +460,7 @@ For more information, visit the official website:
 
 = 4.3.2 =
 
-Security update, recommended for every site. The limit on confirmation code lookups could be avoided with forged Client-IP / X-Forwarded-For headers. If your site is behind Cloudflare or another CDN that connects from public addresses, read the FAQ entry about visitor IP addresses after updating.
+Security update, recommended for every site. The limit on confirmation code lookups could be avoided with forged Client-IP / X-Forwarded-For headers. If your site is behind a reverse proxy, load balancer or CDN such as Cloudflare, read the FAQ entry about visitor IP addresses after updating.
 
 = 4.3.1 =
 
@@ -484,9 +486,11 @@ Major update. New form rendering engine, Gutenberg block, Elementor/WPBakery/Vis
 
 = 4.3.2 =
 
-* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send. Sending a different value with each request avoided the limit. Those headers are now only believed when the connection comes from a proxy on the same machine or private network, or one you declare with EFB_TRUSTED_PROXIES, and X-Forwarded-For is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64.
+* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send. Sending a different value with each request avoided the limit. X-Forwarded-For is now only believed when the connection comes from a proxy you declared, and it is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64.
 
-* Changed: If your site sits behind Cloudflare or another CDN that connects from public addresses, declare its ranges (see the FAQ), otherwise all visitors share the CDN's address. Sites behind a proxy on the same server or private network need no change.
+* Changed: If your site is behind a reverse proxy, load balancer or CDN (Cloudflare and others) and the web server does not already restore the visitor's address, declare the proxy (see the FAQ), otherwise all visitors share the proxy's address. Human Shield's "Trusted proxy IPs" list is used for this too.
+
+* Fixed: The Shield Security silentCAPTCHA option now asks Shield about the visitor as Shield identifies it. A forged X-Forwarded-For can no longer pass it, and visitors behind a proxy that only Shield knows about are no longer refused.
 
 = 4.3.1 =
 

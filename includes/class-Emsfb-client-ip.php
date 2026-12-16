@@ -7,25 +7,27 @@ defined('ABSPATH') || exit;
  * The address a request really came from.
  *
  * Several protections (tracking-code lookups, the nonce refresh quota, upload
- * quotas, the Human Shield limiter) key their counters on the visitor's IP.
- * Client-IP and X-Forwarded-For are ordinary request headers: any visitor can
- * send them, and a different value on every request is a different counter. So
- * they are only believed when the TCP connection itself comes from a proxy the
- * site trusts, and even then the list is read from the right, where each
- * trusted hop appended what it saw, never from the left, where the visitor
- * writes. Client-IP is never believed: no proxy adds it reliably.
+ * quotas) key their counters on the visitor's IP, and it is stored with each
+ * submission. Client-IP and X-Forwarded-For are ordinary request headers: any
+ * visitor can send them, and a different value on every request is a different
+ * counter. So the connection address is the visitor, and X-Forwarded-For is
+ * only read when that connection comes from a proxy the site owner declared.
+ * Even then it is read from the right, where each trusted hop appended what it
+ * saw, never from the left, where the visitor writes. Client-IP is never used.
  *
- * Trusted proxies:
- *   - Loopback, private and link-local peers by default. A reverse proxy,
- *     container ingress or load balancer on the host or its private network
- *     shows up this way. A visitor on the public internet cannot have such a
- *     connection address.
- *   - Anything else the site owner declares, for a CDN or load balancer that
- *     connects from public addresses (Cloudflare, CloudFront, ...):
- *       define('EFB_TRUSTED_PROXIES', array('203.0.113.0/24', '2001:db8::/32'));
- *     a comma separated string works too, and the 'efb_trusted_proxies' filter
- *     receives the whole list, defaults included, so it can also be narrowed:
- *       add_filter('efb_trusted_proxies', '__return_empty_array'); // trust none
+ * No proxy is trusted until it is declared, not even one on loopback or a
+ * private network: nginx passes a visitor's own X-Forwarded-For through
+ * untouched unless its configuration sets the header, so a peer address alone
+ * says nothing about whether the header can be believed. Human Shield works
+ * the same way, and its list is honoured here so one setting covers both.
+ *
+ * Declaring proxies (any of these, they add up):
+ *   - Human Shield > "Trust proxy IP headers" with its "Trusted proxy IPs" list;
+ *   - define('EFB_TRUSTED_PROXIES', array('203.0.113.0/24', '2001:db8::/32'));
+ *     (a comma separated string works too);
+ *   - the 'efb_trusted_proxies' filter, which receives the whole list.
+ * An entry is an address, a CIDR range, or a prefix ending in '*' (as in
+ * Human Shield). An entry that cannot be read is ignored; it never widens trust.
  */
 class Client_IP {
 
@@ -37,6 +39,9 @@ class Client_IP {
 
     /** A longer X-Forwarded-For is not a proxy chain, it is noise. */
     const MAX_HEADER_BYTES = 1024;
+
+    /** Human Shield's settings option (its trusted proxy list is shared). */
+    const SHIELD_OPTION = 'emsfb_human_shield_settings';
 
     /** @var array<string,array|null> Parsed CIDR cache, per request. */
     private static $parsed = array();
@@ -63,7 +68,7 @@ class Client_IP {
         }
 
         $proxies = self::trusted_proxies();
-        if (!self::is_trusted($remote, $proxies)) {
+        if (empty($proxies) || !self::is_trusted($remote, $proxies)) {
             return $remote;
         }
 
@@ -83,8 +88,11 @@ class Client_IP {
      * @return string
      */
     public static function throttle_key($ip) {
-        $ip  = self::normalize((string) $ip);
-        $bin = $ip === '' ? false : @inet_pton($ip);
+        $ip = self::normalize((string) $ip);
+        if ($ip === '' || strpos($ip, ':') === false || !self::available('inet_pton')) {
+            return $ip;
+        }
+        $bin = @inet_pton($ip);
         if ($bin === false || strlen($bin) !== 16) {
             return $ip;
         }
@@ -92,25 +100,21 @@ class Client_IP {
     }
 
     /**
-     * Ranges whose forwarded headers are believed.
+     * Proxies whose X-Forwarded-For is believed. Empty unless declared.
      *
-     * @return string[] IPs and CIDRs.
+     * @return string[] Addresses, CIDR ranges and '*' prefixes.
      */
     public static function trusted_proxies() {
-        $list = array(
-            '127.0.0.0/8', '::1/128',                              // loopback
-            '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16',       // RFC 1918
-            '169.254.0.0/16', 'fe80::/10',                         // link-local (Azure App Service, ...)
-            'fc00::/7',                                            // unique local IPv6
-        );
+        $list = array();
 
         if (defined('EFB_TRUSTED_PROXIES')) {
-            $extra = constant('EFB_TRUSTED_PROXIES');
-            if (is_string($extra)) {
-                $extra = explode(',', $extra);
-            }
-            if (is_array($extra)) {
-                $list = array_merge($list, $extra);
+            $list = array_merge($list, self::split_list(constant('EFB_TRUSTED_PROXIES')));
+        }
+
+        if (function_exists('get_option')) {
+            $shield = get_option(self::SHIELD_OPTION, array());
+            if (is_array($shield) && !empty($shield['trusted_proxy_headers']) && isset($shield['trusted_proxy_ips'])) {
+                $list = array_merge($list, self::split_list($shield['trusted_proxy_ips']));
             }
         }
 
@@ -119,6 +123,27 @@ class Client_IP {
         }
 
         return is_array($list) ? array_values(array_filter($list, 'is_string')) : array();
+    }
+
+    /**
+     * @param mixed $value Array of entries, or text separated like Human Shield's
+     *                     textarea (new lines, commas or semicolons).
+     * @return string[]
+     */
+    private static function split_list($value) {
+        if (is_string($value)) {
+            $value = preg_split('/[\r\n,;]+/', $value);
+        }
+        if (!is_array($value)) {
+            return array();
+        }
+        $out = array();
+        foreach ($value as $entry) {
+            if (is_string($entry) && trim($entry) !== '') {
+                $out[] = trim($entry);
+            }
+        }
+        return $out;
     }
 
     /**
@@ -131,7 +156,7 @@ class Client_IP {
      * search: nothing beyond it can be relied on.
      *
      * @param string   $header  X-Forwarded-For value.
-     * @param string[] $proxies Trusted ranges.
+     * @param string[] $proxies Trusted entries.
      * @return string Address, or '' when the header names no usable client.
      */
     private static function client_from_forwarded_for($header, array $proxies) {
@@ -182,37 +207,82 @@ class Client_IP {
             $ip = substr($ip, 0, $zone);
         }
 
-        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+        if (preg_match('/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i', $ip, $m)) {
+            $ip = $m[1];
+        }
+
+        if (!self::is_ip($ip)) {
             return '';
         }
 
-        $bin = @inet_pton($ip);
-        if ($bin === false) {
-            return '';
+        if (self::available('inet_pton') && self::available('inet_ntop')) {
+            $bin = @inet_pton($ip);
+            if ($bin === false) {
+                return '';
+            }
+            if (strlen($bin) === 16 && substr($bin, 0, 12) === "\0\0\0\0\0\0\0\0\0\0\xff\xff") {
+                $bin = substr($bin, 12);
+            }
+            $text = @inet_ntop($bin);
+            return $text === false ? '' : $text;
         }
-        if (strlen($bin) === 16 && substr($bin, 0, 12) === "\0\0\0\0\0\0\0\0\0\0\xff\xff") {
-            $bin = substr($bin, 12);
+
+        return strtolower($ip);
+    }
+
+    /**
+     * filter_var lives in an extension some hosts compile out, and inet_pton
+     * can be listed in disable_functions; calling either then is a fatal error
+     * on PHP 8. Without them the checks below get stricter, never looser.
+     */
+    private static function is_ip($ip) {
+        if (self::available('filter_var')) {
+            return filter_var($ip, FILTER_VALIDATE_IP) !== false;
         }
-        $text = @inet_ntop($bin);
-        return $text === false ? '' : $text;
+        if (preg_match('/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/', $ip, $m)) {
+            return max((int) $m[1], (int) $m[2], (int) $m[3], (int) $m[4]) <= 255;
+        }
+        return strpos($ip, ':') !== false && (bool) preg_match('/^[0-9a-fA-F:]{2,39}$/', $ip);
+    }
+
+    private static function available($function_name) {
+        if (function_exists('emsfb_is_php_function_available_efb')) {
+            return (bool) emsfb_is_php_function_available_efb($function_name);
+        }
+        return function_exists($function_name) && is_callable($function_name);
     }
 
     /**
      * @param string   $ip      Normalized address.
-     * @param string[] $proxies Trusted IPs/CIDRs.
+     * @param string[] $proxies Trusted entries.
      * @return bool
      */
     private static function is_trusted($ip, array $proxies) {
-        $bin = @inet_pton($ip);
-        if ($bin === false) {
-            return false;
-        }
-        foreach ($proxies as $range) {
-            $parsed = self::parse_range($range);
-            if ($parsed === null || strlen($parsed[0]) !== strlen($bin)) {
+        $bin = self::available('inet_pton') ? @inet_pton($ip) : false;
+        foreach ($proxies as $entry) {
+            $entry = trim($entry);
+            if ($entry === '') {
                 continue;
             }
-            if (self::bits_match($bin, $parsed[0], $parsed[1])) {
+            // Human Shield's prefix form, e.g. "203.0.113.*".
+            if (substr($entry, -1) === '*') {
+                $prefix = substr($entry, 0, -1);
+                if ($prefix !== '' && strpos($ip, $prefix) === 0) {
+                    return true;
+                }
+                continue;
+            }
+            if (strpos($entry, '/') === false) {
+                if (self::normalize($entry) === $ip) {
+                    return true;
+                }
+                continue;
+            }
+            if ($bin === false) {
+                continue; // a range cannot be checked without inet_pton: not trusted
+            }
+            $parsed = self::parse_range($entry);
+            if ($parsed !== null && strlen($parsed[0]) === strlen($bin) && self::bits_match($bin, $parsed[0], $parsed[1])) {
                 return true;
             }
         }
@@ -220,34 +290,23 @@ class Client_IP {
     }
 
     /**
-     * @param string $range "ip" or "ip/bits".
+     * @param string $range "ip/bits".
      * @return array|null [binary address, prefix length], or null when invalid.
      */
     private static function parse_range($range) {
-        $range = trim((string) $range);
         if (array_key_exists($range, self::$parsed)) {
             return self::$parsed[$range];
         }
 
         $result = null;
-        $base   = $range;
-        $bits   = null;
         $slash  = strpos($range, '/');
-        if ($slash !== false) {
-            $base = substr($range, 0, $slash);
-            $tail = substr($range, $slash + 1);
-            $bits = preg_match('/^\d{1,3}$/', $tail) ? (int) $tail : -1;
-        }
-
-        $ip = self::normalize($base);
-        if ($ip !== '') {
-            $bin = @inet_pton($ip);
-            if ($bin !== false) {
-                $max  = strlen($bin) * 8;
-                $bits = $bits === null ? $max : $bits;
-                if ($bits >= 0 && $bits <= $max) {
-                    $result = array($bin, $bits);
-                }
+        $tail   = substr($range, $slash + 1);
+        $ip     = self::normalize(substr($range, 0, $slash));
+        if ($ip !== '' && preg_match('/^\d{1,3}$/', $tail)) {
+            $bin  = @inet_pton($ip);
+            $bits = (int) $tail;
+            if ($bin !== false && $bits <= strlen($bin) * 8) {
+                $result = array($bin, $bits);
             }
         }
 

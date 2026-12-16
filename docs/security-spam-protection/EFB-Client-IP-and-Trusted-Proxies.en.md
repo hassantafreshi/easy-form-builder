@@ -10,23 +10,30 @@ Several protections key their counters on the visitor's IP address: the confirma
 
 ## How the address is chosen (`includes/class-Emsfb-client-ip.php`)
 
-1. The connection address (`REMOTE_ADDR`) is the visitor, unless it belongs to a **trusted proxy**.
-2. Only when the connection comes from a trusted proxy is `X-Forwarded-For` read, **from the right**: each trusted hop appends the address it saw, so the visitor is the first entry from the right that is not itself a trusted proxy. Entries further left were written by the client and are ignored.
+1. The connection address (`REMOTE_ADDR`) is the visitor, unless it is a proxy **you declared**.
+2. Only for a declared proxy is `X-Forwarded-For` read, **from the right**: each trusted hop appends the address it saw, so the visitor is the first entry from the right that is not itself a declared proxy. Entries further left were written by the client and are ignored.
 3. `Client-IP` is never used.
 4. IPv6 throttle counters are keyed on the /64, because one subscriber owns a whole /64.
+5. Where `filter_var` or `inet_pton` is disabled on the host, checks only get stricter (a CIDR entry then cannot match), never looser, and nothing fatals.
 
-Trusted by default: loopback, RFC 1918 (`10/8`, `172.16/12`, `192.168/16`), link-local (`169.254/16`, `fe80::/10`) and unique-local IPv6 (`fc00::/7`). A reverse proxy, container ingress or load balancer on the same host or private network connects from one of these; a visitor on the public internet cannot.
+**No proxy is trusted by default, not even loopback or a private network.** nginx passes a visitor's own `X-Forwarded-For` through untouched unless its configuration sets that header, so a proxy's address alone does not prove the header can be believed. Human Shield makes the same choice.
 
-## Behind a CDN or load balancer that connects from public addresses (Cloudflare, CloudFront, ...)
+If the web server already restores the visitor's address (Apache `mod_remoteip`, nginx `real_ip`, LiteSpeed "Use Client IP in Header", most managed hosts), `REMOTE_ADDR` is already the visitor and nothing needs declaring. The same is true on Cloudflare with the official Cloudflare plugin active: it restores the visitor's address from `CF-Connecting-IP` for requests that come from Cloudflare's ranges, and Easy Form Builder and Human Shield then both see the visitor.
 
-Until it is declared, every visitor behind it shares the proxy's address (limits are shared, stored IPs are the proxy's). Declare its ranges in `wp-config.php`:
+## Declaring a proxy, load balancer or CDN
+
+Until it is declared, every visitor behind it shares the proxy's address: limits are shared and the stored IP is the proxy's. Declare it in any of these ways (they add up):
+
+**Human Shield** (one setting for both): turn on *Trust proxy IP headers* and list the proxy in *Trusted proxy IPs*. Easy Form Builder uses the same list.
+
+**wp-config.php:**
 
 ```php
-define( 'EFB_TRUSTED_PROXIES', array( '203.0.113.0/24', '2001:db8::/32' ) );
-// or as a comma separated string: '203.0.113.0/24, 2001:db8::/32'
+define( 'EFB_TRUSTED_PROXIES', array( '127.0.0.1', '203.0.113.0/24', '2001:db8::/32' ) );
+// or as a comma separated string: '127.0.0.1, 203.0.113.0/24'
 ```
 
-or with a filter (it receives the defaults too, so it can also narrow the list):
+**Filter** (receives everything declared above, so it can also remove entries):
 
 ```php
 add_filter( 'efb_trusted_proxies', function ( $ranges ) {
@@ -35,13 +42,15 @@ add_filter( 'efb_trusted_proxies', function ( $ranges ) {
 } );
 ```
 
-Use the provider's published ranges. The proxy must **append** to `X-Forwarded-For` (Cloudflare, CloudFront, nginx `$proxy_add_x_forwarded_for`, HAProxy `option forwardfor` and ALB all do).
+An entry is an address, a CIDR range, or a prefix ending in `*` (as in Human Shield). Use the ranges your provider publishes. The proxy must **append** to `X-Forwarded-For` (Cloudflare, CloudFront, ALB, Apache `mod_proxy`, HAProxy `option forwardfor`, nginx with `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). An nginx that only sets `X-Real-IP` must add that line before it is declared.
 
-### Trust no proxy at all (strict)
+## Human Shield
 
-```php
-add_filter( 'efb_trusted_proxies', '__return_empty_array' );
-```
+Human Shield keeps its own resolver and its own counters; the core never feeds it an address. With the same proxy list both identify a visitor the same way behind Cloudflare (`CF-Connecting-IP` and the appended `X-Forwarded-For` name the same client) and behind an nginx that sets both `X-Real-IP` and `X-Forwarded-For`.
+
+## Shield Security
+
+With the Shield Security silentCAPTCHA option on, Easy Form Builder asks Shield about the current visitor with no address of its own, so Shield scores the visitor it detected itself (its "visitor IP source" setting). The two plugins do not need the same proxy configuration for this.
 
 ## Tests
 

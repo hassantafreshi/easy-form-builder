@@ -8,13 +8,19 @@
 
 define('ABSPATH', __DIR__ . '/');
 
-/* Filter stub so the 'efb_trusted_proxies' filter can be exercised. */
-$GLOBALS['efb_test_filters'] = array();
+/* WordPress / plugin stand-ins the class consults. */
+$GLOBALS['efb_test_filters']  = array();
+$GLOBALS['efb_test_options']  = array();
+$GLOBALS['efb_test_disabled'] = array();
 function apply_filters($tag, $value) {
-    if (isset($GLOBALS['efb_test_filters'][$tag])) {
-        return call_user_func($GLOBALS['efb_test_filters'][$tag], $value);
-    }
-    return $value;
+    return isset($GLOBALS['efb_test_filters'][$tag]) ? call_user_func($GLOBALS['efb_test_filters'][$tag], $value) : $value;
+}
+function get_option($name, $default = false) {
+    return array_key_exists($name, $GLOBALS['efb_test_options']) ? $GLOBALS['efb_test_options'][$name] : $default;
+}
+/* Core's helper; lets a test switch functions "off" the way disable_functions does. */
+function emsfb_is_php_function_available_efb($fn) {
+    return !in_array($fn, $GLOBALS['efb_test_disabled'], true) && function_exists($fn);
 }
 
 require_once dirname(__DIR__) . '/includes/class-Emsfb-client-ip.php';
@@ -30,46 +36,56 @@ function test($label, $actual, $expected) {
     echo "[FAIL] $label\n  Expected: " . json_encode($expected) . "\n  Actual:   " . json_encode($actual) . "\n";
 }
 function ip(array $server) { return Client_IP::resolve($server); }
+function trust(array $ranges) { $GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) use ($ranges) { return array_merge($l, $ranges); }; }
+function untrust() { unset($GLOBALS['efb_test_filters']['efb_trusted_proxies']); }
+function shield($on, $list) { $GLOBALS['efb_test_options']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => $on, 'trusted_proxy_ips' => $list); }
+function unshield() { unset($GLOBALS['efb_test_options']['emsfb_human_shield_settings']); }
 
-echo "--- A visitor on a public address: headers are only text, never believed ---\n";
+echo "--- Default: no proxy is trusted, headers are only text ---\n";
 $pub = '203.0.113.50';
 test('no headers', ip(array('REMOTE_ADDR' => $pub)), $pub);
 test('X-Forwarded-For is ignored', ip(array('REMOTE_ADDR' => $pub, 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), $pub);
 test('Client-IP is ignored', ip(array('REMOTE_ADDR' => $pub, 'HTTP_CLIENT_IP' => '198.51.100.9')), $pub);
 test('both together are ignored', ip(array('REMOTE_ADDR' => $pub, 'HTTP_CLIENT_IP' => '1.2.3.4', 'HTTP_X_FORWARDED_FOR' => '5.6.7.8, 9.9.9.9')), $pub);
-test('a forged "private" X-Forwarded-For is ignored', ip(array('REMOTE_ADDR' => $pub, 'HTTP_X_FORWARDED_FOR' => '10.0.0.1')), $pub);
+test('X-Real-IP / CF-Connecting-IP are ignored', ip(array('REMOTE_ADDR' => $pub, 'HTTP_X_REAL_IP' => '1.2.3.4', 'HTTP_CF_CONNECTING_IP' => '5.6.7.8')), $pub);
 test('garbage X-Forwarded-For is ignored', ip(array('REMOTE_ADDR' => $pub, 'HTTP_X_FORWARDED_FOR' => '<script>alert(1)</script>')), $pub);
 test('public IPv6 visitor', ip(array('REMOTE_ADDR' => '2001:db8::7', 'HTTP_X_FORWARDED_FOR' => '8.8.8.8')), '2001:db8::7');
+test('loopback peer is NOT trusted by default (nginx may pass the header through)', ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '127.0.0.1');
+test('private peer is NOT trusted by default', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '10.0.0.5');
+test('IPv6 loopback peer is NOT trusted by default', ip(array('REMOTE_ADDR' => '::1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '::1');
+test('trusted_proxies() is empty by default', Client_IP::trusted_proxies(), array());
 
-echo "\n--- No connection address (WP-CLI, WP-Cron) keeps the legacy placeholder ---\n";
-test('missing REMOTE_ADDR', ip(array()), '1.1.1.1');
+echo "\n--- Connection address forms ---\n";
+test('missing REMOTE_ADDR (WP-CLI, WP-Cron)', ip(array()), '1.1.1.1');
 test('missing REMOTE_ADDR does not fall back to a header', ip(array('HTTP_X_FORWARDED_FOR' => '8.8.8.8', 'HTTP_CLIENT_IP' => '8.8.4.4')), '1.1.1.1');
 test('non-address REMOTE_ADDR', ip(array('REMOTE_ADDR' => 'unix:')), '1.1.1.1');
 test('array REMOTE_ADDR', ip(array('REMOTE_ADDR' => array('1.2.3.4'))), '1.1.1.1');
+test('IIS / Azure "IP:port" REMOTE_ADDR', ip(array('REMOTE_ADDR' => '203.0.113.50:51234')), '203.0.113.50');
+test('"[IPv6]:port" REMOTE_ADDR', ip(array('REMOTE_ADDR' => '[2001:db8::7]:443')), '2001:db8::7');
+test('IPv4-mapped REMOTE_ADDR is plain IPv4', ip(array('REMOTE_ADDR' => '::ffff:203.0.113.50')), '203.0.113.50');
+test('IPv6 zone id dropped', ip(array('REMOTE_ADDR' => 'fe80::1%eth0')), 'fe80::1');
+test('IPv6 spelled two ways is one address', ip(array('REMOTE_ADDR' => '2001:0DB8:0000:0000:0000:0000:0000:0007')), '2001:db8::7');
 
-echo "\n--- Behind a trusted proxy the visitor is read from the RIGHT ---\n";
-test('loopback proxy, one hop', ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
-test('private proxy, one hop', ip(array('REMOTE_ADDR' => '10.1.2.3', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
-test('172.16/12 proxy', ip(array('REMOTE_ADDR' => '172.20.0.2', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
-test('192.168/16 proxy', ip(array('REMOTE_ADDR' => '192.168.1.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
-test('link-local proxy (Azure App Service)', ip(array('REMOTE_ADDR' => '169.254.130.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9:51234')), '198.51.100.9');
-test('IPv6 loopback proxy', ip(array('REMOTE_ADDR' => '::1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
-test('IPv6 unique-local proxy', ip(array('REMOTE_ADDR' => 'fd00::5', 'HTTP_X_FORWARDED_FOR' => '2001:db8::9')), '2001:db8::9');
-test('spoofed prefix is ignored, the appended address wins',
-    ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6, 198.51.100.9')), '198.51.100.9');
-test('spoofed prefix with several spoofed values still loses',
-    ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '1.1.1.1, 2.2.2.2, 3.3.3.3, 198.51.100.9')), '198.51.100.9');
-test('trusted hops on the right are skipped',
-    ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9, 10.0.0.9, 192.168.1.4')), '198.51.100.9');
+echo "\n--- Declared proxy: the visitor is read from the RIGHT ---\n";
+trust(array('10.0.0.0/8', '127.0.0.1', '::1', 'fd00::/8'));
+test('one hop', ip(array('REMOTE_ADDR' => '10.1.2.3', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
+test('loopback, once declared', ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
+test('IPv6 loopback, once declared', ip(array('REMOTE_ADDR' => '::1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
+test('IPv6 ULA range', ip(array('REMOTE_ADDR' => 'fd00::5', 'HTTP_X_FORWARDED_FOR' => '2001:db8::9')), '2001:db8::9');
+test('spoofed prefix is ignored, the appended address wins', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6, 198.51.100.9')), '198.51.100.9');
+test('several spoofed values still lose', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '1.1.1.1, 2.2.2.2, 3.3.3.3, 198.51.100.9')), '198.51.100.9');
+test('trusted hops on the right are skipped', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9, 10.0.0.9, 127.0.0.1')), '198.51.100.9');
+test('an undeclared private hop is a visitor, not a proxy', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9, 192.168.1.4')), '192.168.1.4');
 test('whitespace around entries', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => ' 6.6.6.6 ,  198.51.100.9 ')), '198.51.100.9');
-test('[IPv6]:port', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '[2001:db8::9]:443')), '2001:db8::9');
-test('IPv4-mapped IPv6 is plain IPv4', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '::ffff:198.51.100.9')), '198.51.100.9');
-test('IPv4-mapped peer is matched against IPv4 ranges', ip(array('REMOTE_ADDR' => '::ffff:10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
-test('IPv6 spelled two ways is one address', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '2001:0DB8:0000:0000:0000:0000:0000:0009')), '2001:db8::9');
-test('Client-IP is still ignored behind a trusted proxy', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_CLIENT_IP' => '6.6.6.6', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
-test('Client-IP alone behind a trusted proxy gives the proxy address', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_CLIENT_IP' => '6.6.6.6')), '10.0.0.5');
+test('"IP:port" entry (Azure, IIS ARR)', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9:51234')), '198.51.100.9');
+test('[IPv6]:port entry', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '[2001:db8::9]:443')), '2001:db8::9');
+test('IPv4-mapped entry is plain IPv4', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '::ffff:198.51.100.9')), '198.51.100.9');
+test('IPv4-mapped peer matches an IPv4 range', ip(array('REMOTE_ADDR' => '::ffff:10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
+test('Client-IP is still ignored behind a declared proxy', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_CLIENT_IP' => '6.6.6.6', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
+test('Client-IP alone behind a declared proxy gives the proxy', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_CLIENT_IP' => '6.6.6.6')), '10.0.0.5');
+test('a peer outside the declared list is still untrusted', ip(array('REMOTE_ADDR' => '192.168.1.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '192.168.1.1');
 
-echo "\n--- Behind a trusted proxy, unusable headers fall back to the proxy, never to attacker text ---\n";
+echo "\n--- Declared proxy, unusable headers fall back to the proxy, never to attacker text ---\n";
 test('no X-Forwarded-For', ip(array('REMOTE_ADDR' => '10.0.0.5')), '10.0.0.5');
 test('empty X-Forwarded-For', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '')), '10.0.0.5');
 test('garbage on the right ends the search', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9, not-an-ip')), '10.0.0.5');
@@ -77,36 +93,72 @@ test('only trusted hops', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDE
 test('oversized header is noise', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => str_repeat('1.2.3.4, ', 200) . '198.51.100.9')), '10.0.0.5');
 test('chain deeper than MAX_HOPS is not believed', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9' . str_repeat(', 10.0.0.9', 12))), '10.0.0.5');
 test('array header', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => array('198.51.100.9'))), '10.0.0.5');
-test('result is always a valid IP', filter_var(ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4\r\nX: y")), FILTER_VALIDATE_IP) !== false, true);
+test('header injection attempt yields no address', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4\r\nX: y")), '10.0.0.5');
+untrust();
 
-echo "\n--- A public CDN / load balancer the owner declares ---\n";
+echo "\n--- A public CDN (filter) ---\n";
 $cdn = '198.51.100.7';
 $srv = array('REMOTE_ADDR' => $cdn, 'HTTP_X_FORWARDED_FOR' => '6.6.6.6, 203.0.113.77');
 test('not trusted until declared', ip($srv), $cdn);
-$GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { $l[] = '198.51.100.0/24'; return $l; };
-test('declared CIDR is trusted, spoofed prefix still ignored', ip($srv), '203.0.113.77');
-$GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { $l[] = '198.51.100.7'; return $l; };
-test('declared single address is trusted', ip($srv), '203.0.113.77');
-$GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { $l[] = '198.51.100.0/24'; $l[] = '203.0.113.0/24'; return $l; };
-test('a declared range on the right hand side is skipped too', ip($srv), '6.6.6.6');
-$GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { $l[] = '2001:db8:aaaa::/48'; return $l; };
+trust(array('198.51.100.0/24'));
+test('declared CIDR, spoofed prefix still ignored', ip($srv), '203.0.113.77');
+untrust(); trust(array('198.51.100.7'));
+test('declared single address', ip($srv), '203.0.113.77');
+untrust(); trust(array('198.51.100.0/24', '203.0.113.0/24'));
+test('a declared range on the right is skipped too', ip($srv), '6.6.6.6');
+untrust(); trust(array('2001:db8:aaaa::/48'));
 test('declared IPv6 CIDR', ip(array('REMOTE_ADDR' => '2001:db8:aaaa:1::1', 'HTTP_X_FORWARDED_FOR' => '203.0.113.77')), '203.0.113.77');
 test('outside the declared IPv6 CIDR', ip(array('REMOTE_ADDR' => '2001:db8:bbbb:1::1', 'HTTP_X_FORWARDED_FOR' => '203.0.113.77')), '2001:db8:bbbb:1::1');
-$GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { $l[] = '198.51.100.0/33'; $l[] = 'nonsense'; $l[] = '198.51.100.0/abc'; $l[] = '::ffff:0:0/96'; $l[] = 42; return $l; };
-test('invalid ranges are ignored, never widened', ip($srv), $cdn);
+untrust(); trust(array('198.51.100.0/33', 'nonsense', '198.51.100.0/abc', '::ffff:0:0/96', '*', '/', 42, ''));
+test('invalid entries are ignored, never widened', ip($srv), $cdn);
+untrust();
 $GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { return 'not an array'; };
-test('a filter returning junk trusts nothing', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '10.0.0.5');
+test('a filter returning junk trusts nothing', ip($srv), $cdn);
 $GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { return array(); };
-test('filter can switch trust off entirely (strict mode)', ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '127.0.0.1');
-unset($GLOBALS['efb_test_filters']['efb_trusted_proxies']);
-test('defaults are back once the filter is gone', ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
+test('a filter can remove every declaration', ip($srv), $cdn);
+untrust();
+
+echo "\n--- Human Shield's trusted proxy list is honoured (one setting for both) ---\n";
+shield(1, "198.51.100.0/24\n10.0.0.5");
+test('Human Shield list, toggle on: CDN trusted', ip($srv), '203.0.113.77');
+test('Human Shield list, toggle on: second line trusted', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '192.0.2.44')), '192.0.2.44');
+shield(0, "198.51.100.0/24");
+test('Human Shield list, toggle OFF: not trusted (same rule as Human Shield)', ip($srv), $cdn);
+shield(1, "198.51.100.*");
+test('Human Shield wildcard prefix entry', ip($srv), '203.0.113.77');
+shield(1, "198.51.100.7; 203.0.113.9,  192.0.2.1");
+test('Human Shield list separated by ; and ,', ip($srv), '203.0.113.77');
+shield(1, '');
+test('Human Shield toggle on with empty list trusts nothing', ip($srv), $cdn);
+$GLOBALS['efb_test_options']['emsfb_human_shield_settings'] = 'corrupted';
+test('corrupted Human Shield option is ignored', ip($srv), $cdn);
+shield(1, "198.51.100.0/24");
+$GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { return array(); };
+test('the filter still has the last word', ip($srv), $cdn);
+untrust(); unshield();
 
 echo "\n--- EFB_TRUSTED_PROXIES constant ---\n";
 define('EFB_TRUSTED_PROXIES', ' 198.51.100.0/24 , 203.0.113.9 ');
 test('comma separated constant trusts the CDN', ip($srv), '203.0.113.77');
-test('constant adds to the defaults, it does not replace them', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '192.0.2.44')), '192.0.2.44');
-test('an address inside a declared range is a proxy, not a visitor', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '10.0.0.5');
 test('a peer outside the constant is still untrusted', ip(array('REMOTE_ADDR' => '192.0.2.200', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6')), '192.0.2.200');
+test('an address inside a declared range is a proxy, not a visitor', ip(array('REMOTE_ADDR' => '198.51.100.7', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.7');
+shield(1, '10.0.0.5');
+test('constant and Human Shield list add up', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '192.0.2.44')), '192.0.2.44');
+unshield();
+
+echo "\n--- Hardened hosts: filter_var / inet_pton / inet_ntop unavailable ---\n";
+$GLOBALS['efb_test_disabled'] = array('inet_pton', 'inet_ntop');
+test('no inet_*: public visitor still resolved', ip(array('REMOTE_ADDR' => $pub, 'HTTP_X_FORWARDED_FOR' => '6.6.6.6')), $pub);
+test('no inet_*: declared single address still works', ip(array('REMOTE_ADDR' => '203.0.113.9', 'HTTP_X_FORWARDED_FOR' => '192.0.2.44')), '192.0.2.44');
+test('no inet_*: CIDR cannot be checked, so it is not trusted', ip($srv), $cdn);
+test('no inet_*: mapped IPv4 still unwrapped', ip(array('REMOTE_ADDR' => '::ffff:203.0.113.50')), '203.0.113.50');
+test('no inet_*: IPv6 throttle key falls back to the address', Client_IP::throttle_key('2001:db8:1:2::1'), '2001:db8:1:2::1');
+$GLOBALS['efb_test_disabled'] = array('filter_var', 'inet_pton', 'inet_ntop');
+test('no filter_var: IPv4 validated by pattern', ip(array('REMOTE_ADDR' => $pub)), $pub);
+test('no filter_var: out-of-range octet rejected', ip(array('REMOTE_ADDR' => '300.1.1.1')), '1.1.1.1');
+test('no filter_var: IPv6 accepted', ip(array('REMOTE_ADDR' => '2001:DB8::7')), '2001:db8::7');
+test('no filter_var: garbage rejected', ip(array('REMOTE_ADDR' => 'evil; DROP')), '1.1.1.1');
+$GLOBALS['efb_test_disabled'] = array();
 
 echo "\n--- throttle_key(): rotating addresses must not mint new counters ---\n";
 test('IPv4 key is the address itself', Client_IP::throttle_key('203.0.113.50'), '203.0.113.50');

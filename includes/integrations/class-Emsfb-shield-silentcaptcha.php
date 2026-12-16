@@ -39,12 +39,12 @@ class Emsfb_Shield_SilentCaptcha_Integration {
 			return false;
 		}
 
-		$ip = isset($context['ip']) ? sanitize_text_field((string) $context['ip']) : '';
-		if ($ip === '') {
-			return false;
-		}
-
-		return $this->get_shield_bot_verdict_efb($ip) === true;
+		// Ask Shield about the current visitor as Shield itself identifies it. Its silentCAPTCHA
+		// signals are recorded under the address Shield detects (its own "visitor IP source"
+		// setting), which can differ from Easy Form Builder's address behind a proxy that is
+		// declared to Shield but not to Easy Form Builder. Passing our address there would
+		// score the proxy instead of the visitor and refuse real people.
+		return $this->get_shield_bot_verdict_efb() === true;
 	}
 
 	private function is_true_state_efb($value): bool {
@@ -56,12 +56,13 @@ class Emsfb_Shield_SilentCaptcha_Integration {
 			|| is_callable('shield_test_ip_is_bot');
 	}
 
-	private function get_shield_bot_verdict_efb(string $ip): ?bool {
+	private function get_shield_bot_verdict_efb(): ?bool {
 		try {
+			// No address: Shield then evaluates the current request with its own IP detection.
 			if (is_callable('\FernleafSystems\Wordpress\Plugin\Shield\Functions\test_ip_is_bot')) {
-				$result = \FernleafSystems\Wordpress\Plugin\Shield\Functions\test_ip_is_bot($ip);
+				$result = \FernleafSystems\Wordpress\Plugin\Shield\Functions\test_ip_is_bot();
 			} elseif (is_callable('shield_test_ip_is_bot')) {
-				$result = shield_test_ip_is_bot($ip);
+				$result = shield_test_ip_is_bot();
 			} else {
 				return null;
 			}

@@ -47,7 +47,12 @@ function apply_filters($tag, $value) {
 // Used by the pre-fix implementation; kept so a regression fails cleanly instead of fataling.
 function sanitize_text_field($v) { return is_string($v) ? trim(strip_tags($v)) : ''; }
 function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
-function reset_world() { $GLOBALS['efb_now'] = 0; $GLOBALS['efb_store'] = array(); $GLOBALS['efb_test_filters'] = array(); }
+$GLOBALS['efb_test_options'] = array();
+function get_option($name, $default = false) {
+    return array_key_exists($name, $GLOBALS['efb_test_options']) ? $GLOBALS['efb_test_options'][$name] : $default;
+}
+function reset_world() { $GLOBALS['efb_now'] = 0; $GLOBALS['efb_store'] = array(); $GLOBALS['efb_test_filters'] = array(); $GLOBALS['efb_test_options'] = array(); }
+function declare_proxies(array $ranges) { $GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) use ($ranges) { return array_merge($l, $ranges); }; }
 
 require_once dirname(__DIR__) . '/includes/class-Emsfb-client-ip.php';
 
@@ -131,32 +136,39 @@ reset_world();
 test('rotating addresses inside one IPv6 /64 does not buy more guesses',
     attempts_allowed($subject, 60, function ($i) { return array('REMOTE_ADDR' => '2001:db8:1:2:' . dechex(0x1000 + $i) . '::' . dechex(1 + $i)); }), 25);
 
-echo "\n--- Behind a proxy on a private network that appends what it saw ---\n";
+echo "\n--- The reporter's lab: a loopback connection with rotating X-Forwarded-For ---\n";
 reset_world();
+test('loopback peer cannot rotate its way past the cap (no proxy is trusted by default)',
+    attempts_allowed($subject, 60, function ($i) { return array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.' . intdiv($i, 250) . '.' . (1 + $i % 250)); }), 25);
+reset_world();
+test('docker / private peer cannot either',
+    attempts_allowed($subject, 60, function ($i) { return array('REMOTE_ADDR' => '172.17.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.' . intdiv($i, 250) . '.' . (1 + $i % 250)); }), 25);
+reset_world();
+test('nginx passing the visitor\'s own X-Forwarded-For through: still one counter',
+    attempts_allowed($subject, 60, function ($i) { return array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_REAL_IP' => '192.0.2.9', 'HTTP_X_FORWARDED_FOR' => '6.6.' . intdiv($i, 250) . '.' . (1 + $i % 250)); }), 25);
+
+echo "\n--- A declared proxy that appends what it saw ---\n";
+reset_world(); declare_proxies(array('10.0.0.5'));
 test('attacker rotating a spoofed prefix is still one visitor',
     attempts_allowed($subject, 60, function ($i) { return array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '6.6.' . intdiv($i, 250) . '.' . (1 + $i % 250) . ', 192.0.2.9'); }), 25);
-
-reset_world();
-test('five different real visitors behind the proxy are never throttled together (12 misses each)',
+reset_world(); declare_proxies(array('10.0.0.5'));
+test('five different real visitors behind it are never throttled together (12 misses each)',
     attempts_allowed($subject, 60, function ($i) { return array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '192.0.2.' . (1 + $i % 5)); }), 60);
-
 reset_world();
-test('loopback reverse proxy: real visitors are told apart',
-    attempts_allowed($subject, 60, function ($i) { return array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '192.0.2.' . (1 + $i % 5)); }), 60);
+test('the same five visitors behind an UNdeclared proxy share one counter (the documented cost)',
+    attempts_allowed($subject, 60, function ($i) { return array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '192.0.2.' . (1 + $i % 5)); }), 25);
 
-echo "\n--- A public CDN the owner declared (EFB_TRUSTED_PROXIES / filter) ---\n";
+echo "\n--- A public CDN declared in Human Shield's settings ---\n";
 $cdn_servers = function ($i) { return array('REMOTE_ADDR' => '198.51.100.7', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6, 192.0.2.' . (1 + $i % 5)); };
 reset_world();
 test('undeclared CDN: everyone behind it shares the CDN address (safe default)', attempts_allowed($subject, 60, $cdn_servers), 25);
 reset_world();
-$GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { $l[] = '198.51.100.0/24'; return $l; };
-test('declared CDN: visitors are told apart again, spoofed prefix ignored', attempts_allowed($subject, 60, $cdn_servers), 60);
-
-echo "\n--- Strict mode: owner trusts no proxy at all ---\n";
+$GLOBALS['efb_test_options']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => "198.51.100.0/24");
+test('declared in Human Shield: visitors are told apart again, spoofed prefix ignored', attempts_allowed($subject, 60, $cdn_servers), 60);
 reset_world();
-$GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { return array(); };
-test('even a loopback peer cannot rotate its way past the cap',
-    attempts_allowed($subject, 60, function ($i) { return array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.' . intdiv($i, 250) . '.' . (1 + $i % 250)); }), 25);
+$GLOBALS['efb_test_options']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => "198.51.100.0/24");
+test('declared CDN: an attacker rotating the spoofed part is still one visitor',
+    attempts_allowed($subject, 60, function ($i) { return array('REMOTE_ADDR' => '198.51.100.7', 'HTTP_X_FORWARDED_FOR' => '6.6.' . intdiv($i, 250) . '.' . (1 + $i % 250) . ', 192.0.2.9'); }), 25);
 
 echo "\n--- No collateral damage ---\n";
 reset_world();
