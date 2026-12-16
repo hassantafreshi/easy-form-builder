@@ -631,7 +631,6 @@ function fun_get_addons_efb_admin() {
     return addons_efb;
   }
   if (!Array.isArray(window.addons_efb)) {
-    // console.log('test fun_default_addons_efb_admin');
     window.addons_efb = fun_default_addons_efb_admin();
   }
   return window.addons_efb;
@@ -1215,6 +1214,7 @@ function actionSendAddons_efb(val) {
           efb_upgrade_prompt_efb({ feature: 'addon:' + snd, fallback: Number(payload.required_package) === 3 ? 'free_plus' : 'pro', origin: 'addons' });
           return;
         }
+        if (payload.code === 'addon_download_failed' || payload.code === 'addon_licence') { addon_fail_toast_efb(snd, payload); return; }
         if (payload.m == null || payload.m.length > 1) {
 
          alert_message_efb(efb_var.text.error, payload.m, 30, "danger");
@@ -1229,6 +1229,24 @@ function actionSendAddons_efb(val) {
     return true;
   });
 
+}
+/* QA r6 G3-5: a failed add-on download: a plain sentence, Try again (or the activation code link), the server's
+   words in a closed Technical details box. The phrases are esc_html__() already. */
+function addon_fail_toast_efb(snd, payload) {
+  const T = efb_var.text || {}, lic = payload.code === 'addon_licence';
+  alert_message_efb('', `<span dir="auto">${payload.m || T.somethingWentWrongPleaseRefresh}</span>`, 60, lic ? 'warning' : 'danger');
+  const box = document.querySelector('#alert_container_efb .alert_item_efb:last-child .flex-grow-1');
+  if (!box) return;
+  const item = box.closest('.alert_item_efb'), ink = getComputedStyle(box.querySelector('p') || box).color;
+  item.setAttribute('data-efb-addon-fail', payload.code);
+  box.insertAdjacentHTML('beforeend', `<div class="efb d-flex flex-wrap gap-2 mt-2">${lic
+    ? `<a class="efb btn btn-sm btn-light" href="admin.php?page=Emsfb&state=setting&tab=general">${T.addonChkCode || 'Check activation code'}</a>`
+    : `<button type="button" class="efb btn btn-sm btn-light efb-addon-retry">${T.emailTryAgain || 'Try again'}</button>`}</div>`
+    + (payload.detail ? `<details class="efb mt-2" style="font-size:.75rem;color:${ink}"><summary class="efb" style="cursor:pointer">${T.emailTestTechnicalDetails || 'Technical details'}</summary><code class="efb d-block text-break" dir="ltr" style="white-space:pre-wrap;color:inherit;background:none"></code></details>` : ''));
+  const code = box.querySelector('details code');
+  if (code) code.textContent = String(payload.detail).slice(0, 400);
+  const r = box.querySelector('.efb-addon-retry');
+  if (r) r.addEventListener('click', () => { close_msg_efb(item.id); addons_btn_state_efb(snd); actionSendAddons_efb(snd); });
 }
 function actionSendAddonsUn_efb(val) {
   if (!navigator.onLine) {
@@ -6099,7 +6117,6 @@ funBTNAddOnsEFB=(val,v_required)=>{
     }
     return true;
   }
-  // console.log('efb_version', efb_version, 'v_required', v_required);
  if(efb_version>=v_required){
   /* Never post an install the plan does not allow. The card already draws the
      lock; without this the click was sent anyway and whether it installed was
@@ -6122,9 +6139,6 @@ funBTNAddOnsEFB=(val,v_required)=>{
  }else{
 
   alert_message_efb(efb_var.text.error, efb_var.text.upDMsg,30,'warning');
-/*   setTimeout(() => {
-    location.reload();
-  }, 3000); */
  }
 }
 
@@ -9467,7 +9481,6 @@ function applyCheckedColorDirectEfb(parentId, color) {
         updateCheckedColorStyleEfb(input);
       });
     } catch (e) {
-      // console.log('[EFB DEBUG] Selector error:', selector, e.message);
     }
   });
 

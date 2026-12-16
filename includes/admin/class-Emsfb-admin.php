@@ -1006,7 +1006,7 @@ class Admin {
                         'attempt' => $current_attempt,
                         'message' => $error_message,
                     ]);
-                    $response = ['success' => false, 'm' => $error_message];
+                    $response = get_efbFunction()->addon_fail_efb($error_message, $post_value, $body ?? '');
                     wp_send_json_error($response, 200);
                     return;
                 }
@@ -1063,7 +1063,7 @@ class Admin {
                         ], 200);
                         return;
                     }
-                    $response = ['success' => false, 'm' => $error_message];
+                    $response = get_efbFunction()->addon_fail_efb($error_message, $post_value, $body ?? '');
                     wp_send_json_error($response, 200);
                     return;
                 }
@@ -1094,7 +1094,7 @@ class Admin {
                         'attempt' => $current_attempt,
                         'message' => $error_message,
                     ]);
-                    $response = ['success' => false, 'm' => $error_message];
+                    $response = get_efbFunction()->addon_fail_efb($error_message, $post_value, $body ?? '');
                     wp_send_json_error($response, 200);
                     return;
                 }
@@ -1120,7 +1120,7 @@ class Admin {
                         'attempt' => $current_attempt,
                         'message' => $error_message,
                     ]);
-                    $response = ['success' => false, 'm' => $error_message];
+                    $response = get_efbFunction()->addon_fail_efb($error_message, $post_value, $body ?? '');
                     wp_send_json_error($response, 200);
                     return;
                 }
@@ -1203,7 +1203,7 @@ class Admin {
                             'attempt' => $current_attempt,
                             'message' => $error_message,
                         ]);
-                        $response = ['success' => false, 'm' => $error_message];
+                        $response = get_efbFunction()->addon_fail_efb($error_message, $post_value, $body ?? '');
                         wp_send_json_error($response, 200);
                         return;
                     }
@@ -1237,7 +1237,7 @@ class Admin {
                         continue;
                     }
                 }
-                $response = ['success' => false, 'm' => $error_message];
+                $response = get_efbFunction()->addon_fail_efb($error_message, $post_value, $body ?? '');
                 wp_send_json_error($response, 200);
                 return;
             }
@@ -1272,7 +1272,7 @@ class Admin {
                         'attempt' => $current_attempt,
                         'message' => $error_message,
                     ]);
-                    $response = ['success' => false, 'm' => $error_message];
+                    $response = get_efbFunction()->addon_fail_efb($error_message, $post_value, $body ?? '');
                     wp_send_json_error($response, 200);
                     return;
                 }
@@ -1385,7 +1385,7 @@ class Admin {
                         'attempt' => $current_attempt,
                         'message' => $error_message,
                     ]);
-                    $response = ['success' => false, 'm' => $error_message];
+                    $response = get_efbFunction()->addon_fail_efb($error_message, $post_value, $body ?? '');
                     wp_send_json_error($response, 200);
                     return;
                 }
@@ -1398,7 +1398,7 @@ class Admin {
                 'requested_addon' => $post_value,
                 'message' => $error_message,
             ]);
-            $response = ['success' => false, 'm' => $error_message];
+            $response = get_efbFunction()->addon_fail_efb($error_message, $post_value, $body ?? '');
             wp_send_json_error($response, 200);
             return;
         }

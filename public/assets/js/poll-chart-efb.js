@@ -283,8 +283,7 @@ function loadChartJS(callback) {
 function createChart(canvasId, chartType, result, colors) {
   const ctx = document.getElementById(canvasId);
   if (!ctx) return;
-  // QA r6 G3-2: on a narrow card (a phone) the bars lie down: each choice in full on its own line(s), one row per
-  // choice (no label skipped), the height grows with the choices; right to left on an RTL page, numbers in its digits.
+  // QA r6 G3-2: on a phone the bars lie down, every choice in full on its own row; RTL and the page's digits.
   const bar = chartType !== 'pie', rtl = getComputedStyle(ctx).direction === 'rtl', narrow = bar && ctx.parentElement.clientWidth < 420;
   if (narrow) {
     const box = document.createElement('div');

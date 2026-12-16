@@ -2068,6 +2068,8 @@ class efbFunction {
 			"emailSeeTheFixNote" => $state && isset($ac->text->emailSeeTheFixNote) ? $ac->text->emailSeeTheFixNote : esc_html__('Opens in a new tab; this window stays open.','easy-form-builder'),
 			/* translators: Button that runs the email check again. */
 			"emailTryAgain" => $state && isset($ac->text->emailTryAgain) ? $ac->text->emailTryAgain : esc_html__('Try again','easy-form-builder'),
+			/* translators: button after an add-on install failed for the plan or activation code; opens the activation code setting */
+			"addonChkCode" => $state && isset($ac->text->addonChkCode) ? $ac->text->addonChkCode : esc_html__('Check activation code','easy-form-builder'),
 			/* translators: Link that expands the technical details of the email check. */
 			"emailShowDetails" => $state && isset($ac->text->emailShowDetails) ? $ac->text->emailShowDetails : esc_html__('Show details','easy-form-builder'),
 			/* translators: Email check result when the test email was sent but has not arrived yet; the check can be run again. */
@@ -9724,6 +9726,18 @@ class efbFunction {
 			. 'try{var k="efbAddonReload:"+location.pathname,last=+sessionStorage.getItem(k)||0;'
 			. 'if(last&&Date.now()-last<300000){return;}sessionStorage.setItem(k,String(Date.now()));}catch(e){}'
 			. 'window.setTimeout(function(){window.location.reload();},' . ( $seconds * 1000 ) . ');})();</script>';
+	}
+
+	/** QA r6 G3-5: a failed add-on download: a plain sentence (m), code addon_licence | addon_download_failed, detail. */
+	public function addon_fail_efb($detail, $addon, $body = '') {
+		$name = class_exists('\\Emsfb\\Addon_Catalog') ? \Emsfb\Addon_Catalog::name($addon) : $addon;
+		$lic = (bool) preg_match('/plan_mismatch|licen[cs]e|activation|subscription|\\bplan\\b/i', $detail . ' ' . (strpos($detail, 'invalid_json') ? substr(wp_strip_all_tags((string) $body), 0, 2000) : ''));
+		return array('success' => false, 'code' => $lic ? 'addon_licence' : 'addon_download_failed', 'addon' => (string) $addon, 'detail' => html_entity_decode(wp_strip_all_tags((string) $detail), ENT_QUOTES, 'UTF-8'),
+			'm' => sprintf($lic
+				/* translators: %s: an add-on's name (a product name) */
+				? esc_html__('Your plan or activation code does not include %s yet.', 'easy-form-builder')
+				/* translators: %s: an add-on's name (a product name) */
+				: esc_html__('We could not download %s right now. Please try again in a few minutes, or upload the add-on .zip in Plugins.', 'easy-form-builder'), '<bdi>' . esc_html($name) . '</bdi>'));
 	}
 
 /** The add-on server's answer could not be used: the sentence with the server and a short code (invalid_json …). */

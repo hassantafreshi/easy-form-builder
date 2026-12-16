@@ -1112,7 +1112,6 @@ function show_setting_window_efb(idset, opts) {
     // Range thumb color picker (PRO feature)
     const selectRangeThumbColorEls = () => {
       let thumbClrHex = valj_efb[indx].hasOwnProperty('range_thumb_color') ? valj_efb[indx].range_thumb_color : '#004cbb';
-      // const labelText = efb_var.text.rangeThumbClr || 'Slider Button Color';
       const labelText = (efb_var.text.scolor.replace('%s', efb_var.text.rangeThumb) || 'Slider Button Color');
       const isPro = (typeof pro_efb !== 'undefined' && pro_efb === true) || (typeof efb_var !== 'undefined' && (efb_var.pro == "1" || efb_var.pro == 1 || efb_var.pro === true));
       return `<span class="efb">
@@ -1124,7 +1123,6 @@ function show_setting_window_efb(idset, opts) {
     // Range value text color picker (PRO feature)
     const selectRangeValueColorEls = () => {
       let valueClrHex = valj_efb[indx].hasOwnProperty('range_value_color') ? valj_efb[indx].range_value_color : '#212529';
-     // const labelText = efb_var.text.rangeValueClr || 'Value Text Color';
       const labelText = (efb_var.text.scolor.replace('%s', efb_var.text.rangeValue) || 'Value Text Color');
       const isPro = (typeof pro_efb !== 'undefined' && pro_efb === true) || (typeof efb_var !== 'undefined' && (efb_var.pro == "1" || efb_var.pro == 1 || efb_var.pro === true));
       return `<span class="efb">

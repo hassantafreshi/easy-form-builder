@@ -4030,7 +4030,6 @@ public function check_nonce_permission_efb($request) {
 							$currentDateTime = gmdate('Y-m-d H'); // UTC, as date() is under WordPress
 							$payment_gateway = isset($request_data['payment']) ? sanitize_text_field($request_data['payment']) : 'stripe';
 							if ($payment_gateway == "paypal") {
-								// error_log('[EFB][PayPal][SUBMIT] Final payment submit received: payid=' . ($id ?: '(empty)') . ', form_id=' . (isset($request_data['id']) ? sanitize_text_field($request_data['id']) : '(empty)') . ', submitted_count=' . (is_array($submitted_values) ? count($submitted_values) : 0));
 							}
 							/* No payment reference: the visitor pressed Submit without paying
 							 * (the ZarinPal client sends payment "persiaPay", so the old
@@ -4049,7 +4048,6 @@ public function check_nonce_permission_efb($request) {
 							$value = $this->db->get_results($sql);
 							$payment_track_id = $id;
 							if ($payment_gateway == "paypal") {
-								// error_log('[EFB][PayPal][SUBMIT] Initial payment row lookup: found=' . ($value != null ? 'yes' : 'no') . ', track=' . ($payment_track_id ?: '(empty)'));
 							}
 							if ($value != null) {
 								$saved_payment_content = \emsfb_json_decode_efb($value[0]->content, true);
@@ -4122,7 +4120,6 @@ public function check_nonce_permission_efb($request) {
 								if (class_exists('\\Emsfb\\Form_Access')) $validated_items = \Emsfb\Form_Access::entry_rows($validated_items, (int) $form_id);
 								if ($payment_gateway == "persiaPay") $validated_items[] = $result;
 								if ($payment_gateway == "paypal") {
-									// error_log('[EFB][PayPal][SUBMIT] Merge data: saved_payment_count=' . (is_array($saved_payment_content) ? count($saved_payment_content) : 0) . ', filtered_submit_count=' . (is_array($filtered) ? count($filtered) : 0) . ', validated_count=' . (is_array($validated_items) ? count($validated_items) : 0));
 								}
 								$this->efb_trace('payment.merge', [
 									'form_id'                => intval($form_id),
@@ -4170,7 +4167,6 @@ public function check_nonce_permission_efb($request) {
 								}
 								$db_update_result = $this->update_message_db();
 								if ($payment_gateway == "paypal") {
-									// error_log('[EFB][PayPal][SUBMIT] update_message_db result=' . var_export($db_update_result, true) . ', track=' . $this->id . ', final_count=' . count($filtered));
 								}
 							} else {
 								/* A reference with no open payment row: already used for an

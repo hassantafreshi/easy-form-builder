@@ -174,7 +174,6 @@ function fun_statement_logic_efb(triggeredId, triggeredType, formId) {
 
 /* Retained only for legacy reference; no public call path invokes this engine. */
 function legacy_statement_logic_efb(triggeredId, triggeredType) {
-  // console.log('Logic engine triggered by', triggeredId, 'of type', triggeredType);
   if (typeof valj_efb === 'undefined' || !valj_efb[0]) return;
 
   var rules = valj_efb[0].logic_rules;
@@ -2141,7 +2140,7 @@ async function validation_before_send_efb(form_id) {
   // An empty form is empty with or without conditional logic: J4 does not wait on the logic flag.
   if (denyEmpty_efb || (((count[1] == 0 && count[0] != 0) || (count[0] == 0 && count[1] == 0) || require == 1) && ( (valj_efb[0].hasOwnProperty("logic")== true || valj_efb[0].hasOwnProperty("logic")==false) && valj_efb[0].logic==false ))) {
     const emptyMsg_efb = require != 1 ? (denyEmpty_efb && valj_efb[0].deny_empty_msg ? valj_efb[0].deny_empty_msg : ajax_object_efm.text.PleaseFillForm) : ajax_object_efm.text.pleaseFillInRequiredFields;
-    if (efb_empty_form_inline_efb(form_id, emptyMsg_efb)) return false; // QA r6 G3-1: the form stays
+    if (efb_empty_form_inline_efb(form_id, emptyMsg_efb)) return false;
     const body_efb = document.getElementById(id_body);
     const efb_final_step = efb_get_final_step_efb(form_id, body_efb);
     if (efb_final_step) efb_final_step.innerHTML = `<h3 class='efb emsFormBuilder'><i class="efb nmsgefb bi-exclamation-triangle-fill text-center fs-2 efb"></i></h1><h3 class="efb fs-3 efb text-muted">${ajax_object_efm.text.error}</h3> <span class="efb mb-2 fs-5 efb text-muted"> ${efb_esc_text_efb(emptyMsg_efb)} </br></span>
@@ -2924,13 +2923,11 @@ function efb_server_field_efb(form_id, d) {
   else setTimeout(() => { const t = efb_field_target_efb(form_id, id) || el; try { t.scrollIntoView({ block: 'center' }); } catch (e) {} try { t.focus({ preventScroll: true }); } catch (e) {} }, 150);
   return true;
 }
-/* QA r6 G3-1: an empty form (or required fields left empty) is refused beside the form, never in place of it: the step
- * of the first field again, the sentence in the form's error summary (role=alert) and beside Send, focus on that
- * field, every value kept. The server's twin (code efb_empty_form) comes here too. False: no inline module. */
+/* QA r6 G3-1: an empty form is refused beside the form (summary, note by Send, focus), values kept. False: no EFBInline. */
 function efb_empty_form_inline_efb(form_id, msg) {
   const body = document.getElementById('body_efb_' + form_id), I = window.EFBInline;
   if (!body || !I || typeof efb_go_to_step_direct !== 'function') return false;
-  // After the Send handler: it shows the final step and hides Send once the check (run inside it) has returned.
+  // after the Send handler, which shows the last step and hides Send
   setTimeout(() => efb_empty_form_show_efb(form_id, body, I, I.plain(msg)), 0);
   return true;
 }
