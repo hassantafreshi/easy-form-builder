@@ -424,7 +424,7 @@ class Service {
 		// gateway cannot write is refused before anything is stored, with the owner's alert.
 		foreach ( array_unique( $recurring ? array( (int) $quote['total_minor'], (int) $quote['recurring']['renewal_minor'] ) : array( $check_minor ) ) as $amt ) {
 			if ( $amt <= 0 ) continue;
-			$bad = self::amount_problem( $gw, $settings, $mode, $amt, $quote['currency'] );
+			$bad = self::amount_problem( $gw, $settings, $mode, $amt, $quote['currency'], array( $form_id, isset( $form[0]['formName'] ) && is_string( $form[0]['formName'] ) ? str_replace( '@efb@dq#', '"', $form[0]['formName'] ) : '' ) );
 			if ( $bad ) return $bad;
 		}
 		if ( isset( $a['expected_minor'] ) && $a['expected_minor'] !== null && $a['expected_minor'] !== '' && (int) $a['expected_minor'] !== (int) $quote['total_minor'] ) {
@@ -569,10 +569,12 @@ class Service {
 			$err = $res instanceof Result ? $res->error . ' ' . $res->message : 'bad_result';
 			Store::transition( $p['id'], 'failed' );
 			if ( ! empty( $p['coupon_code'] ) && class_exists( __NAMESPACE__ . '\\Coupons' ) ) Coupons::release( $p );
-			Store::log_event( $p['id'], $slug, 'api', array( 'type' => 'create_failed', 'from_status' => 'created', 'to_status' => 'failed', 'note' => Redactor::redact_string( $err ) ) );
-			return self::create_failure( $gw, $settings, $p, $res, $ctx );
+			$out = self::create_failure( $gw, $settings, $p, $res, $ctx );
+			// QA r6 G1-7: the record keeps what the visitor was told (code and sentence) beside the provider's error.
+			Store::log_event( $p['id'], $slug, 'api', array( 'type' => 'create_failed', 'from_status' => 'created', 'to_status' => 'failed', 'note' => Redactor::redact_string( $err ), 'payload' => array( 'visitor_code' => $out['code'], 'visitor' => $out['m'] ) ) );
+			return $out;
 		}
-		self::clear_owner_alert( $slug, $p['mode'] );
+		self::clear_owner_alert( $slug, $p['mode'], (int) $p['form_id'] );
 		$next = self::public_next( $res->next );
 		Store::transition( $p['id'], 'pending', array(
 			'gateway_ref' => substr( $res->gateway_ref, 0, 100 ),
@@ -625,14 +627,14 @@ class Service {
 	}
 
 	/** QA3-009: Gateway::amount_problem() before anything is stored; reason config alerts the owner. */
-	private static function amount_problem( Gateway $gw, Settings $s, $mode, $total, $currency ) {
+	private static function amount_problem( Gateway $gw, Settings $s, $mode, $total, $currency, $form = array( 0, '' ) ) {
 		if ( ! method_exists( $gw, 'amount_problem' ) ) return null;
 		try { $r = $gw->amount_problem( (int) $total, (string) $currency, $s ); } catch ( \Throwable $e ) { $r = null; }
 		if ( ! $r instanceof Result || $r->ok ) return null;
 		$reason = Reasons::clean( $r->reason );
 		if ( $reason === '' ) $reason = Reasons::of_error( (string) $r->error );
 		Store::log_event( null, $gw->slug(), 'api', array( 'type' => 'amount_refused', 'note' => Redactor::redact_string( $r->error . ' ' . $total . ' ' . $currency ) ) );
-		if ( $reason === 'config' ) self::owner_alert( $gw, $mode, (string) $r->error, Field::text( (string) $r->message, 300 ), true );
+		if ( $reason === 'config' ) self::owner_alert( $gw, $mode, (string) $r->error, Field::text( (string) $r->message, 300 ), true, $form ); // the form's total: that form's alert
 		$visitor = Field::text( (string) $r->visitor_message, 200 );
 		if ( $visitor !== '' ) return self::fail( 'gateway_declined', array( 'visitor' => $visitor, 'reason' => $reason ) );
 		return self::fail( 'pay_unavailable' );
@@ -641,12 +643,17 @@ class Service {
 	/**
 	 * The owner is told that a visitor could not pay because of the gateway's setup (keys refused,
 	 * wrong mode, an account that does not accept the currency …): a notice on the gateway's settings
-	 * card and, at most once a day per gateway, an e-mail. Cleared by the next payment that starts.
+	 * card and, at most once a day per gateway, an e-mail. QA r6 G1-7: a refusal of the keys / account is the
+	 * gateway's alert (cleared by the next payment that starts in that mode); a problem of one form's total
+	 * ($form = array( form id, name )) is that form's, cleared only by a payment of that form. The option keeps the
+	 * latest alert at its top (as before) with 'gw' and 'forms' (form id => alert) beside it.
 	 */
-	public static function owner_alert( Gateway $gw, $mode, $error, $message, $own = false ) {
+	public static function owner_alert( Gateway $gw, $mode, $error, $message, $own = false, $form = array( 0, '' ) ) {
 		$slug = $gw->slug();
-		$a = array( 'at' => Store::time(), 'mode' => $mode === 'live' ? 'live' : 'test', 'error' => substr( preg_replace( '/[^a-z0-9_.-]/i', '', (string) $error ), 0, 60 ), 'm' => Field::text( Redactor::redact_string( (string) $message ), 300 ), 'own' => $own && trim( (string) $message ) !== '' ? 1 : 0 );
-		update_option( 'emsfb_pmt_alert_' . $slug, $a, false );
+		$a = array( 'at' => Store::time(), 'mode' => $mode === 'live' ? 'live' : 'test', 'error' => substr( preg_replace( '/[^a-z0-9_.-]/i', '', (string) $error ), 0, 60 ), 'm' => Field::text( Redactor::redact_string( (string) $message ), 300 ), 'own' => $own && trim( (string) $message ) !== '' ? 1 : 0, 'form' => (int) $form[0], 'fname' => Field::text( (string) $form[1], 120 ) );
+		list( $g, $forms ) = self::alerts( $slug );
+		if ( $a['form'] ) $forms[ $a['form'] ] = $a; else $g = $a;
+		update_option( 'emsfb_pmt_alert_' . $slug, $a + array( 'gw' => $g, 'forms' => $forms ), false );
 		Store::log_event( null, $slug, 'api', array( 'type' => 'config_failed', 'note' => $a['mode'] . ' ' . $a['error'] ) );
 		if ( function_exists( 'wp_mail' ) && ! get_transient( 'emsfb_pmt_alert_mail_' . $slug ) ) {
 			set_transient( 'emsfb_pmt_alert_mail_' . $slug, 1, DAY_IN_SECONDS );
@@ -661,16 +668,40 @@ class Service {
 	public static function owner_alert_text( Gateway $gw, array $a ) {
 		$when = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d H:i', (int) $a['at'] ) : gmdate( 'Y-m-d H:i', (int) $a['at'] );
 		$mode = $a['mode'] === 'live' ? __( 'Live', 'easy-form-builder' ) : __( 'Test', 'easy-form-builder' );
-		/* translators: %1$s: date and time, %2$s: gateway name, %3$s: Live or Test, %4$s: the gateway's own explanation */
-		if ( ! empty( $a['own'] ) && $a['m'] !== '' ) return sprintf( __( 'On %1$s a visitor could not pay with %2$s (%3$s mode). %4$s', 'easy-form-builder' ), $when, $gw->label(), $mode, $a['m'] );
-		/* translators: %1$s: date and time, %2$s: gateway name, %3$s: Live or Test, %4$s: error code */
-		$t = sprintf( __( 'On %1$s a visitor could not pay because %2$s refused the payment set-up of %3$s mode (%4$s). Check the keys and the account (currencies, payment methods), then press Test connection.', 'easy-form-builder' ), $when, $gw->label(), $mode, $a['error'] !== '' ? $a['error'] : '-' );
-		return $a['m'] !== '' ? $t . ' ' . $a['m'] : $t;
+		if ( ! empty( $a['own'] ) && $a['m'] !== '' ) {
+			/* translators: %1$s: date and time, %2$s: gateway name, %3$s: Live or Test, %4$s: the gateway's own explanation */
+			$t = sprintf( __( 'On %1$s a visitor could not pay with %2$s (%3$s mode). %4$s', 'easy-form-builder' ), $when, $gw->label(), $mode, $a['m'] );
+		} else {
+			/* translators: %1$s: date and time, %2$s: gateway name, %3$s: Live or Test, %4$s: error code */
+			$t = sprintf( __( 'On %1$s a visitor could not pay because %2$s refused the payment set-up of %3$s mode (%4$s). Check the keys and the account (currencies, payment methods), then press Test connection.', 'easy-form-builder' ), $when, $gw->label(), $mode, $a['error'] !== '' ? $a['error'] : '-' );
+			if ( $a['m'] !== '' ) $t .= ' ' . $a['m'];
+		}
+		/* translators: %1$s: form name, %2$d: form id */
+		return ! empty( $a['form'] ) ? $t . ' ' . sprintf( __( 'Form: %1$s (#%2$d).', 'easy-form-builder' ), (string) ( $a['fname'] ?? '' ), (int) $a['form'] ) : $t;
 	}
 
-	public static function clear_owner_alert( $slug, $mode ) {
-		$a = function_exists( 'get_option' ) ? get_option( 'emsfb_pmt_alert_' . $slug ) : null;
-		if ( is_array( $a ) && isset( $a['mode'] ) && $a['mode'] === ( $mode === 'live' ? 'live' : 'test' ) ) delete_option( 'emsfb_pmt_alert_' . $slug );
+	/** The open alerts of a gateway: array( the gateway's or null, form id => alert ); an earlier version's alert is the gateway's. */
+	public static function alerts( $slug ) {
+		$o = function_exists( 'get_option' ) ? get_option( 'emsfb_pmt_alert_' . $slug ) : null;
+		if ( ! is_array( $o ) || ! isset( $o['at'] ) ) return array( null, array() );
+		$forms = isset( $o['forms'] ) && is_array( $o['forms'] ) ? array_filter( $o['forms'], 'is_array' ) : array();
+		return array( array_key_exists( 'gw', $o ) ? ( is_array( $o['gw'] ) ? $o['gw'] : null ) : ( empty( $o['form'] ) ? $o : null ), $forms );
+	}
+
+	/** A payment started in this mode: the keys work (the gateway's alert goes) and this form's total was taken. */
+	public static function clear_owner_alert( $slug, $mode, $form_id = 0 ) {
+		$mode = $mode === 'live' ? 'live' : 'test';
+		list( $g, $forms ) = self::alerts( $slug );
+		if ( ! $g && ! $forms ) return;
+		if ( $g && $g['mode'] === $mode ) $g = null;
+		if ( isset( $forms[ $form_id ] ) && $forms[ $form_id ]['mode'] === $mode ) unset( $forms[ $form_id ] );
+		$left = array_merge( $g ? array( $g ) : array(), array_values( $forms ) );
+		if ( ! $left ) {
+			delete_option( 'emsfb_pmt_alert_' . $slug );
+			return;
+		}
+		usort( $left, function ( $x, $y ) { return (int) $y['at'] - (int) $x['at']; } );
+		update_option( 'emsfb_pmt_alert_' . $slug, array_diff_key( $left[0], array( 'gw' => 1, 'forms' => 1 ) ) + array( 'gw' => $g, 'forms' => $forms ), false );
 	}
 
 	/**

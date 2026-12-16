@@ -387,6 +387,12 @@ class Admin {
 			__( 'Refunded', 'easy-form-builder' )          => $p['refunded_minor'] ? Money::format( $p['refunded_minor'], $p['currency'], get_user_locale(), $p['gateway'] ) : '',
 		);
 		foreach ( $kv as $k => $v ) echo '<tr><th scope="row">' . esc_html( $k ) . '</th><td>' . esc_html( (string) $v ) . '</td></tr>';
+		// QA r6 G1-7: what the visitor was told when the payment could not start (the same words, and their code).
+		foreach ( Store::events( $p['id'] ) as $e ) {
+			$v = $e['type'] === 'create_failed' ? json_decode( (string) $e['payload'], true ) : null;
+			/* translators: a row of a payment that could not start: the message the visitor saw, then its code */
+			if ( is_array( $v ) && ! empty( $v['visitor_code'] ) ) echo '<tr data-code="pay_visitor_told"><th scope="row">' . esc_html__( 'The visitor read', 'easy-form-builder' ) . '</th><td>' . esc_html( (string) ( $v['visitor'] ?? '' ) ) . ' <code>(' . esc_html( (string) $v['visitor_code'] ) . ')</code></td></tr>';
+		}
 		echo '</tbody></table>';
 		$q = json_decode( (string) $p['quote'], true );
 		if ( is_array( $q ) && ! empty( $q['items'] ) ) {
@@ -564,8 +570,11 @@ class Admin {
 				: __( 'No keys for Test mode: the payment forms cannot be tried. Enter the Test keys and press Test connection.', 'easy-form-builder' ) );
 		}
 		if ( $mode !== 'live' ) $out[] = array( 'level' => 'info', 'code' => 'pay_test_mode', 'm' => __( 'Test mode: no real payments are taken. Switch to Live when you are ready.', 'easy-form-builder' ) );
-		$a = get_option( 'emsfb_pmt_alert_' . $g->slug() );
-		if ( is_array( $a ) && isset( $a['at'], $a['mode'] ) && $a['mode'] === $mode ) $out[] = array( 'level' => 'error', 'code' => 'pay_config_failed', 'm' => Service::owner_alert_text( $g, $a + array( 'error' => '', 'm' => '' ) ) );
+		// QA r6 G1-7: the gateway's alert and each form's (a form's total it cannot send).
+		list( $ga, $fa ) = Service::alerts( $g->slug() );
+		foreach ( array_merge( $ga ? array( $ga ) : array(), array_values( $fa ) ) as $a ) {
+			if ( isset( $a['at'], $a['mode'] ) && $a['mode'] === $mode ) $out[] = array( 'level' => 'error', 'code' => 'pay_config_failed', 'm' => Service::owner_alert_text( $g, $a + array( 'error' => '', 'm' => '' ) ) );
+		}
 		$n = Store::ready() ? Store::count_events( $g->slug(), 'auth_failed', Store::now( -DAY_IN_SECONDS ) ) : 0;
 		if ( $n >= 3 ) {
 			/* translators: %1$s: gateway name, %2$d: number of refused deliveries */
