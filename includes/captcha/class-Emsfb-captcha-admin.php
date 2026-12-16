@@ -47,6 +47,7 @@ class Admin {
 			}
 		}
 		$ok = self::write($id, array('v' => 2, 'public' => $pub, 'secret' => $sec, 'updated_at' => time()));
+		if ($ok) Alert::clear($id); // R6 G2-4: keys saved again: the next check tells
 		return array('ok' => $ok, 'refused' => $refused);
 	}
 
@@ -194,7 +195,7 @@ class Admin {
 			}
 			$out[] = array('id' => $id, 'label' => $p->label(), 'plan' => $p->plan(), 'addon' => $p->addon_key(), 'installed' => true, 'available' => $st === null,
 				'state' => $st, 'ready' => $p->ready($row), 'kind' => $p->kind(), 'privacy' => $p->privacy(), 'csp' => $p->csp_hosts(), 'options' => $p->form_options_schema(), 'settings' => $sch,
-				'settings_url' => $p->addon_key() !== null ? self::screen_url($id) : null);
+				'settings_url' => $p->addon_key() !== null ? self::screen_url($id) : null, 'alert' => self::alert($id, $p->label()));
 		}
 		$set = $row === null && function_exists('get_setting_Emsfb') ? get_setting_Emsfb('decoded') : $row;
 		foreach (self::ADDONS as $code => $id) {
@@ -205,6 +206,12 @@ class Admin {
 				'installed' => false, 'available' => false, 'state' => $st ?: 'addon', 'ready' => false, 'kind' => null, 'privacy' => null, 'csp' => array(), 'options' => array(), 'settings' => array(), 'settings_url' => null);
 		}
 		return $out;
+	}
+
+	/** R6 G2-4: the service refused the keys ({codes, when, text}), else null. Never a key. */
+	private static function alert($id, $label) {
+		$a = Alert::get($id);
+		return $a ? array('codes' => $a['codes'], 'when' => $a['at'], 'text' => Alert::text($label, $a)) : null;
 	}
 
 	/** The CAPTCHA add-ons core knows (code => provider id), for "install the add-on" before it is installed. */

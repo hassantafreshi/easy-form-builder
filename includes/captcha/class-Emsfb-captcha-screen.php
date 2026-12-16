@@ -24,6 +24,9 @@ class Screen {
 		add_action('admin_menu', array(__CLASS__, 'menu'), 20);
 		add_action('admin_post_efb_captcha_settings', array(__CLASS__, 'save'));
 		add_action('wp_ajax_efb_captcha_provider_save', array(__NAMESPACE__ . '\\Admin', 'ajax_save'));
+		// R6 G2-4: a service refused the site's keys: forms that use it fail now, so an error, no "remind me later" (it goes when fixed).
+		if (class_exists('\\Emsfb\\Notices')) \Emsfb\Notices::add('captcha_keys_refused', array('render' => array(__NAMESPACE__ . '\\Alert', 'notice'), 'priority' => 85, 'severity' => 'error', 'screens' => 'admin', 'snooze' => false));
+		else add_action('admin_notices', array(__NAMESPACE__ . '\\Alert', 'notice'));
 	}
 
 	public static function can() {
@@ -90,7 +93,8 @@ class Screen {
 		$st = Registry::state($p);
 		if ($st === 'plan') return array('plan', self::t('cpStatusPlan', 'Off for your plan'));
 		if ($st !== null) return array('off', self::t('cpUpdateAddonShort', 'Update or turn on the add-on'));
-		return $p->ready() ? array('ready', self::t('cpStatusReady', 'Ready')) : array('keys', self::t('cpStatusKeys', 'Needs keys'));
+		if (!$p->ready()) return array('keys', self::t('cpStatusKeys', 'Needs keys'));
+		return Alert::get($p->id()) ? array('refused', self::t('cpStatusRefused', 'Keys refused')) : array('ready', self::t('cpStatusReady', 'Ready'));
 	}
 
 	public static function back_url() {
@@ -127,6 +131,8 @@ class Screen {
 		list($code, $label) = self::status($p);
 		echo '<p class="efb-cps-status">' . esc_html(self::t('cpStatus', 'Status:')) . ' <strong class="efb-cps-st efb-cps-st-' . esc_attr($code) . '" data-status="' . esc_attr($code) . '">' . esc_html($label) . '</strong></p>';
 		if ($code === 'plan') echo '<div class="notice notice-warning inline efb-notice"><p>' . esc_html(self::t('cpPlanNeeded', 'Available on Free Plus and Pro')) . '</p></div>';
+		$al = Alert::get($id);
+		if ($al) echo '<div class="notice notice-error inline efb-notice efb-cp-alert"><p dir="auto">' . esc_html(Alert::text($p->label(), $al)) . ' ' . implode(' ', array_map(function ($c) { return '<code>' . esc_html($c) . '</code>'; }, $al['codes'])) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped here
 		if ($code === 'keys') echo '<div class="notice notice-warning inline efb-notice"><p>' . esc_html(self::t('captchaKeyMissing', 'Keys are not set for this service.')) . '</p></div>';
 		$pv = $p->privacy();
 		if (!empty($pv['where'])) echo '<p class="description efb-cps-help">' . esc_html(sprintf(self::t('cpPrivacyWhere', 'Data goes to: %s'), $pv['where'])) . '</p>';
@@ -217,7 +223,7 @@ class Screen {
 
 	private static function style() {
 		// A title or line still in English on a right-to-left site keeps its own word order (plaintext), aligned right.
-		echo '<style>#efbCaptchaScreen .efb-cps-help,#efbCaptchaScreen h1,#efbCaptchaScreen .efb-cps-status{unicode-bidi:plaintext;text-align:start}.rtl #efbCaptchaScreen h1,.rtl #efbCaptchaScreen .efb-cps-status,.rtl #efbCaptchaScreen .efb-cps-help{text-align:right}#efbCaptchaScreen .efb-cps-st-ready{color:#00733b}#efbCaptchaScreen .efb-cps-st-keys,#efbCaptchaScreen .efb-cps-st-plan,#efbCaptchaScreen .efb-cps-st-off{color:#a15c00}'
+		echo '<style>#efbCaptchaScreen .efb-cps-help,#efbCaptchaScreen h1,#efbCaptchaScreen .efb-cps-status{unicode-bidi:plaintext;text-align:start}.rtl #efbCaptchaScreen h1,.rtl #efbCaptchaScreen .efb-cps-status,.rtl #efbCaptchaScreen .efb-cps-help{text-align:right}#efbCaptchaScreen .efb-cps-st-ready{color:#00733b}#efbCaptchaScreen .efb-cps-st-refused{color:#b32d2e}#efbCaptchaScreen .efb-cps-st-keys,#efbCaptchaScreen .efb-cps-st-plan,#efbCaptchaScreen .efb-cps-st-off{color:#a15c00}'
 			. '#efbCaptchaScreen input.code,#efbCaptchaScreen textarea{max-width:100%;box-sizing:border-box}#efbCaptchaScreen .efb-cps-back a,#efbCaptchaScreen .submit .button{min-height:44px;display:inline-flex;align-items:center}'
 			. '#efbCaptchaScreen input[type=checkbox]{min-width:1.25rem;min-height:1.25rem}#efbCaptchaScreen .submit{display:flex;flex-wrap:wrap;gap:8px}</style>';
 	}

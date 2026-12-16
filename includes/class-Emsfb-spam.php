@@ -636,6 +636,8 @@ class Spam {
 		} else {
 			$r = Captcha\Registry::verify($provider, $token, $ctx);
 		}
+		// R6 G2-4: keys the service refuses are the owner's to fix: 'config', and the owner is told (Captcha\Alert).
+		if (class_exists('\\Emsfb\\Captcha\\Alert')) $r = Captcha\Alert::check(is_array($r) ? $r : array(), $provider);
 		$out = array('ok' => !empty($r['ok']), 'code' => (string) $r['code'], 'provider' => $provider, 'score' => $r['score'] ?? null, 'spam' => false);
 		if ($out['ok'] && $provider === 'recaptcha_v3' && $out['score'] !== null && $out['score'] < Captcha::threshold($s0 ? $s0 : null, $settings)) {
 			$soft = isset($args['low_score']) ? $args['low_score'] === 'soft' : ($context === 'form' && Captcha::low_action($settings) === 'spam');
@@ -650,6 +652,7 @@ class Spam {
 	/** The visitor's message for a refused check: the form's own (cp_msg_failed), else the phrase of the code. */
 	public static function captcha_message($code, $s0 = array(), array $lan = array()) {
 		$own = is_array($s0) ? ($s0['cp_msg_failed'] ?? '') : (is_object($s0) ? ($s0->cp_msg_failed ?? '') : '');
+		if ($code === 'config' && class_exists('\\Emsfb\\Captcha\\Alert')) return esc_html_efb_spam(Captcha\Alert::visitor_text()); // R6 G2-4: nothing to solve again
 		if ($code === 'challenge') return !empty($lan['cpChallenge']) ? $lan['cpChallenge'] : 'Please confirm you are not a robot.';
 		if (is_string($own) && trim($own) !== '' && $code !== 'missing') return esc_html_efb_spam(mb_substr(trim($own), 0, 200));
 		if ($code === 'expired' && !empty($lan['captchaExpired'])) return $lan['captchaExpired'];

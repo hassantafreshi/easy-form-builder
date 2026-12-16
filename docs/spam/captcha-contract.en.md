@@ -73,7 +73,7 @@ Returns `['ok' => bool, 'code' => string, 'provider' => string, 'score' => float
 | code | meaning |
 |---|---|
 | `''` | solved |
-| `config` | the service has no keys (refuse; tell the owner) |
+| `config` | the service has no keys, or refused them (`invalid-input-secret`, `missing-input-secret`, `sitekey-secret-mismatch`, `invalid-keys`, `invalid-sitekey`, `missing-input-sitekey`): refuse; the visitor reads `cpUnavailable`; `Captcha\Alert` keeps `emsfb_cpv_alert_<id>` {at, codes} (no key) for the wp-admin notice and the Settings › Captchas warning until the next successful check or a save of the keys |
 | `missing` | no token / too short or too long (nothing sent to the service) |
 | `network` | the service did not answer in 8 seconds (fails closed) |
 | `invalid_response` | the answer was not JSON, or not the service's shape (fails closed) |

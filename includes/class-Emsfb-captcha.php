@@ -11,7 +11,7 @@ foreach (array('provider', 'registry', 'google') as $efb_cp_part) {
 	if (is_readable(__DIR__ . '/captcha/class-Emsfb-captcha-' . $efb_cp_part . '.php')) require_once __DIR__ . '/captcha/class-Emsfb-captcha-' . $efb_cp_part . '.php';
 }
 unset($efb_cp_part);
-spl_autoload_register(static function ($c) { if ($c === 'Emsfb\\Captcha\\Admin') require __DIR__ . '/captcha/class-Emsfb-captcha-admin.php'; });
+spl_autoload_register(static function ($c) { if (preg_match('/^Emsfb\\\\Captcha\\\\(Admin|Alert)$/', $c, $m)) require __DIR__ . '/captcha/class-Emsfb-captcha-' . strtolower($m[1]) . '.php'; });
 
 class Captcha {
 

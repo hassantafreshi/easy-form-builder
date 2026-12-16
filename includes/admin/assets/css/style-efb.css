@@ -2126,6 +2126,9 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .efb.efb-spam-settings .efb-cpa-name { font-weight: 600; flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; text-align: start; }
 .efb.efb-spam-settings .efb-cpa-st { unicode-bidi: plaintext; flex: 0 1 auto; }
 .efb.efb-spam-settings .efb-cpa-st-ready { color: #00733b; }
+.efb.efb-spam-settings .efb-cpa-st-refused { color: #b02a37; font-weight: 600; }
+.efb.efb-spam-settings .efb-cp-alert { text-align: start; overflow-wrap: anywhere; }
+.efb.efb-spam-settings .efb-cp-alert code { unicode-bidi: isolate; }
 .efb.efb-spam-settings .efb-cpa-st-keys, .efb.efb-spam-settings .efb-cpa-st-plan, .efb.efb-spam-settings .efb-cpa-st-off { color: #8a4b00; }
 .efb.efb-spam-settings .efb-cpa-btn { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; margin-inline-start: auto; }
 .efb.efb-spam-settings legend { unicode-bidi: plaintext; }

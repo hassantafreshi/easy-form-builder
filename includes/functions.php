@@ -6652,6 +6652,14 @@ class efbFunction {
 			"cpStatusReady" => $state && isset($ac->text->cpStatusReady) ? $ac->text->cpStatusReady : esc_html__('Ready','easy-form-builder'),
 			/* translators: F12b-L: settings: status of a CAPTCHA add-on whose keys are missing */
 			"cpStatusKeys" => $state && isset($ac->text->cpStatusKeys) ? $ac->text->cpStatusKeys : esc_html__('Needs keys','easy-form-builder'),
+			/* translators: R6 G2-4: settings: status of a CAPTCHA service whose keys the service itself refused (they do not belong together) */
+			"cpStatusRefused" => $state && isset($ac->text->cpStatusRefused) ? $ac->text->cpStatusRefused : esc_html__('Keys refused','easy-form-builder'),
+			/* translators: R6 G2-4: owner notice and settings warning: %1$s = CAPTCHA service name, %2$s = date and time of the refusal */
+			"cpKeysRefused" => $state && isset($ac->text->cpKeysRefused) ? $ac->text->cpKeysRefused : esc_html__('%1$s refused this site\'s keys on %2$s, so forms that use it cannot be sent. Copy the site key and the secret key of the same site from the service\'s dashboard and save them again.','easy-form-builder'),
+			/* translators: R6 G2-4: owner notice: link to the CAPTCHA keys */
+			"cpFixKeys" => $state && isset($ac->text->cpFixKeys) ? $ac->text->cpFixKeys : esc_html__('Check the keys','easy-form-builder'),
+			/* translators: R6 G2-4: visitor: the CAPTCHA service refused the site's keys (the owner's set-up); nothing to solve again */
+			"cpUnavailable" => $state && isset($ac->text->cpUnavailable) ? $ac->text->cpUnavailable : esc_html__('The security check is not working on this site right now, so the form cannot be sent. The site owner has been told. Please try again later.','easy-form-builder'),
 			/* translators: F12b-L: settings: status of a CAPTCHA add-on the site's plan does not include */
 			"cpStatusPlan" => $state && isset($ac->text->cpStatusPlan) ? $ac->text->cpStatusPlan : esc_html__('Off for your plan','easy-form-builder'),
 			/* translators: PAY-OUT: settings › Payments: title of the list of forms moved to the payment add-ons' new fields */

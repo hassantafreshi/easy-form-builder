@@ -2471,6 +2471,9 @@ async function response_fill_form_efb(res ,form_id=0) {
      with a plain object before submitting — restore array form so the helpers below
      (and any later array operations) keep working. */
   if (!Array.isArray(sendBack_emsFormBuilder_pub)) sendBack_emsFormBuilder_pub = [];
+  // R6 G2-4: the service refused the site's keys (the owner is told): the form stays, the box says so; its widget is
+  // not reset (solving again cannot help, and a widget that runs by itself would clear the sentence at once).
+  if (res && res.data && res.data.code === 'efb_captcha_config' && efb_captcha_inline_efb(form_id, res.data.m)) return;
   // F12: a refused answer spent the CAPTCHA token: the widget asks again (every service, reCAPTCHA v2 included).
   // F12b: a v3 score too low on a form with the fallback: the v2 checkbox appears in the same box (nothing was stored).
   if (res && res.data && res.data.code === 'efb_captcha_challenge' && window.EFBCaptcha && typeof window.EFBCaptcha.challenge === 'function' && window.EFBCaptcha.challenge(form_id)) {
@@ -5708,6 +5711,21 @@ async function fun_validation_efb_v4(form_id) {
 /* QA2-011: the sentence for a CAPTCHA box its service never drew (its script blocked or offline), else ''. */
 function efb_captcha_noload_efb(box) {
   return box && box.getAttribute('data-provider') !== 'recaptcha_v3' && box.getAttribute('data-efb-rendered') !== '1' ? (efb_var.text.captchaNoLoad || 'The security check could not load. Check your connection, then reload the page.') : '';
+}
+/* R6 G2-4: the service refused the keys: back on the box's step, the server's sentence in the box (not the error view). false = no box. */
+function efb_captcha_inline_efb(form_id, m) {
+  const box = document.querySelector('.efb-captcha-box[data-formid="' + Number(form_id) + '"]');
+  const msg = box && box.querySelector('.efb-captcha-msg');
+  if (!msg) return false;
+  let text = String(m || '');
+  try { text = new DOMParser().parseFromString(text, 'text/html').body.textContent || ''; } catch (e) { text = text.replace(/<[^>]*>/g, ''); }
+  efb_hide_submit_ajax_badge_efb(form_id);
+  const t = valj_efb_new.find(x => x.id == form_id);
+  if (typeof efb_go_to_step_direct === 'function') efb_go_to_step_direct(form_id, Number(box.getAttribute('data-step')) || (t && t.form_structer && Number(t.form_structer[0].steps)) || 1);
+  msg.setAttribute('role', 'alert'); msg.setAttribute('aria-live', 'assertive'); msg.setAttribute('data-kind', 'error');
+  msg.textContent = text.trim() || efb_var.text.captchaFailed || 'The security check could not be completed. Please try again.';
+  setTimeout(() => { try { box.focus(); } catch (e) {} }, 120);
+  return true;
 }
 /** F16-C: the problems of the shown step (every message box on screen, in page order) as summary items. */
 function efb_step_errors_efb(form_id, only) {

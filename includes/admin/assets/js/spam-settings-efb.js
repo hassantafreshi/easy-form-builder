@@ -84,7 +84,15 @@
   function addonStatus(e) {
     if (e.state === 'plan') return ['plan', T('cpStatusPlan', 'Off for your plan')];
     if (e.state) return ['off', T('cpUpdateAddonShort', 'Update or turn on the add-on')];
-    return e.ready ? ['ready', T('cpStatusReady', 'Ready')] : ['keys', T('cpStatusKeys', 'Needs keys')];
+    if (!e.ready) return ['keys', T('cpStatusKeys', 'Needs keys')];
+    return e.alert ? ['refused', T('cpStatusRefused', 'Keys refused')] : ['ready', T('cpStatusReady', 'Ready')];
+  }
+  /* R6 G2-4: a service that refused the site's keys (Captcha\Alert): what, when, its codes and the fix, at the top of the card. */
+  function alerts() {
+    return catalog().filter(function (e) { return e.alert && e.alert.text; }).map(function (e) {
+      return '<div class="efb alert alert-danger efb-cp-alert d-flex gap-2 align-items-start" data-provider="' + esc(e.id) + '"><i class="efb bi-exclamation-octagon" aria-hidden="true"></i><div class="efb"><p class="efb m-0" dir="auto" style="unicode-bidi:plaintext">' + esc(e.alert.text) + '</p>'
+        + '<p class="efb m-0 mt-1 d-flex flex-wrap gap-2 align-items-center">' + (e.alert.codes || []).map(function (c) { return '<code dir="ltr">' + esc(c) + '</code>'; }).join('') + (e.settings_url ? '<a href="' + esc(e.settings_url) + '">' + esc(T('cpFixKeys', 'Check the keys')) + '</a>' : '') + '</p></div></div>';
+    }).join('');
   }
   /* One row: the name (isolated), its status, "Settings" (a link to the add-on's own screen, described by both). */
   function addonRow(e) {
@@ -116,7 +124,7 @@
     var d = rtl() ? ' dir="rtl"' : '';
     return '<section class="efb efb-spam-settings" id="efb-spam-settings"' + d + ' aria-labelledby="efbSpamCapTitle">'
       + '<h5 class="efb card-title mt-3 mobile-title" id="efbSpamCapTitle"><i class="efb bi-ui-checks m-3" aria-hidden="true"></i>' + esc(T('captchaProvider', 'CAPTCHA service')) + '</h5>'
-      + '<div class="efb card-body mx-0 py-1 ' + c + '">'
+      + '<div class="efb card-body mx-0 py-1 ' + c + '">' + alerts()
       + '<label class="efb form-label" for="captchaProvider_efb">' + esc(T('captchaProvider', 'CAPTCHA service')) + '</label>'
       + '<select class="efb form-select efb-spam-input" id="captchaProvider_efb" onchange="efb_spam_provider_changed_efb(this)">' + opts + '</select>'
       + '<p class="efb form-text efb-spam-help">' + esc(T('purgeCacheAfterKeys', 'Clear the page cache of pages that show a form in a widget after you change CAPTCHA keys.')) + '</p>'
