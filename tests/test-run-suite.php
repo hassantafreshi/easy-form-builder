@@ -110,6 +110,31 @@ t('...one clear line says so and how to link the add-ons', substr_count($out, 'v
 t('...a real failure still fails the run', $code === 1 && strpos($out, '[FAIL] ' . $bad) !== false, $out);
 list($code, $out) = $run(array('--no-site', $needs), array('EFB_SUITE_VENDOR' => $root . '/tests'));
 t('with add-ons in vendor/, a missing add-on file is still a failure', $code === 1 && strpos($out, '[FAIL] ' . $needs) !== false && strpos($out, 'vendor/ has no add-on') === false, $out);
+
+/* QA round 5: a file was a SKIP for ANY failure once it merely named a vendor/<addon> path, so a real core regression in
+ * one of those ~105 files was hidden on a clean clone or in CI. Now a FAIL is a SKIP only when its log shows the missing
+ * add-on as the cause (a file of it that could not be opened, or "add-on … not found"), and every failed check is about
+ * an add-on. The verifier's demo: a failing core check plus one optional add-on check. */
+$demo = "$tmp/test-core-and-optional-addon.php";
+file_put_contents($demo, '<?php $a = __DIR__ . "/../vendor/address/class-Emsfb-address.php"; echo "[FAIL] core rule\n";'
+	. ' if (is_file($a)) echo "[PASS] add-on check\n"; else echo "add-on check left out: vendor/address is not there\n";'
+	. ' echo "RESULTS: 0 passed, 1 failed\n"; exit(1);');
+$core_then_crash = "$tmp/test-core-then-addon-crash.php";
+file_put_contents($core_then_crash, '<?php echo "[FAIL] the core escapes the label\n"; require __DIR__ . "/../vendor/calc/class-Emsfb-calc.php";');
+$addon_checks = "$tmp/test-addon-checks.php";
+file_put_contents($addon_checks, '<?php $d = __DIR__ . "/../vendor/drawing-board"; echo "[PASS] core part\n"; echo "[FAIL] the Drawing Board add-on is not at $d\n";'
+	. ' echo "[FAIL] the add-on\'s screen uses its text domain: expected array (\n  0 => true,\n), got array (\n)\n"; echo "RESULTS: 1 passed, 2 failed\n"; exit(1);');
+$silent = "$tmp/test-silent-addon-crash.php";
+file_put_contents($silent, '<?php ini_set("error_log", ' . var_export("$tmp/silent-error.log", true) . '); require __DIR__ . "/../vendor/logic/class-Emsfb-logic-validator.php";');
+@mkdir("$tmp/no-addons/composer", 0777, true);
+list($code, $out) = $run(array('--no-site', $demo, $core_then_crash, $addon_checks, $silent, $needs), array('EFB_SUITE_VENDOR' => "$tmp/no-addons"));
+t('vendor/ without add-ons: a failing core check plus an optional add-on check still FAILS (the demo)', $code === 1 && strpos($out, '[FAIL] ' . $demo) !== false, $out);
+t('...a core check that fails before a missing add-on file stops the file still FAILS', strpos($out, '[FAIL] ' . $core_then_crash) !== false, $out);
+t('...a file whose failed checks are all about the missing add-on is a SKIP', strpos($out, '[SKIP] ' . $addon_checks) !== false, $out);
+t('...a file that hides its own errors and stops on a missing add-on file is a SKIP (the runner shows the error)', strpos($out, '[SKIP] ' . $silent) !== false && strpos($out, '[SKIP] ' . $needs) !== false, $out);
+t('...the SKIP line counts only those', strpos($out, '3 files need the add-ons') !== false, $out);
+list($code, $out) = $run(array('--no-site', $demo), array('EFB_SUITE_VENDOR' => $root . '/tests'));
+t('...with an add-on folder in vendor/, the demo fails as well', $code === 1 && strpos($out, '[FAIL] ' . $demo) !== false, $out);
 @rmdir("$tmp/no-addons/composer"); @rmdir("$tmp/no-addons");
 
 /* The lock path: run-suite and the e2e runner (run.js through its lock-path.js) resolve the same default. */

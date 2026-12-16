@@ -187,7 +187,9 @@ t_sec('settings save never stores the NotFoundEl marker as a key', strpos($admin
 // PAY-OUT steps 2–3: the keys are the add-ons' (Legacy_Gateway_Keys_V1); core's resolver is a deprecated shim.
 $efb_addons_dir = getenv('EFB_ADDONS_REPO') ?: dirname((string) @readlink(__DIR__ . '/../vendor/stripe'));
 $keys_src = is_readable($efb_addons_dir . '/stripe/legacy-keys-efb.php') ? file_get_contents($efb_addons_dir . '/stripe/legacy-keys-efb.php') : '';
-t_sec('payments never use the NotFoundEl marker as a key (the add-ons\' key reader and their one-time move)', substr_count($keys_src, "\$v !== 'NotFoundEl'") === 2 && strpos($src, 'function resolve_payment_key_efb(') === false);
+// The add-on's half needs the Stripe add-on (a checkout without add-ons: the core half alone, the add-on's said once).
+if (!is_dir($efb_addons_dir . '/stripe')) { echo "The Stripe add-on is not found ({$efb_addons_dir}/stripe): its key reader is not checked\n"; t_sec('core: no resolve_payment_key_efb() (the add-ons read the payment keys)', strpos($src, 'function resolve_payment_key_efb(') === false); }
+else t_sec('payments never use the NotFoundEl marker as a key (the add-ons\' key reader and their one-time move)', substr_count($keys_src, "\$v !== 'NotFoundEl'") === 2 && strpos($src, 'function resolve_payment_key_efb(') === false);
 
 /* 5. Source wiring */
 $reply = substr($src, strpos($src, 'public function set_rMessage_id_Emsfb_api('), 9000);

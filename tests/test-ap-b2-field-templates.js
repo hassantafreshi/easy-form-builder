@@ -18,6 +18,10 @@ const { openBuilder, makeChecker, blankForm, ROOT } = require('./ap-builder-harn
 const { generate, OUT } = require('./build-field-templates.js');
 const c = makeChecker();
 const COUNTRIES = '_workspace/easy-form-builder-form-builder/legacy-snapshot/vendor/offline/json/countries.js';
+// The data file holds the rows of the add-ons' fields too (the harness loads their builder code from vendor/<addon>):
+// without them every check differs, so say so once (tests/run-suite.php then skips the file on a checkout without add-ons).
+const missingAddons = [process.env.EFB_CALC_DIR || path.join(ROOT, 'vendor', 'calc'), process.env.EFB_TYPED_SIGNATURE_DIR || path.join(ROOT, 'vendor', 'typed-signature'), process.env.EFB_ADDRESS_DIR || path.join(ROOT, 'vendor', 'address')].filter((d) => !fs.existsSync(d));
+if (missingAddons.length) { console.log('The add-ons are not found: ' + missingAddons.join(', ') + ' (link them as vendor/<addon>)'); process.exit(1); }
 
 // Replace ids by their order of appearance so two outputs can be compared.
 function canon(rows) {

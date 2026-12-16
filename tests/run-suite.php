@@ -35,7 +35,8 @@
  * The add-ons: many files load an add-on's code from vendor/<addon> (linked from the add-ons repository, see
  * tests/e2e-wp/README.md). When vendor/ holds no add-on (a fresh clone, CI; EFB_SUITE_VENDOR names another folder), a
  * file that fails only because an add-on file is missing is a SKIP, and one line at the end says so and how to link
- * them. Any other failure still fails; with the add-ons there, a missing add-on file fails as before.
+ * them. Only the log decides (efb_suite_addon_caused): a failed check that is not about an add-on still fails, even in a
+ * file that loads one. With the add-ons there, a missing add-on file fails as before.
  *
  * Exit: 0 when no file failed (skips are not failures), 1 otherwise, 2 on a usage error. PHP 7.4 or later.
  */
@@ -177,7 +178,26 @@ $t0 = microtime(true);
 /** The command of a test file. */
 function efb_suite_cmd($file) {
 	if (substr($file, -3) === '.js') { $node = getenv('EFB_NODE'); return array($node !== false && $node !== '' ? $node : 'node', $file); }
+	// No add-on in vendor/: a file that loads one shows its errors (one that sends error_log elsewhere would stop on a
+	// missing add-on file with an empty log, and its failure could not be told from a real one).
+	if (EFB_SUITE_NO_ADDONS && isset($GLOBALS['efb_suite_addon_files'][$file])) return array(PHP_BINARY, '-d', 'display_errors=stderr', $file);
 	return array(PHP_BINARY, $file);
+}
+
+/**
+ * QA round 5: whether a failed file's log shows the missing add-on as the cause: a line names an add-on (vendor/<addon>,
+ * the add-ons repository, "add-on", AdnXXX) and says it is missing (a file that could not be opened, "not found",
+ * "is not at", "needs the … add-on"), and every failed check ([FAIL] and the lines under it) names an add-on too. A
+ * failing core check next to an add-on that is missing is still a failure.
+ */
+function efb_suite_addon_caused($out) {
+	$adn = '(?:vendor/(?!composer|autoload)[\w-]+|vendores-efb|EFB_ADDONS_REPO|add-?ons?\b|\bAdn[A-Z]{2,})';
+	$miss = '(?:No such file|Failed opening|Failed to open|Cannot find module|ENOENT|not found|is not at|needs the|addon_required)';
+	if (!preg_match("#^.*(?:$miss.*$adn|$adn.*$miss).*$#mi", $out)) return false;
+	if (preg_match_all('#^[ \t]*\[FAIL\].*(?:\n(?:[ \t)\]}].*|\), got.*))*#m', $out, $m)) {
+		foreach ($m[0] as $f) if (!preg_match("#$adn#i", $f)) return false;
+	}
+	return true;
 }
 
 /** Reads a finished file's output into a result row. */
@@ -192,9 +212,9 @@ function efb_suite_result($file, $code, $secs, $log, $timed_out) {
 	$status = $timed_out || $code !== 0 || $failed > 0 ? 'FAIL' : ($skip ? 'SKIP' : 'PASS');
 	$why = $timed_out ? 'timed out' : ($code !== 0 && $failed === 0 ? "exit $code" : '');
 	if ($status === 'SKIP' && preg_match('/\[SKIP\]\s*(.+)/', $out, $sm)) $why = trim($sm[1]);
-	// No add-on in vendor/, and the file loads one (its code or a helper names vendor/<addon> or the add-ons repository)
-	// or stopped on a missing add-on file: not a failure of the code under test.
-	if ($status === 'FAIL' && !$timed_out && EFB_SUITE_NO_ADDONS && (isset($GLOBALS['efb_suite_addon_files'][$file]) || preg_match('#^.*(No such file|Failed opening|Cannot find module|ENOENT|not found).*(/vendor/(?!composer/|autoload)[A-Za-z0-9_-]+/|vendores-efb/).*$|^.*(/vendor/(?!composer/|autoload)[A-Za-z0-9_-]+/|vendores-efb/).*(No such file|Failed opening|Cannot find module|ENOENT|not found).*$#m', $out))) {
+	// No add-on in vendor/, and the log shows the missing add-on as the cause of every failure: not a failure of the code
+	// under test. (Naming a vendor/<addon> path is not enough: a core check that fails in such a file still fails.)
+	if ($status === 'FAIL' && !$timed_out && EFB_SUITE_NO_ADDONS && efb_suite_addon_caused($out)) {
 		$status = 'SKIP';
 		$why = 'needs the add-ons in vendor/';
 	}

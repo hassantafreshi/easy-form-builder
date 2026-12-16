@@ -22,6 +22,8 @@ $t = function ($name, $actual, $expected) {
 };
 $addons = getenv('EFB_ADDONS_REPO') ?: dirname((string) @readlink(__DIR__ . '/../vendor/stripe'));
 if (!is_dir($addons . '/stripe')) $addons = __DIR__ . '/../vendor';
+// Every check reads the add-ons' files: without them, say so once (tests/run-suite.php skips it on a checkout without add-ons).
+if (!is_dir($addons . '/stripe') || !is_dir($addons . '/paypal')) { echo "The Stripe and PayPal add-ons are not found ({$addons}/stripe, EFB_ADDONS_REPO or vendor/stripe)\n"; exit(1); }
 
 foreach (array('stripe' => 'Stripe', 'paypal' => 'PayPal') as $slug => $name) {
 	$file = $addons . '/' . $slug . '/class-Emsfb-' . $slug . '-payment.php';
