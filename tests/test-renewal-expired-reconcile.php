@@ -38,7 +38,8 @@ t('ended, but no date from the server (an older server): the same words without 
 foreach (array('domain' => 'a code made for another domain', 'not_found' => 'a code the server does not know') as $c => $why) {
 	$setup(); RR::set_cause($c);
 	$h = $card();
-	t("{$why}: \"doesn't match this site\", a link to Settings in the same tab, no renew", array(strpos($h, 'This activation code doesn&#039;t match this site') !== false, strpos($h, 'href="https://site.example/wp-admin/admin.php?page=Emsfb&#038;state=setting"') !== false, strpos($h, 'target="_blank"'), stripos(strip_tags($h), 'renew'), stripos(strip_tags($h), 'expired')), array(true, true, false, false, false));
+	// QA round 5: the link opens the licence field (as the "code" card's), not the Settings page with no field focused.
+	t("{$why}: \"doesn't match this site\", a link to the licence field in Settings, same tab, no renew", array(strpos($h, 'This activation code doesn&#039;t match this site') !== false, strpos($h, 'href="https://site.example/wp-admin/admin.php?page=Emsfb&#038;state=setting&#038;tab=general&#038;field=activeCode_emsFormBuilder"') !== false, strpos($h, 'target="_blank"'), stripos(strip_tags($h), 'renew'), stripos(strip_tags($h), 'expired')), array(true, true, false, false, false));
 }
 $setup(); RR::set_cause('outage');
 $h = $card();
@@ -51,6 +52,12 @@ t('no cause recorded (a site from before): paused, never "expired"', array(strpo
 $setup(); RR::set_cause('code');
 $h = $card();
 t('a refused restore (cause "code"): "Enter your activation code again", the link to the licence field in Settings, no renew', array(RR::lapse_cause(), strpos($h, '>Enter your activation code again</strong>') !== false, strpos($h, 'href="https://site.example/wp-admin/admin.php?page=Emsfb&#038;state=setting&#038;tab=general&#038;field=activeCode_emsFormBuilder"') !== false, strpos($h, '>Enter the activation code</a>') !== false, strpos($h, 'target="_blank"'), stripos(strip_tags($h), 'renew'), stripos(strip_tags($h), 'has ended')), array('code', true, true, true, false, false, false));
+// QA round 5: the card's title and button strings of round 4 carry a translator comment (the line before the call).
+$rr = file($ROOT . '/includes/class-Emsfb-renewal-reminder.php');
+foreach (array("__('Enter your activation code again'", "__('Enter the activation code'") as $needle) {
+	$i = 0; foreach ($rr as $n => $line) if (strpos($line, $needle) !== false) { $i = $n; break; }
+	t("{$needle}…) has a translator comment", (bool) ($i && preg_match('#^\s*/\* translators: .+\*/\s*$#', $rr[$i - 1])), true);
+}
 $setup(); RR::set_cause('bogus');
 t('an unknown cause value is ignored', RR::lapse_cause(), '');
 t('the card carries the efb marks (the notice cleaner keeps it) and data-efb-lapse', (bool) preg_match('/^<div class="efb [^"]*efb-renew-card" data-efb-lapse="paused" role="region" aria-label="Pro features are paused on this site">/', $card()), true);
