@@ -1,9 +1,5 @@
 <?php
-/**
- * F12 / F12b: shared helpers of the CAPTCHA layer (docs/spam/captcha-contract.en.md): the settings row, the widget
- * language, the one HTTP call a provider makes (http_post), the box of a form or a context (box_html) and the F12
- * names (contract v1). Providers: includes/captcha/. Secrets never reach a page, a log or the form JSON.
- */
+/** CAPTCHA layer: docs/spam/captcha-contract.en.md ("Source files"). */
 
 namespace Emsfb;
 

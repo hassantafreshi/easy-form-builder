@@ -1,9 +1,5 @@
 <?php
-/**
- * F12b §1: Google reCAPTCHA in core (every plan): recaptcha_v2 (checkbox; siteKey / secretKey), recaptcha_v2i
- * (invisible; rciSiteKey / rciSecretKey), recaptcha_v3 (score; rc3SiteKey / rc3SecretKey; rc3_fallback shows the v2
- * checkbox on a low score). rc_host google.com or recaptcha.net for the script and siteverify; one script per page.
- */
+/** CAPTCHA layer: docs/spam/captcha-contract.en.md ("Source files"). */
 
 namespace Emsfb\Captcha;
 

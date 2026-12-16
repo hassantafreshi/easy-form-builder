@@ -1,10 +1,5 @@
 <?php
-/**
- * F12b §2/§5: the CAPTCHA providers — core's Google modes and every add-on on efb_register_captcha_providers.
- * effective_for(): the form's own, else the site's; an add-on gone / plan / keys →
- * the site's Google mode if ready, else none (soft checks forced, Spam::cfg). verify(): the provider's answer plus
- * hostname, action, age and replay. Add-on settings: captcha_<id> of the settings row (F12b-L). Admin: Captcha\Admin.
- */
+/** CAPTCHA layer: docs/spam/captcha-contract.en.md ("Source files"). */
 
 namespace Emsfb\Captcha;
 

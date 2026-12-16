@@ -250,3 +250,13 @@ window.EFBCaptcha.provider('my_id', {
 The public API's names, arguments and result keys are frozen for version 1; new codes or keys may be added.
 `efb_captcha_api()['contract']` is the provider contract (2); a provider whose `API` differs is refused with a notice,
 never loaded half-way.
+
+## Source files
+
+The notes that headed the files of the CAPTCHA layer, moved here verbatim (QA round 6) so the layer stays under
+its 46,000-byte cap (tests/test-captcha-core-size.php):
+
+- `includes/class-Emsfb-captcha.php`: F12 / F12b: shared helpers of the CAPTCHA layer (docs/spam/captcha-contract.en.md): the settings row, the widget language, the one HTTP call a provider makes (http_post), the box of a form or a context (box_html) and the F12 names (contract v1). Providers: includes/captcha/. Secrets never reach a page, a log or the form JSON.
+- `includes/captcha/class-Emsfb-captcha-provider.php`: F12b §2: the CAPTCHA provider contract (version 2). Core registers Google reCAPTCHA on it; every other service is an add-on of the catalogue registering on efb_register_captcha_providers. Common checks (hostname, action, age, replay) are Registry::verify()'s, never the provider's. docs/spam/captcha-contract.en.md "contract 2".
+- `includes/captcha/class-Emsfb-captcha-registry.php`: F12b §2/§5: the CAPTCHA providers — core's Google modes and every add-on on efb_register_captcha_providers. effective_for(): the form's own, else the site's; an add-on gone / plan / keys → the site's Google mode if ready, else none (soft checks forced, Spam::cfg). verify(): the provider's answer plus hostname, action, age and replay. Add-on settings: captcha_<id> of the settings row (F12b-L). Admin: Captcha\Admin.
+- `includes/captcha/class-Emsfb-captcha-google.php`: F12b §1: Google reCAPTCHA in core (every plan): recaptcha_v2 (checkbox; siteKey / secretKey), recaptcha_v2i (invisible; rciSiteKey / rciSecretKey), recaptcha_v3 (score; rc3SiteKey / rc3SecretKey; rc3_fallback shows the v2 checkbox on a low score). rc_host google.com or recaptcha.net for the script and siteverify; one script per page.

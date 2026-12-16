@@ -1,9 +1,5 @@
 <?php
-/**
- * F12b §2: the CAPTCHA provider contract (version 2). Core registers Google reCAPTCHA on it; every other service is
- * an add-on of the catalogue registering on efb_register_captcha_providers. Common checks (hostname, action, age,
- * replay) are Registry::verify()'s, never the provider's. docs/spam/captcha-contract.en.md "contract 2".
- */
+/** CAPTCHA layer: docs/spam/captcha-contract.en.md ("Source files"). */
 
 namespace Emsfb\Captcha;
 
