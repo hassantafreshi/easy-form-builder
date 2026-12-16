@@ -910,16 +910,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	 */
 	private function addon_needed_message_efb($code, $texts = null) {
 		$texts = is_array($texts) ? $texts : $this->pro_notice_texts_efb;
-		$visitor = isset($texts['tfnapca']) ? (string) $texts['tfnapca'] : 'This field is currently unavailable. Please contact the site administrator.';
-		$body = esc_html($visitor);
-		if (function_exists('current_user_can') && current_user_can('manage_options')) {
+		/* QA r6 G3-3 (decision 22): a visitor reads a calm note that asks nothing of them; whoever can install add-ons
+		   reads which one and gets the link. That owner note never goes into a page cache (DONOTCACHEPAGE). */
+		$x = isset($texts['partNaVis']) ? $texts : (function_exists('get_efbFunction') ? get_efbFunction()->text_efb(array('partNaVis')) : array());
+		$v = !empty($x['partNaVis']) ? (string) $x['partNaVis'] : 'This part of the form is not available right now.';
+		// Not yet translated on a site in another language: the older sentence in the visitor's language, still calm.
+		if ($v === 'This part of the form is not available right now.' && !empty($texts['tfnapca']) && strpos($texts['tfnapca'], 'This field is currently') !== 0 && function_exists('get_locale') && strpos((string) get_locale(), 'en') !== 0) $v = (string) $texts['tfnapca'];
+		$body = esc_html($v);
+		$own = function_exists('current_user_can') && current_user_can('manage_options');
+		if ($own) {
+			if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
 			$name = class_exists('\\Emsfb\\Addon_Catalog') ? \Emsfb\Addon_Catalog::name($code) : $code;
 			/* translators: %s: name of an Easy Form Builder add-on (a product name, not translated) */
 			$need = esc_html(sprintf(isset($texts['addonNeededT']) ? $texts['addonNeededT'] : __('Needs the %s add-on', 'easy-form-builder'), '%%NAME%%'));
 			$body = str_replace('%%NAME%%', '<bdi>' . esc_html($name) . '</bdi>', $need)
-				. ' <a class="efb text-white text-decoration-underline d-inline-block" style="min-height:44px;line-height:44px" href="' . esc_url(admin_url('admin.php?page=Emsfb_addon')) . '">' . esc_html(isset($texts['addonInstallBtn']) ? $texts['addonInstallBtn'] : __('Install', 'easy-form-builder')) . '</a>';
+				. ' <a class="efb text-decoration-underline d-inline-block" style="color:inherit;min-height:44px;line-height:44px" href="' . esc_url(admin_url('admin.php?page=Emsfb_addon')) . '">' . esc_html(isset($texts['addonInstallBtn']) ? $texts['addonInstallBtn'] : __('Install', 'easy-form-builder')) . '</a>';
 		}
-		$r = '<div class="efb text-white fs-6 bg-danger px-1 rounded px-2 py-1 efb-addon-needed" role="note" data-efb-addon="' . esc_attr($code) . '" style="unicode-bidi:plaintext">' . $body . '</div>';
+		$r = '<div class="efb efb-plan-note efb-addon-needed fs-6 rounded px-2 py-1" role="note" dir="auto" data-efb-addon="' . esc_attr($code) . '"' . ($own ? ' data-efb-owner="1"' : '') . ' style="background:#f6f7f7;color:#3c434a;border:1px solid #dcdcde;border-inline-start:4px solid #8c8f94">' . $body . '</div>';
 		$this->last_pro_notice_efb = $r;
 		return $r;
 	}
@@ -3121,6 +3128,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$out = '<div class="efb px-0 mx-0 col-12 efb-pdfview' . ($extra !== '' ? ' ' . $extra : '') . '" id="' . esc_attr($id) . '-f" data-formid="' . esc_attr((string) $formId) . '" data-pdf="' . esc_attr($id) . '">'
 			. ($name !== '' ? '<p class="efb efb-pdf-title fs-6 mb-1 text-labelEfb" id="' . esc_attr($id) . '_lab">' . esc_html($name) . '</p>' : '')
 			. ($msg !== '' ? '<small id="' . esc_attr($id) . '-des" class="efb form-text text-muted d-block mb-1">' . esc_html($msg) . '</small>' : '');
+		// QA r6 G3-3: no PDF chosen: visitors get nothing (an empty, hidden box keeps the field's id); the builder's twin and
+		// whoever edits the site read "No PDF chosen yet." (efbLayoutPdfMarkup, tests/test-pdfview-render.php).
+		if ($src === '' && function_exists('current_user_can') && !current_user_can('edit_posts')) return '<div class="efb efb-pdfview d-none" id="' . esc_attr($id) . '-f" data-formid="' . esc_attr((string) $formId) . '" data-pdf="' . esc_attr($id) . '" hidden></div>';
 		if ($src === '') return $out . '<p class="efb efb-pdf-none text-muted fs-7">' . esc_html($t('pdfNone', 'No PDF chosen yet.')) . '</p></div>';
 		$link = '<a class="efb btn efb-pdf-open" href="' . esc_url($src) . '" target="_blank" rel="noopener"><i class="efb bi-file-earmark-pdf mx-1" aria-hidden="true"></i>' . esc_html($open) . '</a>';
 		return $out . '<object class="efb efb-pdf-obj rounded-3" data="' . esc_url($src) . '" type="application/pdf" style="height:' . $h . 'px" aria-label="' . esc_attr($label) . '">' . $link . '</object>'
