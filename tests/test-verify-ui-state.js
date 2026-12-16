@@ -46,7 +46,10 @@ test('parts keep the order of positional values', V.parts('%2$s then %1$s').map(
 test('fa digits', V.localDigits('0:59', 'fa_IR'), '۰:۵۹');
 test('ar digits', V.localDigits('6', 'ar'), '٦');
 test('en keeps ASCII', V.localDigits('6', 'en_US'), '6');
-test('fmtTime 0, 59, 60, 125, 3725', [0, 59, 60, 125, 3725].map(V.fmtTime), ['0:00', '0:59', '1:00', '2:05', '1:02:05']);
+test('fmtTime 0, 59, 60, 125 (the resend countdown)', [0, 59, 60, 125].map((n) => V.fmtTime(n)), ['0:00', '0:59', '1:00', '2:05']);
+test('R6 G2-3: fmtTime of an hour or more has units (3725 → 1 h 3 min), with the phrases given', [V.fmtTime(3725), V.fmtTime(81504, '%1$s ساعت و %2$s دقیقه', '%s دقیقه')], ['1 h 3 min', '22 ساعت و 39 دقیقه']);
+test('R6 G2-3: fmtWait 59 s → 1 min, 245 s → 5 min, 22:38:24 → 22 h 39 min', [59, 245, 81504].map((n) => V.fmtWait(n)), ['1 min', '5 min', '22 h 39 min']);
+test('R6 G2-3: fmtWait in the page digits: fa, ar', [V.localDigits(V.fmtWait(81504), 'fa_IR'), V.localDigits(V.fmtWait(245), 'ar')], ['۲۲ h ۳۹ min', '٥ min']);
 
 /* 4. parity with PHP */
 const cases = [];
@@ -60,7 +63,7 @@ keys.forEach((k) => cases.push({ fn: 'sanitizeKey', args: k }));
 const fields = [{ id_: 'm', type: 'mobile', otp_enabled: '1' }, { id_: 'm', type: 'mobile', otp_enabled: '1', otp_required_when: 'always' }, { id_: 'm', type: 'mobile' },
   { id_: 'e', type: 'email', email_confirm_mode: 'retype' }, { id_: 'e', type: 'email', email_confirm_mode: 'retype_otp', email_otp_required_when: 'always' }, { id_: 'e', type: 'email', email_confirm_mode: 'magic' }, { id_: 't', type: 'text', otp_enabled: '1' }];
 fields.forEach((f) => cases.push({ fn: 'fieldSpec', args: [f] }));
-[0, 59, 61, 600, 3725].forEach((n) => cases.push({ fn: 'fmtTime', args: [n] }));
+[0, 59, 61, 600, 3725, 81504].forEach((n) => cases.push({ fn: 'fmtWait', args: [n] }));
 ['۱۲۳۴۵۶', 'code: 98-76'].forEach((c) => cases.push({ fn: 'codeDigits', args: [c] }));
 let php = null;
 try { php = JSON.parse(execFileSync('php', [path.join(__dirname, 'verify-php.php')], { input: JSON.stringify(cases), encoding: 'utf8' })); } catch (e) { php = null; }
@@ -70,7 +73,7 @@ if (!php) { failed++; console.log('[FAIL] the PHP twin did not answer'); } else 
     if (c.fn === 'normDest') js = V.normDest(c.args[0], c.args[1]);
     else if (c.fn === 'sanitizeKey') js = V.sanitizeKey(c.args[0], c.args[1]);
     else if (c.fn === 'fieldSpec') js = V.fieldSpec(c.args[0]);
-    else if (c.fn === 'fmtTime') js = V.fmtTime(c.args[0]);
+    else if (c.fn === 'fmtWait') js = V.fmtWait(c.args[0]);
     else js = V.codeDigits(c.args[0]);
     test('parity ' + c.fn + ' ' + JSON.stringify(c.args), js, php[i]);
   });

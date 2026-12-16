@@ -66,6 +66,8 @@ class Verification {
 		'vrfLocked'       => 'Too many attempts. Please try again later.',
 		'vrfCountry'      => 'Verification codes cannot be sent to this country.',
 		'vrfLimit'        => 'Too many code requests. Please try again in %s.',
+		'vrfMin'          => '%s min',
+		'vrfHMin'         => '%1$s h %2$s min',
 		'vrfFailed'       => 'We could not send the code. Please try again shortly.',
 		'vrfRequired'     => 'Please verify %s before continuing.',
 		'vrfUnavailable'  => 'Verification is not available right now. Please contact the site owner.',
@@ -350,7 +352,7 @@ class Verification {
 	public static function public_keys() {
 		return array('vrfSend', 'vrfSending', 'vrfSentSms', 'vrfSentEmail', 'vrfCodeLabel', 'vrfVerify', 'vrfVerified', 'vrfResendIn', 'vrfResend', 'vrfEdit',
 			'vrfWrong', 'vrfExpired', 'vrfLocked', 'vrfCountry', 'vrfLimit', 'vrfFailed', 'vrfRequired', 'vrfUnavailable', 'vrfFormBlocked', 'vrfEmailRetype', 'vrfEmailMismatch',
-			'vrfDestination', 'vrfBlocked', 'vrfRefresh', 'vrfNoCode', 'vrfNoCodeTips', 'vrfCodeSentA11y', 'vrfCaptchaFirst', 'vrfCaptchaExpired', 'vrfCaptchaDone', 'vrfAccount', 'vrfChecking');
+			'vrfDestination', 'vrfBlocked', 'vrfRefresh', 'vrfNoCode', 'vrfNoCodeTips', 'vrfCodeSentA11y', 'vrfCaptchaFirst', 'vrfCaptchaExpired', 'vrfCaptchaDone', 'vrfAccount', 'vrfChecking', 'vrfMin', 'vrfHMin');
 	}
 
 	/**
@@ -965,7 +967,7 @@ class Verification {
 		$s = $s === null ? self::settings() : $s;
 		$c = $channel === 'sms' ? 's' : 'e';
 		$ctx = array('channel' => $channel);
-		if (self::count_of('vf' . $c . 'd', $dest_hash, 86400) >= self::limit('fail_dest_day', $s['limits']['fail_dest_day'], $ctx)) return 86400;
+		if (self::count_of('vf' . $c . 'd', $dest_hash, 86400) >= self::limit('fail_dest_day', $s['limits']['fail_dest_day'], $ctx)) return self::slot_left(86400);
 		if ($ip_key !== '' && self::count_of('vf' . $c . 'i', $ip_key, 3600) >= self::limit('fail_ip_hour', $s['limits']['fail_ip_hour'], $ctx)) return self::slot_left(3600);
 		return 0;
 	}
@@ -997,16 +999,24 @@ class Verification {
 			$checks[] = array('v' . $c . 'ih', $ip_key, 3600, self::limit('ip_hour_' . $channel, $L['ip_hour_' . $channel], $ctx));
 			$checks[] = array('v' . $c . 'id', $ip_key, 86400, self::limit('ip_day_' . $channel, $L['ip_day_' . $channel], $ctx));
 		}
-		$checks[] = array('vss', (int) $fid . '|' . $sid, 86400, self::limit('sid_sends', $L['sid_sends'], $ctx));
-		if ($new_dest) $checks[] = array('vsn', (int) $fid . '|' . $sid, 86400, self::limit('sid_destinations', $L['sid_destinations'], $ctx));
+		// R6 G2-3: at the default session limits (6 sends, 3 new addresses) more tries cost a short wait, then a longer one; a
+		// whole day only after 15 sends / 10 new addresses. Any other number (the owner's, or the filter's) is per day as before.
+		foreach (array('sid_sends' => array('vss', 6, array(3600 => 6, 86400 => 15)), 'sid_destinations' => array('vsn', 3, array(600 => 3, 3600 => 6, 86400 => 10))) as $n => $d) {
+			if ($n === 'sid_destinations' && !$new_dest) continue;
+			$v = self::limit($n, $L[$n], $ctx);
+			foreach ($v === $d[1] ? $d[2] : array(86400 => $v) as $win => $cap) $checks[] = array($d[0] . ($win === 86400 ? '' : $win), (int) $fid . '|' . $sid, $win, $cap);
+		}
 		$shared = array();
 		if ($channel === 'sms') {
 			$shared[] = array('vsfh', (string) (int) $fid, 3600, self::limit('form_hour_sms', $L['form_hour_sms'], $ctx));
 			$shared[] = array('vsph', substr(ltrim((string) $e164, '+'), 0, 6), 3600, self::limit('prefix_hour_sms', $L['prefix_hour_sms'], $ctx));
 		}
 		if ($count_shared) $checks = array_merge($checks, $shared);
-		foreach ($checks as $k) {
-			if (!self::hit($k[0], $k[1], $k[2], $k[3])) return array('code' => 'limit', 'retry_after' => self::slot_left($k[2]));
+		foreach ($checks as $i => $k) {
+			if (self::hit($k[0], $k[1], $k[2], $k[3])) continue;
+			// R6 G2-3: a refused request costs nothing (vrfLimitsHelp): the counters this call already took are given back.
+			foreach (array_slice($checks, 0, $i) as $p) Rate_Limit::release($p[0], $p[1], (string) (int) floor(self::now() / $p[2]));
+			return array('code' => 'limit', 'retry_after' => self::slot_left($k[2]));
 		}
 		$budget = self::limit('daily_budget_' . $channel, $cs['daily_budget'], $ctx);
 		if (!$count_shared) {
@@ -1411,11 +1421,11 @@ class Verification {
 		return new \WP_REST_Response(array('success' => true, 'token' => $token, 'expires_in' => $ttl), 200);
 	}
 
-	/** "1:05", "45 s" style wait for the visitor (plain digits; the page localises them). */
-	public static function duration($sec) {
-		$sec = max(0, (int) $sec);
-		if ($sec >= 3600) return sprintf('%d:%02d:%02d', floor($sec / 3600), floor(($sec % 3600) / 60), $sec % 60);
-		return sprintf('%d:%02d', floor($sec / 60), $sec % 60);
+	/** R6 G2-3: a wait the visitor reads, "4 min" or "22 h 39 min" (minutes rounded up), in the page's digits. Twin: EFBVerify.fmtWait(). */
+	public static function duration($sec, $locale = null) {
+		$m = max(1, (int) ceil(max(0, (int) $sec) / 60));
+		$s = $m >= 60 ? sprintf(self::t('vrfHMin'), intdiv($m, 60), $m % 60) : sprintf(self::t('vrfMin'), $m);
+		return class_exists('\\Emsfb\\Form_Gate') ? Form_Gate::locale_digits($s, $locale) : $s;
 	}
 
 	/* ================================================================ delivery */

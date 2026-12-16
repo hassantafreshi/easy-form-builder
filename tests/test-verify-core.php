@@ -121,7 +121,7 @@ $GLOBALS['efb_filters'] = array();
 vt('json_has_verification: a form with otp_enabled "1"', V::json_has_verification('[{\"type\":\"mobile\",\"otp_enabled\":\"1\"}]'), true);
 vt('json_has_verification: email_confirm_mode none', V::json_has_verification('[{"type":"email","email_confirm_mode":"none"}]'), false);
 vt('json_has_verification: otp_enabled "0"', V::json_has_verification('[{"otp_enabled":"0"}]'), false);
-vt('duration 59 → 0:59', V::duration(59), '0:59');
-vt('duration 3725 → 1:02:05', V::duration(3725), '1:02:05');
+vt('duration 59 → 1 min (R6 G2-3: a unit, rounded up)', V::duration(59), '1 min');
+vt('duration 3725 → 1 h 3 min', V::duration(3725), '1 h 3 min');
 
 vt_done();

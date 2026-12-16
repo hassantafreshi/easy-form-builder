@@ -5280,8 +5280,12 @@ class efbFunction {
 			"vrfLocked" => $state && isset($ac->text->vrfLocked) ? $ac->text->vrfLocked : esc_html__('Too many attempts. Please try again later.','easy-form-builder'),
 			/* translators: F02 visitor error */
 			"vrfCountry" => $state && isset($ac->text->vrfCountry) ? $ac->text->vrfCountry : esc_html__('Verification codes cannot be sent to this country.','easy-form-builder'),
-			/* translators: F02 visitor error: %s = waiting time, e.g. 1:30 */
+			/* translators: F02 visitor error: %s = waiting time, e.g. 4 min */
 			"vrfLimit" => $state && isset($ac->text->vrfLimit) ? $ac->text->vrfLimit : esc_html__('Too many code requests. Please try again in %s.','easy-form-builder'),
+			/* translators: R6 G2-3 visitor: a wait under an hour, %s = minutes (e.g. "Try again in 4 min"); keep the unit short */
+			"vrfMin" => $state && isset($ac->text->vrfMin) ? $ac->text->vrfMin : esc_html__('%s min','easy-form-builder'),
+			/* translators: R6 G2-3 visitor: a wait of an hour or more, %1$s = hours, %2$s = minutes (e.g. "22 h 39 min") */
+			"vrfHMin" => $state && isset($ac->text->vrfHMin) ? $ac->text->vrfHMin : esc_html__('%1$s h %2$s min','easy-form-builder'),
 			/* translators: F02 visitor error */
 			"vrfFailed" => $state && isset($ac->text->vrfFailed) ? $ac->text->vrfFailed : esc_html__('We could not send the code. Please try again shortly.','easy-form-builder'),
 			/* translators: F02 visitor error: %s = field label */

@@ -61,10 +61,15 @@
     if (l === 'ar' || l.indexOf('ar_') === 0 || l.indexOf('ar-') === 0 || l === 'ary') return String(s).replace(/[0-9]/g, (d) => String.fromCharCode(0x0660 + Number(d)));
     return String(s);
   }
-  /** 59 → "0:59", 125 → "2:05" (Verification::duration()). */
-  function fmtTime(sec) {
+  /** R6 G2-3: "4 min", "22 h 39 min" (minutes rounded up; hm / m = the phrases vrfHMin / vrfMin). Twin: Verification::duration(). */
+  function fmtWait(sec, hm, m) {
+    const n = Math.max(1, Math.ceil((Number(sec) || 0) / 60));
+    return String(n >= 60 ? hm || '%1$s h %2$s min' : m || '%s min').replace('%1$s', Math.floor(n / 60)).replace('%2$s', n % 60).replace('%s', n);
+  }
+  /** The resend countdown: 59 → "0:59", 125 → "2:05"; an hour or more as fmtWait(). */
+  function fmtTime(sec, hm, m) {
     sec = Math.max(0, Math.floor(Number(sec) || 0));
-    if (sec >= 3600) return Math.floor(sec / 3600) + ':' + String(Math.floor((sec % 3600) / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+    if (sec >= 3600) return fmtWait(sec, hm, m);
     return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   }
   /** Splits a phrase with %s / %1$s / %2$s into text parts and value indexes: [{t:'…'}, {v:0}, …]. */
@@ -157,7 +162,7 @@
   function tokenBack(cp, code, data) {
     return !!(cp && cp.captcha) && String(code || '').indexOf('efb_captcha_') !== 0 && !(data && typeof data.captcha_pass === 'string');
   }
-  const api = { asciiDigits, codeDigits, normPhone, normEmail, normDest, localDigits, fmtTime, parts, fill, sanitizeKey, fieldSpec, emailMode, reduce, passSeconds, tokenBack, STATES, EMAIL_MODES };
+  const api = { asciiDigits, codeDigits, normPhone, normEmail, normDest, localDigits, fmtTime, fmtWait, parts, fill, sanitizeKey, fieldSpec, emailMode, reduce, passSeconds, tokenBack, STATES, EMAIL_MODES };
   if (typeof document === 'undefined') return api;
 
   /* ================================================================ page runtime */
@@ -310,7 +315,7 @@
         if (c.status) c.status.setAttribute('aria-live', 'polite'); // the end of the wait is announced once (the button appears)
         return;
       }
-      setMixed(c.timerEl, T('vrfResendIn', 'Resend in %s'), [{ text: localDigits(fmtTime(left), locale()), dir: 'ltr' }]);
+      setMixed(c.timerEl, T('vrfResendIn', 'Resend in %s'), [{ text: localDigits(fmtTime(left, T('vrfHMin', '%1$s h %2$s min'), T('vrfMin', '%s min')), locale()), dir: left >= 3600 ? 'auto' : 'ltr' }]);
       left--;
     };
     // While the wait runs only "Resend in m:ss" shows (not announced every second: the timer is aria-hidden).
