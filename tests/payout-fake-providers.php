@@ -602,7 +602,11 @@ class Efb_Test_Payout_Fake {
 		$s = self::state();
 		if ( (string) ( $b['merchant_id'] ?? '' ) !== self::zarinpal_merchant() ) return self::answer( 200, array( 'data' => array(), 'errors' => array( 'code' => -11, 'message' => 'Terminal is not valid, please check merchant_id or ip address.', 'validations' => array() ) ) );
 		if ( $path === '/pg/v4/payment/request.json' ) {
-			if ( (int) ( $b['amount'] ?? 0 ) < 1000 ) return self::answer( 200, array( 'data' => array(), 'errors' => array( 'code' => -9, 'message' => 'The input params invalid, validation error.', 'validations' => array( array( 'amount' => 'The amount must be at least 1000.' ) ) ) ) );
+			// v4 takes currency IRR (default) or IRT; the floor is 1,000 rials = 100 toman (QA r6 G1-4).
+			$cur = strtoupper( (string) ( $b['currency'] ?? 'IRR' ) );
+			if ( ! in_array( $cur, array( 'IRR', 'IRT' ), true ) ) return self::answer( 200, array( 'data' => array(), 'errors' => array( 'code' => -9, 'message' => 'The input params invalid, validation error.', 'validations' => array( array( 'currency' => 'The selected currency is invalid.' ) ) ) ) );
+			$floor = $cur === 'IRT' ? 100 : 1000;
+			if ( (int) ( $b['amount'] ?? 0 ) < $floor ) return self::answer( 200, array( 'data' => array(), 'errors' => array( 'code' => -9, 'message' => 'The input params invalid, validation error.', 'validations' => array( array( 'amount' => 'The amount must be at least ' . $floor . '.' ) ) ) ) );
 			$id = self::id( 'A', 35, '0123456789' );
 			$s['zarinpal'][ $id ] = array( 'id' => $id, 'amount' => (int) $b['amount'], 'status' => 'IN_BANK', 'verified' => 0, 'callback' => (string) ( $b['callback_url'] ?? '' ), 'request' => $b, 'live' => strpos( $url, 'sandbox' ) === false );
 			self::save( $s );
@@ -661,7 +665,7 @@ class Efb_Test_Payout_Fake {
 			$res->header( 'Location', $to );
 			return $res;
 		}
-		$amount = $gw === 'stripe' ? ( $c['amount'] . ' ' . strtoupper( $c['currency'] ) . ' (minor)' ) : ( $gw === 'paypal' ? $c['amount']['value'] . ' ' . $c['amount']['currency_code'] : $c['amount'] . ' IRR' );
+		$amount = $gw === 'stripe' ? ( $c['amount'] . ' ' . strtoupper( $c['currency'] ) . ' (minor)' ) : ( $gw === 'paypal' ? $c['amount']['value'] . ' ' . $c['amount']['currency_code'] : $c['amount'] . ' ' . ( $c['request']['currency'] ?? 'IRR' ) );
 		$names = array( 'stripe' => 'Stripe Checkout', 'paypal' => 'PayPal', 'zarinpal' => 'ZarinPal' );
 		header( 'Content-Type: text/html; charset=utf-8' );
 		header( 'Cache-Control: no-store' );
