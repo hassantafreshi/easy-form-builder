@@ -3175,7 +3175,7 @@ public function check_nonce_permission_efb($request) {
 				$msg = $this->lanText['PleaseFillForm'];
 			}
 
-			$response = ['success' => false, 'm' =>$msg];
+			$response = ['success' => false, 'm' =>$msg, 'code' => 'efb_empty_form'];
 			wp_send_json_success($response, 200);
 		}else{
 
@@ -3222,10 +3222,10 @@ public function check_nonce_permission_efb($request) {
 			if ($this->smart_hidden_efb && !array_filter($submitted_values, function ($r) { return is_array($r) && ($r['type'] ?? '') !== 'hiddenField'; })
 				&& array_filter($form_fields_array, function ($f) { return is_array($f) && isset($f['id_'], $f['type']) && !in_array($f['type'], array('hiddenField', 'step', 'option', 'r_matrix', 'html', 'heading', 'link', 'section'), true); })
 				&& !in_array($submission_type, array('logout', 'recovery'), true)) {
-				wp_send_json_success(['success' => false, 'm' => isset($this->lanText['PleaseFillForm']) ? $this->lanText['PleaseFillForm'] : 'Please complete the form.'], 200);
+				wp_send_json_success(['success' => false, 'm' => isset($this->lanText['PleaseFillForm']) ? $this->lanText['PleaseFillForm'] : 'Please complete the form.', 'code' => 'efb_empty_form'], 200);
 			}
 			// F03 J4: "Do not accept an empty form": nothing but untouched defaults is not an answer.
-			if (class_exists('\\Emsfb\\Field_Rules') && !\Emsfb\Field_Rules::form_filled($form_fields_array, $submitted_values)) wp_send_json_success(['success' => false, 'm' => \Emsfb\Field_Rules::empty_msg($form_fields_array, $this->lanText)], 200);
+			if (class_exists('\\Emsfb\\Field_Rules') && !\Emsfb\Field_Rules::form_filled($form_fields_array, $submitted_values)) wp_send_json_success(['success' => false, 'm' => \Emsfb\Field_Rules::empty_msg($form_fields_array, $this->lanText), 'code' => 'efb_empty_form'], 200);
 
 			// F04: Conditional Logic reads calc fields as the server computes them from the answers (not the
 			// browser's rows); the stored results are computed again after the field loop (Calc::submit_rows).

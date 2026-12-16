@@ -2140,9 +2140,11 @@ async function validation_before_send_efb(form_id) {
   if (denyEmpty_efb) { count[1] = 0; require = 0; }
   // An empty form is empty with or without conditional logic: J4 does not wait on the logic flag.
   if (denyEmpty_efb || (((count[1] == 0 && count[0] != 0) || (count[0] == 0 && count[1] == 0) || require == 1) && ( (valj_efb[0].hasOwnProperty("logic")== true || valj_efb[0].hasOwnProperty("logic")==false) && valj_efb[0].logic==false ))) {
+    const emptyMsg_efb = require != 1 ? (denyEmpty_efb && valj_efb[0].deny_empty_msg ? valj_efb[0].deny_empty_msg : ajax_object_efm.text.PleaseFillForm) : ajax_object_efm.text.pleaseFillInRequiredFields;
+    if (efb_empty_form_inline_efb(form_id, emptyMsg_efb)) return false; // QA r6 G3-1: the form stays
     const body_efb = document.getElementById(id_body);
     const efb_final_step = efb_get_final_step_efb(form_id, body_efb);
-    if (efb_final_step) efb_final_step.innerHTML = `<h3 class='efb emsFormBuilder'><i class="efb nmsgefb bi-exclamation-triangle-fill text-center fs-2 efb"></i></h1><h3 class="efb fs-3 efb text-muted">${ajax_object_efm.text.error}</h3> <span class="efb mb-2 fs-5 efb text-muted"> ${require != 1 ? (denyEmpty_efb && valj_efb[0].deny_empty_msg ? efb_esc_text_efb(valj_efb[0].deny_empty_msg) : ajax_object_efm.text.PleaseFillForm) : ajax_object_efm.text.pleaseFillInRequiredFields} </br></span>
+    if (efb_final_step) efb_final_step.innerHTML = `<h3 class='efb emsFormBuilder'><i class="efb nmsgefb bi-exclamation-triangle-fill text-center fs-2 efb"></i></h1><h3 class="efb fs-3 efb text-muted">${ajax_object_efm.text.error}</h3> <span class="efb mb-2 fs-5 efb text-muted"> ${efb_esc_text_efb(emptyMsg_efb)} </br></span>
      <div class="efb m-1">${efb_error_prev_button_efb(valj_efb, btn_prev)}</div></div>`;
     smoothy_scroll_postion_efb(id_body)
     for (const v of valj_efb) {
@@ -2490,6 +2492,7 @@ async function response_fill_form_efb(res ,form_id=0) {
   if (res.data && res.data.field_id && res.data.row_index !== undefined && res.data.row_index !== null && window.EFBRepeater) {
     try { const rptVid = window.EFBRepeater.fieldAt(form_id, res.data.field_id, res.data.row_index); if (rptVid) res.data.field_id = rptVid; } catch (e) {}
   }
+  if (res.data && res.data.code === 'efb_empty_form' && efb_empty_form_inline_efb(form_id, res.data.m)) return; // QA r6 G3-1
   if (res.data.success == true) {
     efb_hide_submit_ajax_badge_efb(form_id);
     /* Final submit succeeded — now it is safe to drop this form's stored values.
@@ -2920,6 +2923,46 @@ function efb_server_field_efb(form_id, d) {
   if (sum) EFBInline.summary(body, [{ id: id, label: EFBInline.labelOf(body, id), message: (m && m.textContent) || text }], { box: body.querySelector('.efb-errsum') });
   else setTimeout(() => { const t = efb_field_target_efb(form_id, id) || el; try { t.scrollIntoView({ block: 'center' }); } catch (e) {} try { t.focus({ preventScroll: true }); } catch (e) {} }, 150);
   return true;
+}
+/* QA r6 G3-1: an empty form (or required fields left empty) is refused beside the form, never in place of it: the step
+ * of the first field again, the sentence in the form's error summary (role=alert) and beside Send, focus on that
+ * field, every value kept. The server's twin (code efb_empty_form) comes here too. False: no inline module. */
+function efb_empty_form_inline_efb(form_id, msg) {
+  const body = document.getElementById('body_efb_' + form_id), I = window.EFBInline;
+  if (!body || !I || typeof efb_go_to_step_direct !== 'function') return false;
+  // After the Send handler: it shows the final step and hides Send once the check (run inside it) has returned.
+  setTimeout(() => efb_empty_form_show_efb(form_id, body, I, I.plain(msg)), 0);
+  return true;
+}
+function efb_empty_form_show_efb(form_id, body, I, msg) {
+  const rows = efb_rows_efb(form_id);
+  let first = null, t = null, at = 0;
+  for (const r of rows) {
+    if (!r || !r.id_ || !r.step || /^(step|option|html|heading|link|section|hiddenField)$/.test(r.type)) continue;
+    if (at !== Number(r.step)) efb_go_to_step_direct(form_id, (at = Number(r.step)));
+    t = I.target(body, r.id_);
+    if (t && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(t.tagName) && !t.disabled && t.offsetParent !== null) { first = r; break; }
+    t = null;
+  }
+  if (!first) efb_go_to_step_direct(form_id, Number((rows[0] || {}).steps) || 1);
+  const box = I.summary(body, [{ id: first ? first.id_ : 'body_efb_' + form_id, label: '', message: msg }], { box: body.querySelector('.efb-errsum'), focus: false });
+  if (box) box.dataset.efbEmpty = '1';
+  const btn = [efb_find_in_form_efb(form_id, '#btn_send_efb', body), efb_find_in_form_efb(form_id, '#next_efb', body)].find((b) => b && !b.classList.contains('d-none'));
+  const zone = btn && (btn.closest('[data-tag="buttonNav"]') || btn.parentElement);
+  let note = body.querySelector('.efb-send-note');
+  if (zone) {
+    if (!note) { note = document.createElement('p'); note.id = 'efb-send-note-' + form_id; note.className = 'efb efb-send-note d-flex gap-1 fs-6 my-2 mx-3 ' + ((rows[0] || {}).btns_align || 'justify-content-center'); note.style.color = '#b3261e'; note.setAttribute('role', 'status'); }
+    note.innerHTML = '<i class="efb bi-exclamation-triangle-fill" aria-hidden="true"></i> <span dir="auto"></span>';
+    note.lastChild.textContent = msg;
+    zone.after(note);
+    btn.setAttribute('aria-describedby', note.id);
+  }
+  body.addEventListener('input', () => { if (note) note.remove(); if (btn) btn.removeAttribute('aria-describedby'); if (box && box.dataset.efbEmpty) { delete box.dataset.efbEmpty; I.hideSummary(body, box); } }, { once: true });
+  setTimeout(() => {
+    try { (box || body).scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) {}
+    const f = t || box;
+    if (f) try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); }
+  }, 150);
 }
 /* F16-D (§4.4): a field hidden by logic loses its error and its summary line; focus inside it goes to its step. */
 function efb_field_hidden_efb(id) {
