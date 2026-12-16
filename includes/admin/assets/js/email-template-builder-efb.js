@@ -1141,8 +1141,15 @@ ${blocksHtml}
     }
   }
 
+  /* QA r6 G4-4: after the selected block; none (or the footer) selected: before the footer, else at the end. */
   function addBlock_efb(type) {
-    addBlockAt_efb(type, builderState_efb.blocks.length);
+    const bl = builderState_efb.blocks, s = builderState_efb.selectedBlock;
+    const f = bl.map(b => b.type).lastIndexOf('footer');
+    let i = s ? bl.findIndex(b => b.id === s || (b.children || []).some(c => c.id === s)) : -1;
+    i = i !== -1 && i !== f ? i + 1 : (f !== -1 ? f : bl.length);
+    addBlockAt_efb(type, i);
+    const el = document.querySelector('[data-block-id="' + builderState_efb.selectedBlock + '"]');
+    if (el) el.scrollIntoView({ block: 'nearest' });
   }
 
   function addBlockAt_efb(type, index) {

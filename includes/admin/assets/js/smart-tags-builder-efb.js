@@ -304,6 +304,13 @@
       });
       if (grp.children.length) sel.appendChild(grp);
     }
+    // QA r6 G4-4: the access list's tags (Smart_Tags::registry(), e-mails only) on a form locked by an access list.
+    if (/^email_/.test(where) && typeof valj_efb !== 'undefined' && valj_efb[0] && valj_efb[0].acc_lock === 'acl') {
+      const g = document.createElement('optgroup');
+      g.label = T('unavFeatAcl', 'Access list');
+      [['{access_id}', T('aclAccessId', 'Access ID')], ['{access_name}', T('aclAccessName', 'Name on the list')]].forEach((c) => { const o = document.createElement('option'); o.value = c[0]; o.textContent = c[1] + ' — ' + c[0]; g.appendChild(o); });
+      sel.appendChild(g);
+    }
     catalog().forEach((c) => {
       const p = S().parse(c[0])[0];
       if (!p || !S().allowed(where, p.ns, p.ns === 'field' ? '' : p.arg)) return;
