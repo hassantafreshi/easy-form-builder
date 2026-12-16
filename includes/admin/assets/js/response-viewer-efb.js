@@ -28,6 +28,23 @@ function efb_fib_sentence_efb(label, answers) {
   });
 }
 
+/**
+ * R6 G4-6: the rows the viewer shows, as a copy (the stored entry is never changed): the page-link row is left out
+ * wherever it sits (rows added after it, such as the access-list ones, used to leave it in as "undefined:"), a
+ * nameless row gets a real label (the access-list id and name by the add-on's phrases, any other "Field"), and a
+ * nameless row with no answer is left out. text: efb_var.text.
+ */
+function efb_resp_rows_efb(content, text) {
+  const tx = text || {};
+  const label = { access_id: tx.aclAccessId || 'Access ID', access_name: tx.aclAccessName || 'Name on the list' };
+  return (Array.isArray(content) ? content : []).filter((r) => r && r.type !== 'w_link').reduce((out, r) => {
+    if (r.id_ === undefined || r.id_ === 'payment' || (typeof r.name === 'string' && r.name !== '')) { out.push(r); return out; }
+    if (r.value === undefined || r.value === null || r.value === '') return out;
+    out.push(Object.assign({}, r, { name: label[r.id_] || tx.field || 'Field' }));
+    return out;
+  }, []);
+}
+
 /* efb_var.text is esc_html__() output: decoded once before escHtmlEfb(), or it is escaped twice (&amp;#039;). */
 function decHtmlEfb(value) {
   return String(value == null ? '' : value).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
@@ -332,7 +349,7 @@ const EfbResponseViewer = (function () {
     const entHead = typeof window.efb_entries_viewer_head_efb === 'function' ? window.efb_entries_viewer_head_efb(msg_id) : '';
     const entExtra = typeof window.efb_entries_viewer_extra_efb === 'function' ? window.efb_entries_viewer_extra_efb(msg_id) : '';
     const body = `
-      <div class="efb-resp-viewer ${isRtl() ? 'rtl-text' : ''}">
+      <div class="efb-resp-viewer efb-resp-panel ${isRtl() ? 'rtl-text' : ''}">
         ${entHead}
         <div class="efb-resp-messages ${isRtl() ? 'rtl-text' : ''}" id="resp_efb">${m}</div>
         ${entExtra}
@@ -397,8 +414,9 @@ const EfbResponseViewer = (function () {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-const chatHistory = document.getElementById('resp_efb');
-    if (chatHistory) {
+    /* In the panel the answers read from the top (G4-6); the visitor's box opens on the newest message. */
+    const chatHistory = document.getElementById('resp_efb');
+    if (chatHistory && !isPanel) {
       setTimeout(function () {
         chatHistory.scrollTop = chatHistory.scrollHeight;
       }, 50);
@@ -999,7 +1017,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
   efb_apply_resp_colors();
   stock_state_efb=false;
   let totalpaid =0;
-  if(content[(content.length)- 1].type=="w_link")content.pop();
+  content = efb_resp_rows_efb(content, efb_var.text);
   const ipSection = userIp!='' ? `<div class="efb-msg-meta-item"><i class="bi bi-globe2"></i><span class="efb-msg-meta-label">${efb_var.text.ip}:</span><span class="efb-msg-meta-val">${userIp}</span></div>` :''
   let byName = '';
   let byIsAdmin = false;
@@ -1050,7 +1068,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
   /* toLocaleString() throws on a currency that is not an ISO code, which
      left the whole response unreadable. */
   const isCurrencyEfb = (v) => typeof v == 'string' && /^[A-Za-z]{3}$/.test(v);
-  let currency = content[0].hasOwnProperty('paymentcurrency') && isCurrencyEfb(content[0].paymentcurrency) ? content[0].paymentcurrency :'usd';
+  let currency = content[0] && content[0].hasOwnProperty('paymentcurrency') && isCurrencyEfb(content[0].paymentcurrency) ? content[0].paymentcurrency :'usd';
   let last_type ='';
   /* F09: the rows of a repeater group (rg / ri) are drawn as one block at the group's own row: a card per row
      ("Row 1", "Row 2" …) holding that row's answers with the same branches as any answer; old entries have no rg. */

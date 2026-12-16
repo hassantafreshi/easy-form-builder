@@ -1137,6 +1137,8 @@ function fun_send_replayMessage_ajax_emsFormBuilder(message, id) {
           fun_emsFormBuilder__add_a_response_to_messages(message, replyBy, ajax_object_efm.user_ip, 0, date);
           const chatHistory = document.getElementById("resp_efb");
           chatHistory.scrollTop = chatHistory.scrollHeight;
+          // G4-6: the answers are not boxed in the panel, so bring the reply just sent into view.
+          if (chatHistory.lastElementChild && chatHistory.lastElementChild.scrollIntoView) chatHistory.lastElementChild.scrollIntoView({ block: 'nearest' });
           /* Clear the queue before dropping the attachment chips: `message` is
              the very array `sendBack_emsFormBuilder_pub` points at, and the
              reset splices the file rows out of it - doing that first would

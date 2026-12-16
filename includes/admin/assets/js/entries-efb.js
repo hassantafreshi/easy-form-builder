@@ -1127,6 +1127,10 @@
 
   function notesHtml(c) {
     const max = Number(cfg().note_max) || 5000;
+    /* G4-6: no notes yet - one button, not an empty box under every entry. */
+    if (!(c.notes || []).length && Number(S.noteOpen) !== Number(c.entry.msg_id)) {
+      return `<button type="button" class="efb btn btn-sm btn-outline-primary" data-ent="note-open" aria-expanded="false">${icon('bi-plus-lg')} ${esc(T('entNoteAdd', 'Add note'))}</button>`;
+    }
     const list = (c.notes || []).map((n) => `<li class="efb efb-ent-note" data-note="${Number(n.note_id)}">
         <div class="efb efb-ent-note-meta"><bdi class="efb fw-bold">${esc(n.author || '—')}</bdi> · <time datetime="${esc(n.date_iso)}" title="${esc(digits(n.date))}">${esc(ago(n.date_iso))}</time>
         ${n.can_delete ? `<button type="button" class="efb btn btn-sm btn-link efb-ent-note-del" data-ent="note-del" data-note="${Number(n.note_id)}" aria-label="${esc(T('delete', 'Delete'))}">${icon('bi-trash3')}</button>` : ''}</div>
@@ -1286,6 +1290,7 @@
         case 'vstar': viewerStar(el); break;
         case 'vtab': S.viewTab = el.dataset.vtab === 'hist' ? 'hist' : 'notes'; viewerRepaint(S.viewTab === 'hist' ? '#efbEntVtHist' : '#efbEntVtNotes'); break;
         case 'vhist': S.viewTab = 'hist'; viewerRepaint('#efbEntVtHist'); { const p = D.getElementById('efbEntViewExtra'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'nearest' }); } break;
+        case 'note-open': S.noteOpen = Number(S.current && S.current.entry.msg_id); viewerRepaint('#efbEntNoteTxt'); break;
         case 'note-add': noteAdd(); break;
         case 'note-del': noteDel(Number(el.dataset.note)); break;
         default:

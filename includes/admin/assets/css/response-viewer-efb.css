@@ -1605,3 +1605,7 @@
 
 /* "Row 2" keeps its order on RTL admin pages until the phrase is translated. */
 .efb-msg-rpt-title { unicode-bidi: plaintext; }
+
+/* G4-6: in the owner's panel the answers read in full from the top; the dialog scrolls as one page. */
+.efb-resp-viewer.efb-resp-panel { height: auto; max-height: none; }
+.efb-resp-viewer.efb-resp-panel .efb-resp-messages { min-height: 0; max-height: none; overflow: visible; }
