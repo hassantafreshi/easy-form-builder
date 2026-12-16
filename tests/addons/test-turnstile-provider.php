@@ -64,6 +64,7 @@ $w = \Emsfb\Captcha::box_html('turnstile', 5, 'form', 1, $s0);
 preg_match('/data-efb-captcha="([^"]+)"/', $w, $m);
 $cfg = json_decode(html_entity_decode($m[1], ENT_QUOTES), true);
 t('every option reaches the config: theme, size, appearance, execute on submit, language, alignment, action, retry, failure text', array($cfg['theme'], $cfg['size'], $cfg['appearance'], $cfg['ex'], $cfg['lang'], $cfg['align'], $cfg['action'], $cfg['retry'], $cfg['mf']), array('dark', 'compact', 'execute', 1, 'fa', 'end', 'contact', 'never', 'دوباره تلاش کنید'));
+t('R6 G2-1: the widget runs by itself (config auto), so an expired check runs again and Send waits for it; no "tick the box"', array($cfg['auto'] ?? null, json_decode(html_entity_decode(preg_match('/data-efb-captcha="([^"]+)"/', \Emsfb\Captcha::box_html('turnstile', 5, 'form', 1, array('captcha' => '1', 'cp_appearance' => 'interaction-only')), $m2) ? $m2[1] : '', ENT_QUOTES), true)['auto'] ?? null), array(1, 1));
 t('the box is end-aligned (logical: the start side in RTL), the script and adapter are in it, no secret', array(strpos($w, 'align-items:flex-end') !== false, strpos($w, 'turnstile-adapter-efb.js') !== false, strpos($w, 'placeholderSecret') === false), array(true, true, true));
 t('options by schema: an unknown value is dropped', array($p->sanitize_form_option('cp_appearance', 'sometimes'), $p->sanitize_form_option('cp_action', 'bad action!'), $p->sanitize_form_option('cp_size', 'flexible')), array('', '', 'flexible'));
 

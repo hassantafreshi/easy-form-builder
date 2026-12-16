@@ -5675,6 +5675,8 @@ async function fun_validation_efb_v4(form_id) {
         // F12b: the form's own text (cp_msg_required) in the box's live region and the alert; focus goes to the box.
         // QA2-011: a box whose service never loaded (blocked, offline) has nothing to tick: say so instead.
         var cpBox = document.querySelector('.efb-captcha[data-formid="' + Number(form_id) + '"]');
+        // R6 G2-1: a widget that runs by itself has nothing to tick: the box says it is checking and the send goes on when it answers.
+        if (!efb_captcha_noload_efb(cpBox) && window.EFBCaptcha && EFBCaptcha.wait && EFBCaptcha.wait(form_id, function () { var b = efb_find_in_form_efb(form_id, '#btn_send_efb'); if (!b || b.classList.contains('d-none')) b = efb_find_in_form_efb(form_id, '#next_efb'); if (b) b.click(); })) return false;
         var cpTxt = efb_captcha_noload_efb(cpBox) || (valj_efb[0].cp_msg_required ? String(valj_efb[0].cp_msg_required) : efb_var.text.checkedBoxIANotRobot);
         try { if (cpBox && window.EFBCaptcha) { window.EFBCaptcha.message(cpBox, cpTxt); const b = cpBox.closest('.efb-captcha-box'); if (b) b.focus(); } } catch (e) {}
         alert_message_efb(cpTxt === valj_efb[0].cp_msg_required ? efb_gate_escape_efb(cpTxt) : cpTxt, '', 8, 'warning');

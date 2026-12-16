@@ -44,19 +44,39 @@
   function boxFor(fid) { var l = list('[data-formid="' + (Number(fid) || 0) + '"]'); return l.length ? l[0] : null; }
 
   function solved(el, t) {
+    var g = el._go;
     tokens[bid(el)] = t;
+    el._go = el._run = 0;
     say(el, '');
     if (el._res) { var r = el._res; el._res = null; r(t); return; }
     try { if (typeof W.recaptchaSuccessEfb === 'function') W.recaptchaSuccessEfb(t, fidOf(el)); } catch (e) {}
     try { el.dispatchEvent(new CustomEvent('efb:captcha', { bubbles: true, detail: { ctx: ctxOf(el), formId: fidOf(el), token: t } })); } catch (e) {}
+    if (g) setTimeout(g, 0);
+  }
+  function auto(el) { var c = conf(el); return !el._fb && !!(c.kind === 'invisible' || c.ex || c.auto); }
+  function busy(el) { say(el, T('captchaLoading', 'Loading the security check…'), 'info'); }
+  function rerun(el) {
+    var c = conf(el), a = A[c.p], id = at(el, 'data-efb-widget-id');
+    el._run = 1;
+    try { if (a && a.reset) a.reset(id, c, el); if (a && a.execute && el._res) a.execute(id, c, el); } catch (e) {}
   }
   function expired(el) {
     delete tokens[bid(el)];
-    say(el, T('captchaExpired', 'The check expired. Please complete it again.'));
+    if (auto(el)) { rerun(el); needs(el) ? busy(el) : say(el, ''); }
+    else say(el, T('captchaExpired', 'The check expired. Please complete it again.'), 'info');
     try { if (typeof W.recaptchaExpiredEfb === 'function') W.recaptchaExpiredEfb(fidOf(el)); } catch (e) {}
+  }
+  function wait(fid, go) {
+    var el = boxFor(fid);
+    if (!el || !auto(el) || !needs(el)) return false;
+    el._go = go;
+    busy(el);
+    if (!el._run) rerun(el);
+    return true;
   }
   function failed(el) {
     delete tokens[bid(el)];
+    el._go = el._run = 0;
     if (el._rej) { var r = el._rej; el._rej = null; r(new Error('captcha')); }
     say(el, conf(el).mf || T('captchaFailed', 'The security check could not be completed. Please try again.'));
   }
@@ -87,6 +107,7 @@
     var id = null;
     try {
       id = a.render(el, c, { solved: function (t) { solved(el, t); }, expired: function () { expired(el); }, error: function () { failed(el); } });
+      el._run = 1;
     } catch (e) { failed(el); }
     el.setAttribute('data-efb-rendered', '1');
     if (id !== null && id !== undefined) {
@@ -220,7 +241,7 @@
 
   W.EFBCaptcha = { boot: boot, scan: function () { tries = 0; boot(); }, render: render, reset: reset, beforeSend: beforeSend, challenge: challenge,
     isInvisible: function (fid) { return !!boxFor(fid) && !needsWidgetToken(fid); }, needsWidgetToken: needsWidgetToken, token: token, v3Token: v3Token, otpToken: otpToken,
-    message: say, provider: provider, config: conf };
+    message: say, provider: provider, config: conf, wait: wait };
 
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
   try {
