@@ -1002,7 +1002,7 @@ function show_message_result_form_set_EFB(state, m) {
 function efb_pay_readiness_note_efb(answer) {
   if (!answer || answer.payment_ready !== false || !Array.isArray(answer.payment_issues) || !answer.payment_issues.length) return '';
   const t = (efb_var.pay && efb_var.pay.labels) || {};
-  const esc = efbSbEscEfb;
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const items = answer.payment_issues.map((is) => {
     const fix = is && is.fix ? is.fix : {};
     let link = '';
@@ -1394,7 +1394,7 @@ function efb_addon_required_package_efb(item) {
    a product name, isolated in <bdi>; the sentence keeps its own direction on a right-to-left page) with Install (the
    same add_addons_Emsfb request as the Add-ons page) or, when the plan does not include it, the upgrade dialog. */
 function efb_addon_needed_html_efb(code) {
-  const esc = efbSbEscEfb;
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ev = (typeof efb_var !== 'undefined' && efb_var) || {};
   const cat = (ev.addon_catalog && ev.addon_catalog[code]) || {};
   const t = ev.text || {};
@@ -1480,7 +1480,7 @@ createCardAddoneEfb = (i) => {
 function efb_addon_help_link_efb(i) {
   const url = i && i.name ? efb_help_url_efb(i.name) : '';
   if (!url) return '';
-  const esc = efbSbEscEfb;
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dec = (v) => { const d = document.createElement('textarea'); d.innerHTML = String(v == null ? '' : v); return d.value; };
   const t = (typeof efb_var !== 'undefined' && efb_var.text) || {};
   return `<a class="efb float-end btn mx-1 efb rounded-pill border-danger text-danger efb-addon-help" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-addon="${esc(i.name)}"><i class="efb bi-question-circle mx-1" aria-hidden="true"></i>${esc(dec(t.help || 'Help'))}<span class="efb visually-hidden"> ${esc(dec(i.title || ''))} ${esc(dec(t.upgNewTab || '(opens in a new tab)'))}</span></a>`;
