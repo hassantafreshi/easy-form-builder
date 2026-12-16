@@ -55,10 +55,12 @@ $js = (string) file_get_contents($root . '/includes/admin/assets/js/admin-efb.js
 $s = strpos($js, 'function addons_leftover_notice_efb()'); $jf = substr($js, $s, 1200);
 vt('the Remove toast heading starts with a capital', (bool) preg_match('/toUpperCase\(\)/', $jf) && strpos($jf, "alert_message_efb(efb_var.text.warning || ''") === false, true);
 
-// QA round 4: the shared admin toast's heading and text take their own direction (dir="auto"): an English sentence on
-// a fa_IR / ar screen keeps its numbers and full stop in place, a translated one reads right to left.
+// QA round 4: the shared admin toast's heading and text take their own direction: an English sentence on a fa_IR / ar
+// screen keeps its numbers and full stop in place. Round 5: a translated one that starts with a Latin word keeps the
+// page's direction (dir="auto" alone turned it LTR), so the direction is set per text by efb_text_dir_efb() after the
+// toast is drawn (tests/test-admin-toast-direction.js checks it in a browser).
 $nj = (string) file_get_contents($root . '/includes/admin/assets/js/new-efb.js');
-$s = strpos($nj, 'function alert_message_efb('); $na = $s !== false ? substr($nj, $s, 2600) : '';
-vt('the toast heading (h6) and text (p) have dir="auto"', array((bool) preg_match('/<h6 class="efb mb-0" dir="auto"/', $na), (bool) preg_match('/<p class="efb mb-0" dir="auto"/', $na)), array(true, true));
+$s = strpos($nj, 'function alert_message_efb('); $na = $s !== false ? substr($nj, $s, 3000) : '';
+vt('the toast heading (h6) and text (p) get their direction from efb_text_dir_efb (dir="auto" only for untranslated English)', array(strpos($na, "querySelectorAll(`#\${alertId} h6, #\${alertId} p`).forEach((el) => efb_text_dir_efb(el, isRtl))") !== false, strpos($nj, ".test(el.textContent)) return el.dir = 'auto';") !== false), array(true, true));
 
 vt_done();
