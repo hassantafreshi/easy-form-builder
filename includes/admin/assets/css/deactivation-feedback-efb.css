@@ -345,3 +345,14 @@ body.efb-deactivate-open {
 		flex-wrap: wrap;
 	}
 }
+
+/* G4-9: what deleting the plugin does with the data. */
+.efb-deactivate-data {
+	margin: 0 0 14px;
+	padding: 8px 12px;
+	border-inline-start: 3px solid #2271b1;
+	background: #f0f6fc;
+	color: #1d2327;
+	font-size: 13px;
+	line-height: 1.5;
+}

@@ -264,6 +264,13 @@ class Deactivation_Feedback {
 				<div class="efb-deactivate-body">
 					<h2 id="efb-deactivate-title" class="efb-deactivate-title"><?php echo esc_html( $text['title'] ); ?></h2>
 					<p class="efb-deactivate-subtitle"><?php echo esc_html( $text['subtitle'] ); ?></p>
+					<?php
+					// G4-9: what deleting the plugin will do with the data, said here because the Plugins row's note
+					// is gone once the plugin is inactive (when WordPress asks "delete … and its data?").
+					if ( class_exists( '\\Emsfb\\Privacy' ) && method_exists( '\\Emsfb\\Privacy', 'uninstall_note_html' ) ) :
+						?>
+						<p class="efb-deactivate-data" dir="auto"><?php echo \Emsfb\Privacy::uninstall_note_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is built ?></p>
+					<?php endif; ?>
 
 					<ul class="efb-deactivate-reasons">
 						<?php foreach ( $reasons as $key => $reason ) : ?>

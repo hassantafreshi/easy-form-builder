@@ -274,6 +274,8 @@ When users submit forms through the Easy Form Builder WordPress plugin, they rec
 
 In the Easy Form Builder plugin settings, you can choose your preferred confirmation code style from the form submission tracking options. The plugin automatically selects characters based on your website's language/locale, making it ideal for multilingual and RTL (right-to-left) language WordPress websites. This feature improves code readability and user experience when users submit forms, displaying confirmation codes and tracking IDs in the visitor's native language and script.
 
+= What happens to my forms and entries if I delete the plugin? =
+They are kept. Deactivating or deleting Easy Form Builder leaves your forms, entries and uploaded files in place, so they are all back if you install it again. WordPress asks "Are you sure you want to delete Easy Form Builder and its data?" for every plugin; with the default setting Easy Form Builder still keeps them. To remove everything when the plugin is deleted, turn on Settings > Privacy > "Delete all data when the plugin is deleted" before you delete it. The plugin's row on the Plugins screen and the deactivation dialog say which of the two will happen.
 
 == External services ==
 

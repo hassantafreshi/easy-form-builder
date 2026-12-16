@@ -100,8 +100,25 @@ class Privacy {
 			|| $file !== plugin_basename(EMSFB_PLUGIN_DIRECTORY . 'emsfb.php') || !current_user_can('delete_plugins')) {
 			return $meta;
 		}
-		$s  = function_exists('get_setting_Emsfb') ? get_setting_Emsfb('decoded') : null;
-		$on = is_object($s) && isset($s->prv_delete_on_uninstall) && in_array($s->prv_delete_on_uninstall, array('1', 1, true, 'true'), true);
+		$meta[] = self::uninstall_note_html();
+		return $meta;
+	}
+
+	/** Whether deleting the plugin deletes its data (Settings › Privacy › "Delete all data when the plugin is deleted"). */
+	public static function deletes_data_on_uninstall() {
+		$s = function_exists('get_setting_Emsfb') ? get_setting_Emsfb('decoded') : null;
+		return is_object($s) && isset($s->prv_delete_on_uninstall) && in_array($s->prv_delete_on_uninstall, array('1', 1, true, 'true'), true);
+	}
+
+	/**
+	 * QA4-011 / G4-9: one sentence on what deleting the plugin does with the data, for the Plugins screen's row and the
+	 * deactivation dialog (the row is gone once the plugin is inactive, when WordPress asks "delete … and its data?").
+	 *
+	 * @param bool|null $on The setting; null reads it.
+	 * @return string HTML
+	 */
+	public static function uninstall_note_html($on = null) {
+		$on = $on === null ? self::deletes_data_on_uninstall() : (bool) $on;
 		$text = $on
 			/* translators: shown under Easy Form Builder on the Plugins screen while "Delete all data when the plugin is deleted" is on */
 			? __('Deleting this plugin also deletes all its forms, entries and uploaded files.', 'easy-form-builder')
@@ -110,9 +127,8 @@ class Privacy {
 		$link = current_user_can('manage_options')
 			? ' <a href="' . esc_url(admin_url('admin.php?page=Emsfb&state=setting&tab=privacy')) . '">' . esc_html__('Privacy settings', 'easy-form-builder') . '</a>'
 			: '';
-		$meta[] = '<span class="efb-uninstall-note" data-efb-delete-data="' . ($on ? '1' : '0') . '">'
+		return '<span class="efb-uninstall-note" data-efb-delete-data="' . ($on ? '1' : '0') . '">'
 			. ($on ? '<strong>' . esc_html($text) . '</strong>' : esc_html($text)) . $link . '</span>';
-		return $meta;
 	}
 
 	/** efb_var.privacy on the EFB admin screens: what the settings tab needs besides the settings. */
