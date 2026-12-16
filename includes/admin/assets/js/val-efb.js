@@ -1,3 +1,6 @@
+function efbValIsPro() { return (typeof pro_efb !== 'undefined' && pro_efb === true) || (typeof efb_var !== 'undefined' && (efb_var.pro == "1" || efb_var.pro == 1 || efb_var.pro === true)); }
+// The "Advanced" toggle of the field settings (one markup for every field type).
+const efbValAdvBtn = () => `<button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced"><i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}</button>`;
 
 const iconMarginGlobal = efb_var.rtl == 1 ? 'ms-2' : 'me-2';
 
@@ -871,7 +874,7 @@ function show_setting_window_efb(idset, opts) {
 
     // Custom required message input (PRO feature)
     const customRequiredMsgEls = () => {
-      const isPro = (typeof pro_efb !== 'undefined' && pro_efb === true) || (typeof efb_var !== 'undefined' && (efb_var.pro == "1" || efb_var.pro == 1 || efb_var.pro === true));
+      const isPro = efbValIsPro();
       const currentValue = valj_efb[indx].hasOwnProperty('customRequiredMsg') ? valj_efb[indx].customRequiredMsg : '';
       // Dynamic label using customMessage with %s placeholder
       const labelTxt = efb_var.text.customMessage
@@ -1102,7 +1105,7 @@ function show_setting_window_efb(idset, opts) {
     const selectCheckedColorEls = () => {
       let checkedClrHex = valj_efb[indx].hasOwnProperty('checked_color') ? valj_efb[indx].checked_color : '#004cbb';
       const labelText = (efb_var.text.checkedClr || '%s Checked Color').replace('%s', '');
-      const isPro = (typeof pro_efb !== 'undefined' && pro_efb === true) || (typeof efb_var !== 'undefined' && (efb_var.pro == "1" || efb_var.pro == 1 || efb_var.pro === true));
+      const isPro = efbValIsPro();
       return `<span class="efb">
         <label for="selectCheckedColorEl" class="efb mt-3 efb"><i class="efb bi-check-circle-fill fs-7 ${iconMarginGlobal}"></i>${labelText}</label>
         ${!isPro ? '<div class="efb pro-card" data-efb-lock="setting:custom_colors"><a type="button" role="button" tabindex="0" onclick="efb_upgrade_prompt_efb({feature:\'setting:custom_colors\', fallback:\'free_plus\', origin:\'field_settings\', resume:{kind:\'focus\', id:\'selectCheckedColorEl\'}, opener:this})" class="efb pro-version-efb" data-bs-toggle="tooltip" data-bs-placement="top" title="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '" aria-label="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '"><i class="efb bi-gem text-light" aria-hidden="true"></i></a></div>' : ''}
@@ -1113,7 +1116,7 @@ function show_setting_window_efb(idset, opts) {
     const selectRangeThumbColorEls = () => {
       let thumbClrHex = valj_efb[indx].hasOwnProperty('range_thumb_color') ? valj_efb[indx].range_thumb_color : '#004cbb';
       const labelText = (efb_var.text.scolor.replace('%s', efb_var.text.rangeThumb) || 'Slider Button Color');
-      const isPro = (typeof pro_efb !== 'undefined' && pro_efb === true) || (typeof efb_var !== 'undefined' && (efb_var.pro == "1" || efb_var.pro == 1 || efb_var.pro === true));
+      const isPro = efbValIsPro();
       return `<span class="efb">
         <label for="selectRangeThumbColorEl" class="efb mt-3 efb"><i class="efb bi-sliders fs-7 ${iconMarginGlobal}"></i>${labelText}</label>
         ${!isPro ? '<div class="efb pro-card" data-efb-lock="setting:custom_colors"><a type="button" role="button" tabindex="0" onclick="efb_upgrade_prompt_efb({feature:\'setting:custom_colors\', fallback:\'free_plus\', origin:\'field_settings\', resume:{kind:\'focus\', id:\'selectRangeThumbColorEl\'}, opener:this})" class="efb pro-version-efb" data-bs-toggle="tooltip" data-bs-placement="top" title="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '" aria-label="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '"><i class="efb bi-gem text-light" aria-hidden="true"></i></a></div>' : ''}
@@ -1124,7 +1127,7 @@ function show_setting_window_efb(idset, opts) {
     const selectRangeValueColorEls = () => {
       let valueClrHex = valj_efb[indx].hasOwnProperty('range_value_color') ? valj_efb[indx].range_value_color : '#212529';
       const labelText = (efb_var.text.scolor.replace('%s', efb_var.text.rangeValue) || 'Value Text Color');
-      const isPro = (typeof pro_efb !== 'undefined' && pro_efb === true) || (typeof efb_var !== 'undefined' && (efb_var.pro == "1" || efb_var.pro == 1 || efb_var.pro === true));
+      const isPro = efbValIsPro();
       return `<span class="efb">
         <label for="selectRangeValueColorEl" class="efb mt-3 efb"><i class="efb bi-fonts fs-7 ${iconMarginGlobal}"></i>${labelText}</label>
         ${!isPro ? '<div class="efb pro-card" data-efb-lock="setting:custom_colors"><a type="button" role="button" tabindex="0" onclick="efb_upgrade_prompt_efb({feature:\'setting:custom_colors\', fallback:\'free_plus\', origin:\'field_settings\', resume:{kind:\'focus\', id:\'selectRangeValueColorEl\'}, opener:this})" class="efb pro-version-efb" data-bs-toggle="tooltip" data-bs-placement="top" title="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '" aria-label="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '"><i class="efb bi-gem text-light" aria-hidden="true"></i></a></div>' : ''}
@@ -1135,7 +1138,7 @@ function show_setting_window_efb(idset, opts) {
     const selectSwitchOnColorEls = () => {
       let switchOnClrHex = valj_efb[indx].hasOwnProperty('switch_on_color') ? valj_efb[indx].switch_on_color : '#3644d2';
       const labelText = (efb_var.text.scolor.replace('%s', efb_var.text.switchs.replace('%s', efb_var.text.on)) || 'Switch On Color');
-      const isPro = (typeof pro_efb !== 'undefined' && pro_efb === true) || (typeof efb_var !== 'undefined' && (efb_var.pro == "1" || efb_var.pro == 1 || efb_var.pro === true));
+      const isPro = efbValIsPro();
       return `<span class="efb">
         <label for="selectSwitchOnColorEl" class="efb mt-3 efb"><i class="efb bi-toggle-on fs-7 ${iconMarginGlobal}"></i>${labelText}</label>
         ${!isPro ? '<div class="efb pro-card" data-efb-lock="setting:custom_colors"><a type="button" role="button" tabindex="0" onclick="efb_upgrade_prompt_efb({feature:\'setting:custom_colors\', fallback:\'free_plus\', origin:\'field_settings\', resume:{kind:\'focus\', id:\'selectSwitchOnColorEl\'}, opener:this})" class="efb pro-version-efb" data-bs-toggle="tooltip" data-bs-placement="top" title="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '" aria-label="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '"><i class="efb bi-gem text-light" aria-hidden="true"></i></a></div>' : ''}
@@ -1146,7 +1149,7 @@ function show_setting_window_efb(idset, opts) {
     const selectSwitchOffColorEls = () => {
       let switchOffClrHex = valj_efb[indx].hasOwnProperty('switch_off_color') ? valj_efb[indx].switch_off_color : '#9290a7';
       const labelText = (efb_var.text.scolor.replace('%s', efb_var.text.switchs.replace('%s', efb_var.text.off)) || 'Switch Off Color');
-      const isPro = (typeof pro_efb !== 'undefined' && pro_efb === true) || (typeof efb_var !== 'undefined' && (efb_var.pro == "1" || efb_var.pro == 1 || efb_var.pro === true));
+      const isPro = efbValIsPro();
       return `<span class="efb">
         <label for="selectSwitchOffColorEl" class="efb mt-3 efb"><i class="efb bi-toggle-off fs-7 ${iconMarginGlobal}"></i>${labelText}</label>
         ${!isPro ? '<div class="efb pro-card" data-efb-lock="setting:custom_colors"><a type="button" role="button" tabindex="0" onclick="efb_upgrade_prompt_efb({feature:\'setting:custom_colors\', fallback:\'free_plus\', origin:\'field_settings\', resume:{kind:\'focus\', id:\'selectSwitchOffColorEl\'}, opener:this})" class="efb pro-version-efb" data-bs-toggle="tooltip" data-bs-placement="top" title="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '" aria-label="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '"><i class="efb bi-gem text-light" aria-hidden="true"></i></a></div>' : ''}
@@ -1157,7 +1160,7 @@ function show_setting_window_efb(idset, opts) {
     const selectSwitchHandleColorEls = () => {
       let switchHandleClrHex = valj_efb[indx].hasOwnProperty('switch_handle_color') ? valj_efb[indx].switch_handle_color : '#ffffff';
       const labelText = (efb_var.text.scolor.replace('%s', efb_var.text.switchs.replace('%s', efb_var.text.handle)) || 'Switch Handle Color');
-      const isPro = (typeof pro_efb !== 'undefined' && pro_efb === true) || (typeof efb_var !== 'undefined' && (efb_var.pro == "1" || efb_var.pro == 1 || efb_var.pro === true));
+      const isPro = efbValIsPro();
       return `<span class="efb">
         <label for="selectSwitchHandleColorEl" class="efb mt-3 efb"><i class="efb bi-circle-fill fs-7 ${iconMarginGlobal}"></i>${labelText}</label>
         ${!isPro ? '<div class="efb pro-card" data-efb-lock="setting:custom_colors"><a type="button" role="button" tabindex="0" onclick="efb_upgrade_prompt_efb({feature:\'setting:custom_colors\', fallback:\'free_plus\', origin:\'field_settings\', resume:{kind:\'focus\', id:\'selectSwitchHandleColorEl\'}, opener:this})" class="efb pro-version-efb" data-bs-toggle="tooltip" data-bs-placement="top" title="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '" aria-label="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '"><i class="efb bi-gem text-light" aria-hidden="true"></i></a></div>' : ''}
@@ -1706,9 +1709,7 @@ function show_setting_window_efb(idset, opts) {
     ${el.dataset.tag == "mobile" ? ElcountriesListSelections(idset,indx) : ''}
     <!--  not   advanced-->
     <div class="efb  d-grid gap-2">
-    <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-      <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-     </button>
+    ${efbValAdvBtn()}
     </div>
     <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
       <div class="efb  mb-3 px-3 row">
@@ -1752,9 +1753,7 @@ function show_setting_window_efb(idset, opts) {
     ${typeof efbCalcPanelEls === 'function' ? efbCalcPanelEls(indx, idset) : '<!-- F04 calc-builder-efb.js not loaded -->'}
     ${typeof efbNumPanelEls === 'function' ? efbNumPanelEls(indx, idset, 'calc') : ''}
     <div class="efb  d-grid gap-2">
-    <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-      <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-     </button>
+    ${efbValAdvBtn()}
     </div>
     <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
     <div class="efb  mb-3 px-3 row">
@@ -1785,9 +1784,7 @@ function show_setting_window_efb(idset, opts) {
     ${desEls}
     ${typeof efbRptPanelEls === 'function' ? efbRptPanelEls(indx, idset) : '<!-- F09 repeater-builder-efb.js not loaded -->'}
     <div class="efb  d-grid gap-2">
-    <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-      <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-     </button>
+    ${efbValAdvBtn()}
     </div>
     <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
     <div class="efb  mb-3 px-3 row">
@@ -1945,9 +1942,7 @@ function show_setting_window_efb(idset, opts) {
 
     <!--advanced-->
     <div class="efb  d-grid gap-2">
-    <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-     <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-    </button>
+    ${efbValAdvBtn()}
     </div>
     <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
       <div class="efb  mb-3 px-3 row">
@@ -2002,9 +1997,7 @@ function show_setting_window_efb(idset, opts) {
         ${typeof efbPrefillEls === 'function' ? efbPrefillEls(indx, idset) : ''}
         <!--  not   advanced-->
         <div class="efb  d-grid gap-2">
-   <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-   <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-   </button>
+   ${efbValAdvBtn()}
         </div>
         <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
     <div class="efb  mb-3 px-3 row">
@@ -2063,9 +2056,7 @@ function show_setting_window_efb(idset, opts) {
         ${typeof efbUploadSettingsEls === 'function' ? efbUploadSettingsEls(indx, idset) : '<!-- F07 upload-builder-efb.js not loaded -->'}
         <!--  not   advanced-->
         <div class="efb  d-grid gap-2">
-  <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-   <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-  </button>
+  ${efbValAdvBtn()}
         </div>
         <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
     <div class="efb  mb-3 px-3 row">
@@ -2115,9 +2106,7 @@ function show_setting_window_efb(idset, opts) {
         ${fileSizeMaxEls()}
         <!--  not   advanced-->
         <div class="efb  d-grid gap-2">
-  <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-   <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-  </button>
+  ${efbValAdvBtn()}
         </div>
         <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
     <div class="efb  mb-3 px-3 row">
@@ -2163,9 +2152,7 @@ function show_setting_window_efb(idset, opts) {
         <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder=${efb_var.text.exDot}  1" id="marksEl" required value="${valj_efb[indx].mark}">
         <!--  not   advanced-->
         <div class="efb  d-grid gap-2">
-  <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-   <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-  </button>
+  ${efbValAdvBtn()}
         </div>
         <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
     <div class="efb  mb-3 px-3 row">
@@ -2213,9 +2200,7 @@ function show_setting_window_efb(idset, opts) {
         ${typeof efbPrefillEls === 'function' ? efbPrefillEls(indx, idset) : ''}
         <!--  not   advanced-->
         <div class="efb  d-grid gap-2">
-  <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-   <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-  </button>
+  ${efbValAdvBtn()}
         </div>
         <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
     <div class="efb  mb-3 px-3 row">
@@ -2258,9 +2243,7 @@ function show_setting_window_efb(idset, opts) {
         ${currencyTypeEls(idset)}
         <!--  not   advanced-->
         <div class="efb  d-grid gap-2">
-  <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-   <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-  </button>
+  ${efbValAdvBtn()}
         </div>
         <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
     <div class="efb  mb-3 px-3 row">
@@ -2302,9 +2285,7 @@ function show_setting_window_efb(idset, opts) {
         </div>
         <!--  not   advanced-->
         <div class="efb  d-grid gap-2">
-  <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-   <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-  </button>
+  ${efbValAdvBtn()}
         </div>
         <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
     <div class="efb  mb-3 px-3 row">
@@ -2424,9 +2405,7 @@ function show_setting_window_efb(idset, opts) {
   ${typeof startEndEls === 'function' ? startEndEls() : ''}
   ${privacyEls()}
   <div class="efb  d-grid gap-2">
-   <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-   <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-   </button>
+   ${efbValAdvBtn()}
   </div>
   <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
    <div class="efb  mb-3 px-3 row">
@@ -2504,9 +2483,7 @@ function show_setting_window_efb(idset, opts) {
 
      <!--advanced-->
      <div class="efb  d-grid gap-2">
-     <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-      <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-     </button>
+     ${efbValAdvBtn()}
      </div>
      <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
        <div class="efb  mb-3 px-3 row">
@@ -2541,9 +2518,7 @@ function show_setting_window_efb(idset, opts) {
       ${typeof efbPrefillEls === 'function' ? efbPrefillEls(indx, idset) : ''}
       <!--  not   advanced-->
       <div class="efb  d-grid gap-2">
-      <button class="efb btn btn-outline-light mt-3" id="advanced_collapse" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdvanced" aria-expanded="true" aria-controls="collapseAdvanced">
-      <i class="efb  bi-arrow-down-circle-fill me-1" id="advanced_collapse_id"></i>${efb_var.text.advanced}
-      </button>
+      ${efbValAdvBtn()}
       </div>
       <div class="efb mb-3 mt-3 collapse show" id="collapseAdvanced">
         <div class="efb  mb-3 px-3 row">

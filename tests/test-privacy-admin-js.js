@@ -155,7 +155,7 @@ E.fun_export_rows_for_Subscribe_emsFormBuilder([{ msg_id: 1, date: 'd', content:
 t('the export rows are kept in memory for the CSV and the chart', Array.isArray(win.efb_export_rows_efb) && JSON.stringify(win.efb_export_rows_efb).includes('a@example.test'));
 t('...and never written to localStorage', Object.keys(store).length === 0, store);
 t('CSV and chart read the rows through efb_rows_ws_p_efb()', /function generat_csv_emsFormBuilder\(\) \{\s*const exp = efb_rows_ws_p_efb\(\);/.test(LIST) && /const exp = efb_rows_ws_p_efb\(\);\s*let rows = exp;/.test(LIST));
-t('builder: the Privacy section sits before Advanced in formSet', /\$\{privacyEls\(\)\}\s*<div class="efb  d-grid gap-2">\s*<button class="efb btn btn-outline-light mt-3" id="advanced_collapse"/.test(VAL));
+t('builder: the Privacy section sits before Advanced in formSet', /\$\{privacyEls\(\)\}\s*<div class="efb  d-grid gap-2">\s*\$\{efbValAdvBtn\(\)\}/.test(VAL) && /const efbValAdvBtn = \(\) => `<button class="efb btn btn-outline-light mt-3" id="advanced_collapse"/.test(VAL));
 
 // Dead setting and the tab
 t('the dead showIp setting is gone', !/showIp/.test(LIST));
