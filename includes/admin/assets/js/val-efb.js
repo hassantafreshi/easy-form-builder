@@ -2682,7 +2682,9 @@ function efb_palette_tiles_html_efb() {
 }
 
 /* Row 0 of a new form (creator_form_builder_Efb()). editFormEfb() also gives a form made elsewhere the keys of this
-   row the builder draws with that it lacks (efbFillBuilderDefaultsEfb() in new-efb.js). */
+   row the builder draws with that it lacks (efbFillBuilderDefaultsEfb() in new-efb.js). QA r6 G3-7: show_icon and
+   show_pro_bar mean HIDE; a new form leaves both off (names and progress bar show once it has a second step) and is
+   marked steps_ui 2. Saved forms keep their values. */
 function efb_new_form_row0_efb() {
   const btn_pois = Number(efb_var.rtl) == 1 ? 'justify-content-center' : 'justify-content-center';
   /* Deprecated keys, still written so old readers see the shape they know, but read by
@@ -2692,8 +2694,8 @@ function efb_new_form_row0_efb() {
     type: form_type_emsFormBuilder, steps: 1, formName: efb_var.text.form, email: '', trackingCode: true, EfbVersion: 2,
     button_single_text: efb_var.text.submit, button_color: pub_bg_button_color_efb, icon: 'bi-ui-checks-grid', button_Next_text: efb_var.text.next, button_Previous_text: efb_var.text.previous,
     button_Next_icon: 'bi-chevron-right', button_Previous_icon: 'bi-chevron-left', button_state: 'single',  label_text_color: pub_label_text_color_efb,
-    el_text_color: pub_txt_button_color_efb, message_text_color: pub_message_text_color_efb, icon_color: pub_txt_button_color_efb, el_height: 'h-d-efb', email_to: false, show_icon: true,
-    show_pro_bar: true, captcha: false, private: false, sendEmail: false, font: true, stateForm: 0,dShowBg:true, btns_align: btn_pois,
+    el_text_color: pub_txt_button_color_efb, message_text_color: pub_message_text_color_efb, icon_color: pub_txt_button_color_efb, el_height: 'h-d-efb', email_to: false, show_icon: false,
+    show_pro_bar: false, steps_ui: 2, captcha: false, private: false, sendEmail: false, font: true, stateForm: 0,dShowBg:true, btns_align: btn_pois,
     thank_you: 'msg',
     thank_you_message: { icon: 'bi-hand-thumbs-up', thankYou: efb_var.text.thanksFillingOutform, done: efb_var.text.yad, trackingCode: efb_var.text.trackingCode, error: efb_var.text.error, pleaseFillInRequiredFields: efb_var.text.pleaseFillInRequiredFields }, email_temp: '',
   };

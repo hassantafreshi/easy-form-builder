@@ -2111,8 +2111,10 @@ public function check_nonce_permission_efb($request) {
 						<div step-{$step_no}-efb></div>
 					</fieldset>";
 
-				$show_steps_efb    = intval($valj_efb[0]->show_icon ?? 0) != 1;
-				$show_progress_efb = intval($valj_efb[0]->show_pro_bar ?? 0) != 1;
+				// QA r6 G3-7: a new form (steps_ui 2) with one step draws neither; saved forms as before.
+				$one_efb = intval($valj_efb[0]->steps_ui ?? 0) === 2 && intval($valj_efb[0]->steps ?? 1) < 2;
+				$show_steps_efb    = !$one_efb && intval($valj_efb[0]->show_icon ?? 0) != 1;
+				$show_progress_efb = !$one_efb && intval($valj_efb[0]->show_pro_bar ?? 0) != 1;
 				$steps_style_efb   = efb_steps_style_name_efb( isset($valj_efb[0]->steps_style) ? $valj_efb[0]->steps_style : '' );
 				$prog_style_efb    = efb_progress_style_name_efb( isset($valj_efb[0]->progress_style) ? $valj_efb[0]->progress_style : '' );
 				if ( ! isset( $step_icon_colors_efb ) ) {
