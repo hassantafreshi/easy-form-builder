@@ -347,7 +347,6 @@ class Frontend {
 			'max' => __( 'Maximum', 'easy-form-builder' ),
 			'default' => __( 'Preselected amount', 'easy-form-builder' ),
 			'amountHelp' => __( 'The total also counts the priced choices and price fields of the form. The server computes the amount; the browser only shows it.', 'easy-form-builder' ),
-			'surchargeEu' => __( 'Charging a mandatory fee on consumer cards is not allowed in the EU. Use the optional "cover the fee" setting for donations instead.', 'easy-form-builder' ),
 			'btnText' => /* translators: %s is a number or %amount% stays as written */ __( 'Button text (%amount% = amount)', 'easy-form-builder' ),
 			'btnBg' => __( 'Button colour', 'easy-form-builder' ),
 			'btnFg' => __( 'Text colour', 'easy-form-builder' ),

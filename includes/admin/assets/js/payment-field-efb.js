@@ -371,8 +371,7 @@
             inputRow('efbPfMinEl', 'pf_min', L('min', 'Minimum'), s('pf_min'), 'inputmode="decimal" dir="ltr"') +
             inputRow('efbPfMaxEl', 'pf_max', L('max', 'Maximum'), s('pf_max'), 'inputmode="decimal" dir="ltr"') +
             inputRow('efbPfDefaultEl', 'pf_default', L('default', 'Preselected amount'), s('pf_default'), 'inputmode="decimal" dir="ltr"') : '') +
-         '<p class="efb small text-muted mt-2">' + esc(L('amountHelp', 'The total also counts the priced choices and price fields of the form. The server computes the amount; the browser only shows it.')) + '</p>' +
-         (eea ? '<p class="efb small text-danger" role="note">' + esc(L('surchargeEu', 'Charging a mandatory fee on consumer cards is not allowed in the EU. Use the optional "cover the fee" setting for donations instead.')) + '</p>' : '');
+         '<p class="efb small text-muted mt-2">' + esc(L('amountHelp', 'The total also counts the priced choices and price fields of the form. The server computes the amount; the browser only shows it.')) + '</p>';
       var r0 = resolved(row);
       var button = inputRow('efbPfBtnTextEl', 'pf_btn_text', L('btnText', 'Button text (%amount% = amount)'), s('pf_btn_text'), 'maxlength="60" placeholder="' + esc(defaults(row.type).btn) + '"') +
          colorRow('efbPfBtnBgEl', 'pf_btn_bg', L('btnBg', 'Button colour'), s('pf_btn_bg'), r0.btn.bg) +
@@ -413,8 +412,9 @@
          inputRow('efbPfFeeFixedEl', '0:pay_fee_fixed', L('feeFixed', 'Fixed fee'), C.sanitizeKey('pay_fee_fixed', f0.pay_fee_fixed), 'inputmode="decimal" dir="ltr" placeholder="0"') +
          inputRow('efbPfFeePctEl', '0:pay_fee_pct', L('feePct', 'Fee (% of the total, up to 20)'), C.sanitizeKey('pay_fee_pct', f0.pay_fee_pct), 'inputmode="decimal" dir="ltr" placeholder="0"') +
          inputRow('efbPfFeeLabelEl', '0:pay_fee_label', L('feeLabel', 'Name of the fee'), C.sanitizeKey('pay_fee_label', f0.pay_fee_label), 'maxlength="60" placeholder="' + esc(L('feeDefault', 'Fee')) + '"') +
-         '<p class="efb small text-muted mt-2">' + esc(L('adjHelp', 'Order: the discount comes off the items, the tax is worked out on what is left, and the fee is added last (it is not taxed). The summary, the server and the gateway show the same total.')) + '</p>' +
-         (eea ? '<p class="efb small text-danger" role="note" id="efbPfFeeEuEl"' + (fee ? '' : ' hidden') + '>' + esc(L('feeEu', 'In the EU and the UK a fee for paying by consumer card is not allowed. Use a fee only where your local rules allow it.')) + '</p>' : '');
+         // QA r6 G1-6: a note on the fee settings above it (not red error text; it names no other option).
+         (eea ? '<p class="efb small mt-2 mb-0" role="note" id="efbPfFeeEuEl"' + (fee ? '' : ' hidden') + '><i class="efb bi-exclamation-triangle" aria-hidden="true" style="margin-inline-end:4px"></i><span dir="auto">' + esc(L('feeEu', 'In the EU and the UK a fee for paying by consumer card is not allowed. Use a fee only where your local rules allow it.')) + '</span></p>' : '') +
+         '<p class="efb small text-muted mt-2">' + esc(L('adjHelp', 'Order: the discount comes off the items, the tax is worked out on what is left, and the fee is added last (it is not taxed). The summary, the server and the gateway show the same total.')) + '</p>';
       var rtags = (P().receipt_tags || []).map(function (t) { return '{' + t + '}'; }).join(' ');
       var rec = '<div class="efb form-check mt-2"><input class="efb form-check-input" type="checkbox" id="efbPfReceiptEl" data-efb-pf="0:pay_receipt"' + (C.sanitizeKey('pay_receipt', f0.pay_receipt) === '1' ? ' checked' : '') + '><label class="efb form-check-label" for="efbPfReceiptEl">' + esc(L('receipt', 'E-mail a receipt when the payment is made')) + '</label></div>' +
          '<p class="efb small text-muted mb-1">' + esc(L('receiptHelp', 'It goes to the e-mail field chosen for the confirmation e-mail, or else to the payer\'s e-mail, with a link to a printable receipt.')) + '</p>' +
