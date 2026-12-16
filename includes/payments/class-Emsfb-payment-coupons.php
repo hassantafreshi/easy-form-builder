@@ -302,7 +302,7 @@ class Coupons {
 	}
 
 	/**
-	 * POST payments/coupon {form_id, code} (nonce, 10 a minute per visitor): what the code gives on this form, for
+	 * POST payments/coupon {form_id, code, email} (nonce, 10 a minute per visitor): what the code gives on this form, for
 	 * the summary. Nothing is held or counted; payments/create checks it again.
 	 */
 	public static function rest( \WP_REST_Request $r ) {
@@ -318,11 +318,15 @@ class Coupons {
 		}
 		$form_id = isset( $j['form_id'] ) && is_scalar( $j['form_id'] ) ? (int) $j['form_id'] : 0;
 		$form = $form_id > 0 ? Service::form_rows( $form_id ) : null;
-		$c = is_array( $form ) ? self::check( isset( $j['code'] ) ? $j['code'] : '', $form, $form_id ) : self::err( 'coupon_invalid' );
+		// QA r6 G1-3: the payer e-mail the page has, so a "once per e-mail" code is refused at Apply, not at Pay.
+		$email = isset( $j['email'] ) && is_string( $j['email'] ) && filter_var( trim( $j['email'] ), FILTER_VALIDATE_EMAIL ) ? trim( $j['email'] ) : '';
+		$c = is_array( $form ) ? self::check( isset( $j['code'] ) ? $j['code'] : '', $form, $form_id, $email ) : self::err( 'coupon_invalid' );
 		if ( empty( $c['ok'] ) ) return $send( array( 'ok' => false, 'code' => $c['error'], 'm' => self::message( $c['error'] ) ) );
 		$out = $c['coupon'];
 		unset( $out['id'] );
-		return $send( array( 'ok' => true, 'coupon' => $out ) );
+		$res = array( 'ok' => true, 'coupon' => $out, 'per_email' => ! empty( $c['per_email'] ) );
+		if ( $res['per_email'] && $email === '' ) $res['note'] = self::message( 'coupon_email_needed' );
+		return $send( $res );
 	}
 
 	private static function err( $code ) {
