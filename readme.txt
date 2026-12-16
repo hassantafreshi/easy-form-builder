@@ -4,7 +4,7 @@ Donate link: https://whitestudio.team/donate-easy-form-builder/
 Tags: form builder, contact form, email notification, multi step form, payment form
 Requires at least: 5.7
 Tested up to: 7.1
-Stable tag: 4.3.1
+Stable tag: 4.3.2
 Requires PHP: 7.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.en.html
@@ -378,6 +378,13 @@ If you notice any missing entries, incorrect names, or data issues related to co
 
 No personal or form submission data is sent to this external source. The CDN is used only to retrieve static geographic lists required for form fields.
 
+= My site is behind Cloudflare or a CDN. Why do all visitors show the same IP address? =
+Since 4.3.2 the Client-IP and X-Forwarded-For headers are only believed when the connection comes from a trusted proxy, because any visitor can send them. Proxies on the same server or private network are trusted automatically. A CDN that connects from public addresses has to be declared, with the ranges your provider publishes. Add this to wp-config.php:
+
+`define( 'EFB_TRUSTED_PROXIES', array( '203.0.113.0/24', '2001:db8::/32' ) );`
+
+Replace the example ranges with your provider's. The same list can be changed with the `efb_trusted_proxies` filter, and `add_filter( 'efb_trusted_proxies', '__return_empty_array' );` trusts no proxy at all.
+
 = Where can I find documentation and support? =
 For full setup instructions and guides, visit [ Easy Form Builder Documentation](https://whitestudio.team/documents)
 
@@ -449,6 +456,10 @@ For more information, visit the official website:
 
 == Upgrade Notice ==
 
+= 4.3.2 =
+
+Security update, recommended for every site. The limit on confirmation code lookups could be avoided with forged Client-IP / X-Forwarded-For headers. If your site is behind Cloudflare or another CDN that connects from public addresses, read the FAQ entry about visitor IP addresses after updating.
+
 = 4.3.1 =
 
 Recommended update. Turns form emails on if they were off (you now receive each submission by email), verifies Stripe payments on the server and keeps form pages out of page caches. Purge your page cache and CDN after updating. Requires WordPress 5.7+ and PHP 7.4+.
@@ -470,6 +481,12 @@ Major update. New form rendering engine, Gutenberg block, Elementor/WPBakery/Vis
 
 
 == Changelog ==
+
+= 4.3.2 =
+
+* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send. Sending a different value with each request avoided the limit. Those headers are now only believed when the connection comes from a proxy on the same machine or private network, or one you declare with EFB_TRUSTED_PROXIES, and X-Forwarded-For is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64.
+
+* Changed: If your site sits behind Cloudflare or another CDN that connects from public addresses, declare its ranges (see the FAQ), otherwise all visitors share the CDN's address. Sites behind a proxy on the same server or private network need no change.
 
 = 4.3.1 =
 
