@@ -5550,6 +5550,11 @@ async function fun_validation_efb_v4(form_id) {
       if (state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; }
       continue;
     }
+    // QA r6 G3-4: a required fill-in-the-blanks field names its empty blanks (the add-on's check), not "required".
+    if (row > 1 && current_s_efb == valj_efb[row].step && valj_efb[row].type === 'blanks' && window.EFBBlanks && typeof EFBBlanks.check === 'function') {
+      if (!EFBBlanks.check(valj_efb[row], form_id) && state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; }
+      continue;
+    }
     // F06: an advanced date typed but refused keeps its own message at the field.
     if (row > 1 && current_s_efb == valj_efb[row].step && efb_advdate_typed_invalid_efb(valj_efb[row], form_id)) {
       if (state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; }
