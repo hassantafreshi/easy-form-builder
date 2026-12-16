@@ -322,6 +322,23 @@ class Export {
 		return wp_nonce_url( add_query_arg( array_merge( array_map( 'rawurlencode', array_map( 'strval', array_filter( $f ) ) ), array( 'action' => self::ACTION ) ), admin_url( 'admin-post.php' ) ), self::ACTION );
 	}
 
+	/**
+	 * QA r6 G1-5: the list's button. Without the plan it stays in view, locked: it opens the list again with a note
+	 * next to it that says what unlocks it (not a blank 403 page).
+	 */
+	public static function button( array $f ) {
+		$ok = Service::plan_ok();
+		$b = ' <a class="button efb-pay-csv" href="' . esc_url( $ok ? self::url( $f ) : self::locked( $f ) ) . '"' . ( $ok ? '>' : ' style="display:inline-flex;align-items:center;gap:4px"><span class="dashicons dashicons-lock" aria-hidden="true"></span>' ) . esc_html__( 'Download CSV', 'easy-form-builder' ) . ( $ok ? '' : ' (' . esc_html__( 'Free Plus', 'easy-form-builder' ) . ')' ) . '</a>';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows a note
+		if ( ! $ok && isset( $_GET['efb_csv'] ) && $_GET['efb_csv'] === 'plan' ) $b .= '<div class="notice notice-info inline" role="status" id="efb-pay-csv-plan" data-code="pay_csv_plan" style="flex-basis:100%;margin:0"><p>' . esc_html__( 'Downloading payments is part of Free Plus.', 'easy-form-builder' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=Emsfb&efb_upgrade=setting:pay_csv' ) ) . '">' . esc_html__( 'Activate Free Plus', 'easy-form-builder' ) . '</a></p></div>';
+		return $b;
+	}
+
+	/** The Payments list with these filters and the plan note. */
+	public static function locked( array $f ) {
+		return add_query_arg( array_merge( array_map( 'rawurlencode', array_map( 'strval', array_filter( $f ) ) ), array( 'page' => 'Emsfb_payments', 'efb_csv' => 'plan' ) ), admin_url( 'admin.php' ) ) . '#efb-pay-csv-plan';
+	}
+
 	public static function header() {
 		return array( __( 'Date', 'easy-form-builder' ), __( 'Form', 'easy-form-builder' ), __( 'Status', 'easy-form-builder' ), __( 'Mode', 'easy-form-builder' ), __( 'Gateway', 'easy-form-builder' ),
 			__( 'Amount', 'easy-form-builder' ), __( 'Currency', 'easy-form-builder' ), __( 'Refunded', 'easy-form-builder' ), __( 'Discount code', 'easy-form-builder' ), __( 'Discount', 'easy-form-builder' ),
@@ -393,7 +410,10 @@ class Export {
 	/** admin-post: the CSV file. */
 	public static function download() {
 		if ( ! Admin::can() || ! check_admin_referer( self::ACTION ) ) wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'easy-form-builder' ), 403 );
-		if ( ! Service::plan_ok() ) wp_die( esc_html__( 'Downloading payments is part of Free Plus.', 'easy-form-builder' ), 403 );
+		if ( ! Service::plan_ok() ) {
+			wp_safe_redirect( self::locked( self::filters( $_GET ) ) ); // QA r6 G1-5: the note on the list, not a 403 page
+			exit;
+		}
 		$lines = self::lines( self::filters( $_GET ) );
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );

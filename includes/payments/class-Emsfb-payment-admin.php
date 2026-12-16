@@ -316,7 +316,7 @@ class Admin {
 		echo ' <label>' . esc_html__( 'From', 'easy-form-builder' ) . ' <input type="date" name="from" value="' . esc_attr( $f['from'] ) . '"></label> <label>' . esc_html__( 'To', 'easy-form-builder' ) . ' <input type="date" name="to" value="' . esc_attr( $f['to'] ) . '"></label>';
 		echo ' <label>' . esc_html__( 'Search', 'easy-form-builder' ) . ' <input type="search" name="q" value="' . esc_attr( $f['q'] ) . '" placeholder="' . esc_attr__( 'Reference, confirmation code, e-mail', 'easy-form-builder' ) . '"></label> <button class="button">' . esc_html__( 'Filter', 'easy-form-builder' ) . '</button>'
 			// §25.5: the list as a CSV file, with these filters (Free Plus, like Payments).
-			. ( ! empty( $res['rows'] ) && class_exists( __NAMESPACE__ . '\\Export' ) ? ' <a class="button efb-pay-csv" href="' . esc_url( Export::url( $f ) ) . '">' . esc_html__( 'Download CSV', 'easy-form-builder' ) . '</a>' : '' ) . '</form>';
+			. ( ! empty( $res['rows'] ) && class_exists( __NAMESPACE__ . '\\Export' ) ? Export::button( $f ) : '' ) . '</form>';
 
 		if ( empty( $res['rows'] ) ) {
 			$filtered = $f['kind'] !== '' || $f['gateway'] !== '' || $f['status'] !== '' || $f['mode'] !== '' || $f['q'] !== '' || $f['from'] !== '' || $f['to'] !== '' || $f['form_id'] > 0;
