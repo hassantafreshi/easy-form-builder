@@ -354,19 +354,33 @@
     var on = auto || !!(settings && [1, '1', true, 'true'].indexOf(settings.legacy_link_buttons) !== -1);
     var can = compatCan();
     var esc = function (x) { return String(x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-    return '<details class="efb card-body ' + esc(cls || '') + ' py-1 mt-3" data-f16="compat"' + (on ? ' open' : '') + '>'
-      + '<summary class="efb fw-bold fs-6 mb-1">' + esc(T('compatTitle', 'Theme compatibility')) + '</summary>'
-      + (can ? '' : '<p class="efb text-muted fs-7 mt-2 mb-0" role="note" id="legacyLinkBtnNote_efb">' + esc(T('compatAdminOnly', 'Only an administrator can change this.')) + '</p>')
-      + '<div class="efb form-check mt-2"><input type="checkbox" class="efb form-check-input" id="legacyLinkBtn_efb"' + (on ? ' checked' : '') + (can ? '' : ' disabled') + ' aria-describedby="legacyLinkBtnHelp_efb' + (can ? '' : ' legacyLinkBtnNote_efb') + '">'
-      + '<label class="efb form-check-label" for="legacyLinkBtn_efb">' + esc(T('legacyBtn', 'Use links for the Next, Previous and Send buttons (older themes)')) + '</label></div>'
-      + '<small class="efb text-muted d-block mt-1 fs-7" id="legacyLinkBtnHelp_efb">' + esc(T('legacyBtnHelp', 'Forms now use real buttons, which work better with keyboards and screen readers and look the same. Turn this on only if your theme shows these buttons wrongly.')) + '</small>'
-      + (auto ? '<small class="efb text-muted d-block mt-1 fs-7" id="legacyLinkBtnAuto_efb">' + esc(T('compatAutoOcean', 'On because your theme, OceanWP, draws the new buttons a little lower. Your choice here is kept.')) + '</small>' : '')
-      + '</details>';
+    /* G4-10: drawn like the tab's other settings (Location picker, Development Mode): a card title with its icon, the
+       explanation, the same switch and label. The sibling's paragraphs sit one step further in (mx-5 for mx-4). */
+    var c = String(cls || '');
+    var px = c === 'mx-4' ? 'mx-5' : c;
+    return '<div class="efb" data-f16="compat">'
+      + '<h5 class="efb card-title mt-3 mobile-title"><i class="efb bi-palette m-3" aria-hidden="true"></i>' + esc(T('compatTitle', 'Theme compatibility')) + '</h5>'
+      + '<p class="efb ' + esc(px) + ' mobile-text" id="legacyLinkBtnHelp_efb">' + esc(T('legacyBtnHelp', 'Forms now use real buttons, which work better with keyboards and screen readers and look the same. Turn this on only if your theme shows these buttons wrongly.')) + '</p>'
+      + (auto ? '<p class="efb ' + esc(px) + ' text-muted fs-7" id="legacyLinkBtnAuto_efb">' + esc(T('compatAutoOcean', 'On because your theme, OceanWP, draws the new buttons a little lower. Your choice here is kept.')) + '</p>' : '')
+      + (can ? '' : '<p class="efb ' + esc(px) + ' text-muted fs-7" role="note" id="legacyLinkBtnNote_efb">' + esc(T('compatAdminOnly', 'Only an administrator can change this.')) + '</p>')
+      + '<div class="efb card-body mx-0 py-1 ' + esc(c) + '">'
+      + '<button type="button" id="legacyLinkBtn_efb" class="efb mx-0 btn h-s-efb btn-toggle' + (on ? ' active' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '" autocomplete="off" aria-describedby="legacyLinkBtnHelp_efb' + (auto ? ' legacyLinkBtnAuto_efb' : '') + (can ? '' : ' legacyLinkBtnNote_efb') + '"' + (can ? '' : ' disabled aria-disabled="true"') + '><div class="efb handle"></div></button>'
+      + '<label class="efb form-check-label fs-6 efb mx-2 my-3" for="legacyLinkBtn_efb">' + esc(T('legacyBtn', 'Use links for the Next, Previous and Send buttons (older themes)')) + '</label></div></div>';
   };
+  /* The switch turns itself (no data-toggle: the page's Bootstrap would turn it a second time). */
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('#legacyLinkBtn_efb') : null;
+      if (!b || b.disabled) return;
+      var now = !b.classList.contains('active');
+      b.classList.toggle('active', now);
+      b.setAttribute('aria-pressed', now ? 'true' : 'false');
+    });
+  }
   W.efb_compat_settings_patch_efb = function () {
     var i = document.getElementById('legacyLinkBtn_efb');
     if (!i) return {};
-    var v = i.checked ? '1' : '0';
+    var v = i.classList.contains('active') ? '1' : '0';
     if (!compatSaved(compatSettings)) {
       // Never saved: an untouched box keeps the theme's default (nothing is stored), a non-administrator stores nothing.
       var auto = !!(W.efb_var && Number(W.efb_var.legacy_btn_auto) === 1);

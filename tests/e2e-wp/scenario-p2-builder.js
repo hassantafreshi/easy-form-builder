@@ -474,14 +474,13 @@ module.exports = function (S) {
       }
       ctl('locale', '');
 
-      // Settings › General › Theme compatibility (closed until needed), then the links come back.
+      // Settings › General › Theme compatibility (a switch like the other settings), then the links come back.
       const admin = await adminPage();
       await admin.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb&state=setting', { waitUntil: 'load' });
       await admin.waitForSelector('#legacyLinkBtn_efb', { state: 'attached', timeout: 30000 });
-      const ui = await admin.evaluate(() => { const d = document.querySelector('details[data-f16="compat"]'); return { open: d.open, label: !!document.querySelector('label[for="legacyLinkBtn_efb"]'), help: document.getElementById('legacyLinkBtnHelp_efb').textContent.length > 20, checked: document.getElementById('legacyLinkBtn_efb').checked }; });
-      R.check('p2b-btn: Settings › General: "Theme compatibility" is a closed section with a labelled, explained switch (off)', !ui.open && ui.label && ui.help && !ui.checked, ui);
-      await admin.evaluate(() => { document.querySelector('details[data-f16="compat"]').open = true; });
-      await admin.check('#legacyLinkBtn_efb');
+      const ui = await admin.evaluate(() => { const d = document.querySelector('[data-f16="compat"]'); return { open: !!d, label: !!document.querySelector('label[for="legacyLinkBtn_efb"]'), help: document.getElementById('legacyLinkBtnHelp_efb').textContent.length > 20, checked: document.getElementById('legacyLinkBtn_efb').classList.contains('active') }; });
+      R.check('p2b-btn: Settings › General: "Theme compatibility" is a setting like the others, a labelled, explained switch (off)', ui.open && ui.label && ui.help && !ui.checked, ui);
+      await admin.click('#legacyLinkBtn_efb');
       const w = admin.waitForResponse((r) => /action=set_settings_Emsfb/.test(r.request().postData() || ''), { timeout: 30000 }).catch(() => null);
       await admin.click('#save-stng-efb').catch(() => null);
       const wr = await w;
@@ -757,10 +756,10 @@ module.exports = function (S) {
         await sleep(600);
         await openNotices(admin);
         await sleep(300);
-        const ui = await admin.evaluate(() => { const d = document.querySelector('details[data-f16="compat"]'); const n = document.getElementById('efb-compat-notice'); return { open: d.open, checked: document.getElementById('legacyLinkBtn_efb').checked, auto: !!document.getElementById('legacyLinkBtnAuto_efb'), notice: !!n && n.offsetHeight > 0, dismiss: !!(n && n.querySelector('.notice-dismiss')) }; });
-        R.check(`p2b-review: ${tag}: Settings: the section is open, the box ticked with the OceanWP note; the dismissible notice is shown`, ui.open && ui.checked && ui.auto && ui.notice && ui.dismiss, ui);
+        const ui = await admin.evaluate(() => { const d = document.querySelector('[data-f16="compat"]'); const n = document.getElementById('efb-compat-notice'); return { open: !!d, checked: document.getElementById('legacyLinkBtn_efb').classList.contains('active'), auto: !!document.getElementById('legacyLinkBtnAuto_efb'), notice: !!n && n.offsetHeight > 0, dismiss: !!(n && n.querySelector('.notice-dismiss')) }; });
+        R.check(`p2b-review: ${tag}: Settings: the switch is on with the OceanWP note; the dismissible notice is shown`, ui.open && ui.checked && ui.auto && ui.notice && ui.dismiss, ui);
         await admin.screenshot({ path: SHOT('p2b-review-notice-' + tag + '-' + vp.width) });
-        await admin.evaluate(() => { const d = document.querySelector('details[data-f16="compat"]'); d.scrollIntoView({ block: 'center' }); });
+        await admin.evaluate(() => { const d = document.querySelector('[data-f16="compat"]'); d.scrollIntoView({ block: 'center' }); });
         await sleep(300);
         await admin.screenshot({ path: SHOT('p2b-review-compat-' + tag + '-' + vp.width) });
         await admin.context().close();
@@ -785,8 +784,7 @@ module.exports = function (S) {
       await admin.reload({ waitUntil: 'load' });
       await admin.waitForSelector('#legacyLinkBtn_efb', { state: 'attached', timeout: 30000 });
       R.check('p2b-review: dismissed: remembered for this administrator, not shown again', meta() !== '' && !(await admin.$('#efb-compat-notice')), meta());
-      await admin.evaluate(() => { document.querySelector('details[data-f16="compat"]').open = true; });
-      await admin.uncheck('#legacyLinkBtn_efb');
+      if (await admin.$eval('#legacyLinkBtn_efb', (b) => b.classList.contains('active'))) await admin.click('#legacyLinkBtn_efb');
       w = admin.waitForResponse((r) => /action=set_settings_Emsfb/.test(r.request().postData() || ''), { timeout: 30000 }).catch(() => null);
       await admin.click('#save-stng-efb').catch(() => null);
       await w;
