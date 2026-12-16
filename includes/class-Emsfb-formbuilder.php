@@ -912,7 +912,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$texts = is_array($texts) ? $texts : $this->pro_notice_texts_efb;
 		/* QA r6 G3-3 (decision 22): a visitor reads a calm note that asks nothing of them; whoever can install add-ons
 		   reads which one and gets the link. That owner note never goes into a page cache (DONOTCACHEPAGE). */
-		$x = isset($texts['partNaVis']) ? $texts : (function_exists('get_efbFunction') ? get_efbFunction()->text_efb(array('partNaVis')) : array());
+		$fn = isset($texts['partNaVis']) || !function_exists('get_efbFunction') ? null : get_efbFunction();
+		$x = $fn && is_callable(array($fn, 'text_efb')) ? $fn->text_efb(array('partNaVis')) : $texts;
 		$v = !empty($x['partNaVis']) ? (string) $x['partNaVis'] : 'This part of the form is not available right now.';
 		// Not yet translated on a site in another language: the older sentence in the visitor's language, still calm.
 		if ($v === 'This part of the form is not available right now.' && !empty($texts['tfnapca']) && strpos($texts['tfnapca'], 'This field is currently') !== 0 && function_exists('get_locale') && strpos((string) get_locale(), 'en') !== 0) $v = (string) $texts['tfnapca'];
@@ -926,7 +927,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$body = str_replace('%%NAME%%', '<bdi>' . esc_html($name) . '</bdi>', $need)
 				. ' <a class="efb text-decoration-underline d-inline-block" style="color:inherit;min-height:44px;line-height:44px" href="' . esc_url(admin_url('admin.php?page=Emsfb_addon')) . '">' . esc_html(isset($texts['addonInstallBtn']) ? $texts['addonInstallBtn'] : __('Install', 'easy-form-builder')) . '</a>';
 		}
-		$r = '<div class="efb efb-plan-note efb-addon-needed fs-6 rounded px-2 py-1" role="note" dir="auto" data-efb-addon="' . esc_attr($code) . '"' . ($own ? ' data-efb-owner="1"' : '') . ' style="background:#f6f7f7;color:#3c434a;border:1px solid #dcdcde;border-inline-start:4px solid #8c8f94">' . $body . '</div>';
+		$r = '<div class="efb efb-plan-note efb-addon-needed fs-6 rounded px-2 py-1" role="note" dir="auto" data-efb-addon="' . esc_attr($code) . '"' . ($own ? ' data-efb-owner="1"' : '') . ' style="background:#f6f7f7;color:#3c434a;border:1px solid #dcdcde;border-inline-start:4px solid #8c8f94;unicode-bidi:plaintext">' . $body . '</div>';
 		$this->last_pro_notice_efb = $r;
 		return $r;
 	}

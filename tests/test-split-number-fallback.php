@@ -62,7 +62,8 @@ t('a number without F04 keys gets no step attribute (as before)', strpos($plain,
 
 // The calc field and the two-handle slider.
 $c = efb_nf_render(array('id_' => 'c1', 'type' => 'calc', 'name' => 'Total', 'formula' => '{n1}*2', 'step' => '1', 'amount' => '3', 'dataId' => 'c1-id', 'required' => '1'));
-t('calc field, visitor: the neutral notice in its place, no result box', array(strpos($c, 'This field is currently unavailable') !== false, strpos($c, 'efb-addon-needed') !== false, strpos($c, '<output'), strpos($c, 'role="note"') !== false), array(true, true, false, true));
+t('calc field, visitor: the neutral notice in its place, no result box', array(strpos($c, 'This part of the form is not available right now.') !== false, // QA r6 G3-3: the calm visitor sentence
+   strpos($c, 'efb-addon-needed') !== false, strpos($c, '<output'), strpos($c, 'role="note"') !== false), array(true, true, false, true));
 $GLOBALS['efb_can'] = true;
 $c = efb_nf_render(array('id_' => 'c1', 'type' => 'calc', 'name' => 'Total', 'formula' => '{n1}*2', 'step' => '1', 'amount' => '3', 'dataId' => 'c1-id'), array(), true, 'fa_IR', array(), array('tfnapca' => 'x', 'addonNeededT' => 'Needs the %s add-on', 'addonInstallBtn' => 'Install'));
 t('calc field, administrator (fa_IR page): "Needs the <bdi>Numbers & Calculations</bdi> add-on", plaintext, 44 px Install link', array(

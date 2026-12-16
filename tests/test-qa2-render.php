@@ -40,7 +40,7 @@ foreach (array('pdate' => 'AdnPDP', 'ardate' => 'AdnADP') as $type => $code) {
 	$r = qa2_render_raw(efb_fr_field('d' . $type, $type, array('required' => '1')));
 	t("QA2-001 {$type} without its add-on: the renderer returns [markup, style, js]", is_array($r) && count($r) === 3, gettype($r));
 	$m = is_array($r) ? (string) $r[0] : (string) $r;
-	t("QA2-001 {$type}: the field's notice is in its place (data-efb-addon={$code})", strpos($m, 'data-efb-addon="' . $code . '"') !== false && strpos($m, 'currently unavailable') !== false, substr($m, 0, 200));
+	t("QA2-001 {$type}: the field's notice is in its place (data-efb-addon={$code})", strpos($m, 'data-efb-addon="' . $code . '"') !== false && strpos($m, 'not available right now') !== false /* QA r6 G3-3: the calm visitor sentence */, substr($m, 0, 200));
 	t("QA2-001 {$type}: no whole-form wait card, no stray character in style / script", strpos($m, "id='body_efb'") === false && is_array($r) && strlen((string) $r[1]) !== 1 && strlen((string) $r[2]) !== 1, is_array($r) ? json_encode(array(substr($r[1], 0, 20), substr($r[2], 0, 20))) : '');
 }
 t('QA2-001: the add-on recovery is still queued for both', $GLOBALS['efb_qa2_queued'] === array('AdnPDP', 'AdnADP'), json_encode($GLOBALS['efb_qa2_queued']));
