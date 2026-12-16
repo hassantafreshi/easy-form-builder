@@ -126,6 +126,13 @@ class Admin_Bar_Development_Mode {
 						'reload'   => __( 'Reload now', 'easy-form-builder' ),
 						'close'    => __( 'Close notification', 'easy-form-builder' ),
 						'error'    => __( 'Unable to change Development Mode. Please try again.', 'easy-form-builder' ),
+						/* translators: G4-8: title of the question before Sandbox (Development Mode) is turned on */
+						'confirmTitle' => __( 'Turn on Sandbox?', 'easy-form-builder' ),
+						/* translators: G4-8: the question before Sandbox (Development Mode) is turned on */
+						'confirmText'  => __( 'Payments on this site then go to the test (sandbox) servers of PayPal and the other services, so visitors cannot make real payments until you turn Sandbox off.', 'easy-form-builder' ),
+						/* translators: G4-8: button; turns Sandbox (Development Mode) on */
+						'confirmYes'   => __( 'Turn on Sandbox', 'easy-form-builder' ),
+						'cancel'       => __( 'Cancel', 'easy-form-builder' ),
 					),
 				)
 			)
@@ -151,6 +158,17 @@ class Admin_Bar_Development_Mode {
 
 		$current = '1' === (string) get_option( 'emsfb_dev_mode', '0' );
 		$enabled = ! $current;
+
+		// G4-8: turning Sandbox on (payments go to test servers) needs the toolbar's confirmation; off does not.
+		if ( $enabled && ( ! isset( $_POST['confirm'] ) || '1' !== sanitize_text_field( wp_unslash( $_POST['confirm'] ) ) ) ) {
+			wp_send_json_error(
+				array(
+					/* translators: G4-8: the request to turn Sandbox on came without the confirmation */
+					'message' => __( 'Confirm before turning on Sandbox.', 'easy-form-builder' ),
+				),
+				400
+			);
+		}
 
 		if ( ! update_option( 'emsfb_dev_mode', $enabled ? '1' : '0' ) ) {
 			wp_send_json_error(

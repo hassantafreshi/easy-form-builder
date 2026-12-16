@@ -59,16 +59,78 @@
     notice.appendChild(closeButton);
   }
 
+  /* G4-8: the item stays a link of the toolbar's menu (a role=button may not sit in a role=menu); its own text
+     ("Sandbox: Off" / "Sandbox: On") is its name and says the state. */
   function setState(enabled) {
     item.classList.toggle('is-enabled', enabled);
     item.classList.toggle('is-disabled', !enabled);
     label.textContent = enabled ? config.labels.on : config.labels.off;
-    link.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-    link.setAttribute('aria-label', label.textContent);
   }
 
   setState(item.classList.contains('is-enabled'));
-  link.setAttribute('role', 'button');
+
+  /* G4-8: turning Sandbox ON asks first (payments go to test servers); a small dialog that keeps focus inside,
+     closes on Esc, Cancel or a click outside, and gives focus back to the item. Turning it off asks nothing. */
+  function closeConfirm() {
+    var d = document.getElementById('efb-dev-mode-confirm');
+    if (d) {
+      d.remove();
+      document.removeEventListener('mousedown', outside, true);
+      link.focus();
+    }
+  }
+
+  function outside(e) {
+    var d = document.getElementById('efb-dev-mode-confirm');
+    if (d && !d.contains(e.target) && !item.contains(e.target)) {
+      closeConfirm();
+    }
+  }
+
+  function openConfirm() {
+    closeConfirm();
+    var L = config.labels;
+    var d = document.createElement('div');
+    d.id = 'efb-dev-mode-confirm';
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-modal', 'true');
+    d.setAttribute('aria-labelledby', 'efb-dev-mode-confirm-h');
+    d.setAttribute('aria-describedby', 'efb-dev-mode-confirm-p');
+    var h = document.createElement('h2');
+    h.id = 'efb-dev-mode-confirm-h';
+    h.textContent = L.confirmTitle;
+    var p = document.createElement('p');
+    p.id = 'efb-dev-mode-confirm-p';
+    p.textContent = L.confirmText;
+    var row = document.createElement('div');
+    row.className = 'efb-dev-mode-confirm__btns';
+    var yes = document.createElement('button');
+    yes.type = 'button';
+    yes.className = 'efb-dev-mode-confirm__yes';
+    yes.textContent = L.confirmYes;
+    var no = document.createElement('button');
+    no.type = 'button';
+    no.className = 'efb-dev-mode-confirm__no';
+    no.textContent = L.cancel;
+    row.appendChild(yes);
+    row.appendChild(no);
+    d.appendChild(h);
+    d.appendChild(p);
+    d.appendChild(row);
+    yes.addEventListener('click', function () { d.remove(); document.removeEventListener('mousedown', outside, true); link.focus(); toggle(true); });
+    no.addEventListener('click', closeConfirm);
+    d.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeConfirm(); return; }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        (document.activeElement === no ? yes : no).focus();
+      }
+    });
+    document.body.appendChild(d);
+    document.addEventListener('mousedown', outside, true);
+    // The safe choice has focus: Enter right away changes nothing.
+    no.focus();
+  }
 
   link.addEventListener('click', function (event) {
     event.preventDefault();
@@ -77,6 +139,15 @@
       return;
     }
 
+    if (!item.classList.contains('is-enabled')) {
+      openConfirm();
+      return;
+    }
+
+    toggle(false);
+  });
+
+  function toggle(confirmed) {
     busy = true;
     item.classList.add('is-busy');
     link.setAttribute('aria-busy', 'true');
@@ -88,7 +159,11 @@
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
       },
-      body: new URLSearchParams({
+      body: new URLSearchParams(confirmed ? {
+        action: 'efb_toggle_development_mode',
+        nonce: config.nonce,
+        confirm: '1'
+      } : {
         action: 'efb_toggle_development_mode',
         nonce: config.nonce
       }).toString()
@@ -119,5 +194,5 @@
         item.classList.remove('is-busy');
         link.removeAttribute('aria-busy');
       });
-  });
+  }
 }());

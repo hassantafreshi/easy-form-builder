@@ -10926,3 +10926,29 @@ function efb_preview_inline_step_ok_efb() {
   if (!efb_preview_inline_ctl_efb) return true;
   return efb_preview_inline_ctl_efb.check().length === 0;
 }
+
+/* G4-8: every plugin screen has one level-one heading. A screen that shows none of its own gets one for screen
+   readers, named after the screen (its admin menu item, else the title's first part); it goes when the screen
+   shows its own. */
+function efb_screen_h1_efb() {
+  const host = document.getElementById('wpbody-content');
+  if (!host) return;
+  const mine = document.getElementById('efb-screen-h1');
+  if ([...host.querySelectorAll('h1')].some((h) => h !== mine)) { if (mine) mine.remove(); return; }
+  if (mine) return;
+  const h = document.createElement('h1');
+  h.id = 'efb-screen-h1';
+  h.className = 'screen-reader-text';
+  const cur = document.querySelector('#adminmenu .wp-submenu li.current a');
+  h.textContent = (cur && cur.textContent.trim()) || String(document.title || '').split(/\s+[‹›<>«»—|]\s+/)[0].trim() || 'Easy Form Builder';
+  host.prepend(h);
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('DOMContentLoaded', () => {
+    efb_screen_h1_efb();
+    const host = document.getElementById('wpbody-content');
+    if (!host || typeof MutationObserver !== 'function') return;
+    let wait = 0;
+    new MutationObserver(() => { clearTimeout(wait); wait = setTimeout(efb_screen_h1_efb, 300); }).observe(host, { childList: true, subtree: true });
+  });
+}

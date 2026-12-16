@@ -119,3 +119,64 @@
     top: 54px;
   }
 }
+
+/* G4-8: the question before Sandbox is turned on. */
+#efb-dev-mode-confirm {
+  position: fixed;
+  z-index: 100002;
+  top: 40px;
+  inset-inline-end: 16px;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-radius: 4px;
+  background: #fff;
+  color: #1d2327;
+  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#efb-dev-mode-confirm h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: #1d2327;
+}
+
+#efb-dev-mode-confirm p {
+  margin: 0 0 12px;
+}
+
+.efb-dev-mode-confirm__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.efb-dev-mode-confirm__btns button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid #2271b1;
+  border-radius: 3px;
+  background: #fff;
+  color: #2271b1;
+  cursor: pointer;
+  font: inherit;
+}
+
+.efb-dev-mode-confirm__btns .efb-dev-mode-confirm__yes {
+  background: #b32d2e;
+  border-color: #b32d2e;
+  color: #fff;
+}
+
+.efb-dev-mode-confirm__btns button:focus-visible {
+  outline: 2px solid #2271b1;
+  outline-offset: 2px;
+}
+
+@media screen and (max-width: 782px) {
+  #efb-dev-mode-confirm {
+    top: 54px;
+  }
+}
