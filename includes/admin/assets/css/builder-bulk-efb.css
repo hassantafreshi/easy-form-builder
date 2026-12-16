@@ -11,7 +11,10 @@
 /* ---------------------------------------------------------------- view buttons (compact, select) */
 #viewToggleEfb { align-items: center; }
 .efb-bulk-view.btn { display: inline-flex; align-items: center; gap: .3rem; min-height: 32px; }
-.efb-bulk-view[aria-pressed="true"] { background: #0d6efd; color: #fff; border-color: #0d6efd; }
+/* QA r6 G4-3: pressed looks like the Desktop/Mobile toggle beside it (white on #263b8e, 10:1), with a check mark too. */
+.efb-bulk-view[aria-pressed="true"], #viewToggleEfb .efb-bulk-view[aria-pressed="true"] { background: #263b8e; color: #fff; border-color: #263b8e; }
+.efb-bulk-view[aria-pressed="true"]::after { content: "\2713" / ""; font-weight: 700; }
+.efb-bulk-view.btn:focus-visible { outline: 2px solid #263b8e; outline-offset: 2px; }
 @media (max-width: 576px) {
   .efb-bulk-view.btn { min-height: 44px; min-width: 44px; justify-content: center; }
   .efb-bulk-views .efb-bulk-txt { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
