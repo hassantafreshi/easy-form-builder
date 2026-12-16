@@ -9,6 +9,12 @@
  * (no Chart.js needed) at 1280 and 375 px; at 375 the theme's gutters and the form's padding leave the card about 240 px
  * (a block theme at 18 px, as the QA page).
  *
+ * QA round 6 G3-2: a bar chart on a narrow card (under 420 px: a phone) lies down (indexAxis y): every choice is drawn
+ * in full on its own line(s), none skipped or rotated, the height grows with the choices, right to left on an RTL
+ * page; the card titles and the header carry dir="auto", so an English title keeps its "?" at its end on a Persian
+ * page. Needs Chart.js (public/assets/js/vendor/chart.umd.min.js, fetched by bin/fetch-public-assets.sh): without it
+ * those checks are skipped.
+ *
  * Run: node tests/test-poll-results-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
 'use strict';
@@ -34,6 +40,32 @@ const css = fs.readFileSync(path.join(ROOT, 'includes/admin/assets/css/bootstrap
 const js = fs.readFileSync(path.join(ROOT, 'public/assets/js/poll-chart-efb.js'), 'utf8');
 const stat = (name, total, n) => Object.assign({ field_name: name, category: 'choice', total: total, labels: ['A', 'B'], data: [total - 1, 1] }, n === undefined ? {} : { n: n });
 const rank = (n) => Object.assign({ field_name: 'Rank the fruits', category: 'ranking', total: 5, labels: ['Apple', 'Banana', 'Cherry'], borda: [10, 9, 5], avg: [1.75, 1.88, 2.38], ranked: [4, 4, 4] }, n === undefined ? {} : { n: n });
+
+const chartFile = path.join(ROOT, 'public/assets/js/vendor/chart.umd.min.js');
+const chartJs = fs.existsSync(chartFile) ? fs.readFileSync(chartFile, 'utf8') : '';
+async function renderBars(page, width, dir, title, labels) {
+  await page.setViewportSize({ width: width, height: 1200 });
+  await page.setContent(`<!doctype html><html lang="${dir === 'rtl' ? 'fa-IR' : 'en'}" dir="${dir}"><head><meta name="viewport" content="width=device-width"><style>${css} body{margin:0;padding:0 16px;font-family:sans-serif;font-size:18px} .wrap{max-width:600px;margin:auto;padding:0 20px}</style></head>
+    <body><div class="wrap"><div id="c" class="efb"></div></div><script>${chartJs}</script><script>
+    window.efbPollChart = { text: {} }; window.get_structure_by_form_id_efb = function () { return [{ type: 'form', survey_chart_type: 'bar' }]; };
+    ${js}</script></body></html>`);
+  await page.evaluate((a) => renderSurveyResultsChart({ survey_chart_type: 'bar', survey_results: [{ field_name: a.title, category: 'choice', total: 8, n: 8, labels: a.labels, data: [5, 1, 1, 1] }], survey_labels: { title: 'Survey Results', responses: 'Responses' } }, document.getElementById('c'), 7), { title, labels });
+  await page.waitForTimeout(700);
+  return page.evaluate((labels) => {
+    const cv = document.querySelector('.survey-chart-item canvas'), ch = window.Chart && Chart.getChart(cv);
+    const cat = ch ? Object.values(ch.scales).find((x) => x.type === 'category') : null;
+    const h5 = document.querySelector('.survey-chart-item h5'), h4 = document.querySelector('.survey-results-header h4');
+    const shown = cat ? cat.ticks.map((t) => [].concat(cat.getLabelForValue(t.value)).join(' ')) : [];
+    return {
+      axis: ch ? ch.options.indexAxis : '', shown: shown, all: labels.every((l) => shown.indexOf(l) !== -1), rotation: cat ? cat.labelRotation : -1,
+      wrapped: cat ? cat.ticks.some((t) => Array.isArray(t.label) && t.label.length > 1) : false,
+      height: cv ? cv.getBoundingClientRect().height : 0, cardW: cv ? cv.parentElement.parentElement.clientWidth : 0,
+      reverse: ch ? !!ch.options.scales.x.reverse : null, yPos: ch && ch.options.scales.y ? ch.options.scales.y.position : '',
+      titleDir: h5 && h5.getAttribute('dir'), headDir: h4 && h4.getAttribute('dir'), titleIsLtr: h5 ? getComputedStyle(h5).direction : '',
+      pageScroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  }, labels);
+}
 
 async function render(page, width, data, dir) {
   await page.setViewportSize({ width: width, height: 900 });
@@ -90,6 +122,22 @@ async function render(page, width, data, dir) {
     r = await render(page, 375, { survey_chart_type: 'stats', survey_results: [Object.assign(rank(5), { labels: ['Apple', 'Banana', 'Cherry'], field_name: 'میوه‌ها' })], survey_labels: { title: 'نتایج', responses: 'پاسخ‌ها' } }, dir);
     check(`375 px ${dir}: still inside with Persian text`, r.colsInside && r.tableFits, r);
     check(`375 px ${dir}: the page itself never scrolls sideways; the table's box scrolls if it must`, r.pageScroll <= 0 && r.boxOverflowX === 'auto', r);
+  }
+  if (!chartJs) console.log('[SKIP] Chart.js is not fetched (public/assets/js/vendor/chart.umd.min.js): the bar chart checks');
+  else {
+    const L = ['Pasta', 'Pizza', 'Fish and seafood', 'Vegetarian dishes from the garden'];
+    for (const dir of ['ltr', 'rtl']) {
+      const b = await renderBars(page, 375, dir, 'What is your favorite food?', L);
+      check(`375 px ${dir} bar chart: lies down (indexAxis y), every choice drawn in full, none rotated`, b.axis === 'y' && b.all && b.rotation === 0, b);
+      check(`375 px ${dir} bar chart: a long choice wraps onto two lines, the chart is tall enough for 4 rows (>= 140 px)`, b.wrapped && b.height >= 140, b);
+      check(`375 px ${dir} bar chart: the page never scrolls sideways`, b.pageScroll <= 0, b);
+      check(`375 px ${dir}: the card title and the header carry dir="auto"; an English title stays left to right ("?" at its end)`, b.titleDir === 'auto' && b.headDir === 'auto' && b.titleIsLtr === 'ltr', b);
+      if (dir === 'rtl') check('375 px rtl bar chart: the bars grow from the right, the choices on the right', b.reverse === true && b.yPos === 'right', b);
+      const f = await renderBars(page, 375, dir, 'غذای مورد علاقه شما چیست؟', ['ماکارونی', 'پیتزا', 'ماهی و غذاهای دریایی', 'غذاهای گیاهی']);
+      check(`375 px ${dir}: a Persian title reads right to left, every Persian choice drawn`, f.titleIsLtr === 'rtl' && f.all && f.axis === 'y', f);
+    }
+    const w = await renderBars(page, 1280, 'ltr', 'What is your favorite food?', L);
+    check('1280 px: a wide card keeps the upright bars', w.axis === 'x', w);
   }
   await browser.close();
   console.log(`\nRESULTS: ${pass} passed, ${fail} failed`);

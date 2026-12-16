@@ -15,8 +15,8 @@ function renderSurveyResultsChart(data, container, formId) {
   const chartContainer = document.createElement('div');
   chartContainer.className = 'efb survey-results-container mt-4 p-3';
   chartContainer.innerHTML = `
-    <div class="efb survey-results-header text-center mb-4">
-      <h4 class="efb fs-5 text-darkb"><i class="efb bi-bar-chart-line me-2"></i>${labels.title}</h4>
+    <div class="efb survey-results-header text-center mb-4" dir="auto">
+      <h4 class="efb fs-5 text-darkb" dir="auto"><i class="efb bi-bar-chart-line me-2"></i>${labels.title}</h4>
       <p class="efb text-muted fs-7">${labels.responses}: ${totalResponses}</p>
     </div>
     <div class="efb survey-charts-wrapper" id="survey-charts-${formId}"></div>
@@ -85,7 +85,7 @@ function renderSurveyResultsChart(data, container, formId) {
         extraInfo = `<p class="efb text-muted fs-7 text-center mb-2">Average: ${result.average}</p>`;
       }
       chartDiv.innerHTML = `
-        <h5 class="efb fs-6 mb-3 text-center">${result.field_name}</h5>
+        <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
         ${extraInfo}
         <canvas id="${chartId}" style="max-height: 300px;"></canvas>
       `;
@@ -131,7 +131,7 @@ function renderStatsCard(result) {
   // count (number, text) or total (choice)
   const responses = result.count !== undefined ? result.count : (result.total !== undefined ? result.total : 0);
   let statsHtml = `
-    <h5 class="efb fs-6 mb-3 text-center">${result.field_name}</h5>
+    <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
     <div class="efb stats-grid d-flex flex-wrap justify-content-center gap-3">
       <div class="efb stat-item text-center p-2 bg-white rounded">
         <div class="efb fs-4 text-primary fw-bold">${responses}</div>
@@ -172,7 +172,7 @@ function renderNPSCard(result, npsColors) {
   const scoreClass = npsScore >= 50 ? 'text-success' : (npsScore >= 0 ? 'text-warning' : 'text-danger');
 
   return `
-    <h5 class="efb fs-6 mb-3 text-center">${result.field_name}</h5>
+    <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
     <div class="efb nps-score-display text-center mb-3">
       <div class="efb fs-1 fw-bold ${scoreClass}">${npsScore}</div>
       <div class="efb fs-7 text-muted">Net Promoter Score</div>
@@ -208,7 +208,7 @@ function renderMatrixCard(result, colors) {
   });
 
   return `
-    <h5 class="efb fs-6 mb-3 text-center">${result.field_name}</h5>
+    <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
     <div class="efb matrix-rows mb-3">${rowsHtml}</div>
     <canvas id="${result.field_id}-matrix" style="max-height: 300px;"></canvas>
   `;
@@ -283,6 +283,17 @@ function loadChartJS(callback) {
 function createChart(canvasId, chartType, result, colors) {
   const ctx = document.getElementById(canvasId);
   if (!ctx) return;
+  // QA r6 G3-2: on a narrow card (a phone) the bars lie down: each choice in full on its own line(s), one row per
+  // choice (no label skipped), the height grows with the choices; right to left on an RTL page, numbers in its digits.
+  const bar = chartType !== 'pie', rtl = getComputedStyle(ctx).direction === 'rtl', narrow = bar && ctx.parentElement.clientWidth < 420;
+  if (narrow) {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:relative;height:' + (result.labels.length * 36 + 48) + 'px';
+    ctx.removeAttribute('style');
+    ctx.before(box);
+    box.appendChild(ctx);
+  }
+  const wrap = (s) => String(s).split(/\s+/).reduce((l, w) => { const k = l.length - 1; if (k >= 0 && (l[k] + ' ' + w).length <= 16) l[k] += ' ' + w; else l.push(w); return l; }, []);
 
   const chartConfig = {
     type: chartType === 'pie' ? 'pie' : 'bar',
@@ -298,13 +309,17 @@ function createChart(canvasId, chartType, result, colors) {
     },
     options: {
       responsive: true,
-      maintainAspectRatio: true,
+      maintainAspectRatio: !narrow,
+      indexAxis: narrow ? 'y' : 'x',
+      locale: document.documentElement.lang || undefined,
       plugins: {
         legend: {
           display: chartType === 'pie',
-          position: 'bottom'
+          position: 'bottom',
+          rtl: rtl
         },
         tooltip: {
+          rtl: rtl,
           callbacks: {
             label: function(context) {
               const total = result.total;
@@ -315,7 +330,11 @@ function createChart(canvasId, chartType, result, colors) {
           }
         }
       },
-      scales: chartType === 'bar' ? {
+      scales: narrow ? {
+        x: { beginAtZero: true, reverse: rtl, ticks: { precision: 0 } },
+        y: { position: rtl ? 'right' : 'left', ticks: { autoSkip: false, callback: function (v) { return wrap(this.getLabelForValue(v)); } } }
+      } : chartType === 'bar' ? {
+        x: { reverse: rtl },
         y: {
           beginAtZero: true,
           ticks: {
