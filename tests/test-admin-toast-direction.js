@@ -1,0 +1,131 @@
+/**
+ * QA fix, round 5: the shared admin toast (alert_message_efb, includes/admin/assets/js/new-efb.js). Round 4 gave its
+ * heading and text dir="auto" so an untranslated English sentence reads left to right on an RTL screen. But dir="auto"
+ * takes the direction of the first strong letter, and many translated phrases start with a Latin word: the plugin's
+ * fa upgFailed "Free Plus فعال نشد. %s" (plan-gate-efb.js), "JSON حساب سرویس نامعتبر است…" (Google Sheets), the ar
+ * "DISABLE_WP_CRON مُفعّل — …". Those turned LTR: the Persian / Arabic sentence read backwards, its full stop on the right.
+ * Now a translated text keeps the page's direction and only its Latin runs are isolated (<bdi>); dir="auto" is left
+ * only for a text with no right-to-left letter (untranslated English).
+ *
+ * In Chromium, with the real new-efb.js: the order on screen is read from where each word is drawn.
+ * Run: node tests/test-admin-toast-direction.js   (EFB_NEW_JS=<file> runs it against another new-efb.js)
+ */
+'use strict';
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const JS = process.env.EFB_NEW_JS || path.join(__dirname, '..', 'includes/admin/assets/js/new-efb.js');
+let pass = 0, fail = 0;
+const check = (label, ok, detail) => {
+  if (ok) { pass++; console.log('[PASS] ' + label); } else { fail++; console.log('[FAIL] ' + label + (detail !== undefined ? ' ' + JSON.stringify(detail).slice(0, 700) : '')); }
+};
+async function launch() {
+  if (process.env.EFB_CHROMIUM) return chromium.launch({ executablePath: process.env.EFB_CHROMIUM });
+  try { return await chromium.launch(); } catch (e) {
+    const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
+    const dirs = fs.existsSync(base) ? fs.readdirSync(base).filter((d) => /^chromium_headless_shell-\d+$/.test(d)).sort().reverse() : [];
+    for (const d of dirs) { const exe = path.join(base, d, 'chrome-headless-shell-linux64', 'chrome-headless-shell'); if (fs.existsSync(exe)) return chromium.launch({ executablePath: exe }); }
+    throw e;
+  }
+}
+
+/** x of the first character of each needle in the toast's <p> (where it is drawn), and the <p>'s resolved direction. */
+const probe = (page, needles) => page.evaluate((needles) => {
+  const ps = document.querySelectorAll('#alert_container_efb .alert_item_efb p');
+  const p = ps[ps.length - 1];
+  // One line, so the order on screen is read without line breaks (the bidi order of the words is the same).
+  p.style.whiteSpace = 'nowrap'; document.getElementById('alert_container_efb').style.maxWidth = 'none'; document.getElementById('alert_container_efb').style.width = 'auto';
+  const wide = document.documentElement.scrollWidth > window.innerWidth + 1;
+  const out = { dir: p.matches(':dir(rtl)') ? 'rtl' : 'ltr', text: p.textContent, x: {}, wide };
+  const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nodes = [];
+  while (w.nextNode()) nodes.push(w.currentNode);
+  needles.forEach((n) => {
+    for (const t of nodes) {
+      const i = t.nodeValue.indexOf(n);
+      if (i === -1) continue;
+      const r = document.createRange(); r.setStart(t, i + n.length - 1); r.setEnd(t, i + n.length);
+      out.x[n] = Math.round(r.getBoundingClientRect().left);
+      break;
+    }
+  });
+  return out;
+}, needles);
+
+(async () => {
+  const browser = await launch();
+  const src = fs.readFileSync(JS, 'utf8');
+  const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+  page.on('pageerror', (e) => check('no page error', false, e.stack));
+  const open = async (rtl, lang) => {
+    // Served from an origin (new-efb.js reads localStorage, which about:blank refuses).
+    const html = `<!doctype html><html lang="${lang}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"></head><body style="font:16px sans-serif">
+      <script>window.efb_var = { rtl: ${rtl ? 1 : 0}, language: '${lang}', text: { close: 'Close' } };</script><script>${src}</script></body></html>`;
+    await page.unroute('http://efb.test/**');
+    await page.route('http://efb.test/**', (rt) => rt.fulfill({ contentType: 'text/html; charset=utf-8', body: html }));
+    await page.goto('http://efb.test/');
+  };
+  const show = (msg, title) => page.evaluate(([m, t]) => alert_message_efb(t || '', m, 30, 'danger'), [msg, title || '']);
+
+  // fa_IR (RTL): the real upgFailed phrase, its %s filled with an English reason from the server.
+  await open(true, 'fa-IR');
+  await show('Free Plus فعال نشد. %s'.replace('%s', ''));
+  let r = await probe(page, ['Free', 'فعال', 'نشد.']);
+  check('fa: "Free Plus فعال نشد." reads right to left (the page\'s direction)', r.dir === 'rtl', r);
+  check('fa: …"Free Plus" is at the right, before "فعال", and the full stop ends the sentence at the left', r.x.Free > r.x['فعال'] && r.x['فعال'] > r.x['نشد.'], r);
+  await show('Free Plus فعال نشد. %s'.replace('%s', 'The licence server could not be reached.'));
+  r = await probe(page, ['Free', 'فعال', 'The', 'reached.']);
+  check('fa: with an English reason, the Persian sentence still reads right to left', r.dir === 'rtl' && r.x.Free > r.x['فعال'], r);
+  check('fa: …the English reason keeps its own order, its full stop after "reached" (isolated)', r.x.The < r.x['reached.'] && r.x['reached.'] < r.x['فعال'], r);
+  await show('JSON حساب سرویس نامعتبر است. مطمئن شوید فایل کلید درست دانلودشده از کنسول Google Cloud را انتخاب کرده‌اید.');
+  r = await probe(page, ['JSON', 'حساب']);
+  check('fa: "JSON حساب سرویس نامعتبر است…" (Google Sheets) reads right to left, "JSON" first at the right', r.dir === 'rtl' && r.x.JSON > r.x['حساب'], r);
+  await show('Persian heading', 'Free Plus فعال شد');
+  const h = await page.evaluate(() => { const hs = document.querySelectorAll('#alert_container_efb h6'); return hs[hs.length - 1].matches(':dir(rtl)'); });
+  check('fa: a translated heading that starts with a Latin word reads right to left too', h === true);
+  // Untranslated English on an RTL page (round 4: it must read left to right).
+  await show('3 empty or broken rows were removed from this form. Save again to keep the change.');
+  r = await probe(page, ['3', 'removed', 'change.']);
+  check('fa page, an English sentence: it reads left to right, the number first and the full stop at the end', r.dir === 'ltr' && r.x['3'] < r.x.removed && r.x.removed < r.x['change.'], r);
+  check('fa page: no sideways scroll at 375 px', !r.wide, r);
+
+  // ar (RTL): real phrases of the ar pack that start with a Latin word.
+  await open(true, 'ar');
+  await show('DISABLE_WP_CRON مُفعّل — لا تعمل عمليات إعادة المحاولة في الخلفية إلا إذا قامت مهمة cron على الخادم باستدعاء wp-cron.php.');
+  r = await probe(page, ['DISABLE_WP_CRON', 'مُفعّل']);
+  check('ar: "DISABLE_WP_CRON مُفعّل — …" reads right to left, "DISABLE_WP_CRON" first at the right', r.dir === 'rtl' && r.x.DISABLE_WP_CRON > r.x['مُفعّل'], r);
+  await show('shortcode_message مطلوب!');
+  r = await probe(page, ['shortcode_message', 'مطلوب!']);
+  check('ar: "shortcode_message مطلوب!" reads right to left, the "!" at the left end', r.dir === 'rtl' && r.x.shortcode_message > r.x['مطلوب!'], r);
+  await show('Payment could not be saved.');
+  r = await probe(page, ['Payment', 'saved.']);
+  check('ar page, an English sentence: left to right', r.dir === 'ltr' && r.x.Payment < r.x['saved.'], r);
+
+  // en (LTR): unchanged.
+  await open(false, 'en');
+  await show('Free Plus could not be activated. The licence server could not be reached.');
+  r = await probe(page, ['Free', 'reached.']);
+  check('en: an English sentence reads left to right', r.dir === 'ltr' && r.x.Free < r.x['reached.'], r);
+  // A bracketed Latin part keeps its brackets in place (the ar/fa "… (HTTP 429)." phrases).
+  await open(true, 'fa-IR');
+  await show('Human Shield یا سرور شما درخواست‌های این نشانی اینترنتی را محدود کرد (HTTP 429).');
+  r = await probe(page, ['کرد', '(', 'HTTP', '429', ')']);
+  check('fa: "… محدود کرد (HTTP 429)." keeps "(HTTP 429)" whole (left to right), at the left of "کرد"', r.dir === 'rtl' && r.x['('] < r.x.HTTP && r.x.HTTP < r.x['429'] && r.x['429'] < r.x[')'] && r.x[')'] < r.x['کرد'], r);
+  // A Latin name with a bracketed Latin part (fa shieldSilentCaptchaDesc) stays one left-to-right piece, at the right.
+  await show('silentCAPTCHA (Shield Security) را برای محافظت در برابر هرزنامه و ربات‌ها فعال کنید.');
+  r = await probe(page, ['silentCAPTCHA', '(', 'Shield', 'Security', ')', 'را']);
+  check('fa: "silentCAPTCHA (Shield Security) را …" keeps "silentCAPTCHA (Shield Security)" in its order, at the right of "را"', r.dir === 'rtl' && r.x.silentCAPTCHA < r.x['('] && r.x['('] < r.x.Shield && r.x.Shield < r.x.Security && r.x.Security < r.x[')'] && r.x['را'] < r.x.silentCAPTCHA, r);
+  // A bracket opened by the Persian text is not taken into the Latin run (it would show on the wrong side).
+  await show('(برای نمونه Settings) را باز کنید.');
+  const br = await page.evaluate(() => { const ps = document.querySelectorAll('#alert_container_efb p'); return [...ps[ps.length - 1].querySelectorAll('bdi')].map((b) => b.textContent); });
+  check('fa: "(برای نمونه Settings) …": only "Settings" is isolated, the brackets stay with the Persian text', JSON.stringify(br) === '["Settings"]', br);
+  // Markup in a message is kept (a link, bold text).
+  await open(true, 'fa-IR');
+  await show('برای جزئیات <a href="#x">Settings</a> را باز کنید.');
+  const a = await page.evaluate(() => { const ps = document.querySelectorAll('#alert_container_efb p'); const p = ps[ps.length - 1]; const l = p.querySelector('a'); return { link: !!l && l.getAttribute('href') === '#x' && l.textContent === 'Settings', rtl: p.matches(':dir(rtl)') }; });
+  check('fa: a link inside the message is kept, and the sentence reads right to left', a.link && a.rtl, a);
+
+  await browser.close();
+  console.log(`\nRESULTS: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

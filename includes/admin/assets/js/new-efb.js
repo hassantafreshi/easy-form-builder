@@ -693,6 +693,23 @@ const alertIconSvg_efb = (path, sizeRem) => `<svg xmlns="http://www.w3.org/2000/
 
 let alertCounter_efb = 0;
 
+/* No RTL letter: LTR. Translated: the page's direction, Latin runs in <bdi> (one of 3+ words keeps its full stop). */
+function efb_text_dir_efb(el, rtl) {
+  if (!/[\u0590-\u08ff\ufb1d-\ufefc]/.test(el.textContent)) return el.dir = 'auto';
+  el.dir = rtl ? 'rtl' : 'ltr';
+  const w = document.createTreeWalker(el, 4), ns = [];
+  while (rtl && w.nextNode()) ns.push(w.currentNode);
+  ns.forEach((n) => {
+    const f = document.createDocumentFragment();
+    n.nodeValue.split(/(\([A-Za-z\u00c0-\u024f][\w\u00c0-\u024f .,:;!?'"%&+\/@#-]*\)|[A-Za-z\u00c0-\u024f](?:[\w\u00c0-\u024f .,:;!?'"%&+\/@#-]|\([^()\u0590-\u08ff]*\))*)/).forEach((t, i) => {
+      const m = i % 2 && t.match(t.trim().split(/\s+/).length > 2 ? /^(.*?)(\s*)$/ : /^(.*?)([\s.,:;!?]*)$/);
+      if (!m) return t && f.append(t);
+      const b = document.createElement('bdi'); b.textContent = m[1]; f.append(b, m[2]);
+    });
+    n.replaceWith(f);
+  });
+}
+
 function alert_message_efb(title, message, sec, alertType) {
   try {
     sec = sec * 1000;
@@ -722,8 +739,8 @@ function alert_message_efb(title, message, sec, alertType) {
             ${alertIconSvg_efb(alertIconPaths_efb[style.icon], 1.2)}
           </div>
           <div class="efb flex-grow-1" style="min-width:0;">
-            ${title ? `<h6 class="efb mb-0" dir="auto" style="color:${style.color}; font-weight:600; font-size:0.9rem;">${title}</h6>` : ''}
-            ${message ? `<p class="efb mb-0" dir="auto" style="color:${style.color}; opacity:0.95; font-size:0.8rem; line-height:1.4;">${message}</p>` : ''}
+            ${title ? `<h6 class="efb mb-0" style="color:${style.color}; font-weight:600; font-size:0.9rem;">${title}</h6>` : ''}
+            ${message ? `<p class="efb mb-0" style="color:${style.color}; opacity:0.95; font-size:0.8rem; line-height:1.4;">${message}</p>` : ''}
           </div>
           <button type="button" class="efb p-0" aria-label="${(efb_var.text && efb_var.text.close) ? efb_var.text.close : 'Close'}" onclick="close_msg_efb('${alertId}')" style="display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.2); border:none; border-radius:50%; width:26px; height:26px; cursor:pointer; flex-shrink:0; margin-${isRtl ? 'right' : 'left'}:8px; color:${style.color};">
             ${alertIconSvg_efb(alertCloseIconPath_efb, 1)}
@@ -732,6 +749,7 @@ function alert_message_efb(title, message, sec, alertType) {
       </div>`;
 
     container.insertAdjacentHTML('beforeend', alertHtml);
+    document.querySelectorAll(`#${alertId} h6, #${alertId} p`).forEach((el) => efb_text_dir_efb(el, isRtl));
 
     setTimeout(() => {
       const el = document.getElementById(alertId);
