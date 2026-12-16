@@ -69,14 +69,14 @@ class Access_Password extends Access_Provider {
 
 	public function unlock(array $s0, $fid, array $input, $step, array $pending) {
 		$fid = (int) $fid;
-		$wait = Form_Access::fail_wait('ap:' . $fid, 10, 900);
+		$wait = Form_Access::lock_wait('ap:' . $fid, 10, 900);
 		if ($wait > 0) return Form_Access::too_many($wait);
 		$hash = Form_Access::secret($fid);
 		$pw = isset($input['password']) && is_string($input['password']) ? $input['password'] : '';
 		if ($hash === '') return array('ok' => false, 'code' => 'efb_access_unavailable', 'message' => Form_Access::texts(array('accUnavailable'))['accUnavailable']);
 		$ok = $pw !== '' && strlen($pw) <= 200 && function_exists('wp_check_password') && wp_check_password($pw, $hash);
 		if (!$ok) {
-			Form_Access::fail_hit('ap:' . $fid, 900);
+			Form_Access::lock_hit('ap:' . $fid, 900);
 			return array('ok' => false, 'code' => 'efb_access_denied', 'message' => Form_Access::texts(array('accPwWrong'))['accPwWrong']);
 		}
 		// The hash identifies the password version: changing the password ends the sessions opened with the old one.
@@ -510,6 +510,45 @@ class Form_Access {
 		Rate_Limit::hit($scope, $key === null ? self::ip_key() : $key, $window, 1000000);
 	}
 
+	/**
+	 * QA r6 G5-2: failures count per browser first, so behind one office address (NAT) one person's mistakes lock that
+	 * browser, not the form: the address + the signed id of efb_acc_b (none, or a forged one: one bucket of the address).
+	 * The address as a whole has a limit WIDE times higher, against a bot that clears its cookies.
+	 */
+	const WIDE = 10;
+
+	private static function bsig($r) {
+		return substr(hash_hmac('sha256', 'efb-accb|' . $r, Rate_Limit::key('accb')), 0, 16);
+	}
+
+	/** This browser's id, '' without a valid one. */
+	public static function browser() {
+		$v = self::cookie_get('efb_acc_b');
+		return $v !== '' && class_exists('\\Emsfb\\Rate_Limit') && hash_equals(self::bsig(substr($v, 0, 16)), substr($v, 16)) ? $v : '';
+	}
+
+	/** Gives the browser its id (the unlock answer only, never a cached page), for a day. */
+	public static function browser_set() {
+		if (self::browser() !== '' || !class_exists('\\Emsfb\\Rate_Limit')) return;
+		$r = bin2hex(random_bytes(8));
+		self::cookie_set('efb_acc_b', $r . self::bsig($r), time() + 86400);
+	}
+
+	private static function bkey() {
+		$b = self::browser();
+		return self::ip_key() . '|' . ($b !== '' ? $b : 'nocookie');
+	}
+
+	/** fail_wait() for this browser ($max), and for the whole address ($max × WIDE). */
+	public static function lock_wait($scope, $max, $window) {
+		return max(self::fail_wait($scope, $max, $window, self::bkey()), self::fail_wait($scope . 'w', $max * self::WIDE, $window));
+	}
+
+	public static function lock_hit($scope, $window) {
+		self::fail_hit($scope, $window, self::bkey());
+		self::fail_hit($scope . 'w', $window);
+	}
+
 	public static function ip_key() {
 		return class_exists('\\Emsfb\\Client_Ip') ? (string) Client_Ip::limit_key(0) : 'none';
 	}
@@ -620,6 +659,7 @@ class Form_Access {
 		$input = isset($j['input']) && is_array($j['input']) ? array_map(function ($v) { return is_scalar($v) ? substr((string) $v, 0, 300) : ''; }, array_slice($j['input'], 0, 8, true)) : array();
 		$step = isset($j['step']) && is_string($j['step']) ? substr(preg_replace('/[^a-z0-9_]/', '', $j['step']), 0, 24) : '';
 		$res = $pend['provider']->unlock($rows[0], $fid, $input, $step, $pend['pending']);
+		self::browser_set();
 		$sess = self::session($fid);
 		if (!empty($res['ok'])) {
 			$t0 = self::started($fid);
