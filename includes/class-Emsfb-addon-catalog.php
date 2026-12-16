@@ -73,7 +73,7 @@ class Addon_Catalog {
 		'AdnQCP' => array('dir' => 'question-captcha', 'name' => 'Question CAPTCHA', 'package' => 3, 'contract' => 'captcha_provider', 'files' => array('vendor/question-captcha/routes-efb.php'), 'i18n' => array('vendor/question-captcha/question-captcha-phrases-efb.php', 'vendor/question-captcha/languages/locales.json'), 'loader' => 'routes'),
 		'AdnFRC' => array('dir' => 'friendly-captcha', 'name' => 'Friendly Captcha', 'package' => 3, 'contract' => 'captcha_provider', 'files' => array('vendor/friendly-captcha/routes-efb.php'), 'i18n' => array('vendor/friendly-captcha/friendly-captcha-phrases-efb.php', 'vendor/friendly-captcha/languages/locales.json'), 'loader' => 'routes'),
 		// F22 (P2-ACCESS): the Access List (Pro). Core's contract access_gate v1 (Form_Access); no help page yet (help_url '').
-		'AdnACL' => array('dir' => 'access-list', 'name' => 'Access List', 'package' => 1, 'contract' => 'access_gate', 'files' => array('vendor/access-list/routes-efb.php'), 'i18n' => array('vendor/access-list/access-list-phrases-efb.php', 'vendor/access-list/languages/locales.json'), 'loader' => 'routes'),
+		'AdnACL' => array('dir' => 'access-list', 'name' => 'Access List', 'package' => 1, 'contract' => 'access_gate', 'files' => array('vendor/access-list/routes-efb.php'), 'i18n' => array('vendor/access-list/access-list-phrases-efb.php', 'vendor/access-list/languages/locales.json'), 'loader' => 'routes', 'data_note' => array('Emsfb_Addon_Phrases_Acl', 'aclDataKept')),
 		// F10 phase 2: the drawing board (an e-signature with esign_board; Pro) and the fill-in-the-blanks field (Free Plus).
 		'AdnDRW' => array('dir' => 'drawing-board', 'name' => 'Drawing Board', 'package' => 1, 'contract' => 'drawing_board', 'files' => array('vendor/drawing-board/routes-efb.php'), 'i18n' => array('vendor/drawing-board/drawing-board-phrases-efb.php', 'vendor/drawing-board/languages/locales.json'), 'loader' => 'routes'),
 		'AdnFIB' => array('dir' => 'fill-blanks', 'name' => 'Fill in the Blanks', 'package' => 3, 'contract' => 'blanks', 'files' => array('vendor/fill-blanks/routes-efb.php'), 'i18n' => array('vendor/fill-blanks/fill-blanks-phrases-efb.php', 'vendor/fill-blanks/languages/locales.json'), 'loader' => 'routes'),
@@ -150,6 +150,8 @@ class Addon_Catalog {
 						'loader'   => isset($e['loader']) && in_array($e['loader'], array('manual', 'payments', 'routes'), true) ? $e['loader'] : 'manual',
 						'help'     => self::help_map(isset($e['help']) ? $e['help'] : (isset(self::HELP[$code]) ? self::HELP[$code] : array())),
 					);
+					// G4-11: [phrase class, key] of the note on what removing the add-on does with its data.
+					if (isset($e['data_note'][0], $e['data_note'][1]) && preg_match('/^Emsfb_Addon_Phrases_\w+$/', (string) $e['data_note'][0]) && preg_match('/^\w+$/', (string) $e['data_note'][1])) $map[$code]['data_note'] = array((string) $e['data_note'][0], (string) $e['data_note'][1]);
 				}
 			}
 		}
@@ -378,8 +380,22 @@ class Addon_Catalog {
 				else $state = class_exists('\\Emsfb\\Split') && Split::addon_state($code) === 'update' ? 'update' : 'ok';
 			}
 			$out[$code] = array('package' => (int) $e['package'], 'name' => $e['name'], 'contract' => $e['contract'], 'help' => empty($e['help']) ? '' : self::resolve_help($e['help'], $locale), 'screen' => self::screen_url($code), 'state' => $state);
+			if ($state === 'ok' && !empty($e['data_note'])) $out[$code]['data_note'] = self::data_note($e);
 		}
 		return $out;
+	}
+
+	/**
+	 * G4-11: what removing an add-on does with its data, in the add-on's own words (data_note: [phrase class, key],
+	 * the class in the add-on's first i18n file), for its Remove dialog; '' when the add-on cannot say.
+	 */
+	private static function data_note(array $e) {
+		list($class, $key) = array_pad((array) $e['data_note'], 2, '');
+		$file = defined('EMSFB_PLUGIN_DIRECTORY') && !empty($e['i18n'][0]) ? EMSFB_PLUGIN_DIRECTORY . $e['i18n'][0] : '';
+		if (!class_exists($class, false) && $file !== '' && is_readable($file)) require_once $file;
+		if (!class_exists($class, false) || !is_callable(array($class, 'group'))) return '';
+		$g = call_user_func(array($class, 'group'));
+		return isset($g[$key]) ? html_entity_decode((string) $g[$key], ENT_QUOTES, 'UTF-8') : '';
 	}
 
 	/** SET-01: the address of an add-on's own settings screen while it is registered (the add-on is on), else ''. */

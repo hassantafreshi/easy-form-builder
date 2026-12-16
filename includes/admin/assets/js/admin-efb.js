@@ -6178,6 +6178,8 @@ function emsFormBuilder_delete(id, type,value) {
       } else {
         val = id;
       }
+      // G4-11: the add-on's name, not its code, when the page has no card for it.
+      if (val === id && efb_var.addon_catalog && efb_var.addon_catalog[id] && efb_var.addon_catalog[id].name) val = efbSbEscEfb(efb_var.addon_catalog[id].name);
       break;
     case "form":
       val=value;
@@ -6204,7 +6206,10 @@ function emsFormBuilder_delete(id, type,value) {
   }
   const f = (efb_var.text[type] || '').replaceAll('%s1','').replace(/%\d+\$s/g, '').trim();
   const m = f ? `${f} &rsaquo; ${val}` : val;
-  const body = efb_build_confirm_body('danger', 'bi-trash', efb_var.text.delete, efb_var.text.areYouSureYouWantDeleteItem, m);
+  let body = efb_build_confirm_body('danger', 'bi-trash', efb_var.text.delete, efb_var.text.areYouSureYouWantDeleteItem, m);
+  // G4-11: what removing the add-on does with its data, in the add-on's words (catalog data_note).
+  const dataNote = type == 'addon' && efb_var.addon_catalog && efb_var.addon_catalog[id] ? efb_var.addon_catalog[id].data_note : '';
+  if (dataNote) body += `<p class="efb efb-confirm-note mt-3 mb-0 p-2 rounded-2 fs-7" dir="auto" style="text-align:start;background:#f0f6fc;border-inline-start:3px solid #2271b1;color:#1d2327"><i class="efb bi-info-circle mx-1" aria-hidden="true"></i>${efbSbEscEfb(dataNote)}</p>`;
   const painted = show_modal_efb(body, efb_var.text.delete, 'efb bi-trash mx-2', 'deleteBox', {
     onShown: () => {
       const confirmBtn = document.getElementById('modalConfirmBtnEfb');
