@@ -171,8 +171,13 @@
         return response.ok && value.state==='done' ? {success:true,data:value.result} : null;
       } catch(error) { return null; }
     },
+    // QA r6 G3-6: a send waits until the form's minimum time has passed (the server counts whole seconds: +1 s),
+    // so a person who fills the form fast is never taken for a bot. The page shows its usual "sending" state.
+    waitMs(fid) { const c=contexts.get(Number(fid)||0), w=c && c.value ? Number(c.value.wait)||0 : 0; return w>0 ? Math.max(0,(w+1)*1000-(Date.now()-c.issued)) : 0; },
     async decorate(data,fid,kind) {
       const value=await prepare(fid);
+      const wait=this.waitMs(fid);
+      if (wait) await new Promise(r=>setTimeout(r,wait));
       if (!value.runtime_token) {
         // Legacy request: without runtime fields the server handles it exactly as 4.3.0 did.
         delete data.runtime_token; delete data.request_id;

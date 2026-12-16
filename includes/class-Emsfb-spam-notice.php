@@ -23,6 +23,7 @@ class Spam_Notice {
 
 	const META = 'emsfb_spam_notice_dismissed';
 	const META_CP = 'emsfb_cp_notice_dismissed';
+	const META_HELD = 'emsfb_spam_held_seen';
 
 	public static function register() {
 		if (!function_exists('add_action')) return;
@@ -32,6 +33,8 @@ class Spam_Notice {
 		if (class_exists('\\Emsfb\\Notices')) {
 			Notices::add('captcha_unavailable', array('render' => array(__CLASS__, 'render_cp'), 'priority' => 55, 'severity' => 'warning', 'screens' => 'efb'));
 			Notices::add('spam_suggest', array('render' => array(__CLASS__, 'render_suggest'), 'priority' => 30, 'severity' => 'info', 'screens' => 'efb'));
+			// QA r6 G3-6: on the Dashboard too, where the owner looks first.
+			Notices::add('spam_held', array('render' => array(__CLASS__, 'render_held'), 'priority' => 60, 'severity' => 'warning', 'screens' => function ($id) { return $id === 'dashboard' || Notices::is_efb_screen($id); }));
 		} else {
 			add_action('admin_notices', array(__CLASS__, 'render'));
 		}
@@ -111,13 +114,37 @@ class Spam_Notice {
 		self::script();
 	}
 
+	/**
+	 * QA r6 G3-6: "N answers were held as possible spam." Entries stored as spam only because they were sent faster
+	 * than the minimum time, with a Review link to each form's Spam tab. Dismissed per user until a newer one comes.
+	 */
+	public static function render_held() {
+		if (!current_user_can('manage_options')) return;
+		$rows = Spam::held((int) get_user_meta(get_current_user_id(), self::META_HELD, true));
+		if (!$rows) return;
+		global $wpdb;
+		$n = array_sum(array_map('intval', array_column($rows, 'n')));
+		/* translators: QA r6 G3-6: %s: a number of form answers kept as spam only because they were sent very fast */
+		$txt = sprintf(_n('%s answer was held as possible spam: it was sent faster than the minimum time. Review it and choose Not spam to send its notifications.', '%s answers were held as possible spam: they were sent faster than the minimum time. Review them and choose Not spam to send their notifications.', $n, 'easy-form-builder'), number_format_i18n($n));
+		$q = strtr(base64_encode('{"tab":"spam"}'), '+/', '-_');
+		$links = array();
+		foreach (array_slice($rows, 0, 5) as $r) {
+			$f = $wpdb->get_row($wpdb->prepare("SELECT form_name, form_type FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", (int) $r['form_id'])); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$url = admin_url('admin.php?page=Emsfb&state=show-messages&id=' . (int) $r['form_id'] . '&form_type=' . rawurlencode($f ? (string) $f->form_type : 'form') . '&efbq=' . $q);
+			$label = count($rows) > 1 ? ($f ? (string) $f->form_name : '#' . (int) $r['form_id']) . ' (' . number_format_i18n((int) $r['n']) . ')' : self::t('spamReview', 'Review');
+			$links[] = '<a class="button" href="' . esc_url($url) . '"><bdi>' . esc_html($label) . '</bdi></a>';
+		}
+		echo '<div class="notice notice-warning is-dismissible efb" data-efb-notice="spam_held" data-sig="' . (int) max(array_column($rows, 'top')) . '"><p style="unicode-bidi:plaintext">' . esc_html($txt) . '</p><p>' . implode(' ', $links) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
+		self::script();
+	}
+
 	/** The notices' buttons ("Turn on", dismiss); bound once per page whichever notice prints it. */
 	private static function script() {
 		$on = esc_js(self::t('spamTurnedOn', 'Spam protection is on: hidden field, 3 seconds, spam kept 30 days.'));
 		$url = esc_url_raw(admin_url('admin-ajax.php'));
 		wp_print_inline_script_tag("(function(){if(window.efbSpamNoticeJs)return;window.efbSpamNoticeJs=1;function go(d,x){var f=new FormData();f.append('action','efb_spam_notice');f.append('do',d);f.append('nonce','" . esc_js(wp_create_nonce('wp_rest')) . "');if(x)f.append('sig',x);return fetch('" . esc_js($url) . "',{method:'POST',body:f,credentials:'same-origin'}).then(function(r){return r.json();});}"
 			. "document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-efb-spam-do=\"enable\"]');if(b){b.disabled=true;go('enable').then(function(j){var n=document.getElementById('efb-spam-notice');if(!n)return;var s=n.querySelector('.efb-spam-notice-status');if(j&&j.success){s.textContent='" . $on . "';n.classList.remove('notice-info');n.classList.add('notice-success');var a=n.querySelector('.efb-spam-notice-actions');if(a)a.remove();}else{b.disabled=false;}});return;}"
-			. "var x=e.target.closest&&e.target.closest('.notice-dismiss');if(!x)return;var n=x.closest('[data-efb-notice]');if(!n)return;go(n.getAttribute('data-efb-notice')==='cp'?'dismiss_cp':'dismiss',n.getAttribute('data-sig'));});})();");
+			. "var x=e.target.closest&&e.target.closest('.notice-dismiss');if(!x)return;var n=x.closest('[data-efb-notice]');if(!n)return;var k=n.getAttribute('data-efb-notice');go(k==='cp'?'dismiss_cp':(k==='spam_held'?'dismiss_held':'dismiss'),n.getAttribute('data-sig'));});})();");
 	}
 
 	/** do: enable (the fresh-install defaults), dismiss (this user), dismiss_cp (this list of unavailable services). */
@@ -125,6 +152,7 @@ class Spam_Notice {
 		if (!check_ajax_referer('wp_rest', 'nonce', false) || !current_user_can('manage_options')) wp_send_json_error(array('m' => 'forbidden'), 403);
 		$do = isset($_POST['do']) ? sanitize_key(wp_unslash($_POST['do'])) : '';
 		if ($do === 'dismiss') { update_user_meta(get_current_user_id(), self::META, time()); wp_send_json_success(array('done' => 'dismiss')); }
+		if ($do === 'dismiss_held') { update_user_meta(get_current_user_id(), self::META_HELD, isset($_POST['sig']) ? absint(wp_unslash($_POST['sig'])) : 0); wp_send_json_success(array('done' => 'dismiss_held')); }
 		if ($do === 'dismiss_cp') { update_user_meta(get_current_user_id(), self::META_CP, isset($_POST['sig']) ? sanitize_key(wp_unslash($_POST['sig'])) : ''); wp_send_json_success(array('done' => 'dismiss_cp')); }
 		if ($do !== 'enable') wp_send_json_error(array('m' => 'unknown'), 400);
 		$s = function_exists('get_setting_Emsfb') ? get_setting_Emsfb('decoded') : null;

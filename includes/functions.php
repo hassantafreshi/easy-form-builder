@@ -7145,6 +7145,10 @@ class efbFunction {
 			"entMarkSpam" => $state && isset($ac->text->entMarkSpam) ? $ac->text->entMarkSpam : esc_html__('Mark as spam','easy-form-builder'),
 			/* translators: F14: action */
 			"entNotSpam" => $state && isset($ac->text->entNotSpam) ? $ac->text->entNotSpam : esc_html__('Not spam','easy-form-builder'),
+			/* translators: QA r6 G3-6: entries: an answer kept as spam only because it was sent very fast (maybe a person) */
+			"entPossSpam" => $state && isset($ac->text->entPossSpam) ? $ac->text->entPossSpam : esc_html__('Possible spam','easy-form-builder'),
+			/* translators: QA r6 G3-6: dashboard notice button: open the answers held as possible spam */
+			"spamReview" => $state && isset($ac->text->spamReview) ? $ac->text->spamReview : esc_html__('Review','easy-form-builder'),
 			/* translators: F14: action */
 			"entMoveTrash" => $state && isset($ac->text->entMoveTrash) ? $ac->text->entMoveTrash : esc_html__('Move to trash','easy-form-builder'),
 			/* translators: F14: action in the trash */

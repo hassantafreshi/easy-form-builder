@@ -309,6 +309,25 @@ class Spam {
 		return array('spam' => (bool) $reasons, 'reasons' => $reasons, 'checked' => $checked, 'action' => $cfg['action']);
 	}
 
+	/**
+	 * QA r6 G3-6: the seconds the page still waits before it sends (forms/session/prepare answers it), so a person
+	 * who fills the form fast is never "too fast"; a bot without JavaScript still is. $t0: the session's start.
+	 */
+	public static function wait_left($s0, $t0) {
+		$min = (int) self::cfg($s0)['min_time'];
+		return $min > 0 ? max(0, $min - (time() - ((int) $t0 ?: time()))) : 0;
+	}
+
+	/** QA r6 G3-6: entries held only for being too fast ("possible spam"), newer than $after: [{form_id, n, top}]. */
+	public static function held($after = 0) {
+		global $wpdb;
+		if (!is_object($wpdb) || !class_exists('\\Emsfb\\Entries') || !Entries::has_status_column()) return array();
+		$m = $wpdb->prefix . 'emsfb_msg_';
+		$l = $wpdb->prefix . Entries::LOG;
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tables from $wpdb->prefix
+		return (array) $wpdb->get_results($wpdb->prepare("SELECT m.form_id, COUNT(DISTINCT m.msg_id) AS n, MAX(m.msg_id) AS top FROM `{$m}` m JOIN `{$l}` l ON l.msg_id = m.msg_id AND l.action = 'spam' AND l.meta = 'too_fast' WHERE m.entry_status = 1 AND m.msg_id > %d GROUP BY m.form_id ORDER BY top DESC LIMIT 20", (int) $after), ARRAY_A);
+	}
+
 	/* ------------------------------------------------------------ 5. content checks */
 
 	/** The sender, e-mail, link and text of an answer (Akismet and the disallowed words read the same). */
@@ -543,10 +562,15 @@ class Spam {
 
 	/**
 	 * efb_entry_status_changed (F14 list, one by one or in bulk): "Not spam" on an entry Akismet called spam is
-	 * reported as ham, "Mark as spam" on a form Akismet checks as spam (submit-ham / submit-spam). Nothing is sent
-	 * again to the visitor or the owner ("Not spam" does not resend notifications; F14's Resend does).
+	 * reported as ham, "Mark as spam" on a form Akismet checks as spam (submit-ham / submit-spam). QA r6 G3-6: "Not
+	 * spam" on an entry held only for being too fast sends the form's notification it never had (F14's Resend,
+	 * "original"); other spam sends nothing again.
 	 */
 	public static function on_status_changed($msg_id, $form_id, $from, $to) {
+		if ($from === 'spam' && $to === 'active' && class_exists('\\Emsfb\\Entries') && method_exists('\\Emsfb\\Entries', 'resend')) {
+			$why = self::reasons_of(array((int) $msg_id));
+			if (isset($why[(int) $msg_id]) && $why[(int) $msg_id] === array('too_fast')) Entries::resend(array((int) $msg_id), 'original');
+		}
 		if (!in_array(array($from, $to), array(array('spam', 'active'), array('active', 'spam')), true) || !self::akismet_available()) return;
 		static $sent = 0;
 		if (++$sent > 20) return; // a bulk action reports at most 20 entries

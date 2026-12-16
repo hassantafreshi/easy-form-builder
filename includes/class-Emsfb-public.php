@@ -333,6 +333,7 @@ public function check_nonce_permission_efb($request) {
 		if (!$sid) return new \WP_Error('efb_session_storage_failed',__('The form session could not be saved.', 'easy-form-builder'),array('status'=>503));
 		$answer = array('nonce'=>$nonce->get_data()['nonce'],'sid'=>$sid,'runtime_token'=>\Emsfb\Form_Runtime::token($fid,$sid,$proof ? $proof['owner'] : '',$proof && isset($proof['t0']) ? (int) $proof['t0'] : null),'refresh_after'=>240);
 		if ($gate_block !== null) $answer['gate'] = $gate_block;
+		if ($gate_s0 !== null && class_exists('\\Emsfb\\Spam')) $answer['wait'] = \Emsfb\Spam::wait_left($gate_s0, $proof && isset($proof['t0']) ? (int) $proof['t0'] : 0); // QA r6 G3-6
 		/* F05: places left of each choice with a capacity ({option id: left}), only numbers: a cached page shows
 		 * older ones until this fresh (no-store) answer arrives. The submit takes the place atomically anyway. */
 		if ($fid > 0 && isset($structure) && is_array($structure) && class_exists('\\Emsfb\\Stock')) {

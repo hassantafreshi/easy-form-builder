@@ -48,6 +48,7 @@
 .efb-ent-val { display: inline-block; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .efb-ent-badge { font-size: .7rem; font-weight: 500; margin-inline-start: 4px; }
 .efb-ent-badge-spam { background: #fde68a; color: #78350f; }
+.efb-ent-badge-possible { background: #fff; color: #78350f; box-shadow: inset 0 0 0 1px #b45309; } /* QA r6 G3-6 */
 .efb-ent-spam-why { display: block; margin-block-start: .2rem; font-size: .8rem; color: #6b4a12; unicode-bidi: plaintext; text-align: start; }
 .efb-ent-spam-why:dir(rtl) { text-align: right; }
 .efb-ent-table td.efb-content-cell { flex-wrap: wrap; }

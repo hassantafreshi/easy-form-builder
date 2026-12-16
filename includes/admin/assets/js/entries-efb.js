@@ -193,8 +193,13 @@
     return r ? `<span class="efb efb-ent-spam-why" dir="auto">${esc(T('spamWhy', 'Spam: %s')).split('%s').join(r)}</span>` : '';
   }
 
+  // QA r6 G3-6: held only for being sent fast: "Possible spam" (a person who filled fast; Not spam sends its notifications).
+  function spamBadge(r) {
+    const p = Array.isArray(r) && r.length === 1 && r[0] === 'too_fast';
+    return `<span class="efb badge efb-ent-badge efb-ent-badge-${p ? 'possible' : 'spam'}">${esc(p ? T('entPossSpam', 'Possible spam') : T('entSpam', 'Spam'))}</span>`;
+  }
   function statusBadge(row) {
-    if (Number(row.entry_status) === 1) return `<span class="efb badge efb-ent-badge efb-ent-badge-spam">${esc(T('entSpam', 'Spam'))}</span>${spamWhy(row.spam_reasons)}`;
+    if (Number(row.entry_status) === 1) return spamBadge(row.spam_reasons) + spamWhy(row.spam_reasons);
     if (Number(row.entry_status) === 2) return `<span class="efb badge efb-ent-badge efb-ent-badge-trash">${esc(T('entTrash', 'Trash'))}</span>`;
     if (Number(row.read_) === 2) return `<span class="efb badge efb-ent-badge efb-ent-badge-pending">${esc(T('entPending', 'Payment pending'))}</span>`;
     return '';
@@ -1119,7 +1124,7 @@
     const btns = ((W.EfbEntries && W.EfbEntries.viewerButtons) || []).map((f) => f(e)).join('');
     return `<div class="efb efb-ent-view-head" id="efbEntView" data-msgid="${Number(e.msg_id)}">
       <button type="button" class="efb efb-ent-star${starred ? ' is-on' : ''}" data-ent="vstar" data-msgid="${Number(e.msg_id)}" aria-pressed="${starred ? 'true' : 'false'}" aria-label="${esc(starred ? T('entUnstar', 'Remove star') : T('entStar', 'Star'))}">${icon(starred ? 'bi-star-fill' : 'bi-star')}</button>
-      ${st ? `<span class="efb badge efb-ent-badge efb-ent-badge-${st === 1 ? 'spam' : 'trash'}">${esc(T(STATUS[st][0], STATUS[st][1]))}</span>` : ''}${st === 1 ? spamWhy(e.spam_reasons || c.spam_reasons) : ''}
+      ${st === 1 ? spamBadge(e.spam_reasons || c.spam_reasons) + spamWhy(e.spam_reasons || c.spam_reasons) : (st ? `<span class="efb badge efb-ent-badge efb-ent-badge-trash">${esc(T(STATUS[st][0], STATUS[st][1]))}</span>` : '')}
       ${e.edited_at ? `<button type="button" class="efb btn btn-link btn-sm efb-ent-edited-link" data-ent="vhist" data-msgid="${Number(e.msg_id)}">${fill(T('entEdited', 'Edited %s'), [esc(digits(e.edited_at_display || e.edited_at))])}</button>` : ''}
       <span class="efb efb-ent-view-btns">${btns}</span>
     </div>`;
