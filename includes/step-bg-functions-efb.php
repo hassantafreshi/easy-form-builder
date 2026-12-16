@@ -437,3 +437,14 @@ if ( ! function_exists( 'efb_step_bg_keys_efb' ) ) {
 		return efb_step_bg_css_efb( $rows, 'fieldset.steps-efb[data-formid="' . intval( $form_id ) . '"]', $opts );
 	}
 }
+
+/* QA r6 G4-1: wp.media drops medium_large from its JSON; on the plugin's screens add it (file on disk) for the phone picture. */
+if ( function_exists( 'is_admin' ) && is_admin() && ! function_exists( 'efb_step_bg_media_sizes_efb' ) ) {
+	function efb_step_bg_media_sizes_efb( $r, $a, $m ) {
+		$s = isset( $m['sizes']['medium_large']['file'] ) ? $m['sizes']['medium_large'] : null;
+		if ( ! $s || empty( $r['sizes'] ) || isset( $r['sizes']['medium_large'] ) || ! preg_match( '/[?&]page=Emsfb(&|$|_create)/', (string) wp_get_referer() ) || ! is_file( dirname( (string) get_attached_file( $a->ID ) ) . '/' . $s['file'] ) ) return $r;
+		$r['sizes']['medium_large'] = array( 'url' => dirname( $r['url'] ) . '/' . $s['file'], 'width' => (int) $s['width'], 'height' => (int) $s['height'] );
+		return $r;
+	}
+	add_filter( 'wp_prepare_attachment_for_js', 'efb_step_bg_media_sizes_efb', 10, 3 );
+}

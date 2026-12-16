@@ -352,8 +352,15 @@
     * automatic text (55 for the default black overlay; the stored default when nothing is set stays 40). */
    var NEW_OVERLAY_OP = (overlayFix('#000000', 40, 'auto') || { op: 40 }).op;
 
+   /* QA r6 G4-1: the phone copy of a wp.media picture: medium_large, else large up to 1200 px; never under 600 px ('' = none). */
+   function phoneSize(sz) {
+      var ok = function (s, max) { return s && s.url && +s.width >= 600 && +s.width <= max ? s.url : ''; };
+      sz = sz || {};
+      return ok(sz.medium_large, 1e9) || ok(sz.large, 1200);
+   }
+
    var core = {
-      KEYS: KEYS, hex: hex, int: int, url: url, focal: focal, overlayFix: overlayFix, overlaySwap: overlaySwap, NEW_OVERLAY_OP: NEW_OVERLAY_OP, parseStops: parseStops, stopsString: stopsString, sanitizeKey: sanitizeKey,
+      KEYS: KEYS, phoneSize: phoneSize, hex: hex, int: int, url: url, focal: focal, overlayFix: overlayFix, overlaySwap: overlaySwap, NEW_OVERLAY_OP: NEW_OVERLAY_OP, parseStops: parseStops, stopsString: stopsString, sanitizeKey: sanitizeKey,
       resolve: resolve, colorCss: colorCss, gradientCss: gradientCss, rgb: rgb, luminance: luminance,
       samples: samples, contrast: contrast, autoText: autoText, textColor: textColor, css: css
    };
@@ -702,7 +709,7 @@
          if (!siteOk(big)) { if (typeof alert_message_efb === 'function') alert_message_efb('', esc(T('sbgImgBadUrl', 'This address cannot be used: it must be a .jpg, .png, .gif, .webp or .avif file, and from another site it must start with https://.')), 8, 'warning'); return; }
          row.step_bg_image = big;
          if (!row.step_bg_text) row.step_bg_text = 'auto';
-         var small = url(((sz.medium_large || sz.medium) || {}).url || '');
+         var small = url(phoneSize(sz));
          if (small && small !== big) row.step_bg_image_m = small; else delete row.step_bg_image_m;
          rerender(indx, 'efbSbgPickEl');
          paintCanvas();
