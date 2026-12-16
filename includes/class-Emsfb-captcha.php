@@ -211,7 +211,7 @@ class Captcha {
 		return sprintf(
 			'<div class="efb row mx-0 efb-captcha-box" id="%1$s" tabindex="-1" data-step="%2$d" data-formid="%3$s" data-efb-captcha-ctx="%4$s" role="group" aria-labelledby="%1$s-l" style="flex-direction:column;align-items:%5$s"><span class="efb efb-sr-only" id="%1$s-l">%6$s</span>'
 			. '<div class="efb efb-captcha %7$s my-2 mx-0 px-0" data-provider="%8$s" data-sitekey="%9$s" data-formid="%3$s" data-ctx="%4$s" data-lang="%10$s" data-efb-captcha="%11$s"%12$s%13$s></div>%14$s'
-			. '<small class="efb text-danger efb-captcha-msg" id="%1$s-m" role="alert" aria-live="assertive"></small></div>',
+			. '<small class="efb efb-captcha-msg" id="%1$s-m" role="status" aria-live="polite"></small></div>',
 			self::esc($id), (int) $step, self::esc($fid > 0 ? (string) $fid : '-1'), self::esc($ctx), $align, self::esch($t['captchaLabel']),
 			self::esc((string) ($w['class'] ?? '')), self::esc($p->id()), self::esc((string) ($cfg['k'] ?? '')), self::esc((string) ($cfg['lang'] ?? '')), self::esc((string) $json), $legacy, $hidden, (string) ($w['after_html'] ?? '')
 		);

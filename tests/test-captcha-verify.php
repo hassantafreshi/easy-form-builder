@@ -153,7 +153,7 @@ t('ready map: a provider without both keys is not ready', Captcha::ready_map(arr
 efb_cp_sync($S);
 $w = Captcha::widget_html('hcaptcha', 9, 'form', 2);
 t('widget: the site key, the provider, the form, a label for screen readers and a live region; never the secret', strpos($w, 'data-sitekey="hc-site-key-placeholder"') !== false && strpos($w, 'data-provider="hcaptcha"') !== false && strpos($w, 'data-formid="9"') !== false
-	&& (bool) preg_match('/id="(efb-cp-9-\\d+)"[^>]*aria-labelledby="\\1-l"/', $w) && strpos($w, 'role="alert" aria-live="assertive"') !== false && strpos($w, 'secret') === false, true);
+	&& (bool) preg_match('/id="(efb-cp-9-\\d+)"[^>]*aria-labelledby="\\1-l"/', $w) && strpos($w, 'role="status" aria-live="polite"') !== false && strpos($w, 'secret') === false, true);
 $w2 = Captcha::widget_html('recaptcha_v2', 9, 'form', 2);
 // F12b-C: no #gRecaptcha / recaptcha-message-{fid} any more (two forms on a page repeated them): .g-recaptcha and data-efb-legacy stay for old CSS.
 t('widget v2: .g-recaptcha with data-efb-legacy="gRecaptcha", a unique id, label and live region; no #gRecaptcha', strpos($w2, 'class="efb efb-captcha g-recaptcha') !== false && strpos($w2, 'data-efb-legacy="gRecaptcha"') !== false && strpos($w2, 'id="gRecaptcha"') === false && strpos($w2, 'efb-sr-only') !== false, true);

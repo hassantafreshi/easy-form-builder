@@ -2084,6 +2084,11 @@ div#gRecaptcha {
 .efb.efb-captcha-box .efb-captcha { max-width: 100%; }
 .efb.efb-captcha-box .efb-captcha-msg { display: block; unicode-bidi: plaintext; text-align: start; }
 .efb.efb-captcha-box .efb-captcha-msg:empty { display: none; }
+/* R6 G2-2: the kind of a box message (captcha-efb.js say()): a mark beside the colour, never colour alone. */
+.efb.efb-captcha-box .efb-captcha-msg[data-kind=error] { color: #b02a37 !important; }
+.efb.efb-captcha-box .efb-captcha-msg[data-kind=ok] { color: #0a5c36 !important; }
+.efb.efb-captcha-box .efb-captcha-msg:is([data-kind=ok], [data-kind=error])::before { content: "!"; content: "!" / ""; display: inline-block; inline-size: 1.3em; line-height: 1.3em; margin: 0 .35em; border-radius: 50%; background: #b02a37; color: #fff; text-align: center; font-weight: 700; }
+.efb.efb-captcha-box .efb-captcha-msg[data-kind=ok]::before { content: "\2713"; content: "\2713" / ""; background: #0a5c36; }
 .efb.efb-rc3-notice { unicode-bidi: plaintext; text-align: start; margin-inline: 0; }
 body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .efb.efb-captcha-ph { border: 1px dashed #9aa5b1; border-radius: 6px; padding: .75rem 1rem; color: #4b5563; display: flex; align-items: center; gap: .25rem; text-align: start; }

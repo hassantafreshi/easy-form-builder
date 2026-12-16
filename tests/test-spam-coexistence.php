@@ -97,7 +97,7 @@ if ($why = $H->unavailable()) {
 	$g = $tag($page['body'], 'https://www.google.com/recaptcha/api.js');
 	t('site: a reCAPTCHA v2 page enqueues Google\'s script (render=explicit, the page language, deferred, no version added)', $g !== '' && (bool) preg_match('/\?hl=[A-Za-z\-]+&(#038;|amp;)?render=explicit"/', $g) && (bool) preg_match('/\sdefer[\s>]/', $g) && strpos($g, 'ver=') === false, true);
 	// F12b-C: .g-recaptcha (data-efb-legacy="gRecaptcha") instead of the id two forms on a page repeated.
-	t('site: …the widget keeps .g-recaptcha (data-efb-legacy="gRecaptcha") and gets a label and a live region', strpos($page['body'], 'class="efb efb-captcha g-recaptcha') !== false && strpos($page['body'], 'data-efb-legacy="gRecaptcha"') !== false && strpos($page['body'], 'aria-live="assertive"') !== false, true);
+	t('site: …the widget keeps .g-recaptcha (data-efb-legacy="gRecaptcha") and gets a label and a live region', strpos($page['body'], 'class="efb efb-captcha g-recaptcha') !== false && strpos($page['body'], 'data-efb-legacy="gRecaptcha"') !== false && strpos($page['body'], 'efb-captcha-msg" id=') !== false && strpos($page['body'], 'aria-live="polite"') !== false, true);
 	t('site: …and the plugin\'s captcha runtime', strpos($page['body'], 'public/assets/js/captcha-efb.js') !== false, true);
 	$page = $H->http('GET', $H->page($fid), null, array(), false);
 	$hc = $tag($page['body'], 'https://js.hcaptcha.com/1/api.js');

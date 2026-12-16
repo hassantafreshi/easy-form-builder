@@ -18,7 +18,7 @@ function boxHtml(b, i) {
     + `<div class="efb row mx-0 efb-captcha-box" id="${id}" tabindex="-1" data-formid="${b.fid}" data-efb-captcha-ctx="form" role="group" aria-labelledby="${id}-l" style="display:flex;flex-direction:column;align-items:flex-start">`
     + `<span class="efb-sr-only" id="${id}-l" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Security check</span>`
     + `<div class="efb efb-captcha" data-provider="${b.p}" data-sitekey="${b.k || ''}" data-formid="${b.fid}" data-ctx="form" data-lang="${(b.cfg && b.cfg.lang) || ''}" data-efb-captcha="${cfg}"></div>`
-    + `<small class="efb-captcha-msg" id="${id}-m" role="alert" aria-live="assertive"></small></div><button type="button" id="send-${b.fid}">Send</button></div>`;
+    + `<small class="efb-captcha-msg" id="${id}-m" role="status" aria-live="polite"></small></div><button type="button" id="send-${b.fid}">Send</button></div>`;
 }
 
 /** opts: lang, dir, width, boxes, scripts (extra sources after the runtime), routes [[pattern, handler]], before (page source run first). */

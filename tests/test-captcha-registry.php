@@ -226,7 +226,7 @@ echo "--- the box (C) ---\n";
 $b1 = Captcha::box_html('fakecap', 9, 'form', 2, array('cp_theme' => 'dark'), $S);
 $b2 = Captcha::box_html('fakecap', 9, 'form', 2, array(), $S);
 preg_match('/id="(efb-cp-9-\d+)"/', $b1, $m1); preg_match('/id="(efb-cp-9-\d+)"/', $b2, $m2);
-t('two boxes of one form: two ids, label and live region of their own', array(!empty($m1[1]) && !empty($m2[1]) && $m1[1] !== $m2[1], strpos($b1, 'aria-labelledby="' . $m1[1] . '-l"') !== false, strpos($b1, 'id="' . $m1[1] . '-m" role="alert" aria-live="assertive"') !== false), array(true, true, true));
+t('two boxes of one form: two ids, label and live region of their own', array(!empty($m1[1]) && !empty($m2[1]) && $m1[1] !== $m2[1], strpos($b1, 'aria-labelledby="' . $m1[1] . '-l"') !== false, strpos($b1, 'id="' . $m1[1] . '-m" role="status" aria-live="polite"') !== false), array(true, true, true));
 t('the config: provider, kind, site key, the form\'s option, script and adapter URLs; never the secret', strpos($b1, '&quot;p&quot;:&quot;fakecap&quot;') !== false && strpos($b1, '&quot;theme&quot;:&quot;dark&quot;') !== false && strpos($b1, 'fake-adapter.js') !== false && strpos($b1, 'fake-secret') === false, true);
 t('outside a form: data-formid -1 and its context', strpos(Captcha::box_html('fakecap', 0, 'reply_12', 0, array(), $S), 'data-formid="-1" data-efb-captcha-ctx="reply_12"') !== false, true);
 t('cp_* options by the schema: enum, pattern, toggle, number clamp; unknown key dropped', array(

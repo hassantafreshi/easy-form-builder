@@ -377,7 +377,7 @@
     delete cpTok[fid];
     cpDropInline(fid);
     const el = cpBox(fid);
-    if (el) { el.hidden = true; try { cap.message(el, T('vrfCaptchaDone', 'Security check complete.')); } catch (e) { /* ignore */ } }
+    if (el) { el.hidden = true; try { cap.message(el, T('vrfCaptchaDone', 'Security check complete.'), 'ok'); } catch (e) { /* ignore */ } }
   }
   /** The copy of the form's widget inside this code block (the form's own is on a later step). */
   function cpInline(cap, c) {
@@ -399,7 +399,7 @@
     el.setAttribute('data-efb-inline', String(fid));
     el._vis = 1;
     const m = document.createElement('small');
-    m.className = 'efb text-danger efb-captcha-msg'; m.setAttribute('role', 'alert'); m.setAttribute('aria-live', 'assertive');
+    m.className = 'efb efb-captcha-msg'; m.setAttribute('role', 'status'); m.setAttribute('aria-live', 'polite');
     w.append(lb, el, m);
     // captcha-efb.js hands a solved token to el._res (and nowhere else): it is re-armed for a later solve.
     const arm = () => { el._res = (t) => { arm(); c.cpTok = t || ''; if (t && cpProvider(el) !== 'question' && (c.state === 'idle' || c.state === 'error') && c.cpWait) send(c); }; };

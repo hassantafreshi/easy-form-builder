@@ -17,7 +17,12 @@
   function ctxOf(el) { return at(el, 'data-ctx') || (fidOf(el) > 0 ? 'form' : 'tracker'); }
   function bid(el) { var b = at(el, 'data-efb-box'); if (!b) { b = 'b' + (++seq); el.setAttribute('data-efb-box', b); } return b; }
   function box(el) { return el.closest ? el.closest('.efb-captcha-box') || el.parentNode : el.parentNode; }
-  function say(el, text) { var b = box(el), m = b && b.querySelector ? b.querySelector('.efb-captcha-msg') : null; if (m) m.textContent = text || ''; }
+  function say(el, text, kind) {
+    var b = box(el), m = b && b.querySelector ? b.querySelector('.efb-captcha-msg') : null, e = (kind = text ? kind || 'error' : '') === 'error';
+    if (!m) return;
+    if (m.setAttribute) { m.setAttribute('role', e ? 'alert' : 'status'); m.setAttribute('aria-live', e ? 'assertive' : 'polite'); m.setAttribute('data-kind', kind); }
+    m.textContent = text || '';
+  }
   function narrow(el) {
     var w = 0;
     try { w = el.getBoundingClientRect().width; } catch (e) {}
