@@ -8829,7 +8829,7 @@ class efbFunction {
 			return false;
 		}
 
-		return (bool) $this->is_efb_pro_license_valid_efb($active_code);
+		return $this->is_efb_pro_license_valid_efb($active_code) && (!class_exists('\Emsfb\Licence_Check') || \Emsfb\Licence_Check::code_ok($active_code));
 	}
 
 	/**
@@ -11567,14 +11567,8 @@ public function addon_add_efb($value) {
 	}
 
 	/**
-	 * Farsi (fa_IR) sites run the licence in "offline" mode.
-	 *
-	 * Because of the recurring Internet restrictions in Iran the licensing
-	 * server (whitestudio.team) is frequently unreachable and a failed or
-	 * negative response would wrongly deactivate an otherwise legitimately
-	 * licensed site. For these sites we therefore trust the locally validated
-	 * activation code (which embeds md5(domain)) and never contact the server
-	 * for validation.
+	 * Farsi (fa_IR) sites: Iran's network often cannot reach the licence server, so a code is checked locally once
+	 * confirmed (Emsfb\Licence_Check: a new code is asked about once; no answer is never a "no").
 	 */
 	public function is_farsi_offline_license_efb() {
 		return get_locale() === 'fa_IR';
@@ -11619,11 +11613,9 @@ public function addon_add_efb($value) {
 
 		$_http_host = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
 
-		// Farsi (Iran) sites: never contact the remote licensing server. The
-		// Iran network restrictions make it unreliable and a failed/negative
-		// response would wrongly deactivate a legitimately licensed site, so
-		// we validate the activation code locally instead (it embeds md5(domain)).
-		if ($this->is_farsi_offline_license_efb()) {
+		// Farsi (Iran) sites: the md5(domain) check first; a confirmed code stays local (see is_farsi_offline_license_efb()).
+		$fa = $this->is_farsi_offline_license_efb();
+		if ($fa) {
 			// Matched through the shared helper rather than against
 			// $_SERVER['HTTP_HOST'] directly: that header is absent under WP-CLI
 			// and WP-Cron, where md5('') matches nothing and a valid code is
@@ -11636,8 +11628,8 @@ public function addon_add_efb($value) {
 				'make_post_request_efb: farsi offline mode - local activation-code check ' . ($valid ? 'PASSED' : 'FAILED') . ' for host(s) "' . implode(', ', $this->license_domain_candidates_efb()) . '"',
 				$valid ? 'farsi_local_ok' : ''
 			);
-			// 'local': a verdict made here, not by the licence server (F21 keeps nothing from it).
-			return $valid
+			// 'local': a verdict made here (F21 keeps nothing from it). An unconfirmed code goes on to the server, without the probe.
+			if (!$valid || !class_exists('\Emsfb\Licence_Check') || !\Emsfb\Licence_Check::needs_server($ac)) return $valid
 				? (object) ['r' => true, 'state' => 'active', 'pakcage' => 1, 'local' => true]
 				: (object) ['r' => false, 'state' => 'notExists', 'local' => true];
 		}
@@ -11646,7 +11638,7 @@ public function addon_add_efb($value) {
 		// index, not a POST to the home page, so a WAF rule on POSTs to the
 		// front page cannot turn a reachable server into "unreachable", and
 		// nothing gets rendered for a request whose body is never read.
-		$connected = wp_remote_head(EMSFB_LICENSE_SERVER_URL . '/wp-json/', array('timeout' => 3));
+		$connected = $fa ? true : wp_remote_head(EMSFB_LICENSE_SERVER_URL . '/wp-json/', array('timeout' => 3));
 		if (is_wp_error($connected)) {
 			// The server was never reached, so nothing here is authoritative. If
 			// the activation code still matches this domain we keep running;
@@ -11680,6 +11672,7 @@ public function addon_add_efb($value) {
 				'Content-Type' => 'application/json',
 			),
 		);
+		if ($fa) $options['timeout'] = 5;
 		$response = wp_remote_post($url, $options);
 		if (is_wp_error($response)) {
 			return (object)['transport_error' => true, 'reason' => 'request_failed'];
@@ -11791,6 +11784,7 @@ public function addon_add_efb($value) {
 		$this->license_no_verdict_efb = false;
 		update_option('emsfb_pro_activeCode', $code);
 		$json = $this->make_post_request_efb($code);
+		if ($this->is_farsi_offline_license_efb() && class_exists('\Emsfb\Licence_Check')) $json = \Emsfb\Licence_Check::verdict($json, $code);
 
 		// A response that never arrived, or one we could not parse, is not a
 		// verdict. Treating it as "invalid" used to revoke Pro and erase the
@@ -12241,6 +12235,11 @@ public function addon_add_efb($value) {
 			}
 
 			$ac = explode('@', $activeCode)[0];
+			if (class_exists('\Emsfb\Licence_Check') && \Emsfb\Licence_Check::lapsed()) {
+				update_option('emsfb_pro', 0);
+				$this->license_lapse_cause_efb('not_found');
+				return false;
+			}
 			if($this->validated_pro_efb($ac)){
 				if ($this->is_farsi_offline_license_efb()) {
 					// Heartbeat so a Farsi site's Pro status can be confirmed in
@@ -12314,7 +12313,7 @@ public function addon_add_efb($value) {
 			return null;
 		}
 
-		$granted = $this->weekly_check_pro_efb($activeCode);
+		$granted = class_exists('\Emsfb\Licence_Check') && \Emsfb\Licence_Check::due() ? $this->update_pro_status_efb($activeCode) : $this->weekly_check_pro_efb($activeCode);
 		// F21: the e-mail owed now (once per expiry date), decided without the network.
 		if (class_exists('\Emsfb\Renewal_Reminder')) {
 			\Emsfb\Renewal_Reminder::tick();

@@ -532,6 +532,7 @@ class Emsfb {
         if ($this->require_plugin_file_efb('includes/class-Emsfb-renewal-reminder.php')) {
             \Emsfb\Renewal_Reminder::register();
         }
+        if ($this->require_plugin_file_efb('includes/class-Emsfb-licence-check.php')) \Emsfb\Licence_Check::register();
         $core_ok = $this->require_plugin_file_efb('includes/class-Emsfb-addon-compatibility.php') && $core_ok;
 
         // No-ops when class-Emsfb-addon-compatibility.php loaded above; keeps
