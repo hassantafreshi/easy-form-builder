@@ -79,7 +79,7 @@ const a7 = (rows, opts) => C.audit(rows, opts).filter((i) => i.rule === 'A7');
 {
   const js = fs.readFileSync(file, 'utf8');
   t('B28: "Go to field" opens the panel with refresh (an open panel of the field stays open)', /show_setting_window_efb\(issue\.field_id \+ '-id', \{ refresh: true \}\)/.test(js), true);
-  t('B0: the box is disabled with a note for a non-administrator', /compatCan\(\)/.test(js) && /' disabled'/.test(js) && /compatAdminOnly/.test(js), true);
+  t('B0: the box is disabled with a note for a non-administrator', /compatCan\(\)/.test(js) && /' disabled[ ']/.test(js) && /compatAdminOnly/.test(js), true);
   t('OceanWP: an untouched, never-saved box sends nothing (the theme default is not stored)', /if \(!compatCan\(\) \|\| v === \(auto \? '1' : '0'\)\) return \{\};/.test(js), true);
   const css = fs.readFileSync(path.join(__dirname, '..', 'includes', 'admin', 'assets', 'css', 'admin-hc-efb.css'), 'utf8');
   t('B26: high contrast: no attr(data-efb-on) (nothing sets it), the words come from --efb-hc-on / --efb-hc-off', [/attr\(data-efb-o/.test(css), /var\(--efb-hc-on, none\) \/ ""/.test(css), /--efb-hc-on'/.test(js)], [false, true, true]);
