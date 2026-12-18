@@ -34,10 +34,17 @@ class Licence_Check {
 	public static function stamp() {
 		$st = get_option(self::OPT, false);
 		$m = self::meta();
-		if (false !== $st && ('legacy' !== $st || !empty($m['v']))) return;
+		// r8 A1: a 'none' of md5('') stamped (r6, r7) before the settings row could be read, with Pro on, is looked at again.
+		$none = 'none' === $st && empty($m['n']) && isset($m['c']) && md5('') === $m['c'] && 1 === (int) get_option('emsfb_pro', 2);
+		if (false !== $st && !$none && ('legacy' !== $st || !empty($m['v']))) return;
 		$c = self::code();
-		if (null === $c) return;
-		if (false === $st) return self::set(1 === (int) get_option('emsfb_pro', 2) && strlen($c) > 5 ? 'legacy' : 'none', $c);
+		if (null === $c || ($none && strlen($c) < 6)) return;
+		if (false === $st || $none) {
+			$st = 1 === (int) get_option('emsfb_pro', 2) && strlen($c) > 5 ? 'legacy' : 'none';
+			$m = self::set($st, $c);
+			if ('none' === $st) update_option(self::META, $m + array('n' => 1)); // stamped from a readable code: final
+			return;
+		}
 		// r7 A1: a round-6 legacy stamp hashed from the encrypted text (stamped at plugin load) gets the code's hash.
 		if (isset($m['c']) && class_exists('\\Emsfb\\Setting_Secrets') && in_array($m['c'], array_map('md5', Setting_Secrets::stored_codes()), true)) $m['c'] = md5($c);
 		$m['v'] = 1;
@@ -47,7 +54,8 @@ class Licence_Check {
 	/** The stored code in plain text; null while it cannot be read (encrypted: the key is not ready, or other salts). */
 	private static function code() {
 		$c = (string) get_option('emsfb_pro_activeCode', '');
-		$st = '' === $c && function_exists('get_setting_Emsfb') ? get_setting_Emsfb('decoded') : null;
+		if ('' === $c && !function_exists('get_setting_Emsfb')) return null; // r8 A1: the row is read from init (emsfb.php)
+		$st = '' === $c ? get_setting_Emsfb('decoded') : null;
 		if (is_object($st) && isset($st->activeCode)) $c = (string) $st->activeCode;
 		if (!class_exists('\\Emsfb\\Setting_Secrets')) return $c;
 		return Setting_Secrets::is_sealed($c) || ('' === $c && Setting_Secrets::stored_unreadable(array('emsfb_pro_activeCode', 'activeCode'))) ? null : $c;
