@@ -1997,7 +1997,7 @@ class Admin {
         $efbFunction = get_efbFunction();
         $ac= get_setting_Emsfb('decoded');
         $stored_active_code = is_object($ac) && isset($ac->activeCode) ? trim((string) $ac->activeCode) : '';
-        $text = ["pleaseDoNotAddJsCode","emailTemplate","addSCEmailM","messageSent","activationNcorrect","error403","somethingWentWrongPleaseRefresh","nAllowedUseHtml","PEnterMessage","licUnchecked","licKeptOther","licNotConfirmed"];
+        $text = ["pleaseDoNotAddJsCode","emailTemplate","addSCEmailM","messageSent","activationNcorrect","error403","somethingWentWrongPleaseRefresh","nAllowedUseHtml","PEnterMessage","licUnchecked","licKeptOther","licNotConfirmed","licGoneOther"];
         $lang= $efbFunction->text_efb($text);
          $currrent_user_can = $efbFunction->user_permission_efb_admin_dashboard();
         if (!check_ajax_referer('wp_rest', 'nonce', false) || !$currrent_user_can) {
@@ -2032,7 +2032,8 @@ class Admin {
         /* r8 A2, A3 (decision 23): the code the screen was loaded with comes back (activeCodeWas, never stored) only when
          * the owner cleared it and confirmed; an empty field without it (a stale tab) or an unconfirmed stored code keeps
          * the stored code and plan, and the rest is saved. */
-        $code_was = isset($m['activeCodeWas']) && is_scalar($m['activeCodeWas']) ? trim((string) $m['activeCodeWas']) : '';
+        $code_was_sent = isset($m['activeCodeWas']) && is_scalar($m['activeCodeWas']);
+        $code_was = $code_was_sent ? trim((string) $m['activeCodeWas']) : '';
         unset($m['activeCodeWas']);
         $code_kept = '';
         // P2 close-ux (decisions 22, 23): no verdict from the licence server (unreachable): the rest is saved, the stored
@@ -2110,6 +2111,14 @@ class Admin {
                     continue;
                 }
                 $m['activeCode'] = sanitize_text_field($value);
+                /* r9 B2 (decision 23): the page sent back the code it was loaded with, unchanged, but the stored code was
+                 * removed or changed in another window since: that other action stays (code, plan), the rest is saved and
+                 * the answer says so. Never re-activated (or replaced) silently by a stale page. */
+                if ($code_was_sent && $code_was !== '' && $m['activeCode'] === $code_was && $code_was !== $stored_active_code) {
+                    $m['activeCode'] = $stored_active_code;
+                    $code_kept = $stored_active_code === '' ? 'licGoneOther' : 'licKeptOther';
+                    continue;
+                }
                 $state = $efbFunction->is_efb_pro($m['activeCode']);
                 if ($state==true) {
                     $active_code_is_valid = true;
@@ -2331,7 +2340,7 @@ class Admin {
         $m = $lang['messageSent'];
         $response = ['success' => true, "m" => $m];
         if ($licence_unchecked) { $response['licence_unchecked'] = true; $response['notice'] = $lang['licUnchecked']; }
-        elseif ($code_kept) { $response['code_kept'] = 'licKeptOther' === $code_kept ? 'other' : 'unconfirmed'; $response['notice'] = $lang[$code_kept]; }
+        elseif ($code_kept) { $response['code_kept'] = 'licKeptOther' === $code_kept ? 'other' : ('licGoneOther' === $code_kept ? 'gone' : 'unconfirmed'); $response['notice'] = $lang[$code_kept]; }
         wp_send_json_success($response, 200);
     }
 

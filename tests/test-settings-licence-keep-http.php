@@ -13,6 +13,10 @@
  * was refused with "activation code not valid" and the edit was lost. Now the stored code is kept, the other settings
  * are saved, and the answer says why ("could not be checked", or "not confirmed yet"), never a false reason.
  *
+ * r9 B2: a page loaded with code X saved after X was removed (or replaced) in another tab brought X back silently. The
+ * screen now always sends the code it was loaded with (activeCodeWas); a code sent back unchanged that no longer
+ * matches the stored one keeps the stored state, the rest is saved, and the answer says so (code_kept gone / other).
+ *
  * The licence server is answered by the mu-plugin efb-e2e-f21.php (mode "down" = a transport error; never the network).
  * Run (the e2e site): php tests/test-settings-licence-keep-http.php
  */
@@ -40,6 +44,7 @@ $days0 = $state()['days'];
 $lang0 = (string) $eval('echo wp_json_encode(get_option("WPLANG", ""));');
 $wp('ctl-f21.php', 'mu');
 $code = $wp('ctl-f21.php', 'code')['code'];
+$other = md5('another.example') . '@E2EF21OTHER';
 $nonce = $H->admin();
 $page = function () use ($H) { return (array) $H->ctlb('settings-redacted'); };
 $save = function (array $page, array $patch) use ($H, $nonce) {
@@ -76,7 +81,6 @@ try {
 	t('… the other settings are saved (spam_retention_days 51)', $s['days'], '51');
 
 	echo "--- A2: a page loaded with code A, code B entered in another tab, the old page cleared and confirmed ---\n";
-	$other = md5('another.example') . '@E2EF21OTHER';
 	$put(1, $code, 1);
 	$r = $save($page(), array('activeCode' => '', 'activeCodeWas' => $other, 'spam_retention_days' => '52'));
 	$s = $state();
@@ -88,6 +92,35 @@ try {
 	$s = $state();
 	t('the code is removed everywhere and the plan is Free, as before', array(!empty($r['success']), empty($r['code_kept']), $s['opt_code'], $s['row_code'], $s['ac_date'], $s['pro'], $s['package'], $s['days']), array(true, true, '', '', '', 2, 2, '53'));
 	t('… the confirmation field is never stored in the settings row', $s['was'], false);
+
+	echo "--- r9 B2: a page loaded with code X, X removed in another tab, the old page saves another edit ---\n";
+	$put(1, $code, 1);
+	$withX = $page();
+	$put(3, '', 3); // removed in another tab
+	$r = $save($withX, array('activeCode' => $code, 'activeCodeWas' => $code, 'spam_retention_days' => '61'));
+	$s = $state();
+	t('the removal stays: no code, the plan stays Free Plus (not re-activated)', array($s['opt_code'], $s['row_code'], $s['pro'], $s['package']), array('', '', 3, 3));
+	t('… the other edit is saved and the answer says the code was removed elsewhere (code_kept gone, a sentence)', array(!empty($r['success']), $r['code_kept'] ?? null, is_string($r['notice'] ?? null) && $r['notice'] !== '', $s['days'], $s['was']), array(true, 'gone', true, '61', false));
+
+	echo "--- r9 B2: a page loaded with code X, code Y entered in another tab, the old page saves another edit ---\n";
+	$put(1, $other, 1);
+	$r = $save($withX, array('activeCode' => $code, 'activeCodeWas' => $code, 'spam_retention_days' => '62'));
+	$s = $state();
+	t('code Y stays (option and row), Pro stays, the rest is saved, the answer says it was kept', array($s['opt_code'] === $other, $s['row_code'] === $other, $s['pro'], $s['days'], $r['code_kept'] ?? null), array(true, true, 1, '62', 'other'));
+
+	echo "--- r9 B2: the owner types a code on a page loaded without one (or with another): activated as before ---\n";
+	$put(3, '', 3);
+	$r = $save($page(), array('activeCode' => $code, 'activeCodeWas' => '', 'spam_retention_days' => '63'));
+	$s = $state();
+	t('a code typed by the owner is checked and activated (Pro 1), no notice', array(!empty($r['success']), empty($r['code_kept']), $s['opt_code'] === $code, $s['pro'], $s['days']), array(true, true, true, 1, '63'));
+	$put(1, $other, 1);
+	$r = $save($page(), array('activeCode' => $code, 'activeCodeWas' => $other, 'spam_retention_days' => '64'));
+	$s = $state();
+	t('… a new code typed over the loaded one replaces it (owner\'s own action)', array(!empty($r['success']), empty($r['code_kept']), $s['opt_code'] === $code, $s['row_code'] === $code, $s['pro'], $s['days']), array(true, true, true, true, 1, '64'));
+	$put(1, $code, 1);
+	$r = $save($page(), array('activeCode' => $code, 'activeCodeWas' => $code, 'spam_retention_days' => '65'));
+	$s = $state();
+	t('… the loaded code saved unchanged (nothing changed elsewhere): checked as before, Pro 1, no notice', array(!empty($r['success']), empty($r['code_kept']), $s['opt_code'] === $code, $s['pro'], $s['days']), array(true, true, true, 1, '65'));
 
 	echo "--- A2: Free Plus without a code, an ordinary save ---\n";
 	$put(3, '', 3);

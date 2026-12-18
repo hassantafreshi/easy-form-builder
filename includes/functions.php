@@ -5510,6 +5510,8 @@ class efbFunction {
 			"licUnchecked" => $state && isset($ac->text->licUnchecked) ? $ac->text->licUnchecked : esc_html__('Your settings were saved, but we could not reach the licence server to check your activation code. Your current plan and code are kept. Please try again later.','easy-form-builder'),
 			/* translators: Settings › Save, a notice: the activation code field was empty on a page opened before the code was added or changed in another window */
 			"licKeptOther" => $state && isset($ac->text->licKeptOther) ? $ac->text->licKeptOther : esc_html__('Your settings were saved. The activation code was added or changed in another window, so it was kept. This page now shows the current code.','easy-form-builder'),
+			/* translators: Settings › Save, a notice: the page was opened with an activation code that was removed in another window since; the removal is kept */
+			"licGoneOther" => $state && isset($ac->text->licGoneOther) ? $ac->text->licGoneOther : esc_html__('Your settings were saved. The activation code was removed in another window, so it was not added back. This page now shows the current plan. To use the code again, enter it and save.','easy-form-builder'),
 			/* translators: Settings › Save, a notice: the stored activation code is not confirmed by the licence server; it is kept and the plan is unchanged */
 			"licNotConfirmed" => $state && isset($ac->text->licNotConfirmed) ? $ac->text->licNotConfirmed : esc_html__('Your settings were saved. Your activation code is kept, but the licence server has not confirmed it yet, so your plan stays as it is.','easy-form-builder'),
 			/* translators: Settings › Save, the title of a question: the owner emptied the activation code field */

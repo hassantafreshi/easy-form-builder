@@ -9,6 +9,9 @@
  *     question once, in order (deletion, then the code), and saves once. Before, the two questions cleared each
  *     other's answer and "Remove the activation code?" came back forever. Cancel on either question saves nothing
  *     and puts that field back as it is stored.
+ *  4. QA round 9, B2: a tab loaded with code X, X removed in another tab, the old tab saves another edit: X is not
+ *     brought back (Pro stays Free), the other edit is saved, and the reloaded page says the code was removed
+ *     elsewhere. Before, X came back silently.
  * en 1280, fa_IR 375, ar 375, keyboard only. The plan, code and locale are put back afterwards.
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-settings-code-remove-browser.js
  */
@@ -147,6 +150,23 @@ php(`global $wpdb; $wpdb->insert($wpdb->prefix . 'emsfb_msg_', array('form_id' =
       t(`${loc}: … Cancel on the code question: nothing saved, the code is back in its field with focus`, m2.indexOf(q) !== -1 && (await msgOf()) === '' && f.v === CODE && f.focus && s.prv === '0' && s.opt === CODE && s.pro === 1, { m2, f, s });
       setPrv('0');
 
+      /* 4. B2: X removed in another tab, the old tab (loaded with X) saves another edit. */
+      put(1, CODE);
+      await open();
+      put(3, ''); // removed in another tab
+      const mail2 = `gone-${loc.toLowerCase()}@example.test`;
+      await p.evaluate((m) => { document.getElementById('email_emsFormBuilder').value = m; }, mail2);
+      await save();
+      await p.waitForURL(/save=/, { timeout: 20000 }).catch(() => {});
+      await p.waitForSelector('#activeCode_emsFormBuilder', { timeout: 20000 }).catch(() => {});
+      await p.waitForTimeout(1500);
+      s = state();
+      t(`${loc}: a tab loaded with the code, saved after the code was removed elsewhere: the code is not brought back`, s.opt === '' && s.row === '' && s.pro === 3, s);
+      t(`${loc}: … the other edit is saved`, s.email === mail2, s.email);
+      const gone = php("echo get_efbFunction()->text_efb(array('licGoneOther'))['licGoneOther'] ?? '';");
+      const body2 = await p.evaluate(() => document.body.innerText);
+      t(`${loc}: … the reloaded page says the code was removed in another window and shows the empty field`, gone !== '' && body2.indexOf(gone.replace(/&#039;/g, "'")) !== -1 && (await field()).v === '', { url: p.url(), gone });
+      await shot(p, `b2-gone-${loc.split('_')[0]}-${w}.png`);
       t(`${loc}: no page errors`, errs.length === 0, errs);
       await ctx.close();
     }
