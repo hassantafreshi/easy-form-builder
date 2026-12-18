@@ -77,9 +77,11 @@ async function bars(page, lang, labels, width) {
   check('ar 375: no two neighbouring labels overlap', b.gaps.every((g) => g.have >= g.need), b.gaps);
   check('ar 375: no Arabic word is broken (no hyphen, every word whole)', b.ticks.every((l, i) => l.every((x) => !/-$/.test(x)) && l.join(' ').split(/\s+/).join(' ') === AR_L[i]), b.ticks);
   b = await bars(page, 'en', EN, 1280);
-  check('en 1280: the upright bars wrap each choice to its own column, upright (nothing cut at the edge)', b.axis === 'x' && b.rot === 0 && b.widest <= b.col, b);
+  // R9 A3: a choice that needs more than three lines in its upright column makes the bars lie down (any width).
+  const whole = (x) => (x.axis === 'x' && x.rot === 0 && x.widest <= x.col) || (x.axis === 'y' && x.gaps.every((g) => g.have >= g.need) && x.top >= 0 && x.bottom <= x.h);
+  check('en 1280: each choice in full, upright in its own column or lying when a column is too narrow (nothing cut at the edge)', whole(b), b);
   b = await bars(page, 'fa', FA, 1280);
-  check('fa 1280: the same in RTL, with whole Persian words', b.axis === 'x' && b.rot === 0 && b.ticks.every((l, i) => l.join('').replace(/\s/g, '') === FA[i].replace(/\s/g, '')), b);
+  check('fa 1280: the same in RTL, with whole Persian words', whole(b) && b.ticks.every((l, i) => l.join('').replace(/\s/g, '') === FA[i].replace(/\s/g, '')), b);
   check('no page errors', errs.length === 0, errs);
   await browser.close();
   console.log(`\nRESULTS: ${pass} passed, ${fail} failed`);

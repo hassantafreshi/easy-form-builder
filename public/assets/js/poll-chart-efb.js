@@ -290,7 +290,7 @@ function createChart(canvasId, chartType, result, colors) {
   const ctx = document.getElementById(canvasId);
   if (!ctx) return;
   // QA r6 G3-2: on a phone the bars lie down, every choice in full on its own row; RTL and the page's digits.
-  const bar = chartType !== 'pie', rtl = getComputedStyle(ctx).direction === 'rtl', narrow = bar && ctx.parentElement.clientWidth < 420;
+  const bar = chartType !== 'pie', rtl = getComputedStyle(ctx).direction === 'rtl';
   // R7 C4: a choice wraps by its drawn width (Chart.js gives the label column at most half the chart), a too long word is broken.
   // R8 B5: a Persian / Arabic word is never cut with a hyphen (it would change the letters' joined shapes): it may break
   // only after a zero-width non-joiner, else it stays whole.
@@ -312,11 +312,17 @@ function createChart(canvasId, chartType, result, colors) {
     c.font = Chart.helpers.toFont(this.options.ticks.font).string;
     return lines(c, Math.max(48, this.chart.width / 2 - 14), s);
   };
+  const f = Chart.helpers.toFont(Chart.defaults.font), m = document.createElement('canvas').getContext('2d');
+  m.font = f.string;
+  // R9 A3: upright columns only while every choice fits its own column (no word wider than it, at most 3 lines);
+  // else, at any width, the bars lie down as on a phone and the chart grows with the labels (nothing overlaps or is cut).
+  const col = (ctx.parentElement.clientWidth - 40) / Math.max(1, result.labels.length) - 12;
+  const upright = (s) => { const l = lines(m, Math.max(40, col), s); return l.length <= 3 && l.every((x) => m.measureText(x).width <= col); };
+  const narrow = bar && (ctx.parentElement.clientWidth < 420 || !result.labels.every(upright));
   if (narrow) {
     // R8 B5: the rows (all of one height on a category axis) are as tall as the longest choice's wrapped lines, so a
     // long choice never runs into the next one.
-    const box = document.createElement('div'), f = Chart.helpers.toFont(Chart.defaults.font), m = document.createElement('canvas').getContext('2d');
-    m.font = f.string;
+    const box = document.createElement('div');
     ctx.removeAttribute('style');
     ctx.before(box);
     box.appendChild(ctx);
