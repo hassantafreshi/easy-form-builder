@@ -114,12 +114,13 @@ async function submit(page, planLabel, email, po) {
   if (!process.env.EFB_SCOPES_E2E_URL) {
     wpEnv.skipWithoutWp('the conditional-logic scopes browser test');
     wpEnv.phpScript('seed-conditional-scopes-e2e-form.php', [HOOK_NAME]);
-    const restore = wpEnv.siteState({ addons: { AdnSMF: 1 } });
+    // QA r10 B4: the fixture form uses Pro features (it crashed on a Free Plus site): the run sets Pro and puts the plan back.
+    const restore = wpEnv.siteState({ addons: { AdnSMF: 1 }, plan: 1 });
     const uncapture = wpEnv.captureMail(MAIL_DIR);
     process.on('exit', () => {
       uncapture();
       try { fs.unlinkSync(HOOK_LOG); } catch (e) { /* none */ }
-      try { wpEnv.siteState({ addons: restore.addons }); } catch (e) { console.log('[FAIL] the Conditional Logic add-on switch could not be put back'); }
+      try { wpEnv.siteState({ addons: restore.addons, plan: restore.plan }); } catch (e) { console.log('[FAIL] the Conditional Logic add-on switch and the plan could not be put back'); }
     });
   }
   const browser = await wpEnv.launch();
