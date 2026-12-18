@@ -42,6 +42,20 @@ const rowsOf = (F, email, slot, opt) => JSON.stringify([
 const a1 = ctl('f14-seed', A.form_id, rowsOf(A, 'free@example.test', 'Tuesday 9:00', 'ob'), 'entry_status=1').msg_id;
 const b1 = ctl('f14-seed', B.form_id, rowsOf(B, 'taken@example.test', 'Monday 9:00', 'oa'), 'entry_status=1').msg_id;
 const b0 = ctl('f14-seed', B.form_id, rowsOf(B, 'taken@example.test', 'Monday 9:00', 'oa'), '').msg_id;
+/* QA r10 B4: the run removes what it made, the way the Forms screen deletes a form (its entries with their history and
+   files, then efb_form_deleted: slots, unique values, drafts...), plus the two entry-limit counters. Also after a crash. */
+let cleaned = false;
+const cleanup = () => {
+  if (cleaned) return;
+  cleaned = true;
+  W.wpEval(`global $wpdb; foreach (array(${Number(A.form_id)}, ${Number(B.form_id)}) as $f) {
+  $wpdb->delete($wpdb->prefix . 'emsfb_form', array('form_id' => $f), array('%d'));
+  \\Emsfb\\Privacy::delete_form_entries($f);
+  do_action('efb_form_deleted', $f);
+  \\Emsfb\\Rate_Limit::reset_scopes(array('lt:' . $f));
+}`);
+};
+process.on('exit', () => { try { cleanup(); } catch (e) { console.log('[FAIL] the test forms could not be removed'); } });
 
 const php = `
 $fa = ${Number(A.form_id)}; $fb = ${Number(B.form_id)}; $a1 = ${Number(a1)}; $b1 = ${Number(b1)}; $b0 = ${Number(b0)};
@@ -113,5 +127,14 @@ t('the history says what was full', R.logB.some((l) => /^places:full/.test(l)), 
 const notes = (R.opB && R.opB.release_notes) || [];
 t('the owner reads a note in the answer of the action', notes.length === 1 && typeof notes[0] === 'string', R.opB);
 t('... that names the full slot, the limit and the taken e-mail', notes.length === 1 && /Monday 9:00/.test(notes[0]) && /E-mail/.test(notes[0]) && /limit/i.test(notes[0]), notes);
+cleanup();
+/* QA r10 B4: the run leaves nothing behind: its two forms, their entries (with history), slots, unique values and
+   entry-limit counters are removed (each run used to leave 2 forms and 3 entries on the site). */
+const left = JSON.parse(W.wpEval(`global $wpdb; $f = array(${Number(A.form_id)}, ${Number(B.form_id)}); $in = implode(',', $f); $n = array();
+foreach (array('emsfb_form' => 'form_id', 'emsfb_msg_' => 'form_id', 'emsfb_stock_' => 'form_id', 'emsfb_uniq_' => 'form_id') as $tb => $col) $n[$tb] = $wpdb->get_var("SHOW TABLES LIKE '{$wpdb->prefix}{$tb}'") ? (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}{$tb} WHERE {$col} IN ($in)") : 0;
+$n['log'] = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}emsfb_msg_log_ WHERE msg_id IN (" . implode(',', array(${Number(a1)}, ${Number(b1)}, ${Number(b0)})) . ")");
+$n['lt'] = 0; foreach ($f as $x) $n['lt'] += (int) \\Emsfb\\Rate_Limit::peek_bucket(\\Emsfb\\Form_Gate::total_bucket($x));
+echo "\\n" . wp_json_encode($n);`).trim().split('\n').pop());
+t('the test removes its forms, entries, history, slots, unique values and limit counters', Object.values(left).every((v) => v === 0), left);
 console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
