@@ -17,8 +17,16 @@ WordPress 6.3 or later and PHP 7.4 or later.
   length (`1.2.3.4/`, `/abc`, `/-8`, `/40` matched every address). `trusted_proxies()` adds the `EFB_TRUSTED_PROXIES`
   constant (array or comma separated) and Human Shield's `trusted_proxy_ips` when its `trusted_proxy_headers` is on
   (`203.0.113.*` prefixes as CIDRs; a bare `*` and other prefix forms are ignored) before the `efb_trusted_proxies`
-  filter. The tracking-code throttle and the per-minute limiter key on `Privacy::limit_addr()` (IPv6 per /64 for global unicast; the
-  other limits are unchanged). The admin screen's `user_ip` uses the resolver. Shield Security silentCAPTCHA asks
+  filter; Human Shield's option is read while the add-on is loaded or installed (its option is not autoloaded; no
+  query without the add-on). IPv4-mapped IPv6 (`::ffff:a.b.c.d`) is unmapped by `clean_ip()` and in `ip_in_range()`. Every per-IP abuse
+  counter keys on `Privacy::limit_addr()` (IPv6 per /64 for global unicast; NAT64, Teredo and other prefixes keep the
+  full address): tracking-code throttle, per-minute limiter, recovery, replies, drafts, unique values, signed
+  downloads, calendar, payments `rate_ok`, the upload per-IP quota, verification, portal and form access, through the
+  new `Client_Ip::rate_key()`, which ignores the IP mode (Rate_Limit keeps only an HMAC; with mode `none` the
+  password lock of a form no longer puts every visitor in one bucket). `Client_Ip::limit_key()` in mode `store` is
+  `limit_addr()` too, so a form's per-IP caps (Form_Gate `li`) for IPv6 visitors in mode `store` start from zero once
+  after the update and then count per /64. Without any address (WP-CLI, cron) `rate_key()` is `''` and no per-IP
+  counter is kept. The admin screen's `user_ip` uses the resolver. Shield Security silentCAPTCHA asks
   `test_ip_is_bot()` about Shield's own visitor (no address; ours only when that Shield needs one). Still open by the
   F13 default (loopback and private peers trusted): a local proxy that passes the visitor's `X-Forwarded-For` on
   unchanged. Tests: `tests/test-client-ip-forwarding-hardening.php`.

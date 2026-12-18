@@ -200,7 +200,7 @@ class Portal_Core {
 		if ($n === null || ($channel === 'sms' && !Verification::country_allowed($n, $s['sms']['allowed_countries']))) return new \WP_Error('efb_verify_destination', Verification::t('vrfDestination'), array('status' => 422));
 		$dh = Verification::dest_hash($channel, $n);
 		$masked = Verification::mask($channel, $n);
-		$ip = class_exists('\\Emsfb\\Client_Ip') ? (string) Client_Ip::limit_key(0) : '';
+		$ip = class_exists('\\Emsfb\\Client_Ip') ? (string) Client_Ip::rate_key() : '';
 		$side = apply_filters('efb_shield_allow_side_effect', true, array('channel' => 'otp_' . $channel, 'event' => 'portal_signin', 'form_id' => 0, 'recipients' => array($masked), 'source' => 'portal_signin'));
 		$bot = apply_filters('efb_submit_bot_decision', false, array('setting' => array(), 'form' => array(), 'ip' => class_exists('\\Emsfb\\Client_Ip') ? Client_Ip::get() : '', 'efbFunction' => null, 'context' => 'portal_signin', 'form_id' => 0));
 		if (!$side || $bot === true) return new \WP_Error('efb_verify_blocked', Verification::t('vrfBlocked'), array('status' => 403));
@@ -218,7 +218,7 @@ class Portal_Core {
 		$provider = $channel === 'sms' ? Verification::sms_provider($s) : null;
 		$code = Verification::make_code($cs['code_length']);
 		$row = Verification::create_challenge(array('fid' => 0, 'field_id' => 'portal', 'channel' => $channel, 'dest_hash' => $dh, 'dest_mask' => $masked, 'sid' => $psid,
-			'ip_hash' => Verification::ip_hash($ip), 'code' => $code, 'provider' => $provider ? $provider->id() : 'wp_mail', 'max_attempts' => $cs['max_attempts'], 'ttl' => $cs['ttl']));
+			'ip_hash' => Verification::ip_hash(class_exists('\\Emsfb\\Client_Ip') ? (string) Client_Ip::limit_key(0) : ''), 'code' => $code, 'provider' => $provider ? $provider->id() : 'wp_mail', 'max_attempts' => $cs['max_attempts'], 'ttl' => $cs['ttl']));
 		if (!$row) return new \WP_Error('efb_verify_unavailable', Verification::t('vrfUnavailable'), array('status' => 503));
 		set_transient('efb_prt_ch_' . $row['challenge_id'], Owner_Index::hash($k, $n), max(60, (int) $cs['ttl']) + 60);
 		$lang = isset($ctx['lang']) ? preg_replace('/[^A-Za-z_]/', '', (string) $ctx['lang']) : '';
@@ -256,7 +256,7 @@ class Portal_Core {
 			if ($row['status'] === 'pending') Verification::set_status($row['challenge_id'], 'expired', 'pending');
 			return $row['status'] === 'locked' ? new \WP_Error('efb_verify_locked', Verification::t('vrfLocked'), array('status' => 429)) : new \WP_Error('efb_verify_expired', Verification::t('vrfExpired'), array('status' => 410));
 		}
-		$ip = class_exists('\\Emsfb\\Client_Ip') ? (string) Client_Ip::limit_key(0) : '';
+		$ip = class_exists('\\Emsfb\\Client_Ip') ? (string) Client_Ip::rate_key() : '';
 		if (($wait = Verification::locked_out($ch, $row['dest_hash'], $ip)) > 0 || !Verification::attempt($row['challenge_id'])) {
 			Verification::set_status($row['challenge_id'], 'locked', 'pending');
 			return new \WP_Error('efb_verify_locked', Verification::t('vrfLocked'), array('status' => 429, 'retry_after' => (int) $wait));

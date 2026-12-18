@@ -932,7 +932,13 @@ class Verification {
 
 	/* ================================================================ limits */
 
+	/** The key of the per-IP abuse counters, whatever the form's IP mode (Rate_Limit keeps only an HMAC). */
 	private static function ip_key($fid) {
+		return class_exists('\\Emsfb\\Client_Ip') ? (string) Client_Ip::rate_key() : '';
+	}
+
+	/** What ip_hash() stores: follows the form's IP mode, so mode 'none' stores nothing. */
+	private static function store_key($fid) {
 		return class_exists('\\Emsfb\\Client_Ip') ? (string) Client_Ip::limit_key((int) $fid) : '';
 	}
 
@@ -1350,7 +1356,7 @@ class Verification {
 		$code = self::make_code($cs['code_length']);
 		$row = self::create_challenge(array(
 			'fid' => $st['fid'], 'field_id' => $st['field_id'], 'channel' => $ch, 'dest_hash' => $dh, 'dest_mask' => $masked, 'sid' => $st['sid'],
-			'ip_hash' => self::ip_hash($ip_key), 'code' => $code, 'provider' => $provider ? $provider->id() : ($ch === 'email' ? 'wp_mail' : ''),
+			'ip_hash' => self::ip_hash(self::store_key($st['fid'])), 'code' => $code, 'provider' => $provider ? $provider->id() : ($ch === 'email' ? 'wp_mail' : ''),
 			'max_attempts' => $cs['max_attempts'], 'ttl' => $cs['ttl'],
 		));
 		if (!$row) return self::err('efb_verify_unavailable', self::t('vrfUnavailable'), 503);

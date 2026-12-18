@@ -78,6 +78,7 @@ eval('namespace Emsfb; class Form_Runtime {
 class Request_Health { public static function same_origin() { return empty($GLOBALS["vt_cross_origin"]); } }
 class Client_Ip {
 	public static function get() { return isset($GLOBALS["vt_ip"]) ? $GLOBALS["vt_ip"] : "203.0.113.7"; }
+	public static function rate_key($ip = null) { return $ip === null ? self::get() : (string) $ip; }
 	public static function limit_key($fid) { $m = isset($GLOBALS["vt_ip_mode"]) ? $GLOBALS["vt_ip_mode"] : "store"; if ($m === "none") return ""; $ip = self::get(); return $m === "anon" ? preg_replace("/\\.\\d+$/", ".0", $ip) : $ip; }
 }
 class Email_Trace { public static function log($stage, $data) { $GLOBALS["vt_trace"][] = array($stage, $data); } }

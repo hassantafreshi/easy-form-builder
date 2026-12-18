@@ -16,6 +16,10 @@
  *     panel uses the resolver; no file under includes/ reads Client-IP.
  *  7. Shield Security: asked about its own visitor (no address); ours only for a Shield
  *     that requires one; errors never block.
+ *  8. IPv4-mapped IPv6 (::ffff:a.b.c.d) is the IPv4 address: as REMOTE_ADDR, as a hop, as the
+ *     client. Client_Ip::limit_key() (mode store) and rate_key() (any mode) group a /64.
+ *     Human Shield's list is read when the add-on is installed, even with it not loaded.
+ *  9. Source: every abuse counter keys on rate_key() / limit_addr().
  *
  * Run: php tests/test-client-ip-forwarding-hardening.php
  */
@@ -44,6 +48,11 @@ function t($name, $actual, $expected) {
 $GLOBALS['opts'] = array();
 $GLOBALS['test_filters'] = array();
 function get_option($k, $d = false) { return array_key_exists($k, $GLOBALS['opts']) ? $GLOBALS['opts'][$k] : $d; }
+// The autoloaded options: only the names listed in $GLOBALS['autoload'].
+$GLOBALS['autoload'] = array();
+function wp_load_alloptions() { return array_intersect_key($GLOBALS['opts'], array_flip($GLOBALS['autoload'])); }
+$GLOBALS['settings'] = new stdClass();
+function get_setting_Emsfb($m = 'decoded') { return $GLOBALS['settings']; }
 function apply_filters($h, $v) { if (isset($GLOBALS['test_filters'][$h])) return call_user_func($GLOBALS['test_filters'][$h], $v); return $v; }
 function add_filter($h, $cb) { $GLOBALS['wp_filters'][$h] = $cb; }
 function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
@@ -51,7 +60,9 @@ function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
 function sanitize_text_field($v) { $v = is_scalar($v) ? (string) $v : ''; return preg_match('//u', $v) ? trim(strip_tags($v)) : ''; }
 
 require __DIR__ . '/../includes/class-Emsfb-privacy.php';
+require __DIR__ . '/../includes/class-Emsfb-client-ip.php';
 use Emsfb\Privacy;
+use Emsfb\Client_Ip;
 
 $ip = function (array $s) { return Privacy::client_ip($s); };
 
@@ -85,7 +96,11 @@ t('trusted proxy with XFF: X-Real-IP not consulted', $ip(array('REMOTE_ADDR' => 
 $lb = array('REMOTE_ADDR' => '198.51.100.200', 'HTTP_X_FORWARDED_FOR' => '203.0.113.5');
 t('undeclared public proxy: its own address', $ip($lb), '198.51.100.200');
 $GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => '198.51.100.200');
-t('Human Shield not loaded: its list is not read', $ip($lb), '198.51.100.200');
+// Front end with Human Shield's protection off: the add-on is not loaded. Its option is saved with
+// autoload off, so the list is read when the add-on is installed (vendor/human-shield), else never.
+$hs_installed = is_file(dirname(__DIR__) . '/vendor/human-shield/human-shield-efb.php');
+t('Human Shield not loaded: its list is read only when the add-on is installed', $ip($lb), $hs_installed ? '203.0.113.5' : '198.51.100.200');
+t('Human Shield gate does not depend on autoloaded options', strpos(file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-privacy.php'), 'wp_load_alloptions') === false, true);
 define('EFB_HUMAN_SHIELD_LOADED', true);
 $GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 0, 'trusted_proxy_ips' => '198.51.100.200');
 t('Human Shield list with its switch off: not used', $ip($lb), '198.51.100.200');
@@ -156,6 +171,57 @@ t('Shield: option off, no call', $GLOBALS['shield_calls'], array());
 $GLOBALS['shield_throw'] = true;
 t('Shield: an error never blocks', $decide($on), false);
 $GLOBALS['shield_throw'] = false;
+
+// ------------------------------------------------------------------ 8. mapped IPv4, /64 keys
+t('clean_ip: mapped IPv4 unmapped', Privacy::clean_ip('::ffff:203.0.113.50'), '203.0.113.50');
+t('clean_ip: [mapped]:port unmapped', Privacy::clean_ip('[::ffff:203.0.113.50]:443'), '203.0.113.50');
+t('clean_ip: plain IPv6 unchanged', Privacy::clean_ip('2001:db8::1'), '2001:db8::1');
+t('ip_in_range: mapped address in an IPv4 range', Privacy::ip_in_range('::ffff:127.0.0.1', '127.0.0.0/8'), true);
+t('ip_in_range: IPv4 address in a mapped range', Privacy::ip_in_range('10.1.2.3', '::ffff:10.0.0.0/104'), true);
+t('ip_in_range: mapped address equals a bare IPv4', Privacy::ip_in_range('::ffff:192.0.2.1', '192.0.2.1'), true);
+t('mapped loopback REMOTE_ADDR is trusted: its XFF client', $ip(array('REMOTE_ADDR' => '::ffff:127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9')), '203.0.113.9');
+t('mapped trusted hop in XFF is skipped', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9, ::ffff:10.0.0.2')), '203.0.113.9');
+t('mapped client is returned as IPv4', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '::ffff:203.0.113.9')), '203.0.113.9');
+t('mapped direct visitor stored as IPv4', Privacy::store_ip(Privacy::client_ip(array('REMOTE_ADDR' => '::ffff:198.51.100.4')), 0), '198.51.100.4');
+$GLOBALS['settings']->prv_ip_mode = 'store';
+t('limit_key, mode store: one /64 shares a key', Client_Ip::limit_key(0, '2001:db8:1:2::1') === Client_Ip::limit_key(0, '2001:db8:1:2:aaaa::9'), true);
+t('limit_key, mode store: IPv4 unchanged', Client_Ip::limit_key(0, '203.0.113.7'), '203.0.113.7');
+$GLOBALS['settings']->prv_ip_mode = 'none';
+t('limit_key, mode none: still no key', Client_Ip::limit_key(0, '203.0.113.7'), '');
+t('rate_key ignores mode none', Client_Ip::rate_key('203.0.113.7'), '203.0.113.7');
+t('rate_key groups a /64', Client_Ip::rate_key('2001:db8:1:2::1'), Client_Ip::rate_key('2001:db8:1:2:ffff::1'));
+$_SERVER['REMOTE_ADDR'] = '2001:db8:7:8::5';
+t('rate_key of the visitor', Client_Ip::rate_key(), Privacy::limit_addr('2001:db8:7:8::5'));
+unset($_SERVER['REMOTE_ADDR']);
+t('rate_key: no address, no counter', array(Client_Ip::rate_key(''), Client_Ip::rate_key('1.1.1.1')), array('', ''));
+$GLOBALS['settings']->prv_ip_mode = 'store';
+
+// ------------------------------------------------------------------ 9. source: abuse counters
+$src = function ($f) use ($root) { return (string) file_get_contents($root . 'includes/' . $f); };
+$fa = $src('class-Emsfb-form-access.php');
+t('form access: an empty key counts nothing', substr_count($fa, "if (\$key === '') return"), 2);
+t('form access: unlock limit skipped without an address', strpos($fa, "(self::ip_key() !== '' && !Rate_Limit::hit('acx'") !== false, true);
+$d = $src('class-Emsfb-drafts.php');
+foreach (array('dsv', 'dld', 'dmi', 'psv') as $sc) t("drafts '{$sc}' keys on rate_key", strpos($d, "Rate_Limit::hit('{$sc}', self::rk(\$ip)") !== false, true);
+t("drafts 'dlf' keys on rate_key", substr_count($d, "'dlf', self::rk(\$ip)"), 2);
+t('drafts rk() is rate_key', strpos($d, 'Client_Ip::rate_key($ip)') !== false, true);
+t('drafts ip_hash keeps the address', strpos($d, "Rate_Limit::hash('draft-ip', \$ip)") !== false, true);
+t("unique 'uqf' keys on rate_key", strpos($src('class-Emsfb-unique.php'), 'Client_Ip::rate_key()') !== false, true);
+t("signed download 'fdl' keys on limit_addr", strpos($src('class-Emsfb-uploads.php'), 'Privacy::limit_addr(Privacy::client_ip())') !== false, true);
+t('calendar rate_ok keys on limit_addr', strpos($src('class-Emsfb-calendar-rest.php'), '$ip = Privacy::limit_addr($ip);') !== false, true);
+t("recovery 'rcv' keys on limit_addr", strpos($pub, "Rate_Limit::hash('rcv', \\Emsfb\\Privacy::limit_addr(") !== false, true);
+t("reply 'rply' keys on limit_addr", strpos($pub, "array('rply', \\Emsfb\\Privacy::limit_addr(") !== false, true);
+t('payments rate_ok keys on limit_addr', strpos($src('payments/class-Emsfb-payment-service.php'), '$ip = \\Emsfb\\Privacy::limit_addr( $ip );') !== false, true);
+$g = $src('class-Emsfb-upload-guard.php');
+t('upload quota: per-IP reserve, release and fallback use quota_ip()', substr_count($g, 'self::quota_ip($context)'), 3);
+t('upload quota: quota_ip() is limit_addr', strpos($g, 'Privacy::limit_addr($ip)') !== false, true);
+t('form access ip_key is rate_key', strpos($src('class-Emsfb-form-access.php'), "(string) Client_Ip::rate_key() : 'none'") !== false, true);
+$v = $src('class-Emsfb-verification.php');
+t('verification counters key on rate_key', strpos($v, '(string) Client_Ip::rate_key() :') !== false, true);
+t('verification ip_hash follows the IP mode', strpos($v, "self::ip_hash(self::store_key(\$st['fid']))") !== false, true);
+$pc = $src('class-Emsfb-portal-core.php');
+t('portal counters key on rate_key', substr_count($pc, '(string) Client_Ip::rate_key() :'), 2);
+t('portal ip_hash follows the IP mode', strpos($pc, 'Verification::ip_hash(class_exists(') !== false, true);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

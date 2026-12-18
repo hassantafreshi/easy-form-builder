@@ -692,7 +692,7 @@ class Uploads {
 
 	public static function rest_signed($request) {
 		if (function_exists('nocache_headers')) nocache_headers();
-		$ip = class_exists('\\Emsfb\\Privacy') ? Privacy::client_ip() : (isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '');
+		$ip = class_exists('\\Emsfb\\Privacy') ? Privacy::limit_addr(Privacy::client_ip()) : (isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '');
 		$limit = (int) apply_filters('emsfb_signed_file_per_minute', self::SIGNED_PER_MINUTE);
 		if ($ip !== '' && class_exists('\\Emsfb\\Rate_Limit') && Rate_Limit::ready() && !Rate_Limit::hit('fdl', $ip, 60, $limit)) {
 			return new \WP_Error('efb_rate_limited', __('Too many requests. Please wait a minute.', 'easy-form-builder'), array('status' => 429));

@@ -88,6 +88,7 @@ class Service {
 	/** Per-IP, per-minute counter. */
 	public static function rate_ok( $bucket, $limit ) {
 		$ip = class_exists( '\Emsfb\Privacy' ) ? \Emsfb\Privacy::client_ip() : ( isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '' );
+		if ( class_exists( '\Emsfb\Privacy' ) ) $ip = \Emsfb\Privacy::limit_addr( $ip );
 		$key = 'efb_pmt_rl_' . $bucket . '_' . md5( $ip . '|' . gmdate( 'YmdHi', Store::time() ) );
 		$n = (int) get_transient( $key );
 		if ( $n >= (int) $limit ) return false;

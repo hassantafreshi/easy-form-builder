@@ -163,6 +163,11 @@ class Drafts {
 		return class_exists('\\Emsfb\\Client_Ip') ? Client_Ip::get() : (isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '');
 	}
 
+	/** The per-IP abuse key of $ip (IPv6 by its /64); ip_hash() keeps the address itself. */
+	private static function rk($ip) {
+		return class_exists('\\Emsfb\\Client_Ip') ? Client_Ip::rate_key($ip) : (string) $ip;
+	}
+
 	private static function utc($offset = 0) {
 		return gmdate('Y-m-d H:i:s', self::now() + (int) $offset);
 	}
@@ -343,7 +348,7 @@ class Drafts {
 		$s = self::start($r, 'resume');
 		if (is_wp_error($s)) return $s;
 		$ip = self::ip();
-		if (!Rate_Limit::hit('dsv', $ip, 3600, (int) apply_filters('efb_draft_save_per_hour', 30)) || !Rate_Limit::hit('dsf', (string) $s['fid'], 60, 120)) {
+		if (!Rate_Limit::hit('dsv', self::rk($ip), 3600, (int) apply_filters('efb_draft_save_per_hour', 30)) || !Rate_Limit::hit('dsf', (string) $s['fid'], 60, 120)) {
 			return self::err('rest_too_many_requests', self::texts(array('tooManyRequests'))['tooManyRequests'], 429);
 		}
 		$rows = self::clean_rows(isset($s['j']['rows']) ? $s['j']['rows'] : array(), $s['rows']);
@@ -395,12 +400,12 @@ class Drafts {
 		$ip = self::ip();
 		$l = self::texts(array('draftInvalid', 'tooManyRequests'));
 		// Wrong tokens: 10 per 15 minutes per address, then 429 (the guess limit of a 256-bit token is belt and braces).
-		$fails = Rate_Limit::peek('dlf', $ip, (string) floor(Rate_Limit::time() / 900));
-		if (!Rate_Limit::hit('dld', $ip, 900, 20) || ($fails !== null && $fails >= 10)) return self::err('rest_too_many_requests', $l['tooManyRequests'], 429);
+		$fails = Rate_Limit::peek('dlf', self::rk($ip), (string) floor(Rate_Limit::time() / 900));
+		if (!Rate_Limit::hit('dld', self::rk($ip), 900, 20) || ($fails !== null && $fails >= 10)) return self::err('rest_too_many_requests', $l['tooManyRequests'], 429);
 		$j = $r->get_json_params();
 		$fid = is_array($j) && isset($j['form_id']) && is_scalar($j['form_id']) ? (int) $j['form_id'] : 0;
 		$token = is_array($j) && isset($j['resume_token']) && is_string($j['resume_token']) ? $j['resume_token'] : '';
-		$fail = function () use ($ip, $l) { Rate_Limit::hit('dlf', $ip, 900, 1000000); return self::err('efb_draft_invalid', $l['draftInvalid'], 404); };
+		$fail = function () use ($ip, $l) { Rate_Limit::hit('dlf', self::rk($ip), 900, 1000000); return self::err('efb_draft_invalid', $l['draftInvalid'], 404); };
 		if ($fid <= 0 || !preg_match('/^[a-f0-9]{64}$/', $token)) return $fail();
 		global $wpdb;
 		$t = self::table();
@@ -445,7 +450,7 @@ class Drafts {
 		// Human Shield guards only its fixed routes (playbook §5.1): ask it here.
 		if (apply_filters('efb_submit_bot_decision', false, array('form_id' => $s['fid'], 'route' => 'forms/draft/email', 'type' => 'draft_email'))) return self::err('efb_bot_denied', self::texts(array('draftFailed'))['draftFailed'], 403);
 		$ip = self::ip();
-		if (!Rate_Limit::hit('dem', (string) $row['id'], 3600, 3) || !Rate_Limit::hit('dme', strtolower($email), 86400, 5) || !Rate_Limit::hit('dmi', $ip, 3600, 10)) {
+		if (!Rate_Limit::hit('dem', (string) $row['id'], 3600, 3) || !Rate_Limit::hit('dme', strtolower($email), 86400, 5) || !Rate_Limit::hit('dmi', self::rk($ip), 3600, 10)) {
 			return self::err('rest_too_many_requests', $l['tooManyRequests'], 429);
 		}
 		$name = isset($s['rows'][0]['formName']) && is_string($s['rows'][0]['formName']) ? str_replace('@efb@dq#', '"', $s['rows'][0]['formName']) : '';
@@ -532,7 +537,7 @@ class Drafts {
 			return self::err('efb_consent_required', 'Consent is required.', 403);
 		}
 		$ip = self::ip();
-		if (!Rate_Limit::hit('psv', $ip, 3600, (int) apply_filters('efb_partial_save_per_hour', 120)) || !Rate_Limit::hit('psf', (string) $s['fid'], 60, 600)) {
+		if (!Rate_Limit::hit('psv', self::rk($ip), 3600, (int) apply_filters('efb_partial_save_per_hour', 120)) || !Rate_Limit::hit('psf', (string) $s['fid'], 60, 600)) {
 			return self::err('rest_too_many_requests', self::texts(array('tooManyRequests'))['tooManyRequests'], 429);
 		}
 		$rows = self::clean_rows(isset($s['j']['rows']) ? $s['j']['rows'] : array(), $s['rows']);

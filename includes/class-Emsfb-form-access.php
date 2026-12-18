@@ -500,6 +500,7 @@ class Form_Access {
 	public static function fail_wait($scope, $max, $window, $key = null) {
 		if (!class_exists('\\Emsfb\\Rate_Limit') || !Rate_Limit::ready()) return 0;
 		$key = $key === null ? self::ip_key() : $key;
+		if ($key === '') return 0; // no address: no per-address counter
 		$slot = (int) floor(Rate_Limit::time() / $window);
 		$n = Rate_Limit::peek($scope, $key, (string) $slot);
 		return ($n !== null && $n >= $max) ? (($slot + 1) * $window - Rate_Limit::time()) : 0;
@@ -507,7 +508,9 @@ class Form_Access {
 
 	public static function fail_hit($scope, $window, $key = null) {
 		if (!class_exists('\\Emsfb\\Rate_Limit') || !Rate_Limit::ready()) return;
-		Rate_Limit::hit($scope, $key === null ? self::ip_key() : $key, $window, 1000000);
+		$key = $key === null ? self::ip_key() : $key;
+		if ($key === '') return;
+		Rate_Limit::hit($scope, $key, $window, 1000000);
 	}
 
 	/**
@@ -536,6 +539,7 @@ class Form_Access {
 
 	private static function bkey() {
 		$b = self::browser();
+		if (self::ip_key() === '') return '';
 		return self::ip_key() . '|' . ($b !== '' ? $b : 'nocookie');
 	}
 
@@ -550,7 +554,8 @@ class Form_Access {
 	}
 
 	public static function ip_key() {
-		return class_exists('\\Emsfb\\Client_Ip') ? (string) Client_Ip::limit_key(0) : 'none';
+		// Mode independent: with IP mode 'none' every visitor shared one lock bucket.
+		return class_exists('\\Emsfb\\Client_Ip') ? (string) Client_Ip::rate_key() : 'none';
 	}
 
 	public static function too_many($seconds) {
@@ -650,7 +655,7 @@ class Form_Access {
 		$f = self::rest_form($r);
 		if ($f instanceof \WP_REST_Response) return $f;
 		list($fid, $rows, $j) = $f;
-		if (!class_exists('\\Emsfb\\Rate_Limit') || !Rate_Limit::hit('acx', self::ip_key(), 60, (int) (function_exists('apply_filters') ? apply_filters('efb_access_unlock_per_minute', 30) : 30))) {
+		if (!class_exists('\\Emsfb\\Rate_Limit') || (self::ip_key() !== '' && !Rate_Limit::hit('acx', self::ip_key(), 60, (int) (function_exists('apply_filters') ? apply_filters('efb_access_unlock_per_minute', 30) : 30)))) {
 			return new \WP_REST_Response(self::too_many(60), 429);
 		}
 		$pend = self::pending($rows[0], $fid);

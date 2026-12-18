@@ -428,7 +428,7 @@ class Privacy {
 	/**
 	 * Proxies whose forwarding headers are believed: the defaults above, the
 	 * EFB_TRUSTED_PROXIES constant (array or comma separated), Human Shield's
-	 * "Trusted proxy IPs" when the add-on is loaded and its "Trust proxy IP
+	 * "Trusted proxy IPs" (when the add-on is loaded or its settings are autoloaded) and its "Trust proxy IP
 	 * headers" is on, then the
 	 * filter efb_trusted_proxies (IPs or CIDRs; [] trusts none).
 	 */
@@ -436,9 +436,14 @@ class Privacy {
 		$list = array_merge(self::LOCAL, self::CLOUDFLARE);
 		$extra = defined('EFB_TRUSTED_PROXIES') ? EFB_TRUSTED_PROXIES : array();
 		$extra = is_array($extra) ? $extra : preg_split('/[\s,;]+/', (string) $extra);
-		// Only while the add-on is loaded: without it the option is not read,
-		// so a site without Human Shield makes no extra query.
-		$hs = defined('EFB_HUMAN_SHIELD_LOADED') && function_exists('get_option') ? get_option('emsfb_human_shield_settings', array()) : array();
+		// Read while the add-on is loaded, or when the option is autoloaded (no query):
+		// on the front end the add-on loads only while its protection is on, and a
+		// proxy in its list must stay trusted when it is off. A site without Human
+		// Shield makes no extra query.
+		$hs_name = 'emsfb_human_shield_settings';
+		// The option is saved with autoload off, so ask only when the add-on is loaded or installed (no query otherwise).
+		$hs_read = defined('EFB_HUMAN_SHIELD_LOADED') || is_file(dirname(__DIR__) . '/vendor/human-shield/human-shield-efb.php');
+		$hs = $hs_read && function_exists('get_option') ? get_option($hs_name, array()) : array();
 		if (is_array($hs) && !empty($hs['trusted_proxy_headers']) && isset($hs['trusted_proxy_ips']) && is_string($hs['trusted_proxy_ips'])) {
 			$extra = array_merge($extra, preg_split('/[\r\n,;]+/', $hs['trusted_proxy_ips']));
 		}
@@ -463,14 +468,23 @@ class Privacy {
 		if ($ip_bin === false) return false;
 		if (strpos($range, '/') === false) {
 			$r = @inet_pton($range);
-			return $r !== false && $r === $ip_bin;
+			return $r !== false && self::unmap_bin($r) === self::unmap_bin($ip_bin);
 		}
 		list($net, $bits) = explode('/', $range, 2);
 		$net_bin = @inet_pton($net);
-		if ($net_bin === false || strlen($net_bin) !== strlen($ip_bin)) return false;
+		if ($net_bin === false) return false;
 		// "1.2.3.4/", "/abc", "/-8" or "/40" is a typo, never "every address".
 		if (!preg_match('/^\d{1,3}$/', $bits) || (int) $bits > 8 * strlen($net_bin)) return false;
 		$bits = (int) $bits;
+		// ::ffff:a.b.c.d is the IPv4 address a.b.c.d (a dual-stack socket reports it so);
+		// a mapped network /96 or longer is the IPv4 network of the remaining bits.
+		$ip_bin = self::unmap_bin($ip_bin);
+		$net4 = self::unmap_bin($net_bin);
+		if (strlen($net4) === 4 && strlen($net_bin) === 16 && $bits >= 96) {
+			$net_bin = $net4;
+			$bits -= 96;
+		}
+		if (strlen($net_bin) !== strlen($ip_bin)) return false;
 		$bytes = intdiv($bits, 8);
 		if ($bytes > 0 && substr($ip_bin, 0, $bytes) !== substr($net_bin, 0, $bytes)) return false;
 		$rest = $bits % 8;
@@ -487,7 +501,7 @@ class Privacy {
 		return false;
 	}
 
-	/** "1.2.3.4:5678", "[2001:db8::1]:443" and surrounding spaces to the bare address; '' when it is not one. */
+	/** "1.2.3.4:5678", "[2001:db8::1]:443" and surrounding spaces to the bare address, ::ffff:1.2.3.4 to 1.2.3.4; '' when it is not one. */
 	public static function clean_ip($value) {
 		$ip = trim(is_scalar($value) ? (string) $value : '');
 		if (preg_match('/^\[([0-9a-fA-F:.]+)\](?::\d+)?$/', $ip, $m)) {
@@ -495,7 +509,17 @@ class Privacy {
 		} elseif (preg_match('/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/', $ip, $m)) {
 			$ip = $m[1];
 		}
-		return filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : '';
+		if (filter_var($ip, FILTER_VALIDATE_IP) === false) return '';
+		if (strpos($ip, ':') !== false && function_exists('inet_pton')) {
+			$bin = @inet_pton($ip);
+			if ($bin !== false && strlen(self::unmap_bin($bin)) === 4) $ip = inet_ntop(self::unmap_bin($bin));
+		}
+		return $ip;
+	}
+
+	/** A 16-byte IPv4-mapped address (::ffff:a.b.c.d) as its 4 IPv4 bytes; any other binary as it is. */
+	private static function unmap_bin($bin) {
+		return strlen($bin) === 16 && substr($bin, 0, 12) === str_repeat("\0", 10) . "\xff\xff" ? substr($bin, 12) : $bin;
 	}
 
 	/** A rate-limit address: IPv6 by its /64 network (one subscriber), IPv4 as it is. Never stored. */

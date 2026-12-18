@@ -366,6 +366,10 @@ For more information, visit the official website:
 
 Back up first. Requires WordPress 6.3+. Payment gateways (Stripe, PayPal, Persia Pay) are now add-ons: update them right after this release. The database update runs automatically.
 
+= 4.3.1.1 =
+
+Security update, recommended for every site. The limit on confirmation code lookups could be avoided with forged Client-IP / X-Forwarded-For headers. If your site is behind a reverse proxy, load balancer or CDN such as Cloudflare, read the FAQ entry about visitor IP addresses after updating.
+
 = 4.3.1 =
 
 Recommended update. Turns form emails on if they were off (you now receive each submission by email), verifies Stripe payments on the server and keeps form pages out of page caches. Purge your page cache and CDN after updating. Requires WordPress 5.7+ and PHP 7.4+.
@@ -386,7 +390,7 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 
 = Unreleased =
 
-* Security: The limit on confirmation code lookups could be avoided by sending a new Client-IP header, or an unreadable X-Forwarded-For with a new X-Real-IP, with each request when the site sits behind its own proxy. Client-IP is no longer read, X-Forwarded-For is read from the right as the proxy appends it, and the lookup limit and the per-minute request limits count IPv6 visitors per /64. If your proxy passes the visitor's X-Forwarded-For on without appending to it, set it to append or overwrite the header (nginx: $proxy_add_x_forwarded_for). A proxy outside your own network can be declared with the EFB_TRUSTED_PROXIES constant or in Human Shield's "Trusted proxy IPs".
+* Security: The limit on confirmation code lookups could be avoided by sending a new Client-IP header, or an unreadable X-Forwarded-For with a new X-Real-IP, with each request when the site sits behind its own proxy. Client-IP is no longer read, X-Forwarded-For is read from the right as the proxy appends it, and every per-visitor limit (confirmation code lookups, requests per minute, drafts, uploads, payments, verification codes, password recovery, replies and password-locked forms) counts an IPv6 visitor per /64. With the IP setting "Do not store", a password-locked form no longer locks every visitor after one visitor's failed tries. If your proxy passes the visitor's X-Forwarded-For on without appending to it, set it to append or overwrite the header (nginx: $proxy_add_x_forwarded_for). A proxy outside your own network can be declared with the EFB_TRUSTED_PROXIES constant or in Human Shield's "Trusted proxy IPs".
 * Fixed: Pressing Next or Send while a verification code is being checked now says "Please wait, we are checking your code…" at the field instead of doing nothing.
 * Fixed: A value already used (a unique field) on a multi-step form now takes the visitor back to that field with the message under it, keeping everything they typed, instead of an error page.
 * Fixed: Saving Settings while the licence server cannot be reached now saves your other settings, keeps your activation code and plan, and tells you the licence could not be checked.
@@ -538,6 +542,12 @@ Requires WordPress 6.3 or later. The full list of changes, with the notes for de
 * Fixed: Forms for visitors: the multiselect, stars and Yes/No work by keyboard; a mobile number without a country, Persian digits, a wrong file type, an unloadable CAPTCHA and sending offline (Try again) are handled; Previous/Next follow right-to-left order.
 * Fixed: Many fixes across forms, e-mails, entries, payments, booking forms, CAPTCHA, right-to-left screens and phones. See CHANGELOG.md.
 * Developers: database version 1.13 (the update runs automatically); form package, builder (efbBuilderApi), payment, CAPTCHA and notices contracts. See CHANGELOG.md and the docs folder on GitHub.
+
+= 4.3.1.1 =
+
+* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send. Sending a different value with each request avoided the limit. X-Forwarded-For is now only believed when the connection comes from a proxy you declared, and it is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64 (except Teredo and NAT64 addresses, which stand for many people).
+* Changed: If your site is behind a reverse proxy, load balancer or CDN (Cloudflare and others) and the web server does not already restore the visitor's address, declare the proxy (see the FAQ), otherwise all visitors share the proxy's address. Human Shield's "Trusted proxy IPs" list is used for this too.
+* Fixed: The Shield Security silentCAPTCHA option now asks Shield about the visitor as Shield identifies it. A forged X-Forwarded-For can no longer pass it, and visitors behind a proxy that only Shield knows about are no longer refused.
 
 = 4.3.1 =
 

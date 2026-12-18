@@ -47,6 +47,7 @@ class Calendar_Rest {
 		$fn = function_exists('get_efbFunction') ? get_efbFunction() : null;
 		$ip = $fn && method_exists($fn, 'get_ip_address') ? (string) $fn->get_ip_address() : '';
 		if ($ip === '') return true;
+		if (class_exists('\\Emsfb\\Privacy')) $ip = Privacy::limit_addr($ip);
 		if (class_exists('\\Emsfb\\Rate_Limit') && Rate_Limit::ready()) return Rate_Limit::hit('cal', $ip, 60, $limit);
 		$key = 'efb_cal_' . md5($ip . '|' . gmdate('YmdHi'));
 		$n = (int) get_transient($key);

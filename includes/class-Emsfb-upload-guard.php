@@ -799,10 +799,16 @@ class Upload_Guard {
          * such request its own fresh budget, fall back to the IP so the
          * anonymous case is still bounded. */
         if (trim($parts[0]) === '' && trim($parts[1]) === '') {
-            $identity .= '|ip:' . (isset($context['ip']) ? (string) $context['ip'] : '');
+            $identity .= '|ip:' . self::quota_ip($context);
         }
 
         return self::QUOTA_PREFIX . md5($identity);
+    }
+
+    /** The visitor's address as a per-IP quota key: IPv6 by its /64, so one subscriber gets one budget. */
+    private static function quota_ip($context) {
+        $ip = isset($context['ip']) ? (string) $context['ip'] : '';
+        return $ip !== '' && class_exists('\\Emsfb\\Privacy') ? Privacy::limit_addr($ip) : $ip;
     }
 
     /**
@@ -874,7 +880,7 @@ class Upload_Guard {
         if (!Rate_Limit::reserve(self::QUOTA_SCOPE, self::quota_key($context), $slot, $end, self::quota_limit($context))) {
             return false;
         }
-        $ip = isset($context['ip']) ? (string) $context['ip'] : '';
+        $ip = self::quota_ip($context);
         if ($ip !== '' && !Rate_Limit::reserve(self::QUOTA_IP_SCOPE, $ip, $slot, $end, self::ip_quota_limit($context))) {
             Rate_Limit::release(self::QUOTA_SCOPE, self::quota_key($context), $slot);
             return false;
@@ -900,7 +906,7 @@ class Upload_Guard {
         }
         $slot = self::quota_slot($context);
         Rate_Limit::release(self::QUOTA_SCOPE, self::quota_key($context), $slot);
-        $ip = isset($context['ip']) ? (string) $context['ip'] : '';
+        $ip = self::quota_ip($context);
         if ($ip !== '') Rate_Limit::release(self::QUOTA_IP_SCOPE, $ip, $slot);
     }
 

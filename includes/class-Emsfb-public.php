@@ -4680,7 +4680,7 @@ public function check_nonce_permission_efb($request) {
 		$ip_lim = $sp ? (int) \Emsfb\Spam::setting('reply_rl_ip', $setting) : 20;
 		$lim = apply_filters('efb_reply_rate_limits', array('track' => array(600, $tr_lim), 'ip' => array(3600, $ip_lim)));
 		if (class_exists('\\Emsfb\\Rate_Limit') && \Emsfb\Rate_Limit::ready() && is_array($lim)) {
-			foreach (array('track' => array('rplt', (string) $track), 'ip' => array('rply', (string) $ip)) as $k => $sc) {
+			foreach (array('track' => array('rplt', (string) $track), 'ip' => array('rply', \Emsfb\Privacy::limit_addr((string) $ip))) as $k => $sc) {
 				if (!isset($lim[$k][0], $lim[$k][1]) || (int) $lim[$k][1] <= 0) continue; // 0 = Off
 				$win = max(60, (int) $lim[$k][0]);
 				if (\Emsfb\Rate_Limit::hit($sc[0], \Emsfb\Rate_Limit::hash($sc[0], $sc[1]), $win, (int) $lim[$k][1])) continue;
@@ -4731,7 +4731,7 @@ public function check_nonce_permission_efb($request) {
 	/** F12b D1: the gate of a password recovery request: null = go on, else ['code', 'm']. */
 	private function recovery_gate_efb($s0, $settings, $request_data) {
 		if (class_exists('\\Emsfb\\Rate_Limit') && \Emsfb\Rate_Limit::ready()) {
-			$ip_efb = \Emsfb\Rate_Limit::hash('rcv', (string) $this->get_ip_address());
+			$ip_efb = \Emsfb\Rate_Limit::hash('rcv', \Emsfb\Privacy::limit_addr((string) $this->get_ip_address()));
 			if (!\Emsfb\Rate_Limit::hit('rcvr', $ip_efb, 3600, (int) apply_filters('efb_recovery_rate_limit', 5))) {
 				return array('code' => 'efb_recovery_rate', 'm' => isset($this->lanText['replyTooMany']) ? $this->lanText['replyTooMany'] : 'Too many requests. Please wait a few minutes.');
 			}

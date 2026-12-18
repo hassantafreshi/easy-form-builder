@@ -322,7 +322,7 @@ class Unique_Values {
 	 */
 	public static function fail_allowed($fid) {
 		if (!class_exists('\\Emsfb\\Rate_Limit') || !Rate_Limit::ready()) return true;
-		$key = class_exists('\\Emsfb\\Client_Ip') ? Client_Ip::get() : '';
+		$key = class_exists('\\Emsfb\\Client_Ip') ? Client_Ip::rate_key() : '';
 		if ($key === '') return true;
 		$limit = function_exists('apply_filters') ? (int) apply_filters('efb_unique_fail_per_minute', 10) : 10;
 		return Rate_Limit::hit('uqf', $key, 60, max(1, $limit));
