@@ -136,12 +136,14 @@
   }
   function efbAccessLockEls() {
     const lock = val('acc_lock');
-    const opts = providers().map(([v, l]) => `<option value="${esc(v)}" ${lock === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    // QA r9 A5: each choice takes its own direction (dir="auto"): an English one not translated yet on a right-to-left
+    // screen was cut at its start in the closed select at 375 px ("s list (Google Sheet, …"); now its end is cut (…).
+    const opts = providers().map(([v, l]) => `<option value="${esc(v)}" dir="auto" ${lock === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
     const pwSet = on('acc_pw_set');
     return `<div class="efb mt-3 mb-2 efb-acc-sec" id="efbAccLockEl">
       <div class="efb mb-1 fw-bold"><i class="efb bi-lock fs-7 ${icon()}" aria-hidden="true"></i>${esc(T('accLock', 'Who can open this form'))}</div>
       <label for="accLockSel" class="efb mb-1">${esc(T('accLockSel', 'Lock'))}</label>
-      <select class="efb form-select efb border-d rounded-4 efb-acc-k" id="accLockSel" data-key="acc_lock">${opts}</select>
+      <select class="efb form-select efb border-d rounded-4 efb-acc-k" id="accLockSel" data-key="acc_lock" style="text-overflow:ellipsis">${opts}</select>
       <div class="efb efb-acc-lock-more ${lock ? '' : 'd-none'}">
         <div class="efb mt-2 efb-acc-pw ${lock === 'password' ? '' : 'd-none'}">
           <label for="accPwEl" class="efb mb-1">${esc(pwSet ? T('accPwChange', 'New password (empty = keep the current one)') : T('accPwLabel', 'Password'))}</label>
@@ -151,8 +153,8 @@
         <div class="efb mt-2 efb-acc-acl ${lock === 'acl' ? '' : 'd-none'}" id="efbAccPanel"></div>
         <label for="accScopeSel" class="efb mb-1 mt-2">${esc(T('accScope', 'What the lock covers'))}</label>
         <select class="efb form-select efb border-d rounded-4 efb-acc-k" id="accScopeSel" data-key="acc_scope">
-          <option value="view_fill" ${val('acc_scope') !== 'fill' ? 'selected' : ''}>${esc(T('accScopeVF', 'Seeing and filling the form'))}</option>
-          <option value="fill" ${val('acc_scope') === 'fill' ? 'selected' : ''}>${esc(T('accScopeF', 'Filling only (the form is visible)'))}</option>
+          <option value="view_fill" dir="auto" ${val('acc_scope') !== 'fill' ? 'selected' : ''}>${esc(T('accScopeVF', 'Seeing and filling the form'))}</option>
+          <option value="fill" dir="auto" ${val('acc_scope') === 'fill' ? 'selected' : ''}>${esc(T('accScopeF', 'Filling only (the form is visible)'))}</option>
         </select>
         ${inputEl('accTitleEl', 'acc_title', T('accTitle', 'Title of the lock screen'), 200)}
         ${areaEl('accTextEl', 'acc_text', T('accText', 'Text of the lock screen'))}
@@ -164,8 +166,8 @@
         <small class="efb form-text text-muted d-block mt-1" id="ageMinHelp">${esc(T('ageHelp', 'Visitors confirm their age before they see the form. This is not an identity check.'))}</small>
         <label for="ageModeSel" class="efb mb-1 mt-2">${esc(T('ageMode', 'How visitors answer'))}</label>
         <select class="efb form-select efb border-d rounded-4 efb-acc-k" id="ageModeSel" data-key="age_mode">
-          <option value="confirm" ${val('age_mode') !== 'dob' ? 'selected' : ''}>${esc(T('ageModeC', 'A button: “I am old enough”'))}</option>
-          <option value="dob" ${val('age_mode') === 'dob' ? 'selected' : ''}>${esc(T('ageModeD', 'Date of birth'))}</option>
+          <option value="confirm" dir="auto" ${val('age_mode') !== 'dob' ? 'selected' : ''}>${esc(T('ageModeC', 'A button: “I am old enough”'))}</option>
+          <option value="dob" dir="auto" ${val('age_mode') === 'dob' ? 'selected' : ''}>${esc(T('ageModeD', 'Date of birth'))}</option>
         </select>
       </div>
     </div>`;
