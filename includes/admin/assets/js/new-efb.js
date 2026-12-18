@@ -105,10 +105,21 @@ window.efb_confirm_efb = (options = {}) => new Promise((resolve) => {
   const icon = options.icon || (variant === 'info' ? 'bi-info-circle' : 'bi-exclamation-triangle');
   let settled = false;
 
+  /* r10 B3: options.settleMs - for a question that opens from a button the owner may press twice (Save double-clicked,
+     Enter pressed twice): clicks and Enter in the dialog, and on its backdrop, are ignored for that long after it
+     shows, so the second press never answers (or cancels) a question that was not read yet. */
+  const settleMs = Number(options.settleMs) > 0 ? Math.min(1000, Number(options.settleMs)) : 0;
+  let shownAt = 0;
+  const onEarlyClick = (event) => {
+    if (!shownAt || Date.now() - shownAt >= settleMs) return;
+    const t = event.target;
+    if (t && t.closest && (t.closest('#settingModalEfb') || t.closest('.efb-modal-backdrop'))) { event.preventDefault(); event.stopPropagation(); }
+  };
   const finish = (value) => {
     if (settled) return;
     settled = true;
     document.removeEventListener('keydown', onKeydown, true);
+    if (settleMs) document.removeEventListener('click', onEarlyClick, true);
     resolve(value);
   };
   const onKeydown = (event) => {
@@ -132,10 +143,12 @@ window.efb_confirm_efb = (options = {}) => new Promise((resolve) => {
     }, { once: true });
     if (cancelButton) cancelButton.addEventListener('click', () => finish(options.cancelValue !== undefined ? options.cancelValue : false), { once: true });
     if (backdrop) backdrop.onclick = () => {
+      if (settleMs && Date.now() - shownAt < settleMs) return;
       finish(false);
       state_modal_show_efb(0);
     };
     document.addEventListener('keydown', onKeydown, true); // r8 A2: before the dialog's own Esc, which stops it
+    if (settleMs) { shownAt = Date.now(); document.addEventListener('click', onEarlyClick, true); }
   };
 
   const painted = show_modal_efb(

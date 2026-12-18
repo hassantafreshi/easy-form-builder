@@ -2427,7 +2427,7 @@ async function efb_privacy_confirm_save_efb() {
   const msg = efb_prv_count_text_efb(count) + ' '
     + efb_prv_n_efb('prvConfirm', d, 'Entries older than %1$s day will be removed. This cannot be undone. Continue?', 'Entries older than %1$s days will be removed. This cannot be undone. Continue?').replace('%1$s', efb_prv_number_efb(d));
   // efb_confirm_efb() decodes once and escapes once; the browser's confirm() needs the plain text.
-  const ok = typeof window.efb_confirm_efb === 'function' ? window.efb_confirm_efb({ variant: 'warning', message: msg }) : Promise.resolve(window.confirm(efb_txt_plain_efb(msg)));
+  const ok = typeof window.efb_confirm_efb === 'function' ? window.efb_confirm_efb({ variant: 'warning', message: msg, settleMs: 450 }) : Promise.resolve(window.confirm(efb_txt_plain_efb(msg)));
   setTimeout(() => { const c = document.querySelector('#modal-footer-efb .efb-btn-cancel'); if (c) c.focus(); }, 60);
   return ok;
 }
@@ -3583,8 +3583,12 @@ function fun_switch_saveSetting(i, id) {
  * @param {Object}   [asked]    the owner's answers of this save so far ({prv: true, ac: true}); each question is asked once.
  * @returns {boolean|undefined} false when a field failed validation and nothing was sent.
  */
+/* r10 B3: true while a Save question is open or the page's save is on its way. A second press of Save then (a
+   double-click, Enter pressed twice) is ignored; before, it asked again and that cancelled the open question. */
+var efb_setting_save_busy_efb = false;
 function fun_set_setting_emsFormBuilder(state_auto = 0, done, asked) {
   asked = asked && typeof asked === 'object' ? asked : {};
+  if (state_auto == 0 && !asked.prv && !asked.ac && efb_setting_save_busy_efb) return;
   /* QA1-010: a number out of its range is refused with its reason before anything is sent (stored values stay). */
   const badNum = typeof efb_num_settings_first_invalid_efb === 'function' ? efb_num_settings_first_invalid_efb() : null;
   if (badNum) {
@@ -3596,7 +3600,9 @@ function fun_set_setting_emsFormBuilder(state_auto = 0, done, asked) {
      r9 B1: the answers travel with the call (asked), so a second question never clears the first one's answer;
      Cancel on any question saves nothing and puts that field back as it is stored. */
   if (state_auto == 0 && !asked.prv && typeof efb_privacy_save_needs_check_efb === 'function' && efb_privacy_save_needs_check_efb()) {
+    efb_setting_save_busy_efb = true;
     efb_privacy_confirm_save_efb().then((ok) => {
+      efb_setting_save_busy_efb = false;
       if (!ok) {
         const el = document.getElementById('prvDays_efb');
         if (el) {
@@ -3616,10 +3622,12 @@ function fun_set_setting_emsFormBuilder(state_auto = 0, done, asked) {
   const acWas = typeof valueJson_ws_setting === 'object' && valueJson_ws_setting && typeof valueJson_ws_setting.activeCode === 'string' ? valueJson_ws_setting.activeCode.trim() : '';
   if (state_auto == 0 && acEl && acWas !== '' && acEl.value.trim() === '' && !asked.ac) {
     const tx = efb_var.text;
-    const q = { variant: 'danger', title: tx.licRemoveQ || 'Remove the activation code?', message: tx.licRemoveM || '', confirmLabel: tx.licRemoveY || 'Remove the code' };
+    const q = { variant: 'danger', title: tx.licRemoveQ || 'Remove the activation code?', message: tx.licRemoveM || '', confirmLabel: tx.licRemoveY || 'Remove the code', settleMs: 450 };
+    efb_setting_save_busy_efb = true;
     const ask = typeof window.efb_confirm_efb === 'function' ? window.efb_confirm_efb(q) : Promise.resolve(window.confirm(efb_txt_plain_efb(q.title + ' ' + q.message)));
     setTimeout(() => { const c = document.querySelector('#modal-footer-efb .efb-btn-cancel'); if (c) c.focus(); }, 60);
     ask.then((ok) => {
+      efb_setting_save_busy_efb = false;
       if (!ok) { acEl.value = acWas; setTimeout(() => efb_setting_show_field_efb(acEl), 30); return; } // after the dialog gives focus back
       fun_set_setting_emsFormBuilder(0, done, Object.assign({}, asked, { ac: true }));
     });
@@ -4106,6 +4114,7 @@ function fun_send_setting_emsFormBuilder(data , state_auto = 0, done) {
     return;
   }
   data = JSON.stringify(data);
+  if (state_auto == 0) efb_setting_save_busy_efb = true; // until the answer (a success reloads the page)
   jQuery(function ($) {
     data = {
       action: "set_settings_Emsfb",
@@ -4154,6 +4163,7 @@ function fun_send_setting_emsFormBuilder(data , state_auto = 0, done) {
         window.location=location.search;
 
       }else{
+        efb_setting_save_busy_efb = false;
         document.getElementById('save-stng-efb').innerHTML = `<i class="efb  bi-save mx-1"></i>${efb_var.text.save}`;
         document.getElementById('save-stng-efb').classList.remove('disabled');
         alert_message_efb(t, m, time, lrt);
@@ -4164,6 +4174,11 @@ function fun_send_setting_emsFormBuilder(data , state_auto = 0, done) {
          callback that will not arrive; the page's own Save has its own
          failure path and does not pass one. */
       report(false, efb_var.text.somethingWentWrongPleaseRefresh);
+      if (state_auto == 0) { // the page's Save can be pressed again, with the reason
+        efb_setting_save_busy_efb = false;
+        fun_State_btn_set_setting_emsFormBuilder(true);
+        alert_message_efb(efb_var.text.error, efb_var.text.somethingWentWrongPleaseRefresh, 15, 'danger');
+      }
     })
   });
 }
