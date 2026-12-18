@@ -4782,7 +4782,7 @@ public function check_nonce_permission_efb($request) {
         if (class_exists('\\Emsfb\\Client_IP')) {
             return \Emsfb\Client_IP::get();
         }
-        $remote = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? trim($_SERVER['REMOTE_ADDR']) : '';
+        $remote = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? trim(sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']))) : '';
         return filter_var($remote, FILTER_VALIDATE_IP) !== false ? $remote : '1.1.1.1';
     }
 	public function file_upload_public(){
