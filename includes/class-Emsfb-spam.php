@@ -567,9 +567,11 @@ class Spam {
 	 * Telegram, Sheets, webhooks: _Public::release_held_efb(), QA r7 B2); other spam sends nothing again.
 	 */
 	public static function on_status_changed($msg_id, $form_id, $from, $to) {
-		if ($from === 'spam' && $to === 'active' && class_exists('\\Emsfb\\_Public')) {
+		if ($from === 'spam' && $to === 'active') {
 			$why = self::reasons_of(array((int) $msg_id));
-			if (isset($why[(int) $msg_id]) && $why[(int) $msg_id] === array('too_fast')) (\Emsfb\_Public::$instance_efb ?: new \Emsfb\_Public())->release_held_efb((int) $msg_id);
+			// QA r8 B1: an answer stored as spam takes its places now; one that cannot is kept and sends nothing.
+			$full = isset($why[(int) $msg_id]) ? self::take_places((int) $msg_id) : array();
+			if (!$full && isset($why[(int) $msg_id]) && $why[(int) $msg_id] === array('too_fast') && class_exists('\\Emsfb\\_Public')) (\Emsfb\_Public::$instance_efb ?: new \Emsfb\_Public())->release_held_efb((int) $msg_id);
 		}
 		if (!in_array(array($from, $to), array(array('spam', 'active'), array('active', 'spam')), true) || !self::akismet_available()) return;
 		static $sent = 0;
@@ -581,6 +583,67 @@ class Spam {
 		if ($to === 'active' && !$was_akismet) return;
 		if ($to === 'spam' && (!$rows || !self::cfg($rows[0])['akismet'])) return;
 		self::akismet_feedback((int) $msg_id, $to === 'active' ? 'submit-ham' : 'submit-spam', $rows);
+	}
+
+	/** QA r8 B1: what "Not spam" could not take, one sentence per entry, for the owner (Entries::apply_op() notes). */
+	public static $release_notes = array();
+
+	/**
+	 * QA r8 B1: a spam answer took no place when it was stored (insert_message_db()). Moved back, it takes them as a
+	 * send does, all or nothing and once: its unique values, one place of the entry limit, one place of each chosen
+	 * choice with a capacity. A place full now or a value another entry has is never taken twice: nothing is kept, the
+	 * history and the owner's note say what, and the labels are returned ([] = everything taken, or nothing to take).
+	 */
+	public static function take_places($msg_id) {
+		global $wpdb;
+		$e = class_exists('\\Emsfb\\Entries') && class_exists('\\Emsfb\\Privacy') ? $wpdb->get_row($wpdb->prepare("SELECT form_id, track, content FROM `{$wpdb->prefix}emsfb_msg_` WHERE msg_id = %d", (int) $msg_id), ARRAY_A) : null;
+		if (!$e || $wpdb->get_var($wpdb->prepare('SELECT log_id FROM %i WHERE msg_id = %d AND action = %s AND meta = %s LIMIT 1', $wpdb->prefix . Entries::LOG, (int) $msg_id, 'places', 'taken'))) return array();
+		$fid = (int) $e['form_id'];
+		$rows = self::form_rows($fid);
+		$items = Privacy::decode_content((string) $e['content']);
+		if (!$rows || !is_array($items)) return array();
+		$full = $uq = $st = array();
+		$lt = null;
+		if (class_exists('\\Emsfb\\Unique_Values') && Unique_Values::ready()) {
+			$have = array();
+			foreach (Unique_Values::claims_of((int) $msg_id) as $c) $have[$c['field_id'] . '|' . $c['vhash']] = 1;
+			$uf = Unique_Values::unique_fields($rows);
+			foreach ($items as $r) {
+				if (!is_array($r) || !isset($r['id_'], $r['value']) || !isset($uf[(string) $r['id_']]) || !is_scalar($r['value']) || (string) $r['value'] === '') continue;
+				$h = Unique_Values::vhash($fid, (string) $r['id_'], Unique_Values::key($uf[(string) $r['id_']], (string) $r['value']));
+				if (isset($have[$r['id_'] . '|' . $h])) continue;
+				$c = Unique_Values::claim($fid, array(array('f' => (string) $r['id_'], 'h' => $h)), (int) $msg_id);
+				if ($c['ok']) $uq = array_merge($uq, $c['ids']);
+				else $full[] = sprintf(Entries::t('entRelUsed', '%s (already used by another entry)'), esc_html((string) ($uf[(string) $r['id_']]['name'] ?? '')));
+			}
+		}
+		$cfg = class_exists('\\Emsfb\\Form_Gate') ? Form_Gate::cfg($rows[0]) : array('total' => 0);
+		if ($cfg['total'] > 0 && Rate_Limit::ready()) {
+			$b = Form_Gate::total_bucket($fid);
+			// No counter yet: it starts from the entries, which count this one already.
+			$ok = Rate_Limit::peek_bucket($b) === null ? Form_Gate::entry_count($fid) <= $cfg['total'] : Rate_Limit::reserve_bucket($b, 'lt:' . $fid, Rate_Limit::NEVER, $cfg['total'], 0);
+			if ($ok && Rate_Limit::peek_bucket($b) !== null) $lt = $b;
+			if (!$ok) $full[] = Entries::t('entRelLimit', "the form's entry limit");
+			Form_Gate::flush_cache();
+		}
+		if (class_exists('\\Emsfb\\Stock')) {
+			foreach (Stock::claims($rows, $items) as $c) {
+				$r = Stock::reserve($fid, array($c));
+				if ($r['ok']) $st = array_merge($st, $r['taken']);
+				elseif (!in_array($l = esc_html((string) $c['label']), $full, true)) $full[] = $l;
+			}
+		}
+		if ($full) {
+			if ($uq) Unique_Values::drop_claims($fid, $uq);
+			if ($lt !== null) Rate_Limit::release_bucket($lt);
+			if ($st) Stock::release($fid, $st);
+			Entries::log((int) $msg_id, 'places', '', null, null, 'full:' . html_entity_decode(wp_strip_all_tags(implode('; ', $full)), ENT_QUOTES, 'UTF-8'));
+			self::$release_notes[] = sprintf(Entries::t('entRelFull', '%1$s is back in your entries, but these are full or taken now: %2$s. Nothing was booked twice and no notification was sent; you can contact the sender.'), esc_html((string) $e['track']), implode('; ', $full));
+			return $full;
+		}
+		if ($st) Stock::ledger_add((int) $msg_id, $st, $rows);
+		Entries::log((int) $msg_id, 'places', '', null, null, 'taken');
+		return array();
 	}
 
 	public static function akismet_feedback($msg_id, $call, $rows = null) {

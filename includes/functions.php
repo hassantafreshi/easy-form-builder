@@ -7446,6 +7446,16 @@ class efbFunction {
 			"entReason" => $state && isset($ac->text->entReason) ? $ac->text->entReason : esc_html__('Reason (optional)','easy-form-builder'),
 			/* translators: F14: edit conflict */
 			"entConflict" => $state && isset($ac->text->entConflict) ? $ac->text->entConflict : esc_html__('This entry was changed in the meantime. Refresh and try again.','easy-form-builder'),
+			/* translators: QA r8 B1, a note after "Not spam". %1$s: confirmation code, %2$s: what is full or taken now (a list) */
+			"entRelFull" => $state && isset($ac->text->entRelFull) ? $ac->text->entRelFull : esc_html__('%1$s is back in your entries, but these are full or taken now: %2$s. Nothing was booked twice and no notification was sent; you can contact the sender.','easy-form-builder'),
+			/* translators: QA r8 B1, in the note after "Not spam". %s: a field name */
+			"entRelUsed" => $state && isset($ac->text->entRelUsed) ? $ac->text->entRelUsed : esc_html__('%s (already used by another entry)','easy-form-builder'),
+			/* translators: QA r8 B1, entry history after "Not spam" */
+			"entHistPlaces" => $state && isset($ac->text->entHistPlaces) ? $ac->text->entHistPlaces : esc_html__('The answer took its places (entry limit, capacities, unique values).','easy-form-builder'),
+			/* translators: QA r8 B1, entry history after "Not spam". %s: what is full or taken (a list) */
+			"entHistPlacesFull" => $state && isset($ac->text->entHistPlacesFull) ? $ac->text->entHistPlacesFull : esc_html__('Not booked, full or taken now: %s. Nothing was sent.','easy-form-builder'),
+			/* translators: QA r8 B1, in the note after "Not spam" */
+			"entRelLimit" => $state && isset($ac->text->entRelLimit) ? $ac->text->entRelLimit : esc_html__("the form's entry limit",'easy-form-builder'),
 			/* translators: F14: an option that no longer exists; %s = the stored answer */
 			"entOldValue" => $state && isset($ac->text->entOldValue) ? $ac->text->entOldValue : esc_html__('(old value) %s','easy-form-builder'),
 			/* translators: F14: fill a field that has no answer */

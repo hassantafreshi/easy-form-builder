@@ -493,10 +493,14 @@
       if (!ids) { S.selected.clear(); S.allMatching = false; }
       const msgs = { trash: ['entMovedTrash', '%s entry moved to trash.', '%s entries moved to trash.'], restore: ['entRestored', '%s entry restored.', '%s entries restored.'], delete: ['entDeleted', '%s entry deleted permanently.', '%s entries deleted permanently.'], spam: ['entMarkedSpam', '%s entry marked as spam.', '%s entries marked as spam.'], unspam: ['entMarkedNotSpam', '%s entry moved back from spam.', '%s entries moved back from spam.'], read: ['entMarkedRead', '%s entry marked as read.', '%s entries marked as read.'], unread: ['entMarkedUnread', '%s entry marked as unread.', '%s entries marked as unread.'], star: ['entStarredN', '%s entry starred.', '%s entries starred.'], unstar: ['entUnstarredN', '%s star removed.', '%s stars removed.'] };
       const text = plain(fill(N(msgs[name][0], n, msgs[name][1], msgs[name][2]), [num(n)]));
+      // QA r8 B1: an entry moved back whose place is full or taken now: kept, not booked twice, nothing sent. Said plainly, and stays until closed.
+      const notes = Array.isArray(res.release_notes) ? res.release_notes : [];
+      const warn = notes.length && typeof W.alert_message_efb === 'function';
+      if (warn) W.alert_message_efb(esc(text), notes.map((x) => `<bdi>${x}</bdi>`).join('<br>'), 60, 'warning');
       return load().then(() => {
-        announce(text);
+        announce(notes.length ? text + ' ' + notes.map(plain).join(' ') : text);
         if (name === 'trash' && n > 0) toast(text, () => op('restore', res.ids, null));
-        else if (n > 0 && name !== 'star' && name !== 'unstar') toast(text, null);
+        else if (n > 0 && !warn && name !== 'star' && name !== 'unstar') toast(text, null);
         return res;
       });
     });
@@ -1166,6 +1170,8 @@
       case 'api_read': return sub(T('entHistApi', '%1$s read the entries through %2$s'), [who, `<bdi>${esc(String(h.meta || '').split(':')[0])}</bdi>`]);
       // F12: saved as spam when it was sent (no person did it), and why.
       case 'spam': { const r = spamReasons(String(h.meta || '').split(',')); return esc(T('spamAuto', 'Saved as spam')) + (r ? ` <span class="efb text-muted">(${r})</span>` : ''); }
+      // QA r8 B1: "Not spam" took the places of an answer stored as spam, or could not (full or taken now).
+      case 'places': { const m = String(h.meta || ''); return m.indexOf('full:') === 0 ? sub(T('entHistPlacesFull', 'Not booked, full or taken now: %s. Nothing was sent.').replace('%s', '%1$s'), [v(m.slice(5))]) : esc(T('entHistPlaces', 'The answer took its places (entry limit, capacities, unique values).')); }
       default: return `${who} <bdi>${esc(h.action)}</bdi>`;
     }
   }

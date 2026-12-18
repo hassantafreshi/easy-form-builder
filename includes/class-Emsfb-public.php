@@ -11056,7 +11056,7 @@ public function check_nonce_permission_efb($request) {
 		if ($on('pay_act_gs')) $channels[] = 'googlesheet';
 		if ($on('pay_act_wh')) $channels[] = 'webhook';
 		if ($channels) {
-			$this->efb_intgrate_with_3rd_party_services_efb($track, $plain, $form, $when === 'paid' ? 'payment' : 'payment_pending', array('enriched_submitted_values' => array_values($rows), 'channels' => $channels));
+			$this->efb_intgrate_with_3rd_party_services_efb($track, $plain, $form, $when === 'paid' ? 'payment' : 'payment_pending', array('enriched_submitted_values' => array_values($rows), 'channels' => $channels, 'page_url' => $link));
 		}
 
 		if ($on('pay_act_sms') && isset($form0['smsnoti']) && (string) $form0['smsnoti'] === '1') {
@@ -11228,7 +11228,7 @@ public function check_nonce_permission_efb($request) {
 				$plain[] = $r;
 				if (in_array((string) ($r['id_'] ?? ''), $mob, true) && is_string($r['value'] ?? null)) $ph[1][] = $r['value'];
 			}
-			$this->efb_intgrate_with_3rd_party_services_efb($track, $plain, $form);
+			$this->efb_intgrate_with_3rd_party_services_efb($track, $plain, $form, 'form_submit', array('page_url' => $link));
 			if ((int) ($form[0]['smsnoti'] ?? 0) === 1) {
 				$set = $this->get_submission_settings_efb($src);
 				if (is_array($set) && ($set['sms_config'] ?? '') === 'wpsms' && is_string($set['phnNo'] ?? null) && strlen($set['phnNo']) > 5) $ph[0] = explode(',', $set['phnNo']);
@@ -11988,7 +11988,8 @@ public function check_nonce_permission_efb($request) {
 		$context = [
 			'track_code'       => $track_code,
 			'form_id'          => intval($this->id),
-			'page_url'         => isset($_SERVER['HTTP_REFERER']) ? sanitize_url(wp_unslash($_SERVER['HTTP_REFERER'])) : get_site_url(),
+			// QA r8 B1: a send without the visitor's request ("Not spam", a payment finished later) names the form's page.
+			'page_url'         => isset($integration_args['page_url']) && is_string($integration_args['page_url']) && $integration_args['page_url'] !== '' ? sanitize_url($integration_args['page_url']) : (isset($_SERVER['HTTP_REFERER']) ? sanitize_url(wp_unslash($_SERVER['HTTP_REFERER'])) : get_site_url()),
 			'event_type'       => $event_type,
 			'submitted_values' => $submitted_values,
 			'form_fields'      => $form_fields_array,
