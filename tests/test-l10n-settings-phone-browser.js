@@ -3,6 +3,7 @@
  * The real admin-efb.css + l10n-settings-efb.css + l10n-settings-efb.js, 80 phrases:
  *  - at 375 px (left to right and right to left) the list is in the page flow: no inner scroll box, at least 4 phrases
  *    in view; after scrolling far down the search row and Save are still on screen (sticky);
+ *  - at 375 px the floating Save never covers a row that is scrolled into view or focused, the last one too (QA r7 B5);
  *  - at 1280 px the box is up to 70 % of the window (not 380 px) and its search row stays at its top while it scrolls.
  *
  * Run: node tests/test-l10n-settings-phone-browser.js
@@ -54,6 +55,15 @@ const measure = () => {
     t(`375 px ${dir}: far down the list the search is still on screen`, b.search, b);
     t(`375 px ${dir}: far down the list Save is still on screen`, b.save, b);
     t(`375 px ${dir}: no sideways scroll`, !b.sideways, b);
+    // QA r7 B5 (G4-2): the floating Save never sits on the row a person scrolls to or tabs into (the last one too).
+    const under = await p.evaluate(async () => {
+      const rows = [...document.querySelectorAll('#textList-efb .efb-l10n-row')], s = document.getElementById('save-stng-efb'), out = [];
+      const hit = (r) => { const q = r.getBoundingClientRect(), b = s.getBoundingClientRect(); return q.bottom > b.top && q.top < b.bottom; };
+      for (const r of rows.slice(-3)) { window.scrollTo(0, 0); r.scrollIntoView({ block: 'end' }); await new Promise((z) => setTimeout(z, 50)); if (hit(r)) out.push('scroll ' + r.textContent.trim().slice(0, 20)); }
+      for (const r of rows.slice(-3)) { window.scrollTo(0, 0); const i = r.querySelector('input,textarea'); if (i) { i.focus(); await new Promise((z) => setTimeout(z, 50)); if (hit(r)) out.push('focus ' + r.textContent.trim().slice(0, 20)); } }
+      return out;
+    });
+    t(`375 px ${dir}: Save does not cover the last rows when they are scrolled to or focused`, under.length === 0, under);
     await p.close();
   }
   const d = await browser.newPage({ viewport: { width: 1280, height: 900 } });
