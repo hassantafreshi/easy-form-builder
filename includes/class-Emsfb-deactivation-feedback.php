@@ -269,7 +269,7 @@ class Deactivation_Feedback {
 					// is gone once the plugin is inactive (when WordPress asks "delete … and its data?").
 					if ( class_exists( '\\Emsfb\\Privacy' ) && method_exists( '\\Emsfb\\Privacy', 'uninstall_note_html' ) ) :
 						?>
-						<p class="efb-deactivate-data" dir="auto"><?php echo \Emsfb\Privacy::uninstall_note_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is built ?></p>
+						<p class="efb-deactivate-data<?php echo \Emsfb\Privacy::deletes_data_on_uninstall() ? ' efb-deactivate-data-warn' : ''; ?>" dir="auto"><?php echo \Emsfb\Privacy::uninstall_note_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is built ?></p>
 					<?php endif; ?>
 
 					<ul class="efb-deactivate-reasons">
