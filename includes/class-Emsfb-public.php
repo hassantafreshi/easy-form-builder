@@ -3667,9 +3667,13 @@ public function check_nonce_permission_efb($request) {
 
 							$subject = esc_html__("Password recovery", 'easy-form-builder') . " [" . get_bloginfo('name') . "]";
 
-							// Use the plugin's centralized email sender with the full recovery URL
 							$pro = $this->efbFunction->is_efb_pro(1);
-							$sent = $this->efbFunction->send_email_state_new(
+							$this->efbFunction->efb_code_validate_update($session_id, 'recovery', 'recovery');
+							/* QA r11: the visitor's answer first, then the e-mail (the SMTP host kept the visitor waiting,
+							 * and an address with an account answered slower than one without). */
+							$this->efb_send_json_and_continue(array( 'success' => true, 'm' => $lanTextReg['imvpwsy']), 200);
+							// Use the plugin's centralized email sender with the full recovery URL
+							$this->efbFunction->send_email_state_new(
 								$email,
 								$subject,
 								$username,
@@ -3678,8 +3682,7 @@ public function check_nonce_permission_efb($request) {
 								$recovery_url,
 								$plugin_settings
 							);
-
-							$this->efbFunction->efb_code_validate_update($session_id, 'recovery', 'recovery');
+							exit;
 						}
 
 						$response = array( 'success' => true, 'm' => $lanTextReg['imvpwsy']);
