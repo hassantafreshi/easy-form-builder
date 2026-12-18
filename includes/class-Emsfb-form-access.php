@@ -513,11 +513,7 @@ class Form_Access {
 		Rate_Limit::hit($scope, $key, $window, 1000000);
 	}
 
-	/**
-	 * QA r6 G5-2: failures count per browser first, so behind one office address (NAT) one person's mistakes lock that
-	 * browser, not the form: the address + the signed id of efb_acc_b (none, or a forged one: one bucket of the address).
-	 * The address as a whole has a limit WIDE times higher, against a bot that clears its cookies.
-	 */
+	/** r6 G5-2: failures count per browser (address + signed efb_acc_b; none or forged: one bucket), the address at WIDE ×. */
 	const WIDE = 10;
 
 	private static function bsig($r) {
@@ -663,8 +659,11 @@ class Form_Access {
 		if (!$pend['provider']) return new \WP_REST_Response(array('ok' => false, 'code' => 'efb_access_unavailable', 'message' => self::texts(array('accUnavailable'))['accUnavailable']), 200);
 		$input = isset($j['input']) && is_array($j['input']) ? array_map(function ($v) { return is_scalar($v) ? substr((string) $v, 0, 300) : ''; }, array_slice($j['input'], 0, 8, true)) : array();
 		$step = isset($j['step']) && is_string($j['step']) ? substr(preg_replace('/[^a-z0-9_]/', '', $j['step']), 0, 24) : '';
+		$nb = self::browser() === '';
 		$res = $pend['provider']->unlock($rows[0], $fid, $input, $step, $pend['pending']);
 		self::browser_set();
+		// r7 D1: the page retries
+		if ($nb && ($res['code'] ?? '') === 'efb_access_locked') $res['retry'] = 1;
 		$sess = self::session($fid);
 		if (!empty($res['ok'])) {
 			$t0 = self::started($fid);
@@ -680,7 +679,7 @@ class Form_Access {
 			self::session_put($fid, $sess);
 		}
 		$out = array('ok' => false, 'code' => (string) ($res['code'] ?? 'efb_access_denied'), 'message' => (string) ($res['message'] ?? ''));
-		foreach (array('retry_after', 'step', 'final', 'info') as $k) if (isset($res[$k])) $out[$k] = $res[$k];
+		foreach (array('retry_after', 'step', 'final', 'info', 'retry') as $k) if (isset($res[$k])) $out[$k] = $res[$k];
 		return new \WP_REST_Response($out, 200);
 	}
 

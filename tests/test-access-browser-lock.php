@@ -5,8 +5,9 @@
  * (NAT) one person's mistakes locked the form for everyone for 15 minutes.
  *
  * Now the failures are counted per browser first: the address + a signed random id in the HttpOnly, SameSite=Lax
- * cookie efb_acc_b, set only by the unlock answer (never on a cached page). A request without the cookie (or with a
- * forged one) counts in one modest bucket of the address. The address as a whole has a limit 10 times higher, against
+ * cookie efb_acc_b, set only by the unlock answer (never on a cached page). QA r7 D1: the id is given before the try
+ * is judged, so a newcomer's first try counts in its own bucket. Without the cookie (or with a forged one) the
+ * provider alone counts in one modest bucket of the address. The address as a whole has a limit 10 times higher, against
  * a bot that clears its cookies. The visitor's message stays accTooMany with the minutes.
  * Clock: Rate_Limit::$now.
  *
@@ -124,6 +125,36 @@ A::$cookies = array('efb_acc_b' => str_repeat('cd', 16));
 t('… a forged cookie counts as no cookie (still locked)', $try('open-sesame')['code'], 'efb_access_locked');
 browser();
 t('… a browser with its own id still gets in', $try('open-sesame')['ok'], true);
+
+echo "--- QA r7 D1: a newcomer (no cookie yet) through forms/access/unlock ---\n";
+// The first try of a browser has no cookie, so it was judged in the address's shared "no cookie" bucket: once others
+// (or a cookie-less bot) filled it, a newcomer with the right password was told "Too many tries … minutes", and a
+// second try worked. Now that answer carries retry: the page asks again at once, with the id it was just given.
+eval('namespace Emsfb; class Request_Health { public static function same_origin() { return true; } }');
+eval('namespace Emsfb\\Payments; class Service { public static function form_rows($fid) { return (int) $fid === 5 ? array(array(\'acc_lock\' => \'password\', \'acc_pw_set\' => \'1\'), array(\'id_\' => \'1\', \'type\' => \'step\')) : null; } }');
+class WP_REST_Response { public $data; public $status; public function __construct($d = null, $s = 200) { $this->data = $d; $this->status = $s; } }
+class Req { public $j; public function __construct($j) { $this->j = $j; } public function get_json_params() { return $this->j; } }
+function nocache_headers() {}
+$rest = function ($pw) { $r = A::rest_unlock(new Req(array('form_id' => 5, 'step' => 'password', 'input' => array('password' => $pw)))); return $r->data; };
+/** What form-access-efb.js does: one try, and once more when the answer says retry (the cookie jar is kept). */
+$page = function ($pw) use ($rest) { $d = $rest($pw); return !empty($d['retry']) ? $rest($pw) : $d; };
+$js = (string) file_get_contents(__DIR__ . '/../public/assets/js/form-access-efb.js');
+t('form-access-efb.js asks once more when the answer says retry', (bool) preg_match("/res\.data\.retry\) res = await post\('unlock', b\)/", $js), true);
+A::$cookies = array();
+t('the no-cookie bucket of the address is full (10 failures above)', $try('open-sesame')['code'], 'efb_access_locked');
+A::$cookies = array();
+$n1 = $page('open-sesame');
+t('a newcomer\'s first try with the right password opens the form (not "Too many tries" for others\' failures)', array($n1['ok'], $n1['code'] ?? ''), array(true, ''));
+A::$cookies = array();
+$n2 = $page('typo');
+t('a newcomer\'s first typo is an ordinary "wrong password" (efb_access_denied), not a lock', $n2['code'] ?? '', 'efb_access_denied');
+A::$cookies = array();
+$bot = $rest('open-sesame');
+t('a client that keeps no cookie (a bot) stays locked by the no-cookie bucket, with the true message', array($bot['code'] ?? '', (bool) preg_match('/^Too many tries\. Please try again in \d+ minutes\.$/', $bot['message'] ?? '')), array('efb_access_locked', true));
+$a = browser();
+for ($i = 0; $i < 10; $i++) $try('mine' . $i);
+$own = $page('open-sesame');
+t('a browser locked by its own failures: no retry, the lock message', array($own['code'] ?? '', isset($own['retry'])), array('efb_access_locked', false));
 
 echo "--- the address as a whole ---\n";
 Rate_Limit::$now += 900;

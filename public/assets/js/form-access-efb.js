@@ -85,12 +85,13 @@
     async function send(step, input) {
       busy(true);
       let res;
-      try { res = await post('unlock', { form_id: fid, step: step, input: input }); } catch (e) { res = null; }
+      const b = { form_id: fid, step: step, input: input };
+      try { res = await post('unlock', b); if (res && res.data && res.data.retry) res = await post('unlock', b); } catch (e) { res = null; }
       const d = res && res.data;
       if (d && d.ok) { again(); return; }
       busy(false);
       if (d && (d.final || d.code === 'efb_access_next')) { again(); return; }
-      // The provider went back to another step (a code that ended, "already answered"): the message survives the reload.
+      // Back to another step (a code that ended): the message survives the reload.
       if (d && d.step && d.step !== (form.dataset.step || '')) { try { sessionStorage.setItem('efb_acc_msg_' + fid, d.message || ''); } catch (e) {} again(); return; }
       showErr(d && d.message);
     }
