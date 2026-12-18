@@ -5,6 +5,11 @@
  * paused, the code kept), none. emsfb_pro_confirm: c = md5(code), p = md5 of its md5(domain) part, r = first "no",
  * u = first unconfirmed check. r7 A2: one clock per site (p), not per code text; no answer ends after WAIT (outage).
  * Owners only; data never touched.
+ * Known residual (r9 B3, unreleased dev4 builds only): a 4.3.1 site whose code was only in the settings row, run on the
+ * round-7 build until its weekly check wrote 'refused', is not repaired: set() rewrites the record, so it is identical to
+ * a genuine refusal (a code activated elsewhere, then checked on fa_IR) and repairing it would skip that check. Such a
+ * site keeps its code and data; "Check now" restores Pro when the licence server knows the code, otherwise
+ * `wp option update emsfb_pro_confirmed legacy` does.
  *
  * @package Emsfb
  */
