@@ -5,6 +5,10 @@
  *     and shows the current code. Before, that save deleted the code and set the plan to Free, silently.
  *  2. Emptying the code the page was loaded with and pressing Save asks first (focus on Cancel). Esc / Cancel put the
  *     code back in the field, give it focus and save nothing; "Remove the code" removes it as before (plan Free).
+ *  3. QA round 9, B1: turning on automatic entry deletion (Privacy) and emptying the code in the same save asks each
+ *     question once, in order (deletion, then the code), and saves once. Before, the two questions cleared each
+ *     other's answer and "Remove the activation code?" came back forever. Cancel on either question saves nothing
+ *     and puts that field back as it is stored.
  * en 1280, fa_IR 375, ar 375, keyboard only. The plan, code and locale are put back afterwards.
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-settings-code-remove-browser.js
  */
@@ -26,7 +30,15 @@ const was = JSON.parse(php("$s = get_setting_Emsfb('decoded'); echo wp_json_enco
 const put = (pro, code) => php(`$s = get_setting_Emsfb('decoded'); $s->activeCode = ${JSON.stringify(code)}; $s->package_type = ${pro}; get_efbFunction()->set_setting_Emsfb(wp_json_encode($s, JSON_UNESCAPED_UNICODE), isset($s->emailSupporter) ? $s->emailSupporter : ''); update_option('emsfb_pro', ${pro}); `
   + (code ? `update_option('emsfb_pro_activeCode', ${JSON.stringify(code)}); update_option('emsfb_pro_ac_date', gmdate('Y-m-d H:i:s')); if (class_exists('\\\\Emsfb\\\\Licence_Check')) \\Emsfb\\Licence_Check::set('legacy', ${JSON.stringify(code)});` : "delete_option('emsfb_pro_activeCode'); delete_option('emsfb_pro_ac_date');")
   + " echo 1;");
-const state = () => JSON.parse(php("$s = get_setting_Emsfb('decoded'); echo wp_json_encode(array('pro' => (int) get_option('emsfb_pro', 2), 'opt' => (string) get_option('emsfb_pro_activeCode', ''), 'row' => is_object($s) && isset($s->activeCode) ? (string) $s->activeCode : '', 'email' => is_object($s) && isset($s->emailSupporter) ? $s->emailSupporter : ''));"));
+const state = () => JSON.parse(php("$s = get_setting_Emsfb('decoded'); echo wp_json_encode(array('pro' => (int) get_option('emsfb_pro', 2), 'opt' => (string) get_option('emsfb_pro_activeCode', ''), 'row' => is_object($s) && isset($s->activeCode) ? (string) $s->activeCode : '', 'email' => is_object($s) && isset($s->emailSupporter) ? $s->emailSupporter : '', 'prv' => is_object($s) && isset($s->prv_days) ? (string) $s->prv_days : '0'));"));
+const prvWas = JSON.parse(php("$s = get_setting_Emsfb('decoded'); echo wp_json_encode(is_object($s) && isset($s->prv_days) ? (string) $s->prv_days : null);"));
+const setPrv = (d) => php(`$s = get_setting_Emsfb('decoded'); ${d === null ? 'unset($s->prv_days);' : `$s->prv_days = ${JSON.stringify(d)};`} get_efbFunction()->set_setting_Emsfb(wp_json_encode($s, JSON_UNESCAPED_UNICODE), isset($s->emailSupporter) ? $s->emailSupporter : ''); echo 1;`);
+/* One entry 60 days old, so turning on deletion after 30 days has something to ask about (removed afterwards). The
+   retention run is held (its own lock) while the test saves 30 days, so no entry of the site is deleted by it. */
+const OLD = 'E2EB1PRV' + process.pid;
+const holdRetention = () => php("set_transient('emsfb_prv_retention_lock', time(), 900); echo 1;");
+holdRetention();
+php(`global $wpdb; $wpdb->insert($wpdb->prefix . 'emsfb_msg_', array('form_id' => 987654, 'track' => '${OLD}', 'ip' => '', 'content' => '[]', 'date' => gmdate('Y-m-d H:i:s', time() - 60 * DAY_IN_SECONDS), 'read_' => 0)); echo 1;`);
 
 (async () => {
   const browser = await W.launch();
@@ -89,11 +101,60 @@ const state = () => JSON.parse(php("$s = get_setting_Emsfb('decoded'); echo wp_j
       await p.waitForTimeout(1500);
       s = state();
       t(`${loc}: "Remove the code" removes it everywhere and the plan is Free`, s.opt === '' && s.row === '' && s.pro === 2, s);
+
+      /* 3. B1: deletion on and the code emptied in one save. */
+      const msgOf = async () => p.evaluate(() => { const m = document.getElementById('settingModalEfb'); return m && getComputedStyle(m).display !== 'none' && m.getBoundingClientRect().height > 0 ? m.innerText.replace(/\s+/g, ' ').slice(0, 200) : ''; });
+      const both = async () => {
+        put(1, CODE); setPrv('0'); holdRetention();
+        await open();
+        await p.focus('#activeCode_emsFormBuilder'); await p.keyboard.press('Control+A'); await p.keyboard.press('Delete');
+        await p.click('#nav-privacy-tab'); await p.waitForSelector('#prvDays_efb', { state: 'visible', timeout: 10000 });
+        await p.focus('#prvDays_efb'); await p.keyboard.press('Control+A'); await p.keyboard.type('30'); await p.keyboard.press('Tab');
+        await p.waitForTimeout(1500);
+        await save();
+        await p.waitForTimeout(1200);
+      };
+      await both();
+      const asked = [];
+      for (let i = 0; i < 4; i++) {
+        const m = await msgOf();
+        if (!m) break;
+        asked.push(m);
+        if (i === 0) await shot(p, `b1-prv-ask-${loc.split('_')[0]}-${w}.png`);
+        if (i === 1) await shot(p, `b1-code-ask-${loc.split('_')[0]}-${w}.png`);
+        await p.click('#modalConfirmBtnEfb');
+        await p.waitForTimeout(1500);
+      }
+      await p.waitForURL(/save=ok/, { timeout: 20000 }).catch(() => {});
+      await p.waitForTimeout(1200);
+      s = state();
+      t(`${loc}: deletion on + code emptied: two questions, each once (deletion first, then the code)`, asked.length === 2 && asked[1].indexOf(q) !== -1 && asked[0].indexOf(q) === -1, asked);
+      t(`${loc}: … one save: the code is removed and deletion after 30 days is on`, s.opt === '' && s.row === '' && s.pro === 2 && s.prv === '30', s);
+      await shot(p, `b1-saved-${loc.split('_')[0]}-${w}.png`);
+      // Cancel on the first question (deletion): nothing saved, the day field shows the stored value again.
+      await both();
+      await p.keyboard.press('Escape'); await p.waitForTimeout(800);
+      let pf = await p.evaluate(() => { const e = document.getElementById('prvDays_efb'); return { v: e.value, focus: document.activeElement === e }; });
+      s = state();
+      t(`${loc}: … Cancel on the deletion question: nothing saved, the day field is put back (0) with focus`, (await msgOf()) === '' && s.prv === '0' && s.opt === CODE && s.pro === 1 && /^[0۰٠]$/.test(pf.v) && pf.focus, { pf, s });
+      // Cancel on the second question (the code): nothing saved, the code is put back in its field.
+      await both();
+      await p.click('#modalConfirmBtnEfb'); await p.waitForTimeout(1500);
+      const m2 = await msgOf();
+      await p.keyboard.press('Escape'); await p.waitForTimeout(800);
+      f = await field();
+      s = state();
+      t(`${loc}: … Cancel on the code question: nothing saved, the code is back in its field with focus`, m2.indexOf(q) !== -1 && (await msgOf()) === '' && f.v === CODE && f.focus && s.prv === '0' && s.opt === CODE && s.pro === 1, { m2, f, s });
+      setPrv('0');
+
       t(`${loc}: no page errors`, errs.length === 0, errs);
       await ctx.close();
     }
   } finally {
     await browser.close();
+    php(`global $wpdb; $wpdb->delete($wpdb->prefix . 'emsfb_msg_', array('track' => '${OLD}')); echo 1;`);
+    setPrv(prvWas);
+    php("delete_transient('emsfb_prv_retention_lock'); echo 1;");
     put(was.pkg === null ? 3 : Number(was.pkg), was.row || '');
     php(`$s = get_setting_Emsfb('decoded'); $s->emailSupporter = ${JSON.stringify(was.email)}; get_efbFunction()->set_setting_Emsfb(wp_json_encode($s, JSON_UNESCAPED_UNICODE), ${JSON.stringify(was.email)}); echo 1;`);
     php(`update_option('WPLANG', ${JSON.stringify(was.lang || '')}); ${was.pro === null ? "delete_option('emsfb_pro');" : `update_option('emsfb_pro', ${JSON.stringify(was.pro)});`} ${was.code === null ? "delete_option('emsfb_pro_activeCode');" : `update_option('emsfb_pro_activeCode', ${JSON.stringify(was.code)});`} delete_option('emsfb_pro_confirmed'); delete_option('emsfb_pro_confirm'); echo 1;`);

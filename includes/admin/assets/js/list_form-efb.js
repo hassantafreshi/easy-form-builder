@@ -2174,6 +2174,18 @@ function efb_num_setting_check_efb(el) {
   el.setAttribute('aria-describedby', desc.concat([mid]).join(' '));
   return false;
 }
+/* r9 B1: open the settings tab that holds a field and give the field focus (a Cancel puts the owner back on it). */
+function efb_setting_show_field_efb(el) {
+  const pane = el && el.closest('.tab-pane');
+  const tab = pane ? document.querySelector(`#nav-tab [data-bs-target="#${pane.id}"]`) : null;
+  if (tab && !tab.classList.contains('active')) tab.click();
+  let tries = 0;
+  const go = () => {
+    if (pane && !(pane.classList.contains('active') && pane.classList.contains('show')) && tries++ < 30) { setTimeout(go, 50); return; }
+    try { el.focus(); el.scrollIntoView({ block: 'center' }); } catch (e) { /* ignore */ }
+  };
+  go();
+}
 /* The first refused number of the screen (its tab opened, focused), or null when every number is fine. */
 function efb_num_settings_first_invalid_efb(root) {
   const box = root || document.getElementById('content-efb') || document;
@@ -3545,9 +3557,11 @@ function fun_switch_saveSetting(i, id) {
  *
  * @param {number}   state_auto 0 = the page's Save (spinner, reload); 1 = a silent save for a dialog that stays open.
  * @param {Function} [done]     done(ok, message) once the server answered (silent saves only).
+ * @param {Object}   [asked]    the owner's answers of this save so far ({prv: true, ac: true}); each question is asked once.
  * @returns {boolean|undefined} false when a field failed validation and nothing was sent.
  */
-function fun_set_setting_emsFormBuilder(state_auto = 0, done) {
+function fun_set_setting_emsFormBuilder(state_auto = 0, done, asked) {
+  asked = asked && typeof asked === 'object' ? asked : {};
   /* QA1-010: a number out of its range is refused with its reason before anything is sent (stored values stay). */
   const badNum = typeof efb_num_settings_first_invalid_efb === 'function' ? efb_num_settings_first_invalid_efb() : null;
   if (badNum) {
@@ -3555,12 +3569,21 @@ function fun_set_setting_emsFormBuilder(state_auto = 0, done) {
     if (state_auto == 1) { if (typeof done === 'function') done(false, why); return; }
     return;
   }
-  /* F13: turning on automatic deletion asks first, with the number of entries it removes. */
-  if (state_auto == 0 && !window.efb_prv_save_confirmed_efb && typeof efb_privacy_save_needs_check_efb === 'function' && efb_privacy_save_needs_check_efb()) {
+  /* F13: turning on automatic deletion asks first, with the number of entries it removes.
+     r9 B1: the answers travel with the call (asked), so a second question never clears the first one's answer;
+     Cancel on any question saves nothing and puts that field back as it is stored. */
+  if (state_auto == 0 && !asked.prv && typeof efb_privacy_save_needs_check_efb === 'function' && efb_privacy_save_needs_check_efb()) {
     efb_privacy_confirm_save_efb().then((ok) => {
-      if (!ok) return;
-      window.efb_prv_save_confirmed_efb = true;
-      try { fun_set_setting_emsFormBuilder(0, done); } finally { window.efb_prv_save_confirmed_efb = false; }
+      if (!ok) {
+        const el = document.getElementById('prvDays_efb');
+        if (el) {
+          el.value = efb_prv_digits_efb((typeof valueJson_ws_setting === 'object' && valueJson_ws_setting && valueJson_ws_setting.prv_days) || '0');
+          const out = document.getElementById('prvPreview_efb'); if (out) out.textContent = '';
+          setTimeout(() => efb_setting_show_field_efb(el), 30); // after the dialog gives focus back
+        }
+        return;
+      }
+      fun_set_setting_emsFormBuilder(0, done, Object.assign({}, asked, { prv: true }));
     });
     return;
   }
@@ -3568,15 +3591,14 @@ function fun_set_setting_emsFormBuilder(state_auto = 0, done) {
      the server keeps the stored code for an empty field without that answer (a page opened before the code was added). */
   const acEl = document.getElementById('activeCode_emsFormBuilder');
   const acWas = typeof valueJson_ws_setting === 'object' && valueJson_ws_setting && typeof valueJson_ws_setting.activeCode === 'string' ? valueJson_ws_setting.activeCode.trim() : '';
-  if (state_auto == 0 && acEl && acWas !== '' && acEl.value.trim() === '' && !window.efb_ac_remove_ok_efb) {
+  if (state_auto == 0 && acEl && acWas !== '' && acEl.value.trim() === '' && !asked.ac) {
     const tx = efb_var.text;
     const q = { variant: 'danger', title: tx.licRemoveQ || 'Remove the activation code?', message: tx.licRemoveM || '', confirmLabel: tx.licRemoveY || 'Remove the code' };
     const ask = typeof window.efb_confirm_efb === 'function' ? window.efb_confirm_efb(q) : Promise.resolve(window.confirm(efb_txt_plain_efb(q.title + ' ' + q.message)));
     setTimeout(() => { const c = document.querySelector('#modal-footer-efb .efb-btn-cancel'); if (c) c.focus(); }, 60);
     ask.then((ok) => {
-      if (!ok) { acEl.value = acWas; setTimeout(() => acEl.focus(), 30); return; } // after the dialog gives focus back
-      window.efb_ac_remove_ok_efb = acWas;
-      try { fun_set_setting_emsFormBuilder(0, done); } finally { window.efb_ac_remove_ok_efb = ''; }
+      if (!ok) { acEl.value = acWas; setTimeout(() => efb_setting_show_field_efb(acEl), 30); return; } // after the dialog gives focus back
+      fun_set_setting_emsFormBuilder(0, done, Object.assign({}, asked, { ac: true }));
     });
     return;
   }
@@ -3879,7 +3901,7 @@ function fun_set_setting_emsFormBuilder(state_auto = 0, done) {
     delete setting.activeCodeWas; // r8 A2: sent only with the owner's answer of this save
     const patch = {
           activeCode: activeCode,
-          ...(window.efb_ac_remove_ok_efb ? { activeCodeWas: window.efb_ac_remove_ok_efb } : {}),
+          ...(asked.ac ? { activeCodeWas: acWas } : {}),
           // F21: "Email me before my Pro subscription ends" (shown on Pro only; elsewhere the stored value stays).
           ...(document.getElementById('renewMail_emsFormBuilder') ? { renewMail: f('renewMail_emsFormBuilder') ? '1' : '0' } : {}),
           siteKey: sitekey,
