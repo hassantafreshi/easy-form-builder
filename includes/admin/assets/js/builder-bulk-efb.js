@@ -667,7 +667,7 @@
     return typeof W.efbHistBatchEfb === 'function' ? W.efbHistBatchEfb(label, run) : run();
   }
 
-  /* QA r7 B4: the form of a counted phrase for the real count n (admin-efb.js efb_n_efb(); efb_var.plural). */
+  /* r7 B4: plural form for count n (efb_n_efb, admin-efb.js) */
   function N(k, n, one, d, k1) { return W.efb_n_efb ? dec(W.efb_n_efb(k, n, one, d, k1)) : (Number(n) === 1 ? (k1 ? T(k1, one) : one) : T(k, d)); }
   function label(k, d, n, one) { return String(N(k, n, one, d)).replace('%s', num(n)); }
   function refsText(refs) {

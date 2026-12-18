@@ -1518,11 +1518,7 @@ class efbFunction {
 		update_option( 'emsfb_addon_recovery_cron_cleanup', EMSFB_PLUGIN_VERSION, false );
 	}
 
-	/**
-	 * QA r7 B4: the admin's counted phrases. The scripts get each one's forms by plural category of the page language
-	 * (plural_efb(): one, two, few, many, other, zero, each from a count of that category, so Arabic's dual is never
-	 * used for 3 or more) and pick with Intl.PluralRules (admin-efb.js efb_n_efb()); the server uses n_efb().
-	 */
+	/** r7 B4: counted admin phrases; plural_efb() gives each plural category's form, efb_n_efb() / n_efb() pick one. */
 	public static function plural_defs_efb() {
 		static $d = null;
 		if ($d === null) $d = array(
@@ -1645,7 +1641,7 @@ class efbFunction {
 		return $out;
 	}
 
-	/** The counted phrase $k for the real count $n; $own (the site's text of $k) stays when it is an owner's own wording or an older translation. */
+	/** Phrase $k for count $n; $own (the site's text) stays if it is an owner's wording or an older translation. */
 	public static function n_efb($k, $n, $own = '') {
 		$p = self::plural_defs_efb()[$k];
 		return is_string($own) && $own !== '' && $own !== esc_html(translate_nooped_plural($p, 100, 'easy-form-builder')) ? $own : esc_html(translate_nooped_plural($p, (int) $n, 'easy-form-builder'));

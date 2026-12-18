@@ -2117,7 +2117,7 @@ const EFB_SETTING_TAB_ALIASES_EFB = {
 function efb_prv_t_efb(key, fallback) {
   return (typeof efb_var !== 'undefined' && efb_var.text && efb_var.text[key]) ? efb_var.text[key] : fallback;
 }
-/* QA r7 B4: a counted phrase in the form for the real count n (efb_n_efb() in admin-efb.js). */
+/* r7 B4: plural form for count n */
 function efb_prv_n_efb(key, n, one, other, k1) {
   return typeof efb_n_efb === 'function' ? efb_n_efb(key, n, one, other, k1) : (Number(n) === 1 && k1 ? efb_prv_t_efb(k1, one) : efb_prv_t_efb(key, other));
 }

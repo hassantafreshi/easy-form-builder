@@ -20,7 +20,7 @@
   /* Phrases arrive escaped once by esc_html__(): decoded here, escaped again where they are written (esc). */
   const dec = (s) => String(s).replace(/&#0?39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const T = (k, fb) => { const t = (W.efb_var && W.efb_var.text) || {}; return t[k] !== undefined && t[k] !== null && t[k] !== '' ? dec(t[k]) : fb; };
-  /* QA r7 B4: the form of a counted phrase for the real count n (admin-efb.js efb_n_efb(); efb_var.plural). */
+  /* r7 B4: plural form for count n (efb_n_efb, admin-efb.js) */
   const N = (k, n, one, d, k1) => (W.efb_n_efb ? dec(W.efb_n_efb(k, n, one, d, k1)) : (Number(n) === 1 ? (k1 ? T(k1, one) : one) : T(k, d)));
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const cfg = () => (W.efb_var && W.efb_var.entries) || {};

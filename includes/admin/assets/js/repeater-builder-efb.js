@@ -24,7 +24,7 @@
     return fb;
   };
   const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-  /* QA r7 B4: the form of a counted phrase for the real count n (admin-efb.js efb_n_efb()). */
+  /* r7 B4: plural form for count n (efb_n_efb, admin-efb.js) */
   const N = (k, n, one, d) => (root.efb_n_efb ? decT(root.efb_n_efb(k, n, one, d)) : (Number(n) === 1 ? one : T(k, d)));
   const C = () => root.EFBRepeaterCore || (typeof EFBRepeaterCore !== 'undefined' ? EFBRepeaterCore : null);
   const list = () => (typeof valj_efb !== 'undefined' ? valj_efb : []);

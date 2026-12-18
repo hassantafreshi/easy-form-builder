@@ -356,7 +356,7 @@ body.efb-deactivate-open {
 	font-size: 13px;
 	line-height: 1.5;
 }
-/* QA r7 B5 (G4-9): "also deletes" is a warning (WordPress' notice-warning colours and a warning sign), not information. */
+/* r7 G4-9: "also deletes" is a warning. */
 .efb-deactivate-data-warn {
 	border-inline-start-color: #dba617;
 	background: #fcf9e8;

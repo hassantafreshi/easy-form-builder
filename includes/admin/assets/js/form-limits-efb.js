@@ -464,7 +464,7 @@
     }
     if (typeof efbApiNoteUserEditEfb === 'function') { try { efbApiNoteUserEditEfb(); } catch (e) {} }
   }
-  /* QA r7 B4: the form of a counted phrase for the real count n (admin-efb.js efb_n_efb(); efb_var.plural). */
+  /* r7 B4: plural form for count n (efb_n_efb, admin-efb.js) */
   const N = (k, n, one, d, k1) => (root.efb_n_efb ? decT(root.efb_n_efb(k, n, one, d, k1)) : (Number(n) === 1 ? (k1 ? T(k1, one) : one) : T(k, d)));
   let cssTimer = null;
   function efb_limits_css_input_efb(el) {

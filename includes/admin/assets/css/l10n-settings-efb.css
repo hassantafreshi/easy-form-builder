@@ -33,7 +33,7 @@
 	#textList-efb.efb { max-height: none; overflow: visible; }
 	.efb-l10n-tools { inset-block-start: 46px; }
 	#nav-text.active ~ #save-stng-efb { position: sticky; inset-block-end: .75rem; z-index: 3; box-shadow: 0 2px 8px #0005; }
-	/* QA r7 B5 (G4-2): a row scrolled to, focused or found sits above the floating Save, never under it. */
+	/* r7 G4-2: rows stop above the floating Save. */
 	html:has(#nav-text.active) { scroll-padding-block-end: 4.5rem; }
 }
 @media (max-width: 600px) { .efb-l10n-tools { inset-block-start: 0; } }

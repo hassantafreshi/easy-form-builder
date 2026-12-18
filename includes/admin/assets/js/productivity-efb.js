@@ -230,7 +230,7 @@
      APIs (textContent, setAttribute) or esc(), so each phrase is decoded once here and never shows an entity. */
   function dec(s) { return String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); }
   function T(k, d) { var v = W.efb_var && W.efb_var.text && W.efb_var.text[k]; return v ? dec(v) : d; }
-  /* QA r7 B4: the form of a counted phrase for the real count n (efb_n_efb() in admin-efb.js). */
+  /* r7 B4: plural form for count n (efb_n_efb, admin-efb.js) */
   function N(k, n, one, d, k1) { return W.efb_n_efb ? dec(W.efb_n_efb(k, n, one, d, k1)) : (Number(n) === 1 ? (k1 ? T(k1, one) : one) : T(k, d)); }
   function rtl() { return !!(W.efb_var && Number(W.efb_var.rtl) === 1) || document.documentElement.dir === 'rtl'; }
   function locale() { var l = (W.efb_var && (W.efb_var.wp_lan || W.efb_var.language)) || document.documentElement.lang || 'en'; return String(l).replace('_', '-'); }

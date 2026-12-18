@@ -10974,9 +10974,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
   });
 }
 
-/* QA r7 B4: the counted phrase k for the real count n (its %s still in it). efb_var.plural[k] holds the forms by plural
-   category of the page language, each from _n() with a count of that category; an owner's own wording or an older
-   translation in efb_var.text[k] (and text[k1] for one) stays; without the map, the English one / other. */
+/* r7 B4: phrase k in the plural form for count n (efb_var.plural[k] by category); an owner's or older text[k] (text[k1] for one) stays. */
 function efb_n_efb(k, n, one, other, k1) {
   const ev = typeof efb_var !== 'undefined' && efb_var ? efb_var : {}, tx = ev.text || {}, f = ev.plural && ev.plural[k], s = tx[k];
   let c = Number(n) === 1 ? 'one' : 'other';

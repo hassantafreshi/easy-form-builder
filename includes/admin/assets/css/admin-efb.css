@@ -2616,7 +2616,7 @@ div#Listefb-150 {
         color: #fff;
         border-color: #6637bb;
 }
-/* QA r7 B5 (G4-3): a pressed / active button keeps the brand blue under the pointer (a darker shade), not purple. */
+/* r7 G4-3: pressed + hover stays brand blue. */
 #viewToggleEfb .btn-group .btn.active:hover, #viewToggleEfb .btn-group .btn[aria-pressed="true"]:hover { background-color: #1c2c6b; border-color: #1c2c6b; color: #fff; }
 .efb-mobile-view-efb {
 	max-width: 388px !important;
