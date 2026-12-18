@@ -37,8 +37,16 @@ try {
 	t('…only that log is removed; the shared log stays', !file_exists($own) && file_exists($shared));
 	list($st, $loc) = $get("$base?clear=1");
 	t('"Clear log" on the shared log goes back to the shared view (no ?log=)', $loc === '/webhook-catcher.php' && !file_exists($shared), array($st, $loc));
-	list($st, $loc) = $get("$base?log=" . rawurlencode('../../etc') . '&clear=1');
-	t('an invalid log name is never put in the address (shared view)', $loc === '/webhook-catcher.php', $loc);
+	/* r10 B4: clearing with an invalid name fell back to the shared log and deleted it. Now it is refused: nothing is
+	 * removed, nothing is redirected, and the page says why. */
+	file_put_contents($shared, "{}\n");
+	file_put_contents($own, "{}\n");
+	foreach (array('../x', '../../etc', 'run b4', str_repeat('a', 65)) as $bad) {
+		list($st, $loc) = $get("$base?log=" . rawurlencode($bad) . '&clear=1');
+		t("clearing with an invalid log name (" . substr($bad, 0, 12) . ") is refused (400, no redirect): the shared log and the run's log stay", strpos($st, '400') !== false && $loc === '' && file_exists($shared) && file_exists($own), array($st, $loc, file_exists($shared), file_exists($own)));
+	}
+	$body = (string) @file_get_contents("$base?log=" . rawurlencode('../x') . '&clear=1', false, stream_context_create(array('http' => array('ignore_errors' => true))));
+	t('…the answer says why, without echoing the name', stripos($body, 'not cleared') !== false && strpos($body, '../x') === false, substr($body, 0, 200));
 } finally {
 	proc_terminate($proc);
 	proc_close($proc);

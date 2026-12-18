@@ -12,7 +12,7 @@
  *   - POST (EFB JSON webhook)            -> appended to wp-content/efb-webhook-catcher.log
  *   - GET with track_code/event_type     -> logged as a GET webhook delivery
  *   - plain GET in a browser             -> HTML viewer of received deliveries
- *   - GET ?clear=1                       -> wipes the log
+ *   - GET ?clear=1                       -> wipes the log (?log=<name>: that run's log; an invalid name is refused)
  *
  * Dev fixture: access is restricted to localhost.
  */
@@ -76,6 +76,13 @@ if ($method === 'POST' || $is_get_webhook) {
 
 /* ── ?clear=1: wipe the log ──────────────────────────────────────────────── */
 if (isset($_GET['clear'])) {
+    // r10 B4: a ?log= name that is not valid never falls back to the shared log: nothing is removed, and the page says why.
+    if (isset($_GET['log']) && (string) $_GET['log'] !== '' && $log_name === '') {
+        http_response_code(400);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Log not cleared: a log name may only use letters, digits, - and _ (1 to 64 characters). No log was removed.\n";
+        exit;
+    }
     @unlink($log_file);
     // r9 B4: back to the same log's view (a run's own log keeps its ?log=<name>; the name was checked above).
     header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?') . ($log_name !== '' ? '?log=' . rawurlencode($log_name) : ''));
