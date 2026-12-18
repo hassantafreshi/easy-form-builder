@@ -5777,13 +5777,23 @@ function noti_message_efb_v4(message, alert ,id,form_id=0){
   </div>`);
 }
 
+/* QA r8 B6: what a visitor reads when a part of the form cannot work here: the calm partNaVis, never "contact the
+   site administrator" (tfnapca); while partNaVis is not translated, the first sentence of the translated tfnapca. */
+function efb_na_text_efb() {
+  const t = (typeof ajax_object_efm === 'object' && ajax_object_efm && ajax_object_efm.text) || {}, en = 'This part of the form is not available right now.';
+  const old = String(t.tfnapca || ''), v = t.partNaVis || '';
+  if (v && (v !== en || old === '' || old.indexOf('This field is currently') === 0)) return v;
+  const m = old.match(/^(.+?[.!?\u061F\u06D4\u3002])\s+\S/u);
+  return m ? m[1] : (old || en);
+}
+
 function call_fun_jalali_datepicker_efb_v4(){
   if(typeof load_style_persian_data_picker_efb =="function"){
     load_style_persian_data_picker_efb();
   }else{
     setTimeout(() => {
       console.warn('[EFB] Jalali date picker add-on is not loaded');
-      alert_message_efb(ajax_object_efm.text.error, ajax_object_efm.text.tfnapca, 20 , 'info');
+      alert_message_efb('', efb_na_text_efb(), 20 , 'info');
     }, 1000);
   }
 }
@@ -5795,7 +5805,7 @@ function call_fun_hijri_datapicker_efb_v4(){
   }else{
     setTimeout(() => {
       console.warn('[EFB] Hijri date picker add-on is not loaded');
-      alert_message_efb(ajax_object_efm.text.error, ajax_object_efm.text.tfnapca, 20 , 'info')
+      alert_message_efb('', efb_na_text_efb(), 20 , 'info');
     }, 1000);
   }
 }
