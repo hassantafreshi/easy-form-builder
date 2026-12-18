@@ -298,7 +298,7 @@ class Admin_Coupons {
 		return '.efb-cpn-form{max-width:44rem;padding-block:1rem}.efb-cpn-form fieldset{border:1px solid #dcdcde;border-radius:6px;padding:.25rem 1rem .75rem;margin-block:1rem}.efb-cpn-form legend{font-weight:600;padding-inline:.25rem}'
 			. '.efb-cpn-mrow{display:flex;flex-wrap:wrap;gap:.25rem .5rem;align-items:center;margin-block:.35rem}.efb-cpn-mrow select,.efb-cpn-mrow input{min-height:40px}.efb-cpn-code{text-transform:uppercase}'
 			. '.efb-cpn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:0 1rem}.efb-cpn-form input[type=radio],.efb-cpn-form input[type=checkbox]{min-width:20px;min-height:20px}'
-			. '.efb-cpn-form .button,.efb-cpn-table .button{min-height:40px;display:inline-flex;align-items:center}.efb-cpn-del{display:inline}.efb-cpn-table .efb-cpn-del .button-link-delete,.efb-cpn-table .efb-cpn-del .button-link-delete:hover,.efb-cpn-table .efb-cpn-del .button-link-delete:focus{color:#b32d2e}.efb-cpn-table .button:not(.button-link-delete),.efb-cpn-table .button:not(.button-link-delete):hover,.efb-cpn-table .button:not(.button-link-delete):focus{color:#135e96}.efb-cpn-forms-list{max-height:18rem;overflow-y:auto;padding-inline-end:.5rem}.efb-pay-csv{margin-inline-start:.5rem}';
+			. '.efb-cpn-form .button,.efb-cpn-table .button{min-height:40px;display:inline-flex;align-items:center}.efb-cpn-del{display:inline}.efb-cpn-table .efb-cpn-del .button-link-delete,.efb-cpn-table .efb-cpn-del .button-link-delete:hover,.efb-cpn-table .efb-cpn-del .button-link-delete:focus{color:#b32d2e}.efb-cpn-table .button:not(.button-link-delete),.efb-cpn-table .button:not(.button-link-delete):hover,.efb-cpn-table .button:not(.button-link-delete):focus{color:#135e96}.efb-cpn-forms-list{max-height:18rem;overflow-y:auto;padding-inline-end:.5rem}.efb-pay-csv{margin-inline-start:.5rem}.efb-pay-dlg{max-width:32rem;width:calc(100% - 32px);box-sizing:border-box;border:1px solid #dcdcde;border-radius:8px;padding:.5rem 1.25rem 1rem}.efb-pay-dlg::backdrop{background:rgba(0,0,0,.45)}.efb-pay-dlg-btns{display:flex;flex-wrap:wrap;gap:.5rem}.efb-pay-dlg .button{min-height:40px}';
 	}
 }
 
@@ -331,7 +331,34 @@ class Export {
 		$b = ' <a class="button efb-pay-csv" href="' . esc_url( $ok ? self::url( $f ) : self::locked( $f ) ) . '"' . ( $ok ? '>' : ' style="display:inline-flex;align-items:center;gap:4px"><span class="dashicons dashicons-lock" aria-hidden="true"></span>' ) . esc_html__( 'Download CSV', 'easy-form-builder' ) . ( $ok ? '' : ' (' . esc_html__( 'Free Plus', 'easy-form-builder' ) . ')' ) . '</a>';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows a note
 		if ( ! $ok && isset( $_GET['efb_csv'] ) && $_GET['efb_csv'] === 'plan' ) $b .= '<div class="notice notice-info inline" role="status" id="efb-pay-csv-plan" data-code="pay_csv_plan" style="flex-basis:100%;margin:0"><p>' . esc_html__( 'Downloading payments is part of Free Plus.', 'easy-form-builder' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=Emsfb&efb_upgrade=setting:pay_csv' ) ) . '">' . esc_html__( 'Activate Free Plus', 'easy-form-builder' ) . '</a></p></div>';
-		return $b;
+		return $ok ? $b : str_replace( '<a class="button efb-pay-csv"', '<a class="button efb-pay-csv" data-efb-csv-plan aria-haspopup="dialog"', $b ) . self::plan_dialog( $f );
+	}
+
+	/**
+	 * R7 C8: the plan dialog in place (the button's address stays the no-JS fallback): the Free Plus offer with the
+	 * credit disclosure (the upgrade dialog's own phrases), "Activate Free Plus" through the plugin's plan request,
+	 * "Not now" / Esc back to the button. Once on, the button is the download.
+	 */
+	private static function plan_dialog( array $f ) {
+		$tx = function_exists( 'get_efbFunction' ) ? (array) get_efbFunction()->text_efb( array( 'upgFtrPayCsv', 'upgDialogTitle', 'upgInFreePlus', 'upgFreePlusBody', 'upgCreditDisclosure', 'upgActivateFreePlus', 'upgNotNow', 'upgReadyToast', 'upgFailed', 'upgAskAdmin' ) ) : array();
+		$g = function ( $k, $fb ) use ( $tx ) { return isset( $tx[ $k ] ) && is_string( $tx[ $k ] ) && $tx[ $k ] !== '' ? html_entity_decode( $tx[ $k ], ENT_QUOTES, 'UTF-8' ) : $fb; };
+		$name = "\u{2068}" . $g( 'upgFtrPayCsv', 'Download payments as CSV' ) . "\u{2069}"; // isolated: an English name keeps its order in RTL
+		$can = ! function_exists( 'efb_can_change_plan_efb' ) || efb_can_change_plan_efb();
+		$e = 'esc_html';
+		$o = '<span id="efb-pay-csv-status" role="status" style="flex-basis:100%"></span><dialog id="efb-pay-csv-dlg" class="efb-pay-dlg" aria-labelledby="efb-pay-csv-dlg-h" aria-describedby="efb-pay-csv-dlg-d" data-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '" data-url="' . esc_url( self::url( $f ) ) . '" data-label="' . esc_attr__( 'Download CSV', 'easy-form-builder' ) . '" data-ok="' . esc_attr( sprintf( $g( 'upgReadyToast', 'Free Plus is on. %s is ready.' ), $name ) ) . '" data-fail="' . esc_attr( $g( 'upgFailed', 'Free Plus could not be activated. %s' ) ) . '">'
+			. '<h2 id="efb-pay-csv-dlg-h" dir="auto">' . $e( sprintf( $g( 'upgDialogTitle', 'Unlock %s' ), $name ) ) . '</h2>'
+			. '<p id="efb-pay-csv-dlg-d" dir="auto"><strong>' . $e( sprintf( $g( 'upgInFreePlus', '%s is included in Free Plus — free' ), $name ) ) . '</strong> ' . $e( $can ? $g( 'upgFreePlusBody', 'Free Plus costs nothing. It also unlocks advanced fields, conditional logic, and Stripe and PayPal payments.' ) : $g( 'upgAskAdmin', 'Only a site administrator can change the plan. Ask them to activate Free Plus (free) or Pro.' ) ) . '</p>'
+			. ( $can ? '<p class="description" id="efb-pay-csv-dlg-c" dir="auto">' . $e( $g( 'upgCreditDisclosure', 'With Free Plus, pages that show a form also show a small “Powered by Easy Form Builder” credit with a link. You can change your plan at any time in Settings.' ) ) . '</p>' : '' )
+			. '<p id="efb-pay-csv-dlg-s" role="alert"></p><p class="efb-pay-dlg-btns">'
+			. ( $can ? '<button type="button" class="button button-primary" data-efb-csv-act="activate" aria-describedby="efb-pay-csv-dlg-c">' . $e( $g( 'upgActivateFreePlus', 'Activate Free Plus' ) ) . '</button> ' : '' )
+			. '<button type="button" class="button" data-efb-csv-act="notnow">' . $e( $g( 'upgNotNow', 'Not now' ) ) . '</button></p></dialog>';
+		$js = '(function(){var b=document.querySelector("a.efb-pay-csv[data-efb-csv-plan]"),d=document.getElementById("efb-pay-csv-dlg"),s=document.getElementById("efb-pay-csv-dlg-s");if(!b||!d||!d.showModal)return;'
+			. 'b.addEventListener("click",function(e){if(!b.hasAttribute("data-efb-csv-plan"))return;e.preventDefault();s.textContent="";d.showModal();});d.addEventListener("close",function(){b.focus();});'
+			. 'd.addEventListener("click",function(e){var a=e.target.closest("[data-efb-csv-act]");if(!a)return;if(a.getAttribute("data-efb-csv-act")!=="activate"){d.close();return;}a.disabled=true;var x=new FormData();x.append("action","efb_save_plan_selection");x.append("nonce",d.getAttribute("data-nonce"));'
+			. 'x.append("plan_data",JSON.stringify({selected_plan:"free_plus",plan_data:{plan_name:"Free Plus Plan",show_credit:true},timestamp:Date.now(),downgrade_confirmed:false,source:"upgrade_prompt",feature:"setting:pay_csv",credit_ack:true}));'
+			. 'fetch(window.ajaxurl||"admin-ajax.php",{method:"POST",credentials:"same-origin",body:x}).then(function(r){return r.json();}).then(function(j){if(!(j&&j.success&&j.data&&Number(j.data.package_type)===3))throw j;b.href=d.getAttribute("data-url");b.removeAttribute("data-efb-csv-plan");b.removeAttribute("aria-haspopup");b.textContent=d.getAttribute("data-label");document.getElementById("efb-pay-csv-status").textContent=d.getAttribute("data-ok");d.close();})'
+			. '.catch(function(j){a.disabled=false;s.textContent=d.getAttribute("data-fail").replace("%s",(j&&j.data&&(j.data.message||j.data.m))||"");});});})();';
+		return $o . ( function_exists( 'wp_get_inline_script_tag' ) ? wp_get_inline_script_tag( $js ) : '<script>' . $js . '</script>' );
 	}
 
 	/** The Payments list with these filters and the plan note. */
