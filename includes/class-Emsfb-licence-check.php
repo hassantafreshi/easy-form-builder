@@ -18,13 +18,15 @@ class Licence_Check {
 	const META = 'emsfb_pro_confirm';
 	const GRACE = 1209600;
 	const WAIT = 2592000;
+	const WARN = 604800; // r8 A4: the last 7 days are always shown (never snoozed; given again on a return to fa_IR)
 
 	public static function register() {
 		self::stamp();
 		add_action('init', array(__CLASS__, 'stamp'), 1); // r7 A1: SEC-05's key is ready from init (wp_salt)
 		if (!class_exists('\\Emsfb\\Notices') && is_readable(__DIR__ . '/class-Emsfb-notices.php')) require_once __DIR__ . '/class-Emsfb-notices.php';
 		if (class_exists('\\Emsfb\\Notices')) {
-			Notices::add('licence_check', array('render' => array(__CLASS__, 'render'), 'priority' => 72, 'screens' => 'admin'));
+			Notices::add('licence_check', array('render' => function () { self::render('soon'); }, 'priority' => 72, 'screens' => 'admin'));
+			Notices::add('licence_final', array('render' => function () { self::render('final'); }, 'priority' => 72, 'screens' => 'admin', 'snooze' => false));
 			Notices::add('licence_ok', array('render' => array(__CLASS__, 'confirmed'), 'priority' => 95, 'screens' => 'admin', 'snooze' => false));
 		}
 		add_action('admin_post_efb_licence_check', array(__CLASS__, 'check_now'));
@@ -77,7 +79,7 @@ class Licence_Check {
 			'r' => $keep && !empty($m['r']) ? (int) $m['r'] : ('refused' === $st ? time() : 0),
 			'u' => $keep && !empty($m['u']) ? (int) $m['u'] : ($open ? time() : 0),
 			'v' => 1,
-		);
+		) + ($keep && !empty($m['g']) ? array('g' => 1) : array());
 		update_option(self::OPT, $st);
 		update_option(self::META, $m);
 		return $m;
@@ -96,6 +98,24 @@ class Licence_Check {
 	private static function ends($st, $m) {
 		if ('refused' === $st && !empty($m['r'])) return (int) $m['r'] + self::GRACE;
 		return 'pending' === $st && !empty($m['u']) ? (int) $m['u'] + (int) apply_filters('efb_licence_wait', self::WAIT) : 0;
+	}
+
+	/**
+	 * r8 A4: the fa_IR clock runs out of sight while the site is in another language (no notice there). Seen away ('a'),
+	 * then back on fa_IR with less than WARN left: the end moves to WARN from now, once per site ('g').
+	 */
+	private static function back() {
+		$st = (string) get_option(self::OPT);
+		$m = self::meta();
+		if (!in_array($st, array('pending', 'refused'), true) || (empty($m['a']) && self::fa())) return;
+		if (!self::fa()) { if (empty($m['a'])) update_option(self::META, array('a' => time()) + $m); return; }
+		$e = self::ends($st, $m);
+		if ($e && empty($m['g']) && $e - time() < self::WARN) {
+			$m['refused' === $st ? 'r' : 'u'] += time() + self::WARN - $e;
+			$m['g'] = 1;
+		}
+		unset($m['a']);
+		update_option(self::META, $m);
 	}
 
 	private static function live($st, $m) {
@@ -123,6 +143,7 @@ class Licence_Check {
 	/** The server's answer (or its absence) for an fa_IR code → the answer update_pro_status_efb() acts on. */
 	public static function verdict($json, $code) {
 		if (!empty($json->local)) return $json;
+		self::back();
 		list($st, , , $site) = self::of($code);
 		$s = empty($json->transport_error) && isset($json->state) ? (string) $json->state : '';
 		if ('active' === $s || 'new' === $s) {
@@ -137,6 +158,7 @@ class Licence_Check {
 
 	/** fa_IR, unconfirmed and its time is over: Pro pauses on the next page view even when no cron runs. The cause or ''. */
 	public static function lapsed() {
+		self::back();
 		$st = (string) get_option(self::OPT);
 		if (!in_array($st, array('pending', 'refused'), true) || !self::fa() || self::live($st, self::meta())) return '';
 		return 'refused' === $st ? 'not_found' : 'outage';
@@ -182,14 +204,17 @@ class Licence_Check {
 		echo '<div class="notice notice-' . $cls . ' efb" role="status"><p dir="auto">' . esc_html($t) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed class
 	}
 
-	public static function render() {
+	/** $part: 'soon' (snoozable), 'final' (the last WARN days: never snoozed, r8 A4) or '' (all). */
+	public static function render($part = '') {
 		if (!current_user_can('manage_options') || !self::fa()) return;
+		self::back();
 		$st = (string) get_option(self::OPT);
 		$m = self::meta();
 		$live = self::live($st, $m);
 		// Counting down while Pro is on; r7 A3: the reason once Pro paused (0), never for a removed code.
 		if (!in_array($st, array('pending', 'refused'), true) || ($live ? 1 !== (int) get_option('emsfb_pro', 2) : 0 !== (int) get_option('emsfb_pro', 2))) return;
 		$e = self::ends($st, $m);
+		if ('' !== $part && ('final' === $part) !== ($live && $e && $e - time() <= self::WARN)) return;
 		$d = '<bdi>' . esc_html(self::day($e ? $e : time() + self::WAIT)) . '</bdi>';
 		$host = '<bdi>' . esc_html((string) wp_parse_url(EMSFB_LICENSE_SERVER_URL, PHP_URL_HOST)) . '</bdi>';
 		$chk = '<a class="button" href="' . esc_url(wp_nonce_url(admin_url('admin-post.php?action=efb_licence_check'), 'efb_licence_check')) . '">' . esc_html__('Check now', 'easy-form-builder') . '</a>';
@@ -211,7 +236,7 @@ class Licence_Check {
 		} elseif ('pending' === $st) {
 			/* translators: heading of an owner notice: Pro is on, the licence server has not confirmed the code yet. */
 			$h = __('Pro is on. Your licence will be confirmed soon', 'easy-form-builder');
-			$cls = $e && $e - time() <= 7 * DAY_IN_SECONDS ? 'warning' : 'info';
+			$cls = $e && $e - time() <= self::WARN ? 'warning' : 'info';
 			$b = sprintf(
 				/* translators: %1$s: a date; %2$s: the licence server's host name. Owner notice body while the licence server cannot be reached. */
 				esc_html__('Easy Form Builder could not reach the licence server to confirm your activation code yet. Pro stays on, and the plugin tries again by itself once a day. If the server still cannot be reached by %1$s, Pro features pause until it can. Your forms, entries and settings are kept, whatever happens. If this lasts, ask your host to allow connections to %2$s.', 'easy-form-builder'),
