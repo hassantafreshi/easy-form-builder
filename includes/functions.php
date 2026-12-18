@@ -11784,7 +11784,7 @@ public function addon_add_efb($value) {
 		$this->license_no_verdict_efb = false;
 		update_option('emsfb_pro_activeCode', $code);
 		$json = $this->make_post_request_efb($code);
-		if ($this->is_farsi_offline_license_efb() && class_exists('\Emsfb\Licence_Check')) $json = \Emsfb\Licence_Check::verdict($json, $code);
+		if (class_exists('\Emsfb\Licence_Check')) $json = $this->is_farsi_offline_license_efb() ? \Emsfb\Licence_Check::verdict($json, $code) : \Emsfb\Licence_Check::heard($json, $code);
 
 		// A response that never arrived, or one we could not parse, is not a
 		// verdict. Treating it as "invalid" used to revoke Pro and erase the

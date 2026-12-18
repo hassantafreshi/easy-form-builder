@@ -177,7 +177,8 @@ update_option('emsfb_pro', 1);
 t('day 15, the daily check, still refused: Pro paused', array($fn->cron_check_pro_efb(), $pro()), array(false, 0));
 $GLOBALS['answer'] = 'down';
 t('… then the server down: Pro stays paused (no outage grace for a refused code)', array($fn->cron_check_pro_efb(), $pro()), array(false, 0));
-t('… the grace notice is gone (the existing "paused" card takes over)', notice(), '');
+$n = notice();
+t('… the grace countdown is gone; r7 A3: a notice says why Pro paused', array(strpos($n, 'Pro stays on until'), strpos($n, 'Pro features are paused') !== false), array(false, true));
 $GLOBALS['answer'] = 'active';
 t('the server later says valid (licence fixed): Pro on again, confirmed', array($fn->cron_check_pro_efb(), $pro(), state()), array(true, 1, 'server'));
 

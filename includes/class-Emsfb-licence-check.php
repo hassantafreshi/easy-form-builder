@@ -146,23 +146,61 @@ class Licence_Check {
 		return $same && (in_array($st, array('legacy', 'server'), true) || (in_array($st, array('pending', 'refused'), true) && self::live($st, $m)));
 	}
 
-	/** Once, after "Check now" confirmed the code. */
+	/** Another locale: a confirmation from the licence server clears an fa_IR pending / refused state (r7 A3). */
+	public static function heard($json, $code) {
+		$s = isset($json->state) && empty($json->local) ? $json->state : '';
+		if (('active' === $s || 'new' === $s) && in_array(get_option(self::OPT), array('pending', 'refused'), true)) self::set('server', 'new' === $s && !empty($json->key) ? $json->key : $code);
+		return $json;
+	}
+
+	/** Once, after "Check now": what the licence server said (r7 A3: also when it did not confirm). */
 	public static function confirmed() {
-		if (!current_user_can('manage_options') || 'server' !== get_option(self::OPT) || !get_transient('emsfb_lc_ok')) return;
+		$k = get_transient('emsfb_lc_ok');
+		if (!current_user_can('manage_options') || !$k) return;
 		delete_transient('emsfb_lc_ok');
-		/* translators: owner notice after "Check now": the licence server confirmed the activation code. */
-		echo '<div class="notice notice-success efb" role="status"><p dir="auto">' . esc_html__('Your Pro licence is confirmed. Thank you!', 'easy-form-builder') . '</p></div>';
+		if ('down' === $k) {
+			$cls = 'info';
+			/* translators: owner notice after "Check now": the licence server did not answer. */
+			$t = __('The licence server could not be reached just now. Nothing changed; the plugin tries again by itself once a day.', 'easy-form-builder');
+		} elseif ('no' === $k) {
+			$cls = 'warning';
+			/* translators: owner notice after "Check now": the licence server answered that the code is not valid. */
+			$t = __('The licence server still does not recognise this activation code. Check it in Settings, or contact Easy Form Builder support if you bought Pro.', 'easy-form-builder');
+		} else {
+			$cls = 'success';
+			/* translators: owner notice after "Check now": the licence server confirmed the activation code. */
+			$t = __('Your Pro licence is confirmed. Thank you!', 'easy-form-builder');
+		}
+		echo '<div class="notice notice-' . $cls . ' efb" role="status"><p dir="auto">' . esc_html($t) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed class
 	}
 
 	public static function render() {
-		if (!current_user_can('manage_options')) return;
+		if (!current_user_can('manage_options') || !self::fa()) return;
 		$st = (string) get_option(self::OPT);
 		$m = self::meta();
-		if (!in_array($st, array('pending', 'refused'), true) || !self::live($st, $m) || 1 !== (int) get_option('emsfb_pro', 2)) return;
+		$live = self::live($st, $m);
+		// Counting down while Pro is on; r7 A3: the reason once Pro paused (0), never for a removed code.
+		if (!in_array($st, array('pending', 'refused'), true) || ($live ? 1 !== (int) get_option('emsfb_pro', 2) : 0 !== (int) get_option('emsfb_pro', 2))) return;
 		$e = self::ends($st, $m);
 		$d = '<bdi>' . esc_html(self::day($e ? $e : time() + self::WAIT)) . '</bdi>';
+		$host = '<bdi>' . esc_html((string) wp_parse_url(EMSFB_LICENSE_SERVER_URL, PHP_URL_HOST)) . '</bdi>';
 		$chk = '<a class="button" href="' . esc_url(wp_nonce_url(admin_url('admin-post.php?action=efb_licence_check'), 'efb_licence_check')) . '">' . esc_html__('Check now', 'easy-form-builder') . '</a>';
-		if ('pending' === $st) {
+		$btn = '<a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=Emsfb&state=setting&tab=general&field=activeCode_emsFormBuilder')) . '">' . esc_html__('Open Settings', 'easy-form-builder') . '</a> ' . $chk;
+		$cls = 'warning';
+		if (!$live) {
+			/* translators: heading of an owner notice: Pro features stopped because the activation code was not confirmed. */
+			$h = __('Pro features are paused: your activation code is not confirmed', 'easy-form-builder');
+			$b = 'refused' === $st ? sprintf(
+				/* translators: %s: a date. Owner notice body after Pro paused: the licence server said the code is not valid. */
+				esc_html__('The licence server did not recognise your activation code, so Pro features paused on %s. Your forms, entries and settings are kept, and your forms keep accepting answers. Check the activation code in Settings, or contact Easy Form Builder support if you bought Pro. Pro comes back as soon as the code is confirmed.', 'easy-form-builder'),
+				$d
+			) : sprintf(
+				/* translators: %1$s: a date; %2$s: the licence server's host name. Owner notice body after Pro paused: the licence server never answered. */
+				esc_html__('Easy Form Builder could not reach the licence server to confirm your activation code, so Pro features paused on %1$s. Your forms, entries and settings are kept, and your forms keep accepting answers. Ask your host to allow connections to %2$s, then press Check now. Pro comes back as soon as the code is confirmed.', 'easy-form-builder'),
+				$d,
+				$host
+			);
+		} elseif ('pending' === $st) {
 			/* translators: heading of an owner notice: Pro is on, the licence server has not confirmed the code yet. */
 			$h = __('Pro is on. Your licence will be confirmed soon', 'easy-form-builder');
 			$cls = $e && $e - time() <= 7 * DAY_IN_SECONDS ? 'warning' : 'info';
@@ -170,11 +208,10 @@ class Licence_Check {
 				/* translators: %1$s: a date; %2$s: the licence server's host name. Owner notice body while the licence server cannot be reached. */
 				esc_html__('Easy Form Builder could not reach the licence server to confirm your activation code yet. Pro stays on, and the plugin tries again by itself once a day. If the server still cannot be reached by %1$s, Pro features pause until it can. Your forms, entries and settings are kept, whatever happens. If this lasts, ask your host to allow connections to %2$s.', 'easy-form-builder'),
 				$d,
-				'<bdi>' . esc_html((string) wp_parse_url(EMSFB_LICENSE_SERVER_URL, PHP_URL_HOST)) . '</bdi>'
+				$host
 			);
 			$btn = $chk;
 		} else {
-			$cls = 'warning';
 			/* translators: heading of an owner notice: the licence server answered that the activation code is not valid. */
 			$h = __('The licence server did not recognise your activation code', 'easy-form-builder');
 			$b = sprintf(
@@ -182,7 +219,6 @@ class Licence_Check {
 				esc_html__('Pro stays on until %s, then Pro features pause until the code is confirmed. Your forms, entries and settings are kept, whatever happens. Check the activation code in Settings, or contact Easy Form Builder support if you bought Pro.', 'easy-form-builder'),
 				$d
 			);
-			$btn = '<a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=Emsfb&state=setting&tab=general&field=activeCode_emsFormBuilder')) . '">' . esc_html__('Open Settings', 'easy-form-builder') . '</a> ' . $chk;
 		}
 		echo '<div class="notice notice-' . $cls . ' efb" role="region" aria-label="' . esc_attr($h) . '"><p dir="auto"><strong>' . esc_html($h) . '</strong></p><p dir="auto">' . $b . '</p><p style="display:flex;flex-wrap:wrap;gap:8px">' . $btn . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts
 	}
@@ -196,12 +232,18 @@ class Licence_Check {
 	/** "Check now": asks the licence server (at most once in 10 seconds), then back to the screen. */
 	public static function check_now() {
 		if (!current_user_can('manage_options') || !check_admin_referer('efb_licence_check')) wp_die('', 403);
-		if (!get_transient('emsfb_lc_wait')) {
-			set_transient('emsfb_lc_wait', 1, 10);
-			$c = (string) get_option('emsfb_pro_activeCode', '');
-			if (strlen($c) > 5 && get_efbFunction()->update_pro_status_efb($c) && 'server' === get_option(self::OPT)) set_transient('emsfb_lc_ok', 1, MINUTE_IN_SECONDS);
-		}
+		self::check();
 		wp_safe_redirect(wp_get_referer() ? wp_get_referer() : admin_url('admin.php?page=Emsfb'));
 		exit;
+	}
+
+	/** One check; what it found is told once by confirmed(): 1 (confirmed), no (refused) or down (no answer). */
+	public static function check() {
+		if (get_transient('emsfb_lc_wait')) return;
+		set_transient('emsfb_lc_wait', 1, 10);
+		$c = (string) get_option('emsfb_pro_activeCode', '');
+		$ok = strlen($c) > 5 && get_efbFunction()->update_pro_status_efb($c);
+		$st = (string) get_option(self::OPT);
+		set_transient('emsfb_lc_ok', $ok && 'server' === $st ? 1 : ('refused' === $st ? 'no' : 'down'), MINUTE_IN_SECONDS);
 	}
 }
