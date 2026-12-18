@@ -437,11 +437,24 @@ class Spam {
 	/** 'akismet', 'akismet_discard' or '' (ham, unavailable, invalid key, network error). */
 	public static function akismet_check(array $p, array $ctx = array()) {
 		if (!self::akismet_available()) return '';
+		/* QA r11: asked before the visitor's answer, so a short timeout for this one request (Akismet's client waits
+		 * up to 15 s); no answer in time fails open, as any other Akismet failure. */
+		$cap = function ($args, $url) {
+			if (is_array($args) && is_string($url) && strpos($url, 'rest.akismet.com/') !== false && strpos($url, '/comment-check') !== false) {
+				$t = function_exists('apply_filters') ? (float) apply_filters('efb_akismet_timeout', 2) : 2.0;
+				$own = isset($args['timeout']) ? (float) $args['timeout'] : 15.0;
+				$args['timeout'] = $t > 0 ? min($own, $t) : $own;
+			}
+			return $args;
+		};
+		if (function_exists('add_filter')) add_filter('http_request_args', $cap, 99, 2);
 		try {
 			$res = \Akismet::http_post(\Akismet::build_query(self::akismet_data($p, $ctx)), 'comment-check');
 		} catch (\Throwable $e) {
-			return '';
+			$res = null;
 		}
+		if (function_exists('remove_filter')) remove_filter('http_request_args', $cap, 99);
+		if ($res === null) return '';
 		if (!is_array($res) || !isset($res[1])) return '';
 		if (trim((string) $res[1]) !== 'true') return '';
 		$h = isset($res[0]) ? $res[0] : array();
