@@ -67,7 +67,13 @@ const REMOTE = 'var addons_efb = ' + JSON.stringify([{ id: 1, name: 'AdnCLC', ti
         await ctx.close();
       }
     }
-    /* The wizard (Form settings › Who can open this form › Access list) shows the same note, in its own direction. */
+    /* The wizard (Form settings › Who can open this form › Access list) shows the same note, in its own direction.
+       Access List is Pro: on Free Plus (the e2e site's plan) choosing it opens "Unlock Access List" and its admin-ajax
+       is not loaded. So this part runs on Pro through ctl.php (a stand-in code only when the site has none) and puts
+       the site's own plan back after. */
+    const ctl = (...a) => { const o = php(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(require('path').join(__dirname, 'e2e-wp', 'ctl.php'))};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
+    const plan0 = String(ctl('state').emsfb_pro);
+    ctl('plan', 1);
     const fid = php(`global $wpdb; $r = array(array('type' => 'form', 'steps' => 1, 'formName' => 'C2 wizard', 'EfbVersion' => 2, 'email' => '', 'trackingCode' => '1', 'button_single_text' => 'Send', 'button_state' => 'single', 'thank_you' => 'msg'), array('id_' => '1', 'type' => 'step', 'dataId' => '1', 'id' => '1', 'name' => 'Step 1', 'step' => 1, 'amount' => 1), array('id_' => 'c2name', 'dataId' => 'c2name-id', 'type' => 'text', 'name' => 'Name', 'step' => 1, 'amount' => 2));
       $wpdb->insert($wpdb->prefix . 'emsfb_form', array('form_name' => 'C2 wizard', 'form_structer' => str_replace('"', '\\\\"', wp_json_encode($r)), 'form_email' => '', 'form_type' => 'form', 'form_created_by' => '1', 'form_access_by' => '', 'form_create_date' => current_time('mysql'))); echo (int) $wpdb->insert_id;`).trim().split('\n').pop();
     try {
@@ -96,6 +102,7 @@ const REMOTE = 'var addons_efb = ' + JSON.stringify([{ id: 1, name: 'AdnCLC', ti
       }
     } finally {
       php(`global $wpdb; $wpdb->delete($wpdb->prefix . 'emsfb_form', array('form_id' => ${Number(fid) || 0}, 'form_name' => 'C2 wizard'));`);
+      ctl('plan', plan0);
     }
   } finally {
     await browser.close();
