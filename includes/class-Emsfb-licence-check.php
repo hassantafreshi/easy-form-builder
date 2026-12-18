@@ -18,6 +18,7 @@ class Licence_Check {
 
 	public static function register() {
 		self::stamp();
+		add_action('init', array(__CLASS__, 'stamp'), 1); // r7 A1: SEC-05's key is ready from init (wp_salt)
 		if (!class_exists('\\Emsfb\\Notices') && is_readable(__DIR__ . '/class-Emsfb-notices.php')) require_once __DIR__ . '/class-Emsfb-notices.php';
 		if (class_exists('\\Emsfb\\Notices')) {
 			Notices::add('licence_check', array('render' => array(__CLASS__, 'render'), 'priority' => 72, 'screens' => 'admin'));
@@ -26,19 +27,37 @@ class Licence_Check {
 		add_action('admin_post_efb_licence_check', array(__CLASS__, 'check_now'));
 	}
 
-	/** Once, idempotent: a site with Pro on and a stored code is grandfathered. */
+	/** Once, idempotent: a site with Pro on and a stored code is grandfathered. r7 A1: only once the code can be read. */
 	public static function stamp() {
-		if (false !== get_option(self::OPT, false)) return;
+		$st = get_option(self::OPT, false);
+		$m = self::meta();
+		if (false !== $st && ('legacy' !== $st || !empty($m['v']))) return;
+		$c = self::code();
+		if (null === $c) return;
+		if (false === $st) return self::set(1 === (int) get_option('emsfb_pro', 2) && strlen($c) > 5 ? 'legacy' : 'none', $c);
+		// r7 A1: a round-6 legacy stamp hashed from the encrypted text (stamped at plugin load) gets the code's hash.
+		if (isset($m['c']) && class_exists('\\Emsfb\\Setting_Secrets') && in_array($m['c'], array_map('md5', Setting_Secrets::stored_codes()), true)) $m['c'] = md5($c);
+		$m['v'] = 1;
+		update_option(self::META, $m);
+	}
+
+	/** The stored code in plain text; null while it cannot be read (encrypted: the key is not ready, or other salts). */
+	private static function code() {
 		$c = (string) get_option('emsfb_pro_activeCode', '');
 		$st = '' === $c && function_exists('get_setting_Emsfb') ? get_setting_Emsfb('decoded') : null;
 		if (is_object($st) && isset($st->activeCode)) $c = (string) $st->activeCode;
-		$on = 1 === (int) get_option('emsfb_pro', 2) && strlen($c) > 5;
-		self::set($on ? 'legacy' : 'none', $c);
+		if (!class_exists('\\Emsfb\\Setting_Secrets')) return $c;
+		return Setting_Secrets::is_sealed($c) || ('' === $c && Setting_Secrets::stored_unreadable(array('emsfb_pro_activeCode', 'activeCode'))) ? null : $c;
+	}
+
+	private static function meta() {
+		$m = get_option(self::META, array());
+		return is_array($m) ? $m : array();
 	}
 
 	public static function set($st, $code, $r = 0) {
 		update_option(self::OPT, $st);
-		update_option(self::META, array('c' => md5((string) $code), 'r' => (int) $r));
+		update_option(self::META, array('c' => md5((string) $code), 'r' => (int) $r, 'v' => 1));
 	}
 
 	private static function fa() {

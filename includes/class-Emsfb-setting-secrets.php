@@ -320,6 +320,12 @@ class Setting_Secrets {
 		return $v;
 	}
 
+	/** r7 A1: the activation code as stored (option, newest row), only the encrypted copies. */
+	public static function stored_codes() {
+		$r = self::table_row();
+		return array_values(array_filter(array(self::stored_option('emsfb_pro_activeCode'), isset($r['activeCode']) ? $r['activeCode'] : ''), array(__CLASS__, 'is_sealed')));
+	}
+
 	/** U5: get_option() of an array option of NESTED: each connection's secret in plain text. */
 	public static function nested_out($value, $option = '') {
 		if (self::$raw || !is_array($value)) return $value;
