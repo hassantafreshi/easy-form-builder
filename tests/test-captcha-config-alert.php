@@ -174,7 +174,7 @@ t('settings save with a new secret key clears it', alert() === null);
 
 // 6. The visitor: a neutral sentence, the form's own "failed" text does not blame them either.
 $m = Spam::captcha_message('config', array(), array('errorCaptcha' => 'There seems to be a problem with the Captcha. Please try again.'));
-t('visitor: a neutral sentence for config', stripos($m, 'tick') === false && stripos($m, 'problem with the Captcha') === false && stripos($m, 'site owner') !== false, $m);
+t('visitor: a neutral sentence for config', stripos($m, 'tick') === false && stripos($m, 'problem with the Captcha') === false && stripos($m, 'not working on this site') !== false, $m); // R7 C3: the owner is named only when the alert exists (test-captcha-config-r7.php)
 $m2 = Spam::captcha_message('config', array('cp_msg_failed' => 'Please solve the puzzle again.'));
 t('visitor: the same with a form\'s own failed text', $m2 === $m, $m2);
 t('visitor: other codes unchanged', Spam::captcha_message('failed', array(), array('errorCaptcha' => 'X')) === 'X');

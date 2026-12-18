@@ -6794,7 +6794,9 @@ class efbFunction {
 			/* translators: R6 G2-4: owner notice: link to the CAPTCHA keys */
 			"cpFixKeys" => $state && isset($ac->text->cpFixKeys) ? $ac->text->cpFixKeys : esc_html__('Check the keys','easy-form-builder'),
 			/* translators: R6 G2-4: visitor: the CAPTCHA service refused the site's keys (the owner's set-up); nothing to solve again */
-			"cpUnavailable" => $state && isset($ac->text->cpUnavailable) ? $ac->text->cpUnavailable : esc_html__('The security check is not working on this site right now, so the form cannot be sent. The site owner has been told. Please try again later.','easy-form-builder'),
+			"cpUnavailable" => $state && isset($ac->text->cpUnavailable) ? $ac->text->cpUnavailable : esc_html__('The security check is not working on this site right now, so the form cannot be sent. Please try again later.','easy-form-builder'),
+			/* translators: R7 C3: visitor, after the CAPTCHA sentence above, only when the owner's dashboard notice exists */
+			"cpOwnerSees" => $state && isset($ac->text->cpOwnerSees) ? $ac->text->cpOwnerSees : esc_html__('The site owner can see this problem in their dashboard.','easy-form-builder'),
 			/* translators: F12b-L: settings: status of a CAPTCHA add-on the site's plan does not include */
 			"cpStatusPlan" => $state && isset($ac->text->cpStatusPlan) ? $ac->text->cpStatusPlan : esc_html__('Off for your plan','easy-form-builder'),
 			/* translators: PAY-OUT: settings › Payments: title of the list of forms moved to the payment add-ons' new fields */

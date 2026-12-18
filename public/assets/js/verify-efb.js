@@ -524,6 +524,10 @@
       }
       if (c.send) c.send.hidden = false;
       refreshSend(c);
+      // R7 C3: the sentence is read and keyboard users stay in the block: focus goes to it when the service refused
+      // the site's keys (sending again cannot help) or when focus fell out of the block (Send was disabled meanwhile).
+      const a = root.document && root.document.activeElement;
+      if (c.err && !c.err.hidden && (e.code === 'efb_captcha_config' || !a || a === root.document.body || a.disabled)) { c.err.setAttribute('tabindex', '-1'); try { c.err.focus(); } catch (x) { /* ignore */ } }
     }
   }
 

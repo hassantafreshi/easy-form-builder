@@ -16,7 +16,11 @@ if (!defined('ABSPATH')) {
 class Alert {
 
 	/** The services' codes for keys that cannot work (siteverify answers; Friendly Captcha's add-on answers 'config' itself). */
-	const CODES = array('invalid-input-secret', 'missing-input-secret', 'sitekey-secret-mismatch', 'invalid-keys', 'invalid-sitekey', 'missing-input-sitekey');
+	const CODES = array('invalid-input-secret', 'missing-input-secret', 'sitekey-secret-mismatch', 'invalid-keys', 'invalid-sitekey', 'missing-input-sitekey',
+		'not-using-dummy-secret', 'not-using-dummy-passcode'); // R7 C3: a test site key with a real secret (or the reverse)
+
+	/** R7 C3: this request recorded (or found) the owner's alert, so the visitor may be told the owner can see it. */
+	public static $told = false;
 
 	public static function option($id) {
 		return 'emsfb_cpv_alert_' . preg_replace('/[^a-z0-9_]/', '', (string) $id);
@@ -24,6 +28,7 @@ class Alert {
 
 	/** A result of Registry::verify(): a key error becomes 'config' and is recorded; a success clears its service's alert. */
 	public static function check(array $r, $id) {
+		self::$told = false;
 		if (!Registry::valid_id($id) || !function_exists('get_option')) return $r;
 		if (!empty($r['ok'])) { self::clear($id); return $r; }
 		$codes = isset($r['codes']) && is_array($r['codes']) ? array_values(array_filter($r['codes'], 'is_string')) : array();
@@ -34,6 +39,7 @@ class Alert {
 		$old = get_option(self::option($id), null);
 		// One write an hour at most while bots or visitors keep hitting the same refusal.
 		if (!is_array($old) || ($old['codes'] ?? null) !== $codes || time() - (int) ($old['at'] ?? 0) > 3600) update_option(self::option($id), array('at' => time(), 'codes' => $codes), true);
+		self::$told = is_array(get_option(self::option($id), null));
 		return $r;
 	}
 
@@ -77,9 +83,10 @@ class Alert {
 		}
 	}
 
-	/** The visitor's sentence: nothing to tick or solve again, the owner knows. */
+	/** The visitor's sentence: nothing to tick or solve again; the owner is named only when the alert is really there (R7 C3). */
 	public static function visitor_text() {
-		return self::t('cpUnavailable', 'The security check is not working on this site right now, so the form cannot be sent. The site owner has been told. Please try again later.');
+		return self::t('cpUnavailable', 'The security check is not working on this site right now, so the form cannot be sent. Please try again later.')
+			. (self::$told ? ' ' . self::t('cpOwnerSees', 'The site owner can see this problem in their dashboard.') : '');
 	}
 
 	private static function t($k, $fb) {
