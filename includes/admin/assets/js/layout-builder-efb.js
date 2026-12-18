@@ -223,6 +223,13 @@
   function efbLayoutPdfPick(indx) {
     if (!(root.wp && root.wp.media)) return;
     const frame = root.wp.media({ title: T('pdfChoose', 'Choose from the media library'), library: { type: 'application/pdf' }, multiple: false });
+    // QA r8 B6: focus is not left on the page: on the address of the chosen PDF, else back on "Choose a PDF"
+    // (wp.media closes the frame before it fires "select", so once both are done).
+    let picked = false;
+    frame.on('close', () => setTimeout(() => {
+      const f = document.getElementById(picked ? 'pdfSrcEl' : 'pdfPickBtn') || document.getElementById('pdfSrcEl');
+      if (f) f.focus();
+    }, 0));
     frame.on('select', () => {
       const a = frame.state().get('selection').first();
       const url = a && a.get('url');
@@ -230,6 +237,7 @@
       if (!url || !el) return;
       const ph = /^https?:\/\/([^/?#:]+)/i.exec(String(url));
       if (ph && pdfPicked.indexOf(ph[1].toLowerCase()) === -1) pdfPicked.push(ph[1].toLowerCase());
+      picked = true;
       el.value = url;
       el.dispatchEvent(new Event('change', { bubbles: true }));
     });
