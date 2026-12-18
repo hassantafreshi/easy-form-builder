@@ -82,7 +82,9 @@ async function state(p) {
         s = await state(p);
         t(`${loc}: filling blank 2 clears its mark and the message`, s.boxes.every((b) => b.inv !== 'true' && !b.desc && !b.sign) && s.msg === '', s);
         answers.length = 0;
-        await p.click('#btn_send_efb'); await p.waitForTimeout(2500);
+        await p.click('#btn_send_efb');
+        // QA r7 D3: wait for the answer, not 2.5 s (G3-6 holds a quick send until the minimum time, about 4 s)
+        for (let i = 0; i < 200 && !answers.length; i++) await p.waitForTimeout(150);
         t(`${loc}: Send is then stored`, answers.some((a) => a && a.data && a.data.success === true), answers);
       } finally { await ctx.close(); ctl('locale', ''); }
     }

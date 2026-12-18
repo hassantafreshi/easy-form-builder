@@ -78,7 +78,7 @@ async function newContext(browser, user) {
   return context;
 }
 
-async function submit(browser, mode, user) {
+async function submit(browser, mode, user, stop) {
   const context = await newContext(browser, user);
   const page = await context.newPage();
   const errors = [], submits = [];
@@ -103,8 +103,17 @@ async function submit(browser, mode, user) {
     if (await input.isVisible().catch(() => false)) { await input.click(); await input.fill('prepare fallback ' + mode); }
   }
   await page.click('#btn_send_efb');
-  await page.waitForTimeout(4500);
-  const text = await page.evaluate(() => document.body.innerText);
+  // QA r7 D3: wait for the outcome, not a fixed 4.5 s (G3-6 holds a quick send until the minimum time, about 4 s):
+  // the saved answer with its tracking code shown, or the page's stop message (login, expired).
+  const until = Date.now() + 30000;
+  let text = '';
+  while (Date.now() < until) {
+    text = await page.evaluate(() => document.body.innerText);
+    const s0 = submits[0];
+    if (s0 && (!s0.track || text.includes(s0.track))) break;
+    if (stop && text.includes(stop)) break;
+    await page.waitForTimeout(150);
+  }
   await context.close();
   const s = submits[0] || {};
   return { submits: submits.length, prepares, status: s.status, success: s.success, runtime: s.runtime, request_id: s.request_id, pageNonce: s.nonce === page_state.nonce, pageSid: s.sid === page_state.sid, shown: !!(s.track && text.includes(s.track)), track: s.track, errors, text: text.replace(/\s+/g, ' ').slice(0, 160), full: text.replace(/\s+/g, ' ') };
@@ -128,7 +137,7 @@ async function submit(browser, mode, user) {
     // open...", or the site's translation); the first words are checked so a translated site passes
     // with EFB_EXPIRED_TEXT set to its translation.
     for (const [mode, message] of [['login', 'Please log in to use this form.'], ['expired', process.env.EFB_EXPIRED_TEXT || 'The form expired']]) {
-      r = await submit(browser, mode, user);
+      r = await submit(browser, mode, user, message);
       // The whole page text: a theme's menu can push the message past the first 160 characters kept for the report.
       check(r.submits === 0 && r.full.includes(message) && !r.errors.length, `${who}: prepare ${mode} still stops with its message`, { ...r, full: undefined });
     }
@@ -143,7 +152,7 @@ async function submit(browser, mode, user) {
     await page.waitForSelector('#trackingCodeEfb', { timeout: 20000 });
     await page.fill('#trackingCodeEfb', track);
     await page.click('#vaid_check_emsFormBuilder');
-    await page.waitForTimeout(3500);
+    for (let i = 0; i < 200 && !lookups.length; i++) await page.waitForTimeout(150);
     check(lookups.length === 1 && lookups[0].status === 200 && lookups[0].ok, 'tracker lookup goes out while prepare is throttled', lookups);
     const replies = [];
     page.on('response', async r => { if (r.url().includes('forms/response/add')) { let ok = false; try { ok = !!(await r.json()).data.success; } catch (e) {} replies.push({ status: r.status(), ok, runtime: 'runtime_token' in JSON.parse(r.request().postData() || '{}') }); } });
@@ -151,7 +160,7 @@ async function submit(browser, mode, user) {
     await page.click('#efb_rich_editor');
     await page.keyboard.type('Reply while prepare is throttled');
     await page.click('#replayB_emsFormBuilder');
-    await page.waitForTimeout(4000);
+    for (let i = 0; i < 200 && !(replies.length && await page.evaluate(() => document.body.innerText.includes('Reply while prepare is throttled'))); i++) await page.waitForTimeout(150);
     const shown = await page.evaluate(() => document.body.innerText.includes('Reply while prepare is throttled'));
     check(replies.length === 1 && replies[0].status === 200 && replies[0].ok && replies[0].runtime === false && shown, 'response box reply is saved while prepare is throttled', { replies, shown });
     await context.close();

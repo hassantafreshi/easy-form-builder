@@ -48,6 +48,8 @@ function clearMail() {
 }
 function clearHooks() { try { fs.writeFileSync(HOOK_LOG, ''); } catch (e) {} }
 function hookLog() { try { return fs.readFileSync(HOOK_LOG, 'utf8'); } catch (e) { return ''; } }
+/** QA r7 D3: the notification can leave a moment after the answer (a background send): wait for it, up to 20 s. */
+async function mailFor(page, who) { for (let i = 0; i < 100 && readAll(MAIL_DIR).indexOf(who) === -1; i++) await page.waitForTimeout(200); return readAll(MAIL_DIR); }
 
 async function submit(page, planLabel, email, po) {
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
@@ -77,8 +79,12 @@ async function submit(page, planLabel, email, po) {
     await page.waitForTimeout(400);
   }
 
+  // QA r7 D3: wait for the server's answer and the thank-you screen, not a fixed 6 s (G3-6 holds a quick send until
+  // the minimum time, about 4 s)
+  const answered = page.waitForResponse((x) => /message\/add|message%2Fadd/.test(x.url()), { timeout: 30000 }).catch(() => null);
   await page.click('#btn_send_efb');
-  await page.waitForTimeout(6000);
+  await answered;
+  await page.waitForFunction(() => { const f = document.getElementById('efb-final-step'); return !!(f && f.innerText.trim() && !/Please wait|Submitting/i.test(f.innerText)); }, null, { timeout: 15000 }).catch(() => {});
 
   const done = await page.evaluate(() => {
     const f = document.getElementById('efb-final-step');
@@ -121,7 +127,7 @@ async function submit(page, planLabel, email, po) {
   test('the default thank-you did NOT show',
     r.done.text.indexOf('DEFAULT thank-you') === -1, true);
 
-  const mail = readAll(MAIL_DIR);
+  const mail = await mailFor(page, 'enterprise-desk@example.com');
   test('notification rule sent a real email to the enterprise desk',
     mail.indexOf('enterprise-desk@example.com') !== -1, true);
   test('the starter desk was not emailed',
@@ -146,7 +152,7 @@ async function submit(page, planLabel, email, po) {
   test('the enterprise thank-you did NOT show',
     r.done.text.indexOf('ENTERPRISE thank-you') === -1, true);
 
-  const mail2 = readAll(MAIL_DIR);
+  const mail2 = await mailFor(page, 'starter-desk@example.com');
   test('the starter desk was emailed', mail2.indexOf('starter-desk@example.com') !== -1, true);
   test('the enterprise desk was not', mail2.indexOf('enterprise-desk@example.com') === -1, true);
   test('no webhook fired for Starter', hookLog().trim(), '');

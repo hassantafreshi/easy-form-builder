@@ -32,16 +32,32 @@ async function run(browser, opts) {
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   const answers = [];
-  p.on('response', async (r) => { if (/message\/add|message%2Fadd/.test(r.url())) { try { answers.push(await r.json()); } catch (e) { answers.push(null); } } });
+  p.on('response', async (r) => {
+    if (!/message\/add|message%2Fadd/.test(r.url())) return;
+    try { answers.push(await r.json()); } catch (e) { answers.push(null); }
+    p.evaluate((n) => { window.__efbAnswers = n; }, answers.length).catch(() => {});
+  });
   try {
     await p.goto(P.url, { waitUntil: 'networkidle' });
     await p.waitForSelector(sel(F.ids.name + '_'), { timeout: 20000 });
     if (opts.server) await p.evaluate(() => { window.__efbFilled = window.efb_form_filled_efb; window.efb_form_filled_efb = () => true; }); // the page lets it through: the server refuses
+    // QA r7 D3: condition waits, not fixed ones. G3-6 holds a quick send until the minimum time (about 4 s after the
+    // session starts), so a fixed 1.2-2.5 s read the page while it was still sending.
+    const until = (fn, what) => p.waitForFunction(fn, null, { timeout: 30000 }).catch(() => { throw new Error('timed out waiting for ' + what); });
     const send = async () => {
-      if ((opts.steps || 1) > 1) { await p.click('#next_efb'); await p.waitForTimeout(500); await p.click('#next_efb'); } else await p.click('#btn_send_efb');
-      await p.waitForTimeout(opts.server ? 2500 : 1200);
+      if ((opts.steps || 1) > 1) {
+        await p.click('#next_efb');
+        await p.waitForSelector(sel(F.ids.msg + '_'), { state: 'visible' });
+        await p.click('#next_efb');
+      } else await p.click('#btn_send_efb');
     };
     await send();
+    if (opts.server) await until(() => window.__efbAnswers > 0, 'the server answer');
+    // The sentence is shown, then the focus leaves Send (moved a moment later).
+    await until(() => {
+      const n = document.querySelector('.efb-send-note'), a = document.activeElement;
+      return !!(n && n.offsetParent !== null && n.innerText.trim() && a && a.closest('[id^="body_efb_"]') && !['btn_send_efb', 'next_efb'].includes(a.id));
+    }, 'the sentence beside Send and the focus');
     const r = await p.evaluate((ids) => {
       const vis = (e) => !!(e && e.offsetParent !== null);
       const body = document.querySelector('[id^="body_efb_"]');
@@ -72,8 +88,9 @@ async function run(browser, opts) {
     t(`${tag}: typing clears the sentence and the summary`, cleared);
     if (opts.server) await p.evaluate(() => { window.efb_form_filled_efb = window.__efbFilled; });
     answers.length = 0;
+    await p.evaluate(() => { window.__efbAnswers = 0; });
     await send();
-    await p.waitForTimeout(2500);
+    await until(() => window.__efbAnswers > 0, 'the answer to the second Send');
     t(`${tag}: a second Send after filling is stored`, answers.some((a) => a && a.data && a.data.success === true), answers);
     await p.screenshot({ path: path.join(require('os').tmpdir(), `efb-g31-${tag}.png`), fullPage: true });
   } finally {
