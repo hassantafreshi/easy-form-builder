@@ -242,10 +242,14 @@ class Registry {
 		foreach ( Field::warnings( $form, $infos, $site ) as $w ) {
 			$out[] = array( 'code' => $w['code'], 'm' => self::warning_text( $w, $infos[ $w['gateway'] ], $form ), 'level' => $w['level'], 'field_id' => $w['field_id'], 'gateway' => $w['gateway'] ) + ( empty( $w['unusable'] ) ? array() : array( 'unusable' => true ) );
 		}
+		// R8 C1: an older gateway field (Persia Pay) is checked by the gateway that replaces it, when it can (legacy_form_warnings()).
+		$old = class_exists( __NAMESPACE__ . '\\Legacy_Migration' ) ? Legacy_Migration::targets() : array();
 		foreach ( $form as $i => $r ) {
-			if ( $i === 0 || ! is_array( $r ) || ! isset( $r['type'], $r['id_'] ) || ! is_string( $r['type'] ) || ! isset( $infos[ $r['type'] ] ) ) continue;
-			$g = self::get( $r['type'] );
-			try { $list = $g->form_warnings( $form, $r, Settings::load( $r['type'] ) ); } catch ( \Throwable $e ) { $list = array(); }
+			if ( $i === 0 || ! is_array( $r ) || ! isset( $r['type'], $r['id_'] ) || ! is_string( $r['type'] ) ) continue;
+			$lg = ! isset( $infos[ $r['type'] ] ) && isset( $old[ $r['type'] ] ) ? self::get( $old[ $r['type'] ] ) : null;
+			if ( ! isset( $infos[ $r['type'] ] ) && ! ( $lg && method_exists( $lg, 'legacy_form_warnings' ) ) ) continue;
+			$g = $lg ? $lg : self::get( $r['type'] );
+			try { $list = $lg ? $lg->legacy_form_warnings( $form, $r ) : $g->form_warnings( $form, $r, Settings::load( $r['type'] ) ); } catch ( \Throwable $e ) { $list = array(); }
 			foreach ( (array) $list as $w ) {
 				if ( ! is_array( $w ) || ! isset( $w['code'], $w['m'] ) || ! is_string( $w['code'] ) || ! preg_match( '/^[a-z0-9_]{1,40}$/', $w['code'] ) || ! is_string( $w['m'] ) ) continue;
 				$m = Field::text( $w['m'], 300 );
