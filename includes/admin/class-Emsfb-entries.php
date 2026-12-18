@@ -1775,7 +1775,8 @@ class Entries {
 		}
 		// F05: places of choices with a capacity (taken now, all or nothing; given back by the field's rule).
 		$st_take = array(); $st_give = array();
-		if (class_exists('\\Emsfb\\Stock')) {
+		// QA r9 A2: an answer held as spam holds no place: an edit neither takes nor gives one ("Not spam" takes them).
+		if (class_exists('\\Emsfb\\Stock') && !(class_exists('\\Emsfb\\Spam') && Spam::placeless(array((int) $msg_id)))) {
 			$key = function ($c) use ($fid) { return Stock::row_key($fid, $c); };
 			$before = array(); $after = array();
 			foreach (Stock::claims($form, $old) as $c) $before[$key($c)][] = $c;

@@ -441,8 +441,13 @@ class Stock {
 		$form = class_exists('\\Emsfb\\Payments\\Service') ? Payments\Service::form_rows((int) $form_id) : null;
 		$fields = array();
 		if (is_array($form)) foreach ($form as $i => $f) if ($i > 0 && is_array($f) && isset($f['id_'])) $fields[(string) $f['id_']] = $f;
+		// QA r9 A2: an answer held as spam took no place of its choices, and one "Not spam" found full holds none either
+		// (Spam::placeless(), read before the delete removed its history): nothing goes back for it.
+		$none = class_exists('\\Emsfb\\Spam') && (!empty(Spam::$placeless[(int) $msg_id]) || Spam::placeless(array((int) $msg_id)));
+		if (class_exists('\\Emsfb\\Spam')) unset(Spam::$placeless[(int) $msg_id]);
 		$own = array();
-		if ($h) $own = self::own_claims($h['c']);
+		if ($none) $own = array();
+		elseif ($h) $own = self::own_claims($h['c']);
 		elseif (is_array($form) && is_array($rows)) $own = self::own_claims(self::claims($form, $rows));
 		$pool = $took !== null ? $took : ($h ? self::pool_claims($h['c']) : array());
 		$give = array();

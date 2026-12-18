@@ -76,6 +76,7 @@ class Spam {
 		add_filter('efb_shield_allow_side_effect', array(__CLASS__, 'allow_side_effect'), 1, 2);
 		add_action('emsfb_daily_maintenance', array(__CLASS__, 'purge'), 37, 0);
 		add_action('efb_entry_status_changed', array(__CLASS__, 'on_status_changed'), 10, 4);
+		add_action('efb_entries_purged', array(__CLASS__, 'before_purge'), 5, 1); // QA r9 A2: before the history goes (15)
 		add_filter('efb_entry_get_answer', array(__CLASS__, 'entry_reasons'), 12, 2);
 		add_filter('efb_entries_rows', array(__CLASS__, 'list_reasons'), 10, 2);
 		add_filter('efb_api_entry_row', array(__CLASS__, 'api_row'), 10, 3);
@@ -658,6 +659,33 @@ class Spam {
 		$l = $wpdb->prefix . Entries::LOG;
 		return array(' AND NOT (EXISTS (SELECT 1 FROM %i s WHERE s.msg_id = m.msg_id AND s.action = %s) AND NOT EXISTS (SELECT 1 FROM %i k WHERE k.msg_id = m.msg_id AND k.action = %s AND k.meta = %s) AND (m.entry_status <> 0 OR EXISTS (SELECT 1 FROM %i f WHERE f.msg_id = m.msg_id AND f.action = %s)))',
 			array($l, 'spam', $l, 'places', 'taken', $l, 'places'));
+	}
+
+	/**
+	 * QA r9 A2: the entries of $ids that hold no place of a choice with a capacity: stored as spam
+	 * and never taken by "Not spam" (no "places" "taken" in the history), whatever their status now. Read before the
+	 * history of a deleted entry goes (efb_entries_purged, priority 5): Stock::on_message_deleted() asks after it.
+	 */
+	public static $placeless = array();
+
+	public static function placeless(array $ids) {
+		global $wpdb;
+		$ids = array_values(array_unique(array_filter(array_map('intval', $ids), function ($i) { return $i > 0; })));
+		if (!$ids || !is_object($wpdb) || !class_exists('\\Emsfb\\Entries') || !Entries::ready()) return array();
+		$t = $wpdb->prefix . Entries::LOG;
+		$out = array();
+		foreach (array_chunk($ids, 200) as $chunk) {
+			$in = implode(',', array_fill(0, count($chunk), '%d'));
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders built above
+			$rows = $wpdb->get_col($wpdb->prepare("SELECT DISTINCT s.msg_id FROM %i s WHERE s.action = 'spam' AND s.msg_id IN ({$in}) AND NOT EXISTS (SELECT 1 FROM %i k WHERE k.msg_id = s.msg_id AND k.action = 'places' AND k.meta = 'taken')", array_merge(array($t), $chunk, array($t))));
+			foreach ((array) $rows as $id) $out[(int) $id] = true;
+		}
+		return $out;
+	}
+
+	/** efb_entries_purged, before Entries deletes the history (priority 15): which deleted entries held no place. */
+	public static function before_purge($ids) {
+		self::$placeless = self::placeless((array) $ids) + self::$placeless;
 	}
 
 	public static function akismet_feedback($msg_id, $call, $rows = null) {
