@@ -12992,6 +12992,9 @@ public function addon_add_efb($value) {
             if ($synced_pt === 1 && method_exists('\Emsfb', 'has_activation_code_efb') && !\Emsfb::has_activation_code_efb($decoded_for_sync)) $synced_pt = 3;
             if (in_array($synced_pt, [0, 1, 2, 3], true)) {
                 $current_pro = get_option('emsfb_pro');
+                // r7 A4 (decision 23): a write never lowers a working Pro that has its code (a stale row or tab); a plan
+                // change (Free, Free Plus, the code removed) sets emsfb_pro itself first.
+                if ($synced_pt !== 1 && intval($current_pro) === 1 && method_exists('\Emsfb', 'has_activation_code_efb') && \Emsfb::has_activation_code_efb($decoded_for_sync)) $synced_pt = 1;
                 if (intval($current_pro) !== $synced_pt) {
                     update_option('emsfb_pro', $synced_pt);
                 }
