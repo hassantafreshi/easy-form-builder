@@ -4,7 +4,7 @@ Donate link: https://whitestudio.team/donate-easy-form-builder/
 Tags: form builder, contact form, email notification, multi step form, payment form
 Requires at least: 5.7
 Tested up to: 7.2
-Stable tag: 4.3.2
+Stable tag: 4.3.1.1
 Requires PHP: 7.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.en.html
@@ -379,7 +379,7 @@ If you notice any missing entries, incorrect names, or data issues related to co
 No personal or form submission data is sent to this external source. The CDN is used only to retrieve static geographic lists required for form fields.
 
 = My site is behind Cloudflare, a CDN or a reverse proxy. Why do all visitors show the same IP address? =
-Since 4.3.2 the X-Forwarded-For header is only believed when the connection comes from a proxy you declared, because any visitor can send it. Until then every visitor behind the proxy shares its address. If your web server already restores the visitor's address (mod_remoteip, nginx real_ip, most managed hosts), or you use Cloudflare with the official Cloudflare plugin active, nothing changes. Otherwise declare the proxy in one of these ways:
+Since 4.3.1.1 the X-Forwarded-For header is only believed when the connection comes from a proxy you declared, because any visitor can send it. Until then every visitor behind the proxy shares its address. If your web server already restores the visitor's address (mod_remoteip, nginx real_ip, most managed hosts), or you use Cloudflare with the official Cloudflare plugin active, nothing changes. Otherwise declare the proxy in one of these ways:
 
 * Human Shield: turn on "Trust proxy IP headers" and list the proxy in "Trusted proxy IPs". Easy Form Builder uses the same list.
 * wp-config.php: `define( 'EFB_TRUSTED_PROXIES', array( '127.0.0.1', '203.0.113.0/24' ) );` with your proxy's address or your CDN's published ranges.
@@ -458,7 +458,7 @@ For more information, visit the official website:
 
 == Upgrade Notice ==
 
-= 4.3.2 =
+= 4.3.1.1 =
 
 Security update, recommended for every site. The limit on confirmation code lookups could be avoided with forged Client-IP / X-Forwarded-For headers. If your site is behind a reverse proxy, load balancer or CDN such as Cloudflare, read the FAQ entry about visitor IP addresses after updating.
 
@@ -484,7 +484,7 @@ Major update. New form rendering engine, Gutenberg block, Elementor/WPBakery/Vis
 
 == Changelog ==
 
-= 4.3.2 =
+= 4.3.1.1 =
 
 * Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send. Sending a different value with each request avoided the limit. X-Forwarded-For is now only believed when the connection comes from a proxy you declared, and it is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64 (except Teredo and NAT64 addresses, which stand for many people).
 

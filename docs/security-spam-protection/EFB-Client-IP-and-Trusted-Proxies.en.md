@@ -6,7 +6,7 @@
 
 Several protections key their counters on the visitor's IP address: the confirmation (tracking) code lookup throttle, the nonce-refresh quota, upload quotas and the Human Shield limiter. The same address is stored with each submission.
 
-`Client-IP` and `X-Forwarded-For` are ordinary request headers. Anyone can send them, and a different value on every request is a different counter, so trusting them lets a visitor switch every limit off (fixed in 4.3.2).
+`Client-IP` and `X-Forwarded-For` are ordinary request headers. Anyone can send them, and a different value on every request is a different counter, so trusting them lets a visitor switch every limit off (fixed in 4.3.1.1).
 
 ## How the address is chosen (`includes/class-Emsfb-client-ip.php`)
 
