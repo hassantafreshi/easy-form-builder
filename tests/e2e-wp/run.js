@@ -1150,7 +1150,8 @@ scenario('8', 'F13 privacy: IP setting, guest entry without IP, retention cron w
   const run = await (await runResp).json();
   await sleep(500);
   const lastText = await admin.evaluate(() => document.getElementById('prvLastRun_efb').textContent);
-  R.check('8f: "Run now" answers the run and the screen shows "Last run: …, 1 entries removed"', run.data && run.data.success && Number(run.data.last_run.anonymized) === 1 && /Last run: .+, 1 entries removed/.test(lastText), { run: run.data, lastText });
+  // QA r7 B4 (f037f8ce, G4-5): the count picks the plural form, so one entry reads "1 entry removed".
+  R.check('8f: "Run now" answers the run and the screen shows "Last run: …, 1 entry removed"', run.data && run.data.success && Number(run.data.last_run.anonymized) === 1 && /Last run: .+, 1 entry removed/.test(lastText), { run: run.data, lastText });
   const a = ctl('entries', formId).find((x) => Number(x.msg_id) === anon.msg_id) || {};
   const ac = Array.isArray(a.content) ? a.content : [];
   const av = (t) => (ac.find((x) => x.type === t) || {});

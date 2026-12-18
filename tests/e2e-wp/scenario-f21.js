@@ -263,7 +263,9 @@ module.exports = function (S) {
       await g.waitForSelector('[id^="body_efb_"]', { state: 'attached', timeout: 20000 });
       await sleep(1200);
       const pub = await g.evaluate(() => document.body.innerText);
-      R.check('f21-e: a visitor reads "This field is currently unavailable. Please contact the site administrator." for the Pro field', /This field is currently unavailable\. Please contact the site administrator\./.test(pub), pub.slice(0, 300));
+      // R7 C5 (277f4bde): a visitor reads only the neutral first sentence; "contact the site administrator" is not asked of them.
+      const unav = pub.indexOf('This field is currently unavailable.');
+      R.check('f21-e: a visitor reads "This field is currently unavailable." for the Pro field, without "contact the site administrator"', unav !== -1 && !/contact the site administrator/i.test(pub), unav === -1 ? pub.slice(0, 300) : pub.slice(unav, unav + 160));
       const before = (ctl('f14-entries', String(F.form_id)) || []).length;
       await g.fill(`[id="${F.ids.nm}_"]`, 'Paused visitor');
       const resp = g.waitForResponse((x) => /forms\/message\/add/.test(x.url()), { timeout: 30000 }).catch(() => null);
