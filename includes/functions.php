@@ -11855,7 +11855,8 @@ public function addon_add_efb($value) {
 			// The key is kept even here so the customer can still see it and
 			// re-activate; only the server's verdict on it is recorded.
 			update_option('emsfb_pro_activeCode', $code);
-			$this->license_lapse_cause_efb('not_found');
+			// r7 A2: an fa_IR code the licence server never answered for (Licence_Check::WAIT) pauses as an outage.
+			if (isset($json->cause) && 'outage' === $json->cause) $this->license_lapse_cause_efb('outage'); else $this->license_lapse_cause_efb('not_found');
 			return false;
 		}
 
@@ -12235,9 +12236,9 @@ public function addon_add_efb($value) {
 			}
 
 			$ac = explode('@', $activeCode)[0];
-			if (class_exists('\Emsfb\Licence_Check') && \Emsfb\Licence_Check::lapsed()) {
+			if (class_exists('\Emsfb\Licence_Check') && ($lapse = \Emsfb\Licence_Check::lapsed())) {
 				update_option('emsfb_pro', 0);
-				$this->license_lapse_cause_efb('not_found');
+				$this->license_lapse_cause_efb($lapse);
 				return false;
 			}
 			if($this->validated_pro_efb($ac)){

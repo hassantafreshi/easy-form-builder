@@ -2,7 +2,9 @@
 /**
  * QA r6 G5-1: an fa_IR code is confirmed by the licence server once. emsfb_pro_confirmed: legacy (Pro was on before:
  * checked locally as before), server, pending (no answer: Pro on, asked daily), refused (Pro on for GRACE, then
- * paused, the code kept), none. emsfb_pro_confirm: c = md5(code), r = first "no". Owners only; data never touched.
+ * paused, the code kept), none. emsfb_pro_confirm: c = md5(code), p = md5 of its md5(domain) part, r = first "no",
+ * u = first unconfirmed check. r7 A2: one clock per site (p), not per code text; no answer ends after WAIT (outage).
+ * Owners only; data never touched.
  *
  * @package Emsfb
  */
@@ -15,6 +17,7 @@ class Licence_Check {
 	const OPT = 'emsfb_pro_confirmed';
 	const META = 'emsfb_pro_confirm';
 	const GRACE = 1209600;
+	const WAIT = 2592000;
 
 	public static function register() {
 		self::stamp();
@@ -55,20 +58,52 @@ class Licence_Check {
 		return is_array($m) ? $m : array();
 	}
 
-	public static function set($st, $code, $r = 0) {
+	/** The state of $code; pending / refused keep the site's clocks (r7 A2: a new ending after "@" restarts nothing). */
+	public static function set($st, $code) {
+		$m = self::meta();
+		$open = in_array($st, array('pending', 'refused'), true);
+		$keep = $open && self::same($m, $code);
+		$m = array(
+			'c' => md5((string) $code),
+			'p' => self::site($code),
+			'r' => $keep && !empty($m['r']) ? (int) $m['r'] : ('refused' === $st ? time() : 0),
+			'u' => $keep && !empty($m['u']) ? (int) $m['u'] : ($open ? time() : 0),
+			'v' => 1,
+		);
 		update_option(self::OPT, $st);
-		update_option(self::META, array('c' => md5((string) $code), 'r' => (int) $r, 'v' => 1));
+		update_option(self::META, $m);
+		return $m;
+	}
+
+	private static function site($code) {
+		return md5(explode('@', (string) $code)[0]);
+	}
+
+	/** Whether the stored clocks belong to this site (its md5(domain) part, or the same code for a round-6 record). */
+	private static function same($m, $code) {
+		return (isset($m['p']) && $m['p'] === self::site($code)) || (isset($m['c']) && $m['c'] === md5((string) $code));
+	}
+
+	/** When Pro pauses in this state (0: no date yet: a round-6 record gets its clock on the next check). */
+	private static function ends($st, $m) {
+		if ('refused' === $st && !empty($m['r'])) return (int) $m['r'] + self::GRACE;
+		return 'pending' === $st && !empty($m['u']) ? (int) $m['u'] + (int) apply_filters('efb_licence_wait', self::WAIT) : 0;
+	}
+
+	private static function live($st, $m) {
+		$e = self::ends($st, $m);
+		return !$e || time() < $e;
 	}
 
 	private static function fa() {
 		return get_efbFunction()->is_farsi_offline_license_efb();
 	}
 
-	/** [state, true when the state is about this code, when "no" was first heard]. */
+	/** [state, true when the state is about this code, the record, true when it is about this site]. */
 	private static function of($code) {
 		self::stamp();
-		$m = get_option(self::META, array());
-		return array((string) get_option(self::OPT), is_array($m) && isset($m['c']) && $m['c'] === md5((string) $code), is_array($m) && isset($m['r']) ? (int) $m['r'] : 0);
+		$m = self::meta();
+		return array((string) get_option(self::OPT), isset($m['c']) && $m['c'] === md5((string) $code), $m, self::same($m, $code));
 	}
 
 	/** Whether make_post_request_efb() must ask the server for this fa_IR code. */
@@ -80,29 +115,23 @@ class Licence_Check {
 	/** The server's answer (or its absence) for an fa_IR code → the answer update_pro_status_efb() acts on. */
 	public static function verdict($json, $code) {
 		if (!empty($json->local)) return $json;
-		list($st, $same, $r) = self::of($code);
+		list($st, , , $site) = self::of($code);
 		$s = empty($json->transport_error) && isset($json->state) ? (string) $json->state : '';
-		$on = (object) array('r' => true, 'state' => 'active', 'pakcage' => 1, 'local' => true);
 		if ('active' === $s || 'new' === $s) {
 			self::set('server', 'new' === $s && !empty($json->key) ? $json->key : $code);
 			return $json;
 		}
 		$no = in_array($s, array('notExists', 'not_exist', 'invalid_key', 'deactive'), true);
-		if ($no || ('refused' === $st && $same)) {
-			$r = 'refused' === $st && $same && $r ? $r : time();
-			self::set('refused', $code, $r);
-			if (time() - $r < self::GRACE) return $on;
-			return $no ? $json : (object) array('r' => false, 'state' => 'notExists');
-		}
-		self::set('pending', $code);
-		return $on;
+		$st = $no || ('refused' === $st && $site) ? 'refused' : 'pending';
+		if (self::live($st, self::set($st, $code))) return (object) array('r' => true, 'state' => 'active', 'pakcage' => 1, 'local' => true);
+		return $no ? $json : (object) array('r' => false, 'state' => 'notExists', 'local' => true, 'cause' => 'refused' === $st ? 'not_found' : 'outage');
 	}
 
-	/** fa_IR, refused and the grace is over: Pro pauses on the next page view even when no cron runs. */
+	/** fa_IR, unconfirmed and its time is over: Pro pauses on the next page view even when no cron runs. The cause or ''. */
 	public static function lapsed() {
-		if ('refused' !== get_option(self::OPT) || !self::fa()) return false;
-		$m = get_option(self::META, array());
-		return isset($m['r']) && time() - (int) $m['r'] >= self::GRACE;
+		$st = (string) get_option(self::OPT);
+		if (!in_array($st, array('pending', 'refused'), true) || !self::fa() || self::live($st, self::meta())) return '';
+		return 'refused' === $st ? 'not_found' : 'outage';
 	}
 
 	/** Due a daily server check (fa_IR, pending or refused). */
@@ -113,8 +142,8 @@ class Licence_Check {
 	/** The add-on gate's local fallback (a stored code, the plan flag not 1): only for a code this site confirmed. */
 	public static function code_ok($code) {
 		if (!self::fa()) return true;
-		list($st, $same, $r) = self::of($code);
-		return $same && (in_array($st, array('legacy', 'server', 'pending'), true) || ('refused' === $st && time() - $r < self::GRACE));
+		list($st, $same, $m) = self::of($code);
+		return $same && (in_array($st, array('legacy', 'server'), true) || (in_array($st, array('pending', 'refused'), true) && self::live($st, $m)));
 	}
 
 	/** Once, after "Check now" confirmed the code. */
@@ -128,31 +157,40 @@ class Licence_Check {
 	public static function render() {
 		if (!current_user_can('manage_options')) return;
 		$st = (string) get_option(self::OPT);
-		$m = get_option(self::META, array());
-		$r = isset($m['r']) ? (int) $m['r'] : 0;
-		if (('pending' !== $st && 'refused' !== $st) || ('refused' === $st && time() - $r >= self::GRACE) || 1 !== (int) get_option('emsfb_pro', 2)) return;
+		$m = self::meta();
+		if (!in_array($st, array('pending', 'refused'), true) || !self::live($st, $m) || 1 !== (int) get_option('emsfb_pro', 2)) return;
+		$e = self::ends($st, $m);
+		$d = '<bdi>' . esc_html(self::day($e ? $e : time() + self::WAIT)) . '</bdi>';
 		$chk = '<a class="button" href="' . esc_url(wp_nonce_url(admin_url('admin-post.php?action=efb_licence_check'), 'efb_licence_check')) . '">' . esc_html__('Check now', 'easy-form-builder') . '</a>';
 		if ('pending' === $st) {
-			$cls = 'info';
 			/* translators: heading of an owner notice: Pro is on, the licence server has not confirmed the code yet. */
 			$h = __('Pro is on. Your licence will be confirmed soon', 'easy-form-builder');
-			/* translators: owner notice body while the licence server cannot be reached. */
-			$b = esc_html__('Easy Form Builder could not reach the licence server to confirm your activation code yet. Pro stays on, and the plugin tries again by itself once a day. You do not need to do anything.', 'easy-form-builder');
+			$cls = $e && $e - time() <= 7 * DAY_IN_SECONDS ? 'warning' : 'info';
+			$b = sprintf(
+				/* translators: %1$s: a date; %2$s: the licence server's host name. Owner notice body while the licence server cannot be reached. */
+				esc_html__('Easy Form Builder could not reach the licence server to confirm your activation code yet. Pro stays on, and the plugin tries again by itself once a day. If the server still cannot be reached by %1$s, Pro features pause until it can. Your forms, entries and settings are kept, whatever happens. If this lasts, ask your host to allow connections to %2$s.', 'easy-form-builder'),
+				$d,
+				'<bdi>' . esc_html((string) wp_parse_url(EMSFB_LICENSE_SERVER_URL, PHP_URL_HOST)) . '</bdi>'
+			);
 			$btn = $chk;
 		} else {
 			$cls = 'warning';
-			$d = wp_date((string) get_option('date_format', 'Y-m-d'), $r + self::GRACE);
-			if (class_exists('\\Emsfb\\Renewal_Reminder')) $d = Renewal_Reminder::digits($d);
 			/* translators: heading of an owner notice: the licence server answered that the activation code is not valid. */
 			$h = __('The licence server did not recognise your activation code', 'easy-form-builder');
 			$b = sprintf(
 				/* translators: %s: a date. Owner notice body: Pro keeps working until that date, then pauses. */
 				esc_html__('Pro stays on until %s, then Pro features pause until the code is confirmed. Your forms, entries and settings are kept, whatever happens. Check the activation code in Settings, or contact Easy Form Builder support if you bought Pro.', 'easy-form-builder'),
-				'<bdi>' . esc_html($d) . '</bdi>'
+				$d
 			);
 			$btn = '<a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=Emsfb&state=setting&tab=general&field=activeCode_emsFormBuilder')) . '">' . esc_html__('Open Settings', 'easy-form-builder') . '</a> ' . $chk;
 		}
 		echo '<div class="notice notice-' . $cls . ' efb" role="region" aria-label="' . esc_attr($h) . '"><p dir="auto"><strong>' . esc_html($h) . '</strong></p><p dir="auto">' . $b . '</p><p style="display:flex;flex-wrap:wrap;gap:8px">' . $btn . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts
+	}
+
+	/** A date in the site's format and digits. */
+	private static function day($t) {
+		$d = wp_date((string) get_option('date_format', 'Y-m-d'), $t);
+		return class_exists('\\Emsfb\\Renewal_Reminder') ? Renewal_Reminder::digits($d) : $d;
 	}
 
 	/** "Check now": asks the licence server (at most once in 10 seconds), then back to the screen. */
