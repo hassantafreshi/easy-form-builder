@@ -1233,7 +1233,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				strlen($pay) > 2 ? sprintf(
 					'<td class="efb ms fw-bold text-center"><span id="%s-price" class="efb efb-crrncy">%s</span></td>',
 					$i->id_,
-					number_format($i->price, 2) . ' ' . $currency
+					$this->legacy_rial_efb() ? $this->charged_price_efb($i->price) : number_format($i->price, 2) . ' ' . $currency
 				) : ''
 			);
 		}
@@ -2152,6 +2152,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 		return '';
 	}
 
+	/**
+	 * QA r10 A1 (decisions 22, 23): a Toman (IRT) form still on the older Persia Pay field. That field sends ZarinPal the
+	 * form's numbers as rials (a tenth of the Toman price), until the owner switches it to the new ZarinPal field
+	 * (r9 A4; never moved by itself). The visitor reads what is charged: see charged_price_efb().
+	 */
+	private function legacy_rial_efb() {
+		$r0 = isset($this->valj_efb[0]) ? $this->valj_efb[0] : null;
+		if (!is_object($r0) || !isset($r0->currency) || !is_scalar($r0->currency) || strtoupper((string) $r0->currency) !== 'IRT') return false;
+		foreach ((array) $this->valj_efb as $r) if (is_object($r) && isset($r->type) && in_array($r->type, array('persiaPay', 'zarinPal'), true)) return true;
+		return false;
+	}
+
+	/** QA r10 A1: a price of such a form as ZarinPal charges it: the rials, and the Toman they make in brackets (as its pay box). */
+	private function charged_price_efb($amount) {
+		$amount = is_numeric($amount) ? (float) $amount : 0;
+		$d = $this->pay_digits_efb();
+		return '<span class="efb d-inline-flex flex-column align-items-end efb-pp-rial"><bdi class="efb">' . esc_html(self::formatPrice_efb($amount, 'IRR', $d)) . '</bdi><bdi class="efb fs-7 fw-normal">(' . esc_html(self::formatPrice_efb($amount / 10, 'IRT', $d)) . ')</bdi></span>';
+	}
+
 	 public function totalprice_el_pro_efb($rndm, $vj ,$currency,$form_id) {
 		$el_height = isset($vj->el_height) ? $vj->el_height : '';
 		$el_text_color = isset($vj->el_text_color) ? $vj->el_text_color : '';
@@ -2161,17 +2180,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$currency = $currency ? $currency : 'USD';
 		$currency_details = self::get_currency_details_efb($currency);
 		$amount =self::formatPrice_efb($amount, $currency, $this->pay_digits_efb());
+		// QA r10 A1: on a Toman form of the older Persia Pay field the total shows what is charged (persia_pay-efb.js fills it).
+		$rial = $this->legacy_rial_efb();
+		if ($rial) $amount = $this->charged_price_efb(0);
 
 		return sprintf(
-			'<label class="efb totalpayEfb %s %s %s mt-1"   data-id="%s-el" id="%s_" data-formid="%s">
+			'<label class="efb %s %s %s %s mt-1"   data-id="%s-el" id="%s_" data-formid="%s"%s>
 				%s
 			</label>',
+			$rial ? 'efb-pp-charged d-inline-flex flex-column' : 'totalpayEfb',
 			$el_height,
 			$el_text_color,
 			$classes,
 			$rndm,
 			$rndm,
 			$form_id,
+			/* translators: %s: an amount in Iranian toman, e.g. 450,000 */
+			$rial ? ' data-toman="' . esc_attr(__('%s Toman', 'easy-form-builder')) . '" role="status" aria-live="polite"' : '',
 			$amount
 		);
 	 }
@@ -3593,7 +3618,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 							$imageRadio = $elementId == "imgRadio" ? $this->fun_imgRadio_efb($i->id_, $i->src, $i,true, $texts) : '';
 							$prc = isset($i->price) ? (float) $i->price : 0; // intval() showed 19.99 as 19.00
-							if($pay!='') $prc = self::formatPrice_efb($prc, $currency, $this->pay_digits_efb());
+							if($pay!='') $prc = $this->legacy_rial_efb() ? $this->charged_price_efb($prc) : self::formatPrice_efb($prc, $currency, $this->pay_digits_efb());
 							$optn .= sprintf(
 								'<div class="efb form-check %s %s %s efb1 %s mt-1%s" data-css="%s" data-parent="%s" data-id="%s" data-formid="%s" id="%s-v"%s>
 									<input class="efb form-check-input emsFormBuilder_v %s %s" data-tag="%s" data-type="%s" data-vid="%s" type="%s" name="%s" value="%s" id="%s" data-id="%s-id" data-formid="%s" data-op="%s" %s %s %s>
