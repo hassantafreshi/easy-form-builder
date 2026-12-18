@@ -1,5 +1,6 @@
 {
  "rev": "e890a6db",
+ "note": "QA r7 C7: the Persia Pay currency line names the form's currency (ریال for IRR, تومان for IRT); core e890a6db printed تومان for every form, while the field charges rials.",
  "cases": [
   {
    "type": "stripe",
@@ -55,6 +56,15 @@
    "type": "persiaPay",
    "row0": {
     "currency": "irr",
+    "persiaPay": "zarinPal"
+   },
+   "lang": "fa_IR",
+   "html": "<div class=\"efb mb-3\"><h2 class=\"efb text-muted\">Payment gateway</h2><p for=\"currencyTypeEl\" class=\"efb text-labelEfb fs-5 mt-3 efb\"><i class=\"efb bi-cash fs-7 ms-2\"></i>Currency: ریال</p><label for=\"paymentPersianPayEl\" class=\"efb mt-3 efb\"><i class=\"efb bi-wallet2 fs-7 ms-2\"></i>درگاه</label><select data-id=\"efbIdset\" class=\"efb elEdit form-select efb border-d rounded-4\" id=\"paymentPersianPayEl\" data-tag=\"payment\"><option value=\"zarinPal\" selected>زرین پال</option><option disabled value=\"efb\">وایت استادیو</option><option disabled value=\"efb\">ملت</option></select><div class=\"efb clearfix\"></div></div>"
+  },
+  {
+   "type": "persiaPay",
+   "row0": {
+    "currency": "irt",
     "persiaPay": "zarinPal"
    },
    "lang": "fa_IR",

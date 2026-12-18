@@ -437,6 +437,8 @@ class Frontend {
 			'wLocal' => __( 'This site cannot be reached from the internet, so %s cannot send payment confirmations to it. Payments are confirmed when the visitor comes back and by the regular check.', 'easy-form-builder' ),
 			/* translators: %1$s: gateway name, %2$s: the gateway's maximum, %3$s: the form's fixed amount */
 			'wFixedMax' => __( '%1$s accepts payments up to %2$s. The fixed amount of this form is %3$s, so visitors cannot pay.', 'easy-form-builder' ),
+			/* translators: R7 C7: %1$s: gateway name, %2$s: the gateway's minimum, %3$s: a choice of the form (e.g. Small), %4$s: its price */
+			'wOptMin' => __( '%1$s accepts payments from %2$s. The choice "%3$s" costs %4$s: a visitor who chooses only it cannot pay. Raise its price or choose another gateway.', 'easy-form-builder' ),
 			/* translators: %1$s: gateway name, %2$s: the gateway's minimum, %3$s: the form's fixed amount */
 			'wFixedMin' => __( '%1$s accepts payments from %2$s. The fixed amount of this form is %3$s; visitors can only pay when other choices raise the total.', 'easy-form-builder' ),
 			/* translators: %1$s: gateway name, %2$s: the gateway's maximum, %3$s: the donation maximum of the form */

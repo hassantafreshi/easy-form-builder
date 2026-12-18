@@ -1117,12 +1117,7 @@ function efb_reset_final_step_efb(form_id, scope) {
   return true;
 }
 
-/* Every error state ends with the same Back button. It used to be copy-pasted
- * inline, which let it drift away from the real navigation button built in
- * add_buttons_zone_efb(): the icon carried mx-2 (a margin on both sides, so the
- * label sat 4px off centre and never mirrored in RTL) plus fs-6, which pinned it
- * to 18px while the label followed el_height at 17px. Build it once here with
- * the same icon markup the navigation button uses. */
+/* The Back button of every error state, built once with the navigation button's icon markup (mirrors in RTL). */
 function efb_error_prev_button_efb(valj_efb, onclick) {
   const v = valj_efb[0];
   const color = v.hasOwnProperty('button_color') ? v.button_color : 'btn-darkb';
@@ -2530,12 +2525,7 @@ async function response_fill_form_efb(res ,form_id=0) {
   const id_body = 'body_efb_'+form_id;
   const body_efb = document.getElementById(id_body);
   const efb_final_step = efb_get_final_step_efb(form_id, body_efb);
-  /* A logged-in visitor on a login/register form gets the server-rendered
-     profile card instead of the form, and that card has no #efb-final-step.
-     The guard below therefore returned before the switch could reach
-     case "logout", leaving the card stuck on its loading message with the
-     user already signed out on the server. Answer the logout reply here,
-     where body_efb (the card's own container) is all that is on screen. */
+  /* A logged-in visitor sees the profile card (no #efb-final-step): answer the logout reply here. */
   if ((t && t.type === 'logout') || (res.data && res.data.m === 'logout')) {
     if (res.data.success == true) {
       location.reload();

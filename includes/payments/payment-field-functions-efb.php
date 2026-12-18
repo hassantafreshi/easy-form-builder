@@ -662,6 +662,14 @@ class Field {
 					if ( $max !== null && $m > $max && $what !== 'min' ) $out[] = $base + array( 'code' => 'pay_amount_limit', 'level' => $what === 'fixed' ? 'error' : 'warning', 'what' => $what, 'limit' => 'max', 'amount_minor' => $m, 'limit_minor' => $max, 'currency' => $cur );
 					elseif ( $min !== null && $m < $min && $what !== 'max' ) $out[] = $base + array( 'code' => 'pay_amount_limit', 'level' => 'warning', 'what' => $what, 'limit' => 'min', 'amount_minor' => $m, 'limit_minor' => $min, 'currency' => $cur );
 				}
+				// R7 C7: the cheapest priced choice below the minimum (a visitor who picks only it cannot pay).
+				$low = null;
+				foreach ( $donation || $min === null ? array() : $form as $j => $o ) {
+					if ( $j === 0 || ! is_array( $o ) || self::get( $o, 'type' ) !== 'option' || ! isset( $o['parent'], $o['price'] ) || ! is_scalar( $o['parent'] ) || stripos( isset( $types[ (string) $o['parent'] ] ) ? $types[ (string) $o['parent'] ] : '', 'pay' ) !== 0 ) continue;
+					$m = Money::from_decimal( $o['price'], $cur, (string) $r['type'] );
+					if ( $m !== null && $m > 0 && $m < $min && ( $low === null || $m < $low[0] ) ) $low = array( $m, isset( $o['value'] ) && is_scalar( $o['value'] ) ? (string) $o['value'] : '' );
+				}
+				if ( $low ) $out[] = $base + array( 'code' => 'pay_amount_limit', 'level' => 'warning', 'what' => 'option', 'limit' => 'min', 'amount_minor' => $low[0], 'limit_minor' => $min, 'currency' => $cur, 'label' => $low[1] );
 			}
 			// Methods the field offers that cannot take the form's currency (a method's extras name its currencies).
 			$own = self::sanitize_key( 'pf_methods', self::get( $r, 'pf_methods' ) );

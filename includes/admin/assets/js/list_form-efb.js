@@ -915,11 +915,9 @@ function fun_get_form_by_id(id) {
     });
   });
 }
-/* g1-C (round 2): a form whose stored fields cannot be read opens in the builder (the edit pencil did nothing before)
-   as an empty form with this banner above the toolbar: what happened, that nothing was changed, and, when the server
-   found a readable saved version, "Restore the last saved version" (the Versions restore: loaded unsaved, kept only
-   when the owner clicks Save). The server's sentences are escaped; each is its own dir="auto" paragraph so an
-   English sentence keeps its full stop in place on a right-to-left screen. */
+/* g1-C (round 2): a form whose stored fields cannot be read opens empty with this banner: what happened, nothing was
+   changed, and "Restore the last saved version" when the server found one (loaded unsaved). Each sentence is escaped
+   and its own dir="auto" paragraph. */
 function efb_unreadable_banner_efb(u) {
   const panel = document.getElementById('panel_efb');
   if (!panel || !u) return;
@@ -1309,10 +1307,8 @@ function fun_show_help__emsFormBuilder() {
  `;
 }
 
-/* PAY-OUT step 2: Settings › Payments. The keys of Stripe, PayPal and Persia Pay are on each add-on's own screen (the
-   CAPTCHA add-on pattern): one row per installed, active add-on — its name (isolated), its status (ready, needs keys,
-   off for the plan, or update the add-on when it is older than this core and has no screen yet; its keys keep working)
-   and Settings, a link to that screen. Data: efb_var.legacy_gw (Split::builder_vars(), filter efb_legacy_gateway_screens). */
+/* PAY-OUT step 2: Settings › Payments: one row per active payment add-on: its name (isolated), status and a Settings
+   link to its own screen. Data: efb_var.legacy_gw (Split::builder_vars(), filter efb_legacy_gateway_screens). */
 function efb_pay_addons_html_efb(mx, mx4) {
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const T = (k, fb) => efb_pay_txt_efb(k, fb);
@@ -4598,16 +4594,8 @@ function emsFormBuilder_chart(titles, colname, colvalue) {
 let efbEmailServerTestTimer = null;
 
 /**
- * Decode a phrase that arrived already HTML-encoded.
- *
- * Phrases reach efb_var through esc_html__(), so "Diagnosis & Troubleshooting"
- * arrives as "Diagnosis &amp; Troubleshooting". Escaping that again on the way
- * into the markup - which every renderer here correctly does - printed a
- * literal "&amp;" on screen. Decoding once at the source is what makes the
- * single escape downstream the right number of escapes.
- *
- * A detached <textarea> is the decoder because its content is parsed as raw
- * text: entities resolve, and nothing inside can run.
+ * Decode a phrase that arrived HTML-encoded (esc_html__ gives "&amp;"), so the single escape downstream is right.
+ * A detached <textarea> decodes as raw text: entities resolve, nothing runs.
  */
 function efbEmailTestDecode(value) {
   const str = String(value === null || value === undefined ? '' : value);
@@ -4656,17 +4644,8 @@ function efbEmailTestSendStage(result) {
 }
 
 /**
- * One of three verdicts, so this modal, the dashboard notice and the weekly
- * email never disagree:
- *
- *   healthy       - it arrived and scored well enough for the inbox
- *   spam_risk     - it arrived, but will most likely be filtered
- *   not_delivered - it never arrived at all
- *
- * Arrival is what separates the last one from the middle one. A message that
- * got through with a score of 12 is a spam problem, and calling it "delivery is
- * not working" - which is what this modal used to do - contradicts the green
- * tick on the send step directly above it.
+ * One verdict shared by this modal, the dashboard notice and the weekly email: healthy, spam_risk (arrived but
+ * likely filtered) or not_delivered (never arrived).
  */
 function efbEmailTestVerdict(result) {
   if (!result) return null;

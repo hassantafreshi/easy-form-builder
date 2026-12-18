@@ -119,6 +119,7 @@
             case 'pay_test_mode': return sub(L('wTestMode', '%s is in Test mode: no real payments are taken. Switch it to Live in Payments → Gateways when you are ready.'), [label]);
             case 'pay_webhook_local': return sub(L('wLocal', 'This site cannot be reached from the internet, so %s cannot send payment confirmations to it. Payments are confirmed when the visitor comes back and by the regular check.'), [label]);
             case 'pay_amount_limit': {
+               if (w.what === 'option') return sub(L('wOptMin', '%1$s: %2$s / %3$s %4$s'), [label, fmt(w.limit_minor, w.currency), w.label || '', fmt(w.amount_minor, w.currency)]); // R7 C7
                var k = w.what === 'fixed' ? (w.limit === 'max' ? 'wFixedMax' : 'wFixedMin') : (w.limit === 'max' ? 'wDonMax' : 'wDonMin');
                return sub(L(k, '%1$s: %2$s / %3$s'), [label, fmt(w.limit_minor, w.currency), fmt(w.amount_minor, w.currency)]);
             }
@@ -141,7 +142,7 @@
       var list = warningsList(row);
       if (!list.length) return '';
       var cls = list.some(function (w) { return w.level === 'error'; }) ? 'alert-danger' : (list.some(function (w) { return w.level === 'warning'; }) ? 'alert-warning' : 'alert-info');
-      return '<div class="efb alert ' + cls + ' py-1 px-2 my-1 fs-7" role="status" id="efbPfWarnEl"><ul class="efb mb-0 ps-3">' + list.map(function (w) { return '<li data-code="' + esc(w.code) + '" data-level="' + esc(w.level) + '">' + esc(w.m) + '</li>'; }).join('') + '</ul></div>';
+      return '<div class="efb alert ' + cls + ' py-1 px-2 my-1 fs-7" role="status" id="efbPfWarnEl"><ul class="efb mb-0 ps-3">' + list.map(function (w) { return '<li dir="auto" data-code="' + esc(w.code) + '" data-level="' + esc(w.level) + '">' + esc(w.m) + '</li>'; }).join('') + '</ul></div>';
    }
 
    /** The gateway's own options (field_schema()): field pickers list the form's own fields. */

@@ -103,10 +103,8 @@
       return (neg ? '-' : '') + s;
    }
    /**
-    * Display only. digits 'latn' keeps 0-9 in every language; 'locale' uses the language's digits; anything else
-    * (the default) follows the site language: Persian and Arabic digits there, 0-9 elsewhere (QA r6 G1-1: one digit
-    * system per page). The minus sign is the locale's (Intl). IRR and IRT show no decimals when there is no fraction
-    * (the stored exponent is unchanged); IRT reads as the phrase toman ('%s Toman', translated).
+    * Display only. digits 'latn': 0-9; 'locale': the language's digits; else the site language decides (QA r6 G1-1).
+    * The minus is the locale's (Intl). Whole IRR / IRT amounts show no decimals; IRT reads '%s Toman' (translated).
     */
    function format(minor, currency, locale, digits, exps, toman) {
       var cur = currencyCode(currency);
@@ -513,6 +511,13 @@
                if (max !== null && m > max && c[1] !== 'min') out.push(base({ code: 'pay_amount_limit', level: c[1] === 'fixed' ? 'error' : 'warning', what: c[1], limit: 'max', amount_minor: m, limit_minor: max, currency: cur }));
                else if (min !== null && m < min && c[1] !== 'max') out.push(base({ code: 'pay_amount_limit', level: 'warning', what: c[1], limit: 'min', amount_minor: m, limit_minor: min, currency: cur }));
             });
+            var low = null; // R7 C7: twin of Field::warnings()
+            if (!donation && min !== null) form.forEach(function (o, j) {
+               if (j === 0 || !o || typeof o !== 'object' || get(o, 'type') !== 'option' || !has(o, 'parent') || !has(o, 'price') || o.parent === null || o.price === null || !isScalar(o.parent) || String(types[phpStr(o.parent)] || '').toLowerCase().indexOf('pay') !== 0) return;
+               var m = fromDecimal(o.price, cur, g.exponents);
+               if (m !== null && m > 0 && m < min && (low === null || m < low[0])) low = [m, has(o, 'value') && isScalar(o.value) ? phpStr(o.value) : ''];
+            });
+            if (low) out.push(base({ code: 'pay_amount_limit', level: 'warning', what: 'option', limit: 'min', amount_minor: low[0], limit_minor: min, currency: cur, label: low[1] }));
          }
          var own = sanitizeKey('pf_methods', get(r, 'pf_methods'));
          if (curOk && own !== '' && cur !== '' && Array.isArray(g.methods)) {

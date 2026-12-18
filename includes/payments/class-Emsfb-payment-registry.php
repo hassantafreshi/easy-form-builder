@@ -327,6 +327,8 @@ class Registry {
 			case 'pay_amount_limit':
 				$lim = Money::format( $w['limit_minor'], $w['currency'], '', $w['gateway'] );
 				$amt = Money::format( $w['amount_minor'], $w['currency'], '', $w['gateway'] );
+				/* translators: R7 C7: %1$s: gateway name, %2$s: the gateway's minimum, %3$s: a choice of the form (e.g. Small), %4$s: its price */
+				if ( $w['what'] === 'option' ) return sprintf( __( '%1$s accepts payments from %2$s. The choice "%3$s" costs %4$s: a visitor who chooses only it cannot pay. Raise its price or choose another gateway.', 'easy-form-builder' ), $label, $lim, isset( $w['label'] ) ? $w['label'] : '', $amt );
 				if ( $w['what'] === 'fixed' ) {
 					return $w['limit'] === 'max'
 						/* translators: %1$s: gateway name, %2$s: the gateway's maximum, %3$s: the form's fixed amount */
