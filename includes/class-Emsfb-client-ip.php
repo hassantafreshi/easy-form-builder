@@ -37,7 +37,7 @@ class Client_IP {
     /** Forwarded entries read from the right; deeper chains are not believed. */
     const MAX_HOPS = 10;
 
-    /** A longer X-Forwarded-For is not a proxy chain, it is noise. */
+    /** Only the last this many bytes of X-Forwarded-For are read (whole hops). */
     const MAX_HEADER_BYTES = 1024;
 
     /** Human Shield's settings option (its trusted proxy list is shared). */
@@ -118,10 +118,10 @@ class Client_IP {
             $list = array_merge($list, self::split_list(constant('EFB_TRUSTED_PROXIES')));
         }
 
-        // Read the option only when Human Shield is loaded or the option is
-        // already among the autoloaded ones, so a site without the add-on
-        // pays no extra query.
-        if (function_exists('get_option') && (defined('EFB_HUMAN_SHIELD_LOADED') || (function_exists('wp_load_alloptions') && array_key_exists(self::SHIELD_OPTION, (array) wp_load_alloptions())))) {
+        // Read the option when Human Shield is loaded or installed (its folder
+        // is there; on the front end it only loads while its protection is on),
+        // so a site without the add-on pays no extra query.
+        if (function_exists('get_option') && (defined('EFB_HUMAN_SHIELD_LOADED') || is_file(dirname(__DIR__) . '/vendor/human-shield/human-shield-efb.php'))) {
             $shield = get_option(self::SHIELD_OPTION, array());
             if (is_array($shield) && !empty($shield['trusted_proxy_headers']) && isset($shield['trusted_proxy_ips'])) {
                 $list = array_merge($list, self::split_list($shield['trusted_proxy_ips']));
@@ -171,7 +171,14 @@ class Client_IP {
      */
     private static function client_from_forwarded_for($header, array $proxies) {
         $header = trim($header);
-        if ($header === '' || strlen($header) > self::MAX_HEADER_BYTES) {
+        if (strlen($header) > self::MAX_HEADER_BYTES) {
+            // Keep the right-hand end, where the trusted hops wrote: padding the
+            // left must not push the visitor back onto the proxy's address.
+            $header = substr($header, -self::MAX_HEADER_BYTES);
+            $cut    = strpos($header, ',');
+            $header = $cut === false ? '' : trim((string) substr($header, $cut + 1));
+        }
+        if ($header === '') {
             return '';
         }
 

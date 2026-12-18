@@ -18,10 +18,6 @@ function apply_filters($tag, $value) {
 function get_option($name, $default = false) {
     return array_key_exists($name, $GLOBALS['efb_test_options']) ? $GLOBALS['efb_test_options'][$name] : $default;
 }
-/* Autoloaded options: Human Shield saves its settings autoloaded. */
-function wp_load_alloptions() {
-    return empty($GLOBALS['efb_test_not_autoloaded']) ? $GLOBALS['efb_test_options'] : array();
-}
 /* Core's helper; lets a test switch functions "off" the way disable_functions does. */
 function emsfb_is_php_function_available_efb($fn) {
     return !in_array($fn, $GLOBALS['efb_test_disabled'], true) && function_exists($fn);
@@ -94,7 +90,10 @@ test('no X-Forwarded-For', ip(array('REMOTE_ADDR' => '10.0.0.5')), '10.0.0.5');
 test('empty X-Forwarded-For', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '')), '10.0.0.5');
 test('garbage on the right ends the search', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9, not-an-ip')), '10.0.0.5');
 test('only trusted hops', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '10.0.0.9, 127.0.0.1')), '10.0.0.5');
-test('oversized header is noise', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => str_repeat('1.2.3.4, ', 200) . '198.51.100.9')), '10.0.0.5');
+test('oversized header: the right-hand end is read', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => str_repeat('1.2.3.4, ', 200) . '198.51.100.9')), '198.51.100.9');
+test('padding on the left cannot push the visitor onto the proxy address', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => str_repeat('x', 1100) . ', 203.0.113.9')), '203.0.113.9');
+test('two visitors with padded headers stay apart', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => str_repeat('x', 1100) . ', 203.0.113.10')), '203.0.113.10');
+test('padding with no comma in the last 1024 bytes names no hop: the proxy', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => str_repeat('x', 3000))), '10.0.0.5');
 test('chain deeper than MAX_HOPS is not believed', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9' . str_repeat(', 10.0.0.9', 12))), '10.0.0.5');
 test('array header', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => array('198.51.100.9'))), '10.0.0.5');
 test('header injection attempt yields no address', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => "1.2.3.4\r\nX: y")), '10.0.0.5');
@@ -124,6 +123,9 @@ untrust();
 
 echo "\n--- Human Shield's trusted proxy list is honoured (one setting for both) ---\n";
 shield(1, "198.51.100.0/24\n10.0.0.5");
+test('Human Shield neither loaded nor installed: its option is not read (no extra query)', ip($srv), $cdn);
+define('EFB_HUMAN_SHIELD_LOADED', true);
+shield(1, "198.51.100.0/24\n10.0.0.5");
 test('Human Shield list, toggle on: CDN trusted', ip($srv), '203.0.113.77');
 test('Human Shield list, toggle on: second line trusted', ip(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '192.0.2.44')), '192.0.2.44');
 shield(0, "198.51.100.0/24");
@@ -141,11 +143,7 @@ $GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { return arr
 test('the filter still has the last word', ip($srv), $cdn);
 untrust(); unshield();
 shield(1, "198.51.100.0/24");
-$GLOBALS['efb_test_not_autoloaded'] = true;
-test('option not autoloaded and Human Shield not loaded: not read (no extra query)', ip($srv), $cdn);
-define('EFB_HUMAN_SHIELD_LOADED', true);
-test('option not autoloaded but Human Shield loaded: read', ip($srv), '203.0.113.77');
-$GLOBALS['efb_test_not_autoloaded'] = false;
+test('Human Shield loaded: its option is read', ip($srv), '203.0.113.77');
 unshield();
 
 echo "\n--- EFB_TRUSTED_PROXIES constant ---\n";
