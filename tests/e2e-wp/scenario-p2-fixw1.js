@@ -40,7 +40,8 @@ module.exports = function (S) {
     const n = await a.$('#efb-secrets-unreadable');
     const d = n ? await n.evaluate((e) => {
       const r = e.getBoundingClientRect();
-      const btns = Array.from(e.querySelectorAll('.button')).map((b) => { const q = b.getBoundingClientRect(); return { h: q.height, l: q.left, r: q.right }; });
+      // QA r6 G4-7: the confirmation's buttons stay hidden until "Remove the unreadable CAPTCHA keys" is pressed.
+      const btns = Array.from(e.querySelectorAll('.button')).filter((b) => !b.closest('[hidden]')).map((b) => { const q = b.getBoundingClientRect(); return { h: q.height, l: q.left, r: q.right }; });
       return { text: e.innerText, role: e.getAttribute('role'), fits: r.left >= 0 && r.right <= innerWidth + 1, scroll: document.documentElement.scrollWidth <= innerWidth + 1, btns, dir: getComputedStyle(e).direction };
     }) : null;
     if (n) { await n.scrollIntoViewIfNeeded(); await sleep(200); }
@@ -84,7 +85,12 @@ module.exports = function (S) {
       fx('sec05-state');
       const a = await adminPage({}, 'fxw-sec05-forget');
       await a.goto(CFG.base + '/wp-admin/index.php', { waitUntil: 'load' });
-      await Promise.all([a.waitForNavigation({ waitUntil: 'load' }), a.click('#efb-secrets-unreadable button[type="submit"]')]);
+      // QA r6 G4-7: the button first opens a confirmation that lists the keys; nothing is removed before "Remove these keys".
+      await a.click('#efb-secrets-forget-open');
+      await a.waitForSelector('#efb-secrets-confirm:not([hidden])', { timeout: 5000 });
+      const cf = await a.$eval('#efb-secrets-confirm', (e) => ({ text: e.innerText, focus: document.activeElement && document.activeElement.id }));
+      R.check('fxw-sec05: the confirmation lists the reCAPTCHA secret key, says the forms keep working, and takes the focus; nothing removed yet', /reCAPTCHA secret key/.test(cf.text) && /keep working/.test(cf.text) && cf.focus === 'efb-secrets-confirm-h' && !fx('sec05-state').secret_empty, cf);
+      await Promise.all([a.waitForNavigation({ waitUntil: 'load' }), a.click('#efb-secrets-confirm button[type="submit"]')]);
       const ok = await a.$eval('.notice-success.efb', (e) => e.innerText).catch(() => '');
       await a.screenshot({ path: SHOT('fxw-sec05-forgot-en-1280') });
       st = fx('sec05-state');

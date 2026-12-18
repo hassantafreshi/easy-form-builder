@@ -377,7 +377,8 @@ module.exports = function (S) {
       };
     }, A.ids);
     R.check('p2f-f10 PDF: <object type="application/pdf"> of the site\'s PDF with the "Open the PDF" link inside; no card at 1280 px', m1.obj && m1.obj[0] === 'application/pdf' && m1.obj[1] === pdfUrl && m1.obj[2] && m1.obj[3] && m1.card === 'none', m1.obj);
-    R.check('p2f-f10 PDF: a PDF of another site is not shown ("No PDF chosen yet")', !m1.badObj && /No PDF/i.test(m1.bad), m1.bad);
+    // QA r6 G3-3: a visitor gets nothing drawn for a PDF field without a usable PDF (editors still read "No PDF chosen yet.").
+    R.check('p2f-f10 PDF: a PDF of another site is not shown, and the visitor reads no owner sentence (empty box)', !m1.badObj && m1.bad.trim() === '', m1.bad);
     R.check('p2f-f10 blanks: two boxes named for screen readers, both required, in a group named by the label', JSON.stringify(m1.boxes) === '["#_:country:true","#_2:second country:true"]' && m1.group && m1.group[0] === 'group' && /Capitals/.test(m1.group[1] || ''), m1);
     R.check('p2f-f10 icons: the pen, Undo and PDF icons are drawn (not in the form JSON)', m1.icons && m1.icons.every((c) => c && c !== 'none' && c !== 'normal' && c !== '""'), m1.icons);
     R.check('p2f-f10 board: a toolbar (2 tools, 6 colours, 3 widths, Undo; pen, black and medium pressed) on a canvas with touch-action none', m1.bar && m1.bar[0] === 'toolbar' && m1.bar[1] === 12 && m1.bar[2] === 3 && m1.board === '1' && m1.touch === 'none', m1);
@@ -386,7 +387,8 @@ module.exports = function (S) {
     await g.fill(byId(A.ids.fib + '_'), 'France');
     await sleep(500);
     const half = await g.evaluate((id) => { const m = document.getElementById(id + '_-message'); return { msg: m ? m.textContent.trim() : '', shown: m ? getComputedStyle(m).display !== 'none' : false, row: sendBack_emsFormBuilder_pub.some((r) => r.id_ === id) }; }, A.ids.fib);
-    R.check('p2f-f10 blanks: one of two filled: "Please fill in every blank.", no answer yet', /fill in every blank/i.test(half.msg) && half.shown && !half.row, half);
+    // QA r6 G3-4: the message names the empty blank.
+    R.check('p2f-f10 blanks: one of two filled: "Blank 2 of 2 is empty.", no answer yet', /Blank 2 of 2 is empty\./.test(half.msg) && half.shown && !half.row, half);
     await g.fill(byId(A.ids.fib + '_2'), 'Italy');
     await sleep(500);
     const full = await g.evaluate((id) => { const r = sendBack_emsFormBuilder_pub.find((x) => x.id_ === id); const m = document.getElementById(id + '_-message'); return { v: r ? r.value : null, t: r ? r.type : null, hidden: !m || getComputedStyle(m).display === 'none' }; }, A.ids.fib);

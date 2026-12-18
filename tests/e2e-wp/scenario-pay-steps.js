@@ -78,7 +78,9 @@ module.exports = function (S) {
       const p1 = ctl('payments', String(fid));
       R.check('pay-steps/c QA3-001: back after a failed payment: the payment step is open (not step 1), the message and "Try again" are visible', s3.step2 && !s3.step1 && s3.retry && s3.statusVisible && s3.status !== '', s3);
       R.check('pay-steps/c QA3-015: ...and the form\'s "Submit" is still not beside Pay', !s3.next && !s3.send, s3);
-      R.check('pay-steps/c QA3-001: ...the field shows the amount "Try again" pays (the stored payment\'s, US$ 25.00), not an empty total', /25\.00/.test(s3.total) && /\u2068US\$\u2069/.test(s3.total) && /25\.00/.test(s3.payText), { total: s3.total, pay: s3.payText });
+      // QA r6 G1-1: an Arabic page shows the amount in Arabic-Indic digits (٢٥٫٠٠), one digit system per page.
+      const arAmt = (t) => /\u0662\u0665\u066B\u0660\u0660/.test(t) && !/[0-9]/.test(t);
+      R.check('pay-steps/c QA3-001: ...the field shows the amount "Try again" pays (the stored payment\'s, US$ 25.00 in Arabic-Indic digits), not an empty total', arAmt(s3.total) && /\u2068US\$\u2069/.test(s3.total) && arAmt(s3.payText), { total: s3.total, pay: s3.payText });
       await g.screenshot({ path: SHOT('pay-steps-ar-375-failed'), fullPage: true });
       await Promise.all([g.waitForURL(MOCK, { timeout: 20000 }), g.click('.efb-pf-retry')]);
       await g.waitForSelector('#pay', { timeout: 10000 });

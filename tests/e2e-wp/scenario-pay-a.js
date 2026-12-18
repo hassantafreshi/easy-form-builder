@@ -83,7 +83,7 @@ module.exports = function (S) {
         R.check('pay-a/a: a wrong code says so next to the box; the total stays', /not valid/.test(s1.msg) && /28\.50/.test(s1.total) && !s1.removeShown, s1);
         await apply(g, 'save10');
         const s2 = await sum(g);
-        R.check('pay-a/a: SAVE10 (typed in small letters) applies: a message, a discount line −2.50, VAT on 22.50, total 22.50 + 2.25 + 1.00 = 25.75, Remove shown', /SAVE10/.test(s2.msg) && s2.lines.some((l) => /SAVE10/.test(l) && /−.*2\.50/.test(l)) && s2.lines.some((l) => /VAT/.test(l) && /2\.25/.test(l)) && /25\.75/.test(s2.total) && s2.removeShown, s2);
+        R.check('pay-a/a: SAVE10 (typed in small letters) applies: a message, a discount line −2.50, VAT on 22.50, total 22.50 + 2.25 + 1.00 = 25.75, Remove shown', /SAVE10/.test(s2.msg) && s2.lines.some((l) => /SAVE10/.test(l) && /[-\u2212].*2\.50/.test(l)) /* QA r6 G1-1: the locale's minus (Intl), "-" in en */ && s2.lines.some((l) => /VAT/.test(l) && /2\.25/.test(l)) && /25\.75/.test(s2.total) && s2.removeShown, s2);
         await g.click('.efb-pf [data-pf-coupon-remove]');
         await sleep(400);
         const s3 = await sum(g);

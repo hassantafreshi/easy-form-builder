@@ -6,6 +6,7 @@
  *
  *   mu                       copy mu-plugins/efb-e2e-f21.php into the site's mu-plugins
  *   pro                      the site on Pro with a placeholder activation code made for this host (never a real key)
+ *   fa-legacy                an fa_IR site whose Pro was on before QA r6 G5-1: the code stamped 'legacy' (Licence_Check)
  *   license <days> [k=v&…]   the stand-in licence server: the subscription ends <days> from now (fractions allowed);
  *                            keys: state (active|deactive), auto_renew (0|1), lapse_effect, mode (v1|missing|garbled|down)
  *   advance <days>           the server's clock moves <days> ahead (the same end date): time passing
@@ -73,6 +74,13 @@ switch ( $f21_cmd ) {
 			get_efbFunction()->set_setting_Emsfb( wp_json_encode( $st, JSON_UNESCAPED_UNICODE ), isset( $st->emailSupporter ) ? $st->emailSupporter : '' );
 		}
 		efb_f21_out( array( 'emsfb_pro' => (int) get_option( 'emsfb_pro' ) ) );
+		break;
+
+	case 'fa-legacy':
+		// QA r6 G5-1: a site that already had Pro on keeps its local check (stamped 'legacy' once); a code this site
+		// never confirmed asks the licence server once, which is not what the F21 silence checks are about.
+		\Emsfb\Licence_Check::set( 'legacy', efb_f21_code() );
+		efb_f21_out( array( 'confirmed' => get_option( \Emsfb\Licence_Check::OPT ) ) );
 		break;
 
 	case 'license':

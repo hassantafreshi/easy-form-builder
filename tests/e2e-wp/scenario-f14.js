@@ -366,7 +366,11 @@ module.exports = function (S) {
     const admin = await adminPage();
     await openList(admin, F.form_id);
     await admin.click(`#btn-m-${id}`);
-    await admin.waitForSelector('#efbEntViewExtra #efbEntNoteTxt', { timeout: 20000 });
+    // QA r6 G4-6: an entry without notes shows one "Add note" button; it opens the box and puts the focus in it.
+    await admin.waitForSelector('#efbEntViewExtra [data-ent="note-open"]', { timeout: 20000 });
+    await admin.click('#efbEntViewExtra [data-ent="note-open"]');
+    await admin.waitForSelector('#efbEntViewExtra #efbEntNoteTxt', { timeout: 10000 });
+    await admin.waitForFunction(() => document.activeElement && document.activeElement.id === 'efbEntNoteTxt', null, { timeout: 5000 });
     let v = await admin.evaluate(() => ({ priv: document.querySelector('.efb-ent-note-private').textContent.trim(), bg: getComputedStyle(document.querySelector('.efb-ent-notes-panel')).backgroundColor, tab: document.querySelector('#efbEntVtNotes').getAttribute('aria-selected'), apart: !document.getElementById('resp_efb').contains(document.getElementById('efbEntViewExtra')) }));
     R.check('f14d: the viewer has a Notes tab (selected), pale yellow, "Only administrators can see notes.", apart from the conversation', v.tab === 'true' && /Only administrators/.test(v.priv) && v.bg === 'rgb(255, 251, 235)' && v.apart, v);
     await admin.fill('#efbEntNoteTxt', 'Called back on Monday.\nAsked for the invoice.');

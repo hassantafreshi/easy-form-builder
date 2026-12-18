@@ -11,7 +11,7 @@
  *        reasons right to left, joined with the Arabic comma, isolated; no horizontal scroll.
  *  f12b  Hidden field and time (B): the field is out of view, aria-hidden, never reached with Tab; a person who takes
  *        a few seconds is stored normally; a bot filling every input and sending at once is stored as spam
- *        (honeypot, too_fast); a stale copy of the page (a page cache) still measures the time from prepare;
+ *        (honeypot; the page holds Send for the minimum time since QA r6 G3-6); a stale copy of the page (a page cache) still measures the time from prepare;
  *        Settings › Captchas: the switches, the minimum time typed in Persian digits, Save; fa_IR and ar at 375 px
  *        (the settings section and the public form right to left, no horizontal scroll).
  *  f12c  hCaptcha and Turnstile (C): the builder's "CAPTCHA service" select and Save; the guest's widget with its
@@ -224,7 +224,9 @@ module.exports = function (S) {
       await sleep(300);
       const ab = await send(b);
       const eb = lastEntry(F.form_id);
-      R.check('f12b: a bot filling every input and sending at once: the usual success, stored as spam (honeypot, too_fast)', ab && ab.success === true && String(eb.entry_status) === '1' && why(eb) === 'honeypot,too_fast', { ab, why: why(eb) });
+      // QA r6 G3-6: the page holds Send until the minimum time has passed, so a bot in a browser is caught by the
+      // hidden field alone (too_fast stays for requests without the page's script).
+      R.check('f12b: a bot filling every input and sending at once: the usual success, stored as spam (honeypot)', ab && ab.success === true && String(eb.entry_status) === '1' && why(eb) === 'honeypot', { ab, why: why(eb) });
       // A stale copy of the page (a page cache served yesterday's HTML): the time comes from prepare after load.
       const html = await (await fetch(url)).text();
       const cctx = await context({}, 'f12b-cached');
@@ -338,7 +340,7 @@ module.exports = function (S) {
           const msg = box && box.querySelector('.efb-captcha-msg');
           return { r: window.__efbCap.renders[0], label: lbl ? lbl.textContent : '', role: box && box.getAttribute('role'), live: msg && msg.getAttribute('aria-live'), msgRole: msg && msg.getAttribute('role') };
         }, F.form_id);
-        R.check(`f12c (${prov}): the widget rendered with the site key and the page language, a label ("Security check") and a live region`, w.r.kind === kind && w.r.opts.sitekey === (prov === 'hcaptcha' ? HC_SITE : TS_SITE) && (w.r.opts.hl === 'en' || w.r.opts.language === 'en') && w.label === 'Security check' && w.role === 'group' && w.live === 'assertive' && w.msgRole === 'alert', w);
+        R.check(`f12c (${prov}): the widget rendered with the site key and the page language, a label ("Security check") and a live region (polite status at rest; QA r6 G2-2: role=alert only for an error)`, w.r.kind === kind && w.r.opts.sitekey === (prov === 'hcaptcha' ? HC_SITE : TS_SITE) && (w.r.opts.hl === 'en' || w.r.opts.language === 'en') && w.label === 'Security check' && w.role === 'group' && w.live === 'polite' && w.msgRole === 'status', w);
         R.check(`f12c (${prov}): Turnstile asks for the action efb_submit`, prov !== 'turnstile' || w.r.opts.action === 'efb_submit', w.r.opts);
         await type(g, F.ids.nm, 'Hana Human');
         // Refused token first.

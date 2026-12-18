@@ -211,6 +211,7 @@ module.exports = function (S) {
       R.check('f21-d: … Pro stays on and the plugin waits for the server', zero.emsfb_pro === 1 && zero.state.reason === 'awaiting_server', { pro: zero.emsfb_pro, reason: zero.state.reason });
       await silent('Free Plus with a field from the server', () => { c21('license', '3'); ctl('plan', '3'); });
       fresh('fa_IR');
+      c21('fa-legacy'); // an fa_IR site activated before QA r6 G5-1 (a new code asks the server once: test-licence-confirm-fa.php)
       c21('license', '3', 'lapse_effect=updates_only');
       c21('calls', 'clear');
       c21('check');

@@ -232,7 +232,8 @@ module.exports = function (S) {
         tabs: !!document.getElementById(ids.s1 + '_sigtabs'), canvas: !!document.querySelector(`[id="${ids.s1}"] canvas, canvas[id*="${ids.s1}"]`) || document.querySelectorAll('canvas').length > 0,
         calcJs: !!window.EFBCalc, leaflet: !!window.L, zipType: (document.getElementById(ids.zip + '_') || {}).type,
       }), F.ids);
-      R.check('splitb: a visitor: the calc and the map show "This field is currently unavailable…" (no add-on name, no link)', gv.notices.length === 2 && gv.notices.every((x) => /currently unavailable/.test(x.text) && x.links === 0), gv.notices);
+      // QA r6 G3-3: visitors read the calm sentence of the phrase partNaVis; owners keep the detailed one.
+      R.check('splitb: a visitor: the calc and the map show "This part of the form is not available right now." (no add-on name, no link)', gv.notices.length === 2 && gv.notices.every((x) => /This part of the form is not available right now\./.test(x.text) && x.links === 0), gv.notices);
       R.check('splitb: the signature is drawn only (no typed tabs, a canvas), no calc script, no Leaflet, no unpkg.com request', !gv.tabs && gv.canvas && !gv.calcJs && !gv.leaflet && unpkg.length === 0, { gv, unpkg });
       await g.fill(sel(F.ids.em + '_'), 'split-guest@example.test');
       await g.fill(sel(F.ids.zip + '_'), '1234 5');
