@@ -102,6 +102,22 @@ try {
 	t('the removal stays: no code, the plan stays Free Plus (not re-activated)', array($s['opt_code'], $s['row_code'], $s['pro'], $s['package']), array('', '', 3, 3));
 	t('… the other edit is saved and the answer says the code was removed elsewhere (code_kept gone, a sentence)', array(!empty($r['success']), $r['code_kept'] ?? null, is_string($r['notice'] ?? null) && $r['notice'] !== '', $s['days'], $s['was']), array(true, 'gone', true, '61', false));
 
+	echo "--- r10 B3: a page loaded with code X, X removed in another tab, the old page removes it too (confirmed) ---\n";
+	foreach (array(1 => 'its own stale plan (Pro)', 3 => 'a Free Plus choice left in the tab') as $sent => $why) {
+		$put(1, $code, 1);
+		$withX2 = $page();
+		$put(1, '', 1); $eval('update_option("emsfb_pro", 2); $s = get_setting_Emsfb("decoded"); $s->package_type = 2; get_efbFunction()->set_setting_Emsfb(wp_json_encode($s, JSON_UNESCAPED_UNICODE), isset($s->emailSupporter) ? $s->emailSupporter : ""); echo "{}";'); // removed in the other tab: Free
+		$r = $save($withX2, array('activeCode' => '', 'activeCodeWas' => $code, 'package_type' => (string) $sent, 'spam_retention_days' => '6' . $sent));
+		$s = $state();
+		t("the old page sending {$why}: the result is the same as one removal (no code, Free: emsfb_pro 2, row package 2), the rest saved", array(!empty($r['success']), $s['opt_code'], $s['row_code'], $s['pro'], $s['package'], $s['days'], $s['was']), array(true, '', '', 2, 2, '6' . $sent, false));
+	}
+	$put(1, $code, 1);
+	$withX3 = $page();
+	$put(3, '', 3); // removed in the other tab, then Free Plus chosen there
+	$r = $save($withX3, array('activeCode' => '', 'activeCodeWas' => $code, 'package_type' => '1', 'spam_retention_days' => '66'));
+	$s = $state();
+	t('… a plan chosen in the other tab after its removal (Free Plus) is kept, never changed by the old page', array(!empty($r['success']), $s['opt_code'], $s['pro'], $s['package'], $s['days']), array(true, '', 3, 3, '66'));
+
 	echo "--- r9 B2: a page loaded with code X, code Y entered in another tab, the old page saves another edit ---\n";
 	$put(1, $other, 1);
 	$r = $save($withX, array('activeCode' => $code, 'activeCodeWas' => $code, 'spam_retention_days' => '62'));

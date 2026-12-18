@@ -2036,6 +2036,7 @@ class Admin {
         $code_was = $code_was_sent ? trim((string) $m['activeCodeWas']) : '';
         unset($m['activeCodeWas']);
         $code_kept = '';
+        $code_gone_already = false;
         // P2 close-ux (decisions 22, 23): no verdict from the licence server (unreachable): the rest is saved, the stored
         // code and plan stay as they are (never dropped, never granted), and the screen says so.
         $licence_unchecked = false;
@@ -2107,6 +2108,10 @@ class Admin {
                         delete_option('emsfb_license_suspend_notified');
                         // F21: no code, no expiry date, no reminder.
                         if (class_exists('\Emsfb\Renewal_Reminder')) \Emsfb\Renewal_Reminder::forget();
+                    } elseif ($code_was_sent && $code_was !== '') {
+                        // r10 B3: this page's code was already removed in another window and the owner removes it here
+                        // too: the same result as one removal, so the stored plan stays (the page's own plan is stale).
+                        $code_gone_already = true;
                     }
                     continue;
                 }
@@ -2147,7 +2152,7 @@ class Admin {
                     $m[$key] = 2;
                     continue;
                 }
-                if ($licence_unchecked || $code_kept) {
+                if ($licence_unchecked || $code_kept || $code_gone_already) {
                     if ($stored_package !== null) $m[$key] = $stored_package; else unset($m[$key]);
                     continue;
                 }
@@ -2330,7 +2335,7 @@ class Admin {
             $m['package_type'] = 1;
         } elseif ($active_code_was_removed) {
             $m['package_type'] = 2;
-        } elseif ($licence_unchecked || $code_kept) {
+        } elseif ($licence_unchecked || $code_kept || $code_gone_already) {
             if ($stored_package !== null) $m['package_type'] = $stored_package; else unset($m['package_type']);
         }
 
