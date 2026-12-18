@@ -1005,9 +1005,9 @@ class Verification {
 			$checks[] = array('v' . $c . 'ih', $ip_key, 3600, self::limit('ip_hour_' . $channel, $L['ip_hour_' . $channel], $ctx));
 			$checks[] = array('v' . $c . 'id', $ip_key, 86400, self::limit('ip_day_' . $channel, $L['ip_day_' . $channel], $ctx));
 		}
-		// R6 G2-3: at the default session limits (6 sends, 3 new addresses) more tries cost a short wait, then a longer one; a
-		// whole day only after 15 sends / 10 new addresses. Any other number (the owner's, or the filter's) is per day as before.
-		foreach (array('sid_sends' => array('vss', 6, array(3600 => 6, 86400 => 15)), 'sid_destinations' => array('vsn', 3, array(600 => 3, 3600 => 6, 86400 => 10))) as $n => $d) {
+		// R6 G2-3: at the default session limit of 3 new addresses the 4th waits 10 minutes, not a day. R7 C9: the default
+		// ceiling of 6 codes a session a day is kept (not loosened). Any other number (owner, filter) is per day as before.
+		foreach (array('sid_sends' => array('vss', 6, array(86400 => 6)), 'sid_destinations' => array('vsn', 3, array(600 => 3, 86400 => 6))) as $n => $d) {
 			if ($n === 'sid_destinations' && !$new_dest) continue;
 			$v = self::limit($n, $L[$n], $ctx);
 			foreach ($v === $d[1] ? $d[2] : array(86400 => $v) as $win => $cap) $checks[] = array($d[0] . ($win === 86400 ? '' : $win), (int) $fid . '|' . $sid, $win, $cap);

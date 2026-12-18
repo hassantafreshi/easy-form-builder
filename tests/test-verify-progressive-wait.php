@@ -5,8 +5,8 @@
  *  - Verification::duration(): "4 min", "22 h 39 min" (the minutes rounded up, never "come back too early"), through
  *    the phrases vrfMin / vrfHMin, in the page's digits (Persian, Arabic-Indic); no "H:MM:SS";
  *  - with the default per-session limits (3 new addresses, 6 sends) a session that tries more addresses waits a
- *    little, then longer, and only a whole day after 10 new addresses: 3 per 10 minutes, 6 per hour, 10 per day;
- *    sends per session 6 per hour, 15 per day; on the test clock;
+ *    little (3 per 10 minutes), then for the rest of the day once the session has had 6 codes: the default ceiling of
+ *    6 codes a session a day is kept (R7 C9); on the test clock;
  *  - a limit the owner set (another number, or the efb_verify_limit filter) keeps its old meaning: that many per day;
  *  - the stored settings are not rewritten;
  *  - a destination locked for wrong codes says the time left in the day window, not a flat 24 hours.
@@ -49,13 +49,11 @@ for ($i = 4; $i <= 6; $i++) $r[] = g23_send($fid, 's1', $i)[1];
 vt('after 10 minutes 3 more addresses are sent (6 in all)', $r, array(200, 200, 200));
 V::$now = $day0 + 1200;
 $x = g23_send($fid, 's1', 7);
-vt('the 7th address in the same hour waits for the hour (at most 1 h)', array($x[1], $x[2] > 600 && $x[2] <= 3600), array('efb_verify_limit', true));
-$r = array();
-foreach (array(3600, 3600, 3600, 4200) as $k => $t) { V::$now = $day0 + $t; $r[] = g23_send($fid, 's1', 7 + $k)[1]; }
-vt('the next hour: 3 more, then 1 after another 10 minutes (10 in all)', $r, array(200, 200, 200, 200));
+// R7 C9: the default ceiling stays 6 codes a session a day (as before round 6); only the first steps are shorter.
+vt('the 7th code of a session waits for the day: the default daily ceiling stays 6', array($x[1], $x[2] > 3600 && $x[2] <= 86400), array('efb_verify_limit', true));
 V::$now = $day0 + 7200 + 600;
-$x = g23_send($fid, 's1', 11);
-vt('only after 10 addresses the session waits for the day', array($x[1], $x[2] > 3600 && $x[2] <= 86400), array('efb_verify_limit', true));
+$x = g23_send($fid, 's1', 8);
+vt('… still refused two hours later (6 a day, not 6 an hour)', array($x[1], $x[2] > 3600 && $x[2] <= 86400), array('efb_verify_limit', true));
 vt('… said in hours and minutes', (bool) preg_match('/ in \d+ h \d+ min\.$/', $x[3]), true);
 vt('the stored settings are not rewritten', V::settings(), $before);
 
