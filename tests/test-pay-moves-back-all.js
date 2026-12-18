@@ -24,7 +24,7 @@ function page(replies, confirmed) {
   const calls = [];
   const ctx = {
     efb_var: { legacy_gw: { moves: { rest: '/wp-json/Emsfb/v1/payments/legacy-migration' } }, text: {}, nonce: 'n' },
-    document: { getElementById: (id) => els[id] || null },
+    document: { getElementById: (id) => els[id] || null, querySelector: () => null }, // QA r10 A3: the row's next focus is looked up (none here)
     window: { confirm: () => confirmed },
     fetch: (u, o) => { calls.push([u.replace(/^.*legacy-migration/, ''), o.method]); const r = replies.shift() || [200, {}]; return Promise.resolve({ ok: r[0] < 300, json: () => Promise.resolve(r[1]) }); },
   };

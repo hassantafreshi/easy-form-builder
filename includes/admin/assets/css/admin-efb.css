@@ -2795,6 +2795,8 @@ div#Listefb-150 {
 .efb-nm-toggle:focus-visible, .efb-nm-snooze:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
 /* QA r9 A5: the add-on card's buttons (Install / Pro / Remove!, Help) show where the keyboard is; Bootstrap's ring was taken away. */
 #wpbody-content .efb.card .efb.btn.addons:focus-visible, #wpbody-content .efb.card .efb.btn.efb-addon-help:focus-visible { outline: 3px solid #1a56db !important; outline-offset: 2px; }
+/* QA r10 A3: the Add-ons page's Search and clear buttons (real buttons now, reached with Tab) show the same ring. */
+#wpbody-content #addonSearchWrapEFB .efb.btn:focus-visible { outline: 3px solid #1a56db !important; outline-offset: 2px; }
 .efb-nm-toggle .dashicons { font-size: 18px; width: 18px; height: 18px; }
 .efb-nm-count { display: inline-block; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #b32d2e; color: #fff; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
 .efb-nm-list { margin: 4px 0 8px; }

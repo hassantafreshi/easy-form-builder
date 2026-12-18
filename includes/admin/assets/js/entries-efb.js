@@ -482,6 +482,8 @@
     if (!list && S.allMatching) data.filter = JSON.stringify(filterArgs());
     else data.ids = JSON.stringify(list || Array.from(S.selected));
     if (!data.filter && !JSON.parse(data.ids).length) return Promise.resolve(null);
+    // QA r10 A3: where the keyboard goes once the list is drawn again (the row it was on may be gone).
+    const at = ids && ids.length === 1 ? { id: Number(ids[0]), i: S.rows.findIndex((r) => Number(r.msg_id) === Number(ids[0])), op: opener && opener.closest && opener.closest('.efb-ent-row') ? name : '' } : null;
     const doIt = () => post(data).then((res) => {
       if (!res || res.success !== true) {
         if (res && res.code === 'efb_plan_required') gate('filter', opener);
@@ -498,6 +500,7 @@
       const warn = notes.length && typeof W.alert_message_efb === 'function';
       if (warn) W.alert_message_efb(esc(text), notes.map((x) => `<bdi>${x}</bdi>`).join('<br>'), 60, 'warning');
       return load().then(() => {
+        refocus(at);
         announce(notes.length ? text + ' ' + notes.map(plain).join(' ') : text);
         if (name === 'trash' && n > 0) toast(text, () => op('restore', res.ids, null));
         else if (n > 0 && !warn && name !== 'star' && name !== 'unstar') toast(text, null);
@@ -513,6 +516,23 @@
       });
     }
     return doIt();
+  }
+
+  /**
+   * QA r10 A3: after a row action the list is drawn again and the keyboard was left on the page body. It goes on from
+   * where it was: the same row if it is still listed, else the row that took its place (or the one above, after the
+   * last row), on the same action button when that row has it, else its "More actions"; an empty list: the open tab.
+   * Nothing moves when the keyboard is already somewhere else (e.g. on Undo, or in a dialog).
+   */
+  function refocus(at) {
+    const a = D.activeElement;
+    if (a && a !== D.body && a !== D.documentElement && D.contains(a) && !(a.closest && a.closest('#efbEntMenu'))) return;
+    const rows = Array.from(D.querySelectorAll('#emsFormBuilder-list .efb-ent-row'));
+    let r = at ? rows.find((x) => Number(x.getAttribute('data-msgid')) === at.id) : null;
+    if (!r && rows.length) r = rows[Math.min(Math.max(at ? at.i : 0, 0), rows.length - 1)];
+    const el = r ? ((at && at.op && r.querySelector(`[data-ent="op"][data-op="${at.op}"]`)) || r.querySelector('[data-ent="menu"]') || r)
+      : (D.getElementById('efbEntTab-' + S.tab) || D.getElementById('efbEntTitle'));
+    if (el && el.focus) el.focus();
   }
 
   /** A short message with an optional Undo, for 8 seconds (spec §4.1). */

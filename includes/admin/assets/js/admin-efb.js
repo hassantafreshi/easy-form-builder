@@ -1707,8 +1707,8 @@ function add_addons_emsFormBuilder() {
             <input type="text" placeholder="${efb_var.text.search} &hellip;" id="findCardAddonEFB" autocomplete="off" aria-label="${efb_var.text.search}"
               class="efb fs-6 search-form-control rounded-4 efb addon-search-input-efb mx-2"
               oninput="FunfindCardAddonEFB()" onkeydown="if(event.key==='Enter'){event.preventDefault();FunfindCardAddonEFB();}">
-            <a class="efb btn efb btn-outline-pink mx-1" role="button" onclick="FunfindCardAddonEFB()"><i class="efb bi-search mx-1"></i>${efb_var.text.search}</a>
-            <a class="efb btn efb btn-sm addon-search-clear-efb mx-1" id="addonSearchClearEFB" role="button" style="display:none;" onclick="efb_clear_addon_search_efb()"><i class="efb bi-x-lg mx-1"></i></a>
+            <button type="button" class="efb btn efb btn-outline-pink mx-1" id="addonSearchBtnEFB" onclick="FunfindCardAddonEFB()"><i class="efb bi-search mx-1" aria-hidden="true"></i>${efb_var.text.search}</button>
+            <button type="button" class="efb btn efb btn-sm addon-search-clear-efb mx-1" id="addonSearchClearEFB" style="display:none;" onclick="efb_clear_addon_search_efb()" aria-label="${efb_var.text.clear || 'Clear'}"><i class="efb bi-x-lg mx-1" aria-hidden="true"></i></button>
             <span id="addonSearchCountEFB" class="search-results-badge mx-1" style="display:none;"></span>
           </div>
 

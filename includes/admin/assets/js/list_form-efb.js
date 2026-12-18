@@ -1363,7 +1363,9 @@ function efb_pay_moves_html_efb(mx, mx4) {
     + '<div class="efb card-body mx-0 py-1 ' + mx4 + '"><ul class="efb efb-cpa-list" id="efbPayMovesList" aria-labelledby="efbPayMovesTitle" aria-describedby="efbPayMovesHelp"></ul>'
     + '<button type="button" class="efb btn btn-sm btn-outline-secondary efb-cpa-btn d-none" id="efbPayMovesRun">' + esc(T('pmvRun', 'Check now')) + '</button>'
     + ' <button type="button" class="efb btn btn-sm btn-outline-secondary efb-cpa-btn d-none" id="efbPayMovesBackAll">' + esc(T('pmvUndoAll', 'Move every form back')) + '</button>'
-    + '<p class="efb text-danger small mt-1" id="efbPayMovesMsg" role="status" aria-live="polite"></p></div></section>';
+    + '<p class="efb text-danger small mt-1" id="efbPayMovesMsg" role="status" aria-live="polite"></p>'
+    // QA r10 A3: what a row's button did, for a screen reader (the row is drawn again).
+    + '<p class="efb visually-hidden" id="efbPayMovesLive" role="status" aria-live="polite"></p></div></section>';
 }
 
 function efb_pay_moves_row_efb(f) {
@@ -1435,8 +1437,23 @@ function efb_pay_moves_load_efb() {
     const toman = b.getAttribute('data-toman') === '1';
     if (toman && !window.confirm(T('pmvTomanConfirm', 'Move this form to the new ZarinPal field in Toman? Visitors then pay the Toman prices shown, ten times what the older field charges now. You can move it back.'))) return;
     busy(b, true);
-    call('/' + act, Object.assign({ form_id: Number(b.getAttribute('data-id')) }, toman ? { keep_toman: true } : {})).then(() => call('')).then(draw).catch(fail).finally(() => busy(b, false));
+    const fid = Number(b.getAttribute('data-id'));
+    call('/' + act, Object.assign({ form_id: fid }, toman ? { keep_toman: true } : {})).then(() => call('')).then((d) => { draw(d); after(fid); }).catch((j) => { fail(j); after(fid); }).finally(() => busy(b, false));
   });
+  /* QA r10 A3: the list is drawn again, so the keyboard was left on the page body. It goes to the same form's next
+     button (Move now / Move back), else to its row's status, else to the list's heading; the new status is said. */
+  const after = (fid) => {
+    const row = document.querySelector('#efbPayMovesList [data-form="' + fid + '"]');
+    const st = row && row.querySelector('.efb-cpa-st');
+    const live = document.getElementById('efbPayMovesLive');
+    if (live && row) { live.textContent = ''; setTimeout(() => { live.textContent = (row.querySelector('.efb-cpa-name') || {}).textContent + ': ' + (st ? st.textContent : ''); }, 30); }
+    const a = document.activeElement;
+    if (a && a !== document.body && document.contains(a) && a.offsetParent !== null) return;
+    let el = row && row.querySelector('button:not([disabled])');
+    if (!el && st) { st.setAttribute('tabindex', '-1'); el = st; }
+    if (!el) { el = document.getElementById('efbPayMovesTitle'); if (el) el.setAttribute('tabindex', '-1'); }
+    if (el) el.focus();
+  };
   call('').then(draw).catch(() => box.classList.add('d-none'));
 }
 

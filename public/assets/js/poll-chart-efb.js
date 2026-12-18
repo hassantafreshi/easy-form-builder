@@ -93,7 +93,8 @@ function renderSurveyResultsChart(data, container, formId) {
       chartDiv.innerHTML = `
         <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
         ${extraInfo}
-        <canvas id="${chartId}" style="max-height: 300px;"></canvas>
+        <canvas id="${chartId}" style="max-height: 300px;" aria-hidden="true"></canvas>
+        ${efbPollTable(result)}
       `;
       chartsWrapper.appendChild(chartDiv);
 
@@ -104,6 +105,22 @@ function renderSurveyResultsChart(data, container, formId) {
       }
     }
   });
+}
+
+/**
+ * QA r10 A3: what the chart draws, for a screen reader (a canvas has no text): a table that only they read, its caption
+ * the question, one row per choice with its count and share, in the page's digits. The canvas is aria-hidden.
+ */
+function efbPollTable(result) {
+  const t = (typeof efbPollChart !== 'undefined' && efbPollChart.text) ? efbPollChart.text : {};
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const total = Number(result.total) || 0;
+  const rows = (result.labels || []).map((l, i) => {
+    const v = Number((result.data || [])[i]) || 0;
+    return `<tr><th scope="row" dir="auto">${esc(l)}</th><td>${efbPollNum(v)} (${efbPollNum(total > 0 ? Math.round((v / total) * 1000) / 10 : 0, 1)}%)</td></tr>`;
+  }).join('');
+  return `<div class="efb visually-hidden visually-hidden-efb"><table><caption dir="auto">${esc(result.field_name)}</caption>
+    <thead><tr><th scope="col">${esc(t.rnkChoice || 'Choice')}</th><th scope="col">${esc(t.pcResponses || 'Responses')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 /** F05 phase 2: the results of a ranking question (Choices::ranking_stats): choice, points, average rank, ranked by. */
@@ -197,7 +214,7 @@ function renderNPSCard(result, npsColors) {
         <div class="efb fs-7">Promoters (9-10)</div>
       </div>
     </div>
-    <canvas id="${result.field_id}-nps" style="max-height: 200px;"></canvas>
+    <canvas id="${result.field_id}-nps" style="max-height: 200px;" aria-hidden="true"></canvas>
   `;
 }
 
@@ -216,7 +233,7 @@ function renderMatrixCard(result, colors) {
   return `
     <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
     <div class="efb matrix-rows mb-3">${rowsHtml}</div>
-    <canvas id="${result.field_id}-matrix" style="max-height: 300px;"></canvas>
+    <canvas id="${result.field_id}-matrix" style="max-height: 300px;" aria-hidden="true"></canvas>
   `;
 }
 
