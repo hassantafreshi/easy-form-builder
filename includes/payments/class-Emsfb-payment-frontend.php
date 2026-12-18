@@ -441,6 +441,12 @@ class Frontend {
 			'wFixedMax' => __( '%1$s accepts payments up to %2$s. The fixed amount of this form is %3$s, so visitors cannot pay.', 'easy-form-builder' ),
 			/* translators: R7 C7: %1$s: gateway name, %2$s: the gateway's minimum, %3$s: a choice of the form (e.g. Small), %4$s: its price */
 			'wOptMin' => __( '%1$s accepts payments from %2$s. The choice "%3$s" costs %4$s: a visitor who chooses only it cannot pay. Raise its price or choose another gateway.', 'easy-form-builder' ),
+			/* translators: QA r9 A4: builder, settings of the older Persia Pay field on a Toman form. %1$s: a choice's price in Toman as visitors see it, %2$s: what ZarinPal takes for it (in Rial, and in Toman in brackets) */
+			'wLegacyToman' => __( 'This older field charges rials, a tenth of the Toman price shown: %1$s is charged as %2$s. The new ZarinPal field charges the prices shown.', 'easy-form-builder' ),
+			/* translators: QA r9 A4: button under that warning: moves this form to the new ZarinPal field, keeping its Toman prices */
+			'wLegacyTomanBtn' => __( 'Switch to the new ZarinPal field', 'easy-form-builder' ),
+			/* translators: QA r9 A4: confirmation of that button */
+			'wLegacyTomanAsk' => __( 'Switch this form to the new ZarinPal field? Visitors then pay the Toman prices shown, ten times what this field charges now. The saved form is switched and the builder reloads, so save your other changes first. You can move it back in Settings > Payments.', 'easy-form-builder' ),
 			/* translators: %1$s: gateway name, %2$s: the gateway's minimum, %3$s: the form's fixed amount */
 			'wFixedMin' => __( '%1$s accepts payments from %2$s. The fixed amount of this form is %3$s; visitors can only pay when other choices raise the total.', 'easy-form-builder' ),
 			/* translators: %1$s: gateway name, %2$s: the gateway's maximum, %3$s: the donation maximum of the form */

@@ -6884,6 +6884,12 @@ class efbFunction {
 			"pmvStays" => $state && isset($ac->text->pmvStays) ? $ac->text->pmvStays : esc_html__('Stays on the older field','easy-form-builder'),
 			/* translators: PAY-OUT: status of a form that is not moved because the charged amount would change */
 			"pmvAmount" => $state && isset($ac->text->pmvAmount) ? $ac->text->pmvAmount : esc_html__('Not moved: the amount would change','easy-form-builder'),
+			/* translators: QA r9 A4: Settings › Payments: status of a Toman form of the older Persia Pay field, which charges ZarinPal rials */
+			"pmvToman" => $state && isset($ac->text->pmvToman) ? $ac->text->pmvToman : esc_html__('Not moved: visitors pay a tenth of the Toman prices shown (the older field charges rials)','easy-form-builder'),
+			/* translators: QA r9 A4: button that moves that form to the new ZarinPal field keeping its Toman prices */
+			"pmvTomanMove" => $state && isset($ac->text->pmvTomanMove) ? $ac->text->pmvTomanMove : esc_html__('Charge the Toman prices shown','easy-form-builder'),
+			/* translators: QA r9 A4: confirmation of that button */
+			"pmvTomanConfirm" => $state && isset($ac->text->pmvTomanConfirm) ? $ac->text->pmvTomanConfirm : esc_html__('Move this form to the new ZarinPal field in Toman? Visitors then pay the Toman prices shown, ten times what the older field charges now. You can move it back.','easy-form-builder'),
 			/* translators: PAY-OUT: status of a form that is not moved because it is not ready to take payments */
 			"pmvNotReady" => $state && isset($ac->text->pmvNotReady) ? $ac->text->pmvNotReady : esc_html__('Not moved yet: fix the form','easy-form-builder'),
 			"pmvRecurPro" => $state && isset($ac->text->pmvRecurPro) ? $ac->text->pmvRecurPro : esc_html__('Waiting: subscriptions need the Pro plan','easy-form-builder'),

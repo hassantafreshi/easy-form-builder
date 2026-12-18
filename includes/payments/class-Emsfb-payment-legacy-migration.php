@@ -31,7 +31,7 @@ class Legacy_Migration {
 	/** The older field types (contract legacy_gateway) and the gateway each stands for in row 0's getway. */
 	const TYPES = array( 'stripe', 'paypal', 'persiaPay', 'persiapay', 'zarinPal' );
 	/** Statuses that are final for the automatic run (the owner can still move the form by hand). */
-	const FINAL = array( 'migrated', 'rolled_back', 'recurring', 'gateway_unsupported', 'several_gateways', 'amount_differs', 'no_gateway_field' );
+	const FINAL = array( 'migrated', 'rolled_back', 'recurring', 'gateway_unsupported', 'several_gateways', 'amount_differs', 'no_gateway_field', 'toman_price' );
 
 	public static function register() {
 		if ( ! function_exists( 'add_action' ) ) return;
@@ -89,9 +89,9 @@ class Legacy_Migration {
 	/**
 	 * What moving a form would do: array( ok, status, reason, rows (moved), from, to, field_id ). Nothing is written.
 	 * $targets: legacy type => slug (default: targets()). $undo: the rows a past move wrote (rollback), whatever the
-	 * add-on can do now.
+	 * add-on can do now. QA r9 A4: $toman: the owner chose to keep a Toman (IRT) form in Toman (see below).
 	 */
-	public static function plan( array $rows, $targets = null, $undo = false ) {
+	public static function plan( array $rows, $targets = null, $undo = false, $toman = false ) {
 		$targets = $targets === null ? self::targets() : $targets;
 		$fields = self::legacy_fields( $rows );
 		$out = array( 'ok' => false, 'status' => '', 'reason' => '', 'rows' => null, 'from' => '', 'to' => '', 'field_id' => '' );
@@ -113,6 +113,11 @@ class Legacy_Migration {
 		if ( $persia && isset( $r0['persiaPay'] ) && is_scalar( $r0['persiaPay'] ) && ! in_array( (string) $r0['persiaPay'], array( '', 'zarinPal', 'zarinpal' ), true ) ) {
 			return array( 'status' => 'gateway_unsupported', 'reason' => (string) $r0['persiaPay'] ) + $out;
 		}
+		// QA r9 A4: the older Persia Pay field sends ZarinPal a Toman form's numbers as rials (a tenth of the price shown).
+		// Moving it as rials would turn the visitor's Toman prices into Rial prices without a word, and moving it as Toman
+		// would charge ten times more: only the owner decides (Settings > Payments, the builder): keep Toman ($toman).
+		$irt = $persia && isset( $r0['currency'] ) && is_scalar( $r0['currency'] ) && strtoupper( (string) $r0['currency'] ) === 'IRT';
+		if ( $irt && ! $toman && ! $undo ) return array( 'status' => 'toman_price', 'reason' => 'irt' ) + $out;
 		if ( ! isset( $targets[ $type ] ) ) return array( 'status' => 'waiting_addon' ) + $out;
 		$slug = $targets[ $type ];
 		$out['to'] = $slug;
@@ -122,8 +127,9 @@ class Legacy_Migration {
 		$new[0]['getway'] = $slug;
 		$new[0]['paymentmethod'] = $recurring ? $pm : 'charge';
 		if ( $persia ) {
-			// ZarinPal charges rials: the older field sent the prices as rials whatever row 0 said.
-			$new[0]['currency'] = 'irr';
+			// ZarinPal charges rials: the older field sent the prices as rials whatever row 0 said. QA r9 A4: a Toman form the
+			// owner keeps in Toman charges the Toman prices shown (the new field sends currency IRT).
+			$new[0]['currency'] = $irt && $toman ? 'irt' : 'irr';
 			unset( $new[0]['persiaPay'] );
 		}
 		if ( isset( $new[0]['type'] ) && $new[0]['type'] === 'persiaPay' ) $new[0]['type'] = 'payment';
@@ -195,9 +201,11 @@ class Legacy_Migration {
 
 	/**
 	 * Moves one form (idempotent: a moved form is left as it is). $by: cron | admin. $force: the owner asked (also after
-	 * a rollback or a final status). Returns the log entry.
+	 * a rollback or a final status). QA r9 A4: $toman: the owner chose to keep a Toman form in Toman, so its visitors pay
+	 * the prices shown (ten times what the older field charged; the amount check is skipped for that one change).
+	 * Returns the log entry.
 	 */
-	public static function migrate_form( $form_id, $by = 'cron', $force = false ) {
+	public static function migrate_form( $form_id, $by = 'cron', $force = false, $toman = false ) {
 		$form_id = (int) $form_id;
 		$log = self::log_get( $form_id );
 		if ( $log && $log['status'] === 'migrated' ) return $log;
@@ -205,15 +213,16 @@ class Legacy_Migration {
 		$f = self::read_form( $form_id );
 		if ( ! $f ) return self::log_set( $form_id, array( 'status' => 'no_form' ), $by );
 		if ( ! is_array( $f['rows'] ) ) return self::log_set( $form_id, array( 'status' => 'unreadable' ), $by );
-		$plan = self::plan( $f['rows'] );
+		$plan = self::plan( $f['rows'], null, false, $toman && $force && $by === 'admin' );
 		$base = array( 'from' => $plan['from'], 'to' => $plan['to'], 'name' => $f['name'] );
+		$kept = ! empty( $plan['ok'] ) && in_array( $plan['from'], array( 'persiaPay', 'persiapay', 'zarinPal' ), true ) && strtoupper( (string) ( $plan['rows'][0]['currency'] ?? '' ) ) === 'IRT';
 		if ( ! $plan['ok'] ) return self::log_set( $form_id, $base + array( 'status' => $plan['status'], 'reason' => $plan['reason'] ), $by );
 		// The keys: the add-on copies its own (once; true when the framework gateway is set up for its mode).
 		$seeded = function_exists( 'apply_filters' ) ? apply_filters( 'efb_legacy_gateway_seed', false, $plan['from'] ) : false;
 		$g = Registry::get( $plan['to'] );
 		$s = Settings::load( $plan['to'] );
 		if ( ! $seeded && ! ( $g && $g->is_configured( $s, $s->mode() ) ) ) return self::log_set( $form_id, $base + array( 'status' => 'waiting_keys' ), $by );
-		$why = self::same_amount( $f['rows'], $plan['rows'], $plan['from'], $plan['to'], $plan['field_id'] );
+		$why = $kept ? '' : self::same_amount( $f['rows'], $plan['rows'], $plan['from'], $plan['to'], $plan['field_id'] );
 		if ( $why !== '' ) return self::log_set( $form_id, $base + array( 'status' => $why === 'waiting_addon' ? 'waiting_addon' : 'amount_differs', 'reason' => $why ), $by );
 		$ready = Readiness::of_form( $plan['rows'], $form_id );
 		if ( ! $ready['ready'] ) {
@@ -227,7 +236,7 @@ class Legacy_Migration {
 			return self::log_set( $form_id, $base + array( 'status' => 'failed', 'reason' => 'form_not_written' ), $by );
 		}
 		self::saved( $form_id, $plan['rows'], $f['rows'], 'Payment field moved to the add-on\'s new field (' . $plan['from'] . ' → ' . $plan['to'] . ')' );
-		return self::log_set( $form_id, $base + array( 'status' => 'migrated', 'field_id' => $plan['field_id'] ), $by );
+		return self::log_set( $form_id, $base + array( 'status' => 'migrated', 'field_id' => $plan['field_id'] ) + ( $kept ? array( 'reason' => 'toman_kept' ) : array() ), $by );
 	}
 
 	/** Moves a form back (QA3-003): array( ok, entry ) or array( ok false, code ). */
@@ -259,7 +268,8 @@ class Legacy_Migration {
 		$orig = self::read_rows( $bak['raw'] );
 		$fields = is_array( $orig ) ? self::legacy_fields( $orig ) : array();
 		$to = isset( $log['to'] ) ? (string) $log['to'] : '';
-		$plan = $fields && $to !== '' ? self::plan( $orig, array( reset( $fields ) => $to ), true ) : null;
+		// QA r9 A4: a Toman form the owner moved in Toman (log reason toman_kept); every other Persia Pay move wrote rials.
+		$plan = $fields && $to !== '' ? self::plan( $orig, array( reset( $fields ) => $to ), true, ( $log['reason'] ?? '' ) === 'toman_kept' ) : null;
 		$now = $f['rows'];
 		if ( ! $plan || ! $plan['ok'] || ! is_array( $now ) ) return $bad;
 		if ( $now == $plan['rows'] ) return array( 'ok' => true, 'raw' => $bak['raw'], 'type' => $type, 'kept_edits' => false ); // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- same rows whatever the key order
@@ -623,7 +633,7 @@ class Legacy_Migration {
 	public static function rest_migrate( $r ) {
 		$id = (int) $r->get_param( 'form_id' );
 		if ( $id < 1 ) return new \WP_REST_Response( array( 'code' => 'bad_request', 'message' => __( 'Send form_id.', 'easy-form-builder' ) ), 400 );
-		$e = self::migrate_form( $id, 'admin', true );
+		$e = self::migrate_form( $id, 'admin', true, (bool) $r->get_param( 'keep_toman' ) );
 		return new \WP_REST_Response( array( 'ok' => $e['status'] === 'migrated', 'entry' => $e ), 200 );
 	}
 }

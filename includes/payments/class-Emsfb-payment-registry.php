@@ -345,6 +345,12 @@ class Registry {
 					? sprintf( __( '%1$s accepts payments up to %2$s. The largest donation of this form (%3$s) is above it.', 'easy-form-builder' ), $label, $lim, $amt )
 					/* translators: %1$s: gateway name, %2$s: the gateway's minimum, %3$s: the donation minimum of the form */
 					: sprintf( __( '%1$s accepts payments from %2$s. The smallest donation of this form (%3$s) is below it.', 'easy-form-builder' ), $label, $lim, $amt );
+			case 'pay_legacy_toman':
+				// QA r9 A4: the older Persia Pay field on a Toman form sends ZarinPal the numbers as rials.
+				$shown = Money::format( $w['amount_minor'], 'IRT', '', $w['gateway'] );
+				$paid = Money::format( $w['amount_minor'], 'IRR', '', $w['gateway'] ) . ' (' . Money::format( (int) round( $w['amount_minor'] / 10 ), 'IRT', '', $w['gateway'] ) . ')';
+				/* translators: QA r9 A4: %1$s: a choice of the form (e.g. Adult), %2$s: its price in Toman as visitors see it, %3$s: what ZarinPal takes for it (in Rial, and in Toman in brackets) */
+				return sprintf( __( 'On this Toman form the older Persia Pay field charges rials, a tenth of the price shown: "%1$s" shows %2$s, but ZarinPal takes %3$s. Switch to the new ZarinPal field in this field\'s settings to charge the prices shown.', 'easy-form-builder' ), isset( $w['label'] ) ? $w['label'] : '', $shown, $paid );
 			case 'pay_method_currency':
 				$names = array();
 				foreach ( $w['methods'] as $id ) {

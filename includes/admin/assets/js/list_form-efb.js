@@ -1379,13 +1379,16 @@ function efb_pay_moves_row_efb(f) {
     several_gateways: ['plan', T('pmvStays', 'Stays on the older field')],
     amount_differs: ['plan', T('pmvAmount', 'Not moved: the amount would change')],
     not_ready: ['keys', T('pmvNotReady', 'Not moved yet: fix the form')],
+    // QA r9 A4: a Toman form of the older Persia Pay field: visitors pay a tenth of the prices shown; the owner decides.
+    toman_price: ['keys', T('pmvToman', 'Not moved: visitors pay a tenth of the Toman prices shown (the older field charges rials)')],
   }[f.status] || ['keys', T('pmvPending', 'Waiting to be moved')];
   // P2-PAY-B: a subscription form waits for Pro (pay_recurring_plan), not for a fix of the form.
   if (f.status === 'not_ready' && f.reason === 'pay_recurring_plan') st[1] = T('pmvRecurPro', 'Waiting: subscriptions need the Pro plan');
   const id = 'pmv_' + Number(f.form_id);
   const name = (f.name || '') + ' (#' + Number(f.form_id) + ')';
   let btn = '';
-  if (f.can_rollback) btn = '<button type="button" class="efb btn btn-sm btn-outline-secondary efb-cpa-btn" data-pmv="rollback" data-id="' + Number(f.form_id) + '" aria-describedby="' + id + '_name ' + id + '_st">' + esc(T('pmvUndo', 'Move back')) + '</button>';
+  if (f.status === 'toman_price' && f.can_migrate) btn = '<button type="button" class="efb btn btn-sm btn-outline-secondary efb-cpa-btn" data-pmv="migrate" data-toman="1" data-id="' + Number(f.form_id) + '" aria-describedby="' + id + '_name ' + id + '_st">' + esc(T('pmvTomanMove', 'Charge the Toman prices shown')) + '</button>';
+  else if (f.can_rollback) btn = '<button type="button" class="efb btn btn-sm btn-outline-secondary efb-cpa-btn" data-pmv="rollback" data-id="' + Number(f.form_id) + '" aria-describedby="' + id + '_name ' + id + '_st">' + esc(T('pmvUndo', 'Move back')) + '</button>';
   else if (f.can_migrate && ['rolled_back', 'amount_differs', 'not_ready', 'waiting_keys', 'pending', ''].indexOf(f.status || '') !== -1) btn = '<button type="button" class="efb btn btn-sm btn-outline-secondary efb-cpa-btn" data-pmv="migrate" data-id="' + Number(f.form_id) + '" aria-describedby="' + id + '_name ' + id + '_st">' + esc(T('pmvMove', 'Move now')) + '</button>';
   return '<li class="efb efb-cpa-row" data-form="' + Number(f.form_id) + '" data-status="' + esc(f.status) + '"><bdi class="efb efb-cpa-name" id="' + id + '_name">' + esc(name) + '</bdi>'
     + '<span class="efb efb-cpa-st efb-cpa-st-' + st[0] + '" id="' + id + '_st" data-status="' + esc(f.status) + '">' + esc(st[1]) + '</span>' + btn + '</li>';
@@ -1429,8 +1432,10 @@ function efb_pay_moves_load_efb() {
     const act = b.getAttribute('data-pmv');
     if (!act) return;
     if (act === 'rollback' && !window.confirm(T('pmvConfirm', 'Move this form back to the older payment field? Visitors then pay through the older field again.'))) return;
+    const toman = b.getAttribute('data-toman') === '1';
+    if (toman && !window.confirm(T('pmvTomanConfirm', 'Move this form to the new ZarinPal field in Toman? Visitors then pay the Toman prices shown, ten times what the older field charges now. You can move it back.'))) return;
     busy(b, true);
-    call('/' + act, { form_id: Number(b.getAttribute('data-id')) }).then(() => call('')).then(draw).catch(fail).finally(() => busy(b, false));
+    call('/' + act, Object.assign({ form_id: Number(b.getAttribute('data-id')) }, toman ? { keep_toman: true } : {})).then(() => call('')).then(draw).catch(fail).finally(() => busy(b, false));
   });
   call('').then(draw).catch(() => box.classList.add('d-none'));
 }

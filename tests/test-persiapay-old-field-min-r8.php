@@ -64,7 +64,9 @@ $t('2 two cheap choices: one warning, the cheapest (Large, 2,000)', count($w) ==
 $t('2 a free choice (0) is not a payment: no warning', count($mine(c1_form('irr', array('0', '90000')))), 0);
 $t('2 the zarinPal spelling of the old field is checked too', count($mine(c1_form('irr', array('3000'), 'zarinPal'))), 1);
 $w = $mine(c1_form('irt', array('600', '90000')));
-$t('2 IRT old field, 600: warned (the field refuses totals under 4,999 of the form\'s units)', count($w) === 1 && strpos($w[0]['m'], '600') !== false, true);
+// QA r9 A4: an IRT form also gets the "charges a tenth" warning (pay_gw_legacy_toman); the minimum is still one warning of its own.
+$wm = array_values(array_filter($w, function ($x) { return $x['code'] === 'pay_gw_amount_min'; }));
+$t('2 IRT old field, 600: warned (the field refuses totals under 4,999 of the form\'s units)', count($wm) === 1 && strpos($wm[0]['m'], '600') !== false, true);
 $t('2 an old Stripe field is not touched by this check', count(array_filter(Registry::form_warnings(c1_form('usd', array('1'), 'stripe')), function ($w) { return $w['field_id'] === 'pp'; })), 0);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
