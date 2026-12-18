@@ -439,14 +439,16 @@ class Form_Gate {
 		$fid = (int) $fid;
 		$m = $wpdb->prefix . 'emsfb_msg_';
 		// F20-core P14: an entry its owner cancelled does not count (its place was given back).
-		$own = self::owner_state_ready() ? 'owner_state = 0 AND ' : '';
+		$own = self::owner_state_ready() ? 'm.owner_state = 0 AND ' : '';
+		// QA r9 A1: an answer held as spam holds no place until "Not spam" takes one (Spam::take_places()), so the
+		// counter never starts with it already in and counts it a second time on the release.
+		list($sp, $sp_args) = class_exists('\\Emsfb\\Spam') ? Spam::no_place_sql() : array('', array());
 		if (self::payments_ready()) {
-			$own = $own ? 'm.' . $own : '';
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $own is one of the two literal fragments above
-			return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i m WHERE {$own}m.form_id = %d AND NOT (EXISTS (SELECT 1 FROM %i p WHERE p.msg_id = m.msg_id) AND NOT EXISTS (SELECT 1 FROM %i q WHERE q.msg_id = m.msg_id AND q.status IN (" . implode(',', array_fill(0, count(self::LIVE_PAYMENT), '%s')) . ')))', array_merge(array($m, $fid, $wpdb->prefix . 'emsfb_pmt_', $wpdb->prefix . 'emsfb_pmt_'), self::LIVE_PAYMENT)));
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $own and $sp are literal fragments with placeholders
+			return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i m WHERE {$own}m.form_id = %d AND NOT (EXISTS (SELECT 1 FROM %i p WHERE p.msg_id = m.msg_id) AND NOT EXISTS (SELECT 1 FROM %i q WHERE q.msg_id = m.msg_id AND q.status IN (" . implode(',', array_fill(0, count(self::LIVE_PAYMENT), '%s')) . ')))' . $sp, array_merge(array($m, $fid, $wpdb->prefix . 'emsfb_pmt_', $wpdb->prefix . 'emsfb_pmt_'), self::LIVE_PAYMENT, $sp_args)));
 		}
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $own is the literal fragment above
-		return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE {$own}form_id = %d", $m, $fid));
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $own and $sp are literal fragments with placeholders
+		return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i m WHERE {$own}m.form_id = %d{$sp}", array_merge(array($m, $fid), $sp_args)));
 	}
 
 	private static $own_col = null;

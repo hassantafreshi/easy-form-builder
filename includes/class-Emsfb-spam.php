@@ -646,6 +646,20 @@ class Spam {
 		return array();
 	}
 
+	/**
+	 * QA r9 A1: the entries of a count (alias m) that hold no place of the form's entry limit, as " AND NOT (…)" and its
+	 * arguments for $wpdb->prepare(). An answer stored as spam took none; it holds one once "Not spam" took it (history
+	 * "places" "taken", take_places()). Released into a full form ("places" "full:…") it still holds none. An answer an
+	 * older version moved back (active, no "places" history) keeps counting as it did. Empty before the F14 tables exist.
+	 */
+	public static function no_place_sql() {
+		global $wpdb;
+		if (!is_object($wpdb) || !class_exists('\\Emsfb\\Entries') || !Entries::ready()) return array('', array());
+		$l = $wpdb->prefix . Entries::LOG;
+		return array(' AND NOT (EXISTS (SELECT 1 FROM %i s WHERE s.msg_id = m.msg_id AND s.action = %s) AND NOT EXISTS (SELECT 1 FROM %i k WHERE k.msg_id = m.msg_id AND k.action = %s AND k.meta = %s) AND (m.entry_status <> 0 OR EXISTS (SELECT 1 FROM %i f WHERE f.msg_id = m.msg_id AND f.action = %s)))',
+			array($l, 'spam', $l, 'places', 'taken', $l, 'places'));
+	}
+
 	public static function akismet_feedback($msg_id, $call, $rows = null) {
 		global $wpdb;
 		if (!self::akismet_available() || !in_array($call, array('submit-ham', 'submit-spam'), true)) return false;
