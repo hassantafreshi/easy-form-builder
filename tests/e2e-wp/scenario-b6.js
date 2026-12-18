@@ -15,7 +15,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { fetchAssets } = require('./fetch-assets.js');
 
 module.exports = function (S) {
   const { scenario, R, ctl, CFG, sleep, SHOT, builderReady, canvasDrawn, closePanel } = S;
@@ -109,7 +109,7 @@ module.exports = function (S) {
       let src = process.env.EFB_B6_ASSETS || process.env.EFB_B5_ASSETS || '';
       if (!src || !fs.existsSync(path.join(src, 'public/assets/json/geo/js/wp/countries.js'))) {
         src = fetched = fs.mkdtempSync(path.join(os.tmpdir(), 'efb-b6-assets-'));
-        execFileSync('bash', [path.join(ROOT, 'bin/fetch-public-assets.sh'), src], { stdio: 'ignore', timeout: 600000 });
+        fetchAssets(path.join(ROOT, 'bin/fetch-public-assets.sh'), src); // prints the stderr on a failure; one retry on a network error
       }
       for (const rel of ['public/assets/json/geo', 'public/assets/js/vendor']) {
         const to = path.join(ROOT, rel);
