@@ -628,7 +628,10 @@ function efb_addons_wait_catalogue_efb() {
 function fun_get_addons_efb_admin() {
 
   if (typeof addons_efb !== 'undefined' && Array.isArray(addons_efb)) {
-    return addons_efb;
+    // R8 C2: an installed add-on the server's catalogue leaves out keeps its card (Remove and its dialog's note).
+    const has = new Set(addons_efb.map((a) => a && a.name));
+    const set = (typeof efb_var !== 'undefined' && efb_var.setting) || {};
+    return addons_efb.concat(fun_default_addons_efb_admin().filter((a) => !has.has(a.name) && set[a.name] == 1).map((a) => Object.assign(a, { id: 'efbl' + a.id })));
   }
   if (!Array.isArray(window.addons_efb)) {
     window.addons_efb = fun_default_addons_efb_admin();
@@ -1470,7 +1473,7 @@ createCardAddoneEfb = (i) => {
   <h5 class="efb card-title efb"><i class="efb  ${i.icon} mx-1"></i>${i.title} </h5>
   <div class="efb row" ><p class="efb card-text efb ${mobile_view_efb ? '' : 'fs-7'} float-start my-3">${i.desc}  </p></div>
   ${i.name === 'AdnPDP' || i.name === 'AdnADP' ? `<p class="efb fs-7 text-muted efb-addon-replaced" data-addon="${i.name}"><i class="efb bi-info-circle mx-1" aria-hidden="true"></i>${efb_var.text.cal_addon_replaced || 'Replaced by the Date (advanced) field, which has every calendar without this add-on. Fields that use it keep working.'}</p>` : ''}
-  <a id="${i.name}" data-vrequired="${i.v_required}" class="efb float-end btn addons mb-1 efb ${colorNtn} btn-lg float-end btn-r" onClick="${funNtn}"><i class="efb ${iconNtn} mx-1"></i>${nameNtn}</b></a>
+  <a id="${i.name}" data-vrequired="${i.v_required}" class="efb float-end btn addons mb-1 efb ${colorNtn} btn-lg float-end btn-r" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onClick="${funNtn}"><i class="efb ${iconNtn} mx-1"></i>${nameNtn}</b></a>
   ${efb_addon_help_link_efb(i)}
   </div></div></div>`
 }
