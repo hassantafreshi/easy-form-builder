@@ -319,6 +319,19 @@ class Spam {
 		return $min > 0 ? max(0, $min - (time() - ((int) $t0 ?: time()))) : 0;
 	}
 
+	/**
+	 * QA r11: the same wait in milliseconds, from this server's clock: the check accepts a send once time() - t0 >= min,
+	 * i.e. from t0 + min (whole seconds), so the page waits exactly that long, not a whole second more ("wait" + 1 s).
+	 * Rounded up (never less than needed). $now: microtime(true) (tests give it).
+	 */
+	public static function wait_left_ms($s0, $t0, $now = null) {
+		$min = (int) self::cfg($s0)['min_time'];
+		if ($min <= 0) return 0;
+		$now = $now === null ? microtime(true) : (float) $now;
+		$t0 = (int) $t0 ?: (int) floor($now);
+		return (int) max(0, min($min * 1000, ceil((($t0 + $min) - $now) * 1000 - 1e-6)));
+	}
+
 	/** QA r6 G3-6: entries held only for being too fast ("possible spam"), newer than $after: [{form_id, n, top}]. */
 	public static function held($after = 0) {
 		global $wpdb;

@@ -173,7 +173,14 @@
     },
     // QA r6 G3-6: a send waits until the form's minimum time has passed (the server counts whole seconds: +1 s),
     // so a person who fills the form fast is never taken for a bot. The page shows its usual "sending" state.
-    waitMs(fid) { const c=contexts.get(Number(fid)||0), w=c && c.value ? Number(c.value.wait)||0 : 0; return w>0 ? Math.max(0,(w+1)*1000-(Date.now()-c.issued)) : 0; },
+    // QA r11: wait_ms (the server's own milliseconds left) instead, plus a small margin: not a whole second more.
+    // A server without it keeps the whole-second rule; wait_ms never makes the wait longer than that rule.
+    waitMs(fid) {
+      const c=contexts.get(Number(fid)||0), v=c && c.value ? c.value : null, w=v ? Number(v.wait)||0 : 0;
+      const whole=w>0 ? (w+1)*1000 : 0, ms=v && typeof v.wait_ms==='number' && isFinite(v.wait_ms) && v.wait_ms>=0 ? v.wait_ms : null;
+      const need=ms===null ? whole : Math.min(whole, ms>0 ? ms+150 : 0);
+      return need>0 ? Math.max(0,need-(Date.now()-c.issued)) : 0;
+    },
     async decorate(data,fid,kind) {
       const value=await prepare(fid);
       const wait=this.waitMs(fid);
