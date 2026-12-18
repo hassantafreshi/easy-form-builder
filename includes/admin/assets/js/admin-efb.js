@@ -2025,6 +2025,8 @@ function create_form_by_type_emsfb(id, s) {
   formName_Efb = form_type_emsFormBuilder
   // F16: a form made from a template gets the keys of a new form too (efb_form_defaults_efb()).
   if (Array.isArray(valj_efb) && valj_efb[0] && valj_efb[0].val_timing === undefined && typeof efbA11yDefaults === 'function') Object.assign(valj_efb[0], efbA11yDefaults(valj_efb[0].steps));
+  // R7 C2: a gallery template starts like a blank new form (G3-7): step names and progress bar shown, marker steps_ui 2.
+  if (Array.isArray(valj_efb) && valj_efb[0] && valj_efb[0].steps_ui === undefined) Object.assign(valj_efb[0], { show_icon: false, show_pro_bar: false, steps_ui: 2 });
   // 4.3.2: the visitor's confirmation e-mail is on by default (the first e-mail field of the template).
   if (Array.isArray(valj_efb) && valj_efb[0]) efbEmailRecipientDefault(valj_efb);
   // editFormEfb() reads the form back from the session copy: it carries these defaults too.
