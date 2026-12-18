@@ -159,6 +159,16 @@ t('D2 demo 6: a core [FAIL] whose label mentions "Add-ons" still FAILS', strpos(
 t('D2: a missing core file in a folder named "core-novendor" is not an add-on\'s: FAILS', strpos($out, '[FAIL] ' . $nv) !== false, $out);
 t('D2: ...while a missing add-on file and add-on-only failures are still SKIPs', strpos($out, '[SKIP] ' . $needs) !== false && strpos($out, '[SKIP] ' . $addon_checks) !== false && $code === 1, $out);
 t('D2: ...also a JS file whose PHP helper stops on a missing add-on file (node\'s "Command failed" wrapper is not the fatal line)', strpos($out, '[SKIP] ' . $helper) !== false, $out);
+/* QA round 8 (D2 edges): a core "FAIL  label" printed without brackets, then a fatal require of an add-on file (no
+ * RESULTS line at all); and a core [FAIL] whose label names the singular "Add-on" next to a skipped add-on note. */
+$e1 = "$tmp/test-core-fail-then-addon-fatal.php";
+file_put_contents($e1, '<?php echo "FAIL  core rule: score threshold -> got 3\n"; require __DIR__ . "/../vendor/stripe/routes-efb.php";');
+$e2 = "$tmp/test-core-addon-catalog.php";
+file_put_contents($e2, '<?php echo "[SKIP] logic add-on not found at vendor/logic: its check is skipped\n"; echo "[FAIL] the Add-on catalog lists 40 entries, got 39\n"; echo "\nRESULTS: 0 passed, 1 failed\n"; exit(1);');
+list($code, $out) = $run(array('--no-site', $e1, $e2, $addon_checks, $needs), array('EFB_SUITE_VENDOR' => "$tmp/no-addons"));
+t('D2 edge 1: a core "FAIL  label" (no brackets) followed by a fatal require of an add-on file still FAILS', strpos($out, '[FAIL] ' . $e1) !== false, $out);
+t('D2 edge 2: a core [FAIL] whose label names the singular "Add-on" (next to a skipped add-on note) still FAILS', strpos($out, '[FAIL] ' . $e2) !== false, $out);
+t('D2 edges: ...while add-on-only failures ("the add-on\'s screen" after "add-on is not at vendor/…") are still SKIPs', strpos($out, '[SKIP] ' . $addon_checks) !== false && strpos($out, '[SKIP] ' . $needs) !== false, $out);
 @unlink($nv); @unlink("$tmp/page-lib.php"); @rmdir("$tmp/core-novendor/tests"); @rmdir("$tmp/core-novendor");
 @rmdir("$tmp/no-addons/composer"); @rmdir("$tmp/no-addons");
 

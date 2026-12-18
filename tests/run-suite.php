@@ -194,16 +194,20 @@ function efb_suite_cmd($file) {
  * plural "Add-ons" (the core's Add-ons page), and "vendor/" counts only as a whole folder name (not "core-novendor/").
  */
 function efb_suite_addon_caused($out, $failed = 0) {
-	$adn = '(?:(?<![\w-])vendor/(?!composer|autoload)[\w-]+|vendores-efb|EFB_ADDONS_REPO|\badd-?on\b(?!s)|\bAdn[A-Z]{2,})';
+	$one = '(?:(?<![\w-])vendor/(?!composer|autoload)[\w-]+|vendores-efb|EFB_ADDONS_REPO|\bAdn[A-Z]{2,})'; // names which add-on
+	$adn = "(?:$one|\\badd-?on\\b(?!s))";
 	$miss = '(?:No such file|Failed opening|Failed to open|Cannot find module|ENOENT|not found|is not at|needs the|addon_required)';
 	if (!preg_match("#^.*(?:$miss.*$adn|$adn.*$miss).*$#mi", $out)) return false;
 	// A fatal line (not node's "Error: Command failed" wrapper of a helper, whose own fatal line follows) must name it;
 	// more failed checks than [FAIL] lines only for such a crash.
 	$crash = preg_match_all('#^(?!.*Error: Command failed).*(?:Fatal error|Parse error|Uncaught|\b(?:[A-Z]\w*)?Error:).*$#m', $out, $m);
 	foreach ($m[0] as $l) if (!preg_match("#$adn#i", $l)) return false;
-	$n = preg_match_all('#^[ \t]*\[FAIL\].*(?:\n(?:[ \t)\]}].*|\), got.*))*#m', $out, $m);
+	// A failed check is "[FAIL] …" or a bare "FAIL  …". The bare word "add-on" counts only beside a failed check that
+	// names which add-on is missing (a core "Add-on catalog" check is not about it).
+	$n = preg_match_all('#^[ \t]*(?:\[FAIL\]|FAIL(?:ED)?\b).*(?:\n(?:[ \t)\]}].*|\), got.*))*#m', $out, $m);
 	if ($failed > $n && !$crash) return false;
-	foreach ($m[0] as $f) if (!preg_match("#$adn#i", $f)) return false;
+	$named = preg_grep("#$one#i", $m[0]);
+	foreach ($m[0] as $f) if (!preg_match('#' . ($named ? $adn : $one) . '#i', $f)) return false;
 	return true;
 }
 
