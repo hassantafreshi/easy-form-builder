@@ -1,7 +1,7 @@
 /**
  * QA round 6 G4-3: the builder's "Compact view" and "Select fields" buttons, pressed (aria-pressed="true"), are
  * readable: text and icon at least 4.5:1 on the button, at rest, on hover and with keyboard focus, left to right and
- * right to left. Pressed is also shown by a check mark (not by colour alone) and keyboard focus by a visible outline.
+ * right to left; pressed + hover keeps the brand blue, not purple (QA r7 B5). Pressed is also shown by a check mark (not by colour alone) and keyboard focus by a visible outline.
  * The real stylesheets in the builder's order: bootstrap.min-efb.css, admin-efb.css (+ admin-rtl-efb.css), builder-bulk-efb.css.
  *
  * Run: node tests/test-builder-view-buttons-contrast-browser.js
@@ -34,6 +34,8 @@ const read = (id) => {
   const after = getComputedStyle(b, '::after').content;
   return { bg, text: ratio(getComputedStyle(b.querySelector('.efb-bulk-txt')).color, bg), icon: ratio(getComputedStyle(b.querySelector('i')).color, bg), mark: after && after !== 'none' && after !== 'normal', outline: parseFloat(getComputedStyle(b).outlineWidth) || 0, outlineStyle: getComputedStyle(b).outlineStyle };
 };
+// The brand blue family (#263b8e and its darker hover shade): a blue hue, not the purple #6637bb (hue 262).
+const blue = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx !== b || mx === mn) return false; const h = 60 * ((r - g) / (mx - mn)) + 240; return h >= 215 && h <= 240; };
 (async () => {
   const browser = await launch();
   for (const dir of ['ltr', 'rtl']) {
@@ -48,12 +50,17 @@ const read = (id) => {
       await p.hover('#' + id); await p.waitForTimeout(400);
       const h = await p.evaluate(read, id);
       t(`${dir} ${id} pressed + hover: text and icon >= 4.5:1`, h.text >= 4.5 && h.icon >= 4.5, h);
+      t(`${dir} ${id} pressed + hover: stays the brand blue, not purple (QA r7 B5)`, blue(h.bg), h.bg);
       await p.mouse.move(1, 1);
       await p.focus('#before'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); if (id === 'efbSelectModeBtn') await p.keyboard.press('Tab');
       await p.waitForTimeout(400);
       const f = await p.evaluate(read, id);
       t(`${dir} ${id} pressed + keyboard focus: text and icon >= 4.5:1 and a visible outline`, f.text >= 4.5 && f.icon >= 4.5 && f.outline >= 2 && f.outlineStyle !== 'none', f);
     }
+    // QA r7 B5 (G4-3): the active Desktop / Mobile pill keeps the brand blue under the pointer too.
+    await p.hover('#viewToggleEfb .btn.active'); await p.waitForTimeout(400);
+    const a = await p.evaluate(() => getComputedStyle(document.querySelector('#viewToggleEfb .btn.active')).backgroundColor);
+    t(`${dir} active Desktop pill + hover: stays the brand blue, not purple`, blue(a), a);
     await p.close();
   }
   await browser.close();
