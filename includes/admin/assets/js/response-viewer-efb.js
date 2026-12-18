@@ -1160,7 +1160,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
       }
       }
     } else if (c.type == "esign") {
-      let title = c.hasOwnProperty('name') ? c.name.toLowerCase() :'';
+      let title = c.hasOwnProperty('name') ? String(c.name).toLowerCase() :'';
       title = efb_var.text[title] || c.name ;
       s = true;
       /* A signature is a canvas PNG data URL and nothing else; rows stored
@@ -1216,7 +1216,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
       value = `<bdi class="efb efb-msg-num" dir="auto" data-csv="${String(c.value).replace(/"/g, '&quot;')}" title="${String(c.value).replace(/"/g, '&quot;')}">${c.disp}</bdi>`;
       m += `<div class="efb efb-msg-field-row" data-type="${c.type}"><span class="efb-msg-field-label">${numTitle}:</span> <span class="efb-msg-field-value">${value}</span></div>`;
     } else if (c.type == "color") {
-      let title = c.hasOwnProperty('name') ? c.name.toLowerCase() :'';
+      let title = c.hasOwnProperty('name') ? String(c.name).toLowerCase() :'';
       title = efb_var.text[title] || c.name ;
       s = true;
       /* Only a #rrggbb value may reach the style attribute. */
@@ -1235,7 +1235,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
       }
     } else if (c.type == "rating") {
       s = true;
-      let title = c.hasOwnProperty('name') ? c.name.toLowerCase() :'';
+      let title = c.hasOwnProperty('name') ? String(c.name).toLowerCase() :'';
       title = efb_var.text[title] || c.name ;
       value = `<div class='efb efb-msg-rating ${efb_var.rtl == 1 ? 'text-end' : 'text-start'}'>`;
       const stars = Math.max(0, Math.min(10, parseInt(c.value) || 0));
@@ -1272,7 +1272,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
        as typed; mask it and never print the value itself. */
     if (c.id_ == 'passwordRegisterEFB' || c.id_ == 'repasswordRegisterEFB' || c.id_ == 'passwordlogin' || c.type == 'password') { value = '**********' };
     if (((s == true && c.value == "@file@") || (s == false && c.value != "@file@")) && c.id_!="payment" && c.type!="checkbox"){
-        let title = c.hasOwnProperty('name') ? c.name.toLowerCase() :'';
+        let title = c.hasOwnProperty('name') ? String(c.name).toLowerCase() :'';
         if(title=="file") title ="atcfle"
         title = efb_var.text[title] || c.name ;
         let q =value !== '<b>@file@</b>' ? value : '';;
