@@ -563,13 +563,13 @@ class Spam {
 	/**
 	 * efb_entry_status_changed (F14 list, one by one or in bulk): "Not spam" on an entry Akismet called spam is
 	 * reported as ham, "Mark as spam" on a form Akismet checks as spam (submit-ham / submit-spam). QA r6 G3-6: "Not
-	 * spam" on an entry held only for being too fast sends the form's notification it never had (F14's Resend,
-	 * "original"); other spam sends nothing again.
+	 * spam" on an entry held only for being too fast sends, once, everything its held send skipped (e-mail, SMS,
+	 * Telegram, Sheets, webhooks: _Public::release_held_efb(), QA r7 B2); other spam sends nothing again.
 	 */
 	public static function on_status_changed($msg_id, $form_id, $from, $to) {
-		if ($from === 'spam' && $to === 'active' && class_exists('\\Emsfb\\Entries') && method_exists('\\Emsfb\\Entries', 'resend')) {
+		if ($from === 'spam' && $to === 'active' && class_exists('\\Emsfb\\_Public')) {
 			$why = self::reasons_of(array((int) $msg_id));
-			if (isset($why[(int) $msg_id]) && $why[(int) $msg_id] === array('too_fast')) Entries::resend(array((int) $msg_id), 'original');
+			if (isset($why[(int) $msg_id]) && $why[(int) $msg_id] === array('too_fast')) (\Emsfb\_Public::$instance_efb ?: new \Emsfb\_Public())->release_held_efb((int) $msg_id);
 		}
 		if (!in_array(array($from, $to), array(array('spam', 'active'), array('active', 'spam')), true) || !self::akismet_available()) return;
 		static $sent = 0;

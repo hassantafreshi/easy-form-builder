@@ -11202,6 +11202,46 @@ public function check_nonce_permission_efb($request) {
 		return array('ok' => $failed === 0, 'code' => $failed ? 'efb_resend_failed' : '', 'count' => $count, 'failed' => $failed);
 	}
 
+	/**
+	 * QA r7 B2: "Not spam" on an answer held only for being sent fast sends what its held send skipped (webhooks,
+	 * Telegram, Sheets and the other add-on hooks, the SMS, the e-mail), once per entry (history: resend "held:N").
+	 */
+	public function release_held_efb($msg_id) {
+		global $wpdb;
+		$msg_id = (int) $msg_id;
+		$lock = 'efb_held_' . $msg_id;
+		if ($wpdb->get_var($wpdb->prepare("SELECT log_id FROM {$wpdb->prefix}emsfb_msg_log_ WHERE msg_id = %d AND action = 'resend' AND meta LIKE %s LIMIT 1", $msg_id, 'held:%')) || !add_option($lock, time(), '', 'no')) return false; // phpcs:ignore
+		$e = $wpdb->get_row($wpdb->prepare("SELECT form_id, track, content FROM {$wpdb->prefix}emsfb_msg_ WHERE msg_id = %d", $msg_id), ARRAY_A); // phpcs:ignore
+		$this->prepare_validation_efb($e ? (int) $e['form_id'] : 0);
+		$rows = $e && class_exists('\\Emsfb\\Privacy') ? \Emsfb\Privacy::decode_content((string) $e['content']) : null;
+		$f = $e ? $this->get_form_data_efb((int) $e['form_id'], array('form_structer')) : null;
+		$form = $f && isset($f->form_structer) ? \emsfb_json_decode_efb(\emsfb_json_normalize_efb($f->form_structer), true) : null;
+		if (is_array($rows) && is_array($form) && !empty($form[0]) && is_array($form[0])) {
+			$track = (string) $e['track'];
+			$link = home_url('/');
+			$plain = $mob = array();
+			$ph = array(array(), array());
+			foreach ($form as $fd) if (is_array($fd) && ($fd['type'] ?? '') === 'mobile' && (int) ($fd['smsnoti'] ?? 0) === 1) $mob[] = (string) ($fd['id_'] ?? '');
+			foreach ($rows as $r) {
+				if (!is_array($r)) continue;
+				if (($r['type'] ?? '') === 'w_link') { if (is_string($r['value'] ?? null) && $this->is_same_site_url_efb($r['value'])) $link = $r['value']; continue; }
+				$plain[] = $r;
+				if (in_array((string) ($r['id_'] ?? ''), $mob, true) && is_string($r['value'] ?? null)) $ph[1][] = $r['value'];
+			}
+			$this->efb_intgrate_with_3rd_party_services_efb($track, $plain, $form);
+			if ((int) ($form[0]['smsnoti'] ?? 0) === 1) {
+				$set = $this->get_submission_settings_efb($src);
+				if (is_array($set) && ($set['sms_config'] ?? '') === 'wpsms' && is_string($set['phnNo'] ?? null) && strlen($set['phnNo']) > 5) $ph[0] = explode(',', $set['phnNo']);
+				$this->send_optional_sms_efb((int) $e['form_id'], $ph, $link, 'fform', 'wpsms', $track);
+			}
+			$mail = apply_filters('efb_shield_allow_side_effect', true, array('channel' => 'email', 'event' => 'resend', 'form_id' => (int) $e['form_id'], 'tracking_code' => $track, 'recipients' => array(), 'source' => 'efb_entry_release'));
+			$r = $mail ? $this->resend_entry_notification_efb($msg_id, 'original') : array('count' => 0);
+			if (class_exists('\\Emsfb\\Entries')) \Emsfb\Entries::log($msg_id, 'resend', '', null, null, 'held:' . (int) $r['count']);
+		}
+		delete_option($lock);
+		return true;
+	}
+
 
 	/**
 	 * A select/multiselect answer matches its saved option. Template options

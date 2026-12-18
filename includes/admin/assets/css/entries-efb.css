@@ -47,15 +47,16 @@
 .efb-ent-sort { border: 0; background: transparent; padding: 0; font-weight: 600; color: inherit; }
 .efb-ent-val { display: inline-block; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .efb-ent-badge { font-size: .7rem; font-weight: 500; margin-inline-start: 4px; }
-.efb-ent-badge-spam { background: #fde68a; color: #78350f; }
-.efb-ent-badge-possible { background: #fff; color: #78350f; box-shadow: inset 0 0 0 1px #b45309; } /* QA r6 G3-6 */
+/* QA r7 B2: .efb.badge (Bootstrap, white text) outranked these one-class rules: the badges were white on pale. */
+.efb.badge.efb-ent-badge-spam { background: #fde68a; color: #78350f; }
+.efb.badge.efb-ent-badge-possible { background: #fff; color: #78350f; box-shadow: inset 0 0 0 1px #b45309; } /* QA r6 G3-6 */
 .efb-ent-spam-why { display: block; margin-block-start: .2rem; font-size: .8rem; color: #6b4a12; unicode-bidi: plaintext; text-align: start; }
 .efb-ent-spam-why:dir(rtl) { text-align: right; }
 .efb-ent-table td.efb-content-cell { flex-wrap: wrap; }
 .efb-ent-table .efb-ent-spam-why { flex: 1 0 100%; }
-.efb-ent-badge-trash { background: #fecaca; color: #7f1d1d; }
-.efb-ent-badge-pending { background: #e0e7ff; color: #3730a3; }
-.efb-ent-badge-edited { background: #e2e8f0; color: #334155; }
+.efb.badge.efb-ent-badge-trash { background: #fecaca; color: #7f1d1d; }
+.efb.badge.efb-ent-badge-pending { background: #e0e7ff; color: #3730a3; }
+.efb.badge.efb-ent-badge-edited { background: #e2e8f0; color: #334155; }
 .efb-ent-notes-ind { color: #a16207; font-size: .8rem; margin-inline-start: 4px; white-space: nowrap; }
 
 .efb-ent-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 2px; }

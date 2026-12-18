@@ -117,11 +117,16 @@ const reasons = (id) => ((ctl('f14-log', id) || []).filter((r) => r.action === '
         await p.waitForSelector('.efb-ent-badge', { timeout: 20000 }).catch(() => {});
         const b = await p.evaluate(([h, s]) => {
           const row = (id) => { const c = document.querySelector(`[data-id="${id}"], [data-msg-id="${id}"], tr[data-msgid="${id}"]`); return c ? (c.closest('tr') || c) : null; };
-          const bad = (id) => { const r = row(id); const x = r && r.querySelector('.efb-ent-badge'); return x ? { t: x.textContent.trim(), cls: x.className } : null; };
+          // QA r7 B2: what the owner sees, not the text: the badge's computed colour on its computed background.
+          const lum = (c) => { const v = (c.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map((n) => { n /= 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+          const ratio = (x) => { const s = getComputedStyle(x); let e = x, bg = s.backgroundColor; while (e && /rgba\(.*, 0\)|transparent/.test(bg)) { e = e.parentElement; bg = e ? getComputedStyle(e).backgroundColor : 'rgb(255,255,255)'; } const a = lum(s.color), b = lum(bg); return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100; };
+          const bad = (id) => { const r = row(id); const x = r && r.querySelector('.efb-ent-badge'); return x ? { t: x.textContent.trim(), cls: x.className, cr: ratio(x), fg: getComputedStyle(x).color, bg: getComputedStyle(x).backgroundColor } : null; };
           return { held: bad(h), trap: bad(s), overflow: document.documentElement.scrollWidth - innerWidth };
         }, [held, trap]);
         if (loc === 'en_US') t(`${loc}: the too-fast entry reads "Possible spam", the trap one "Spam"`, b.held && b.held.t === 'Possible spam' && b.trap && b.trap.t === 'Spam', b);
         else t(`${loc}: the too-fast entry has the possible-spam badge`, b.held && /efb-ent-badge-possible/.test(b.held.cls) && b.trap && !/possible/.test(b.trap.cls), b);
+        t(`${loc}: the "Possible spam" badge is readable (computed contrast >= 4.5:1)`, b.held && b.held.cr >= 4.5, b.held);
+        t(`${loc}: the "Spam" badge is readable (computed contrast >= 4.5:1)`, b.trap && b.trap.cr >= 4.5, b.trap);
         await shot(p, `g3-6-list-${loc}-${w}.png`);
       }
       t(`${loc}: no page errors`, errs.length === 0, errs);
