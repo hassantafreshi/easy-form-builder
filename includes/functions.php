@@ -5470,6 +5470,10 @@ class efbFunction {
 			"vrfCountry" => $state && isset($ac->text->vrfCountry) ? $ac->text->vrfCountry : esc_html__('Verification codes cannot be sent to this country.','easy-form-builder'),
 			/* translators: F02 visitor error: %s = waiting time, e.g. 4 min */
 			"vrfLimit" => $state && isset($ac->text->vrfLimit) ? $ac->text->vrfLimit : esc_html__('Too many code requests. Please try again in %s.','easy-form-builder'),
+			/* translators: R11 visitor: the session already used its new addresses (or numbers) for today; one that already received a code can still get another */
+			"vrfLimitNewAddr" => $state && isset($ac->text->vrfLimitNewAddr) ? $ac->text->vrfLimitNewAddr : esc_html__('A new address or number cannot get a code today. You can still request a code for one that already received a code.','easy-form-builder'),
+			/* translators: R11 visitor: no more codes today; %s = time until the limit resets, e.g. "21 h 30 min" */
+			"vrfLimitDay" => $state && isset($ac->text->vrfLimitDay) ? $ac->text->vrfLimitDay : esc_html__('You have received the most codes allowed for today. Please try again tomorrow, in %s.','easy-form-builder'),
 			/* translators: R6 G2-3 visitor: a wait under an hour, %s = minutes (e.g. "Try again in 4 min"); keep the unit short */
 			"vrfMin" => $state && isset($ac->text->vrfMin) ? $ac->text->vrfMin : esc_html__('%s min','easy-form-builder'),
 			/* translators: R6 G2-3 visitor: a wait of an hour or more, %1$s = hours, %2$s = minutes (e.g. "22 h 39 min") */

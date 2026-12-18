@@ -66,6 +66,9 @@ class Verification {
 		'vrfLocked'       => 'Too many attempts. Please try again later.',
 		'vrfCountry'      => 'Verification codes cannot be sent to this country.',
 		'vrfLimit'        => 'Too many code requests. Please try again in %s.',
+		// R11 V1: the session's daily cap of different addresses / of codes (Verification::limit_text()).
+		'vrfLimitNewAddr' => 'A new address or number cannot get a code today. You can still request a code for one that already received a code.',
+		'vrfLimitDay'     => 'You have received the most codes allowed for today. Please try again tomorrow, in %s.',
 		'vrfMin'          => '%s min',
 		'vrfHMin'         => '%1$s h %2$s min',
 		'vrfFailed'       => 'We could not send the code. Please try again shortly.',
@@ -351,7 +354,7 @@ class Verification {
 	/** The phrase keys a visitor's page and the submit handler need. */
 	public static function public_keys() {
 		return array('vrfSend', 'vrfSending', 'vrfSentSms', 'vrfSentEmail', 'vrfCodeLabel', 'vrfVerify', 'vrfVerified', 'vrfResendIn', 'vrfResend', 'vrfEdit',
-			'vrfWrong', 'vrfExpired', 'vrfLocked', 'vrfCountry', 'vrfLimit', 'vrfFailed', 'vrfRequired', 'vrfUnavailable', 'vrfFormBlocked', 'vrfEmailRetype', 'vrfEmailMismatch',
+			'vrfWrong', 'vrfExpired', 'vrfLocked', 'vrfCountry', 'vrfLimit', 'vrfLimitNewAddr', 'vrfLimitDay', 'vrfFailed', 'vrfRequired', 'vrfUnavailable', 'vrfFormBlocked', 'vrfEmailRetype', 'vrfEmailMismatch',
 			'vrfDestination', 'vrfBlocked', 'vrfRefresh', 'vrfNoCode', 'vrfNoCodeTips', 'vrfCodeSentA11y', 'vrfCaptchaFirst', 'vrfCaptchaExpired', 'vrfCaptchaDone', 'vrfAccount', 'vrfChecking', 'vrfMin', 'vrfHMin');
 	}
 
@@ -1005,13 +1008,10 @@ class Verification {
 			$checks[] = array('v' . $c . 'ih', $ip_key, 3600, self::limit('ip_hour_' . $channel, $L['ip_hour_' . $channel], $ctx));
 			$checks[] = array('v' . $c . 'id', $ip_key, 86400, self::limit('ip_day_' . $channel, $L['ip_day_' . $channel], $ctx));
 		}
-		// R6 G2-3: at the default session limit of 3 new addresses the 4th waits 10 minutes, not a day. R7 C9: the default
-		// ceiling of 6 codes a session a day is kept (not loosened). Any other number (owner, filter) is per day as before.
-		foreach (array('sid_sends' => array('vss', 6, array(86400 => 6)), 'sid_destinations' => array('vsn', 3, array(600 => 3, 86400 => 6))) as $n => $d) {
-			if ($n === 'sid_destinations' && !$new_dest) continue;
-			$v = self::limit($n, $L[$n], $ctx);
-			foreach ($v === $d[1] ? $d[2] : array(86400 => $v) as $win => $cap) $checks[] = array($d[0] . ($win === 86400 ? '' : $win), (int) $fid . '|' . $sid, $win, $cap);
-		}
+		// R11 V1 (owner): per session and day, sid_sends codes in all (default 6: the same address may get them all) and
+		// sid_destinations different addresses (default 3, as in 4.3.1). The owner's number or the filter's wins.
+		$checks[] = array('vss', (int) $fid . '|' . $sid, 86400, self::limit('sid_sends', $L['sid_sends'], $ctx));
+		if ($new_dest) $checks[] = array('vsn', (int) $fid . '|' . $sid, 86400, self::limit('sid_destinations', $L['sid_destinations'], $ctx));
 		$shared = array();
 		if ($channel === 'sms') {
 			$shared[] = array('vsfh', (string) (int) $fid, 3600, self::limit('form_hour_sms', $L['form_hour_sms'], $ctx));
@@ -1022,7 +1022,8 @@ class Verification {
 			if (self::hit($k[0], $k[1], $k[2], $k[3])) continue;
 			// R6 G2-3: a refused request costs nothing (vrfLimitsHelp): the counters this call already took are given back.
 			foreach (array_slice($checks, 0, $i) as $p) Rate_Limit::release($p[0], $p[1], (string) (int) floor(self::now() / $p[2]));
-			return array('code' => 'limit', 'retry_after' => self::slot_left($k[2]));
+			// R11 V1: which kind of limit, for the visitor's sentence (limit_text()): no new address today, or no code today.
+			return array('code' => 'limit', 'retry_after' => self::slot_left($k[2]), 'limit' => $k[0] === 'vsn' ? 'new_address' : ($k[2] >= 86400 ? 'day' : 'wait'));
 		}
 		$budget = self::limit('daily_budget_' . $channel, $cs['daily_budget'], $ctx);
 		if (!$count_shared) {
@@ -1034,6 +1035,24 @@ class Verification {
 			return array('code' => 'budget', 'retry_after' => self::slot_left(86400));
 		}
 		return null;
+	}
+
+	/**
+	 * R11 V1: the visitor's sentence for a send_limits() refusal: a new address cannot be used today (one already sent a
+	 * code still can), no more codes today ("try again tomorrow, in 21 h 30 min"), or the short wait ("in 9 min").
+	 */
+	public static function limit_text(array $lim) {
+		$kind = isset($lim['limit']) ? (string) $lim['limit'] : 'wait';
+		if ($kind === 'new_address') return self::t('vrfLimitNewAddr');
+		return str_replace('%s', self::duration((int) ($lim['retry_after'] ?? 60)), self::t($kind === 'day' ? 'vrfLimitDay' : 'vrfLimit'));
+	}
+
+	/** R11 V1: this session already asked a code for this address of this form. */
+	public static function known_dest($fid, $sid, $dest_hash) {
+		global $wpdb;
+		$t = self::table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `{$t}` WHERE fid = %d AND sid = %s AND dest_hash = %s", (int) $fid, (string) $sid, (string) $dest_hash)) > 0;
 	}
 
 	/* ================================================================ owner alerts (§5.8) */
@@ -1150,6 +1169,7 @@ class Verification {
 		$d = is_array($d) ? $d : array();
 		$out = array('success' => false, 'code' => $res->get_error_code(), 'message' => $res->get_error_message(), 'status' => isset($d['status']) ? (int) $d['status'] : 400);
 		foreach (array('retry_after', 'attempts_left') as $k) if (isset($d[$k])) $out[$k] = (int) $d[$k];
+		if (isset($d['limit']) && in_array($d['limit'], array('new_address', 'day', 'wait'), true)) $out['limit'] = $d['limit'];
 		if (isset($d['captcha_pass']) && is_string($d['captcha_pass'])) { $out['captcha_pass'] = $d['captcha_pass']; $out['captcha_pass_ttl'] = (int) ($d['captcha_pass_ttl'] ?? 0); }
 		if (class_exists('\\WP_REST_Response')) return new \WP_REST_Response($out, 200);
 		return $out;
@@ -1340,15 +1360,12 @@ class Verification {
 		if (($wait = self::locked_out($ch, $dh, $ip_key, $s)) > 0) return self::err('efb_verify_locked', self::t('vrfLocked'), 429, array('retry_after' => $wait));
 		$hist = self::dest_history($dh);
 		if (($wait = self::cooldown_left($hist, $cs['resend_cooldowns'])) > 0) return self::err('efb_verify_cooldown', str_replace('%s', self::duration($wait), self::t('vrfLimit')), 429, array('retry_after' => $wait));
-		global $wpdb;
-		$t = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		$known = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `{$t}` WHERE fid = %d AND sid = %s AND dest_hash = %s", $st['fid'], $st['sid'], $dh)) > 0;
+		$known = self::known_dest($st['fid'], $st['sid'], $dh);
 		$lim = self::send_limits($ch, $st['fid'], $st['sid'], $dh, $dest, $ip_key, $s, !$known);
 		if ($lim) {
 			self::trace('verify.limited', array('form_id' => $st['fid'], 'channel' => $ch, 'kind' => $lim['code']));
 			if ($lim['code'] === 'budget') return self::err('efb_verify_unavailable', self::t('vrfUnavailable'), 503);
-			return self::err('efb_verify_limit', str_replace('%s', self::duration($lim['retry_after']), self::t('vrfLimit')), 429, array('retry_after' => $lim['retry_after']));
+			return self::err('efb_verify_limit', self::limit_text($lim), 429, array('retry_after' => $lim['retry_after'], 'limit' => $lim['limit'] ?? 'wait'));
 		}
 		// 5. A new code supersedes the pending one (the failure count is not reset).
 		self::supersede($st['fid'], $st['field_id'], $st['sid'], $dh);
