@@ -14,6 +14,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  * Run: php tests/test-public-split-move.php
  */
 define('ABSPATH', __DIR__ . '/');
+define('EMSFB_PLUGIN_URL', 'https://example.test/wp-content/plugins/easy-form-builder/');
 $passed = 0; $failed = 0;
 function t($name, $actual, $expected) {
 	global $passed, $failed;
@@ -28,8 +29,9 @@ $moved = array(
 	// trait => array(file, array(method => sha-256 of its text at c4bbf87e, "\tpublic function ..." to "\t}\n"))
 	'Public_Cache_Cleaner' => array('includes/public/cache-cleaner-trait-efb.php', array(
 		'cache_cleaner_Efb' => 'efe008c3a6969c30e8144f61d6bcaff4ddc7eb30a8f0b475e5ce7ca54a90e1bc')),
-	'Public_Bootstrap_Styles' => array('includes/public/bootstrap-styles-trait-efb.php', array(
-		'bootstrap_style_efb+bootstrap_style_efb_' => 'f551f364dd19ee510a94bcacf9ace7499e2f86c3f3905cfb8c646d79ef596fae')),
+	// QA round 8 (size): the two bootstrap blocks (273 KB of inline CSS) had no caller since v3.6.11 (2023), in core or
+	// the add-ons; they now return a link to the same shipped stylesheet instead of the inline copy.
+	'Public_Bootstrap_Styles' => array('includes/public/bootstrap-styles-trait-efb.php', array()),
 );
 $class_at = strpos($pub, "\nclass _Public {");
 foreach ($moved as $trait => $m) {
@@ -88,8 +90,10 @@ foreach (array('bootstrap_style_efb', 'bootstrap_style_efb_') as $n) {
 	$r = new ReflectionMethod('EfbSplitMovePublic', $n);
 	t("$n: public, not static, one parameter", array($r->isPublic(), $r->isStatic(), $r->getNumberOfParameters()), array(true, false, 1));
 	$out = $o->$n(array());
-	t("$n() still returns its <style> block", strpos($out, '<style>') !== false && strpos($out, '--bs-blue:#0d6efd') !== false, true);
+	t("$n() returns a link to the shipped bootstrap stylesheet", strpos($out, "<link rel='stylesheet' href='" . EMSFB_PLUGIN_URL . "includes/admin/assets/css/bootstrap.min-efb.css") !== false, true);
 }
+t('the shipped bootstrap stylesheet exists', is_file("$root/includes/admin/assets/css/bootstrap.min-efb.css"), true);
+t('bootstrap-styles-trait-efb.php no longer holds the inline CSS copy (under 2 KB)', filesize("$root/includes/public/bootstrap-styles-trait-efb.php") < 2048, true);
 
 $size = filesize($pubf);
 echo "class-Emsfb-public.php: {$size} bytes\n";
