@@ -54,7 +54,8 @@ function get_efbFunction() { return new Efb_T_Fn(); }
 function get_setting_Emsfb($m = 'decoded') { return json_decode(json_encode($GLOBALS['wpdb']->row)); }
 
 require dirname(__DIR__) . '/includes/payments/class-Emsfb-payment-secrets.php';
-$addons = getenv('EFB_ADDONS_REPO') ?: dirname((string) readlink(dirname(__DIR__) . '/vendor/stripe'));
+if (!getenv('EFB_ADDONS_REPO') && !is_dir(dirname(__DIR__) . '/vendor/stripe')) { echo "[SKIP] the Stripe, PayPal and PersiaPay add-ons are missing: link them as vendor/<addon> or set EFB_ADDONS_REPO\n"; exit(0); } // QA r7 D2
+$addons = getenv('EFB_ADDONS_REPO') ?: dirname((string) realpath(dirname(__DIR__) . '/vendor/stripe'));
 require $addons . '/stripe/class-Emsfb-stripe-keys.php';
 use Emsfb\Stripe_Keys_Efb as K;
 

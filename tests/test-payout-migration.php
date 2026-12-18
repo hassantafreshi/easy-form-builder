@@ -41,7 +41,8 @@ use Emsfb\Payments\Legacy_Migration as M;
 use Emsfb\Payments\Readiness;
 $t = 'efb_pay_t';
 $F = 'Efb_Test_Payout_Fake';
-$addons = getenv('EFB_ADDONS_REPO') ?: dirname((string) @readlink(__DIR__ . '/../vendor/stripe'));
+if (!getenv('EFB_ADDONS_REPO') && !is_dir(dirname(__DIR__) . '/vendor/stripe')) { echo "[SKIP] the Stripe, PayPal and PersiaPay add-ons are missing: link them as vendor/<addon> or set EFB_ADDONS_REPO\n"; exit(0); } // QA r7 D2
+$addons = getenv('EFB_ADDONS_REPO') ?: dirname((string) realpath(dirname(__DIR__) . '/vendor/stripe'));
 
 require_once __DIR__ . '/../includes/class-Emsfb-builder-api.php';
 efb_pay_test_load();

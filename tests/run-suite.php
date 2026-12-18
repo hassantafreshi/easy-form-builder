@@ -189,14 +189,21 @@ function efb_suite_cmd($file) {
  * the add-ons repository, "add-on", AdnXXX) and says it is missing (a file that could not be opened, "not found",
  * "is not at", "needs the … add-on"), and every failed check ([FAIL] and the lines under it) names an add-on too. A
  * failing core check next to an add-on that is missing is still a failure.
+ * QA round 7 (D2): also a failure when the count has more failed checks than [FAIL] lines (a core "FAIL  label"), when
+ * a fatal error's own line names no add-on (a core error after an add-on note), when the only add-on word is the
+ * plural "Add-ons" (the core's Add-ons page), and "vendor/" counts only as a whole folder name (not "core-novendor/").
  */
-function efb_suite_addon_caused($out) {
-	$adn = '(?:vendor/(?!composer|autoload)[\w-]+|vendores-efb|EFB_ADDONS_REPO|add-?ons?\b|\bAdn[A-Z]{2,})';
+function efb_suite_addon_caused($out, $failed = 0) {
+	$adn = '(?:(?<![\w-])vendor/(?!composer|autoload)[\w-]+|vendores-efb|EFB_ADDONS_REPO|\badd-?on\b(?!s)|\bAdn[A-Z]{2,})';
 	$miss = '(?:No such file|Failed opening|Failed to open|Cannot find module|ENOENT|not found|is not at|needs the|addon_required)';
 	if (!preg_match("#^.*(?:$miss.*$adn|$adn.*$miss).*$#mi", $out)) return false;
-	if (preg_match_all('#^[ \t]*\[FAIL\].*(?:\n(?:[ \t)\]}].*|\), got.*))*#m', $out, $m)) {
-		foreach ($m[0] as $f) if (!preg_match("#$adn#i", $f)) return false;
-	}
+	// A fatal line (not node's "Error: Command failed" wrapper of a helper, whose own fatal line follows) must name it;
+	// more failed checks than [FAIL] lines only for such a crash.
+	$crash = preg_match_all('#^(?!.*Error: Command failed).*(?:Fatal error|Parse error|Uncaught|\b(?:[A-Z]\w*)?Error:).*$#m', $out, $m);
+	foreach ($m[0] as $l) if (!preg_match("#$adn#i", $l)) return false;
+	$n = preg_match_all('#^[ \t]*\[FAIL\].*(?:\n(?:[ \t)\]}].*|\), got.*))*#m', $out, $m);
+	if ($failed > $n && !$crash) return false;
+	foreach ($m[0] as $f) if (!preg_match("#$adn#i", $f)) return false;
 	return true;
 }
 
@@ -214,7 +221,7 @@ function efb_suite_result($file, $code, $secs, $log, $timed_out) {
 	if ($status === 'SKIP' && preg_match('/\[SKIP\]\s*(.+)/', $out, $sm)) $why = trim($sm[1]);
 	// No add-on in vendor/, and the log shows the missing add-on as the cause of every failure: not a failure of the code
 	// under test. (Naming a vendor/<addon> path is not enough: a core check that fails in such a file still fails.)
-	if ($status === 'FAIL' && !$timed_out && EFB_SUITE_NO_ADDONS && efb_suite_addon_caused($out)) {
+	if ($status === 'FAIL' && !$timed_out && EFB_SUITE_NO_ADDONS && efb_suite_addon_caused($out, $failed)) {
 		$status = 'SKIP';
 		$why = 'needs the add-ons in vendor/';
 	}

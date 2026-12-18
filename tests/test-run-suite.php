@@ -135,6 +135,31 @@ t('...a file that hides its own errors and stops on a missing add-on file is a S
 t('...the SKIP line counts only those', strpos($out, '3 files need the add-ons') !== false, $out);
 list($code, $out) = $run(array('--no-site', $demo), array('EFB_SUITE_VENDOR' => $root . '/tests'));
 t('...with an add-on folder in vendor/, the demo fails as well', $code === 1 && strpos($out, '[FAIL] ' . $demo) !== false, $out);
+
+/* QA round 7 (D2): three more core failures were hidden as SKIP on a bare vendor/ (the round-5 verifier's demos 3, 4
+ * and 6), and a checkout in a folder named like "core-novendor" made any missing core file look like an add-on's. */
+$d3 = "$tmp/test-core-fail-no-brackets.php";
+file_put_contents($d3, '<?php echo "human-shield add-on not found at vendor/human-shield: its checks are skipped\n"; echo "FAIL  core rule: score threshold -> got 3\n"; echo "\nRESULTS: 0 passed, 1 failed\n"; exit(1);');
+$d4 = "$tmp/test-core-fatal.php";
+file_put_contents($d4, '<?php echo "[SKIP] logic add-on not found at vendor/logic: its check is skipped\n"; efb_core_function_that_was_renamed();');
+$d6 = "$tmp/test-core-addons-page.php";
+file_put_contents($d6, '<?php echo "[SKIP] logic add-on not found at vendor/logic: its check is skipped\n"; echo "[FAIL] the Add-ons page (core) lists 3 cards, got 0\n"; echo "\nRESULTS: 0 passed, 1 failed\n"; exit(1);');
+@mkdir("$tmp/core-novendor/tests", 0777, true);
+$nv = "$tmp/core-novendor/tests/test-missing-core-helper.php";
+file_put_contents($nv, '<?php require __DIR__ . "/helper-that-was-renamed.php"; echo "RESULTS: 1 passed, 0 failed\n";');
+@mkdir("$tmp/no-addons/composer", 0777, true);
+$helper = "$tmp/test-js-php-helper.js";
+file_put_contents("$tmp/page-lib.php", '<?php require __DIR__ . "/../vendor/calc/class-Emsfb-calc.php";');
+file_put_contents($helper, 'try { require("child_process").execFileSync(' . var_export(PHP_BINARY, true) . ', ["-d", "display_errors=stderr", ' . var_export("$tmp/page-lib.php", true) . '], { stdio: "pipe" }); }'
+	. ' catch (e) { console.error(e); console.log("RESULTS: 0 passed, 1 failed"); process.exit(1); }');
+list($code, $out) = $run(array('--no-site', $d3, $d4, $d6, $nv, $needs, $addon_checks, $helper), array('EFB_SUITE_VENDOR' => "$tmp/no-addons"));
+t('D2 demo 3: "RESULTS: 0 passed, 1 failed" with no [FAIL] line (a core "FAIL  label") still FAILS', strpos($out, '[FAIL] ' . $d3) !== false, $out);
+t('D2 demo 4: a core fatal error (the fatal line names no add-on) after a missing add-on note still FAILS', strpos($out, '[FAIL] ' . $d4) !== false, $out);
+t('D2 demo 6: a core [FAIL] whose label mentions "Add-ons" still FAILS', strpos($out, '[FAIL] ' . $d6) !== false, $out);
+t('D2: a missing core file in a folder named "core-novendor" is not an add-on\'s: FAILS', strpos($out, '[FAIL] ' . $nv) !== false, $out);
+t('D2: ...while a missing add-on file and add-on-only failures are still SKIPs', strpos($out, '[SKIP] ' . $needs) !== false && strpos($out, '[SKIP] ' . $addon_checks) !== false && $code === 1, $out);
+t('D2: ...also a JS file whose PHP helper stops on a missing add-on file (node\'s "Command failed" wrapper is not the fatal line)', strpos($out, '[SKIP] ' . $helper) !== false, $out);
+@unlink($nv); @unlink("$tmp/page-lib.php"); @rmdir("$tmp/core-novendor/tests"); @rmdir("$tmp/core-novendor");
 @rmdir("$tmp/no-addons/composer"); @rmdir("$tmp/no-addons");
 
 /* The lock path: run-suite and the e2e runner (run.js through its lock-path.js) resolve the same default. */
