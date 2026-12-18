@@ -38,6 +38,8 @@
 .efb-ent-row.efb-ent-unread td { font-weight: 600; }
 .efb-ent-row.efb-ent-selected { background: var(--efb-ent-soft); }
 .efb-ent-row:focus { outline: 2px solid var(--efb-ent-accent); outline-offset: -2px; }
+/* QA r10 A3: a row action's button (where the focus goes after Not spam, trash, delete) shows the ring of the add-on cards. */
+.efb-ent .efb-act-btn:focus-visible, #efbEntMenu [data-op]:focus-visible { outline: 3px solid #1a56db !important; outline-offset: 2px; }
 .efb-ent-cb { width: 36px; }
 .efb-ent-starcol { width: 44px; }
 .efb-ent-star { border: 0; background: transparent; color: #94a3b8; min-width: 36px; min-height: 36px; border-radius: 50%; }

@@ -83,6 +83,8 @@ const where = () => {
       w = await p.evaluate(where);
       t(`${tag}, Entries: after Move to trash the keyboard is on the next row's Move to trash`, !w.body && w.op === 'trash' && w.row === order[1], { w, order });
       t(`${tag}, Entries: "moved to trash" is said`, /\S/.test(await live() || ''), await live());
+      const ring = await p.evaluate(() => { const a = document.activeElement, c = a ? getComputedStyle(a) : null; return c ? { style: c.outlineStyle, width: parseFloat(c.outlineWidth) || 0, fv: a.matches(':focus-visible') } : null; });
+      t(`${tag}, Entries: the row button that took the focus shows the focus ring (3px, as the add-on cards)`, !!ring && ring.fv && ring.style !== 'none' && ring.width >= 3, ring);
 
       // 3) The last row of the list, trashed from its menu: the row before it takes the focus (its menu button).
       const order2 = await p.evaluate(() => Array.from(document.querySelectorAll('#emsFormBuilder-list .efb-ent-row')).map((r) => r.getAttribute('data-msgid')));
