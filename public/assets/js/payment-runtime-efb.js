@@ -174,7 +174,9 @@
          el._cpnMail = payerEmail(el);
          try { d = await post('coupon', { form_id: Number(el.getAttribute('data-formid')), code: code, email: payerEmail(el) }, undefined, el.getAttribute('data-formid')); } catch (e) { d = { ok: false, m: (e && e.message) || T('network') }; }
          apply.removeAttribute('aria-busy'); apply.disabled = false;
-         if (silent === true && (!d || !d.code || d.code === 'efb_rate_limited')) return; // the server checks again at Pay
+         // The server checks again at Pay. QA r8 B6: a re-check that got no answer (rate limited, offline) does not leave
+         // the "applied" line as if the new address were checked: it says so, and the next change of the address tries again.
+         if (silent === true && !(d && d.ok) && (!d || !d.code || d.code === 'efb_rate_limited')) { el._cpnMail = ''; if (el._cpnText) couponMsg(el, el._cpnText + ' ' + T('cpnRecheckPay'), ''); return; }
          el._cpnUsed = d && d.code === 'coupon_email_used' ? code : '';
          if (!d || !d.ok || !d.coupon) { if (silent === true) { el._cpnRefused(d.m, true); return; } el._coupon = null; couponMsg(el, (d && d.m) || T('noScript'), 'error'); refresh(el); return; }
          el._coupon = d.coupon;

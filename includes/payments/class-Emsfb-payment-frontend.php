@@ -99,6 +99,8 @@ class Frontend {
 			/* translators: %1$s: the discount code, %2$s: what it gives, e.g. 10% or €5.00 */
 			'cpnApplied' => __( 'Code %1$s applied: %2$s off.', 'easy-form-builder' ),
 			'cpnRemoved' => __( 'The code was removed.', 'easy-form-builder' ),
+			/* translators: after "Code X applied: 10% off." when the code could not be checked yet for a newly typed e-mail address */
+			'cpnRecheckPay' => __( 'It will be checked again for the new e-mail address when you pay.', 'easy-form-builder' ),
 			'subtotal'   => __( 'Subtotal', 'easy-form-builder' ),
 			/* translators: %s: the discount code, e.g. SPRING10 */
 			'discount'   => __( 'Discount (%s)', 'easy-form-builder' ),
