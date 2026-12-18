@@ -1,4 +1,10 @@
 
+/* R7 C4: a count in the page language's digits (Persian on fa / ckb / ps / ur, Arabic-Indic on ar, else 0-9). */
+function efbPollNum(n, frac) {
+  const l = String(document.documentElement.lang || 'en').toLowerCase(), nu = /^ar/.test(l) ? 'arab' : /^(fa|ckb|ps|ur)/.test(l) ? 'arabext' : 'latn';
+  try { return new Intl.NumberFormat(l + '-u-nu-' + nu, { maximumFractionDigits: frac || 0 }).format(n); } catch (e) { return String(n); }
+}
+
 function renderSurveyResultsChart(data, container, formId) {
   if (!data.survey_results || data.survey_results.length === 0) return;
 
@@ -17,7 +23,7 @@ function renderSurveyResultsChart(data, container, formId) {
   chartContainer.innerHTML = `
     <div class="efb survey-results-header text-center mb-4" dir="auto">
       <h4 class="efb fs-5 text-darkb" dir="auto"><i class="efb bi-bar-chart-line me-2"></i>${labels.title}</h4>
-      <p class="efb text-muted fs-7">${labels.responses}: ${totalResponses}</p>
+      <p class="efb text-muted fs-7">${labels.responses}: ${efbPollNum(totalResponses)}</p>
     </div>
     <div class="efb survey-charts-wrapper" id="survey-charts-${formId}"></div>
   `;
@@ -292,7 +298,18 @@ function createChart(canvasId, chartType, result, colors) {
     ctx.before(box);
     box.appendChild(ctx);
   }
-  const wrap = (s) => String(s).split(/\s+/).reduce((l, w) => { const k = l.length - 1; if (k >= 0 && (l[k] + ' ' + w).length <= 16) l[k] += ' ' + w; else l.push(w); return l; }, []);
+  // R7 C4: a choice wraps by its drawn width (Chart.js gives the label column at most half the chart), a too long word is broken.
+  const wrap = function (s) {
+    const c = this.chart.ctx, max = Math.max(48, this.chart.width / 2 - 14), fits = (t) => c.measureText(t).width <= max;
+    c.font = Chart.helpers.toFont(this.options.ticks.font).string;
+    return String(s).split(/\s+/).reduce((l, w) => {
+      const k = l.length - 1;
+      if (k >= 0 && fits(l[k] + ' ' + w)) { l[k] += ' ' + w; return l; }
+      while (!fits(w) && w.length > 2) { let i = w.length - 1; while (i > 1 && !fits(w.slice(0, i) + '-')) i--; l.push(w.slice(0, i) + '-'); w = w.slice(i); }
+      l.push(w); return l;
+    }, []);
+  };
+  const count = { callback: (v) => efbPollNum(v) };
 
   const chartConfig = {
     type: chartType === 'pie' ? 'pie' : 'bar',
@@ -324,21 +341,19 @@ function createChart(canvasId, chartType, result, colors) {
               const total = result.total;
               const value = context.raw;
               const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
-              return `${context.label}: ${value} (${percentage}%)`;
+              return `${context.label}: ${efbPollNum(value)} (${efbPollNum(Number(percentage), 1)}%)`;
             }
           }
         }
       },
       scales: narrow ? {
-        x: { beginAtZero: true, reverse: rtl, ticks: { precision: 0 } },
-        y: { position: rtl ? 'right' : 'left', ticks: { autoSkip: false, callback: function (v) { return wrap(this.getLabelForValue(v)); } } }
+        x: { beginAtZero: true, reverse: rtl, ticks: Object.assign({ precision: 0 }, count) },
+        y: { position: rtl ? 'right' : 'left', ticks: { autoSkip: false, callback: function (v) { return wrap.call(this, this.getLabelForValue(v)); } } }
       } : chartType === 'bar' ? {
         x: { reverse: rtl },
         y: {
           beginAtZero: true,
-          ticks: {
-            stepSize: 1
-          }
+          ticks: Object.assign({ stepSize: 1 }, count)
         }
       } : {}
     }
