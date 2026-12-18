@@ -123,7 +123,11 @@ class Money {
 			if ( $cur === 'IRT' ) {
 				$out = $f->format( (float) $dec );
 				/* translators: %s: an amount in Iranian toman */
-				if ( is_string( $out ) && $out !== '' ) return sprintf( function_exists( '__' ) ? __( '%s Toman', 'easy-form-builder' ) : '%s Toman', $out );
+				// R7 C6: a negative amount starts with ICU's LRM, which made a translated right-to-left line read left to right:
+				// the number is isolated and an RLM opens the line when the phrase is right-to-left.
+				$p = function_exists( '__' ) ? __( '%s Toman', 'easy-form-builder' ) : '%s Toman';
+				if ( (float) $dec < 0 ) $out = "\u{2068}" . $out . "\u{2069}";
+				if ( is_string( $out ) && $out !== '' ) return ( (float) $dec < 0 && preg_match( '/[\x{0590}-\x{08FF}]/u', $p ) ? "\u{200F}" : '' ) . sprintf( $p, $out );
 			} else {
 				$out = $f->formatCurrency( (float) $dec, $cur );
 				if ( is_string( $out ) && $out !== '' ) return self::isolate_sign( $out, $cur, $loc );

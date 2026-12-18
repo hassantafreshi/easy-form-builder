@@ -26,7 +26,7 @@ t('en_US IRT: "450,000 Toman" (the phrase, Latin digits)', s === '450,000 Toman'
 s = core.format(12345, 'IRR', 'fa_IR', '');
 t('IRR with a fraction (old data, 123.45): the fraction is still shown, nothing hidden', strip(s).indexOf('۱۲۳٫۴۵') !== -1, s);
 s = core.format(-45000000, 'IRT', 'fa_IR', '', null, TOMAN_FA);
-t('fa_IR IRT negative: the minus sign comes before the number as Persian writes it, inside one isolate', /^⁨?[‎]?−/.test(s.replace(/^⁨/, '')) && strip(s) === '−۴۵۰٬۰۰۰ تومان', s);
+t('fa_IR IRT negative: the minus sign comes before the number as Persian writes it, inside one isolate', /^⁨?[‎]?−/.test(s.replace(/^\u200F?⁨/, '')) && strip(s) === '−۴۵۰٬۰۰۰ تومان', s);
 
 // One digit system per page: by default the site language decides; an owner's choice still wins.
 s = core.format(1250, 'USD', 'fa_IR', '');

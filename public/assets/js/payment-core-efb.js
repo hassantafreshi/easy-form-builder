@@ -121,7 +121,7 @@
          if (digits === 'latn' || (digits !== 'locale' && !ar && !fa)) opt.numberingSystem = 'latn';
          else if (ar) opt.numberingSystem = 'arab';
          else if (fa) opt.numberingSystem = 'arabext';
-         if (cur === 'IRT') { delete opt.style; delete opt.currency; return String(toman || '%s Toman').split('%s').join(new Intl.NumberFormat(loc, opt).format(Number(dec))); }
+         if (cur === 'IRT') { delete opt.style; delete opt.currency; var n = new Intl.NumberFormat(loc, opt).format(Number(dec)), ph = String(toman || '%s Toman'), ng = Number(dec) < 0; return (ng && /[\u0590-\u08FF]/.test(ph) ? '\u200F' : '') + ph.split('%s').join(ng ? '\u2068' + n + '\u2069' : n); } // R7 C6: as Money::format()
          return new Intl.NumberFormat(loc, opt).format(Number(dec));
       } catch (e) {
          return (dec + ' ' + cur).trim();

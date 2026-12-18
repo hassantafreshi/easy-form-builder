@@ -2146,6 +2146,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 		return '<div class="efb alert alert-warning efb-pay-blocked" role="alert" data-efb-pay-blocked="1" id="' . esc_attr($rndm) . '-f">' . esc_html__('Online payment for this form is not available right now. Please try again later or contact the site.', 'easy-form-builder') . '</div>';
 	}
 
+	/** R7 C6: the payment field's Digits choice (pf_digits), '' for the site language. */
+	private function pay_digits_efb() {
+		foreach ((array) $this->valj_efb as $r) if (is_object($r) && isset($r->pf_digits) && in_array($r->pf_digits, array('latn', 'locale'), true)) return $r->pf_digits;
+		return '';
+	}
+
 	 public function totalprice_el_pro_efb($rndm, $vj ,$currency,$form_id) {
 		$el_height = isset($vj->el_height) ? $vj->el_height : '';
 		$el_text_color = isset($vj->el_text_color) ? $vj->el_text_color : '';
@@ -2154,7 +2160,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$lan_name_emsFormBuilder = 'en-US';
 		$currency = $currency ? $currency : 'USD';
 		$currency_details = self::get_currency_details_efb($currency);
-		$amount =self::formatPrice_efb($amount, $currency);
+		$amount =self::formatPrice_efb($amount, $currency, $this->pay_digits_efb());
 
 		return sprintf(
 			'<label class="efb totalpayEfb %s %s %s mt-1"   data-id="%s-el" id="%s_" data-formid="%s">
@@ -2178,7 +2184,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	 * @param string           $currency ISO currency code.
 	 * @return string
 	 */
-	public static function formatPrice_efb($amount, $currency) {
+	public static function formatPrice_efb($amount, $currency, $digits = '') {
 
 		/* Both arguments can reach here from stored submission content, which is
 		 * whatever the visitor's browser posted. number_format_i18n() raises a
@@ -2192,7 +2198,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		// QA3-014: the payment summary's formatter (Payments\Money::format(): the site language, the currency's minor unit).
 		if ($currency !== '' && class_exists('\NumberFormatter') && class_exists('\Emsfb\Payments\Money')) {
 			$m = \Emsfb\Payments\Money::from_decimal($amount, $currency);
-			if ($m !== null) return \Emsfb\Payments\Money::format($m, $currency, function_exists('get_locale') ? get_locale() : '');
+			$l = function_exists('get_locale') ? (string) get_locale() : ''; // R7 C6: Digits 0-9 (pf_digits latn) as the summary
+			if ($m !== null) return \Emsfb\Payments\Money::format($m, $currency, $digits === 'latn' && $l !== '' ? $l . '@numbers=latn' : $l);
 		}
 		$currency_details = self::get_currency_details_efb($currency);
     	$formatted_amount = number_format_i18n($amount, $currency_details['d']);
@@ -3586,7 +3593,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 							$imageRadio = $elementId == "imgRadio" ? $this->fun_imgRadio_efb($i->id_, $i->src, $i,true, $texts) : '';
 							$prc = isset($i->price) ? (float) $i->price : 0; // intval() showed 19.99 as 19.00
-							if($pay!='') $prc = self::formatPrice_efb($prc, $currency );
+							if($pay!='') $prc = self::formatPrice_efb($prc, $currency, $this->pay_digits_efb());
 							$optn .= sprintf(
 								'<div class="efb form-check %s %s %s efb1 %s mt-1%s" data-css="%s" data-parent="%s" data-id="%s" data-formid="%s" id="%s-v"%s>
 									<input class="efb form-check-input emsFormBuilder_v %s %s" data-tag="%s" data-type="%s" data-vid="%s" type="%s" name="%s" value="%s" id="%s" data-id="%s-id" data-formid="%s" data-op="%s" %s %s %s>
