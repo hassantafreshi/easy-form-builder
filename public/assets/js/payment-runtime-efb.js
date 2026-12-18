@@ -164,15 +164,18 @@
       if (!box) return;
       var inp = box.querySelector('[data-pf-coupon]'), apply = box.querySelector('[data-pf-coupon-apply]'), rem = box.querySelector('[data-pf-coupon-remove]');
       var state = function (on) { apply.hidden = on; rem.hidden = !on; inp.readOnly = on; };
-      // silent: the re-check of an applied "once per e-mail" code when the e-mail changes (QA r6 G1-3).
+      // silent: the re-check of an applied "once per e-mail" code when the e-mail changes (QA r6 G1-3);
+      // 'again': the re-check of a code refused for the e-mail so far (R7 C1): shown, but focus stays in the e-mail.
       var go = async function (silent) {
          var code = C().latinDigits(String(inp.value || '')).trim().toUpperCase();
          if (!code) { couponMsg(el, T('cpnEmpty'), 'error'); inp.focus(); return; }
          if (silent !== true) { apply.setAttribute('aria-busy', 'true'); apply.disabled = true; couponMsg(el, T('cpnChecking'), ''); }
          var d;
+         el._cpnMail = payerEmail(el);
          try { d = await post('coupon', { form_id: Number(el.getAttribute('data-formid')), code: code, email: payerEmail(el) }, undefined, el.getAttribute('data-formid')); } catch (e) { d = { ok: false, m: (e && e.message) || T('network') }; }
          apply.removeAttribute('aria-busy'); apply.disabled = false;
          if (silent === true && (!d || !d.code || d.code === 'efb_rate_limited')) return; // the server checks again at Pay
+         el._cpnUsed = d && d.code === 'coupon_email_used' ? code : '';
          if (!d || !d.ok || !d.coupon) { if (silent === true) { el._cpnRefused(d.m, true); return; } el._coupon = null; couponMsg(el, (d && d.m) || T('noScript'), 'error'); refresh(el); return; }
          el._coupon = d.coupon;
          el._cpnEmail = !!d.per_email;
@@ -184,11 +187,18 @@
          el._cpnText = T('cpnApplied').replace('%1$s', d.coupon.code).replace('%2$s', what) + (d.note ? ' ' + d.note : '');
          couponMsg(el, el._cpnText, 'ok');
          state(true);
-         if (silent !== true) rem.focus();
+         if (silent !== true && silent !== 'again') rem.focus();
       };
-      var em = payerEmailId(el), emIn = em ? inputOf(el, em) : null;
-      var recheck = function () { if (el._coupon && el._cpnEmail) go(true); };
-      if (emIn) emIn.addEventListener('change', recheck);
+      var em = payerEmailId(el), emIn = em ? inputOf(el, em) : null, wait;
+      // R7 C1: a new, complete address (once typing pauses, or on change) re-checks an applied per-e-mail code, or a
+      // code refused for the old address; never the same address twice (the route's rate limit stays untouched).
+      var recheck = function () {
+         clearTimeout(wait);
+         var mail = payerEmail(el), again = !el._coupon && el._cpnUsed && el._cpnUsed === C().latinDigits(String(inp.value || '')).trim().toUpperCase();
+         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) || mail === el._cpnMail) return;
+         if (el._coupon && el._cpnEmail) go(true); else if (again) go('again');
+      };
+      if (emIn) { emIn.addEventListener('change', recheck); emIn.addEventListener('input', function () { clearTimeout(wait); wait = setTimeout(recheck, 800); }); }
       // QA r6 G1-2: the server refused the code at Pay (used up, expired meanwhile): the box says why, the code is off.
       el._cpnRefused = function (m, quiet) { el._coupon = null; el._cpnText = ''; state(false); couponMsg(el, m, 'error'); refresh(el); if (!quiet) inp.focus(); };
       apply.addEventListener('click', go);
@@ -394,9 +404,10 @@
       var id = payerEmailId(el);
       if (!id) return '';
       var got = sendRows(el.getAttribute('data-formid')).find(function (x) { return x && String(x.id_) === id && x.value != null; });
-      var n = got ? null : inputOf(el, id);
+      var n = inputOf(el, id);
       if (n && n.value == null) n = n.querySelector('input');
-      return String(got ? got.value : (n && n.value) || '').trim();
+      // R7 C1: the address in the box first (the stored answer follows it only at blur).
+      return String(n && n.value ? n.value : got ? got.value : '').trim();
    }
 
    function inputOf(el, id) {
