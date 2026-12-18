@@ -414,7 +414,11 @@
     const { res } = bulkParse();
     const D = C().digits;
     const lines = [];
-    lines.push(T('bulkCount', '%1$s choices, %2$s repeated labels').replace('%1$s', D(res.items.length)).replace('%2$s', D(res.dupLabels.length)));
+    // QA r8 B2: each count in its own plural form; an owner's wording of the older phrase (plural.bulkChoices.own) stays.
+    const P = root.efb_var && root.efb_var.plural && root.efb_var.plural.bulkChoices, own = P && P.own, nf = root.efb_n_efb;
+    const sep = !(P && P.en) && /^(fa|ar|ur|ps|ckb)/.test(String((root.efb_var && (root.efb_var.wp_lan || root.efb_var.language)) || '')) ? '، ' : ', ';
+    lines.push(own || !nf ? (own ? decT(own) : T('bulkCount', '%1$s choices, %2$s repeated labels')).replace('%1$s', D(res.items.length)).replace('%2$s', D(res.dupLabels.length))
+      : decT(nf('bulkChoices', res.items.length, '%s choice', '%s choices')).replace('%s', D(res.items.length)) + sep + decT(nf('bulkDupLabels', res.dupLabels.length, '%s repeated label', '%s repeated labels')).replace('%s', D(res.dupLabels.length)));
     if (res.stripped.length) lines.push(T('bulkStripped', 'The characters " < and > were removed from lines %s.').replace('%s', (() => { const a = res.stripped.map(D); try { return new Intl.ListFormat(String((window.efb_var && (efb_var.wp_lan || efb_var.language)) || 'en').replace('_', '-'), { type: 'unit' }).format(a); } catch (e) { return a.join(', '); } })()));
     if (res.tooMany) lines.push(T('bulkTooMany', 'Only the first 500 lines are added.'));
     if (res.groups) lines.splice(1, 0, T('bulkGroups', '%s choice groups').replace('%s', D(res.groups)));

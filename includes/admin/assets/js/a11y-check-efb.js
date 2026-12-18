@@ -298,7 +298,7 @@
       var list = audit(l, opts());
       last = list;
       box.textContent = '';
-      var sum = el('p', { class: 'efb efb-a11y-sum', role: 'status', 'aria-live': 'polite', text: list.length ? String(T('a11yFound', 'Found %s things to look at. Nothing is blocked: the form still saves.')).replace('%s', num(list.length)) : T('a11yNoIssue', 'Nothing found. Well done.') });
+      var sum = el('p', { class: 'efb efb-a11y-sum', role: 'status', 'aria-live': 'polite', text: list.length ? String(W.efb_n_efb ? dec(W.efb_n_efb('a11yFound', list.length, 'Found %s thing to look at. Nothing is blocked: the form still saves.', 'Found %s things to look at. Nothing is blocked: the form still saves.')) : T('a11yFound', 'Found %s things to look at. Nothing is blocked: the form still saves.')).replace('%s', num(list.length)) : T('a11yNoIssue', 'Nothing found. Well done.') });
       box.appendChild(sum);
       if (!list.length) return;
       var ul = el('ul', { class: 'efb efb-a11y-list' });

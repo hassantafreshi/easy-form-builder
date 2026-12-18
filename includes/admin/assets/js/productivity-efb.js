@@ -793,7 +793,7 @@
     var words = function (keys) {
       var k = pure.keyLabels(keys, T);
       var parts = k.named.slice(0, 6);
-      if (k.other) parts.push(String(T('revOtherKeys', '%s other settings')).replace('%s', num(k.other)));
+      if (k.other) parts.push(String(N('revOtherKeys', k.other, '%s other setting', '%s other settings')).replace('%s', num(k.other)));
       return parts.join(rtl() ? '، ' : ', ');
     };
     part(T('revDiffer', 'Changed'), d.changed, function (x) { return [el('bdi', { text: String(x.name) }), el('span', { class: 'efb efb-pd-muted', text: ' · ' + words(x.keys) })]; });

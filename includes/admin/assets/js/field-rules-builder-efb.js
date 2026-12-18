@@ -349,7 +349,7 @@
     const items = r.datalist === '' ? [] : r.datalist.split('@efb!');
     el.value = items.join('\n');
     const n = document.getElementById('datalistCountEl');
-    if (n) n.textContent = items.length ? T('tvDatalistCount', '%s suggestions').replace('%s', String(items.length)) : '';
+    if (n) n.textContent = items.length ? (root.efb_n_efb ? decT(root.efb_n_efb('tvDatalistCount', items.length, '%s suggestion', '%s suggestions')) : T('tvDatalistCount', '%s suggestions')).replace('%s', String(items.length)) : '';
     if (typeof efbApiNoteUserEditEfb === 'function') { try { efbApiNoteUserEditEfb(); } catch (e) {} }
   }
 

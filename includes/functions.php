@@ -1624,27 +1624,80 @@ class efbFunction {
 			'rptRowsCount' => _n_noop('%s row', '%s rows', 'easy-form-builder'),
 			/* translators: auto-populate, the word after a number of fields */
 			'atfllField' => _n_noop('field', 'fields', 'easy-form-builder'),
+			/* translators: builder accessibility check. %s: number of things found */
+			'a11yFound' => _n_noop('Found %s thing to look at. Nothing is blocked: the form still saves.', 'Found %s things to look at. Nothing is blocked: the form still saves.', 'easy-form-builder'),
+			/* translators: builder, suggestions of a field. %s: number of suggestions */
+			'tvDatalistCount' => _n_noop('%s suggestion', '%s suggestions', 'easy-form-builder'),
+			/* translators: privacy settings. %s: number of stored addresses */
+			'prvPurgeIpDone' => _n_noop('%s stored address was updated.', '%s stored addresses were updated.', 'easy-form-builder'),
+			/* translators: form versions, the end of a list of changed settings. %s: number of other settings */
+			'revOtherKeys' => _n_noop('%s other setting', '%s other settings', 'easy-form-builder'),
+			/* translators: builder, choices added in bulk. %s: number of choices */
+			'bulkChoices' => _n_noop('%s choice', '%s choices', 'easy-form-builder'),
+			/* translators: builder, choices added in bulk. %s: number of repeated labels */
+			'bulkDupLabels' => _n_noop('%s repeated label', '%s repeated labels', 'easy-form-builder'),
 		);
 		return $d;
 	}
 
+	/** QA r8 B2: the older phrase (key, English) whose site text stands for a plural entry (one old phrase, now two counts). */
+	const PLURAL_LEGACY_EFB = array('bulkChoices' => array('bulkCount', '%1$s choices, %2$s repeated labels'));
+
 	public static function plural_efb() {
 		$out = array();
-		foreach (self::plural_defs_efb() as $k => $p) {
+		$defs = self::plural_defs_efb();
+		$keys = array();
+		foreach ($defs as $k => $p) $keys[] = isset(self::PLURAL_LEGACY_EFB[$k]) ? self::PLURAL_LEGACY_EFB[$k][0] : $k;
+		list($site, $dflt) = self::plural_texts_efb($keys);
+		foreach ($defs as $k => $p) {
 			$o = array('other' => esc_html(translate_nooped_plural($p, 100, 'easy-form-builder')));
 			foreach (array('one' => 1, 'two' => 2, 'few' => 3, 'many' => 11, 'zero' => 0) as $c => $n) {
 				$v = esc_html(translate_nooped_plural($p, $n, 'easy-form-builder'));
 				if ($v !== $o['other']) $o[$c] = $v;
 			}
+			$lg = isset(self::PLURAL_LEGACY_EFB[$k]) ? self::PLURAL_LEGACY_EFB[$k] : array($k, null);
+			$own = isset($site[$lg[0]]) ? self::plural_own_efb($p, $site[$lg[0]], isset($dflt[$lg[0]]) ? $dflt[$lg[0]] : '', $lg[1]) : null;
+			if ($own !== null) $o['own'] = $own;
+			// Not translated yet: the English forms, picked by the English rule (Persian "one" for 0 read "0 label").
+			if ($o['other'] === esc_html($p['plural']) && (!isset($o['one']) || $o['one'] === esc_html($p['singular']))) $o['en'] = 1;
 			$out[$k] = $o;
 		}
 		return $out;
 	}
 
-	/** Phrase $k for count $n; $own (the site's text) stays if it is an owner's wording or an older translation. */
+	/** QA r8 B2: [the site's text (an owner's wording or the default), the default] of these phrase keys. */
+	private static function plural_texts_efb(array $keys) {
+		if (!function_exists('get_efbFunction')) return array(array(), array());
+		$fn = get_efbFunction();
+		$site = $fn->text_efb($keys);
+		$prev = self::$l10n_defaults_efb;
+		self::$l10n_defaults_efb = function_exists('determine_locale') ? determine_locale() : 'en_US';
+		try { $dflt = $fn->text_efb($keys); } finally { self::$l10n_defaults_efb = $prev; }
+		return array(is_array($site) ? $site : array(), is_array($dflt) ? $dflt : array());
+	}
+
+	/**
+	 * QA r8 B2: the text that stays instead of plural entry $p, or null (the plural entry is used): an owner's wording
+	 * ($site differs from the default and from every form of the phrase); else, while the plural entry has no
+	 * translation, the older translation of the phrase ($dflt, not English): never English instead of a translation.
+	 */
+	public static function plural_own_efb($p, $site, $dflt, $old_en = null) {
+		$n = function ($s) { return class_exists('\\Emsfb\\L10n_Overrides') ? \Emsfb\L10n_Overrides::norm($s) : trim(html_entity_decode((string) $s, ENT_QUOTES, 'UTF-8')); };
+		$en = array($n($p['singular']), $n($p['plural']), $n((string) $old_en));
+		$tr = array();
+		foreach (array(1, 2, 3, 11, 100, 0) as $c) $tr[] = $n(translate_nooped_plural($p, $c, 'easy-form-builder'));
+		$tr = array_values(array_unique($tr));
+		if (is_string($site) && $n($site) !== '' && $n($site) !== $n($dflt) && !in_array($n($site), array_merge($en, $tr), true)) return $site;
+		if (!array_diff($tr, $en) && is_string($dflt) && $n($dflt) !== '' && !in_array($n($dflt), $en, true)) return $dflt;
+		return null;
+	}
+
+	/** Phrase $k for count $n; $own (the site's text) stays only if it is an owner's wording, or an older translation while the plural entry has none. */
 	public static function n_efb($k, $n, $own = '') {
 		$p = self::plural_defs_efb()[$k];
-		return is_string($own) && $own !== '' && $own !== esc_html(translate_nooped_plural($p, 100, 'easy-form-builder')) ? $own : esc_html(translate_nooped_plural($p, (int) $n, 'easy-form-builder'));
+		list(, $dflt) = self::plural_texts_efb(array($k));
+		$keep = self::plural_own_efb($p, $own, isset($dflt[$k]) ? $dflt[$k] : '');
+		return $keep !== null ? $keep : esc_html(translate_nooped_plural($p, (int) $n, 'easy-form-builder'));
 	}
 
 	public function text_efb($inp,$page_request = 'default') {

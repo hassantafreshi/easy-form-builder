@@ -2451,7 +2451,7 @@ async function efb_privacy_purge_ip_efb(btn) {
     const r = await efb_privacy_post_efb('efb_privacy_purge_ip_Emsfb', { mode: mode });
     if (!r.success) { if (out) out.textContent = r.m || efb_txt_plain_efb(efb_var.text.error); break; }
     changed += Number(r.changed) || 0;
-    if (r.done) { if (out) out.textContent = efb_txt_plain_efb(efb_prv_t_efb('prvPurgeIpDone', '%s stored addresses were updated.')).replace('%s', efb_prv_number_efb(changed)); break; }
+    if (r.done) { if (out) out.textContent = efb_txt_plain_efb(efb_prv_n_efb('prvPurgeIpDone', changed, '%s stored address was updated.', '%s stored addresses were updated.')).replace('%s', efb_prv_number_efb(changed)); break; }
   }
   if (btn) btn.disabled = false;
 }

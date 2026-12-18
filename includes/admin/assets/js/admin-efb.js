@@ -10974,11 +10974,12 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
   });
 }
 
-/* r7 B4: phrase k in the plural form for count n (efb_var.plural[k] by category); an owner's or older text[k] (text[k1] for one) stays. */
+/* r7 B4: phrase k in the plural form for count n (efb_var.plural[k] by category). QA r8 B2: only the server's own
+   (an owner's wording, or an older translation while the plural entry has none) beats it (text[k1] for one). */
 function efb_n_efb(k, n, one, other, k1) {
-  const ev = typeof efb_var !== 'undefined' && efb_var ? efb_var : {}, tx = ev.text || {}, f = ev.plural && ev.plural[k], s = tx[k];
+  const ev = typeof efb_var !== 'undefined' && efb_var ? efb_var : {}, tx = ev.text || {}, f = ev.plural && ev.plural[k], s = f ? f.own : tx[k];
   let c = Number(n) === 1 ? 'one' : 'other';
-  try { c = new Intl.PluralRules(document.documentElement.lang || 'en').select(Number(n)); } catch (e) { /* the English rule */ }
+  try { c = new Intl.PluralRules(f && f.en ? 'en' : document.documentElement.lang || 'en').select(Number(n)); } catch (e) { /* the English rule */ }
   if (s && s !== (f ? f.other : other)) return c === 'one' && k1 && tx[k1] ? tx[k1] : s;
   return f ? f[c] || f.other : c === 'one' ? one : other;
 }

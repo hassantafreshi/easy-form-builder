@@ -57,9 +57,10 @@ eq('ar: 0 / 1 / 2 / 3 / 11 / 100 take zero / one / two / few / many / other', [0
 ctx.document.documentElement.lang = 'en-US';
 ctx.efb_var = { text: { msDeleted: '%s fields deleted.' }, plural: { msDeleted: { one: '%s field deleted.', other: '%s fields deleted.' } } };
 eq('en: 1 field, 3 fields', [N('msDeleted', 1, 'x', 'y'), N('msDeleted', 3, 'x', 'y')], ['%s field deleted.', '%s fields deleted.']);
-ctx.efb_var = { text: { msDeleted: 'OWN %s' }, plural: { msDeleted: { one: '%s field deleted.', other: '%s fields deleted.' } } };
+// QA r8 B2: the server marks an owner's wording (plural[k].own, efbFunction::plural_own_efb()); text[k] alone no longer wins.
+ctx.efb_var = { text: { msDeleted: 'OWN %s' }, plural: { msDeleted: { one: '%s field deleted.', other: '%s fields deleted.', own: 'OWN %s' } } };
 eq('an owner\'s own wording stays, for every count', [N('msDeleted', 1, 'x', 'y'), N('msDeleted', 5, 'x', 'y')], ['OWN %s', 'OWN %s']);
-ctx.efb_var = { text: { prvPreview: 'VIELE %s', prvPreview1: 'EIN %s' }, plural: { prvPreview: { one: '%s entry will be removed on the next run.', other: '%s entries will be removed on the next run.' } } };
+ctx.efb_var = { text: { prvPreview: 'VIELE %s', prvPreview1: 'EIN %s' }, plural: { prvPreview: { one: '%s entry will be removed on the next run.', other: '%s entries will be removed on the next run.', own: 'VIELE %s' } } };
 eq('an older translation (no plural one yet) keeps its own singular phrase', [N('prvPreview', 1, 'x', 'y', 'prvPreview1'), N('prvPreview', 4, 'x', 'y', 'prvPreview1')], ['EIN %s', 'VIELE %s']);
 ctx.efb_var = { text: {} };
 eq('without the map: the English one / other', [N('msDeleted', 1, '%s field deleted.', '%s fields deleted.'), N('msDeleted', 2, '%s field deleted.', '%s fields deleted.')], ['%s field deleted.', '%s fields deleted.']);
