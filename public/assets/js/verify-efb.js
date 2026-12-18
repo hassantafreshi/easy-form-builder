@@ -247,7 +247,8 @@
     const match = !c.retype || confirmMatches(c);
     const busy = c.state === 'sending' || c.state === 'verifying' || c.state === 'verified' || c.state === 'code_sent';
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    c.send.disabled = !(v && match && !busy && !offline && !c.locked);
+    // R11 V1: a new address refused for today keeps Send off for that address only (one already sent a code can go).
+    c.send.disabled = !(v && match && !busy && !offline && !c.locked && !(c.lockedValue && v === c.lockedValue));
   }
   function confirmMatches(c) {
     if (!c.confirm) return true;
@@ -296,7 +297,7 @@
       if (status >= 500 && root.EFBRequestHealth) root.EFBRequestHealth.report('verify', status);
       const er = new Error((j && (j.message || (j.data && j.data.m))) || T('vrfFailed', 'We could not send the code. Please try again shortly.'));
       er.code = j && j.code; er.status = status;
-      er.data = Object.assign({}, (j && j.data) || {}, j && j.retry_after !== undefined ? { retry_after: j.retry_after } : {}, j && j.attempts_left !== undefined ? { attempts_left: j.attempts_left } : {}, j && typeof j.captcha_pass === 'string' ? { captcha_pass: j.captcha_pass, captcha_pass_ttl: j.captcha_pass_ttl } : {});
+      er.data = Object.assign({}, (j && j.data) || {}, j && j.retry_after !== undefined ? { retry_after: j.retry_after } : {}, j && j.attempts_left !== undefined ? { attempts_left: j.attempts_left } : {}, j && typeof j.limit === 'string' ? { limit: j.limit } : {}, j && typeof j.captcha_pass === 'string' ? { captcha_pass: j.captcha_pass, captcha_pass_ttl: j.captcha_pass_ttl } : {});
       if ((er.code === 'efb_context_expired' || er.code === 'efb_identity_changed') && root.EFBRuntime && typeof root.EFBRuntime.reset === 'function') root.EFBRuntime.reset(fid);
       throw er;
     }
@@ -519,8 +520,13 @@
       c.unavailable = e.code === 'efb_verify_unavailable';
       if (e.code === 'efb_verify_cooldown' || e.code === 'efb_verify_limit') {
         const wait = Number(e.data && e.data.retry_after) || 60;
-        c.locked = true;
-        setTimeout(() => { c.locked = false; refreshSend(c); }, wait * 1000);
+        if (e.data && e.data.limit === 'new_address') {
+          c.lockedValue = v;
+          setTimeout(() => { if (c.lockedValue === v) c.lockedValue = null; refreshSend(c); }, Math.min(wait, 86400) * 1000);
+        } else {
+          c.locked = true;
+          setTimeout(() => { c.locked = false; refreshSend(c); }, wait * 1000);
+        }
       }
       if (c.send) c.send.hidden = false;
       refreshSend(c);
