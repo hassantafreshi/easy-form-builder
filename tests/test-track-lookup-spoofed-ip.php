@@ -51,6 +51,10 @@ $GLOBALS['efb_test_options'] = array();
 function get_option($name, $default = false) {
     return array_key_exists($name, $GLOBALS['efb_test_options']) ? $GLOBALS['efb_test_options'][$name] : $default;
 }
+/* Autoloaded options: Human Shield saves its settings autoloaded. */
+function wp_load_alloptions() {
+    return $GLOBALS['efb_test_options'];
+}
 function reset_world() { $GLOBALS['efb_now'] = 0; $GLOBALS['efb_store'] = array(); $GLOBALS['efb_test_filters'] = array(); $GLOBALS['efb_test_options'] = array(); }
 function declare_proxies(array $ranges) { $GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) use ($ranges) { return array_merge($l, $ranges); }; }
 

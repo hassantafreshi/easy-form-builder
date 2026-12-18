@@ -82,7 +82,8 @@ class Client_IP {
      *
      * One IPv6 subscriber normally owns a whole /64, so keying on the full
      * address would let a single connection mint 2^64 "different" visitors.
-     * IPv4 is returned unchanged, so existing counters keep working.
+     * IPv4, and IPv6 outside global unicast or inside Teredo, is returned
+     * unchanged, so existing counters keep working.
      *
      * @param string $ip Address from get()/resolve().
      * @return string
@@ -94,6 +95,12 @@ class Client_IP {
         }
         $bin = @inet_pton($ip);
         if ($bin === false || strlen($bin) !== 16) {
+            return $ip;
+        }
+        // Only global unicast (2000::/3) is a subscriber's /64. Teredo (2001::/32)
+        // and ranges that carry IPv4 hosts (NAT64 64:ff9b::/96, ...) put many
+        // people in one /64, so those keep the full address.
+        if ((ord($bin[0]) & 0xE0) !== 0x20 || substr($bin, 0, 4) === "\x20\x01\x00\x00") {
             return $ip;
         }
         return 'v6:' . bin2hex(substr($bin, 0, 8));
@@ -111,7 +118,10 @@ class Client_IP {
             $list = array_merge($list, self::split_list(constant('EFB_TRUSTED_PROXIES')));
         }
 
-        if (function_exists('get_option')) {
+        // Read the option only when Human Shield is loaded or the option is
+        // already among the autoloaded ones, so a site without the add-on
+        // pays no extra query.
+        if (function_exists('get_option') && (defined('EFB_HUMAN_SHIELD_LOADED') || (function_exists('wp_load_alloptions') && array_key_exists(self::SHIELD_OPTION, (array) wp_load_alloptions())))) {
             $shield = get_option(self::SHIELD_OPTION, array());
             if (is_array($shield) && !empty($shield['trusted_proxy_headers']) && isset($shield['trusted_proxy_ips'])) {
                 $list = array_merge($list, self::split_list($shield['trusted_proxy_ips']));

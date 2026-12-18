@@ -18,6 +18,10 @@ function apply_filters($tag, $value) {
 function get_option($name, $default = false) {
     return array_key_exists($name, $GLOBALS['efb_test_options']) ? $GLOBALS['efb_test_options'][$name] : $default;
 }
+/* Autoloaded options: Human Shield saves its settings autoloaded. */
+function wp_load_alloptions() {
+    return empty($GLOBALS['efb_test_not_autoloaded']) ? $GLOBALS['efb_test_options'] : array();
+}
 /* Core's helper; lets a test switch functions "off" the way disable_functions does. */
 function emsfb_is_php_function_available_efb($fn) {
     return !in_array($fn, $GLOBALS['efb_test_disabled'], true) && function_exists($fn);
@@ -136,6 +140,13 @@ shield(1, "198.51.100.0/24");
 $GLOBALS['efb_test_filters']['efb_trusted_proxies'] = function ($l) { return array(); };
 test('the filter still has the last word', ip($srv), $cdn);
 untrust(); unshield();
+shield(1, "198.51.100.0/24");
+$GLOBALS['efb_test_not_autoloaded'] = true;
+test('option not autoloaded and Human Shield not loaded: not read (no extra query)', ip($srv), $cdn);
+define('EFB_HUMAN_SHIELD_LOADED', true);
+test('option not autoloaded but Human Shield loaded: read', ip($srv), '203.0.113.77');
+$GLOBALS['efb_test_not_autoloaded'] = false;
+unshield();
 
 echo "\n--- EFB_TRUSTED_PROXIES constant ---\n";
 define('EFB_TRUSTED_PROXIES', ' 198.51.100.0/24 , 203.0.113.9 ');
@@ -166,6 +177,9 @@ test('IPv6 inside one /64 shares a key', Client_IP::throttle_key('2001:db8:1:2::
 test('IPv6 in another /64 has another key', Client_IP::throttle_key('2001:db8:1:2::1') === Client_IP::throttle_key('2001:db8:1:3::1'), false);
 test('same IPv6 address in two spellings shares a key', Client_IP::throttle_key('2001:DB8:1:2:0:0:0:1'), Client_IP::throttle_key('2001:db8:1:2::1'));
 test('mapped IPv4 keys as IPv4', Client_IP::throttle_key('::ffff:203.0.113.50'), '203.0.113.50');
+test('NAT64: two IPv4 hosts behind 64:ff9b::/96 keep their own keys', Client_IP::throttle_key('64:ff9b::c633:6401') === Client_IP::throttle_key('64:ff9b::cb00:7109'), false);
+test('Teredo: two clients of one server keep their own keys', Client_IP::throttle_key('2001:0:4136:e378:8000:63bf:3fff:fdd2') === Client_IP::throttle_key('2001:0:4136:e378:8000:63bf:3fff:fdd3'), false);
+test('link-local IPv6 keeps the whole address', Client_IP::throttle_key('FE80::1'), 'fe80::1');
 
 echo "\n========================================\n";
 echo "RESULTS: $pass passed, $fail failed\n";

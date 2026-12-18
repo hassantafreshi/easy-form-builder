@@ -13,7 +13,7 @@ Several protections key their counters on the visitor's IP address: the confirma
 1. The connection address (`REMOTE_ADDR`) is the visitor, unless it is a proxy **you declared**.
 2. Only for a declared proxy is `X-Forwarded-For` read, **from the right**: each trusted hop appends the address it saw, so the visitor is the first entry from the right that is not itself a declared proxy. Entries further left were written by the client and are ignored.
 3. `Client-IP` is never used.
-4. IPv6 throttle counters are keyed on the /64, because one subscriber owns a whole /64.
+4. IPv6 throttle counters are keyed on the /64, because one subscriber owns a whole /64. Addresses outside global unicast, Teredo (2001::/32) and NAT64 (64:ff9b::/96) keep the full address, since many people share one /64 there.
 5. Where `filter_var` or `inet_pton` is disabled on the host, checks only get stricter (a CIDR entry then cannot match), never looser, and nothing fatals.
 
 **No proxy is trusted by default, not even loopback or a private network.** nginx passes a visitor's own `X-Forwarded-For` through untouched unless its configuration sets that header, so a proxy's address alone does not prove the header can be believed. Human Shield makes the same choice.
