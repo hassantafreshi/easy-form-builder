@@ -966,7 +966,7 @@ function efbRptViewerBlockEfb(g, sum, render) {
   const count = sum && sum.value !== undefined ? String(sum.value) : String(keys.length);
   const name = g.name || (sum && sum.name) || '';
   let h = `<div class="efb efb-msg-field-block efb-msg-rpt" data-rpt="${g.id}" data-name="${name}">`
-    + `<div class="efb efb-msg-field-row efb-msg-rpt-head"><span class="efb-msg-field-label" data-csv-key="${String(T('rptCount', '%s (count)')).replace('%s', name)}">${name}:</span> <span class="efb-msg-field-value" data-csv="${count}"><bdi>${String(T('rptRowsCount', '%s rows')).replace('%s', num(count))}</bdi></span></div>`
+    + `<div class="efb efb-msg-field-row efb-msg-rpt-head"><span class="efb-msg-field-label" data-csv-key="${String(T('rptCount', '%s (count)')).replace('%s', name)}">${name}:</span> <span class="efb-msg-field-value" data-csv="${count}"><bdi>${String(typeof efb_n_efb === 'function' ? efb_n_efb('rptRowsCount', count, '%s row', '%s rows') : T('rptRowsCount', '%s rows')).replace('%s', num(count))}</bdi></span></div>`
     + `<div class="efb efb-msg-rpt-rows">`;
   keys.forEach((ri, i) => {
     h += `<div class="efb efb-msg-rpt-row" data-ri="${ri}" role="group" aria-label="${String(T('rowN', 'Row %s')).replace('%s', num(i + 1))}">`
@@ -2416,7 +2416,7 @@ function efbFileSizeEfb(bytes) {
 /** Cards of the files of one field. The rows are escaped on entry (fnm, url); only http(s) addresses arrive here. */
 function efbFileCardsEfb(rows) {
   const t = (typeof efb_var !== 'undefined' && efb_var.text) || {};
-  const label = (t.filesOfField || '%s files').replace('%s', String(rows.length));
+  const label = (typeof efb_n_efb === 'function' ? efb_n_efb('filesOfField', rows.length, '%s file', '%s files') : (t.filesOfField || '%s files')).replace('%s', String(rows.length));
   return `<div class="efb efb-file-cards" role="list" aria-label="${label}">` + rows.map((r) => {
     const href = efbFileHrefEfb(r.url);
     const ext = efbFileExtEfb(r.url);

@@ -262,7 +262,7 @@ const prvDaysEls = () => {
 const efb_prv_nostore_note_efb = () => {
   const days = (efb_var.privacy && efb_var.privacy.nostore_file_days) || '30';
   return `${efb_prv_text_efb('prvNoStoreHelp', 'Emails, SMS, Telegram, Google Sheets and webhooks still work. The entry list, CSV, response box and replies are not available. The confirmation code is only a reference number.')}
-    ${efb_prv_text_efb('prvNoStoreFiles', 'Links to uploaded files in the email work for %s days; then the files are deleted.').replace('%s', days)}
+    ${(typeof efb_n_efb === 'function' ? efb_n_efb('prvNoStoreFiles', days, 'Links to uploaded files in the email work for %s day; then the files are deleted.', 'Links to uploaded files in the email work for %s days; then the files are deleted.') : efb_prv_text_efb('prvNoStoreFiles', 'Links to uploaded files in the email work for %s days; then the files are deleted.')).replace('%s', days)}
     ${efb_prv_text_efb('prvNoStoreCc', '“Send email with confirmation code and link” is not available when entries are not stored.')}`;
 };
 const prvNoStoreEls = () => {

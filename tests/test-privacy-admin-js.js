@@ -41,7 +41,7 @@ function makeDoc(nodes) {
   };
 }
 const fns = [
-  'efb_prv_t_efb', 'efb_txt_plain_efb', 'efb_prv_can_manage_efb', 'efb_prv_digits_efb', 'efb_prv_number_efb', 'efb_num_setting_value_efb', 'efb_privacy_days_input_efb',
+  'efb_prv_t_efb', 'efb_prv_n_efb', 'efb_txt_plain_efb', 'efb_prv_can_manage_efb', 'efb_prv_digits_efb', 'efb_prv_number_efb', 'efb_num_setting_value_efb', 'efb_privacy_days_input_efb',
   'efb_privacy_patch_efb', 'efb_privacy_save_needs_check_efb', 'efb_privacy_last_run_text_efb',
   'escapeContentPreviewText_efb', 'getContentPreview_efb', 'convertToCSV_emsFormBuilder',
 ].map((n) => grab(LIST, n)).join('\n');

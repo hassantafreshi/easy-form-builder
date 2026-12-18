@@ -1281,7 +1281,7 @@ class Privacy {
 		$removed = ($r['deleted'] + $r['anonymized']) > 0;
 		$messages = array();
 		$retained = $r['retained'] > 0 || ($mode === 'anon' && $payments > 0);
-		if ($payments > 0) $messages[] = sprintf($l['prvRetainedPay'], number_format_i18n_efb($payments));
+		if ($payments > 0) $messages[] = sprintf(method_exists('\\efbFunction', 'n_efb') ? \efbFunction::n_efb('prvRetainedPay', $payments, $l['prvRetainedPay']) : $l['prvRetainedPay'], number_format_i18n_efb($payments));
 		if ((int) $page <= 1) {
 			$logs = get_option('efb_email_log', array());
 			if (is_array($logs) && !empty($logs)) {

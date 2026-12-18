@@ -274,6 +274,7 @@ class Addon {
 			'pro' => $pro ? 1 : 0,
 			'rtl' => is_rtl() ,
 			'text' => $lang	,
+			'plural' => \efbFunction::plural_efb(), // QA r7 B4
 			'images' => $img,
 			'captcha'=>$captcha,
 			'smtp'=>$smtp,

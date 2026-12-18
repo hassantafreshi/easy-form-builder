@@ -583,7 +583,7 @@
     for (var i = lo; i <= hi; i++) if (sel.indexOf(list[i]) === -1) sel.push(list[i]);
     anchor = to;
   }
-  function announceCount() { say(sel.length ? String(T('msCount', '%s fields selected')).replace('%s', num(sel.length)) : T('msCleared', 'Selection cleared.')); }
+  function announceCount() { say(sel.length ? label('msCount', '%s fields selected', sel.length, '%s field selected') : T('msCleared', 'Selection cleared.')); }
   function stepOfSection(s) { var r = (rows() || []).find(function (x) { return x && x.dataId === s.dataset.id; }); return r ? Number(r.step) || 1 : 1; }
   function selectAllInStep(step) {
     sel = sections().filter(function (s) { return stepOfSection(s) === step; }).map(function (s) { return s.dataset.id; });
@@ -667,14 +667,13 @@
     return typeof W.efbHistBatchEfb === 'function' ? W.efbHistBatchEfb(label, run) : run();
   }
 
-  function label(k, d, n) { return String(T(k, d)).replace('%s', num(n)); }
-
-  /* QA r6 G4-5: Intl's plural category of n in the page language: "one" takes the singular phrase. */
-  function efbOneEfb(n) { try { return new Intl.PluralRules((typeof document !== 'undefined' && document.documentElement.lang) || 'en').select(Number(n)) === 'one'; } catch (e) { return Number(n) === 1; } }
+  /* QA r7 B4: the form of a counted phrase for the real count n (admin-efb.js efb_n_efb(); efb_var.plural). */
+  function N(k, n, one, d, k1) { return W.efb_n_efb ? dec(W.efb_n_efb(k, n, one, d, k1)) : (Number(n) === 1 ? (k1 ? T(k1, one) : one) : T(k, d)); }
+  function label(k, d, n, one) { return String(N(k, n, one, d)).replace('%s', num(n)); }
   function refsText(refs) {
     if (!refs.length) return '';
     var n = refs.reduce(function (a, r) { return a + r.count; }, 0);
-    return String(efbOneEfb(n) ? T('delRefsWarn1', 'Careful: %s rule or calculation uses these fields. It stops working until you change it.') : T('delRefsWarn', 'Careful: %s rules or calculations use these fields. They stop working until you change them.')).replace('%s', num(n));
+    return String(N('delRefsWarn', n, 'Careful: %s rule or calculation uses these fields. It stops working until you change it.', 'Careful: %s rules or calculations use these fields. They stop working until you change them.', 'delRefsWarn1')).replace('%s', num(n));
   }
 
   /** The warning of a delete question as markup (a number in a fixed sentence; nothing typed by a person). */
@@ -691,7 +690,7 @@
   function keptText(list) {
     var fixed = protectedIds(rows() || []);
     var n = list.filter(function (id) { return fixed.indexOf(id) !== -1; }).length;
-    return n ? label('msKeptAuth', '%s fields stay: a login or sign-up form needs them.', n) : '';
+    return n ? label('msKeptAuth', '%s fields stay: a login or sign-up form needs them.', n, '%s field stays: a login or sign-up form needs it.') : '';
   }
   function askDelete() {
     var p = P();
@@ -704,7 +703,7 @@
     var refs = logicRefs(rows() || [], list);
     var names = list.map(function (id) { var r = (rows() || []).find(function (x) { return x && x.id_ === id; }); return r ? (r.name || r.type) : id; });
     var body = el('div', null, [
-      el('p', { class: 'efb mb-2', text: label('msDeleteQ', 'Delete %s fields? You can undo it.', list.length) }),
+      el('p', { class: 'efb mb-2', text: label('msDeleteQ', 'Delete %s fields? You can undo it.', list.length, 'Delete %s field? You can undo it.') }),
       el('ul', { class: 'efb efb-bulk-names' }, names.slice(0, 12).map(function (n) { return el('li', null, [el('bdi', { text: n })]); }).concat(names.length > 12 ? [el('li', { text: '…' })] : [])),
       refs.length ? el('p', { class: 'efb alert alert-warning py-2 mb-0 efb-bulk-refs', role: 'note', text: refsText(refs) }) : null,
       kept ? el('p', { class: 'efb alert alert-info py-2 mt-2 mb-0 efb-bulk-kept', role: 'note', text: kept }) : null,
@@ -722,7 +721,7 @@
     var n = list.length;
     var out;
     if (kind === 'del') {
-      out = apply(label('hBulkDel', 'Delete %s fields', n), function (l) {
+      out = apply(label('hBulkDel', 'Delete %s fields', n, 'Delete %s field'), function (l) {
         var r = removeRows(l, list);
         r.list.forEach(function () {});
         if (l.some(function (x) { return x && x.type === 'maps' && r.removed.indexOf(x.id_) !== -1; })) { var m = document.getElementById('maps'); if (m) m.draggable = true; var mb = document.getElementById('maps_b'); if (mb) mb.classList.remove('disabled'); }
@@ -731,28 +730,28 @@
         var fixed = protectedIds(rows() || []);
         var gone = list.filter(function (id) { return fixed.indexOf(id) === -1; }).length;
         var kept = keptText(list);
-        sel = []; paintSel(); say(label('msDeleted', '%s fields deleted.', gone) + (kept ? ' ' + kept : ''));
+        sel = []; paintSel(); say(label('msDeleted', '%s fields deleted.', gone, '%s field deleted.') + (kept ? ' ' + kept : ''));
       });
     } else if (kind === 'dup') {
-      out = apply(label('hBulkDup', 'Duplicate %s fields', n), function (l) { return duplicateRows(l, list, nid, T('copy', 'copy')); })
-        .then(function (res) { if (res && res.ids) { sel = res.ids.map(function (i) { return i + '-id'; }); paintSel(); } say(label('msDuplicated', '%s fields duplicated.', n)); });
+      out = apply(label('hBulkDup', 'Duplicate %s fields', n, 'Duplicate %s field'), function (l) { return duplicateRows(l, list, nid, T('copy', 'copy')); })
+        .then(function (res) { if (res && res.ids) { sel = res.ids.map(function (i) { return i + '-id'; }); paintSel(); } say(label('msDuplicated', '%s fields duplicated.', n, '%s field duplicated.')); });
     } else if (kind === 'move') {
-      out = apply(String(T('hBulkMove', 'Move %1$s fields to step %2$s')).replace('%1$s', num(n)).replace('%2$s', num(arg)), function (l) { return { list: moveRows(l, list, arg) }; })
-        .then(function () { paintSel(); say(String(T('msMoved', '%1$s fields moved to step %2$s.')).replace('%1$s', num(n)).replace('%2$s', num(arg))); });
+      out = apply(String(N('hBulkMove', n, 'Move %1$s field to step %2$s', 'Move %1$s fields to step %2$s')).replace('%1$s', num(n)).replace('%2$s', num(arg)), function (l) { return { list: moveRows(l, list, arg) }; })
+        .then(function () { paintSel(); say(String(N('msMoved', n, '%1$s field moved to step %2$s.', '%1$s fields moved to step %2$s.')).replace('%1$s', num(n)).replace('%2$s', num(arg))); });
     } else if (kind === 'req') {
       var on = arg ? 1 : 0;
       var skipped = 0;
-      out = apply(label(on ? 'hBulkReq' : 'hBulkOpt', on ? 'Make %s fields required' : 'Make %s fields optional', n), function (l) {
+      out = apply(label(on ? 'hBulkReq' : 'hBulkOpt', on ? 'Make %s fields required' : 'Make %s fields optional', n, on ? 'Make %s field required' : 'Make %s field optional'), function (l) {
         var r = setKey(l, list, 'required', on, canRequire);
         skipped = n - r.changed;
         return r;
-      }).then(function () { paintSel(); say(label(on ? 'msRequired' : 'msOptional', on ? '%s fields are now required.' : '%s fields are now optional.', n - skipped) + (skipped ? ' ' + label('msSkipped', '%s had nothing to fill in and were left as they were.', skipped) : '')); });
+      }).then(function () { paintSel(); say(label(on ? 'msRequired' : 'msOptional', on ? '%s fields are now required.' : '%s fields are now optional.', n - skipped, on ? '%s field is now required.' : '%s field is now optional.') + (skipped ? ' ' + label('msSkipped', '%s had nothing to fill in and were left as they were.', skipped, '%s had nothing to fill in and was left as it was.') : '')); });
     } else if (kind === 'width') {
       var w = String(arg);
       // In the Mobile view the width is the phone width (mobile_size), as the field's own control sets it (B8).
       var mob = false;
       try { mob = typeof currentViewEfb !== 'undefined' && currentViewEfb === 'mobile' && (typeof W.efbHasMobileProAccessEfb !== 'function' || W.efbHasMobileProAccessEfb()); } catch (e) { mob = false; } // eslint-disable-line no-undef
-      out = apply(String(T('hBulkWidth', 'Set the width of %1$s fields to %2$s')).replace('%1$s', num(n)).replace('%2$s', w + '%'), function (l) { return setKey(l, list, mob ? 'mobile_size' : 'size', w); })
+      out = apply(String(N('hBulkWidth', n, 'Set the width of %1$s field to %2$s', 'Set the width of %1$s fields to %2$s')).replace('%1$s', num(n)).replace('%2$s', w + '%'), function (l) { return setKey(l, list, mob ? 'mobile_size' : 'size', w); })
         .then(function () { paintSel(); say(String(mob ? T('msWidthMobile', 'Width on phones set to %s.') : T('msWidth', 'Width set to %s.')).replace('%s', w + '%')); });
     }
     return out || Promise.resolve(false);
@@ -766,7 +765,7 @@
     if (!bar) return;
     bar.hidden = false;
     document.body.classList.add('efb-ms-active');
-    bar.querySelector('#efbBulkCount').textContent = String(T('msCount', '%s fields selected')).replace('%s', num(sel.length));
+    bar.querySelector('#efbBulkCount').textContent = label('msCount', '%s fields selected', sel.length, '%s field selected');
     var mv = bar.querySelector('#efbBulkMove');
     var st = steps();
     if (mv && mv.dataset.n !== String(st.length)) {

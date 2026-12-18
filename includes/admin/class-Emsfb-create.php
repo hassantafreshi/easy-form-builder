@@ -300,6 +300,7 @@ class Create {
 			'admin_hc_css' => EMSFB_PLUGIN_URL . 'includes/admin/assets/css/admin-hc-efb.css?ver=' . EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/admin-hc-efb.css'),
 			'rtl' => is_rtl() ,
 			'text' => $lang	,
+			'plural' => \efbFunction::plural_efb(), // QA r7 B4
 			'siteName' => get_bloginfo('name'),
 			'siteUrl' => home_url(),
 			'adminEmail' => get_option('admin_email'),

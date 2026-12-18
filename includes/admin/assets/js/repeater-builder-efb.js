@@ -24,6 +24,8 @@
     return fb;
   };
   const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  /* QA r7 B4: the form of a counted phrase for the real count n (admin-efb.js efb_n_efb()). */
+  const N = (k, n, one, d) => (root.efb_n_efb ? decT(root.efb_n_efb(k, n, one, d)) : (Number(n) === 1 ? one : T(k, d)));
   const C = () => root.EFBRepeaterCore || (typeof EFBRepeaterCore !== 'undefined' ? EFBRepeaterCore : null);
   const list = () => (typeof valj_efb !== 'undefined' ? valj_efb : []);
   const rowById = (id) => list().find((r) => r && r.id_ === id) || null;
@@ -307,7 +309,7 @@
   /** The text of the delete question for a group ("Delete the group and the N fields inside it?"). */
   function efbRptDeleteText(gid) {
     const n = childrenOf(gid).length;
-    return esc(String(T('rptDeleteConfirm', 'Delete the group and the %s fields inside it?')).replace('%s', n)); // markup (the confirm body)
+    return esc(String(N('rptDeleteConfirm', n, 'Delete the group and the %s field inside it?', 'Delete the group and the %s fields inside it?')).replace('%s', n)); // markup (the confirm body)
   }
 
   /** Duplicate a group with its fields and options (new ids; group remapped). */

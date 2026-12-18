@@ -10973,3 +10973,14 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     new MutationObserver(() => { clearTimeout(wait); wait = setTimeout(efb_screen_h1_efb, 300); }).observe(host, { childList: true, subtree: true });
   });
 }
+
+/* QA r7 B4: the counted phrase k for the real count n (its %s still in it). efb_var.plural[k] holds the forms by plural
+   category of the page language, each from _n() with a count of that category; an owner's own wording or an older
+   translation in efb_var.text[k] (and text[k1] for one) stays; without the map, the English one / other. */
+function efb_n_efb(k, n, one, other, k1) {
+  const ev = typeof efb_var !== 'undefined' && efb_var ? efb_var : {}, tx = ev.text || {}, f = ev.plural && ev.plural[k], s = tx[k];
+  let c = Number(n) === 1 ? 'one' : 'other';
+  try { c = new Intl.PluralRules(document.documentElement.lang || 'en').select(Number(n)); } catch (e) { /* the English rule */ }
+  if (s && s !== (f ? f.other : other)) return c === 'one' && k1 && tx[k1] ? tx[k1] : s;
+  return f ? f[c] || f.other : c === 'one' ? one : other;
+}

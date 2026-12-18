@@ -1518,6 +1518,139 @@ class efbFunction {
 		update_option( 'emsfb_addon_recovery_cron_cleanup', EMSFB_PLUGIN_VERSION, false );
 	}
 
+	/**
+	 * QA r7 B4: the admin's counted phrases. The scripts get each one's forms by plural category of the page language
+	 * (plural_efb(): one, two, few, many, other, zero, each from a count of that category, so Arabic's dual is never
+	 * used for 3 or more) and pick with Intl.PluralRules (admin-efb.js efb_n_efb()); the server uses n_efb().
+	 */
+	public static function plural_defs_efb() {
+		static $d = null;
+		if ($d === null) $d = array(
+			/* translators: builder bulk edit. %s: number of fields */
+			'msCount' => _n_noop('%s field selected', '%s fields selected', 'easy-form-builder'),
+			/* translators: builder bulk edit. %s: number of fields */
+			'msDeleteQ' => _n_noop('Delete %s field? You can undo it.', 'Delete %s fields? You can undo it.', 'easy-form-builder'),
+			/* translators: builder bulk edit. %s: number of fields */
+			'msDeleted' => _n_noop('%s field deleted.', '%s fields deleted.', 'easy-form-builder'),
+			/* translators: builder bulk edit. %s: number of fields */
+			'msDuplicated' => _n_noop('%s field duplicated.', '%s fields duplicated.', 'easy-form-builder'),
+			/* translators: builder bulk edit. %1$s: number of fields, %2$s: step number */
+			'msMoved' => _n_noop('%1$s field moved to step %2$s.', '%1$s fields moved to step %2$s.', 'easy-form-builder'),
+			/* translators: builder bulk edit. %s: number of fields */
+			'msRequired' => _n_noop('%s field is now required.', '%s fields are now required.', 'easy-form-builder'),
+			/* translators: builder bulk edit. %s: number of fields */
+			'msOptional' => _n_noop('%s field is now optional.', '%s fields are now optional.', 'easy-form-builder'),
+			/* translators: builder bulk edit. %s: number of fields */
+			'msKeptAuth' => _n_noop('%s field stays: a login or sign-up form needs it.', '%s fields stay: a login or sign-up form needs them.', 'easy-form-builder'),
+			/* translators: builder bulk edit. %s: number of fields */
+			'msSkipped' => _n_noop('%s had nothing to fill in and was left as it was.', '%s had nothing to fill in and were left as they were.', 'easy-form-builder'),
+			/* translators: builder undo history. %s: number of fields */
+			'hBulkDel' => _n_noop('Delete %s field', 'Delete %s fields', 'easy-form-builder'),
+			/* translators: builder undo history. %s: number of fields */
+			'hBulkDup' => _n_noop('Duplicate %s field', 'Duplicate %s fields', 'easy-form-builder'),
+			/* translators: builder undo history. %1$s: number of fields, %2$s: step number */
+			'hBulkMove' => _n_noop('Move %1$s field to step %2$s', 'Move %1$s fields to step %2$s', 'easy-form-builder'),
+			/* translators: builder undo history. %s: number of fields */
+			'hBulkReq' => _n_noop('Make %s field required', 'Make %s fields required', 'easy-form-builder'),
+			/* translators: builder undo history. %s: number of fields */
+			'hBulkOpt' => _n_noop('Make %s field optional', 'Make %s fields optional', 'easy-form-builder'),
+			/* translators: builder undo history. %1$s: number of fields, %2$s: a width */
+			'hBulkWidth' => _n_noop('Set the width of %1$s field to %2$s', 'Set the width of %1$s fields to %2$s', 'easy-form-builder'),
+			/* translators: builder delete question. %s: number of rules */
+			'delRefsWarn' => _n_noop('Careful: %s rule or calculation uses these fields. It stops working until you change it.', 'Careful: %s rules or calculations use these fields. They stop working until you change them.', 'easy-form-builder'),
+			/* translators: builder note. %s: number of CSS rules */
+			'customCssDropped' => _n_noop('%s rule was removed because it could load content from outside the page.', '%s rules were removed because they could load content from outside the page.', 'easy-form-builder'),
+			/* translators: builder search. %s: number of fields */
+			'nFieldsFound' => _n_noop('%s field found', '%s fields found', 'easy-form-builder'),
+			/* translators: form versions. %1$s: number of versions, %2$s: the most kept */
+			'revCount' => _n_noop('%1$s version kept (up to %2$s earlier ones with this plan and setting).', '%1$s versions kept (up to %2$s earlier ones with this plan and setting).', 'easy-form-builder'),
+			/* translators: repeater group. %s: number of fields */
+			'rptDeleteConfirm' => _n_noop('Delete the group and the %s field inside it?', 'Delete the group and the %s fields inside it?', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entExported' => _n_noop('%s entry exported.', '%s entries exported.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entMovedTrash' => _n_noop('%s entry moved to trash.', '%s entries moved to trash.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entRestored' => _n_noop('%s entry restored.', '%s entries restored.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entDeleted' => _n_noop('%s entry deleted permanently.', '%s entries deleted permanently.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entMarkedSpam' => _n_noop('%s entry marked as spam.', '%s entries marked as spam.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entMarkedNotSpam' => _n_noop('%s entry moved back from spam.', '%s entries moved back from spam.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entMarkedRead' => _n_noop('%s entry marked as read.', '%s entries marked as read.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entMarkedUnread' => _n_noop('%s entry marked as unread.', '%s entries marked as unread.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entStarredN' => _n_noop('%s entry starred.', '%s entries starred.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entPageSelected' => _n_noop('%s entry on this page is selected.', 'All %s entries on this page are selected.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of entries */
+			'entUnstarredN' => _n_noop('%s star removed.', '%s stars removed.', 'easy-form-builder'),
+			/* translators: entries list. %s: number of results */
+			'entAllSelectedN' => _n_noop('%s result is selected.', 'All %s results are selected.', 'easy-form-builder'),
+			/* translators: entries list, a button. %s: number of results */
+			'entSelectAllN' => _n_noop('Select %s result', 'Select all %s results', 'easy-form-builder'),
+			/* translators: entries list. %s: number of results */
+			'entNResults' => _n_noop('%s result', '%s results', 'easy-form-builder'),
+			/* translators: entries, resend. %s: number of entries */
+			'entResendBulk' => _n_noop('The %s selected entry is sent to its own recipients.', 'Each of the %s selected entries is sent to its own recipients.', 'easy-form-builder'),
+			/* translators: entries statistics. %s: number of days */
+			'entDays' => _n_noop('Last %s day', 'Last %s days', 'easy-form-builder'),
+			/* translators: entry history. %1$s: a user, %2$s: number of recipients */
+			'entHistResend' => _n_noop('%1$s resent the notification to %2$s recipient', '%1$s resent the notification to %2$s recipients', 'easy-form-builder'),
+			/* translators: entries settings. %s: number of days */
+			'entTrashAuto' => _n_noop('Entries in the trash are deleted after %s day.', 'Entries in the trash are deleted after %s days.', 'easy-form-builder'),
+			/* translators: entries. %s: number of recipients */
+			'entResent' => _n_noop('Notification sent to %s recipient.', 'Notification sent to %s recipients.', 'easy-form-builder'),
+			/* translators: privacy settings. %s: number of entries */
+			'prvPreview' => _n_noop('%s entry will be removed on the next run.', '%s entries will be removed on the next run.', 'easy-form-builder'),
+			/* translators: privacy settings. %1$s: number of days */
+			'prvConfirm' => _n_noop('Entries older than %1$s day will be removed. This cannot be undone. Continue?', 'Entries older than %1$s days will be removed. This cannot be undone. Continue?', 'easy-form-builder'),
+			/* translators: privacy settings. %1$s: a date, %2$s: number of entries */
+			'prvLastRun' => _n_noop('Last run: %1$s, %2$s entry removed', 'Last run: %1$s, %2$s entries removed', 'easy-form-builder'),
+			/* translators: form privacy. %s: number of days */
+			'prvNoStoreFiles' => _n_noop('Links to uploaded files in the email work for %s day; then the files are deleted.', 'Links to uploaded files in the email work for %s days; then the files are deleted.', 'easy-form-builder'),
+			/* translators: privacy clean-up. %s: number of entries */
+			'prvRetainedPay' => _n_noop('%s payment entry was anonymized and kept for financial records.', '%s payment entries were anonymized and kept for financial records.', 'easy-form-builder'),
+			/* translators: response colours. %s: number of changes */
+			'respClrDirtyMany' => _n_noop('%s unsaved change', '%s unsaved changes', 'easy-form-builder'),
+			/* translators: builder, unique answers. %s: number of entries */
+			'tvBackfill' => _n_noop('Checking %s earlier entry for duplicates…', 'Checking %s earlier entries for duplicates…', 'easy-form-builder'),
+			/* translators: admin notice. %s: number of forms */
+			'unavTitle' => _n_noop('%s of your published forms uses a feature this site cannot run now.', '%s of your published forms use a feature this site cannot run now.', 'easy-form-builder'),
+			/* translators: ranking results. %s: number of answers */
+			'rnkAnswers' => _n_noop('%s answer', '%s answers', 'easy-form-builder'),
+			/* translators: entry viewer. %s: number of files */
+			'filesOfField' => _n_noop('%s file', '%s files', 'easy-form-builder'),
+			/* translators: entry viewer. %s: number of rows */
+			'rptRowsCount' => _n_noop('%s row', '%s rows', 'easy-form-builder'),
+			/* translators: auto-populate, the word after a number of fields */
+			'atfllField' => _n_noop('field', 'fields', 'easy-form-builder'),
+		);
+		return $d;
+	}
+
+	public static function plural_efb() {
+		$out = array();
+		foreach (self::plural_defs_efb() as $k => $p) {
+			$o = array('other' => esc_html(translate_nooped_plural($p, 100, 'easy-form-builder')));
+			foreach (array('one' => 1, 'two' => 2, 'few' => 3, 'many' => 11, 'zero' => 0) as $c => $n) {
+				$v = esc_html(translate_nooped_plural($p, $n, 'easy-form-builder'));
+				if ($v !== $o['other']) $o[$c] = $v;
+			}
+			$out[$k] = $o;
+		}
+		return $out;
+	}
+
+	/** The counted phrase $k for the real count $n; $own (the site's text of $k) stays when it is an owner's own wording or an older translation. */
+	public static function n_efb($k, $n, $own = '') {
+		$p = self::plural_defs_efb()[$k];
+		return is_string($own) && $own !== '' && $own !== esc_html(translate_nooped_plural($p, 100, 'easy-form-builder')) ? $own : esc_html(translate_nooped_plural($p, (int) $n, 'easy-form-builder'));
+	}
+
 	public function text_efb($inp,$page_request = 'default') {
 
          if (static::$cached_settings === null) {
@@ -3230,9 +3363,9 @@ class efbFunction {
 			/* translators: F11: builder note */
 			"customCssNoPerm" => $state && isset($ac->text->customCssNoPerm) ? $ac->text->customCssNoPerm : esc_html__('Only users who may post unfiltered HTML can change this CSS.','easy-form-builder'),
 			/* translators: F11: builder note, one rule removed. %s: the number */
-			"customCssDropped1" => $state && isset($ac->text->customCssDropped1) ? $ac->text->customCssDropped1 : esc_html(_n('%s rule was removed because it could load content from outside the page.', '%s rules were removed because they could load content from outside the page.', 1, 'easy-form-builder')),
+			"customCssDropped1" => $state && isset($ac->text->customCssDropped1) ? $ac->text->customCssDropped1 : esc_html(translate_nooped_plural(self::plural_defs_efb()['customCssDropped'], 1, 'easy-form-builder')),
 			/* translators: F11: builder note, several rules removed. %s: the number */
-			"customCssDropped" => $state && isset($ac->text->customCssDropped) ? $ac->text->customCssDropped : esc_html(_n('%s rule was removed because it could load content from outside the page.', '%s rules were removed because they could load content from outside the page.', 2, 'easy-form-builder')),
+			"customCssDropped" => $state && isset($ac->text->customCssDropped) ? $ac->text->customCssDropped : esc_html(translate_nooped_plural(self::plural_defs_efb()['customCssDropped'], 100, 'easy-form-builder')),
 			/* translators: F11: builder switch */
 			"draftOn" => $state && isset($ac->text->draftOn) ? $ac->text->draftOn : esc_html__('Save and continue later','easy-form-builder'),
 			/* translators: F11: builder label */
@@ -3704,8 +3837,8 @@ class efbFunction {
 			"targetFieldsTitle" => $state && isset($ac->text->targetFieldsTitle) ? $ac->text->targetFieldsTitle : esc_html__('Target Fields (Fields to Fill)', 'easy-form-builder'),
 			"targetFieldsInfo" => $state && isset($ac->text->targetFieldsInfo) ? $ac->text->targetFieldsInfo : esc_html__('Map API response fields to form fields. The API data will automatically fill these fields.', 'easy-form-builder'),
 			"noFieldsFound" => $state && isset($ac->text->noFieldsFound) ? $ac->text->noFieldsFound : esc_html__('No fillable fields found in this form', 'easy-form-builder'),
-			"atfllFieldSingular" => $state && isset($ac->text->atfllFieldSingular) ? $ac->text->atfllFieldSingular : esc_html(_n('field', 'fields', 1, 'easy-form-builder')),
-			"atfllFieldPlural" => $state && isset($ac->text->atfllFieldPlural) ? $ac->text->atfllFieldPlural : esc_html(_n('field', 'fields', 2, 'easy-form-builder')),
+			"atfllFieldSingular" => $state && isset($ac->text->atfllFieldSingular) ? $ac->text->atfllFieldSingular : esc_html(translate_nooped_plural(self::plural_defs_efb()['atfllField'], 1, 'easy-form-builder')),
+			"atfllFieldPlural" => $state && isset($ac->text->atfllFieldPlural) ? $ac->text->atfllFieldPlural : esc_html(translate_nooped_plural(self::plural_defs_efb()['atfllField'], 100, 'easy-form-builder')),
 			"apiFieldName" => $state && isset($ac->text->apiFieldName) ? $ac->text->apiFieldName : esc_html__('API Field Name', 'easy-form-builder'),
 			"formFieldSelect" => $state && isset($ac->text->formFieldSelect) ? $ac->text->formFieldSelect : esc_html__('Form Field', 'easy-form-builder'),
 			"selectField" => $state && isset($ac->text->selectField) ? $ac->text->selectField : esc_html__('Select Field', 'easy-form-builder'),
@@ -7046,9 +7179,9 @@ class efbFunction {
 			/* translators: F15 phase 2: undo history entry; %2$s is a percentage */
 			"hBulkWidth" => $state && isset($ac->text->hBulkWidth) ? $ac->text->hBulkWidth : esc_html__('Set the width of %1$s fields to %2$s','easy-form-builder'),
 			/* translators: F15 phase 2: delete question, one Conditional Logic rule or calculation; %s is the number */
-			"delRefsWarn1" => $state && isset($ac->text->delRefsWarn1) ? $ac->text->delRefsWarn1 : esc_html(_n('Careful: %s rule or calculation uses these fields. It stops working until you change it.', 'Careful: %s rules or calculations use these fields. They stop working until you change them.', 1, 'easy-form-builder')),
+			"delRefsWarn1" => $state && isset($ac->text->delRefsWarn1) ? $ac->text->delRefsWarn1 : esc_html(translate_nooped_plural(self::plural_defs_efb()['delRefsWarn'], 1, 'easy-form-builder')),
 			/* translators: F15 phase 2: delete question, several Conditional Logic rules or calculations; %s is the number */
-			"delRefsWarn" => $state && isset($ac->text->delRefsWarn) ? $ac->text->delRefsWarn : esc_html(_n('Careful: %s rule or calculation uses these fields. It stops working until you change it.', 'Careful: %s rules or calculations use these fields. They stop working until you change them.', 2, 'easy-form-builder')),
+			"delRefsWarn" => $state && isset($ac->text->delRefsWarn) ? $ac->text->delRefsWarn : esc_html(translate_nooped_plural(self::plural_defs_efb()['delRefsWarn'], 100, 'easy-form-builder')),
 			/* translators: F15 phase 2: button that keeps the selected fields for other forms (My Fields add-on) */
 			"favSave" => $state && isset($ac->text->favSave) ? $ac->text->favSave : esc_html__('Save to My fields','easy-form-builder'),
 			/* translators: F15 phase 2: tab of the field list with the saved favourite fields */

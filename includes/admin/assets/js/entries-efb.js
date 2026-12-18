@@ -20,6 +20,8 @@
   /* Phrases arrive escaped once by esc_html__(): decoded here, escaped again where they are written (esc). */
   const dec = (s) => String(s).replace(/&#0?39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const T = (k, fb) => { const t = (W.efb_var && W.efb_var.text) || {}; return t[k] !== undefined && t[k] !== null && t[k] !== '' ? dec(t[k]) : fb; };
+  /* QA r7 B4: the form of a counted phrase for the real count n (admin-efb.js efb_n_efb(); efb_var.plural). */
+  const N = (k, n, one, d, k1) => (W.efb_n_efb ? dec(W.efb_n_efb(k, n, one, d, k1)) : (Number(n) === 1 ? (k1 ? T(k1, one) : one) : T(k, d)));
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const cfg = () => (W.efb_var && W.efb_var.entries) || {};
   const locale = () => String((W.efb_var && (W.efb_var.wp_lan || W.efb_var.language)) || 'en_US');
@@ -329,8 +331,8 @@
 
   function renderSelectAll() {
     const pageAll = S.rows.length > 0 && S.rows.every((r) => S.selected.has(Number(r.msg_id)));
-    if (S.allMatching) return `<div class="efb efb-ent-selall">${fill(T('entAllSelectedN', 'All %s results are selected.'), [num(S.total)])} <button type="button" class="efb btn btn-sm btn-link" data-ent="unselect">${esc(T('entUnselect', 'Clear selection'))}</button></div>`;
-    if (pageAll && S.total > S.rows.length) return `<div class="efb efb-ent-selall">${fill(T('entPageSelected', 'All %s entries on this page are selected.'), [num(S.rows.length)])} <button type="button" class="efb btn btn-sm btn-link" data-ent="selall">${fill(T('entSelectAllN', 'Select all %s results'), [S.estimate ? T('entMoreThan', 'More than %s').replace('%s', num(S.total)) : num(S.total)])}</button></div>`;
+    if (S.allMatching) return `<div class="efb efb-ent-selall">${fill(N('entAllSelectedN', S.total, '%s result is selected.', 'All %s results are selected.'), [num(S.total)])} <button type="button" class="efb btn btn-sm btn-link" data-ent="unselect">${esc(T('entUnselect', 'Clear selection'))}</button></div>`;
+    if (pageAll && S.total > S.rows.length) return `<div class="efb efb-ent-selall">${fill(N('entPageSelected', S.rows.length, '%s entry on this page is selected.', 'All %s entries on this page are selected.'), [num(S.rows.length)])} <button type="button" class="efb btn btn-sm btn-link" data-ent="selall">${fill(N('entSelectAllN', S.total, 'Select %s result', 'Select all %s results'), [S.estimate ? T('entMoreThan', 'More than %s').replace('%s', num(S.total)) : num(S.total)])}</button></div>`;
     return '';
   }
 
@@ -338,7 +340,7 @@
     const filtered = S.q || S.from || S.to || S.conds.length;
     return `<tr class="efb"><td colspan="${6 + S.cols.length}" class="efb text-center py-5"><div class="efb-empty-state">${icon('bi-inbox efb-empty-icon')}
       <p class="efb-empty-title">${esc(filtered ? T('entNoMatch', 'No entries match these filters.') : (S.tab === 'trash' ? T('entTrashEmpty', 'The trash is empty.') : T('noResponse', 'No response')))}</p>
-      ${S.tab === 'trash' && cfg().trash_days ? `<p class="efb-empty-desc">${fill(T('entTrashAuto', 'Entries in the trash are deleted after %s days.'), [num(cfg().trash_days)])}</p>` : ''}</div></td></tr>`;
+      ${S.tab === 'trash' && cfg().trash_days ? `<p class="efb-empty-desc">${fill(N('entTrashAuto', cfg().trash_days, 'Entries in the trash are deleted after %s day.', 'Entries in the trash are deleted after %s days.'), [num(cfg().trash_days)])}</p>` : ''}</div></td></tr>`;
   }
 
   /** The whole screen (head buttons, tabs, filters, table, pages, selection bar, live region). */
@@ -448,7 +450,7 @@
       if (S.formType !== 'login' && typeof W.fun_export_rows_for_Subscribe_emsFormBuilder === 'function') { W.efb_export_src_efb = getGlobal('valueJson_ws_messages'); try { W.fun_export_rows_for_Subscribe_emsFormBuilder(getGlobal('valueJson_ws_messages')); } catch (e) { /* the CSV of the page only */ } }
       saveState();
       const n = S.estimate ? T('entMoreThan', 'More than %s').replace('%s', num(S.total)) : num(S.total);
-      announce(plain(fill(S.total === 1 ? T('entOneResult', '%s result') : T('entNResults', '%s results'), [n])));
+      announce(plain(fill(N('entNResults', S.total, '%s result', '%s results', 'entOneResult'), [n])));
       if (opts.focus) { const el = D.querySelector(opts.focus); if (el) el.focus(); }
       return res;
     });
@@ -489,8 +491,8 @@
       const n = Number(res.done) || 0;
       S.counts = res.counts || S.counts;
       if (!ids) { S.selected.clear(); S.allMatching = false; }
-      const msgs = { trash: ['entMovedTrash', '%s entries moved to trash.'], restore: ['entRestored', '%s entries restored.'], delete: ['entDeleted', '%s entries deleted permanently.'], spam: ['entMarkedSpam', '%s entries marked as spam.'], unspam: ['entMarkedNotSpam', '%s entries moved back from spam.'], read: ['entMarkedRead', '%s entries marked as read.'], unread: ['entMarkedUnread', '%s entries marked as unread.'], star: ['entStarredN', '%s entries starred.'], unstar: ['entUnstarredN', '%s stars removed.'] };
-      const text = plain(fill(T(msgs[name][0], msgs[name][1]), [num(n)]));
+      const msgs = { trash: ['entMovedTrash', '%s entry moved to trash.', '%s entries moved to trash.'], restore: ['entRestored', '%s entry restored.', '%s entries restored.'], delete: ['entDeleted', '%s entry deleted permanently.', '%s entries deleted permanently.'], spam: ['entMarkedSpam', '%s entry marked as spam.', '%s entries marked as spam.'], unspam: ['entMarkedNotSpam', '%s entry moved back from spam.', '%s entries moved back from spam.'], read: ['entMarkedRead', '%s entry marked as read.', '%s entries marked as read.'], unread: ['entMarkedUnread', '%s entry marked as unread.', '%s entries marked as unread.'], star: ['entStarredN', '%s entry starred.', '%s entries starred.'], unstar: ['entUnstarredN', '%s star removed.', '%s stars removed.'] };
+      const text = plain(fill(N(msgs[name][0], n, msgs[name][1], msgs[name][2]), [num(n)]));
       return load().then(() => {
         announce(text);
         if (name === 'trash' && n > 0) toast(text, () => op('restore', res.ids, null));
@@ -760,7 +762,7 @@
         f.submit();
         setTimeout(() => f.remove(), 1000);
         closeDialog();
-        announce(plain(fill(T('entExported', '%s entries exported.'), [num(res.count)])));
+        announce(plain(fill(N('entExported', res.count, '%s entry exported.', '%s entries exported.'), [num(res.count)])));
       });
     });
   }
@@ -979,7 +981,7 @@
     const tile = (k, fb, v, cls) => `<div class="efb efb-ent-tile ${cls || ''}"><div class="efb efb-ent-tile-v"><bdi>${v}</bdi></div><div class="efb efb-ent-tile-l">${esc(T(k, fb))}</div></div>`;
     const conv = st.conversion === null || st.conversion === undefined ? '—' : `${num(st.conversion)}%`;
     return `<div class="efb efb-ent-stats-head"><h3 class="efb fs-6 m-0" id="efbEntStatsT">${esc(T('entStats', 'Statistics'))}</h3>
-      <div class="efb btn-group" role="group" aria-label="${esc(T('entStats', 'Statistics'))}">${[7, 30, 90].map((d) => `<button type="button" class="efb btn btn-sm ${d === st.days ? 'btn-primary' : 'btn-outline-secondary'}" data-ent="stats-days" data-days="${d}" aria-pressed="${d === st.days}">${fill(T('entDays', 'Last %s days'), [num(d)])}</button>`).join('')}</div></div>
+      <div class="efb btn-group" role="group" aria-label="${esc(T('entStats', 'Statistics'))}">${[7, 30, 90].map((d) => `<button type="button" class="efb btn btn-sm ${d === st.days ? 'btn-primary' : 'btn-outline-secondary'}" data-ent="stats-days" data-days="${d}" aria-pressed="${d === st.days}">${fill(N('entDays', d, 'Last %s day', 'Last %s days'), [num(d)])}</button>`).join('')}</div></div>
       <div class="efb efb-ent-tiles">${tile('entViews', 'Views', st.has_views ? num(st.totals.views) : esc(T('entNoStatsYet', 'No data yet')))}${tile('entSubmits', 'Submissions', num(st.totals.submits))}${tile('entConv', 'Conversion rate', conv)}${tile('entUnread', 'Unread', num(st.unread))}${tile('entSpam', 'Spam', num(st.spam_now))}</div>
       ${statsChart(st.series)}
       <p class="efb small text-muted mb-0">${esc(T('entStatsHelp', 'Views count each new visit session of the form page.'))}</p>`;
@@ -1062,7 +1064,7 @@
       const prev = one ? `<dl class="efb efb-ent-rs-prev small mb-2" id="efbRsPrev">
           <dt>${esc(T('entResendAdmin', 'Administrator only'))}</dt><dd>${adminTxt}${p.rules ? `<div class="efb text-muted">${esc(T('entResendRules', "The form's notification rules decide the administrator's copy."))}</div>` : ''}</dd>
           <dt>${esc(T('entResendVisitor', 'Visitor only'))}</dt><dd>${p.visitor ? list([p.visitor]) : '—'}</dd></dl>`
-        : `<p class="efb small" id="efbRsPrev">${esc(fill(T('entResendBulk', 'Each of the %s selected entries is sent to its own recipients.'), [num(ids.length)]))}</p>`;
+        : `<p class="efb small" id="efbRsPrev">${esc(fill(N('entResendBulk', ids.length, 'The %s selected entry is sent to its own recipients.', 'Each of the %s selected entries is sent to its own recipients.'), [num(ids.length)]))}</p>`;
       const opt = (v, k, fb, dis) => `<div class="efb form-check"><input type="radio" class="efb form-check-input" name="efbRsT" id="efbRsT-${v}" value="${v}" ${v === 'original' ? 'checked' : ''} ${dis ? 'disabled' : ''}><label class="efb form-check-label" for="efbRsT-${v}">${esc(T(k, fb))}</label></div>`;
       const body = `<fieldset class="efb"><legend class="efb fs-6">${esc(T('entResendTo', 'Recipients'))}</legend>
           ${opt('original', 'entResendOrig', 'As originally sent')}${opt('admin', 'entResendAdmin', 'Administrator only')}${opt('visitor', 'entResendVisitor', 'Visitor only', one && !p.visitor)}${res.custom ? opt('custom', 'entResendCustom', 'Another address') : ''}</fieldset>
@@ -1159,7 +1161,7 @@
       case 'status': return sub(T('entHistStatus', '%1$s moved the entry from %2$s to %3$s'), [who, st(h.old), st(h.new)]);
       case 'star': return sub(h.new === '1' ? T('entHistStar', '%1$s starred the entry') : T('entHistUnstar', '%1$s removed the star'), [who]);
       case 'read': return sub(h.new === '1' ? T('entHistRead', '%1$s marked the entry as read') : T('entHistUnread', '%1$s marked the entry as unread'), [who]);
-      case 'resend': return sub(T('entHistResend', '%1$s resent the notification to %2$s recipients'), [who, `<bdi>${num((String(h.meta).match(/\d+/) || [0])[0])}</bdi>`]);
+      case 'resend': { const c = Number((String(h.meta).match(/\d+/) || [0])[0]); return sub(N('entHistResend', c, '%1$s resent the notification to %2$s recipient', '%1$s resent the notification to %2$s recipients'), [who, `<bdi>${num(c)}</bdi>`]); }
       case 'note_del': return sub(T('entHistNoteDel', '%1$s deleted a note'), [who]);
       case 'api_read': return sub(T('entHistApi', '%1$s read the entries through %2$s'), [who, `<bdi>${esc(String(h.meta || '').split(':')[0])}</bdi>`]);
       // F12: saved as spam when it was sent (no person did it), and why.
@@ -1280,7 +1282,7 @@
         case 'menu': if (D.getElementById('efbEntMenu') && S.menuBtn === el) closeMenu(); else menu(el, id); break;
         case 'op': closeMenu(); op(el.dataset.op, [id], el); break;
         case 'bulk': op(el.dataset.op, null, el); break;
-        case 'selall': S.allMatching = true; paint(); announce(plain(fill(T('entAllSelectedN', 'All %s results are selected.'), [num(S.total)]))); break;
+        case 'selall': S.allMatching = true; paint(); announce(plain(fill(N('entAllSelectedN', S.total, '%s result is selected.', 'All %s results are selected.'), [num(S.total)]))); break;
         case 'unselect': S.selected.clear(); S.allMatching = false; paint(); break;
         case 'filters': S.filtersOpen = !S.filtersOpen; paint(); break;
         case 'range': setRange(el.dataset.range); break;

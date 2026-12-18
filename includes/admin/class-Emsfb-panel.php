@@ -279,6 +279,7 @@ class Panel_edit  {
 				'check' => 0,
 				'rtl' => $rtl,
 				'text' => $lang,
+				'plural' => \efbFunction::plural_efb(), // QA r7 B4: counted phrases by plural category
 				// L10N-1: Settings › Localization: the defaults of the phrases this site changed (to mark and reset them).
 				'l10n' => class_exists('\\Emsfb\\L10n_Overrides') ? \Emsfb\L10n_Overrides::panel_data() : array('o' => (object) array()),
 				'siteName' => get_bloginfo('name'),

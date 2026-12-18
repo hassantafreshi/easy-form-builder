@@ -242,7 +242,7 @@ class Unavailable_Features {
 		$esc_url = function ($u) { return function_exists('esc_url') ? esc_url($u) : htmlspecialchars($u, ENT_QUOTES, 'UTF-8'); };
 		$attr = function ($s) { return function_exists('esc_attr') ? esc_attr($s) : htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
 		$h = '<div class="efb notice notice-warning is-dismissible efb-unavail-notice" id="efbUnavailNotice" data-nonce="' . $attr(function_exists('wp_create_nonce') ? wp_create_nonce(self::NONCE) : '') . '" role="region" aria-labelledby="efbUnavailTitle">'
-			. '<p style="unicode-bidi:plaintext"><strong id="efbUnavailTitle">' . self::e(str_replace('%s', self::number_in(count($ids), self::t('unavTitle')), self::t('unavTitle'))) . '</strong></p>'
+			. '<p style="unicode-bidi:plaintext"><strong id="efbUnavailTitle">' . self::e(str_replace('%s', self::number_in(count($ids), $tl = (method_exists('\\efbFunction', 'n_efb') ? html_entity_decode(\efbFunction::n_efb('unavTitle', count($ids), self::e(self::t('unavTitle'))), ENT_QUOTES, 'UTF-8') : self::t('unavTitle'))), $tl)) . '</strong></p>'
 			. '<ul style="list-style:disc;padding-inline-start:20px;margin-top:0">';
 		foreach ($scan as $g) {
 			$name = '<bdi>' . self::e(self::feature_name($g['feature'])) . '</bdi>';

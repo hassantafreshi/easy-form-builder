@@ -2117,6 +2117,10 @@ const EFB_SETTING_TAB_ALIASES_EFB = {
 function efb_prv_t_efb(key, fallback) {
   return (typeof efb_var !== 'undefined' && efb_var.text && efb_var.text[key]) ? efb_var.text[key] : fallback;
 }
+/* QA r7 B4: a counted phrase in the form for the real count n (efb_n_efb() in admin-efb.js). */
+function efb_prv_n_efb(key, n, one, other, k1) {
+  return typeof efb_n_efb === 'function' ? efb_n_efb(key, n, one, other, k1) : (Number(n) === 1 && k1 ? efb_prv_t_efb(k1, one) : efb_prv_t_efb(key, other));
+}
 /* efb_prv_t_efb() is esc_html__() output, ready for markup. Text written with textContent / confirm() reads it
    decoded once (efb_txt_plain_efb), or a French "l'adresse" shows as l&#039;adresse. */
 function efb_txt_plain_efb(v) {
@@ -2341,7 +2345,7 @@ function efb_privacy_last_run_text_efb(r) {
   let when = String(r.time);
   try { when = new Date(Number(r.time) * 1000).toLocaleString(String((efb_var && efb_var.wp_lan) || 'en').replace('_', '-')); } catch (e) { /* keep the number */ }
   const n = (Number(r.deleted) || 0) + (Number(r.anonymized) || 0);
-  return efb_txt_plain_efb(efb_prv_t_efb('prvLastRun', 'Last run: %1$s, %2$s entries removed')).replace('%1$s', when).replace('%2$s', efb_prv_number_efb(n));
+  return efb_txt_plain_efb(efb_prv_n_efb('prvLastRun', n, 'Last run: %1$s, %2$s entry removed', 'Last run: %1$s, %2$s entries removed')).replace('%1$s', when).replace('%2$s', efb_prv_number_efb(n));
 }
 /* The day field: Persian/Arabic digits are read as they are typed; the preview follows (debounced) for a valid
    number only. The box is never rewritten (QA1-010: "-5" was turned into 5 days). */
@@ -2352,7 +2356,7 @@ function efb_privacy_days_input_efb(el) {
 }
 /* QA1-027: one entry or several ("1 entries" read wrong). */
 function efb_prv_count_text_efb(n) {
-  return (n === 1 ? efb_prv_t_efb('prvPreview1', '%s entry will be removed on the next run.') : efb_prv_t_efb('prvPreview', '%s entries will be removed on the next run.')).replace('%s', efb_prv_number_efb(n));
+  return efb_prv_n_efb('prvPreview', n, '%s entry will be removed on the next run.', '%s entries will be removed on the next run.', 'prvPreview1').replace('%s', efb_prv_number_efb(n));
 }
 async function efb_privacy_preview_efb(days) {
   const out = document.getElementById('prvPreview_efb');
@@ -2389,7 +2393,7 @@ async function efb_privacy_confirm_save_efb() {
   const count = (window.efb_prv_preview_efb && window.efb_prv_preview_efb.days === d) ? window.efb_prv_preview_efb.count : await efb_privacy_preview_efb(d);
   if (!count) return true;
   const msg = efb_prv_count_text_efb(count) + ' '
-    + efb_prv_t_efb('prvConfirm', 'Entries older than %1$s days will be removed. This cannot be undone. Continue?').replace('%1$s', efb_prv_number_efb(d));
+    + efb_prv_n_efb('prvConfirm', d, 'Entries older than %1$s day will be removed. This cannot be undone. Continue?', 'Entries older than %1$s days will be removed. This cannot be undone. Continue?').replace('%1$s', efb_prv_number_efb(d));
   // efb_confirm_efb() decodes once and escapes once; the browser's confirm() needs the plain text.
   const ok = typeof window.efb_confirm_efb === 'function' ? window.efb_confirm_efb({ variant: 'warning', message: msg }) : Promise.resolve(window.confirm(efb_txt_plain_efb(msg)));
   setTimeout(() => { const c = document.querySelector('#modal-footer-efb .efb-btn-cancel'); if (c) c.focus(); }, 60);
@@ -3178,9 +3182,7 @@ function efb_open_color_modal() {
       const n = dirtyCount();
       const label = n === 0
         ? t('respClrClean', 'Everything is saved')
-        : (n === 1
-          ? t('respClrDirtyOne', '1 unsaved change')
-          : t('respClrDirtyMany', '%s unsaved changes').replace('%s', localDigits(n)));
+        : efb_prv_n_efb('respClrDirtyMany', n, '%s unsaved change', '%s unsaved changes', 'respClrDirtyOne').replace('%s', localDigits(n));
       footer.dirty.classList.toggle('is-dirty', n > 0);
       footer.label.innerHTML = label;
       footer.save.disabled = n === 0 || st.busy;
@@ -5782,6 +5784,6 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     e.stopImmediatePropagation();
     const yes = () => { b.dataset.efbOk = '1'; b.click(); delete b.dataset.efbOk; };
     if (typeof window.efbDevModeConfirm === 'function') window.efbDevModeConfirm(b, yes);
-    else if (window.confirm(String((efb_var.text && efb_var.text.devModeWarn) || '').replace(/<[^>]*>/g, ''))) yes();
+    else if (window.confirm(efb_txt_plain_efb(String((efb_var.text && efb_var.text.devModeWarn) || '').replace(/<[^>]*>/g, '')))) yes();
   }, true);
 }

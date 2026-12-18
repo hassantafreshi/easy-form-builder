@@ -38,7 +38,7 @@
       </tr>`).join('');
     return `<section class="efb efb-rank-res mb-4" aria-labelledby="efbRankRes${n}">
       <h3 class="efb fs-6 fw-bold mb-1" id="efbRankRes${n}" dir="auto">${esc(f.field_name)}</h3>
-      <p class="efb fs-7 text-muted mb-2">${esc(T('rnkAnswers', '%s answers').replace('%s', num(f.total)))}</p>
+      <p class="efb fs-7 text-muted mb-2">${esc((root.efb_n_efb ? dec(root.efb_n_efb('rnkAnswers', f.total, '%s answer', '%s answers')) : T('rnkAnswers', '%s answers')).replace('%s', num(f.total)))}</p>
       ${f.total ? `<div class="efb table-responsive"><table class="efb table table-sm efb-rank-res-table">
         <thead><tr><th scope="col">${esc(T('rnkChoice', 'Choice'))}</th><th scope="col">${esc(T('rnkBorda', 'Points'))}</th><th scope="col">${esc(T('rnkAvg', 'Average rank'))}</th><th scope="col">${esc(T('rnkTimes', 'Ranked by'))}</th></tr></thead>
         <tbody>${rows}</tbody></table></div>` : `<p class="efb fs-7">${esc(T('rnkNone', 'No ranking answers yet.'))}</p>`}

@@ -2019,7 +2019,7 @@ class Entries {
 		unset($r['_count']);
 		$v = array_values($r);
 		$sent = count(array_keys($v, 'sent', true));
-		if ($sent > 0) $m = str_replace('%s', (function_exists('number_format_i18n') ? number_format_i18n($count) : (string) $count), self::t('entResent', 'Notification sent to %s recipients.'));
+		if ($sent > 0) $m = str_replace('%s', (function_exists('number_format_i18n') ? number_format_i18n($count) : (string) $count), (method_exists('\\efbFunction', 'n_efb') ? \efbFunction::n_efb('entResent', $count, self::t('entResent', '')) : self::t('entResent', 'Notification sent to %s recipients.')));
 		elseif (in_array('limit', $v, true)) $m = self::t('entResendLimit', 'This notification was resent too many times. Try again later.');
 		elseif (in_array('off', $v, true)) $m = self::t('entMailOff', 'E-mail notifications are turned off in the settings.');
 		elseif (in_array('none', $v, true)) $m = self::t('entResendNone', 'There is no recipient for this choice.');

@@ -170,7 +170,7 @@
         if (!d || !d.success) { backfillBusy = false; return; }
         if (!d.done && n < 200) {
           if (!note) { note = document.createElement('div'); note.id = 'efbUniqueBfEl'; note.className = 'efb alert alert-info fs-7 position-fixed bottom-0 end-0 m-3'; note.setAttribute('role', 'status'); document.body.appendChild(note); }
-          note.textContent = T('tvBackfill', 'Checking %s earlier entries for duplicates…').replace('%s', String(d.total));
+          note.textContent = (root.efb_n_efb ? decT(root.efb_n_efb('tvBackfill', d.total, 'Checking %s earlier entry for duplicates…', 'Checking %s earlier entries for duplicates…')) : T('tvBackfill', 'Checking %s earlier entries for duplicates…')).replace('%s', String(d.total));
           step(n + 1);
           return;
         }

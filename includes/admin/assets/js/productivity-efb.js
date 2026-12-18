@@ -230,6 +230,8 @@
      APIs (textContent, setAttribute) or esc(), so each phrase is decoded once here and never shows an entity. */
   function dec(s) { return String(s).replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&'); }
   function T(k, d) { var v = W.efb_var && W.efb_var.text && W.efb_var.text[k]; return v ? dec(v) : d; }
+  /* QA r7 B4: the form of a counted phrase for the real count n (efb_n_efb() in admin-efb.js). */
+  function N(k, n, one, d, k1) { return W.efb_n_efb ? dec(W.efb_n_efb(k, n, one, d, k1)) : (Number(n) === 1 ? (k1 ? T(k1, one) : one) : T(k, d)); }
   function rtl() { return !!(W.efb_var && Number(W.efb_var.rtl) === 1) || document.documentElement.dir === 'rtl'; }
   function locale() { var l = (W.efb_var && (W.efb_var.wp_lan || W.efb_var.language)) || document.documentElement.lang || 'en'; return String(l).replace('_', '-'); }
   function num(n) { try { return Number(n).toLocaleString(locale()); } catch (e) { return String(n); } }
@@ -349,7 +351,7 @@
       if (normalize(searchQuery) !== '') {
         live.appendChild(shown === 0
           ? sentence(T('noFieldFound', 'No field matches "%s"'), [searchQuery])
-          : sentence(T('nFieldsFound', '%s fields found'), [num(shown)]));
+          : sentence(N('nFieldsFound', shown, '%s field found', '%s fields found'), [num(shown)]));
       }
       live.classList.toggle('efb-pd-miss', normalize(searchQuery) !== '' && shown === 0);
     }
@@ -812,7 +814,7 @@
       var revs = (data && data.revisions) || [];
       if (!revCfg().on || (data && Number(data.keep) === 0)) body.appendChild(el('p', { class: 'efb efb-pd-note', text: T('revOff', 'Versions are turned off (Settings › General).') }));
       if (!revs.length) { body.appendChild(el('p', { class: 'efb efb-pd-note', text: T('revNone', 'No earlier versions yet. A version is kept each time you save.') })); return; }
-      body.appendChild(el('p', { class: 'efb efb-pd-note' }, [sentence(T('revCount', '%1$s versions kept (up to %2$s earlier ones with this plan and setting).'), [num(revs.length), num(data.keep)])]));
+      body.appendChild(el('p', { class: 'efb efb-pd-note' }, [sentence(N('revCount', revs.length, '%1$s version kept (up to %2$s earlier ones with this plan and setting).', '%1$s versions kept (up to %2$s earlier ones with this plan and setting).'), [num(revs.length), num(data.keep)])]));
       var tb = el('tbody');
       revs.forEach(function (r) {
         var acts = el('td', { class: 'efb efb-pd-acts' });
