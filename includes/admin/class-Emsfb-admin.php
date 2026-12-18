@@ -1997,7 +1997,7 @@ class Admin {
         $efbFunction = get_efbFunction();
         $ac= get_setting_Emsfb('decoded');
         $stored_active_code = is_object($ac) && isset($ac->activeCode) ? trim((string) $ac->activeCode) : '';
-        $text = ["pleaseDoNotAddJsCode","emailTemplate","addSCEmailM","messageSent","activationNcorrect","error403","somethingWentWrongPleaseRefresh","nAllowedUseHtml","PEnterMessage","licUnchecked","licKeptOther"];
+        $text = ["pleaseDoNotAddJsCode","emailTemplate","addSCEmailM","messageSent","activationNcorrect","error403","somethingWentWrongPleaseRefresh","nAllowedUseHtml","PEnterMessage","licUnchecked","licKeptOther","licNotConfirmed"];
         $lang= $efbFunction->text_efb($text);
          $currrent_user_can = $efbFunction->user_permission_efb_admin_dashboard();
         if (!check_ajax_referer('wp_rest', 'nonce', false) || !$currrent_user_can) {
@@ -2120,6 +2120,8 @@ class Admin {
                     $licence_unchecked = true;
                     $m['activeCode'] = $stored_active_code;
                     if ($stored_package !== null) $m['package_type'] = $stored_package; else unset($m['package_type']);
+                } else if ($m['activeCode'] === $stored_active_code) {
+                    $code_kept = 'licNotConfirmed'; // r8 A3: the stored code, not confirmed (paused, expired): kept, the rest saved
                 } else {
                     $active_code_is_valid = false;
                     $m['package_type'] = 2;
@@ -2329,7 +2331,7 @@ class Admin {
         $m = $lang['messageSent'];
         $response = ['success' => true, "m" => $m];
         if ($licence_unchecked) { $response['licence_unchecked'] = true; $response['notice'] = $lang['licUnchecked']; }
-        elseif ($code_kept) { $response['code_kept'] = 'other'; $response['notice'] = $lang[$code_kept]; }
+        elseif ($code_kept) { $response['code_kept'] = 'licKeptOther' === $code_kept ? 'other' : 'unconfirmed'; $response['notice'] = $lang[$code_kept]; }
         wp_send_json_success($response, 200);
     }
 

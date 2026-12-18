@@ -95,6 +95,26 @@ try {
 	$s = $state();
 	t('nothing about the licence changes and no notice', array(!empty($r['success']), empty($r['code_kept']), $s['pro'], $s['package'], $s['opt_code'], $s['days']), array(true, true, 3, 3, '', '54'));
 
+	echo "--- A3: fa_IR, Pro paused because the licence server never answered (30 days), server still down ---\n";
+	$wp('ctl-f21.php', 'license', '30', 'mode=down');
+	$paused('pending');
+	$r = $save($page(), array('activeCode' => $code, 'spam_retention_days' => '55'));
+	$s = $state();
+	t('the save succeeds with "could not be checked" (licence_unchecked), not "activation code not valid"', array(!empty($r['success']), !empty($r['licence_unchecked']), is_string($r['notice'] ?? null) && strpos($r['notice'], 'licence server') !== false), array(true, true, true));
+	t('… the other settings are saved; the code is kept; Pro stays paused (not granted)', array($s['days'], $s['opt_code'] === $code, $s['row_code'] === $code, $s['pro']), array('55', true, true, 0));
+	$new = explode('@', $code)[0] . '@E2EF21NEWEND';
+	$r = $save($page(), array('activeCode' => $new, 'spam_retention_days' => '56'));
+	$s = $state();
+	t('… a new ending typed after "@" while the server is down: saved with the same note, the stored code put back', array(!empty($r['success']), !empty($r['licence_unchecked']), $s['days'], $s['opt_code'] === $code, $s['row_code'] === $code, $s['pro']), array(true, true, '56', true, true, 0));
+
+	echo "--- A3: fa_IR, Pro paused because the licence server said no, it still says no ---\n";
+	$wp('ctl-f21.php', 'license', '30', 'mode=v1&state=not_exist');
+	$paused('refused');
+	$r = $save($page(), array('activeCode' => $code, 'spam_retention_days' => '57'));
+	$s = $state();
+	t('the save succeeds and says the code is kept but not confirmed yet (code_kept)', array(!empty($r['success']), !empty($r['code_kept']), is_string($r['notice'] ?? null) && $r['notice'] !== ''), array(true, true, true));
+	t('… the other settings are saved; the code is kept; Pro stays paused', array($s['days'], $s['opt_code'] === $code, $s['row_code'] === $code, $s['pro']), array('57', true, true, 0));
+
 	echo "--- a verdict on a NEW code is still a refusal ---\n";
 	$eval('update_option("WPLANG", ""); echo "{}";');
 	$wp('ctl-f21.php', 'license', '30', 'mode=v1&state=not_exist');

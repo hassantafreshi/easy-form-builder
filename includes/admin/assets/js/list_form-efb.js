@@ -1189,6 +1189,7 @@ function fun_show_content_page_emsFormBuilder(state) {
     if(s=='ok') alert_message_efb("", efb_var.text.saved, 7, "info");
     else if (s == 'lic') alert_message_efb(efb_var.text.saved, efb_var.text.licUnchecked || 'Your settings were saved, but we could not reach the licence server to check your activation code. Your current plan and code are kept. Please try again later.', 20, "warning");
     else if (s == 'kept') alert_message_efb(efb_var.text.saved, efb_var.text.licKeptOther || '', 20, "warning"); // r8 A2
+    else if (s == 'unconf') alert_message_efb(efb_var.text.saved, efb_var.text.licNotConfirmed || '', 20, "warning"); // r8 A3
   } else if (state == "help") {
     history.pushState("help",null,'?page=Emsfb&state=help');
     fun_show_help__emsFormBuilder();
@@ -4101,7 +4102,7 @@ function fun_send_setting_emsFormBuilder(data , state_auto = 0, done) {
            back where they were instead of on General. */
         const openTab = efb_current_setting_tab_efb();
         // P2 close-ux: saved, but the licence server could not be reached (the code and the plan were kept): said after the reload.
-        const saveFlag = res.data.licence_unchecked ? 'lic' : (res.data.code_kept ? 'kept' : 'ok');
+        const saveFlag = res.data.licence_unchecked ? 'lic' : (res.data.code_kept ? (res.data.code_kept === 'other' ? 'kept' : 'unconf') : 'ok');
         history.replaceState("panel",null,`?page=Emsfb&state=reload-setting&save=${saveFlag}${openTab ? '&tab=' + encodeURIComponent(openTab) : ''}`);
         window.location=location.search;
 

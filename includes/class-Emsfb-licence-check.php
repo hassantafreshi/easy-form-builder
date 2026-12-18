@@ -132,7 +132,7 @@ class Licence_Check {
 		$no = in_array($s, array('notExists', 'not_exist', 'invalid_key', 'deactive'), true);
 		$st = $no || ('refused' === $st && $site) ? 'refused' : 'pending';
 		if (self::live($st, self::set($st, $code))) return (object) array('r' => true, 'state' => 'active', 'pakcage' => 1, 'local' => true);
-		return $no ? $json : (object) array('r' => false, 'state' => 'notExists', 'local' => true, 'cause' => 'refused' === $st ? 'not_found' : 'outage');
+		return $no ? $json : (object) array('r' => false, 'state' => 'notExists', 'local' => true, 'cause' => 'refused' === $st ? 'not_found' : 'outage', 'no_answer' => 1); // r8 A3
 	}
 
 	/** fa_IR, unconfirmed and its time is over: Pro pauses on the next page view even when no cron runs. The cause or ''. */

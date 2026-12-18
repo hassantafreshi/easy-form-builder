@@ -5510,6 +5510,8 @@ class efbFunction {
 			"licUnchecked" => $state && isset($ac->text->licUnchecked) ? $ac->text->licUnchecked : esc_html__('Your settings were saved, but we could not reach the licence server to check your activation code. Your current plan and code are kept. Please try again later.','easy-form-builder'),
 			/* translators: Settings › Save, a notice: the activation code field was empty on a page opened before the code was added or changed in another window */
 			"licKeptOther" => $state && isset($ac->text->licKeptOther) ? $ac->text->licKeptOther : esc_html__('Your settings were saved. The activation code was added or changed in another window, so it was kept. This page now shows the current code.','easy-form-builder'),
+			/* translators: Settings › Save, a notice: the stored activation code is not confirmed by the licence server; it is kept and the plan is unchanged */
+			"licNotConfirmed" => $state && isset($ac->text->licNotConfirmed) ? $ac->text->licNotConfirmed : esc_html__('Your settings were saved. Your activation code is kept, but the licence server has not confirmed it yet, so your plan stays as it is.','easy-form-builder'),
 			/* translators: Settings › Save, the title of a question: the owner emptied the activation code field */
 			"licRemoveQ" => $state && isset($ac->text->licRemoveQ) ? $ac->text->licRemoveQ : esc_html__('Remove the activation code?','easy-form-builder'),
 			/* translators: Settings › Save, the question's text when the owner emptied the activation code field */
@@ -12063,6 +12065,7 @@ public function addon_add_efb($value) {
 			update_option('emsfb_pro_activeCode', $code);
 			// r7 A2: an fa_IR code the licence server never answered for (Licence_Check::WAIT) pauses as an outage.
 			if (isset($json->cause) && 'outage' === $json->cause) $this->license_lapse_cause_efb('outage'); else $this->license_lapse_cause_efb('not_found');
+			if (!empty($json->no_answer)) $this->license_no_verdict_efb = true; // r8 A3: paused, but the server said nothing now
 			return false;
 		}
 
