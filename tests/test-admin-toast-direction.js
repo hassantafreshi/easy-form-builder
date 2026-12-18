@@ -89,6 +89,20 @@ const probe = (page, needles) => page.evaluate((needles) => {
   check('fa page, an English sentence: it reads left to right, the number first and the full stop at the end', r.dir === 'ltr' && r.x['3'] < r.x.removed && r.x.removed < r.x['change.'], r);
   check('fa page: no sideways scroll at 375 px', !r.wide, r);
 
+  // QA r9 A5 (r8 verifier C1): an untranslated English sentence with a Persian name put into it (the gateway's label
+  // "زرین‌پال", a choice, a form name) is still an English sentence: it reads left to right, the name isolated. The
+  // sentence decides (its words outside quotes), not the first Persian letter.
+  await show('زرین‌پال accepts payments from IRR 4,999. The choice "Adult" costs IRR 3,000: a visitor who chooses only it cannot pay. Raise its price or choose another gateway.');
+  r = await probe(page, ['زرین‌پال', 'accepts', 'payments', '4,999.', 'gateway.']);
+  check('fa page, an English sentence that starts with a Persian name: left to right, the name first at the left, the full stops in place', r.dir === 'ltr' && r.x['زرین‌پال'] < r.x.accepts && r.x.accepts < r.x.payments && r.x.payments < r.x['4,999.'] && r.x['4,999.'] < r.x['gateway.'], r);
+  const iso = await page.evaluate(() => { const ps = document.querySelectorAll('#alert_container_efb p'); return [...ps[ps.length - 1].querySelectorAll('bdi')].map((b) => b.textContent); });
+  check('fa page: …the Persian name is isolated (<bdi>)', JSON.stringify(iso) === '["زرین‌پال"]', iso);
+  await show('Delete the form "فرم ثبت نام کاربران جدید"?');
+  r = await probe(page, ['Delete', 'form', 'جدید']);
+  check('fa page: an English question about a long Persian name in quotes reads left to right', r.dir === 'ltr' && r.x.Delete < r.x.form, r);
+  await show('فرم «Contact us» حذف شد.');
+  r = await probe(page, ['فرم', 'حذف']);
+  check('fa page: a Persian sentence quoting an English name still reads right to left', r.dir === 'rtl' && r.x['فرم'] > r.x['حذف'], r);
   // ar (RTL): real phrases of the ar pack that start with a Latin word.
   await open(true, 'ar');
   await show('DISABLE_WP_CRON مُفعّل — لا تعمل عمليات إعادة المحاولة في الخلفية إلا إذا قامت مهمة cron على الخادم باستدعاء wp-cron.php.');

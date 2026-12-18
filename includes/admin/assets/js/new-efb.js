@@ -696,6 +696,27 @@ let alertCounter_efb = 0;
 /* No RTL letter: LTR. Translated: the page's direction, Latin runs in <bdi> (one of 3+ words keeps its full stop). */
 function efb_text_dir_efb(el, rtl) {
   if (!/[\u0590-\u08ff\ufb1d-\ufefc]/.test(el.textContent)) return el.dir = 'auto';
+  // QA r9 A5: an untranslated English sentence with a Persian / Arabic name put into it (a gateway's label, a choice, a
+  // form name) is still English. Its first sentence decides, by its words outside quotes (a tie keeps the page's
+  // direction): more Latin words, it reads left to right and the right-to-left names are isolated.
+  const R = '\u0590-\u08ff\ufb1d-\ufefc';
+  const s = el.textContent.split(/[.!?\u061f](?:\s|$)/).find((x) => /[A-Za-z\u0590-\u08ff\ufb1d-\ufefc]/.test(x)) || '';
+  const bare = s.replace(/"[^"]*"|\u201c[^\u201d]*\u201d|\u00ab[^\u00bb]*\u00bb/g, ' ');
+  const n = (re) => (bare.match(re) || []).length;
+  if (rtl && n(/[A-Za-z\u00c0-\u024f][\w\u00c0-\u024f'-]*/g) > n(new RegExp('[' + R + '][' + R + '\\u200c]*', 'g'))) {
+    el.dir = 'ltr';
+    const w = document.createTreeWalker(el, 4), ns = [];
+    while (w.nextNode()) ns.push(w.currentNode);
+    ns.forEach((t) => {
+      const f = document.createDocumentFragment();
+      t.nodeValue.split(new RegExp('([' + R + '](?:[' + R + '\\u200c]|\\s(?=[' + R + ']))*)')).forEach((x, i) => {
+        if (!(i % 2)) return x && f.append(x);
+        const b = document.createElement('bdi'); b.textContent = x; f.append(b);
+      });
+      t.replaceWith(f);
+    });
+    return;
+  }
   el.dir = rtl ? 'rtl' : 'ltr';
   const w = document.createTreeWalker(el, 4), ns = [];
   while (rtl && w.nextNode()) ns.push(w.currentNode);
