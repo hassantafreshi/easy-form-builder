@@ -162,7 +162,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				if (self::float_label_efb($vj, isset($this->valj_efb[0]) ? $this->valj_efb[0] : null, $this->pro_efb) && ($placeholder === '' || strpos($placeholder, 'placeholder=""') === 0)) $placeholder = 'placeholder=" "' . ($placeholder === '' ? '' : substr($placeholder, strlen('placeholder=""')));
 				$telPattern = ($elementId === 'tel') ? 'pattern="^\+?(?:[0-9]|\s|\.|\(|\)|-){7,25}$"' : '';
 				$lenAttributes = $this->generateLengthAttributes_efb($elementId, $vj);
-				$classes = $elementId !== 'range' ? sprintf('form-control %s', $vj->el_border_color) : 'form-range';
+				$classes = $elementId !== 'range' ? sprintf('form-control %s', ($vj->el_border_color ?? null)) : 'form-range';
 				// F01: masked fields replace the fixed tel pattern and the min/max length attributes. The
 				// extra attributes travel in the tel-pattern slot, so an unmasked field renders byte for byte
 				// as before.
@@ -594,14 +594,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 		if ($fr_efb['attrs'] !== '') $telPattern = trim($telPattern . ' ' . trim($fr_efb['attrs']));
 
 		$corener = isset($vj->corner) ? $vj->corner : 'rounded-3';
-		$required = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
+		$required = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 		$value = !empty($vj->value) ? 'value="' . esc_attr($vj->value) . '"' : '';
 		// F08: a default with visitor tags ({get:…}, {user:…}, {date:…}) is resolved in the browser (data-st-value).
 		if (!empty($vj->value) && is_string($vj->value) && strpos($vj->value, '{') !== false) {
 			list($dv_efb, $dv_attr_efb) = $this->st_attr_efb($vj->value, 'default', 'data-st-value');
 			$value = ($dv_efb !== '' ? 'value="' . esc_attr($dv_efb) . '"' : '') . $dv_attr_efb;
 		}
-		$aria_required = ($vj->required == 1) ? 'true' : 'false';
+		$aria_required = (($vj->required ?? null) == 1) ? 'true' : 'false';
 		$readonly = ($disabled == "disabled") ? 'readonly' : '';
 		$el_height = isset($vj->el_height) ? $vj->el_height : '';
 		$el_text_color = isset($vj->el_text_color) ? $vj->el_text_color : '';
@@ -973,17 +973,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         }
 
-		$required = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
+		$required = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 
         $readonly = class_exists('\\Emsfb\\A11y') ? \Emsfb\A11y::ac_attr('conturyList', $vj, isset($this->valj_efb[0]) ? $this->valj_efb[0] : null) : ''; // F16-F: autocomplete rides in the unused readonly slot
         if (!empty($vj->cmp_grp) && class_exists('\\Emsfb\\Address_Schemes')) $readonly .= \Emsfb\Address_Schemes::list_attrs($vj); // F17
-        $ariaRequired = $vj->required == 1 ? 'true' : 'false';
+        $ariaRequired = ($vj->required ?? null) == 1 ? 'true' : 'false';
         $ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
         $disabled = property_exists($vj, 'disabled') && $vj->disabled == true ? 'disabled' : '';
         $corner = isset($vj->corner) ? $vj->corner : 'rounded-3';
         $el_height = isset($vj->el_height) ? $vj->el_height : '';
         $el_border_color = isset($vj->el_border_color) ? $vj->el_border_color : '';
-		$type = $vj->type;
+		$type = ($vj->type ?? null);
        $ui = sprintf(
 			'%s
 			<div data-tag="%s" class="efb %s ' . $this->mobile_pos[3] . ' px-0 mx-0 ttEfb show efb1 %s" data-css="%s" id="%s-f" data-id="%s-el" data-formid="%s">
@@ -1050,10 +1050,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         }
 
-		$required = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
+		$required = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 		$readonly = class_exists('\\Emsfb\\A11y') ? \Emsfb\A11y::ac_attr('stateProvince', $vj, isset($this->valj_efb[0]) ? $this->valj_efb[0] : null) : ''; // F16-F: autocomplete rides in the unused readonly slot
 		if (!empty($vj->cmp_grp) && class_exists('\\Emsfb\\Address_Schemes')) $readonly .= \Emsfb\Address_Schemes::list_attrs($vj); // F17
-		$ariaRequired = $vj->required == 1 ? 'true' : 'false';
+		$ariaRequired = ($vj->required ?? null) == 1 ? 'true' : 'false';
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
 		$disabled = property_exists($vj, 'disabled') && $vj->disabled == true ? 'disabled' : '';
 		$corner = isset($vj->corner) ? $vj->corner : 'rounded-3';
@@ -1125,10 +1125,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         }
 
-		$required = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
+		$required = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 		$readonly = class_exists('\\Emsfb\\A11y') ? \Emsfb\A11y::ac_attr('cityList', $vj, isset($this->valj_efb[0]) ? $this->valj_efb[0] : null) : ''; // F16-F: autocomplete rides in the unused readonly slot
 		if (!empty($vj->cmp_grp) && class_exists('\\Emsfb\\Address_Schemes')) $readonly .= \Emsfb\Address_Schemes::list_attrs($vj); // F17
-		$ariaRequired = $vj->required == 1 ? 'true' : 'false';
+		$ariaRequired = ($vj->required ?? null) == 1 ? 'true' : 'false';
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
 		$disabled = property_exists($vj, 'disabled') && $vj->disabled == true ? 'disabled' : '';
 		$corner = isset($vj->corner) ? $vj->corner : 'rounded-3';
@@ -1238,9 +1238,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 			);
 		}
 
-		$required = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
+		$required = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 		$readonly =  '';
-		$ariaRequired = $vj->required == 1 ? 'true' : 'false';
+		$ariaRequired = ($vj->required ?? null) == 1 ? 'true' : 'false';
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
 		$disabled = property_exists($vj, 'disabled') && $vj->disabled == true ? 'disabled' : '';
 		$corner = isset($vj->corner) ? $vj->corner : 'rounded-3';
@@ -1273,7 +1273,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			',
 			$label,
 			$pos[3],
-			str_replace(',', ' ', $vj->classes),
+			str_replace(',', ' ', $vj->classes ?? ''),
 			$rndm,
 			$rndm,
 			$rndm,
@@ -1430,7 +1430,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		$corner = isset($vj->corner) ? $vj->corner : 'rounded-3';
 		$disabled = (isset($vj->disabled) && $vj->disabled == 1) ? 'disabled' : '';
-		$required = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
+		$required = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
 		$buttonColor = isset($vj->button_color) ? $vj->button_color : '';
 		$elTextColor = isset($vj->el_text_color) ? $vj->el_text_color : '';
@@ -1622,7 +1622,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$pos[3],
 			$rndm,
 			$ttip,
-			$vj->required ? 'required' : '',
+			($vj->required ?? null) ? 'required' : '',
 			$col ? 'row col-md-12' : '',
 			$classes,
 			$optn,
@@ -1642,8 +1642,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	private function create_intlTelInput_efb($rndm,$vj, $previewSate, $corner,$form_id) {
 		$disabled = isset($vj->disabled) && $vj->disabled == 1 ? 'disabled' : '';
-		$required = $vj->required == 1 || $vj->required == true ? 'required' : '';
-		$ariaRequired = $vj->required == 1 ? 'true' : 'false';
+		$required = ($vj->required ?? null) == 1 || ($vj->required ?? null) == true ? 'required' : '';
+		$ariaRequired = ($vj->required ?? null) == 1 ? 'true' : 'false';
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
 		$value = !empty($vj->value) ? 'value="' . esc_attr($vj->value) . '"' : '';
 		$readonly = $previewSate != true ? 'readonly' : '';
@@ -1754,7 +1754,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$vj->id_,
 			$this->st_aria_efb($vj->name),
 			$vj->amount,
-			$vj->type,
+			($vj->type ?? null),
 			$texts['cpnnc'],
 			$texts['icc'],
 			$texts['cpnts'],
@@ -1767,7 +1767,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		$inputPhone = sprintf(
 			'<input type="tel" autocomplete="tel" class="efb input-efb intlPhone px-2 mb-0 emsFormBuilder_v form-control %1$s %2$s %3$s %4$s %5$s efbField efb1 %6$s" data-css="%7$s" data-id="%7$s-el" data-formid="%13$s" data-vid="%7$s" id="%7$s_" aria-required="%8$s" aria-label="%9$s" %10$s %11$s %12$s data-utilsjs="%14$s" %15$s>',
-			$vj->el_border_color,
+			($vj->el_border_color ?? null),
 			$vj->el_height,
 			$corner,
 			$vj->el_text_color,
@@ -1801,7 +1801,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$vj->id_,
 				$this->st_aria_efb($vj->name),
 				$vj->amount,
-				$vj->type,
+				($vj->type ?? null),
 				$value
 			);
 		}
@@ -1819,8 +1819,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	public function esign_el_pro_efb($previewSate,$pos, $rndm, $vj,$message, $formId,$updateUrbrowser, $texts = array()) {
 
 		$disabled = isset($vj->disabled) && $vj->disabled == 1 ? 'disabled' : '';
-		$required = $vj->required == 1 || $vj->required == true ? 'required' : '';
-		$ariaRequired = $vj->required == 1 ? 'true' : 'false';
+		$required = ($vj->required ?? null) == 1 || ($vj->required ?? null) == true ? 'required' : '';
+		$ariaRequired = ($vj->required ?? null) == 1 ? 'true' : 'false';
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
 		$readonly = $previewSate != true ? 'readonly' : '';
 		$classes =  str_replace(',', ' ', $vj->classes) ?? '';
@@ -1850,7 +1850,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$pos[3],
 				$randomId, $formId,
 				$sig_tabs,
-				$el_height, $corner, $el_text_color, $vj->el_border_color,
+				$el_height, $corner, $el_text_color, ($vj->el_border_color ?? null),
 				str_replace(',', ' ', $classes),
 				$randomId, $randomId, $randomId, $randomId,
 				$ariaDescribedBy, $sig_attrs,
@@ -1908,7 +1908,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		];
 
 		$fileTypeAttr = isset($filetype_efb[$vj->value]) ? $filetype_efb[$vj->value] : '';
-		$requiredClass = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
+		$requiredClass = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 		$readonlyAttr = $previewSate != true ? 'disabled' : '';
 		/* F07: one accept list shared with the file field and the server (Uploads::accept_attribute()),
 		 * multiple / capture / data-* limits, and the drop zone's text for several files. */
@@ -1950,7 +1950,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	public function ui_recorder_efb($vj, $form_id, $texts, $disabled) {
-		$kind = $vj->type;
+		$kind = ($vj->type ?? null);
 		$kindMeta = [
 			'audio_recorder' => ['icon' => 'bi-mic', 'accept' => 'audio/*', 'class' => 'efb-recorder-audio'],
 			'video_recorder' => ['icon' => 'bi-camera-video', 'accept' => 'video/*', 'class' => 'efb-recorder-video-kind'],
@@ -1960,8 +1960,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$quality = property_exists($vj, 'record_quality') && $vj->record_quality ? $vj->record_quality : ($kind == 'audio_recorder' ? 'standard' : '720p');
 		$maxDuration = property_exists($vj, 'max_duration') && $vj->max_duration ? intval($vj->max_duration) : 90;
 		$maxFileSize = property_exists($vj, 'max_fsize') && is_numeric($vj->max_fsize) && floatval($vj->max_fsize) > 0 ? floatval($vj->max_fsize) : 20;
-		$requiredClass = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
-		$requiredAttr = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
+		$requiredClass = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
+		$requiredAttr = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 		$readonlyAttr = $disabled == 'disabled' ? 'disabled' : '';
 		$domain = wp_parse_url(home_url(), PHP_URL_HOST);
 		// UX extras - MUST stay in sync with efbRecorderWidgetHtml() in
@@ -2070,7 +2070,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$disabled,
 			$vj->el_height,
 			$corner,
-			$vj->el_border_color,
+			($vj->el_border_color ?? null),
 			str_replace(',', ' ', $vj->classes),
 			$rndm,
 			!empty($vj->message) ? $vj->id_ . '-des' : '',
@@ -2445,11 +2445,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	public function rating_el_pro_efb($previewSate, $pos, $rndm, $vj, $desc, $formId, $label, $ttip, $aire_describedby, $texts) {
 
 		$disabled = isset($vj->disabled) && $vj->disabled == 1 ? 'disabled' : '';
-		$requiredClass = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
+		$requiredClass = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 		$el_height = isset($vj->el_height) ? $vj->el_height : '';
 		$classes = str_replace(',', ' ', $vj->classes);
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
-		$required = $vj->required == 1 ? 'required' : '';
+		$required = ($vj->required ?? null) == 1 ? 'required' : '';
 
 		$ui = sprintf(
 			'%s
@@ -2520,7 +2520,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 if ($g_efb !== '') $options .= '<optgroup label="' . esc_attr($g_efb) . '">';
                 $grp_efb = $g_efb;
             }
-            $selected = ($vj->value == $i->id_ || (property_exists($i, 'id_old') && $vj->value == $i->id_old)) ? 'selected' : '';
+            $selected = (($vj->value ?? null) == $i->id_ || (property_exists($i, 'id_old') && ($vj->value ?? null) == $i->id_old)) ? 'selected' : '';
             $ch_opt_efb = isset($ch_parts_efb['opt'][(string) $i->id_]) ? $ch_parts_efb['opt'][(string) $i->id_] : array('attr' => '', 'disabled' => false, 'hidden' => false, 'suffix' => '');
 			if ($selected == 'selected') {
 				$is_selected = true;
@@ -2550,11 +2550,11 @@ if ( ! defined( 'ABSPATH' ) ) {
         }
         if ($grp_efb !== '') $options .= '</optgroup>';
 
-        $required = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
+        $required = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
         $readonly = $previewSate != true ? 'readonly' : '';
         // F17: the title of a name (honorific-prefix) says its group and part.
         if (!empty($vj->cmp_grp) && class_exists('\\Emsfb\\Address_Schemes')) $readonly = trim($readonly . \Emsfb\Address_Schemes::list_attrs($vj));
-        $ariaRequired = $vj->required == 1 ? 'true' : 'false';
+        $ariaRequired = ($vj->required ?? null) == 1 ? 'true' : 'false';
         $ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
         $disabled = property_exists($vj, 'disabled') && $vj->disabled == true ? 'disabled' : '';
         $corner = isset($vj->corner) ? $vj->corner : 'rounded-3';
@@ -2573,7 +2573,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             ',
             $label,
             $pos[3],
-            str_replace(',', ' ', $vj->classes),
+            str_replace(',', ' ', $vj->classes ?? ''),
             $rndm,
             $rndm, $rndm, $formId,
             $ttip,
@@ -3126,7 +3126,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		$nfield = ['html','stripe','paypal','persiapay','persiaPay','zarinPal','heading','link','section','pdfview'];
 		$element_Id = $this->valj_efb[$i]->id_;
-		$elementId = $this->valj_efb[$i]->type;
+		$elementId = ($this->valj_efb[$i]->type ?? null);
 		$currency = isset($this->valj_efb[0]->currency) ? $this->valj_efb[0]->currency : 'USD';
 		$pos = array("", "", "", "");
 		$indexVJ = $i;
@@ -3170,7 +3170,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$efbFunction = null;
 		$classes = isset($vj->el_border_color) ?  sprintf('form-control %s', $vj->el_border_color) : 'form-control' ;
 		$vtype = in_array($elementId ,['imgRadio','chlCheckBox','chlRadio','payMultiselect','paySelect','payRadio','payCheckbox','trmCheckbox']) ? strtolower(substr($elementId,3)) : $elementId;
-		$elementSpecificFields = $this->generateElementSpecificFields_efb($vj->type, $element_Id, $vj, $pos, $desc, $label, $ttip, $div_f_id, $aire_describedby, $disabled,$form_id,$texts);
+		$elementSpecificFields = $this->generateElementSpecificFields_efb(($vj->type ?? null), $element_Id, $vj, $pos, $desc, $label, $ttip, $div_f_id, $aire_describedby, $disabled,$form_id,$texts);
 		$js_s='';
 		if(isset($vj->classes)) $classes .=' '. str_replace(',', ' ', $vj->classes) ?? '';
 		}
@@ -3180,7 +3180,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$dataTag = $elementSpecificFields['dataTag'];
 		} else {
 			$corner= isset($vj->corner) ? $vj->corner : 'rounded-3';
-			switch ($vj->type) {
+			switch (($vj->type ?? null)) {
 
 				case 'repeater':
 					// F09: a repeater group (Free Plus; repeating rows Pro): its rows rendered from its fields' own markup.
@@ -3240,7 +3240,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$ui = $label
 						. '<div class="efb ' . $pos[3] . ' ' . $this->mobile_pos[3] . ' px-0 mx-0 ttEfb show" data-id="' . $rk_id_efb . '-el" id="' . $rk_id_efb . '-f">'
 						. $ttip
-						. '<div class="efb efb-rank ' . (($vj->required == 1 || $vj->required == true) ? 'required' : '') . '" id="' . $rk_id_efb . '_options" data-efb-rank="1" data-formid="' . esc_attr($form_id) . '" data-vid="' . $rk_id_efb . '"'
+						. '<div class="efb efb-rank ' . ((($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '') . '" id="' . $rk_id_efb . '_options" data-efb-rank="1" data-formid="' . esc_attr($form_id) . '" data-vid="' . $rk_id_efb . '"'
 						. ' data-top="' . (int) \Emsfb\Choices::int($rk_f_efb, 'rank_top') . '" data-touch="' . ($rk_touch_efb ? '1' : '0') . '" data-random="' . (\Emsfb\Choices::on($rk_f_efb, 'op_random') ? '1' : '0') . '"'
 						. ($disabled ? ' data-disabled="1"' : '') . ' role="group" aria-labelledby="' . $rk_id_efb . '_labG" aria-describedby="' . $rk_id_efb . '_rnkhelp">'
 						. '<p class="efb efb-rank-help fs-7 text-muted" id="' . $rk_id_efb . '_rnkhelp" dir="auto">' . esc_html(\Emsfb\Choices::t('rnkHelp', $texts)) . '</p>'
@@ -3291,8 +3291,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 					// opened on it and the server then refused the whole form.
 					$readonlyAttr = $disabled === "disabled" ? ($elementId === 'ardate' ? 'readonly disabled' : 'disabled') : '';
 					$valueAttr = !empty($vj->value) ? sprintf('value="%s"', esc_attr($vj->value)) : '';
-					$requiredAttr = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
-					$ariaRequiredAttr = ($vj->required == 1) ? 'true' : 'false';
+					$requiredAttr = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
+					$ariaRequiredAttr = (($vj->required ?? null) == 1) ? 'true' : 'false';
 
 					$ui = sprintf(
 						'%1$s %2$s %3$s <input type="text" class="%4$s input-efb px-2 mb-0 emsFormBuilder_v w-100 %5$s %6$s %7$s %8$s %9$s efbField efb1 %10$s" data-css="%11$s" data-id="%11$s-el" data-vid="%11$s" data-formid="%12$s" id="%11$s_" autocomplete="off" %13$s aria-required="%14$s" aria-label="%15$s" %16$s %17$s> %18$s',
@@ -3367,8 +3367,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$minlen = isset($vj->milen) ? $vj->milen : 0;
 					$temp = $vj->value > 0 ? $vj->value : round(($maxlen + $minlen) / 2);
 					$readonlyAttr = $disabled === "disabled" ? 'readonly' : '';
-					$requiredAttr = ($vj->required == 1 || $vj->required == true) ? 'required' : '';
-					$ariaRequiredAttr = ($vj->required == 1) ? 'true' : 'false';
+					$requiredAttr = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
+					$ariaRequiredAttr = (($vj->required ?? null) == 1) ? 'true' : 'false';
 					$valueAttr = $temp ? sprintf('value="%s"', $temp) : '';
 					// F04: a one-handle slider with a step or a number format: step="…", and its value shown formatted
 					// by calc-efb.js (data-numcfg); a slider without the keys renders as before.
@@ -3417,12 +3417,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 						$div_f_id,
 						$ttip,
 						$elementId,
-						($vj->required == 1 ? 'required' : ''),
+						(($vj->required ?? null) == 1 ? 'required' : ''),
 						$vj->el_height,
 						$classes,
 						str_replace(',', ' ', $vj->classes),
 						$element_Id,
-						($vj->required == 1 ? 'true' : 'false'),
+						(($vj->required ?? null) == 1 ? 'true' : 'false'),
 						$this->st_aria_efb($vj->name),
 						$aire_describedby,
 						($disabled == "disabled" ? 'readonly' : ''),
@@ -3477,14 +3477,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 							$element_Id,
 							$ta_ttip_efb,
 							$ta_ph_efb, // F03 §18.4: was printed raw into the attribute; F08: tags in the browser (data-st-ph)
-							($vj->required == 1 ? 'required' : ''),
+							(($vj->required ?? null) == 1 ? 'required' : ''),
 							$vj->el_height,
 							$corner,
 							$vj->el_text_color,
 							$classes,
 							'',
 							$ta_val_efb,
-							($vj->required == 1 ? 'true' : 'false'),
+							(($vj->required ?? null) == 1 ? 'true' : 'false'),
 							$this->st_aria_efb($vj->name),
 							$ta_described_efb,
 							$disabled,
@@ -3610,9 +3610,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 							}
 							$checked = "";
 							$ch_opt_efb = isset($ch_parts_efb['opt'][(string) $i->id_]) ? $ch_parts_efb['opt'][(string) $i->id_] : array('attr' => '', 'class' => '', 'disabled' => false, 'hidden' => false, 'suffix' => '');
-							if ((strpos($tp, "radio") !== false || (strpos($tp, "select") !== false && strpos($tp, "multi") === false)) && ($parent->value == $i->id_ || (isset($i->id_old) && $parent->value == $i->id_old))) {
+							if ((strpos($tp, "radio") !== false || (strpos($tp, "select") !== false && strpos($tp, "multi") === false)) && (($parent->value ?? null) == $i->id_ || (isset($i->id_old) && ($parent->value ?? null) == $i->id_old))) {
 								$checked = "checked";
-							} elseif ((strpos($tp, "multi") !== false || strpos($tp, "checkbox") !== false) && is_array($parent->value) && array_search($i->id_, $parent->value) !== false) {
+							} elseif ((strpos($tp, "multi") !== false || strpos($tp, "checkbox") !== false) && is_array($parent->value ?? null) && array_search($i->id_, $parent->value) !== false) {
 								$checked = "checked";
 							}
 
@@ -3629,7 +3629,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 								$col,
 								$elementId,
 								$temp,
-								str_replace(',', ' ', $vj->classes),
+								str_replace(',', ' ', $vj->classes ?? ''),
 								$ch_opt_efb['class'] . ($ch_opt_efb['hidden'] ? ' d-none' : ''),
 								$element_Id,
 								esc_attr($i->parent),
@@ -3663,7 +3663,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						// F16-E (row 14): the group's label names it through aria-labelledby (its for="" pointed at nothing);
 						// a required single choice says so on the radiogroup.
 						if (strpos($ch_parts_efb['wrap'], 'aria-labelledby') !== false) $label = str_replace('<label for="' . $element_Id . '_" ', '<label ', $label);
-						if (strpos($ch_parts_efb['wrap'], 'radiogroup') !== false && ($vj->required == 1 || $vj->required == true)) $ch_parts_efb['wrap'] .= ' aria-required="true"';
+						if (strpos($ch_parts_efb['wrap'], 'radiogroup') !== false && (($vj->required ?? null) == 1 || ($vj->required ?? null) == true)) $ch_parts_efb['wrap'] .= ' aria-required="true"';
 						$ui = sprintf(
 							'<!-- checkbox -->
 							%s
@@ -3679,10 +3679,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 							$element_Id,
 							$element_Id,
 							$ttip,
-							($vj->required == 1 || $vj->required == true) ? 'required' : '',
+							(($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '',
 							$col != '' ? 'row col-md-12' : '',
 							$temp,
-							str_replace(',', ' ', $vj->classes),
+							str_replace(',', ' ', $vj->classes ?? ''),
 							$element_Id,
 							$aire_describedby,
 							$element_Id,
@@ -3870,7 +3870,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 					$dataTagHtml = '<span class="efb input-group-text crrncy-clss">' . $classes['s'] . '</span>';
 
-					$classes = 'form-control ' . $vj->el_border_color;
+					$classes = 'form-control ' . ($vj->el_border_color ?? null);
 
 					$ui = sprintf(
 						'%s
@@ -3892,7 +3892,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						$vj->el_height,
 						$corner,
 						$vj->el_text_color,
-						($vj->required == 1 || $vj->required == true) ? 'required' : '',
+						(($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '',
 						str_replace(',', ' ', $vj->classes),
 						$rndm,
 						$rndm,
@@ -3982,7 +3982,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			}
 		}
 
-		if ($vj->type != "form" && $dataTag != "step" && $vj->type != 'option') {
+		if (($vj->type ?? null) != "form" && $dataTag != "step" && ($vj->type ?? null) != 'option') {
 			// F04: a calc field set to "do not show the result" is computed, sent and stored, but not shown.
 			$hidden = (isset($vj->hidden) && $vj->hidden == 1) || $this->plan_note_skip_efb || ($elementId === 'hiddenField' && empty($this->hidden_note_ids_efb[(string) $vj->id_])) || ($elementId === 'calc' && isset($vj->calc_show) && $vj->calc_show === 'hidden') ? 'd-none' : '';
 			$tagId = in_array($elementId, ["firstName", "lastName", "address", "address_line", "postalcode"]) ? 'text' : $elementId;
@@ -4065,7 +4065,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	public function addStyleColorBodyEfb($t, $c, $type, $id, $vj) {
 
-		$ttype = ($id == -1) ? $type : $vj->type;
+		$ttype = ($id == -1) ? $type : ($vj->type ?? null);
 
 		$v = ".$t { color: $c !important; }";
 		$tag = "";

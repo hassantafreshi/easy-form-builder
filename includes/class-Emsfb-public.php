@@ -1903,7 +1903,7 @@ public function check_nonce_permission_efb($request) {
 
 				}
 
-				if($valj_efb[$i]->type=="step" ){
+				if(($valj_efb[$i]->type ?? null)=="step" ){
 					$valj_efb_first = $valj_efb[0];
 					$value = $valj_efb[$i];
 					$step_no = intval($valj_efb[$i]->step);
@@ -1964,19 +1964,19 @@ public function check_nonce_permission_efb($request) {
 					}
 					// Their scripts live in pro_els-efb.js; the fields that became
 					// free in 4.3.1 need it on every plan.
-					if(in_array($valj_efb[$i]->type, $list_pro_elements) && $pro_element_exists == false && ($pro == true || in_array($valj_efb[$i]->type, emsfb_free_element_types_efb(), true))){
+					if(in_array(($valj_efb[$i]->type ?? null), $list_pro_elements) && $pro_element_exists == false && ($pro == true || in_array(($valj_efb[$i]->type ?? null), emsfb_free_element_types_efb(), true))){
 						wp_enqueue_script('efb-pro-els', self::asset_efb('includes/admin/assets/js/pro_els-efb.js')[0], array('jquery'), self::asset_efb('includes/admin/assets/js/pro_els-efb.js')[1]);
 						$pro_element_exists = true;
 					}
-					if(in_array($valj_efb[$i]->type, ["option","r_matrix"])) {continue;
-					}else if($valj_efb[$i]->type =='mobile'){
+					if(in_array(($valj_efb[$i]->type ?? null), ["option","r_matrix"])) {continue;
+					}else if(($valj_efb[$i]->type ?? null) =='mobile'){
 						$img ['utilsJs']= EMSFB_PLUGIN_URL . 'includes/admin/assets/js/utils-efb.js';
 
 					}
 					$img['logo']= EMSFB_PLUGIN_URL . 'includes/admin/assets/image/logo-easy-form-builder.svg';
 					$img['head']= EMSFB_PLUGIN_URL . 'includes/admin/assets/image/header.png';
 
-					if(in_array($valj_efb[$i]->type, ["file","dadfile","audio_recorder","video_recorder","screen_recorder"],true)){
+					if(in_array(($valj_efb[$i]->type ?? null), ["file","dadfile","audio_recorder","video_recorder","screen_recorder"],true)){
 						$is_file_element_exist = true;
 					}
 
