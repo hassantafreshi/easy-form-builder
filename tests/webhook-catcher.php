@@ -25,7 +25,10 @@ if (!in_array($remote, ['127.0.0.1', '::1'], true)) {
     exit;
 }
 
-$log_file = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'efb-webhook-catcher.log';
+// QA r8 D1: ?log=<name> (letters, digits, - and _) keeps a test run's deliveries in its own efb-webhook-catcher-<name>.log,
+// so runs from other checkouts or sites that share this folder cannot read or wipe each other's deliveries.
+$log_name = isset($_GET['log']) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', (string) $_GET['log']) ? (string) $_GET['log'] : '';
+$log_file = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'efb-webhook-catcher' . ($log_name !== '' ? '-' . $log_name : '') . '.log';
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 $is_get_webhook = $method === 'GET' && (isset($_GET['track_code']) || isset($_GET['event_type']));
 
@@ -117,9 +120,9 @@ header('Content-Type: text/html; charset=utf-8');
 <body>
   <div class="head">
     <h1>EFB Webhook Catcher</h1>
-    <span class="meta"><?php echo count($entries); ?> deliveries — log: wp-content/efb-webhook-catcher.log</span>
+    <span class="meta"><?php echo count($entries); ?> deliveries — log: wp-content/<?php echo htmlspecialchars(basename($log_file)); ?></span>
     <a class="btn gray" href="">Refresh</a>
-    <a class="btn" href="?clear=1" onclick="return confirm('Clear the webhook log?')">Clear log</a>
+    <a class="btn" href="?<?php echo $log_name !== '' ? 'log=' . $log_name . '&amp;' : ''; ?>clear=1" onclick="return confirm('Clear the webhook log?')">Clear log</a>
   </div>
 <?php if (!$entries): ?>
   <div class="empty">No webhook received yet. Submit the test form, then refresh this page.</div>

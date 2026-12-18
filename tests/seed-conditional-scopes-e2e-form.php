@@ -10,7 +10,8 @@
  * default one, and the webhook catcher must record a delivery.
  *
  * Run from the plugin root:
- *   C:\xampp\php\php.exe tests/seed-conditional-scopes-e2e-form.php
+ *   C:\xampp\php\php.exe tests/seed-conditional-scopes-e2e-form.php [log-name]
+ * With a log name the webhook goes to the catcher's own log for it (efb-webhook-catcher-<log-name>.log).
  */
 
 if (PHP_SAPI !== 'cli') { fwrite(STDERR, "CLI only.\n"); exit(1); }
@@ -25,6 +26,7 @@ $page_slug = 'efb-scopes-e2e';
 $table = $wpdb->prefix . 'emsfb_form';
 $admin_email = get_option('admin_email');
 $catcher = home_url('/wp-content/plugins/easy-form-builder/tests/webhook-catcher.php');
+if (isset($argv[1]) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $argv[1])) $catcher = add_query_arg('log', $argv[1], $catcher);
 
 function e2e_field($id, $type, $name, $amount, $extra = array()) {
     return array_merge(array(

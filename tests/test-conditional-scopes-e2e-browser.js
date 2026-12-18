@@ -22,7 +22,10 @@ const wpEnv = require('./wp-env');
 
 const URL = process.env.EFB_SCOPES_E2E_URL || wpEnv.url() + '/efb-scopes-e2e/';
 const MAIL_DIR = path.join(__dirname, '../../../efb-mail-capture');
-const HOOK_LOG = path.join(__dirname, '../../../efb-webhook-catcher.log');
+// QA r8 D1: a run seeds the form with its own catcher log (webhook-catcher.php ?log=<name>), so other checkouts or sites
+// sharing the folder cannot wipe or add deliveries; a page prepared by hand keeps the shared log.
+const HOOK_NAME = process.env.EFB_SCOPES_E2E_URL ? '' : 'scopes-' + process.pid + '-' + Date.now().toString(36);
+const HOOK_LOG = path.join(__dirname, '../../../efb-webhook-catcher' + (HOOK_NAME ? '-' + HOOK_NAME : '') + '.log');
 
 let pass = 0, fail = 0;
 function test(label, actual, expected) {
@@ -50,6 +53,13 @@ function clearHooks() { try { fs.writeFileSync(HOOK_LOG, ''); } catch (e) {} }
 function hookLog() { try { return fs.readFileSync(HOOK_LOG, 'utf8'); } catch (e) { return ''; } }
 /** QA r7 D3: the notification can leave a moment after the answer (a background send): wait for it, up to 20 s. */
 async function mailFor(page, who) { for (let i = 0; i < 100 && readAll(MAIL_DIR).indexOf(who) === -1; i++) await page.waitForTimeout(200); return readAll(MAIL_DIR); }
+/** QA r8 D1: the webhook reaches the catcher in its own request, which can land after the answer and the e-mail (a busy
+ * or single PHP worker): wait for the delivery that carries `who`, up to 20 s. Returns the log's lines about `who`. */
+async function hooksFor(page, who, ms = 20000) {
+  const about = () => hookLog().split('\n').filter((l) => l.indexOf(who) !== -1).join('\n');
+  for (let t = 0; t < ms && !about(); t += 200) await page.waitForTimeout(200);
+  return about();
+}
 
 async function submit(page, planLabel, email, po) {
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
@@ -102,11 +112,12 @@ async function submit(page, planLabel, email, po) {
   // Everything is put back at the end.
   if (!process.env.EFB_SCOPES_E2E_URL) {
     wpEnv.skipWithoutWp('the conditional-logic scopes browser test');
-    wpEnv.phpScript('seed-conditional-scopes-e2e-form.php');
+    wpEnv.phpScript('seed-conditional-scopes-e2e-form.php', [HOOK_NAME]);
     const restore = wpEnv.siteState({ addons: { AdnSMF: 1 } });
     const uncapture = wpEnv.captureMail(MAIL_DIR);
     process.on('exit', () => {
       uncapture();
+      try { fs.unlinkSync(HOOK_LOG); } catch (e) { /* none */ }
       try { wpEnv.siteState({ addons: restore.addons }); } catch (e) { console.log('[FAIL] the Conditional Logic add-on switch could not be put back'); }
     });
   }
@@ -135,7 +146,7 @@ async function submit(page, planLabel, email, po) {
   test('the personalised subject token was replaced',
     mail.indexOf('Enterprise enquiry from enterprise-buyer@example.com') !== -1, true);
 
-  const hooks = hookLog();
+  const hooks = await hooksFor(page, 'enterprise-buyer@example.com');
   test('webhook rule called the catcher', hooks.length > 0, true);
   test('the webhook payload carries the chosen plan',
     hooks.indexOf('Enterprise') !== -1 || hooks.indexOf('plan_choice') !== -1, true);
@@ -155,7 +166,9 @@ async function submit(page, planLabel, email, po) {
   const mail2 = await mailFor(page, 'starter-desk@example.com');
   test('the starter desk was emailed', mail2.indexOf('starter-desk@example.com') !== -1, true);
   test('the enterprise desk was not', mail2.indexOf('enterprise-desk@example.com') === -1, true);
-  test('no webhook fired for Starter', hookLog().trim(), '');
+  // A negative needs time: a Starter webhook would come as late as Enterprise's could (8 s at most, the send's time-out).
+  // The delivery is matched by the Starter buyer, so a late Enterprise one cannot fail this check.
+  test('no webhook fired for Starter', await hooksFor(page, 'starter-buyer@example.com', 8000), '');
 
   await browser.close();
   console.log('\n========================================');
