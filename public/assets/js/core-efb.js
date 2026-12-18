@@ -1093,13 +1093,8 @@ function efb_get_final_step_efb(form_id, scope) {
   return efb_find_in_form_efb(form_id, selector, scope) || document.getElementById('efb-final-step');
 }
 
-/* #efb-final-step is rendered by the server already holding the form's own
- * loading message (class-Emsfb-public.php -> loading_message_efb()), but every
- * outcome — thank-you, validation error, submit error — overwrites it in place.
- * Nothing ever put it back, so a visitor who hit an error, pressed Previous,
- * fixed the field and submitted again saw the OLD error re-appear for as long
- * as the new request was in flight. Keep the server's markup so it can be
- * restored verbatim whenever the step is left or re-entered. */
+/* The server's loading markup of #efb-final-step, kept so it is restored whenever the step is left or re-entered
+ * (else an old error shows again while a new request is in flight). */
 const efb_final_step_pristine_efb = {};
 
 function efb_capture_final_step_efb(form_id, scope) {
@@ -4130,13 +4125,8 @@ async function btn_navigate_handle_efb(form_id , form_type , btn_state,el){
   }
   let payment_done_efb = true; // false only for a payment form that has not been paid yet
   if(form_type == 'payment'){
-    /* The pay-first guard. It used to test findIndex() as a boolean: -1 (not
-       paid) is truthy, so it never stopped an unpaid visitor, and it blocked a
-       paid one with alert("undefined") when the payment row happened to be
-       first. The gateway element of ZarinPal is "persiaPay", so the list is
-       compared in lower case. A payment row without a form id still counts as
-       paid: some gateways do not record it, and the server checks the payment
-       in any case - this guard is only there to say "pay first" sooner. */
+    /* Pay first: findIndex() is compared with -1 (it once treated -1 as paid); "persiaPay" is ZarinPal, so lower case.
+       A payment row without a form id counts as paid (the server checks the payment anyway). */
     const payment_method = ['paypal','stripe','persiapay','zarinpal'];
     const payment_rows = (valj_efb ?? []).filter(x => x && payment_method.includes(String(x.type).toLowerCase()) && x.hasOwnProperty('step'));
     if (payment_rows.length > 0 && !efb_pay_fields_skipped_efb(form_id, payment_rows)) {
@@ -4231,13 +4221,7 @@ async function btn_navigate_handle_efb(form_id , form_type , btn_state,el){
           else if (window.EFBLayout.reviewReturn(form_id, no_step)) return false;
         }
         if (_jumpedDuringValidation) {
-          /* A conditional-logic jump_to_step action ran as a side effect of
-           * the validation/evaluate() call above (e.g. a rule on the field
-           * the user is leaving) and already moved the visible step —
-           * fieldset visibility, progress bar, and title/description are
-           * already correct. Adopt that destination instead of ALSO
-           * advancing by one more step below, which would double-count the
-           * jump and could overshoot past the real (or even the last) step. */
+          /* A jump_to_step from the check above already moved the step: adopt it instead of advancing one more. */
           no_step = _liveStepAfterValidation;
           if (prev_btn) prev_btn.classList.toggle('d-none', no_step <= 1);
           efb_steps_debug_efb('next:adopted-logic-jump', {
@@ -4776,16 +4760,8 @@ fun_prev_send =(form_id =0) =>{
 }
 
 /**
- * Show a specific step directly, regardless of whatever value
- * dataset.currentstep currently holds. fun_prev_send() always assumes
- * dataset.currentstep points at a real, currently-visible fieldset and just
- * decrements it — which throws (querySelector(...).classList on null) right
- * after a final-submit attempt, because the step-advance code in
- * btn_navigate_handle_efb already sets dataset.currentstep to max_step + 1
- * before the AJAX call even runs, and no fieldset exists for that step.
- * Used for the "Previous" button rendered on synthetic error screens
- * (#efb-final-step) after a failed submit/validation, where we cannot rely
- * on dataset.currentstep being a real, displayed step.
+ * Show one step directly, whatever dataset.currentstep holds (it is max_step + 1 after a final submit). Used by the
+ * "Previous" button of the error screens (#efb-final-step).
  */
 function efb_go_to_step_direct(form_id, targetStep) {
   const body_efb = document.getElementById('body_efb_' + form_id);
@@ -4853,13 +4829,7 @@ function efb_go_to_step_direct(form_id, targetStep) {
     });
   }
 
-  /* #next_efb is the SAME element whether it currently reads "Next" or
-   * "Submit" — only its inner text is swapped by updateStepButtonState_efb()
-   * (also used by jumpToStep() for the same reason). But the overshoot path
-   * in btn_navigate_handle_efb hides the clicked button itself
-   * (`el.classList.add('d-none')`) when treating the form as finished, and
-   * that `el` is #next_efb — so it must be explicitly shown again here,
-   * since we are by definition NOT finished if we're displaying a real step. */
+  /* #next_efb reads Next or Submit; the overshoot path hid it, and a real step is shown, so show it again. */
   const nextBtn = efb_find_in_form_efb(form_id, '#next_efb', body_efb);
   if (nextBtn) nextBtn.classList.remove('d-none');
   /* #btn_send_efb is the equivalent single-step-form submit button (mutually
@@ -5498,6 +5468,7 @@ async function fun_validation_efb_v4(form_id) {
   efb_bulk_efb++; // F16: the summary speaks for the step, not each field
   try {
   for (let row in valj_efb) {
+    if (valj_efb[row] && valj_efb[row].type === 'pdfview') continue; // R7 C5: nothing to fill (a stored "required" from JSON)
     let s =  get_row_sendback_by_id_efb_v4(valj_efb[row].id_,form_id);
     /* Skip validation for fields hidden by conditional logic (wrapper has d-none class,
      * or efb-anim-hide while the hide animation is still playing) */

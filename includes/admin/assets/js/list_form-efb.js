@@ -878,19 +878,8 @@ function fun_get_form_by_id(id) {
       id: id
     };
     $.post(ajax_object_efm.ajax_url, data, function (res) {
-      /*
-       * NOTE: res.success is the wp_send_json_success() envelope and is
-       * ALWAYS true — the actual app-level result is res.data.success.
-       * That field used to be ignored entirely here, and the PHP side used
-       * to always answer data.success=true even when the form no longer
-       * existed (deleted, stale link, wrong id) — ajax_value came back
-       * null/empty. That null then threw inside the try block below
-       * (reading .length off it), and the catch was empty, so nothing ever
-       * replaced the loading card shown by emsFormBuilder_waiting_response()
-       * — the edit screen stayed stuck loading forever with no error and
-       * no console trace. Every failure path below now explicitly reports
-       * the error and returns the user to the forms list instead of hanging.
-       */
+      /* res.success is the envelope (always true); the result is res.data.success. A missing form (deleted, stale link,
+       * wrong id) reports the error and goes back to the forms list instead of a loading card that never ends. */
       const value = (res.data && res.data.success == true) ? efb_safe_json_parse(res.data.ajax_value) : null;
       window.efb_base_hash_efb = (res.data && res.data.base_hash) || ''; // QA5-002: sent back with Save
       if (!res.data || res.data.success !== true || !Array.isArray(value) || value.length === 0) {
@@ -1229,12 +1218,22 @@ function fun_show_content_page_emsFormBuilder(state) {
   }else if(state=="edit-form"){
    const v =sanitize_text_efb(getUrlparams_efb.get('id'));
       fun_get_form_by_id(Number(v));
+      efb_open_field_when_ready_efb(getUrlparams_efb.get('field')); // R7 C5: a link to one field (the live form's PDF line)
       fun_backButton_efb();
       fun_hande_active_page_emsFormBuilder(1);
   }
 
   fun_hande_active_page_emsFormBuilder(state);
 
+}
+
+/* R7 C5: ?state=edit-form&id=N&field=<id_> scrolls to that field once the form is drawn and opens its settings. */
+function efb_open_field_when_ready_efb(f, n) {
+  if (!f || !/^[A-Za-z0-9_-]{1,40}$/.test(f)) return;
+  const el = document.querySelector(`[data-id="${f}-id"]`);
+  if (!el || typeof show_setting_window_efb !== 'function') { if ((n || 0) < 40) setTimeout(() => efb_open_field_when_ready_efb(f, (n || 0) + 1), 250); return; }
+  el.scrollIntoView({ block: 'center' });
+  show_setting_window_efb(f + '-id', { refresh: true });
 }
 
 /* Highlights the top bar entry (1 Forms, 2 Settings, 4 Help). Scoped to that
@@ -2573,26 +2572,10 @@ function efb_apply_setting_deeplink() {
 }
 
 /* ---------------------------------------------------------------------- *
- * Colors & Fonts - the palette editor for the public response box
- *
- * The dialog is a preview on the left and a rail of controls on the right.
- * Both halves read one state object; nothing is written to the settings page
- * until Save is pressed, so closing the dialog leaves the stored palette
- * exactly as it was found. That is the whole reason the pickers no longer
- * write straight into the hidden inputs the way the first version did: an
- * admin who opened the dialog, dragged a picker and closed it used to leave
- * a colour behind in the page's pending settings with nothing on screen
- * saying so.
- *
- * Parts ("zones") rather than one long list of pickers: a colour means
- * nothing without the thing it paints, so each part rings its own region of
- * the preview and shows only the two or three colours that region uses.
- * Clicking the region does the same thing from the other direction.
- *
- * Scope: these values only ever reach the *public* response box, through the
- * --efb-resp-* custom properties that class-Emsfb-public.php prints. The
- * admin panel keeps its own palette, which is why nothing here touches
- * :root - the preview's variables live on the preview element alone.
+ * Colors & Fonts: the palette editor for the public response box. A preview and a rail of controls read one state
+ * object; nothing is written until Save (closing leaves the stored palette as it was). Each part ("zone") rings its
+ * region of the preview. The values reach only the public box (--efb-resp-* printed by class-Emsfb-public.php), so
+ * nothing here touches :root.
  * ---------------------------------------------------------------------- */
 function efb_open_color_modal() {
 
@@ -3479,21 +3462,9 @@ function efb_open_color_modal() {
     footer.save.addEventListener('click', save);
 
     /*
-     * Ask before throwing the work away.
-     *
-     * The pickers used to write straight into the settings page's hidden
-     * inputs, so an admin could change colours, close this window and press
-     * the page's own Save - and the colours stuck. They no longer do: nothing
-     * leaves this dialog until its Save is pressed, which is right, but it
-     * means the shell's ✕ and a click on the backdrop silently discarded
-     * everything that had been chosen. Cancel is the button that means
-     * "discard"; closing has to say so first.
-     *
-     * Capture phase on the document: the ✕ carries an inline
-     * onclick="state_modal_show_efb(0)" and the backdrop an .onclick property,
-     * and both are target-phase handlers, so stopping the event here is what
-     * keeps the dialog open. The listener takes itself off as soon as the
-     * dialog is gone from the DOM, so it can never outlive it.
+     * Ask before throwing the work away: nothing leaves this dialog until its Save, so the ✕ and the backdrop ask
+     * first (Cancel means discard). Capture phase on the document stops the ✕'s inline onclick and the backdrop's
+     * .onclick; the listener removes itself once the dialog is gone.
      */
     const closeGuard = (e) => {
       if (!document.getElementById('efbClrRoot')) {
@@ -3574,17 +3545,9 @@ function fun_switch_saveSetting(i, id) {
 /**
  * Collect the whole settings page and send it.
  *
- * @param {number}   state_auto 0 = the page's own Save button (spinner, then
- *                              a reload); 1 = a silent save made on behalf of
- *                              a dialog that must stay open.
- * @param {Function} [done]     Called as done(ok, message) once the server has
- *                              answered. Only a silent save has anywhere to
- *                              report to, so only a silent save passes one.
- * @returns {boolean|undefined} false when a field on the page failed
- *                              validation and nothing was sent - a silent
- *                              caller has no other way to learn that, because
- *                              the complaint is printed on the page it cannot
- *                              see.
+ * @param {number}   state_auto 0 = the page's Save (spinner, reload); 1 = a silent save for a dialog that stays open.
+ * @param {Function} [done]     done(ok, message) once the server answered (silent saves only).
+ * @returns {boolean|undefined} false when a field failed validation and nothing was sent.
  */
 function fun_set_setting_emsFormBuilder(state_auto = 0, done) {
   /* QA1-010: a number out of its range is refused with its reason before anything is sent (stored values stay). */

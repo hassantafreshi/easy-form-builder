@@ -6552,6 +6552,10 @@ class efbFunction {
 			"pdfOpen" => $state && isset($ac->text->pdfOpen) ? $ac->text->pdfOpen : esc_html__('Open the PDF','easy-form-builder'),
 			"pdfDownload" => $state && isset($ac->text->pdfDownload) ? $ac->text->pdfDownload : esc_html__('Download the PDF','easy-form-builder'),
 			"pdfNone" => $state && isset($ac->text->pdfNone) ? $ac->text->pdfNone : esc_html__('No PDF chosen yet.','easy-form-builder'),
+			/* translators: R7 C5: shown only to the site owner on the live form, after "No PDF chosen yet." */
+			"pdfNoneVis" => $state && isset($ac->text->pdfNoneVis) ? $ac->text->pdfNoneVis : esc_html__('Visitors do not see this field until a PDF is chosen.','easy-form-builder'),
+			/* translators: R7 C5: link on the live form (owner only) that opens this PDF field in the form builder */
+			"pdfPick" => $state && isset($ac->text->pdfPick) ? $ac->text->pdfPick : esc_html__('Choose a PDF','easy-form-builder'),
 			"pdfSrc" => $state && isset($ac->text->pdfSrc) ? $ac->text->pdfSrc : esc_html__('PDF file','easy-form-builder'),
 			"pdfChoose" => $state && isset($ac->text->pdfChoose) ? $ac->text->pdfChoose : esc_html__('Choose from the media library','easy-form-builder'),
 			"pdfSrcHelp" => $state && isset($ac->text->pdfSrcHelp) ? $ac->text->pdfSrcHelp : esc_html__('A PDF from this site\'s media library. On phones the form shows a button that opens it.','easy-form-builder'),

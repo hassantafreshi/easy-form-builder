@@ -5,12 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
     class Formbuilder {
-       /**
-        * QA round 3: an add-on's note beside a hidden field (efb_hidden_field_note) goes through wp_kses_post(). Before
-        * WordPress 7.x, kses drops style="unicode-bidi:plaintext" (not in safe_style_css), so on 6.3-6.9 the Visitor
-        * Country notice lost its own direction and in RTL its full stop landed on the wrong side. That one property is
-        * allowed for this call only (kses still checks every other property and value).
-        */
+       /* QA r3: kses before WP 7 drops unicode-bidi:plaintext; allowed for the hidden-field note only. */
        public static function hidden_note_kses_efb($html) {
            $allow = function ($props) { $props = is_array($props) ? $props : array(); if (!in_array('unicode-bidi', $props, true)) $props[] = 'unicode-bidi'; return $props; };
            add_filter('safe_style_css', $allow);
@@ -81,13 +76,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		// F08: tags in a description become isolated pieces; the text itself stays as saved.
 		if (is_string($msg) && strpos($msg, '{') !== false) $msg = $this->st_markup_efb($msg, 'label', true);
 
-		/* The description sits in a block-level wrapper. wpautop breaks content
-		 * after every closing block tag and keeps a paragraph around any piece
-		 * that does not start with a block tag, so a description opening with
-		 * <small> - an inline tag - was one of the stray paragraphs reported
-		 * between the fields on themes that run the filter over form markup.
-		 * The <small> itself is left as it is: three stylesheet rules select it
-		 * by tag name, and the wrapper adds no box of its own. */
+		/* Block-level wrapper: wpautop leaves no stray paragraph around a description that opens with <small>. */
 		return '<div class="efb efb-field-description">'
 			. '<small id="' . $rndm . '-des" class="efb form-text d-flex fs-7 col-sm-12 efb ' . ($mobile_hide_description ? 'd-none d-md-flex' : '') . ' ' . $mx . ' ' . $msg_align . ' ' . $msg_txt_color . ' ' . (isset($vj->message_text_size) ? $vj->message_text_size : '') . ' ">' . $msg . '</small>'
 			. '</div>';
@@ -125,19 +114,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	/**
-	 * Deliberately left inline, and it has to stay that way.
-	 *
-	 * wpautop keeps a paragraph around a piece of content that does not open
-	 * with a block tag, and this tooltip opens one such piece - 24 of them
-	 * across the site's forms. Wrapping it in a block-level parent does fix
-	 * those, but the closing tag of that wrapper becomes a fresh cut, and the
-	 * element right behind the tooltip is the field's own <input> (see the
-	 * order in generateTextInput_efb: label, id div, tooltip, input, then the
-	 * description). Measured: 24 pieces fixed, 536 inputs newly exposed.
-	 *
-	 * A wrapper is only ever worth it when a block tag already follows the
-	 * element being wrapped, which is the case for the upload separator and
-	 * the payment buttons but not here.
+	 * Left inline on purpose: a block wrapper here exposes the field's <input> to wpautop (24 pieces fixed, 536
+	 * inputs newly cut). Wrap only where a block tag already follows (upload separator, payment buttons).
 	 */
 	private function generateTooltip_efb($rndm) {
 		return '<small id="' . $rndm . '_-message" class="efb py-1 fs-7 tx ttiptext px-2" style="display:none"></small>';
@@ -423,11 +401,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	/**
-	 * F03-G: prefix / suffix and where the description goes. Returns the pieces generateTextInput_efb()
-	 * and the textarea put around the input: ['before' => after the -f div opens, 'open' => before the
-	 * input (in place of the tooltip), 'close' => after the input, 'desc' => the description piece,
-	 * 'describedby' => ids]. Every piece starts with a block tag (wpautop); the tooltip <small> stays
-	 * the first child of the input group (generateTooltip_efb). Nothing changes for a field without keys.
+	 * F03-G: prefix / suffix and the description's place: ['before','open','close','desc','describedby'] around the
+	 * input. Every piece starts with a block tag (wpautop). Nothing changes for a field without keys.
 	 */
 	private function generateHelpAffix_efb($vj, $rndm, $desc, $ttip, $with_affix = true) {
 		$out = array('before' => '', 'open' => $ttip, 'close' => '', 'desc' => $desc, 'describedby' => array());
@@ -502,13 +477,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	/**
-	 * F02: the pieces of a field that asks for a one-time code or a second copy (spec §3.1):
-	 * 'open' / 'close' wrap the input with the "Send code" button in one row (below it under 480 px),
-	 * 'after' is the second e-mail box and the code block (status line aria-live, errors role=alert,
-	 * one code input with autocomplete=one-time-code). The code input is not an answer: no
-	 * emsFormBuilder_v, efbField or data-vid, so it never reaches the submitted rows. No token or nonce
-	 * is ever printed; verify-efb.js asks the server with the tab's own runtime token.
-	 * Empty pieces for a field without the keys (byte-for-byte the old markup).
+	 * F02 (spec §3.1): 'open' / 'close' wrap the input with "Send code"; 'after' is the second e-mail box and the code
+	 * block. The code input is not an answer (no emsFormBuilder_v / data-vid); no token or nonce is printed.
 	 */
 	private function generateVerify_efb($vj, $rndm, $form_id) {
 		$out = array('open' => '', 'close' => '', 'after' => '', 'describedby' => array());
@@ -561,10 +531,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	/**
-	 * QA g3 round 2 (owner decision): a mobile field with an SMS code on a plan that does not draw it. The owner's check
-	 * can never run, so the form is not sent (fail closed; Verification::validate_submission() refuses it too). In the
-	 * field's place every viewer reads one kind sentence (not the red "unavailable" notice); verify-efb.js keeps Next /
-	 * Send from going on past it. '' when the field asks for no code (the plan notice as before).
+	 * QA g3 r2: an SMS-code mobile field the plan does not draw: one kind sentence, the form is not sent (fail closed,
+	 * Verification::validate_submission() too). '' when the field asks for no code.
 	 */
 	private function blockedVerify_efb($vj, $rndm, $form_id) {
 		if (!class_exists('\\Emsfb\\Verification')) return '';
@@ -655,11 +623,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	const FLOAT_TYPES_EFB = array('text', 'email', 'url', 'password', 'number', 'tel', 'firstName', 'lastName', 'postalcode', 'address_line');
 
 	/**
-	 * True when this field's label floats inside the box (label_position "float", a type of FLOAT_TYPES_EFB, label shown).
-	 * P2 review B21 / B22 / B20: the label stays above the box when something else holds that place: a prefix or suffix
-	 * (a number's currency too), help text shown above the box, or a label hidden on phones (the box would show
-	 * neither a label nor a placeholder there). An error under or over the box is handled in the CSS (style-efb.css).
-	 * The JavaScript twin is efbFloatLabelEfb() (admin-efb.js).
+	 * The label floats in the box (label_position float, FLOAT_TYPES_EFB), unless a prefix / suffix, help above the box
+	 * or a label hidden on phones holds that place. Twin: efbFloatLabelEfb() (admin-efb.js).
 	 */
 	public static function float_label_efb($val, $row0 = null, $pro = false) {
 		if (!(is_object($val) && isset($val->label_position, $val->type) && $val->label_position === 'float'
@@ -894,13 +859,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	/**
-	 * Notice shown in place of a field that needs the Free Plus / Pro version.
-	 *
-	 * A privileged viewer (someone who can edit content — the form builder /
-	 * editor / admin) gets the actionable $admin_text ("activate Free Plus or
-	 * Pro"), because they can actually do something about it. A normal visitor
-	 * gets the neutral $text notice. When $admin_text is empty every viewer gets
-	 * $text (backward compatible with the existing callers).
+	 * The note in place of a Free Plus / Pro field: an editor gets $admin_text when given, a visitor the neutral $text.
 	 */
 	/**
 	 * SPLIT §4.1: a field whose add-on is not active on this site. The visitor reads the neutral "This field is
@@ -916,7 +875,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$x = $fn && is_callable(array($fn, 'text_efb')) ? $fn->text_efb(array('partNaVis')) : $texts;
 		$v = !empty($x['partNaVis']) ? (string) $x['partNaVis'] : 'This part of the form is not available right now.';
 		// Not yet translated on a site in another language: the older sentence in the visitor's language, still calm.
-		if ($v === 'This part of the form is not available right now.' && !empty($texts['tfnapca']) && strpos($texts['tfnapca'], 'This field is currently') !== 0 && function_exists('get_locale') && strpos((string) get_locale(), 'en') !== 0) $v = (string) $texts['tfnapca'];
+		if ($v === 'This part of the form is not available right now.' && !empty($texts['tfnapca']) && strpos($texts['tfnapca'], 'This field is currently') !== 0 && function_exists('get_locale') && strpos((string) get_locale(), 'en') !== 0) $v = $this->visitor_na_text_efb((string) $texts['tfnapca']);
 		$body = esc_html($v);
 		$own = function_exists('current_user_can') && current_user_can('manage_options');
 		if ($own) {
@@ -932,8 +891,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 		return $r;
 	}
 
+	/* R7 C5 (G3-3): the stock "…unavailable. Please contact the site administrator." asks the visitor to act. A visitor
+	   reads only its first sentence, in their language; a text the owner wrote in the settings stays whole. */
+	private function visitor_na_text_efb($s) {
+		$en = 'This field is currently unavailable. Please contact the site administrator.';
+		if (!is_string($s) || ($s !== $en && $s !== esc_html(function_exists('__') ? __($en, 'easy-form-builder') : $en))) return $s;
+		return preg_match('/^(.+?[.!?\x{061F}\x{06D4}\x{3002}])\s+\S/u', $s, $m) ? $m[1] : $s;
+	}
+
 	private function public_pro_message_efb($text, $admin_text = '', $texts = null){
 		$texts = is_array($texts) ? $texts : $this->pro_notice_texts_efb;
+		$text = $this->visitor_na_text_efb($text);
 		$type = preg_replace('/[^A-Za-z0-9_]/', '', (string) $this->pro_notice_type_efb);
 		/* F18 §7: whoever can change the plan is told what visitors see and gets a link that opens the
 		   upgrade dialog for this field in the form builder (never activates anything by itself). */
@@ -2203,16 +2171,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	 }
 
 	/**
-	 * Render an amount with its currency symbol, in the reader's direction.
-	 *
-	 * Static because it reads nothing from the instance: the notification-email
-	 * builder in _Public needs the same formatting and has no Formbuilder to
-	 * construct (it holds submitted values, not a form structure). Keeping one
-	 * implementation here is what stops a second, drifting copy from appearing.
-	 *
-	 * $amount must be a raw number. Passing an already grouped string such as
-	 * "1,234" makes number_format_i18n() cast it to 1 and silently print the
-	 * wrong price.
+	 * An amount with its currency symbol, in the reader's direction. Static: the notification e-mail uses it too.
+	 * $amount must be a raw number (a grouped "1,234" would print 1).
 	 *
 	 * @param int|float|string $amount   Raw, ungrouped amount.
 	 * @param string           $currency ISO currency code.
@@ -2742,17 +2702,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	/**
-	 * PUB-01: the class of the buttons' label (Send, Next, Previous, the copy button of the confirmation code). Row 0's
-	 * `el_text_color` is that label's colour, chosen apart from `button_color`: a form could end up with
-	 * text-labelEfb on btn-darkb (#657096 on #202a8d, 1.4:1). When the chosen colour has less than 4.5:1 against the
-	 * button (against both ends of a gradient), the label is drawn white or near-black, whichever reads better; the
-	 * stored form keeps its value. Unknown classes are left as they are. Twin: efb_btn_text_class_efb() (new-efb.js).
+	 * PUB-01: the buttons' label class. Under 4.5:1 against the button (both gradient ends) the label is white or
+	 * near-black; the stored form keeps its value. Twin: efb_btn_text_class_efb() (new-efb.js).
 	 */
 	/**
-	 * F16 phase 2: Next, Previous and Send are real <button type="button"> elements (keyboard, screen readers and
-	 * forms handle them natively). The site setting legacy_link_buttons (Settings › General › Theme compatibility) or
-	 * the filter efb_legacy_link_buttons brings back the old <a role="button" tabindex="0"> for a theme that cannot
-	 * live with the new markup. Ids and classes are the same in both.
+	 * F16 phase 2: Next / Previous / Send are <button>s; legacy_link_buttons (or the filter efb_legacy_link_buttons)
+	 * brings back the old <a role="button">.
 	 *
 	 * @param int $form_id The form (0: any).
 	 * @return bool true: the old links.
@@ -2959,11 +2914,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	/**
-	 * F09: the markup of a repeater group (spec §7.1): a fieldset with its title, the rows the page starts with
-	 * and a <template> of one row (__RI__ in its ids); each row holds copies of the group's fields ({child}_r{n},
-	 * options {option}_r{n}) drawn by addNewElement_efb() itself, so a field in a row is the same markup as
-	 * outside. The template is a <script type="text/html"> block: inert, and wpautop never reaches into it. The copies are added to $this->valj_efb only while they are drawn. The markup is closed (the
-	 * wrapper is closed by the single closing tag of $single_close_efb) and starts with a block tag (wpautop).
+	 * F09 (spec §7.1): a repeater group: a fieldset, its first rows and a <script type="text/html"> template of one
+	 * row (__RI__ in its ids); row copies are drawn by addNewElement_efb(). Starts with a block tag (wpautop).
 	 */
 	private function generate_repeater_efb($index, $vj, $gid, $form_id, $texts, $pro, $desc, $ttip, &$js_s, &$style) {
 		if (!class_exists('\\Emsfb\\Repeater') || !\Emsfb\Repeater::plan_ok('group')) {
@@ -3065,12 +3017,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	/**
-	 * F10-B: a section heading (type section). The header is a button that shows / hides the fields after it in its
-	 * step (up to the next section or step): the region is empty here and layout-efb.js moves those fields into it
-	 * after the page loads, so without JavaScript every field stays where it was and open. A section that is not
-	 * collapsible is a plain heading. Twin of efbLayoutSectionMarkup() in layout-builder-efb.js (the builder canvas
-	 * and preview); tests/test-section-render.php holds them byte for byte. The markup opens and closes its own -f
-	 * wrapper (section is in $single_close_efb) and starts with a block tag (wpautop).
+	 * F10-B: a section heading; a collapsible one is a button over its region (layout-efb.js moves the fields in).
+	 * Twin: efbLayoutSectionMarkup() (layout-builder-efb.js), byte for byte (tests/test-section-render.php).
 	 */
 	public function generate_section_efb($vj, $formId) {
 		$id = isset($vj->id_) ? (string) $vj->id_ : '';
@@ -3096,12 +3044,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	/**
-	 * F10 phase 2 (§17.3): the PDF viewer, a display element with no answer (like heading). The browser's own viewer in
-	 * an <object> with a link inside it (a browser without a PDF viewer shows the link); under 576px wide only the
-	 * "Open the PDF" card (layout-efb.css), because phones do not show a PDF inside a page reliably. No pdf.js. The PDF
-	 * must be on this site (its home, site or upload host, or an attachment WordPress resolves, .pdf); anything else draws
-	 * no viewer. Twin: efbLayoutPdfMarkup()
-	 * (layout-builder-efb.js), held byte for byte by tests/test-pdfview-render.php.
+	 * F10 (§17.3): the PDF viewer: an <object> with a link inside, the "Open the PDF" card under 576px. The PDF must
+	 * be on this site. Twin: efbLayoutPdfMarkup() (layout-builder-efb.js), tests/test-pdfview-render.php.
 	 */
 	public static function pdf_src_efb($src) {
 		if (!is_string($src) || $src === '' || preg_match('/[\s"\'<>]/', $src)) return '';
@@ -3132,7 +3076,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 		// QA r6 G3-3: no PDF chosen: visitors get nothing (an empty, hidden box keeps the field's id); the builder's twin and
 		// whoever edits the site read "No PDF chosen yet." (efbLayoutPdfMarkup, tests/test-pdfview-render.php).
 		if ($src === '' && function_exists('current_user_can') && !current_user_can('edit_posts')) return '<div class="efb efb-pdfview d-none" id="' . esc_attr($id) . '-f" data-formid="' . esc_attr((string) $formId) . '" data-pdf="' . esc_attr($id) . '" hidden></div>';
-		if ($src === '') return $out . '<p class="efb efb-pdf-none text-muted fs-7">' . esc_html($t('pdfNone', 'No PDF chosen yet.')) . '</p></div>';
+		// R7 C5: the owner line says visitors do not see the field and links to it in the form builder (its settings open).
+		if ($src === '') {
+			if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
+			$go = (int) $formId > 0 && function_exists('admin_url') && function_exists('current_user_can') && current_user_can('Emsfb') ? ' <a class="efb text-decoration-underline d-inline-block" style="color:inherit;min-height:44px;line-height:44px" href="' . esc_url(admin_url('admin.php?page=Emsfb&state=edit-form&id=' . (int) $formId . '&field=' . rawurlencode($id))) . '">' . esc_html($t('pdfPick', 'Choose a PDF')) . '</a>' : '';
+			return $out . '<p class="efb efb-pdf-none text-muted fs-7" dir="auto" data-efb-owner="1">' . esc_html($t('pdfNone', 'No PDF chosen yet.')) . ' ' . esc_html($t('pdfNoneVis', 'Visitors do not see this field until a PDF is chosen.')) . $go . '</p></div>';
+		}
 		$link = '<a class="efb btn efb-pdf-open" href="' . esc_url($src) . '" target="_blank" rel="noopener"><i class="efb bi-file-earmark-pdf mx-1" aria-hidden="true"></i>' . esc_html($open) . '</a>';
 		return $out . '<object class="efb efb-pdf-obj rounded-3" data="' . esc_url($src) . '" type="application/pdf" style="height:' . $h . 'px" aria-label="' . esc_attr($label) . '">' . $link . '</object>'
 			. '<div class="efb efb-pdf-card rounded-3"><i class="efb bi-file-earmark-pdf fs-4" aria-hidden="true"></i><span class="efb efb-pdf-name">' . esc_html($label) . '</span>' . $link . '</div>'
@@ -5704,49 +5653,6 @@ public function check_error_console_efb(){
 		$this->efb_register_head_hooks();
 	}
 
-		/* public function efb_output_schema_free () {
-			$page_url = home_url( add_query_arg( [], sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ) ) ) );
-			$locale = get_locale();
-			$lang   = str_replace('_', '-', $locale);
-			$ws_url = $locale === 'fa_IR' ? 'https://easyformbuilder.ir' : 'https://whitestudio.team';
-			$wp_url = $locale === 'fa_IR' ? 'https://fa.wordpress.org/plugins/easy-form-builder/' : 'https://wordpress.org/plugins/easy-form-builder/';
-
-			$schema = [
-				'@context' => 'https://schema.org',
-				'@type'    => 'WebPage',
-				'@id'      => $page_url . '#webpage',
-				'url'      => $page_url,
-				'mentions' => [
-					'@type' => 'SoftwareApplication',
-					'@id'   => $wp_url . '#software',
-					'name'  => esc_html__( 'Easy Form Builder', 'easy-form-builder' ),
-					'alternateName' => esc_html__( 'Free WordPress Form Builder Plugin', 'easy-form-builder' ),
-					'description' => esc_html__( 'Easy Form Builder is a WordPress form builder plugin for creating contact forms, payment forms, and survey forms.', 'easy-form-builder' ),
-					'applicationCategory' => ['BusinessApplication', 'WebApplication'],
-					'operatingSystem'     => 'WordPress',
-					'softwareVersion'     => defined('EMSFB_PLUGIN_VERSION') ? EMSFB_PLUGIN_VERSION : '',
-					'url'   => $wp_url,
-					'isAccessibleForFree' => true,
-					'keywords' => [
-						esc_html__( 'WordPress forms', 'easy-form-builder' ),
-						esc_html__( 'contact form plugin', 'easy-form-builder' ),
-						esc_html__( 'payment form plugin', 'easy-form-builder' ),
-						esc_html__( 'survey form plugin', 'easy-form-builder' ),
-						esc_html__( 'email notification form', 'easy-form-builder' ),
-					],
-					'publisher' => [
-						'@type' => 'Organization',
-						'@id'   => $ws_url . '/#organization',
-						'name'  => sprintf( esc_html__( 'Easy Form Builder - %s', 'easy-form-builder' ), esc_html__( 'Free WordPress Form Builder Plugin', 'easy-form-builder' ) ),
-						'url'   => $ws_url
-					],
-					'inLanguage' => $lang
-				]
-			];
-
-			$this->efb_print_schema_ld( $schema );
-			$this->efb_register_head_hooks();
-		} */
 
 		public function field_mobile_style_efb(){
 			return '
