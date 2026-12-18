@@ -291,24 +291,39 @@ function createChart(canvasId, chartType, result, colors) {
   if (!ctx) return;
   // QA r6 G3-2: on a phone the bars lie down, every choice in full on its own row; RTL and the page's digits.
   const bar = chartType !== 'pie', rtl = getComputedStyle(ctx).direction === 'rtl', narrow = bar && ctx.parentElement.clientWidth < 420;
-  if (narrow) {
-    const box = document.createElement('div');
-    box.style.cssText = 'position:relative;height:' + (result.labels.length * 36 + 48) + 'px';
-    ctx.removeAttribute('style');
-    ctx.before(box);
-    box.appendChild(ctx);
-  }
   // R7 C4: a choice wraps by its drawn width (Chart.js gives the label column at most half the chart), a too long word is broken.
-  const wrap = function (s) {
-    const c = this.chart.ctx, max = Math.max(48, this.chart.width / 2 - 14), fits = (t) => c.measureText(t).width <= max;
-    c.font = Chart.helpers.toFont(this.options.ticks.font).string;
+  // R8 B5: a Persian / Arabic word is never cut with a hyphen (it would change the letters' joined shapes): it may break
+  // only after a zero-width non-joiner, else it stays whole.
+  const lines = (c, max, s) => {
+    const fits = (t) => c.measureText(t).width <= max;
     return String(s).split(/\s+/).reduce((l, w) => {
       const k = l.length - 1;
       if (k >= 0 && fits(l[k] + ' ' + w)) { l[k] += ' ' + w; return l; }
+      if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(w)) {
+        w.split(/(?<=\u200c)/).forEach((p) => { const j = l.length - 1; if (j >= 0 && /\u200c$/.test(l[j]) && fits(l[j] + p)) l[j] += p; else l.push(p); });
+        return l;
+      }
       while (!fits(w) && w.length > 2) { let i = w.length - 1; while (i > 1 && !fits(w.slice(0, i) + '-')) i--; l.push(w.slice(0, i) + '-'); w = w.slice(i); }
       l.push(w); return l;
     }, []);
   };
+  const wrap = function (s) {
+    const c = this.chart.ctx;
+    c.font = Chart.helpers.toFont(this.options.ticks.font).string;
+    return lines(c, Math.max(48, this.chart.width / 2 - 14), s);
+  };
+  if (narrow) {
+    // R8 B5: the rows (all of one height on a category axis) are as tall as the longest choice's wrapped lines, so a
+    // long choice never runs into the next one.
+    const box = document.createElement('div'), f = Chart.helpers.toFont(Chart.defaults.font), m = document.createElement('canvas').getContext('2d');
+    m.font = f.string;
+    ctx.removeAttribute('style');
+    ctx.before(box);
+    box.appendChild(ctx);
+    const max = Math.max(48, box.clientWidth / 2 - 14);
+    const row = Math.max(36, Math.max(1, ...result.labels.map((s) => lines(m, max, s).length)) * f.lineHeight + 10);
+    box.style.cssText = 'position:relative;height:' + Math.ceil(result.labels.length * row + 48) + 'px';
+  }
   const count = { callback: (v) => efbPollNum(v) };
 
   const chartConfig = {
@@ -320,7 +335,8 @@ function createChart(canvasId, chartType, result, colors) {
         data: result.data,
         backgroundColor: colors.slice(0, result.labels.length),
         borderColor: colors.slice(0, result.labels.length).map(c => c.replace('0.8', '1')),
-        borderWidth: 1
+        borderWidth: 1,
+        maxBarThickness: narrow ? 28 : undefined
       }]
     },
     options: {
@@ -350,7 +366,12 @@ function createChart(canvasId, chartType, result, colors) {
         x: { beginAtZero: true, reverse: rtl, ticks: Object.assign({ precision: 0 }, count) },
         y: { position: rtl ? 'right' : 'left', ticks: { autoSkip: false, callback: function (v) { return wrap.call(this, this.getLabelForValue(v)); } } }
       } : chartType === 'bar' ? {
-        x: { reverse: rtl },
+        // R8 B5: upright, each choice wrapped to its own column (a slanted long choice was cut at the chart's edge).
+        x: { reverse: rtl, ticks: { autoSkip: false, maxRotation: 0, callback: function (v) {
+          const c = this.chart.ctx;
+          c.font = Chart.helpers.toFont(this.options.ticks.font).string;
+          return lines(c, Math.max(40, this.chart.width / Math.max(1, result.labels.length) - 12), this.getLabelForValue(v));
+        } } },
         y: {
           beginAtZero: true,
           ticks: Object.assign({ stepSize: 1 }, count)
