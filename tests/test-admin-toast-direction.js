@@ -103,8 +103,26 @@ const probe = (page, needles) => page.evaluate((needles) => {
   await show('فرم «Contact us» حذف شد.');
   r = await probe(page, ['فرم', 'حذف']);
   check('fa page: a Persian sentence quoting an English name still reads right to left', r.dir === 'rtl' && r.x['فرم'] > r.x['حذف'], r);
+  // QA r10 B3: a Persian sentence with several Latin product names is still Persian: its own words (و, کلید, نادرست
+  // است) are outside quotes and the Latin words hold no English sentence (no "the", "from", "is" …): the page's
+  // direction. Before, the word count turned them left to right.
+  await show('Stripe Checkout و PayPal Checkout آماده‌اند.');
+  r = await probe(page, ['Stripe', 'Checkout', 'PayPal', 'آماده‌اند.']);
+  check('fa page: "Stripe Checkout و PayPal Checkout آماده‌اند." reads right to left, the names in order, the full stop at the left end', r.dir === 'rtl' && r.x.Stripe > r.x.PayPal && r.x.PayPal > r.x['آماده‌اند.'], r);
+  await show('کلید Stripe Checkout API key نادرست است.');
+  r = await probe(page, ['کلید', 'Stripe', 'key', 'نادرست', 'است.']);
+  check('fa page: "کلید Stripe Checkout API key نادرست است." reads right to left, "Stripe Checkout API key" whole and in its order', r.dir === 'rtl' && r.x['کلید'] > r.x.key && r.x.Stripe < r.x.key && r.x.key > r.x['نادرست'] && r.x['نادرست'] > r.x['است.'], r);
+  await show('Stripe Checkout API key نادرست است.');
+  r = await probe(page, ['key', 'نادرست']);
+  check('fa page: "Stripe Checkout API key نادرست است." (starting with the names) reads right to left too', r.dir === 'rtl' && r.x.key > r.x['نادرست'], r);
+  await show('زرین‌پال and پی‌پینگ accept payments from IRR 4,999.');
+  r = await probe(page, ['زرین‌پال', 'and', 'accept', '4,999.']);
+  check('fa page: an English sentence with two Persian names ("… and … accept payments from …") still reads left to right', r.dir === 'ltr' && r.x['زرین‌پال'] < r.x.and && r.x.and < r.x.accept && r.x.accept < r.x['4,999.'], r);
   // ar (RTL): real phrases of the ar pack that start with a Latin word.
   await open(true, 'ar');
+  await show('Stripe Checkout و PayPal Checkout جاهزان.');
+  r = await probe(page, ['Stripe', 'PayPal', 'جاهزان.']);
+  check('ar page: "Stripe Checkout و PayPal Checkout جاهزان." reads right to left', r.dir === 'rtl' && r.x.Stripe > r.x.PayPal && r.x.PayPal > r.x['جاهزان.'], r);
   await show('DISABLE_WP_CRON مُفعّل — لا تعمل عمليات إعادة المحاولة في الخلفية إلا إذا قامت مهمة cron على الخادم باستدعاء wp-cron.php.');
   r = await probe(page, ['DISABLE_WP_CRON', 'مُفعّل']);
   check('ar: "DISABLE_WP_CRON مُفعّل — …" reads right to left, "DISABLE_WP_CRON" first at the right', r.dir === 'rtl' && r.x.DISABLE_WP_CRON > r.x['مُفعّل'], r);

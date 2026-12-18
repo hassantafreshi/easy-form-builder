@@ -703,7 +703,12 @@ function efb_text_dir_efb(el, rtl) {
   const s = el.textContent.split(/[.!?\u061f](?:\s|$)/).find((x) => /[A-Za-z\u0590-\u08ff\ufb1d-\ufefc]/.test(x)) || '';
   const bare = s.replace(/"[^"]*"|\u201c[^\u201d]*\u201d|\u00ab[^\u00bb]*\u00bb/g, ' ');
   const n = (re) => (bare.match(re) || []).length;
-  if (rtl && n(/[A-Za-z\u00c0-\u024f][\w\u00c0-\u024f'-]*/g) > n(new RegExp('[' + R + '][' + R + '\\u200c]*', 'g'))) {
+  // QA r10 B3: with right-to-left words outside the quotes, only an English sentence (it has English function words:
+  // "from", "the", "is" …) reads left to right; Latin product names alone ("Stripe Checkout و PayPal Checkout
+  // آماده‌اند.") keep the page's direction.
+  const rw = n(new RegExp('[' + R + '][' + R + '\\u200c]*', 'g'));
+  const en = !rw || /(^|[^A-Za-z'])(the|a|an|is|are|was|were|be|been|to|of|for|from|in|on|at|by|with|and|or|not|no|can|cannot|could|will|would|should|must|this|that|these|those|it|its|you|your|we|our|has|have|had|do|does|did|please|only|than|then|when|if|into|as|but|there|here|which|who|what)(?![A-Za-z'])/i.test(bare);
+  if (rtl && en && n(/[A-Za-z\u00c0-\u024f][\w\u00c0-\u024f'-]*/g) > rw) {
     el.dir = 'ltr';
     const w = document.createTreeWalker(el, 4), ns = [];
     while (w.nextNode()) ns.push(w.currentNode);
