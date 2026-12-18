@@ -2793,6 +2793,8 @@ div#Listefb-150 {
 #wpbody-content .efb-nm-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 1px solid #8c8f94 !important; border-radius: 18px !important; background: #fff !important; color: #1d2327 !important; font-size: 13px; line-height: 1.4; cursor: pointer; }
 #wpbody-content .efb-nm-toggle:hover { border-color: #202a8d !important; color: #202a8d !important; }
 .efb-nm-toggle:focus-visible, .efb-nm-snooze:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
+/* QA r9 A5: the add-on card's buttons (Install / Pro / Remove!, Help) show where the keyboard is; Bootstrap's ring was taken away. */
+#wpbody-content .efb.card .efb.btn.addons:focus-visible, #wpbody-content .efb.card .efb.btn.efb-addon-help:focus-visible { outline: 3px solid #1a56db !important; outline-offset: 2px; }
 .efb-nm-toggle .dashicons { font-size: 18px; width: 18px; height: 18px; }
 .efb-nm-count { display: inline-block; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #b32d2e; color: #fff; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
 .efb-nm-list { margin: 4px 0 8px; }
