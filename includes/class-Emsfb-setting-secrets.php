@@ -662,7 +662,8 @@ class Setting_Secrets {
 		$back = $back ? $back : admin_url('index.php');
 		// G4-7 (decision 23): nothing is removed until the admin confirms; without confirm=1 the confirmation opens.
 		if (!isset($_POST['confirm']) || sanitize_text_field(wp_unslash($_POST['confirm'])) !== '1') {
-			wp_safe_redirect(add_query_arg('efb_secrets_confirm', '1', $back) . '#efb-secrets-confirm');
+			// QA r7 B5: at the panel's heading (tabindex=-1): the browser moves focus there, JavaScript or not.
+			wp_safe_redirect(add_query_arg('efb_secrets_confirm', '1', $back) . '#efb-secrets-confirm-h');
 			exit;
 		}
 		$n = self::forget_unreadable();
@@ -741,7 +742,7 @@ class Setting_Secrets {
 		if ($confirm) {
 			// G4-7: the button opens a confirmation in place (a plain link to it without JavaScript); nothing is removed yet.
 			$here = remove_query_arg(array('efb_secrets_forgot', 'efb_secrets_confirm'), isset($_SERVER['REQUEST_URI']) ? esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'])) : admin_url('index.php'));
-			echo '<a class="button" id="efb-secrets-forget-open" style="min-height:44px;display:inline-flex;align-items:center" href="' . esc_url(add_query_arg('efb_secrets_confirm', '1', $here) . '#efb-secrets-confirm') . '" aria-expanded="false" aria-controls="efb-secrets-confirm">'
+			echo '<a class="button" id="efb-secrets-forget-open" style="min-height:44px;display:inline-flex;align-items:center" href="' . esc_url(add_query_arg('efb_secrets_confirm', '1', $here) . '#efb-secrets-confirm-h') . '" aria-expanded="false" aria-controls="efb-secrets-confirm">'
 				/* translators: SEC-05: button; removes the CAPTCHA secret keys the plugin cannot decrypt (the admin then enters new ones) */
 				. esc_html__('Remove the unreadable CAPTCHA keys', 'easy-form-builder') . '</a>';
 		}

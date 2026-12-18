@@ -3,7 +3,8 @@
  * R6 G4-7: "Remove the unreadable CAPTCHA keys" asks first (decision 23). The notice's button opens a confirmation in
  * place (a plain link without JavaScript) that lists the keys, says the forms keep working with the fallback checks
  * and where new keys go (Settings, Captchas), with "Remove these keys" and "Cancel". The server removes nothing
- * without confirm=1: it sends the admin back with the confirmation open.
+ * without confirm=1: it sends the admin back with the confirmation open, at its heading (focus lands there without
+ * JavaScript too; QA r7 B5).
  *
  * Run: php tests/test-secrets-forget-confirm.php
  */
@@ -126,6 +127,9 @@ $to = '';
 try { S::forget_action(); } catch (EfbRedirect $e) { $to = $e->getMessage(); }
 t('a removal without confirm=1 removes nothing', json_decode($GLOBALS['wpdb']->last())->secretKey === $sealed);
 t('… and sends the admin back with the confirmation open', strpos($to, 'efb_secrets_confirm=1') !== false && strpos($to, 'efb_secrets_forgot') === false, $to);
+// QA r7 B5: the page opens at the panel's heading (tabindex=-1), so without JavaScript focus lands on it too.
+t('… at the panel\'s heading: the address ends with #efb-secrets-confirm-h', substr($to, -strlen('#efb-secrets-confirm-h')) === '#efb-secrets-confirm-h', $to);
+t('the notice\'s link (no JavaScript) also goes to #efb-secrets-confirm-h', (bool) preg_match('#<a [^>]*id="efb-secrets-forget-open"[^>]*href="[^"]*\#efb-secrets-confirm-h"#', $html), $html);
 
 $_POST = array('action' => 'efb_secrets_forget', 'confirm' => '1');
 $to = '';
