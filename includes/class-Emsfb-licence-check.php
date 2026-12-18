@@ -9,7 +9,8 @@
  * round-7 build until its weekly check wrote 'refused', is not repaired: set() rewrites the record, so it is identical to
  * a genuine refusal (a code activated elsewhere, then checked on fa_IR) and repairing it would skip that check. Such a
  * site keeps its code and data; "Check now" restores Pro when the licence server knows the code, otherwise
- * `wp option update emsfb_pro_confirmed legacy` does.
+ * `wp option update emsfb_pro_confirmed legacy`, then `wp cron event run emsfb_revalidate_license` (or wait for the
+ * next weekly check: until it runs, Pro stays off) does.
  *
  * @package Emsfb
  */
