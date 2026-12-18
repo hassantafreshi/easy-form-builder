@@ -38,10 +38,14 @@ const prvWas = JSON.parse(php("$s = get_setting_Emsfb('decoded'); echo wp_json_e
 const setPrv = (d) => php(`$s = get_setting_Emsfb('decoded'); ${d === null ? 'unset($s->prv_days);' : `$s->prv_days = ${JSON.stringify(d)};`} get_efbFunction()->set_setting_Emsfb(wp_json_encode($s, JSON_UNESCAPED_UNICODE), isset($s->emailSupporter) ? $s->emailSupporter : ''); echo 1;`);
 /* One entry 60 days old, so turning on deletion after 30 days has something to ask about (removed afterwards). The
    retention run is held (its own lock) while the test saves 30 days, so no entry of the site is deleted by it. */
-const OLD = 'E2EB1PRV' + process.pid;
+/* emsfb_msg_.track is varchar(12): a longer track makes the insert fail silently (a 5-digit pid did), so keep it short. */
+const OLD = ('E2EB1P' + process.pid.toString(36).toUpperCase()).slice(0, 12);
 const holdRetention = () => php("set_transient('emsfb_prv_retention_lock', time(), 900); echo 1;");
 holdRetention();
-php(`global $wpdb; $wpdb->insert($wpdb->prefix . 'emsfb_msg_', array('form_id' => 987654, 'track' => '${OLD}', 'ip' => '', 'content' => '[]', 'date' => gmdate('Y-m-d H:i:s', time() - 60 * DAY_IN_SECONDS), 'read_' => 0)); echo 1;`);
+const oldIn = php(`global $wpdb; $ok = $wpdb->insert($wpdb->prefix . 'emsfb_msg_', array('form_id' => 987654, 'track' => '${OLD}', 'ip' => '', 'content' => '[]', 'date' => gmdate('Y-m-d H:i:s', time() - 60 * DAY_IN_SECONDS), 'read_' => 0)); echo $ok ? (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}emsfb_msg_ WHERE track = %s", '${OLD}')) : 'insert failed: ' . $wpdb->last_error;`);
+/* Part 3 needs this old entry (the deletion question is only asked when there is something to delete). */
+t(`the 60-day-old test entry ${OLD} (${OLD.length} characters) is stored`, oldIn === '1', oldIn);
+if (oldIn !== '1') done();
 
 (async () => {
   const browser = await W.launch();
