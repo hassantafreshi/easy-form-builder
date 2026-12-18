@@ -104,7 +104,8 @@ function siteState(want) {
 function captureMail(dir) {
   if (fs.existsSync(dir)) return () => {};
   const mu = path.join(root(), 'wp-content', 'mu-plugins');
-  const file = path.join(mu, 'efb-test-mail-capture.php');
+  // r9 B4: named after its folder, so one run's clean-up never removes another run's capture.
+  const file = path.join(mu, 'efb-test-mail-capture-' + path.basename(dir).replace(/[^\w-]/g, '') + '.php');
   fs.mkdirSync(mu, { recursive: true });
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(file, `<?php

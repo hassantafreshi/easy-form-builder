@@ -21,10 +21,11 @@ const { chromium } = require(path.join(__dirname, '../node_modules/playwright'))
 const wpEnv = require('./wp-env');
 
 const URL = process.env.EFB_SCOPES_E2E_URL || wpEnv.url() + '/efb-scopes-e2e/';
-const MAIL_DIR = path.join(__dirname, '../../../efb-mail-capture');
 // QA r8 D1: a run seeds the form with its own catcher log (webhook-catcher.php ?log=<name>), so other checkouts or sites
 // sharing the folder cannot wipe or add deliveries; a page prepared by hand keeps the shared log.
 const HOOK_NAME = process.env.EFB_SCOPES_E2E_URL ? '' : 'scopes-' + process.pid + '-' + Date.now().toString(36);
+// QA r9 B4: the same for the captured mails: a run's own folder (its capture installed and removed by the run).
+const MAIL_DIR = path.join(__dirname, '../../../efb-mail-capture' + (HOOK_NAME ? '-' + HOOK_NAME : ''));
 const HOOK_LOG = path.join(__dirname, '../../../efb-webhook-catcher' + (HOOK_NAME ? '-' + HOOK_NAME : '') + '.log');
 
 let pass = 0, fail = 0;

@@ -77,7 +77,8 @@ if ($method === 'POST' || $is_get_webhook) {
 /* ── ?clear=1: wipe the log ──────────────────────────────────────────────── */
 if (isset($_GET['clear'])) {
     @unlink($log_file);
-    header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?'));
+    // r9 B4: back to the same log's view (a run's own log keeps its ?log=<name>; the name was checked above).
+    header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?') . ($log_name !== '' ? '?log=' . rawurlencode($log_name) : ''));
     exit;
 }
 
