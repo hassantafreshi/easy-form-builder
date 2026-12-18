@@ -5303,6 +5303,50 @@ function showOnboardingEmailStep_efb() {
     efb_onboarding_bind_card_efb();
 }
 
+/* QA r10 A4: the panel opened on a link to a form's entries (the "held as spam" notice, a bookmark, a reload of the
+   list): the owner came for the entries, so the unanswered e-mail question does not cover them. It waits above the
+   list, in the page flow, as one line: "Check now" opens the same step, "Not now" hides the line for this visit
+   (the question stays unanswered; the panel's home asks it again). */
+function efb_onboarding_inline_here_efb() {
+    try {
+        const q = new URLSearchParams(location.search);
+        if (q.get('page') !== 'Emsfb' || q.get('state') !== 'show-messages') return false;
+    } catch (e) { return false; }
+    return !!document.getElementById('content-efb');
+}
+function efb_onboarding_inline_bar_efb() {
+    try { if (sessionStorage.getItem('efb_onb_bar_hidden') === '1') return; } catch (e) {}
+    const host = document.getElementById('content-efb');
+    if (!host || !host.parentNode || document.getElementById('efbOnbBar')) return;
+    const t = efb_onboarding_text_efb;
+    const bar = document.createElement('div');
+    bar.className = 'efb efb-onb-bar';
+    bar.id = 'efbOnbBar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-labelledby', 'efbOnbBarT');
+    bar.innerHTML = '<style>.efb-onb-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:10px 14px;border:1px solid #c7d2fe;border-radius:12px;background:#eef2ff;color:#172554}'
+        + '.efb-onb-bar>i{font-size:1.25rem;color:#4338ca}.efb-onb-bar p{flex:1 1 220px;margin:0;font-weight:600;line-height:1.4}'
+        + '.efb-onb-bar .efb-onb-acts{display:flex;flex-wrap:wrap;gap:8px}.efb-onb-bar button{min-height:44px;padding:0 16px;border-radius:10px;font-weight:600;cursor:pointer}'
+        + '.efb-onb-bar #efbOnbBarGo{border:0;background:#4338ca;color:#fff}.efb-onb-bar #efbOnbBarLater{border:1px solid #c7d2fe;background:#fff;color:#3730a3}'
+        + '.efb-onb-bar button:focus-visible{outline:3px solid #1a56db;outline-offset:2px}@media (max-width:480px){.efb-onb-bar .efb-onb-acts{width:100%}.efb-onb-bar button{flex:1 1 0}}</style>'
+        + '<i class="bi bi-envelope-check" aria-hidden="true"></i>'
+        + '<p id="efbOnbBarT" dir="auto">' + t('onboardingAskTitle', 'Shall we check that your form emails arrive?') + '</p>'
+        + '<span class="efb-onb-acts"><button type="button" id="efbOnbBarGo">' + t('onboardingCheckNow', 'Check now') + '</button>'
+        + '<button type="button" id="efbOnbBarLater">' + t('emailPromptNotNow', 'Not now') + '</button></span>';
+    host.parentNode.insertBefore(bar, host);
+    document.getElementById('efbOnbBarGo').addEventListener('click', function() {
+        bar.remove();
+        showOnboardingEmailStep_efb();
+    });
+    document.getElementById('efbOnbBarLater').addEventListener('click', function() {
+        try { sessionStorage.setItem('efb_onb_bar_hidden', '1'); } catch (e) {}
+        bar.remove();
+        const to = document.getElementById('efbEntTitle') || host;
+        if (to && !to.hasAttribute('tabindex')) to.setAttribute('tabindex', '-1');
+        if (to && to.focus) to.focus();
+    });
+}
+
 function efb_onboarding_bind_card_efb() {
     const test = document.getElementById('efb-onboarding-test-email');
     const finish = document.getElementById('efb-onboarding-finish');
@@ -6165,7 +6209,10 @@ document.addEventListener('DOMContentLoaded', function() {
     // QA1-013: a lapsed Pro site (noti_exp_efb: "Pro features are paused … Renew Pro") is not a first run.
     const lapsed = typeof noti_exp_efb === 'string' && noti_exp_efb !== '' && noti_exp_efb !== 'null';
     const onboardingPending = !lapsed && typeof efb_var !== 'undefined' && efb_onboarding_is_pending_efb(efb_var.onboarding_pending);
-    if (onboardingPending && getPlan && getPlan.selected_plan !== 'null') {
+    if (onboardingPending && getPlan && getPlan.selected_plan !== 'null' && efb_onboarding_inline_here_efb()) {
+      // QA r10 A4: a link straight to a form's entries opens the entries; the question waits above them.
+      setTimeout(() => { try { efb_onboarding_inline_bar_efb(); } catch (error) {} }, 500);
+    } else if (onboardingPending && getPlan && getPlan.selected_plan !== 'null') {
       setTimeout(() => {
         try {
           showOnboardingEmailStep_efb();
