@@ -90,6 +90,28 @@ class Form_Gate {
 		add_action('wp_ajax_efb_limits_reset_Emsfb', array(__CLASS__, 'ajax_reset'));
 		add_action('rest_api_init', array(__CLASS__, 'rest_routes'));
 		add_filter('efb_capabilities', array(__CLASS__, 'capabilities'), 20, 2);
+		add_action('init', array(__CLASS__, 'maybe_reseed'), 20, 0);
+	}
+
+	/** QA r10 A2: the version of the one-time restart of the entry-limit counters (see maybe_reseed()). */
+	const RESEED_OPTION = 'emsfb_lt_reseed';
+	const RESEED_V = '1';
+
+	/**
+	 * QA r10 A2 (decision 23): a dev build before QA r9 A1 started a form's total counter (lt:<form>) with the answers
+	 * held as spam in it, so that counter stayed too high: the form said it was full with places left, and "Not spam"
+	 * said "full". Once per site (a versioned flag), the lt: counters are dropped; the next send starts each one again
+	 * from entry_count(), as after any delete (on_entries_purged()). No entry and no other limit is touched. Release
+	 * 4.3.1 had no such counter, so there it removes nothing.
+	 */
+	public static function maybe_reseed() {
+		if (!function_exists('get_option') || (string) get_option(self::RESEED_OPTION, '') === self::RESEED_V) return;
+		if (!Rate_Limit::ready()) return; // the table is created later (activation, update): try again then
+		global $wpdb;
+		$scopes = (array) $wpdb->get_col($wpdb->prepare('SELECT DISTINCT scope FROM %i WHERE scope LIKE %s', Rate_Limit::table(), $wpdb->esc_like('lt:') . '%'));
+		if ($scopes) Rate_Limit::reset_scopes($scopes);
+		self::flush_cache();
+		update_option(self::RESEED_OPTION, self::RESEED_V, true);
 	}
 
 	/* ------------------------------------------------------------ settings */
