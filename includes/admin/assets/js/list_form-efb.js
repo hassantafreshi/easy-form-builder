@@ -5772,3 +5772,16 @@ function efb_renewal_settings_html_efb(boxClass) {
       <label class="efb form-check-label fs-6 efb mx-2 my-3" for="renewMail_emsFormBuilder" style="unicode-bidi:plaintext">${esc(r.label)}</label>
     </div>`;
 }
+
+/* R7 B3: Settings › General "Development Mode" asks before Sandbox goes on, with the toolbar item's question. */
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('#devMode_emsFormBuilder') : null;
+    if (!b || b.classList.contains('active') || b.dataset.efbOk) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const yes = () => { b.dataset.efbOk = '1'; b.click(); delete b.dataset.efbOk; };
+    if (typeof window.efbDevModeConfirm === 'function') window.efbDevModeConfirm(b, yes);
+    else if (window.confirm(String((efb_var.text && efb_var.text.devModeWarn) || '').replace(/<[^>]*>/g, ''))) yes();
+  }, true);
+}

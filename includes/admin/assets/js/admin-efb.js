@@ -10938,14 +10938,28 @@ function efb_preview_inline_step_ok_efb() {
 function efb_screen_h1_efb() {
   const host = document.getElementById('wpbody-content');
   if (!host) return;
+  /* R7 B3: the open header tab (Forms, Settings, Help) names the screen and is the one marked aria-current. */
+  const tabs = [...host.querySelectorAll('.nav-link.ec-efb[data-eventform]')];
+  const on = tabs.find((a) => a.classList.contains('active'));
+  tabs.forEach((a) => { if (a === on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const cur = document.querySelector('#adminmenu .wp-submenu li.current a');
+  const name = (on && on.textContent.trim()) || (cur && cur.textContent.trim()) || String(document.title || '').split(/\s+[‹›<>«»—|]\s+/)[0].trim() || 'Easy Form Builder';
   const mine = document.getElementById('efb-screen-h1');
-  if ([...host.querySelectorAll('h1')].some((h) => h !== mine)) { if (mine) mine.remove(); return; }
-  if (mine) return;
+  const own = [...host.querySelectorAll('h1')].filter((h) => h !== mine);
+  if (own.length) {
+    if (mine) mine.remove();
+    /* The header's brand h1 ("Easy Form Builder") names the screen too, for screen readers. */
+    if (!own[0].classList.contains('efb-header-title')) return;
+    let x = own[0].querySelector('.efb-screen-h1-name');
+    if (!x) { x = document.createElement('span'); x.className = 'screen-reader-text efb-screen-h1-name'; own[0].append(x); }
+    if (x.textContent !== ' — ' + name) x.textContent = ' — ' + name;
+    return;
+  }
+  if (mine) { if (mine.textContent !== name) mine.textContent = name; return; }
   const h = document.createElement('h1');
   h.id = 'efb-screen-h1';
   h.className = 'screen-reader-text';
-  const cur = document.querySelector('#adminmenu .wp-submenu li.current a');
-  h.textContent = (cur && cur.textContent.trim()) || String(document.title || '').split(/\s+[‹›<>«»—|]\s+/)[0].trim() || 'Easy Form Builder';
+  h.textContent = name;
   host.prepend(h);
 }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {

@@ -180,3 +180,12 @@
     top: 54px;
   }
 }
+
+/* R7 B3: asked from Settings › General, the question sits in the middle of the screen. */
+#efb-dev-mode-confirm.is-center {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35), 0 4px 16px rgba(0, 0, 0, .3);
+}

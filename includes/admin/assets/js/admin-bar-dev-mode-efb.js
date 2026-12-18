@@ -71,27 +71,35 @@
 
   /* G4-8: turning Sandbox ON asks first (payments go to test servers); a small dialog that keeps focus inside,
      closes on Esc, Cancel or a click outside, and gives focus back to the item. Turning it off asks nothing. */
+  /* R7 B3: the same question for Settings › General "Development Mode": openConfirm(opener, onYes) gives focus back
+     to the opener and runs onYes instead of the toolbar's own toggle; from there it opens in the middle. */
+  var back = null;
+
   function closeConfirm() {
     var d = document.getElementById('efb-dev-mode-confirm');
     if (d) {
       d.remove();
       document.removeEventListener('mousedown', outside, true);
-      link.focus();
+      (back || link).focus();
     }
   }
 
   function outside(e) {
     var d = document.getElementById('efb-dev-mode-confirm');
-    if (d && !d.contains(e.target) && !item.contains(e.target)) {
+    if (d && !d.contains(e.target) && !item.contains(e.target) && !(back && back.contains(e.target))) {
       closeConfirm();
     }
   }
 
-  function openConfirm() {
+  function openConfirm(opener, onYes) {
     closeConfirm();
+    back = opener && opener.nodeType === 1 ? opener : null;
     var L = config.labels;
     var d = document.createElement('div');
     d.id = 'efb-dev-mode-confirm';
+    if (back) {
+      d.className = 'is-center';
+    }
     d.setAttribute('role', 'dialog');
     d.setAttribute('aria-modal', 'true');
     d.setAttribute('aria-labelledby', 'efb-dev-mode-confirm-h');
@@ -117,7 +125,7 @@
     d.appendChild(h);
     d.appendChild(p);
     d.appendChild(row);
-    yes.addEventListener('click', function () { d.remove(); document.removeEventListener('mousedown', outside, true); link.focus(); toggle(true); });
+    yes.addEventListener('click', function () { d.remove(); document.removeEventListener('mousedown', outside, true); (back || link).focus(); if (back) { onYes(); } else { toggle(true); } });
     no.addEventListener('click', closeConfirm);
     d.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.preventDefault(); closeConfirm(); return; }
@@ -132,6 +140,8 @@
     no.focus();
   }
 
+  window.efbDevModeConfirm = openConfirm;
+
   link.addEventListener('click', function (event) {
     event.preventDefault();
 
@@ -140,7 +150,7 @@
     }
 
     if (!item.classList.contains('is-enabled')) {
-      openConfirm();
+      openConfirm(null);
       return;
     }
 
