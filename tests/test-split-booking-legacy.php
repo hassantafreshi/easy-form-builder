@@ -60,7 +60,7 @@ t('capabilities.split: advdate_availability and the booking form are AdnBEF\'s',
 $dir = getenv('EFB_BOOKING_DIR') ?: __DIR__ . '/../vendor/booking';
 t('AdnBEF has an add-on now (SPLIT §20 item 6): routes-efb.php, Pro, contract booking', array(is_file($dir . '/routes-efb.php'), \Emsfb\Addon_Catalog::package('AdnBEF'), \Emsfb\Addon_Catalog::get('AdnBEF')['contract']), array(true, 1, 'booking'));
 $js = file_get_contents($dir . '/assets/js/booking-builder-efb.js');
-t('the add-on carries the template and unlocks the editing', strpos($js, 'root.efbBookingEditable = true') !== false && strpos($js, "\"formName\":'booking'") !== false, true);
+t('the Booking add-on (AdnBEF) carries the template and unlocks the editing', strpos($js, 'root.efbBookingEditable = true') !== false && strpos($js, "\"formName\":'booking'") !== false, true);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

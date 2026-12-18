@@ -123,7 +123,7 @@ $core_then_crash = "$tmp/test-core-then-addon-crash.php";
 file_put_contents($core_then_crash, '<?php echo "[FAIL] the core escapes the label\n"; require __DIR__ . "/../vendor/calc/class-Emsfb-calc.php";');
 $addon_checks = "$tmp/test-addon-checks.php";
 file_put_contents($addon_checks, '<?php $d = __DIR__ . "/../vendor/drawing-board"; echo "[PASS] core part\n"; echo "[FAIL] the Drawing Board add-on is not at $d\n";'
-	. ' echo "[FAIL] the add-on\'s screen uses its text domain: expected array (\n  0 => true,\n), got array (\n)\n"; echo "RESULTS: 1 passed, 2 failed\n"; exit(1);');
+	. ' echo "[FAIL] the Drawing Board add-on\'s screen uses its text domain: expected array (\n  0 => true,\n), got array (\n)\n"; echo "RESULTS: 1 passed, 2 failed\n"; exit(1);');
 $silent = "$tmp/test-silent-addon-crash.php";
 file_put_contents($silent, '<?php ini_set("error_log", ' . var_export("$tmp/silent-error.log", true) . '); require __DIR__ . "/../vendor/logic/class-Emsfb-logic-validator.php";');
 @mkdir("$tmp/no-addons/composer", 0777, true);
@@ -168,14 +168,27 @@ file_put_contents($e2, '<?php echo "[SKIP] logic add-on not found at vendor/logi
 list($code, $out) = $run(array('--no-site', $e1, $e2, $addon_checks, $needs), array('EFB_SUITE_VENDOR' => "$tmp/no-addons"));
 t('D2 edge 1: a core "FAIL  label" (no brackets) followed by a fatal require of an add-on file still FAILS', strpos($out, '[FAIL] ' . $e1) !== false, $out);
 t('D2 edge 2: a core [FAIL] whose label names the singular "Add-on" (next to a skipped add-on note) still FAILS', strpos($out, '[FAIL] ' . $e2) !== false, $out);
-t('D2 edges: ...while add-on-only failures ("the add-on\'s screen" after "add-on is not at vendor/…") are still SKIPs', strpos($out, '[SKIP] ' . $addon_checks) !== false && strpos($out, '[SKIP] ' . $needs) !== false, $out);
+t('D2 edges: ...while add-on-only failures ("the Drawing Board add-on\'s screen" after "add-on is not at vendor/…") are still SKIPs', strpos($out, '[SKIP] ' . $addon_checks) !== false && strpos($out, '[SKIP] ' . $needs) !== false, $out);
 /* QA round 9 (B4): a core [FAIL] that says "Add-on" (a screen's name, capitalized) beside a failed check that names a
  * missing add-on was still a SKIP: the named one excused every generic "add-on" label of the file. */
 $e3 = "$tmp/test-core-catalog-beside-addon.php";
 file_put_contents($e3, '<?php $d = __DIR__ . "/../vendor/drawing-board"; echo "[FAIL] the Add-on catalog lists 40, got 39\n"; echo "[FAIL] the Drawing Board add-on is not at $d\n"; echo "\nRESULTS: 0 passed, 2 failed\n"; exit(1);');
 list($code, $out) = $run(array('--no-site', $e3, $addon_checks), array('EFB_SUITE_VENDOR' => "$tmp/no-addons"));
 t('r9 B4: a core [FAIL] about the "Add-on catalog" beside a failed check naming a missing add-on still FAILS', $code === 1 && strpos($out, '[FAIL] ' . $e3) !== false, $out);
-t('r9 B4: ...while "the add-on\'s screen" beside "add-on is not at vendor/…" is still a SKIP', strpos($out, '[SKIP] ' . $addon_checks) !== false, $out);
+t('r9 B4: ...while "the Drawing Board add-on\'s screen" beside "add-on is not at vendor/…" is still a SKIP', strpos($out, '[SKIP] ' . $addon_checks) !== false, $out);
+/* QA round 10 (B4): the round-9 rule went by letter case only, so a lower-case core label ("the add-on catalog lists
+ * 40, got 39") beside a missing add-on was still a SKIP. Now a failed check is excused only when it names which add-on
+ * is missing (vendor/<addon>, an Adn… id, or "<Name> add-on"); a generic "the add-on …" fails in any case. */
+$e4 = "$tmp/test-core-lower-catalog.php";
+file_put_contents($e4, '<?php echo "[SKIP] logic add-on not found at vendor/logic: its check is skipped\n"; echo "[FAIL] the add-on catalog lists 40, got 39\n"; echo "\nRESULTS: 0 passed, 1 failed\n"; exit(1);');
+$e5 = "$tmp/test-core-generic-addon-label.php";
+file_put_contents($e5, '<?php $d = __DIR__ . "/../vendor/drawing-board"; echo "[FAIL] the Drawing Board add-on is not at $d\n"; echo "[FAIL] the add-on\'s screen uses its text domain\n"; echo "\nRESULTS: 0 passed, 2 failed\n"; exit(1);');
+$e6 = "$tmp/test-addon-named-labels.php";
+file_put_contents($e6, '<?php $d = __DIR__ . "/../vendor/drawing-board"; echo "[FAIL] the Drawing Board add-on is not at $d\n"; echo "[FAIL] the drawing-board add-on menu has 3 items\n"; echo "[FAIL] AdnDBF\'s screen is listed\n"; echo "\nRESULTS: 0 passed, 3 failed\n"; exit(1);');
+list($code, $out) = $run(array('--no-site', $e4, $e5, $e6, $addon_checks), array('EFB_SUITE_VENDOR' => "$tmp/no-addons"));
+t('r10 B4: a lower-case core label ("the add-on catalog lists 40, got 39") beside a missing add-on note still FAILS', $code === 1 && strpos($out, '[FAIL] ' . $e4) !== false, $out);
+t('r10 B4: ...a generic "the add-on\'s screen" beside a failed check naming the missing add-on still FAILS', strpos($out, '[FAIL] ' . $e5) !== false, $out);
+t('r10 B4: ...while failed checks that each name the missing add-on ("drawing-board add-on", AdnDBF, vendor/…) are SKIPs', strpos($out, '[SKIP] ' . $e6) !== false && strpos($out, '[SKIP] ' . $addon_checks) !== false, $out);
 @unlink($nv); @unlink("$tmp/page-lib.php"); @rmdir("$tmp/core-novendor/tests"); @rmdir("$tmp/core-novendor");
 @rmdir("$tmp/no-addons/composer"); @rmdir("$tmp/no-addons");
 

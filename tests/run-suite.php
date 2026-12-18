@@ -202,14 +202,13 @@ function efb_suite_addon_caused($out, $failed = 0) {
 	// more failed checks than [FAIL] lines only for such a crash.
 	$crash = preg_match_all('#^(?!.*Error: Command failed).*(?:Fatal error|Parse error|Uncaught|\b(?:[A-Z]\w*)?Error:).*$#m', $out, $m);
 	foreach ($m[0] as $l) if (!preg_match("#$adn#i", $l)) return false;
-	// A failed check is "[FAIL] …" or a bare "FAIL  …". The bare word "add-on" counts only beside a failed check that
-	// names which add-on is missing, and only in lower case ("the add-on's screen"): a capitalized "Add-on" is a screen's
-	// name ("the Add-on catalog", "Add-on switch"), a core check (r9 B4).
+	// A failed check is "[FAIL] …" or a bare "FAIL  …". Each one must name which add-on is missing: vendor/<addon>, an
+	// Adn… id, or "<Name> add-on" ("the Drawing Board add-on's screen", "the drawing-board add-on menu"). A generic
+	// "the add-on …" / "Add-on …" is a core label in any letter case ("the add-on catalog lists 40, got 39") (r10 B4).
 	$n = preg_match_all('#^[ \t]*(?:\[FAIL\]|FAIL(?:ED)?\b).*(?:\n(?:[ \t)\]}].*|\), got.*))*#m', $out, $m);
 	if ($failed > $n && !$crash) return false;
-	$named = preg_grep("#$one#i", $m[0]);
-	$ref = "(?:$one|(?-i:\\badd-?on\\b(?!s)))";
-	foreach ($m[0] as $f) if (!preg_match('#' . ($named ? $ref : $one) . '#i', $f)) return false;
+	$name = '(?<![\w-])(?!(?i:the|an?|this|that|these|those|each|every|any|no|core|its|your|one|other|another|same|new|optional|missing|paid|pro|free|installed|active)\b)(?:[A-Z]\w*|[a-z0-9]+(?:-[a-z0-9]+)+)\s+(?i:add-?on)\b';
+	foreach ($m[0] as $f) if (!preg_match("#$one#i", $f) && !preg_match("#$name#", $f)) return false;
 	return true;
 }
 
