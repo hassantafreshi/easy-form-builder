@@ -1188,6 +1188,7 @@ function fun_show_content_page_emsFormBuilder(state) {
     const s = sanitize_text_efb(getUrlparams_efb.get('save'));
     if(s=='ok') alert_message_efb("", efb_var.text.saved, 7, "info");
     else if (s == 'lic') alert_message_efb(efb_var.text.saved, efb_var.text.licUnchecked || 'Your settings were saved, but we could not reach the licence server to check your activation code. Your current plan and code are kept. Please try again later.', 20, "warning");
+    else if (s == 'kept') alert_message_efb(efb_var.text.saved, efb_var.text.licKeptOther || '', 20, "warning"); // r8 A2
   } else if (state == "help") {
     history.pushState("help",null,'?page=Emsfb&state=help');
     fun_show_help__emsFormBuilder();
@@ -3562,6 +3563,22 @@ function fun_set_setting_emsFormBuilder(state_auto = 0, done) {
     });
     return;
   }
+  /* r8 A2 (decision 23): emptying the activation code the page was loaded with removes it only after the owner says so;
+     the server keeps the stored code for an empty field without that answer (a page opened before the code was added). */
+  const acEl = document.getElementById('activeCode_emsFormBuilder');
+  const acWas = typeof valueJson_ws_setting === 'object' && valueJson_ws_setting && typeof valueJson_ws_setting.activeCode === 'string' ? valueJson_ws_setting.activeCode.trim() : '';
+  if (state_auto == 0 && acEl && acWas !== '' && acEl.value.trim() === '' && !window.efb_ac_remove_ok_efb) {
+    const tx = efb_var.text;
+    const q = { variant: 'danger', title: tx.licRemoveQ || 'Remove the activation code?', message: tx.licRemoveM || '', confirmLabel: tx.licRemoveY || 'Remove the code' };
+    const ask = typeof window.efb_confirm_efb === 'function' ? window.efb_confirm_efb(q) : Promise.resolve(window.confirm(efb_txt_plain_efb(q.title + ' ' + q.message)));
+    setTimeout(() => { const c = document.querySelector('#modal-footer-efb .efb-btn-cancel'); if (c) c.focus(); }, 60);
+    ask.then((ok) => {
+      if (!ok) { acEl.value = acWas; setTimeout(() => acEl.focus(), 30); return; } // after the dialog gives focus back
+      window.efb_ac_remove_ok_efb = acWas;
+      try { fun_set_setting_emsFormBuilder(0, done); } finally { window.efb_ac_remove_ok_efb = ''; }
+    });
+    return;
+  }
   // F12: a CAPTCHA key the screen can tell is wrong is said before saving (the server would keep the old one).
   if (state_auto == 0 && typeof efb_spam_settings_check_efb === 'function' && !efb_spam_settings_check_efb()) {
     const capTab = document.getElementById('nav-captchas-tab'); if (capTab) capTab.click();
@@ -3858,8 +3875,10 @@ function fun_set_setting_emsFormBuilder(state_auto = 0, done) {
     const respBrandColor = f('respBrandColor_emsFormBuilder');
     const package_type = sessionStorage.getItem('efb_license_selected') ?? valueJson_ws_setting.package_type ?? (valueJson_ws_setting.activeCode == '' ? '2' : '1');
     let setting = { ...(valueJson_ws_setting || {}) };
+    delete setting.activeCodeWas; // r8 A2: sent only with the owner's answer of this save
     const patch = {
           activeCode: activeCode,
+          ...(window.efb_ac_remove_ok_efb ? { activeCodeWas: window.efb_ac_remove_ok_efb } : {}),
           // F21: "Email me before my Pro subscription ends" (shown on Pro only; elsewhere the stored value stays).
           ...(document.getElementById('renewMail_emsFormBuilder') ? { renewMail: f('renewMail_emsFormBuilder') ? '1' : '0' } : {}),
           siteKey: sitekey,
@@ -4082,7 +4101,7 @@ function fun_send_setting_emsFormBuilder(data , state_auto = 0, done) {
            back where they were instead of on General. */
         const openTab = efb_current_setting_tab_efb();
         // P2 close-ux: saved, but the licence server could not be reached (the code and the plan were kept): said after the reload.
-        const saveFlag = res.data.licence_unchecked ? 'lic' : 'ok';
+        const saveFlag = res.data.licence_unchecked ? 'lic' : (res.data.code_kept ? 'kept' : 'ok');
         history.replaceState("panel",null,`?page=Emsfb&state=reload-setting&save=${saveFlag}${openTab ? '&tab=' + encodeURIComponent(openTab) : ''}`);
         window.location=location.search;
 

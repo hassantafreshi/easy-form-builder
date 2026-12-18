@@ -5455,6 +5455,14 @@ class efbFunction {
 			"vrfAccount" => $state && isset($ac->text->vrfAccount) ? $ac->text->vrfAccount : esc_html__('Verified with your account','easy-form-builder'),
 			/* translators: Settings › Save, a warning: the other settings were saved but the licence server could not be reached to check the activation code */
 			"licUnchecked" => $state && isset($ac->text->licUnchecked) ? $ac->text->licUnchecked : esc_html__('Your settings were saved, but we could not reach the licence server to check your activation code. Your current plan and code are kept. Please try again later.','easy-form-builder'),
+			/* translators: Settings › Save, a notice: the activation code field was empty on a page opened before the code was added or changed in another window */
+			"licKeptOther" => $state && isset($ac->text->licKeptOther) ? $ac->text->licKeptOther : esc_html__('Your settings were saved. The activation code was added or changed in another window, so it was kept. This page now shows the current code.','easy-form-builder'),
+			/* translators: Settings › Save, the title of a question: the owner emptied the activation code field */
+			"licRemoveQ" => $state && isset($ac->text->licRemoveQ) ? $ac->text->licRemoveQ : esc_html__('Remove the activation code?','easy-form-builder'),
+			/* translators: Settings › Save, the question's text when the owner emptied the activation code field */
+			"licRemoveM" => $state && isset($ac->text->licRemoveM) ? $ac->text->licRemoveM : esc_html__('Pro features stop on this site and the plan changes to Free. Your forms, entries and other settings are kept. You can enter the code again at any time.','easy-form-builder'),
+			/* translators: Settings › Save, the button that confirms removing the activation code */
+			"licRemoveY" => $state && isset($ac->text->licRemoveY) ? $ac->text->licRemoveY : esc_html__('Remove the code','easy-form-builder'),
 			/* translators: F02 visitor: shown at the code field when Next or Send is pressed while the typed code is still being checked */
 			"vrfChecking" => $state && isset($ac->text->vrfChecking) ? $ac->text->vrfChecking : esc_html__('Please wait, we are checking your code…','easy-form-builder'),
 			/* translators: F02 SMS text: %1$s = code, %2$s = site name */

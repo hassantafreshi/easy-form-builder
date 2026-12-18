@@ -72,8 +72,8 @@ const efb_build_confirm_body = (variant = 'danger', iconCls = 'bi-trash', title 
   const labelHtml = itemLabel ? `<b>${itemLabel}</b>` : '';
   return `<div class="efb-confirm-body">
     <div class="efb-confirm-icon-wrap ${iconType}"><i class="efb ${iconCls}"></i></div>
-    <div class="efb-confirm-title">${title}</div>
-    <div class="efb-confirm-message">${message}${labelHtml ? '<br>' + labelHtml : ''}</div>
+    <div class="efb-confirm-title" dir="auto">${title}</div>
+    <div class="efb-confirm-message" dir="auto">${message}${labelHtml ? '<br>' + labelHtml : ''}</div>
   </div>`;
 };
 
@@ -108,7 +108,7 @@ window.efb_confirm_efb = (options = {}) => new Promise((resolve) => {
   const finish = (value) => {
     if (settled) return;
     settled = true;
-    document.removeEventListener('keydown', onKeydown);
+    document.removeEventListener('keydown', onKeydown, true);
     resolve(value);
   };
   const onKeydown = (event) => {
@@ -135,7 +135,7 @@ window.efb_confirm_efb = (options = {}) => new Promise((resolve) => {
       finish(false);
       state_modal_show_efb(0);
     };
-    document.addEventListener('keydown', onKeydown);
+    document.addEventListener('keydown', onKeydown, true); // r8 A2: before the dialog's own Esc, which stops it
   };
 
   const painted = show_modal_efb(

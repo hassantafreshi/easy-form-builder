@@ -1997,7 +1997,7 @@ class Admin {
         $efbFunction = get_efbFunction();
         $ac= get_setting_Emsfb('decoded');
         $stored_active_code = is_object($ac) && isset($ac->activeCode) ? trim((string) $ac->activeCode) : '';
-        $text = ["pleaseDoNotAddJsCode","emailTemplate","addSCEmailM","messageSent","activationNcorrect","error403","somethingWentWrongPleaseRefresh","nAllowedUseHtml","PEnterMessage","licUnchecked"];
+        $text = ["pleaseDoNotAddJsCode","emailTemplate","addSCEmailM","messageSent","activationNcorrect","error403","somethingWentWrongPleaseRefresh","nAllowedUseHtml","PEnterMessage","licUnchecked","licKeptOther"];
         $lang= $efbFunction->text_efb($text);
          $currrent_user_can = $efbFunction->user_permission_efb_admin_dashboard();
         if (!check_ajax_referer('wp_rest', 'nonce', false) || !$currrent_user_can) {
@@ -2029,6 +2029,12 @@ class Admin {
         }
         $active_code_is_valid = false;
         $active_code_was_removed = false;
+        /* r8 A2, A3 (decision 23): the code the screen was loaded with comes back (activeCodeWas, never stored) only when
+         * the owner cleared it and confirmed; an empty field without it (a stale tab) or an unconfirmed stored code keeps
+         * the stored code and plan, and the rest is saved. */
+        $code_was = isset($m['activeCodeWas']) && is_scalar($m['activeCodeWas']) ? trim((string) $m['activeCodeWas']) : '';
+        unset($m['activeCodeWas']);
+        $code_kept = '';
         // P2 close-ux (decisions 22, 23): no verdict from the licence server (unreachable): the rest is saved, the stored
         // code and plan stay as they are (never dropped, never granted), and the screen says so.
         $licence_unchecked = false;
@@ -2085,7 +2091,10 @@ class Admin {
                      * copy of a Pro key when an administrator explicitly
                      * clears it.
                      */
-                    if ($stored_active_code !== '') {
+                    if ($stored_active_code !== '' && $code_was !== $stored_active_code) {
+                        $m['activeCode'] = $stored_active_code;
+                        $code_kept = 'licKeptOther';
+                    } elseif ($stored_active_code !== '') {
                         $active_code_was_removed = true;
                         $m['activeCode'] = '';
                         $m['package_type'] = 2;
@@ -2127,7 +2136,7 @@ class Admin {
                     $m[$key] = 2;
                     continue;
                 }
-                if ($licence_unchecked) {
+                if ($licence_unchecked || $code_kept) {
                     if ($stored_package !== null) $m[$key] = $stored_package; else unset($m[$key]);
                     continue;
                 }
@@ -2310,6 +2319,8 @@ class Admin {
             $m['package_type'] = 1;
         } elseif ($active_code_was_removed) {
             $m['package_type'] = 2;
+        } elseif ($licence_unchecked || $code_kept) {
+            if ($stored_package !== null) $m['package_type'] = $stored_package; else unset($m['package_type']);
         }
 
         $setting = json_encode($m, JSON_UNESCAPED_UNICODE);
@@ -2318,6 +2329,7 @@ class Admin {
         $m = $lang['messageSent'];
         $response = ['success' => true, "m" => $m];
         if ($licence_unchecked) { $response['licence_unchecked'] = true; $response['notice'] = $lang['licUnchecked']; }
+        elseif ($code_kept) { $response['code_kept'] = 'other'; $response['notice'] = $lang[$code_kept]; }
         wp_send_json_success($response, 200);
     }
 

@@ -1,0 +1,112 @@
+<?php
+/**
+ * QA round 8, A2 and A3 (decision 23): the Settings save (admin-ajax set_settings_Emsfb) never loses the activation
+ * code or the owner's other edits by mistake.
+ *
+ * A2: a stale Settings tab (opened while the site had no code, or with another code) saved with an empty activation
+ * code field deleted the stored code (option, row, ac_date) and set the plan to Free, with no question asked. Now an
+ * empty field removes the code only when the page was loaded with that same code and the owner confirmed the removal
+ * (the screen sends it back as activeCodeWas); otherwise the stored code and plan stay, the rest is saved, and the
+ * answer says the code was kept (code_kept, a sentence for the notice).
+ *
+ * A3: while an fa_IR site's Pro is paused (the licence server never answered for 30 days, or it said "no"), every save
+ * was refused with "activation code not valid" and the edit was lost. Now the stored code is kept, the other settings
+ * are saved, and the answer says why ("could not be checked", or "not confirmed yet"), never a false reason.
+ *
+ * The licence server is answered by the mu-plugin efb-e2e-f21.php (mode "down" = a transport error; never the network).
+ * Run (the e2e site): php tests/test-settings-licence-keep-http.php
+ */
+require __DIR__ . '/f12b-http-lib.php';
+$H = new EfbF12bHttp();
+if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+
+$wp = function ($file, ...$args) use ($H) {
+	$parts = array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval-file', $H->root . '/tests/e2e-wp/' . $file), array_map('strval', $args), array('--path=' . $H->site, '--allow-root'));
+	$out = shell_exec(implode(' ', array_map('escapeshellarg', $parts)) . ' 2>/dev/null');
+	$lines = array_values(array_filter(explode("\n", (string) $out), 'strlen'));
+	return json_decode($lines ? end($lines) : '', true);
+};
+$eval = function ($php) use ($H) {
+	$parts = array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval', $php), array('--path=' . $H->site, '--allow-root'));
+	$out = shell_exec(implode(' ', array_map('escapeshellarg', $parts)) . ' 2>/dev/null');
+	$lines = array_values(array_filter(explode("\n", (string) $out), 'strlen'));
+	return json_decode($lines ? end($lines) : '', true);
+};
+$state = function () use ($eval) {
+	return $eval('$s = get_setting_Emsfb("decoded"); echo wp_json_encode(array("pro" => (int) get_option("emsfb_pro", 2), "opt_code" => (string) get_option("emsfb_pro_activeCode", ""), "row_code" => is_object($s) && isset($s->activeCode) ? (string) $s->activeCode : "", "package" => is_object($s) && isset($s->package_type) ? (int) $s->package_type : null, "days" => is_object($s) && isset($s->spam_retention_days) ? (string) $s->spam_retention_days : null, "was" => is_object($s) && isset($s->activeCodeWas), "ac_date" => (string) get_option("emsfb_pro_ac_date", "")));');
+};
+$plan0 = $H->ctl('state');
+$days0 = $state()['days'];
+$lang0 = (string) $eval('echo wp_json_encode(get_option("WPLANG", ""));');
+$wp('ctl-f21.php', 'mu');
+$code = $wp('ctl-f21.php', 'code')['code'];
+$nonce = $H->admin();
+$page = function () use ($H) { return (array) $H->ctlb('settings-redacted'); };
+$save = function (array $page, array $patch) use ($H, $nonce) {
+	foreach ($patch as $k => $v) $page[$k] = $v;
+	$r = $H->ajax(array('action' => 'set_settings_Emsfb', 'nonce' => $nonce, 'message' => json_encode($page)));
+	return isset($r['json']['data']) ? $r['json']['data'] : $r;
+};
+$put = function ($pro, $c, $pkg) use ($eval) {
+	$eval('$s = get_setting_Emsfb("decoded"); $s->activeCode = ' . var_export($c, true) . '; $s->package_type = ' . (int) $pkg . '; get_efbFunction()->set_setting_Emsfb(wp_json_encode($s, JSON_UNESCAPED_UNICODE), isset($s->emailSupporter) ? $s->emailSupporter : "");'
+		. ' update_option("emsfb_pro", ' . (int) $pro . '); ' . ($c === '' ? 'delete_option("emsfb_pro_activeCode"); delete_option("emsfb_pro_ac_date");' : 'update_option("emsfb_pro_activeCode", ' . var_export($c, true) . '); update_option("emsfb_pro_ac_date", gmdate("Y-m-d H:i:s"));')
+		. ' delete_option("emsfb_license_failed_since"); delete_option("emsfb_license_fail_reason"); delete_option("emsfb_pro_confirmed"); delete_option("emsfb_pro_confirm");'
+		. ' if (' . (int) $pro . ' === 0) update_option("emsfb_license_lapse_cause", "expired", false); else delete_option("emsfb_license_lapse_cause"); echo "{}";');
+};
+/** An fa_IR site whose Pro paused: $st pending (no answer for 30 days: outage) or refused (a "no" 15 days ago). */
+$paused = function ($st) use ($eval, $put, $code) {
+	$put(1, $code, 1);
+	$eval('update_option("WPLANG", "fa_IR"); \Emsfb\Licence_Check::set(' . var_export($st, true) . ', ' . var_export($code, true) . '); $m = get_option("emsfb_pro_confirm"); foreach (array("r", "u") as $k) if (!empty($m[$k])) $m[$k] -= 31 * DAY_IN_SECONDS; update_option("emsfb_pro_confirm", $m);'
+		. ' update_option("emsfb_pro", 0); update_option("emsfb_license_lapse_cause", ' . var_export('pending' === $st ? 'outage' : 'not_found', true) . ', false); echo "{}";');
+};
+
+try {
+	$eval('update_option("WPLANG", ""); echo "{}";');
+	$wp('ctl-f21.php', 'license', '30', 'mode=v1&state=active');
+
+	echo "--- A2: a Settings tab opened on Free Plus, Pro activated in another tab, then the old tab is saved ---\n";
+	$put(3, '', 3);
+	$stale = $page();
+	$put(1, $code, 1);
+	$r = $save($stale, array('spam_retention_days' => '51'));
+	$s = $state();
+	t('the save succeeds and says the code was kept (code_kept, a sentence to show)', array(!empty($r['success']), !empty($r['code_kept']), is_string($r['notice'] ?? null) && $r['notice'] !== ''), array(true, true, true));
+	t('… the activation code is kept (option and settings row) with its date', array($s['opt_code'] === $code, $s['row_code'] === $code, $s['ac_date'] !== ''), array(true, true, true));
+	t('… the plan stays Pro (emsfb_pro 1, row package 1), never Free', array($s['pro'], $s['package']), array(1, 1));
+	t('… the other settings are saved (spam_retention_days 51)', $s['days'], '51');
+
+	echo "--- A2: a page loaded with code A, code B entered in another tab, the old page cleared and confirmed ---\n";
+	$other = md5('another.example') . '@E2EF21OTHER';
+	$put(1, $code, 1);
+	$r = $save($page(), array('activeCode' => '', 'activeCodeWas' => $other, 'spam_retention_days' => '52'));
+	$s = $state();
+	t('the code the page did not show is kept; the rest saved; the answer says so', array(!empty($r['success']), !empty($r['code_kept']), $s['opt_code'] === $code, $s['row_code'] === $code, $s['pro'], $s['days']), array(true, true, true, true, 1, '52'));
+
+	echo "--- A2: the owner clears the code the page was loaded with and confirms (a real removal) ---\n";
+	$put(1, $code, 1);
+	$r = $save($page(), array('activeCode' => '', 'activeCodeWas' => $code, 'spam_retention_days' => '53'));
+	$s = $state();
+	t('the code is removed everywhere and the plan is Free, as before', array(!empty($r['success']), empty($r['code_kept']), $s['opt_code'], $s['row_code'], $s['ac_date'], $s['pro'], $s['package'], $s['days']), array(true, true, '', '', '', 2, 2, '53'));
+	t('… the confirmation field is never stored in the settings row', $s['was'], false);
+
+	echo "--- A2: Free Plus without a code, an ordinary save ---\n";
+	$put(3, '', 3);
+	$r = $save($page(), array('activeCode' => '', 'spam_retention_days' => '54'));
+	$s = $state();
+	t('nothing about the licence changes and no notice', array(!empty($r['success']), empty($r['code_kept']), $s['pro'], $s['package'], $s['opt_code'], $s['days']), array(true, true, 3, 3, '', '54'));
+
+	echo "--- a verdict on a NEW code is still a refusal ---\n";
+	$eval('update_option("WPLANG", ""); echo "{}";');
+	$wp('ctl-f21.php', 'license', '30', 'mode=v1&state=not_exist');
+	$put(3, '', 3);
+	$r = $save($page(), array('activeCode' => $code, 'spam_retention_days' => '58'));
+	$s = $state();
+	t('a new code the server does not know is refused as before, nothing saved', array(!empty($r['success']), $s['days'] === '58', $s['pro'], $s['opt_code']), array(false, false, 3, ''));
+} finally {
+	$wp('ctl-f21.php', 'reset');
+	$wp('ctl-f21.php', 'off');
+	$eval('update_option("WPLANG", ' . var_export((string) $lang0, true) . '); delete_option("emsfb_pro_confirmed"); delete_option("emsfb_pro_confirm"); echo "{}";');
+	$H->ctl('plan', (string) ($plan0['emsfb_pro'] ?? 3));
+	$eval('$s = get_setting_Emsfb("decoded"); ' . ($days0 === null ? 'unset($s->spam_retention_days);' : '$s->spam_retention_days = ' . var_export($days0, true) . ';') . ' get_efbFunction()->set_setting_Emsfb(wp_json_encode($s, JSON_UNESCAPED_UNICODE), isset($s->emailSupporter) ? $s->emailSupporter : ""); delete_option("emsfb_license_failed_since"); delete_option("emsfb_license_fail_reason"); echo "{}";');
+}
+efb_done();
