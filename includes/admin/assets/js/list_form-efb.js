@@ -1294,7 +1294,7 @@ function fun_show_help__emsFormBuilder() {
   <div class="efb col-md-4 mx-1 py-5 crd efb">
    <div class="efb mt-2 pd-5 col-md-12">
     <img src="${efb_var.images.logo}"  class="efb description-logo efb">
-    <h1 class="efb  pointer-efb ec-efb fs-5" data-eventform="links" data-linkname="ws" ><font style="vertical-align: inherit;"><font style="vertical-align: inherit;">${efb_var.text.easyFormBuilder}</font></font></h1>
+    <h1 class="efb  pointer-efb ec-efb fs-5 efb-brand-h1" data-eventform="links" data-linkname="ws" ><font style="vertical-align: inherit;"><font style="vertical-align: inherit;">${efb_var.text.easyFormBuilder}</font></font></h1>
     <h2 class="efb  pointer-efb  card-text ec-efb fs-7" data-eventform="links" data-linkname="ws">${efb_var.text.byWhiteStudioTeam}</h2>
    </div>
     <div class="efb clearfix"></div>

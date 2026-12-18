@@ -12590,6 +12590,8 @@ public function addon_add_efb($value) {
 			 * without #alert_efb as broken by a plugin conflict and replaces it, and it removes every child of
 			 * #wpbody-content whose id does not name the plugin: the id keeps this card (QA3-006). */ ?>
 			<div id="alert_efb" class="efb"></div>
+			<?php /* QA r8 B3: the screen's level-one heading, for screen readers (the card's title is an h2). */ ?>
+			<h1 class="screen-reader-text"><?php echo esc_html( $addon_name !== '' ? $addon_name : __( 'Easy Form Builder', 'easy-form-builder' ) ); ?></h1>
 			<div class="efb mx-3 mt-5 mb-3 p-4 alert alert-light <?php echo esc_attr( $bg_class ); ?>" style="border-radius:12px; max-width:700px; margin:60px auto; text-align:center;">
 				<i class="efb <?php echo esc_attr( $icon ); ?>" style="font-size:48px; display:block; margin-bottom:16px;"></i>
 				<?php /* QA3-004: the card's own colour; WordPress' heading colour (#1d2327) on the dark card was 1.02:1. */ ?>

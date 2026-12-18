@@ -10950,8 +10950,8 @@ function efb_screen_h1_efb() {
   const own = [...host.querySelectorAll('h1')].filter((h) => h !== mine);
   if (own.length) {
     if (mine) mine.remove();
-    /* The header's brand h1 ("Easy Form Builder") names the screen too, for screen readers. */
-    if (!own[0].classList.contains('efb-header-title')) return;
+    /* The header's brand h1 ("Easy Form Builder") names the screen too, for screen readers (QA r8 B3: and Help's). */
+    if (!own[0].classList.contains('efb-header-title') && !own[0].classList.contains('efb-brand-h1')) return;
     let x = own[0].querySelector('.efb-screen-h1-name');
     if (!x) { x = document.createElement('span'); x.className = 'screen-reader-text efb-screen-h1-name'; own[0].append(x); }
     if (x.textContent !== ' — ' + name) x.textContent = ' — ' + name;

@@ -87,6 +87,8 @@
   function outside(e) {
     var d = document.getElementById('efb-dev-mode-confirm');
     if (d && !d.contains(e.target) && !item.contains(e.target) && !(back && back.contains(e.target))) {
+      // QA r8 B3: the press outside must not move focus to the page: it goes back to the switch (or the item).
+      e.preventDefault();
       closeConfirm();
     }
   }
