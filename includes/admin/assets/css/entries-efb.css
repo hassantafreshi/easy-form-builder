@@ -115,6 +115,9 @@
 .efb-ent-view-btns .btn { min-height: 36px; }
 .efb-ent-view-extra { margin: 12px 0; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 12px; background: #fff; }
 .efb-ent-notes-panel { background: #fffbeb; border-radius: 8px; padding: 8px 10px; }
+/* "Add note" on the pale yellow: Bootstrap's #0d6efd is 4.34:1 there, #0a58ca is 6.2:1. */
+.efb-ent-notes-panel .efb.btn-outline-primary { color: #0a58ca; border-color: #0a58ca; }
+.efb-ent-notes-panel .efb.btn-outline-primary:hover, .efb-ent-notes-panel .efb.btn-outline-primary:focus { color: #fff; background-color: #0a58ca; border-color: #0a58ca; }
 .efb-ent-note-private { font-size: .8rem; color: #92400e; margin: 0 0 6px; }
 .efb-ent-note { border-bottom: 1px dashed #fde68a; padding: 6px 0; }
 .efb-ent-note-meta { font-size: .8rem; color: #64748b; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; unicode-bidi: plaintext; }

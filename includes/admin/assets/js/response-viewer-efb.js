@@ -38,7 +38,7 @@ function efb_resp_rows_efb(content, text) {
   const tx = text || {};
   const label = { access_id: tx.aclAccessId || 'Access ID', access_name: tx.aclAccessName || 'Name on the list' };
   return (Array.isArray(content) ? content : []).filter((r) => r && r.type !== 'w_link').reduce((out, r) => {
-    if (r.id_ === undefined || r.id_ === 'payment' || (typeof r.name === 'string' && r.name !== '')) { out.push(r); return out; }
+    if (r.id_ === 'payment' || (r.name != null && r.name !== '')) { out.push(r); return out; }
     if (r.value === undefined || r.value === null || r.value === '') return out;
     out.push(Object.assign({}, r, { name: label[r.id_] || tx.field || 'Field' }));
     return out;

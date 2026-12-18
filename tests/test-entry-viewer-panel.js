@@ -33,6 +33,8 @@ const stored = [
   { id_: 'zz9nolabel', type: 'text', value: 'kept value', amount: '9' },
   { id_: 'zz9empty', type: 'text', value: '', amount: '10' },
   { id_: 'access_id', name: 'Access ID', type: 'text', value: 'named', amount: -1 },
+  { type: 'text', value: 'orphan answer', amount: '11' },
+  { type: 'text', value: '', amount: '12' },
 ];
 const before = JSON.stringify(stored);
 const out = f(stored, { aclAccessId: 'شناسه دسترسی', field: 'فیلد' });
@@ -42,6 +44,8 @@ t('the nameless access id takes the add-on\'s phrase', (out.find((r) => r.value 
 t('the nameless access name falls back to "Name on the list"', (out.find((r) => r.value === 'Reza') || {}).name, 'Name on the list');
 t('another nameless row with an answer is kept, labelled "Field"', (out.find((r) => r.value === 'kept value') || {}).name, 'فیلد');
 t('a nameless row with no answer is left out', out.some((r) => r.id_ === 'zz9empty'), false);
+t('R7 B1: a row with no id and no name but an answer is labelled "Field", not "undefined:"', (out.find((r) => r.value === 'orphan answer') || {}).name, 'فیلد');
+t('R7 B1: a row with no id, no name and no answer is left out', out.some((r) => r.amount === '12'), false);
 t('a named row keeps its own name', (out.find((r) => r.value === 'named') || {}).name, 'Access ID');
 t('the stored rows are not changed (decision 23)', JSON.stringify(stored), before);
 t('the old "pop the last row" is gone', /content\[\(content\.length\)- 1\]\.type=="w_link"/.test(rv), false);

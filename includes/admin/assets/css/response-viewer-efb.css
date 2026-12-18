@@ -691,7 +691,7 @@
 
 .efb-resp-viewer .efb-reply-status {
   font-size: 0.8rem;
-  color: #ff4b93;
+  color: #c2185b;
   margin: 0;
   flex: 1;
 }
@@ -736,25 +736,25 @@
 
 .efb-resp-viewer .efb-close-resp-btn {
   padding: 6px 14px;
-  border: 1px solid #ff4b93;
+  border: 1px solid #c2185b;
   border-radius: 8px;
   background: transparent;
-  color: #ff4b93;
+  color: #c2185b;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
 }
 .efb-resp-viewer .efb-close-resp-btn:hover {
-  background: #ff4b93;
+  background: #c2185b;
   color: #fff;
 }
 .efb-resp-viewer .efb-close-resp-btn.open-state {
-  border-color: #28a745;
-  color: #28a745;
+  border-color: #1e7e34;
+  color: #1e7e34;
 }
 .efb-resp-viewer .efb-close-resp-btn.open-state:hover {
-  background: #28a745;
+  background: #1e7e34;
   color: #fff;
 }
 
