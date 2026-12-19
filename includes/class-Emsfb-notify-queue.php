@@ -207,6 +207,34 @@ class Notify_Queue {
 		return $n;
 	}
 
+	/**
+	 * QA r13 N3: the answer of an AJAX request (as wp_send_json_success($data) gives it) goes to the browser first;
+	 * the batch is sent after it, in this process. Ends the request.
+	 */
+	public static function reply_then_flush($data) {
+		if (!self::pending()) {
+			self::flush();
+			wp_send_json_success($data, 200);
+		}
+		$body = wp_json_encode(array('success' => true, 'data' => $data));
+		$can = function ($f) { return function_exists('emsfb_is_php_function_available_efb') ? emsfb_is_php_function_available_efb($f) : function_exists($f); };
+		if ($can('ignore_user_abort')) ignore_user_abort(true);
+		while (ob_get_level() > 0) ob_end_clean();
+		if (!headers_sent()) {
+			status_header(200);
+			header('Content-Type: application/json; charset=' . get_option('blog_charset'));
+			header('Content-Length: ' . strlen($body));
+			header('Connection: close');
+			header('Content-Encoding: none');
+		}
+		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a JSON body made by wp_json_encode()
+		flush();
+		if ($can('fastcgi_finish_request')) fastcgi_finish_request();
+		elseif ($can('litespeed_finish_request')) litespeed_finish_request();
+		self::flush();
+		exit;
+	}
+
 	/** After a send: gone when it went out, else queued for its next try (or failed after the last). */
 	public static function end($id, $sent, $error = null, array $extra = array()) {
 		global $wpdb;

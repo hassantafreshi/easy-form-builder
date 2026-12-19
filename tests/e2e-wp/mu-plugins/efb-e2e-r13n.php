@@ -5,7 +5,8 @@
  *  - every wp_mail() and every request to a URL with "r13n-hook" is recorded in efb_r13n_log (channel, recipient or
  *    idempotency key, process id) instead of being sent;
  *  - with 'hang' => N, the FIRST such send of the site hangs N seconds (a mail server that never answers), after it
- *    wrote its process id to efb_r13n_hung, so the test can kill -9 that process in the middle of the send.
+ *    wrote its process id to efb_r13n_hung, so the test can kill -9 that process in the middle of the send;
+ *  - with 'slow' => N, every send takes N seconds, then goes out (a slow mail server).
  * Local test site only.
  */
 
@@ -23,6 +24,7 @@ if ( ! function_exists( 'efb_e2e_r13n_send' ) ) {
 			sleep( (int) $cfg['hang'] );
 			return false;
 		}
+		if ( ! empty( $cfg['slow'] ) ) sleep( (int) $cfg['slow'] );
 		wp_cache_delete( 'efb_r13n_log', 'options' );
 		$log   = get_option( 'efb_r13n_log', array() );
 		$log   = is_array( $log ) ? $log : array();

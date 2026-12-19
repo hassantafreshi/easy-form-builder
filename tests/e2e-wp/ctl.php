@@ -46,6 +46,7 @@
  *                             while a test records e-mails (tests/e2e-wp/nq-park.php)
  *   nq-jobs <track>           QA r13 N1: the notification jobs of an entry (no message bodies)
  *   nq-run <seconds>          QA r13 N1: one run of the notification queue, its clock that many seconds ahead
+ *   spam-hold <msg_id>        QA r13 N3: an entry held as spam for being sent too fast (what "Not spam" releases)
  *   r13n-mu [off]             QA r13 N1: copy (or remove) tests/e2e-wp/mu-plugins/efb-e2e-r13n.php (a mail server and
  *                             a webhook the test controls; inert without the option efb_r13n)
  *   reconcile                 run the reconcile job now
@@ -883,6 +884,10 @@ switch ( $efb_e2e_cmd ) {
 		if ( ! class_exists( '\Emsfb\Notify_Queue' ) ) efb_e2e_out( array( 'error' => 'no queue' ) );
 		\Emsfb\Notify_Queue::$now = time() + ( isset( $efb_e2e_rest[0] ) ? (int) $efb_e2e_rest[0] : 0 );
 		efb_e2e_out( array( 'n' => \Emsfb\Notify_Queue::run() ) );
+		break;
+
+	case 'spam-hold':
+		efb_e2e_out( array( 'ok' => (bool) \Emsfb\Spam::record( (int) $efb_e2e_rest[0], array( 'too_fast' ) ) ) );
 		break;
 
 	case 'r13n-mu':

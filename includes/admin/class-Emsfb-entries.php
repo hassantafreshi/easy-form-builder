@@ -934,10 +934,14 @@ class Entries {
 			// "Delete permanently" exists only in the trash: anything else is moved there first by the list.
 			$ids = array_values($ids);
 		}
+		// QA r13 N3: "Not spam" on a held answer writes its notifications to the queue and answers the owner before they
+		// are sent (a hung mail server held this answer 30-40 s); they are sent right after it, each once.
+		$nq = $op === 'unspam' && class_exists('\\Emsfb\\Notify_Queue') && Notify_Queue::open();
 		$r = self::apply_op($fid, $op, $ids);
 		$out = array('success' => true, 'op' => $op, 'done' => $r['done'], 'ids' => $r['ids'], 'counts' => self::counts($fid), 'release_notes' => isset($r['release_notes']) ? $r['release_notes'] : array());
 		// QA r12 V4: the "held as possible spam" notice on this page follows the change (entries-efb.js heldNotice()).
 		if ($r['done'] > 0 && in_array($op, array('spam', 'unspam', 'trash', 'restore', 'delete'), true) && class_exists('\\Emsfb\\Spam_Notice') && method_exists('\\Emsfb\\Spam_Notice', 'held_state')) $out['held'] = \Emsfb\Spam_Notice::held_state();
+		if ($nq) Notify_Queue::reply_then_flush($out);
 		wp_send_json_success($out, 200);
 	}
 
