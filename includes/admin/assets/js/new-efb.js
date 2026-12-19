@@ -2064,6 +2064,9 @@ function fun_total_pay_efb(form_id) {
     if (r.type === 'prcfld' && !r.hasOwnProperty('price') && r.value !== '' && !isNaN(parseFloat(r.value))) { total += Math.abs(parseFloat(r.value)); continue; }
     if (r.hasOwnProperty('price') ) total += Math.abs(parseFloat(r.price));
   }
+  // QA r13 V5: the total is shown at once (the pay box said 0 for 0.8 s after a choice while Pay was already on); it
+  // is written again after the pause, as before, for a box an add-on draws later.
+  try { updateTotal_efb(total, form_id); } catch (e) { /* the delayed call below still runs */ }
   setTimeout(() => { updateTotal_efb(total,form_id); }, 800);
   if(valj_efb[0].getway=="persiaPay" && typeof fun_total_pay_persiaPay_efn=="function"){ fun_total_pay_persiaPay_efn(total)}
   else if(valj_efb[0].getway=="persiaPay"){
