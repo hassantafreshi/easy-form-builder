@@ -5310,7 +5310,8 @@ function showOnboardingEmailStep_efb() {
 function efb_onboarding_inline_here_efb() {
     try {
         const q = new URLSearchParams(location.search);
-        if (q.get('page') !== 'Emsfb' || q.get('state') !== 'show-messages') return false;
+        // QA r12 V4: a link to Settings (e.g. Settings › Payments, from a notice or a bookmark) too: the owner came for it.
+        if (q.get('page') !== 'Emsfb' || (q.get('state') !== 'show-messages' && q.get('state') !== 'setting')) return false;
     } catch (e) { return false; }
     return !!document.getElementById('content-efb');
 }
@@ -5341,8 +5342,8 @@ function efb_onboarding_inline_bar_efb() {
     document.getElementById('efbOnbBarLater').addEventListener('click', function() {
         try { sessionStorage.setItem('efb_onb_bar_hidden', '1'); } catch (e) {}
         bar.remove();
-        const to = document.getElementById('efbEntTitle') || host;
-        if (to && !to.hasAttribute('tabindex')) to.setAttribute('tabindex', '-1');
+        const to = document.getElementById('efbEntTitle') || document.querySelector('#nav-tab [role="tab"][aria-selected="true"]') || host;
+        if (to && !to.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(to.tagName)) to.setAttribute('tabindex', '-1');
         if (to && to.focus) to.focus();
     });
 }
