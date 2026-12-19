@@ -478,8 +478,11 @@ class Notify_Queue {
 			. '<p class="efb-nq-status" role="status" aria-live="polite" style="unicode-bidi:plaintext"></p></div>';
 		$done = esc_js(self::t('nqRetrying', 'Trying again now. This notice goes away when they are delivered.'));
 		$gone = esc_js(self::t('nqDismissed', 'Done. The entries stay as they are.'));
-		wp_print_inline_script_tag("(function(){if(window.efbNqJs)return;window.efbNqJs=1;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-efb-nq]');if(!b)return;var n=b.closest('.efb-nq-notice'),s=n.querySelector('.efb-nq-status'),d=b.getAttribute('data-efb-nq');n.querySelectorAll('[data-efb-nq]').forEach(function(x){x.disabled=true;});var f=new FormData();f.append('action','efb_notify_queue');f.append('do',d);f.append('nonce','" . esc_js(wp_create_nonce('wp_rest')) . "');"
-			. "fetch('" . esc_js(esc_url_raw(admin_url('admin-ajax.php'))) . "',{method:'POST',body:f,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){if(j&&j.success){s.textContent=d==='retry'?'" . $done . "':'" . $gone . "';}else{n.querySelectorAll('[data-efb-nq]').forEach(function(x){x.disabled=false;});}});});})();");
+		$fail = esc_js(self::t('nqAjaxFail', 'That did not work. Check your connection and try again.'));
+		// QA r13 N4: a refused or failed request says so, gives the buttons back and keeps the focus on the button.
+		wp_print_inline_script_tag("(function(){if(window.efbNqJs)return;window.efbNqJs=1;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-efb-nq]');if(!b||b.disabled)return;var n=b.closest('.efb-nq-notice'),s=n.querySelector('.efb-nq-status'),d=b.getAttribute('data-efb-nq'),all=n.querySelectorAll('[data-efb-nq]');all.forEach(function(x){x.disabled=true;});s.textContent='';"
+			. "var no=function(){all.forEach(function(x){x.disabled=false;});s.textContent='" . $fail . "';b.focus();};var f=new FormData();f.append('action','efb_notify_queue');f.append('do',d);f.append('nonce','" . esc_js(wp_create_nonce('wp_rest')) . "');"
+			. "fetch('" . esc_js(esc_url_raw(admin_url('admin-ajax.php'))) . "',{method:'POST',body:f,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){if(j&&j.success){s.textContent=d==='retry'?'" . $done . "':'" . $gone . "';}else{no();}}).catch(no);});})();");
 	}
 
 	/** AJAX efb_notify_queue: do retry | dismiss (manage_options, nonce wp_rest). */

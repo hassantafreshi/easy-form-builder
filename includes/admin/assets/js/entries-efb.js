@@ -1220,8 +1220,10 @@
       default: return `${who} <bdi>${esc(h.action)}</bdi>`;
     }
   }
+  // QA r13 N4: each sentence is isolated with its own direction (dir="auto"): an English sentence on a fa / ar screen
+  // keeps its final period after its last word; the names and values inside stay isolated too (<bdi>).
   function historyHtml(c) {
-    const items = (c.log || []).map((h) => `<li class="efb efb-ent-hist"><time datetime="${esc(h.date_iso)}" title="${esc(digits(h.date))}">${esc(ago(h.date_iso))}</time> — <span class="efb efb-ent-hist-txt">${historyLine(h)}</span></li>`).join('');
+    const items = (c.log || []).map((h) => `<li class="efb efb-ent-hist"><time datetime="${esc(h.date_iso)}" title="${esc(digits(h.date))}">${esc(ago(h.date_iso))}</time> — <span class="efb efb-ent-hist-txt" dir="auto">${historyLine(h)}</span></li>`).join('');
     return `<ol class="efb list-unstyled efb-ent-history">${items || `<li class="efb text-muted">${esc(T('entNoHistory', 'No changes yet.'))}</li>`}</ol>`;
   }
 

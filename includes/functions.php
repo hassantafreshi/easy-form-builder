@@ -7549,6 +7549,8 @@ class efbFunction {
 			"nqRetrying" => $state && isset($ac->text->nqRetrying) ? $ac->text->nqRetrying : esc_html__('Trying again now. This notice goes away when they are delivered.','easy-form-builder'),
 			/* translators: QA r12 S4, after "I have dealt with it" */
 			"nqDismissed" => $state && isset($ac->text->nqDismissed) ? $ac->text->nqDismissed : esc_html__('Done. The entries stay as they are.','easy-form-builder'),
+			/* translators: QA r13 N4, when "Try again now" or "I have dealt with it" could not reach the site (network error or refused) */
+			"nqAjaxFail" => $state && isset($ac->text->nqAjaxFail) ? $ac->text->nqAjaxFail : esc_html__('That did not work. Check your connection and try again.','easy-form-builder'),
 			/* translators: QA r12 S1, entry history: Akismet gave no answer in time when the entry was sent */
 			"entHistUnchecked" => $state && isset($ac->text->entHistUnchecked) ? $ac->text->entHistUnchecked : esc_html__('Akismet could not check this answer in time. It was saved and its notifications were sent as usual.','easy-form-builder'),
 			/* translators: QA r8 B1, in the note after "Not spam" */
