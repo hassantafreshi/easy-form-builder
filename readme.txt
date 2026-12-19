@@ -301,7 +301,7 @@ Entries stay in your WordPress database and are never sent to WhiteStudio or ano
 
 WhiteStudio's terms and privacy policy: [whitestudio.team/privacy-policy-terms](https://whitestudio.team/privacy-policy-terms/). WordPress.org: [Privacy](https://wordpress.org/about/privacy/).
 
-**Akismet** (through the Akismet plugin, when it is active): answers are checked for spam; the visitor's IP address only as your privacy setting allows. [Terms](https://akismet.com/tos/), [Privacy](https://automattic.com/privacy/).
+**Akismet** (rest.akismet.com, over HTTPS only, with the Akismet plugin's key when it is active): answers are checked for spam; the visitor's IP address only as your privacy setting allows. [Terms](https://akismet.com/tos/), [Privacy](https://automattic.com/privacy/).
 
 **Webhooks you add**: a webhook rule of the Conditional Logic add-on sends the entry's answers to the address you enter.
 

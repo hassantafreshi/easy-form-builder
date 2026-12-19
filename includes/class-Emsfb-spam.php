@@ -67,6 +67,8 @@ class Spam {
 
 	/** This request's verdict (the submit handler sets it; the side-effect gate and insert_message_db() read it). */
 	private static $flag = array('spam' => false, 'reasons' => array());
+	/* QA r12 S1: the checks of this submission that could not run (Akismet: no answer in time, invalid key). */
+	private static $unchecked = array();
 
 	/* ------------------------------------------------------------ hooks */
 
@@ -250,6 +252,12 @@ class Spam {
 
 	public static function reset() {
 		self::$flag = array('spam' => false, 'reasons' => array());
+		self::$unchecked = array();
+	}
+
+	/** QA r12 S1: the content checks of this submission that could not run (['akismet'] or []). */
+	public static function unchecked() {
+		return self::$unchecked;
 	}
 
 	public static function mark(array $reasons) {
@@ -434,34 +442,48 @@ class Spam {
 		return function_exists('apply_filters') ? apply_filters('efb_akismet_data', $d, $ctx) : $d;
 	}
 
-	/** 'akismet', 'akismet_discard' or '' (ham, unavailable, invalid key, network error). */
+	/**
+	 * 'akismet', 'akismet_discard' or '' (ham, unavailable, invalid key, network error).
+	 * QA r12 S1: asked before the visitor's answer, so ONE request over HTTPS with ONE time budget (2 s, filter
+	 * efb_akismet_timeout, never above Akismet's own 15 s). Not through Akismet::http_post(): on a failed HTTPS request
+	 * it retries HTTPS, then tries plain HTTP and, when HTTP answers, saves akismet_ssl_disabled (every Akismet request
+	 * of the site over HTTP for 24 h) - 3 × the budget and the visitors' data over HTTP. Never plain HTTP here, and
+	 * akismet_ssl_disabled is never read, set or deleted. No answer in time fails open (not spam, stored as before) and
+	 * the check is remembered as not run (unchecked(): the entry's history says so).
+	 */
 	public static function akismet_check(array $p, array $ctx = array()) {
 		if (!self::akismet_available()) return '';
-		/* QA r11: asked before the visitor's answer, so a short timeout for this one request (Akismet's client waits
-		 * up to 15 s); no answer in time fails open, as any other Akismet failure. */
-		$cap = function ($args, $url) {
-			if (is_array($args) && is_string($url) && strpos($url, 'rest.akismet.com/') !== false && strpos($url, '/comment-check') !== false) {
-				$t = function_exists('apply_filters') ? (float) apply_filters('efb_akismet_timeout', 2) : 2.0;
-				$own = isset($args['timeout']) ? (float) $args['timeout'] : 15.0;
-				$args['timeout'] = $t > 0 ? min($own, $t) : $own;
+		$t = function_exists('apply_filters') ? (float) apply_filters('efb_akismet_timeout', 2) : 2.0;
+		$t = $t > 0 ? min(15.0, $t) : 15.0;
+		$body = \Akismet::build_query(self::akismet_data($p, $ctx));
+		$body .= ($body === '' ? '' : '&') . 'api_key=' . rawurlencode((string) \Akismet::get_api_key());
+		$ua = sprintf('WordPress/%s | Akismet/%s', isset($GLOBALS['wp_version']) ? $GLOBALS['wp_version'] : '', defined('AKISMET_VERSION') ? constant('AKISMET_VERSION') : '');
+		if (function_exists('apply_filters')) $ua = apply_filters('akismet_ua', $ua);
+		$res = null;
+		if (function_exists('wp_remote_post') && (!function_exists('wp_http_supports') || wp_http_supports(array('ssl')))) {
+			try {
+				$res = wp_remote_post('https://rest.akismet.com/1.1/comment-check', array(
+					'body'        => $body,
+					'headers'     => array(
+						'Content-Type' => 'application/x-www-form-urlencoded; charset=' . (function_exists('get_option') ? (string) get_option('blog_charset') : 'UTF-8'),
+						'User-Agent'   => $ua,
+					),
+					'httpversion' => '1.0',
+					'timeout'     => $t,
+				));
+			} catch (\Throwable $e) {
+				$res = null;
 			}
-			return $args;
-		};
-		if (function_exists('add_filter')) add_filter('http_request_args', $cap, 99, 2);
-		try {
-			$res = \Akismet::http_post(\Akismet::build_query(self::akismet_data($p, $ctx)), 'comment-check');
-		} catch (\Throwable $e) {
-			$res = null;
 		}
-		if (function_exists('remove_filter')) remove_filter('http_request_args', $cap, 99);
-		if ($res === null) return '';
-		if (!is_array($res) || !isset($res[1])) return '';
-		if (trim((string) $res[1]) !== 'true') return '';
-		$h = isset($res[0]) ? $res[0] : array();
-		$tip = '';
-		if (is_array($h) || $h instanceof \ArrayAccess) $tip = isset($h['x-akismet-pro-tip']) ? (string) $h['x-akismet-pro-tip'] : '';
-		elseif (is_object($h) && method_exists($h, 'offsetGet')) $tip = (string) $h->offsetGet('x-akismet-pro-tip');
-		return strtolower($tip) === 'discard' ? 'akismet_discard' : 'akismet';
+		$answer = is_array($res) && function_exists('wp_remote_retrieve_body') ? trim((string) wp_remote_retrieve_body($res)) : '';
+		if ($answer !== 'true' && $answer !== 'false') {
+			// No answer in time, a network error, an invalid key: the entry is stored as before, and says so.
+			if (!in_array('akismet', self::$unchecked, true)) self::$unchecked[] = 'akismet';
+			return '';
+		}
+		if ($answer !== 'true') return '';
+		$tip = function_exists('wp_remote_retrieve_header') ? wp_remote_retrieve_header($res, 'x-akismet-pro-tip') : '';
+		return strtolower(is_string($tip) ? $tip : '') === 'discard' ? 'akismet_discard' : 'akismet';
 	}
 
 	/* ------------------------------------------------------------ 6. verdict */

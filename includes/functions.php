@@ -7529,6 +7529,8 @@ class efbFunction {
 			"entHistPlaces" => $state && isset($ac->text->entHistPlaces) ? $ac->text->entHistPlaces : esc_html__('The answer took its places (entry limit, capacities, unique values).','easy-form-builder'),
 			/* translators: QA r8 B1, entry history after "Not spam". %s: what is full or taken (a list) */
 			"entHistPlacesFull" => $state && isset($ac->text->entHistPlacesFull) ? $ac->text->entHistPlacesFull : esc_html__('Not booked, full or taken now: %s. Nothing was sent.','easy-form-builder'),
+			/* translators: QA r12 S1, entry history: Akismet gave no answer in time when the entry was sent */
+			"entHistUnchecked" => $state && isset($ac->text->entHistUnchecked) ? $ac->text->entHistUnchecked : esc_html__('Akismet could not check this answer in time. It was saved and its notifications were sent as usual.','easy-form-builder'),
 			/* translators: QA r8 B1, in the note after "Not spam" */
 			"entRelLimit" => $state && isset($ac->text->entRelLimit) ? $ac->text->entRelLimit : esc_html__("the form's entry limit",'easy-form-builder'),
 			/* translators: F14: an option that no longer exists; %s = the stored answer */

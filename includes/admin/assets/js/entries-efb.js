@@ -1192,6 +1192,8 @@
       case 'spam': { const r = spamReasons(String(h.meta || '').split(',')); return esc(T('spamAuto', 'Saved as spam')) + (r ? ` <span class="efb text-muted">(${r})</span>` : ''); }
       // QA r8 B1: "Not spam" took the places of an answer stored as spam, or could not (full or taken now).
       case 'places': { const m = String(h.meta || ''); return m.indexOf('full:') === 0 ? sub(T('entHistPlacesFull', 'Not booked, full or taken now: %s. Nothing was sent.').replace('%s', '%1$s'), [v(m.slice(5))]) : esc(T('entHistPlaces', 'The answer took its places (entry limit, capacities, unique values).')); }
+      // QA r12 S1: Akismet gave no answer in time; the entry was stored and sent as usual.
+      case 'spam_check': return esc(T('entHistUnchecked', 'Akismet could not check this answer in time. It was saved and its notifications were sent as usual.'));
       default: return `${who} <bdi>${esc(h.action)}</bdi>`;
     }
   }

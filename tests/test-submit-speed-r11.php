@@ -11,6 +11,8 @@
  *    efb_akismet_timeout, at most Akismet's own), only for that request; Akismet still fails open (no answer → not
  *    spam, the entry is stored and the notifications go out); other requests keep their timeouts.
  *
+ * QA r12 S1: the timeout is one budget for one HTTPS request (tests/test-akismet-budget-r12.php).
+ *
  * Run: php tests/test-submit-speed-r11.php
  */
 define('ABSPATH', __DIR__ . '/');
@@ -41,19 +43,23 @@ function get_locale() { return 'en_US'; }
 function is_wp_error($v) { return $v instanceof WP_Error; }
 class WP_Error { public $m; public function __construct($c = '', $m = '') { $this->m = $m; } }
 
-/* Akismet's client as it is (class.akismet.php http_post): WordPress' HTTP API with a 15 s timeout, the arguments
- * through http_request_args. The stand-in records the timeout the request would have used and answers $GLOBALS['ak']. */
+/* Akismet (QA r12 S1: the comment-check is one HTTPS request through WordPress' HTTP API, no longer Akismet's own
+ * client with its retries and HTTP fallback). The stand-in records the timeout the request used and answers
+ * $GLOBALS['ak'] ([headers, body] or a WP_Error). */
 class Akismet {
 	public static $seen = array();
 	public static function get_api_key() { return 'placeholder-key'; }
 	public static function build_query($d) { return http_build_query($d); }
-	public static function http_post($request, $path) {
-		$url = 'https://rest.akismet.com/1.1/' . $path;
-		$args = apply_filters('http_request_args', array('timeout' => 15, 'body' => $request), $url);
-		self::$seen[] = array('url' => $url, 'timeout' => $args['timeout']);
-		return $GLOBALS['ak'];
-	}
+	public static function http_post($request, $path) { self::$seen[] = array('url' => 'akismet-client:' . $path, 'timeout' => 15); return array(array(), ''); }
 }
+function wp_remote_post($url, $args = array()) {
+	$args = apply_filters('http_request_args', $args, $url);
+	Akismet::$seen[] = array('url' => $url, 'timeout' => $args['timeout']);
+	$a = $GLOBALS['ak'];
+	return is_array($a) ? array('headers' => $a[0], 'body' => $a[1], 'response' => array('code' => 200)) : $a;
+}
+function wp_remote_retrieve_body($r) { return is_array($r) && isset($r['body']) ? (string) $r['body'] : ''; }
+function wp_remote_retrieve_header($r, $h) { return is_array($r) && isset($r['headers'][$h]) ? $r['headers'][$h] : ''; }
 require __DIR__ . '/../includes/class-Emsfb-captcha.php';
 require __DIR__ . '/../includes/class-Emsfb-spam.php';
 use Emsfb\Spam;

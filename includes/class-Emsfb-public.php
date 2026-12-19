@@ -5401,6 +5401,8 @@ public function check_nonce_permission_efb($request) {
 		if ($spam_efb) {
 			if (class_exists('\\Emsfb\\Entries')) \Emsfb\Entries::bump((int) $this->id, 'spam');
 			\Emsfb\Spam::record($new_msg_id_efb, \Emsfb\Spam::reasons());
+		} elseif (class_exists('\\Emsfb\\Spam') && method_exists('\\Emsfb\\Spam', 'unchecked') && \Emsfb\Spam::unchecked() && class_exists('\\Emsfb\\Entries')) {
+			\Emsfb\Entries::log($new_msg_id_efb, 'spam_check', '', null, null, 'unchecked:' . implode(',', \Emsfb\Spam::unchecked())); // QA r12 S1
 		}
 		$this->advdate_after_commit_efb($uniqid);
 		\Emsfb\Request_Health::mark_saved();
