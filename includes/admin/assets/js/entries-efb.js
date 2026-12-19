@@ -1207,6 +1207,14 @@
       case 'spam': { const r = spamReasons(String(h.meta || '').split(',')); return esc(T('spamAuto', 'Saved as spam')) + (r ? ` <span class="efb text-muted">(${r})</span>` : ''); }
       // QA r8 B1: "Not spam" took the places of an answer stored as spam, or could not (full or taken now).
       case 'places': { const m = String(h.meta || ''); return m.indexOf('full:') === 0 ? sub(T('entHistPlacesFull', 'Not booked, full or taken now: %s. Nothing was sent.').replace('%s', '%1$s'), [v(m.slice(5))]) : esc(T('entHistPlaces', 'The answer took its places (entry limit, capacities, unique values).')); }
+      // QA r12 S4: a notification that failed, its retry from the queue ("email:queued", "email:sent:2", "webhook:failed:4").
+      case 'notify': {
+        const m = String(h.meta || '').split(':'), ch = `<bdi>${esc(m[0] === 'webhook' ? T('nqWebhook', 'Webhook') : T('nqEmail', 'E-mail'))}</bdi>`;
+        const tpl = m[1] === 'sent' ? T('entHistNqSent', 'A notification (%s) that had failed was sent on a later try.')
+          : m[1] === 'failed' ? T('entHistNqFailed', 'A notification (%s) could not be sent, even after several tries. The administrators were told.')
+          : T('entHistNqQueued', 'A notification (%s) could not be sent. It will be tried again automatically.');
+        return sub(tpl.replace('%s', '%1$s'), [ch]);
+      }
       // QA r12 S1: Akismet gave no answer in time; the entry was stored and sent as usual.
       case 'spam_check': return esc(T('entHistUnchecked', 'Akismet could not check this answer in time. It was saved and its notifications were sent as usual.'));
       default: return `${who} <bdi>${esc(h.action)}</bdi>`;

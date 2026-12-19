@@ -706,6 +706,11 @@ class Emsfb {
             $this->require_plugin_file_efb('includes/captcha-functions-efb.php');
         }
 
+        // QA r12 S4: a form notification (e-mail, webhook) that failed is retried from a queue: never lost, never twice.
+        if ($this->require_plugin_file_efb('includes/class-Emsfb-notify-queue.php') && method_exists('\Emsfb\Notify_Queue', 'register')) {
+            \Emsfb\Notify_Queue::register();
+        }
+
         // F15: builder productivity (builder preferences, the undo / shortcuts registry entries). Optional:
         // every caller checks class_exists('\Emsfb\Builder_Tools').
         if ($this->require_plugin_file_efb('includes/class-Emsfb-builder-tools.php') && method_exists('\Emsfb\Builder_Tools', 'register')) {

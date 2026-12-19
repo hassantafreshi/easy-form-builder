@@ -7529,6 +7529,24 @@ class efbFunction {
 			"entHistPlaces" => $state && isset($ac->text->entHistPlaces) ? $ac->text->entHistPlaces : esc_html__('The answer took its places (entry limit, capacities, unique values).','easy-form-builder'),
 			/* translators: QA r8 B1, entry history after "Not spam". %s: what is full or taken (a list) */
 			"entHistPlacesFull" => $state && isset($ac->text->entHistPlacesFull) ? $ac->text->entHistPlacesFull : esc_html__('Not booked, full or taken now: %s. Nothing was sent.','easy-form-builder'),
+			/* translators: QA r12 S4, entry history. %s: E-mail or Webhook */
+			"entHistNqQueued" => $state && isset($ac->text->entHistNqQueued) ? $ac->text->entHistNqQueued : esc_html__('A notification (%s) could not be sent. It will be tried again automatically.','easy-form-builder'),
+			/* translators: QA r12 S4, entry history. %s: E-mail or Webhook */
+			"entHistNqSent" => $state && isset($ac->text->entHistNqSent) ? $ac->text->entHistNqSent : esc_html__('A notification (%s) that had failed was sent on a later try.','easy-form-builder'),
+			/* translators: QA r12 S4, entry history. %s: E-mail or Webhook */
+			"entHistNqFailed" => $state && isset($ac->text->entHistNqFailed) ? $ac->text->entHistNqFailed : esc_html__('A notification (%s) could not be sent, even after several tries. The administrators were told.','easy-form-builder'),
+			/* translators: QA r12 S4, a kind of notification */
+			"nqEmail" => $state && isset($ac->text->nqEmail) ? $ac->text->nqEmail : esc_html__('E-mail','easy-form-builder'),
+			/* translators: QA r12 S4, a kind of notification */
+			"nqWebhook" => $state && isset($ac->text->nqWebhook) ? $ac->text->nqWebhook : esc_html__('Webhook','easy-form-builder'),
+			/* translators: QA r12 S4, button of the notice about notifications that could not be delivered */
+			"nqRetry" => $state && isset($ac->text->nqRetry) ? $ac->text->nqRetry : esc_html__('Try again now','easy-form-builder'),
+			/* translators: QA r12 S4, button of the notice about notifications that could not be delivered (hides it) */
+			"nqDismiss" => $state && isset($ac->text->nqDismiss) ? $ac->text->nqDismiss : esc_html__('I have dealt with it','easy-form-builder'),
+			/* translators: QA r12 S4, after "Try again now" */
+			"nqRetrying" => $state && isset($ac->text->nqRetrying) ? $ac->text->nqRetrying : esc_html__('Trying again now. This notice goes away when they are delivered.','easy-form-builder'),
+			/* translators: QA r12 S4, after "I have dealt with it" */
+			"nqDismissed" => $state && isset($ac->text->nqDismissed) ? $ac->text->nqDismissed : esc_html__('Done. The entries stay as they are.','easy-form-builder'),
 			/* translators: QA r12 S1, entry history: Akismet gave no answer in time when the entry was sent */
 			"entHistUnchecked" => $state && isset($ac->text->entHistUnchecked) ? $ac->text->entHistUnchecked : esc_html__('Akismet could not check this answer in time. It was saved and its notifications were sent as usual.','easy-form-builder'),
 			/* translators: QA r8 B1, in the note after "Not spam" */

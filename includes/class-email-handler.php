@@ -180,6 +180,7 @@ class EmsfbEmailHandler {
 
             if (is_string($to)) {
                 self::trace('deliver.attempt', ['to' => $to, 'subject' => $sub, 'headers' => $headers]);
+                $nq_job = self::nq_begin($to, $sub, $message, $headers); // QA r12 S4
                 $result = wp_mail($to, $sub, $message, $headers);
                 self::trace('deliver.result', ['to' => $to, 'wp_mail' => (bool) $result, 'error' => $last_mail_error]);
                 if (!$result) {
@@ -189,10 +190,12 @@ class EmsfbEmailHandler {
                     if ($alt_result) {
                         self::log_email_success($to, $sub);
                     }
+                    self::nq_end($nq_job, (bool) $alt_result, $last_mail_error);
                     return $alt_result;
                 } else {
                     self::log_email_success($to, $sub);
                 }
+                self::nq_end($nq_job, true, null);
                 return $result;
             } else {
                 $original = is_array($to) ? $to : [];
@@ -205,7 +208,9 @@ class EmsfbEmailHandler {
                         $attempted[] = $email;
                         $last_mail_error = null;
                         self::trace('deliver.attempt', ['to' => $email, 'subject' => $sub, 'headers' => $headers]);
+                        $nq_job = self::nq_begin($email, $sub, $message, $headers); // QA r12 S4
                         $result = wp_mail($email, $sub, $message, $headers);
+                        self::nq_end($nq_job, (bool) $result, $last_mail_error);
                         self::trace('deliver.result', ['to' => $email, 'wp_mail' => (bool) $result, 'error' => $last_mail_error]);
                         if (!$result) {
                             self::log_email_failure($email, $sub, $last_mail_error);
@@ -315,6 +320,23 @@ class EmsfbEmailHandler {
         remove_action('wp_mail_failed', $mail_failed_listener);
 
         return $mailResult;
+    }
+
+    /** QA r12 S4: a form notification's e-mail is written to the retry queue before it is sent (0: not queued). */
+    private static function nq_begin($to, $sub, $message, $headers) {
+        if (!class_exists('\Emsfb\Notify_Queue')) return 0;
+        return \Emsfb\Notify_Queue::begin('email', (string) $to, ['to' => (string) $to, 'subject' => (string) $sub, 'message' => (string) $message, 'headers' => array_values((array) $headers)]);
+    }
+
+    /** …and removed when it went out, else kept for its retry (with the files WordPress was asked to attach). */
+    private static function nq_end($job, $sent, $error) {
+        if (!$job || !class_exists('\Emsfb\Notify_Queue')) return;
+        $extra = [];
+        if (!$sent && is_object($error) && method_exists($error, 'get_error_data')) {
+            $d = $error->get_error_data();
+            if (is_array($d) && !empty($d['attachments'])) $extra['attachments'] = array_values(array_filter((array) $d['attachments'], 'is_string'));
+        }
+        \Emsfb\Notify_Queue::end($job, $sent, $error, $extra);
     }
 
     private static function send_php_mail_fallback($to, $subject, $message, $headers) {

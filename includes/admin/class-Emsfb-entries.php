@@ -1982,7 +1982,9 @@ class Entries {
 			$allow = apply_filters('efb_shield_allow_side_effect', true, array('channel' => 'email', 'event' => 'resend', 'form_id' => $e['form_id'], 'tracking_code' => $e['track'], 'recipients' => $target === 'custom' ? $emails : array(), 'source' => 'efb_entry_resend'));
 			if (!$allow) { $out[$id] = 'blocked'; continue; }
 			if (!self::resend_take($id)) { $out[$id] = 'limit'; continue; }
-			$r = $pub->resend_entry_notification_efb($id, $target, $emails);
+			// QA r12 S4: the owner sees this send's result now; a failure is not queued for a later retry.
+			if (class_exists('\\Emsfb\\Notify_Queue')) Notify_Queue::$off++;
+			try { $r = $pub->resend_entry_notification_efb($id, $target, $emails); } finally { if (class_exists('\\Emsfb\\Notify_Queue')) Notify_Queue::$off--; }
 			if ($r['code'] === 'efb_resend_none' || $r['code'] === 'efb_not_found' || $r['code'] === 'efb_mail_off') {
 				$out[$id] = $r['code'] === 'efb_mail_off' ? 'off' : 'none';
 				// Nothing went out: the try does not count against the hour.

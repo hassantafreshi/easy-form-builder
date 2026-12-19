@@ -7530,6 +7530,9 @@ public function check_nonce_permission_efb($request) {
 				'submitted_values' => $payload_submitted,
 			);
 
+			// QA r12 S4: one delivery id for every try of this webhook (a receiver can drop a repeat).
+			$nq_key_efb = class_exists('\\Emsfb\\Notify_Queue') ? \Emsfb\Notify_Queue::key('webhook', $track_code, $url, $payload['webhook_id'] . '|' . $payload['rule_id'] . '|' . $event_type) : '';
+			$nq_hdr_efb = $nq_key_efb !== '' ? array('Idempotency-Key' => $nq_key_efb, 'X-EFB-Delivery-Id' => $nq_key_efb) : array();
 			$args = array(
 				'timeout' => 8,
 				'redirection' => 3,
@@ -7538,7 +7541,7 @@ public function check_nonce_permission_efb($request) {
 					'X-EFB-Webhook-Id' => $payload['webhook_id'],
 					'X-EFB-Rule-Id' => $payload['rule_id'],
 					'X-EFB-Track-Code' => (string)$track_code,
-				),
+				) + $nq_hdr_efb,
 				'body' => wp_json_encode($payload),
 			);
 
@@ -7546,29 +7549,18 @@ public function check_nonce_permission_efb($request) {
 			/* GET carries no body, so it gets the identifying fields as query
 			 * arguments and the same X-EFB-* headers as a POST: a receiver can
 			 * tell which rule and webhook fired whatever the method. */
+			$get_url_efb = $method === 'GET' ? add_query_arg(array('track_code' => $track_code, 'event_type' => $event_type, 'webhook_id' => $payload['webhook_id'], 'rule_id' => $payload['rule_id'], 'form_id' => $payload['form_id']), $url) : $url;
+			$get_args_efb = array('timeout' => 8, 'redirection' => 3, 'headers' => array('X-EFB-Webhook-Id' => $payload['webhook_id'], 'X-EFB-Rule-Id' => $payload['rule_id'], 'X-EFB-Track-Code' => (string) $track_code) + $nq_hdr_efb);
+			$nq_job_efb = 0;
+			if ($nq_key_efb !== '') {
+				\Emsfb\Notify_Queue::$ctx = array('track' => (string) $track_code, 'form_id' => (int) $this->id);
+				$nq_job_efb = \Emsfb\Notify_Queue::begin('webhook', $url, array('method' => $method, 'url' => $get_url_efb, 'args' => $method === 'GET' ? $get_args_efb : $args), $nq_key_efb);
+				\Emsfb\Notify_Queue::$ctx = null;
+			}
 			$response = $method === 'GET'
-				? wp_remote_get(
-					add_query_arg(
-						array(
-							'track_code' => $track_code,
-							'event_type' => $event_type,
-							'webhook_id' => $payload['webhook_id'],
-							'rule_id'    => $payload['rule_id'],
-							'form_id'    => $payload['form_id'],
-						),
-						$url
-					),
-					array(
-						'timeout'     => 8,
-						'redirection' => 3,
-						'headers'     => array(
-							'X-EFB-Webhook-Id' => $payload['webhook_id'],
-							'X-EFB-Rule-Id'    => $payload['rule_id'],
-							'X-EFB-Track-Code' => (string) $track_code,
-						),
-					)
-				)
+				? wp_remote_get($get_url_efb, $get_args_efb)
 				: wp_remote_post($url, $args);
+			if ($nq_job_efb) \Emsfb\Notify_Queue::end($nq_job_efb, \Emsfb\Notify_Queue::http_ok($response), is_wp_error($response) ? $response : 'HTTP ' . wp_remote_retrieve_response_code($response));
 			do_action('efb_conditional_webhook_after_send', $response, $payload, $rule, $context);
 
 			$sent[] = array(
@@ -7763,10 +7755,14 @@ public function check_nonce_permission_efb($request) {
             add_filter('wp_mail', $attach_cb_efb, 20);
         }
     }
+    // QA r12 S4: a submission's notification that fails is retried from the queue (not a manual resend: Notify_Queue::$off).
+    $nq_efb = class_exists('\\Emsfb\\Notify_Queue') && is_array($state) && in_array($state[0] ?? '', array('newMessage', 'respRecivedMessage'), true);
+    if ($nq_efb) \Emsfb\Notify_Queue::$ctx = array('track' => (string) $track, 'form_id' => (int) $this->id);
     $st_on_efb = class_exists('\\Emsfb\\Smart_Tags'); // F08-1: this entry, for the tags of the global e-mail template
     if ($st_on_efb) \Emsfb\Smart_Tags::$mail_ctx = $this->smart_ctx_efb;
     $check = $this->efbFunction->send_email_state_new($to, $subject, $cont, $pro, $state, $link_w, $this->setting);
     if ($st_on_efb) \Emsfb\Smart_Tags::$mail_ctx = null;
+    if ($nq_efb) \Emsfb\Notify_Queue::$ctx = null;
     if (null !== $attach_cb_efb) remove_filter('wp_mail', $attach_cb_efb, 20);
     if (null !== $reply_to_cb) {
         remove_filter('emsfb_owner_reply_to_efb', $reply_to_cb);
