@@ -271,7 +271,7 @@ class Create {
 		}
 		// SPLIT §5: the Stripe page script lives in the Stripe add-on (vendor/stripe), loaded only while it can take payments.
 		if (function_exists('efb_legacy_gateway_ready') && efb_legacy_gateway_ready('stripe') && is_readable(EMSFB_PLUGIN_DIRECTORY . 'vendor/stripe/assets/js/stripe_pay-efb.js')) {
-			wp_register_script('stripe_js', EMSFB_PLUGIN_URL . 'vendor/stripe/assets/js/stripe_pay-efb.js', array('jquery'), EMSFB_PLUGIN_VERSION, true);
+			wp_register_script('stripe_js', EMSFB_PLUGIN_URL . 'vendor/stripe/assets/js/stripe_pay-efb.js', array('jquery'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'vendor/stripe/assets/js/stripe_pay-efb.js'), true);
 			wp_enqueue_script('stripe_js');
 		}
 
@@ -417,9 +417,9 @@ class Create {
 		wp_enqueue_script('efb-a11y-check-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/a11y-check-efb.js', array('efb-builder-bulk-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/a11y-check-efb.js'), true);
 
 		if ( isset( $addons['AdnSMF'] ) && (int) $addons['AdnSMF'] >= 1 ) {
-			wp_enqueue_style('efb-conditional-logic-css', EMSFB_PLUGIN_URL . 'vendor/logic/logic/assets/admin/css/conditional-logic-efb.css', array(), EMSFB_PLUGIN_VERSION);
-			wp_enqueue_script('efb-conditional-logic-js', EMSFB_PLUGIN_URL . 'vendor/logic/logic/assets/admin/js/conditional-logic-efb.js', array('Emsfb-admin-js'), EMSFB_PLUGIN_VERSION, true);
-			wp_enqueue_script('efb-conditional-logic-preview-js', EMSFB_PLUGIN_URL . 'vendor/logic/logic/assets/public/js/conditional-logic-efb.js', array('Emsfb-core-js'), EMSFB_PLUGIN_VERSION, true);
+			wp_enqueue_style('efb-conditional-logic-css', EMSFB_PLUGIN_URL . 'vendor/logic/logic/assets/admin/css/conditional-logic-efb.css', array(), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'vendor/logic/logic/assets/admin/css/conditional-logic-efb.css'));
+			wp_enqueue_script('efb-conditional-logic-js', EMSFB_PLUGIN_URL . 'vendor/logic/logic/assets/admin/js/conditional-logic-efb.js', array('Emsfb-admin-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'vendor/logic/logic/assets/admin/js/conditional-logic-efb.js'), true);
+			wp_enqueue_script('efb-conditional-logic-preview-js', EMSFB_PLUGIN_URL . 'vendor/logic/logic/assets/public/js/conditional-logic-efb.js', array('Emsfb-core-js'), EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'vendor/logic/logic/assets/public/js/conditional-logic-efb.js'), true);
 		}
 	}
 	/*
