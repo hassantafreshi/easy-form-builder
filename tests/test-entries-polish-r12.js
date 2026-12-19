@@ -52,6 +52,9 @@ const digits = (s) => String(s).replace(/[\u06f0-\u06f9]/g, (d) => String(d.char
       const n0 = await notice();
       const c0 = n0 ? Number((digits(n0).match(/\d+/) || [])[0]) : null;
       t(`${tag}: set-up: the held notice is on the page with the count (2)`, !!n0 && c0 === 2, n0);
+      const snooze = () => p.evaluate(() => { const n = document.querySelector('[data-efb-notice="spam_held"]'); if (!n) return { n: -1 }; const r = n.querySelectorAll('.efb-nm-snooze-row'); const b = n.querySelector('.efb-nm-snooze'); return { n: r.length, text: b ? b.textContent : '', last: r.length ? n.lastElementChild === r[r.length - 1] || !r[r.length - 1].nextElementSibling : false }; });
+      await p.waitForTimeout(300);
+      const sn0 = await snooze();
       await p.evaluate((f) => { form_type_emsFormBuilder = 'form'; fun_get_messages_by_id(f); }, fid);
       await p.waitForSelector('[data-tab="spam"]');
 
@@ -62,6 +65,10 @@ const digits = (s) => String(s).replace(/[\u06f0-\u06f9]/g, (d) => String(d.char
       await p.waitForTimeout(2500);
       const n1 = await notice();
       t(`${tag}: after "Not spam" the notice says one answer fewer, without a reload`, n1 !== null && Number((digits(n1).match(/\d+/) || [])[0]) === c0 - 1, { n0, n1 });
+      // QA r13 V4: the live update kept the notice manager's "Remind me in 7 days" (it removed every <p> before).
+      const sn1 = await snooze();
+      t(`${tag}: … and "Remind me in 7 days" is still there, once, in the same place (r13 V4)`, sn0.n === 1 && sn1.n === 1 && sn1.last === sn0.last && sn1.text === sn0.text, { sn0, sn1 });
+      if (process.env.EFB_SHOTS && v.loc === 'en_US') await p.screenshot({ path: path.join(process.env.EFB_SHOTS, 'v4-held-after-unspam-en-1280.png') });
       // 2) "Not spam" on the last held answer: the notice goes.
       await p.focus(`tr[data-msgid="${ids[1]}"] [data-ent="menu"]`).catch(() => {}); await p.keyboard.press('Enter');
       await p.waitForSelector('#efbEntMenu [data-op="unspam"]', { timeout: 5000 }).catch(() => {}); await p.focus('#efbEntMenu [data-op="unspam"]').catch(() => {}); await p.keyboard.press('Enter');

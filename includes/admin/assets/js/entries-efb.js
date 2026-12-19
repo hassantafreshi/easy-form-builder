@@ -528,7 +528,8 @@
     if (!h || typeof h.n !== 'number') return;
     D.querySelectorAll('[data-efb-notice="spam_held"]').forEach((n) => {
       if (h.n <= 0 || !h.html) { n.remove(); return; }
-      n.querySelectorAll(':scope > p').forEach((p) => p.remove());
+      // QA r13 V4: only the server's text is replaced; the notice manager's "Remind me in 7 days" row stays.
+      n.querySelectorAll(':scope > p:not(.efb-nm-snooze-row)').forEach((p) => p.remove());
       n.insertAdjacentHTML('afterbegin', h.html);
     });
   }
