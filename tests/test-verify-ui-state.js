@@ -31,6 +31,7 @@ test('code_sent + expire → expired; expired can send again', run('code_sent', 
 test('a check is ignored unless a code was sent', run('idle', ['check']), 'idle');
 test('ok is ignored unless verifying', run('code_sent', ['ok']), 'code_sent');
 test('locked from anywhere → error', run('verifying', ['locked']), 'error');
+test('QA r12 V1: a refused resend keeps the code sent (sending → code_sent), only from sending', [run('code_sent', ['send', 'send_kept']), run('idle', ['send_kept']), run('error', ['send_kept'])], ['code_sent', 'idle', 'error']);
 test('the list of states', V.STATES, ['idle', 'sending', 'code_sent', 'verifying', 'verified', 'expired', 'error']);
 
 /* 2. codes */

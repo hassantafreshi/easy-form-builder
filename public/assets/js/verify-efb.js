@@ -142,6 +142,7 @@
       case 'send': return ['idle', 'expired', 'error', 'code_sent'].indexOf(state) !== -1 ? 'sending' : state;
       case 'sent': return state === 'sending' ? 'code_sent' : state;
       case 'send_failed': return state === 'sending' ? 'error' : state;
+      case 'send_kept': return state === 'sending' ? 'code_sent' : state; // QA r12 V1: a refused resend keeps the code sent
       case 'check': return state === 'code_sent' ? 'verifying' : state;
       case 'wrong': return state === 'verifying' ? 'code_sent' : state;
       case 'ok': return state === 'verifying' ? 'verified' : state;
@@ -447,12 +448,50 @@
     return el ? { wait: el } : {};
   }
 
+  /** The code's lifetime on this page: the field becomes "expired" when it ends (the server decides anyway). */
+  function armTtl(c, ms) {
+    if (c.ttlTimer) clearTimeout(c.ttlTimer);
+    c.ttlTimer = setTimeout(() => {
+      if (c.state !== 'code_sent' && c.state !== 'verifying') return;
+      setState(c, 'expired');
+      abortOtp(c);
+      showError(c, T('vrfExpired', 'The code has expired. Please request a new one.'));
+      if (c.resend) { c.resend.disabled = false; c.resend.hidden = false; }
+    }, Math.max(0, ms));
+  }
+  /** A wait or a limit the server gave: Send stays off until it ends (R11 V1: a new address refused today, that address only). */
+  function lockFor(c, e, v) {
+    if (e.code !== 'efb_verify_cooldown' && e.code !== 'efb_verify_limit') return 0;
+    const wait = Number(e.data && e.data.retry_after) || 60;
+    c.lockMsg = e.message || '';
+    if (e.data && e.data.limit === 'new_address') {
+      c.lockedValue = v;
+      setTimeout(() => { if (c.lockedValue === v) c.lockedValue = null; refreshSend(c); }, Math.min(wait, 86400) * 1000);
+    } else {
+      c.locked = true;
+      setTimeout(() => { c.locked = false; c.lockMsg = ''; refreshSend(c); }, Math.min(wait, 86400) * 1000);
+    }
+    return wait;
+  }
+  /**
+   * QA r12 V1 (decisions 22, 23): the server refuses a resend (a wait, the daily limit, the CAPTCHA, a blocked request,
+   * no sending today) BEFORE it replaces the pending code (Verification::send_code(): limits, then supersede()), and
+   * after a network error the code sent before is most likely still the pending one. Such a refusal keeps it usable.
+   * Not kept: the provider failed after a new code replaced it, too many attempts, a session that changed.
+   */
+  function keepsCode(e) {
+    return ['efb_verify_provider', 'efb_verify_locked', 'efb_verify_expired', 'efb_context_expired', 'efb_identity_changed'].indexOf(String(e && e.code || '')) === -1;
+  }
+
   async function send(c) {
     if (c.blocked) { showBlocked(c); return; } // QA g3 round 2: the plan cannot send this code: no request, one kind sentence
     const v = currentValue(c);
     if (!v) { showError(c, T('vrfDestination', 'Please enter a valid number or address first.')); return; }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { showError(c, T('offlineMSend', 'You are offline. Please connect to the internet and try again.')); return; }
     if (c.countries.length && c.channel === 'sms' && !countryOk(c)) { showError(c, T('vrfCountry', 'Verification codes cannot be sent to this country.')); return; }
+    // QA r12 V1: a resend while a code is pending: what to give back if the resend is refused.
+    const had = c.state === 'code_sent' && c.challenge && (c.expiresAt || 0) > Date.now()
+      ? { status: c.status ? Array.prototype.map.call(c.status.childNodes, (n) => n.cloneNode(true)) : null } : null;
     stopTimers(c);
     showError(c, '');
     setState(c, reduce(c.state, 'send'));
@@ -501,33 +540,38 @@
       setMixed(c.status, c.channel === 'sms' ? T('vrfSentSms', 'We sent a %1$s-digit code to %2$s.') : T('vrfSentEmail', 'We emailed a %1$s-digit code to %2$s. Check your spam folder too.'),
         [{ text: localDigits(String(c.len), locale()), dir: 'auto' }, { text: String(j.masked || ''), dir: 'ltr' }]);
       startCountdown(c, Number(j.resend_after) || 60);
-      c.ttlTimer = setTimeout(() => {
-        if (c.state !== 'code_sent' && c.state !== 'verifying') return;
-        setState(c, 'expired');
-        abortOtp(c);
-        showError(c, T('vrfExpired', 'The code has expired. Please request a new one.'));
-        if (c.resend) { c.resend.disabled = false; c.resend.hidden = false; }
-      }, (Number(j.expires_in) || 300) * 1000);
+      c.expiresAt = Date.now() + (Number(j.expires_in) || 300) * 1000;
+      armTtl(c, c.expiresAt - Date.now());
       if (c.help) { c.help.hidden = true; c.helpTimer = setTimeout(() => { if (c.help && c.state === 'code_sent') c.help.hidden = false; }, 30000); }
       if (c.code) { c.code.value = ''; try { c.code.focus({ preventScroll: false }); } catch (e) { c.code.focus(); } }
       startWebOtp(c);
     } catch (e) {
+      if (had && keepsCode(e) && c.challenge && (c.expiresAt || 0) > Date.now() && currentValue(c) === c.sentValue) {
+        // QA r12 V1: the resend was refused, the code already sent still works: the field stays "code sent", the
+        // refusal is said in the block, focus goes to the code box, Resend comes back when the wait ends.
+        setState(c, reduce(c.state, 'send_kept'));
+        if (c.status) { c.status.textContent = ''; if (had.status) had.status.forEach((n) => c.status.appendChild(n)); }
+        showError(c, e.message);
+        armTtl(c, c.expiresAt - Date.now());
+        const wait = lockFor(c, e, v);
+        if (wait > 0) startCountdown(c, wait);
+        else if (c.resend) { c.resend.disabled = false; c.resend.hidden = false; }
+        if (c.code) { try { c.code.focus({ preventScroll: false }); } catch (x) { c.code.focus(); } }
+        return;
+      }
+      if (had) {
+        // The pending code ended with this refusal: the field is not left waiting for it (the address can be edited).
+        c.challenge = null; abortOtp(c);
+        if (c.box) c.box.hidden = true;
+        if (c.input) c.input.readOnly = false;
+      }
       setState(c, 'error');
       if (c.status) c.status.textContent = '';
       showError(c, e.message);
       if (e.code === 'efb_verify_locked') c.locked = true;
       // QA g3: the site cannot send codes now (its plan, its set-up): Send says so again instead of "Please verify".
       c.unavailable = e.code === 'efb_verify_unavailable';
-      if (e.code === 'efb_verify_cooldown' || e.code === 'efb_verify_limit') {
-        const wait = Number(e.data && e.data.retry_after) || 60;
-        if (e.data && e.data.limit === 'new_address') {
-          c.lockedValue = v;
-          setTimeout(() => { if (c.lockedValue === v) c.lockedValue = null; refreshSend(c); }, Math.min(wait, 86400) * 1000);
-        } else {
-          c.locked = true;
-          setTimeout(() => { c.locked = false; refreshSend(c); }, wait * 1000);
-        }
-      }
+      lockFor(c, e, v);
       if (c.send) c.send.hidden = false;
       refreshSend(c);
       // R7 C3: the sentence is read and keyboard users stay in the block: focus goes to it when the service refused
