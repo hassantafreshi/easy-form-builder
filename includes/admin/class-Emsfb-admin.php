@@ -1443,6 +1443,7 @@ class Admin {
         $efbFunction->set_setting_Emsfb($ac, $ac->emailSupporter);
         $newAc = json_encode(class_exists('\Emsfb\Captcha\Registry') ? \Emsfb\Captcha\Admin::redact_settings($ac) : $ac, JSON_UNESCAPED_UNICODE);
         update_option($name_space, 1);
+        $no_newer = '';
         // QA r13 A2: what the server gave. Still older than the version this core knows: the Add-ons page does not offer
         // Update again for it (no loop) until a newer core knows a newer version (Addon_Catalog::update_available()).
         if (class_exists('\Emsfb\Addon_Catalog') && \Emsfb\Addon_Catalog::latest_version($post_value) !== '') {
@@ -1452,6 +1453,8 @@ class Admin {
             $got = \Emsfb\Addon_Catalog::installed_version($post_value);
             if ($got !== '' && version_compare($got, $latest, '<')) {
                 $tried[$post_value] = array('latest' => $latest, 'got' => $got);
+                // QA r14 A1: the page says so instead of "successfully completed".
+                $no_newer = $got;
             } else {
                 unset($tried[$post_value]);
             }
@@ -1472,6 +1475,11 @@ class Admin {
         // B8: fresh add-on flags and registry for the page; no secrets in `new` any more.
         if (class_exists('\Emsfb\Builder_Api')) {
             $response = Builder_Api::addon_install_response($post_value, $ac, $efbFunction);
+        }
+        if ($no_newer !== '') {
+            // QA r14 A1: the server still serves this version; nothing to reload.
+            $response['no_newer'] = $no_newer;
+            $response['requires_reload'] = false;
         }
         wp_send_json_success($response, 200);
     }

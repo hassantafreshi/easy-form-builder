@@ -360,6 +360,20 @@ class Addon_Catalog {
 		return true;
 	}
 
+	/**
+	 * QA r14 A1: the version an Update brought when it was not newer (the add-on server still serves the version this site
+	 * has): the installed version while emsfb_addon_update_tried says so for the version this core knows, else ''. The
+	 * card tells the owner instead of losing its Update button without a word (decision 22).
+	 */
+	public static function no_newer_version($code, $base = null) {
+		$latest = self::latest_version($code);
+		if ($latest === '' || !function_exists('get_option')) return '';
+		$tried = get_option('emsfb_addon_update_tried', array());
+		if (!is_array($tried) || !isset($tried[$code]['latest'], $tried[$code]['got']) || $tried[$code]['latest'] !== $latest) return '';
+		$installed = self::installed_version($code, $base);
+		return ($installed !== '' && $installed === $tried[$code]['got'] && version_compare($installed, $latest, '<')) ? $installed : '';
+	}
+
 	/** Why an add-on is not usable now: null (usable), 'addon' (not installed / off / files missing), 'plan', 'update' (contract too old). */
 	public static function state($code, $settings = null) {
 		$e = self::get($code);
@@ -443,6 +457,8 @@ class Addon_Catalog {
 				$out[$code]['latest'] = $e['version'];
 			}
 			if ($state === 'ok' && !empty($e['data_note'])) $out[$code]['data_note'] = self::data_note($e);
+			// QA r14 A1: the last Update brought no newer version; the card says so.
+			if ($state === 'ok' && $e['version'] !== '' && ($nn = self::no_newer_version($code)) !== '') $out[$code]['no_newer'] = $nn;
 		}
 		return $out;
 	}

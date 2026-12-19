@@ -1188,6 +1188,11 @@ function actionSendAddons_efb(val) {
     $.post(ajaxurl, data, function (res) {
       const payload = res && res.data ? res.data : {};
       if (payload.r == "done") {
+        if (payload.value && payload.success == true && payload.no_newer) {
+          // QA r14 A1: the update server still serves this version: say so, never "successfully completed".
+          efb_addon_no_newer_efb(snd, payload.no_newer);
+          return;
+        }
         if (payload.value && payload.success == true) {
           let m = efb_var.text.tshbc;
           m =m.replace('%s', `<b>${efb_var.text.installation}</b>`);
@@ -1232,6 +1237,33 @@ function actionSendAddons_efb(val) {
     return true;
   });
 
+}
+/* QA r14 A1: "The update server still offers version X; this site has X. We will offer the update when a newer version
+   is available." The phrase is esc_html__() already; the versions are digits and dots, isolated left to right. */
+function efb_addon_no_newer_text_efb(version) {
+  const v = String(version == null ? '' : version).replace(/[^0-9.]/g, '');
+  return String((efb_var.text && efb_var.text.addonNoNewerT) || 'The update server still offers version %1$s; this site has %2$s. We will offer the update when a newer version is available.')
+    .replace('%1$s', `<bdi dir="ltr">${v}</bdi>`).replace('%2$s', `<bdi dir="ltr">${v}</bdi>`);
+}
+/* QA r14 A1: an Update that brought no newer version (the add-on server still serves the old zip). The card used to lose
+   its Update button after the reload without a word, so the owner believed it was updated. Now the card is drawn again
+   in place with the sentence (Remove stays, described by it), the toast says the same, and focus stays on the card. */
+function efb_addon_no_newer_efb(code, version) {
+  const v = String(version == null ? '' : version).replace(/[^0-9.]/g, '');
+  efb_var.addon_catalog = efb_var.addon_catalog || {};
+  const entry = Object.assign({}, efb_var.addon_catalog[code] || {}, { state: 'ok', no_newer: v });
+  delete entry.latest;
+  delete entry.version;
+  efb_var.addon_catalog[code] = entry;
+  addons_btn_reset_efb(code);
+  const btn = document.getElementById(code);
+  const col = btn ? btn.closest('.tag') : null;
+  const list = typeof fun_get_addons_efb_admin === 'function' ? fun_get_addons_efb_admin() : [];
+  const item = Array.isArray(list) ? list.find((a) => a && a.name === code) : null;
+  if (col && item) col.outerHTML = createCardAddoneEfb(efb_resolve_addon_display_efb(item));
+  alert_message_efb('', `<span dir="auto">${efb_addon_no_newer_text_efb(v)}</span>`, 30, 'info');
+  const again = document.getElementById(code);
+  if (again) again.focus();
 }
 /* QA r6 G3-5: a failed add-on download: a plain sentence, Try again (or the activation code link), the server's
    words in a closed Technical details box. The phrases are esc_html__() already. */
@@ -1461,6 +1493,10 @@ createCardAddoneEfb = (i) => {
       removeAlso = `<a class="efb float-end btn mb-1 btn-outline-secondary btn-lg mx-1 efb-addon-remove-also" role="button" tabindex="0" data-addon="${i.name}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onClick="funBTNAddOnsUnEFB('${i.name}')">${efb_var.text.remove}</a>`;
     }
   }else if (isInstalled){
+    /* QA r14 A1: the last Update brought no newer version: the card says so (efb_var.addon_catalog[code].no_newer). */
+    if (addonCat.no_newer) {
+      versionNote = `<p class="efb fs-7 text-muted efb-addon-version efb-addon-no-newer" id="efb-addon-ver-${i.name}" dir="auto" data-addon="${i.name}"><i class="efb bi-info-circle mx-1" aria-hidden="true"></i>${efb_addon_no_newer_text_efb(addonCat.no_newer)}</p>`;
+    }
     funNtn=`funBTNAddOnsUnEFB('${i.name}')`;
     nameNtn = efb_var.text.remove;
     iconNtn ='';
