@@ -192,7 +192,9 @@ module.exports = function (S) {
     // QA r12 S4 (c1852402) added the "notifications could not be delivered" error notice (priority 70, no snooze). On a
     // test site without a mail server, the e-mails of earlier scenarios end up "failed" and that notice would take the
     // place this scenario checks: the owner dismisses them first (Notify_Queue::dismiss_failed(), kept, not deleted).
-    wp('eval', "if (class_exists('\\Emsfb\\Notify_Queue')) echo \\Emsfb\\Notify_Queue::dismiss_failed();");
+    // QA r13 N2: the notice also lists jobs more than an hour late (WP-Cron not running); for those the owner's way is
+    // "Try again now" (Notify_Queue::retry_overdue(): due now, nothing given up).
+    wp('eval', "if (class_exists('\\Emsfb\\Notify_Queue')) { echo \\Emsfb\\Notify_Queue::dismiss_failed(); if (method_exists('\\Emsfb\\Notify_Queue', 'retry_overdue')) \\Emsfb\\Notify_Queue::retry_overdue(); }");
     const seed = bctl('rh-seed', 'form');
     let seedPay = null;
     ctl('pay-mock', '1');
