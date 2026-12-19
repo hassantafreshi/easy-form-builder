@@ -74,7 +74,9 @@ async function page(opts) {
   // location.reload() cannot be stubbed in a real page: the code under test is given a reload counter instead.
   const code = parts.join('\n').replace(/location\.reload\(\)/g, 'efb_reload_efb()');
   const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="alert_container_efb"></div><div id="cards"></div>
-<script>${STUBS}; window.efb_var = ${JSON.stringify(ev)}; window.addons_efb = ${JSON.stringify(opts.addons)};</script>
+<script>${STUBS}; var efb_var = ${JSON.stringify(ev)}; window.addons_efb = ${JSON.stringify(opts.addons)};
+/* As on the real page: admin-efb.js deep-freezes efb_var on DOM ready (a plain assignment to it is silently dropped). */
+(function f(o) { Object.values(o).forEach((v) => { if (v && typeof v === 'object') f(v); }); return Object.freeze(o); })(efb_var);</script>
 <script>${code}; document.getElementById('cards').innerHTML = efb_build_addon_cards_efb('').html;</script></body></html>`;
   await p.route('http://efb.test/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }));
   const errs = [];

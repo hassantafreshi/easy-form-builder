@@ -1250,11 +1250,13 @@ function efb_addon_no_newer_text_efb(version) {
    in place with the sentence (Remove stays, described by it), the toast says the same, and focus stays on the card. */
 function efb_addon_no_newer_efb(code, version) {
   const v = String(version == null ? '' : version).replace(/[^0-9.]/g, '');
-  efb_var.addon_catalog = efb_var.addon_catalog || {};
-  const entry = Object.assign({}, efb_var.addon_catalog[code] || {}, { state: 'ok', no_newer: v });
+  const entry = Object.assign({}, (efb_var.addon_catalog && efb_var.addon_catalog[code]) || {}, { state: 'ok', no_newer: v });
   delete entry.latest;
   delete entry.version;
-  efb_var.addon_catalog[code] = entry;
+  const catalog = Object.assign({}, efb_var.addon_catalog || {}, { [code]: entry });
+  // efb_var is deep-frozen on DOM ready: a plain assignment would be dropped without a word.
+  if (typeof efb_var_patch_efb === 'function') efb_var_patch_efb({ addon_catalog: catalog });
+  else efb_var = Object.assign({}, efb_var, { addon_catalog: catalog });
   addons_btn_reset_efb(code);
   const btn = document.getElementById(code);
   const col = btn ? btn.closest('.tag') : null;
