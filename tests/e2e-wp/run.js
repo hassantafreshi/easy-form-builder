@@ -175,7 +175,17 @@ async function waitDialog(page, timeout = 6000) {
  * Scenario runner
  * ------------------------------------------------------------------------------------------- */
 const SCENARIOS = [];
-function scenario(id, title, fn) { SCENARIOS.push({ id, title, fn }); }
+/* QA r13 regression: these payment scenarios check "no e-mail yet" while the payment is pending. Since round 13 (N1)
+ * every notification is queued, so on a used site WP-Cron retries other entries' mails in the middle of the scenario
+ * and they were counted. The other entries' jobs are set aside meanwhile and put back after (tests/e2e-wp/nq-park.php). */
+const NQ_PARKED = new Set(['mollie', 'payplug', 'tappay', 'omise', 'paytabs', 'paymob', 'xendit']);
+function parkedQueue(fn) {
+  return async (...args) => {
+    try { ctl('nq-park'); } catch (e) { /* no queue table yet: nothing to set aside */ }
+    try { return await fn(...args); } finally { try { ctl('nq-unpark'); } catch (e) { /* put back by the next park */ } }
+  };
+}
+function scenario(id, title, fn) { SCENARIOS.push({ id, title, fn: NQ_PARKED.has(id) ? parkedQueue(fn) : fn }); }
 
 async function withBrowser(fn) {
   const browser = await launch();
