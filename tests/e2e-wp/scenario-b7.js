@@ -94,22 +94,30 @@ module.exports = function (S) {
 
   scenario('b7-search', 'BUG-03 row 389: the global search shows dates as the entries list does; a partial code finds the entry', async ({ adminPage }) => {
     const rowOf = () => JSON.parse(ev("global $wpdb; $r = $wpdb->get_row(\"SELECT track, date FROM {$wpdb->prefix}emsfb_msg_ WHERE track <> '' ORDER BY msg_id DESC LIMIT 1\", ARRAY_A); echo json_encode(array('track' => $r['track'], 'disp' => \\Emsfb\\Entries::display_date($r['date']), 'raw' => $r['date']));"));
-    for (const [loc, w] of [['', 1280], ['fa_IR', 375]]) {
-      if (loc) ctl('locale', loc);
-      try {
+    // QA r14 T2: each view sets its own language (a site left in fa_IR by an earlier test showed the en view's dates in
+    // Persian) and the site's language is put back as it was; the dates are read once the search's own answer has
+    // been drawn (the list of the screen, or of the search before, was read after a fixed 400 ms on a slow run).
+    const lang0 = ev("echo json_encode(get_option('WPLANG', ''));");
+    try {
+      for (const [loc, w] of [['', 1280], ['fa_IR', 375]]) {
+        ctl('locale', loc || 'en_US');
         const row = rowOf(); // in the site's language (month names), as the entries screen shows it
         const page = await adminPage({ viewport: { width: w, height: w < 600 ? 812 : 900 } }, 'admin-' + (loc || 'en'));
         await page.goto(S.CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
         await page.waitForFunction(() => typeof search_comprehensive_efb === 'function', null, { timeout: 20000 });
         for (const term of [row.track, row.track.slice(0, Math.max(4, row.track.length - 3))]) {
+          // The rows on screen now are marked; the search's answer replaces them with unmarked rows, one of them the entry.
+          await page.evaluate(() => document.querySelectorAll('#emsFormBuilder-list tr').forEach((r) => { r.dataset.efbB7Old = '1'; }));
+          const answer = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && /get_track_id_Emsfb/.test(r.request().postData() || ''), { timeout: 30000 });
           await page.evaluate((t) => search_comprehensive_efb(t), term);
-          await page.waitForSelector('#emsFormBuilder-list td[data-label] bdi', { timeout: 20000 });
-          await sleep(400);
-          const dates = await page.evaluate(() => [...document.querySelectorAll('#emsFormBuilder-list td[data-label] bdi')].map((x) => x.textContent));
+          await answer;
+          await page.waitForFunction((t) => [...document.querySelectorAll('#emsFormBuilder-list tr')].some((r) => !r.dataset.efbB7Old && r.textContent.includes(t) && r.querySelector('td[data-label] bdi')), row.track, { timeout: 20000 }).catch(() => {});
+          const dates = await page.evaluate(() => [...document.querySelectorAll('#emsFormBuilder-list tr:not([data-efb-b7-old]) td[data-label] bdi')].map((x) => x.textContent));
           const want = loc === 'fa_IR' ? row.disp.replace(/[0-9]/g, (d) => String.fromCharCode(0x06F0 + Number(d))) : row.disp;
           R.check(`b7-search (${loc || 'en'} ${w}, "${term}"): the entry's date reads "${want}" (stored ${row.raw})`, dates.includes(want), dates.slice(0, 3));
+          await page.screenshot({ path: SHOT(`b7-search-${loc || 'en'}-${w}`) });
         }
-      } finally { if (loc) ctl('locale', ''); }
-    }
+      }
+    } finally { ctl('locale', JSON.parse(lang0) || 'en_US'); }
   });
 };
