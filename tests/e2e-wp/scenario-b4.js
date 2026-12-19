@@ -189,6 +189,10 @@ module.exports = function (S) {
   scenario('b4-notices', 'UX-01: one notice at a time on the plugin\'s screens, the rest behind the header\'s "Notices" bell; "Remind me in 7 days"; none above the builder; readiness on Payments; "error" only for failing payments; fa_IR and ar at 375 px', async ({ adminPage }) => {
     ctl('plan', '3');
     bctl('snooze', 'clear');
+    // QA r12 S4 (c1852402) added the "notifications could not be delivered" error notice (priority 70, no snooze). On a
+    // test site without a mail server, the e-mails of earlier scenarios end up "failed" and that notice would take the
+    // place this scenario checks: the owner dismisses them first (Notify_Queue::dismiss_failed(), kept, not deleted).
+    wp('eval', "if (class_exists('\\Emsfb\\Notify_Queue')) echo \\Emsfb\\Notify_Queue::dismiss_failed();");
     const seed = bctl('rh-seed', 'form');
     let seedPay = null;
     ctl('pay-mock', '1');

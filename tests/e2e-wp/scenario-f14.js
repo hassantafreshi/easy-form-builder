@@ -139,8 +139,9 @@ module.exports = function (S) {
     await waitIdle(admin);
     await admin.click(`#efbEnt [data-ent="op"][data-op="delete"][data-msgid="${F.msgs[21]}"]`);
     await admin.waitForSelector('#efbEntDlg [role="dialog"] #efbEntDelYes', { timeout: 5000 });
-    const dlg = await admin.evaluate(() => ({ modal: document.querySelector('#efbEntDlg [role="dialog"]').getAttribute('aria-modal'), focus: document.activeElement && document.activeElement.id }));
-    R.check('f14b: "Delete permanently" asks first in a modal dialog, focus on its button', dlg.modal === 'true' && dlg.focus === 'efbEntDelYes', dlg);
+    // QA r12 V4 (dc875add): the question opens on Cancel (Enter there deletes nothing); the delete button is one Tab away.
+    const dlg = await admin.evaluate(() => { const a = document.activeElement; return { modal: document.querySelector('#efbEntDlg [role="dialog"]').getAttribute('aria-modal'), focus: a && a.id, ent: a && a.getAttribute('data-ent'), foot: !!(a && a.closest && a.closest('.efb-ent-dlg-foot')) }; });
+    R.check('f14b: "Delete permanently" asks first in a modal dialog, focus on its Cancel button (not on the delete button)', dlg.modal === 'true' && dlg.ent === 'dlg-close' && dlg.foot && dlg.focus !== 'efbEntDelYes', dlg);
     await admin.click('#efbEntDelYes');
     await waitIdle(admin);
     const after = entries(F.form_id).map((e) => Number(e.msg_id));
