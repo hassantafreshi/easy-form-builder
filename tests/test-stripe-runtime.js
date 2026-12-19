@@ -58,7 +58,7 @@ async function exerciseUI(mode) {
   const node = selector => {
     if (!nodes.has(selector)) {
       const classes = new Set(['disabled']);
-      nodes.set(selector,{dataset:{formid:'134'},style:{display:'none'},textContent:'',innerHTML:'',classList:{add(v){classes.add(v);},remove(v){classes.delete(v);},contains(v){return classes.has(v);}},addEventListener(event,callback){this[event]=callback;}});
+      nodes.set(selector,{dataset:{formid:'134'},style:{display:'none'},textContent:'',innerHTML:'',classList:{add(v){classes.add(v);},remove(v){classes.delete(v);},contains(v){return classes.has(v);}},attrs:{},setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return k in this.attrs?this.attrs[k]:null;},addEventListener(event,callback){this[event]=callback;}});
     }
     return nodes.get(selector);
   };
@@ -94,6 +94,11 @@ async function exerciseUI(mode) {
   globals.window.efb_request_health=globals.efb_request_health;
   vm.createContext(globals);vm.runInContext(source,globals);
   globals.post_api_stripe_apay_efb(134);
+  // QA r12 V2: Pay Now is a <button> a key can press: while the card is not complete ("disabled") a press starts nothing.
+  node('#btnStripeEfb').click();
+  for(let i=0;i<5;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.strictEqual(network.length+prepares,0,'A press on Pay Now before the card is complete starts nothing');
+  node('#btnStripeEfb').classList.remove('disabled'); // the card is complete (Stripe Elements' change event)
   node('#btnStripeEfb').click();node('#btnStripeEfb').click();
   for(let i=0;i<60;i++)await new Promise(resolve=>setImmediate(resolve));
   if (mode==='refused') {
