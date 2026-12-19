@@ -9809,6 +9809,13 @@ class efbFunction {
 		delete_option( 'emsfb_addons_dl_failures' );
 		delete_transient( 'emsfb_addons_dl_backoff' );
 
+		// QA r14 A2: the recovery card restores one add-on per request and shows its progress.
+		$one = isset( $_POST['addon'] ) ? sanitize_text_field( wp_unslash( $_POST['addon'] ) ) : '';
+		if ( '' !== $one ) {
+			$this->ajax_recover_one_addon_efb( $one );
+			return;
+		}
+
 		$result = $this->recover_missing_addons_efb( null, 'manual' );
 		/* 'recovered' without 'success': the budget left some add-ons for later.
 		 * The "Activate" reload opens a page whose own recovery installs the rest. */
@@ -9820,6 +9827,83 @@ class efbFunction {
 			'message' => $this->get_addon_recovery_message_efb( $result ),
 			'missing' => isset( $result['missing'] ) ? $result['missing'] : array(),
 			'errors'  => isset( $result['errors'] ) ? $result['errors'] : array(),
+		) );
+	}
+
+	/**
+	 * QA r14 A2: Recover for ONE add-on (the recovery card calls it once per missing add-on, one after the other, so a
+	 * slow add-on server never holds a request for all of them and the owner sees "3 of 11 restored"). Only the
+	 * add-on's files are downloaded; flags, settings and data are untouched (decision 23). The reasons stored for the
+	 * other add-ons that are still missing are kept, so the card can still name them after a reload.
+	 *
+	 * Answers success with: addon, label, restored, done (nothing missing any more), remaining, busy (another run is
+	 * downloading), renew (the subscription needs renewing), detail (the technical reason, plain text, for the card's
+	 * "Technical details").
+	 *
+	 * @param string $addon_key Add-on code of the catalogue.
+	 * @return void
+	 */
+	public function ajax_recover_one_addon_efb( $addon_key ) {
+		if ( ! in_array( $addon_key, $this->addon_recovery_keys_efb(), true ) ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'The missing add-on files could not be restored. Check the server connection and file permissions, then try again.', 'easy-form-builder' ), 'code' => 'addon_unknown' ) );
+			return;
+		}
+		$before        = get_option( 'emsfb_addon_recovery_result', array() );
+		$before        = is_array( $before ) ? $before : array();
+		$before_errors = isset( $before['errors'] ) && is_array( $before['errors'] ) ? $before['errors'] : array();
+
+		$only_before = $this->addon_recovery_only_efb;
+		$this->addon_recovery_only_efb = array( $addon_key );
+		try {
+			$result = $this->recover_missing_addons_efb( null, 'manual' );
+		} finally {
+			$this->addon_recovery_only_efb = $only_before;
+		}
+		$missing  = isset( $result['missing'] ) ? array_values( (array) $result['missing'] ) : array();
+		$restored = ! in_array( $addon_key, $missing, true );
+		$busy     = isset( $result['skipped'] ) && 'in_progress' === $result['skipped'];
+		$error    = isset( $result['errors'][ $addon_key ] ) ? (string) $result['errors'][ $addon_key ] : '';
+
+		if ( empty( $result['success'] ) && ! $busy ) {
+			$errors = array();
+			foreach ( $before_errors as $k => $m ) {
+				if ( $k !== $addon_key && in_array( $k, $missing, true ) ) {
+					$errors[ $k ] = $m;
+				}
+			}
+			if ( ! $restored && '' !== $error ) {
+				$errors[ $addon_key ] = $error;
+			}
+			if ( $errors ) {
+				update_option( 'emsfb_addon_recovery_result', array_merge( $before, array(
+					'success'        => false,
+					'needed'         => true,
+					'recovered'      => false,
+					'missing'        => $missing,
+					'errors'         => $errors,
+					'renew_required' => ! empty( $result['renew_required'] ) || ! empty( $before['renew_required'] ),
+					'source'         => 'manual',
+					'attempted_at'   => current_time( 'mysql' ),
+				) ), false );
+			} elseif ( false !== get_option( 'emsfb_addon_recovery_result', false ) ) {
+				delete_option( 'emsfb_addon_recovery_result' );
+			}
+		}
+
+		$detail = '';
+		if ( ! $restored ) {
+			$detail = '' !== $error ? $error : $this->get_addon_recovery_message_efb( $result );
+			$detail = trim( html_entity_decode( wp_strip_all_tags( str_replace( array( '<br>', '<br/>', '<br />' ), "\n", $detail ) ), ENT_QUOTES, 'UTF-8' ) );
+		}
+		wp_send_json_success( array(
+			'addon'     => $addon_key,
+			'label'     => $this->get_addon_recovery_label_efb( $addon_key ),
+			'restored'  => $restored,
+			'done'      => ! empty( $result['success'] ),
+			'remaining' => count( $missing ),
+			'busy'      => $busy,
+			'renew'     => ! empty( $result['renew_required'] ),
+			'detail'    => $detail,
 		) );
 	}
 
@@ -9916,8 +10000,25 @@ class efbFunction {
 		$last_result = get_option( 'emsfb_addon_recovery_result', array() );
 		$has_error = is_array( $last_result ) && ! empty( $last_result['errors'] );
 		$missing_labels = array();
+		// QA r14 A2: the add-ons the card restores, one request each ("3 of 11 restored").
+		$queue = array();
 		foreach ( array_keys( $health['missing'] ) as $addon_key ) {
 			$missing_labels[] = $this->get_addon_recovery_label_efb( $addon_key );
+			$queue[] = array( 'k' => (string) $addon_key, 'l' => $this->get_addon_recovery_label_efb( $addon_key ) );
+		}
+		/* QA r14 A2: the page never waits on the add-on server any more (a slow server held Panel 22 s). The card
+		 * starts the recovery itself once the page is shown, unless a recent attempt failed (backoff: the owner sees
+		 * that reason and presses Recover) or another run is downloading right now. */
+		$auto = ! empty( $queue ) && ! $has_error
+			&& false === get_transient( 'emsfb_addons_dl_backoff' ) && false === get_transient( 'emsfb_addons_renew_backoff' )
+			&& 'none' === $this->addon_recovery_run_state_efb();
+		$failed_labels = array();
+		if ( $has_error ) {
+			foreach ( array_keys( $last_result['errors'] ) as $addon_key ) {
+				if ( isset( $health['missing'][ $addon_key ] ) ) {
+					$failed_labels[] = $this->get_addon_recovery_label_efb( $addon_key );
+				}
+			}
 		}
 
 		$title = $is_block
@@ -9941,9 +10042,26 @@ class efbFunction {
 			'skip'      => esc_html__( 'Continue without them for now', 'easy-form-builder' ),
 			/* translators: Status while the "Finish updating" screen opens the plugin without the missing add-ons */
 			'skipping'  => esc_html__( 'Opening…', 'easy-form-builder' ),
+			/* translators: Progress line of the add-on recovery card. %1$s: how many add-ons are restored so far; %2$s: how many add-ons are being restored */
+			'progress'  => esc_html__( 'Restoring add-ons… %1$s of %2$s restored', 'easy-form-builder' ),
+			/* translators: Add-on recovery card, after some add-ons could not be downloaded. %s: names of those add-ons (product names), separated by commas */
+			'failed'    => esc_html__( 'These add-ons could not be restored right now: %s. The add-on server did not answer or did not send them. Your forms, entries and settings are safe; try again in a few minutes.', 'easy-form-builder' ),
+			'renew'     => esc_html__( 'Your subscription needs renewing before the missing add-ons can be restored.', 'easy-form-builder' ),
+			'busy'      => esc_html__( 'The add-ons are already being reinstalled in another tab or in the background. Wait a minute, then reload this page.', 'easy-form-builder' ),
+			'details'   => esc_html__( 'Technical details', 'easy-form-builder' ),
+			'restored'  => esc_html__( 'All required add-ons were restored.', 'easy-form-builder' ),
 		);
 		/* translators: Note under the "Continue without them for now" button of the "Finish updating Easy Form Builder" screen */
 		$skip_note = esc_html__( 'Their settings and data are kept. Forms that use them stay paused until they are reinstalled; you can reinstall them later from this page or from Add-ons.', 'easy-form-builder' );
+		// The reason of the last attempt, said once in plain words; the server's own words stay in "Technical details".
+		$first_status = '';
+		if ( $has_error ) {
+			if ( ! empty( $last_result['renew_required'] ) ) {
+				$first_status = $t['renew'];
+			} elseif ( ! empty( $failed_labels ) ) {
+				$first_status = sprintf( $t['failed'], esc_html( implode( ', ', $failed_labels ) ) );
+			}
+		}
 
 		$outer_style = $is_block
 			? 'max-width:640px;margin:60px auto;'
@@ -9953,36 +10071,37 @@ class efbFunction {
 		?>
 		<div class="efb efb-addon-recovery" id="efb-addon-recovery" style="<?php echo esc_attr( $outer_style ); ?>">
 			<div style="border:1px solid #e0c200;background:#fff9db;border-radius:14px;padding:28px 26px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,0.06);">
-				<div style="margin-bottom:12px;font-size:34px;line-height:1;color:#b58900;"><i class="efb bi-shield-exclamation"></i></div>
+				<div style="margin-bottom:12px;font-size:34px;line-height:1;color:#b58900;"><i class="efb bi-shield-exclamation" aria-hidden="true"></i></div>
 				<h3 class="efb" style="margin:0 0 10px;font-size:1.4em;color:#5a4b00;"><?php echo $title; // phpcs:ignore ?></h3>
-				<p class="efb" style="margin:0 0 18px;color:#6b5d16;font-size:1.02em;line-height:1.7;"><?php echo $intro; // phpcs:ignore ?></p>
+				<p class="efb" dir="auto" style="margin:0 0 18px;color:#6b5d16;font-size:1.02em;line-height:1.7;"><?php echo $intro; // phpcs:ignore ?></p>
 				<?php if ( ! empty( $missing_labels ) ) : ?>
-					<p class="efb" style="margin:0 0 14px;color:#5a4b00;"><strong><?php echo esc_html__( 'Missing add-ons:', 'easy-form-builder' ); ?></strong> <?php echo esc_html( implode( ', ', $missing_labels ) ); ?></p>
-				<?php endif; ?>
-				<?php if ( $has_error ) : ?>
-					<details class="efb" open style="margin:0 0 16px;text-align:left;background:#fff;border:1px solid #eadc98;border-radius:8px;padding:10px 14px;color:#4a3d09;">
-						<summary style="cursor:pointer;font-weight:600;"><?php echo esc_html__( 'Why the recovery failed', 'easy-form-builder' ); ?></summary>
-						<ul style="margin:10px 0 0;padding-inline-start:20px;">
-							<?php foreach ( $last_result['errors'] as $addon_key => $message ) : ?>
-								<li><strong><?php echo esc_html( $this->get_addon_recovery_label_efb( $addon_key ) ); ?>:</strong> <?php echo $this->kses_addon_recovery_error_efb( $message ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses ?></li>
-							<?php endforeach; ?>
-						</ul>
-					</details>
+					<p class="efb" dir="auto" style="margin:0 0 14px;color:#5a4b00;overflow-wrap:anywhere;"><strong><?php echo esc_html__( 'Missing add-ons:', 'easy-form-builder' ); ?></strong> <?php echo esc_html( implode( ', ', $missing_labels ) ); ?></p>
 				<?php endif; ?>
 				<div id="efb-recover-actions">
-					<button type="button" id="efb-recover-btn" class="efb btn btn-warning btn-lg" onclick="efbRecoverAddons_efb(this)" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#e0b100;color:#3a2f00;font-weight:600;">
-						<i class="efb bi-arrow-repeat" style="margin-inline-end:6px;"></i><?php echo $t['recover']; // phpcs:ignore ?>
+					<button type="button" id="efb-recover-btn" class="efb btn btn-warning btn-lg" onclick="efbRecoverAddons_efb(this)" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#e0b100;color:#3a2f00;font-weight:600;min-height:44px;">
+						<i class="efb bi-arrow-repeat" aria-hidden="true" style="margin-inline-end:6px;"></i><?php echo $t['recover']; // phpcs:ignore ?>
 					</button>
 					<?php if ( $is_block ) : // QA r13 A1: an add-on the server cannot give never keeps the owner out. ?>
-						<button type="button" id="efb-recover-skip" class="efb btn btn-lg" aria-describedby="efb-recover-skip-note" onclick="efbSkipAddonRecovery_efb(this)" style="margin:10px 6px 0;border:1px solid #b58900;border-radius:9px;padding:9px 20px;font-size:1em;cursor:pointer;background:#fff;color:#4a3d09;font-weight:600;">
+						<button type="button" id="efb-recover-skip" class="efb btn btn-lg" aria-describedby="efb-recover-skip-note" onclick="efbSkipAddonRecovery_efb(this)" style="margin:10px 6px 0;border:1px solid #b58900;border-radius:9px;padding:9px 20px;font-size:1em;cursor:pointer;background:#fff;color:#4a3d09;font-weight:600;min-height:44px;">
 							<?php echo $t['skip']; // phpcs:ignore ?>
 						</button>
 						<p id="efb-recover-skip-note" class="efb" dir="auto" style="margin:10px auto 0;max-width:520px;color:#6b5d16;font-size:0.92em;line-height:1.6;"><?php echo $skip_note; // phpcs:ignore ?></p>
 					<?php endif; ?>
 				</div>
-				<div id="efb-recover-status" class="efb" style="margin-top:14px;font-size:0.95em;color:#6b5d16;min-height:1.2em;" aria-live="polite"></div>
+				<div id="efb-recover-status" class="efb" role="status" dir="auto" style="margin-top:14px;font-size:0.95em;color:#4a3d09;min-height:1.2em;line-height:1.6;overflow-wrap:anywhere;" aria-live="polite"><?php echo $first_status; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped phrase and names ?></div>
+				<?php // QA r14 A2: the add-on server's own words, once, closed: the plain reason is the status line above. ?>
+				<details class="efb" id="efb-recover-details"<?php echo $has_error ? '' : ' hidden'; ?> style="margin:12px 0 0;text-align:start;background:#fff;border:1px solid #eadc98;border-radius:8px;padding:10px 14px;color:#4a3d09;font-size:0.9em;">
+					<summary style="cursor:pointer;font-weight:600;"><?php echo $t['details']; // phpcs:ignore ?></summary>
+					<ul id="efb-recover-details-list" style="margin:10px 0 0;padding-inline-start:20px;overflow-wrap:anywhere;">
+						<?php if ( $has_error ) : ?>
+							<?php foreach ( $last_result['errors'] as $addon_key => $message ) : ?>
+								<li dir="auto"><strong><?php echo esc_html( $this->get_addon_recovery_label_efb( $addon_key ) ); ?>:</strong> <?php echo $this->kses_addon_recovery_error_efb( $message ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses ?></li>
+							<?php endforeach; ?>
+						<?php endif; ?>
+					</ul>
+				</details>
 				<?php if ( $is_block && current_user_can( 'Emsfb_addon' ) ) : ?>
-					<p class="efb" style="margin:12px 0 0;"><a href="<?php echo esc_url( admin_url( 'admin.php?page=Emsfb_addon' ) ); ?>" id="efb-recover-addons-link" style="color:#5a4b00;font-weight:600;text-decoration:underline;"><i class="efb bi-plugin" style="margin-inline-end:6px;"></i><?php echo esc_html__( 'Add-ons', 'easy-form-builder' ); ?></a></p>
+					<p class="efb" style="margin:12px 0 0;"><a href="<?php echo esc_url( admin_url( 'admin.php?page=Emsfb_addon' ) ); ?>" id="efb-recover-addons-link" style="color:#5a4b00;font-weight:600;text-decoration:underline;"><i class="efb bi-plugin" aria-hidden="true" style="margin-inline-end:6px;"></i><?php echo esc_html__( 'Add-ons', 'easy-form-builder' ); ?></a></p>
 				<?php endif; ?>
 			</div>
 		</div>
@@ -9991,35 +10110,99 @@ class efbFunction {
 			window.efbRecoverAddonsCfg_efb = {
 				ajax: <?php echo wp_json_encode( $ajax ); ?>,
 				nonce: <?php echo wp_json_encode( $nonce ); ?>,
-				t: <?php echo wp_json_encode( $t ); ?>
+				t: <?php echo wp_json_encode( $t ); ?>,
+				queue: <?php echo wp_json_encode( $queue ); ?>,
+				block: <?php echo $is_block ? 'true' : 'false'; ?>,
+				auto: <?php echo $auto ? 'true' : 'false'; ?>
 			};
-			window.efbRecoverAddons_efb = function (btn) {
+			/* QA r14 A2: one request per add-on, one after the other, with "3 of 11 restored"; the reason once in plain
+			   words, the server's words in "Technical details". The add-ons' flags and data are never touched here. */
+			window.efbRecoverAddons_efb = function (btn, auto) {
 				var cfg = window.efbRecoverAddonsCfg_efb;
+				if (cfg.running) { return; }
 				var status = document.getElementById('efb-recover-status');
 				var actions = document.getElementById('efb-recover-actions');
-				if (btn) { btn.disabled = true; }
-				if (status) { status.textContent = cfg.t.installing; }
-				var body = new FormData();
-				body.append('action', 'emsfb_recover_addons');
-				body.append('nonce', cfg.nonce);
-				fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: body })
-					.then(function (r) { return r.json(); })
-					.then(function (res) {
-						if (res && res.success) {
-							if (actions) {
-								actions.innerHTML = '<button type="button" class="efb btn btn-success btn-lg" onclick="location.reload()" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#1a9d55;color:#fff;font-weight:600;"><i class="efb bi-check2-circle" style="margin-inline-end:6px;"></i>' + cfg.t.activate + '</button>';
-							}
-							if (status) { status.innerHTML = '<strong>' + cfg.t.doneTitle + '</strong> ' + cfg.t.doneBody; }
-						} else {
-							if (btn) { btn.disabled = false; }
-							// The server message is wp_kses-filtered: only the dashboard link and <br> survive.
-							if (status) { status.innerHTML = (res && res.data && res.data.message) ? res.data.message : cfg.t.error; }
+				var det = document.getElementById('efb-recover-details');
+				var list = document.getElementById('efb-recover-details-list');
+				var queue = (cfg.queue || []).slice();
+				var total = queue.length, done = 0, failed = [], renew = false, busy = false;
+				var say = function (s) { if (status) { status.textContent = s; } };
+				var progress = function () { say(String(cfg.t.progress).replace('%1$s', done).replace('%2$s', total)); };
+				var finish = function () {
+					cfg.running = false;
+					if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+					if (!failed.length) {
+						if (actions) {
+							actions.innerHTML = '<button type="button" id="efb-recover-activate" class="efb btn btn-success btn-lg" onclick="location.reload()" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#1a9d55;color:#fff;font-weight:600;min-height:44px;"><i class="efb bi-check2-circle" aria-hidden="true" style="margin-inline-end:6px;"></i>' + cfg.t.activate + '</button>';
 						}
-					})
-					.catch(function () {
-						if (btn) { btn.disabled = false; }
-						if (status) { status.textContent = cfg.t.error; }
-					});
+						if (status) { status.innerHTML = '<strong>' + cfg.t.doneTitle + '</strong> ' + cfg.t.doneBody; }
+						if (det) { det.hidden = true; }
+						var act = document.getElementById('efb-recover-activate');
+						// Nothing on the "Finish updating" screen can be lost: it opens the page by itself.
+						if (auto && cfg.block) { window.setTimeout(function () { location.reload(); }, 600); }
+						else if (act && !auto) { act.focus(); }
+						return;
+					}
+					cfg.queue = failed.map(function (f) { return { k: f.k, l: f.l }; });
+					if (renew) { say(cfg.t.renew); }
+					else if (busy) { say(cfg.t.busy); }
+					else { say(String(cfg.t.failed).replace('%s', failed.map(function (f) { return f.l; }).join(', '))); }
+					if (list) {
+						list.textContent = '';
+						failed.forEach(function (f) {
+							if (!f.d) { return; }
+							var li = document.createElement('li'); li.setAttribute('dir', 'auto');
+							var b = document.createElement('strong'); b.textContent = f.l + ': ';
+							li.appendChild(b); li.appendChild(document.createTextNode(f.d));
+							li.style.whiteSpace = 'pre-line';
+							list.appendChild(li);
+						});
+					}
+					if (det) { det.hidden = !(list && list.children.length); det.open = false; }
+				};
+				var next = function () {
+					if (!queue.length || busy) {
+						if (busy) { queue.forEach(function (q) { failed.push({ k: q.k, l: q.l, d: '' }); }); queue = []; }
+						finish();
+						return;
+					}
+					var item = queue.shift();
+					var body = new FormData();
+					body.append('action', 'emsfb_recover_addons');
+					body.append('nonce', cfg.nonce);
+					body.append('addon', item.k);
+					fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: body })
+						.then(function (r) { return r.json().catch(function () { return { success: false, data: { detail: 'HTTP ' + r.status } }; }); })
+						.then(function (res) {
+							var d = (res && res.data) || {};
+							if (res && res.success && d.restored) { done++; }
+							else {
+								if (d.busy) { busy = true; }
+								if (d.renew) { renew = true; }
+								failed.push({ k: item.k, l: d.label || item.l, d: d.detail || d.message || '' });
+							}
+						})
+						.catch(function (e) { failed.push({ k: item.k, l: item.l, d: String(e && e.message ? e.message : e) }); })
+						.then(function () { progress(); next(); });
+				};
+				cfg.running = true;
+				if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+				if (det) { det.hidden = true; }
+				if (!total) {
+					// No list (an older page): the request that restores every missing add-on.
+					say(cfg.t.installing);
+					var all = new FormData();
+					all.append('action', 'emsfb_recover_addons');
+					all.append('nonce', cfg.nonce);
+					fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: all })
+						.then(function (r) { return r.json(); })
+						.then(function (res) { if (!(res && res.success)) { failed.push({ k: '', l: '', d: (res && res.data && res.data.message) ? String(res.data.message).replace(/<[^>]*>/g, ' ') : '' }); } })
+						.catch(function () { failed.push({ k: '', l: '', d: '' }); })
+						.then(function () { if (failed.length) { cfg.running = false; if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); } say(cfg.t.error); return; } finish(); });
+					return;
+				}
+				progress();
+				next();
 			};
 			window.efbSkipAddonRecovery_efb = function (btn) {
 				var cfg = window.efbRecoverAddonsCfg_efb;
@@ -10041,6 +10224,10 @@ class efbFunction {
 						if (status) { status.textContent = cfg.t.error; }
 					});
 			};
+			if (window.efbRecoverAddonsCfg_efb.auto) {
+				var efbRecoverStart_efb = function () { window.efbRecoverAddons_efb(document.getElementById('efb-recover-btn'), true); };
+				if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', efbRecoverStart_efb); } else { efbRecoverStart_efb(); }
+			}
 		}
 		</script>
 		<?php
@@ -10511,6 +10698,11 @@ public function addon_add_efb($value) {
 				// Form Security & Spam Protection is downloaded like every other add-on:
 				// it is not in the plugin zip, so an update always removes it.
 
+				// QA r14 A2: a run for one add-on (the recovery card) leaves the others for their own request.
+				if ( ! empty( $this->addon_recovery_only_efb ) && ! in_array( $key, (array) $this->addon_recovery_only_efb, true ) ) {
+					$details['deferred'][] = $key;
+					continue;
+				}
 				/* Budget used up: leave the rest for the next page view or the background
 				 * runner. Not once every add-on server timed out in this request: the
 				 * rest then fail at once without a request, and the card lists every
@@ -11072,6 +11264,15 @@ public function addon_add_efb($value) {
 	 * @var string[]
 	 */
 	public $addon_recovery_priority_efb = array();
+
+	/**
+	 * QA r14 A2: the only add-ons the current run downloads (the recovery card asks for one add-on per request, so the
+	 * owner sees "3 of 11 restored" and no request waits on more than one add-on). The others are left for later
+	 * (deferred), never counted as failed. Empty = every missing add-on.
+	 *
+	 * @var string[]
+	 */
+	public $addon_recovery_only_efb = array();
 
 	/**
 	 * Add-on API endpoints that did not answer during this request.

@@ -75,11 +75,8 @@ class Addon {
 		// update: it is where an add-on that cannot be restored is reinstalled or
 		// switched off. The recovery card is shown above the catalogue instead.
 		$efb_recovery_fn = get_efbFunction();
-		$addon_recovery = $efb_recovery_fn->recover_missing_addons_efb( null, 'addons' );
-		if ( ! empty( $addon_recovery['recovered'] ) ) {
-			echo $efb_recovery_fn->render_addon_recovery_reload_ui_efb(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			return;
-		}
+		/* QA r14 A2: no download while the page loads (a slow add-on server held it for 22 s): the recovery card below
+		 * restores missing add-ons from the browser, one at a time, with its progress on screen. */
 		$addon_recovery_state = $efb_recovery_fn->addon_recovery_state_efb();
 		// A locale now in use may lack an add-on language file pruned at install.
 		// Runtime scope above: translations never lock or banner this page.

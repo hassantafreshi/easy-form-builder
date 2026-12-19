@@ -71,11 +71,8 @@ class Create {
 
 		$pro = $efbFunction->is_efb_pro(1);
 		$efbFunction->setting_version_efb_update($settings, $pro, true);
-		$addon_recovery = $efbFunction->recover_missing_addons_efb( $settings, 'create' );
-		if ( ! empty( $addon_recovery['recovered'] ) ) {
-			echo $efbFunction->render_addon_recovery_reload_ui_efb(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			return;
-		}
+		/* QA r14 A2: no download while the page loads (a slow add-on server held it for 22 s): the recovery card below
+		 * restores missing add-ons from the browser, one at a time, with its progress on screen. */
 		// Scope 'admin': a package from before the add-on shipped its own translations
 		// counts as missing here (and only here and on Panel), so recovery replaces it.
 		$addon_health = $efbFunction->get_addon_local_health_efb( $settings, 'admin' );
