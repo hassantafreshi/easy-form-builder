@@ -68,7 +68,7 @@ function renderSurveyResultsChart(data, container, formId) {
       chartDiv.innerHTML = renderStatsCard(result);
       chartsWrapper.appendChild(chartDiv);
     } else if (chartType === 'nps') {
-      chartDiv.innerHTML = renderNPSCard(result, npsColors);
+      chartDiv.innerHTML = renderNPSCard(result, npsColors, chartId);
       chartsWrapper.appendChild(chartDiv);
       const npsChartId = `${chartId}-nps`;
       if (typeof Chart === 'undefined') {
@@ -77,7 +77,7 @@ function renderSurveyResultsChart(data, container, formId) {
         createNPSChart(npsChartId, result, npsColors);
       }
     } else if (chartType === 'matrix') {
-      chartDiv.innerHTML = renderMatrixCard(result, colors);
+      chartDiv.innerHTML = renderMatrixCard(result, colors, chartId);
       chartsWrapper.appendChild(chartDiv);
       const matrixChartId = `${chartId}-matrix`;
       if (typeof Chart === 'undefined') {
@@ -190,7 +190,9 @@ function renderStatsCard(result) {
   return statsHtml;
 }
 
-function renderNPSCard(result, npsColors) {
+// QA r12 V4: the canvas id is the one the chart is drawn into ("<chartId>-nps", unique per form and question), not
+// "<field_id>-nps", which no chart looked for (the NPS bars were never drawn) and repeats when two forms share a field id.
+function renderNPSCard(result, npsColors, chartId) {
   const npsScore = result.nps_score || 0;
   const scoreClass = npsScore >= 50 ? 'text-success' : (npsScore >= 0 ? 'text-warning' : 'text-danger');
 
@@ -214,11 +216,12 @@ function renderNPSCard(result, npsColors) {
         <div class="efb fs-7">Promoters (9-10)</div>
       </div>
     </div>
-    <canvas id="${result.field_id}-nps" style="max-height: 200px;" aria-hidden="true"></canvas>
+    <canvas id="${chartId || result.field_id}-nps" style="max-height: 200px;" aria-hidden="true"></canvas>
   `;
 }
 
-function renderMatrixCard(result, colors) {
+// QA r12 V4: as renderNPSCard, the canvas id is "<chartId>-matrix", the id createMatrixChart draws into.
+function renderMatrixCard(result, colors, chartId) {
   let rowsHtml = '';
   (result.rows || []).forEach((row, i) => {
     const color = colors[i % colors.length];
@@ -233,7 +236,7 @@ function renderMatrixCard(result, colors) {
   return `
     <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
     <div class="efb matrix-rows mb-3">${rowsHtml}</div>
-    <canvas id="${result.field_id}-matrix" style="max-height: 300px;" aria-hidden="true"></canvas>
+    <canvas id="${chartId || result.field_id}-matrix" style="max-height: 300px;" aria-hidden="true"></canvas>
   `;
 }
 
