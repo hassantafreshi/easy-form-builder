@@ -359,6 +359,29 @@ class Spam {
 		return (int) max(0, min($min * 1000, ceil((($t0 + $min) - $now) * 1000 - 1e-6)));
 	}
 
+	/** QA r14 V1: when the server took this request in, in ms (REQUEST_TIME_FLOAT), or null; never later than now. */
+	public static function request_ms() {
+		$start = isset($_SERVER['REQUEST_TIME_FLOAT']) ? $_SERVER['REQUEST_TIME_FLOAT'] : null;
+		if (!is_numeric($start) || (float) $start <= 0) return null;
+		$now = microtime(true);
+		if ((float) $start > $now || $now - (float) $start > 60) return null;
+		return (int) floor((float) $start * 1000);
+	}
+
+	/**
+	 * QA r14 V1: how long this request has run, in ms, at $now (microtime(true)): from when the server took it in
+	 * (REQUEST_TIME_FLOAT) to when wait_ms was worked out. The page adds it to when its request left, so it counts the
+	 * wait from when the server issued it, not from when the answer arrived (the network trip counted once). Rounded
+	 * up: the page never sends sooner than the server needs. Null when the server does not give the request's start.
+	 */
+	public static function elapsed_ms($now = null, $start = null) {
+		if ($start === null) $start = isset($_SERVER['REQUEST_TIME_FLOAT']) ? $_SERVER['REQUEST_TIME_FLOAT'] : null;
+		if (!is_numeric($start) || (float) $start <= 0) return null;
+		$now = $now === null ? microtime(true) : (float) $now;
+		$ms = ($now - (float) $start) * 1000;
+		return $ms >= 0 && $ms < 60000 ? (int) ceil($ms) : null;
+	}
+
 	/** QA r6 G3-6: entries held only for being too fast ("possible spam"), newer than $after: [{form_id, n, top}]. */
 	public static function held($after = 0) {
 		global $wpdb;

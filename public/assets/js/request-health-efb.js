@@ -63,6 +63,9 @@
     'efb_role_denied', 'efb_form_pending', 'efb_form_closed', 'efb_form_full', 'efb_limit_reached'];
   const TICKET_FINAL = ['efb_ticket_denied', 'efb_ticket_invalid', 'efb_context_expired', 'efb_identity_changed'];
   const REUSE_MAX = 3600000; // A context prepared on this page within the hour is still signed and live.
+  // QA r14 V1: the most of a prepare's round trip the wait is shortened by. Beyond it the 3 s goal is out of reach
+  // anyway, and a long trip is more likely a request that queued in the browser (the send may not queue).
+  const ROUND_TRIP_MAX = 600;
   function timeout(ms) {
     if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) return AbortSignal.timeout(ms);
     if (typeof AbortController === 'undefined' || typeof setTimeout === 'undefined') return undefined;
@@ -106,6 +109,7 @@
     if (!force && context.retry && Date.now() < context.retry) return legacy(fid,context);
     context.promise=(async () => {
       let response, value;
+      const sent=Date.now();
       try {
         response=await fetch(efb_request_health.rest_url+'forms/session/prepare', {
           method:'POST', credentials:'same-origin', cache:'no-store',
@@ -117,7 +121,13 @@
         value=await response.json();
       } catch (error) {}
       if (response && response.ok && value && value.nonce && value.sid && value.runtime_token) {
-        context.value=value; context.time=context.issued=Date.now(); context.retry=0; share(fid,value); return value;
+        context.value=value; context.time=context.issued=Date.now(); context.retry=0;
+        // QA r14 V1: when the server issued the wait, on this page's clock: when the request left plus how long the
+        // server worked (elapsed_ms), so the trip there is not counted twice (the send takes the same trip). Without
+        // elapsed_ms (an older server) the answer's arrival, as before; never more than ROUND_TRIP_MAX earlier.
+        const el=typeof value.elapsed_ms==='number' && isFinite(value.elapsed_ms) && value.elapsed_ms>=0 ? value.elapsed_ms : null;
+        context.from=el===null ? context.issued : Math.max(context.issued-ROUND_TRIP_MAX, Math.min(context.issued, sent+el));
+        share(fid,value); return value;
       }
       const status=response ? response.status : 0;
       window.EFBRequestHealth.report('prepare',status>=400 ? status : 0);
@@ -176,11 +186,15 @@
     // QA r11: wait_ms (the server's own milliseconds left) instead, plus a small margin: not a whole second more.
     // A server without it keeps the whole-second rule; wait_ms never makes the wait longer than that rule.
     // QA r13 V1: the server counts in milliseconds now, so the margin is 50 ms (it covers the clocks' rounding only).
+    // QA r14 V1: no margin. Every rounding is already on the safe side (wait_ms, elapsed_ms rounded up; the session's
+    // start rounded down), and the server reads its clock for a send only once WordPress has started for it (some
+    // tens of ms after the send arrives): that is the margin.
     waitMs(fid) {
       const c=contexts.get(Number(fid)||0), v=c && c.value ? c.value : null, w=v ? Number(v.wait)||0 : 0;
       const whole=w>0 ? (w+1)*1000 : 0, ms=v && typeof v.wait_ms==='number' && isFinite(v.wait_ms) && v.wait_ms>=0 ? v.wait_ms : null;
-      const need=ms===null ? whole : Math.min(whole, ms>0 ? ms+50 : 0);
-      return need>0 ? Math.max(0,need-(Date.now()-c.issued)) : 0;
+      const need=ms===null ? whole : Math.min(whole, ms>0 ? ms : 0);
+      // QA r14 V1: counted from when the server issued it (see prepare), not from when its answer arrived.
+      return need>0 ? Math.max(0,need-(Date.now()-(c.from||c.issued))) : 0;
     },
     async decorate(data,fid,kind) {
       const value=await prepare(fid);

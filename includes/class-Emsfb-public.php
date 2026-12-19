@@ -331,7 +331,9 @@ public function check_nonce_permission_efb($request) {
 			}
 		} else $this->efbFunction->efb_code_touch_session($sid,$fid);
 		if (!$sid) return new \WP_Error('efb_session_storage_failed',__('The form session could not be saved.', 'easy-form-builder'),array('status'=>503));
-		$runtime_token = \Emsfb\Form_Runtime::token($fid,$sid,$proof ? $proof['owner'] : '',$proof && isset($proof['t0']) ? (int) $proof['t0'] : null,$proof && isset($proof['t0ms']) && is_int($proof['t0ms']) ? $proof['t0ms'] : null);
+		// QA r14 V1: a new session starts when the server took this request in (not part-way through answering it).
+		$t0ms_new_efb = !$proof && class_exists('\\Emsfb\\Spam') ? \Emsfb\Spam::request_ms() : null;
+		$runtime_token = \Emsfb\Form_Runtime::token($fid,$sid,$proof ? $proof['owner'] : '',$proof && isset($proof['t0']) ? (int) $proof['t0'] : ($t0ms_new_efb ? intdiv($t0ms_new_efb, 1000) : null),$proof && isset($proof['t0ms']) && is_int($proof['t0ms']) ? $proof['t0ms'] : $t0ms_new_efb);
 		$answer = array('nonce'=>$nonce->get_data()['nonce'],'sid'=>$sid,'runtime_token'=>$runtime_token,'refresh_after'=>240);
 		if ($gate_block !== null) $answer['gate'] = $gate_block;
 		if ($gate_s0 !== null && class_exists('\\Emsfb\\Spam')) {
@@ -339,7 +341,10 @@ public function check_nonce_permission_efb($request) {
 			$t0_efb = is_array($t_efb) && isset($t_efb['t0']) ? (int) $t_efb['t0'] : 0;
 			$t0ms_efb = is_array($t_efb) && isset($t_efb['t0ms']) && is_int($t_efb['t0ms']) ? $t_efb['t0ms'] : null;
 			$answer['wait'] = \Emsfb\Spam::wait_left($gate_s0, $t0_efb, $t0ms_efb); // QA r6 G3-6
-			$answer['wait_ms'] = \Emsfb\Spam::wait_left_ms($gate_s0, $t0_efb, null, $t0ms_efb); // QA r11: not a whole second more
+			$now_efb = microtime(true);
+			$answer['wait_ms'] = \Emsfb\Spam::wait_left_ms($gate_s0, $t0_efb, $now_efb, $t0ms_efb); // QA r11: not a whole second more
+			$el_efb = \Emsfb\Spam::elapsed_ms($now_efb); // QA r14 V1: the page counts the wait from when it was issued
+			if ($el_efb !== null) $answer['elapsed_ms'] = $el_efb;
 		}
 		/* F05: places left of each choice with a capacity ({option id: left}), only numbers: a cached page shows
 		 * older ones until this fresh (no-store) answer arrives. The submit takes the place atomically anyway. */
