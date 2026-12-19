@@ -557,6 +557,11 @@
     if (!el) return;
     clearTimeout(S.toastTimer);
     el.innerHTML = `<span>${esc(text)}</span>${undo ? ` <button type="button" class="efb btn btn-sm btn-light" id="efbEntUndo">${esc(T('entUndo', 'Undo'))}</button>` : ''}`;
+    // QA r14 V4: the text reads in its own direction, as in the shared admin toast: an untranslated English sentence
+    // on a Persian / Arabic screen ("۱ entry moved back from spam.") left to right with its number isolated (its stop
+    // was at the start of the line); a translated one keeps the page's direction.
+    const span = el.firstElementChild;
+    if (typeof W.efb_text_dir_efb === 'function') { try { W.efb_text_dir_efb(span, isRtl()); } catch (e) { span.dir = 'auto'; } } else span.dir = 'auto';
     el.hidden = false;
     if (undo) {
       const b = D.getElementById('efbEntUndo');
