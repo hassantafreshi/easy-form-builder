@@ -123,6 +123,30 @@ const probe = (page, needles) => page.evaluate((needles) => {
   await show('Stripe Checkout و PayPal Checkout جاهزان.');
   r = await probe(page, ['Stripe', 'PayPal', 'جاهزان.']);
   check('ar page: "Stripe Checkout و PayPal Checkout جاهزان." reads right to left', r.dir === 'rtl' && r.x.Stripe > r.x.PayPal && r.x.PayPal > r.x['جاهزان.'], r);
+  // QA r12 V4 (critic r11): a product name holding an English small word ("Sign in with Google", "The Events Calendar",
+  // "Pay in 4 by Stripe", "Log in with PayPal") is still a name: its "in", "with", "The" made the Persian / Arabic
+  // sentence around it read left to right, backwards. A small word counts only outside a run of capitalised words
+  // (and numbers); an English sentence around a name still reads left to right.
+  await open(true, 'fa-IR');
+  await show('افزونه Sign in with Google فعال شد.');
+  r = await probe(page, ['افزونه', 'Sign', 'Google', 'فعال']);
+  check('r12 fa page: "افزونه Sign in with Google فعال شد." reads right to left, "Sign in with Google" whole and in its order', r.dir === 'rtl' && r.x['افزونه'] > r.x.Google && r.x.Sign < r.x.Google && r.x.Google > r.x['فعال'], r);
+  await show('The Events Calendar Pro فعال شد.');
+  r = await probe(page, ['The', 'Pro', 'فعال']);
+  check('r12 fa page: "The Events Calendar Pro فعال شد." reads right to left, the name at the right', r.dir === 'rtl' && r.x.The < r.x.Pro && r.x.Pro > r.x['فعال'], r);
+  await show('Pay in 4 by Stripe برای این فرم آماده است.');
+  r = await probe(page, ['Pay', 'Stripe', 'برای', 'است.']);
+  check('r12 fa page: "Pay in 4 by Stripe برای این فرم آماده است." reads right to left', r.dir === 'rtl' && r.x.Pay < r.x.Stripe && r.x.Stripe > r.x['برای'] && r.x['برای'] > r.x['است.'], r);
+  await show('The key for زرین‌پال is wrong.');
+  r = await probe(page, ['The', 'key', 'is', 'wrong.']);
+  check('r12 fa page: an English sentence starting with "The" ("The key for … is wrong.") still reads left to right', r.dir === 'ltr' && r.x.The < r.x.key && r.x.key < r.x.is && r.x.is < r.x['wrong.'], r);
+  await show('Sign in with Google failed for کاربر.');
+  r = await probe(page, ['Sign', 'failed', 'for']);
+  check('r12 fa page: "Sign in with Google failed for …" (an English sentence starting with a name) still reads left to right', r.dir === 'ltr' && r.x.Sign < r.x.failed && r.x.failed < r.x.for, r);
+  await open(true, 'ar');
+  await show('تم تفعيل Log in with PayPal.');
+  r = await probe(page, ['تم', 'Log', 'PayPal.']);
+  check('r12 ar page: "تم تفعيل Log in with PayPal." reads right to left, the name whole at the left', r.dir === 'rtl' && r.x['تم'] > r.x.Log && r.x.Log < r.x['PayPal.'], r);
   await show('DISABLE_WP_CRON مُفعّل — لا تعمل عمليات إعادة المحاولة في الخلفية إلا إذا قامت مهمة cron على الخادم باستدعاء wp-cron.php.');
   r = await probe(page, ['DISABLE_WP_CRON', 'مُفعّل']);
   check('ar: "DISABLE_WP_CRON مُفعّل — …" reads right to left, "DISABLE_WP_CRON" first at the right', r.dir === 'rtl' && r.x.DISABLE_WP_CRON > r.x['مُفعّل'], r);

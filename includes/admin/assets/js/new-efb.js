@@ -720,7 +720,10 @@ function efb_text_dir_efb(el, rtl) {
   // "from", "the", "is" …) reads left to right; Latin product names alone ("Stripe Checkout و PayPal Checkout
   // آماده‌اند.") keep the page's direction.
   const rw = n(new RegExp('[' + R + '][' + R + '\\u200c]*', 'g'));
-  const en = !rw || /(^|[^A-Za-z'])(the|a|an|is|are|was|were|be|been|to|of|for|from|in|on|at|by|with|and|or|not|no|can|cannot|could|will|would|should|must|this|that|these|those|it|its|you|your|we|our|has|have|had|do|does|did|please|only|than|then|when|if|into|as|but|there|here|which|who|what)(?![A-Za-z'])/i.test(bare);
+  // QA r12 V4: a small word inside a name ("Sign in with Google", "The Events Calendar", "Pay in 4 by Stripe") is part of
+  // the name, not English: runs of capitalised words and numbers, with small words between them, are left out first.
+  const nm = bare.replace(/(^|[^\w'-])[A-Z0-9][\w'-]*(?:\s+(?:(?:in|with|of|for|the|and|on|by|to|at|from|a|an|&)\s+)*[A-Z0-9][\w'-]*)*(?![\w'-])/g, '$1 ');
+  const en = !rw || /(^|[^A-Za-z'])(the|a|an|is|are|was|were|be|been|to|of|for|from|in|on|at|by|with|and|or|not|no|can|cannot|could|will|would|should|must|this|that|these|those|it|its|you|your|we|our|has|have|had|do|does|did|please|only|than|then|when|if|into|as|but|there|here|which|who|what)(?![A-Za-z'])/i.test(nm);
   if (rtl && en && n(/[A-Za-z\u00c0-\u024f][\w\u00c0-\u024f'-]*/g) > rw) {
     el.dir = 'ltr';
     const w = document.createTreeWalker(el, 4), ns = [];
