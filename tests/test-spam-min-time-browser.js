@@ -13,6 +13,9 @@
  *  4. "Not spam" on such an entry sends the form's normal notification; "Not spam" on any other spam entry (a
  *     filled trap field) sends nothing, as before. Nothing is deleted.
  * en 1280, fa_IR 375, ar 375.
+ * QA r14 T2 (a used site): other entries' queued notifications are set aside meanwhile (ctl nq-park; WP-Cron sent
+ * their retries in the middle of the count), and the mails of a "Not spam" are the files that were not there before
+ * it (not the last N of the folder: readdir order is not the order of writing) that carry the entry's own code.
  *
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-spam-min-time-browser.js
  */
@@ -34,12 +37,16 @@ const SHOT = process.env.EFB_SHOT_DIR || '';
 const shot = (p, n) => (SHOT ? p.screenshot({ path: path.join(SHOT, n) }) : Promise.resolve());
 
 const KEYS = ['spam_honeypot', 'spam_min_time', 'spam_action'];
+ctl('nq-park');
+process.on('exit', () => { try { ctl('nq-unpark'); } catch (e) { /* the site is gone */ } });
 const was = ctl('f12-setting', '');
 ctl('f12-setting', 'spam_honeypot=1&spam_min_time=3&spam_action=spam');
 const WAS = W.siteState({ plan: 3 });
 const mailDir = path.join(os.tmpdir(), 'efb-g36-mail-' + process.pid);
 const stopMail = W.captureMail(mailDir);
-const mails = () => { try { return fs.readdirSync(mailDir).map((f) => fs.readFileSync(path.join(mailDir, f), 'utf8')); } catch (e) { return []; } };
+const files = () => { try { return fs.readdirSync(mailDir); } catch (e) { return []; } };
+// The mails written since `seen` (a Set of file names) that carry the tracking code `track`.
+const newMails = (seen, track) => files().filter((f) => !seen.has(f)).map((f) => { try { return fs.readFileSync(path.join(mailDir, f), 'utf8'); } catch (e) { return ''; } }).filter((x) => x.includes(track));
 const F = ctl('f03-form', 'G3-6 quick', JSON.stringify([{ key: 'nm', type: 'text', name: 'Your name' }]));
 const FID = F.form_id;
 const P = ctl('page', FID);
@@ -95,8 +102,9 @@ const reasons = (id) => ((ctl('f14-log', id) || []).filter((r) => r.action === '
 
     /* 2-4. Entries held as spam: one only too fast (possible spam), one with a filled trap field (spam). */
     const rows = JSON.stringify([{ id_: F.ids.nm, name: 'Your name', type: 'text', value: 'Held Visitor', amount: 2 }]);
-    const held = ctl('f14-seed', FID, rows, 'entry_status=1').msg_id;
-    const trap = ctl('f14-seed', FID, rows, 'entry_status=1').msg_id;
+    const heldE = ctl('f14-seed', FID, rows, 'entry_status=1');
+    const trapE = ctl('f14-seed', FID, rows, 'entry_status=1');
+    const held = heldE.msg_id, trap = trapE.msg_id;
     php(`\\Emsfb\\Spam::record(${held}, array('too_fast')); \\Emsfb\\Spam::record(${trap}, array('honeypot','too_fast')); echo 1;`);
     // Answers held before this test (other tests' quick sends) count as seen: only this test's entries are new.
     php(`global $wpdb; $top = (int) $wpdb->get_var("SELECT MAX(msg_id) FROM {$wpdb->prefix}emsfb_msg_ WHERE msg_id < ${held}"); foreach (get_users(array('role'=>'administrator','fields'=>'ID')) as $u) { update_user_meta($u, 'emsfb_spam_held_seen', $top); } echo 1;`);
@@ -137,13 +145,15 @@ const reasons = (id) => ((ctl('f14-log', id) || []).filter((r) => r.action === '
     }
 
     const unspam = (id) => php(`wp_set_current_user(1); if (!class_exists('\\\\Emsfb\\\\Entries')) require_once EMSFB_PLUGIN_DIRECTORY . 'includes/admin/class-Emsfb-entries.php'; echo wp_json_encode(\\Emsfb\\Entries::apply_op(${FID}, 'unspam', array(${id})));`);
-    let m0 = mails().length;
+    let seen = new Set(files());
     unspam(trap);
-    t('"Not spam" on a trap-field entry sends nothing (as before)', mails().length === m0, mails().length - m0);
-    m0 = mails().length;
+    const gotTrap = newMails(seen, trapE.track);
+    t('"Not spam" on a trap-field entry sends nothing (as before)', gotTrap.length === 0, gotTrap.map((x) => x.slice(0, 120)));
+    seen = new Set(files());
     unspam(held);
-    const got = mails().slice(m0);
-    t('"Not spam" on a possible-spam entry sends the normal notification to the owner', got.some((x) => /owner@example\.test/.test(x)), got.map((x) => x.slice(0, 120)));
+    const got = newMails(seen, heldE.track);
+    const jobs = php(`global $wpdb; echo wp_json_encode($wpdb->get_results($wpdb->prepare("SELECT dest, state FROM {$wpdb->prefix}emsfb_notify_q WHERE track = %s", ${JSON.stringify(heldE.track)})));`);
+    t('"Not spam" on a possible-spam entry sends the normal notification to the owner', got.some((x) => /owner@example\.test/.test(x)), { mails: got.map((x) => x.slice(0, 120)), jobs });
     const es = ctl('f14-entries', FID);
     const st = (id) => { const e = es.find((x) => Number(x.msg_id) === Number(id)); return e ? Number(e.entry_status) : null; };
     t('both are normal entries now, nothing deleted', st(held) === 0 && st(trap) === 0, { held: st(held), trap: st(trap) });
@@ -152,6 +162,7 @@ const reasons = (id) => ((ctl('f14-log', id) || []).filter((r) => r.action === '
   } finally {
     await browser.close();
     stopMail();
+    ctl('nq-unpark');
     ctl('locale', 'en_US');
     ctl('f12-setting', KEYS.map((k) => k + '=' + (was[k] === null || was[k] === undefined ? 'del' : encodeURIComponent(was[k]))).join('&'));
     W.siteState(WAS);
