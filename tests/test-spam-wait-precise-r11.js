@@ -41,16 +41,18 @@ function boot(answer) {
   const a = boot({ wait: 2, wait_ms: 1200 });
   await a.runtime.prepare(7);
   const wa = a.runtime.waitMs(7);
-  t('wait_ms 1200 from the server: the page waits at least 1,200 ms (never less than the server needs)', () => assert.ok(wa >= 1200, String(wa)));
+  // QA r14 V1: no margin any more, and the wait counts from when it was issued: the few ms since then are not waited
+  // again (the server's own clock reading for the send is the margin; tests/test-spam-issue-time-r14.php).
+  t('wait_ms 1200 from the server: the page waits 1,200 ms less only the ms since (never less than the server needs)', () => assert.ok(wa >= 1180 && wa <= 1200, String(wa)));
   t('wait_ms 1200: …and not a whole second more (under 1,500 ms; it was (2 + 1) s = 3,000 ms)', () => assert.ok(wa < 1500, String(wa)));
   const da = {}; await a.runtime.decorate(da, 7, 'form');
-  t('decorate() sleeps that wait once before the send', () => { assert.equal(a.sleeps.length, 1); assert.ok(a.sleeps[0] >= 1200 && a.sleeps[0] < 1500, String(a.sleeps)); });
+  t('decorate() sleeps that wait once before the send', () => { assert.equal(a.sleeps.length, 1); assert.ok(a.sleeps[0] >= 1180 && a.sleeps[0] < 1500, String(a.sleeps)); });
 
   // 2. A fresh session with a 3 s minimum: about 3,000 ms, not 4,000.
   const b = boot({ wait: 3, wait_ms: 2400 });
   await b.runtime.prepare(8);
   const wb = b.runtime.waitMs(8);
-  t('a fresh session (wait 3, wait_ms 2400): the page waits 2,400 ms and a margin, not 4,000 ms', () => assert.ok(wb >= 2400 && wb < 2700, String(wb)));
+  t('a fresh session (wait 3, wait_ms 2400): the page waits 2,400 ms, not 4,000 ms', () => assert.ok(wb >= 2380 && wb < 2700, String(wb)));
 
   // 3. Nothing left: no wait at all.
   const c = boot({ wait: 0, wait_ms: 0 });
