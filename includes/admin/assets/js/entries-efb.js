@@ -636,7 +636,8 @@
     D.body.appendChild(m);
     const r = btn.getBoundingClientRect();
     const w = m.offsetWidth || 200;
-    const left = isRtl() ? Math.max(8, r.left) : Math.max(8, Math.min(W.innerWidth - w - 8, r.right - w));
+    // QA r13 V5: kept inside the screen in RTL too (at 375 px it ran off the right edge).
+    const left = Math.max(8, Math.min(W.innerWidth - w - 8, isRtl() ? r.left : r.right - w));
     m.style.position = 'fixed';
     m.style.top = Math.min(W.innerHeight - m.offsetHeight - 8, r.bottom + 4) + 'px';
     m.style.left = left + 'px';

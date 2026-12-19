@@ -50,6 +50,8 @@ const setLocale = (l) => W.wpEval(`update_option('WPLANG', ${JSON.stringify(l ==
       await p.waitForSelector('#efbEntMenu');
       const a0 = await at();
       t(`${tag}: the menu opens on its first item`, a0.open && a0.i === 0 && a0.n >= 3, a0);
+      const box = await p.evaluate(() => { const r = document.getElementById('efbEntMenu').getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), vw: innerWidth }; });
+      t(`${tag}: the whole menu is on the screen (no item cut at the edge)`, box.l >= 0 && box.r <= box.vw, box);
       await p.keyboard.press('ArrowDown');
       const a1 = await at();
       t(`${tag}: ArrowDown moves to the second item`, a1.i === 1, a1);
