@@ -75,8 +75,10 @@ const reasons = (id) => ((ctl('f14-log', id) || []).filter((r) => r.action === '
         window.fetch = function (u, o) {
           const url = String(u && u.url ? u.url : u);
           if (/message\/add/.test(url) && !window.__efb.add) window.__efb.add = Date.now();
+          const sent = Date.now();
           const r = f.apply(this, arguments);
-          if (/session\/prepare/.test(url)) r.then((res) => { if (!window.__efb.prep) { window.__efb.prep = Date.now(); res.clone().json().then((j) => { window.__efb.waitMs = j.wait_ms; }, () => {}); } }, () => {});
+          // QA r14 V1: the page counts the wait from when the server issued it: when the request left + elapsed_ms.
+          if (/session\/prepare/.test(url)) r.then((res) => { if (!window.__efb.prep) { window.__efb.prep = Date.now(); res.clone().json().then((j) => { window.__efb.waitMs = j.wait_ms; window.__efb.from = typeof j.elapsed_ms === 'number' ? Math.min(window.__efb.prep, sent + j.elapsed_ms) : window.__efb.prep; }, () => {}); } }, () => {});
           return r;
         };
       });
@@ -90,15 +92,17 @@ const reasons = (id) => ((ctl('f14-log', id) || []).filter((r) => r.action === '
       // QA r11: the server's own milliseconds left (wait_ms; t0 is a whole second, so 2-3 s for a 3 s minimum).
       for (let i = 0; i < 20 && typeof at.need !== 'number'; i++) { at.need = await p.evaluate(() => window.__efb.waitMs); if (typeof at.need !== 'number') await p.waitForTimeout(25); }
       if (typeof at.need !== 'number') at.need = 3000;
+      at.from = (await p.evaluate(() => window.__efb.from)) || at.prep;
       await p.click('#btn_send_efb');
       await p.waitForTimeout(900);
       await shot(p, `g3-6-wait-${loc}-${w}.png`);
       at.add = await p.evaluate(() => window.__efb.add);
-      t(`${loc}: nothing is sent before the minimum time`, !at.add || at.add - at.prep >= at.need, { gap: at.add ? at.add - at.prep : null, need: at.need });
+      // From when the server issued the wait (QA r14 V1); 2 ms for the two clock readings.
+      t(`${loc}: nothing is sent before the minimum time`, !at.add || at.add - at.from >= at.need - 2, { gap: at.add ? at.add - at.from : null, need: at.need });
       for (let i = 0; i < 80 && ctl('f14-entries', FID).length === before; i++) await p.waitForTimeout(150);
       at.add = await p.evaluate(() => window.__efb.add).catch(() => at.add);
       const e = last();
-      t(`${loc}: the answer is sent after the wait (not before the server's minimum: wait_ms of the session's answer, at most 3 s)`, at.add && at.add - at.prep >= at.need && at.need > 1000 && at.need <= 3000, { gap: at.add ? at.add - at.prep : null, need: at.need });
+      t(`${loc}: the answer is sent after the wait (not before the server's minimum: wait_ms of the session's answer, at most 3 s)`, at.add && at.add - at.from >= at.need - 2 && at.need > 1000 && at.need <= 3000, { gap: at.add ? at.add - at.from : null, need: at.need });
       t(`${loc}: the entry is stored as a normal one, not spam`, e && Number(e.entry_status) === 0 && reasons(e.msg_id) === '', e && { st: e.entry_status, why: reasons(e.msg_id) });
       await p.waitForTimeout(800);
       const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
