@@ -409,7 +409,7 @@
     m.className = 'efb efb-captcha-msg'; m.setAttribute('role', 'status'); m.setAttribute('aria-live', 'polite');
     w.append(lb, el, m);
     // captcha-efb.js hands a solved token to el._res (and nowhere else): it is re-armed for a later solve.
-    const arm = () => { el._res = (t) => { arm(); c.cpTok = t || ''; if (t && cpProvider(el) !== 'question' && (c.state === 'idle' || c.state === 'error') && c.cpWait) send(c); }; };
+    const arm = () => { el._res = (t) => { arm(); c.cpTok = t || ''; if (t && cpProvider(el) !== 'question' && (c.state === 'idle' || c.state === 'error' || c.state === 'code_sent') && c.cpWait) send(c); }; };
     arm();
     // After the sentence that asks for it (read first), inside the code block.
     if (c.err && c.err.parentNode) c.err.parentNode.insertBefore(w, c.err.nextSibling); else c.wrap.appendChild(w);
@@ -423,7 +423,7 @@
       const d = (e && e.detail) || {}; const fid = Number(d.formId);
       if (!(fid > 0) || !d.token || d.ctx === 'tracker') return;
       cpTok[fid] = d.token;
-      forForm(fid).forEach((c) => { if (c.cpWait && cpProvider(cpBox(fid)) !== 'question' && (c.state === 'idle' || c.state === 'error')) send(c); });
+      forForm(fid).forEach((c) => { if (c.cpWait && cpProvider(cpBox(fid)) !== 'question' && (c.state === 'idle' || c.state === 'error' || c.state === 'code_sent')) send(c); });
     });
   }
   /**
@@ -464,6 +464,7 @@
     if (e.code !== 'efb_verify_cooldown' && e.code !== 'efb_verify_limit') return 0;
     const wait = Number(e.data && e.data.retry_after) || 60;
     const msg = c.lockMsg = e.message || '';
+    c.lockUntil = Date.now() + Math.min(wait, 86400) * 1000;
     // QA r12 V3: when the limit ends, its sentence goes too (Send is on again).
     const over = () => { if (c.lockMsg === msg) { if (c.err && !c.err.hidden && c.err.textContent === msg) showError(c, ''); c.lockMsg = ''; } refreshSend(c); };
     if (e.data && e.data.limit === 'new_address') {
@@ -505,6 +506,17 @@
       // the request goes on once it is solved (the question CAPTCHA: the visitor presses Send again).
       const cp = await captchaProof(c);
       c.cpWait = !!(cp && cp.wait);
+      if (c.cpWait && had && c.challenge && (c.expiresAt || 0) > Date.now()) {
+        // QA r13 V3: a resend that needs a new security check keeps the code already sent usable (Verify works);
+        // the resend goes on by itself once the check is solved.
+        setState(c, reduce(c.state, 'send_kept'));
+        if (c.status) { c.status.textContent = ''; if (had.status) had.status.forEach((n) => c.status.appendChild(n)); }
+        showError(c, T('vrfCaptchaFirst', 'Complete the security check first, then we will send your code.'));
+        armTtl(c, c.expiresAt - Date.now());
+        if (c.resend) { c.resend.disabled = false; c.resend.hidden = false; }
+        try { const b = cp.wait.closest('.efb-captcha-box'); if (b) b.focus(); } catch (e) { /* ignore */ }
+        return;
+      }
       if (c.cpWait) {
         setState(c, 'idle');
         if (c.status) c.status.textContent = '';
@@ -531,6 +543,7 @@
       }
       keepPass(c, j);
       c.unavailable = false;
+      c.parked = null;
       c.challenge = String(j.challenge_id || '');
       c.sentValue = v;
       c.len = Number(j.code_length) || c.len;
@@ -672,8 +685,29 @@
     });
   }
 
+  /** QA r13 V3: after Change, the same address again while its code is still valid: the code box comes back. */
+  function unpark(c) {
+    const k = c.parked;
+    if (!k || c.state !== 'idle' || currentValue(c) !== k.value) return false;
+    if ((k.expiresAt || 0) <= Date.now()) { c.parked = null; return false; }
+    c.parked = null;
+    c.challenge = k.challenge; c.sentValue = k.value; c.expiresAt = k.expiresAt;
+    setState(c, 'code_sent');
+    if (c.input) c.input.readOnly = true;
+    if (c.send) c.send.hidden = true;
+    if (c.box) c.box.hidden = false;
+    if (c.status) { c.status.textContent = ''; if (k.status) k.status.forEach((n) => c.status.appendChild(n)); }
+    armTtl(c, c.expiresAt - Date.now());
+    // Resend follows the wait or limit that still runs (its sentence stays), else it can be pressed.
+    if (c.lockUntil && c.lockUntil > Date.now() && (c.locked || c.lockedValue === k.value)) startCountdown(c, Math.ceil((c.lockUntil - Date.now()) / 1000));
+    else if (c.resend && !c.timer) { c.resend.disabled = false; c.resend.hidden = false; }
+    startWebOtp(c);
+    return true;
+  }
+
   function onValueChange(c) {
     if (c.confirm) checkConfirm(c, false);
+    if (unpark(c)) return;
     if ((c.state === 'verified' || c.state === 'code_sent' || c.state === 'verifying' || c.state === 'expired') && currentValue(c) !== (c.verifiedValue || c.sentValue)) {
       reset(c);
       return;
@@ -732,6 +766,12 @@
   }
 
   function bind(c) {
+    // QA r13 V3: the block's sentence (a wait, a limit, the security check) describes the field too: Send is off and
+    // cannot take focus, so a screen reader says why on the field itself.
+    if (c.input && c.err && c.err.id) {
+      const ids = String(c.input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      if (ids.indexOf(c.err.id) === -1) { ids.push(c.err.id); c.input.setAttribute('aria-describedby', ids.join(' ')); }
+    }
     if (c.input && !c.input.dataset.efbVrf) {
       c.input.dataset.efbVrf = '1';
       ['input', 'change', 'blur', 'countrychange'].forEach((ev) => c.input.addEventListener(ev, () => onValueChange(c)));
@@ -746,6 +786,9 @@
     if (c.checkBtn) c.checkBtn.addEventListener('click', (e) => { e.preventDefault(); check(c); });
     if (c.edit) c.edit.addEventListener('click', (e) => {
       e.preventDefault();
+      // QA r13 V3: the code already sent stays valid on the server: typing the same address back brings it back.
+      c.parked = c.state === 'code_sent' && c.challenge && (c.expiresAt || 0) > Date.now()
+        ? { challenge: c.challenge, value: c.sentValue, expiresAt: c.expiresAt, status: c.status ? Array.prototype.map.call(c.status.childNodes, (n) => n.cloneNode(true)) : null } : null;
       reset(c);
       // QA r12 V3: Send stays off while a wait or a daily limit lasts: its sentence stays next to it (it was cleared).
       if (c.lockMsg && (c.locked || (c.lockedValue && currentValue(c) === c.lockedValue))) showError(c, c.lockMsg);
