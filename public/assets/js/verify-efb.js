@@ -463,13 +463,15 @@
   function lockFor(c, e, v) {
     if (e.code !== 'efb_verify_cooldown' && e.code !== 'efb_verify_limit') return 0;
     const wait = Number(e.data && e.data.retry_after) || 60;
-    c.lockMsg = e.message || '';
+    const msg = c.lockMsg = e.message || '';
+    // QA r12 V3: when the limit ends, its sentence goes too (Send is on again).
+    const over = () => { if (c.lockMsg === msg) { if (c.err && !c.err.hidden && c.err.textContent === msg) showError(c, ''); c.lockMsg = ''; } refreshSend(c); };
     if (e.data && e.data.limit === 'new_address') {
       c.lockedValue = v;
-      setTimeout(() => { if (c.lockedValue === v) c.lockedValue = null; refreshSend(c); }, Math.min(wait, 86400) * 1000);
+      setTimeout(() => { if (c.lockedValue === v) c.lockedValue = null; over(); }, Math.min(wait, 86400) * 1000);
     } else {
       c.locked = true;
-      setTimeout(() => { c.locked = false; c.lockMsg = ''; refreshSend(c); }, Math.min(wait, 86400) * 1000);
+      setTimeout(() => { c.locked = false; over(); }, Math.min(wait, 86400) * 1000);
     }
     return wait;
   }
@@ -742,7 +744,13 @@
     if (c.send) c.send.addEventListener('click', (e) => { e.preventDefault(); send(c); });
     if (c.resend) c.resend.addEventListener('click', (e) => { e.preventDefault(); send(c); });
     if (c.checkBtn) c.checkBtn.addEventListener('click', (e) => { e.preventDefault(); check(c); });
-    if (c.edit) c.edit.addEventListener('click', (e) => { e.preventDefault(); reset(c); if (c.input) { try { c.input.focus(); } catch (x) { /* ignore */ } } });
+    if (c.edit) c.edit.addEventListener('click', (e) => {
+      e.preventDefault();
+      reset(c);
+      // QA r12 V3: Send stays off while a wait or a daily limit lasts: its sentence stays next to it (it was cleared).
+      if (c.lockMsg && (c.locked || (c.lockedValue && currentValue(c) === c.lockedValue))) showError(c, c.lockMsg);
+      if (c.input) { try { c.input.focus(); } catch (x) { /* ignore */ } }
+    });
     if (c.help) c.help.addEventListener('click', (e) => {
       e.preventDefault();
       const open = c.help.getAttribute('aria-expanded') !== 'true';

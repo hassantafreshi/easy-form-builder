@@ -7695,8 +7695,10 @@ class efbFunction {
 			'vrfLimIpDaySms' => __('SMS codes from one visitor address per day', 'easy-form-builder'),
 			'vrfLimIpHourEmail' => __('E-mail codes from one visitor address per hour', 'easy-form-builder'),
 			'vrfLimIpDayEmail' => __('E-mail codes from one visitor address per day', 'easy-form-builder'),
-			'vrfLimSidDest' => __('Different numbers or addresses in one visit', 'easy-form-builder'),
-			'vrfLimSidSends' => __('Codes sent in one visit', 'easy-form-builder'),
+			/* translators: Settings › Verification, a limit: different numbers or e-mail addresses one visit (one page view) may get a code for, counted per day */
+			'vrfLimSidDest' => __('Different numbers or addresses in one visit, per day', 'easy-form-builder'),
+			/* translators: Settings › Verification, a limit: codes one visit (one page view) may get in all, counted per day */
+			'vrfLimSidSends' => __('Codes sent in one visit, per day', 'easy-form-builder'),
 			'vrfLimFormHourSms' => __('SMS codes from one form per hour', 'easy-form-builder'),
 			'vrfLimPrefixHourSms' => __('SMS codes to numbers with the same prefix per hour', 'easy-form-builder'),
 			'vrfLimFailDestDay' => __('Wrong codes for one number or address per day', 'easy-form-builder'),

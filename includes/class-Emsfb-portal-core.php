@@ -206,7 +206,7 @@ class Portal_Core {
 		if (!$side || $bot === true) return new \WP_Error('efb_verify_blocked', Verification::t('vrfBlocked'), array('status' => 403));
 		if (($wait = Verification::locked_out($channel, $dh, $ip, $s)) > 0) return new \WP_Error('efb_verify_locked', Verification::t('vrfLocked'), array('status' => 429, 'retry_after' => $wait));
 		$hist = Verification::dest_history($dh);
-		if (($wait = Verification::cooldown_left($hist, $cs['resend_cooldowns'])) > 0) return new \WP_Error('efb_verify_cooldown', str_replace('%s', Verification::duration($wait), Verification::t('vrfLimit')), array('status' => 429, 'retry_after' => $wait));
+		if (($wait = Verification::cooldown_left($hist, $cs['resend_cooldowns'])) > 0) return new \WP_Error('efb_verify_cooldown', str_replace('%s', Verification::duration($wait), Verification::t('vrfLimit')), array('status' => 429, 'retry_after' => $wait, 'limit' => 'wait'));
 		// R11 V1: a new code to an address this sign-in session already asked for today is a resend, not a new address.
 		// Kept in a counter, not in the challenges (a challenge exists only for an identity with entries: no oracle).
 		$pk = $psid . '|' . $dh;

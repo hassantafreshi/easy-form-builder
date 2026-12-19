@@ -1359,7 +1359,7 @@ class Verification {
 		$ip_key = self::ip_key($st['fid']);
 		if (($wait = self::locked_out($ch, $dh, $ip_key, $s)) > 0) return self::err('efb_verify_locked', self::t('vrfLocked'), 429, array('retry_after' => $wait));
 		$hist = self::dest_history($dh);
-		if (($wait = self::cooldown_left($hist, $cs['resend_cooldowns'])) > 0) return self::err('efb_verify_cooldown', str_replace('%s', self::duration($wait), self::t('vrfLimit')), 429, array('retry_after' => $wait));
+		if (($wait = self::cooldown_left($hist, $cs['resend_cooldowns'])) > 0) return self::err('efb_verify_cooldown', str_replace('%s', self::duration($wait), self::t('vrfLimit')), 429, array('retry_after' => $wait, 'limit' => 'wait')); // QA r12 V3: the kind, as every limit
 		$known = self::known_dest($st['fid'], $st['sid'], $dh);
 		$lim = self::send_limits($ch, $st['fid'], $st['sid'], $dh, $dest, $ip_key, $s, !$known);
 		if ($lim) {
