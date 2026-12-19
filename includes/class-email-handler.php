@@ -179,6 +179,7 @@ class EmsfbEmailHandler {
             $last_mail_error = null;
 
             if (is_string($to)) {
+                if ($this->nq_defer($to, $sub, $message, $headers, true)) return true; // QA r13 N1: written now, sent by the batch
                 self::trace('deliver.attempt', ['to' => $to, 'subject' => $sub, 'headers' => $headers]);
                 $nq_job = self::nq_begin($to, $sub, $message, $headers); // QA r12 S4
                 $result = wp_mail($to, $sub, $message, $headers);
@@ -206,6 +207,7 @@ class EmsfbEmailHandler {
                 foreach ($to as $email) {
                     if (is_email($email)) {
                         $attempted[] = $email;
+                        if ($this->nq_defer($email, $sub, $message, $headers, false)) continue; // QA r13 N1
                         $last_mail_error = null;
                         self::trace('deliver.attempt', ['to' => $email, 'subject' => $sub, 'headers' => $headers]);
                         $nq_job = self::nq_begin($email, $sub, $message, $headers); // QA r12 S4
@@ -320,6 +322,50 @@ class EmsfbEmailHandler {
         remove_action('wp_mail_failed', $mail_failed_listener);
 
         return $mailResult;
+    }
+
+    /**
+     * QA r13 N1: while the notifications of a submission are batched (Notify_Queue::open()), the e-mail is written to
+     * the queue now, with the files the owner's copy carries, and sent by Notify_Queue::flush() exactly as below
+     * (deliver_now()); a process that dies first leaves it to WP-Cron. 0: not batched, send now.
+     */
+    private function nq_defer($to, $sub, $message, $headers, $fallback) {
+        if (!class_exists('\Emsfb\Notify_Queue') || !\Emsfb\Notify_Queue::batching() || !is_array(\Emsfb\Notify_Queue::$ctx)) return 0;
+        $atts = [];
+        $attach = \Emsfb\Notify_Queue::$ctx['attach'] ?? null; // the owner's copy's uploads (send_email_Emsfb_)
+        if (is_callable($attach)) {
+            $a = call_user_func($attach, ['to' => $to, 'subject' => $sub, 'message' => $message, 'headers' => $headers, 'attachments' => []]);
+            if (is_array($a) && !empty($a['attachments'])) $atts = array_values(array_filter((array) $a['attachments'], 'is_string'));
+        }
+        $headers = array_values((array) $headers);
+        $self = $this;
+        return \Emsfb\Notify_Queue::defer('email', (string) $to, ['to' => (string) $to, 'subject' => (string) $sub, 'message' => (string) $message, 'headers' => $headers, 'attachments' => $atts], '',
+            function (&$err) use ($self, $to, $sub, $message, $headers, $atts, $fallback) { return $self->deliver_now($to, $sub, $message, $headers, $atts, $fallback, $err); });
+    }
+
+    /** QA r13 N1: one batched e-mail, sent as send_email_state_new() sends it (HTML, log, PHP mail() fallback). */
+    public function deliver_now($to, $sub, $message, $headers, $atts, $fallback, &$err) {
+        $last = null;
+        $listen = function ($e) use (&$last) { $last = $e; };
+        add_filter('wp_mail_content_type', [$this, 'wpdocs_set_html_mail_content_type']);
+        add_action('wp_mail_failed', $listen);
+        self::trace('deliver.attempt', ['to' => $to, 'subject' => $sub, 'headers' => $headers]);
+        $ok = (bool) wp_mail($to, $sub, $message, $headers, $atts);
+        self::trace('deliver.result', ['to' => $to, 'wp_mail' => $ok, 'error' => $last]);
+        remove_action('wp_mail_failed', $listen);
+        if ($ok) {
+            self::log_email_success($to, $sub);
+        } else {
+            self::log_email_failure($to, $sub, $last);
+            if ($fallback && self::send_php_mail_fallback($to, $sub, $message, $headers)) {
+                self::trace('deliver.fallback', ['to' => $to, 'php_mail' => true]);
+                self::log_email_success($to, $sub);
+                $ok = true;
+            }
+        }
+        remove_filter('wp_mail_content_type', [$this, 'wpdocs_set_html_mail_content_type']);
+        if (!$ok) $err = $last ?: 'wp_mail';
+        return $ok;
     }
 
     /** QA r12 S4: a form notification's e-mail is written to the retry queue before it is sent (0: not queued). */

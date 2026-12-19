@@ -2732,6 +2732,8 @@ public function check_nonce_permission_efb($request) {
 
 	private function efb_send_json_and_continue($response, $status_code = 200) {
 		if ($this->operation_key && !empty($response['success'])) \Emsfb\Form_Runtime::finish($this->operation_key,$response);
+		// QA r13 N1: the notifications sent after this answer are all written to the queue before the first is sent.
+		if (class_exists('\\Emsfb\\Notify_Queue')) \Emsfb\Notify_Queue::open();
 
 		if ( emsfb_is_php_function_available_efb( 'ini_set' ) ) {
 			@ini_set('zlib.output_compression', 0);
@@ -7552,16 +7554,28 @@ public function check_nonce_permission_efb($request) {
 			$get_url_efb = $method === 'GET' ? add_query_arg(array('track_code' => $track_code, 'event_type' => $event_type, 'webhook_id' => $payload['webhook_id'], 'rule_id' => $payload['rule_id'], 'form_id' => $payload['form_id']), $url) : $url;
 			$get_args_efb = array('timeout' => 8, 'redirection' => 3, 'headers' => array('X-EFB-Webhook-Id' => $payload['webhook_id'], 'X-EFB-Rule-Id' => $payload['rule_id'], 'X-EFB-Track-Code' => (string) $track_code) + $nq_hdr_efb);
 			$nq_job_efb = 0;
+			$nq_later_efb = 0;
 			if ($nq_key_efb !== '') {
 				\Emsfb\Notify_Queue::$ctx = array('track' => (string) $track_code, 'form_id' => (int) $this->id);
-				$nq_job_efb = \Emsfb\Notify_Queue::begin('webhook', $url, array('method' => $method, 'url' => $get_url_efb, 'args' => $method === 'GET' ? $get_args_efb : $args), $nq_key_efb);
+				$nq_pl_efb = array('method' => $method, 'url' => $get_url_efb, 'args' => $method === 'GET' ? $get_args_efb : $args);
+				// QA r13 N1: in a submission's batch it is written now with every other notification, sent by the batch.
+				$nq_later_efb = \Emsfb\Notify_Queue::defer('webhook', $url, $nq_pl_efb, $nq_key_efb, function (&$err) use ($method, $get_url_efb, $get_args_efb, $url, $args, $payload, $rule, $context) {
+					$response = $method === 'GET' ? wp_remote_get($get_url_efb, $get_args_efb) : wp_remote_post($url, $args);
+					$ok = \Emsfb\Notify_Queue::http_ok($response);
+					if (!$ok) $err = is_wp_error($response) ? $response : 'HTTP ' . wp_remote_retrieve_response_code($response);
+					do_action('efb_conditional_webhook_after_send', $response, $payload, $rule, $context);
+					return $ok;
+				});
+				if (!$nq_later_efb) $nq_job_efb = \Emsfb\Notify_Queue::begin('webhook', $url, $nq_pl_efb, $nq_key_efb);
 				\Emsfb\Notify_Queue::$ctx = null;
 			}
-			$response = $method === 'GET'
-				? wp_remote_get($get_url_efb, $get_args_efb)
-				: wp_remote_post($url, $args);
-			if ($nq_job_efb) \Emsfb\Notify_Queue::end($nq_job_efb, \Emsfb\Notify_Queue::http_ok($response), is_wp_error($response) ? $response : 'HTTP ' . wp_remote_retrieve_response_code($response));
-			do_action('efb_conditional_webhook_after_send', $response, $payload, $rule, $context);
+			if (!$nq_later_efb) {
+				$response = $method === 'GET'
+					? wp_remote_get($get_url_efb, $get_args_efb)
+					: wp_remote_post($url, $args);
+				if ($nq_job_efb) \Emsfb\Notify_Queue::end($nq_job_efb, \Emsfb\Notify_Queue::http_ok($response), is_wp_error($response) ? $response : 'HTTP ' . wp_remote_retrieve_response_code($response));
+				do_action('efb_conditional_webhook_after_send', $response, $payload, $rule, $context);
+			}
 
 			$sent[] = array(
 				'rule_id' => $payload['rule_id'],
@@ -7757,7 +7771,7 @@ public function check_nonce_permission_efb($request) {
     }
     // QA r12 S4: a submission's notification that fails is retried from the queue (not a manual resend: Notify_Queue::$off).
     $nq_efb = class_exists('\\Emsfb\\Notify_Queue') && is_array($state) && in_array($state[0] ?? '', array('newMessage', 'respRecivedMessage'), true);
-    if ($nq_efb) \Emsfb\Notify_Queue::$ctx = array('track' => (string) $track, 'form_id' => (int) $this->id);
+    if ($nq_efb) \Emsfb\Notify_Queue::$ctx = array('track' => (string) $track, 'form_id' => (int) $this->id, 'attach' => $attach_cb_efb); // QA r13 N1: a batched e-mail keeps its files
     $st_on_efb = class_exists('\\Emsfb\\Smart_Tags'); // F08-1: this entry, for the tags of the global e-mail template
     if ($st_on_efb) \Emsfb\Smart_Tags::$mail_ctx = $this->smart_ctx_efb;
     $check = $this->efbFunction->send_email_state_new($to, $subject, $cont, $pro, $state, $link_w, $this->setting);
@@ -11181,6 +11195,7 @@ public function check_nonce_permission_efb($request) {
 		$on_send = function ($args) use (&$count) { if (is_array($args) && isset($args['to'])) $count += count(array_filter((array) $args['to'])); return $args; };
 		add_action('wp_mail_failed', $on_fail);
 		add_filter('wp_mail', $on_send, 1);
+		$nq0 = class_exists('\\Emsfb\\Notify_Queue') ? \Emsfb\Notify_Queue::pending('email') : 0; // QA r13 N1: batched, sent later
 		if ($target === 'custom') {
 			$to[0] = array_values($emails);
 			$to[1] = '';
@@ -11221,6 +11236,7 @@ public function check_nonce_permission_efb($request) {
 		}
 		remove_filter('wp_mail', $on_send, 1);
 		remove_action('wp_mail_failed', $on_fail);
+		if (class_exists('\\Emsfb\\Notify_Queue')) $count += \Emsfb\Notify_Queue::pending('email') - $nq0;
 		$this->smart_ctx_efb = null;
 		if ($count === 0) return array('ok' => false, 'code' => 'efb_resend_none', 'count' => 0, 'failed' => 0);
 		return array('ok' => $failed === 0, 'code' => $failed ? 'efb_resend_failed' : '', 'count' => $count, 'failed' => $failed);
@@ -11236,6 +11252,9 @@ public function check_nonce_permission_efb($request) {
 		$lock = 'efb_held_' . $msg_id;
 		if ($wpdb->get_var($wpdb->prepare("SELECT log_id FROM {$wpdb->prefix}emsfb_msg_log_ WHERE msg_id = %d AND action = 'resend' AND meta LIKE %s LIMIT 1", $msg_id, 'held:%')) || !add_option($lock, time(), '', 'no')) return false; // phpcs:ignore
 		$e = $wpdb->get_row($wpdb->prepare("SELECT form_id, track, content FROM {$wpdb->prefix}emsfb_msg_ WHERE msg_id = %d", $msg_id), ARRAY_A); // phpcs:ignore
+		// QA r13 N1 / N3: every notification is written first; the owner's "Not spam" answers before they are sent
+		// (Entries::ajax_bulk() flushes after its answer; a batch opened here is flushed below).
+		$own_nq = class_exists('\\Emsfb\\Notify_Queue') && \Emsfb\Notify_Queue::open();
 		$this->prepare_validation_efb($e ? (int) $e['form_id'] : 0);
 		$rows = $e && class_exists('\\Emsfb\\Privacy') ? \Emsfb\Privacy::decode_content((string) $e['content']) : null;
 		$f = $e ? $this->get_form_data_efb((int) $e['form_id'], array('form_structer')) : null;
@@ -11263,6 +11282,7 @@ public function check_nonce_permission_efb($request) {
 			if (class_exists('\\Emsfb\\Entries')) \Emsfb\Entries::log($msg_id, 'resend', '', null, null, 'held:' . (int) $r['count']);
 		}
 		delete_option($lock);
+		if ($own_nq) \Emsfb\Notify_Queue::flush();
 		return true;
 	}
 

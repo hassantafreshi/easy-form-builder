@@ -16,6 +16,11 @@
  *    owner tries again or dismisses them.
  * The table (emsfb_notify_q) is created the first time a notification is sent. Nothing here runs before the visitor's
  * answer: the notifications are sent after it.
+ *
+ * QA r13 N1 (a process killed in the middle of a send lost the notifications it had not reached yet): after the
+ * visitor's answer (and for "Not spam") the sends are batched: open() starts it, each e-mail / webhook of the
+ * submission is first written "queued" (defer(), with its first try kept in this process) and flush() then sends
+ * them one by one. A process that dies meanwhile leaves every one of them in the queue: WP-Cron sends each once.
  */
 
 namespace Emsfb;
@@ -38,6 +43,13 @@ class Notify_Queue {
 	private static $ok = null;
 	/** @var int|null tests: the clock. */
 	public static $now = null;
+	/** QA r13 N1: the batch's first try is this process's, for this long; then WP-Cron may take a job. */
+	const GRACE = 120;
+	/** @var array|null ids written by defer() and not flushed yet (null: no batch). */
+	private static $batch = null;
+	/** @var array id => [channel, callable first try]. */
+	private static $first = array();
+	private static $sd = false;
 
 	public static function register() {
 		if (!function_exists('add_action')) return;
@@ -108,6 +120,91 @@ class Notify_Queue {
 		// The retry runs even when this process dies in the send (a hung SMTP server).
 		self::schedule($now + self::delays()[0] + self::STALE);
 		return $id;
+	}
+
+	/**
+	 * QA r13 N1: from now on the notifications of this request are written first and sent by flush() (at the latest
+	 * when the request ends). True when this call started the batch (its caller flushes it).
+	 */
+	public static function open() {
+		if (is_array(self::$batch)) return false;
+		self::$batch = array();
+		if (!self::$sd && function_exists('register_shutdown_function')) {
+			self::$sd = true;
+			register_shutdown_function(array(__CLASS__, 'flush'));
+		}
+		return true;
+	}
+
+	public static function batching() {
+		return is_array(self::$batch);
+	}
+
+	/** Jobs written in this batch and not sent yet (of one channel). */
+	public static function pending($channel = '') {
+		$n = 0;
+		foreach ((array) self::$batch as $id) if ($channel === '' || (self::$first[$id][0] ?? '') === $channel) $n++;
+		return $n;
+	}
+
+	/**
+	 * In a batch: the job written "queued" before any send of it (the id), 0 otherwise (the caller sends now as
+	 * before). $send(&$err): bool is its first try, run by flush() in this process; a process that dies first leaves
+	 * the job to WP-Cron (send(), from $payload) after GRACE.
+	 */
+	public static function defer($channel, $dest, array $payload, $idem, $send) {
+		global $wpdb;
+		if (!is_array(self::$batch) || self::$off > 0 || !is_array(self::$ctx) || !self::ready(true)) return 0;
+		$now = self::now();
+		$ok = $wpdb->insert($wpdb->prefix . self::TABLE, array(
+			'form_id' => (int) (self::$ctx['form_id'] ?? 0), 'track' => substr((string) (self::$ctx['track'] ?? ''), 0, 64),
+			'channel' => substr((string) $channel, 0, 16), 'dest' => substr((string) $dest, 0, 255), 'idem' => substr((string) $idem, 0, 64),
+			'payload' => wp_json_encode($payload), 'state' => 'queued', 'attempts' => 0, 'next_at' => $now + self::GRACE,
+			'created' => $now, 'updated' => $now,
+		));
+		if (!$ok) return 0;
+		$id = (int) $wpdb->insert_id;
+		self::$batch[] = $id;
+		self::$first[$id] = array((string) $channel, $send);
+		self::schedule($now + self::GRACE);
+		return $id;
+	}
+
+	/** Sends the batch, in the order it was written: each job once (one WP-Cron already took is skipped). */
+	public static function flush() {
+		global $wpdb;
+		if (!is_array(self::$batch)) return 0;
+		$ids = self::$batch;
+		$first = self::$first;
+		self::$batch = null;
+		self::$first = array();
+		if (!$ids) return 0;
+		if (function_exists('set_time_limit')) @set_time_limit(300); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$t = $wpdb->prefix . self::TABLE;
+		$n = 0;
+		foreach ($ids as $id) {
+			if (!self::claim($id)) continue;
+			$err = null;
+			$sent = false;
+			self::$off++;
+			try {
+				$fn = isset($first[$id][1]) && is_callable($first[$id][1]) ? $first[$id][1] : null;
+				if ($fn) {
+					$sent = (bool) call_user_func_array($fn, array(&$err));
+				} else {
+					$row = $wpdb->get_row($wpdb->prepare("SELECT * FROM `{$t}` WHERE id = %d", (int) $id), ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$sent = $row ? self::send($row, $err) : false;
+				}
+			} catch (\Throwable $e) {
+				$err = $e->getMessage();
+				$sent = false;
+			} finally {
+				self::$off--;
+			}
+			self::end($id, $sent, $err);
+			$n++;
+		}
+		return $n;
 	}
 
 	/** After a send: gone when it went out, else queued for its next try (or failed after the last). */
