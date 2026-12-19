@@ -2067,7 +2067,11 @@ function fun_total_pay_efb(form_id) {
   // QA r13 V5: the total is shown at once (the pay box said 0 for 0.8 s after a choice while Pay was already on); it
   // is written again after the pause, as before, for a box an add-on draws later.
   try { updateTotal_efb(total, form_id); } catch (e) { /* the delayed call below still runs */ }
-  setTimeout(() => { updateTotal_efb(total,form_id); }, 800);
+  // QA r14 V3: one pending write per form: a newer choice cancels the older one's, which would put that choice's
+  // total back on screen (choose A, then B within 0.8 s: B, then A again, then B).
+  const timers = fun_total_pay_efb.timers || (fun_total_pay_efb.timers = {});
+  clearTimeout(timers[form_id]);
+  timers[form_id] = setTimeout(() => { delete timers[form_id]; updateTotal_efb(total,form_id); }, 800);
   if(valj_efb[0].getway=="persiaPay" && typeof fun_total_pay_persiaPay_efn=="function"){ fun_total_pay_persiaPay_efn(total)}
   else if(valj_efb[0].getway=="persiaPay"){
   }else if(valj_efb[0].getway=="paypal" && typeof fun_total_pay_paypal_efn=="function"){ fun_total_pay_paypal_efn(total)}
