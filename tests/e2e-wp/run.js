@@ -1125,7 +1125,8 @@ scenario('8', 'F13 privacy: IP setting, guest entry without IP, retention cron w
   const confirmText = confirmBtn ? await admin.evaluate(() => (document.querySelector('#settingModalEfb') || document.body).innerText) : '';
   R.check('8e: Save asks first, with the number and the days ("1 entry … older than 90 days … cannot be undone")', !!confirmBtn && /1 entry will be removed/.test(confirmText) && /older than 90 days/.test(confirmText), confirmText.slice(0, 300));
   await admin.screenshot({ path: SHOT('8e-retention-confirm') });
-  if (confirmBtn) await confirmBtn.click();
+  // QA r12 T3: the question ignores clicks for 450 ms after it opens (efb_confirm_efb settleMs): visible + 500 ms.
+  if (confirmBtn) { await sleep(500); await confirmBtn.click(); }
   const savedDays = await saving;
   R.check('8e: database: prv_days = 90 after the confirmation', savedDays && savedDays.data && savedDays.data.success && ctl('setting', 'prv_days') === '90', ctl('setting', 'prv_days'));
   wp('cron', 'event', 'run', 'emsfb_daily_maintenance');

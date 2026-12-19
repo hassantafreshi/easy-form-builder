@@ -173,4 +173,26 @@ async function submitLogin(page, user, pass) {
   return !(await page.locator('#user_login').count());
 }
 
-module.exports = { submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, captureMail, skipWithoutWp, launch, E2E_SITE };
+/**
+ * QA r12 T3: waits for an EFB question (the admin dialog #settingModalEfb with its confirm button) to be on screen,
+ * and for its text to differ from `not` (the question answered just before, when a second one follows), then
+ * `settle` ms more: the Settings questions ignore clicks and Enter for 450 ms after they open (efb_confirm_efb
+ * settleMs, r10 B3), so a fixed wait after Save could answer nothing on a slow machine. Returns the question's text
+ * ('' when none came within `timeout`).
+ */
+async function questionShown(page, { not = '', settle = 500, timeout = 20000 } = {}) {
+  /* The question's text, or '' while it is not on screen (evaluated in the page). */
+  const read = (n) => {
+    const m = document.getElementById('settingModalEfb');
+    const b = document.getElementById('modalConfirmBtnEfb');
+    const on = (e) => !!e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().height > 0;
+    const t = on(m) && on(b) ? m.innerText.replace(/\s+/g, ' ').slice(0, 200) : '';
+    return n === undefined ? t : t !== '' && t !== n;
+  };
+  const ok = await page.waitForFunction(read, not, { timeout }).then(() => true, () => false);
+  if (!ok) return '';
+  await page.waitForTimeout(settle);
+  return page.evaluate(read);
+}
+
+module.exports = { questionShown, submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, captureMail, skipWithoutWp, launch, E2E_SITE };

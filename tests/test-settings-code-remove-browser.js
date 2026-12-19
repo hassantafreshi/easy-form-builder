@@ -88,7 +88,7 @@ if (oldIn !== '1') done();
       await open();
       await p.focus('#activeCode_emsFormBuilder'); await p.keyboard.press('Control+A'); await p.keyboard.press('Delete');
       await save();
-      await p.waitForTimeout(800);
+      await W.questionShown(p); // r12 T3: the question on screen and past its 450 ms pause, not a fixed 800 ms
       const dlg = () => p.evaluate(() => { const m = document.getElementById('settingModalEfb'); const vis = !!m && getComputedStyle(m).display !== 'none' && m.getBoundingClientRect().height > 0; const f = document.activeElement; const r = m && m.querySelector('.modal-dialog, #settingModalEfb_'); const b = r && r.getBoundingClientRect(); return { vis, text: vis ? m.innerText.replace(/\s+/g, ' ').slice(0, 300) : '', cancelFocus: !!(f && f.classList && f.classList.contains('efb-btn-cancel')), inView: !!b && b.left >= -1 && b.right <= innerWidth + 1 }; });
       let d = await dlg();
       const q = php("echo get_efbFunction()->text_efb(array('licRemoveQ'))['licRemoveQ'];");
@@ -102,7 +102,7 @@ if (oldIn !== '1') done();
       t(`${loc}: Esc puts the code back in the field with focus, nothing removed`, f.v === CODE && f.focus && s.opt === CODE && s.row === CODE && s.pro === 1, { f, s });
       await p.keyboard.press('Control+A'); await p.keyboard.press('Delete');
       await save();
-      await p.waitForTimeout(800);
+      await W.questionShown(p);
       await p.click('#modalConfirmBtnEfb');
       await p.waitForURL(/save=ok/, { timeout: 20000 }).catch(() => {});
       await p.waitForTimeout(1500);
@@ -119,7 +119,7 @@ if (oldIn !== '1') done();
         await p.focus('#prvDays_efb'); await p.keyboard.press('Control+A'); await p.keyboard.type('30'); await p.keyboard.press('Tab');
         await p.waitForTimeout(1500);
         await save();
-        await p.waitForTimeout(1200);
+        await W.questionShown(p);
       };
       await both();
       const asked = [];
@@ -130,7 +130,7 @@ if (oldIn !== '1') done();
         if (i === 0) await shot(p, `b1-prv-ask-${loc.split('_')[0]}-${w}.png`);
         if (i === 1) await shot(p, `b1-code-ask-${loc.split('_')[0]}-${w}.png`);
         await p.click('#modalConfirmBtnEfb');
-        await p.waitForTimeout(1500);
+        if (!(await W.questionShown(p, { not: m, timeout: 6000 }))) break; // the next question, past its pause, or none
       }
       await p.waitForURL(/save=ok/, { timeout: 20000 }).catch(() => {});
       await p.waitForTimeout(1200);
@@ -146,8 +146,9 @@ if (oldIn !== '1') done();
       t(`${loc}: … Cancel on the deletion question: nothing saved, the day field is put back (0) with focus`, (await msgOf()) === '' && s.prv === '0' && s.opt === CODE && s.pro === 1 && /^[0۰٠]$/.test(pf.v) && pf.focus, { pf, s });
       // Cancel on the second question (the code): nothing saved, the code is put back in its field.
       await both();
-      await p.click('#modalConfirmBtnEfb'); await p.waitForTimeout(1500);
-      const m2 = await msgOf();
+      const m1 = await msgOf();
+      await p.click('#modalConfirmBtnEfb');
+      const m2 = await W.questionShown(p, { not: m1, timeout: 6000 });
       await p.keyboard.press('Escape'); await p.waitForTimeout(800);
       f = await field();
       s = state();

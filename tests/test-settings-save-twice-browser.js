@@ -73,7 +73,7 @@ if (oldIn !== '1') done();
           asked.push(m);
           if (tag) await shot(p, `${tag}-ask${i}-${L}-${w}.png`);
           await p.focus('#modalConfirmBtnEfb'); await p.keyboard.press('Enter');
-          await p.waitForTimeout(1500);
+          if (!(await W.questionShown(p, { not: m, timeout: 6000 }))) break; // r12 T3: the next question past its pause, or none
         }
         await p.waitForURL(/save=/, { timeout: 20000 }).catch(() => {});
         await p.waitForTimeout(1200);
@@ -84,7 +84,7 @@ if (oldIn !== '1') done();
       /* 1a. A mouse double-click on Save. */
       await prep();
       await p.dblclick('#save-stng-efb');
-      await p.waitForTimeout(1500);
+      await W.questionShown(p); // r12 T3: the question on screen and past its 450 ms pause, not a fixed wait
       let asked = await answerAll('b3-dbl');
       let s = state();
       t(`${loc}: Save double-clicked: two questions, each once (deletion first, then the code)`, inOrder(asked), asked);
@@ -94,7 +94,7 @@ if (oldIn !== '1') done();
       /* 1b. Enter pressed twice on Save. */
       await prep();
       await p.focus('#save-stng-efb'); await p.keyboard.press('Enter'); await p.waitForTimeout(120); await p.keyboard.press('Enter');
-      await p.waitForTimeout(1500);
+      await W.questionShown(p);
       asked = await answerAll('');
       s = state();
       t(`${loc}: Enter pressed twice on Save: the same two questions and one save`, inOrder(asked) && posts === 1 && s.opt === '' && s.pro === 2 && s.prv === '30', { asked, posts, s });
@@ -106,7 +106,7 @@ if (oldIn !== '1') done();
       await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
       await p.waitForFunction(() => { const m = document.getElementById('settingModalEfb'); return m && getComputedStyle(m).display !== 'none' && m.getBoundingClientRect().height > 0; }, null, { timeout: 10000 }).catch(() => {});
       await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
-      await p.waitForTimeout(1500);
+      await W.questionShown(p);
       asked = await answerAll('');
       s = state();
       t(`${loc}: a second click once the question is open does not cancel it: the same two questions and one save`, inOrder(asked) && posts === 1 && s.opt === '' && s.pro === 2 && s.prv === '30', { asked, posts, s });
@@ -114,14 +114,14 @@ if (oldIn !== '1') done();
       /* 1c. After a Cancel, Save works again (the second press is not blocked for good). */
       await prep();
       await p.dblclick('#save-stng-efb');
-      await p.waitForTimeout(1500);
+      await W.questionShown(p); // r12 T3: the question on screen and past its 450 ms pause, not a fixed wait
       const first = await msgOf(p);
       await p.keyboard.press('Escape'); await p.waitForTimeout(800);
       s = state();
       t(`${loc}: … Cancel on the deletion question still saves nothing and puts the day field back`, first !== '' && first.indexOf(q) === -1 && posts === 0 && s.prv === '0' && s.opt === CODE, { first, posts, s });
       await p.focus('#prvDays_efb'); await p.keyboard.press('Control+A'); await p.keyboard.type('30'); await p.keyboard.press('Tab'); await p.waitForTimeout(1500);
       await p.focus('#save-stng-efb'); await p.keyboard.press('Enter');
-      await p.waitForTimeout(1500);
+      await W.questionShown(p);
       asked = await answerAll('');
       s = state();
       t(`${loc}: … Save pressed again afterwards asks again and saves once`, inOrder(asked) && posts === 1 && s.pro === 2 && s.prv === '30', { asked, posts, s });
@@ -136,7 +136,7 @@ if (oldIn !== '1') done();
         await pg.bringToFront();
         await pg.focus('#activeCode_emsFormBuilder'); await pg.keyboard.press('Control+A'); await pg.keyboard.press('Delete');
         await pg.focus('#save-stng-efb'); await pg.keyboard.press('Enter');
-        await pg.waitForTimeout(1200);
+        await W.questionShown(pg);
         await pg.focus('#modalConfirmBtnEfb'); await pg.keyboard.press('Enter');
         await pg.waitForURL(/save=/, { timeout: 20000 }).catch(() => {});
         await pg.waitForSelector('#activeCode_emsFormBuilder', { timeout: 20000 }).catch(() => {});
