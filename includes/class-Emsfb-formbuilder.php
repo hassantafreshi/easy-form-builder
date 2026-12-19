@@ -3125,7 +3125,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$this->pro_efb =$pro;
 
 		$nfield = ['html','stripe','paypal','persiapay','persiaPay','zarinPal','heading','link','section','pdfview'];
-		$element_Id = $this->valj_efb[$i]->id_;
+		$element_Id = $this->valj_efb[$i]->id_ ?? null; // QA r13 V5: an empty stored row ([]) is an array
 		$elementId = ($this->valj_efb[$i]->type ?? null);
 		$currency = isset($this->valj_efb[0]->currency) ? $this->valj_efb[0]->currency : 'USD';
 		$pos = array("", "", "", "");
@@ -3153,7 +3153,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$pay = 'payefb';
 		$iVJ = $indexVJ;
 		$dataTag = 'text';
-		$rndm = $this->valj_efb[$i]->id_;
+		$rndm = $this->valj_efb[$i]->id_ ?? null;
 		$desc=''; $label=''; $ttip=''; $div_f_id=''; $aire_describedby=''; $disabled=''; $ui=''; $elementSpecificFields=''; $js_s=''; $classes=''; $vtype=''; $elementSpecificFields = '';
 
 		$style ='';
@@ -4006,7 +4006,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$pos[1],
 				$dataTag == "step" ? 'step' : '',
 				$stepNo,
-				$vj->amount,
+				$vj->amount ?? null,
 				$element_Id,
 				$elementId,
 				$mobile_pos[1],

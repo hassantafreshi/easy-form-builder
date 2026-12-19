@@ -3413,9 +3413,11 @@ public function check_nonce_permission_efb($request) {
 					$is_multipleEmail = strpos($form_admin_email, ',') !== false;
 					$this->email_list_efb($email_recipients , 0 , $form_admin_email ,$is_multipleEmail);
 				}
-				$has_tracking_code = $form_fields_array[0]['trackingCode'] == true || $form_fields_array[0]['trackingCode'] == "true" || $form_fields_array[0]['trackingCode'] == 1 ? 1 : 0;
-				if ($form_fields_array[0]['thank_you'] == "rdrct") {
-					$redirect_url = $this->string_to_url($form_fields_array[0]['rePage']);
+				// QA r13 V5: a settings row without these keys (API, package, old import) raised warnings that broke the answer.
+				$tc_efb = $form_fields_array[0]['trackingCode'] ?? false;
+				$has_tracking_code = $tc_efb == true || $tc_efb == "true" || $tc_efb == 1 ? 1 : 0;
+				if (($form_fields_array[0]['thank_you'] ?? '') == "rdrct") {
+					$redirect_url = $this->string_to_url($form_fields_array[0]['rePage'] ?? '');
 				}
 				$validated_items = [];
 				$is_valid = 0;
@@ -4122,8 +4124,8 @@ public function check_nonce_permission_efb($request) {
 									wp_send_json_success($response, 200);
 									die();
 								}
-								if ($form_structure_json[0]['thank_you'] == "rdrct") {
-									$redirect_url = $this->string_to_url($form_structure_json[0]['rePage']);
+								if (($form_structure_json[0]['thank_you'] ?? '') == "rdrct") {
+									$redirect_url = $this->string_to_url($form_structure_json[0]['rePage'] ?? '');
 								}
 								/* PAY-OUT step 3: the visitor's other answers are the rows the submit's own checks just validated
 								 * (the field loop, F03, Conditional Logic, smart tags, repeater rows); the priced rows and the payment
@@ -9685,7 +9687,7 @@ public function check_nonce_permission_efb($request) {
 		if (!is_array($row)) return false;
 		$value = $row['value'] ?? '';
 		if (!is_string($value)) return false;
-		$type = strtolower((string) ($row['type'] ?? ''));
+		$type = isset($row['type']) && is_scalar($row['type']) ? strtolower((string) $row['type']) : ''; // QA r13 V5: an array type is no upload type
 		if (!in_array($type, self::upload_row_types_efb(), true) && $value !== '@file@') return false;
 		// An in-flight (1) or rejected (3) upload is a real user action; only the
 		// seeded default (0, or a row that never carried the flag) is ignorable.
