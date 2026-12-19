@@ -15,7 +15,8 @@
  * en 1280, fa_IR 375, ar 375.
  * QA r14 T2 (a used site): other entries' queued notifications are set aside meanwhile (ctl nq-park; WP-Cron sent
  * their retries in the middle of the count), and the mails of a "Not spam" are the files that were not there before
- * it (not the last N of the folder: readdir order is not the order of writing) that carry the entry's own code.
+ * it (not the last N of the folder: readdir order is not the order of writing) that carry the entry's own code; the
+ * owner's settings are put back byte for byte at the end.
  *
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-spam-min-time-browser.js
  */
@@ -37,8 +38,14 @@ const SHOT = process.env.EFB_SHOT_DIR || '';
 const shot = (p, n) => (SHOT ? p.screenshot({ path: path.join(SHOT, n) }) : Promise.resolve());
 
 const KEYS = ['spam_honeypot', 'spam_min_time', 'spam_action'];
+// QA r14 T3: the owner's settings as stored (siteState() writes the plan "3" as the number 3) are put back exactly at
+// the end (ctl site-snap / site-restore, decision 23 on test sites).
+const SNAP = ctl('site-snap');
 ctl('nq-park');
-process.on('exit', () => { try { ctl('nq-unpark'); } catch (e) { /* the site is gone */ } });
+process.on('exit', () => {
+  try { ctl('nq-unpark'); } catch (e) { /* the site is gone */ }
+  try { const f = path.join(os.tmpdir(), 'efb-snap-' + process.pid + '.json'); fs.writeFileSync(f, JSON.stringify(SNAP)); ctl('site-restore', f); fs.unlinkSync(f); } catch (e) { /* the site is gone */ }
+});
 const was = ctl('f12-setting', '');
 ctl('f12-setting', 'spam_honeypot=1&spam_min_time=3&spam_action=spam');
 const WAS = W.siteState({ plan: 3 });
