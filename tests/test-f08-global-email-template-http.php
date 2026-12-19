@@ -8,6 +8,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  *  - values are escaped; inside an href rawurlencoded; a tag a visitor typed in an answer stays as typed;
  *  - a template without a tag is sent as before (the same e-mail as the default template gives).
  * The site's settings row, the forms and the entries made here are put back / removed at the end.
+ * QA r13 N5 (a used site): the mu-plugin that keeps the bodies is copied in when missing (a site that never ran the
+ * F11 tests), other entries' notification retries are set aside meanwhile (WP-Cron sent them to owner@ in the middle
+ * of the recording), and the two copies are found by their own addresses, not by the first two mails recorded.
  *
  * Needs the e2e site: EFB_WP_LOAD=/path/wp-load.php, or EFB_E2E_SITE_DIR (tests/e2e-wp/README.md); [SKIP] otherwise.
  * Run (under your site's e2e lock): php tests/test-f08-global-email-template-http.php
@@ -16,6 +19,7 @@ $wp_load = getenv('EFB_WP_LOAD') ?: (getenv('EFB_E2E_SITE_DIR') ? rtrim(getenv('
 if ($wp_load === '' || !is_readable($wp_load)) { echo "[SKIP] WordPress bootstrap was not found (EFB_WP_LOAD / EFB_E2E_SITE_DIR)\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 require $wp_load;
 global $wpdb;
+require_once __DIR__ . '/e2e-wp/nq-park.php';
 
 $passed = 0; $failed = 0;
 $check = function ($ok, $label, $detail = null) use (&$passed, &$failed) {
@@ -66,17 +70,30 @@ $set_template = function ($tpl) use ($wpdb, $setting_row) {
 	delete_transient('emsfb_settings_transient');
 };
 $mails = function () use ($fresh) {
-	for ($i = 0; $i < 40 && count((array) $fresh('efb_e2e_mail_bodies', array())) < 2; $i++) usleep(250000);
+	// The owner's and the visitor's copy of this submission (up to 10 s: they are sent after the answer).
 	$owner = null; $visitor = null;
-	foreach ((array) $fresh('efb_e2e_mail_bodies', array()) as $m) {
-		$to = is_array($m['to']) ? implode(',', $m['to']) : (string) $m['to'];
-		if (strpos($to, 'owner@example.test') !== false) $owner = (string) $m['message'];
-		if (strpos($to, 'visitor@example.test') !== false) $visitor = (string) $m['message'];
+	for ($i = 0; $i < 40 && ($owner === null || $visitor === null); $i++) {
+		if ($i) usleep(250000);
+		foreach ((array) $fresh('efb_e2e_mail_bodies', array()) as $m) {
+			$to = is_array($m['to']) ? implode(',', $m['to']) : (string) $m['to'];
+			if ($owner === null && strpos($to, 'owner@example.test') !== false) $owner = (string) $m['message'];
+			if ($visitor === null && strpos($to, 'visitor@example.test') !== false) $visitor = (string) $m['message'];
+		}
 	}
 	return array($owner, $visitor);
 };
 $p = function ($html, $id) { return is_string($html) && preg_match('/<p id="' . $id . '">(.*?)<\/p>/s', $html, $m) ? $m[1] : null; };
 
+// The mu-plugin that keeps the mail bodies (efb_e2e_mail_bodies), as tests/e2e-wp/ctl.php f11-mu copies it.
+$mu_dst = WPMU_PLUGIN_DIR . '/efb-e2e-f11.php';
+$mu_src = __DIR__ . '/e2e-wp/mu-plugins/efb-e2e-f11.php';
+if (!is_readable($mu_dst) || md5_file($mu_dst) !== md5_file($mu_src)) {
+	if (!is_dir(WPMU_PLUGIN_DIR)) wp_mkdir_p(WPMU_PLUGIN_DIR);
+	copy($mu_src, $mu_dst);
+	sleep(3); // the server's opcache sees the new file
+}
+efb_e2e_nq_park();
+register_shutdown_function('efb_e2e_nq_unpark');
 try {
 	update_option('efb_e2e_capture_mail', 1, false);
 	$fid = $make_form('F08-1 global template', array(

@@ -16,6 +16,8 @@
  *     tried again;
  *  5. the manual "Resend notification" is not queued (the owner sees its result at once);
  *  6. a notification that went out the first time leaves nothing behind.
+ * QA r13 N5: on a used site the other entries' jobs (retries left by earlier tests) are set aside first and put back
+ * at the end (tests/e2e-wp/nq-park.php): a run here works only this test's jobs, whatever else the site has queued.
  * Run: EFB_WP_ROOT=<site> node tests/test-notify-queue-r12.js
  */
 'use strict';
@@ -28,6 +30,9 @@ if (W.skipWithoutWp('notification retry queue')) process.exit(0);
 
 const CTL = path.join(__dirname, 'e2e-wp', 'ctl.php');
 const ctl = (...a) => { const o = W.wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(CTL)};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
+// QA r13 N5: only this test's jobs in the queue while it runs; the others are put back as they were at the end.
+ctl('nq-park');
+process.on('exit', () => { try { ctl('nq-unpark'); } catch (e) { /* the site is gone: nothing to put back */ } });
 const run = (php) => { const out = W.wpEval(php).trim().split('\n').pop(); try { return JSON.parse(out); } catch (e) { return { error: out.slice(-600) }; } };
 
 const OWNER = 'owner-r12nq@example.test', VISITOR = 'visitor-r12nq@example.test';

@@ -14,6 +14,8 @@
  *  - five sends of one entry per hour; the sixth is refused (efb_resend_limit);
  *  - the history has one "resend" row with the target and the number of recipients, never an address;
  *  - more than 50 entries, a request without the nonce, a Subscriber are refused; on Free it needs Free Plus.
+ * QA r13 N5: on a used site the other entries' notification retries (queued by earlier tests whose mail failed) are
+ * set aside while this test records e-mails (WP-Cron would send them into its recording), and put back at the end.
  *
  * Run (under the e2e lock): source the e2e env; php tests/test-entry-resend.php
  */
@@ -28,6 +30,8 @@ function t($name, $actual, $expected) {
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->ctl('nq-park');
+register_shutdown_function(function () use ($H) { $H->ctl('nq-unpark'); });
 $H->ctl('plan', '3');
 
 $F = $H->ctl('f03-form', 'F14 resend', json_encode(array(

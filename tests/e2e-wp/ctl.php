@@ -42,6 +42,8 @@
  *   pay-provider <ref> <status> [amount]   the fake provider's state of a payment
  *   pay-webhook-secret        the test webhook secret (to sign a webhook like the provider)
  *   mails [clear]             e-mails recorded by the mu-plugin (efb_e2e_capture_mail)
+ *   nq-park / nq-unpark       QA r13 N5: set aside / put back the other entries' notification retries (emsfb_notify_q)
+ *                             while a test records e-mails (tests/e2e-wp/nq-park.php)
  *   reconcile                 run the reconcile job now
  *   addon-flag <key> <0|1>    switch an add-on in the settings (its files must be in vendor/)
  *   F07 (test-upload-multi-submit-http.php, scenarios f07*): f07-mu (copy the mu-plugin), f07-reset (its options,
@@ -858,6 +860,12 @@ switch ( $efb_e2e_cmd ) {
 			update_option( 'efb_e2e_capture_mail', 1, false );
 		}
 		efb_e2e_out( get_option( 'efb_e2e_mails', array() ) );
+		break;
+
+	case 'nq-park':
+	case 'nq-unpark':
+		require_once dirname( __FILE__ ) . '/nq-park.php';
+		efb_e2e_out( array( 'jobs' => 'nq-park' === $efb_e2e_cmd ? efb_e2e_nq_park() : efb_e2e_nq_unpark() ) );
 		break;
 
 	case 'addon-flag':
