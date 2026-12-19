@@ -11118,6 +11118,8 @@ public function check_nonce_permission_efb($request) {
 	 *    matching rule replaces the owner's copy, as on submit), else the form's address; and the visitor's copy
 	 *    to the e-mail field the form sends to (email_to);
 	 *  - admin / visitor: only that copy;
+	 *  - submit (QA r12 S2, "Not spam" on a held answer): exactly who the submit notifies: original, plus the site's
+	 *    support address on the owner's copy and the e-mail fields marked "notify" on the visitor's;
 	 *  - custom: the owner's template to the given (already checked) addresses, without the owner's reply link
 	 *    (sc), which only the owner's own copy carries.
 	 * Smart tags resolve from the entry (its answers, its stored IP, its date and page link), never from the
@@ -11187,6 +11189,9 @@ public function check_nonce_permission_efb($request) {
 			if ($to[0]) $this->send_email_Emsfb_($to, $track, $is_pro, array('newMessage', 'newMessage', $status_email['type'], $status_email['visitor_type']), '', $status_email['content'], $status_email['subject']);
 		} else {
 			$matched = 0;
+			// QA r12 S2: 'submit' = exactly who the submit notifies (an answer held as spam, released): see below.
+			$as_submit = $target === 'submit';
+			if ($as_submit) $target = 'original';
 			if ($target === 'original') {
 				$has_rules = isset($form0['notification_rules']) && is_array($form0['notification_rules']) && count($this->efb_conditional_sorted_rules($form0['notification_rules'])) > 0;
 				if ($has_rules) $matched = $this->process_conditional_notification_rules($form, $plain, $track, $is_pro, $link, $status_email);
@@ -11194,8 +11199,20 @@ public function check_nonce_permission_efb($request) {
 			if (($target === 'original' && $matched === 0) || $target === 'admin') {
 				if (!empty($form0['email']) && is_string($form0['email'])) $this->email_list_efb($to, 0, $form0['email'], true);
 				if ($target === 'admin' && empty($to[0]) && is_array($settings) && !empty($settings['emailSupporter']) && is_string($settings['emailSupporter'])) $this->email_list_efb($to, 0, $settings['emailSupporter'], true);
+				// The submit adds the site's support address to every owner's copy (a form without its own address too).
+				if ($as_submit && is_array($settings) && !empty($settings['emailSupporter']) && is_string($settings['emailSupporter'])) $this->email_list_efb($to, 0, $settings['emailSupporter'], true);
 			}
 			if (($target === 'original' || $target === 'visitor') && $visitor !== '') $this->email_list_efb($to, 1, $visitor, true);
+			if ($as_submit) {
+				// …and a copy to every e-mail field marked "notify", as the submit's validation does.
+				$noti = array();
+				foreach ($form as $fd) if (is_array($fd) && ($fd['type'] ?? '') === 'email' && isset($fd['noti']) && in_array($fd['noti'], array(1, '1', true, 'true'), true)) $noti[(string) ($fd['id_'] ?? '')] = true;
+				foreach ($plain as $r) {
+					if (!isset($r['id_'], $r['value']) || !is_string($r['value']) || !isset($noti[(string) $r['id_']])) continue;
+					$c = sanitize_email(str_replace('@efb@dq#', '"', $r['value']));
+					if ($c !== '' && is_email($c)) $this->email_list_efb($to, 1, $c, true);
+				}
+			}
 			if (isset($settings['femail']) && is_email($settings['femail'])) $to[2] = $settings['femail'];
 			if (!empty($to[0]) || !empty($to[1])) {
 				if (empty($to[0])) $to[0] = '';
@@ -11243,7 +11260,7 @@ public function check_nonce_permission_efb($request) {
 				$this->send_optional_sms_efb((int) $e['form_id'], $ph, $link, 'fform', 'wpsms', $track);
 			}
 			$mail = apply_filters('efb_shield_allow_side_effect', true, array('channel' => 'email', 'event' => 'resend', 'form_id' => (int) $e['form_id'], 'tracking_code' => $track, 'recipients' => array(), 'source' => 'efb_entry_release'));
-			$r = $mail ? $this->resend_entry_notification_efb($msg_id, 'original') : array('count' => 0);
+			$r = $mail ? $this->resend_entry_notification_efb($msg_id, 'submit') : array('count' => 0); // QA r12 S2: as the submit
 			if (class_exists('\\Emsfb\\Entries')) \Emsfb\Entries::log($msg_id, 'resend', '', null, null, 'held:' . (int) $r['count']);
 		}
 		delete_option($lock);
