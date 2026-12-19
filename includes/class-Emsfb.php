@@ -170,6 +170,8 @@ class Emsfb {
         // are lazy, so registering this there can leave the Recover button with
         // WordPress's opaque "0" response on a fresh AJAX request.
         add_action('wp_ajax_emsfb_recover_addons', [$this, 'ajax_recover_addons_efb']);
+        // QA r13 A1: "Continue without them for now" on the "Finish updating" screen.
+        add_action('wp_ajax_emsfb_skip_addon_recovery', [$this, 'ajax_skip_addon_recovery_efb']);
 
         add_action('plugins_loaded', [$this, 'check_version_and_upgrade_efb']);
         add_action('plugins_loaded', [$this, 'maybe_upgrade_schema_efb'], 11);
@@ -2836,6 +2838,11 @@ class Emsfb {
      */
     public function ajax_recover_addons_efb(): void {
         self::get_efbFunction()->ajax_recover_addons_efb();
+    }
+
+    /** QA r13 A1: AJAX entry point of "Continue without them for now" (efbFunction::ajax_skip_addon_recovery_efb()). */
+    public function ajax_skip_addon_recovery_efb(): void {
+        self::get_efbFunction()->ajax_skip_addon_recovery_efb();
     }
 
 }

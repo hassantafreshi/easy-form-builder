@@ -9287,9 +9287,65 @@ class efbFunction {
 			'AdnGoS' => esc_html__( 'Google Sheets', 'easy-form-builder' ),
 			'AdnSMF' => esc_html__( 'Conditional Logic', 'easy-form-builder' ),
 			'AdnHSH' => esc_html__( 'Human Shield', 'easy-form-builder' ),
+			// QA r13 A1: the other add-ons by the phrases of their Add-ons page cards (the same words, one translation).
+			/* translators: name of the Booking add-on (its card on the Add-ons page) */
+			'AdnBEF' => esc_html__( 'Booking', 'easy-form-builder' ),
+			/* translators: name of the Mollie payment add-on (its card on the Add-ons page) */
+			'AdnMOL' => esc_html__( 'Mollie payments', 'easy-form-builder' ),
+			/* translators: name of the Payplug payment add-on (its card on the Add-ons page) */
+			'AdnPPG' => esc_html__( 'Payplug payments', 'easy-form-builder' ),
+			/* translators: name of the Tap payment add-on (its card on the Add-ons page) */
+			'AdnTAP' => esc_html__( 'Tap payments', 'easy-form-builder' ),
+			/* translators: name of the Omise payment add-on (its card on the Add-ons page) */
+			'AdnOMS' => esc_html__( 'Omise payments', 'easy-form-builder' ),
+			/* translators: name of the PayTabs payment add-on (its card on the Add-ons page) */
+			'AdnPTB' => esc_html__( 'PayTabs payments', 'easy-form-builder' ),
+			/* translators: name of the Paymob payment add-on (its card on the Add-ons page) */
+			'AdnPMB' => esc_html__( 'Paymob payments', 'easy-form-builder' ),
+			/* translators: name of the Xendit payment add-on (its card on the Add-ons page) */
+			'AdnXND' => esc_html__( 'Xendit payments', 'easy-form-builder' ),
+			/* translators: name of the Numbers & Calculations add-on (its card on the Add-ons page) */
+			'AdnCLC' => esc_html__( 'Numbers & Calculations', 'easy-form-builder' ),
+			/* translators: name of the Typed Signature add-on (its card on the Add-ons page) */
+			'AdnTSG' => esc_html__( 'Typed Signature', 'easy-form-builder' ),
+			/* translators: name of the Address & Postal add-on (its card on the Add-ons page) */
+			'AdnADR' => esc_html__( 'Address & Postal', 'easy-form-builder' ),
+			/* translators: name of the Visitor Country add-on (its card on the Add-ons page) */
+			'AdnGEO' => esc_html__( 'Visitor Country', 'easy-form-builder' ),
+			/* translators: name of the Access List add-on (its card on the Add-ons page) */
+			'AdnACL' => esc_html__( 'Access List', 'easy-form-builder' ),
+			/* translators: name of the Drawing Board add-on (its card on the Add-ons page) */
+			'AdnDRW' => esc_html__( 'Drawing Board', 'easy-form-builder' ),
+			/* translators: name of the Fill in the Blanks add-on (its card on the Add-ons page) */
+			'AdnFIB' => esc_html__( 'Fill in the Blanks', 'easy-form-builder' ),
+			/* translators: name of the My Fields add-on (its card on the Add-ons page) */
+			'AdnFAV' => esc_html__( 'My Fields', 'easy-form-builder' ),
 		);
 
-		return isset( $labels[ $addon_key ] ) ? $labels[ $addon_key ] : sanitize_text_field( $addon_key );
+		if ( isset( $labels[ $addon_key ] ) ) {
+			return $labels[ $addon_key ];
+		}
+		// The CAPTCHA add-ons and any add-on a filter adds: the catalogue's product name, never the bare code.
+		$this->addon_catalog_loaded_efb();
+		$name = class_exists( '\\Emsfb\\Addon_Catalog' ) ? (string) \Emsfb\Addon_Catalog::name( $addon_key ) : '';
+		return sanitize_text_field( '' !== $name ? $name : $addon_key );
+	}
+
+	/**
+	 * QA r13 A1: the add-ons the recovery downloads, in this order: the 15 keys of the hand-written list it had (old
+	 * flags such as AdnATC, AdnESZ and AdnSE included, so nothing that was recovered before is left out), then every
+	 * other add-on of the catalogue that ships files (Addon_Catalog, filter efb_addon_catalog).
+	 *
+	 * @return string[]
+	 */
+	public function addon_recovery_keys_efb() {
+		$keys = array( 'AdnSPF', 'AdnATC', 'AdnTLG', 'AdnPPF', 'AdnSS', 'AdnESZ', 'AdnSE', 'AdnPDP', 'AdnADP', 'AdnATF', 'AdnGoS', 'AdnPAP', 'AdnOF', 'AdnSMF', 'AdnHSH' );
+		foreach ( array_keys( $this->get_addon_required_files_efb() ) as $addon_key ) {
+			if ( ! in_array( $addon_key, $keys, true ) ) {
+				$keys[] = $addon_key;
+			}
+		}
+		return $keys;
 	}
 
 	/**
@@ -9678,6 +9734,21 @@ class efbFunction {
 	}
 
 	/**
+	 * QA r13 A1: "Continue without them for now" on the "Finish updating" screen. The owner opens the plugin while an
+	 * add-on cannot be reinstalled (the server does not give it, no network): only the post-update block is lifted, so
+	 * the pages load with the inline recovery banner (Recover stays there). The add-ons stay on and their settings and
+	 * data are untouched (decision 23); a form that uses a missing add-on stays paused as before.
+	 */
+	public function ajax_skip_addon_recovery_efb() {
+		if ( ! check_ajax_referer( 'wp_rest', 'nonce', false ) || ! $this->user_permission_efb_admin_dashboard() ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to do this.', 'easy-form-builder' ) ), 403 );
+		}
+		delete_option( 'emsfb_addons_reinstall_required' );
+		update_option( 'emsfb_addons_recovery_skipped', time(), false );
+		wp_send_json_success( array( 'done' => true ) );
+	}
+
+	/**
 	 * Install every missing add-on on demand (the Recover button). Runs the same
 	 * routine as the background cron, but reports the outcome to the browser so
 	 * the user can activate immediately afterwards.
@@ -9819,7 +9890,13 @@ class efbFunction {
 			'doneBody'  => esc_html__( 'Click to activate the add-ons.', 'easy-form-builder' ),
 			'activate'  => esc_html__( 'Activate add-ons', 'easy-form-builder' ),
 			'error'     => esc_html__( 'Installation failed. Please try again.', 'easy-form-builder' ),
+			/* translators: Button on the "Finish updating Easy Form Builder" screen: open the plugin without the add-ons that could not be reinstalled yet */
+			'skip'      => esc_html__( 'Continue without them for now', 'easy-form-builder' ),
+			/* translators: Status while the "Finish updating" screen opens the plugin without the missing add-ons */
+			'skipping'  => esc_html__( 'Opening…', 'easy-form-builder' ),
 		);
+		/* translators: Note under the "Continue without them for now" button of the "Finish updating Easy Form Builder" screen */
+		$skip_note = esc_html__( 'Their settings and data are kept. Forms that use them stay paused until they are reinstalled; you can reinstall them later from this page or from Add-ons.', 'easy-form-builder' );
 
 		$outer_style = $is_block
 			? 'max-width:640px;margin:60px auto;'
@@ -9849,6 +9926,12 @@ class efbFunction {
 					<button type="button" id="efb-recover-btn" class="efb btn btn-warning btn-lg" onclick="efbRecoverAddons_efb(this)" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#e0b100;color:#3a2f00;font-weight:600;">
 						<i class="efb bi-arrow-repeat" style="margin-inline-end:6px;"></i><?php echo $t['recover']; // phpcs:ignore ?>
 					</button>
+					<?php if ( $is_block ) : // QA r13 A1: an add-on the server cannot give never keeps the owner out. ?>
+						<button type="button" id="efb-recover-skip" class="efb btn btn-lg" aria-describedby="efb-recover-skip-note" onclick="efbSkipAddonRecovery_efb(this)" style="margin:10px 6px 0;border:1px solid #b58900;border-radius:9px;padding:9px 20px;font-size:1em;cursor:pointer;background:#fff;color:#4a3d09;font-weight:600;">
+							<?php echo $t['skip']; // phpcs:ignore ?>
+						</button>
+						<p id="efb-recover-skip-note" class="efb" dir="auto" style="margin:10px auto 0;max-width:520px;color:#6b5d16;font-size:0.92em;line-height:1.6;"><?php echo $skip_note; // phpcs:ignore ?></p>
+					<?php endif; ?>
 				</div>
 				<div id="efb-recover-status" class="efb" style="margin-top:14px;font-size:0.95em;color:#6b5d16;min-height:1.2em;" aria-live="polite"></div>
 				<?php if ( $is_block && current_user_can( 'Emsfb_addon' ) ) : ?>
@@ -9885,6 +9968,26 @@ class efbFunction {
 							// The server message is wp_kses-filtered: only the dashboard link and <br> survive.
 							if (status) { status.innerHTML = (res && res.data && res.data.message) ? res.data.message : cfg.t.error; }
 						}
+					})
+					.catch(function () {
+						if (btn) { btn.disabled = false; }
+						if (status) { status.textContent = cfg.t.error; }
+					});
+			};
+			window.efbSkipAddonRecovery_efb = function (btn) {
+				var cfg = window.efbRecoverAddonsCfg_efb;
+				var status = document.getElementById('efb-recover-status');
+				if (btn) { btn.disabled = true; }
+				if (status) { status.textContent = cfg.t.skipping; }
+				var body = new FormData();
+				body.append('action', 'emsfb_skip_addon_recovery');
+				body.append('nonce', cfg.nonce);
+				fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: body })
+					.then(function (r) { return r.json(); })
+					.then(function (res) {
+						if (res && res.success) { location.reload(); return; }
+						if (btn) { btn.disabled = false; }
+						if (status) { status.textContent = (res && res.data && res.data.message) ? res.data.message : cfg.t.error; }
 					})
 					.catch(function () {
 						if (btn) { btn.disabled = false; }
@@ -10063,7 +10166,10 @@ public function addon_add_efb($value) {
         $server_label = wp_parse_url($domain, PHP_URL_HOST);
         $u = $build_addon_url($domain);
 		$name_space = 'emsfb_addon_' . $value;
-		delete_option($name_space);
+		// QA r13 A1: an add-on that is on stays on while it is downloaded again; a failed recovery never switches it off.
+		if ( (int) get_option( $name_space, 0 ) < 1 ) {
+			delete_option($name_space);
+		}
 
         $max_attempts = $request_plan['attempts'];
         $fallback_max_attempts = 1;
@@ -10316,21 +10422,12 @@ public function addon_add_efb($value) {
 			'deferred'        => array(),
 		);
 		$settings=get_setting_Emsfb();
-		$addons['AdnSPF']	=	isset($settings->AdnSPF)	? $settings->AdnSPF	:0;
-		$addons['AdnATC']	=	isset($settings->AdnATC)	? $settings->AdnATC	:0;
-		$addons['AdnTLG']	=	isset($settings->AdnTLG)	? $settings->AdnTLG	:0;
-		$addons['AdnPPF']	=	isset($settings->AdnPPF)	? $settings->AdnPPF	:0;
-		$addons['AdnSS']	=	isset($settings->AdnSS)		? $settings->AdnSS	:0;
-		$addons['AdnESZ']	=	isset($settings->AdnESZ)	? $settings->AdnESZ	:0;
-		$addons['AdnSE']	=	isset($settings->AdnSE)		? $settings->AdnSE	:0;
-		$addons['AdnPDP']	=	isset($settings->AdnPDP)	? $settings->AdnPDP	:0;
-		$addons['AdnADP']	=	isset($settings->AdnADP)	? $settings->AdnADP	:0;
-		$addons['AdnATF']	=	isset($settings->AdnATF)	? $settings->AdnATF	:0;
-		$addons['AdnGoS']	=	isset($settings->AdnGoS)	? $settings->AdnGoS	:0;
-		$addons['AdnPAP']	=	isset($settings->AdnPAP)	? $settings->AdnPAP	:0;
-		$addons['AdnOF']	=	isset($settings->AdnOF)		? $settings->AdnOF	:0;
-		$addons['AdnSMF']	=	isset($settings->AdnSMF)	? $settings->AdnSMF	:0;
-		$addons['AdnHSH']	=	isset($settings->AdnHSH)	? $settings->AdnHSH	:0;
+		// QA r13 A1: every add-on of the catalogue (Addon_Catalog), not 15 keys by hand: the 21 add-ons added since
+		// could never be recovered after a core update, and the owner stayed on "Finish updating".
+		$addons = array();
+		foreach ( $this->addon_recovery_keys_efb() as $addon_key ) {
+			$addons[ $addon_key ] = isset( $settings->{$addon_key} ) ? $settings->{$addon_key} : 0;
+		}
 		if ( ! empty( $this->addon_recovery_priority_efb ) ) {
 			$addons = array_merge( array_intersect_key( $addons, array_flip( (array) $this->addon_recovery_priority_efb ) ), $addons );
 		}
