@@ -223,6 +223,7 @@ switch ( $scenario ) {
 		check( 'it gets the 11 add-ons to restore, with their names', is_array( $queue ) && 11 === count( $queue ) && 'Access List' === $queue[0]['l'], $m[1] ?? 'none' );
 		check( 'it shows progress as "%1$s of %2$s restored"', false !== strpos( $html, trim( json_encode( 'Restoring add-ons… %1$s of %2$s restored' ), '"' ) ) );
 		check( 'each add-on is its own request', false !== strpos( $html, "body.append('addon', item.k)" ) );
+		check( 'it says the add-ons are being reinstalled now (no "click the button" while it works by itself)', false !== strpos( $html, 'are being reinstalled now. This page opens by itself when they are back.' ) && false === strpos( $html, 'Click the button below to install them.' ) );
 		check( '"Continue without them for now" is still there', (bool) preg_match( '/<button[^>]*id="efb-recover-skip"/', $html ) );
 		check( 'the status line is a polite live region', (bool) preg_match( '/id="efb-recover-status"[^>]*role="status"[^>]*aria-live="polite"/', $html ) );
 		set_transient( 'emsfb_addons_dl_backoff', 1, 3600 );

@@ -10027,11 +10027,20 @@ class efbFunction {
 		$intro = $is_block
 			? esc_html__( 'The plugin was updated, so its add-ons must be reinstalled before this page can load. Click the button below to install them.', 'easy-form-builder' )
 			: esc_html__( 'One or more add-on files are missing. Click the button below to reinstall them.', 'easy-form-builder' );
+		$fail_intro = esc_html__( 'Automatic recovery was attempted but did not finish. Review the reason below, fix it if necessary, then try again.', 'easy-form-builder' );
 		if ( $has_error ) {
-			$intro = esc_html__( 'Automatic recovery was attempted but did not finish. Review the reason below, fix it if necessary, then try again.', 'easy-form-builder' );
+			$intro = $fail_intro;
+		} elseif ( $auto ) {
+			// QA r14 A2: the card is already restoring them; no button to look for.
+			$intro = $is_block
+				/* translators: "Finish updating Easy Form Builder" screen while the missing add-ons are being downloaded again */
+				? esc_html__( 'The plugin was updated, so its add-ons are being reinstalled now. This page opens by itself when they are back.', 'easy-form-builder' )
+				/* translators: Banner while missing add-on files are being downloaded again; the page can be used meanwhile */
+				: esc_html__( 'One or more add-on files are missing. They are being reinstalled now; you can keep working.', 'easy-form-builder' );
 		}
 
 		$t = array(
+			'failIntro' => $fail_intro,
 			'recover'   => esc_html__( 'Recover add-ons', 'easy-form-builder' ),
 			'installing'=> esc_html__( 'Installing add-ons…', 'easy-form-builder' ),
 			'doneTitle' => esc_html__( 'Installation complete.', 'easy-form-builder' ),
@@ -10073,9 +10082,9 @@ class efbFunction {
 			<div style="border:1px solid #e0c200;background:#fff9db;border-radius:14px;padding:28px 26px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,0.06);">
 				<div style="margin-bottom:12px;font-size:34px;line-height:1;color:#b58900;"><i class="efb bi-shield-exclamation" aria-hidden="true"></i></div>
 				<h3 class="efb" style="margin:0 0 10px;font-size:1.4em;color:#5a4b00;"><?php echo $title; // phpcs:ignore ?></h3>
-				<p class="efb" dir="auto" style="margin:0 0 18px;color:#6b5d16;font-size:1.02em;line-height:1.7;"><?php echo $intro; // phpcs:ignore ?></p>
+				<p class="efb" id="efb-recover-intro" dir="auto" style="margin:0 0 18px;color:#6b5d16;font-size:1.02em;line-height:1.7;"><?php echo $intro; // phpcs:ignore ?></p>
 				<?php if ( ! empty( $missing_labels ) ) : ?>
-					<p class="efb" dir="auto" style="margin:0 0 14px;color:#5a4b00;overflow-wrap:anywhere;"><strong><?php echo esc_html__( 'Missing add-ons:', 'easy-form-builder' ); ?></strong> <?php echo esc_html( implode( ', ', $missing_labels ) ); ?></p>
+					<p class="efb" dir="auto" style="margin:0 0 14px;color:#5a4b00;overflow-wrap:anywhere;"><strong><?php echo esc_html__( 'Missing add-ons:', 'easy-form-builder' ); ?></strong> <span id="efb-recover-missing"><?php echo esc_html( implode( ', ', $missing_labels ) ); ?></span></p>
 				<?php endif; ?>
 				<div id="efb-recover-actions">
 					<button type="button" id="efb-recover-btn" class="efb btn btn-warning btn-lg" onclick="efbRecoverAddons_efb(this)" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#e0b100;color:#3a2f00;font-weight:600;min-height:44px;">
@@ -10144,6 +10153,10 @@ class efbFunction {
 						return;
 					}
 					cfg.queue = failed.map(function (f) { return { k: f.k, l: f.l }; });
+					var intro = document.getElementById('efb-recover-intro');
+					var miss = document.getElementById('efb-recover-missing');
+					if (intro) { intro.textContent = cfg.t.failIntro; }
+					if (miss) { miss.textContent = failed.map(function (f) { return f.l; }).join(', '); }
 					if (renew) { say(cfg.t.renew); }
 					else if (busy) { say(cfg.t.busy); }
 					else { say(String(cfg.t.failed).replace('%s', failed.map(function (f) { return f.l; }).join(', '))); }
