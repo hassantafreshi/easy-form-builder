@@ -11,6 +11,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  * QA r13 N5 (a used site): the mu-plugin that keeps the bodies is copied in when missing (a site that never ran the
  * F11 tests), other entries' notification retries are set aside meanwhile (WP-Cron sent them to owner@ in the middle
  * of the recording), and the two copies are found by their own addresses, not by the first two mails recorded.
+ * QA r14 T1: the site's anti-spam options (minimum time, JavaScript check, Akismet, disallowed words) are turned off in
+ * the test's copy of the settings row (a used site with spam_min_time=3 held the submit as too fast and sent nothing);
+ * the row is restored exactly at the end, also after a failure.
  *
  * Needs the e2e site: EFB_WP_LOAD=/path/wp-load.php, or EFB_E2E_SITE_DIR (tests/e2e-wp/README.md); [SKIP] otherwise.
  * Run (under your site's e2e lock): php tests/test-f08-global-email-template-http.php
@@ -66,6 +69,9 @@ $set_template = function ($tpl) use ($wpdb, $setting_row) {
 	$s['smtp'] = '1';
 	$s['emailSupporter'] = 'owner@example.test';
 	$s['emailTemp'] = $tpl;
+	// QA r14 T1: the owner's anti-spam options must not hold this submit (it is posted straight after prepare; a used
+	// site has spam_min_time=3). Off only in this test's copy of the row; the row is put back byte for byte below.
+	foreach (array('spam_min_time' => '0', 'spam_require_js' => '', 'spam_akismet' => '', 'spam_disallowed_keys' => '') as $k => $v) $s[$k] = $v;
 	$wpdb->update($wpdb->prefix . 'emsfb_setting', array('setting' => wp_json_encode($s, JSON_UNESCAPED_UNICODE)), array('id' => $setting_row['id']));
 	delete_transient('emsfb_settings_transient');
 };
