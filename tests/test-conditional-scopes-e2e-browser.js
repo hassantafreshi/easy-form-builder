@@ -11,6 +11,12 @@
  *
  * Seed first:  C:\xampp\php\php.exe tests/seed-conditional-scopes-e2e-form.php
  * Run:         node tests/test-conditional-scopes-e2e-browser.js
+ *
+ * The Conditional Logic add-on (vendor/logic of the plugin the site runs): when the site has none, the run links
+ * it from EFB_LOGIC_DIR, EFB_ADDONS_REPO/logic, EFB_VENDORES_DIR/logic or the add-ons repository beside this core
+ * (../vendores-efb/logic) and removes that link at the end; with none of them it is a [SKIP] with the reason. It
+ * never switches the add-on on without its files (QA r12 T2: the page then had no form, the run crashed, and the
+ * site's add-on recovery could download a vendor/logic into the checkout that turned the pure suite red).
  */
 
 'use strict';
@@ -60,6 +66,40 @@ async function hooksFor(page, who, ms = 20000) {
   const about = () => hookLog().split('\n').filter((l) => l.indexOf(who) !== -1).join('\n');
   for (let t = 0; t < ms && !about(); t += 200) await page.waitForTimeout(200);
   return about();
+}
+
+/**
+ * QA r12 T2: the Conditional Logic add-on in the site's plugin folder before the page loads. Returns
+ * { undo } (undo removes only what this run put there), or { skip: '<reason>' }.
+ */
+const LOGIC_FILE = path.join('logic', 'class-Emsfb-logic-validator.php'); // the file the core's add-on catalog checks
+function logicAddon() {
+  const plugin = path.join(wpEnv.root(), 'wp-content', 'plugins', 'easy-form-builder');
+  const vendor = path.join(plugin, 'vendor');
+  const dir = path.join(vendor, 'logic');
+  if (fs.existsSync(path.join(dir, LOGIC_FILE))) return { undo: () => {} };
+  let there = false;
+  try { fs.lstatSync(dir); there = true; } catch (e) { /* none */ }
+  if (there) return { skip: 'the Conditional Logic add-on folder ' + dir + ' has no ' + LOGIC_FILE + ' (a broken link or an unfinished copy): fix or remove it, then run again' };
+  const real = (p) => { try { return fs.realpathSync(p); } catch (e) { return ''; } };
+  const from = [process.env.EFB_LOGIC_DIR,
+    process.env.EFB_ADDONS_REPO && path.join(process.env.EFB_ADDONS_REPO, 'logic'),
+    process.env.EFB_VENDORES_DIR && path.join(process.env.EFB_VENDORES_DIR, 'logic'),
+    real(plugin) && path.join(real(plugin), '..', 'vendores-efb', 'logic'),
+    path.join(__dirname, '..', '..', 'vendores-efb', 'logic'),
+  ].filter(Boolean).find((d) => fs.existsSync(path.join(d, LOGIC_FILE)));
+  if (!from) return { skip: 'the Conditional Logic add-on is not in ' + dir + ' and no copy was found to link (set EFB_LOGIC_DIR or EFB_ADDONS_REPO, or link vendor/logic: tests/e2e-wp/README.md)' };
+  const madeVendor = !fs.existsSync(vendor);
+  if (madeVendor) fs.mkdirSync(vendor, { recursive: true });
+  const src = path.resolve(from);
+  fs.symlinkSync(src, dir, process.platform === 'win32' ? 'junction' : 'dir');
+  console.log('[INFO] linked the Conditional Logic add-on for this run: ' + dir + ' -> ' + src);
+  return {
+    undo: () => {
+      try { if (fs.lstatSync(dir).isSymbolicLink() && path.resolve(fs.readlinkSync(dir)) === src) fs.unlinkSync(dir); } catch (e) { /* gone */ }
+      if (madeVendor) { try { fs.rmdirSync(vendor); } catch (e) { /* not empty: keep */ } }
+    },
+  };
 }
 
 async function submit(page, planLabel, email, po) {
@@ -113,14 +153,25 @@ async function submit(page, planLabel, email, po) {
   // Everything is put back at the end.
   if (!process.env.EFB_SCOPES_E2E_URL) {
     wpEnv.skipWithoutWp('the conditional-logic scopes browser test');
+    // QA r12 T2: the add-on's files first, so the add-on is never switched on without them.
+    const logic = logicAddon();
+    if (logic.skip) {
+      console.log('[SKIP] the conditional-logic scopes browser test: ' + logic.skip);
+      console.log('RESULTS: 0 passed, 0 failed');
+      process.exit(0);
+    }
+    let restoring = false; // until the handler below takes over, a crash in the seed or the switch still removes the link
+    process.on('exit', () => { if (!restoring) logic.undo(); });
     wpEnv.phpScript('seed-conditional-scopes-e2e-form.php', [HOOK_NAME]);
     // QA r10 B4: the fixture form uses Pro features (it crashed on a Free Plus site): the run sets Pro and puts the plan back.
     const restore = wpEnv.siteState({ addons: { AdnSMF: 1 }, plan: 1 });
     const uncapture = wpEnv.captureMail(MAIL_DIR);
+    restoring = true;
     process.on('exit', () => {
       uncapture();
       try { fs.unlinkSync(HOOK_LOG); } catch (e) { /* none */ }
       try { wpEnv.siteState({ addons: restore.addons, plan: restore.plan }); } catch (e) { console.log('[FAIL] the Conditional Logic add-on switch and the plan could not be put back'); }
+      logic.undo(); // last: the switch is put back while the add-on's files are still there
     });
   }
   const browser = await wpEnv.launch();
