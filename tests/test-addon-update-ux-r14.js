@@ -157,6 +157,7 @@ t('A1: the sentence is a phrase with a translator comment', /translators:[^\n]*\
   t('A4: the toast is the friendly sentence', /could not download/.test(box.text));
   t('A4: ... with Try again', box.retry);
   t('A4: ... and the technical text only inside a closed "Technical details"', box.open === false && /Incompatible Archive/.test(box.code) && !/Incompatible/.test(box.outside), JSON.stringify(box));
+  t('A4: the technical text reads in its own direction, not forced (Bootstrap\'s bidi-override on code read a translated error backwards)', await P.evaluate(() => { const c = document.querySelector('#alert_container_efb .alert_item_efb:last-child details code'); return c.getAttribute('dir') === 'auto' && /plaintext/.test(c.style.unicodeBidi); }));
   const back = await P.evaluate(() => { const b = document.getElementById('AdnFIB'); return { busy: b.getAttribute('aria-busy'), dis: b.getAttribute('aria-disabled'), text: b.textContent }; });
   t('A4: the button is given back', back.busy !== 'true' && back.dis !== 'true' && /Update/.test(back.text), JSON.stringify(back));
   t('no page errors', P.errs.length === 0, P.errs.join(' '));

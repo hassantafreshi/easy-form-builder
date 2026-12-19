@@ -1268,7 +1268,8 @@ function efb_addon_no_newer_efb(code, version) {
   if (again) again.focus();
 }
 /* QA r6 G3-5: a failed add-on download: a plain sentence, Try again (or the activation code link), the server's
-   words in a closed Technical details box. The phrases are esc_html__() already. */
+   words in a closed Technical details box. The phrases are esc_html__() already. QA r14 A4: the details read in their
+   own direction (dir=auto): a translated error read backwards in a forced left-to-right box. */
 function addon_fail_toast_efb(snd, payload) {
   const T = efb_var.text || {}, lic = payload.code === 'addon_licence';
   alert_message_efb('', `<span dir="auto">${payload.m || T.somethingWentWrongPleaseRefresh}</span>`, 60, lic ? 'warning' : 'danger');
@@ -1279,7 +1280,7 @@ function addon_fail_toast_efb(snd, payload) {
   box.insertAdjacentHTML('beforeend', `<div class="efb d-flex flex-wrap gap-2 mt-2">${lic
     ? `<a class="efb btn btn-sm btn-light" href="admin.php?page=Emsfb&state=setting&tab=general">${T.addonChkCode || 'Check activation code'}</a>`
     : `<button type="button" class="efb btn btn-sm btn-light efb-addon-retry">${T.emailTryAgain || 'Try again'}</button>`}</div>`
-    + (payload.detail ? `<details class="efb mt-2" style="font-size:.75rem;color:${ink}"><summary class="efb" style="cursor:pointer">${T.emailTestTechnicalDetails || 'Technical details'}</summary><code class="efb d-block text-break" dir="ltr" style="white-space:pre-wrap;color:inherit;background:none"></code></details>` : ''));
+    + (payload.detail ? `<details class="efb mt-2" style="font-size:.75rem;color:${ink}"><summary class="efb" style="cursor:pointer">${T.emailTestTechnicalDetails || 'Technical details'}</summary><code class="efb d-block text-break" dir="auto" style="white-space:pre-wrap;color:inherit;background:none;text-align:start;unicode-bidi:plaintext"></code></details>` : ''));
   const code = box.querySelector('details code');
   if (code) code.textContent = String(payload.detail).slice(0, 400);
   const r = box.querySelector('.efb-addon-retry');
