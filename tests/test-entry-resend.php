@@ -30,6 +30,7 @@ function t($name, $actual, $expected) {
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(); // QA r14 T3: the owner's settings and the mail recorder (efb_e2e_capture_mail) are put back exactly at the end (decision 23)
 $H->ctl('nq-park');
 register_shutdown_function(function () use ($H) { $H->ctl('nq-unpark'); });
 $H->ctl('plan', '3');

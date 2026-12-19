@@ -28,6 +28,7 @@ function t($name, $actual, $expected) {
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(array('efb_e2e_f12_mock', 'efb_e2e_f12_akismet', 'efb_e2e_f12_akismet_down')); // QA r14 T3: the owner's settings are put back exactly at the end (decision 23)
 $H->ctl('plan', '3');
 $H->ctl('f12-mu');
 $H->ctl('set-option', 'efb_e2e_f12_mock', '1');

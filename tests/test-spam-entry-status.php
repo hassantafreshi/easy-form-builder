@@ -26,6 +26,7 @@ function t($name, $actual, $expected) {
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(array('efb_e2e_f12_http_log', 'efb_e2e_f12_http', 'efb_e2e_f12_verdict')); // QA r14 T3: the owner's settings are put back exactly at the end (decision 23)
 $H->ctl('plan', '3');
 $H->ctl('f12-mu');
 $H->ctl('f12-setting', 'spam_retention_days=del&spam_honeypot=del&spam_min_time=del&spam_action=del');

@@ -42,6 +42,27 @@ class EfbF11Http {
 		return json_decode($last, true);
 	}
 
+	/**
+	 * QA r14 T3 (decision 23 on test sites): the owner's settings as stored now, and put back exactly at the end of
+	 * the run (also after a failure or an exception). $extra: more option names the test sets (removed again when
+	 * they did not exist). Returns the snapshot (see restore_site()).
+	 */
+	public function keep_site(array $extra = array()) {
+		$snap = $this->ctl('site-snap', implode(',', $extra));
+		if (!is_array($snap) || !array_key_exists('options', $snap)) throw new RuntimeException('site-snap failed');
+		register_shutdown_function(function () use ($snap) { $this->restore_site($snap); });
+		return $snap;
+	}
+
+	/** Put a keep_site() snapshot back; true when the stored values are again what they were. */
+	public function restore_site(array $snap) {
+		$f = tempnam(sys_get_temp_dir(), 'efb-snap-');
+		file_put_contents($f, json_encode($snap));
+		$r = $this->ctl('site-restore', $f);
+		@unlink($f);
+		return is_array($r) && !empty($r['same']);
+	}
+
 	public function fresh_jar() {
 		@unlink($this->jar);
 		$this->jar = sys_get_temp_dir() . '/efb-f11-jar-' . getmypid() . '-' . mt_rand(1000, 9999);
