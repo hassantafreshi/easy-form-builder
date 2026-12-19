@@ -61,6 +61,7 @@
   // F11: the form gate (role, schedule, total cap, per-person limit) is final as well.
   const FINAL = ['efb_login_required', 'efb_context_expired', 'efb_identity_changed', 'efb_form_missing', 'efb_form_invalid',
     'efb_role_denied', 'efb_form_pending', 'efb_form_closed', 'efb_form_full', 'efb_limit_reached'];
+  const GATED = ['efb_login_required', 'efb_role_denied', 'efb_form_pending', 'efb_form_closed', 'efb_form_full', 'efb_limit_reached'];
   const TICKET_FINAL = ['efb_ticket_denied', 'efb_ticket_invalid', 'efb_context_expired', 'efb_identity_changed'];
   const REUSE_MAX = 3600000; // A context prepared on this page within the hour is still signed and live.
   // QA r14 V1: the most of a prepare's round trip the wait is shortened by. Beyond it the 3 s goal is out of reach
@@ -133,6 +134,9 @@
       window.EFBRequestHealth.report('prepare',status>=400 ? status : 0);
       const code=value && typeof value.code==='string' ? value.code : '';
       if (FINAL.includes(code)) {
+        // QA r14 V2: a form the server closed for this visitor (full, closed, not open yet, role, limit) is not asked
+        // for again on focus or view: each ask was one more 403 in the console. Send still asks (and shows why).
+        if (GATED.includes(code)) context.closed=code;
         const error=new Error(value.message || 'The form could not be prepared. Your input has been kept.');
         error.status=status; error.code=code;
         if (value.data && value.data.reopen_at) error.reopen_at=Number(value.data.reopen_at)||0;
@@ -221,6 +225,8 @@
     reset(fid) { contexts.delete(Number(fid)||0); },
     invalidate() { contexts.forEach(context=>{context.time=0;}); tickets.forEach(ticket=>{ticket.time=0;}); }
   };
+  // QA r14 V2: read once, before the payment script takes ?efb_pay=… out of the address.
+  const PAY_RETURN=paymentReturn();
   document.addEventListener('focusin',event=>{
     // F16: focus the page itself moves (a step, the error summary, the thank-you heading: tabindex -1) is not the
     // visitor starting the form; on a full form it would only ask for a context the server refuses.
@@ -230,6 +236,12 @@
     const target=event.target && event.target.closest && event.target.closest('#body_efb,[id^="body_efb_"],[data-formid]');
     if (!target) return;
     const fid=Number(target.dataset.formid || String(target.id||'').replace('body_efb_',''))||0;
+    // QA r14 V2: nothing to prepare for on a payer's return page (it shows the payment's result; when that payment
+    // took the last place the server refuses the form: a 403 in the console), on a form that shows its confirmation
+    // or its full/closed card, or one the server already closed for this visitor. Send still prepares when needed.
+    if (PAY_RETURN || gated(fid) || (target.querySelector && target.querySelector('#doneTitleEfb'))) return;
+    const known=contexts.get(fid);
+    if (known && known.closed) return;
     prepare(fid).catch(()=>{});
   },true);
   // QA r12 S3 (owner): the anti-spam minimum runs from when the form is shown on screen, not from the first focus, so
@@ -243,11 +255,11 @@
   }
   // QA r13 V2: a payer back from the provider (?efb_pay=…, PersiaPay ?Authority=…) sees the result of the payment,
   // not a form to fill: nothing is prepared on view there. When that payment took the last place the server refuses
-  // the form (403 efb_form_full), which the browser printed as an error in the console. Focus still prepares.
+  // the form (403 efb_form_full), which the browser printed as an error in the console. QA r14 V2: focus neither.
   function paymentReturn() {
     try { const q=new URLSearchParams(window.location.search); return q.has('efb_pay') || q.has('Authority'); } catch (e) { return false; }
   }
-  if (typeof IntersectionObserver!=='undefined' && !paymentReturn()) {
+  if (typeof IntersectionObserver!=='undefined' && !PAY_RETURN) {
     const watched=new WeakSet();
     const io=new IntersectionObserver(entries=>{
       entries.forEach(entry=>{
