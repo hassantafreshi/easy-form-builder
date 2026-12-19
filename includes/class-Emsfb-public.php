@@ -3402,7 +3402,7 @@ public function check_nonce_permission_efb($request) {
 				if(emsfb_is_email_sending_enabled_efb($plugin_settings)){
 						$should_send_email = true;
 				}
-				$form_admin_email = $form_fields_array[0]['email'];
+				$form_admin_email = $form_fields_array[0]['email'] ?? '';
 				if($should_send_email && !empty($form_admin_email)){
 					$is_multipleEmail = strpos($form_admin_email, ',') !== false;
 					$this->email_list_efb($email_recipients , 0 , $form_admin_email ,$is_multipleEmail);
@@ -8689,12 +8689,12 @@ public function check_nonce_permission_efb($request) {
 					}
 					return;
 				}
-				$t = strpos(strtolower($item['type']), 'checkbox');
+				$t = strpos(strtolower($item['type'] ?? ''), 'checkbox');
 				if (
 					isset($f['id_']) && isset($item['id_']) && ($f['id_'] == $item['id_']
 						||  gettype($t) == "integer" && isset($item['id_ob']) && $f['id_'] == $item['id_ob'])
 					|| (($f['type'] == "persiaPay" || $f['type'] == "persiapay" || $f['type'] == "payment") && $form_fields_array[0]['type'] == 'payment')
-					|| ($item['type'] == 'r_matrix' && isset($item['id_ob']) && $f['id_'] == $item['id_ob'])
+					|| (($item['type'] ?? null) == 'r_matrix' && isset($item['id_ob']) && $f['id_'] == $item['id_ob'])
 				) {
 					if (isset($f['name'])) {
 						$error_message = $this->lanText['mnvvXXX_'];
@@ -9417,7 +9417,7 @@ public function check_nonce_permission_efb($request) {
 							// no break: a plain textarea is checked by default, as before F10.
 						default:
 							$is_valid = 0;
-							$t	= strtolower($item['type']);
+							$t	= strtolower($item['type'] ?? '');
 							$t = strpos(strtolower($f['type']), 'checkbox');
 							$b = strpos(strtolower($f['type']), 'chlcheckbox');
 							// F05: the "Other" row of a checkbox field (the option rows are checked in case 'option').
@@ -9457,7 +9457,7 @@ public function check_nonce_permission_efb($request) {
 								}
 								// End mask gate.
 								// F03 §18.3: a textarea newline arrives as "@n#" and counts as one character, as in the browser.
-								$l = mb_strlen(str_replace(array("\r\n", '@n#'), "\n", (string) $item['value']), 'UTF-8');
+								$l = mb_strlen(str_replace(array("\r\n", '@n#'), "\n", (string) ($item['value'] ?? '')), 'UTF-8');
 								$min_len = isset($f['milen']) ? (int) $f['milen'] : 0;
 								$max_len = isset($f['mlen']) ? (int) $f['mlen'] : 0;
 

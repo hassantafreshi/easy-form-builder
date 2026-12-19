@@ -240,7 +240,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					is_rtl() ?  $vj->on : $vj->off,
 
 					$vj->el_height,
-					str_replace(',', ' ', $vj->classes),
+					str_replace(',', ' ', $vj->classes ?? ''),
 					$rndm,
 					$rndm,
 					$rndm,
@@ -997,7 +997,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$label,
 			$type,
 			$pos[3],
-			str_replace(',', ' ', $vj->classes),
+			str_replace(',', ' ', $vj->classes ?? ''),
 			$rndm,
 			$rndm, $rndm, $formId,
 			$ttip,
@@ -1072,7 +1072,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</div>',
 			$label,
 			$pos[3],
-			str_replace(',', ' ', $vj->classes),
+			str_replace(',', ' ', $vj->classes ?? ''),
 			$rndm,
 			$rndm, $rndm, $formId,
 			$ttip,
@@ -1147,7 +1147,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</div>',
 			$label,
 			$pos[3],
-			str_replace(',', ' ', $vj->classes),
+			str_replace(',', ' ', $vj->classes ?? ''),
 			$rndm,
 			$rndm, $rndm, $formId,
 			$ttip,
@@ -1477,7 +1477,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$previewSate =  '';
 		$id = $vj->id_;
 		$message = $vj->message != '' ? 'aria-describedby="' . $id . '-des"' : '';
-		$classes = str_replace(',', ' ', $vj->classes);
+		$classes = str_replace(',', ' ', $vj->classes ?? '');
 
 		return sprintf(
 			'<div class="efb d-flex justify-content-right efb1 %s" data-css="%s" id="%s" data-formid="%s" %s>
@@ -1508,7 +1508,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$previewSate = $previewSate != true ? 'disabled' : '';
 		$id = $vj->id_;
 		$message = $vj->message != '' ? 'aria-describedby="' . $id . '-des"' : '';
-		$classes = str_replace(',', ' ', $vj->classes);
+		$classes = str_replace(',', ' ', $vj->classes ?? '');
 
 		return sprintf(
 			'<div class="efb NPS flex-row justify-content-right efb1 %s" data-css="%s" id="%s" data-formid="%s" %s>
@@ -1557,7 +1557,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$pay = in_array($elementId, ["radio", "checkbox", "chlRadio", "chlCheckBox"]) ? "" : "default";
 		$disabled = isset($vj->disabled) && $vj->disabled == 1 ? 'disabled' : '';
 		$disabled_preview = $previewSate != true ? 'disabled' : '';
-		$classes = str_replace(',', ' ', $vj->classes);
+		$classes = str_replace(',', ' ', $vj->classes ?? '');
 
 		$optns_obj = array_filter($this->valj_efb, function ($obj) use ($rndm) {
 			return isset($obj->parent) && $obj->parent === $rndm;
@@ -1647,7 +1647,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
 		$value = !empty($vj->value) ? 'value="' . esc_attr($vj->value) . '"' : '';
 		$readonly = $previewSate != true ? 'readonly' : '';
-		$classes =  str_replace(',', ' ', $vj->classes) ?? '';
+		$classes =  str_replace(',', ' ', $vj->classes ?? '') ?? '';
 		$onlyCountries = isset($vj->c_c) && count($vj->c_c) > 0 ? $vj->c_c : '';
 
 		$efbFunction = get_efbFunction();
@@ -1823,7 +1823,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$ariaRequired = ($vj->required ?? null) == 1 ? 'true' : 'false';
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
 		$readonly = $previewSate != true ? 'readonly' : '';
-		$classes =  str_replace(',', ' ', $vj->classes) ?? '';
+		$classes =  str_replace(',', ' ', $vj->classes ?? '') ?? '';
 		$el_height = isset($vj->el_height) ? $vj->el_height : '';
 		$el_text_color = isset($vj->el_text_color) ? $vj->el_text_color : '';
 		$corner = isset($vj->corner) ? $vj->corner : 'rounded-3';
@@ -2071,7 +2071,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$vj->el_height,
 			$corner,
 			($vj->el_border_color ?? null),
-			str_replace(',', ' ', $vj->classes),
+			str_replace(',', ' ', $vj->classes ?? ''),
 			$rndm,
 			!empty($vj->message) ? $vj->id_ . '-des' : '',
 			$disabled,
@@ -2174,7 +2174,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	 public function totalprice_el_pro_efb($rndm, $vj ,$currency,$form_id) {
 		$el_height = isset($vj->el_height) ? $vj->el_height : '';
 		$el_text_color = isset($vj->el_text_color) ? $vj->el_text_color : '';
-		$classes =  str_replace(',', ' ', $vj->classes) ?? '';
+		$classes =  str_replace(',', ' ', $vj->classes ?? '') ?? '';
 		$amount = 0;
 		$lan_name_emsFormBuilder = 'en-US';
 		$currency = $currency ? $currency : 'USD';
@@ -2447,7 +2447,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$disabled = isset($vj->disabled) && $vj->disabled == 1 ? 'disabled' : '';
 		$requiredClass = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 		$el_height = isset($vj->el_height) ? $vj->el_height : '';
-		$classes = str_replace(',', ' ', $vj->classes);
+		$classes = str_replace(',', ' ', $vj->classes ?? '');
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
 		$required = ($vj->required ?? null) == 1 ? 'required' : '';
 
@@ -3362,7 +3362,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						break;
 					}
 					$classes = 'form-range';
-					$classes .= str_replace(',', ' ', $vj->classes) ?? '';
+					$classes .= str_replace(',', ' ', $vj->classes ?? '') ?? '';
 					$maxlen = isset($vj->mlen) ? $vj->mlen : 100;
 					$minlen = isset($vj->milen) ? $vj->milen : 0;
 					$temp = $vj->value > 0 ? $vj->value : round(($maxlen + $minlen) / 2);
@@ -3420,7 +3420,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						(($vj->required ?? null) == 1 ? 'required' : ''),
 						$vj->el_height,
 						$classes,
-						str_replace(',', ' ', $vj->classes),
+						str_replace(',', ' ', $vj->classes ?? ''),
 						$element_Id,
 						(($vj->required ?? null) == 1 ? 'true' : 'false'),
 						$this->st_aria_efb($vj->name),
@@ -3893,7 +3893,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						$corner,
 						$vj->el_text_color,
 						(($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '',
-						str_replace(',', ' ', $vj->classes),
+						str_replace(',', ' ', $vj->classes ?? ''),
 						$rndm,
 						$rndm,
 						$rndm,
@@ -3987,7 +3987,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$hidden = (isset($vj->hidden) && $vj->hidden == 1) || $this->plan_note_skip_efb || ($elementId === 'hiddenField' && empty($this->hidden_note_ids_efb[(string) $vj->id_])) || ($elementId === 'calc' && isset($vj->calc_show) && $vj->calc_show === 'hidden') ? 'd-none' : '';
 			$tagId = in_array($elementId, ["firstName", "lastName", "address", "address_line", "postalcode"]) ? 'text' : $elementId;
 			$tagT = in_array($elementId, ["esign", "yesNo", "rating"]) ? '' : 'def';
-			$stepNo = (int)$vj->step - 1;
+			$stepNo = (int)($vj->step ?? 0) - 1;
 			// Field types whose markup opens no inner "-f" wrapper: they get one closing tag below.
 			$single_close_efb = ['option', 'html', 'stripe', 'heading', 'section', 'pdfview', 'blanks', 'link','conturyList','country','stateProvince','statePro','city','cityList','maps','ttlprc','audio_recorder','video_recorder','screen_recorder','repeater'];
 			// Every other type gets two, the first for its "-f" wrapper. On a plan
