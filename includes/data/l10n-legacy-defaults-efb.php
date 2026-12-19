@@ -36,5 +36,7 @@ return array(
 	'tDeleted' => array('263460c2', '67fc946a', 'c65e4923'),
 	'tvRx_lookbehind' => array('b1ac4af7'),
 	'unlockAdvancedFeatures' => array('f3e58e64', '71eaca15', '4d25f525'),
+	'vrfLimSidDest' => array('ef973bda'),
+	'vrfLimSidSends' => array('e97cbee8'),
 	'yFreeVEnPro' => array('67246a74', '473f6f12', '55c9e8e3'),
 );

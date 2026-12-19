@@ -27,7 +27,8 @@ let pass = 0, fail = 0;
 const check = (l, ok, d) => { if (ok) { pass++; console.log('[PASS] ' + l); } else { fail++; console.log('[FAIL] ' + l + (d !== undefined ? ' ' + JSON.stringify(d) : '')); } };
 
 function run(rows, pm) {
-  const el = () => ({ classList: { add() {}, remove() {} }, innerHTML: '', appendChild() {} });
+  // QA r12 V2: the Pay button is asked whether it is off (class "disabled"); here it is on.
+  const el = () => ({ classList: { add() {}, remove() {}, contains() { return false; } }, innerHTML: '', appendChild() {}, setAttribute() {}, getAttribute() { return null; } });
   const out = { notices: [], posts: [] };
   const ctx = {
     console, Promise, JSON, Number, Math, parseFloat, isNaN, Object, Array, String, Date,
