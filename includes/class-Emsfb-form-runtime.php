@@ -32,10 +32,13 @@ class Form_Runtime {
         if ($status->get_data()['state']==='done') return new \WP_REST_Response(array('success'=>true,'data'=>$status->get_data()['result']),200);
         return new \WP_Error('efb_operation_pending',__('The result of the previous request is not yet confirmed. Do not submit it again.', 'easy-form-builder'),array('status'=>409));
     }
-    /** $t0 = when this tab's session started (F11 sched_grace, F12); kept across refreshes. */
-    public static function token($fid, $sid, $owner = '', $t0 = null) {
+    /** $t0 = when this tab's session started (F11 sched_grace, F12); kept across refreshes. $t0ms: the same in
+     *  milliseconds (QA r13 V1: the minimum time is exact); a new session gets both, a refresh keeps what it had. */
+    public static function token($fid, $sid, $owner = '', $t0 = null, $t0ms = null) {
         $owner = $owner ?: gmdate('Ymd') . '-' . wp_generate_uuid4();
-        $data = array('fid'=>(int)$fid, 'sid'=>(string)$sid, 'uid'=>get_current_user_id(), 'auth'=>hash_hmac('sha256',wp_get_session_token(),wp_salt('auth')), 'owner'=>$owner, 'exp'=>strtotime(substr($owner,0,8).' UTC')+7*DAY_IN_SECONDS, 't0'=>$t0 ? (int) $t0 : time());
+        if (!$t0) { $t0ms = (int) floor(microtime(true) * 1000); $t0 = intdiv($t0ms, 1000); }
+        $data = array('fid'=>(int)$fid, 'sid'=>(string)$sid, 'uid'=>get_current_user_id(), 'auth'=>hash_hmac('sha256',wp_get_session_token(),wp_salt('auth')), 'owner'=>$owner, 'exp'=>strtotime(substr($owner,0,8).' UTC')+7*DAY_IN_SECONDS, 't0'=>(int) $t0);
+        if (is_int($t0ms) && $t0ms > 0 && intdiv($t0ms, 1000) === (int) $t0) $data['t0ms'] = $t0ms;
         $body = rtrim(strtr(base64_encode(wp_json_encode($data)), '+/', '-_'), '=');
         return $body . '.' . hash_hmac('sha256', $body, wp_salt('nonce'));
     }

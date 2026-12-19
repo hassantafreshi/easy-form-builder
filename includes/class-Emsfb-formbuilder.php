@@ -2839,7 +2839,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		$s = sprintf(
 			'<div class="efb d-flex %s %s text-center efb mx-3" id="f_btn_send_efb" data-tag="buttonNav" data-formid="%s">
-				' . $nav_open . ' id="btn_send_efb" class="efb text-decoration-none mx-0 btn p-2 %s %s %s %s %s efb-btn-lg btn_send_efb" data-formid="%s" data-currentstep="1" onclick="btn_navigate_handle_efb(\'%s\' ,\'%s\' ,\'%s\',this)">%s<span id="button_group_button_single_text" class="efb %s" >%s</span>' . $nav_close . '
+				' . $nav_open . ' id="btn_send_efb" class="efb text-decoration-none mx-0 btn p-2 %s %s %s %s %s efb-btn-lg btn_send_efb" data-formid="%s" data-currentstep="1" onclick="if(typeof btn_navigate_handle_efb!==\'function\'){window.efb_early_press_efb=this;return;}btn_navigate_handle_efb(\'%s\' ,\'%s\' ,\'%s\',this)">%s<span id="button_group_button_single_text" class="efb %s" >%s</span>' . $nav_close . '
 			</div>',
 			$btns_align,
 			$state == 0 ? 'd-block' : 'd-none',

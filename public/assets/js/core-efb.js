@@ -3875,6 +3875,9 @@ async function efb_vis_skip_start_efb() {
     try { await btn_navigate_handle_efb(fid, rows[0].type, 'next_efb', next); } catch (e) { /* the visitor presses Next */ }
   }
 }
+/* QA r13 V1: Send pressed before this file had loaded (the button's onclick kept it): press it again now; the
+   handler waits for the page to be ready (see below). */
+try { if (typeof window !== 'undefined' && window.efb_early_press_efb) { const b_efb = window.efb_early_press_efb; window.efb_early_press_efb = null; if (b_efb && b_efb.isConnected) setTimeout(() => b_efb.click(), 0); } } catch (e) {}
 async function btn_navigate_handle_efb(form_id , form_type , btn_state,el){
 
   const id_body = 'body_efb_'+form_id;
@@ -3893,6 +3896,18 @@ async function btn_navigate_handle_efb(form_id , form_type , btn_state,el){
   if (!parent_body) {
     efb_steps_debug_efb('navigate:stop:body-missing', { form_id: form_id, body_id: id_body });
     return false;
+  }
+  /* QA r13 V1: the form is on screen before the page's scripts finished starting (the phrases arrive with them).
+     A press then (autofill, Send at once) threw and was lost: wait for the page to be ready, then go on with this
+     same press. A second press while waiting is the same press. */
+  if (typeof efb_var === 'undefined' || !efb_var || !efb_var.text) {
+    const waits_efb = btn_navigate_handle_efb.waiting || (btn_navigate_handle_efb.waiting = {});
+    if (waits_efb[form_id]) return false;
+    waits_efb[form_id] = true;
+    const ready_efb = await new Promise((res) => { const t0 = Date.now(); const k = () => (typeof efb_var !== 'undefined' && efb_var && efb_var.text) ? res(true) : (Date.now() - t0 > 20000 ? res(false) : setTimeout(k, 25)); k(); });
+    waits_efb[form_id] = false;
+    if (!ready_efb) return false;
+    return btn_navigate_handle_efb(form_id, form_type, btn_state, el);
   }
 
   const max_step = Number(parent_body.dataset.steps);

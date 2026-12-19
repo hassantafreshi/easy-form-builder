@@ -30,6 +30,13 @@ class Spam {
 
 	const HP_KEY = 'efb_hp';
 
+	/**
+	 * QA r13 V1: the minimum time counts from when the form was shown. The server first hears of the page at
+	 * forms/session/prepare (t0ms), which comes after the form is on screen: the page asks once the form is in view
+	 * and the request needs its way in. The check counts from t0ms less this much (ms), never more.
+	 */
+	const SHOWN_MS = 400;
+
 	/** Soft reasons (spamR_* phrases). */
 	const REASONS = array('honeypot', 'too_fast', 'no_js', 'low_score', 'akismet', 'akismet_discard', 'disallowed_keys', 'filter');
 
@@ -313,7 +320,11 @@ class Spam {
 		if ($cfg['min_time'] > 0) {
 			$checked[] = 'min_time';
 			$now = isset($ctx['now']) ? (int) $ctx['now'] : time();
-			if ($has_token && isset($proof['t0']) && is_numeric($proof['t0']) && ($now - (int) $proof['t0']) < $cfg['min_time']) $reasons[] = 'too_fast';
+			if ($has_token && isset($proof['t0ms']) && is_int($proof['t0ms']) && $proof['t0ms'] > 0) {
+				// QA r13 V1: in milliseconds, from when the form was shown (see SHOWN_MS).
+				$now_ms = isset($ctx['now_ms']) ? (int) $ctx['now_ms'] : (isset($ctx['now']) ? $now * 1000 : (int) floor(microtime(true) * 1000));
+				if (($now_ms - self::shown_ms($proof['t0ms'])) < $cfg['min_time'] * 1000) $reasons[] = 'too_fast';
+			} elseif ($has_token && isset($proof['t0']) && is_numeric($proof['t0']) && ($now - (int) $proof['t0']) < $cfg['min_time']) $reasons[] = 'too_fast';
 		}
 		return array('spam' => (bool) $reasons, 'reasons' => $reasons, 'checked' => $checked, 'action' => $cfg['action']);
 	}
@@ -322,9 +333,15 @@ class Spam {
 	 * QA r6 G3-6: the seconds the page still waits before it sends (forms/session/prepare answers it), so a person
 	 * who fills the form fast is never "too fast"; a bot without JavaScript still is. $t0: the session's start.
 	 */
-	public static function wait_left($s0, $t0) {
+	public static function wait_left($s0, $t0, $t0ms = null, $now = null) {
 		$min = (int) self::cfg($s0)['min_time'];
+		if ($min > 0 && is_int($t0ms) && $t0ms > 0) return (int) ceil(self::wait_left_ms($s0, $t0, $now, $t0ms) / 1000);
 		return $min > 0 ? max(0, $min - (time() - ((int) $t0 ?: time()))) : 0;
+	}
+
+	/** QA r13 V1: when the form was shown, in ms, from the session's start in ms (prepare); see SHOWN_MS. */
+	public static function shown_ms($t0ms) {
+		return (int) $t0ms - self::SHOWN_MS;
 	}
 
 	/**
@@ -332,10 +349,12 @@ class Spam {
 	 * i.e. from t0 + min (whole seconds), so the page waits exactly that long, not a whole second more ("wait" + 1 s).
 	 * Rounded up (never less than needed). $now: microtime(true) (tests give it).
 	 */
-	public static function wait_left_ms($s0, $t0, $now = null) {
+	public static function wait_left_ms($s0, $t0, $now = null, $t0ms = null) {
 		$min = (int) self::cfg($s0)['min_time'];
 		if ($min <= 0) return 0;
 		$now = $now === null ? microtime(true) : (float) $now;
+		// QA r13 V1: a session started in milliseconds: exactly the minimum from when the form was shown.
+		if (is_int($t0ms) && $t0ms > 0) return (int) max(0, min($min * 1000, ceil(self::shown_ms($t0ms) + $min * 1000 - $now * 1000 - 1e-6)));
 		$t0 = (int) $t0 ?: (int) floor($now);
 		return (int) max(0, min($min * 1000, ceil((($t0 + $min) - $now) * 1000 - 1e-6)));
 	}

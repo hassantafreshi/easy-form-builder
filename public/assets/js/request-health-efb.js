@@ -175,10 +175,11 @@
     // so a person who fills the form fast is never taken for a bot. The page shows its usual "sending" state.
     // QA r11: wait_ms (the server's own milliseconds left) instead, plus a small margin: not a whole second more.
     // A server without it keeps the whole-second rule; wait_ms never makes the wait longer than that rule.
+    // QA r13 V1: the server counts in milliseconds now, so the margin is 50 ms (it covers the clocks' rounding only).
     waitMs(fid) {
       const c=contexts.get(Number(fid)||0), v=c && c.value ? c.value : null, w=v ? Number(v.wait)||0 : 0;
       const whole=w>0 ? (w+1)*1000 : 0, ms=v && typeof v.wait_ms==='number' && isFinite(v.wait_ms) && v.wait_ms>=0 ? v.wait_ms : null;
-      const need=ms===null ? whole : Math.min(whole, ms>0 ? ms+150 : 0);
+      const need=ms===null ? whole : Math.min(whole, ms>0 ? ms+50 : 0);
       return need>0 ? Math.max(0,need-(Date.now()-c.issued)) : 0;
     },
     async decorate(data,fid,kind) {
@@ -226,7 +227,13 @@
     const card=document.querySelector('.efb-gate-card[data-formid="'+fid+'"]');
     return !!(card && card.offsetParent!==null);
   }
-  if (typeof IntersectionObserver!=='undefined') {
+  // QA r13 V2: a payer back from the provider (?efb_pay=…, PersiaPay ?Authority=…) sees the result of the payment,
+  // not a form to fill: nothing is prepared on view there. When that payment took the last place the server refuses
+  // the form (403 efb_form_full), which the browser printed as an error in the console. Focus still prepares.
+  function paymentReturn() {
+    try { const q=new URLSearchParams(window.location.search); return q.has('efb_pay') || q.has('Authority'); } catch (e) { return false; }
+  }
+  if (typeof IntersectionObserver!=='undefined' && !paymentReturn()) {
     const watched=new WeakSet();
     const io=new IntersectionObserver(entries=>{
       entries.forEach(entry=>{
@@ -238,10 +245,20 @@
         prepare(fid).catch(()=>{});
       });
     });
+    // QA r13 V1: a form already on screen when this runs is prepared at once (the observer answers a frame or more
+    // later), so the minimum starts as close as possible to when the visitor saw the form.
+    const inView=el=>{ if (el.offsetParent===null) return false; const r=el.getBoundingClientRect(); return r.bottom>0 && r.top<(window.innerHeight||0) && r.width>0; };
     const watch=()=>{
-      document.querySelectorAll('[id^="body_efb_"]').forEach(el=>{ if (!watched.has(el)) { watched.add(el); io.observe(el); } });
+      document.querySelectorAll('[id^="body_efb_"]').forEach(el=>{
+        if (watched.has(el)) return;
+        watched.add(el);
+        const fid=formIdOf(el);
+        if (fid && !gated(fid) && inView(el)) { prepare(fid).catch(()=>{}); return; }
+        io.observe(el);
+      });
     };
-    if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',watch); else watch();
+    watch();
+    if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',watch);
     window.addEventListener('load',watch);
     // A form opened later (a popup) or drawn by a page builder after load.
     document.addEventListener('efb:popup-open',()=>setTimeout(watch,0));
