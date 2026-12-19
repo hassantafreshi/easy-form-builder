@@ -217,5 +217,34 @@
     const fid=Number(target.dataset.formid || String(target.id||'').replace('body_efb_',''))||0;
     prepare(fid).catch(()=>{});
   },true);
+  // QA r12 S3 (owner): the anti-spam minimum runs from when the form is shown on screen, not from the first focus, so
+  // a visitor whose browser filled the form and who presses Send at once does not wait the whole minimum after the
+  // click. Only a form in view is prepared (a form further down the page when it is scrolled to); the server's check
+  // is unchanged (a send before the session's start + minimum is still "too fast").
+  function formIdOf(el) { return Number(el.dataset.formid || String(el.id||'').replace('body_efb_',''))||0; }
+  function gated(fid) {
+    const card=document.querySelector('.efb-gate-card[data-formid="'+fid+'"]');
+    return !!(card && card.offsetParent!==null);
+  }
+  if (typeof IntersectionObserver!=='undefined') {
+    const watched=new WeakSet();
+    const io=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if (!entry.isIntersecting) return;
+        const fid=formIdOf(entry.target);
+        // A lock or gate card is shown instead of the form: it has no context yet (focus prepares it later).
+        if (!fid || gated(fid)) return;
+        io.unobserve(entry.target);
+        prepare(fid).catch(()=>{});
+      });
+    });
+    const watch=()=>{
+      document.querySelectorAll('[id^="body_efb_"]').forEach(el=>{ if (!watched.has(el)) { watched.add(el); io.observe(el); } });
+    };
+    if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',watch); else watch();
+    window.addEventListener('load',watch);
+    // A form opened later (a popup) or drawn by a page builder after load.
+    document.addEventListener('efb:popup-open',()=>setTimeout(watch,0));
+  }
   document.addEventListener('visibilitychange',()=>{if (!document.hidden) window.EFBRuntime.invalidate();});
 }());
