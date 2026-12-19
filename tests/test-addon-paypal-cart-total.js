@@ -9,7 +9,7 @@
  * same blind spot (paymentAmount 0).
  *
  * Runs the real file in a VM context with DOM/SDK stubs.
- * Add-on source: EFB_PAYPAL_DIR, vendor/paypal (git-ignored symlink), or /home/user/vendores-efb/paypal.
+ * Add-on source: EFB_PAYPAL_DIR, vendor/paypal (git-ignored symlink), or EFB_VENDORES_DIR/paypal.
  *
  * Run: node tests/test-addon-paypal-cart-total.js
  */

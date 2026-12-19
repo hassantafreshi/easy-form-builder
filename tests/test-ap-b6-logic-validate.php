@@ -4,7 +4,7 @@
  *
  * Runs against the real Emsfb_Logic_Validator of the Conditional Logic add-on when its source is
  * available (vendor/logic in this checkout, EFB_LOGIC_VALIDATOR=<file>, or the read-only add-on
- * repository at /home/user/vendores-efb), and in a second process without it (logic_addon_missing).
+ * repository at EFB_VENDORES_DIR), and in a second process without it (logic_addon_missing).
  * Checks every error code, the Free / Free Plus / Pro limits from the capability registry, the
  * formula grammar against the add-on's own parser, and that the allowed lists equal the ones the
  * save sanitizer keeps (functions.php).

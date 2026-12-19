@@ -6,7 +6,7 @@
  * with ", ", a ranking with " > "; an "Other" answer reads "Other: text"; a stored value that would run as a formula
  * is kept as text; rows without ov (older forms) are written exactly as before.
  *
- * Needs the add-on source: vendor/googlesheet (a site copy) or /home/user/vendores-efb/googlesheet, or
+ * Needs the add-on source: vendor/googlesheet (a site copy) or EFB_VENDORES_DIR/googlesheet, or
  * EFB_GOOGLESHEET_DIR; [SKIP] otherwise. Run: php tests/test-addon-googlesheet-choices.php
  */
 define('ABSPATH', __DIR__ . '/');

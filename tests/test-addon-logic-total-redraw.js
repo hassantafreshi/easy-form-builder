@@ -10,7 +10,7 @@
  * the priced rows changed, and not otherwise.
  *
  * Loads the real runtime with a window stub. Add-on source: EFB_LOGIC_PUBLIC_JS (a file),
- * vendor/logic (git-ignored symlink), or /home/user/vendores-efb/logic.
+ * vendor/logic (git-ignored symlink), or EFB_VENDORES_DIR/logic.
  *
  * Run: node tests/test-addon-logic-total-redraw.js
  */

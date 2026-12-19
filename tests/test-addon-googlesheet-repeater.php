@@ -5,7 +5,7 @@
  * row); a checkbox's choices are joined inside their own row ("Bag | Bag, Seat"); the group's own row is its
  * number of rows; a value that would run as a formula stays text; rows without rg are written exactly as before.
  *
- * Needs the add-on source: vendor/googlesheet, /home/user/vendores-efb/googlesheet or EFB_GOOGLESHEET_DIR;
+ * Needs the add-on source: vendor/googlesheet, EFB_VENDORES_DIR/googlesheet or EFB_GOOGLESHEET_DIR;
  * [SKIP] otherwise. Run: php tests/test-addon-googlesheet-repeater.php
  */
 define('ABSPATH', __DIR__ . '/');

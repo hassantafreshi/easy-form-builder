@@ -8,7 +8,7 @@
  *  - B: a rule that hides a section: the add-on reports the section as ignored, and core's
  *    Layout::expand_hidden_sections() adds the fields after it in its step (not required, answers dropped).
  *
- * Needs the add-on: vendor/logic or /home/user/vendores-efb/logic; [SKIP] otherwise.
+ * Needs the add-on: vendor/logic or EFB_VENDORES_DIR/logic; [SKIP] otherwise.
  * Run: php tests/test-addon-logic-layout.php
  */
 if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');

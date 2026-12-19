@@ -14,7 +14,7 @@
  * wp_remote_post() replaced by a recorder that answers like PayPal, so nothing leaves the machine.
  *
  * Add-on source: EFB_PAYPAL_DIR, vendor/paypal (git-ignored symlink), or
- * /home/user/vendores-efb/paypal.
+ * EFB_VENDORES_DIR/paypal.
  *
  * Run: php tests/test-addon-paypal-plan-decimals.php
  */

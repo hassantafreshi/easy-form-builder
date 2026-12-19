@@ -1,7 +1,7 @@
 <?php
 /**
  * F04 and Conditional Logic (the add-on's server validator, Emsfb_Logic_Validator from vendor/logic or
- * /home/user/vendores-efb/logic; [SKIP] without it): a rule on a calc field ("Total > 100 → hide Coupon") reads
+ * EFB_VENDORES_DIR/logic; [SKIP] without it): a rule on a calc field ("Total > 100 → hide Coupon") reads
  * the server's result (Calc::logic_rows(), run before efb_logic_prepare_submission), not a forged browser row;
  * number comparisons (gt, lt) work on the canonical calc value; a form without calc fields is untouched.
  *

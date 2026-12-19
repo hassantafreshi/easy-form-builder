@@ -13,7 +13,7 @@
  *     keeps it in the same run).
  *  4. The Latin subset of the same family covers A–Z, a–z and 0–9.
  *
- * The fonts are found in EFB_TSG_DIR, vendor/typed-signature (a git-ignored symlink) or /home/user/vendores-efb.
+ * The fonts are found in EFB_TSG_DIR, vendor/typed-signature (a git-ignored symlink) or EFB_VENDORES_DIR.
  * Skips without python3 + fontTools.
  *
  * Run: php tests/test-esign-font-coverage.php

@@ -13,7 +13,7 @@
  *
  * Runs the real production file via a minimal document/window stub (as
  * tests/test-conditional-logic-plan-gating.js does, which must stay green too).
- * Add-on source: EFB_LOGIC_ADMIN_JS (a file), vendor/logic (git-ignored symlink) or /home/user/vendores-efb/logic.
+ * Add-on source: EFB_LOGIC_ADMIN_JS (a file), vendor/logic (git-ignored symlink) or EFB_VENDORES_DIR/logic.
  *
  * Run: node tests/test-addon-logic-upgrade-prompt.js
  */

@@ -12,7 +12,7 @@
  * accepts the server's own value (also on a core that predates this change); a value the browser invents for a
  * read-only field no rule writes is still refused there.
  *
- * Uses the real Emsfb_Logic_Validator (vendor/logic, EFB_LOGIC_VALIDATOR, or /home/user/vendores-efb; [SKIP]
+ * Uses the real Emsfb_Logic_Validator (vendor/logic, EFB_LOGIC_VALIDATOR, or EFB_VENDORES_DIR; [SKIP]
  * without it), the real Builder_Api and Payments\Pricing. The browser half: node tests/test-bug04-readonly-price.js.
  *
  * Run: php tests/test-bug04-readonly-price.php

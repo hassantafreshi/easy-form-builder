@@ -12,7 +12,7 @@
  * bundled stripe-php SDK aside) creates a charge, price or subscription or reads an amount from
  * the request; that core's intent uses price_total and never a posted amount; that a refund
  * uses the stored amount.
- * Add-on source: EFB_STRIPE_DIR, vendor/stripe (git-ignored symlink), or /home/user/vendores-efb/stripe.
+ * Add-on source: EFB_STRIPE_DIR, vendor/stripe (git-ignored symlink), or EFB_VENDORES_DIR/stripe.
  *
  * Run: php tests/test-addon-stripe-server-price.php
  */

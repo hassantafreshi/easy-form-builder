@@ -5,7 +5,7 @@
  * (mollie-fake-provider.php, answers built from tests/fixtures/payments/mollie), the add-on itself
  * and helpers for forms and payments.
  *
- * Add-on source: EFB_MOLLIE_DIR, vendor/mollie (git-ignored symlink), or /home/user/vendores-efb/mollie.
+ * Add-on source: EFB_MOLLIE_DIR, vendor/mollie (git-ignored symlink), or EFB_VENDORES_DIR/mollie.
  * Keys: obviously fake strings assembled at run time (never a real key, nothing key-shaped in git).
  */
 if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');

@@ -11,7 +11,7 @@
  * $wpdb is a small stand-in backed by an in-memory SQLite database (pdo_sqlite), so a broken
  * query really fails and an injected one really runs; prepare() quotes like WordPress does
  * (strings quoted and escaped, %d cast to an integer).
- * Add-on source: EFB_SMS_DIR, vendor/smssended (git-ignored symlink), or /home/user/vendores-efb/smssended.
+ * Add-on source: EFB_SMS_DIR, vendor/smssended (git-ignored symlink), or EFB_VENDORES_DIR/smssended.
  *
  * Run: php tests/test-addon-smssended-prepared-sql.php
  */

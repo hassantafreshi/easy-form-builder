@@ -14,7 +14,7 @@
  *    put aside around the check and written back; MySQL fills such a column with '');
  *  - the zip the add-on ships is built from these files.
  *
- * Add-on source: EFB_SMS_DIR, vendor/smssended (git-ignored symlink), or /home/user/vendores-efb/smssended.
+ * Add-on source: EFB_SMS_DIR, vendor/smssended (git-ignored symlink), or EFB_VENDORES_DIR/smssended.
  * Run: php tests/test-addon-smssended-tables.php   (the WordPress part under the e2e lock, with the e2e env)
  */
 $passed = 0; $failed = 0;

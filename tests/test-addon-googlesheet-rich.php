@@ -5,7 +5,7 @@
  * (with core's Layout::rich_plain(), and without it); a quote stored as @efb@dq# is a quote; a plain textarea and a
  * value with markup but without fmt are written as before.
  *
- * Needs the add-on source: vendor/googlesheet, /home/user/vendores-efb/googlesheet or EFB_GOOGLESHEET_DIR;
+ * Needs the add-on source: vendor/googlesheet, EFB_VENDORES_DIR/googlesheet or EFB_GOOGLESHEET_DIR;
  * [SKIP] otherwise. Run: php tests/test-addon-googlesheet-rich.php
  */
 define('ABSPATH', __DIR__ . '/');

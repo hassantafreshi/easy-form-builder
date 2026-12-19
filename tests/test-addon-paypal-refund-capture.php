@@ -12,7 +12,7 @@
  * Also checked: the capture endpoint (PaypalHandler::handle_capture) stores the capture id and "completed" on the row.
  *
  * Plain PHP with stubs: no WordPress, no network. Every PayPal call is answered by a local router and recorded.
- * Add-on source: EFB_PAYPAL_DIR, vendor/paypal (git-ignored symlink), or /home/user/vendores-efb/paypal.
+ * Add-on source: EFB_PAYPAL_DIR, vendor/paypal (git-ignored symlink), or EFB_VENDORES_DIR/paypal.
  * Run: php tests/test-addon-paypal-refund-capture.php
  */
 namespace {

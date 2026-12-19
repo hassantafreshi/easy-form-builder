@@ -9,7 +9,7 @@
  * now posts every row of the paying form (only priced rows are stored with the payment).
  *
  * Runs the real file in a VM context with DOM stubs.
- * Add-on source: EFB_PERSIAPAY_DIR, vendor/persiapay (git-ignored symlink), or /home/user/vendores-efb/persiapay.
+ * Add-on source: EFB_PERSIAPAY_DIR, vendor/persiapay (git-ignored symlink), or EFB_VENDORES_DIR/persiapay.
  *
  * Run: node tests/test-addon-persiapay-posted-rows.js
  */

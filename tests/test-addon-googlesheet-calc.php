@@ -5,7 +5,7 @@
  * -12 without an apostrophe), never the display text (disp); a two-handle slider as "lo..hi" text; the calc
  * field gets its own column; a hostile disp never reaches the sheet. No change in the add-on was needed.
  *
- * Needs the add-on source: vendor/googlesheet (a site copy) or /home/user/vendores-efb/googlesheet, or
+ * Needs the add-on source: vendor/googlesheet (a site copy) or EFB_VENDORES_DIR/googlesheet, or
  * EFB_GOOGLESHEET_DIR; [SKIP] otherwise. Run: php tests/test-addon-googlesheet-calc.php
  */
 define('ABSPATH', __DIR__ . '/');

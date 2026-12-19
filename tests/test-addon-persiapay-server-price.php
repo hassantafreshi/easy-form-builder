@@ -13,7 +13,7 @@
  * Runs the real method with the real Builder_Api and, when found, the real
  * Emsfb_Logic_Validator; the ZarinPal HTTP call is replaced by a recorder.
  * Add-on source: EFB_PERSIAPAY_DIR, vendor/persiapay (git-ignored symlink), or
- * /home/user/vendores-efb/persiapay.
+ * EFB_VENDORES_DIR/persiapay.
  *
  * Run: php tests/test-addon-persiapay-server-price.php
  */

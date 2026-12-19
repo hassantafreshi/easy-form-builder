@@ -7,7 +7,7 @@
  *  - import from another site: switched off, field ids follow the id map, a notice asks to connect a sheet, the
  *    block is reported applied; a duplicate keeps the connection, the spreadsheet and the switch.
  *
- * Needs the add-on source (vendor/googlesheet, /home/user/vendores-efb/googlesheet or EFB_GOOGLESHEET_DIR); [SKIP]
+ * Needs the add-on source (vendor/googlesheet, EFB_VENDORES_DIR/googlesheet or EFB_GOOGLESHEET_DIR); [SKIP]
  * otherwise. Run: php tests/test-addon-googlesheet-package.php
  */
 define('ABSPATH', __DIR__ . '/');

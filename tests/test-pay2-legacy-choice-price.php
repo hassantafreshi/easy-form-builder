@@ -7,7 +7,7 @@
  * option is priced from the stored form whatever the request says, and the owner gets the "invalid value" warning.
  *
  * The add-on's file is loaded on its own with small stubs (no WordPress). Add-on source: EFB_STRIPE_DIR,
- * vendor/stripe (git-ignored symlink), or /home/user/vendores-efb/stripe; the PayPal copy must be the same file.
+ * vendor/stripe (git-ignored symlink), or EFB_VENDORES_DIR/stripe; the PayPal copy must be the same file.
  * The Persia Pay copy (zarinpal.php) is checked in tests/test-addon-persiapay-server-price.php.
  *
  * Run: php tests/test-pay2-legacy-choice-price.php

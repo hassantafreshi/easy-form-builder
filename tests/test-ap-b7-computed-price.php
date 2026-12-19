@@ -11,7 +11,7 @@
  *
  * Runs the real legacy pricing (core's fun_validation_pay_elements_efb() until PAY-OUT step 3; now the add-ons'
  * Legacy_Server_Price_V1, tests/payout-price-lib.php) with the
- * real Emsfb_Logic_Validator (vendor/logic, EFB_LOGIC_VALIDATOR, or /home/user/vendores-efb;
+ * real Emsfb_Logic_Validator (vendor/logic, EFB_LOGIC_VALIDATOR, or EFB_VENDORES_DIR;
  * [SKIP] for those checks without it). The client half (the total shown) is checked by
  * node tests/test-ap-b7-total-display.js.
  *

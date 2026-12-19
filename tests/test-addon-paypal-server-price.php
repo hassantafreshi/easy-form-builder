@@ -15,7 +15,7 @@
  * replaced by a recorder, so nothing leaves the machine.
  *
  * Add-on source: EFB_PAYPAL_DIR, vendor/paypal (git-ignored symlink), or
- * /home/user/vendores-efb/paypal.
+ * EFB_VENDORES_DIR/paypal.
  *
  * Run: php tests/test-addon-paypal-server-price.php
  */

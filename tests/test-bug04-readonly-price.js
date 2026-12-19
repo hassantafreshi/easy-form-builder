@@ -6,7 +6,7 @@
  * php tests/test-bug04-readonly-price.php.
  *
  * Loads the real runtime with a window stub. Add-on source: EFB_LOGIC_PUBLIC_JS (a file), vendor/logic, or
- * /home/user/vendores-efb/logic.
+ * EFB_VENDORES_DIR/logic.
  *
  * Run: node tests/test-bug04-readonly-price.js
  */

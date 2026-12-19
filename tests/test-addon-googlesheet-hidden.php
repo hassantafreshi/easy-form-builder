@@ -5,7 +5,7 @@
  * USER_ENTERED append (= + - @, a tab) — a URL parameter in {get:utm_source}, or anything a visitor typed — is
  * kept as text with a leading apostrophe; numbers (-5, +3.2) stay numbers.
  *
- * Needs the add-on source: vendor/googlesheet (a site copy) or /home/user/vendores-efb/googlesheet, or
+ * Needs the add-on source: vendor/googlesheet (a site copy) or EFB_VENDORES_DIR/googlesheet, or
  * EFB_GOOGLESHEET_DIR; [SKIP] otherwise. Run: php tests/test-addon-googlesheet-files.php
  */
 define('ABSPATH', __DIR__ . '/');
