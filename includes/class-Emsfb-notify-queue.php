@@ -216,6 +216,11 @@ class Notify_Queue {
 			self::flush();
 			wp_send_json_success($data, 200);
 		}
+		self::reply_then($data, array(__CLASS__, 'flush'));
+	}
+
+	/** The JSON answer first (as wp_send_json_success($data)), then $after() in this process; ends the request. */
+	private static function reply_then($data, $after) {
 		$body = wp_json_encode(array('success' => true, 'data' => $data));
 		$can = function ($f) { return function_exists('emsfb_is_php_function_available_efb') ? emsfb_is_php_function_available_efb($f) : function_exists($f); };
 		if ($can('ignore_user_abort')) ignore_user_abort(true);
@@ -231,7 +236,7 @@ class Notify_Queue {
 		flush();
 		if ($can('fastcgi_finish_request')) fastcgi_finish_request();
 		elseif ($can('litespeed_finish_request')) litespeed_finish_request();
-		self::flush();
+		call_user_func($after);
 		exit;
 	}
 
@@ -385,14 +390,40 @@ class Notify_Queue {
 		return (array) $wpdb->get_results($wpdb->prepare("SELECT id, form_id, track, channel, dest, attempts, updated, last_error FROM `{$wpdb->prefix}" . self::TABLE . "` WHERE state = 'failed' ORDER BY id DESC LIMIT %d", (int) $limit), ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
+	/** QA r13 N2: seconds past its time after which a job means WP-Cron is not running (the owner is told). */
+	const LATE = 3600;
+
+	/**
+	 * QA r13 N2: jobs more than an hour past their time: still "queued" (WP-Cron did not run: DISABLE_WP_CRON without
+	 * a system cron, a lost event) or "sending" since then (cut off with its process, never picked up again).
+	 */
+	public static function overdue($limit = 50) {
+		global $wpdb;
+		if (!self::ready(false)) return array();
+		$cut = self::now() - self::LATE;
+		return (array) $wpdb->get_results($wpdb->prepare("SELECT id, form_id, track, channel, dest, attempts, updated, last_error FROM `{$wpdb->prefix}" . self::TABLE . "` WHERE (state = 'queued' AND next_at < %d) OR (state = 'sending' AND updated < %d) ORDER BY id DESC LIMIT %d", $cut, $cut, (int) $limit), ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/** QA r13 N2: "Try again now" for the late jobs too: due now (a send cut off long ago is queued again). */
+	public static function retry_overdue() {
+		global $wpdb;
+		if (!self::ready(false)) return 0;
+		$t = $wpdb->prefix . self::TABLE;
+		$now = self::now();
+		$cut = $now - self::LATE;
+		$n = (int) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET next_at = %d WHERE state = 'queued' AND next_at < %d", $now, $cut)); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$n += (int) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET state = 'queued', next_at = %d, last_error = 'interrupted' WHERE state = 'sending' AND updated < %d", $now, $cut)); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $n;
+	}
+
 	/** "Try again": every failed job gets one more try now. */
-	public static function retry_failed() {
+	public static function retry_failed($spawn = true) {
 		global $wpdb;
 		if (!self::ready(false)) return 0;
 		$t = $wpdb->prefix . self::TABLE;
 		// One more try (a failure leaves it "failed" again: its count is already past the retries).
 		$n = (int) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET state = 'queued', next_at = %d WHERE state = 'failed'", self::now())); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		if ($n) { self::schedule(self::now()); if (function_exists('spawn_cron')) spawn_cron(); }
+		if ($n) { self::schedule(self::now()); if ($spawn && function_exists('spawn_cron')) spawn_cron(); }
 		return $n;
 	}
 
@@ -413,13 +444,25 @@ class Notify_Queue {
 	public static function render_notice() {
 		if (!current_user_can('manage_options')) return;
 		$rows = self::failed();
-		if (!$rows) return;
+		$late = self::overdue(); // QA r13 N2
+		if (!$rows && !$late) return;
 		global $wpdb;
 		$n = count($rows);
-		/* translators: QA r12 S4: %s: a number of form notifications (e-mails, webhooks) that could not be delivered after several tries */
-		$txt = sprintf(_n('%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.', '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.', $n, 'easy-form-builder'), number_format_i18n($n));
+		$txt = '';
+		if ($n) {
+			/* translators: QA r12 S4: %s: a number of form notifications (e-mails, webhooks) that could not be delivered after several tries */
+			$txt = sprintf(_n('%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.', '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.', $n, 'easy-form-builder'), number_format_i18n($n));
+		}
+		$late_txt = '';
+		if ($late) {
+			$m = count($late);
+			/* translators: QA r13 N2: %s: a number of form notifications (e-mails, webhooks) still waiting more than an hour after their time, because the site's scheduled tasks (WP-Cron) do not run */
+			$late_txt = sprintf(_n('%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.', '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', $m, 'easy-form-builder'), number_format_i18n($m));
+			// A lost retry event is put back (the owner's visit is a request too).
+			if (function_exists('wp_next_scheduled') && !wp_next_scheduled(self::HOOK)) self::schedule(self::now());
+		}
 		$items = array();
-		foreach (array_slice($rows, 0, 5) as $r) {
+		foreach (array_slice(array_merge($rows, $late), 0, 5) as $r) {
 			$f = $wpdb->get_row($wpdb->prepare("SELECT form_name, form_type FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", (int) $r['form_id'])); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$ch = $r['channel'] === 'webhook' ? self::t('nqWebhook', 'Webhook') : self::t('nqEmail', 'E-mail');
 			$dest = $r['channel'] === 'webhook' ? (string) wp_parse_url((string) $r['dest'], PHP_URL_HOST) : (string) $r['dest'];
@@ -427,8 +470,11 @@ class Notify_Queue {
 			$items[] = '<li style="unicode-bidi:plaintext"><bdi>' . esc_html($ch) . '</bdi> → <bdi>' . esc_html($dest) . '</bdi> · <a href="' . esc_url($url) . '"><bdi>' . esc_html($f ? (string) $f->form_name : '#' . (int) $r['form_id']) . '</bdi></a>'
 				. ($r['track'] !== '' ? ' · <bdi>' . esc_html((string) $r['track']) . '</bdi>' : '') . '</li>';
 		}
-		echo '<div class="notice notice-error efb efb-nq-notice" data-efb-notice="notify_failed" dir="auto"><p style="unicode-bidi:plaintext">' . esc_html($txt) . '</p><ul style="list-style:disc;padding-inline-start:1.5em">' . implode('', $items) . '</ul>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
-			. '<p><button type="button" class="button button-primary" data-efb-nq="retry">' . esc_html(self::t('nqRetry', 'Try again now')) . '</button> <button type="button" class="button" data-efb-nq="dismiss">' . esc_html(self::t('nqDismiss', 'I have dealt with it')) . '</button></p>'
+		$paras = ($txt !== '' ? '<p style="unicode-bidi:plaintext">' . esc_html($txt) . '</p>' : '') . ($late_txt !== '' ? '<p style="unicode-bidi:plaintext" data-efb-nq-late="' . count($late) . '">' . esc_html($late_txt) . '</p>' : '');
+		echo '<div class="notice ' . ($n ? 'notice-error' : 'notice-warning') . ' efb efb-nq-notice" data-efb-notice="notify_failed" dir="auto">' . $paras . '<ul style="list-style:disc;padding-inline-start:1.5em">' . implode('', $items) . '</ul>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
+			. '<p><button type="button" class="button button-primary" data-efb-nq="retry">' . esc_html(self::t('nqRetry', 'Try again now')) . '</button>'
+			// Late jobs are not given up: "I have dealt with it" only hides the failed ones.
+			. ($n ? ' <button type="button" class="button" data-efb-nq="dismiss">' . esc_html(self::t('nqDismiss', 'I have dealt with it')) . '</button>' : '') . '</p>'
 			. '<p class="efb-nq-status" role="status" aria-live="polite" style="unicode-bidi:plaintext"></p></div>';
 		$done = esc_js(self::t('nqRetrying', 'Trying again now. This notice goes away when they are delivered.'));
 		$gone = esc_js(self::t('nqDismissed', 'Done. The entries stay as they are.'));
@@ -440,7 +486,13 @@ class Notify_Queue {
 	public static function ajax() {
 		if (!check_ajax_referer('wp_rest', 'nonce', false) || !current_user_can('manage_options')) wp_send_json_error(array('m' => 'forbidden'), 403);
 		$do = isset($_POST['do']) ? sanitize_key(wp_unslash($_POST['do'])) : '';
-		if ($do === 'retry') wp_send_json_success(array('queued' => self::retry_failed()));
+		if ($do === 'retry') {
+			// QA r13 N2: the failed and the late jobs are sent now, after the answer, without waiting on WP-Cron.
+			$q = self::retry_failed(false) + self::retry_overdue();
+			self::reply_then(array('queued' => $q), function () {
+				for ($i = 0; $i < 10 && self::run() >= 20; $i++);
+			});
+		}
 		if ($do === 'dismiss') wp_send_json_success(array('dismissed' => self::dismiss_failed()));
 		wp_send_json_error(array('m' => 'unknown'), 400);
 	}
