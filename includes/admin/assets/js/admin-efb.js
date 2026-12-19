@@ -6174,6 +6174,8 @@ const iconChangerEfb = (classes, value) => { return classes.replace(/(\bbi-+[\w\
 const isNumericEfb = (value) => { return /^\d+$/.test(value); }
 
 funBTNAddOnsEFB=(val,v_required)=>{
+  // QA r14 A4: one add-on request at a time (a second press of a busy card sends nothing).
+  if (document.querySelector('.addons[aria-busy="true"]')) return;
   let check_ar_pr=(val)=>{
     if (val!="AdnPDP" && val!="AdnADP"){
         return true;
@@ -6210,6 +6212,7 @@ funBTNAddOnsEFB=(val,v_required)=>{
 }
 
 funBTNAddOnsUnEFB=(val)=>{
+  if (document.querySelector('.addons[aria-busy="true"]')) return; // QA r14 A4: not while an add-on is being installed
   emsFormBuilder_delete(val,'addon','');
 }
 
@@ -6386,17 +6389,24 @@ addons_btn_state_efb=(id)=>{
     if (!button.dataset.efbAddonButtonHtml) {
       button.dataset.efbAddonButtonHtml = button.innerHTML;
     }
-    for (const el of document.querySelectorAll(".addons")) {
-      el.classList.add('disabled')
+    /* QA r14 A4: busy, not just an hourglass: aria-busy on the button, every add-on button (Remove next to Update too)
+       aria-disabled, and a screen reader hears "Please Wait". */
+    for (const el of document.querySelectorAll(".addons, .efb-addon-remove-also")) {
+      el.classList.add('disabled');
+      el.setAttribute('aria-disabled', 'true');
     }
-    button.innerHTML = `<i class="efb bi-hourglass-split mx-1"></i>`
+    button.setAttribute('aria-busy', 'true');
+    const wait = (typeof efb_var !== 'undefined' && efb_var.text && efb_var.text.pleaseWaiting) || 'Please Wait';
+    button.innerHTML = `<i class="efb bi-hourglass-split mx-1" aria-hidden="true"></i><span class="efb visually-hidden">${wait}</span>`
 }
 
 addons_btn_reset_efb=(id)=>{
-    for (const el of document.querySelectorAll(".addons")) {
-      el.classList.remove('disabled')
+    for (const el of document.querySelectorAll(".addons, .efb-addon-remove-also")) {
+      el.classList.remove('disabled');
+      el.removeAttribute('aria-disabled');
     }
     const button = document.getElementById(id);
+    if (button) button.removeAttribute('aria-busy');
     if (button && button.dataset.efbAddonButtonHtml) {
       button.innerHTML = button.dataset.efbAddonButtonHtml;
       delete button.dataset.efbAddonButtonHtml;

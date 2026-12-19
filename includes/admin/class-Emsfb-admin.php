@@ -1304,7 +1304,8 @@ class Admin {
                     if ( $attempt < $max_attempts ) {
                         continue;
                     }
-                    $response = ['success' => false, 'm' => $url->get_error_message()];
+                    // QA r14 A4: the friendly sentence with Try again; the error itself in "Technical details".
+                    $response = get_efbFunction()->addon_fail_efb($url->get_error_message(), $post_value);
                     wp_send_json_error($response, 200);
                     return;
                 }
@@ -1349,7 +1350,9 @@ class Admin {
                         } else {
                             continue;
                         }
-                        $response = ['success' => false, 'm' => $result->get_error_message()];
+                        // QA r14 A4: a 500 or a broken zip ("Incompatible Archive"): the friendly sentence with Try again,
+                        // the error itself in "Technical details".
+                        $response = get_efbFunction()->addon_fail_efb($result->get_error_message(), $post_value);
                         wp_send_json_error($response, 200);
                         return;
                     }
