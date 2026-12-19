@@ -9,7 +9,9 @@
  *      message, the buttons back and the focus on the button. The English history sentences in fa / ar ("A
  *      notification (E-mail) could not be sent…") showed their final period at the line start: each history
  *      sentence is isolated with its own direction.
- * WP-Cron is kept from running during the browser part (its lock is held), as on a site where it does not run.
+ * WP-Cron is kept from running for the whole test (its lock is held), as on a site where it does not run. QA r14 T2:
+ * it was held for the browser part only, so a WP-Cron run started by a page load in the first part (the notice had
+ * just put the retry event back, due now) could pick up the cut-off send before the notice was read.
  * en_US 1280, fa_IR 375, ar 375; keyboard only.
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-notify-notice-r13.js
  */
@@ -48,7 +50,8 @@ const noCron = () => W.wpEval(`set_transient('doing_cron', sprintf('%.22F', time
 const clearJobs = () => W.wpEval(`global $wpdb; $wpdb->query("DELETE FROM {$wpdb->prefix}emsfb_notify_q WHERE track LIKE 'R13NO%'");`);
 
 (async () => {
-  /* N2, the notice itself. */
+  /* N2, the notice itself (WP-Cron held off, as below: the retry event the notice puts back is due at once). */
+  noCron();
   clearJobs();
   job('A', 'owner-r13o@example.test', 1800);
   const n30 = JSON.parse(notice());
