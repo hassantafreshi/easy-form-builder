@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { launch } = require('../e2e-wp/lib.js');
 const ROOT = path.join(__dirname, '..', '..');
-const addonFile = (dir, f) => { const a = path.join(ROOT, 'vendor', dir, 'assets', f); return fs.readFileSync(fs.existsSync(a) ? a : path.join(ROOT, '..', 'vendores-efb', dir, 'assets', f), 'utf8'); };
+const addonFile = (dir, f) => { const a = path.join(ROOT, 'vendor', dir, 'assets', f); return fs.readFileSync(fs.existsSync(a) ? a : path.join(process.env.EFB_VENDORES_DIR || path.join(ROOT, 'vendor'), dir, 'assets', f), 'utf8'); };
 const RUNTIME = fs.readFileSync(path.join(ROOT, 'public/assets/js/captcha-efb.js'), 'utf8');
 
 function boxHtml(b, i) {

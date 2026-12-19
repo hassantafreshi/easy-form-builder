@@ -74,7 +74,7 @@ $t('fixed amount on the field: 25.00 + 2.00 → "27.00"', array($res['success'],
 
 /* computed (B7) */
 $vf = null;
-foreach (array(getenv('EFB_LOGIC_VALIDATOR') ?: '', __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', '/home/user/vendores-efb/logic/logic/class-Emsfb-logic-validator.php') as $f) { if ($f !== '' && is_readable($f)) { $vf = $f; break; } }
+foreach (array(getenv('EFB_LOGIC_VALIDATOR') ?: '', __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/logic/logic/class-Emsfb-logic-validator.php' : dirname(__DIR__) . '/vendor/logic/logic/class-Emsfb-logic-validator.php')) as $f) { if ($f !== '' && is_readable($f)) { $vf = $f; break; } }
 if (!$vf) {
 	echo "[SKIP] Conditional Logic validator not found: computed amount skipped\n";
 } else {

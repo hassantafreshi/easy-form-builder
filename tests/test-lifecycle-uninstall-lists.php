@@ -55,9 +55,12 @@ function efb_lc_php_files($dir) {
 	return $out;
 }
 $files = array_merge(efb_lc_php_files($root . '/includes'), array($root . '/emsfb.php'));
-$addons = is_dir('/home/user/vendores-efb') ? '/home/user/vendores-efb' : $root . '/vendor';
+$addons = getenv('EFB_VENDORES_DIR') && is_dir(getenv('EFB_VENDORES_DIR')) ? getenv('EFB_VENDORES_DIR') : $root . '/vendor';
 $files = array_merge($files, efb_lc_php_files($addons));
-t('the scan reads the core and the add-ons (' . count($files) . ' PHP files)', count($files) > 150, true);
+// QA r13 V6: no add-on next to core: the add-on lists are checked against core alone, and the run says so.
+$has_addons = (bool) glob($addons . '/*/routes-efb.php');
+if ($has_addons) t('the scan reads the core and the add-ons (' . count($files) . ' PHP files)', count($files) > 150, true);
+else echo "[SKIP] the add-on half of the scan: no add-on in vendor/ (link them, or set EFB_VENDORES_DIR)\n";
 
 $consts = array();
 $src = array();

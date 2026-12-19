@@ -105,7 +105,7 @@ efb_ppg_settings('test');
 
 // Computed amount (B7 with the real Conditional Logic engine) and donation.
 $vf = null;
-foreach (array(__DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', '/home/user/vendores-efb/logic/logic/class-Emsfb-logic-validator.php') as $f) { if (is_readable($f)) { $vf = $f; break; } }
+foreach (array(__DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/logic/logic/class-Emsfb-logic-validator.php' : dirname(__DIR__) . '/vendor/logic/logic/class-Emsfb-logic-validator.php')) as $f) { if (is_readable($f)) { $vf = $f; break; } }
 if ($vf) {
 	require_once $vf;
 	$form = efb_ppg_form(array('pf_fixed' => ''), array('logic_rules' => array(array('id' => 'calc', 'enabled' => true, 'priority' => 1,

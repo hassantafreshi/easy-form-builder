@@ -22,7 +22,7 @@ const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..');
-const ADDON = [process.env.EFB_TAPPAY_DIR, path.join(ROOT, 'vendor', 'tappay'), '/home/user/vendores-efb/tappay'].find((d) => d && fs.existsSync(path.join(d, 'routes-efb.php')));
+const ADDON = [process.env.EFB_TAPPAY_DIR, path.join(ROOT, 'vendor', 'tappay'), (process.env.EFB_VENDORES_DIR ? process.env.EFB_VENDORES_DIR + '/tappay' : require('path').join(__dirname, '..', 'vendor', 'tappay'))].find((d) => d && fs.existsSync(path.join(d, 'routes-efb.php')));
 let passed = 0, failed = 0;
 const t = (name, ok, info) => { if (ok) { passed++; console.log('[PASS] ' + name); } else { failed++; console.log('[FAIL] ' + name + (info !== undefined ? ': ' + JSON.stringify(info) : '')); } };
 

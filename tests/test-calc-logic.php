@@ -38,7 +38,7 @@ $tot = null; foreach ($lr as $r) if ($r['id_'] === 'tot') $tot = $r;
 t('logic_rows: the forged calc row (1) replaced by the server\'s result (120.00)', array(count(array_filter($lr, function ($r) { return $r['id_'] === 'tot'; })), $tot['value']), array(1, '120.00'));
 t('a form without calc fields: rows untouched', \Emsfb\Calc::logic_rows(array(array('type' => 'form'), array('id_' => 'a', 'type' => 'number')), $rows), $rows);
 $vf = null;
-foreach (array(getenv('EFB_LOGIC_VALIDATOR') ?: '', __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', '/home/user/vendores-efb/logic/logic/class-Emsfb-logic-validator.php') as $f) if ($f !== '' && is_readable($f)) { $vf = $f; break; }
+foreach (array(getenv('EFB_LOGIC_VALIDATOR') ?: '', __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/logic/logic/class-Emsfb-logic-validator.php' : dirname(__DIR__) . '/vendor/logic/logic/class-Emsfb-logic-validator.php')) as $f) if ($f !== '' && is_readable($f)) { $vf = $f; break; }
 if (!$vf) { echo "[SKIP] the Conditional Logic validator was not found\nRESULTS: $pass passed, $fail failed\n"; exit($fail ? 1 : 0); }
 require_once $vf;
 $v = new \Emsfb\Emsfb_Logic_Validator();

@@ -46,12 +46,12 @@ $GLOBALS['wpdb'] = new EfbPpDb();
 require __DIR__ . '/../includes/json-efb.php';
 require __DIR__ . '/../includes/class-Emsfb-builder-api.php';
 $vf = null;
-foreach (array(getenv('EFB_LOGIC_VALIDATOR') ?: '', __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', '/home/user/vendores-efb/logic/logic/class-Emsfb-logic-validator.php') as $f) {
+foreach (array(getenv('EFB_LOGIC_VALIDATOR') ?: '', __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/logic/logic/class-Emsfb-logic-validator.php' : dirname(__DIR__) . '/vendor/logic/logic/class-Emsfb-logic-validator.php')) as $f) {
 	if ($f !== '' && is_readable($f)) { $vf = $f; break; }
 }
 if ($vf) require_once $vf;
 $pp_dir = null;
-foreach (array(getenv('EFB_PAYPAL_DIR') ?: '', __DIR__ . '/../vendor/paypal', '/home/user/vendores-efb/paypal') as $d) {
+foreach (array(getenv('EFB_PAYPAL_DIR') ?: '', __DIR__ . '/../vendor/paypal', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/paypal' : dirname(__DIR__) . '/vendor/paypal')) as $d) {
 	if ($d !== '' && is_readable($d . '/class-Emsfb-paypal-handler.php')) { $pp_dir = $d; break; }
 }
 if (!$pp_dir) { echo "[SKIP] the PayPal add-on source was not found\n"; exit(0); }

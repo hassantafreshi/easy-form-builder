@@ -13,7 +13,7 @@ require __DIR__ . '/verify-test-lib.php';
 use Emsfb\Verification as V;
 
 $addon = null;
-foreach (array(__DIR__ . '/../vendor/smssended', dirname(__DIR__, 2) . '/vendores-efb/smssended') as $d) {
+foreach (array(__DIR__ . '/../vendor/smssended', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/smssended' : dirname(__DIR__) . '/vendor/smssended')) as $d) {
 	if (is_readable($d . '/verify-providers-efb.php')) { $addon = $d; break; }
 }
 if (!$addon) { echo "[SKIP] the SMS add-on (vendor/smssended) is not in this checkout\n"; exit(0); }

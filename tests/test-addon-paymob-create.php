@@ -183,7 +183,7 @@ $t('variable amount (20.25 + option 75.50) → 9575', array($r['success'], pmb_l
 
 // Computed amount (B7) with the real Conditional Logic engine.
 $vf = null;
-foreach (array(__DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', '/home/user/vendores-efb/logic/logic/class-Emsfb-logic-validator.php') as $f) if (is_readable($f)) { $vf = $f; break; }
+foreach (array(__DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/logic/logic/class-Emsfb-logic-validator.php' : dirname(__DIR__) . '/vendor/logic/logic/class-Emsfb-logic-validator.php')) as $f) if (is_readable($f)) { $vf = $f; break; }
 if (!$vf) {
 	echo "[SKIP] Conditional Logic validator not found: computed amount skipped\n";
 } else {

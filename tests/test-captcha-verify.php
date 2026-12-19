@@ -41,7 +41,7 @@ use Emsfb\Spam;
 
 /* F12b-E: hCaptcha and Turnstile left core for their add-ons (AdnHCP, AdnCTS); the same F12 checks run on them. Their
  * keys live in the add-ons' options: efb_cp_sync() mirrors this test's settings row into them. */
-$efb_v = is_dir(__DIR__ . '/../vendor/hcaptcha') ? __DIR__ . '/../vendor' : dirname(__DIR__, 2) . '/vendores-efb';
+$efb_v = is_dir(__DIR__ . '/../vendor/hcaptcha') ? __DIR__ . '/../vendor' : (getenv('EFB_VENDORES_DIR') ?: dirname(__DIR__) . '/vendor');
 require $efb_v . '/hcaptcha/class-Emsfb-hcaptcha-provider.php';
 require $efb_v . '/turnstile/class-Emsfb-turnstile-provider.php';
 \Emsfb\Captcha\Registry::boot();

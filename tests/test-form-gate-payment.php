@@ -143,7 +143,7 @@ t('Service::message() shows the gate sentence for the five codes', array(\Emsfb\
 
 /* 7: the legacy gateway routes that store the pending entry themselves are gated too (SPLIT §5: their code lives in the
  * Stripe / PayPal / PersiaPay add-ons on the legacy bridge and reaches the gate through efb_gate_prepare()). */
-$vdir = function ($d) { foreach (array(getenv('EFB_' . strtoupper($d) . '_DIR'), __DIR__ . '/../vendor/' . $d, '/home/user/vendores-efb/' . $d) as $x) if ($x && is_dir($x)) return $x; return ''; };
+$vdir = function ($d) { foreach (array(getenv('EFB_' . strtoupper($d) . '_DIR'), __DIR__ . '/../vendor/' . $d, (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/' . $d : '')) as $x) if ($x && is_dir($x)) return $x; return ''; };
 $legacy_src = array(
 	'pay_stripe_sub_Emsfb_api' => array(@file_get_contents($vdir('stripe') . '/class-Emsfb-stripe-legacy.php'), 'StripePayment'),
 	'pay_paypal_sub_Emsfb_api' => array(@file_get_contents($vdir('paypal') . '/class-Emsfb-paypal-legacy.php'), 'handle_create_payment('),
@@ -151,6 +151,8 @@ $legacy_src = array(
 );
 foreach ($legacy_src as $fn => $x) {
 	list($pub, $delegate) = $x;
+	// QA r13 V6: the add-on is not here: say so, never read another checkout of it.
+	if ($pub === false) { echo "[SKIP] legacy route {$fn}(): its add-on is not in vendor/ (link it, or set EFB_VENDORES_DIR)\n"; continue; }
 	$body = substr((string) $pub, (int) strpos((string) $pub, 'public function ' . $fn . '('));
 	$body = substr($body, 0, (int) strpos($body, "\n\t}\n"));
 	$gate = strpos($body, 'efb_gate_prepare(');

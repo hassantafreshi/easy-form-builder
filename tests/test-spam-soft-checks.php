@@ -140,7 +140,7 @@ $set(array('spam_honeypot' => '1', 'spam_min_time' => '4', 'captcha_provider' =>
 $sch = Spam::form_schema(array('type' => 'form', 'captcha' => '1'));
 t('schema without the Turnstile add-on: asked turnstile, no Google keys → soft checks (honeypot, 4 s), no widget', array($sch['honeypot'], $sch['min_time'], $sch['captcha']['provider'], $sch['captcha']['ready'], $sch['captcha']['widget'], $sch['captcha']['fallback']), array(true, 4, 'turnstile', false, 'none', 'soft_checks'));
 // F12b-E: with the add-on (AdnCTS) and its keys (Cloudflare's public test keys).
-$efb_v = is_dir(__DIR__ . '/../vendor/turnstile') ? __DIR__ . '/../vendor' : dirname(__DIR__, 2) . '/vendores-efb';
+$efb_v = is_dir(__DIR__ . '/../vendor/turnstile') ? __DIR__ . '/../vendor' : (getenv('EFB_VENDORES_DIR') ?: dirname(__DIR__) . '/vendor');
 require_once $efb_v . '/turnstile/class-Emsfb-turnstile-provider.php';
 \Emsfb\Captcha\Registry::add(new \Emsfb\Captcha\Turnstile_Provider());
 \Emsfb\Captcha\Registry::set_stored('turnstile', array('public' => array('site_key' => '1x00000000000000000000AA'), 'secret' => array('secret' => '1x0000000000000000000000000000000AA')));

@@ -13,10 +13,10 @@ require_once __DIR__ . '/pay-test-db.php';
 require_once __DIR__ . '/mollie-fake-provider.php';
 
 function efb_mollie_dir() {
-	foreach (array(getenv('EFB_MOLLIE_DIR') ?: '', __DIR__ . '/../vendor/mollie', '/home/user/vendores-efb/mollie') as $d) {
+	foreach (array(getenv('EFB_MOLLIE_DIR') ?: '', __DIR__ . '/../vendor/mollie', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/mollie' : dirname(__DIR__) . '/vendor/mollie')) as $d) {
 		if ($d !== '' && is_readable($d . '/routes-efb.php')) return rtrim($d, '/');
 	}
-	fwrite(STDERR, "Mollie add-on not found (EFB_MOLLIE_DIR, vendor/mollie or /home/user/vendores-efb/mollie)\n");
+	fwrite(STDERR, "Mollie add-on not found (EFB_MOLLIE_DIR, vendor/mollie or EFB_VENDORES_DIR/mollie)\n");
 	exit(2);
 }
 

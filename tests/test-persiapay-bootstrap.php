@@ -28,7 +28,7 @@ function efb_addon_contract_versions() { return array( 'legacy_gateway' => array
 $core = file_get_contents( dirname( __DIR__ ) . '/includes/class-Emsfb.php' );
 t( 'core no longer loads the bootstrap itself (no load_persiapay_addon(), no persiapayefb.php)', strpos( $core, 'load_persiapay_addon' ) === false && strpos( $core, 'persiapayefb.php' ) === false );
 
-$dir = getenv( 'EFB_PERSIAPAY_DIR' ) ?: ( is_dir( dirname( __DIR__ ) . '/vendor/persiapay' ) ? dirname( __DIR__ ) . '/vendor/persiapay' : '/home/user/vendores-efb/persiapay' );
+$dir = getenv( 'EFB_PERSIAPAY_DIR' ) ?: ( is_dir( dirname( __DIR__ ) . '/vendor/persiapay' ) ? dirname( __DIR__ ) . '/vendor/persiapay' : (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/persiapay' : dirname(__DIR__) . '/vendor/persiapay') );
 if ( ! is_readable( $dir . '/class-Emsfb-persiapay-legacy.php' ) ) {
 	echo "[SKIP] the Persia Pay add-on is not found\nRESULTS: {$pass} passed, {$fail} failed\n";
 	exit( $fail ? 1 : 0 );

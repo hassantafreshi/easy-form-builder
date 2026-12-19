@@ -16,7 +16,7 @@ require_once __DIR__ . '/pay-test-db.php';
 if (!defined('EMSFB_PLUGIN_URL')) define('EMSFB_PLUGIN_URL', 'https://site.example/wp-content/plugins/easy-form-builder/');
 
 function ptb_addon_dir() {
-	foreach (array(getenv('EFB_PAYTABS_DIR') ?: '', __DIR__ . '/../vendor/paytabs', '/home/user/vendores-efb/paytabs') as $d) {
+	foreach (array(getenv('EFB_PAYTABS_DIR') ?: '', __DIR__ . '/../vendor/paytabs', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/paytabs' : dirname(__DIR__) . '/vendor/paytabs')) as $d) {
 		if ($d !== '' && is_readable($d . '/routes-efb.php')) return $d;
 	}
 	fwrite(STDERR, "PayTabs add-on not found (vendor/paytabs symlink or EFB_PAYTABS_DIR)\n");

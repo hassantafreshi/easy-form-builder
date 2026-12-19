@@ -11,7 +11,7 @@
 define('ABSPATH', __DIR__ . '/');
 define('EMSFB_PLUGIN_DIRECTORY', dirname(__DIR__) . '/');
 $dir = '';
-foreach (array(getenv('EFB_GOOGLESHEET_DIR') ?: '', __DIR__ . '/../vendor/googlesheet', '/home/user/vendores-efb/googlesheet') as $d) {
+foreach (array(getenv('EFB_GOOGLESHEET_DIR') ?: '', __DIR__ . '/../vendor/googlesheet', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/googlesheet' : dirname(__DIR__) . '/vendor/googlesheet')) as $d) {
 	if ($d !== '' && is_readable($d . '/class-Emsfb-googlesheet.php')) { $dir = $d; break; }
 }
 if ($dir === '') { echo "[SKIP] the Google Sheets add-on source was not found\nRESULTS: 0 passed, 0 failed\n"; exit(0); }

@@ -119,7 +119,7 @@ function efb_omise_set($id, $fixture, $extra = array()) {
  */
 function efb_omise_env($mode = 'test', $with_webhook_secret = true) {
 	$db = efb_pay_env();
-	$dir = is_dir(__DIR__ . '/../vendor/omise') ? __DIR__ . '/../vendor/omise' : '/home/user/vendores-efb/omise';
+	$dir = is_dir(__DIR__ . '/../vendor/omise') ? __DIR__ . '/../vendor/omise' : (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/omise' : dirname(__DIR__) . '/vendor/omise');
 	require $dir . '/routes-efb.php'; // add_action('efb_register_payment_gateways', …) — not _once: each env registers again
 	efb_omise_fake_reset();
 	add_filter('pre_http_request', 'efb_omise_http', 10, 3);

@@ -21,7 +21,8 @@ $t = function ($name, $actual, $expected) use (&$passed, &$failed) {
 	echo "[FAIL] {$name}: expected " . var_export($expected, true) . ', got ' . var_export($actual, true) . "\n";
 	$failed++;
 };
-$dir = is_dir(__DIR__ . '/../vendor/xendit') ? realpath(__DIR__ . '/../vendor/xendit') : '/home/user/vendores-efb/xendit';
+$dir = is_dir(__DIR__ . '/../vendor/xendit') ? realpath(__DIR__ . '/../vendor/xendit') : (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/xendit' : dirname(__DIR__) . '/vendor/xendit');
+if (!is_dir($dir)) { echo "[SKIP] needs the xendit add-on: vendor/xendit not found (link it, or set EFB_VENDORES_DIR)\n"; exit(0); } // QA r13 V6
 $zip = dirname($dir) . '/xendit.zip';
 
 // SPLIT §4.4: the required files live in the add-on catalogue (class-Emsfb-addon-catalog.php), the phrase files in functions.php.

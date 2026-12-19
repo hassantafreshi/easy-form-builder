@@ -19,7 +19,7 @@ namespace {
 if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
 if (!extension_loaded('pdo_sqlite')) { echo "[SKIP] pdo_sqlite is not available\n"; exit(0); }
 $dir = null;
-foreach (array(getenv('EFB_SMS_DIR') ?: '', __DIR__ . '/../vendor/smssended', '/home/user/vendores-efb/smssended') as $d) {
+foreach (array(getenv('EFB_SMS_DIR') ?: '', __DIR__ . '/../vendor/smssended', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/smssended' : dirname(__DIR__) . '/vendor/smssended')) as $d) {
 	if ($d !== '' && is_readable($d . '/smsefb.php')) { $dir = $d; break; }
 }
 if (!$dir) { echo "[SKIP] the SMS add-on source was not found\n"; exit(0); }

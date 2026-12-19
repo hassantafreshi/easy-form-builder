@@ -42,7 +42,7 @@ t('the hooks for a security add-on: efb_core_spam_checks, efb_spam_verdict', str
 $pub = file_get_contents($root . '/includes/class-Emsfb-public.php');
 preg_match('/static \$attribute_map_efb = \[(.*?)\];/s', $pub, $am);
 t('filter_attributes_by_type_efb(): no CAPTCHA row type and no efb_hp key survive into a stored answer', isset($am[1]) && stripos($am[1], 'captcha') === false && strpos($am[1], 'efb_hp') === false, true);
-$hs = '/home/user/vendores-efb/human-shield/class-Emsfb-human-shield-notification-gate.php';
+$hs = (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/human-shield/class-Emsfb-human-shield-notification-gate.php' : dirname(__DIR__) . '/vendor/human-shield/class-Emsfb-human-shield-notification-gate.php');
 if (is_readable($hs)) {
 	$g = file_get_contents($hs);
 	t('Human Shield\'s gate (priority 10) returns early when a gate before it said false: its daily stop-loss is not spent on spam', strpos($g, "add_filter( 'efb_shield_allow_side_effect', array( \$this, 'allow_side_effect' ), 10, 2 );") !== false && (bool) preg_match('/if \( ! \$allowed \|\| ! \$this->shield->is_enabled\(\) \) \{\s*return \$allowed;/', $g), true);

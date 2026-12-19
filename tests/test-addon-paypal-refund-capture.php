@@ -25,7 +25,7 @@ function t($name, $actual, $expected) {
 }
 
 $dir = null;
-foreach (array(getenv('EFB_PAYPAL_DIR') ?: '', __DIR__ . '/../vendor/paypal', '/home/user/vendores-efb/paypal') as $d) {
+foreach (array(getenv('EFB_PAYPAL_DIR') ?: '', __DIR__ . '/../vendor/paypal', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/paypal' : dirname(__DIR__) . '/vendor/paypal')) as $d) {
 	if ($d !== '' && is_readable($d . '/class-Emsfb-paypal-payment.php')) { $dir = realpath($d); break; }
 }
 if (!$dir) { echo "[SKIP] the PayPal add-on source was not found\nRESULTS: 0 passed, 0 failed\n"; exit(0); }

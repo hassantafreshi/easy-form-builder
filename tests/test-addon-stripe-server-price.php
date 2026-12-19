@@ -18,7 +18,7 @@
  */
 if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
 $dir = null;
-foreach (array(getenv('EFB_STRIPE_DIR') ?: '', __DIR__ . '/../vendor/stripe', '/home/user/vendores-efb/stripe') as $d) {
+foreach (array(getenv('EFB_STRIPE_DIR') ?: '', __DIR__ . '/../vendor/stripe', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/stripe' : dirname(__DIR__) . '/vendor/stripe')) as $d) {
 	if ($d !== '' && is_readable($d . '/routes-efb.php')) { $dir = $d; break; }
 }
 if (!$dir) { echo "[SKIP] the Stripe add-on source was not found\n"; exit(0); }

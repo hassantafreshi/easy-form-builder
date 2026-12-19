@@ -16,7 +16,7 @@ if (!defined('EMSFB_PLUGIN_URL')) define('EMSFB_PLUGIN_URL', 'https://site.examp
 if (!function_exists('delete_option')) { function delete_option($k) { unset($GLOBALS['opts'][$k]); return true; } }
 
 function xnd_addon_dir() {
-	foreach (array(getenv('EFB_XENDIT_DIR') ?: '', __DIR__ . '/../vendor/xendit', '/home/user/vendores-efb/xendit') as $d) {
+	foreach (array(getenv('EFB_XENDIT_DIR') ?: '', __DIR__ . '/../vendor/xendit', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/xendit' : dirname(__DIR__) . '/vendor/xendit')) as $d) {
 		if ($d !== '' && is_readable($d . '/routes-efb.php')) return $d;
 	}
 	fwrite(STDERR, "Xendit add-on not found (vendor/xendit symlink or EFB_XENDIT_DIR)\n");

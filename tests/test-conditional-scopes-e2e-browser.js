@@ -85,8 +85,8 @@ function logicAddon() {
   const from = [process.env.EFB_LOGIC_DIR,
     process.env.EFB_ADDONS_REPO && path.join(process.env.EFB_ADDONS_REPO, 'logic'),
     process.env.EFB_VENDORES_DIR && path.join(process.env.EFB_VENDORES_DIR, 'logic'),
-    real(plugin) && path.join(real(plugin), '..', 'vendores-efb', 'logic'),
-    path.join(__dirname, '..', '..', 'vendores-efb', 'logic'),
+    process.env.EFB_VENDORES_DIR && path.join(process.env.EFB_VENDORES_DIR, 'logic'),
+    
   ].filter(Boolean).find((d) => fs.existsSync(path.join(d, LOGIC_FILE)));
   if (!from) return { skip: 'the Conditional Logic add-on is not in ' + dir + ' and no copy was found to link (set EFB_LOGIC_DIR or EFB_ADDONS_REPO, or link vendor/logic: tests/e2e-wp/README.md)' };
   const madeVendor = !fs.existsSync(vendor);

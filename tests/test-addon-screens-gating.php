@@ -48,7 +48,7 @@ $adm = (string) file_get_contents($root . '/includes/admin/assets/js/admin-efb.j
 t('... (admin-efb.js keeps children whose id has "efb")', strpos($adm, "els.children[i].id.toLowerCase().indexOf('efb') == -1") !== false, true);
 t('QA3-004: the card\'s title takes the card\'s colour (color:inherit)', (bool) preg_match('/<h2 style="[^"]*color:inherit;[^"]*">/', $gate), true);
 
-$vend = getenv('EFB_VENDORES_DIR') ?: '/home/user/vendores-efb';
+$vend = getenv('EFB_VENDORES_DIR') ?: '';
 $vdir = function ($d) use ($root, $vend) { foreach (array($root . '/vendor/' . $d, $vend . '/' . $d) as $x) if (is_dir($x)) return $x; return ''; };
 if ($vdir('telegram') !== '') {
 	$tj = (string) file_get_contents($vdir('telegram') . '/assets/js/telegram-efb.js');

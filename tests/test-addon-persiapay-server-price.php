@@ -42,12 +42,12 @@ $GLOBALS['wpdb'] = new EfbPzDb();
 require __DIR__ . '/../includes/json-efb.php';
 require __DIR__ . '/../includes/class-Emsfb-builder-api.php';
 $vf = null;
-foreach (array(getenv('EFB_LOGIC_VALIDATOR') ?: '', __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', '/home/user/vendores-efb/logic/logic/class-Emsfb-logic-validator.php') as $f) {
+foreach (array(getenv('EFB_LOGIC_VALIDATOR') ?: '', __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/logic/logic/class-Emsfb-logic-validator.php' : dirname(__DIR__) . '/vendor/logic/logic/class-Emsfb-logic-validator.php')) as $f) {
 	if ($f !== '' && is_readable($f)) { $vf = $f; break; }
 }
 if ($vf) require_once $vf;
 $pz_dir = null;
-foreach (array(getenv('EFB_PERSIAPAY_DIR') ?: '', __DIR__ . '/../vendor/persiapay', '/home/user/vendores-efb/persiapay') as $d) {
+foreach (array(getenv('EFB_PERSIAPAY_DIR') ?: '', __DIR__ . '/../vendor/persiapay', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/persiapay' : dirname(__DIR__) . '/vendor/persiapay')) as $d) {
 	if ($d !== '' && is_readable($d . '/zarinpal.php')) { $pz_dir = realpath($d); break; }
 }
 if (!$pz_dir) { echo "[SKIP] the Persia Pay add-on source was not found\n"; exit(0); }

@@ -24,7 +24,7 @@ function t($name, $actual, $expected) {
 	echo "[FAIL] {$name}: expected " . json_encode($expected) . ', got ' . json_encode($actual) . "\n"; $failed++;
 }
 $dir = null;
-foreach (array(getenv('EFB_SMS_DIR') ?: '', __DIR__ . '/../vendor/smssended', '/home/user/vendores-efb/smssended') as $d) {
+foreach (array(getenv('EFB_SMS_DIR') ?: '', __DIR__ . '/../vendor/smssended', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/smssended' : dirname(__DIR__) . '/vendor/smssended')) as $d) {
 	if ($d !== '' && is_readable($d . '/smsefb.php')) { $dir = realpath($d); break; }
 }
 if (!$dir) { echo "[SKIP] the SMS add-on source was not found\nRESULTS: 0 passed, 0 failed\n"; exit(0); }

@@ -27,7 +27,7 @@ class EfbLpStop extends \Exception { public $payload; public function __construc
 function wp_send_json_success($d, $c = 200) { throw new EfbLpStop($d); }
 
 $dir = null;
-foreach (array(getenv('EFB_STRIPE_DIR') ?: '', __DIR__ . '/../vendor/stripe', '/home/user/vendores-efb/stripe') as $d) {
+foreach (array(getenv('EFB_STRIPE_DIR') ?: '', __DIR__ . '/../vendor/stripe', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/stripe' : dirname(__DIR__) . '/vendor/stripe')) as $d) {
 	if ($d !== '' && is_readable($d . '/legacy-price-efb.php')) { $dir = realpath($d); break; }
 }
 if (!$dir) { echo "[SKIP] the Stripe add-on source was not found\n"; exit(0); }

@@ -67,7 +67,7 @@ function grab(name) {
 }
 
 /* ---------------------------------------------------------------- captcha-efb.js */
-const ADDON_DIR = fs.existsSync(path.join(ROOT, 'vendor', 'turnstile')) ? path.join(ROOT, 'vendor') : path.join(ROOT, '..', 'vendores-efb');
+const ADDON_DIR = fs.existsSync(path.join(ROOT, 'vendor', 'turnstile')) ? path.join(ROOT, 'vendor') : (process.env.EFB_VENDORES_DIR || path.join(ROOT, 'vendor'));
 const ADAPTERS = ['turnstile/assets/turnstile-adapter-efb.js', 'hcaptcha/assets/hcaptcha-adapter-efb.js'].map((f) => fs.readFileSync(path.join(ADDON_DIR, f), 'utf8'));
 function el(attrs, parent) {
   const a = Object.assign({}, attrs);

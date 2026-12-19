@@ -55,7 +55,7 @@ class EfbPdDb {
 $GLOBALS['wpdb'] = new EfbPdDb();
 
 $pp_dir = null;
-foreach (array(getenv('EFB_PAYPAL_DIR') ?: '', __DIR__ . '/../vendor/paypal', '/home/user/vendores-efb/paypal') as $d) {
+foreach (array(getenv('EFB_PAYPAL_DIR') ?: '', __DIR__ . '/../vendor/paypal', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/paypal' : dirname(__DIR__) . '/vendor/paypal')) as $d) {
 	if ($d !== '' && is_readable($d . '/class-Emsfb-paypal.php')) { $pp_dir = $d; break; }
 }
 if (!$pp_dir) { echo "[SKIP] the PayPal add-on source was not found\n"; exit(0); }

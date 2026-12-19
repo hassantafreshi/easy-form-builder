@@ -18,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const dirs = [process.env.EFB_PAYPAL_DIR || '', path.join(__dirname, '..', 'vendor/paypal'), '/home/user/vendores-efb/paypal'];
+const dirs = [process.env.EFB_PAYPAL_DIR || '', path.join(__dirname, '..', 'vendor/paypal'), (process.env.EFB_VENDORES_DIR ? process.env.EFB_VENDORES_DIR + '/paypal' : require('path').join(__dirname, '..', 'vendor', 'paypal'))];
 const dir = dirs.find(d => d && fs.existsSync(path.join(d, 'assets/js/paypal_efb.js')));
 if (!dir) { console.log('[SKIP] the PayPal add-on source was not found'); process.exit(0); }
 const src = fs.readFileSync(path.join(dir, 'assets/js/paypal_efb.js'), 'utf8');

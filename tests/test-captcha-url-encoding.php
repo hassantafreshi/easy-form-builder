@@ -95,7 +95,7 @@ if (!function_exists('apply_filters')) { function apply_filters($h, $v) { return
 if (!function_exists('home_url')) { function home_url() { return 'https://site.test'; } }
 require_once __DIR__ . '/../includes/class-Emsfb-captcha.php';
 // F12b-E: hCaptcha and Turnstile are add-ons (AdnHCP, AdnCTS) on the provider contract; their keys live in their options.
-$efb_v = is_dir(__DIR__ . '/../vendor/hcaptcha') ? __DIR__ . '/../vendor' : dirname(__DIR__, 2) . '/vendores-efb';
+$efb_v = is_dir(__DIR__ . '/../vendor/hcaptcha') ? __DIR__ . '/../vendor' : (getenv('EFB_VENDORES_DIR') ?: dirname(__DIR__) . '/vendor');
 require_once $efb_v . '/hcaptcha/class-Emsfb-hcaptcha-provider.php';
 require_once $efb_v . '/turnstile/class-Emsfb-turnstile-provider.php';
 \Emsfb\Captcha\Registry::boot();

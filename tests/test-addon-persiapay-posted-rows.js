@@ -18,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const dirs = [process.env.EFB_PERSIAPAY_DIR || '', path.join(__dirname, '..', 'vendor/persiapay'), '/home/user/vendores-efb/persiapay'];
+const dirs = [process.env.EFB_PERSIAPAY_DIR || '', path.join(__dirname, '..', 'vendor/persiapay'), (process.env.EFB_VENDORES_DIR ? process.env.EFB_VENDORES_DIR + '/persiapay' : require('path').join(__dirname, '..', 'vendor', 'persiapay'))];
 const dir = dirs.find(d => d && fs.existsSync(path.join(d, 'persia_pay-efb.js')));
 if (!dir) { console.log('[SKIP] the Persia Pay add-on source was not found'); process.exit(0); }
 const src = fs.readFileSync(path.join(dir, 'persia_pay-efb.js'), 'utf8');

@@ -55,7 +55,10 @@ require_once $EFB_ROOT . '/includes/payments/class-Emsfb-payment-secrets.php';
 /** The add-on's folder (core's vendor/ in a dev checkout, else the add-ons repository next to core). */
 function efb_addon_dir($dir) {
 	$root = dirname(__DIR__, 2);
-	return is_dir("$root/vendor/$dir") ? "$root/vendor/$dir" : dirname($root) . "/vendores-efb/$dir";
+	$d = is_dir("$root/vendor/$dir") ? "$root/vendor/$dir" : (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . "/$dir" : "$root/vendor/$dir");
+	// QA r13 V6: no add-on here: a skip with the reason, never another checkout of the add-ons.
+	if (!is_dir($d)) { echo "[SKIP] needs the $dir add-on: vendor/$dir not found (link it, or set EFB_VENDORES_DIR)\n"; exit(0); }
+	return $d;
 }
 
 $efb_pass = 0; $efb_fail = 0;

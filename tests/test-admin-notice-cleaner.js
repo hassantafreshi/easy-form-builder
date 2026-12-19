@@ -54,7 +54,8 @@ t('noti_check(): only the other plugins\' notices and WordPress\' nag are remove
 const files = [];
 const walk = (dir, skip) => { if (!fs.existsSync(dir)) return; for (const f of fs.readdirSync(dir)) { const p = path.join(dir, f); if (skip.test(p)) continue; const s = fs.statSync(p); if (s.isDirectory()) walk(p, skip); else if (/\.php$/.test(f)) files.push(p); } };
 walk(path.join(ROOT, 'includes'), /node_modules/);
-const addons = fs.existsSync(path.join(ROOT, '..', 'vendores-efb')) ? path.join(ROOT, '..', 'vendores-efb') : null;
+// The add-ons repository only when named (EFB_VENDORES_DIR): never another checkout of it (QA r13 V6).
+const addons = process.env.EFB_VENDORES_DIR && fs.existsSync(process.env.EFB_VENDORES_DIR) ? process.env.EFB_VENDORES_DIR : null;
 if (addons) walk(addons, /node_modules|\.git|v4\.1|backup|vendor[\/\\](?!.*efb)/);
 const bad = [];
 for (const f of files) {

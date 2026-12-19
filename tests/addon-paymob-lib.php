@@ -15,7 +15,7 @@ require_once __DIR__ . '/paymob-fake-provider.php';
 if (!defined('EMSFB_PLUGIN_URL')) define('EMSFB_PLUGIN_URL', 'https://site.example/wp-content/plugins/easy-form-builder/');
 
 function pmb_addon_dir() {
-	foreach (array(getenv('EFB_PAYMOB_DIR') ?: '', __DIR__ . '/../vendor/paymob', '/home/user/vendores-efb/paymob') as $d) {
+	foreach (array(getenv('EFB_PAYMOB_DIR') ?: '', __DIR__ . '/../vendor/paymob', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/paymob' : dirname(__DIR__) . '/vendor/paymob')) as $d) {
 		if ($d !== '' && is_readable($d . '/routes-efb.php')) return $d;
 	}
 	fwrite(STDERR, "Paymob add-on not found (vendor/paymob symlink or EFB_PAYMOB_DIR)\n");

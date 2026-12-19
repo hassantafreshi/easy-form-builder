@@ -112,10 +112,10 @@ function fakeGoogle() {
   return g;
 }
 
-/** An add-on's adapter source (core's vendor/<dir>, else ../vendores-efb/<dir>). */
+/** An add-on's adapter source (core's vendor/<dir>, else EFB_VENDORES_DIR/<dir>; never another checkout). */
 function adapter(dir, file) {
   const a = path.join(ROOT, 'vendor', dir, 'assets', file);
-  return fs.readFileSync(fs.existsSync(a) ? a : path.join(ROOT, '..', 'vendores-efb', dir, 'assets', file), 'utf8');
+  return fs.readFileSync(fs.existsSync(a) ? a : path.join(process.env.EFB_VENDORES_DIR || path.join(ROOT, 'vendor'), dir, 'assets', file), 'utf8');
 }
 
 module.exports = { page, tick, checker, fakeGoogle, adapter, SRC };

@@ -36,7 +36,8 @@ require_once __DIR__ . '/../includes/class-Emsfb-addon-keys.php';
 require_once __DIR__ . '/../includes/class-Emsfb-builder-api.php';
 require_once __DIR__ . '/../includes/class-Emsfb-split.php';
 $t = 'efb_pay_t';
-$vdir = function ($d) { foreach (array(getenv('EFB_' . strtoupper($d) . '_DIR'), __DIR__ . '/../vendor/' . $d, '/home/user/vendores-efb/' . $d) as $x) if ($x && is_dir($x)) return realpath($x); return ''; };
+$vdir = function ($d) { foreach (array(getenv('EFB_' . strtoupper($d) . '_DIR'), __DIR__ . '/../vendor/' . $d, (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/' . $d : '')) as $x) if ($x && is_dir($x)) return realpath($x); return ''; };
+foreach (array('stripe', 'paypal', 'persiapay') as $a) if ($vdir($a) === '') { echo "[SKIP] needs the $a add-on: vendor/$a not found (link it, or set EFB_VENDORES_DIR)\n"; exit(0); } // QA r13 V6
 
 // Core's helpers, lifted from class-Emsfb-public.php.
 $src = file_get_contents(__DIR__ . '/../includes/class-Emsfb-public.php');

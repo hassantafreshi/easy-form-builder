@@ -27,7 +27,7 @@ function t($name, $actual, $expected) {
 	$failed++;
 }
 $dir = '';
-foreach (array(getenv('EFB_TSG_DIR') ?: '', __DIR__ . '/../vendor/typed-signature', '/home/user/vendores-efb/typed-signature') as $d) {
+foreach (array(getenv('EFB_TSG_DIR') ?: '', __DIR__ . '/../vendor/typed-signature', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/typed-signature' : dirname(__DIR__) . '/vendor/typed-signature')) as $d) {
 	if ($d !== '' && is_file($d . '/assets/fonts/efb-sig-aref-ruqaa-arabic.woff2')) { $dir = realpath($d . '/assets/fonts'); break; }
 }
 if ($dir === '') { echo "[SKIP] the typed-signature add-on is not found\nRESULTS: 0 passed, 0 failed\n"; exit(0); }

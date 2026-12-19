@@ -22,7 +22,9 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const ADAPTER = [path.join(__dirname, '..', 'vendor', 'omise', 'assets', 'js', 'omise-efb.js'), '/home/user/vendores-efb/omise/assets/js/omise-efb.js'].find((f) => fs.existsSync(f));
+const ADAPTER = [path.join(__dirname, '..', 'vendor', 'omise', 'assets', 'js', 'omise-efb.js'), (process.env.EFB_VENDORES_DIR ? process.env.EFB_VENDORES_DIR + '/omise/assets/js/omise-efb.js' : require('path').join(__dirname, '..', 'vendor', 'omise/assets/js/omise-efb.js'))].find((f) => fs.existsSync(f));
+// QA r13 V6: no Omise add-on here: a skip with the reason, never another checkout of it.
+if (!ADAPTER) { console.log('[SKIP] needs the Omise add-on: vendor/omise not found (link it, or set EFB_VENDORES_DIR)'); process.exit(0); }
 const CSS = ADAPTER.replace(/js[\\/]omise-efb\.js$/, 'css/omise-efb.css');
 const SVG = fs.readFileSync(path.join(__dirname, 'fixtures', 'payments', 'omise', 'qrcode.svg'), 'utf8').replace(/^[\s\S]*?(<svg)/, '$1');
 const IMG = 'data:image/svg+xml;base64,' + Buffer.from(SVG).toString('base64');

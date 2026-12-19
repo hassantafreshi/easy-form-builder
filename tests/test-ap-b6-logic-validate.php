@@ -20,9 +20,10 @@ require __DIR__ . '/../includes/class-Emsfb-builder-api.php';
 
 $mode = isset($argv[1]) ? $argv[1] : 'with';
 $validator_file = null;
-foreach (array(getenv('EFB_LOGIC_VALIDATOR') ?: '', __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', '/home/user/vendores-efb/logic/logic/class-Emsfb-logic-validator.php') as $f) {
+foreach (array(getenv('EFB_LOGIC_VALIDATOR') ?: '', __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/logic/logic/class-Emsfb-logic-validator.php' : dirname(__DIR__) . '/vendor/logic/logic/class-Emsfb-logic-validator.php')) as $f) {
 	if ($f !== '' && is_readable($f)) { $validator_file = $f; break; }
 }
+if ($mode === 'with' && !$validator_file) { echo "[SKIP] needs the Logic add-on: vendor/logic not found (link it, or set EFB_VENDORES_DIR)\n"; exit(0); } // QA r13 V6
 if ($mode === 'with' && $validator_file) require_once $validator_file;
 
 $pass = 0; $fail = 0;

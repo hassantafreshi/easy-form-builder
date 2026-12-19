@@ -20,7 +20,8 @@ $t = function ($name, $actual, $expected) use (&$passed, &$failed) {
 	echo "[FAIL] {$name}: expected " . var_export($expected, true) . ', got ' . var_export($actual, true) . "\n";
 	$failed++;
 };
-$dir = is_dir(__DIR__ . '/../vendor/paytabs') ? realpath(__DIR__ . '/../vendor/paytabs') : '/home/user/vendores-efb/paytabs';
+$dir = is_dir(__DIR__ . '/../vendor/paytabs') ? realpath(__DIR__ . '/../vendor/paytabs') : (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/paytabs' : dirname(__DIR__) . '/vendor/paytabs');
+if (!is_dir($dir)) { echo "[SKIP] needs the paytabs add-on: vendor/paytabs not found (link it, or set EFB_VENDORES_DIR)\n"; exit(0); } // QA r13 V6
 $zip = dirname($dir) . '/paytabs.zip';
 
 // SPLIT §4.4: the required files live in the add-on catalogue (class-Emsfb-addon-catalog.php), the phrase files in functions.php.

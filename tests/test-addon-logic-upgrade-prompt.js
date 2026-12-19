@@ -21,7 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const file = [process.env.EFB_LOGIC_ADMIN_JS || '', path.join(__dirname, '../vendor/logic/logic/assets/admin/js/conditional-logic-efb.js'), '/home/user/vendores-efb/logic/logic/assets/admin/js/conditional-logic-efb.js'].find(f => f && fs.existsSync(f));
+const file = [process.env.EFB_LOGIC_ADMIN_JS || '', path.join(__dirname, '../vendor/logic/logic/assets/admin/js/conditional-logic-efb.js'), (process.env.EFB_VENDORES_DIR ? process.env.EFB_VENDORES_DIR + '/logic/logic/assets/admin/js/conditional-logic-efb.js' : require('path').join(__dirname, '..', 'vendor', 'logic/logic/assets/admin/js/conditional-logic-efb.js'))].find(f => f && fs.existsSync(f));
 if (!file) { console.log('[SKIP] the Conditional Logic add-on source was not found'); process.exit(0); }
 
 // ── DOM stub: the shared modal shell, with classList and a querySelector on the body ──

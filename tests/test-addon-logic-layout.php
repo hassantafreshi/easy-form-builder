@@ -18,7 +18,7 @@ if (!function_exists('apply_filters')) { function apply_filters($h, $v, ...$a) {
 if (!function_exists('do_action')) { function do_action($h, ...$a) {} }
 if (!function_exists('wp_strip_all_tags')) { function wp_strip_all_tags($s) { return trim(strip_tags((string) $s)); } }
 $file = '';
-foreach (array(__DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', '/home/user/vendores-efb/logic/logic/class-Emsfb-logic-validator.php', __DIR__ . '/../vendor/logic/class-Emsfb-logic-validator.php') as $f) if (is_readable($f)) { $file = $f; break; }
+foreach (array(__DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/logic/logic/class-Emsfb-logic-validator.php' : dirname(__DIR__) . '/vendor/logic/logic/class-Emsfb-logic-validator.php'), __DIR__ . '/../vendor/logic/class-Emsfb-logic-validator.php') as $f) if (is_readable($f)) { $file = $f; break; }
 if ($file === '') { echo "[SKIP] the Conditional Logic add-on was not found\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 require_once $file;
 require_once __DIR__ . '/../includes/class-Emsfb-layout.php';

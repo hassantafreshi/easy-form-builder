@@ -14,7 +14,7 @@ require_once __DIR__ . '/pay-test-db.php';
 if (!defined('EMSFB_PLUGIN_URL')) define('EMSFB_PLUGIN_URL', 'https://site.example/wp-content/plugins/easy-form-builder/');
 
 function tap_addon_dir() {
-	foreach (array(getenv('EFB_TAPPAY_DIR') ?: '', __DIR__ . '/../vendor/tappay', '/home/user/vendores-efb/tappay') as $d) {
+	foreach (array(getenv('EFB_TAPPAY_DIR') ?: '', __DIR__ . '/../vendor/tappay', (getenv('EFB_VENDORES_DIR') ? getenv('EFB_VENDORES_DIR') . '/tappay' : dirname(__DIR__) . '/vendor/tappay')) as $d) {
 		if ($d !== '' && is_readable($d . '/routes-efb.php')) return $d;
 	}
 	fwrite(STDERR, "Tap add-on not found (vendor/tappay symlink or EFB_TAPPAY_DIR)\n");

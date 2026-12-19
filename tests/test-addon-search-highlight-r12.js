@@ -3,6 +3,8 @@
  * title is a flex row, so each piece of the title became its own column: "Stripe | Pay | ment Add-on" on three lines
  * at 1280 px. Now the title's text is one item next to its icon: with a search the title wraps exactly as without
  * (same height), and the mark adds no space inside a word. en 1280, fa_IR 375, ar 375.
+ * QA r13 V6: on a site with the plugin's Arabic (or another) language pack the titles are translated; the search then
+ * uses a piece of a title shown on the page instead of the English "pay".
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-addon-search-highlight-r12.js
  */
 'use strict';
@@ -34,7 +36,15 @@ const titles = () => [...document.querySelectorAll('#listFormCardsEFB .card-titl
       await p.goto(W.url() + '/wp-admin/admin.php?page=Emsfb_addon', { waitUntil: 'networkidle' });
       await p.waitForSelector('#findCardAddonEFB', { timeout: 15000 });
       const before = await p.evaluate(titles);
-      await p.fill('#findCardAddonEFB', v.q); await p.waitForTimeout(800);
+      // QA r13 V6: with the plugin's language pack (wordpress.org) the titles are translated and may hold no "pay":
+      // the search then uses a piece of a title that is on the page (so letters are marked in any language).
+      let q = v.q;
+      if (!before.some((x) => x.text.toLowerCase().indexOf(q.toLowerCase()) !== -1)) {
+        const word = before.map((x) => x.text.split(/[\s\-–—:،,()]+/).find((w) => w.length >= 4)).find(Boolean) || '';
+        q = word.slice(0, 4);
+        console.log(`  ${tag}: no title holds "${v.q}" (translated titles); searching "${q}" from a title on the page`);
+      }
+      await p.fill('#findCardAddonEFB', q); await p.waitForTimeout(800);
       const after = await p.evaluate(titles);
       const marked = after.filter((x) => x.markPad !== null);
       t(`${tag}: set-up: the search marks letters in some titles`, marked.length > 0, after);
