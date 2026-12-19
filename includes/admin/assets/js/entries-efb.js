@@ -499,6 +499,7 @@
       const notes = Array.isArray(res.release_notes) ? res.release_notes : [];
       const warn = notes.length && typeof W.alert_message_efb === 'function';
       if (warn) W.alert_message_efb(esc(text), notes.map((x) => `<bdi>${x}</bdi>`).join('<br>'), 60, 'warning');
+      heldNotice(res.held);
       return load().then(() => {
         refocus(at);
         announce(notes.length ? text + ' ' + notes.map(plain).join(' ') : text);
@@ -511,11 +512,25 @@
       // The question in this screen's own dialog (focus kept inside, Escape = no).
       return new Promise((resolve) => {
         const d = dialog(T('entDeleteForever', 'Delete permanently'), `<p class="efb m-0">${esc(T('entDeleteConfirm', 'Delete permanently? This cannot be undone.'))}</p>`,
-          `<button type="button" class="efb btn btn-sm btn-danger" id="efbEntDelYes">${icon('bi-x-octagon')} ${esc(T('entDeleteForever', 'Delete permanently'))}</button>`, { focus: '#efbEntDelYes' });
+          `<button type="button" class="efb btn btn-sm btn-danger" id="efbEntDelYes">${icon('bi-x-octagon')} ${esc(T('entDeleteForever', 'Delete permanently'))}</button>`, { focus: '.efb-ent-dlg-foot [data-ent="dlg-close"]' }); // QA r12 V4: Cancel first (Enter does not delete)
         d.querySelector('#efbEntDelYes').addEventListener('click', () => { closeDialog(); resolve(doIt()); });
       });
     }
     return doIt();
+  }
+
+  /**
+   * QA r12 V4 (decision 22): the "N answers were held as possible spam … Review" notice of this page follows "Not spam"
+   * (and spam, trash, restore, delete) at once: its text and links are the server's (escaped there), and it goes when
+   * nothing is held any more. Before, it stayed until the page was loaded again.
+   */
+  function heldNotice(h) {
+    if (!h || typeof h.n !== 'number') return;
+    D.querySelectorAll('[data-efb-notice="spam_held"]').forEach((n) => {
+      if (h.n <= 0 || !h.html) { n.remove(); return; }
+      n.querySelectorAll(':scope > p').forEach((p) => p.remove());
+      n.insertAdjacentHTML('afterbegin', h.html);
+    });
   }
 
   /**

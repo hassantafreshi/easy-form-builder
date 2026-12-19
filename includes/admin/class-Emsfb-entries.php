@@ -935,7 +935,10 @@ class Entries {
 			$ids = array_values($ids);
 		}
 		$r = self::apply_op($fid, $op, $ids);
-		wp_send_json_success(array('success' => true, 'op' => $op, 'done' => $r['done'], 'ids' => $r['ids'], 'counts' => self::counts($fid), 'release_notes' => isset($r['release_notes']) ? $r['release_notes'] : array()), 200);
+		$out = array('success' => true, 'op' => $op, 'done' => $r['done'], 'ids' => $r['ids'], 'counts' => self::counts($fid), 'release_notes' => isset($r['release_notes']) ? $r['release_notes'] : array());
+		// QA r12 V4: the "held as possible spam" notice on this page follows the change (entries-efb.js heldNotice()).
+		if ($r['done'] > 0 && in_array($op, array('spam', 'unspam', 'trash', 'restore', 'delete'), true) && class_exists('\\Emsfb\\Spam_Notice') && method_exists('\\Emsfb\\Spam_Notice', 'held_state')) $out['held'] = \Emsfb\Spam_Notice::held_state();
+		wp_send_json_success($out, 200);
 	}
 
 	/** AJAX efb_entries_cols_Emsfb: the columns of a form's list for this user (user meta efb_cols_{form}). */

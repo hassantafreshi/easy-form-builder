@@ -122,6 +122,23 @@ class Spam_Notice {
 		if (!current_user_can('manage_options')) return;
 		$rows = Spam::held((int) get_user_meta(get_current_user_id(), self::META_HELD, true));
 		if (!$rows) return;
+		echo '<div class="notice notice-warning is-dismissible efb" data-efb-notice="spam_held" data-sig="' . (int) max(array_column($rows, 'top')) . '">' . self::held_inner($rows) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in held_inner()
+		self::script();
+	}
+
+	/**
+	 * QA r12 V4 (decision 22): the notice as it is now, for the Entries screen after "Not spam", "Mark as spam", trash or
+	 * delete: array('n' => answers still held for this user, 'html' => the notice's text and Review links, '' at 0), so
+	 * the notice changes (or goes) at once instead of on the next page load.
+	 */
+	public static function held_state() {
+		if (!function_exists('current_user_can') || !current_user_can('manage_options') || !class_exists('\\Emsfb\\Spam')) return null;
+		$rows = Spam::held((int) get_user_meta(get_current_user_id(), self::META_HELD, true));
+		return array('n' => (int) array_sum(array_map('intval', array_column($rows, 'n'))), 'html' => $rows ? self::held_inner($rows) : '');
+	}
+
+	/** The notice's text and its Review links (escaped). */
+	private static function held_inner(array $rows) {
 		global $wpdb;
 		$n = array_sum(array_map('intval', array_column($rows, 'n')));
 		/* translators: QA r6 G3-6: %s: a number of form answers kept as spam only because they were sent very fast */
@@ -134,8 +151,7 @@ class Spam_Notice {
 			$label = count($rows) > 1 ? ($f ? (string) $f->form_name : '#' . (int) $r['form_id']) . ' (' . number_format_i18n((int) $r['n']) . ')' : self::t('spamReview', 'Review');
 			$links[] = '<a class="button" href="' . esc_url($url) . '"><bdi>' . esc_html($label) . '</bdi></a>';
 		}
-		echo '<div class="notice notice-warning is-dismissible efb" data-efb-notice="spam_held" data-sig="' . (int) max(array_column($rows, 'top')) . '"><p style="unicode-bidi:plaintext">' . esc_html($txt) . '</p><p>' . implode(' ', $links) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
-		self::script();
+		return '<p style="unicode-bidi:plaintext">' . esc_html($txt) . '</p><p>' . implode(' ', $links) . '</p>';
 	}
 
 	/** The notices' buttons ("Turn on", dismiss); bound once per page whichever notice prints it. */

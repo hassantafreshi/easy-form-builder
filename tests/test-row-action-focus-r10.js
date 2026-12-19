@@ -99,7 +99,8 @@ const where = () => {
       await p.focus('#efbEntTab-trash'); await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
       const tr = await p.evaluate(() => Array.from(document.querySelectorAll('#emsFormBuilder-list .efb-ent-row')).map((r) => r.getAttribute('data-msgid')));
       await p.focus(`tr[data-msgid="${tr[0]}"] [data-op="delete"]`); await p.keyboard.press('Enter');
-      await p.waitForSelector('#efbEntDelYes'); await p.keyboard.press('Enter');
+      // QA r12 V4: the question opens on Cancel; the delete button is chosen with the keyboard (Shift+Tab).
+      await p.waitForSelector('#efbEntDelYes'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter');
       await p.waitForTimeout(2500);
       w = await p.evaluate(where);
       t(`${tag}, Entries: after Delete permanently the keyboard is on the next row's Delete permanently`, !w.body && w.op === 'delete' && w.row === tr[1], { w, tr });
