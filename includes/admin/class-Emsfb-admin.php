@@ -883,7 +883,12 @@ class Admin {
          */
         $server_name = get_efbFunction()->addon_request_host_efb($_server_name);
         $license_hosts = get_efbFunction()->license_domain_candidates_efb();
-        delete_option($name_space);
+        // QA r13 A2: an installed add-on stays on while it is updated (downloaded again); a failed update never switches
+        // it off (decision 23). Only a value that is not "on" is cleared, as before.
+        $was_on = (int) get_option($name_space, 0) >= 1;
+        if (!$was_on) {
+            delete_option($name_space);
+        }
         $vwp = get_bloginfo('version');
         $vwp = substr($vwp, 0, 3);
         $vefb = EMSFB_PLUGIN_VERSION;
@@ -1438,6 +1443,24 @@ class Admin {
         $efbFunction->set_setting_Emsfb($ac, $ac->emailSupporter);
         $newAc = json_encode(class_exists('\Emsfb\Captcha\Registry') ? \Emsfb\Captcha\Admin::redact_settings($ac) : $ac, JSON_UNESCAPED_UNICODE);
         update_option($name_space, 1);
+        // QA r13 A2: what the server gave. Still older than the version this core knows: the Add-ons page does not offer
+        // Update again for it (no loop) until a newer core knows a newer version (Addon_Catalog::update_available()).
+        if (class_exists('\Emsfb\Addon_Catalog') && \Emsfb\Addon_Catalog::latest_version($post_value) !== '') {
+            $tried = get_option('emsfb_addon_update_tried', array());
+            $tried = is_array($tried) ? $tried : array();
+            $latest = \Emsfb\Addon_Catalog::latest_version($post_value);
+            $got = \Emsfb\Addon_Catalog::installed_version($post_value);
+            if ($got !== '' && version_compare($got, $latest, '<')) {
+                $tried[$post_value] = array('latest' => $latest, 'got' => $got);
+            } else {
+                unset($tried[$post_value]);
+            }
+            if ($tried) {
+                update_option('emsfb_addon_update_tried', $tried, false);
+            } else {
+                delete_option('emsfb_addon_update_tried');
+            }
+        }
 
         $this->addon_install_log_efb('request_completed', [
             'requested_addon' => $post_value,

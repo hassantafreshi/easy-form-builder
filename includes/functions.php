@@ -4534,6 +4534,8 @@ class efbFunction {
 			"addonInstallBtn" => $state && isset($ac->text->addonInstallBtn) ? $ac->text->addonInstallBtn : esc_html__('Install','easy-form-builder'),
 			/* translators: Button on an add-on card of the Add-ons page: the installed add-on is older than this version of Easy Form Builder and is downloaded again (QA3-002) */
 			"addonUpdateBtn" => $state && isset($ac->text->addonUpdateBtn) ? $ac->text->addonUpdateBtn : esc_html__('Update','easy-form-builder'),
+			/* translators: %1$s: the add-on's new version (such as 1.0.3); %2$s: the version installed on this site. Shown on an add-on card of the Add-ons page next to its Update button (QA r13 A2) */
+			"addonNewVersionT" => $state && isset($ac->text->addonNewVersionT) ? $ac->text->addonNewVersionT : esc_html__('Version %1$s is ready (this site has %2$s). Updating keeps your settings and data.','easy-form-builder'),
 			/* translators: %s: name of a payment add-on. Card description on the Add-ons page while the add-on server's catalogue cannot be reached (QA3-007) */
 			"addonPayDescT" => $state && isset($ac->text->addonPayDescT) ? $ac->text->addonPayDescT : esc_html__('Take payments in your forms with %s.','easy-form-builder'),
 			/* translators: %s: name of a CAPTCHA add-on (a product name). Card description on the Add-ons page while the add-on server's catalogue cannot be reached (QA3-007) */

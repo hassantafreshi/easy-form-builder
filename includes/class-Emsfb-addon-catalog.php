@@ -25,13 +25,16 @@ class Addon_Catalog {
 	/**
 	 * code => dir (vendor/<dir>), name (shown to the owner, never translated: a product name), package
 	 * (0 every plan, 3 Free Plus and Pro, 1 Pro: the plan that may install it), contract (efb_addon_contracts id or
-	 * null), files (prove the add-on is installed), i18n (its phrase files), loader (manual | payments | routes).
+	 * null), files (prove the add-on is installed), i18n (its phrase files), loader (manual | payments | routes);
+	 * QA r13 A2: version (the add-on's latest version this core knows) and version_file (where the add-on declares its
+	 * own: `const VERSION = 'x.y.z'` or define('EMSFB_…_VERSION', 'x.y.z')); an installed add-on below it is offered
+	 * Update on the Add-ons page.
 	 * The order is the historical order of get_all_addon_keys_efb(); new add-ons are appended.
 	 */
 	const ADDONS = array(
 		'AdnSPF' => array('dir' => 'stripe', 'name' => 'Stripe Payment', 'package' => 3, 'contract' => 'legacy_gateway', 'files' => array('vendor/stripe/class-Emsfb-stripe-payment.php'), 'loader' => 'manual'),
 		'AdnOF'  => array('dir' => 'offline', 'name' => 'Offline Forms', 'package' => 0, 'contract' => null, 'files' => array('vendor/offline/json/countries.js', 'vendor/offline/json/states/ir.json', 'vendor/offline/json/states/zw.json', 'vendor/offline/json/cites/ir/teh.json', 'vendor/offline/json/cites/zw/mbn.json'), 'loader' => 'manual'),
-		'AdnPPF' => array('dir' => 'persiapay', 'name' => 'Persia Payment', 'package' => 1, 'contract' => 'legacy_gateway', 'files' => array('vendor/persiapay/zarinpal.php'), 'loader' => 'manual'),
+		'AdnPPF' => array('dir' => 'persiapay', 'name' => 'Persia Payment', 'package' => 1, 'contract' => 'legacy_gateway', 'files' => array('vendor/persiapay/zarinpal.php'), 'version' => '1.0.1', 'version_file' => 'vendor/persiapay/class-Emsfb-persiapay-legacy.php', 'loader' => 'manual'),
 		'AdnATC' => array('dir' => '', 'name' => 'Advanced Tracking Code', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),
 		'AdnSS'  => array('dir' => 'smssended', 'name' => 'SMS Notifications', 'package' => 1, 'contract' => null, 'files' => array('vendor/smssended/smsefb.php'), 'loader' => 'manual'),
 		'AdnCPF' => array('dir' => '', 'name' => 'AdnCPF', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),
@@ -50,17 +53,17 @@ class Addon_Catalog {
 		'AdnATF' => array('dir' => 'autofill', 'name' => 'Auto-Populate', 'package' => 1, 'contract' => null, 'files' => array('vendor/autofill/autofillefb.php'), 'loader' => 'manual'),
 		'AdnTLG' => array('dir' => 'telegram', 'name' => 'Telegram Notifications', 'package' => 1, 'contract' => null, 'files' => array('vendor/telegram/telegram-new-efb.php'), 'loader' => 'manual'),
 		'AdnGoS' => array('dir' => 'googlesheet', 'name' => 'Google Sheets', 'package' => 1, 'contract' => null, 'files' => array('vendor/googlesheet/class-Emsfb-googlesheet.php'), 'loader' => 'manual'),
-		'AdnHSH' => array('dir' => 'human-shield', 'name' => 'Human Shield', 'package' => 1, 'contract' => null, 'files' => array('vendor/human-shield/human-shield-efb.php'), 'loader' => 'manual'),
+		'AdnHSH' => array('dir' => 'human-shield', 'name' => 'Human Shield', 'package' => 1, 'contract' => null, 'files' => array('vendor/human-shield/human-shield-efb.php'), 'version' => '0.1.2', 'version_file' => 'vendor/human-shield/human-shield-efb.php', 'loader' => 'manual'),
 		// SET-01 phase 1: AdnHSH is "Human Shield" (its menu and screen too; "Form Security & Spam Protection" overlapped
 		// core's Captchas and spam settings by name).
 		// PAY00 gateway add-ons: Payments\Registry::load_addons() loads them (efb_register_payment_gateways).
-		'AdnMOL' => array('dir' => 'mollie', 'name' => 'Mollie', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/mollie/routes-efb.php'), 'loader' => 'payments'),
-		'AdnPPG' => array('dir' => 'payplug', 'name' => 'Payplug', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/payplug/routes-efb.php'), 'loader' => 'payments'),
-		'AdnTAP' => array('dir' => 'tappay', 'name' => 'Tap Payments', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/tappay/routes-efb.php'), 'loader' => 'payments'),
-		'AdnOMS' => array('dir' => 'omise', 'name' => 'Omise', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/omise/routes-efb.php'), 'loader' => 'payments'),
-		'AdnPTB' => array('dir' => 'paytabs', 'name' => 'PayTabs', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/paytabs/routes-efb.php'), 'loader' => 'payments'),
-		'AdnPMB' => array('dir' => 'paymob', 'name' => 'Paymob', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/paymob/routes-efb.php'), 'loader' => 'payments'),
-		'AdnXND' => array('dir' => 'xendit', 'name' => 'Xendit', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/xendit/routes-efb.php'), 'loader' => 'payments'),
+		'AdnMOL' => array('dir' => 'mollie', 'name' => 'Mollie', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/mollie/routes-efb.php'), 'version' => '1.2.1', 'version_file' => 'vendor/mollie/mollieefb.php', 'loader' => 'payments'),
+		'AdnPPG' => array('dir' => 'payplug', 'name' => 'Payplug', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/payplug/routes-efb.php'), 'version' => '1.0.0', 'version_file' => 'vendor/payplug/payplugefb.php', 'loader' => 'payments'),
+		'AdnTAP' => array('dir' => 'tappay', 'name' => 'Tap Payments', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/tappay/routes-efb.php'), 'version' => '1.0.0', 'version_file' => 'vendor/tappay/class-Emsfb-tappay-gateway.php', 'loader' => 'payments'),
+		'AdnOMS' => array('dir' => 'omise', 'name' => 'Omise', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/omise/routes-efb.php'), 'version' => '1.0.0', 'version_file' => 'vendor/omise/omiseefb.php', 'loader' => 'payments'),
+		'AdnPTB' => array('dir' => 'paytabs', 'name' => 'PayTabs', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/paytabs/routes-efb.php'), 'version' => '1.0.0', 'version_file' => 'vendor/paytabs/paytabsefb.php', 'loader' => 'payments'),
+		'AdnPMB' => array('dir' => 'paymob', 'name' => 'Paymob', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/paymob/routes-efb.php'), 'version' => '1.1.0', 'version_file' => 'vendor/paymob/paymobefb.php', 'loader' => 'payments'),
+		'AdnXND' => array('dir' => 'xendit', 'name' => 'Xendit', 'package' => 3, 'contract' => 'payments', 'files' => array('vendor/xendit/routes-efb.php'), 'version' => '1.1.1', 'version_file' => 'vendor/xendit/xenditefb.php', 'loader' => 'payments'),
 		// SPLIT add-ons (§2): features moved out of core. Plans approved by owner (2026-11-14).
 		'AdnCLC' => array('dir' => 'calc', 'name' => 'Numbers & Calculations', 'package' => 3, 'contract' => 'calc', 'files' => array('vendor/calc/routes-efb.php'), 'i18n' => array('vendor/calc/calc-phrases-efb.php', 'vendor/calc/languages/locales.json'), 'loader' => 'routes'),
 		'AdnTSG' => array('dir' => 'typed-signature', 'name' => 'Typed Signature', 'package' => 3, 'contract' => 'typed_signature', 'files' => array('vendor/typed-signature/routes-efb.php'), 'i18n' => array('vendor/typed-signature/typed-signature-phrases-efb.php', 'vendor/typed-signature/languages/locales.json'), 'loader' => 'routes'),
@@ -73,12 +76,12 @@ class Addon_Catalog {
 		'AdnQCP' => array('dir' => 'question-captcha', 'name' => 'Question CAPTCHA', 'package' => 3, 'contract' => 'captcha_provider', 'files' => array('vendor/question-captcha/routes-efb.php'), 'i18n' => array('vendor/question-captcha/question-captcha-phrases-efb.php', 'vendor/question-captcha/languages/locales.json'), 'loader' => 'routes'),
 		'AdnFRC' => array('dir' => 'friendly-captcha', 'name' => 'Friendly Captcha', 'package' => 3, 'contract' => 'captcha_provider', 'files' => array('vendor/friendly-captcha/routes-efb.php'), 'i18n' => array('vendor/friendly-captcha/friendly-captcha-phrases-efb.php', 'vendor/friendly-captcha/languages/locales.json'), 'loader' => 'routes'),
 		// F22 (P2-ACCESS): the Access List (Pro). Core's contract access_gate v1 (Form_Access); no help page yet (help_url '').
-		'AdnACL' => array('dir' => 'access-list', 'name' => 'Access List', 'package' => 1, 'contract' => 'access_gate', 'files' => array('vendor/access-list/routes-efb.php'), 'i18n' => array('vendor/access-list/access-list-phrases-efb.php', 'vendor/access-list/languages/locales.json'), 'loader' => 'routes', 'data_note' => array('Emsfb_Addon_Phrases_Acl', 'aclDataKept')),
+		'AdnACL' => array('dir' => 'access-list', 'name' => 'Access List', 'package' => 1, 'contract' => 'access_gate', 'files' => array('vendor/access-list/routes-efb.php'), 'i18n' => array('vendor/access-list/access-list-phrases-efb.php', 'vendor/access-list/languages/locales.json'), 'version' => '1.0.3', 'version_file' => 'vendor/access-list/class-Emsfb-access-list.php', 'loader' => 'routes', 'data_note' => array('Emsfb_Addon_Phrases_Acl', 'aclDataKept')),
 		// F10 phase 2: the drawing board (an e-signature with esign_board; Pro) and the fill-in-the-blanks field (Free Plus).
-		'AdnDRW' => array('dir' => 'drawing-board', 'name' => 'Drawing Board', 'package' => 1, 'contract' => 'drawing_board', 'files' => array('vendor/drawing-board/routes-efb.php'), 'i18n' => array('vendor/drawing-board/drawing-board-phrases-efb.php', 'vendor/drawing-board/languages/locales.json'), 'loader' => 'routes'),
-		'AdnFIB' => array('dir' => 'fill-blanks', 'name' => 'Fill in the Blanks', 'package' => 3, 'contract' => 'blanks', 'files' => array('vendor/fill-blanks/routes-efb.php'), 'i18n' => array('vendor/fill-blanks/fill-blanks-phrases-efb.php', 'vendor/fill-blanks/languages/locales.json'), 'loader' => 'routes'),
+		'AdnDRW' => array('dir' => 'drawing-board', 'name' => 'Drawing Board', 'package' => 1, 'contract' => 'drawing_board', 'files' => array('vendor/drawing-board/routes-efb.php'), 'i18n' => array('vendor/drawing-board/drawing-board-phrases-efb.php', 'vendor/drawing-board/languages/locales.json'), 'version' => '1.0.0', 'version_file' => 'vendor/drawing-board/class-Emsfb-drawing-board.php', 'loader' => 'routes'),
+		'AdnFIB' => array('dir' => 'fill-blanks', 'name' => 'Fill in the Blanks', 'package' => 3, 'contract' => 'blanks', 'files' => array('vendor/fill-blanks/routes-efb.php'), 'i18n' => array('vendor/fill-blanks/fill-blanks-phrases-efb.php', 'vendor/fill-blanks/languages/locales.json'), 'version' => '1.0.2', 'version_file' => 'vendor/fill-blanks/class-Emsfb-fill-blanks.php', 'loader' => 'routes'),
 		// F15 phase 2 (P2-BUILDER): My Fields, reusable favourite fields (Pro). Core's contract favorite_fields v1 (builder-bulk-efb.js: EfbBulk.favPack / favInsert).
-		'AdnFAV' => array('dir' => 'favorite-fields', 'name' => 'My Fields', 'package' => 1, 'contract' => 'favorite_fields', 'files' => array('vendor/favorite-fields/routes-efb.php'), 'i18n' => array('vendor/favorite-fields/favorite-fields-phrases-efb.php', 'vendor/favorite-fields/languages/locales.json'), 'loader' => 'routes'),
+		'AdnFAV' => array('dir' => 'favorite-fields', 'name' => 'My Fields', 'package' => 1, 'contract' => 'favorite_fields', 'files' => array('vendor/favorite-fields/routes-efb.php'), 'i18n' => array('vendor/favorite-fields/favorite-fields-phrases-efb.php', 'vendor/favorite-fields/languages/locales.json'), 'version' => '1.0.1', 'version_file' => 'vendor/favorite-fields/class-Emsfb-favorite-fields.php', 'loader' => 'routes'),
 		// F20: the customer portal is not an add-on: it is the separate, free plugin EFB Customer Portal (efb-customer-portal),
 		// on every plan (portal contract 1.1; capabilities.portal_core.plugin describes it). No catalogue entry, no plan gate.
 	);
@@ -148,6 +151,8 @@ class Addon_Catalog {
 						'files'    => self::paths(isset($e['files']) ? $e['files'] : array()),
 						'i18n'     => self::paths(isset($e['i18n']) ? $e['i18n'] : array()),
 						'loader'   => isset($e['loader']) && in_array($e['loader'], array('manual', 'payments', 'routes'), true) ? $e['loader'] : 'manual',
+						'version'  => isset($e['version']) && is_string($e['version']) && preg_match('/^\d+\.\d+\.\d+$/', $e['version']) ? $e['version'] : '',
+						'version_file' => isset($e['version_file']) ? implode('', self::paths(array($e['version_file']))) : '',
 						'help'     => self::help_map(isset($e['help']) ? $e['help'] : (isset(self::HELP[$code]) ? self::HELP[$code] : array())),
 					);
 					// G4-11: [phrase class, key] of the note on what removing the add-on does with its data.
@@ -156,6 +161,8 @@ class Addon_Catalog {
 			}
 		}
 		foreach ($map as $code => $e) {
+			if (!isset($map[$code]['version'])) $map[$code]['version'] = '';
+			if (!isset($map[$code]['version_file'])) $map[$code]['version_file'] = '';
 			if (!isset($map[$code]['i18n'])) $map[$code]['i18n'] = array();
 			if (!isset($map[$code]['help'])) $map[$code]['help'] = isset(self::HELP[$code]) ? self::HELP[$code] : array();
 		}
@@ -304,6 +311,55 @@ class Addon_Catalog {
 		return true;
 	}
 
+	/** QA r13 A2: how an add-on declares its version: `const VERSION = 'x.y.z'` (group 1) or define('EMSFB_…VERSION' / 'EFB_…VERSION', 'x.y.z') (group 2). */
+	const VERSION_PATTERN = '/\bconst\s+VERSION\s*=\s*\'(\d+\.\d+\.\d+)\'|define\(\s*\'(?:EMSFB|EFB)_[A-Z_]*VERSION\'\s*,\s*\'(\d+\.\d+\.\d+)\'/';
+
+	/** QA r13 A2: the add-on's latest version this core knows ('' when the catalogue has none for it). */
+	public static function latest_version($code) {
+		$e = self::get($code);
+		return $e && !empty($e['version']) ? (string) $e['version'] : '';
+	}
+
+	/**
+	 * QA r13 A2: the version of the installed add-on, read from its version_file (no code of it is loaded). '' when the
+	 * add-on is not there or the catalogue does not say where it declares one; '0.0.0' when the file is there and
+	 * declares none (Persia Pay before 1.0.1). $base: the plugin folder (tests), default EMSFB_PLUGIN_DIRECTORY.
+	 */
+	public static function installed_version($code, $base = null) {
+		$e = self::get($code);
+		if (!$e || empty($e['version_file'])) return '';
+		$dir = $base !== null ? rtrim((string) $base, '/') . '/' : (defined('EMSFB_PLUGIN_DIRECTORY') ? rtrim((string) EMSFB_PLUGIN_DIRECTORY, '/') . '/' : '');
+		$file = $dir . $e['version_file'];
+		if ($dir === '' || !is_file($file)) return '';
+		// The first 16 KB: the declaration is at the top of the file (read only for add-ons that are installed and on).
+		$src = (string) @file_get_contents($file, false, null, 0, 16384);
+		if (!preg_match(self::VERSION_PATTERN, $src, $m)) return '0.0.0';
+		return isset($m[2]) && $m[2] !== '' ? $m[2] : $m[1];
+	}
+
+	/**
+	 * QA r13 A2: whether an installed add-on is older than the version this core knows, so the Add-ons page offers
+	 * Update (downloaded again and replaced in place; settings and data stay). Not when its files are gone (that is
+	 * "missing"), and not again after an update that brought no newer version (option emsfb_addon_update_tried, written
+	 * by the install): the server may still give the older one, and Update must not come back in a loop. A newer core
+	 * that knows a newer version offers it again.
+	 */
+	public static function update_available($code, $base = null) {
+		$latest = self::latest_version($code);
+		if ($latest === '') return false;
+		$e = self::get($code);
+		$dir = $base !== null ? rtrim((string) $base, '/') . '/' : (defined('EMSFB_PLUGIN_DIRECTORY') ? rtrim((string) EMSFB_PLUGIN_DIRECTORY, '/') . '/' : '');
+		foreach ((array) $e['files'] as $f) {
+			if (!is_file($dir . $f) && $base !== null) return false;
+		}
+		if ($base === null && !self::files_present($code)) return false;
+		$installed = self::installed_version($code, $base);
+		if ($installed === '' || version_compare($installed, $latest, '>=')) return false;
+		$tried = function_exists('get_option') ? get_option('emsfb_addon_update_tried', array()) : array();
+		if (is_array($tried) && isset($tried[$code]['latest'], $tried[$code]['got']) && $tried[$code]['latest'] === $latest && $tried[$code]['got'] === $installed) return false;
+		return true;
+	}
+
 	/** Why an add-on is not usable now: null (usable), 'addon' (not installed / off / files missing), 'plan', 'update' (contract too old). */
 	public static function state($code, $settings = null) {
 		$e = self::get($code);
@@ -378,8 +434,14 @@ class Addon_Catalog {
 			if (self::flag_on($code, $settings)) {
 				if (!self::files_present($code)) $state = 'missing';
 				else $state = class_exists('\\Emsfb\\Split') && Split::addon_state($code) === 'update' ? 'update' : 'ok';
+				// QA r13 A2: an older version of the add-on (Split::addon_state() only knows contracts): Update too.
+				if ($state === 'ok' && self::update_available($code)) $state = 'update';
 			}
 			$out[$code] = array('package' => (int) $e['package'], 'name' => $e['name'], 'contract' => $e['contract'], 'help' => empty($e['help']) ? '' : self::resolve_help($e['help'], $locale), 'screen' => self::screen_url($code), 'state' => $state);
+			if ($state === 'update' && $e['version'] !== '' && self::installed_version($code) !== '') {
+				$out[$code]['version'] = self::installed_version($code);
+				$out[$code]['latest'] = $e['version'];
+			}
 			if ($state === 'ok' && !empty($e['data_note'])) $out[$code]['data_note'] = self::data_note($e);
 		}
 		return $out;

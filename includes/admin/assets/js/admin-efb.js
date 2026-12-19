@@ -1441,10 +1441,22 @@ createCardAddoneEfb = (i) => {
   let colorNtn = 'btn-primary';
   /* QA3-002: an installed add-on that is older than this core (state 'update') or whose files are gone ('missing') is
      downloaded again from its card: Update / Install, not Remove. */
-  const addonState = (efb_var.addon_catalog && efb_var.addon_catalog[i.name] && efb_var.addon_catalog[i.name].state) || '';
+  const addonCat = (efb_var.addon_catalog && efb_var.addon_catalog[i.name]) || {};
+  const addonState = addonCat.state || '';
+  /* QA r13 A2: an older version of a working add-on (addon_catalog[code].version < .latest): Update, the versions in
+     words, and Remove stays next to it (the add-on works; Update is an offer). */
+  let versionNote = '';
+  let removeAlso = '';
   if (isInstalled && (addonState === 'update' || addonState === 'missing')) {
     nameNtn = addonState === 'update' ? (efb_var.text.addonUpdateBtn || 'Update') : (efb_var.text.addonInstallBtn || efb_var.text.install);
     iconNtn = addonState === 'update' ? 'bi-arrow-repeat' : 'bi-download';
+    if (addonState === 'update' && addonCat.latest && addonCat.version) {
+      const vEsc = (v) => String(v).replace(/[^0-9.]/g, '');
+      const vt = String(efb_var.text.addonNewVersionT || 'Version %1$s is ready (this site has %2$s). Updating keeps your settings and data.')
+        .replace('%1$s', `<bdi dir="ltr">${vEsc(addonCat.latest)}</bdi>`).replace('%2$s', `<bdi dir="ltr">${vEsc(addonCat.version === '0.0.0' ? '1.0.0' : addonCat.version)}</bdi>`);
+      versionNote = `<p class="efb fs-7 text-muted efb-addon-version" id="efb-addon-ver-${i.name}" dir="auto" data-addon="${i.name}"><i class="efb bi-arrow-up-circle mx-1" aria-hidden="true"></i>${vt}</p>`;
+      removeAlso = `<a class="efb float-end btn mb-1 btn-outline-secondary btn-lg mx-1 efb-addon-remove-also" role="button" tabindex="0" data-addon="${i.name}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onClick="funBTNAddOnsUnEFB('${i.name}')">${efb_var.text.remove}</a>`;
+    }
   }else if (isInstalled){
     funNtn=`funBTNAddOnsUnEFB('${i.name}')`;
     nameNtn = efb_var.text.remove;
@@ -1473,7 +1485,8 @@ createCardAddoneEfb = (i) => {
   <h5 class="efb card-title efb"><i class="efb  ${i.icon} mx-1"></i><span class="efb efb-card-title-text">${i.title}</span></h5>
   <div class="efb row" ><p class="efb card-text efb ${mobile_view_efb ? '' : 'fs-7'} float-start my-3">${i.desc}  </p></div>
   ${i.name === 'AdnPDP' || i.name === 'AdnADP' ? `<p class="efb fs-7 text-muted efb-addon-replaced" data-addon="${i.name}"><i class="efb bi-info-circle mx-1" aria-hidden="true"></i>${efb_var.text.cal_addon_replaced || 'Replaced by the Date (advanced) field, which has every calendar without this add-on. Fields that use it keep working.'}</p>` : ''}
-  <a id="${i.name}" data-vrequired="${i.v_required}" class="efb float-end btn addons mb-1 efb ${colorNtn} btn-lg float-end btn-r" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onClick="${funNtn}"><i class="efb ${iconNtn} mx-1"></i>${nameNtn}</b></a>
+  ${versionNote}
+  <a id="${i.name}" data-vrequired="${i.v_required}"${versionNote ? ` aria-describedby="efb-addon-ver-${i.name}"` : ''} class="efb float-end btn addons mb-1 efb ${colorNtn} btn-lg float-end btn-r" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onClick="${funNtn}"><i class="efb ${iconNtn} mx-1"></i>${nameNtn}</b></a>${removeAlso}
   ${efb_addon_help_link_efb(i)}
   </div></div></div>`
 }
