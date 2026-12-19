@@ -10303,6 +10303,7 @@ public function check_nonce_permission_efb($request) {
 			$this->efbFunction->send_email_noti_sid_plugins_efb('userActionEvent');
 			return '<p style="color:#ff4b93;text-align: center;">'.$lan['sxnlex'].'</p>'.Js_();
 		}
+		get_efbFunction()->ensure_temp_links_table_efb(); // QA r13 A4
 		$table_name = $this->db->prefix . 'emsfb_temp_links';
 		$sql = $this->db->prepare("SELECT * FROM $table_name WHERE code = %s", $sid);
 		$row = $this->db->get_row($sql);
@@ -10366,6 +10367,7 @@ public function check_nonce_permission_efb($request) {
 			$this->db = $wpdb;
 		}
 
+		get_efbFunction()->ensure_temp_links_table_efb(); // QA r13 A4: the link must be stored to work
 		$table_name = $this->db->prefix . 'emsfb_temp_links';
 		$ip = !empty($this->ip) ? $this->ip : \Emsfb\Privacy::store_ip($this->get_ip_address(), $fid);
 
@@ -10423,6 +10425,7 @@ public function check_nonce_permission_efb($request) {
             global $wpdb;
             $this->db = $wpdb;
         }
+		get_efbFunction()->ensure_temp_links_table_efb(); // QA r13 A4
 		$table_name = $this->db->prefix . 'emsfb_temp_links';
 		$sql = $this->db->prepare("SELECT * FROM $table_name WHERE code = %s AND status_ = %d", $st, 0);
 		$row = $this->db->get_row($sql);

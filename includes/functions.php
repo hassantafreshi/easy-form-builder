@@ -9736,6 +9736,49 @@ class efbFunction {
 	}
 
 	/**
+	 * QA r13 A4: the table of the register and password-recovery links (wp_emsfb_temp_links), created when it is needed.
+	 * It was created only when an administrator saved or imported a login or register form, so a site without it (a
+	 * form copied from another site, a restored database, the option emsfb_temp_links_table_exists saying "yes" for a
+	 * table that is gone) mailed links that could never work and logged a database error on every request. Checked once
+	 * per request, and only on those rare paths (a register or recovery e-mail, its link, the new password).
+	 *
+	 * @param bool $recheck Ask the database again in this request (tests).
+	 * @return bool Whether the table is there.
+	 */
+	public function ensure_temp_links_table_efb( $recheck = false ) {
+		static $ok = null;
+		if ( null !== $ok && ! $recheck ) {
+			return $ok;
+		}
+		global $wpdb;
+		$table  = $wpdb->prefix . 'emsfb_temp_links';
+		$exists = function () use ( $wpdb, $table ) {
+			return $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table;
+		};
+		$ok = $exists();
+		if ( ! $ok ) {
+			$charset_collate = $wpdb->get_charset_collate();
+			// The same table as efbAdmin::create_temporary_links_table_Emsfb().
+			$sql = "CREATE TABLE $table (
+				id INT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+				username VARCHAR(60) NOT NULL,
+				created_at DATETIME NOT NULL,
+				code VARCHAR(60) NOT NULL,
+				ip_address VARCHAR(45) NOT NULL,
+				status_ TINYINT(1) NOT NULL,
+				PRIMARY KEY (id)
+			) $charset_collate;";
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+			dbDelta( $sql );
+			$ok = $exists();
+		}
+		if ( (bool) get_option( 'emsfb_temp_links_table_exists', false ) !== $ok ) {
+			update_option( 'emsfb_temp_links_table_exists', $ok );
+		}
+		return $ok;
+	}
+
+	/**
 	 * QA r13 A1: "Continue without them for now" on the "Finish updating" screen. The owner opens the plugin while an
 	 * add-on cannot be reinstalled (the server does not give it, no network): only the post-update block is lifted, so
 	 * the pages load with the inline recovery banner (Recover stays there). The add-ons stay on and their settings and

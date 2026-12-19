@@ -4246,6 +4246,11 @@ class Admin {
 
 		$table_name = $wpdb->prefix . 'emsfb_temp_links';
 		$table_exists = get_option('emsfb_temp_links_table_exists', false);
+		// QA r13 A4: the option can say "yes" for a table that is gone (a restored database): the database decides.
+		if ($table_exists && function_exists('get_efbFunction')) {
+			get_efbFunction()->ensure_temp_links_table_efb();
+			return;
+		}
 		if ($table_exists===false) {
 			$charset_collate = $wpdb->get_charset_collate();
 
