@@ -1698,8 +1698,7 @@ function efb_build_addon_cards_efb(searchTerm) {
   let count = 0;
 
   for (let i of fun_get_addons_efb_admin()) {
-    if (i.state != true) continue;
-    if (!((efb_var.language != 'fa_IR' && i.name != 'AdnPPF') || efb_var.language == 'fa_IR')) continue;
+    if (!efb_addon_card_listed_efb(i)) continue;
 
     const v = efb_resolve_addon_display_efb(i);
 
@@ -1716,6 +1715,17 @@ function efb_build_addon_cards_efb(searchTerm) {
   }
 
   return { html: value, count: count };
+}
+
+/**
+ * Whether the Add-ons page lists this add-on's card. Persia Pay is offered on fa_IR sites only, but once it is installed
+ * its card stays on a site in any language, so its Update and Remove are never out of reach (QA r14 A3).
+ */
+function efb_addon_card_listed_efb(i) {
+  if (!i || i.state != true) return false;
+  if (i.name !== 'AdnPPF') return true;
+  const ev = (typeof efb_var !== 'undefined' && efb_var) || {};
+  return ev.language == 'fa_IR' || !!(ev.setting && ev.setting.AdnPPF == 1);
 }
 
 /**
