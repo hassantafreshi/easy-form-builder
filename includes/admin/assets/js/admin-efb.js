@@ -1447,7 +1447,10 @@ createCardAddoneEfb = (i) => {
      words, and Remove stays next to it (the add-on works; Update is an offer). */
   let versionNote = '';
   let removeAlso = '';
-  if (isInstalled && (addonState === 'update' || addonState === 'missing')) {
+  /* A newer version the site's plan cannot download (a Pro add-on on Free Plus): no Update that only opens the plan
+     dialog; the card stays as it was (Remove). */
+  const versionOnly = addonState === 'update' && !!addonCat.latest;
+  if (isInstalled && (addonState === 'missing' || (addonState === 'update' && (!versionOnly || canInstallAddon)))) {
     nameNtn = addonState === 'update' ? (efb_var.text.addonUpdateBtn || 'Update') : (efb_var.text.addonInstallBtn || efb_var.text.install);
     iconNtn = addonState === 'update' ? 'bi-arrow-repeat' : 'bi-download';
     if (addonState === 'update' && addonCat.latest && addonCat.version) {

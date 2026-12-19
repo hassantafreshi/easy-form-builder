@@ -278,6 +278,7 @@ switch ( $scenario ) {
 		check( 'a finished update records what the server gave (no Update loop)', false !== strpos( $admin, 'emsfb_addon_update_tried' ) );
 		$js = $src( 'includes/admin/assets/js/admin-efb.js' );
 		check( 'the card of an older add-on keeps Remove next to Update', false !== strpos( $js, 'efb-addon-remove-also' ) );
+		check( 'no Update the plan cannot download (it would only open the plan dialog)', false !== strpos( $js, "(addonState === 'update' && (!versionOnly || canInstallAddon))" ) );
 		check( 'the card says which version is ready', false !== strpos( $js, 'addonNewVersionT' ) && false !== strpos( $src( 'includes/functions.php' ), '"addonNewVersionT" =>' ) );
 		break;
 
