@@ -2503,10 +2503,12 @@ div#Listefb-150 {
     background-image: linear-gradient(65deg, #263b8e94 0, #6030b8 100%) !important;
 }
 
+/* QA r12 V4: no side padding (it showed as a space inside the word: "Pay ment"); the shadow gives the colour room. */
 .efb.search-highlight {
    background-color: #fff3cd !important;
    color: #856404 !important;
-   padding: 2px 4px !important;
+   padding: 1px 0 !important;
+   box-shadow: 2px 0 0 #fff3cd, -2px 0 0 #fff3cd;
    border-radius: 3px !important;
    font-weight: 600 !important;
    animation: highlight-fade 2s ease-in-out !important;

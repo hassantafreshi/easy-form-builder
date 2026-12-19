@@ -1470,7 +1470,7 @@ createCardAddoneEfb = (i) => {
   return `
   <div class="efb tag mt-0 mb-2 col ${efb_var.rtl == 1 ? 'rtl-text' : ''} ${tagCls}" id="${i.id}"> <div class="efb card efb"><div class="efb card-body">
   ${isLockedAddon ? funProEfb('addon:' + i.name, { fallback: efb_addon_required_package_efb(i) === 3 ? 'free_plus' : 'pro', origin: 'addons' }) : ''}
-  <h5 class="efb card-title efb"><i class="efb  ${i.icon} mx-1"></i>${i.title} </h5>
+  <h5 class="efb card-title efb"><i class="efb  ${i.icon} mx-1"></i><span class="efb efb-card-title-text">${i.title}</span></h5>
   <div class="efb row" ><p class="efb card-text efb ${mobile_view_efb ? '' : 'fs-7'} float-start my-3">${i.desc}  </p></div>
   ${i.name === 'AdnPDP' || i.name === 'AdnADP' ? `<p class="efb fs-7 text-muted efb-addon-replaced" data-addon="${i.name}"><i class="efb bi-info-circle mx-1" aria-hidden="true"></i>${efb_var.text.cal_addon_replaced || 'Replaced by the Date (advanced) field, which has every calendar without this add-on. Fields that use it keep working.'}</p>` : ''}
   <a id="${i.name}" data-vrequired="${i.v_required}" class="efb float-end btn addons mb-1 efb ${colorNtn} btn-lg float-end btn-r" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onClick="${funNtn}"><i class="efb ${iconNtn} mx-1"></i>${nameNtn}</b></a>
