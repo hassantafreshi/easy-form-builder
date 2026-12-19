@@ -629,6 +629,10 @@
     m.setAttribute('role', 'menu');
     m.id = 'efbEntMenu';
     m.innerHTML = items.join('');
+    // QA r13 V5: the menu's keys are handled first (window, capture phase) and go no further: Bootstrap's dropdown
+    // handler (delegated on the document in the capture phase, for any .dropdown-menu) threw on this menu, which has no
+    // Bootstrap toggle, and the arrows did not move.
+    if (!menuKeys.on) { W.addEventListener('keydown', menuKeys, true); menuKeys.on = true; }
     D.body.appendChild(m);
     const r = btn.getBoundingClientRect();
     const w = m.offsetWidth || 200;
@@ -640,6 +644,18 @@
     S.menuBtn = btn;
     const first = m.querySelector('[role="menuitem"]');
     if (first) first.focus();
+  }
+  function menuKeys(e) {
+    const m = e.target && e.target.closest ? e.target.closest('#efbEntMenu') : null;
+    if (!m || ['Escape', 'ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(e.key) === -1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') { closeMenu(true); return; }
+    const list = Array.from(m.querySelectorAll('[role="menuitem"]'));
+    if (!list.length) return;
+    const i = list.indexOf(D.activeElement);
+    const n = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : e.key === 'ArrowDown' ? (i + 1) % list.length : (i - 1 + list.length) % list.length;
+    list[n].focus();
   }
   function closeMenu(refocus) {
     const m = D.getElementById('efbEntMenu');
