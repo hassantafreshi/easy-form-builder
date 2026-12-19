@@ -2,7 +2,7 @@
 /**
  * F04-A: \Emsfb\Calc (includes/class-Emsfb-calc.php) against every vector of
  * docs/feature-gaps/reference/calc-test-vectors.json; no eval / create_function / assert(string) in the
- * file; a 10 000-character formula is refused in under 5 ms; nesting never overflows the stack.
+ * file; a 10 000-character formula is refused in under 5 ms (median of 7 runs); nesting never overflows the stack.
  *
  * Run: php tests/test-calc-engine.php
  */
@@ -48,11 +48,20 @@ $src = preg_replace('#//.*$#m', '', $src);
 t('no eval / create_function / assert / preg_replace /e in class-Emsfb-calc.php', (bool) preg_match('/\beval\s*\(|create_function|\bassert\s*\(|\bshell_exec|\bexec\s*\(|\bsystem\s*\(|\bpassthru|\bproc_open|\bpopen/', $src), false);
 
 $big = str_repeat('1+', 5000);
-$t0 = microtime(true);
+// QA r14 T2: one timing on a busy machine (the suite runs beside servers and browsers) failed now and then (6.5 ms).
+// The median of 7 timed runs (after one warm-up) is what the formula costs; a refusal that parses the whole formula
+// again (tens of ms) still fails it.
 $r = Calc::parse($big);
-$ms = (microtime(true) - $t0) * 1000;
+$runs = array();
+for ($i = 0; $i < 7; $i++) {
+	$t0 = microtime(true);
+	Calc::parse($big);
+	$runs[] = (microtime(true) - $t0) * 1000;
+}
+sort($runs);
+$ms = $runs[3];
 t('a 10 000-character formula: calcLong', $r['code'], 'calcLong');
-t(sprintf('refused in under 5 ms (%.2f ms)', $ms), $ms < 5, true);
+t(sprintf('refused in under 5 ms (median of 7: %.2f ms; fastest %.2f, slowest %.2f)', $ms, $runs[0], $runs[6]), $ms < 5, true);
 t('deep nesting refused', Calc::run(str_repeat('(', 400) . '1' . str_repeat(')', 100))['code'], 'calcDepth');
 $p = Calc::parse('if(gt({a},1),round({a}*1.5,2),sum({r.x}))');
 t('the tree is plain data (arrays and scalars, no objects or closures)', json_encode($p['ast']) !== false && strpos(serialize($p['ast']), 'O:') === false && strpos(serialize($p['ast']), 'C:') === false, true);
