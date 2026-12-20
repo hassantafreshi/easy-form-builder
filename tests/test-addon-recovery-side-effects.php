@@ -125,6 +125,7 @@ function current_user_can( $capability ) { return $GLOBALS['test_can_addons']; }
 function wp_create_nonce( $action = -1 ) { return 'nonce'; }
 function wp_json_encode( $data, $options = 0 ) { return json_encode( $data, $options ); }
 function esc_html__( $text, $domain = '' ) { return $text; }
+function __( $text, $domain = '' ) { return $text; } // QA r16 V2: the add-on labels are plain translated text
 function esc_html( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' ); }
 function esc_attr( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' ); }
 function esc_url( $url ) { return $url; }

@@ -46,7 +46,7 @@ t('admin-efb.js: the runtime bridge efbA11yRepairEfb() is gone', (bool) preg_mat
 $main = (string) file_get_contents($r . 'class-Emsfb.php');
 t('class-Emsfb.php: AdnHSH is "Human Shield"', strpos($main, "'AdnHSH' => 'Human Shield',") !== false, true);
 $fn = (string) file_get_contents($r . 'functions.php');
-t('functions.php: the add-on card title TAdnHSH and the add-on label are "Human Shield"', strpos($fn, "esc_html__('Human Shield','easy-form-builder')") !== false && strpos($fn, "'AdnHSH' => esc_html__( 'Human Shield', 'easy-form-builder' ),") !== false, true);
+t('functions.php: the add-on card title TAdnHSH and the add-on label are "Human Shield"', strpos($fn, "esc_html__('Human Shield','easy-form-builder')") !== false && strpos($fn, "'AdnHSH' => __( 'Human Shield', 'easy-form-builder' ),") !== false /* QA r16 V2: plain label, escaped where printed */, true);
 $left = array();
 foreach (array('class-Emsfb.php', 'functions.php', 'phrases.php', 'class-Emsfb-addon-compatibility.php', 'class-Emsfb-addon-catalog.php') as $f) {
 	$code = '';

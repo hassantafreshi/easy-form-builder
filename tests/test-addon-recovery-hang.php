@@ -188,6 +188,7 @@ function emsfb_is_email_sending_enabled_efb( $settings = null ) { return true; }
 function untrailingslashit( $value ) { return rtrim( (string) $value, '/\\' ); }
 function wp_parse_url( $url, $component = -1 ) { return parse_url( (string) $url, $component ); }
 function esc_html__( $text, $domain = '' ) { return $text; }
+function __( $text, $domain = '' ) { return $text; } // QA r16 V2: the add-on labels are plain translated text
 function esc_html( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' ); }
 function esc_attr( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' ); }
 function esc_url( $url ) { return $url; }
