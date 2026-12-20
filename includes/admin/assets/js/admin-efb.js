@@ -1242,6 +1242,8 @@ function actionSendAddons_efb(val) {
    is available." The phrase is esc_html__() already; the versions are digits and dots, isolated left to right. */
 function efb_addon_no_newer_text_efb(version) {
   const v = String(version == null ? '' : version).replace(/[^0-9.]/g, '');
+  /* QA r15 A2: an add-on that does not say its version (an old Persia Pay reads 0.0.0): no made-up number. */
+  if (v === '' || v === '0.0.0') return String((efb_var.text && efb_var.text.addonNoNewerOldT) || 'The update server still offers the older version this site has. We will offer the update when a newer version is available.');
   return String((efb_var.text && efb_var.text.addonNoNewerT) || 'The update server still offers version %1$s; this site has %2$s. We will offer the update when a newer version is available.')
     .replace('%1$s', `<bdi dir="ltr">${v}</bdi>`).replace('%2$s', `<bdi dir="ltr">${v}</bdi>`);
 }
@@ -1490,8 +1492,11 @@ createCardAddoneEfb = (i) => {
     iconNtn = addonState === 'update' ? 'bi-arrow-repeat' : 'bi-download';
     if (addonState === 'update' && addonCat.latest && addonCat.version) {
       const vEsc = (v) => String(v).replace(/[^0-9.]/g, '');
-      const vt = String(efb_var.text.addonNewVersionT || 'Version %1$s is ready (this site has %2$s). Updating keeps your settings and data.')
-        .replace('%1$s', `<bdi dir="ltr">${vEsc(addonCat.latest)}</bdi>`).replace('%2$s', `<bdi dir="ltr">${vEsc(addonCat.version === '0.0.0' ? '1.0.0' : addonCat.version)}</bdi>`);
+      /* QA r15 A2: an installed copy that does not say its version (an old Persia Pay reads 0.0.0) is "an older version", not a made-up number. */
+      const vt = vEsc(addonCat.version) === '0.0.0'
+        ? String(efb_var.text.addonNewVersionOldT || 'Version %s is ready (this site has an older version). Updating keeps your settings and data.').replace('%s', `<bdi dir="ltr">${vEsc(addonCat.latest)}</bdi>`)
+        : String(efb_var.text.addonNewVersionT || 'Version %1$s is ready (this site has %2$s). Updating keeps your settings and data.')
+          .replace('%1$s', `<bdi dir="ltr">${vEsc(addonCat.latest)}</bdi>`).replace('%2$s', `<bdi dir="ltr">${vEsc(addonCat.version)}</bdi>`);
       versionNote = `<p class="efb fs-7 text-muted efb-addon-version" id="efb-addon-ver-${i.name}" dir="auto" data-addon="${i.name}"><i class="efb bi-arrow-up-circle mx-1" aria-hidden="true"></i>${vt}</p>`;
       removeAlso = `<a class="efb float-end btn mb-1 btn-outline-secondary btn-lg mx-1 efb-addon-remove-also" role="button" tabindex="0" data-addon="${i.name}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onClick="funBTNAddOnsUnEFB('${i.name}')">${efb_var.text.remove}</a>`;
     }
