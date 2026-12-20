@@ -714,7 +714,8 @@ function efb_text_dir_efb(el, rtl) {
   // direction): more Latin words, it reads left to right and the right-to-left names are isolated.
   const R = '\u0590-\u08ff\ufb1d-\ufefc';
   const s = el.textContent.split(/[.!?\u061f](?:\s|$)/).find((x) => /[A-Za-z\u0590-\u08ff\ufb1d-\ufefc]/.test(x)) || '';
-  const bare = s.replace(/"[^"]*"|\u201c[^\u201d]*\u201d|\u00ab[^\u00bb]*\u00bb/g, ' ');
+  // QA r15 V2: Persian / Arabic-Indic digits are numbers, not right-to-left words ("۱ entry restored." is English).
+  const bare = s.replace(/"[^"]*"|\u201c[^\u201d]*\u201d|\u00ab[^\u00bb]*\u00bb/g, ' ').replace(/[\u0660-\u0669\u06f0-\u06f9]/g, '0');
   const n = (re) => (bare.match(re) || []).length;
   // QA r10 B3: with right-to-left words outside the quotes, only an English sentence (it has English function words:
   // "from", "the", "is" …) reads left to right; Latin product names alone ("Stripe Checkout و PayPal Checkout

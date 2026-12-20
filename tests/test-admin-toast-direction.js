@@ -157,6 +157,23 @@ const probe = (page, needles) => page.evaluate((needles) => {
   r = await probe(page, ['Payment', 'saved.']);
   check('ar page, an English sentence: left to right', r.dir === 'ltr' && r.x.Payment < r.x['saved.'], r);
 
+  // QA r15 V2 (r14 verifier and critic): the Entries toasts "۱ entry restored." and "۱ entry deleted permanently." kept
+  // the page's direction (the stop at the line start): the Persian / Arabic digit counted as a right-to-left word, and
+  // these sentences have no English small word. A digit is not a word: they read left to right like the other toasts.
+  for (const [lang, one, twelve] of [['fa-IR', '۱', '۱۲'], ['ar', '١', '١٢']]) {
+    await open(true, lang);
+    for (const [msg, first, last] of [[one + ' entry restored.', 'entry', 'restored.'], [one + ' entry deleted permanently.', 'entry', 'permanently.'], [twelve + ' entries deleted permanently.', 'entries', 'permanently.'], [twelve + ' entries restored.', 'entries', 'restored.']]) {
+      await show(msg);
+      r = await probe(page, [msg.split(' ')[0], first, last]);
+      check(`r15 ${lang} page: "${msg}" reads left to right, the number first and the full stop at the end`, r.dir === 'ltr' && r.x[msg.split(' ')[0]] < r.x[first] && r.x[first] < r.x[last], r);
+    }
+    // A translated sentence with the same digits still keeps the page's direction.
+    const own = lang === 'ar' ? one + ' إدخال تمت استعادته.' : one + ' پاسخ بازیابی شد.';
+    await show(own);
+    r = await probe(page, [own.split(' ')[1], own.split(' ').pop()]);
+    check(`r15 ${lang} page: "${own}" (translated, with the same digit) reads right to left`, r.dir === 'rtl' && r.x[own.split(' ')[1]] > r.x[own.split(' ').pop()], r);
+  }
+
   // en (LTR): unchanged.
   await open(false, 'en');
   await show('Free Plus could not be activated. The licence server could not be reached.');
