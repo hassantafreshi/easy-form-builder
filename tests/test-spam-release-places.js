@@ -18,9 +18,11 @@ const t = (name, ok, info) => { if (ok) { passed++; console.log('[PASS] ' + name
 if (W.skipWithoutWp('spam release takes its places')) process.exit(0);
 
 /* QA r9 B4: inventory (slots) and unique values are plan features: the test runs on Pro whatever the site's plan is,
-   and puts the plan back at the end. */
-const planWas = W.siteState({ plan: 1 }).plan;
-process.on('exit', () => { try { W.siteState({ plan: planWas }); } catch (e) { console.log('[FAIL] the plan could not be put back'); } });
+   and puts the plan back at the end.
+   QA r15 T3: exactly as stored (siteState() wrote the plan "3" back as the number 3), also when the run is stopped
+   (W.keepSite, decision 23 on test sites). */
+W.keepSite();
+W.siteState({ plan: 1 });
 
 const CTL = path.join(__dirname, 'e2e-wp', 'ctl.php');
 const ctl = (...a) => { const o = W.wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(CTL)};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };

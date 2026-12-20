@@ -176,6 +176,7 @@ $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) {
 	echo "[SKIP] site part: {$why}\n";
 } else {
+	$H->keep_site(array('efb_e2e_f12%', 'emsfb_cpv_%')); // QA r15 T3: the owner's settings are put back exactly at the end, also when the run is stopped (decision 23)
 	echo "--- the e2e site (mocked providers) ---\n";
 	$H->ctl('plan', '3');
 	$H->ctl('f12-mu');

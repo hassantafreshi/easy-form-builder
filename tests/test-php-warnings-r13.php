@@ -19,6 +19,7 @@ function t($name, $ok, $detail = null) { global $passed, $failed; if ($ok) { ech
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(); // QA r15 T3: the owner's settings are put back exactly at the end, also when the run is stopped (decision 23)
 
 $mu_dir = rtrim($H->site, '/') . '/wp-content/mu-plugins';
 $mu = $mu_dir . '/efb-test-warn-capture-r13.php';

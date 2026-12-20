@@ -17,6 +17,7 @@
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(); // QA r15 T3: the owner's settings are put back exactly at the end, also when the run is stopped (decision 23)
 
 $pass = 0; $fail = 0;
 function t($label, $actual, $expected) {
@@ -62,7 +63,12 @@ $made = array();
 $smtp0 = $H->ctl('setting', 'smtp');
 try {
 	$H->ctl('plan', '3');
-	$H->ctl('f12-setting', 'smtp=1&secretKey=del&siteKey=del');
+	// QA r15 T3: the owner's anti-spam options must not hold these submits (posted straight after prepare; a used site
+	// has spam_min_time=3: 4 of 8 failed there), and other entries' queued retries are set aside while mails are
+	// counted. Both only for this run: keep_site() and nq-unpark put the site back.
+	$H->ctl('f12-setting', 'smtp=1&secretKey=del&siteKey=del&spam_min_time=0&spam_require_js=del&spam_akismet=del&spam_disallowed_keys=del');
+	$H->ctl('nq-park');
+	register_shutdown_function(function () use ($H) { $H->ctl('nq-unpark'); });
 
 	echo "--- a new form built on the server ---\n";
 	$F = $make('Mail default ' . getmypid());

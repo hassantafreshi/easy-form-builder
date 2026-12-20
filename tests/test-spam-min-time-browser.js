@@ -39,18 +39,19 @@ const shot = (p, n) => (SHOT ? p.screenshot({ path: path.join(SHOT, n) }) : Prom
 
 const KEYS = ['spam_honeypot', 'spam_min_time', 'spam_action'];
 // QA r14 T3: the owner's settings as stored (siteState() writes the plan "3" as the number 3) are put back exactly at
-// the end (ctl site-snap / site-restore, decision 23 on test sites).
-const SNAP = ctl('site-snap');
+// the end (decision 23 on test sites). QA r15 T3: also when the run is stopped (W.keepSite: Ctrl-C, SIGTERM; after a
+// kill -9 the next test that keeps the site puts them back first).
+W.keepSite();
 ctl('nq-park');
 process.on('exit', () => {
   try { ctl('nq-unpark'); } catch (e) { /* the site is gone */ }
-  try { const f = path.join(os.tmpdir(), 'efb-snap-' + process.pid + '.json'); fs.writeFileSync(f, JSON.stringify(SNAP)); ctl('site-restore', f); fs.unlinkSync(f); } catch (e) { /* the site is gone */ }
 });
 const was = ctl('f12-setting', '');
 ctl('f12-setting', 'spam_honeypot=1&spam_min_time=3&spam_action=spam');
 const WAS = W.siteState({ plan: 3 });
 const mailDir = path.join(os.tmpdir(), 'efb-g36-mail-' + process.pid);
 const stopMail = W.captureMail(mailDir);
+process.on('exit', () => { try { stopMail(); } catch (e) { /* already removed */ } }); // also when the run is stopped
 const files = () => { try { return fs.readdirSync(mailDir); } catch (e) { return []; } };
 // The mails written since `seen` (a Set of file names) that carry the tracking code `track`.
 const newMails = (seen, track) => files().filter((f) => !seen.has(f)).map((f) => { try { return fs.readFileSync(path.join(mailDir, f), 'utf8'); } catch (e) { return ''; } }).filter((x) => x.includes(track));

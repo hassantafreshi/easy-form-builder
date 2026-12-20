@@ -45,12 +45,20 @@ class EfbF11Http {
 	/**
 	 * QA r14 T3 (decision 23 on test sites): the owner's settings as stored now, and put back exactly at the end of
 	 * the run (also after a failure or an exception). $extra: more option names the test sets (removed again when
-	 * they did not exist). Returns the snapshot (see restore_site()).
+	 * they did not exist; a name ending in % is a pattern). Returns the snapshot (see restore_site()).
+	 * QA r15 T3: also when the run is stopped: Ctrl-C, SIGTERM (the suite's timeout) and SIGHUP end it through exit,
+	 * so the shutdown function runs; after a kill -9 the snapshot stays kept on the site (ctl site-keep) and the next
+	 * test that keeps the site puts it back first.
 	 */
 	public function keep_site(array $extra = array()) {
-		$snap = $this->ctl('site-snap', implode(',', $extra));
-		if (!is_array($snap) || !array_key_exists('options', $snap)) throw new RuntimeException('site-snap failed');
-		register_shutdown_function(function () use ($snap) { $this->restore_site($snap); });
+		$pid = getmypid();
+		$snap = $this->ctl('site-keep', (string) $pid, implode(',', $extra));
+		if (!is_array($snap) || !array_key_exists('options', $snap)) throw new RuntimeException('site-keep failed');
+		register_shutdown_function(function () use ($pid) { if (getmypid() === $pid) $this->ctl('site-release', (string) $pid); });
+		if (function_exists('pcntl_signal') && function_exists('pcntl_async_signals')) {
+			pcntl_async_signals(true);
+			foreach (array(SIGINT, SIGTERM, SIGHUP) as $sig) pcntl_signal($sig, function ($s) { echo "\n(stopped by signal {$s}: the site's settings are put back)\n"; exit(128 + $s); });
+		}
 		return $snap;
 	}
 

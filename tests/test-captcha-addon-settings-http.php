@@ -19,6 +19,7 @@
 require __DIR__ . '/f12b-http-lib.php';
 $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(array('emsfb_cpv_%', 'emsfb_altcha_v', 'efb_e2e_f12%')); // QA r15 T3: the owner's settings are put back exactly at the end, also when the run is stopped (decision 23) (it switched the plan to Free Plus and hCaptcha off)
 
 $TS = array('site_key' => '1x00000000000000000000AA', 'secret' => '1x0000000000000000000000000000000AA');
 $H->ctl('plan', '3');

@@ -47,6 +47,9 @@
  *   site-snap [opt,opt…]      QA r14 T3: the site owner's settings as stored (the newest emsfb_setting row, emsfb_settings,
  *                             emsfb_pro, emsfb_pro_activeCode, the mail recorder's options and the named ones), raw
  *   site-restore <file>       put back a site-snap (its JSON in <file>) byte for byte; prints {"same":true} when it holds
+ *   site-keep <pid> [opt,…]   QA r15 T3: a site-snap kept on the site for process <pid> (an option ending in % is a
+ *                             pattern); first puts back the snapshots of runs that were stopped (tests/e2e-wp/site-keep.php)
+ *   site-release <pid>        put back what <pid> kept, and forget it
  *   nq-jobs <track>           QA r13 N1: the notification jobs of an entry (no message bodies)
  *   nq-run <seconds>          QA r13 N1: one run of the notification queue, its clock that many seconds ahead
  *   spam-hold <msg_id>        QA r13 N3: an entry held as spam for being sent too fast (what "Not spam" releases)
@@ -872,48 +875,26 @@ switch ( $efb_e2e_cmd ) {
 
 	case 'site-snap':
 	case 'site-restore':
-		// QA r14 T3 (decision 23 on test sites): a test that changes the owner's settings puts them back exactly
-		// (a key it removed, a "3" it wrote as 3, the mail recorder left on). Raw option_value and autoload, so a
-		// value comes back as it was stored, and an option that did not exist is removed again.
-		$efb_e2e_opts = array( 'emsfb_settings', 'emsfb_pro', 'emsfb_pro_activeCode', 'efb_e2e_capture_mail', 'efb_e2e_mails', 'efb_e2e_mail_bodies' );
-		$efb_e2e_snap = function ( $names ) use ( $wpdb ) {
-			$row = $wpdb->get_row( "SELECT id, setting FROM {$wpdb->prefix}emsfb_setting ORDER BY id DESC LIMIT 1", ARRAY_A ); // phpcs:ignore
-			$o = array();
-			foreach ( $names as $n ) {
-				$r = $wpdb->get_row( $wpdb->prepare( "SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = %s", $n ), ARRAY_A ); // phpcs:ignore
-				$o[ $n ] = $r ? array( 'v' => base64_encode( (string) $r['option_value'] ), 'a' => (string) $r['autoload'] ) : null;
-			}
-			return array( 'row' => $row ? array( 'id' => (int) $row['id'], 'setting' => base64_encode( (string) $row['setting'] ) ) : null, 'options' => $o );
-		};
+	case 'site-keep':
+	case 'site-release':
+		// QA r14 T3 / r15 T3 (decision 23 on test sites): a test that changes the owner's settings puts them back exactly
+		// (a key it removed, a "3" it wrote as 3, the mail recorder left on), also after Ctrl-C or a kill: site-keep
+		// first puts back what a stopped run kept (tests/e2e-wp/site-keep.php).
+		require_once dirname( __FILE__ ) . '/site-keep.php';
 		if ( 'site-snap' === $efb_e2e_cmd ) {
 			$extra = isset( $efb_e2e_rest[0] ) && '' !== $efb_e2e_rest[0] ? explode( ',', $efb_e2e_rest[0] ) : array();
-			efb_e2e_out( $efb_e2e_snap( array_values( array_unique( array_merge( $efb_e2e_opts, $extra ) ) ) ) );
+			efb_e2e_out( efb_e2e_site_snap( efb_e2e_site_names( $extra ) ) );
+		}
+		if ( 'site-keep' === $efb_e2e_cmd ) {
+			$extra = isset( $efb_e2e_rest[1] ) && '' !== $efb_e2e_rest[1] ? explode( ',', $efb_e2e_rest[1] ) : array();
+			efb_e2e_out( efb_e2e_site_keep( (int) ( $efb_e2e_rest[0] ?? 0 ), efb_e2e_site_names( $extra ) ) );
+		}
+		if ( 'site-release' === $efb_e2e_cmd ) {
+			efb_e2e_out( efb_e2e_site_release( (int) ( $efb_e2e_rest[0] ?? 0 ) ) );
 		}
 		$want = isset( $efb_e2e_rest[0] ) && is_readable( $efb_e2e_rest[0] ) ? json_decode( (string) file_get_contents( $efb_e2e_rest[0] ), true ) : null;
 		if ( ! is_array( $want ) || ! isset( $want['options'] ) || ! is_array( $want['options'] ) ) efb_e2e_out( array( 'error' => 'no snapshot' ) );
-		if ( ! empty( $want['row']['id'] ) ) {
-			$wpdb->update( $wpdb->prefix . 'emsfb_setting', array( 'setting' => base64_decode( $want['row']['setting'] ) ), array( 'id' => (int) $want['row']['id'] ) );
-		}
-		foreach ( $want['options'] as $n => $o ) {
-			$n = (string) $n;
-			$has = null !== $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM {$wpdb->options} WHERE option_name = %s", $n ) ); // phpcs:ignore
-			if ( null === $o ) {
-				if ( $has ) $wpdb->delete( $wpdb->options, array( 'option_name' => $n ) );
-			} elseif ( $has ) {
-				$wpdb->update( $wpdb->options, array( 'option_value' => base64_decode( $o['v'] ), 'autoload' => $o['a'] ), array( 'option_name' => $n ) );
-			} else {
-				$wpdb->insert( $wpdb->options, array( 'option_name' => $n, 'option_value' => base64_decode( $o['v'] ), 'autoload' => $o['a'] ) );
-			}
-			wp_cache_delete( $n, 'options' );
-		}
-		wp_cache_delete( 'alloptions', 'options' );
-		wp_cache_delete( 'notoptions', 'options' );
-		delete_transient( 'emsfb_settings_transient' );
-		if ( function_exists( 'wp_cache_flush' ) ) wp_cache_flush();
-		if ( function_exists( 'get_setting_Emsfb' ) ) get_setting_Emsfb( '_clear_cache' );
-		$now = $efb_e2e_snap( array_keys( $want['options'] ) );
-		$same = ( null === $want['row'] || ( $now['row'] && (int) $now['row']['id'] === (int) $want['row']['id'] && $now['row']['setting'] === $want['row']['setting'] ) ) && $now['options'] == $want['options'];
-		efb_e2e_out( array( 'same' => $same ) );
+		efb_e2e_out( array( 'same' => efb_e2e_site_put( $want ) ) );
 		break;
 
 	case 'nq-park':

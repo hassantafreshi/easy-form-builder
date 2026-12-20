@@ -15,6 +15,7 @@
 require __DIR__ . '/f12b-http-lib.php';
 $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(array('efb_e2e_f12%', 'usermeta:emsfb_spam_notice_dismissed')); // QA r15 T3: the owner's settings are put back exactly at the end, also when the run is stopped (decision 23)
 
 $H->ctl('plan', '3');
 $H->ctlb('mu');
@@ -56,11 +57,12 @@ t('… a bot\'s answer is spam now (the usual success, entry_status 1)', array(!
 $H->ctl('f12-delete-form', (string) $F['form_id']);
 
 echo "--- §5: forms whose CAPTCHA add-on is gone ---\n";
+// QA r15 T3: one such form reads "1 form uses … It is protected by" (the singular), more read "N forms use … They are".
 $A = $H->ctl('f03-form', 'F12b altcha form', json_encode(array(array('key' => 'nm', 'type' => 'text', 'name' => 'Name'))), 'captcha=1&captcha_provider=altcha');
 $H->fresh_jar();
 $nonce = $H->admin();
 $b = $H->http('GET', '/wp-admin/admin.php?page=Emsfb', null, array(), false)['body'];
-t('the notice names the service and what protects the forms, values in <bdi>, a link to the Add-ons page', array(strpos($b, 'id="efb-cp-notice"') !== false, (bool) preg_match('/<bdi>\d+<\/bdi> forms use <bdi>ALTCHA<\/bdi>, which is not available now\. They are protected by <bdi>Google reCAPTCHA v2<\/bdi>/', $b), strpos($b, 'page=Emsfb_addon') !== false), array(true, true, true));
+t('the notice names the service and what protects the forms, values in <bdi>, a link to the Add-ons page', array(strpos($b, 'id="efb-cp-notice"') !== false, (bool) preg_match('/<bdi>\d+<\/bdi> (?:forms use|form uses) <bdi>ALTCHA<\/bdi>, which is not available now\. (?:They are|It is) protected by <bdi>Google reCAPTCHA v2<\/bdi>/', $b), strpos($b, 'page=Emsfb_addon') !== false), array(true, true, true));
 preg_match('/id="efb-cp-notice" data-efb-notice="cp" data-sig="([a-f0-9]+)"/', $b, $m);
 $H->ajax(array('action' => 'efb_spam_notice', 'do' => 'dismiss_cp', 'nonce' => $nonce, 'sig' => $m[1] ?? ''));
 t('dismissed: gone until the list changes', strpos($H->http('GET', '/wp-admin/admin.php?page=Emsfb', null, array(), false)['body'], 'id="efb-cp-notice"') !== false, false);

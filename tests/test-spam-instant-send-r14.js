@@ -46,6 +46,8 @@ const LATS = String(process.env.LATS || (FULL ? '0,100,250,400' : '0,100,250')).
 console.log(`matrix: ${FULL ? 'full (EFB_INSTANT_FULL=1)' : 'default'}; latencies ${LATS.join(', ')} ms; ${RUNS} runs per 250 ms cell, ${RUNS_OTHER} per other cell`);
 const ORIGIN = new URL(W.url()).origin;
 
+// QA r15 T3: the owner's settings and the site language are put back exactly, also when the suite stops the run.
+W.keepSite(['WPLANG']);
 const was = ctl('f12-setting', '');
 ctl('f12-setting', 'spam_honeypot=1&spam_min_time=3&spam_action=spam');
 const mk = (n) => {

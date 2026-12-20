@@ -96,6 +96,27 @@ function siteState(want) {
 }
 
 /**
+ * QA r15 T3 (decision 23 on test sites): keeps the site owner's settings as stored now (tests/e2e-wp/site-keep.php:
+ * the newest settings row, the plan, the mail recorder and the option names in `extra`; a name ending in % is a
+ * pattern) and puts them back exactly when this process ends: at exit, after a failure, and on Ctrl-C, SIGTERM (the
+ * suite's timeout) or SIGHUP. After a kill -9 the snapshot stays kept on the site and the next test that keeps the
+ * site puts it back first. Returns { snap, release }.
+ */
+function keepSite(extra = []) {
+  const ctlFile = path.join(__dirname, 'e2e-wp', 'ctl.php');
+  const call = (...a) => { const o = wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(ctlFile)};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
+  const snap = call('site-keep', process.pid, (extra || []).join(','));
+  if (!snap || !snap.options) throw new Error('site-keep failed');
+  let released = false;
+  const release = () => { if (released) return null; released = true; try { return call('site-release', process.pid); } catch (e) { return null; } };
+  process.on('exit', release);
+  for (const [sig, n] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) {
+    process.on(sig, () => { console.log(`\n(stopped by ${sig}: the site's settings are put back)`); process.exit(128 + n); });
+  }
+  return { snap, release };
+}
+
+/**
  * Mail capture for a test that reads the messages as files (dir/*.html), as the owner's dev site does
  * (wp-content/efb-mail-capture). When dir already exists the site has its own capture and nothing is installed;
  * otherwise a temporary mu-plugin writes every wp_mail() there instead of sending it. Returns a function that
@@ -195,4 +216,4 @@ async function questionShown(page, { not = '', settle = 500, timeout = 20000 } =
   return page.evaluate(read);
 }
 
-module.exports = { questionShown, submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, captureMail, skipWithoutWp, launch, E2E_SITE };
+module.exports = { questionShown, submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, keepSite, captureMail, skipWithoutWp, launch, E2E_SITE };

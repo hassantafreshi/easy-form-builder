@@ -69,6 +69,12 @@ $wpcli = getenv('EFB_E2E_WPCLI') ?: '';
 if ($site === '' || $wpcli === '' || !is_dir($site)) {
 	echo "[SKIP] the WordPress part: EFB_E2E_SITE_DIR / EFB_E2E_WPCLI are not set\n";
 } else {
+	// QA r15 T3 (decision 23 on test sites): the add-on's switch (emsfb_addon_AdnSS, set to 2 below) and its table
+	// version are put back exactly at the end, also when the run is stopped; the contacts put aside by the probe are
+	// kept in an option first, and a run that was stopped before writing them back has them written back by the next.
+	require_once __DIR__ . '/f11-http-lib.php';
+	$H = new EfbF11Http();
+	$H->keep_site(array('emsfb_addon_AdnSS', 'emsfb_sms_db'));
 	$probe = tempnam(sys_get_temp_dir(), 'efb-sms-tables-') . '.php';
 	file_put_contents($probe, '<?php
 global $wpdb;
@@ -78,9 +84,15 @@ $t = $wpdb->prefix . "emsfb_sms_contact";
 $cols = function () use ($wpdb, $t) { return array_map(function ($r) { return $r->Field; }, (array) $wpdb->get_results("DESCRIBE $t")); };
 $out = array();
 \Emsfb\smssendefb::install_tables();
+// A run stopped while the rows were put aside: they are written back first (never lost).
+$back = function ($rows) use ($wpdb, $t) { foreach ((array) $rows as $row) { if (!$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE id = %d", (int) $row["id"]))) $wpdb->insert($t, $row); } };
+$stale = get_option("efb_e2e_sms_contact_keep", null);
+if (is_array($stale)) { $back($stale); delete_option("efb_e2e_sms_contact_keep"); }
+$out["stale_back"] = is_array($stale) ? count($stale) : 0;
 // SQLite (this site) cannot add a NOT NULL column to a table that has rows (MySQL fills it with an empty text): the rows are put
 // aside around the check and written back after it.
 $keep = (array) $wpdb->get_results("SELECT * FROM $t", ARRAY_A);
+update_option("efb_e2e_sms_contact_keep", $keep, false); // before they are taken off the table
 $wpdb->query("DELETE FROM $t");
 $wpdb->query("ALTER TABLE $t DROP COLUMN new_response_noti");
 $out["dropped"] = !in_array("new_response_noti", $cols(), true);
@@ -91,8 +103,9 @@ update_option("emsfb_addon_AdnSS", 2);
 delete_option("emsfb_sms_db");
 new \Emsfb\smssendefb();
 $out["back"] = in_array("new_response_noti", $cols(), true);
-foreach ($keep as $row) $wpdb->insert($t, $row);
+$back($keep);
 $out["rows_back"] = (int) $wpdb->get_var("SELECT COUNT(*) FROM $t") === count($keep);
+if ($out["rows_back"]) delete_option("efb_e2e_sms_contact_keep");
 $out["version"] = get_option("emsfb_sms_db");
 $out["again"] = \Emsfb\smssendefb::install_tables();
 $out["sent_list"] = array_map(function ($r) { return $r->Field; }, (array) $wpdb->get_results("DESCRIBE {$wpdb->prefix}emsfb_sms_sent_list"));

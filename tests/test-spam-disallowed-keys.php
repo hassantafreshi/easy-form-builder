@@ -23,6 +23,7 @@ function t($name, $actual, $expected) {
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(array('disallowed_keys', 'efb_e2e_f12%')); // QA r15 T3: the owner's settings are put back exactly at the end, also when the run is stopped (decision 23)
 $H->ctl('plan', '3');
 $old_list = $H->ctl('option', 'disallowed_keys');
 $H->ctl('set-option', 'disallowed_keys', "cheap-pills\nکازینو\nspammer@bad.example");
