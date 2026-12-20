@@ -9,10 +9,9 @@
  *  - the server's rule: a send before t0ms − SHOWN_MS + minimum is too fast (a bot at once, or 2.0 s after
  *    prepare, is still held), from there it is accepted; QA r16 V1: up to Spam::GRACE_MS before that the server
  *    waits the rest and stores it (test-spam-grace-r16.php);
- *  - the page: waits from when its request left + elapsed_ms (not the answer's arrival), at most 600 ms earlier
- *    than the arrival, with no extra margin (the send's own start-up on the server is the margin); an answer without
- *    elapsed_ms keeps the old rule. QA r15 V1: "left" and the clamp come from the request's Resource Timing entry
- *    (cases simulated in test-spam-issue-from-r15.js).
+ *  - the page: QA r16 V1: waits from the prepare answer's responseStart (Resource Timing; the server had issued
+ *    the wait by then), with no extra margin; without that entry, from the answer's arrival (cases simulated in
+ *    test-spam-issue-from-r15.js and test-spam-issue-from-r16.js).
  *
  * Run: php tests/test-spam-issue-time-r14.php
  */
@@ -80,9 +79,10 @@ $js = file_get_contents(__DIR__ . '/../public/assets/js/request-health-efb.js');
 // QA r15 V1: when the request left and when the answer began come from its Resource Timing entry (requestStart,
 // responseStart), not Date.now() before fetch; the cases are simulated in tests/test-spam-issue-from-r15.js.
 t('the page notes when its prepare request was made (performance.now)', (bool) preg_match('/const url=efb_request_health\.rest_url\+\'forms\/session\/prepare\', sent=perfNow\(\);\s*try \{\s*response=await fetch\(url,/', $js), true);
-t('the page counts from requestStart + elapsed_ms, never after responseStart nor more than ROUND_TRIP_MAX before it', strpos($js, 'return Math.min(fb, Math.max(fb-ROUND_TRIP_MAX, at));') !== false, true);
+// QA r16 V1: from responseStart only (no asset-trip correction, no ROUND_TRIP_MAX): see test-spam-issue-from-r16.js.
+t('the page counts from the answer\'s responseStart (the server had issued the wait by then)', (bool) preg_match('/function issuedAt\(e, arrived\) \{[^}]*return fb;\s*\}/', $js), true);
 t('without the request\'s timing the page counts from the answer\'s arrival (the old safe rule)', strpos($js, 'context.from=context.issued;') !== false, true);
-t('ROUND_TRIP_MAX is 600 ms', (bool) preg_match('/const ROUND_TRIP_MAX = 600;/', $js), true);
+t('no ROUND_TRIP_MAX any more (QA r16 V1)', strpos($js, 'ROUND_TRIP_MAX') === false, true);
 t('the wait is counted from context.from (else the arrival, as before)', strpos($js, 'need-(Date.now()-(c.from||c.issued))') !== false, true);
 t('no extra margin on wait_ms (it was 50 ms)', strpos($js, 'Math.min(whole, ms>0 ? ms : 0)') !== false, true);
 

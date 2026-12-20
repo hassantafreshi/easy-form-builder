@@ -15,7 +15,8 @@
  * deadline (when it took the prepare in + 2.6 s) is compared with when the send's clock read reaches the server.
  *  1. never held: in every case the send reaches the server's clock at or after the deadline;
  *  2. not slower than needed where the timing shows the network is even (latency on every request, Chrome-style
- *     latency on the answers, a late body): the send leaves at most 30 ms after the earliest safe moment;
+ *     latency on the answers, a late body): since QA r16 V1 the wait counts from responseStart only, so the send
+ *     leaves at most one answer trip (+ the send's own trip) after the earliest safe moment (round 15: 30 ms);
  *  3. the fallbacks (no entry, another origin, two prepares at once, an older server) are on the safe side.
  *
  * Run: node tests/test-spam-issue-from-r15.js
@@ -121,7 +122,10 @@ const CASES = [
     let r;
     try { r = await run(c); } catch (e) { t(name + ': runs', false, String(e && e.stack || e)); continue; }
     t(name + ': never held (send reaches the server at or after its minimum)', !r.held, r);
-    if (fast) t(name + ': not slower than needed (at most 30 ms after the earliest safe moment)', r.late <= 30, r);
+    // QA r16 V1: the wait counts from the answer's first byte (never held, by design), so where the network is even
+    // the send leaves at most the answer's way back + the send's own trip + 40 ms after the earliest safe moment.
+    const bound = (c.p.back || 0) + (c.p.flush || 3) + (c.s.out || 0) + (c.s.stall || 0) + (c.s.boot === undefined ? 20 : c.s.boot) + 40;
+    if (fast) t(name + ': not slower than one answer trip more than needed (' + bound + ' ms)', r.late <= bound, r);
   }
   console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
