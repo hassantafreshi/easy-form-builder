@@ -174,6 +174,26 @@ const probe = (page, needles) => page.evaluate((needles) => {
     check(`r15 ${lang} page: "${own}" (translated, with the same digit) reads right to left`, r.dir === 'rtl' && r.x[own.split(' ')[1]] > r.x[own.split(' ').pop()], r);
   }
 
+  // QA r15 V3 (r14 critic, low): the fa search toast "۱ نتیجه برای این مورد پیدا شد: "E2EWL1Y7G8"" showed its quotes as
+  // E2EWL1Y7G8"": the closing mark went into the code's isolated run. Now one mark on each side of the code.
+  const quotes = () => page.evaluate(() => {
+    const ps = document.querySelectorAll('#alert_container_efb .alert_item_efb p'); const p = ps[ps.length - 1];
+    p.style.whiteSpace = 'nowrap'; document.getElementById('alert_container_efb').style.maxWidth = 'none'; document.getElementById('alert_container_efb').style.width = 'auto';
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), xs = []; let code = null;
+    while (w.nextNode()) { const n = w.currentNode; for (let i = 0; i < n.nodeValue.length; i++) { const ch = n.nodeValue[i]; if (ch !== '"' && !(ch === 'E' && n.nodeValue.slice(i, i + 10) === 'E2EWL1Y7G8')) continue; const r = document.createRange(); r.setStart(n, i); r.setEnd(n, ch === '"' ? i + 1 : i + 10); const b = r.getBoundingClientRect(); if (ch === '"') xs.push(Math.round(b.left)); else code = [Math.round(b.left), Math.round(b.right)]; } }
+    return { text: p.textContent, dir: p.matches(':dir(rtl)') ? 'rtl' : 'ltr', quotes: xs, code };
+  });
+  for (const [lang, msg] of [['fa-IR', '1 نتیجه برای این مورد پیدا شد: "E2EWL1Y7G8"'], ['ar', 'تم العثور على 1 نتيجة: "E2EWL1Y7G8"'], ['fa-IR', 'نتیجه‌ای برای "E2EWL1Y7G8" پیدا نشد.']]) {
+    await open(true, lang);
+    await show(msg, 'Search');
+    const q = await quotes();
+    check(`r15 ${lang} page: "${msg}": one quotation mark on each side of the code`, q.code && q.quotes.length === 2 && Math.min(...q.quotes) < q.code[0] && Math.max(...q.quotes) >= q.code[1] - 1 && q.dir === 'rtl', q);
+  }
+  await open(false, 'en');
+  await show('Found 1 result for: "E2EWL1Y7G8"', 'Search Results');
+  const qe = await quotes();
+  check('r15 en page: "Found 1 result for: "E2EWL1Y7G8"" keeps its quotes around the code', qe.code && qe.quotes.length === 2 && Math.min(...qe.quotes) < qe.code[0] && Math.max(...qe.quotes) >= qe.code[1] - 1, qe);
+
   // en (LTR): unchanged.
   await open(false, 'en');
   await show('Free Plus could not be activated. The licence server could not be reached.');

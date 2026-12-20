@@ -747,7 +747,10 @@ function efb_text_dir_efb(el, rtl) {
     n.nodeValue.split(/(\([A-Za-z\u00c0-\u024f][\w\u00c0-\u024f .,:;!?'"%&+\/@#-]*\)|[A-Za-z\u00c0-\u024f](?:[\w\u00c0-\u024f .,:;!?'"%&+\/@#-]|\([^()\u0590-\u08ff]*\))*)/).forEach((t, i) => {
       const m = i % 2 && t.match(t.trim().split(/\s+/).length > 2 ? /^(.*?)(\s*)$/ : /^(.*?)([\s.,:;!?]*)$/);
       if (!m) return t && f.append(t);
-      const b = document.createElement('bdi'); b.textContent = m[1]; f.append(b, m[2]);
+      // QA r15 V3: a quotation opened before the Latin run ("…: "E2EWL1Y7G8"") keeps its closing mark outside the
+      // isolated run; inside it, the mark was drawn next to the opening one (E2EWL1Y7G8"").
+      const q = /"$/.test(m[1]) && (m[1].split('"').length - 1) % 2 ? 1 : 0;
+      const b = document.createElement('bdi'); b.textContent = m[1].slice(0, m[1].length - q); f.append(b, m[1].slice(m[1].length - q) + m[2]);
     });
     n.replaceWith(f);
   });
