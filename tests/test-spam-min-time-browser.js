@@ -41,7 +41,7 @@ const KEYS = ['spam_honeypot', 'spam_min_time', 'spam_action'];
 // QA r14 T3: the owner's settings as stored (siteState() writes the plan "3" as the number 3) are put back exactly at
 // the end (decision 23 on test sites). QA r15 T3: also when the run is stopped (W.keepSite: Ctrl-C, SIGTERM; after a
 // kill -9 the next test that keeps the site puts them back first).
-W.keepSite();
+W.keepSite(['WPLANG', 'usermeta:emsfb_spam_held_seen']); // QA r16 T1: it switches the language (ctl locale) and opens Entries as the administrator
 ctl('nq-park');
 process.on('exit', () => {
   try { ctl('nq-unpark'); } catch (e) { /* the site is gone */ }
