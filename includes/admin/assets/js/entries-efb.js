@@ -346,8 +346,8 @@
   function renderEmpty() {
     const filtered = S.q || S.from || S.to || S.conds.length;
     return `<tr class="efb"><td colspan="${6 + S.cols.length}" class="efb text-center py-5"><div class="efb-empty-state">${icon('bi-inbox efb-empty-icon')}
-      <p class="efb-empty-title">${esc(filtered ? T('entNoMatch', 'No entries match these filters.') : (S.tab === 'trash' ? T('entTrashEmpty', 'The trash is empty.') : T('noResponse', 'No response')))}</p>
-      ${S.tab === 'trash' && cfg().trash_days ? `<p class="efb-empty-desc">${fill(N('entTrashAuto', cfg().trash_days, 'Entries in the trash are deleted after %s day.', 'Entries in the trash are deleted after %s days.'), [num(cfg().trash_days)])}</p>` : ''}</div></td></tr>`;
+      <p class="efb-empty-title" dir="auto">${esc(filtered ? T('entNoMatch', 'No entries match these filters.') : (S.tab === 'trash' ? T('entTrashEmpty', 'The trash is empty.') : T('noResponse', 'No response')))}</p>
+      ${S.tab === 'trash' && cfg().trash_days ? `<p class="efb-empty-desc" dir="auto">${fill(N('entTrashAuto', cfg().trash_days, 'Entries in the trash are deleted after %s day.', 'Entries in the trash are deleted after %s days.'), [num(cfg().trash_days)])}</p>` : ''}</div></td></tr>`;
   }
 
   /** The whole screen (head buttons, tabs, filters, table, pages, selection bar, live region). */
