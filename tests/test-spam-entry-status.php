@@ -13,6 +13,11 @@
  *  - the daily purge deletes spam older than spam_retention_days only (0 = kept: a site without the setting);
  *  - DB is 1.10 or later (no schema change for F12) and a second upgrade is a no-op.
  *
+ * QA r15 T2 (a used site): the other entries' queued notifications are set aside meanwhile (ctl nq-park, put back at
+ * the end), and only this test's own e-mails are counted: the ones whose subject carries one of its tracking codes or
+ * that go to its own visitor address. Before, a retry of another entry sent during the run was counted ("spam: no
+ * e-mail … got 3").
+ *
  * Run (under the e2e lock): source the e2e env; php tests/test-spam-entry-status.php
  */
 $passed = 0;
@@ -27,6 +32,8 @@ require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 $H->keep_site(array('efb_e2e_f12_http_log', 'efb_e2e_f12_http', 'efb_e2e_f12_verdict')); // QA r14 T3: the owner's settings are put back exactly at the end (decision 23)
+$H->ctl('nq-park');
+register_shutdown_function(function () use ($H) { $H->ctl('nq-unpark'); });
 $H->ctl('plan', '3');
 $H->ctl('f12-mu');
 $H->ctl('f12-setting', 'spam_retention_days=del&spam_honeypot=del&spam_min_time=del&spam_action=del');
@@ -39,15 +46,28 @@ $F = $H->ctl('f03-form', 'F12 status', json_encode(array(array('key' => 'nm', 't
 $fid = (int) $F['form_id'];
 $H->ctl('f14-form-key', (string) $fid, 'webhook_rules', json_encode(array(array('id' => 'w1', 'name' => 'F12', 'enabled' => true, 'priority' => 10, 'action' => 'trigger', 'webhook_id' => 'f12', 'url' => 'https://hooks.example.test/f12', 'method' => 'POST',
 	'conditions' => array('items' => array(array('field_id' => $F['ids']['nm'], 'compare' => 'is_not_empty')))))));
-$rows = function ($name) use ($F) { return array(array('id_' => $F['ids']['nm'], 'name' => 'Name', 'type' => 'text', 'value' => $name), array('id_' => $F['ids']['em'], 'name' => 'E-mail', 'type' => 'email', 'value' => 'visitor@example.test')); };
+$visitor = 'f12-status-' . getmypid() . '-' . mt_rand(1000, 9999) . '@example.test';
+$rows = function ($name) use ($F, $visitor) { return array(array('id_' => $F['ids']['nm'], 'name' => 'Name', 'type' => 'text', 'value' => $name), array('id_' => $F['ids']['em'], 'name' => 'E-mail', 'type' => 'email', 'value' => $visitor)); };
 $entries = function () use ($H, $fid) { $e = $H->ctl('f14-entries', (string) $fid); return is_array($e) ? $e : array(); };
 $http_calls = function () use ($H) { $h = $H->ctl('option', 'efb_e2e_f12_http'); return is_array($h) ? count($h) : 0; };
-$mails = function () use ($H) { $m = $H->ctl('mails'); return is_array($m) ? count($m) : 0; };
+// This test's own recorded e-mails: the subject carries one of its tracking codes, or it goes to its visitor address.
+$tracks = array();
+$mails = function () use ($H, &$tracks, $visitor) {
+	$m = $H->ctl('mails');
+	$own = array_filter(is_array($m) ? $m : array(), function ($x) use ($tracks, $visitor) {
+		$to = implode(',', (array) ($x['to'] ?? ''));
+		if (stripos($to, $visitor) !== false) return true;
+		foreach ($tracks as $tr) if ($tr !== '' && strpos((string) ($x['subject'] ?? ''), $tr) !== false) return true;
+		return false;
+	});
+	return count($own);
+};
 
 /* control: a normal answer */
 $H->fresh_jar();
 $r = $H->submit($fid, $rows('Ham Person'));
 $a = EfbF11Http::answer($r);
+$tracks[] = (string) ($a['track'] ?? '');
 sleep(1);
 $e = $entries();
 t('control: a normal answer is stored active', array(!empty($a['success']), count($e), isset($e[0]['entry_status']) ? (int) $e[0]['entry_status'] : -1), array(true, 1, 0));
@@ -60,6 +80,7 @@ $H->ctl('set-option', 'efb_e2e_f12_verdict', 'spam');
 $H->fresh_jar();
 $r = $H->submit($fid, $rows('Spam Person'));
 $a = EfbF11Http::answer($r);
+$tracks[] = (string) ($a['track'] ?? '');
 sleep(1);
 $e = $entries();
 usort($e, function ($x, $y) { return (int) $y['msg_id'] - (int) $x['msg_id']; });
@@ -83,6 +104,7 @@ $H->ctl('set-option', 'efb_e2e_f12_verdict', 'del');
 $H->fresh_jar(); $r2 = EfbF11Http::answer($H->submit($fid, $rows('Ham Two')));
 $H->fresh_jar(); $r3 = EfbF11Http::answer($H->submit($fid, $rows('Ham Three')));
 $H->fresh_jar(); $r4 = EfbF11Http::answer($H->submit($fid, $rows('Ham Four')));
+foreach (array($r2, $r3, $r4) as $x) $tracks[] = (string) ($x['track'] ?? '');
 t('spam: the F11 total cap (3) counts normal answers only: two more fit, the fourth is refused', array(!empty($r2['success']), !empty($r3['success']), !empty($r4['success'])), array(true, true, false));
 
 /* the F14 list: default tab without it, spam tab with its reasons; "Not spam" */
