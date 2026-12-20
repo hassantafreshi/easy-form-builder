@@ -58,10 +58,11 @@ echo "--- soft checks in milliseconds ---\n";
 t('a send at once after prepare (a bot): too_fast', $sc(20), array('too_fast'));
 t('1 s after prepare: too_fast', $sc(1000), array('too_fast'));
 t('2.0 s after prepare (the old whole-second rule let some through at 2.0 s): too_fast', $sc(2000), array('too_fast'));
-t('just under min − SHOWN_MS after prepare: too_fast', $sc(3000 - $A - 5), array('too_fast'));
+// QA r16 V1: up to Spam::GRACE_MS before that the server waits the rest and stores it (test-spam-grace-r16.php).
+t('just under min − SHOWN_MS − GRACE_MS after prepare: too_fast', $sc(3000 - $A - Spam::GRACE_MS - 5), array('too_fast'));
 t('from min − SHOWN_MS after prepare (min after the form was shown): accepted', $sc(3000 - $A), array());
 t('5 s after: accepted', $sc(5000), array());
-t('never accepted more than SHOWN_MS before the configured minimum', $sc(3000 - $A - 1) === array('too_fast') && $A <= 500, true);
+t('never accepted more than SHOWN_MS + GRACE_MS before the configured minimum', $sc(3000 - $A - Spam::GRACE_MS - 1) === array('too_fast') && $A + Spam::GRACE_MS <= 1000, true);
 $old = array('sid' => 's', 'owner' => 'o', 't0' => 1700000000);
 t('a token without t0ms (issued before this change) keeps the whole-second rule: 2 s → too_fast, 3 s → accepted', array(
 	Spam::soft_checks(array('efb_hp' => '', 'runtime_token' => 'x'), $s0, null, $old, array('now' => 1700000002))['reasons'],

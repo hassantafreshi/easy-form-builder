@@ -6,8 +6,9 @@
  * wait (elapsed_ms), and a new session starts when the server took the request in (REQUEST_TIME_FLOAT). Emsfb\Spam on its own, WordPress stubbed; request-health-efb.js read as text.
  *  - elapsed_ms(): ms from the request's start to $now, rounded up; null without a start or with a wrong one;
  *  - request_ms(): the request's start in ms, never in the future, null without it;
- *  - the server's rule is unchanged: a send before t0ms − SHOWN_MS + minimum is too fast (a bot at once, or 2.5 s
- *    after prepare, is still held), from there it is accepted;
+ *  - the server's rule: a send before t0ms − SHOWN_MS + minimum is too fast (a bot at once, or 2.0 s after
+ *    prepare, is still held), from there it is accepted; QA r16 V1: up to Spam::GRACE_MS before that the server
+ *    waits the rest and stores it (test-spam-grace-r16.php);
  *  - the page: waits from when its request left + elapsed_ms (not the answer's arrival), at most 600 ms earlier
  *    than the arrival, with no extra margin (the send's own start-up on the server is the margin); an answer without
  *    elapsed_ms keeps the old rule. QA r15 V1: "left" and the clamp come from the request's Resource Timing entry
@@ -67,8 +68,9 @@ $req = array('runtime_token' => 'x', Spam::HP_KEY => '');
 $at = function ($ms) use ($req, $s0, $proof, $t0ms) { $r = Spam::soft_checks($req, $s0, null, $proof, array('now_ms' => $t0ms + $ms, 'now' => intdiv($t0ms + $ms, 1000))); return $r['reasons']; };
 $edge = 3000 - Spam::SHOWN_MS;
 t('a bot posting at once after prepare is still too fast', $at(0), array('too_fast'));
-t('a post 2.5 s after prepare is still too fast', $at(2500), array('too_fast'));
-t('a post 1 ms before the minimum (less SHOWN_MS) is too fast', $at($edge - 1), array('too_fast'));
+t('a post 2.0 s after prepare is still too fast', $at(2000), array('too_fast'));
+// QA r16 V1: up to GRACE_MS early the server waits the rest instead of holding (test-spam-grace-r16.php).
+t('a post GRACE_MS + 1 ms before the minimum (less SHOWN_MS) is too fast', $at($edge - Spam::GRACE_MS - 1), array('too_fast'));
 t('a post at the minimum (less SHOWN_MS) is accepted', $at($edge), array());
 t('SHOWN_MS is still 400', Spam::SHOWN_MS, 400);
 t('wait_left_ms at the prepare is the same 2.6 s', Spam::wait_left_ms($s0, intdiv($t0ms, 1000), $t0ms / 1000, $t0ms), $edge);

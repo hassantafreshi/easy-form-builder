@@ -37,6 +37,13 @@ class Spam {
 	 */
 	const SHOWN_MS = 400;
 
+	/**
+	 * QA r16 V1 (decisions 22 + 23: a real visitor is never held because of timing math): a post with a runtime token
+	 * that arrives at most this many ms before the minimum is not held; the server waits the rest and stores it. A
+	 * post earlier than that (a bot), a filled honeypot or no token are handled exactly as before.
+	 */
+	const GRACE_MS = 500;
+
 	/** Soft reasons (spamR_* phrases). */
 	const REASONS = array('honeypot', 'too_fast', 'no_js', 'low_score', 'akismet', 'akismet_discard', 'disallowed_keys', 'filter');
 
@@ -323,10 +330,18 @@ class Spam {
 			if ($has_token && isset($proof['t0ms']) && is_int($proof['t0ms']) && $proof['t0ms'] > 0) {
 				// QA r13 V1: in milliseconds, from when the form was shown (see SHOWN_MS).
 				$now_ms = isset($ctx['now_ms']) ? (int) $ctx['now_ms'] : (isset($ctx['now']) ? $now * 1000 : (int) floor(microtime(true) * 1000));
-				if (($now_ms - self::shown_ms($proof['t0ms'])) < $cfg['min_time'] * 1000) $reasons[] = 'too_fast';
+				$left_ms = $cfg['min_time'] * 1000 - ($now_ms - self::shown_ms($proof['t0ms']));
+				if ($left_ms > 0 && $left_ms <= self::GRACE_MS && !$reasons) {
+					// QA r16 V1: a little early (the page's clock, the network): wait the rest here, then store it as usual.
+					// On the real clock only; a test's own clock (now_ms / now) is told the wait instead.
+					if (!isset($ctx['now_ms']) && !isset($ctx['now'])) usleep((int) min(self::GRACE_MS, $left_ms) * 1000);
+					$waited_ms = (int) $left_ms;
+				} elseif ($left_ms > 0) $reasons[] = 'too_fast';
 			} elseif ($has_token && isset($proof['t0']) && is_numeric($proof['t0']) && ($now - (int) $proof['t0']) < $cfg['min_time']) $reasons[] = 'too_fast';
 		}
-		return array('spam' => (bool) $reasons, 'reasons' => $reasons, 'checked' => $checked, 'action' => $cfg['action']);
+		$out = array('spam' => (bool) $reasons, 'reasons' => $reasons, 'checked' => $checked, 'action' => $cfg['action']);
+		if (isset($waited_ms)) $out['waited_ms'] = $waited_ms;
+		return $out;
 	}
 
 	/**
