@@ -67,6 +67,43 @@
   // QA r14 V1: the most of a prepare's round trip the wait is shortened by. Beyond it the 3 s goal is out of reach
   // anyway, and a long trip is more likely a request that queued in the browser (the send may not queue).
   const ROUND_TRIP_MAX = 600;
+  // QA r15 V1: the page's clock for Resource Timing (NaN without it: the arrival rule is used then).
+  function perfNow() { try { return performance.now(); } catch (e) { return NaN; } }
+  // QA r15 V1: this prepare's own Resource Timing entry: undefined while it is not there yet, null when it cannot be
+  // told apart from another prepare of the same address that started at the same moment (the arrival rule then).
+  function timingOf(url, sent, arrived) {
+    if (!isFinite(sent) || typeof performance==='undefined' || !performance.getEntriesByName) return null;
+    const list=performance.getEntriesByName(new URL(url, window.location.href).href)
+      .filter(e=>e.startTime>=sent-1 && e.responseEnd>0 && e.responseEnd<=arrived+1).sort((a,b)=>a.startTime-b.startTime);
+    if (!list.length) return undefined;
+    return list.length>1 && list[1].startTime-list[0].startTime<2 ? null : list[0];
+  }
+  function connectMs(e) { return e.domainLookupStart>0 && e.connectEnd>=e.domainLookupStart ? e.connectEnd-e.domainLookupStart : 0; }
+  // QA r15 V1: a real person is never held as "possible spam" because of this page's timing (decisions 22 + 23).
+  // When did the server work out wait_ms, on this page's clock (performance.now)? The server took the request in no
+  // sooner than it left the browser (requestStart: time queued in the browser, e.g. behind slow images, and the new
+  // connection do not count, since the send will not wait for them), and its answer had begun by responseStart: so
+  // never later than that (the clamp; a late body does not matter). A round trip longer than the page's fastest one
+  // (a busy server, a slow way out) is all taken as spent before the server took the request in: the safe side.
+  // Time that every request of this page waits before it leaves (a proxy holding each one) is taken off, as the
+  // send waits the same. No same-origin asset with its timing (all from the cache): from responseStart.
+  function issuedAt(e, el, arrived) {
+    const rs=e.requestStart, fb=e.responseStart;
+    if (!(rs>0) || !(fb>=rs) || fb>arrived+1) return null; // another origin without timing: the arrival
+    if (el===null) return fb;
+    let origin=''; try { origin=new URL(e.name).origin; } catch (x) { return fb; }
+    let trip=Infinity, stall=Infinity;
+    performance.getEntriesByType('resource').forEach(r=>{
+      if (r===e || !(r.transferSize>0) || !(r.requestStart>0) || !(r.responseStart>=r.requestStart) || !['script','link','css','img'].includes(r.initiatorType)) return;
+      try { if (new URL(r.name).origin!==origin) return; } catch (x) { return; }
+      trip=Math.min(trip, r.responseStart-r.requestStart);
+      stall=Math.min(stall, Math.max(0, r.requestStart-r.startTime-connectMs(r)));
+    });
+    if (trip===Infinity) return fb;
+    const own=Math.max(0, rs-e.startTime-connectMs(e));
+    const at=rs-Math.min(own, stall)+el+Math.max(0, fb-rs-el-trip);
+    return Math.min(fb, Math.max(fb-ROUND_TRIP_MAX, at));
+  }
   function timeout(ms) {
     if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) return AbortSignal.timeout(ms);
     if (typeof AbortController === 'undefined' || typeof setTimeout === 'undefined') return undefined;
@@ -110,9 +147,9 @@
     if (!force && context.retry && Date.now() < context.retry) return legacy(fid,context);
     context.promise=(async () => {
       let response, value;
-      const sent=Date.now();
+      const url=efb_request_health.rest_url+'forms/session/prepare', sent=perfNow();
       try {
-        response=await fetch(efb_request_health.rest_url+'forms/session/prepare', {
+        response=await fetch(url, {
           method:'POST', credentials:'same-origin', cache:'no-store',
           headers:{'Content-Type':'application/json'},
           // F14: page_sid = the session the page was drawn with, so the server counts one view per page, not two.
@@ -123,11 +160,17 @@
       } catch (error) {}
       if (response && response.ok && value && value.nonce && value.sid && value.runtime_token) {
         context.value=value; context.time=context.issued=Date.now(); context.retry=0;
-        // QA r14 V1: when the server issued the wait, on this page's clock: when the request left plus how long the
-        // server worked (elapsed_ms), so the trip there is not counted twice (the send takes the same trip). Without
-        // elapsed_ms (an older server) the answer's arrival, as before; never more than ROUND_TRIP_MAX earlier.
+        // QA r14 V1 / r15 V1: when the server issued the wait, on this page's clock (see issuedAt), so the trip there
+        // is not counted twice. Without the request's timing: the answer's arrival, as before (always safe).
         const el=typeof value.elapsed_ms==='number' && isFinite(value.elapsed_ms) && value.elapsed_ms>=0 ? value.elapsed_ms : null;
-        context.from=el===null ? context.issued : Math.max(context.issued-ROUND_TRIP_MAX, Math.min(context.issued, sent+el));
+        context.from=context.issued;
+        try {
+          const arrived=perfNow();
+          let e=timingOf(url,sent,arrived);
+          if (e===undefined) { await new Promise(r=>setTimeout(r,0)); e=timingOf(url,sent,arrived); }
+          const at=e ? issuedAt(e,el,arrived) : null;
+          if (at!==null && isFinite(at)) context.from=Math.min(context.issued, context.issued-(perfNow()-at));
+        } catch (error) {}
         share(fid,value); return value;
       }
       const status=response ? response.status : 0;
