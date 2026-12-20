@@ -370,6 +370,8 @@ class Addon_Catalog {
 		if ($latest === '' || !function_exists('get_option')) return '';
 		$tried = get_option('emsfb_addon_update_tried', array());
 		if (!is_array($tried) || !isset($tried[$code]['latest'], $tried[$code]['got']) || $tried[$code]['latest'] !== $latest) return '';
+		// QA r15 A1: written by a fresh Install, not by an Update: the owner asked for no update, so nothing to explain.
+		if (!empty($tried[$code]['fresh'])) return '';
 		$installed = self::installed_version($code, $base);
 		return ($installed !== '' && $installed === $tried[$code]['got'] && version_compare($installed, $latest, '<')) ? $installed : '';
 	}

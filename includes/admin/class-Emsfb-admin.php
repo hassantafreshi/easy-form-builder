@@ -870,6 +870,9 @@ class Admin {
         }
 
         $name_space = 'emsfb_addon_' . $post_value;
+        // QA r15 A1: an Update replaces an add-on that is on the site (its version file is there). A fresh Install, or a
+        // missing add-on put back, is not an Update: it never gets the "the update server still offers..." sentence.
+        $was_installed = class_exists('\Emsfb\Addon_Catalog') && \Emsfb\Addon_Catalog::installed_version($post_value) !== '';
 
         // Build the remote endpoint carefully and record whether the fa_IR
         // branch selected the Iranian mirror or the default global domain.
@@ -1456,8 +1459,14 @@ class Admin {
             $got = \Emsfb\Addon_Catalog::installed_version($post_value);
             if ($got !== '' && version_compare($got, $latest, '<')) {
                 $tried[$post_value] = array('latest' => $latest, 'got' => $got);
-                // QA r14 A1: the page says so instead of "successfully completed".
-                $no_newer = $got;
+                if ($was_installed) {
+                    // QA r14 A1: the page says so instead of "successfully completed".
+                    $no_newer = $got;
+                } else {
+                    // QA r15 A1: a fresh Install shows as installed at once (no Update sentence, now or after a reload);
+                    // Update stays hidden for this version, as after an Update (no loop).
+                    $tried[$post_value]['fresh'] = 1;
+                }
             } else {
                 unset($tried[$post_value]);
             }
