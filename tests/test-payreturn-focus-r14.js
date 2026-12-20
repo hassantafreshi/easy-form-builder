@@ -9,10 +9,14 @@
  * en_US 1280, fa_IR 375, ar 375 (LOCS to narrow):
  *  1. back from paying (the last place), Tab ×15 and a click on a visible input of the form: no prepare answered
  *     4xx/5xx, no console error, no page error; the same after a reload of the result page;
- *  2. a plain visit to the full form: the full card, no prepare, no console error;
+ *  2. a plain visit to the full form: the full card, no prepare of it (r15: the page's second form may be), no
+ *     console error;
  *  3. a normal open text form, view prepare off (no IntersectionObserver): focus on a field prepares (200);
  *  4. the same form after a send (confirmation shown): Tab onto the confirmation prepares nothing more;
  *  5. no sideways scroll.
+ * QA r15 V3: the payment page carries a second, normal form below the paid one. Back from paying, that form is still
+ *    prepared (on view or on focus of its field: 200), so its instant send does not wait the whole minimum after
+ *    Send; the paid form still asks nothing.
  *
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-payreturn-focus-r14.js   (LOCS=en_US:1280,fa_IR:375,ar:375)
  */
@@ -32,11 +36,11 @@ const SHOT = process.env.EFB_SHOT_DIR || '';
 const LOCS = String(process.env.LOCS || 'en_US:1280,fa_IR:375,ar:375').split(',').map((x) => { const [l, w] = x.split(':'); return [l, Number(w)]; });
 
 function watchPage(p) {
-  const log = { errors: [], prepare: [] };
+  const log = { errors: [], prepare: [], byForm: {} };
   // The test site has no site icon: the browser's own /favicon.ico 404 is not the plugin's.
   p.on('console', (m) => { if (m.type() === 'error' && !/\/favicon\.ico$/.test((m.location() && m.location().url) || '')) log.errors.push('console: ' + m.text().slice(0, 200)); });
   p.on('pageerror', (e) => log.errors.push('pageerror: ' + String(e).slice(0, 200)));
-  p.on('response', (r) => { if (/session(\/|%2F)prepare/.test(r.url())) log.prepare.push(r.status()); });
+  p.on('response', (r) => { if (/session(\/|%2F)prepare/.test(r.url())) { log.prepare.push(r.status()); let fid = 0; try { fid = Number(JSON.parse(r.request().postData() || '{}').form_id) || 0; } catch (e) {} (log.byForm[fid] = log.byForm[fid] || []).push(r.status()); } });
   return log;
 }
 
@@ -55,7 +59,10 @@ function watchPage(p) {
       // 1. back from paying for the last place
       const F = ctl('pay-form', 'fixed', 'R14 V2 pay return ' + loc, 'lim_total=1&lim_show_left=1');
       made.push(F.form_id);
-      const url = ctl('page', String(F.form_id)).url;
+      const pg = ctl('page', String(F.form_id));
+      const url = pg.url;
+      // QA r15 V3: a second, normal form on the same page, below the paid one.
+      W.wpEval(`wp_update_post(array('ID' => ${pg.id}, 'post_content' => get_post_field('post_content', ${pg.id}) . "\n<!-- wp:shortcode -->[EMS_Form_Builder id=${plain.form_id}]<!-- /wp:shortcode -->"));`);
       const ctx = await browser.newContext({ viewport: vp });
       const p = await ctx.newPage();
       await p.goto(url, { waitUntil: 'networkidle' });
@@ -75,6 +82,12 @@ function watchPage(p) {
       if (SHOT) await p.screenshot({ path: path.join(SHOT, `v2-payreturn-tab-${loc}-${w}.png`) });
       const bad = log.prepare.filter((s) => s >= 400);
       t(`${view}: back from paying for the last place, Tab and a click: no prepare refused, no console error`, !bad.length && !log.errors.length, { prepare: log.prepare, errors: log.errors });
+      // QA r15 V3: the other form on the page is still prepared (view or focus), the paid one is not asked for.
+      const other = `[id="${plain.ids.f1}_"]`;
+      if (await p.$(other)) { await p.focus(other).catch(() => {}); await sleep(1000); }
+      if (SHOT) await p.screenshot({ path: path.join(SHOT, `v3-payreturn-second-form-${loc}-${w}.png`) });
+      t(`${view}: r15 back from paying, the page's second (normal) form is prepared (200)`, (log.byForm[plain.form_id] || []).some((s) => s === 200) && !(log.byForm[plain.form_id] || []).some((s) => s >= 400), log.byForm);
+      t(`${view}: r15 …and the paid form is still not asked for`, !(log.byForm[F.form_id] || []).length, log.byForm);
       log.prepare.length = 0; log.errors.length = 0;
       await p.reload({ waitUntil: 'networkidle' }); await sleep(1000);
       for (let i = 0; i < 10; i++) { await p.keyboard.press('Tab'); await sleep(60); }
@@ -88,7 +101,7 @@ function watchPage(p) {
       await q.goto(url, { waitUntil: 'networkidle' }); await sleep(800);
       for (let i = 0; i < 8; i++) { await q.keyboard.press('Tab'); await sleep(50); }
       await sleep(800);
-      t(`${view}: a plain visit to the full form shows the full card, asks nothing, no console error`, (await q.evaluate(() => !!document.querySelector('[data-efb-gate="full"]'))) && !l2.prepare.length && !l2.errors.length, { prepare: l2.prepare, errors: l2.errors });
+      t(`${view}: a plain visit to the full form shows the full card, asks nothing, no console error`, (await q.evaluate(() => !!document.querySelector('[data-efb-gate="full"]'))) && !(l2.byForm[F.form_id] || []).length && !l2.prepare.some((s) => s >= 400) && !l2.errors.length, { prepare: l2.byForm, errors: l2.errors });
       await c2.close();
       // 3 + 4. a normal form: focus prepares; after the send, focus on the confirmation does not
       const c3 = await browser.newContext({ viewport: vp });

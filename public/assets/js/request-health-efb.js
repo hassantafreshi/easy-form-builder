@@ -268,8 +268,10 @@
     reset(fid) { contexts.delete(Number(fid)||0); },
     invalidate() { contexts.forEach(context=>{context.time=0;}); tickets.forEach(ticket=>{ticket.time=0;}); }
   };
-  // QA r14 V2: read once, before the payment script takes ?efb_pay=… out of the address.
+  // QA r14 V2: read once, before the payment script takes ?efb_pay=… out of the address. QA r15 V3: null when this is
+  // not a payer's return; else the ids of the form(s) the payment belongs to (empty when not known: every form).
   const PAY_RETURN=paymentReturn();
+  function payReturnFor(fid) { return !!PAY_RETURN && (!PAY_RETURN.size || PAY_RETURN.has(fid)); }
   document.addEventListener('focusin',event=>{
     // F16: focus the page itself moves (a step, the error summary, the thank-you heading: tabindex -1) is not the
     // visitor starting the form; on a full form it would only ask for a context the server refuses.
@@ -282,7 +284,7 @@
     // QA r14 V2: nothing to prepare for on a payer's return page (it shows the payment's result; when that payment
     // took the last place the server refuses the form: a 403 in the console), on a form that shows its confirmation
     // or its full/closed card, or one the server already closed for this visitor. Send still prepares when needed.
-    if (PAY_RETURN || gated(fid) || (target.querySelector && target.querySelector('#doneTitleEfb'))) return;
+    if (payReturnFor(fid) || gated(fid) || (target.querySelector && target.querySelector('#doneTitleEfb'))) return;
     const known=contexts.get(fid);
     if (known && known.closed) return;
     prepare(fid).catch(()=>{});
@@ -299,17 +301,31 @@
   // QA r13 V2: a payer back from the provider (?efb_pay=…, PersiaPay ?Authority=…) sees the result of the payment,
   // not a form to fill: nothing is prepared on view there. When that payment took the last place the server refuses
   // the form (403 efb_form_full), which the browser printed as an error in the console. QA r14 V2: focus neither.
+  // QA r15 V3: only for the form the payment belongs to: another form on the same page is prepared as usual (its
+  // instant send does not wait the whole minimum after Send). The page noted that form when the payment started
+  // (efb_pay_<form id> = the payment's id; PersiaPay: "id"); in another tab or browser it is not known: every form.
   function paymentReturn() {
-    try { const q=new URLSearchParams(window.location.search); return q.has('efb_pay') || q.has('Authority'); } catch (e) { return false; }
+    let q;
+    try { q=new URLSearchParams(window.location.search); } catch (e) { return null; }
+    const uid=q.get('efb_pay'), persia=q.has('Authority');
+    if (!uid && !persia) return null;
+    const fids=new Set();
+    try {
+      const store=window.sessionStorage;
+      if (uid) for (let i=0; i<store.length; i++) { const k=store.key(i), m=/^efb_pay_(\d+)$/.exec(k||''); if (m && store.getItem(k)===uid) fids.add(Number(m[1])); }
+      if (persia && Number(store.getItem('id'))>0) fids.add(Number(store.getItem('id')));
+    } catch (e) { fids.clear(); }
+    // Both kinds of return with only one of them known: not known.
+    return uid && persia && fids.size<2 ? new Set() : fids;
   }
-  if (typeof IntersectionObserver!=='undefined' && !PAY_RETURN) {
+  if (typeof IntersectionObserver!=='undefined' && !(PAY_RETURN && !PAY_RETURN.size)) {
     const watched=new WeakSet();
     const io=new IntersectionObserver(entries=>{
       entries.forEach(entry=>{
         if (!entry.isIntersecting) return;
         const fid=formIdOf(entry.target);
         // A lock or gate card is shown instead of the form: it has no context yet (focus prepares it later).
-        if (!fid || gated(fid)) return;
+        if (!fid || gated(fid) || payReturnFor(fid)) return;
         io.unobserve(entry.target);
         prepare(fid).catch(()=>{});
       });
@@ -322,6 +338,7 @@
         if (watched.has(el)) return;
         watched.add(el);
         const fid=formIdOf(el);
+        if (payReturnFor(fid)) return;
         if (fid && !gated(fid) && inView(el)) { prepare(fid).catch(()=>{}); return; }
         io.observe(el);
       });
