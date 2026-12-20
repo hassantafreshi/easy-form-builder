@@ -15,7 +15,7 @@
 require __DIR__ . '/f12b-http-lib.php';
 $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
-$H->keep_site(array('efb_e2e_f12%', 'usermeta:emsfb_spam_notice_dismissed')); // QA r15 T3: the owner's settings are put back exactly at the end, also when the run is stopped (decision 23)
+$H->keep_site(array('efb_e2e_f12%', 'usermeta:emsfb_spam_notice_dismissed', 'usermeta:emsfb_cp_notice_dismissed')); // QA r15 T3: the owner's settings are put back exactly at the end, also when the run is stopped (decision 23); QA r16 T2: also the CAPTCHA add-on notice it dismisses
 
 $H->ctl('plan', '3');
 $H->ctlb('mu');
