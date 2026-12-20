@@ -15,9 +15,10 @@ function runCard(script, plan) {
     appendChild(c) { this.children.push(c); return c; }, style: {} });
   let focusedId = '';
   const nodes = {};
-  ['efb-recover-status', 'efb-recover-actions', 'efb-recover-details', 'efb-recover-details-list', 'efb-recover-btn', 'efb-recover-intro', 'efb-recover-missing', 'efb-recover-missing-row'].forEach((id) => { nodes[id] = el(id); });
+  ['efb-recover-status', 'efb-recover-actions', 'efb-recover-details', 'efb-recover-details-list', 'efb-recover-btn', 'efb-recover-intro', 'efb-recover-missing', 'efb-recover-missing-row', 'efb-recover-title'].forEach((id) => { nodes[id] = el(id); });
   nodes['efb-recover-intro'].textContent = plan.intro || '';
   nodes['efb-recover-missing'].textContent = plan.missing || '';
+  nodes['efb-recover-title'].textContent = plan.title || '';
   // The Activate button exists once the card wrote it into its actions.
   Object.defineProperty(nodes['efb-recover-actions'], 'innerHTML', { get() { return this._h || ''; }, set(v) { this._h = String(v); if (/efb-recover-activate/.test(v)) { nodes['efb-recover-activate'] = el('efb-recover-activate'); } } });
   // As in a page: innerHTML replaces the text.
@@ -64,6 +65,8 @@ function runCard(script, plan) {
   const cfg = () => ctx.window.efbRecoverAddonsCfg_efb;
   const view = (step) => ({
     step,
+    title: nodes['efb-recover-title'].textContent, // QA r16 V3
+    actions_html: nodes['efb-recover-actions'].innerHTML,
     intro: nodes['efb-recover-intro'].textContent,
     missing: nodes['efb-recover-missing'].textContent,
     missing_row_hidden: nodes['efb-recover-missing-row'].hidden,

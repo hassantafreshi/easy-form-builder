@@ -10112,6 +10112,8 @@ class efbFunction {
 			'reinstalling' => $reinstalling_intro,
 			'details'   => esc_html__( 'Technical details', 'easy-form-builder' ),
 			'restored'  => esc_html__( 'All required add-ons were restored.', 'easy-form-builder' ),
+			// QA r16 V3: the card's heading once every add-on is back (the phrase the reload screen already uses).
+			'restoredTitle' => esc_html__( 'Add-ons restored successfully', 'easy-form-builder' ),
 		);
 		/* translators: Note under the "Continue without them for now" button of the "Finish updating Easy Form Builder" screen */
 		$skip_note = esc_html__( 'Their settings and data are kept. Forms that use them stay paused until they are reinstalled; you can reinstall them later from this page or from Add-ons.', 'easy-form-builder' );
@@ -10136,7 +10138,7 @@ class efbFunction {
 			<style>#efb-addon-recovery button:focus-visible,#efb-addon-recovery a:focus-visible,#efb-addon-recovery summary:focus-visible{outline:3px solid #1e3a8a!important;outline-offset:2px!important;box-shadow:none!important;}</style>
 			<div style="border:1px solid #e0c200;background:#fff9db;border-radius:14px;padding:28px 26px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,0.06);">
 				<div style="margin-bottom:12px;font-size:34px;line-height:1;color:#b58900;"><i class="efb bi-shield-exclamation" aria-hidden="true"></i></div>
-				<h3 class="efb" style="margin:0 0 10px;font-size:1.4em;color:#5a4b00;"><?php echo $title; // phpcs:ignore ?></h3>
+				<h3 class="efb" id="efb-recover-title" style="margin:0 0 10px;font-size:1.4em;color:#5a4b00;"><?php echo $title; // phpcs:ignore ?></h3>
 				<p class="efb" id="efb-recover-intro" dir="auto" style="margin:0 0 18px;color:#6b5d16;font-size:1.02em;line-height:1.7;"><?php echo $intro; // phpcs:ignore ?></p>
 				<?php if ( ! empty( $missing_labels ) ) : ?>
 					<p class="efb" id="efb-recover-missing-row" dir="auto" style="margin:0 0 14px;color:#5a4b00;overflow-wrap:anywhere;"><strong><?php echo esc_html__( 'Missing add-ons:', 'easy-form-builder' ); ?></strong> <span id="efb-recover-missing"><?php echo esc_html( implode( ', ', $missing_labels ) ); ?></span></p>
@@ -10284,9 +10286,12 @@ class efbFunction {
 				cfg.done = true; cfg.queue = [];
 				window.efbRecoverWatch_efb(false);
 				if (actions) {
-					actions.innerHTML = '<button type="button" id="efb-recover-activate" class="efb btn btn-success btn-lg" onclick="location.reload()" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#1a9d55;color:#fff;font-weight:600;min-height:44px;"><i class="efb bi-check2-circle" aria-hidden="true" style="margin-inline-end:6px;"></i>' + cfg.t.activate + '</button>';
+					actions.innerHTML = '<button type="button" id="efb-recover-activate" class="efb btn btn-success btn-lg" onclick="location.reload()" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#157347!important;background-image:none!important;color:#fff!important;font-weight:600;min-height:44px;"><i class="efb bi-check2-circle" aria-hidden="true" style="margin-inline-end:6px;"></i>' + cfg.t.activate + '</button>';
 				}
 				if (intro) { intro.textContent = cfg.t.restored; }
+				// QA r16 V3: the heading no longer says files are missing above "restored".
+				var title = document.getElementById('efb-recover-title');
+				if (title && cfg.t.restoredTitle) { title.textContent = cfg.t.restoredTitle; }
 				if (row) { row.hidden = true; }
 				if (status) { status.innerHTML = '<strong>' + cfg.t.doneTitle + '</strong> ' + cfg.t.doneBody; }
 				if (det) { det.hidden = true; }

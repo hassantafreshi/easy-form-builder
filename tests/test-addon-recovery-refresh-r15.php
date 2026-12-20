@@ -13,7 +13,7 @@
  * Run: php tests/test-addon-recovery-refresh-r15.php
  */
 
-$efb_scenarios = array( 'retry_done', 'second_tab_card', 'second_tab_script', 'second_tab_inline', 'other_run_failed', 'status_endpoint', 'focus_ring' );
+$efb_scenarios = array( 'retry_done', 'second_tab_card', 'second_tab_script', 'second_tab_inline', 'other_run_failed', 'status_endpoint', 'focus_ring', 'done_r16' );
 
 if ( empty( $argv[1] ) ) {
 	$passed = 0;
@@ -320,6 +320,29 @@ switch ( $scenario ) {
 		$test_json = null;
 		try { $fn->ajax_recover_addons_efb(); } catch ( Efb_Test_Json_Exit $e ) {}
 		check( 'it says when another run works now', true === ( $test_json[1]['running'] ?? null ) );
+		break;
+
+	case 'done_r16':
+		// QA r16 V3 (r15 critic, low): once every add-on is back, the heading no longer says "Some add-on files are
+		// missing" above "All required add-ons were restored.", and the Activate button is readable (white text on a
+		// solid green of at least 4.5:1; the button at least 3:1 against the card). The admin style sheet's
+		// ".btn-success.efb" gradient (#0fda31 → #77f5a7, !important) made it 1.4-1.9:1.
+		$fn = new Efb_Progress_Test();
+		$fn->missing = $three;
+		$html = $fn->render_addon_recovery_ui_efb( 'banner', 'admin' );
+		check( 'the heading has an id the card can update', false !== strpos( $html, 'id="efb-recover-title"' ) );
+		$r = $card_run( $html, array( 'restore' => array( 'AdnMOL' => false ), 'title' => 'Some add-on files are missing', 'steps' => array( 'retry_fixed' ) ) );
+		check( 'the card script ran', is_array( $r ) && count( $r ) >= 3 );
+		if ( ! is_array( $r ) || count( $r ) < 3 ) break;
+		$done = $r[2];
+		check( 'while one is missing the heading still says files are missing', 'Some add-on files are missing' === $r[1]['title'], $r[1]['title'] );
+		check( 'once all are back the heading says they were restored (existing translated phrase)', 'Add-ons restored successfully' === $done['title'], $done['title'] );
+		check( '... and the restored line and Activate are shown', $restored_t === $done['intro'] && $done['activate'] );
+		$ah = (string) $done['actions_html'];
+		check( 'the Activate button paints a solid green over the style sheet gradient', false !== strpos( $ah, 'background:#157347!important' ) && false !== strpos( $ah, 'background-image:none!important' ), $ah );
+		check( 'white text on it: at least 4.5:1', efb_contrast( '#ffffff', '#157347' ) >= 4.5, sprintf( '%.2f', efb_contrast( '#ffffff', '#157347' ) ) );
+		check( 'the button against the yellow card: at least 3:1', efb_contrast( '#157347', '#fff9db' ) >= 3, sprintf( '%.2f', efb_contrast( '#157347', '#fff9db' ) ) );
+		check( 'the old gradient start (#0fda31) would fail (proof the check is real)', efb_contrast( '#ffffff', '#0fda31' ) < 4.5, sprintf( '%.2f', efb_contrast( '#ffffff', '#0fda31' ) ) );
 		break;
 
 	case 'focus_ring':
