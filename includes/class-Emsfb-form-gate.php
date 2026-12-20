@@ -650,6 +650,7 @@ class Form_Gate {
 	public static function texts(array $keys) {
 		$defaults = array(
 			'limFullM'         => 'This form has reached its limit and no longer accepts answers.',
+			'formEnded'        => 'This form is closed for your answers.',
 			'limLeft'          => '%s places left',
 			'limReachedM'      => 'You have already sent this form.',
 			'limReachedUntilM' => 'You can send this form again after %s.',
@@ -667,6 +668,19 @@ class Form_Gate {
 		return $out;
 	}
 
+	/**
+	 * QA r16 V3 (decision 22): the "form is full" sentence in the visitor's language. limFullM is a newer phrase the
+	 * language packs may not translate yet: on a site that is not in English, when it comes back in English, the
+	 * existing and long translated "This form is closed for your answers." (formEnded) is used instead.
+	 */
+	private static function full_text($full) {
+		$en = 'This form has reached its limit and no longer accepts answers.';
+		$loc = function_exists('determine_locale') ? (string) determine_locale() : (function_exists('get_locale') ? (string) get_locale() : 'en_US');
+		if ($full !== $en || $loc === '' || strpos($loc, 'en') === 0) return $full;
+		$alt = self::texts(array('formEnded'));
+		return isset($alt['formEnded']) && $alt['formEnded'] !== 'This form is closed for your answers.' ? $alt['formEnded'] : $full;
+	}
+
 	/** The visitor's sentence for a state (the form's own text first). Plain text, not escaped. */
 	public static function message(array $st, array $cfg) {
 		$l = self::texts(array('limFullM', 'limReachedM', 'limReachedUntilM', 'schedPendingM', 'schedClosedM', 'roleDeniedM', 'schedHoursM', 'schedHoursNoneM', 'accReqM'));
@@ -680,7 +694,7 @@ class Form_Gate {
 			case 'closed':
 				return $fill($cfg['closed_msg'] !== '' ? $cfg['closed_msg'] : $l['schedClosedM'], self::fmt_date($cfg['close']));
 			case 'full':
-				return $cfg['full_msg'] !== '' ? $cfg['full_msg'] : $l['limFullM'];
+				return $cfg['full_msg'] !== '' ? $cfg['full_msg'] : self::full_text($l['limFullM']);
 			case 'limited':
 				if ($cfg['user_msg'] !== '') return $fill($cfg['user_msg'], self::fmt_date($st['until']));
 				return $st['until'] ? $fill($l['limReachedUntilM'], self::fmt_date($st['until'])) : $l['limReachedM'];
