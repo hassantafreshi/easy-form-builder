@@ -85,6 +85,13 @@ $efb_e2e_args = isset( $args ) && is_array( $args ) ? array_values( $args ) : ar
 $efb_e2e_cmd  = isset( $efb_e2e_args[0] ) ? $efb_e2e_args[0] : 'state';
 $efb_e2e_rest = array_slice( $efb_e2e_args, 1 );
 
+// QA r16 T4: a run that keeps the site (EFB_E2E_KEEP_PID, set by keep_site() / W.keepSite()) records how it left the
+// site after each command, so a later start puts its snapshot back only where nobody changed the site since.
+if ( getenv( 'EFB_E2E_KEEP_PID' ) ) {
+	require_once dirname( __FILE__ ) . '/site-keep.php';
+	efb_e2e_site_touch_at_end();
+}
+
 function efb_e2e_out( $data ) {
 	echo "\n" . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR ) . "\n";
 	exit( 0 );

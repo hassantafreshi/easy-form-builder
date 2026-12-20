@@ -64,7 +64,11 @@ const boot = () => `define("WP_USE_THEMES",false);require ${JSON.stringify(wpLoa
 
 /** Runs PHP code with WordPress loaded; returns what it printed. */
 function wpEval(code, opts = {}) {
-  return execFileSync(php(), ['-r', boot() + code], { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024, ...opts });
+  // QA r16 T4: in a run that keeps the site (keepSite), each call records how it left the site (site-keep.php touch).
+  const touch = process.env.EFB_E2E_KEEP_PID
+    ? `require_once ${JSON.stringify(path.join(__dirname, 'e2e-wp', 'site-keep.php'))};if(function_exists("efb_e2e_site_touch_at_end"))efb_e2e_site_touch_at_end();`
+    : '';
+  return execFileSync(php(), ['-r', boot() + touch + code], { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024, ...opts });
 }
 
 /** Runs a PHP script of tests/ (a seed script) with the same WordPress; returns what it printed. */
@@ -107,6 +111,8 @@ function keepSite(extra = []) {
   const call = (...a) => { const o = wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(ctlFile)};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
   const snap = call('site-keep', process.pid, (extra || []).join(','));
   if (!snap || !snap.options) throw new Error('site-keep failed');
+  for (const line of snap.report || []) console.log(line); // QA r16 T3/T4: what a stopped run had left, and what was done
+  process.env.EFB_E2E_KEEP_PID = String(process.pid); // QA r16 T4: ctl / wpEval calls record how this run left the site
   let released = false;
   const release = () => { if (released) return null; released = true; try { return call('site-release', process.pid); } catch (e) { return null; } };
   process.on('exit', release);
@@ -127,9 +133,14 @@ function captureMail(dir) {
   const mu = path.join(root(), 'wp-content', 'mu-plugins');
   // r9 B4: named after its folder, so one run's clean-up never removes another run's capture.
   const file = path.join(mu, 'efb-test-mail-capture-' + path.basename(dir).replace(/[^\w-]/g, '') + '.php');
+  // QA r16 T3: first remove the captures that stopped runs left (a SIGKILL), when they are still what the helper wrote.
+  try {
+    const out = wpEval(`require_once ${JSON.stringify(path.join(__dirname, 'e2e-wp', 'site-keep.php'))};echo json_encode(function_exists("efb_e2e_site_mu_sweep")?efb_e2e_site_mu_sweep():array());`).trim().split('\n').pop();
+    for (const line of JSON.parse(out || '[]')) console.log(line);
+  } catch (e) { /* no WordPress here (a stand-in site) */ }
   fs.mkdirSync(mu, { recursive: true });
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(file, `<?php
+  const src = `<?php
 /* TEST ONLY (tests/wp-env.js captureMail): every wp_mail() is written to ${dir} instead of being sent. Removed by the test. */
 add_filter('pre_wp_mail', static function ($pre, $a) {
 \t$to = implode(', ', (array) $a['to']);
@@ -137,9 +148,33 @@ add_filter('pre_wp_mail', static function ($pre, $a) {
 \t@file_put_contents(${JSON.stringify(dir)} . '/' . gmdate('Ymd-His') . '-' . wp_generate_password(6, false) . '.html', $body);
 \treturn true;
 }, 1, 2);
-`);
-  return () => {
+`;
+  // QA r16 T3: recorded before it is written (wp-content/efb-e2e-made/<file>.json: this process, its start time and
+  // the file's sha1), so the next start can remove it if this run is killed; a file not recorded is never removed.
+  const made = path.join(root(), 'wp-content', 'efb-e2e-made');
+  const rec = path.join(made, path.basename(file) + '.json');
+  let start = null;
+  try { const st = fs.readFileSync(`/proc/${process.pid}/stat`, 'utf8'); start = st.slice(st.lastIndexOf(')') + 2).split(' ')[19] || null; } catch (e) { /* not Linux */ }
+  fs.mkdirSync(made, { recursive: true });
+  fs.writeFileSync(rec, JSON.stringify({ file: path.basename(file), dir, pid: process.pid, start, t: Date.now() / 1000, sha1: require('crypto').createHash('sha1').update(src).digest('hex') }));
+  fs.writeFileSync(file, src);
+  const unrecord = () => { try { fs.unlinkSync(rec); } catch (e) { /* gone */ } try { fs.rmdirSync(made); } catch (e) { /* other records */ } };
+  let done = false;
+  // Stopped by a signal (keepSite ends the run through exit): the capture goes at once, the caught mail stays.
+  const atExit = () => {
+    if (done) return;
+    done = true;
     try { fs.unlinkSync(file); } catch (e) { /* gone */ }
+    unrecord();
+    try { if (!fs.readdirSync(dir).length) fs.rmdirSync(dir); else console.log(`(the mail this run caught is kept in ${dir})`); } catch (e) { /* gone */ }
+  };
+  process.on('exit', atExit);
+  return () => {
+    if (done) return;
+    done = true;
+    process.removeListener('exit', atExit);
+    try { fs.unlinkSync(file); } catch (e) { /* gone */ }
+    unrecord();
     try { for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f)); fs.rmdirSync(dir); } catch (e) { /* gone */ }
   };
 }
