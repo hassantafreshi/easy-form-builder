@@ -9807,6 +9807,14 @@ class efbFunction {
 			wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to do this.', 'easy-form-builder' ) ), 403 );
 		}
 
+		// QA r15 A2: the card asks what is still missing (a second tab, or the owner back on the tab): files on disk only,
+		// nothing is downloaded and no backoff or stored reason changes.
+		if ( ! empty( $_POST['status'] ) ) {
+			$scope = isset( $_POST['scope'] ) && 'admin' === $_POST['scope'] ? 'admin' : 'runtime';
+			wp_send_json_success( $this->addon_recovery_status_efb( $scope ) );
+			return;
+		}
+
 		// A manual recovery must never be skipped by an earlier automatic back-off.
 		delete_option( 'emsfb_addons_dl_failures' );
 		delete_transient( 'emsfb_addons_dl_backoff' );
@@ -9830,6 +9838,35 @@ class efbFunction {
 			'missing' => isset( $result['missing'] ) ? $result['missing'] : array(),
 			'errors'  => isset( $result['errors'] ) ? $result['errors'] : array(),
 		) );
+	}
+
+	/**
+	 * QA r15 A2: what the recovery card needs to refresh itself: the add-ons still missing (code and name), whether a
+	 * recovery is downloading right now (another tab or the background) and the names of those whose last attempt failed.
+	 *
+	 * @param string $scope 'admin' (Create, Panel) or 'runtime', as the card was drawn.
+	 * @return array{missing: array, running: bool, failed: string[]}
+	 */
+	public function addon_recovery_status_efb( $scope = 'runtime' ) {
+		$health  = $this->get_addon_local_health_efb( null, $scope );
+		$missing = array();
+		foreach ( array_keys( (array) $health['missing'] ) as $addon_key ) {
+			$missing[] = array( 'k' => (string) $addon_key, 'l' => $this->get_addon_recovery_label_efb( $addon_key ) );
+		}
+		$last   = get_option( 'emsfb_addon_recovery_result', array() );
+		$failed = array();
+		if ( is_array( $last ) && ! empty( $last['errors'] ) && is_array( $last['errors'] ) ) {
+			foreach ( array_keys( $last['errors'] ) as $addon_key ) {
+				if ( isset( $health['missing'][ $addon_key ] ) ) {
+					$failed[] = $this->get_addon_recovery_label_efb( $addon_key );
+				}
+			}
+		}
+		return array(
+			'missing' => $missing,
+			'running' => 'active' === $this->addon_recovery_run_state_efb(),
+			'failed'  => $failed,
+		);
 	}
 
 	/**
@@ -10011,9 +10048,13 @@ class efbFunction {
 		/* QA r14 A2: the page never waits on the add-on server any more (a slow server held Panel 22 s). The card
 		 * starts the recovery itself once the page is shown, unless a recent attempt failed (backoff: the owner sees
 		 * that reason and presses Recover) or another run is downloading right now. */
+		$run_state = $this->addon_recovery_run_state_efb();
 		$auto = ! empty( $queue ) && ! $has_error
 			&& false === get_transient( 'emsfb_addons_dl_backoff' ) && false === get_transient( 'emsfb_addons_renew_backoff' )
-			&& 'none' === $this->addon_recovery_run_state_efb();
+			&& 'none' === $run_state;
+		/* QA r15 A2: another tab (or the background) is restoring them right now: this card says so and refreshes itself
+		 * when they are back, instead of asking the owner to click a button that can only answer "busy". */
+		$waiting = ! empty( $queue ) && ! $has_error && 'active' === $run_state;
 		$failed_labels = array();
 		if ( $has_error ) {
 			foreach ( array_keys( $last_result['errors'] ) as $addon_key ) {
@@ -10030,15 +10071,16 @@ class efbFunction {
 			? esc_html__( 'The plugin was updated, so its add-ons must be reinstalled before this page can load. Click the button below to install them.', 'easy-form-builder' )
 			: esc_html__( 'One or more add-on files are missing. Click the button below to reinstall them.', 'easy-form-builder' );
 		$fail_intro = esc_html__( 'Automatic recovery was attempted but did not finish. Review the reason below, fix it if necessary, then try again.', 'easy-form-builder' );
+		$reinstalling_intro = $is_block
+			/* translators: "Finish updating Easy Form Builder" screen while the missing add-ons are being downloaded again */
+			? esc_html__( 'The plugin was updated, so its add-ons are being reinstalled now. This page opens by itself when they are back.', 'easy-form-builder' )
+			/* translators: Banner while missing add-on files are being downloaded again; the page can be used meanwhile */
+			: esc_html__( 'One or more add-on files are missing. They are being reinstalled now; you can keep working.', 'easy-form-builder' );
 		if ( $has_error ) {
 			$intro = $fail_intro;
-		} elseif ( $auto ) {
+		} elseif ( $auto || $waiting ) {
 			// QA r14 A2: the card is already restoring them; no button to look for.
-			$intro = $is_block
-				/* translators: "Finish updating Easy Form Builder" screen while the missing add-ons are being downloaded again */
-				? esc_html__( 'The plugin was updated, so its add-ons are being reinstalled now. This page opens by itself when they are back.', 'easy-form-builder' )
-				/* translators: Banner while missing add-on files are being downloaded again; the page can be used meanwhile */
-				: esc_html__( 'One or more add-on files are missing. They are being reinstalled now; you can keep working.', 'easy-form-builder' );
+			$intro = $reinstalling_intro;
 		}
 
 		$t = array(
@@ -10059,13 +10101,16 @@ class efbFunction {
 			'failed'    => esc_html__( 'These add-ons could not be restored right now: %s. The add-on server did not answer or did not send them. Your forms, entries and settings are safe; try again in a few minutes.', 'easy-form-builder' ),
 			'renew'     => esc_html__( 'Your subscription needs renewing before the missing add-ons can be restored.', 'easy-form-builder' ),
 			'busy'      => esc_html__( 'The add-ons are already being reinstalled in another tab or in the background. Wait a minute, then reload this page.', 'easy-form-builder' ),
+			/* translators: Add-on recovery card while another browser tab (or the site in the background) is downloading the missing add-ons; the card refreshes by itself */
+			'waiting'   => esc_html__( 'The add-ons are being reinstalled in another tab or in the background. This card updates by itself when they are back.', 'easy-form-builder' ),
+			'reinstalling' => $reinstalling_intro,
 			'details'   => esc_html__( 'Technical details', 'easy-form-builder' ),
 			'restored'  => esc_html__( 'All required add-ons were restored.', 'easy-form-builder' ),
 		);
 		/* translators: Note under the "Continue without them for now" button of the "Finish updating Easy Form Builder" screen */
 		$skip_note = esc_html__( 'Their settings and data are kept. Forms that use them stay paused until they are reinstalled; you can reinstall them later from this page or from Add-ons.', 'easy-form-builder' );
 		// The reason of the last attempt, said once in plain words; the server's own words stay in "Technical details".
-		$first_status = '';
+		$first_status = $waiting ? $t['waiting'] : '';
 		if ( $has_error ) {
 			if ( ! empty( $last_result['renew_required'] ) ) {
 				$first_status = $t['renew'];
@@ -10081,12 +10126,14 @@ class efbFunction {
 		ob_start();
 		?>
 		<div class="efb efb-addon-recovery" id="efb-addon-recovery" style="<?php echo esc_attr( $outer_style ); ?>">
+			<?php /* QA r15 A2: a focus ring that is easy to see on the yellow card (navy, 3 px: over 3:1 on the card, the white button and the yellow one). */ ?>
+			<style>#efb-addon-recovery button:focus-visible,#efb-addon-recovery a:focus-visible,#efb-addon-recovery summary:focus-visible{outline:3px solid #1e3a8a!important;outline-offset:2px!important;box-shadow:none!important;}</style>
 			<div style="border:1px solid #e0c200;background:#fff9db;border-radius:14px;padding:28px 26px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,0.06);">
 				<div style="margin-bottom:12px;font-size:34px;line-height:1;color:#b58900;"><i class="efb bi-shield-exclamation" aria-hidden="true"></i></div>
 				<h3 class="efb" style="margin:0 0 10px;font-size:1.4em;color:#5a4b00;"><?php echo $title; // phpcs:ignore ?></h3>
 				<p class="efb" id="efb-recover-intro" dir="auto" style="margin:0 0 18px;color:#6b5d16;font-size:1.02em;line-height:1.7;"><?php echo $intro; // phpcs:ignore ?></p>
 				<?php if ( ! empty( $missing_labels ) ) : ?>
-					<p class="efb" dir="auto" style="margin:0 0 14px;color:#5a4b00;overflow-wrap:anywhere;"><strong><?php echo esc_html__( 'Missing add-ons:', 'easy-form-builder' ); ?></strong> <span id="efb-recover-missing"><?php echo esc_html( implode( ', ', $missing_labels ) ); ?></span></p>
+					<p class="efb" id="efb-recover-missing-row" dir="auto" style="margin:0 0 14px;color:#5a4b00;overflow-wrap:anywhere;"><strong><?php echo esc_html__( 'Missing add-ons:', 'easy-form-builder' ); ?></strong> <span id="efb-recover-missing"><?php echo esc_html( implode( ', ', $missing_labels ) ); ?></span></p>
 				<?php endif; ?>
 				<div id="efb-recover-actions">
 					<button type="button" id="efb-recover-btn" class="efb btn btn-warning btn-lg" onclick="efbRecoverAddons_efb(this)" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#e0b100;color:#3a2f00;font-weight:600;min-height:44px;">
@@ -10124,7 +10171,9 @@ class efbFunction {
 				t: <?php echo wp_json_encode( $t ); ?>,
 				queue: <?php echo wp_json_encode( $queue ); ?>,
 				block: <?php echo $is_block ? 'true' : 'false'; ?>,
-				auto: <?php echo $auto ? 'true' : 'false'; ?>
+				auto: <?php echo $auto ? 'true' : 'false'; ?>,
+				watch: <?php echo $waiting ? 'true' : 'false'; ?>,
+				scope: <?php echo wp_json_encode( 'admin' === $scope ? 'admin' : 'runtime' ); ?>
 			};
 			/* QA r14 A2: one request per add-on, one after the other, with "3 of 11 restored"; the reason once in plain
 			   words, the server's words in "Technical details". The add-ons' flags and data are never touched here. */
@@ -10143,15 +10192,8 @@ class efbFunction {
 					cfg.running = false;
 					if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
 					if (!failed.length) {
-						if (actions) {
-							actions.innerHTML = '<button type="button" id="efb-recover-activate" class="efb btn btn-success btn-lg" onclick="location.reload()" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#1a9d55;color:#fff;font-weight:600;min-height:44px;"><i class="efb bi-check2-circle" aria-hidden="true" style="margin-inline-end:6px;"></i>' + cfg.t.activate + '</button>';
-						}
-						if (status) { status.innerHTML = '<strong>' + cfg.t.doneTitle + '</strong> ' + cfg.t.doneBody; }
-						if (det) { det.hidden = true; }
-						var act = document.getElementById('efb-recover-activate');
 						// Nothing on the "Finish updating" screen can be lost: it opens the page by itself.
-						if (auto && cfg.block) { window.setTimeout(function () { location.reload(); }, 600); }
-						else if (act && !auto) { act.focus(); }
+						window.efbRecoverShowDone_efb(!auto, auto && cfg.block);
 						return;
 					}
 					cfg.queue = failed.map(function (f) { return { k: f.k, l: f.l }; });
@@ -10160,7 +10202,12 @@ class efbFunction {
 					if (intro) { intro.textContent = cfg.t.failIntro; }
 					if (miss) { miss.textContent = failed.map(function (f) { return f.l; }).join(', '); }
 					if (renew) { say(cfg.t.renew); }
-					else if (busy) { say(cfg.t.busy); }
+					else if (busy) {
+						// QA r15 A2: another tab is restoring them: say so and refresh this card when they are back.
+						if (intro) { intro.textContent = cfg.t.reinstalling; }
+						say(cfg.t.waiting);
+						window.efbRecoverWatch_efb(true);
+					}
 					else { say(String(cfg.t.failed).replace('%s', failed.map(function (f) { return f.l; }).join(', '))); }
 					if (list) {
 						list.textContent = '';
@@ -10219,6 +10266,71 @@ class efbFunction {
 				progress();
 				next();
 			};
+			/* QA r15 A2: all add-ons are back: the card says so (no "did not finish", no old Missing list) and offers
+			   Activate; focusIt moves focus to it (the owner pressed Retry), reload opens the page by itself. */
+			window.efbRecoverShowDone_efb = function (focusIt, reload) {
+				var cfg = window.efbRecoverAddonsCfg_efb;
+				var actions = document.getElementById('efb-recover-actions');
+				var status = document.getElementById('efb-recover-status');
+				var det = document.getElementById('efb-recover-details');
+				var intro = document.getElementById('efb-recover-intro');
+				var row = document.getElementById('efb-recover-missing-row');
+				cfg.done = true; cfg.queue = [];
+				window.efbRecoverWatch_efb(false);
+				if (actions) {
+					actions.innerHTML = '<button type="button" id="efb-recover-activate" class="efb btn btn-success btn-lg" onclick="location.reload()" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#1a9d55;color:#fff;font-weight:600;min-height:44px;"><i class="efb bi-check2-circle" aria-hidden="true" style="margin-inline-end:6px;"></i>' + cfg.t.activate + '</button>';
+				}
+				if (intro) { intro.textContent = cfg.t.restored; }
+				if (row) { row.hidden = true; }
+				if (status) { status.innerHTML = '<strong>' + cfg.t.doneTitle + '</strong> ' + cfg.t.doneBody; }
+				if (det) { det.hidden = true; }
+				var act = document.getElementById('efb-recover-activate');
+				if (reload) { window.setTimeout(function () { location.reload(); }, 600); }
+				else if (act && focusIt) { act.focus(); }
+			};
+			/* QA r15 A2: asks the site what is still missing (files on disk only, nothing is downloaded) and brings the
+			   card up to date: another tab restored them, or the owner comes back to this tab later. */
+			window.efbRecoverCheck_efb = function () {
+				var cfg = window.efbRecoverAddonsCfg_efb;
+				if (cfg.running || cfg.done || cfg.checking) { return; }
+				cfg.checking = true;
+				var body = new FormData();
+				body.append('action', 'emsfb_recover_addons');
+				body.append('nonce', cfg.nonce);
+				body.append('status', '1');
+				body.append('scope', cfg.scope || 'runtime');
+				fetch(cfg.ajax, { method: 'POST', credentials: 'same-origin', body: body })
+					.then(function (r) { return r.json(); })
+					.then(function (res) {
+						var d = res && res.success ? res.data : null;
+						if (!d || cfg.running || cfg.done) { return; }
+						var missing = d.missing || [];
+						if (!missing.length) { window.efbRecoverShowDone_efb(false, cfg.block); return; }
+						cfg.queue = missing;
+						var miss = document.getElementById('efb-recover-missing');
+						if (miss) { miss.textContent = missing.map(function (m) { return m.l; }).join(', '); }
+						// The other run sends one request per add-on: a single quiet moment between two of them is not its end.
+						cfg.idle = d.running ? 0 : (cfg.idle || 0) + 1;
+						if (cfg.watch && cfg.idle >= 2) {
+							// The other run ended and some are still missing: the reason, and Recover is the owner's.
+							window.efbRecoverWatch_efb(false);
+							var intro = document.getElementById('efb-recover-intro');
+							var status = document.getElementById('efb-recover-status');
+							var btn = document.getElementById('efb-recover-btn');
+							if (intro) { intro.textContent = cfg.t.failIntro; }
+							if (status) { status.textContent = (d.failed && d.failed.length) ? String(cfg.t.failed).replace('%s', d.failed.join(', ')) : ''; }
+							if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+						}
+					})
+					.catch(function () {})
+					.then(function () { cfg.checking = false; });
+			};
+			window.efbRecoverWatch_efb = function (on) {
+				var cfg = window.efbRecoverAddonsCfg_efb;
+				cfg.watch = !!on;
+				if (cfg.timer) { window.clearInterval(cfg.timer); cfg.timer = 0; }
+				if (on) { cfg.timer = window.setInterval(window.efbRecoverCheck_efb, 5000); }
+			};
 			window.efbSkipAddonRecovery_efb = function (btn) {
 				var cfg = window.efbRecoverAddonsCfg_efb;
 				var status = document.getElementById('efb-recover-status');
@@ -10243,6 +10355,11 @@ class efbFunction {
 				var efbRecoverStart_efb = function () { window.efbRecoverAddons_efb(document.getElementById('efb-recover-btn'), true); };
 				if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', efbRecoverStart_efb); } else { efbRecoverStart_efb(); }
 			}
+			// QA r15 A2: a card in another tab, or one left open, refreshes itself (every 5 s while another run works, and
+			// whenever the owner comes back to the tab).
+			if (window.efbRecoverAddonsCfg_efb.watch) { window.efbRecoverWatch_efb(true); }
+			if (window.addEventListener) { window.addEventListener('focus', function () { window.efbRecoverCheck_efb(); }); }
+			document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { window.efbRecoverCheck_efb(); } });
 		}
 		</script>
 		<?php
