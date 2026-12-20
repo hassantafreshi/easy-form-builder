@@ -19,7 +19,10 @@
  *   --lock-wait=SEC      wait this long for a busy e2e lock before skipping (default 0)
  *   --e2e="1 2 3"        after the site tests, still under the lock: node tests/e2e-wp/run.js with these scenarios
  *   --filter=REGEX       only files whose path matches (PCRE, without delimiters)
- *   --timeout=SEC        per file (default 600 pure, 1200 site)
+ *   --timeout=SEC        per file (default 600 pure, 1200 site). A file that needs longer says so in its first
+ *                        lines: "@suite-timeout SEC" (QA r15 T1: test-spam-instant-send-r14.js); the larger one counts.
+ *                        A file over its time gets SIGTERM first, so its exit handlers put the test site back,
+ *                        and SIGKILL 20 s later only if it is still running.
  *   --list               print each file's kind and stop
  *   --json=PATH          write the results as JSON
  *   --logs=DIR           keep each file's output there (default: a temporary folder, printed at the end)
@@ -233,6 +236,16 @@ function efb_suite_result($file, $code, $secs, $log, $timed_out) {
 	return array('status' => $status, 'passed' => $passed, 'failed' => $failed, 'counted' => $found, 'exit' => $code, 'seconds' => round($secs, 1), 'why' => $why, 'log' => $log);
 }
 
+/**
+ * QA r15 T1: the time a file may take: the run's timeout, or the file's own "@suite-timeout SEC" (in its first 4 KB)
+ * when that is longer (a long browser matrix would otherwise always be cut off at the site default).
+ */
+function efb_suite_timeout($file, $timeout) {
+	$head = (string) @file_get_contents($file, false, null, 0, 4096);
+	if (preg_match('/@suite-timeout\s+(\d+)/', $head, $m) && (int) $m[1] > $timeout) return (int) $m[1];
+	return $timeout;
+}
+
 /** Runs files, up to $parallel at a time; prints a line per file as it ends. */
 function efb_suite_run(array $list, $parallel, array $env, $timeout, $logs, callable $rel, array &$results) {
 	$queue = $list;
@@ -243,17 +256,22 @@ function efb_suite_run(array $list, $parallel, array $env, $timeout, $logs, call
 			$log = $logs . '/' . str_replace('/', '__', $rel($f)) . '.log';
 			$p = proc_open(efb_suite_cmd($f), array(0 => array('file', '/dev/null', 'r'), 1 => array('file', $log, 'w'), 2 => array('file', $log, 'a')), $pipes, dirname(__DIR__), $env);
 			if (!is_resource($p)) { $results[$rel($f)] = array('status' => 'FAIL', 'passed' => 0, 'failed' => 0, 'counted' => false, 'exit' => -1, 'seconds' => 0, 'why' => 'could not start', 'log' => $log); continue; }
-			$running[] = array('f' => $f, 'p' => $p, 't' => microtime(true), 'log' => $log);
+			$running[] = array('f' => $f, 'p' => $p, 't' => microtime(true), 'log' => $log, 'max' => efb_suite_timeout($f, $timeout), 'term' => 0);
 		}
 		usleep(50000);
 		foreach ($running as $i => $r) {
 			$st = proc_get_status($r['p']);
-			$late = microtime(true) - $r['t'] > $timeout;
+			$late = microtime(true) - $r['t'] > $r['max'];
 			if ($st['running'] && !$late) continue;
+			// QA r15 T3: over its time, a file is asked to stop (SIGTERM: its exit handlers put the site's settings
+			// back), and killed only when it is still running 20 s later.
+			if ($st['running'] && !$r['term']) { proc_terminate($r['p'], 15); $running[$i]['term'] = microtime(true); continue; }
+			if ($st['running'] && microtime(true) - $r['term'] < 20) continue;
 			if ($st['running']) { proc_terminate($r['p'], 9); }
+			$timed_out = $st['running'] || $r['term'] > 0;
 			$code = $st['running'] ? -1 : (int) $st['exitcode'];
 			proc_close($r['p']);
-			$res = efb_suite_result($r['f'], $code, microtime(true) - $r['t'], $r['log'], $st['running']);
+			$res = efb_suite_result($r['f'], $code, microtime(true) - $r['t'], $r['log'], $timed_out);
 			$results[$rel($r['f'])] = $res;
 			$counts = $res['counted'] ? "{$res['passed']} passed" . ($res['failed'] ? ", {$res['failed']} failed" : '') : 'no count';
 			echo "[{$res['status']}] " . $rel($r['f']) . "  ($counts" . ($res['why'] !== '' ? "; {$res['why']}" : '') . ", {$res['seconds']} s)\n";

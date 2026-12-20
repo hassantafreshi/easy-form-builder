@@ -18,7 +18,14 @@
  *  5. the prepare answer carries elapsed_ms; no page errors; no sideways scroll.
  * The server side (a bot posting at once or without the page is still held) is tests/test-spam-ms-r13.php.
  *
- * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-spam-instant-send-r14.js   (LATS=0,100,250,400 RUNS=10 RUNS_OTHER=3)
+ * QA r15 T1: the whole matrix takes about 1,530 s, longer than the suite gives a site test (1,200 s), so the suite
+ * could never pass it. The default run (the suite's) keeps every 0, 100 and 250 ms cell (at 250 ms all four views,
+ * both forms, both modes) with RUNS=5 at 250 ms; the 400 ms check and 10 runs per 250 ms cell are the full matrix:
+ * EFB_INSTANT_FULL=1. The file also asks the suite for more time (below), so even the full matrix fits.
+ * @suite-timeout 2400
+ *
+ * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-spam-instant-send-r14.js
+ *      default: LATS=0,100,250 RUNS=5 RUNS_OTHER=3; EFB_INSTANT_FULL=1: LATS=0,100,250,400 RUNS=10 (each can be set)
  */
 'use strict';
 const path = require('path');
@@ -32,9 +39,11 @@ if (W.skipWithoutWp('spam minimum time: instant send with network latency')) pro
 const CTL = path.join(__dirname, 'e2e-wp', 'ctl.php');
 const ctl = (...a) => { const o = W.wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(CTL)};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
 const SHOT = process.env.EFB_SHOT_DIR || '';
-const RUNS = Number(process.env.RUNS || 10);
+const FULL = process.env.EFB_INSTANT_FULL === '1';
+const RUNS = Number(process.env.RUNS || (FULL ? 10 : 5));
 const RUNS_OTHER = Number(process.env.RUNS_OTHER || 3);
-const LATS = String(process.env.LATS || '0,100,250,400').split(',').map(Number);
+const LATS = String(process.env.LATS || (FULL ? '0,100,250,400' : '0,100,250')).split(',').map(Number);
+console.log(`matrix: ${FULL ? 'full (EFB_INSTANT_FULL=1)' : 'default'}; latencies ${LATS.join(', ')} ms; ${RUNS} runs per 250 ms cell, ${RUNS_OTHER} per other cell`);
 const ORIGIN = new URL(W.url()).origin;
 
 const was = ctl('f12-setting', '');

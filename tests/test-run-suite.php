@@ -96,6 +96,34 @@ file_put_contents($crash, '<?php echo "RESULTS: 2 passed, 0 failed\n"; exit(3);'
 list($code, $out) = $run(array('--no-site', $crash));
 t('a file that exits non-zero fails even when its count is clean', $code === 1 && strpos($out, 'exit 3') !== false, $out);
 
+/* QA r15 T1: a file that needs longer than the run's timeout says so ("@suite-timeout SEC" in its first lines), and
+ * gets that time; a file without it is still stopped. Over its time a file gets SIGTERM first (its exit handlers put
+ * the test site's settings back, T3), SIGKILL only 20 s later. */
+$long = "$tmp/test-fixture-long.php";
+file_put_contents($long, "<?php\n/* a long matrix\n * @suite-timeout 6\n */\nsleep(3); echo \"RESULTS: 1 passed, 0 failed\\n\";");
+$short = "$tmp/test-fixture-short.php";
+file_put_contents($short, '<?php sleep(3); echo "RESULTS: 1 passed, 0 failed\n";');
+list($code, $out) = $run(array('--no-site', '--timeout=1', $long));
+t('a file with "@suite-timeout 6" may take 3 s under --timeout=1', $code === 0 && strpos($out, '[PASS] ' . $long) !== false, $out);
+list($code, $out) = $run(array('--no-site', '--timeout=1', $short));
+t('...a file without it is still stopped at the run\'s timeout', $code === 1 && strpos($out, '[FAIL] ' . $short) !== false && strpos($out, 'timed out') !== false, $out);
+if (function_exists('pcntl_signal')) {
+	$term = "$tmp/test-fixture-term.php";
+	$tmark = "$tmp/term-ran.txt";
+	@unlink($tmark);
+	file_put_contents($term, '<?php pcntl_async_signals(true); pcntl_signal(SIGTERM, function () { exit(143); });'
+		. ' register_shutdown_function(function () { file_put_contents(' . var_export($tmark, true) . ', "restored"); });'
+		. ' sleep(30); echo "RESULTS: 1 passed, 0 failed\n";');
+	$t0 = microtime(true);
+	list($code, $out) = $run(array('--no-site', '--timeout=1', $term));
+	$secs = microtime(true) - $t0;
+	t('over its time a file gets SIGTERM first: its shutdown handler ran (the site put back), and the run counts it as timed out', $code === 1 && is_file($tmark) && strpos($out, 'timed out') !== false && $secs < 15, sprintf('%.1f s ', $secs) . $out);
+} else {
+	echo "(pcntl is not loaded: the SIGTERM check is left out)\n";
+}
+$real = (string) file_get_contents("$root/tests/test-spam-instant-send-r14.js", false, null, 0, 4096);
+t('test-spam-instant-send-r14.js asks for more than the 1,200 s of a site test', preg_match('/@suite-timeout\s+(\d+)/', $real, $m) && (int) $m[1] > 1200, isset($m[1]) ? $m[1] : 'none');
+
 /* QA round 4: a checkout without the add-ons in vendor/ (a fresh clone, CI) failed about 105 files that only load an
  * add-on's file. With no add-on in vendor/ such a file is a SKIP, with one line that says why and how to link them;
  * a real failure is still a failure, and with the add-ons there a missing add-on file still fails. */
