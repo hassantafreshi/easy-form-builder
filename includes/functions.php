@@ -9284,52 +9284,54 @@ class efbFunction {
 	 * @return string
 	 */
 	public function get_addon_recovery_label_efb( $addon_key ) {
+		// QA r16 V2: plain translated names (the card's script writes them with textContent); every place that prints one
+		// as HTML escapes it there (esc_html).
 		$labels = array(
-			'AdnSPF' => esc_html__( 'Stripe', 'easy-form-builder' ),
-			'AdnOF'  => esc_html__( 'Offline Forms', 'easy-form-builder' ),
-			'AdnPPF' => esc_html__( 'Persia Payment', 'easy-form-builder' ),
-			'AdnSS'  => esc_html__( 'SMS Notifications', 'easy-form-builder' ),
-			'AdnPDP' => esc_html__( 'Persian Date Picker', 'easy-form-builder' ),
-			'AdnADP' => esc_html__( 'Arabic Date Picker', 'easy-form-builder' ),
-			'AdnPAP' => esc_html__( 'PayPal', 'easy-form-builder' ),
-			'AdnTLG' => esc_html__( 'Telegram', 'easy-form-builder' ),
-			'AdnATF' => esc_html__( 'Auto-Populate', 'easy-form-builder' ),
-			'AdnGoS' => esc_html__( 'Google Sheets', 'easy-form-builder' ),
-			'AdnSMF' => esc_html__( 'Conditional Logic', 'easy-form-builder' ),
-			'AdnHSH' => esc_html__( 'Human Shield', 'easy-form-builder' ),
+			'AdnSPF' => __( 'Stripe', 'easy-form-builder' ),
+			'AdnOF'  => __( 'Offline Forms', 'easy-form-builder' ),
+			'AdnPPF' => __( 'Persia Payment', 'easy-form-builder' ),
+			'AdnSS'  => __( 'SMS Notifications', 'easy-form-builder' ),
+			'AdnPDP' => __( 'Persian Date Picker', 'easy-form-builder' ),
+			'AdnADP' => __( 'Arabic Date Picker', 'easy-form-builder' ),
+			'AdnPAP' => __( 'PayPal', 'easy-form-builder' ),
+			'AdnTLG' => __( 'Telegram', 'easy-form-builder' ),
+			'AdnATF' => __( 'Auto-Populate', 'easy-form-builder' ),
+			'AdnGoS' => __( 'Google Sheets', 'easy-form-builder' ),
+			'AdnSMF' => __( 'Conditional Logic', 'easy-form-builder' ),
+			'AdnHSH' => __( 'Human Shield', 'easy-form-builder' ),
 			// QA r13 A1: the other add-ons by the phrases of their Add-ons page cards (the same words, one translation).
 			/* translators: name of the Booking add-on (its card on the Add-ons page) */
-			'AdnBEF' => esc_html__( 'Booking', 'easy-form-builder' ),
+			'AdnBEF' => __( 'Booking', 'easy-form-builder' ),
 			/* translators: name of the Mollie payment add-on (its card on the Add-ons page) */
-			'AdnMOL' => esc_html__( 'Mollie payments', 'easy-form-builder' ),
+			'AdnMOL' => __( 'Mollie payments', 'easy-form-builder' ),
 			/* translators: name of the Payplug payment add-on (its card on the Add-ons page) */
-			'AdnPPG' => esc_html__( 'Payplug payments', 'easy-form-builder' ),
+			'AdnPPG' => __( 'Payplug payments', 'easy-form-builder' ),
 			/* translators: name of the Tap payment add-on (its card on the Add-ons page) */
-			'AdnTAP' => esc_html__( 'Tap payments', 'easy-form-builder' ),
+			'AdnTAP' => __( 'Tap payments', 'easy-form-builder' ),
 			/* translators: name of the Omise payment add-on (its card on the Add-ons page) */
-			'AdnOMS' => esc_html__( 'Omise payments', 'easy-form-builder' ),
+			'AdnOMS' => __( 'Omise payments', 'easy-form-builder' ),
 			/* translators: name of the PayTabs payment add-on (its card on the Add-ons page) */
-			'AdnPTB' => esc_html__( 'PayTabs payments', 'easy-form-builder' ),
+			'AdnPTB' => __( 'PayTabs payments', 'easy-form-builder' ),
 			/* translators: name of the Paymob payment add-on (its card on the Add-ons page) */
-			'AdnPMB' => esc_html__( 'Paymob payments', 'easy-form-builder' ),
+			'AdnPMB' => __( 'Paymob payments', 'easy-form-builder' ),
 			/* translators: name of the Xendit payment add-on (its card on the Add-ons page) */
-			'AdnXND' => esc_html__( 'Xendit payments', 'easy-form-builder' ),
+			'AdnXND' => __( 'Xendit payments', 'easy-form-builder' ),
 			/* translators: name of the Numbers & Calculations add-on (its card on the Add-ons page) */
-			'AdnCLC' => esc_html__( 'Numbers & Calculations', 'easy-form-builder' ),
+			'AdnCLC' => __( 'Numbers & Calculations', 'easy-form-builder' ),
 			/* translators: name of the Typed Signature add-on (its card on the Add-ons page) */
-			'AdnTSG' => esc_html__( 'Typed Signature', 'easy-form-builder' ),
+			'AdnTSG' => __( 'Typed Signature', 'easy-form-builder' ),
 			/* translators: name of the Address & Postal add-on (its card on the Add-ons page) */
-			'AdnADR' => esc_html__( 'Address & Postal', 'easy-form-builder' ),
+			'AdnADR' => __( 'Address & Postal', 'easy-form-builder' ),
 			/* translators: name of the Visitor Country add-on (its card on the Add-ons page) */
-			'AdnGEO' => esc_html__( 'Visitor Country', 'easy-form-builder' ),
+			'AdnGEO' => __( 'Visitor Country', 'easy-form-builder' ),
 			/* translators: name of the Access List add-on (its card on the Add-ons page) */
-			'AdnACL' => esc_html__( 'Access List', 'easy-form-builder' ),
+			'AdnACL' => __( 'Access List', 'easy-form-builder' ),
 			/* translators: name of the Drawing Board add-on (its card on the Add-ons page) */
-			'AdnDRW' => esc_html__( 'Drawing Board', 'easy-form-builder' ),
+			'AdnDRW' => __( 'Drawing Board', 'easy-form-builder' ),
 			/* translators: name of the Fill in the Blanks add-on (its card on the Add-ons page) */
-			'AdnFIB' => esc_html__( 'Fill in the Blanks', 'easy-form-builder' ),
+			'AdnFIB' => __( 'Fill in the Blanks', 'easy-form-builder' ),
 			/* translators: name of the My Fields add-on (its card on the Add-ons page) */
-			'AdnFAV' => esc_html__( 'My Fields', 'easy-form-builder' ),
+			'AdnFAV' => __( 'My Fields', 'easy-form-builder' ),
 		);
 
 		if ( isset( $labels[ $addon_key ] ) ) {
