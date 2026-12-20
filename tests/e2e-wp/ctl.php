@@ -244,12 +244,13 @@ switch ( $efb_e2e_cmd ) {
 		update_option( 'emsfb_pro', $pkg );
 		// Through set_setting_Emsfb(), so the settings table row says the same: a later settings write syncs emsfb_pro
 		// from that row's package_type, and a plan written only to the option came back on the next write.
-		if ( class_exists( 'efbFunction' ) && method_exists( 'efbFunction', 'set_setting_Emsfb' ) && false !== \efbFunction::set_setting_Emsfb( (object) array( 'package_type' => $pkg ) ) ) {
+		// QA r16 T5: package_type is written as a string ("3"), as the plugin's own settings save does.
+		if ( class_exists( 'efbFunction' ) && method_exists( 'efbFunction', 'set_setting_Emsfb' ) && false !== \efbFunction::set_setting_Emsfb( (object) array( 'package_type' => (string) $pkg ) ) ) {
 			update_option( 'emsfb_pro', $pkg );
 		} else {
 			$settings = efb_e2e_decode_json( get_option( 'emsfb_settings' ) );
 			if ( is_array( $settings ) ) {
-				$settings['package_type'] = $pkg;
+				$settings['package_type'] = (string) $pkg;
 				update_option( 'emsfb_settings', wp_json_encode( $settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) );
 			}
 		}

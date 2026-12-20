@@ -85,7 +85,7 @@ function siteState(want) {
     + 'get_setting_Emsfb("_clear_cache");$s=get_setting_Emsfb("decoded");if(!is_object($s))$s=new stdClass();'
     + '$was=array("addons"=>array(),"plan"=>(int)get_option("emsfb_pro",2));'
     + 'foreach((array)($w["addons"]??array()) as $k=>$v){$k=preg_replace("/[^A-Za-z]/","",$k);$was["addons"][$k]=(int)($s->$k??0);$s->$k=(int)$v?1:0;}'
-    + 'if(isset($w["plan"]))$s->package_type=(int)$w["plan"];'
+    + 'if(isset($w["plan"]))$s->package_type=(string)(int)$w["plan"];' // QA r16 T5: a string ("3"), as the plugin's own save writes it
     + 'if(!empty($w["addons"])||isset($w["plan"])){if(false===efbFunction::set_setting_Emsfb($s)){echo "{\\"error\\":1}";return;}}'
     + 'if(isset($w["plan"]))update_option("emsfb_pro",(int)$w["plan"]);'
     + 'echo json_encode($was);';
