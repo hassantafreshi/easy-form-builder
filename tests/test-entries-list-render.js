@@ -97,6 +97,17 @@ t('fa_IR: the date of a row in Persian digits', /۱۴, ۲۰۲۶ ۱۰:۰۰/.test(
 const A = load('ar');
 A.EfbEntries.state.counts = { all: 23, unread: 0, starred: 0, pending: 0, closed: 0, spam: 0, trash: 0 };
 t('ar: counts in Arabic-Indic digits (٢٣)', /<bdi>٢٣<\/bdi>/.test(A.EfbEntries.renderTabs()), true);
+// QA r15 V3 (r14 critic, low): ar joins a list with "و" written onto the next word ("A وB"): right for Arabic words,
+// but an untranslated reason read "Hidden field filled وSent too fast". A space before a Latin item; Arabic items as is.
+{
+  const ar = A.efb_entries_render_row_efb(Object.assign({}, row, { entry_status: 1, spam_reasons: ['honeypot', 'too_fast'] }), []);
+  t('r15 ar: untranslated reasons are joined with "و" and a space ("Hidden field filled و Sent too fast")', /<bdi>Hidden field filled<\/bdi> و <bdi>Sent too fast<\/bdi>/.test(ar), true);
+  const ar3 = A.efb_entries_render_row_efb(Object.assign({}, row, { entry_status: 1, spam_reasons: ['honeypot', 'too_fast', 'akismet'] }), []);
+  t('r15 ar: three untranslated reasons: no "و" written onto a Latin word', /و<bdi>/.test(ar3) === false && /<bdi>Akismet<\/bdi>/.test(ar3), true);
+  const AT = load('ar', { spamR_honeypot: 'حقل مخفي مملوء', spamR_too_fast: 'أُرسل بسرعة' });
+  const art = AT.efb_entries_render_row_efb(Object.assign({}, row, { entry_status: 1, spam_reasons: ['honeypot', 'too_fast'] }), []);
+  t('r15 ar: translated (Arabic) reasons keep "و" on the next word, as Arabic is written', /<bdi>حقل مخفي مملوء<\/bdi> و<bdi>أُرسل بسرعة<\/bdi>/.test(art), true);
+}
 t('latin(): Persian / Arabic digits typed become 0-9', E.latin('۱۲۳٤٥'), '12345');
 t('valueOf(): checkbox options and repeater rows joined', E.valueOf([{ id_: 'c', value: 'Cat' }, { id_: 'c', value: 'Bird' }, { id_: 'r', value: 'A', ri: 0 }, { id_: 'r', value: 'B', ri: 1 }], 'c') + ' / ' + E.valueOf([{ id_: 'r', value: 'A', ri: 0 }, { id_: 'r', value: 'B', ri: 1 }], 'r'), 'Cat | Bird / A | B');
 t('valueOf(): a number shows its display text (F04 disp)', E.valueOf([{ id_: 'n', value: '1234.5', disp: '1,234.50 $' }], 'n'), '1,234.50 $');

@@ -39,7 +39,14 @@
   const joinList = (items, type) => {
     try {
       const lf = new Intl.ListFormat(locale().replace('_', '-'), { style: 'long', type: type || 'conjunction' });
-      return lf.formatToParts(items.map((x, i) => '\u0001' + i)).map((p) => (p.type === 'element' ? items[Number(p.value.slice(1))] : esc(p.value))).join('');
+      const parts = lf.formatToParts(items.map((x, i) => '\u0001' + i));
+      // QA r15 V3: ar writes "و" onto the next word ("A وB"): right before an Arabic word, but before an untranslated
+      // (Latin) item it read "Hidden field filled وSent too fast". A space there.
+      return parts.map((p, k) => {
+        if (p.type === 'element') return items[Number(p.value.slice(1))];
+        const next = parts[k + 1] && parts[k + 1].type === 'element' ? String(items[Number(parts[k + 1].value.slice(1))]).replace(/<[^>]*>/g, '') : '';
+        return esc(p.value) + (/[\u0600-\u08ff]$/.test(p.value) && /^[^\u0590-\u08ff\ufb1d-\ufefc]/.test(next) ? ' ' : '');
+      }).join('');
     } catch (e) { return items.join(isRtl() ? '، ' : ', '); }
   };
   const num = (n) => { const v = Number(n) || 0; let s; try { s = v.toLocaleString(locale().replace('_', '-')); } catch (e) { s = String(v); } return digits(s); };
