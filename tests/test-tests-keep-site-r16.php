@@ -83,7 +83,16 @@ $diff = function ($a, $b) {
 	foreach ((array) ($a['options'] ?? array()) as $n => $v) if (($b['options'][$n] ?? null) != $v) $out[] = $n;
 	return implode(', ', $out);
 };
-$setting = function ($k) use ($H) { $r = $H->ctl('f12-setting', ''); return is_array($r) && array_key_exists($k, $r) ? $r[$k] : null; };
+// Reads the settings row as it is stored. Not through ctl f12-setting '': that re-encodes and writes the row back, so a
+// stored value with a "/" (an encrypted key, once the e2e has saved one) loses its "\/" escape and the row is no longer
+// byte for byte what it was (QA r16 regression).
+$setting = function ($k) use ($H) {
+	$s = $H->ctl('site-snap', '');
+	$raw = isset($s['row']['setting']) ? base64_decode($s['row']['setting']) : '';
+	$j = json_decode($raw, true);
+	if (!is_array($j)) $j = json_decode(str_replace('\\"', '"', $raw), true);
+	return is_array($j) && array_key_exists($k, $j) ? $j[$k] : null;
+};
 $rawRow = function () use ($H) { $s = $H->ctl('site-snap', ''); return isset($s['row']['setting']) ? base64_decode($s['row']['setting']) : ''; };
 /** Starts a run, waits for READY, sends $sig (0: let it end) and waits for it to end; returns [exit code, output]. */
 $run = function ($cmd, $sig) {
@@ -126,6 +135,7 @@ t('T5 (the run put the settings back byte for byte)', $same($base, $now), $diff(
 if (!$same($base, $now)) $H->restore_site($base);
 
 /* T3: a killed run's mail capture. */
+$preMail = $snap(); // the site's own e2e mail recorder (efb_e2e_mails, efb_e2e_mail_bodies) before this guard's probe mails
 // Each run its own mail folder (a folder that is there already is the site's own capture: nothing installed).
 $capDir = "$tmp/caught-kill";
 file_put_contents("$tmp/cap.js", 'const W = require(' . json_encode($wpenv) . '); W.keepSite([' . json_encode($opt) . ']); W.captureMail(process.argv[2]);'
@@ -167,6 +177,14 @@ foreach ($left as $f) @unlink($mu . '/' . $f); // this guard's own fixture file
 foreach (glob($made . '/*.json') ?: array() as $f) { $j = json_decode((string) file_get_contents($f), true); if (is_array($j) && strpos((string) ($j['dir'] ?? ''), $tmp) === 0) @unlink($f); }
 @rmdir($made);
 foreach (array('caught-term', 'caught-kill', 'caught-changed') as $d) { foreach (glob("$tmp/$d/*") ?: array() as $f) @unlink($f); @rmdir("$tmp/$d"); } // this guard's own test mail
+// The probe mails above are this guard's own. When the site's e2e mail recorder is on (efb_e2e_capture_mail, as the e2e
+// leaves it), it records them too and pushes older recorded bodies out of its capped list: put the recorder back as it
+// was before the probes (under the e2e lock nothing else sends mail meanwhile).
+$mailNames = array('efb_e2e_mails', 'efb_e2e_mail_bodies');
+$nowMail = $snap();
+$putMail = array();
+foreach ($mailNames as $n) if (($nowMail['options'][$n] ?? null) != ($preMail['options'][$n] ?? null)) $putMail[$n] = $preMail['options'][$n] ?? null;
+if ($putMail) $H->restore_site(array('row' => null, 'options' => $putMail));
 
 /* T4: after a SIGKILL, only what is still as the killed run left it is put back. */
 file_put_contents("$tmp/kill.php", '<?php require ' . var_export($lib, true) . '; $H = new EfbF11Http(); $H->keep_site(array(' . var_export($opt, true) . ', "WPLANG"));'

@@ -10,9 +10,9 @@
  * Instant send: Send at once after the form is shown on screen (the page is opened at the form), autofill without
  * focus and typed with focus.
  *  1. at 250 ms: en_US and fa_IR × 1280 and 375 × a 3- and a 10-field text form × both modes, RUNS (10) runs each with
- *     a random delay before each view: click → confirmation p95 < 3,000 ms in every cell;
+ *     a random delay before each view: click → confirmation p95 < 3,300 ms in every cell (see round 16 below);
  *  2. at 0 and 100 ms (en_US 1280, fa_IR 375; RUNS_OTHER runs): p95 < 3,000 ms;
- *     at 400 ms: the round trip is not counted twice (p95 < 2,750 ms + LAT), printed for the report;
+ *     at 400 ms: each trip is counted once (p95 < 2,800 ms + 2 × LAT), printed for the report;
  *  3. every entry is a normal one (not too_fast): the server's minimum was met, at every latency;
  *  4. a normal send (4.5 s after the form is shown) takes about 0.1 s + the latency (median < LAT + 500 ms);
  *  5. the prepare answer carries elapsed_ms; no page errors; no sideways scroll.
@@ -23,6 +23,12 @@
  * both forms, both modes) with RUNS=5 at 250 ms; the 400 ms check and 10 runs per 250 ms cell are the full matrix:
  * EFB_INSTANT_FULL=1. The file also asks the suite for more time (below), so even the full matrix fits.
  * @suite-timeout 2400
+ *
+ * QA r16 (owner default of round 16: a real visitor is never held because of the timing math; about 3.0-3.2 s is
+ * accepted as the floor for a real 250 ms round trip): the page now counts the wait from the prepare answer's first
+ * byte, with no trip correction (tests/test-spam-issue-from-r16.js). The route here delays every request by LAT, so
+ * an instant send takes about 2,600 ms (the server's minimum from the prepare) + 2 × LAT: measured 2,620 / 2,880 /
+ * 3,190 / 3,480 ms at 0 / 100 / 250 / 400 ms. Above 100 ms the check is p95 < 2,800 + 2 × LAT (3,300 ms at 250 ms).
  *
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-spam-instant-send-r14.js
  *      default: LATS=0,100,250 RUNS=5 RUNS_OTHER=3; EFB_INSTANT_FULL=1: LATS=0,100,250,400 RUNS=10 (each can be set)
@@ -129,8 +135,8 @@ async function one(browser, f, loc, w, mode, lat, shot) {
           table.push([lat, loc, w, f.n, mode, sum.median, sum.p95, sum.max]);
           console.log(`  ${cell}: click → confirmation ${JSON.stringify(sum)} runs ${JSON.stringify(ms)} since shown ${JSON.stringify(rs.map((r) => r.since))}`);
           for (const r of rs) if (r.ms >= 2900) console.log(`    slow run ${r.ms} ms, requests from the click [path, start, requestStart, responseStart, end]: ${JSON.stringify(r.net)}`);
-          if (lat <= 250) t(`${cell}: instant send p95 < 3,000 ms (${runs} runs)`, sum.p95 < 3000, sum);
-          else t(`${cell}: the round trip is not counted twice (p95 < 2,750 + ${lat} ms)`, sum.p95 < 2750 + lat, sum);
+          if (lat <= 100) t(`${cell}: instant send p95 < 3,000 ms (${runs} runs)`, sum.p95 < 3000, sum);
+          else t(`${cell}: instant send p95 < ${(2800 + 2 * lat).toLocaleString('en-US')} ms, each trip counted once (${runs} runs)`, sum.p95 < 2800 + 2 * lat, sum);
           t(`${cell}: every entry normal (not too_fast)`, rs.every((r) => r.ok), rs.filter((r) => !r.ok).map((r) => ({ entry: r.entry, ms: r.ms, prep: r.prep && { wait_ms: r.prep.wait_ms, elapsed_ms: r.prep.elapsed_ms }, net: r.net })));
           t(`${cell}: no page errors, no sideways scroll`, rs.every((r) => !r.errs.length && r.ov <= 0), rs.map((r) => [r.errs, r.ov]));
           if (first) { first = false; const pr = rs[0].prep || {}; t('the prepare answer says how long the server worked (elapsed_ms)', typeof pr.elapsed_ms === 'number' && pr.elapsed_ms >= 0 && pr.elapsed_ms < 5000 && typeof pr.wait_ms === 'number', pr && { wait_ms: pr.wait_ms, elapsed_ms: pr.elapsed_ms }); }
