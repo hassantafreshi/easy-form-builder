@@ -75,6 +75,18 @@
     if (!list.length) return undefined;
     return list.length>1 && list[1].startTime-list[0].startTime<2 ? null : list[0];
   }
+  // QA r17 V1 (owner: under 3 s; never held stays absolute): since round 16 the server waits out a send that arrives at
+  // most grace_ms (Spam::GRACE_MS, 500 ms) early instead of holding it, and says so in the prepare answer. The page may
+  // then count from a little before responseStart: by this answer's measured trip (there and back, less the server's
+  // own elapsed_ms), never more than LEAD_MAX and always 200 ms inside the grace. Whatever the network did, the send is
+  // then at most LEAD_MAX early: the server waits the rest and stores it. An older server (no grace_ms): 0.
+  const LEAD_MAX = 300;
+  function leadMs(value, trip) {
+    const g=value && typeof value.grace_ms==='number' && isFinite(value.grace_ms) ? value.grace_ms : 0;
+    const el=value && typeof value.elapsed_ms==='number' && isFinite(value.elapsed_ms) && value.elapsed_ms>=0 ? value.elapsed_ms : 0;
+    if (!(g>200) || !(trip>0) || !isFinite(trip)) return 0;
+    return Math.max(0, Math.min(LEAD_MAX, g-200, trip-el));
+  }
   // QA r16 V1: a real person is never held as "possible spam" because of this page's timing (decisions 22 + 23).
   // When did the server work out wait_ms, on this page's clock (performance.now)? No later than the moment its answer
   // began to arrive (responseStart), whatever the network did on the way there or back: the wait counts from then.
@@ -151,6 +163,8 @@
           if (e===undefined) { await new Promise(r=>setTimeout(r,0)); e=timingOf(url,sent,arrived); }
           const at=e ? issuedAt(e,arrived) : null;
           if (at!==null && isFinite(at)) context.from=Math.min(context.issued, context.issued-(perfNow()-at));
+          // QA r17 V1: the grace-bounded early start (see leadMs). Without a timing entry: the whole fetch's trip.
+          context.from-=leadMs(value, at!==null && isFinite(at) ? at-e.requestStart : arrived-sent);
         } catch (error) {}
         share(fid,value); return value;
       }

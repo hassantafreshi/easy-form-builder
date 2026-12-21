@@ -345,6 +345,7 @@ public function check_nonce_permission_efb($request) {
 			$answer['wait_ms'] = \Emsfb\Spam::wait_left_ms($gate_s0, $t0_efb, $now_efb, $t0ms_efb); // QA r11: not a whole second more
 			$el_efb = \Emsfb\Spam::elapsed_ms($now_efb); // QA r14 V1: the page counts the wait from when it was issued
 			if ($el_efb !== null) $answer['elapsed_ms'] = $el_efb;
+			$answer['grace_ms'] = \Emsfb\Spam::GRACE_MS; // QA r17 V1: the page may start up to 300 ms early, inside it
 		}
 		/* F05: places left of each choice with a capacity ({option id: left}), only numbers: a cached page shows
 		 * older ones until this fresh (no-store) answer arrives. The submit takes the place atomically anyway. */
