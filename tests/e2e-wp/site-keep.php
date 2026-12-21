@@ -21,6 +21,8 @@
  *   <file>.json (process, start time, sha1). At the next start the ones whose run is gone are removed, only when the
  *   file is still exactly what the helper wrote; the messages they caught stay. Files not recorded are never touched.
  *
+ * QA r17 T1: the start also queues again the notifications a stopped run had parked (tests/e2e-wp/nq-park.php).
+ *
  * Loaded inside WordPress (tests/e2e-wp/ctl.php site-snap | site-restore | site-keep | site-release). Local test site
  * only.
  */
@@ -350,6 +352,10 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	function efb_e2e_site_keep( $pid, array $names ) {
 		$mu    = efb_e2e_site_mu_sweep();
 		$swept = efb_e2e_site_sweep_report();
+		// QA r17 T1: the notifications a stopped run had parked are queued again.
+		require_once __DIR__ . '/nq-park.php';
+		$nq = efb_e2e_nq_sweep();
+		if ( '' !== $nq ) $swept[1][] = $nq;
 		$snap  = efb_e2e_site_snap( $names );
 		$keeps = get_option( 'efb_e2e_site_keeps', array() );
 		$keeps = is_array( $keeps ) ? $keeps : array();

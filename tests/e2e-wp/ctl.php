@@ -43,7 +43,8 @@
  *   pay-webhook-secret        the test webhook secret (to sign a webhook like the provider)
  *   mails [clear]             e-mails recorded by the mu-plugin (efb_e2e_capture_mail)
  *   nq-park / nq-unpark       QA r13 N5: set aside / put back the other entries' notification retries (emsfb_notify_q)
- *                             while a test records e-mails (tests/e2e-wp/nq-park.php)
+ *                             while a test records e-mails (tests/e2e-wp/nq-park.php). QA r17 T1: the park records the
+ *                             calling test's process; any later call puts the jobs back once that run is gone
  *   site-snap [opt,opt…]      QA r14 T3: the site owner's settings as stored (the newest emsfb_setting row, emsfb_settings,
  *                             emsfb_pro, emsfb_pro_activeCode, the mail recorder's options and the named ones), raw
  *   site-restore <file>       put back a site-snap (its JSON in <file>) byte for byte; prints {"same":true} when it holds
@@ -111,6 +112,13 @@ function efb_e2e_decode_json( $s ) {
 
 global $wpdb;
 
+// QA r17 T1 (decision 23: never lose a notification): the queued notifications a killed run had parked (nq-park) are
+// queued again at the next helper call once that run is gone (tests/e2e-wp/nq-park.php efb_e2e_nq_sweep()).
+if ( ! in_array( $efb_e2e_cmd, array( 'nq-park', 'nq-unpark', 'site-keep' ), true ) && false !== get_option( 'efb_e2e_nq_parked', false ) ) { // site-keep sweeps and reports it itself
+	require_once dirname( __FILE__ ) . '/nq-park.php';
+	$efb_e2e_nq_line = efb_e2e_nq_sweep();
+	if ( '' !== $efb_e2e_nq_line && defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_nq_line . "\n" );
+}
 switch ( $efb_e2e_cmd ) {
 	case 'wipe':
 		$dropped = array();
@@ -908,7 +916,7 @@ switch ( $efb_e2e_cmd ) {
 	case 'nq-park':
 	case 'nq-unpark':
 		require_once dirname( __FILE__ ) . '/nq-park.php';
-		efb_e2e_out( array( 'jobs' => 'nq-park' === $efb_e2e_cmd ? efb_e2e_nq_park() : efb_e2e_nq_unpark() ) );
+		efb_e2e_out( array( 'jobs' => 'nq-park' === $efb_e2e_cmd ? efb_e2e_nq_park( efb_e2e_nq_owner_pid() ) : efb_e2e_nq_unpark() ) ); // QA r17 T1: the park is the calling test run's
 		break;
 
 	case 'nq-jobs':
