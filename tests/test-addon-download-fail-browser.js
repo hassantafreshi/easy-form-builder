@@ -34,8 +34,7 @@ add_filter('pre_http_request', function ($r, $a, $url) {
 `;
 const php = (code) => W.wpEval(code);
 const MU_FILE = path.join(W.root(), 'wp-content', 'mu-plugins', 'efb-test-addon-http.php');
-fs.mkdirSync(path.dirname(MU_FILE), { recursive: true });
-fs.writeFileSync(MU_FILE, MU);
+W.tempMu(MU_FILE, MU); // QA r17 T4: recorded, so a killed run's copy is removed by the next start
 const setBody = (b) => php(`update_option('efb_test_addon_http_body', base64_decode('${Buffer.from(b).toString('base64')}'), false);`);
 const setLocale = (l) => php(`update_option('WPLANG', ${JSON.stringify(l === 'en_US' ? '' : l)});`);
 const OUTAGE = '<!doctype html><html><body><h1>Briefly unavailable for scheduled maintenance.</h1></body></html>';

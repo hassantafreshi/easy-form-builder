@@ -102,6 +102,10 @@ async function fitsInShell(page) {
 }
 
 (async () => {
+  // QA r17 T4 (decision 23 on test sites): the language, the plan and the review state this test changes are put back
+  // as they were when it ends, also after Ctrl-C, SIGTERM or (by the next start) a kill -9; the seed's own teardown
+  // runs only when the test reaches its end.
+  wpEnv.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_install_date', 'emsfb_review_state', 'emsfb_updated_at', 'emsfb_addons_reinstall_required', 'emsfb_addon_recovery_result', 'efb_review_browser_test_state']);
   const browser = await wpEnv.launch();
   const context = await browser.newContext({ viewport: { width: 1440, height: 980 } });
   const page = await context.newPage();

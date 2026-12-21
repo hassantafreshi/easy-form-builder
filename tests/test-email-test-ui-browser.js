@@ -134,6 +134,9 @@ const EXPECTED_PHASE = {
 const TONE_CLASS = { run: 'efb-est--blue', done: 'efb-est--green', warn: 'efb-est--amber', fail: 'efb-est--red' };
 
 (async () => {
+  // QA r17 T4 (decision 23 on test sites): the site and admin language and the review state this test sets are put
+  // back as they were when it ends, also after Ctrl-C, SIGTERM or (by the next start) a kill -9.
+  wpEnv.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_review_state'], { only: true });
   const browser = await wpEnv.launch();
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();

@@ -23,7 +23,7 @@ if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passe
 
 $mu = rtrim($H->site, '/') . '/wp-content/mu-plugins/efb-e2e-cps-notices.php';
 // A stand-in of another plugin's notice and of an Easy Form Builder add-on's notice (a closure in the Emsfb namespace).
-file_put_contents($mu, '<?php
+$H->temp_mu($mu, '<?php
 namespace Emsfb { add_action("admin_notices", function () { echo "<div class=\"notice notice-info efb-notice efb-addon-probe\"><p>An add-on notice</p></div>"; }); }
 namespace { function efb_e2e_cps_other_plugin_notice() { echo "<div class=\"notice notice-info other-plugin-probe\"><p>Another plugin</p></div>"; } add_action("admin_notices", "efb_e2e_cps_other_plugin_notice"); }
 ');

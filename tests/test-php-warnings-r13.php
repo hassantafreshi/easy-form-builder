@@ -25,7 +25,7 @@ $mu_dir = rtrim($H->site, '/') . '/wp-content/mu-plugins';
 $mu = $mu_dir . '/efb-test-warn-capture-r13.php';
 $log = rtrim($H->site, '/') . '/wp-content/efb-test-warn-r13.log';
 if (!is_dir($mu_dir)) @mkdir($mu_dir, 0755, true);
-file_put_contents($mu, '<?php' . "\n" . '/* tests/test-php-warnings-r13.php only: removed at the end of that test. */' . "\n"
+$H->temp_mu($mu, '<?php' . "\n" . '/* tests/test-php-warnings-r13.php only: removed at the end of that test. */' . "\n"
 	. 'set_error_handler(function ($no, $str, $file, $line) { if (strpos((string) $file, "/includes/class-Emsfb-") !== false) @file_put_contents(' . var_export($log, true) . ', basename($file) . ":" . $line . " " . $str . "\n", FILE_APPEND); return false; });' . "\n");
 @unlink($log);
 $warns = function () use ($log) { $l = is_readable($log) ? trim((string) file_get_contents($log)) : ''; @unlink($log); return $l === '' ? array() : explode("\n", $l); };

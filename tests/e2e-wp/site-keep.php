@@ -28,6 +28,8 @@
  *   every request how the site was left (efb_e2e_site_seen_<pid>), so every change made while the run was alive counts
  *   as the run's and is put back; only what changed after it stopped is the owner's.
  * QA r17 T1: the start also queues again the notifications a stopped run had parked (tests/e2e-wp/nq-park.php).
+ * QA r17 T4: the temporary mu-plugins a test writes through f11-http-lib.php temp_mu() / wp-env.js tempMu() are recorded
+ *   the same way (kind "temp") and removed like a mail capture once their run is gone.
  *
  * Loaded inside WordPress (tests/e2e-wp/ctl.php site-snap | site-restore | site-keep | site-release). Local test site
  * only.
@@ -41,12 +43,15 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	/** The settings and options a test may change (the owner's plan, settings, the test mail recorder). */
 	function efb_e2e_site_names( array $extra ) {
 		$base = array( 'emsfb_settings', 'emsfb_pro', 'emsfb_pro_activeCode', 'efb_e2e_capture_mail', 'efb_e2e_mails', 'efb_e2e_mail_bodies' );
+		if ( in_array( '!only', $extra, true ) ) $base = array(); // QA r17 T4: only the named items (efb_e2e_site_keep() with $with_row false)
+		$extra = array_diff( $extra, array( '!only' ) );
 		return array_values( array_unique( array_filter( array_map( 'trim', array_merge( $base, $extra ) ), 'strlen' ) ) );
 	}
 
-	function efb_e2e_site_snap( array $names ) {
+	/** $with_row false (QA r17 T4, a keep of only the named items): the settings row is not part of the snapshot. */
+	function efb_e2e_site_snap( array $names, $with_row = true ) {
 		global $wpdb;
-		$row = $wpdb->get_row( "SELECT id, setting FROM {$wpdb->prefix}emsfb_setting ORDER BY id DESC LIMIT 1", ARRAY_A ); // phpcs:ignore
+		$row = $with_row ? $wpdb->get_row( "SELECT id, setting FROM {$wpdb->prefix}emsfb_setting ORDER BY id DESC LIMIT 1", ARRAY_A ) : null; // phpcs:ignore
 		$o   = array();
 		$pat = array();
 		$um  = array();
@@ -71,6 +76,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		}
 		ksort( $o );
 		$snap = array( 'row' => $row ? array( 'id' => (int) $row['id'], 'setting' => base64_encode( (string) $row['setting'] ) ) : null, 'options' => $o );
+		if ( ! $with_row ) $snap['only'] = true;
 		if ( $pat ) $snap['patterns'] = $pat;
 		if ( $um ) $snap['usermeta'] = $um;
 		return $snap;
@@ -113,7 +119,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		if ( function_exists( 'wp_cache_flush' ) ) wp_cache_flush();
 		if ( function_exists( 'get_setting_Emsfb' ) ) get_setting_Emsfb( '_clear_cache' );
 		$um_names = array_map( function ( $k ) { return 'usermeta:' . $k; }, array_keys( isset( $want['usermeta'] ) ? (array) $want['usermeta'] : array() ) );
-		$now = efb_e2e_site_snap( array_merge( array_keys( $want['options'] ), isset( $want['patterns'] ) ? (array) $want['patterns'] : array(), $um_names ) );
+		$now = efb_e2e_site_snap( array_merge( array_keys( $want['options'] ), isset( $want['patterns'] ) ? (array) $want['patterns'] : array(), $um_names ), empty( $want['only'] ) );
 		if ( ( $now['usermeta'] ?? array() ) != ( $want['usermeta'] ?? array() ) ) return false;
 		$row_ok = null === $want['row'] || ( $now['row'] && (int) $now['row']['id'] === (int) $want['row']['id'] && $now['row']['setting'] === $want['row']['setting'] );
 		$w = $want['options'];
@@ -164,8 +170,8 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	}
 
 	/** The fingerprint of each item of the site as it is now (for the names a run keeps). */
-	function efb_e2e_site_fingerprint( array $names ) {
-		return array_map( 'efb_e2e_site_hash', efb_e2e_site_items( efb_e2e_site_snap( $names ) ) );
+	function efb_e2e_site_fingerprint( array $names, $with_row = true ) {
+		return array_map( 'efb_e2e_site_hash', efb_e2e_site_items( efb_e2e_site_snap( $names, $with_row ) ) );
 	}
 
 	/** The option that holds how process $pid left its kept items (QA r17: its own row, never a rewrite of the keeps list). */
@@ -181,12 +187,14 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$keeps = null === $raw ? array() : maybe_unserialize( $raw );
 		if ( ! is_array( $keeps ) || ! $keeps ) return false;
 		$names = array();
+		$row   = false;
 		foreach ( $keeps as $k ) {
 			if ( (int) ( $k['pid'] ?? 0 ) !== (int) $pid || ! isset( $k['names'] ) || efb_e2e_site_stale( $k ) ) continue;
 			$names = array_merge( $names, (array) $k['names'] );
+			$row   = $row || empty( $k['snap']['only'] );
 		}
 		if ( ! $names ) return false;
-		$fp   = efb_e2e_site_fingerprint( array_values( array_unique( $names ) ) );
+		$fp   = efb_e2e_site_fingerprint( array_values( array_unique( $names ) ), $row );
 		$name = efb_e2e_site_seen_name( $pid );
 		wp_cache_delete( $name, 'options' );
 		$was = get_option( $name, array() );
@@ -420,12 +428,14 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			if ( ! efb_e2e_site_stale( $r ) ) continue;
 			if ( is_file( $file ) ) {
 				if ( ! isset( $r['sha1'] ) || sha1_file( $file ) !== (string) $r['sha1'] ) {
-					$lines[] = 'site-keep: ' . basename( $file ) . ' was written by a test run that was stopped, but it was changed since; it is left in place. Remove it by hand if it is not wanted' . ( 'keep-watch' === ( $r['kind'] ?? '' ) ? '.' : ' (while it is there the site\'s mail may be diverted).' );
+					$lines[] = 'site-keep: ' . basename( $file ) . ' was written by a test run that was stopped, but it was changed since; it is left in place. Remove it by hand if it is not wanted' . ( in_array( $r['kind'] ?? '', array( 'keep-watch', 'temp' ), true ) ? '.' : ' (while it is there the site\'s mail may be diverted).' );
 					continue; // its record stays: reported again next time
 				}
 				@unlink( $file );
 				if ( 'keep-watch' === ( $r['kind'] ?? '' ) ) {
 					$lines[] = 'site-keep: removed the watcher ' . basename( $file ) . ' left by a test run that was stopped (process ' . (int) ( $r['pid'] ?? 0 ) . ').';
+				} elseif ( 'temp' === ( $r['kind'] ?? '' ) ) {
+					$lines[] = 'site-keep: removed the temporary mu-plugin ' . basename( $file ) . ' left by a test run that was stopped (process ' . (int) ( $r['pid'] ?? 0 ) . ').';
 				} else {
 					$lines[] = 'site-keep: removed the mail capture ' . basename( $file ) . ' left by a test run that was stopped (process ' . (int) ( $r['pid'] ?? 0 ) . '), so the site sends its mail again.'
 						. ( ! empty( $r['dir'] ) && is_dir( (string) $r['dir'] ) ? ' The messages it caught are kept in ' . $r['dir'] . '.' : '' );
@@ -440,14 +450,15 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		return $lines;
 	}
 
-	function efb_e2e_site_keep( $pid, array $names ) {
+	/** $with_row false (QA r17 T4): keep only the named items (a run that only switches the language), not the settings row. */
+	function efb_e2e_site_keep( $pid, array $names, $with_row = true ) {
 		$mu    = efb_e2e_site_mu_sweep();
 		$swept = efb_e2e_site_sweep_report();
 		// QA r17 T1: the notifications a stopped run had parked are queued again.
 		require_once __DIR__ . '/nq-park.php';
 		$nq = efb_e2e_nq_sweep();
 		if ( '' !== $nq ) $swept[1][] = $nq;
-		$snap  = efb_e2e_site_snap( $names );
+		$snap  = efb_e2e_site_snap( $names, $with_row );
 		$keeps = get_option( 'efb_e2e_site_keeps', array() );
 		$keeps = is_array( $keeps ) ? $keeps : array();
 		$keeps[] = array( 'pid' => (int) $pid, 'start' => efb_e2e_site_pid_start( $pid ), 't' => microtime( true ), 'names' => array_values( $names ), 'seen' => array_map( 'efb_e2e_site_hash', efb_e2e_site_items( $snap ) ), 'snap' => $snap );

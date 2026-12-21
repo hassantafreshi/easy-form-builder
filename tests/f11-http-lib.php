@@ -16,6 +16,7 @@ class EfbF11Http {
 	public $site;
 	public $jar;
 	public $root;
+	public $langKept = false;
 
 	public function __construct() {
 		$this->base = rtrim(getenv('EFB_E2E_URL') ?: 'http://127.0.0.1:8088', '/');
@@ -34,6 +35,12 @@ class EfbF11Http {
 	}
 
 	public function ctl($cmd, ...$args) {
+		// QA r17 T4 (decision 23 on test sites): a run that switches the site language and does not keep the site keeps
+		// the language from its first switch on, so it is put back as it was when the run ends (or by the next start).
+		if ($cmd === 'locale' && !getenv('EFB_E2E_KEEP_PID') && empty($this->langKept)) {
+			$this->langKept = true;
+			try { $this->keep_site(array('WPLANG', 'usermeta:locale'), true); } catch (\Throwable $e) { echo "(the site language could not be kept: {$e->getMessage()})\n"; }
+		}
 		$parts = array_merge(preg_split('/\s+/', trim($this->wpcli)), array('eval-file', $this->root . '/tests/e2e-wp/ctl.php', $cmd), array_map('strval', $args), array('--path=' . $this->site, '--allow-root'));
 		$line = implode(' ', array_map('escapeshellarg', $parts)) . ' 2>/dev/null';
 		$out = shell_exec($line);
@@ -49,10 +56,12 @@ class EfbF11Http {
 	 * QA r15 T3: also when the run is stopped: Ctrl-C, SIGTERM (the suite's timeout) and SIGHUP end it through exit,
 	 * so the shutdown function runs; after a kill -9 the snapshot stays kept on the site (ctl site-keep) and the next
 	 * test that keeps the site puts it back first.
+	 * QA r17 T4: $only keeps only the names in $extra (not the settings row, the plan or the mail recorder).
 	 */
-	public function keep_site(array $extra = array()) {
+	public function keep_site(array $extra = array(), $only = false) {
 		$pid = getmypid();
-		$snap = $this->ctl('site-keep', (string) $pid, implode(',', $extra));
+		$this->langKept = true; // this run keeps the site (QA r17 T4)
+		$snap = $this->ctl('site-keep', (string) $pid, implode(',', array_merge($only ? array('!only') : array(), $extra)));
 		if (!is_array($snap) || !array_key_exists('options', $snap)) throw new RuntimeException('site-keep failed');
 		foreach ((array) ($snap['report'] ?? array()) as $line) echo $line, "\n"; // QA r16 T3/T4: what a stopped run had left
 		putenv('EFB_E2E_KEEP_PID=' . $pid); // QA r16 T4: each ctl call records how this run left the site
@@ -62,6 +71,33 @@ class EfbF11Http {
 			foreach (array(SIGINT, SIGTERM, SIGHUP) as $sig) pcntl_signal($sig, function ($s) { echo "\n(stopped by signal {$s}: the site's settings are put back)\n"; exit(128 + $s); });
 		}
 		return $snap;
+	}
+
+	/**
+	 * QA r17 T4 (decision 23 on test sites): writes a temporary mu-plugin of this run at $path (in the site's mu-plugins)
+	 * and records it first (wp-content/efb-e2e-made/<file>.json: this process, its start time, the file's sha1, like
+	 * wp-env.js captureMail), so that if the run is killed the next start, or any later ctl call, removes it while it is
+	 * still exactly what was written. It is also removed when this process ends. Returns the bytes written, or false.
+	 */
+	public function temp_mu($path, $src) {
+		$mu = rtrim($this->site, '/') . '/wp-content/mu-plugins';
+		$made = rtrim($this->site, '/') . '/wp-content/efb-e2e-made';
+		$file = $mu . '/' . basename($path);
+		$rec = $made . '/' . basename($path) . '.json';
+		$pid = getmypid();
+		$start = null;
+		$st = @file_get_contents("/proc/{$pid}/stat");
+		if ($st !== false) { $f = explode(' ', substr($st, strrpos($st, ')') + 2)); $start = isset($f[19]) ? (string) $f[19] : null; }
+		@mkdir($mu, 0777, true);
+		@mkdir($made, 0777, true);
+		file_put_contents($rec, json_encode(array('file' => basename($path), 'kind' => 'temp', 'pid' => $pid, 'start' => $start, 't' => microtime(true), 'sha1' => sha1($src))));
+		register_shutdown_function(function () use ($file, $rec, $made, $pid, $src) {
+			if (getmypid() !== $pid) return;
+			if (is_file($file) && sha1_file($file) === sha1($src)) @unlink($file);
+			@unlink($rec);
+			@rmdir($made);
+		});
+		return file_put_contents($file, $src);
 	}
 
 	/** Put a keep_site() snapshot back; true when the stored values are again what they were. */

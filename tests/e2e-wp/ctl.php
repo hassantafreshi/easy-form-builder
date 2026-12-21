@@ -49,7 +49,8 @@
  *                             emsfb_pro, emsfb_pro_activeCode, the mail recorder's options and the named ones), raw
  *   site-restore <file>       put back a site-snap (its JSON in <file>) byte for byte; prints {"same":true} when it holds
  *   site-keep <pid> [opt,…]   QA r15 T3: a site-snap kept on the site for process <pid> (an option ending in % is a
- *                             pattern); first puts back the snapshots of runs that were stopped (tests/e2e-wp/site-keep.php)
+ *                             pattern); first puts back the snapshots of runs that were stopped (tests/e2e-wp/site-keep.php).
+ *                             QA r17 T4: "!only" in the list keeps only the named items (not the settings row or plan)
  *   site-release <pid>        put back what <pid> kept, and forget it
  *   nq-jobs <track>           QA r13 N1: the notification jobs of an entry (no message bodies)
  *   nq-run <seconds>          QA r13 N1: one run of the notification queue, its clock that many seconds ahead
@@ -119,6 +120,15 @@ if ( ! in_array( $efb_e2e_cmd, array( 'nq-park', 'nq-unpark', 'site-keep' ), tru
 	$efb_e2e_nq_line = efb_e2e_nq_sweep();
 	if ( '' !== $efb_e2e_nq_line && defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_nq_line . "\n" );
 }
+// QA r17 T4: the same for the recorded mu-plugins of a killed run (a mail capture, a keep watcher, a temporary
+// mu-plugin): removed while still exactly what the helper wrote (tests/e2e-wp/site-keep.php efb_e2e_site_mu_sweep()).
+if ( 'site-keep' !== $efb_e2e_cmd && is_dir( WP_CONTENT_DIR . '/efb-e2e-made' ) ) {
+	require_once dirname( __FILE__ ) . '/site-keep.php';
+	foreach ( efb_e2e_site_mu_sweep() as $efb_e2e_mu_line ) {
+		if ( 0 === strpos( $efb_e2e_mu_line, 'site-keep: removed' ) && defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_mu_line . "\n" );
+	}
+}
+
 switch ( $efb_e2e_cmd ) {
 	case 'wipe':
 		$dropped = array();
@@ -903,7 +913,9 @@ switch ( $efb_e2e_cmd ) {
 		}
 		if ( 'site-keep' === $efb_e2e_cmd ) {
 			$extra = isset( $efb_e2e_rest[1] ) && '' !== $efb_e2e_rest[1] ? explode( ',', $efb_e2e_rest[1] ) : array();
-			efb_e2e_out( efb_e2e_site_keep( (int) ( $efb_e2e_rest[0] ?? 0 ), efb_e2e_site_names( $extra ) ) );
+			// QA r17 T4: "!only" in the list keeps only the named items (no settings row, no plan): a run that only
+			// switches the language (wp-env.js / f11-http-lib.php keep it on the first switch).
+			efb_e2e_out( efb_e2e_site_keep( (int) ( $efb_e2e_rest[0] ?? 0 ), efb_e2e_site_names( $extra ), ! in_array( '!only', $extra, true ) ) );
 		}
 		if ( 'site-release' === $efb_e2e_cmd ) {
 			efb_e2e_out( efb_e2e_site_release( (int) ( $efb_e2e_rest[0] ?? 0 ) ) );

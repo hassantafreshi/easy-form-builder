@@ -27,7 +27,7 @@ $GLOBALS['efb_pass'] = 0; $GLOBALS['efb_fail'] = 0;
 $mu_dir = rtrim($H->site, '/') . '/wp-content/mu-plugins';
 $mu = $mu_dir . '/efb-t-slowmail-r11-' . getmypid() . '.php';
 @mkdir($mu_dir, 0777, true);
-file_put_contents($mu, '<?php
+$H->temp_mu($mu, '<?php
 // QA r11 test only (tests/test-submit-speed-http-r11.php): every wp_mail() takes efb_t_slowmail_ms and is recorded, not sent.
 add_filter("pre_wp_mail", function ($pre, $atts) {
 	$ms = (int) get_option("efb_t_slowmail_ms", 0);

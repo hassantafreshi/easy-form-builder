@@ -62,8 +62,24 @@ const php = () => env('EFB_PHP') || (process.platform === 'win32' && fs.existsSy
 /** The start of a `php -r` snippet that boots WordPress without a theme. */
 const boot = () => `define("WP_USE_THEMES",false);require ${JSON.stringify(wpLoad())};`;
 
+/*
+ * QA r17 T4 (decision 23 on test sites): about 30 browser tests switch the site language (update_option('WPLANG'),
+ * ctl locale, a user's locale) and set it back to English at the end, or not at all after a kill: an owner's Persian
+ * site was left in English. The first such write of a run that does not keep the site already keeps the language
+ * (WPLANG and the users' "locale"), so it is put back as it was when the run ends, also after Ctrl-C or SIGTERM, and
+ * by the next start after a kill -9.
+ */
+const LANG_WRITE = /\b(?:update|add|delete)_option\(\s*['"]WPLANG['"]|_user_meta\([^;]*['"]locale['"]|\$args=[^;]*\\?"locale\\?"/;
+let langKept = false;
+function keepLanguage(code) {
+  if (langKept || process.env.EFB_E2E_KEEP_PID || !LANG_WRITE.test(code)) return;
+  langKept = true;
+  try { keepSite(['WPLANG', 'usermeta:locale'], { only: true }); } catch (e) { console.log(`(the site language could not be kept: ${e.message})`); }
+}
+
 /** Runs PHP code with WordPress loaded; returns what it printed. */
 function wpEval(code, opts = {}) {
+  keepLanguage(code);
   // QA r16 T4: in a run that keeps the site (keepSite), each call records how it left the site (site-keep.php touch).
   const touch = process.env.EFB_E2E_KEEP_PID
     ? `require_once ${JSON.stringify(path.join(__dirname, 'e2e-wp', 'site-keep.php'))};if(function_exists("efb_e2e_site_touch_at_end"))efb_e2e_site_touch_at_end();`
@@ -104,12 +120,14 @@ function siteState(want) {
  * the newest settings row, the plan, the mail recorder and the option names in `extra`; a name ending in % is a
  * pattern) and puts them back exactly when this process ends: at exit, after a failure, and on Ctrl-C, SIGTERM (the
  * suite's timeout) or SIGHUP. After a kill -9 the snapshot stays kept on the site and the next test that keeps the
- * site puts it back first. Returns { snap, release }.
+ * site puts it back first. Returns { snap, release }. QA r17 T4: { only: true } keeps only the names in `extra` (not the
+ * settings row, the plan or the mail recorder).
  */
-function keepSite(extra = []) {
+function keepSite(extra = [], { only = false } = {}) {
   const ctlFile = path.join(__dirname, 'e2e-wp', 'ctl.php');
   const call = (...a) => { const o = wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(ctlFile)};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
-  const snap = call('site-keep', process.pid, (extra || []).join(','));
+  langKept = true; // this run keeps the site: the language is either in `extra` or not changed by it
+  const snap = call('site-keep', process.pid, (only ? ['!only'] : []).concat(extra || []).join(','));
   if (!snap || !snap.options) throw new Error('site-keep failed');
   for (const line of snap.report || []) console.log(line); // QA r16 T3/T4: what a stopped run had left, and what was done
   process.env.EFB_E2E_KEEP_PID = String(process.pid); // QA r16 T4: ctl / wpEval calls record how this run left the site
@@ -177,6 +195,32 @@ add_filter('pre_wp_mail', static function ($pre, $a) {
     unrecord();
     try { for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f)); fs.rmdirSync(dir); } catch (e) { /* gone */ }
   };
+}
+
+/**
+ * QA r17 T4 (decision 23 on test sites): writes a temporary mu-plugin of this run (file: a path in the site's
+ * mu-plugins) and records it first (wp-content/efb-e2e-made/<file>.json, as captureMail does), so that if the run is
+ * killed the next start, or any later ctl call, removes it while it is still exactly what was written. It is also
+ * removed when this process ends (Ctrl-C and SIGTERM end it through exit when the run keeps the site).
+ */
+function tempMu(file, src) {
+  const mu = path.join(root(), 'wp-content', 'mu-plugins');
+  const made = path.join(root(), 'wp-content', 'efb-e2e-made');
+  const dst = path.join(mu, path.basename(file));
+  const rec = path.join(made, path.basename(file) + '.json');
+  let start = null;
+  try { const st = fs.readFileSync(`/proc/${process.pid}/stat`, 'utf8'); start = st.slice(st.lastIndexOf(')') + 2).split(' ')[19] || null; } catch (e) { /* not Linux */ }
+  const sha1 = require('crypto').createHash('sha1').update(src).digest('hex');
+  fs.mkdirSync(mu, { recursive: true });
+  fs.mkdirSync(made, { recursive: true });
+  fs.writeFileSync(rec, JSON.stringify({ file: path.basename(file), kind: 'temp', pid: process.pid, start, t: Date.now() / 1000, sha1 }));
+  fs.writeFileSync(dst, src);
+  process.on('exit', () => {
+    try { if (require('crypto').createHash('sha1').update(fs.readFileSync(dst)).digest('hex') === sha1) fs.unlinkSync(dst); } catch (e) { /* gone */ }
+    try { fs.unlinkSync(rec); } catch (e) { /* gone */ }
+    try { fs.rmdirSync(made); } catch (e) { /* other records */ }
+  });
+  return dst;
 }
 
 /** Prints the skip line the test runners read and ends the run (no WordPress here). */
@@ -251,4 +295,4 @@ async function questionShown(page, { not = '', settle = 500, timeout = 20000 } =
   return page.evaluate(read);
 }
 
-module.exports = { questionShown, submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, keepSite, captureMail, skipWithoutWp, launch, E2E_SITE };
+module.exports = { questionShown, submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, keepSite, captureMail, tempMu, skipWithoutWp, launch, E2E_SITE };
