@@ -21,6 +21,12 @@
  *   <file>.json (process, start time, sha1). At the next start the ones whose run is gone are removed, only when the
  *   file is still exactly what the helper wrote; the messages they caught stay. Files not recorded are never touched.
  *
+ * QA r17 T2: (A) a settings row whose values are all as before but whose bytes are not (a re-encode turned "\/" into
+ *   "/") gets its original bytes back, and the report says so; (B) a change a run makes through HTTP (the browser,
+ *   admin-ajax) after its last ctl call is the run's: while a run keeps the site, a small recorded mu-plugin
+ *   (efb-e2e-keep-watch-<pid>.php, removed at release or by the next start like a mail capture) records at the end of
+ *   every request how the site was left (efb_e2e_site_seen_<pid>), so every change made while the run was alive counts
+ *   as the run's and is put back; only what changed after it stopped is the owner's.
  * QA r17 T1: the start also queues again the notifications a stopped run had parked (tests/e2e-wp/nq-park.php).
  *
  * Loaded inside WordPress (tests/e2e-wp/ctl.php site-snap | site-restore | site-keep | site-release). Local test site
@@ -162,19 +168,81 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		return array_map( 'efb_e2e_site_hash', efb_e2e_site_items( efb_e2e_site_snap( $names ) ) );
 	}
 
+	/** The option that holds how process $pid left its kept items (QA r17: its own row, never a rewrite of the keeps list). */
+	function efb_e2e_site_seen_name( $pid ) {
+		return 'efb_e2e_site_seen_' . (int) $pid;
+	}
+
 	/** Records how process $pid's kept items look now: what it has left so far (QA r16 T4). */
 	function efb_e2e_site_touch( $pid ) {
-		$keeps = get_option( 'efb_e2e_site_keeps', array() );
+		global $wpdb;
+		// Read fresh: another process (a request, a ctl call) may have changed them since this one started.
+		$raw   = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'efb_e2e_site_keeps' ) ); // phpcs:ignore
+		$keeps = null === $raw ? array() : maybe_unserialize( $raw );
 		if ( ! is_array( $keeps ) || ! $keeps ) return false;
-		$hit = false;
-		foreach ( $keeps as $i => $k ) {
+		$names = array();
+		foreach ( $keeps as $k ) {
 			if ( (int) ( $k['pid'] ?? 0 ) !== (int) $pid || ! isset( $k['names'] ) || efb_e2e_site_stale( $k ) ) continue;
-			$keeps[ $i ]['seen']   = efb_e2e_site_fingerprint( (array) $k['names'] );
-			$keeps[ $i ]['seen_t'] = microtime( true );
-			$hit = true;
+			$names = array_merge( $names, (array) $k['names'] );
 		}
-		if ( $hit ) update_option( 'efb_e2e_site_keeps', $keeps, false );
-		return $hit;
+		if ( ! $names ) return false;
+		$fp   = efb_e2e_site_fingerprint( array_values( array_unique( $names ) ) );
+		$name = efb_e2e_site_seen_name( $pid );
+		wp_cache_delete( $name, 'options' );
+		$was = get_option( $name, array() );
+		if ( is_array( $was ) && isset( $was['seen'] ) && $was['seen'] === $fp ) return true;
+		update_option( $name, array( 'seen' => $fp, 't' => microtime( true ) ), false );
+		return true;
+	}
+
+	/** What process $pid's kept items looked like when it last recorded them (its own option, else the keeps list). */
+	function efb_e2e_site_seen( array $k ) {
+		$s = get_option( efb_e2e_site_seen_name( $k['pid'] ?? 0 ), null );
+		if ( is_array( $s ) && isset( $s['seen'] ) && is_array( $s['seen'] ) ) return $s['seen'];
+		return isset( $k['seen'] ) && is_array( $k['seen'] ) ? $k['seen'] : null;
+	}
+
+	/** The file name of the watcher mu-plugin of process $pid (QA r17 T2 B). */
+	function efb_e2e_site_watch_file( $pid ) {
+		return 'efb-e2e-keep-watch-' . (int) $pid . '.php';
+	}
+
+	/**
+	 * QA r17 T2 B: writes the watcher mu-plugin of a kept run: at the end of every request (the browser, admin-ajax,
+	 * REST, WP-Cron, a ctl call) it records how the run's kept items were left, so a change made while the run was
+	 * alive is the run's. Recorded in efb-e2e-made/ like a mail capture (efb_e2e_site_mu_sweep() removes it once the run
+	 * is gone, only when it is still exactly what was written). Returns false when it could not be written.
+	 */
+	function efb_e2e_site_watch( $pid ) {
+		$mu   = defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins';
+		$file = efb_e2e_site_watch_file( $pid );
+		$src  = "<?php\n/* TEST ONLY (tests/e2e-wp/site-keep.php, QA r17 T2): while test run " . (int) $pid . " keeps this site, each request records how it left\n"
+			. " * the kept settings, so the run's own changes are put back if it is stopped. Removed when the run ends (or by the next run). */\n"
+			. "add_action( 'shutdown', static function () {\n"
+			. "\t\$f = " . var_export( __FILE__, true ) . ";\n"
+			. "\tif ( ! is_readable( \$f ) ) return;\n"
+			. "\trequire_once \$f;\n"
+			. "\ttry { if ( function_exists( 'efb_e2e_site_touch' ) ) efb_e2e_site_touch( " . (int) $pid . " ); } catch ( \\Throwable \$e ) { /* the site is gone */ }\n"
+			. "}, PHP_INT_MAX );\n";
+		$dir = efb_e2e_site_made_dir();
+		if ( ! is_dir( $dir ) && ! @mkdir( $dir, 0777, true ) ) return false;
+		if ( ! is_dir( $mu ) && ! @mkdir( $mu, 0777, true ) ) return false;
+		// Recorded before it is written, so a kill between the two never leaves an unrecorded file.
+		$rec = array( 'file' => $file, 'kind' => 'keep-watch', 'pid' => (int) $pid, 'start' => efb_e2e_site_pid_start( $pid ), 't' => microtime( true ), 'sha1' => sha1( $src ) );
+		if ( false === @file_put_contents( $dir . '/' . $file . '.json', wp_json_encode( $rec ) ) ) return false;
+		return false !== @file_put_contents( $mu . '/' . $file, $src );
+	}
+
+	/** Removes the watcher of process $pid when it is still what was written (its run ended). */
+	function efb_e2e_site_unwatch( $pid ) {
+		$mu   = defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins';
+		$file = efb_e2e_site_watch_file( $pid );
+		$rec  = efb_e2e_site_made_dir() . '/' . $file . '.json';
+		$r    = is_file( $rec ) ? json_decode( (string) @file_get_contents( $rec ), true ) : null;
+		if ( is_file( $mu . '/' . $file ) && is_array( $r ) && isset( $r['sha1'] ) && sha1_file( $mu . '/' . $file ) === (string) $r['sha1'] ) @unlink( $mu . '/' . $file );
+		if ( ! is_file( $mu . '/' . $file ) ) @unlink( $rec );
+		$dir = efb_e2e_site_made_dir();
+		if ( is_dir( $dir ) && ! glob( $dir . '/*' ) ) @rmdir( $dir );
 	}
 
 	/** Touches the run named by EFB_E2E_KEEP_PID when this PHP process ends (once per process). */
@@ -197,6 +265,14 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	function efb_e2e_site_row_has( array $snap, $key ) {
 		$d = empty( $snap['row'] ) ? null : json_decode( base64_decode( (string) $snap['row']['setting'] ), true );
 		return is_array( $d ) && array_key_exists( $key, $d );
+	}
+
+	/** The decoded values of a stored settings row (base64), or its bytes when it is not JSON (QA r17 T2 A). */
+	function efb_e2e_site_row_value( $b64 ) {
+		$raw = base64_decode( (string) $b64 );
+		$d   = json_decode( $raw, true );
+		if ( null === $d ) $d = json_decode( str_replace( '\\"', '"', $raw ), true ); // the plugin's escaped-quote form
+		return null === $d ? $raw : $d;
 	}
 
 	/** SQL LIKE for an option name (% and _). */
@@ -228,10 +304,11 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$left = array(); // item => what the stopped runs left it as (fingerprints)
 		foreach ( $stale as $j => $k ) {
 			$wI   = efb_e2e_site_items( (array) $k['snap'] );
-			$keys = array_unique( array_merge( array_keys( $wI ), array_keys( (array) ( $k['seen'] ?? array() ) ) ) );
+			$seen = efb_e2e_site_seen( $k ); // QA r17 T2 B: the last record, also of a request the run made through HTTP
+			$keys = array_unique( array_merge( array_keys( $wI ), array_keys( (array) $seen ) ) );
 			foreach ( $keys as $key ) {
 				if ( ! array_key_exists( $key, $want ) ) $want[ $key ] = $wI[ $key ] ?? null;
-				if ( isset( $k['seen'] ) && is_array( $k['seen'] ) ) $left[ $key ][] = $k['seen'][ $key ] ?? efb_e2e_site_hash( null ); // not in it: the run had removed it
+				if ( is_array( $seen ) ) $left[ $key ][] = $seen[ $key ] ?? efb_e2e_site_hash( null ); // not in it: the run had removed it
 				if ( $j > 0 ) $left[ $key ][] = efb_e2e_site_hash( $wI[ $key ] ?? null ); // a later run's start: an earlier stopped run's change
 			}
 			// An option a kept pattern matches now that the run never had: it came after the run started.
@@ -270,6 +347,14 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 				}
 			}
 		}
+		// QA r17 T2 A: every value of the row is as before the run, but its bytes are not (a re-encode turned "\/" into
+		// "/"): the original bytes go back. The values are the same, so this changes nothing an owner could have set.
+		$rowBytes = false;
+		if ( ! $rowPut && ! $rowKept && ! empty( $now['row'] ) && ! empty( $oldest['row'] ) && (string) $now['row']['setting'] !== (string) $oldest['row']['setting']
+			&& efb_e2e_site_row_value( $now['row']['setting'] ) === efb_e2e_site_row_value( $oldest['row']['setting'] ) ) {
+			$part['row'] = array( 'id' => (int) $now['row']['id'], 'setting' => $oldest['row']['setting'] );
+			$rowBytes    = true;
+		}
 		// emsfb_settings is the plugin's copy of the settings row: when the row is put back whole, so is its copy.
 		if ( $rowPut && ! $rowKept && array_key_exists( 'option:emsfb_settings', $kept ) ) {
 			$put['option:emsfb_settings'] = $kept['option:emsfb_settings'];
@@ -279,7 +364,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			if ( 0 === strpos( $key, 'option:' ) ) $part['options'][ substr( $key, 7 ) ] = $w;
 			if ( 0 === strpos( $key, 'usermeta:' ) ) $part['usermeta'][ substr( $key, 9 ) ] = null === $w ? array() : $w;
 		}
-		if ( $put ) efb_e2e_site_put( $part );
+		if ( $put || $rowBytes ) efb_e2e_site_put( $part );
 		$label = function ( $key ) {
 			if ( 'row' === $key ) return 'the settings row';
 			if ( 0 === strpos( $key, 'row:' ) ) return substr( $key, 4 ) . ' (settings)';
@@ -289,6 +374,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$pids  = implode( ', ', array_map( function ( $k ) { return (string) ( $k['pid'] ?? '?' ); }, $stale ) );
 		$lines = array();
 		if ( $put ) $lines[] = 'site-keep: a test run that was stopped (process ' . $pids . ') had changed the site; put back as it was before that run: ' . implode( ', ', array_map( $label, array_keys( $put ) ) ) . '.';
+		if ( $rowBytes ) $lines[] = 'site-keep: a test run that was stopped (process ' . $pids . ') had stored the settings row again with the same values in another form (for example "/" for "\\/"); its original bytes are put back.';
 		if ( $kept ) {
 			$lines[] = 'site-keep: changed again after that run stopped, so kept as it is now (not put back): '
 				. implode( '; ', array_map( function ( $key ) use ( $kept, $label, $nowI ) { return $label( $key ) . ' = ' . efb_e2e_site_show( $nowI[ $key ] ?? null ) . ' (before the run: ' . efb_e2e_site_show( $kept[ $key ] ) . ')'; }, array_keys( $kept ) ) )
@@ -298,6 +384,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			$held[] = array( 'pids' => $pids, 't' => microtime( true ), 'kept' => $kept );
 			update_option( 'efb_e2e_site_keeps_held', array_slice( $held, -20 ), false );
 		}
+		foreach ( $stale as $k ) delete_option( efb_e2e_site_seen_name( $k['pid'] ?? 0 ) );
 		$keeps = get_option( 'efb_e2e_site_keeps', array() );
 		$rest  = array_values( array_filter( is_array( $keeps ) ? $keeps : array(), function ( $k ) { return ! efb_e2e_site_stale( $k ); } ) );
 		if ( $rest ) update_option( 'efb_e2e_site_keeps', $rest, false );
@@ -333,12 +420,16 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			if ( ! efb_e2e_site_stale( $r ) ) continue;
 			if ( is_file( $file ) ) {
 				if ( ! isset( $r['sha1'] ) || sha1_file( $file ) !== (string) $r['sha1'] ) {
-					$lines[] = 'site-keep: ' . basename( $file ) . ' was written by a test run that was stopped, but it was changed since; it is left in place. Remove it by hand if it is not wanted (while it is there the site\'s mail may be diverted).';
+					$lines[] = 'site-keep: ' . basename( $file ) . ' was written by a test run that was stopped, but it was changed since; it is left in place. Remove it by hand if it is not wanted' . ( 'keep-watch' === ( $r['kind'] ?? '' ) ? '.' : ' (while it is there the site\'s mail may be diverted).' );
 					continue; // its record stays: reported again next time
 				}
 				@unlink( $file );
-				$lines[] = 'site-keep: removed the mail capture ' . basename( $file ) . ' left by a test run that was stopped (process ' . (int) ( $r['pid'] ?? 0 ) . '), so the site sends its mail again.'
-					. ( ! empty( $r['dir'] ) && is_dir( (string) $r['dir'] ) ? ' The messages it caught are kept in ' . $r['dir'] . '.' : '' );
+				if ( 'keep-watch' === ( $r['kind'] ?? '' ) ) {
+					$lines[] = 'site-keep: removed the watcher ' . basename( $file ) . ' left by a test run that was stopped (process ' . (int) ( $r['pid'] ?? 0 ) . ').';
+				} else {
+					$lines[] = 'site-keep: removed the mail capture ' . basename( $file ) . ' left by a test run that was stopped (process ' . (int) ( $r['pid'] ?? 0 ) . '), so the site sends its mail again.'
+						. ( ! empty( $r['dir'] ) && is_dir( (string) $r['dir'] ) ? ' The messages it caught are kept in ' . $r['dir'] . '.' : '' );
+				}
 			}
 			@unlink( $rec );
 		}
@@ -361,6 +452,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$keeps = is_array( $keeps ) ? $keeps : array();
 		$keeps[] = array( 'pid' => (int) $pid, 'start' => efb_e2e_site_pid_start( $pid ), 't' => microtime( true ), 'names' => array_values( $names ), 'seen' => array_map( 'efb_e2e_site_hash', efb_e2e_site_items( $snap ) ), 'snap' => $snap );
 		update_option( 'efb_e2e_site_keeps', $keeps, false ); // before the test changes anything
+		if ( ! efb_e2e_site_watch( $pid ) ) $swept[1][] = 'site-keep: note: the watcher mu-plugin could not be written; a change this run makes only through HTTP is treated as the owner\'s if the run is killed.';
 		$snap['stale_restored'] = $swept[0];
 		$snap['report']         = array_merge( $mu, $swept[1] );
 		return $snap;
@@ -371,13 +463,15 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$keeps = get_option( 'efb_e2e_site_keeps', array() );
 		$keeps = is_array( $keeps ) ? $keeps : array();
 		$mine  = array_values( array_filter( $keeps, function ( $k ) use ( $pid ) { return (int) ( $k['pid'] ?? 0 ) === (int) $pid; } ) );
-		if ( ! $mine ) return array( 'same' => false, 'error' => 'nothing kept for this process' );
+		if ( ! $mine ) { efb_e2e_site_unwatch( $pid ); return array( 'same' => false, 'error' => 'nothing kept for this process' ); }
 		usort( $mine, function ( $a, $b ) { return ( $b['t'] ?? 0 ) <=> ( $a['t'] ?? 0 ); } );
 		$same = true;
 		foreach ( $mine as $k ) $same = efb_e2e_site_put( $k['snap'] );
 		$left = array_values( array_filter( $keeps, function ( $k ) use ( $pid ) { return (int) ( $k['pid'] ?? 0 ) !== (int) $pid; } ) );
 		if ( $left ) update_option( 'efb_e2e_site_keeps', $left, false );
 		else delete_option( 'efb_e2e_site_keeps' );
+		delete_option( efb_e2e_site_seen_name( $pid ) );
+		efb_e2e_site_unwatch( $pid ); // QA r17 T2 B
 		return array( 'same' => $same );
 	}
 }
