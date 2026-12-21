@@ -1207,12 +1207,15 @@ switch ( $efb_e2e_cmd ) {
 	case 'f12-setting':
 		// F12 site settings in the newest emsfb_setting row: <k=v&k=v> (v "del" removes the key: a site from before
 		// F12). Values as typed in the settings screen (Spam::sanitize_setting()). Prints the F12 keys after.
+		// QA r17 T3: with nothing to set (f12-setting '': a read) nothing is written. The row used to be stored again,
+		// re-encoded ("\/" became "/"), and emsfb_settings removed, so a read changed the owner's row bytes. A read
+		// prints the settings as the plugin reads them now (every writer here and the plugin's own save clear its cache).
+		$efb_e2e_sets = array_values( array_filter( explode( '&', isset( $efb_e2e_rest[0] ) ? (string) $efb_e2e_rest[0] : '' ), 'strlen' ) );
 		$row = $wpdb->get_row( "SELECT id, setting FROM {$wpdb->prefix}emsfb_setting ORDER BY id DESC LIMIT 1", ARRAY_A ); // phpcs:ignore
 		$escaped = $row && strpos( (string) $row['setting'], '\\"' ) !== false;
 		$settings = $row ? efb_e2e_decode_json( $row['setting'] ) : null;
-		if ( is_array( $settings ) ) {
-			foreach ( explode( '&', isset( $efb_e2e_rest[0] ) ? $efb_e2e_rest[0] : '' ) as $kv ) {
-				if ( '' === $kv ) continue;
+		if ( $efb_e2e_sets && is_array( $settings ) ) {
+			foreach ( $efb_e2e_sets as $kv ) {
 				list( $k, $v ) = array_pad( explode( '=', $kv, 2 ), 2, '' );
 				$v = urldecode( $v );
 				if ( 'del' === $v ) { unset( $settings[ $k ] ); continue; }
