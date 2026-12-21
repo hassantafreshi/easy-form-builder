@@ -49,6 +49,9 @@ const measure = (p) => p.evaluate(() => {
 });
 
 (async () => {
+  // QA r17 T4 (decision 23 on test sites): the plan, the settings row, the onboarding flag and the site language it sets
+  // are put back as they were when it ends, also after Ctrl-C, SIGTERM or (by the next start) a kill -9.
+  W.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']);
   const plan0 = String(ctl('state').emsfb_pro);
   ctl('plan', '1');
   const onb0 = php(`echo wp_json_encode(get_option('emsfb_onboarding_pending', null));`);

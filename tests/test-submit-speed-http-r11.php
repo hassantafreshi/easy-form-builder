@@ -24,6 +24,7 @@ $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 $GLOBALS['efb_pass'] = 0; $GLOBALS['efb_fail'] = 0;
 
+$H->keep_site(); // QA r17 T4 (decision 23 on test sites): the settings row it saves is put back, byte for byte, when it ends, also after a kill
 $mu_dir = rtrim($H->site, '/') . '/wp-content/mu-plugins';
 $mu = $mu_dir . '/efb-t-slowmail-r11-' . getmypid() . '.php';
 @mkdir($mu_dir, 0777, true);
@@ -90,6 +91,10 @@ try {
 		t("{$n} text fields: after the answer both e-mails still go out (the form's address and the site's support address), none lost", in_array('owner-r11@example.test', $to, true) && count($m) >= 2, true);
 	}
 
+	// QA r17 T4: the entries' last e-mails (2.5 s each, one after another) can still be on their way; wait until no new
+	// one has come for 3 s, so none of them is counted as the recovery e-mail.
+	$settle_end = microtime(true) + 20; $settle_n = -1; $settle_at = microtime(true);
+	while (microtime(true) < $settle_end) { $c = count($read_mails()); if ($c !== $settle_n) { $settle_n = $c; $settle_at = microtime(true); } elseif (microtime(true) - $settle_at >= 3) break; usleep(250000); }
 	echo "--- password recovery ---\n";
 	$H->ctlb('rl-reset', 'rcvr');
 	$U = $H->ctlb('user', 'efb_r11_recover');
@@ -110,7 +115,7 @@ try {
 	$clear_mails();
 	list($b, $ms2) = $timed(function () use ($rec) { return $rec('nobody-r11@example.invalid'); });
 	usleep(3000000);
-	t('recovery for an address without an account: the same answer, no e-mail', array(!empty($b['success']), $b['m'] ?? '', count($read_mails())), array(true, $a['m'] ?? '', 0));
+	t('recovery for an address without an account: the same answer, no e-mail', array(!empty($b['success']), $b['m'] ?? '', array_map(function ($x) { return array((array) $x['to'], $x['subject']); }, $read_mails())), array(true, $a['m'] ?? '', array()));
 	t("…and the two answers take about as long (within 1 s: {$ms} ms / {$ms2} ms)", abs($ms - $ms2) < 1000, true);
 	$H->ctlb('user-del', 'efb_r11_recover');
 	$H->ctlb('rl-reset', 'rcvr');

@@ -21,6 +21,7 @@ require __DIR__ . '/f12b-http-lib.php';
 $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 
+$H->keep_site(); // QA r17 T4 (decision 23 on test sites): the settings row it saves is put back when it ends, also after a kill
 $mu = rtrim($H->site, '/') . '/wp-content/mu-plugins/efb-e2e-cps-notices.php';
 // A stand-in of another plugin's notice and of an Easy Form Builder add-on's notice (a closure in the Emsfb namespace).
 $H->temp_mu($mu, '<?php

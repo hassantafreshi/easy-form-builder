@@ -23,7 +23,7 @@
 require __DIR__ . '/f12b-http-lib.php';
 $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
-$H->keep_site(array('WPLANG'), true); // QA r17 T4 (decision 23 on test sites): the site language it switches is put back also after a kill
+$H->keep_site(array('WPLANG')); // QA r17 T4 (decision 23 on test sites): the settings row it saves and the site language it switches are put back when it ends, also after a kill
 
 $wp = function ($file, ...$args) use ($H) {
 	$parts = array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval-file', $H->root . '/tests/e2e-wp/' . $file), array_map('strval', $args), array('--path=' . $H->site, '--allow-root'));
