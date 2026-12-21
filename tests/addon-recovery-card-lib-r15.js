@@ -15,14 +15,17 @@ function runCard(script, plan) {
     appendChild(c) { this.children.push(c); return c; }, style: {} });
   let focusedId = '';
   const nodes = {};
-  ['efb-recover-status', 'efb-recover-actions', 'efb-recover-details', 'efb-recover-details-list', 'efb-recover-btn', 'efb-recover-intro', 'efb-recover-missing', 'efb-recover-missing-row', 'efb-recover-title'].forEach((id) => { nodes[id] = el(id); });
+  // QA r17 V2: efb-recover-box / efb-recover-icon (the card's look once every add-on is back).
+  ['efb-recover-status', 'efb-recover-actions', 'efb-recover-details', 'efb-recover-details-list', 'efb-recover-btn', 'efb-recover-intro', 'efb-recover-missing', 'efb-recover-missing-row', 'efb-recover-title', 'efb-recover-box', 'efb-recover-icon'].forEach((id) => { nodes[id] = el(id); });
   nodes['efb-recover-intro'].textContent = plan.intro || '';
   nodes['efb-recover-missing'].textContent = plan.missing || '';
   nodes['efb-recover-title'].textContent = plan.title || '';
   // The Activate button exists once the card wrote it into its actions.
   Object.defineProperty(nodes['efb-recover-actions'], 'innerHTML', { get() { return this._h || ''; }, set(v) { this._h = String(v); if (/efb-recover-activate/.test(v)) { nodes['efb-recover-activate'] = el('efb-recover-activate'); } } });
   // As in a page: innerHTML replaces the text.
-  Object.defineProperty(nodes['efb-recover-status'], 'innerHTML', { get() { return this.textContent; }, set(v) { this.textContent = String(v).replace(/<[^>]*>/g, ''); } });
+  // QA r17 V2: and, as a page does, reads entities once (&amp; -> &, &#039; -> ').
+  const unent = (h) => String(h).replace(/&(#0?39|quot|lt|gt|amp);/g, (m, k) => ({ '#039': "'", '#39': "'", quot: '"', lt: '<', gt: '>', amp: '&' })[k]);
+  Object.defineProperty(nodes['efb-recover-status'], 'innerHTML', { get() { return this.textContent; }, set(v) { this.textContent = unent(String(v).replace(/<[^>]*>/g, '')); } });
   const list = nodes['efb-recover-details-list'];
   Object.defineProperty(list, 'textContent', { get() { return this.children.map((c) => c.textContent).join(''); }, set(v) { this.children = []; } });
   const listeners = { window: {}, document: {} };
@@ -66,6 +69,11 @@ function runCard(script, plan) {
   const view = (step) => ({
     step,
     title: nodes['efb-recover-title'].textContent, // QA r16 V3
+    box_style: Object.assign({}, nodes['efb-recover-box'].style), // QA r17 V2
+    icon_html: nodes['efb-recover-icon'].innerHTML,
+    title_color: nodes['efb-recover-title'].style.color || '',
+    intro_color: nodes['efb-recover-intro'].style.color || '',
+    status_color: nodes['efb-recover-status'].style.color || '',
     actions_html: nodes['efb-recover-actions'].innerHTML,
     intro: nodes['efb-recover-intro'].textContent,
     missing: nodes['efb-recover-missing'].textContent,

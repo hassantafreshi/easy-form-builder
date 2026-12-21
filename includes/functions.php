@@ -10071,17 +10071,17 @@ class efbFunction {
 		}
 
 		$title = $is_block
-			? esc_html__( 'Finish updating Easy Form Builder', 'easy-form-builder' )
-			: esc_html__( 'Some add-on files are missing', 'easy-form-builder' );
+			? __( 'Finish updating Easy Form Builder', 'easy-form-builder' )
+			: __( 'Some add-on files are missing', 'easy-form-builder' );
 		$intro = $is_block
-			? esc_html__( 'The plugin was updated, so its add-ons must be reinstalled before this page can load. Click the button below to install them.', 'easy-form-builder' )
-			: esc_html__( 'One or more add-on files are missing. Click the button below to reinstall them.', 'easy-form-builder' );
-		$fail_intro = esc_html__( 'Automatic recovery was attempted but did not finish. Review the reason below, fix it if necessary, then try again.', 'easy-form-builder' );
+			? __( 'The plugin was updated, so its add-ons must be reinstalled before this page can load. Click the button below to install them.', 'easy-form-builder' )
+			: __( 'One or more add-on files are missing. Click the button below to reinstall them.', 'easy-form-builder' );
+		$fail_intro = __( 'Automatic recovery was attempted but did not finish. Review the reason below, fix it if necessary, then try again.', 'easy-form-builder' );
 		$reinstalling_intro = $is_block
 			/* translators: "Finish updating Easy Form Builder" screen while the missing add-ons are being downloaded again */
-			? esc_html__( 'The plugin was updated, so its add-ons are being reinstalled now. This page opens by itself when they are back.', 'easy-form-builder' )
+			? __( 'The plugin was updated, so its add-ons are being reinstalled now. This page opens by itself when they are back.', 'easy-form-builder' )
 			/* translators: Banner while missing add-on files are being downloaded again; the page can be used meanwhile */
-			: esc_html__( 'One or more add-on files are missing. They are being reinstalled now; you can keep working.', 'easy-form-builder' );
+			: __( 'One or more add-on files are missing. They are being reinstalled now; you can keep working.', 'easy-form-builder' );
 		if ( $has_error ) {
 			$intro = $fail_intro;
 		} elseif ( $auto || $waiting ) {
@@ -10089,41 +10089,42 @@ class efbFunction {
 			$intro = $reinstalling_intro;
 		}
 
+		// QA r17 V2: raw text: the card's script writes these with textContent; PHP escapes them where it prints HTML.
 		$t = array(
 			'failIntro' => $fail_intro,
-			'recover'   => esc_html__( 'Recover add-ons', 'easy-form-builder' ),
-			'installing'=> esc_html__( 'Installing add-ons…', 'easy-form-builder' ),
-			'doneTitle' => esc_html__( 'Installation complete.', 'easy-form-builder' ),
-			'doneBody'  => esc_html__( 'Click to activate the add-ons.', 'easy-form-builder' ),
-			'activate'  => esc_html__( 'Activate add-ons', 'easy-form-builder' ),
-			'error'     => esc_html__( 'Installation failed. Please try again.', 'easy-form-builder' ),
+			'recover'   => __( 'Recover add-ons', 'easy-form-builder' ),
+			'installing'=> __( 'Installing add-ons…', 'easy-form-builder' ),
+			'doneTitle' => __( 'Installation complete.', 'easy-form-builder' ),
+			'doneBody'  => __( 'Click to activate the add-ons.', 'easy-form-builder' ),
+			'activate'  => __( 'Activate add-ons', 'easy-form-builder' ),
+			'error'     => __( 'Installation failed. Please try again.', 'easy-form-builder' ),
 			/* translators: Button on the "Finish updating Easy Form Builder" screen: open the plugin without the add-ons that could not be reinstalled yet */
-			'skip'      => esc_html__( 'Continue without them for now', 'easy-form-builder' ),
+			'skip'      => __( 'Continue without them for now', 'easy-form-builder' ),
 			/* translators: Status while the "Finish updating" screen opens the plugin without the missing add-ons */
-			'skipping'  => esc_html__( 'Opening…', 'easy-form-builder' ),
+			'skipping'  => __( 'Opening…', 'easy-form-builder' ),
 			/* translators: Progress line of the add-on recovery card. %1$s: how many add-ons are restored so far; %2$s: how many add-ons are being restored */
-			'progress'  => esc_html__( 'Restoring add-ons… %1$s of %2$s restored', 'easy-form-builder' ),
+			'progress'  => __( 'Restoring add-ons… %1$s of %2$s restored', 'easy-form-builder' ),
 			/* translators: Add-on recovery card, after some add-ons could not be downloaded. %s: names of those add-ons (product names), separated by commas */
-			'failed'    => esc_html__( 'These add-ons could not be restored right now: %s. The add-on server did not answer or did not send them. Your forms, entries and settings are safe; try again in a few minutes.', 'easy-form-builder' ),
-			'renew'     => esc_html__( 'Your subscription needs renewing before the missing add-ons can be restored.', 'easy-form-builder' ),
-			'busy'      => esc_html__( 'The add-ons are already being reinstalled in another tab or in the background. Wait a minute, then reload this page.', 'easy-form-builder' ),
+			'failed'    => __( 'These add-ons could not be restored right now: %s. The add-on server did not answer or did not send them. Your forms, entries and settings are safe; try again in a few minutes.', 'easy-form-builder' ),
+			'renew'     => __( 'Your subscription needs renewing before the missing add-ons can be restored.', 'easy-form-builder' ),
+			'busy'      => __( 'The add-ons are already being reinstalled in another tab or in the background. Wait a minute, then reload this page.', 'easy-form-builder' ),
 			/* translators: Add-on recovery card while another browser tab (or the site in the background) is downloading the missing add-ons; the card refreshes by itself */
-			'waiting'   => esc_html__( 'The add-ons are being reinstalled in another tab or in the background. This card updates by itself when they are back.', 'easy-form-builder' ),
+			'waiting'   => __( 'The add-ons are being reinstalled in another tab or in the background. This card updates by itself when they are back.', 'easy-form-builder' ),
 			'reinstalling' => $reinstalling_intro,
-			'details'   => esc_html__( 'Technical details', 'easy-form-builder' ),
-			'restored'  => esc_html__( 'All required add-ons were restored.', 'easy-form-builder' ),
+			'details'   => __( 'Technical details', 'easy-form-builder' ),
+			'restored'  => __( 'All required add-ons were restored.', 'easy-form-builder' ),
 			// QA r16 V3: the card's heading once every add-on is back (the phrase the reload screen already uses).
-			'restoredTitle' => esc_html__( 'Add-ons restored successfully', 'easy-form-builder' ),
+			'restoredTitle' => __( 'Add-ons restored successfully', 'easy-form-builder' ),
 		);
 		/* translators: Note under the "Continue without them for now" button of the "Finish updating Easy Form Builder" screen */
-		$skip_note = esc_html__( 'Their settings and data are kept. Forms that use them stay paused until they are reinstalled; you can reinstall them later from this page or from Add-ons.', 'easy-form-builder' );
+		$skip_note = __( 'Their settings and data are kept. Forms that use them stay paused until they are reinstalled; you can reinstall them later from this page or from Add-ons.', 'easy-form-builder' );
 		// The reason of the last attempt, said once in plain words; the server's own words stay in "Technical details".
 		$first_status = $waiting ? $t['waiting'] : '';
 		if ( $has_error ) {
 			if ( ! empty( $last_result['renew_required'] ) ) {
 				$first_status = $t['renew'];
 			} elseif ( ! empty( $failed_labels ) ) {
-				$first_status = sprintf( $t['failed'], esc_html( implode( ', ', $failed_labels ) ) );
+				$first_status = sprintf( $t['failed'], implode( ', ', $failed_labels ) );
 			}
 		}
 
@@ -10136,28 +10137,28 @@ class efbFunction {
 		<div class="efb efb-addon-recovery" id="efb-addon-recovery" style="<?php echo esc_attr( $outer_style ); ?>">
 			<?php /* QA r15 A2: a focus ring that is easy to see on the yellow card (navy, 3 px: over 3:1 on the card, the white button and the yellow one). */ ?>
 			<style>#efb-addon-recovery button:focus-visible,#efb-addon-recovery a:focus-visible,#efb-addon-recovery summary:focus-visible{outline:3px solid #1e3a8a!important;outline-offset:2px!important;box-shadow:none!important;}</style>
-			<div style="border:1px solid #e0c200;background:#fff9db;border-radius:14px;padding:28px 26px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,0.06);">
-				<div style="margin-bottom:12px;font-size:34px;line-height:1;color:#b58900;"><i class="efb bi-shield-exclamation" aria-hidden="true"></i></div>
-				<h3 class="efb" id="efb-recover-title" style="margin:0 0 10px;font-size:1.4em;color:#5a4b00;"><?php echo $title; // phpcs:ignore ?></h3>
-				<p class="efb" id="efb-recover-intro" dir="auto" style="margin:0 0 18px;color:#6b5d16;font-size:1.02em;line-height:1.7;"><?php echo $intro; // phpcs:ignore ?></p>
+			<div id="efb-recover-box" style="border:1px solid #e0c200;background:#fff9db;border-radius:14px;padding:28px 26px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,0.06);">
+				<div id="efb-recover-icon" style="margin-bottom:12px;font-size:34px;line-height:1;color:#b58900;"><i class="efb bi-shield-exclamation" aria-hidden="true"></i></div>
+				<h3 class="efb" id="efb-recover-title" style="margin:0 0 10px;font-size:1.4em;color:#5a4b00;"><?php echo esc_html( $title ); ?></h3>
+				<p class="efb" id="efb-recover-intro" dir="auto" style="margin:0 0 18px;color:#6b5d16;font-size:1.02em;line-height:1.7;"><?php echo esc_html( $intro ); ?></p>
 				<?php if ( ! empty( $missing_labels ) ) : ?>
 					<p class="efb" id="efb-recover-missing-row" dir="auto" style="margin:0 0 14px;color:#5a4b00;overflow-wrap:anywhere;"><strong><?php echo esc_html__( 'Missing add-ons:', 'easy-form-builder' ); ?></strong> <span id="efb-recover-missing"><?php echo esc_html( implode( ', ', $missing_labels ) ); ?></span></p>
 				<?php endif; ?>
 				<div id="efb-recover-actions">
 					<button type="button" id="efb-recover-btn" class="efb btn btn-warning btn-lg" onclick="efbRecoverAddons_efb(this)" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#e0b100;color:#3a2f00;font-weight:600;min-height:44px;">
-						<i class="efb bi-arrow-repeat" aria-hidden="true" style="margin-inline-end:6px;"></i><?php echo $t['recover']; // phpcs:ignore ?>
+						<i class="efb bi-arrow-repeat" aria-hidden="true" style="margin-inline-end:6px;"></i><?php echo esc_html( $t['recover'] ); ?>
 					</button>
 					<?php if ( $is_block ) : // QA r13 A1: an add-on the server cannot give never keeps the owner out. ?>
 						<button type="button" id="efb-recover-skip" class="efb btn btn-lg" aria-describedby="efb-recover-skip-note" onclick="efbSkipAddonRecovery_efb(this)" style="margin:10px 6px 0;border:1px solid #b58900;border-radius:9px;padding:9px 20px;font-size:1em;cursor:pointer;background:#fff;color:#4a3d09;font-weight:600;min-height:44px;">
-							<?php echo $t['skip']; // phpcs:ignore ?>
+							<?php echo esc_html( $t['skip'] ); ?>
 						</button>
-						<p id="efb-recover-skip-note" class="efb" dir="auto" style="margin:10px auto 0;max-width:520px;color:#6b5d16;font-size:0.92em;line-height:1.6;"><?php echo $skip_note; // phpcs:ignore ?></p>
+						<p id="efb-recover-skip-note" class="efb" dir="auto" style="margin:10px auto 0;max-width:520px;color:#6b5d16;font-size:0.92em;line-height:1.6;"><?php echo esc_html( $skip_note ); ?></p>
 					<?php endif; ?>
 				</div>
-				<div id="efb-recover-status" class="efb" role="status" dir="auto" style="margin-top:14px;font-size:0.95em;color:#4a3d09;min-height:1.2em;line-height:1.6;overflow-wrap:anywhere;" aria-live="polite"><?php echo $first_status; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped phrase and names ?></div>
+				<div id="efb-recover-status" class="efb" role="status" dir="auto" style="margin-top:14px;font-size:0.95em;color:#4a3d09;min-height:1.2em;line-height:1.6;overflow-wrap:anywhere;" aria-live="polite"><?php echo esc_html( $first_status ); ?></div>
 				<?php // QA r14 A2: the add-on server's own words, once, closed: the plain reason is the status line above. ?>
 				<details class="efb" id="efb-recover-details"<?php echo $has_error ? '' : ' hidden'; ?> style="margin:12px 0 0;text-align:start;background:#fff;border:1px solid #eadc98;border-radius:8px;padding:10px 14px;color:#4a3d09;font-size:0.9em;">
-					<summary style="cursor:pointer;font-weight:600;"><?php echo $t['details']; // phpcs:ignore ?></summary>
+					<summary style="cursor:pointer;font-weight:600;"><?php echo esc_html( $t['details'] ); ?></summary>
 					<ul id="efb-recover-details-list" style="margin:10px 0 0;padding-inline-start:20px;overflow-wrap:anywhere;">
 						<?php if ( $has_error ) : ?>
 							<?php foreach ( $last_result['errors'] as $addon_key => $message ) : ?>
@@ -10285,15 +10286,23 @@ class efbFunction {
 				var row = document.getElementById('efb-recover-missing-row');
 				cfg.done = true; cfg.queue = [];
 				window.efbRecoverWatch_efb(false);
+				// QA r17 V2: the phrases are raw text; the three written as HTML are escaped here.
+				var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); };
 				if (actions) {
-					actions.innerHTML = '<button type="button" id="efb-recover-activate" class="efb btn btn-success btn-lg" onclick="location.reload()" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#157347!important;background-image:none!important;color:#fff!important;font-weight:600;min-height:44px;"><i class="efb bi-check2-circle" aria-hidden="true" style="margin-inline-end:6px;"></i>' + cfg.t.activate + '</button>';
+					actions.innerHTML = '<button type="button" id="efb-recover-activate" class="efb btn btn-success btn-lg" onclick="location.reload()" style="border:none;border-radius:9px;padding:10px 26px;font-size:1em;cursor:pointer;background:#157347!important;background-image:none!important;color:#fff!important;font-weight:600;min-height:44px;"><i class="efb bi-check2-circle" aria-hidden="true" style="margin-inline-end:6px;"></i>' + esc(cfg.t.activate) + '</button>';
 				}
 				if (intro) { intro.textContent = cfg.t.restored; }
 				// QA r16 V3: the heading no longer says files are missing above "restored".
 				var title = document.getElementById('efb-recover-title');
 				if (title && cfg.t.restoredTitle) { title.textContent = cfg.t.restoredTitle; }
 				if (row) { row.hidden = true; }
-				if (status) { status.innerHTML = '<strong>' + cfg.t.doneTitle + '</strong> ' + cfg.t.doneBody; }
+				// QA r17 V2: a success look (green card, check icon) instead of the yellow warning one.
+				var box = document.getElementById('efb-recover-box');
+				var icon = document.getElementById('efb-recover-icon');
+				if (box) { box.style.borderColor = '#9bd7b5'; box.style.background = '#f1fff6'; }
+				if (icon) { icon.style.color = '#157347'; icon.innerHTML = '<i class="efb bi-check2-circle" aria-hidden="true"></i>'; }
+				[title, intro, status].forEach(function (n) { if (n) { n.style.color = '#155d32'; } });
+				if (status) { status.innerHTML = '<strong>' + esc(cfg.t.doneTitle) + '</strong> ' + esc(cfg.t.doneBody); }
 				if (det) { det.hidden = true; }
 				var act = document.getElementById('efb-recover-activate');
 				if (reload) { window.setTimeout(function () { location.reload(); }, 600); }

@@ -233,7 +233,7 @@ switch ( $scenario ) {
 		check( '... it watches the other one instead', (bool) preg_match( '/watch:\s*true/', $html ) );
 		check( '... and says the add-ons are being reinstalled (no "Click the button below")', false !== strpos( $html, 'are being reinstalled now' ) && false === strpos( $html, 'Click the button below to install them.' ) );
 		check( '... in another tab or in the background, and that it updates by itself', (bool) preg_match( '#id="efb-recover-status"[^>]*>The add-ons are being reinstalled in another tab or in the background\. This card updates by itself when they are back\.<#', $html ) );
-		check( 'the new sentence is a phrase with a translator comment', (bool) preg_match( "#/\\* translators:[^\\n]*\\*/\\s*'waiting'\\s*=>\\s*esc_html__\\(#", file_get_contents( dirname( __DIR__ ) . '/includes/functions.php' ) ) );
+		check( 'the new sentence is a phrase with a translator comment', (bool) preg_match( "#/\\* translators:[^\\n]*\\*/\\s*'waiting'\\s*=>\\s*(esc_html)?__\\(#", file_get_contents( dirname( __DIR__ ) . '/includes/functions.php' ) ) );
 		delete_transient( 'emsfb_addon_recovery_running' );
 		check( 'with no other run, the card starts by itself as before (r14)', (bool) preg_match( '/auto:\s*true/', $fn->render_addon_recovery_ui_efb( 'block', 'admin' ) ) );
 		break;

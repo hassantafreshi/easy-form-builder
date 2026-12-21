@@ -42,7 +42,9 @@ t( 'the label phrases keep their translator comments', substr_count( $body, '/* 
 $html_uses = array(
 	"esc_html( \$this->get_addon_recovery_label_efb( \$addon_key ) ) . ': '",
 	"esc_html( implode( ', ', \$missing_labels ) )",
-	"sprintf( \$t['failed'], esc_html( implode( ', ', \$failed_labels ) ) )",
+	// QA r17 V2: the whole failure line is raw text now and escaped where printed (esc_html( $first_status )).
+	"sprintf( \$t['failed'], implode( ', ', \$failed_labels ) )",
+	"<?php echo esc_html( \$first_status ); ?>",
 	"<?php echo esc_html( \$this->get_addon_recovery_label_efb( \$addon_key ) ); ?>",
 	"esc_html( \$name )",
 	"esc_html(\$name)",
