@@ -437,7 +437,34 @@ class Notify_Queue {
 	private static function t($k, $fb) {
 		$fn = function_exists('get_efbFunction') ? get_efbFunction() : null;
 		$t = $fn && method_exists($fn, 'text_efb') ? $fn->text_efb(array($k)) : array();
-		return is_array($t) && !empty($t[$k]) ? html_entity_decode((string) $t[$k], ENT_QUOTES, 'UTF-8') : $fb;
+		$out = is_array($t) && !empty($t[$k]) ? html_entity_decode((string) $t[$k], ENT_QUOTES, 'UTF-8') : $fb;
+		$alt = self::existing($k);
+		return $alt ? self::or_existing($out, $fb, $alt[0], $alt[1]) : $out;
+	}
+
+	/**
+	 * QA r17 V3 (decision 22): the notice's phrases are newer than the language packs. On a screen that is not in
+	 * English, a phrase that comes back in English is said with existing, already translated phrases until the pack
+	 * has it (emsfb_phrase_or_existing_efb()); the owner's own wording and English screens are unchanged.
+	 * Returns array(parts, format) for a phrase key, or null.
+	 */
+	private static function existing($k, $n = 0) {
+		$saved = array(__('Everything is saved', 'easy-form-builder'), 'Everything is saved');
+		switch ($k) {
+			case 'nqFailedN': return array(array(array(__('Not delivered', 'easy-form-builder'), 'Not delivered'), number_format_i18n($n), $saved), '%1$s: %2$s. %3$s.');
+			case 'nqLateN': return array(array(array(__('Delivery is taking longer than expected', 'easy-form-builder'), 'Delivery is taking longer than expected'), number_format_i18n($n), $saved), '%1$s: %2$s. %3$s.');
+			case 'nqRetry': return array(array(array(__('Try again', 'easy-form-builder'), 'Try again')), '%s');
+			case 'nqDismiss': return array(array(array(__('Dismiss', 'easy-form-builder'), 'Dismiss')), '%s');
+			case 'nqRetrying': return array(array(array(__('Sending&hellip;', 'easy-form-builder'), 'Sending&hellip;')), '%s');
+			case 'nqDismissed': return array(array(array(__('Done', 'easy-form-builder'), 'Done'), $saved), '%1$s. %2$s.');
+			case 'nqAjaxFail': return array(array(array(__('Please ensure that you have a stable internet connection and try again.', 'easy-form-builder'), 'Please ensure that you have a stable internet connection and try again.')), '%s');
+			case 'nqEmail': return array(array(array(__('Email', 'easy-form-builder'), 'Email')), '%s');
+		}
+		return null;
+	}
+
+	private static function or_existing($text, $en, array $parts, $format) {
+		return function_exists('emsfb_phrase_or_existing_efb') ? emsfb_phrase_or_existing_efb($text, $en, $parts, $format) : $text;
 	}
 
 	/** "N notifications could not be delivered": what, to whom, for which entry; Try again, dismiss. */
@@ -452,12 +479,16 @@ class Notify_Queue {
 		if ($n) {
 			/* translators: QA r12 S4: %s: a number of form notifications (e-mails, webhooks) that could not be delivered after several tries */
 			$txt = sprintf(_n('%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.', '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.', $n, 'easy-form-builder'), number_format_i18n($n));
+			$alt = self::existing('nqFailedN', $n); // QA r17 V3
+			$txt = self::or_existing($txt, sprintf($n === 1 ? '%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.' : '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.', number_format_i18n($n)), $alt[0], $alt[1]);
 		}
 		$late_txt = '';
 		if ($late) {
 			$m = count($late);
 			/* translators: QA r13 N2: %s: a number of form notifications (e-mails, webhooks) still waiting more than an hour after their time, because the site's scheduled tasks (WP-Cron) do not run */
 			$late_txt = sprintf(_n('%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.', '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', $m, 'easy-form-builder'), number_format_i18n($m));
+			$alt = self::existing('nqLateN', $m); // QA r17 V3
+			$late_txt = self::or_existing($late_txt, sprintf($m === 1 ? '%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.' : '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', number_format_i18n($m)), $alt[0], $alt[1]);
 			// A lost retry event is put back (the owner's visit is a request too).
 			if (function_exists('wp_next_scheduled') && !wp_next_scheduled(self::HOOK)) self::schedule(self::now());
 		}

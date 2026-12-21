@@ -1341,6 +1341,40 @@ if ( ! function_exists( 'emsfb_delete_addon_language_file_efb' ) ) {
 	}
 }
 
+if ( ! function_exists( 'emsfb_phrase_or_existing_efb' ) ) {
+	/**
+	 * QA r17 V3 (decision 22): a newer phrase that the language pack of this screen does not translate yet comes back
+	 * in English. On a screen that is not in English, an existing phrase that is already translated and says the same
+	 * is used instead, until the pack has the newer one. Text the owner changed, an English screen, or a fallback that
+	 * is not translated either: the phrase as it came.
+	 *
+	 * @param string $text  The phrase as the phrase system gave it (translated or not).
+	 * @param string $en    Its English source.
+	 * @param array  $parts Existing phrases as array( translated, English source ); the fallback is $format filled with
+	 *                      them, only when every one of them is translated.
+	 * @param string $format sprintf() format of the fallback ('%1$s %2$s', ...); remaining placeholders are kept.
+	 * @return string
+	 */
+	function emsfb_phrase_or_existing_efb( $text, $en, array $parts, $format ) {
+		$loc = function_exists( 'determine_locale' ) ? (string) determine_locale() : ( function_exists( 'get_locale' ) ? (string) get_locale() : 'en_US' );
+		if ( (string) $text !== (string) $en || '' === $loc || 0 === strpos( $loc, 'en' ) || ! $parts ) {
+			return $text;
+		}
+		$args = array();
+		foreach ( $parts as $part ) {
+			if ( ! is_array( $part ) || 2 !== count( $part ) ) {
+				$args[] = (string) $part; // a number or a name, not a phrase
+				continue;
+			}
+			if ( (string) $part[0] === (string) $part[1] || '' === (string) $part[0] ) {
+				return $text; // that one is not translated either: keep the English sentence whole
+			}
+			$args[] = html_entity_decode( (string) $part[0], ENT_QUOTES, 'UTF-8' );
+		}
+		return vsprintf( $format, $args );
+	}
+}
+
 if ( ! function_exists( 'emsfb_addon_i18n_signature_efb' ) ) {
 	/**
 	 * Cache signature of the registered add-on phrase files for the current
@@ -10104,8 +10138,18 @@ class efbFunction {
 			'skipping'  => __( 'Opening…', 'easy-form-builder' ),
 			/* translators: Progress line of the add-on recovery card. %1$s: how many add-ons are restored so far; %2$s: how many add-ons are being restored */
 			'progress'  => __( 'Restoring add-ons… %1$s of %2$s restored', 'easy-form-builder' ),
-			/* translators: Add-on recovery card, after some add-ons could not be downloaded. %s: names of those add-ons (product names), separated by commas */
-			'failed'    => __( 'These add-ons could not be restored right now: %s. The add-on server did not answer or did not send them. Your forms, entries and settings are safe; try again in a few minutes.', 'easy-form-builder' ),
+			'failed'    => emsfb_phrase_or_existing_efb(
+				/* translators: Add-on recovery card, after some add-ons could not be downloaded. %s: names of those add-ons (product names), separated by commas */
+				__( 'These add-ons could not be restored right now: %s. The add-on server did not answer or did not send them. Your forms, entries and settings are safe; try again in a few minutes.', 'easy-form-builder' ),
+				'These add-ons could not be restored right now: %s. The add-on server did not answer or did not send them. Your forms, entries and settings are safe; try again in a few minutes.',
+				// QA r17 V3: until the language pack has it, the existing translated sentence and "Missing add-ons:" (%s: the names).
+				array(
+					array( __( 'The missing add-on files could not be restored. Check the server connection and file permissions, then try again.', 'easy-form-builder' ), 'The missing add-on files could not be restored. Check the server connection and file permissions, then try again.' ),
+					array( __( 'Missing add-ons:', 'easy-form-builder' ), 'Missing add-ons:' ),
+					'%s',
+				),
+				'%1$s %2$s %3$s'
+			),
 			'renew'     => __( 'Your subscription needs renewing before the missing add-ons can be restored.', 'easy-form-builder' ),
 			'busy'      => __( 'The add-ons are already being reinstalled in another tab or in the background. Wait a minute, then reload this page.', 'easy-form-builder' ),
 			/* translators: Add-on recovery card while another browser tab (or the site in the background) is downloading the missing add-ons; the card refreshes by itself */
