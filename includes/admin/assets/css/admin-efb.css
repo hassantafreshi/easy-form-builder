@@ -2503,14 +2503,17 @@ div#Listefb-150 {
     background-image: linear-gradient(65deg, #263b8e94 0, #6030b8 100%) !important;
 }
 
-/* QA r12 V4: no side padding (it showed as a space inside the word: "Pay ment"); the shadow gives the colour room. */
+/* QA r12 V4: no side padding (it showed as a space inside the word: "Pay ment"); the shadow gives the colour room.
+   QA r18 U1: colour only, in the title's own weight: bold letters are wider and pushed a title that just fits its card
+   ("Xendit payments") onto a second line while the owner typed. The text is darker so it reads at every moment of the
+   fade (7.2:1 on the mark, 5.7:1 on the gold start; it was 3.9:1 there). */
 .efb.search-highlight {
    background-color: #fff3cd !important;
-   color: #856404 !important;
+   color: #664d03 !important;
    padding: 1px 0 !important;
    box-shadow: 2px 0 0 #fff3cd, -2px 0 0 #fff3cd;
    border-radius: 3px !important;
-   font-weight: 600 !important;
+   font-weight: inherit !important;
    animation: highlight-fade 2s ease-in-out !important;
 }
 
