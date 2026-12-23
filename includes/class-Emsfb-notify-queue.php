@@ -463,6 +463,17 @@ class Notify_Queue {
 		return null;
 	}
 
+	/** QA r19 U1: "What you can do now: «<this notice's Try again button>»" (parts for or_fuller()). */
+	private static function todo() {
+		return array(array(__('What you can do now', 'easy-form-builder'), 'What you can do now'), self::t('nqRetry', 'Try again now'));
+	}
+
+	/** QA r19 U1: the fuller line (with WHY / WHAT TO DO) where every phrase of it is translated, else the shorter one. */
+	private static function or_fuller($text, $en, array $full, array $short) {
+		$got = self::or_existing($text, $en, $full[0], $full[1]);
+		return $got !== $text ? $got : self::or_existing($text, $en, $short[0], $short[1]);
+	}
+
 	private static function or_existing($text, $en, array $parts, $format) {
 		return function_exists('emsfb_phrase_or_existing_efb') ? emsfb_phrase_or_existing_efb($text, $en, $parts, $format) : $text;
 	}
@@ -480,7 +491,9 @@ class Notify_Queue {
 			/* translators: QA r12 S4: %s: a number of form notifications (e-mails, webhooks) that could not be delivered after several tries */
 			$txt = sprintf(_n('%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.', '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.', $n, 'easy-form-builder'), number_format_i18n($n));
 			$alt = self::existing('nqFailedN', $n); // QA r17 V3
-			$txt = self::or_existing($txt, sprintf($n === 1 ? '%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.' : '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.', number_format_i18n($n)), $alt[0], $alt[1]);
+			$en = sprintf($n === 1 ? '%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.' : '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.', number_format_i18n($n));
+			// QA r19 U1: and what to do ("… What you can do now: «Try again».").
+			$txt = self::or_fuller($txt, $en, array(array_merge($alt[0], self::todo()), $alt[1] . ' %' . (count($alt[0]) + 1) . '$s: «%' . (count($alt[0]) + 2) . '$s».'), $alt);
 		}
 		$late_txt = '';
 		if ($late) {
@@ -488,6 +501,14 @@ class Notify_Queue {
 			/* translators: QA r13 N2: %s: a number of form notifications (e-mails, webhooks) still waiting more than an hour after their time, because the site's scheduled tasks (WP-Cron) do not run */
 			$late_txt = sprintf(_n('%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.', '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', $m, 'easy-form-builder'), number_format_i18n($m));
 			$alt = self::existing('nqLateN', $m); // QA r17 V3
+			$saved = array(__('Everything is saved', 'easy-form-builder'), 'Everything is saved');
+			/* QA r19 U1 (decision 22): the short line lost WHY and WHAT TO DO. WHY with WordPress' own Site Health phrase
+			 * ("A scheduled event is late", WP-Cron), or "WP-Cron" alone where WordPress has no translation of it; WHAT
+			 * TO DO names this notice's button: "…: 2. Reason: … (WP-Cron). Everything is saved. What you can do now:
+			 * «Try again»." */
+			$wp = function_exists('emsfb_wp_phrase_efb') ? emsfb_wp_phrase_efb('A scheduled event is late') : array('', '');
+			$why = array(array(__('Reason', 'easy-form-builder'), 'Reason'), $wp[0] !== '' && $wp[0] !== $wp[1] ? html_entity_decode($wp[0], ENT_QUOTES, 'UTF-8') . ' (WP-Cron)' : 'WP-Cron');
+			$full = array(array_merge(array($alt[0][0], $alt[0][1]), $why, array($saved), self::todo()), '%1$s: %2$s. %3$s: %4$s. %5$s. %6$s: «%7$s».');
 			/* QA r18 U2: that phrase says "e-mail delivery" in some packs (fa). When a late job is not an e-mail, the
 			 * neutral "Waiting for delivery" names the channels instead: "… (Email، Webhook): 2. Everything is saved." */
 			$chs = array_values(array_unique(array_map(function ($r) { return (string) $r['channel']; }, $late)));
@@ -495,9 +516,10 @@ class Notify_Queue {
 			if ($chs !== array('email')) {
 				$names = array_map(function ($c) { return $c === 'webhook' ? self::t('nqWebhook', 'Webhook') : self::t('nqEmail', 'E-mail'); }, $chs);
 				$sep = function_exists('wp_get_list_item_separator') ? wp_get_list_item_separator() : ', ';
-				$alt = array(array(array(__('Waiting for Delivery', 'easy-form-builder'), 'Waiting for Delivery'), implode($sep, $names), number_format_i18n($m), array(__('Everything is saved', 'easy-form-builder'), 'Everything is saved')), '%1$s (%2$s): %3$s. %4$s.');
+				$alt = array(array(array(__('Waiting for Delivery', 'easy-form-builder'), 'Waiting for Delivery'), implode($sep, $names), number_format_i18n($m), $saved), '%1$s (%2$s): %3$s. %4$s.');
+				$full = array(array_merge(array($alt[0][0], $alt[0][1], $alt[0][2]), $why, array($saved), self::todo()), '%1$s (%2$s): %3$s. %4$s: %5$s. %6$s. %7$s: «%8$s».');
 			}
-			$late_txt = self::or_existing($late_txt, sprintf($m === 1 ? '%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.' : '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', number_format_i18n($m)), $alt[0], $alt[1]);
+			$late_txt = self::or_fuller($late_txt, sprintf($m === 1 ? '%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.' : '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', number_format_i18n($m)), $full, $alt);
 			// A lost retry event is put back (the owner's visit is a request too).
 			if (function_exists('wp_next_scheduled') && !wp_next_scheduled(self::HOOK)) self::schedule(self::now());
 		}

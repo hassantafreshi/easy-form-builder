@@ -17,6 +17,8 @@ class Frontend {
 	 */
 	public static function default_texts( $gateway_label, array $gateway_texts = array() ) {
 		$out = self::core_texts( $gateway_label );
+		// QA r19 U2: "%s Toman" that the pack does not translate yet, with the existing "Amount in Toman" (Persian visitors).
+		if ( function_exists( 'emsfb_toman_phrase_efb' ) ) $out['toman'] = emsfb_toman_phrase_efb( $out['toman'] );
 		foreach ( $gateway_texts as $k => $v ) {
 			if ( isset( $out[ $k ] ) && $k !== 'test' && is_string( $v ) && $v !== '' ) $out[ $k ] = str_replace( '%s', $gateway_label, $v );
 		}

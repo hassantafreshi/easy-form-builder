@@ -129,6 +129,7 @@ class Money {
 				// the number is isolated and an RLM opens the line when the phrase is right-to-left.
 				/* translators: %s: an amount in Iranian toman */
 				$p = function_exists( '__' ) ? __( '%s Toman', 'easy-form-builder' ) : '%s Toman';
+				if ( function_exists( 'emsfb_toman_phrase_efb' ) ) $p = emsfb_toman_phrase_efb( $p ); // QA r19 U2: as the runtime's (Payment_Frontend)
 				if ( (float) $dec < 0 ) $out = "\u{2068}" . $out . "\u{2069}";
 				if ( is_string( $out ) && $out !== '' ) return ( (float) $dec < 0 && preg_match( '/[\x{0590}-\x{08FF}]/u', $p ) ? "\u{200F}" : '' ) . sprintf( $p, $out );
 			} else {

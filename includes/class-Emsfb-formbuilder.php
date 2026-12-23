@@ -2170,7 +2170,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	private function charged_price_efb($amount) {
 		$amount = is_numeric($amount) ? (float) $amount : 0;
 		$d = $this->pay_digits_efb();
-		return '<span class="efb d-inline-flex flex-column align-items-end efb-pp-rial"><bdi class="efb">' . esc_html(self::formatPrice_efb($amount, 'IRR', $d)) . '</bdi><bdi class="efb fs-7 fw-normal">(' . esc_html(self::formatPrice_efb($amount / 10, 'IRT', $d)) . ')</bdi></span>';
+		// QA r19 U2: a Toman phrase with its own brackets ("مبلغ (تومان): ۲۵٬۰۰۰") is not put in brackets again.
+		$irt = self::formatPrice_efb($amount / 10, 'IRT', $d);
+		return '<span class="efb d-inline-flex flex-column align-items-end efb-pp-rial"><bdi class="efb">' . esc_html(self::formatPrice_efb($amount, 'IRR', $d)) . '</bdi><bdi class="efb fs-7 fw-normal">' . esc_html(preg_match('/[()]/', $irt) ? $irt : '(' . $irt . ')') . '</bdi></span>';
 	}
 
 	 public function totalprice_el_pro_efb($rndm, $vj ,$currency,$form_id) {
@@ -2198,7 +2200,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$rndm,
 			$form_id,
 			/* translators: %s: an amount in Iranian toman, e.g. 450,000 */
-			$rial ? ' data-toman="' . esc_attr(__('%s Toman', 'easy-form-builder')) . '" role="status" aria-live="polite"' : '',
+			$rial ? ' data-toman="' . esc_attr(function_exists('emsfb_toman_phrase_efb') ? emsfb_toman_phrase_efb(__('%s Toman', 'easy-form-builder')) : __('%s Toman', 'easy-form-builder')) . '" role="status" aria-live="polite"' : '',
 			$amount
 		);
 	 }

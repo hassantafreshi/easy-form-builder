@@ -1397,8 +1397,23 @@ if ( ! function_exists( 'emsfb_vrf_phrase_efb' ) ) {
 		$pack = array( __( 'Confirmation Code', 'easy-form-builder' ), 'Confirmation Code' );
 		switch ( $key ) {
 			case 'vrfWrong':
-				// "کد تأیید نامعتبر است. تلاش دوباره (2)": the attempts left stay in brackets.
-				return emsfb_phrase_or_existing_efb( $text, 'That code is not correct. %s attempts left.', array( array( __( 'Invalid Confirmation Code.', 'easy-form-builder' ), 'Invalid Confirmation Code.' ), array( __( 'Try again', 'easy-form-builder' ), 'Try again' ) ), '%1$s %2$s (%%s)' );
+				// "کد تأیید نامعتبر است. تلاش دوباره (حداکثر ۲)": QA r19 U4, the number is said to be the most tries left.
+				return emsfb_phrase_or_existing_efb( $text, 'That code is not correct. %s attempts left.', array( array( __( 'Invalid Confirmation Code.', 'easy-form-builder' ), 'Invalid Confirmation Code.' ), array( __( 'Try again', 'easy-form-builder' ), 'Try again' ), array( __( 'Max', 'easy-form-builder' ), 'Max' ) ), '%1$s %2$s (%3$s %%s)' );
+			// QA r19 U2: the code's buttons and lines ("ارسال کد", "تأیید", "ارسال کد (۰:۴۵)").
+			case 'vrfSend':
+				return emsfb_phrase_or_existing_efb( $text, 'Send code', array( array( __( 'Send', 'easy-form-builder' ), 'Send' ), array( __( 'Code', 'easy-form-builder' ), 'Code' ) ), '%1$s %2$s' );
+			case 'vrfResend':
+				return emsfb_phrase_or_existing_efb( $text, 'Resend code', array( array( __( 'Send', 'easy-form-builder' ), 'Send' ), array( __( 'Code', 'easy-form-builder' ), 'Code' ) ), '%1$s %2$s' );
+			case 'vrfResendIn':
+				return emsfb_phrase_or_existing_efb( $text, 'Resend in %s', array( array( __( 'Send', 'easy-form-builder' ), 'Send' ), array( __( 'Code', 'easy-form-builder' ), 'Code' ) ), '%1$s %2$s (%%s)' );
+			case 'vrfVerify':
+				return emsfb_phrase_or_existing_efb( $text, 'Verify', array( array( __( 'verify', 'easy-form-builder' ), 'verify' ) ), '%1$s' );
+			case 'vrfSentEmail':
+				// "The email has just been sent. If it is not in your inbox, check the spam folder. (Email: a***@example.com)"
+				return emsfb_phrase_or_existing_efb( $text, 'We emailed a %1$s-digit code to %2$s. Check your spam folder too.', array( array( __( 'The email has just been sent. If it is not in your inbox, check the spam folder.', 'easy-form-builder' ), 'The email has just been sent. If it is not in your inbox, check the spam folder.' ), array( __( 'Email', 'easy-form-builder' ), 'Email' ) ), '%1$s (%2$s: %%2$s)' );
+			case 'entShowingXY':
+				// The entries list's pager: "نمایش ۱–۲۰ (جمع: ۲۵)".
+				return emsfb_phrase_or_existing_efb( $text, 'Showing %1$s–%2$s of %3$s', array( array( __( 'View', 'easy-form-builder' ), 'View' ), array( __( 'Total', 'easy-form-builder' ), 'Total' ) ), '%1$s %%1$s–%%2$s (%2$s: %%3$s)' );
 			case 'vrfLimitDay':
 				return emsfb_phrase_or_existing_efb( $text, 'You have received the most codes allowed for today. Please try again tomorrow, in %s.', array( array( __( 'Rate limit exceeded. Please try again later.', 'easy-form-builder' ), 'Rate limit exceeded. Please try again later.' ) ), '%1$s (%%s)' );
 			case 'vrfLimit':
@@ -1413,6 +1428,61 @@ if ( ! function_exists( 'emsfb_vrf_phrase_efb' ) ) {
 				return emsfb_phrase_or_existing_efb( $text, 'Possible spam', array( array( __( 'Spam risk', 'easy-form-builder' ), 'Spam risk' ) ), '%1$s' );
 		}
 		return $text;
+	}
+}
+
+if ( ! function_exists( 'emsfb_wp_phrase_efb' ) ) {
+	/**
+	 * QA r19 U1: a phrase of WordPress itself ("default" domain, as this screen loaded it), as array( translated,
+	 * English ) for emsfb_phrase_or_existing_efb(): the translation WordPress' own screens use (Site Health's "A
+	 * scheduled event is late"). Read from the loaded translations, so nothing is added to any text domain.
+	 *
+	 * @param string $en The English phrase.
+	 * @return array
+	 */
+	function emsfb_wp_phrase_efb( $en ) {
+		$tr = function_exists( 'get_translations_for_domain' ) ? get_translations_for_domain( 'default' ) : null;
+		return array( is_object( $tr ) && method_exists( $tr, 'translate' ) ? (string) $tr->translate( $en ) : $en, $en );
+	}
+}
+
+if ( ! function_exists( 'emsfb_plural_or_existing_efb' ) ) {
+	/**
+	 * QA r19 U2 (decision 22): a counted phrase of the admin scripts (efbFunction::plural_efb()) that the language pack
+	 * does not translate yet ('en' => 1), said with existing translated phrases on a screen in another language, the
+	 * same for every count: "1 entry moved back from spam." -> "انجام شد — پاسخ‌ها: ۱". Others as they are.
+	 *
+	 * @param string $key Its key.
+	 * @param array  $o   Its forms (other, one, …, en), HTML-escaped.
+	 * @return array
+	 */
+	function emsfb_plural_or_existing_efb( $key, array $o ) {
+		if ( empty( $o['en'] ) || ! isset( $o['other'] ) ) {
+			return $o;
+		}
+		$alt = array(
+			'entMarkedNotSpam' => array( array( array( __( 'Done', 'easy-form-builder' ), 'Done' ), array( __( 'Responses', 'easy-form-builder' ), 'Responses' ) ), '%1$s — %2$s: %%s' ),
+		);
+		if ( ! isset( $alt[ $key ] ) ) {
+			return $o;
+		}
+		$en = html_entity_decode( (string) $o['other'], ENT_QUOTES, 'UTF-8' );
+		$got = emsfb_phrase_or_existing_efb( $en, $en, $alt[ $key ][0], $alt[ $key ][1] );
+		return $got === $en ? $o : array( 'other' => esc_html( $got ) );
+	}
+}
+
+if ( ! function_exists( 'emsfb_toman_phrase_efb' ) ) {
+	/**
+	 * QA r19 U2 (decision 22): "%s Toman" that the language pack does not translate yet, said with the existing "Amount
+	 * in Toman" on a screen in another language: "مبلغ (تومان): ۴۵۰٬۰۰۰". A translated phrase (the pack's "%s تومان")
+	 * and English screens are unchanged.
+	 *
+	 * @param string $p The phrase as __( '%s Toman' ) gave it.
+	 * @return string
+	 */
+	function emsfb_toman_phrase_efb( $p ) {
+		return emsfb_phrase_or_existing_efb( (string) $p, '%s Toman', array( array( __( 'Amount in Toman', 'easy-form-builder' ), 'Amount in Toman' ) ), '%1$s: %%s' );
 	}
 }
 
@@ -1771,7 +1841,7 @@ class efbFunction {
 			if ($own !== null) $o['own'] = $own;
 			// Not translated yet: the English forms, picked by the English rule (Persian "one" for 0 read "0 label").
 			if ($o['other'] === esc_html($p['plural']) && (!isset($o['one']) || $o['one'] === esc_html($p['singular']))) $o['en'] = 1;
-			$out[$k] = $o;
+			$out[$k] = emsfb_plural_or_existing_efb($k, $o); // QA r19 U2
 		}
 		return $out;
 	}
@@ -5560,23 +5630,23 @@ class efbFunction {
 			/* translators: F03 visitor error */
 			"tvPwWeak_" => $state && isset($ac->text->tvPwWeak_) ? $ac->text->tvPwWeak_ : esc_html__('Please choose a stronger password.','easy-form-builder'),
 			/* translators: F02 visitor: button that sends a one-time code */
-			"vrfSend" => $state && isset($ac->text->vrfSend) ? $ac->text->vrfSend : esc_html__('Send code','easy-form-builder'),
+			"vrfSend" => $state && isset($ac->text->vrfSend) ? $ac->text->vrfSend : emsfb_vrf_phrase_efb('vrfSend', esc_html__('Send code','easy-form-builder')),
 			/* translators: F02 visitor: status while the code is being sent */
 			"vrfSending" => $state && isset($ac->text->vrfSending) ? $ac->text->vrfSending : esc_html__('Sending code…','easy-form-builder'),
 			/* translators: F02 visitor: %1$s = number of digits, %2$s = masked mobile number */
 			"vrfSentSms" => $state && isset($ac->text->vrfSentSms) ? $ac->text->vrfSentSms : esc_html__('We sent a %1$s-digit code to %2$s.','easy-form-builder'),
 			/* translators: F02 visitor: %1$s = number of digits, %2$s = masked e-mail address */
-			"vrfSentEmail" => $state && isset($ac->text->vrfSentEmail) ? $ac->text->vrfSentEmail : esc_html__('We emailed a %1$s-digit code to %2$s. Check your spam folder too.','easy-form-builder'),
+			"vrfSentEmail" => $state && isset($ac->text->vrfSentEmail) ? $ac->text->vrfSentEmail : emsfb_vrf_phrase_efb('vrfSentEmail', esc_html__('We emailed a %1$s-digit code to %2$s. Check your spam folder too.','easy-form-builder')),
 			/* translators: F02 visitor: label of the code box */
 			"vrfCodeLabel" => $state && isset($ac->text->vrfCodeLabel) ? $ac->text->vrfCodeLabel : esc_html__('Verification code','easy-form-builder'),
 			/* translators: F02 visitor: button that checks the code */
-			"vrfVerify" => $state && isset($ac->text->vrfVerify) ? $ac->text->vrfVerify : esc_html__('Verify','easy-form-builder'),
+			"vrfVerify" => $state && isset($ac->text->vrfVerify) ? $ac->text->vrfVerify : emsfb_vrf_phrase_efb('vrfVerify', esc_html__('Verify','easy-form-builder')),
 			/* translators: F02 visitor: badge after a correct code */
 			"vrfVerified" => $state && isset($ac->text->vrfVerified) ? $ac->text->vrfVerified : esc_html__('Verified','easy-form-builder'),
 			/* translators: F02 visitor: %s = time left, e.g. 0:59 */
-			"vrfResendIn" => $state && isset($ac->text->vrfResendIn) ? $ac->text->vrfResendIn : esc_html__('Resend in %s','easy-form-builder'),
+			"vrfResendIn" => $state && isset($ac->text->vrfResendIn) ? $ac->text->vrfResendIn : emsfb_vrf_phrase_efb('vrfResendIn', esc_html__('Resend in %s','easy-form-builder')),
 			/* translators: F02 visitor: button */
-			"vrfResend" => $state && isset($ac->text->vrfResend) ? $ac->text->vrfResend : esc_html__('Resend code','easy-form-builder'),
+			"vrfResend" => $state && isset($ac->text->vrfResend) ? $ac->text->vrfResend : emsfb_vrf_phrase_efb('vrfResend', esc_html__('Resend code','easy-form-builder')),
 			/* translators: F02 visitor: link to change the number or address */
 			"vrfEdit" => $state && isset($ac->text->vrfEdit) ? $ac->text->vrfEdit : esc_html__('Change','easy-form-builder'),
 			/* translators: F02 visitor: %s = attempts left */
@@ -7533,7 +7603,7 @@ class efbFunction {
 			/* translators: F14: accessible name of the header check box */
 			"entSelectPage" => $state && isset($ac->text->entSelectPage) ? $ac->text->entSelectPage : esc_html__('Select every entry on this page','easy-form-builder'),
 			/* translators: F14: %1$s = first, %2$s = last, %3$s = total */
-			"entShowingXY" => $state && isset($ac->text->entShowingXY) ? $ac->text->entShowingXY : esc_html__('Showing %1$s–%2$s of %3$s','easy-form-builder'),
+			"entShowingXY" => $state && isset($ac->text->entShowingXY) ? $ac->text->entShowingXY : emsfb_vrf_phrase_efb('entShowingXY', esc_html__('Showing %1$s–%2$s of %3$s','easy-form-builder')),
 			/* translators: F14: an estimated total; %s = number */
 			"entMoreThan" => $state && isset($ac->text->entMoreThan) ? $ac->text->entMoreThan : esc_html__('More than %s','easy-form-builder'),
 			/* translators: F14: announcement; %s = 1 */

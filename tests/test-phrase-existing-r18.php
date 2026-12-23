@@ -110,7 +110,8 @@ $EN = array(
 	'vrfHMin' => '%1$s h %2$s min',
 );
 $w = $vrf( 'vrfWrong', $EN['vrfWrong'], 'fa_IR' );
-t( 'fa: wrong code in Persian ("کد تأیید نامعتبر است. تلاش دوباره (%s)"), %s kept for the attempts left', $w === $fa( 'Invalid Confirmation Code.' ) . ' ' . $fa( 'Try again' ) . ' (%s)', $w );
+// QA r19 U4: the number is said to be the most tries left ("(حداکثر %s)").
+t( 'fa: wrong code in Persian ("کد تأیید نامعتبر است. تلاش دوباره (حداکثر %s)"), %s kept for the attempts left', $w === $fa( 'Invalid Confirmation Code.' ) . ' ' . $fa( 'Try again' ) . ' (' . $fa( 'Max' ) . ' %s)', $w );
 $d = $vrf( 'vrfLimitDay', $EN['vrfLimitDay'], 'fa_IR' );
 t( 'fa: no more codes today in Persian, %s kept for the time left', $d === $fa( 'Rate limit exceeded. Please try again later.' ) . ' (%s)', $d );
 $l = $vrf( 'vrfLimit', $EN['vrfLimit'], 'fa_IR' );
@@ -164,13 +165,14 @@ $late_line = function ( $h ) { return preg_match( '/data-efb-nq-late="\d+">([^<]
 $GLOBALS['efb_rows'] = array( 'failed' => array(), 'late' => array( $job( 1, 'webhook' ) ) );
 $line = $late_line( $notice( 'fa_IR' ) );
 t( 'fa, a late webhook: the line does not say "e-mail delivery"', '' !== $line && false === strpos( $line, 'ایمیل' ), $line );
-t( 'fa, a late webhook: "' . $fa( 'Waiting for Delivery' ) . ' (Webhook): ۱. …"', $line === $fa( 'Waiting for Delivery' ) . ' (Webhook): ۱. ' . $fa( 'Everything is saved' ) . '.', $line );
+// QA r19 U1: the late line goes on with why and what to do (test-phrase-existing-r19.php); its start is checked here.
+t( 'fa, a late webhook: "' . $fa( 'Waiting for Delivery' ) . ' (Webhook): ۱. …"', 0 === strpos( $line, $fa( 'Waiting for Delivery' ) . ' (Webhook): ۱. ' ) && false !== strpos( $line, $fa( 'Everything is saved' ) . '.' ), $line );
 $GLOBALS['efb_rows']['late'] = array( $job( 1, 'webhook' ), $job( 2, 'email' ) );
 $line = $late_line( $notice( 'fa_IR' ) );
-t( 'fa, a late webhook and e-mail: both channels named', $line === $fa( 'Waiting for Delivery' ) . ' (' . $fa( 'Email' ) . '، Webhook): ۲. ' . $fa( 'Everything is saved' ) . '.', $line );
+t( 'fa, a late webhook and e-mail: both channels named', 0 === strpos( $line, $fa( 'Waiting for Delivery' ) . ' (' . $fa( 'Email' ) . '، Webhook): ۲. ' ) && false !== strpos( $line, $fa( 'Everything is saved' ) . '.' ), $line );
 $GLOBALS['efb_rows']['late'] = array( $job( 2, 'email' ) );
 $line = $late_line( $notice( 'fa_IR' ) );
-t( 'fa, only late e-mails: the e-mail delivery line as before', $line === $fa( 'Delivery is taking longer than expected' ) . ': ۱. ' . $fa( 'Everything is saved' ) . '.', $line );
+t( 'fa, only late e-mails: the e-mail delivery line as before', 0 === strpos( $line, $fa( 'Delivery is taking longer than expected' ) . ': ۱. ' ) && false !== strpos( $line, $fa( 'Everything is saved' ) . '.' ), $line );
 $GLOBALS['efb_rows']['late'] = array( $job( 1, 'webhook' ) );
 $line = $late_line( $notice( 'en_US' ) );
 t( 'en, a late webhook: the sentence as before (it names no channel; the list says Webhook)', 0 === strpos( $line, '1 notification has been waiting for more than an hour.' ), $line );

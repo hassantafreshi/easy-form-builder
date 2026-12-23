@@ -90,8 +90,15 @@ const measure = (p) => p.evaluate(() => {
       if (SHOT) await p.screenshot({ path: path.join(SHOT, `v4-toast-notspam-${v.loc}-${v.w}.png`) });
       const stopOk = (m) => m && m.stop && m.lastWord && (m.stop.top > m.lastWord.top + 2 ? true : m.stop.l >= m.lastWord.r - 1);
       const numOk = (m) => m && m.num && m.firstWord && (m.num.top < m.firstWord.top - 2 ? true : m.num.r <= m.firstWord.l + 1);
-      t(`${tag}: "Not spam" toast: the full stop is drawn after "spam", not at the line's start`, stopOk(a), a);
-      t(`${tag}: "Not spam" toast: the number is drawn before "entry"`, numOk(a), a);
+      // QA r19 U2: in Persian the toast now reads with existing phrases ("انجام شد — پاسخ‌ها: ۱"): no English words to
+      // order; then the number is drawn at the line's end (left of the words, right to left).
+      const local = !!a && !/[A-Za-z]/.test(a.text);
+      const localOk = (m) => !!m && !!m.num && m.num.l <= m.box[0] + 40;
+      if (local) t(`${tag}: "Not spam" toast in the page's language ("${a.text}"), the number at the line's end`, localOk(a), a);
+      else {
+        t(`${tag}: "Not spam" toast: the full stop is drawn after "spam", not at the line's start`, stopOk(a), a);
+        t(`${tag}: "Not spam" toast: the number is drawn before "entry"`, numOk(a), a);
+      }
       t(`${tag}: "Not spam" toast: inside the screen`, a && a.box[0] >= 0 && a.box[1] <= a.box[2], a && a.box);
       // "Move to trash" (with Undo) on the inbox row: the same.
       await p.focus('#efbEntTab-all').catch(() => {});

@@ -87,7 +87,8 @@ $has_latin_sentence = function ( $s ) { return (bool) preg_match( '/\b(could not
 $h = $notice( 'fa_IR' );
 t( 'the notice is shown', false !== strpos( $h, 'efb-nq-notice' ), substr( $h, 0, 200 ) );
 t( 'fa: the failed sentence reads in Persian ("Not delivered: 2. Everything is saved.")', false !== strpos( $h, esc_html( $fa( 'Not delivered' ) . ': ۲. ' . $fa( 'Everything is saved' ) . '.' ) ), substr( $h, 0, 600 ) );
-t( 'fa: the late sentence reads in Persian, with the number', false !== strpos( $h, esc_html( $fa( 'Delivery is taking longer than expected' ) . ': ۱. ' . $fa( 'Everything is saved' ) . '.' ) ), substr( $h, 0, 900 ) );
+// QA r19 U1: the late line also says why and what to do now (test-phrase-existing-r19.php); it still starts the same way.
+t( 'fa: the late sentence reads in Persian, with the number', false !== strpos( $h, esc_html( $fa( 'Delivery is taking longer than expected' ) . ': ۱. ' ) ) && false !== strpos( $h, esc_html( $fa( 'Everything is saved' ) . '.' ) ), substr( $h, 0, 900 ) );
 t( 'fa: "Try again now" button in Persian', false !== strpos( $h, '>' . esc_html( $fa( 'Try again' ) ) . '</button>' ) );
 t( 'fa: "I have dealt with it" button in Persian', false !== strpos( $h, '>' . esc_html( $fa( 'Dismiss' ) ) . '</button>' ) );
 t( 'fa: the status lines in Persian (sending, done, connection)', false !== strpos( $h, esc_js( html_entity_decode( $fa( 'Sending&hellip;' ), ENT_QUOTES, 'UTF-8' ) ) ) && false !== strpos( $h, esc_js( $fa( 'Done' ) . '. ' . $fa( 'Everything is saved' ) . '.' ) ) && false !== strpos( $h, esc_js( $fa( 'Please ensure that you have a stable internet connection and try again.' ) ) ), substr( $h, strpos( $h, '<script>' ), 300 ) );

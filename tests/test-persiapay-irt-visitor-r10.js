@@ -57,6 +57,10 @@ const digits = (s) => String(s).replace(/[\u06f0-\u06f9]/g, (d) => String(d.char
         note: txt(note), noteDir: note ? getComputedStyle(note).direction : null, over: document.documentElement.scrollWidth - innerWidth };
     }, { fid, o1: child === irt.o2 ? irt.o1 : (child === irr.o2 ? irr.o1 : sw.o1), o2: child });
   };
+  // QA r19 U2: on a Persian page the Toman amount reads "مبلغ (تومان): ۱۲٬۵۰۰" (core's existing "Amount in Toman", until the
+  // pack has "%s Toman"); elsewhere "(12,500 Toman)". Either way the Toman amount is said apart from the rials.
+  const tomanPart = (s, n) => new RegExp('\\(.*' + n + '.*\\)').test(digits(s)) || new RegExp('\\(تومان\\): *' + n + '$').test(digits(s));
+  const amountInBrackets = (s) => /\([^)]*\d/.test(digits(s));
   try {
     for (const v of views) {
       setLocale(v.loc);
@@ -66,17 +70,17 @@ const digits = (s) => String(s).replace(/[\u06f0-\u06f9]/g, (d) => String(d.char
       const tag = `${v.loc} ${v.w}`;
       const a = await read(p, irt.form_id, irt.o2);
       // The amounts, digits only: 125000 (rials) / 12500 (Toman) for Child, 250000 / 25000 for Adult.
-      t(`${tag}, IRT older field: Child shows what is charged: IRR 125,000 and (12,500 Toman), not "125,000 Toman"`, a.o2 && /\(.*12500.*\)/.test(digits(a.o2)) && /125000/.test(digits(a.o2)) && !/^[^(]*125000[^(]*(Toman|تومان)/.test(digits(a.o2)), a);
-      t(`${tag}, IRT older field: Adult shows IRR 250,000 and (25,000 Toman)`, a.o1 && /250000/.test(digits(a.o1)) && /\(.*25000.*\)/.test(digits(a.o1)), a);
+      t(`${tag}, IRT older field: Child shows what is charged: IRR 125,000 and (12,500 Toman), not "125,000 Toman"`, a.o2 && tomanPart(a.o2, 12500) && /125000/.test(digits(a.o2)) && !/^[^(]*125000[^(]*(Toman|تومان)/.test(digits(a.o2)), a);
+      t(`${tag}, IRT older field: Adult shows IRR 250,000 and (25,000 Toman)`, a.o1 && /250000/.test(digits(a.o1)) && tomanPart(a.o1, 25000), a);
       t(`${tag}, IRT older field: the pay box charges the same amount the chosen choice shows`, a.box && a.o2 && String(digits(a.box).match(/\d+/g)) === String(digits(a.o2).match(/\d+/g)), a);
       const sys = (x) => (/[\u0660-\u0669]/.test(x) ? 'arab' : /[\u06f0-\u06f9]/.test(x) ? 'arabext' : 'latn');
       t(`${tag}, IRT older field: the pay box and the choices use the same digits`, a.box && a.o2 && sys(a.box) === sys(a.o2), a);
       t(`${tag}, IRT older field: the pay box says plainly that it is charged in rials (10 rials = 1 Toman)`, !!a.note && /10/.test(digits(a.note)), a);
       t(`${tag}: no sideways scroll`, a.over <= 0, a);
       const b = await read(p, irr.form_id, irr.o2);
-      t(`${tag}, IRR form: its prices as before (rials, no Toman in brackets), no note`, b.o2 && /125000/.test(digits(b.o2)) && !/\(/.test(b.o2) && b.note === null, b);
+      t(`${tag}, IRR form: its prices as before (rials, no Toman in brackets), no note`, b.o2 && /125000/.test(digits(b.o2)) && !amountInBrackets(b.o2) && b.note === null, b);
       const c = await read(p, sw.form_id, sw.o2);
-      t(`${tag}, switched form: the Toman prices charged are shown as before (125,000 Toman), no note`, c.o2 && /125000/.test(digits(c.o2)) && !/\(/.test(c.o2) && c.note === null, c);
+      t(`${tag}, switched form: the Toman prices charged are shown as before (125,000 Toman), no note`, c.o2 && /125000/.test(digits(c.o2)) && !amountInBrackets(c.o2) && c.note === null, c);
       t(`${tag}: no page errors`, errs.length === 0, errs);
       if (process.env.EFB_SHOTS) {
         await read(p, irt.form_id, irt.o2);

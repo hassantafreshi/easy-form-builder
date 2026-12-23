@@ -304,11 +304,23 @@ class Notices {
 			'btnContrastNone'  => __('The label colour is hard to read on this button (%s; at least 4.5:1 is needed). Choose another button or label colour.', 'easy-form-builder'),
 			/* translators: UX-01: the button in the Easy Form Builder header that opens the list of the plugin's other notices (a number follows it) */
 			'nmNotices' => __('Notices', 'easy-form-builder'),
-			/* translators: UX-01: a button under an Easy Form Builder notice; %s: a number of days (7) */
-			'nmSnooze'  => sprintf(_n('Remind me in %s day', 'Remind me in %s days', self::SNOOZE_DAYS, 'easy-form-builder'), $days),
+			'nmSnooze'  => self::snooze_text($days),
 			/* translators: UX-01: said to screen-reader users after "Remind me in 7 days"; %s: a number of days (7) */
 			'nmSnoozed' => sprintf(_n('Hidden for %s day.', 'Hidden for %s days.', self::SNOOZE_DAYS, 'easy-form-builder'), $days),
 		);
+	}
+
+	/** QA r19 U2 (decision 22): "Remind me in 7 days" said with existing translated phrases until the pack has it ("بعداً یادآوری کن (۷ روز)"). */
+	private static function snooze_text($days) {
+		/* translators: UX-01: a button under an Easy Form Builder notice; %s: a number of days (7) */
+		$t = sprintf(_n('Remind me in %s day', 'Remind me in %s days', self::SNOOZE_DAYS, 'easy-form-builder'), $days);
+		if (!function_exists('emsfb_phrase_or_existing_efb')) return $t;
+		$en = sprintf(self::SNOOZE_DAYS === 1 ? 'Remind me in %s day' : 'Remind me in %s days', $days);
+		/* translators: %s: a number of days */
+		$n = __('%s days', 'easy-form-builder');
+		// the number in the page's digits, as the notices' count ("۷" in Persian), only once the words are translated
+		$d = '%s days' === $n ? $days : self::digits_efb($days);
+		return emsfb_phrase_or_existing_efb($t, $en, array(array(__('Remind me later', 'easy-form-builder'), 'Remind me later'), array(sprintf($n, $d), sprintf('%s days', $days))), '%1$s (%2$s)');
 	}
 
 	/** efb_admin_localize_vars: efb_var.text gets the phrases above (escaped like the other phrases of efb_var.text). */

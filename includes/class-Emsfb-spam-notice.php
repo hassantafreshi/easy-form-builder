@@ -145,12 +145,22 @@ class Spam_Notice {
 		$txt = sprintf(_n('%s answer was held as possible spam: it was sent faster than the minimum time. Review it and choose Not spam to send its notifications.', '%s answers were held as possible spam: they were sent faster than the minimum time. Review them and choose Not spam to send their notifications.', $n, 'easy-form-builder'), number_format_i18n($n));
 		/* QA r18 U2 (decision 22): until the language pack has this sentence, existing translated phrases say it on a
 		 * screen in another language: "Spam risk — Responses: 3" (emsfb_phrase_or_existing_efb()). */
-		if (function_exists('emsfb_phrase_or_existing_efb')) {
-			$en = sprintf($n === 1 ? '%s answer was held as possible spam: it was sent faster than the minimum time. Review it and choose Not spam to send its notifications.' : '%s answers were held as possible spam: they were sent faster than the minimum time. Review them and choose Not spam to send their notifications.', number_format_i18n($n));
-			$txt = emsfb_phrase_or_existing_efb($txt, $en, array(array(__('Spam risk', 'easy-form-builder'), 'Spam risk'), array(__('Responses', 'easy-form-builder'), 'Responses'), number_format_i18n($n)), '%1$s — %2$s: %3$s');
-		}
 		$review = self::t('spamReview', 'Review');
 		if (function_exists('emsfb_phrase_or_existing_efb') && $review === 'Review') $review = emsfb_phrase_or_existing_efb(__('Review', 'easy-form-builder'), 'Review', array(array(__('View', 'easy-form-builder'), 'View')), '%s');
+		if (function_exists('emsfb_phrase_or_existing_efb')) {
+			$en = sprintf($n === 1 ? '%s answer was held as possible spam: it was sent faster than the minimum time. Review it and choose Not spam to send its notifications.' : '%s answers were held as possible spam: they were sent faster than the minimum time. Review them and choose Not spam to send their notifications.', number_format_i18n($n));
+			$head = array(array(__('Spam risk', 'easy-form-builder'), 'Spam risk'), array(__('Responses', 'easy-form-builder'), 'Responses'), number_format_i18n($n));
+			/* QA r19 U1 (decision 22): the short line lost WHY and WHAT TO DO. Also with existing phrases: the reason as the
+			 * entry's badge reads it, and the buttons as the owner finds them (this notice's button, then the Entries
+			 * screen's "Not spam"): "Spam risk — Responses: 3. Reason: «Sent too fast». What you can do now: «View» ›
+			 * «Not spam»." With one button per form the first step is that form's own button. */
+			$why = array(array(__('Reason', 'easy-form-builder'), 'Reason'), self::t('spamR_too_fast', 'Sent too fast'), array(__('What you can do now', 'easy-form-builder'), 'What you can do now'));
+			$full = count($rows) > 1
+				? emsfb_phrase_or_existing_efb($txt, $en, array_merge($head, $why, array(self::t('entNotSpam', 'Not spam'))), '%1$s — %2$s: %3$s. %4$s: «%5$s». %6$s: «%7$s».')
+				: emsfb_phrase_or_existing_efb($txt, $en, array_merge($head, $why, array($review, self::t('entNotSpam', 'Not spam'))), '%1$s — %2$s: %3$s. %4$s: «%5$s». %6$s: «%7$s» › «%8$s».');
+			// A pack without "Reason" or "What you can do now": the short line of round 18.
+			$txt = $full !== $txt ? $full : emsfb_phrase_or_existing_efb($txt, $en, $head, '%1$s — %2$s: %3$s');
+		}
 		$q = strtr(base64_encode('{"tab":"spam"}'), '+/', '-_');
 		$links = array();
 		foreach (array_slice($rows, 0, 5) as $r) {
