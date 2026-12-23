@@ -119,6 +119,9 @@ class Money {
 			if ( ( $cur === 'IRR' || $cur === 'IRT' ) && abs( (int) $minor ) % (int) pow( 10, $e ) === 0 ) $e = 0;
 			$num = preg_match( '/^(ar|ary|arq|arz)([-_@]|$)/i', $loc ) ? 'arab' : ( preg_match( '/^(fa|ckb|ps|ur)([-_@]|$)/i', $loc ) ? 'arabext' : '' );
 			$f = new \NumberFormatter( $num !== '' && strpos( $loc, '@' ) === false ? $loc . '@numbers=' . $num : $loc, $cur === 'IRT' ? \NumberFormatter::DECIMAL : \NumberFormatter::CURRENCY );
+			// QA r19 U3 (twin of format() in JS): in Arabic the rial reads with its CLDR name, "٤٥٠٬٠٠٠ ريال إيراني"
+			// (CLDR's sign "ر.إ." is not one an Arabic reader knows); the amount and its digits are unchanged.
+			if ( $cur === 'IRR' && preg_match( '/^ar([-_@]|$)/i', $loc ) ) $f->setPattern( '#,##0 ¤¤¤' );
 			$f->setAttribute( \NumberFormatter::FRACTION_DIGITS, $e );
 			if ( $cur === 'IRT' ) {
 				$out = $f->format( (float) $dec );

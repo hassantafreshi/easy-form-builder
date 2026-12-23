@@ -114,6 +114,8 @@
          var ar = /^(ar|ary|arq|arz)(-|$)/i.test(loc), fa = /^(fa|ckb|ps|ur)(-|$)/i.test(loc);
          if ((cur === 'IRR' || cur === 'IRT') && Math.abs(Math.trunc(Number(minor) || 0)) % Math.pow(10, e) === 0) e = 0;
          var opt = { style: 'currency', currency: cur, minimumFractionDigits: e, maximumFractionDigits: e };
+         // QA r19 U3 (as Money::format()): in Arabic the rial reads with its CLDR name ("ريال إيراني"), not "ر.إ.".
+         if (cur === 'IRR' && /^ar(-|$)/i.test(loc)) opt.currencyDisplay = 'name';
          // Arabic and Persian name their digits (ICU now gives Latin digits for plain "ar"): Arabic-Indic (arab)
          // for Arabic, extended Arabic-Indic (arabext) for Persian.
          if (digits === 'latn' || (digits !== 'locale' && !ar && !fa)) opt.numberingSystem = 'latn';
