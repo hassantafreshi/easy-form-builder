@@ -3,6 +3,9 @@
  * English, because those phrases are newer than the language pack (or a form was built on an English screen). They
  * now read with existing translated phrases (no translation files); English pages are unchanged, and a language the
  * plugin has no translation for (ar) keeps whole English sentences.
+ * QA r19 T1: ar is read from the site. Where the WordPress.org ar pack of the plugin is installed
+ * (languages/plugins/easy-form-builder-ar.mo or .l10n.php), the ar page uses its translations, so ar expects the pack's
+ * words (read from the pack file itself, not through the plugin); without the pack, ar expects English as before.
  *  A. The confirmation of a form built with the builder's English defaults ("Done", "Thank you", "Confirmation
  *     Code"): Persian on a fa page; English on en and ar; a text the owner wrote is shown as written. The form is not
  *     changed. en 1280, fa_IR 375, ar 375.
@@ -28,6 +31,15 @@ const php = (code) => W.wpEval(code).trim().split('\n').pop();
 const SHOTS = process.env.EFB_SHOTS || '';
 const shot = async (p, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 const FA = { done: 'انجام شد', thanks: 'سپاس از شما', code: 'کد تأیید' };
+/* QA r19 T1: the ar pack's own translations of the phrases these lines are built from (none without the pack). */
+const AR_WORDS = ['Done', 'Thank you', 'Confirmation Code', 'That code is not correct. %s attempts left.', 'Invalid Confirmation Code.', 'Try again', 'Rate limit exceeded. Please try again later.', 'Spam risk', 'Responses', 'Waiting for Delivery', 'Everything is saved'];
+const AR_PACK = JSON.parse(php(`$b = WP_LANG_DIR . '/plugins/easy-form-builder-ar'; $f = is_readable($b . '.l10n.php') ? $b . '.l10n.php' : (is_readable($b . '.mo') ? $b . '.mo' : ''); $o = array('file' => $f ? basename($f) : '', 'tr' => new stdClass());`
+  + ` $tf = $f && class_exists('WP_Translation_File') ? WP_Translation_File::create($f) : false; if (!$tf && $f && substr($f, -3) === '.mo') { require_once ABSPATH . WPINC . '/pomo/mo.php'; $mo = new MO(); if ($mo->import_from_file($f)) $tf = $mo; }`
+  + ` foreach (json_decode(${JSON.stringify(JSON.stringify(AR_WORDS))}, true) as $w) { $t = $tf ? $tf->translate($w) : false; if (is_string($t) && '' !== $t && $t !== $w) $o['tr']->$w = $t; }`
+  + ` echo wp_json_encode($o, JSON_UNESCAPED_UNICODE);`));
+const arHas = (...w) => w.every((x) => typeof AR_PACK.tr[x] === 'string');
+const ar = (w) => (arHas(w) ? AR_PACK.tr[w] : w);
+console.log(`  ar language pack of the plugin: ${AR_PACK.file || 'not installed'} (${Object.keys(AR_PACK.tr).length} of ${AR_WORDS.length} phrases translated)`);
 const VIEWS = [['en_US', 1280], ['fa_IR', 375], ['ar', 375]];
 
 W.keepSite(['WPLANG', 'usermeta:emsfb_spam_held_seen']);
@@ -83,6 +95,8 @@ async function confirm(browser, loc, w, F, P, tag) {
         t(`A ${loc}: "Done" reads "${FA.done}"`, r.title === FA.done, r.title);
         t(`A ${loc}: "Thank you" reads "${FA.thanks}"`, r.msg === FA.thanks, r.msg);
         t(`A ${loc}: "Confirmation Code" reads "${FA.code}"`, !!r.track && r.track.indexOf(FA.code + ':') === 0, r.track);
+      } else if (loc === 'ar' && arHas('Done', 'Thank you', 'Confirmation Code')) {
+        t(`A ${loc}: the ar pack's words ("${ar('Done')}", "${ar('Thank you')}", "${ar('Confirmation Code')}")`, r.title === ar('Done') && r.msg === ar('Thank you') && !!r.track && r.track.indexOf(ar('Confirmation Code') + ':') === 0, r);
       } else {
         t(`A ${loc}: the English texts as stored ("Done", "Thank you", "Confirmation Code")`, r.title === 'Done' && r.msg === 'Thank you' && !!r.track && r.track.indexOf('Confirmation Code:') === 0, r);
       }
@@ -142,8 +156,15 @@ window.fetch=async function(){var a=T_.q.shift();return {ok:true,status:200,json
       if (loc === 'fa_IR') {
         t(`B ${loc}: the wrong code line is Persian, with the attempts left ("${wrong}")`, /^کد تأیید نامعتبر است\. تلاش دوباره \(۲\)$/.test(wrong), wrong);
         t(`B ${loc}: no more codes today is Persian, with the wait in hours and minutes ("${day}")`, /حد مجاز/.test(day) && /\(۲۱ ساعت ۳۰ دقیقه\)$/.test(day) && !/[A-Za-z]/.test(day), day);
+      } else if (loc === 'ar' && (arHas('That code is not correct. %s attempts left.') || arHas('Invalid Confirmation Code.', 'Try again'))) {
+        const want = arHas('That code is not correct. %s attempts left.') ? ar('That code is not correct. %s attempts left.').replace('%s', '٢') : `${ar('Invalid Confirmation Code.')} ${ar('Try again')} (٢)`;
+        t(`B ${loc}: the wrong code line in the ar pack's words, with the attempts left ("${wrong}")`, wrong === want, { wrong, want });
       } else {
         t(`B ${loc}: the wrong code line as before (English)`, wrong === 'That code is not correct. ' + (loc === 'ar' ? '٢' : '2') + ' attempts left.', wrong);
+      }
+      if (loc === 'ar' && arHas('Rate limit exceeded. Please try again later.')) {
+        t(`B ${loc}: no more codes today in the ar pack's words, with the wait in brackets ("${day}")`, day.indexOf(ar('Rate limit exceeded. Please try again later.') + ' (') === 0 && /\)$/.test(day) && !/[A-Za-z]/.test(day), day);
+      } else if (loc !== 'fa_IR') {
         t(`B ${loc}: no more codes today as before (English, whole)`, /^You have received the most codes allowed for today\. Please try again tomorrow, in .+ h .+ min\.$/.test(day), day);
       }
       t(`B ${loc}: no page errors`, errs.length === 0, errs);
@@ -178,8 +199,16 @@ window.fetch=async function(){var a=T_.q.shift();return {ok:true,status:200,json
         t(`C ${loc}: the held notice is Persian ("${n.held}")`, !!n.held && /خطر هرزنامه/.test(n.held) && !/held as possible spam/.test(n.held), n.held);
         t(`C ${loc}: the late webhook line does not say "e-mail delivery" and names the webhook ("${n.late}")`, !!n.late && !/ایمیل/.test(n.late) && /Webhook/.test(n.late) && /در انتظار تحویل/.test(n.late), n.late);
       } else {
-        t(`C ${loc}: the held notice as before (English)`, !!n.held && /answers? (was|were) held as possible spam/.test(n.held), n.held);
-        t(`C ${loc}: the late line as before (English)`, !!n.late && /has been waiting for more than an hour/.test(n.late), n.late);
+        if (loc === 'ar' && arHas('Spam risk', 'Responses')) {
+          t(`C ${loc}: the held notice in the ar pack's words ("${n.held}")`, !!n.held && n.held.indexOf(`${ar('Spam risk')} — ${ar('Responses')}:`) !== -1 && !/held as possible spam/.test(n.held), n.held);
+        } else {
+          t(`C ${loc}: the held notice as before (English)`, !!n.held && /answers? (was|were) held as possible spam/.test(n.held), n.held);
+        }
+        if (loc === 'ar' && arHas('Waiting for Delivery', 'Everything is saved')) {
+          t(`C ${loc}: the late webhook line in the ar pack's words, naming the webhook ("${n.late}")`, !!n.late && n.late.indexOf(ar('Waiting for Delivery')) !== -1 && /Webhook/.test(n.late) && n.late.indexOf(ar('Everything is saved')) !== -1 && !/has been waiting/.test(n.late), n.late);
+        } else {
+          t(`C ${loc}: the late line as before (English)`, !!n.late && /has been waiting for more than an hour/.test(n.late), n.late);
+        }
       }
       const ov = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       t(`C ${loc}: no sideways scroll, no page errors`, ov <= 0 && errs.length === 0, { ov, errs });
