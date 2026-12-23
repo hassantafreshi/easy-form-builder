@@ -614,6 +614,9 @@
     c.code.disabled = true;
     if (c.checkBtn) c.checkBtn.disabled = true;
     navWait(c.fid, true);
+    // QA r19 U4: a wrong code puts the focus back in the code box, once it takes input again (a disabled box does not
+    // take the focus, which then fell to the page body).
+    let refocus = false;
     try {
       const j = await post(c, 'verify/check', { challenge_id: c.challenge, code: code });
       // A value changed while the request ran keeps nothing.
@@ -644,7 +647,7 @@
         } else {
           showError(c, e.message);
         }
-        try { c.code.focus(); } catch (x) { /* ignore */ }
+        refocus = true;
       } else if (e.code === 'efb_verify_locked') {
         setState(c, 'error');
         c.locked = true;
@@ -667,6 +670,7 @@
       c.statusSaved = null;
       navWait(c.fid, false);
       refreshSend(c);
+      if (refocus) { try { c.code.focus({ preventScroll: false }); } catch (x) { try { c.code.focus(); } catch (y) { /* ignore */ } } }
     }
   }
 

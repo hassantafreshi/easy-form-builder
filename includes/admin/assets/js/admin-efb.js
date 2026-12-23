@@ -615,12 +615,24 @@ function efb_addons_wait_catalogue_efb() {
   let shown = false;
   const next = Array.isArray(window.efb_addons_next_src) ? window.efb_addons_next_src.slice() : [];
   const ready = () => typeof addons_efb !== 'undefined' && Array.isArray(addons_efb);
+  /* QA r19 U4: the waiting words go into the (empty) live region a moment after it is on the page, so screen readers
+     read them; when the cards are there, a second live region outside the replaced content says so ("Add-ons: 34"). */
+  const wait = document.getElementById('efb-addons-wait-status');
+  if (wait && !wait.textContent) setTimeout(() => { if (!shown && wait.isConnected) wait.textContent = wait.getAttribute('data-efb-wait') || ''; }, 120);
   const show = () => {
     if (shown) return;
     shown = true;
     fun_get_addons_efb_admin(); add_addons_emsFormBuilder();
     const st = document.getElementById('efb-addons-wait-status');
     if (st) st.textContent = '';
+    const live = document.getElementById('efb-addons-live');
+    if (live) {
+      const n = document.querySelectorAll('#listFormCardsEFB .card-title').length;
+      const num = efb_admin_date_efb(String(n)); // the page's digits, as the other counts of the admin screens
+      const tx = (typeof efb_var !== 'undefined' && efb_var.text) || {};
+      const name = String(tx.addons || 'Add-ons').replace(/&amp;/g, '&');
+      setTimeout(() => { live.textContent = name + ': ' + num; }, 120);
+    }
   };
   const watch = (tag, first) => {
     let moved = false;

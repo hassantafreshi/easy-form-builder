@@ -11504,17 +11504,6 @@ public function addon_add_efb($value) {
 	}
 
 	/**
-	 * Record that a domain failed to answer, so the next run can skip it.
-	 *
-	 * Any endpoint except the first one may be demoted. The first is never
-	 * marked down: with every endpoint demoted the plugin would have nowhere
-	 * left to ask, and a primary that is genuinely failing is better retried
-	 * than removed.
-	 *
-	 * @param  string $domain
-	 * @return void
-	 */
-	/**
 	 * QA r18 U3: which add-on server the Add-ons page loads its catalogue from, checked in the background.
 	 *
 	 * The same short HEAD per server the page used to make before it was sent (up to 3 s each, so a Persian owner
@@ -11544,6 +11533,17 @@ public function addon_add_efb($value) {
 		return $domain;
 	}
 
+	/**
+	 * Record that a domain failed to answer, so the next run can skip it.
+	 *
+	 * Any endpoint except the first one may be demoted. The first is never
+	 * marked down: with every endpoint demoted the plugin would have nowhere
+	 * left to ask, and a primary that is genuinely failing is better retried
+	 * than removed.
+	 *
+	 * @param  string $domain
+	 * @return void
+	 */
 	public function addon_api_mark_down_efb( $domain ) {
 		$domain = untrailingslashit( (string) $domain );
 		if ( '' === $domain || untrailingslashit( EMSFB_SERVER_URL ) === $domain ) {

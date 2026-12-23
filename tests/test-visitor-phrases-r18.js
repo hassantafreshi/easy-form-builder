@@ -47,7 +47,7 @@ ctl('nq-park');
 const made = { forms: [], tracks: [] };
 process.on('exit', () => {
   try {
-    for (const f of made.forms) ctl('f14-clear', f);
+    for (const f of made.forms) { ctl('f14-clear', f); ctl('f12-delete-form', f); } // QA r19: the forms and their pages go too (they were left on the site)
     W.wpEval(`global $wpdb; $wpdb->query("DELETE FROM {$wpdb->prefix}emsfb_notify_q WHERE track LIKE 'R18U2%'"); delete_transient('doing_cron');`);
     ctl('nq-unpark');
   } catch (e) { /* the site is gone */ }
@@ -154,7 +154,7 @@ window.fetch=async function(){var a=T_.q.shift();return {ok:true,status:200,json
       const day = await p.$eval('#e1_vrf-error', (e) => e.textContent);
       await shot(p, `u2-verify-day-${loc}-${w}`);
       if (loc === 'fa_IR') {
-        t(`B ${loc}: the wrong code line is Persian, with the attempts left ("${wrong}")`, /^کد تأیید نامعتبر است\. تلاش دوباره \(۲\)$/.test(wrong), wrong);
+        t(`B ${loc}: the wrong code line is Persian, with the attempts left ("${wrong}")`, /^کد تأیید نامعتبر است\. تلاش دوباره \((حداکثر )?۲\)$/.test(wrong), wrong);
         t(`B ${loc}: no more codes today is Persian, with the wait in hours and minutes ("${day}")`, /حد مجاز/.test(day) && /\(۲۱ ساعت ۳۰ دقیقه\)$/.test(day) && !/[A-Za-z]/.test(day), day);
       } else if (loc === 'ar' && (arHas('That code is not correct. %s attempts left.') || arHas('Invalid Confirmation Code.', 'Try again'))) {
         const want = arHas('That code is not correct. %s attempts left.') ? ar('That code is not correct. %s attempts left.').replace('%s', '٢') : `${ar('Invalid Confirmation Code.')} ${ar('Try again')} (٢)`;

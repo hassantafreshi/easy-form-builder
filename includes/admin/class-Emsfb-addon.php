@@ -220,11 +220,15 @@ class Addon {
 										<?php do_action('efb_loading_card'); ?>
 									</div>
 	</div></div></div>
+	<?php /* QA r19 U4: screen readers hear when the add-on list is there (the waiting line below goes with the page's content). */ ?>
+	<p id="efb-addons-live" class="screen-reader-text" role="status" aria-live="polite"></p>
 	<div id="tab_container_efb">
 			<div class="efb card-body text-center efb">
 				<?php do_action('efb_loading_card'); ?>
-				<?php /* QA r18 U3: a quiet line while the add-on list is on its way (screen readers hear it once; cleared with the cards). */ ?>
-				<p id="efb-addons-wait-status" class="efb small text-dark mt-2" role="status" aria-live="polite"><?php echo esc_html__( 'Loading&hellip;', 'easy-form-builder' ); ?></p>
+				<?php /* QA r18 U3: a quiet line while the add-on list is on its way; cleared with the cards. QA r19 U4: it is
+				 * empty when the page arrives and its words are put in by the script, so screen readers hear them (a live
+				 * region's first content is not read). */ ?>
+				<p id="efb-addons-wait-status" class="efb small text-dark mt-2" role="status" aria-live="polite" data-efb-wait="<?php echo esc_attr( html_entity_decode( __( 'Loading&hellip;', 'easy-form-builder' ), ENT_QUOTES, 'UTF-8' ) ); ?>"></p>
 			</div>
     </div>
 	<!-- end new code dd -->
