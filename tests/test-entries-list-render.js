@@ -108,6 +108,16 @@ t('ar: counts in Arabic-Indic digits (٢٣)', /<bdi>٢٣<\/bdi>/.test(A.EfbEntri
   const art = AT.efb_entries_render_row_efb(Object.assign({}, row, { entry_status: 1, spam_reasons: ['honeypot', 'too_fast'] }), []);
   t('r15 ar: translated (Arabic) reasons keep "و" on the next word, as Arabic is written', /<bdi>حقل مخفي مملوء<\/bdi> و<bdi>أُرسل بسرعة<\/bdi>/.test(art), true);
 }
+// QA r18 U4 (decision 22): an empty list read "Showing 0–0 of 0" under its friendly empty state ("No response" /
+// "No entries match these filters."), with Previous / 1 / Next. With nothing to page through the pager is not drawn.
+for (const [loc, X] of [['en_US', W], ['fa_IR', F], ['ar', A]]) {
+  Object.assign(X.EfbEntries.state, { total: 0, page: 1, per_page: 20, rows: [], estimate: false, q: '', from: '', to: '', conds: [], tab: 'all' });
+  const pg = X.EfbEntries.renderPager();
+  t(`r18 ${loc}: an empty list has no "Showing 0–0 of 0" and no page buttons`, /efb-ent-showing|data-ent="page"/.test(pg), false);
+  t(`r18 ${loc}: ... the empty state says so instead`, /efb-empty-title/.test(X.EfbEntries.renderAll ? X.EfbEntries.renderAll() : ''), true);
+  Object.assign(X.EfbEntries.state, { total: 3, rows: new Array(3).fill(row) });
+  t(`r18 ${loc}: a list with entries keeps its pager`, /efb-ent-showing/.test(X.EfbEntries.renderPager()), true);
+}
 t('latin(): Persian / Arabic digits typed become 0-9', E.latin('۱۲۳٤٥'), '12345');
 t('valueOf(): checkbox options and repeater rows joined', E.valueOf([{ id_: 'c', value: 'Cat' }, { id_: 'c', value: 'Bird' }, { id_: 'r', value: 'A', ri: 0 }, { id_: 'r', value: 'B', ri: 1 }], 'c') + ' / ' + E.valueOf([{ id_: 'r', value: 'A', ri: 0 }, { id_: 'r', value: 'B', ri: 1 }], 'r'), 'Cat | Bird / A | B');
 t('valueOf(): a number shows its display text (F04 disp)', E.valueOf([{ id_: 'n', value: '1234.5', disp: '1,234.50 $' }], 'n'), '1,234.50 $');

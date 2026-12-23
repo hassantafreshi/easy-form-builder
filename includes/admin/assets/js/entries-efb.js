@@ -290,6 +290,8 @@
   }
 
   function renderPager() {
+    // QA r18 U4: nothing to page through: the empty state in the table says it ("No response" / no match), not "Showing 0–0 of 0".
+    if (!S.total && !S.estimate) return '';
     const from = S.total ? (S.page - 1) * S.per_page + 1 : 0;
     const to = Math.min(S.total, (S.page - 1) * S.per_page + S.rows.length);
     const pages = Math.max(1, Math.ceil(S.total / S.per_page));
