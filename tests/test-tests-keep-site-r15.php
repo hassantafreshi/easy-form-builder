@@ -92,6 +92,9 @@ $run = function ($cmd, $sig) {
 };
 $php = array(PHP_BINARY, "$tmp/run.php");
 $node = array(getenv('EFB_NODE') ?: 'node', "$tmp/run.js");
+// QA r18 T1: a run killed just before this guard that nobody has put back yet (a kill -9, twice in a row) is put back
+// first, as any run that keeps the site starts; otherwise its changes would be read here as the owner's settings.
+$run(array_merge($php, array('ready-only')), 0);
 $base = $snap();
 t('(the site\'s settings can be read)', isset($base['row']) && isset($base['options']));
 
