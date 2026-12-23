@@ -37,7 +37,9 @@ if ( is_readable( __DIR__ . '/e2e-wp/site-keep.php' ) ) {
 	require_once __DIR__ . '/e2e-wp/site-keep.php';
 	$efb_keep = efb_e2e_site_keep( getmypid(), array( 'WPLANG' ) );
 	foreach ( (array) ( $efb_keep['report'] ?? array() ) as $efb_line ) echo $efb_line, "\n";
-	register_shutdown_function( static function () { efb_e2e_site_release( getmypid() ); } );
+	// QA r19 T3: the release runs last, after this test's own clean-up below (registered later), which writes the
+	// settings row and emsfb_settings again: a shutdown function added while shutting down runs after all the others.
+	register_shutdown_function( static function () { register_shutdown_function( static function () { efb_e2e_site_release( getmypid() ); } ); } );
 }
 
 $pass = 0;
