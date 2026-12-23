@@ -32,6 +32,13 @@ if ( ! is_readable( $wp_load ) ) {
 }
 define( 'WP_USE_THEMES', false );
 require_once $wp_load;
+// QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
+if ( is_readable( __DIR__ . '/e2e-wp/site-keep.php' ) ) {
+	require_once __DIR__ . '/e2e-wp/site-keep.php';
+	$efb_keep = efb_e2e_site_keep( getmypid(), array( 'WPLANG' ) );
+	foreach ( (array) ( $efb_keep['report'] ?? array() ) as $efb_line ) echo $efb_line, "\n";
+	register_shutdown_function( static function () { efb_e2e_site_release( getmypid() ); } );
+}
 
 $pass = 0;
 $fail = 0;

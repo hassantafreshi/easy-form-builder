@@ -20,6 +20,7 @@ const t = (name, ok, info) => { if (ok) { passed++; console.log('[PASS] ' + name
 const done = () => { console.log(`\nRESULTS: ${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0); };
 if (!fs.existsSync(path.join(__dirname, '..', 'vendor', 'access-list', 'assets', 'js', 'access-list-builder-efb.js'))) { console.log('[SKIP] vendor/access-list is not here'); process.exit(0); }
 if (W.skipWithoutWp('access list wizard, right to left')) process.exit(0);
+W.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']); // QA r18 T2 (decision 23 on test sites): the add-on switch it sets (its own restore stored '1' for 1) and the language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 const php = (code) => W.wpEval(code).trim().split('\n').pop();
 const flag = (code, v) => W.wpEval(`$f=get_efbFunction(); $f->set_setting_Emsfb((object) array('${code}' => '${v}'), '');`);
 const flagOf = (code) => php(`$s=get_setting_Emsfb('decoded'); echo is_object($s) && isset($s->${code}) ? $s->${code} : '';`);

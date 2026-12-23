@@ -23,6 +23,7 @@ function t($name, $actual, $expected) {
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(array('WPLANG')); // QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 
 $s = $H->ctl('f14-schema');
 t('the site is on DB 1.10 with the F14 columns, keys and tables', $s['ready'] === true && in_array('entry_status', $s['columns'], true) && in_array('form_status_date', $s['keys'], true) && !in_array(false, $s['tables'], true), true);

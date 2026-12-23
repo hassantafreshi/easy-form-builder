@@ -19,11 +19,13 @@ let FORM_ID = Number(process.env.EFB_HS_FORM_ID || 134);
 let seeded = false;
 if (!FORM_PAGE) {
   wpEnv.skipWithoutWp('the Human Shield live test');
+  wpEnv.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']); // QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
   const env = JSON.parse(wpEnv.phpScript(path.join(__dirname, 'seed-human-shield-live-env.php'), ['setup']).trim().split('\n').pop());
   if (env.skip) { console.log(`[SKIP] ${env.error}`); console.log('RESULTS: 0 passed, 0 failed'); process.exit(0); }
   if (!env.ok) { console.log(`FAIL the test environment could not be set up — ${JSON.stringify(env)}`); process.exit(1); }
   FORM_PAGE = env.url; FORM_ID = env.form_id; seeded = true;
-  process.on('exit', () => {
+  // QA r18 T2: the teardown runs before keepSite() puts the owner's settings back (prepended), so it cannot undo that.
+  process.prependListener('exit', () => {
     try { const td = JSON.parse(wpEnv.phpScript(path.join(__dirname, 'seed-human-shield-live-env.php'), ['teardown']).trim().split('\n').pop()); if (!td.ok) console.log('FAIL the test environment was not put back'); }
     catch (e) { console.log('FAIL the test environment was not put back — ' + e.message); }
   });

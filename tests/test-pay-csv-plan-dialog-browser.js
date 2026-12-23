@@ -17,6 +17,7 @@ let passed = 0, failed = 0;
 const t = (name, ok, info) => { if (ok) { passed++; console.log('[PASS] ' + name); } else { failed++; console.log('[FAIL] ' + name + (info !== undefined ? ': ' + JSON.stringify(info).slice(0, 500) : '')); } };
 const done = () => { console.log(`\nRESULTS: ${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0); };
 if (W.skipWithoutWp('payments CSV plan dialog')) done();
+W.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']); // QA r18 T2 (decision 23 on test sites): the plan it switches (its own restore re-encoded the settings row) and the admin language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 const CTL = path.join(__dirname, 'e2e-wp', 'ctl.php');
 const ctl = (...a) => { const o = W.wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(CTL)};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
 const SHOT = process.env.EFB_SHOT_DIR || '';

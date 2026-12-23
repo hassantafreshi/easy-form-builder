@@ -23,7 +23,7 @@
 require __DIR__ . '/f12b-http-lib.php';
 $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
-$H->keep_site(array('WPLANG')); // QA r17 T4 (decision 23 on test sites): the settings row it saves and the site language it switches are put back when it ends, also after a kill
+$H->keep_site(array('WPLANG', 'efb_e2e_f21%')); // QA r18 T2: also the licence stand-in's options (calls, mails, mode); QA r17 T4 (decision 23 on test sites): the settings row it saves and the site language it switches are put back when it ends, also after a kill
 
 $wp = function ($file, ...$args) use ($H) {
 	$parts = array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval-file', $H->root . '/tests/e2e-wp/' . $file), array_map('strval', $args), array('--path=' . $H->site, '--allow-root'));
@@ -43,7 +43,11 @@ $state = function () use ($eval) {
 $plan0 = $H->ctl('state');
 $days0 = $state()['days'];
 $lang0 = (string) $eval('echo wp_json_encode(get_option("WPLANG", ""));');
-$wp('ctl-f21.php', 'mu');
+// QA r18 T2 (decision 23 on test sites): the licence stand-in mu-plugin goes again when this run ends (or with the next
+// start after a kill: temp_mu records it first); one that was on the site already stays as it is (refreshed when older).
+$f21mu = rtrim($H->site, '/') . '/wp-content/mu-plugins/efb-e2e-f21.php';
+if (is_file($f21mu)) $wp('ctl-f21.php', 'mu');
+else { $H->temp_mu($f21mu, (string) file_get_contents(__DIR__ . '/e2e-wp/mu-plugins/efb-e2e-f21.php')); sleep(3); } // the server's opcache, as ctl-f21 mu waits
 $code = $wp('ctl-f21.php', 'code')['code'];
 $other = md5('another.example') . '@E2EF21OTHER';
 $nonce = $H->admin();

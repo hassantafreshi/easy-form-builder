@@ -14,6 +14,7 @@ const W = require('./wp-env');
 let passed = 0, failed = 0;
 const t = (name, ok, info) => { if (ok) { passed++; console.log('[PASS] ' + name); } else { failed++; console.log('[FAIL] ' + name + (info !== undefined ? ': ' + JSON.stringify(info).slice(0, 600) : '')); } };
 if (W.skipWithoutWp('entries: delete question, held notice')) process.exit(0);
+W.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']); // QA r18 T2 (decision 23 on test sites): the settings row (its own restore re-encoded it), the language and the onboarding flag are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 const ctlOf = (file) => (...a) => { const o = W.wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(path.join(__dirname, 'e2e-wp', file))};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
 const ctl = ctlOf('ctl.php');
 const php = (code) => W.wpEval(code).trim().split('\n').pop();

@@ -18,6 +18,7 @@ let passed = 0, failed = 0;
 const t = (name, ok, info) => { if (ok) { passed++; console.log('[PASS] ' + name); } else { failed++; console.log('[FAIL] ' + name + (info !== undefined ? ': ' + JSON.stringify(info) : '')); } };
 const done = () => { console.log(`\nRESULTS: ${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0); };
 if (W.skipWithoutWp('Settings Save pressed twice')) process.exit(0);
+W.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']); // QA r18 T2 (decision 23 on test sites): the settings it saves twice through the Settings screen are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 
 const php = (code) => W.wpEval(code).trim().split('\n').pop();
 const SHOT = process.env.EFB_SHOT_DIR || '';

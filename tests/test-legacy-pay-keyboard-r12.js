@@ -21,6 +21,7 @@ const t = (name, ok, info) => { if (ok) { passed++; console.log('[PASS] ' + name
 const V = path.join(__dirname, '..', 'vendor');
 for (const a of ['persiapay', 'paypal', 'stripe']) if (!fs.existsSync(path.join(V, a))) { console.log('[SKIP] vendor/' + a + ' is not here'); process.exit(0); }
 if (W.skipWithoutWp('older payment fields, keyboard')) process.exit(0);
+W.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']); // QA r18 T2 (decision 23 on test sites): the payment keys and add-on switches it sets in the owner's settings are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 const ctlOf = (file) => (...a) => { const o = W.wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(path.join(__dirname, 'e2e-wp', file))};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
 const ctl = ctlOf('ctl.php'), po = ctlOf('ctl-payout.php');
 const php = (code) => W.wpEval(code).trim().split('\n').pop();

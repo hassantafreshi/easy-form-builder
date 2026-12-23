@@ -26,6 +26,7 @@ const done = () => { console.log(`\nRESULTS: ${passed} passed, ${failed} failed`
   } else console.log('[SKIP] vendor/access-list is not here: the add-on side is not checked');
 }
 if (W.skipWithoutWp('add-on remove dialog data note')) process.exit(0);
+W.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']); // QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 const php = (code) => W.wpEval(code);
 const flag = (code, v) => php(`$f=get_efbFunction(); $f->set_setting_Emsfb((object) array('${code}' => '${v}'), '');`);
 const flagOf = (code) => php(`$s=get_setting_Emsfb('decoded'); echo is_object($s) && isset($s->${code}) ? $s->${code} : '';`).trim().split('\n').pop();
