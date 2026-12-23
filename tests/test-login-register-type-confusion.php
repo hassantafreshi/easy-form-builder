@@ -36,6 +36,9 @@ if ( ! is_readable( $wp_load ) ) {
 }
 define( 'WP_USE_THEMES', false );
 require_once $wp_load;
+// QA r18 T1 (decision 23 on test sites): an account this run makes is recorded, so it is removed even when the run is killed
+// before its own clean-up (tests/e2e-wp/made-users.php; a clean run's own removal drops the record).
+if (is_readable(__DIR__ . '/e2e-wp/made-users.php')) { require_once __DIR__ . '/e2e-wp/made-users.php'; efb_e2e_users_track(getmypid()); }
 
 global $wpdb;
 
@@ -156,12 +159,13 @@ register_shutdown_function( function () use ( $wpdb, &$created_form_ids, &$creat
 	foreach ( $created_sids as $sid ) {
 		$wpdb->query( $wpdb->prepare( "DELETE FROM `$stts_table` WHERE sid = %s", $sid ) );
 	}
+	// QA r18 T2: wp_delete_user() lives in wp-admin/includes/user.php, which is not loaded here; asking for it before
+	// loading the file skipped every delete, so the registration test's account stayed on the site after each run.
+	if ( $created_users ) require_once ABSPATH . 'wp-admin/includes/user.php';
 	foreach ( $created_users as $uid ) {
-		if ( function_exists( 'wp_delete_user' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/user.php';
-			wp_delete_user( $uid );
-		}
+		wp_delete_user( $uid );
 	}
+	if ( function_exists( 'efb_e2e_users_sweep' ) ) efb_e2e_users_sweep( getmypid() ); // QA r18 T1: and the records of the accounts this run asked the site to make
 	echo "\n[cleanup] removed " . count( $created_form_ids ) . " form(s), " . count( $created_users ) . " user(s)\n";
 } );
 
@@ -222,6 +226,7 @@ $reg_payload = array(
 	array( 'id_' => 'emailRegisterEFB', 'name' => 'Email', 'value' => $rogue_email ),
 	array( 'id_' => 'passwordRegisterEFB', 'name' => 'Password', 'value' => 'S3cur3Pass!' ),
 );
+if ( function_exists( 'efb_e2e_users_note' ) ) efb_e2e_users_note( $rogue_user, 0, getmypid() ); // QA r18 T1: the site makes it, if it does: recorded first
 $r = efb_submit( $login_form_id, 'register', $reg_payload, $fn, $rest_url );
 $created_sids[] = $r['sid'];
 t( 'type=register at a login form is rejected (success=false)', ( $r['data']['success'] ?? null ) === false, json_encode( $r['data'] ) );
@@ -279,6 +284,7 @@ $reg_payload = array(
 	array( 'id_' => 'emailRegisterEFB', 'name' => 'Email', 'value' => $good_email ),
 	array( 'id_' => 'passwordRegisterEFB', 'name' => 'Password', 'value' => 'S3cur3Pass!' ),
 );
+if ( function_exists( 'efb_e2e_users_note' ) ) efb_e2e_users_note( $good_user, 0, getmypid() ); // QA r18 T1: the site makes this account: recorded first, so it never stays
 $r = efb_submit( $register_form_id, 'register', $reg_payload, $fn, $rest_url );
 $created_sids[] = $r['sid'];
 t( 'type=register at a register form still succeeds', ( $r['data']['success'] ?? null ) === true, json_encode( $r['data'] ) );

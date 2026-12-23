@@ -29,6 +29,9 @@ if ( ! is_readable( $wp_load ) ) {
 if ( ! defined( 'DOING_AJAX' ) ) define( 'DOING_AJAX', true );
 if ( ! defined( 'WP_ADMIN' ) ) define( 'WP_ADMIN', true );
 require_once $wp_load;
+// QA r18 T1 (decision 23 on test sites): an account this run makes is recorded, so it is removed even when the run is killed
+// before its own clean-up (tests/e2e-wp/made-users.php; a clean run's own removal drops the record).
+if (is_readable(__DIR__ . '/e2e-wp/made-users.php')) { require_once __DIR__ . '/e2e-wp/made-users.php'; efb_e2e_users_track(getmypid()); }
 require_once ABSPATH . 'wp-admin/includes/file.php'; // list_files() for the file cleanup handler
 if ( ! defined( 'EMSFB_PLUGIN_DIRECTORY' ) || ! function_exists( 'get_efbFunction' ) ) {
 	echo "[SKIP] Easy Form Builder is not active in this WordPress installation.\n";

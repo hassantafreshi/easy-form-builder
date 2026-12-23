@@ -57,13 +57,15 @@ if ( ! function_exists( 'efb_e2e_users_track' ) ) {
 			$u = get_userdata( $id );
 			if ( $u ) efb_e2e_users_note( $u->user_login, (int) $id, $owner );
 		}, 0 );
-		add_action( 'deleted_user', static function ( $id ) {
+		add_action( 'deleted_user', static function ( $id, $reassign = null, $user = null ) {
 			global $wpdb;
+			$login = is_object( $user ) && isset( $user->user_login ) ? strtolower( (string) $user->user_login ) : '';
 			foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_made\\_user\\_%'" ) as $n ) { // phpcs:ignore
 				$r = get_option( $n, null );
-				if ( is_array( $r ) && (int) ( $r['id'] ?? 0 ) === (int) $id ) delete_option( $n );
+				// By id, or by name when the account was made by another process (a request) and its id never recorded.
+				if ( is_array( $r ) && ( (int) ( $r['id'] ?? 0 ) === (int) $id || ( '' !== $login && empty( $r['id'] ) && strtolower( (string) ( $r['login'] ?? '' ) ) === $login ) ) ) delete_option( $n );
 			}
-		} );
+		}, 10, 3 );
 		return $lines;
 	}
 
