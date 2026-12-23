@@ -60,6 +60,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
   `test_ip_is_bot()` about Shield's own visitor (no address; ours only when that Shield needs one). Still open by the
   F13 default (loopback and private peers trusted): a local proxy that passes the visitor's `X-Forwarded-For` on
   unchanged. Tests: `tests/test-client-ip-forwarding-hardening.php`.
+* Add-ons: the catalogue knows Human Shield 0.1.3 (its per-IP limits trust forwarding headers only from declared
+  proxies), so a site on 0.1.2 is offered Update on the Add-ons page.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'

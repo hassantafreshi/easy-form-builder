@@ -53,7 +53,7 @@ class Addon_Catalog {
 		'AdnATF' => array('dir' => 'autofill', 'name' => 'Auto-Populate', 'package' => 1, 'contract' => null, 'files' => array('vendor/autofill/autofillefb.php'), 'loader' => 'manual'),
 		'AdnTLG' => array('dir' => 'telegram', 'name' => 'Telegram Notifications', 'package' => 1, 'contract' => null, 'files' => array('vendor/telegram/telegram-new-efb.php'), 'loader' => 'manual'),
 		'AdnGoS' => array('dir' => 'googlesheet', 'name' => 'Google Sheets', 'package' => 1, 'contract' => null, 'files' => array('vendor/googlesheet/class-Emsfb-googlesheet.php'), 'loader' => 'manual'),
-		'AdnHSH' => array('dir' => 'human-shield', 'name' => 'Human Shield', 'package' => 1, 'contract' => null, 'files' => array('vendor/human-shield/human-shield-efb.php'), 'version' => '0.1.2', 'version_file' => 'vendor/human-shield/human-shield-efb.php', 'loader' => 'manual'),
+		'AdnHSH' => array('dir' => 'human-shield', 'name' => 'Human Shield', 'package' => 1, 'contract' => null, 'files' => array('vendor/human-shield/human-shield-efb.php'), 'version' => '0.1.3', 'version_file' => 'vendor/human-shield/human-shield-efb.php', 'loader' => 'manual'),
 		// SET-01 phase 1: AdnHSH is "Human Shield" (its menu and screen too; "Form Security & Spam Protection" overlapped
 		// core's Captchas and spam settings by name).
 		// PAY00 gateway add-ons: Payments\Registry::load_addons() loads them (efb_register_payment_gateways).
