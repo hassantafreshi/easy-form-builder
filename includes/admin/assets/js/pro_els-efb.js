@@ -1277,7 +1277,11 @@ function efb_esign_fit_efb(canvas) {
   if (!w || !h) return 1;
   const k = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
   const W = Math.round(w * k), H = Math.round(h * k);
-  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W; canvas.height = H;
+    // No stylesheet sized the box (ours held back by an optimiser): keep the box it had, not the new pixel size.
+    if (canvas.clientWidth !== w || canvas.clientHeight !== h) { canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; }
+  }
   return k;
 }
 /** The pen (3 CSS pixels wide, whatever the canvas's pixel ratio); a resize resets it. */
@@ -1289,18 +1293,42 @@ function efb_esign_pen_efb(ctx, k) {
   ctx.lineJoin = "round";
 }
 
+/*
+ * The signature pad, wired once per canvas whenever this file runs: the form's inline script queues the pad
+ * (efb_esign_q_efb) and efb_esign_flush_efb() below wires it, so a page optimiser that delays or defers this file
+ * (Hummingbird / WP Rocket / LiteSpeed "delay JS") no longer leaves a pad that does not draw (it used to be called
+ * 1 s after DOMContentLoaded, before a delayed file had run). Only the canvas is changed: touch-action on it keeps a
+ * finger from scrolling the page while it writes; the page's own scrolling and the body's style are the theme's.
+ * Returns true once the canvas is handled, false while it (or its Drawing Board add-on) is not there yet.
+ */
 fun_event_esign_efb=(id,form_id,disabled,v)=>{
   const canvas = document.getElementById(id+'_');
-  if (!canvas) return;
+  if (!canvas || typeof canvas.getContext !== 'function') return false;
   // Each signature field draws on its own canvas (two on one page shared the last one's context).
   const ctx = canvas.getContext("2d");
   c2d_contex_efb = ctx;
   let ratio = 1;
   efb_esign_pen_efb(ctx, ratio);
   // F10 phase 2: a drawing board is the Drawing Board add-on's (pen, colours, eraser, undo; pointer events).
-  if (canvas.dataset.board === '1' && window.EFBDraw && typeof window.EFBDraw.wire === 'function') return window.EFBDraw.wire(canvas, id, form_id, disabled, v);
+  if (canvas.dataset.board === '1') {
+    if (window.EFBDraw && typeof window.EFBDraw.wire === 'function') {
+      if (!canvas._efbSignBound) { canvas._efbSignBound = true; canvas.dataset.efbSignBound = '1'; window.EFBDraw.wire(canvas, id, form_id, disabled, v); }
+      return true;
+    }
+    // The add-on's script may come after this one (delayed scripts): wait for it, then a plain pad as before.
+    if (!(window.efb_esign_flush_efb && window.efb_esign_flush_efb.last)) return false;
+  }
 
-  if(disabled) return;
+  if(disabled) return true;
+  // Once per canvas. A property, not an attribute: a copy of the markup (popup, AJAX) is a new pad and is wired again.
+  if (canvas._efbSignBound) return true;
+  canvas._efbSignBound = true;
+  canvas.dataset.efbSignBound = '1';
+  // Also set here, so a theme or an optimiser that holds our stylesheet back cannot bring the page scroll back.
+  canvas.style.touchAction = 'none';
+  canvas.style.webkitUserSelect = 'none';
+  canvas.style.userSelect = 'none';
+  canvas.style.webkitTouchCallout = 'none';
 
   // On the first stroke of a blank canvas: pixels to the box on the page, then the pen again.
   function beginInk() {
@@ -1344,11 +1372,12 @@ fun_event_esign_efb=(id,form_id,disabled,v)=>{
   }, false);
 
   canvas.addEventListener("mouseup", (e) => {
-    if (!draw_mouse_efb) return;
+    // A stroke started on another pad and released here belongs to that pad, not this one.
+    if (!draw_mouse_efb || canvas_id_efb !== id) return;
     draw_mouse_efb = false;
 
     const data = canvas.toDataURL();
-    document.getElementById(`${canvas_id_efb}-sig-data`).value = data;
+    document.getElementById(`${id}-sig-data`).value = data;
 
     const el = document.getElementById(`${id}-sig-data`);
     const value = el.value;
@@ -1372,9 +1401,10 @@ fun_event_esign_efb=(id,form_id,disabled,v)=>{
     lastMousePostion_efb = currentPos;
   }, false);
 
+  const touchOpt = { passive: false };
   canvas.addEventListener("touchstart", (e) => {
-    e.preventDefault();
-    document.body.style.overflow = 'hidden';
+    if (e.touches && e.touches.length > 1) return; // two fingers: not a stroke
+    if (e.cancelable) e.preventDefault();
     beginInk();
     draw_mouse_efb = true;
     canvas_id_efb = id;
@@ -1383,12 +1413,11 @@ fun_event_esign_efb=(id,form_id,disabled,v)=>{
     ctx.beginPath();
     ctx.arc(lastMousePostion_efb.x, lastMousePostion_efb.y, 1.5 * ratio, 0, 2 * Math.PI);
     ctx.fill();
-  }, false);
+  }, touchOpt);
 
   canvas.addEventListener("touchmove", (e) => {
-    e.preventDefault();
-    document.body.style.overflow = 'hidden';
     if (!draw_mouse_efb) return;
+    if (e.cancelable) e.preventDefault();
 
     if (canvas_id_efb !== id) return;
     const currentPos = getCanvasCoordinates(canvas, e);
@@ -1399,25 +1428,48 @@ fun_event_esign_efb=(id,form_id,disabled,v)=>{
     ctx.stroke();
 
     lastMousePostion_efb = currentPos;
-  }, false);
+  }, touchOpt);
 
-  canvas.addEventListener("touchend", (e) => {
-    e.preventDefault();
-    document.body.style.overflow = 'auto';
-    if (!draw_mouse_efb) return;
+  const touchEnd = (e) => {
+    if (!draw_mouse_efb || canvas_id_efb !== id) return;
+    if (e.cancelable) e.preventDefault(); // no emulated mouse events after the finger
     draw_mouse_efb = false;
 
-    const data = canvas.toDataURL();
-    document.getElementById(`${canvas_id_efb}-sig-data`).value = data;
+    const sig = document.getElementById(`${id}-sig-data`);
+    if (!sig) return;
+    sig.value = canvas.toDataURL();
 
     /* A signature drawn with a finger is an answer too: it was written to the hidden input only and never reached
      * the answer rows, so a touch-only visitor could not send a required signature (F10-E, BUGS-FOUND). */
-    const value = document.getElementById(`${id}-sig-data`).value;
+    const value = sig.value;
     const msg = document.getElementById(`${id}_-message`);
     if (msg) { msg.innerHTML = ''; msg.style.display = 'none'; }
     fun_sendBack_emsFormBuilder({ id_: id, name: v.name, amount: v.amount, type: v.type, value: value, session: sessionPub_emsFormBuilder, form_id: form_id });
-  }, false);
+  };
+  canvas.addEventListener("touchend", touchEnd, touchOpt);
+  canvas.addEventListener("touchcancel", touchEnd, false);
+  return true;
 }
+
+// Wires every queued pad whose canvas is on the page; tries each one again (40 times, every 250 ms) for a canvas,
+// or a Drawing Board script, that comes later; on its last try a board is wired as a plain pad (.last).
+window.efb_esign_flush_efb = function () {
+  const f = window.efb_esign_flush_efb;
+  const q = window.efb_esign_q_efb || [];
+  let waiting = false;
+  for (const a of q) {
+    if (!a || a.efbDone) continue;
+    a.efbTries = (a.efbTries || 0) + 1;
+    f.last = a.efbTries >= 40;
+    try { a.efbDone = fun_event_esign_efb(a[0], a[1], a[2], a[3]) === true || f.last; } catch (e) { a.efbDone = true; }
+    f.last = false;
+    if (!a.efbDone) waiting = true;
+  }
+  clearTimeout(f.timer);
+  if (waiting) f.timer = setTimeout(f, 250);
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.efb_esign_flush_efb);
+else window.efb_esign_flush_efb();
 
 fun_state_check_addon_AdnOF_setting_efb =()=>{
   if(typeof setting_emsFormBuilder == 'undefined') {

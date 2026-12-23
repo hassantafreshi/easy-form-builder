@@ -9,6 +9,18 @@ published add their lines to the 4.3.2 section below.
 Database version 1.3 → 1.13 (the steps run automatically on the first request after the update). Requires
 WordPress 6.3 or later and PHP 7.4 or later.
 
+* Fixed (support report, also in 4.3.1.1): a signature pad did not draw on phones when a speed plugin delays
+  JavaScript (Hummingbird / WP Rocket / LiteSpeed "delay JS"): the field's inline script called `fun_event_esign_efb()`
+  1 s after `DOMContentLoaded`, `pro_els-efb.js` ran later, the call threw and the canvas had no touch handlers, so a
+  finger scrolled the page. The inline script now queues the pad (`efb_esign_q_efb`) and `pro_els-efb.js` wires every
+  queued pad when it runs (`efb_esign_flush_efb()`, once per canvas, retrying for a canvas or a Drawing Board script
+  that comes later). `touch-action: none` and `user-select: none` are set from JS on the wired canvas only (a disabled pad
+  keeps the page scrolling, and a theme's own size for the pad still applies); `document.body.style.overflow` is no longer set on touch, so the
+  theme's own scrolling style stays. Touch listeners are non-passive, two-finger touches are left to the browser, and
+  `touchcancel` ends the stroke. A copy of the form's markup (popup, AJAX) is wired again, each queued pad has its
+  own retries, and an old cached `pro_els-efb.js` is still called. Mouse: a stroke started on one pad and released on
+  another no longer writes into the first pad's answer. With no stylesheet, sizing the canvas on the first stroke
+  keeps its box. Tests: `tests/test-esign-late-script-browser.js`.
 * Security (4.3.1 report: confirmation-code lookup limit avoided with a new `X-Forwarded-For` / `Client-IP` per
   request): `Privacy::client_ip()` no longer reads `Client-IP`. From a trusted proxy the forwarding headers are read
   raw (`sanitize_text_field()` blanked a header with one invalid UTF-8 byte, which hid the appended hop and let the

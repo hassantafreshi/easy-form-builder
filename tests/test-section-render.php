@@ -76,6 +76,14 @@ t('3 the JS twin prints the PHP markup byte for byte (' . count($php) . ' rows)'
 $rows = json_decode(file_get_contents(__DIR__ . '/fixtures/f10-old-form-rows.json'), true);
 $gold = json_decode(file_get_contents(__DIR__ . '/fixtures/f10-old-form-render.json'), true);
 require_once __DIR__ . '/f16-markup.php'; $gold = efb_f16_markup($gold); // F16-E: star aria-hidden, no " ! "
+// The signature pad's inline script changed on purpose (it queues the pad for pro_els-efb.js instead of calling it
+// 1 s after DOMContentLoaded, which a delay-JS optimiser broke). Both scripts become ESIGN(id,form,disabled,row), so the
+// rest of the markup is still compared byte for byte and the script's arguments are still checked.
+$efb_esign_script = function ($h) {
+	$h = preg_replace("/<script>\s*document\.addEventListener\('DOMContentLoaded', function\(\) \{\s*setTimeout\(\(\) => \{\s*fun_event_esign_efb\('([^']*)','([^']*)',(true|false),(\{.*?\})\);\s*\}, 1000\);\s*\}\);\s*<\/script>/s", 'ESIGN($1,$2,$3,$4)', $h);
+	return preg_replace("/<script>\s*\(function \(a\) \{.*?efb_esign_q_efb.*?\}\)\(\['([^']*)','([^']*)',(true|false),(\{.*?\})\]\);\s*<\/script>/s", 'ESIGN($1,$2,$3,$4)', $h);
+};
+$gold = array_map($efb_esign_script, $gold);
 foreach ($rows as $k => $c) {
 	$GLOBALS['efb_test_rtl'] = !empty($c['rtl']);
 	$all = array((object) array('type' => 'form', 'steps' => 1, 'formName' => 'T'), (object) array('type' => 'step', 'id_' => '1', 'step' => '1', 'name' => 'S'), (object) $c['field']);
@@ -83,7 +91,7 @@ foreach ($rows as $k => $c) {
 	$fb = new \Emsfb\Formbuilder($all, true);
 	$r = $fb->addNewElement_efb(2, $c['field']['id_'], 7, $TX, true);
 	$out = is_array($r) ? (string) $r[0] . '|||' . (string) $r[2] : (string) $r;
-	t("4 old form, byte for byte as before F10: {$k}", $out, $gold[$k]);
+	t("4 old form, byte for byte as before F10: {$k}", $efb_esign_script($out), $gold[$k]);
 }
 $GLOBALS['efb_test_rtl'] = false;
 

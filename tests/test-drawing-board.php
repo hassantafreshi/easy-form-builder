@@ -73,7 +73,7 @@ t('4 a plain signature and a row already made pass through', array(DRW::row(null
 
 /* 5 */
 $pro = file_get_contents($core . '/includes/admin/assets/js/pro_els-efb.js');
-t('5 the canvas hands a board to EFBDraw.wire() and draws its parts', array(strpos($pro, "canvas.dataset.board === '1' && window.EFBDraw") !== false, strpos($pro, "esign_board === '1' && typeof efbDrawParts === 'function'") !== false), array(true, true));
+t('5 the canvas hands a board to EFBDraw.wire() and draws its parts', array((bool) preg_match("/canvas\\.dataset\\.board === '1'\\)\\s*\\{\\s*if \\(window\\.EFBDraw && typeof window\\.EFBDraw\\.wire === 'function'\\)/", $pro) /* waits for the add-on's script (delayed JS), then hands the board over */, strpos($pro, "esign_board === '1' && typeof efbDrawParts === 'function'") !== false), array(true, true));
 $adm = file_get_contents($core . '/includes/admin/assets/js/admin-efb.js');
 t('5 the builder makes a board (an e-signature with esign_board) from the "drawing" tile', (bool) preg_match("/elementId === 'drawing'\) elementId = 'esign'/", $adm) && strpos($adm, "esign_board: '1'") !== false, true);
 $val = file_get_contents($core . '/includes/admin/assets/js/val-efb.js');
