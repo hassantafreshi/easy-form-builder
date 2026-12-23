@@ -29,6 +29,7 @@ function t($name, $actual, $expected) {
 }
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(array('WPLANG')); // QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 if (!is_dir($H->root . '/vendor/access-list')) { echo "[SKIP] the Access List add-on is not in vendor/access-list\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 $cli = function ($file, $cmd, ...$args) use ($H) {
 	$parts = array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval-file', $H->root . '/tests/e2e-wp/' . $file, $cmd), array_map('strval', $args), array('--path=' . $H->site, '--allow-root'));

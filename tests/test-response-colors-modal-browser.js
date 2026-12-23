@@ -111,6 +111,7 @@ const read = () => (seed('read').settings || {});
 (async () => {
   console.log('\n=== Colors & Fonts dialog ===\n');
 
+  if (wpEnv.available()) wpEnv.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']); // QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
   const prepared = seed('setup');
   if (!prepared.ok) {
     console.log('  [FAIL] environment — ' + (prepared.error || 'setup failed'));

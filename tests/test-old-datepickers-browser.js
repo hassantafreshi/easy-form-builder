@@ -19,6 +19,7 @@ const t = (name, got, want) => {
 };
 const done = () => { console.log(`\nRESULTS: ${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0); };
 W.skipWithoutWp('the older date pickers');
+W.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']); // QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 const root = path.join(__dirname, '..');
 if (!fs.existsSync(path.join(root, 'vendor/persiadatepicker/persiandate.php')) || !fs.existsSync(path.join(root, 'vendor/arabicdatepicker/arabicdate.php'))) {
   console.log('[SKIP] the Persian and Arabic date picker add-ons are not in vendor/'); done();

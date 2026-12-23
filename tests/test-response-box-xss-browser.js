@@ -100,6 +100,7 @@ async function openPublic(page, url, track) {
 
 (async () => {
   console.log('\n=== Stored XSS: response box, both sides ===\n');
+  if (wpEnv.available()) wpEnv.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']); // QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
   const env = seed('setup');
   if (!env.ok) { console.log('  [FAIL] environment — ' + (env.error || JSON.stringify(env))); process.exit(1); }
   console.log(`  page: ${env.url}\n  form: ${env.form_id}  A(track ${env.track_a}, msg ${env.msg_a})  B(track ${env.track_b}, msg ${env.msg_b})\n`);
