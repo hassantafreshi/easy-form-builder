@@ -16,6 +16,8 @@
  *  T5. ctl plan and wp-env.js siteState() write package_type as a string ("3"), as the plugin's own settings do.
  *
  * Part 1 needs no WordPress; part 2 needs the e2e site (tests/e2e-wp/README.md) and is [SKIP]ped otherwise.
+ * QA r19 T2: the guard keeps the keep sweep's report of an earlier killed run (efb_e2e_site_keeps_held) as it was;
+ *   only its own step's report is taken out again.
  * Run under the e2e lock: php tests/test-tests-keep-site-r16.php
  */
 $passed = 0;
@@ -64,6 +66,8 @@ require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] the site part: {$why}\n\nRESULTS: {$passed} passed, {$failed} failed\n"; exit($failed ? 1 : 0); }
 putenv('EFB_E2E_KEEP_PID'); // this guard is the "owner" below: its own writes are never a test run's
+require_once __DIR__ . '/e2e-wp/keeps-held-guard.php';
+$heldRec = efb_e2e_held_begin($H); // QA r19 T2: the keep sweep's earlier report (efb_e2e_site_keeps_held) stays as it is
 
 $site = rtrim((string) getenv('EFB_E2E_SITE_DIR'), '/');
 $mu = $site . '/wp-content/mu-plugins';
@@ -220,7 +224,7 @@ $h = is_array($held) ? end($held) : null;
 t('T4 b. the run\'s start values of what stayed are kept in efb_e2e_site_keeps_held', is_array($h) && isset($h['kept']) && array_key_exists('row:spam_retention_days', (array) $h['kept']) && array_key_exists('option:' . $opt, (array) $h['kept']), json_encode($h));
 t('T4 b. nothing stays kept', empty($H->ctl('option', 'efb_e2e_site_keeps')));
 $H->restore_site($before);
-$H->ctl('set-option', 'efb_e2e_site_keeps_held', 'del');
+efb_e2e_held_reset($H, $heldRec); // QA r19 T2: only this step's report goes; the record is as it was, never deleted
 // c. the r15 behaviour of a stopped run is unchanged: SIGTERM puts it all back at once.
 $before = $snap();
 $run($kill, 15);
@@ -234,5 +238,6 @@ if (!$same($base, $end)) $H->restore_site($base);
 t('no test mail capture is left', $captures() == $baseCaptures, json_encode($captures()));
 foreach (array('next.php', 'cap.js', 'kill.php') as $f) @unlink("$tmp/$f");
 @rmdir($tmp);
+t('QA r19 T2: the keep sweep\'s earlier report (efb_e2e_site_keeps_held) is as the site had it' . (null === $heldRec['orig'] ? ' (none: the one this guard added for its run is gone again)' : ''), efb_e2e_held_end($H, $heldRec) && efb_e2e_held_get($H) == $heldRec['orig'], json_encode(efb_e2e_held_get($H)));
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

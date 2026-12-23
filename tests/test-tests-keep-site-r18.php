@@ -16,6 +16,9 @@
  *      is recorded and removed once its run has ended (an account that was there before is never touched).
  *  T2. A request that ended after the run released left its efb_e2e_site_seen_<pid> option behind: such leftovers
  *      are now removed by the next start.
+ *  QA r19 T2: the guard's own tidy-up deleted every efb_e2e_site_* option, also the keep sweep's report of an earlier
+ *      killed run (efb_e2e_site_keeps_held), and failed when the site had one. That record is kept as it was (the
+ *      guard adds a marked one for its run when the site has none, so it always proves this).
  *
  * Needs the e2e site (tests/e2e-wp/README.md); [SKIP] otherwise. Run under the e2e lock:
  *   php tests/test-tests-keep-site-r18.php
@@ -34,6 +37,8 @@ $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 if (!function_exists('posix_kill') || !is_dir('/proc/self')) { echo "[SKIP] needs Linux with the posix extension (process groups, /proc)\n\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 putenv('EFB_E2E_KEEP_PID'); // this guard plays the owner: its own writes are never a test run's
+require_once __DIR__ . '/e2e-wp/keeps-held-guard.php';
+$held = efb_e2e_held_begin($H); // QA r19 T2: an earlier sweep's report stays as it is
 
 $site = rtrim((string) getenv('EFB_E2E_SITE_DIR'), '/');
 $mu = $site . '/wp-content/mu-plugins';
@@ -59,7 +64,7 @@ $diff = function ($a, $b) {
 	return implode(', ', $out);
 };
 $users = function () use ($wp) { return $wp('global $wpdb; echo implode(",", array_map(function ($u) { return $u->ID . ":" . $u->user_login; }, $wpdb->get_results("SELECT ID, user_login FROM {$wpdb->users} ORDER BY ID")));'); };
-$books = function () use ($wp) { return $wp('global $wpdb; echo implode(",", $wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE \'efb\\\\_e2e\\\\_site\\\\_%\' OR option_name LIKE \'efb\\\\_e2e\\\\_made\\\\_%\' ORDER BY option_name"));'); };
+$books = function () use ($wp) { return $wp('global $wpdb; echo implode(",", $wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE (option_name LIKE \'efb\\\\_e2e\\\\_site\\\\_%\' AND option_name <> \'efb_e2e_site_keeps_held\') OR option_name LIKE \'efb\\\\_e2e\\\\_made\\\\_%\' ORDER BY option_name"));'); };
 $watchers = function () use ($mu) { return array_values(array_filter((array) @scandir($mu), function ($f) { return strpos($f, 'efb-e2e-keep-watch-') === 0; })); };
 $muList = function () use ($mu) { $l = array_values(array_diff((array) @scandir($mu), array('.', '..'))); sort($l); return $l; };
 
@@ -109,18 +114,20 @@ $baseUsers = $users();
 $baseMu = $muList();
 $baseBooks = $books();
 t('(the site can be read; no test account of this guard and no keep record is there now)', isset($base['row']) && strpos($baseUsers, 'efb_r18_') === false && !$watchers() && $baseBooks === '', $baseUsers . ' / ' . $baseBooks);
-$atBase = function ($label) use ($snap, $base, $same, $diff, $users, $baseUsers, $watchers, $books) {
+$atBase = function ($label) use ($snap, $base, $same, $diff, $users, $baseUsers, $watchers, $books, $H, $held) {
 	$s = $snap();
 	$u = $users();
 	$b = $books();
 	t("$label: the settings row, the option, the dismissed notice and the language are as before", $same($base, $s), $diff($base, $s));
 	t("$label: the run's accounts are gone (the site's own are all there)", $u === $baseUsers, $u);
 	t("$label: no keep record, watcher or bookkeeping option is left", !$watchers() && $b === '', json_encode(array($watchers(), $b)));
+	t("$label: the keep sweep's earlier report (efb_e2e_site_keeps_held) is kept as it was", efb_e2e_held_same($H, $held), json_encode(efb_e2e_held_get($H)));
 };
-$fixBase = function () use ($H, $base, $wp, $snap, $same) {
+$fixBase = function () use ($H, $base, $wp, $snap, $same, $held) {
 	if (!$same($base, $snap())) $H->restore_site($base);
 	$wp('require_once ABSPATH . "wp-admin/includes/user.php"; foreach (get_users(array("search" => "efb_r18_*", "search_columns" => array("user_login"))) as $u) wp_delete_user($u->ID, 1);'
-		. ' global $wpdb; foreach ($wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE \'efb\\\\_e2e\\\\_site\\\\_%\' OR option_name LIKE \'efb\\\\_e2e\\\\_made\\\\_%\'") as $o) delete_option($o);');
+		. ' global $wpdb; foreach ($wpdb->get_col("SELECT option_name FROM {$wpdb->options} WHERE (option_name LIKE \'efb\\\\_e2e\\\\_site\\\\_%\' AND option_name <> \'efb_e2e_site_keeps_held\') OR option_name LIKE \'efb\\\\_e2e\\\\_made\\\\_%\'") as $o) delete_option($o);');
+	efb_e2e_held_reset($H, $held); // QA r19 T2: never deleted; as it was before the step
 };
 
 /* ---------------------------------------------------------------- T1 a: the critic's double SIGKILL, deterministic. */
@@ -225,6 +232,7 @@ $fixBase();
 /* ---------------------------------------------------------------- The site as it began. */
 $atBase('the end');
 t('…the mu-plugins folder too, and no record of made files or accounts', $muList() === $baseMu && !is_dir($made), json_encode(array(array_diff($muList(), $baseMu), glob($made . '/*'))));
+t('…the keep sweep\'s earlier report (efb_e2e_site_keeps_held) is as the site had it' . (null === $held['orig'] ? ' (none: the one this guard added for its run is gone again)' : ''), efb_e2e_held_end($H, $held) && efb_e2e_held_get($H) == $held['orig'], json_encode(efb_e2e_held_get($H)));
 foreach (array('next.php', 'run.php', 'child-up', 'http-up', 'late-up') as $f) @unlink("$tmp/$f");
 @rmdir($tmp);
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";

@@ -36,6 +36,8 @@ require __DIR__ . '/f12b-http-lib.php';
 $H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 putenv('EFB_E2E_KEEP_PID'); // this guard plays the owner: its own writes are never a test run's
+require_once __DIR__ . '/e2e-wp/keeps-held-guard.php';
+$heldRec = efb_e2e_held_begin($H); // QA r19 T2: the keep sweep's earlier report (efb_e2e_site_keeps_held) stays as it is
 
 $site = rtrim((string) getenv('EFB_E2E_SITE_DIR'), '/');
 $mu = $site . '/wp-content/mu-plugins';
@@ -217,7 +219,7 @@ $vals = array_map(function ($r) { return base64_decode($r[1]); }, (array) ($um['
 t('T2 B. a change the owner makes after the run stopped stays as it is', in_array('owner-r17', $vals, true), json_encode($vals));
 t('T2 B. …and is reported', stripos($out, 'kept as it is now') !== false && stripos($out, $meta) !== false, substr(trim($out), -300));
 $H->restore_site($before);
-$H->ctl('set-option', 'efb_e2e_site_keeps_held', 'del');
+efb_e2e_held_reset($H, $heldRec); // QA r19 T2: only this step's report goes; the record is as it was, never deleted
 // SIGTERM: the run ends through its own release; the watcher goes with it.
 $before = $snap();
 $run($killHttp, 15);
@@ -294,5 +296,6 @@ t('…the notification queue too (every job there, none parked; on a site with W
 t('…nothing is parked or kept', $H->ctl('option', 'efb_e2e_nq_parked') === null && empty($H->ctl('option', 'efb_e2e_site_keeps')));
 foreach (array('next.php', 'park.php', 'park.js', 'kill-bytes.php', 'kill-http.php') as $f) @unlink("$tmp/$f");
 @rmdir($tmp);
+t('QA r19 T2: the keep sweep\'s earlier report (efb_e2e_site_keeps_held) is as the site had it' . (null === $heldRec['orig'] ? ' (none: the one this guard added for its run is gone again)' : ''), efb_e2e_held_end($H, $heldRec) && efb_e2e_held_get($H) == $heldRec['orig'], json_encode(efb_e2e_held_get($H)));
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
