@@ -493,6 +493,9 @@ Major update. New form rendering engine, Gutenberg block, Elementor/WPBakery/Vis
 * Fixed: The Shield Security silentCAPTCHA option now asks Shield about the visitor as Shield identifies it. A forged X-Forwarded-For can no longer pass it, and visitors behind a proxy that only Shield knows about are no longer refused.
 
 * Fixed: On phones the signature field could not be signed: a finger scrolled the page instead of drawing. This happened when a speed plugin (Hummingbird, WP Rocket, LiteSpeed Cache and others) delays or defers JavaScript. The signature pad now starts whenever its script loads, a finger on the pad draws and does not move the page, and a signature drawn with a finger is saved with the form. Two signature fields on one form no longer draw on each other. The pad no longer changes the page's scrolling style, so the theme's layout is left as it is.
+* Fixed: With Easy Form Builder excluded from a speed plugin's "Delay JavaScript" while jQuery or the page's inline scripts are still delayed, a visitor who read the page for more than 10 seconds before touching it saw "jQuery is not loaded" instead of the form, and a form whose data came late could not be sent. The form now waits for jQuery and its data and starts as soon as they arrive.
+* Fixed: In the same setup, a first stroke on a signature pad on a phone scrolled the page and drew nothing. The pad is now ready before the first touch, and it keeps the finger from scrolling the page even before any script runs.
+* Fixed: With a speed plugin that loads the scripts asynchronously (such as Hummingbird's Asset Optimization), the form could stay on its loading screen.
 
 = 4.3.1 =
 

@@ -1367,7 +1367,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			$ui = sprintf(
 				"<div class='efb %s {$this->mobile_pos[3]}' id='%s-f' data-formid='%s'>
-					<canvas class='efb sign-efb bg-white %s %s %s %s efb1 %s' data-css='%s' data-code='%s' data-id='%s-el' id='%s_' %s>
+					<canvas class='efb sign-efb bg-white %s %s %s %s efb1 %s' data-css='%s' data-code='%s' data-id='%s-el' id='%s_' %s%s>
 						%s
 					</canvas>
 					%s
@@ -1385,6 +1385,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 				str_replace(',', ' ', $classes),
 				$randomId, $randomId, $randomId, $randomId,
 				$ariaDescribedBy,
+				// A pad a visitor signs: the stylesheet keeps a finger on it from scrolling the page, even before its script runs.
+				($previewSate && $disabled === '') ? " data-efb-pad='1'" : '',
 				$updateUrbrowser,
 				$previewSate ? sprintf(
 					"<input type='hidden' data-type='esign' data-vid='%s' class='efb emsFormBuilder_v %s' id='%s-sig-data' value='Data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' data-formid='%s'>",
@@ -2823,20 +2825,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 					// tag closed the form itself and the following fields fell outside it.
 					// The signature pad script exists only where the pad is drawn.
 
+					/* The pad's settings as data (type application/json: no optimiser delays or moves it), so pro_els-efb.js
+					   wires the pad even when the inline script below is held back until the visitor's first tap. The
+					   inline script names the plugin's URL, so excluding Easy Form Builder in a speed plugin (Hummingbird
+					   matches its exclusions against the whole tag) keeps it too. */
 					if ($pro == true) $ui.= sprintf(
-						"<script>
+						"<script type='application/json' class='efb-sign-cfg-efb'>%6\$s</script><script>
+							/* %5\$s */
 							(function (a) {
 								/* Queued, not called: pro_els-efb.js may run later than this (an optimiser that delays
 								   scripts until the first tap); it wires every queued signature pad when it runs. */
 								(window.efb_esign_q_efb = window.efb_esign_q_efb || []).push(a);
 								var go = function () { if (typeof window.efb_esign_flush_efb === 'function') window.efb_esign_flush_efb(); else if (typeof window.fun_event_esign_efb === 'function') window.fun_event_esign_efb(a[0], a[1], a[2], a[3]); };
 								if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-							})(['%s','%s',%s,%s]);
+							})(['%1\$s','%2\$s',%3\$s,%4\$s]);
 						</script>",
 						$element_Id,
 						$form_id,
 						($disabled == "disabled" ? 'true' : 'false'),
-						json_encode($vj, JSON_HEX_TAG | JSON_HEX_AMP)
+						json_encode($vj, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS),
+						str_replace('*/', '', esc_url(EMSFB_PLUGIN_URL)),
+						json_encode(array((string) $element_Id, (string) $form_id, $disabled == "disabled", $vj), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS)
 					);
 					$dataTag = $elementId;
 				break;

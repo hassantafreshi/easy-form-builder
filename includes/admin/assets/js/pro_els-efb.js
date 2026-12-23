@@ -1730,7 +1730,16 @@ fun_event_esign_efb=(id,form_id,disabled,v)=>{
 // or a Drawing Board script, that comes later; on its last try a board is wired as a plain pad (.last).
 window.efb_esign_flush_efb = function () {
   const f = window.efb_esign_flush_efb;
-  const q = window.efb_esign_q_efb || [];
+  const q = window.efb_esign_q_efb = window.efb_esign_q_efb || [];
+  // Each pad also prints its settings as data (script.efb-sign-cfg-efb), which no optimiser holds back: a pad whose
+  // inline script is delayed until the first tap is wired now, before that tap.
+  if (document.querySelectorAll) {
+    for (const el of document.querySelectorAll('script.efb-sign-cfg-efb')) {
+      if (el._efbQueued) continue;
+      el._efbQueued = true;
+      try { const a = JSON.parse(el.textContent); if (Array.isArray(a) && a.length >= 4) q.push(a); } catch (e) {}
+    }
+  }
   let waiting = false;
   for (const a of q) {
     if (!a || a.efbDone) continue;
@@ -1740,6 +1749,10 @@ window.efb_esign_flush_efb = function () {
     f.last = false;
     if (!a.efbDone) waiting = true;
   }
+  // The same form twice on a page: the copy whose ids belong to the first is not wired, so it must not keep the
+  // stylesheet's touch-action either (a pad that neither draws nor lets the finger scroll the page).
+  if (document.querySelectorAll) for (const c of document.querySelectorAll('canvas.sign-efb[data-efb-pad]'))
+    if (!c._efbSignBound && c.id && document.getElementById(c.id) !== c) c.removeAttribute('data-efb-pad');
   clearTimeout(f.timer);
   if (waiting) f.timer = setTimeout(f, 250);
 };
