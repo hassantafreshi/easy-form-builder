@@ -11178,6 +11178,9 @@ public function addon_add_efb($value) {
 	 */
 	const EMSFB_ADDON_DOWN_TTL = 3600;
 
+	/** QA r18 U3: the WP-Cron event that checks the add-on catalogue servers out of the Add-ons page. */
+	const ADDON_CATALOGUE_PROBE_HOOK = 'emsfb_addons_catalogue_probe_efb';
+
 	/**
 	 * Ordered endpoints for the add-on API.
 	 *
@@ -11441,6 +11444,36 @@ public function addon_add_efb($value) {
 	 * @param  string $domain
 	 * @return void
 	 */
+	/**
+	 * QA r18 U3: which add-on server the Add-ons page loads its catalogue from, checked in the background.
+	 *
+	 * The same short HEAD per server the page used to make before it was sent (up to 3 s each, so a Persian owner
+	 * waited ~6 s when neither answered). The first server that answers is kept for 5 minutes
+	 * (emsfb_addons_fa_catalogue_domain); one that does not is marked down. With one server there is nothing to choose.
+	 *
+	 * @return string The server chosen, or '' when there is only one.
+	 */
+	public function addon_catalogue_probe_efb() {
+		$endpoints = $this->addon_api_domains_efb();
+		$domains   = array_map( 'untrailingslashit', array_values( (array) $endpoints['endpoints'] ) );
+		if ( count( $domains ) < 2 ) {
+			return '';
+		}
+		$domain = $domains[0];
+		foreach ( $domains as $candidate ) {
+			$probe = wp_remote_head( $candidate, array( 'timeout' => 3 ) );
+			$code  = is_wp_error( $probe ) ? 0 : (int) wp_remote_retrieve_response_code( $probe );
+			if ( $code >= 200 && $code < 400 ) {
+				$domain = $candidate;
+				break;
+			}
+			// None answering keeps the first, so there is always something to load.
+			$this->addon_api_mark_down_efb( $candidate );
+		}
+		set_transient( 'emsfb_addons_fa_catalogue_domain', $domain, 5 * MINUTE_IN_SECONDS );
+		return $domain;
+	}
+
 	public function addon_api_mark_down_efb( $domain ) {
 		$domain = untrailingslashit( (string) $domain );
 		if ( '' === $domain || untrailingslashit( EMSFB_SERVER_URL ) === $domain ) {

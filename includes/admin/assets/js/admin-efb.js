@@ -607,21 +607,51 @@ function fun_default_addons_efb_admin() {
    arrives or fails, and at most EFB_ADDONS_WAIT_MS; then it shows the catalogue built from Addon_Catalog. It polled for
    about 30 s before. A catalogue that arrives later still replaces the cards. */
 const EFB_ADDONS_WAIT_MS = 5000;
+/* QA r18 U3: the page is no longer held while the servers are checked (render_settings()); here, when one server's
+   catalogue fails or does not come in time, the next server's (window.efb_addons_next_src) is asked for. The built-in
+   cards come as soon as none is left, or after EFB_ADDONS_WAIT_MS; a catalogue that arrives later still replaces them.
+   The quiet "Loading" line (#efb-addons-wait-status, role=status) is cleared once cards are shown. */
 function efb_addons_wait_catalogue_efb() {
   let shown = false;
+  const next = Array.isArray(window.efb_addons_next_src) ? window.efb_addons_next_src.slice() : [];
   const ready = () => typeof addons_efb !== 'undefined' && Array.isArray(addons_efb);
-  const show = () => { if (shown) return; shown = true; fun_get_addons_efb_admin(); add_addons_emsFormBuilder(); };
+  const show = () => {
+    if (shown) return;
+    shown = true;
+    fun_get_addons_efb_admin(); add_addons_emsFormBuilder();
+    const st = document.getElementById('efb-addons-wait-status');
+    if (st) st.textContent = '';
+  };
+  const watch = (tag, first) => {
+    let moved = false;
+    const onward = () => { // this server failed or is late: ask the next one, or show the built-in cards
+      if (moved) return;
+      moved = true;
+      const src = next.shift();
+      if (!src || ready()) { show(); return; }
+      const s = document.createElement('script');
+      s.src = src; s.async = true; s.id = 'whiteStudioAddone-js-' + (next.length + 1);
+      watch(s, false);
+      document.body.appendChild(s);
+    };
+    tag.addEventListener('load', () => setTimeout(() => {
+      if (!ready()) { onward(); return; }
+      if (!shown) { show(); return; }
+      add_addons_emsFormBuilder();
+    }, 0));
+    tag.addEventListener('error', onward);
+    if (first) {
+      try {
+        if (window.performance && performance.getEntriesByName && performance.getEntriesByName(tag.src).length) { setTimeout(() => (ready() ? show() : onward()), 0); return; }
+      } catch (e) { /* no timing data: the timer below decides */ }
+    }
+    setTimeout(() => { if (!shown && !ready()) { if (next.length) onward(); else show(); } }, EFB_ADDONS_WAIT_MS);
+  };
   if (ready()) { show(); return; }
   const tag = document.getElementById('whiteStudioAddone-js');
   if (!tag) { show(); return; }
-  tag.addEventListener('load', () => setTimeout(() => {
-    if (!shown) { show(); return; }
-    if (ready()) add_addons_emsFormBuilder();
-  }, 0));
-  tag.addEventListener('error', show);
-  try {
-    if (window.performance && performance.getEntriesByName && performance.getEntriesByName(tag.src).length) { setTimeout(show, 0); return; }
-  } catch (e) { /* no timing data: the timer below decides */ }
+  watch(tag, true);
+  // never longer than the wait the page always had: the built-in cards by then, a late catalogue replaces them
   setTimeout(show, EFB_ADDONS_WAIT_MS);
 }
 

@@ -164,6 +164,14 @@ register_activation_hook(__FILE__, 'emsfb_schedule_file_access_check');
 
 add_action('emsfb_check_file_access_after_activation', 'emsfb_perform_file_access_check_efb');
 
+// QA r18 U3: the Add-ons page's catalogue server check, out of the page (scheduled by Addon::render_settings()).
+add_action('emsfb_addons_catalogue_probe_efb', 'emsfb_addons_catalogue_probe_efb');
+function emsfb_addons_catalogue_probe_efb() {
+    if (!function_exists('get_efbFunction')) return; // paused or incomplete install: nothing to check
+    $fn = get_efbFunction();
+    if (is_object($fn) && method_exists($fn, 'addon_catalogue_probe_efb')) $fn->addon_catalogue_probe_efb();
+}
+
 function emsfb_schedule_file_access_check() {
     if (!wp_next_scheduled('emsfb_check_file_access_after_activation')) {
         wp_schedule_single_event(time() + 20, 'emsfb_check_file_access_after_activation');

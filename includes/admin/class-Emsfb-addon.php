@@ -96,37 +96,34 @@ class Addon {
 
 		/*
 		 * The catalogue is loaded as a <script src>, so a dead host here is a
-		 * blank Add-ons page with no way to recover in-page. Probing is no
-		 * longer Persian-only: every locale now has more than one endpoint,
-		 * and the primary is exactly the host that has been answering 403.
+		 * blank Add-ons page with no way to recover in-page. QA r18 U3: the
+		 * page no longer asks the servers itself (a HEAD of up to 3 s each kept
+		 * a Persian owner on a white page for ~6 s when they did not answer).
+		 * It uses the last choice, or the first server, and the same check runs
+		 * in the background (efbFunction::addon_catalogue_probe_efb(), WP-Cron);
+		 * the browser asks the next server's catalogue when one fails
+		 * (efb_addons_wait_catalogue_efb(), window.efb_addons_next_src).
 		 */
+		$next_srcs = array();
 		if ( count( $catalogue_domains ) > 1 ) {
-			$catalogue_cache_key = 'emsfb_addons_fa_catalogue_domain';
-			$cached_domain = get_transient( $catalogue_cache_key );
 			$allowed_domains = array_map( 'untrailingslashit', $catalogue_domains );
-
-			if ( false !== $cached_domain && in_array( untrailingslashit( $cached_domain ), $allowed_domains, true ) ) {
-				$domain = untrailingslashit( $cached_domain );
-			} else {
-				foreach ( $allowed_domains as $candidate ) {
-					// QA3-007: a short probe; the page must not hang on a host that does not answer.
-					$probe = wp_remote_head( $candidate, array( 'timeout' => 3 ) );
-					$code = is_wp_error( $probe ) ? 0 : (int) wp_remote_retrieve_response_code( $probe );
-					if ( $code >= 200 && $code < 400 ) {
-						$domain = $candidate;
-						break;
-					}
-					// Keep the first candidate as the fallback choice: if none
-					// answer we still have to render something.
-					$efb_recovery_fn->addon_api_mark_down_efb( $candidate );
+			$cached_domain = get_transient( 'emsfb_addons_fa_catalogue_domain' );
+			if ( false !== $cached_domain && in_array( untrailingslashit( (string) $cached_domain ), $allowed_domains, true ) ) {
+				$domain = untrailingslashit( (string) $cached_domain );
+			} elseif ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( \efbFunction::ADDON_CATALOGUE_PROBE_HOOK ) ) {
+				wp_schedule_single_event( time(), \efbFunction::ADDON_CATALOGUE_PROBE_HOOK );
+			}
+			foreach ( $allowed_domains as $candidate ) {
+				if ( $candidate !== $domain ) {
+					$next_srcs[] = self::catalogue_src_efb( $candidate, $http_host );
 				}
-				set_transient( $catalogue_cache_key, $domain, 5 * MINUTE_IN_SECONDS );
 			}
 		}
 		// QA1-014 / QA3-007: the host without its port (":8091" made the address answer 404, which Chrome blocks), and
 		// loaded async so a catalogue server that does not answer never holds the page: admin-efb.js shows the
 		// catalogue built from Addon_Catalog as soon as the script fails, or after a few seconds.
 		wp_register_script('whiteStudioAddone', self::catalogue_src_efb($domain, $http_host), array(), null, array('in_footer' => true, 'strategy' => 'async'));
+		wp_add_inline_script('whiteStudioAddone', 'window.efb_addons_next_src=' . wp_json_encode( $next_srcs, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . ';', 'before');
 
         wp_enqueue_script('whiteStudioAddone');
 
@@ -226,6 +223,8 @@ class Addon {
 	<div id="tab_container_efb">
 			<div class="efb card-body text-center efb">
 				<?php do_action('efb_loading_card'); ?>
+				<?php /* QA r18 U3: a quiet line while the add-on list is on its way (screen readers hear it once; cleared with the cards). */ ?>
+				<p id="efb-addons-wait-status" class="efb small text-dark mt-2" role="status" aria-live="polite"><?php echo esc_html__( 'Loading&hellip;', 'easy-form-builder' ); ?></p>
 			</div>
     </div>
 	<!-- end new code dd -->

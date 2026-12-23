@@ -56,7 +56,9 @@ t('a gateway without its own description gets one naming it', mol.desc === 'Take
 t('QA3-007: the ~30 s polling is gone', js.indexOf('addon_wait_attempts_efb') === -1);
 const wait = js.match(/const EFB_ADDONS_WAIT_MS = (\d+);/);
 t('... the page waits for the catalogue at most a few seconds', !!wait && Number(wait[1]) <= 6000, wait ? wait[1] : 'none');
-t('... and shows the fallback as soon as the script fails', /tag\.addEventListener\('error', show\)/.test(js));
+// QA r18 U3: a failed script first asks the next server's catalogue (window.efb_addons_next_src), and shows the
+// fallback as soon as none is left.
+t('... and shows the fallback as soon as the script fails (and no other server is left)', /tag\.addEventListener\('error', show\)/.test(js) || (/tag\.addEventListener\('error', onward\)/.test(js) && /const src = next\.shift\(\);\s*if \(!src \|\| ready\(\)\) \{ show\(\); return; \}/.test(js)));
 t('QA1-014: the catalogue script is loaded async (a dead host never holds the page)', addonPhp.indexOf("array('in_footer' => true, 'strategy' => 'async')") !== -1);
 t('the search tags are prefixed classes (efb-tag-…), never bare words such as hidden or map', js.indexOf("map((w) => 'efb-tag-' + w)") !== -1 && js.indexOf('col ${efb_var.rtl == 1 ? \'rtl-text\' : \'\'} ${i.tag}"') === -1);
 
