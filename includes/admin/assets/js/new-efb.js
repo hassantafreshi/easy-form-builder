@@ -1062,9 +1062,16 @@ function funTnxEfb(val, title, message, ov) {
   const safeHexTnx = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : '';
   const safeIconTnx = (i) => (typeof i === 'string' && /^bi-[a-z0-9-]+$/.test(i)) ? i : '';
   ov = (ov && typeof ov === 'object') ? ov : {};
-  const done = valj_efb[0].thank_you_message.done || efb_var.text.yad
+  /* QA r18 U2 (decision 22): a form keeps the thank-you texts it was built with, the builder's English defaults
+     ("Done", "Thank you", "Confirmation Code") on a site built in English. On a page in another language they are
+     shown translated (efb_var.tnx_dflt: emsfb_tnx_defaults_efb(), English default => translation); the form is not
+     changed, and a text the owner wrote is shown as written. */
+  const tnxDf = (typeof efb_var === 'object' && efb_var && efb_var.tnx_dflt && typeof efb_var.tnx_dflt === 'object') ? efb_var.tnx_dflt : {};
+  const tnxTr = (s) => (typeof s === 'string' && Object.prototype.hasOwnProperty.call(tnxDf, s.trim()) && typeof tnxDf[s.trim()] === 'string') ? tnxDf[s.trim()] : s;
+  message = tnxTr(message);
+  const done = tnxTr(valj_efb[0].thank_you_message.done) || efb_var.text.yad
   const corner = valj_efb[0].hasOwnProperty('corner') ? valj_efb[0].corner: 'rounded-3';
-  const thankYou = valj_efb[0].thank_you_message.thankYou || efb_var.text.thanksFillingOutform
+  const thankYou = tnxTr(valj_efb[0].thank_you_message.thankYou) || efb_var.text.thanksFillingOutform
   // F08: the form's own texts may hold smart tags: each becomes an isolated piece the page fills with
   // textContent (efb_smart_fill_done_efb: the server's values first); a server message is already resolved.
   const stMk = (x) => (typeof window !== 'undefined' && window.EFBSmart && typeof window.EFBSmart.messageMarkup === 'function') ? window.EFBSmart.messageMarkup(x) : x;
@@ -1078,7 +1085,7 @@ function funTnxEfb(val, title, message, ov) {
   const iconStyleTnx = safeHexTnx(ov.icon_color) ? ` style="color:${safeHexTnx(ov.icon_color)}"` : '';
   const titleStyleTnx = safeHexTnx(ov.title_color) ? ` style="color:${safeHexTnx(ov.title_color)}"` : '';
   const messageStyleTnx = safeHexTnx(ov.message_color) ? ` style="color:${safeHexTnx(ov.message_color)}"` : '';
-  const trackLabelTnx = ov.tracking_label ? escTnx(ov.tracking_label) : (valj_efb[0].thank_you_message.trackingCode || efb_var.text.trackingCode);
+  const trackLabelTnx = ov.tracking_label ? escTnx(ov.tracking_label) : (tnxTr(valj_efb[0].thank_you_message.trackingCode) || efb_var.text.trackingCode);
   const show_track = valj_efb[0].trackingCode == true && valj_efb[0].type != "survey" ? true : false;
   // PUB-01: the copy button's label reads on its button (efb_btn_text_class_efb).
   const trackBtnTxt = typeof efb_btn_text_class_efb === 'function' ? efb_btn_text_class_efb(valj_efb[0].button_color, valj_efb[0].el_text_color) : valj_efb[0].el_text_color;

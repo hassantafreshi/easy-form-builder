@@ -143,12 +143,20 @@ class Spam_Notice {
 		$n = array_sum(array_map('intval', array_column($rows, 'n')));
 		/* translators: QA r6 G3-6: %s: a number of form answers kept as spam only because they were sent very fast */
 		$txt = sprintf(_n('%s answer was held as possible spam: it was sent faster than the minimum time. Review it and choose Not spam to send its notifications.', '%s answers were held as possible spam: they were sent faster than the minimum time. Review them and choose Not spam to send their notifications.', $n, 'easy-form-builder'), number_format_i18n($n));
+		/* QA r18 U2 (decision 22): until the language pack has this sentence, existing translated phrases say it on a
+		 * screen in another language: "Spam risk — Responses: 3" (emsfb_phrase_or_existing_efb()). */
+		if (function_exists('emsfb_phrase_or_existing_efb')) {
+			$en = sprintf($n === 1 ? '%s answer was held as possible spam: it was sent faster than the minimum time. Review it and choose Not spam to send its notifications.' : '%s answers were held as possible spam: they were sent faster than the minimum time. Review them and choose Not spam to send their notifications.', number_format_i18n($n));
+			$txt = emsfb_phrase_or_existing_efb($txt, $en, array(array(__('Spam risk', 'easy-form-builder'), 'Spam risk'), array(__('Responses', 'easy-form-builder'), 'Responses'), number_format_i18n($n)), '%1$s — %2$s: %3$s');
+		}
+		$review = self::t('spamReview', 'Review');
+		if (function_exists('emsfb_phrase_or_existing_efb') && $review === 'Review') $review = emsfb_phrase_or_existing_efb(__('Review', 'easy-form-builder'), 'Review', array(array(__('View', 'easy-form-builder'), 'View')), '%s');
 		$q = strtr(base64_encode('{"tab":"spam"}'), '+/', '-_');
 		$links = array();
 		foreach (array_slice($rows, 0, 5) as $r) {
 			$f = $wpdb->get_row($wpdb->prepare("SELECT form_name, form_type FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", (int) $r['form_id'])); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$url = admin_url('admin.php?page=Emsfb&state=show-messages&id=' . (int) $r['form_id'] . '&form_type=' . rawurlencode($f ? (string) $f->form_type : 'form') . '&efbq=' . $q);
-			$label = count($rows) > 1 ? ($f ? (string) $f->form_name : '#' . (int) $r['form_id']) . ' (' . number_format_i18n((int) $r['n']) . ')' : self::t('spamReview', 'Review');
+			$label = count($rows) > 1 ? ($f ? (string) $f->form_name : '#' . (int) $r['form_id']) . ' (' . number_format_i18n((int) $r['n']) . ')' : $review;
 			$links[] = '<a class="button" href="' . esc_url($url) . '"><bdi>' . esc_html($label) . '</bdi></a>';
 		}
 		return '<p style="unicode-bidi:plaintext">' . esc_html($txt) . '</p><p>' . implode(' ', $links) . '</p>';

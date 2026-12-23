@@ -10552,6 +10552,7 @@ public function check_nonce_permission_efb($request) {
 			'poster'=> $poster,
 			'rtl' => is_rtl(),
 			'text' =>$lanText ,
+			'tnx_dflt' => function_exists('emsfb_tnx_defaults_efb') ? emsfb_tnx_defaults_efb() : array(), // QA r18 U2: the thank-you defaults in this page's language
 			'pro'=> $pro ? 1 : 0,
 			'package_type' => (int) get_option('emsfb_pro', 2),
 			'wp_lan'=>get_locale(),

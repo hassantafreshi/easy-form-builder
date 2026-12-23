@@ -1375,6 +1375,83 @@ if ( ! function_exists( 'emsfb_phrase_or_existing_efb' ) ) {
 	}
 }
 
+if ( ! function_exists( 'emsfb_vrf_phrase_efb' ) ) {
+	/**
+	 * QA r18 U2 (decision 22): visitor and owner phrases newer than the language pack, said with existing translated
+	 * phrases (emsfb_phrase_or_existing_efb()) until the pack has them: the verification code's "not correct" and
+	 * "too many codes" lines and their waits ("4 min", "22 h 39 min", with WordPress' own units), the "Possible spam"
+	 * badge. A wait's units are only used where the plugin itself is translated, so an English sentence never gets
+	 * an Arabic unit inside it. The owner's own wording and English screens are unchanged.
+	 *
+	 * @param string $key  The phrase key (text_efb()).
+	 * @param string $text The phrase as the phrase system gave it (esc_html__() output).
+	 * @return string
+	 */
+	function emsfb_vrf_phrase_efb( $key, $text ) {
+		// WordPress' own units ("%s hours" / "%s minutes", as human_time_diff() and the admin use them), from its loaded translations.
+		$wp = function ( $one, $many ) {
+			$tr = function_exists( 'get_translations_for_domain' ) ? get_translations_for_domain( 'default' ) : null;
+			return array( is_object( $tr ) && method_exists( $tr, 'translate_plural' ) ? (string) $tr->translate_plural( $one, $many, 2 ) : $many, $many );
+		};
+		// Present only when the plugin's own pack translates this screen (its words are what the visitor reads around it).
+		$pack = array( __( 'Confirmation Code', 'easy-form-builder' ), 'Confirmation Code' );
+		switch ( $key ) {
+			case 'vrfWrong':
+				// "کد تأیید نامعتبر است. تلاش دوباره (2)": the attempts left stay in brackets.
+				return emsfb_phrase_or_existing_efb( $text, 'That code is not correct. %s attempts left.', array( array( __( 'Invalid Confirmation Code.', 'easy-form-builder' ), 'Invalid Confirmation Code.' ), array( __( 'Try again', 'easy-form-builder' ), 'Try again' ) ), '%1$s %2$s (%%s)' );
+			case 'vrfLimitDay':
+				return emsfb_phrase_or_existing_efb( $text, 'You have received the most codes allowed for today. Please try again tomorrow, in %s.', array( array( __( 'Rate limit exceeded. Please try again later.', 'easy-form-builder' ), 'Rate limit exceeded. Please try again later.' ) ), '%1$s (%%s)' );
+			case 'vrfLimit':
+				return emsfb_phrase_or_existing_efb( $text, 'Too many code requests. Please try again in %s.', array( array( __( 'Too many requests. Please try again shortly.', 'easy-form-builder' ), 'Too many requests. Please try again shortly.' ) ), '%1$s (%%s)' );
+			case 'vrfMin':
+				return emsfb_phrase_or_existing_efb( $text, '%s min', array( $wp( '%s minute', '%s minutes' ), $pack ), '%1$s' );
+			case 'vrfHMin':
+				$h = str_replace( '%s', '%1$s', $wp( '%s hour', '%s hours' ) );
+				$m = str_replace( '%s', '%2$s', $wp( '%s minute', '%s minutes' ) );
+				return emsfb_phrase_or_existing_efb( $text, '%1$s h %2$s min', array( $h, $m, $pack ), '%1$s %2$s' );
+			case 'entPossSpam':
+				return emsfb_phrase_or_existing_efb( $text, 'Possible spam', array( array( __( 'Spam risk', 'easy-form-builder' ), 'Spam risk' ) ), '%1$s' );
+		}
+		return $text;
+	}
+}
+
+if ( ! function_exists( 'emsfb_tnx_defaults_efb' ) ) {
+	/**
+	 * QA r18 U2 (decision 22): a form keeps the thank-you texts it was built with ("Done", "Thank you", "Confirmation
+	 * Code": the builder's defaults, in the language of the screen it was built on). On a page in another language the
+	 * visitor read them in English. This is the page's list of those English defaults with their translations (as the
+	 * builder stores them, HTML-escaped); the confirmation shows the translation instead (funTnxEfb). The form itself
+	 * is not changed, and a text the owner wrote is shown as written. Empty on English pages and where the plugin has
+	 * no translation.
+	 *
+	 * @return array English default => translated, HTML-escaped.
+	 */
+	function emsfb_tnx_defaults_efb() {
+		$loc = function_exists( 'determine_locale' ) ? (string) determine_locale() : '';
+		if ( '' === $loc || 0 === strpos( $loc, 'en' ) ) {
+			return array();
+		}
+		$out = array();
+		$tr_all = array(
+			'Done'                            => __( 'Done', 'easy-form-builder' ),
+			"You're all done"                 => __( 'You\'re all done', 'easy-form-builder' ),
+			'Thank you'                       => __( 'Thank you', 'easy-form-builder' ),
+			'Thank you!'                      => __( 'Thank you!', 'easy-form-builder' ),
+			'Thanks for filling out the form.' => __( 'Thanks for filling out the form.', 'easy-form-builder' ),
+			'Confirmation Code'               => __( 'Confirmation Code', 'easy-form-builder' ),
+		);
+		foreach ( $tr_all as $s => $tr ) {
+			if ( '' === (string) $tr || $tr === $s ) {
+				continue;
+			}
+			$out[ $s ] = esc_html( $tr );
+			$out[ esc_html( $s ) ] = esc_html( $tr ); // as the builder stores it ("You&#039;re all done")
+		}
+		return $out;
+	}
+}
+
 if ( ! function_exists( 'emsfb_addon_i18n_signature_efb' ) ) {
 	/**
 	 * Cache signature of the registered add-on phrase files for the current
@@ -5503,7 +5580,7 @@ class efbFunction {
 			/* translators: F02 visitor: link to change the number or address */
 			"vrfEdit" => $state && isset($ac->text->vrfEdit) ? $ac->text->vrfEdit : esc_html__('Change','easy-form-builder'),
 			/* translators: F02 visitor: %s = attempts left */
-			"vrfWrong" => $state && isset($ac->text->vrfWrong) ? $ac->text->vrfWrong : esc_html__('That code is not correct. %s attempts left.','easy-form-builder'),
+			"vrfWrong" => $state && isset($ac->text->vrfWrong) ? $ac->text->vrfWrong : emsfb_vrf_phrase_efb('vrfWrong', esc_html__('That code is not correct. %s attempts left.','easy-form-builder')),
 			/* translators: F02 visitor error */
 			"vrfExpired" => $state && isset($ac->text->vrfExpired) ? $ac->text->vrfExpired : esc_html__('The code has expired. Please request a new one.','easy-form-builder'),
 			/* translators: F02 visitor error */
@@ -5511,15 +5588,15 @@ class efbFunction {
 			/* translators: F02 visitor error */
 			"vrfCountry" => $state && isset($ac->text->vrfCountry) ? $ac->text->vrfCountry : esc_html__('Verification codes cannot be sent to this country.','easy-form-builder'),
 			/* translators: F02 visitor error: %s = waiting time, e.g. 4 min */
-			"vrfLimit" => $state && isset($ac->text->vrfLimit) ? $ac->text->vrfLimit : esc_html__('Too many code requests. Please try again in %s.','easy-form-builder'),
+			"vrfLimit" => $state && isset($ac->text->vrfLimit) ? $ac->text->vrfLimit : emsfb_vrf_phrase_efb('vrfLimit', esc_html__('Too many code requests. Please try again in %s.','easy-form-builder')),
 			/* translators: R11 visitor: the session already used its new addresses (or numbers) for today; one that already received a code can still get another */
 			"vrfLimitNewAddr" => $state && isset($ac->text->vrfLimitNewAddr) ? $ac->text->vrfLimitNewAddr : esc_html__('A new address or number cannot get a code today. You can still request a code for one that already received a code.','easy-form-builder'),
 			/* translators: R11 visitor: no more codes today; %s = time until the limit resets, e.g. "21 h 30 min" */
-			"vrfLimitDay" => $state && isset($ac->text->vrfLimitDay) ? $ac->text->vrfLimitDay : esc_html__('You have received the most codes allowed for today. Please try again tomorrow, in %s.','easy-form-builder'),
+			"vrfLimitDay" => $state && isset($ac->text->vrfLimitDay) ? $ac->text->vrfLimitDay : emsfb_vrf_phrase_efb('vrfLimitDay', esc_html__('You have received the most codes allowed for today. Please try again tomorrow, in %s.','easy-form-builder')),
 			/* translators: R6 G2-3 visitor: a wait under an hour, %s = minutes (e.g. "Try again in 4 min"); keep the unit short */
-			"vrfMin" => $state && isset($ac->text->vrfMin) ? $ac->text->vrfMin : esc_html__('%s min','easy-form-builder'),
+			"vrfMin" => $state && isset($ac->text->vrfMin) ? $ac->text->vrfMin : emsfb_vrf_phrase_efb('vrfMin', esc_html__('%s min','easy-form-builder')),
 			/* translators: R6 G2-3 visitor: a wait of an hour or more, %1$s = hours, %2$s = minutes (e.g. "22 h 39 min") */
-			"vrfHMin" => $state && isset($ac->text->vrfHMin) ? $ac->text->vrfHMin : esc_html__('%1$s h %2$s min','easy-form-builder'),
+			"vrfHMin" => $state && isset($ac->text->vrfHMin) ? $ac->text->vrfHMin : emsfb_vrf_phrase_efb('vrfHMin', esc_html__('%1$s h %2$s min','easy-form-builder')),
 			/* translators: F02 visitor error */
 			"vrfFailed" => $state && isset($ac->text->vrfFailed) ? $ac->text->vrfFailed : esc_html__('We could not send the code. Please try again shortly.','easy-form-builder'),
 			/* translators: F02 visitor error: %s = field label */
@@ -7398,7 +7475,7 @@ class efbFunction {
 			/* translators: F14: action */
 			"entNotSpam" => $state && isset($ac->text->entNotSpam) ? $ac->text->entNotSpam : esc_html__('Not spam','easy-form-builder'),
 			/* translators: QA r6 G3-6: entries: an answer kept as spam only because it was sent very fast (maybe a person) */
-			"entPossSpam" => $state && isset($ac->text->entPossSpam) ? $ac->text->entPossSpam : esc_html__('Possible spam','easy-form-builder'),
+			"entPossSpam" => $state && isset($ac->text->entPossSpam) ? $ac->text->entPossSpam : emsfb_vrf_phrase_efb('entPossSpam', esc_html__('Possible spam','easy-form-builder')),
 			/* translators: QA r6 G3-6: dashboard notice button: open the answers held as possible spam */
 			"spamReview" => $state && isset($ac->text->spamReview) ? $ac->text->spamReview : esc_html__('Review','easy-form-builder'),
 			/* translators: F14: action */

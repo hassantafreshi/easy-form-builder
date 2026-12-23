@@ -488,6 +488,15 @@ class Notify_Queue {
 			/* translators: QA r13 N2: %s: a number of form notifications (e-mails, webhooks) still waiting more than an hour after their time, because the site's scheduled tasks (WP-Cron) do not run */
 			$late_txt = sprintf(_n('%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.', '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', $m, 'easy-form-builder'), number_format_i18n($m));
 			$alt = self::existing('nqLateN', $m); // QA r17 V3
+			/* QA r18 U2: that phrase says "e-mail delivery" in some packs (fa). When a late job is not an e-mail, the
+			 * neutral "Waiting for delivery" names the channels instead: "… (Email، Webhook): 2. Everything is saved." */
+			$chs = array_values(array_unique(array_map(function ($r) { return (string) $r['channel']; }, $late)));
+			sort($chs);
+			if ($chs !== array('email')) {
+				$names = array_map(function ($c) { return $c === 'webhook' ? self::t('nqWebhook', 'Webhook') : self::t('nqEmail', 'E-mail'); }, $chs);
+				$sep = function_exists('wp_get_list_item_separator') ? wp_get_list_item_separator() : ', ';
+				$alt = array(array(array(__('Waiting for Delivery', 'easy-form-builder'), 'Waiting for Delivery'), implode($sep, $names), number_format_i18n($m), array(__('Everything is saved', 'easy-form-builder'), 'Everything is saved')), '%1$s (%2$s): %3$s. %4$s.');
+			}
 			$late_txt = self::or_existing($late_txt, sprintf($m === 1 ? '%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.' : '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', number_format_i18n($m)), $alt[0], $alt[1]);
 			// A lost retry event is put back (the owner's visit is a request too).
 			if (function_exists('wp_next_scheduled') && !wp_next_scheduled(self::HOOK)) self::schedule(self::now());
