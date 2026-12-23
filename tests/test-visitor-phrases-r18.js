@@ -32,7 +32,7 @@ const SHOTS = process.env.EFB_SHOTS || '';
 const shot = async (p, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 const FA = { done: 'انجام شد', thanks: 'سپاس از شما', code: 'کد تأیید' };
 /* QA r19 T1: the ar pack's own translations of the phrases these lines are built from (none without the pack). */
-const AR_WORDS = ['Done', 'Thank you', 'Confirmation Code', 'That code is not correct. %s attempts left.', 'Invalid Confirmation Code.', 'Try again', 'Rate limit exceeded. Please try again later.', 'Spam risk', 'Responses', 'Waiting for Delivery', 'Everything is saved'];
+const AR_WORDS = ['Done', 'Thank you', 'Confirmation Code', 'That code is not correct. %s attempts left.', 'Invalid Confirmation Code.', 'Try again', 'Max', 'Rate limit exceeded. Please try again later.', 'Spam risk', 'Responses', 'Waiting for Delivery', 'Everything is saved'];
 const AR_PACK = JSON.parse(php(`$b = WP_LANG_DIR . '/plugins/easy-form-builder-ar'; $f = is_readable($b . '.l10n.php') ? $b . '.l10n.php' : (is_readable($b . '.mo') ? $b . '.mo' : ''); $o = array('file' => $f ? basename($f) : '', 'tr' => new stdClass());`
   + ` $tf = $f && class_exists('WP_Translation_File') ? WP_Translation_File::create($f) : false; if (!$tf && $f && substr($f, -3) === '.mo') { require_once ABSPATH . WPINC . '/pomo/mo.php'; $mo = new MO(); if ($mo->import_from_file($f)) $tf = $mo; }`
   + ` foreach (json_decode(${JSON.stringify(JSON.stringify(AR_WORDS))}, true) as $w) { $t = $tf ? $tf->translate($w) : false; if (is_string($t) && '' !== $t && $t !== $w) $o['tr']->$w = $t; }`
@@ -157,7 +157,8 @@ window.fetch=async function(){var a=T_.q.shift();return {ok:true,status:200,json
         t(`B ${loc}: the wrong code line is Persian, with the attempts left ("${wrong}")`, /^کد تأیید نامعتبر است\. تلاش دوباره \((حداکثر )?۲\)$/.test(wrong), wrong);
         t(`B ${loc}: no more codes today is Persian, with the wait in hours and minutes ("${day}")`, /حد مجاز/.test(day) && /\(۲۱ ساعت ۳۰ دقیقه\)$/.test(day) && !/[A-Za-z]/.test(day), day);
       } else if (loc === 'ar' && (arHas('That code is not correct. %s attempts left.') || arHas('Invalid Confirmation Code.', 'Try again'))) {
-        const want = arHas('That code is not correct. %s attempts left.') ? ar('That code is not correct. %s attempts left.').replace('%s', '٢') : `${ar('Invalid Confirmation Code.')} ${ar('Try again')} (٢)`;
+        // QA r19 U4: "(Max 2)" where the pack has "Max": the number is the most tries left
+        const want = arHas('That code is not correct. %s attempts left.') ? ar('That code is not correct. %s attempts left.').replace('%s', '٢') : `${ar('Invalid Confirmation Code.')} ${ar('Try again')} (${arHas('Max') ? ar('Max') + ' ' : ''}٢)`;
         t(`B ${loc}: the wrong code line in the ar pack's words, with the attempts left ("${wrong}")`, wrong === want, { wrong, want });
       } else {
         t(`B ${loc}: the wrong code line as before (English)`, wrong === 'That code is not correct. ' + (loc === 'ar' ? '٢' : '2') + ' attempts left.', wrong);

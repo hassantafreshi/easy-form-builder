@@ -1398,7 +1398,10 @@ if ( ! function_exists( 'emsfb_vrf_phrase_efb' ) ) {
 		switch ( $key ) {
 			case 'vrfWrong':
 				// "کد تأیید نامعتبر است. تلاش دوباره (حداکثر ۲)": QA r19 U4, the number is said to be the most tries left.
-				return emsfb_phrase_or_existing_efb( $text, 'That code is not correct. %s attempts left.', array( array( __( 'Invalid Confirmation Code.', 'easy-form-builder' ), 'Invalid Confirmation Code.' ), array( __( 'Try again', 'easy-form-builder' ), 'Try again' ), array( __( 'Max', 'easy-form-builder' ), 'Max' ) ), '%1$s %2$s (%3$s %%s)' );
+				$parts = array( array( __( 'Invalid Confirmation Code.', 'easy-form-builder' ), 'Invalid Confirmation Code.' ), array( __( 'Try again', 'easy-form-builder' ), 'Try again' ) );
+				$full  = emsfb_phrase_or_existing_efb( $text, 'That code is not correct. %s attempts left.', array_merge( $parts, array( array( __( 'Max', 'easy-form-builder' ), 'Max' ) ) ), '%1$s %2$s (%3$s %%s)' );
+				// a pack without "Max": the round-18 line ("… (۲)")
+				return $full !== $text ? $full : emsfb_phrase_or_existing_efb( $text, 'That code is not correct. %s attempts left.', $parts, '%1$s %2$s (%%s)' );
 			// QA r19 U2: the code's buttons and lines ("ارسال کد", "تأیید", "ارسال کد (۰:۴۵)").
 			case 'vrfSend':
 				return emsfb_phrase_or_existing_efb( $text, 'Send code', array( array( __( 'Send', 'easy-form-builder' ), 'Send' ), array( __( 'Code', 'easy-form-builder' ), 'Code' ) ), '%1$s %2$s' );
