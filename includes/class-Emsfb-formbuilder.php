@@ -2825,11 +2825,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 					if ($pro == true) $ui.= sprintf(
 						"<script>
-							document.addEventListener('DOMContentLoaded', function() {
-								setTimeout(() => {
-									fun_event_esign_efb('%s','%s',%s,%s);
-								}, 1000);
-							});
+							(function (a) {
+								/* Queued, not called: pro_els-efb.js may run later than this (an optimiser that delays
+								   scripts until the first tap); it wires every queued signature pad when it runs. */
+								(window.efb_esign_q_efb = window.efb_esign_q_efb || []).push(a);
+								var go = function () { if (typeof window.efb_esign_flush_efb === 'function') window.efb_esign_flush_efb(); else if (typeof window.fun_event_esign_efb === 'function') window.fun_event_esign_efb(a[0], a[1], a[2], a[3]); };
+								if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+							})(['%s','%s',%s,%s]);
 						</script>",
 						$element_Id,
 						$form_id,

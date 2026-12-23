@@ -460,7 +460,7 @@ For more information, visit the official website:
 
 = 4.3.1.1 =
 
-Security update, recommended for every site. The limit on confirmation code lookups could be avoided with forged Client-IP / X-Forwarded-For headers. If your site is behind a reverse proxy, load balancer or CDN such as Cloudflare, read the FAQ entry about visitor IP addresses after updating.
+Security update for every site: forged IP headers could avoid the confirmation code lookup limit. Behind a proxy or CDN? Read the FAQ about visitor IPs. Also fixes signing on phones when a speed plugin delays JavaScript.
 
 = 4.3.1 =
 
@@ -491,6 +491,8 @@ Major update. New form rendering engine, Gutenberg block, Elementor/WPBakery/Vis
 * Changed: If your site is behind a reverse proxy, load balancer or CDN (Cloudflare and others) and the web server does not already restore the visitor's address, declare the proxy (see the FAQ), otherwise all visitors share the proxy's address. Human Shield's "Trusted proxy IPs" list is used for this too.
 
 * Fixed: The Shield Security silentCAPTCHA option now asks Shield about the visitor as Shield identifies it. A forged X-Forwarded-For can no longer pass it, and visitors behind a proxy that only Shield knows about are no longer refused.
+
+* Fixed: On phones the signature field could not be signed: a finger scrolled the page instead of drawing. This happened when a speed plugin (Hummingbird, WP Rocket, LiteSpeed Cache and others) delays or defers JavaScript. The signature pad now starts whenever its script loads, a finger on the pad draws and does not move the page, and a signature drawn with a finger is saved with the form. Two signature fields on one form no longer draw on each other. The pad no longer changes the page's scrolling style, so the theme's layout is left as it is.
 
 = 4.3.1 =
 

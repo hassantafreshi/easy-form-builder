@@ -1616,121 +1616,135 @@ fun_remove_row_sendback_efb=(id)=>{
   }
 }
 
+/*
+ * The signature pad. Wired once per canvas, whenever this file runs: the form's inline script queues the pad
+ * (efb_esign_q_efb) and efb_esign_flush_efb() below wires it, so a page optimiser that delays or defers this
+ * file (Hummingbird, WP Rocket, LiteSpeed "delay JS"...) no longer leaves a pad that does not draw.
+ * Only the canvas itself is changed: touch-action on it keeps a finger from scrolling the page while it writes;
+ * the page's own scrolling and the body's style are left as the theme set them.
+ */
+function efb_esign_pen_efb(ctx) {
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#000000";
+  ctx.fillStyle = "#000000";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+}
+
 fun_event_esign_efb=(id,form_id,disabled,v)=>{
   const canvas = document.getElementById(id+'_');
-  c2d_contex_efb = canvas.getContext("2d");
-  c2d_contex_efb.lineWidth = 5;
-  c2d_contex_efb.strokeStyle = "#000000";
-  c2d_contex_efb.lineCap = "round";
-  c2d_contex_efb.lineJoin = "round";
+  if (!canvas || typeof canvas.getContext !== 'function') return false;
+  // Each signature field draws on its own canvas (two pads on one page shared the last one's context).
+  const ctx = canvas.getContext("2d");
+  c2d_contex_efb = ctx;
+  efb_esign_pen_efb(ctx);
 
-  if(disabled) return;
+  if(disabled) return true;
+  // Once per canvas. A property, not an attribute: a copy of the markup (popup, AJAX) is a new pad and is wired again.
+  if (canvas._efbSignBound) return true;
+  canvas._efbSignBound = true;
+  canvas.dataset.efbSignBound = '1';
+  // Set here too, so a theme or an optimiser that drops our stylesheet cannot bring the page scroll back.
+  canvas.style.touchAction = 'none';
+  canvas.style.msTouchAction = 'none';
+  canvas.style.webkitUserSelect = 'none';
+  canvas.style.userSelect = 'none';
+  canvas.style.webkitTouchCallout = 'none';
 
-  function getCanvasCoordinates(canvas, event) {
+  let drawing = false;
+  let last = null;
+
+  function getCanvasCoordinates(event) {
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-
-    let clientX, clientY;
-    if (event.touches && event.touches[0]) {
-      clientX = event.touches[0].clientX;
-      clientY = event.touches[0].clientY;
-    } else {
-      clientX = event.clientX;
-      clientY = event.clientY;
-    }
-
-    return {
-      x: (clientX - rect.left) * scaleX,
-      y: (clientY - rect.top) * scaleY
-    };
+    const scaleX = rect.width ? canvas.width / rect.width : 1;
+    const scaleY = rect.height ? canvas.height / rect.height : 1;
+    const t = event.touches && event.touches[0] ? event.touches[0] : (event.changedTouches && event.changedTouches[0] ? event.changedTouches[0] : event);
+    return { x: (t.clientX - rect.left) * scaleX, y: (t.clientY - rect.top) * scaleY };
   }
 
-  canvas.addEventListener("mousedown", (e) => {
+  function start(e) {
+    drawing = true;
     draw_mouse_efb = true;
     canvas_id_efb = id;
-    lastMousePostion_efb = getCanvasCoordinates(canvas, e);
+    efb_esign_pen_efb(ctx); // Clear resets the canvas, and with it the pen
+    last = getCanvasCoordinates(e);
+    lastMousePostion_efb = last;
+    ctx.beginPath();
+    ctx.arc(last.x, last.y, 2, 0, 2 * Math.PI);
+    ctx.fill();
+  }
 
-    c2d_contex_efb.beginPath();
-    c2d_contex_efb.moveTo(lastMousePostion_efb.x, lastMousePostion_efb.y);
+  function move(e) {
+    if (!drawing) return;
+    const p = getCanvasCoordinates(e);
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    last = p;
+    lastMousePostion_efb = p;
+  }
 
-    c2d_contex_efb.fillStyle = "#000000";
-    c2d_contex_efb.beginPath();
-    c2d_contex_efb.arc(lastMousePostion_efb.x, lastMousePostion_efb.y, 2, 0, 2 * Math.PI);
-    c2d_contex_efb.fill();
-  }, false);
-
-  canvas.addEventListener("mouseup", (e) => {
-    if (!draw_mouse_efb) return;
+  // The stroke is an answer: written to the hidden input and to the answer rows, from a mouse or a finger.
+  function end() {
+    if (!drawing) return;
+    drawing = false;
     draw_mouse_efb = false;
+    const sig = document.getElementById(`${id}-sig-data`);
+    if (!sig) return;
+    sig.value = canvas.toDataURL();
+    const msg = document.getElementById(`${id}_-message`);
+    if (msg) { msg.innerHTML = ''; msg.style.display = 'none'; }
+    if (typeof fun_sendBack_emsFormBuilder === 'function') {
+      fun_sendBack_emsFormBuilder({ id_: id, name: v.name, amount: v.amount, type: v.type, value: sig.value, session: sessionPub_emsFormBuilder, form_id: form_id });
+    }
+  }
 
-    const data = canvas.toDataURL();
-    document.getElementById(`${canvas_id_efb}-sig-data`).value = data;
+  canvas.addEventListener("mousedown", (e) => { if (e.button === 0 || e.button === undefined) start(e); }, false);
+  canvas.addEventListener("mousemove", move, false);
+  canvas.addEventListener("mouseup", end, false);
+  // A stroke that leaves the pad ends where the button is let go, not on the next visit.
+  document.addEventListener("mouseup", end, false);
 
-    const el = document.getElementById(`${id}-sig-data`);
-    const value = el.value;
-    document.getElementById(`${id}_-message`).innerHTML='';
-    document.getElementById(`${id}_-message`).style.display='none';
-    const o = [{ id_: id, name: v.name, amount: v.amount, type: v.type, value: value, session: sessionPub_emsFormBuilder, form_id: form_id }];
-    fun_sendBack_emsFormBuilder(o[0]);
-  }, false);
-
-  canvas.addEventListener("mousemove", (e) => {
-    if (!draw_mouse_efb) return;
-
-    const currentPos = getCanvasCoordinates(canvas, e);
-
-    c2d_contex_efb.beginPath();
-    c2d_contex_efb.moveTo(lastMousePostion_efb.x, lastMousePostion_efb.y);
-    c2d_contex_efb.lineTo(currentPos.x, currentPos.y);
-    c2d_contex_efb.stroke();
-
-    lastMousePostion_efb = currentPos;
-  }, false);
-
+  const opt = { passive: false };
   canvas.addEventListener("touchstart", (e) => {
-    e.preventDefault();
-    document.body.style.overflow = 'hidden';
-    draw_mouse_efb = true;
-    canvas_id_efb = id;
-    lastMousePostion_efb = getCanvasCoordinates(canvas, e);
-
-    c2d_contex_efb.beginPath();
-    c2d_contex_efb.moveTo(lastMousePostion_efb.x, lastMousePostion_efb.y);
-
-    c2d_contex_efb.fillStyle = "#000000";
-    c2d_contex_efb.beginPath();
-    c2d_contex_efb.arc(lastMousePostion_efb.x, lastMousePostion_efb.y, 2, 0, 2 * Math.PI);
-    c2d_contex_efb.fill();
-  }, false);
-
+    if (e.touches && e.touches.length > 1) return; // two fingers: not a stroke
+    if (e.cancelable) e.preventDefault();
+    start(e);
+  }, opt);
   canvas.addEventListener("touchmove", (e) => {
-    e.preventDefault();
-    document.body.style.overflow = 'hidden';
-    if (!draw_mouse_efb) return;
-
-    const currentPos = getCanvasCoordinates(canvas, e);
-
-    c2d_contex_efb.beginPath();
-    c2d_contex_efb.moveTo(lastMousePostion_efb.x, lastMousePostion_efb.y);
-    c2d_contex_efb.lineTo(currentPos.x, currentPos.y);
-    c2d_contex_efb.stroke();
-
-    lastMousePostion_efb = currentPos;
-  }, false);
-
+    if (!drawing) return;
+    if (e.cancelable) e.preventDefault();
+    move(e);
+  }, opt);
   canvas.addEventListener("touchend", (e) => {
-    e.preventDefault();
-    document.body.style.overflow = 'auto';
-    if (!draw_mouse_efb) return;
-    draw_mouse_efb = false;
-
-    const data = canvas.toDataURL();
-    document.getElementById(`${canvas_id_efb}-sig-data`).value = data;
-
-    const value = document.getElementById(`${id}-sig-data`).value;
-  }, false);
+    if (!drawing) return;
+    if (e.cancelable) e.preventDefault(); // no emulated mouse events after the finger
+    end();
+  }, opt);
+  canvas.addEventListener("touchcancel", end, false);
+  return true;
 }
+
+// Wires every queued pad whose canvas is on the page; tries each one again (40 times, every 250 ms) for a canvas,
+// or a Drawing Board script, that comes later; on its last try a board is wired as a plain pad (.last).
+window.efb_esign_flush_efb = function () {
+  const f = window.efb_esign_flush_efb;
+  const q = window.efb_esign_q_efb || [];
+  let waiting = false;
+  for (const a of q) {
+    if (!a || a.efbDone) continue;
+    a.efbTries = (a.efbTries || 0) + 1;
+    f.last = a.efbTries >= 40;
+    try { a.efbDone = fun_event_esign_efb(a[0], a[1], a[2], a[3]) === true || f.last; } catch (e) { a.efbDone = true; }
+    f.last = false;
+    if (!a.efbDone) waiting = true;
+  }
+  clearTimeout(f.timer);
+  if (waiting) f.timer = setTimeout(f, 250);
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.efb_esign_flush_efb);
+else window.efb_esign_flush_efb();
 
 fun_state_check_addon_AdnOF_setting_efb =()=>{
   if(typeof setting_emsFormBuilder == 'undefined') {
