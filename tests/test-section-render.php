@@ -81,6 +81,15 @@ require_once __DIR__ . '/f16-markup.php'; $gold = efb_f16_markup($gold); // F16-
 // rest of the markup is still compared byte for byte and the script's arguments are still checked.
 $efb_esign_script = function ($h) {
 	$h = preg_replace("/<script>\s*document\.addEventListener\('DOMContentLoaded', function\(\) \{\s*setTimeout\(\(\) => \{\s*fun_event_esign_efb\('([^']*)','([^']*)',(true|false),(\{.*?\})\);\s*\}, 1000\);\s*\}\);\s*<\/script>/s", 'ESIGN($1,$2,$3,$4)', $h);
+	// Now: the pad's settings as data (script.efb-sign-cfg-efb, checked to hold the same id, form, disabled and row),
+	// then the queue script (which names the plugin URL in a comment); and the canvas of a pad a visitor signs carries
+	// data-efb-pad='1' (the stylesheet's touch-action). Both are new on purpose; the rest must not change.
+	$h = preg_replace_callback("/<script type='application\/json' class='efb-sign-cfg-efb'>(.*?)<\/script><script>\s*\/\*[^*]*\*\/\s*\(function \(a\) \{.*?efb_esign_q_efb.*?\}\)\(\['([^']*)','([^']*)',(true|false),(\{.*?\})\]\);\s*<\/script>/s", function ($m) {
+		$cfg = json_decode($m[1], true);
+		$same = is_array($cfg) && $cfg[0] === $m[2] && $cfg[1] === $m[3] && $cfg[2] === ($m[4] === 'true') && $cfg[3] == json_decode($m[5], true);
+		return $same ? "ESIGN({$m[2]},{$m[3]},{$m[4]},{$m[5]})" : $m[0];
+	}, $h);
+	$h = str_replace(" data-efb-pad='1'", '', $h);
 	return preg_replace("/<script>\s*\(function \(a\) \{.*?efb_esign_q_efb.*?\}\)\(\['([^']*)','([^']*)',(true|false),(\{.*?\})\]\);\s*<\/script>/s", 'ESIGN($1,$2,$3,$4)', $h);
 };
 $gold = array_map($efb_esign_script, $gold);

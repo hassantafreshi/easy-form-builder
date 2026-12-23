@@ -35,7 +35,8 @@ $both = efb_sf_render(array_merge($base, array('esign_mode' => 'both', 'esign_fo
 $type = efb_sf_render(array_merge($base, array('esign_mode' => 'type')));
 // The inline script hands the field's own row to the page (it carries esign_mode itself); everything else is compared.
 // (The pad is queued as ['id','form',disabled,{row}] for pro_els-efb.js to wire; see fun_event_esign_efb().)
-$nojson = function ($h) { return preg_replace('/(efb_esign_q_efb.*?\}\)\(\[[^{]*)\{.*?\}\]\);/s', '$1{ROW}]);', $h); };
+// The row is printed twice: as data for pro_els-efb.js (script.efb-sign-cfg-efb) and in the inline queue script.
+$nojson = function ($h) { $h = preg_replace("/(class='efb-sign-cfg-efb'>).*?(<\/script>)/s", '$1{CFG}$2', $h); return preg_replace('/(efb_esign_q_efb.*?\}\)\(\[[^{]*)\{.*?\}\]\);/s', '$1{ROW}]);', $h); };
 t('without the add-on: "both" renders byte for byte as a draw-only signature (but the row it hands the page)', $nojson($both), $nojson($draw));
 t('without the add-on: "type" renders byte for byte as a draw-only signature (but the row it hands the page)', $nojson($type), $nojson($draw));
 t('…no tabs, no name box, no data-sig-mode', array(strpos($both, 'efb-sig-tabs'), strpos($both, '_sigtype'), strpos($both, 'data-sig-mode')), array(false, false, false));

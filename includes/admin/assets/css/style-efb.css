@@ -557,6 +557,10 @@ input[type=radio].efb:checked+label:before {	color: #ffc700 !important;
 }
 canvas.sign-efb {	width: 100%;
 }
+/* A pad a visitor signs (not a disabled one): a finger on it writes and does not scroll the page, even before its
+   script has run (a speed plugin that delays scripts until the first tap). The rest of the page scrolls as before. */
+canvas.sign-efb[data-efb-pad="1"] {	touch-action: none;	-ms-touch-action: none;	-webkit-user-select: none;	user-select: none;	-webkit-touch-callout: none;
+}
 .zindex-10-efb {	z-index: 10;
 }
 .efb.zindex-100 {	z-index: 100;

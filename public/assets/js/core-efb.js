@@ -416,16 +416,53 @@ if (window.React || window.react) {
 if (typeof ajax_object_efm == 'object' && ajax_object_efm && ajax_object_efm.ajax_value === '@vf' && Array.isArray(ajax_object_efm.ajax_value_forms) && ajax_object_efm.ajax_value_forms.length) {
   ajax_object_efm.ajax_value = ajax_object_efm.ajax_value_forms[ajax_object_efm.ajax_value_forms.length - 1].form_structer;
 }
-if (typeof(ajax_object_efm)=='object' && ajax_object_efm.hasOwnProperty('ajax_value') && typeof ajax_object_efm.ajax_value == "string") {
-  g_timeout_efb = (g_timeout_efb, ajax_object_efm.ajax_value.match(/id_/g) || []).length;
-  g_timeout_efb = g_timeout_efb * calPLenEfb(g_timeout_efb);
-  ajax_object_efm.ajax_value_forms.forEach(form => {
-    form.form_structer = efbParseJson(form.form_structer);
-    // Saved amounts/steps are strings; every position compare is numeric (A2, efbOrderOf in new-efb.js).
-    if (typeof efbNormalizeOrderEfb === 'function') efbNormalizeOrderEfb(form.form_structer);
-  });
-  valj_efb_new = ajax_object_efm.ajax_value_forms
+/* The forms' data (ajax_object_efm) is printed by WordPress as an inline script just before this file. A speed plugin
+   can hold that inline script back while this file runs at once (Easy Form Builder excluded from "Delay JavaScript",
+   inline scripts still delayed): then the data comes later, on the visitor's first tap. Everything that needs it
+   waits for it (efb_wait_data_efb) instead of starting a form without its fields, steps and submit. */
+function efb_hydrate_forms_efb() {
+  if (efb_hydrate_forms_efb.done) return true;
+  if (typeof ajax_object_efm !== 'object' || !ajax_object_efm) return false;
+  // PERF-01 ('@vf': the last form's JSON), here as well for data that came after this file ran.
+  if (ajax_object_efm.ajax_value === '@vf' && Array.isArray(ajax_object_efm.ajax_value_forms) && ajax_object_efm.ajax_value_forms.length) {
+    const last = ajax_object_efm.ajax_value_forms[ajax_object_efm.ajax_value_forms.length - 1].form_structer;
+    ajax_object_efm.ajax_value = typeof last === 'string' ? last : JSON.stringify(last);
+  }
+  // new-efb.js parses the forms; loaded async by an optimiser it may come after this file: wait for it.
+  if (typeof efbParseJson !== 'function') return false;
+  efb_hydrate_forms_efb.done = true;
+  // Only when nothing has set the forms yet (the builder's preview sets its own).
+  if (!(Array.isArray(valj_efb_new) && valj_efb_new.length) && ajax_object_efm.hasOwnProperty('ajax_value') && typeof ajax_object_efm.ajax_value == "string" && Array.isArray(ajax_object_efm.ajax_value_forms)) {
+    g_timeout_efb = (ajax_object_efm.ajax_value.match(/id_/g) || []).length;
+    g_timeout_efb = g_timeout_efb * calPLenEfb(g_timeout_efb);
+    ajax_object_efm.ajax_value_forms.forEach(form => {
+      if (typeof form.form_structer === 'string') form.form_structer = efbParseJson(form.form_structer);
+      // Saved amounts/steps are strings; every position compare is numeric (A2, efbOrderOf in new-efb.js).
+      if (typeof efbNormalizeOrderEfb === 'function') efbNormalizeOrderEfb(form.form_structer);
+    });
+    valj_efb_new = ajax_object_efm.ajax_value_forms;
+  }
+  return true;
 }
+/* Resolves true once the data is there, at once when it already is (the usual case). Resolves false at once when the
+   page has no form of ours (nothing to wait for), or if the data never comes (30 minutes). */
+function efb_wait_data_efb() {
+  if (efb_hydrate_forms_efb()) return Promise.resolve(true);
+  if (!document.querySelector('.body_efb, #body_tracker_emsFormBuilder')) return Promise.resolve(false);
+  if (!efb_wait_data_efb.p) {
+    efb_wait_data_efb.p = new Promise((resolve) => {
+      const t0 = Date.now();
+      (function poll() {
+        if (efb_hydrate_forms_efb()) return resolve(true);
+        const waited = Date.now() - t0;
+        if (waited > 1800000) return resolve(false);
+        setTimeout(poll, waited < 120000 ? 150 : 1000);
+      })();
+    });
+  }
+  return efb_wait_data_efb.p;
+}
+efb_hydrate_forms_efb();
 g_timeout_efb = typeof ajax_object_efm == "object" && typeof ajax_object_efm.ajax_value == "string" ? g_timeout_efb : 1100;
 function fun_render_view_efb(val, check) {
   var url = new URL(window.location);
@@ -464,9 +501,23 @@ function check_body_efb_timer (){
       /* An optimiser may defer or delay jQuery while this file runs at once
          (or a theme loads it late). Wait for it; warn only if it never comes. */
       fun_efb_run.tries = (fun_efb_run.tries || 0) + 1;
-      if (fun_efb_run.tries <= 50) {
+      /* A speed plugin that delays JavaScript until the visitor's first tap (Hummingbird, WP Rocket, LiteSpeed,
+         Flying Scripts...) keeps jQuery's <script> tag on the page with a type that does not run. While it is
+         there, jQuery is coming: keep the form and wait (up to 30 minutes) instead of the warning after 10 s. */
+      const heldBack = fun_efb_run.tries > 50 && fun_efb_run.tries <= 1800 + 50 && (() => {
+        const scripts = document.getElementsByTagName ? document.getElementsByTagName('script') : [];
+        for (const sc of scripts) {
+          const t = String(sc.type || '').toLowerCase();
+          if (!t || t === 'text/javascript' || t === 'application/javascript' || t === 'module') continue;
+          // jQuery's own tag only (WordPress prints it as jquery-core-js), not another script with jquery in its path.
+          if (/^jquery(-core)?-js$/i.test(sc.id || '')) return true;
+          for (const at of sc.attributes || []) if (/\/jquery(\.min)?\.js(\?|#|$)/i.test(String(at.value))) return true;
+        }
+        return false;
+      })();
+      if (fun_efb_run.tries <= 50 || heldBack) {
         clearTimeout(fun_efb_run.timer);
-        fun_efb_run.timer = setTimeout(fun_efb_run, 200);
+        fun_efb_run.timer = setTimeout(fun_efb_run, fun_efb_run.tries <= 50 ? 200 : 1000);
         return;
       }
       window.efb_initialized = true;
@@ -476,6 +527,12 @@ function check_body_efb_timer (){
       </div>`;
       document.querySelectorAll('.body_efb').forEach(el => { el.innerHTML = msg; });
       if(document.getElementById('body_tracker_emsFormBuilder')) document.getElementById('body_tracker_emsFormBuilder').innerHTML = msg;
+      return;
+    }
+
+    // The forms' data held back by a speed plugin: start when it comes (see efb_wait_data_efb).
+    if (typeof efb_hydrate_forms_efb === 'function' && !efb_hydrate_forms_efb() && document.querySelector('.body_efb, #body_tracker_emsFormBuilder')) {
+      if (!fun_efb_run.waiting) { fun_efb_run.waiting = true; efb_wait_data_efb().then((ok) => { fun_efb_run.waiting = false; if (ok) fun_efb_run(); }); }
       return;
     }
 
@@ -3510,7 +3567,13 @@ post_api_r_message_efb=async(data,message)=>{
     });
 }
 
-document.addEventListener("DOMContentLoaded",async function() {
+/* Sets the forms up, once: on DOMContentLoaded as always, or on load when a speed plugin loaded this file async
+   (Hummingbird Asset Optimization, WP Rocket, LiteSpeed...) after DOMContentLoaded had passed, which left the form on
+   its loading screen; async files all run before load, so new-efb.js and pro_els-efb.js are there by then. A file
+   run after load by a loader that replays neither event starts a moment later. */
+async function efb_setup_forms_efb() {
+  // A speed plugin may bring the forms' data after this event: set the forms up when it is there.
+  await efb_wait_data_efb();
   // Store admin sc before cleaning URL, for later use in response submissions
   const _urlParams = new URLSearchParams(window.location.search);
   if (_urlParams.has('sc')) {
@@ -3595,7 +3658,14 @@ document.addEventListener("DOMContentLoaded",async function() {
       }
     });
   } catch (e) { }
-});
+}
+(function () {
+  let started = false;
+  const go = function () { if (started) return; started = true; efb_setup_forms_efb(); };
+  document.addEventListener("DOMContentLoaded", go);
+  window.addEventListener('load', go);
+  if (document.readyState === 'complete') setTimeout(go, 1000);
+})();
 
 function updateStepButtonState_efb(form_id) {
   try {
@@ -4416,6 +4486,7 @@ async function btn_navigate_handle_efb(form_id , form_type , btn_state,el){
 }
 
 get_structure_by_form_id_efb=(form_id)=>{
+  efb_hydrate_forms_efb();
   let ob = valj_efb_new.find(x => x.id == form_id);
   const form_structer = ob.form_structer;
   form_ID_emsFormBuilder = form_id;

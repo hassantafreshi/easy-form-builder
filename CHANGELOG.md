@@ -21,6 +21,24 @@ WordPress 6.3 or later and PHP 7.4 or later.
   own retries, and an old cached `pro_els-efb.js` is still called. Mouse: a stroke started on one pad and released on
   another no longer writes into the first pad's answer. With no stylesheet, sizing the canvas on the first stroke
   keeps its box. Tests: `tests/test-esign-late-script-browser.js`.
+* Fixed (same report, the site owner's workaround: EFB excluded from Hummingbird's Delay JavaScript, also in 4.3.1.1):
+  `fun_efb_run()` gave up on jQuery after 10 s and replaced every form with "jQuery is not loaded"; a visitor who
+  read the waiver longer before the first tap lost the form. While jQuery's `<script>` is on the page with a type
+  that does not run (an optimiser holding it back), it now keeps waiting (up to 30 min). And when the forms' data
+  (`ajax_object_efm`, an inline script) is delayed while `core-efb.js` is not, the forms are set up once it comes
+  (`efb_hydrate_forms_efb()` / `efb_wait_data_efb()`) instead of being left without their structure (Submit threw
+  "reading 'form_structer'"). Tests: `tests/test-core-jquery-wait.js` (held-back jQuery).
+  The pad's inline queue script has no plugin URL in it, so Hummingbird kept delaying it under the plugin
+  exclusion: a first stroke on the pad (the visitor's first touch) drew nothing and scrolled the page. The pad's
+  settings are now also printed as `<script type="application/json" class="efb-sign-cfg-efb">` (optimisers leave
+  data alone; `efb_esign_flush_efb()` queues them), the inline script names the plugin URL in a comment (matches the
+  exclusion), and an active pad carries `data-efb-pad="1"` so the stylesheet gives it `touch-action: none` before any
+  script runs. A pad wired already keeps its pen when the inline script adds it again; the second copy of a form
+  shown twice drops `data-efb-pad` (it is not wired, so the finger scrolls the page as before). `core-efb.js` sets the
+  forms up on `load` too, for a file loaded async after `DOMContentLoaded` (Asset Optimization), and applies '@vf'
+  (PERF-01) to data that comes late. The held-back jQuery check matches jQuery's own tag only, and data-less cards
+  (the members-only lock) do not wait. Tests: `tests/test-esign-late-script-browser.js` (held inline script,
+  stylesheet touch-action, disabled pad).
 * Security (4.3.1 report: confirmation-code lookup limit avoided with a new `X-Forwarded-For` / `Client-IP` per
   request): `Privacy::client_ip()` no longer reads `Client-IP`. From a trusted proxy the forwarding headers are read
   raw (`sanitize_text_field()` blanked a header with one invalid UTF-8 byte, which hid the appended hop and let the

@@ -43,23 +43,28 @@ async function launch() {
 
 // The inline script of an e-signature field, as the PHP prints it (its sprintf format, %s filled in).
 const php = fs.readFileSync(path.join(ROOT, 'includes/class-Emsfb-formbuilder.php'), 'utf8');
-const m = php.slice(php.indexOf("case 'esign':")).match(/sprintf\(\s*"(<script>[\s\S]*?<\/script>)",/);
+const m = php.slice(php.indexOf("case 'esign':")).match(/sprintf\(\s*"(<script[\s\S]*?<\/script>)",\s*\$element_Id/);
 if (!m) { console.log('[FAIL] the e-signature inline script was not found in class-Emsfb-formbuilder.php'); process.exit(1); }
-const inline = (id, disabled, board) => {
-  const row = JSON.stringify({ id_: id, type: 'esign', name: 'Sig ' + id, amount: '2', required: '1' });
-  const args = [id, '9', disabled ? 'true' : 'false', row];
+// held: the executable inline script is held back (an optimiser delaying inline scripts until the first tap); the
+// pad's settings printed as data (type application/json) stay, as they do with every optimiser.
+const inline = (id, disabled, held) => {
+  const rowObj = { id_: id, type: 'esign', name: 'Sig ' + id, amount: '2', required: '1' };
+  const row = JSON.stringify(rowObj);
+  const args = [id, '9', disabled ? 'true' : 'false', row, 'http://site.test/wp-content/plugins/easy-form-builder/', JSON.stringify([id, '9', !!disabled, rowObj])];
   let i = 0;
-  return m[1].replace(/\\'/g, "'").replace(/%s/g, () => args[i++]);
+  let h = m[1].replace(/\\'/g, "'").replace(/\\\$/g, '$').replace(/%(\d)\$s/g, (x, n) => args[n - 1]).replace(/%s/g, () => args[i++]);
+  if (held) h = h.replace(/<script>/, '<script type="efb-held">');
+  return h;
 };
 const pad = (id, opt = {}) => `<div class="efb col-12"><small id="${id}_-message" style="display:none"></small>
-  <canvas class="efb sign-efb bg-white h-l-efb efb1" ${opt.board ? 'data-board="1"' : ''} data-id="${id}-el" id="${id}_"></canvas>
+  <canvas class="efb sign-efb bg-white h-l-efb efb1" ${opt.board ? 'data-board="1"' : ''} data-id="${id}-el" id="${id}_"${opt.disabled ? '' : ' data-efb-pad="1"'}></canvas>
   <button type="button" id="${id}_b" onclick="fun_clear_esign_efb('${id}')">Clear</button>
   <input type="hidden" data-type="esign" data-vid="${id}" class="efb emsFormBuilder_v" id="${id}-sig-data" value="Data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" data-formid="9">
-  </div>${inline(id, opt.disabled)}`;
+  </div>${inline(id, opt.disabled, opt.held)}`;
 const hasBoard = /dataset\.board === '1'/.test(fs.readFileSync(path.join(ROOT, 'includes/admin/assets/js/pro_els-efb.js'), 'utf8'));
 const text = '<p>' + 'Please read the waiver carefully before you sign. '.repeat(40) + '</p>';
 
-async function open(browser, { css = true, late = true } = {}) {
+async function open(browser, { css = true, late = true, held = false } = {}) {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   const page = await ctx.newPage();
   page.errors = [];
@@ -75,7 +80,7 @@ async function open(browser, { css = true, late = true } = {}) {
   const libs = ['jquery.min-efb.js', 'new-efb.js', 'pro_els-efb.js'].map((f) => `<script src="/js/${f}"></script>`).join('');
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     ${rows}${css ? `<style>${fs.readFileSync(path.join(ROOT, 'includes/admin/assets/css/style-efb.css'), 'utf8')}</style>` : ''}${stubs}</head>
-    <body style="margin:0;padding:16px">${text}${pad('sa')}${pad('sb')}${pad('sd', { disabled: true })}${hasBoard ? pad('sw', { board: true }) : ''}${text}
+    <body style="margin:0;padding:16px">${text}${pad('sa', { held })}${pad('sb', { held })}${pad('sd', { disabled: true, held })}${hasBoard ? pad('sw', { board: true, held }) : ''}${text}
     ${late ? '' : libs + '<script>__efbRowsStub();</script>'}</body></html>`;
   await page.route('**/*', (r) => {
     const u = new URL(r.request().url());
@@ -188,6 +193,47 @@ const listeners = async (page, id) => {
   check('a copy of a wired pad\'s markup is wired again', JSON.stringify(await listeners(page, 'sc')).includes('touchstart'), await listeners(page, 'sc'));
   check('normal order: the page does not overflow sideways', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   check('normal order: no page error', page.errors.length === 0, page.errors);
+  await page.close();
+
+  // 3. The pad's inline script held back until the first tap (Hummingbird with Easy Form Builder excluded but inline
+  //    scripts still delayed: the customer's setting), pro_els-efb.js not delayed: the pad is wired from its printed
+  //    settings before any touch, and a first stroke on the pad (the visitor's first touch on the page) draws.
+  page = await open(browser, { css: true, late: false, held: true });
+  await page.waitForTimeout(400);
+  await center(page, 'sa');
+  const h0 = await state(page, 'sa');
+  check('inline script held back: the pad is wired from its printed settings before any touch', h0.bound === '1', h0);
+  check('inline script held back: a disabled pad is still not wired', (await state(page, 'sd')).bound === '');
+  await swipe(page, h0.x + h0.w * 0.3, h0.y + h0.h * 0.85, h0.w * 0.15, -h0.h * 0.7);
+  const h1 = await state(page, 'sa');
+  check('inline script held back: the first stroke draws, the page stays, the answer is sent', h1.ink > 0 && h1.sy === h0.sy && h1.row, h1);
+  check('inline script held back: no page error', page.errors.length === 0, page.errors);
+  await page.close();
+
+  // 4. Everything held back (scripts and the pad's inline script) but the stylesheet is there (Hummingbird delays
+  //    scripts, not styles): a first stroke on the pad cannot draw yet, but it does not scroll the page either; a
+  //    disabled pad keeps scrolling the page; once the scripts run, the pad draws.
+  page = await open(browser, { css: true, late: true, held: true });
+  await page.waitForTimeout(400);
+  await center(page, 'sa');
+  const e0 = await state(page, 'sa');
+  await swipe(page, e0.x + e0.w * 0.3, e0.y + e0.h * 0.85, e0.w * 0.15, -e0.h * 0.7);
+  const e1 = await state(page, 'sa');
+  check('before any script: a finger on a pad does not scroll the page (stylesheet touch-action)', e1.sy === e0.sy && e1.ta === 'none', { e0: e0.sy, e1: e1.sy, ta: e1.ta });
+  await center(page, 'sd');
+  const f0 = await state(page, 'sd');
+  await swipe(page, f0.x + f0.w * 0.3, f0.y + f0.h * 0.85, f0.w * 0.15, -f0.h * 0.7);
+  await page.waitForTimeout(300);
+  const f1 = await state(page, 'sd');
+  check('before any script: a disabled pad still scrolls the page', f1.sy !== f0.sy && f1.ta !== 'none', { f0: f0.sy, f1: f1.sy, ta: f1.ta });
+  await loadLate(page);
+  await page.waitForTimeout(300);
+  await center(page, 'sa');
+  const g0 = await state(page, 'sa');
+  await swipe(page, g0.x + g0.w * 0.3, g0.y + g0.h * 0.85, g0.w * 0.15, -g0.h * 0.7);
+  const g1 = await state(page, 'sa');
+  check('once the scripts run (inline script still held): the pad draws and answers', g1.ink > 0 && g1.row && g1.sy === g0.sy, g1);
+  check('everything held back: no page error', page.errors.length === 0, page.errors);
   await page.close();
 
   await browser.close();
