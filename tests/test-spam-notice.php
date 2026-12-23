@@ -28,22 +28,22 @@ $nonce = $H->admin();
 $efb = $H->http('GET', '/wp-admin/admin.php?page=Emsfb', null, array(), false);
 t('updated site, administrator, EFB screen: the notice with its button, link and a live region', array($has($efb['body']), strpos($efb['body'], 'data-efb-spam-do="enable"') !== false, strpos($efb['body'], 'tab=captchas') !== false, strpos($efb['body'], 'class="efb-spam-notice-status" role="status" aria-live="polite"') !== false), array(true, true, true, true));
 t('… not on Posts', $has($H->http('GET', '/wp-admin/edit.php', null, array(), false)['body']), false);
-$H->ctl('user', 'efb_f12b_admin2', 'administrator');
-$H->ctl('user', 'efb_f12b_editor', 'editor');
+$A2 = $H->ctl('user', 'efb_f12b_admin2', 'administrator'); // QA r19 T3: the name and password the helper used (never an owner's account of that name)
+$ED = $H->ctl('user', 'efb_f12b_editor', 'editor');
 $r = $H->ajax(array('action' => 'efb_spam_notice', 'do' => 'enable', 'nonce' => 'bad0nonce0'));
 t('a bad nonce: 403, nothing written', array($r['status'], $H->ctl('setting', 'spam_honeypot')), array(403, null));
 $r = $H->ajax(array('action' => 'efb_spam_notice', 'do' => 'dismiss', 'nonce' => $nonce));
 t('dismiss: this administrator does not see it again', array($r['status'], $has($H->http('GET', '/wp-admin/admin.php?page=Emsfb', null, array(), false)['body'])), array(200, false));
 $H->fresh_jar();
-$H->login('efb_f12b_admin2', 'efb_f12b_admin2-pass-123');
+$H->login($A2['login'], $A2['password']);
 t('… a second administrator still sees it', $has($H->http('GET', '/wp-admin/admin.php?page=Emsfb', null, array(), false)['body']), true);
 $n2 = trim($H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body']);
 $H->fresh_jar();
-$H->login('efb_f12b_editor', 'efb_f12b_editor-pass-123');
+$H->login($ED['login'], $ED['password']);
 $en = trim($H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body']);
 t('an editor (no manage_options) does not see it and cannot turn it on', array($has($H->http('GET', '/wp-admin/admin.php?page=Emsfb', null, array(), false)['body']), $H->ajax(array('action' => 'efb_spam_notice', 'do' => 'enable', 'nonce' => $en))['status']), array(false, 403));
 $H->fresh_jar();
-$H->login('efb_f12b_admin2', 'efb_f12b_admin2-pass-123');
+$H->login($A2['login'], $A2['password']);
 $n2 = trim($H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body']); // a new session: a new nonce
 $r = $H->ajax(array('action' => 'efb_spam_notice', 'do' => 'enable', 'nonce' => $n2));
 $j = json_decode($r['body'], true);
@@ -71,7 +71,7 @@ t('… another form joins the list: shown again', strpos($H->http('GET', '/wp-ad
 $H->ctl('f12-delete-form', (string) $A['form_id']);
 $H->ctl('f12-delete-form', (string) $B['form_id']);
 
-$H->ctlb('user-del', 'efb_f12b_admin2', 'efb_f12b_editor');
+$H->ctlb('user-del', $A2['login'], $ED['login']);
 $H->ctlb('notice-reset');
 $H->ctl('f12-setting', 'siteKey=del&secretKey=del&captcha_provider=del&spam_min_time=0');
 efb_done();

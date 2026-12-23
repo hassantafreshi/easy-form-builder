@@ -30,6 +30,7 @@ function t($name, $actual, $expected) {
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(array('WPLANG')); // QA r19 T3 (decision 23 on test sites): the plan, settings row and language are put back when it ends or is killed; its plan-gate switches, their mu-plugins, its form and entries are taken away
 
 $H->ctl('plan', '3');
 $H->ctl('f10-mu');

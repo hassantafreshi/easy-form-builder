@@ -34,6 +34,7 @@ function t($name, $actual, $expected) {
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->keep_site(array('WPLANG')); // QA r19 T3 (decision 23 on test sites): the plan, settings row and language are put back when it ends or is killed; its plan-gate switches, their mu-plugins, its form and entries are taken away
 $H->ctl('plan', '3');
 $H->ctl('f05-mu');
 $H->ctl('set-option', 'efb_e2e_f05_plan', 'open');
@@ -184,9 +185,9 @@ $nonce = $saved_nonce;
 $H->ctl('plan', '2');
 t('on Free the edit needs Free Plus (setting:entries_edit)', $edit($e1['msg_id'], array(array('id_' => $i['nm'], 'value' => 'Y')))['feature'] ?? '', 'setting:entries_edit');
 $H->ctl('plan', '3');
-$H->ctl('user', 'efb_e2e_f14sub', 'subscriber');
+$SU = $H->ctl('user', 'efb_e2e_f14sub', 'subscriber'); // QA r19 T3: the name and password the helper used
 $H->fresh_jar();
-$H->login('efb_e2e_f14sub', 'efb_e2e_f14sub-pass-123');
+$H->login($SU['login'], $SU['password']);
 $nonce = trim($H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body']);
 t('a Subscriber with a valid nonce → efb_forbidden', $ajax(array('action' => 'efb_entry_update_Emsfb', 'msg_id' => $e1['msg_id'], 'hash' => 'x', 'changes' => '[]'))['code'] ?? '', 'efb_forbidden');
 $H->ctl('set-option', 'efb_e2e_f05_plan', 'del');

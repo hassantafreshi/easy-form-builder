@@ -148,9 +148,9 @@ $nonce = $saved;
 $H->ctl('plan', '2');
 t('on Free resend needs Free Plus (setting:entries_resend)', $send($e2, 'admin')['feature'] ?? null, 'setting:entries_resend');
 $H->ctl('plan', '3');
-$H->ctl('user', 'efb_e2e_f14rs', 'subscriber');
+$SU = $H->ctl('user', 'efb_e2e_f14rs', 'subscriber'); // QA r19 T3: the name and password the helper used
 $H->fresh_jar();
-$H->login('efb_e2e_f14rs', 'efb_e2e_f14rs-pass-123');
+$H->login($SU['login'], $SU['password']);
 $nonce = trim($H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body']);
 t('a Subscriber with a valid nonce → efb_forbidden', $send($e2, 'admin')['code'] ?? null, 'efb_forbidden');
 

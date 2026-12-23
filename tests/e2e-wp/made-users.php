@@ -13,6 +13,11 @@
  *   $only, those of run $only: its keep release), only when the account is still the one the run made (same ID and login,
  *   made after the record); anything it wrote goes to the site's first administrator. Returns report lines.
  *
+ * QA r19 T3: efb_e2e_users_ours( $uid, $login ): whether an account was made by a test helper (recorded, or an older
+ *   helper's own: e-mail <login>@example.test). ctl.php / ctl-f12b.php "user" never change the role or the password of
+ *   any other account of the same name (the owner's): they make a new account with a name of their own for the run
+ *   (efb_e2e_users_login()) and answer with its name and password; "user-del" never removes one.
+ *
  * Loaded inside WordPress (tests/e2e-wp/ctl.php, ctl-f12b.php, site-keep.php, or a test that runs in WordPress). Local
  * test site only.
  */
@@ -36,6 +41,34 @@ if ( ! function_exists( 'efb_e2e_users_track' ) ) {
 		if ( ! is_array( $r ) ) $r = array( 'login' => (string) $login, 'id' => 0, 'pid' => (int) $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) );
 		if ( $id ) $r['id'] = (int) $id;
 		update_option( $n, $r, false );
+	}
+
+	/** QA r19 T3: whether account $uid ($login) was made by a test helper, so a helper may reset or remove it. */
+	function efb_e2e_users_ours( $uid, $login ) {
+		$u = get_user_by( 'id', (int) $uid );
+		if ( ! $u ) return false;
+		wp_cache_delete( efb_e2e_users_record_name( $u->user_login ), 'options' );
+		$r = get_option( efb_e2e_users_record_name( $u->user_login ), null );
+		if ( is_array( $r ) && ( (int) ( $r['id'] ?? 0 ) === (int) $u->ID || ( empty( $r['id'] ) && strtolower( (string) ( $r['login'] ?? '' ) ) === strtolower( $u->user_login ) ) ) ) return true;
+		// An account an older helper made (before accounts were recorded): its own address.
+		return strtolower( (string) $u->user_email ) === strtolower( $u->user_login . '@example.test' );
+	}
+
+	/**
+	 * QA r19 T3: the name a helper uses for the test account $login: $login itself when there is no such account or a
+	 * helper made it; otherwise (the owner's account of that name) a new name of the run's own, never the owner's account.
+	 */
+	function efb_e2e_users_login( $login ) {
+		$uid = username_exists( $login );
+		if ( ! $uid || efb_e2e_users_ours( $uid, $login ) ) return (string) $login;
+		for ( $i = 0; $i < 20; $i++ ) {
+			$alt = sanitize_user( substr( (string) $login, 0, 50 ) . '_' . substr( md5( uniqid( (string) $login, true ) ), 0, 6 ) );
+			if ( ! username_exists( $alt ) ) {
+				if ( defined( 'STDERR' ) ) fwrite( STDERR, 'site-keep: note: this site has its own account ' . $login . '; it is left as it is, and the test uses a new account ' . $alt . " (removed when the test run ends).\n" );
+				return $alt;
+			}
+		}
+		return '';
 	}
 
 	/** $sweep false: only record (a keep start sweeps itself, after the stopped runs' work has ended). */

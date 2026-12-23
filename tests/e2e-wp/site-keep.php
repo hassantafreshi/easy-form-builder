@@ -42,6 +42,8 @@
  *   - the accounts a test makes are recorded and removed once their run is gone (tests/e2e-wp/made-users.php).
  * QA r18 T2: an efb_e2e_site_seen_<pid> option nobody keeps any more (a request that ended after its run released)
  *   is removed by the next start.
+ * QA r19 T3: what a run set up for itself (plan-gate switches, their mu-plugins, test forms with their entries) is
+ *   taken away at its release and by the next start after a kill (tests/e2e-wp/made-scaffold.php).
  *
  * Loaded inside WordPress (tests/e2e-wp/ctl.php site-snap | site-restore | site-keep | site-release). Local test site
  * only.
@@ -618,12 +620,14 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			if ( ! efb_e2e_site_stale( $r ) ) continue;
 			if ( is_file( $file ) ) {
 				if ( ! isset( $r['sha1'] ) || sha1_file( $file ) !== (string) $r['sha1'] ) {
-					$lines[] = 'site-keep: ' . basename( $file ) . ' was written by a test run that was stopped, but it was changed since; it is left in place. Remove it by hand if it is not wanted' . ( in_array( $r['kind'] ?? '', array( 'keep-watch', 'temp' ), true ) ? '.' : ' (while it is there the site\'s mail may be diverted).' );
+					$lines[] = 'site-keep: ' . basename( $file ) . ' was written by a test run that was stopped, but it was changed since; it is left in place. Remove it by hand if it is not wanted' . ( in_array( $r['kind'] ?? '', array( 'keep-watch', 'temp', 'scaffold' ), true ) ? '.' : ' (while it is there the site\'s mail may be diverted).' );
 					continue; // its record stays: reported again next time
 				}
 				@unlink( $file );
 				if ( 'keep-watch' === ( $r['kind'] ?? '' ) ) {
 					$lines[] = 'site-keep: removed the watcher ' . basename( $file ) . ' left by a test run that was stopped (process ' . (int) ( $r['pid'] ?? 0 ) . ').';
+				} elseif ( 'scaffold' === ( $r['kind'] ?? '' ) ) {
+					$lines[] = 'site-keep: removed the test mu-plugin ' . basename( $file ) . ' that a test run copied (process ' . (int) ( $r['pid'] ?? 0 ) . ', which has stopped or ended).';
 				} elseif ( 'temp' === ( $r['kind'] ?? '' ) ) {
 					$lines[] = 'site-keep: removed the temporary mu-plugin ' . basename( $file ) . ' left by a test run that was stopped (process ' . (int) ( $r['pid'] ?? 0 ) . ').';
 				} else {
@@ -654,6 +658,9 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		// QA r18 T1: the accounts that stopped runs made; QA r18 T2: bookkeeping nobody keeps any more.
 		require_once __DIR__ . '/made-users.php';
 		$swept[1] = array_merge( $swept[1], efb_e2e_users_sweep() );
+		// QA r19 T3: the plan-gate switches and test forms of stopped runs.
+		require_once __DIR__ . '/made-scaffold.php';
+		$swept[1] = array_merge( $swept[1], efb_e2e_scaffold_sweep() );
 		delete_option( efb_e2e_site_seen_name( $pid ) );
 		efb_e2e_site_seen_tidy();
 		$snap  = efb_e2e_site_snap( $names, $with_row );
@@ -687,6 +694,9 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		// QA r18 T1: the accounts this run made go with it.
 		require_once __DIR__ . '/made-users.php';
 		$gone = efb_e2e_users_sweep( $pid );
+		// QA r19 T3: and what it set up for itself (plan-gate switches, their mu-plugins, test forms with their entries).
+		require_once __DIR__ . '/made-scaffold.php';
+		$gone = array_merge( $gone, efb_e2e_scaffold_sweep( $pid ) );
 		return $gone ? array( 'same' => $same, 'report' => $gone ) : array( 'same' => $same );
 	}
 }

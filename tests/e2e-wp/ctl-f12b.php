@@ -41,6 +41,8 @@ $efb_b_rest = array_slice( $efb_b_args, 1 );
 // QA r18 T1: the accounts this call makes (user) are recorded for the calling test run and removed once it is gone.
 require_once __DIR__ . '/made-users.php';
 efb_e2e_users_track();
+require_once __DIR__ . '/made-scaffold.php'; // QA r19 T3: the test forms this call makes are recorded for the calling run
+efb_e2e_scaffold_track();
 
 function efb_b_out( $d ) {
 	echo "\n" . wp_json_encode( $d, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR ) . "\n";
@@ -91,11 +93,13 @@ switch ( $efb_b_cmd ) {
 		break;
 
 	case 'user':
-		$login = sanitize_user( isset( $efb_b_rest[0] ) ? $efb_b_rest[0] : 'efb_f12b_user' );
+		$asked = sanitize_user( isset( $efb_b_rest[0] ) ? $efb_b_rest[0] : 'efb_f12b_user' );
+		$login = efb_e2e_users_login( $asked ); // QA r19 T3: the owner's account of that name is never changed
+		if ( '' === $login ) efb_b_out( array( 'error' => 'no free name for a test account like ' . $asked ) );
 		$uid = username_exists( $login );
 		if ( ! $uid ) $uid = wp_insert_user( array( 'user_login' => $login, 'user_pass' => $login . '-pass-123', 'user_email' => $login . '@example.test', 'role' => 'subscriber' ) );
 		else wp_set_password( $login . '-pass-123', $uid );
-		efb_b_out( array( 'id' => (int) $uid, 'login' => $login, 'password' => $login . '-pass-123' ) );
+		efb_b_out( array( 'id' => (int) $uid, 'login' => $login, 'password' => $login . '-pass-123', 'asked' => $asked ) );
 		break;
 
 	case 'user-exists':
@@ -104,8 +108,13 @@ switch ( $efb_b_cmd ) {
 
 	case 'user-del':
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		foreach ( $efb_b_rest as $login ) { $u = get_user_by( 'login', $login ); if ( $u ) wp_delete_user( $u->ID ); }
-		efb_b_out( array( 'ok' => true ) );
+		$kept = array();
+		foreach ( $efb_b_rest as $login ) {
+			$u = get_user_by( 'login', $login );
+			if ( $u && ! efb_e2e_users_ours( $u->ID, $login ) ) { $kept[] = $login; continue; } // QA r19 T3: never the owner's account
+			if ( $u ) wp_delete_user( $u->ID );
+		}
+		efb_b_out( $kept ? array( 'ok' => true, 'kept' => $kept ) : array( 'ok' => true ) );
 		break;
 
 	case 'cpv':

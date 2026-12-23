@@ -141,6 +141,29 @@ require_once dirname( __FILE__ ) . '/made-users.php';
 foreach ( efb_e2e_users_track( 0, 'site-keep' !== $efb_e2e_cmd ) as $efb_e2e_user_line ) {
 	if ( defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_user_line . "\n" );
 }
+// QA r19 T3: the plan-gate switches, gate mu-plugins and test forms this call sets up are recorded for the calling test
+// run, and what runs that are gone set up is taken away first (tests/e2e-wp/made-scaffold.php).
+require_once dirname( __FILE__ ) . '/made-scaffold.php';
+foreach ( efb_e2e_scaffold_track( 0, 'site-keep' !== $efb_e2e_cmd ) as $efb_e2e_scaffold_line ) {
+	if ( defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_scaffold_line . "\n" );
+}
+
+/**
+ * Copies tests/e2e-wp/mu-plugins/<name> into the site's mu-plugins. QA r19 T3: one copied where there was none is
+ * recorded for the calling test run (removed again when the run is gone); a changed file gives the server's opcache
+ * (revalidate_freq) time to see it.
+ */
+if ( ! function_exists( 'efb_e2e_mu_copy' ) ) { function efb_e2e_mu_copy( $name ) {
+	$dst = WPMU_PLUGIN_DIR . '/' . $name;
+	if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
+	$src     = dirname( __FILE__ ) . '/mu-plugins/' . $name;
+	$existed = is_file( $dst );
+	$same    = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
+	if ( ! $existed ) efb_e2e_scaffold_mu_made( $name, sha1_file( $src ) ); // recorded before it is written
+	$ok = $same || copy( $src, $dst );
+	if ( ! $same && $existed ) sleep( 3 );
+	return array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst );
+} }
 
 switch ( $efb_e2e_cmd ) {
 	case 'wipe':
@@ -235,7 +258,10 @@ switch ( $efb_e2e_cmd ) {
 		break;
 
 	case 'user':
-		$login = isset( $efb_e2e_rest[0] ) ? sanitize_user( $efb_e2e_rest[0] ) : 'efb_e2e_editor';
+		$asked = isset( $efb_e2e_rest[0] ) ? sanitize_user( $efb_e2e_rest[0] ) : 'efb_e2e_editor';
+		// QA r19 T3: an account of that name that no test helper made (the owner's) is never changed: a new one is used.
+		$login = efb_e2e_users_login( $asked );
+		if ( '' === $login ) efb_e2e_out( array( 'error' => 'no free name for a test account like ' . $asked ) );
 		$role  = isset( $efb_e2e_rest[1] ) ? $efb_e2e_rest[1] : 'editor';
 		$caps  = isset( $efb_e2e_rest[2] ) && '' !== $efb_e2e_rest[2] ? explode( ',', $efb_e2e_rest[2] ) : array();
 		$uid   = username_exists( $login );
@@ -249,7 +275,7 @@ switch ( $efb_e2e_cmd ) {
 		foreach ( $caps as $c ) {
 			$u->add_cap( trim( $c ) );
 		}
-		efb_e2e_out( array( 'id' => $uid, 'login' => $login, 'password' => $login . '-pass-123', 'caps' => array_keys( array_filter( $u->allcaps ) ) ) );
+		efb_e2e_out( array( 'id' => $uid, 'login' => $login, 'password' => $login . '-pass-123', 'caps' => array_keys( array_filter( $u->allcaps ) ), 'asked' => $asked ) );
 		break;
 
 	case 'locale':
@@ -259,7 +285,9 @@ switch ( $efb_e2e_cmd ) {
 		break;
 
 	case 'restrict-plan':
+		efb_e2e_scaffold_switch_before( 'efb_e2e_restrict_plan' ); // QA r19 T3
 		update_option( 'efb_e2e_restrict_plan', isset( $efb_e2e_rest[0] ) && '1' === $efb_e2e_rest[0] ? 1 : 0 );
+		efb_e2e_scaffold_switch_after( 'efb_e2e_restrict_plan' );
 		efb_e2e_out( array( 'restrict' => (int) get_option( 'efb_e2e_restrict_plan' ), 'mu_plugin' => function_exists( 'efb_e2e_mu_loaded' ) ) );
 		break;
 
@@ -310,7 +338,9 @@ switch ( $efb_e2e_cmd ) {
 	case 'set-option':
 		// set-option <name> <value> | set-option <name> del
 		$n = isset( $efb_e2e_rest[0] ) ? $efb_e2e_rest[0] : '';
+		efb_e2e_scaffold_switch_before( $n ); // QA r19 T3: a plan-gate switch is put back when the run is gone
 		if ( isset( $efb_e2e_rest[1] ) && 'del' === $efb_e2e_rest[1] ) delete_option( $n ); else update_option( $n, isset( $efb_e2e_rest[1] ) ? $efb_e2e_rest[1] : '1', false );
+		efb_e2e_scaffold_switch_after( $n );
 		efb_e2e_out( array( $n => get_option( $n, null ) ) );
 		break;
 
@@ -328,57 +358,27 @@ switch ( $efb_e2e_cmd ) {
 
 	case 'f06-mu':
 		// Copy tests/e2e-wp/mu-plugins/efb-e2e-f06.php into the site's mu-plugins (F06 tests).
-		$dst = WPMU_PLUGIN_DIR . '/efb-e2e-f06.php';
-		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
-		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-f06.php';
-		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
-		if ( ! $same ) sleep( 3 );
-		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst ) );
+		efb_e2e_out( efb_e2e_mu_copy( 'efb-e2e-f06.php' ) );
 		break;
 
 	case 'f04-mu':
 		// Copy tests/e2e-wp/mu-plugins/efb-e2e-f04.php into the site's mu-plugins (F04 tests).
-		$dst = WPMU_PLUGIN_DIR . '/efb-e2e-f04.php';
-		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
-		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-f04.php';
-		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
-		if ( ! $same ) sleep( 3 );
-		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst ) );
+		efb_e2e_out( efb_e2e_mu_copy( 'efb-e2e-f04.php' ) );
 		break;
 
 	case 'f09-mu':
 		// Copy tests/e2e-wp/mu-plugins/efb-e2e-f09.php into the site's mu-plugins (F09 tests).
-		$dst = WPMU_PLUGIN_DIR . '/efb-e2e-f09.php';
-		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
-		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-f09.php';
-		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
-		if ( ! $same ) sleep( 3 );
-		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst ) );
+		efb_e2e_out( efb_e2e_mu_copy( 'efb-e2e-f09.php' ) );
 		break;
 
 	case 'f10-mu':
 		// Copy tests/e2e-wp/mu-plugins/efb-e2e-f10.php into the site's mu-plugins (F10 tests).
-		$dst = WPMU_PLUGIN_DIR . '/efb-e2e-f10.php';
-		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
-		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-f10.php';
-		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
-		if ( ! $same ) sleep( 3 );
-		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst ) );
+		efb_e2e_out( efb_e2e_mu_copy( 'efb-e2e-f10.php' ) );
 		break;
 
 	case 'f05-mu':
 		// Copy tests/e2e-wp/mu-plugins/efb-e2e-f05.php into the site's mu-plugins (F05 tests).
-		$dst = WPMU_PLUGIN_DIR . '/efb-e2e-f05.php';
-		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
-		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-f05.php';
-		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
-		if ( ! $same ) sleep( 3 );
-		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst ) );
+		efb_e2e_out( efb_e2e_mu_copy( 'efb-e2e-f05.php' ) );
 		break;
 
 	case 'f05-stock':
@@ -401,13 +401,7 @@ switch ( $efb_e2e_cmd ) {
 
 	case 'f07-mu':
 		// Copy tests/e2e-wp/mu-plugins/efb-e2e-f07.php into the site's mu-plugins (F07 tests).
-		$dst = WPMU_PLUGIN_DIR . '/efb-e2e-f07.php';
-		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
-		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-f07.php';
-		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
-		if ( ! $same ) sleep( 3 );
-		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst ) );
+		efb_e2e_out( efb_e2e_mu_copy( 'efb-e2e-f07.php' ) );
 		break;
 
 	case 'f07-reset':

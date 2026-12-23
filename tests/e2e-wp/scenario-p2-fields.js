@@ -178,6 +178,7 @@ module.exports = function (S) {
 
   scenario('p2f-f05', 'P2 F05 tail: choice groups, ranking results, shared stock pools (fa_IR / ar 375, en 1280, axe)', async ({ context, adminPage }) => {
     if (String(ctl('state').emsfb_pro) !== '3') ctl('plan', 3);
+    ctl('f05-mu'); // QA r19 T3: its own gate mu-plugin (a run's copy is taken away when that run is gone)
     ctl('set-option', 'efb_e2e_f05_plan', 'open');
     // a shared pool of 1 place, linked from the radio below
     const pool = JSON.parse(S.wp('eval', 'echo wp_json_encode(\\Emsfb\\Stock::pool_save("", "Hall A", 1));').trim());

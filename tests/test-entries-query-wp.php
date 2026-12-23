@@ -87,9 +87,9 @@ $H->ctl('f14-setting', 'ai_entries_access', 'off');
 
 t('no nonce → efb_forbidden', $ajax($H, array('action' => 'efb_entries_query_Emsfb', 'form_id' => $fid))['code'] ?? '', 'efb_forbidden');
 t('form id 0 → efb_invalid', $ajax($H, array('action' => 'efb_entries_query_Emsfb', 'nonce' => $nonce, 'form_id' => 0))['code'] ?? '', 'efb_invalid');
-$H->ctl('user', 'efb_e2e_f14sub', 'subscriber');
+$SU = $H->ctl('user', 'efb_e2e_f14sub', 'subscriber'); // QA r19 T3: the name and password the helper used
 $H->fresh_jar();
-$H->login('efb_e2e_f14sub', 'efb_e2e_f14sub-pass-123');
+$H->login($SU['login'], $SU['password']);
 // WordPress' own rest-nonce action gives a logged-in user their wp_rest nonce.
 $p = $H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false);
 $sub_nonce = trim($p['body']);
