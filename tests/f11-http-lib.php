@@ -118,6 +118,8 @@ class EfbF11Http {
 	public function http($method, $path, $body = null, array $headers = array(), $json = true, $jar = null) {
 		$ch = curl_init($this->base . $path);
 		$h = array('Origin: ' . $this->base, 'Referer: ' . $this->base . '/');
+		// QA r18 T1: the request carries this run's mark, so after a kill the site refuses it instead of counting its change as the owner's.
+		if (getenv('EFB_E2E_KEEP_PID') && !isset($headers['X-EFB-E2E-Run'])) $h[] = 'X-EFB-E2E-Run: ' . (int) getenv('EFB_E2E_KEEP_PID');
 		foreach ($headers as $k => $v) $h[] = $k . ': ' . $v;
 		if ($body !== null) {
 			if ($json) { $h[] = 'Content-Type: application/json'; $body = is_string($body) ? $body : json_encode($body); }

@@ -39,6 +39,7 @@ if ( ! function_exists( 'efb_e2e_nq_table' ) ) {
 			$s = @file_get_contents( "/proc/{$pid}/stat" );
 			if ( false === $s ) return '';
 			$f = explode( ' ', substr( $s, strrpos( $s, ')' ) + 2 ) );
+			if ( isset( $f[0] ) && in_array( $f[0], array( 'Z', 'X', 'x' ), true ) ) return ''; // QA r18 T1: a zombie (killed, not collected yet) has stopped
 			return isset( $f[19] ) ? (string) $f[19] : null;
 		}
 		if ( function_exists( 'posix_kill' ) ) return @posix_kill( $pid, 0 ) ? null : '';

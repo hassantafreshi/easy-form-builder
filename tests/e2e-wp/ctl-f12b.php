@@ -38,6 +38,10 @@ $efb_b_args = isset( $args ) && is_array( $args ) ? array_values( $args ) : arra
 $efb_b_cmd  = isset( $efb_b_args[0] ) ? $efb_b_args[0] : 'providers';
 $efb_b_rest = array_slice( $efb_b_args, 1 );
 
+// QA r18 T1: the accounts this call makes (user) are recorded for the calling test run and removed once it is gone.
+require_once __DIR__ . '/made-users.php';
+efb_e2e_users_track();
+
 function efb_b_out( $d ) {
 	echo "\n" . wp_json_encode( $d, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR ) . "\n";
 	exit( 0 );

@@ -1,0 +1,111 @@
+<?php
+/**
+ * QA r18 T1 (decision 23 on test sites): the accounts a test makes (ctl.php user, ctl-f12b.php user, a test that runs
+ * in WordPress) are recorded, so none stays on the site when its run is killed or forgets to remove it: an
+ * administrator with a password from this repository must never stay on an owner's site.
+ *
+ * efb_e2e_users_track( $owner ): from now on, every account this process makes is recorded for the test run $owner
+ *   (default: the test process that started this helper call, as for nq-park), before it is made (the login), then
+ *   with its ID (option efb_e2e_made_user_<md5 of the login>: run, its start time, when). An account that was there
+ *   already (the helper only resets its password) is never recorded. An account the test removes drops its record. It
+ *   first removes the accounts of runs that are gone (efb_e2e_users_sweep()).
+ * efb_e2e_users_sweep( $only ): removes the recorded accounts whose run is gone and has nothing still running (or, with
+ *   $only, those of run $only: its keep release), only when the account is still the one the run made (same ID and login,
+ *   made after the record); anything it wrote goes to the site's first administrator. Returns report lines.
+ *
+ * Loaded inside WordPress (tests/e2e-wp/ctl.php, ctl-f12b.php, site-keep.php, or a test that runs in WordPress). Local
+ * test site only.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! function_exists( 'efb_e2e_users_track' ) ) {
+	require_once __DIR__ . '/site-keep.php';
+
+	function efb_e2e_users_record_name( $login ) {
+		return 'efb_e2e_made_user_' . md5( strtolower( (string) $login ) );
+	}
+
+	/** Records (or completes) the record of an account made for run $owner. */
+	function efb_e2e_users_note( $login, $id, $owner ) {
+		$n = efb_e2e_users_record_name( $login );
+		wp_cache_delete( $n, 'options' );
+		$r = get_option( $n, null );
+		if ( ! is_array( $r ) ) $r = array( 'login' => (string) $login, 'id' => 0, 'pid' => (int) $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) );
+		if ( $id ) $r['id'] = (int) $id;
+		update_option( $n, $r, false );
+	}
+
+	/** $sweep false: only record (a keep start sweeps itself, after the stopped runs' work has ended). */
+	function efb_e2e_users_track( $owner = 0, $sweep = true ) {
+		if ( ! empty( $GLOBALS['efb_e2e_users_tracking'] ) ) return array();
+		$GLOBALS['efb_e2e_users_tracking'] = true;
+		$lines = $sweep ? efb_e2e_users_sweep() : array();
+		if ( ! $owner ) {
+			require_once __DIR__ . '/nq-park.php';
+			$owner = efb_e2e_nq_owner_pid();
+		}
+		$owner = (int) $owner;
+		// Before the account is made (a kill in between still leaves a record), only when it is a new one.
+		add_filter( 'pre_user_login', static function ( $login ) use ( $owner ) {
+			if ( '' !== (string) $login && ! username_exists( $login ) ) efb_e2e_users_note( $login, 0, $owner );
+			return $login;
+		}, PHP_INT_MAX );
+		add_action( 'user_register', static function ( $id ) use ( $owner ) {
+			$u = get_userdata( $id );
+			if ( $u ) efb_e2e_users_note( $u->user_login, (int) $id, $owner );
+		}, 0 );
+		add_action( 'deleted_user', static function ( $id ) {
+			global $wpdb;
+			foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_made\\_user\\_%'" ) as $n ) { // phpcs:ignore
+				$r = get_option( $n, null );
+				if ( is_array( $r ) && (int) ( $r['id'] ?? 0 ) === (int) $id ) delete_option( $n );
+			}
+		} );
+		return $lines;
+	}
+
+	/** The administrator who gets what a removed test account wrote: the first one that is not a recorded test account. */
+	function efb_e2e_users_heir( $not ) {
+		foreach ( get_users( array( 'role' => 'administrator', 'orderby' => 'ID', 'order' => 'ASC' ) ) as $a ) {
+			if ( (int) $a->ID === (int) $not || null !== get_option( efb_e2e_users_record_name( $a->user_login ), null ) ) continue;
+			return (int) $a->ID;
+		}
+		return 0;
+	}
+
+	function efb_e2e_users_sweep( $only = 0 ) {
+		global $wpdb;
+		$lines = array();
+		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_made\\_user\\_%' ORDER BY option_id" ) as $n ) { // phpcs:ignore
+			wp_cache_delete( $n, 'options' );
+			$r = get_option( $n, null );
+			if ( ! is_array( $r ) || empty( $r['login'] ) ) { delete_option( $n ); continue; }
+			if ( $only ? (int) ( $r['pid'] ?? 0 ) !== (int) $only : ( ! efb_e2e_site_stale( $r ) || efb_e2e_site_inflight_busy( (int) ( $r['pid'] ?? 0 ) ) ) ) continue;
+			$u = ! empty( $r['id'] ) ? get_user_by( 'id', (int) $r['id'] ) : get_user_by( 'login', (string) $r['login'] );
+			if ( ! $u ) { delete_option( $n ); continue; } // never made, or already removed
+			$born = strtotime( $u->user_registered . ' UTC' );
+			if ( $u->user_login !== (string) $r['login'] || ( $born && $born < floor( (float) ( $r['t'] ?? 0 ) ) - 2 ) ) {
+				$lines[] = 'site-keep: note: the account ' . $u->user_login . ' was recorded as made by a test run (process ' . (int) ( $r['pid'] ?? 0 ) . '), but it is not the one that run made; it is left in place.';
+				delete_option( $n );
+				continue;
+			}
+			$posts = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_author = %d", $u->ID ) ); // phpcs:ignore
+			$heir  = efb_e2e_users_heir( $u->ID );
+			if ( $posts && ! $heir ) {
+				$lines[] = 'site-keep: note: the test account ' . $u->user_login . ' wrote ' . $posts . ' post(s) and the site has no other administrator to give them to; it is left in place.';
+				delete_option( $n );
+				continue;
+			}
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+			$roles = implode( ', ', (array) $u->roles );
+			wp_delete_user( $u->ID, $heir ? $heir : null );
+			delete_option( $n );
+			$lines[] = 'site-keep: removed the test account ' . $u->user_login . ( '' !== $roles ? ' (' . $roles . ')' : '' ) . ' that a test run made (process ' . (int) ( $r['pid'] ?? 0 ) . ( $only ? ', which has ended' : ', which has stopped' ) . ')'
+				. ( $posts ? '; its ' . $posts . ' post(s) now belong to user ' . $heir : '' ) . '.';
+		}
+		return $lines;
+	}
+}

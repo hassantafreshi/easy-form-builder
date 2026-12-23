@@ -31,6 +31,18 @@
  * QA r17 T4: the temporary mu-plugins a test writes through f11-http-lib.php temp_mu() / wp-env.js tempMu() are recorded
  *   the same way (kind "temp") and removed like a mail capture once their run is gone.
  *
+ * QA r18 T1 (two back-to-back SIGKILLs left a run's changes and accounts on the site):
+ *   - a killed run that nobody has collected yet is a zombie for a while; it counted as alive, so the next run's start
+ *     skipped it and then kept its changes as the owner's. A zombie is now a stopped run;
+ *   - the next start waits (at most 60 s) until a stopped run's work is done: its helper processes (they carry
+ *     EFB_E2E_KEEP_PID) and its requests (the watcher marks each one in efb-e2e-made/inflight/ while it runs), then
+ *     waits a short quiet moment, so a change that work finishes late is still the run's and is put back;
+ *   - a request that carries the mark of a run that has stopped (X-EFB-E2E-Run, sent by f11-http-lib.php) is refused,
+ *     and a helper call of a run that has stopped and was already put back does nothing (ctl.php);
+ *   - the accounts a test makes are recorded and removed once their run is gone (tests/e2e-wp/made-users.php).
+ * QA r18 T2: an efb_e2e_site_seen_<pid> option nobody keeps any more (a request that ended after its run released)
+ *   is removed by the next start.
+ *
  * Loaded inside WordPress (tests/e2e-wp/ctl.php site-snap | site-restore | site-keep | site-release). Local test site
  * only.
  */
@@ -42,7 +54,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	/** The settings and options a test may change (the owner's plan, settings, the test mail recorder). */
 	function efb_e2e_site_names( array $extra ) {
-		$base = array( 'emsfb_settings', 'emsfb_pro', 'emsfb_pro_activeCode', 'efb_e2e_capture_mail', 'efb_e2e_mails', 'efb_e2e_mail_bodies' );
+		// QA r18 T2: also the verification settings, which the Settings screen's Save stores next to the row.
+		$base = array( 'emsfb_settings', 'emsfb_pro', 'emsfb_pro_activeCode', 'emsfb_verify_settings', 'efb_e2e_capture_mail', 'efb_e2e_mails', 'efb_e2e_mail_bodies' );
 		if ( in_array( '!only', $extra, true ) ) $base = array(); // QA r17 T4: only the named items (efb_e2e_site_keep() with $with_row false)
 		$extra = array_diff( $extra, array( '!only' ) );
 		return array_values( array_unique( array_filter( array_map( 'trim', array_merge( $base, $extra ) ), 'strlen' ) ) );
@@ -135,6 +148,8 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			$s = @file_get_contents( "/proc/{$pid}/stat" );
 			if ( false === $s ) return '';
 			$f = explode( ' ', substr( $s, strrpos( $s, ')' ) + 2 ) );
+			// QA r18 T1: a zombie (killed, not collected yet: `timeout -s KILL` leaves one for seconds) has stopped.
+			if ( isset( $f[0] ) && in_array( $f[0], array( 'Z', 'X', 'x' ), true ) ) return '';
 			return isset( $f[19] ) ? (string) $f[19] : null;
 		}
 		if ( function_exists( 'posix_kill' ) ) return @posix_kill( $pid, 0 ) ? null : '';
@@ -179,8 +194,11 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		return 'efb_e2e_site_seen_' . (int) $pid;
 	}
 
-	/** Records how process $pid's kept items look now: what it has left so far (QA r16 T4). */
-	function efb_e2e_site_touch( $pid ) {
+	/**
+	 * Records how process $pid's kept items look now: what it has left so far (QA r16 T4). $force (QA r18 T1): also when
+	 * the run has just stopped, for its own helper call or request that was still running then (its change is the run's).
+	 */
+	function efb_e2e_site_touch( $pid, $force = false ) {
 		global $wpdb;
 		// Read fresh: another process (a request, a ctl call) may have changed them since this one started.
 		$raw   = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'efb_e2e_site_keeps' ) ); // phpcs:ignore
@@ -189,7 +207,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$names = array();
 		$row   = false;
 		foreach ( $keeps as $k ) {
-			if ( (int) ( $k['pid'] ?? 0 ) !== (int) $pid || ! isset( $k['names'] ) || efb_e2e_site_stale( $k ) ) continue;
+			if ( (int) ( $k['pid'] ?? 0 ) !== (int) $pid || ! isset( $k['names'] ) || ( ! $force && efb_e2e_site_stale( $k ) ) ) continue;
 			$names = array_merge( $names, (array) $k['names'] );
 			$row   = $row || empty( $k['snap']['only'] );
 		}
@@ -224,14 +242,23 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	function efb_e2e_site_watch( $pid ) {
 		$mu   = defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins';
 		$file = efb_e2e_site_watch_file( $pid );
-		$src  = "<?php\n/* TEST ONLY (tests/e2e-wp/site-keep.php, QA r17 T2): while test run " . (int) $pid . " keeps this site, each request records how it left\n"
+		// QA r18 T1: each request and helper process of the run is marked while it runs (efb_e2e_site_inflight_begin()), so a
+		// stopped run's next start waits for it; it records how it left the site after everything else of the request
+		// (a shutdown function added last); a request in the name of the run after the run stopped is refused.
+		$src  = "<?php\n/* TEST ONLY (tests/e2e-wp/site-keep.php, QA r17 T2 / r18 T1): while test run " . (int) $pid . " keeps this site, each request records how it left\n"
 			. " * the kept settings, so the run's own changes are put back if it is stopped. Removed when the run ends (or by the next run). */\n"
-			. "add_action( 'shutdown', static function () {\n"
+			. "( static function () {\n"
 			. "\t\$f = " . var_export( __FILE__, true ) . ";\n"
 			. "\tif ( ! is_readable( \$f ) ) return;\n"
 			. "\trequire_once \$f;\n"
-			. "\ttry { if ( function_exists( 'efb_e2e_site_touch' ) ) efb_e2e_site_touch( " . (int) $pid . " ); } catch ( \\Throwable \$e ) { /* the site is gone */ }\n"
-			. "}, PHP_INT_MAX );\n";
+			. "\tif ( ! function_exists( 'efb_e2e_site_inflight_begin' ) ) return;\n"
+			. "\t\$m = efb_e2e_site_inflight_begin( " . (int) $pid . ", " . var_export( efb_e2e_site_pid_start( $pid ), true ) . " );\n"
+			. "\tif ( false === \$m ) { if ( ! headers_sent() ) { status_header( 503 ); header( 'Content-Type: text/plain; charset=utf-8' ); } echo 'This test run has stopped; its request is not run.'; exit; }\n"
+			. "\tif ( '' === \$m ) return;\n"
+			. "\tadd_action( 'shutdown', static function () use ( \$m ) {\n"
+			. "\t\tregister_shutdown_function( static function () use ( \$m ) { try { efb_e2e_site_inflight_end( " . (int) $pid . ", \$m ); } catch ( \\Throwable \$e ) { /* the site is gone */ } } );\n"
+			. "\t}, PHP_INT_MAX );\n"
+			. "} )();\n";
 		$dir = efb_e2e_site_made_dir();
 		if ( ! is_dir( $dir ) && ! @mkdir( $dir, 0777, true ) ) return false;
 		if ( ! is_dir( $mu ) && ! @mkdir( $mu, 0777, true ) ) return false;
@@ -258,7 +285,170 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$pid = (int) getenv( 'EFB_E2E_KEEP_PID' );
 		if ( $pid < 1 || ! empty( $GLOBALS['efb_e2e_site_touch_hooked'] ) ) return;
 		$GLOBALS['efb_e2e_site_touch_hooked'] = true;
-		register_shutdown_function( function () use ( $pid ) { try { efb_e2e_site_touch( $pid ); } catch ( \Throwable $e ) { /* the site is gone */ } } );
+		register_shutdown_function( function () use ( $pid ) { try { efb_e2e_site_touch( $pid, true ); } catch ( \Throwable $e ) { /* the site is gone */ } } ); // QA r18 T1: a helper call of the run is the run's
+	}
+
+	/** QA r18 T1: the folder of the marks of a kept run's requests and helper processes that are still running. */
+	function efb_e2e_site_inflight_dir() {
+		return efb_e2e_site_made_dir() . '/inflight';
+	}
+
+	/** Removes the inflight folder (and efb-e2e-made) when they are empty. */
+	function efb_e2e_site_inflight_rmdir() {
+		$dir = efb_e2e_site_inflight_dir();
+		if ( is_dir( $dir ) && ! glob( $dir . '/*' ) ) @rmdir( $dir );
+		$made = efb_e2e_site_made_dir();
+		if ( is_dir( $made ) && ! glob( $made . '/*' ) ) @rmdir( $made );
+	}
+
+	/**
+	 * QA r18 T1: called by run $pid's watcher when a request or a WordPress process starts. Returns the mark of this
+	 * process when it works for the run (a helper process of the run, which carries EFB_E2E_KEEP_PID; a request that
+	 * starts while the run is alive), '' when it does not, and false for a request in the name of the run (X-EFB-E2E-Run)
+	 * after the run stopped: nobody waits for it, so it is refused before it changes anything.
+	 */
+	function efb_e2e_site_inflight_begin( $pid, $start ) {
+		$pid = (int) $pid;
+		$dir = efb_e2e_site_inflight_dir();
+		if ( ! is_dir( $dir ) ) @mkdir( $dir, 0777, true );
+		$me   = (int) getmypid();
+		$what = PHP_SAPI === 'cli' ? 'a helper process' : 'a request ' . ( isset( $_SERVER['REQUEST_METHOD'] ) ? (string) $_SERVER['REQUEST_METHOD'] : '' ) . ' ' . substr( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), 0, 80 );
+		$file = $dir . '/' . $pid . '-' . $me . '-' . substr( md5( uniqid( '', true ) ), 0, 10 ) . '.json';
+		// The mark first, then the check: a start that saw the run gone and found no mark has nothing to miss here.
+		$ok    = false !== @file_put_contents( $file, json_encode( array( 'run' => $pid, 'pid' => $me, 'start' => efb_e2e_site_pid_start( $me ), 't' => microtime( true ), 'what' => $what ) ) );
+		$now   = efb_e2e_site_pid_start( $pid );
+		$alive = '' !== $now && ( null === $now || null === $start || (string) $now === (string) $start );
+		if ( (int) getenv( 'EFB_E2E_KEEP_PID' ) === $pid || $alive ) {
+			// A run killed while its request runs drops the connection: without this the request would be cut off at its
+			// next output, before it records how it left the site (its change would then look like the owner's).
+			if ( function_exists( 'ignore_user_abort' ) ) @ignore_user_abort( true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			return $ok ? $file : '';
+		}
+		if ( $ok ) @unlink( $file );
+		efb_e2e_site_inflight_rmdir();
+		return isset( $_SERVER['HTTP_X_EFB_E2E_RUN'] ) && (int) $_SERVER['HTTP_X_EFB_E2E_RUN'] === $pid ? false : '';
+	}
+
+	/** QA r18 T1: the end of a marked request or process: records how it left the site for the run, then drops its mark. */
+	function efb_e2e_site_inflight_end( $pid, $file ) {
+		try { efb_e2e_site_touch( $pid, true ); } catch ( \Throwable $e ) { /* the site is gone */ }
+		if ( $file ) @unlink( $file );
+		efb_e2e_site_inflight_rmdir();
+	}
+
+	/** This process and its parents (never waited for: a start the stopped run itself began, a nested run). */
+	function efb_e2e_site_inflight_mine() {
+		$l   = array( (int) getmypid() );
+		$pid = (int) getmypid();
+		for ( $i = 0; $i < 16 && is_dir( '/proc/self' ); $i++ ) {
+			$s = @file_get_contents( "/proc/{$pid}/stat" );
+			if ( false === $s ) break;
+			$f   = explode( ' ', substr( $s, strrpos( $s, ')' ) + 2 ) );
+			$pid = isset( $f[1] ) ? (int) $f[1] : 0;
+			if ( $pid <= 1 ) break;
+			$l[] = $pid;
+		}
+		return $l;
+	}
+
+	/**
+	 * QA r18 T1: what of run $pid is still running: its marked requests and WordPress processes (marks whose process is
+	 * gone are dropped) and, with $env, any process that carries EFB_E2E_KEEP_PID=<pid> (a helper call the run started:
+	 * its shell, wp-cli before WordPress loads). Never this process or its parents. Returns readable descriptions.
+	 */
+	function efb_e2e_site_inflight_busy( $pid, $env = true ) {
+		$pid  = (int) $pid;
+		$skip = efb_e2e_site_inflight_mine();
+		$busy = array();
+		foreach ( (array) glob( efb_e2e_site_inflight_dir() . '/' . $pid . '-*.json' ) as $f ) {
+			$r = json_decode( (string) @file_get_contents( $f ), true );
+			$p = is_array( $r ) ? (int) ( $r['pid'] ?? 0 ) : 0;
+			if ( in_array( $p, $skip, true ) ) continue;
+			$now = efb_e2e_site_pid_start( $p );
+			if ( ! is_array( $r ) || '' === $now || ( null !== $now && null !== ( $r['start'] ?? null ) && (string) $now !== (string) $r['start'] ) ) {
+				@unlink( $f ); // its process was killed
+				continue;
+			}
+			$busy[ $p . ( $r['what'] ?? '' ) ] = (string) ( $r['what'] ?? 'a process' ) . ' (process ' . $p . ')';
+		}
+		if ( $env && is_dir( '/proc/self' ) ) {
+			foreach ( (array) glob( '/proc/[0-9]*', GLOB_ONLYDIR ) as $d ) {
+				$p = (int) basename( $d );
+				if ( $p === $pid || in_array( $p, $skip, true ) || isset( $busy[ $p ] ) ) continue;
+				$e = @file_get_contents( $d . '/environ' );
+				if ( false === $e || false === strpos( $e, 'EFB_E2E_KEEP_PID=' . $pid ) || ! in_array( 'EFB_E2E_KEEP_PID=' . $pid, explode( "\0", $e ), true ) ) continue;
+				if ( '' === efb_e2e_site_pid_start( $p ) ) continue; // a zombie
+				$cmd = trim( str_replace( "\0", ' ', (string) @file_get_contents( $d . '/cmdline' ) ) );
+				$busy[ $p ] = 'a helper process (process ' . $p . ': ' . ( strlen( $cmd ) > 70 ? substr( $cmd, 0, 67 ) . '...' : $cmd ) . ')';
+			}
+		}
+		return array_values( $busy );
+	}
+
+	/**
+	 * QA r18 T1: waits until nothing of the stopped runs $pids is still running, then (with $quiet) a short quiet moment
+	 * (a request that was just starting), at most $cap seconds; returns report lines.
+	 */
+	function efb_e2e_site_inflight_wait( array $pids, $cap = 60, $env = true, $quiet_wait = true ) {
+		$pids = array_values( array_unique( array_filter( array_map( 'intval', $pids ) ) ) );
+		if ( ! $pids ) return array();
+		$t0    = microtime( true );
+		$quiet = ! $quiet_wait;
+		$seen  = array();
+		while ( true ) {
+			$busy = array();
+			foreach ( $pids as $p ) $busy = array_merge( $busy, efb_e2e_site_inflight_busy( $p, $env ) );
+			if ( $busy ) {
+				$seen  = array_unique( array_merge( $seen, $busy ) );
+				$quiet = ! $quiet_wait;
+				if ( microtime( true ) - $t0 >= $cap ) {
+					efb_e2e_site_inflight_rmdir();
+					return array( 'site-keep: note: work of a test run that was stopped (process ' . implode( ', ', $pids ) . ') is still running after ' . (int) $cap . ' s: ' . implode( '; ', $busy ) . '. The site is put back now; a change it makes later counts as the owner\'s.' );
+				}
+				usleep( 200000 );
+				continue;
+			}
+			if ( $quiet ) break;
+			$quiet = true;
+			usleep( 500000 );
+		}
+		efb_e2e_site_inflight_rmdir();
+		if ( ! $seen ) return array();
+		return array( sprintf( 'site-keep: waited %.1f s for the work a stopped test run (process %s) still had running (%s), so what it changed is put back too.', microtime( true ) - $t0, implode( ', ', $pids ), implode( '; ', array_slice( $seen, 0, 3 ) ) ) );
+	}
+
+	/** QA r18 T1: the processes of the kept runs that have stopped. */
+	function efb_e2e_site_stale_pids() {
+		wp_cache_delete( 'efb_e2e_site_keeps', 'options' );
+		$keeps = get_option( 'efb_e2e_site_keeps', array() );
+		$out   = array();
+		foreach ( is_array( $keeps ) ? $keeps : array() as $k ) if ( efb_e2e_site_stale( $k ) ) $out[] = (int) ( $k['pid'] ?? 0 );
+		return $out;
+	}
+
+	/** QA r18 T1: whether run $pid has stopped and nothing of it is kept any more (its helper calls have nothing to do). */
+	function efb_e2e_site_run_done( $pid ) {
+		$pid = (int) $pid;
+		if ( $pid < 1 || '' !== efb_e2e_site_pid_start( $pid ) ) return false;
+		wp_cache_delete( 'efb_e2e_site_keeps', 'options' );
+		foreach ( (array) get_option( 'efb_e2e_site_keeps', array() ) as $k ) if ( is_array( $k ) && (int) ( $k['pid'] ?? 0 ) === $pid ) return false;
+		return true;
+	}
+
+	/** QA r18 T2: removes the efb_e2e_site_seen_<pid> options of runs nobody keeps any more (a request ended after its run released). */
+	function efb_e2e_site_seen_tidy() {
+		global $wpdb;
+		wp_cache_delete( 'efb_e2e_site_keeps', 'options' );
+		$keeps = get_option( 'efb_e2e_site_keeps', array() );
+		$kept  = array();
+		foreach ( is_array( $keeps ) ? $keeps : array() as $k ) $kept[] = (int) ( $k['pid'] ?? 0 );
+		$n = 0;
+		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_site\\_seen\\_%'" ) as $o ) { // phpcs:ignore
+			if ( in_array( (int) substr( (string) $o, strlen( 'efb_e2e_site_seen_' ) ), $kept, true ) ) continue;
+			delete_option( (string) $o );
+			$n++;
+		}
+		return $n;
 	}
 
 	/** A short readable form of an item's value for the report. */
@@ -452,12 +642,20 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 
 	/** $with_row false (QA r17 T4): keep only the named items (a run that only switches the language), not the settings row. */
 	function efb_e2e_site_keep( $pid, array $names, $with_row = true ) {
+		// QA r18 T1: first the stopped runs' helper calls and requests that are still running finish, so what they change
+		// is theirs (put back below), not the owner's.
+		$wait  = efb_e2e_site_inflight_wait( efb_e2e_site_stale_pids() );
 		$mu    = efb_e2e_site_mu_sweep();
 		$swept = efb_e2e_site_sweep_report();
 		// QA r17 T1: the notifications a stopped run had parked are queued again.
 		require_once __DIR__ . '/nq-park.php';
 		$nq = efb_e2e_nq_sweep();
 		if ( '' !== $nq ) $swept[1][] = $nq;
+		// QA r18 T1: the accounts that stopped runs made; QA r18 T2: bookkeeping nobody keeps any more.
+		require_once __DIR__ . '/made-users.php';
+		$swept[1] = array_merge( $swept[1], efb_e2e_users_sweep() );
+		delete_option( efb_e2e_site_seen_name( $pid ) );
+		efb_e2e_site_seen_tidy();
 		$snap  = efb_e2e_site_snap( $names, $with_row );
 		$keeps = get_option( 'efb_e2e_site_keeps', array() );
 		$keeps = is_array( $keeps ) ? $keeps : array();
@@ -465,12 +663,15 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		update_option( 'efb_e2e_site_keeps', $keeps, false ); // before the test changes anything
 		if ( ! efb_e2e_site_watch( $pid ) ) $swept[1][] = 'site-keep: note: the watcher mu-plugin could not be written; a change this run makes only through HTTP is treated as the owner\'s if the run is killed.';
 		$snap['stale_restored'] = $swept[0];
-		$snap['report']         = array_merge( $mu, $swept[1] );
+		$snap['report']         = array_merge( $wait, $mu, $swept[1] );
 		return $snap;
 	}
 
 	/** Puts back what process $pid kept (its first snapshot) and forgets it. */
 	function efb_e2e_site_release( $pid ) {
+		// QA r18 T1/T2: a request of this run that is still running (a browser page) ends first (at most 10 s), so it
+		// neither changes the site after it is put back nor leaves its bookkeeping behind.
+		efb_e2e_site_inflight_wait( array( $pid ), 10, false, false );
 		$keeps = get_option( 'efb_e2e_site_keeps', array() );
 		$keeps = is_array( $keeps ) ? $keeps : array();
 		$mine  = array_values( array_filter( $keeps, function ( $k ) use ( $pid ) { return (int) ( $k['pid'] ?? 0 ) === (int) $pid; } ) );
@@ -483,6 +684,9 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		else delete_option( 'efb_e2e_site_keeps' );
 		delete_option( efb_e2e_site_seen_name( $pid ) );
 		efb_e2e_site_unwatch( $pid ); // QA r17 T2 B
-		return array( 'same' => $same );
+		// QA r18 T1: the accounts this run made go with it.
+		require_once __DIR__ . '/made-users.php';
+		$gone = efb_e2e_users_sweep( $pid );
+		return $gone ? array( 'same' => $same, 'report' => $gone ) : array( 'same' => $same );
 	}
 }

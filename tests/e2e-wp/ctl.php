@@ -93,6 +93,13 @@ if ( getenv( 'EFB_E2E_KEEP_PID' ) ) {
 	require_once dirname( __FILE__ ) . '/site-keep.php';
 	efb_e2e_site_touch_at_end();
 }
+// QA r18 T1: a helper call of a run that has stopped and whose snapshot was already put back (its shell went on after
+// a kill) changes nothing: nobody waits for it, and what it wrote would stay as if the owner had done it.
+if ( getenv( 'EFB_E2E_KEEP_PID' ) && efb_e2e_site_run_done( (int) getenv( 'EFB_E2E_KEEP_PID' ) ) ) {
+	if ( defined( 'STDERR' ) ) fwrite( STDERR, 'site-keep: the test run ' . (int) getenv( 'EFB_E2E_KEEP_PID' ) . " that started this helper call has stopped and the site was put back; nothing is done.\n" );
+	echo "\n" . wp_json_encode( array( 'error' => 'the test run that started this call has stopped' ) ) . "\n";
+	exit( 1 );
+}
 
 function efb_e2e_out( $data ) {
 	echo "\n" . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR ) . "\n";
@@ -127,6 +134,12 @@ if ( 'site-keep' !== $efb_e2e_cmd && is_dir( WP_CONTENT_DIR . '/efb-e2e-made' ) 
 	foreach ( efb_e2e_site_mu_sweep() as $efb_e2e_mu_line ) {
 		if ( 0 === strpos( $efb_e2e_mu_line, 'site-keep: removed' ) && defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_mu_line . "\n" );
 	}
+}
+// QA r18 T1: every account this call makes is recorded for the calling test run, and the accounts of runs that are
+// gone are removed first (tests/e2e-wp/made-users.php); a keep start removes them itself, after the stopped runs' work.
+require_once dirname( __FILE__ ) . '/made-users.php';
+foreach ( efb_e2e_users_track( 0, 'site-keep' !== $efb_e2e_cmd ) as $efb_e2e_user_line ) {
+	if ( defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_user_line . "\n" );
 }
 
 switch ( $efb_e2e_cmd ) {
