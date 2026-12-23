@@ -62,6 +62,16 @@ WordPress 6.3 or later and PHP 7.4 or later.
   unchanged. Tests: `tests/test-client-ip-forwarding-hardening.php`.
 * Add-ons: the catalogue knows Human Shield 0.1.3 (its per-IP limits trust forwarding headers only from declared
   proxies), so a site on 0.1.2 is offered Update on the Add-ons page.
+* Add-ons: the catalogue knows Persia Pay 1.0.2 (the pay box's gateway line is in the page's language, no longer
+  Persian in every language; its Toman amount reads in Persian; an Arabic page names the rial), so a site on 1.0.1 is
+  offered Update on the Add-ons page.
+* Visitors and owners in Persian (QA r19, decision 22): the held-spam and retry-queue notices say again why (sent too
+  fast; WP-Cron late) and what to do (review, then «Not spam» / «Try again»), with phrases the language pack already
+  has; the e-mail verification box, the "Remind me" link, "moved back from spam" and the Entries range line no longer
+  read in English. After a wrong code the focus goes back to the code box; the Add-ons page's waiting line and the list
+  coming in are heard by screen readers. Arabic: an Iranian rial amount reads "٤٥٠٬٠٠٠ ريال إيراني" (was "ر.إ."), the
+  same in PHP and the browser. Tests: `tests/test-phrase-existing-r19.php`, `tests/test-pay-irr-ar-r19.js`,
+  `tests/test-persiapay-box-r19.php`, `tests/test-visitor-phrases-r19.js`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'
