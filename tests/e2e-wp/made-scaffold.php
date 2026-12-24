@@ -290,6 +290,11 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 			return efb_e2e_site_stale( $r ) && ! efb_e2e_site_inflight_busy( (int) ( $r['pid'] ?? 0 ) );
 		};
 		$why = $only ? 'which has ended' : 'which has stopped';
+		// QA r20 T5: the tables a test made for itself alone (site-private.php) and left when it was killed.
+		if ( empty( $GLOBALS['efb_e2e_site_scratch'] ) ) {
+			require_once __DIR__ . '/site-private.php';
+			efb_e2e_site_scratch_drop( $wpdb->prefix );
+		}
 		// Plan-gate switches.
 		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_made\\_switch\\_%' ORDER BY option_id" ) as $n ) { // phpcs:ignore
 			wp_cache_delete( $n, 'options' );

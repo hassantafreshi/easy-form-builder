@@ -1376,7 +1376,11 @@ switch ( $efb_e2e_cmd ) {
 		break;
 
 	case 'f15-schema':
-		// F15: DB version, the table, a second upgrade applies nothing; with "drop" the table is dropped first.
+		// F15: DB version, the table, a second upgrade applies nothing; with "drop" the table is dropped first. QA r20 T5: on
+		// tables of this process alone: the site's table holds the earlier versions of the owner's forms.
+		require_once __DIR__ . '/site-private.php';
+		$scr = efb_e2e_site_scratch( array( 'emsfb_form' ) );
+		if ( true !== $scr ) efb_e2e_out( array( 'error' => $scr ) );
 		if ( isset( $efb_e2e_rest[0] ) && 'drop' === $efb_e2e_rest[0] ) $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}emsfb_form_rev_" );
 		$a1 = \Emsfb\Install::upgrade_schema();
 		$a2 = \Emsfb\Install::upgrade_schema();

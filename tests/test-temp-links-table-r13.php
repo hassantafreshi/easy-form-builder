@@ -26,11 +26,14 @@ function t( $name, $ok, $detail = '' ) {
 	echo "[FAIL] {$name}" . ( $detail !== '' ? "\n       {$detail}" : '' ) . "\n";
 }
 
+// QA r20 T5 (decision 23 on test sites): on tables and options of this process alone. The site's table holds the links
+// of visitors who are about to set a new password.
+require_once __DIR__ . '/e2e-wp/site-private.php';
+efb_e2e_site_scratch_or_skip( array( 'emsfb_form', 'emsfb_setting' ) );
+
 global $wpdb;
 $table   = $wpdb->prefix . 'emsfb_temp_links';
 $exists  = function () use ( $wpdb, $table ) { return $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table; };
-$saved   = $exists() ? $wpdb->get_results( "SELECT * FROM {$table}", ARRAY_A ) : null; // phpcs:ignore
-$opt     = get_option( 'emsfb_temp_links_table_exists', null );
 $wpdb->suppress_errors( true );
 
 // The stale case: the option says the table is there, the table is gone.
@@ -70,15 +73,6 @@ try {
 t( 'the reading paths have the same guard', false !== strpos( (string) file_get_contents( EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-public.php' ), 'ensure_temp_links_table_efb' ) && substr_count( (string) file_get_contents( EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-public.php' ), 'ensure_temp_links_table_efb' ) >= 3 );
 t( 'the guard creates the table again', $exists() && array() === $errs2, implode( ' | ', $errs2 ) );
 t( 'the option tells the truth afterwards', (bool) get_option( 'emsfb_temp_links_table_exists' ) === true );
-
-// Put the site back as it was (decision 23: the rows that were there come back).
-$wpdb->query( "DELETE FROM {$table}" ); // phpcs:ignore
-if ( is_array( $saved ) ) {
-	foreach ( $saved as $row ) $wpdb->insert( $table, $row );
-} elseif ( $saved === null ) {
-	$wpdb->query( "DROP TABLE IF EXISTS {$table}" ); // phpcs:ignore
-}
-if ( $opt === null ) delete_option( 'emsfb_temp_links_table_exists' ); else update_option( 'emsfb_temp_links_table_exists', $opt );
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit( $failed ? 1 : 0 );

@@ -18,6 +18,10 @@ if (!class_exists('\Stripe\StripeClient')) {
     require_once $init;
 }
 require_once dirname(__DIR__) . '/vendor/stripe/class-Emsfb-stripe-payment.php';
+// QA r20 T5 (decision 23 on test sites): on tables, options and scheduled events of this process alone. It set the site's
+// waiting payments aside and dropped the payments table for a moment: after a kill nobody asked Stripe about them again.
+require_once __DIR__ . '/e2e-wp/site-private.php';
+efb_e2e_site_scratch_or_skip(array('emsfb_setting'));
 
 class EfbReconcileTestEnd extends Exception {}
 add_filter('wp_die_ajax_handler', static function () { return static function () { throw new EfbReconcileTestEnd(); }; });

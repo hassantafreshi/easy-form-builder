@@ -12,6 +12,12 @@
  * table (options and transients) and of $tables. The site never sees what the test sets, so nothing is put back.
  * Returns true, or a sentence why it cannot (the test then says [SKIP]).
  *
+ * efb_e2e_site_scratch( $with_rows ) (QA r20 T5): the same for a test that drops, alters or creates one of the plugin's
+ * tables: this process gets its own tables under a prefix of its own ({prefix}efbscr<pid>x<start>_, $wpdb->prefix of this
+ * process only): each table of the plugin on the site, empty, those named in $with_rows with their rows. SHOW, DESCRIBE,
+ * ALTER and DROP work on them as on any table, and the owner's payments, links or form versions are never touched. They
+ * are dropped when the process ends; those of a killed one by the next call (only names with a gone process in them).
+ *
  * Loaded inside WordPress. Local test site only.
  */
 
@@ -66,5 +72,50 @@ if ( ! function_exists( 'efb_e2e_site_private' ) ) {
 		$v = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM `{$wpdb->prefix}options` WHERE option_name = %s", (string) $name ) ); // phpcs:ignore
 		$GLOBALS['efb_e2e_site_private_off'] = false;
 		return $v;
+	}
+
+	/** Drops the scratch tables of processes that are gone, or with $own those of prefix $own (this process's). */
+	function efb_e2e_site_scratch_drop( $base, $own = '' ) {
+		global $wpdb;
+		require_once __DIR__ . '/site-keep.php';
+		foreach ( (array) $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $base . 'efbscr' ) . '%' ) ) as $t ) {
+			if ( ! preg_match( '/^' . preg_quote( $base, '/' ) . 'efbscr(\d+)x(\d+)_/', (string) $t, $m ) ) continue;
+			$gone = '' !== $own ? $m[0] === $own : (string) efb_e2e_site_pid_start( (int) $m[1] ) !== $m[2];
+			if ( $gone ) $wpdb->query( "DROP TABLE IF EXISTS `{$t}`" ); // phpcs:ignore -- a table one of these processes made
+		}
+	}
+
+	function efb_e2e_site_scratch( array $with_rows = array() ) {
+		global $wpdb;
+		if ( ! empty( $GLOBALS['efb_e2e_site_scratch'] ) ) return true;
+		$why = efb_e2e_site_private( array() );
+		if ( true !== $why ) return $why;
+		$base = $wpdb->prefix;
+		efb_e2e_site_scratch_drop( $base );
+		$pre = $base . 'efbscr' . getmypid() . 'x' . (int) efb_e2e_site_pid_start( getmypid() ) . '_';
+		$GLOBALS['efb_e2e_site_scratch'] = array( 'base' => $base, 'prefix' => $pre );
+		register_shutdown_function( static function () use ( $base, $pre, $wpdb ) {
+			$wpdb->prefix = $base;
+			efb_e2e_site_scratch_drop( $base, $pre );
+		} );
+		foreach ( (array) $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $base . 'emsfb_' ) . '%' ) ) as $src ) {
+			$short = substr( (string) $src, strlen( $base ) );
+			$c     = $wpdb->get_row( "SHOW CREATE TABLE `{$src}`", ARRAY_N ); // phpcs:ignore
+			$sql   = is_array( $c ) && isset( $c[1] ) ? preg_replace( '/^\s*CREATE TABLE\s+`[^`]+`/i', "CREATE TABLE `{$pre}{$short}`", (string) $c[1], 1, $n ) : '';
+			if ( '' === $sql || 1 !== $n || false === $wpdb->query( $sql ) ) return 'a copy of ' . $src . ' could not be made: ' . $wpdb->last_error; // phpcs:ignore
+			if ( in_array( $short, $with_rows, true ) && false === $wpdb->query( "INSERT INTO `{$pre}{$short}` SELECT * FROM `{$src}`" ) ) return 'the rows of ' . $src . ' could not be copied: ' . $wpdb->last_error; // phpcs:ignore
+		}
+		$wpdb->prefix = $pre;
+		wp_cache_flush();
+		if ( function_exists( 'get_setting_Emsfb' ) ) get_setting_Emsfb( '_clear_cache' );
+		return true;
+	}
+
+	/** efb_e2e_site_scratch(), or this test ends with [SKIP] and the reason (never on the site's own tables). */
+	function efb_e2e_site_scratch_or_skip( array $with_rows = array() ) {
+		$why = efb_e2e_site_scratch( $with_rows );
+		if ( true === $why ) return;
+		echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n";
+		exit( 0 );
 	}
 }

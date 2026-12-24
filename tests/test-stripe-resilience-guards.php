@@ -80,6 +80,11 @@ namespace {
     ob_start(); // keep headers unsent so the handlers' HTTP status reaches the status_header filter
     require_once __DIR__ . '/wp-env.php';
     require efb_test_wp_load_or_skip();
+    // QA r20 T5 (decision 23 on test sites): on tables, options and scheduled events of this process alone (it set the
+    // site's waiting payments aside: after a kill nobody asked Stripe about them again).
+    require_once __DIR__ . '/e2e-wp/site-private.php';
+    $scratch = efb_e2e_site_scratch(array('emsfb_setting'));
+    if ($scratch !== true) { fwrite(STDOUT, "SKIP $scenario: $scratch\nSCENARIO_OK $scenario 0\n"); exit(0); }
 
     $plugin_dir = dirname(__DIR__) . '/';
     // A fatal error must surface as a failed scenario, whatever WP_DEBUG_DISPLAY says.
