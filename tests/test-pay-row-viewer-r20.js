@@ -69,6 +69,9 @@ t('fa: the unit is isolated in the amount and the prices, as in the mail', [cell
 t('en: no invisible marks are added', /[\u2066-\u2069]/.test(cell(en[pp], 'efb-msg-payment-amount')), false);
 const cx = viewer.ctx;
 t('the CSV of the entry stays without them', vm.runInContext('csvEscape_EFB("\u200E\u2068ریال\u2069 ۱۲")', cx), '\u200Eریال ۱۲');
+// "502229******5995" read "5995******502229" on a right-to-left page; the stored date's parts changed places too.
+const card = viewer('fa_IR')(entry({ paymentGateway: 'persiaPay', total: 125000, paymentcurrency: 'IRR', paymentCard: '502229******5995', refId: '411452096', paymentCreated: '2026/12/24 at 7:38' }));
+t('fa: the card number and the date keep their own order', ['502229******5995', '2026/12/24 at 7:38'].map((x) => card.includes('<bdi>' + x + '</bdi>')), [true, true]);
 t('markup in an amount is not shown as markup', /<img/.test(viewer('en_US')(entry({ paymentGateway: 'x', paymentAmount: '<img src=x>', total: '<img src=x>', paymentcurrency: '<img src=x>', pay_uid: 'u', pay_tax: '<img src=x>' }))), false);
 t('an entry without a payment keeps the dollar', cell(viewer('en_US')([{ id_: 'p', type: 'prcfld', name: 'Ticket', value: '7', price: '7', amount: 2 }]), 'efb-msg-price-tag'), '$7.00');
 console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);

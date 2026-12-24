@@ -1365,7 +1365,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
             <div class="efb-msg-payment-grid">
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payment} ${efb_var.text.id}</span><span class="efb-msg-payment-val efb-msg-payment-id">${pvalEfb(c.paymentIntent)}</span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payAmount}</span><span class="efb-msg-payment-val efb-msg-payment-amount"><bdi>${ptextEfb}</bdi></span></div>
-            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.ddate}</span><span class="efb-msg-payment-val">${pvalEfb(c.paymentCreated)}</span></div>
+            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.ddate}</span><span class="efb-msg-payment-val"><bdi>${pvalEfb(c.paymentCreated)}</bdi></span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.updated}</span><span class="efb-msg-payment-val">${pvalEfb(c.updatetime)}</span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.methodPayment}</span><span class="efb-msg-payment-val"><span class="efb-msg-payment-badge">${pvalEfb(c.paymentmethod)}</span></span></div>
             ${c.paymentmethod != 'charge' ? `<div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.interval}</span><span class="efb-msg-payment-val text-capitalize">${pvalEfb(c.interval)}</span></div>` : ''}
@@ -1391,7 +1391,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payAmount}</span><span class="efb-msg-payment-val efb-msg-payment-amount"><bdi>${ptextEfb}</bdi></span></div>
             ${padj}
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.status || 'Status'}</span><span class="efb-msg-payment-val"><span class="efb-msg-payment-badge">${c.status || ''}</span></span></div>
-            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.ddate}</span><span class="efb-msg-payment-val">${c.paymentCreated || ''}</span></div>
+            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.ddate}</span><span class="efb-msg-payment-val"><bdi>${c.paymentCreated || ''}</bdi></span></div>
             </div></div>`
       }else {
         m += `<div class="efb efb-msg-payment">
@@ -1400,8 +1400,8 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payment} ${efb_var.text.id}</span><span class="efb-msg-payment-val efb-msg-payment-id">${pvalEfb(c.paymentIntent)}</span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payAmount}</span><span class="efb-msg-payment-val efb-msg-payment-amount"><bdi>${ptextEfb}</bdi></span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.methodPayment}</span><span class="efb-msg-payment-val"><span class="efb-msg-payment-badge">${pvalEfb(c.paymentmethod)}</span></span></div>
-            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.ddate}</span><span class="efb-msg-payment-val">${pvalEfb(c.paymentCreated)}</span></div>
-            ${c.paymentCard ? `<div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.cardNumber}</span><span class="efb-msg-payment-val">${c.paymentCard}</span></div>` : ''}
+            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.ddate}</span><span class="efb-msg-payment-val"><bdi>${pvalEfb(c.paymentCreated)}</bdi></span></div>
+            ${c.paymentCard ? `<div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.cardNumber}</span><span class="efb-msg-payment-val"><bdi>${c.paymentCard}</bdi></span></div>` : ''}
             ${c.refId ? `<div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.refCode || 'Reference Code'}</span><span class="efb-msg-payment-val">${c.refId}</span></div>` : ''}
             </div></div>`
       }
