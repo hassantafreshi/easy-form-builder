@@ -1381,20 +1381,14 @@ if ( ! function_exists( 'emsfb_vrf_phrase_efb' ) ) {
 	 * phrases (emsfb_phrase_or_existing_efb()) until the pack has them: the verification code's "not correct" and
 	 * "too many codes" lines and their waits ("4 min", "22 h 39 min", with WordPress' own units), the "Possible spam"
 	 * badge. A wait's units are only used where the plugin itself is translated, so an English sentence never gets
-	 * an Arabic unit inside it. The owner's own wording and English screens are unchanged.
+	 * an Arabic unit inside it (QA r20 U1: in the form of the real count, emsfb_wait_units_efb()). The owner's own
+	 * wording and English screens are unchanged.
 	 *
 	 * @param string $key  The phrase key (text_efb()).
 	 * @param string $text The phrase as the phrase system gave it (esc_html__() output).
 	 * @return string
 	 */
 	function emsfb_vrf_phrase_efb( $key, $text ) {
-		// WordPress' own units ("%s hours" / "%s minutes", as human_time_diff() and the admin use them), from its loaded translations.
-		$wp = function ( $one, $many ) {
-			$tr = function_exists( 'get_translations_for_domain' ) ? get_translations_for_domain( 'default' ) : null;
-			return array( is_object( $tr ) && method_exists( $tr, 'translate_plural' ) ? (string) $tr->translate_plural( $one, $many, 2 ) : $many, $many );
-		};
-		// Present only when the plugin's own pack translates this screen (its words are what the visitor reads around it).
-		$pack = array( __( 'Confirmation Code', 'easy-form-builder' ), 'Confirmation Code' );
 		switch ( $key ) {
 			case 'vrfWrong':
 				// "کد تأیید نامعتبر است. تلاش دوباره (حداکثر ۲)": QA r19 U4, the number is said to be the most tries left.
@@ -1422,15 +1416,69 @@ if ( ! function_exists( 'emsfb_vrf_phrase_efb' ) ) {
 			case 'vrfLimit':
 				return emsfb_phrase_or_existing_efb( $text, 'Too many code requests. Please try again in %s.', array( array( __( 'Too many requests. Please try again shortly.', 'easy-form-builder' ), 'Too many requests. Please try again shortly.' ) ), '%1$s (%%s)' );
 			case 'vrfMin':
-				return emsfb_phrase_or_existing_efb( $text, '%s min', array( $wp( '%s minute', '%s minutes' ), $pack ), '%1$s' );
 			case 'vrfHMin':
-				$h = str_replace( '%s', '%1$s', $wp( '%s hour', '%s hours' ) );
-				$m = str_replace( '%s', '%2$s', $wp( '%s minute', '%s minutes' ) );
-				return emsfb_phrase_or_existing_efb( $text, '%1$s h %2$s min', array( $h, $m, $pack ), '%1$s %2$s' );
+				// QA r20 U1: WordPress' units with the number in them ("%s ساعة"), never the form of one count (Arabic's
+				// dual "ساعتين" for every count dropped the number); the wait itself takes the form of its real count.
+				$u = emsfb_wait_units_efb();
+				if ( ! $u || (string) $text !== ( 'vrfMin' === $key ? '%s min' : '%1$s h %2$s min' ) ) return $text;
+				return 'vrfMin' === $key ? $u['m'] : $u['hm'];
 			case 'entPossSpam':
 				return emsfb_phrase_or_existing_efb( $text, 'Possible spam', array( array( __( 'Spam risk', 'easy-form-builder' ), 'Spam risk' ) ), '%1$s' );
 		}
 		return $text;
+	}
+}
+
+if ( ! function_exists( 'emsfb_wait_units_efb' ) ) {
+	/**
+	 * QA r20 U1 (decision 22; round-20 default): the hours and minutes of a wait the visitor reads ("try again tomorrow,
+	 * in 21 h 30 min", the resend countdown) on a screen whose pack has the plugin but not these phrases, in WordPress'
+	 * own units ("%s hour" / "%s minute", those of human_time_diff()) and in the form of the REAL count, as
+	 * human_time_diff() says it: "٢١ ساعة ٣٠ دقيقة", "٤ دقائق", "ساعتين". Round 18 used the form of 2 for every count;
+	 * Arabic's dual has no number in it, so 21 h 30 min read "ساعتين دقيقتان" (two hours two minutes).
+	 *  h, m   the unit with its number in the form most counts take ("%s ساعة"); the phrases vrfHMin (hm) and vrfMin (m)
+	 *         are made of them, so the number stays even where only the phrase is known (the count outside the plural);
+	 *  hx, mx the counts 0-99 whose own form differs ("%s ساعات" for 3-10, "ساعتين" for 2). A form without a number is
+	 *         kept only for the one count it names (Arabic 1 and 2); a pack that uses one for several counts gets the
+	 *         form with the number for them.
+	 * Twins: Verification::duration() and EFBVerify.fmtWait() (window.efb_vrf_units, Verification::page_texts()). Null
+	 * on an English screen, where the plugin's pack is not loaded (an English sentence never gets an Arabic unit inside
+	 * it) or where WordPress has no units in this language.
+	 *
+	 * @return array|null
+	 */
+	function emsfb_wait_units_efb() {
+		static $cache = array();
+		$loc = function_exists( 'determine_locale' ) ? (string) determine_locale() : ( function_exists( 'get_locale' ) ? (string) get_locale() : 'en_US' );
+		if ( array_key_exists( $loc, $cache ) ) return $cache[ $loc ];
+		$cache[ $loc ] = null;
+		$tr = function_exists( 'get_translations_for_domain' ) ? get_translations_for_domain( 'default' ) : null;
+		if ( '' === $loc || 0 === strpos( $loc, 'en' ) || ! is_object( $tr ) || ! method_exists( $tr, 'translate_plural' ) || 'Confirmation Code' === __( 'Confirmation Code', 'easy-form-builder' ) ) return null;
+		$out = array();
+		foreach ( array( 'h' => array( '%s hour', '%s hours' ), 'm' => array( '%s minute', '%s minutes' ) ) as $u => $en ) {
+			$form = array();
+			$uses = array();
+			for ( $n = 0; $n < 200; $n++ ) {
+				// "דקה%s": the number apart from the word
+				$f = preg_replace( array( '/(?<=\pL)%s/u', '/%s(?=\pL)/u' ), array( ' %s', '%s ' ), (string) $tr->translate_plural( $en[0], $en[1], $n ) );
+				$form[ $n ] = $f;
+				$uses[ $f ] = isset( $uses[ $f ] ) ? $uses[ $f ] + 1 : 1;
+			}
+			$most = '';
+			foreach ( $uses as $f => $c ) {
+				if ( 1 === substr_count( $f, '%s' ) && ! in_array( $f, $en, true ) && ( '' === $most || $c > $uses[ $most ] ) ) $most = $f;
+			}
+			if ( '' === $most ) return null;
+			$x = array();
+			for ( $n = 0; $n < 100; $n++ ) {
+				$f = $form[ $n ];
+				if ( $f !== $most && ! in_array( $f, $en, true ) && ( 1 === substr_count( $f, '%s' ) || ( false === strpos( $f, '%' ) && 1 === $uses[ $f ] ) ) ) $x[ $n ] = $f;
+			}
+			$out[ $u ] = $most;
+			$out[ $u . 'x' ] = $x;
+		}
+		$out['hm'] = str_replace( '%s', '%1$s', $out['h'] ) . ' ' . str_replace( '%s', '%2$s', $out['m'] );
+		return $cache[ $loc ] = $out;
 	}
 }
 

@@ -61,15 +61,27 @@
     if (l === 'ar' || l.indexOf('ar_') === 0 || l.indexOf('ar-') === 0 || l === 'ary') return String(s).replace(/[0-9]/g, (d) => String.fromCharCode(0x0660 + Number(d)));
     return String(s);
   }
-  /** R6 G2-3: "4 min", "22 h 39 min" (minutes rounded up; hm / m = the phrases vrfHMin / vrfMin). Twin: Verification::duration(). */
-  function fmtWait(sec, hm, m) {
+  /** QA r20 U1: one unit of a wait in the form of its own count ("٣ ساعات", "ساعتين"). Twin: Verification::unit(). */
+  function unit(u, k, n) {
+    const x = u[k + 'x'];
+    return String(x && x[n] != null ? x[n] : u[k]).split('%s').join(String(n));
+  }
+  /**
+   * R6 G2-3: "4 min", "22 h 39 min" (minutes rounded up; hm / m = the phrases vrfHMin / vrfMin). Twin:
+   * Verification::duration(). QA r20 U1: u = WordPress' units (window.efb_vrf_units, emsfb_wait_units_efb()): each
+   * count in its own form ("٢١ ساعة ٣٠ دقيقة", "٤ دقائق", "ساعتين") when the phrases are the ones made of them.
+   */
+  function fmtWait(sec, hm, m, u) {
     const n = Math.max(1, Math.ceil((Number(sec) || 0) / 60));
+    const ok = !!u && typeof u === 'object' && typeof u.h === 'string' && typeof u.m === 'string';
+    if (ok && n >= 60 && hm === u.hm) return unit(u, 'h', Math.floor(n / 60)) + (n % 60 ? ' ' + unit(u, 'm', n % 60) : '');
+    if (ok && n < 60 && m === u.m) return unit(u, 'm', n);
     return String(n >= 60 ? hm || '%1$s h %2$s min' : m || '%s min').replace('%1$s', Math.floor(n / 60)).replace('%2$s', n % 60).replace('%s', n);
   }
   /** The resend countdown: 59 → "0:59", 125 → "2:05"; an hour or more as fmtWait(). */
-  function fmtTime(sec, hm, m) {
+  function fmtTime(sec, hm, m, u) {
     sec = Math.max(0, Math.floor(Number(sec) || 0));
-    if (sec >= 3600) return fmtWait(sec, hm, m);
+    if (sec >= 3600) return fmtWait(sec, hm, m, u);
     return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   }
   /** Splits a phrase with %s / %1$s / %2$s into text parts and value indexes: [{t:'…'}, {v:0}, …]. */
@@ -317,7 +329,7 @@
         if (c.status) c.status.setAttribute('aria-live', 'polite'); // the end of the wait is announced once (the button appears)
         return;
       }
-      setMixed(c.timerEl, T('vrfResendIn', 'Resend in %s'), [{ text: localDigits(fmtTime(left, T('vrfHMin', '%1$s h %2$s min'), T('vrfMin', '%s min')), locale()), dir: left >= 3600 ? 'auto' : 'ltr' }]);
+      setMixed(c.timerEl, T('vrfResendIn', 'Resend in %s'), [{ text: localDigits(fmtTime(left, T('vrfHMin', '%1$s h %2$s min'), T('vrfMin', '%s min'), root.efb_vrf_units), locale()), dir: left >= 3600 ? 'auto' : 'ltr' }]);
       left--;
     };
     // While the wait runs only "Resend in m:ss" shows (not announced every second: the timer is aria-hidden).

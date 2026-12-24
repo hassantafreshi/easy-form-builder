@@ -368,7 +368,10 @@ class Verification {
 		if (!function_exists('wp_script_is') || (function_exists('is_admin') && is_admin()) || !wp_script_is('efb-verify-js', 'enqueued') || wp_script_is('efb-verify-js', 'done')) return;
 		$out = array();
 		foreach (self::public_keys() as $k) $out[$k] = self::t_plain(self::t($k));
-		wp_add_inline_script('efb-verify-js', 'window.efb_vrf_text=' . wp_json_encode($out, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ';', 'before');
+		// QA r20 U1: the units of a wait in the form of each count, for the countdown of an hour or more (fmtWait()).
+		$u = function_exists('emsfb_wait_units_efb') ? emsfb_wait_units_efb() : null;
+		$units = $u ? 'window.efb_vrf_units=' . wp_json_encode(array('h' => $u['h'], 'm' => $u['m'], 'hm' => $u['hm'], 'hx' => (object) $u['hx'], 'mx' => (object) $u['mx']), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ';' : '';
+		wp_add_inline_script('efb-verify-js', 'window.efb_vrf_text=' . wp_json_encode($out, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ';' . $units, 'before');
 	}
 
 	public static function server_keys() {
@@ -1444,11 +1447,25 @@ class Verification {
 		return new \WP_REST_Response(array('success' => true, 'token' => $token, 'expires_in' => $ttl), 200);
 	}
 
-	/** R6 G2-3: a wait the visitor reads, "4 min" or "22 h 39 min" (minutes rounded up), in the page's digits. Twin: EFBVerify.fmtWait(). */
+	/**
+	 * R6 G2-3: a wait the visitor reads, "4 min" or "22 h 39 min" (minutes rounded up), in the page's digits. Twin:
+	 * EFBVerify.fmtWait(). QA r20 U1: with WordPress' units (emsfb_wait_units_efb()) each count takes its own form,
+	 * "٢١ ساعة ٣٠ دقيقة", "٤ دقائق", "ساعتين" (no "٠ دقيقة" after whole hours); the owner's own phrases as they are.
+	 */
 	public static function duration($sec, $locale = null) {
 		$m = max(1, (int) ceil(max(0, (int) $sec) / 60));
-		$s = $m >= 60 ? sprintf(self::t('vrfHMin'), intdiv($m, 60), $m % 60) : sprintf(self::t('vrfMin'), $m);
+		$hm = self::t('vrfHMin');
+		$mn = self::t('vrfMin');
+		$u = function_exists('emsfb_wait_units_efb') ? emsfb_wait_units_efb() : null;
+		if ($u && $m >= 60 && $hm === $u['hm']) $s = self::unit($u, 'h', intdiv($m, 60)) . ($m % 60 ? ' ' . self::unit($u, 'm', $m % 60) : '');
+		elseif ($u && $m < 60 && $mn === $u['m']) $s = self::unit($u, 'm', $m);
+		else $s = $m >= 60 ? sprintf($hm, intdiv($m, 60), $m % 60) : sprintf($mn, $m);
 		return class_exists('\\Emsfb\\Form_Gate') ? Form_Gate::locale_digits($s, $locale) : $s;
+	}
+
+	/** QA r20 U1: one unit of a wait in the form of its own count ("٣ ساعات", "ساعتين"). Twin: EFBVerify's unit(). */
+	private static function unit(array $u, $k, $n) {
+		return str_replace('%s', (string) $n, isset($u[$k . 'x'][$n]) ? $u[$k . 'x'][$n] : $u[$k]);
 	}
 
 	/* ================================================================ delivery */
