@@ -589,11 +589,22 @@ class Portal_Core {
 		}
 		foreach ($e['rows'] as $r) {
 			if (!is_array($r) || ($r['type'] ?? '') !== 'payment') continue; // a payment of the legacy gateways (inside the answers)
-			$out[] = array('uid' => '', 'status' => (int) $e['read_'] === 2 ? 'pending' : 'paid', 'amount' => isset($r['total']) && is_scalar($r['total']) ? (string) $r['total'] : '',
-				'currency' => isset($r['currency']) && is_scalar($r['currency']) ? strtoupper((string) $r['currency']) : '', 'gateway' => ucfirst((string) ($r['paymentGateway'] ?? '')),
+			// QA r20 M1: a framework payment is in the list above already; the row's own amount and currency ("paymentcurrency").
+			if ($out && !empty($r['pay_uid'])) continue;
+			$pm = self::row_money($r);
+			$out[] = array('uid' => '', 'status' => (int) $e['read_'] === 2 ? 'pending' : 'paid', 'amount' => (string) $pm['amount'],
+				'currency' => $pm['currency'], 'gateway' => ucfirst((string) ($r['paymentGateway'] ?? '')),
 				'method' => (string) ($r['paymentmethod'] ?? ''), 'paid_at' => isset($r['paymentCreated']) && is_scalar($r['paymentCreated']) ? (string) $r['paymentCreated'] : null, 'can_retry' => false, 'receipt' => (int) $e['read_'] !== 2, 'legacy' => true);
 		}
 		return $out;
+	}
+
+	/** The paid amount of a stored payment row: ['amount' => decimal text or null, 'currency' => code or '']. */
+	private static function row_money(array $r) {
+		if (!class_exists('\\Emsfb\\Payment_Row') && is_readable(__DIR__ . '/payments/class-Emsfb-payment-row.php')) require_once __DIR__ . '/payments/class-Emsfb-payment-row.php';
+		if (class_exists('\\Emsfb\\Payment_Row')) return Payment_Row::money($r);
+		$cur = $r['paymentcurrency'] ?? ($r['currency'] ?? '');
+		return array('amount' => isset($r['total']) && is_scalar($r['total']) ? (string) $r['total'] : null, 'currency' => is_scalar($cur) ? strtoupper((string) $cur) : '');
 	}
 
 	/** The payment framework's rows of these entries: msg_id => [[status, amount_minor, currency, refunded_minor, created_at]] (oldest first). */
@@ -641,8 +652,9 @@ class Portal_Core {
 		}
 		foreach ($rows as $r) {
 			if (!is_array($r) || ($r['type'] ?? '') !== 'payment') continue; // the older gateways (inside the answers)
-			$cur = isset($r['currency']) && is_scalar($r['currency']) ? strtoupper((string) $r['currency']) : '';
-			$minor = class_exists('\\Emsfb\\Payments\\Money') && isset($r['total']) && is_scalar($r['total']) ? (int) Payments\Money::from_decimal((string) $r['total'], $cur) : 0;
+			$pm = self::row_money($r);
+			$cur = $pm['currency'];
+			$minor = class_exists('\\Emsfb\\Payments\\Money') && $pm['amount'] !== null ? (int) Payments\Money::from_decimal($pm['amount'], $cur) : 0;
 			$o['currency'] = $cur;
 			if ($status === 'pending_payment') { $o['due'] = $minor; $o['flag'] = 'due'; }
 			elseif ($status !== 'cancelled') { $o['paid'] = $minor; $o['flag'] = 'paid'; }

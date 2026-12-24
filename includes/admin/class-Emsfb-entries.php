@@ -1387,6 +1387,7 @@ class Entries {
 				$parts = array('_coupon' => 'pay_coupon', '_discount' => 'pay_discount', '_tax' => 'pay_tax', '_fee' => 'pay_fee', '_sub_status' => 'sub_status', '_sub_next' => 'sub_next');
 				if (isset($parts[$key])) return isset($r[$parts[$key]]) && is_scalar($r[$parts[$key]]) ? (string) $r[$parts[$key]] : '';
 				if ($key === '_pay_status') return isset($r['status']) && is_scalar($r['status']) ? (string) $r['status'] : ((int) $e['read_'] === 2 ? 'pending' : 'paid');
+				if (class_exists('\\Emsfb\\Payment_Row')) return Payment_Row::plain($r); // QA r20 M1: older rows too ("125000 IRR"), '' when not kept
 				$amt = isset($r['paymentAmount']) ? $r['paymentAmount'] : (isset($r['total']) ? $r['total'] : '');
 				$cur = isset($r['paymentcurrency']) ? $r['paymentcurrency'] : (isset($r['currency']) ? $r['currency'] : '');
 				return is_scalar($amt) ? trim((string) $amt . ' ' . (is_scalar($cur) ? strtoupper((string) $cur) : '')) : '';

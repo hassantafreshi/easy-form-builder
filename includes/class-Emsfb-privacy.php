@@ -1185,6 +1185,8 @@ class Privacy {
 		$type = isset($r['type']) ? (string) $r['type'] : '';
 		$v = isset($r['value']) ? $r['value'] : '';
 		if ($v === self::REDACTED) return $l['prvRedacted'];
+		// QA r20 M1: the paid amount and its currency (Persia Pay and the framework's rows have no "value").
+		if ($type === 'payment' && class_exists('\\Emsfb\\Payment_Row') && ($pay = Payment_Row::plain($r)) !== '') return $pay;
 		if ($type === 'maps' && is_array($v)) {
 			$out = array();
 			foreach ($v as $p) if (is_array($p)) $out[] = trim(implode(', ', array_filter(array(isset($p['lat']) ? $p['lat'] : '', isset($p['lng']) ? $p['lng'] : '', isset($p['address']) ? $p['address'] : ''), 'strlen')));

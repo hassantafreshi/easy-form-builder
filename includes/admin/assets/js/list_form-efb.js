@@ -4409,6 +4409,11 @@ function fun_export_rows_for_Subscribe_emsFormBuilder(value) {
 
           const prevCellEfb = rows[parseInt(i_count)][parseInt(value_col_index)];
           rows[parseInt(i_count)][parseInt(value_col_index)] = content[c].value;
+          // QA r20 M1: the paid amount and its currency ("125000 IRR"); Persia Pay and the newer gateways store no "value".
+          if (content[c].type == 'payment' && content[c].value !== '@prv@' && typeof efbPayRowMoneyEfb === 'function') {
+            const pm = efbPayRowMoneyEfb(content[c]);
+            if (pm.amount !== null) rows[parseInt(i_count)][parseInt(value_col_index)] = (pm.amount + ' ' + pm.currency).trim();
+          }
           if (content[c].type == 'advdate' && content[c].value !== '@prv@') {
             /* F06: the date as the admin display says, and a "<label> (ISO)" column that sorts in a spreadsheet. */
             const advCfg = window.EFB_CAL_ADMIN || {};
