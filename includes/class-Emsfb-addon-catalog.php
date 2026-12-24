@@ -34,7 +34,7 @@ class Addon_Catalog {
 	const ADDONS = array(
 		'AdnSPF' => array('dir' => 'stripe', 'name' => 'Stripe Payment', 'package' => 3, 'contract' => 'legacy_gateway', 'files' => array('vendor/stripe/class-Emsfb-stripe-payment.php'), 'loader' => 'manual'),
 		'AdnOF'  => array('dir' => 'offline', 'name' => 'Offline Forms', 'package' => 0, 'contract' => null, 'files' => array('vendor/offline/json/countries.js', 'vendor/offline/json/states/ir.json', 'vendor/offline/json/states/zw.json', 'vendor/offline/json/cites/ir/teh.json', 'vendor/offline/json/cites/zw/mbn.json'), 'loader' => 'manual'),
-		'AdnPPF' => array('dir' => 'persiapay', 'name' => 'Persia Payment', 'package' => 1, 'contract' => 'legacy_gateway', 'files' => array('vendor/persiapay/zarinpal.php'), 'version' => '1.0.2', 'version_file' => 'vendor/persiapay/class-Emsfb-persiapay-legacy.php', 'loader' => 'manual'),
+		'AdnPPF' => array('dir' => 'persiapay', 'name' => 'Persia Payment', 'package' => 1, 'contract' => 'legacy_gateway', 'files' => array('vendor/persiapay/zarinpal.php'), 'version' => '1.0.3', 'version_file' => 'vendor/persiapay/class-Emsfb-persiapay-legacy.php', 'loader' => 'manual'),
 		'AdnATC' => array('dir' => '', 'name' => 'Advanced Tracking Code', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),
 		'AdnSS'  => array('dir' => 'smssended', 'name' => 'SMS Notifications', 'package' => 1, 'contract' => null, 'files' => array('vendor/smssended/smsefb.php'), 'loader' => 'manual'),
 		'AdnCPF' => array('dir' => '', 'name' => 'AdnCPF', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),

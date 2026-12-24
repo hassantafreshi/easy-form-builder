@@ -72,6 +72,11 @@ WordPress 6.3 or later and PHP 7.4 or later.
   coming in are heard by screen readers. Arabic: an Iranian rial amount reads "٤٥٠٬٠٠٠ ريال إيراني" (was "ر.إ."), the
   same in PHP and the browser. Tests: `tests/test-phrase-existing-r19.php`, `tests/test-pay-irr-ar-r19.js`,
   `tests/test-persiapay-box-r19.php`, `tests/test-visitor-phrases-r19.js`.
+* Waits and the older Persia Pay field in Arabic (QA r20, decision 22): with WordPress' and the plugin's Arabic packs
+  "no more codes today" read "(ساعتين دقيقتان)" (two hours two minutes) for 21 h 30 min; every wait now keeps its real
+  number in every language ("(٢١ ساعة ٣٠ دقيقة)", "(٤ دقائق)"), the same in PHP and in the browser's countdown. The older
+  Persia Pay field's total and its first 0 name the rial ("١٢٥٬٠٠٠ ريال إيراني", was "ر.إ."); the catalogue knows Persia
+  Pay 1.0.3. Tests: `tests/test-wait-count-r20.php`, `tests/test-persiapay-irr-ar-r20.js`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'
