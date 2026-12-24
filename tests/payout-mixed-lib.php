@@ -21,7 +21,7 @@ require_once __DIR__ . '/e2e-wp/made-links.php'; // QA r20 T5: what each link wa
 
 class EfbPayoutMixed {
 	/** What the owner set and these tests change, besides the settings row and the plan (the same list: ctl-payout.php efb_po_keep()). */
-	const KEEP = array('emsfb_pay_legacy_migration', 'emsfb_pay_legacy_bak_%', 'emsfb_pgw_%', 'emsfb_pay_stripe_moved', 'emsfb_pay_paypal_moved', 'emsfb_pay_persiapay_moved', 'emsfb_dev_mode', 'emsfb_addon_pending_work', 'WPLANG', 'usermeta:locale');
+	const KEEP = array('emsfb_pay_legacy_migration', 'emsfb_pay_legacy_bak_%', 'emsfb_pgw_%', 'emsfb_pay_stripe_moved', 'emsfb_pay_paypal_moved', 'emsfb_pay_persiapay_moved', 'emsfb_dev_mode', 'emsfb_addon_pending_work', 'emsfb_review_state', 'efb_e2e_payout_%', 'efb_test_payout_%', 'WPLANG', 'usermeta:locale');
 	const ADDONS = array('stripe', 'paypal', 'persiapay');
 
 	public $H;

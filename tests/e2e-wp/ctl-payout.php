@@ -85,7 +85,7 @@ function efb_po_write( array $patch ) {
 function efb_po_keep() {
 	$pid = (int) getenv( 'EFB_E2E_KEEP_PID' );
 	if ( $pid < 1 ) efb_po_out( array( 'error' => 'this command changes what the owner set: call it from a test run that keeps the site (EFB_E2E_KEEP_PID)' ) );
-	$names = array( 'emsfb_pay_legacy_migration', 'emsfb_pay_legacy_bak_%', 'emsfb_pgw_%', 'emsfb_pay_stripe_moved', 'emsfb_pay_paypal_moved', 'emsfb_pay_persiapay_moved', 'emsfb_dev_mode', 'emsfb_addon_pending_work' );
+	$names = array( 'emsfb_pay_legacy_migration', 'emsfb_pay_legacy_bak_%', 'emsfb_pgw_%', 'emsfb_pay_stripe_moved', 'emsfb_pay_paypal_moved', 'emsfb_pay_persiapay_moved', 'emsfb_dev_mode', 'emsfb_addon_pending_work', 'efb_e2e_payout_%', 'efb_test_payout_%' );
 	foreach ( (array) get_option( 'efb_e2e_site_keeps', array() ) as $k ) if ( (int) ( $k['pid'] ?? 0 ) === $pid && in_array( $names[0], (array) ( $k['names'] ?? array() ), true ) ) return;
 	require_once __DIR__ . '/site-keep.php';
 	$s = efb_e2e_site_keep( $pid, $names, false );
@@ -199,7 +199,14 @@ switch ( $efb_po_cmd ) {
 		foreach ( $efb_po_rest as $id ) {
 			$id = (int) $id;
 			$n = (string) $wpdb->get_var( $wpdb->prepare( "SELECT form_name FROM {$wpdb->prefix}emsfb_form WHERE form_id = %d", $id ) ); // phpcs:ignore
-			if ( $id > 0 && 0 === strpos( $n, 'PAY-OUT ' ) && $wpdb->delete( $wpdb->prefix . 'emsfb_form', array( 'form_id' => $id ) ) ) $gone[] = $id;
+			if ( $id > 0 && 0 === strpos( $n, 'PAY-OUT ' ) ) {
+				// QA r20 T5: with its entries, versions and jobs, as at the end of a run (they stayed behind without their form).
+				$r = get_option( efb_e2e_scaffold_form_record( $id ), null );
+				$x = efb_e2e_scaffold_form_remove( $id, is_array( $r ) ? (float) ( $r['t'] ?? 0 ) : microtime( true ) );
+				efb_e2e_scaffold_ops_remove( array( $id => true ), $x['tracks'] );
+				delete_option( efb_e2e_scaffold_form_record( $id ) );
+				$gone[] = $id;
+			}
 		}
 		efb_po_out( array( 'deleted' => $gone ) );
 		break;

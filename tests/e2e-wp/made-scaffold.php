@@ -224,6 +224,15 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		$p      = $wpdb->prefix;
 		$tracks = array_flip( array_map( 'strval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT track FROM `{$p}emsfb_msg_` WHERE form_id = %d", $fid ) ) ) ); // phpcs:ignore
 		$n      = count( $tracks );
+		// QA r20 T5: the payments of the framework gateways on this form (a fake provider's), with their events and refunds; first,
+		// as deleting the entries takes the form's id off them.
+		$has = function ( $x ) use ( $wpdb, $p ) { return $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $p . $x ) ) === $p . $x; };
+		if ( $fid > 0 && $has( 'emsfb_pmt_' ) ) {
+			foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM `{$p}emsfb_pmt_` WHERE form_id = %d", $fid ) ) as $pid ) { // phpcs:ignore
+				foreach ( array( 'emsfb_pmt_evt_', 'emsfb_pmt_rfd_' ) as $x ) if ( $has( $x ) ) $wpdb->delete( $p . $x, array( 'payment_id' => (int) $pid ) );
+				$wpdb->delete( $p . 'emsfb_pmt_', array( 'id' => (int) $pid ) );
+			}
+		}
 		if ( $n > 2000 || ! class_exists( '\Emsfb\Privacy' ) ) {
 			// A bulk seed (no files): at once, as ctl.php f14-clear does, with what the test's list operations wrote about them.
 			foreach ( array( 'emsfb_msg_log_', 'emsfb_msg_notes_', 'emsfb_rsp_' ) as $x ) {
