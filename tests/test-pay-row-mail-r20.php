@@ -70,6 +70,7 @@ foreach ($cases as $c) {
 		$want = $c['amount'] === null ? 'Unknown' : ($c['currency'] === '' ? $c['amount']
 			: Money::format(Money::from_decimal($c['amount'], $c['currency']), $c['currency'], $loc));
 		$got = mail_cells(entry($c['row']), $loc)['payAmount'] ?? '(no line)';
+		if ($c['currency'] === '') $got = Money::latin_digits($got); // no currency kept: the number alone, in the page's digits
 		if ($table) echo "| {$c['name']} | {$loc} | {$got} |\n";
 		else t("{$c['name']}, {$loc}", $got, $want);
 	}

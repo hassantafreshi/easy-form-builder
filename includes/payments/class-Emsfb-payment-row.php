@@ -81,8 +81,15 @@ class Payment_Row {
 			if ( $minor !== null ) return Payments\Money::format( $minor, $m['currency'], $locale, $m['gateway'] );
 		}
 		if ( $m['currency'] !== '' && $m['currency'] !== 'IRT' && class_exists( __NAMESPACE__ . '\\Formbuilder' ) ) return Formbuilder::formatPrice_efb( $m['amount'], $m['currency'] );
-		$n = strlen( (string) strrchr( $m['amount'], '.' ) );
-		$num = function_exists( 'number_format_i18n' ) ? number_format_i18n( (float) $m['amount'], $n > 1 ? $n - 1 : 0 ) : $m['amount'];
+		$n = max( 0, strlen( (string) strrchr( $m['amount'], '.' ) ) - 1 );
+		$num = function_exists( 'number_format_i18n' ) ? number_format_i18n( (float) $m['amount'], $n ) : $m['amount'];
+		if ( $m['currency'] === '' && class_exists( '\NumberFormatter' ) ) { // no currency kept: the number alone, in the page's digits
+			$num_sys = preg_match( '/^(ar|ary|arq|arz)([-_]|$)/i', $locale ) ? 'arab' : ( preg_match( '/^(fa|ckb|ps|ur)([-_]|$)/i', $locale ) ? 'arabext' : 'latn' );
+			$f = new \NumberFormatter( ( $locale !== '' ? $locale : 'en_US' ) . '@numbers=' . $num_sys, \NumberFormatter::DECIMAL );
+			$f->setAttribute( \NumberFormatter::FRACTION_DIGITS, $n );
+			$out = $f->format( (float) $m['amount'] );
+			if ( is_string( $out ) && $out !== '' ) $num = $out;
+		}
 		return trim( $num . ' ' . $m['currency'] );
 	}
 

@@ -2914,6 +2914,10 @@ class efbFunction {
 			/* translators: CVC = Card Verification Code - 3-digit security code on credit cards */
 			"cardCVC" => $state  &&  isset($ac->text->cardCVC) ? $ac->text->cardCVC : esc_html__('Card CVC','easy-form-builder'),
 			"payNow" => $state  &&  isset($ac->text->payNow) ? $ac->text->payNow : esc_html__('Pay Now','easy-form-builder'),
+			// QA r20 M1: the entry's payment: an amount the entry does not hold, and Toman as its phrase.
+			"payUnknown" => $state && isset($ac->text->payUnknown) ? $ac->text->payUnknown : esc_html__('Unknown','easy-form-builder'),
+			/* translators: %s: an amount in Iranian toman, e.g. 450,000 */
+			"payToman" => $state && isset($ac->text->payToman) ? $ac->text->payToman : esc_html(emsfb_toman_phrase_efb(__('%s Toman','easy-form-builder'))),
 			"payAmount" => $state  &&  isset($ac->text->payAmount) ? $ac->text->payAmount : esc_html__('Pay amount','easy-form-builder'),
 			"successPayment" => $state  &&  isset($ac->text->successPayment) ? $ac->text->successPayment : esc_html__('Success payment','easy-form-builder'),
 			"transctionId" => $state  &&  isset($ac->text->transctionId) ? $ac->text->transctionId : esc_html__('Transaction Id','easy-form-builder'),
