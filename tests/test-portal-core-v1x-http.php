@@ -28,6 +28,7 @@
  */
 require __DIR__ . '/portal-http-lib.php';
 $H = new EfbF12bHttp();
+$H->fill = 4; // QA r20 T5: a person's time; the site's minimum time (3 s by default) puts a faster entry in the spam box
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 $H->keep_site(array('WPLANG')); // QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 $X = new EfbPortalHttp($H);

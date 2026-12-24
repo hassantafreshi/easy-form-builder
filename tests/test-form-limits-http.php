@@ -26,6 +26,7 @@ function t($name, $actual, $expected) {
 }
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
+$H->fill = 4; // QA r20 T5: a person's time; the site's minimum time (3 s by default) puts a faster entry in the spam box
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 $H->ctl('plan', '3');
 $H->ctl('f11-mu');
@@ -44,6 +45,7 @@ $sub = function ($F, $email, $ip, $extra = array()) use ($H, $rows) {
 	$rr = $rows($F, $email);
 	foreach ($rr as $i => $r) $rr[$i] = array_merge(array('form_id' => $F['form_id'], 'amount' => $i + 2), $r);
 	$body = array_merge(array('id' => $F['form_id'], 'type' => 'form', 'sid' => $p['sid'] ?? '', 'runtime_token' => $p['runtime_token'] ?? '', 'request_id' => EfbF11Http::uuid(), 'name' => 'F11', 'url' => $H->base . '/', 'page_id' => 0, 'value' => json_encode($rr)), $extra);
+	if ($H->fill) sleep((int) $H->fill);
 	return array($prep, $H->http('POST', '/wp-json/Emsfb/v1/forms/message/add', $body, array('X-WP-Nonce' => $p['nonce'] ?? '', 'sid' => $p['sid'] ?? '', 'X-Forwarded-For' => $ip)));
 };
 

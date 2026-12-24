@@ -27,9 +27,11 @@ function t($name, $actual, $expected) {
 }
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
+$H->fill = 4; // QA r20 T5: a person's time; the site's minimum time (3 s by default) puts a faster entry in the spam box
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 
 $H->ctl('plan', '3');
+$H->ctl('locale', ''); // the sentences below are English; the site's language is put back when this ends (f11-http-lib.php)
 $rows = function ($F, $email = 'guest@example.test') { return array(array('id_' => $F['email'], 'name' => 'Email', 'type' => 'email', 'value' => $email), array('id_' => $F['name'], 'name' => 'Name', 'type' => 'text', 'value' => 'Guest')); };
 $entries = function ($fid) use ($H) { return count((array) $H->ctl('entries', (string) $fid)); };
 
@@ -78,6 +80,7 @@ foreach ($preps as $i => $pp) {
 	curl_multi_add_handle($mh, $ch);
 	$hs[] = $ch;
 }
+sleep((int) $H->fill);
 do { $st = curl_multi_exec($mh, $running); if ($running) curl_multi_select($mh, 1); } while ($running && $st === CURLM_OK);
 $ok = 0; $full = 0; $other = array();
 foreach ($hs as $ch) {

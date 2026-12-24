@@ -24,6 +24,7 @@
  */
 require __DIR__ . '/f12b-http-lib.php';
 $H = new EfbF12bHttp();
+$H->fill = 4; // QA r20 T5: a person's time; the site's minimum time (3 s by default) puts a faster entry in the spam box
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n"; echo "\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 $H->keep_site(array('WPLANG')); // QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
 
@@ -51,12 +52,14 @@ class EfbPortalClient {
 }
 $mails = function () use ($H) { $l = $H->ctl('option', 'efb_e2e_mail_bodies'); return is_array($l) ? array_values($l) : array(); };
 $code_of = function ($m) { return $m && preg_match('/letter-spacing:6px[^>]*>(\d{4,10})</', $m['message'], $x) ? $x[1] : ''; };
+/* The code e-mails only: the queue may deliver a notification about an earlier entry at any moment. */
+$codes = function () use ($mails, $code_of) { return array_values(array_filter($mails(), function ($m) use ($code_of) { return $code_of($m) !== ''; })); };
 $sms = function () use ($H) { $l = $H->ctl('f02-sms'); return is_array($l) ? array_values($l) : array(); };
-$signin = function (EfbPortalClient $P, $dest, $channel = 'email') use ($mails, $code_of, $sms, $H) {
+$signin = function (EfbPortalClient $P, $dest, $channel = 'email') use ($codes, $code_of, $sms, $H) {
 	$H->ctl('set-option', 'efb_e2e_mail_bodies', 'del');
 	$s = $P->op('start', array('channel' => $channel, 'dest' => $dest));
 	if (empty($s['success'])) return array('start' => $s);
-	if ($channel === 'email') { $m = $mails(); $code = $code_of(end($m)); } else { $l = $sms(); $code = preg_match('/(\d{6})/', (string) (end($l)['msg'] ?? ''), $x) ? $x[1] : ''; }
+	if ($channel === 'email') { $m = $codes(); $code = $code_of(end($m)); } else { $l = $sms(); $code = preg_match('/(\d{6})/', (string) (end($l)['msg'] ?? ''), $x) ? $x[1] : ''; }
 	$v = $P->op('verify', array('cid' => $s['data']['challenge_id'], 'code' => $code));
 	if (!empty($v['success'])) $P->csrf = $v['data']['csrf'];
 	return array('start' => $s, 'verify' => $v, 'code' => $code);
@@ -66,6 +69,7 @@ try {
 	echo "--- setup ---\n";
 	$smtp0 = $H->ctl('setting', 'smtp');
 	$H->ctl('plan', '3');
+	$H->ctl('locale', ''); // the sentences below are English; the site's language is put back when this ends (f11-http-lib.php)
 	$H->ctl('f11-mu'); $H->ctl('f02-mu'); $H->ctl('f06-mu');
 	$c20('mu');
 	$H->ctl('set-option', 'efb_e2e_capture_mail', '1');
@@ -124,10 +128,10 @@ try {
 	$P = new EfbPortalClient($H);
 	$H->ctl('set-option', 'efb_e2e_mail_bodies', 'del');
 	$none = $P->op('start', array('channel' => 'email', 'dest' => "nobody.{$run}@example.test"));
-	$after_none = $mails();
+	$after_none = $codes();
 	$c20('reset');
 	$ok = $P->op('start', array('channel' => 'email', 'dest' => $fa(strtoupper($mail_a))));
-	$m = $mails(); $m = end($m);
+	$m = $codes(); $m = end($m);
 	t('an address without entries gets the same answer and no e-mail', array(!empty($none['success']), array_keys($none['data'] ?? array()) === array_keys($ok['data'] ?? array()), count($after_none), strpos($none['data']['message'] ?? '', 'If we find submissions for') === 0), array(true, true, 0, true));
 	t('an address with entries (typed in capitals) gets one e-mail: "Your sign-in code for …", the code in a left-to-right block, no link', array(!empty($ok['success']), (bool) $m, strpos((string) $m['subject'], 'Your sign-in code for') !== false, $code_of($m) !== '', (bool) preg_match('#href=["\']https?://[^"\']*(track|efb)#i', (string) $m['message'])), array(true, true, true, true, false));
 	t('… the answer names the address masked, never in full', array(strpos(json_encode($ok), $mail_a), (bool) preg_match('/\*\*\*/', $ok['data']['masked'] ?? '')), array(false, true));
@@ -142,7 +146,7 @@ try {
 	t('the same code again (another browser): refused (efb_verify_expired)', $again['code'] ?? '', 'efb_verify_expired');
 	$c20('reset');
 	$s2 = $Q->op('start', array('channel' => 'email', 'dest' => $mail_b));
-	$m2 = $mails(); $m2 = end($m2);
+	$m2 = $codes(); $m2 = end($m2);
 	$R = new EfbPortalClient($H);
 	$other = $R->op('verify', array('cid' => $s2['data']['challenge_id'], 'code' => $code_of($m2)));
 	t('a code checked from another pre-session (another browser) is not found', $other['code'] ?? '', 'efb_verify_expired');
@@ -151,7 +155,7 @@ try {
 	$s3 = $Rc->op('start', array('channel' => 'email', 'dest' => $mail_b));
 	$ch = $c20('chal', $s3['data']['challenge_id']);
 	t('a sign-in challenge is fid 0, field "portal", bound to the pre-session; a form\'s lookup of the same id finds nothing', array($ch['row']['fid'] ?? -1, $ch['row']['field_id'] ?? '', ($ch['row']['sid'] ?? 0) >= 16, $ch['form_lookup']), array(0, 'portal', true, false));
-	$m3 = $mails(); $m3 = end($m3);
+	$m3 = $codes(); $m3 = end($m3);
 	$c20('expire', $s3['data']['challenge_id']);
 	$ex = $Rc->op('verify', array('cid' => $s3['data']['challenge_id'], 'code' => $code_of($m3)));
 	t('an expired code: efb_verify_expired (410)', array($ex['code'] ?? '', $ex['status'] ?? 0), array('efb_verify_expired', 410));
