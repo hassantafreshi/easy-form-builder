@@ -9,6 +9,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit( 1 );
 }
+require_once __DIR__ . '/helper-track.php'; // QA r20 T1/T4: what this command makes is recorded for the calling test run
 $b5_args = isset( $args ) && is_array( $args ) ? array_values( $args ) : array();
 $b5_cmd  = isset( $b5_args[0] ) ? $b5_args[0] : '';
 $b5_rest = array_slice( $b5_args, 1 );

@@ -133,10 +133,11 @@ try {
 	$A2 = array(); foreach ((array) ($fl2['data'] ?? array()) as $f) if ($f['id'] === $fid) $A2 = $f;
 	t('a page deleted: no longer listed (the cache is forgotten)', array(count($A2['pages'] ?? array()), in_array($placed['block']['url'], array_column($A2['pages'] ?? array(), 'url'), true)), array(4, false));
 	$sl = 'efb_v1x_' . $run;
-	$H->ctlb('user', $sl);
+	$SU = $H->ctlb('user', $sl);
+	$sl = $SU['login'] ?? ''; // QA r20 T2: the name and password the helper used
 	$sub_c = new EfbPortalHttpClient($H);
 	$keep = $H->jar; $H->jar = $sub_c->jar;
-	$H->login($sl, $sl . '-pass-123');
+	t('(the subscriber logs in)', $H->login($sl, $SU['password'] ?? ''), true);
 	$sn = trim($H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body']);
 	$H->jar = $keep;
 	$fs = $sub_c->op('forms', array(), false, array('X-WP-Nonce' => $sn));

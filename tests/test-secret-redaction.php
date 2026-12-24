@@ -72,9 +72,9 @@ $save(array('secretKey' => $new));
 t('a typed key replaces it', $H->ctlb('secret', 'secretKey', $new)['equals'], true);
 $save(array('paypalSKey' => '__clear__'));
 t('"__clear__" removes it', $H->ctlb('secret', 'paypalSKey')['set'], false);
-$H->ctl('user', 'efb_f12b_editor', 'editor');
+$ED = $H->ctl('user', 'efb_f12b_editor', 'editor'); // QA r20 T2: the name and password the helper used (never an owner's account of that name)
 $H->fresh_jar();
-$H->login('efb_f12b_editor', 'efb_f12b_editor-pass-123');
+t('(the editor logs in)', $H->login($ED['login'] ?? '', $ED['password'] ?? ''), true);
 $en = trim($H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body']);
 $row = $H->ctlb('settings-redacted'); $row['secretKey'] = 'editor-tries-this-key';
 $r = $H->ajax(array('action' => 'set_settings_Emsfb', 'nonce' => $en, 'message' => json_encode($row)));

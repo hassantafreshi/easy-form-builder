@@ -141,8 +141,8 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		efb_e2e_scaffold_quiet( static function () use ( $wpdb, $kind, $id, $owner ) {
 			$base = array( 'id' => $id, 'pid' => $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) );
 			if ( 'emsfb_form' === $kind ) {
-				$name = $wpdb->get_var( $wpdb->prepare( "SELECT form_name FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", $id ) ); // phpcs:ignore
-				if ( null !== $name ) update_option( efb_e2e_scaffold_form_record( $id ), $base + array( 'name' => (string) $name ), false );
+				$f = $wpdb->get_row( $wpdb->prepare( "SELECT form_name, form_create_date FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", $id ), ARRAY_A ); // phpcs:ignore
+				if ( $f ) update_option( efb_e2e_scaffold_form_record( $id ), $base + array( 'name' => (string) $f['form_name'], 'born' => (string) $f['form_create_date'] ), false );
 			} else {
 				$e = $wpdb->get_row( $wpdb->prepare( "SELECT form_id, track FROM `{$wpdb->prefix}emsfb_msg_` WHERE msg_id = %d", $id ), ARRAY_A ); // phpcs:ignore
 				if ( $e ) update_option( 'efb_e2e_made_entry_' . $id, $base + array( 'form' => (int) $e['form_id'], 'track' => (string) $e['track'] ), false );
@@ -309,9 +309,13 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 			if ( ! is_array( $r ) || empty( $r['id'] ) ) { delete_option( $n ); continue; }
 			if ( ! $gone( $r ) ) continue;
 			$fid  = (int) $r['id'];
-			$name = $wpdb->get_var( $wpdb->prepare( "SELECT form_name FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", $fid ) ); // phpcs:ignore
+			$f    = $wpdb->get_row( $wpdb->prepare( "SELECT form_name, form_create_date FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", $fid ), ARRAY_A ); // phpcs:ignore
+			$name = $f ? $f['form_name'] : null;
 			if ( null !== $name ) {
-				if ( (string) $name !== (string) ( $r['name'] ?? '' ) ) {
+				// QA r20 T4: a test that renames its own form (a save in the builder) takes it away at its end: the same id
+				// and the same moment it was made. After a kill a renamed form stays: the owner may have taken it over.
+				$same = (string) $name === (string) ( $r['name'] ?? '' ) || ( $only && isset( $r['born'] ) && (string) $r['born'] === (string) $f['form_create_date'] );
+				if ( ! $same ) {
 					$lines[] = 'site-keep: note: form ' . $fid . ' was made by a test run (process ' . (int) ( $r['pid'] ?? 0 ) . ') but is now called "' . $name . '"; it is left in place.';
 				} else {
 					$x = efb_e2e_scaffold_form_remove( $fid, (float) ( $r['t'] ?? 0 ) );

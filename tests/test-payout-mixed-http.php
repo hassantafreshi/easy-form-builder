@@ -110,7 +110,7 @@ foreach ($COMBOS as $name => $combo) {
 		$w2 = $M->ctl('where');
 		t("$name K3 the move runs once (idempotent: a second request changes nothing)", $w2, $w);
 		$A = new EfbF11Http();
-		$A->login('admin', 'admin-pass-123');
+		$A->login(getenv('EFB_E2E_USER') ?: 'admin', getenv('EFB_E2E_PASS') ?: 'admin-pass-123');
 		$scr = $A->http('GET', '/wp-admin/admin.php?page=Emsfb_stripe_keys', null, array(), false);
 		t("$name K4 the Stripe screen: the saved key masked (•••• bE2e), never the key or its ciphertext", array($scr['status'], strpos($scr['body'], '•••• bE2e') !== false, strpos($scr['body'], $sk) === false, strpos($scr['body'], 'enc:v1:') === false, strpos($scr['body'], 'pk_test_EfbE2e') !== false), array(200, true, true, true, true));
 		preg_match('/name="_wpnonce" value="([^"]+)"/', $scr['body'], $nm);
@@ -197,7 +197,7 @@ foreach ($COMBOS as $name => $combo) {
 	$pt = $M->ctl('pay-table');
 	t("$name T1 the Stripe payments (one paid, one not) are in the add-ons' table (" . ($newcore ? 'created by the add-on' : 'as before') . ')', array($pt['table'], $pt['rows'] >= 2, $pt['version']), array(true, true, '1.1')); // B8: the add-ons' table schema is 1.1 (decimal(15,3))
 	$A = isset($A) ? $A : new EfbF11Http();
-	if (!$A->login('admin', 'admin-pass-123')) $A->login('admin', 'admin-pass-123');
+	if (!$A->login(getenv('EFB_E2E_USER') ?: 'admin', getenv('EFB_E2E_PASS') ?: 'admin-pass-123')) $A->login(getenv('EFB_E2E_USER') ?: 'admin', getenv('EFB_E2E_PASS') ?: 'admin-pass-123');
 	$pg = $A->http('GET', '/wp-admin/admin.php?page=Emsfb_stripe_payment', null, array(), false);
 	t("$name T2 the Stripe payments page opens (" . ($newcore ? 'loaded by the add-on' : 'loaded by core') . ')', $pg['status'], 200);
 	if ($newcore && !$oldaddon) {

@@ -120,13 +120,13 @@ module.exports = function (S) {
     muOn();
     const F = ctl('f11-form', 'F11 e2e roles', 'stateForm=1&allowed_roles=editor');
     const url = ctl('page', String(F.form_id)).url;
-    ctl('user', 'efb_e2e_sub', 'contributor'); // not an editor; lands on the dashboard (a subscriber's profile screen has a core script error)
-    ctl('user', 'efb_e2e_ed', 'editor');
-    const s = await adminPage({}, 'f11-sub', 'efb_e2e_sub', 'efb_e2e_sub-pass-123');
+    const SB = ctl('user', 'efb_e2e_sub', 'contributor'); // not an editor; lands on the dashboard (a subscriber's profile screen has a core script error)
+    const ED = ctl('user', 'efb_e2e_ed', 'editor'); // QA r20 T2: the names and passwords the helper used (a failed login throws)
+    const s = await adminPage({}, 'f11-sub', SB.login, SB.password);
     await s.goto(url, { waitUntil: 'load' });
     await s.waitForSelector('[data-efb-gate="role"]', { timeout: 15000 });
     R.check('f11d: a contributor (not an editor) → "Your account does not have access to this form."', (await s.evaluate(() => document.querySelector('[data-efb-gate="role"]').textContent.trim())) === 'Your account does not have access to this form.');
-    const e = await adminPage({}, 'f11-ed', 'efb_e2e_ed', 'efb_e2e_ed-pass-123');
+    const e = await adminPage({}, 'f11-ed', ED.login, ED.password);
     await e.goto(url, { waitUntil: 'load' });
     await e.waitForSelector(byId(F.email + '_'), { timeout: 20000 });
     R.check('f11d: editor → the form', await e.evaluate((fid) => !!document.getElementById('body_efb_' + fid) && !document.querySelector('[data-efb-gate="role"]'), F.form_id));

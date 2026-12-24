@@ -63,34 +63,38 @@ const php = () => env('EFB_PHP') || (process.platform === 'win32' && fs.existsSy
 const boot = () => `define("WP_USE_THEMES",false);require ${JSON.stringify(wpLoad())};`;
 
 /*
- * QA r17 T4 (decision 23 on test sites): about 30 browser tests switch the site language (update_option('WPLANG'),
- * ctl locale, a user's locale) and set it back to English at the end, or not at all after a kill: an owner's Persian
- * site was left in English. The first such write of a run that does not keep the site already keeps the language
- * (WPLANG and the users' "locale"), so it is put back as it was when the run ends, also after Ctrl-C or SIGTERM, and
- * by the next start after a kill -9.
+ * QA r20 T4 (decision 23 on test sites): every run that changes the site keeps it (keepSite), from the first PHP call that
+ * does on: the settings row, the plan, the licence state and the language (WPLANG and the users' "locale"; QA r17 T4: about
+ * 30 browser tests switch it) go back as they were when the run ends, also after Ctrl-C or SIGTERM, and by the next start
+ * after a kill -9. What the test inserts itself (a form, an entry, a page, an account) is recorded like a helper's
+ * (tests/e2e-wp/helper-track.php) and goes with it, never anything the run did not insert. A test that changes more names
+ * calls keepSite() itself, before anything else.
  */
-const LANG_WRITE = /\b(?:update|add|delete)_option\(\s*['"]WPLANG['"]|_user_meta\([^;]*['"]locale['"]|\$args=[^;]*\\?"locale\\?"/;
-let langKept = false;
-function keepLanguage(code) {
-  if (langKept || process.env.EFB_E2E_KEEP_PID || !LANG_WRITE.test(code)) return;
-  langKept = true;
-  try { keepSite(['WPLANG', 'usermeta:locale'], { only: true }); } catch (e) { console.log(`(the site language could not be kept: ${e.message})`); }
+const MAKES = /wp_insert_(?:post|user)|wp_create_user|insert\([^;]{0,60}emsfb_(?:form|msg_)\b|INSERT INTO[^;]{0,60}emsfb_(?:form|msg_)\b/i;
+const CHANGES = /ctl(?:-\w+)?\.php|set_setting_Emsfb|emsfb_setting\b|(?:update|add|delete)_(?:option|user_meta)\(|wp_update_user|\$args=/;
+let siteKept = false;
+function autoKeep(code) {
+  if (siteKept || process.env.EFB_E2E_KEEP_PID || !(CHANGES.test(code) || MAKES.test(code))) return;
+  siteKept = true;
+  try { keepSite(['WPLANG', 'usermeta:locale']); } catch (e) { console.log(`(the site could not be kept: ${e.message})`); }
 }
 
 /** Runs PHP code with WordPress loaded; returns what it printed. */
 function wpEval(code, opts = {}) {
-  keepLanguage(code);
+  autoKeep(code);
   // QA r16 T4: in a run that keeps the site (keepSite), each call records how it left the site (site-keep.php touch).
   const touch = process.env.EFB_E2E_KEEP_PID
     ? `require_once ${JSON.stringify(path.join(__dirname, 'e2e-wp', 'site-keep.php'))};if(function_exists("efb_e2e_site_touch_at_end"))efb_e2e_site_touch_at_end();`
     : '';
-  // QA r20 T4: a settings write of a test leaves the row's e-mail, edit_by and date as they are (site-owner.php).
-  const hold = /set_setting_Emsfb/.test(code) ? `require_once ${JSON.stringify(path.join(__dirname, 'e2e-wp', 'site-keep.php'))};if(function_exists("efb_e2e_site_row_hold"))efb_e2e_site_row_hold();` : '';
-  return execFileSync(php(), ['-r', boot() + touch + hold + code], { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024, ...opts });
+  // QA r20 T1/T4: a form, an entry, a page or an account the test inserts itself is recorded (and goes when the run ends);
+  // a settings write leaves the row's e-mail, edit_by and date as they are.
+  const track = MAKES.test(code) || /set_setting_Emsfb/.test(code) ? `$efb_track=${JSON.stringify(path.join(__dirname, 'e2e-wp', 'helper-track.php'))};if(is_file($efb_track))require_once $efb_track;` : '';
+  return execFileSync(php(), ['-r', boot() + touch + track + code], { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024, ...opts });
 }
 
 /** Runs a PHP script of tests/ (a seed script) with the same WordPress; returns what it printed. */
 function phpScript(file, args = [], opts = {}) {
+  autoKeep('$args='); // QA r20 T4: a seed script changes the site
   return execFileSync(php(), [path.isAbsolute(file) ? file : path.join(__dirname, file), ...args.map(String)], {
     encoding: 'utf8', maxBuffer: 50 * 1024 * 1024, env: { ...process.env, EFB_WP_ROOT: site().root || 'none' }, ...opts,
   });
@@ -128,7 +132,7 @@ function siteState(want) {
 function keepSite(extra = [], { only = false } = {}) {
   const ctlFile = path.join(__dirname, 'e2e-wp', 'ctl.php');
   const call = (...a) => { const o = wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(ctlFile)};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
-  langKept = true; // this run keeps the site: the language is either in `extra` or not changed by it
+  siteKept = true;
   const snap = call('site-keep', process.pid, (only ? ['!only'] : []).concat(extra || []).join(','));
   if (!snap || !snap.options) throw new Error('site-keep failed');
   for (const line of snap.report || []) console.log(line); // QA r16 T3/T4: what a stopped run had left, and what was done

@@ -37,6 +37,9 @@ $tmp = sys_get_temp_dir() . '/efb-ai-' . getmypid() . '.json';
 $file = function ($v) use ($tmp) { file_put_contents($tmp, json_encode($v, JSON_UNESCAPED_UNICODE)); return $tmp; };
 $made = array();
 $flags = function ($map) use ($H) { foreach ($map as $k => $v) $H->ctl('addon-flag', $k, $v ? '1' : '0'); };
+// QA r20 T4 (decision 23 on test sites): also what this test writes besides the settings: an application password of the
+// admin's account, the import records and its own mu-plugin's options.
+$H->keep_site(array('WPLANG', 'usermeta:locale', 'usermeta:_application_passwords', 'using_application_passwords', 'efb_form_package_imports', 'efb_e2e_ai_saved', 'efb_e2e_ai_status'));
 $before = $ai('caps', 'split');
 $was = array();
 foreach (array('AdnTSG', 'AdnCLC', 'AdnADR', 'AdnSPF') as $c) $was[$c] = !empty($before['addons'][$c]['installed']);
@@ -160,10 +163,10 @@ try {
 	t('AI-2 on Free: a new field whose phone size only repeats its size is no mobile layout (saved); a choice that gives its id_ keeps it, renamed', $r['status'] === 200 && count($o2) === 2 && ($o2[0]['id_'] ?? '') === ($opts[0]['id_'] ?? '-') && $o2[0]['value'] === 'Small (S)' && $o2[1]['id_'] !== ($opts[1]['id_'] ?? '') && $o2[1]['value'] === 'Medium', array($r['status'], $r['json'], $o2));
 	$h = $r['json']['base_hash'] ?? $h;
 	$H->ctl('plan', 3);
-	$H->ctl('user', 'efb_ai_sub', 'subscriber');
+	$SU = $H->ctl('user', 'efb_ai_sub', 'subscriber'); // QA r20 T2: the name and password the helper used
 	$sjar = sys_get_temp_dir() . '/efb-ai-sub-' . getmypid();
 	$H2 = new EfbF11Http();
-	$H2->login('efb_ai_sub', 'efb_ai_sub-pass-123');
+	t('(the subscriber logs in)', $H2->login($SU['login'] ?? '', $SU['password'] ?? ''));
 	$sn = $H2->prepare(0)['json']['nonce'] ?? '';
 	$sr = $H2->http('GET', '/wp-json/Emsfb/v1/admin/forms/' . $fid . '/package', null, array('X-WP-Nonce' => $sn));
 	$sp = $H2->http('POST', '/wp-json/Emsfb/v1/admin/forms/' . $fid . '/update', array('base_hash' => $h, 'patches' => array(array('op' => 'name', 'value' => 'x'))), array('X-WP-Nonce' => $sn));

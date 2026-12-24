@@ -47,8 +47,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit( 1 );
 }
-require_once __DIR__ . '/site-keep.php'; // QA r20 T4: a settings write here leaves the row's e-mail, edit_by and date as they are
-efb_e2e_site_row_hold();
+require_once __DIR__ . '/helper-track.php'; // QA r20 T1/T4: what this command makes is recorded for the calling test run
 $f20_args = isset( $args ) && is_array( $args ) ? array_values( $args ) : array();
 $f20_cmd  = isset( $f20_args[0] ) ? $f20_args[0] : '';
 $f20_rest = array_slice( $f20_args, 1 );

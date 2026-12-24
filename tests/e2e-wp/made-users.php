@@ -13,8 +13,9 @@
  *   $only, those of run $only: its keep release), only when the account is still the one the run made (same ID and login,
  *   made after the record); anything it wrote goes to the site's first administrator. Returns report lines.
  *
- * QA r19 T3: efb_e2e_users_ours( $uid, $login ): whether an account was made by a test helper (recorded, or an older
- *   helper's own: e-mail <login>@example.test). ctl.php / ctl-f12b.php "user" never change the role or the password of
+ * QA r19 T3, QA r20 T2: efb_e2e_users_ours( $uid, $login ): whether an account was made by a test helper: only a record
+ *   says so, never its address (an owner may have an account <login>@example.test too; one that an older helper left
+ *   without a record counts as the owner's). ctl.php / ctl-f12b.php "user" never change the role or the password of
  *   any other account of the same name (the owner's): they make a new account with a name of their own for the run
  *   (efb_e2e_users_login()) and answer with its name and password; "user-del" never removes one.
  *
@@ -33,14 +34,32 @@ if ( ! function_exists( 'efb_e2e_users_track' ) ) {
 		return 'efb_e2e_made_user_' . md5( strtolower( (string) $login ) );
 	}
 
-	/** Records (or completes) the record of an account made for run $owner. */
-	function efb_e2e_users_note( $login, $id, $owner ) {
+	/**
+	 * Records (or completes) the record of an account made for run $owner. Without $id: before the account is made; with
+	 * $later (QA r20 T2) by the site itself, when the test sends its registration form.
+	 */
+	function efb_e2e_users_note( $login, $id, $owner, $later = false ) {
 		$n = efb_e2e_users_record_name( $login );
 		wp_cache_delete( $n, 'options' );
 		$r = get_option( $n, null );
 		if ( ! is_array( $r ) ) $r = array( 'login' => (string) $login, 'id' => 0, 'pid' => (int) $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) );
 		if ( $id ) $r['id'] = (int) $id;
+		elseif ( $later ) $r['later'] = true;
 		update_option( $n, $r, false );
+	}
+
+	/**
+	 * QA r20 T2: whether account $u is the one record $r is about: the recorded id and login; or, for a record without an
+	 * id (a kill while the account was made, or one the site makes from a registration), the login and an account made
+	 * right after the record: an account of that name the owner makes later is the owner's.
+	 */
+	function efb_e2e_users_is( array $r, $u ) {
+		if ( strtolower( $u->user_login ) !== strtolower( (string) ( $r['login'] ?? '' ) ) ) return false;
+		$born = strtotime( $u->user_registered . ' UTC' );
+		$t    = floor( (float) ( $r['t'] ?? 0 ) );
+		if ( $born && $born < $t - 2 ) return false;
+		if ( ! empty( $r['id'] ) ) return (int) $r['id'] === (int) $u->ID;
+		return $born && $born <= $t + ( empty( $r['later'] ) ? 10 : 600 );
 	}
 
 	/** QA r19 T3: whether account $uid ($login) was made by a test helper, so a helper may reset or remove it. */
@@ -49,9 +68,7 @@ if ( ! function_exists( 'efb_e2e_users_track' ) ) {
 		if ( ! $u ) return false;
 		wp_cache_delete( efb_e2e_users_record_name( $u->user_login ), 'options' );
 		$r = get_option( efb_e2e_users_record_name( $u->user_login ), null );
-		if ( is_array( $r ) && ( (int) ( $r['id'] ?? 0 ) === (int) $u->ID || ( empty( $r['id'] ) && strtolower( (string) ( $r['login'] ?? '' ) ) === strtolower( $u->user_login ) ) ) ) return true;
-		// An account an older helper made (before accounts were recorded): its own address.
-		return strtolower( (string) $u->user_email ) === strtolower( $u->user_login . '@example.test' );
+		return is_array( $r ) && efb_e2e_users_is( $r, $u );
 	}
 
 	/**
@@ -121,8 +138,7 @@ if ( ! function_exists( 'efb_e2e_users_track' ) ) {
 			if ( $only ? (int) ( $r['pid'] ?? 0 ) !== (int) $only : ( ! efb_e2e_site_stale( $r ) || efb_e2e_site_inflight_busy( (int) ( $r['pid'] ?? 0 ) ) ) ) continue;
 			$u = ! empty( $r['id'] ) ? get_user_by( 'id', (int) $r['id'] ) : get_user_by( 'login', (string) $r['login'] );
 			if ( ! $u ) { delete_option( $n ); continue; } // never made, or already removed
-			$born = strtotime( $u->user_registered . ' UTC' );
-			if ( $u->user_login !== (string) $r['login'] || ( $born && $born < floor( (float) ( $r['t'] ?? 0 ) ) - 2 ) ) {
+			if ( ! efb_e2e_users_is( $r, $u ) ) {
 				$lines[] = 'site-keep: note: the account ' . $u->user_login . ' was recorded as made by a test run (process ' . (int) ( $r['pid'] ?? 0 ) . '), but it is not the one that run made; it is left in place.';
 				delete_option( $n );
 				continue;

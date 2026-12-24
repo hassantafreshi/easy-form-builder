@@ -10,6 +10,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit( 1 );
 }
+require_once __DIR__ . '/helper-track.php'; // QA r20 T1/T4: what this command makes is recorded for the calling test run
 $f16_args = isset( $args ) && is_array( $args ) ? array_values( $args ) : array();
 $f16_cmd  = isset( $f16_args[0] ) ? $f16_args[0] : '';
 $f16_rest = array_slice( $f16_args, 1 );

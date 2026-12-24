@@ -87,6 +87,7 @@ $reg = function ($token, $hp = '', $wait = 4) use ($H, $R) {
 	$prep = $H->prepare((int) $R['form_id']);
 	if ($wait) sleep($wait);
 	$n = 'efbreg' . substr(md5((string) mt_rand()), 0, 8);
+	$H->ctlb('user-note', $n); // QA r20 T2: the site makes this account: recorded first
 	$r = $H->submit((int) $R['form_id'], array(array('id_' => 'usernameRegisterEFB', 'name' => 'Username', 'type' => 'text', 'value' => $n), array('id_' => 'emailRegisterEFB', 'name' => 'Email', 'type' => 'email', 'value' => $n . '@example.test'), array('id_' => 'passwordRegisterEFB', 'name' => 'Password', 'type' => 'password', 'value' => 'S3cur3-Pass-' . $n)), array('type' => 'register', 'valid' => $token, 'efb_hp' => $hp), $prep);
 	$a = EfbF11Http::answer($r);
 	$a['_user'] = $n;

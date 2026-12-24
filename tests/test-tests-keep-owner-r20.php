@@ -25,6 +25,7 @@ function ok($name, $ok, $detail = '') {
 	$failed++;
 }
 $H = new EfbF12bHttp();
+$H->auto = false; // this guard plays the owner: only the runs it starts keep the site
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\n\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 if (!function_exists('posix_kill') || !is_dir('/proc/self')) { echo "[SKIP] needs Linux with the posix extension\n\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 putenv('EFB_E2E_KEEP_PID'); // this guard plays the owner: its own writes are never a test run's

@@ -36,6 +36,7 @@ t('no test helper records or removes rows by "id above the old maximum"', !$bad,
 
 require __DIR__ . '/f12b-http-lib.php';
 $H = new EfbF12bHttp();
+$H->auto = false; // this guard plays the owner: only the runs it starts keep the site
 if ($why = $H->unavailable()) { echo "[SKIP] the site part: {$why}\n\nRESULTS: {$passed} passed, {$failed} failed\n"; exit($failed ? 1 : 0); }
 if (!function_exists('posix_kill') || !is_dir('/proc/self')) { echo "[SKIP] needs Linux with the posix extension\n\nRESULTS: {$passed} passed, {$failed} failed\n"; exit($failed ? 1 : 0); }
 putenv('EFB_E2E_KEEP_PID'); // this guard plays the owner: its own writes are never a test run's

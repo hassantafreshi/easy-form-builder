@@ -131,13 +131,13 @@ t('B6 no new entry and no payment row', array($entries($pf), count((array) $H->c
 $F = $H->ctl('f11-form', 'F11 roles', 'stateForm=1&allowed_roles=editor');
 $fid = $F['form_id'];
 t('D allowed_roles kept by the sanitizer (existing role)', $F['row0']['allowed_roles'] ?? '', 'editor');
-$H->ctl('user', 'efb_f11_sub', 'subscriber');
-$H->ctl('user', 'efb_f11_ed', 'editor');
+$SU = $H->ctl('user', 'efb_f11_sub', 'subscriber'); // QA r20 T2: the names and passwords the helper used
+$ED = $H->ctl('user', 'efb_f11_ed', 'editor');
 $H->fresh_jar();
 $p = $H->prepare($fid);
 t('D guest: efb_login_required as before', array($p['status'], $p['json']['code'] ?? ''), array(403, 'efb_login_required'));
 $H->fresh_jar();
-t('D subscriber logs in', $H->login('efb_f11_sub', 'efb_f11_sub-pass-123'), true);
+t('D subscriber logs in', $H->login($SU['login'] ?? '', $SU['password'] ?? ''), true);
 $html = $H->http('GET', $H->page($fid), null, array(), false)['body'];
 t('D subscriber: the role card, no form', (bool) (preg_match('/data-efb-gate="role"/', $html) && strpos($html, 'Your account does not have access to this form.') !== false && strpos($html, 'id="body_efb_' . $fid . '"') === false), true);
 $p = $H->prepare($fid);
@@ -145,7 +145,7 @@ t('D subscriber: prepare 403 efb_role_denied', array($p['status'], $p['json']['c
 $s = $H->submit($fid, $rows($F), array('runtime_token' => '', 'request_id' => ''), $H->prepare(0));
 t('D subscriber: direct submit 403 efb_role_denied, nothing stored', array($s['status'], EfbF11Http::answer($s)['code'] ?? '', $entries($fid)), array(403, 'efb_role_denied', 0));
 $H->fresh_jar();
-$H->login('efb_f11_ed', 'efb_f11_ed-pass-123');
+t('(D the editor logs in)', $H->login($ED['login'] ?? '', $ED['password'] ?? ''), true);
 $s = $H->submit($fid, $rows($F));
 t('D editor: saved', !empty(EfbF11Http::answer($s)['success']), true);
 $H->fresh_jar();

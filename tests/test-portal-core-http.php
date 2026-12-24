@@ -407,10 +407,11 @@ try {
 	t('a form that stores nothing (F13 prv_nostore): sent, no efb_entry_stored, no entry', array(!empty($ns['success']), $c20('stored'), count((array) $H->ctl('f14-entries', $N['form_id']))), array(true, array(), 0));
 	$login = 'efb_prt_' . $run;
 	$u = $H->ctlb('user', $login);
+	$login = $u['login'] ?? ''; // QA r20 T2: the name and password the helper used
 	$H->ctlb('msg-uid', (string) $K2['msg_id'], $login);
 	$W = new EfbPortalClient($H);
 	$keep = $H->jar; $H->jar = $W->jar;
-	$H->login($login, $login . '-pass-123');
+	t('(the account logs in)', $H->login($login, $u['password'] ?? ''), true);
 	$rn = trim($H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body']);
 	$H->jar = $keep;
 	$w = $W->op('wp', array('wp_email' => false), false, array('X-WP-Nonce' => $rn));

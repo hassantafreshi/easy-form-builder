@@ -81,9 +81,9 @@ t('e-mail: the message of an "ever" limit', EfbF11Http::answer($b)['m'] ?? '', '
 
 /* per logged-in user */
 $F = $H->ctl('f11-form', 'F11 per user', 'lim_user=1&lim_period=week&lim_user_msg=' . urlencode('Once a week, please (until %s).'));
-$H->ctl('user', 'efb_f11_member', 'subscriber');
+$MB = $H->ctl('user', 'efb_f11_member', 'subscriber'); // QA r20 T2: the name and password the helper used
 $H->fresh_jar();
-$H->login('efb_f11_member', 'efb_f11_member-pass-123');
+t('(the member logs in)', $H->login($MB['login'] ?? '', $MB['password'] ?? ''), true);
 list(, $a) = $sub($F, 'm@example.test', '203.0.113.41');
 list($pp, $b) = $sub($F, 'm2@example.test', '203.0.113.42');
 t('user: once, then refused with the owner\'s text and the reset date', array($ok($a), $code($b), (bool) preg_match('/^Once a week, please \(until .+\)\.$/', EfbF11Http::answer($b)['m'] ?? '')), array(true, 'efb_limit_reached', true));
@@ -125,8 +125,8 @@ t('reset: per-person counters gone, the total kept', array_values(array_map(func
 $H->fresh_jar(); list(, $c) = $sub($F, 'z3@example.test', '203.0.113.71');
 t('reset: the same address may send again', $ok($c), true);
 $H->fresh_jar();
-$H->ctl('user', 'efb_f11_member', 'subscriber');
-$H->login('efb_f11_member', 'efb_f11_member-pass-123');
+$MB = $H->ctl('user', 'efb_f11_member', 'subscriber'); // QA r20 T2: the name and password the helper used
+t('(the member logs in)', $H->login($MB['login'] ?? '', $MB['password'] ?? ''), true);
 $n2 = $H->prepare(0)['json']['nonce'] ?? '';
 $r = $H->http('POST', '/wp-admin/admin-ajax.php', http_build_query(array('action' => 'efb_limits_reset_Emsfb', 'nonce' => $n2, 'form_id' => $F['form_id'])), array('Content-Type' => 'application/x-www-form-urlencoded'), false);
 t('reset: a subscriber is refused', empty($r['json']['data']['success']), true);

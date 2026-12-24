@@ -530,6 +530,7 @@ module.exports = function (S) {
       const Rg = ctlb('auth-form', 'register', 'captcha_provider=question');
       made.push(Rg.form_id);
       const gr = await open(context, pageOf(Rg.form_id), 'f12b-5-register');
+      ctlb('user-note', reg); // QA r20 T2: the site makes this account: recorded first
       await gr.fill('#usernameRegisterEFB_', reg);
       await gr.fill('#emailRegisterEFB_', reg + '@example.test');
       await gr.fill('#passwordRegisterEFB_', reg + '-Pass-123!');
@@ -685,9 +686,9 @@ module.exports = function (S) {
   scenario('f12b-8', 'F12b fa_IR and ar at 375 px on the real site: Settings › Captchas with a masked saved secret, the D2 notice, login and registration with their CAPTCHA, the reply box with its CAPTCHA (RTL, labels at the start, isolated mixed text, nothing off-screen)', async ({ context, adminPage }) => {
     setup('scaptcha=1');
     const made = [];
-    const user = 'efb_f12b_rtl_' + Math.random().toString(36).slice(2, 7);
+    let user = 'efb_f12b_rtl_' + Math.random().toString(36).slice(2, 7);
     try {
-      ctlb('user', user);
+      user = ctlb('user', user).login; // QA r20 T2: the account the helper used
       // As the builder makes them on a right-to-left site: labels txt-right.
       const L = ctlb('auth-form', 'login', 'label_align=txt-right');
       const Rg = ctlb('auth-form', 'register', 'captcha_provider=question&label_align=txt-right');
@@ -777,8 +778,8 @@ module.exports = function (S) {
     setup('scaptcha=1');
     ctl('set-option', 'efb_e2e_reply_window', 'del');
     const made = [];
-    const owner = 'efb_f12b_rown_' + Math.random().toString(36).slice(2, 6);
-    const staff = 'efb_f12b_rstf_' + Math.random().toString(36).slice(2, 6);
+    let owner = 'efb_f12b_rown_' + Math.random().toString(36).slice(2, 6);
+    let staff = 'efb_f12b_rstf_' + Math.random().toString(36).slice(2, 6);
     try {
       const F = form('F12b reply people', NM);
       made.push(F.form_id);
@@ -886,12 +887,13 @@ module.exports = function (S) {
       ctlb('rl-reset');
 
       // The signed-in owner and staff: no CAPTCHA.
-      ctlb('user', owner);
-      ctlb('user', staff);
+      const OW = ctlb('user', owner); // QA r20 T2: the names and passwords the helper used
+      const SF = ctlb('user', staff);
+      owner = OW.login; staff = SF.login;
       ctlb('cap', staff, 'Emsfb', 'editor');
       const EO = seed('Owner ticket');
       ctlb('msg-uid', String(EO.msg_id), owner);
-      for (const [who, pass, track, msg] of [['owner', owner + '-pass-123', EO.track, EO.msg_id], ['staff', staff + '-pass-123', E.track, E.msg_id]]) {
+      for (const [who, pass, track, msg] of [['owner', OW.password, EO.track, EO.msg_id], ['staff', SF.password, E.track, E.msg_id]]) {
         const u = who === 'owner' ? owner : staff;
         const pg = await adminPage({}, 'f12b-9-' + who, u, pass);
         await fake(pg.context());

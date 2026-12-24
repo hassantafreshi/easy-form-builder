@@ -46,6 +46,7 @@ foreach (array(
 /* 2. Stopped runs. */
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
+$H->auto = false; // this guard plays the owner: only the runs it starts keep the site
 if ($why = $H->unavailable()) { echo "[SKIP] the stopped-run part: {$why}\n\nRESULTS: {$passed} passed, {$failed} failed\n"; exit($failed ? 1 : 0); }
 
 $opt = 'efb_e2e_r15_keep_probe';

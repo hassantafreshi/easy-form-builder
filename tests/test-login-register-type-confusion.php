@@ -226,7 +226,7 @@ $reg_payload = array(
 	array( 'id_' => 'emailRegisterEFB', 'name' => 'Email', 'value' => $rogue_email ),
 	array( 'id_' => 'passwordRegisterEFB', 'name' => 'Password', 'value' => 'S3cur3Pass!' ),
 );
-if ( function_exists( 'efb_e2e_users_note' ) ) efb_e2e_users_note( $rogue_user, 0, getmypid() ); // QA r18 T1: the site makes it, if it does: recorded first
+if ( function_exists( 'efb_e2e_users_note' ) ) efb_e2e_users_note( $rogue_user, 0, getmypid(), true ); // QA r18 T1: the site makes it, if it does: recorded first
 $r = efb_submit( $login_form_id, 'register', $reg_payload, $fn, $rest_url );
 $created_sids[] = $r['sid'];
 t( 'type=register at a login form is rejected (success=false)', ( $r['data']['success'] ?? null ) === false, json_encode( $r['data'] ) );
@@ -284,7 +284,7 @@ $reg_payload = array(
 	array( 'id_' => 'emailRegisterEFB', 'name' => 'Email', 'value' => $good_email ),
 	array( 'id_' => 'passwordRegisterEFB', 'name' => 'Password', 'value' => 'S3cur3Pass!' ),
 );
-if ( function_exists( 'efb_e2e_users_note' ) ) efb_e2e_users_note( $good_user, 0, getmypid() ); // QA r18 T1: the site makes this account: recorded first, so it never stays
+if ( function_exists( 'efb_e2e_users_note' ) ) efb_e2e_users_note( $good_user, 0, getmypid(), true ); // QA r18 T1: the site makes this account: recorded first, so it never stays
 $r = efb_submit( $register_form_id, 'register', $reg_payload, $fn, $rest_url );
 $created_sids[] = $r['sid'];
 t( 'type=register at a register form still succeeds', ( $r['data']['success'] ?? null ) === true, json_encode( $r['data'] ) );

@@ -76,9 +76,9 @@ $r = $ajax(array('action' => 'efb_list_revisions', 'form_id' => $fid), 'bad-nonc
 t('efb_list_revisions without a valid nonce: refused', ($r['success'] ?? null) === false && ($r['code'] ?? '') === 'forbidden', $r);
 $r = $ajax(array('action' => 'efb_get_revision', 'rev_id' => 999999999));
 t('an unknown version: no_revision', ($r['success'] ?? null) === false && ($r['code'] ?? '') === 'no_revision', $r);
-$H->ctl('user', 'efb_f15_member', 'subscriber');
+$MB = $H->ctl('user', 'efb_f15_member', 'subscriber'); // QA r20 T2: the name and password the helper used
 $H->fresh_jar();
-$H->login('efb_f15_member', 'efb_f15_member-pass-123');
+t('(the member logs in)', $H->login($MB['login'] ?? '', $MB['password'] ?? ''));
 $n2 = $H->prepare(0)['json']['nonce'] ?? '';
 $r = $ajax(array('action' => 'efb_list_revisions', 'form_id' => $fid), $n2);
 t('a signed-in user without the plugin\'s capability: refused', ($r['success'] ?? null) === false && ($r['code'] ?? '') === 'forbidden', $r);

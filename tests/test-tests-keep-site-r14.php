@@ -20,6 +20,7 @@ function t($name, $ok, $detail = '') {
 }
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
+$H->auto = false; // this guard plays the owner: only the runs it starts keep the site
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 
 $extra = array('efb_e2e_f12_http_log', 'efb_e2e_f12_http', 'efb_e2e_f12_verdict', 'efb_e2e_f12_mock', 'efb_e2e_f12_akismet', 'efb_e2e_f12_akismet_down');

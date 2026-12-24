@@ -64,6 +64,7 @@ foreach (glob(__DIR__ . '/test-*.{js,php}', GLOB_BRACE) as $file) {
 /* 2. On the site. */
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
+$H->auto = false; // this guard plays the owner: only the runs it starts keep the site
 if ($why = $H->unavailable()) { echo "[SKIP] the site part: {$why}\n\nRESULTS: {$passed} passed, {$failed} failed\n"; exit($failed ? 1 : 0); }
 putenv('EFB_E2E_KEEP_PID'); // this guard is the "owner" below: its own writes are never a test run's
 require_once __DIR__ . '/e2e-wp/keeps-held-guard.php';

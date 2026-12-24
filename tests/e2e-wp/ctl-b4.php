@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	fwrite( STDERR, "Run through WP-CLI\n" );
 	exit( 1 );
 }
+require_once __DIR__ . '/helper-track.php'; // QA r20 T1/T4: what this command makes is recorded for the calling test run
 $b4_args = isset( $args ) && is_array( $args ) ? array_values( $args ) : array();
 $b4_cmd  = isset( $b4_args[0] ) ? $b4_args[0] : 'sources';
 $b4_rest = array_slice( $b4_args, 1 );

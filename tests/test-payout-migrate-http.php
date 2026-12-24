@@ -43,7 +43,7 @@ $M->ctl('migration', 'reset');
 $M->ctl('dev-mode', '1'); // test mode: PayPal's older field used its sandbox in Development Mode, and ZarinPal's new field follows it
 
 $A = new EfbF11Http();
-$A->login('admin', 'admin-pass-123');
+$A->login(getenv('EFB_E2E_USER') ?: 'admin', getenv('EFB_E2E_PASS') ?: 'admin-pass-123');
 $A->http('GET', '/wp-admin/admin.php?page=Emsfb', null, array(), false); // the add-ons move their keys on an admin request (step 2)
 $rn = trim($A->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body']);
 $api = function ($method, $path, $body = null) use ($A, $rn) {

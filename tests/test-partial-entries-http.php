@@ -65,8 +65,8 @@ $list = $ajax('get_partial_entries_Emsfb', array('form_id' => $fid));
 $lr = $list['json']['data']['rows'] ?? array();
 t('owner list: one row with step, progress, contact and the answers', array(count($lr), (int) ($lr[0]['step'] ?? 0), $lr[0]['contact_mask'] ?? '', in_array('Half Way', array_map(function ($x) { return $x['value'] ?? ''; }, (array) ($lr[0]['rows'] ?? array())), true)), array(1, 2, 'h***@e***.test', true));
 $H->fresh_jar();
-$H->ctl('user', 'efb_f11_sub2', 'subscriber');
-$H->login('efb_f11_sub2', 'efb_f11_sub2-pass-123');
+$SU = $H->ctl('user', 'efb_f11_sub2', 'subscriber'); // QA r20 T2: the name and password the helper used
+t('(the subscriber logs in)', $H->login($SU['login'] ?? '', $SU['password'] ?? ''), true);
 $sn = $H->prepare(0)['json']['nonce'] ?? '';
 $deny = $H->http('POST', '/wp-admin/admin-ajax.php', http_build_query(array('action' => 'get_partial_entries_Emsfb', 'nonce' => $sn, 'form_id' => $fid)), array('Content-Type' => 'application/x-www-form-urlencoded'), false);
 t('a subscriber cannot read the list', array(empty($deny['json']['data']['success']), isset($deny['json']['data']['rows'])), array(true, false));

@@ -98,6 +98,7 @@ try {
 	echo "--- password recovery ---\n";
 	$H->ctlb('rl-reset', 'rcvr');
 	$U = $H->ctlb('user', 'efb_r11_recover');
+	$um = $U['login'] . '@example.test'; // QA r20 T2: the account the helper used
 	$L = $H->ctlb('auth-form', 'login', 'captcha=');
 	$forms[] = (int) $L['form_id'];
 	$rec = function ($email) use ($H, $L) {
@@ -105,19 +106,19 @@ try {
 		return EfbF11Http::answer($H->submit((int) $L['form_id'], array(array('value' => $email)), array('type' => 'recovery', 'efb_hp' => '', 'value' => json_encode(array('email' => $email)))));
 	};
 	$clear_mails();
-	list($a, $ms) = $timed(function () use ($rec) { return $rec('efb_r11_recover@example.test'); });
+	list($a, $ms) = $timed(function () use ($rec, $um) { return $rec($um); });
 	$at_answer = count($read_mails());
 	t('recovery for an address with an account: the usual answer', !empty($a['success']), true);
 	t("recovery: answered in under 1.5 s while the e-mail takes 2.5 s ({$ms} ms)", $ms < 1500, true);
 	t('recovery: the e-mail was not sent before the answer', $at_answer, 0);
 	$m = $wait_mails(1);
-	t('recovery: after the answer exactly one e-mail goes out, to that address', array(count($m), isset($m[0]['to']) ? (array) $m[0]['to'] : array()), array(1, array('efb_r11_recover@example.test')));
+	t('recovery: after the answer exactly one e-mail goes out, to that address', array(count($m), isset($m[0]['to']) ? (array) $m[0]['to'] : array()), array(1, array($um)));
 	$clear_mails();
 	list($b, $ms2) = $timed(function () use ($rec) { return $rec('nobody-r11@example.invalid'); });
 	usleep(3000000);
 	t('recovery for an address without an account: the same answer, no e-mail', array(!empty($b['success']), $b['m'] ?? '', array_map(function ($x) { return array((array) $x['to'], $x['subject']); }, $read_mails())), array(true, $a['m'] ?? '', array()));
 	t("…and the two answers take about as long (within 1 s: {$ms} ms / {$ms2} ms)", abs($ms - $ms2) < 1000, true);
-	$H->ctlb('user-del', 'efb_r11_recover');
+	$H->ctlb('user-del', $U['login']);
 	$H->ctlb('rl-reset', 'rcvr');
 } finally {
 	$H->ctl('set-option', 'efb_t_slowmail_ms', 'del');

@@ -93,20 +93,20 @@ t('then 429, also with the right token', $x['status'], 429);
 t('another address is not blocked', $post('forms/draft/load', array('resume_token' => $tok), null, array('X-Forwarded-For' => '203.0.' . mt_rand(1, 250) . '.201'))['status'], 200);
 
 // A logged-in user's draft.
-$H->ctl('user', 'efb_f11_da', 'subscriber');
-$H->ctl('user', 'efb_f11_db', 'subscriber');
+$DA = $H->ctl('user', 'efb_f11_da', 'subscriber'); // QA r20 T2: the names and passwords the helper used
+$DB = $H->ctl('user', 'efb_f11_db', 'subscriber');
 $H->fresh_jar();
-$H->login('efb_f11_da', 'efb_f11_da-pass-123');
+t('(user A logs in)', $H->login($DA['login'] ?? '', $DA['password'] ?? ''), true);
 $ra = $post('forms/draft/save', array('rows' => array_slice($rows, 0, 2), 'step' => 1, 'url' => $H->base . '/'));
 $ta = $ra['json']['resume_token'] ?? '';
 t('user A saves a draft', $ra['status'], 200);
 $H->fresh_jar();
-$H->login('efb_f11_db', 'efb_f11_db-pass-123');
+t('(user B logs in)', $H->login($DB['login'] ?? '', $DB['password'] ?? ''), true);
 t('user B cannot open it (404)', $post('forms/draft/load', array('resume_token' => $ta), null, array('X-Forwarded-For' => '203.0.' . mt_rand(1, 250) . '.202'))['status'], 404);
 $H->fresh_jar();
 t('a guest cannot open it (404)', $post('forms/draft/load', array('resume_token' => $ta), null, array('X-Forwarded-For' => '203.0.' . mt_rand(1, 250) . '.203'))['status'], 404);
 $H->fresh_jar();
-$H->login('efb_f11_da', 'efb_f11_da-pass-123');
+t('(user A logs in)', $H->login($DA['login'] ?? '', $DA['password'] ?? ''), true);
 t('user A opens it', $post('forms/draft/load', array('resume_token' => $ta))['status'], 200);
 
 // E-mail. A new address each run: the per-address limit (5 a day) would refuse a second run on the same day.

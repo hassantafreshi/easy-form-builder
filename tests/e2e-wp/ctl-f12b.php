@@ -10,7 +10,9 @@
  *   calls                      the recorded siteverify calls (URL, body keys, header names; never a secret)
  *   auth-form <login|register> [row-0 k=v&…]   a login or registration form (fields emaillogin / passwordlogin or
  *                              usernameRegisterEFB / emailRegisterEFB / passwordRegisterEFB), saved through the sanitizer
- *   user <login>               a subscriber with password <login>-pass-123 (made or reset); user-del <login>; user-exists <login>
+ *   user <login>               a subscriber made for the run (or reset): {login, password}; use those, on a site with its own
+ *                              account of that name the test gets another one; user-del <login>; user-exists <login>
+ *   user-note <login>          the site's registration form will make this account for the test: recorded first
  *   cpv <id> <public JSON> <secret JSON>   an add-on provider's settings through Admin::save() (the screen's path)
  *   cpv-raw <id>               what the add-on's key captcha_<id> of the settings row holds (F12b-L): public values,
  *                              which secrets are set, whether they are encrypted; whether the old option is still there
@@ -38,12 +40,7 @@ $efb_b_args = isset( $args ) && is_array( $args ) ? array_values( $args ) : arra
 $efb_b_cmd  = isset( $efb_b_args[0] ) ? $efb_b_args[0] : 'providers';
 $efb_b_rest = array_slice( $efb_b_args, 1 );
 
-// QA r18 T1: the accounts this call makes (user) are recorded for the calling test run and removed once it is gone.
-require_once __DIR__ . '/made-users.php';
-efb_e2e_users_track();
-require_once __DIR__ . '/made-scaffold.php'; // QA r19 T3: the test forms this call makes are recorded for the calling run
-efb_e2e_scaffold_track();
-efb_e2e_site_row_hold(); // QA r20 T4
+require_once __DIR__ . '/helper-track.php'; // QA r20 T1/T4: what this command makes is recorded for the calling test run
 
 function efb_b_out( $d ) {
 	echo "\n" . wp_json_encode( $d, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR ) . "\n";
@@ -101,6 +98,15 @@ switch ( $efb_b_cmd ) {
 		if ( ! $uid ) $uid = wp_insert_user( array( 'user_login' => $login, 'user_pass' => $login . '-pass-123', 'user_email' => $login . '@example.test', 'role' => 'subscriber' ) );
 		else wp_set_password( $login . '-pass-123', $uid );
 		efb_b_out( array( 'id' => (int) $uid, 'login' => $login, 'password' => $login . '-pass-123', 'asked' => $asked ) );
+		break;
+
+	case 'user-note':
+		// QA r20 T2: the test is about to register this account through the site's own form: recorded first, only when there
+		// is no account of that name (so user-del and the run's end may remove it, never the owner's).
+		$login = sanitize_user( isset( $efb_b_rest[0] ) ? $efb_b_rest[0] : '' );
+		$free  = '' !== $login && ! username_exists( $login );
+		if ( $free ) efb_e2e_users_note( $login, 0, efb_e2e_nq_owner_pid(), true );
+		efb_b_out( array( 'ok' => $free ) );
 		break;
 
 	case 'user-exists':

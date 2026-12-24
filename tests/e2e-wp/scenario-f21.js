@@ -100,8 +100,8 @@ module.exports = function (S) {
       const caps = await a.evaluate(() => (typeof efb_var === 'object' && efb_var.capabilities && efb_var.capabilities.plan) ? efb_var.capabilities.plan.renewal : null);
       R.check('f21-a: capabilities.plan.renewal (read-only): known, 7 days, t7, the end date; no link, no code', !!caps && caps.known === true && caps.days_left === 7 && caps.stage === 't7' && /^\d{4}-\d{2}-\d{2}$/.test(caps.ends_on) && !/whitestudio|E2EF21|@/.test(JSON.stringify(caps)), caps);
 
-      ctl('user', 'efb_f21_editor', 'editor', 'Emsfb,Emsfb_create,Emsfb_panel');
-      const ed = await adminPage({}, 'editor', 'efb_f21_editor', 'efb_f21_editor-pass-123');
+      const ED = ctl('user', 'efb_f21_editor', 'editor', 'Emsfb,Emsfb_create,Emsfb_panel'); // QA r20 T2: the name and password the helper used
+      const ed = await adminPage({}, 'editor', ED.login, ED.password);
       await go(ed, DASH);
       const e1 = await notice(ed);
       await go(ed, PANEL);

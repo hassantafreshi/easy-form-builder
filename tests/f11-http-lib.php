@@ -16,7 +16,9 @@ class EfbF11Http {
 	public $site;
 	public $jar;
 	public $root;
-	public $langKept = false;
+	private static $kept = false;
+	/** false: this process is no test run (the keep guards play the owner): it does not keep the site by itself. */
+	public $auto = true;
 
 	public function __construct() {
 		$this->base = rtrim(getenv('EFB_E2E_URL') ?: 'http://127.0.0.1:8088', '/');
@@ -35,18 +37,25 @@ class EfbF11Http {
 	}
 
 	public function ctl($cmd, ...$args) {
-		// QA r17 T4 (decision 23 on test sites): a run that switches the site language and does not keep the site keeps
-		// the language from its first switch on, so it is put back as it was when the run ends (or by the next start).
-		if ($cmd === 'locale' && !getenv('EFB_E2E_KEEP_PID') && empty($this->langKept)) {
-			$this->langKept = true;
-			try { $this->keep_site(array('WPLANG', 'usermeta:locale'), true); } catch (\Throwable $e) { echo "(the site language could not be kept: {$e->getMessage()})\n"; }
-		}
+		if (strpos((string) $cmd, 'site-') !== 0) $this->auto_keep();
 		$parts = array_merge(preg_split('/\s+/', trim($this->wpcli)), array('eval-file', $this->root . '/tests/e2e-wp/ctl.php', $cmd), array_map('strval', $args), array('--path=' . $this->site, '--allow-root'));
 		$line = implode(' ', array_map('escapeshellarg', $parts)) . ' 2>/dev/null';
 		$out = shell_exec($line);
 		$lines = array_values(array_filter(explode("\n", (string) $out), 'strlen'));
 		$last = $lines ? end($lines) : '';
 		return json_decode($last, true);
+	}
+
+	/**
+	 * QA r20 T4 (decision 23 on test sites): every run that changes the site keeps it, from its first helper call or its
+	 * first request that is not a GET on: the settings row, the plan, the licence state, the language and the request
+	 * diagnostics go back when the run ends (QA r17 T4 kept the language only), and the forms, entries, pages and accounts its helper calls made go with it.
+	 * A test that changes more names calls keep_site() itself, before anything else.
+	 */
+	public function auto_keep() {
+		if (!$this->auto || self::$kept || getenv('EFB_E2E_KEEP_PID') || $this->site === '') return;
+		self::$kept = true;
+		try { $this->keep_site(array('WPLANG', 'usermeta:locale')); } catch (\Throwable $e) { echo "(the site could not be kept: {$e->getMessage()})\n"; }
 	}
 
 	/**
@@ -60,7 +69,7 @@ class EfbF11Http {
 	 */
 	public function keep_site(array $extra = array(), $only = false) {
 		$pid = getmypid();
-		$this->langKept = true; // this run keeps the site (QA r17 T4)
+		self::$kept = true; // QA r20 T4
 		$snap = $this->ctl('site-keep', (string) $pid, implode(',', array_merge($only ? array('!only') : array(), $extra)));
 		if (!is_array($snap) || !array_key_exists('options', $snap)) throw new RuntimeException('site-keep failed');
 		foreach ((array) ($snap['report'] ?? array()) as $line) echo $line, "\n"; // QA r16 T3/T4: what a stopped run had left
@@ -116,6 +125,7 @@ class EfbF11Http {
 
 	/** @return array{status:int, json:mixed, body:string, headers:string} */
 	public function http($method, $path, $body = null, array $headers = array(), $json = true, $jar = null) {
+		if (!in_array(strtoupper($method), array('GET', 'HEAD', 'OPTIONS'), true)) $this->auto_keep();
 		$ch = curl_init($this->base . $path);
 		$h = array('Origin: ' . $this->base, 'Referer: ' . $this->base . '/');
 		// QA r18 T1: the request carries this run's mark, so after a kill the site refuses it instead of counting its change as the owner's.

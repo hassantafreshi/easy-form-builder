@@ -24,6 +24,7 @@ if (!defined('ABSPATH')) {
 	fwrite(STDERR, "Run through WP-CLI\n");
 	exit(1);
 }
+require_once __DIR__ . '/helper-track.php'; // QA r20 T1/T4: what this command makes is recorded for the calling test run
 
 $efb_l_args = isset($args) && is_array($args) ? array_values($args) : array();
 $efb_l_cmd  = isset($efb_l_args[0]) ? $efb_l_args[0] : '';

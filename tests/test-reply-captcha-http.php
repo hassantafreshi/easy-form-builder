@@ -107,13 +107,13 @@ $H->ctlb('rl-reset');
 echo "--- the signed-in owner, staff ---\n";
 $owner = 'efb_f12b_owner_' . substr(md5((string) mt_rand()), 0, 5);
 $staff = 'efb_f12b_staff_' . substr(md5((string) mt_rand()), 0, 5);
-$H->ctlb('user', $owner);
-$H->ctlb('user', $staff);
+$OW = $H->ctlb('user', $owner); $owner = $OW['login'] ?? ''; // QA r20 T2: the names and passwords the helper used
+$SF = $H->ctlb('user', $staff); $staff = $SF['login'] ?? '';
 $H->ctlb('cap', $staff, 'Emsfb', 'editor');
 $E3 = $seed('Owner ticket');
 $H->ctlb('msg-uid', (string) $E3['msg_id'], $owner);
 $H->fresh_jar();
-$H->login($owner, $owner . '-pass-123');
+t('(the entry\'s owner logs in)', $H->login($owner, $OW['password'] ?? ''), true);
 $SO = $session(false);
 $g = EfbF11Http::answer($H->http('POST', '/wp-json/Emsfb/v1/forms/response/get', array('value' => $E3['track'], 'valid' => $ok(), 'sid' => $SO['sid'] ?? '', 'name' => 'tracker', 'id' => 0), array('X-WP-Nonce' => $SO['nonce'] ?? '', 'sid' => $SO['sid'] ?? '')));
 t('the owner\'s lookup: no reply CAPTCHA box', array(!empty($g['success']), (string) ($g['reply_captcha'] ?? '')), array(true, ''));
@@ -122,7 +122,7 @@ for ($i = 0; $i < 6; $i++) { $r = $raw($SO, $E3, ''); $own[] = $r['status'] === 
 t('the signed-in owner: no CAPTCHA (5 stored without a token), the visitor limit still applies (6th: 429)', $own, array('ok', 'ok', 'ok', 'ok', 'ok', 429));
 $H->ctlb('rl-reset');
 $H->fresh_jar();
-$H->login($staff, $staff . '-pass-123');
+t('(the staff member logs in)', $H->login($staff, $SF['password'] ?? ''), true);
 $SS = $session(false);
 $st = array();
 for ($i = 0; $i < 7; $i++) { $r = $raw($SS, $E1, '', array('user_type' => 'admin')); $st[] = $r['status'] === 429 ? 429 : (!empty(EfbF11Http::answer($r)['success']) ? 'ok' : (EfbF11Http::answer($r)['code'] ?? '?')); }
