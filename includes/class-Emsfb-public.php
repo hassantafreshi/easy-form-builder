@@ -8070,7 +8070,7 @@ public function check_nonce_permission_efb($request) {
 				$m .= '<p style="margin:0 0 10px 0;font-weight: bold;font-size:16px;">'.esc_html($title).'</p>';
 				$m .= '</td>';
 				$m .= '<td valign="top" width="50%" class="columnEmailEfb" style="padding:5px; line-height:20px;">';
-				$m .= '<p style="margin:0 0 10px 0;font-size:14px;">'.$value.'</p>';
+				$m .= '<p style="margin:0 0 10px 0;font-size:14px;word-break:break-word;overflow-wrap:anywhere">'.$value.'</p>';
 				$m .= '</td>';
 				$m .= '</tr>';
 

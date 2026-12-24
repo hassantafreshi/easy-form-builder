@@ -89,6 +89,12 @@ t('with no payment row: the form\'s currency', mail_cells($noPay, 'en_US', 'EUR'
 t('… and the dollar as before when the caller gives none', mail_cells($noPay)['Ticket'], '$7.00');
 t('an amount with markup in it is not printed', strpos(implode('', mail_cells(entry(array('paymentGateway' => 'x', 'paymentAmount' => '<b>1</b>', 'paymentcurrency' => '<i>')))), '<') === false, true);
 
+// A payment reference is one long word (ZarinPal 36 characters, Stripe Checkout longer): at 375 it must break, or the
+// whole mail scrolls sideways (seen on real mails: 441 to 504 px wide).
+$long = array('paymentGateway' => 'zarinpalgate', 'paymentAmount' => '125000', 'paymentcurrency' => 'IRR', 'paymentIntent' => str_repeat('A1', 18));
+$html = $pub->email_get_content_efb(entry($long), 'T1');
+t('a long payment reference may break on a phone', (bool) preg_match('/overflow-wrap:\s*anywhere[^>]*>(?:<[^>]+>)*' . str_repeat('A1', 18) . '/', $html), true);
+
 $src = file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-public.php');
 t('no hard-coded rial in the mail', strpos($src, "' ریال</span>'") === false, true);
 t('the status mail passes the form\'s currency', substr_count($src, "\$this->email_get_content_efb(\$valobj ,\$check, \$formObj[0]['currency'] ?? '')"), 2);
