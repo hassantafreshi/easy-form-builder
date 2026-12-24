@@ -32,15 +32,19 @@ if ( ! is_readable( $wp_load ) ) {
 }
 define( 'WP_USE_THEMES', false );
 require_once $wp_load;
-// QA r18 T2 (decision 23 on test sites): the owner's settings row, plan and language are put back exactly when it ends, also after Ctrl-C, SIGTERM or a kill.
-if ( is_readable( __DIR__ . '/e2e-wp/site-keep.php' ) ) {
-	require_once __DIR__ . '/e2e-wp/site-keep.php';
-	$efb_keep = efb_e2e_site_keep( getmypid(), array( 'WPLANG' ) );
-	foreach ( (array) ( $efb_keep['report'] ?? array() ) as $efb_line ) echo $efb_line, "\n";
-	// QA r19 T3: the release runs last, after this test's own clean-up below (registered later), which writes the
-	// settings row and emsfb_settings again: a shutdown function added while shutting down runs after all the others.
-	register_shutdown_function( static function () { register_shutdown_function( static function () { efb_e2e_site_release( getmypid() ); } ); } );
+// QA r20 T4 (decision 23 on test sites): this test only asks the plugin's own code, so it works on a private copy of the
+// options and the settings row (tests/e2e-wp/site-private.php). A live plan of 0 made the site's real page loads write
+// the licence state (a lapse cause, once the plan itself) while the test ran.
+require_once __DIR__ . '/e2e-wp/site-private.php';
+$efb_private = efb_e2e_site_private();
+if ( true !== $efb_private ) {
+	echo "[SKIP] {$efb_private}\n";
+	exit( 0 );
 }
+$efb_site_pro = efb_e2e_site_real_option( 'emsfb_pro' );
+$efb_site_set = efb_e2e_site_real_option( 'emsfb_settings' );
+update_option( 'WPLANG', '' ); // in the copy: on a Persian site a code counts only once confirmed (Licence_Check; tests/test-licence-away-warning.php)
+$GLOBALS['locale'] = 'en_US';
 
 $pass = 0;
 $fail = 0;
@@ -273,6 +277,11 @@ t( 'a locked card no longer offers the word Install',
 	strpos( $js, "nameNtn = requiredPackage === 3" ) !== false );
 t( 'the old special case is gone',
 	strpos( $js, "i.name === 'AdnSMF' && [1, 3].includes(packageType)" ) === false );
+
+/* QA r20 T4: the plans above stayed in this process. */
+set_plan( 0 );
+t( 'the site itself keeps its own plan and settings while this test runs (its page loads never meet a test plan)',
+	'0' === (string) get_option( 'emsfb_pro' ) && efb_e2e_site_real_option( 'emsfb_pro' ) === $efb_site_pro && efb_e2e_site_real_option( 'emsfb_settings' ) === $efb_site_set );
 
 /* ------------------------------------------------ the add-on admin pages agree */
 
