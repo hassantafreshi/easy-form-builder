@@ -38,8 +38,11 @@ $sup = Registry::get('zarinpalgate')->supports();
 $t('1 the ZarinPal gateway\'s IRR minimum is that constant (minor units)', $sup['min_minor']['IRR'], $min === null ? -1 : $min * 100);
 $src = file_get_contents($addons . '/persiapay/zarinpal.php');
 $t('1 the refusal no longer says "10,000" next to a 4,999 check', strpos($src, '10,000') === false && !preg_match('/\$price_f\s*<\s*4999/', $src), true);
+$loc0 = isset($GLOBALS['efb_locale']) ? $GLOBALS['efb_locale'] : 'en_US';
+$GLOBALS['efb_locale'] = 'fa_IR'; // QA r20 U3: these words are a Persian page's (others: tests/test-persiapay-lang-r20.php)
 $msg_irr = method_exists('\Emsfb\zarinPalEFB', 'below_min_message') ? \Emsfb\zarinPalEFB::below_min_message('irr') : '';
 $msg_irt = method_exists('\Emsfb\zarinPalEFB', 'below_min_message') ? \Emsfb\zarinPalEFB::below_min_message('IRT') : '';
+$GLOBALS['efb_locale'] = $loc0;
 $t('1 the refusal names 4,999 ریال on an IRR form', strpos($msg_irr, '4,999') !== false && strpos($msg_irr, 'ریال') !== false, true);
 $t('1 the refusal names 4,999 تومان on an IRT form (the field compares the form\'s own numbers)', strpos($msg_irt, '4,999') !== false && strpos($msg_irt, 'تومان') !== false, true);
 

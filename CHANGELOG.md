@@ -82,6 +82,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
   their counts use the page's digits. The code's countdown reads as a wait before sending again, not as "Send code
   (0:58)"; the toast after "Not spam" says the entry moved, from «Spam» to «همه»; the code field's label is Persian.
   English pages are unchanged. Tests: `tests/test-phrase-existing-r20.php`, `tests/test-visitor-phrases-r20.js`.
+* The older Persia Pay field in other languages (QA r20, decision 22): "please wait", "going to the bank", paid, not paid
+  and every refusal, and the builder panel's gateway ("زرین پال") and currency, were Persian in every language. A Persian
+  page keeps them word for word; any other page reads phrases the plugin already has, with what ZarinPal said in
+  brackets ("Payment could not be started. Please try again later. (ZarinPal: …)"). After a refusal the Pay button has
+  the form's own label again. Stored forms and entries are not changed. The catalogue knows Persia Pay 1.0.4.
+  Tests: `tests/test-persiapay-lang-r20.php`, `tests/test-persiapay-lang-r20.js`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'
