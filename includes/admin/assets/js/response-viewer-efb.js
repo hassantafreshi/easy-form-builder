@@ -1010,7 +1010,10 @@ function efbMoneyTextEfb(value, currency, decimals) {
   try {
     if (cur === 'IRT') return String((typeof efb_var !== 'undefined' && efb_var.text && efb_var.text.payToman) || '%s Toman').split('%s').join(new Intl.NumberFormat(loc, opt).format(Number(s)));
     if (cur !== '') Object.assign(opt, { style: 'currency', currency: cur }, cur === 'IRR' && /^ar(-|$)/i.test(loc) ? { currencyDisplay: 'name' } : {});
-    return new Intl.NumberFormat(loc, opt).format(Number(s));
+    const nf = new Intl.NumberFormat(loc, opt);
+    // Right to left: the sign isolated (FSI … PDI) keeps its place beside the number, as Money::isolate_sign() does for the mail.
+    if (cur !== '' && !opt.currencyDisplay && /^(ar|arq|ary|arz|azb|ckb|dv|fa|haz|he|ku|ps|sd|ug|ur|yi)(-|$)/i.test(loc)) return nf.formatToParts(Number(s)).map((p) => (p.type === 'currency' ? '\u2068' + p.value + '\u2069' : p.value)).join('');
+    return nf.format(Number(s));
   } catch (err) { return (s + ' ' + cur).trim(); }
 }
 /**
@@ -1974,7 +1977,7 @@ function csvNeutralizeFormula_EFB(val) {
 
 function csvEscape_EFB(val) {
   if (val === null || val === undefined) return '';
-  val = csvNeutralizeFormula_EFB(String(val).trim());
+  val = csvNeutralizeFormula_EFB(String(val).replace(/[\u2066-\u2069]/g, '').trim());
   /* ';' too: spreadsheets in many locales split on it, which would start a
      new cell (and a formula) mid-value. */
   if (val.search(/[,;"\n\r]/) !== -1) {

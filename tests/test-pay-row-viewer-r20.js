@@ -28,6 +28,7 @@ function viewer(loc) {
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
+  viewer.ctx = ctx;
   return (rows) => vm.runInContext('fun_emsFormBuilder_show_messages(ROWS, "admin", "", "T1", "2026-12-24 03:12:48")', Object.assign(ctx, { ROWS: JSON.parse(JSON.stringify(rows)) }));
 }
 const plain = (h) => h.replace(/<[^>]+>/g, '').trim();
@@ -62,6 +63,12 @@ t('PayPal 25.50 USD', cell(en[at('PayPal 25.50 USD')], 'efb-msg-payment-amount')
 t('a price and the total of a EUR payment are in EUR', [cell(en[at('mollie 12.50 EUR')], 'efb-msg-price-tag'), cell(en[at('mollie 12.50 EUR')], 'efb-msg-total-amount')], ['€7.00', '€7.00']);
 t('an unknown amount never reads 0 or NaN', cell(en[at('PayPal with no amount')], 'efb-msg-payment-amount'), 'Unknown');
 t('no "undefined", NaN or error anywhere', locs.some((l) => got[l].some((h) => /undefined|NaN|^ERR/.test(plain(h)))), false);
+// Persian: "ریال" keeps its own direction (FSI … PDI, as Money::isolate_sign()): without it the unit was read before the number.
+const pp = cases.findIndex((c) => c.name.indexOf('Persia Pay') === 0);
+t('fa: the unit is isolated in the amount and the prices, as in the mail', [cell(got.fa_IR[pp], 'efb-msg-payment-amount'), cell(got.fa_IR[pp], 'efb-msg-price-tag')].map((x) => /^\u200E\u2068ریال\u2069/.test(x)), [true, true]);
+t('en: no invisible marks are added', /[\u2066-\u2069]/.test(cell(en[pp], 'efb-msg-payment-amount')), false);
+const cx = viewer.ctx;
+t('the CSV of the entry stays without them', vm.runInContext('csvEscape_EFB("\u200E\u2068ریال\u2069 ۱۲")', cx), '\u200Eریال ۱۲');
 t('markup in an amount is not shown as markup', /<img/.test(viewer('en_US')(entry({ paymentGateway: 'x', paymentAmount: '<img src=x>', total: '<img src=x>', paymentcurrency: '<img src=x>', pay_uid: 'u', pay_tax: '<img src=x>' }))), false);
 t('an entry without a payment keeps the dollar', cell(viewer('en_US')([{ id_: 'p', type: 'prcfld', name: 'Ticket', value: '7', price: '7', amount: 2 }]), 'efb-msg-price-tag'), '$7.00');
 console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
