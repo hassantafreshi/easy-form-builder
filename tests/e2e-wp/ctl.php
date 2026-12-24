@@ -1289,6 +1289,12 @@ switch ( $efb_e2e_cmd ) {
 		efb_e2e_out( \Emsfb\Entries::apply_op( (int) $efb_e2e_rest[0], (string) $efb_e2e_rest[1], array_map( 'intval', explode( ',', (string) $efb_e2e_rest[2] ) ) ) );
 		break;
 
+	case 'form-note':
+		// QA r20 T3: a form the site has just made for this test's own request (the builder's save, Duplicate), by the id
+		// in the site's answer: recorded, so it goes with the run after a kill too. <form_id>
+		efb_e2e_out( array( 'noted' => efb_e2e_scaffold_note_form( (int) ( $efb_e2e_rest[0] ?? 0 ) ) ) );
+		break;
+
 	case 'f12-delete-form':
 		// A test form, its entries (with their history, notes and files) and the pages a helper call made for it (QA r20 T1:
 		// known by their _efb_e2e meta; a page the owner put the form on stays).
@@ -1298,6 +1304,7 @@ switch ( $efb_e2e_cmd ) {
 		do_action( 'efb_form_deleted', $fid ); // QA r20 T1: as the plugin's own Delete (its revisions, unique-value claims, drafts)
 		$wpdb->delete( $wpdb->prefix . 'emsfb_stts_', array( 'fid' => $fid ) );
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->prefix . 'emsfb_stats_' ) ) ) $wpdb->delete( $wpdb->prefix . 'emsfb_stats_', array( 'form_id' => $fid ) );
+		efb_e2e_scaffold_addon_rows_remove( $fid );
 		foreach ( get_posts( array( 'post_type' => 'page', 'post_status' => 'any', 'numberposts' => 50, 's' => 'EMS_Form_Builder id=' . $fid ) ) as $pg ) {
 			if ( preg_match( '/\bid=' . $fid . '\b/', (string) $pg->post_content ) && get_post_meta( $pg->ID, '_efb_e2e', true ) ) wp_delete_post( $pg->ID, true );
 		}
@@ -1393,9 +1400,10 @@ switch ( $efb_e2e_cmd ) {
 		efb_e2e_out( is_wp_error( $r ) ? array( 'error' => $r->get_error_code(), 'data' => $r->get_error_data() ) : $r );
 		break;
 
-	case 'f15-pkg-roundtrip-all':
-		// F15-D: every form of the site exported and imported again; the imported copies are deleted. Prints a summary:
-		// forms, refused (code), with drops / remapped ids, identical (stored JSON equal but the keys an export never keeps).
+	case 'f15-pkg-roundtrip':
+		// F15-D: the forms <id,id…> (the test's own, QA r20 T3) exported and imported again; the imported copies are deleted.
+		// Prints a summary: forms, refused (code), with drops / remapped ids, identical (stored JSON equal but the keys an
+		// export never keeps).
 		wp_set_current_user( 1 );
 		$sum = array( 'forms' => 0, 'refused' => array(), 'dropped' => array(), 'remapped' => array(), 'repaired' => array(), 'identical' => 0, 'resaved' => array(), 'different' => array() );
 		$norm = function ( $rows ) {
@@ -1406,9 +1414,7 @@ switch ( $efb_e2e_cmd ) {
 			}
 			return wp_json_encode( $rows, JSON_UNESCAPED_UNICODE );
 		};
-		$ids = $wpdb->get_col( "SELECT form_id FROM {$wpdb->prefix}emsfb_form ORDER BY form_id" ); // phpcs:ignore
-		foreach ( $ids as $fid ) {
-			$fid = (int) $fid;
+		foreach ( array_filter( array_map( 'intval', explode( ',', (string) ( $efb_e2e_rest[0] ?? '' ) ) ) ) as $fid ) {
 			$pkg = \Emsfb\Form_Package::export( $fid, array( 'with_emails' => true ) );
 			if ( is_wp_error( $pkg ) ) { $sum['refused'][ $fid ] = $pkg->get_error_code(); continue; }
 			$sum['forms']++;

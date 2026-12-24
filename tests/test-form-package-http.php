@@ -2,9 +2,11 @@
 /**
  * F15-D on the real WordPress of tests/e2e-wp (skips without it): the form package with the real save path.
  *
- *  - every form of the site (the forms the other scenarios made: masks, F02 … F14 keys, calculations, smart tags,
- *    repeater groups, sections, payments, logic) exported and imported again: none refused, and every form imported
- *    without a drop or a new id is stored exactly as the original (but the keys an export never keeps);
+ *  - varied forms of its own (QA r20 T3: masks, choices, steps, calculations, smart tags, repeater groups, sections,
+ *    limits, privacy keys, payments, logic, login, register; also on a site with no form at all) exported and imported
+ *    again: none refused, and every form imported without a drop or a new id is stored exactly as the original (but
+ *    the keys an export never keeps). Only they and what the test imports are removed; the site's own forms are never
+ *    copied or touched;
  *  - a fixture that uses calc formulas, smart tags, a repeater group, F11 limits, F13 privacy keys, logic rules and
  *    an invalid / a duplicate id: the references follow the new id; the import is a NEW form named "… (imported)";
  *    it fires efb_form_created (a version "import" is kept);
@@ -20,21 +22,43 @@
  */
 $passed = 0; $failed = 0;
 function t($name, $ok, $detail = null) { global $passed, $failed; if ($ok) { echo "[PASS] {$name}\n"; $passed++; } else { echo "[FAIL] {$name}" . ($detail !== null ? '  ' . substr(json_encode($detail, JSON_UNESCAPED_UNICODE), 0, 900) : '') . "\n"; $failed++; } }
-require __DIR__ . '/f11-http-lib.php';
-$H = new EfbF11Http();
+require __DIR__ . '/f12b-http-lib.php';
+$H = new EfbF12bHttp();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 $tmp = sys_get_temp_dir() . '/efb-f15-pkg-' . getmypid() . '.json';
 $imp = function ($pkg, $name = null) use ($H, $tmp) { file_put_contents($tmp, is_string($pkg) ? $pkg : json_encode($pkg, JSON_UNESCAPED_UNICODE)); return $name === null ? $H->ctl('f15-pkg-import', $tmp) : $H->ctl('f15-pkg-import', $tmp, $name); };
 $made = array();
+// QA r20 T3 (decision 23 on test sites): what the test changes besides its forms goes back as it was.
+$H->keep_site(array('WPLANG', 'usermeta:locale', 'efb_form_package_imports', 'Emsfb_sms_efb', 'emsfb_addon_AdnSS', 'emsfb_sms_db'));
 $H->ctl('plan', 3);
 
-/* every form of the site */
-$all = $H->ctl('f15-pkg-roundtrip-all');
-t("every form of the site ({$all['forms']}) exported and imported again: none refused", is_array($all) && $all['forms'] > 10 && !$all['refused'], $all['refused'] ?? $all);
-t('forms imported without a drop or a new id are stored exactly as the original, or as the original saved again when it was stored past the save path (' . ($all['identical'] ?? 0) . ' identical, ' . count((array) ($all['resaved'] ?? array())) . ' of them resaved)', is_array($all) && !$all['different'] && $all['identical'] > 10, array('different' => $all['different'] ?? null, 'dropped' => $all['dropped'] ?? null, 'remapped' => $all['remapped'] ?? null));
+/* varied forms of its own (QA r20 T3): the site's forms are the owner's, however many there are */
+$opt = function ($parent, array $values) { $o = array(); foreach ($values as $i => $v) $o[] = array('key' => $parent . $i, 'type' => 'option', 'parent_key' => $parent) + (is_array($v) ? $v : array('value' => $v)); return $o; };
+$own = array(
+	'contact' => array(array(array('key' => 'nm', 'type' => 'text', 'name' => 'Name', 'required' => 1, 'placeholder' => 'Ana', 'milen' => '2', 'mlen' => '60'), array('key' => 'em', 'type' => 'email', 'name' => 'E-mail', 'required' => 1), array('key' => 'msg', 'type' => 'textarea', 'name' => 'Message', 'message' => 'Up to 500 letters')), ''),
+	'masks' => array(array(array('key' => 'mb', 'type' => 'mobile', 'name' => 'Mobile'), array('key' => 'tl', 'type' => 'tel', 'name' => 'Phone'), array('key' => 'cd', 'type' => 'text', 'name' => 'Code', 'mask' => '99-aa', 'unique' => '1')), ''),
+	'choices' => array(array_merge(array(array('key' => 's', 'type' => 'select', 'name' => 'City')), $opt('s', array('Berlin', 'تهران', '東京')), array(array('key' => 'r', 'type' => 'radio', 'name' => 'Size')), $opt('r', array('S', 'M', array('value' => 'L', 'calc' => '2.5'))), array(array('key' => 'c', 'type' => 'checkbox', 'name' => 'Extras')), $opt('c', array('Cheese', array('value' => 'Olives "black" & <b>', 'opt_value' => '4')))), ''),
+	'places' => array(array_merge(array(array('key' => 'q', 'type' => 'radio', 'name' => 'Seats')), $opt('q', array(array('value' => 'Front', 'inv_cap' => '3'), array('value' => 'Back', 'dateExp' => '2099-01-01')))), ''),
+	'two steps' => array(array(array('key' => 'a', 'type' => 'text', 'name' => 'First'), array('key' => 'b', 'type' => 'date', 'name' => 'Day', 'step' => 2), array('key' => 'd', 'type' => 'file', 'name' => 'CV', 'step' => 2)), '', '2'),
+	'sum' => array(array(array('key' => 'n', 'type' => 'number', 'name' => 'Rooms', 'milen' => '1', 'mlen' => '9'), array('key' => 't', 'type' => 'calc', 'name' => 'Total', 'formula' => '{field:@@n@@}*12.5', 'num_decimals' => '2'), array('key' => 'h', 'type' => 'hiddenField', 'name' => 'Copy', 'value' => '{field:@@n@@|0}')), ''),
+	'rows' => array(array(array('key' => 'g', 'type' => 'repeater', 'name' => 'Guests', 'min_rows' => '1', 'max_rows' => '4'), array('key' => 'gn', 'type' => 'text', 'name' => 'Guest', 'group' => '@@g@@'), array('key' => 'ga', 'type' => 'number', 'name' => 'Age', 'group' => '@@g@@')), ''),
+	'section' => array(array(array('key' => 'x', 'type' => 'section', 'name' => 'About you'), array('key' => 'y', 'type' => 'text', 'name' => 'Job'), array('key' => 'z', 'type' => 'range', 'name' => 'Years')), ''),
+	'limits' => array(array(array('key' => 'em', 'type' => 'email', 'name' => 'E-mail')), 'lim_email_field=@@em@@&lim_email=1&lim_total=50&lim_period=week'),
+	'thanks' => array(array(array('key' => 'nm', 'type' => 'text', 'name' => 'Name')), 'thank_you_message[thankYou]=Thanks {field:@@nm@@}&prv_ip=anon'),
+	'فرم فارسی' => array(array(array('key' => 'nm', 'type' => 'text', 'name' => 'نام و نام خانوادگی', 'required' => 1), array('key' => 'x', 'type' => 'textarea', 'name' => 'توضیح "کوتاه"')), ''),
+);
+$ids = array();
+foreach ($own as $n => $o) { $x = $H->ctl('f03-form', 'F15 pkg own ' . $n, json_encode($o[0], JSON_UNESCAPED_UNICODE), $o[1], $o[2] ?? '1'); $ids[$n] = (int) ($x['form_id'] ?? 0); }
+foreach (array('fixed', 'computed', 'calc') as $k) { $x = $H->ctl('pay-form', $k, 'F15 pkg own pay ' . $k); $ids['pay ' . $k] = (int) ($x['form_id'] ?? 0); }
+$x = $H->ctl('jump-form', 'form', 'F15 pkg own jump'); $ids['jump'] = (int) ($x['form_id'] ?? 0);
+foreach (array('login', 'register') as $k) { $x = $H->ctlb('auth-form', $k); $ids[$k] = (int) ($x['form_id'] ?? 0); }
+$made = array_values($ids);
+$all = $H->ctl('f15-pkg-roundtrip', implode(',', array_filter($ids)));
+t('the test\'s own ' . count($ids) . ' varied forms exported and imported again: none refused', count(array_filter($ids)) === count($own) + 6 && is_array($all) && $all['forms'] === count($ids) && !$all['refused'], $all['refused'] ?? array($ids, $all));
+t('forms imported without a drop or a new id are stored exactly as the original (' . ($all['identical'] ?? 0) . ' identical, ' . count((array) ($all['resaved'] ?? array())) . ' of them resaved)', is_array($all) && !$all['different'] && $all['identical'] > 10, array('different' => $all['different'] ?? null, 'dropped' => $all['dropped'] ?? null, 'remapped' => $all['remapped'] ?? null, 'ids' => $ids));
 $okDrops = true;
 foreach ((array) ($all['dropped'] ?? array()) as $fid => $codes) foreach ($codes as $c) if (!in_array($c, array('unknown_type', 'orphan_option', 'row_without_type', 'not_an_array', 'step_added', 'addon_inactive'), true)) $okDrops = false;
-t('drops on the site\'s forms are only types this site does not know (a gateway add-on switched off), the keys of an add-on switched off (addon_inactive, SPLIT §4.2) and legacy shapes; a form saved without its step row gets one (' . count((array) ($all['repaired'] ?? array())) . ')', $okDrops, array($all['dropped'] ?? null, $all['repaired'] ?? null));
+t('drops are only types this site does not know (a gateway add-on switched off), the keys of an add-on switched off (addon_inactive, SPLIT §4.2) and legacy shapes; a form saved without its step row gets one (' . count((array) ($all['repaired'] ?? array())) . ')', $okDrops, array($all['dropped'] ?? null, $all['repaired'] ?? null));
 
 /* the fixture */
 $F = $H->ctl('f03-form', 'F15 pkg source', json_encode(array(
@@ -73,6 +97,7 @@ $src = $pkg['form']['form_structer'];
 $src[0]['formName'] = 'F15 pkg parity';
 $ar = $H->http('POST', '/wp-admin/admin-ajax.php', http_build_query(array('action' => 'add_form_Emsfb', 'nonce' => $nonce, 'name' => 'F15 pkg parity', 'type' => 'form', 'value' => json_encode($src, JSON_UNESCAPED_UNICODE))), array('Content-Type' => 'application/x-www-form-urlencoded'), false);
 $aid = (int) ($ar['json']['data']['id'] ?? 0);
+$H->ctl('form-note', (string) $aid); // made by the site for this run: recorded, so it goes after a kill too
 $made[] = $aid;
 $p2 = $pkg; $p2['form']['form_structer'] = $src;
 $ir = $imp($p2, 'F15 pkg parity 2');
@@ -97,10 +122,10 @@ t('malicious: stored with no tag, no script, no PHP object; the unknown type dro
 	array('dropped' => $er['dropped'] ?? null, 'name' => $es['form_name'] ?? null));
 $codes = array_column((array) ($er['dropped'] ?? array()), 'code');
 t('…and the answer lists what was dropped (php_object, unknown_type, not_an_array)', in_array('php_object', $codes, true) && in_array('unknown_type', $codes, true) && in_array('not_an_array', $codes, true), $codes);
-$count0 = count($H->ctl('forms'));
+$news = function () use ($H, &$made) { return array_values(array_filter((array) $H->ctl('forms'), function ($f) use (&$made) { return !in_array((int) $f['form_id'], $made, true) && strpos((string) $f['form_name'], 'F15 pkg') === 0; })); }; // the test's names only: a form the owner makes meanwhile is no news
 $deep = '1'; for ($i = 0; $i < 70; $i++) $deep = '[' . $deep . ']';
 $refused = array($imp(array_merge($pkg, array('schema' => 2)))['error'] ?? '', $imp(array('schema' => 1, 'form' => array('form_structer' => 'x')))['error'] ?? '', $imp('{"schema":1,"form":{"form_structer":' . $deep . '}}')['error'] ?? '', $imp('not json')['error'] ?? '');
-t('refused: a newer schema, no rows, nesting deeper than 64, not JSON — and nothing stored', $refused === array('package_newer', 'package_no_rows', 'package_too_deep', 'package_invalid_json') && count($H->ctl('forms')) === $count0, $refused);
+t('refused: a newer schema, no rows, nesting deeper than 64, not JSON — and nothing stored', $refused === array('package_newer', 'package_no_rows', 'package_too_deep', 'package_invalid_json') && !$news(), array($refused, $news()));
 
 /* secrets and extras */
 $prevSms = $H->ctl('setting', 'AdnSS');
@@ -121,6 +146,7 @@ if ($hasSms) {
 	t('import: the sms block applied, a notice that the numbers must be entered again', in_array('sms', (array) ($sr['extras_applied'] ?? array()), true) && in_array('sms_numbers_needed', array_column((array) $sr['notices'], 'code'), true), $sr);
 	$dr = $H->http('POST', '/wp-admin/admin-ajax.php', http_build_query(array('action' => 'dup_efb', 'nonce' => $nonce, 'id' => $S['form_id'], 'type' => 'form')), array('Content-Type' => 'application/x-www-form-urlencoded'), false);
 	$did = (int) ($dr['json']['data']['form_id'] ?? 0);
+	$H->ctl('form-note', (string) $did);
 	$made[] = $did;
 	$dp = $H->ctl('f15-pkg-export', (string) $did, '0', 'duplicate');
 	t('Duplicate (dup_efb): the copy has the same SMS texts and the admin numbers (the block never left the site)', $did > 0 && ($dp['extras']['sms']['data']['new_noti'] ?? '') === 'New entry [confirmation_code]' && ($dp['extras']['sms']['data']['admin_numbers'] ?? '') === '+15550001', $dp['extras'] ?? $dr);

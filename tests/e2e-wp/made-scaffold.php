@@ -125,6 +125,17 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		return $q;
 	}
 
+	/** Records form $id for the calling run (or with $base, a record's id, process and time); false when there is none. */
+	function efb_e2e_scaffold_note_form( $id, array $base = array() ) {
+		global $wpdb;
+		$owner = efb_e2e_scaffold_owner();
+		$f     = $wpdb->get_row( $wpdb->prepare( "SELECT form_name, form_create_date FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", $id ), ARRAY_A ); // phpcs:ignore
+		if ( ! $f || ( ! $base && ! $owner ) ) return false;
+		$base += array( 'id' => (int) $id, 'pid' => $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) );
+		update_option( efb_e2e_scaffold_form_record( $id ), $base + array( 'name' => (string) $f['form_name'], 'born' => (string) $f['form_create_date'] ), false );
+		return true;
+	}
+
 	/** Records the row the INSERT just before got (see efb_e2e_scaffold_on_query()). */
 	function efb_e2e_scaffold_take() {
 		global $wpdb;
@@ -141,8 +152,7 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		efb_e2e_scaffold_quiet( static function () use ( $wpdb, $kind, $id, $owner ) {
 			$base = array( 'id' => $id, 'pid' => $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) );
 			if ( 'emsfb_form' === $kind ) {
-				$f = $wpdb->get_row( $wpdb->prepare( "SELECT form_name, form_create_date FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", $id ), ARRAY_A ); // phpcs:ignore
-				if ( $f ) update_option( efb_e2e_scaffold_form_record( $id ), $base + array( 'name' => (string) $f['form_name'], 'born' => (string) $f['form_create_date'] ), false );
+				efb_e2e_scaffold_note_form( $id, $base );
 			} else {
 				$e = $wpdb->get_row( $wpdb->prepare( "SELECT form_id, track FROM `{$wpdb->prefix}emsfb_msg_` WHERE msg_id = %d", $id ), ARRAY_A ); // phpcs:ignore
 				if ( $e ) update_option( 'efb_e2e_made_entry_' . $id, $base + array( 'form' => (int) $e['form_id'], 'track' => (string) $e['track'] ), false );
@@ -227,11 +237,19 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		do_action( 'efb_form_deleted', $fid ); // as the plugin's own Delete: its revisions, unique-value claims, places, drafts
 		$wpdb->delete( $p . 'emsfb_stts_', array( 'fid' => $fid ) );
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $p . 'emsfb_stats_' ) ) ) $wpdb->delete( $p . 'emsfb_stats_', array( 'form_id' => $fid ) );
+		efb_e2e_scaffold_addon_rows_remove( $fid );
 		$jobs = efb_e2e_scaffold_jobs_remove( $fid, null, $since );
 		// QA r20 T1: the audit lines about the whole form (an API read of its list: msg_id 0, "form:<id>").
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $p . 'emsfb_msg_log_' ) ) === $p . 'emsfb_msg_log_' ) $wpdb->query( $wpdb->prepare( "DELETE FROM `{$p}emsfb_msg_log_` WHERE msg_id = 0 AND field_id = %s", 'form:' . $fid ) ); // phpcs:ignore
 		wp_cache_flush();
 		return array( 'entries' => $n, 'jobs' => $jobs, 'tracks' => $tracks );
+	}
+
+	/** QA r20 T3: what the SMS add-on stores about test form $fid (its texts and numbers; the add-on keeps them on a delete). */
+	function efb_e2e_scaffold_addon_rows_remove( $fid ) {
+		global $wpdb;
+		$t = $wpdb->prefix . 'emsfb_sms_contact';
+		if ( (int) $fid > 0 && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t ) ) === $t ) $wpdb->delete( $t, array( 'form_id' => (int) $fid ) );
 	}
 
 	/**
