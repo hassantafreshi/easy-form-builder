@@ -565,7 +565,9 @@
     const el = D.getElementById('efbEntToast');
     if (!el) return;
     clearTimeout(S.toastTimer);
-    el.innerHTML = `<span>${esc(text)}</span>${undo ? ` <button type="button" class="efb btn btn-sm btn-light" id="efbEntUndo">${esc(T('entUndo', 'Undo'))}</button>` : ''}`;
+    // QA r20 U3: a label it quotes («Spam») isolated and on one line, as in the notices (emsfb_notice_text_efb()).
+    const h = esc(text).replace(/«([^«»]+)»/g, (m, l) => `<span${l.length <= 24 ? ' style="white-space:nowrap"' : ''}>«<bdi>${l}</bdi>»</span>`);
+    el.innerHTML = `<span>${h}</span>${undo ? ` <button type="button" class="efb btn btn-sm btn-light" id="efbEntUndo">${esc(T('entUndo', 'Undo'))}</button>` : ''}`;
     // QA r14 V4: the text reads in its own direction, as in the shared admin toast: an untranslated English sentence
     // on a Persian / Arabic screen ("۱ entry moved back from spam.") left to right with its number isolated (its stop
     // was at the start of the line); a translated one keeps the page's direction.

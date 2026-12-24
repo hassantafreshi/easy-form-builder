@@ -145,8 +145,8 @@ t( 'U1 ar held (no plugin Arabic): the English sentence whole', false !== strpos
 // ---- U1: retry queue, late and failed
 $notice = function ( $loc ) { $GLOBALS['efb_loc'] = $loc; ob_start(); \Emsfb\Notify_Queue::render_notice(); return (string) ob_get_clean(); };
 $job = function ( $id, $ch ) { return array( 'id' => $id, 'form_id' => 5, 'track' => 'EF' . $id, 'channel' => $ch, 'dest' => $ch === 'webhook' ? 'https://hooks.example.test/a' : 'owner@example.test', 'attempts' => 0, 'updated' => 1, 'last_error' => '' ); };
-$late_line = function ( $h ) { return preg_match( '/data-efb-nq-late="\d+">([^<]*)</', $h, $m ) ? html_entity_decode( $m[1], ENT_QUOTES, 'UTF-8' ) : ''; };
-$fail_line = function ( $h ) { return preg_match( '/<p style="unicode-bidi:plaintext">([^<]*)<\/p>/', $h, $m ) ? html_entity_decode( $m[1], ENT_QUOTES, 'UTF-8' ) : ''; };
+$late_line = function ( $h ) { return preg_match( '/data-efb-nq-late="\d+">(.*?)<\/p>/s', $h, $m ) ? html_entity_decode( strip_tags( $m[1] ), ENT_QUOTES, 'UTF-8' ) : ''; };
+$fail_line = function ( $h ) { return preg_match( '/<p style="unicode-bidi:plaintext">(.*?)<\/p>/s', $h, $m ) ? html_entity_decode( strip_tags( $m[1] ), ENT_QUOTES, 'UTF-8' ) : ''; };
 $why = $fa( 'Reason' ) . ': ' . $WP_LATE . ' (WP-Cron).';
 $todo = $fa( 'What you can do now' ) . ': «' . $fa( 'Try again' ) . '».';
 $GLOBALS['efb_rows'] = array( 'failed' => array(), 'late' => array( $job( 2, 'email' ) ) );
@@ -182,8 +182,9 @@ $EN = array(
 $W = array(
 	'vrfSend' => $fa( 'Send' ) . ' ' . $fa( 'Code' ),
 	'vrfVerify' => $fa( 'verify' ),
-	'vrfResend' => $fa( 'Send' ) . ' ' . $fa( 'Code' ),
-	'vrfResendIn' => $fa( 'Send' ) . ' ' . $fa( 'Code' ) . ' (%s)',
+	// QA r20 U3: "again" is said, and the countdown reads as a wait (tests/test-phrase-existing-r20.php).
+	'vrfResend' => $fa( 'Send' ) . ' ' . $fa( 'Code' ) . ' (' . $fa( 'Try again' ) . ')',
+	'vrfResendIn' => $fa( 'Send' ) . ' ' . $fa( 'Code' ) . ' (' . $fa( 'Try again' ) . ') — ' . $fa( 'Please Wait' ) . ': %s',
 	'vrfSentEmail' => $fa( 'The email has just been sent. If it is not in your inbox, check the spam folder.' ) . ' (' . $fa( 'Email' ) . ': %2$s)',
 	'vrfWrong' => $fa( 'Invalid Confirmation Code.' ) . ' ' . $fa( 'Try again' ) . ' (' . $fa( 'Max' ) . ' %s)',
 );
@@ -207,7 +208,9 @@ t( 'U2 en "Showing …": as before', $sh( 'en_US' ) === esc_html( 'Showing %1$s�
 $GLOBALS['efb_loc'] = 'fa_IR';
 $p = array( 'singular' => '%s entry moved back from spam.', 'plural' => '%s entries moved back from spam.' );
 $o = emsfb_plural_or_existing_efb( 'entMarkedNotSpam', array( 'other' => esc_html( $p['plural'] ), 'one' => esc_html( $p['singular'] ), 'en' => 1 ) );
-t( 'U2 fa "1 entry moved back from spam.": "' . $fa( 'Done' ) . ' — ' . $fa( 'Responses' ) . ': %s" for every count', array( 'other' => esc_html( $fa( 'Done' ) . ' — ' . $fa( 'Responses' ) . ': %s' ) ) === $o, $o );
+// QA r20 U3: it says what happened (moved, from Spam to All), not only "Done".
+$mv = $fa( 'Responses' ) . ': %s — ' . $fa( 'Carried over' ) . ' («Spam» › «' . $fa( 'All' ) . '»)';
+t( 'U2 fa "1 entry moved back from spam.": "' . $mv . '" for every count', array( 'other' => esc_html( $mv ) ) === $o, $o );
 $GLOBALS['efb_loc'] = 'en_US';
 $o = emsfb_plural_or_existing_efb( 'entMarkedNotSpam', array( 'other' => esc_html( $p['plural'] ), 'one' => esc_html( $p['singular'] ), 'en' => 1 ) );
 t( 'U2 en "moved back from spam": as before', $o === array( 'other' => esc_html( $p['plural'] ), 'one' => esc_html( $p['singular'] ), 'en' => 1 ), $o );

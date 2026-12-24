@@ -451,8 +451,8 @@ class Notify_Queue {
 	private static function existing($k, $n = 0) {
 		$saved = array(__('Everything is saved', 'easy-form-builder'), 'Everything is saved');
 		switch ($k) {
-			case 'nqFailedN': return array(array(array(__('Not delivered', 'easy-form-builder'), 'Not delivered'), number_format_i18n($n), $saved), '%1$s: %2$s. %3$s.');
-			case 'nqLateN': return array(array(array(__('Delivery is taking longer than expected', 'easy-form-builder'), 'Delivery is taking longer than expected'), number_format_i18n($n), $saved), '%1$s: %2$s. %3$s.');
+			case 'nqFailedN': return array(array(array(__('Not delivered', 'easy-form-builder'), 'Not delivered'), emsfb_notice_count_efb($n), $saved), '%1$s: %2$s. %3$s.');
+			case 'nqLateN': return array(array(array(__('Delivery is taking longer than expected', 'easy-form-builder'), 'Delivery is taking longer than expected'), emsfb_notice_count_efb($n), $saved), '%1$s: %2$s. %3$s.');
 			case 'nqRetry': return array(array(array(__('Try again', 'easy-form-builder'), 'Try again')), '%s');
 			case 'nqDismiss': return array(array(array(__('Dismiss', 'easy-form-builder'), 'Dismiss')), '%s');
 			case 'nqRetrying': return array(array(array(__('Sending&hellip;', 'easy-form-builder'), 'Sending&hellip;')), '%s');
@@ -485,21 +485,25 @@ class Notify_Queue {
 		$late = self::overdue(); // QA r13 N2
 		if (!$rows && !$late) return;
 		global $wpdb;
+		if (function_exists('get_efbFunction')) get_efbFunction(); // loads functions.php (the notices' words), nothing else on the page may have
 		$n = count($rows);
 		$txt = '';
 		if ($n) {
 			/* translators: QA r12 S4: %s: a number of form notifications (e-mails, webhooks) that could not be delivered after several tries */
-			$txt = sprintf(_n('%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.', '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.', $n, 'easy-form-builder'), number_format_i18n($n));
+			$tpl = _n('%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.', '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.', $n, 'easy-form-builder');
+			$en = $n === 1 ? '%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.' : '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.';
+			$txt = sprintf($tpl, emsfb_notice_count_efb($n, $tpl !== $en)); // QA r20 U3: a translated sentence, the page's digits
 			$alt = self::existing('nqFailedN', $n); // QA r17 V3
-			$en = sprintf($n === 1 ? '%s notification could not be delivered, even after several tries. The entry is saved; you can try again or contact the person yourself.' : '%s notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.', number_format_i18n($n));
 			// QA r19 U1: and what to do ("… What you can do now: «Try again».").
-			$txt = self::or_fuller($txt, $en, array(array_merge($alt[0], self::todo()), $alt[1] . ' %' . (count($alt[0]) + 1) . '$s: «%' . (count($alt[0]) + 2) . '$s».'), $alt);
+			$txt = self::or_fuller($txt, sprintf($en, number_format_i18n($n)), array(array_merge($alt[0], self::todo()), $alt[1] . ' %' . (count($alt[0]) + 1) . '$s: «%' . (count($alt[0]) + 2) . '$s».'), $alt);
 		}
 		$late_txt = '';
 		if ($late) {
 			$m = count($late);
 			/* translators: QA r13 N2: %s: a number of form notifications (e-mails, webhooks) still waiting more than an hour after their time, because the site's scheduled tasks (WP-Cron) do not run */
-			$late_txt = sprintf(_n('%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.', '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', $m, 'easy-form-builder'), number_format_i18n($m));
+			$tpl = _n('%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.', '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', $m, 'easy-form-builder');
+			$en = $m === 1 ? '%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.' : '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.';
+			$late_txt = sprintf($tpl, emsfb_notice_count_efb($m, $tpl !== $en));
 			$alt = self::existing('nqLateN', $m); // QA r17 V3
 			$saved = array(__('Everything is saved', 'easy-form-builder'), 'Everything is saved');
 			/* QA r19 U1 (decision 22): the short line lost WHY and WHAT TO DO. WHY with WordPress' own Site Health phrase
@@ -516,10 +520,10 @@ class Notify_Queue {
 			if ($chs !== array('email')) {
 				$names = array_map(function ($c) { return $c === 'webhook' ? self::t('nqWebhook', 'Webhook') : self::t('nqEmail', 'E-mail'); }, $chs);
 				$sep = function_exists('wp_get_list_item_separator') ? wp_get_list_item_separator() : ', ';
-				$alt = array(array(array(__('Waiting for Delivery', 'easy-form-builder'), 'Waiting for Delivery'), implode($sep, $names), number_format_i18n($m), $saved), '%1$s (%2$s): %3$s. %4$s.');
+				$alt = array(array(array(__('Waiting for Delivery', 'easy-form-builder'), 'Waiting for Delivery'), implode($sep, $names), emsfb_notice_count_efb($m), $saved), '%1$s (%2$s): %3$s. %4$s.');
 				$full = array(array_merge(array($alt[0][0], $alt[0][1], $alt[0][2]), $why, array($saved), self::todo()), '%1$s (%2$s): %3$s. %4$s: %5$s. %6$s. %7$s: «%8$s».');
 			}
-			$late_txt = self::or_fuller($late_txt, sprintf($m === 1 ? '%s notification has been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so it was not sent. The entry is saved; you can send it now.' : '%s notifications have been waiting for more than an hour. Scheduled tasks (WP-Cron) on this site do not seem to run, so they were not sent. The entries are saved; you can send them now.', number_format_i18n($m)), $full, $alt);
+			$late_txt = self::or_fuller($late_txt, sprintf($en, number_format_i18n($m)), $full, $alt);
 			// A lost retry event is put back (the owner's visit is a request too).
 			if (function_exists('wp_next_scheduled') && !wp_next_scheduled(self::HOOK)) self::schedule(self::now());
 		}
@@ -532,7 +536,7 @@ class Notify_Queue {
 			$items[] = '<li style="unicode-bidi:plaintext"><bdi>' . esc_html($ch) . '</bdi> → <bdi>' . esc_html($dest) . '</bdi> · <a href="' . esc_url($url) . '"><bdi>' . esc_html($f ? (string) $f->form_name : '#' . (int) $r['form_id']) . '</bdi></a>'
 				. ($r['track'] !== '' ? ' · <bdi>' . esc_html((string) $r['track']) . '</bdi>' : '') . '</li>';
 		}
-		$paras = ($txt !== '' ? '<p style="unicode-bidi:plaintext">' . esc_html($txt) . '</p>' : '') . ($late_txt !== '' ? '<p style="unicode-bidi:plaintext" data-efb-nq-late="' . count($late) . '">' . esc_html($late_txt) . '</p>' : '');
+		$paras = ($txt !== '' ? '<p style="unicode-bidi:plaintext">' . emsfb_notice_text_efb($txt) . '</p>' : '') . ($late_txt !== '' ? '<p style="unicode-bidi:plaintext" data-efb-nq-late="' . count($late) . '">' . emsfb_notice_text_efb($late_txt) . '</p>' : '');
 		echo '<div class="notice ' . ($n ? 'notice-error' : 'notice-warning') . ' efb efb-nq-notice" data-efb-notice="notify_failed" dir="auto">' . $paras . '<ul style="list-style:disc;padding-inline-start:1.5em">' . implode('', $items) . '</ul>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
 			. '<p><button type="button" class="button button-primary" data-efb-nq="retry">' . esc_html(self::t('nqRetry', 'Try again now')) . '</button>'
 			// Late jobs are not given up: "I have dealt with it" only hides the failed ones.

@@ -1399,10 +1399,17 @@ if ( ! function_exists( 'emsfb_vrf_phrase_efb' ) ) {
 			// QA r19 U2: the code's buttons and lines ("ارسال کد", "تأیید", "ارسال کد (۰:۴۵)").
 			case 'vrfSend':
 				return emsfb_phrase_or_existing_efb( $text, 'Send code', array( array( __( 'Send', 'easy-form-builder' ), 'Send' ), array( __( 'Code', 'easy-form-builder' ), 'Code' ) ), '%1$s %2$s' );
+			// QA r20 U3: "again" is said ("ارسال کد (تلاش دوباره)"), and the countdown reads as a wait, not as "Send code
+			// (0:58)": "ارسال کد (تلاش دوباره) — لطفاً صبر کنید: ۰:۵۸". A pack without one of the words: the English line.
 			case 'vrfResend':
-				return emsfb_phrase_or_existing_efb( $text, 'Resend code', array( array( __( 'Send', 'easy-form-builder' ), 'Send' ), array( __( 'Code', 'easy-form-builder' ), 'Code' ) ), '%1$s %2$s' );
 			case 'vrfResendIn':
-				return emsfb_phrase_or_existing_efb( $text, 'Resend in %s', array( array( __( 'Send', 'easy-form-builder' ), 'Send' ), array( __( 'Code', 'easy-form-builder' ), 'Code' ) ), '%1$s %2$s (%%s)' );
+				$again = array( array( __( 'Send', 'easy-form-builder' ), 'Send' ), array( __( 'Code', 'easy-form-builder' ), 'Code' ), array( __( 'Try again', 'easy-form-builder' ), 'Try again' ) );
+				if ( 'vrfResendIn' === $key ) return emsfb_phrase_or_existing_efb( $text, 'Resend in %s', array_merge( $again, array( array( __( 'Please Wait', 'easy-form-builder' ), 'Please Wait' ) ) ), '%1$s %2$s (%3$s) — %4$s: %%s' );
+				$full = emsfb_phrase_or_existing_efb( $text, 'Resend code', $again, '%1$s %2$s (%3$s)' );
+				return $full !== $text ? $full : emsfb_phrase_or_existing_efb( $text, 'Resend code', array_slice( $again, 0, 2 ), '%1$s %2$s' );
+			case 'vrfCodeLabel':
+				// QA r20 U3: the code field's label in the words of its error line ("کد تأیید نامعتبر است").
+				return emsfb_phrase_or_existing_efb( $text, 'Verification code', array( array( __( 'Confirmation Code', 'easy-form-builder' ), 'Confirmation Code' ) ), '%1$s' );
 			case 'vrfVerify':
 				return emsfb_phrase_or_existing_efb( $text, 'Verify', array( array( __( 'verify', 'easy-form-builder' ), 'verify' ) ), '%1$s' );
 			case 'vrfSentEmail':
@@ -1501,7 +1508,10 @@ if ( ! function_exists( 'emsfb_plural_or_existing_efb' ) ) {
 	/**
 	 * QA r19 U2 (decision 22): a counted phrase of the admin scripts (efbFunction::plural_efb()) that the language pack
 	 * does not translate yet ('en' => 1), said with existing translated phrases on a screen in another language, the
-	 * same for every count: "1 entry moved back from spam." -> "انجام شد — پاسخ‌ها: ۱". Others as they are.
+	 * same for every count. Others as they are.
+	 * QA r20 U3: "Done: 1" did not say what was done. "1 entry moved back from spam." -> "پاسخ‌ها: ۱ — منتقل شد («Spam» ›
+	 * «همه»)" (moved, from this tab to that one, as the tabs are named on the screen); a pack without "Carried over"
+	 * names the button that did it: "انجام شد: «Not spam» — پاسخ‌ها: ۱".
 	 *
 	 * @param string $key Its key.
 	 * @param array  $o   Its forms (other, one, …, en), HTML-escaped.
@@ -1511,15 +1521,53 @@ if ( ! function_exists( 'emsfb_plural_or_existing_efb' ) ) {
 		if ( empty( $o['en'] ) || ! isset( $o['other'] ) ) {
 			return $o;
 		}
-		$alt = array(
-			'entMarkedNotSpam' => array( array( array( __( 'Done', 'easy-form-builder' ), 'Done' ), array( __( 'Responses', 'easy-form-builder' ), 'Responses' ) ), '%1$s — %2$s: %%s' ),
-		);
-		if ( ! isset( $alt[ $key ] ) ) {
+		if ( 'entMarkedNotSpam' !== $key ) {
 			return $o;
 		}
+		$fn = function_exists( 'get_efbFunction' ) ? get_efbFunction() : null;
+		$t = $fn && method_exists( $fn, 'text_efb' ) ? (array) $fn->text_efb( array( 'entSpam', 'entAll', 'entNotSpam' ) ) : array();
+		// a % in an owner's wording is not a placeholder of the counted phrase
+		$own = function ( $k, $d ) use ( $t ) { return ! empty( $t[ $k ] ) && is_string( $t[ $k ] ) ? html_entity_decode( str_replace( '%', '', $t[ $k ] ), ENT_QUOTES, 'UTF-8' ) : $d; };
+		$n = array( __( 'Responses', 'easy-form-builder' ), 'Responses' );
 		$en = html_entity_decode( (string) $o['other'], ENT_QUOTES, 'UTF-8' );
-		$got = emsfb_phrase_or_existing_efb( $en, $en, $alt[ $key ][0], $alt[ $key ][1] );
+		$got = emsfb_phrase_or_existing_efb( $en, $en, array( $n, array( __( 'Carried over', 'easy-form-builder' ), 'Carried over' ), $own( 'entSpam', __( 'Spam', 'easy-form-builder' ) ), array( $own( 'entAll', __( 'All', 'easy-form-builder' ) ), 'All' ) ), '%1$s: %%s — %2$s («%3$s» › «%4$s»)' );
+		if ( $got === $en ) $got = emsfb_phrase_or_existing_efb( $en, $en, array( array( __( 'Done', 'easy-form-builder' ), 'Done' ), $own( 'entNotSpam', __( 'Not spam', 'easy-form-builder' ) ), $n ), '%1$s: «%2$s» — %3$s: %%s' );
 		return $got === $en ? $o : array( 'other' => esc_html( $got ) );
+	}
+}
+
+if ( ! function_exists( 'emsfb_notice_text_efb' ) ) {
+	/**
+	 * QA r20 U3 (decision 22): the text of an admin notice, escaped, with each label it quotes («Not spam») isolated from
+	 * the direction around it (<bdi>) and kept on one line with its quotes: on a phone, in a right-to-left sentence, an
+	 * English label broke into "Not / spam" on two lines in the wrong order. A long label (an owner's own wording) may
+	 * wrap, so it never widens a small screen. The same rule in the entries' toast (entries-efb.js).
+	 *
+	 * @param string $text Plain text.
+	 * @return string HTML.
+	 */
+	function emsfb_notice_text_efb( $text ) {
+		$h = esc_html( $text );
+		$out = preg_replace_callback( '/«([^«»]+)»/u', function ( $m ) {
+			$short = preg_match_all( '/./us', html_entity_decode( $m[1], ENT_QUOTES, 'UTF-8' ) ) <= 24;
+			return ( $short ? '<span style="white-space:nowrap">' : '<span>' ) . '«<bdi>' . $m[1] . '</bdi>»</span>';
+		}, $h );
+		return is_string( $out ) ? $out : $h;
+	}
+}
+
+if ( ! function_exists( 'emsfb_notice_count_efb' ) ) {
+	/**
+	 * QA r20 U3 (decision 22): a count in an admin notice. WordPress writes 0-9 in every language; a sentence said in
+	 * Persian or Arabic has the digits of the page around it ("پاسخ‌ها: ۱"). An English sentence keeps 0-9.
+	 *
+	 * @param int  $n  The count.
+	 * @param bool $tr Whether the sentence it goes into is translated.
+	 * @return string
+	 */
+	function emsfb_notice_count_efb( $n, $tr = true ) {
+		$s = number_format_i18n( (int) $n );
+		return $tr && class_exists( '\\Emsfb\\Form_Gate' ) ? \Emsfb\Form_Gate::locale_digits( $s ) : $s;
 	}
 }
 
@@ -5689,7 +5737,7 @@ class efbFunction {
 			/* translators: F02 visitor: %1$s = number of digits, %2$s = masked e-mail address */
 			"vrfSentEmail" => $state && isset($ac->text->vrfSentEmail) ? $ac->text->vrfSentEmail : emsfb_vrf_phrase_efb('vrfSentEmail', esc_html__('We emailed a %1$s-digit code to %2$s. Check your spam folder too.','easy-form-builder')),
 			/* translators: F02 visitor: label of the code box */
-			"vrfCodeLabel" => $state && isset($ac->text->vrfCodeLabel) ? $ac->text->vrfCodeLabel : esc_html__('Verification code','easy-form-builder'),
+			"vrfCodeLabel" => $state && isset($ac->text->vrfCodeLabel) ? $ac->text->vrfCodeLabel : emsfb_vrf_phrase_efb('vrfCodeLabel', esc_html__('Verification code','easy-form-builder')),
 			/* translators: F02 visitor: button that checks the code */
 			"vrfVerify" => $state && isset($ac->text->vrfVerify) ? $ac->text->vrfVerify : emsfb_vrf_phrase_efb('vrfVerify', esc_html__('Verify','easy-form-builder')),
 			/* translators: F02 visitor: badge after a correct code */

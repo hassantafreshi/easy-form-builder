@@ -77,6 +77,11 @@ WordPress 6.3 or later and PHP 7.4 or later.
   number in every language ("(٢١ ساعة ٣٠ دقيقة)", "(٤ دقائق)"), the same in PHP and in the browser's countdown. The older
   Persia Pay field's total and its first 0 name the rial ("١٢٥٬٠٠٠ ريال إيراني", was "ر.إ."); the catalogue knows Persia
   Pay 1.0.3. Tests: `tests/test-wait-count-r20.php`, `tests/test-persiapay-irr-ar-r20.js`.
+* Right-to-left notices and Persian fallbacks (QA r20, decision 22): a label quoted in the held-spam, late and failed
+  notices and in the entries' toast («Not spam», «تلاش دوباره») is isolated (`<bdi>`) and stays on one line on a phone;
+  their counts use the page's digits. The code's countdown reads as a wait before sending again, not as "Send code
+  (0:58)"; the toast after "Not spam" says the entry moved, from «Spam» to «همه»; the code field's label is Persian.
+  English pages are unchanged. Tests: `tests/test-phrase-existing-r20.php`, `tests/test-visitor-phrases-r20.js`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'

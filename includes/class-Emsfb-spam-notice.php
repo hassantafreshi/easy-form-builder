@@ -101,13 +101,15 @@ class Spam_Notice {
 		$un = self::unavailable_forms();
 		$sig = md5(wp_json_encode($un));
 		if (!$un || get_user_meta(get_current_user_id(), self::META_CP, true) === $sig) return;
+		if (function_exists('get_efbFunction')) get_efbFunction(); // loads functions.php (the notices' words), nothing else on the page may have
 		echo '<div class="notice notice-warning is-dismissible efb efb-cp-notice" id="efb-cp-notice" data-efb-notice="cp" data-sig="' . esc_attr($sig) . '" dir="auto"><ul>';
 		foreach ($un as $want => $e) {
 			$code = array_search($want, Captcha\Admin::ADDONS, true);
 			$name = $code !== false && class_exists('\\Emsfb\\Addon_Catalog') ? Addon_Catalog::name($code) : $want;
 			$by = $e['by'] ? (Captcha\Registry::get($e['by']) ? Captcha\Registry::get($e['by'])->label() : $e['by']) : self::t('cpFallbackSoft', 'the hidden field and the minimum time');
 			/* translators: QA1-027: %1$s: number of forms, %2$s: a CAPTCHA add-on, %3$s: what protects them now */
-			$txt = sprintf(esc_html(_n('%1$s form uses %2$s, which is not available now. It is protected by %3$s.', '%1$s forms use %2$s, which is not available now. They are protected by %3$s.', count($e['ids']), 'easy-form-builder')), '<bdi>' . esc_html(number_format_i18n(count($e['ids']))) . '</bdi>', '<bdi>' . esc_html($name) . '</bdi>', '<bdi>' . esc_html($by) . '</bdi>');
+			$tpl = _n('%1$s form uses %2$s, which is not available now. It is protected by %3$s.', '%1$s forms use %2$s, which is not available now. They are protected by %3$s.', count($e['ids']), 'easy-form-builder');
+			$txt = sprintf(esc_html($tpl), '<bdi>' . esc_html(emsfb_notice_count_efb(count($e['ids']), strpos($tpl, 'which is not available now.') === false)) . '</bdi>', '<bdi>' . esc_html($name) . '</bdi>', '<bdi>' . esc_html($by) . '</bdi>');
 			echo '<li style="unicode-bidi:plaintext">' . wp_kses($txt, array('bdi' => array())) . ' <span class="efb-cp-ids">(<bdi>' . esc_html(implode(', ', array_slice($e['ids'], 0, 10))) . '</bdi>)</span></li>';
 		}
 		echo '</ul><p><a class="button button-primary" href="' . esc_url(admin_url('admin.php?page=Emsfb_addon')) . '">' . esc_html(self::t('cpInstallAddon', 'Install the add-on')) . '</a></p></div>';
@@ -140,16 +142,19 @@ class Spam_Notice {
 	/** The notice's text and its Review links (escaped). */
 	private static function held_inner(array $rows) {
 		global $wpdb;
+		if (function_exists('get_efbFunction')) get_efbFunction(); // loads functions.php (the notices' words), nothing else on the page may have
 		$n = array_sum(array_map('intval', array_column($rows, 'n')));
+		$en = $n === 1 ? '%s answer was held as possible spam: it was sent faster than the minimum time. Review it and choose Not spam to send its notifications.' : '%s answers were held as possible spam: they were sent faster than the minimum time. Review them and choose Not spam to send their notifications.';
 		/* translators: QA r6 G3-6: %s: a number of form answers kept as spam only because they were sent very fast */
-		$txt = sprintf(_n('%s answer was held as possible spam: it was sent faster than the minimum time. Review it and choose Not spam to send its notifications.', '%s answers were held as possible spam: they were sent faster than the minimum time. Review them and choose Not spam to send their notifications.', $n, 'easy-form-builder'), number_format_i18n($n));
+		$tpl = _n('%s answer was held as possible spam: it was sent faster than the minimum time. Review it and choose Not spam to send its notifications.', '%s answers were held as possible spam: they were sent faster than the minimum time. Review them and choose Not spam to send their notifications.', $n, 'easy-form-builder');
+		$txt = sprintf($tpl, emsfb_notice_count_efb($n, $tpl !== $en)); // QA r20 U3: a translated sentence, the page's digits
+		$en = sprintf($en, number_format_i18n($n));
 		/* QA r18 U2 (decision 22): until the language pack has this sentence, existing translated phrases say it on a
 		 * screen in another language: "Spam risk — Responses: 3" (emsfb_phrase_or_existing_efb()). */
 		$review = self::t('spamReview', 'Review');
 		if (function_exists('emsfb_phrase_or_existing_efb') && $review === 'Review') $review = emsfb_phrase_or_existing_efb(__('Review', 'easy-form-builder'), 'Review', array(array(__('View', 'easy-form-builder'), 'View')), '%s');
 		if (function_exists('emsfb_phrase_or_existing_efb')) {
-			$en = sprintf($n === 1 ? '%s answer was held as possible spam: it was sent faster than the minimum time. Review it and choose Not spam to send its notifications.' : '%s answers were held as possible spam: they were sent faster than the minimum time. Review them and choose Not spam to send their notifications.', number_format_i18n($n));
-			$head = array(array(__('Spam risk', 'easy-form-builder'), 'Spam risk'), array(__('Responses', 'easy-form-builder'), 'Responses'), number_format_i18n($n));
+			$head = array(array(__('Spam risk', 'easy-form-builder'), 'Spam risk'), array(__('Responses', 'easy-form-builder'), 'Responses'), emsfb_notice_count_efb($n));
 			/* QA r19 U1 (decision 22): the short line lost WHY and WHAT TO DO. Also with existing phrases: the reason as the
 			 * entry's badge reads it, and the buttons as the owner finds them (this notice's button, then the Entries
 			 * screen's "Not spam"): "Spam risk — Responses: 3. Reason: «Sent too fast». What you can do now: «View» ›
@@ -166,10 +171,10 @@ class Spam_Notice {
 		foreach (array_slice($rows, 0, 5) as $r) {
 			$f = $wpdb->get_row($wpdb->prepare("SELECT form_name, form_type FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", (int) $r['form_id'])); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$url = admin_url('admin.php?page=Emsfb&state=show-messages&id=' . (int) $r['form_id'] . '&form_type=' . rawurlencode($f ? (string) $f->form_type : 'form') . '&efbq=' . $q);
-			$label = count($rows) > 1 ? ($f ? (string) $f->form_name : '#' . (int) $r['form_id']) . ' (' . number_format_i18n((int) $r['n']) . ')' : $review;
+			$label = count($rows) > 1 ? ($f ? (string) $f->form_name : '#' . (int) $r['form_id']) . ' (' . emsfb_notice_count_efb((int) $r['n'], $txt !== $en) . ')' : $review;
 			$links[] = '<a class="button" href="' . esc_url($url) . '"><bdi>' . esc_html($label) . '</bdi></a>';
 		}
-		return '<p style="unicode-bidi:plaintext">' . esc_html($txt) . '</p><p>' . implode(' ', $links) . '</p>';
+		return '<p style="unicode-bidi:plaintext">' . emsfb_notice_text_efb($txt) . '</p><p>' . implode(' ', $links) . '</p>';
 	}
 
 	/** The notices' buttons ("Turn on", dismiss); bound once per page whichever notice prints it. */

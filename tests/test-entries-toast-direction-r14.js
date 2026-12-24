@@ -43,7 +43,7 @@ const measure = (p) => p.evaluate(() => {
   const box = el.getBoundingClientRect();
   return {
     text, dir: getComputedStyle(span).direction, pageRtl: document.documentElement.dir === 'rtl',
-    stop: rectOf(/\.$/, true), lastWord: rectOf(/[A-Za-z]+(?=\.$)/, true), num: rectOf(/[0-9\u0660-\u0669\u06f0-\u06f9]+/, false), firstWord: rectOf(/[A-Za-z]+/, false),
+    stop: rectOf(/\.$/, true), lastWord: rectOf(/[A-Za-z]+(?=\.$)/, true), num: rectOf(/[0-9\u0660-\u0669\u06f0-\u06f9]+/, false), firstWord: rectOf(/[A-Za-z]+/, false), before: rectOf(/^[\u0590-\u06ff\u200c ]+(?=:)/, false),
     box: [Math.round(box.left), Math.round(box.right), innerWidth],
   };
 });
@@ -90,11 +90,11 @@ const measure = (p) => p.evaluate(() => {
       if (SHOT) await p.screenshot({ path: path.join(SHOT, `v4-toast-notspam-${v.loc}-${v.w}.png`) });
       const stopOk = (m) => m && m.stop && m.lastWord && (m.stop.top > m.lastWord.top + 2 ? true : m.stop.l >= m.lastWord.r - 1);
       const numOk = (m) => m && m.num && m.firstWord && (m.num.top < m.firstWord.top - 2 ? true : m.num.r <= m.firstWord.l + 1);
-      // QA r19 U2: in Persian the toast now reads with existing phrases ("انجام شد — پاسخ‌ها: ۱"): no English words to
-      // order; then the number is drawn at the line's end (left of the words, right to left).
-      const local = !!a && !/[A-Za-z]/.test(a.text);
-      const localOk = (m) => !!m && !!m.num && m.num.l <= m.box[0] + 40;
-      if (local) t(`${tag}: "Not spam" toast in the page's language ("${a.text}"), the number at the line's end`, localOk(a), a);
+      // QA r19 U2 / r20 U3: with existing phrases the toast reads in the page's language ("پاسخ‌ها: ۱ — منتقل شد («Spam» ›
+      // «همه»)"), right to left: the number is drawn after its words, on their left.
+      const local = !!a && /^[\u0590-\u06ff]/.test(a.text);
+      const localOk = (m) => !!m && !!m.num && !!m.before && m.dir === 'rtl' && m.num.r <= m.before.r && m.num.l <= m.before.l + 1;
+      if (local) t(`${tag}: "Not spam" toast in the page's language ("${a.text}"), the number after its words`, localOk(a), a);
       else {
         t(`${tag}: "Not spam" toast: the full stop is drawn after "spam", not at the line's start`, stopOk(a), a);
         t(`${tag}: "Not spam" toast: the number is drawn before "entry"`, numOk(a), a);

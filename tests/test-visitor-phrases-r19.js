@@ -102,7 +102,7 @@ window.fetch=async function(){var a=T_.q.shift();await new Promise(function(r){s
       if (loc === 'fa_IR') {
         t(`A ${loc}: "Send code" reads "${send}"`, send === 'ارسال کد', send);
         t(`A ${loc}: "Verify" reads "${after.verify}"`, after.verify === 'تأیید', after.verify);
-        t(`A ${loc}: the resend timer is Persian ("${after.timer}")`, /^ارسال کد \(/.test(after.timer) && !LATIN.test(after.timer), after.timer);
+        t(`A ${loc}: the resend timer is Persian ("${after.timer}")`, /^ارسال کد \(/.test(after.timer) && /صبر کنید: \S+$/.test(after.timer) && !LATIN.test(after.timer), after.timer); // QA r20 U3: it reads as a wait
         t(`A ${loc}: "We emailed a code…" is Persian, with the address ("${after.status}")`, !/emailed/i.test(after.status) && /ایمیل/.test(after.status) && after.status.indexOf('a***@example.com') !== -1, after.status);
         t(`A ${loc}: the wrong-code line says the number is the most tries left ("${wrong.text}")`, /^کد تأیید نامعتبر است\. تلاش دوباره \(حداکثر ۲\)$/.test(wrong.text), wrong.text);
       } else if (loc === 'en_US' || !AR_PACK) {
@@ -186,7 +186,7 @@ window.fetch=async function(){var a=T_.q.shift();await new Promise(function(r){s
       if (se) await se.scrollIntoViewIfNeeded();
       await shot(p, `r19-entries-showing-${loc}-${w}`);
       if (loc === 'fa_IR') {
-        t(`C ${loc}: "1 entry moved back from spam." is Persian ("${toast}")`, toast === 'انجام شد — پاسخ‌ها: ۱', toast);
+        t(`C ${loc}: "1 entry moved back from spam." is Persian ("${toast}")`, toast === 'پاسخ‌ها: ۱ — منتقل شد («Spam» › «همه»)', toast); // QA r20 U3: moved, and from Spam
         t(`C ${loc}: "Showing 1–2 of 2" is Persian ("${showing}")`, showing === 'نمایش ۱–۲ (جمع: ۲)', showing);
       } else if (loc === 'en_US' || !AR_PACK) {
         t(`C ${loc}: the toast as before (English)`, /^\S+ entry moved back from spam\.$/.test(toast), toast);
