@@ -1,0 +1,482 @@
+[
+ {
+  "name": "PayPal 25.50 USD",
+  "row": {
+   "value": "25.50 USD",
+   "paymentIntent": "5O190127TN364715T",
+   "paymentGateway": "paypal",
+   "paymentmethod": "paypal",
+   "paymentAmount": "25.50",
+   "paymentCreated": "2026-12-24-03:12:48",
+   "paymentcurrency": "USD",
+   "gateway": "paypal",
+   "status": "active",
+   "updatetime": "2026-12-24-03:12:48",
+   "total": "25.50",
+   "interval": "One-time"
+  },
+  "amount": "25.50",
+  "currency": "USD"
+ },
+ {
+  "name": "PayPal 500 JPY (no decimals)",
+  "row": {
+   "value": "500 JPY",
+   "paymentIntent": "5O190127TN364715T",
+   "paymentGateway": "paypal",
+   "paymentmethod": "paypal",
+   "paymentAmount": "500",
+   "paymentCreated": "2026-12-24-03:12:48",
+   "paymentcurrency": "JPY",
+   "gateway": "paypal",
+   "status": "active",
+   "updatetime": "2026-12-24-03:12:48",
+   "total": "500",
+   "interval": "One-time"
+  },
+  "amount": "500",
+  "currency": "JPY"
+ },
+ {
+  "name": "PayPal subscription 9.99 EUR",
+  "row": {
+   "value": "9.99 EUR",
+   "paymentIntent": "5O190127TN364715T",
+   "paymentGateway": "paypal",
+   "paymentmethod": "subscription",
+   "paymentAmount": "9.99",
+   "paymentCreated": "2026-12-24-03:12:48",
+   "paymentcurrency": "EUR",
+   "gateway": "paypal",
+   "status": "active",
+   "updatetime": "2026-12-24-03:12:48",
+   "total": "9.99",
+   "interval": "Monthly",
+   "plan_id": "P-1",
+   "subscription_id": "I-1"
+  },
+  "amount": "9.99",
+  "currency": "EUR"
+ },
+ {
+  "name": "Stripe 17 usd (older row, a number)",
+  "row": {
+   "value": "17 usd",
+   "paymentIntent": "pi_TEST",
+   "paymentGateway": "stripe",
+   "paymentmethod": "charge",
+   "paymentAmount": 17,
+   "paymentCreated": "2026-12-24-03:12:48",
+   "paymentcurrency": "usd",
+   "gateway": "stripe",
+   "status": "active",
+   "updatetime": "2026-12-24-03:12:48",
+   "total": 17
+  },
+  "amount": "17",
+  "currency": "USD"
+ },
+ {
+  "name": "Stripe 25.5 eur",
+  "row": {
+   "value": "25.5 eur",
+   "paymentIntent": "pi_TEST",
+   "paymentGateway": "stripe",
+   "paymentmethod": "charge",
+   "paymentAmount": 25.5,
+   "paymentCreated": "2026-12-24-03:12:48",
+   "paymentcurrency": "eur",
+   "gateway": "stripe",
+   "status": "active",
+   "updatetime": "2026-12-24-03:12:48",
+   "total": 25.5
+  },
+  "amount": "25.5",
+  "currency": "EUR"
+ },
+ {
+  "name": "Stripe 12.34 kwd (three decimals)",
+  "row": {
+   "value": "12.34 kwd",
+   "paymentIntent": "pi_TEST",
+   "paymentGateway": "stripe",
+   "paymentmethod": "charge",
+   "paymentAmount": 12.34,
+   "paymentCreated": "2026-12-24-03:12:48",
+   "paymentcurrency": "kwd",
+   "gateway": "stripe",
+   "status": "active",
+   "updatetime": "2026-12-24-03:12:48",
+   "total": 12.34
+  },
+  "amount": "12.34",
+  "currency": "KWD"
+ },
+ {
+  "name": "Stripe 1500 jpy",
+  "row": {
+   "value": "1500 jpy",
+   "paymentIntent": "pi_TEST",
+   "paymentGateway": "stripe",
+   "paymentmethod": "charge",
+   "paymentAmount": 1500,
+   "paymentCreated": "2026-12-24-03:12:48",
+   "paymentcurrency": "jpy",
+   "gateway": "stripe",
+   "status": "active",
+   "updatetime": "2026-12-24-03:12:48",
+   "total": 1500
+  },
+  "amount": "1500",
+  "currency": "JPY"
+ },
+ {
+  "name": "Stripe subscription 5 gbp",
+  "row": {
+   "value": "5 gbp",
+   "paymentIntent": "pi_TEST",
+   "paymentGateway": "stripe",
+   "paymentmethod": "month",
+   "paymentAmount": 5,
+   "paymentCreated": "2026-12-24-03:12:48",
+   "paymentcurrency": "gbp",
+   "gateway": "stripe",
+   "status": "active",
+   "updatetime": "2026-12-24-03:12:48",
+   "total": 5,
+   "interval": "month"
+  },
+  "amount": "5",
+  "currency": "GBP"
+ },
+ {
+  "name": "mollie 12.50 EUR (framework)",
+  "row": {
+   "paymentGateway": "mollie",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "12.50",
+   "paymentcurrency": "EUR",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": "12.50",
+  "currency": "EUR"
+ },
+ {
+  "name": "omise 1500.00 THB (framework)",
+  "row": {
+   "paymentGateway": "omise",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "1500.00",
+   "paymentcurrency": "THB",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": "1500.00",
+  "currency": "THB"
+ },
+ {
+  "name": "paymob 99.95 EGP (framework)",
+  "row": {
+   "paymentGateway": "paymob",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "99.95",
+   "paymentcurrency": "EGP",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": "99.95",
+  "currency": "EGP"
+ },
+ {
+  "name": "payplug 0.50 EUR (framework)",
+  "row": {
+   "paymentGateway": "payplug",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "0.50",
+   "paymentcurrency": "EUR",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": "0.50",
+  "currency": "EUR"
+ },
+ {
+  "name": "paytabs 12.500 KWD (framework)",
+  "row": {
+   "paymentGateway": "paytabs",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "12.500",
+   "paymentcurrency": "KWD",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": "12.500",
+  "currency": "KWD"
+ },
+ {
+  "name": "paytabs 1234.50 SAR (framework)",
+  "row": {
+   "paymentGateway": "paytabs",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "1234.50",
+   "paymentcurrency": "SAR",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": "1234.50",
+  "currency": "SAR"
+ },
+ {
+  "name": "tappay 300.00 TWD (framework)",
+  "row": {
+   "paymentGateway": "tappay",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "300.00",
+   "paymentcurrency": "TWD",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": "300.00",
+  "currency": "TWD"
+ },
+ {
+  "name": "xendit 150000.00 IDR (framework)",
+  "row": {
+   "paymentGateway": "xendit",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "150000.00",
+   "paymentcurrency": "IDR",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": "150000.00",
+  "currency": "IDR"
+ },
+ {
+  "name": "zarinpal 450000.00 IRT (framework)",
+  "row": {
+   "paymentGateway": "zarinpal",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "450000.00",
+   "paymentcurrency": "IRT",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": "450000.00",
+  "currency": "IRT"
+ },
+ {
+  "name": "zarinpal 1250000.00 IRR (framework)",
+  "row": {
+   "paymentGateway": "zarinpal",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "1250000.00",
+   "paymentcurrency": "IRR",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": "1250000.00",
+  "currency": "IRR"
+ },
+ {
+  "name": "mollie subscription 12.50 EUR (framework)",
+  "row": {
+   "paymentGateway": "mollie",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "12.50",
+   "paymentcurrency": "EUR",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card",
+   "sub_status": "active",
+   "sub_next": "2027-01-24",
+   "sub_interval": "1 month",
+   "sub_renewal": "12.50"
+  },
+  "amount": "12.50",
+  "currency": "EUR"
+ },
+ {
+  "name": "mollie, everything paid by a coupon (framework)",
+  "row": {
+   "paymentGateway": "mollie",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "0.00",
+   "paymentcurrency": "EUR",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card",
+   "pay_coupon": "FREE",
+   "pay_discount": "12.50"
+  },
+  "amount": "0.00",
+  "currency": "EUR"
+ },
+ {
+  "name": "Persia Pay 125000 IRR",
+  "row": {
+   "total": 125000,
+   "paymentGateway": "persiaPay",
+   "paymentCreated": "2026/12/24 at 3:12am",
+   "paymentmethod": "کارت",
+   "paymentIntent": "A0000001",
+   "paymentCard": "502229******5995",
+   "refId": 201,
+   "paymentcurrency": "IRR"
+  },
+  "amount": "125000",
+  "currency": "IRR"
+ },
+ {
+  "name": "Persia Pay, a Toman form (charged in rials)",
+  "row": {
+   "total": "450000",
+   "paymentGateway": "persiaPay",
+   "paymentCreated": "2026/12/24 at 3:12am",
+   "paymentmethod": "کارت",
+   "paymentIntent": "A0000001",
+   "paymentCard": "502229******5995",
+   "refId": 201,
+   "paymentcurrency": "IRR"
+  },
+  "amount": "450000",
+  "currency": "IRR"
+ },
+ {
+  "name": "Persia Pay, no currency kept",
+  "row": {
+   "total": 125000,
+   "paymentGateway": "persiaPay",
+   "paymentCreated": "2026/12/24 at 3:12am",
+   "paymentmethod": "کارت",
+   "paymentIntent": "A0000001",
+   "paymentCard": "502229******5995",
+   "refId": 201
+  },
+  "amount": "125000",
+  "currency": "IRR"
+ },
+ {
+  "name": "older row with only a total",
+  "row": {
+   "total": 125000,
+   "paymentIntent": "A1"
+  },
+  "amount": "125000",
+  "currency": "IRR"
+ },
+ {
+  "name": "PayPal, no currency key (value names it)",
+  "row": {
+   "value": "25.50 USD",
+   "paymentIntent": "5O190127TN364715T",
+   "paymentGateway": "paypal",
+   "paymentAmount": "25.50"
+  },
+  "amount": "25.50",
+  "currency": "USD"
+ },
+ {
+  "name": "PayPal, only the browser value",
+  "row": {
+   "value": "25.50",
+   "paymentGateway": "paypal",
+   "paymentIntent": "X"
+  },
+  "amount": "25.50",
+  "currency": ""
+ },
+ {
+  "name": "a zero beside the real figure",
+  "row": {
+   "value": "25.50 USD",
+   "paymentIntent": "5O190127TN364715T",
+   "paymentGateway": "paypal",
+   "paymentmethod": "paypal",
+   "paymentAmount": 0,
+   "paymentCreated": "2026-12-24-03:12:48",
+   "paymentcurrency": "USD",
+   "gateway": "paypal",
+   "status": "active",
+   "updatetime": "2026-12-24-03:12:48",
+   "total": "25.50",
+   "interval": "One-time"
+  },
+  "amount": "25.50",
+  "currency": "USD"
+ },
+ {
+  "name": "PayPal with no amount at all",
+  "row": {
+   "paymentGateway": "paypal",
+   "paymentcurrency": "USD",
+   "paymentIntent": "X"
+  },
+  "amount": null,
+  "currency": "USD"
+ },
+ {
+  "name": "framework row with an empty amount",
+  "row": {
+   "paymentGateway": "mollie",
+   "paymentIntent": "tr_TEST",
+   "paymentAmount": "",
+   "paymentcurrency": "EUR",
+   "paymentmethod": "charge",
+   "paymentCreated": "2026/12/24 03:12",
+   "status": "paid",
+   "mode": "test",
+   "pay_uid": "u1",
+   "method": "card"
+  },
+  "amount": null,
+  "currency": "EUR"
+ }
+]

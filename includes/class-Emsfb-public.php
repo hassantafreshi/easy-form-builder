@@ -8024,7 +8024,10 @@ public function check_nonce_permission_efb($request) {
 		return str_replace(array('&lt;br&gt;', '&lt;br/&gt;', '&lt;br /&gt;'), '<br>', esc_html($value));
 	}
 
-	public function email_get_content_efb($content, $track){
+	/**
+	 * @param string $currency The form's currency: the prices are in it when no payment row says which one was charged.
+	 */
+	public function email_get_content_efb($content, $track, $currency = ''){
 		$m  = '<table border="0" cellpadding="0" cellspacing="0" width="100%" class="container containerEmailEfb" >';
 
 			$text_     = ['msgemlmp','paymentCreated','videoDownloadLink','downloadViedo','payment','id','payAmount','ddate','updated','methodPayment','interval','otherOpt'];
@@ -8040,7 +8043,10 @@ public function check_nonce_permission_efb($request) {
 				$link_w = home_url();
 			}
 
-			$currency = (isset($content[0]['paymentcurrency'])) ? $content[0]['paymentcurrency'] : 'usd';
+			// QA r20 M1: the prices are in the currency of the payment (any gateway, wherever its row stands), else the form's.
+			if (!class_exists('\Emsfb\Payment_Row') && is_readable(EMSFB_PLUGIN_DIRECTORY . 'includes/payments/class-Emsfb-payment-row.php')) require_once EMSFB_PLUGIN_DIRECTORY . 'includes/payments/class-Emsfb-payment-row.php';
+			$pay_cur_efb = class_exists('\Emsfb\Payment_Row') ? Payment_Row::currency_of($content) : '';
+			$currency = $pay_cur_efb !== '' ? $pay_cur_efb : (is_string($currency) && $currency !== '' ? $currency : 'usd');
 
 			if($this->efbFunction===null) $this->efbFunction = get_efbFunction();
 			$lanText = $this->efbFunction->text_efb($text_);
@@ -8124,7 +8130,7 @@ public function check_nonce_permission_efb($request) {
 						$rpt_i_efb++;
 						$m .= '<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e3e3e3;border-radius:6px;margin:0 0 8px 0;"><tr><td style="padding:6px 8px;">';
 						$m .= '<p style="margin:0 0 4px 0;font-weight:bold;font-size:14px;" dir="auto">' . esc_html(str_replace('%s', $rpt_d_efb($rpt_i_efb), $rpt_t_efb('rowN', 'Row %s'))) . '</p>';
-						$m .= $this->email_get_content_efb($rpt_list_efb, $track);
+						$m .= $this->email_get_content_efb($rpt_list_efb, $track, $currency);
 						$m .= '</td></tr></table>';
 					}
 					if (count($rpt_rows_efb) > $rpt_cap_efb) {
@@ -8357,8 +8363,9 @@ public function check_nonce_permission_efb($request) {
 				}
 
 				if (isset($c['type']) && $c['type']==='payment'){
+					// The paid amount in its own currency, the same for every gateway; one that is not known never reads as 0.
+					$numberformat = class_exists('\Emsfb\Payment_Row') ? esc_html(Payment_Row::label($c)) : $this->email_escape_leaf_efb(trim(($c['paymentAmount'] ?? $c['total'] ?? '') . ' ' . ($c['paymentcurrency'] ?? '')));
 					if (($c['paymentGateway'] ?? '')==='stripe'){
-						$numberformat = $this->email_format_price_efb((float) ($c['paymentAmount'] ?? 0), ($c['paymentcurrency'] ?? $currency));
 						$addPair($lanText['payment'].' '.$lanText['id'], '<span>'.$this->email_escape_leaf_efb($c['paymentIntent'] ?? '').'</span>');
 						$addPair($lanText['methodPayment'], '<span>'.$this->email_escape_leaf_efb($c['paymentmethod'] ?? '').'</span>');
 						if (($c['paymentmethod'] ?? '')!=='charge'){
@@ -8368,7 +8375,7 @@ public function check_nonce_permission_efb($request) {
 						$addPair($lanText['ddate'], '<span>'.$this->email_escape_leaf_efb($c['paymentCreated'] ?? '').'</span>');
 					} else {
 						$addPair($lanText['payment'].' '.$lanText['id'], '<span>'.$this->email_escape_leaf_efb($c['paymentIntent'] ?? '').'</span>');
-						$addPair($lanText['payAmount'], '<span>'.number_format(intval($c['total'] ?? 0),0,'.',',').' ریال</span>');
+						$addPair($lanText['payAmount'], '<span>'.$numberformat.'</span>');
 					}
 					continue;
 				}
@@ -10876,7 +10883,7 @@ public function check_nonce_permission_efb($request) {
 
 				if($noti_type=='msg'){
 
-					$msg_content_ = $this->email_get_content_efb($valobj ,$check);
+					$msg_content_ = $this->email_get_content_efb($valobj ,$check, $formObj[0]['currency'] ?? '');
 					$msg_content = str_replace("\"","'",$msg_content_);
 					$msg_type = 'message_link';
 				}else if ($noti_type=='cc'){
@@ -10885,7 +10892,7 @@ public function check_nonce_permission_efb($request) {
 					$msg_sub = 'null';
 				}else{
 
-					$msg_content_ = $this->email_get_content_efb($valobj ,$check);
+					$msg_content_ = $this->email_get_content_efb($valobj ,$check, $formObj[0]['currency'] ?? '');
 					$msg_content = str_replace("\"","'",$msg_content_);
 					$msg_type = 'just_message';
 				}

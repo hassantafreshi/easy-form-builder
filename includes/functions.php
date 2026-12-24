@@ -22,6 +22,10 @@ if (is_readable(__DIR__ . '/payments/payment-field-functions-efb.php') && is_rea
     require_once __DIR__ . '/payments/class-Emsfb-payment-money.php';
     require_once __DIR__ . '/payments/payment-field-functions-efb.php';
 }
+// QA r20 M1: the paid amount and currency of a stored payment row (e-mail, entry, exports, portal).
+if (is_readable(__DIR__ . '/payments/class-Emsfb-payment-row.php')) {
+    require_once __DIR__ . '/payments/class-Emsfb-payment-row.php';
+}
 
 /**
  * Return whether a genuinely new installation should show first-run setup.
