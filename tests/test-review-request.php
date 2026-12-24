@@ -27,6 +27,9 @@ if ( ! is_readable( $wp_load ) ) {
 define( 'WP_ADMIN', true );
 define( 'WP_USE_THEMES', false );
 require_once $wp_load;
+// QA r20 T4 (decision 23 on test sites): the plan, options and form this test writes go to a private copy; only this process sees it (tests/e2e-wp/site-private.php).
+require_once __DIR__ . '/e2e-wp/site-private.php';
+efb_e2e_site_private_or_skip( array( 'emsfb_setting', 'emsfb_form', 'emsfb_msg_', 'emsfb_stats_', 'emsfb_stts_', 'emsfb_form_rev_' ) );
 
 // set_current_screen() ships with the admin, which wp-load does not pull in.
 require_once ABSPATH . 'wp-admin/includes/screen.php';

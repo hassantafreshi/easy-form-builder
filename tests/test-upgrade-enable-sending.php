@@ -19,6 +19,9 @@ if (!is_readable($wp_load)) {
 	exit(0);
 }
 require_once $wp_load;
+// QA r20 T4 (decision 23 on test sites): the settings row and options this test writes go to a private copy; only this process sees it (tests/e2e-wp/site-private.php).
+require_once __DIR__ . '/e2e-wp/site-private.php';
+efb_e2e_site_private_or_skip( array( 'emsfb_setting' ) );
 
 $passed = 0;
 $failed = 0;

@@ -36,11 +36,7 @@ require_once $wp_load;
 // options and the settings row (tests/e2e-wp/site-private.php). A live plan of 0 made the site's real page loads write
 // the licence state (a lapse cause, once the plan itself) while the test ran.
 require_once __DIR__ . '/e2e-wp/site-private.php';
-$efb_private = efb_e2e_site_private();
-if ( true !== $efb_private ) {
-	echo "[SKIP] {$efb_private}\n";
-	exit( 0 );
-}
+efb_e2e_site_private_or_skip();
 $efb_site_pro = efb_e2e_site_real_option( 'emsfb_pro' );
 $efb_site_set = efb_e2e_site_real_option( 'emsfb_settings' );
 update_option( 'WPLANG', '' ); // in the copy: on a Persian site a code counts only once confirmed (Licence_Check; tests/test-licence-away-warning.php)

@@ -37,6 +37,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $wp_load = getenv('EFB_WP_LOAD') ?: (getenv('EFB_E2E_SITE_DIR') ? rtrim(getenv('EFB_E2E_SITE_DIR'), '/') . '/wp-load.php' : '');
 if ($wp_load === '' || !is_readable($wp_load)) { echo "[SKIP] WordPress bootstrap was not found (EFB_WP_LOAD / EFB_E2E_SITE_DIR)\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 require $wp_load;
+// QA r20 T4 (decision 23 on test sites): the forms and views this test writes go to a private copy (a fixed form id of 990001 would also move the number of the owner's next form); only this process sees it (tests/e2e-wp/site-private.php).
+require_once __DIR__ . '/e2e-wp/site-private.php';
+efb_e2e_site_private_or_skip( array( 'emsfb_setting', 'emsfb_form', 'emsfb_msg_', 'emsfb_stats_', 'emsfb_stts_', 'emsfb_form_rev_' ) );
 global $wpdb;
 $write = in_array('--write', $argv, true);
 // The fixture is the markup of the current release line without a repeater. Rewritten (--write) in the phase-2 final

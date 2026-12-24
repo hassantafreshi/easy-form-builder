@@ -40,7 +40,7 @@ if ( ! function_exists( 'efb_e2e_site_private' ) ) {
 		$GLOBALS['efb_e2e_site_private'] = $map;
 		// Every statement of this process that names one of the tables goes to its copy, also a plugin's own SQL.
 		add_filter( 'query', static function ( $q ) use ( $map ) {
-			if ( ! empty( $GLOBALS['efb_e2e_site_private_off'] ) ) return $q;
+			if ( ! empty( $GLOBALS['efb_e2e_site_private_off'] ) || preg_match( '/^\s*(SHOW|DESCRIBE|DESC)\b/i', (string) $q ) ) return $q; // whether a table is there, and its columns: the site's
 			foreach ( $map as $src => $dst ) {
 				if ( false !== strpos( (string) $q, $src ) ) $q = preg_replace( '/(?<![A-Za-z0-9_])' . preg_quote( $src, '/' ) . '(?![A-Za-z0-9_])/', $dst, (string) $q );
 			}
@@ -49,6 +49,14 @@ if ( ! function_exists( 'efb_e2e_site_private' ) ) {
 		wp_cache_flush();
 		if ( function_exists( 'get_setting_Emsfb' ) ) get_setting_Emsfb( '_clear_cache' );
 		return true;
+	}
+
+	/** efb_e2e_site_private(), or this test ends with [SKIP] and the reason (never on the site's own rows). */
+	function efb_e2e_site_private_or_skip( array $tables = array( 'emsfb_setting' ) ) {
+		$why = efb_e2e_site_private( $tables );
+		if ( true === $why ) return;
+		echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n";
+		exit( 0 );
 	}
 
 	/** The site's own value of option $name (past the private copy), or null. */

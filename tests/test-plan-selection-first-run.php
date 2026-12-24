@@ -38,6 +38,9 @@ if ( ! defined( 'DOING_AJAX' ) ) {
 }
 
 require_once $wp_load;
+// QA r20 T4 (decision 23 on test sites): the plan and settings this test writes go to a private copy; only this process sees it (tests/e2e-wp/site-private.php).
+require_once __DIR__ . '/e2e-wp/site-private.php';
+efb_e2e_site_private_or_skip( array( 'emsfb_setting' ) );
 
 if ( ! defined( 'EMSFB_PLUGIN_DIRECTORY' ) || ! function_exists( 'get_setting_Emsfb' ) ) {
 	echo "[SKIP] Easy Form Builder is not active in this WordPress installation.\n";

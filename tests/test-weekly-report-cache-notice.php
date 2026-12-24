@@ -27,6 +27,9 @@ if ( ! is_readable( $wp_load ) ) {
 }
 
 require_once $wp_load;
+// QA r20 T4 (decision 23 on test sites): the plan and options this test writes go to a private copy; only this process sees it (tests/e2e-wp/site-private.php).
+require_once __DIR__ . '/e2e-wp/site-private.php';
+efb_e2e_site_private_or_skip( array( 'emsfb_setting', 'emsfb_form', 'emsfb_msg_', 'emsfb_stats_', 'emsfb_stts_', 'emsfb_form_rev_' ) );
 
 if ( ! class_exists( 'Emsfb' ) ) {
 	echo "[SKIP] The Easy Form Builder main class could not be loaded.\n";
