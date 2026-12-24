@@ -238,6 +238,8 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		$wpdb->delete( $p . 'emsfb_stts_', array( 'fid' => $fid ) );
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $p . 'emsfb_stats_' ) ) ) $wpdb->delete( $p . 'emsfb_stats_', array( 'form_id' => $fid ) );
 		efb_e2e_scaffold_addon_rows_remove( $fid );
+		// QA r20 T5: the payments of its entries in the Stripe / PayPal add-ons' list.
+		if ( $tracks && $n <= 2000 && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $p . 'emsfb_pay_' ) ) === $p . 'emsfb_pay_' ) foreach ( array_keys( $tracks ) as $tr ) if ( '' !== (string) $tr ) $wpdb->delete( $p . 'emsfb_pay_', array( 'track' => (string) $tr ) );
 		$jobs = efb_e2e_scaffold_jobs_remove( $fid, null, $since );
 		// QA r20 T1: the audit lines about the whole form (an API read of its list: msg_id 0, "form:<id>").
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $p . 'emsfb_msg_log_' ) ) === $p . 'emsfb_msg_log_' ) $wpdb->query( $wpdb->prepare( "DELETE FROM `{$p}emsfb_msg_log_` WHERE msg_id = 0 AND field_id = %s", 'form:' . $fid ) ); // phpcs:ignore
@@ -294,6 +296,14 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		if ( empty( $GLOBALS['efb_e2e_site_scratch'] ) ) {
 			require_once __DIR__ . '/site-private.php';
 			efb_e2e_site_scratch_drop( $wpdb->prefix );
+		}
+		// QA r20 T5: the links (the site's plugin folder on an older core) of a killed run; at the end of this request, which
+		// still runs from there.
+		require_once __DIR__ . '/made-links.php';
+		$links = $only ? array() : efb_e2e_links_sweep( efb_e2e_site_made_dir(), 0, true );
+		if ( $links ) {
+			$lines = array_merge( $lines, $links );
+			register_shutdown_function( 'efb_e2e_links_sweep', efb_e2e_site_made_dir() );
 		}
 		// Plan-gate switches.
 		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_made\\_switch\\_%' ORDER BY option_id" ) as $n ) { // phpcs:ignore

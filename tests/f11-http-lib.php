@@ -163,9 +163,13 @@ class EfbF11Http {
 		return substr($h, 0, 8) . '-' . substr($h, 8, 4) . '-' . substr($h, 12, 4) . '-' . substr($h, 16, 4) . '-' . substr($h, 20);
 	}
 
+	/** Seconds a person takes to fill the form (a site's "minimum time" refuses a faster send, a payment always). */
+	public $fill = 0;
+
 	/** A submit as core-efb.js sends it, with a fresh session. $rows = list of answer rows. */
 	public function submit($fid, array $rows, array $extra = array(), $prep = null, $route = 'forms/message/add') {
 		$prep = $prep ?: $this->prepare($fid);
+		if ($this->fill) usleep((int) ($this->fill * 1000000));
 		$p = is_array($prep['json']) ? $prep['json'] : array();
 		$nonce = isset($p['nonce']) ? $p['nonce'] : '';
 		$sid = isset($p['sid']) ? $p['sid'] : '';

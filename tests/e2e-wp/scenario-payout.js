@@ -38,7 +38,11 @@ module.exports = function (S) {
   const rows = (fid) => ctl('payments', String(fid)) || [];
   const settingsUrl = CFG.base + '/wp-admin/admin.php?page=Emsfb&state=setting&tab=payments';
 
+  // QA r20 T5 (decision 23 on test sites): the helper keeps the migration log, the backups of moved forms, the gateways'
+  // settings and Development Mode for this process before it changes them; end() (or the next run after a kill) puts them back.
+  let keeps = false;
   function base() {
+    if (!process.env.EFB_E2E_KEEP_PID) { process.env.EFB_E2E_KEEP_PID = String(process.pid); keeps = true; }
     ctl('plan', '3');
     pctl('mu');
     for (const c of ['AdnSPF', 'AdnPAP', 'AdnPPF']) ctl('addon-flag', c, '1');
@@ -51,6 +55,7 @@ module.exports = function (S) {
   }
   function end() {
     try { pctl('fake', '0'); pctl('gw-fake', '0'); pctl('dev-mode', '0'); } catch (e) { /* the site is down */ }
+    if (keeps) { try { ctl('site-release', String(process.pid)); } catch (e) { /* the next run puts it back */ } delete process.env.EFB_E2E_KEEP_PID; keeps = false; }
   }
 
   /** The browser's trips to the providers land on the fake Pay / Fail / Cancel page of the site. */
@@ -236,7 +241,7 @@ module.exports = function (S) {
         await gctx.close();
         /* step 5 */
         if (core === 'new') {
-          pctl('migration', 'reset');
+          pctl('migration', 'reset', String(F.form_id));
           await openSettings(a);
           await Promise.all([a.waitForResponse((r) => /legacy-migration\/run/.test(r.url()), { timeout: 30000 }), a.click('#efbPayMovesRun')]);
           await sleep(1500);

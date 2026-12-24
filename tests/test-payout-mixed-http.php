@@ -37,6 +37,7 @@ function t($name, $actual, $expected) {
 }
 require __DIR__ . '/payout-mixed-lib.php';
 $H = new EfbF11Http();
+$H->fill = 4; // QA r20 T5: the site's minimum time to send a form is 3 seconds by default
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 $M = new EfbPayoutMixed($H);
 if ($why = $M->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
@@ -203,10 +204,8 @@ foreach ($COMBOS as $name => $combo) {
 	if ($newcore && !$oldaddon) {
 		$pub = $M->ctl('pay-table');
 		t("$name T3 the add-on published its waiting payments for core (efb_addon_pending_work)", isset($pub['pending_published']['AdnSPF']['count']), true);
-		$M->ctl('pay-table', 'reset');
-		$H->http('GET', '/wp-json/', null, array(), false);
-		$pt = $M->ctl('pay-table');
-		t("$name T4 a site that never opened the payments page: the table exists after the add-on's first request (BUGS PAY08)", array($pt['table'], $pt['version']), array(true, '1.1'));
+		$pt = $M->ctl('pay-table', 'fresh'); // QA r20 T5: never the site's own table (the owner's payments)
+		t("$name T4 a site that never opened the payments page: the table exists after the add-on's first request (BUGS PAY08)", array($pt['missing_before'] ?? null, $pt['table'] ?? null, $pt['version'] ?? null), array(true, true, '1.1'));
 	}
 }
 $M->restore();

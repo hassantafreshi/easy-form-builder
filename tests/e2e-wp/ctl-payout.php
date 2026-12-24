@@ -22,8 +22,9 @@
  *                              (pay_stripe, pay_paypal, pay_persiapay: public values, secrets as encrypted or not),
  *                              never a secret's value
  *   pay-rows [form_id]         rows of the emsfb_pay_ table (the Stripe / PayPal payments list); table: exists or not
- *   pay-table [reset]          whether that table exists, its rows, its version option and the pending count the Stripe
- *                              add-on published; reset drops it first (a site that never opened the payments page)
+ *   pay-table [fresh]          whether that table exists, its rows, its version option and the pending count the Stripe
+ *                              add-on published; fresh: the same for a site that never opened the payments page, after
+ *                              the add-on's first request (in this process only: the site's table is not touched)
  *   versions                   core version, the legacy_gateway contract (version, min, providers) and each legacy add-on's state
  *   gw-fake <0|1>              (step 5) the fake Stripe / PayPal / ZarinPal APIs of the add-ons' framework gateways
  *                              (tests/payout-fake-providers.php, copied by "mu") on / off; their state reset
@@ -34,8 +35,9 @@
  *   gw-down <gw> <0|1>         the fake answers 503 for that provider
  *   gw-log                     the fake's request log (method, path, idempotency key; no body)
  *   pgw <slug>                 a framework gateway: registered, mode, configured per mode (never a key)
- *   migration [reset]          (step 5) Payments\Legacy_Migration::status(); reset forgets the log, the backups and the
- *                              three gateways' settings first
+ *   migration [reset [id…]]    (step 5) Payments\Legacy_Migration::status(); reset forgets the log, the backups and the
+ *                              three gateways' settings first, for this run only (efb_po_keep()); the forms no test made
+ *                              are passed by (id…: forms of an e2e scenario, whose runner does not record them)
  *   migration-run              one batch now (as the cron event)
  *   readiness <form_id>        the payment readiness of a stored form (codes, the owner's words)
  *   form-delete <id>…           delete forms a test made with legacy-form (names "PAY-OUT …" only)
@@ -72,6 +74,22 @@ function efb_po_write( array $patch ) {
 	$fn = get_efbFunction();
 	$s = get_setting_Emsfb( 'decoded' );
 	return (bool) $fn->set_setting_Emsfb( (object) $patch, is_object( $s ) && isset( $s->emailSupporter ) ? (string) $s->emailSupporter : '' );
+}
+
+/**
+ * QA r20 T5 (decision 23 on test sites): before the owner's migration log, the backups of the forms it moved (the only
+ * copy of what they were), the gateways' settings, the "moved" marks of the keys or Development Mode are changed, they
+ * are kept for the calling run and go back when it ends, or after a kill (site-keep.php). Without a run, or when they
+ * cannot be kept, nothing is changed.
+ */
+function efb_po_keep() {
+	$pid = (int) getenv( 'EFB_E2E_KEEP_PID' );
+	if ( $pid < 1 ) efb_po_out( array( 'error' => 'this command changes what the owner set: call it from a test run that keeps the site (EFB_E2E_KEEP_PID)' ) );
+	$names = array( 'emsfb_pay_legacy_migration', 'emsfb_pay_legacy_bak_%', 'emsfb_pgw_%', 'emsfb_pay_stripe_moved', 'emsfb_pay_paypal_moved', 'emsfb_pay_persiapay_moved', 'emsfb_dev_mode', 'emsfb_addon_pending_work' );
+	foreach ( (array) get_option( 'efb_e2e_site_keeps', array() ) as $k ) if ( (int) ( $k['pid'] ?? 0 ) === $pid && in_array( $names[0], (array) ( $k['names'] ?? array() ), true ) ) return;
+	require_once __DIR__ . '/site-keep.php';
+	$s = efb_e2e_site_keep( $pid, $names, false );
+	if ( ! isset( $s['options'] ) ) efb_po_out( array( 'error' => 'the site could not be kept' ) );
 }
 
 switch ( $efb_po_cmd ) {
@@ -112,6 +130,7 @@ switch ( $efb_po_cmd ) {
 
 	case 'dev-mode':
 		// Easy Form Builder's Development Mode (PayPal and ZarinPal: their sandboxes).
+		efb_po_keep();
 		update_option( 'emsfb_dev_mode', isset( $efb_po_rest[0] ) && '1' === $efb_po_rest[0] ? '1' : '0' );
 		efb_po_out( array( 'dev_mode' => get_option( 'emsfb_dev_mode' ) ) );
 		break;
@@ -146,12 +165,18 @@ switch ( $efb_po_cmd ) {
 	case 'migration':
 		if ( ! class_exists( '\Emsfb\Payments\Legacy_Migration' ) ) efb_po_out( array( 'error' => 'no migration in this core' ) );
 		if ( isset( $efb_po_rest[0] ) && 'reset' === $efb_po_rest[0] ) {
+			efb_po_keep();
 			delete_option( \Emsfb\Payments\Legacy_Migration::LOG );
 			delete_transient( \Emsfb\Payments\Legacy_Migration::LOCK );
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( \Emsfb\Payments\Legacy_Migration::BAK ) . '%' ) ); // phpcs:ignore
 			foreach ( array( 'stripecheckout', 'paypalcheckout', 'zarinpalgate' ) as $sl ) delete_option( \Emsfb\Payments\Settings::option_name( $sl ) );
 			wp_clear_scheduled_hook( \Emsfb\Payments\Legacy_Migration::HOOK );
 			wp_cache_flush();
+			// The owner's own forms with an older field are not this run's to move (with its placeholder keys): in this
+			// run's log they are finished, so its batches pass them by. The owner's log comes back at the end.
+			$own = array();
+			foreach ( \Emsfb\Payments\Legacy_Migration::candidates() as $id ) if ( ! in_array( (string) $id, $efb_po_rest, true ) && null === get_option( efb_e2e_scaffold_form_record( $id ), null ) ) $own[ (int) $id ] = array( 'status' => 'no_gateway_field', 'reason' => 'not a form of this test run', 'from' => '', 'to' => '', 'name' => '', 'at' => gmdate( 'Y-m-d H:i:s' ), 'by' => 'test', 'events' => array() );
+			if ( $own ) update_option( \Emsfb\Payments\Legacy_Migration::LOG, array( 'forms' => $own ), false );
 		}
 		efb_po_out( \Emsfb\Payments\Legacy_Migration::status() );
 		break;
@@ -237,6 +262,7 @@ switch ( $efb_po_cmd ) {
 
 	case 'keys':
 		$which = isset( $efb_po_rest[0] ) ? $efb_po_rest[0] : 'old';
+		efb_po_keep();
 		// Shapes of the providers' keys, built here: never a real key.
 		// PayPal and ZarinPal: the fake providers' own placeholders (step 5 moves these keys to the framework gateways,
 		// whose fake APIs accept only them).
@@ -292,14 +318,23 @@ switch ( $efb_po_cmd ) {
 		break;
 
 	case 'pay-table':
-		// reset: the table and its version option gone (a site that never opened the payments page), or count its rows.
+		// fresh: a site that never opened the payments page (no table, no version option), then the add-on's first request.
+		// QA r20 T5: on tables and options of this process alone; the site's table holds the owner's payments.
 		$t = $wpdb->prefix . 'emsfb_pay_';
-		if ( isset( $efb_po_rest[0] ) && 'reset' === $efb_po_rest[0] ) {
-			$wpdb->query( "DROP TABLE IF EXISTS `$t`" ); // phpcs:ignore -- test site only
+		$missing = null;
+		if ( isset( $efb_po_rest[0] ) && 'fresh' === $efb_po_rest[0] ) {
+			require_once __DIR__ . '/site-private.php';
+			$scr = efb_e2e_site_scratch();
+			if ( true !== $scr ) efb_po_out( array( 'error' => $scr ) );
+			$t = $wpdb->prefix . 'emsfb_pay_';
+			$wpdb->query( "DROP TABLE IF EXISTS `$t`" ); // phpcs:ignore -- this process's own copy
 			delete_option( 'emsfb_pay_table_version' );
+			$missing = ! $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t ) );
+			$on      = array( 'Emsfb\\Stripe_Legacy_Efb', 'ensure_pay_table' );
+			if ( is_callable( $on ) && false !== has_action( 'init', $on ) ) call_user_func( $on ); // what it does at init of every request
 		}
 		$has = (bool) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t ) );
-		efb_po_out( array( 'table' => $has, 'rows' => $has ? (int) $wpdb->get_var( "SELECT COUNT(*) FROM `$t`" ) : 0, 'version' => get_option( 'emsfb_pay_table_version', null ), 'pending_published' => get_option( 'emsfb_addon_pending_work', null ) ) ); // phpcs:ignore
+		efb_po_out( array( 'missing_before' => $missing, 'table' => $has, 'rows' => $has ? (int) $wpdb->get_var( "SELECT COUNT(*) FROM `$t`" ) : 0, 'version' => get_option( 'emsfb_pay_table_version', null ), 'pending_published' => get_option( 'emsfb_addon_pending_work', null ) ) ); // phpcs:ignore
 		break;
 
 	case 'versions':

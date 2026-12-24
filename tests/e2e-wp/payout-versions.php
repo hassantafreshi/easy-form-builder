@@ -13,7 +13,9 @@ require_once dirname(__DIR__) . '/payout-mixed-lib.php';
 
 $cmd = isset($argv[1]) ? $argv[1] : '';
 $H = new EfbF11Http();
+$H->auto = false; // the scenario that calls this keeps the site, not this short process
 $M = new EfbPayoutMixed($H);
+if (!getenv('EFB_E2E_KEEP_PID') && function_exists('posix_getppid')) $M->run = posix_getppid(); // QA r20 T5: until the scenario ends
 $keep = function () use ($M) {
 	$p = new ReflectionProperty($M, 'restored');
 	$p->setAccessible(true);

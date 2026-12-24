@@ -3,7 +3,8 @@
  * Not a test. PAY-OUT mixed versions on the e2e site (tests/e2e-wp): each PAY-OUT step must ship on its own, so a site
  * with the new core and an OLD Stripe / PayPal / Persia Pay add-on, or the OLD core and a new add-on, keeps taking
  * payments or shows the clear "update the add-on" notice. This puts a version of core and of each legacy add-on in
- * place on that site and puts the working copies back afterwards (also on a fatal error, register_shutdown_function).
+ * place on that site and puts back afterwards what each link was (also on a fatal error, register_shutdown_function, and
+ * after a kill by the next helper call: e2e-wp/made-links.php).
  *
  *   old core   = git archive of the core repository at EFB_PAYOUT_CORE_BASE (default e890a6db, before PAY-OUT)
  *   old add-on = git archive of the add-ons repository at EFB_PAYOUT_ADDON_BASE (default 5c4051e, before PAY-OUT)
@@ -16,8 +17,11 @@
  */
 
 require_once __DIR__ . '/f11-http-lib.php';
+require_once __DIR__ . '/e2e-wp/made-links.php'; // QA r20 T5: what each link was goes back, also after a kill
 
 class EfbPayoutMixed {
+	/** What the owner set and these tests change, besides the settings row and the plan (the same list: ctl-payout.php efb_po_keep()). */
+	const KEEP = array('emsfb_pay_legacy_migration', 'emsfb_pay_legacy_bak_%', 'emsfb_pgw_%', 'emsfb_pay_stripe_moved', 'emsfb_pay_paypal_moved', 'emsfb_pay_persiapay_moved', 'emsfb_dev_mode', 'emsfb_addon_pending_work', 'WPLANG', 'usermeta:locale');
 	const ADDONS = array('stripe', 'paypal', 'persiapay');
 
 	public $H;
@@ -41,7 +45,10 @@ class EfbPayoutMixed {
 		$this->snap = getenv('EFB_PAYOUT_SNAP') ?: sys_get_temp_dir() . '/efb-payout-snap';
 		$this->core_base = getenv('EFB_PAYOUT_CORE_BASE') ?: 'e890a6db';
 		$this->addon_base = getenv('EFB_PAYOUT_ADDON_BASE') ?: '5c4051e';
+		efb_e2e_links_sweep($this->made_dir()); // those of a killed run
 		register_shutdown_function(array($this, 'restore'));
+		// The site is kept with everything these tests change from the start: a page load moves the keys, and may move forms.
+		if ($H->auto && !getenv('EFB_E2E_KEEP_PID') && !$H->unavailable()) $H->keep_site(self::KEEP);
 	}
 
 	/** Why the mixed tests cannot run here (null = they can). */
@@ -90,11 +97,17 @@ class EfbPayoutMixed {
 		return $dir;
 	}
 
+	private function made_dir() { return rtrim((string) $this->H->site, '/') . '/wp-content/efb-e2e-made'; }
+
+	/** The run the links belong to: the one that keeps the site, else (payout-versions.php, called by a scenario) its caller. */
+	public $run = 0;
+	private function run_pid() { return $this->run ?: ((int) getenv('EFB_E2E_KEEP_PID') ?: getmypid()); }
+
 	private function link($path, $target) {
 		if (is_link($path) && readlink($path) === $target) return;
-		$tmp = $path . '.efbtmp';
-		@unlink($tmp);
-		if (!symlink($target, $tmp) || !rename($tmp, $path)) throw new RuntimeException("cannot link $path → $target");
+		// The links of a snapshot (sys_get_temp_dir()/efb-payout-snap) are this helper's own; the others are written down first.
+		$own = strpos($path, $this->snap . '/') === 0;
+		if ((!$own && !efb_e2e_links_note($this->made_dir(), $this->run_pid(), $path, $target)) || !efb_e2e_links_set($path, $target)) throw new RuntimeException("cannot link $path → $target");
 	}
 
 	/**
@@ -129,9 +142,8 @@ class EfbPayoutMixed {
 	public function restore() {
 		if ($this->restored) return;
 		$this->restored = true;
-		foreach (self::ADDONS as $a) $this->link($this->core_new . '/vendor/' . $a, $this->addons_repo . '/' . $a);
-		$this->link($this->plugin_link, $this->core_new);
-		try { $this->wait($this->core_new); } catch (Exception $e) { fwrite(STDERR, $e->getMessage() . "\n"); }
+		foreach (efb_e2e_links_sweep($this->made_dir(), $this->run_pid()) as $l) if (strpos($l, 'note:') !== false) fwrite(STDERR, $l . "\n");
+		try { $this->wait($this->plugin_link); } catch (Exception $e) { fwrite(STDERR, $e->getMessage() . "\n"); }
 	}
 
 	public function ctl($cmd, ...$args) {

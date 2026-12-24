@@ -28,6 +28,7 @@ function t($name, $actual, $expected) {
 }
 require __DIR__ . '/payout-mixed-lib.php';
 $H = new EfbF11Http();
+$H->fill = 4; // QA r20 T5: the site's minimum time to send a form is 3 seconds by default
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 $M = new EfbPayoutMixed($H);
 if ($why = $M->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
