@@ -1040,7 +1040,9 @@ switch ( $efb_e2e_cmd ) {
 		$fid = isset( $efb_e2e_rest[0] ) ? (int) $efb_e2e_rest[0] : 0;
 		if ( isset( $efb_e2e_rest[1] ) && 'reset' === $efb_e2e_rest[1] ) {
 			$wpdb->query( "DELETE FROM {$wpdb->prefix}emsfb_vrfy_rl_ WHERE scope LIKE 'v%'" ); // phpcs:ignore
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}emsfb_vrfy_" ); // phpcs:ignore -- the cooldown history of earlier scenarios and runs
+			// The cooldown history of earlier scenarios and runs. QA r20 T1: a visitor's code for a form of the site stays
+			// (only this form's and removed forms' rows go); the e2e runner's scenarios own the whole site.
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}emsfb_vrfy_" . ( efb_e2e_scaffold_is_runner( efb_e2e_scaffold_owner() ) ? '' : $wpdb->prepare( " WHERE fid = %d OR fid NOT IN (SELECT form_id FROM {$wpdb->prefix}emsfb_form)", $fid ) ) ); // phpcs:ignore
 			foreach ( array( 'budget_80', 'budget_full', 'conversion', 'send_failed' ) as $k ) foreach ( array( 'sms', 'email' ) as $c ) delete_transient( 'efb_verify_alert_sent_' . $k . '_' . $c );
 		}
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT challenge_id, field_id, channel, dest_hash, dest_mask, ip_hash, code_hash, attempts, status, msg_id, sid FROM {$wpdb->prefix}emsfb_vrfy_ WHERE fid = %d ORDER BY id", $fid ), ARRAY_A ); // phpcs:ignore
@@ -1287,14 +1289,16 @@ switch ( $efb_e2e_cmd ) {
 		break;
 
 	case 'f12-delete-form':
-		// A test form, its entries (with their history, notes and files) and its pages.
+		// A test form, its entries (with their history, notes and files) and the pages a helper call made for it (QA r20 T1:
+		// known by their _efb_e2e meta; a page the owner put the form on stays).
 		$fid = (int) $efb_e2e_rest[0];
 		if ( class_exists( '\Emsfb\Privacy' ) ) \Emsfb\Privacy::delete_form_entries( $fid );
 		$wpdb->delete( $wpdb->prefix . 'emsfb_form', array( 'form_id' => $fid ) );
+		do_action( 'efb_form_deleted', $fid ); // QA r20 T1: as the plugin's own Delete (its revisions, unique-value claims, drafts)
 		$wpdb->delete( $wpdb->prefix . 'emsfb_stts_', array( 'fid' => $fid ) );
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->prefix . 'emsfb_stats_' ) ) ) $wpdb->delete( $wpdb->prefix . 'emsfb_stats_', array( 'form_id' => $fid ) );
 		foreach ( get_posts( array( 'post_type' => 'page', 'post_status' => 'any', 'numberposts' => 50, 's' => 'EMS_Form_Builder id=' . $fid ) ) as $pg ) {
-			if ( preg_match( '/\bid=' . $fid . '\b/', (string) $pg->post_content ) ) wp_delete_post( $pg->ID, true );
+			if ( preg_match( '/\bid=' . $fid . '\b/', (string) $pg->post_content ) && get_post_meta( $pg->ID, '_efb_e2e', true ) ) wp_delete_post( $pg->ID, true );
 		}
 		wp_cache_flush();
 		efb_e2e_out( array( 'deleted' => $fid ) );

@@ -13,9 +13,21 @@
  *    only when it is still exactly what was copied; one that was there before is never touched;
  *  - test forms: a form a helper call of the run makes (f03-form, f12-form, pay-form, …) is recorded (option
  *    efb_e2e_made_form_<id>: its name, the run, when) and removed as the plugin's own Delete removes a form (with
- *    efb_form_deleted), with its entries (also a bulk seed of 20,000), its statistics, its pages and its submit records (efb_op_* whose result is that form or one of its entries), only
- *    while it still has the name it was made with. Not for the e2e runner (tests/e2e-wp/run.js): its scenarios build
- *    the site the later scenarios use.
+ *    efb_form_deleted), with its entries (also a bulk seed of 20,000), its statistics, its notification jobs and its
+ *    submit records (efb_op_* whose result is that form or one of its entries), only while it still has the name it was
+ *    made with. Not for the e2e runner (tests/e2e-wp/run.js): its scenarios build the site the later scenarios use.
+ *
+ * QA r20 T1 (decision 23): only what the helper call ITSELF inserted is recorded: the id its own INSERT got (wpdb's
+ * insert_id right after the statement, read in this process), never "every id above the highest one at the start of
+ * the call" (a form the owner saved, or a visitor's entry, while a long call ran was taken for the test's and deleted
+ * with it). The same for
+ *  - entries a helper call inserts one by one (f13-seed, f14-seed, …; option efb_e2e_made_entry_<id>): removed with
+ *    their history and notification jobs while they are still on the same form with the same tracking code, also when
+ *    that form is not the test's;
+ *  - pages and posts a helper call inserts (ctl.php page, f12-page-multi, …; option efb_e2e_made_page_<id>): removed by
+ *    their id while they still have their title, never "a page with the form's shortcode made after the form";
+ *  - a test form the run deleted itself: what was left of it (its notification jobs queued since it was made, its
+ *    submit records) goes when the run is gone, only while no form of that id exists again.
  *
  * efb_e2e_scaffold_track( $owner, $sweep ): from now on records for the test run $owner (default: the test process
  *   that started this helper call); first takes away what runs that are gone left ($sweep).
@@ -98,6 +110,71 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		return 'efb_e2e_made_form_' . (int) $id;
 	}
 
+	/**
+	 * QA r20 T1: the next query of this process reads what the INSERT before it got (wpdb keeps insert_id, rows_affected
+	 * and last_error of the last statement until the next one starts), so only a row this process itself inserted is
+	 * recorded. A multi-row INSERT (the bulk seed) records nothing by itself: its rows go with their test form.
+	 */
+	function efb_e2e_scaffold_on_query( $q ) {
+		if ( ! empty( $GLOBALS['efb_e2e_scaffold_busy'] ) ) return $q;
+		efb_e2e_scaffold_take();
+		global $wpdb;
+		if ( preg_match( '/^\s*INSERT\s+(?:IGNORE\s+)?INTO\s+`?' . preg_quote( $wpdb->prefix, '/' ) . '(emsfb_form|emsfb_msg_)`?\s*\(/i', (string) $q, $m ) ) {
+			$GLOBALS['efb_e2e_scaffold_pending'] = array( 'kind' => strtolower( $m[1] ), 'q' => (string) $q );
+		}
+		return $q;
+	}
+
+	/** Records the row the INSERT just before got (see efb_e2e_scaffold_on_query()). */
+	function efb_e2e_scaffold_take() {
+		global $wpdb;
+		$p = $GLOBALS['efb_e2e_scaffold_pending'] ?? null;
+		if ( ! is_array( $p ) ) return;
+		// A query wpdb runs inside the INSERT's own query() (its charset check) comes before the INSERT has run.
+		if ( (string) $wpdb->last_query !== $p['q'] ) return;
+		$GLOBALS['efb_e2e_scaffold_pending'] = null;
+		$kind = $p['kind'];
+		$id   = (int) $wpdb->insert_id;
+		if ( $id < 1 || '' !== (string) $wpdb->last_error || 1 !== (int) $wpdb->rows_affected ) return;
+		$owner = efb_e2e_scaffold_owner();
+		if ( ! $owner ) return;
+		efb_e2e_scaffold_quiet( static function () use ( $wpdb, $kind, $id, $owner ) {
+			$base = array( 'id' => $id, 'pid' => $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) );
+			if ( 'emsfb_form' === $kind ) {
+				$name = $wpdb->get_var( $wpdb->prepare( "SELECT form_name FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", $id ) ); // phpcs:ignore
+				if ( null !== $name ) update_option( efb_e2e_scaffold_form_record( $id ), $base + array( 'name' => (string) $name ), false );
+			} else {
+				$e = $wpdb->get_row( $wpdb->prepare( "SELECT form_id, track FROM `{$wpdb->prefix}emsfb_msg_` WHERE msg_id = %d", $id ), ARRAY_A ); // phpcs:ignore
+				if ( $e ) update_option( 'efb_e2e_made_entry_' . $id, $base + array( 'form' => (int) $e['form_id'], 'track' => (string) $e['track'] ), false );
+			}
+		} );
+	}
+
+	/**
+	 * Runs $fn (a record write) between two statements of the helper call without changing what wpdb says about the
+	 * last one: the call may still read $wpdb->insert_id of its INSERT after another query.
+	 */
+	function efb_e2e_scaffold_quiet( callable $fn ) {
+		global $wpdb;
+		$keep = array();
+		foreach ( array( 'insert_id', 'rows_affected', 'num_rows', 'last_result', 'last_error', 'last_query', 'func_call' ) as $k ) $keep[ $k ] = $wpdb->$k ?? null;
+		$GLOBALS['efb_e2e_scaffold_busy'] = true;
+		try { $fn(); } catch ( \Throwable $x ) { /* the site is gone */ }
+		$GLOBALS['efb_e2e_scaffold_busy'] = false;
+		foreach ( $keep as $k => $v ) $wpdb->$k = $v;
+	}
+
+	/** QA r20 T1: a page or post this helper call inserted (its id, as wp_insert_post() returned it). */
+	function efb_e2e_scaffold_on_post( $id, $post = null, $update = false ) {
+		if ( $update || ! is_object( $post ) || ! in_array( (string) $post->post_type, array( 'page', 'post' ), true ) ) return;
+		$owner = efb_e2e_scaffold_owner();
+		if ( ! $owner || ! empty( $GLOBALS['efb_e2e_scaffold_busy'] ) ) return;
+		efb_e2e_scaffold_take();
+		efb_e2e_scaffold_quiet( static function () use ( $id, $post, $owner ) {
+			update_option( 'efb_e2e_made_page_' . (int) $id, array( 'id' => (int) $id, 'title' => (string) $post->post_title, 'type' => (string) $post->post_type, 'pid' => $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) ), false );
+		} );
+	}
+
 	function efb_e2e_scaffold_track( $owner = 0, $sweep = true ) {
 		if ( ! empty( $GLOBALS['efb_e2e_scaffold_tracking'] ) ) return array();
 		$GLOBALS['efb_e2e_scaffold_tracking'] = true;
@@ -110,25 +187,27 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		if ( $owner < 1 || $owner === (int) getmypid() ) return $lines; // not started by a test process
 		$GLOBALS['efb_e2e_scaffold_owner'] = $owner;
 		if ( efb_e2e_scaffold_is_runner( $owner ) ) return $lines;
-		global $wpdb;
-		$t   = $wpdb->prefix . 'emsfb_form';
-		$max = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t ) ) === $t ? (int) $wpdb->get_var( "SELECT MAX(form_id) FROM `{$t}`" ) : -1; // phpcs:ignore
-		if ( $max < 0 ) return $lines;
-		// The forms this call made are recorded when it ends (efb_e2e_out() exits; a shutdown function still runs).
-		register_shutdown_function( static function () use ( $owner, $max, $t ) {
-			global $wpdb;
-			try {
-				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT form_id, form_name FROM `{$t}` WHERE form_id > %d ORDER BY form_id", $max ), ARRAY_A ) as $f ) { // phpcs:ignore
-					$n = efb_e2e_scaffold_form_record( $f['form_id'] );
-					if ( null !== get_option( $n, null ) ) continue;
-					update_option( $n, array( 'id' => (int) $f['form_id'], 'name' => (string) $f['form_name'], 'pid' => $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) ), false );
-				}
-			} catch ( \Throwable $e ) { /* the site is gone */ }
-		} );
+		// QA r20 T1: what this call itself inserts, recorded as it happens (a kill right after an INSERT can leave that
+		// one row unrecorded: then it stays on the site, it is never someone else's row that goes).
+		add_filter( 'query', 'efb_e2e_scaffold_on_query', PHP_INT_MAX );
+		add_action( 'wp_insert_post', 'efb_e2e_scaffold_on_post', 10, 3 );
+		register_shutdown_function( static function () { try { efb_e2e_scaffold_take(); } catch ( \Throwable $e ) { /* the site is gone */ } } );
 		return $lines;
 	}
 
-	/** Removes test form $fid with its entries, statistics, pages (made since $since) and submit records; returns a summary. */
+	/** Whether the notification queue table is there (QA r20 T1). */
+	function efb_e2e_scaffold_has_queue() {
+		global $wpdb;
+		$t = $wpdb->prefix . 'emsfb_notify_q';
+		return $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t ) ) === $t;
+	}
+
+	/**
+	 * Removes test form $fid (recorded at $since) with its entries, statistics and notification jobs; returns a summary
+	 * with the tracking codes of its entries (their submit records go in efb_e2e_scaffold_ops_remove()). QA r20 T1: its
+	 * pages are no longer looked up by shortcode and date: a page the run made is recorded by its id
+	 * (efb_e2e_made_page_<id>) and goes on its own.
+	 */
 	function efb_e2e_scaffold_form_remove( $fid, $since ) {
 		global $wpdb;
 		$fid    = (int) $fid;
@@ -136,7 +215,10 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		$tracks = array_flip( array_map( 'strval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT track FROM `{$p}emsfb_msg_` WHERE form_id = %d", $fid ) ) ) ); // phpcs:ignore
 		$n      = count( $tracks );
 		if ( $n > 2000 || ! class_exists( '\Emsfb\Privacy' ) ) {
-			// A bulk seed (no files, notes or history): at once, as ctl.php f14-clear does.
+			// A bulk seed (no files): at once, as ctl.php f14-clear does, with what the test's list operations wrote about them.
+			foreach ( array( 'emsfb_msg_log_', 'emsfb_msg_notes_', 'emsfb_rsp_' ) as $x ) {
+				if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $p . $x ) ) === $p . $x ) $wpdb->query( $wpdb->prepare( "DELETE FROM `{$p}{$x}` WHERE msg_id IN (SELECT msg_id FROM `{$p}emsfb_msg_` WHERE form_id = %d)", $fid ) ); // phpcs:ignore
+			}
 			$wpdb->query( $wpdb->prepare( "DELETE FROM `{$p}emsfb_msg_` WHERE form_id = %d", $fid ) ); // phpcs:ignore
 		} else {
 			\Emsfb\Privacy::delete_form_entries( $fid ); // with their history, notes and files
@@ -145,26 +227,41 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		do_action( 'efb_form_deleted', $fid ); // as the plugin's own Delete: its revisions, unique-value claims, places, drafts
 		$wpdb->delete( $p . 'emsfb_stts_', array( 'fid' => $fid ) );
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $p . 'emsfb_stats_' ) ) ) $wpdb->delete( $p . 'emsfb_stats_', array( 'form_id' => $fid ) );
-		$pages = 0;
-		foreach ( get_posts( array( 'post_type' => 'page', 'post_status' => 'any', 'numberposts' => 50, 's' => 'EMS_Form_Builder id=' . $fid ) ) as $pg ) {
-			if ( preg_match( '/\bid=' . $fid . '\b/', (string) $pg->post_content ) && strtotime( $pg->post_date_gmt . ' UTC' ) >= floor( (float) $since ) - 2 ) {
-				wp_delete_post( $pg->ID, true );
-				$pages++;
-			}
-		}
-		// The submit records (Form_Runtime, efb_op_*) of this form and of its entries' replies.
+		$jobs = efb_e2e_scaffold_jobs_remove( $fid, null, $since );
+		// QA r20 T1: the audit lines about the whole form (an API read of its list: msg_id 0, "form:<id>").
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $p . 'emsfb_msg_log_' ) ) === $p . 'emsfb_msg_log_' ) $wpdb->query( $wpdb->prepare( "DELETE FROM `{$p}emsfb_msg_log_` WHERE msg_id = 0 AND field_id = %s", 'form:' . $fid ) ); // phpcs:ignore
+		wp_cache_flush();
+		return array( 'entries' => $n, 'jobs' => $jobs, 'tracks' => $tracks );
+	}
+
+	/**
+	 * QA r20 T1: the notification jobs of a test form (or of one of its entries, $track) queued since the form or entry
+	 * was made ($since): jobs of a form id only exist for forms of that id, and the form was the run's from $since on.
+	 */
+	function efb_e2e_scaffold_jobs_remove( $fid, $track, $since ) {
+		global $wpdb;
+		if ( ! efb_e2e_scaffold_has_queue() ) return 0;
+		$q = "DELETE FROM `{$wpdb->prefix}emsfb_notify_q` WHERE form_id = %d AND created >= %d";
+		$a = array( (int) $fid, (int) floor( (float) $since ) - 2 );
+		if ( null !== $track ) { $q .= ' AND track = %s'; $a[] = (string) $track; }
+		return (int) $wpdb->query( $wpdb->prepare( $q, $a ) ); // phpcs:ignore
+	}
+
+	/** The submit records (Form_Runtime, efb_op_*) whose result is one of the forms $fids or of the entries $tracks. */
+	function efb_e2e_scaffold_ops_remove( array $fids, array $tracks ) {
+		global $wpdb;
+		if ( ! $fids && ! $tracks ) return 0;
 		$ops = 0;
 		foreach ( (array) $wpdb->get_results( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_op\\_%'", ARRAY_A ) as $o ) { // phpcs:ignore
 			$v = maybe_unserialize( $o['option_value'] );
 			$r = is_array( $v ) && isset( $v['result'] ) && is_array( $v['result'] ) ? $v['result'] : null;
 			if ( ! $r ) continue;
-			if ( ( isset( $r['ID'] ) && (int) $r['ID'] === $fid ) || ( isset( $r['track'] ) && isset( $tracks[ (string) $r['track'] ] ) ) ) {
+			if ( ( isset( $r['ID'] ) && isset( $fids[ (int) $r['ID'] ] ) ) || ( isset( $r['track'] ) && isset( $tracks[ (string) $r['track'] ] ) ) ) {
 				delete_option( $o['option_name'] );
 				$ops++;
 			}
 		}
-		wp_cache_flush();
-		return array( 'entries' => $n, 'pages' => $pages, 'ops' => $ops );
+		return $ops;
 	}
 
 	function efb_e2e_scaffold_sweep( $only = 0 ) {
@@ -204,22 +301,78 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 			delete_option( $n );
 		}
 		// Test forms.
+		$op_fids   = array();
+		$op_tracks = array();
 		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_made\\_form\\_%' ORDER BY option_id" ) as $n ) { // phpcs:ignore
 			wp_cache_delete( $n, 'options' );
 			$r = get_option( $n, null );
 			if ( ! is_array( $r ) || empty( $r['id'] ) ) { delete_option( $n ); continue; }
 			if ( ! $gone( $r ) ) continue;
-			$name = $wpdb->get_var( $wpdb->prepare( "SELECT form_name FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", (int) $r['id'] ) ); // phpcs:ignore
+			$fid  = (int) $r['id'];
+			$name = $wpdb->get_var( $wpdb->prepare( "SELECT form_name FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", $fid ) ); // phpcs:ignore
 			if ( null !== $name ) {
 				if ( (string) $name !== (string) ( $r['name'] ?? '' ) ) {
-					$lines[] = 'site-keep: note: form ' . (int) $r['id'] . ' was made by a test run (process ' . (int) ( $r['pid'] ?? 0 ) . ') but is now called "' . $name . '"; it is left in place.';
+					$lines[] = 'site-keep: note: form ' . $fid . ' was made by a test run (process ' . (int) ( $r['pid'] ?? 0 ) . ') but is now called "' . $name . '"; it is left in place.';
 				} else {
-					$x = efb_e2e_scaffold_form_remove( (int) $r['id'], (float) ( $r['t'] ?? 0 ) );
-					$lines[] = 'site-keep: removed the test form "' . $name . '" (' . (int) $r['id'] . ') that a test run made (process ' . (int) ( $r['pid'] ?? 0 ) . ', ' . $why . '), with its ' . $x['entries'] . ' test entr' . ( 1 === $x['entries'] ? 'y' : 'ies' ) . ( $x['pages'] ? ', ' . $x['pages'] . ' page(s)' : '' ) . ( $x['ops'] ? ' and ' . $x['ops'] . ' submit record(s)' : '' ) . '.';
+					$x = efb_e2e_scaffold_form_remove( $fid, (float) ( $r['t'] ?? 0 ) );
+					$op_fids[ $fid ] = true;
+					$op_tracks      += $x['tracks'];
+					$lines[] = 'site-keep: removed the test form "' . $name . '" (' . $fid . ') that a test run made (process ' . (int) ( $r['pid'] ?? 0 ) . ', ' . $why . '), with its ' . $x['entries'] . ' test entr' . ( 1 === $x['entries'] ? 'y' : 'ies' ) . ( $x['jobs'] ? ' and ' . $x['jobs'] . ' notification job(s)' : '' ) . '.';
 				}
+			} else {
+				// QA r20 T1: the run removed its form itself; what is left of it (no form of that id exists again).
+				$jobs = efb_e2e_scaffold_jobs_remove( $fid, null, (float) ( $r['t'] ?? 0 ) );
+				$op_fids[ $fid ] = true;
+				if ( $jobs ) $lines[] = 'site-keep: removed ' . $jobs . ' notification job(s) of the test form ' . $fid . ' that a test run made and removed (process ' . (int) ( $r['pid'] ?? 0 ) . ', ' . $why . ').';
 			}
 			delete_option( $n );
 		}
+		// QA r20 T1: entries a helper call of the run inserted one by one (also on a form that is not the test's).
+		$ents = array();
+		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_made\\_entry\\_%' ORDER BY option_id" ) as $n ) { // phpcs:ignore
+			wp_cache_delete( $n, 'options' );
+			$r = get_option( $n, null );
+			if ( ! is_array( $r ) || empty( $r['id'] ) ) { delete_option( $n ); continue; }
+			if ( ! $gone( $r ) ) continue;
+			$e = $wpdb->get_row( $wpdb->prepare( "SELECT form_id, track FROM `{$wpdb->prefix}emsfb_msg_` WHERE msg_id = %d", (int) $r['id'] ), ARRAY_A ); // phpcs:ignore
+			if ( $e && (int) $e['form_id'] === (int) ( $r['form'] ?? -1 ) && (string) $e['track'] === (string) ( $r['track'] ?? '' ) ) {
+				$ents[ (int) $r['id'] ] = $r;
+			} elseif ( $e ) {
+				$lines[] = 'site-keep: note: entry ' . (int) $r['id'] . ' was recorded as made by a test run (process ' . (int) ( $r['pid'] ?? 0 ) . '), but it is not the one that run made; it is left in place.';
+			}
+			delete_option( $n );
+		}
+		if ( $ents ) {
+			if ( class_exists( '\Emsfb\Privacy' ) ) \Emsfb\Privacy::delete_entries( array_keys( $ents ) ); // with their history, notes, replies and files
+			else foreach ( array_keys( $ents ) as $id ) $wpdb->delete( $wpdb->prefix . 'emsfb_msg_', array( 'msg_id' => $id ) );
+			$jobs = 0;
+			foreach ( $ents as $r ) {
+				$jobs += efb_e2e_scaffold_jobs_remove( (int) $r['form'], (string) $r['track'], (float) ( $r['t'] ?? 0 ) );
+				$op_tracks[ (string) $r['track'] ] = true;
+			}
+			$pids    = array_unique( array_map( function ( $r ) { return (int) ( $r['pid'] ?? 0 ); }, $ents ) );
+			$lines[] = 'site-keep: removed ' . count( $ents ) . ' test entr' . ( 1 === count( $ents ) ? 'y' : 'ies' ) . ' that a test run seeded (process ' . implode( ', ', $pids ) . ', ' . $why . ')' . ( $jobs ? ' and ' . $jobs . ' notification job(s)' : '' ) . '.';
+		}
+		$ops = efb_e2e_scaffold_ops_remove( $op_fids, $op_tracks );
+		if ( $ops ) $lines[] = 'site-keep: removed ' . $ops . ' submit record(s) of those test forms and entries.';
+		// QA r20 T1: pages and posts a helper call of the run inserted, by their id.
+		$pages = array();
+		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_made\\_page\\_%' ORDER BY option_id" ) as $n ) { // phpcs:ignore
+			wp_cache_delete( $n, 'options' );
+			$r = get_option( $n, null );
+			if ( ! is_array( $r ) || empty( $r['id'] ) ) { delete_option( $n ); continue; }
+			if ( ! $gone( $r ) ) continue;
+			$pg = get_post( (int) $r['id'] );
+			if ( $pg && (string) $pg->post_type === (string) ( $r['type'] ?? '' ) && (string) $pg->post_title === (string) ( $r['title'] ?? '' ) ) {
+				wp_delete_post( (int) $r['id'], true );
+				$pages[] = '"' . $pg->post_title . '" (' . (int) $r['id'] . ')';
+			} elseif ( $pg && 'revision' !== $pg->post_type ) {
+				$lines[] = 'site-keep: note: page ' . (int) $r['id'] . ' was made by a test run (process ' . (int) ( $r['pid'] ?? 0 ) . ') but is now called "' . $pg->post_title . '"; it is left in place.';
+			}
+			delete_option( $n );
+		}
+		if ( $pages ) $lines[] = 'site-keep: removed the test page(s) ' . implode( ', ', array_slice( $pages, 0, 6 ) ) . ( count( $pages ) > 6 ? ' and ' . ( count( $pages ) - 6 ) . ' more' : '' ) . ' that a test run made (' . $why . ').';
+		if ( $ents || $pages || $ops ) wp_cache_flush();
 		// The run's own gate mu-plugins at its release (a stopped run's go through efb_e2e_site_mu_sweep()).
 		if ( $only ) {
 			$mu = defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins';
