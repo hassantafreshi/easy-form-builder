@@ -4153,7 +4153,9 @@ public function check_nonce_permission_efb($request) {
 									'saved_payment_rows'     => $this->efb_trace_rows($saved_payment_content),
 									'validated_rows'         => $this->efb_trace_rows($validated_items),
 								]);
+								// QA r20 M1: a list again after a repeated row is dropped (a gap made the stored entry an object: it opened empty).
 								$filtered = array_unique(array_merge($validated_items, $saved_payment_content), SORT_REGULAR);
+								$filtered = array_values($filtered);
 								$filtered[] = array('type' => 'w_link', 'id_' => 'w_link', 'id' => 'w_link', 'value' => $url, 'amount' => -1);
 								/* What the notification email must describe is the record that
 								 * was just stored, not the leftovers of the final request.

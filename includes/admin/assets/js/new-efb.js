@@ -1122,8 +1122,10 @@ function calPLenEfb(len) {
 function efbParseJson(value, preserveEncoding = false) {
   if (typeof value !== 'string') return value;
   if (value.charCodeAt(0) === 0xFEFF) value = value.slice(1);
+  // QA r20 M1: a paid entry can be stored with a gap in its row numbers ({"0":…,"2":…}): it is the list of its rows.
+  const efbRows = (v) => (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length && Object.keys(v).every((k) => /^\d+$/.test(k) && v[k] && typeof v[k] === 'object') ? Object.values(v) : v);
   let originalError;
-  try { const decoded = JSON.parse(value); return preserveEncoding ? value : decoded; } catch (error) { originalError = error; }
+  try { const decoded = JSON.parse(value); return preserveEncoding ? value : efbRows(decoded); } catch (error) { originalError = error; }
   const firstQuote = value.indexOf('"');
   if (firstQuote <= 0 || value[firstQuote - 1] !== '\\') throw originalError;
   let candidate = value;
@@ -1131,14 +1133,14 @@ function efbParseJson(value, preserveEncoding = false) {
     const next = candidate.replace(/\\(?=")/g, '');
     if (next === candidate) break;
     candidate = next;
-    try { const decoded = JSON.parse(candidate); return preserveEncoding ? candidate : decoded; } catch (error) {}
+    try { const decoded = JSON.parse(candidate); return preserveEncoding ? candidate : efbRows(decoded); } catch (error) {}
   }
   candidate = value;
   for (let i = 0; i < 5; i++) {
     const next = candidate.replace(/\\([\\'"0])/g, function (_, char) { return char === '0' ? '\0' : char; });
     if (next === candidate) break;
     candidate = next;
-    try { const decoded = JSON.parse(candidate); return preserveEncoding ? candidate : decoded; } catch (error) {}
+    try { const decoded = JSON.parse(candidate); return preserveEncoding ? candidate : efbRows(decoded); } catch (error) {}
   }
   throw originalError;
 }
