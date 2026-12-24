@@ -44,6 +44,13 @@
  *   is removed by the next start.
  * QA r19 T3: what a run set up for itself (plan-gate switches, their mu-plugins, test forms with their entries) is
  *   taken away at its release and by the next start after a kill (tests/e2e-wp/made-scaffold.php).
+ * QA r20 T4:
+ *   - the keep also holds the settings row's e-mail, edit_by and date columns and the whole plan and licence state
+ *     (efb_e2e_site_licence_names()), which a page load writes when it meets a test's plan;
+ *   - what the owner changes while the run is alive stays, at the run's release and after a kill
+ *     (tests/e2e-wp/site-owner.php); so do the owner's and the visitors' rows of the e-mail log;
+ *   - the release looks at the site again once the requests that began before it have ended;
+ *   - a settings row a run added (a site with fewer than three rows) is taken away again.
  *
  * Loaded inside WordPress (tests/e2e-wp/ctl.php site-snap | site-restore | site-keep | site-release). Local test site
  * only.
@@ -57,16 +64,28 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	/** The settings and options a test may change (the owner's plan, settings, the test mail recorder). */
 	function efb_e2e_site_names( array $extra ) {
 		// QA r18 T2: also the verification settings, which the Settings screen's Save stores next to the row.
-		$base = array( 'emsfb_settings', 'emsfb_pro', 'emsfb_pro_activeCode', 'emsfb_verify_settings', 'efb_e2e_capture_mail', 'efb_e2e_mails', 'efb_e2e_mail_bodies' );
+		// QA r20 T4: and the rest of the licence state: a page load that meets a test's plan or code writes the lapse cause
+		// and the last check (Setting_Secrets::restore_pro(), efbFunction::is_efb_pro()).
+		$base = array_merge( array( 'emsfb_settings', 'emsfb_verify_settings', 'efb_e2e_capture_mail', 'efb_e2e_mails', 'efb_e2e_mail_bodies' ), efb_e2e_site_licence_names() );
 		if ( in_array( '!only', $extra, true ) ) $base = array(); // QA r17 T4: only the named items (efb_e2e_site_keep() with $with_row false)
 		$extra = array_diff( $extra, array( '!only' ) );
 		return array_values( array_unique( array_filter( array_map( 'trim', array_merge( $base, $extra ) ), 'strlen' ) ) );
 	}
 
+	/** QA r20 T4: the options that hold the site's plan and licence state. */
+	function efb_e2e_site_licence_names() {
+		return array( 'emsfb_pro', 'emsfb_pro_activeCode', 'emsfb_pro_ac_date', 'emsfb_pro_confirmed', 'emsfb_pro_confirm', 'emsfb_license_info', 'emsfb_license_lapse_cause', 'emsfb_license_failed_since', 'emsfb_license_fail_reason' );
+	}
+
+	/** QA r20 T4: the columns of the settings row besides its id and setting. */
+	function efb_e2e_site_row_cols() {
+		return array( 'email', 'edit_by', 'date' );
+	}
+
 	/** $with_row false (QA r17 T4, a keep of only the named items): the settings row is not part of the snapshot. */
 	function efb_e2e_site_snap( array $names, $with_row = true ) {
 		global $wpdb;
-		$row = $with_row ? $wpdb->get_row( "SELECT id, setting FROM {$wpdb->prefix}emsfb_setting ORDER BY id DESC LIMIT 1", ARRAY_A ) : null; // phpcs:ignore
+		$row = $with_row ? $wpdb->get_row( "SELECT * FROM {$wpdb->prefix}emsfb_setting ORDER BY id DESC LIMIT 1", ARRAY_A ) : null; // phpcs:ignore
 		$o   = array();
 		$pat = array();
 		$um  = array();
@@ -91,17 +110,90 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		}
 		ksort( $o );
 		$snap = array( 'row' => $row ? array( 'id' => (int) $row['id'], 'setting' => base64_encode( (string) $row['setting'] ) ) : null, 'options' => $o );
+		// QA r20 T4: the row's other columns, which every settings write sets (set_setting_Emsfb(): the e-mail it was
+		// given, the user who saved, the time). A helper's write left the owner's e-mail empty and edit_by 0.
+		if ( $row ) {
+			foreach ( efb_e2e_site_row_cols() as $c ) if ( array_key_exists( $c, $row ) ) $snap['row']['cols'][ $c ] = null === $row[ $c ] ? null : base64_encode( (string) $row[ $c ] );
+		}
 		if ( ! $with_row ) $snap['only'] = true;
 		if ( $pat ) $snap['patterns'] = $pat;
 		if ( $um ) $snap['usermeta'] = $um;
 		return $snap;
 	}
 
+	/**
+	 * QA r20 T4: a settings write (set_setting_Emsfb()) adds a row while the site has fewer than three, and the site reads
+	 * the newest one: the snapshot went back into the owner's row while the row a test had added stayed the newest, so
+	 * the test's settings stayed on. The rows $ids (each inserted by a test run itself: efb_e2e_made_setrow_<id>,
+	 * made-scaffold.php) are taken away; what the newest of them holds goes into the row that was the newest before it,
+	 * so nothing saved meanwhile is lost and the snapshot is then put back into the owner's own row.
+	 */
+	function efb_e2e_site_rows_fold( array $ids ) {
+		global $wpdb;
+		$t   = $wpdb->prefix . 'emsfb_setting';
+		$ids = array_map( 'intval', $ids );
+		$all = array_map( 'intval', (array) $wpdb->get_col( "SELECT id FROM `{$t}` ORDER BY id" ) ); // phpcs:ignore
+		$ids = array_values( array_intersect( $all, $ids ) );
+		$own = array_values( array_diff( $all, $ids ) );
+		if ( ! $ids || ! $own || min( $ids ) < min( $own ) ) return false; // a site with no row of its own keeps them
+		$new = max( $all );
+		return (bool) efb_e2e_site_quiet( static function () use ( $wpdb, $t, $ids, $own, $new ) {
+			if ( in_array( $new, $ids, true ) ) {
+				$r = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE id = %d", $new ), ARRAY_A ); // phpcs:ignore
+				unset( $r['id'] );
+				if ( false === $wpdb->update( $t, $r, array( 'id' => max( $own ) ) ) ) return false;
+			}
+			foreach ( $ids as $id ) $wpdb->delete( $t, array( 'id' => $id ) );
+			return true;
+		} );
+	}
+
+	/** QA r20 T4: folds the settings rows recorded for the runs $gone() is true for (see efb_e2e_site_rows_fold()). */
+	function efb_e2e_site_rows_sweep( callable $gone ) {
+		global $wpdb;
+		$ids = array();
+		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_made\\_setrow\\_%' ORDER BY option_id" ) as $n ) { // phpcs:ignore
+			wp_cache_delete( $n, 'options' );
+			$r = get_option( $n, null );
+			if ( is_array( $r ) && ! $gone( $r ) ) continue;
+			if ( is_array( $r ) && ! empty( $r['id'] ) ) $ids[] = (int) $r['id'];
+			delete_option( $n );
+		}
+		if ( ! $ids || ! efb_e2e_site_rows_fold( $ids ) ) return false;
+		efb_e2e_site_settings_forget();
+		return true;
+	}
+
+	/** Every cached copy of the settings goes (the row was written past the plugin). */
+	function efb_e2e_site_settings_forget() {
+		wp_cache_delete( 'alloptions', 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+		delete_transient( 'emsfb_settings_transient' );
+		if ( function_exists( 'wp_cache_flush' ) ) wp_cache_flush();
+		if ( function_exists( 'get_setting_Emsfb' ) ) get_setting_Emsfb( '_clear_cache' );
+	}
+
 	function efb_e2e_site_put( array $want ) {
 		global $wpdb;
 		if ( ! isset( $want['options'] ) || ! is_array( $want['options'] ) ) return false;
+		// The plugin's own settings lock: a Save of the owner reads and writes the row either before this or after it.
+		$lock = ! empty( $want['row']['id'] ) && class_exists( 'efbFunction' ) && method_exists( 'efbFunction', 'settings_lock_efb' );
+		if ( $lock ) \efbFunction::settings_lock_efb( true );
+		$busy = ! empty( $GLOBALS['efb_e2e_site_busy'] );
+		$GLOBALS['efb_e2e_site_busy'] = true; // this process' own watching (site-owner.php) is not about what is put back here
 		if ( ! empty( $want['row']['id'] ) ) {
-			$wpdb->update( $wpdb->prefix . 'emsfb_setting', array( 'setting' => base64_decode( $want['row']['setting'] ) ), array( 'id' => (int) $want['row']['id'] ) );
+			$set = array();
+			if ( isset( $want['row']['setting'] ) ) $set['setting'] = base64_decode( $want['row']['setting'] );
+			foreach ( (array) ( $want['row']['cols'] ?? array() ) as $c => $v ) {
+				if ( in_array( $c, efb_e2e_site_row_cols(), true ) ) $set[ $c ] = null === $v ? null : base64_decode( (string) $v ); // QA r20 T4
+			}
+			if ( $set ) {
+				$wpdb->update( $wpdb->prefix . 'emsfb_setting', $set, array( 'id' => (int) $want['row']['id'] ) );
+				// QA r20 T4: a newer row nobody recorded (a Save in the test's browser on a site with fewer than three rows)
+				// is what the site reads: it says the same.
+				$new = (int) $wpdb->get_var( "SELECT MAX(id) FROM {$wpdb->prefix}emsfb_setting" ); // phpcs:ignore
+				if ( $new > (int) $want['row']['id'] ) $wpdb->update( $wpdb->prefix . 'emsfb_setting', $set, array( 'id' => $new ) );
+			}
 		}
 		$opts = $want['options'];
 		// An option a pattern matches now that was not there: the test made it, so it goes again.
@@ -128,15 +220,19 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => (string) $key ) );
 			foreach ( (array) $rows as $r ) $wpdb->insert( $wpdb->usermeta, array( 'user_id' => (int) $r[0], 'meta_key' => (string) $key, 'meta_value' => base64_decode( $r[1] ) ) );
 		}
-		wp_cache_delete( 'alloptions', 'options' );
-		wp_cache_delete( 'notoptions', 'options' );
-		delete_transient( 'emsfb_settings_transient' );
-		if ( function_exists( 'wp_cache_flush' ) ) wp_cache_flush();
-		if ( function_exists( 'get_setting_Emsfb' ) ) get_setting_Emsfb( '_clear_cache' );
+		$GLOBALS['efb_e2e_site_busy'] = $busy;
+		if ( $lock ) \efbFunction::settings_lock_efb( false );
+		efb_e2e_site_settings_forget();
+		return efb_e2e_site_is( $want );
+	}
+
+	/** Whether the site is as snapshot $want says (its row, columns, options and user meta). */
+	function efb_e2e_site_is( array $want ) {
 		$um_names = array_map( function ( $k ) { return 'usermeta:' . $k; }, array_keys( isset( $want['usermeta'] ) ? (array) $want['usermeta'] : array() ) );
 		$now = efb_e2e_site_snap( array_merge( array_keys( $want['options'] ), isset( $want['patterns'] ) ? (array) $want['patterns'] : array(), $um_names ), empty( $want['only'] ) );
 		if ( ( $now['usermeta'] ?? array() ) != ( $want['usermeta'] ?? array() ) ) return false;
-		$row_ok = null === $want['row'] || ( $now['row'] && (int) $now['row']['id'] === (int) $want['row']['id'] && $now['row']['setting'] === $want['row']['setting'] );
+		$row_ok = null === ( $want['row'] ?? null ) || ( $now['row'] && ( ! isset( $want['row']['setting'] ) || $now['row']['setting'] === $want['row']['setting'] ) );
+		foreach ( (array) ( $want['row']['cols'] ?? array() ) as $c => $v ) $row_ok = $row_ok && ( $now['row']['cols'][ $c ] ?? null ) === $v;
 		$w = $want['options'];
 		ksort( $w );
 		return $row_ok && $now['options'] == $w;
@@ -177,6 +273,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 				$i['row'] = $snap['row']['setting'];
 			}
 		}
+		foreach ( (array) ( $snap['row']['cols'] ?? array() ) as $c => $v ) $i[ 'settingcol:' . $c ] = $v; // QA r20 T4
 		foreach ( (array) ( $snap['options'] ?? array() ) as $n => $v ) $i[ 'option:' . $n ] = $v;
 		foreach ( (array) ( $snap['usermeta'] ?? array() ) as $k => $v ) $i[ 'usermeta:' . $k ] = $v;
 		return $i;
@@ -219,8 +316,13 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		wp_cache_delete( $name, 'options' );
 		$was = get_option( $name, array() );
 		if ( is_array( $was ) && isset( $was['seen'] ) && $was['seen'] === $fp ) return true;
-		update_option( $name, array( 'seen' => $fp, 't' => microtime( true ) ), false );
-		return true;
+		update_option( $name, array( 'seen' => $fp, 't' => microtime( true ) ) + ( isset( $was['after'] ) ? array( 'after' => $was['after'] ) : array() ), false );
+		// QA r20 T4: the run released between the read above and this write: nobody would remove the record.
+		$raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'efb_e2e_site_keeps' ) ); // phpcs:ignore
+		foreach ( (array) ( null === $raw ? array() : maybe_unserialize( $raw ) ) as $k ) if ( (int) ( $k['pid'] ?? 0 ) === (int) $pid ) return true;
+		$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) );
+		wp_cache_delete( $name, 'options' );
+		return false;
 	}
 
 	/** What process $pid's kept items looked like when it last recorded them (its own option, else the keeps list). */
@@ -247,7 +349,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		// QA r18 T1: each request and helper process of the run is marked while it runs (efb_e2e_site_inflight_begin()), so a
 		// stopped run's next start waits for it; it records how it left the site after everything else of the request
 		// (a shutdown function added last); a request in the name of the run after the run stopped is refused.
-		$src  = "<?php\n/* TEST ONLY (tests/e2e-wp/site-keep.php, QA r17 T2 / r18 T1): while test run " . (int) $pid . " keeps this site, each request records how it left\n"
+		$src  = "<?php\n/* TEST ONLY (tests/e2e-wp/site-keep.php, QA r17 T2 / r18 T1 / r20 T4): while test run " . (int) $pid . " keeps this site, each request records how it left\n"
 			. " * the kept settings, so the run's own changes are put back if it is stopped. Removed when the run ends (or by the next run). */\n"
 			. "( static function () {\n"
 			. "\t\$f = " . var_export( __FILE__, true ) . ";\n"
@@ -257,8 +359,11 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			. "\t\$m = efb_e2e_site_inflight_begin( " . (int) $pid . ", " . var_export( efb_e2e_site_pid_start( $pid ), true ) . " );\n"
 			. "\tif ( false === \$m ) { if ( ! headers_sent() ) { status_header( 503 ); header( 'Content-Type: text/plain; charset=utf-8' ); } echo 'This test run has stopped; its request is not run.'; exit; }\n"
 			. "\tif ( '' === \$m ) return;\n"
-			. "\tadd_action( 'shutdown', static function () use ( \$m ) {\n"
-			. "\t\tregister_shutdown_function( static function () use ( \$m ) { try { efb_e2e_site_inflight_end( " . (int) $pid . ", \$m ); } catch ( \\Throwable \$e ) { /* the site is gone */ } } );\n"
+			. "\t\$after = 0 === strpos( \$m, 'after:' );\n"
+			. "\tif ( \$after ) { \$m = substr( \$m, 6 ); efb_e2e_site_after_watch( " . (int) $pid . " ); }\n"
+			. "\telse efb_e2e_site_owner_watch( " . (int) $pid . " );\n"
+			. "\tadd_action( 'shutdown', static function () use ( \$m, \$after ) {\n"
+			. "\t\tregister_shutdown_function( static function () use ( \$m, \$after ) { try { if ( \$after ) efb_e2e_site_after_end( " . (int) $pid . ", \$m ); else efb_e2e_site_inflight_end( " . (int) $pid . ", \$m ); } catch ( \\Throwable \$e ) { /* the site is gone */ } } );\n"
 			. "\t}, PHP_INT_MAX );\n"
 			. "} )();\n";
 		$dir = efb_e2e_site_made_dir();
@@ -326,13 +431,20 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			if ( function_exists( 'ignore_user_abort' ) ) @ignore_user_abort( true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			return $ok ? $file : '';
 		}
-		if ( $ok ) @unlink( $file );
-		efb_e2e_site_inflight_rmdir();
-		return isset( $_SERVER['HTTP_X_EFB_E2E_RUN'] ) && (int) $_SERVER['HTTP_X_EFB_E2E_RUN'] === $pid ? false : '';
+		if ( isset( $_SERVER['HTTP_X_EFB_E2E_RUN'] ) && (int) $_SERVER['HTTP_X_EFB_E2E_RUN'] === $pid ) {
+			if ( $ok ) @unlink( $file );
+			efb_e2e_site_inflight_rmdir();
+			return false;
+		}
+		// QA r20 T4: the run has stopped, its plan and settings are still on the site: what follows from them is not the
+		// owner's change (efb_e2e_site_after_end()). The mark says so: no start waits for this one as for the run's work.
+		if ( $ok ) @file_put_contents( $file, json_encode( array( 'run' => $pid, 'pid' => $me, 'start' => efb_e2e_site_pid_start( $me ), 't' => microtime( true ), 'what' => $what, 'after' => true ) ) );
+		return 'after:' . ( $ok ? $file : '' );
 	}
 
 	/** QA r18 T1: the end of a marked request or process: records how it left the site for the run, then drops its mark. */
 	function efb_e2e_site_inflight_end( $pid, $file ) {
+		try { efb_e2e_site_owner_end( $pid ); } catch ( \Throwable $e ) { /* the site is gone */ } // QA r20 T4: what the owner changed is the owner's
 		try { efb_e2e_site_touch( $pid, true ); } catch ( \Throwable $e ) { /* the site is gone */ }
 		if ( $file ) @unlink( $file );
 		efb_e2e_site_inflight_rmdir();
@@ -371,6 +483,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 				@unlink( $f ); // its process was killed
 				continue;
 			}
+			if ( ! empty( $r['after'] ) ) continue; // QA r20 T4: a page load of the site itself, after the run stopped
 			$busy[ $p . ( $r['what'] ?? '' ) ] = (string) ( $r['what'] ?? 'a process' ) . ' (process ' . $p . ')';
 		}
 		if ( $env && is_dir( '/proc/self' ) ) {
@@ -419,6 +532,30 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		return array( sprintf( 'site-keep: waited %.1f s for the work a stopped test run (process %s) still had running (%s), so what it changed is put back too.', microtime( true ) - $t0, implode( ', ', $pids ), implode( '; ', array_slice( $seen, 0, 3 ) ) ) );
 	}
 
+	/**
+	 * QA r20 T4: waits until the marked requests and processes of run $pid that started before $t have ended, at most $cap
+	 * seconds. Not for later ones: on a site with visitors some request is always running.
+	 */
+	function efb_e2e_site_inflight_before( $pid, $t, $cap ) {
+		$skip = efb_e2e_site_inflight_mine();
+		$end  = microtime( true ) + $cap;
+		do {
+			$busy = false;
+			foreach ( (array) glob( efb_e2e_site_inflight_dir() . '/' . (int) $pid . '-*.json' ) as $f ) {
+				$r = json_decode( (string) @file_get_contents( $f ), true );
+				$p = is_array( $r ) ? (int) ( $r['pid'] ?? 0 ) : 0;
+				if ( $p < 1 || (float) ( $r['t'] ?? 0 ) > $t || in_array( $p, $skip, true ) ) continue;
+				$now = efb_e2e_site_pid_start( $p );
+				if ( '' === $now || ( null !== $now && null !== ( $r['start'] ?? null ) && (string) $now !== (string) $r['start'] ) ) continue; // killed
+				$busy = true;
+				break;
+			}
+			if ( ! $busy ) return true;
+			usleep( 30000 );
+		} while ( microtime( true ) < $end );
+		return false;
+	}
+
 	/** QA r18 T1: the processes of the kept runs that have stopped. */
 	function efb_e2e_site_stale_pids() {
 		wp_cache_delete( 'efb_e2e_site_keeps', 'options' );
@@ -450,6 +587,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			delete_option( (string) $o );
 			$n++;
 		}
+		foreach ( array_keys( efb_e2e_site_records( 'efb_e2e_site_owner_', static function ( $r ) use ( $kept ) { return ! in_array( (int) ( $r['run'] ?? 0 ), $kept, true ); } ) ) as $o ) delete_option( $o ); // QA r20 T4
 		return $n;
 	}
 
@@ -486,12 +624,14 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	 * run's value) only when it is still as a stopped run left it; otherwise it stays as it is now, is reported, and
 	 * the run's start value is kept in efb_e2e_site_keeps_held. Returns array( count, report lines ).
 	 */
-	function efb_e2e_site_sweep_report() {
+	function efb_e2e_site_sweep_report( $final = true ) {
 		$keeps = get_option( 'efb_e2e_site_keeps', array() );
 		if ( ! is_array( $keeps ) || ! $keeps ) return array( 0, array() );
 		$stale = array_values( array_filter( $keeps, 'efb_e2e_site_stale' ) );
 		if ( ! $stale ) return array( 0, array() );
 		usort( $stale, function ( $a, $b ) { return ( $a['t'] ?? 0 ) <=> ( $b['t'] ?? 0 ); } ); // oldest first
+		// QA r20 T4: what the owner changed while a run was alive is what goes back, not the value from before it.
+		foreach ( $stale as $j => $k ) foreach ( $stale as $x ) $stale[ $j ]['snap'] = efb_e2e_site_owner_apply( (array) $stale[ $j ]['snap'], $x['pid'] ?? 0, $k['t'] ?? 0 );
 		$names = array();
 		foreach ( $stale as $k ) {
 			$names = array_merge( $names, isset( $k['names'] ) ? (array) $k['names'] : array_keys( (array) ( $k['snap']['options'] ?? array() ) ) );
@@ -507,6 +647,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			$seen = efb_e2e_site_seen( $k ); // QA r17 T2 B: the last record, also of a request the run made through HTTP
 			$keys = array_unique( array_merge( array_keys( $wI ), array_keys( (array) $seen ) ) );
 			foreach ( $keys as $key ) {
+				if ( 0 === strpos( $key, 'settingcol:' ) && ! array_key_exists( $key, $wI ) ) continue; // a run of an older helper did not keep them
 				if ( ! array_key_exists( $key, $want ) ) $want[ $key ] = $wI[ $key ] ?? null;
 				if ( is_array( $seen ) ) $left[ $key ][] = $seen[ $key ] ?? efb_e2e_site_hash( null ); // not in it: the run had removed it
 				if ( $j > 0 ) $left[ $key ][] = efb_e2e_site_hash( $wI[ $key ] ?? null ); // a later run's start: an earlier stopped run's change
@@ -524,7 +665,19 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			$hn = efb_e2e_site_hash( $nowI[ $key ] ?? null );
 			if ( $hn === efb_e2e_site_hash( $w ) ) continue;
 			if ( in_array( $hn, (array) ( $left[ $key ] ?? array() ), true ) ) $put[ $key ] = $w;
-			else $kept[ $key ] = $w;
+			elseif ( 0 !== strpos( $key, 'settingcol:' ) ) $kept[ $key ] = $w; // who saved the row last, and when, goes with the owner's later save
+		}
+		// QA r20 T4: licence options that page loads wrote after the run stopped, from the plan it had left (its lapse
+		// cause, ...), follow the run's plan: they go back with it, unless the owner has changed the plan or the code since.
+		if ( ! isset( $kept['row:package_type'] ) && ! isset( $kept['row:activeCode'] ) ) {
+			foreach ( $stale as $k ) {
+				$s = get_option( efb_e2e_site_seen_name( $k['pid'] ?? 0 ), null );
+				foreach ( is_array( $s ) && isset( $s['after'] ) ? (array) $s['after'] : array() as $key => $h ) {
+					if ( ! array_key_exists( $key, $kept ) || efb_e2e_site_hash( $nowI[ $key ] ?? null ) !== $h ) continue;
+					$put[ $key ] = $kept[ $key ];
+					unset( $kept[ $key ] );
+				}
+			}
 		}
 		$part    = array( 'row' => null, 'options' => array() );
 		$rowPut  = array_values( array_filter( array_keys( $put ), function ( $k ) { return 0 === strpos( $k, 'row' ); } ) );
@@ -555,6 +708,12 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			$part['row'] = array( 'id' => (int) $now['row']['id'], 'setting' => $oldest['row']['setting'] );
 			$rowBytes    = true;
 		}
+		// QA r20 T4: the row's e-mail, edit_by and date columns, each put back like a key of the row.
+		foreach ( $put as $key => $w ) {
+			if ( 0 !== strpos( $key, 'settingcol:' ) || empty( $now['row'] ) ) continue;
+			if ( null === $part['row'] ) $part['row'] = array( 'id' => (int) $now['row']['id'] );
+			$part['row']['cols'][ substr( $key, 11 ) ] = $w;
+		}
 		// emsfb_settings is the plugin's copy of the settings row: when the row is put back whole, so is its copy.
 		if ( $rowPut && ! $rowKept && array_key_exists( 'option:emsfb_settings', $kept ) ) {
 			$put['option:emsfb_settings'] = $kept['option:emsfb_settings'];
@@ -567,6 +726,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		if ( $put || $rowBytes ) efb_e2e_site_put( $part );
 		$label = function ( $key ) {
 			if ( 'row' === $key ) return 'the settings row';
+			if ( 0 === strpos( $key, 'settingcol:' ) ) return 'the settings row\'s ' . substr( $key, 11 ) . ' column';
 			if ( 0 === strpos( $key, 'row:' ) ) return substr( $key, 4 ) . ' (settings)';
 			if ( 0 === strpos( $key, 'option:' ) ) return substr( $key, 7 );
 			return 'user meta ' . substr( $key, 9 );
@@ -575,6 +735,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$lines = array();
 		if ( $put ) $lines[] = 'site-keep: a test run that was stopped (process ' . $pids . ') had changed the site; put back as it was before that run: ' . implode( ', ', array_map( $label, array_keys( $put ) ) ) . '.';
 		if ( $rowBytes ) $lines[] = 'site-keep: a test run that was stopped (process ' . $pids . ') had stored the settings row again with the same values in another form (for example "/" for "\\/"); its original bytes are put back.';
+		if ( ! $final ) return array( count( $stale ), $lines );
 		if ( $kept ) {
 			$lines[] = 'site-keep: changed again after that run stopped, so kept as it is now (not put back): '
 				. implode( '; ', array_map( function ( $key ) use ( $kept, $label, $nowI ) { return $label( $key ) . ' = ' . efb_e2e_site_show( $nowI[ $key ] ?? null ) . ' (before the run: ' . efb_e2e_site_show( $kept[ $key ] ) . ')'; }, array_keys( $kept ) ) )
@@ -585,11 +746,28 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			update_option( 'efb_e2e_site_keeps_held', array_slice( $held, -20 ), false );
 		}
 		foreach ( $stale as $k ) delete_option( efb_e2e_site_seen_name( $k['pid'] ?? 0 ) );
+		foreach ( $stale as $k ) efb_e2e_site_owner_forget( $k['pid'] ?? 0 );
 		$keeps = get_option( 'efb_e2e_site_keeps', array() );
 		$rest  = array_values( array_filter( is_array( $keeps ) ? $keeps : array(), function ( $k ) { return ! efb_e2e_site_stale( $k ); } ) );
 		if ( $rest ) update_option( 'efb_e2e_site_keeps', $rest, false );
 		else delete_option( 'efb_e2e_site_keeps' );
 		return array( count( $stale ), $lines );
+	}
+
+	/**
+	 * QA r20 T4: the stopped runs' changes are put back, then looked at again once the page loads that began before that
+	 * have ended (one of them may still write what follows from a run's plan). Returns what efb_e2e_site_sweep_report() does.
+	 */
+	function efb_e2e_site_sweep_twice() {
+		$pids = efb_e2e_site_stale_pids();
+		if ( ! $pids ) return array( 0, array() );
+		$first = efb_e2e_site_sweep_report( false );
+		$t     = microtime( true );
+		foreach ( $pids as $p ) efb_e2e_site_inflight_before( $p, $t, 10 );
+		wp_cache_flush();
+		$r    = efb_e2e_site_sweep_report();
+		$r[1] = array_merge( $first[1], array_values( array_diff( $r[1], $first[1] ) ) );
+		return $r;
 	}
 
 	/** Puts back the snapshots of runs that were stopped (see efb_e2e_site_sweep_report()); returns how many. */
@@ -612,12 +790,14 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$dir   = efb_e2e_site_made_dir();
 		$mu    = defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins';
 		$known = array();
+		$kept  = efb_e2e_site_stale_pids();
 		foreach ( is_dir( $dir ) ? (array) glob( $dir . '/*.json' ) : array() as $rec ) {
 			$r = json_decode( (string) @file_get_contents( $rec ), true );
 			if ( ! is_array( $r ) || empty( $r['file'] ) ) continue;
 			$file = $mu . '/' . basename( (string) $r['file'] ); // only in mu-plugins, never elsewhere
 			$known[ basename( $file ) ] = true;
 			if ( ! efb_e2e_site_stale( $r ) ) continue;
+			if ( 'keep-watch' === ( $r['kind'] ?? '' ) && in_array( (int) ( $r['pid'] ?? 0 ), $kept, true ) ) continue; // QA r20 T4: still needed until its run's changes are put back
 			if ( is_file( $file ) ) {
 				if ( ! isset( $r['sha1'] ) || sha1_file( $file ) !== (string) $r['sha1'] ) {
 					$lines[] = 'site-keep: ' . basename( $file ) . ' was written by a test run that was stopped, but it was changed since; it is left in place. Remove it by hand if it is not wanted' . ( in_array( $r['kind'] ?? '', array( 'keep-watch', 'temp', 'scaffold' ), true ) ? '.' : ' (while it is there the site\'s mail may be diverted).' );
@@ -649,8 +829,11 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		// QA r18 T1: first the stopped runs' helper calls and requests that are still running finish, so what they change
 		// is theirs (put back below), not the owner's.
 		$wait  = efb_e2e_site_inflight_wait( efb_e2e_site_stale_pids() );
-		$mu    = efb_e2e_site_mu_sweep();
-		$swept = efb_e2e_site_sweep_report();
+		efb_e2e_site_rows_sweep( 'efb_e2e_site_stale' ); // QA r20 T4: the settings rows a stopped run added
+		$swept = efb_e2e_site_sweep_twice();
+		$mu    = efb_e2e_site_mu_sweep(); // after it: the watcher tells what page loads still wrote from the run's plan
+		$mails = efb_e2e_site_mail_sweep( 'efb_e2e_site_stale' );
+		if ( $mails ) $swept[1][] = 'site-keep: took ' . $mails . ' row(s) that a stopped test run had added out of the e-mail log.';
 		// QA r17 T1: the notifications a stopped run had parked are queued again.
 		require_once __DIR__ . '/nq-park.php';
 		$nq = efb_e2e_nq_sweep();
@@ -663,12 +846,24 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$swept[1] = array_merge( $swept[1], efb_e2e_scaffold_sweep() );
 		delete_option( efb_e2e_site_seen_name( $pid ) );
 		efb_e2e_site_seen_tidy();
-		$snap  = efb_e2e_site_snap( $names, $with_row );
 		$keeps = get_option( 'efb_e2e_site_keeps', array() );
 		$keeps = is_array( $keeps ) ? $keeps : array();
-		$keeps[] = array( 'pid' => (int) $pid, 'start' => efb_e2e_site_pid_start( $pid ), 't' => microtime( true ), 'names' => array_values( $names ), 'seen' => array_map( 'efb_e2e_site_hash', efb_e2e_site_items( $snap ) ), 'snap' => $snap );
-		update_option( 'efb_e2e_site_keeps', $keeps, false ); // before the test changes anything
-		if ( ! efb_e2e_site_watch( $pid ) ) $swept[1][] = 'site-keep: note: the watcher mu-plugin could not be written; a change this run makes only through HTTP is treated as the owner\'s if the run is killed.';
+		$n     = count( $keeps );
+		$t     = microtime( true );
+		$put   = function () use ( &$keeps, $n, $pid, $names, $with_row, $t ) {
+			$snap        = efb_e2e_site_snap( $names, $with_row );
+			$keeps[ $n ] = array( 'pid' => (int) $pid, 'start' => efb_e2e_site_pid_start( $pid ), 't' => $t, 'names' => array_values( $names ), 'seen' => array_map( 'efb_e2e_site_hash', efb_e2e_site_items( $snap ) ), 'snap' => $snap );
+			update_option( 'efb_e2e_site_keeps', $keeps, false ); // before the test changes anything
+			return $snap;
+		};
+		$snap  = $put();
+		$watch = efb_e2e_site_watch( $pid );
+		// QA r20 T4: an owner's Save that began before the watcher was there is not seen by it. The test changes nothing
+		// before this call returns, so what differs a moment later is the owner's: the snapshot is taken again.
+		usleep( 250000 );
+		wp_cache_flush();
+		if ( ! efb_e2e_site_is( $snap ) ) $snap = $put();
+		if ( ! $watch ) $swept[1][] = 'site-keep: note: the watcher mu-plugin could not be written; a change this run makes only through HTTP is treated as the owner\'s if the run is killed.';
 		$snap['stale_restored'] = $swept[0];
 		$snap['report']         = array_merge( $wait, $mu, $swept[1] );
 		return $snap;
@@ -677,19 +872,45 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	/** Puts back what process $pid kept (its first snapshot) and forgets it. */
 	function efb_e2e_site_release( $pid ) {
 		// QA r18 T1/T2: a request of this run that is still running (a browser page) ends first (at most 10 s), so it
-		// neither changes the site after it is put back nor leaves its bookkeeping behind.
-		efb_e2e_site_inflight_wait( array( $pid ), 10, false, false );
+		// neither changes the site after it is put back nor leaves its bookkeeping behind. QA r20 T4: only the requests
+		// that started before now; on a site with visitors some request is always running.
+		efb_e2e_site_inflight_before( $pid, microtime( true ), 10 );
 		$keeps = get_option( 'efb_e2e_site_keeps', array() );
 		$keeps = is_array( $keeps ) ? $keeps : array();
 		$mine  = array_values( array_filter( $keeps, function ( $k ) use ( $pid ) { return (int) ( $k['pid'] ?? 0 ) === (int) $pid; } ) );
 		if ( ! $mine ) { efb_e2e_site_unwatch( $pid ); return array( 'same' => false, 'error' => 'nothing kept for this process' ); }
-		usort( $mine, function ( $a, $b ) { return ( $b['t'] ?? 0 ) <=> ( $a['t'] ?? 0 ); } );
-		$same = true;
-		foreach ( $mine as $k ) $same = efb_e2e_site_put( $k['snap'] );
+		usort( $mine, function ( $a, $b ) { return ( $a['t'] ?? 0 ) <=> ( $b['t'] ?? 0 ); } ); // the oldest first
+		$is_mine = function ( $r ) use ( $pid ) { return (int) ( $r['pid'] ?? 0 ) === (int) $pid; };
+		// What goes back: the run's oldest value of every item it kept, with what the owner changed since laid over it.
+		$want = function () use ( $mine, $pid ) {
+			$w = null;
+			foreach ( $mine as $k ) {
+				$s = efb_e2e_site_owner_apply( (array) $k['snap'], $pid, $k['t'] ?? 0 );
+				if ( null === $w ) { $w = $s; continue; }
+				$w['options'] += (array) $s['options'];
+				if ( ! empty( $s['usermeta'] ) ) $w['usermeta'] = (array) ( $w['usermeta'] ?? array() ) + $s['usermeta'];
+				if ( ! empty( $s['patterns'] ) ) $w['patterns'] = array_values( array_unique( array_merge( (array) ( $w['patterns'] ?? array() ), $s['patterns'] ) ) );
+				if ( empty( $w['row'] ) && ! empty( $s['row'] ) ) $w['row'] = $s['row'];
+				if ( empty( $s['only'] ) ) unset( $w['only'] );
+			}
+			return $w;
+		};
+		// QA r20 T4: a page load that began while the test's plan or settings were on may still write what follows from
+		// them (a lapse cause, another plan) after they are put back, and an owner's Save may be under way: once those
+		// requests have ended, the site is looked at again.
+		for ( $i = 0; $i < 4; $i++ ) {
+			efb_e2e_site_rows_sweep( $is_mine );
+			$same = efb_e2e_site_put( $want() );
+			efb_e2e_site_inflight_before( $pid, microtime( true ), 10 );
+			wp_cache_flush();
+			if ( $same && efb_e2e_site_is( $want() ) ) break;
+		}
 		$left = array_values( array_filter( $keeps, function ( $k ) use ( $pid ) { return (int) ( $k['pid'] ?? 0 ) !== (int) $pid; } ) );
 		if ( $left ) update_option( 'efb_e2e_site_keeps', $left, false );
 		else delete_option( 'efb_e2e_site_keeps' );
 		delete_option( efb_e2e_site_seen_name( $pid ) );
+		efb_e2e_site_owner_forget( $pid ); // QA r20 T4
+		efb_e2e_site_mail_sweep( $is_mine );
 		efb_e2e_site_unwatch( $pid ); // QA r17 T2 B
 		// QA r18 T1: the accounts this run made go with it.
 		require_once __DIR__ . '/made-users.php';
@@ -700,3 +921,5 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		return $gone ? array( 'same' => $same, 'report' => $gone ) : array( 'same' => $same );
 	}
 }
+
+require_once __DIR__ . '/site-owner.php'; // QA r20 T4: what the owner changes while a run keeps the site stays

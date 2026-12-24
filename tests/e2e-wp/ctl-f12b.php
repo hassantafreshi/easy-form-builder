@@ -43,6 +43,7 @@ require_once __DIR__ . '/made-users.php';
 efb_e2e_users_track();
 require_once __DIR__ . '/made-scaffold.php'; // QA r19 T3: the test forms this call makes are recorded for the calling run
 efb_e2e_scaffold_track();
+efb_e2e_site_row_hold(); // QA r20 T4
 
 function efb_b_out( $d ) {
 	echo "\n" . wp_json_encode( $d, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR ) . "\n";

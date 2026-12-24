@@ -84,7 +84,9 @@ function wpEval(code, opts = {}) {
   const touch = process.env.EFB_E2E_KEEP_PID
     ? `require_once ${JSON.stringify(path.join(__dirname, 'e2e-wp', 'site-keep.php'))};if(function_exists("efb_e2e_site_touch_at_end"))efb_e2e_site_touch_at_end();`
     : '';
-  return execFileSync(php(), ['-r', boot() + touch + code], { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024, ...opts });
+  // QA r20 T4: a settings write of a test leaves the row's e-mail, edit_by and date as they are (site-owner.php).
+  const hold = /set_setting_Emsfb/.test(code) ? `require_once ${JSON.stringify(path.join(__dirname, 'e2e-wp', 'site-keep.php'))};if(function_exists("efb_e2e_site_row_hold"))efb_e2e_site_row_hold();` : '';
+  return execFileSync(php(), ['-r', boot() + touch + hold + code], { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024, ...opts });
 }
 
 /** Runs a PHP script of tests/ (a seed script) with the same WordPress; returns what it printed. */

@@ -1,0 +1,404 @@
+<?php
+/**
+ * QA r20 T4 (decision 23 on test sites): while a test run keeps the site, tells what the run changes from what the owner
+ * changes meanwhile (a Save in wp-admin, a WP-CLI command). The run's release and the clean-up after a kill put the
+ * run's changes back; before, the owner's Save made during a run was put back with them.
+ *
+ *  - Whose a process is (efb_e2e_site_is_run()): the run's when WP-CLI was started by the run (EFB_E2E_KEEP_PID, or the
+ *    run is one of its parents), when a request carries the run's mark (X-EFB-E2E-Run), comes from a headless browser,
+ *    or when its socket belongs to a process the run started (/proc: Linux). When that cannot be told, the run's.
+ *  - What the owner changed: only what the owner's own process wrote, statement by statement (the keys of the settings
+ *    row before and after its write, the options and user meta of its update hooks), never "what differs now". The record
+ *    (option efb_e2e_site_owner_<run>_<id>) is laid over the run's snapshot before anything is put back
+ *    (efb_e2e_site_owner_apply()), so the owner's value stays also when the run writes the item again.
+ *  - Not the owner's: the plan and licence options that a page load itself writes when it meets a test's plan
+ *    (Setting_Secrets::restore_pro(), is_efb_pro()), unless the owner's write changed the plan or the code too. Page
+ *    loads do that also after a run was killed, until the next start puts its plan back: efb_e2e_site_after_end().
+ *  - Settings rows the run's processes insert (a site with fewer than three rows gets a new one at every settings write)
+ *    are recorded (efb_e2e_made_setrow_<id>) and folded by efb_e2e_site_rows_sweep() (site-keep.php).
+ *  - A test helper's settings write keeps the row's e-mail, edit_by and date (efb_e2e_site_row_hold()): the plugin's
+ *    set_setting_Emsfb() writes the address it is given and the signed-in user, for a helper '' and 0.
+ *  - The rows the run's processes add to efb_email_log are taken out again (the owner's and the visitors' stay, also
+ *    those the run pushed out of its 200).
+ *
+ * Loaded by site-keep.php (in the watcher mu-plugin of a kept run, ctl.php). Local test site only.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
+
+	/** Runs $fn between two statements of a request without changing what wpdb says about the last one. */
+	function efb_e2e_site_quiet( callable $fn ) {
+		global $wpdb;
+		$keep = array();
+		foreach ( array( 'insert_id', 'rows_affected', 'num_rows', 'last_result', 'last_error', 'last_query', 'func_call' ) as $k ) $keep[ $k ] = $wpdb->$k ?? null;
+		$was = ! empty( $GLOBALS['efb_e2e_site_busy'] );
+		$GLOBALS['efb_e2e_site_busy'] = true;
+		try { $r = $fn(); } catch ( \Throwable $x ) { $r = null; } // the site is gone
+		$GLOBALS['efb_e2e_site_busy'] = $was;
+		foreach ( $keep as $k => $v ) $wpdb->$k = $v;
+		return $r;
+	}
+
+	/** Whether process $pid is run $run or was started by it; null when it cannot be told. */
+	function efb_e2e_site_pid_of_run( $pid, $run ) {
+		$pid = (int) $pid;
+		$run = (int) $run;
+		if ( ! is_dir( '/proc/self' ) || $pid < 1 ) return null;
+		for ( $i = 0; $i < 32; $i++ ) {
+			if ( $pid === $run ) return true;
+			$s = @file_get_contents( "/proc/{$pid}/stat" );
+			if ( false === $s ) return $i ? false : null;
+			$f   = explode( ' ', substr( $s, strrpos( $s, ')' ) + 2 ) );
+			$pid = isset( $f[1] ) ? (int) $f[1] : 0;
+			if ( $pid <= 1 ) return false;
+		}
+		return false;
+	}
+
+	/** The process at the other end of this request's connection (Linux, the same machine), or 0. */
+	function efb_e2e_site_client_pid() {
+		$port = (int) ( $_SERVER['REMOTE_PORT'] ?? 0 );
+		if ( $port < 1 || ! is_readable( '/proc/net/tcp' ) ) return 0;
+		$inode = '';
+		foreach ( array( '/proc/net/tcp', '/proc/net/tcp6' ) as $t ) {
+			foreach ( (array) @file( $t ) as $l ) {
+				$c = preg_split( '/\s+/', trim( $l ) );
+				// The client's own end: its local port is this request's remote port, its peer is the server's port.
+				if ( ! isset( $c[9] ) || hexdec( substr( (string) strrchr( $c[1], ':' ), 1 ) ) !== $port ) continue;
+				if ( isset( $_SERVER['SERVER_PORT'] ) && hexdec( substr( (string) strrchr( $c[2], ':' ), 1 ) ) !== (int) $_SERVER['SERVER_PORT'] ) continue;
+				if ( '0' !== $c[9] ) { $inode = $c[9]; break 2; }
+			}
+		}
+		if ( '' === $inode ) return 0;
+		foreach ( (array) glob( '/proc/[0-9]*', GLOB_ONLYDIR ) as $d ) {
+			foreach ( (array) @scandir( $d . '/fd' ) as $fd ) {
+				if ( is_string( $fd ) && ctype_digit( $fd ) && 'socket:[' . $inode . ']' === (string) @readlink( $d . '/fd/' . $fd ) ) return (int) basename( $d );
+			}
+		}
+		return 0;
+	}
+
+	/** Whether this process works for run $run (see the head of this file). */
+	function efb_e2e_site_is_run( $run ) {
+		static $is = array();
+		$run = (int) $run;
+		if ( isset( $is[ $run ] ) ) return $is[ $run ];
+		if ( 'cli' === PHP_SAPI ) return $is[ $run ] = (int) getenv( 'EFB_E2E_KEEP_PID' ) === $run || ! is_dir( '/proc/self' ) || in_array( $run, efb_e2e_site_inflight_mine(), true );
+		if ( (int) ( $_SERVER['HTTP_X_EFB_E2E_RUN'] ?? 0 ) === $run ) return $is[ $run ] = true;
+		if ( false !== stripos( ( $_SERVER['HTTP_USER_AGENT'] ?? '' ) . ' ' . ( $_SERVER['HTTP_SEC_CH_UA'] ?? '' ), 'headless' ) ) return $is[ $run ] = true;
+		$c = efb_e2e_site_client_pid();
+		$r = $c ? efb_e2e_site_pid_of_run( $c, $run ) : null;
+		return $is[ $run ] = false !== $r;
+	}
+
+	/** The items of the newest settings row ('row:<key>', 'settingcol:<column>'), its id and its bytes. */
+	function efb_e2e_site_row_now() {
+		$s = efb_e2e_site_snap( array() );
+		return array( 'items' => efb_e2e_site_items( $s ), 'id' => (int) ( $s['row']['id'] ?? 0 ), 'setting' => (string) ( $s['row']['setting'] ?? '' ) );
+	}
+
+	/** A setting's value whatever its form: true, 1, "1" and "true" are one value (an own save of the plugin mixes them). */
+	function efb_e2e_site_plain( $v ) {
+		if ( is_array( $v ) ) return array_map( 'efb_e2e_site_plain', $v );
+		if ( null === $v ) return '';
+		if ( is_bool( $v ) ) return $v ? '1' : '0';
+		$s = (string) $v;
+		return 'true' === $s ? '1' : ( 'false' === $s ? '0' : $s );
+	}
+
+	/** Notes the options this process writes and, statement by statement, its changes to the settings row. */
+	function efb_e2e_site_owner_listen() {
+		$opt = static function ( $n ) { $GLOBALS['efb_e2e_site_owner']['opts'][ (string) $n ] = true; };
+		foreach ( array( 'updated_option', 'added_option', 'deleted_option' ) as $h ) add_action( $h, $opt, 10, 1 );
+		add_filter( 'query', 'efb_e2e_site_owner_on_query', PHP_INT_MAX );
+	}
+
+	/**
+	 * Whether this process ($o: what it wrote) means to change licence option $n itself: it changed the plan or the code in
+	 * the settings row, or it is a WP-CLI command that names the option or runs a script of the owner. Otherwise it only
+	 * wrote what follows from the plan it found.
+	 */
+	function efb_e2e_site_owner_means( array $o, $n ) {
+		if ( isset( $o['row']['row:package_type'] ) || isset( $o['row']['row:activeCode'] ) ) return true;
+		if ( 'cli' !== PHP_SAPI ) return false;
+		$argv = implode( ' ', array_map( 'strval', (array) ( $_SERVER['argv'] ?? array() ) ) );
+		if ( preg_match( '/(?<![\w])' . preg_quote( $n, '/' ) . '(?![\w])/', $argv ) ) return true;
+		return (bool) preg_match( '/\beval-file\b/', $argv ) && false === strpos( $argv, 'tests/e2e-wp/' );
+	}
+
+	/** Called by the watcher of run $run for a process that starts after the run has stopped, before it is put back. */
+	function efb_e2e_site_after_watch( $run ) {
+		if ( isset( $GLOBALS['efb_e2e_site_owner'] ) ) return; // another run is alive: its watch listens already
+		$GLOBALS['efb_e2e_site_owner'] = array( 'runs' => array(), 'opts' => array(), 'um' => array(), 'row' => array(), 'new' => array(), 'pending' => null );
+		efb_e2e_site_owner_listen();
+	}
+
+	/** At the end of such a process: the licence options it wrote from the plan the run had left are noted for the next start. */
+	function efb_e2e_site_after_end( $run, $file ) {
+		global $wpdb;
+		try {
+			efb_e2e_site_owner_take();
+			$o   = (array) ( $GLOBALS['efb_e2e_site_owner'] ?? array() );
+			$lic = array();
+			foreach ( array_intersect( efb_e2e_site_licence_names(), array_map( 'strval', array_keys( (array) ( $o['opts'] ?? array() ) ) ) ) as $n ) if ( ! efb_e2e_site_owner_means( $o, $n ) ) $lic[] = $n;
+			$kept = static function () use ( $wpdb, $run ) {
+				$raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'efb_e2e_site_keeps' ) ); // phpcs:ignore
+				foreach ( (array) ( null === $raw ? array() : maybe_unserialize( $raw ) ) as $k ) if ( (int) ( $k['pid'] ?? 0 ) === (int) $run ) return $k;
+				return null;
+			};
+			$k = $lic ? $kept() : null;
+			if ( is_array( $k ) ) {
+				$name = efb_e2e_site_seen_name( $run );
+				wp_cache_delete( $name, 'options' );
+				$s = get_option( $name, array() );
+				$s = is_array( $s ) && isset( $s['seen'] ) ? $s : array( 'seen' => $k['seen'] ?? array(), 't' => microtime( true ) );
+				foreach ( efb_e2e_site_items( efb_e2e_site_snap( $lic, false ) ) as $key => $v ) $s['after'][ $key ] = efb_e2e_site_hash( $v );
+				efb_e2e_site_quiet( static function () use ( $name, $s ) { update_option( $name, $s, false ); } );
+				if ( null === $kept() ) { $wpdb->delete( $wpdb->options, array( 'option_name' => $name ) ); wp_cache_delete( $name, 'options' ); } // put back meanwhile
+			}
+		} catch ( \Throwable $e ) { /* the site is gone */ }
+		if ( $file ) @unlink( $file );
+		efb_e2e_site_inflight_rmdir();
+	}
+
+	/** Called by the watcher of run $run for a process that starts while the run is alive. */
+	function efb_e2e_site_owner_watch( $run ) {
+		if ( ! empty( $GLOBALS['efb_e2e_site_owner']['runs'] ) ) { $GLOBALS['efb_e2e_site_owner']['runs'][] = (int) $run; return; }
+		$GLOBALS['efb_e2e_site_owner'] = array( 'runs' => array( (int) $run ), 'opts' => array(), 'um' => array(), 'row' => array(), 'new' => array(), 'pending' => null );
+		// A line added to the e-mail log: the run's is taken out again.
+		add_action( 'updated_option', static function ( $n, $old = null, $new = null ) { if ( 'efb_email_log' === $n ) efb_e2e_site_mail_logged( $old, $new ); }, 10, 3 );
+		add_action( 'added_option', static function ( $n, $new = null ) { if ( 'efb_email_log' === $n ) efb_e2e_site_mail_logged( array(), $new ); }, 10, 2 );
+		if ( 'cli' !== PHP_SAPI ) {
+			if ( in_array( strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ), array( 'GET', 'HEAD', 'OPTIONS' ), true ) ) return;
+			$in = false;
+			foreach ( array_keys( $_COOKIE ) as $c ) $in = $in || 0 === strpos( (string) $c, 'wordpress_logged_in_' ) || 0 === strpos( (string) $c, 'wordpress_sec_' );
+			if ( ! $in ) return; // a visitor's send, WP-Cron: neither is a change of the owner's settings
+		}
+		$um = static function ( $id, $user, $key ) { $GLOBALS['efb_e2e_site_owner']['um'][ (string) $key ] = true; };
+		foreach ( array( 'updated_user_meta', 'added_user_meta', 'deleted_user_meta' ) as $h ) add_action( $h, $um, 10, 3 );
+		if ( ! has_filter( 'query', 'efb_e2e_site_owner_on_query' ) ) efb_e2e_site_owner_listen();
+	}
+
+	/** A write to the settings row by this process: what the row was before it is read now, after it at the next statement. */
+	function efb_e2e_site_owner_on_query( $q ) {
+		if ( ! empty( $GLOBALS['efb_e2e_site_busy'] ) ) return $q;
+		efb_e2e_site_owner_take();
+		global $wpdb;
+		if ( preg_match( '/^\s*(UPDATE|INSERT|REPLACE|DELETE)\b[^(]{0,60}?\b' . preg_quote( $wpdb->prefix, '/' ) . 'emsfb_setting\b/i', (string) $q, $m ) ) {
+			$GLOBALS['efb_e2e_site_owner']['pending'] = array( 'q' => (string) $q, 'verb' => strtoupper( $m[1] ), 'was' => efb_e2e_site_quiet( 'efb_e2e_site_row_now' ) );
+		}
+		return $q;
+	}
+
+	function efb_e2e_site_owner_take() {
+		global $wpdb;
+		$p = $GLOBALS['efb_e2e_site_owner']['pending'] ?? null;
+		// A query wpdb runs inside the write's own query() (its charset check) comes before the write has run.
+		if ( ! is_array( $p ) || (string) $wpdb->last_query !== $p['q'] ) return;
+		$GLOBALS['efb_e2e_site_owner']['pending'] = null;
+		$id  = 'INSERT' === $p['verb'] && '' === (string) $wpdb->last_error ? (int) $wpdb->insert_id : 0;
+		$now = efb_e2e_site_quiet( 'efb_e2e_site_row_now' );
+		if ( ! is_array( $now ) || ! is_array( $p['was'] ) ) return;
+		$o = &$GLOBALS['efb_e2e_site_owner'];
+		if ( $id ) $o['new'][] = $id;
+		foreach ( array_unique( array_merge( array_keys( $p['was']['items'] ), array_keys( $now['items'] ) ) ) as $k ) {
+			// The Save stores every setting of the page, some in another form ("1" for true, 3 for "3"): not a change.
+			if ( efb_e2e_site_hash( efb_e2e_site_plain( $p['was']['items'][ $k ] ?? null ) ) === efb_e2e_site_hash( efb_e2e_site_plain( $now['items'][ $k ] ?? null ) ) ) continue;
+			$o['row'][ $k ] = array( 'has' => array_key_exists( $k, $now['items'] ), 'v' => $now['items'][ $k ] ?? null );
+		}
+		$o['bytes'] = $now['setting'];
+	}
+
+	/** At the end of a watched process: writes down what it changed for the owner, or the settings rows it added for the run. */
+	function efb_e2e_site_owner_end( $run ) {
+		global $wpdb;
+		$o = $GLOBALS['efb_e2e_site_owner'] ?? null;
+		if ( ! is_array( $o ) ) return;
+		efb_e2e_site_owner_take();
+		$o = $GLOBALS['efb_e2e_site_owner'];
+		if ( ! $o['row'] && ! $o['opts'] && ! $o['um'] && ! $o['new'] ) return;
+		$raw   = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'efb_e2e_site_keeps' ) ); // phpcs:ignore
+		$names = array();
+		foreach ( (array) ( null === $raw ? array() : maybe_unserialize( $raw ) ) as $k ) if ( (int) ( $k['pid'] ?? 0 ) === (int) $run ) $names = array_merge( $names, (array) ( $k['names'] ?? array() ) );
+		if ( ! $names ) return;
+		$match = static function ( $n ) use ( $names ) {
+			foreach ( $names as $p ) if ( $p === $n || ( '%' === substr( $p, -1 ) && 0 !== strpos( $p, 'usermeta:' ) && efb_e2e_site_like( $n, $p ) ) ) return true;
+			return false;
+		};
+		$items = $o['row'];
+		foreach ( array_keys( $o['opts'] ) as $n ) {
+			// The copy of the row follows the row; the helpers' own options are never the owner's.
+			if ( 'emsfb_settings' === $n || 0 === strpos( $n, 'efb_e2e_' ) || ! $match( $n ) ) continue;
+			if ( in_array( $n, efb_e2e_site_licence_names(), true ) && ! efb_e2e_site_owner_means( $o, $n ) ) continue;
+			$r = $wpdb->get_row( $wpdb->prepare( "SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = %s", $n ), ARRAY_A ); // phpcs:ignore
+			$items[ 'option:' . $n ] = array( 'has' => (bool) $r, 'v' => $r ? array( 'v' => base64_encode( (string) $r['option_value'] ), 'a' => (string) $r['autoload'] ) : null );
+		}
+		foreach ( array_keys( $o['um'] ) as $n ) {
+			if ( ! $match( 'usermeta:' . $n ) ) continue;
+			$s = efb_e2e_site_snap( array( 'usermeta:' . $n ), false );
+			$items[ 'usermeta:' . $n ] = array( 'has' => true, 'v' => $s['usermeta'][ $n ] ?? array() );
+		}
+		if ( ! $items && ! $o['new'] ) return;
+		$is = efb_e2e_site_is_run( $run );
+		if ( ! $is && 'cli' !== PHP_SAPI && ! ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() ) ) return;
+		if ( $is ) {
+			foreach ( $o['new'] as $id ) efb_e2e_site_raw_option( 'efb_e2e_made_setrow_' . $id, array( 'id' => $id, 'pid' => (int) $run, 'start' => efb_e2e_site_pid_start( $run ), 't' => microtime( true ) ) );
+			return;
+		}
+		if ( ! $items ) return;
+		$copy = $wpdb->get_var( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'emsfb_settings'" ); // phpcs:ignore
+		efb_e2e_site_raw_option( 'efb_e2e_site_owner_' . (int) $run . '_' . substr( md5( uniqid( '', true ) . getmypid() ), 0, 12 ), array(
+			'run' => (int) $run, 't' => microtime( true ), 'items' => $items, 'new' => $o['new'] ? max( $o['new'] ) : 0,
+			'bytes' => $o['row'] ? (string) ( $o['bytes'] ?? '' ) : '', 'copy' => $o['row'] && null !== $copy ? base64_encode( (string) $copy ) : '',
+			'what' => 'cli' === PHP_SAPI ? 'WP-CLI' : (string) ( $_SERVER['REQUEST_METHOD'] ?? '' ) . ' ' . substr( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), 0, 80 ),
+		) );
+	}
+
+	/**
+	 * For a helper process of a test (ctl*.php, wp-env.js wpEval): right after each of its writes to the settings row, the
+	 * row's e-mail, edit_by and date columns are again the ones it had. They say who saved the settings last and when: a
+	 * test's plan switch is not the owner's Save.
+	 */
+	function efb_e2e_site_row_hold() {
+		if ( ! empty( $GLOBALS['efb_e2e_site_row_holds'] ) ) return;
+		$GLOBALS['efb_e2e_site_row_holds'] = true;
+		$cols = static function () {
+			global $wpdb;
+			return $wpdb->get_row( "SELECT * FROM `{$wpdb->prefix}emsfb_setting` ORDER BY id DESC LIMIT 1", ARRAY_A ); // phpcs:ignore
+		};
+		$held = null; // array( the write's SQL, the row before it )
+		$put  = static function () use ( &$held, $cols ) {
+			global $wpdb;
+			if ( null === $held || (string) $wpdb->last_query !== $held[0] ) return;
+			$was  = $held[1];
+			$held = null;
+			efb_e2e_site_quiet( static function () use ( $was, $cols, $wpdb ) {
+				$now = $cols();
+				if ( ! is_array( $was ) || ! is_array( $now ) ) return;
+				$set = array_diff_assoc( array_intersect_key( $was, array_flip( efb_e2e_site_row_cols() ) ), $now );
+				if ( $set ) $wpdb->update( $wpdb->prefix . 'emsfb_setting', $set, array( 'id' => (int) $now['id'] ) );
+			} );
+		};
+		add_filter( 'query', static function ( $q ) use ( &$held, $put, $cols ) {
+			global $wpdb;
+			if ( ! empty( $GLOBALS['efb_e2e_site_busy'] ) ) return $q;
+			$put();
+			if ( preg_match( '/^\s*(UPDATE|INSERT|REPLACE)\b[^(]{0,60}?\b' . preg_quote( $wpdb->prefix, '/' ) . 'emsfb_setting\b/i', (string) $q ) ) $held = array( (string) $q, efb_e2e_site_quiet( $cols ) );
+			return $q;
+		}, PHP_INT_MAX - 1 );
+		register_shutdown_function( static function () use ( $put ) { try { $put(); } catch ( \Throwable $e ) { /* the site is gone */ } } );
+	}
+
+	/** Writes a record option (autoload off) without the hooks a request may listen to. */
+	function efb_e2e_site_raw_option( $name, array $v ) {
+		global $wpdb;
+		efb_e2e_site_quiet( static function () use ( $wpdb, $name, $v ) {
+			$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) );
+			$wpdb->insert( $wpdb->options, array( 'option_name' => $name, 'option_value' => serialize( $v ), 'autoload' => 'off' ) );
+		} );
+		wp_cache_delete( $name, 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+	}
+
+	/** The records (options $prefix%) whose run $of() is true for, oldest first. */
+	function efb_e2e_site_records( $prefix, callable $of ) {
+		global $wpdb;
+		$out = array();
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $prefix ) . '%' ), ARRAY_A ) as $o ) { // phpcs:ignore
+			$r = maybe_unserialize( $o['option_value'] );
+			if ( is_array( $r ) && $of( $r ) ) $out[ $o['option_name'] ] = $r;
+		}
+		uasort( $out, static function ( $a, $b ) { return ( $a['t'] ?? 0 ) <=> ( $b['t'] ?? 0 ); } );
+		return $out;
+	}
+
+	/** Snapshot $snap of run $run (kept at $t) with what the owner changed since laid over it. */
+	function efb_e2e_site_owner_apply( array $snap, $run, $t ) {
+		$recs = efb_e2e_site_records( 'efb_e2e_site_owner_' . (int) $run . '_', static function ( $r ) use ( $t ) { return ( $r['t'] ?? 0 ) >= (float) $t; } );
+		foreach ( $recs as $r ) {
+			$row = array();
+			foreach ( (array) ( $r['items'] ?? array() ) as $key => $i ) {
+				if ( 0 === strpos( $key, 'option:' ) ) $snap['options'][ substr( $key, 7 ) ] = $i['v'];
+				elseif ( 0 === strpos( $key, 'usermeta:' ) && isset( $snap['usermeta'][ substr( $key, 9 ) ] ) ) $snap['usermeta'][ substr( $key, 9 ) ] = $i['v'];
+				elseif ( empty( $snap['row'] ) ) continue;
+				elseif ( 0 === strpos( $key, 'settingcol:' ) ) $snap['row']['cols'][ substr( $key, 11 ) ] = $i['v'];
+				elseif ( 'row' === $key ) $snap['row']['setting'] = (string) $i['v'];
+				elseif ( 0 === strpos( $key, 'row:' ) ) $row[ substr( $key, 4 ) ] = $i;
+			}
+			if ( ! empty( $r['new'] ) && ! empty( $snap['row'] ) ) $snap['row']['id'] = (int) $r['new']; // the owner's Save added a row: it is the site's now
+			if ( ! $row || empty( $snap['row'] ) ) continue;
+			$lay = static function ( $b64, $own64, $from_own ) use ( $row ) {
+				$d = efb_e2e_site_row_value( $b64 );
+				if ( ! is_array( $d ) ) return $own64;
+				$own = efb_e2e_site_row_value( $own64 );
+				foreach ( $row as $k => $i ) {
+					if ( ! $i['has'] ) unset( $d[ $k ] );
+					else $d[ $k ] = $from_own && is_array( $own ) && array_key_exists( $k, $own ) ? $own[ $k ] : $i['v'];
+				}
+				// Nothing but the owner's changes differs: the owner's own bytes.
+				if ( is_array( $own ) ) { $a = $d; $b = $own; ksort( $a ); ksort( $b ); if ( $a === $b ) return $own64; }
+				return base64_encode( (string) wp_json_encode( $d, JSON_UNESCAPED_UNICODE ) );
+			};
+			$snap['row']['setting'] = $lay( $snap['row']['setting'], (string) ( $r['bytes'] ?? '' ), false );
+			if ( ! empty( $snap['options']['emsfb_settings']['v'] ) && ! empty( $r['copy'] ) ) $snap['options']['emsfb_settings']['v'] = $lay( $snap['options']['emsfb_settings']['v'], (string) $r['copy'], true );
+		}
+		return $snap;
+	}
+
+	/** Forgets the owner records of run $run (its snapshot is put back). */
+	function efb_e2e_site_owner_forget( $run ) {
+		foreach ( array_keys( efb_e2e_site_records( 'efb_e2e_site_owner_' . (int) $run . '_', '__return_true' ) ) as $n ) delete_option( $n );
+	}
+
+	/**
+	 * A row was added to efb_email_log: the run's is recorded, with the rows it pushed out of the log. Of a row that is not
+	 * the run's only what it pushed out is recorded: it would still be there without the run's rows in the full log.
+	 */
+	function efb_e2e_site_mail_logged( $old, $new ) {
+		if ( ! is_array( $new ) || ! $new || ! empty( $GLOBALS['efb_e2e_site_busy'] ) ) return;
+		$old = is_array( $old ) ? array_values( $old ) : array();
+		$new = array_values( $new );
+		foreach ( (array) ( $GLOBALS['efb_e2e_site_owner']['runs'] ?? array() ) as $run ) {
+			$drop = count( $old ) >= count( $new ) ? array_slice( $old, 0, count( $old ) - count( $new ) + 1 ) : array();
+			$is   = efb_e2e_site_is_run( $run );
+			if ( ! $is && ! $drop ) continue;
+			efb_e2e_site_raw_option( 'efb_e2e_made_mail_' . substr( md5( uniqid( '', true ) . getmypid() ), 0, 12 ), array( 'pid' => $run, 'start' => efb_e2e_site_pid_start( $run ), 't' => microtime( true ), 'row' => $is ? end( $new ) : null, 'drop' => $drop ) );
+			if ( $is ) return;
+		}
+	}
+
+	/** Takes the rows of the runs $gone() is true for out of efb_email_log again; returns how many. */
+	function efb_e2e_site_mail_sweep( callable $gone ) {
+		$recs = efb_e2e_site_records( 'efb_e2e_made_mail_', $gone );
+		if ( ! $recs ) return 0;
+		if ( ! array_filter( array_column( $recs, 'row' ) ) ) { // no row of a run: the log is as the site itself left it
+			foreach ( array_keys( $recs ) as $o ) delete_option( $o );
+			return 0;
+		}
+		wp_cache_delete( 'efb_email_log', 'options' );
+		$log = get_option( 'efb_email_log', array() );
+		$log = is_array( $log ) ? array_values( $log ) : array();
+		$n   = 0;
+		$out = array();
+		foreach ( array_reverse( $recs ) as $r ) {
+			for ( $i = empty( $r['row'] ) ? -1 : count( $log ) - 1; $i >= 0; $i-- ) {
+				if ( $log[ $i ] != ( $r['row'] ?? null ) ) continue;
+				array_splice( $log, $i, 1 );
+				$n++;
+				break;
+			}
+			$out = array_merge( (array) ( $r['drop'] ?? array() ), $out ); // the oldest first
+		}
+		// What the run pushed out of the log comes back in front, but never a row of a run itself.
+		$own = array_values( array_filter( array_column( $recs, 'row' ) ) );
+		$out = array_values( array_filter( $out, static function ( $x ) use ( $own ) { return ! in_array( $x, $own ); } ) );
+		$log = array_slice( array_merge( $out, $log ), -200 );
+		efb_e2e_site_quiet( static function () use ( $log ) { if ( $log ) update_option( 'efb_email_log', $log, false ); else delete_option( 'efb_email_log' ); } );
+		foreach ( array_keys( $recs ) as $o ) delete_option( $o );
+		return $n;
+	}
+}

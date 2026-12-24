@@ -144,6 +144,7 @@ foreach ( efb_e2e_users_track( 0, 'site-keep' !== $efb_e2e_cmd ) as $efb_e2e_use
 // QA r19 T3: the plan-gate switches, gate mu-plugins and test forms this call sets up are recorded for the calling test
 // run, and what runs that are gone set up is taken away first (tests/e2e-wp/made-scaffold.php).
 require_once dirname( __FILE__ ) . '/made-scaffold.php';
+efb_e2e_site_row_hold(); // QA r20 T4: a helper's settings write (plan, ...) leaves the row's e-mail, edit_by and date as they are
 foreach ( efb_e2e_scaffold_track( 0, 'site-keep' !== $efb_e2e_cmd ) as $efb_e2e_scaffold_line ) {
 	if ( defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_scaffold_line . "\n" );
 }

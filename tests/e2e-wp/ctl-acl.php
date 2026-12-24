@@ -31,6 +31,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	fwrite( STDERR, "Run through WP-CLI\n" );
 	exit( 1 );
 }
+require_once __DIR__ . '/site-keep.php'; // QA r20 T4: a settings write here leaves the row's e-mail, edit_by and date as they are
+efb_e2e_site_row_hold();
 
 $acl_args = isset( $args ) && is_array( $args ) ? array_values( $args ) : array();
 $acl_cmd  = isset( $acl_args[0] ) ? $acl_args[0] : 'state';
