@@ -65,8 +65,9 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	function efb_e2e_site_names( array $extra ) {
 		// QA r18 T2: also the verification settings, which the Settings screen's Save stores next to the row.
 		// QA r20 T4: and the rest of the licence state: a page load that meets a test's plan or code writes the lapse cause
-		// and the last check (Setting_Secrets::restore_pro(), efbFunction::is_efb_pro()).
-		$base = array_merge( array( 'emsfb_settings', 'emsfb_verify_settings', 'efb_e2e_capture_mail', 'efb_e2e_mails', 'efb_e2e_mail_bodies' ), efb_e2e_site_licence_names() );
+		// and the last check (Setting_Secrets::restore_pro(), efbFunction::is_efb_pro()). The request diagnostics: the
+		// refused requests of a test are no news for the owner (a visitor's stay: efb_e2e_site_owner_end()).
+		$base = array_merge( array( 'emsfb_settings', 'emsfb_verify_settings', 'efb_e2e_capture_mail', 'efb_e2e_mails', 'efb_e2e_mail_bodies', 'emsfb_request_health_v1', 'emsfb_pgw_efbmock', 'efb_dyn_keys' ), efb_e2e_site_licence_names() );
 		if ( in_array( '!only', $extra, true ) ) $base = array(); // QA r17 T4: only the named items (efb_e2e_site_keep() with $with_row false)
 		$extra = array_diff( $extra, array( '!only' ) );
 		return array_values( array_unique( array_filter( array_map( 'trim', array_merge( $base, $extra ) ), 'strlen' ) ) );
@@ -214,23 +215,63 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			}
 			wp_cache_delete( $n, 'options' );
 		}
-		foreach ( isset( $want['usermeta'] ) ? (array) $want['usermeta'] : array() as $key => $rows ) {
-			$now = efb_e2e_site_snap( array( 'usermeta:' . $key ) );
-			if ( ( $now['usermeta'][ $key ] ?? array() ) == $rows ) continue;
-			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => (string) $key ) );
-			foreach ( (array) $rows as $r ) $wpdb->insert( $wpdb->usermeta, array( 'user_id' => (int) $r[0], 'meta_key' => (string) $key, 'meta_value' => base64_decode( $r[1] ) ) );
-		}
+		$um = isset( $want['usermeta_of'] ) ? (array) $want['usermeta_of'] : array(); // of the named users only (the keep sweep)
+		foreach ( isset( $want['usermeta'] ) ? (array) $want['usermeta'] : array() as $key => $rows ) $um[ $key ] = efb_e2e_site_um_diff( $key, (array) $rows, $want['t'] ?? 0 );
+		foreach ( $um as $key => $users ) foreach ( (array) $users as $uid => $vals ) efb_e2e_site_um_put( (string) $key, (int) $uid, $vals );
 		$GLOBALS['efb_e2e_site_busy'] = $busy;
 		if ( $lock ) \efbFunction::settings_lock_efb( false );
 		efb_e2e_site_settings_forget();
 		return efb_e2e_site_is( $want );
 	}
 
+	/** The rows of a kept user meta key, [ user id, value ] each, as user id => its values. */
+	function efb_e2e_site_um_by( array $rows ) {
+		$o = array();
+		foreach ( $rows as $r ) $o[ (int) $r[0] ][] = (string) $r[1];
+		return $o;
+	}
+
+	/**
+	 * QA r20 T4: the users whose value of user meta key $key differs from the snapshot's $rows: user id => its values in the
+	 * snapshot (null: none). Not an account that is gone, nor one made since $t (the owner's, a visitor's or a test's own,
+	 * which goes as a whole): the snapshot cannot know it, so its value is never the run's to take away.
+	 */
+	function efb_e2e_site_um_diff( $key, array $rows, $t = 0 ) {
+		$now  = efb_e2e_site_um_by( efb_e2e_site_snap( array( 'usermeta:' . $key ), false )['usermeta'][ $key ] );
+		$want = efb_e2e_site_um_by( $rows );
+		$d    = array();
+		foreach ( array_keys( $now + $want ) as $uid ) {
+			if ( ( $now[ $uid ] ?? null ) === ( $want[ $uid ] ?? null ) ) continue;
+			if ( efb_e2e_site_um_user( $uid, isset( $want[ $uid ] ) ? 0 : $t ) ) $d[ $uid ] = $want[ $uid ] ?? null;
+		}
+		return $d;
+	}
+
+	/** Whether user $uid is there and, with $t, was there before $t. */
+	function efb_e2e_site_um_user( $uid, $t = 0 ) {
+		global $wpdb;
+		$reg = $wpdb->get_var( $wpdb->prepare( "SELECT user_registered FROM {$wpdb->users} WHERE ID = %d", $uid ) );
+		return null !== $reg && ( ! $t || (int) strtotime( $reg . ' UTC' ) < (int) $t - 2 );
+	}
+
+	/** User $uid's values of $key as in a snapshot (null: none), in the rows that are there where it can. */
+	function efb_e2e_site_um_put( $key, $uid, $vals ) {
+		global $wpdb;
+		if ( ! efb_e2e_site_um_user( $uid ) ) return;
+		$vals = (array) $vals;
+		foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT umeta_id FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s ORDER BY umeta_id", $uid, $key ) ) as $id ) {
+			if ( $vals ) $wpdb->update( $wpdb->usermeta, array( 'meta_value' => base64_decode( array_shift( $vals ) ) ), array( 'umeta_id' => (int) $id ) );
+			else $wpdb->delete( $wpdb->usermeta, array( 'umeta_id' => (int) $id ) );
+		}
+		foreach ( $vals as $v ) $wpdb->insert( $wpdb->usermeta, array( 'user_id' => $uid, 'meta_key' => $key, 'meta_value' => base64_decode( $v ) ) );
+		wp_cache_delete( $uid, 'user_meta' );
+	}
+
 	/** Whether the site is as snapshot $want says (its row, columns, options and user meta). */
 	function efb_e2e_site_is( array $want ) {
 		$um_names = array_map( function ( $k ) { return 'usermeta:' . $k; }, array_keys( isset( $want['usermeta'] ) ? (array) $want['usermeta'] : array() ) );
 		$now = efb_e2e_site_snap( array_merge( array_keys( $want['options'] ), isset( $want['patterns'] ) ? (array) $want['patterns'] : array(), $um_names ), empty( $want['only'] ) );
-		if ( ( $now['usermeta'] ?? array() ) != ( $want['usermeta'] ?? array() ) ) return false;
+		foreach ( (array) ( $want['usermeta'] ?? array() ) as $k => $rows ) if ( efb_e2e_site_um_diff( $k, (array) $rows, $want['t'] ?? 0 ) ) return false;
 		$row_ok = null === ( $want['row'] ?? null ) || ( $now['row'] && ( ! isset( $want['row']['setting'] ) || $now['row']['setting'] === $want['row']['setting'] ) );
 		foreach ( (array) ( $want['row']['cols'] ?? array() ) as $c => $v ) $row_ok = $row_ok && ( $now['row']['cols'][ $c ] ?? null ) === $v;
 		$w = $want['options'];
@@ -262,7 +303,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		return (string) $now !== (string) $k['start']; // the number was taken by another process
 	}
 
-	/** The items of a snapshot: 'row:<key>' per top-level settings key (or 'row' when the row is not JSON), 'option:<name>', 'usermeta:<key>'. */
+	/** The items of a snapshot: 'row:<key>' per top-level settings key (or 'row' when the row is not JSON), 'option:<name>', 'usermeta:<key>#<user id>'. */
 	function efb_e2e_site_items( array $snap ) {
 		$i = array();
 		if ( ! empty( $snap['row'] ) ) {
@@ -275,7 +316,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		}
 		foreach ( (array) ( $snap['row']['cols'] ?? array() ) as $c => $v ) $i[ 'settingcol:' . $c ] = $v; // QA r20 T4
 		foreach ( (array) ( $snap['options'] ?? array() ) as $n => $v ) $i[ 'option:' . $n ] = $v;
-		foreach ( (array) ( $snap['usermeta'] ?? array() ) as $k => $v ) $i[ 'usermeta:' . $k ] = $v;
+		foreach ( (array) ( $snap['usermeta'] ?? array() ) as $k => $v ) foreach ( efb_e2e_site_um_by( (array) $v ) as $u => $vals ) $i[ 'usermeta:' . $k . '#' . $u ] = $vals; // QA r20 T4: user by user
 		return $i;
 	}
 
@@ -652,6 +693,15 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 				if ( is_array( $seen ) ) $left[ $key ][] = $seen[ $key ] ?? efb_e2e_site_hash( null ); // not in it: the run had removed it
 				if ( $j > 0 ) $left[ $key ][] = efb_e2e_site_hash( $wI[ $key ] ?? null ); // a later run's start: an earlier stopped run's change
 			}
+			// QA r20 T4: user meta of an account made after the run started is not the run's change of a kept value (a test's
+			// account goes as a whole); of one that was there before, without a value then: it came after the run started.
+			foreach ( array_unique( array_merge( $keys, array_keys( $nowI ) ) ) as $key ) {
+				if ( 0 !== strpos( $key, 'usermeta:' ) || array_key_exists( $key, $wI ) ) continue;
+				list( $mk, $mu ) = array_pad( explode( '#', substr( $key, 9 ), 2 ), 2, '' );
+				if ( ! isset( $k['snap']['usermeta'][ $mk ] ) ) continue;
+				if ( ! efb_e2e_site_um_user( (int) $mu, (float) ( $k['t'] ?? 0 ) ) ) { if ( ! isset( $want[ $key ] ) ) unset( $want[ $key ], $left[ $key ] ); }
+				elseif ( ! array_key_exists( $key, $want ) ) $want[ $key ] = null;
+			}
 			// An option a kept pattern matches now that the run never had: it came after the run started.
 			foreach ( (array) ( $k['snap']['patterns'] ?? array() ) as $p ) {
 				foreach ( array_keys( $nowI ) as $key ) {
@@ -721,7 +771,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		}
 		foreach ( $put as $key => $w ) {
 			if ( 0 === strpos( $key, 'option:' ) ) $part['options'][ substr( $key, 7 ) ] = $w;
-			if ( 0 === strpos( $key, 'usermeta:' ) ) $part['usermeta'][ substr( $key, 9 ) ] = null === $w ? array() : $w;
+			if ( 0 === strpos( $key, 'usermeta:' ) ) { list( $mk, $mu ) = array_pad( explode( '#', substr( $key, 9 ), 2 ), 2, 0 ); $part['usermeta_of'][ $mk ][ (int) $mu ] = $w; }
 		}
 		if ( $put || $rowBytes ) efb_e2e_site_put( $part );
 		$label = function ( $key ) {
@@ -729,7 +779,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			if ( 0 === strpos( $key, 'settingcol:' ) ) return 'the settings row\'s ' . substr( $key, 11 ) . ' column';
 			if ( 0 === strpos( $key, 'row:' ) ) return substr( $key, 4 ) . ' (settings)';
 			if ( 0 === strpos( $key, 'option:' ) ) return substr( $key, 7 );
-			return 'user meta ' . substr( $key, 9 );
+			return 'user meta ' . str_replace( '#', ' of user ', substr( $key, 9 ) );
 		};
 		$pids  = implode( ', ', array_map( function ( $k ) { return (string) ( $k['pid'] ?? '?' ); }, $stale ) );
 		$lines = array();
@@ -886,7 +936,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			$w = null;
 			foreach ( $mine as $k ) {
 				$s = efb_e2e_site_owner_apply( (array) $k['snap'], $pid, $k['t'] ?? 0 );
-				if ( null === $w ) { $w = $s; continue; }
+				if ( null === $w ) { $w = $s; $w['t'] = (float) ( $k['t'] ?? 0 ); continue; } // t: accounts made since are not in it
 				$w['options'] += (array) $s['options'];
 				if ( ! empty( $s['usermeta'] ) ) $w['usermeta'] = (array) ( $w['usermeta'] ?? array() ) + $s['usermeta'];
 				if ( ! empty( $s['patterns'] ) ) $w['patterns'] = array_values( array_unique( array_merge( (array) ( $w['patterns'] ?? array() ), $s['patterns'] ) ) );

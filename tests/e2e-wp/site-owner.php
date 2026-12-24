@@ -172,13 +172,15 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		// A line added to the e-mail log: the run's is taken out again.
 		add_action( 'updated_option', static function ( $n, $old = null, $new = null ) { if ( 'efb_email_log' === $n ) efb_e2e_site_mail_logged( $old, $new ); }, 10, 3 );
 		add_action( 'added_option', static function ( $n, $new = null ) { if ( 'efb_email_log' === $n ) efb_e2e_site_mail_logged( array(), $new ); }, 10, 2 );
+		$health = static function ( $n ) { if ( 'emsfb_request_health_v1' === $n ) $GLOBALS['efb_e2e_site_owner']['health'] = true; };
+		foreach ( array( 'updated_option', 'added_option' ) as $h ) add_action( $h, $health, 10, 1 );
 		if ( 'cli' !== PHP_SAPI ) {
 			if ( in_array( strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ), array( 'GET', 'HEAD', 'OPTIONS' ), true ) ) return;
 			$in = false;
 			foreach ( array_keys( $_COOKIE ) as $c ) $in = $in || 0 === strpos( (string) $c, 'wordpress_logged_in_' ) || 0 === strpos( (string) $c, 'wordpress_sec_' );
 			if ( ! $in ) return; // a visitor's send, WP-Cron: neither is a change of the owner's settings
 		}
-		$um = static function ( $id, $user, $key ) { $GLOBALS['efb_e2e_site_owner']['um'][ (string) $key ] = true; };
+		$um = static function ( $id, $user, $key ) { $GLOBALS['efb_e2e_site_owner']['um'][ (string) $key ][ (int) $user ] = true; };
 		foreach ( array( 'updated_user_meta', 'added_user_meta', 'deleted_user_meta' ) as $h ) add_action( $h, $um, 10, 3 );
 		if ( ! has_filter( 'query', 'efb_e2e_site_owner_on_query' ) ) efb_e2e_site_owner_listen();
 	}
@@ -220,6 +222,10 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		if ( ! is_array( $o ) ) return;
 		efb_e2e_site_owner_take();
 		$o = $GLOBALS['efb_e2e_site_owner'];
+		if ( ! empty( $o['health'] ) && ! efb_e2e_site_is_run( $run ) ) {
+			// A request of a visitor or the owner went wrong: the diagnostics stay as they are, whole.
+			efb_e2e_site_raw_option( 'efb_e2e_site_owner_' . (int) $run . '_' . substr( md5( uniqid( '', true ) . getmypid() ), 0, 12 ), array( 'run' => (int) $run, 't' => microtime( true ), 'items' => array( 'option:emsfb_request_health_v1' => array( 'stay' => true ) ) ) );
+		}
 		if ( ! $o['row'] && ! $o['opts'] && ! $o['um'] && ! $o['new'] ) return;
 		$raw   = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'efb_e2e_site_keeps' ) ); // phpcs:ignore
 		$names = array();
@@ -232,15 +238,16 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		$items = $o['row'];
 		foreach ( array_keys( $o['opts'] ) as $n ) {
 			// The copy of the row follows the row; the helpers' own options are never the owner's.
-			if ( 'emsfb_settings' === $n || 0 === strpos( $n, 'efb_e2e_' ) || ! $match( $n ) ) continue;
+			if ( 'emsfb_settings' === $n || 'emsfb_request_health_v1' === $n || 0 === strpos( $n, 'efb_e2e_' ) || ! $match( $n ) ) continue;
 			if ( in_array( $n, efb_e2e_site_licence_names(), true ) && ! efb_e2e_site_owner_means( $o, $n ) ) continue;
 			$r = $wpdb->get_row( $wpdb->prepare( "SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = %s", $n ), ARRAY_A ); // phpcs:ignore
 			$items[ 'option:' . $n ] = array( 'has' => (bool) $r, 'v' => $r ? array( 'v' => base64_encode( (string) $r['option_value'] ), 'a' => (string) $r['autoload'] ) : null );
 		}
-		foreach ( array_keys( $o['um'] ) as $n ) {
+		foreach ( $o['um'] as $n => $uids ) {
 			if ( ! $match( 'usermeta:' . $n ) ) continue;
-			$s = efb_e2e_site_snap( array( 'usermeta:' . $n ), false );
-			$items[ 'usermeta:' . $n ] = array( 'has' => true, 'v' => $s['usermeta'][ $n ] ?? array() );
+			// Only of the users it wrote: another user's value may be the run's at the moment.
+			$by = efb_e2e_site_um_by( efb_e2e_site_snap( array( 'usermeta:' . $n ), false )['usermeta'][ $n ] ?? array() );
+			$items[ 'usermeta:' . $n ] = array( 'has' => true, 'um' => array_map( static function ( $u ) use ( $by ) { return array( $u, $by[ $u ] ?? array() ); }, array_keys( $uids ) ) );
 		}
 		if ( ! $items && ! $o['new'] ) return;
 		$is = efb_e2e_site_is_run( $run );
@@ -316,14 +323,25 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		return $out;
 	}
 
+	/** The rows of a kept user meta key with those of the users in $own ([ user id, its values ] each) in place of theirs. */
+	function efb_e2e_site_um_lay( array $rows, array $own ) {
+		$by = efb_e2e_site_um_by( $rows );
+		foreach ( $own as $o ) $by[ (int) $o[0] ] = (array) $o[1];
+		ksort( $by );
+		$out = array();
+		foreach ( $by as $u => $vals ) foreach ( $vals as $v ) $out[] = array( $u, $v );
+		return $out;
+	}
+
 	/** Snapshot $snap of run $run (kept at $t) with what the owner changed since laid over it. */
 	function efb_e2e_site_owner_apply( array $snap, $run, $t ) {
 		$recs = efb_e2e_site_records( 'efb_e2e_site_owner_' . (int) $run . '_', static function ( $r ) use ( $t ) { return ( $r['t'] ?? 0 ) >= (float) $t; } );
 		foreach ( $recs as $r ) {
 			$row = array();
 			foreach ( (array) ( $r['items'] ?? array() ) as $key => $i ) {
-				if ( 0 === strpos( $key, 'option:' ) ) $snap['options'][ substr( $key, 7 ) ] = $i['v'];
-				elseif ( 0 === strpos( $key, 'usermeta:' ) && isset( $snap['usermeta'][ substr( $key, 9 ) ] ) ) $snap['usermeta'][ substr( $key, 9 ) ] = $i['v'];
+				if ( ! empty( $i['stay'] ) ) $snap['options'][ substr( $key, 7 ) ] = efb_e2e_site_snap( array( substr( $key, 7 ) ), false )['options'][ substr( $key, 7 ) ];
+				elseif ( 0 === strpos( $key, 'option:' ) ) $snap['options'][ substr( $key, 7 ) ] = $i['v'];
+				elseif ( 0 === strpos( $key, 'usermeta:' ) && isset( $snap['usermeta'][ substr( $key, 9 ) ] ) ) $snap['usermeta'][ substr( $key, 9 ) ] = efb_e2e_site_um_lay( (array) $snap['usermeta'][ substr( $key, 9 ) ], (array) ( $i['um'] ?? array() ) );
 				elseif ( empty( $snap['row'] ) ) continue;
 				elseif ( 0 === strpos( $key, 'settingcol:' ) ) $snap['row']['cols'][ substr( $key, 11 ) ] = $i['v'];
 				elseif ( 'row' === $key ) $snap['row']['setting'] = (string) $i['v'];
