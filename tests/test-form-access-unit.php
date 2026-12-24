@@ -160,6 +160,9 @@ t('state: locked / efb_access_required', array($st['state'], $st['code']), array
 t('state: AutoPilot\'s status context ignores the lock', G::state($f5, G::context(5, array('ip_key' => 'k', 'access' => false)))['state'], 'open');
 t('missing provider: locked (fail closed)', A::locked(array('acc_lock' => 'gone'), 6), true);
 $p = A::providers()['password'];
+// The failures are counted per 15-minute window of the clock: the clock stands still here, in the middle of a window,
+// so a run that crosses xx:00, xx:15 … does not split the tries over two windows (QA r20).
+Rate_Limit::$now = 1800000000 + 450;
 $bad = $p->unlock($f5, 5, array('password' => 'nope'), 'password', array());
 t('password: wrong → efb_access_denied', array($bad['ok'], $bad['code']), array(false, 'efb_access_denied'));
 $good = $p->unlock($f5, 5, array('password' => 'open-sesame'), 'password', array());
@@ -167,6 +170,9 @@ t('password: right → claims (a version of the hash, not the password)', array(
 for ($i = 0; $i < 10; $i++) $p->unlock($f5, 5, array('password' => 'x' . $i), 'password', array());
 $lock = $p->unlock($f5, 5, array('password' => 'open-sesame'), 'password', array());
 t('password: after 10 failures even the right one waits (efb_access_locked, minutes in the text)', array($lock['ok'], $lock['code'], (bool) preg_match('/try again in \d+ minutes/', $lock['message'])), array(false, 'efb_access_locked', true));
+Rate_Limit::$now = 1800000000 + 900;
+t('password: … and the next window lets the right one in', $p->unlock($f5, 5, array('password' => 'open-sesame'), 'password', array())['ok'], true);
+Rate_Limit::$now = null;
 $m = new ReflectionMethod(A::class, 'session_put'); $m->setAccessible(true);
 $m->invoke(null, 5, array('p' => array('password' => $good['claims']), 'q' => array()));
 t('session: the cookie holds a random id; the claims stay on the server', array((bool) preg_match('/^[a-f0-9]{32}$/', A::$cookies['efb_acc_5']), strpos(json_encode(A::$cookies), 'v') === false, A::locked($f5, 5)), array(true, true, false));
