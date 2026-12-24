@@ -89,6 +89,13 @@ t('with no payment row: the form\'s currency', mail_cells($noPay, 'en_US', 'EUR'
 t('… and the dollar as before when the caller gives none', mail_cells($noPay)['Ticket'], '$7.00');
 t('an amount with markup in it is not printed', strpos(implode('', mail_cells(entry(array('paymentGateway' => 'x', 'paymentAmount' => '<b>1</b>', 'paymentcurrency' => '<i>')))), '<') === false, true);
 
+// Persian: number and unit stand in the order the entry shows them (its <bdi>), not turned round by the page's direction.
+$GLOBALS['efb_loc'] = 'fa_IR';
+$html = $pub->email_get_content_efb(entry($old), 'T1');
+$GLOBALS['efb_loc'] = 'en_US';
+t('fa: the paid amount and every price beside it keep their own direction', array(substr_count($html, '<span dir="ltr">'), preg_match('/<span dir="ltr">[^<]*۱۲۵٬۰۰۰<\/span>/u', $html)), array(2, 1));
+t('en: nothing is added', strpos($pub->email_get_content_efb(entry($old), 'T1'), 'dir=') === false, true);
+
 // A payment reference is one long word (ZarinPal 36 characters, Stripe Checkout longer): at 375 it must break, or the
 // whole mail scrolls sideways (seen on real mails: 441 to 504 px wide).
 $long = array('paymentGateway' => 'zarinpalgate', 'paymentAmount' => '125000', 'paymentcurrency' => 'IRR', 'paymentIntent' => str_repeat('A1', 18));

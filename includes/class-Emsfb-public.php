@@ -8012,7 +8012,15 @@ public function check_nonce_permission_efb($request) {
 			return number_format((float) $amount, 0, '.', ',');
 		}
 
-		return Formbuilder::formatPrice_efb($amount, $currency);
+		return $this->email_price_dir_efb(Formbuilder::formatPrice_efb($amount, $currency));
+	}
+
+	/**
+	 * QA r20 M1: a price that starts with a left-to-right mark (Persian) keeps its own order in a right-to-left e-mail,
+	 * as the entry shows it (<bdi> there; mail programs know dir).
+	 */
+	private function email_price_dir_efb($price) {
+		return strncmp((string) $price, "\u{200E}", 3) === 0 ? '<span dir="ltr">' . $price . '</span>' : $price;
 	}
 
 	/**
@@ -8366,7 +8374,7 @@ public function check_nonce_permission_efb($request) {
 
 				if (isset($c['type']) && $c['type']==='payment'){
 					// The paid amount in its own currency, the same for every gateway; one that is not known never reads as 0.
-					$numberformat = class_exists('\Emsfb\Payment_Row') ? esc_html(Payment_Row::label($c)) : $this->email_escape_leaf_efb(trim(($c['paymentAmount'] ?? $c['total'] ?? '') . ' ' . ($c['paymentcurrency'] ?? '')));
+					$numberformat = class_exists('\Emsfb\Payment_Row') ? $this->email_price_dir_efb(esc_html(Payment_Row::label($c))) : $this->email_escape_leaf_efb(trim(($c['paymentAmount'] ?? $c['total'] ?? '') . ' ' . ($c['paymentcurrency'] ?? '')));
 					if (($c['paymentGateway'] ?? '')==='stripe'){
 						$addPair($lanText['payment'].' '.$lanText['id'], '<span>'.$this->email_escape_leaf_efb($c['paymentIntent'] ?? '').'</span>');
 						$addPair($lanText['methodPayment'], '<span>'.$this->email_escape_leaf_efb($c['paymentmethod'] ?? '').'</span>');
