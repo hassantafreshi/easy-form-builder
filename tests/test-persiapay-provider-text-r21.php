@@ -10,7 +10,8 @@
  *     ("Pay amount (Min): …"); with no pack at all the English sentence stays whole;
  *  e. an empty or garbled answer writes no PHP warning, ends in the friendly sentence and never counts as started or
  *     paid (no entry is stored, a waiting entry stays waiting);
- *  f. the description sent to ZarinPal stays Persian (owner decision, round 21).
+ *  f. the description sent to ZarinPal stays Persian (owner decision, round 21);
+ *  g. the code of a new order: 12 characters, each one drawn on its own.
  * The real add-on code runs with a stand-in for cURL (no network). Needs vendor/persiapay (or EFB_VENDORES_DIR).
  *
  * Run: php tests/test-persiapay-provider-text-r21.php
@@ -22,10 +23,10 @@ namespace Emsfb {
 	function curl_error( $c ) { return $GLOBALS['zp']['err']; }
 	function curl_close( $c ) {}
 	class P21_Public {
-		public $id = 0; public $ip = ''; public $value = ''; public $name = ''; public $lanText = array(); public $efbFunction; public $stored = 0;
+		public $id = 0; public $ip = ''; public $value = ''; public $name = ''; public $lanText = array(); public $efbFunction; public $stored = 0; public $code = '';
 		public function __construct() { $this->efbFunction = new class { public function text_efb( $k ) { return array( 'sxnlex' => 'x' ); } public function send_email_noti_sid_plugins_efb() {} }; }
 		public function get_ip_address() { return '127.0.0.1'; }
-		public function insert_message_db( $a, $b ) { $this->stored++; return 'TRACK1'; }
+		public function insert_message_db( $a, $b ) { $this->stored++; $this->code = $b; return 'TRACK1'; }
 	}
 }
 
@@ -221,6 +222,13 @@ foreach ( array( 'fa_IR', 'en_US' ) as $loc ) {
 		t( "e {$loc}: a paid answer ({$code}) has no error", ! isset( $r['errors']['message'] ) && 123 === ( $r['data']['ref_id'] ?? null ) && array() === $GLOBALS['warn'], array( $r, $GLOBALS['warn'] ) );
 	}
 }
+$codes = array(); $twice = 0;
+for ( $i = 0; $i < 60; $i++ ) {
+	$route( 70000, json_encode( array( 'data' => array( 'code' => 100, 'authority' => 'A0001' ), 'errors' => array() ) ) );
+	$codes[ $pub->code ] = 1;
+	if ( count( array_unique( str_split( $pub->code ) ) ) < 12 ) $twice++;
+}
+t( 'g the code of an order: 12 capital letters and digits, 60 different ones, a character may come twice', 60 === count( preg_grep( '/^[0-9A-Z]{12}$/', array_map( 'strval', array_keys( $codes ) ) ) ) && $twice > 0, array( array_slice( array_keys( $codes ), 0, 3 ), $twice ) );
 @unlink( $logfile );
 echo "\nRESULTS: {$pass} passed, {$fail} failed\n";
 exit( $fail ? 1 : 0 );

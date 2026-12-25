@@ -225,6 +225,9 @@ try {
     $stub_pi = 'pi_EfbStub' . substr(md5(uniqid('', true)), 0, 10);
     $payment_row = array('id_' => 'payment', 'amount' => 0, 'name' => 'Payment', 'type' => 'payment', 'value' => '1.5 usd', 'paymentIntent' => $stub_pi, 'paymentGateway' => 'stripe', 'paymentmethod' => 'charge', 'paymentAmount' => 1.5, 'paymentCreated' => '2026-10-18-01:00:00', 'paymentcurrency' => 'usd', 'gateway' => 'stripe', 'status' => 'active', 'total' => 1.5);
     $stub = str_replace('"', '\\"', wp_json_encode(array(array('id_' => 'so1probe', 'name' => 'Pick a plan', 'type' => 'option_payment', 'price' => '1.5', 'value' => 'A'), $payment_row), JSON_UNESCAPED_UNICODE));
+    // An older entry of another form with the same code: the order is the entry that holds this payment.
+    $wpdb->insert($msg_table, array('form_title_x' => 'test', 'content' => '[]', 'form_id' => 999998, 'track' => $stub_track, 'ip' => '127.0.0.1', 'read_' => 0, 'date' => wp_date('Y-m-d H:i:s')));
+    $twin_id = $wpdb->insert_id;
     $wpdb->insert($msg_table, array('form_title_x' => 'test', 'content' => $stub, 'form_id' => 999999, 'track' => $stub_track, 'ip' => '127.0.0.1', 'read_' => 2, 'date' => wp_date('Y-m-d H:i:s')));
     $stub_id = $wpdb->insert_id;
     if (!$stub_id) throw new RuntimeException('stub insert failed: ' . $wpdb->last_error);
@@ -244,6 +247,7 @@ try {
     $public->reconcile_stripe_payments_efb();
     $check(true, 'No table: background check is a silent no-op');
     $wpdb->delete($msg_table, array('msg_id' => $stub_id));
+    $wpdb->delete($msg_table, array('msg_id' => $twin_id));
     $restore_table();
 
     // --- Deactivation clears the hook (read from source: running it would wipe this site's caches) ---

@@ -492,6 +492,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Hardening: that submit stores its answers, unique values, verified contacts and files on the entry it read, by its
   number (`efb_legacy_open_order()` returns `msg_id`, `update_message_db()` takes it): stored entries that share a
   code stay apart. Tests: test-pay-legacy-order.php, test-pay-legacy-complete-http.php.
+* Hardening: the older Persia Pay field draws an order's code from the secure source, and Stripe's confirmation reads the
+  entry that holds the payment it is asked about. Tests: test-persiapay-provider-text-r21.php, test-stripe-reconcile.php.
 * Hardening: an uploaded `.heic` / `.heif` file is checked to be that image format (its `ftyp` box), on every host's
   libmagic version, and a `.tar` more closely; photos from phones and cameras upload as before. Tests:
   `tests/test-upload-guard.php`.
