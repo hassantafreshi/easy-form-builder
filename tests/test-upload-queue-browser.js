@@ -166,6 +166,9 @@ const SETUP = (lan) => `
     await new Promise((r) => setTimeout(r, 80));
     return { role: box.getAttribute('role'), tab: box.getAttribute('tabindex'), clicked, during, after: document.getElementById('pics_txt').textContent, uploads: calls.filter((c) => c.id === 'pics').map((c) => c.name), refused: document.querySelectorAll('#pics_-list .efb-file-rejected').length };
   });
+  // The box is a control (tabindex) inside a label: a click opens the picker itself, once, whatever the label does.
+  const ck = await p.evaluate(() => { const i = document.getElementById('pics_'); let n = 0; i.click = () => { n++; }; const e = new MouseEvent('click', { bubbles: true, cancelable: true }); document.getElementById('pics_txt').dispatchEvent(e); const one = n; i.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); return [one, e.defaultPrevented, n]; });
+  check('drop zone: a click opens the picker once, not also through the label', JSON.stringify(ck) === '[1,true,1]', ck);
   check('drop zone: role=button, in the tab order, Enter and Space open the picker', dz.role === 'button' && dz.tab === '0' && dz.clicked === 2, dz);
   check('drop zone: "Release to upload" while dragging, then the text again', dz.during === 'Release to upload' && dz.after === 'Drag and drop files here', dz);
   check('drop zone: dropped files join the queue; a type the field does not take is refused', JSON.stringify(dz.uploads) === '["p1.png"]' && dz.refused === 1, dz);

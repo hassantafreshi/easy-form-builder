@@ -3,6 +3,8 @@
  * country brings its states into the form's rows, every row after them moves, and the file card then read another row
  * ("Cannot read properties of undefined (reading 'toLowerCase')"): the file went, its card never showed. The same with
  * the remove button, and on a page with two forms, where the check of the file type read the other form's rows.
+ * Its browse button is a control of its own: reached with Tab, Enter and Space open the file list (once), and the focus
+ * goes on to the remove button of the card and back.
  * Run: node tests/test-dropfile-rows-move.js
  */
 'use strict';
@@ -52,6 +54,32 @@ const png = { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('iVB
     check(`${kind}: remove gives the empty drop area back, also after another country`, again.input && !again.btn && !errs.length, { again, errs });
     await page.setInputFiles('#f_', up).catch((e) => errs.push(e.message)); await page.waitForTimeout(250);
     check(`${kind}: a second file shows its card again`, await page.evaluate(() => !!document.getElementById('rmvFileEfb')) && !errs.length, errs);
+    await page.close();
+  }
+  for (const off of [0, 1]) {
+    const page = await b.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.setContent('<input id="before"><span id="f_lab">Photo</span><label for="f_"><div id="f_box"></div></label><div id="f_-message"></div>');
+    await page.addScriptTag({ content: `
+      var efb_var={text:{dragAndDropA:'Drag',or:'or',browseFile:'Browse',removeTheFile:'Remove the file',close:'Close',pleaseUploadA:'x',image:'image'}};
+      var S=[{type:'form'},{id_:'step',type:'step'},{id_:'c',type:'text'},{id_:'f',type:'dadfile',file:'image',value:'image',icon:'bi-file',icon_color:'text-dark',button_color:'btn-dark',required:1,disabled:${!!off}}];
+      var valj_efb=[{type:'form'}], fileEfb='', files_emsFormBuilder=[], sendBack_emsFormBuilder_pub=[], sessionPub_emsFormBuilder='s', opened=0;
+      function get_structure_by_form_id_efb(){return S} function get_row_sendback_by_id_efb(){return -1} function fun_addProgessiveEl_efb(){} function fun_removeProgessiveEl_efb(){}
+      function alert_message_efb(){} function valid_file_emsFormBuilder(){} ${code}
+      document.getElementById('f_box').innerHTML = ui_dadfile_efb(3,true,7); set_dadfile_fun_efb('f',3,7);
+      document.addEventListener('click',(e)=>{ if (e.target.id==='f_') opened++; });` });
+    await page.waitForTimeout(200);
+    if (off) { check('a switched-off field has no such control', await page.evaluate(() => !document.querySelector('#f_box [tabindex="0"]'))); await page.close(); continue; }
+    const at = () => page.evaluate(() => { const a = document.activeElement; return a.id + '|' + (a.getAttribute('role') || a.tagName) + '|' + (a.getAttribute('aria-label') || ''); });
+    await page.focus('#before'); await page.keyboard.press('Tab');
+    check('Tab reaches the browse button (a button, named by the field and itself)', (await at()).startsWith('f_b|button') && await page.getByRole('button', { name: 'Photo Browse' }).count() === 1, await at());
+    for (const how of ['Enter', 'Space', 'click']) {
+      const ch = page.waitForEvent('filechooser', { timeout: 1500 }).then((c) => c, () => null); await page.evaluate(() => { opened = 0; });
+      if (how === 'click') await page.click('#f_b'); else await page.keyboard.press(how);
+      const c = await ch, n = await page.evaluate(() => opened); check(`${how} opens the file list, once`, !!c && n === 1, [!!c, n]);
+      if (how === 'click' && c) await c.setFiles(png);
+    }
+    await page.waitForTimeout(300); check('a chosen file: the focus is on the remove button of its card, which says what it does', await at() === 'rmvFileEfb|BUTTON|Remove the file', await at());
+    await page.keyboard.press('Enter'); await page.waitForTimeout(700); check('after Remove the focus is on the browse button again', (await at()).startsWith('f_b|button') && !errs.length, [await at(), errs]);
     await page.close();
   }
   await b.close();

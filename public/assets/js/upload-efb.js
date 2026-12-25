@@ -256,6 +256,12 @@
         if (!st.input.disabled) st.input.click();
       }
     });
+    // Not left to the label around it: with a tabindex the box is a control of its own, and Firefox's label then stays still.
+    box.addEventListener('click', function (e) {
+      if (e.target === st.input) return;
+      e.preventDefault();
+      if (!st.input.disabled) st.input.click();
+    });
     box.addEventListener('dragover', function (e) {
       e.preventDefault();
       box.classList.add('active');

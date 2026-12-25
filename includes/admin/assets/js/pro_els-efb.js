@@ -316,7 +316,7 @@ function viewfileEfb(id, indx ,filed,form_id) {
   </svg>`
     let box_v = `<div class="efb ">
     <button type="button" class="efb btn btn-delete btn-sm bi-x-lg efb" id="rmvFileEfb" onclick="removeFileEfb('${id}',${indx} ,${form_id})"
-         aria-label="${efb_var.text.close}" data-bs-toggle="tooltip" data-bs-placement="top" title="${efb_var.text.removeTheFile}"></button>
+         aria-label="${efb_var.text.removeTheFile}" data-bs-toggle="tooltip" data-bs-placement="top" title="${efb_var.text.removeTheFile}"></button>
          <div class="efb card p-2">
           <i class="efb  ico-file ${valj_efb[indx].icon_color} text-center fs-2">${svg_file}</i>
           <span class="efb  text-muted">${efb_esc_efb(filed.name)}</span>
@@ -327,16 +327,17 @@ function viewfileEfb(id, indx ,filed,form_id) {
       let fileReader = new FileReader();
       fileReader.onload = () => {
         let fileURL = fileReader.result;
-        const box = document.getElementById(`${id}_box`)
+        const box = document.getElementById(`${id}_box`), had = box.contains(document.activeElement);
         if (valj_efb[indx].file == "image") {
           box.innerHTML = `<div class="efb ">
               <button type="button" class="efb btn btn-delete btn-sm bi-x-lg efb" id="rmvFileEfb" onclick="removeFileEfb('${id}',${indx},${form_id})"
-                   aria-label="${efb_var.text.close}" data-bs-toggle="tooltip" data-bs-placement="top" title="${efb_var.text.removeTheFile}"></button>
+                   aria-label="${efb_var.text.removeTheFile}" data-bs-toggle="tooltip" data-bs-placement="top" title="${efb_var.text.removeTheFile}"></button>
               <img src="${fileURL}" alt="image">
               </div>`;
         } else {
           box.innerHTML = box_v;
         }
+        if (had) box.querySelector('#rmvFileEfb').focus({ preventScroll: true }); // the button that opened the file list is gone
       }
       fileReader.readAsDataURL(filed);
       document.getElementById(`${id}_-message`).innerHTML = "";
@@ -384,12 +385,14 @@ function viewfileReplyEfb(id, indx, responseMessageId) {
 function removeFileEfb(id, indx,form_id) {
     fileEfb = "";
     indx = get_structure_by_form_id_efb(form_id).findIndex((x) => x.id_ === id);
+    const had = document.getElementById(`${id}_box`).contains(document.activeElement);
     document.getElementById(`${id}_box`).innerHTML = ui_dadfile_efb(indx,true,form_id)
     setTimeout(() => {
       create_dadfile_efb(id, indx,form_id);
       document.getElementById(`${id}_`).addEventListener('change', () => {
         valid_file_emsFormBuilder(id ,'msg' ,'',form_id);
       })
+      if (had && document.activeElement === document.body) document.getElementById(`${id}_b`).focus({ preventScroll: true });
     }, 500)
     if (typeof (sendBack_emsFormBuilder_pub) != "undefined") {
       let inx = get_row_sendback_by_id_efb(id);
@@ -443,7 +446,12 @@ set_dadfile_fun_efb = (id, indx,form_id=0) => {
     let dragInptEfb = dropAreaEfb.querySelector("input");
     dropAreaEfb.classList.remove("active");
     dragInptEfb.disabled = false;
-    dragbtntEfb.onclick = () => {
+    // The browse button for the keyboard and a screen reader too (the file input itself is hidden).
+    if (!dragbtntEfb.hasAttribute('disabled')) Object.entries({ role: 'button', tabindex: '0', 'aria-labelledby': `${id}_lab ${id}_b`, 'aria-describedby': `${id}_txt ${id}-des ${id}_-message` }).forEach((a) => dragbtntEfb.setAttribute(a[0], a[1]));
+    dragbtntEfb.onclick = dragbtntEfb.onkeydown = (e) => {
+      if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault(); // not also through the label around it
+      if (!dragbtntEfb.hasAttribute('disabled')) dragInptEfb.click();
     }
     // F07: the chosen file is this field's own (the shared global fileEfb mixed two fields up).
     dragInptEfb.addEventListener("change", function () {
