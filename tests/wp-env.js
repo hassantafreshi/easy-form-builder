@@ -215,6 +215,8 @@ add_filter('pre_wp_mail', static function ($pre, $a) {
 function guestOnly(src) {
   const head = "if ( ! function_exists( 'efb_e2e_guest_free' ) && is_readable( __DIR__ . '/efb-e2e-0guard.php' ) ) require_once __DIR__ . '/efb-e2e-0guard.php';\n"
     + "if ( ! function_exists( 'efb_e2e_guest_free' ) || ! efb_e2e_guest_free() ) return; // QA r21 T1: a test run's own processes only\n";
+  // A namespace or declare() of its own may not come after another line, and such a file would stop the whole site: it runs in an eval.
+  if (/^<\?php\s/.test(src) && !src.includes('efb_e2e_guest_free') && /^\s*(namespace|declare)\b/m.test(src)) src = "<?php\neval( '?>' . base64_decode( '" + Buffer.from(src).toString('base64') + "' ) );\n";
   return /^<\?php\s/.test(src) && !src.includes('efb_e2e_guest_free') ? src.replace(/^<\?php[ \t]*\r?\n?/, '<?php\n' + head) : src;
 }
 

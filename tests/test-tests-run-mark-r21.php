@@ -61,13 +61,13 @@ $left = function () use ($cli, $H) {
  * site counts as a run's: a visitor's would go out), what the provider's answer and a mail come to. */
 $probe = '/?probe-' . $id . '=1';
 $H->temp_mu("efb-guard-$id.php", "<?php\n/* TEST ONLY (tests/test-tests-run-mark-r21.php), for everybody (no efb_e2e_guest_free()). */\nadd_action('init', static function () {\n\tif (!isset(\$_GET['probe-$id'])) return;\n"
-	. "\t\$o = array('run' => efb_e2e_guest_run(), 'capture' => get_option('efb_e2e_capture_mail', 'none'), 'in' => (string) getenv('https_proxy'));\n"
-	. "\tif (isset(\$_GET['ask']) && efb_e2e_guest_free()) {\n\t\t\$r = wp_remote_post('https://api.stripe.com/v1/payment_intents', array('timeout' => 5));\n\t\t\$o['api'] = is_wp_error(\$r) ? \$r->get_error_message() : 'ANSWERED';\n"
+	. "\t\$o = array('run' => function_exists('efb_e2e_guest_run') ? efb_e2e_guest_run() : 0, 'capture' => get_option('efb_e2e_capture_mail', 'none'), 'in' => (string) getenv('https_proxy'));\n"
+	. "\tif (isset(\$_GET['ask']) && \$o['run'] && efb_e2e_guest_free()) {\n\t\t\$r = wp_remote_post('https://api.stripe.com/v1/payment_intents', array('timeout' => 5));\n\t\t\$o['api'] = is_wp_error(\$r) ? \$r->get_error_message() : 'ANSWERED';\n"
 	. "\t\t\$c = curl_init('https://payment.zarinpal.com/pg/v4/payment/request.json'); curl_setopt_array(\$c, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5)); \$b = curl_exec(\$c); \$o['curl'] = false === \$b ? curl_error(\$c) : 'ANSWERED';\n"
 	. "\t\tadd_action('wp_mail_failed', static function (\$e) use (&\$o) { \$o['mail'] = \$e->get_error_message(); });\n\t\tremove_all_filters('pre_wp_mail'); \$o['sent'] = wp_mail('nobody@example.org', 'guard $id', 'x');\n\t}\n"
 	. "\twp_send_json(\$o);\n}, 1);\n");
 sleep(3); // a web server with an opcode cache sees the new file
-$visitor = function () use ($H, $probe) { $V = new EfbF12bHttp(); $V->auto = false; return $V->http('GET', $probe . '&ask=1', null, array(), false)['json']; };
+$visitor = function () use ($H, $probe) { for ($i = 0; $i < 3; $i++) { $V = new EfbF12bHttp(); $V->auto = false; $r = $V->http('GET', $probe . '&ask=1', null, array(), false)['json']; if (is_array($r)) break; sleep(3); } return $r; }; // a busy server may need a second try
 $v = $visitor();
 t('(a visitor\'s request answers the probe and is not a run\'s)', is_array($v) && 0 === $v['run'] && !isset($v['api']), $v);
 
@@ -134,6 +134,20 @@ if (is_dir(dirname(__DIR__) . '/node_modules/playwright') || trim((string) shell
 } else {
 	echo "[SKIP] e: Playwright is not installed\n";
 }
+
+/* ---------------------------------------------------------------- h: a temporary mu-plugin with a namespace of its own. */
+$ns = "<?php\nnamespace Emsfb { \\add_action('init', static function () { if (isset(\$_GET['probe-$id'], \$_GET['ns'])) \\wp_send_json(array('ns' => __NAMESPACE__)); }, 0); }\nnamespace { function efb_guard_ns_$id() {} }\n";
+$H->temp_mu("efb-guard-ns-$id.php", $ns); // the test's lines that keep it from visitors go first: a namespace may not come after them
+sleep(3);
+$v = $visitor();
+t('h. a temporary mu-plugin with a namespace of its own does not stop the site for visitors', is_array($v) && 0 === $v['run'], $v);
+file_put_contents("$tmp/ns.php", '<?php require ' . var_export(__DIR__ . '/f12b-http-lib.php', true) . '; $H = new EfbF12bHttp(); $H->keep_site(); echo "GOT ", json_encode($H->http("GET", ' . var_export($probe . '&ns=1', true) . ', null, array(), false)["json"]), "\n";');
+$o = (string) shell_exec('env -u EFB_E2E_KEEP_PID -u EFB_E2E_HELPER ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$tmp/ns.php") . ' 2>&1');
+t('h. … and the run has it', strpos($o, 'GOT {"ns":"Emsfb"}') !== false, $o);
+$env = (string) file_get_contents(__DIR__ . '/wp-env.js');
+$o = preg_match('/^function guestOnly\(src\) \{.*?^\}/ms', $env, $m) ? (string) shell_exec('node -e ' . escapeshellarg($m[0] . '; process.stdout.write(guestOnly(' . json_encode($ns) . '));') . ' 2>&1') : '';
+file_put_contents("$tmp/ns-js.php", $o);
+t('h. the same through tests/wp-env.js: PHP accepts the file', strpos($o, 'efb_e2e_guest_free') !== false && strpos((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg("$tmp/ns-js.php") . ' 2>&1'), 'No syntax errors') !== false, $o);
 
 /* ---------------------------------------------------------------- f: the e-mail log. */
 $handler = 'if (!class_exists("EmsfbEmailHandler")) require_once EMSFB_PLUGIN_DIRECTORY . "includes/class-email-handler.php"; ';

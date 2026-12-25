@@ -86,10 +86,12 @@ module.exports = function (S) {
       got(j);
       await route.fulfill({ response: r });
     });
+    const step0 = await p.evaluate(() => document.querySelector('.efb-acc-form').dataset.step || '');
+    const loaded = p.waitForEvent('load', { timeout: 60000 }).catch(() => null); // the reload after the answer: on a slow machine it has not begun when the answer is here
     await p.click(button || '.efb-acc-form button[type="submit"]');
     const res = await Promise.race([done, sleep(20000).then(() => ({ timeout: true }))]);
     await p.unroute('**/forms/access/unlock*');
-    if (res.ok || res.final || res.step) { await p.waitForLoadState('load'); await sleep(900); } else await sleep(300);
+    if (res.ok || res.final || res.code === 'efb_access_next' || (res.step && res.step !== step0)) { await loaded; await sleep(900); } else await sleep(300); // as form-access-efb.js send()
     return res;
   }
 

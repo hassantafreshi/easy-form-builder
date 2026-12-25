@@ -69,10 +69,12 @@ module.exports = function (S) {
       got(j);
       await route.fulfill({ response: r });
     });
+    const step0 = await p.evaluate(() => document.querySelector('.efb-acc-form').dataset.step || '');
+    const loaded = p.waitForEvent('load', { timeout: 60000 }).catch(() => null); // the reload after the answer: on a slow machine it has not begun when the answer is here
     await p.click('.efb-acc-form button[type="submit"]');
     const res = await Promise.race([done, sleep(20000).then(() => ({ timeout: true }))]);
     await p.unroute('**/forms/access/unlock*');
-    if (res.ok || res.code === 'efb_access_next' || res.final || res.step) { await p.waitForLoadState('load'); await sleep(900); } else await sleep(300);
+    if (res.ok || res.final || res.code === 'efb_access_next' || (res.step && res.step !== step0)) { await loaded; await sleep(900); } else await sleep(300); // as form-access-efb.js send()
     return res;
   }
   async function formShown(p, F) {
@@ -181,8 +183,7 @@ module.exports = function (S) {
     const n2 = await unlock(g, { code: '123456' });
     R.check('acl-otp: any code for a non-member is "wrong" with the attempts left', n2.code === 'efb_access_denied' && /4/.test(n2.message), n2);
     // "Use another address": back to the first step.
-    await g.click('.efb-acc-alt');
-    await g.waitForLoadState('load'); await sleep(900);
+    await Promise.all([g.waitForEvent('load', { timeout: 60000 }), g.click('.efb-acc-alt')]); await sleep(900);
     R.check('acl-otp: "Use another address or send a new code" goes back', await g.evaluate(() => document.querySelector('.efb-acc-form').dataset.step) === 'id', null);
     const m1 = await unlock(g, { ident: who });
     await sleep(1500);

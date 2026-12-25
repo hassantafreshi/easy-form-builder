@@ -189,6 +189,7 @@ module.exports = function (S) {
     await admin.check(`#efbEntDlg [data-colid="${F.ids.em}"]`);
     await admin.check('#efbEntDlg [data-colid="_notes"]');
     await admin.click('#efbEntColsSave');
+    await admin.waitForSelector('#efbEntColsSave', { state: 'detached', timeout: 15000 }); // saved: the dialog closes, then the list loads
     await waitIdle(admin);
     const col = await admin.evaluate((id) => ({ th: Array.from(document.querySelectorAll('#efbEnt thead th')).map((t) => t.textContent.trim()), cell: (document.querySelector(`#efbEnt .efb-ent-row td[data-col="${id}"]`) || {}).textContent }), F.ids.em);
     R.check('f14b: Columns → "E-mail" and "Notes" added to the table, the value shown (user meta)', col.th.some((t) => /E-mail/.test(t)) && col.th.some((t) => /Notes/.test(t)) && /@example\.test/.test(col.cell || ''), col);

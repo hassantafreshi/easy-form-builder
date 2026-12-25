@@ -98,10 +98,17 @@ class EfbF11Http {
 	public function temp_mu($path, $src) {
 		// QA r21 T1 (a test run is a guest on the site): the file is there for this run's own processes only
 		// (tests/e2e-wp/mu-plugins/efb-e2e-0guard.php); for the owner and for visitors it returns at its first line.
+		// A namespace or declare() of its own may not come after another line, and such a file would stop the whole site: it runs in an eval.
 		if (preg_match('/^<\?php\s/', $src) && strpos($src, 'efb_e2e_guest_free') === false) {
+			if (preg_match('/^\s*(namespace|declare)\b/m', $src)) $src = "<?php\neval( '?>' . base64_decode( '" . base64_encode($src) . "' ) );\n";
 			$src = preg_replace('/^<\?php[ \t]*\r?\n?/', "<?php\nif ( ! function_exists( 'efb_e2e_guest_free' ) && is_readable( __DIR__ . '/efb-e2e-0guard.php' ) ) require_once __DIR__ . '/efb-e2e-0guard.php';\n"
 				. "if ( ! function_exists( 'efb_e2e_guest_free' ) || ! efb_e2e_guest_free() ) return; // QA r21 T1: a test run's own processes only\n", $src, 1);
 		}
+		$lint = tempnam(sys_get_temp_dir(), 'efb-mu-');
+		file_put_contents($lint, $src);
+		exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($lint) . ' 2>&1', $why, $bad);
+		@unlink($lint);
+		if ($bad) throw new RuntimeException('temp_mu: PHP does not accept ' . basename($path) . ', it would stop the site for everybody: ' . implode(' ', $why));
 		$mu = rtrim($this->site, '/') . '/wp-content/mu-plugins';
 		$made = rtrim($this->site, '/') . '/wp-content/efb-e2e-made';
 		$file = $mu . '/' . basename($path);

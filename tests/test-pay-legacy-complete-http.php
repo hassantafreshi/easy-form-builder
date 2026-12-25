@@ -136,7 +136,7 @@ foreach (array('stripe', 'persiaPay', 'paypal') as $g) t("S not paid, the reques
 $M->ctl('mode', 'succeeded');
 $r = $finish($Z, '250000', $st, array('payment' => 'stripe'));
 t('F a paid order is not completed through another form', $state($S, $st, $r), $waits);
-t('F the visitor reads what to do (no open payment for this form)', strpos((string) ($r['m'] ?? ''), 'open payment') !== false, true);
+t('F the visitor reads what to do (no open payment for this form)', (bool) preg_match('/open payment|\x{067E}\x{0631}\x{062F}\x{0627}\x{062E}\x{062A} \x{062F}\x{0631} \x{0627}\x{0646}\x{062A}\x{0638}\x{0627}\x{0631}/u', (string) ($r['m'] ?? '')), true); // English, or Persian for an account in fa_IR
 
 $r = $finish($S, '25', $st, array()); // an older cached page names no gateway
 $e = $entry($S, $st);
