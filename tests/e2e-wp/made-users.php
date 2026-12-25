@@ -135,7 +135,7 @@ if ( ! function_exists( 'efb_e2e_users_track' ) ) {
 			wp_cache_delete( $n, 'options' );
 			$r = get_option( $n, null );
 			if ( ! is_array( $r ) || empty( $r['login'] ) ) { delete_option( $n ); continue; }
-			if ( $only ? (int) ( $r['pid'] ?? 0 ) !== (int) $only : ( ! efb_e2e_site_stale( $r ) || efb_e2e_site_inflight_busy( (int) ( $r['pid'] ?? 0 ) ) ) ) continue;
+			if ( $only ? (int) ( $r['pid'] ?? 0 ) !== (int) $only : ( ! efb_e2e_site_stale( $r ) || efb_e2e_site_inflight_busy( (int) ( $r['pid'] ?? 0 ), true, 0 ) ) ) continue;
 			$u = ! empty( $r['id'] ) ? get_user_by( 'id', (int) $r['id'] ) : get_user_by( 'login', (string) $r['login'] );
 			if ( ! $u ) { delete_option( $n ); continue; } // never made, or already removed
 			if ( ! efb_e2e_users_is( $r, $u ) ) {

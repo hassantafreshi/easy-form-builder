@@ -305,7 +305,7 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		$lines = array();
 		$gone  = function ( array $r ) use ( $only ) {
 			if ( $only ) return (int) ( $r['pid'] ?? 0 ) === (int) $only;
-			return efb_e2e_site_stale( $r ) && ! efb_e2e_site_inflight_busy( (int) ( $r['pid'] ?? 0 ) );
+			return efb_e2e_site_stale( $r ) && ! efb_e2e_site_inflight_busy( (int) ( $r['pid'] ?? 0 ), true, 0 );
 		};
 		$why = $only ? 'which has ended' : 'which has stopped';
 		// QA r20 T5: the tables a test made for itself alone (site-private.php) and left when it was killed.

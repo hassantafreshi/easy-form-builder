@@ -482,6 +482,49 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		return efb_e2e_site_made_dir() . '/inflight';
 	}
 
+	/** The process namespace of this process ('' where that cannot be told). */
+	function efb_e2e_site_ns() {
+		static $ns = null;
+		if ( null === $ns ) $ns = (string) @readlink( '/proc/self/ns/pid' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		return $ns;
+	}
+
+	/**
+	 * Writes this process's mark. QA r21 T2: with a lock on it for as long as the process runs (the system lets go of it
+	 * when the process ends or is killed): a process number says nothing in another process namespace. The mark gets its
+	 * name when it is complete and locked, so nobody reads half of one.
+	 */
+	function efb_e2e_site_mark_put( $file, array $r ) {
+		$h = @fopen( $file . '.tmp', 'w' ); // phpcs:ignore
+		if ( ! $h ) return false;
+		if ( flock( $h, LOCK_SH | LOCK_NB ) ) $r['ns'] = efb_e2e_site_ns();
+		if ( ! fwrite( $h, json_encode( $r ) ) || ! fflush( $h ) || ! @rename( $file . '.tmp', $file ) ) { // phpcs:ignore
+			fclose( $h );
+			@unlink( $file . '.tmp' );
+			return false;
+		}
+		$GLOBALS['efb_e2e_site_marks'][ $file ] = $h; // held until this process ends
+		return true;
+	}
+
+	/** Whether the process of the mark $r (read from $file) is still running. */
+	function efb_e2e_site_mark_runs( $file, array $r ) {
+		if ( '' !== (string) ( $r['ns'] ?? '' ) && $r['ns'] !== efb_e2e_site_ns() ) {
+			$h = @fopen( $file, 'r' ); // phpcs:ignore
+			if ( ! $h ) return false; // its process took it away
+			$free = flock( $h, LOCK_EX | LOCK_NB );
+			fclose( $h );
+			return ! $free;
+		}
+		$now = efb_e2e_site_pid_start( (int) ( $r['pid'] ?? 0 ) );
+		return '' !== $now && ( null === $now || null === ( $r['start'] ?? null ) || (string) $now === (string) $r['start'] );
+	}
+
+	/** Whether the mark $r is this process's own or one of its parents'. */
+	function efb_e2e_site_mark_mine( array $r, array $mine ) {
+		return in_array( (string) ( $r['ns'] ?? '' ), array( '', efb_e2e_site_ns() ), true ) && in_array( (int) ( $r['pid'] ?? 0 ), $mine, true );
+	}
+
 	/**
 	 * Removes the inflight folder (and efb-e2e-made) when they are empty. QA r21 T5: a mark whose process was killed after
 	 * its run had been put back belongs to no run that would drop it: it goes here, when no start can wait for it any more.
@@ -491,9 +534,9 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		foreach ( (array) glob( $dir . '/*.json' ) as $f ) {
 			$r = json_decode( (string) @file_get_contents( $f ), true );
 			if ( ! is_array( $r ) || microtime( true ) - (float) ( $r['t'] ?? 0 ) < 60 ) continue;
-			$now = efb_e2e_site_pid_start( (int) ( $r['pid'] ?? 0 ) );
-			if ( '' === $now || ( null !== $now && null !== ( $r['start'] ?? null ) && (string) $now !== (string) $r['start'] ) ) @unlink( $f );
+			if ( ! efb_e2e_site_mark_runs( $f, $r ) ) @unlink( $f );
 		}
+		foreach ( (array) glob( $dir . '/*.json.tmp' ) as $f ) if ( time() - (int) @filemtime( $f ) > 60 ) @unlink( $f ); // killed while it wrote its mark
 		if ( is_dir( $dir ) && ! glob( $dir . '/*' ) ) @rmdir( $dir );
 		$made = efb_e2e_site_made_dir();
 		if ( is_dir( $made ) && ! glob( $made . '/*' ) ) @rmdir( $made );
@@ -513,7 +556,10 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$what = PHP_SAPI === 'cli' ? 'a helper process' : 'a request ' . ( isset( $_SERVER['REQUEST_METHOD'] ) ? (string) $_SERVER['REQUEST_METHOD'] : '' ) . ' ' . substr( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), 0, 80 );
 		$file = $dir . '/' . $pid . '-' . $me . '-' . substr( md5( uniqid( '', true ) ), 0, 10 ) . '.json';
 		// The mark first, then the check: a start that saw the run gone and found no mark has nothing to miss here.
-		$ok    = false !== @file_put_contents( $file, json_encode( array( 'run' => $pid, 'pid' => $me, 'start' => efb_e2e_site_pid_start( $me ), 't' => microtime( true ), 'what' => $what ) ) );
+		$mark  = array( 'run' => $pid, 'pid' => $me, 'start' => efb_e2e_site_pid_start( $me ), 't' => microtime( true ), 'what' => $what,
+			// The run's own by the mark it carries (its helper calls, its requests), or somebody else's that runs beside it.
+			'own' => (int) getenv( 'EFB_E2E_KEEP_PID' ) === $pid || $pid === ( function_exists( 'efb_e2e_guest_claim' ) ? efb_e2e_guest_claim() : (int) ( $_SERVER['HTTP_X_EFB_E2E_RUN'] ?? 0 ) ) );
+		$ok    = efb_e2e_site_mark_put( $file, $mark );
 		$now   = efb_e2e_site_pid_start( $pid );
 		$alive = '' !== $now && ( null === $now || null === $start || (string) $now === (string) $start );
 		// QA r21 T2: the run's record tells (a web server in another process namespace sees no process of the run: every
@@ -532,7 +578,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		}
 		// QA r20 T4: the run has stopped, its plan and settings are still on the site: what follows from them is not the
 		// owner's change (efb_e2e_site_after_end()). The mark says so: no start waits for this one as for the run's work.
-		if ( $ok ) @file_put_contents( $file, json_encode( array( 'run' => $pid, 'pid' => $me, 'start' => efb_e2e_site_pid_start( $me ), 't' => microtime( true ), 'what' => $what, 'after' => true ) ) );
+		if ( $ok ) efb_e2e_site_mark_put( $file, array( 't' => microtime( true ), 'after' => true ) + $mark );
 		return 'after:' . ( $ok ? $file : '' );
 	}
 
@@ -563,21 +609,23 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 	 * QA r18 T1: what of run $pid is still running: its marked requests and WordPress processes (marks whose process is
 	 * gone are dropped) and, with $env, any process that carries EFB_E2E_KEEP_PID=<pid> (a helper call the run started:
 	 * its shell, wp-cli before WordPress loads). Never this process or its parents. Returns readable descriptions.
+	 * QA r21 T2: with $since, not a visitor's or the owner's request that began after it: a web server in another process
+	 * namespace takes the run for alive for a while, and on a site with visitors some request is always running.
 	 */
-	function efb_e2e_site_inflight_busy( $pid, $env = true ) {
+	function efb_e2e_site_inflight_busy( $pid, $env = true, $since = null ) {
 		$pid  = (int) $pid;
 		$skip = efb_e2e_site_inflight_mine();
 		$busy = array();
 		foreach ( (array) glob( efb_e2e_site_inflight_dir() . '/' . $pid . '-*.json' ) as $f ) {
 			$r = json_decode( (string) @file_get_contents( $f ), true );
 			$p = is_array( $r ) ? (int) ( $r['pid'] ?? 0 ) : 0;
-			if ( in_array( $p, $skip, true ) ) continue;
-			$now = efb_e2e_site_pid_start( $p );
-			if ( ! is_array( $r ) || '' === $now || ( null !== $now && null !== ( $r['start'] ?? null ) && (string) $now !== (string) $r['start'] ) ) {
+			if ( is_array( $r ) && efb_e2e_site_mark_mine( $r, $skip ) ) continue;
+			if ( ! is_array( $r ) || ! efb_e2e_site_mark_runs( $f, $r ) ) {
 				@unlink( $f ); // its process was killed
 				continue;
 			}
 			if ( ! empty( $r['after'] ) ) continue; // QA r20 T4: a page load of the site itself, after the run stopped
+			if ( null !== $since && false === ( $r['own'] ?? null ) && (float) ( $r['t'] ?? 0 ) > $since ) continue;
 			$busy[ $p . ( $r['what'] ?? '' ) ] = (string) ( $r['what'] ?? 'a process' ) . ' (process ' . $p . ')';
 		}
 		if ( $env && is_dir( '/proc/self' ) ) {
@@ -606,7 +654,7 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		$seen  = array();
 		while ( true ) {
 			$busy = array();
-			foreach ( $pids as $p ) $busy = array_merge( $busy, efb_e2e_site_inflight_busy( $p, $env ) );
+			foreach ( $pids as $p ) $busy = array_merge( $busy, efb_e2e_site_inflight_busy( $p, $env, $t0 ) );
 			if ( $busy ) {
 				$seen  = array_unique( array_merge( $seen, $busy ) );
 				$quiet = ! $quiet_wait;
@@ -637,10 +685,8 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 			$busy = false;
 			foreach ( (array) glob( efb_e2e_site_inflight_dir() . '/' . (int) $pid . '-*.json' ) as $f ) {
 				$r = json_decode( (string) @file_get_contents( $f ), true );
-				$p = is_array( $r ) ? (int) ( $r['pid'] ?? 0 ) : 0;
-				if ( $p < 1 || (float) ( $r['t'] ?? 0 ) > $t || in_array( $p, $skip, true ) ) continue;
-				$now = efb_e2e_site_pid_start( $p );
-				if ( '' === $now || ( null !== $now && null !== ( $r['start'] ?? null ) && (string) $now !== (string) $r['start'] ) ) continue; // killed
+				if ( ! is_array( $r ) || (int) ( $r['pid'] ?? 0 ) < 1 || (float) ( $r['t'] ?? 0 ) > $t || efb_e2e_site_mark_mine( $r, $skip ) ) continue;
+				if ( ! efb_e2e_site_mark_runs( $f, $r ) ) continue; // killed
 				$busy = true;
 				break;
 			}
