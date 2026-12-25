@@ -6345,6 +6345,7 @@ public function check_nonce_permission_efb($request) {
 				}
 
 				if (!$by_staff_efb) \Emsfb\Track_Code::found();
+				$track = (string) $value[0]->track; // as stored: one conversation, one limit
 				// F13: the reply's IP as the entry's form may store it.
 				$ip = $this->ip = \Emsfb\Privacy::store_ip($raw_ip_efb, isset($value[0]->form_id) ? intval($value[0]->form_id) : 0);
 				$valn = \emsfb_json_normalize_efb($value[0]->content);

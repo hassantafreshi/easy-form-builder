@@ -537,6 +537,11 @@ WordPress 6.3 or later and PHP 7.4 or later.
   own questions asks for one of them. ALTCHA: the solution has to be of the form's own complexity. Both routes read the form's
   stored choice, so a page from a cache asks the right check too, and count a visitor as the other limits do. Tests:
   `tests/test-captcha-single-use.php`, `tests/test-captcha-own-checks.php`.
+* Hardening: Form Security & Spam Protection (Human Shield) reads a protected address the way WordPress does, in every
+  spelling. Its limits per address of the code lookups, replies and code requests, and "All protected requests per IP/min",
+  count the address over all forms; submits, uploads and payment starts stay per form. The limits per confirmation code
+  (also the core's own of the reply box) count the entry, however its code is written. Tests:
+  `tests/test-human-shield-limits.php`, `tests/test-reply-captcha-http.php`.
 * Hardening: a form's design keys (colours, sizes, classes, icons, positions), field ids and types are kept to plain
   values when a form is saved, opened in the builder or shown (`emsfb_row_attrs_efb()`), and the owner's texts (choices,
   buttons, placeholders, Yes / No) are escaped where the form prints them; choices keep their own names, and stored

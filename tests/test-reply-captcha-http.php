@@ -91,6 +91,8 @@ $r6 = $raw($S3, $E2, '');
 $a6 = EfbF11Http::answer($r6);
 $ra = preg_match('/^Retry-After:\s*(\d+)/mi', $r6['headers'], $m) ? (int) $m[1] : 0;
 t('5 replies in 10 minutes pass; the 6th: HTTP 429, Retry-After (≤ 600 s), efb_reply_rate with retry_after, nothing stored', array(count(array_filter($codes, function ($c) { return $c === 'ok'; })), $r6['status'], $ra > 0 && $ra <= 600, $a6['code'] ?? '', (int) ($a6['retry_after'] ?? 0) === $ra, $count($E2)), array(5, 429, true, 'efb_reply_rate', true, $n2));
+$r7 = $raw($S3, array('track' => strtolower($E2['track'])) + $E2, $ok());
+t('the code written in small letters is the same conversation: the same limit', array(in_array($r7['status'], array(429, 200), true) && empty(EfbF11Http::answer($r7)['success']), $count($E2)), array(true, $n2));
 $H->ctlb('rl-reset');
 $H->ctl('f12-setting', 'reply_rl_track=100&reply_rl_ip=3');
 $ip = array();
