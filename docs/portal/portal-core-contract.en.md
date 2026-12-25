@@ -162,7 +162,7 @@ efb_entry_add_reply(int $msg_id, array $rows, array $actor): array|WP_Error
 efb_portal_reply_upload_token(int $msg_id, array $identity): array|WP_Error
 // → ['token', 'track'] for core's forms/file/upload (the response box's upload, 30 minutes, this address).
 efb_entry_set_ticket_state(int $msg_id, string $state, array $actor): true|WP_Error
-// 'closed' | 'open'; owner (policy close; reopen within reopen_days) or ['kind' => 'admin'] (a user who manages
+// 'closed' | 'open'; owner (policy close, not while the entry is pending_payment; reopen within reopen_days) or ['kind' => 'admin'] (a user who manages
 // entries). Writes the thread's system line, read_ (4; reopened by the owner 3, by an administrator 1).
 efb_entry_owner_cancel(int $msg_id, array $identity, string $reason = ''): array|WP_Error
 // → ['state' => 'cancelled', 'released' => n]: owner_state 1 (once), the F05 places and the F11 total place given

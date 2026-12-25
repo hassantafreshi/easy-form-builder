@@ -541,7 +541,7 @@ class Portal_Core {
 		$can = array(
 			'reply' => $p['reply'] && ($st !== 'closed' || self::reopen_open($e)) && $st !== 'cancelled',
 			'attach' => $p['reply'] && $p['attach'] && $st !== 'cancelled',
-			'close' => $p['close'] && !in_array($st, array('closed', 'cancelled'), true),
+			'close' => $p['close'] && !in_array($st, array('closed', 'cancelled'), true) && (int) $e['read_'] !== 2,
 			'reopen' => $p['reply'] && $st === 'closed' && self::reopen_open($e),
 			'cancel' => $p['cancel'] && $bt !== null && $st !== 'cancelled' && $bt - $p['cancel_hours'] * 3600 > time() && (!$paid || $p['paid_cancel']) && self::booking_api(),
 			'reschedule' => $p['reschedule'] && $bt !== null && $st !== 'cancelled' && $bt - $p['reschedule_hours'] * 3600 > time() && self::reschedules($e['msg_id']) < $p['reschedule_max'] && self::booking_api(),
@@ -850,7 +850,7 @@ class Portal_Core {
 		if ($kind === 'owner') {
 			$e = self::owned_entry($msg_id, isset($actor['identity']) ? $actor['identity'] : array());
 			if (is_wp_error($e)) return $e;
-			if ($state === 'closed' && !$e['policy']['close']) return self::err('efb_portal_forbidden');
+			if ($state === 'closed' && (!$e['policy']['close'] || (int) $e['read_'] === 2)) return self::err('efb_portal_forbidden'); // an entry waits for its payment: only staff may close it
 			if ($state === 'open' && (!$e['policy']['reply'] || !self::reopen_open($e))) return self::err('efb_portal_window_closed', self::t('prtClosedNew'));
 		} elseif ($kind === 'admin' && function_exists('current_user_can') && (current_user_can('manage_options') || current_user_can('Emsfb'))) {
 			$e = Entries::entry((int) $msg_id);
@@ -860,10 +860,11 @@ class Portal_Core {
 		}
 		if (($state === 'closed') === ((int) $e['read_'] === 4)) return true;
 		global $wpdb;
+		$to = $state === 'closed' ? 4 : ($kind === 'owner' ? 3 : 1);
+		// The owner's change is of the state it was asked in (not after another request changed it).
+		if (!$wpdb->update($wpdb->prefix . 'emsfb_msg_', array('read_' => $to), array('msg_id' => (int) $e['msg_id']) + ($kind === 'owner' ? array('read_' => (int) $e['read_']) : array())) && $kind === 'owner') return (int) Entries::entry((int) $e['msg_id'])['read_'] === $to ? true : self::err('efb_portal_conflict');
 		$row = array(array('id_' => 'message', 'name' => 'message', 'type' => $state === 'closed' ? 'closed' : 'opened', 'amount' => 0, 'value' => self::t($state === 'closed' ? 'clsdrspn' : 'clsdrspo'), 'by' => $kind === 'owner' ? 'owner' : 'admin', 'session' => ''));
 		$wpdb->insert($wpdb->prefix . 'emsfb_rsp_', array('ip' => '', 'content' => str_replace('"', '\\"', wp_json_encode($row, JSON_UNESCAPED_UNICODE)), 'msg_id' => (int) $e['msg_id'], 'rsp_by' => $kind === 'owner' ? 0 : (int) get_current_user_id(), 'read_' => $kind === 'owner' ? 0 : 1, 'date' => wp_date('Y-m-d H:i:s')));
-		$to = $state === 'closed' ? 4 : ($kind === 'owner' ? 3 : 1);
-		$wpdb->update($wpdb->prefix . 'emsfb_msg_', array('read_' => $to), array('msg_id' => (int) $e['msg_id']));
 		Entries::log((int) $e['msg_id'], 'ticket', '', (string) $e['read_'], (string) $to, $kind);
 		do_action('efb_entry_ticket_state', (int) $e['msg_id'], $state, $kind);
 		self::reset_cache();

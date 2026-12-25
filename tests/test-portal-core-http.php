@@ -240,6 +240,17 @@ try {
 	$cs = $P->op('state', array('id' => $A1['msg_id'], 'state' => 'open'));
 	t('reopen window 0 ("never"): a reply is efb_portal_closed ("send a new form"), reopen is efb_portal_window_closed', array($cr['code'] ?? '', strpos($cr['message'] ?? '', 'send a new form') !== false, $cs['code'] ?? ''), array('efb_portal_closed', true, 'efb_portal_window_closed'));
 	$c20('policy', $fid, json_encode(array('on' => true, 'reply' => true, 'attach' => true, 'close' => true, 'reopen_days' => 14, 'edit' => true, 'edit_hours' => 24)));
+	$H->ctl('f14-set', (string) $A2['msg_id'], 'read_=2');
+	$wq = $P->op('entry', array('id' => $A2['msg_id']));
+	$wc = $P->op('state', array('id' => $A2['msg_id'], 'state' => 'closed'));
+	$wo = $P->op('state', array('id' => $A2['msg_id'], 'state' => 'open'));
+	t('an entry that waits for its payment stays so: no "close" offered, closing it is refused, nothing in the thread', array($wq['data']['status'] ?? '', $wq['data']['can']['close'] ?? null, $wq['data']['can']['reopen'] ?? null, $wc['code'] ?? '', (int) $c20('msg', $A2['msg_id'])['read_'], count((array) $H->ctl('replies', (string) $A2['msg_id']))), array('pending_payment', false, false, 'efb_portal_forbidden', 2, 0));
+	$H->ctl('f14-set', (string) $A2['msg_id'], 'read_=0');
+	$pq = $P->op('entry', array('id' => $A2['msg_id']));
+	$pc = $P->op('state', array('id' => $A2['msg_id'], 'state' => 'closed'));
+	$c1 = (int) $c20('msg', $A2['msg_id'])['read_'];
+	$po = $P->op('state', array('id' => $A2['msg_id'], 'state' => 'open'));
+	t('… once it is paid the owner closes and reopens it as any other', array($pq['data']['can']['close'] ?? null, !empty($pc['success']), $c1, !empty($po['success']), (int) $c20('msg', $A2['msg_id'])['read_']), array(true, true, 4, true, 3));
 	$c20('limits', json_encode(array('prp' => 2)));
 	$c20('reset');
 	$codes = array();
