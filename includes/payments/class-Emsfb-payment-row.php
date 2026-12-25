@@ -105,6 +105,59 @@ class Payment_Row {
 		return $m['amount'] === null ? '' : trim( $m['amount'] . ' ' . $m['currency'] );
 	}
 
+	/**
+	 * QA r21 O2: the names a reader sees in the box of a gateway row (pay_uid): g gateways and m their methods as the
+	 * add-on calls them (an add-on that is off: its name in the add-on list; m['']: common methods), s the statuses in the page's language
+	 * with the words of the Payments list ("Paid": the pack's "Success payment" until it has it), t and p the box's
+	 * labels. The viewer gets it as efb_pay_names_efb (payments-efb.php); its twin of names(): efbPayRowNamesEfb().
+	 */
+	public static function names_map() {
+		$g = array();
+		$m = array();
+		if ( class_exists( __NAMESPACE__ . '\\Payments\\Readiness' ) ) {
+			foreach ( Payments\Readiness::catalogue_types() as $t ) $g[ $t ] = (string) Payments\Readiness::addon_name( $t );
+			foreach ( Payments\Registry::all() as $slug => $gw ) {
+				$list = array();
+				try {
+					$g[ $slug ] = (string) $gw->label();
+					if ( method_exists( $gw, 'method_labels' ) ) $list = (array) $gw->method_labels(); // also the methods that are not offered now
+				} catch ( \Throwable $e ) {}
+				try {
+					foreach ( Payments\Registry::normalize_methods( $gw->methods( Payments\Settings::load( $slug ) ) ) as $x ) $list[ $x[0] ] = $x[1];
+				} catch ( \Throwable $e ) {}
+				foreach ( $list as $id => $l ) {
+					if ( $id !== 'all' && is_string( $l ) && $l !== '' && preg_match( '/^[a-z0-9_]{1,30}$/', (string) $id ) ) $m[ $slug ][ $id ] = $l;
+				}
+			}
+		}
+		// '': common methods, for a gateway that does not name the one an entry keeps (Stripe's "card", an account that is not connected any more).
+		/* translators: a way to pay: a credit or debit card. */
+		$card = __( 'Card', 'easy-form-builder' );
+		$m[''] = array( 'card' => $card, 'creditcard' => $card, 'credit_card' => $card, 'ideal' => 'iDEAL', 'bancontact' => 'Bancontact', 'applepay' => 'Apple Pay', 'googlepay' => 'Google Pay', 'promptpay' => 'PromptPay',
+			'paypal' => 'PayPal', 'klarna' => 'Klarna', 'directdebit' => 'SEPA Direct Debit', 'sepa_debit' => 'SEPA Direct Debit', 'link' => 'Link' );
+		$s = array();
+		foreach ( array( 'created' => __( 'Created', 'easy-form-builder' ), 'pending' => __( 'Pending', 'easy-form-builder' ), 'authorized' => __( 'Authorized', 'easy-form-builder' ), 'paid' => __( 'Paid', 'easy-form-builder' ),
+			'failed' => __( 'Failed', 'easy-form-builder' ), 'canceled' => __( 'Canceled', 'easy-form-builder' ), 'expired' => __( 'Expired', 'easy-form-builder' ), 'refunded' => __( 'Refunded', 'easy-form-builder' ),
+			'partially_refunded' => __( 'Partially refunded', 'easy-form-builder' ) ) as $k => $v ) $s[ $k ] = html_entity_decode( (string) $v, ENT_QUOTES, 'UTF-8' );
+		if ( function_exists( 'emsfb_phrase_or_existing_efb' ) ) $s['paid'] = emsfb_phrase_or_existing_efb( $s['paid'], 'Paid', array( array( __( 'Success payment', 'easy-form-builder' ), 'Success payment' ) ), '%s' );
+		return array( 'g' => $g, 'm' => $m, 's' => $s, 't' => __( 'Status', 'easy-form-builder' ), 'p' => __( 'Payment Gateway', 'easy-form-builder' ) );
+	}
+
+	/** The names of one row as text: array( gateway, method, status ); what $map (names_map()) does not name stays as stored. */
+	public static function names( $row, $map = null ) {
+		$row = is_object( $row ) ? (array) $row : ( is_array( $row ) ? $row : array() );
+		$n = is_array( $map ) ? $map : self::names_map();
+		$v = function ( $k ) use ( $row ) { return isset( $row[ $k ] ) && is_string( $row[ $k ] ) ? $row[ $k ] : ''; };
+		$of = function ( $list, $k ) { return is_array( $list ) && isset( $list[ $k ] ) && is_string( $list[ $k ] ) && $list[ $k ] !== '' ? $list[ $k ] : $k; };
+		$gw = $v( 'paymentGateway' );
+		$g = $of( $n['g'] ?? null, $gw );
+		$me = $v( 'method' );
+		$m = $of( $n['m'][ $gw ] ?? null, $me );
+		if ( $m === $me ) $m = $of( $n['m'][''] ?? null, $me );
+		if ( strtolower( $m ) === strtolower( $g ) || ( $me !== '' && strpos( $gw, strtolower( $me ) ) === 0 ) ) $m = ''; // "PayPal · paypal"
+		return array( 'gateway' => $g, 'method' => $m, 'status' => $of( $n['s'] ?? null, $v( 'status' ) ) );
+	}
+
 	/** The currency an entry was paid in: the prices beside its payment row are in it. '' when there is none. */
 	public static function currency_of( $rows ) {
 		foreach ( is_array( $rows ) ? $rows : array() as $r ) {

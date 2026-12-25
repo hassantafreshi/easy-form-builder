@@ -1042,6 +1042,21 @@ function efbPayRowMoneyEfb(row) {
   const decimals = r.pay_uid && amount !== null ? (amount.split('.')[1] || '').length : undefined;
   return { amount, currency, decimals, text: amount === null ? '' : efbMoneyTextEfb(amount, currency, decimals) };
 }
+/**
+ * QA r21 O2: the names of a gateway row for a reader (its gateway, method and status); twin of
+ * Emsfb\Payment_Row::names() over the server's list (efb_pay_names_efb). What the list does not name stays as stored.
+ */
+function efbPayRowNamesEfb(row) {
+  const n = (typeof window !== 'undefined' && window.efb_pay_names_efb) || {}, r = row || {};
+  const v = (k) => (typeof r[k] === 'string' ? r[k] : '');
+  const own = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
+  const of = (list, k) => { const x = own(list, k); return typeof x === 'string' && x !== '' ? escHtmlEfb(x) : k; };
+  const gw = v('paymentGateway'), me = v('method'), g = of(n.g, gw);
+  let m = of(own(n.m, gw), me);
+  if (m === me) m = of(own(n.m, ''), me);
+  if (m.toLowerCase() === g.toLowerCase() || (me !== '' && gw.indexOf(me.toLowerCase()) === 0)) m = ''; // "PayPal · paypal"
+  return { gateway: g, method: m, status: of(n.s, v('status')), title: of(n, 't') === 't' ? 'Status' : of(n, 't'), label: of(n, 'p') === 'p' ? '' : of(n, 'p') };
+}
 function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
   /* Single choke point for stored-response XSS: every caller (dashboard list,
    * admin modal, public response box, reply thread) reaches innerHTML through
@@ -1375,7 +1390,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
            were escaped with the whole entry above. */
         /* P2-PAY-A: the parts of the amount kept on the payment row (Payments\Service::breakdown()). */
         const pfmt = (v) => efbMoneyTextEfb(v, pmEfb.currency, pmEfb.decimals) || v;
-        const ptx = efb_var.text || {};
+        const ptx = efb_var.text || {}, pnEfb = efbPayRowNamesEfb(c);
         let padj = '';
         if (c.pay_coupon) padj += `<div class="efb-msg-payment-item efb-msg-payment-coupon"><span class="efb-msg-payment-label">${ptx.entDiscount || 'Discount'} (<bdi dir="ltr">${c.pay_coupon}</bdi>)</span><span class="efb-msg-payment-val"><bdi>−${pfmt(c.pay_discount)}</bdi></span></div>`;
         if (c.pay_tax) padj += `<div class="efb-msg-payment-item efb-msg-payment-tax"><span class="efb-msg-payment-label">${c.pay_tax_label || ptx.entTax || 'Tax'}${c.pay_tax_rate ? ` (<bdi>${c.pay_tax_rate}%</bdi>)` : ''}</span><span class="efb-msg-payment-val"><bdi>${pfmt(c.pay_tax)}</bdi></span></div>`;
@@ -1386,11 +1401,11 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
         m += `<div class="efb efb-msg-payment" data-pay-uid="${c.pay_uid}">
             <div class="efb-msg-payment-header"><i class="bi bi-credit-card"></i> ${efb_var.text.payment} ${c.mode == 'test' ? '<span class="efb badge bg-warning text-dark ms-1">TEST</span>' : ''}</div>
             <div class="efb-msg-payment-grid">
-            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payment}</span><span class="efb-msg-payment-val">${c.paymentGateway}${c.method ? ' · ' + c.method : ''}</span></div>
+            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${pnEfb.label || efb_var.text.payment}</span><span class="efb-msg-payment-val efb-msg-payment-gw"><bdi>${pnEfb.gateway}${pnEfb.method ? ' · ' + pnEfb.method : ''}</bdi></span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payment} ${efb_var.text.id}</span><span class="efb-msg-payment-val efb-msg-payment-id"><bdi dir="ltr">${c.paymentIntent || '-'}</bdi></span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payAmount}</span><span class="efb-msg-payment-val efb-msg-payment-amount"><bdi>${ptextEfb}</bdi></span></div>
             ${padj}
-            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.status || 'Status'}</span><span class="efb-msg-payment-val"><span class="efb-msg-payment-badge">${c.status || ''}</span></span></div>
+            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${pnEfb.title}</span><span class="efb-msg-payment-val"><span class="efb-msg-payment-badge efb-msg-payment-st">${pnEfb.status}</span></span></div>
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.ddate}</span><span class="efb-msg-payment-val"><bdi>${c.paymentCreated || ''}</bdi></span></div>
             </div></div>`
       }else {

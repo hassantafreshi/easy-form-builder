@@ -63,3 +63,14 @@ add_action( 'emsfb_daily_maintenance', array( '\Emsfb\Payments\Service', 'reconc
 add_action( 'efb_entries_purged', array( '\Emsfb\Payments\Store', 'on_entries_purged' ), 10, 3 );
 // Builder screens: efb_var.pay (gateways without secrets, default texts, panel labels).
 add_filter( 'efb_admin_localize_vars', array( '\Emsfb\Payments\Frontend', 'localize_vars' ), 30, 2 );
+// QA r21 O2: the entry viewer (Entries screen, Confirmation Code page) gets the names of the gateways, their methods
+// and the statuses for a reader (Payment_Row::names_map()), just before its script.
+$efb_pay_names = static function () {
+	if ( ! wp_script_is( 'efb-response-viewer-js' ) ) return;
+	if ( function_exists( 'get_efbFunction' ) ) get_efbFunction(); // functions.php: Payment_Row and the phrases
+	if ( ! class_exists( '\Emsfb\Payment_Row' ) ) return;
+	wp_add_inline_script( 'efb-response-viewer-js', 'window.efb_pay_names_efb=' . wp_json_encode( \Emsfb\Payment_Row::names_map(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+};
+add_action( 'admin_enqueue_scripts', $efb_pay_names, 99 );
+add_action( 'wp_print_footer_scripts', $efb_pay_names, 1 );
+unset( $efb_pay_names );
