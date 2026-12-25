@@ -207,6 +207,7 @@ class SetFn {
 	public $saved = null;
 	public function text_efb($k) { $o = array(); foreach ((array) $k as $x) $o[$x] = 'T:' . $x; return $o; }
 	public function user_permission_efb_admin_dashboard() { return true; }
+	public function user_permission_efb_site_settings() { return true; }
 	public function set_setting_Emsfb($json, $email) { $this->saved = json_decode($json, true); }
 	public function sanitize_full_html_efb($v) { return $v; }
 }
