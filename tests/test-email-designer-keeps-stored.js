@@ -6,6 +6,8 @@
  * template and the next Save of ANY setting stored it. Now the text box keeps the stored text byte for byte until the
  * owner changes the template in the designer; a change made by the owner is still written (and stored on Save).
  *
+ * The Settings screen around it gives the text box the stored text and sends it back as stored while it is not edited.
+ *
  * Drawn in Chromium with the shipped script.
  * Run: node tests/test-email-designer-keeps-stored.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
@@ -75,6 +77,34 @@ const STORED = '<html><body><table><tr><td>shortcode_message</td></tr></table></
       return { found: true, changed: v !== window.__stored, gs: d && d.globalSettings };
     });
     check(tag + ': a change the owner makes in the designer is written to the text box (direction rtl, dirSet)', e.found && e.gs && e.gs.direction === 'rtl' && e.gs.dirSet === 1, e);
+    await page.close();
+  }
+  /* The Settings screen around it (list_form-efb.js): what it puts into the text box and what Save sends. A template whose
+     styles hold &#039; (as the server stores a quoted font) lost those styles with the next Save of any setting. */
+  {
+    const src = JS('list_form-efb.js');
+    const draw = src.match(/const f = \(name\) => \{[\s\S]*?: v; \}/);
+    const read = src.match(/const f = \(id\) => \{[\s\S]*?return "NotFoundEl"\n  \}/);
+    const conv = JS('admin-efb.js').match(/const efb_url_convert_url = \(url\)=>\{[\s\S]*?\n \}/);
+    check('the screen\'s two readers were found', !!(draw && read && conv));
+    const page = await browser.newPage();
+    const tpl = "<html><body>\n<h1 style='color: #ff0000; font-family: &#039;Segoe UI&#039;,Arial'>A &amp; B</h1>\t<div style='color: #333'>shortcode_message<@efb@div><@efb@body><@efb@html>\n" + STORED.split('\n')[1].replace(/\//g, '@efb@');
+    const r = await page.evaluate(([d, g, c, tpl]) => {
+      window.sanitize_text_efb = (x) => x;
+      const make = new Function('valueJson_ws_setting', c + '; const draw = (() => { ' + d + '; return f; })(); const read = (() => { ' + g + '; return f; })(); return { draw, read, conv: efb_url_convert_url };');
+      const row = { emailTemp: tpl, respCustomFont: '{"name":"A","url":"https:@efb@@efb@f.example@efb@css?family=A&copy=1&display=swap"}', siteKey: 'a"b<c&lt;d' };
+      const s = make(row);
+      document.body.innerHTML = '<textarea id="emailTemp_emsFirmBuilder">' + s.conv(s.draw('emailTemp')) + '</textarea><input id="font" type="hidden" value="' + s.draw('respCustomFont') + '"><input id="key" type="text" value="' + s.draw('siteKey') + '">';
+      const box = document.getElementById('emailTemp_emsFirmBuilder');
+      const out = { box: box.value, sent: s.read('emailTemp_emsFirmBuilder'), font: s.read('font') === row.respCustomFont, key: s.read('key') === row.siteKey };
+      box.value = box.value.replace('A &amp; B', 'New');
+      out.edited = s.read('emailTemp_emsFirmBuilder');
+      return out;
+    }, [draw[0], read[0], conv[0], tpl]);
+    check('the text box holds the stored template\'s own text (&#039; and &amp; as they are)', r.box === tpl.replace(/@efb@/g, '/'), r.box);
+    check('Save of another setting sends the template as it is stored, byte for byte', r.sent === tpl, r.sent);
+    check('an edited template is sent with its styles', r.edited.includes("font-family: &#039;Segoe UI&#039;,Arial'>New<@efb@h1>") && !/[\n\t]/.test(r.edited), r.edited);
+    check('the other fields come back as stored (an address with &, quotes, <)', r.font && r.key, r);
     await page.close();
   }
   await browser.close();

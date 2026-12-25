@@ -13739,18 +13739,21 @@ public function addon_add_efb($value) {
 			)),
 		);
 
-		$sanitized_html = wp_kses($html, $allowed_tags, array_merge(wp_allowed_protocols(), array('data')));
+		// WordPress splits a style at every ";", the one of &#039; too: its quotes are written plainly first.
+		$html = self::map_style_efb($html, function ($css) { return str_replace(array('&#039;', '&#39;', '&apos;', '&quot;', '&#34;', '"'), "'", $css); });
+		return self::map_style_efb(wp_kses($html, $allowed_tags, array_merge(wp_allowed_protocols(), array('data'))), function ($css) {
+			return esc_attr($this->sanitize_style_attribute_efb(html_entity_decode($css, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+		});
+	}
 
-		$sanitized_html = preg_replace_callback(
-			'/\bstyle\s*=\s*(["\'])(.*?)\1/is',
-			function ($matches) {
-				$style = html_entity_decode($matches[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-				return 'style="' . esc_attr($this->sanitize_style_attribute_efb($style)) . '"';
-			},
-			$sanitized_html
-		);
-
-		return $sanitized_html;
+	/** $html with $fn applied to the value of each tag's own style attribute (text in another attribute is not one). */
+	private static function map_style_efb($html, $fn) {
+		$out = preg_replace_callback('/<[a-z][^<>]*>/i', function ($tag) use ($fn) {
+			return (string) preg_replace_callback('/([^\s"\'=<>\/]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/', function ($a) use ($fn) {
+				return strtolower($a[1]) === 'style' ? 'style="' . $fn(isset($a[3]) ? $a[3] : $a[2]) . '"' : $a[0];
+			}, $tag[0]);
+		}, (string) $html);
+		return is_string($out) ? $out : (string) $html;
 	}
 
 	public function send_email_noti_sid_plugins_efb($status){

@@ -502,6 +502,17 @@ WordPress 6.3 or later and PHP 7.4 or later.
   the rows sent to Google Sheets likewise) keep a formula-looking cell as text also after spaces or new lines, in
   full-width characters, and after a `;`, tab or new line inside the cell; numbers and ordinary lists are written as
   before. Tests: `tests/test-export-csv-parity.php`.
+* Hardening: designer data the server cannot read is not stored for a user without `unfiltered_html`, and only one
+  comment of designer data is. A style written inside another attribute's text stays text (`sanitize_full_html_efb()`:
+  e-mail template, HTML field). The Panel page of a role without `manage_options` carries the activation code masked.
+  The CSV exports also look behind a quote after a separator. Telegram: sending by phone number needs the Telegram
+  screen's capability and finds the whole number. Tests: `tests/test-email-designer-data-save.php`,
+  `tests/test-site-settings-capability.php`, `tests/test-export-csv-parity.php`.
+* Fixed: saving any setting removed styles from a stored e-mail template (a quoted font, `&#039;`, was read as the end of
+  the style, on the settings screen and by the cleaning on the server). A template that was not edited is now stored back
+  byte for byte, and an edited one keeps its fonts; the same goes for an HTML field's quoted fonts. The first-run e-mail
+  check opens for an administrator only (its requests need one) and waits for one. The note "Only an administrator can
+  change this." stays inside its column. Tests: `tests/test-email-designer-keeps-stored.js`.
 * Hardening: the older Stripe, PayPal and Persia Pay fields. PayPal order, capture and subscription ids are read only in
   PayPal's own form, and only a payment this site started is captured. A PayPal subscription counts as paid when PayPal
   says so (while PayPal cannot be reached the entry is kept as pending); a Stripe subscription when its first payment

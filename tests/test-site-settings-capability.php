@@ -9,7 +9,8 @@
  *
  *   A. Core handlers, called as admin-ajax would call them, as the staff user: each is refused and changes nothing
  *      (A14-A17: the Settings save, the saved phrases' restore, the SMS screen's send, which needs that screen's own capability).
- *   B. The same user keeps the builder: heartbeat and the forms list answer.
+ *   B. The same user keeps the builder: heartbeat and the forms list answer. The Panel page they open carries the
+ *      settings with the activation code masked; an administrator's still carries it (the Settings screen shows it).
  *   C. remove_addons_Emsfb as an administrator: a settings key or an unknown code is refused, a real add-on code works.
  *      The Settings save and the SMS send still take an administrator's request.
  *   D. Telegram and Google Sheets (vendor/): a read action is refused to the staff user; every settings action of the
@@ -176,8 +177,34 @@ try {
 	efb_ssc_check( 'B1 heartbeat_Emsfb still answers the staff user', ! efb_ssc_refused( $r ), wp_json_encode( $r ) );
 	efb_ssc_check( 'B2 user_permission_efb_admin_dashboard() (forms and entries) is still true for them', $fn->user_permission_efb_admin_dashboard() );
 
-	// C. remove_addons_Emsfb as an administrator.
+	$s = efb_ssc_settings();
+	$s->activeCode = 'EFB-SSC-CODE-0123456789';
+	$s->siteKey    = 'efb-ssc-site-key';
+	$fn->set_setting_Emsfb( $s, isset( $s->emailSupporter ) ? $s->emailSupporter : '' );
+	efb_ssc_settings();
+	$panel = function () {
+		foreach ( array( 'Emsfb-admin-js', 'Emsfb-list_form-efb-js' ) as $h ) if ( wp_scripts()->query( $h ) ) wp_scripts()->add_data( $h, 'data', '' );
+		ob_start();
+		require_once EMSFB_PLUGIN_DIRECTORY . 'includes/admin/class-Emsfb-panel.php';
+		new \Emsfb\Panel_edit();
+		$html = ob_get_clean();
+		return array( $html . wp_scripts()->get_data( 'Emsfb-admin-js', 'data' ), (string) wp_scripts()->get_data( 'Emsfb-list_form-efb-js', 'data' ) );
+	};
+	update_option( 'emsfb_onboarding_initial_install', 1, false );
+	update_option( 'emsfb_onboarding_pending', 1, false );
+	$asks = function ( $html ) { return preg_match( '/"onboarding_pending":(true|"1"|1)[,}]/', $html ); };
+	list( $html, $data ) = $panel();
+	efb_ssc_check( 'B5 the first-run e-mail check, which needs an administrator, does not open for the staff user and waits for one', ! $asks( $html ) && emsfb_onboarding_pending_efb(), substr( strstr( $html, 'onboarding_pending' ), 0, 40 ) );
+	efb_ssc_check( 'B3 the Panel page of the staff user: no activation code, the settings its scripts read are there', strpos( $html . $data, 'EFB-SSC-CODE' ) === false && strpos( $data, 'efb-ssc-site-key' ) !== false, strlen( $html ) . '/' . substr( strstr( $data, 'activeCode' ), 0, 80 ) );
 	wp_set_current_user( $admin_id );
+	list( $html, $data ) = $panel();
+	efb_ssc_check( 'B4 ... an administrator\'s Settings screen still gets the code', strpos( $data, 'EFB-SSC-CODE-0123456789' ) !== false, strlen( $data ) );
+	efb_ssc_check( 'B6 ... and an administrator the first-run e-mail check', $asks( $html ) );
+	$s = efb_ssc_settings();
+	foreach ( array( 'activeCode', 'siteKey' ) as $k ) if ( $keep[ $k ] === '__unset__' ) $s->$k = ''; else $s->$k = $keep[ $k ];
+	$fn->set_setting_Emsfb( $s, isset( $s->emailSupporter ) ? $s->emailSupporter : '' );
+
+	// C. remove_addons_Emsfb as an administrator.
 	$rest = wp_create_nonce( 'wp_rest' );
 	$r = efb_ssc_call( array( $admin, 'remove_addons_Emsfb' ), array( 'action' => 'remove_addons_Emsfb', 'nonce' => $rest, 'value' => 'emailSupporter' ) );
 	$s = efb_ssc_settings();

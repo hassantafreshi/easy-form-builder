@@ -1991,7 +1991,7 @@ document.addEventListener('keydown', function(e) {
    inside the value (Entries::csv_cell()). */
 function csvNeutralizeFormula_EFB(val) {
   if (/^(?:[\t\r]|[ \n]*[=+\-@\uFF0B\uFF0D\uFF1D\uFF20])/.test(val) && !/^[ \n]*[+-]?\d+([.,]\d+)?$/.test(val)) val = "'" + val;
-  return val.replace(/([;\t\r\n] *)(?=[=\uFF1D]|[+\-@\uFF0B\uFF0D\uFF20][^;\t\r\n]*(?:\||[A-Za-z]\())/g, "$1'");
+  return val.replace(/([;\t\r\n][ "]*)(?=[=\uFF1D]|[+\-@\uFF0B\uFF0D\uFF20][^;\t\r\n]*(?:\||[A-Za-z]\())/g, "$1'");
 }
 
 function csvEscape_EFB(val) {

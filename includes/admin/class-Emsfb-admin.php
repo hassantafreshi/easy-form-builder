@@ -2068,13 +2068,14 @@ class Admin {
     }
     /**
      * The designer's data (URL-encoded JSON) as it is stored. Someone who may not post unfiltered HTML (a multisite's site
-     * administrator) stores its markup cleaned like the rest of the template; data that is stored already stays as it is.
+     * administrator) stores its markup cleaned like the rest of the template, and no data that cannot be read here ('');
+     * data that is stored already stays as it is.
      */
     private static function designer_data_efb($data, $stored) {
         if (current_user_can('unfiltered_html') || strpos(str_replace('@efb@', '/', (string) $stored), 'EFBDATA:' . $data . ' ') !== false) return $data;
         $json = json_decode(urldecode($data));
-        if (!is_object($json)) return $data; // read by nothing
-        $changed = false;
+        if (!is_object($json)) return '';
+        $changed = strpos($data, '+') !== false; // the designer writes %20: PHP and the browser read the same
         $clean = static function (&$v, $k) use (&$clean, &$changed) {
             if (is_array($v) || is_object($v)) { foreach ($v as $key => &$x) $clean($x, $key); return; }
             if (!is_string($v) || !preg_match('#<[a-z/!?]#i', $v)) return;
@@ -2265,12 +2266,19 @@ class Admin {
                     wp_send_json_success($response, 200);
                 }
                   $v = str_replace('@efb@' , '/', $value);
+                  $stored = is_object($ac) && isset($ac->emailTemp) && is_string($ac->emailTemp) ? $ac->emailTemp : '';
+                  $flat = static function ($t) { return preg_replace('/[\r\n\t]+/', '', str_replace('@efb@', '/', $t)); };
+                  if ($v !== '' && $flat($v) === $flat($stored)) { // not edited (decision 23): kept as it is stored
+                      $m[$key] = \Emsfb::normalize_email_template_quotes_efb($stored);
+                      continue;
+                  }
 
                   $efbdata_comment = '';
                   // The designer's data: URL-encoded JSON, so never white space, a quote or an angle bracket.
                   if (preg_match('/<!--\s*EFBDATA:([^\s<>"]+)\s*-->/', $v, $efb_match)) {
-                      $v = str_replace($efb_match[0], '', $v);
-                      $efbdata_comment = '<!-- EFBDATA:' . self::designer_data_efb($efb_match[1], is_object($ac) && isset($ac->emailTemp) ? $ac->emailTemp : '') . ' -->';
+                      $v = rtrim(str_replace($efb_match[0], '', $v));
+                      $efbdata_comment = self::designer_data_efb($efb_match[1], $stored);
+                      if ($efbdata_comment !== '') $efbdata_comment = '<!-- EFBDATA:' . $efbdata_comment . ' -->';
                   }
 
                   $v = self::clean_template_html_efb($v);
@@ -2278,6 +2286,8 @@ class Admin {
                   // older cores (after a rollback) read the raw settings JSON by stripping every
                   // backslash, which breaks on \". Attribute values keep their apostrophes.
                   $v = \Emsfb::normalize_email_template_quotes_efb($v);
+                  // Without unfiltered_html the designer's data is the comment added below, nothing else.
+                  while (!current_user_can('unfiltered_html') && strpos($v, 'EFBDATA:') !== false) $v = preg_replace('/<!--\s*EFBDATA:.*?-->|EFBDATA:/s', '', $v);
 
                   if ($efbdata_comment) {
                       $v .= "\n" . $efbdata_comment;

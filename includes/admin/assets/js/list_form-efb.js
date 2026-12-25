@@ -1460,7 +1460,7 @@ function efb_pay_moves_load_efb() {
 function fun_show_setting__emsFormBuilder() {
   // The settings are an administrator's (the server refuses the save of anyone else): a link here says so.
   if (efb_var.privacy && !efb_prv_can_manage_efb()) {
-    document.getElementById('content-efb').innerHTML = `<p class="efb alert alert-info m-3" role="status" id="efbSettingAdminOnly">${efb_prv_t_efb('compatAdminOnly', 'Only an administrator can change this.')}</p>`;
+    document.getElementById('content-efb').innerHTML = `<p class="efb alert alert-info m-3 w-auto" role="status" id="efbSettingAdminOnly">${efb_prv_t_efb('compatAdminOnly', 'Only an administrator can change this.')}</p>`;
     return;
   }
 
@@ -1522,7 +1522,7 @@ function fun_show_setting__emsFormBuilder() {
     const f = (name) => {
       if (valueJson_ws_setting.hasOwnProperty(name)!=true) return 'null';
       const v = valueJson_ws_setting[name]; // drawn into attributes and the template's text box below
-      return typeof v === 'string' ? v.replace(/"/g, '&quot;').replace(/</g, '&lt;') : v; }
+      return typeof v === 'string' ? v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') : v; }
     // L10N-1: the stored phrases are only the changes; efb_var.text already holds them over the defaults, so the list
     // keeps every phrase (it used to be replaced by the stored object, which was the whole set).
 
@@ -3691,7 +3691,11 @@ function fun_set_setting_emsFormBuilder(state_auto = 0, done, asked) {
       // F12b D4: a secret box is empty unless a new key is typed: '' keeps the stored one, '__clear__' removes it.
       if (typeof el.getAttribute === 'function' && el.getAttribute('data-secret') === '1' && String(el.value || '').trim() === '') return el.getAttribute('data-clear') === '1' ? '__clear__' : '';
       if (id == "emailTemp_emsFirmBuilder") {
-        let v = el.value.replace(/(\r\n|\r|\n|\t)+/g, '');
+        const flat = (t) => t.replace(/(\r\n|\r|\n|\t)+/g, '');
+        let v = flat(el.value);
+        // Not edited here: it goes back as it is stored (decision 23).
+        const was = valueJson_ws_setting && valueJson_ws_setting.emailTemp;
+        if (typeof was === 'string' && flat(efb_url_convert_url(was)) === v) return was;
         // The server rewrites double quotes attribute by attribute; a blind swap here
         // broke values such as style="font-family:'Open Sans'".
         return u(v);
@@ -4591,7 +4595,7 @@ function convertToCSV_emsFormBuilder(objArray) {
       if (/^(?:[\t\r]|[ \n]*[=+\-@\uFF0B\uFF0D\uFF1D\uFF20])/.test(val) && !/^[ \n]*[+-]?\d+([.,]\d+)?$/.test(val)) {
         val = "'" + val;
       }
-      val = val.replace(/([;\t\r\n] *)(?=[=\uFF1D]|[+\-@\uFF0B\uFF0D\uFF20][^;\t\r\n]*(?:\||[A-Za-z]\())/g, "$1'");
+      val = val.replace(/([;\t\r\n][ "]*)(?=[=\uFF1D]|[+\-@\uFF0B\uFF0D\uFF20][^;\t\r\n]*(?:\||[A-Za-z]\())/g, "$1'");
       /* ';' too: spreadsheets in many locales split on it. */
       if (/[",;\r\n]/.test(val)) {
         val = '"' + val.replace(/"/g, '""') + '"';

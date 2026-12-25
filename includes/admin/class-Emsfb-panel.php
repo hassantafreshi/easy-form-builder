@@ -302,7 +302,7 @@ class Panel_edit  {
 				'emailHealth'=>$email_health,
 				'emailMonitor' => class_exists('\Emsfb\Email_Monitor') ? \Emsfb\Email_Monitor::get_public_status() : array(),
 				'emailDelivery' => class_exists('\Emsfb\Email_Monitor') ? \Emsfb\Email_Monitor::get_delivery_state() : array(),
-				'onboarding_pending' => emsfb_onboarding_pending_efb(),
+				'onboarding_pending' => current_user_can('manage_options') && emsfb_onboarding_pending_efb(), // its e-mail check is the administrator's
 				'upload_max'=>(int) floor(wp_max_upload_size() / MB_IN_BYTES),
 			), 'panel');
 			wp_localize_script('Emsfb-admin-js','efb_var',$efb_var_data);
@@ -427,7 +427,9 @@ class Panel_edit  {
 				if ($decoded !== null) {
 					// F12b D4: the settings screen gets every secret as {"set":true,"last4":…}, never its value (SEC-05: read in plain text first).
 					if (class_exists('\\Emsfb\\Setting_Secrets')) { $decoded = \Emsfb\Setting_Secrets::open($decoded); unset($decoded->email_key); } // the server keeps the e-mail link key
-					if (class_exists('\\Emsfb\\Captcha\\Registry')) $decoded = \Emsfb\Captcha\Admin::redact_settings($decoded);
+					// Settings opens for an administrator only: anyone else gets the activation code masked, as in efb_var.setting.
+					if (class_exists('\\Emsfb\\Setting_Secrets') && !current_user_can('manage_options')) $decoded = \Emsfb\Setting_Secrets::page_copy($decoded);
+					elseif (class_exists('\\Emsfb\\Captcha\\Registry')) $decoded = \Emsfb\Captcha\Admin::redact_settings($decoded);
 					$stng[0]->setting = json_encode($decoded, JSON_UNESCAPED_UNICODE);
 				} elseif (class_exists('\\Emsfb\\Captcha\\Registry')) {
 					$stng[0]->setting = '{}';

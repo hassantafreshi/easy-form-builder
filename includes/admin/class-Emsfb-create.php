@@ -323,7 +323,7 @@ class Create {
 			// score thresholds and the guide links of the next-steps box.
 			'emailDelivery' => class_exists('\Emsfb\Email_Monitor') ? \Emsfb\Email_Monitor::get_delivery_state() : array(),
 			'emailMonitor' => class_exists('\Emsfb\Email_Monitor') ? \Emsfb\Email_Monitor::get_public_status() : array(),
-			'onboarding_pending' => emsfb_onboarding_pending_efb(),
+			'onboarding_pending' => current_user_can('manage_options') && emsfb_onboarding_pending_efb(), // its e-mail check is the administrator's
 			// Hosting upload ceiling in MB - the builder warns when a field's
 			// max file size is configured above it (uploads would fail).
 			'upload_max'=>(int) floor(wp_max_upload_size() / MB_IN_BYTES)

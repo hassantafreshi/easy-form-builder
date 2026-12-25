@@ -1155,14 +1155,14 @@ class Entries {
 	 * One CSV cell, the rules of convertToCSV_emsFormBuilder() (list_form-efb.js; tests/test-export-csv-parity.php
 	 * checks both give the same bytes): tokens decoded, a cell that starts with = + - @ (also after spaces or new lines,
 	 * also full-width), TAB or CR and is not a plain number gets a leading apostrophe (no formula runs in a spreadsheet),
-	 * and so does a formula after a ; TAB or new line inside it, where a spreadsheet of another language starts a new
-	 * cell; quoted when it holds " , ; CR or LF.
+	 * and so does a formula after a ; TAB or new line inside it (spaces and quotes between do not matter), where a
+	 * spreadsheet of another language starts a new cell; quoted when it holds " , ; CR or LF.
 	 */
 	public static function csv_cell($v) {
 		$v = $v === null ? '' : (is_scalar($v) ? (string) $v : (string) wp_json_encode($v, JSON_UNESCAPED_UNICODE));
 		$v = self::decode_text($v);
 		if (preg_match('/^(?:[\t\r]|[ \n]*(?:[=+\-@]|\xEF\xBC[\x8B\x8D\x9D\xA0]))/', $v) && !preg_match('/^[ \n]*[+-]?\d+([.,]\d+)?$/D', $v)) $v = "'" . $v;
-		$v = preg_replace('/([;\t\r\n] *)(?==|\xEF\xBC\x9D|(?:[+\-@]|\xEF\xBC[\x8B\x8D\xA0])[^;\t\r\n]*(?:\||[A-Za-z]\())/', "$1'", $v);
+		$v = preg_replace('/([;\t\r\n][ "]*)(?==|\xEF\xBC\x9D|(?:[+\-@]|\xEF\xBC[\x8B\x8D\xA0])[^;\t\r\n]*(?:\||[A-Za-z]\())/', "$1'", $v);
 		if (preg_match('/[",;\r\n]/', $v)) $v = '"' . str_replace('"', '""', $v) . '"';
 		return $v;
 	}
