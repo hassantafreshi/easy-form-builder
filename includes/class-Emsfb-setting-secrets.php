@@ -229,7 +229,9 @@ class Setting_Secrets {
 			$d = json_decode($row, true);
 			return is_array($d) ? self::json(self::open($d)) : $row;
 		}
-		return self::walk($row, function ($v, $k) { return self::open_value($v, $k); });
+		$row = self::walk($row, function ($v, $k) { return self::open_value($v, $k); });
+		if (is_object($row) && isset($row->activeCode) && !is_scalar($row->activeCode)) $row->activeCode = ''; // no text: missing
+		return $row;
 	}
 
 	/**
@@ -333,9 +335,9 @@ class Setting_Secrets {
 
 	/* ---------------------------------------------------------------- options */
 
-	/** get_option(): the plain text. */
+	/** get_option(): the plain text. A stored value that is no text counts as missing. */
 	public static function option_out($value, $option = '') {
-		return self::$raw ? $value : self::open_value($value, (string) $option);
+		return self::$raw ? $value : (is_scalar($value) ? self::open_value($value, (string) $option) : '');
 	}
 
 	/** update_option(): the encrypted text (the stored one when the value did not change). */

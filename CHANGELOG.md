@@ -593,6 +593,11 @@ WordPress 6.3 or later and PHP 7.4 or later.
   activation code was made for; `efbFunction::site_host_efb()`), also in scheduled tasks; the renew link of an answer is
   shown only when it is one of the plugin's own pages; the e-mail check never changes the notification address to one
   from an answer. Tests: `tests/test-addon-package-checks.php`, `tests/test-addon-files-rights.php`.
+* Hardening: the answers of the licence and add-on servers are read by type. A replacement activation code is taken over
+  when it is a code for this site; any other answer is no verdict, so the stored code and the plan stay. A field of an
+  add-on answer that is no text, number or true / false counts as missing (`efbFunction::addon_answer_efb()`). A stored
+  code that is no text is read as missing and the one from the settings row is used. A page view under a host name that
+  is not the site's own no longer changes the plan. Tests: `tests/test-licence-answer-types.php`.
 * Hardening: the code of the staff link in the notification e-mails (`sc`) is an HMAC made from the site's own security
   keys and the e-mail link key (`Setting_Secrets::staff_code()`); a new key is made on the server, 20 characters. Links in
   e-mails sent before the update keep opening the entries made before it, for 180 days. "Require admin login to view

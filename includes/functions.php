@@ -11000,6 +11000,7 @@ public function addon_add_efb($value) {
 				}
 				continue;
 			}
+			$data = $this->addon_answer_efb($data);
 
             if ($data->status == false) {
 				if (!$is_persian_locale && isset($data->reason) && $data->reason == 'expired') {
@@ -11435,6 +11436,18 @@ public function addon_add_efb($value) {
 	}
 
 	/**
+	 * The add-on server's decoded answer with its plain fields only: every field the plugin reads is text, a number or
+	 * true / false, so a field of another type counts as missing.
+	 *
+	 * @param  mixed $data json_decode() of the answer.
+	 * @return object With at least status, v and download.
+	 */
+	public function addon_answer_efb( $data ) {
+		$data = is_object( $data ) ? array_filter( get_object_vars( $data ), 'is_scalar' ) : array();
+		return (object) ( $data + array( 'status' => false, 'v' => '', 'download' => false ) );
+	}
+
+	/**
 	 * Validate an add-on archive URL without changing its provider.
 	 *
 	 * The allow-list is enforced for every locale, not just fa_IR. It used to
@@ -11451,7 +11464,7 @@ public function addon_add_efb($value) {
 	 * @return string|WP_Error
 	 */
 	public function normalize_addon_download_url_efb( $url, $any_path = false ) {
-		$url = esc_url_raw( (string) $url );
+		$url = is_string( $url ) ? esc_url_raw( $url ) : '';
 		if ( '' === $url ) {
 			return new \WP_Error(
 				'emsfb_addon_download_url_missing',
@@ -12757,11 +12770,18 @@ public function addon_add_efb($value) {
 		$body = wp_remote_retrieve_body($response);
 		$data = json_decode($body);
 
-		if (!is_object($data) || !isset($data->state)) {
+		// Not a verdict: no state in words, or a replacement code that is not one for this site (the stored code is kept).
+		if (!is_object($data) || !isset($data->state) || !is_string($data->state)
+			|| ('new' === $data->state && !$this->new_code_fits_efb(isset($data->key) ? $data->key : null, $ac))) {
 			return (object)['transport_error' => true, 'reason' => 'unparsable_response'];
 		}
 
 		return $data;
+	}
+
+	/** Whether the replacement code of a "new" answer is a code for this site: the same domain part as $ac, or valid here. */
+	private function new_code_fits_efb($key, $ac) {
+		return is_string($key) && strlen($key) > 5 && '@' !== $key[0] && (explode('@', $key)[0] === explode('@', (string) $ac)[0] || $this->code_valid_here_efb($key));
 	}
 
 	/**
@@ -12866,6 +12886,18 @@ public function addon_add_efb($value) {
 		}
 
 		return array_values(array_unique(array_filter($candidates)));
+	}
+
+	/** Whether this request came under the siteurl or home host (www. and the port aside), from an administrator, or names no host (CLI). */
+	private function is_own_host_request_efb() {
+		if (function_exists('wp_get_current_user') && current_user_can('manage_options')) return true;
+		$req = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
+		if ('' === $req) return true;
+		foreach (array('siteurl', 'home') as $option) {
+			$host = wp_parse_url((string) get_option($option), PHP_URL_HOST);
+			if (is_string($host) && '' !== $host && $this->addon_request_host_efb($host) === $this->addon_request_host_efb($req)) return true;
+		}
+		return false;
 	}
 
 	public function update_pro_status_efb($code) {
@@ -13349,6 +13381,9 @@ public function addon_add_efb($value) {
 				// cron event; see cron_check_pro_efb().
 				return true;
 			}
+			// A request under a name that is not the site's own address says nothing about the licence: no Pro for it,
+			// and the site's plan stays as it is.
+			if (!$this->is_own_host_request_efb()) return false;
 			// Local code does not match this domain: stop granting Pro, but keep
 			// the key so the customer can re-activate.
 			update_option('emsfb_pro', 0);

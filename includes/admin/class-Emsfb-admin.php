@@ -1142,6 +1142,8 @@ class Admin {
                 continue;
             }
 
+            $data = $efbFunction->addon_answer_efb($data);
+
             // If the licensing server rejects the request, keep the full payload
             // in logs so we can separate expiry, plan, and endpoint issues.
             if ($data->status == false) {
