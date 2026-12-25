@@ -17,7 +17,7 @@
  */
 namespace Emsfb {
 	class Rate_Limit { public static $n = array(); public static function hit($s, $k, $w, $l) { $c = (self::$n[$k] ?? 0) + 1; if ($c > $l) return false; self::$n[$k] = $c; return true; } }
-	class Client_Ip { public static function limit_key($fid) { return 'ip|' . $fid; } }
+	class Client_Ip { public static $v = 'a'; public static function limit_key($fid) { return ''; } public static function rate_key() { return self::$v; } }
 }
 namespace {
 define('ABSPATH', __DIR__ . '/');
@@ -100,6 +100,8 @@ t('a postcode with other characters: 400', $q(array('postalcode' => '<x>', 'fid'
 $codes = array();
 for ($i = 0; $i < 8; $i++) { $tick(); $codes[] = $q(array('q' => 'Street ' . $i, 'fid' => 7))->status; }
 t('the visitor\'s quota: the 11th search a minute answers 429', $codes[count($codes) - 1] === 429 && in_array(200, $codes, true), $codes);
+\Emsfb\Client_Ip::$v = 'b'; $tick();
+t('... another visitor searches on, also in a form that keeps no address', $q(array('q' => 'Street 99', 'fid' => 7))->status === 200);
 L::save(array('mode' => 'direct', 'url' => 'https://geo.example.org'));
 \Emsfb\Rate_Limit::$n = array();
 t('direct mode: the route answers 404 (the browser asks the service itself)', $q(array('q' => 'Valiasr', 'fid' => 7))->status === 404);
