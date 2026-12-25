@@ -8191,8 +8191,8 @@ class efbFunction {
 		$user_res = json_decode($response_msg,true);
 		$lst = end($user_res);
 		if (($lst['type'] ?? '') === 'w_link' && class_exists('\\Emsfb\\Notify_Queue')) $lst['value'] = \Emsfb\Notify_Queue::link($lst['value']);
-		$link_w = $lst['type']=="w_link" ? apply_filters('efb_entry_view_url', $lst['value'].'?track='.$trackingCode, (int) $msg_id, (string) $trackingCode, 'reply_email') : 'null'; // F20-core P8
-		// sms_ready_for_send_efb appends ?track= itself, so it must get the bare page URL
+		$link_w = $lst['type']=="w_link" ? apply_filters('efb_entry_view_url', \Emsfb\Notify_Queue::track($lst['value'], $trackingCode), (int) $msg_id, (string) $trackingCode, 'reply_email') : 'null'; // F20-core P8
+		// sms_ready_for_send_efb adds track= itself, so it must get the bare page URL
 		$link_sms = $lst['type']=="w_link" ? $lst['value'] : 'null';
 
 		$table_name =  $wpdb->prefix . "emsfb_form";
@@ -12449,14 +12449,15 @@ public function addon_add_efb($value) {
 			$numbers[1] = array_values(array_unique(array_filter(array_map('trim', (array) $numbers[1]), 'strlen')));
 		}
 
+		$efb_view_link = \Emsfb\Notify_Queue::track($page_url, $tracking_code);
 		$rp = [
 			['[confirmation_code]','[link_page]','[link_domain]','[link_response]','[website_name]'],
-			[$tracking_code, $page_url, get_site_url(), $page_url."?track=".$tracking_code , get_bloginfo('name')]
+			[$tracking_code, $page_url, get_site_url(), $efb_view_link , get_bloginfo('name')]
 		];
 
-		$recived_your_message = str_replace($rp[0],$rp[1],$recived_your_message);
-		$new_message = str_replace($rp[0],$rp[1],$new_message);
-		$news_response = str_replace($rp[0],$rp[1],$news_response);
+		$recived_your_message = \Emsfb\Notify_Queue::track_links(str_replace($rp[0],$rp[1],$recived_your_message),$page_url,$tracking_code);
+		$new_message = \Emsfb\Notify_Queue::track_links(str_replace($rp[0],$rp[1],$new_message),$page_url,$tracking_code,true);
+		$news_response = \Emsfb\Notify_Queue::track_links(str_replace($rp[0],$rp[1],$news_response),$page_url,$tracking_code,$state==="resppa");
 
 		// Human Shield (or any other guard) may veto paid side effects here.
 		$efb_shield_sms_context = array(
@@ -12473,7 +12474,6 @@ public function addon_add_efb($value) {
 
 		$sent_any = false;
 		// F20-core P8: the visitor's link may go to another page (the customer portal); the administrator's stays.
-		$efb_view_link = $page_url."?track=".$tracking_code;
 		$efb_view = (string) apply_filters('efb_entry_view_url', $efb_view_link, 0, (string) $tracking_code, 'sms');
 		if ($efb_view !== $efb_view_link) { $recived_your_message = str_replace($efb_view_link, $efb_view, (string) $recived_your_message); if ($state === 'respp' || $state === 'respadmin') $news_response = str_replace($efb_view_link, $efb_view, (string) $news_response); }
 		if($state=="fform"){
@@ -12482,7 +12482,6 @@ public function addon_add_efb($value) {
 				if($resukt_send_message != false) { $sent_any = true; } else { $this->remember_sms_error_efb($smssendefb); }
 			}
 			if(!empty($numbers[0]) && $new_message){
-				$new_message = str_replace($page_url."?track=".$tracking_code,$page_url."?track=".$tracking_code.'&user=admin',$new_message);
 				$resukt_send_message = $smssendefb->send_sms_efb($numbers[0],$new_message,$form_id,$severType);
 				if($resukt_send_message != false) { $sent_any = true; } else { $this->remember_sms_error_efb($smssendefb); }
 			}
@@ -12493,7 +12492,6 @@ public function addon_add_efb($value) {
 				if($resukt_send_message != false) { $sent_any = true; } else { $this->remember_sms_error_efb($smssendefb); }
 			}
 			if(!empty($numbers[0]) && $news_response){
-				$news_response = str_replace($page_url."?track=".$tracking_code, $page_url."?track=".$tracking_code.'&user=admin',$news_response);
 				$resukt_send_message =  $smssendefb->send_sms_efb($numbers[0],$news_response,$form_id,$severType);
 				if($resukt_send_message != false) { $sent_any = true; } else { $this->remember_sms_error_efb($smssendefb); }
 			}

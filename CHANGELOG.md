@@ -638,6 +638,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   plain permalinks its page script sends the token too, so the blocking modes no longer refuse real visitors there.
   There a returning payer's status and the Address & Postal search are asked at the right address too. Tests:
   `tests/test-human-shield-limits.php`, `tests/test-pay-runtime-hooks.js`, `tests/test-osm-fill-mapping.js`.
+* Fixed: the link to an entry in an SMS, a Telegram message and the e-mail about a staff reply opens the entry when the
+  page's address has a query of its own (plain permalinks, `?lang=`): it was `?page_id=5?track=CODE`. Such a link in a
+  message sent before is sent on to the right address. Telegram's message about a visitor's reply had the code twice.
+  For developers: `Notify_Queue::track($url, $code, $admin)`. Tests: `tests/test-track-link-wp.php`.
 * Hardening: the Question CAPTCHA gives a sum in place of the owner's own questions only in a language of the site that
   has none; any other language gets the questions of the site's language.
 * Hardening: Conditional Logic's "is paid", "is not paid" and amount rules read the payment of the saved order

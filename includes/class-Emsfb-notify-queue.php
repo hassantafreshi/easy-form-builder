@@ -55,6 +55,7 @@ class Notify_Queue {
 		if (!function_exists('add_action')) return;
 		add_action(self::HOOK, array(__CLASS__, 'run'));
 		add_action('emsfb_daily_maintenance', array(__CLASS__, 'run')); // a safety net when the event was lost
+		add_action('template_redirect', array(__CLASS__, 'old_track_link'), 0);
 		if (is_admin()) {
 			add_action('wp_ajax_efb_notify_queue', array(__CLASS__, 'ajax'));
 			if (!class_exists('\\Emsfb\\Notices') && is_readable(__DIR__ . '/class-Emsfb-notices.php')) require_once __DIR__ . '/class-Emsfb-notices.php';
@@ -402,6 +403,28 @@ class Notify_Queue {
 		}
 		if (strlen($url) > 1000) $url = strtok($url, '?');
 		return strlen($url) > 1000 ? home_url('/') : $url;
+	}
+
+	/** The address of an entry on a page ($admin: as staff). The page may have a query of its own (plain permalinks). */
+	public static function track($url, $code, $admin = false) {
+		$p = explode('#', (string) $url, 2);
+		$q = explode('?', $p[0], 2);
+		$rest = array_filter(explode('&', $q[1] ?? ''), function ($x) { return $x !== '' && !preg_match('/^(track|sc|user)(=|$)/', $x); });
+		return $q[0] . '?' . implode('&', array_merge($rest, array('track=' . rawurlencode((string) $code)))) . ($admin ? '&user=admin' : '') . (isset($p[1]) ? '#' . $p[1] : '');
+	}
+
+	/** A message's links to an entry; an owner's text may build one itself: [link_page]?track=[confirmation_code]. */
+	public static function track_links($text, $url, $code, $admin = false) {
+		return strtr((string) $text, array($url . '?track=' . $code => $to = self::track($url, $code, $admin), self::track($url, $code) => $to));
+	}
+
+	/** Messages sent before had "?page_id=5?track=CODE" for such a page: open the entry they mean. */
+	public static function old_track_link() {
+		$u = isset($_SERVER['REQUEST_URI']) && is_string($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- matched below, sent on by wp_safe_redirect()
+		if (stripos($u, 'track', 1) === false || !preg_match('/^([^?]*\?(?:[^?]*&)?[^?=&]+=(?:(?!%2F|%3A)[\w%.~+-])*?)(?:\?|%3F)track(?:=|%3D)([^?=&]{6,})(?=[?&]|$)/i', $u, $m)) return;
+		nocache_headers();
+		wp_safe_redirect(self::track('/' . ltrim($m[1], '/'), rawurldecode($m[2]), strpos($u, 'user=admin') !== false));
+		exit;
 	}
 
 	/**

@@ -357,7 +357,7 @@ class Form_Schema {
 			'x-efb-date' => array(
 				'mode' => $c['date_mode'], 'calendars' => array('default' => $c['cal_default'], 'allowed' => $c['cal_allowed'], 'switch' => (bool) $c['cal_switch']),
 				'tz' => $c['tz'] === 'site' ? Calendar::site_tz() : $c['tz'], 'constraints' => $cons,
-				'availability_url' => function_exists('rest_url') ? rest_url('Emsfb/v1/calendar/availability') . '?form_id=' . (int) $form_id . '&field_id=' . rawurlencode($id) : '',
+				'availability_url' => function_exists('rest_url') ? add_query_arg(array('form_id' => (int) $form_id, 'field_id' => rawurlencode($id)), rest_url('Emsfb/v1/calendar/availability')) : '',
 				'check_url' => function_exists('rest_url') ? rest_url('Emsfb/v1/calendar/check') : '',
 				'error_codes' => 'see calendar-engine-contract.en.md §4.3',
 			),
