@@ -479,6 +479,23 @@ WordPress 6.3 or later and PHP 7.4 or later.
   schedule with its grace time, lock), and a reply's attachment follows "Enable file upload in the response box". The
   limits stay with Send, and a payment form takes files for an hour after it closes, for a visitor who has paid already.
   Tests: `tests/test-upload-checks-http.php`.
+* Hardening: the Add-ons page draws its cards from the plugin's own list (`Addon_Catalog`) at once; it loads no script or
+  list from the add-on server and no longer checks that server in the background. Every add-on with files has its card.
+  Tests: `tests/test-addon-fallback-catalogue.js`, `tests/test-addons-catalogue-background-r18.js`.
+* Hardening: stricter checks of add-on packages. The link has to be an https link of the plugin's own servers (an http one is
+  asked over https), also after a redirect; the package has to hold the folder of the add-on that was asked for, and to
+  match the answer's `sha256` when there is one; an older package no longer replaces a newer, complete add-on. Tests:
+  `tests/test-addon-package-checks.php`.
+* Hardening: add-on files follow WordPress' own rules: with `DISALLOW_FILE_MODS` (or the filter `file_mod_allowed`, context
+  `emsfb_addons`) add-ons are not downloaded, replaced or deleted from the Add-ons page, and on a network only its
+  administrator installs them; an add-on whose files are there can still be switched on and off, and the owner reads
+  what to do. On a network, Remove switches an add-on off for that site and leaves the shared files. Missing files of an
+  add-on that is on are still put back after an update (context `emsfb_addon_restore` to refuse it). Saving the settings
+  leaves the add-ons' switches as they are. Tests: `tests/test-addon-files-rights.php`.
+* Hardening: the licence check and the add-on requests name the site by its own address (Settings › General, or the one the
+  activation code was made for; `efbFunction::site_host_efb()`), also in scheduled tasks; the renew link of an answer is
+  shown only when it is one of the plugin's own pages; the e-mail check never changes the notification address to one
+  from an answer. Tests: `tests/test-addon-package-checks.php`, `tests/test-addon-files-rights.php`.
 
 ### Add-ons updated with this release
 

@@ -858,7 +858,20 @@ class Admin {
             'status' => $status,
         ]);
 
-        if (!$install_ready) {
+        /* The files are WordPress' to guard (Addon_Installer::files_refusal()). An add-on whose files are here already can
+         * still be switched on for this site; nothing is downloaded then. */
+        if (!class_exists('\\Emsfb\\Addon_Installer')) {
+            require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-addon-installer.php';
+        }
+        $refused = Addon_Installer::files_refusal();
+        $entry = Addon_Catalog::get($post_value);
+        $switch_only = $refused !== '' && $entry && $entry['dir'] !== '' && Addon_Catalog::files_present($post_value) && !Addon_Catalog::flag_on($post_value, $ac);
+        if ($refused !== '' && !$switch_only) {
+            wp_send_json_error(['success' => false, 'm' => Addon_Installer::refusal_text($refused, $post_value), 'code' => 'addon_files_' . $refused], 200);
+            return;
+        }
+
+        if (!$install_ready && !$switch_only) {
             $m = $status ? ($status['error_message'] ?? $status['current_message']) : esc_html__('File access status not checked yet. Please wait.', 'easy-form-builder');
             $this->addon_install_log_efb('file_access_blocked_install', [
                 'requested_addon' => $post_value,
@@ -876,7 +889,7 @@ class Admin {
 
         // Build the remote endpoint carefully and record whether the fa_IR
         // branch selected the Iranian mirror or the default global domain.
-        $_server_name = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : 'localhost';
+        $_server_name = get_efbFunction()->site_host_efb();
         /*
          * Lowercased, and only the leading "www." label is dropped: the remote
          * looks this domain up verbatim, while the licence check compares
@@ -884,7 +897,7 @@ class Admin {
          * host that differs from those candidates is exactly how a licensed
          * site gets answered "plan_required", so both spellings are logged.
          */
-        $server_name = get_efbFunction()->addon_request_host_efb($_server_name);
+        $server_name = rawurlencode(get_efbFunction()->addon_request_host_efb($_server_name));
         $license_hosts = get_efbFunction()->license_domain_candidates_efb();
         // QA r13 A2: an installed add-on stays on while it is updated (downloaded again); a failed update never switches
         // it off (decision 23). Only a value that is not "on" is cleared, as before.
@@ -937,7 +950,7 @@ class Admin {
         $max_attempts = 2;
         $fallback_max_attempts = 2;
         $attempt = 0;
-        $success = false;
+        $success = $switch_only;
         $error_message = get_efbFunction()->server_error_efb($domain, 'not_success');
         $switch_to_fallback = function($reason, $context = []) use (&$domain, &$u, &$attempt, &$max_attempts, &$remaining_endpoints, &$using_iran_url, $fallback_max_attempts, $build_addon_url, $post_value) {
             while (!empty($remaining_endpoints)) {
@@ -1221,7 +1234,7 @@ class Admin {
                     update_option('emsfb_addons_renew_required', time());
                     set_transient('emsfb_addons_renew_backoff', 1, DAY_IN_SECONDS);
                     // F21 (Bug 2): the server's link, else a link without the activation code.
-                    $renew_url = isset($data->renew) ? esc_url($data->renew) : esc_url(class_exists('\Emsfb\Renewal_Reminder') ? \Emsfb\Renewal_Reminder::fallback_renew_url($domain) : $domain . '/checkout');
+                    $renew_url = esc_url(class_exists('\Emsfb\Renewal_Reminder') ? \Emsfb\Renewal_Reminder::answer_renew_url(isset($data->renew) ? $data->renew : '', $domain) : $domain . '/checkout');
                     $this->addon_install_log_efb('remote_response_subscription_expired', [
                         'requested_addon' => $post_value,
                         'renew_url' => $renew_url,
@@ -1312,7 +1325,7 @@ class Admin {
                     wp_send_json_error($response, 200);
                     return;
                 }
-                $directory_name = substr($url, strrpos($url, "/") + 1, -4);
+                $directory_name = $entry ? $entry['dir'] : '';
                 $directory = EMSFB_PLUGIN_DIRECTORY . 'vendor/' . $directory_name;
                 $directory_exists = file_exists($directory);
 
@@ -1332,7 +1345,7 @@ class Admin {
                         'download_url' => $url,
                         'target_directory' => $directory,
                     ]);
-                    $result = $this->fun_addon_new($url);
+                    $result = $this->fun_addon_new($url, $post_value, isset($data->sha256) ? $data->sha256 : '');
                     if (is_wp_error($result)) {
                         $attempt++;
                         $this->addon_install_log_efb('download_helper_failed', [
@@ -1452,7 +1465,7 @@ class Admin {
         $no_newer = '';
         // QA r13 A2: what the server gave. Still older than the version this core knows: the Add-ons page does not offer
         // Update again for it (no loop) until a newer core knows a newer version (Addon_Catalog::update_available()).
-        if (class_exists('\Emsfb\Addon_Catalog') && \Emsfb\Addon_Catalog::latest_version($post_value) !== '') {
+        if (!$switch_only && class_exists('\Emsfb\Addon_Catalog') && \Emsfb\Addon_Catalog::latest_version($post_value) !== '') {
             $tried = get_option('emsfb_addon_update_tried', array());
             $tried = is_array($tried) ? $tried : array();
             $latest = \Emsfb\Addon_Catalog::latest_version($post_value);
@@ -1516,7 +1529,6 @@ class Admin {
             wp_send_json_success($response, 200);
             die();
         }
-        $server_name = str_replace("www.", "", isset($_SERVER['HTTP_HOST']) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : 'yourdomain.com');
         $name_space ='emsfb_addon_'.$post_value;
 
         if(isset($ac->AdnSPF)==false){
@@ -1544,12 +1556,14 @@ class Admin {
         // files in place could stop half way, leave the add-on on with half its files, and the next admin view then
         // downloaded the released add-on over the owner's folder. The moved copy is deleted only once the add-on is off;
         // a copy that cannot be deleted stays in temp/ and the owner is told (it is never put back or downloaded again).
+        // The files stay, and the add-on is only switched off for this site, where they are not this user's to change or
+        // where other sites of the network use them too (vendor/ is shared).
         $entry = class_exists('\\Emsfb\\Addon_Catalog') ? Addon_Catalog::get($post_value) : null;
         $moved_out = '';
-        if ($entry && $entry['dir'] !== '') {
-            if (!class_exists('\\Emsfb\\Addon_Installer')) {
-                require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-addon-installer.php';
-            }
+        if (!class_exists('\\Emsfb\\Addon_Installer')) {
+            require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-addon-installer.php';
+        }
+        if ($entry && $entry['dir'] !== '' && !is_multisite() && Addon_Installer::files_refusal() === '') {
             try {
                 $move = Addon_Installer::move_out(EMSFB_PLUGIN_DIRECTORY . 'vendor/', $entry['dir'], EMSFB_PLUGIN_DIRECTORY . 'temp/');
             } catch (\Throwable $e) {
@@ -2394,6 +2408,12 @@ class Admin {
             }
         }
 
+        // Add-ons are switched on and off on the Add-ons page only: the settings screen's copy of their flags may be old.
+        foreach (class_exists('\Emsfb\Addon_Catalog') ? \Emsfb\Addon_Catalog::keys() : array() as $addon_key_efb) {
+            if (is_object($ac) && isset($ac->$addon_key_efb)) $m[$addon_key_efb] = $ac->$addon_key_efb;
+            elseif (!empty($m[$addon_key_efb])) unset($m[$addon_key_efb]);
+        }
+
         if(isset($m['devMode'])){
             $dev_mode_value = in_array($m['devMode'], [true, 'true', 1, '1'], true) ? '1' : '0';
             update_option('emsfb_dev_mode', $dev_mode_value);
@@ -2814,6 +2834,7 @@ class Admin {
             ];
         }
 
+        set_transient('emsfb_email_test_to_' . md5($test_hash), $admin_email, DAY_IN_SECONDS);
         $headers = [
             'Content-Type: text/html; charset=UTF-8',
             'From: ' . $sender_email,
@@ -3336,7 +3357,8 @@ class Admin {
             // it off in the meantime.
             $marked_key = 'emsfb_email_ready_marked_' . md5((string) $test_hash);
             if (!get_transient($marked_key)) {
-                $this->mark_email_server_as_ready_efb($efbFunction, $ac, isset($data['admin_email']) ? sanitize_email($data['admin_email']) : '', false);
+                // The recipient is the address this site started the check with, never one from the answer.
+                $this->mark_email_server_as_ready_efb($efbFunction, $ac, (string) get_transient('emsfb_email_test_to_' . md5((string) $test_hash)), false);
                 set_transient($marked_key, 1, HOUR_IN_SECONDS);
             }
         }
@@ -3936,13 +3958,13 @@ class Admin {
         return [];
     }
         public function isScript( $str ) { return preg_match( "/<script.*type=\"(?!text\/x-template).*>(.*)<\/script>/im", $str ) != 0; }
-        public function fun_addon_new($url){
+        public function fun_addon_new($url, $addon = '', $sha256 = ''){
             // QA3-002: downloaded, unzipped into a staging folder and moved into vendor/ in one step (an outdated
             // add-on's folder is replaced and put back when that fails); the opcode cache forgets the old files.
             if (!class_exists('\\Emsfb\\Addon_Installer')) {
                 require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-addon-installer.php';
             }
-            return Addon_Installer::download_and_install($url);
+            return Addon_Installer::download_and_install($url, $addon, $sha256);
         }
     public function file_upload_public(){
 

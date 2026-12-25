@@ -329,8 +329,12 @@ class Addon_Catalog {
 		$e = self::get($code);
 		if (!$e || empty($e['version_file'])) return '';
 		$dir = $base !== null ? rtrim((string) $base, '/') . '/' : (defined('EMSFB_PLUGIN_DIRECTORY') ? rtrim((string) EMSFB_PLUGIN_DIRECTORY, '/') . '/' : '');
-		$file = $dir . $e['version_file'];
-		if ($dir === '' || !is_file($file)) return '';
+		return $dir === '' ? '' : self::declared_version($dir . $e['version_file']);
+	}
+
+	/** The version a version_file declares: '' when there is no such file, '0.0.0' when it declares none. */
+	public static function declared_version($file) {
+		if (!is_file($file)) return '';
 		// The first 16 KB: the declaration is at the top of the file (read only for add-ons that are installed and on).
 		$src = (string) @file_get_contents($file, false, null, 0, 16384);
 		if (!preg_match(self::VERSION_PATTERN, $src, $m)) return '0.0.0';

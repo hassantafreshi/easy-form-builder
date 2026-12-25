@@ -10253,7 +10253,7 @@ class efbFunction {
 	public function process_addon_i18n_refetch_efb() {
 		$result  = array( 'attempted' => array(), 'restored' => array(), 'skipped' => '' );
 		$pending = get_option( 'emsfb_addon_i18n_refetch', array() );
-		if ( empty( $pending ) || ! is_array( $pending ) ) {
+		if ( empty( $pending ) || ! is_array( $pending ) || ! wp_is_file_mod_allowed( 'emsfb_addons' ) ) {
 			return $result;
 		}
 		if ( get_transient( 'emsfb_addons_dl_backoff' ) || get_transient( 'emsfb_addons_renew_backoff' ) || get_transient( 'emsfb_addon_i18n_refetch_backoff' )
@@ -10805,11 +10805,17 @@ public function addon_add_efb($value) {
             }
         }
 
-        $_server_name = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : 'localhost';
+		/* Putting back the files of an add-on that is on keeps working where file changes are switched off (a deployment
+		 * replaces vendor/, and its forms would stay paused); a site can refuse it with WordPress' own filter
+		 * file_mod_allowed (context emsfb_addon_restore). */
+		if (!apply_filters('file_mod_allowed', true, 'emsfb_addon_restore')) {
+			require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-addon-installer.php';
+			return array('status' => false, 'message' => \Emsfb\Addon_Installer::refusal_text('locked', $value));
+		}
         // Same normalisation as the interactive install (add_addons_Emsfb): the
         // licence row holds the bare host, and the add-on route on the server
         // does not accept a ":port" suffix at all.
-        $server_name = $this->addon_request_host_efb($_server_name);
+        $server_name = rawurlencode($this->addon_request_host_efb($this->site_host_efb()));
         $vwp = get_bloginfo('version');
 		$vwp = substr($vwp,0,3);
 		$vefb = EMSFB_PLUGIN_VERSION;
@@ -10974,7 +10980,7 @@ public function addon_add_efb($value) {
 					update_option('emsfb_addons_renew_required', time());
 					set_transient('emsfb_addons_renew_backoff', 1, DAY_IN_SECONDS);
 					// F21 (Bug 2): the server's link, else a link without the activation code.
-					$renew_url = isset($data->renew) ? esc_url_raw($data->renew) : (class_exists('\Emsfb\Renewal_Reminder') ? \Emsfb\Renewal_Reminder::fallback_renew_url($domain) : $domain . '/checkout');
+					$renew_url = class_exists('\Emsfb\Renewal_Reminder') ? \Emsfb\Renewal_Reminder::answer_renew_url(isset($data->renew) ? $data->renew : '', $domain) : $domain . '/checkout';
 					$error_message = esc_html__('Your Easy Form Builder Pro subscription has expired, so the Pro add-ons could not be downloaded. The plugin keeps working without them. Renew your subscription to restore all Pro features:', 'easy-form-builder') . ' ' . $renew_url;
 					return array('status' => false, 'message' => $error_message, 'expired' => true);
 				}
@@ -11010,15 +11016,12 @@ public function addon_add_efb($value) {
                     continue;
                 }
 
-                $directory_name = substr($url, strrpos($url, "/") + 1, -4);
-                $directory = EMSFB_PLUGIN_DIRECTORY . 'vendor/' . $directory_name;
-
 				// A directory alone is not a valid installation: updates or partial
 				// copies can leave the folder present while its required bootstrap file
 				// is gone. Re-extract in that case so automatic recovery truly repairs
 				// missing files instead of reporting a false success.
-				if (!file_exists($directory) || ! $this->is_addon_installed_locally_efb( $value ) || ! $this->addon_scope_files_present_efb( $value )) {
-					$result = $this->fun_addon_new($url);
+				if (! $this->is_addon_installed_locally_efb( $value ) || ! $this->addon_scope_files_present_efb( $value )) {
+					$result = $this->fun_addon_new($url, $value, isset($data->sha256) ? $data->sha256 : '');
                     if (is_wp_error($result)) {
                         if ($is_persian_locale) {
                             $attempt++;
@@ -11085,12 +11088,12 @@ public function addon_add_efb($value) {
 
 }
 
-	   public function fun_addon_new($url){
+	   public function fun_addon_new($url, $addon = '', $sha256 = ''){
 		// QA3-002: one download path with the Add-ons page (staged, swapped, the opcode cache told).
 		if (!class_exists('\\Emsfb\\Addon_Installer')) {
 			require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-addon-installer.php';
 		}
-		return \Emsfb\Addon_Installer::download_and_install($url);
+		return \Emsfb\Addon_Installer::download_and_install($url, $addon, $sha256);
 	}
 
 	public function download_all_addons_efb( $return_details = false ){
@@ -11355,9 +11358,6 @@ public function addon_add_efb($value) {
 	 */
 	const EMSFB_ADDON_DOWN_TTL = 3600;
 
-	/** QA r18 U3: the WP-Cron event that checks the add-on catalogue servers out of the Add-ons page. */
-	const ADDON_CATALOGUE_PROBE_HOOK = 'emsfb_addons_catalogue_probe_efb';
-
 	/**
 	 * Ordered endpoints for the add-on API.
 	 *
@@ -11369,9 +11369,8 @@ public function addon_add_efb($value) {
 	 * answers, the caller now surfaces that to the administrator instead, and
 	 * the offline Add-ons Handler plugin covers the case entirely.
 	 *
-	 * All three add-on call sites (the Add-ons page script, the install
-	 * handler, and the background recovery) go through here so they cannot
-	 * disagree about which endpoint is live.
+	 * Both add-on call sites (the install handler and the background recovery)
+	 * go through here so they cannot disagree about which endpoint is live.
 	 *
 	 * 'primary' and 'fallback' are kept alongside the ordered list purely so
 	 * older callers keep working; new code should read 'endpoints'.
@@ -11418,10 +11417,14 @@ public function addon_add_efb($value) {
 	 * host, an unchecked "link" from any of them would be an open redirect
 	 * into fun_addon_new() — i.e. arbitrary archive download and extraction.
 	 *
-	 * @param  string $url Archive URL supplied by the add-on API.
+	 * The answer's link is used over https only, without a sign-in part or another port. The address this site itself
+	 * sets as its add-on server (EMSFB_SERVER_URL, a test server) is taken as it is.
+	 *
+	 * @param  string $url      Archive URL supplied by the add-on API.
+	 * @param  bool   $any_path A redirect's target: its path need not end in .zip.
 	 * @return string|WP_Error
 	 */
-	public function normalize_addon_download_url_efb( $url ) {
+	public function normalize_addon_download_url_efb( $url, $any_path = false ) {
 		$url = esc_url_raw( (string) $url );
 		if ( '' === $url ) {
 			return new \WP_Error(
@@ -11434,13 +11437,17 @@ public function addon_add_efb($value) {
 		$parts  = is_array( $parts ) ? $parts : array();
 		$host   = isset( $parts['host'] ) ? strtolower( (string) $parts['host'] ) : '';
 		$path   = isset( $parts['path'] ) ? (string) $parts['path'] : '';
-		$allowed_hosts = $this->addon_download_allowed_hosts_efb();
+		$own    = 0 === strpos( $url, untrailingslashit( EMSFB_SERVER_URL ) . '/' );
 
 		if (
-			'' === $host
-			|| ! in_array( $host, $allowed_hosts, true )
+			! ( $own || (
+				in_array( $host, $this->addon_download_allowed_hosts_efb(), true )
+				&& in_array( strtolower( isset( $parts['scheme'] ) ? $parts['scheme'] : '' ), array( 'https', 'http' ), true )
+				&& ! isset( $parts['user'] ) && ! isset( $parts['pass'] )
+				&& ( ! isset( $parts['port'] ) || 443 === $parts['port'] )
+			) )
 			|| '/' !== substr( $path, 0, 1 )
-			|| ! preg_match( '/\.zip$/i', $path )
+			|| ( ! $any_path && ! preg_match( '/\.zip$/i', $path ) )
 		) {
 			return new \WP_Error(
 				'emsfb_addon_download_host_not_allowed',
@@ -11448,7 +11455,7 @@ public function addon_add_efb($value) {
 			);
 		}
 
-		return $url;
+		return $own ? $url : set_url_scheme( $url, 'https' );
 	}
 
 	/**
@@ -11611,36 +11618,6 @@ public function addon_add_efb($value) {
 	}
 
 	/**
-	 * QA r18 U3: which add-on server the Add-ons page loads its catalogue from, checked in the background.
-	 *
-	 * The same short HEAD per server the page used to make before it was sent (up to 3 s each, so a Persian owner
-	 * waited ~6 s when neither answered). The first server that answers is kept for 5 minutes
-	 * (emsfb_addons_fa_catalogue_domain); one that does not is marked down. With one server there is nothing to choose.
-	 *
-	 * @return string The server chosen, or '' when there is only one.
-	 */
-	public function addon_catalogue_probe_efb() {
-		$endpoints = $this->addon_api_domains_efb();
-		$domains   = array_map( 'untrailingslashit', array_values( (array) $endpoints['endpoints'] ) );
-		if ( count( $domains ) < 2 ) {
-			return '';
-		}
-		$domain = $domains[0];
-		foreach ( $domains as $candidate ) {
-			$probe = wp_remote_head( $candidate, array( 'timeout' => 3 ) );
-			$code  = is_wp_error( $probe ) ? 0 : (int) wp_remote_retrieve_response_code( $probe );
-			if ( $code >= 200 && $code < 400 ) {
-				$domain = $candidate;
-				break;
-			}
-			// None answering keeps the first, so there is always something to load.
-			$this->addon_api_mark_down_efb( $candidate );
-		}
-		set_transient( 'emsfb_addons_fa_catalogue_domain', $domain, 5 * MINUTE_IN_SECONDS );
-		return $domain;
-	}
-
-	/**
 	 * Record that a domain failed to answer, so the next run can skip it.
 	 *
 	 * Any endpoint except the first one may be demoted. The first is never
@@ -11657,9 +11634,6 @@ public function addon_add_efb($value) {
 			return;
 		}
 		set_transient( $this->addon_api_down_key_efb( $domain ), 'down', self::EMSFB_ADDON_DOWN_TTL );
-		// The Add-ons page reads the same verdict, so its cached choice has to go too.
-		delete_transient( 'emsfb_addons_fa_domain' );
-		delete_transient( 'emsfb_addons_fa_catalogue_domain' );
 	}
 
 	/**
@@ -12681,8 +12655,6 @@ public function addon_add_efb($value) {
 	public function make_post_request_efb( $ac) {
 		$url = EMSFB_LICENSE_SERVER_URL . '/wp-json/wl/v1/pro/key';
 
-		$_http_host = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
-
 		// Farsi (Iran) sites: the md5(domain) check first; a confirmed code stays local (see is_farsi_offline_license_efb()).
 		$fa = $this->is_farsi_offline_license_efb();
 		if ($fa) {
@@ -12721,7 +12693,7 @@ public function addon_add_efb($value) {
 		}
 		$get_list_plugins_active = json_encode(get_option('active_plugins'));
 		$info = array(
-			'domain' => $_http_host,
+			'domain' => $this->site_host_efb($ac),
 			'email' => get_option('admin_email'),
 			'version_efb' => EMSFB_PLUGIN_VERSION,
 			'php_version' => phpversion(),
@@ -12794,13 +12766,31 @@ public function addon_add_efb($value) {
 	}
 
 	/**
-	 * Every spelling of this site's domain an activation code may have been
-	 * minted against.
+	 * This site's own host[:port], as the licence and add-on servers are told it: the siteurl / home host the activation
+	 * code was made for, else siteurl / home. The request's Host header counts only when it is one of these, when the
+	 * code was made for it, or when neither address is known.
 	 *
-	 * @return array<int, string>
+	 * @param string|null $ac Activation code; null: the stored one.
+	 * @return string
 	 */
+	public function site_host_efb($ac = null) {
+		$req = isset($_SERVER['HTTP_HOST']) ? strtolower(sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST']))) : '';
+		$own = array();
+		foreach (array('siteurl', 'home') as $option) {
+			$u = wp_parse_url((string) get_option($option));
+			if (!empty($u['host'])) $own[] = strtolower($u['host']) . (isset($u['port']) && !in_array($u['port'], array(80, 443), true) ? ':' . $u['port'] : '');
+		}
+		if (in_array($req, $own, true)) array_unshift($own, $req);
+		$for  = explode('@', (string) (null === $ac ? get_option('emsfb_pro_activeCode', '') : $ac))[0];
+		$fits = function ($h) use ($for) { return in_array($for, array(md5($h), md5(str_replace('www.', '', $h))), true); };
+		foreach ($own as $h) {
+			if ($fits($h) || $fits(preg_replace('/:\d+$/', '', $h))) return $h;
+		}
+		return $own && ('' === $req || !$fits($req)) ? $own[0] : $req;
+	}
+
 	/**
-	 * The host name sent to the add-on server, derived from HTTP_HOST.
+	 * The host name sent to the add-on server, derived from site_host_efb().
 	 *
 	 * Lower-cased, the leading "www." label dropped, and any ":port" suffix
 	 * removed: the licence row on the server holds the bare host (see
@@ -12808,7 +12798,7 @@ public function addon_add_efb($value) {
 	 * accept a colon in that segment at all, so a site served on a
 	 * non-standard port used to get "No route was found" for every add-on.
 	 *
-	 * @param  string $http_host Raw HTTP_HOST value.
+	 * @param  string $http_host A host, with or without its port.
 	 * @return string
 	 */
 	public function addon_request_host_efb( $http_host ) {
@@ -12818,6 +12808,12 @@ public function addon_add_efb($value) {
 		return '' === $host ? 'localhost' : $host;
 	}
 
+	/**
+	 * Every spelling of this site's domain an activation code may have been
+	 * minted against.
+	 *
+	 * @return array<int, string>
+	 */
 	public function license_domain_candidates_efb() {
 		$hosts = array();
 

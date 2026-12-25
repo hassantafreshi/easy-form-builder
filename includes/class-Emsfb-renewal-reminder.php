@@ -126,6 +126,12 @@ class Renewal_Reminder {
 		return $url;
 	}
 
+	/** The renew link of an "expired" answer of the add-on server: its own link when safe_renew_url() takes it, else the fallback. */
+	public static function answer_renew_url($link, $base = null) {
+		$u = self::safe_renew_url($link, (string) get_option('emsfb_pro_activeCode', ''));
+		return $u !== '' ? $u : self::fallback_renew_url($base);
+	}
+
 	/** Whether a URL carries the activation code or its secret part (the part after "@"). */
 	public static function holds_code($url, $code) {
 		$code = trim((string) $code);

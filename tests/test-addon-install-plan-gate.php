@@ -194,7 +194,8 @@ if ( preg_match( '/function addon_request_host_efb\(.*?\n\t}\n/s', $functions_sr
 check(
 	'the install builds the host with the shared helper',
 	strpos( $admin_src, 'addon_request_host_efb($_server_name)' ) !== false
-		&& strpos( $functions_src, '$this->addon_request_host_efb($_server_name)' ) !== false
+		&& strpos( $functions_src, '$this->addon_request_host_efb($this->site_host_efb())' ) !== false
+		&& strpos( $admin_src, '$_server_name = get_efbFunction()->site_host_efb();' ) !== false
 );
 check(
 	'host is lowercased before it is sent',

@@ -23,9 +23,10 @@ class Addon_Installer {
 	 * @param string $vendor_dir The plugin's vendor/ folder.
 	 * @param string $folder     The add-on's folder (stripe, paypal, …).
 	 * @param string $temp_dir   A working folder on the same disk (the plugin's temp/).
+	 * @param string $addon      The add-on's code: an older package then leaves a newer, complete add-on as it is.
 	 * @return true|\WP_Error
 	 */
-	public static function install_zip($zip, $vendor_dir, $folder, $temp_dir) {
+	public static function install_zip($zip, $vendor_dir, $folder, $temp_dir, $addon = '') {
 		$folder = (string) $folder;
 		if (!preg_match('/^[a-z0-9_-]{1,40}$/', $folder)) {
 			return new \WP_Error('addon_folder_invalid', esc_html__('Cannot install the add-on: its package name is not valid.', 'easy-form-builder'));
@@ -54,6 +55,14 @@ class Addon_Installer {
 			/* translators: %s: the folder name an add-on package must hold (for example stripe) */
 			return new \WP_Error('addon_package_invalid', sprintf(esc_html__('Cannot install the add-on: the downloaded package does not hold its folder "%s".', 'easy-form-builder'), $folder));
 		}
+		$e = $addon !== '' ? Addon_Catalog::get($addon) : null;
+		if ($e && !empty($e['version_file']) && Addon_Catalog::files_present($addon)) {
+			$have = Addon_Catalog::declared_version(dirname($vendor_dir) . '/' . $e['version_file']);
+			if ($have !== '' && version_compare((string) Addon_Catalog::declared_version($stage . substr($e['version_file'], 7)), $have, '<')) {
+				self::rrmdir(rtrim($stage, '/'));
+				return true; // The server still gives an older version: the newer one stays.
+			}
+		}
 		$old = '';
 		if (file_exists($target)) {
 			$old = $temp_dir . 'old-' . $folder . '-' . wp_generate_password(8, false, false);
@@ -81,24 +90,78 @@ class Addon_Installer {
 	}
 
 	/**
-	 * Download an add-on package from $url (its folder is the file's name: …/stripe.zip → stripe) and install it with
-	 * install_zip(). The one download path of the Add-ons page and the recovery after an update.
-	 *
-	 * @return true|\WP_Error
+	 * Why the files of an add-on may not be installed, updated or deleted by the current user: '' (they may), 'locked'
+	 * (WordPress' own rule: DISALLOW_FILE_MODS or the filter file_mod_allowed) or 'network' (multisite: vendor/ is
+	 * shared by every site, so its files are the network administrator's).
 	 */
-	public static function download_and_install($url) {
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		$folder = substr((string) $url, strrpos((string) $url, '/') + 1, -4);
+	public static function files_refusal() {
+		if (!wp_is_file_mod_allowed('emsfb_addons')) {
+			return 'locked';
+		}
+		return is_multisite() && !current_user_can('install_plugins') ? 'network' : '';
+	}
+
+	/** The sentence for files_refusal(), with the add-on's name. */
+	public static function refusal_text($why, $addon) {
+		$name = '<bdi>' . esc_html(Addon_Catalog::name($addon)) . '</bdi>';
+		return sprintf($why === 'network'
+			/* translators: %s: an add-on's name (a product name) */
+			? esc_html__('This site is part of a network, where only the network administrator installs and updates add-ons. Please ask them to install %s; after that you can switch it on here.', 'easy-form-builder')
+			/* translators: %s: an add-on's name (a product name); DISALLOW_FILE_MODS is a WordPress setting and stays as it is */
+			: esc_html__('File changes are switched off on this site (DISALLOW_FILE_MODS), so %s cannot be installed or updated from here. Add it the way this site gets its other plugins (the Add-ons Handler plugin holds every add-on), or ask your hosting provider.', 'easy-form-builder'), $name);
+	}
+
+	/** download_url(), where a redirect is followed only to https on a host of the add-on servers. */
+	private static function fetch($url) {
+		$hop = function ($to) {
+			$ok = get_efbFunction()->normalize_addon_download_url_efb($to, true);
+			if ($ok !== $to) {
+				throw new \WpOrg\Requests\Exception(is_wp_error($ok) ? $ok->get_error_message() : 'https', 'emsfb_addon_redirect');
+			}
+		};
+		add_action('requests-requests.before_redirect', $hop);
 		$tmp = download_url($url);
 		if (is_wp_error($tmp)) {
 			$tmp = download_url($url, 300, true);
 		}
+		remove_action('requests-requests.before_redirect', $hop);
+		return $tmp;
+	}
+
+	/**
+	 * Download an add-on's package from $url and install it with install_zip(). The one download path of the Add-ons page
+	 * and the recovery after an update.
+	 *
+	 * @param string $url    normalize_addon_download_url_efb()'s address.
+	 * @param string $addon  The add-on's code: the package must hold this add-on's folder. Without it (an older caller)
+	 *                       the add-on whose folder the file is named after (…/stripe.zip).
+	 * @param string $sha256 The package's checksum when the server's answer has one.
+	 * @return true|\WP_Error
+	 */
+	public static function download_and_install($url, $addon = '', $sha256 = '') {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ((string) $addon === '') {
+			$name = basename((string) wp_parse_url((string) $url, PHP_URL_PATH), '.zip');
+			foreach (Addon_Catalog::all() as $code => $e) {
+				if ($e['dir'] !== '' && $e['dir'] === $name) $addon = $code;
+			}
+		}
+		$e = Addon_Catalog::get($addon);
+		if (!$e || $e['dir'] === '') {
+			return new \WP_Error('addon_folder_invalid', esc_html__('Cannot install the add-on: its package name is not valid.', 'easy-form-builder'));
+		}
+		$tmp = self::fetch($url);
 		if (is_wp_error($tmp)) {
 			return new \WP_Error('download_failed', esc_html__('Cannot install add-ons of Easy Form Builder because the plugin is not able to download files', 'easy-form-builder') . ' (' . $tmp->get_error_message() . ')');
 		}
+		$sha256 = is_scalar($sha256) ? strtolower(trim((string) $sha256)) : '-';
+		if ($sha256 !== '' && !hash_equals($sha256, (string) hash_file('sha256', $tmp))) {
+			wp_delete_file($tmp);
+			return new \WP_Error('addon_checksum', esc_html__('Cannot install the add-on: the downloaded package is not the one the server announced (its checksum differs).', 'easy-form-builder'));
+		}
 		WP_Filesystem();
 		$dir = EMSFB_PLUGIN_DIRECTORY;
-		$r = self::install_zip($tmp, $dir . 'vendor/', $folder, $dir . 'temp/');
+		$r = self::install_zip($tmp, $dir . 'vendor/', $e['dir'], $dir . 'temp/', $addon);
 		wp_delete_file($tmp);
 		if (is_wp_error($r)) {
 			return $r;

@@ -193,6 +193,9 @@ function esc_html( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES
 function esc_attr( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' ); }
 function esc_url( $url ) { return $url; }
 function esc_url_raw( $url ) { return $url; }
+function set_url_scheme( $url, $scheme = null ) { return preg_replace( '#^\w+://#', $scheme . '://', $url ); }
+function apply_filters( $hook, $value ) { return $value; }
+function wp_is_file_mod_allowed( $context ) { return true; }
 function admin_url( $path = '' ) { return 'https://example.test/wp-admin/' . $path; }
 function home_url( $path = '' ) { return 'https://example.test' . $path; }
 function get_bloginfo( $what = 'name' ) { return 'version' === $what ? '7.1' : 'Test Site'; }
@@ -258,7 +261,7 @@ class Efb_Hang_Test_Function extends efbFunction {
 	}
 
 	/** Archive extraction: the package lands where the health check looks for it. */
-	public function fun_addon_new( $url ) {
+	public function fun_addon_new( $url, $addon = '', $sha256 = '' ) {
 		$map = array( 'logic' => 'AdnSMF', 'offline' => 'AdnOF', 'human-shield' => 'AdnHSH', 'adnsmf' => 'AdnSMF', 'adnof' => 'AdnOF', 'adnhsh' => 'AdnHSH' );
 		$name = substr( $url, strrpos( $url, '/' ) + 1, -4 );
 		if ( isset( $map[ $name ] ) ) {
