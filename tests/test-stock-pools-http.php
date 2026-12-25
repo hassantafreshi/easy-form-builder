@@ -12,6 +12,9 @@
  *  3b. Review 2 S17: a new entry of form B takes the place again; the admin deletes form B (admin-ajax
  *     remove_id_Emsfb: the form row goes before its entries): the place goes back to the pool, and the pool
  *     ledger keeps no row of the deleted entry.
+ *  3c. An answer sent faster than a person can (the site's minimum time, 3 s by default) waits in the spam box and holds
+ *     no place: a real visitor still gets the last one. "Not spam" then takes a place only when one is free, so
+ *     nothing is sold twice; once it holds one, deleting it gives it back.
  *  4. Deleting the pool removes its count; the choices stop counting against it.
  *
  * Run (under the e2e lock): source the e2e env; php tests/test-stock-pools-http.php
@@ -27,6 +30,7 @@ function t($name, $actual, $expected) {
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->fill = 4; // a person's time: a faster answer goes to the spam box, which holds no place (3c)
 $H->ctl('plan', '3');
 $H->ctl('f11-mu');
 $H->ctl('f05-mu');
@@ -66,6 +70,7 @@ foreach ($A['rows'] as $row) if (($row['id_'] ?? '') === $A['ids']['a']) $stored
 t('inv_pool kept by the builder\'s save rules', $stored, $pid);
 $preps = array();
 for ($i = 0; $i < 20; $i++) { $F = $i % 2 ? $A : $B; $H->fresh_jar(); $preps[] = array($F, $H->prepare($F['form_id']), $H->jar); }
+usleep((int) ($H->fill * 1000000));
 $mh = curl_multi_init();
 $hs = array();
 foreach ($preps as $pp) {
@@ -121,6 +126,30 @@ $x = $admin->http('POST', '/wp-admin/admin-ajax.php', $form_body(array('action' 
 if (strpos($x['body'], '"success":true') === false) echo '       remove_id_Emsfb answered ' . ($x['status'] ?? '?') . ': ' . substr((string) $x['body'], 0, 300) . "\n"; // diagnostics only
 t('3b S17: the admin deletes form B; its entry\'s pool place goes back', array(strpos($x['body'], '"success":true') !== false, count((array) $H->ctl('entries', (string) $B['form_id'])), $pool_used($pid)), array(true, 0, '0'));
 t('3b the ledger row of the deleted entry is gone', $ledger($bmid), '0');
+
+/* 3c */
+$C = $mk('F05 pool form C');
+$status = function ($mid) use ($wp) { return $wp('eval', 'global $wpdb; echo (int) $wpdb->get_var("SELECT entry_status FROM {$wpdb->prefix}emsfb_msg_ WHERE msg_id = ' . (int) $mid . '");'); };
+$send = function ($fill) use ($H, $C) {
+	$H->fill = $fill; $H->fresh_jar(); $old = array_column((array) $H->ctl('entries', (string) $C['form_id']), 'msg_id');
+	$a = EfbF11Http::answer($H->submit($C['form_id'], array(array('id_' => $C['ids']['seat'], 'name' => 'Seat', 'id_ob' => $C['ids']['a'], 'type' => 'radio', 'value' => 'Concert hall'))));
+	$new = array_values(array_diff(array_column((array) $H->ctl('entries', (string) $C['form_id']), 'msg_id'), $old));
+	return array((int) ($new[0] ?? 0), $a['code'] ?? '');
+};
+$release = function ($mid) use ($wp) { return $wp('eval', 'echo count(\\Emsfb\\Spam::take_places(' . (int) $mid . '));'); };
+list($fast) = $send(0); list($fast2) = $send(0);
+t('3c two answers sent at once are kept in the spam box and hold no place', array($fast > 0 && $fast2 > 0, $status($fast) !== '0', $status($fast2) !== '0', $pool_used($pid)), array(true, true, true, '0'));
+list($real) = $send(4);
+t('3c a real visitor gets the last place', array($status($real), $pool_used($pid), $ledger($real)), array('0', '1', '1'));
+t('3c "Not spam" while the pool is full: said to be full, nothing taken', array($release($fast), $pool_used($pid), $ledger($fast)), array('1', '1', '0'));
+$H->ctl('f11-delete-entry', (string) $real);
+t('3c the visitor\'s entry is deleted: the place is free', $pool_used($pid), '0');
+t('3c "Not spam" takes the free place, and only once', array($release($fast), $release($fast), $pool_used($pid), $ledger($fast)), array('0', '0', '1', '1'));
+t('3c the other one finds it full', array($release($fast2), $pool_used($pid)), array('1', '1'));
+$H->ctl('f11-delete-entry', (string) $fast2);
+t('3c deleting one that holds no place gives none back', $pool_used($pid), '1');
+$H->ctl('f11-delete-entry', (string) $fast);
+t('3c deleting the one that holds it gives it back', $pool_used($pid), '0');
 
 /* 4 */
 $r = $pools(array('op' => 'delete', 'id' => $pid));
