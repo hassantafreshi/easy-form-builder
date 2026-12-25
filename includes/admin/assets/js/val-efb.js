@@ -254,7 +254,7 @@ const prvDaysEls = () => {
   return `
   <div class="efb mt-2 mb-2">
     <label for="prvDaysEl" class="efb mb-1"><i class="efb bi-calendar-x fs-7 ${iconMarginGlobal}"></i>${efb_prv_text_efb('prvDaysForm', "Delete this form's entries automatically after (days)")}</label>
-    <input type="text" inputmode="numeric" maxlength="4" data-id="formSet" class="efb elEdit form-control efb h-d-efb border-d rounded-4" id="prvDaysEl" value="${cur}" placeholder="${efb_prv_text_efb('prvIpInherit', 'Use the global setting')}" aria-describedby="prvDaysElHelp">
+    <input type="text" inputmode="numeric" maxlength="4" data-id="formSet" class="efb elEdit form-control efb h-d-efb border-d rounded-4" id="prvDaysEl" value="${efb_esc_efb(cur)}" placeholder="${efb_prv_text_efb('prvIpInherit', 'Use the global setting')}" aria-describedby="prvDaysElHelp">
     <small class="efb form-text text-muted d-block mt-1" id="prvDaysElHelp">${efb_prv_text_efb('prvDaysFormHelp', 'Empty = the global setting. 0 = never for this form.')}</small>
   </div>`;
 };
@@ -396,7 +396,7 @@ const loadingTypeEls = () => {
     </div>
   </div>
   <div class="efb mt-3 mb-3 p-3 border rounded-4 bg-light" id="loadingPreviewContainer">
-    <label class="efb mb-2 text-muted"><i class="efb bi-eye fs-7 ${iconMarginGlobal}"></i>${efb_var.text.preview || 'Preview'} (${valj_efb[0].loadingType || 'Loading Animation'})</label>
+    <label class="efb mb-2 text-muted"><i class="efb bi-eye fs-7 ${iconMarginGlobal}"></i>${efb_var.text.preview || 'Preview'} (${efb_esc_efb(valj_efb[0].loadingType || 'Loading Animation')})</label>
     <div class="efb d-flex justify-content-center align-items-center p-3" id="loadingPreviewEl" style="min-height: 60px; background: rgba(255,255,255,0.8); border-radius: 8px;">
       ${getLoadingSvgPreview(valj_efb[0].loading_type, valj_efb[0].loading_color)}
     </div>
@@ -889,7 +889,7 @@ function show_setting_window_efb(idset, opts) {
       return `<div class="efb mx-1 my-1 efb customRequiredMsgWrapper" style="transition: opacity 0.3s ease, max-height 0.3s ease; overflow: hidden; ${isVisible ? 'opacity: 1; max-height: 200px;' : 'opacity: 0; max-height: 0; padding: 0; margin: 0;'}">
         ${!isPro ? '<div class="efb pro-card" data-efb-lock="setting:custom_required_msg"><a type="button" role="button" tabindex="0" onclick="efb_upgrade_prompt_efb({feature:\'setting:custom_required_msg\', fallback:\'free_plus\', origin:\'field_settings\', resume:{kind:\'focus\', id:\'customRequiredMsgEl\'}, opener:this})" class="efb pro-version-efb" data-bs-toggle="tooltip" data-bs-placement="top" title="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '" aria-label="' + (efb_var.text.upgTipFreePlus || 'Free Plus') + '"><i class="efb bi-gem text-light" aria-hidden="true"></i></a></div>' : ''}
         <label for="customRequiredMsgEl" class="efb form-label mt-2 mb-1 efb"><i class="efb bi-chat-square-text fs-7 me-1"></i>${labelTxt}</label>
-        <input type="text" data-id="${idset}" class="efb elEdit form-control text-muted efb border-d rounded-4 h-d-efb mb-1" placeholder="${placeholderTxt}" id="customRequiredMsgEl" value="${currentValue}" ${!isPro ? 'disabled' : ''}>
+        <input type="text" data-id="${idset}" class="efb elEdit form-control text-muted efb border-d rounded-4 h-d-efb mb-1" placeholder="${placeholderTxt}" id="customRequiredMsgEl" value="${efb_esc_efb(currentValue)}" ${!isPro ? 'disabled' : ''}>
         <small class="efb text-muted fs-8 mx-2">${hintTxt}</small>
       </div>`;
     };
@@ -1169,7 +1169,7 @@ function show_setting_window_efb(idset, opts) {
 
       const thankYouTypeEls = `
       <label for="thankYouTypeEl" class="efb mt-3 bi-card-heading mx-0 mb-2 fs-6 form-text border-secondary  border-bottom text-secondary">${efb_var.text.landingTnx}</label>
-      <select  data-id="thankYouTypeEl" class="efb elEdit form-select efb border-d rounded-4"  id="thankYouTypeEl"  data-tag="${valj_efb[0].thank_you}">
+      <select  data-id="thankYouTypeEl" class="efb elEdit form-select efb border-d rounded-4"  id="thankYouTypeEl"  data-tag="${efb_esc_efb(valj_efb[0].thank_you)}">
       <option value="rdrct" ${ valj_efb[0].thank_you == 'rdrct' ? `selected` : ''}>${efb_var.text.redirectPage}</option>
       <option value="msg" ${ valj_efb[0].thank_you == 'msg' ? `selected` : ''}>${efb_var.text.thankYouMessage}</option>
       </select>`;

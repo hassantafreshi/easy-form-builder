@@ -81,8 +81,8 @@ if (!function_exists('emsfb_row_attrs_efb')) {
             if (!$choice && ($k === 'lat' || $k === 'lng' || $k === 'zoom') && is_string($v) && $v !== '' && !is_numeric($v)) { return (string) json_encode((float) $v); } // a map's centre
             if (!is_string($v) || !preg_match('/["\'<>`\\\\{};&\x00-\x1F\x7F]/', $v)) { return $v; }
             if ($k === 'classes') { return str_replace(array('"', "'", '<', '>', '`'), array('&quot;', '&#039;', '&lt;', '&gt;', '&#096;'), $v); }
-            if ($choice ? $k === 'parent' : in_array($k, array('id_', 'dataId', 'type'), true)) { return preg_replace('/["\'<>`\\\\{};&()=\x00-\x20\x7F]/', '', $v); }
-            return preg_match('/(?:color|align|size|height|style|icon|position|corner)$|^(?:clrdon\w+|mlen|milen|step|steps|amount|currency|loading_type|record_quality|max_duration|paymentmethod)$/D', $k) ? preg_replace('/["\'<>`\\\\{};&\x00-\x1F\x7F]/', '', $v) : $v;
+            if ($choice ? $k === 'parent' : in_array($k, array('id_', 'dataId', 'type', 'elementId', 'upg_elid'), true)) { return preg_replace('/["\'<>`\\\\{};&()=\x00-\x20\x7F]/', '', $v); }
+            return preg_match('/(?:color|align|size|height|style|icon|position|corner)$|^(?:clrdon\w+|mlen|milen|step|steps|amount|currency|loading_type|loadingType|thank_you|prv_days|cmp_grp|record_quality|max_duration|paymentmethod)$/D', $k) ? preg_replace('/["\'<>`\\\\{};&\x00-\x1F\x7F]/', '', $v) : $v;
         };
         foreach ($rows as $n => $row) {
             if (!is_array($row) && !is_object($row)) { continue; }

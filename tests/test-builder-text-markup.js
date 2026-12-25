@@ -33,7 +33,7 @@ function tags(html) {
   return out;
 }
 const T = 'Size "XL" & it\'s <x-bad> x-bad=1';
-const clean = (html) => !tags(html).some((t) => t.name === 'x-bad' || 'x-bad' in t.a || Object.keys(t.a).some((k) => /^on/.test(k) && /x-bad|XL/.test(t.a[k])));
+const clean = (html) => !tags(html).some((t) => t.name === 'x-bad' || Object.keys(t.a).some((k) => k.includes('x-bad') || /^on/.test(k) && /x-bad|XL/.test(t.a[k])));
 const has = (html, attr, v) => tags(html).some((t) => t.a[attr] === v);
 const shown = (html, v) => dec(html.replace(/<[^>]*>/g, '')).includes(v);
 ctx.T = T;
@@ -81,6 +81,40 @@ run('M.length = 0; emsFormBuilder_delete(0, "message", [{ checked: true, track: 
 h = String(run('M[0] || ""'));
 check('the question for several entries still lists them on lines of their own', shown(h, 'AB12') && /<\/?br/.test(h) && !/&lt;\/?br/.test(h), h.slice(-300));
 
+console.log('== The settings panels, every key a form may hold');
+// the page's few elements the panels need; what is written into the panel is kept
+const box = () => { const e = { dataset: { id: '', tag: '' }, id: '', html: '', childNodes: [], children: [], classList: { contains: () => false, add() {}, remove() {}, toggle() {} }, style: {}, setAttribute() {}, getAttribute: () => '', addEventListener() {}, querySelectorAll: () => [], querySelector: () => null }; Object.defineProperty(e, 'innerHTML', { get: () => e.html, set: (v) => { e.html = v; } }); return e; };
+const side = box(), any = box();
+const get0 = ctx.document.getElementById;
+ctx.document.getElementById = (id) => (id === 'sideMenuConEfb' ? side : any);
+// (the design keys are plain names when a form is read, see tests/test-form-row-attributes.php; "x" + the text for the rest)
+const plain = /(?:color|align|size|height|style|icon|position|corner)$|^(?:type|id_|dataId|parent|step|steps|amount|currency|loading_type|classes)$/;
+const spoil = (r) => { for (const k of Object.keys(r)) if (!plain.test(k)) { if (typeof r[k] === 'string') r[k] = T; else if (k === 'thank_you_message') for (const q of Object.keys(r[k])) if (q !== 'icon') r[k][q] = T; } return r; };
+run('var ROW0 = efb_new_form_row0_efb(); sideMenuEfb = () => {}; var bootstrap_icons = ["bi-x"]');
+const form0 = () => spoil(Object.assign(JSON.parse(JSON.stringify(ctx.ROW0)), { type: 'form', formName: 'F', email: 'a', email_to: 'a', thank_you: 'msg', rePage: 'x', prv_days: '3', prv_ip: '', prv_id_field: 'x', loadingType: 'dots', loading_type: 'dots', loading_color: '#abb8c3', noti_type: 'x', email_sub: 'x' }));
+const base = { step: 1, amount: 3, required: 1, name: 'N', message: 'M', placeholder: 'P', value: '', classes: '', customRequiredMsg: 'C', elementId: 'text', cmp_grp: 'g', cmp_kind: 'name', mlen: '5', milen: '1', price: '1', href: 'https://x.test/', country: 'x', statePov: 'x', on: 'On', off: 'Off', button_1_text: 'Y', button_2_text: 'N', button_single_text: 'G', pholder_chl_value: 'x', file: 'allformat', file_ctype: 'pdf', max_fsize: '8', rec_facing: 'user', record_quality: 'low', max_duration: '10', minSelect: '0', maxSelect: '2', mask_custom: 'x', mask_preset: 'custom', num_prefix: '', num_suffix: '', el_height: 'h', el_text_size: 'fs-6', label_text_size: 'fs-6', message_text_size: 'fs-7', label_position: 'beside', label_align: 'x', message_align: 'y', label_text_color: 'text-dark', message_text_color: 'text-dark', el_text_color: 'text-dark', el_border_color: 'border-d', button_color: 'btn-primary', icon_color: 'text-dark', icon: 'bi-x', corner: 'efb-square', size: '100', op_style: '1' };
+const panel = (rows, id, tag) => { ctx.P = rows; side.html = ''; ctx.document.querySelector = (q) => (/^\[data-id=/.test(q) ? Object.assign(box(), { id: rows[2] ? rows[2].id_ : '', dataset: { id, tag } }) : null); let e, m; for (let i = 0; i < 20; i++) { e = run('valj_efb = P; show_setting_window_efb("' + id + '")'); if (!(m = /^ERROR (\w+) is not defined/.exec(e))) break; ctx[m[1]] = () => ''; } /* (helpers of other files) */ return side.html.length > 2000 ? side.html : 'EMPTY ' + e; };
+const step1 = { type: 'step', id_: '1', step: 1, name: 'S' };
+h = panel([form0(), step1], 'formSet', 'formSet');
+check('the form settings', !/^EMPTY/.test(h) && clean(h), h.slice(0, 200));
+for (const t of ['text', 'email', 'textarea', 'number', 'range', 'switch', 'date', 'dadfile', 'esign', 'yesNo', 'radio', 'select', 'multiselect', 'heading', 'link', 'maps', 'rating', 'mobile', 'stateProvince', 'table_matrix']) {
+  h = panel([form0(), step1, Object.assign(spoil(Object.assign({}, base)), { type: t, id_: 'f1', dataId: 'f1-id' }), Object.assign({}, opt, { type: t === 'table_matrix' ? 'r_matrix' : 'option' })], 'f1-id', t);
+  check('the settings of a field: ' + t, !/^EMPTY/.test(h) && clean(h), h.slice(0, 200));
+  if (t === 'text') check('the text for an empty required field is shown whole', tags(h).some((x) => x.a.id === 'customRequiredMsgEl' && x.a.value === T));
+}
+const ff = form0(); ff.thank_you = 'rdrct';
+check('the page after sending is still the chosen one', tags(panel([ff, step1], 'formSet', 'formSet')).some((x) => x.name === 'option' && x.a.value === 'rdrct' && 'selected' in x.a));
+
+console.log('== The form in the builder');
+ctx.document.querySelector = () => null;
+for (const [v, n] of [[T, 'a kind of field is a plain name'], ['email', 'an ordinary kind is as before']]) {
+  ctx.P = [Object.assign(JSON.parse(JSON.stringify(ctx.ROW0)), { type: 'form' }), Object.assign({ classes: '', icon: 'x', icon_color: 'x' }, step1), Object.assign({}, base, { type: 'text', id_: 'f1', dataId: 'f1-id', elementId: v })];
+  h = run('valj_efb = P; addNewElement(P[2].elementId, "f1", true, false)');
+  check(n, clean(h) && tags(h).some((x) => x.a['data-id'] === 'f1-id' && (v === T || (x.a['data-tag'] === v && x.a.class.split(/\s+/).includes(v)))), String(h).slice(0, 200));
+}
+ctx.document.getElementById = get0;
+run('valj_efb = R');
+
 console.log('== The helper');
 check('entities already in a stored text are not encoded twice', run('efb_esc_efb("A &amp; B &#39;c&#39; & D")') === 'A &amp; B &#39;c&#39; &amp; D');
 check('simple emphasis in a help text is kept where it was allowed', run('efb_esc_efb("<b>x</b> <i onclick=1>", 1)') === '<b>x</b> &#60;i onclick=1&#62;');
@@ -92,9 +126,9 @@ const names = list.match(/data-formname="\$\{[^"]*\}"/g) || [];
 check('the forms list writes a form name through the helper', names.length === 2 && names.every((s) => s.includes('efb_esc_efb(')), names.join(' '));
 
 console.log('== Handlers');
-for (const f of ['admin-efb.js', 'val-efb.js', 'pro_els-efb.js', 'new-efb.js', 'list_form-efb.js']) {
+for (const f of ['admin-efb.js', 'val-efb.js', 'pro_els-efb.js', 'new-efb.js', 'list_form-efb.js', 'name-address-builder-efb.js']) {
   // (the add-ons page's buttons carry the plugin's own add-on codes, not a written text)
-  const hit = (fs.readFileSync(JS + f, 'utf8').match(/\son\w+="[^"\n]*'\$\{[^}]*\.(?:name|value|message|button_\d_text|form_name|id_op)\}/gi) || []).filter((x) => !/AddOns/i.test(x));
+  const hit = (fs.readFileSync(JS + f, 'utf8').match(/\son\w+="[^"\n]*'\$\{[^}]*\.(?:name|value|message|button_\d_text|form_name|id_op|cmp_grp|customRequiredMsg)\)?\}/gi) || []).filter((x) => !/AddOns/i.test(x));
   check(f + ': no written text inside a handler', hit.length === 0, hit.join(' | ').slice(0, 200));
 }
 console.log(`\n${ok} passed, ${bad} failed`);

@@ -263,7 +263,7 @@
         <option value="" ${r.addr_req_mode ? '' : 'selected'}>${esc(T('addrReqAll', 'Every required part'))}</option>
         <option value="sa_short_or_full" ${r.addr_req_mode === 'sa_short_or_full' ? 'selected' : ''}>${esc(T('addrSaShortOrFullOpt', 'The short address, or the full National Address'))}</option></select></div>`;
     }
-    h += `<button type="button" class="efb btn btn-sm btn-outline-danger mt-1" style="min-height:44px" onclick="efbNaDeleteGroupEfb('${esc(r.cmp_grp)}')"><i class="efb bi-trash" aria-hidden="true"></i> ${esc(T('cmpDelGroup', 'Delete the whole group'))}</button></div>`;
+    h += `<button type="button" class="efb btn btn-sm btn-outline-danger mt-1" style="min-height:44px" data-grp="${esc(r.cmp_grp)}" onclick="efbNaDeleteGroupEfb(this.dataset.grp)"><i class="efb bi-trash" aria-hidden="true"></i> ${esc(T('cmpDelGroup', 'Delete the whole group'))}</button></div>`;
     box.insertAdjacentHTML('afterbegin', h);
   }
   /** A group control changed: the row (the first part for group keys), the API's "edited by a person" mark. */

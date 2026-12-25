@@ -653,7 +653,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
   and a server without cURL calls the checked address too. Tests: `tests/test-notify-addresses.php`.
 * Hardening: the builder, its settings panels and dialogs and the forms list show the texts an owner wrote (labels, help
   texts, choices, form names) exactly as written (`efb_esc_efb()` in `new-efb.js`); a text with a double quote is no longer
-  cut there. A map field's position and zoom are numbers. In a multi-select list, un-picking a choice with "&" in its name
+  cut there, the message of a required field included. The kind of a field, its group and the choices of the form's own
+  settings are plain names. A map field's position and zoom are numbers. In a multi-select list, un-picking a choice with "&" in its name
   now takes it out of the answer. The Auto-Populate, Conditional Logic and Address & Postal add-ons got the same for their
   screens and the map (newer add-on files). Tests: `tests/test-builder-text-markup.js`,
   `tests/test-multiselect-choice-text.js`, `tests/test-form-row-attributes.php`.

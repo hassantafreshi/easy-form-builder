@@ -7994,6 +7994,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
   // F10 phase 2: the "Drawing board" tile adds an e-signature with esign_board (the Drawing Board add-on draws its tools).
   const drawNewEfb = elementId === 'drawing' && editState == false;
   if (elementId === 'drawing') elementId = 'esign';
+  elementId = String(elementId).replace(/[^\w-]/g, ''); // a plain name, printed in classes and data-tag
   let pos = [``, ``, ``, ``]
   const shwBtn = previewSate != true ? 'showBtns' : '';
   let indexVJ = editState != false ? valj_efb.findIndex(x => x.id_ == rndm) : 0;
@@ -9351,8 +9352,8 @@ async function fun_validation_efb() {
           el.classList.add('unpx');
         }
         // Use custom required message if set, otherwise use default
-        const fieldMsg = valj_efb[row].hasOwnProperty('customRequiredMsg') && valj_efb[row].customRequiredMsg.length > 0 ? valj_efb[row].customRequiredMsg : defaultMsg;
-        const msg = Number(offsetw)<380 && window.matchMedia("(max-width: 480px)").matches==0 ? `<div class="efb fs-5 nmsgefb bi-exclamation-diamond-fill" onclick="alert_message_efb('${fieldMsg}','',10,'danger')"></div>` : fieldMsg;
+        const fieldMsg = valj_efb[row].hasOwnProperty('customRequiredMsg') && valj_efb[row].customRequiredMsg.length > 0 ? efb_esc_efb(valj_efb[row].customRequiredMsg) : defaultMsg;
+        const msg = Number(offsetw)<380 && window.matchMedia("(max-width: 480px)").matches==0 ? `<div class="efb fs-5 nmsgefb bi-exclamation-diamond-fill" data-m="${fieldMsg}" onclick="alert_message_efb(efb_esc_efb(this.dataset.m),'',10,'danger')"></div>` : fieldMsg;
         el.innerHTML = msg;
         el.style.display='block';
         if (type_validate_efb(valj_efb[row].type) == true) {
@@ -9382,7 +9383,7 @@ async function fun_validation_efb() {
       }
       if (state == false) {
           // Use custom required message if set, otherwise use default
-          const chlFieldMsg = valj_efb[row].hasOwnProperty('customRequiredMsg') && valj_efb[row].customRequiredMsg.length > 0 ? valj_efb[row].customRequiredMsg : defaultMsg;
+          const chlFieldMsg = valj_efb[row].hasOwnProperty('customRequiredMsg') && valj_efb[row].customRequiredMsg.length > 0 ? efb_esc_efb(valj_efb[row].customRequiredMsg) : defaultMsg;
           noti_message_efb(chlFieldMsg, 'danger' , `step-${current_s_efb}-efb-msg` );
       }
     }

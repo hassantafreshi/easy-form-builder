@@ -203,6 +203,12 @@ if ($have) {
 	$map = array(array('type' => 'maps', 'id_' => 'm', 'lat' => '49.24803870604257', 'lng' => '-123.10', 'zoom' => ''), array('type' => 'maps', 'id_' => 'n', 'lat' => '35.5,1],2);x(1)', 'lng' => '[', 'zoom' => 9));
 	$m = emsfb_row_attrs_efb($map, $changed);
 	t('the centre and the zoom of a map are numbers; a real or an empty one is not changed', $m[0] === $map[0] && $m[1]['lat'] === '35.5' && $m[1]['lng'] === '0' && $m[1]['zoom'] === 9 && $changed, json_encode($m));
+	$own = array(array('type' => 'form', 'thank_you' => 'rdrct', 'prv_days' => '30', 'loadingType' => 'dots'), array('type' => 'firstName', 'id_' => 'a', 'elementId' => 'firstName', 'cmp_grp' => 'na_1-x', 'customRequiredMsg' => 'Say "yes" & <go>'));
+	$m = emsfb_row_attrs_efb($own, $changed);
+	t('the kind of a field, its group and the choices of the form are kept as they are, and so is the text of a required field', $m === $own && !$changed);
+	$x = '" x="1';
+	$m = emsfb_row_attrs_efb(array(array('type' => 'form', 'thank_you' => 'msg' . $x, 'prv_days' => '30' . $x, 'loadingType' => 'dots' . $x), array('type' => 'text', 'id_' => 'a', 'elementId' => 'text' . $x, 'upg_elid' => 'date' . $x, 'cmp_grp' => 'g' . $x)));
+	t('they hold no quote', $m[1]['elementId'] === 'textx1' && $m[1]['upg_elid'] === 'datex1' && strpos(implode('', array_map('implode', $m)), '"') === false, json_encode($m));
 	$esc = emsfb_row_attrs_json_efb(str_replace('"', '\\"', json_encode($odd, JSON_UNESCAPED_UNICODE)));
 	t('a stored text that needed it is read back the same way', emsfb_json_decode_efb($esc, true) === $cl && strpos($esc, '{\\"') !== false);
 }
