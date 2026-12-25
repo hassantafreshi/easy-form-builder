@@ -69,7 +69,7 @@
 .efb-pf-placeholder { border: 1px dashed var(--efb-pf-card-border); border-radius: .5rem; padding: .7rem; font-size: max(.85rem, 13.6px); color: #6c757d; text-align: center; }
 .efb-pf button.efb-pf-btn {
 	display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-	width: var(--efb-pf-btn-w); min-height: 44px; padding: var(--efb-pf-btn-pad); font-size: var(--efb-pf-btn-fs); font-weight: 600;
+	width: var(--efb-pf-btn-w); min-height: 44px; padding: var(--efb-pf-btn-pad); font-size: max(var(--efb-pf-btn-fs), 14px); font-weight: 600;
 	background: var(--efb-pf-btn-bg); color: var(--efb-pf-btn-fg); border: 0; border-radius: var(--efb-pf-btn-radius); cursor: pointer;
 	transition: background-color .15s ease;
 }

@@ -169,9 +169,12 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
   const bare = SHEETS.flatMap((f) => (css(f).match(/font-size:\s*[\d.]+rem/g) || []).map((m) => `${f}: ${m}`));
   check('no text of a form is sized in rem alone (write max(.85rem, 13.6px))', !bare.length, bare.slice(0, 5));
   for (const root of [10, 16]) {
-    const r = await at(1280, { css: `html{font-size:${root}px}` + css('public/assets/css/payment-field-efb.css'), box: 'width:645px;margin:auto', body: '<div class="efb efb-pf"><div class="efb-pf-secure" id="a1">x</div><div class="efb-pf-test" id="a2">x</div></div><button type="button" class="efb btn" id="a3">x</button><button type="button" class="efb btn btn-sm" id="a4">x</button><input type="text" class="efb form-control" id="a5">' }, () => ['a1', 'a2', 'a3', 'a4', 'a5'].map((i) => parseFloat(getComputedStyle(document.getElementById(i)).fontSize)));
+    const r = await at(1280, { css: `html{font-size:${root}px}` + css('public/assets/css/payment-field-efb.css'), box: 'width:645px;margin:auto', body: '<div class="efb efb-pf"><div class="efb-pf-secure" id="a1">x</div><div class="efb-pf-test" id="a2">x</div></div><button type="button" class="efb btn" id="a3">x</button><button type="button" class="efb btn btn-sm" id="a4">x</button><input type="text" class="efb form-control" id="a5"><div class="efb efb-pf" style="--efb-pf-btn-fs:1rem"><button type="button" class="efb efb-pf-btn" id="a6">x</button></div>' }, () => ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map((i) => parseFloat(getComputedStyle(document.getElementById(i)).fontSize)));
     check(`a root text of ${root} px: every text at least 12 px`, r.every((x) => x >= 12), r);
   }
+
+  const price = await at(1280, { css: '.card [class*="content-"]{color:#fff}', body: '<div class="efb card"><div class="efb h3 d-flex justify-content-end" id="payPriceEfb"><span class="efb totalpayEfb d-flex justify-content-evenly mx-1" id="z1">$20.00</span></div></div>' }, () => getComputedStyle(document.getElementById('z1')).color);
+  check("the amount to pay keeps its colour in a theme that paints .card [class*=content-] white", price === 'rgb(95, 49, 188)', price);
 
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);

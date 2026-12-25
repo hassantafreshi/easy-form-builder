@@ -1249,9 +1249,11 @@ thead.efb.efblist,.efb.searchSection {	position: sticky;
    color: #5f31bc;
    border-radius: 10px !important;
    width: auto;
-   max-height: 2.7rem;
+   max-height: max(2.7rem, 43px);
    margin: 2%;
 }
+.body_efb .altcha-footer { font-size: max(.7rem, 11.2px) !important; }
+#payPriceEfb > .efb.totalpayEfb { color: inherit; } /* a theme paints ".card [class*=content-]" white (Hestia) */
 #btnStripeEfb {
    color: #fff;
 }
