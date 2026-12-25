@@ -603,10 +603,12 @@ class Create {
 				'response' => isset($valp[0]['telegram_msg_responsed_noti']) ? $valp[0]['telegram_msg_responsed_noti'] : $lang['newResponse']."\n". $lang['trackNo'] .": [confirmation_code]\n". $lang['url'] .": [link_response]",
 				'received' => isset($valp[0]['telegram_msg_recived_usr']) ? $valp[0]['telegram_msg_recived_usr'] : $lang['WeRecivedUrM'] ."\n". $lang['trackNo'] .": [confirmation_code]\n". $lang['url'] .": [link_response]",
 			);
-			foreach (array('telegram_msg_new_noti','telegram_msg_responsed_noti','telegram_msg_recived_user','telegram_msg_recived_usr','telegram_bot_token','telegram_admin_chat_ids') as $telegram_key_efb) {
+			foreach (array('telegram_msg_new_noti','telegram_msg_responsed_noti','telegram_msg_recived_user','telegram_msg_recived_usr') as $telegram_key_efb) {
 				unset($valp[0][$telegram_key_efb]);
 			}
 		}
+		if (!class_exists('\Emsfb\Form_Package')) require_once dirname(__DIR__) . '/class-Emsfb-form-package.php';
+		list($valp, $keep_numbers_efb) = \Emsfb\Form_Package::lift_contacts($valp);
 		$valx =json_encode($valp,JSON_UNESCAPED_UNICODE);
 		$this->value=str_replace('"', '\\"', $valx);
 		$this->insert_db();
@@ -616,15 +618,7 @@ class Create {
 				$telegramsendefb = class_exists('\\Emsfb\\telegramsendefb') ? new \Emsfb\telegramsendefb() : new \telegramsendefb();
 				if (method_exists($telegramsendefb, 'add_telegram_contact_efb')) {
 					// Token and chat id come from the Telegram settings page.
-					$telegramsendefb->add_telegram_contact_efb(
-						$this->id_,
-						get_option('emsfb_telegram_chat_id', ''),
-						get_option('emsfb_telegram_bot_token', ''),
-						$telegram_contact_efb['received'],
-						$telegram_contact_efb['new'],
-						$telegram_contact_efb['new'],
-						$telegram_contact_efb['response']
-					);
+					\Emsfb\Form_Package::save_tlg($telegramsendefb, $this->id_, '', '', array($telegram_contact_efb['received'], $telegram_contact_efb['new'], $telegram_contact_efb['response']));
 				}
 			}
 		}
@@ -644,6 +638,7 @@ class Create {
 					$sms_msg_responsed_noti);
 			}
 		}
+		if ($keep_numbers_efb && $this->id_) $keep_numbers_efb($this->id_);
 		if($this->formtype=='login' || $this->formtype=='register'){
 			do_action('create_temporary_links_table_Emsfb');
 		}

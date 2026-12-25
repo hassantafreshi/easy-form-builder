@@ -501,6 +501,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
   e-mails sent before the update keep opening the entries made before it, for 180 days. "Require admin login to view
   responses" counts for a reply through the link too. A user role with the `Emsfb` capability opens the link and replies as
   staff, like an administrator. Tests: `tests/test-owner-only-settings.php`, `tests/test-owner-only-settings-wp.php`.
+* Hardening: a page's copy of a form leaves out what only the server reads (`Form_Package::page_copy()`: webhook,
+  notification, confirmation and ending rules, notification texts and contacts); the pages a cache keeps are purged once
+  by the update. The Telegram bot and chats and the admins' SMS numbers are kept in the add-ons' own tables only, also
+  while the notification is off (`Form_Package::lift_contacts()`, `save_tlg()`): the builder no longer gets the bot, a
+  form's own bot stays as it is, and switching a notification off and on again keeps its numbers and texts. A form saved
+  by an older version is cleaned at its next save. Tests: the two above.
 
 ### Add-ons updated with this release
 

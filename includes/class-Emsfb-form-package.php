@@ -46,6 +46,8 @@ class Form_Package {
 	const SECRET_ROW0 = array('telegram_bot_token', 'telegram_admin_chat_ids', 'sms_admins_phone_no');
 	/** SMS / Telegram texts a form keeps in its JSON while the notification is off (A5): kept as they are (not secrets). */
 	const ADDON_TEXT_ROW0 = array('sms_msg_new_noti', 'sms_msg_responsed_noti', 'sms_msg_recived_usr', 'sms_msg_recived_user', 'telegram_msg_new_noti', 'telegram_msg_responsed_noti', 'telegram_msg_recived_usr', 'telegram_msg_recived_user');
+	/** Row-0 keys only the server reads: with the two lists above and secret-looking keys, not in a page's copy (page_copy()). */
+	const SERVER_ROW0 = array('webhook_rules', 'notification_rules', 'confirmation_rules', 'end_rules', 'acc_pw');
 	/** Keys that only mean something on the site that made the form. */
 	const SITE_ROW0 = array('autofill_id' => '', 'st_uses' => null);
 	/** Keys the sanitizer walks as arrays: anything else in them is removed before it runs (PHP warnings otherwise). */
@@ -141,6 +143,69 @@ class Form_Package {
 			if (is_array($x)) $v[$k] = self::strip_secrets($x);
 		}
 		return $v;
+	}
+
+	/**
+	 * The form (JSON text) as a visitor's page carries it: row 0 without what only the server reads. The stored form, the
+	 * builder and the submit keep the whole form; a form without such a key comes back as it is.
+	 */
+	public static function page_copy($json) {
+		$rows = is_string($json) && $json !== '' ? json_decode($json) : null;
+		$r = is_array($rows) && isset($rows[0]) ? $rows[0] : (is_object($rows) && isset($rows->{'0'}) ? $rows->{'0'} : null);
+		if (!is_object($r)) return $json;
+		$drop = array_merge(self::SERVER_ROW0, self::SECRET_ROW0, self::ADDON_TEXT_ROW0);
+		$n = 0;
+		foreach (array_keys(get_object_vars($r)) as $k) {
+			if (in_array((string) $k, $drop, true) || preg_match(self::SECRET_KEY_RE, (string) $k)) { unset($r->$k); $n++; }
+		}
+		return $n ? json_encode($rows, JSON_UNESCAPED_UNICODE) : $json;
+	}
+
+	/**
+	 * A form being saved: the Telegram bot and chats and the admins' SMS numbers stay in the add-ons' own tables, not in
+	 * the form, also while the notification is off. Numbers sent with SMS off are kept there by the second value (call it
+	 * with the form's id once the form is saved; null = nothing to keep). Without the SMS add-on they stay in the form.
+	 * @return array array(rows, callable|null)
+	 */
+	public static function lift_contacts(array $rows) {
+		if (!isset($rows[0]) || !is_array($rows[0])) return array($rows, null);
+		unset($rows[0]['telegram_bot_token'], $rows[0]['telegram_admin_chat_ids']);
+		$r = $rows[0];
+		$nums = isset($r['sms_admins_phone_no']) && is_scalar($r['sms_admins_phone_no']) ? (string) $r['sms_admins_phone_no'] : '';
+		$sms = $nums !== '' ? self::sms_addon() : null;
+		if ($sms && !method_exists($sms, 'get_sms_contact_efb')) $sms = null;
+		if ($nums === '' || $sms) unset($rows[0]['sms_admins_phone_no']);
+		if (!$sms) return array($rows, null);
+		return array($rows, function ($form_id) use ($sms, $r, $nums) {
+			if (class_exists('\\Emsfb\\Builder_Api')) $nums = implode(',', Builder_Api::sms_admin_numbers($nums, function_exists('get_locale') ? get_locale() : '')[0]);
+			$c = $sms->get_sms_contact_efb((int) $form_id);
+			if ($nums === '' || ($c && (string) $c->admin_numbers === $nums)) return;
+			$t = function ($k, $old) use ($r, $c) { return !empty($r[$k]) && is_scalar($r[$k]) ? (string) $r[$k] : (string) ($c->$old ?? ''); };
+			$new = $t('sms_msg_new_noti', 'new_message_noti_user');
+			$sms->add_sms_contact_efb((int) $form_id, $nums, $t('sms_msg_recived_usr', 'recived_message_noti_user'), $new, $new, $t('sms_msg_responsed_noti', 'new_response_noti'));
+		});
+	}
+
+	/**
+	 * A form's Telegram row ($texts: received, new, response). A bot or chats of the form's own stay ('' = as stored); the
+	 * site's own are not copied into it: the add-on reads them when it sends (an older add-on that does not gets the copy).
+	 */
+	public static function save_tlg($tlg, $form_id, $token, $chats, array $texts) {
+		global $wpdb;
+		$site = array((string) get_option('emsfb_telegram_bot_token', ''), (string) get_option('emsfb_telegram_chat_id', ''));
+		$own = is_object($wpdb) ? $wpdb->get_row($wpdb->prepare("SELECT bot_token, admin_chat_ids FROM `{$wpdb->prefix}emsfb_telegram_contact` WHERE form_id = %d", (int) $form_id), ARRAY_N) : null; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$v = array((string) $token, (string) $chats);
+		foreach ($v as $i => $x) {
+			if ($x === '' && is_array($own)) $x = (string) ($own[$i] ?? '');
+			$v[$i] = $x === $site[$i] ? '' : $x;
+		}
+		$put = function ($v) use ($tlg, $form_id, $texts) { return $tlg->add_telegram_contact_efb((int) $form_id, $v[1], $v[0], $texts[0], $texts[1], $texts[1], $texts[2]); };
+		$id = $put($v);
+		if (($v[0] === '' && $site[0] !== '') || ($v[1] === '' && $site[1] !== '')) {
+			$c = $tlg->get_telegram_contact_efb((int) $form_id);
+			if (!$c || ($site[0] !== '' && empty($c->bot_token)) || ($site[1] !== '' && empty($c->admin_chat_ids))) $id = $put(array($v[0] !== '' ? $v[0] : $site[0], $v[1] !== '' ? $v[1] : $site[1]));
+		}
+		return $id;
 	}
 
 	private static function read_rows($form_id) {
@@ -285,7 +350,7 @@ class Form_Package {
 			if ($context === 'duplicate') { $token = (string) ($d['bot_token'] ?? ''); $chats = (string) ($d['admin_chat_ids'] ?? ''); }
 			elseif ($old) { $token = (string) ($old->bot_token ?? ''); $chats = (string) ($old->admin_chat_ids ?? ''); }
 			else { $token = function_exists('get_option') ? (string) get_option('emsfb_telegram_bot_token', '') : ''; $chats = function_exists('get_option') ? (string) get_option('emsfb_telegram_chat_id', '') : ''; }
-			$tlg->add_telegram_contact_efb((int) $form_id, $chats, $token, $txt($d['recived_usr'] ?? ''), $txt($d['new_noti'] ?? ''), $txt($d['new_noti'] ?? ''), $txt($d['responsed_noti'] ?? ''));
+			self::save_tlg($tlg, (int) $form_id, $token, $chats, array($txt($d['recived_usr'] ?? ''), $txt($d['new_noti'] ?? ''), $txt($d['responsed_noti'] ?? '')));
 			$report['applied'][] = 'telegram';
 		}
 		return $report;

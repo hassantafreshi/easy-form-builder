@@ -1795,7 +1795,7 @@ public function check_nonce_permission_efb($request) {
 					if(empty( $this->pub_stting)){
 						$this->pub_stting = get_setting_Emsfb('pub')[1];
 					}
-					$this->value_forms[] = ['id' => $this->id, 'type' => $typeOfForm, 'form_structer' => $fs, 'sid' => $sid];
+					$this->value_forms[] = ['id' => $this->id, 'type' => $typeOfForm, 'form_structer' => self::page_form_efb($fs), 'sid' => $sid];
 					$this->ajax_object_efm_efb($ar_core ,$values ,$typeOfForm ,$state ,$lang ,$poster ,$img ,$pro ,$page_builder ,$is_user ,$username,$lanText);
 					return $content;
 				}
@@ -2198,7 +2198,7 @@ public function check_nonce_permission_efb($request) {
 
 				$step_no--;
 			}
-			$row_form_info= ['id' => $this->id, 'type' => $typeOfForm, 'form_structer' => $fs, 'sid' => $sid];
+			$row_form_info= ['id' => $this->id, 'type' => $typeOfForm, 'form_structer' => self::page_form_efb($fs), 'sid' => $sid];
 			if($is_file_element_exist){
 
 				$code = 'efb'.$this->id;
@@ -10534,6 +10534,12 @@ public function check_nonce_permission_efb($request) {
 		return $out;
 	}
 
+	/** The form's JSON as a visitor's page carries it (Form_Package::page_copy()). */
+	private static function page_form_efb($json) {
+		if (!class_exists('\\Emsfb\\Form_Package')) require_once __DIR__ . '/class-Emsfb-form-package.php';
+		return \Emsfb\Form_Package::page_copy($json);
+	}
+
 	/** The code of the staff link in the notification e-mails (Setting_Secrets: staff_code, staff_code_ok, new_mail_key). */
 	private static function staff_link_efb($fn, ...$args) {
 		if (!class_exists('\\Emsfb\\Setting_Secrets')) require_once __DIR__ . '/class-Emsfb-setting-secrets.php';
@@ -10549,6 +10555,7 @@ public function check_nonce_permission_efb($request) {
 		 * one, read for its CAPTCHA flag) names it with '@vf' and core-efb.js takes it from there. */
 		$last_vf_efb = $this->value_forms ? end($this->value_forms) : null;
 		if (is_array($last_vf_efb) && (int) ($last_vf_efb['id'] ?? 0) === (int) $this->id && is_string($last_vf_efb['form_structer'] ?? null) && $last_vf_efb['form_structer'] !== '') $values = '@vf';
+		else $values = self::page_form_efb($values);
 		$ar_core = array_merge($ar_core , array(
 			'ajax_value_forms' =>$this->value_forms,
 			'ajax_value' =>$values,

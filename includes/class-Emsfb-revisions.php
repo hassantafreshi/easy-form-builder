@@ -125,6 +125,7 @@ class Revisions {
 
 	/** The JSON text that is hashed and stored (the save path's own encoding, unescaped). */
 	public static function encode(array $rows) {
+		if (isset($rows[0]) && is_array($rows[0])) unset($rows[0]['telegram_bot_token'], $rows[0]['telegram_admin_chat_ids']);
 		return function_exists('wp_json_encode') ? wp_json_encode($rows, JSON_UNESCAPED_UNICODE) : json_encode($rows, JSON_UNESCAPED_UNICODE);
 	}
 
@@ -356,6 +357,7 @@ class Revisions {
 		$json = function_exists('emsfb_json_normalize_efb') ? \emsfb_json_normalize_efb($r['form_structer']) : str_replace('\\"', '"', $r['form_structer']);
 		$rows = json_decode($json, true);
 		if (!is_array($rows)) return null;
+		if (isset($rows[0]) && is_array($rows[0])) unset($rows[0]['telegram_bot_token'], $rows[0]['telegram_admin_chat_ids']); // a version kept before encode() left them out
 		$r['rows'] = $rows;
 		$r['extras'] = isset($r['extras']) && is_string($r['extras']) && $r['extras'] !== '' ? json_decode($r['extras'], true) : array();
 		if (!is_array($r['extras'])) $r['extras'] = array();

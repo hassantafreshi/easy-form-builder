@@ -471,16 +471,17 @@ class Admin {
             $telegram_msg_new_noti = isset($valp[0]['telegram_msg_new_noti']) ? $valp[0]['telegram_msg_new_noti'] : $lang['newMessageReceived'] ."\n". $lang['trackNo'] .": [confirmation_code]\n". $lang['url'] .": [link_response]";
             $telegram_msg_responsed_noti = isset($valp[0]['telegram_msg_responsed_noti']) ? $valp[0]['telegram_msg_responsed_noti'] : $lang['newResponse']."\n". $lang['trackNo'] .": [confirmation_code]\n". $lang['url'] .": [link_response]";
             $telegram_msg_recived_user = isset($valp[0]['telegram_msg_recived_usr']) ? $valp[0]['telegram_msg_recived_usr'] : $lang['WeRecivedUrM'] ."\n". $lang['trackNo'] .": [confirmation_code]\n". $lang['url'] .": [link_response]";
-            $telegram_bot_token = isset($valp[0]['telegram_bot_token']) && !empty($valp[0]['telegram_bot_token']) ? $valp[0]['telegram_bot_token'] : get_option('emsfb_telegram_bot_token', '');
-            $telegram_admin_chat_ids = isset($valp[0]['telegram_admin_chat_ids']) && !empty($valp[0]['telegram_admin_chat_ids']) ? $valp[0]['telegram_admin_chat_ids'] : get_option('emsfb_telegram_chat_id', '');
+            // '' = as stored for this form, or the site's own (Form_Package::save_tlg()).
+            $telegram_bot_token = !empty($valp[0]['telegram_bot_token']) && is_scalar($valp[0]['telegram_bot_token']) ? sanitize_text_field((string) $valp[0]['telegram_bot_token']) : '';
+            $telegram_admin_chat_ids = !empty($valp[0]['telegram_admin_chat_ids']) && is_scalar($valp[0]['telegram_admin_chat_ids']) ? sanitize_text_field((string) $valp[0]['telegram_admin_chat_ids']) : '';
 
             unset($valp[0]['telegram_msg_new_noti']);
             unset($valp[0]['telegram_msg_responsed_noti']);
             unset($valp[0]['telegram_msg_recived_user']);
             unset($valp[0]['telegram_msg_recived_usr']);
-            unset($valp[0]['telegram_bot_token']);
-            unset($valp[0]['telegram_admin_chat_ids']);
         }
+        if (!class_exists('\Emsfb\Form_Package')) require_once dirname(__DIR__) . '/class-Emsfb-form-package.php';
+        list($valp, $keep_numbers_efb) = \Emsfb\Form_Package::lift_contacts($valp);
         // F03: a pattern the sanitizer would silently empty is refused with its path (API clients, AutoPilot).
         if (is_array($valp) && class_exists('\Emsfb\Field_Rules')) {
             $rules_err_efb = \Emsfb\Field_Rules::validate_rows($valp);
@@ -634,16 +635,9 @@ class Admin {
 
             require_once( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' );
             $telegramsendefb = new telegramsendefb();
-            $telegramsendefb->add_telegram_contact_efb(
-                $id,
-                $telegram_admin_chat_ids,
-                $telegram_bot_token,
-                $telegram_msg_recived_user,
-                $telegram_msg_new_noti,
-                $telegram_msg_new_noti,
-                $telegram_msg_responsed_noti
-            );
+            \Emsfb\Form_Package::save_tlg($telegramsendefb, $id, $telegram_bot_token, $telegram_admin_chat_ids, array($telegram_msg_recived_user, $telegram_msg_new_noti, $telegram_msg_responsed_noti));
 		}
+        if ($keep_numbers_efb) $keep_numbers_efb($id);
         // B4: a form changed to login / register needs the temporary-links table, as a new one does.
         if ($form_type === 'login' || $form_type === 'register') {
             do_action('create_temporary_links_table_Emsfb');
@@ -1702,14 +1696,21 @@ class Admin {
         }
         $use_decoded = ( $decoded_form !== null && is_array( $decoded_form ) && ! empty( $decoded_form ) );
 
-        if ( $use_decoded && ! empty( $decoded_form[0]->smsnoti ) && $decoded_form[0]->smsnoti === '1' ) {
+        // The Telegram bot and chats stay on the server (Form_Package::save_tlg() keeps the stored ones on save).
+        if ( $use_decoded && is_object( $decoded_form[0] ) ) unset( $decoded_form[0]->telegram_bot_token, $decoded_form[0]->telegram_admin_chat_ids );
+
+        $sms_on_efb = $use_decoded && ! empty( $decoded_form[0]->smsnoti ) && $decoded_form[0]->smsnoti === '1';
+        // With SMS off only the admins' numbers come from the add-on's table (not kept in the form), so switching on shows them.
+        if ( $use_decoded && ( $sms_on_efb || ( isset( $decoded_form[0]->smsnoti ) && empty( $decoded_form[0]->sms_admins_phone_no ) ) ) ) {
             $sms_exists      = get_option( 'emsfb_addon_AdnSS', false );
             $smf_file_exist  = file_exists( EMSFB_PLUGIN_DIRECTORY . '/vendor/smssended/smsefb.php' );
             if ( $sms_exists !== false && $smf_file_exist ) {
                 require_once( EMSFB_PLUGIN_DIRECTORY . '/vendor/smssended/smsefb.php' );
                 $smsefb = new smssendefb();
                 $sms    = $smsefb->get_sms_contact_efb( $id );
-                if ( $sms ) {
+                if ( $sms && ! $sms_on_efb ) {
+                    if ( ! empty( $sms->admin_numbers ) ) $decoded_form[0]->sms_admins_phone_no = $sms->admin_numbers;
+                } elseif ( $sms ) {
                     $decoded_form[0]->sms_msg_new_noti      = isset( $sms->new_message_noti_user )   ? $sms->new_message_noti_user   : '';
                     $decoded_form[0]->sms_msg_responsed_noti = isset( $sms->new_response_noti )       ? $sms->new_response_noti       : '';
                     $decoded_form[0]->sms_msg_recived_usr   = isset( $sms->recived_message_noti_user ) ? $sms->recived_message_noti_user : '';
@@ -1729,8 +1730,6 @@ class Admin {
                     $decoded_form[0]->telegram_msg_new_noti      = isset( $telegram->new_message_noti_user )    ? $telegram->new_message_noti_user    : '';
                     $decoded_form[0]->telegram_msg_responsed_noti = isset( $telegram->new_response_noti )        ? $telegram->new_response_noti        : '';
                     $decoded_form[0]->telegram_msg_recived_usr   = isset( $telegram->received_message_noti_user ) ? $telegram->received_message_noti_user : '';
-                    $decoded_form[0]->telegram_bot_token         = isset( $telegram->bot_token )                 ? $telegram->bot_token                 : '';
-                    $decoded_form[0]->telegram_admin_chat_ids    = isset( $telegram->admin_chat_ids )            ? $telegram->admin_chat_ids            : '';
                 }
             }
         }

@@ -2197,6 +2197,8 @@ class Emsfb {
         );
 
         $wpdb->query("ALTER TABLE `{$table_setting}` MODIFY `setting` LONGTEXT COLLATE utf8mb4_unicode_ci NOT NULL");
+        // Pages with a form that a page cache keeps are made again by the new version.
+        if (class_exists('\Emsfb\Cache_Compat')) \Emsfb\Cache_Compat::purge_marked_pages();
 
         // Indexes and any other schema change dbDelta could never deliver to an
         // existing install. See Install::upgrade_schema().
