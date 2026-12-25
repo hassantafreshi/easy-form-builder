@@ -503,6 +503,13 @@ WordPress 6.3 or later and PHP 7.4 or later.
   schedule with its grace time, lock), and a reply's attachment follows "Enable file upload in the response box". The
   limits stay with Send, and a payment form takes files for an hour after it closes, for a visitor who has paid already.
   Tests: `tests/test-upload-checks-http.php`.
+* Fixed (also in 4.3.1): a file on a reply in the code finder is stored when the visitor's address changes between two
+  requests (a CDN with several addresses, a phone that moves from Wi-Fi to mobile data). The attachment token is tied to
+  the entry and its code for 30 minutes, no longer to the address; the customer portal's token likewise. Tokens given out
+  before the update still work. Tests: `tests/test-response-attachment-token.php`.
+* Hardening: how many files a visitor may send in an hour is counted on a session the site gave out for that form, else
+  on the address (`Upload_Guard::quota_key()`; the context has no `nonce` any more). The visitors of one ticket together
+  may send ten sessions' worth (30 by default; the staff are not counted there). Tests: `tests/test-upload-checks-http.php`.
 * Hardening: the Add-ons page draws its cards from the plugin's own list (`Addon_Catalog`) at once; it loads no script or
   list from the add-on server and no longer checks that server in the background. Every add-on with files has its card.
   Tests: `tests/test-addon-fallback-catalogue.js`, `tests/test-addons-catalogue-background-r18.js`.

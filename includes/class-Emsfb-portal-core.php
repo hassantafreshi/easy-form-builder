@@ -833,7 +833,7 @@ class Portal_Core {
 		$ok = self::limit('pru', $e['identity'], 3600, 20);
 		if (is_wp_error($ok)) return $ok;
 		$token = wp_generate_password(48, false, false);
-		$rec = array('message_id' => $e['msg_id'], 'track_hash' => hash('sha256', $e['track']), 'ip_hash' => hash('sha256', Privacy::client_ip()));
+		$rec = array('message_id' => $e['msg_id'], 'track_hash' => hash('sha256', $e['track']));
 		return set_transient('emsfb_response_upload_' . hash('sha256', $token), $rec, 30 * MINUTE_IN_SECONDS) ? array('token' => $token, 'track' => $e['track']) : self::err('efb_portal_unavailable');
 	}
 

@@ -6,7 +6,9 @@
  *    checked as at forms/session/prepare; who may fill the form may still attach (admin on a draft, a member, the role,
  *    after the password, inside the grace time, a payment form that closed while the visitor was on it, a form at its
  *    cap: there the submit decides);
- *  C a file the dashboard puts in an entry follows the field's own types, size and storage.
+ *  C a file the dashboard puts in an entry follows the field's own types, size and storage;
+ *  D how many files: counted on the session the site gave out, else on the address, and per ticket for its visitors; a
+ *    reply's file does not need the address the conversation was opened from.
  *
  * Run (under the e2e lock): source the e2e env; php tests/test-upload-checks-http.php
  */
@@ -157,6 +159,48 @@ foreach (array('an administrator' => $admin, 'an EFB staff account' => array($st
 	$s = EfbF11Http::answer($H->http('POST', '/wp-admin/admin-ajax.php', http_build_query(array('action' => 'efb_entry_update_Emsfb', 'nonce' => $nonce, 'msg_id' => $e['msg_id'], 'hash' => $g['entry']['hash'] ?? '', 'reason' => '', 'changes' => json_encode(array(array('id_' => $open['prv'], 'op' => 'add_file', 'url' => $d['url'] ?? ''))))), array('Content-Type' => 'application/x-www-form-urlencoded'), false));
 	t("C {$who}: … and saved in the entry", array($s['success'] ?? null, strpos(json_encode($s['entry']['content'] ?? ''), basename($d['url'] ?? 'none')) !== false), array(true, true));
 }
+
+/* D how many files one visitor may send */
+$H->fresh_jar();
+$H->temp_mu('efb-upload-count-' . getmypid() . '.php', "<?php add_filter('emsfb_upload_retry_allowance', function () { return 2; });\n");
+$send = function ($fields, $sid, $nonce, $ip) use ($multi, $pdf, &$urls) {
+	$d = EfbF11Http::answer($multi('/wp-json/Emsfb/v1/forms/file/upload', array_merge(array('page_id' => '0', 'sid' => $sid), $fields), 'async-upload', 'cv.pdf', $pdf,
+		array('X-WP-Nonce' => $nonce, 'X-EFB-Form-Id' => (string) $fields['fid'], 'sid' => $sid, 'X-Forwarded-For' => $ip)));
+	if (!empty($d['file']['url'])) $urls[] = $d['file']['url'];
+	return !empty($d['success']) ? 1 : 0;
+};
+$one = $H->ctl('f03-form', 'Upload checks count', json_encode(array(array('key' => 'doc', 'type' => 'dadfile', 'name' => 'Document', 'file' => 'document', 'value' => 'document', 'max_fsize' => '1'))), '');
+$fid1 = (int) $one['form_id'];
+$to = array('id' => $one['ids']['doc'], 'pl' => 'msg', 'fid' => $fid1);
+$net = '198.51.100.' . mt_rand(1, 250);
+$n = $H->prepare($fid1)['json']['nonce'];
+$own = 0; foreach (range(1, 5) as $k) $own += $send($to, 'made-up-' . $k . '-' . bin2hex(random_bytes(6)), $n, $net);
+t('D session names the site never gave out are counted together (2 of 5)', $own, 2);
+$classmates = array();
+foreach (range(1, 3) as $k) { $p = $H->prepare($fid1)['json']; $got = 0; foreach (range(1, 3) as $j) $got += $send($to, $p['sid'], $p['nonce'], $net); $classmates[] = $got; }
+t('D … three visitors of the same address, each with an open page, still send their own 2', $classmates, array(2, 2, 2));
+$got = 0; foreach (range(1, 3) as $j) $got += $send($to, $H->prepare($fid)['json']['sid'], $n, '203.0.113.200');
+t('D the session of another form is not one of this form: the address counts', $got, 2);
+
+$H->ctl('f13-seed', (string) $fid1, '1');
+$e1 = $H->ctl('f14-entries', (string) $fid1)[0];
+$open_ticket = function ($ip) use ($H, $e1) {
+	$p = $H->prepare(0)['json'];
+	$g = EfbF11Http::answer($H->http('POST', '/wp-json/Emsfb/v1/forms/response/get', array('value' => $e1['track'], 'sid' => $p['sid']), array('X-WP-Nonce' => $p['nonce'], 'sid' => $p['sid'], 'X-Forwarded-For' => $ip)));
+	return array($p, array('id' => 'resp_file', 'pl' => 'resp', 'fid' => 0, 'response_id' => $e1['msg_id'], 'response_track' => $e1['track'], 'response_token' => $g['response_upload_token'] ?? ''));
+};
+list($p, $re) = $open_ticket('203.0.113.7');
+t('D a reply\'s file from another address than the one that opened the conversation (mobile, CDN) is stored', array($re['response_token'] !== '', $send($re, $p['sid'], $p['nonce'], '192.0.2.44')), array(true, 1));
+t('D … not with another token, nor for another code', array($send(array('response_token' => str_repeat('a', 48)) + $re, $p['sid'], $p['nonce'], '192.0.2.44'), $send(array('response_track' => 'x' . $e1['track']) + $re, $p['sid'], $p['nonce'], '192.0.2.44')), array(0, 0));
+$all = 1; foreach (range(1, 12) as $k) { $q = $H->prepare(0)['json']; foreach (array(1, 2) as $j) $all += $send($re, $q['sid'], $q['nonce'], '192.0.2.' . (60 + $k)); }
+t('D the visitors of one ticket together: ten sessions\' worth (20) in an hour', $all, 20);
+$H->fresh_jar();
+$H->login($admin[0], $admin[1]);
+$a = $H->http('GET', '/wp-admin/admin.php?page=Emsfb', null, array(), false)['body'];
+$an = preg_match('/wpApiSettings\s*=\s*\{[^}]*"nonce":"([a-f0-9]+)"/', $a, $m) ? $m[1] : '';
+if ($an === '') $an = $H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body'];
+$q = $H->http('POST', '/wp-json/Emsfb/v1/forms/session/prepare', array('form_id' => 0), array('X-WP-Nonce' => $an))['json'];
+t('D … the staff still attach to that ticket', $send(array('response_token' => '') + $re, $q['sid'] ?? '', $q['nonce'] ?? $an, '203.0.113.9'), 1);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

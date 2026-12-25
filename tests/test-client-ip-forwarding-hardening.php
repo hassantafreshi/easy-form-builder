@@ -226,7 +226,7 @@ t("recovery 'rcv' keys on limit_addr", strpos($pub, "Rate_Limit::hash('rcv', \\E
 t("reply 'rply' keys on limit_addr", strpos($pub, "array('rply', \\Emsfb\\Privacy::limit_addr(") !== false, true);
 t('payments rate_ok keys on limit_addr', strpos($src('payments/class-Emsfb-payment-service.php'), '$ip = \\Emsfb\\Privacy::limit_addr( $ip );') !== false, true);
 $g = $src('class-Emsfb-upload-guard.php');
-t('upload quota: per-IP reserve, release and fallback use quota_ip()', substr_count($g, 'self::quota_ip($context)'), 3);
+t('upload quota: the per-IP counter (taken and given back) and the fallback use quota_ip()', array(substr_count($g, 'self::quota_ip($context)'), substr_count($g, 'self::quota_counters($context)')), array(2, 2));
 t('upload quota: quota_ip() is limit_addr', strpos($g, 'Privacy::limit_addr($ip)') !== false, true);
 t('form access ip_key is rate_key', strpos($src('class-Emsfb-form-access.php'), "(string) Client_Ip::rate_key() : 'none'") !== false, true);
 $v = $src('class-Emsfb-verification.php');

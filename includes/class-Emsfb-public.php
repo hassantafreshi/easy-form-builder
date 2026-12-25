@@ -4524,7 +4524,6 @@ public function check_nonce_permission_efb($request) {
 		$record = array(
 			'message_id' => absint($message_id),
 			'track_hash' => hash('sha256', (string) $track),
-			'ip_hash'    => hash('sha256', $this->get_ip_address()),
 		);
 		if (!set_transient($this->response_upload_token_key_efb($token), $record, 30 * MINUTE_IN_SECONDS)) {
 			\Emsfb\Request_Health::record('upload',503,'server','ticket_token_storage_failed');
@@ -4558,6 +4557,7 @@ public function check_nonce_permission_efb($request) {
 	 * Resolve a response-box upload to a real message. Dashboard users are
 	 * authorised by their WordPress capability; public users must present the
 	 * short-lived token issued only after looking up this exact tracking code.
+	 * Not their address: it changes between two requests (CDN, mobile network).
 	 *
 	 * @return array|false Message id and canonical track, or false when denied.
 	 */
@@ -4573,10 +4573,9 @@ public function check_nonce_permission_efb($request) {
 			$token = (string) $token;
 			$record = $token === '' ? false : get_transient($this->response_upload_token_key_efb($token));
 			if (!is_array($record)
-				|| !isset($record['message_id'], $record['track_hash'], $record['ip_hash'])
+				|| !isset($record['message_id'], $record['track_hash'])
 				|| (int) $record['message_id'] !== $message_id
-				|| !hash_equals((string) $record['track_hash'], hash('sha256', $stored_track))
-				|| !hash_equals((string) $record['ip_hash'], hash('sha256', $this->get_ip_address()))) {
+				|| !hash_equals((string) $record['track_hash'], hash('sha256', $stored_track))) {
 				return false;
 			}
 		}
@@ -5883,9 +5882,10 @@ public function check_nonce_permission_efb($request) {
 	 * @param string $source 'form' for a form field, 'response' for the reply box.
 	 * @param int    $fid    Form id, 0 for the response box.
 	 * @param string $field_id Field id being uploaded into, when known.
+	 * @param int    $ticket The entry a visitor's reply belongs to, 0 for a form and for staff.
 	 * @return array Context array consumed by \Emsfb\Upload_Guard.
 	 */
-	private function build_upload_context_efb($source, $fid = 0, $field_id = '') {
+	private function build_upload_context_efb($source, $fid = 0, $field_id = '', $ticket = 0) {
 		$fid = intval($fid);
 
 		/* The response box is a single attachment slot on an existing ticket:
@@ -5896,30 +5896,20 @@ public function check_nonce_permission_efb($request) {
 			? \Emsfb\Upload_Guard::upload_field_count_for_form($fid)
 			: 0;
 
-		$ip        = $this->get_ip_address();
-		$raw_nonce = isset($_SERVER['HTTP_X_WP_NONCE']) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WP_NONCE'] ) ) : '';
-
-		/* The quota buckets on this value, so it must not be something the
-		 * caller gets to choose. Passing the header through verbatim meant a
-		 * different string per request minted a different bucket, and the
-		 * per-session cap could be walked straight past with no cost at all.
-		 *
-		 * Only a nonce that actually verifies identifies a session. Anything
-		 * else is metered against the IP rather than a shared constant, so an
-		 * abuser stays inside their own budget instead of being able to
-		 * exhaust the one every other visitor on a cached page is sharing. */
-		$quota_nonce = ($raw_nonce !== '' && wp_verify_nonce($raw_nonce, 'wp_rest'))
-			? $raw_nonce
-			: 'ip:' . $ip;
+		/* The budget is counted on a session this site gave out for this form
+		 * (each visitor's page has its own), never on what the request says it
+		 * is: without a live one the address is counted. The nonce is left out,
+		 * all signed-out visitors have the same one. */
+		$sid = isset($_SERVER['HTTP_SID']) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_SID'] ) ) : '';
 
 		return array(
 			'source'   => $source,
 			'form_id'  => $fid,
 			'field_id' => (string) $field_id,
 			'fields'   => $fields,
-			'nonce'    => $quota_nonce,
-			'sid'      => isset($_SERVER['HTTP_SID']) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_SID'] ) ) : '',
-			'ip'       => $ip,
+			'sid'      => $sid !== '' && get_efbFunction()->efb_code_validate_check($sid, $fid) ? $sid : '',
+			'ip'       => $this->get_ip_address(),
+			'ticket'   => $ticket,
 		);
 	}
 
@@ -6024,7 +6014,8 @@ public function check_nonce_permission_efb($request) {
 		$upload_context = $this->build_upload_context_efb(
 			$is_form_upload ? 'form' : 'response',
 			$fid,
-			$_POST['id']
+			$_POST['id'],
+			$is_form_upload || $this->user_can_manage_response_box_efb() ? 0 : $response_scope['message_id']
 		);
 
 		/* F07: the place is taken atomically here (Rate_Limit, per session and per address) and

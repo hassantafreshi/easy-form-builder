@@ -28,8 +28,15 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  */
 $wp_load = getenv('EFB_WP_LOAD') ?: (getenv('EFB_E2E_SITE_DIR') ? rtrim(getenv('EFB_E2E_SITE_DIR'), '/') . '/wp-load.php' : '');
 if ($wp_load === '' || !is_readable($wp_load)) { echo "[SKIP] WordPress bootstrap was not found (EFB_WP_LOAD / EFB_E2E_SITE_DIR)\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+/* A run of its own (tests/e2e-wp/README.md, "A test run is a guest"): the guard puts its mark on the requests below. */
+putenv('EFB_E2E_KEEP_PID=' . getmypid());
+$guard = __DIR__ . '/e2e-wp/mu-plugins/efb-e2e-0guard.php';
+$guard_dst = dirname($wp_load) . '/wp-content/mu-plugins/efb-e2e-0guard.php';
+if (!is_readable($guard_dst) || md5_file($guard_dst) !== md5_file($guard)) { @mkdir(dirname($guard_dst), 0777, true); copy($guard, $guard_dst . '.tmp') && rename($guard_dst . '.tmp', $guard_dst); }
 require $wp_load;
 global $wpdb;
+efb_e2e_guest_open(getmypid());
+register_shutdown_function(function () { efb_e2e_guest_close(getmypid()); });
 
 $passed = 0; $failed = 0;
 $check = function ($ok, $label, $detail = null) use (&$passed, &$failed) {
@@ -231,6 +238,7 @@ try {
 	$check(!empty($p1['success']) && strpos($p1['file']['url'], '/efb-private/') !== false && preg_match('#/efb-private/[0-9]{4}/[0-9]{2}/efb-PLG-#', wp_normalize_path($pp)), 'private: stored in uploads/efb-private/YYYY/MM', $p1);
 	$pdir = \Emsfb\Uploads::private_dir();
 	$check(is_file($pdir . '.htaccess') && strpos(file_get_contents($pdir . '.htaccess'), 'Require all denied') !== false && is_file($pdir . 'index.php'), 'private: deny-all .htaccess and index.php in the folder');
+	sleep(3); // sent faster than the site's minimum time, an entry is held as possible spam: stored, no mail
 	list($st, $d) = $submit($c, $C, array($row('pv', $p1)));
 	$check(!empty($d['success']), 'private: the entry is stored', $d);
 	$rel = \Emsfb\Uploads::private_rel($p1['file']['url']);
@@ -257,6 +265,7 @@ try {
 	$c = $prepare($D);
 	$m1 = $upload($c, $D, 'md', 'one.png', $png(31), 'image/png');
 	$m2 = $upload($c, $D, 'md', 'two.pdf', '%PDF-1.4 two', 'application/pdf');
+	sleep(3); // sent faster than the site's minimum time, an entry is held as possible spam: stored, no mail
 	list($st, $d) = $submit($c, $D, array($row('md', $m1), $row('md', $m2)));
 	$check(!empty($d['success']), 'media: the entry is stored', $d);
 	$att = \Emsfb\Uploads::attachment_for_path(\Emsfb\Upload_Guard::path_from_url($m1['file']['url']));

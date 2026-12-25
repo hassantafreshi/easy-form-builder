@@ -63,9 +63,10 @@ class Upload_Guard {
     /** F07: uploads one IP address may make per window, every form together. */
     const DEFAULT_IP_QUOTA = 200;
 
-    /** F07: Rate_Limit scopes of the per-session budget and the per-IP ceiling. */
+    /** F07: Rate_Limit scopes of the per-session budget, the per-IP ceiling and the ceiling of one ticket's visitors. */
     const QUOTA_SCOPE = 'upq';
     const QUOTA_IP_SCOPE = 'upip';
+    const QUOTA_TICKET_SCOPE = 'uptk';
 
     /** Option holding files written but not yet attached to a submission. */
     const PENDING_OPTION = 'emsfb_pending_uploads';
@@ -778,12 +779,11 @@ class Upload_Guard {
     /**
      * Bucket key for the rolling counter.
      *
-     * Keyed on the visitor's nonce first. The nonce is what identifies one
-     * open form session, it is what the request must already carry, and it is
-     * what the brief asks the response box to be metered on. Session id and
-     * form id join the key so two different forms on one page keep separate
-     * budgets. The IP is a last-resort component only, because it is shared
-     * behind NAT and would otherwise let one visitor exhaust an office.
+     * Keyed on the visitor's session ('sid': only one this site gave out, see
+     * build_upload_context_efb()); the form id joins the key so two different
+     * forms on one page keep separate budgets. The IP is a last-resort
+     * component only, because it is shared behind NAT and would otherwise let
+     * one visitor exhaust an office.
      *
      * @param array $context Upload context.
      * @return string Transient key.
@@ -863,7 +863,7 @@ class Upload_Guard {
 
     /**
      * Take one place of the visitor's budget before the file is examined, atomically
-     * (F07). The per-session budget and the per-IP ceiling are both taken, or none.
+     * (F07). Every counter of quota_counters() is taken, or none.
      * quota_release() gives it back when the file is then refused.
      *
      * @param array $context Upload context.
@@ -880,15 +880,23 @@ class Upload_Guard {
         }
         $slot = self::quota_slot($context);
         $end  = self::quota_window_end($context);
-        if (!Rate_Limit::reserve(self::QUOTA_SCOPE, self::quota_key($context), $slot, $end, self::quota_limit($context))) {
-            return false;
-        }
-        $ip = self::quota_ip($context);
-        if ($ip !== '' && !Rate_Limit::reserve(self::QUOTA_IP_SCOPE, $ip, $slot, $end, self::ip_quota_limit($context))) {
-            Rate_Limit::release(self::QUOTA_SCOPE, self::quota_key($context), $slot);
+        $all  = self::quota_counters($context);
+        foreach ($all as $i => $c) {
+            if (Rate_Limit::reserve($c[0], $c[1], $slot, $end, $c[2])) continue;
+            foreach (array_slice($all, 0, $i) as $d) Rate_Limit::release($d[0], $d[1], $slot);
             return false;
         }
         return true;
+    }
+
+    /** What one upload is counted on, [scope, key, limit]: the session, the address, and a ticket's visitors (ten sessions' worth). */
+    private static function quota_counters($context) {
+        $limit = self::quota_limit($context);
+        $all = array(array(self::QUOTA_SCOPE, self::quota_key($context), $limit));
+        $ip = self::quota_ip($context);
+        if ($ip !== '') $all[] = array(self::QUOTA_IP_SCOPE, $ip, self::ip_quota_limit($context));
+        if (!empty($context['ticket'])) $all[] = array(self::QUOTA_TICKET_SCOPE, (string) (int) $context['ticket'], 10 * $limit);
+        return $all;
     }
 
     /**
@@ -908,9 +916,7 @@ class Upload_Guard {
             return;
         }
         $slot = self::quota_slot($context);
-        Rate_Limit::release(self::QUOTA_SCOPE, self::quota_key($context), $slot);
-        $ip = self::quota_ip($context);
-        if ($ip !== '') Rate_Limit::release(self::QUOTA_IP_SCOPE, $ip, $slot);
+        foreach (self::quota_counters($context) as $c) Rate_Limit::release($c[0], $c[1], $slot);
     }
 
     /**
