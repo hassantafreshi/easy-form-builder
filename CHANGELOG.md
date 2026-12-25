@@ -542,6 +542,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
   `tests/test-addon-paypal-subscription-state.php`, `tests/test-addon-stripe-subscription-state.php`,
   `tests/test-addon-legacy-price-own-fields.php`, `tests/test-pay-legacy-covers.php`,
   `tests/test-addon-legacy-payment-attempts.php`.
+* Fixed: the older Stripe field says under Pay Now why a payment did not start (before, that text stayed hidden): a refused
+  card is named (not charged, another card can be used), and "do not pay again" is said only while a charge is really
+  unclear. The older PayPal field waits for a subscription PayPal shows a moment after its approval, and keeps one that
+  PayPal still calls waiting as pending with its id. Taking an approved PayPal order and Stripe's check after a charge are
+  limited per visitor (30 a minute); over it the page asks again. Newer add-on files. Tests: `tests/test-stripe-runtime.js`,
+  `tests/test-addon-stripe-subscription-state.php`, `tests/test-addon-paypal-subscription-state.php`.
 * Hardening: the final submit of those fields reads the order's gateway from the saved order of the same form
   (`efb_legacy_open_order()`) and always asks that gateway; the request's `payment` value is not used. An entry of the
   payment framework is completed by the framework only, and a waiting entry is written once. The minute limits of the
