@@ -31,6 +31,8 @@ if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed
 $H->ctl('plan', '3');
 $H->ctl('f11-mu');
 $H->ctl('set-option', 'efb_e2e_unique_fail_limit', 'del');
+$min = (float) $H->ctl('setting', 'spam_min_time');
+$H->fill = $min > 0 ? $min + 0.6 : 0; // a person's pace: an answer held as spam takes no unique value
 $entries = function ($fid) use ($H) { return (array) $H->ctl('entries', (string) $fid); };
 $uniq = function ($fid, $reset = '') use ($H) { return $H->ctl('f03-uniq', (string) $fid, $reset); };
 $form = function ($name, $fields, $row0 = '') use ($H) { return $H->ctl('f03-form', $name, json_encode($fields), $row0); };
@@ -49,6 +51,7 @@ $row = function ($email, $mobile = '') use ($F) {
 /* 1 */
 $preps = array();
 for ($i = 0; $i < 10; $i++) { $H->fresh_jar(); $preps[] = array($H->prepare($fid), $H->jar); }
+usleep((int) ($H->fill * 1e6));
 $mh = curl_multi_init();
 $hs = array();
 foreach ($preps as $i => $pp) {
