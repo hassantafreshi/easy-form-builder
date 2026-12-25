@@ -181,7 +181,7 @@ if (!$PLAIN) {
 	$adm = (string) file_get_contents("$root/includes/admin/class-Emsfb-admin.php");
 	t('get_setting_Emsfb() opens the settings for its caller and caches them encrypted', strpos($csrc, "if (\$sk) \$result = \\Emsfb\\Setting_Secrets::open(\$result);") !== false && strpos($csrc, "\\Emsfb\\Setting_Secrets::key_ready()) \$staticCache[\$mode] = \$result;") !== false && strpos($csrc, "\$cached = \\Emsfb\\Setting_Secrets::open(\$cached);") !== false);
 	t('the submit handler\'s cache holds them encrypted', strpos($pub, "\\Emsfb\\Setting_Secrets::seal(\$settings)") !== false);
-	t('efb_var.setting of the Create, Panel and Add-ons screens is page_copy()', substr_count((string) file_get_contents("$root/includes/admin/class-Emsfb-create.php") . file_get_contents("$root/includes/admin/class-Emsfb-panel.php") . file_get_contents("$root/includes/admin/class-Emsfb-addon.php"), 'Setting_Secrets::page_copy(') === 3);
+	t('efb_var.setting of the Create, Panel and Add-ons screens is page_copy()', substr_count((string) file_get_contents("$root/includes/admin/class-Emsfb-create.php") . file_get_contents("$root/includes/admin/class-Emsfb-panel.php") . file_get_contents("$root/includes/admin/class-Emsfb-addon.php"), '\'setting\'=>class_exists(\'\\\\Emsfb\\\\Setting_Secrets\') ? \\Emsfb\\Setting_Secrets::page_copy(') === 3);
 	t('the settings save keeps the stored e-mail link key', strpos($adm, "\$m['email_key'] = \$ac->email_key;") !== false);
 } else {
 	$st = json_decode((string) @file_get_contents(sys_get_temp_dir() . '/efb-sec05-state.json'), true);

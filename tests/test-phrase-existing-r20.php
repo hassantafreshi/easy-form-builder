@@ -188,7 +188,7 @@ t( 'en held: byte for byte as before', $first_p( $at( 'en_US', false, $held ) ) 
 t( 'ar without the pack held: the English sentence with its own digits', $first_p( $at( 'ar', false, $held ) ) === $EN3 );
 $GLOBALS['efb_held'] = array( array( 'form_id' => 5, 'n' => 1200, 'top' => 9 ), array( 'form_id' => 6, 'n' => 1, 'top' => 8 ) );
 $h = $plain( $at( 'fa_IR', false, $held ) );
-t( 'fa held, two forms: the buttons\' counts use the page\'s digits too ("Contact (۱,۲۰۰)", "Contact (۱)")', false !== strpos( $h, 'Contact (۱,۲۰۰)' ) && false !== strpos( $h, 'Contact (۱)' ) && ! preg_match( '/[0-9]/', $h ), $h );
+t( 'fa held, two forms: the buttons\' counts use the page\'s digits too ("Contact (۱٬۲۰۰)", "Contact (۱)")', false !== strpos( $h, 'Contact (۱٬۲۰۰)' ) && false !== strpos( $h, 'Contact (۱)' ) && ! preg_match( '/[0-9]/', $h ), $h );
 $h = $plain( $at( 'en_US', false, $held ) );
 t( 'en held, two forms: as before ("Contact (1,200)")', false !== strpos( $h, 'Contact (1,200)' ) && false !== strpos( $h, '1,201 answers were held' ), $h );
 $GLOBALS['efb_custom'] = array( 'entNotSpam' => 'این پاسخ هرزنامه نیست و باید به فهرست پاسخ‌ها برگردد' );
