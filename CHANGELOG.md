@@ -465,6 +465,11 @@ WordPress 6.3 or later and PHP 7.4 or later.
   `tests/test-addon-paypal-subscription-state.php`, `tests/test-addon-stripe-subscription-state.php`,
   `tests/test-addon-legacy-price-own-fields.php`, `tests/test-pay-legacy-covers.php`,
   `tests/test-addon-legacy-payment-attempts.php`.
+* Hardening: the final submit of those fields reads the order's gateway from the saved order of the same form
+  (`efb_legacy_open_order()`) and always asks that gateway; the request's `payment` value is not used. An entry of the
+  payment framework is completed by the framework only, and a waiting entry is written once. The minute limits of the
+  payment routes use the shared atomic counters (`Emsfb\Rate_Limit`). Tests: `tests/test-pay-legacy-order.php`,
+  `tests/test-pay-legacy-complete-http.php`, `tests/test-pay-minute-limits.php`.
 
 ### Add-ons updated with this release
 
