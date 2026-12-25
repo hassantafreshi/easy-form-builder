@@ -110,6 +110,7 @@ const where = () => {
       // 5) Settings › Payments: Move back, then Move now, from the keyboard (the confirmation accepted).
       if (hasPersia) {
         flag('AdnPPF', '1');
+        if (!pay.length) po('keys', 'old'); // QA r20: the move needs a ZarinPal key (a placeholder); it counted on those another test left
         const f = po('legacy-form', 'persiaPay', 'PAY-OUT r10 A3 ' + v.loc).form_id;
         pay.push(f);
         const m = JSON.parse(php(`echo wp_json_encode(\\Emsfb\\Payments\\Legacy_Migration::migrate_form(${f},'admin',true));`));

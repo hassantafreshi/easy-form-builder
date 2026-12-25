@@ -33,6 +33,7 @@ const digits = (s) => String(s).replace(/[\u06f0-\u06f9]/g, (d) => String(d.char
 (async () => {
   const had = flagOf('AdnPPF');
   flag('AdnPPF', '1');
+  po('keys', 'old'); // QA r20: the switched form needs a ZarinPal key (a placeholder); it counted on those another test left
   const made = [];
   const form = (name, extra) => { const f = po('legacy-form', 'persiaPay', 'PAY-OUT r10 ' + name, extra || ''); made.push(f.form_id); return f; };
   const irt = form('IRT', 'currency=irt'), irr = form('IRR'), sw = form('switched', 'currency=irt');

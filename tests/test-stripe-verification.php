@@ -29,6 +29,17 @@ namespace {
     if(!class_exists('Emsfb\\Stripe_Legacy_Efb')){echo "[SKIP] the Stripe add-on (AdnSPF) is not active on this site: its handlers are what this test checks\nRESULTS: 0 passed, 0 failed\n";exit(0);}
     $ref=new ReflectionClass('Emsfb\\_Public');
     $public=\Emsfb\Stripe_Legacy_Efb::instance($ref->newInstanceWithoutConstructor());
+    // QA r20: the handlers need a Stripe secret key; the test counted on the one another test had left on the site. The
+    // site's when one is set, otherwise a placeholder for this process only (object cache, never saved), as in
+    // test-stripe-reconcile.php. The StripeClient above answers every request, so nothing reaches Stripe either way.
+    if($public->resolve_payment_key_efb(get_setting_Emsfb('decoded'),'stripeSKey')==='null'){
+        $decoded=get_setting_Emsfb('decoded');
+        $decoded=is_object($decoded)?clone $decoded:new stdClass();
+        $decoded->stripeSKey='sk_test_efbverification000000';
+        get_setting_Emsfb('_clear_cache');
+        wp_cache_set('settings:decoded',$decoded,'emsfb');
+        if(class_exists('Emsfb\\Stripe_Keys_Efb'))\Emsfb\Stripe_Keys_Efb::forget();
+    }
     $original_health=get_option(\Emsfb\Request_Health::OPTION,null);
     $original_event=wp_next_scheduled('emsfb_stripe_reconcile_efb'); // the outage check queues a background re-check
     $rows=array(); $passed=0;
