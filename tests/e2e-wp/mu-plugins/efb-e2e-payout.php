@@ -15,10 +15,17 @@
 // (efb-e2e-0guard.php); for the owner and for visitors, and on a site without the guard, it does nothing.
 if ( ! function_exists( 'efb_e2e_guest_free' ) && is_readable( __DIR__ . '/efb-e2e-0guard.php' ) ) require_once __DIR__ . '/efb-e2e-0guard.php';
 if ( ! function_exists( 'efb_e2e_guest_free' ) || ! efb_e2e_guest_free() ) return;
-/* Which core folder this request runs (the mixed-version tests wait for it after they swap a version). */
+/* The mixed-version tests swap links; PHP remembers for two minutes where a link led (realpath cache, opcache), and a
+ * request then ran the version from before the swap. A request of the run looks again. */
+clearstatcache( true );
+if ( function_exists( 'ini_set' ) ) @ini_set( 'opcache.revalidate_path', '1' ); // phpcs:ignore
+/* Which core and add-on folders this request runs (the mixed-version tests wait for them after they swap a version). */
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'efb-e2e/v1', 'payout-probe', array( 'methods' => 'GET', 'permission_callback' => '__return_true', 'callback' => function () {
-		return array( 'dir' => defined( 'EMSFB_PLUGIN_DIRECTORY' ) ? realpath( EMSFB_PLUGIN_DIRECTORY ) : '' );
+		if ( function_exists( 'opcache_reset' ) ) @opcache_reset(); // phpcs:ignore -- else the site's other visitors keep the version from before
+		$addons = array();
+		foreach ( defined( 'EMSFB_PLUGIN_DIRECTORY' ) ? array( 'stripe', 'paypal', 'persiapay' ) : array() as $a ) $addons[ $a ] = (string) realpath( EMSFB_PLUGIN_DIRECTORY . '/vendor/' . $a );
+		return array( 'dir' => defined( 'EMSFB_PLUGIN_DIRECTORY' ) ? realpath( EMSFB_PLUGIN_DIRECTORY ) : '', 'addons' => $addons );
 	} ) );
 } );
 

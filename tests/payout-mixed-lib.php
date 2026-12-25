@@ -12,8 +12,8 @@
  *
  * Snapshots are made once under sys_get_temp_dir()/efb-payout-snap. The site's plugin folder
  * (wp-content/plugins/easy-form-builder) and the core's vendor/<dir> are symbolic links: only links are changed. The
- * test server must re-read links soon (php -d realpath_cache_ttl=1); use() waits until the site answers with the
- * expected version (ctl-payout.php versions, read over HTTP-independent WP-CLI, and a probe over HTTP).
+ * test server must re-read links: a request of the run does (mu-plugins/efb-e2e-payout.php). setup() waits until the site
+ * answers with the expected folders (ctl-payout.php versions, read over HTTP-independent WP-CLI, and a probe over HTTP).
  */
 
 require_once __DIR__ . '/f11-http-lib.php';
@@ -127,13 +127,16 @@ class EfbPayoutMixed {
 		return $core_dir;
 	}
 
-	/** Until the site (WP-CLI and HTTP) runs the core folder just put in place. */
+	/** Until the site (WP-CLI and HTTP) runs the core and add-on folders just put in place. */
 	private function wait($core_dir) {
+		clearstatcache(true);
 		$want = realpath($core_dir);
+		$addons = array();
+		foreach (self::ADDONS as $a) $addons[$a] = (string) realpath($want . '/vendor/' . $a);
 		for ($i = 0; $i < 70; $i++) {
 			$v = $this->ctl('versions');
 			$r = $this->H->http('GET', '/wp-json/efb-e2e/v1/payout-probe', null, array(), false);
-			if (is_array($v) && ($v['dir'] ?? '') === $want && ($r['json']['dir'] ?? '') === $want) return true;
+			if (is_array($v) && ($v['dir'] ?? '') === $want && ($r['json']['dir'] ?? '') === $want && ($r['json']['addons'] ?? null) === $addons) return true;
 			usleep($i < 10 ? 300000 : 2000000);
 		}
 		throw new RuntimeException('the site did not switch to ' . $want);
