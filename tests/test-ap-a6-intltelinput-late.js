@@ -12,6 +12,9 @@
  * plugin does. The init must wait for it instead of throwing, then attach (.iti wrapper).
  * Also checks that the public enqueue declares the library as a dependency of the core script.
  *
+ * Also: on a form page both scripts set up the same field. It must get one country button, not two on top of each
+ * other (two tab stops, two lists); a copied field (data-intl-tel-input-id and all) still gets its own.
+ *
  * Run: node tests/test-ap-a6-intltelinput-late.js
  */
 'use strict';
@@ -82,6 +85,27 @@ async function launch() {
     c.check('JS renderer: still no page error', errors.length === 0, errors);
     await page.close();
   }
+  // 2b. The page as a visitor gets it: the inline script and pro_els-efb.js set up the same field, a stored number is put back.
+  for (const first of ['php', 'js']) {
+    const page = await browser.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('**/*', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><body></body>' }));
+    await page.goto('http://site.test/form/');
+    await page.addScriptTag({ content: "var efb_var={wp_lan:'en_US',language:'en_US',text:{},images:{utilsJs:'https://site.test/u.js'}};var valj_efb=[{type:'form'},{type:'step'},{id_:'mob1',type:'mobile',c_c:[]}];" });
+    await page.addScriptTag({ path: LIB }); await page.addScriptTag({ path: path.join(ROOT, 'includes/admin/assets/js/pro_els-efb.js') });
+    const n = await page.evaluate(async ([html, js, first]) => {
+      window.sessionPub_emsFormBuilder = 's'; window.fun_sendBack_emsFormBuilder = () => {}; window.get_row_sendback_by_id_efb = () => -1;
+      document.body.insertAdjacentHTML('beforeend', '<div id="f">' + html + '<small id="mob1_-message"></small></div>');
+      const run = { php: () => { const s = document.createElement('script'); s.textContent = js; document.body.appendChild(s); }, js: () => load_intlTelInput_efb('mob1', 2) };
+      run[first](); await new Promise((r) => setTimeout(r, 1300)); run[first === 'php' ? 'js' : 'php'](); await new Promise((r) => setTimeout(r, 1500));
+      const out = { buttons: document.querySelectorAll('#f button.iti__selected-country').length, wraps: document.querySelectorAll('#f .iti').length };
+      const c = document.getElementById('mob1_').cloneNode(true); c.id = 'mob2_'; document.body.appendChild(c); valj_efb.push({ id_: 'mob2', type: 'mobile', c_c: [] }); load_intlTelInput_efb('mob2', 3); await new Promise((r) => setTimeout(r, 1300));
+      out.copy = !!document.querySelector('.iti #mob2_'); return out;
+    }, [phpOut[0], phpOut[1], first]);
+    c.check(`both scripts (${first} first): one country button, one wrapper`, n.buttons === 1 && n.wraps === 1, n);
+    c.check(`both scripts (${first} first): a copy of the field gets its own button`, n.copy, n);
+    c.check(`both scripts (${first} first): no page error`, errors.length === 0, errors);
+    await page.close();
+  }
   await browser.close();
 
   // 3. Dependencies: the public core script waits for the library when the form has a mobile field.
@@ -91,5 +115,6 @@ async function launch() {
     /intlTelInput-js/.test(head) && /\$core_deps\[\] = 'intlTelInput-js'/.test(head));
   const nv = fs.readFileSync(path.join(ROOT, 'includes/admin/assets/js/new-efb.js'), 'utf8');
   c.check('response viewer does not call window.intlTelInput unguarded', !/\n\s*const iti = window\.intlTelInput\(el, \{/.test(nv) || /typeof window\.intlTelInput [!=]== 'function'/.test(nv));
+  c.check('a number put back into the field uses its country button too', /intlTelInput\.getInstance\?\.\(el\)/.test(nv));
   c.done();
 })();

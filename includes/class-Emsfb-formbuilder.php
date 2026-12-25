@@ -1704,7 +1704,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 					if (n < 900) setTimeout(function() { efbItiInit_%14$s(n + 1); }, n < 300 ? 100 : 1000);
 					return;
 				}
-				const iti = window.intlTelInput(el_emsfb_%14$s, {
+				/* pro_els-efb.js sets up the same field: the first one draws the country button */
+				const has = window.intlTelInput.getInstance?.(el_emsfb_%14$s);
+				const iti = has?.ui?.telInput === el_emsfb_%14$s ? has : window.intlTelInput(el_emsfb_%14$s, {
 					onlyCountries: %11$s,
 					initialCountry: "%13$s",
 					nationalMode: true,

@@ -784,7 +784,8 @@ load_intlTelInput_efb = (rndm, iVJ, tries = 0) => {
           loadUtils: () => import(ulitisJs),
       };
       if (initialCountry) itiOptions.initialCountry = initialCountry;
-      iti = window.intlTelInput(el_mobile, itiOptions);
+      iti = window.intlTelInput.getInstance?.(el_mobile); // the form's inline script may have set it up already
+      if (iti?.ui?.telInput !== el_mobile) iti = window.intlTelInput(el_mobile, itiOptions);
         forceIntlContainerRtlEfb(el_mobile);
       // Persian and Arabic-Indic digits (phone keyboards in Iran and the Arab world) to 0-9.
       el_mobile.addEventListener('input', function () {
