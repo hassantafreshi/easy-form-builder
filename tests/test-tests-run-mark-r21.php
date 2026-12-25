@@ -131,6 +131,15 @@ if (is_dir(dirname(__DIR__) . '/node_modules/playwright') || trim((string) shell
 	$o = (string) shell_exec('cd ' . escapeshellarg(__DIR__) . ' && node -e ' . escapeshellarg($js) . ' 2>&1');
 	$g = preg_match('/^GOT (.*)$/m', $o, $m) ? json_decode($m[1], true) : null;
 	t('e. a script that loads lib.js by itself is a run: its requests are marked, and it is put back at its end', $g && $g[1]['run'] === $g[0] && $left() === $before, array($o, $left()));
+	/* A page of a run and a payment provider: a name nobody has below the provider's domain, so nothing is asked of it. */
+	foreach (array('wp-env.js', 'e2e-wp/lib.js') as $f) {
+		$js = 'const L = require(' . json_encode(__DIR__ . '/' . $f) . '); (async () => { const b = await L.launch(); const c = await b.newContext(); const p = await c.newPage(); const e = {}; p.on("requestfailed", (r) => { e[new URL(r.url()).hostname.split(".")[0]] = r.failure().errorText; });'
+			. ' await c.route("https://efb-standin.stripe.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: "window.standin = 1" })); await p.setContent("<script src=https://efb-standin.stripe.com/v3/></" + "script><script src=https://efb-nobody.stripe.com/v3/></" + "script>", { waitUntil: "load" });'
+			. ' console.log("GOT " + JSON.stringify([await p.evaluate(() => window.standin || 0), e])); await b.close(); process.exit(0); })();';
+		$o = (string) shell_exec('cd ' . escapeshellarg(__DIR__) . ' && env -u https_proxy -u HTTPS_PROXY -u http_proxy -u HTTP_PROXY node -e ' . escapeshellarg($js) . ' 2>&1');
+		$g = preg_match('/^GOT (.*)$/m', $o, $m) ? json_decode($m[1], true) : null;
+		t("i. a page of a run never reaches a payment provider: what the test's own route() does not answer is refused and said ($f)", $g && 1 === $g[0] && array('efb-nobody' => 'net::ERR_PROXY_CONNECTION_FAILED') === $g[1] && strpos($o, 'REFUSED: a page of this run asked efb-nobody.stripe.com') !== false, $o);
+	}
 } else {
 	echo "[SKIP] e: Playwright is not installed\n";
 }

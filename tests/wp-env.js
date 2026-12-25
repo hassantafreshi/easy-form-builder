@@ -21,7 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { markBrowser } = require('./e2e-wp/run-mark'); // QA r21 T1/T2: this run's requests carry its mark
+const { markBrowser, launchOptions } = require('./e2e-wp/run-mark'); // QA r21 T1/T2: this run's requests carry its mark
 
 const E2E_SITE = '/tmp/claude-0/-home-user/6470513e-3182-5834-893e-38f1388be77b/scratchpad/wpsite/site';
 const PLUGIN = path.resolve(__dirname, '..');
@@ -265,7 +265,7 @@ function skipWithoutWp(name) {
 
 /** Chromium for the browser tests; `options` are passed on (e.g. a viewport is set per page, not here). */
 async function launch(options = {}) {
-  return markBrowser(await launchPlain(options)); // QA r21 T1/T2: every page carries the run's mark (e2e-wp/run-mark.js)
+  return markBrowser(await launchPlain(launchOptions(options))); // QA r21 T1/T2: every page carries the run's mark (e2e-wp/run-mark.js)
 }
 async function launchPlain(options) {
   const { chromium } = require('playwright');

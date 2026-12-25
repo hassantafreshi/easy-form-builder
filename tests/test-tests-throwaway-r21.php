@@ -108,4 +108,18 @@ file_put_contents("$tmp/next.php", '<?php putenv("EFB_E2E_KEEP_PID"); require ' 
 $sh(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$tmp/next.php"));
 t('after the kill and the next start the site is what it was', $diff($start, $look()), array());
 
+/* c. A script that shows another theme (scenarios p2va-qa, p2f-f10): the owner's theme and his widgets in it. */
+$other = array_values(array_filter(array('twentytwentyfive', 'twentytwentyfour', 'twentytwentythree'), function ($s) use ($H, $wpcli) { return is_dir(rtrim($H->site, '/') . "/wp-content/themes/{$s}") && strpos((string) shell_exec($wpcli . ' option get stylesheet 2>/dev/null'), $s) === false; }));
+if (!$other) { echo "[SKIP] c: the site has one theme\n"; efb_done(); }
+$go = function ($end) use ($dir, $other, $H) {
+	return 'node -e ' . escapeshellarg('const L = require(' . json_encode("$dir/lib.js") . '); (async () => { const see = async () => { for (let i = 0; i < 3; i++) await fetch(L.CFG.base + "/?theme=" + i); };'
+		. ' L.ctl("state"); const was = L.wp("option", "get", "stylesheet").trim().split("\n").pop(); L.wp("theme", "activate", ' . json_encode($other[0]) . '); await see(); console.log("ON"); ' . $end . ' L.wp("theme", "activate", was); await see(); })();');
+};
+$r = $sh($go(''));
+t('after a script that switched the theme and back the theme, its settings and the widgets are what they were', array(strpos($r[1], 'ON') !== false, $diff($start, $look())), array(true, array()));
+$r = $sh($go('process.kill(process.pid, 9);'));
+$mid = $diff($start, $look());
+$sh(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$tmp/next.php"));
+t('killed in the other theme: the next start puts the owner\'s back', array((bool) preg_grep('/option stylesheet/', $mid), $diff($start, $look())), array(true, array()));
+
 efb_done();

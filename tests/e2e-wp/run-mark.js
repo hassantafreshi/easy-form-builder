@@ -28,10 +28,37 @@ const isSite = (u) => { const o = origin(u); return o !== '' && sites().includes
 
 const siteCookies = () => [...new Set(sites())].filter(Boolean).map((url) => ({ name: COOKIE, value: mark(), url: url + '/', httpOnly: true }));
 
+/* Point (b) of QA r21: a page of a run never speaks to a real payment or captcha provider. What a test's own route() does
+ * not answer ends at a closed port of this machine and is said once per host. By a proxy script, not a route on every
+ * page: a route turns the browser's cache off. A test that speaks to one on purpose names it in EFB_E2E_OUTSIDE. */
+const PROVIDERS = ['stripe.com', 'paypal.com', 'paypalobjects.com', 'zarinpal.com', 'tap.company', 'mollie.com', 'payplug.com', 'tappaysdk.com', 'omise.co', 'paytabs.com', 'paymob.com', 'xendit.co',
+  'hcaptcha.com', 'recaptcha.net', 'www.google.com', 'challenges.cloudflare.com', 'friendlycaptcha.com', 'friendlycaptcha.eu']
+  .filter((h) => !String(process.env.EFB_E2E_OUTSIDE || '').split(',').some((o) => o.trim() !== '' && (o.trim() === h || o.trim().endsWith('.' + h))));
+const providerOf = (u) => { try { const h = new URL(u).hostname; return PROVIDERS.some((p) => h === p || h.endsWith('.' + p)) ? h : ''; } catch (e) { return ''; } };
+/** The launch options with the proxy script; a test that sets a proxy of its own keeps it. */
+function launchOptions(options = {}) {
+  const args = options.args || [];
+  if (options.proxy || args.some((a) => /^--(proxy-|no-proxy)/.test(a))) return options;
+  let out = 'DIRECT';
+  try { out = 'PROXY ' + new URL(process.env.https_proxy || process.env.HTTPS_PROXY).host; } catch (e) { /* none */ }
+  const pac = `function FindProxyForURL(u, h) { if (/(^|\\.)(${PROVIDERS.join('|').replace(/\./g, '\\.')})$/.test(h)) return 'PROXY 127.0.0.1:9'; return /^(localhost|127\\.|\\[?::1)/.test(h) ? 'DIRECT' : '${out}'; }`;
+  return { ...options, args: [...args, '--proxy-pac-url=data:application/x-ns-proxy-autoconfig;base64,' + Buffer.from(pac).toString('base64')] };
+}
+const refused = new Set();
+function sayRefused(ctx) {
+  ctx.on('requestfailed', (r) => {
+    const h = providerOf(r.url());
+    if (!h || refused.has(h) || !/PROXY/.test((r.failure() || {}).errorText || '')) return;
+    refused.add(h);
+    console.log(`REFUSED: a page of this run asked ${h} and no stand-in of the test answered (route(), or EFB_E2E_OUTSIDE=${h} for a test that means the real one).`);
+  });
+}
+
 /** The pages of this context carry the run's mark to the site, also after the test clears its cookies. */
 async function markContext(ctx) {
   if (!ctx || ctx.efbRunMarked) return ctx;
   ctx.efbRunMarked = true;
+  sayRefused(ctx);
   const clear = ctx.clearCookies.bind(ctx), list = ctx.cookies.bind(ctx);
   ctx.clearCookies = async (...a) => { await clear(...a); await ctx.addCookies(siteCookies()); };
   ctx.cookies = async (...a) => (await list(...a)).filter((c) => c.name !== COOKIE);
@@ -88,4 +115,4 @@ if (!globalThis.efbRunMarkInstalled) {
   }
 }
 
-module.exports = { HEADER, mark, isSite, markBrowser, markContext };
+module.exports = { HEADER, mark, isSite, markBrowser, markContext, launchOptions };

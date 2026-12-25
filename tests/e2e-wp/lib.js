@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
-const { markBrowser } = require('./run-mark'); // QA r21 T1/T2: this run's requests carry its mark
+const { markBrowser, launchOptions } = require('./run-mark'); // QA r21 T1/T2: this run's requests carry its mark
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -62,10 +62,11 @@ function freshInstall() {
 }
 
 /* What the scenarios change besides the settings row and the plan (site-keep.php keeps those itself): the language, the
- * plugin's version, the add-ons' own options. A name with % is a pattern. */
+ * plugin's version, the add-ons' own options, the theme with its widgets (a switch there and back moves the widgets). A name with % is a pattern. */
 const KEEP = ['WPLANG', 'usermeta:locale', 'usermeta:efb_split_notice_dismissed', 'emsfb_version', 'emsfb_text_version', 'emsfb_onboarding_%', 'emsfb_addon_%',
   'emsfb_acl_form_%', 'emsfb_adr_%', 'emsfb_cpv_%', 'emsfb_dev_mode', 'emsfb_favorite_fields', 'emsfb_geo_failures', 'emsfb_googlesheet_settings', 'emsfb_human_shield_settings',
-  'emsfb_l10n_%', 'emsfb_pay_%', 'emsfb_pgw_%', 'emsfb_pro_price', 'emsfb_secrets_unreadable', 'emsfb_split_%', 'emsfb_stock_pools', 'emsfb_review_%', 'emsfb_renew_%', 'fresh_site'];
+  'emsfb_l10n_%', 'emsfb_pay_%', 'emsfb_pgw_%', 'emsfb_pro_price', 'emsfb_secrets_unreadable', 'emsfb_split_%', 'emsfb_stock_pools', 'emsfb_review_%', 'emsfb_renew_%', 'fresh_site',
+  'template', 'stylesheet', 'current_theme', 'theme_switched', 'theme_mods_%', 'sidebars_widgets', 'usermeta:wp_persisted_preferences'];
 
 /**
  * QA r21 T4 (decision 23 on test sites): called once by run.js before its first scenario.
@@ -95,13 +96,14 @@ async function launch() {
   return markBrowser(await launchPlain()); // QA r21 T1/T2: every page carries the run's mark (run-mark.js)
 }
 async function launchPlain() {
-  if (process.env.EFB_CHROMIUM) return chromium.launch({ executablePath: process.env.EFB_CHROMIUM });
-  try { return await chromium.launch(); } catch (e) {
+  const o = launchOptions();
+  if (process.env.EFB_CHROMIUM) return chromium.launch({ ...o, executablePath: process.env.EFB_CHROMIUM });
+  try { return await chromium.launch(o); } catch (e) {
     const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
     const dirs = fs.existsSync(base) ? fs.readdirSync(base).filter((d) => /^chromium_headless_shell-\d+$/.test(d)).sort().reverse() : [];
     for (const d of dirs) {
       const exe = path.join(base, d, 'chrome-headless-shell-linux64', 'chrome-headless-shell');
-      if (fs.existsSync(exe)) return chromium.launch({ executablePath: exe });
+      if (fs.existsSync(exe)) return chromium.launch({ ...o, executablePath: exe });
     }
     throw e;
   }

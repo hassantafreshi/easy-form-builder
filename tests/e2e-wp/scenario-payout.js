@@ -65,6 +65,9 @@ module.exports = function (S) {
     await ctx.route(/^https:\/\/www\.(sandbox\.)?paypal\.com\//, (r) => r.fulfill({ status: 302, headers: { location: to('paypal', new URL(r.request().url()).searchParams.get('token')) } }));
     await ctx.route(/^https:\/\/(sandbox|payment)\.zarinpal\.com\/pg\/StartPay\//, (r) => r.fulfill({ status: 302, headers: { location: to('zarinpal', new URL(r.request().url()).pathname.split('/').pop()) } }));
   }
+  /** The older Stripe field loads Stripe's own script: a stand-in whose card boxes stay empty (no request leaves the machine). */
+  const STRIPE_JS = "window.Stripe = function () { var el = function () { return { mount: function () {}, on: function () {}, update: function () {}, focus: function () {}, clear: function () {} }; }; var no = function () { return Promise.resolve({ error: { message: 'stand-in' } }); }; return { elements: function () { return { create: el }; }, confirmCardPayment: no, createToken: no }; };";
+  const stripeJs = (ctx) => ctx.route(/^https:\/\/js\.stripe\.com\//, (r) => r.fulfill({ contentType: 'text/javascript', body: STRIPE_JS }));
   async function guest(context, F, label, vp) {
     const ctx = await context(vp || {}, label);
     await routeProviders(ctx);
@@ -192,7 +195,7 @@ module.exports = function (S) {
       await a.waitForFunction((id) => { const r = document.querySelector(`#efbPayMovesList [data-form="${id}"]`); return r && r.getAttribute('data-status') === 'rolled_back'; }, Number(S1.form_id), { timeout: 20000 });
       m = await moves(a);
       R.check('payout/e: Move back (confirmed) → "Moved back" with Move now; the form is its original JSON byte for byte', (m.find((x) => x.id === Number(S1.form_id)) || {}).btn === 'Move now' && pctl('form-json', String(S1.form_id)).sha === sha, m);
-      const g2ctx = await context({}, 'payout-legacy-again');
+      const g2ctx = await context({}, 'payout-legacy-again'); await stripeJs(g2ctx);
       const g2 = await g2ctx.newPage();
       await g2.goto(ctl('page', String(S1.form_id)).url, { waitUntil: 'load' });
       await g2.waitForSelector('.stripe.emsFormBuilder_v', { timeout: 20000 }).catch(() => {});
@@ -231,9 +234,8 @@ module.exports = function (S) {
         const p2 = await a.evaluate(() => ({ keys: !!document.getElementById('stripeSKey_emsFormBuilder'), rows: Array.from(document.querySelectorAll('#efbPayAddons .efb-cpa-row')).filter((r) => !r.closest('#efbPayMoves')).map((r) => r.querySelector('.efb-cpa-st').textContent) }));
         R.check(`payout-mixed ${name} step 2: Settings › Payments — ${core === 'new' ? 'no key boxes; each old add-on "Update or turn on the add-on"' : 'the old core keeps its key boxes'}`, core === 'new' ? (!p2.keys && p2.rows.length === 3 && p2.rows.every((t) => t === 'Update or turn on the add-on')) : p2.keys, p2);
         /* steps 3–4 */
-        const gctx = await context({}, 'payout-mixed-guest-' + name);
+        const gctx = await context({}, 'payout-mixed-guest-' + name); await stripeJs(gctx);
         const g = await gctx.newPage();
-        // js.stripe.com is not reachable here: wait for the page and the field, not for the network to be idle.
         await g.goto(ctl('page', String(F.form_id)).url, { waitUntil: 'load' });
         await g.waitForSelector('.stripe.emsFormBuilder_v, [data-efb-pay-blocked]', { timeout: 20000 }).catch(() => {});
         const p3 = await g.evaluate(() => ({ blocked: !!document.querySelector('[data-efb-pay-blocked]'), box: !!document.querySelector('.stripe.emsFormBuilder_v'), text: (document.querySelector('[data-efb-pay-blocked]') || {}).textContent || '' }));
@@ -348,7 +350,7 @@ module.exports = function (S) {
               await shot(g, 'visitor-stripecheckout', '.efb-pf');
               await gctx.close();
             } else {
-              const gctx = await context(vp, `payout-shots-guest-old-${loc}`);
+              const gctx = await context(vp, `payout-shots-guest-old-${loc}`); await stripeJs(gctx);
               const g = await gctx.newPage();
               await g.goto(ctl('page', String(F.form_id)).url, { waitUntil: 'load' });
               await g.waitForSelector('.stripe.emsFormBuilder_v', { timeout: 20000 }).catch(() => {});
