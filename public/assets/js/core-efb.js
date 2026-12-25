@@ -5382,6 +5382,11 @@ async function fun_validation_efb_v4(form_id) {
       if (state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; }
       continue;
     }
+    // A map takes exactly its number of points (as the server does): too few are said here, at the map (maps-efb.js).
+    if (row > 1 && current_s_efb == valj_efb[row].step && valj_efb[row].type === 'maps' && typeof window.efbMapsCheck === 'function' && !window.efbMapsCheck(valj_efb[row], form_id)) {
+      if (state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; }
+      continue;
+    }
     // QA r6 G3-4: a required fill-in-the-blanks field names its empty blanks (the add-on's check), not "required".
     if (row > 1 && current_s_efb == valj_efb[row].step && valj_efb[row].type === 'blanks' && window.EFBBlanks && typeof EFBBlanks.check === 'function') {
       if (!EFBBlanks.check(valj_efb[row], form_id) && state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; }
