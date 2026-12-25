@@ -4420,10 +4420,11 @@ public function check_nonce_permission_efb($request) {
 
 	private function issue_response_upload_token_efb($message_id, $track) {
 		$token = wp_generate_password(48, false, false);
+		// Not tied to the visitor's address: it changes between two requests
+		// behind a CDN, or when a phone moves from Wi-Fi to mobile data.
 		$record = array(
 			'message_id' => absint($message_id),
 			'track_hash' => hash('sha256', (string) $track),
-			'ip_hash'    => hash('sha256', $this->get_ip_address()),
 		);
 		if (!set_transient($this->response_upload_token_key_efb($token), $record, 30 * MINUTE_IN_SECONDS)) {
 			\Emsfb\Request_Health::record('upload',503,'server','ticket_token_storage_failed');
@@ -4469,10 +4470,9 @@ public function check_nonce_permission_efb($request) {
 			$token = (string) $token;
 			$record = $token === '' ? false : get_transient($this->response_upload_token_key_efb($token));
 			if (!is_array($record)
-				|| !isset($record['message_id'], $record['track_hash'], $record['ip_hash'])
+				|| !isset($record['message_id'], $record['track_hash'])
 				|| (int) $record['message_id'] !== $message_id
-				|| !hash_equals((string) $record['track_hash'], hash('sha256', $stored_track))
-				|| !hash_equals((string) $record['ip_hash'], hash('sha256', $this->get_ip_address()))) {
+				|| !hash_equals((string) $record['track_hash'], hash('sha256', $stored_track))) {
 				return false;
 			}
 		}
