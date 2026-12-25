@@ -118,16 +118,27 @@ foreach (array('counter table' => true, 'transients' => false) as $with => $tabl
 /* ---- the login form's own limit, on the same counters ---- */
 $reset(true);
 require_once $inc . 'class-Emsfb-account-links.php';
-$try = function ($ip, $name, $more = array()) { $_SERVER = array('REMOTE_ADDR' => $ip) + $more; return Emsfb\Account_Links::sign_in($name); };
+// Every password here is a wrong one: 'anna' (also by her address) is an account, the others are not.
+foreach (array(
+	'apply_filters' => 'return func_get_arg(1);', 'add_filter' => 'return true;', 'remove_filter' => 'return true;',
+	'sanitize_user' => 'return trim(func_get_arg(0));', 'is_email' => 'return strpos(func_get_arg(0), "@") !== false;', 'wp_signon' => 'return new stdClass();',
+	'get_user_by' => '$v = strtolower(func_get_arg(1)); return $v === (func_get_arg(0) === "login" ? "anna" : "anna@example.test") ? (object) array("ID" => 7) : false;',
+) as $f => $code) if (!function_exists($f)) eval("function {$f}() { {$code} }");
+$try = function ($ip, $name, $more = array()) { $_SERVER = array('REMOTE_ADDR' => $ip) + $more; return Emsfb\Account_Links::sign_in(array('user_login' => $name, 'user_password' => 'x', 'remember' => false)) !== false; };
 $n = 0; for ($i = 0; $i < 60; $i++) $n += (int) $try('203.0.113.9', 'anna');
 t('login: 10 wrong passwords for one account from one address', array($n, $try('203.0.113.9', 'ben'), $try('203.0.113.8', 'anna')), array(10, true, true));
 $n = 0; for ($i = 0; $i < 60; $i++) $n += (int) $try('2001:db8:9:' . $i . '::1', 'anna');
 t('login: 40 from the networks of one IPv6 /48', $n, 40);
 $reset(true);
+$n = 0; for ($i = 0; $i < 60; $i++) $n += (int) $try('203.0.113.9', array('anna', 'ANNA', ' anna', 'Anna@example.test')[$i % 4]);
+t('login: 10 for one account, however its name is written', $n, 10);
+$reset(true);
 $n = 0; for ($i = 0; $i < 60; $i++) $n += (int) $try('172.18.0.5', 'anna', array('HTTP_X_FORWARDED_FOR' => '198.51.100.' . $i));
 t('login behind a proxy that is not confirmed: 10 for one account', $n, 10);
 $n = 0; for ($i = 0; $i < 60; $i++) $n += (int) $try('172.18.0.5', 'user' . $i, array('HTTP_X_FORWARDED_FOR' => '198.51.100.' . $i));
 t('... 60 visitors with a mistyped password each: nobody waits', $n, 60);
+for (; $i < 300; $i++) $n += (int) $try('172.18.0.5', 'user' . $i, array('HTTP_X_FORWARDED_FOR' => '198.51.' . intdiv($i, 250) . '.' . $i % 250));
+t('... 160 in all (10 used above), whatever address the request names', $n > 60 && $n <= 150, true);
 
 /* ---- lookups that arrive together ---- */
 if (function_exists('pcntl_fork')) {

@@ -3673,18 +3673,17 @@ public function check_nonce_permission_efb($request) {
 					$response = ['success' => false, 'm' => esc_html__('Invalid Email address', 'easy-form-builder')];
 					if ($email!==null && is_email($email)) {
 
-						$state= get_user_by( 'email', $email);
-
 						$texts = ['imvpwsy'];
 						$lanTextReg =$this->efbFunction->text_efb($texts);
-						if(is_object($state)){
+						/* QA r11: the visitor's answer first (the SMTP host kept the visitor waiting), the same one for every
+						 * address; then the link and its e-mail, for an account that may set a new password. The page's session
+						 * stays open: the visitor can ask again on the same page (recovery_gate_efb() counts the requests). */
+						$this->efb_send_json_and_continue(array( 'success' => true, 'm' => $lanTextReg['imvpwsy']), 200);
+						$state= get_user_by( 'email', $email);
+						if(is_object($state) && \Emsfb\Account_Links::may_reset($state)){
 							$username = $state->data->user_login;
 							$subject = esc_html__("Password recovery", 'easy-form-builder') . " [" . get_bloginfo('name') . "]";
 							$pro = $this->efbFunction->is_efb_pro(1);
-							/* QA r11: the visitor's answer first, then the link and its e-mail (the SMTP host kept the visitor
-							 * waiting). The page's session stays open, as for an address without an account: the visitor can
-							 * ask again on the same page (recovery_gate_efb() counts the requests). */
-							$this->efb_send_json_and_continue(array( 'success' => true, 'm' => $lanTextReg['imvpwsy']), 200);
 							$recovery_url = $this->fun_get_content_email_register_recovery_efb((int) $state->ID, $username, $email, $this->id, 'recovery', $page_id)['url'];
 							// Use the plugin's centralized email sender with the full recovery URL
 							$this->efbFunction->send_email_state_new(
@@ -3696,10 +3695,8 @@ public function check_nonce_permission_efb($request) {
 								$recovery_url,
 								$plugin_settings
 							);
-							exit;
 						}
-
-						$response = array( 'success' => true, 'm' => $lanTextReg['imvpwsy']);
+						exit;
 					}
 					wp_send_json_success($response,200);
 
@@ -4390,14 +4387,13 @@ public function check_nonce_permission_efb($request) {
 										'user_password' => wp_slash($password),
 										'remember' => true
 									];
-									if (!\Emsfb\Account_Links::sign_in($username)) wp_send_json_success(['success' => true, 'm' => ['state' => false, 'pro' => $is_pro, 'error' => \Emsfb\Track_Code::wait_text()]], 200);
-									$user = wp_signon($creds); // sets the cookies (the secure ones on https) and fires wp_login
+									$user = \Emsfb\Account_Links::sign_in($creds); // sets the cookies (the secure ones on https) and fires wp_login
+									if (!$user) wp_send_json_success(['success' => true, 'm' => ['state' => false, 'pro' => $is_pro, 'error' => \Emsfb\Track_Code::wait_text()]], 200);
 									if(is_array($form_fields_array) && isset($form_fields_array[0]['rePage']) && isset($form_fields_array[0]['thank_you'] ) && $form_fields_array[0]['thank_you'] == "rdrct"){
 										$redirect_url = $this->string_to_url($form_fields_array[0]['rePage']);
 									}
 									if (isset($user->ID)) {
 										wp_set_current_user($user->ID);
-										\Emsfb\Account_Links::sign_in($username, true);
 										$send = [
 											'state' => true,
 											'display_name' => $user->data->display_name,

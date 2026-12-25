@@ -699,16 +699,22 @@ Upload these add-on zips before core 4.3.2 (release order, owner decision 3); `d
 
 * Hardening: a draft form takes nothing from visitors on any route and tells them no state (`Form_Status::refuses()`).
   An entry from a page that was opened while the form was published is still saved; a draft register form makes no
-  account. The plugin's admins try their drafts as before.
+  account. The plugin's admins try their drafts as before. The older Stripe, PayPal and Persia Pay fields follow the
+  form's rules (draft, members only) before a payment starts, also with an older add-on (`efb_gate_prepare()`).
 * Hardening: the links of the register and password-recovery e-mails (new class `Emsfb\Account_Links`). The table keeps a
   keyed hash of a link's code; a link works once, and ends when the account's address or (recovery) its password changes;
   links mailed before the update work for their day. Activating an account keeps a role the owner gave it meanwhile.
-  Recovery answers the same way for every address, also when it is asked again on the same page.
+  Recovery answers the same way for every address, headers included, also when it is asked again on the same page, and
+  asks WordPress' `allow_password_reset` filter.
+* Fixed: "Password recovery" on a login form with a CAPTCHA stayed on "Please wait" and sent nothing; an address that is
+  pasted or filled in by the browser opens its Send button. Tests: `tests/test-login-recovery-browser.js`.
 * Changed: the login form signs in with `wp_signon()` alone: WordPress' own cookies, the secure ones on https, and one
   `wp_login` (the extra cookie and the second `wp_login` are gone).
 * Hardening: the login form takes 10 wrong passwords for one account, and 40 in all, from one address in 15 minutes, then
-  asks the visitor to wait; the right password counts nothing (`Account_Links::sign_in()`, filter `efb_login_fail_max`,
-  0 = no limit of the plugin's own). Lockout plugins work as before.
+  asks the visitor to wait, however the account's name is written (160 in all behind a proxy that is not confirmed); the
+  right password counts nothing
+  (`Account_Links::sign_in()`, filter `efb_login_fail_max`, 0 = no limit of the plugin's own). Lockout plugins work as
+  before. An application password is for the REST API only, as on `wp-login.php`.
 * Changed: an incomplete account link (or another plugin's `?state=` in the address) sends no e-mail and no longer hides
   the page's form; the notice of a failed session, still used by the older Persia Pay checkout, goes out at most once a
   day and lists plugin names and versions only. Tests: `tests/test-account-forms-http.php`.
@@ -716,7 +722,8 @@ Upload these add-on zips before core 4.3.2 (release order, owner decision 3); `d
   form's rules (draft, members only, role, schedule, lock); one address asks at most 60 times a minute and 600 an hour
   (filter `efb_autofill_per_minute`). "Previously submitted entries" are the signed-in visitor's own ones
   (`Form_Gate::autofill_refused()`; needs the Auto-Populate add-on of this release); data sets and external APIs work as
-  before, and a typed value is encoded in the API's address and body. Tests: `tests/test-autofill-own-form-http.php`; in
+  before, and a typed value is encoded in the API's address and body. With several search fields the form is looked up
+  once all of them have a value, and a row of the data set has to match each. Tests: `tests/test-autofill-own-form-http.php`; in
   the add-ons' repository `tests/test-autofill-own-form.php`.
 * Paymob: when the form has no name or mobile field, the visitor types them next to Pay (Paymob never gets "NA" for a missing value, owner decision 15); the settings show the Integration IDs as a table.
 * Stripe and PayPal: the amount column of their payments table (`emsfb_pay_`) is `decimal(15,3)`; an existing `decimal(12,2)` column is widened once, so KWD, BHD, OMR and JOD amounts keep their three decimals (BUGS-FOUND row 135).

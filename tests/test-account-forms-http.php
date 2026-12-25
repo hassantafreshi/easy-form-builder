@@ -4,8 +4,10 @@
  *  A a draft takes nothing from visitors, whatever the request carries (no account, no entry, no state); its admin still
  *    tries it; a page opened while the form was published is still sent, and a published form answers cached pages;
  *  B sign-in: WordPress' own cookies, once (the secure ones on https), and one wp_login; one address has a limited number
- *    of wrong passwords for an account in 15 minutes, a right one counts nothing;
- *  C password recovery: the same answer and the same page session for an address with and without an account;
+ *    of wrong passwords for an account in 15 minutes, however its name is written and whatever address a header names, a
+ *    right one counts nothing; an application password is for the REST API, not for this form (as on wp-login.php);
+ *  C password recovery: the same answer (its headers too) and the same page session for an address with and without an
+ *    account; WordPress' own allow_password_reset is asked, for the mail and for the link;
  *  D the links of the register and recovery e-mails: the site keeps no usable code, a link works once, ends with the
  *    next password or address change, links mailed before the update work, a registration link works after a recovery;
  *  E an incomplete link (or another plugin's ?state=) sends no mail and leaves the page's form alone; the notice of a
@@ -32,6 +34,8 @@ $H->temp_mu('efb-account-forms-' . getmypid() . '.php', '<?php
 add_filter("pre_wp_mail", function ($p, $a) { $l = (array) get_option("efb_e2e_af_mail", array()); $l[] = array("to" => (array) $a["to"], "text" => html_entity_decode((string) $a["message"])); update_option("efb_e2e_af_mail", $l, false); return $p; }, 5, 2);
 add_action("wp_login", function ($n) { update_option("efb_e2e_af_login", array_merge((array) get_option("efb_e2e_af_login", array()), array($n)), false); });
 if (!empty($_SERVER["HTTP_X_EFB_TEST_TLS"])) { $_SERVER["HTTPS"] = "on"; }
+add_filter("wp_is_application_passwords_available", "__return_true");
+if (!empty($_SERVER["HTTP_X_EFB_TEST_NORESET"])) add_filter("allow_password_reset", "__return_false");
 if (!empty($_SERVER["HTTP_X_EFB_TEST_LIMIT"])) add_filter("efb_login_fail_max", function () { return 3; });
 ');
 $mails = function ($clear = false) use ($wp) { return $wp('$l = (array) get_option("efb_e2e_af_mail", array());' . ($clear ? 'delete_option("efb_e2e_af_mail");' : '') . ' return array_values($l);'); };
@@ -113,7 +117,7 @@ $H->fresh_jar();
 $a = EfbF11Http::answer($login('wrong-' . $U['password']));
 t('B a wrong password: not signed in', ($a['m']['state'] ?? null), false);
 $U2 = $H->ctlb('user', 'efb_acc_two');
-$few = array('lgna', 'lgnf');
+$few = array('lgna', 'lgnf', 'lgnp');
 foreach ($few as $k) $H->ctlb('rl-reset', $k);
 if (900 - time() % 900 < 45) sleep(46); // all in one window
 $in = array();
@@ -130,17 +134,42 @@ foreach ($few as $k) $H->ctlb('rl-reset', $k);
 $H->fresh_jar();
 t('B … and after the wait the first one too', !empty(EfbF11Http::answer($login($U['password'], array('X-Efb-Test-Limit' => '1')))['m']['state']), true);
 
+foreach ($few as $k) $H->ctlb('rl-reset', $k);
+if (900 - time() % 900 < 60) sleep(61);
+$in = array();
+foreach (array($U['login'], '<i></i>' . strtoupper($U['login']), $U['login'] . '%20', $U['login'] . '@example.test', '&nbsp;' . $U['login']) as $who) $in[] = stripos((string) (EfbF11Http::answer($login('no', array('X-Efb-Test-Limit' => '1'), $who))['m']['error'] ?? ''), 'too many') !== false ? 'wait' : 'wrong';
+t('B an account has one limit, however its name is written', $in, array('wrong', 'wrong', 'wrong', 'wait', 'wait'));
+foreach ($few as $k) $H->ctlb('rl-reset', $k);
+$n = 0;
+for ($i = 0; $i < 60; $i++) if (stripos((string) (EfbF11Http::answer($login('no', array('X-Efb-Test-Limit' => '1', 'x-forwarded-for' => "81.2.{$i}.7"), 'efb-nobody-' . $i))['m']['error'] ?? ''), 'too many') === false) $n++;
+t('B an address has one limit for all names, whatever a header says (48 here: a proxy that is not confirmed)', $n >= 40 && $n <= 48, true);
+foreach ($few as $k) $H->ctlb('rl-reset', $k);
+$H->fresh_jar();
+$ap = $wp('add_filter("wp_is_application_passwords_available", "__return_true"); $r = WP_Application_Passwords::create_new_application_password(' . (int) $U['id'] . ', array("name" => "efb test " . wp_rand())); return is_wp_error($r) ? "" : $r[0];');
+$a = EfbF11Http::answer($login($ap));
+t('B an application password does not sign in here', array(strlen((string) $ap) > 20, $a['m']['state'] ?? null), array(true, false));
+$H->fresh_jar();
+t('B … it still works in the REST API', $H->http('GET', '/wp-json/wp/v2/users/me', null, array('Authorization' => 'Basic ' . base64_encode($U['login'] . ':' . $ap)))['json']['id'] ?? 0, (int) $U['id']);
+
 echo "--- C recovery ---\n";
 $H->fresh_jar();
-$rec = function ($mail, $prep) use ($H, $L, $page) { return $H->submit($L, array(), array('type' => 'recovery', 'page_id' => $page[$L]['id'], 'value' => json_encode(array('email' => $mail, 'recovery' => true, 'form_id' => $L))), $prep); };
-$seen = array();
+$rec = function ($mail, $prep, array $hx = array()) use ($H, $L, $page) { $H->extra = $hx; $r = $H->submit($L, array(), array('type' => 'recovery', 'page_id' => $page[$L]['id'], 'value' => json_encode(array('email' => $mail, 'recovery' => true, 'form_id' => $L))), $prep); $H->extra = array(); return $r; };
+$seen = $head = array();
 foreach (array('known' => $U['login'] . '@example.test', 'unknown' => 'nobody-' . mt_rand() . '@example.test') as $k => $mail) {
 	$H->ctlb('rl-reset', 'rcvr');
 	$p = $H->prepare($L);
 	for ($i = 0; $i < 4; $i++) { $r = $rec($mail, $p); $seen[$k][] = array($r['status'], $r['json']); }
+	$head[$k] = preg_replace('/^(date|x-efb-[a-z-]*|set-cookie):.*$/mi', '$1', $r['headers']);
 }
+t('C … and the same headers', $head['known'], $head['unknown']);
 t('C four requests of one page: the same answers with and without an account', $seen['known'], $seen['unknown']);
 t('C … all accepted (a visitor who mistyped the address tries again on the same page)', array_unique(array_column($seen['unknown'], 0)), array(200));
+usleep(500000);
+$mails(true);
+$H->ctlb('rl-reset', 'rcvr');
+$r = $rec($U['login'] . '@example.test', $H->prepare($L), array('X-Efb-Test-Noreset' => '1'));
+usleep(900000);
+t('C an account that may not get a new password: the same answer, no mail', array($r['json'], $mails()), array($seen['unknown'][0][1], array()));
 
 echo "--- D the links ---\n";
 $mails(true);
@@ -154,6 +183,9 @@ $codes = function () use ($wp) { return $wp('return $wpdb->get_col("SELECT code 
 $ask(); $one = $link($U['login'] . '@example.test');
 $ask(); $two = $link($U['login'] . '@example.test');
 t('D two recovery mails, two links', array(strlen($one['sc']) >= 32, strlen($two['sc']) >= 32, $one['sc'] !== $two['sc']), array(true, true, true));
+$H->extra = array('X-Efb-Test-Noreset' => '1');
+t('D an account that may not get a new password: its link neither opens nor sets one', array(strpos($view(array('sc' => $two['sc'], 'state' => $two['state'], 'username' => $two['username'])), 'id="passwordefb"') !== false, $set($two['sc'], 'Never-Set-2')), array(false, false));
+$H->extra = array();
 $stored = $codes();
 t('D the site keeps no usable code', array(in_array($one['sc'], $stored, true), in_array($two['sc'], $stored, true), count($stored) >= 2), array(false, false, true));
 t('D … what it keeps opens nothing', array_filter(array_map(function ($c) use ($set) { return $set($c, 'Never-Set-1'); }, array_slice($stored, -2))), array());

@@ -7,7 +7,7 @@
  * address; for a new password the current password too): a link ends when one of them changes, as WordPress' own does.
  * A row written before 4.3.2 holds the code itself; it still works for the rest of its day.
  *
- * And sign_in(): how many wrong passwords the login form takes.
+ * And sign_in(): the login form's sign-in, with a limit of wrong passwords.
  *
  * @package Emsfb
  */
@@ -37,6 +37,12 @@ class Account_Links {
 		return self::mac($user->ID . '|' . strtolower($user->user_email) . '|' . ($kind === self::RECOVERY ? $user->user_pass : ''), 16);
 	}
 
+	/** WordPress' own rule: whether this account may get a new password by e-mail (get_password_reset_key()). */
+	public static function may_reset($user) {
+		$ok = apply_filters('allow_password_reset', !(is_multisite() && is_user_spammy($user)), $user->ID);
+		return $ok && !is_wp_error($ok);
+	}
+
 	/** Stores a new link of this account; its code, for the e-mail only. */
 	public static function add($username, $kind, $ip) {
 		global $wpdb;
@@ -53,7 +59,7 @@ class Account_Links {
 		return $code;
 	}
 
-	/** The open link of a code: array(id, username, user), or null (unknown, used, a day old, another kind, the account changed). */
+	/** The open link of a code: array(id, username, user), or null (unknown, used, a day old, another kind, the account changed or may get no new password). */
 	public static function find($code, $kind) {
 		global $wpdb;
 		$kind = (int) $kind;
@@ -63,7 +69,7 @@ class Account_Links {
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
 		foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t} WHERE status_ = %d AND (code LIKE %s OR code = %s)", $kind, $hash . '%', $code)) as $row) {
 			$user = get_user_by('login', $row->username);
-			if (!$user || strtotime(current_time('mysql')) - strtotime($row->created_at) >= DAY_IN_SECONDS) continue;
+			if (!$user || strtotime(current_time('mysql')) - strtotime($row->created_at) >= DAY_IN_SECONDS || ($kind === self::RECOVERY && !self::may_reset($user))) continue;
 			if (hash_equals($hash . self::mark($user, $kind), (string) $row->code) || hash_equals((string) $row->code, $code)) return array('id' => (int) $row->id, 'username' => (string) $row->username, 'user' => $user);
 		}
 		return null;
@@ -77,18 +83,26 @@ class Account_Links {
 	}
 
 	/**
-	 * The login form, just before a password is compared: false while this address has used up its tries, 10 wrong ones for
-	 * one account and 40 in all in 15 minutes (filter efb_login_fail_max: the first number, 0 = no limit of the plugin's
-	 * own). Each try is counted at once; the right password gives its own back ($ok).
+	 * The login form's sign-in (wp_signon(), with the account's password as on wp-login.php): its user or error, or false
+	 * while this address has used up its tries, 10 wrong ones for one account, however its name is written, and 40 in all in
+	 * 15 minutes, 160 for all visitors of a proxy that is not confirmed (filter efb_login_fail_max: the first number, 0 =
+	 * no limit of the plugin's own). Each try is counted at once; the right password gives its own back.
 	 */
-	public static function sign_in($name, $ok = false) {
-		$ip = Client_Ip::rate_key();
+	public static function sign_in(array $creds) {
 		$n = (int) apply_filters('efb_login_fail_max', 10);
-		if ($ip === '' || $n <= 0) return true;
-		$c = Client_Ip::guess('lgna', 15 * MINUTE_IN_SECONDS, $n, '|' . strtolower((string) $name));
-		$c[] = array('lgnf', $ip, 15 * MINUTE_IN_SECONDS, 4 * $n);
-		if (!$ok) return Rate_Limit::allow_all($c);
-		foreach ($c as $x) Rate_Limit::give_back($x[0], $x[1], $x[2]);
-		return true;
+		$c = array();
+		if ($n > 0 && ($ip = Client_Ip::guess_key()) !== '') {
+			$name = sanitize_user((string) $creds['user_login']); // as wp_authenticate() reads it
+			$who = get_user_by('login', $name) ?: (is_email($name) ? get_user_by('email', $name) : null);
+			$c = Client_Ip::guess('lgna', 15 * MINUTE_IN_SECONDS, $n, '|' . ($who ? $who->ID : 'n' . strtolower($name)));
+			$c[] = array('lgnf', Client_Ip::rate_key(), 15 * MINUTE_IN_SECONDS, 4 * $n);
+			$c[] = array('lgnp', $ip, 15 * MINUTE_IN_SECONDS, 16 * $n); // all visitors of a proxy that is not confirmed
+			if (!Rate_Limit::allow_all($c)) return false;
+		}
+		add_filter('application_password_is_api_request', '__return_false', PHP_INT_MAX);
+		$user = wp_signon($creds);
+		remove_filter('application_password_is_api_request', '__return_false', PHP_INT_MAX);
+		if (isset($user->ID)) foreach ($c as $x) Rate_Limit::give_back($x[0], $x[1], $x[2]);
+		return $user;
 	}
 }
