@@ -165,6 +165,11 @@ owner stays.
   captcha, SMS or any other outside host is refused with a message that names the host, with cURL used directly as well, and
   a mail nobody captures is not sent; the end of the run lists them (`REFUSED: …`). A helper call that turns a stand-in on
   without a run is refused too. A test that speaks to a real host on purpose names it: `EFB_E2E_OUTSIDE=api.stripe.com`.
+- **The browser as well.** `launch()` of `wp-env.js` and `lib.js` sends a page's request to a payment or captcha provider to a
+  closed port and prints `REFUSED: a page of this run asked <host> …` once per host. Answer it with `context.route()`
+  (`stripeJs()` in `scenario-payout.js` is an example) or name the host in `EFB_E2E_OUTSIDE`.
+- **A copy of the site** (a test that deletes the plugin or its data in a copy of the files): `tests/site-copy-db.php` before
+  the first command in the copy. On MySQL the copy's `wp-config.php` still names the site's own database.
 - One thing stays the site's own: `mu-plugins/efb-e2e.php` stops the background move of older payment forms on a site that
   carries it (`efb_legacy_migration_auto`), with or without a run.
 
