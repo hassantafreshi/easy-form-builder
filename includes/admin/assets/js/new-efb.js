@@ -1697,6 +1697,8 @@ selected_option_id_efb = (el) => {
   if (!op) return "";
   return op.id || (op.dataset ? (op.dataset.op || op.dataset.id || "") : "");
 };
+/* The data of a list's picked option; {} when nothing is picked (a province list emptied to load another country's). */
+function efb_picked_efb(el) { return (el.options && el.options[el.selectedIndex] || {}).dataset || {}; }
 function handle_change_event_efb(el){
     slice_sback=(i)=>{
       sendBack_emsFormBuilder_pub.splice(i, 1)
@@ -1934,11 +1936,11 @@ function handle_change_event_efb(el){
         if(valj_efb[0].hasOwnProperty('logic') && valj_efb[0].logic && typeof fun_statement_logic_efb !== 'undefined') fun_statement_logic_efb(el.dataset.vid , el.type);
         if(el.dataset.hasOwnProperty('type') && el.dataset.type=="conturyList"){
           let temp = valj_efb.findIndex(x => x.id_ === el.dataset.vid);
-              fun_check_link_state_efb(el.options[el.selectedIndex].dataset.iso , temp,form_id)
+              fun_check_link_state_efb(efb_picked_efb(el).iso , temp,form_id)
         }else if(el.dataset.hasOwnProperty('type') && el.dataset.type=="stateProvince"){
              let temp = valj_efb.findIndex(x => x.id_ === el.dataset.vid);
-              iso_con = el.options[el.selectedIndex].dataset.isoc
-              iso_state = el.options[el.selectedIndex].dataset.iso
+              iso_con = efb_picked_efb(el).isoc
+              iso_state = efb_picked_efb(el).iso
         }
         break;
       case "range":

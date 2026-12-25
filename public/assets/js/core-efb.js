@@ -200,6 +200,8 @@ selected_option_id_efb = (el) => {
   if (!op) return "";
   return op.id || (op.dataset ? (op.dataset.op || op.dataset.id || "") : "");
 };
+/* The data of a list's picked option; {} when nothing is picked (a province list emptied to load another country's). */
+function efb_picked_efb(el) { return (el.options && el.options[el.selectedIndex] || {}).dataset || {}; }
 let sendback_efb_state= [];
 let valj_efb_new = [];
 let form_ID_emsFormBuilder = 0;
@@ -5005,11 +5007,11 @@ async function handle_change_event_efb_v4(el ,form_id=0){
       }
       if(el.dataset.hasOwnProperty('type') && el.dataset.type=="conturyList"){
         let temp = valj_efb.findIndex(x => x.id_ === el.dataset.vid);
-           await fun_check_link_state_efb(el.options[el.selectedIndex].dataset.iso , temp,el.dataset.formid);
+           await fun_check_link_state_efb(efb_picked_efb(el).iso , temp,el.dataset.formid);
       }else if(el.dataset.hasOwnProperty('type') && el.dataset.type=="stateProvince"){
            let temp = valj_efb.findIndex(x => x.id_ === el.dataset.vid);
-            iso_con = el.options[el.selectedIndex].dataset.isoc
-            iso_state = el.options[el.selectedIndex].dataset.iso
+            iso_con = efb_picked_efb(el).isoc
+            iso_state = efb_picked_efb(el).iso
             setTimeout(async() => {
               if(iso_state && iso_con) {
                await fun_check_link_city_efb(iso_con,iso_state , temp, form_id);
@@ -5017,8 +5019,8 @@ async function handle_change_event_efb_v4(el ,form_id=0){
             }, 100);
       }else if(el.dataset.hasOwnProperty('type') && el.dataset.type=="cityList"){
             let temp = valj_efb.findIndex(x => x.id_ === el.dataset.vid);
-            iso_state = el.options[el.selectedIndex].dataset.statepov
-            iso_con = el.options[el.selectedIndex].dataset.isoc
+            iso_state = efb_picked_efb(el).statepov
+            iso_con = efb_picked_efb(el).isoc
 
       }
       break;
