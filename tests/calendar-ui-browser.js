@@ -243,7 +243,12 @@ function axePath() {
 
   /* 7 375 px */
   await page.setViewportSize({ width: 375, height: 800 });
+  // The form's message bar at the bottom (a failed Send) and a theme box with its own layer: the sheet is above both.
+  await page.evaluate(() => { const w = document.querySelector('#f_single_cal').parentElement; w.style.position = 'relative'; w.style.zIndex = '1'; const bar = document.createElement('div'); bar.id = 'bar'; bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:120px;background:orange;z-index:999999'; document.body.appendChild(bar); });
   await page.click('#f_single_cal .efb-cal-btn');
+  t('7 375 px: nothing covers the sheet', await page.evaluate(() => ['.efb-cal-ok', '.efb-cal-clear', '.efb-cal-next'].map((c) => { const e = document.querySelector('#f_single_cal ' + c), r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === x || e.contains(x); })), [true, true, true]);
+  // The two signs are mirrored by the browser in right to left text: "previous" points to the right there.
+  t('7 RTL: the arrows point outwards', await page.evaluate(() => ['.efb-cal-prev span', '.efb-cal-next span'].map((c) => { const e = document.querySelector('#f_single_cal ' + c); return e.textContent + getComputedStyle(e).direction; })), ['‹rtl', '›rtl']);
   const sheet = await page.evaluate(() => {
     const d = document.querySelector('#f_single_cal [role=dialog]');
     const r = d.getBoundingClientRect();

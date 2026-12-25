@@ -619,12 +619,15 @@
     this.dialog.hidden = false;
     this.dialog.classList.toggle('efb-cal-sheet', this.mobile());
     if (this.backdrop) { this.backdrop.hidden = !this.mobile(); }
+    /* A phone: the sheet is in the browser's top layer, so no message bar, sticky menu or theme box covers it. */
+    if (this.mobile() && this.dialog.showPopover) { [this.backdrop, this.dialog].forEach(function (x) { if (x) { x.setAttribute('popover', 'manual'); try { x.showPopover(); } catch (e) { x.removeAttribute('popover'); } } }); }
     if (this.btn) { this.btn.setAttribute('aria-expanded', 'true'); }
     this.renderDialog();
     this.emit('open', {});
     this.emitMonth();
     var f = this.dialog.querySelector('[role=gridcell][tabindex="0"]');
     if (f) { f.focus(); }
+    if (!this.mobile() && this.dialog.scrollIntoView) { this.dialog.scrollIntoView({ block: 'nearest' }); }
     this.outside = function (e) { if (self.isOpen && !self.wrap.contains(e.target) && !(self.backdrop && e.target === self.backdrop && false)) { self.close(false); } };
     setTimeout(function () { doc.addEventListener('mousedown', self.outside, true); doc.addEventListener('touchstart', self.outside, true); }, 0);
   };
@@ -634,6 +637,7 @@
     this.pending = null;
     if (this.dialog) { this.dialog.hidden = true; }
     if (this.backdrop) { this.backdrop.hidden = true; }
+    [this.dialog, this.backdrop].forEach(function (x) { if (x) { x.removeAttribute('popover'); } });
     if (this.btn) { this.btn.setAttribute('aria-expanded', 'false'); }
     doc.removeEventListener('mousedown', this.outside, true);
     doc.removeEventListener('touchstart', this.outside, true);
@@ -688,8 +692,8 @@
       d.appendChild(rg);
     }
     var head = el('div', { cls: 'efb efb-cal-head' });
-    var prev = el('button', { type: 'button', cls: 'efb efb-cal-nav efb-cal-prev', 'aria-label': tx('cal_prev_month') }, [el('span', { 'aria-hidden': 'true', text: this.rtl ? '›' : '‹' })]);
-    var next = el('button', { type: 'button', cls: 'efb efb-cal-nav efb-cal-next', 'aria-label': tx('cal_next_month') }, [el('span', { 'aria-hidden': 'true', text: this.rtl ? '‹' : '›' })]);
+    var prev = el('button', { type: 'button', cls: 'efb efb-cal-nav efb-cal-prev', 'aria-label': tx('cal_prev_month') }, [el('span', { 'aria-hidden': 'true', text: '‹' })]);
+    var next = el('button', { type: 'button', cls: 'efb efb-cal-nav efb-cal-next', 'aria-label': tx('cal_next_month') }, [el('span', { 'aria-hidden': 'true', text: '›' })]);
     var title = el('button', { type: 'button', cls: 'efb efb-cal-title', 'aria-label': tx('cal_month_year_view'), 'aria-describedby': id2(this, 'ttl') }, [el('span', { id: id2(this, 'ttl'), text: this.monthTitle(v) })]);
     var today = el('button', { type: 'button', cls: 'efb efb-cal-today', text: tx('cal_today') });
     prev.addEventListener('click', function () { self.moveMonth(-1, false); });
