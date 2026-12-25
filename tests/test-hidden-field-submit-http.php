@@ -25,6 +25,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  */
 $wp_load = getenv('EFB_WP_LOAD') ?: (getenv('EFB_E2E_SITE_DIR') ? rtrim(getenv('EFB_E2E_SITE_DIR'), '/') . '/wp-load.php' : '');
 if ($wp_load === '' || !is_readable($wp_load)) { echo "[SKIP] WordPress bootstrap was not found (EFB_WP_LOAD / EFB_E2E_SITE_DIR)\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+// QA r21 (a test run is a guest): the mail recorder answers only a marked run, so one is open before WordPress loads.
+require_once __DIR__ . '/f11-http-lib.php';
+if (getenv('EFB_E2E_SITE_DIR') && !getenv('EFB_E2E_KEEP_PID')) (new EfbF11Http())->keep_site(array('WPLANG', 'usermeta:locale'));
 require $wp_load;
 global $wpdb;
 
@@ -82,6 +85,8 @@ $set_smtp = function ($on) use ($wpdb, $setting_row) {
 	if (!is_array($s)) return;
 	$s['smtp'] = $on ? '1' : (isset($s['smtp']) ? $s['smtp'] : '');
 	$s['emailSupporter'] = 'owner@example.test';
+	// The owner's anti-spam options must not hold a submit posted straight after prepare; the row goes back byte for byte below.
+	foreach (array('spam_min_time' => '0', 'spam_require_js' => '', 'spam_akismet' => '', 'spam_disallowed_keys' => '') as $k => $v) $s[$k] = $v;
 	$wpdb->update($wpdb->prefix . 'emsfb_setting', array('setting' => $on ? wp_json_encode($s, JSON_UNESCAPED_UNICODE) : $setting_row['setting']), array('id' => $setting_row['id']));
 	delete_transient('emsfb_settings_transient');
 };

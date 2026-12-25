@@ -20,6 +20,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  */
 $wp_load = getenv('EFB_WP_LOAD') ?: (getenv('EFB_E2E_SITE_DIR') ? rtrim(getenv('EFB_E2E_SITE_DIR'), '/') . '/wp-load.php' : '');
 if ($wp_load === '' || !is_readable($wp_load)) { echo "[SKIP] WordPress bootstrap was not found (EFB_WP_LOAD / EFB_E2E_SITE_DIR)\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+// QA r21 (a test run is a guest): the mail recorder answers only a marked run, so one is open before WordPress loads.
+require_once __DIR__ . '/f11-http-lib.php';
+if (getenv('EFB_E2E_SITE_DIR') && !getenv('EFB_E2E_KEEP_PID')) (new EfbF11Http())->keep_site(array('WPLANG', 'usermeta:locale'));
 require $wp_load;
 global $wpdb;
 require_once __DIR__ . '/e2e-wp/nq-park.php';
