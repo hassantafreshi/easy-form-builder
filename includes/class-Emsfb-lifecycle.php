@@ -42,6 +42,7 @@ class Lifecycle {
 		'emsfb_language_packs_daily',
 		'emsfb_language_packs_sync',
 		'emsfb_password_scrub',
+		'emsfb_proxy_check',
 		'efb_entries_stats_backfill',
 		'efb_owner_index_backfill',
 		'efb_unique_backfill_event',

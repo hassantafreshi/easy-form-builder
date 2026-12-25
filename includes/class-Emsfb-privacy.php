@@ -9,7 +9,7 @@
  *    prv_nostore, prv_id_field), normalised on every save and mirrored into the
  *    option emsfb_prv_forms so background jobs never decode every form;
  *  - the visitor's address itself (client_ip()), which trusts forwarding
- *    headers only from a proxy (BUGS-FOUND: spoofable IP).
+ *    headers only from a known proxy (BUGS-FOUND: spoofable IP).
  *
  * Spec: docs/feature-gaps/F13-privacy-retention.fa.md. Old forms and sites
  * without these keys behave exactly as before (IP stored, nothing deleted).
@@ -422,18 +422,21 @@ class Privacy {
 		'2a06:98c0::/29', '2c0f:f248::/32',
 	);
 
-	/** Loopback and private networks: a reverse proxy on the same host or LAN. */
+	/** Loopback and private networks: where a reverse proxy of the same host or LAN sits. Never trusted by itself. */
 	const LOCAL = array('127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10', '::1/128', 'fc00::/7', 'fe80::/10');
 
 	/**
-	 * Proxies whose forwarding headers are believed: the defaults above, the
+	 * Proxies whose forwarding headers are believed: Cloudflare, the private
+	 * ones of this site that were seen to write the visitor's address
+	 * themselves (Proxy_Check; read for a private $peer only), the
 	 * EFB_TRUSTED_PROXIES constant (array or comma separated), Human Shield's
 	 * "Trusted proxy IPs" (when the add-on is loaded or its settings are autoloaded) and its "Trust proxy IP
 	 * headers" is on, then the
 	 * filter efb_trusted_proxies (IPs or CIDRs; [] trusts none).
 	 */
-	public static function trusted_proxies() {
-		$list = array_merge(self::LOCAL, self::CLOUDFLARE);
+	public static function trusted_proxies($peer = null) {
+		$list = self::CLOUDFLARE;
+		if ($peer === null || self::is_trusted_proxy($peer, self::LOCAL)) $list = array_merge($list, array_map('strval', array_keys(self::confirmed())));
 		$extra = defined('EFB_TRUSTED_PROXIES') ? EFB_TRUSTED_PROXIES : array();
 		$extra = is_array($extra) ? $extra : preg_split('/[\s,;]+/', (string) $extra);
 		// Read while the add-on is loaded, or when the option is autoloaded (no query):
@@ -461,6 +464,25 @@ class Privacy {
 			$list = apply_filters('efb_trusted_proxies', $list);
 		}
 		return is_array($list) ? array_values(array_filter($list, 'is_string')) : array();
+	}
+
+	/** The private proxies Proxy_Check confirmed: address => 'x' (adds to X-Forwarded-For) or 'r' (sets X-Real-IP only). */
+	private static function confirmed() {
+		$o = function_exists('get_option') ? get_option('emsfb_proxies', array()) : array();
+		return is_array($o) && isset($o['ok']) && is_array($o['ok']) ? $o['ok'] : array();
+	}
+
+	/** The private address in front of this request's visitor that nobody vouches for yet (its peer, or a hop behind a trusted one); '' when there is none. */
+	public static function unconfirmed_proxy($server = null) {
+		$server = is_array($server) ? $server : $_SERVER;
+		$xff = isset($server['HTTP_X_FORWARDED_FOR']) && is_string($server['HTTP_X_FORWARDED_FOR']) ? $server['HTTP_X_FORWARDED_FOR'] : '';
+		if ($xff === '' && empty($server['HTTP_X_REAL_IP'])) return '';
+		$at = self::resolve_ip($server);
+		if (!self::is_trusted_proxy($at, self::LOCAL)) return '';
+		$ok = self::confirmed(); // confirmed, but the filter says no: the owner's word
+		if (isset($ok[$at])) return '';
+		if ($at !== self::clean_ip($server['REMOTE_ADDR'])) return strpos($xff, ',') !== false ? $at : ''; // alone: a visitor of the network
+		return self::is_trusted_proxy($at, self::trusted_proxies($at)) ? '' : $at;
 	}
 
 	public static function ip_in_range($ip, $range) {
@@ -545,12 +567,18 @@ class Privacy {
 	 * on without appending must overwrite it (nginx: $proxy_add_x_forwarded_for). Headers sent
 	 * straight by a visitor are ignored, so nobody can choose the address that
 	 * is stored or used as a rate-limit key.
+	 * A private address (Docker, a proxy on the same host, a load balancer) is
+	 * no exception: until it is confirmed or declared it is the address.
 	 * '1.1.1.1' when there is no address at all (WP-CLI, cron), as before.
 	 *
 	 * @param array|null $server $_SERVER (tests pass their own).
 	 */
 	public static function client_ip($server = null) {
-		$server = is_array($server) ? $server : $_SERVER;
+		if (!is_array($server) && class_exists('\\Emsfb\\Proxy_Check') && self::unconfirmed_proxy() !== '') Proxy_Check::seen();
+		return self::resolve_ip(is_array($server) ? $server : $_SERVER);
+	}
+
+	private static function resolve_ip(array $server) {
 		$get = function ($k) use ($server) {
 			if (!isset($server[$k]) || !is_scalar($server[$k])) return '';
 			$v = (string) $server[$k];
@@ -558,8 +586,8 @@ class Privacy {
 			return function_exists('sanitize_text_field') ? sanitize_text_field($v) : trim(preg_replace('/<[^>]*>/', '', $v));
 		};
 		$remote = self::clean_ip($get('REMOTE_ADDR'));
-		if ($remote !== '' && self::is_trusted_proxy($remote)) {
-			$proxies = self::trusted_proxies();
+		$proxies = $remote === '' ? array() : self::trusted_proxies($remote);
+		if ($remote !== '' && self::is_trusted_proxy($remote, $proxies)) {
 			$cf = self::clean_ip($get('HTTP_CF_CONNECTING_IP'));
 			if ($cf !== '' && self::is_trusted_proxy($remote, self::CLOUDFLARE)) return $cf;
 			// Forwarding headers are read as they are (clean_ip() accepts only an address):
@@ -568,7 +596,10 @@ class Privacy {
 			$raw = function ($k) use ($server) {
 				return isset($server[$k]) && is_scalar($server[$k]) ? (string) $server[$k] : '';
 			};
-			$xff = $raw('HTTP_X_FORWARDED_FOR');
+			// A confirmed proxy: only the header it was seen to write.
+			$ok = self::is_trusted_proxy($remote, self::LOCAL) ? self::confirmed() : array();
+			$how = isset($ok[$remote]) ? $ok[$remote] : '';
+			$xff = $how === 'r' ? '' : $raw('HTTP_X_FORWARDED_FOR');
 			if (strlen($xff) > 1024) {
 				// Bounded work from the right, where the proxies append: the last whole hops.
 				$xff = substr($xff, -1024);
@@ -584,8 +615,8 @@ class Privacy {
 			}
 			if ($last !== '') return $last;
 			// No readable right-most hop: the proxy did not append one; nginx's X-Real-IP.
-			$real = self::clean_ip($raw('HTTP_X_REAL_IP'));
-			if ($real !== '') return $real;
+			$real = $how === 'x' ? '' : self::clean_ip($raw('HTTP_X_REAL_IP'));
+			if ($real !== '') return $cf !== '' && self::is_trusted_proxy($real, self::CLOUDFLARE) ? $cf : $real;
 		}
 		return $remote !== '' ? $remote : '1.1.1.1';
 	}

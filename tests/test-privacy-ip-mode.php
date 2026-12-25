@@ -6,7 +6,7 @@
  *  1. store_ip(): mode (store / anon / none) x form override (map entry) x global setting.
  *  2. anonymize_ip(): the fallback matches WordPress' own wp_privacy_anonymize_ip()
  *     (taken from the WordPress copy when available) on IPv4, IPv6, mapped and invalid input.
- *  3. client_ip(): forwarding headers count only from a trusted proxy (loopback/private,
+ *  3. client_ip(): forwarding headers count only from a trusted proxy (declared or confirmed,
  *     Cloudflare, or the efb_trusted_proxies filter); a direct visitor cannot choose the address.
  *  4. normalize_form_settings() and the emsfb_prv_forms map (save, defaults, delete).
  *  5. sanitize_setting() allow-lists; Persian / Arabic digits.
@@ -126,6 +126,8 @@ if ($wp_fn) {
 // ------------------------------------------------------------------ 3. client_ip
 t('direct visitor: Client-IP header ignored', Privacy::client_ip(array('REMOTE_ADDR' => '198.51.100.7', 'HTTP_CLIENT_IP' => '6.6.6.6')), '198.51.100.7');
 t('direct visitor: X-Forwarded-For ignored', Privacy::client_ip(array('REMOTE_ADDR' => '198.51.100.7', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6')), '198.51.100.7');
+t('local proxy nobody declared: its own address', Privacy::client_ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '127.0.0.1');
+$GLOBALS['test_filters']['efb_trusted_proxies'] = function ($l) { return array_merge($l, Privacy::LOCAL); }; // the "local proxy" lines: declared
 t('local proxy: X-Forwarded-For used', Privacy::client_ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
 t('local proxy: spoofed left-most XFF entry ignored (right-most untrusted wins)', Privacy::client_ip(array('REMOTE_ADDR' => '10.0.0.2', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6, 198.51.100.9')), '198.51.100.9');
 t('local proxy behind Cloudflare: XFF skips the Cloudflare hop', Privacy::client_ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9, 104.16.1.1')), '198.51.100.9');

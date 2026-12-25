@@ -57,9 +57,16 @@ WordPress 6.3 or later and PHP 7.4 or later.
   `limit_addr()` too, so a form's per-IP caps (Form_Gate `li`) for IPv6 visitors in mode `store` start from zero once
   after the update and then count per /64. Without any address (WP-CLI, cron) `rate_key()` is `''` and no per-IP
   counter is kept. The admin screen's `user_ip` uses the resolver. Shield Security silentCAPTCHA asks
-  `test_ip_is_bot()` about Shield's own visitor (no address; ours only when that Shield needs one). Still open by the
-  F13 default (loopback and private peers trusted): a local proxy that passes the visitor's `X-Forwarded-For` on
-  unchanged. Tests: `tests/test-client-ip-forwarding-hardening.php`.
+  `test_ip_is_bot()` about Shield's own visitor (no address; ours only when that Shield needs one). Tests: `tests/test-client-ip-forwarding-hardening.php`.
+* Hardening: stricter reading of forwarding headers from a private address. A loopback or private peer is no longer
+  trusted by itself: `Privacy::trusted_proxies($peer)` holds Cloudflare, `EFB_TRUSTED_PROXIES`, Human Shield's list and,
+  for a private peer, the proxies confirmed in the option `emsfb_proxies` (`Proxy_Check`). When a request arrives
+  through a private address with forwarding headers, the site sends itself one marked request (WP-Cron, 10 minutes to
+  1 day apart, one-time token) and remembers the proxy with the header it writes itself (`x`: X-Forwarded-For, `r`:
+  X-Real-IP only). If that finds nothing, a notice on the plugin's screens shows the address with one button
+  (`manage_options` + nonce) that does the same from the browser. Until then `client_ip()` is the proxy's address, the
+  abuse counters count it, and a form's per-person limits (`limit_key()`) have no key, so nobody is refused for somebody
+  else. `efb_trusted_proxies` keeps the last word. Tests: `tests/test-proxy-check.php`.
 * Add-ons: the catalogue knows Human Shield 0.1.3 (its per-IP limits trust forwarding headers only from declared
   proxies), so a site on 0.1.2 is offered Update on the Add-ons page.
 * Add-ons: the catalogue knows Persia Pay 1.0.2 (the pay box's gateway line is in the page's language, no longer

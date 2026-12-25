@@ -119,6 +119,17 @@ class EfbF11Http {
 		return strlen($src) === file_put_contents($t, $src) && rename($t, $file) ? strlen($src) : false;
 	}
 
+	/**
+	 * A test that names its visitors with X-Forwarded-For stands behind the site's own proxy: the owner declares it
+	 * (filter efb_trusted_proxies), since a private address is no longer trusted by itself. For this run only.
+	 */
+	public function declare_proxy() {
+		static $done = false;
+		if ($done || $this->site === '') return;
+		$done = true;
+		$this->temp_mu('efb-f11-proxy-' . getmypid() . '.php', "<?php add_filter('efb_trusted_proxies', function (\$l) { return array_merge((array) \$l, array('127.0.0.0/8', '::1')); });\n");
+	}
+
 	/** Put a keep_site() snapshot back; true when the stored values are again what they were. */
 	public function restore_site(array $snap) {
 		$f = tempnam(sys_get_temp_dir(), 'efb-snap-');
@@ -141,6 +152,7 @@ class EfbF11Http {
 	/** @return array{status:int, json:mixed, body:string, headers:string} */
 	public function http($method, $path, $body = null, array $headers = array(), $json = true, $jar = null) {
 		if (!in_array(strtoupper($method), array('GET', 'HEAD', 'OPTIONS'), true)) $this->auto_keep();
+		if (isset($headers['X-Forwarded-For'])) $this->declare_proxy();
 		$ch = curl_init($this->base . $path);
 		$h = array('Origin: ' . $this->base, 'Referer: ' . $this->base . '/');
 		// QA r18 T1: the request carries this run's mark, so after a kill the site refuses it instead of counting its change as the owner's.

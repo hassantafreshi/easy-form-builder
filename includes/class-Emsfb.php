@@ -567,6 +567,10 @@ class Emsfb {
         if ($this->require_plugin_file_efb('includes/class-Emsfb-privacy.php')) {
             \Emsfb\Privacy::register();
         }
+        // Which private proxy in front of the site writes the visitor's address itself (Privacy::client_ip()).
+        if ($this->require_plugin_file_efb('includes/class-Emsfb-proxy-check.php')) {
+            \Emsfb\Proxy_Check::register();
+        }
         // SEC-04 follow-up: the one-time scrub of password answers stored before 4.3.2 (WP-Cron, in slices).
         if ($this->require_plugin_file_efb('includes/class-Emsfb-password-scrub.php')) {
             \Emsfb\Password_Scrub::register();

@@ -2,13 +2,16 @@
 /**
  * The visitor's address for limits (F11), on top of F13's Privacy::client_ip():
  * REMOTE_ADDR, and a forwarding header only when the request came through a
- * trusted proxy (loopback, private networks, Cloudflare, filter
+ * trusted proxy (Cloudflare, declared or confirmed ones, filter
  * efb_trusted_proxies). There is no second copy of the proxy rules here.
  *
  * limit_key() is what a per-IP counter is keyed with, and it follows the
  * form's IP mode (F13): 'store' = the address (IPv6 by its /64), 'anon' = the anonymized address
  * (the visitor's network: /24 for IPv4, /48 for IPv6), 'none' = '' (no per-IP
- * counter at all). The key is hashed again in Rate_Limit, so no address is
+ * counter at all). Behind a proxy that is not confirmed yet every visitor has the
+ * proxy's address, which is nobody's: '' too, so "once per person" never refuses
+ * the second person (the abuse counters, rate_key(), do count that address).
+ * The key is hashed again in Rate_Limit, so no address is
  * ever written to the database by a limit.
  */
 
@@ -36,7 +39,7 @@ class Client_Ip {
 	public static function limit_key($form_id, $ip = null) {
 		if (!class_exists('\\Emsfb\\Privacy')) require_once __DIR__ . '/class-Emsfb-privacy.php';
 		$mode = Privacy::ip_mode((int) $form_id);
-		if ($mode === 'none') return '';
+		if ($mode === 'none' || ($ip === null && Privacy::unconfirmed_proxy() !== '')) return '';
 		$ip = $ip === null ? self::get() : (string) $ip;
 		if ($ip === '' || $ip === '1.1.1.1') return '';
 		return $mode === 'anon' ? Privacy::anonymize_ip($ip) : Privacy::limit_addr($ip);

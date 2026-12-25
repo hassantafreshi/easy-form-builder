@@ -4,8 +4,9 @@
  *
  *  - X-Forwarded-For, Client-IP and CF-Connecting-IP sent straight by a visitor (REMOTE_ADDR
  *    is a public address) are ignored: REMOTE_ADDR is returned (spec acceptance).
- *  - Behind a trusted proxy (loopback, Cloudflare) the forwarded address is used: F13's
- *    Privacy::client_ip() rules, not a second copy.
+ *  - Behind a trusted proxy (Cloudflare, a declared or confirmed one) the forwarded address is
+ *    used: F13's Privacy::client_ip() rules, not a second copy.
+ *  - A private address nobody vouches for is itself the address; limit_key() has no key there.
  *  - Filter efb_client_ip may replace the address, only with a valid IP.
  *  - limit_key() follows the form's IP mode (F13): store = address, anon = network, none = ''.
  *
@@ -39,6 +40,14 @@ use Emsfb\Client_Ip;
 $spoof = array('REMOTE_ADDR' => '198.51.100.20', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4', 'HTTP_CLIENT_IP' => '5.6.7.8', 'HTTP_CF_CONNECTING_IP' => '9.9.9.9', 'HTTP_X_REAL_IP' => '8.8.4.4');
 t('spoofed X-Forwarded-For / Client-IP / CF-Connecting-IP from a public address are ignored', Client_Ip::get($spoof), '198.51.100.20');
 t('plain REMOTE_ADDR', Client_Ip::get(array('REMOTE_ADDR' => '203.0.113.7')), '203.0.113.7');
+t('a private proxy nobody vouches for: its own address', Client_Ip::get(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '203.0.113.8')), '127.0.0.1');
+$_SERVER['REMOTE_ADDR'] = '172.18.0.5'; $_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.8';
+t('... no per-person key there, the abuse counters count the proxy', array(Client_Ip::limit_key(5), Client_Ip::rate_key()), array('', '172.18.0.5'));
+unset($_SERVER['HTTP_X_FORWARDED_FOR']);
+t('a private address without forwarding headers is a visitor of the network', Client_Ip::limit_key(5), '172.18.0.5');
+unset($_SERVER['REMOTE_ADDR']);
+$declared = function ($l) { return array_merge($l, array('127.0.0.0/8', '10.0.0.0/8')); };
+$GLOBALS['filters']['efb_trusted_proxies'] = $declared;
 t('behind a local reverse proxy: the right-most untrusted X-Forwarded-For hop', Client_Ip::get(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '1.2.3.4, 203.0.113.8, 10.0.0.2')), '203.0.113.8');
 t('behind Cloudflare: CF-Connecting-IP', Client_Ip::get(array('REMOTE_ADDR' => '173.245.48.10', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9')), '203.0.113.9');
 t('CF-Connecting-IP from a non-Cloudflare proxy is not believed', Client_Ip::get(array('REMOTE_ADDR' => '10.0.0.5', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9')), '10.0.0.5');

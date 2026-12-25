@@ -8,6 +8,7 @@
  *  1. Client-IP is never read, even from a trusted proxy (no proxy sets it).
  *  2. X-Forwarded-For: at most 10 hops from the right, a header over 1024 bytes is ignored,
  *     an unreadable hop means the proxy, never another header.
+ *     (Sections 1-3 and 8: behind private proxies the owner declared; undeclared: section 4.)
  *  3. X-Real-IP is still read from a trusted proxy when there is no X-Forwarded-For (nginx).
  *  4. EFB_TRUSTED_PROXIES and Human Shield's "Trusted proxy IPs" (only with its switch on,
  *     "203.0.113.*" prefixes, never a bare "*") add to the list; the filter has the last word.
@@ -65,6 +66,9 @@ use Emsfb\Privacy;
 use Emsfb\Client_Ip;
 
 $ip = function (array $s) { return Privacy::client_ip($s); };
+// Sections 1-3 and 8: how the headers are read once the owner has declared the private proxies (filter).
+$declared = function ($l) { return array_merge($l, Privacy::LOCAL); };
+$GLOBALS['test_filters']['efb_trusted_proxies'] = $declared;
 
 // ------------------------------------------------------------------ 1. Client-IP
 t('direct visitor: Client-IP ignored', $ip(array('REMOTE_ADDR' => '203.0.113.50', 'HTTP_CLIENT_IP' => '6.6.6.6')), '203.0.113.50');
@@ -93,6 +97,7 @@ t('trusted proxy, no XFF: X-Real-IP', $ip(array('REMOTE_ADDR' => '192.168.1.1', 
 t('trusted proxy with XFF: X-Real-IP not consulted', $ip(array('REMOTE_ADDR' => '192.168.1.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9', 'HTTP_X_REAL_IP' => '6.6.6.6')), '198.51.100.9');
 
 // ------------------------------------------------------------------ 4. declared proxies
+unset($GLOBALS['test_filters']['efb_trusted_proxies']);
 $lb = array('REMOTE_ADDR' => '198.51.100.200', 'HTTP_X_FORWARDED_FOR' => '203.0.113.5');
 t('undeclared public proxy: its own address', $ip($lb), '198.51.100.200');
 $GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => '198.51.100.200');
@@ -126,7 +131,14 @@ t('the filter has the last word over the declared list', $ip($lb), '198.51.100.2
 unset($GLOBALS['test_filters']['efb_trusted_proxies'], $GLOBALS['opts']['emsfb_human_shield_settings']);
 define('EFB_TRUSTED_PROXIES', '192.0.2.0/24, 198.51.100.200');
 t('EFB_TRUSTED_PROXIES (comma separated)', $ip($lb), '203.0.113.5');
-t('defaults still trusted with the constant', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.9')), '198.51.100.9');
+foreach (array('127.0.0.1', '::1', '10.0.0.2', '172.17.0.1', '192.168.1.1', 'fd00::1', '::ffff:127.0.0.1') as $peer) {
+	$one = array();
+	for ($n = 1; $n <= 3; $n++) {
+		$one[] = $ip(array('REMOTE_ADDR' => $peer, 'HTTP_X_FORWARDED_FOR' => "198.51.100.$n"));
+		$one[] = $ip(array('REMOTE_ADDR' => $peer, 'HTTP_X_REAL_IP' => "198.51.100.$n"));
+	}
+	t("private address {$peer}, not declared: the address itself, whatever the headers say", array_values(array_unique($one)), array(Privacy::clean_ip($peer)));
+}
 
 // ------------------------------------------------------------------ 5. limit_addr
 t('IPv4 unchanged', Privacy::limit_addr('203.0.113.50'), '203.0.113.50');
@@ -173,6 +185,7 @@ t('Shield: an error never blocks', $decide($on), false);
 $GLOBALS['shield_throw'] = false;
 
 // ------------------------------------------------------------------ 8. mapped IPv4, /64 keys
+$GLOBALS['test_filters']['efb_trusted_proxies'] = $declared;
 t('clean_ip: mapped IPv4 unmapped', Privacy::clean_ip('::ffff:203.0.113.50'), '203.0.113.50');
 t('clean_ip: [mapped]:port unmapped', Privacy::clean_ip('[::ffff:203.0.113.50]:443'), '203.0.113.50');
 t('clean_ip: plain IPv6 unchanged', Privacy::clean_ip('2001:db8::1'), '2001:db8::1');

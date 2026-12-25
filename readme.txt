@@ -274,6 +274,16 @@ When users submit forms through the Easy Form Builder WordPress plugin, they rec
 
 In the Easy Form Builder plugin settings, you can choose your preferred confirmation code style from the form submission tracking options. The plugin automatically selects characters based on your website's language/locale, making it ideal for multilingual and RTL (right-to-left) language WordPress websites. This feature improves code readability and user experience when users submit forms, displaying confirmation codes and tracking IDs in the visitor's native language and script.
 
+= My site is behind Cloudflare, a CDN or a reverse proxy. Why do all visitors show the same IP address? =
+Cloudflare works without any setup. A proxy on the same server or private network (Docker, nginx in front of Apache, a load balancer) is recognized by itself when it writes the visitor's address into the X-Forwarded-For or X-Real-IP header; if the plugin cannot confirm it, its screens show a notice with the proxy's address and a "Tell visitors apart" button. If the button says the server does not pass the address on, ask your host to add it (for nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`).
+
+For any other proxy or CDN, tell the plugin which addresses are yours, in one of these ways:
+- Human Shield add-on: turn on "trusted proxy headers" and list the proxy addresses.
+- wp-config.php: `define( 'EFB_TRUSTED_PROXIES', array( '127.0.0.1', '203.0.113.0/24' ) );`
+- Code: the `efb_trusted_proxies` filter.
+
+List only servers that add the visitor's address themselves. Until a proxy is known, limits such as "too many attempts" count everyone behind it together.
+
 = What happens to my forms and entries if I delete the plugin? =
 They are kept. Deactivating or deleting Easy Form Builder leaves your forms, entries and uploaded files in place, so they are all back if you install it again. WordPress asks "Are you sure you want to delete Easy Form Builder and its data?" for every plugin; with the default setting Easy Form Builder still keeps them. To remove everything when the plugin is deleted, turn on Settings > Privacy > "Delete all data when the plugin is deleted" before you delete it. The plugin's row on the Plugins screen and the deactivation dialog say which of the two will happen.
 
@@ -394,6 +404,7 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 * Fixed: Easy Form Builder excluded from "Delay JavaScript" while jQuery or inline scripts are still delayed (also in 4.3.1.1): the form no longer turns into "jQuery is not loaded" when the visitor waits more than 10 seconds before the first tap, and a form whose data comes late can be sent.
 * Fixed: In the same setup a first stroke on a signature pad on a phone scrolled the page and drew nothing; and with scripts loaded async (Hummingbird Asset Optimization) the form could stay on its loading screen (also in 4.3.1.1).
 * Security: The limit on confirmation code lookups could be avoided by sending a new Client-IP header, or an unreadable X-Forwarded-For with a new X-Real-IP, with each request when the site sits behind its own proxy. Client-IP is no longer read, X-Forwarded-For is read from the right as the proxy appends it, and every per-visitor limit (confirmation code lookups, requests per minute, drafts, uploads, payments, verification codes, password recovery, replies and password-locked forms) counts an IPv6 visitor per /64. With the IP setting "Do not store", a password-locked form no longer locks every visitor after one visitor's failed tries. If your proxy passes the visitor's X-Forwarded-For on without appending to it, set it to append or overwrite the header (nginx: $proxy_add_x_forwarded_for). A proxy outside your own network can be declared with the EFB_TRUSTED_PROXIES constant or in Human Shield's "Trusted proxy IPs".
+* Hardening: Behind a proxy on the same server or private network, a visitor's address is now read only from a proxy the plugin has confirmed or you have declared. Most sites need nothing: the plugin checks it by itself, and shows a notice with one button when it cannot. See the FAQ about reverse proxies.
 * Fixed: Pressing Next or Send while a verification code is being checked now says "Please wait, we are checking your code…" at the field instead of doing nothing.
 * Fixed: A value already used (a unique field) on a multi-step form now takes the visitor back to that field with the message under it, keeping everything they typed, instead of an error page.
 * Fixed: Saving Settings while the licence server cannot be reached now saves your other settings, keeps your activation code and plan, and tells you the licence could not be checked.
