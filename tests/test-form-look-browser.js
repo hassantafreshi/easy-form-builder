@@ -9,6 +9,7 @@
  *  5. the recorders: no button lies on the hint, the player or the credit line; white icons on round buttons.
  *  6. the plugin's own default colours read at least 4.5:1 (WCAG AA); an owner's colour stays, also in a focused field;
  *  7. a field's error message never covers its label.
+ *  8. a step name is whole: it wraps and gets smaller in a narrow step, it is never cut to "Pay…".
  *
  * Run: node tests/test-form-look-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
@@ -49,7 +50,7 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
 
 (async () => {
   const b = await launch();
-  const at = async (w, o, fn, arg) => { const c = await b.newContext({ viewport: { width: w, height: 800 } }); const p = await c.newPage(); await p.setContent(page(o)); const r = await p.evaluate(fn, arg); await c.close(); return r; };
+  const at = async (w, o, fn, shot) => { const c = await b.newContext({ viewport: { width: w, height: 800 } }); const p = await c.newPage(); await p.setContent(page(o)); const r = await p.evaluate(fn); if (shot) await p.screenshot({ path: shot }); await c.close(); return r; };
   const rects = () => { const q = (s) => [...document.querySelectorAll(s)].map((e) => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), w: Math.round(r.width) }; }); const f = document.getElementById('body_efb_9').getBoundingClientRect(); return { f: { l: Math.floor(f.left), r: Math.ceil(f.right) }, stars: q('.stars .btn'), lab: q('.lab'), qty: q('.checklist'), sw: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth }; };
 
   /* 1, 2: matrix and quantity boxes */
@@ -123,6 +124,15 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
     const r = await at(w, { rtl, box: w > 800 ? 'width:645px;margin:auto' : 'padding:0 20px', body: `<div class="efb my-1 mx-0 text def ttEfb col-md-${wide} col-12 efbField" id="f1"><label for="t1" class="efb mx-0 px-0 pt-2 pb-1 col-md-12 col-12 col-form-label text-labelEfb txt-left fs-6" id="lab"><span class="efb fs-6">What is the name on your card?</span></label><div class="efb col-md-12 col-12 px-0 mx-0 ttEfb show"><small id="t1_-message" class="efb py-1 fs-7 tx ttiptext px-2" style="display:block">This field is required.</small><input type="text" class="efb input-efb form-control h-d-efb" id="t1"></div></div>` },
       () => { const q = (s) => document.querySelector(s).getBoundingClientRect(); const l = q('#lab span'), m = q('small'), i = q('#t1'), f = document.getElementById('body_efb_9').getBoundingClientRect(); return { l: l.bottom, mt: m.top, mb: m.bottom, i: i.top, in: m.left >= f.left && m.right <= f.right }; });
     check(`the message stands between the label and the box (${rtl ? 'rtl' : 'ltr'}, ${w}, col-${wide})`, r.mt >= r.l && r.mb <= r.i + 1 && r.in, r);
+  }
+
+  /* 8: step names. SHOTS=<folder> keeps the pictures. */
+  const NAMES = { ltr: ['About you', 'Choices', 'Address', 'Date and time', 'Opinion', 'Files and signature', 'Reading and rows', 'Payment', 'Information', 'Finished'], rtl: ['درباره شما', 'انتخاب‌ها', 'نشانی', 'تاریخ و زمان', 'نظر شما', 'پرونده و امضا', 'متن و ردیف‌ها', 'پرداخت', 'اطلاعات تماس', 'پایان'] };
+  for (const style of ['circles', 'pills', 'chevrons']) for (const rtl of [0, 1]) for (const n of [3, 8, 10]) {
+    const li = NAMES[rtl ? 'rtl' : 'ltr'].slice(10 - n).map((t, i) => `<li class="efb efb-sp__item ${i === 0 ? 'is-active' : 'is-todo'}" data-num="${i + 1}"><strong class="efb fs-5 efb-sp__label">${t}</strong></li>`).join('');
+    const r = await at(1280, { rtl, css: SP + '*{font-family:sans-serif}', box: 'width:645px;margin:auto', body: `<div class="efb efb-sp efb-sp--${style}${rtl ? ' efb-sp--rtl' : ''}" lang="${rtl ? 'fa' : 'en'}"><ul id="steps-efb" class="efb efb-sp__steps">${li}</ul></div>` },
+      () => { const form = document.getElementById('body_efb_9').getBoundingClientRect(); const all = [...document.querySelectorAll('.efb-sp__label')]; return { cut: all.filter((e) => e.scrollWidth > e.clientWidth + 1 || !e.clientWidth).map((e) => e.textContent), small: Math.min(...all.map((e) => parseFloat(getComputedStyle(e).fontSize))), big: Math.max(...all.map((e) => parseFloat(getComputedStyle(e).fontSize))), out: all.filter((e) => { const a = e.getBoundingClientRect(), i = e.closest('li').getBoundingClientRect(); return a.bottom > i.bottom + 1 || a.left < form.left - 1 || a.right > form.right + 1; }).length }; }, process.env.SHOTS && `${process.env.SHOTS}/steps-${style}-${n}-${rtl ? 'rtl' : 'ltr'}.png`);
+    check(`${style}, ${n} steps, ${rtl ? 'rtl' : 'ltr'}: every step name is whole and inside its step`, !r.cut.length && !r.out && r.small >= 12 && (n > 3 || r.small === 24), r);
   }
 
   await b.close();

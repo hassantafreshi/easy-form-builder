@@ -154,6 +154,14 @@
 #steps-efb.efb-sp__steps .efb-sp__item.is-todo .efb.efb-sp__label { opacity: .72; }
 #steps-efb.efb-sp__steps .efb-sp__item.is-active .efb.efb-sp__label { font-weight: 700; }
 
+/* A step name is never cut to "Pay…": it wraps, and it gets smaller only where its step is narrow (8 to 10 steps). */
+@media screen and (min-width: 783px) {
+   .efb.efb-sp { container: efb-sp / inline-size; }
+   .efb-sp:not(.efb-sp--compact) #steps-efb.efb-sp__steps .efb.efb-sp__item { container-type: inline-size; }
+   #steps-efb.efb-sp__steps .efb.efb-sp__item .efb.efb-sp__label { white-space: normal; overflow-wrap: break-word; hyphens: auto; }
+   @container (max-width: 44px) { #steps-efb.efb-sp__steps .efb.efb-sp__item .efb.efb-sp__label { display: none; } }
+}
+
 /* ---------- shared progress skeleton ---------- */
 #f-progress-efb.efb.efb-sp__prog {
    display: block;
@@ -261,6 +269,9 @@
    color: var(--efb-sp-dot-on);
    box-shadow: 0 0 0 6px var(--efb-sp-dot-soft);
 }
+@container (max-width: 120px) {
+   .efb-sp--circles #steps-efb.efb-sp__steps .efb.efb-sp__label { font-size: clamp(12px, 20cqi, 24px) !important; }
+}
 /* Numbers replace the captions once they no longer fit, and they have to beat
    both the bi-* glyph and the finished step's tick. */
 .efb-sp--compact.efb-sp--circles #steps-efb.efb-sp__steps .efb.efb-sp__item::before,
@@ -331,6 +342,9 @@
    text-align: start;
    font-weight: 600;
    white-space: nowrap;
+}
+@container efb-sp (max-width: 800px) {
+   .efb-sp--pills #steps-efb.efb-sp__steps:has(> :nth-child(4)) .efb.efb-sp__label { font-size: 16px !important; }
 }
 .efb-sp--pills #steps-efb.efb-sp__steps .efb-sp__item.is-done {
    background: #ffffff;
@@ -428,6 +442,12 @@
    background: none;
 }
 .efb-sp--chevrons #steps-efb.efb-sp__steps .efb.efb-sp__label { font-weight: 600; white-space: nowrap; }
+@media screen and (min-width: 783px) {
+   .efb-sp--chevrons:not(.efb-sp--compact) #steps-efb.efb-sp__steps .efb.efb-sp__item { flex-wrap: wrap; align-content: center; gap: 2px 8px; }
+}
+@container (max-width: 130px) {
+   .efb-sp--chevrons #steps-efb.efb-sp__steps .efb.efb-sp__label { font-size: clamp(12px, 18cqi, 24px) !important; }
+}
 .efb-sp--chevrons #steps-efb.efb-sp__steps .efb-sp__item.is-active { background: var(--efb-sp-dot); }
 .efb-sp--chevrons #steps-efb.efb-sp__steps .efb-sp__item.is-done { background: var(--efb-sp-dot); filter: brightness(.82); }
 .efb-sp--chevrons #steps-efb.efb-sp__steps .efb-sp__item.is-done::before,
