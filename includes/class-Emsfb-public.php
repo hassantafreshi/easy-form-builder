@@ -4087,7 +4087,7 @@ public function check_nonce_permission_efb($request) {
 									wp_send_json_success($response, 200);
 									die();
 								}
-								$paypal_state = $this->legacy_payment_state_efb($saved_payment_content, 'paypal');
+								$paypal_state = $this->legacy_payment_state_efb($saved_payment_content, 'paypal', (array) $submitted_values);
 								if ($paypal_state === 'unpaid') {
 									$response = array('success' => false, 'm' => esc_html__('Your payment has not been completed. Please pay before sending the form.', 'easy-form-builder'));
 									wp_send_json_success($response, 200);
@@ -7833,13 +7833,13 @@ public function check_nonce_permission_efb($request) {
 	 * hold no order of that gateway; otherwise the add-on's answer (paid / unpaid / unverified), and 'unpaid' when no
 	 * add-on answers (absent, off or too old): a row nobody can check is never taken as paid.
 	 */
-	public function legacy_payment_state_efb($saved_rows, $gateway) {
+	public function legacy_payment_state_efb($saved_rows, $gateway, $sent = array()) {
 		$has = false;
 		foreach ((array) $saved_rows as $row) {
 			if (is_array($row) && ($row['type'] ?? '') === 'payment' && ($row['paymentGateway'] ?? '') === $gateway) { $has = true; break; }
 		}
 		if (!$has) return 'none';
-		$state = apply_filters('efb_legacy_payment_state', null, (array) $saved_rows, (string) $gateway);
+		$state = apply_filters('efb_legacy_payment_state', null, (array) $saved_rows, (string) $gateway, $sent);
 		return in_array($state, array('paid', 'unpaid', 'unverified', 'none'), true) ? $state : 'unpaid';
 	}
 
