@@ -1063,7 +1063,8 @@ async function  actionSendData_emsFormBuilder(saveMode) {
 
   data = {};
   var name = formName_Efb
-  const ls_val=  sessionStorage.getItem('valj_efb').replace(/\\\"/g, '"');
+  let ls_val = sessionStorage.getItem('valj_efb');
+  try { JSON.parse(ls_val); } catch (e) { ls_val = ls_val.replace(/\\\"/g, '"'); } // readable: sent as it is (a text may hold quotes)
   jQuery(function ($) {
 
     if (state_check_ws_p == 1) {
