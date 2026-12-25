@@ -363,6 +363,22 @@ test('a PHP tag split across the 1 MB read boundary is still found', Upload_Guar
 test('"<?xml" and "<?PHPX" are not PHP open tags', Upload_Guard::content_is_safe($clean_txt, 'txt'), true);
 test('a stored .zip that is not a zip is refused at submission', Upload_Guard::validate_stored_file($fake_zip, 'files.zip') === Upload_Guard::type_message(), true);
 test('a real PDF still passes the content checks', Upload_Guard::content_is_safe($stored_pdf, 'pdf'), true);
+$photo = $tmp_dir . '/efb-ug-photo.bin';
+foreach (array(
+    array('a photo with the heic brand', "\0\0\0\x18ftypheic\0\0\0\0mif1heic\0\0\0\x0cmeta", 'heic', true),
+    array('a photo of a 10-bit camera (heix)', "\0\0\0\x1cftypheix\0\0\0\0mif1heixmiaf", 'heif', true),
+    array('a photo with only a compatible image brand', "\0\0\0\x1cftypXXXX\0\0\0\0isommif1miaf", 'heif', true),
+    array('a sequence (msf1)', "\0\0\0\x18ftypmsf1\0\0\0\0hevcmsf1", 'heic', true),
+    array('a page with binary bytes', "<!--\0\x01\xff--><b>x</b>", 'heic', false),
+    array('text before the box', " <b>ftypheic\0\0\0\0mif1heic", 'heif', false),
+    array('a video', "\0\0\0\x18ftypisom\0\0\0\0isommp42", 'heic', false),
+    array('a tar', "docs/cv.txt" . str_repeat("\0", 246) . "ustar\0" . str_repeat("\0", 300), 'tar', true),
+    array('a tar that opens with a tag', "<b>" . str_repeat("\0", 254) . "ustar\0" . str_repeat("\0", 300), 'tar', false),
+) as $c) {
+    file_put_contents($photo, $c[1]);
+    test(".{$c[2]}: {$c[0]} is " . ($c[3] ? 'accepted' : 'refused'), Upload_Guard::content_is_safe($photo, $c[2]), $c[3]);
+}
+@unlink($photo);
 add_filter('emsfb_upload_content_check', function () { return false; });
 test('the emsfb_upload_content_check filter can switch the checks off', Upload_Guard::content_is_safe($fake_zip, 'zip'), true);
 $GLOBALS['efb_filters']['emsfb_upload_content_check'] = array();

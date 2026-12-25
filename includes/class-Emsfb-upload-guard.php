@@ -439,7 +439,7 @@ class Upload_Guard {
      *
      * 1. An archive must really be that archive (leading signature, or the
      *    "ustar" marker for tar). Before this, the archive extensions were
-     *    trusted on their own.
+     *    trusted on their own. A .heic / .heif must be that image format.
      * 2. No stored file may carry a PHP open tag. Such a file cannot run from
      *    the uploads folder on a normal host, but it is exactly what server
      *    malware scanners (ClamAV, Maldet, Imunify, Wordfence) look for, and a
@@ -487,7 +487,10 @@ class Upload_Guard {
                 fclose($handle);
                 return false;
             }
-        } elseif ($extension === 'tar' && substr($head, 257, 5) !== 'ustar') {
+        } elseif (($extension === 'tar' && (substr($head, 257, 5) !== 'ustar' || preg_match('/^\s*</', $head)))
+            /* A photo from a phone or camera starts with its "ftyp" box, which names an image brand. The MIME list
+             * keeps octet-stream because an older libmagic does not know the format; this check decides instead. */
+            || (in_array($extension, array('heic', 'heif'), true) && !preg_match('/^\0\0..ftyp(?:.{4})*?(?:he[iv]|mi[af]|MiH|msf|avc|avi|jp[eg])/s', $head))) {
             fclose($handle);
             return false;
         }
