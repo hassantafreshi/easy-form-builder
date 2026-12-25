@@ -515,7 +515,7 @@ WordPress 6.3 or later and PHP 7.4 or later.
   `tests/test-site-settings-capability.php`, `tests/test-export-csv-parity.php`.
 * Fixed: saving any setting removed styles from a stored e-mail template (a quoted font, `&#039;`, was read as the end of
   the style, on the settings screen and by the cleaning on the server). A template that was not edited is now stored back
-  byte for byte, and an edited one keeps its fonts; the same goes for an HTML field's quoted fonts. The first-run e-mail
+  byte for byte, and an edited one keeps its fonts. The first-run e-mail
   check opens for an administrator only (its requests need one) and waits for one. The note "Only an administrator can
   change this." stays inside its column. Tests: `tests/test-email-designer-keeps-stored.js`.
 * Hardening: the older Stripe, PayPal and Persia Pay fields. PayPal order, capture and subscription ids are read only in
