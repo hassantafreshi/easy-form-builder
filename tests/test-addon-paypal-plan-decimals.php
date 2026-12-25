@@ -108,7 +108,7 @@ pd('paypal::format_amount_efb() is public: one formatter for orders, plans and r
 function pd_refund($amount, $currency) {
 	$GLOBALS['http'] = array();
 	$GLOBALS['wpdb']->row = (object) array('id' => 1, 'status' => 'completed', 'amount' => $amount, 'currency' => $currency,
-		'capture_id' => 'CAP-1', 'transaction_id' => '', 'subscription_id' => '', 'meta' => '{}');
+		'capture_id' => 'CAPTURE1AAAA', 'transaction_id' => '', 'subscription_id' => '', 'meta' => '{}');
 	$_POST = array('id' => 1, 'nonce' => 'n');
 	$ref = new \ReflectionClass('\Emsfb\PaypalPayment');
 	$p = $ref->newInstanceWithoutConstructor();
