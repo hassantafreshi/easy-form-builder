@@ -77,6 +77,11 @@ if (is_string($git) && trim($git) !== '') {
 	}
 	$how = 'folder walk';
 }
+// A style sheet nothing loads stays in the repository and out of the release (.distignore), so it is not counted while
+// that line is there (2026-12-25).
+$unreleased = array('public/assets/css/style-efb.css');
+$ignored = array_map('trim', (array) @file($root . '/.distignore'));
+$files = array_values(array_filter($files, function ($f) use ($unreleased, $ignored) { return !(in_array($f, $unreleased, true) && in_array('/' . $f, $ignored, true)); }));
 $total = 0; $lang = 0;
 foreach ($files as $f) {
 	$n = filesize($root . '/' . $f);

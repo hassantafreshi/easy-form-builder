@@ -23,6 +23,13 @@ t('.distignore exists', $dist_ignore !== '');
 foreach (array('/tests', '/docs', '/node_modules', '/_workspace', '/bin', '/dist', '/temp', '/.claude', '/.git', '/.github', '/README.md', '/composer', '/autoload.php', '/package.json', '/MOBILE-PRO-FEATURES-IMPLEMENTATION.md', '/addons-as-separate-plugin.md') as $p) {
 	t(".distignore leaves out $p", in_array($p, $lines, true));
 }
+// The unused public style sheet stays out of the release only as long as no code names it.
+$unused = 'public/assets/css/style-efb.css';
+$named = array();
+foreach (array('includes', 'public') as $d) foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/$d", FilesystemIterator::SKIP_DOTS)) as $f) {
+	if (preg_match('/\.(php|js|css)$/', $f->getFilename()) && preg_match('#(?<!includes/admin/)(?<!admin/)assets/css/style-efb#', (string) file_get_contents($f->getPathname()))) $named[] = substr($f->getPathname(), strlen($root) + 1);
+}
+t(".distignore leaves out $unused, and no code loads it", in_array('/' . $unused, $lines, true) && !$named, implode(', ', $named));
 foreach (array('/includes', '/public', '/languages', '/vendor', '/readme.txt', '/CHANGELOG.md', '/emsfb.php', '/index.php') as $p) {
 	t(".distignore keeps $p", !in_array($p, $lines, true));
 }

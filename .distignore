@@ -38,6 +38,9 @@ Thumbs.db
 /MOBILE-PRO-FEATURES-IMPLEMENTATION.md
 /addons-as-separate-plugin.md
 
+# Loaded by nothing: the pages use includes/admin/assets/css/style-efb.css
+/public/assets/css/style-efb.css
+
 # Source maps, backups and editor leftovers
 *.map
 *.bak
