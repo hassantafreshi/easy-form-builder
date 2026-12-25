@@ -7568,7 +7568,7 @@ public function check_nonce_permission_efb($request) {
 
 			$isRegistrationState = in_array($state[$i], ['newUser', 'register']) || (isset($state[0]) && $state[0] === 'newUser');
 			$trackParam = $isRegistrationState ? '' : (string) $track;
-			$link_w[$i] = $trackParam ? \Emsfb\Notify_Queue::track($link, $track, $i == 0 ? 'sc=' . $this->genrate_sacure_code_admin_email($track) : false) : $link;
+			$link_w[$i] = $trackParam && class_exists('\\Emsfb\\Notify_Queue') ? \Emsfb\Notify_Queue::track($link, $track, $i == 0 ? 'sc=' . $this->genrate_sacure_code_admin_email($track) : false) : $link;
 			if ($i == 1 && $trackParam) $link_w[1] = apply_filters('efb_entry_view_url', $link_w[1], 0, (string) $track, 'email'); // F20-core P8
 		}else{
 			$link_w[$i] = $homeUrl;
@@ -7940,7 +7940,8 @@ public function check_nonce_permission_efb($request) {
 
 			$lst    = end($content);
 			$link_w = (is_array($lst) && isset($lst['type']) && $lst['type']==="w_link" && isset($lst['value']) && is_string($lst['value'])) ? $lst['value'] : '';
-			$link_w = strlen($link_w)>5 && class_exists('\\Emsfb\\Notify_Queue') ? \Emsfb\Notify_Queue::track(\Emsfb\Notify_Queue::link($link_w), $track) : home_url();
+			if (class_exists('\\Emsfb\\Notify_Queue')) $link_w = \Emsfb\Notify_Queue::link($link_w);
+			$link_w = strlen($link_w)>5 && class_exists('\\Emsfb\\Notify_Queue') ? \Emsfb\Notify_Queue::track($link_w, $track) : home_url();
 
 			// QA r20 M1: the prices are in the currency of the payment (any gateway, wherever its row stands), else the form's.
 			if (!class_exists('\Emsfb\Payment_Row') && is_readable(EMSFB_PLUGIN_DIRECTORY . 'includes/payments/class-Emsfb-payment-row.php')) require_once EMSFB_PLUGIN_DIRECTORY . 'includes/payments/class-Emsfb-payment-row.php';
@@ -11883,7 +11884,7 @@ public function check_nonce_permission_efb($request) {
 			'track_code'       => $track_code,
 			'form_id'          => intval($this->id),
 			// QA r8 B1: a send without the visitor's request ("Not spam", a payment finished later) names the form's page.
-			'page_url'         => isset($integration_args['page_url']) && is_string($integration_args['page_url']) && $integration_args['page_url'] !== '' ? sanitize_url($integration_args['page_url']) : \Emsfb\Notify_Queue::referer($this->page_efb),
+			'page_url'         => isset($integration_args['page_url']) && is_string($integration_args['page_url']) && $integration_args['page_url'] !== '' ? sanitize_url($integration_args['page_url']) : (class_exists('\\Emsfb\\Notify_Queue') ? \Emsfb\Notify_Queue::referer($this->page_efb) : get_site_url()),
 			'event_type'       => $event_type,
 			'submitted_values' => $submitted_values,
 			'form_fields'      => $form_fields_array,
