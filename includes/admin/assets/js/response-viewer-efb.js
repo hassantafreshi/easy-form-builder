@@ -1123,7 +1123,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
     ${headerHtml}
     <div class="efb-msg-meta-bar">
       ${ipSection}
-      ${track != 0 ? `<div class="efb-msg-meta-item"><i class="bi bi-hash"></i><span class="efb-msg-meta-label">${efb_var.text.trackNo}:</span><span class="efb-msg-meta-val">${track}</span></div>` : ''}
+      ${track != 0 ? `<div class="efb-msg-meta-item"><i class="bi bi-hash"></i><span class="efb-msg-meta-label">${efb_var.text.trackNo}:</span><span class="efb-msg-meta-val"><bdi dir="ltr">${track}</bdi></span></div>` : ''}
       <div class="efb-msg-meta-item"><i class="bi bi-calendar3"></i><span class="efb-msg-meta-label">${efb_var.text.ddate}:</span><span class="efb-msg-meta-val"><bdi class="efb efb-admin-date">${date}</bdi></span></div>
       ${content.some((x) => x && x.value === '@prv@') ? `<div class="efb-msg-meta-item efb-prv-badge"><i class="bi bi-incognito"></i><span class="efb-msg-meta-val">${(efb_var.text && efb_var.text.prvAnonBadge) || 'Anonymized'}</span></div>` : ''}
       ${bySection ? '' : dlWrapHtml}
@@ -2176,7 +2176,7 @@ function fun_tracking_show_emsFormBuilder() {
                       <p class="efb efb-tracker-subtitle">${ajax_object_efm.text.trackingCode}</p>
                       <div class="efb efb-tracker-input-group">
                         <i class="efb bi-hash efb-tracker-input-icon"></i>
-                        <input type="text" class="efb input-efb efb-tracker-input" placeholder="${ajax_object_efm.text.entrTrkngNo}" id="trackingCodeEfb" ${get_track} autocomplete="off" spellcheck="false">
+                        <input type="text" class="efb input-efb efb-tracker-input" placeholder="${ajax_object_efm.text.entrTrkngNo}" id="trackingCodeEfb" ${get_track} style="unicode-bidi:plaintext" autocomplete="off" spellcheck="false">
                       </div>
                       ${setting_emsFormBuilder.scaptcha==true && setting_emsFormBuilder.siteKey ? `<div class="efb efb-tracker-captcha"><div class="efb row mx-0 efb-captcha-box" role="group" aria-label="${escHtmlEfb((ajax_object_efm.text && ajax_object_efm.text.captchaLabel) || 'Security check')}"><div class="efb efb-captcha g-recaptcha my-2" data-provider="recaptcha_v2" data-sitekey="${escHtmlEfb(setting_emsFormBuilder.siteKey)}" data-formid="-1" data-ctx="tracker"></div><small class="efb efb-captcha-msg" role="status" aria-live="polite"></small></div></div>` : ''}
                       <button type="submit" class="efb btn btn-pinkEfb efb-tracker-btn" id="vaid_check_emsFormBuilder" onclick="fun_vaid_tracker_check_emsFormBuilder()">
