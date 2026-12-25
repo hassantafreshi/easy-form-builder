@@ -146,11 +146,11 @@ function renderRankingCard(result) {
     <span class="efb efb-rank-res-bar" aria-hidden="true" style="display:block;block-size:.45rem;min-inline-size:2px;inline-size:${Math.round((result.borda[i] / max) * 100)}%;background:rgba(32, 42, 141, 0.8);border-radius:3px;margin-block-start:.2rem"></span></th>
     <td class="efb" data-label="${hd[1]}">${num(result.borda[i])}</td><td class="efb" data-label="${hd[2]}">${num(result.avg[i])}</td><td class="efb" data-label="${hd[3]}">${num(result.ranked[i])}</td></tr>`).join('');
   return `<style>.efb-rank-res{container-type:inline-size;overflow-x:auto;-webkit-overflow-scrolling:touch;max-inline-size:100%}
-    .efb-rank-res table{inline-size:100%;font-size:.875rem}.efb-rank-res th[scope=row]{overflow-wrap:break-word}.efb-rank-res td{white-space:nowrap}
+    .efb-rank-res table{inline-size:100%;font-size:max(.875rem,14px)}.efb-rank-res th[scope=row]{overflow-wrap:break-word}.efb-rank-res td{white-space:nowrap}
     @container (max-width:320px){.efb-rank-res thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
     .efb-rank-res tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block-end:1px solid #dee2e6;padding-block:.25rem}
     .efb-rank-res th[scope=row]{grid-column:1/-1;border:0}.efb-rank-res td{border:0;white-space:normal}
-    .efb-rank-res td::before{content:attr(data-label);display:block;font-size:.75rem;color:#5c636a}}</style>
+    .efb-rank-res td::before{content:attr(data-label);display:block;font-size:max(.75rem,12px);color:#5c636a}}</style>
     <h5 class="efb fs-6 mb-3 text-center" dir="auto">${esc(result.field_name)}</h5>
     <div class="efb table-responsive efb-rank-res"><table class="efb table table-sm mb-0">
     <thead><tr><th scope="col">${hd[0]}</th><th scope="col">${hd[1]}</th><th scope="col">${hd[2]}</th><th scope="col">${hd[3]}</th></tr></thead>

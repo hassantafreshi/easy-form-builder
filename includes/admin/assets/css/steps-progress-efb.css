@@ -83,9 +83,7 @@
 }
 .efb-sp .efb.efb-sp__curname {
    min-width: 0;
-   overflow: hidden;
-   text-overflow: ellipsis;
-   white-space: nowrap;
+   overflow-wrap: anywhere;
    font-size: 15px;
    font-weight: 700;
    color: var(--efb-sp-accent);

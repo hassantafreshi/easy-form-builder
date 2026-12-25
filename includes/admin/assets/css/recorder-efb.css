@@ -127,6 +127,7 @@
 .efb-recorder-shell { container-type: inline-size; }
 @container (max-width: 460px) {
 	.efb-recorder-watermark { top: 10px; bottom: auto; }
+	.efb-recorder-audio .efb-recorder-frame { padding-top: 44px; } /* the time and the line stand above the player */
 }
 
 .efb-recorder-timer {
@@ -254,8 +255,11 @@
 	transition: background .2s ease, transform .15s ease;
 }
 
-.efb-recorder-secondary-btn:hover {
+.efb-recorder-secondary-btn:is(:hover, :focus):not([data-action="upload"], .efb-recorder-uploading, .efb-recorder-uploaded, .efb-recorder-upload-error) {
 	background: rgba(255,255,255,.26);
+}
+
+.efb-recorder-secondary-btn:hover {
 	transform: scale(1.06);
 }
 

@@ -121,6 +121,14 @@
   padding-right: 30px;
   background-position: right 8px center;
 }
+/* A theme's own padding for text fields put the text under the sign, its button colours hid the code. */
+.iti__search-input-wrapper .iti__search-input {
+  padding-inline: 32px 30px !important;
+}
+.iti .iti__selected-country.iti__selected-country {
+  background-color: transparent;
+  color: inherit !important;
+}
 .iti__search-input + .iti__country-list {
   border-top: 1px solid var(--iti-border-color);
 }
@@ -253,6 +261,7 @@
   right: 0;
   position: fixed;
   padding: var(--iti-mobile-popup-margin);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;

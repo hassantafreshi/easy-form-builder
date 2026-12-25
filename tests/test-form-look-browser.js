@@ -15,6 +15,11 @@
  *     Nor is a choice of a ranking next to its arrows.
  * 11. a theme whose root text is 10 px (Hestia and others on Bootstrap 3) does not make the texts of a form tiny: a size in
  *     rem has its size in px as the least.
+ * 12. a theme that paints every button (rest, hover, focus) does not hide the text or the sign of the form's own light ones.
+ * 13. a long question of a matrix makes its row higher; a long word is broken, never wider than the form.
+ * 14. a hidden heading (legend.efb-vh) takes no room in a theme that lays a legend out as a table; the "closed" card as well.
+ * 15. what a theme's float, padding, wrapper or box model did: the message below a floated label, the switch, the currency
+ *     and the calendar button, the search sign and the full-screen list of the phone field.
  *
  * Run: node tests/test-form-look-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
@@ -89,7 +94,7 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
   /* 5: the recorders */
   const btn = (c, a, off) => `<button type="button" class="efb efb-recorder-${c}-btn ${off ? 'd-none' : ''}" data-action="${a}"><i class="efb bi bi-mic">o</i></button>`;
   const rec = (kind, state) => `<div class="efb efb-recorder-shell ${kind} efb1" data-state="${state}"><div class="efb efb-recorder-frame">${kind === 'efb-recorder-audio' ? `<canvas class="efb efb-recorder-meter ${state === 'recording' ? '' : 'd-none'}" width="300" height="64"></canvas>` : '<video class="efb efb-recorder-video" controls></video><div class="efb efb-recorder-watermark"><span>Made by Easy Form Builder</span><span class="efb efb-recorder-domain">www.example-site.org</span></div>'}
-    <div class="efb efb-recorder-idle-hint"><i class="efb bi bi-mic">o</i><span>Tap to start recording</span></div><div class="efb efb-recorder-timer ${state === 'recording' ? '' : 'd-none'}">00:07</div>${kind === 'efb-recorder-audio' && state === 'stopped' ? '<audio class="efb efb-recorder-audio-playback" controls></audio>' : ''}
+    <div class="efb efb-recorder-idle-hint"><i class="efb bi bi-mic">o</i><span>Tap to start recording</span></div><div class="efb efb-recorder-timer ${state === 'idle' ? 'd-none' : ''}">00:07</div>${kind === 'efb-recorder-audio' && state === 'stopped' ? '<audio class="efb efb-recorder-audio-playback" controls></audio>' : ''}
     <div class="efb efb-recorder-action-row">${btn('primary', 'start')}${btn('secondary', 'redo', state === 'idle')}${btn('secondary', 'play', state !== 'stopped')}${btn('secondary', 'download', state !== 'stopped')}${btn('secondary', 'upload', state !== 'stopped')}</div></div></div>`;
   for (const [w, box] of [[320, 'padding:0 20px'], [375, 'padding:0 20px'], [1280, 'width:645px;margin:auto'], [1280, 'width:330px;margin:auto']]) for (const kind of ['efb-recorder-audio', 'efb-recorder-video-kind', 'efb-recorder-screen-kind']) for (const state of ['idle', 'recording', 'stopped']) {
     const r = await at(w, { theme: HESTIA.replace('html{font-size:10px}', ''), css: css(A + 'recorder-efb.css'), box, body: field('audio_recorder', rec(kind, state)) }, () => {
@@ -97,7 +102,7 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
       const hit = []; const things = seen('.efb-recorder-idle-hint span,.efb-recorder-idle-hint i,.efb-recorder-watermark span,.efb-recorder-audio-playback,.efb-recorder-meter,.efb-recorder-timer').concat(document.querySelector('[data-state=stopped]') ? seen('video') : []);
       const bs = seen('button'); const T = things.map((e) => [e, R(e)]); const over = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1;
       for (const x of bs) for (const [e, t] of T) if (over(x.getBoundingClientRect(), t)) hit.push(x.dataset.action + ' on ' + (e.className || e.tagName));
-      const wm = T.filter(([e]) => e.closest('.efb-recorder-watermark')), tm = T.filter(([e]) => e.matches('.efb-recorder-timer')); for (const a of wm) for (const c of tm) if (over(a[1], c[1])) hit.push('credit on timer');
+      const wm = T.filter(([e]) => e.closest('.efb-recorder-watermark')), tm = T.filter(([e]) => e.matches('.efb-recorder-timer')); for (const a of wm) for (const c of tm) if (over(a[1], c[1])) hit.push('credit on timer'); for (const c of tm) for (const [e, t] of T) if (e.matches('audio') && over(c[1], t)) hit.push('time on ' + e.tagName);
       const f = document.querySelector('.efb-recorder-frame').getBoundingClientRect(); for (const x of bs) { const q = x.getBoundingClientRect(); if (q.left < f.left || q.right > f.right || q.top < f.top) hit.push(x.dataset.action + ' outside'); }
       return { hit, color: bs.map((x) => getComputedStyle(x).color + getComputedStyle(x).borderTopLeftRadius + Math.round(x.getBoundingClientRect().width - x.getBoundingClientRect().height)).filter((x) => x !== 'rgb(255, 255, 255)50%0') };
     });
@@ -183,6 +188,61 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
 
   const price = await at(1280, { css: '.card [class*="content-"]{color:#fff}', body: '<div class="efb card"><div class="efb h3 d-flex justify-content-end" id="payPriceEfb"><span class="efb totalpayEfb d-flex justify-content-evenly mx-1" id="z1">$20.00</span></div></div>' }, () => getComputedStyle(document.getElementById('z1')).color);
   check("the amount to pay keeps its colour in a theme that paints .card [class*=content-] white", price === 'rgb(95, 49, 188)', price);
+
+  /* 12: a theme's own button colours */
+  const PAINT = `button,.btn,[type=button]{background-color:#046bd2;color:#fff;padding:15px 30px;border:0}[type=button]:hover,[type=button]:focus{background-color:#045cb4;color:#fff}body:not(.a) button:not(.b):not(.c):not(.d):not(.e):hover{color:#fff}`;
+  const LIGHT = '<div class="efb efb-cal"><div class="efb efb-cal-control"><button type="button" class="efb efb-cal-btn">c</button></div><div class="efb efb-cal-dialog" style="position:static">' + ['nav efb-cal-next', 'title', 'today', 'clear', 'ok', 'mon', 'mon efb-on', 'seg efb-on'].map((c) => `<button type="button" class="efb efb-cal-${c}">b</button>`).join('') + '</div></div>'
+    + '<div class="efb-sig-tabs"><button type="button" class="efb efb-sig-tab" role="tab">Type</button></div><div class="efb efb-draw-bar"><button type="button" class="efb efb-draw-btn" style="background:#fff">Pen</button></div>'
+    + '<div class="efb efb-rank"><span class="efb efb-rank-btns"><button type="button" class="efb efb-rank-up">^</button></span><button type="button" class="efb efb-rank-confirm">Keep</button></div><div class="efb efb-pf"><button type="button" class="efb efb-pf-method">Card</button><button type="button" class="efb efb-pf-chip">5</button></div>'
+    + '<div class="efb efb-section"><button type="button" class="efb efb-section-btn">More</button></div><button type="button" class="efb btn btn-outline-pink efb-rpt-add">Add</button><button type="button" class="efb btn btn-delete btn-sm">x</button>';
+  {
+    const c = await b.newContext({ viewport: { width: 1280, height: 800 } }), p = await c.newPage(); await p.setContent(page({ theme: PAINT, css: SP + css('public/assets/css/payment-field-efb.css') + css('public/assets/css/layout-efb.css'), box: 'width:645px', body: LIGHT }));
+    const cdp = await c.newCDPSession(p); await cdp.send('DOM.enable'); await cdp.send('CSS.enable'); const { root } = await cdp.send('DOM.getDocument', { depth: 0 }); const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '#efbform button' });
+    const bad = [];
+    for (const st of [[], ['hover'], ['focus', 'focus-visible'], ['hover', 'focus', 'active']]) {
+      for (const id of nodeIds) await cdp.send('CSS.forcePseudoState', { nodeId: id, forcedPseudoClasses: st });
+      bad.push(...(await p.evaluate((n) => { const px = (c) => c.match(/[\d.]+/g).map(Number), L = (c) => { const f = c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+        return [...document.querySelectorAll('#efbform button')].map((e) => { const s = getComputedStyle(e), k = px(s.backgroundColor), g = k[3] === 0 ? [255, 255, 255] : k.slice(0, 3), x = L(px(s.color).slice(0, 3)), y = L(g); return [n, e.className, +((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(1)]; }).filter((r) => r[2] < 4.5); }, st[0] || 'rest')));
+    }
+    check(`${nodeIds.length} light buttons of a form read at least 4.5:1 at rest, on hover, on focus and pressed`, nodeIds.length > 15 && !bad.length, bad); await c.close();
+  }
+
+  /* 13: long questions and words */
+  const LONG = field('table_matrix', '<div class="efb   efb1 ">' + matrixRow('How well did we keep everything that we promised you before the start of the project?') + matrixRow('Donaudampfschifffahrtsgesellschaftskapitänsmütze') + matrixRow('A') + '</div>');
+  for (const rtl of [0, 1]) for (const [w, box] of [[320, 'padding:0 20px'], [375, 'padding:0 20px'], [1280, 'width:645px;margin:auto']]) {
+    const r = await at(w, { rtl, box, body: LONG }, () => { const f = document.getElementById('body_efb_9').getBoundingClientRect(), bad = []; const rows = [...document.querySelectorAll('.t-matrix.row')]; const H = []; rows.forEach((x, i) => { const g = document.createRange(); g.selectNodeContents(x.querySelector('.lab')); const t = g.getBoundingClientRect(), s = [...x.querySelectorAll('[data-point]')].map((e) => e.getBoundingClientRect()), z = x.getBoundingClientRect(); H.push(Math.round(s[0].height)); if (t.right > f.right || t.left < f.left) bad.push(i + ' wide'); if (t.bottom > z.bottom) bad.push(i + ' below its row'); if (s.some((q) => Math.min(q.right, t.right) - Math.max(q.left, t.left) > 1 && Math.min(q.bottom, t.bottom) - Math.max(q.top, t.top) > 1)) bad.push(i + ' on the stars'); }); return { bad, H, sw: document.documentElement.scrollWidth }; });
+    check(`a long question stays in its row and in the form, stars of one height (${rtl ? 'rtl' : 'ltr'}, ${w})`, !r.bad.length && r.sw <= w && r.H.every((h) => h === r.H[2]), r);
+  }
+  const names = await at(320, { css: SP, box: 'padding:0 40px', body: '<h4 class="efb fs-3 title_efb" id="n1">Rechtsschutzversicherungsgesellschaft</h4><div class="efb efb-sp"><div class="efb efb-sp__current" style="display:flex"><span class="efb efb-sp__counter">Step 3 of 10</span><span class="efb efb-sp__curname" id="n2">Rechtsschutzversicherung</span></div></div>' }, () => ['n1', 'n2'].map((i) => { const e = document.getElementById(i), g = document.createRange(); g.selectNodeContents(e); return Math.round(g.getBoundingClientRect().right - document.getElementById('body_efb_9').getBoundingClientRect().right); }));
+  check('a long word in the title and in the name of the step stays in the form', names.every((x) => x <= 0), names);
+  const long = await at(320, { theme: '[type=button]{white-space:nowrap}', css: css('public/assets/css/payment-field-efb.css'), box: 'padding:0 20px', body: '<div class="efb efb-pf"><div class="efb-pf-methods"><div class="efb-pf-method-list"><button type="button" class="efb efb-pf-method" id="n1">All methods (choose on the payment page)</button></div></div></div>' }, () => { const e = document.getElementById('n1'); return [e.scrollWidth - e.clientWidth, document.documentElement.scrollWidth]; });
+  check('a long payment method breaks into lines', long[0] <= 0 && long[1] <= 320, long);
+
+  /* 14: nothing hidden or closed widens the page */
+  const VH = { theme: 'legend{display:table;max-width:100%}', box: 'padding:0 20px' };
+  for (const [name, extra] of [['style-efb.css', ''], ['field-rules-efb.css', css('public/assets/css/field-rules-efb.css')]]) for (const rtl of [0, 1]) {
+    const w = await at(320, { ...VH, rtl, css: extra, body: '<fieldset style="position:relative"><legend class="efb efb-vh" id="v1">Step 1 of 4: Information about you and about the people who travel with you</legend></fieldset>' }, () => [document.getElementById('v1').getBoundingClientRect().width, document.documentElement.scrollWidth]);
+    check(`the hidden heading of a step is 1 px wide (${name}, ${rtl ? 'rtl' : 'ltr'})`, w[0] <= 1 && w[1] <= 320, w);
+  }
+  for (const w of [320, 375, 1280]) { const sw = await at(w, { before: '<div class="efb row pb-3 efb px-2 v4 efb-gate-wrap">Closed</div>', body: '' }, () => document.documentElement.scrollWidth); check(`the "closed" card does not widen the page (${w})`, sw <= w, sw); }
+
+  /* 15: float, padding, wrapper, box model */
+  const fl = await at(1280, { theme: 'form label{float:left}', box: 'width:645px', body: '<div class="efb my-1 mx-0 esign def ttEfb col-md-12 col-12 efbField"><label class="efb pt-2 pb-1 fs-6" id="l1" style="width:auto">Signature</label><small id="q_-message" class="efb py-1 fs-7 tx ttiptext px-2" style="display:block">This field is required.</small><canvas class="efb" height="40"></canvas></div>' }, () => [document.getElementById('l1').getBoundingClientRect().bottom, document.getElementById('q_-message').getBoundingClientRect().top]);
+  check('the message stands below a label that the theme floats', fl[1] >= fl[0], fl);
+  const box = await at(1280, { theme: PAINT + 'html{font-size:10px}.btn.efb1:not(.k):not(.l):not(.m):not(.n){padding:15px 33px;border-radius:3px}.form-group{margin:27px 0 15px;padding-bottom:7px}', css: SP, box: 'width:400px', body: '<button type="button" class="efb btn h-d-efb btn-toggle efb1 active" id="b1"><div class="efb handle"></div></button><div class="efb input-group m-0 p-0" id="b2"><span class="efb input-group-text">E</span><div class="form-group"><input class="efb form-control h-d-efb"></div></div><div class="efb efb-cal-control" id="b3"><div class="form-group"><input class="efb form-control h-d-efb"></div><button type="button" class="efb efb-cal-btn">c</button></div><div class="efb efb-cal-dialog" style="position:static;width:288px"><div class="efb efb-cal-head"><button type="button" class="efb efb-cal-nav">&lt;</button><button type="button" class="efb efb-cal-title">December 2026</button><button type="button" class="efb efb-cal-nav">&gt;</button><button type="button" class="efb efb-cal-today" id="b4">Today</button></div></div>' },
+    () => { const q = (i) => document.getElementById(i).getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(document.getElementById('b4')); return { sw: [q('b1').width, q('b1').height], kr: getComputedStyle(document.getElementById('b1')).borderTopLeftRadius, cur: q('b2').height, cal: q('b3').height, today: g.getClientRects().length }; });
+  check('the switch keeps its size and its round shape', box.sw.join() === '60,28' && parseFloat(box.kr) >= 14, box);
+  check('the currency is as high as its input, the calendar button 44 px', box.cur <= 41 && box.cal === 44, box);
+  check('"Today" stays one word', box.today === 1, box);
+  const toast = fs.readFileSync(path.join(ROOT, A.replace('css/', 'js/') + 'new-efb.js'), 'utf8');
+  check('no text of a notice is sized in rem alone', !/font-size: ?[\d.]+rem/.test(toast), toast.match(/font-size: ?[\d.]+rem/g));
+  const ITI = css(A + 'intlTelInput.min-efb.css');
+  for (const rtl of [0, 1]) {
+    const r = await at(375, { rtl, theme: 'input[type="search"]{padding:.5rem 1rem}', css: ITI, before: `<div class="iti iti--container iti--fullscreen-popup" id="i0"><div class="iti__dropdown-content" style="width:100%" id="i1"><div class="iti__search-input-wrapper"><span class="iti__search-icon" id="i2"><svg width="14" height="14"></svg></span><input type="search" class="iti__search-input" id="i3"></div></div></div>`, body: '' },
+      () => { const q = (i) => document.getElementById(i).getBoundingClientRect(), s = getComputedStyle(document.getElementById('i3')); return { box: [q('i0').left, q('i0').right, q('i1').left, q('i1').right], gap: getComputedStyle(document.body).direction === 'rtl' ? q('i2').left - (q('i3').right - parseFloat(s.paddingRight)) : q('i3').left + parseFloat(s.paddingLeft) - q('i2').right }; });
+    check(`the country list of the phone field fits a phone (${rtl ? 'rtl' : 'ltr'})`, r.box[0] === 0 && r.box[1] === 375 && r.box[2] >= 0 && r.box[3] <= 375, r);
+    check(`the search sign is beside the typed text (${rtl ? 'rtl' : 'ltr'})`, r.gap >= 4, r);
+  }
 
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);

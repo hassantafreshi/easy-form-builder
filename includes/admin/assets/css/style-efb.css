@@ -1334,12 +1334,15 @@ a.efb.btn {	text-decoration: none;
    .efb.t-matrix > .col-md-8 {	flex: 1 1 8rem; width: auto; }
    .efb.t-matrix > .col-md-4 {	width: auto; min-width: max(33.3333%, min(100%, 290px)); max-width: 100%; }
 }
+/* The question is as high as its text (h-*-efb is the height of an input). */
+.efb.t-matrix > .col-md-8 {	height: auto !important; min-height: 39px; overflow-wrap: anywhere; }
+.efb.t-matrix .btn[data-point] {	max-height: 47px; } /* not as high as a question of three lines */
 .efb.btn[data-point] {	padding: .375rem .75rem !important; font-size: max(1rem, 14px); }
 /* Five stars stay in one row: on a phone they get a little narrower. */
 :is(.efb.t-matrix, .efbField[data-tag="pointr5"]) .efb.btn[data-point] {	flex: 0 1 45px; min-width: 0; padding-inline: 0 !important; text-align: center; }
 /* The form's side margin goes no further than the edge of the window. */
-.efb.row.body_efb {	margin-inline: max(var(--bs-gutter-x) / -2, (100% - 100vw) / 2); }
-@media (min-width: 992px) { .efb.row.body_efb {	margin-inline: max(var(--bs-gutter-x) / -2, min(0px, (100% - 100vw) / 2 + 8px)); } }
+.efb.row:is(.body_efb, .efb-gate-wrap) {	margin-inline: max(var(--bs-gutter-x) / -2, (100% - 100vw) / 2); }
+@media (min-width: 992px) { .efb.row:is(.body_efb, .efb-gate-wrap) {	margin-inline: max(var(--bs-gutter-x) / -2, min(0px, (100% - 100vw) / 2 + 8px)); } }
 @media (min-width:2000px) {
       .efb.fs-1 {            font-size: 90px !important     }
 	   .efb.fs-2 {            font-size: 70px !important     }
@@ -2055,7 +2058,7 @@ div#gRecaptcha {
 /* F12: the hidden trap field (also styled inline), the CAPTCHA box and its live region, Google's notice under a
    reCAPTCHA v3 form (its badge is hidden then, as Google allows with the notice), the builder's placeholder. */
 .efb.efb-hp { position: absolute !important; inset-inline-start: -10000px !important; inline-size: 1px !important; block-size: 1px !important; overflow: hidden !important; }
-.efb.efb-sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+.efb.efb-sr-only { position: absolute !important; width: 1px !important; height: 1px !important; display: block !important; min-width: 0 !important; max-width: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
 .efb.efb-captcha-box { margin-inline: 0; max-width: 100%; }
 .efb.efb-captcha-box .efb-captcha { max-width: 100%; }
 .efb.efb-captcha-box .efb-captcha-msg { display: block; unicode-bidi: plaintext; text-align: start; }
@@ -2146,7 +2149,7 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 /* F16 accessibility: hidden text for screen readers, the "Error:" before a field's message (read, not shown), the
    error summary, the message in the flow on a phone (the bubble covered the label, right to left too), focus that
    shows, Windows high contrast and "more contrast", less motion. */
-.efb.efb-vh, .efb.visually-hidden-efb { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+.efb.efb-vh, .efb.visually-hidden-efb { position: absolute !important; width: 1px !important; height: 1px !important; display: block !important; min-width: 0 !important; max-width: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
 .efb.efb-field-error::before { content: attr(data-efb-prefix); position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .efb.efb-errsum { border: 3px solid #b3261e; border-radius: 8px; padding: 12px 16px; margin: 8px 0 12px; background: #fff; color: #1f1f1f; text-align: start; }
 .efb.efb-errsum:focus { outline: 3px solid #ffbf47; outline-offset: 2px; }
@@ -2157,8 +2160,17 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .body_efb .efb.ttiptext[id$="-message"], .body_efb .efb.efb-field-error { color: #b3261e !important; } /* 4.5:1 on its pale red (was 4.0:1) */
 .body_efb :is(input, select, textarea, a, button, [tabindex="0"]):focus-visible, .efb-final-step a:focus-visible { outline: 3px solid #1a56db !important; outline-offset: 2px; }
 .efb.efb-stay { min-height: 44px; min-width: 44px; }
+/* A theme paints every button it finds, on hover and focus too (white text on its own colour): the form's own light buttons keep a dark text. */
+.body_efb :is(.efb-sig-tab, .efb-draw-btn, .efb-rank-btns button, .efb-rank-confirm, .efb-pf-method, .efb-pf-chip, .efb-rpt-add, .btn-delete, .efb-error-message-close) { color: #212529 !important; }
+.body_efb .efb-sig-tab { background-color: #fff !important; }
+.body_efb :is(.efb-rpt-add, .btn-delete):is(:hover, :focus, :active) { background: #f1f3f5 !important; }
+.body_efb .efb-section-btn.efb-section-btn:is(:hover, :focus, :active) { background: transparent; color: inherit !important; }
+.efb.btn-toggle { padding: 0 !important; border-radius: 45px !important; }
+/* A theme's script may wrap an input (Bootstrap Material): its margin stretched the button or the currency beside it. */
+.body_efb :is(.input-group, .efb-cal-control) > .form-group:not(.efb) { flex: 1 1 0; margin: 0 !important; padding: 0 !important; }
+.body_efb :is(.title_efb, .desc_efb) { overflow-wrap: anywhere; }
 /* A field's message stands between its label and the box, in the flow: above the label line it hid the question. */
-.body_efb .efb.efb.ttiptext.ttiptext[id$="-message"], .body_efb .efb.efb.efb-field-error.efb-field-error { position: static !important; margin: 4px 0 2px !important; max-width: 100% !important; width: fit-content !important; text-align: start !important; font-size: max(.85rem, 13px) !important; white-space: normal; }
+.body_efb .efb.efb.ttiptext.ttiptext[id$="-message"], .body_efb .efb.efb.efb-field-error.efb-field-error { position: static !important; clear: both; margin: 4px 0 2px !important; max-width: 100% !important; width: fit-content !important; text-align: start !important; font-size: max(.85rem, 13px) !important; white-space: normal; }
 .body_efb .ttEfb .efb.ttiptext::after { display: none; }
 @media (max-width: 575.98px) {
   .body_efb .efb.efb.ttiptext.ttiptext[id$="-message"], .body_efb .efb.efb.efb-field-error.efb-field-error { width: auto !important; }
