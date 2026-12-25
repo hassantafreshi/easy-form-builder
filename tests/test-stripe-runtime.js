@@ -70,16 +70,16 @@ async function exerciseUI(mode) {
     document:{getElementById(){return body;}},
     efb_var:{nonce:'old',sid:'old-session',rest_url:'https://example.test/wp-json/',text:{error:'Error',payNow:'Pay',pleaseWaiting:'Waiting',trackingCode:'Confirmation Code'}},
     efb_request_health:{payment_pending_message:'Do not pay again; payment needs confirmation.'},
-    ajax_object_efm:{paymentKey:'pk_test_fixture'},valj_efb:[{paymentmethod:'charge',steps:1}],valueJson_ws:[{captcha:false}],
+    ajax_object_efm:{paymentKey:'pk_test_fixture'},valj_efb:[{paymentmethod:/^(token|month)-/.test(mode)?'month':'charge',steps:1}],valueJson_ws:[{captcha:false}],
     sendBack_emsFormBuilder_pub:[{price:1}],formNameEfb:'Test',lan_name_emsFormBuilder:'en-US',
-    localStorage:{setItem(){}},jQuery(){return{show(){}};},fun_disabled_all_pay_efb(){},check_form_payment_filled_efb(){globals.finished=true;},alert_message_efb(title,message){alerts.push(message);},
+    localStorage:{setItem(){}},jQuery(){return{show(){}};},fun_disabled_all_pay_efb(){},efb_plain_text_efb:s=>String(s||'').replace(/&amp;/g,'&'),check_form_payment_filled_efb(){globals.finished=true;},alert_message_efb(title,message){alerts.push(message);},
     window:{EFBRuntime:{async prepare(){
       prepares++;
       if(mode==='refused'){const e=new Error('Please log in to use this form.');e.status=403;e.code='efb_login_required';throw e;}
       if(mode==='legacy')return{nonce:'old',sid:'form-session',legacy:true};
       return{nonce:'fresh',sid:'fresh-session'};
     }},EFBRequestHealth:{report(){}}},
-    Stripe(){return{elements(){return{create(){return{mount(){},on(){},update(){},focus(){}};}};},async confirmCardPayment(){if(mode==='sdk-rejected')throw new Error('Provider connection lost');if(mode==='sdk-uncertain')return{error:{type:'api_error'}};return{paymentIntent:{id:'pi_test',status:'succeeded'}};}};},
+    Stripe(){return{elements(){return{create(){return{mount(){},on(){},update(){},focus(){}};}};},async confirmCardPayment(){if(mode==='sdk-rejected')throw new Error('Provider connection lost');if(mode==='card-declined')return{error:{type:'card_error',message:'Your card was declined.'}};if(mode==='sdk-uncertain')return{error:{type:'api_error'}};return{paymentIntent:{id:'pi_test',status:'succeeded'}};},async createToken(){if(mode==='token-refused')return{error:{message:'Your card number is incomplete.'}};if(mode==='token-lost')throw new Error('Provider connection lost');return{token:{id:'tok_test'}};}};},
     async fetch(url,options){
       network.push({url,options});
       if(mode==='lost' && url.endsWith('/card/add')) throw new Error('Response lost');
@@ -87,6 +87,8 @@ async function exerciseUI(mode) {
         const r = mode==='success' || mode==='legacy' ? ok : mode==='rejected' ? mismatch : unavailable;
         return{ok:r.code===200,status:r.code,async json(){return r.body;}};
       }
+      if(mode==='server-refused'||mode==='month-refused')return{ok:true,status:200,async json(){return{data:{success:false,payment_uncertain:false,m:'You have not been charged. Please use another card &amp; try again.'}};}};
+      if(mode==='month-uncertain')return{ok:true,status:200,async json(){return{data:{success:false,payment_uncertain:true,m:'Payment could not be started.'}};}};
       const value={data:{success:true,client_secret:'test-secret',id:'test-track',transStat:{paymentIntent:'pi_test',paymentcurrency:'USD',total:1}}};
       return{ok:true,status:200,async json(){return value;}};
     },
@@ -112,12 +114,29 @@ async function exerciseUI(mode) {
     assert.strictEqual(prepares,2,'The visitor can try again after logging in');
     return;
   }
+  if (mode==='token-refused' || mode==='token-lost') {
+    // The card was not accepted in the page: nothing was asked of the site, the reason is visible, another card can be tried.
+    assert.strictEqual(network.length,0);
+    assert.strictEqual(node('#statusStripEfb').style.display,'block');
+    assert.strictEqual(node('#statusStripEfb').textContent,mode==='token-lost'?'The payment could not be started and nothing was charged. Please try again.':'Your card number is incomplete.');
+    assert(!node('#btnStripeEfb').classList.contains('disabled') && node('#btnStripeEfb').innerHTML==='Pay');
+    return;
+  }
   assert.strictEqual(network.filter(call=>call.url.endsWith('/card/add')).length,1,'Double click cannot initiate another payment');
   const request=network.find(call=>call.url.endsWith('/card/add'));
   const nonce = mode==='legacy' ? 'old' : 'fresh', session = mode==='legacy' ? 'form-session' : 'fresh-session';
   assert.strictEqual(request.options.headers.get('X-WP-Nonce'),nonce);
   assert.strictEqual(request.options.headers.get('sid'),session);
   assert.strictEqual(JSON.parse(request.options.body).sid,session);
+  const box = node('#statusStripEfb');
+  if (!['success','legacy','unverified'].includes(mode)) assert.strictEqual(box.style.display,'block',mode+': what is said at the card box is visible');
+  const refusals = {'server-refused':'You have not been charged. Please use another card & try again.','month-refused':'You have not been charged. Please use another card & try again.','card-declined':'Your card was declined.'};
+  if (refusals[mode]) {
+    assert.strictEqual(box.textContent,refusals[mode],mode+': the reason is said, as text');
+    assert.strictEqual(globals.finished,undefined);
+    assert(!node('#btnStripeEfb').classList.contains('disabled') && node('#btnStripeEfb').innerHTML==='Pay',mode+': Pay Now is usable again');
+    return;
+  }
   const confirms = network.filter(call=>call.url.endsWith('/confirm')).length;
   if (mode==='success' || mode==='legacy') {
     assert.strictEqual(globals.finished,true,'Verified payment renders through controls scoped to this form');
@@ -255,5 +274,6 @@ async function exerciseUI(mode) {
   await exerciseUI('lost');
   await exerciseUI('sdk-rejected');
   await exerciseUI('sdk-uncertain');
-  console.log('PASS: Stripe confirmation: live/legacy session, refused context, bounded retries, 409 fails closed, unavailable verification still submits, no card/add replays');
+  for (const mode of ['server-refused','month-refused','month-uncertain','card-declined','token-refused','token-lost']) await exerciseUI(mode);
+  console.log('PASS: Stripe confirmation: live/legacy session, refused context, bounded retries, 409 fails closed, unavailable verification still submits, no card/add replays; every refusal is visible');
 })().catch(error=>{console.error(error);process.exitCode=1;});

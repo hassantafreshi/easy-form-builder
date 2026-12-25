@@ -23,6 +23,18 @@ foreach (array('card_error', 'incomplete', 'incomplete_expired', 'past_due', 'un
 	t('card/add: ' . json_encode($st) . ' is refused, nothing is stored, the visitor can try again', array($a['success'] ?? null, $a['payment_uncertain'] ?? null, strlen($a['m'] ?? '') > 20, $pub->stubs, \Emsfb\StripePayment::$rows), array(false, false, true, array(), array()));
 	if ($st !== 'card_error') t('card/add: ' . json_encode($st) . ': the subscription is ended', in_array('DELETE /v1/subscriptions/sub_1', $h->calls, true), true);
 }
+// The visitor reads what it means: about the card, in core's words, when core has them; an unclear answer is never "try again".
+eval('namespace Emsfb\\Payments; class Service { public static function message($c) { return "why: " . $c; } } class Reasons { public static function from_text($t) { return strpos($t, "authentication") !== false ? "auth_failed" : ""; } }');
+foreach (array('card_error' => 'why: declined', 'card_error_3ds' => 'why: auth_failed', 'incomplete' => 'why: declined') as $st => $say) {
+	list($a) = sl_add(sl_form(), array(sl_ticket()), $st);
+	t("card/add: {$st}: the reason and whether it is unclear", array($a['m'] ?? null, $a['payment_uncertain'] ?? null), array($say, false));
+}
+foreach (array('lost', 'http_500') as $st) {
+	list($a) = sl_add(sl_form(), array(sl_ticket()), $st);
+	t("card/add: a subscription whose answer is unclear ({$st}) is reported as such", array($a['success'] ?? null, $a['payment_uncertain'] ?? null), array(false, true));
+}
+list($a) = sl_add(sl_form('charge'), array(sl_ticket()), 'lost');
+t('card/add: a one-time payment that did not start was not charged', array($a['success'] ?? null, $a['payment_uncertain'] ?? null), array(false, false));
 list($a) = sl_add(sl_form('charge'), array(sl_ticket()));
 t('card/add: a one-time payment is unchanged', array($a['success'] ?? null, $a['client_secret'] ?? null, $a['transStat']->paymentAmount ?? null), array(true, 'pi_1_secret', 25));
 

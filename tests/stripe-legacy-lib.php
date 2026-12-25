@@ -84,6 +84,9 @@ class EfbSlStripe implements \Stripe\HttpClient\ClientInterface {
 	public $mode = 'active'; public $calls = array(); public $params = array();
 	public function request($method, $url, $headers, $p, $hasFile, $apiMode = 'v1') {
 		$path = (string) parse_url($url, PHP_URL_PATH); $m = strtoupper($method); $this->calls[] = $m . ' ' . $path; $this->params[$m . ' ' . $path] = $p;
+		if ($this->mode === 'lost' && ($path === '/v1/subscriptions' || $path === '/v1/payment_intents')) throw new \Stripe\Exception\ApiConnectionException('lost');
+		if ($this->mode === 'http_500' && $path === '/v1/subscriptions') return array(json_encode(array('error' => array('type' => 'api_error', 'message' => 'x'))), 500, array());
+		if ($this->mode === 'card_error_3ds' && $path === '/v1/subscriptions') return array(json_encode(array('error' => array('type' => 'card_error', 'code' => 'authentication_required', 'message' => 'x'))), 402, array());
 		if ($path === '/v1/products') $o = array('id' => 'prod_1', 'object' => 'product');
 		elseif ($path === '/v1/prices') $o = array('id' => 'price_1', 'object' => 'price', 'unit_amount' => (int) $p['unit_amount'], 'currency' => $p['currency']);
 		elseif ($path === '/v1/customers') $o = array('id' => 'cus_1', 'object' => 'customer');
