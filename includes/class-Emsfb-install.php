@@ -155,7 +155,7 @@ class Install {
 						$sql = "CREATE TABLE {$table_name_msg} (
 							`msg_id` int(11) NOT NULL AUTO_INCREMENT,
 							`form_id` int(11) COLLATE utf8mb4_unicode_ci NOT NULL,
-							`track` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL,
+							`track` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
 							`ip` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
 							`form_title_x` varchar(250) COLLATE utf8mb4_unicode_ci NOT NULL,
 							`content` MEDIUMTEXT COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -208,7 +208,7 @@ class Install {
 							`browser` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
 							`read_date` datetime  DEFAULT CURRENT_TIMESTAMP,
 							`uid` int(10)  NOT NULL,
-							`tc` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL,
+							`tc` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
 							`active` int(1)   NOT NULL,
 							PRIMARY KEY  (id),
 							KEY sid (sid),
@@ -372,6 +372,9 @@ class Install {
 		// 4.3.2 (B10 hand-off, UPG-01): everything 1.4, 1.10 and 1.12 add to emsfb_msg_ at once (see
 		// upgrade_msg_table()). The per-version steps below then find their part present and skip it.
 		$applied = array_merge( $applied, self::upgrade_msg_table() );
+
+		// 4.3.2, DB version 1.15: room for the longer confirmation codes (Track_Code).
+		$applied = array_merge( $applied, self::upgrade_code_columns() );
 
 		// emsfb_form.status came after 3.9.x and create_table_if_absent() never
 		// alters an existing table, so sites updated from 3.9 had no column for
@@ -548,6 +551,30 @@ class Install {
 			}
 		}
 		if ( class_exists( '\\Emsfb\\Entries' ) ) \Emsfb\Entries::reset_ready();
+		return $applied;
+	}
+
+	/**
+	 * DB 1.15: emsfb_stts_.tc, then emsfb_msg_.track to varchar(20), when shorter (longer VARCHARs need no table copy on
+	 * MySQL 5.7+ and MariaDB 10.2+). The column keeps its collation. Track_Code makes codes as long as track takes, so
+	 * track waits for tc, and a refused ALTER loses nothing. Idempotent.
+	 *
+	 * @return array<int, string> Applied steps.
+	 */
+	public static function upgrade_code_columns() {
+		global $wpdb;
+		$applied = array();
+		foreach ( array( 'emsfb_stts_' => 'tc', 'emsfb_msg_' => 'track' ) as $short => $col ) {
+			$table = $wpdb->prefix . $short;
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) continue;
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+			$c = $wpdb->get_row( $wpdb->prepare( "SHOW FULL COLUMNS FROM `{$table}` LIKE %s", $col ), ARRAY_A );
+			if ( ! is_array( $c ) || ! isset( $c['Type'] ) || ! preg_match( '/^varchar\((\d+)\)/i', $c['Type'], $m ) || (int) $m[1] >= 20 ) continue;
+			$collate = ! empty( $c['Collation'] ) && preg_match( '/^\w+$/', $c['Collation'] ) ? ' COLLATE ' . $c['Collation'] : '';
+			// phpcs:ignore WordPress.DB.PreparedSQL, WordPress.DB.DirectDatabaseQuery.SchemaChange -- DDL: table from $wpdb->prefix, names from the literal map above
+			if ( false === $wpdb->query( "ALTER TABLE `{$table}` MODIFY `{$col}` varchar(20){$collate} NOT NULL" ) ) break;
+			$applied[] = "{$short}: MODIFY {$col}";
+		}
 		return $applied;
 	}
 

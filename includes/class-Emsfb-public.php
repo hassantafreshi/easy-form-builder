@@ -9,6 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once('functions.php');
 // The trait below (payments-efb.php loads it with the payment framework; a bare include of this class gets it here).
 if (!trait_exists('\\Emsfb\\Payments\\Legacy_Gateway_Shim', false)) require_once __DIR__ . '/payments/legacy-gateway-shim-efb.php';
+if (!class_exists('\\Emsfb\\Track_Code', false)) require_once __DIR__ . '/class-Emsfb-track-code.php';
 if (!trait_exists('\\Emsfb\\Public_Cache_Cleaner', false)) require_once __DIR__ . '/public/cache-cleaner-trait-efb.php';
 if (!trait_exists('\\Emsfb\\Public_Bootstrap_Styles', false)) require_once __DIR__ . '/public/bootstrap-styles-trait-efb.php';
 class _Public {
@@ -4508,66 +4509,6 @@ public function check_nonce_permission_efb($request) {
 			wp_send_json_success($response, 200);
 		}
 	  }
-	/**
-	 * Per-IP throttle for tracking-code lookups.
-	 *
-	 * Tracking codes are the only secret protecting a submission's data, so an
-	 * unthrottled lookup endpoint allows enumeration. Two windows are enforced:
-	 *   - a short burst cap on total lookups, and
-	 *   - a stricter cap on "code not found" results, which is what enumeration
-	 *     produces almost exclusively (legitimate users use a real code, so they
-	 *     virtually never hit the failure cap).
-	 * Returns false when the current request must be rejected.
-	 */
-	private function efb_track_lookup_allowed() {
-		$ip = $this->get_ip_address();
-		if ( empty( $ip ) ) {
-			return true; // never lock out when the IP cannot be determined
-		}
-		$hash = md5( \Emsfb\Privacy::limit_addr( $ip ) ); // IPv6 per /64: rotating inside one network is one visitor
-
-		// 1) Hard block if this IP recently produced too many not-found lookups.
-		//    This is the primary enumeration defense; legitimate users use a real
-		//    code and virtually never reach it.
-		$fail_max = (int) apply_filters( 'efb_track_fail_max', 25 );
-		if ( ( (int) get_transient( 'efb_trk_f_' . $hash ) ) >= $fail_max ) {
-			return false;
-		}
-
-		// 2) DoS backstop: a fixed-window cap on total lookups (incl. successes).
-		//    Deliberately kept ABOVE the failure cap so it never pre-empts (and
-		//    thus never starves) the failure counter above, and generous enough
-		//    that a human re-checking their conversation is never throttled. A
-		//    per-window time bucket gives a clean fixed window (no sliding TTL).
-		$burst_max    = (int) apply_filters( 'efb_track_burst_max', 40 );
-		$burst_window = (int) apply_filters( 'efb_track_burst_window', 30 );
-		$burst_window = $burst_window > 0 ? $burst_window : 30;
-		$bucket       = (int) floor( time() / $burst_window );
-		$burst_key    = 'efb_trk_b_' . $hash . '_' . $bucket;
-		$burst        = (int) get_transient( $burst_key );
-		if ( $burst >= $burst_max ) {
-			return false;
-		}
-		set_transient( $burst_key, $burst + 1, $burst_window + 5 );
-		return true;
-	}
-
-	/**
-	 * Records a not-found tracking-code lookup for the current IP. Uses a sliding
-	 * window so an actively-enumerating IP stays blocked as long as it keeps
-	 * probing. Successful lookups never call this, so legitimate users are unaffected.
-	 */
-	private function efb_track_register_failure() {
-		$ip = $this->get_ip_address();
-		if ( empty( $ip ) ) {
-			return;
-		}
-		$hash        = md5( \Emsfb\Privacy::limit_addr( $ip ) );
-		$fail_window = (int) apply_filters( 'efb_track_fail_window', 15 * MINUTE_IN_SECONDS );
-		$fails       = (int) get_transient( 'efb_trk_f_' . $hash );
-		set_transient( 'efb_trk_f_' . $hash, $fails + 1, $fail_window );
-	}
-
 	/*
 	 * A Response Box is not a form field.  It deliberately accepts every safe
 	 * file type, but only while the caller is working on an existing ticket.
@@ -4800,14 +4741,9 @@ public function check_nonce_permission_efb($request) {
 		$text_ = ['spprt','sxnlex','error403','errorMRobot','enterVValue','guest','cCodeNFound','errorSiteKeyM'];
 		$lanText= $this->efbFunction->text_efb($text_);
 
-		// Throttle tracking-code lookups per IP to make enumeration of
-		// submission tracking codes impractical (security review, item 1).
-		if ( ! $this->efb_track_lookup_allowed() ) {
-			$response = array(
-				'success' => false,
-				'm'       => esc_html__( 'Too many attempts. Please wait a few minutes and try again.', 'easy-form-builder' ),
-			);
-			wp_send_json_success( $response, 200 );
+		// Lookups of confirmation codes are limited per address (Track_Code).
+		if (!\Emsfb\Track_Code::allowed()) {
+			wp_send_json_success(array('success' => false, 'm' => \Emsfb\Track_Code::wait_text()), 200);
 			return;
 		}
 
@@ -4852,6 +4788,10 @@ public function check_nonce_permission_efb($request) {
 				global $wpdb;
 				$this->db = $wpdb;
 			}
+			if (!\Emsfb\Track_Code::look()) {
+				wp_send_json_success(array('success' => false, 'm' => \Emsfb\Track_Code::wait_text()), 200);
+				return;
+			}
 			$table_name = $this->db->prefix . "emsfb_msg_";
 			$value = $this->db->get_results(
 				$this->db->prepare(
@@ -4861,6 +4801,7 @@ public function check_nonce_permission_efb($request) {
 				)
 			);
 			if($value!=null){
+				\Emsfb\Track_Code::found();
 				// F08: the visitor's own page shows no hidden value unless its field says so (as the visitor's e-mail).
 				$value[0]->content = $this->smart_public_content_efb($value[0]->content, isset($value[0]->form_id) ? (int) $value[0]->form_id : 0);
 				unset($value[0]->form_id);
@@ -4870,7 +4811,8 @@ public function check_nonce_permission_efb($request) {
 				$id = intval($id);
 				$table_name = $this->db->prefix . "emsfb_rsp_";
 				$sql = $this->db->prepare(
-					"SELECT * FROM `$table_name` WHERE msg_id = %d",
+					// What the visitor's page shows of a reply; addresses and the reader stay with the owner's Entries screen.
+					"SELECT content, date, rsp_by FROM `$table_name` WHERE msg_id = %d ORDER BY rsp_id",
 					$id
 				);
 				$content = $this->db->get_results($sql);
@@ -4918,8 +4860,6 @@ public function check_nonce_permission_efb($request) {
 					'response_upload_token' => $this->issue_response_upload_token_efb($this->id, $value[0]->track),
 					'response_access_token'=>\Emsfb\Form_Runtime::token(0,$this->id.':'.hash('sha256',$value[0]->track)));
 			}else{
-				// Count this miss toward the per-IP enumeration throttle.
-				$this->efb_track_register_failure();
 				$response = array( 'success' => false  , "m" =>$lanText['cCodeNFound']);
 			}
 			wp_send_json_success($response, 200);
@@ -5419,55 +5359,7 @@ public function check_nonce_permission_efb($request) {
 	}
 
 	private function generate_track_code_efb($style = 'date_en_mix') {
-
-		$dp = wp_date('ymd');
-		$len = 5;
-		$local ='';
-		$en_styles = ['date_en_mix','unique_num','date_num'];
-		if(!in_array($style, $en_styles)){
-			$local = get_locale_script_chars_efb();
-		}
-
-		$en = str_split('ASDFGHJKLQWERTYUIOPZXCVBNM');
-
-		switch ($style) {
-			case 'date_num':
-				return $dp . '-' . str_pad((string) wp_rand(10000, 99999), 5, '0', STR_PAD_LEFT);
-
-			case 'date_local_mix':
-				if (!$local) return $dp . substr(str_shuffle('0123456789ASDFGHJKLQWERTYUIOPZXCVBNM'), 0, $len);
-				$ld = $local['digits'] ? strtr($dp, array_combine(range(0,9), $local['digits'])) : $dp;
-				$pool = $local['alpha'];
-				$pool = array_merge($pool, $local['digits'] ?: str_split('0123456789'));
-				shuffle($pool);
-				return $ld . implode('', array_slice($pool, 0, $len));
-
-			case 'date_local_alpha':
-				if (!$local) return $dp . substr(str_shuffle('ASDFGHJKLQWERTYUIOPZXCVBNM'), 0, $len);
-				$pool = $local['alpha'];
-				shuffle($pool);
-				return $dp . implode('', array_slice($pool, 0, $len));
-
-			case 'date_local_num':
-				$rand = str_pad((string) wp_rand(10000, 99999), 5, '0', STR_PAD_LEFT);
-				if (!$local || !$local['digits']) return $dp . '-' . $rand;
-				$ld = strtr($dp, array_combine(range(0,9), $local['digits']));
-				$lr = strtr($rand, array_combine(range(0,9), $local['digits']));
-				return $ld . '-' . $lr;
-
-			case 'unique_num':
-				return (string)(intval($dp) * 100000 + wp_rand(10000, 99999));
-
-			case 'local_mix':
-				if (!$local) return substr(str_shuffle('0123456789ASDFGHJKLQWERTYUIOPZXCVBNM'), 0, 11);
-				$pool = array_merge($local['alpha'], $local['digits'] ?: str_split('0123456789'));
-				shuffle($pool);
-				return implode('', array_slice($pool, 0, 11));
-
-			case 'date_en_mix':
-			default:
-				return $dp . substr(str_shuffle('0123456789ASDFGHJKLQWERTYUIOPZXCVBNM'), 0, $len);
-		}
+		return \Emsfb\Track_Code::make($style);
 	}
 
 	public function update_message_db(){
@@ -6432,6 +6324,11 @@ public function check_nonce_permission_efb($request) {
 
 				$id = intval($id);
 
+				// The entry number and its code are compared under the same limit as a lookup (not for the staff: signed in, or their e-mailed link).
+				$by_staff_efb = $this->user_can_manage_response_box_efb() || ($sc !== 'null' && !empty($this->setting->email_key) && self::staff_link_efb('staff_code_ok', $sc, $track, (string) $this->setting->email_key));
+				if (!$by_staff_efb && !\Emsfb\Track_Code::look()) {
+					wp_send_json_success(array('success' => false, 'm' => \Emsfb\Track_Code::wait_text()), 200);
+				}
 				$table_msg = $this->db->prefix . "emsfb_msg_";
 				$sql = $this->db->prepare(
 					"SELECT content, track, form_id FROM `$table_msg` WHERE msg_id = %d AND track = %s LIMIT 1",
@@ -6445,6 +6342,7 @@ public function check_nonce_permission_efb($request) {
 					wp_send_json_success($response, 200);
 				}
 
+				if (!$by_staff_efb) \Emsfb\Track_Code::found();
 				// F13: the reply's IP as the entry's form may store it.
 				$ip = $this->ip = \Emsfb\Privacy::store_ip($raw_ip_efb, isset($value[0]->form_id) ? intval($value[0]->form_id) : 0);
 				$valn = \emsfb_json_normalize_efb($value[0]->content);

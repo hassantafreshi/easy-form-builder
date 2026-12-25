@@ -154,7 +154,7 @@ t('non-global IPv6 kept whole, one spelling', Privacy::limit_addr('FE80:0:0:0:0:
 // ------------------------------------------------------------------ 6. source checks
 $root = __DIR__ . '/../';
 $pub = file_get_contents($root . 'includes/class-Emsfb-public.php');
-t('lookup throttle keys on limit_addr()', substr_count($pub, 'md5( \\Emsfb\\Privacy::limit_addr( $ip ) )'), 2);
+t('lookup throttle keys on Client_Ip::rate_key() (limit_addr())', substr_count((string) file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-track-code.php'), "'trkf', Client_Ip::rate_key()"), 1);
 t('per-minute limiter keys on limit_addr()', strpos($pub, "md5( \\Emsfb\\Privacy::limit_addr( \$ip ) . '|' . gmdate( 'YmdHi' ) )") !== false, true);
 $panel = file_get_contents($root . 'includes/admin/class-Emsfb-panel.php');
 t('admin panel uses the resolver', strpos($panel, '$ip = \\Emsfb\\Privacy::client_ip();') !== false, true);

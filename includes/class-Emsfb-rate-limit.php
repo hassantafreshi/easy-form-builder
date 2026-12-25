@@ -107,6 +107,37 @@ class Rate_Limit {
 	}
 
 	/**
+	 * hit() for limits that must also work while the table is missing (an update whose schema step has not run): then a
+	 * plain transient counts, not atomic. $limit 0 or less refuses. give_back() takes one hit back, full() only asks.
+	 */
+	public static function allow($scope, $key, $window, $limit) {
+		if ((int) $limit <= 0) return false;
+		if (self::ready()) return self::hit($scope, $key, $window, $limit);
+		list($k, $n) = self::plain($scope, $key, $window);
+		if ($n >= (int) $limit) return false;
+		set_transient($k, $n + 1, max(1, (int) $window) + 5);
+		return true;
+	}
+
+	public static function give_back($scope, $key, $window) {
+		$window = max(1, (int) $window);
+		if (self::ready()) return self::release($scope, $key, (string) (int) floor(self::time() / $window));
+		list($k, $n) = self::plain($scope, $key, $window);
+		if ($n > 0) set_transient($k, $n - 1, $window + 5);
+		return $n > 0;
+	}
+
+	public static function full($scope, $key, $window, $limit) {
+		$n = self::ready() ? self::peek($scope, $key, (string) (int) floor(self::time() / max(1, (int) $window))) : self::plain($scope, $key, $window)[1];
+		return (int) $n >= (int) $limit;
+	}
+
+	private static function plain($scope, $key, $window) {
+		$k = 'efb_rl_' . substr(self::bucket($scope, $key, (string) (int) floor(self::time() / max(1, (int) $window))), 0, 40);
+		return array($k, (int) get_transient($k));
+	}
+
+	/**
 	 * Exact cap: true and counted, or false and untouched (also false on a database error).
 	 * $seed = the starting count of a new bucket (the real number of entries for a total cap).
 	 */

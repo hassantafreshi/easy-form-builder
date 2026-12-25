@@ -70,7 +70,7 @@ $lookup_at = strpos($api, '$id = sanitize_text_field($data_POST[\'value\']);');
 t_cap('get_track_public_api() verifies the captcha', $check_at !== false);
 t_cap('... before the tracking code is looked up', $check_at !== false && $lookup_at !== false && $check_at < $lookup_at);
 t_cap('... and stops the request when it fails', strpos(substr($api, $check_at, 400), 'wp_send_json_success($response, 200);') !== false);
-t_cap('... after the per-IP rate limit', strpos($api, 'efb_track_lookup_allowed()') < $check_at);
+t_cap('... after the per-IP rate limit', strpos($api, 'Track_Code::allowed()') < $check_at);
 
 echo "\n========================================\nRESULTS: $pass passed, $fail failed\n========================================\n";
 exit($fail > 0 ? 1 : 0);

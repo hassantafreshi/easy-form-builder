@@ -281,6 +281,8 @@
   font-size: 0.78rem;
   color: var(--efb-resp-text-muted);
   white-space: nowrap;
+  flex-wrap: wrap; /* a long value (a confirmation code on a phone) goes under its label */
+  max-width: 100%;
 }
 .efb-resp-viewer .efb-msg-meta-item i {
   font-size: 0.72rem !important;

@@ -51,7 +51,8 @@ if (!defined("EMSFB_DB_VERSION")) {
     // owner_state_at on emsfb_msg_.
     // 1.13 (portal contract 1.4): emsfb_draft_.page_url (the page a "continue later" draft was saved on).
     // 1.14 (PAY00 phase 2): emsfb_coupon_.amounts / min_amounts / held / note / updated_at.
-    define("EMSFB_DB_VERSION", '1.14');
+    // 1.15: emsfb_msg_.track and emsfb_stts_.tc take 20 characters (the longer confirmation codes).
+    define("EMSFB_DB_VERSION", '1.15');
 }
 if (!defined("EMSFB_API_VERSION")) {
     // Version of the integration API (efbBuilderApi, efb_var.capabilities, field templates,

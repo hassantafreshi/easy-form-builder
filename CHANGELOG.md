@@ -67,6 +67,18 @@ WordPress 6.3 or later and PHP 7.4 or later.
   (`manage_options` + nonce) that does the same from the browser. Until then `client_ip()` is the proxy's address, the
   abuse counters count it, and a form's per-person limits (`limit_key()`) have no key, so nobody is refused for somebody
   else. `efb_trusted_proxies` keeps the last word. Tests: `tests/test-proxy-check.php`.
+* Hardening: confirmation codes. `includes/class-Emsfb-track-code.php` (`Track_Code`) makes new codes with
+  `random_int()` and longer tails: `yymmdd-` + 10 digits, `yymmdd` + 9 digits (15, so a spreadsheet keeps them), date +
+  8 characters (letters without I and O, digits 2-9, or the site's alphabet) and 12 characters for the style without a
+  date. Database version 1.15: `emsfb_msg_.track` and `emsfb_stts_.tc` become varchar(20) (`Install::
+  upgrade_code_columns()`, in place, the collation kept); until that ALTER has run, codes are 12 characters. Stored
+  codes work as before. The example in Settings shows the new shapes. Tests: `tests/test-track-code.php`.
+* Hardening: the limits of code lookups (`efb_track_fail_max`, `efb_track_fail_window`, `efb_track_burst_max`,
+  `efb_track_burst_window`) count in one step in `Rate_Limit` before the code is compared and give a found one back;
+  transients only while the counter table is missing (`Rate_Limit::allow()`, `give_back()`, `full()`). The reply route
+  counts an entry number that does not belong to its code the same way (not for staff, signed in or through their
+  e-mailed link). `forms/response/get` returns of a reply its text, date and writer only. Tests:
+  `tests/test-track-lookup-ratelimit.php`.
 * Add-ons: the catalogue knows Human Shield 0.1.3 (its per-IP limits trust forwarding headers only from declared
   proxies), so a site on 0.1.2 is offered Update on the Add-ons page.
 * Add-ons: the catalogue knows Persia Pay 1.0.2 (the pay box's gateway line is in the page's language, no longer

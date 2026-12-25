@@ -1,161 +1,128 @@
 <?php
 /**
- * Standalone regression test for the tracking-code lookup rate limiter.
- * Mirrors the exact logic added to includes/class-Emsfb-public.php:
- *   - efb_track_lookup_allowed()   (burst cap + failure hard-block)
- *   - efb_track_register_failure() (sliding failure window)
+ * The limits on looking up a confirmation code (Emsfb\Track_Code: allowed(), look(), found()), run on the plugin's own
+ * counters, and again on the transients used while the counter table is missing.
  *
- * Goal: prove enumeration gets throttled while realistic legitimate use of the
- * response box (a handful of manual lookups, incl. successes) is never blocked.
+ *  - Ordinary use of the response box (some mistyped codes, many re-checks of a good one) is never refused.
+ *  - After efb_track_fail_max codes not found in a window the address waits; the next window starts again.
+ *  - Lookups that arrive together share one count: never more than the limit are compared (20 processes, one database).
+ *  - No address (WP-CLI): nobody is locked out. Another address is not affected. An IPv6 network counts as one.
+ *  - The endpoints: the lookup and the reply (entry number + code) use the same limit; replies are sent without the
+ *    addresses kept with them. (A paid order's final submit is never refused by it: no entry may be lost.)
  *
  * Run: php tests/test-track-lookup-ratelimit.php
  */
-
-$pass = 0;
-$fail = 0;
-function test($label, $actual, $expected) {
-    global $pass, $fail;
-    $ok = $actual === $expected;
-    if ($ok) { $pass++; echo "[PASS] $label\n"; }
-    else {
-        $fail++;
-        echo "[FAIL] $label\n";
-        echo "  Expected: " . json_encode($expected) . "\n";
-        echo "  Actual:   " . json_encode($actual) . "\n";
-    }
-}
-
+define('ABSPATH', __DIR__ . '/');
 if (!defined('MINUTE_IN_SECONDS')) define('MINUTE_IN_SECONDS', 60);
+$passed = 0; $failed = 0;
+function t($name, $actual, $expected) {
+	global $passed, $failed;
+	if ($actual === $expected) { echo "[PASS] {$name}\n"; $passed++; return; }
+	echo "[FAIL] {$name}: expected " . var_export($expected, true) . ', got ' . var_export($actual, true) . "\n";
+	$failed++;
+}
+require __DIR__ . '/f11-test-db.php';
+$inc = __DIR__ . '/../includes/';
+if (!is_file($inc . 'class-Emsfb-track-code.php')) { t('includes/class-Emsfb-track-code.php exists', false, true); echo "\nRESULTS: {$passed} passed, {$failed} failed\n"; exit(1); }
+foreach (array('class-Emsfb-rate-limit.php', 'class-Emsfb-drafts.php', 'class-Emsfb-privacy.php', 'class-Emsfb-client-ip.php', 'class-Emsfb-track-code.php') as $f) require_once $inc . $f;
+use Emsfb\Rate_Limit;
+use Emsfb\Track_Code;
 
-/*
- * Minimal transient store with virtual-clock TTL, matching WP semantics:
- * get_transient() returns false once expired; set_transient() (re)sets TTL.
- */
-class FakeTransients {
-    public $now = 0;              // virtual clock (seconds)
-    private $store = [];          // key => [value, expires_at]
-    public function get($k) {
-        if (!isset($this->store[$k])) return false;
-        if ($this->store[$k][1] <= $this->now) { unset($this->store[$k]); return false; }
-        return $this->store[$k][0];
-    }
-    public function set($k, $v, $ttl) { $this->store[$k] = [$v, $this->now + $ttl]; }
-    public function advance($s) { $this->now += $s; }
+if (!function_exists('get_transient')) {
+	function get_transient($k) { $r = $GLOBALS['efb_transients'][$k] ?? null; return $r && $r[1] > Rate_Limit::time() ? $r[0] : false; }
+	function set_transient($k, $v, $ttl = 0) { $GLOBALS['efb_transients'][$k] = array($v, Rate_Limit::time() + $ttl); return true; }
+}
+/** One lookup, as the endpoint does it. */
+function lookup($ip, $code) {
+	$_SERVER = array('REMOTE_ADDR' => $ip);
+	if (!Track_Code::allowed() || !Track_Code::look()) return 'wait';
+	if ($code !== 'good') return 'not found';
+	Track_Code::found();
+	return 'found';
+}
+$tick = function ($s) { Rate_Limit::$now += $s; };
+$reset = function ($table) {
+	$GLOBALS['wpdb'] = new EfbF11TestDb();
+	if ($table) $GLOBALS['wpdb']->create_f11_tables();
+	Rate_Limit::reset_ready();
+	Rate_Limit::$now = 1700000100; // a window's start
+	$GLOBALS['efb_transients'] = array();
+};
+
+foreach (array('counter table' => true, 'transients' => false) as $with => $table) {
+	$reset($table);
+	t("{$with}: ready() says so", Rate_Limit::ready(), $table);
+	$r = array();
+	foreach (array('bad', 'bad', 'good', 'good', 'good', 'good') as $c) $r[] = lookup('203.0.113.9', $c);
+	t("{$with}: two mistyped codes, then the right one, read four times", $r, array('not found', 'not found', 'found', 'found', 'found', 'found'));
+	$r = array();
+	for ($i = 0; $i < 100; $i++) { $tick(3); $r[lookup('203.0.113.9', 'good')] = 1; }
+	t("{$with}: 100 re-checks of a good code, one every 3 seconds: never refused", array_keys($r), array('found'));
+
+	$reset($table);
+	$n = 0;
+	for ($i = 0; $i < 200; $i++) { $tick(2); if (lookup('203.0.113.66', 'bad') === 'wait') break; $n++; }
+	t("{$with}: codes not found: 25, then the address waits", $n, 25);
+	t("{$with}: ... for a right code too, so an answer tells nothing", lookup('203.0.113.66', 'good'), 'wait');
+	t("{$with}: ... another address does not", lookup('203.0.113.67', 'good'), 'found');
+	$tick(901);
+	t("{$with}: ... and the next window starts again", lookup('203.0.113.66', 'good'), 'found');
+
+	$reset($table);
+	$n = 0;
+	for ($i = 0; $i < 60; $i++) if (lookup('203.0.113.77', 'good') === 'found') $n++;
+	t("{$with}: 60 lookups in one moment: 40", $n, 40);
+
+	$reset($table);
+	$r = array();
+	for ($i = 0; $i < 26; $i++) { $tick(2); $r[] = lookup('2001:db8:1:2::' . dechex($i + 1), 'bad'); }
+	t("{$with}: an IPv6 network counts as one visitor", array($r[24], $r[25]), array('not found', 'wait'));
+
+	$reset($table);
+	$r = array();
+	for ($i = 0; $i < 60; $i++) { $_SERVER = array(); $r[(int) (Track_Code::look())] = 1; }
+	t("{$with}: without an address nobody is locked out", array_keys($r), array(1));
 }
 
-/*
- * Faithful port of the two private methods. $ip='' models an undeterminable IP.
- * Thresholds match the shipped defaults (also filterable in the real code).
- */
-class TrackLimiter {
-    const FAIL_MAX = 25;
-    const FAIL_WINDOW = 900;   // 15 * MINUTE_IN_SECONDS
-    const BURST_MAX = 40;      // DoS backstop, kept ABOVE FAIL_MAX on purpose
-    const BURST_WINDOW = 30;
-
-    public $t;
-    public function __construct(FakeTransients $t) { $this->t = $t; }
-
-    public function allowed($ip) {
-        if ($ip === '') return true;
-        $h = md5($ip);
-        if (((int)$this->t->get('efb_trk_f_' . $h)) >= self::FAIL_MAX) return false;
-        // Fixed-window burst counter via a per-window time bucket (no sliding TTL).
-        $bucket = (int) floor($this->t->now / self::BURST_WINDOW);
-        $bkey = 'efb_trk_b_' . $h . '_' . $bucket;
-        $burst = (int)$this->t->get($bkey);
-        if ($burst >= self::BURST_MAX) return false;
-        $this->t->set($bkey, $burst + 1, self::BURST_WINDOW + 5);
-        return true;
-    }
-
-    public function register_failure($ip) {
-        if ($ip === '') return;
-        $h = md5($ip);
-        $fails = (int)$this->t->get('efb_trk_f_' . $h);
-        $this->t->set('efb_trk_f_' . $h, $fails + 1, self::FAIL_WINDOW);
-    }
+/* ---- lookups that arrive together ---- */
+if (function_exists('pcntl_fork')) {
+	$file = tempnam(sys_get_temp_dir(), 'efb-trk-');
+	$out = tempnam(sys_get_temp_dir(), 'efb-trk-');
+	Rate_Limit::$now = 1700000100;
+	$GLOBALS['wpdb'] = new EfbF11TestDb($file);
+	$GLOBALS['wpdb']->create_f11_tables();
+	$GLOBALS['wpdb'] = null;
+	$pids = array();
+	for ($p = 0; $p < 20; $p++) {
+		$pid = pcntl_fork();
+		if ($pid === 0) {
+			$GLOBALS['wpdb'] = new EfbF11TestDb($file);
+			Rate_Limit::reset_ready();
+			$_SERVER = array('REMOTE_ADDR' => '203.0.113.90');
+			$n = 0;
+			for ($i = 0; $i < 3; $i++) if (Track_Code::look()) $n++;
+			file_put_contents($out, str_repeat('x', $n), FILE_APPEND | LOCK_EX);
+			posix_kill(getmypid(), SIGKILL); // no shutdown work of the parent's objects
+		}
+		$pids[] = $pid;
+	}
+	foreach ($pids as $pid) pcntl_waitpid($pid, $st);
+	t('60 lookups from 20 processes at once: 25 compared', filesize($out), 25);
+	@unlink($file); @unlink($out);
+} else {
+	echo "[SKIP] pcntl is missing: lookups at the same moment not checked\n";
 }
 
-/*
- * Simulates one lookup end-to-end: enforce limiter, then (if allowed) resolve
- * the code against $valid_codes and register a failure on a miss — exactly the
- * order the endpoint uses. Returns 'blocked' | 'found' | 'notfound'.
- */
-function do_lookup(TrackLimiter $lim, $ip, $code, array $valid_codes) {
-    if (!$lim->allowed($ip)) return 'blocked';
-    if (in_array($code, $valid_codes, true)) return 'found';
-    $lim->register_failure($ip);
-    return 'notfound';
-}
+/* ---- the endpoints ---- */
+$pub = file_get_contents($inc . 'class-Emsfb-public.php');
+$fn = function ($start, $end) use ($pub) { $i = strpos($pub, $start); return $i === false ? '' : substr($pub, $i, strpos($pub, $end, $i) - $i); };
+$get = $fn('public function get_track_public_api(', 'private function claim_uploaded_files_efb(');
+$pos = array(strpos($get, 'Track_Code::allowed()'), strpos($get, 'verify_tracker_captcha_efb('), strpos($get, 'Track_Code::look()'), strpos($get, 'WHERE track = %s'), strpos($get, 'Track_Code::found()'));
+$sorted = $pos; sort($sorted);
+t('lookup: limit, CAPTCHA, count, compare, give back, in this order', !in_array(false, $pos, true) && $pos === $sorted, true);
+t('lookup: a reply is sent as its text, date and writer only', array((bool) preg_match('/SELECT content, date, rsp_by FROM `\$table_name` WHERE msg_id/', $get), strpos($get, 'SELECT *')), array(true, false));
+$i = strpos($pub, '"SELECT content, track, form_id FROM `$table_msg` WHERE msg_id = %d AND track = %s LIMIT 1"');
+t('reply: the entry number and code are compared under the same limit', $i !== false && strpos(substr($pub, $i - 900, 900), 'Track_Code::look()') !== false && strpos(substr($pub, $i, 900), 'Track_Code::found()') !== false, true);
 
-// ---------------------------------------------------------------------------
-echo "--- NO DISRUPTION: realistic legitimate response-box usage ---\n";
-$t = new FakeTransients(); $lim = new TrackLimiter($t);
-$valid = ['260703-AB7KQ'];
-$legit_ip = '203.0.113.9';
-// user mistypes twice, then enters the correct code, then re-checks it 3x
-$seq = ['260703-XXXXX','260703-YYYYY','260703-AB7KQ','260703-AB7KQ','260703-AB7KQ','260703-AB7KQ'];
-$results = array_map(fn($c) => do_lookup($lim, $legit_ip, $c, $valid), $seq);
-test('legit user never blocked', in_array('blocked', $results, true), false);
-test('legit correct code resolves as found', do_lookup($lim, $legit_ip, '260703-AB7KQ', $valid), 'found');
-
-echo "\n--- NO DISRUPTION: heavy but valid re-checking (20 successful lookups) ---\n";
-$t = new FakeTransients(); $lim = new TrackLimiter($t);
-$blocked_any = false;
-for ($i = 0; $i < 20; $i++) {
-    // spread across time so the 15/30s burst window never trips for a human
-    $t->advance(3);
-    if (do_lookup($lim, '198.51.100.5', '260703-AB7KQ', $valid) === 'blocked') $blocked_any = true;
-}
-test('20 spaced successful lookups never blocked', $blocked_any, false);
-
-echo "\n--- SECURITY: enumeration is throttled by the failure cap ---\n";
-$t = new FakeTransients(); $lim = new TrackLimiter($t);
-$atk = '192.0.2.66';
-$reached = 0; $blocked_at = null;
-for ($i = 0; $i < 200; $i++) {
-    $t->advance(2); // stay clear of the 30s burst window to isolate the failure cap
-    $r = do_lookup($lim, $atk, 'guess-' . $i, $valid); // always wrong
-    if ($r === 'blocked') { $blocked_at = $i; break; }
-    if ($r === 'notfound') $reached++;
-}
-test('attacker gets hard-blocked', $blocked_at !== null, true);
-test('DB is spared after FAIL_MAX misses (<=25 reached)', $reached <= 25, true);
-
-echo "\n--- SECURITY: rapid burst is capped within the fixed window ---\n";
-$t = new FakeTransients(); $lim = new TrackLimiter($t);
-$rapid = '192.0.2.77';
-$allowed_in_burst = 0;
-for ($i = 0; $i < 60; $i++) { // all within the same 30s bucket (no advance)
-    if ($lim->allowed($rapid) === true) $allowed_in_burst++;
-}
-test('burst capped at BURST_MAX (40) per fixed window', $allowed_in_burst, 40);
-// and the very next fixed window starts fresh
-$t->advance(TrackLimiter::BURST_WINDOW);
-test('burst counter resets in the next fixed window', $lim->allowed($rapid), true);
-
-echo "\n--- RECOVERY: block clears after the failure window elapses ---\n";
-$t = new FakeTransients(); $lim = new TrackLimiter($t);
-$ip = '192.0.2.88';
-for ($i = 0; $i < 30; $i++) { $t->advance(2); do_lookup($lim, $ip, 'x-' . $i, $valid); }
-test('blocked while window active', $lim->allowed($ip), false);
-$t->advance(TrackLimiter::FAIL_WINDOW + 1);
-test('allowed again after window expiry', $lim->allowed($ip), true);
-
-echo "\n--- EDGE: undeterminable IP is never locked out ---\n";
-$t = new FakeTransients(); $lim = new TrackLimiter($t);
-$never = true;
-for ($i = 0; $i < 100; $i++) { if (do_lookup($lim, '', 'z-' . $i, $valid) === 'blocked') $never = false; }
-test('empty IP never blocked', $never, true);
-
-echo "\n--- ISOLATION: one attacker IP does not throttle another visitor ---\n";
-$t = new FakeTransients(); $lim = new TrackLimiter($t);
-for ($i = 0; $i < 30; $i++) { $t->advance(2); do_lookup($lim, '192.0.2.1', 'q-' . $i, $valid); } // attacker blocked
-test('attacker IP blocked', $lim->allowed('192.0.2.1'), false);
-test('different visitor IP still allowed', $lim->allowed('203.0.113.200'), true);
-
-echo "\n========================================\n";
-echo "RESULTS: $pass passed, $fail failed\n";
-echo "========================================\n";
-exit($fail > 0 ? 1 : 0);
+echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
+exit($failed ? 1 : 0);

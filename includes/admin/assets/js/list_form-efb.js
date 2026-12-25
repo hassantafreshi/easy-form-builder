@@ -4078,20 +4078,21 @@ function efb_build_track_options(sel) {
 function efb_generate_track_preview(style) {
   const d = new Date();
   const ymd = String(d.getFullYear()).slice(-2) + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
-  const pick = (chars, n) => { const a = [...chars]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a.slice(0,n).join(''); };
+  // An example only, in the shape of Emsfb\Track_Code::compose(); real codes are made on the server.
+  const pick = (chars, n) => { const a = [...chars]; let s = ''; while (n-- > 0) s += a[Math.floor(Math.random() * a.length)]; return s; };
   const lc = efb_var.text.trackCodeLocalChars || '';
   const ld = efb_var.text.trackCodeLocalDigits || '';
   const toLD = (s) => ld ? s.replace(/[0-9]/g, c => ld[parseInt(c)] || c) : s;
-  const en = '0123456789ASDFGHJKLQWERTYUIOPZXCVBNM';
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ', nums = '0123456789', en = abc + '23456789';
   switch(style) {
-    case 'date_num': return ymd + '-' + String(10000 + Math.floor(Math.random()*90000));
-    case 'date_local_mix': return (lc ? toLD(ymd) : ymd) + pick(lc ? (lc + (ld || '0123456789')) : en, 5);
-    case 'date_local_alpha': return ymd + pick(lc || 'ASDFGHJKLQWERTYUIOPZXCVBNM', 5);
-    case 'date_local_num': { const r = String(10000+Math.floor(Math.random()*90000)); return (ld ? toLD(ymd)+'-'+toLD(r) : ymd+'-'+r); }
-    case 'unique_num': return String(parseInt(ymd)*100000 + 10000+Math.floor(Math.random()*90000));
-    case 'local_mix': return pick(lc ? (lc + (ld || '0123456789')) : en, 11);
+    case 'date_num': return ymd + '-' + pick(nums, 10);
+    case 'date_local_mix': return (lc ? toLD(ymd) : ymd) + pick(lc ? (lc + (ld || nums)) : en, 8);
+    case 'date_local_alpha': return ymd + pick(lc || abc, 8);
+    case 'date_local_num': return toLD(ymd) + '-' + pick(ld || nums, 10);
+    case 'unique_num': return ymd + pick(nums, 9);
+    case 'local_mix': return pick(lc ? (lc + (ld || nums)) : en, 12);
     case 'date_en_mix':
-    default: return ymd + pick(en, 5);
+    default: return ymd + pick(en, 8);
   }
 }
 
