@@ -486,7 +486,7 @@ Major update. New form rendering engine, Gutenberg block, Elementor/WPBakery/Vis
 
 = 4.3.1.1 =
 
-* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send. Sending a different value with each request avoided the limit. X-Forwarded-For is now only believed when the connection comes from a proxy you declared, and it is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64 (except Teredo and NAT64 addresses, which stand for many people).
+* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send. Sending a different value with each request avoided the limit (reported by thientc through WPScan). X-Forwarded-For is now only believed when the connection comes from a proxy you declared, and it is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64 (except Teredo and NAT64 addresses, which stand for many people).
 
 * Changed: If your site is behind a reverse proxy, load balancer or CDN (Cloudflare and others) and the web server does not already restore the visitor's address, declare the proxy (see the FAQ), otherwise all visitors share the proxy's address. Human Shield's "Trusted proxy IPs" list is used for this too.
 
