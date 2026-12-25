@@ -10855,7 +10855,7 @@ public function check_nonce_permission_efb($request) {
 			'attempt_key'    => $ctx['attempt_key'],
 			'method'         => $ctx['method'],
 			'expected_minor' => $ctx['expected_minor'],
-			'page_url'       => $ctx['page_url'] !== '' && strlen($ctx['page_url']) <= 500 ? $ctx['page_url'] : $url, // as long as its column
+			'page_url'       => $ctx['page_url'] !== '' && strlen($ctx['page_url']) <= 500 ? $ctx['page_url'] : $url,
 			'locale'         => $ctx['locale'],
 			'ip'             => $this->ip,
 			'payer_email'    => $payer_email,

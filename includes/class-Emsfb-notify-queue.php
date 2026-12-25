@@ -411,7 +411,7 @@ class Notify_Queue {
 		return $po && is_post_publicly_viewable($po) && !post_password_required($po) ? (string) get_permalink($po) : '';
 	}
 
-	/** Whether an address is the home page's, with any query (every page's with plain permalinks). */
+	/** The home page's address, with any query? */
 	private static function at_home($url) {
 		$p = function ($u) { return rtrim(preg_replace('#/index\.php$#', '', (string) wp_parse_url($u, PHP_URL_PATH)), '/'); };
 		return $p($url) === $p(home_url('/'));
@@ -423,9 +423,8 @@ class Notify_Queue {
 	}
 
 	/**
-	 * The page an entry was sent from. The page's script cuts the query off its address, which with plain permalinks names
-	 * the page (/?page_id=5); $query is that query (null: a script that does not send it: the referer's), $id the post the
-	 * script names. All of it is the visitor's word: only a public post's own address takes the place of the home page's.
+	 * The page an entry was sent from: the script cuts the query off, which names the page with plain permalinks. $query is
+	 * it (null, an older script: the referer's), $id the script's post. The visitor's word: only a public post's address counts.
 	 */
 	public static function page($url, $query = null, $id = 0, $form = 0) {
 		if (!is_string($url) || $url === '' || self::link($url) !== $url) return $url;
@@ -444,13 +443,13 @@ class Notify_Queue {
 		if (isset($u[1])) return $named ? home_url('/') : $url;
 		if ($to = self::post_url($id)) {
 			parse_str((string) wp_parse_url($to, PHP_URL_QUERY), $own);
-			// No query names it (an older script, or a page whose address a script cleaned): the form stands on that post.
+			// No query names it (an older script, an address cleaned by one): the form stands on that post.
 			if (array_diff_key($own, array('lang' => 1)) && (!array_diff_assoc($own, $q) || (($query === null || get_post_type((int) $id) === 'page') && in_array((int) $id, self::form_posts($form), true)))) return $as($to);
 		}
 		return $url;
 	}
 
-	/** The page of a message: the address the visitor's browser gave ($r, else the referer), or the entry's own ($page) when that names none (or a screen of WordPress). */
+	/** The page of a message: the browser's address ($r, else the referer), or the entry's own ($page) when that names none. */
 	public static function referer($page, $r = null) {
 		$r = sanitize_url($r ?? wp_unslash($_SERVER['HTTP_REFERER'] ?? ''));
 		$r = self::link($r) === $r ? self::page($r) : ''; // another site's address names no page here
@@ -458,10 +457,7 @@ class Notify_Queue {
 		return $r === '' ? get_site_url() : $r;
 	}
 
-	/**
-	 * An entry stored with the home page as its page before page() was asked (its w_link row has no 'page'), plain
-	 * permalinks: a public page of its form, unless the home page is one of them. The entry stays as it is.
-	 */
+	/** Plain permalinks, an entry stored with the home page before page() (no 'page' in its w_link): a public page of its form. */
 	private static function entry_page($url, $code) {
 		global $wpdb;
 		if (strpos($url, '?') !== false || (string) $code === '' || get_option('permalink_structure') || !self::at_home($url)) return $url;
@@ -474,7 +470,7 @@ class Notify_Queue {
 		return $to ? reset($to) : $url;
 	}
 
-	/** The address of an entry on a page ($admin: as staff, or a parameter of its own). The page may have a query itself (plain permalinks). */
+	/** The address of an entry on a page ($admin: as staff, or an own parameter), which may have a query itself. */
 	public static function track($url, $code, $admin = false) {
 		$p = explode('#', self::entry_page((string) $url, $code), 2);
 		$q = explode('?', $p[0], 2);
