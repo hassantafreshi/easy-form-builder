@@ -405,10 +405,10 @@ class Notify_Queue {
 		return strlen($url) > 1000 ? home_url('/') : $url;
 	}
 
-	/** The address of a post everyone may open (published, no password), or ''. */
+	/** The address of a post this visitor may open as everyone (published; a password: given), or ''. */
 	public static function post_url($id) {
 		$po = is_numeric($id) && $id > 0 ? get_post((int) $id) : null;
-		return $po && is_post_publicly_viewable($po) && $po->post_password === '' ? (string) get_permalink($po) : '';
+		return $po && is_post_publicly_viewable($po) && !post_password_required($po) ? (string) get_permalink($po) : '';
 	}
 
 	/** Whether an address is the home page's, with any query (every page's with plain permalinks). */
@@ -450,9 +450,10 @@ class Notify_Queue {
 		return $url;
 	}
 
-	/** The page of a message sent within a request: the referer's, or the entry's own ($page) when that names none (or a screen of WordPress). */
-	public static function referer($page) {
-		$r = isset($_SERVER['HTTP_REFERER']) ? self::page(self::link(sanitize_url(wp_unslash($_SERVER['HTTP_REFERER'])))) : '';
+	/** The page of a message: the address the visitor's browser gave ($r, else the referer), or the entry's own ($page) when that names none (or a screen of WordPress). */
+	public static function referer($page, $r = null) {
+		$r = sanitize_url($r ?? wp_unslash($_SERVER['HTTP_REFERER'] ?? ''));
+		$r = self::link($r) === $r ? self::page($r) : ''; // another site's address names no page here
 		if (is_string($page) && strlen($page) > 5 && ($r === '' || (strpos($r, '?') === false && self::at_home($r)))) return $page;
 		return $r === '' ? get_site_url() : $r;
 	}

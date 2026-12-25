@@ -32,6 +32,7 @@ add_filter('pre_http_request', function ($p, $a, $u) { if (strpos($u, 'api.teleg
 add_filter('pre_option_emsfb_telegram_bot_token', function () { return '1:TLBBOT'; });
 add_filter('pre_option_emsfb_telegram_enabled', function () { return '1'; });
 add_filter('pre_option_emsfb_telegram_chat_id', function () { return '-1TLB'; });
+add_filter('rest_url', function ($u) { return str_replace('rest_route=/', 'rest_route=%2F', $u); }); // the test provider's http page is taken by its prefix
 add_action('wp_footer', function () { if (is_home() && !empty($_COOKIE['efb_tlb_footer'])) echo do_shortcode('[EMS_Form_Builder id=' . (int) $_COOKIE['efb_tlb_footer'] . ']'); }, 1);
 `);
 const look = "'classes'=>'','corner'=>'rounded-3','label_text_size'=>'fs-6','label_position'=>'up','el_text_size'=>'fs-6','label_text_color'=>'text-labelEfb','el_border_color'=>'border-d','el_text_color'=>'text-labelEfb','message_text_color'=>'text-muted','el_height'=>'h-d-efb','label_align'=>'txt-left','message_align'=>'justify-content-start','el_align'=>'justify-content-start','pro'=>false,'icon_input'=>'','placeholder'=>'','value'=>'','size'=>'100','message'=>'','id'=>'','step'=>1";
@@ -140,12 +141,36 @@ const nosc = (l) => l.replace(/&sc=[^&#]+/, '&sc=*');
       const m = linksOf(messages().slice(messages().findIndex((x) => x[0] === 'x')));
       t(`${name}: an entry stored earlier with the home page: its later messages lead to its form's page, the entry is unchanged`, old === true && m.length > 0 && m.every(([, x]) => x.replace('&user=admin', '') === link(PLAIN, code)), { m, old });
     }
+    // The newer payment field, plain permalinks: back from the provider on the form's page, the messages lead there too.
+    if (!only.length || only.includes('payment')) {
+      const CTL = path.join(__dirname, 'e2e-wp', 'ctl.php');
+      const ctl = (...x) => JSON.parse(php(`$args=json_decode(${JSON.stringify(JSON.stringify(x.map(String)))},true);include ${JSON.stringify(CTL)};`));
+      php("update_option('permalink_structure', ''); $GLOBALS['wp_rewrite']->init(); flush_rewrite_rules(false); echo 1;");
+      ctl('plan', '3'); ctl('f11-mu'); ctl('pay-mock', '1'); ctl('pay-keys', 'test');
+      const F = ctl('pay-form', 'fixed', 'TLB pay', ''); const pg = ctl('page', String(F.form_id));
+      clear();
+      const c = await context(), p = await c.newPage();
+      await p.goto(pg.url + '&x=1#body_efb', { waitUntil: 'networkidle' });
+      await p.waitForSelector('.efb-pf [data-pf-pay]', { timeout: 20000 }).catch(async (e) => { throw new Error(e.message + (await p.innerText('body')).slice(0, 400)); });
+      await p.fill(`[data-id="${F.email}-el"]`, 'payer@example.test'); await p.click(`[id="${F.o1}"]`); await p.waitForTimeout(4000);
+      await Promise.all([p.waitForURL(/mock(\/|%2F)checkout/, { timeout: 20000 }), p.click('.efb-pf [data-pf-pay]')]);
+      await p.waitForSelector('#pay', { timeout: 10000 });
+      await Promise.all([p.waitForURL((u) => !/mock(\/|%2F)checkout/.test(u.toString()), { timeout: 20000 }), p.click('#pay')]);
+      await p.waitForLoadState('networkidle'); await settle(1);
+      const back = p.url(), shown = (await p.innerText('body')).length > 50; await c.close();
+      const row = JSON.parse(php(`global $wpdb; $r = $wpdb->get_row("SELECT track, content FROM {$wpdb->prefix}emsfb_msg_ WHERE form_id = ${F.form_id} ORDER BY msg_id DESC LIMIT 1"); $l = 0; foreach ((array) json_decode(emsfb_json_normalize_efb($r->content), true) as $x) if (($x['type'] ?? '') === 'w_link') $l = $x['value']; echo json_encode(array($r->track, $l));`));
+      const m = linksOf(messages());
+      t('plain, payment: back from the provider on the form\'s page; the entry and its messages name it', shown && new URL(back).searchParams.get('page_id') === String(pg.id) && row[1] === `${H}?page_id=${pg.id}` && m.length > 0 && m.every(([, x]) => x.startsWith(link(row[1] + '&x=1', row[0]))), { back, row, m });
+    }
     // The page_id, the query and the referer are the visitor's word.
     if (!only.length) {
       const ask = (pl, cases) => JSON.parse(php(`global $wp_rewrite; update_option('permalink_structure', '${pl}'); $wp_rewrite->init(); unset($_SERVER['HTTP_REFERER']); $o = array(); if (method_exists('\\Emsfb\\Notify_Queue', 'page')) foreach (json_decode(${JSON.stringify(JSON.stringify(cases)).replace(/\$/g, '\\$')}, true) as $c) $o[] = \\Emsfb\\Notify_Queue::page(...$c); echo json_encode($o);`));
       const F = S.form;
       const plain = [[H, `page_id=${S.draft}`, S.draft, F], [H, `page_id=${S.secret}`, S.secret, F], [H, `page_id=${S.private}`, S.private, F], [H, null, S.draft, F], [H, 'page_id=99999999', 99999999, F], ['https://evil.example/', `page_id=${S.page}`, S.page, F], [`${H}wp-admin/admin.php?page=x`, null, 0, F], [`${H}?p=${S.draft}`, null, 0, F], [H, '', S.page, F + 100000], [H, 'cat=3', 0, F]];
       t('plain: a draft, private, password or missing page, another site, a screen of WordPress, a page without the form: the home page (another site stays refused)', JSON.stringify(ask('', plain)) === JSON.stringify([H, H, H, H, H, 'https://evil.example/', H, H, H, H]), ask('', plain));
+      t('plain: a password page the visitor has opened: its address (its registration link works)', php(`update_option('permalink_structure', ''); $GLOBALS['wp_rewrite']->init(); require_once ABSPATH . WPINC . '/class-phpass.php'; $_COOKIE['wp-postpass_' . COOKIEHASH] = (new PasswordHash(8, true))->HashPassword('x'); echo \\Emsfb\\Notify_Queue::post_url(${S.secret});`) === `${H}?page_id=${S.secret}`);
+      const ref = JSON.parse(php(`update_option('permalink_structure', ''); $GLOBALS['wp_rewrite']->init(); $o = array(); if (method_exists('\\Emsfb\\Notify_Queue', 'referer')) foreach (array('?page_id=${S.page}&a=1', '?page_id=${S.draft}', 'wp-admin/admin.php?page=x', '') as $r) $o[] = \\Emsfb\\Notify_Queue::referer('${PLAIN}&own=1', home_url('/') . $r); $o[] = \\Emsfb\\Notify_Queue::referer('${PLAIN}&own=1', 'https://evil.example/x/'); $o[] = \\Emsfb\\Notify_Queue::referer('${PLAIN}&own=1', ''); echo json_encode($o);`));
+      t("plain: the page of a payment's or a reply's message: the browser's address when it names a public page, else the entry's", JSON.stringify(ref) === JSON.stringify([`${PLAIN}&a=1`].concat(Array(5).fill(`${PLAIN}&own=1`))), ref);
       const lang = [[H, `page_id=${S.page}&lang=fa`, S.page, F], [H, `page_id=${S.page}&lang[]=a&lang=<x>`, S.page, F], [H, '', S.page, F], [`${H}index.php`, `page_id=${S.page}`, 0, F]];
       t('plain: the language of the address stays, anything else does not', JSON.stringify(ask('', lang)) === JSON.stringify([`${PLAIN}&lang=fa`, PLAIN, PLAIN, PLAIN]), ask('', lang));
       const pretty = [[PRETTY, 'a=1', S.page, F], [`${H}news/2/`, '', S.page, F], [H, 'lang=fa', S.page, F], [H, `page_id=${S.page}`, S.page, F], [`${PRETTY}#x`, '', S.draft, F]];

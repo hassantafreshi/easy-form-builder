@@ -646,7 +646,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
   the address without its query. The server now takes the page from that query, the referer or the page id (older cached
   scripts too), and only the address of a public post. Later messages of an entry stored before with the home page lead to
   a page of its form; the entry is not changed. A page opened with a `#part` gave dead links in the submit e-mails.
-  Cleaning the address after a link or a bank keeps the page's own query. For developers: `Notify_Queue::page()`,
+  Cleaning the address after a link or a bank keeps the page's own query, and a payment's messages name the page by the
+  same rule. For developers: `Notify_Queue::page()`,
   `::referer()`, `::post_url()`. Tests: `tests/test-track-link-browser.js`.
 * Hardening: the Question CAPTCHA gives a sum in place of the owner's own questions only in a language of the site that
   has none; any other language gets the questions of the site's language.

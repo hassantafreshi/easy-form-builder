@@ -10911,7 +10911,9 @@ public function check_nonce_permission_efb($request) {
 			$this->lanText = $this->efbFunction->text_efb(array('somethingWentWrongPleaseRefresh', 'payment', 'clcdetls', 'vmgs', 'youRecivedNewMessage', 'WeRecivedUrM', 'thankRegistering', 'welcome', 'thankSubscribing', 'thankDonePoll', 'thankFillForm', 'trackNo', 'msgdml', 'newMessageReceived', 'response', 'fform', 'msgSndBut', 'smsWPN', 'sentBy', 'done', 'surveyResults', 'responses'));
 		}
 		$track = (string) $p['track'];
-		$link = (string) $p['return_to'];
+		$link = '';
+		foreach ($rows as $r) if (is_array($r) && ($r['type'] ?? '') === 'w_link') $link = $r['value'] ?? '';
+		if (class_exists('\\Emsfb\\Notify_Queue')) $link = \Emsfb\Notify_Queue::referer($link, (string) $p['return_to']);
 		$is_pro = in_array((int) get_option('emsfb_pro'), array(1, 3), true);
 		$settings = $this->get_submission_settings_efb($settings_source);
 		$plain = array_values(array_filter($rows, function ($r) {
