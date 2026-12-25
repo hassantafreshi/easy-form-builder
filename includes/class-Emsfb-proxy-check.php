@@ -119,14 +119,15 @@ class Proxy_Check {
 	/**
 	 * The public address (a CDN, a host's load balancer) an administrator's request is counted by although the headers
 	 * begin with somebody else, or ''. A browser sends no such header itself, so its first address is the visitor; a
-	 * private one there is the company network the administrator sits in, not a proxy of this site.
+	 * private one there is the company network the administrator sits in, not a proxy of this site. Cloudflare is known
+	 * already: declaring its address changes nothing.
 	 */
 	public static function undeclared(array $server) {
 		$h = isset($server['HTTP_X_FORWARDED_FOR']) && is_string($server['HTTP_X_FORWARDED_FOR']) ? $server['HTTP_X_FORWARDED_FOR'] : '';
 		if ($h === '' && isset($server['HTTP_X_REAL_IP']) && is_string($server['HTTP_X_REAL_IP'])) $h = $server['HTTP_X_REAL_IP'];
 		$first = Privacy::clean_ip(explode(',', $h)[0]);
 		$ip = $first === '' ? '' : Client_Ip::get($server);
-		return $ip === $first || Privacy::is_trusted_proxy($first, Privacy::LOCAL) || Privacy::is_trusted_proxy($ip, Privacy::LOCAL) ? '' : $ip;
+		return $ip === $first || Privacy::is_trusted_proxy($first, Privacy::LOCAL) || Privacy::is_trusted_proxy($ip, array_merge(Privacy::LOCAL, Privacy::CLOUDFLARE)) ? '' : $ip;
 	}
 
 	/** Shown only while the administrator's own request comes through a proxy the site's check could not confirm, or an undeclared public one. */

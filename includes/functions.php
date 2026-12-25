@@ -12280,6 +12280,8 @@ public function addon_add_efb($value) {
      * request and can even run on a mere field focus) must not burn that
      * one-shot acceptance, so they call this instead.
      *
+     * The name has to be the stored one exactly: limits are counted per session.
+     *
      * @param string $sid Session id.
      * @param int    $fid Form id (0 = any form for this session).
      * @return bool
@@ -12288,17 +12290,18 @@ public function addon_add_efb($value) {
 		global $wpdb;
 
 		$fid = intval($fid);
+		$sid = (string) $sid;
 		$table_name = $wpdb->prefix . 'emsfb_stts_';
 		$date_now = wp_date('Y-m-d H:i:s');
 
 		if(empty($fid) || $fid == 0) {
-			$found = $wpdb->get_row($wpdb->prepare('SELECT status FROM %i WHERE sid = %s AND read_date > %s AND active = 1 ORDER BY date DESC LIMIT 1', $table_name, $sid, $date_now), ARRAY_A);
+			$found = $wpdb->get_row($wpdb->prepare('SELECT sid FROM %i WHERE sid = %s AND read_date > %s AND active = 1 ORDER BY date DESC LIMIT 1', $table_name, $sid, $date_now), ARRAY_A);
 		} else {
-			$found = $wpdb->get_row($wpdb->prepare('SELECT status FROM %i WHERE sid = %s AND read_date > %s AND active = 1 AND fid = %s ORDER BY date DESC LIMIT 1', $table_name, $sid, $date_now, $fid), ARRAY_A);
+			$found = $wpdb->get_row($wpdb->prepare('SELECT sid FROM %i WHERE sid = %s AND read_date > %s AND active = 1 AND fid = %s ORDER BY date DESC LIMIT 1', $table_name, $sid, $date_now, $fid), ARRAY_A);
 		}
 
 		if(!empty($found)){
-			return true;
+			return $found['sid'] === $sid;
 		}
 
 		// A 'visit' session past its sliding window but inside the absolute cap:
@@ -12312,25 +12315,25 @@ public function addon_add_efb($value) {
 		$cap_cutoff = wp_date('Y-m-d H:i:s', strtotime("-{$max_days} days"));
 		if (empty($fid)) {
 			$revivable = $wpdb->get_var($wpdb->prepare(
-				"SELECT id FROM {$table_name} WHERE sid = %s AND status = %s AND active = 1 AND `date` > %s LIMIT 1",
+				"SELECT sid FROM {$table_name} WHERE sid = %s AND status = %s AND active = 1 AND `date` > %s LIMIT 1",
 				$sid, 'visit', $cap_cutoff
 			));
 		} else {
 			$revivable = $wpdb->get_var($wpdb->prepare(
-				"SELECT id FROM {$table_name} WHERE sid = %s AND fid = %d AND status = %s AND active = 1 AND `date` > %s LIMIT 1",
+				"SELECT sid FROM {$table_name} WHERE sid = %s AND fid = %d AND status = %s AND active = 1 AND `date` > %s LIMIT 1",
 				$sid, $fid, 'visit', $cap_cutoff
 			));
 		}
 		if (!empty($revivable)) {
-			return true;
+			return $revivable === $sid;
 		}
 
 		// Fallback: a one-shot auth session may still be pending. Mirror the
 		// acceptance rule of efb_code_validate_select() but never consume it.
-		$result = $wpdb->get_row($wpdb->prepare('SELECT status FROM %i WHERE sid = %s  AND fid = %s ORDER BY date DESC LIMIT 1', $table_name, $sid, $fid), ARRAY_A);
+		$result = $wpdb->get_row($wpdb->prepare('SELECT sid, status FROM %i WHERE sid = %s  AND fid = %s ORDER BY date DESC LIMIT 1', $table_name, $sid, $fid), ARRAY_A);
 		$valid = ['regis','login','reset','recov','logou'];
 
-		return !empty($result) && in_array($result['status'], $valid, true);
+		return !empty($result) && $result['sid'] === $sid && in_array($result['status'], $valid, true);
     }
 
 	/**

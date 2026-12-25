@@ -516,7 +516,7 @@ class Privacy {
 		return false;
 	}
 
-	/** "1.2.3.4:5678", "[2001:db8::1]:443" and surrounding spaces to the bare address, ::ffff:1.2.3.4 to 1.2.3.4; '' when it is not one. */
+	/** "1.2.3.4:5678", "[2001:db8::1]:443" and surrounding spaces to the bare address, ::ffff:1.2.3.4 to 1.2.3.4, an IPv6 address in its one short spelling; '' when it is not one. */
 	public static function clean_ip($value) {
 		$ip = trim(is_scalar($value) ? (string) $value : '');
 		if (preg_match('/^\[([0-9a-fA-F:.]+)\](?::\d+)?$/', $ip, $m)) {
@@ -527,7 +527,7 @@ class Privacy {
 		if (filter_var($ip, FILTER_VALIDATE_IP) === false) return '';
 		if (strpos($ip, ':') !== false && function_exists('inet_pton')) {
 			$bin = @inet_pton($ip);
-			if ($bin !== false && strlen(self::unmap_bin($bin)) === 4) $ip = inet_ntop(self::unmap_bin($bin));
+			if ($bin !== false) $ip = inet_ntop(self::unmap_bin($bin));
 		}
 		return $ip;
 	}

@@ -180,6 +180,9 @@ t('... also in front of the confirmed proxy of the host', array(Proxy_Check::lea
 t('... and one that sends X-Real-IP only', $at('203.0.113.5', null, '198.51.100.1'), '203.0.113.5');
 t('no proxy, the web server restored the address, or a confirmed proxy only: nothing', array($at('198.51.100.1'), $at('198.51.100.1', '198.51.100.1'), $at('198.51.100.1', '198.51.100.1, 203.0.113.5'), $at('127.0.0.1', '198.51.100.1')), array('', '', '', ''));
 t('Cloudflare: nothing', $at('172.70.1.1', '198.51.100.1', null, array('HTTP_CF_CONNECTING_IP' => '198.51.100.1')), '');
+t('... also when its zone removes that header: declaring its address would change nothing', $at('172.70.1.1', '198.51.100.1'), '');
+t('the web server restored an IPv6 address the header spells another way: nothing', array($at('2001:db8:1::5', '2001:0db8:0001:0000:0000:0000:0000:0005'), $at('2001:db8:abcd::5', '2001:DB8:ABCD::5, 203.0.113.5'), $at('2001:db8:abcd::5', null, '[2001:DB8:ABCD:0::5]:443')), array('', '', ''));
+t('... an undeclared IPv6 proxy still has its notice', $at('2001:db8:9::1', '2001:DB8:ABCD::5'), '2001:db8:9::1');
 t('the administrator\'s company proxy (a private first address), an unreadable header: nothing', array($at('203.0.113.5', '10.0.0.4'), $at('203.0.113.5', '<b>x</b>, 198.51.100.1')), array('', ''));
 t('a private peer has the other notice', $at('10.0.0.9', '198.51.100.1'), '');
 $G['filters']['efb_trusted_proxies'] = function ($l) { return array_merge($l, array('203.0.113.0/24')); };

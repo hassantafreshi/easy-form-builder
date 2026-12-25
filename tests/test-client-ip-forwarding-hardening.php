@@ -197,6 +197,7 @@ $GLOBALS['test_filters']['efb_trusted_proxies'] = $declared;
 t('clean_ip: mapped IPv4 unmapped', Privacy::clean_ip('::ffff:203.0.113.50'), '203.0.113.50');
 t('clean_ip: [mapped]:port unmapped', Privacy::clean_ip('[::ffff:203.0.113.50]:443'), '203.0.113.50');
 t('clean_ip: plain IPv6 unchanged', Privacy::clean_ip('2001:db8::1'), '2001:db8::1');
+t('clean_ip: one spelling per IPv6 address', array(Privacy::clean_ip('2001:0DB8:0:0::0001'), Privacy::clean_ip('[2001:DB8::1]:443'), $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '2001:0DB8::0001'))), array('2001:db8::1', '2001:db8::1', '2001:db8::1'));
 t('ip_in_range: mapped address in an IPv4 range', Privacy::ip_in_range('::ffff:127.0.0.1', '127.0.0.0/8'), true);
 t('ip_in_range: IPv4 address in a mapped range', Privacy::ip_in_range('10.1.2.3', '::ffff:10.0.0.0/104'), true);
 t('ip_in_range: mapped address equals a bare IPv4', Privacy::ip_in_range('::ffff:192.0.2.1', '192.0.2.1'), true);

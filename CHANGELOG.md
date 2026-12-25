@@ -69,7 +69,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
   else. `efb_trusted_proxies` keeps the last word. An administrator who comes through a public address nobody declared (a
   CDN, a host's load balancer) sees on the plugin's screens that all its visitors look like one, with the
   `EFB_TRUSTED_PROXIES` line for wp-config.php (what is there already plus this address), until it is declared or the
-  notice is dismissed. Tests: `tests/test-proxy-check.php`.
+  notice is dismissed (not for Cloudflare, which is known already). `clean_ip()` gives an IPv6 address in its one short
+  spelling, so the same address written another way is the same address. Tests: `tests/test-proxy-check.php`.
 * Hardening: confirmation codes. `includes/class-Emsfb-track-code.php` (`Track_Code`) makes new codes with
   `random_int()` and longer tails: `yymmdd-` + 10 digits, `yymmdd` + 9 digits (15, so a spreadsheet keeps them), date +
   8 characters (letters without I and O, digits 2-9, or the site's alphabet) and 12 characters for the style without a
@@ -620,6 +621,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
   count the address over all forms; submits, uploads and payment starts stay per form. The limits per confirmation code
   (also the core's own of the reply box) count the entry, however its code is written. Tests:
   `tests/test-human-shield-limits.php`, `tests/test-reply-captcha-http.php`.
+* Hardening: a form session is known by its name exactly as the site gave it out (`efb_code_validate_check()`), so one session
+  has one upload budget. Tests: `tests/test-session-name-exact.php`.
+* Fixed: Form Security & Spam Protection (Human Shield), balanced and strict: a visitor whose address changes while the form
+  is filled or sent (an office with several exits, Wi-Fi to mobile data, IPv4 / IPv6) is accepted; the event log notes it as
+  `network_changed`. A check is still good for one request of its form, route, session and browser, and each address keeps
+  its limits and lists. Tests: `tests/test-human-shield-network-change.php`.
 * Hardening: Conditional Logic's "is paid", "is not paid" and amount rules read the payment of the saved order
   (`efb_paid_state_rows()`), also where the server computes a price (core, and the Stripe, PayPal and Persia Pay add-ons);
   the rows a page sends say nothing about it. Tests: `tests/test-logic-paid-state.php`,
