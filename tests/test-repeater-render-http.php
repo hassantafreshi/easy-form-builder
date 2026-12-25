@@ -31,6 +31,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  * Updated for QA r13 V1 (9cbc9263, 2026-12-19): only the one-step Send button's onclick of "all-types" changed. It now
  * first remembers a press made before core-efb.js has loaded (window.efb_early_press_efb). Nothing else changed.
  *
+ * Updated for fc5ecbf3 (2026-12-25, --write): nine more icons in the page's icon list (the rules and the preloaded <i>
+ * of bi-envelope-check … bi-file-earmark). Nothing else changed.
+ *
  * Needs the e2e site: EFB_WP_LOAD=/path/wp-load.php, or EFB_E2E_SITE_DIR (tests/e2e-wp/README.md);
  * [SKIP] otherwise. Run: php tests/test-repeater-render-http.php [--write]
  */

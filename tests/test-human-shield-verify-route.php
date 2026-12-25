@@ -37,6 +37,7 @@ $_SERVER['REMOTE_ADDR']     = '203.0.113.88';
 $_SERVER['HTTP_USER_AGENT'] = 'EFB-Verify-Route-Test/1.0';
 
 $shield = Emsfb\Emsfb_Human_Shield::instance();
+$shield->maybe_create_tables(); // the add-on may never have run on this site
 $original_settings = get_option( 'emsfb_human_shield_settings', null );
 $original_server = $_SERVER;
 $SID = '';

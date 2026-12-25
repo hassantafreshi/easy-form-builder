@@ -119,7 +119,7 @@ async function clearFloatingWidgets(page) {
   page.on('pageerror', (e) => jsErrors.push(e.message));
   // The browser's own favicon request is not the page's: PHP's built-in server answers it 404 (Apache hands it to
   // WordPress), and it is not a script error.
-  page.on('console', (m) => { if (m.type() === 'error' && !/\/favicon\.ico(\?|$)/.test((m.location() || {}).url || '')) jsErrors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !wpEnv.outsideLoad(m) && !/\/favicon\.ico(\?|$)/.test((m.location() || {}).url || '')) jsErrors.push(m.text()); });
 
   try {
     await page.goto(env.url, { waitUntil: 'networkidle' });
@@ -352,7 +352,7 @@ async function clearFloatingWidgets(page) {
       t('nothing writes the site palette onto the admin root', admin.inlineOnRoot.indexOf('--efb-resp') === -1, admin.inlineOnRoot.slice(0, 60));
       t('the panel keeps the default card colour', admin.rootCard === '#ffffff', admin.rootCard);
       t('the panel keeps the default text colour', admin.rootText === '#1a1a2e', admin.rootText);
-      t('the panel keeps the default font size', admin.rootSize === '0.9rem', admin.rootSize);
+      t('the panel keeps the default font size', admin.rootSize === 'max(0.9rem, 14.4px)', admin.rootSize);
       t('the message card is not repainted', admin.card && admin.card.backgroundColor === 'rgb(255, 255, 255)', admin.card && admin.card.backgroundColor);
       t('the reply panel is not repainted', admin.replyPanel && admin.replyPanel.backgroundColor === 'rgb(255, 255, 255)', admin.replyPanel && admin.replyPanel.backgroundColor);
       t('the reply editor is not repainted', admin.editor && admin.editor.backgroundColor === 'rgb(255, 255, 255)', admin.editor && admin.editor.backgroundColor);

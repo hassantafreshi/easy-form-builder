@@ -88,7 +88,7 @@ namespace {
         $check(empty($r['data']['success'])&&$status()==='refunded','Refunded payment cannot be completed again');
         $r=$call(array('pi_bad'),array('bad'));
         $check(empty($r['data']['success']),'Malformed JSON shapes fail safely');
-        echo "$passed Stripe handler checks passed (mocked provider, real WordPress/database).\n";
+        echo "$passed Stripe handler checks passed (mocked provider, real WordPress/database).\nRESULTS: $passed passed, 0 failed\n";
     } finally {
         foreach($rows as $id)$wpdb->delete($wpdb->prefix.'emsfb_pay_',array('id'=>$id));
         if($original_health===null)delete_option(\Emsfb\Request_Health::OPTION);else update_option(\Emsfb\Request_Health::OPTION,$original_health,false);

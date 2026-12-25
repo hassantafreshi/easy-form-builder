@@ -329,4 +329,7 @@ async function questionShown(page, { not = '', settle = 500, timeout = 20000 } =
   return page.evaluate(read);
 }
 
-module.exports = { questionShown, submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, keepSite, captureMail, tempMu, placeFile, skipWithoutWp, launch, E2E_SITE };
+/** A console message about a file of another host (WordPress's avatars, the admin's web font): a test machine may not reach it. */
+const outsideLoad = (m) => /^Failed to load resource/.test(m.text()) && !((m.location() || {}).url || url()).startsWith(url());
+
+module.exports = { outsideLoad, questionShown, submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, keepSite, captureMail, tempMu, placeFile, skipWithoutWp, launch, E2E_SITE };

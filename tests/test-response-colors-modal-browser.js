@@ -135,7 +135,7 @@ const read = () => (seed('read').settings || {});
   page.on('pageerror', (e) => jsErrors.push(e.message));
   // The browser's own favicon request is not the page's: PHP's built-in server answers it 404 (Apache hands it to
   // WordPress), and it is not a script error.
-  page.on('console', (m) => { if (m.type() === 'error' && !/\/favicon\.ico(\?|$)/.test((m.location() || {}).url || '')) jsErrors.push(m.text() + ' @ ' + String((m.location() || {}).url || '').slice(0, 120)); });
+  page.on('console', (m) => { if (m.type() === 'error' && !wpEnv.outsideLoad(m) && !/\/favicon\.ico(\?|$)/.test((m.location() || {}).url || '')) jsErrors.push(m.text() + ' @ ' + String((m.location() || {}).url || '').slice(0, 120)); });
 
   try {
     if (!t('admin login', await login(page))) throw new Error('login failed');

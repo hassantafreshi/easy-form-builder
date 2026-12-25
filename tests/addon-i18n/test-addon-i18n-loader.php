@@ -82,6 +82,7 @@ if ( null !== $efb_c4 ) {
 	function add_filter() { return true; }
 	function get_setting_Emsfb( $mode = 'decoded' ) { return $GLOBALS['efb_settings']; }
 	function emsfb_is_php_function_available_efb( $f ) { return function_exists( $f ); }
+	function wp_is_file_mod_allowed( $context ) { return true; } // the refetch asks WordPress whether files may change
 	function emsfb_is_email_sending_enabled_efb( $s = null ) { return false; }
 
 	require_once $efb_plugin . '/includes/functions.php';

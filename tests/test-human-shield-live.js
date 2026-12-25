@@ -178,7 +178,7 @@ async function patchViaAdminAjax(page, patch) {
   const browserErrors = [];
   adminPage.on('console', (message) => {
     // The browser's own favicon request is not the page's (PHP's built-in server answers it 404).
-    if (message.type() === 'error' && !/\/favicon\.ico(\?|$)/.test((message.location() || {}).url || '')) browserErrors.push(message.text());
+    if (message.type() === 'error' && !wpEnv.outsideLoad(message) && !/\/favicon\.ico(\?|$)/.test((message.location() || {}).url || '')) browserErrors.push(message.text() + ' ' + (message.location() || {}).url);
   });
   adminPage.on('pageerror', (error) => browserErrors.push(error.message));
 

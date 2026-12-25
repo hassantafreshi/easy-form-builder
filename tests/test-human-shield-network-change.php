@@ -23,6 +23,7 @@ function t($n, $got, $want) { global $pass, $fail; if ($got === $want) { $pass++
 $_SERVER['REMOTE_ADDR'] = '198.51.100.77';
 $_SERVER['HTTP_USER_AGENT'] = $UA = 'EFB-Network-Test/1.0';
 $shield = Emsfb\Emsfb_Human_Shield::instance();
+$shield->maybe_create_tables(); // the add-on may never have run on this site
 $before = get_option('emsfb_human_shield_settings', null);
 $stts = $wpdb->prefix . 'emsfb_stts_';
 $SID = wp_date('ymdHis') . 'NetTst' . wp_rand(100, 999);
