@@ -4116,8 +4116,11 @@ public function check_nonce_permission_efb($request) {
 								if (($form_structure_json[0]['thank_you'] ?? '') == "rdrct") {
 									$redirect_url = $this->string_to_url($form_structure_json[0]['rePage'] ?? '');
 								}
+								$covered_efb = function ($row, $paid) use ($form_structure_json, $submitted_values, $payment_track_id) {
+									return class_exists('\\Emsfb\\Payments\\Service') ? \Emsfb\Payments\Service::legacy_covered($form_structure_json, $submitted_values, $row, $paid, $payment_track_id) : $row;
+								};
 								foreach ($saved_payment_content as $k => $row) {
-									if (is_array($row) && ($row['type'] ?? '') === 'payment') $saved_payment_content[$k] = \Emsfb\Payments\Service::legacy_covered($form_structure_json, $submitted_values, $row, $row['paymentAmount'] ?? 0, $payment_track_id);
+									if (is_array($row) && ($row['type'] ?? '') === 'payment') $saved_payment_content[$k] = $covered_efb($row, $row['paymentAmount'] ?? 0);
 								}
 								$paid_ids_efb = array_column(array_filter($saved_payment_content, function ($r) { return is_array($r) && ($r['type'] ?? '') === 'prcfld'; }), 'id_');
 								/* PAY-OUT step 3: the visitor's other answers are the rows the submit's own checks just validated
@@ -4128,7 +4131,7 @@ public function check_nonce_permission_efb($request) {
 								}));
 								// P24: the follow-up skips the gate (the place was taken), so the unlocked identity is added here.
 								if (class_exists('\\Emsfb\\Form_Access')) $validated_items = \Emsfb\Form_Access::entry_rows($validated_items, (int) $form_id);
-								if ($payment_gateway == "persiaPay") $validated_items[] = \Emsfb\Payments\Service::legacy_covered($form_structure_json, $submitted_values, $result, $amount, $payment_track_id);
+								if ($payment_gateway == "persiaPay") $validated_items[] = $covered_efb($result, $amount);
 								$this->efb_trace('payment.merge', [
 									'form_id'                => intval($form_id),
 									'track'                  => $payment_track_id,

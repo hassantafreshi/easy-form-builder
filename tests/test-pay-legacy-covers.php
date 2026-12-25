@@ -73,7 +73,7 @@ t('… and the owner gets one mail with the entry, the payment and what was paid
 t('a form that cannot be read changes nothing', array($lc('', array($tip(500)), 5), $GLOBALS['mails']), array($pay, array()));
 /* 4. */
 $src = file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-public.php');
-t('the submit handler compares the saved Stripe and PayPal rows and the verified ZarinPal one', array(preg_match('/\$saved_payment_content\[\$k\] = \\\\Emsfb\\\\Payments\\\\Service::legacy_covered\(/', $src), preg_match('/persiaPay"\) \$validated_items\[\] = \\\\Emsfb\\\\Payments\\\\Service::legacy_covered\(/', $src)), array(1, 1));
+t('the submit handler compares the saved Stripe and PayPal rows and the verified ZarinPal one', array(strpos($src, 'Service::legacy_covered($form_structure_json, $submitted_values, $row, $paid, $payment_track_id) : $row;') !== false, strpos($src, '$saved_payment_content[$k] = $covered_efb($row, $row[\'paymentAmount\'] ?? 0);') !== false, strpos($src, 'persiaPay") $validated_items[] = $covered_efb($result, $amount);') !== false), array(true, true, true));
 t('a price field saved with the bill replaces the one sent again', (bool) preg_match('/\$item\[\'type\'\] !== \'prcfld\' \|\| !in_array\(\$item\[\'id_\'\] \?\? \'\', \$paid_ids_efb, true\)/', $src));
 echo "RESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
