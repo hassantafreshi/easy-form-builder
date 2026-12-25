@@ -105,6 +105,10 @@ $GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' 
 // autoload off, so the list is read when the add-on is installed (vendor/human-shield), else never.
 $hs_installed = is_file(dirname(__DIR__) . '/vendor/human-shield/human-shield-efb.php');
 t('Human Shield not loaded: its list is read only when the add-on is installed', $ip($lb), $hs_installed ? '203.0.113.5' : '198.51.100.200');
+$was = $GLOBALS['settings'];
+$GLOBALS['settings'] = (object) array('AdnHSH' => 1);
+t('... or switched on, its files not back yet after an update of the plugin', $ip($lb), '203.0.113.5');
+$GLOBALS['settings'] = $was;
 t('Human Shield gate does not depend on autoloaded options', strpos(file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-privacy.php'), 'wp_load_alloptions') === false, true);
 define('EFB_HUMAN_SHIELD_LOADED', true);
 $GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 0, 'trusted_proxy_ips' => '198.51.100.200');

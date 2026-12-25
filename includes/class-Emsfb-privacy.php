@@ -430,23 +430,20 @@ class Privacy {
 	 * ones of this site that were seen to write the visitor's address
 	 * themselves (Proxy_Check; read for a private $peer only), the
 	 * EFB_TRUSTED_PROXIES constant (array or comma separated), Human Shield's
-	 * "Trusted proxy IPs" (when the add-on is loaded or its settings are autoloaded) and its "Trust proxy IP
-	 * headers" is on, then the
-	 * filter efb_trusted_proxies (IPs or CIDRs; [] trusts none).
+	 * "Trusted proxy IPs" when its "Trust proxy IP headers" is on, then the
+	 * filter efb_trusted_proxies (IPs, CIDRs or prefixes; [] trusts none).
 	 */
 	public static function trusted_proxies($peer = null) {
 		$list = self::CLOUDFLARE;
 		if ($peer === null || self::is_trusted_proxy($peer, self::LOCAL)) $list = array_merge($list, array_map('strval', array_keys(self::confirmed())));
 		$extra = defined('EFB_TRUSTED_PROXIES') ? EFB_TRUSTED_PROXIES : array();
 		$extra = is_array($extra) ? $extra : preg_split('/[\s,;]+/', (string) $extra);
-		// Read while the add-on is loaded, or when the option is autoloaded (no query):
-		// on the front end the add-on loads only while its protection is on, and a
-		// proxy in its list must stay trusted when it is off. A site without Human
-		// Shield makes no extra query.
-		$hs_name = 'emsfb_human_shield_settings';
-		// The option is saved with autoload off, so ask only when the add-on is loaded or installed (no query otherwise).
-		$hs_read = defined('EFB_HUMAN_SHIELD_LOADED') || is_file(dirname(__DIR__) . '/vendor/human-shield/human-shield-efb.php');
-		$hs = $hs_read && function_exists('get_option') ? get_option($hs_name, array()) : array();
+		// Human Shield loads on the front end only while its protection is on, and its option is not autoloaded: ask
+		// when the add-on is loaded, installed, or switched on (an update of the plugin removes its files until they
+		// are downloaded again). A site without it makes no extra query.
+		$hs_read = defined('EFB_HUMAN_SHIELD_LOADED') || is_file(dirname(__DIR__) . '/vendor/human-shield/human-shield-efb.php')
+			|| (function_exists('get_setting_Emsfb') && is_object($set = get_setting_Emsfb('decoded')) && !empty($set->AdnHSH));
+		$hs = $hs_read && function_exists('get_option') ? get_option('emsfb_human_shield_settings', array()) : array();
 		if (is_array($hs) && !empty($hs['trusted_proxy_headers']) && isset($hs['trusted_proxy_ips']) && is_string($hs['trusted_proxy_ips'])) {
 			$extra = array_merge($extra, preg_split('/[\r\n,;]+/', $hs['trusted_proxy_ips']));
 		}

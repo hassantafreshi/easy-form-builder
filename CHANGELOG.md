@@ -47,7 +47,7 @@ WordPress 6.3 or later and PHP 7.4 or later.
   length (`1.2.3.4/`, `/abc`, `/-8`, `/40` matched every address). `trusted_proxies()` adds the `EFB_TRUSTED_PROXIES`
   constant (array or comma separated) and Human Shield's `trusted_proxy_ips` when its `trusted_proxy_headers` is on
   (with the prefixes it takes, `203.0.113.*`, `2001:db8:*`; a bare `*` is ignored) before the `efb_trusted_proxies`
-  filter; Human Shield's option is read while the add-on is loaded or installed (its option is not autoloaded; no
+  filter; Human Shield's option is read while the add-on is loaded, installed or switched on (its option is not autoloaded; no
   query without the add-on). IPv4-mapped IPv6 (`::ffff:a.b.c.d`) is unmapped by `clean_ip()` and in `ip_in_range()`. Every per-IP abuse
   counter keys on `Privacy::limit_addr()` (IPv6 per /64 for global unicast; NAT64, Teredo and other prefixes keep the
   full address): tracking-code throttle, per-minute limiter, recovery, replies, drafts, unique values, signed
