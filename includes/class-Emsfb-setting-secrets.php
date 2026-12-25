@@ -296,6 +296,41 @@ class Setting_Secrets {
 		return $row;
 	}
 
+	/* ---------------------------------------------------------------- the staff link of the notification e-mails (sc) */
+
+	/** Codes of the links sent before staff_code() are taken this long, for entries made before it. */
+	const OLD_CODE_DAYS = 180;
+
+	/** A new key for the setting email_key. */
+	public static function new_mail_key() {
+		return function_exists('wp_generate_password') ? wp_generate_password(20, false) : bin2hex(random_bytes(10));
+	}
+
+	/** The time staff_code() came into use on this site (kept from its first use on). */
+	private static function staff_code_since() {
+		$t = (int) get_option('emsfb_staff_code_since', 0);
+		if ($t < 1) { $t = time(); update_option('emsfb_staff_code_since', $t, false); }
+		return $t;
+	}
+
+	/** The code of an entry's staff link, made from the site's own security keys and the setting email_key. */
+	public static function staff_code($track, $key) {
+		if (function_exists('get_option')) self::staff_code_since();
+		return hash_hmac('sha256', 'efb-staff|' . $track, (function_exists('wp_salt') ? wp_salt('auth') : '') . '|' . $key);
+	}
+
+	/** Whether $code belongs to the staff link of the entry $track (a link sent before staff_code(): see OLD_CODE_DAYS). */
+	public static function staff_code_ok($code, $track, $key) {
+		if (!is_string($code) || !is_string($key) || strlen($key) < 4 || (string) $track === '') return false;
+		if (hash_equals(self::staff_code($track, $key), $code)) return true;
+		if (!hash_equals(md5($track . $key), $code)) return false;
+		$since = self::staff_code_since();
+		if (time() > $since + self::OLD_CODE_DAYS * 86400) return false;
+		global $wpdb;
+		$date = $wpdb->get_var($wpdb->prepare("SELECT MAX(`date`) FROM `{$wpdb->prefix}emsfb_msg_` WHERE track = %s", $track)); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return is_string($date) && $date !== '' && $date <= wp_date('Y-m-d H:i:s', $since);
+	}
+
 	/* ---------------------------------------------------------------- options */
 
 	/** get_option(): the plain text. */

@@ -2163,6 +2163,7 @@ class Admin {
         if (is_array($m) && class_exists('\Emsfb\Captcha\Alert')) \Emsfb\Captcha\Alert::on_settings_save($m, $ac);
         /* SEC-05: the e-mail link key is the server's; the screen no longer gets it, so a stored key is kept. */
         if (is_array($m) && is_object($ac) && isset($ac->email_key) && is_string($ac->email_key) && strlen($ac->email_key) > 5) $m['email_key'] = $ac->email_key;
+        elseif (is_array($m) && isset($m['email_key']) && class_exists('\Emsfb\Setting_Secrets')) $m['email_key'] = \Emsfb\Setting_Secrets::new_mail_key();
         /* F12b-L: a CAPTCHA add-on's settings (captcha_<id>) are saved by its own screen only. This window never
          * receives them (redact_settings()); anything posted under such a key is dropped here, so set_setting_Emsfb()'s
          * wipe guard keeps the stored value instead of a stale or empty copy. */

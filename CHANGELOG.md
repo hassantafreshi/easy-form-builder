@@ -496,6 +496,11 @@ WordPress 6.3 or later and PHP 7.4 or later.
   activation code was made for; `efbFunction::site_host_efb()`), also in scheduled tasks; the renew link of an answer is
   shown only when it is one of the plugin's own pages; the e-mail check never changes the notification address to one
   from an answer. Tests: `tests/test-addon-package-checks.php`, `tests/test-addon-files-rights.php`.
+* Hardening: the code of the staff link in the notification e-mails (`sc`) is an HMAC made from the site's own security
+  keys and the e-mail link key (`Setting_Secrets::staff_code()`); a new key is made on the server, 20 characters. Links in
+  e-mails sent before the update keep opening the entries made before it, for 180 days. "Require admin login to view
+  responses" counts for a reply through the link too. A user role with the `Emsfb` capability opens the link and replies as
+  staff, like an administrator. Tests: `tests/test-owner-only-settings.php`, `tests/test-owner-only-settings-wp.php`.
 
 ### Add-ons updated with this release
 

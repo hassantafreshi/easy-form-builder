@@ -3914,7 +3914,7 @@ function fun_set_setting_emsFormBuilder(state_auto = 0, done, asked) {
       AdnTLG=valueJson_ws_setting.hasOwnProperty('AdnTLG') ? valueJson_ws_setting.AdnTLG :0;
       AdnGoS=valueJson_ws_setting.hasOwnProperty('AdnGoS') ? valueJson_ws_setting.AdnGoS :0;
     }
-    const email_key_efb = valueJson_ws_setting.email_key ??  Math.random().toString(36).substr(2, 10);
+    const email_key_efb = valueJson_ws_setting.email_key ?? ''; // the server makes and keeps the key
 
     const respPrimary = f('respPrimary_emsFormBuilder');
     const respPrimaryDark = f('respPrimaryDark_emsFormBuilder');

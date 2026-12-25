@@ -323,7 +323,7 @@ class Email_Trace {
 
         $token = function_exists('get_option') ? get_option(self::OPTION_TOKEN, '') : '';
         if (!is_string($token) || strlen($token) !== 12) {
-            $token = substr(md5(uniqid('efb', true)), 0, 12);
+            $token = bin2hex(random_bytes(6));
             if (function_exists('update_option')) {
                 update_option(self::OPTION_TOKEN, $token, false);
             }

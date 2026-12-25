@@ -428,9 +428,9 @@ $secure = $parent->getMethod('genrate_sacure_code_admin_email');
 $secure->setAccessible(true);
 $sc1 = $secure->invoke($obj, 'TRK-A');
 $sc2 = $secure->invoke($obj, 'TRK-A');
-testTrue('R1.1 secure-code helper callable twice in one request (no redeclare fatal)', is_string($sc2) && strlen($sc2) === 32);
+testTrue('R1.1 secure-code helper callable twice in one request (no redeclare fatal)', is_string($sc2) && strlen($sc2) === 64);
 test('R1.2 deterministic hash for the same track', $sc1, $sc2);
-test('R1.3 hash formula md5(track.key) preserved', $sc1, md5('TRK-A' . 'k123'));
+test('R1.3 the code is the one the staff link checks (Setting_Secrets::staff_code())', $sc1, \Emsfb\Setting_Secrets::staff_code('TRK-A', 'k123'));
 
 @unlink($GLOBALS['efb_error_log_file']);
 @unlink($contentLog);

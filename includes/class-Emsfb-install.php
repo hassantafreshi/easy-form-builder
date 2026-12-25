@@ -258,7 +258,7 @@ class Install {
 
 			// COMP-01: %i (identifier placeholder, WordPress 6.2) now that the minimum is 6.3.
 			$v = $wpdb->get_var( $wpdb->prepare( 'SELECT setting FROM %i ORDER BY id DESC LIMIT 1', $table_name_stng ) );
-			$rand = substr(str_shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'), 0, 10);
+			$rand = Setting_Secrets::new_mail_key();
 			// smtp (the "This site can send emails" switch) starts ON: the owner's
 			// first form must email them, or the plugin looks broken. The email
 			// check measures how well that mail is delivered; it never switches

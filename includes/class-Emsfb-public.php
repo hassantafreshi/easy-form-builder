@@ -1250,12 +1250,9 @@ public function check_nonce_permission_efb($request) {
 			// Verify admin sc (secure code from email link)
 			if ($admin_sc !== null && $state === 'track' && strlen($state_form) > 5) {
 				$sc_setting = get_setting_Emsfb('decoded');
-				if (isset($sc_setting->email_key) && strlen($sc_setting->email_key) > 3) {
-					$expected_sc = md5($state_form . $sc_setting->email_key);
-					if (hash_equals($expected_sc, $admin_sc)) {
-						$admin_verified = true;
-						$admin_form = true;
-					}
+				if (self::staff_link_efb('staff_code_ok', $admin_sc, $state_form, $sc_setting->email_key ?? '')) {
+					$admin_verified = true;
+					$admin_form = true;
 				}
 			}
 
@@ -1268,8 +1265,8 @@ public function check_nonce_permission_efb($request) {
 			// Admin access control (single unified block covering ALL link types and adminSN states)
 			$is_legacy_admin_link = ($admin_form && ($admin_sc === null || !$admin_verified));
 			if ($admin_form) {
-				if (is_user_logged_in() && current_user_can('administrator')) {
-					// Logged-in WP admin: always grant access regardless of adminSN setting
+				if (is_user_logged_in() && (current_user_can('administrator') || get_efbFunction()->user_permission_efb_admin_dashboard())) {
+					// Signed-in staff of this plugin: always grant access regardless of adminSN setting
 					$admin_verified = true;
 				} else if (!is_user_logged_in()) {
 					if ($adminSN_enabled) {
@@ -1327,7 +1324,7 @@ public function check_nonce_permission_efb($request) {
 						$admin_verified = true;
 					}
 				} else {
-					// Logged in but not a WP administrator
+					// Logged in, but not staff of this plugin
 					$admin_form    = false;
 					$admin_verified = false;
 				}
@@ -6465,12 +6462,13 @@ public function check_nonce_permission_efb($request) {
 
 				// Server-side admin verification: don't trust client user_type
 				$admin_verified_rsp = false;
-				if (is_user_logged_in() && current_user_can('administrator')) {
+				if (is_user_logged_in() && (current_user_can('administrator') || get_efbFunction()->user_permission_efb_admin_dashboard())) {
 					$admin_verified_rsp = true;
 					$rsp_by = 'admin';
 				} else if ($sc !== 'null' && !empty($sc) && isset($this->setting->email_key) && strlen($this->setting->email_key) > 3) {
-					$expected_sc_rsp = md5($track . $this->setting->email_key);
-					if (hash_equals($expected_sc_rsp, $sc)) {
+					if (self::staff_link_efb('staff_code_ok', $sc, $track, $this->setting->email_key)) {
+						// "Staff must sign in" (adminSN) counts here as on the page the link opens; signed-in staff are above.
+						if (!empty($this->setting->adminSN)) wp_send_json_success(array('success' => false, 'm' => esc_html__('It seems that you are the admin of this form. Please log in and try again.', 'easy-form-builder')), 200);
 						$admin_verified_rsp = true;
 						$rsp_by = 'admin';
 					} else {
@@ -8600,13 +8598,13 @@ public function check_nonce_permission_efb($request) {
 				}
 			}
 			if ( isset( $this->setting->email_key ) ) {
-				return md5( $track . $this->setting->email_key );
+				return self::staff_link_efb( 'staff_code', $track, $this->setting->email_key );
 			}
 
 			/* Reuse a key issued while settings were unreadable, so codes in
 			 * already-sent emails keep verifying. */
 			$stored = get_option( 'emsfb_email_key', '' );
-			$rand = $stored !== '' ? $stored : substr(str_shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'), 0, 10);
+			$rand = $stored !== '' ? $stored : self::staff_link_efb('new_mail_key');
 
 			if ( is_object( $this->setting ) && isset( $this->setting->emailSupporter ) ) {
 				$this->setting->email_key = $rand;
@@ -8627,7 +8625,7 @@ public function check_nonce_permission_efb($request) {
 				$this->setting->email_key = $rand;
 			}
 		}
-		return md5($track . $this->setting->email_key);
+		return self::staff_link_efb('staff_code', $track, $this->setting->email_key);
 	}
 
 	/* Use the shared decoder so all settings readers preserve JSON escapes. */
@@ -10534,6 +10532,12 @@ public function check_nonce_permission_efb($request) {
 			$out['post'] = array('id' => (string) $po->ID, 'title' => wp_strip_all_tags(get_the_title($po)), 'url' => (string) get_permalink($po), 'type' => (string) $po->post_type);
 		}
 		return $out;
+	}
+
+	/** The code of the staff link in the notification e-mails (Setting_Secrets: staff_code, staff_code_ok, new_mail_key). */
+	private static function staff_link_efb($fn, ...$args) {
+		if (!class_exists('\\Emsfb\\Setting_Secrets')) require_once __DIR__ . '/class-Emsfb-setting-secrets.php';
+		return \Emsfb\Setting_Secrets::$fn(...$args);
 	}
 
 	private function ajax_object_efm_efb($ar_core ,$values ,$typeOfForm ,$state ,$lang,$poster ,$img ,$pro ,$page_builder ,$is_user ,$username,$lanText){
