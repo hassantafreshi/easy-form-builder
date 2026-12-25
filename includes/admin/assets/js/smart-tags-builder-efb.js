@@ -20,7 +20,7 @@
     try { if (root.efb_var && root.efb_var.text && typeof root.efb_var.text[k] === 'string' && root.efb_var.text[k]) return unent(root.efb_var.text[k]); } catch (e) {}
     return fb;
   };
-  const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  const esc = (v) => String(v == null ? '' : v).replace(/&(?!(?:lt|gt|amp|quot|#0?39);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   const S = () => root.EFBSmart || null;
   const icon = () => (typeof iconMarginGlobal !== 'undefined' ? iconMarginGlobal : 'me-1');
 

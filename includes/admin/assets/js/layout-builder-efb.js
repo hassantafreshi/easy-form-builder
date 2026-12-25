@@ -29,7 +29,7 @@
     try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return decT(root.efb_var.text[k]); } catch (e) { /* no phrases */ }
     return fb;
   };
-  const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  const esc = (v) => String(v == null ? '' : v).replace(/&(?!(?:lt|gt|amp|quot|#0?39);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   const C = () => root.EFBLayoutCore || (typeof EFBLayoutCore !== 'undefined' ? EFBLayoutCore : null);
   const list = () => (typeof valj_efb !== 'undefined' ? valj_efb : []);
   const sanitize = (k, v) => (C() ? C().sanitizeKey(k, v) : String(v));

@@ -4295,13 +4295,8 @@ let change_el_edit_Efb = (el) => {
           valj_efb[iindx].value = el.value;
           if (el.dataset.tag == "select" || el.dataset.tag == 'stateProvince' || el.dataset.tag == 'conturyList' ||  el.dataset.tag == 'cityList' ) {
 
-            let vl = document.querySelector(`[data-op="${el.dataset.id}"]`);
-            if (vl) vl.innerHTML = efb_esc_efb(el.value);
-            if (vl) vl.value = el.value;
-            c =vl.dataset.id;
-            temp = valj_efb.findIndex(x=>x.id_op == c);
-
-            valj_efb[temp].value = el.value;
+            const vl = document.querySelector(`#dropZoneEFB [data-op="${CSS.escape(el.dataset.id)}"]`); // the form's own choice (the panel's inputs carry the same id)
+            if (vl) { vl.innerHTML = efb_esc_efb(el.value); vl.value = el.value; }
 
           }else if(el.dataset.tag == "imgRadio"){
 

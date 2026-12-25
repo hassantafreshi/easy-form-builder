@@ -115,6 +115,24 @@ for (const [v, n] of [[T, 'a kind of field is a plain name'], ['email', 'an ordi
 ctx.document.getElementById = get0;
 run('valj_efb = R');
 
+console.log('== Lists, sections and hidden fields');
+for (const f of ['layout-builder-efb.js', 'choices-builder-efb.js', 'smart-tags-builder-efb.js']) { try { vm.runInContext(fs.readFileSync(JS + f, 'utf8'), ctx, { filename: f }); } catch (e) { check(f + ' loads', false, e.message); } }
+const S = 'Size &lt;5 & B'; // as the server stores "Size <5 & B"
+for (const [n, c] of [['a ranking', 'efbRankingEl(P[2], {})'], ['a hidden field', 'efbHiddenCanvas(P[2])'], ['a section', 'efbLayoutSectionMarkup(P[2], 0, true)'], ['a PDF', 'efbLayoutPdfMarkup(P[2], 0, true)']]) {
+  ctx.P = [ctx.ROW0, step1, { id_: 'f1', type: 'x', name: S, message: S, value: '' }, { id_: 'o1', id_op: 'o1', type: 'option', parent: 'f1', value: S }];
+  h = run('valj_efb = P; ' + c); check(n + ': a stored "<" reads "<"', shown(h, 'Size <5 & B') && !shown(h, '&lt;'), String(h).slice(0, 200));
+  ctx.P[2].name = ctx.P[2].message = ctx.P[3].value = T; h = run('valj_efb = P; ' + c); check(n + ': the text stays text', clean(h) && shown(h, T), String(h).slice(0, 200));
+}
+const inForm = { innerHTML: '', value: '' }; ctx.CSS = { escape: (v) => v };
+ctx.document.querySelector = (q) => (q === '#dropZoneEFB [data-op="o1"]' ? inForm : null);
+ctx.document.getElementById = () => any; ctx.setTimeout = (f) => { f(); return 0; };
+ctx.P = [ctx.ROW0, step1, { id_: 'f1', dataId: 'f1-id', type: 'select' }, { id_: 'o1', id_op: 'o1', type: 'option', parent: 'f1', value: 'One' }];
+ctx.IN = Object.assign(box(), { id: 'EditOption', value: "Uno & it's", dataset: { id: 'o1', tag: 'select', parent: 'f1' }, hasAttribute: () => true });
+h = run('valj_efb = P; change_el_edit_Efb(IN)');
+check('a changed choice of a list shows in the form at once', inForm.value === "Uno & it's" && dec(inForm.innerHTML) === "Uno & it's" && ctx.P[3].value === "Uno & it's", inForm.innerHTML + ' ' + h);
+ctx.setTimeout = () => 0; ctx.document.querySelector = () => null; ctx.document.getElementById = get0;
+run('valj_efb = R');
+
 console.log('== The helper');
 check('entities already in a stored text are not encoded twice', run('efb_esc_efb("A &amp; B &#39;c&#39; & D")') === 'A &amp; B &#39;c&#39; &amp; D');
 check('simple emphasis in a help text is kept where it was allowed', run('efb_esc_efb("<b>x</b> <i onclick=1>", 1)') === '<b>x</b> &#60;i onclick=1&#62;');

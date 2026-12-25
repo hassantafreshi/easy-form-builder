@@ -22,7 +22,7 @@
     try { if (root.efb_var && root.efb_var.text && root.efb_var.text[k]) return decT(root.efb_var.text[k]); } catch (e) {}
     return fb;
   };
-  const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  const esc = (v) => String(v == null ? '' : v).replace(/&(?!(?:lt|gt|amp|quot|#0?39);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   const C = () => root.EfbChoices || (typeof EfbChoices !== 'undefined' ? EfbChoices : null);
   const rules = () => (C() ? C().rules : null);
   const list = () => (typeof valj_efb !== 'undefined' ? valj_efb : []);
