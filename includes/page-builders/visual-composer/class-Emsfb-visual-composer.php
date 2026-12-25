@@ -172,13 +172,18 @@ class Emsfb_Visual_Composer_Integration {
         // VCV_AJAX_REQUEST is defined on every request (it holds a parameter
         // name, not a flag), so it cannot tell the editor apart; the editor's
         // requests carry these markers instead.
-        return (
+        // The placeholder names the form, so it is for people who edit pages.
+        return $this->can_edit_pages() && (
             isset($_REQUEST['vcv-action']) ||
             isset($_REQUEST['vcv-ajax']) ||
             isset($_REQUEST['vcv-admin-ajax']) ||
             isset($_GET['vcv-editable']) ||
             (defined('VCV_AJAX_REQUEST_CALL') && VCV_AJAX_REQUEST_CALL)
         );
+    }
+
+    private function can_edit_pages() {
+        return current_user_can('edit_posts') || current_user_can('edit_pages');
     }
 
     private function get_editor_placeholder($message) {
@@ -208,14 +213,15 @@ class Emsfb_Visual_Composer_Integration {
     }
 
     public function output_forms_data() {
-        if (!is_admin() && !isset($_GET['vcv-action'])) {
+        // The names of the site's forms: for people who edit pages, in the admin area or in the editor.
+        if (!$this->can_edit_pages() || (!is_admin() && !isset($_GET['vcv-action']))) {
             return;
         }
 
         $forms = $this->get_forms_for_dropdown();
         ?>
         <script type="text/javascript">
-            window.efbVcForms = <?php echo wp_json_encode($forms); ?>;
+            window.efbVcForms = <?php echo wp_json_encode($forms, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
         </script>
         <?php
     }
