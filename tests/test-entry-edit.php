@@ -38,6 +38,9 @@ $H->keep_site(array('WPLANG')); // QA r19 T3 (decision 23 on test sites): the pl
 $H->ctl('plan', '3');
 $H->ctl('f05-mu');
 $H->ctl('set-option', 'efb_e2e_f05_plan', 'open');
+// Whatever the site has: the entries below are sent at once (an answer held as spam holds no place), Total needs the Calculations add-on.
+$H->ctl('f12-setting', 'spam_honeypot=del&spam_min_time=0');
+$H->ctl('addon-flag', 'AdnCLC', '1');
 
 $F = $H->ctl('f03-form', 'F14 edit', json_encode(array(
 	array('key' => 'nm', 'type' => 'text', 'name' => 'Name', 'required' => 1),
