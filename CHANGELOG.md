@@ -443,6 +443,14 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Fixed: Pages with a captcha form asked Google for a response while the page was built (slow, and the captcha did not load when the server could not reach Google).
 * Fixed: In the tracking-code box, a message after a search re-created the box: a solved captcha stopped working and the typed code was cleared.
 * Developers: form keys captcha_provider, rc3_threshold, spam_off, spam_akismet; filters efb_core_spam_checks, efb_spam_verdict, efb_captcha_verify_result, efb_captcha_check_hostname, efb_akismet_data, efb_spam_retention_days, efb_entries_rows; action efb_captcha_failed; functions efb_captcha_api, efb_captcha_verify, efb_captcha_widget (contract v1, docs/spam/captcha-contract.en.md); window.EFBCaptcha; submit codes efb_spam_rejected, pay_spam, efb_captcha_*; capabilities.spam and forms/{id}/schema "spam"; no database change (spam uses the entries' status from 1.10); see docs/spam/README.en.md.
+* Hardening: Settings are saved by an administrator only (`manage_options`), like the other site-wide actions: a staff
+  role with the `Emsfb` capability keeps forms, entries, replies and the builder, no longer sees the Settings entry, and
+  a link to that page shows a note. The same goes for restoring the saved phrases and for sending from the SMS screen
+  (there also with that screen's own capability, `Emsfb_sms_efb`). Tests: `tests/test-site-settings-capability.php`.
+* Hardening: the e-mail designer's stored data is kept only in its own format, is drawn as data on the settings screen,
+  and the template preview is a sandboxed page; a user without `unfiltered_html` stores the designer's own-HTML blocks
+  and icons cleaned (a template stored already stays as it is). An own SVG icon written without `xmlns` now shows.
+  Tests: `tests/test-email-designer-data-save.php`, `tests/test-email-designer-data-plain.js`.
 
 ### Add-ons updated with this release
 

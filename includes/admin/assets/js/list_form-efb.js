@@ -1458,6 +1458,11 @@ function efb_pay_moves_load_efb() {
 }
 
 function fun_show_setting__emsFormBuilder() {
+  // The settings are an administrator's (the server refuses the save of anyone else): a link here says so.
+  if (efb_var.privacy && !efb_prv_can_manage_efb()) {
+    document.getElementById('content-efb').innerHTML = `<p class="efb alert alert-info m-3" role="status" id="efbSettingAdminOnly">${efb_prv_t_efb('compatAdminOnly', 'Only an administrator can change this.')}</p>`;
+    return;
+  }
 
   let activeCode = 'null';
   let sitekey = 'null';
@@ -1515,7 +1520,9 @@ function fun_show_setting__emsFormBuilder() {
       catch(e) { valueJson_ws_setting = efbParseJson(valueJson_ws_setting); }
     }
     const f = (name) => {
-      if (valueJson_ws_setting.hasOwnProperty(name)==true) { return valueJson_ws_setting[name] } else { return 'null' } }
+      if (valueJson_ws_setting.hasOwnProperty(name)!=true) return 'null';
+      const v = valueJson_ws_setting[name]; // drawn into attributes and the template's text box below
+      return typeof v === 'string' ? v.replace(/"/g, '&quot;').replace(/</g, '&lt;') : v; }
     // L10N-1: the stored phrases are only the changes; efb_var.text already holds them over the defaults, so the list
     // keeps every phrase (it used to be replaced by the stored object, which was the whole set).
 

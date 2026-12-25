@@ -91,6 +91,13 @@
     } catch(e) { return ''; }
   }
 
+  /* An owner's own icon, always as an image: nothing in it runs or becomes part of this page. */
+  function _customIcon_efb(svg, size, altText) {
+    const s = String(svg);
+    return _svgToImg_efb(/<svg/i.test(s) ? s.replace(/<svg(?![^>]*\sxmlns=)/i, '<svg xmlns="http://www.w3.org/2000/svg"')
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}">${s}</svg>`, size, altText);
+  }
+
   function _svgToImg_efb(svgStr, size, altText) {
     try {
       const b64 = btoa(unescape(encodeURIComponent(svgStr)));
@@ -453,9 +460,7 @@
           const preset = SOCIAL_PRESETS_efb[l.icon];
           let iconHtml;
           if (l.icon === 'custom' && l.customSvg) {
-            const svgStr = l.customSvg.includes('<svg') ? l.customSvg
-              : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${iconSz}" height="${iconSz}">${l.customSvg}</svg>`;
-            iconHtml = _svgToImg_efb(svgStr, iconSz, escAttrOnce_efb(sanitizeAttr_efb(l.name))) || escAttrOnce_efb(sanitizeAttr_efb(l.name));
+            iconHtml = _customIcon_efb(l.customSvg, iconSz, escAttrOnce_efb(sanitizeAttr_efb(l.name))) || escAttrOnce_efb(sanitizeAttr_efb(l.name));
           } else if (preset) {
             iconHtml = _socialSvgImg_efb(l.icon, iconSz, sanitizeCss_efb(data.color));
           } else {
@@ -804,12 +809,22 @@ ${blocksHtml}
     }
   }
 
+  /* Stored designer data as this page draws it: its ids are plain, and only a block's texts, HTML and icon (escaped where
+     they are shown, _customIcon_efb) keep markup characters. A style, a size or an address never holds one. */
+  const TEXT_KEYS_efb = ['text', 'html', 'leftContent', 'rightContent', 'alt', 'name', 'customSvg'];
+  function plainData_efb(v, k) {
+    if (Array.isArray(v)) return v.map((x) => plainData_efb(x, k));
+    if (v && typeof v === 'object') { const o = {}; for (const [n, x] of Object.entries(v)) o[n] = plainData_efb(x, n); return o; }
+    if (k === 'id') return /^[\w-]+$/.test(v) ? v : genId_efb();
+    return typeof v === 'string' && !TEXT_KEYS_efb.includes(k) ? v.replace(/[<>"]/g, '') : v;
+  }
+
   function tryParseExistingTemplate_efb(html) {
     if (html && html.includes('<!-- EFBDATA:')) {
       const match = html.match(/<!-- EFBDATA:(.*?) -->/);
       if (match && match[1]) {
         try {
-          const saved = JSON.parse(decodeURIComponent(match[1]));
+          const saved = plainData_efb(JSON.parse(decodeURIComponent(match[1])));
           if (saved.blocks && saved.blocks.length) {
             builderState_efb.blocks = saved.blocks;
             if (saved.globalSettings) {
@@ -826,7 +841,7 @@ ${blocksHtml}
     const jsonStore = document.getElementById('efb-builder-json');
     if (jsonStore && jsonStore.value && jsonStore.value.length > 10) {
       try {
-        const saved = JSON.parse(jsonStore.value);
+        const saved = plainData_efb(JSON.parse(jsonStore.value));
         if (saved.blocks && saved.blocks.length) {
           builderState_efb.blocks = saved.blocks;
           if (saved.globalSettings) {
@@ -1012,7 +1027,7 @@ ${blocksHtml}
         return `<div style="text-align:${data.align};padding:${spad(data.padding)};display:flex;gap:6px;justify-content:${data.align === 'center' ? 'center' : data.align === 'right' ? 'flex-end' : 'flex-start'};flex-wrap:wrap;">
           ${(data.links || []).map(l => {
             const sz = Math.max(12, Math.round((parseInt(data.iconSize) || 24) * 0.55));
-            if (l.icon === 'custom' && l.customSvg) return `<span style="display:inline-block;width:${sz}px;height:${sz}px;">${l.customSvg}</span>`;
+            if (l.icon === 'custom' && l.customSvg) return _customIcon_efb(l.customSvg, sz);
             const pr = SOCIAL_PRESETS_efb[l.icon || 'website'];
             return pr ? `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="${data.color || pr.color}">${pr.svg}</svg>` : '';
           }).join('')}
@@ -1397,7 +1412,7 @@ ${blocksHtml}
           const curIcon = link.icon || 'website';
           const preset = SOCIAL_PRESETS_efb[curIcon];
           const iconPreview = (curIcon === 'custom' && link.customSvg)
-            ? `<span class="efb-sl-icon-preview efb-sl-custom-preview">${link.customSvg}</span>`
+            ? `<span class="efb-sl-icon-preview efb-sl-custom-preview">${_customIcon_efb(link.customSvg, 18)}</span>`
             : preset
               ? `<span class="efb-sl-icon-preview"><svg viewBox="0 0 24 24" width="18" height="18" fill="${preset.color}">${preset.svg}</svg></span>`
               : `<span class="efb-sl-icon-preview"><i class="efb bi-globe"></i></span>`;
@@ -2046,16 +2061,16 @@ ${blocksHtml}
       .replace(/shortcode_website_url/g, '#')
       .replace(/shortcode_admin_email/g, 'admin@example.com');
 
+    // The preview is a page of its own (sandbox): it runs nothing and never acts as this one; its links open in a tab.
+    const blobUrl = URL.createObjectURL(new Blob([preview], { type: 'text/html;charset=utf-8' }));
+    const iframeHtml = `<iframe sandbox="allow-popups allow-popups-to-escape-sandbox" src="${blobUrl}" style="width:100%;height:70vh;border:none;border-radius:8px;background:#fff;" onload="try{URL.revokeObjectURL(this.src)}catch(e){}"></iframe>`;
     if (typeof show_modal_efb === 'function') {
-      const blob = new Blob([preview], { type: 'text/html;charset=utf-8' });
-      const blobUrl = URL.createObjectURL(blob);
-      const iframeHtml = `<iframe src="${blobUrl}" style="width:100%;height:70vh;border:none;border-radius:8px;background:#fff;" onload="try{URL.revokeObjectURL(this.src)}catch(e){}"></iframe>`;
       show_modal_efb(iframeHtml, t_efb('preview', 'Preview'), '', 'saveBox');
       if (typeof state_modal_show_efb === 'function') state_modal_show_efb(1);
     } else {
       const win = window.open('', '_blank', 'width=700,height=800');
       if (win) {
-        win.document.write(preview);
+        win.document.write(iframeHtml);
         win.document.close();
       }
     }

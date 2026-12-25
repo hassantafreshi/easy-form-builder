@@ -2036,15 +2036,52 @@ class Admin {
         $efbFunction->response_to_user_by_msd_id($id ,$pro);
         wp_send_json_success($response, 200);
     }
+    /** The global e-mail template's HTML as it is stored: no script, handler, script address or active element. */
+    private static function clean_template_html_efb($v) {
+        $v = preg_replace('/<\s*script[^>]*>.*?<\s*\/\s*script\s*>/is', '', $v);
+        $v = preg_replace('/<\s*script[^>]*>/i', '', $v);
+        $v = preg_replace('/\bon\w+\s*=\s*(["\'][^"]*["\']|[^\s>]+)/i', '', $v);
+        $v = preg_replace('/javascript\s*:/i', '', $v);
+        $v = preg_replace('/vbscript\s*:/i', '', $v);
+        $v = preg_replace('/data\s*:\s*text\/html/i', '', $v);
+        $v = preg_replace('/data\s*:\s*text\/javascript/i', '', $v);
+        $v = preg_replace('/data\s*:\s*application\//i', '', $v);
+        $v = preg_replace('/expression\s*\(/i', '', $v);
+        $v = preg_replace('/-moz-binding\s*:/i', '', $v);
+        $v = preg_replace('/behavior\s*:/i', '', $v);
+        $v = preg_replace('/<\s*\/?(iframe|object|embed|form|input|textarea|button|select|svg|path|math|base|link|applet)[^>]*>/i', '', $v);
+        return get_efbFunction()->sanitize_full_html_efb($v);
+    }
+    /**
+     * The designer's data (URL-encoded JSON) as it is stored. Someone who may not post unfiltered HTML (a multisite's site
+     * administrator) stores its markup cleaned like the rest of the template; data that is stored already stays as it is.
+     */
+    private static function designer_data_efb($data, $stored) {
+        if (current_user_can('unfiltered_html') || strpos(str_replace('@efb@', '/', (string) $stored), 'EFBDATA:' . $data . ' ') !== false) return $data;
+        $json = json_decode(urldecode($data));
+        if (!is_object($json)) return $data; // read by nothing
+        $changed = false;
+        $clean = static function (&$v, $k) use (&$clean, &$changed) {
+            if (is_array($v) || is_object($v)) { foreach ($v as $key => &$x) $clean($x, $key); return; }
+            if (!is_string($v) || !preg_match('#<[a-z/!?]#i', $v)) return;
+            $c = $k === 'customSvg'
+                ? wp_kses($v, array_fill_keys(array('svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon'), array_fill_keys(array('xmlns', 'viewbox', 'width', 'height', 'fill', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'transform', 'opacity', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'x2', 'y1', 'y2', 'points'), true)))
+                : self::clean_template_html_efb($v);
+            if ($c !== $v) { $v = $c; $changed = true; }
+        };
+        $clean($json, '');
+        return $changed ? rawurlencode(wp_json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) : $data;
+    }
     public function set_settings_Emsfb() {
         $efbFunction = get_efbFunction();
         $ac= get_setting_Emsfb('decoded');
         $stored_active_code = is_object($ac) && isset($ac->activeCode) ? trim((string) $ac->activeCode) : '';
-        $text = ["pleaseDoNotAddJsCode","emailTemplate","addSCEmailM","messageSent","activationNcorrect","error403","somethingWentWrongPleaseRefresh","nAllowedUseHtml","PEnterMessage","licUnchecked","licKeptOther","licNotConfirmed","licGoneOther"];
+        $text = ["pleaseDoNotAddJsCode","emailTemplate","addSCEmailM","messageSent","activationNcorrect","error403","compatAdminOnly","somethingWentWrongPleaseRefresh","nAllowedUseHtml","PEnterMessage","licUnchecked","licKeptOther","licNotConfirmed","licGoneOther"];
         $lang= $efbFunction->text_efb($text);
-         $currrent_user_can = $efbFunction->user_permission_efb_admin_dashboard();
+        // The settings are the administrator's (QA4-002); the Emsfb capability keeps forms and entries.
+        $currrent_user_can = $efbFunction->user_permission_efb_site_settings();
         if (!check_ajax_referer('wp_rest', 'nonce', false) || !$currrent_user_can) {
-            $m = $lang['error403'];
+            $m = $lang[is_user_logged_in() && !$currrent_user_can ? 'compatAdminOnly' : 'error403'];
             $response = ['success' => false, 'm' => $m];
             wp_send_json_success($response, 200);
             die("secure!");
@@ -2215,24 +2252,13 @@ class Admin {
                   $v = str_replace('@efb@' , '/', $value);
 
                   $efbdata_comment = '';
-                  if (preg_match('/<!--\s*EFBDATA:([\S]+)\s*-->/', $v, $efb_match)) {
-                      $efbdata_comment = $efb_match[0];
-                      $v = str_replace($efbdata_comment, '', $v);
+                  // The designer's data: URL-encoded JSON, so never white space, a quote or an angle bracket.
+                  if (preg_match('/<!--\s*EFBDATA:([^\s<>"]+)\s*-->/', $v, $efb_match)) {
+                      $v = str_replace($efb_match[0], '', $v);
+                      $efbdata_comment = '<!-- EFBDATA:' . self::designer_data_efb($efb_match[1], is_object($ac) && isset($ac->emailTemp) ? $ac->emailTemp : '') . ' -->';
                   }
 
-                  $v = preg_replace('/<\s*script[^>]*>.*?<\s*\/\s*script\s*>/is', '', $v);
-                  $v = preg_replace('/<\s*script[^>]*>/i', '', $v);
-                  $v = preg_replace('/\bon\w+\s*=\s*(["\'][^"]*["\']|[^\s>]+)/i', '', $v);
-                  $v = preg_replace('/javascript\s*:/i', '', $v);
-                  $v = preg_replace('/vbscript\s*:/i', '', $v);
-                  $v = preg_replace('/data\s*:\s*text\/html/i', '', $v);
-                  $v = preg_replace('/data\s*:\s*text\/javascript/i', '', $v);
-                  $v = preg_replace('/data\s*:\s*application\//i', '', $v);
-                  $v = preg_replace('/expression\s*\(/i', '', $v);
-                  $v = preg_replace('/-moz-binding\s*:/i', '', $v);
-                  $v = preg_replace('/behavior\s*:/i', '', $v);
-                  $v = preg_replace('/<\s*\/?(iframe|object|embed|form|input|textarea|button|select|svg|path|math|base|link|applet)[^>]*>/i', '', $v);
-                  $v = $efbFunction->sanitize_full_html_efb($v);
+                  $v = self::clean_template_html_efb($v);
                   // Store the template without double quotes, as 4.3.0 did: older add-ons and
                   // older cores (after a rollback) read the raw settings JSON by stripping every
                   // backslash, which breaks on \". Attribute values keep their apostrophes.
@@ -4012,7 +4038,8 @@ class Admin {
     public function send_sms_admin_Emsfb(){
 
         $efbFunction = get_efbFunction();
-        $currrent_user_can = $efbFunction->user_permission_efb_admin_dashboard();
+        // Who may open the SMS screen (its own capability, class-Emsfb-sms.php) may send from it.
+        $currrent_user_can = $efbFunction->user_permission_efb_site_settings() || current_user_can('Emsfb_sms_efb');
         $sms_lang = $efbFunction->text_efb(['error403','msg_adons','sms_noti']);
        if(!check_ajax_referer('wp_rest', 'nonce', false) || !$currrent_user_can) {
 

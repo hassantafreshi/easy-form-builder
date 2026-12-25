@@ -7,9 +7,11 @@
  * (owner decision, F18). remove_addons_Emsfb takes an add-on code of the catalogue only; it used to set
  * ANY settings key to 0 (emailSupporter, siteKey, activeCode...), even for an administrator.
  *
- *   A. Core handlers, called as admin-ajax would call them, as the staff user: each is refused and changes nothing.
+ *   A. Core handlers, called as admin-ajax would call them, as the staff user: each is refused and changes nothing
+ *      (A14-A17: the Settings save, the saved phrases' restore, the SMS screen's send, which needs that screen's own capability).
  *   B. The same user keeps the builder: heartbeat and the forms list answer.
  *   C. remove_addons_Emsfb as an administrator: a settings key or an unknown code is refused, a real add-on code works.
+ *      The Settings save and the SMS send still take an administrator's request.
  *   D. Telegram and Google Sheets (vendor/): a read action is refused to the staff user; every settings action of the
  *      two add-ons goes through the manage_options gate (source check).
  *
@@ -152,6 +154,23 @@ try {
 	efb_ssc_check( 'A12 efb_toggle_development_mode is refused and the mode is unchanged', efb_ssc_refused( $r ) && (string) get_option( 'emsfb_dev_mode', '0' ) === $dev_before, wp_json_encode( $r ) );
 	efb_ssc_check( 'A13 the user helper user_permission_efb_site_settings() is false for the staff user', method_exists( $fn, 'user_permission_efb_site_settings' ) && ! $fn->user_permission_efb_site_settings() );
 
+	// The Settings save, and the other writer of the same row.
+	$row_before = md5( wp_json_encode( efb_ssc_settings() ) );
+	$r = efb_ssc_call( array( $admin, 'set_settings_Emsfb' ), array( 'action' => 'set_settings_Emsfb', 'nonce' => $rest, 'message' => wp_slash( wp_json_encode( array( 'emailSupporter' => 'efb-ssc@example.test', 'devMode' => $dev_before === '1' ? '0' : '1' ) ) ) ) );
+	efb_ssc_check( 'A14 set_settings_Emsfb is refused to the staff user, with the reason', efb_ssc_refused( $r ) && ( $r['data']['m'] ?? '' ) === $fn->text_efb( array( 'compatAdminOnly' ) )['compatAdminOnly'], wp_json_encode( $r ) );
+	efb_ssc_check( 'A15 ... and no setting and no option changed', md5( wp_json_encode( efb_ssc_settings() ) ) === $row_before && (string) get_option( 'emsfb_dev_mode', '0' ) === $dev_before );
+	$r = efb_ssc_call( array( '\\Emsfb\\L10n_Overrides', 'ajax_restore' ), array( 'action' => 'efb_l10n_restore', 'nonce' => $rest ) );
+	efb_ssc_check( 'A16 efb_l10n_restore (writes the site\'s phrases) is refused to the staff user', efb_ssc_refused( $r ) && ( $r['data']['m'] ?? '' ) === __( 'You do not have permission to do this.', 'easy-form-builder' ), wp_json_encode( $r ) );
+	$sms_e403 = $fn->text_efb( array( 'error403' ) )['error403'];
+	$sms_post = array( 'action' => 'send_sms_pnl_efb', 'nonce' => $rest, 'no' => '', 'msg' => '' ); // empty: nothing can be sent
+	$r = efb_ssc_call( array( $admin, 'send_sms_admin_Emsfb' ), $sms_post );
+	efb_ssc_check( 'A17 send_sms_pnl_efb is refused to a staff user who may not open the SMS screen', ( $r['data']['m'] ?? '' ) === $sms_e403, wp_json_encode( $r ) );
+	$staff = wp_get_current_user();
+	$staff->add_cap( 'Emsfb_sms_efb' );
+	$r = efb_ssc_call( array( $admin, 'send_sms_admin_Emsfb' ), $sms_post );
+	efb_ssc_check( 'A18 ... and still open to one the owner gave the SMS screen', isset( $r['data']['m'] ) && $r['data']['m'] !== $sms_e403, wp_json_encode( $r ) );
+	$staff->remove_cap( 'Emsfb_sms_efb' );
+
 	// B. the builder stays theirs.
 	$r = efb_ssc_call( array( $admin, 'heartbeat_Emsfb' ), array( 'action' => 'heartbeat_Emsfb', 'nonce' => $rest ) );
 	efb_ssc_check( 'B1 heartbeat_Emsfb still answers the staff user', ! efb_ssc_refused( $r ), wp_json_encode( $r ) );
@@ -173,6 +192,14 @@ try {
 	$r = efb_ssc_call( array( $admin, 'remove_addons_Emsfb' ), array( 'action' => 'remove_addons_Emsfb', 'nonce' => $rest, 'value' => 'AdnATC' ) );
 	efb_ssc_check( 'C4 an add-on code of the catalogue is accepted for an administrator', ! efb_ssc_refused( $r ), wp_json_encode( $r ) );
 	if ( $atc !== '__unset__' && (int) $atc !== 0 ) { $s = efb_ssc_settings(); $s->AdnATC = $atc; $fn->set_setting_Emsfb( $s, isset( $s->emailSupporter ) ? $s->emailSupporter : '' ); }
+
+	// The Settings save of an administrator, with the stored supporter address and mode: accepted, nothing else changes.
+	$s = efb_ssc_settings();
+	$r = efb_ssc_call( array( $admin, 'set_settings_Emsfb' ), array( 'action' => 'set_settings_Emsfb', 'nonce' => $rest, 'message' => wp_slash( wp_json_encode( array( 'emailSupporter' => 'efb-ssc@example.test' ) ) ) ) );
+	$s = efb_ssc_settings();
+	efb_ssc_check( 'C5 set_settings_Emsfb still saves for an administrator', ! efb_ssc_refused( $r ) && isset( $s->emailSupporter ) && $s->emailSupporter === 'efb-ssc@example.test', wp_json_encode( $r ) );
+	$r = efb_ssc_call( array( $admin, 'send_sms_admin_Emsfb' ), array( 'action' => 'send_sms_pnl_efb', 'nonce' => $rest, 'no' => '', 'msg' => '' ) );
+	efb_ssc_check( 'C6 send_sms_pnl_efb still reaches the add-on for an administrator', isset( $r['data']['m'] ) && $r['data']['m'] !== $sms_e403, wp_json_encode( $r ) );
 
 	// D. Telegram and Google Sheets.
 	wp_set_current_user( $staff_id );
@@ -235,7 +262,10 @@ try {
 	wp_set_current_user( $restore_user );
 	$s = efb_ssc_settings();
 	$ok = true;
-	foreach ( $keep as $k => $v ) $ok = $ok && ( ( property_exists( $s, $k ) ? $s->$k : '__unset__' ) === $v );
+	foreach ( $keep as $k => $v ) {
+		$now = property_exists( $s, $k ) ? $s->$k : '__unset__';
+		$ok = $ok && ( $now === $v || ( $k === 'AdnSPF' && $v === '__unset__' && ! $now ) ); // an add-on flag of 0 is the same as none (a save never drops a key)
+	}
 	efb_ssc_check( 'Z settings, options, role and user restored', $ok && get_role( $role_key ) === null );
 }
 

@@ -178,7 +178,7 @@ class Panel_edit  {
 							<div class="efb collapse navbar-collapse" id="navbarSupportedContent">
 								<ul class="efb navbar-nav me-auto mb-2 mb-lg-0">
 									<li class="efb nav-item"><a class="efb nav-link efb active ec-efb" data-eventform='forms' id="efb-nav-panel" aria-current="page"  role="button"><?php echo esc_html($lang["forms"]) ?></a></li>
-									<li class="efb nav-item">
+									<li class="efb nav-item<?php echo current_user_can('manage_options') ? '' : ' d-none'; // the settings are an administrator's; kept in the markup, the bar's entries are counted ?>">
 										<a class="efb nav-link efb ec-efb" id="efb-nav-setting" data-eventform='setting'  role="button"><?php echo esc_html($lang["settings"]) ?></a>
 									</li>
 									<li class="efb nav-item">

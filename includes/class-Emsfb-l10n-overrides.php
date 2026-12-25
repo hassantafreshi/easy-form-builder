@@ -66,8 +66,7 @@ class L10n_Overrides {
 	}
 
 	public static function ajax_restore() {
-		$fn = function_exists('get_efbFunction') ? get_efbFunction() : null;
-		$can = $fn && method_exists($fn, 'user_permission_efb_admin_dashboard') ? $fn->user_permission_efb_admin_dashboard() : current_user_can('manage_options');
+		$can = current_user_can('manage_options'); // it writes the settings
 		if (!check_ajax_referer('wp_rest', 'nonce', false) || !$can) {
 			/* translators: Settings › Localization, "Restore the phrases saved before the update": the user may not change settings */
 			wp_send_json_error(array('m' => __('You do not have permission to do this.', 'easy-form-builder')), 403);
