@@ -6,6 +6,7 @@
 .efb-cal-control > .efb-cal-time { flex: 0 1 6rem; min-width: 5rem; unicode-bidi: plaintext; }
 .efb-cal-control .efb-cal-sep { align-self: center; padding: 0 .25rem; }
 .efb-cal-btn { flex: 0 0 auto; min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #ced4da; border-radius: .375rem; background: transparent; color: inherit; cursor: pointer; }
+.efb.efb-cal-btn { color: #595b6e; } /* button.efb is too light for a sign (2.4:1) */
 .efb-cal-btn:focus-visible, .efb-cal-dialog button:focus-visible, .efb-cal-day:focus-visible, .efb-cal-time-o:focus-visible, .efb-cal-year:focus-visible { outline: 3px solid #0b57d0; outline-offset: 1px; }
 .efb-cal-btn[hidden] { display: none; }
 .efb-cal-disp, .efb-cal-hint { display: block; font-size: .85em; opacity: .85; margin-block-start: .25rem; unicode-bidi: plaintext; text-align: start; }
