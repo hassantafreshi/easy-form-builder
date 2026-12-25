@@ -209,6 +209,14 @@ const ORIGIN = 'https://site.example';
   await bp.uncheck('#efbPfMethodsEl li[data-m="card"] input');
   t('2: unticking a method removes it from pf_methods', await bp.evaluate(() => window.valj_efb[3].pf_methods) === 'ideal');
 
+  // Plain permalinks: the REST address has a "?" already; the payer who comes back is asked about at the right address.
+  const plain = await browser.newPage(), asked = [];
+  await plain.route('**/*', (rt) => { const u = new URL(rt.request().url()); if (u.searchParams.get('rest_route')) { asked.push([u.searchParams.get('rest_route'), u.searchParams.get('p'), u.searchParams.get('s')]); return rt.fulfill({ contentType: 'application/json', body: '{}' }); } return rt.fulfill({ contentType: 'text/html', body: '<body></body>' }); });
+  await plain.goto(ORIGIN + '/?page_id=3&efb_pay=' + 'A'.repeat(22) + '&efb_ps=' + 'b'.repeat(32));
+  await plain.evaluate(() => { window.efb_pay_vars = { rest: location.origin + '/index.php?rest_route=/Emsfb/v1/payments/', text: {}, gateways: {} }; });
+  await plain.addScriptTag({ content: JS('public/assets/js/payment-core-efb.js') }); await plain.addScriptTag({ content: JS('public/assets/js/payment-runtime-efb.js') }); await plain.waitForTimeout(500);
+  t('plain permalinks: payments/status gets its uid and signature', JSON.stringify(asked[0]) === JSON.stringify(['/Emsfb/v1/payments/status', 'A'.repeat(22), 'b'.repeat(32)]), asked);
+
   await browser.close();
   console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

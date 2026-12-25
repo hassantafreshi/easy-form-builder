@@ -42,6 +42,9 @@ global.efb_adr_lookup = { rest: 'https://site.test/wp-json/Emsfb/v1/geo/', text:
 const proxy = { dataset: { mode: 'proxy', formid: '7' } };
 let u = L.reverseUrl(proxy, 35.68919975, 51.3889736);
 t('reverseUrl(), proxy: this site\'s geo/reverse with the rounded position and the form', u === 'https://site.test/wp-json/Emsfb/v1/geo/reverse?lat=35.6892&lon=51.389&lang=en&fid=7', u);
+global.efb_adr_lookup.rest = 'https://site.test/index.php?rest_route=/Emsfb/v1/geo/';
+u = L.reverseUrl(proxy, 35.68919975, 51.3889736);
+t('reverseUrl(), proxy, plain permalinks: the parameters follow with &', u === 'https://site.test/index.php?rest_route=/Emsfb/v1/geo/reverse&lat=35.6892&lon=51.389&lang=en&fid=7', u);
 u = L.reverseUrl({ dataset: { mode: 'direct', formid: '7', url: 'https://geo.example.org' } }, 35.68919975, 51.3889736);
 t('reverseUrl(), direct: the service\'s /reverse, jsonv2 with address details, no form id', u === 'https://geo.example.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=35.6892&lon=51.389&accept-language=en', u);
 t('geoErrorKey(): permission denied (1) → locDenied; unavailable (2) and timeout (3) → locTimeout', L.geoErrorKey({ code: 1 }) === 'locDenied' && L.geoErrorKey({ code: 2 }) === 'locTimeout' && L.geoErrorKey({ code: 3 }) === 'locTimeout' && L.geoErrorKey(null) === 'locTimeout');

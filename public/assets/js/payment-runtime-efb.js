@@ -755,7 +755,7 @@
    /* ---- status / return ----------------------------------------------- */
 
    async function getStatus(uid, sig) {
-      var r = await fetch(V.rest + 'status?p=' + encodeURIComponent(uid) + '&s=' + encodeURIComponent(sig), { cache: 'no-store', credentials: 'same-origin' });
+      var r = await fetch(V.rest + 'status' + (V.rest.indexOf('?') < 0 ? '?' : '&') + 'p=' + encodeURIComponent(uid) + '&s=' + encodeURIComponent(sig), { cache: 'no-store', credentials: 'same-origin' });
       if (r.status === 429) return { state: 'pending' };
       return r.json();
    }

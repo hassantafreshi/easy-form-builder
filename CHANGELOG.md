@@ -636,6 +636,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Hardening: Form Security & Spam Protection counts a request for the form it is stored in and looks at `payments/create`
   like a form submit (its page script sends the token); `payments/create` takes payment forms only. Fixed: on a site with
   plain permalinks its page script sends the token too, so the blocking modes no longer refuse real visitors there.
+  There a returning payer's status and the Address & Postal search are asked at the right address too. Tests:
+  `tests/test-human-shield-limits.php`, `tests/test-pay-runtime-hooks.js`, `tests/test-osm-fill-mapping.js`.
 * Hardening: the Question CAPTCHA gives a sum in place of the owner's own questions only in a language of the site that
   has none; any other language gets the questions of the site's language.
 * Hardening: Conditional Logic's "is paid", "is not paid" and amount rules read the payment of the saved order
