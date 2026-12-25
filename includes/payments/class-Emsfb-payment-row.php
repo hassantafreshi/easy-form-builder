@@ -26,13 +26,15 @@ class Payment_Row {
 
 	const LEGACY_RIAL = array( 'persiapay', 'zarinpal' );
 
-	/** '25.50', 25.5, '۱۲۵۰۰۰', '125,000' → a plain decimal string; anything that is not an amount → null. */
+	/** '25.50', 25.5, '۱۲۵۰۰۰', '125,000', '۱۲۵٬۰۰۰', '٢٥٫٥' → a plain decimal string; anything that is not an amount → null. */
 	private static function decimal( $v ) {
-		if ( is_float( $v ) ) return is_finite( $v ) ? rtrim( rtrim( sprintf( '%.10F', $v ), '0' ), '.' ) : null;
+		$fix = function ( $f ) { return rtrim( rtrim( sprintf( '%.10F', $f ), '0' ), '.' ); };
+		if ( is_float( $v ) ) $v = is_finite( $v ) ? $fix( $v ) : null;
 		if ( ! is_int( $v ) && ! is_string( $v ) ) return null;
 		$s = trim( (string) $v );
 		if ( class_exists( __NAMESPACE__ . '\\Payments\\Money' ) ) $s = Payments\Money::latin_digits( $s );
 		if ( preg_match( '/^-?\d{1,3}(,\d{3})+(\.\d+)?$/', $s ) ) $s = str_replace( ',', '', $s );
+		if ( preg_match( '/^-?\d{1,15}\.\d{13,}$/', $s ) ) $s = $fix( (float) $s ); // QA r21 O4: a result kept with all its decimals
 		return preg_match( '/^-?\d{1,15}(\.\d{1,12})?$/', $s ) ? $s : null;
 	}
 

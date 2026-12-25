@@ -1023,10 +1023,12 @@ function efbMoneyTextEfb(value, currency, decimals) {
 function efbPayRowMoneyEfb(row) {
   const r = row || {};
   const code = (v) => (typeof v === 'string' && /^[A-Za-z]{3}$/.test(v.trim()) ? v.trim().toUpperCase() : '');
+  const fix = (n) => n.toFixed(10).replace(/\.?0+$/, ''); // QA r21 O4: a number, and a text of more than 12 decimals, as decimal() in PHP
   const dec = (v) => {
     if (typeof v !== 'string' && typeof v !== 'number') return null;
-    let x = String(v).trim().replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6F0).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660);
+    let x = typeof v === 'number' ? fix(v) : v.trim().replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6F0).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660).replace(/٬/g, '').replace(/٫/g, '.');
     if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(x)) x = x.replace(/,/g, '');
+    if (/^-?\d{1,15}\.\d{13,}$/.test(x)) x = fix(Number(x));
     return /^-?\d{1,15}(\.\d{1,12})?$/.test(x) ? x : null;
   };
   const known = (v) => v !== undefined && v !== null;
@@ -1039,7 +1041,8 @@ function efbPayRowMoneyEfb(row) {
   const gw = typeof r.paymentGateway === 'string' ? r.paymentGateway.toLowerCase() : '';
   let currency = code(r.paymentcurrency) || code(r.currency) || vcur;
   if (!currency && !r.pay_uid && (gw === 'persiapay' || gw === 'zarinpal' || ((gw === '' || gw === 'null') && known(r.total) && !known(r.paymentAmount) && value === null))) currency = 'IRR';
-  const decimals = r.pay_uid && amount !== null ? (amount.split('.')[1] || '').length : undefined;
+  // A payment of the framework keeps its gateway's own decimals ("150000", "12.500"); any other text or number: the currency's.
+  const decimals = r.pay_uid && amount === r.paymentAmount && /^\d+(\.\d{2,4})?$/.test(amount) ? (amount.split('.')[1] || '').length : undefined;
   return { amount, currency, decimals, text: amount === null ? '' : efbMoneyTextEfb(amount, currency, decimals) };
 }
 /**
