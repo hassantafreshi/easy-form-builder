@@ -183,8 +183,8 @@
   function target(scope, id) {
     const sc = scope || D();
     const own = byId(sc, id);
-    // A field of several boxes (fill in the blanks): the first box marked invalid.
-    const bad = own && own.querySelector && own.querySelector('input[aria-invalid="true"]:not([disabled])');
+    // A field of several boxes (fill in the blanks): the first box marked invalid; a matrix: the first question without an answer.
+    const bad = own && own.querySelector && own.querySelector('input[aria-invalid="true"]:not([disabled]), [data-point][tabindex="0"][aria-checked="false"]');
     if (bad && focusable(bad)) return bad;
     if (own && /^(INPUT|SELECT|TEXTAREA)$/.test(own.tagName) && focusable(own)) return own;
     const order = [byId(sc, id + '_'), byId(sc, id + '_options'), byId(sc, id + '_yn')];

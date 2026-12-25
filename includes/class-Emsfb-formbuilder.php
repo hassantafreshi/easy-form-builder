@@ -1482,15 +1482,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 		return $ui;
 	}
 
-	public function pointer5_el_pro_efb($previewSate, $vj, $form_id) {
+	/**
+	 * The points of a scale (stars, 0-10) are one radio group: one Tab stop, the arrow keys choose (pro_els-efb.js).
+	 * $star = the word after the number of a star; '' = the number is the point's own text.
+	 */
+	private function scale_points_efb($html, $star = '') {
+		return preg_replace_callback('/(<div class="efb [^"]*\bbtn\b[^"]*")( data-point="(\d+)")/', function ($m) use ($star) {
+			$first = $m[3] === ($star === '' ? '0' : '1');
+			$off = strpos($m[1], 'disabled') !== false;
+			return $m[1] . ' role="radio" aria-checked="false"' . ($star === '' ? '' : ' aria-label="' . esc_attr($m[3] . ' ' . $star) . '"') . ($off ? ' aria-disabled="true"' : ' tabindex="' . ($first ? '0' : '-1') . '"') . $m[2];
+		}, $html);
+	}
+
+	/** The attributes of that group: its name (the label), the message and the description, required. */
+	private function scale_group_efb($vj) {
+		$id = esc_attr($vj->id_);
+		return ' role="radiogroup" aria-labelledby="' . $id . '_labG" aria-describedby="' . $id . '_-message' . (($vj->message ?? '') != '' ? ' ' . $id . '-des' : '') . '"' . (!empty($vj->required) ? ' aria-required="true"' : '');
+	}
+
+	public function pointer5_el_pro_efb($previewSate, $vj, $form_id, $star = 'Stars') {
 		$disabled = isset($vj->disabled) && $vj->disabled == 1 ? 'disabled' : '';
 		$previewSate =  '';
 		$id = $vj->id_;
-		$message = $vj->message != '' ? 'aria-describedby="' . $id . '-des"' : '';
 		$classes = str_replace(',', ' ', $vj->classes ?? '');
 
-		return sprintf(
-			'<div class="efb d-flex justify-content-right efb1 %s" data-css="%s" id="%s" data-formid="%s" %s>
+		return $this->scale_points_efb(sprintf(
+			'<div class="efb d-flex justify-content-right efb1 %s" data-css="%s" id="%s" data-formid="%s"%s>
 				<div class="efb btn btn-secondary emsFormBuilder_v text-white mx-1 %s %s" data-point="1" data-id="%s" data-formid="%s" onclick="fun_point_rating(this)"><i class="efb bi-star-fill"></i></div>
 				<div class="efb btn btn-secondary emsFormBuilder_v text-white mx-1 %s %s" data-point="2" data-id="%s" data-formid="%s" onclick="fun_point_rating(this)"><i class="efb bi-star-fill"></i></div>
 				<div class="efb btn btn-secondary emsFormBuilder_v text-white mx-1 %s %s" data-point="3" data-id="%s" data-formid="%s" onclick="fun_point_rating(this)"><i class="efb bi-star-fill"></i></div>
@@ -1502,7 +1519,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$id,
 			$id,
 			$form_id,
-			$message,
+			$this->scale_group_efb($vj),
 			$previewSate, $disabled, $id, $form_id,
 			$previewSate, $disabled, $id, $form_id,
 			$previewSate, $disabled, $id, $form_id,
@@ -1510,18 +1527,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$previewSate, $disabled, $id, $form_id,
 			$id,
 			$id
-		);
+		), $star);
 	}
 
 	public function pointer10_el_pro_efb($previewSate, $vj, $form_id) {
 		$disabled = isset($vj->disabled) && $vj->disabled == 1 ? 'disabled' : '';
 		$previewSate = $previewSate != true ? 'disabled' : '';
 		$id = $vj->id_;
-		$message = $vj->message != '' ? 'aria-describedby="' . $id . '-des"' : '';
 		$classes = str_replace(',', ' ', $vj->classes ?? '');
 
-		return sprintf(
-			'<div class="efb NPS flex-row justify-content-right efb1 %s" data-css="%s" id="%s" data-formid="%s" %s>
+		return $this->scale_points_efb(sprintf(
+			'<div class="efb NPS flex-row justify-content-right efb1 %s" data-css="%s" id="%s" data-formid="%s"%s>
 				<div class="efb emsFormBuilder_v rating btn btn-outline-secondary mx-1 mb-1 %s %s" data-point="0" data-id="%s" data-formid="%s" onclick="fun_nps_rating(this)">0</div>
 				<div class="efb emsFormBuilder_v rating btn btn-outline-secondary mx-1 mb-1 %s %s" data-point="1" data-id="%s" data-formid="%s" onclick="fun_nps_rating(this)">1</div>
 				<div class="efb emsFormBuilder_v rating btn btn-outline-secondary mx-1 mb-1 %s %s" data-point="2" data-id="%s" data-formid="%s" onclick="fun_nps_rating(this)">2</div>
@@ -1539,7 +1555,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$id,
 			$id,
 			$form_id,
-			$message,
+			$this->scale_group_efb($vj),
 			$previewSate, $disabled, $id, $form_id,
 			$previewSate, $disabled, $id, $form_id,
 			$previewSate, $disabled, $id, $form_id,
@@ -1553,14 +1569,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$previewSate, $disabled, $id, $form_id,
 			$id,
 			$id
-		);
+		));
 	}
 
 	public function smartcr_el_pro_efb($previewSate, $classes, $vj) {
 		return '<h3>Smart</h3>';
 	}
 
-	public function table_matrix_el_pro_efb($elementId, $vj, $rndm, $position_l_efb, $previewSate, $aire_describedby, $label, $ttip, $desc, $form_id, $pos) {
+	public function table_matrix_el_pro_efb($elementId, $vj, $rndm, $position_l_efb, $previewSate, $aire_describedby, $label, $ttip, $desc, $form_id, $pos, $star = 'Stars') {
 		$type_field_efb = $elementId;
 		$dataTag = $elementId;
 		$col = isset($vj->op_style) && intval($vj->op_style) > 1 ? 'col-md-' . (12 / intval($vj->op_style)) : '';
@@ -1575,12 +1591,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		$optn = '';
 		foreach ($optns_obj as $i) {
-			$optn .= sprintf(
+			$optn .= $this->scale_points_efb(sprintf(
 				'
 				<!-- start r_matrix -->
 				<div class="efb col-sm-12 %1$s row my-1 t-matrix" data-id="%2$s" data-parent="%3$s" id="%2$s-v">
 					<div class="efb mt-2 col-md-8 fs-6 %4$s %5$s %6$s" id="%2$s_lab">%7$s</div>
-					<div class="efb col-md-4 d-flex justify-content-%8$s" %9$s id="%2$s">
+					<div class="efb col-md-4 d-flex justify-content-%8$s" %9$s id="%2$s" role="radiogroup" aria-labelledby="%2$s_lab"%13$s>
 						<div class="efb btn btn-secondary text-white mx-1 %10$s %11$s" data-point="1" data-id="%2$s" data-formid="%12$s" onclick="fun_point_rating(this)">
 							<i class="efb bi-star-fill" data-icon="%2$s"></i>
 						</div>
@@ -1612,8 +1628,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$aire_describedby,
 				$disabled_preview,
 				$disabled,
-				$form_id
-			);
+				$form_id,
+				!empty($vj->required) ? ' aria-required="true"' : ''
+			), $star);
 		}
 
 		$ui = sprintf(
@@ -3850,7 +3867,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						break;
 					}
 
-					$r  = $this->pointer5_el_pro_efb(true, $vj, $form_id);
+					$r  = $this->pointer5_el_pro_efb(true, $vj, $form_id, $texts['stars'] ?? 'Stars');
 
 					$ui = "" . $label ."<div class='efb $pos[3] {$this->mobile_pos[3]} px-0 mx-0 ttEfb show'  id='$rndm-f'> ". $ttip .  $r  .$desc ;
 					$dataTag = $elementId;
@@ -3880,7 +3897,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						break;
 					}
 
-					$ui  = $this->table_matrix_el_pro_efb($elementId, $vj, $rndm, $position_l_efb, true, $aire_describedby, $label, $ttip, $desc,$form_id,$pos);
+					$ui  = $this->table_matrix_el_pro_efb($elementId, $vj, $rndm, $position_l_efb, true, $aire_describedby, $label, $ttip, $desc, $form_id, $pos, $texts['stars'] ?? 'Stars');
 					$dataTag = $elementId;
 
 				break;

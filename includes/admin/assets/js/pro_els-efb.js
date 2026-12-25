@@ -659,7 +659,24 @@ close_resp_efb=(id,s)=>{
   sendBack_emsFormBuilder_pub= ob;
   fun_send_replayMessage_ajax_emsFormBuilder(sendBack_emsFormBuilder_pub, id)
 }
+/* A scale (stars, 0-10) is a radio group: the chosen point is checked and the group's one Tab stop; the arrow keys choose, as in a radio field. */
+function efb_scale_state(el) {
+  if (el.getAttribute('role') !== 'radio') return;
+  for (const p of el.parentElement.querySelectorAll('[role="radio"]')) { const on = p === el; p.setAttribute('aria-checked', String(on)); p.tabIndex = on ? 0 : -1; }
+}
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (e.ctrlKey || e.altKey || e.metaKey || !t.matches || !t.matches('[role="radio"][data-point]:not(.disabled)')) return;
+  const all = [...t.parentElement.querySelectorAll('[role="radio"]')], n = all.length, rtl = getComputedStyle(t).direction === 'rtl' ? -1 : 1;
+  const by = { ArrowRight: rtl, ArrowLeft: -rtl, ArrowDown: 1, ArrowUp: -1 }[e.key];
+  const to = by ? all[(all.indexOf(t) + by + n) % n] : { Home: all[0], End: all[n - 1], Enter: t, ' ': t }[e.key];
+  if (!to) return;
+  e.preventDefault();
+  to.focus();
+  to.click();
+});
 async function fun_point_rating(el) {
+  efb_scale_state(el);
   const id = el.dataset.id;
   for (let l of document.querySelectorAll(`[data-id="${id}"]`)) {
       if (Number(l.dataset.point) <= Number(el.dataset.point)) {
@@ -699,6 +716,7 @@ async function fun_point_rating(el) {
   }
 }
 async function fun_nps_rating(el){
+  efb_scale_state(el);
   const id = el.dataset.id;
   el.className = btnChangerEfb(el.className, pub_bg_button_color_efb);
   for (let l of document.querySelectorAll(`[data-id="${id}"]`)) {
