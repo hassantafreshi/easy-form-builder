@@ -38,7 +38,7 @@ define('HOUR_IN_SECONDS', 3600);
 class EfbJsonResponse extends \Exception { public $data; public $code_http; public function __construct($data, $code) { parent::__construct('json'); $this->data = $data; $this->code_http = $code; } }
 class WP_REST_Request { private $p; public function __construct($p) { $this->p = $p; } public function get_json_params() { return $this->p; } }
 class_alias('WP_REST_Request', 'Emsfb\WP_REST_Request');
-function __($s, $d = null) { return $s; }
+function __($s, $d = null) { return $GLOBALS['sl_texts'][$s] ?? $s; }
 function esc_html__($s, $d = null) { return $s; }
 function esc_html($s) { return $s; }
 function sanitize_text_field($s) { return trim((string) $s); }

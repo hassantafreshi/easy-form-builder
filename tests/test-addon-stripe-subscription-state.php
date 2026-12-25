@@ -24,11 +24,16 @@ foreach (array('card_error', 'incomplete', 'incomplete_expired', 'past_due', 'un
 	if ($st !== 'card_error') t('card/add: ' . json_encode($st) . ': the subscription is ended', in_array('DELETE /v1/subscriptions/sub_1', $h->calls, true), true);
 }
 // The visitor reads what it means: about the card, in core's words, when core has them; an unclear answer is never "try again".
-eval('namespace Emsfb\\Payments; class Service { public static function message($c) { return "why: " . $c; } } class Reasons { public static function from_text($t) { return strpos($t, "authentication") !== false ? "auth_failed" : ""; } }');
+eval('namespace Emsfb\\Payments; class Service { public static $say = ""; public static function message($c) { return self::$say ?: "why: " . $c; } } class Reasons { public static function from_text($t) { return strpos($t, "authentication") !== false ? "auth_failed" : ""; } }');
 foreach (array('card_error' => 'why: declined', 'card_error_3ds' => 'why: auth_failed', 'incomplete' => 'why: declined') as $st => $say) {
 	list($a) = sl_add(sl_form(), array(sl_ticket()), $st);
 	t("card/add: {$st}: the reason and whether it is unclear", array($a['m'] ?? null, $a['payment_uncertain'] ?? null), array($say, false));
 }
+$GLOBALS['sl_texts'] = array('The payment could not be started and nothing was charged. Please try again.' => 'Nichts abgebucht.');
+$said = function () { list($a) = sl_add(sl_form(), array(sl_ticket()), 'card_error'); return $a['m'] ?? null; };
+$own = $said(); \Emsfb\Payments\Service::$say = 'Declined. You have not been charged.'; $had = $said();
+unset($GLOBALS['sl_texts']); $en = $said(); \Emsfb\Payments\Service::$say = '';
+t('card/add: a language without that sentence reads the one it has', array($own, $had, $en), array('why: declined', 'Nichts abgebucht.', 'Declined. You have not been charged.'));
 foreach (array('lost', 'http_500') as $st) {
 	list($a) = sl_add(sl_form(), array(sl_ticket()), $st);
 	t("card/add: a subscription whose answer is unclear ({$st}) is reported as such", array($a['success'] ?? null, $a['payment_uncertain'] ?? null), array(false, true));
