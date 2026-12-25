@@ -672,66 +672,11 @@ input[type=range].efb {	border: transparent !important;
 /* Vertical centering for the Yes/No button label is handled by the flex rule
    on .yesno-efb below (kit-proof, height-independent); these legacy
    padding-top nudges are no longer needed and would fight the flex centering. */
-.h-d-efb::-webkit-input-placeholder {	font-size: 17px !important;
-   font-weight: 400 !important;
-}
-.h-d-efb:-moz-placeholder {	font-size: 17px !important;
-   font-weight: 400 !important;
-}
-.h-d-efb::-moz-placeholder {	font-size: 17px !important;
-   font-weight: 400 !important;
-}
-.h-d-efb:-ms-input-placeholder {	font-size: 17px !important;
-   font-weight: 400 !important;
-}
-.h-l-efb::-webkit-input-placeholder {	font-size: 28px !important;
-   font-weight: 400 !important;
-}
-.h-l-efb:-moz-placeholder {	font-size: 28px !important;
-   font-weight: 400 !important;
-}
-.h-l-efb::-moz-placeholder {	font-size: 28px !important;
-   font-weight: 400 !important;
-}
-.h-l-efb:-ms-input-placeholder {	font-size: 28px !important;
-   font-weight: 400 !important;
-}
-.h-xl-efb::-webkit-input-placeholder {	font-size: 35px !important;
-   font-weight: 400 !important;
-}
-.h-xl-efb:-moz-placeholder {	font-size: 35px !important;
-   font-weight: 400 !important;
-}
-.h-xl-efb::-moz-placeholder {	font-size: 35px !important;
-   font-weight: 400 !important;
-}
-.h-xl-efb:-ms-input-placeholder {	font-size: 35px !important;
-   font-weight: 400 !important;
-}
-.h-xxl-efb::-webkit-input-placeholder {	font-size: 40px !important;
-   font-weight: 400 !important;
-}
-.h-xxl-efb:-moz-placeholder {	font-size: 40px !important;
-   font-weight: 400 !important;
-}
-.h-xxl-efb::-moz-placeholder {	font-size: 40px !important;
-   font-weight: 400 !important;
-}
-.h-xxl-efb:-ms-input-placeholder {	font-size: 40px !important;
-   font-weight: 400 !important;
-}
-.h-xxxl-efb::-webkit-input-placeholder {	font-size: 49px !important;
-   font-weight: 400 !important;
-}
-.h-xxxl-efb:-moz-placeholder {	font-size: 49px !important;
-   font-weight: 400 !important;
-}
-.h-xxxl-efb::-moz-placeholder {	font-size: 49px !important;
-   font-weight: 400 !important;
-}
-.h-xxxl-efb:-ms-input-placeholder {	font-size: 49px !important;
-   font-weight: 400 !important;
-}
+.h-d-efb::placeholder { font-size: 17px !important; font-weight: 400 !important; }
+.h-l-efb::placeholder { font-size: 28px !important; font-weight: 400 !important; }
+.h-xl-efb::placeholder { font-size: 35px !important; font-weight: 400 !important; }
+.h-xxl-efb::placeholder { font-size: 40px !important; font-weight: 400 !important; }
+.h-xxxl-efb::placeholder { font-size: 49px !important; font-weight: 400 !important; }
 
 .noCode-efb {	height: fit-content;
 }
@@ -988,6 +933,16 @@ button#btn_send_efb.efb.btn,button#next_efb.efb.btn,button#prev_efb.efb.btn {
   float: none;
   font-family: inherit;
   font-style: inherit;
+}
+/* A long text (or a narrow phone) makes the button higher; with a fixed height the text ran out below it. */
+button:is(#btn_send_efb,#next_efb,#prev_efb).efb.btn { height: auto !important; min-height: 39px !important; line-height: 1.2; overflow-wrap: break-word; }
+button:is(#btn_send_efb,#next_efb,#prev_efb).efb.btn.h-l-efb { min-height: 58px !important; }
+button:is(#btn_send_efb,#next_efb,#prev_efb).efb.btn.h-xl-efb { min-height: 66px !important; }
+button:is(#btn_send_efb,#next_efb,#prev_efb).efb.btn.h-xxl-efb { min-height: 74px !important; }
+button:is(#btn_send_efb,#next_efb,#prev_efb).efb.btn.h-xxxl-efb { min-height: 89px !important; }
+@media (max-width: 575.98px) { /* Previous and Next side by side; one under the other where they do not fit */
+  #f_button_form_np { flex-wrap: wrap; }
+  #f_button_form_np > .efb.btn:not(.h-d-efb), #f_button_form_np > .efb.btn:not(.h-d-efb) > i { font-size: 24px !important; }
 }
 button#btn_send_efb.efb.btn:not(:focus),button#next_efb.efb.btn:not(:focus),button#prev_efb.efb.btn:not(:focus) {
   box-shadow: none;
@@ -1273,14 +1228,7 @@ thead.efb.efblist,.efb.searchSection {	position: sticky;
    font-size: inherit !important;
    line-height: inherit !important;
 }
-.efb.searchBox::-webkit-input-placeholder {	font-size: 15px !important;
-}
-.efb.searchBox:-ms-input-placeholder {	font-size: 15px !important;
-}
-.efb.searchBox::-moz-placeholder {	font-size: 15px !important;
-}
-.efb.searchBox:-moz-placeholder {	font-size: 15px !important;
-}
+.efb.searchBox::placeholder { font-size: 15px !important; }
 .efb.icon {	line-height: normal;
    margin: 10px 0px;
 }

@@ -10,6 +10,7 @@
  *  6. the plugin's own default colours read at least 4.5:1 (WCAG AA); an owner's colour stays, also in a focused field;
  *  7. a field's error message never covers its label.
  *  8. a step name is whole: it wraps and gets smaller in a narrow step, it is never cut to "Pay…".
+ *  9. the text of Previous, Next and Send stays inside its button, on a phone and when it is long.
  *
  * Run: node tests/test-form-look-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
@@ -133,6 +134,16 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
     const r = await at(1280, { rtl, css: SP + '*{font-family:sans-serif}', box: 'width:645px;margin:auto', body: `<div class="efb efb-sp efb-sp--${style}${rtl ? ' efb-sp--rtl' : ''}" lang="${rtl ? 'fa' : 'en'}"><ul id="steps-efb" class="efb efb-sp__steps">${li}</ul></div>` },
       () => { const form = document.getElementById('body_efb_9').getBoundingClientRect(); const all = [...document.querySelectorAll('.efb-sp__label')]; return { cut: all.filter((e) => e.scrollWidth > e.clientWidth + 1 || !e.clientWidth).map((e) => e.textContent), small: Math.min(...all.map((e) => parseFloat(getComputedStyle(e).fontSize))), big: Math.max(...all.map((e) => parseFloat(getComputedStyle(e).fontSize))), out: all.filter((e) => { const a = e.getBoundingClientRect(), i = e.closest('li').getBoundingClientRect(); return a.bottom > i.bottom + 1 || a.left < form.left - 1 || a.right > form.right + 1; }).length }; }, process.env.SHOTS && `${process.env.SHOTS}/steps-${style}-${n}-${rtl ? 'rtl' : 'ltr'}.png`);
     check(`${style}, ${n} steps, ${rtl ? 'rtl' : 'ltr'}: every step name is whole and inside its step`, !r.cut.length && !r.out && r.small >= 12 && (n > 3 || r.small === 24), r);
+  }
+
+  /* 9: the buttons */
+  const TX = { short: ['Previous', 'Next'], long: ['Предыдущая страница', 'Продолжить'] };
+  for (const w of [320, 375, 1280]) for (const rtl of [0, 1]) for (const k of ['short', 'long']) for (const h of ['h-d-efb', 'h-l-efb', 'h-xl-efb']) {
+    const btn = (id, t, i) => `<button type="button" id="${id}" class="efb text-decoration-none btn p-2 btn-primary rounded-3 ${h} efb-btn-lg m-1 ${id}"><i class="efb ${i} me-2 text-light ${h}">&lt;</i><span class="efb text-light">${t}</span></button>`;
+    const r = await at(w, { rtl, box: w > 800 ? 'width:645px;margin:auto' : 'padding:0 20px', body: `<div class="efb d-flex justify-content-center d-block flex-row text-center efb" id="f_button_form_np">${btn('prev_efb', TX[k][0], 'bi-chevron-left')} ${btn('next_efb', TX[k][1], 'bi-chevron-right')}</div><div class="efb d-flex justify-content-center text-center efb mx-3" id="f_btn_send_efb">${btn('btn_send_efb', k === 'long' ? 'Отправить заявку на рассмотрение' : 'Send', 'bi-send')}</div>` },
+      () => { const f = document.getElementById('body_efb_9').getBoundingClientRect(); const bad = [], hs = [], y = []; for (const x of document.querySelectorAll('button')) { const a = x.getBoundingClientRect(); hs.push(Math.round(a.height)); y.push(Math.round(a.top)); if (a.left < f.left - 1 || a.right > f.right + 1) bad.push(x.id + ' form'); for (const c of x.children) for (const t of c.getClientRects()) if (t.bottom > a.bottom + 1 || t.top < a.top - 1 || t.left < a.left - 1 || t.right > a.right + 1) bad.push(x.id + ' ' + c.tagName); } return { bad, hs, y }; });
+    check(`the text of the buttons is inside them (${w}, ${rtl ? 'rtl' : 'ltr'}, ${k}, ${h})`, !r.bad.length, r);
+    if (k === 'short') check(`one line, the height as before, Previous beside Next (${w}, ${rtl ? 'rtl' : 'ltr'}, ${h})`, r.hs.every((x) => x === { 'h-d-efb': 39, 'h-l-efb': 58, 'h-xl-efb': 66 }[h]) && (w < 375 || h === 'h-xl-efb' || r.y[0] === r.y[1]), r);
   }
 
   await b.close();
