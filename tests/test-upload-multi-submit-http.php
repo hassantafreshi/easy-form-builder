@@ -255,6 +255,7 @@ try {
 
 	/* ------------------------------------------------ Media Library + e-mail attachments (Pro) */
 	$D = $make_form('F07 media', array('md' => array('max_files' => '2', 'file_store' => 'media')), array('email' => 'owner@example.test', 'email_attach' => '1'));
+	wp_cache_delete('efb_e2e_f07_mails', 'options'); // the site wrote it meanwhile: this process would take it for empty and not write
 	update_option('efb_e2e_f07_mails', array(), false);
 	$c = $prepare($D);
 	$m1 = $upload($c, $D, 'md', 'one.png', $png(31), 'image/png');
@@ -273,7 +274,10 @@ try {
 	$mails = $fresh('efb_e2e_f07_mails', array());
 	$with = array_values(array_filter((array) $mails, function ($m) { return !empty($m['attachments']); }));
 	$check(count($with) >= 1 && strpos(wp_json_encode($with[0]['to']), 'owner@example.test') !== false && count($with[0]['attachments']) === 2, 'e-mail: the owner\'s copy carries the two files (email_attach, Pro)', array_map(function ($m) { return array($m['to'], count($m['attachments'])); }, (array) $mails));
-	$check(count($with) === count(array_filter((array) $mails, function ($m) { return strpos(wp_json_encode($m['to']), 'owner@example.test') !== false; })), 'e-mail: no other message carries files');
+	// The owner's copy goes to the form's address and to the site's support address; the visitor's never has files.
+	$owners = array_filter(array('owner@example.test', (string) (get_setting_Emsfb('decoded')->emailSupporter ?? '')));
+	$of = array_filter($with, function ($m) use ($track_d, $owners) { return $track_d !== '' && strpos($m['subject'] . $m['message'], $track_d) !== false && !array_diff((array) $m['to'], $owners); });
+	$check(count($of) === count($with), 'e-mail: no other message carries files', array_map(function ($m) { return array($m['to'], $m['subject'], count($m['attachments'])); }, (array) $mails));
 
 	/* ------------------------------------------------ deletion with the entry */
 	$ids_del = array_map('intval', array_merge(array_column($entries($C), 'msg_id'), array_column($entries($D), 'msg_id')));
