@@ -89,9 +89,21 @@ class Service {
 	public static function rate_ok( $bucket, $limit ) {
 		$ip = class_exists( '\Emsfb\Privacy' ) ? \Emsfb\Privacy::client_ip() : ( isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '' );
 		if ( class_exists( '\Emsfb\Privacy' ) ) $ip = \Emsfb\Privacy::limit_addr( $ip );
-		$key = 'efb_pmt_rl_' . $bucket . '_' . md5( $ip . '|' . gmdate( 'YmdHi', Store::time() ) );
+		return self::minute_ok( $bucket . '|' . $ip, $limit );
+	}
+
+	/**
+	 * One more on this counter of the current minute, when there is room. Rate_Limit counts with one conditional UPDATE,
+	 * so requests at the same moment cannot share the last place; a transient only while its table is missing.
+	 */
+	private static function minute_ok( $key, $limit ) {
+		$limit = (int) $limit;
+		if ( $limit <= 0 ) return false;
+		$slot = (int) floor( Store::time() / 60 );
+		if ( class_exists( '\Emsfb\Rate_Limit' ) && \Emsfb\Rate_Limit::ready() ) return \Emsfb\Rate_Limit::reserve( 'pmt', $key, (string) $slot, gmdate( 'Y-m-d H:i:s', ( $slot + 2 ) * 60 ), $limit );
+		$key = 'efb_pmt_rl_' . md5( $key . '|' . $slot );
 		$n = (int) get_transient( $key );
-		if ( $n >= (int) $limit ) return false;
+		if ( $n >= $limit ) return false;
 		set_transient( $key, $n + 1, 70 );
 		return true;
 	}
@@ -897,11 +909,7 @@ class Service {
 
 	/** Per-form, per-minute counter (with rate_ok() per IP: the card-testing guard of create and retry). */
 	public static function form_rate_ok( $form_id, $limit ) {
-		$key = 'efb_pmt_rl_pcf' . (int) $form_id . '_' . gmdate( 'YmdHi', Store::time() );
-		$n = (int) get_transient( $key );
-		if ( $n >= (int) $limit ) return false;
-		set_transient( $key, $n + 1, 70 );
-		return true;
+		return self::minute_ok( 'pcf' . (int) $form_id, $limit );
 	}
 
 	/** POST payments/retry {uid, sig, attempt_key, method, client_token, client_data, locale} (nonce; same limits as create). */

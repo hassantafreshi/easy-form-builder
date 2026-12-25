@@ -124,6 +124,7 @@ switch ( $efb_po_cmd ) {
 	case 'rate-reset':
 		// The payment routes' per-IP / per-form minute counters (every request of these tests comes from 127.0.0.1).
 		$n = $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_efb_pmt_' ) . '%', $wpdb->esc_like( '_transient_timeout_efb_pmt_' ) . '%' ) ); // phpcs:ignore
+		if ( class_exists( '\\Emsfb\\Rate_Limit' ) ) $n += \Emsfb\Rate_Limit::reset_scopes( array( 'pmt' ) );
 		wp_cache_flush();
 		efb_po_out( array( 'deleted' => (int) $n ) );
 		break;

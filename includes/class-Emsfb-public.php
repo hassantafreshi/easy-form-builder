@@ -10928,8 +10928,7 @@ public function check_nonce_permission_efb($request) {
 			wp_send_json_error(array('code' => 'efb_invalid_payload', 'm' => __('Invalid form request.', 'easy-form-builder')), 400);
 		}
 		// Card-testing guard: payment attempts per visitor and per form.
-		$form_bucket = 'pcf' . (isset($data['id']) && is_scalar($data['id']) ? (int) $data['id'] : 0);
-		if (!\Emsfb\Payments\Service::rate_ok('pc', (int) apply_filters('efb_payment_create_per_minute', 10)) || !$this->pay_form_rate_ok_efb($form_bucket, 30)) {
+		if (!\Emsfb\Payments\Service::rate_ok('pc', (int) apply_filters('efb_payment_create_per_minute', 10)) || !\Emsfb\Payments\Service::form_rate_ok(isset($data['id']) && is_scalar($data['id']) ? (int) $data['id'] : 0, 30)) {
 			wp_send_json_error(array('code' => 'efb_rate_limited', 'm' => __('Too many payment attempts. Please wait a minute and try again.', 'easy-form-builder')), 429);
 		}
 		$scalar = function ($k) use ($pay) { return isset($pay[$k]) && is_scalar($pay[$k]) ? (string) $pay[$k] : ''; };
@@ -10985,14 +10984,6 @@ public function check_nonce_permission_efb($request) {
 		));
 		if (!headers_sent()) nocache_headers();
 		wp_send_json_success($res, 200);
-	}
-
-	private function pay_form_rate_ok_efb($bucket, $limit) {
-		$key = 'efb_pmt_rl_' . $bucket . '_' . gmdate('YmdHi');
-		$n = (int) get_transient($key);
-		if ($n >= $limit) return false;
-		set_transient($key, $n + 1, 70);
-		return true;
 	}
 
 	/** Called from the submit handler's "payment" case for payments/create (see above). */
