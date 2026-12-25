@@ -8,6 +8,8 @@
 namespace Emsfb {
 /** The add-on's own keys: always set here. */
 class Paypal_Keys_Efb { public static function own() { return true; } public static function legacy($k) { return 'KEY-PLACEHOLDER'; } public static function fill($s) { return $s; } }
+/** The add-on's short waits are counted, not waited; $GLOBALS['pp_wait'] may change PayPal's answers meanwhile. */
+function sleep($s) { $GLOBALS['pp_sleeps'] = ($GLOBALS['pp_sleeps'] ?? 0) + 1; if (!empty($GLOBALS['pp_wait'])) call_user_func($GLOBALS['pp_wait']); return 0; }
 }
 
 namespace {

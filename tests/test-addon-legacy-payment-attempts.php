@@ -7,7 +7,8 @@
  *     and a code, before the form is read or a provider is asked;
  *  2. a visitor over the own limit does not use up the form's; both limits have a filter;
  *  3. on a core without these counters the add-on works as before;
- *  4. PayPal: asking about a subscription is counted per visitor; over it the page may ask again (429), nothing changes.
+ *  4. PayPal: asking about a subscription, and taking an approved order, are counted per visitor, and so is Stripe's
+ *     check after a charge; over it the page may ask again (429), nothing changes; an older core counts none.
  *
  * Run: php tests/test-addon-legacy-payment-attempts.php
  */
@@ -87,6 +88,9 @@ t("{$gw}: an attempt within both limits goes on", $try(), array(true, false, '',
 t("{$gw}: over the visitor's limit: answered at once, the form's counter is not used", $try(false), array(false, false, 'efb_rate_limited', true, array('ip pc 10')));
 t("{$gw}: over the form's limit: answered at once", $try(true, false), array(false, false, 'efb_rate_limited', true, array('ip pc 10', 'form 7 60')));
 if ($gw === 'stripe') {
+	$confirm = function ($ip) { \Emsfb\Payments\Service::$calls = array(); \Emsfb\Payments\Service::$ip = $ip; $GLOBALS['wpdb'] = new EfbLaDb(); $GLOBALS['sl_http']->calls = array(); try { \Emsfb\Stripe_Legacy_Efb::instance(new EfbLaPub())->pay_stripe_confirm_Emsfb_api(new WP_REST_Request(array('paymentIntentId' => 'pi_1', 'trackid' => 'T1'))); } catch (EfbJsonResponse $r) { return array($r->code_http, $r->data['code'] ?? '', $GLOBALS['sl_http']->calls, \Emsfb\Payments\Service::$calls); } };
+	t('the check after a charge over the limit: 429, Stripe is not asked', $confirm(false), array(429, 'efb_rate_limited', array(), array('ip sc 30')));
+	t('… within it the record is read', $confirm(true)[0], 409);
 	$GLOBALS['sl_filters'] = array('efb_payment_create_per_minute' => function () { return 3; }, 'efb_payment_form_per_minute' => function ($v, $id) { return $v + $id; });
 	t('both limits have a filter', $try()[4], array('ip pc 3', 'form 7 67'));
 }
@@ -102,6 +106,14 @@ if ($gw === 'paypal') {
 	\Emsfb\Payments\Service::$ip = true;
 	$r = pp_call('handle_subscription_activate', $body);
 	t('… and asked again it is active', array($r['success'] ?? null, $db->row(1)['status']), array(true, 'active'));
+	$db->pay = array(pp_row(array('transaction_id' => 'ORDERONE00001')));
+	$GLOBALS['pp_routes'] = array('POST v2/checkout/orders/ORDERONE00001/capture' => pp_order('ORDERONE00001', 'COMPLETED', 'CAPTUREONE001'));
+	\Emsfb\Payments\Service::$ip = false; \Emsfb\Payments\Service::$calls = array();
+	$r = pp_call('handle_capture', array('orderID' => 'ORDERONE00001'));
+	t('an approved order over the limit: PayPal is not asked, nothing changes', array($r['success'] ?? null, $r['code'] ?? '', $GLOBALS['pp_calls'], $db->row(1)['status'], \Emsfb\Payments\Service::$calls), array(false, 'efb_rate_limited', array(), 'pending', array('ip pq 30')));
+	\Emsfb\Payments\Service::$ip = true;
+	$r = pp_call('handle_capture', array('orderID' => 'ORDERONE00001'));
+	t('… and asked again it is taken', array($r['success'] ?? null, $db->row(1)['status']), array(true, 'completed'));
 }
 t_end();
 }

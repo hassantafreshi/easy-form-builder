@@ -17,7 +17,7 @@ $db = $GLOBALS['wpdb'];
 $PLAN = 'P-PLANONE0001';
 $SUB = 'I-SUBONE0001';
 $fresh = function () use ($db, $PLAN) {
-	$GLOBALS['pp_down'] = false;
+	$GLOBALS['pp_down'] = false; $GLOBALS['pp_sleeps'] = 0;
 	$db->pay = array(pp_row(array('payment_type' => 'subscription', 'plan_id' => $PLAN)));
 	$db->msg = array(pp_msg('EFBTEST1', array('paymentmethod' => 'subscription', 'paymentIntent' => $PLAN, 'plan_id' => $PLAN, 'status' => 'pending', 'name' => 'Zahlung für "Ä"')));
 };
@@ -38,13 +38,26 @@ t('activate: asked again, the same answer without PayPal', array($r['success'] ?
 $no = function ($name, $r) use ($db) {
 	t("activate: {$name} is refused, nothing reads active", array($r['success'] ?? null, $db->row(1)['status'], pp_msg_pay()['status']), array(false, 'pending', 'pending'));
 };
-foreach (array('APPROVAL_PENDING', 'SUSPENDED', 'CANCELLED', 'EXPIRED') as $st) { $fresh(); $sub($st, $PLAN); $r = $activate(); $no("a subscription that is {$st}", $r); }
+foreach (array('SUSPENDED', 'CANCELLED', 'EXPIRED') as $st) { $fresh(); $sub($st, $PLAN); $r = $activate(); $no("a subscription that is {$st}", $r); }
 t('activate: the refusal has a code and a sentence', array($r['code'] ?? null, strlen($r['m'] ?? '') > 20), array('pay_not_verified', true));
+t('activate: … and is final: the page does not ask again', $r['again'] ?? null, false);
 $fresh(); $sub('ACTIVE', 'P-PLANTWO0002'); $no('a subscription of another plan', $activate());
 $fresh(); $sub('ACTIVE', $PLAN, array('plan_overridden' => true)); $no('a subscription with a changed plan', $activate());
 $fresh(); $GLOBALS['pp_routes'] = array(); $no('a subscription PayPal does not know', $activate());
+t('activate: … asked twice, and the page may ask once more', array($GLOBALS['pp_sleeps'], count(pp_api())), array(1, 2));
+$fresh(); $GLOBALS['pp_routes'] = array(); $r = $activate();
+t('activate: an unknown subscription is not kept on the order', array($r['again'] ?? null, $db->row(1)['subscription_id']), array(true, ''));
+foreach (array(400, 422) as $c) { $fresh(); $GLOBALS['pp_routes'] = array("GET v1/billing/subscriptions/{$SUB}" => array('code' => $c, 'body' => '{"name":"INVALID_REQUEST"}')); $no("an id PayPal answers with {$c}", $activate()); }
+foreach (array(401, 403, 408, 429, 500, 503) as $c) { $fresh(); $GLOBALS['pp_routes'] = array("GET v1/billing/subscriptions/{$SUB}" => array('code' => $c, 'body' => '{}')); $r = $activate(); t("activate: PayPal answers {$c}: the order is kept as pending", array($r['success'] ?? null, $r['pending'] ?? null, $db->row(1)['status'], $db->row(1)['subscription_id']), array(true, true, 'pending', $SUB)); }
+$fresh(); $GLOBALS['pp_routes'] = array(); $GLOBALS['pp_wait'] = function () use ($sub, $PLAN) { $sub('ACTIVE', $PLAN); };
+$r = $activate(); $GLOBALS['pp_wait'] = null;
+t('activate: PayPal shows it a moment later: accepted', array($r['success'] ?? null, $r['pending'] ?? null, $db->row(1)['status']), array(true, false, 'active'));
+$fresh(); $sub('APPROVAL_PENDING', $PLAN); $r = $activate();
+t('activate: approved in the page, PayPal still says it waits: kept as pending with its id', array($r['success'] ?? null, $r['pending'] ?? null, $db->row(1)['status'], $db->row(1)['subscription_id'], pp_msg_pay()['status']), array(true, true, 'pending', $SUB, 'pending'));
+t('… the final submit keeps the entry as unverified, never paid', pp_state($saved, $sent), 'unverified');
+$fresh(); $sub('APPROVAL_PENDING', 'P-PLANTWO0002'); $no('a waiting subscription of another plan', $activate());
 $fresh(); $sub('ACTIVE', $PLAN); $no('another reference', $activate(null, 'EFBTEST2'));
-foreach (array('../../v1/x', 'P-PLANONE0001', 'ORDER1AAAA', array('I-SUBONE0001')) as $bad) { $fresh(); $r = $activate($bad); $no(json_encode($bad), $r); t('activate: PayPal is not asked for ' . json_encode($bad), $GLOBALS['pp_calls'], array()); }
+foreach (array('../../v1/x', 'I-' . str_repeat('A', 49), 'P-PLANONE0001', 'ORDER1AAAA', array('I-SUBONE0001')) as $bad) { $fresh(); $r = $activate($bad); $no(json_encode($bad), $r); t('activate: PayPal is not asked for ' . json_encode($bad), $GLOBALS['pp_calls'], array()); }
 
 if (!class_exists('\\Emsfb\\Payments\\Service')) {
 	eval('namespace Emsfb\\Payments; class Service { public static $n = 1000000; public static function rate_ok($b, $l) { return self::$n-- > 0; } }');
@@ -86,6 +99,7 @@ t('without a payments row PayPal decides', array(pp_state($saved, $sent), pp_sta
 $js = file_get_contents($dir . '/assets/js/paypal_efb.js');
 $a = strpos($js, 'fun_paypal_btn_subscription_efb = async');
 $part = substr($js, $a, strpos($js, 'async function activate_subscription_efb') - $a);
+t('page: a subscription PayPal does not show yet is asked about again', (bool) preg_match('/d\.again && i < 2/', $part), true);
 t('page: the refusal is read before the payment is added', array(strpos($part, "'pay_not_verified'") !== false, strpos($part, "'pay_not_verified'") < strpos($part, 'fun_add_payout_efb(')), array(true, true));
 
 $core = file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-public.php');
