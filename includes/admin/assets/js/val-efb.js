@@ -281,7 +281,7 @@ const prvNoStoreEls = () => {
 const prvIdFieldEls = () => {
   const cur = valj_efb[0].hasOwnProperty('prv_id_field') ? String(valj_efb[0].prv_id_field) : '';
   const opts = [`<option value="" ${cur === '' ? 'selected' : ''}>${efb_prv_text_efb('prvIdAuto', 'Automatic')}</option>`]
-    .concat(valj_efb.filter((x, i) => i > 0 && x && x.type === 'email').map((x) => `<option value="${x.id_}" ${cur === x.id_ ? 'selected' : ''}>${sanitize_text_efb(String(x.name || x.id_))}</option>`)).join('');
+    .concat(valj_efb.filter((x, i) => i > 0 && x && x.type === 'email').map((x) => `<option value="${efb_esc_efb(x.id_)}" ${cur === x.id_ ? 'selected' : ''}>${efb_esc_efb(sanitize_text_efb(String(x.name || x.id_)))}</option>`)).join('');
   return `
   <div class="efb mt-2 mb-2">
     <label for="prvIdFieldEl" class="efb mb-1"><i class="efb bi-person-badge fs-7 ${iconMarginGlobal}"></i>${efb_prv_text_efb('prvIdField', 'Email field that identifies the person in privacy requests')}</label>
@@ -509,7 +509,7 @@ const updateLoadingPreview = () => {
 const textEls=(id , name ,el_type,value ,attr ,idset) =>{
 
   return`<div id="${idset}_lab_g" class="efb m-0 p-0"><label for="textEl" class="efb form-label mt-2 mb-1 efb">${name}<span class="efb  mx-1 efb text-danger">*</span></label>
-<input type="${el_type}"  data-id="${idset}" data-atr="${attr}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  data-id="${id}" id="textEl" required value="${value}"></div>`
+<input type="${el_type}"  data-id="${idset}" data-atr="${attr}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  data-id="${id}" id="textEl" required value="${efb_esc_efb(value)}"></div>`
 }
 
 const currencyTypeEls=(idset)=>{
@@ -589,7 +589,7 @@ const countries_list_el_select=(el_type ,idset,indx)=>{
   const countries_ = typeof counstries_list_efb === 'object' && counstries_list_efb ? counstries_list_efb : [];
   countries_.sort((a, b) => a.n.localeCompare(b.n));
   for (let i of countries_) {
-    opt +=`<option value="${i.s2.toLowerCase()}" ${ i.s2.toLowerCase()==country.toLowerCase() ? `selected` : ''}>${i.l} (${i.s2})</option>`
+    opt +=`<option value="${i.s2.toLowerCase()}" ${ i.s2.toLowerCase()==country.toLowerCase() ? `selected` : ''}>${efb_esc_efb(i.l)} (${efb_esc_efb(i.s2)})</option>`
   }
   return `
   <div class="efb mx-1 mt-3">
@@ -614,7 +614,7 @@ const state_list_el_select=(el_type ,idset,indx)=>{
         state_list_efb=fun_state_of_UK(idset,indx) ;
       for (let i of state_list_efb) {
 
-        opt +=`<option value="${i.s2.toLowerCase()}" ${ i.s2.toLowerCase()==statePov.toLowerCase() ? `selected` : ''}>${i.value} (${i.s2})</option>`
+        opt +=`<option value="${i.s2.toLowerCase()}" ${ i.s2.toLowerCase()==statePov.toLowerCase() ? `selected` : ''}>${efb_esc_efb(i.value)} (${efb_esc_efb(i.s2)})</option>`
       }
     }else{
       const parent_id = valj_efb[indx].id_;
@@ -630,7 +630,7 @@ const state_list_el_select=(el_type ,idset,indx)=>{
             value =  Number(parent_row.stylish)==2 && i.l.length>1 ? i.l : i.n;
             }
 
-          opt +=`<option value="${i.id_.toLowerCase()}" ${ i.id_.toLowerCase()==citySelected ? `selected` : ''}>${i.value}</option>`
+          opt +=`<option value="${efb_esc_efb(i.id_.toLowerCase())}" ${ i.id_.toLowerCase()==citySelected ? `selected` : ''}>${efb_esc_efb(i.value)}</option>`
         }
       }
 
@@ -653,7 +653,7 @@ const SingleTextEls = (side,idset,indx) => {
   side == "Next" ? text = valj_efb[0].button_Next_text : text = valj_efb[0].button_Previous_text;
   side == "" ? text = valj_efb[indx].button_single_text : 0;
   return `<label for="SingleTextEl" class="efb  form-label  mt-2">${t} ${efb_var.text.text}</label>
-  <input type="text" data-id="${idset}" class="efb  elEdit text-muted border-d rounded-4 form-control h-d-efb mb-1" data-side="${side}" placeholder="${efb_var.text.text}" id="SingleTextEl" required value="${text ? text : ''}">`
+  <input type="text" data-id="${idset}" class="efb  elEdit text-muted border-d rounded-4 form-control h-d-efb mb-1" data-side="${side}" placeholder="${efb_var.text.text}" id="SingleTextEl" required value="${efb_esc_efb(text)}">`
 }
 
 const cornerEls = (side,indx,idset) => {
@@ -688,7 +688,7 @@ const btnColorEls =(idset,indx) =>{
 
 const hrefEls = (idset,indx) => {
   return `<label for="hrefEl" class="efb mt-3 efb"><i class="efb bi-box-arrow-up-right fs-7 ${iconMarginGlobal}"></i>${efb_var.text.link}</label>
-  <input type="url" id="hrefEl" class="efb  elEdit text-muted form-control border-d rounded-4 efb mb-3 mb-1" data-id="${idset}" data-el="link" data-type="border" placeholder="https://"  data-tag="${valj_efb[indx].type}" value="${valj_efb[indx].href}" name="hrefEls"  id="${idset}" >
+  <input type="url" id="hrefEl" class="efb  elEdit text-muted form-control border-d rounded-4 efb mb-3 mb-1" data-id="${idset}" data-el="link" data-type="border" placeholder="https://"  data-tag="${valj_efb[indx].type}" value="${efb_esc_efb(valj_efb[indx].href)}" name="hrefEls"  id="${idset}" >
   `
 }
 
@@ -739,14 +739,14 @@ const ElcountriesListSelections = (idset,indx) => {
   for(let i of valj_efb[indx].c_c){
 
    c_c.push(i);
-   value +=i + ","
-   selectData +=i + " @efb!"
+   value += efb_esc_efb(i) + ","
+   selectData += efb_esc_efb(i) + " @efb!"
   }
  }
   for (const i of (typeof counstries_list_efb === 'object' && counstries_list_efb ? counstries_list_efb : [])) {
 
     const s2 = i.s2.trim().toLowerCase();
-    const v = i.l!=i.n  ? `(${i.l})` :''
+    const v = i.l!=i.n  ? `(${efb_esc_efb(i.l)})` :''
     optn += `<tr   class="efb   efblist " data-indx="${indx}" data-id="${s2}" data-code="${i.c_c}" data-name="${s2}" data-row="${s2}" data-state="0" data-visible="1">
     <th scope="row" class="efb ${c_c.indexOf(s2)!=-1 ? 'bi-check-square text-info' : 'bi-square'}" onclick="fun_test(this)" data-indx="${indx}" data-id="${s2}" data-code="${i.c_c}" data-name="${s2}" ></th><td class="efb ms col-12"  onclick="fun_test(this)" data-indx="${indx}" data-id="${s2}" data-code="${i.c_c}" data-name="${s2}">${i.n} ${v}</td>
   </tr>  `
@@ -835,12 +835,12 @@ function show_setting_window_efb(idset, opts) {
     if (indx == 0 && idset != "formSet") el = document.getElementById(`f_btn_send_efb`);
 
     const labelEls = `<div id="${idset}_lab_g" class="efb m-0 p-0"><label for="labelEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.label}<span class="efb  mx-1 efb text-danger">*</span></label>
-    <input type="text"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.label}" id="labelEl" required value="${valj_efb[indx].name ? valj_efb[indx].name : ''}"></div>`
+    <input type="text"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.label}" id="labelEl" required value="${efb_esc_efb(valj_efb[indx].name)}"></div>`
     const idHidden = `
     <!-- <input type="hide"  class="efb d-none" data-id="${idset}" data-hide="idhide" id="${valj_efb[indx].id_}" >-->`
 
     const desEls = `<label for="desEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.description}</label>
-    <input type="text" data-id="${idset}" class="efb elEdit form-control text-muted efb border-d rounded-4 h-d-efb mb-1" placeholder="${efb_var.text.description}" id="desEl" required value="${valj_efb[indx].message ? valj_efb[indx].message : ''}">`
+    <input type="text" data-id="${idset}" class="efb elEdit form-control text-muted efb border-d rounded-4 h-d-efb mb-1" placeholder="${efb_var.text.description}" id="desEl" required value="${efb_esc_efb(valj_efb[indx].message)}">`
 
     const miLenEls = ()=>{
     let label =  efb_var.text.min;
@@ -852,7 +852,7 @@ function show_setting_window_efb(idset, opts) {
       type =  'text'}
 
     return  `<label for="miLenEl" class="efb form-label mt-2 mb-1 efb">${label}</label>
-    <input type="${type}" data-id="${idset}" class="efb elEdit form-control text-muted efb border-d rounded-4 h-d-efb mb-1" placeholder="${label}" id="miLenEl" required value="${valj_efb[indx].hasOwnProperty('milen') ? valj_efb[indx].milen : ''}" min="0">`
+    <input type="${type}" data-id="${idset}" class="efb elEdit form-control text-muted efb border-d rounded-4 h-d-efb mb-1" placeholder="${label}" id="miLenEl" required value="${efb_esc_efb(valj_efb[indx].milen)}" min="0">`
   }
 
   const mLenEls = ()=>{
@@ -863,7 +863,7 @@ function show_setting_window_efb(idset, opts) {
       label = efb_var.text.mxdt;
       type =  'text'}
       return `<label for="mLenEl" class="efb form-label mt-2 mb-1 efb">${label}</label>
-      <input type="${type}" data-id="${idset}" class="efb elEdit form-control text-muted efb border-d rounded-4 h-d-efb mb-1" placeholder="${label}" id="mLenEl" required value="${valj_efb[indx].hasOwnProperty('mlen') ? valj_efb[indx].mlen : ''}" min="0">`
+      <input type="${type}" data-id="${idset}" class="efb elEdit form-control text-muted efb border-d rounded-4 h-d-efb mb-1" placeholder="${label}" id="mLenEl" required value="${efb_esc_efb(valj_efb[indx].mlen)}" min="0">`
   }
   const requireEls = `<div class="efb mx-1 my-3 efb">
     <button type="button" id="requiredEl" data-state="off" data-name="disabled" class="efb mx-0 btn h-s-efb  btn-toggle ${valj_efb[indx].hasOwnProperty('required') && Number(valj_efb[indx].required) == 1 ? 'active' : ''}" data-toggle="button" aria-pressed="false" autocomplete="off"  data-id="${idset}"  onclick="fun_switch_form_efb(this)" >
@@ -939,7 +939,7 @@ function show_setting_window_efb(idset, opts) {
     const adminFormEmailEls = `
 
     <label for="adminFormEmailEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.enterAdminEmailReceiveNoti}</label>${efb_help_link_efb('EmailNoti', efb_var.text.enterAdminEmailReceiveNoti)}
-    <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb" placeholder="${efb_var.text.email}" id="adminFormEmailEl" required value="${valj_efb[0].email ? valj_efb[0].email : ''}">`
+    <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb" placeholder="${efb_var.text.email}" id="adminFormEmailEl" required value="${efb_esc_efb(valj_efb[0].email)}">`
     const FormEmailSubjectEls = () =>{
       const value = valj_efb[0].hasOwnProperty('email_sub') ? valj_efb[0].email_sub : '';
       const hintTxt = efb_var.text.customMessageHint
@@ -949,7 +949,7 @@ function show_setting_window_efb(idset, opts) {
       <div class="efb mx-1 efb ">
       ${pro_efb==true ?"":funProEfb('setting:email_sub', { fallback: 'free_plus', resume: { kind: 'focus', id: 'FormEmailSubjectEl' } })}
       <label for="FormEmailSubjectEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.mlsbjt}</label>
-      <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4 efb" placeholder="${efb_var.text.emailSubjectLabel || 'Email subject'}" id="FormEmailSubjectEl" required value="${value}">
+      <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4 efb" placeholder="${efb_var.text.emailSubjectLabel || 'Email subject'}" id="FormEmailSubjectEl" required value="${efb_esc_efb(value)}">
       <small class="efb text-muted fs-8 mx-2">${hintTxt}</small>
       </div>`
 
@@ -1018,11 +1018,11 @@ function show_setting_window_efb(idset, opts) {
     const m_tankYouMessage = defaultThankYou.thankYou;
     const m_doneMessage = defaultThankYou.done;
     const thankYouMessageEls = `<div class="efb tnxmsg mt-1  ${valj_efb[0].thank_you=="msg" ? 'd-block' :'d-none'}"><label for="thankYouMessageEl" class="efb form-label mt-2 mb-1 efb">${ efb_var.text.thankYouMessage }</label>
-    <input ${disable} type="text" data-id="${idset}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb" placeholder="${efb_var.text.thankYouMessage}" id="thankYouMessageEl" required value="${valj_efb[0].thank_you_message.thankYou ? valj_efb[0].thank_you_message.thankYou : m_tankYouMessage}"></div>`;
+    <input ${disable} type="text" data-id="${idset}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb" placeholder="${efb_var.text.thankYouMessage}" id="thankYouMessageEl" required value="${efb_esc_efb(valj_efb[0].thank_you_message.thankYou || m_tankYouMessage)}"></div>`;
     const thankYouMessageDoneEls = `<div class="efb tnxmsg mt-1 ${valj_efb[0].thank_you=="msg" ? 'd-block' :'d-none'}"><label for="thankYouMessageDoneEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.done} ${efb_var.text.message}</label>
-    <input ${disable} type="text" data-id="${idset}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb" placeholder="${efb_var.text.done}" id="thankYouMessageDoneEl" required value="${valj_efb[0].thank_you_message.done ? valj_efb[0].thank_you_message.done : m_doneMessage}"></div>`;
+    <input ${disable} type="text" data-id="${idset}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb" placeholder="${efb_var.text.done}" id="thankYouMessageDoneEl" required value="${efb_esc_efb(valj_efb[0].thank_you_message.done || m_doneMessage)}"></div>`;
     const thankYouMessageConfirmationCodeEls = `<div class="efb tnxmsg mt-1 ${valj_efb[0].thank_you=="msg" ? 'd-block' :'d-none'}"><label for="thankYouMessageConfirmationCodeEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.trackingCode} ${efb_var.text.message}</label>
-    <input ${disable} type="text" data-id="${idset}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb" placeholder="${efb_var.text.trackingCode}" id="thankYouMessageConfirmationCodeEl" required value="${valj_efb[0].thank_you_message.trackingCode ? valj_efb[0].thank_you_message.trackingCode : efb_var.text.trackingCode}"></div>`;
+    <input ${disable} type="text" data-id="${idset}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb" placeholder="${efb_var.text.trackingCode}" id="thankYouMessageConfirmationCodeEl" required value="${efb_esc_efb(valj_efb[0].thank_you_message.trackingCode || efb_var.text.trackingCode)}"></div>`;
 
     const showformLoggedEls = `<div class="efb mx-1 my-3 efb">
     <button type="button" id="showformLoggedEl" data-state="off" data-name="disabled" class="efb mx-0 btn h-s-efb  btn-toggle ${valj_efb[indx].hasOwnProperty('stateForm') && Number(valj_efb[indx].stateForm) == 1 ? 'active' : ''}" data-toggle="button" aria-pressed="false" autocomplete="off"  data-id="${idset}"  onclick="fun_switch_form_efb(this)" >
@@ -1060,7 +1060,7 @@ function show_setting_window_efb(idset, opts) {
 
      </select>`;
 
-    const qtyPlcEls = valj_efb[indx].hasOwnProperty('pholder_chl_value')? `<label for="qtyPlclEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.label}<span class="efb  mx-1 efb text-danger">*</span></label> <input type="text"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.placeholder}" id="qtyPlcEl" required value="${valj_efb[indx].pholder_chl_value ? valj_efb[indx].pholder_chl_value : ''}">` :'';
+    const qtyPlcEls = valj_efb[indx].hasOwnProperty('pholder_chl_value')? `<label for="qtyPlclEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.label}<span class="efb  mx-1 efb text-danger">*</span></label> <input type="text"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.placeholder}" id="qtyPlcEl" required value="${efb_esc_efb(valj_efb[indx].pholder_chl_value)}">` :'';
 
     const Nadvanced = `
     ${idHidden}
@@ -1177,7 +1177,7 @@ function show_setting_window_efb(idset, opts) {
     const thankYouredirectEls = `<div id="tnxrdrct" class="efb tnxrdrct my-1 ${ valj_efb[0].thank_you == 'rdrct'? 'd-block' :'d-none' }">
     ${pro_efb==true ?"":funProEfb('setting:thank_you_redirect', { fallback: 'free_plus', resume: { kind: 'focus', id: 'thankYouredirectEl' } })}
     <label for="thankYouredirectEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.redirectPage}</label>${efb_help_link_efb('redirectPage', efb_var.text.redirectPage)}
-    <input type="url" data-id="thankYouredirectEl" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb" placeholder="${efb_var.text.url}" id="thankYouredirectEl" required value="${ valj_efb[0].hasOwnProperty('rePage') ? efb_url_from_storage_efb(valj_efb[0].rePage) : ''}"></div>`
+    <input type="url" data-id="thankYouredirectEl" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb" placeholder="${efb_var.text.url}" id="thankYouredirectEl" required value="${ valj_efb[0].hasOwnProperty('rePage') ? efb_esc_efb(efb_url_from_storage_efb(valj_efb[0].rePage)) : ''}"></div>`
 
     const labelPostionEls = `<div class="efb efb-desktop-settings-efb ${deskHideEfb}">
     <div class="efb row efb">
@@ -1284,16 +1284,16 @@ function show_setting_window_efb(idset, opts) {
       `
     const valueEls = `
     <label for="valueEl" class="efb  mt-3"><i class="efb bi-cursor-text fs-7 ${iconMarginGlobal}"></i>${efb_var.text.value}</label>
-      <input type="${valj_efb[indx].type!="range" ? "text" :'number' }"  data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb mb-3" data-tag="${valj_efb[indx].type}" id="valueEl" placeholder="${efb_var.text.defaultValue}" ${valj_efb[indx].value && valj_efb[indx].value.length > 1 ? `value="${valj_efb[indx].value}"` : ''}>
+      <input type="${valj_efb[indx].type!="range" ? "text" :'number' }"  data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb mb-3" data-tag="${valj_efb[indx].type}" id="valueEl" placeholder="${efb_var.text.defaultValue}" ${valj_efb[indx].value && valj_efb[indx].value.length > 1 ? `value="${efb_esc_efb(valj_efb[indx].value)}"` : ''}>
       `
     const valueTextereaEls = `
     <label for="valueEl" class="efb  mt-3"><i class="efb bi-cursor-text fs-7 ${iconMarginGlobal}"></i>${efb_var.text.value}</label>
-      <textarea type="text"  data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb mb-3" data-tag="${valj_efb[indx].type}" id="valueEl" placeholder="${efb_var.text.defaultValue}" ${valj_efb[indx].value && valj_efb[indx].value.length > 1 ? `value="${valj_efb[indx].value}"` : ''}  rows="3"></textarea>
+      <textarea type="text"  data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb mb-3" data-tag="${valj_efb[indx].type}" id="valueEl" placeholder="${efb_var.text.defaultValue}" ${valj_efb[indx].value && valj_efb[indx].value.length > 1 ? `value="${efb_esc_efb(valj_efb[indx].value)}"` : ''}  rows="3"></textarea>
       `
 
     const placeholderEls = `
       <label for="placeholderEl" class="efb  mt-3"><i class="efb bi-patch-exclamation fs-7 ${iconMarginGlobal}"></i>${efb_var.text.placeholder}</label>
-      <input type="text"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"id="placeholderEl" placeholder="${efb_var.text.placeholder}" ${valj_efb[indx].placeholder && valj_efb[indx].placeholder.length > 1 ? `value="${valj_efb[indx].placeholder}"` : ''}>
+      <input type="text"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"id="placeholderEl" placeholder="${efb_var.text.placeholder}" ${valj_efb[indx].placeholder && valj_efb[indx].placeholder.length > 1 ? `value="${efb_esc_efb(valj_efb[indx].placeholder)}"` : ''}>
       `
 
     // F01: "Format / mask" control. The preset list is filled by efb_masks_builder_init_efb()
@@ -1471,7 +1471,7 @@ function show_setting_window_efb(idset, opts) {
       const disable = valj_efb[0].hasOwnProperty('smsnoti') && Number(valj_efb[0].smsnoti) == 1 ? '' : 'disabled d-none';
       const content =`
       <div class="efb smsmsg ${disable}">
-      <textarea type="text" data-id="${type}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb  sms-efb" placeholder="${value}" id="smsContentEl" required >${value}</textarea>
+      <textarea type="text" data-id="${type}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb  sms-efb" placeholder="${efb_esc_efb(value)}" id="smsContentEl" required >${efb_esc_efb(value)}</textarea>
       </div>
       `
       return content;
@@ -1483,7 +1483,7 @@ function show_setting_window_efb(idset, opts) {
       const content =`
       <div class="efb smsmsg ${disable}">
       <label for="smsAdminsPhoneNoEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.sms_admn_no}</label>
-      <input type="text" data-id="smsAdminsPhoneNoEl" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb sms-efb" placeholder="+11234567890, +11234567891" id="smsAdminsPhoneNoEl" required value="${value}" >
+      <input type="text" data-id="smsAdminsPhoneNoEl" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb sms-efb" placeholder="+11234567890, +11234567891" id="smsAdminsPhoneNoEl" required value="${efb_esc_efb(value)}" >
       </div>
       `
       return content;
@@ -1502,7 +1502,7 @@ function show_setting_window_efb(idset, opts) {
       const disable = valj_efb[0].hasOwnProperty('telegramnoti') && Number(valj_efb[0].telegramnoti) == 1 ? '' : 'disabled d-none';
       const content =`
       <div class="efb telegrammsg ${disable}">
-      <textarea type="text" data-id="${type}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb  telegram-efb" placeholder="${value}" id="telegramContentEl" required >${value}</textarea>
+      <textarea type="text" data-id="${type}" class="efb elEdit text-muted form-control h-d-efb border-d rounded-4  mb-1 efb  telegram-efb" placeholder="${efb_esc_efb(value)}" id="telegramContentEl" required >${efb_esc_efb(value)}</textarea>
       </div>
       `
       return content;
@@ -1607,7 +1607,7 @@ function show_setting_window_efb(idset, opts) {
       return`
       <div class="efb mt-3 ${show}" id="fileCustomizeTypleEls">
       <label for="fileCustomizeTypleEl" class="efb  mt-3"><i class="efb bi-file-earmark-medical fs-7 ${iconMarginGlobal}"></i>${efb_var.text.file_cstm}</label>
-      <input type="text" data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1 efb" placeholder="${efb_var.text.exDot} jpg, png, pdf" id="fileCustomizeTypleEl" required value="${value}">
+      <input type="text" data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1 efb" placeholder="${efb_var.text.exDot} jpg, png, pdf" id="fileCustomizeTypleEl" required value="${efb_esc_efb(value)}">
       </div>
       `
 
@@ -1675,9 +1675,9 @@ function show_setting_window_efb(idset, opts) {
     }
 
     const selectMultiSelectEls = `<label for="labelEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.maxSelect}</label>
-    <input type="number"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.maxSelect}" id="selectMultiSelectMaxEl"  value="${valj_efb[indx].maxSelect ? valj_efb[indx].maxSelect : '2'}" >
+    <input type="number"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.maxSelect}" id="selectMultiSelectMaxEl"  value="${efb_esc_efb(valj_efb[indx].maxSelect || '2')}" >
     <label for="labelEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.minSelect}</label>
-    <input type="number"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.minSelect}" id="selectMultiSelectMinEl"  value="${valj_efb[indx].minSelect ? valj_efb[indx].minSelect : '0'}" >`
+    <input type="number"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.minSelect}" id="selectMultiSelectMinEl"  value="${efb_esc_efb(valj_efb[indx].minSelect || '0')}" >`
 
     switch (el.dataset.tag) {
       case 'email':
@@ -2141,15 +2141,15 @@ function show_setting_window_efb(idset, opts) {
         <!--  not   advanced-->
         ${Nadvanced}
         <label for="letEl" class="efb  form-label  mt-2">${efb_var.text.latitude}</label>
-        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="${efb_var.text.exDot} 49.24803870604257" id="letEl" required value="${valj_efb[indx].lat}">
+        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="${efb_var.text.exDot} 49.24803870604257" id="letEl" required value="${efb_esc_efb(valj_efb[indx].lat)}">
         <label for="lonEl" class="efb  form-label  mt-2">${efb_var.text.longitude}</label>
-        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="${efb_var.text.exDot}  -123.10512829684463" id="lonEl" required value="${valj_efb[indx].lng}">
+        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="${efb_var.text.exDot}  -123.10512829684463" id="lonEl" required value="${efb_esc_efb(valj_efb[indx].lng)}">
         <label for="lonEl" class="efb  form-label  mt-2">${efb_var.text.zoom}</label>
-        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="13 " id="zoomMapEl" required value="${valj_efb[indx].zoom}">
+        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="13 " id="zoomMapEl" required value="${efb_esc_efb(valj_efb[indx].zoom)}">
         <label for="marksEl" class="efb  form-label  mt-2">${efb_var.text.points.toUpperCase()}
         ${efb_help_link_efb('pickupByUser', efb_var.text.elpo || efb_var.text.locationPicker)}
         </label>
-        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder=${efb_var.text.exDot}  1" id="marksEl" required value="${valj_efb[indx].mark}">
+        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder=${efb_var.text.exDot}  1" id="marksEl" required value="${efb_esc_efb(valj_efb[indx].mark)}">
         <!--  not   advanced-->
         <div class="efb  d-grid gap-2">
   ${efbValAdvBtn()}
@@ -2188,7 +2188,7 @@ function show_setting_window_efb(idset, opts) {
         <small class="efb text-info text-danger bg-muted  efb">${efb_var.text.pleaseDoNotAddJsCode}</small>
         <textarea placeholder="${efb_var.text.htmlCode}"
         class="efb elEdit form-control efb  h-d-efb   mb-1"
-         data-id="${valj_efb[indx].id_}" id="htmlCodeEl" rows="13" >${valHTML}</textarea>
+         data-id="${valj_efb[indx].id_}" id="htmlCodeEl" rows="13" >${efbSbEscEfb(valHTML)}</textarea>
         </div><div class="efb  clearfix"></div>
         `
         break;
@@ -2222,9 +2222,9 @@ function show_setting_window_efb(idset, opts) {
     ${selectHeightEls(idset,indx)}
     ${cornerEls('yesNo',indx,idset)}
     <label for="valueEl" class="efb  mt-3 mb-0"><i class="efb bi-cursor-text fs-7 ${iconMarginGlobal}"></i>${efb_var.text.button1Value}</label>
-    <input type="text"  data-id="${idset}" class="efb elEdit border-d rounded-4 text-muted form-control efb mb-3" id="valueEl" data-tag="yesNo" data-no="1" placeholder="${efb_var.text.exDot} ${efb_var.text.yes}" value="${valj_efb[indx].button_1_text}">
+    <input type="text"  data-id="${idset}" class="efb elEdit border-d rounded-4 text-muted form-control efb mb-3" id="valueEl" data-tag="yesNo" data-no="1" placeholder="${efb_var.text.exDot} ${efb_var.text.yes}" value="${efb_esc_efb(valj_efb[indx].button_1_text)}">
     <label for="valueEl" class="efb  mt-0 mb-1"><i class="efb bi-cursor-text fs-7 ${iconMarginGlobal}"></i>${efb_var.text.button2Value}</label>
-    <input type="text"  data-id="${idset}" class="efb elEdit border-d rounded-4 text-muted form-control efb mb-3" id="valueEl" data-tag="yesNo" data-no="2" placeholder="${efb_var.text.exDot} ${efb_var.text.no}" value="${valj_efb[indx].button_2_text}">
+    <input type="text"  data-id="${idset}" class="efb elEdit border-d rounded-4 text-muted form-control efb mb-3" id="valueEl" data-tag="yesNo" data-no="2" placeholder="${efb_var.text.exDot} ${efb_var.text.no}" value="${efb_esc_efb(valj_efb[indx].button_2_text)}">
     ${classesEls}
     ${disabledEls}
     ${hiddenEls}
@@ -2341,7 +2341,7 @@ function show_setting_window_efb(idset, opts) {
         deactive_element_efb();
         body = `
   <label for="formNameEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.formName}<span class="efb  mx-1 efb text-danger">*</span></label>
-  <input type="text"  data-id="${idset}" class="efb elEdit text-muted form-control efb  h-d-efb  mb-1"  placeholder="${efb_var.text.formName}" id="formNameEl" required value="${valj_efb[0].formName}">
+  <input type="text"  data-id="${idset}" class="efb elEdit text-muted form-control efb  h-d-efb  mb-1"  placeholder="${efb_var.text.formName}" id="formNameEl" required value="${efb_esc_efb(valj_efb[0].formName)}">
   ${trackingCodeEls}
   ${valj_efb[0].type=="payment" ? '<!--efb-->' : captchaEls}
   ${typeof efbSpamFormEls === 'function' ? efbSpamFormEls() : '<!-- F12 spam-builder-efb.js not loaded -->'}
@@ -2445,8 +2445,8 @@ function show_setting_window_efb(idset, opts) {
           if (obj_r_matrix.length > 0) {
 
             for (let ob of obj_r_matrix) {
-              let cont = ` <div class="efb  btn-edit-holder newop" id="deleteOption" data-parent_id="${ob.parent}">
-    <button type="button" id="deleteOption"  onclick="delete_option_efb('${ob.id_op}')" data-parent="${el.id}" data-tag="${el.dataset.tag}"  data-id="${ob.id_op}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.delete}">
+              let cont = ` <div class="efb  btn-edit-holder newop" id="deleteOption" data-parent_id="${efb_esc_efb(ob.parent)}">
+    <button type="button" id="deleteOption"  onclick="delete_option_efb(this.dataset.id)" data-parent="${el.id}" data-tag="${el.dataset.tag}"  data-id="${efb_esc_efb(ob.id_op)}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.delete}">
      <i class="efb  efb bi-x-lg text-danger"></i>
     </button>
     <button type="button" id="addOption" onclick="add_r_matrix_edit_pro_efb('${el.id.trim()}','${el.dataset.tag.trim()}' ,${valj_efb.length})" data-parent="${el.id}" data-tag="${el.dataset.tag}" data-id="${newRndmm}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.add}" >
@@ -2454,9 +2454,9 @@ function show_setting_window_efb(idset, opts) {
     </button>
 
    </div>`
-              r_matrixs += `<div id="${ob.id_op}-gs" class="efb mx-0 col-sm-12 row opt">
-   <div id="${ob.id_op}-v" class="efb col-sm-12 mx-0 px-0">
-   <input type="text" placeholder="${efb_var.text.name}" id="EditOption"  value="${ob.value}" data-parent="${el.id}" data-op="${el.id}" data-id="${ob.id_op}" data-tag="${el.dataset.tag}" class="efb  col-md-12  text-muted mb-1 fs-6 border-d rounded-4 elEdit">
+              r_matrixs += `<div id="${efb_esc_efb(ob.id_op)}-gs" class="efb mx-0 col-sm-12 row opt">
+   <div id="${efb_esc_efb(ob.id_op)}-v" class="efb col-sm-12 mx-0 px-0">
+   <input type="text" placeholder="${efb_var.text.name}" id="EditOption"  value="${efb_esc_efb(ob.value)}" data-parent="${el.id}" data-op="${el.id}" data-id="${efb_esc_efb(ob.id_op)}" data-tag="${el.dataset.tag}" class="efb  col-md-12  text-muted mb-1 fs-6 border-d rounded-4 elEdit">
    ${cont}
    </div>
    </div>`
@@ -2955,8 +2955,8 @@ const add_option_edit_admin_efb=(price,parentsID,t,idin,tag,id_ob,value,col,s,l_
       if (typeof row == "undefined") r ='<!-efb-->';
       const url = u(row.src);
       r =`
-      <input type="text" placeholder="${efb_var.text.description}" id="imgRadio_sub_value"  value="${row.sub_value}" data-value="${value}" data-parent="${parentsID}" data-id="${idin}" data-tag="${tag}" class="efb  ${col}  text-muted mb-1 fs-6 border-d rounded-4 elEdit" >
-      <input type="text" placeholder="${efb_var.text.iimgurl}" id="imgRadio_url"  value="${url}" data-value="${url}" data-parent="${parentsID}" data-id="${idin}" data-tag="${tag}" class="efb  ${col}  text-muted mb-1 fs-6 border-d rounded-4 elEdit" >
+      <input type="text" placeholder="${efb_var.text.description}" id="imgRadio_sub_value"  value="${efb_esc_efb(row.sub_value)}" data-value="${efb_esc_efb(value)}" data-parent="${efb_esc_efb(parentsID)}" data-id="${efb_esc_efb(idin)}" data-tag="${tag}" class="efb  ${col}  text-muted mb-1 fs-6 border-d rounded-4 elEdit" >
+      <input type="text" placeholder="${efb_var.text.iimgurl}" id="imgRadio_url"  value="${efb_esc_efb(url)}" data-value="${efb_esc_efb(url)}" data-parent="${efb_esc_efb(parentsID)}" data-id="${efb_esc_efb(idin)}" data-tag="${tag}" class="efb  ${col}  text-muted mb-1 fs-6 border-d rounded-4 elEdit" >
       `
     }
 
@@ -2970,8 +2970,8 @@ const add_option_edit_admin_efb=(price,parentsID,t,idin,tag,id_ob,value,col,s,l_
       if (typeof row == "undefined") r ='<!-efb-->';
       const date_v =row.hasOwnProperty('dateExp') && row.dateExp.length>1 ? row.dateExp : '';
       r =`
-      <input type="date" placeholder="${efb_var.text.date}" id="bookDateExpEl"  value="${date_v}" data-value="${date_v}" data-id="${row.id_}" data-parent="${parentsID}" data-id="${idin}" data-tag="${tag}" class="efb  ${col}  text-muted mb-1 fs-6 border-d rounded-4 elEdit" >
-      <input type="number" data-id="${row.id_}" class="efb elEdit form-control text-muted efb border-d rounded-4 h-d-efb mb-1" placeholder="${efb_var.text.max}" id="mLenEl" required value="${row.hasOwnProperty('mlen') ? row.mlen : ''}" >
+      <input type="date" placeholder="${efb_var.text.date}" id="bookDateExpEl"  value="${efb_esc_efb(date_v)}" data-value="${efb_esc_efb(date_v)}" data-id="${efb_esc_efb(row.id_)}" data-parent="${efb_esc_efb(parentsID)}" data-id="${efb_esc_efb(idin)}" data-tag="${tag}" class="efb  ${col}  text-muted mb-1 fs-6 border-d rounded-4 elEdit" >
+      <input type="number" data-id="${efb_esc_efb(row.id_)}" class="efb elEdit form-control text-muted efb border-d rounded-4 h-d-efb mb-1" placeholder="${efb_var.text.max}" id="mLenEl" required value="${efb_esc_efb(row.mlen)}" >
       `
     }
 
@@ -2987,7 +2987,7 @@ const add_option_edit_admin_efb=(price,parentsID,t,idin,tag,id_ob,value,col,s,l_
   const s_show_id = document.getElementById('optionListefb') && document.getElementById('optionListefb').dataset.idstate =="true" ? true : false;
   let id_v = `  <div class="efb mx-0 px-0 col-sm-12 elIds ${s_show_id==true ? '' :'d-none'}">
     <label  for="ElIdOptions" class="efb form-label mx-1 my-0 py-0 fs-6 col-sm-2 " >${efb_var.text.id}</label>
-    <input type="text" placeholder="${efb_var.text.id}" id="ElIdOptions"  value="${id_value}" data-parent="${parentsID}" data-id="${idin}" data-tag="${tag}" class="efb  text-muted mb-1 fs-7 border-d rounded-4 elEdit col-sm-9">
+    <input type="text" placeholder="${efb_var.text.id}" id="ElIdOptions"  value="${efb_esc_efb(id_value)}" data-parent="${efb_esc_efb(parentsID)}" data-id="${efb_esc_efb(idin)}" data-tag="${tag}" class="efb  text-muted mb-1 fs-7 border-d rounded-4 elEdit col-sm-9">
     ${typeof efbChoicesOptionEls === 'function' ? efbChoicesOptionEls(parentsID, id_value, tag) : ''}
     </div>`
     row_col_size ='col-sm-11'
@@ -2998,25 +2998,25 @@ const add_option_edit_admin_efb=(price,parentsID,t,idin,tag,id_ob,value,col,s,l_
       }
       return    `
       <div id="" class="efb mx-0 px-0 col-sm-1 form-check">
-      <input class="efb  emsFormBuilder_v form-check-input  fs-6 m-0 p-0 elEdit newElOp" name="${parentsID}-g" type="${t}" data-parent="${parentsID}" data-id="${idin}" data-tag="${tag}" id="ElvalueOptions" ${checked}>
+      <input class="efb  emsFormBuilder_v form-check-input  fs-6 m-0 p-0 elEdit newElOp" name="${efb_esc_efb(parentsID)}-g" type="${t}" data-parent="${efb_esc_efb(parentsID)}" data-id="${efb_esc_efb(idin)}" data-tag="${tag}" id="ElvalueOptions" ${checked}>
       <label  for="ElvalueOptions" class="efb form-label mx-1 my-0 py-0 ${l_b} fs-6" >${efb_var.text.dslctd}</label>
       </div>
       `
 
     }
 
-  return `<div class="efb mx-0 col-sm-12 row opt" id="${idin}-gs">
+  return `<div class="efb mx-0 col-sm-12 row opt" id="${efb_esc_efb(idin)}-gs">
   ${selected_options()}
-  <div id="${id_ob}-v" class="efb ${row_col_size} mx-0 px-0">
-  <input type="text" placeholder="${efb_var.text.name}" id="EditOption"  value="${value}" data-value="${value}" data-parent="${parentsID}" data-op="${idin}" data-id="${idin}" data-tag="${tag}" class="efb  ${col}  text-muted mb-1 fs-6 border-d rounded-4 elEdit" >
+  <div id="${efb_esc_efb(id_ob)}-v" class="efb ${row_col_size} mx-0 px-0">
+  <input type="text" placeholder="${efb_var.text.name}" id="EditOption"  value="${efb_esc_efb(value)}" data-value="${efb_esc_efb(value)}" data-parent="${efb_esc_efb(parentsID)}" data-op="${efb_esc_efb(idin)}" data-id="${efb_esc_efb(idin)}" data-tag="${tag}" class="efb  ${col}  text-muted mb-1 fs-6 border-d rounded-4 elEdit" >
   ${imgRadio}
   ${booking}
-  ${s==true ? `<label  for="paymentOption" class="efb form-label mx-1 ${l_b} fs-6 col-sm-6 my-0 py-0"">${efb_var.text.price}</label><input type="number" placeholder="$"  value='${typeof price=="string" ? price : 0}' data-value="" min="0" id="paymentOption" data-parent="${parentsID}" data-id="${idin}" data-tag="${tag}-payment"  class="efb  ${ mobile_view_efb ? "col-sm-6" :"col-sm-2"} text-muted mb-1 fs-6 border-d rounded-4 elEdit">` :''}
-  <div class="efb  btn-edit-holder ${ftyp=="payment" ||  ftyp=="smart" ?'pay':'newop' }" id="deleteOption" data-parent_id="${parentsID}">
-  <button type="button" id="deleteOption"  onclick="delete_option_efb('${idin}')" data-parent="${parentsID}" data-tag="${tag}"  data-id="${idin}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.delete}">
+  ${s==true ? `<label  for="paymentOption" class="efb form-label mx-1 ${l_b} fs-6 col-sm-6 my-0 py-0"">${efb_var.text.price}</label><input type="number" placeholder="$"  value='${typeof price=="string" ? efb_esc_efb(price) : 0}' data-value="" min="0" id="paymentOption" data-parent="${efb_esc_efb(parentsID)}" data-id="${efb_esc_efb(idin)}" data-tag="${tag}-payment"  class="efb  ${ mobile_view_efb ? "col-sm-6" :"col-sm-2"} text-muted mb-1 fs-6 border-d rounded-4 elEdit">` :''}
+  <div class="efb  btn-edit-holder ${ftyp=="payment" ||  ftyp=="smart" ?'pay':'newop' }" id="deleteOption" data-parent_id="${efb_esc_efb(parentsID)}">
+  <button type="button" id="deleteOption"  onclick="delete_option_efb(this.dataset.id)" data-parent="${efb_esc_efb(parentsID)}" data-tag="${tag}"  data-id="${efb_esc_efb(idin)}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.delete}">
   <i class="efb  efb bi-x-lg text-danger"></i>
   </button>
-  <button type="button" id="addOption" onclick="add_option_edit_pro_efb('${parentsID.trim()}','${tag.trim()}' ,${valj_efb.length})" data-parent="${parentsID}" data-tag="${tag}" data-id="${idin}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.add}" >
+  <button type="button" id="addOption" onclick="add_option_edit_pro_efb('${parentsID.trim()}','${tag.trim()}' ,${valj_efb.length})" data-parent="${efb_esc_efb(parentsID)}" data-tag="${tag}" data-id="${efb_esc_efb(idin)}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.add}" >
   <i class="efb  bi-plus-circle  text-success"></i>
   </button>
 
@@ -3076,7 +3076,7 @@ const optionSmartforOptionsEls = (idset ,fid , s_op)=>{
 
  for (let i =0 ; i< row.length ; i++){
 
-  op +=`<option value="${row[i].id_}"  id="ocsso-${row[i].id_}" data-idset="${idset}" data-fid="${fid}"  data-op="${s_op}" ${ row[i].id_==two ? `selected` : ''} >${row[i].name}</option>`;
+  op +=`<option value="${efb_esc_efb(row[i].id_)}"  id="ocsso-${efb_esc_efb(row[i].id_)}" data-idset="${idset}" data-fid="${fid}"  data-op="${s_op}" ${ row[i].id_==two ? `selected` : ''} >${efb_esc_efb(row[i].name)}</option>`;
  }
  return `<select  data-id="oso-${idset}" data-no="${idset}" data-fid="${fid}" class="efb w-100 elEdit form-select border-d rounded-4 ps-1 pe-4"  id="optiontSmartforOptionsEls" data-tag="list_otiones">
  ${op}
@@ -3096,7 +3096,7 @@ const selectSmartforOptionsEls = (idset ,fid)=>{
 
  for (let i =0 ; i< row.length ; i++){
 
-  op +=`<option value="${row[i].id_}" id="opsso-${row[i].id_}" data-idset="${idset}" data-fid="${fid}" ${c.one == row[i].id_ ? `selected` : ''} >${row[i].name}</option>`;
+  op +=`<option value="${efb_esc_efb(row[i].id_)}" id="opsso-${efb_esc_efb(row[i].id_)}" data-idset="${idset}" data-fid="${fid}" ${c.one == row[i].id_ ? `selected` : ''} >${efb_esc_efb(row[i].name)}</option>`;
  }
  return `<select  data-id="sso-${idset}" data-no="${idset}" data-fid="${fid}" class="efb w-100 elEdit form-select border-d rounded-4 ps-1 pe-4"  id="selectSmartforOptionsEls" data-tag="list_selected">
  ${op}

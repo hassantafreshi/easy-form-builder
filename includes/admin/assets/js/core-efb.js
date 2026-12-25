@@ -64,7 +64,7 @@ function fun_render_view_core_emsFormBuilder(check) {
         else if (v.type == "email" || v.type == "tel" || v.type === "url" || v.type === "password") classData = "validation";
 
         const vtype = (v.type == "payCheckbox" || v.type == "payRadio" || v.type == "paySelect" || v.type == "payMultiselect") ? v.type.slice(2).toLowerCase() : v.type;
-        el += `<div class="efb row emsFormBuilder" id="${id}-row"> <label for="${id}" class="efb emsFormBuilder" >${v.name} ${v.required == true ? '*' : ''}</label><input type="${vtype}"  id='${id}' name="${id}" class="efb ${v.class ? `${v.class} emsFormBuilder_v ` : `emsFormBuilder emsFormBuilder_v`} ${classData} ${v.required == true ? 'require' : ``}"  ${v.required == true ? 'require' : ''} ${v.tooltip ? `placeholder="${v.tooltip}"` : ''} data-id="${v.id_}" ${v.required == true ? 'required' : ''}>`;
+        el += `<div class="efb row emsFormBuilder" id="${id}-row"> <label for="${id}" class="efb emsFormBuilder" >${efb_esc_efb(v.name)} ${v.required == true ? '*' : ''}</label><input type="${vtype}"  id='${id}' name="${id}" class="efb ${v.class ? `${v.class} emsFormBuilder_v ` : `emsFormBuilder emsFormBuilder_v`} ${classData} ${v.required == true ? 'require' : ``}"  ${v.required == true ? 'require' : ''} ${v.tooltip ? `placeholder="${v.tooltip}"` : ''} data-id="${v.id_}" ${v.required == true ? 'required' : ''}>`;
 
         exportView_emsFormBuilder.push({ id_: v.id_, element: el, step: v.step, amount: v.amount, type: v.type, required: req, amount: v.amount })
         break;
@@ -97,7 +97,7 @@ function fun_render_view_core_emsFormBuilder(check) {
           typeFile = acception;
         }
         classData = drog == true ? "form-control-file text-secondary " : "";
-        el = ` <div class="efb row emsFormBuilder ${drog == true ? `inputDnD` : ``}" id="${id}-row"> <label for="${id}" class="efb emsFormBuilder" >${v.name} ${v.required == true ? '*' : ''}</label><input type="${v.type}"  id='${id}' name="${id}" class="efb ${v.class ? `${v.class} emsFormBuilder_v ` : `emsFormBuilder emsFormBuilder_v `} ${classData} ${v.required == true ? 'require' : ``}"  ${v.required == true ? 'require' : ''} ${v.tooltip ? `placeholder="${v.tooltip}"` : ''} accept="${acception}" onchange="valid_file_emsFormBuilder('${id}' ,'msg','')" data-id="${v.id_}" ${v.required == true ? 'required' : ''} ${drog == true ? ` data-title="${efb_var.text.DragAndDropA} ${typeFile} ${efb_var.text.orClickHere}"` : ``}>`
+        el = ` <div class="efb row emsFormBuilder ${drog == true ? `inputDnD` : ``}" id="${id}-row"> <label for="${id}" class="efb emsFormBuilder" >${efb_esc_efb(v.name)} ${v.required == true ? '*' : ''}</label><input type="${v.type}"  id='${id}' name="${id}" class="efb ${v.class ? `${v.class} emsFormBuilder_v ` : `emsFormBuilder emsFormBuilder_v `} ${classData} ${v.required == true ? 'require' : ``}"  ${v.required == true ? 'require' : ''} ${v.tooltip ? `placeholder="${v.tooltip}"` : ''} accept="${acception}" onchange="valid_file_emsFormBuilder('${id}' ,'msg','')" data-id="${v.id_}" ${v.required == true ? 'required' : ''} ${drog == true ? ` data-title="${efb_var.text.DragAndDropA} ${typeFile} ${efb_var.text.orClickHere}"` : ``}>`
         exportView_emsFormBuilder.push({ id_: v.id_, element: el, step: v.step, amount: v.amount, type: v.type, required: req, amount: v.amount })
         break;
       case 'audio_recorder':
@@ -105,18 +105,18 @@ function fun_render_view_core_emsFormBuilder(check) {
       case 'screen_recorder':
         id = v.id ? v.id : v.id_;
         req = v.required ? v.required : false;
-        el = `<div class="efb row emsFormBuilder" id="${id}-row"> <label for="${id}" class="efb emsFormBuilder" >${v.name} ${v.required == true ? '*' : ''}</label>${typeof efbRecorderWidgetHtml == "function" ? efbRecorderWidgetHtml(id, v, 0) : ''}</div>`;
+        el = `<div class="efb row emsFormBuilder" id="${id}-row"> <label for="${id}" class="efb emsFormBuilder" >${efb_esc_efb(v.name)} ${v.required == true ? '*' : ''}</label>${typeof efbRecorderWidgetHtml == "function" ? efbRecorderWidgetHtml(id, v, 0) : ''}</div>`;
         exportView_emsFormBuilder.push({ id_: v.id_, element: el, step: v.step, amount: v.amount, type: v.type, required: req, amount: v.amount })
         break;
       case 'textarea':
         id = v.id ? v.id : v.id_;
         req = v.required ? v.required : false;
-        el = `<div class="efb row emsFormBuilder" id="${id}-row"> <label for="${id}" class="efb emsFormBuilder" >${v.name}  ${v.required == true ? '*' : ''}</label><textarea id='${id}' name="${id}" class="efb ${v.class ? `${v.class} emsFormBuilder_v` : `emsFormBuilder emsFormBuilder_v`} ${v.required == true ? 'require' : ''}" ${v.tooltip ? `placeholder="${v.tooltip}"` : ''} data-id="${v.id_}" ${v.required == true ? 'required' : ''}></textarea>`
+        el = `<div class="efb row emsFormBuilder" id="${id}-row"> <label for="${id}" class="efb emsFormBuilder" >${efb_esc_efb(v.name)}  ${v.required == true ? '*' : ''}</label><textarea id='${id}' name="${id}" class="efb ${v.class ? `${v.class} emsFormBuilder_v` : `emsFormBuilder emsFormBuilder_v`} ${v.required == true ? 'require' : ''}" ${v.tooltip ? `placeholder="${v.tooltip}"` : ''} data-id="${v.id_}" ${v.required == true ? 'required' : ''}></textarea>`
         exportView_emsFormBuilder.push({ id_: v.id_, element: el, step: v.step, amount: v.amount, type: v.type, required: req, amount: v.amount });
         break
       case 'button':
         id = v.id ? v.id : v.id_;
-        el = `<div class="efb row emsFormBuilder" id="${id}-row"> <button  id='${id}' name="${id}" class="efb ${v.class ? `${v.class}  emsFormBuilder_v` : `btn btn-primary emsFormBuilder_v btn-lg btn-block`}" ${v.tooltip ? `placeholder="${v.tooltip}"` : ''} data-id="${v.id_}" value="${v.name}">${v.name}</button>`
+        el = `<div class="efb row emsFormBuilder" id="${id}-row"> <button  id='${id}' name="${id}" class="efb ${v.class ? `${v.class}  emsFormBuilder_v` : `btn btn-primary emsFormBuilder_v btn-lg btn-block`}" ${v.tooltip ? `placeholder="${v.tooltip}"` : ''} data-id="${v.id_}" value="${efb_esc_efb(v.name)}">${efb_esc_efb(v.name)}</button>`
         exportView_emsFormBuilder.push({ id_: v.id_, element: el, step: v.step, amount: v.amount, type: v.type, amount: v.amount });
         break
       case 'checkbox':
@@ -124,7 +124,7 @@ function fun_render_view_core_emsFormBuilder(check) {
         id = v.id ? v.id : v.id_;
         const typ = v.type == "checkbox" ? "checkbox" : "radio";
         req = v.required ? v.required : false;
-        el = `<div class="efb  emsFormBuilder"><div class="efb row"><label for="${v.id_}" id="${v.id_}" class="efb emsFormBuilder emsFormBuilder-title ${v.required == true ? 'require' : ''}" data-id="${v.id_}" >${v.name}  ${v.required == true ? '*' : ''}</label></div>`
+        el = `<div class="efb  emsFormBuilder"><div class="efb row"><label for="${v.id_}" id="${v.id_}" class="efb emsFormBuilder emsFormBuilder-title ${v.required == true ? 'require' : ''}" data-id="${v.id_}" >${efb_esc_efb(v.name)}  ${v.required == true ? '*' : ''}</label></div>`
         exportView_emsFormBuilder.push({ id_: v.id_, element: el, step: v.step, amount: v.amount, parents: v.id_, type: typ, required: req, amount: v.amount });
         break
       case 'multiselect':
@@ -132,9 +132,9 @@ function fun_render_view_core_emsFormBuilder(check) {
         id = v.id ? v.id : v.id_;
         req = v.required ? v.required : false;
         if (v.allowMultiSelect == true && test_view__emsFormBuilder == true) {
-          el += `<div class="efb row emsFormBuilder" id="${id}-row"> <label for="${id}" class="efb emsFormBuilder" >${v.name}(Disabled) ${v.required == true ? '*' : ''}</label><input type="${v.type}"  id='${id}' name="${id}" class="efb ${v.class ? `${v.class} emsFormBuilder_v ` : `emsFormBuilder emsFormBuilder_v`} ${classData} ${v.required == true ? 'require' : ``}"  ${v.required == true ? 'require' : ''} placeholder="${efb_var.text.selectOpetionDisabled}" data-id="${v.id_}" disabled>`;
+          el += `<div class="efb row emsFormBuilder" id="${id}-row"> <label for="${id}" class="efb emsFormBuilder" >${efb_esc_efb(v.name)}(Disabled) ${v.required == true ? '*' : ''}</label><input type="${v.type}"  id='${id}' name="${id}" class="efb ${v.class ? `${v.class} emsFormBuilder_v ` : `emsFormBuilder emsFormBuilder_v`} ${classData} ${v.required == true ? 'require' : ``}"  ${v.required == true ? 'require' : ''} placeholder="${efb_var.text.selectOpetionDisabled}" data-id="${v.id_}" disabled>`;
         } else {
-          el += ` <div class="efb  emsFormBuilder  row" id="emsFormBuilder-${v.id_}"><label for="${v.id_}" class="efb emsFormBuilder" data-id="${v.id_}" >${v.name}  ${v.required == true ? '*' : ''}</label><select id='${id}' name="${v.id_}" class="efb ${v.class ? `${v.class} emsFormBuilder_v ` : `emsFormBuilder emsFormBuilder_v `} ${v.allowMultiSelect == true ? `multiple-emsFormBuilder` : ``} ${v.required == true ? 'require' : ''}" value="${v.name}"  placeholder='${v.tooltip ? v.tooltip : ' Select'}' data-id="${v.id_}"   ${v.allowMultiSelect == true ? 'multiple="multiple" multiple' : ''}>`;
+          el += ` <div class="efb  emsFormBuilder  row" id="emsFormBuilder-${v.id_}"><label for="${v.id_}" class="efb emsFormBuilder" data-id="${v.id_}" >${efb_esc_efb(v.name)}  ${v.required == true ? '*' : ''}</label><select id='${id}' name="${v.id_}" class="efb ${v.class ? `${v.class} emsFormBuilder_v ` : `emsFormBuilder emsFormBuilder_v `} ${v.allowMultiSelect == true ? `multiple-emsFormBuilder` : ``} ${v.required == true ? 'require' : ''}" value="${efb_esc_efb(v.name)}"  placeholder='${v.tooltip ? v.tooltip : ' Select'}' data-id="${v.id_}"   ${v.allowMultiSelect == true ? 'multiple="multiple" multiple' : ''}>`;
         }
 
         exportView_emsFormBuilder.push({ id_: v.id_, element: el, step: v.step, amount: v.amount, parents: v.id_, type: 'select', required: req, amount: v.amount });
@@ -148,8 +148,8 @@ function fun_render_view_core_emsFormBuilder(check) {
 
           const row = valueJson_ws.find(x => x.id_ === parent_id)
           test_view__emsFormBuilder = row.allowMultiSelect == true ? true : false;
-          if (exportView_emsFormBuilder[indx].type == "radio" || exportView_emsFormBuilder[indx].type == "checkbox") exportView_emsFormBuilder[indx].element += `<div class="efb row emsFormBuilder"><div class="efb emsFormBuilder_option col-1"><input type="${exportView_emsFormBuilder[indx].type}" id='${id}' name="${v.parents}" class="efb ${v.class ? `${v.class}  emsFormBuilder_v col` : `emsFormBuilder emsFormBuilder_v`} ${req == true ? 'require' : ''}" value="${v.name}" ${v.tooltip ? `placeholder="${v.tooltip}"` : ''} data-id="${v.id_}"}></div> <div class="efb col-10 efb emsFormBuilder_option"><label for="${v.parents}" class="efb emsFormBuilder" >${v.name}</label></div></div>`
-          if (exportView_emsFormBuilder[indx].type == "select" && test_view__emsFormBuilder == false) exportView_emsFormBuilder[indx].element += `<option  id='${id}' class="efb ${v.class ? `${v.class}` : `emsFormBuilder `} ${req == true ? 'require' : ''}" value="${v.name}" name="${v.parents}" value="${v.name}" data-id="${v.id_}">${v.name}</option>`
+          if (exportView_emsFormBuilder[indx].type == "radio" || exportView_emsFormBuilder[indx].type == "checkbox") exportView_emsFormBuilder[indx].element += `<div class="efb row emsFormBuilder"><div class="efb emsFormBuilder_option col-1"><input type="${exportView_emsFormBuilder[indx].type}" id='${id}' name="${v.parents}" class="efb ${v.class ? `${v.class}  emsFormBuilder_v col` : `emsFormBuilder emsFormBuilder_v`} ${req == true ? 'require' : ''}" value="${efb_esc_efb(v.name)}" ${v.tooltip ? `placeholder="${v.tooltip}"` : ''} data-id="${v.id_}"}></div> <div class="efb col-10 efb emsFormBuilder_option"><label for="${v.parents}" class="efb emsFormBuilder" >${efb_esc_efb(v.name)}</label></div></div>`
+          if (exportView_emsFormBuilder[indx].type == "select" && test_view__emsFormBuilder == false) exportView_emsFormBuilder[indx].element += `<option  id='${id}' class="efb ${v.class ? `${v.class}` : `emsFormBuilder `} ${req == true ? 'require' : ''}" value="${efb_esc_efb(v.name)}" name="${v.parents}" value="${efb_esc_efb(v.name)}" data-id="${v.id_}">${efb_esc_efb(v.name)}</option>`
           exportView_emsFormBuilder[indx].required = false;
           test_view__emsFormBuilder = true;
         }

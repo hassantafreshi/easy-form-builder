@@ -571,6 +571,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
   retries). An address on a private network works as before when it was stored before this version or an administrator
   saves it (network administrator on multisite); saved by anybody else, that webhook is stored switched off and the
   answer says so. By code: filter `efb_webhook_url_allowed`. Tests: `tests/test-notify-addresses.php`.
+* Hardening: the builder, its settings panels and dialogs and the forms list show the texts an owner wrote (labels, help
+  texts, choices, form names) exactly as written (`efb_esc_efb()` in `new-efb.js`); a text with a double quote is no longer
+  cut there. A map field's position and zoom are numbers. In a multi-select list, un-picking a choice with "&" in its name
+  now takes it out of the answer. The Auto-Populate, Conditional Logic and Address & Postal add-ons got the same for their
+  screens and the map (newer add-on files). Tests: `tests/test-builder-text-markup.js`,
+  `tests/test-multiselect-choice-text.js`, `tests/test-form-row-attributes.php`.
 
 ### Add-ons updated with this release
 

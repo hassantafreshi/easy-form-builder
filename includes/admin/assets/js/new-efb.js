@@ -494,12 +494,12 @@ let add_buttons_zone_efb = (state, id) => {
   const efbNavTag = typeof efb_var !== 'undefined' && efb_var && Number(efb_var.legacy_btn) === 1 ? ['<a role="button" tabindex="0"', '</a>'] : ['<button type="button" tabindex="0"', '</button>'];
   const s = `
   <div class="efb d-flex ${btns_align} ${state == 0 ? 'd-block' : 'd-none'} ${btnPos} efb " id="f_btn_send_efb" data-tag="buttonNav">
-    ${efbNavTag[0]} id="btn_send_efb" class="efb text-decoration-none mx-0 btn p-2 ${dis} ${valj_efb[0].button_color}  ${corner} ${valj_efb[0].el_height}  efb-btn-lg ${floatEnd}"> ${valj_efb[0].icon.length > 3 && valj_efb[0].icon != 'bi-undefined' && valj_efb[0].icon != 'bXXX' ? `<i class="efb   ${valj_efb[0].icon} mx-2  ${valj_efb[0].icon_color}   ${valj_efb[0].el_height}" id="button_group_icon"> </i>` : `<i class="efb d-none   ${valj_efb[0].icon} mx-2  ${valj_efb[0].icon_color}   ${valj_efb[0].el_height}" id="button_group_icon"> </i>`}<span id="button_group_button_single_text" class="efb  ${btnTextEfb} ">${valj_efb[0].button_single_text}</span>${efbNavTag[1]}
+    ${efbNavTag[0]} id="btn_send_efb" class="efb text-decoration-none mx-0 btn p-2 ${dis} ${valj_efb[0].button_color}  ${corner} ${valj_efb[0].el_height}  efb-btn-lg ${floatEnd}"> ${valj_efb[0].icon.length > 3 && valj_efb[0].icon != 'bi-undefined' && valj_efb[0].icon != 'bXXX' ? `<i class="efb   ${valj_efb[0].icon} mx-2  ${valj_efb[0].icon_color}   ${valj_efb[0].el_height}" id="button_group_icon"> </i>` : `<i class="efb d-none   ${valj_efb[0].icon} mx-2  ${valj_efb[0].icon_color}   ${valj_efb[0].el_height}" id="button_group_icon"> </i>`}<span id="button_group_button_single_text" class="efb  ${btnTextEfb} ">${efb_esc_efb(valj_efb[0].button_single_text)}</span>${efbNavTag[1]}
   </div>`
   const d = `
   <div class="efb d-flex ${btns_align} ${state == 1 ? 'd-block' : 'd-none'} ${btnPos} efb" id="f_button_form_np">
-  ${efbNavTag[0]} id="prev_efb" class="efb text-decoration-none btn  p-2  ${valj_efb[0].button_color}    ${corner}   ${valj_efb[0].el_height}   efb-btn-lg ${floatEnd} m-1">${valj_efb[0].button_Previous_icon.length > 2 ? `<i class="efb  ${valj_efb[0].button_Previous_icon} ${valj_efb[0].icon_color} ${valj_efb[0].el_height}" id="button_group_Previous_icon"></i>` : ``} <span id="button_group_Previous_button_text" class="efb  ${btnTextEfb} ${valj_efb[0].button_Previous_icon != 'bi-undefined' ? 'mx-2' : ''}">${valj_efb[0].button_Previous_text}</span>${efbNavTag[1]}
-  ${efbNavTag[0]} id="next_efb" class="efb text-decoration-none btn  ${dis} p-2 ${valj_efb[0].button_color}    ${corner}  ${valj_efb[0].el_height}    efb-btn-lg ${floatEnd} m-1"><span id="button_group_Next_button_text" class="efb  ${btnTextEfb} ${valj_efb[0].button_Next_text != 'bi-undefined' ? ' mx-2' : ''}">${valj_efb[0].button_Next_text}</span> ${valj_efb[0].button_Next_icon.length > 3 ? ` <i class="efb  ${valj_efb[0].button_Next_icon} ${valj_efb[0].icon_color}  ${valj_efb[0].el_height}" id="button_group_Next_icon"></i>` : ``}${efbNavTag[1]}
+  ${efbNavTag[0]} id="prev_efb" class="efb text-decoration-none btn  p-2  ${valj_efb[0].button_color}    ${corner}   ${valj_efb[0].el_height}   efb-btn-lg ${floatEnd} m-1">${valj_efb[0].button_Previous_icon.length > 2 ? `<i class="efb  ${valj_efb[0].button_Previous_icon} ${valj_efb[0].icon_color} ${valj_efb[0].el_height}" id="button_group_Previous_icon"></i>` : ``} <span id="button_group_Previous_button_text" class="efb  ${btnTextEfb} ${valj_efb[0].button_Previous_icon != 'bi-undefined' ? 'mx-2' : ''}">${efb_esc_efb(valj_efb[0].button_Previous_text)}</span>${efbNavTag[1]}
+  ${efbNavTag[0]} id="next_efb" class="efb text-decoration-none btn  ${dis} p-2 ${valj_efb[0].button_color}    ${corner}  ${valj_efb[0].el_height}    efb-btn-lg ${floatEnd} m-1"><span id="button_group_Next_button_text" class="efb  ${btnTextEfb} ${valj_efb[0].button_Next_text != 'bi-undefined' ? ' mx-2' : ''}">${efb_esc_efb(valj_efb[0].button_Next_text)}</span> ${valj_efb[0].button_Next_icon.length > 3 ? ` <i class="efb  ${valj_efb[0].button_Next_icon} ${valj_efb[0].icon_color}  ${valj_efb[0].el_height}" id="button_group_Next_icon"></i>` : ``}${efbNavTag[1]}
   </div>
   `
   let c = `<div class="efb footer-test efb">`
@@ -615,11 +615,11 @@ let steps_len_efb
 function prev_btn_efb() {
   var cs = current_s_efb;
   if (cs == 2) {
-    var val = `<span id="button_group_Next_button_text" class="efb ${efb_btn_text_class_efb(valj_efb[0].button_color, valj_efb[0].el_text_color)} mx-2">${valj_efb[0].button_Next_text}</span><i class="efb ${valj_efb[0].el_height} ${valj_efb[0].button_Next_icon} ${valj_efb[0].icon_color}" id="button_group_Next_icon"></i>`;
+    var val = `<span id="button_group_Next_button_text" class="efb ${efb_btn_text_class_efb(valj_efb[0].button_color, valj_efb[0].el_text_color)} mx-2">${efb_esc_efb(valj_efb[0].button_Next_text)}</span><i class="efb ${valj_efb[0].el_height} ${valj_efb[0].button_Next_icon} ${valj_efb[0].icon_color}" id="button_group_Next_icon"></i>`;
     document.getElementById("next_efb").innerHTML = val;
     document.getElementById("next_efb").classList.toggle("d-none");
   } else if (cs == valj_efb[0].steps) {
-    var val = `<span id="button_group_Next_button_text" class="efb ${efb_btn_text_class_efb(valj_efb[0].button_color, valj_efb[0].el_text_color)} mx-2">${valj_efb[0].button_Next_text}</span><i class="efb ${valj_efb[0].el_height} ${valj_efb[0].button_Next_icon} ${valj_efb[0].icon_color}" id="button_group_Next_icon"></i>`;
+    var val = `<span id="button_group_Next_button_text" class="efb ${efb_btn_text_class_efb(valj_efb[0].button_color, valj_efb[0].el_text_color)} mx-2">${efb_esc_efb(valj_efb[0].button_Next_text)}</span><i class="efb ${valj_efb[0].el_height} ${valj_efb[0].button_Next_icon} ${valj_efb[0].icon_color}" id="button_group_Next_icon"></i>`;
     document.getElementById("next_efb").innerHTML = val;
      if (sitekye_emsFormBuilder.length > 1 && (valj_efb[0].captcha == 1 || valj_efb[0].captcha == "1" ||  valj_efb[0].captcha == 'true')) {
       document.getElementById("next_efb").classList.remove("disabled");
@@ -964,15 +964,15 @@ async function fun_offline_Efb() {
       case 'payMultiselect':
 
         const op = document.getElementById(`${value.id_}_options`)
-        op.innerHTML = value.value.replaceAll('@efb!', ',');
+        op.innerHTML = efb_esc_efb(value.value.replaceAll('@efb!', ','));
         const vs = value.value.split('@efb!');
         for (let v of vs) {
-          el = document.querySelector(`.efblist  [data-name="${v}"]`)
+          el = document.querySelector(`.efblist  [data-name="${v.replace(/["\\]/g, '\\$&')}"]`)
           if (el) {
             el.className += ` border-info`;
             el.innerHTML = `
                 <th scope="row" class="bi-check-square text-info efb"></th>
-                <td class="efb  ms">${v}</td>
+                <td class="efb  ms">${efb_esc_efb(v)}</td>
                 `
             op.dataset.select = `${el.dataset.row} @efb!`
           }
@@ -1617,6 +1617,12 @@ const stripAllTags_efb=(string, removeBreaks = false)=>{
     string = string.replace(/[\r\n\t ]+/g, " ");
   }
   return string.trim();
+}
+/* A form's own text (label, choice, button, placeholder, id) for markup: escaped once, as esc_html() / esc_attr() do
+   (an entity that is there stays). tags: the plain text tags a description may hold stay. */
+function efb_esc_efb(v, tags) {
+  const s = String(v == null ? '' : v).replace(/&(?!(?:#\d+|#x[\da-f]+|[a-z][\da-z]*);)/gi, '&amp;').replace(/[<>"'`]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  return tags ? s.replace(/&#60;(\/?(?:b|i|u|em|small|strong|sub|sup)|br ?\/?)&#62;/gi, '<$1>') : s;
 }
 const sanitize_text_efb=(str, keep_newlines = false)=>{
   if (typeof str === 'object' || Array.isArray(str)) {
@@ -2302,12 +2308,12 @@ fun_imgRadio_efb=(id ,link,row ,state=true)=>{
   link = link.includes('http')==false || link.length <5 ?  u(efb_var.images.head) : u(row.src);
   link = u(link);
   return `
-    <label class="efb  " id="${id}_lab" for="${id}">
+    <label class="efb  " id="${efb_esc_efb(id)}_lab" for="${efb_esc_efb(id)}">
     <div class="efb card col-md-3 mx-0 my-1 w-100" style="">
-    <img src="${link}" alt="${value}" style="width: 100%"  id="${id}_img">
+    <img src="${efb_esc_efb(link)}" alt="${efb_esc_efb(value)}" style="width: 100%"  id="${efb_esc_efb(id)}_img">
     <div class="efb card-body">
-        <h5 class="efb card-title text-dark" id="${id}_value">${value}</h5>
-        <p class="efb card-text" id="${id}_value_sub">${sub_value}</p>
+        <h5 class="efb card-title text-dark" id="${efb_esc_efb(id)}_value">${efb_esc_efb(value)}</h5>
+        <p class="efb card-text" id="${efb_esc_efb(id)}_value_sub">${efb_esc_efb(sub_value)}</p>
     </div>
     </div>
     </label>`;

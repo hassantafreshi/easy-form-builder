@@ -297,7 +297,7 @@ function fun_emsFormBuilder_render_view(x) {
        </button>
      </span>
    </th>
-   <td class="efb emsFormBuilder-tr" data-id="${Number(i.form_id)}" data-label="${efb_var.text.formName}">${sanitize_text_efb(i.form_name)}${efb_draft_badge_efb(i)}${efb_pay_badge_efb(fid)}${efb_split_badge_efb(fid)}</td>
+   <td class="efb emsFormBuilder-tr" data-id="${Number(i.form_id)}" data-label="${efb_var.text.formName}">${efb_esc_efb(sanitize_text_efb(i.form_name))}${efb_draft_badge_efb(i)}${efb_pay_badge_efb(fid)}${efb_split_badge_efb(fid)}</td>
    <td class="efb emsFormBuilder-tr" data-id="${Number(i.form_id)}" data-label="${efb_var.text.createDate}"><bdi class="efb efb-admin-date">${efb_list_date_efb({ date: sanitize_text_efb(i.form_create_date) })}</bdi></td>
    <td class="efb efb-actions-cell" data-label="${efb_var.text.actions}">
      <div class="efb-actions-group">
@@ -309,10 +309,10 @@ function fun_emsFormBuilder_render_view(x) {
        <button type="button" class="efb efb-act-btn efb-act-edit ec-efb" data-id="${Number(i.form_id)}" data-eventform="edit" data-efb-tip="${sanitize_text_efb(efb_var.text.edit)}" aria-label="${sanitize_text_efb(efb_var.text.edit)}">
   <i class="efb bi-pencil"></i>
        </button>
-       <button type="button" class="efb efb-act-btn efb-act-dup ec-efb" data-id="${Number(i.form_id)}" data-eventform="duplicate" data-formname="${sanitize_text_efb(i.form_name)}" data-efb-tip="${sanitize_text_efb(efb_var.text.duplicate)}" id="${Number(i.form_id)}-dup-efb" aria-label="${sanitize_text_efb(efb_var.text.duplicate)}">
+       <button type="button" class="efb efb-act-btn efb-act-dup ec-efb" data-id="${Number(i.form_id)}" data-eventform="duplicate" data-formname="${efb_esc_efb(sanitize_text_efb(i.form_name))}" data-efb-tip="${sanitize_text_efb(efb_var.text.duplicate)}" id="${Number(i.form_id)}-dup-efb" aria-label="${sanitize_text_efb(efb_var.text.duplicate)}">
   <i class="efb bi-clipboard-plus"></i>
        </button>
-       <button type="button" class="efb efb-act-btn efb-act-delete ec-efb" data-id="${Number(i.form_id)}" data-eventform="delete" data-formname="${sanitize_text_efb(i.form_name)}" data-efb-tip="${sanitize_text_efb(efb_var.text.delete)}" aria-label="${sanitize_text_efb(efb_var.text.delete)}">
+       <button type="button" class="efb efb-act-btn efb-act-delete ec-efb" data-id="${Number(i.form_id)}" data-eventform="delete" data-formname="${efb_esc_efb(sanitize_text_efb(i.form_name))}" data-efb-tip="${sanitize_text_efb(efb_var.text.delete)}" aria-label="${sanitize_text_efb(efb_var.text.delete)}">
   <i class="efb bi-trash3"></i>
        </button>
      </div>

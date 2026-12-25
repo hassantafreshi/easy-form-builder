@@ -78,6 +78,7 @@ if (!function_exists('emsfb_row_attrs_efb')) {
         $changed = false;
         if (!is_array($rows)) { return $rows; }
         $clean = function ($k, $v, $choice) {
+            if (!$choice && ($k === 'lat' || $k === 'lng' || $k === 'zoom') && is_string($v) && $v !== '' && !is_numeric($v)) { return (string) json_encode((float) $v); } // a map's centre
             if (!is_string($v) || !preg_match('/["\'<>`\\\\{};&\x00-\x1F\x7F]/', $v)) { return $v; }
             if ($k === 'classes') { return str_replace(array('"', "'", '<', '>', '`'), array('&quot;', '&#039;', '&lt;', '&gt;', '&#096;'), $v); }
             if ($choice ? $k === 'parent' : in_array($k, array('id_', 'dataId', 'type'), true)) { return preg_replace('/["\'<>`\\\\{};&()=\x00-\x20\x7F]/', '', $v); }

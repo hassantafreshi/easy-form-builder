@@ -2755,14 +2755,14 @@ let change_el_edit_Efb = (el) => {
         // F10-B: a section's title is text only (the page escapes it too).
         if (valj_efb[indx].type == 'section') { valj_efb[indx].name = sanitize_text_efb(el.value); document.getElementById(`${valj_efb[indx].id_}_lab`).textContent = valj_efb[indx].name; break; }
         if (valj_efb[indx].type == 'pdfview' && typeof efbLayoutPdfRedraw === 'function') { valj_efb[indx].name = sanitize_text_efb(el.value); efbLayoutPdfRedraw(indx); break; }
-        document.getElementById(`${valj_efb[indx].id_}_lab`).innerHTML = sanitize_text_efb(el.value)
+        document.getElementById(`${valj_efb[indx].id_}_lab`).innerHTML = efb_esc_efb(sanitize_text_efb(el.value))
 
         break;
       case "desEl":
         valj_efb[indx].message = el.value;
         if (valj_efb[indx].type == 'section' && typeof efbLayoutSectionRedraw === 'function') { valj_efb[indx].message = sanitize_text_efb(el.value); efbLayoutSectionRedraw(indx); break; }
         if (valj_efb[indx].type == 'pdfview' && typeof efbLayoutPdfRedraw === 'function') { valj_efb[indx].message = sanitize_text_efb(el.value); efbLayoutPdfRedraw(indx); break; }
-        document.getElementById(`${valj_efb[indx].id_}-des`).innerHTML =sanitize_text_efb(el.value)
+        document.getElementById(`${valj_efb[indx].id_}-des`).innerHTML = efb_esc_efb(sanitize_text_efb(el.value))
         break;
       case 'bookDateExpEl':
         if(valj_efb[indx].hasOwnProperty('dateExp')==false) Object.assign( valj_efb[indx] , {dateExp:''})
@@ -2814,7 +2814,7 @@ let change_el_edit_Efb = (el) => {
 
         valj_efb[indx][el.dataset.atr] =sanitize_text_efb(el.value);
         c =  valj_efb[indx].id_ +"_"+el.dataset.atr
-        document.getElementById(c).innerHTML=sanitize_text_efb(el.value);
+        document.getElementById(c).innerHTML = efb_esc_efb(sanitize_text_efb(el.value));
         break;
       case "miLenEl":
         // F04: the minimum of a number, slider or calc field is a value (negative and decimal accepted), and it
@@ -2922,7 +2922,7 @@ let change_el_edit_Efb = (el) => {
             valj_efb[0].sendEmail = true;
             break;
           }
-          if (invalid !== undefined) alert_message_efb(efb_var.text.error, efb_var.text.invalidEmail + (emails.length > 1 ? ` (${invalid})` : ''), 10, "danger");
+          if (invalid !== undefined) alert_message_efb(efb_var.text.error, efb_var.text.invalidEmail + (emails.length > 1 ? ` (${efb_esc_efb(invalid)})` : ''), 10, "danger");
           if (emails.length < 2) document.getElementById("adminFormEmailEl").value = "";
           valj_efb[0].email = "";
         } else if (efb_var.smtp == '-1') {
@@ -2931,7 +2931,7 @@ let change_el_edit_Efb = (el) => {
           alert_message_efb(efb_var.text.error, efb_var.text.goToEFBAddEmailM, 30, "danger");
         } else {
           if (emails.length > 0 && invalid !== undefined) {
-            alert_message_efb(efb_var.text.error, efb_var.text.invalidEmail + (emails.length > 1 ? ` (${invalid})` : ''), 10, "danger");
+            alert_message_efb(efb_var.text.error, efb_var.text.invalidEmail + (emails.length > 1 ? ` (${efb_esc_efb(invalid)})` : ''), 10, "danger");
             break;
           }
           // Sending is off. The address is still the form's: kept, so it is
@@ -3253,7 +3253,7 @@ let change_el_edit_Efb = (el) => {
         const efbPhones = el.value.split(',').map(efbCleanPhone).filter((p) => p !== '');
         const efbBad = efbPhones.filter((p) => !/^\+[0-9]{8,15}$/.test(p));
         if (efbPhones.length === 0 || efbBad.length) {
-          alert_message_efb(efb_var.text.error, efb_var.text.pleaseEnterVaildValue + ` (${efbBad.length ? efbBad.join(', ') : el.value}) — +989123456789`, 10, "danger");
+          alert_message_efb(efb_var.text.error, efb_var.text.pleaseEnterVaildValue + ` (${efb_esc_efb(efbBad.length ? efbBad.join(', ') : el.value)}) — +989123456789`, 10, "danger");
           valj_efb[0].sms_admins_phone_no = "";
           return false;
         }
@@ -3514,17 +3514,17 @@ let change_el_edit_Efb = (el) => {
           document.getElementById(`${valj_efb[indx].id_}_`).value = c;
           valj_efb[indx].value = c;
            if(valj_efb[indx].type=='range'){
-            document.getElementById(`${valj_efb[indx].id_}_rv`).innerHTML = c;
+            document.getElementById(`${valj_efb[indx].id_}_rv`).textContent = c;
            }
         } else if (el.dataset.tag == 'heading' ||el.dataset.tag == 'link' ||el.dataset.tag == 'textarea') {
           c= el.dataset.tag=='textarea' ? sanitize_text_efb(el.value ,true) : sanitize_text_efb(el.value);
-          document.getElementById(`${valj_efb[indx].id_}_`).innerHTML = text_nr_efb(c,0);
+          document.getElementById(`${valj_efb[indx].id_}_`).innerHTML = text_nr_efb(efb_esc_efb(c),0);
           valj_efb[indx].value = c;
         } else {
           c= sanitize_text_efb(el.value);
           id = `${valj_efb[indx].id_}_${el.dataset.no}`
           document.getElementById(id).value = c;
-          document.getElementById(`${id}_lab`).innerHTML =c;
+          document.getElementById(`${id}_lab`).innerHTML = efb_esc_efb(c);
           el.dataset.no == 1 ? valj_efb[indx].button_1_text = c : valj_efb[indx].button_2_text = c
 
         }
@@ -3820,7 +3820,7 @@ let change_el_edit_Efb = (el) => {
         nfile = efb_var.text[nfile];
         if(el.options[el.selectedIndex].value=='customize'){nfile =valj_efb[indx].file_ctype}
 
-        if (document.getElementById(`${valj_efb[indx].id_}_txt`)) document.getElementById(`${valj_efb[indx].id_}_txt`).innerHTML = `${efb_var.text.dragAndDropA} ${nfile}`
+        if (document.getElementById(`${valj_efb[indx].id_}_txt`)) document.getElementById(`${valj_efb[indx].id_}_txt`).innerHTML = `${efb_var.text.dragAndDropA} ${efb_esc_efb(nfile)}`
         const elc = document.getElementById(`fileCustomizeTypleEls`) ? document.getElementById(`fileCustomizeTypleEls`) :null;
         if(valj_efb[indx].file=='customize'){
           document.getElementById(`fileCustomizeTypleEls`).classList.remove('d-none');
@@ -3833,7 +3833,7 @@ let change_el_edit_Efb = (el) => {
           document.getElementById(`fileCustomizeTypleEls`).classList.add('d-none');
         }
 
-        if (document.getElementById(`${valj_efb[indx].id_}_txt`)) document.getElementById(`${valj_efb[indx].id_}_txt`).innerHTML = `${efb_var.text.dragAndDropA} ${nfile}`
+        if (document.getElementById(`${valj_efb[indx].id_}_txt`)) document.getElementById(`${valj_efb[indx].id_}_txt`).innerHTML = `${efb_var.text.dragAndDropA} ${efb_esc_efb(nfile)}`
         // F07: the camera only for image / media presets, resizing only where images arrive (§5).
         if (typeof efb_up_preset_changed_efb === 'function') efb_up_preset_changed_efb(valj_efb[indx]);
         break;
@@ -3892,7 +3892,7 @@ let change_el_edit_Efb = (el) => {
 
           v=v.trim();
           if(v.match(/^[a-zA-Z0-9]+$/)==null){
-            alert_message_efb(efb_var.text.error,efb_var.text.editField +'>'+efb_var.text.file_cstm +'</br>'+ efb_var.text.pleaseEnterVaildValue + ` (${v})`, 15, "danger");
+            alert_message_efb(efb_var.text.error,efb_var.text.editField +'>'+efb_var.text.file_cstm +'</br>'+ efb_var.text.pleaseEnterVaildValue + ` (${efb_esc_efb(v)})`, 15, "danger");
             return false;
           }
         }
@@ -4241,7 +4241,7 @@ let change_el_edit_Efb = (el) => {
           el.dataset.side == "Next" ? valj_efb[0].button_Next_text = el.value : valj_efb[0].button_Previous_text = el.value
         }
 
-        document.getElementById(iidd).innerHTML = el.value;
+        document.getElementById(iidd).innerHTML = efb_esc_efb(el.value);
 
         break;
       case 'iconEl':
@@ -4295,7 +4295,7 @@ let change_el_edit_Efb = (el) => {
           if (el.dataset.tag == "select" || el.dataset.tag == 'stateProvince' || el.dataset.tag == 'conturyList' ||  el.dataset.tag == 'cityList' ) {
 
             let vl = document.querySelector(`[data-op="${el.dataset.id}"]`);
-            if (vl) vl.innerHTML = el.value;
+            if (vl) vl.innerHTML = efb_esc_efb(el.value);
             if (vl) vl.value = el.value;
             c =vl.dataset.id;
             temp = valj_efb.findIndex(x=>x.id_op == c);
@@ -4304,12 +4304,12 @@ let change_el_edit_Efb = (el) => {
 
           }else if(el.dataset.tag == "imgRadio"){
 
-            document.getElementById(`${valj_efb[iindx].id_op}_value`).innerHTML = el.value;
+            document.getElementById(`${valj_efb[iindx].id_op}_value`).innerHTML = efb_esc_efb(el.value);
           }else if(el.dataset.tag == "table_matrix"){
-            document.getElementById(`${valj_efb[iindx].id_op}_lab`).innerHTML = el.value;
+            document.getElementById(`${valj_efb[iindx].id_op}_lab`).innerHTML = efb_esc_efb(el.value);
           } else if (el.dataset.tag != "multiselect" && el.dataset.tag != 'payMultiselect') {
              document.querySelector(`[data-op="${el.dataset.id}"]`).value = el.value;
-            document.getElementById(`${valj_efb[iindx].id_op}_lab`).innerHTML = fun_get_links_from_string_Efb(el.value,true);
+            document.getElementById(`${valj_efb[iindx].id_op}_lab`).innerHTML = fun_get_links_from_string_Efb(efb_esc_efb(el.value),true);
           }
           el.setAttribute('value', valj_efb[iindx].value);
           el.setAttribute('defaultValue', valj_efb[iindx].value);
@@ -4395,7 +4395,7 @@ let change_el_edit_Efb = (el) => {
 
          if(c!=-1){
           el.value="";
-          clss = `<div class="efb"> ${efb_var.text.idmu} <br> <b>[${valj_efb[c].value}]<b> </div>`
+          clss = `<div class="efb"> ${efb_var.text.idmu} <br> <b>[${efb_esc_efb(valj_efb[c].value)}]<b> </div>`
           alert_message_efb(efb_var.text.error ,clss, 30 ,'danger' )
           break;
          }
@@ -4601,7 +4601,7 @@ let change_el_edit_Efb = (el) => {
       case 'imgRadio_sub_value':
         indx = valj_efb.findIndex(x => x.id_op == el.dataset.id);
         valj_efb[indx].sub_value = el.value;
-        document.getElementById(valj_efb[indx].id_+'_value_sub').innerHTML = el.value;
+        document.getElementById(valj_efb[indx].id_+'_value_sub').innerHTML = efb_esc_efb(el.value);
         break;
       case 'selectSmartforOptionsEls':
         indx = valj_efb.findIndex(x=>x.id_ ==el.options[el.selectedIndex].value);
@@ -4780,7 +4780,7 @@ async function create_form_efb() {
       if (step_no < value.step && value.type == "step") {
         step_no += 1;
         stepIconColorsEfb.push(value.icon_color)
-        head += `<li id="${value.id_}" data-step="icon-s-${step_no}-efb" data-num="${step_no}" class="${efbStepsItemClassEfb(step_no, 1, value.icon_color, value.icon, stepsStyleEfb)} ${valj_efb[0].steps <= 11 ? `step-w-${valj_efb[0].steps}` : `step-w-11`}"><strong class="efb fs-5 ${stepsStyleEfb === 'classic' ? '' : 'efb-sp__label '}${value.label_text_color}">${value.name}</strong></li>`
+        head += `<li id="${value.id_}" data-step="icon-s-${step_no}-efb" data-num="${step_no}" class="${efbStepsItemClassEfb(step_no, 1, value.icon_color, value.icon, stepsStyleEfb)} ${valj_efb[0].steps <= 11 ? `step-w-${valj_efb[0].steps}` : `step-w-11`}"><strong class="efb fs-5 ${stepsStyleEfb === 'classic' ? '' : 'efb-sp__label '}${value.label_text_color}">${efb_esc_efb(value.name)}</strong></li>`
         content += step_no == 1 ? `<fieldset data-step="step-${step_no}-efb" class="efb  mt-1 mb-2 steps-efb row">` : `<!-- fieldsetFOrm!!! --></fieldset><fieldset data-step="step-${step_no}-efb"  class="efb my-2 steps-efb efb row d-none">`
 
         if (valj_efb[0].show_icon == false) { }
@@ -4832,8 +4832,8 @@ async function create_form_efb() {
 
   content = `
     <div class="efb px-0 pt-2 pb-0 my-1 col-12" id="view-efb">
-    <h4 id="title_efb" class="efb ${valj_efb[1].label_text_color} mt-3 mb-0 text-center efb">${valj_efb[1].name}</h4>
-    <p id="desc_efb" class="efb ${valj_efb[1].message_text_color} fs-7 mb-2 text-center efb">${valj_efb[1].message}</p>
+    <h4 id="title_efb" class="efb ${valj_efb[1].label_text_color} mt-3 mb-0 text-center efb">${efb_esc_efb(valj_efb[1].name)}</h4>
+    <p id="desc_efb" class="efb ${valj_efb[1].message_text_color} fs-7 mb-2 text-center efb">${efb_esc_efb(valj_efb[1].message,1)}</p>
 
      <form id="efbform"> ${head} <div class="efb mt-1 px-2">${content}</div> </form>
     </div>
@@ -5762,7 +5762,7 @@ function add_option_edit_pro_efb(parent, tag, len) {
 
 function show_delete_window_efb(idset,iVJ) {
 
-  let itemLabel = valj_efb[iVJ] && valj_efb[iVJ].hasOwnProperty('type') ? `${valj_efb[iVJ].type} &rsaquo; ${valj_efb[iVJ].name ?? valj_efb[iVJ].value}` : '';
+  let itemLabel = valj_efb[iVJ] && valj_efb[iVJ].hasOwnProperty('type') ? `${valj_efb[iVJ].type} &rsaquo; ${efb_esc_efb(valj_efb[iVJ].name ?? valj_efb[iVJ].value)}` : '';
   // F09: a group is deleted with the fields inside it; say how many.
   const delRowEfb = valj_efb.find(x => x && x.dataId == idset);
   const delMsgEfb = delRowEfb && delRowEfb.type == 'repeater' && typeof efbRptDeleteText === 'function' ? efbRptDeleteText(delRowEfb.id_) : efb_var.text.areYouSureYouWantDeleteItem;
@@ -6210,7 +6210,7 @@ function emsFormBuilder_delete(id, type,value) {
     let r ='null' ;
     val.forEach(element => {
       if(element.hasOwnProperty('checked') && element.checked==true){
-        r!='null' ? r+='>'+element.track+'</br>' : r='>'+element.track+'</br>';
+        r!='null' ? r+='>'+efb_esc_efb(element.track)+'</br>' : r='>'+efb_esc_efb(element.track)+'</br>';
       }
     });
    return r;
@@ -6248,6 +6248,7 @@ function emsFormBuilder_delete(id, type,value) {
     break
   }
   const f = (efb_var.text[type] || '').replaceAll('%s1','').replace(/%\d+\$s/g, '').trim();
+  if (type != 'messagelist') val = efb_esc_efb(val);
   const m = f ? `${f} &rsaquo; ${val}` : val;
   let body = efb_build_confirm_body('danger', 'bi-trash', efb_var.text.delete, efb_var.text.areYouSureYouWantDeleteItem, m);
   // G4-11: what removing the add-on does with its data, in the add-on's words (catalog data_note).
@@ -6319,7 +6320,7 @@ function emsFormBuilder_duplicate(id, type,value) {
     case 'dataset_autofilled':
       val = value;
   }
-  const msg = efb_var.text.ausdup_.replaceAll('%s',val);
+  const msg = efb_var.text.ausdup_.replaceAll('%s', () => efb_esc_efb(val));
   const body = efb_build_confirm_body('info', 'bi-clipboard-plus', efb_var.text.duplicate, msg, '');
   const painted = show_modal_efb(body, efb_var.text.duplicate, 'efb bi-clipboard-plus mx-2', 'duplicateBox', {
     onShown: () => {
@@ -7968,19 +7969,19 @@ const add_new_option_view_select = (idin, value, id_ob, tag, parentsID) => {
   const currency = valj_efb[0].hasOwnProperty('currency') ? valj_efb[0].currency:'USD';
   if (tag.includes("pay")!=false){
     tagtype = tag.slice(3);
-    price =`<span  class="efb col fw-bold  text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="${idin}-price" class="efb efb-crrncy">${Number(0).toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })}</span></span>`;
+    price =`<span  class="efb col fw-bold  text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="${efb_esc_efb(idin)}-price" class="efb efb-crrncy">${Number(0).toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })}</span></span>`;
   }
    if(tag.includes("chl")!=false){
     tagtype = tag.slice(3);
-    qst =`<input type="text" class="efb ${valj_efb[indxP].el_text_color}  ${valj_efb[indxP].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${idin}" data-vid="" id="${idin}_chl" placeholder="${valj_efb[indxP].pholder_chl_value}"  disabled>`
+    qst =`<input type="text" class="efb ${valj_efb[indxP].el_text_color}  ${valj_efb[indxP].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${efb_esc_efb(idin)}" data-vid="" id="${efb_esc_efb(idin)}_chl" placeholder="${efb_esc_efb(valj_efb[indxP].pholder_chl_value)}"  disabled>`
   }
   if (fun_el_select_in_efb(tag)) {
-    op = `<option value="${value}" id="${idin}" data-id="${idin}-id"  data-op="${idin}" class="efb ${valj_efb[indxP].el_text_color} ${valj_efb[indxP].label_text_size} ${valj_efb[indxP].el_height}">${value}</option>`
+    op = `<option value="${efb_esc_efb(value)}" id="${efb_esc_efb(idin)}" data-id="${efb_esc_efb(idin)}-id"  data-op="${efb_esc_efb(idin)}" class="efb ${valj_efb[indxP].el_text_color} ${valj_efb[indxP].label_text_size} ${valj_efb[indxP].el_height}">${efb_esc_efb(value)}</option>`
   } else {
     let col = valj_efb[indxP].hasOwnProperty('op_style') && Number(valj_efb[indxP].op_style )!=1 ? 'col-md-'+(12/Number(valj_efb[indxP].op_style )) :''
-    op = `<div class="efb  form-check ${col}" data-parent="${parentsID}"  id="${id_ob}-v">
-    <input class="efb  form-check-input ${valj_efb[indxP].el_text_size}" type="${tagtype}" name="${parentsID}"  value="${value}" id="${idin}" data-id="${idin}-id" data-op="${idin}" disabled>
-    <label class="efb ${valj_efb[indxP].hasOwnProperty('pholder_chl_value') ? 'col-8' :''}  ${valj_efb[indxP].el_text_color} ${valj_efb[indxP].label_text_size} ${valj_efb[indxP].el_height} hStyleOpEfb " id="${idin}_lab" for="${idin}">${value}</label>
+    op = `<div class="efb  form-check ${col}" data-parent="${parentsID}"  id="${efb_esc_efb(id_ob)}-v">
+    <input class="efb  form-check-input ${valj_efb[indxP].el_text_size}" type="${tagtype}" name="${parentsID}"  value="${efb_esc_efb(value)}" id="${efb_esc_efb(idin)}" data-id="${efb_esc_efb(idin)}-id" data-op="${efb_esc_efb(idin)}" disabled>
+    <label class="efb ${valj_efb[indxP].hasOwnProperty('pholder_chl_value') ? 'col-8' :''}  ${valj_efb[indxP].el_text_color} ${valj_efb[indxP].label_text_size} ${valj_efb[indxP].el_height} hStyleOpEfb " id="${efb_esc_efb(idin)}_lab" for="${efb_esc_efb(idin)}">${efb_esc_efb(value)}</label>
     ${qst}
     ${price}
     </div>`
@@ -8023,8 +8024,8 @@ function addNewElement(elementId, rndm, editState, previewSate) {
         <section class="efb  ${sort} list   row my-2  efbField stepNavEfb stepNo" data-step="${step_el_efb}" data-amount="${step_el_efb}" data-id="${step_el_efb}" id="${step_el_efb}" data-tag="steps">
             <div class="efb  row my-2  ${shwBtn} efbField stepNavEfb" data-step="${step_el_efb}" data-amount="${step_el_efb}" data-id="${step_el_efb}" id="${step_el_efb}" data-tag="steps">
             <h2 class="efb  col-10 mx-2 my-0"><i class="efb  ${valj_efb[indexVJ].icon} ${valj_efb[indexVJ].label_text_size != "default" ? valj_efb[indexVJ].label_text_size : 'fs-5'}  ${valj_efb[indexVJ].icon_color}"
-                    id="${step_el_efb}_icon"></i> <span id="${step_el_efb}_lab" class="efb   text-darkb  ${valj_efb[indexVJ].label_text_size != "default" ? valj_efb[indexVJ].label_text_size : 'fs-5'} ">${valj_efb[indexVJ].name}</span></span></h2>
-            <small id="${step_el_efb}-des" class="efb  form-text ${valj_efb[indexVJ].message_text_color} border-bottom px-4   ">${valj_efb[indexVJ].message}</small>
+                    id="${step_el_efb}_icon"></i> <span id="${step_el_efb}_lab" class="efb   text-darkb  ${valj_efb[indexVJ].label_text_size != "default" ? valj_efb[indexVJ].label_text_size : 'fs-5'} ">${efb_esc_efb(valj_efb[indexVJ].name)}</span></span></h2>
+            <small id="${step_el_efb}-des" class="efb  form-text ${valj_efb[indexVJ].message_text_color} border-bottom px-4   ">${efb_esc_efb(valj_efb[indexVJ].message,1)}</small>
             <div class="efb  col-sm-10">
                 <div class="efb  btn-edit-holder btnSetting d-none " id="btnSetting-${step_el_efb}">
                     <button type="button" class="efb  btn  btn-edit  btn-sm BtnSideEfb" id="settingElEFb"
@@ -8054,8 +8055,8 @@ function addNewElement(elementId, rndm, editState, previewSate) {
   let iVJ = editState == false ? valj_efb.length - 1 : valj_efb.findIndex(x => x.id_ == rndm);
   if (drawNewEfb && valj_efb[iVJ]) Object.assign(valj_efb[iVJ], { esign_board: '1', name: efb_var.text.drawBoard || 'Drawing board', el_height: 'h-xxl-efb' });
   let dataTag = 'text'
-  const desc = `<small id="${rndm}-des" class="efb  form-text d-flex  fs-7 col-sm-12 efb ${previewSate == true && pos[1] == 'col-md-4' || valj_efb[iVJ].message_align != "justify-content-start" ? `` : `mx-4`}  ${valj_efb[iVJ].message_align}  ${valj_efb[iVJ].message_text_color} ${ valj_efb[iVJ].hasOwnProperty('message_text_size') ? valj_efb[iVJ].message_text_size : ''} ">${valj_efb[iVJ].message} </small> `;
-  const  label = `<label for="${rndm}_" class="efb mx-0 px-0 pt-2 pb-1  ${previewSate == true ? pos[2] :"col-md-12"} col-sm-12 col-form-label ${valj_efb[iVJ].hasOwnProperty('hflabel') && Number(valj_efb[iVJ].hflabel)==1 ? 'd-none' :''} ${valj_efb[iVJ].label_text_color} ${valj_efb[iVJ].label_align} ${valj_efb[iVJ].label_text_size != "default" ? valj_efb[iVJ].label_text_size : ''} " id="${rndm}_labG" ><span id="${rndm}_lab" class="efb  ${valj_efb[iVJ].label_text_size}">${valj_efb[iVJ].name}</span><span class="efb  mx-1 text-danger" id="${rndm}_req" aria-hidden="true">${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? '*' : ''}</span></label>`
+  const desc = `<small id="${rndm}-des" class="efb  form-text d-flex  fs-7 col-sm-12 efb ${previewSate == true && pos[1] == 'col-md-4' || valj_efb[iVJ].message_align != "justify-content-start" ? `` : `mx-4`}  ${valj_efb[iVJ].message_align}  ${valj_efb[iVJ].message_text_color} ${ valj_efb[iVJ].hasOwnProperty('message_text_size') ? valj_efb[iVJ].message_text_size : ''} ">${efb_esc_efb(valj_efb[iVJ].message,1)} </small> `;
+  const  label = `<label for="${rndm}_" class="efb mx-0 px-0 pt-2 pb-1  ${previewSate == true ? pos[2] :"col-md-12"} col-sm-12 col-form-label ${valj_efb[iVJ].hasOwnProperty('hflabel') && Number(valj_efb[iVJ].hflabel)==1 ? 'd-none' :''} ${valj_efb[iVJ].label_text_color} ${valj_efb[iVJ].label_align} ${valj_efb[iVJ].label_text_size != "default" ? valj_efb[iVJ].label_text_size : ''} " id="${rndm}_labG" ><span id="${rndm}_lab" class="efb  ${valj_efb[iVJ].label_text_size}">${efb_esc_efb(valj_efb[iVJ].name)}</span><span class="efb  mx-1 text-danger" id="${rndm}_req" aria-hidden="true">${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? '*' : ''}</span></label>`
   const ttip = `<small id="${rndm}_-message" class="efb py-1 fs-7 tx ttiptext px-2" style="display:none"></small>`
   const rndm_1 = Math.random().toString(36).substr(2, 9);
   const rndm_2 = Math.random().toString(36).substr(2, 9);
@@ -8093,13 +8094,13 @@ function addNewElement(elementId, rndm, editState, previewSate) {
    <div class="efb  form-check  ${elementId}  ${temp} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${op_1}" data-parent="${rndm}" id="${op_1}-v">
    <input class="efb  emsFormBuilder_v form-check-input ${pay} ${valj_efb[iVJ].el_text_size} " type="${vtype}" name="${valj_efb[iVJ].id_}" value="${vtype}" id="${op_1}" data-id="${op_1}-id" data-op="${op_1}" ${previewSate != true ? 'readonly' : ''} ${disabled}>
    ${elementId!='imgRadio' ?`<label class="efb ${valj_efb[iVJ].hasOwnProperty('pholder_chl_value') ? 'col-8' :''}   ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].label_text_size} hStyleOpEfb " id="${op_1}_lab">${efb_var.text.newOption} 1</label>` : fun_imgRadio_efb(op_1,'urlLin',valj_efb[iVJ])}
-   ${elementId.includes('chl')!=false?`<input type="text" class="efb col ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${valj_efb[iVJ].id_}" data-vid="" id="${valj_efb[iVJ].id_}_chl" placeholder="${valj_efb[iVJ].pholder_chl_value}" disabled>` :''}
+   ${elementId.includes('chl')!=false?`<input type="text" class="efb col ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${valj_efb[iVJ].id_}" data-vid="" id="${valj_efb[iVJ].id_}_chl" placeholder="${efb_esc_efb(valj_efb[iVJ].pholder_chl_value)}" disabled>` :''}
    ${pay.length>2 ?`<span  class="efb col fw-bold  text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="${op_1}-price" class="efb efb-crrncy">${pv.toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })}</span></span>` :''}
    </div>
    <div class="efb  form-check ${elementId}  ${temp} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-parent="${rndm}" data-id="${op_2}" id="${op_2}-v">
        <input class="efb  emsFormBuilder_v form-check-input ${pay}  ${valj_efb[iVJ].el_text_size} " type="${vtype}" name="${valj_efb[iVJ].id_}" value="${vtype}" id="${op_2}" data-id="${op_2}-id" data-op="${op_2}" ${previewSate != true ? 'readonly' : ''} ${disabled}>
        ${elementId!='imgRadio' ?  `<label class="efb ${valj_efb[iVJ].hasOwnProperty('pholder_chl_value') ? 'col-8' :''}   ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].label_text_size} hStyleOpEfb "  id="${op_2}_lab">${efb_var.text.newOption} 2</label>` : fun_imgRadio_efb(op_2,'urlLin',valj_efb[iVJ])}
-       ${elementId.includes('chl')!=false?`<input type="text" class="efb col ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${valj_efb[iVJ].id_}" data-vid="" id="${valj_efb[iVJ].id_}_chl" placeholder="${valj_efb[iVJ].pholder_chl_value}" disabled>` :''}
+       ${elementId.includes('chl')!=false?`<input type="text" class="efb col ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${valj_efb[iVJ].id_}" data-vid="" id="${valj_efb[iVJ].id_}_chl" placeholder="${efb_esc_efb(valj_efb[iVJ].pholder_chl_value)}" disabled>` :''}
        ${pay.length>2 ?`<span  class="efb col fw-bold  text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="${op_2}-price" class="efb efb-crrncy">${pv.toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })}</span></span>` :''}
    </div>`
 
@@ -8122,7 +8123,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       const type = elementId == "firstName" || elementId == "lastName" || elementId == "postalcode" || elementId == "address_line" ? 'text' : elementId;
       // F16-F: the field's own key, else the type's token (efbA11yAcFor = Emsfb\A11y::autocomplete_for).
       const autocomplete = typeof efbA11yAcFor === 'function' ? efbA11yAcFor(elementId, valj_efb[iVJ]) : (elementId == "email" ? 'email' : elementId == "tel" ? 'tel' : elementId == "url" ? 'url' : elementId == "password" ? 'current-password' : elementId == "firstName" ? 'given-name' : elementId == "lastName" ? 'family-name' : elementId == "postalcode" ? 'postal-code' : elementId == "address_line" ? 'street-address' : 'off');
-      const placeholder =  elementId != 'color'  && elementId != 'range' &&  elementId != 'date' ? `placeholder="${valj_efb[iVJ].placeholder}"` : '';
+      const placeholder =  elementId != 'color'  && elementId != 'range' &&  elementId != 'date' ? `placeholder="${efb_esc_efb(valj_efb[iVJ].placeholder)}"` : '';
 
       if(elementId != 'date'){
         maxlen = valj_efb[iVJ].hasOwnProperty('mlen') && valj_efb[iVJ].mlen >0 ? valj_efb[iVJ].mlen :0;
@@ -8162,7 +8163,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       ${label}
       <div class="efb  ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show"  id='${rndm}-f'>
         ${ttip}
-        <input type="${typeEfb}"   class="efb input-efb px-2 mb-0 emsFormBuilder_v w-100 ${classes} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-id="${rndm}-el" data-vid='${rndm}' data-css="${rndm}" id="${rndm}_" ${placeholder}  ${valj_efb[iVJ].value.length > 0 ? `value ="${valj_efb[iVJ].value}"` : ''} aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${aire_describedby} ${autocompleteEfb ? `autocomplete="${autocompleteEfb}"` : ''}  ${maxlen} ${minlen} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}>
+        <input type="${typeEfb}"   class="efb input-efb px-2 mb-0 emsFormBuilder_v w-100 ${classes} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-id="${rndm}-el" data-vid='${rndm}' data-css="${rndm}" id="${rndm}_" ${placeholder}  ${valj_efb[iVJ].value.length > 0 ? `value ="${efb_esc_efb(valj_efb[iVJ].value)}"` : ''} aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${autocompleteEfb ? `autocomplete="${autocompleteEfb}"` : ''}  ${maxlen} ${minlen} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}>
         ${desc}`
       dataTag = elementId;
       break;
@@ -8189,7 +8190,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       ${label}
       <div class="efb  ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show"  id='${rndm}-f'>
         ${ttip}
-        <input type="text"   class="efb pdpF2 input-efb px-2 mb-0 emsFormBuilder_v w-100 ${classes} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${rndm}-el" data-vid='${rndm}'  id="${rndm}_" autocomplete="off"   ${valj_efb[iVJ].value.length > 0 ? `value ="${valj_efb[iVJ].value}"` : ''} aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''}>
+        <input type="text"   class="efb pdpF2 input-efb px-2 mb-0 emsFormBuilder_v w-100 ${classes} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${rndm}-el" data-vid='${rndm}'  id="${rndm}_" autocomplete="off"   ${valj_efb[iVJ].value.length > 0 ? `value ="${efb_esc_efb(valj_efb[iVJ].value)}"` : ''} aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''}>
         ${desc}`
       dataTag = elementId;
       typeof rating_el_pro_efb =="function" ? 0 : ui=public_pro_message()
@@ -8200,7 +8201,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       ${label}
       <div class="efb  ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show"  id='${rndm}-f'>
         ${ttip}
-        <input type="text"   class="efb hijri-picker input-efb px-2 mb-0 emsFormBuilder_v w-100 ${classes}  ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${rndm}-el" data-vid='${rndm}' id="${rndm}_" autocomplete="off"   ${valj_efb[iVJ].value.length > 0 ? `value ="${valj_efb[iVJ].value}"` : ''} aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}>
+        <input type="text"   class="efb hijri-picker input-efb px-2 mb-0 emsFormBuilder_v w-100 ${classes}  ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${rndm}-el" data-vid='${rndm}' id="${rndm}_" autocomplete="off"   ${valj_efb[iVJ].value.length > 0 ? `value ="${efb_esc_efb(valj_efb[iVJ].value)}"` : ''} aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}>
         ${desc}`
       dataTag = elementId;
       typeof rating_el_pro_efb =="function" ? 0 : ui=public_pro_message()
@@ -8231,7 +8232,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
         <div class="efb ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show  "  id='${rndm}-f'>
           ${ttip}
           <div class="efb slider m-0 p-2 ${valj_efb[iVJ].el_height}  ${valj_efb[iVJ].el_text_color} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" id='${rndm}-range'>
-          <input type="${elementId}"  class="efb input-efb px-2 mb-0 emsFormBuilder_v w-100  ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField" data-id="${rndm}-el" data-vid='${rndm}' id="${rndm}_" oninput="fun_show_val_range_efb('${rndm}')"  ${valj_efb[iVJ].value.length > 0 ? `value ="${temp}"` : ''} min="${minlen}" max="${maxlen}" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}>
+          <input type="${elementId}"  class="efb input-efb px-2 mb-0 emsFormBuilder_v w-100  ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField" data-id="${rndm}-el" data-vid='${rndm}' id="${rndm}_" oninput="fun_show_val_range_efb('${rndm}')"  ${valj_efb[iVJ].value.length > 0 ? `value ="${temp}"` : ''} min="${minlen}" max="${maxlen}" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}>
           <p id="${rndm}_rv" class="efb mx-1 py-0 my-1 fs-6 text-darkb">${temp||50}</p>
           </div>
           ${desc}`
@@ -8251,7 +8252,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
        ${label}
         <div class="efb  ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show"  id='${rndm}-f'>
           ${ttip}
-          <input type="${elementId}" class="efb  input-efb px-2 py-1 emsFormBuilder_v w-100  ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color}    form-control efb efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-vid='${rndm}' data-id="${rndm}-el" id="${rndm}_"  aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}${typeof EFBUpload !== 'undefined' ? EFBUpload.attrs(valj_efb[iVJ]) : ''}>
+          <input type="${elementId}" class="efb  input-efb px-2 py-1 emsFormBuilder_v w-100  ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color}    form-control efb efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-vid='${rndm}' data-id="${rndm}-el" id="${rndm}_"  aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}${typeof EFBUpload !== 'undefined' ? EFBUpload.attrs(valj_efb[iVJ]) : ''}>
           ${typeof EFBUpload !== 'undefined' ? EFBUpload.listMarkup(valj_efb[iVJ]) : ''}
           ${desc}`
       dataTag = elementId;
@@ -8278,7 +8279,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
                 ${label}
                 <div class="efb  ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show"  id='${rndm}-f' >
                 ${ttip}
-                <textarea  id="${rndm}_"  placeholder="${valj_efb[iVJ].placeholder}"  class="efb  px-2 input-efb emsFormBuilder_v form-control w-100 ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_border_color}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-vid='${rndm}' data-id="${rndm}-el"  value="${valj_efb[iVJ].value}" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${aire_describedby} rows="5" ${previewSate != true ? 'readonly' : ''} ${disabled} ${minlen}>${text_nr_efb(valj_efb[iVJ].value,0)}</textarea>
+                <textarea  id="${rndm}_"  placeholder="${efb_esc_efb(valj_efb[iVJ].placeholder)}"  class="efb  px-2 input-efb emsFormBuilder_v form-control w-100 ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_border_color}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-vid='${rndm}' data-id="${rndm}-el"  value="${efb_esc_efb(valj_efb[iVJ].value)}" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} rows="5" ${previewSate != true ? 'readonly' : ''} ${disabled} ${minlen}>${text_nr_efb(efb_esc_efb(valj_efb[iVJ].value),0)}</textarea>
                 ${desc}
             `
       dataTag = "textarea";
@@ -8326,11 +8327,11 @@ function addNewElement(elementId, rndm, editState, previewSate) {
           if((tp.includes("radio")==true ||( tp.includes("select")==true &&  tp.includes("multi")==false))  && ( parent.value == i.id_ || (i.hasOwnProperty("id_old") && parent.value == i.id_old) )  ){ checked="checked";
           }else if((tp.includes("multi")==true || tp.includes("checkbox")==true) &&  typeof parent.value!="string" &&  parent.value.findIndex(x=>x==i.id_ || x==i.id_old)!=-1 ){checked="checked"}
           const prc = i.hasOwnProperty('price') ? Number(i.price):0;
-          optn += `<div class="efb  form-check ${col} ${elementId} ${temp} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)} mt-1" data-css="${rndm}" data-parent="${i.parent}" data-id="${i.id_}" id="${i.id_}-v">
-          <input class="efb  form-check-input emsFormBuilder_v ${pay}  ${valj_efb[iVJ].el_text_size} " data-tag="${dataTag}" data-type="${vtype}" data-vid='${rndm}' type="${vtype}" name="${i.parent}" value="${i.value}" id="${i.id_}" data-id="${i.id_}-id" data-op="${i.id_}"${previewSate != true ? 'readonly' : ''} ${disabled} ${checked}>
-          ${elementId!='imgRadio'?` <label class="efb ${valj_efb[iVJ].hasOwnProperty('pholder_chl_value') ? 'col-8' :''}  ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].label_text_size} hStyleOpEfb " id="${i.id_}_lab" for="${i.id_}">${fun_get_links_from_string_Efb(i.value,true)}</label>`: fun_imgRadio_efb(i.id_,i.src,i)}
-          ${elementId.includes('chl')!=false?`<input type="text" class="efb ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${i.id_}" data-type="${dataTag}" data-vid="" id="${i.id_}_chl" placeholder="${valj_efb[iVJ].pholder_chl_value}"   disabled>` :''}
-          ${ pay.length>2 ?`<span  class="efb col fw-bold  text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="${i.id_}-price" class="efb efb-crrncy">${prc.toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })}</span></span>` :''}
+          optn += `<div class="efb  form-check ${col} ${elementId} ${temp} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)} mt-1" data-css="${rndm}" data-parent="${efb_esc_efb(i.parent)}" data-id="${efb_esc_efb(i.id_)}" id="${efb_esc_efb(i.id_)}-v">
+          <input class="efb  form-check-input emsFormBuilder_v ${pay}  ${valj_efb[iVJ].el_text_size} " data-tag="${dataTag}" data-type="${vtype}" data-vid='${rndm}' type="${vtype}" name="${efb_esc_efb(i.parent)}" value="${efb_esc_efb(i.value)}" id="${efb_esc_efb(i.id_)}" data-id="${efb_esc_efb(i.id_)}-id" data-op="${efb_esc_efb(i.id_)}"${previewSate != true ? 'readonly' : ''} ${disabled} ${checked}>
+          ${elementId!='imgRadio'?` <label class="efb ${valj_efb[iVJ].hasOwnProperty('pholder_chl_value') ? 'col-8' :''}  ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].label_text_size} hStyleOpEfb " id="${efb_esc_efb(i.id_)}_lab" for="${efb_esc_efb(i.id_)}">${fun_get_links_from_string_Efb(efb_esc_efb(i.value,1),true)}</label>`: fun_imgRadio_efb(i.id_,i.src,i)}
+          ${elementId.includes('chl')!=false?`<input type="text" class="efb ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${efb_esc_efb(i.id_)}" data-type="${dataTag}" data-vid="" id="${efb_esc_efb(i.id_)}_chl" placeholder="${efb_esc_efb(valj_efb[iVJ].pholder_chl_value)}"   disabled>` :''}
+          ${ pay.length>2 ?`<span  class="efb col fw-bold  text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="${efb_esc_efb(i.id_)}-price" class="efb efb-crrncy">${prc.toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })}</span></span>` :''}
           </div>`
         }
       } else {
@@ -8362,7 +8363,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       <div class="efb  form-check  ${elementId}  ${temp} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${op_1}" data-parent="${rndm}" id="${op_1}-v">
       <input class="efb  emsFormBuilder_v form-check-input ${pay} ${valj_efb[iVJ].el_text_size} " type="${vtype}" name="${valj_efb[iVJ].id_}" value="${vtype}" id="${op_1}" data-id="${op_1}-id" data-op="${op_1}" ${previewSate != true ? 'readonly' : ''} ${disabled}>
       ${elementId!='imgRadio' ?`<label class="efb ${valj_efb[iVJ].hasOwnProperty('pholder_chl_value') ? 'col-8' :''}   ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].label_text_size} hStyleOpEfb " id="${op_1}_lab">${opt_label}</label>` : fun_imgRadio_efb(op_1,'urlLin',valj_efb[iVJ] ,false)}
-      ${elementId.includes('chl')!=false?`<input type="text" class="efb col ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${valj_efb[iVJ].id_}" data-vid="" id="${valj_efb[iVJ].id_}_chl" placeholder="${valj_efb[iVJ].pholder_chl_value}" disabled>` :''}
+      ${elementId.includes('chl')!=false?`<input type="text" class="efb col ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${valj_efb[iVJ].id_}" data-vid="" id="${valj_efb[iVJ].id_}_chl" placeholder="${efb_esc_efb(valj_efb[iVJ].pholder_chl_value)}" disabled>` :''}
       ${pay.length>2 ?`<span  class="efb col fw-bold  text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="${op_1}-price" class="efb efb-crrncy">${pv.toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })}</span></span>` :''}
       </div>
      `
@@ -8370,7 +8371,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       optn += ` <div class="efb  form-check ${elementId}  ${temp} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-parent="${rndm}" data-id="${op_2}" id="${op_2}-v">
       <input class="efb  emsFormBuilder_v form-check-input ${pay}  ${valj_efb[iVJ].el_text_size} " type="${vtype}" name="${valj_efb[iVJ].id_}" value="${vtype}" id="${op_2}" data-id="${op_2}-id" data-op="${op_2}" ${previewSate != true ? 'readonly' : ''} ${disabled}>
       ${elementId!='imgRadio' ?  `<label class="efb ${valj_efb[iVJ].hasOwnProperty('pholder_chl_value') ? 'col-8' :''}   ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].label_text_size} hStyleOpEfb "  id="${op_2}_lab">${efb_var.text.newOption} 2</label>` : fun_imgRadio_efb(op_2,'urlLin',valj_efb[iVJ],false)}
-      ${elementId.includes('chl')!=false?`<input type="text" class="efb col ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${valj_efb[iVJ].id_}" data-vid="" id="${valj_efb[iVJ].id_}_chl" placeholder="${valj_efb[iVJ].pholder_chl_value}" disabled>` :''}
+      ${elementId.includes('chl')!=false?`<input type="text" class="efb col ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="${valj_efb[iVJ].id_}" data-vid="" id="${valj_efb[iVJ].id_}_chl" placeholder="${efb_esc_efb(valj_efb[iVJ].pholder_chl_value)}" disabled>` :''}
       ${pay.length>2 ?`<span  class="efb col fw-bold  text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="${op_2}-price" class="efb efb-crrncy">${pv.toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })}</span></span>` :''}
       </div> `;
      }
@@ -8437,14 +8438,14 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       ${label}
       ${ttip}
       <div class="efb ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show" id ="${rndm}-f" ${aire_describedby}>
-      <label class="efb fs-6" id="${rndm}_off">${valj_efb[iVJ].off}</label>
+      <label class="efb fs-6" id="${rndm}_off">${efb_esc_efb(valj_efb[iVJ].off,1)}</label>
       <button type="button"  data-state="off" class="efb btn   ${valj_efb[iVJ].el_height}  btn-toggle efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-toggle="button" aria-pressed="false" data-vid='${rndm}' onclick="fun_switch_efb(this)" data-id="${rndm}-el" id="${rndm}_" ${previewSate != true ? 'disabled' : ''} ${disabled}>
         <div class="efb handle"></div>
       </button>
-      <label class="efb fs-6" id="${rndm}_on">${valj_efb[iVJ].on}</label>
+      <label class="efb fs-6" id="${rndm}_on">${efb_esc_efb(valj_efb[iVJ].on,1)}</label>
    <!--   <div class="efb  ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show" id ="${rndm}-f">
       <div class="efb  form-check form-switch   ${valj_efb[iVJ].el_height} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" id="${rndm}-switch">
-        <input class="efb d-none emsFormBuilder_v efb-switch form-check-input efbField" type="checkbox" data-vid='${rndm}' data-id="${rndm}-el" id="${rndm}_" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${previewSate != true ? 'disabled' : ''} ${disabled}>
+        <input class="efb d-none emsFormBuilder_v efb-switch form-check-input efbField" type="checkbox" data-vid='${rndm}' data-id="${rndm}-el" id="${rndm}_" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${previewSate != true ? 'disabled' : ''} ${disabled}>
       </div> -->
       <div class="efb  mb-3">${desc}</div>
       `
@@ -8487,8 +8488,8 @@ function addNewElement(elementId, rndm, editState, previewSate) {
         <section class="efb ${sort}  row my-2  ${shwBtn} efbField stepNavEfb stepNo ${clss}" data-step="${valj_efb[iVJ].id_}" id="${valj_efb[iVJ].id_}" data-amount="${step_el_efb}" data-id="${valj_efb[iVJ].id_}" data-tag="${elementId}"${typeof efbStepBgCanvasAttrEfb === 'function' ? efbStepBgCanvasAttrEfb(iVJ) : ''}>
        <!-- <div class="efb  row my-2  ${shwBtn} efbField ${valj_efb[iVJ].classes.replace(`,`, ` `)} stepNavEfb" data-step="${valj_efb[iVJ].id_}" id="${valj_efb[iVJ].id_}" data-amount="${step_el_efb}" data-id="${valj_efb[iVJ].id_}" data-tag="${elementId}"> -->
         <h2 class="efb  col-md-10 col-sm-12 mx-2 my-0"><i class="efb  ${valj_efb[iVJ].icon} ${valj_efb[iVJ].label_text_size} ${valj_efb[iVJ].icon_color} "
-        id="${valj_efb[iVJ].id_}_icon"></i> <span id="${valj_efb[iVJ].id_}_lab" class="efb  ${valj_efb[iVJ].label_text_size}  ${valj_efb[iVJ].label_text_color}  ">${valj_efb[iVJ].name}</span></span></h2>
-        <small id="${valj_efb[iVJ].id_}-des" class="efb  form-text ${valj_efb[iVJ].message_text_color} border-bottom px-4">${valj_efb[iVJ].message}</small>
+        id="${valj_efb[iVJ].id_}_icon"></i> <span id="${valj_efb[iVJ].id_}_lab" class="efb  ${valj_efb[iVJ].label_text_size}  ${valj_efb[iVJ].label_text_color}  ">${efb_esc_efb(valj_efb[iVJ].name)}</span></span></h2>
+        <small id="${valj_efb[iVJ].id_}-des" class="efb  form-text ${valj_efb[iVJ].message_text_color} border-bottom px-4">${efb_esc_efb(valj_efb[iVJ].message,1)}</small>
         <div class="efb  col-md-10 col-sm-12">
         <div class="efb  btn-edit-holder d-none" id="btnSetting-${valj_efb[iVJ].id_}">
         <button type="button" class="efb  btn btn-edit btn-sm BtnSideEfb" id="settingElEFb"
@@ -8512,7 +8513,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       if(editState!=false){
         const optns_obj = valj_efb.filter(obj => { return obj.parent === rndm });
         for (const i of optns_obj) {
-          optn += `<option class="efb ${valj_efb[iVJ].el_text_color} emsFormBuilder_v efb" data-id="${i.id_}" data-op="${i.id_}" value="${i.value}" ${valj_efb[iVJ].value==i.id_ || ( i.hasOwnProperty('id_old') && valj_efb[iVJ].value==i.id_old) ? "selected" :''}>${i.value}</option>`
+          optn += `<option class="efb ${valj_efb[iVJ].el_text_color} emsFormBuilder_v efb" data-id="${efb_esc_efb(i.id_)}" data-op="${efb_esc_efb(i.id_)}" value="${efb_esc_efb(i.value)}" ${valj_efb[iVJ].value==i.id_ || ( i.hasOwnProperty('id_old') && valj_efb[iVJ].value==i.id_old) ? "selected" :''}>${efb_esc_efb(i.value)}</option>`
         }
       }else{
         const op_1 = Math.random().toString(36).substr(2, 9);
@@ -8526,7 +8527,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       ${label}
       <div class="efb ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show efb1  ${valj_efb[iVJ].classes.replace(`,`, ` `)}"  data-css="${rndm}"   id='${rndm}-f'  data-id="${rndm}-el" >
       ${ttip}
-      <select class="efb form-select efb emsFormBuilder_v w-100 ${pay}  ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color}  w-100 " data-vid='${rndm}' id="${rndm}_options" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled}>
+      <select class="efb form-select efb emsFormBuilder_v w-100 ${pay}  ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color}  w-100 " data-vid='${rndm}' id="${rndm}_options" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled}>
       <option selected disabled>${efb_var.text.nothingSelected}</option>
       ${optn}
       </select>
@@ -8541,7 +8542,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
         ${label}
         <div class="efb ${pos[3]} col-sm-12 efb  px-0 mx-0 ttEfb show efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}"  id='${rndm}-f'  data-id="${rndm}-el" >
         ${ttip}
-        <select data-type="conturyList" class="efb form-select efb w-100 emsFormBuilder_v w-100 ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color}  " data-vid='${rndm}' id="${rndm}_options" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled}>
+        <select data-type="conturyList" class="efb form-select efb w-100 emsFormBuilder_v w-100 ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color}  " data-vid='${rndm}' id="${rndm}_options" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled}>
         <option selected disabled>${efb_var.text.nothingSelected}</option>
         ${optn}
         </select>
@@ -8568,7 +8569,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
         ${label}
         <div class="efb ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}"  id='${rndm}-f'  data-id="${rndm}-el" >
         ${ttip}
-        <select data-type="stateProvince" class="efb form-select emsFormBuilder_v w-100 ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color}  " data-vid='${rndm}' id="${rndm}_options" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled}>
+        <select data-type="stateProvince" class="efb form-select emsFormBuilder_v w-100 ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color}  " data-vid='${rndm}' id="${rndm}_options" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled}>
         <option selected disabled>${efb_var.text.nothingSelected}</option>
         ${optn}
         </select>
@@ -8703,7 +8704,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
         ${label}
         <div class="efb ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}"  id='${rndm}-f'  data-id="${rndm}-el" >
         ${ttip}
-        <select data-type="citylist" class="efb form-select emsFormBuilder_v w-100 ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color}  " data-vid='${rndm}' id="${rndm}_options" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled}>
+        <select data-type="citylist" class="efb form-select emsFormBuilder_v w-100 ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color}  " data-vid='${rndm}' id="${rndm}_options" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled}>
         <option selected disabled>${efb_var.text.nothingSelected}</option>
         ${optn}
         </select>
@@ -8728,11 +8729,11 @@ function addNewElement(elementId, rndm, editState, previewSate) {
           let c = "efb bi-square efb"
           if(s==true && valj_efb[indx_parent].value.findIndex(x=>x==i.id_)!=-1){
              c = "bi-check-square text-info efb"
-             va+= i.value+','
-             sl +=i.id_ +' @efb!'}
-          optn += `<tr class="efb  efblist ${valj_efb[indx_parent].el_text_color}  ${pay}" data-id="${rndm}" data-name="${i.value}" data-row="${i.id_}" data-state="0" data-visible="1">
-          <th scope="row" class="${c}"></th><td class="efb  ms col-12">${i.value}</td>
-          ${ pay.length>2 ?`<td class="efb ms fw-bold text-center"><span id="${i.id_}-price" class="efb efb-crrncy">${Number(i.price).toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })}</span></td>` :''}
+             va+= efb_esc_efb(i.value)+','
+             sl +=efb_esc_efb(i.id_) +' @efb!'}
+          optn += `<tr class="efb  efblist ${valj_efb[indx_parent].el_text_color}  ${pay}" data-id="${rndm}" data-name="${efb_esc_efb(i.value)}" data-row="${efb_esc_efb(i.id_)}" data-state="0" data-visible="1">
+          <th scope="row" class="${c}"></th><td class="efb  ms col-12">${efb_esc_efb(i.value)}</td>
+          ${ pay.length>2 ?`<td class="efb ms fw-bold text-center"><span id="${efb_esc_efb(i.id_)}-price" class="efb efb-crrncy">${Number(i.price).toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })}</span></td>` :''}
         </tr>  `
         }
       } else {
@@ -8762,7 +8763,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
       <!--multiselect-->
       <div class="efb  ${pos[3]} col-sm-12 listSelect px-0 mx-0 ttEfb show efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}"   id='${rndm}-f' data-id="${rndm}-el" >
         ${ttip}
-        <div class="efb efblist  mx-0  inplist ${pay}  ${previewSate != true ? 'disabled' : ''} ${disabled}  ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color} bi-chevron-down" data-id="menu-${rndm}"   data-no="${valj_efb[iVJ].maxSelect}" data-min="${valj_efb[iVJ].minSelect}" data-parent="1" data-icon="1" data-select="${sl}"  data-vid='${rndm}' id="${rndm}_options" > ${va.length==0 ? efb_var.text.selectOption : va}</div>
+        <div class="efb efblist  mx-0  inplist ${pay}  ${previewSate != true ? 'disabled' : ''} ${disabled}  ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_border_color} bi-chevron-down" data-id="menu-${rndm}"   data-no="${efb_esc_efb(valj_efb[iVJ].maxSelect)}" data-min="${efb_esc_efb(valj_efb[iVJ].minSelect)}" data-parent="1" data-icon="1" data-select="${sl}"  data-vid='${rndm}' id="${rndm}_options" > ${va.length==0 ? efb_var.text.selectOption : va}</div>
         <div class="efb efblist mx-0  listContent shadow d-none border rounded-bottom bg-light" data-id="menu-${rndm}" data-list="menu-${rndm}">
         <table class="efb table menu-${rndm}">
          <thead class="efb efblist">
@@ -8916,15 +8917,15 @@ function addNewElement(elementId, rndm, editState, previewSate) {
             prc = i.hasOwnProperty('price') ? Number(i.price) : 0;
             optn += `
             <!-- start r_matrix -->
-            <div class="efb  col-sm-12 ${col} row my-1   t-matrix" data-id="${i.id_}" data-parent="${i.parent}" id="${i.id_}-v">
-              <div class="efb mt-2  col-md-8 fs-6  ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].label_text_size}" id="${i.id_}_lab">${i.value}</div>
-              <div class="efb col-md-4  d-flex justify-content-${position_l_efb} " ${aire_describedby} id="${i.id_}" >
-                  <div class="efb btn btn-secondary text-white mx-1 ${previewSate != true ? 'disabled' : ''} ${disabled}"  data-point="1"  data-id="${i.id_}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill" data-icon="${i.id_}"></i></div>
-                  <div class="efb btn btn-secondary text-white mx-1 ${previewSate != true ? 'disabled' : ''} ${disabled}"  data-point="2"  data-id="${i.id_}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill" data-icon="${i.id_}"></i></div>
-                  <div class="efb btn btn-secondary text-white mx-1 ${previewSate != true ? 'disabled' : ''} ${disabled}"  data-point="3"  data-id="${i.id_}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill" data-icon="${i.id_}"></i></div>
-                  <div class="efb btn btn-secondary text-white mx-1 ${previewSate != true ? 'disabled' : ''} ${disabled}"  data-point="4"  data-id="${i.id_}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill" data-icon="${i.id_}"></i></div>
-                  <div class="efb btn btn-secondary text-white mx-1 ${previewSate != true ? 'disabled' : ''} ${disabled}"  data-point="5"  data-id="${i.id_}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill" data-icon="${i.id_}"></i></div>
-                  <input type="hidden" class="efb emsFormBuilder_v" data-vid="${i.id_}" data-parent="${i.parent} data-type="rating"  id="${i.id_}-point-rating" >
+            <div class="efb  col-sm-12 ${col} row my-1   t-matrix" data-id="${efb_esc_efb(i.id_)}" data-parent="${efb_esc_efb(i.parent)}" id="${efb_esc_efb(i.id_)}-v">
+              <div class="efb mt-2  col-md-8 fs-6  ${valj_efb[iVJ].el_text_color}  ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].label_text_size}" id="${efb_esc_efb(i.id_)}_lab">${efb_esc_efb(i.value)}</div>
+              <div class="efb col-md-4  d-flex justify-content-${position_l_efb} " ${aire_describedby} id="${efb_esc_efb(i.id_)}" >
+                  <div class="efb btn btn-secondary text-white mx-1 ${previewSate != true ? 'disabled' : ''} ${disabled}"  data-point="1"  data-id="${efb_esc_efb(i.id_)}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill" data-icon="${efb_esc_efb(i.id_)}"></i></div>
+                  <div class="efb btn btn-secondary text-white mx-1 ${previewSate != true ? 'disabled' : ''} ${disabled}"  data-point="2"  data-id="${efb_esc_efb(i.id_)}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill" data-icon="${efb_esc_efb(i.id_)}"></i></div>
+                  <div class="efb btn btn-secondary text-white mx-1 ${previewSate != true ? 'disabled' : ''} ${disabled}"  data-point="3"  data-id="${efb_esc_efb(i.id_)}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill" data-icon="${efb_esc_efb(i.id_)}"></i></div>
+                  <div class="efb btn btn-secondary text-white mx-1 ${previewSate != true ? 'disabled' : ''} ${disabled}"  data-point="4"  data-id="${efb_esc_efb(i.id_)}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill" data-icon="${efb_esc_efb(i.id_)}"></i></div>
+                  <div class="efb btn btn-secondary text-white mx-1 ${previewSate != true ? 'disabled' : ''} ${disabled}"  data-point="5"  data-id="${efb_esc_efb(i.id_)}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill" data-icon="${efb_esc_efb(i.id_)}"></i></div>
+                  <input type="hidden" class="efb emsFormBuilder_v" data-vid="${efb_esc_efb(i.id_)}" data-parent="${efb_esc_efb(i.parent)} data-type="rating"  id="${efb_esc_efb(i.id_)}-point-rating" >
               </div>
               <hr class="efb t-matrix my-1">
           </div>
@@ -8991,7 +8992,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
           ${ttip}
           <div class="efb input-group m-0 p-0">
            ${efb_var.rtl==true ? '' :dataTag}
-          <input type="number"   class="efb input-efb px-2 mb-0 payefb emsFormBuilder_v  ${classes} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-id="${rndm}-el" data-vid='${rndm}' data-css="${rndm}" id="${rndm}_" placeholder="${valj_efb[iVJ].placeholder}"  ${valj_efb[iVJ].value.length > 0 ? `value ="${valj_efb[iVJ].value}"` : ''} ${aire_describedby} ${maxlen} ${minlen} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}>
+          <input type="number"   class="efb input-efb px-2 mb-0 payefb emsFormBuilder_v  ${classes} ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-id="${rndm}-el" data-vid='${rndm}' data-css="${rndm}" id="${rndm}_" placeholder="${efb_esc_efb(valj_efb[iVJ].placeholder)}"  ${valj_efb[iVJ].value.length > 0 ? `value ="${efb_esc_efb(valj_efb[iVJ].value)}"` : ''} ${aire_describedby} ${maxlen} ${minlen} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}>
           ${efb_var.rtl==true ? dataTag :''}
           </div>
           ${desc}`
@@ -9026,7 +9027,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
     <button type="button" class="efb  btn btn-edit btn-sm BtnSideEfb" id="settingElEFb"  data-id="${rndm}-id" data-bs-toggle="tooltip"  title="${efb_var.text.edit}" onclick="show_setting_window_efb('${rndm}-id')">
     <div class="icon-container efb"><i class="efb bi-gear-wide-connected  text-success BtnSideEfb"></i></div>
     </button>
-    <button type="button" class="efb  btn btn-edit btn-sm" id="dupElEFb-${rndm}" data-id="${rndm}-id"  data-bs-toggle="tooltip"  title="${efb_var.text.duplicate}" onclick="show_duplicate_fun('${rndm}','${valj_efb[iVJ].name}')">
+    <button type="button" class="efb  btn btn-edit btn-sm" id="dupElEFb-${rndm}" data-id="${rndm}-id"  data-bs-toggle="tooltip"  title="${efb_var.text.duplicate}" data-name="${efb_esc_efb(valj_efb[iVJ].name)}" onclick="show_duplicate_fun('${rndm}',this.dataset.name)">
     <i class="efb  bi-clipboard-plus text-muted"></i>
     </button>
     ${addDeleteBtnState ? '' : `<button type="button" class="efb  btn btn-edit btn-sm" id="deleteElEFb"   data-id="${rndm}-id" data-bs-toggle="tooltip"  title="${efb_var.text.delete}" onclick="show_delete_window_efb('${rndm}-id' ,${iVJ})"> <i class="efb  bi-trash text-danger"></i></button>`}
@@ -9035,7 +9036,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
     `
     const proActiv = `
     <div class="efb btn-edit-holder efb d-none zindex-10-efb " id="btnSetting-${rndm}-id">
-    <button type="button" class="efb btn efb pro-bg btn-pro-efb btn-sm px-2 mx-3" id="pro" data-id="${rndm}-id" data-bs-toggle="tooltip"  title="${efb_var.text.proVersion}" aria-label="${efb_var.text.upgTipFreePlus || efb_var.text.proVersion}" onclick="efb_upgrade_prompt_efb({feature:'field:${valj_efb[iVJ].elementId || valj_efb[iVJ].type}', fallback:'${['pdate','ardate','persiaPay'].includes(valj_efb[iVJ].type) ? 'pro' : 'free_plus'}', resume:{kind:'focus', id:'${rndm}'}, origin:'canvas', opener:this})">
+    <button type="button" class="efb btn efb pro-bg btn-pro-efb btn-sm px-2 mx-3" id="pro" data-id="${rndm}-id" data-bs-toggle="tooltip"  title="${efb_var.text.proVersion}" aria-label="${efb_var.text.upgTipFreePlus || efb_var.text.proVersion}" onclick="efb_upgrade_prompt_efb({feature:'field:${String(valj_efb[iVJ].elementId || valj_efb[iVJ].type).replace(/\W/g, '')}', fallback:'${['pdate','ardate','persiaPay'].includes(valj_efb[iVJ].type) ? 'pro' : 'free_plus'}', resume:{kind:'focus', id:'${rndm}'}, origin:'canvas', opener:this})">
     <i class="efb  bi-gem pro"> ${efb_var.text.pro}</i>`;
     endTags = previewSate == false ? `</button> </button></div></div>` : `</div></div>`
     const tagId = elementId == "firstName" || elementId == "lastName" || elementId == "address" || elementId == "address_line" || elementId == "postalcode" ? 'text' : elementId;
@@ -10267,15 +10268,15 @@ const add_r_matrix_view_select = (idin, value, id_ob, tag, parentsID) => {
   let col = valj_efb[indxP].hasOwnProperty('op_style') && Number(valj_efb[indxP].op_style) != 1 ? 'col-md-' + (12 / Number(valj_efb[indxP].op_style)) : ''
   return `
     <!---here r_matrix-->
-      <div class="efb  col-sm-12 row my-1   t-matrix" data-id="${idin}" data-parent="${parentsID}" id="${idin}-v">
-        <div class="efb mt-2 col-md-8 fs-6 ${valj_efb[indxP].el_text_color}  ${valj_efb[indxP].el_height} ${valj_efb[indxP].label_text_size}" id="${idin}_lab">${efb_var.text.newOption}</div>
-        <div class="efb col-md-4 d-flex justify-content-${position_l_efb}" id="${idin}" >
-            <div class="efb btn btn-secondary text-white mx-1 disabled"  data-point="5"  data-id="${idin}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill"></i></div>
-            <div class="efb btn btn-secondary text-white mx-1 disabled"  data-point="4"  data-id="${idin}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill"></i></div>
-            <div class="efb btn btn-secondary text-white mx-1 disabled"  data-point="3"  data-id="${idin}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill"></i></div>
-            <div class="efb btn btn-secondary text-white mx-1 disabled"  data-point="2"  data-id="${idin}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill"></i></div>
-            <div class="efb btn btn-secondary text-white mx-1 disabled"  data-point="1"  data-id="${idin}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill"></i></div>
-            <input type="hidden" data-vid="${idin}" data-parent="${parentsID} data-type="rating"  id="${idin}-point-rating" >
+      <div class="efb  col-sm-12 row my-1   t-matrix" data-id="${efb_esc_efb(idin)}" data-parent="${parentsID}" id="${efb_esc_efb(idin)}-v">
+        <div class="efb mt-2 col-md-8 fs-6 ${valj_efb[indxP].el_text_color}  ${valj_efb[indxP].el_height} ${valj_efb[indxP].label_text_size}" id="${efb_esc_efb(idin)}_lab">${efb_var.text.newOption}</div>
+        <div class="efb col-md-4 d-flex justify-content-${position_l_efb}" id="${efb_esc_efb(idin)}" >
+            <div class="efb btn btn-secondary text-white mx-1 disabled"  data-point="5"  data-id="${efb_esc_efb(idin)}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill"></i></div>
+            <div class="efb btn btn-secondary text-white mx-1 disabled"  data-point="4"  data-id="${efb_esc_efb(idin)}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill"></i></div>
+            <div class="efb btn btn-secondary text-white mx-1 disabled"  data-point="3"  data-id="${efb_esc_efb(idin)}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill"></i></div>
+            <div class="efb btn btn-secondary text-white mx-1 disabled"  data-point="2"  data-id="${efb_esc_efb(idin)}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill"></i></div>
+            <div class="efb btn btn-secondary text-white mx-1 disabled"  data-point="1"  data-id="${efb_esc_efb(idin)}"  onclick="fun_point_rating(this)"> <i class="efb bi-star-fill"></i></div>
+            <input type="hidden" data-vid="${efb_esc_efb(idin)}" data-parent="${parentsID} data-type="rating"  id="${efb_esc_efb(idin)}-point-rating" >
         </div>
         <hr class="efb t-matrix my-1">
     </div>
@@ -10486,7 +10487,7 @@ function previewFormEfb(state) {
       if (step_no < value.step && value.type == "step") {
         step_no += 1;
         stepIconColorsEfb.push(value.icon_color)
-        head += `<li id="${value.id_}" data-step="icon-s-${step_no}-efb" data-num="${step_no}" class="${efbStepsItemClassEfb(step_no, 1, value.icon_color, value.icon, stepsStyleEfb)} ${valj_efb[0].steps <= 6 ? `step-w-${valj_efb[0].steps}` : `step-w-6`}"><strong class="efb fs-5 ${stepsStyleEfb === 'classic' ? '' : 'efb-sp__label '}${value.label_text_color}">${value.name}</strong></li>`
+        head += `<li id="${value.id_}" data-step="icon-s-${step_no}-efb" data-num="${step_no}" class="${efbStepsItemClassEfb(step_no, 1, value.icon_color, value.icon, stepsStyleEfb)} ${valj_efb[0].steps <= 6 ? `step-w-${valj_efb[0].steps}` : `step-w-6`}"><strong class="efb fs-5 ${stepsStyleEfb === 'classic' ? '' : 'efb-sp__label '}${value.label_text_color}">${efb_esc_efb(value.name)}</strong></li>`
         content += step_no == 1 ? `<fieldset data-step="step-${step_no}-efb" id="step-${step_no}-efb" class="efb my-2 mx-0 px-0 steps-efb efb row">` : `<!-- fieldset!!!? --><div id="step-${Number(step_no)-1}-efb-msg"></div></fieldset><fieldset data-step="step-${step_no}-efb" id="step-${step_no}-efb"  class="efb my-2 mx-0 px-0 steps-efb efb row d-none">`
         if (valj_efb[0].show_icon == false) { }
         if (valj_efb[0].hasOwnProperty('dShowBg') && valj_efb[0].dShowBg == false  && state == "run") {
@@ -10620,7 +10621,7 @@ function previewFormEfb(state) {
   const sbgCssEfb = typeof efbStepBgPreviewCssEfb === 'function' ? efbStepBgPreviewCssEfb() : '';
   content = `${sbgCssEfb ? `<style>${sbgCssEfb}</style>` : ''}
     <div class="efb px-0 pt-2 pb-0 my-1 col-12 mb-2${sbgCssEfb ? ' efb-sbg-preview' : ''}" id="view-efb">
-    ${Number(valj_efb[0].show_icon)!=1 ? `<h4 id="title_efb" class="efb fs-3 ${valj_efb[1].label_text_color} text-center mt-3 mb-0">${valj_efb[1].name}</h4><p id="desc_efb" class="efb ${valj_efb[1].message_text_color} text-center  fs-6 mb-2">${valj_efb[1].message}</p>` : ``}
+    ${Number(valj_efb[0].show_icon)!=1 ? `<h4 id="title_efb" class="efb fs-3 ${valj_efb[1].label_text_color} text-center mt-3 mb-0">${efb_esc_efb(valj_efb[1].name)}</h4><p id="desc_efb" class="efb ${valj_efb[1].message_text_color} text-center  fs-6 mb-2">${efb_esc_efb(valj_efb[1].message,1)}</p>` : ``}
       ${head} <div class="efb mt-1 px-2">${content}</div>
     </div>
     `

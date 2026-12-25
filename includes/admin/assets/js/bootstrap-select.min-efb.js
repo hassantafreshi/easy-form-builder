@@ -106,7 +106,8 @@ document.addEventListener("click", (evnt) => {
                         if (l.dataset.icon == 1) x.querySelector("TH").className = "bi-square efb";
                     }
                     l.dataset.select = e.dataset.row;
-                    l.innerHTML = l.id === "iconEl" ? `<i class="efb ${e.dataset.name} fs-5"></i>` : e.dataset.name;
+                    /* A choice name is text: only the icon list of the builder prints an element. */
+                    if (l.id === "iconEl") l.innerHTML = `<i class="efb ${e.dataset.name} fs-5"></i>`; else l.textContent = e.dataset.name;
                     if (l.dataset.icon == 1) fc.className = "bi-check-square text-info efb";
                     e.className += " border-info";
                 }
@@ -117,8 +118,8 @@ document.addEventListener("click", (evnt) => {
                 let fc = e.querySelector("TH");
                 if (l.dataset.select.includes(r)) {
                     l.dataset.select = l.dataset.select.replace(`${r} @efb!`, '');
-                    const v = l.innerHTML.length == (l.innerHTML.indexOf(',') + 1) ? default_val_efb : ''
-                    l.innerHTML = l.innerHTML.replace(`${e.dataset.name},`, v);
+                    const v = l.textContent.length == (l.textContent.indexOf(',') + 1) ? default_val_efb : ''
+                    l.textContent = l.textContent.replace(`${e.dataset.name},`, () => v);
                     if (l.dataset.icon == 1) fc.className = "bi-square efb";
                     e.className = "efblist";
                     if (l.dataset.select.length < 1) {
@@ -129,7 +130,7 @@ document.addEventListener("click", (evnt) => {
                     const s = l.dataset.select.split("@efb!");
                     if ((s.length) <= l.dataset.no) {
                         if (l.dataset.icon == 1) fc.className = "bi-check-square text-info efb";
-                        l.dataset.select.length < 1 ? l.innerHTML = e.dataset.name + "," : l.innerHTML += e.dataset.name + ","
+                        l.textContent = (l.dataset.select.length < 1 ? "" : l.textContent) + e.dataset.name + ",";
                         l.dataset.select += `${e.dataset.row} @efb!`;
                         l.classList.remove("border-info");
                         l.classList.add("border-success");

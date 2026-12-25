@@ -194,6 +194,9 @@ if ($have) {
 	t('the id of a field and the parent of its choices stay the same name', $cl[2]['id_'] === 'f2)x(' || preg_match('/^[A-Za-z0-9_-]+$/', $cl[2]['id_']) === 1, json_encode($cl[2]['id_']));
 	t('the choices still belong to the field', $cl[$last]['parent'] === $cl[2]['id_']);
 	t('texts and the ids of choices are not changed', $cl[2]['name'] === $odd[2]['name'] && array_diff_key($cl[$last], array('parent' => 1)) === array_diff_key($odd[$last], array('parent' => 1)));
+	$map = array(array('type' => 'maps', 'id_' => 'm', 'lat' => '49.24803870604257', 'lng' => '-123.10', 'zoom' => ''), array('type' => 'maps', 'id_' => 'n', 'lat' => '35.5,1],2);x(1)', 'lng' => '[', 'zoom' => 9));
+	$m = emsfb_row_attrs_efb($map, $changed);
+	t('the centre and the zoom of a map are numbers; a real or an empty one is not changed', $m[0] === $map[0] && $m[1]['lat'] === '35.5' && $m[1]['lng'] === '0' && $m[1]['zoom'] === 9 && $changed, json_encode($m));
 	$esc = emsfb_row_attrs_json_efb(str_replace('"', '\\"', json_encode($odd, JSON_UNESCAPED_UNICODE)));
 	t('a stored text that needed it is read back the same way', emsfb_json_decode_efb($esc, true) === $cl && strpos($esc, '{\\"') !== false);
 }

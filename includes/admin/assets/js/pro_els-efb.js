@@ -55,7 +55,7 @@ esign_el_pro_efb =(previewSate, pos , rndm,iVJ,desc)=>{
     </canvas>${sigParts[2]}
    ${previewSate == true ? `<input type="hidden" data-type="esign" data-vid='${rndm}' class="efb  emsFormBuilder_v ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}" id="${rndm}-sig-data" value="Data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==">` : ``}
     <div class="efb  mx-1">${desc}</div>
-    <div class="efb  mb-3"><button type="button" class="efb  btn ${corner} ${valj_efb[iVJ].button_color} efb-btn-lg mt-1 fs-6 ${disabled}" id="${rndm}_b" onclick="fun_clear_esign_efb('${rndm}')">  <i class="efb  ${valj_efb[iVJ].icon} mx-2 ${valj_efb[iVJ].icon_color != "default" ? valj_efb[iVJ].icon_color : ''} " id="${rndm}_icon"></i><span id="${rndm}_button_single_text" class="efb  ${valj_efb[iVJ].icon_color} efb " ${disabled}>${valj_efb[iVJ].button_single_text}</span></button></div>
+    <div class="efb  mb-3"><button type="button" class="efb  btn ${corner} ${valj_efb[iVJ].button_color} efb-btn-lg mt-1 fs-6 ${disabled}" id="${rndm}_b" onclick="fun_clear_esign_efb('${rndm}')">  <i class="efb  ${valj_efb[iVJ].icon} mx-2 ${valj_efb[iVJ].icon_color != "default" ? valj_efb[iVJ].icon_color : ''} " id="${rndm}_icon"></i><span id="${rndm}_button_single_text" class="efb  ${valj_efb[iVJ].icon_color} efb " ${disabled}>${efb_esc_efb(valj_efb[iVJ].button_single_text)}</span></button></div>
       `;
 }
 rating_el_pro_efb =(previewSate,pos, rndm,iVJ)=>{
@@ -114,15 +114,15 @@ countryList_el_pro_efb = ( rndm,rndm_1,op_3,op_4,editState)=>{
         const optns_obj = valj_efb.filter(obj => { return obj.parent === rndm })
         const indx_parent = valj_efb.findIndex(x => x.id_ == rndm);
         for (const i of optns_obj) {
-          let value = i.value;
+          let value = efb_esc_efb(i.value);
           if (i.hasOwnProperty('stylish')) {
             if (i.stylish == '2') {
-              value = `<span class="efb">${i.l}</span>`
+              value = efb_esc_efb(i.l)
             }else if(i.stylish == '3'){
-              value = `<span class="efb">${i.n}</span>`
+              value = efb_esc_efb(i.n)
             }
           }
-          optn += `<option value="${value}" id="${i.id_}" data-iso="${i.id_op}" data-id="${i.id_}" data-op="${i.id_}" class="efb ${valj_efb[indx_parent].el_text_color} emsFormBuilder_v efb"  ${valj_efb[indx_parent].value==i.id_ ||( i.hasOwnProperty('id_old') && valj_efb[indx_parent].value==i.id_old) ? "selected" :''}>${value}</option>`
+          optn += `<option value="${value}" id="${efb_esc_efb(i.id_)}" data-iso="${efb_esc_efb(i.id_op)}" data-id="${efb_esc_efb(i.id_)}" data-op="${efb_esc_efb(i.id_)}" class="efb ${valj_efb[indx_parent].el_text_color} emsFormBuilder_v efb"  ${valj_efb[indx_parent].value==i.id_ ||( i.hasOwnProperty('id_old') && valj_efb[indx_parent].value==i.id_old) ? "selected" :''}>${value}</option>`
         }
       } else {
         if (typeof counstries_list_efb  != 'object') {
@@ -140,7 +140,7 @@ countryList_el_pro_efb = ( rndm,rndm_1,op_3,op_4,editState)=>{
             count+=1;
             let id = rndm_1 +count
             const op_id = i.s2.toLowerCase();
-            optn += `<option value="${i.n} (${i.l})" id="${id}" data-vid='${rndm}' data-id="${op_id}" data-op="${op_id}" class="efb text-dark efb fs-6" >${i.n} (${i.l})</option>`
+            optn += `<option value="${efb_esc_efb(i.n)} (${efb_esc_efb(i.l)})" id="${id}" data-vid='${rndm}' data-id="${op_id}" data-op="${op_id}" class="efb text-dark efb fs-6" >${i.n} (${efb_esc_efb(i.l)})</option>`
             optionElpush_efb(rndm, `${i.n} (${i.l})`, id, op_id ,'select');
           }
         }
@@ -171,12 +171,12 @@ statePrevion_el_pro_efb = (rndm,rndm_1,temp,op_4,editState,autofilled)=>{
     }
     if (editState != false) {
         for (const i of optns_obj) {
-          let value = i.value;
+          let value = efb_esc_efb(i.value);
           if (i.hasOwnProperty('stylish')) {
             if (i.stylish == '2') {
-              value = `<span class="efb">${i.l}</span>`
+              value = efb_esc_efb(i.l)
             }else if(i.stylish == '3'){
-              value = `<span class="efb">${i.n}</span>`
+              value = efb_esc_efb(i.n)
             }
           }
           let autofill_check='' ;
@@ -184,7 +184,7 @@ statePrevion_el_pro_efb = (rndm,rndm_1,temp,op_4,editState,autofilled)=>{
             autofill_check=check_autofilled(i.id_,i,iso_con);
            }
           const selected = valj_efb[indx_parent].value==i.id_ || ( i.hasOwnProperty('id_old') && valj_efb[indx_parent].value==i.id_old) || (autofill_check ) ? "selected" :''
-          optn += `<option id="${i.id_}" value="${value}" data-iso="${i.s2}" data-isoc='${iso_con}'  data-id="${i.id_}" data-op="${i.id_}" class="efb ${valj_efb[indx_parent].el_text_color} emsFormBuilder_v efb" ${selected}>${value}</option>`
+          optn += `<option id="${efb_esc_efb(i.id_)}" value="${value}" data-iso="${efb_esc_efb(i.s2)}" data-isoc='${efb_esc_efb(iso_con)}'  data-id="${efb_esc_efb(i.id_)}" data-op="${efb_esc_efb(i.id_)}" class="efb ${valj_efb[indx_parent].el_text_color} emsFormBuilder_v efb" ${selected}>${value}</option>`
         }
       } else {
           state_local=optns_obj;
@@ -194,7 +194,7 @@ statePrevion_el_pro_efb = (rndm,rndm_1,temp,op_4,editState,autofilled)=>{
           for (let i = 0; i < state_local.length; i++) {
             count+=1;
             let id = rndm_1 +count
-            optn += `<option id="${id}" value="${state_local[i]} 1" data-iso="${i.s2}"  data-isoc='${iso_con}'  data-vid='${rndm}' data-id="${state_local[i]}" data-op="${state_local[i]}" class="efb text-dark efb" ${valj_efb[indx_parent].value==i.id_ || valj_efb[indx_parent].value==i.id_old ? "selected" :''}>${state_local[i]}</option>`
+            optn += `<option id="${id}" value="${efb_esc_efb(state_local[i])} 1" data-iso="${efb_esc_efb(i.s2)}"  data-isoc='${efb_esc_efb(iso_con)}'  data-vid='${rndm}' data-id="${efb_esc_efb(state_local[i])}" data-op="${efb_esc_efb(state_local[i])}" class="efb text-dark efb" ${valj_efb[indx_parent].value==i.id_ || valj_efb[indx_parent].value==i.id_old ? "selected" :''}>${efb_esc_efb(state_local[i])}</option>`
             if(temp!=true) optionElpush_efb(rndm, state_local[i], id, state_local[i] ,'select');
           }
       }
@@ -207,15 +207,15 @@ cityList_el_pro_efb = (rndm,rndm_1,temp,op_4,editState)=>{
         const stylish = valj_efb[indx_parent].hasOwnProperty('stylish') ? valj_efb[indx_parent].stylish : '1';
     if (editState != false) {
         for (const i of optns_obj) {
-          let value = i.value;
+          let value = efb_esc_efb(i.value);
       if (i.hasOwnProperty('stylish')) {
             if (stylish == '2') {
-              value = `<span class="efb">${i.l}</span>`
+              value = efb_esc_efb(i.l)
             }else if(stylish == '3'){
-              value = `<span class="efb">${i.n}</span>`
+              value = efb_esc_efb(i.n)
             }
           }
-          optn += `<option value="${value}" data-iso="${i.id_}" id="${i.id_}" data-id="${i.id_}"  data-iso='${valj_efb[indx_parent].country}' data-statepov='${valj_efb[indx_parent].statePov}' data-op="${i.id_}" class="efb ${valj_efb[indx_parent].el_text_color} emsFormBuilder_v efb" ${valj_efb[indx_parent].value==i.id_ || ( i.hasOwnProperty('id_old') && valj_efb[indx_parent].value==i.id_old) ? "selected" :''}>${value}</option>`
+          optn += `<option value="${value}" data-iso="${efb_esc_efb(i.id_)}" id="${efb_esc_efb(i.id_)}" data-id="${efb_esc_efb(i.id_)}"  data-iso='${efb_esc_efb(valj_efb[indx_parent].country)}' data-statepov='${efb_esc_efb(valj_efb[indx_parent].statePov)}' data-op="${efb_esc_efb(i.id_)}" class="efb ${valj_efb[indx_parent].el_text_color} emsFormBuilder_v efb" ${valj_efb[indx_parent].value==i.id_ || ( i.hasOwnProperty('id_old') && valj_efb[indx_parent].value==i.id_old) ? "selected" :''}>${value}</option>`
         }
       } else {
           state_local=optns_obj;
@@ -225,7 +225,7 @@ cityList_el_pro_efb = (rndm,rndm_1,temp,op_4,editState)=>{
           for (let i = 0; i < state_local.length; i++) {
             count+=1;
             let id = rndm_1 +count
-            optn += `<option value="${state_local[i]} 1" data-iso="${i.id_}" id="${id}" data-iso='${valj_efb[indx_parent].country}' data-statepov='${valj_efb[indx_parent].statePov}' data-vid='${rndm}' data-id="${state_local[i]}" data-op="${state_local[i]}" class="efb text-dark efb" ${valj_efb[indx_parent].value==i.id_ || valj_efb[indx_parent].value==i.id_old ? "selected" :''}>${state_local[i]}</option>`
+            optn += `<option value="${efb_esc_efb(state_local[i])} 1" data-iso="${efb_esc_efb(i.id_)}" id="${id}" data-iso='${efb_esc_efb(valj_efb[indx_parent].country)}' data-statepov='${efb_esc_efb(valj_efb[indx_parent].statePov)}' data-vid='${rndm}' data-id="${efb_esc_efb(state_local[i])}" data-op="${efb_esc_efb(state_local[i])}" class="efb text-dark efb" ${valj_efb[indx_parent].value==i.id_ || valj_efb[indx_parent].value==i.id_old ? "selected" :''}>${efb_esc_efb(state_local[i])}</option>`
             if(temp!=true) optionElpush_efb(rndm, state_local[i], id, state_local[i] ,'select');
           }
         }
@@ -233,12 +233,12 @@ cityList_el_pro_efb = (rndm,rndm_1,temp,op_4,editState)=>{
 }
 headning_el_pro_efb = (rndm,pos,iVJ)=>{
     return ` <div class="efb px-0 mx-0  ${pos[0]} col-sm-12"  id='${rndm}-f'>
-    <p  id="${rndm}_"  class="efb  px-0  emsFormBuilder_v  ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_text_size}   efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-vid='${rndm}' data-id="${rndm}-el" >${valj_efb[iVJ].value}</p>
+    <p  id="${rndm}_"  class="efb  px-0  emsFormBuilder_v  ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_text_size}   efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-vid='${rndm}' data-id="${rndm}-el" >${efb_esc_efb(valj_efb[iVJ].value)}</p>
     </div>`
 }
 link_el_pro_efb = (previewSate,pos, rndm,iVJ)=>{
     return`<div class="efb ${pos[0]} px-0 mx-0   col-sm-12"  id='${rndm}-f'>
-    <a  id="${rndm}_"  target="_blank" class="efb  px-0 btn underline emsFormBuilder_v ${previewSate != true ? 'disabled' : ''}  ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_text_size} efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-vid='${rndm}' data-id="${rndm}-el" href="${valj_efb[iVJ].href}">${valj_efb[iVJ].value}</a>
+    <a  id="${rndm}_"  target="_blank" class="efb  px-0 btn underline emsFormBuilder_v ${previewSate != true ? 'disabled' : ''}  ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_text_size} efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-vid='${rndm}' data-id="${rndm}-el" href="${efb_esc_efb(valj_efb[iVJ].href)}">${efb_esc_efb(valj_efb[iVJ].value)}</a>
     </div>`
 }
 yesNi_el_pro_efb = (previewSate,pos, rndm,iVJ)=>{
@@ -246,11 +246,11 @@ yesNi_el_pro_efb = (previewSate,pos, rndm,iVJ)=>{
   let disabled = valj_efb[iVJ].hasOwnProperty('disabled') &&  valj_efb[iVJ].disabled==1? 'disabled' : ''
     return `<div class="efb ${pos[3]} col-sm-12 efb  ${disabled} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}"  id='${rndm}-f'  ${valj_efb[iVJ].message!='' ? `aria-describedby="${valj_efb[iVJ].id_}-des"` : ""}>
     <div class="efb  efb-yesno-group btn-group  btn-group-toggle w-100  col-md-12 col-sm-12 border border-0 ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}" data-toggle="buttons" data-id="${rndm}-id" id="${rndm}_yn" role="group" data-yesno-kit="default" aria-required="${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'true' : 'false'}">
-    <label for="${rndm}_1" data-lid="${rndm}" data-value="${valj_efb[iVJ].button_1_text}" onclick="yesNoGetEFB('${valj_efb[iVJ].button_1_text}', '${rndm}' ,'${rndm}_b_1')" class="efb  btn ${valj_efb[iVJ].button_color} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_height} ${corner} yesno-efb left-efb  ${disabled} ${previewSate != true ? 'disabled' : ''}" id="${rndm}_b_1">
-      <input type="radio" name="${rndm}" data-type="switch" class="efb opButtonEfb elEdit emsFormBuilder_v efb" data-vid='${rndm}' data-id="${rndm}-id" id="${rndm}_1" value="${valj_efb[iVJ].button_1_text}"><span id="${rndm}_1_lab">${valj_efb[iVJ].button_1_text}</span></label>
+    <label for="${rndm}_1" data-lid="${rndm}" data-value="${efb_esc_efb(valj_efb[iVJ].button_1_text)}" onclick="yesNoGetEFB(this.dataset.value, '${rndm}' ,'${rndm}_b_1')" class="efb  btn ${valj_efb[iVJ].button_color} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_height} ${corner} yesno-efb left-efb  ${disabled} ${previewSate != true ? 'disabled' : ''}" id="${rndm}_b_1">
+      <input type="radio" name="${rndm}" data-type="switch" class="efb opButtonEfb elEdit emsFormBuilder_v efb" data-vid='${rndm}' data-id="${rndm}-id" id="${rndm}_1" value="${efb_esc_efb(valj_efb[iVJ].button_1_text)}"><span id="${rndm}_1_lab">${efb_esc_efb(valj_efb[iVJ].button_1_text)}</span></label>
     <span class="efb border-right border border-light efb"></span>
-    <label for="${rndm}_2" data-lid="${rndm}" data-value="${valj_efb[iVJ].button_2_text}" onclick="yesNoGetEFB('${valj_efb[iVJ].button_2_text}' ,'${rndm}','${rndm}_b_2')" class="efb  btn ${valj_efb[iVJ].button_color} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_height} ${corner} yesno-efb right-efb  ${disabled} ${previewSate != true ? 'disabled' : ''}" id="${rndm}_b_2">
-      <input type="radio" name="${rndm}" data-type="switch" class="efb opButtonEfb elEdit emsFormBuilder_v efb" data-vid='${rndm}' data-id="${rndm}-id" id="${rndm}_2" value="${valj_efb[iVJ].button_2_text}"> <span id="${rndm}_2_lab">${valj_efb[iVJ].button_2_text}</span></label>
+    <label for="${rndm}_2" data-lid="${rndm}" data-value="${efb_esc_efb(valj_efb[iVJ].button_2_text)}" onclick="yesNoGetEFB(this.dataset.value ,'${rndm}','${rndm}_b_2')" class="efb  btn ${valj_efb[iVJ].button_color} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].el_height} ${corner} yesno-efb right-efb  ${disabled} ${previewSate != true ? 'disabled' : ''}" id="${rndm}_b_2">
+      <input type="radio" name="${rndm}" data-type="switch" class="efb opButtonEfb elEdit emsFormBuilder_v efb" data-vid='${rndm}' data-id="${rndm}-id" id="${rndm}_2" value="${efb_esc_efb(valj_efb[iVJ].button_2_text)}"> <span id="${rndm}_2_lab">${efb_esc_efb(valj_efb[iVJ].button_2_text)}</span></label>
     </div>`
 }
 html_el_pro_efb = (previewSate, rndm,iVJ)=>{
@@ -282,7 +282,7 @@ function ui_dadfile_efb(indx, previewSate,form_id) {
   let n = valj_efb_[indx].file ?? 'Zip';
   n = efb_var.text[n];
   if(valj_efb_[indx].file=='customize'){
-    n = valj_efb_[indx].file_ctype;
+    n = efb_esc_efb(valj_efb_[indx].file_ctype);
   }
   let types = ""
   let disabled =  valj_efb_[indx].hasOwnProperty('disabled') &&  valj_efb_[indx].disabled==true? 'disabled' : ''
@@ -291,7 +291,7 @@ function ui_dadfile_efb(indx, previewSate,form_id) {
   'document':'.xlsx,.xls,.doc,.docx,.ppt, pptx,.pptm,.txt,.pdf,.dotx,.rtf,.odt,.ods,.odp,application/pdf,  text/plain, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.ms-excel, application/vnd.ms-powerpoint, application/vnd.openxmlformats-officedocument.presentationml.presentation, application/vnd.ms-powerpoint.presentation.macroEnabled.12, application/vnd.openxmlformats-officedocument.wordprocessingml.template,application/vnd.oasis.opendocument.spreadsheet, application/vnd.oasis.opendocument.presentation, application/vnd.oasis.opendocument.text',
   'zip':'.zip, application/zip, application/octet-stream, application/x-zip-compressed, multipart/x-zip, rar, application/x-rar-compressed, application/x-rar, application/rar, application/x-compressed, .rar, .zip, .7z, .tar, .gz, .gzip, .tgz, .tar.gz, .tar.gzip, .tar.z, .tar.Z, .tar.bz2, .tar.bz, .tar.bzip2, .tar.bzip, .tbz2, .tbz, .bz2, .bz, .bzip2, .bzip, .tz2, .tz, .z, .war, .jar, .ear, .sar, .rar, .zip, .7z, .tar, .gz, .gzip, .tgz, .tar.gz, .tar.gzip, .tar.z, .tar.Z, .tar.bz2, .tar.bz, .tar.bzip2, .tar.bzip, .tbz2, .tbz, .bz2, .bz, .bzip2, .bzip, .tz2, .tz, .z, .war, .jar, .ear, .sar',
   'allformat':'image/png, image/jpeg, image/jpg, image/gif, image/heic, audio/mpeg, audio/wav, audio/ogg, video/mp4, video/webm, video/x-matroska, video/avi, video/mpeg, video/mpg, audio/mpg, video/mov, video/quicktime, .xlsx,.xls,.doc,.docx,.ppt, pptx,.pptm,.txt,.pdf,.dotx,.rtf,.odt,.ods,.odp,application/pdf, text/plain, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.ms-excel, application/vnd.ms-powerpoint, application/vnd.openxmlformats-officedocument.presentationml.presentation, application/vnd.ms-powerpoint.presentation.macroEnabled.12, application/vnd.openxmlformats-officedocument.wordprocessingml.template,application/vnd.oasis.opendocument.spreadsheet, application/vnd.oasis.opendocument.presentation, application/vnd.oasis.opendocument.text, .zip, application/zip, application/octet-stream, application/x-zip-compressed, multipart/x-zip, rar, application/x-rar-compressed, application/x-rar, application/rar, application/x-compressed, .rar, .zip, .7z, .tar, .gz, .gzip, .tgz, .tar.gz, .tar.gzip, .tar.z, .tar.Z, .tar.bz2, .tar.bz, .tar.bzip2, .tar.bzip, .tbz2, .tbz, .bz2, .bz, .bzip2, .bzip, .tz2, .tz, .z, .war, .jar, .ear, .sar, .rar, .zip, .7z, .tar, .gz, .gzip, .tgz, .tar.gz, .tar.gzip, .tar.z, .tar.Z, .tar.bz2, .tar.bz, .tar.bzip2, .tar.bzip, .tbz2, .tbz, .bz2, .bz, .bzip2, .bzip, .tz2, .tz, .z, .war, .jar, .ear, .sar, .heic, image/heic, video/mov, .mov, video/quicktime, video/quicktime',
-  'customize':`${valj_efb_[indx].file_ctype}`
+  'customize':efb_esc_efb(valj_efb_[indx].file_ctype)
     }
   return `<div class="efb icon efb"><i class="efb  fs-3 ${valj_efb_[indx].icon} ${valj_efb_[indx].icon_color}" id="${valj_efb_[indx].id_}_icon"></i></div>
   <h6 id="${valj_efb_[indx].id_}_txt" class="efb text-center m-1 fs-6">${efb_var.text.dragAndDropA} ${n} </h6> <span class="efb fs-7">${efb_var.text.or}</span>
@@ -311,14 +311,14 @@ function viewfileEfb(id, indx ,filed,form_id) {
     let icon = ``;
     const svg_file = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" fill="currentColor" class="bi bi-file-earmark" viewBox="0 0 16 16">
     <path d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5z"/>
-    <text x="50%" y="67%" dominant-baseline="middle" text-anchor="middle" fill="black" font-size="4">${filename.slice(filename.lastIndexOf('.') + 1)}</text>
+    <text x="50%" y="67%" dominant-baseline="middle" text-anchor="middle" fill="black" font-size="4">${efb_esc_efb(filename.slice(filename.lastIndexOf('.') + 1))}</text>
   </svg>`
     let box_v = `<div class="efb ">
     <button type="button" class="efb btn btn-delete btn-sm bi-x-lg efb" id="rmvFileEfb" onclick="removeFileEfb('${id}',${indx} ,${form_id})"
          aria-label="${efb_var.text.close}" data-bs-toggle="tooltip" data-bs-placement="top" title="${efb_var.text.removeTheFile}"></button>
          <div class="efb card p-2">
           <i class="efb  ico-file ${valj_efb[indx].icon_color} text-center fs-2">${svg_file}</i>
-          <span class="efb  text-muted">${filed.name}</span>
+          <span class="efb  text-muted">${efb_esc_efb(filed.name)}</span>
           </div>
     </div>`;
     if (validExtensions_efb_fun(valj_efb[indx].file, fileType ,indx)) {
@@ -343,7 +343,7 @@ function viewfileEfb(id, indx ,filed,form_id) {
 
     } else {
       let t_m = valj_efb[indx].file!='customize'? valj_efb[indx].file : valj_efb[indx].file_ctype;
-      t_m = t_m.replaceAll(',',` ${efb_var.text.or} `);
+      t_m = efb_esc_efb(t_m).replaceAll(',',` ${efb_var.text.or} `);
       const m  = efb_var.text.pleaseUploadA.replace('NN', t_m);
       document.getElementById(`${id}_-message`).innerHTML = m;
       document.getElementById(`${id}_-message`).style.display='block';
@@ -373,7 +373,7 @@ function viewfileReplyEfb(id, indx, responseMessageId) {
       const responseOptions = { response_id: responseId, response_track: responseTrack };
       if (efb_var.response_upload_token) responseOptions.response_token = efb_var.response_upload_token;
       fun_upload_file_api_emsFormBuilder('resp_file_efb', 'allformat' ,'resp',fileEfb, responseOptions);
-      document.getElementById('name_attach_efb').innerHTML = fileEfb.name.length > 10 ? `${fileEfb.name.slice(0,7)}..` :fileEfb.name;
+      document.getElementById('name_attach_efb').textContent = fileEfb.name.length > 10 ? `${fileEfb.name.slice(0,7)}..` :fileEfb.name;
     } else {
       const m  = efb_var.text.pleaseUploadA.replace('NN', `${efb_var.text['media']} , ${efb_var.text['document']} ${efb_var.text['or']} ${efb_var.text['zip']}`);
       alert_message_efb('', m, 4, 'danger')
@@ -722,7 +722,7 @@ function create_intlTelInput_efb(rndm,iVJ,previewSate,corner){
   load_intlTelInput_efb(rndm,iVJ)
   const formId = valj_efb[iVJ].form_id || 0;
   return `
-  <input type="tel" autocomplete="tel" class="efb  input-efb intlPhone px-2 mb-0 emsFormBuilder_v form-control ${valj_efb[iVJ].el_border_color}  ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${rndm}-el" data-formid="${formId}" data-vid='${rndm}' id="${rndm}_" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${valj_efb[iVJ].name}"  ${valj_efb[iVJ].message!='' ? `aria-describedby="${valj_efb[iVJ].id_}-des"` : ""}  ${valj_efb[iVJ].value.length > 0 ? value = `"${valj_efb[iVJ].value}"` : ''} ${previewSate != true ? 'readonly' : ''} ${disabled}>
+  <input type="tel" autocomplete="tel" class="efb  input-efb intlPhone px-2 mb-0 emsFormBuilder_v form-control ${valj_efb[iVJ].el_border_color}  ${valj_efb[iVJ].el_height} ${corner} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${rndm}-el" data-formid="${formId}" data-vid='${rndm}' id="${rndm}_" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}"  ${valj_efb[iVJ].message!='' ? `aria-describedby="${valj_efb[iVJ].id_}-des"` : ""}  ${valj_efb[iVJ].value.length > 0 ? `value="${efb_esc_efb(valj_efb[iVJ].value)}"` : ''} ${previewSate != true ? 'readonly' : ''} ${disabled}>
  `;
 }
 
@@ -865,17 +865,17 @@ load_intlTelInput_efb = (rndm, iVJ, tries = 0) => {
 add_new_imgRadio_efb=(idin, value, id_ob, tag, parentsID)=>{
  const idx = valj_efb.findIndex(x=>x.id_==id_ob)
  const temp = fun_imgRadio_efb(id_ob,"null",valj_efb[idx]);
-  return`<div class="efb  form-check imgRadio col-md-4 mx-0 px-2 efb2" data-parent="${parentsID}" data-id="${id_ob}"  id="${id_ob}-v">
-  <input class="efb  form-check-input " type="radio" name="${parentsID}"  value="${value}" id="${idin}" data-id="${idin}-id" data-op="${idin}" disabled>
+  return`<div class="efb  form-check imgRadio col-md-4 mx-0 px-2 efb2" data-parent="${parentsID}" data-id="${efb_esc_efb(id_ob)}"  id="${efb_esc_efb(id_ob)}-v">
+  <input class="efb  form-check-input " type="radio" name="${parentsID}"  value="${efb_esc_efb(value)}" id="${efb_esc_efb(idin)}" data-id="${efb_esc_efb(idin)}-id" data-op="${efb_esc_efb(idin)}" disabled>
   ${temp}
   </div>`;
 }
 function terms_el_pro_efb(previewSate, rndm,iVJ){
   let disabled = valj_efb[iVJ].hasOwnProperty('disabled') &&  valj_efb[iVJ].disabled==1? 'disabled' : '';
   return `<div class="efb  form-check">
-  <textarea class="efb  form-control ${valj_efb[iVJ].el_border_color} ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${rndm}-el" data-vid='${rndm}' id="${rndm}_" ${previewSate != true ? 'readonly' : ''} ${disabled}>${valj_efb[iVJ].value_text}</textarea>
-  <input class="efb  form-check-input ${valj_efb[iVJ].el_border_color} ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${rndm}-el" data-vid='${rndm}' id="${rndm}_" type="checkbox" ${valj_efb[iVJ].value.length > 0 ? value = `"${valj_efb[iVJ].value}"` : ''} ${previewSate != true ? 'readonly' : ''} ${disabled}>
-  <label class="efb  form-check-label" for="${rndm}_">${valj_efb[iVJ].value}</label>
+  <textarea class="efb  form-control ${valj_efb[iVJ].el_border_color} ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${rndm}-el" data-vid='${rndm}' id="${rndm}_" ${previewSate != true ? 'readonly' : ''} ${disabled}>${efb_esc_efb(valj_efb[iVJ].value_text)}</textarea>
+  <input class="efb  form-check-input ${valj_efb[iVJ].el_border_color} ${valj_efb[iVJ].el_height} ${valj_efb[iVJ].el_text_color} ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" data-id="${rndm}-el" data-vid='${rndm}' id="${rndm}_" type="checkbox" ${valj_efb[iVJ].value.length > 0 ? `value="${efb_esc_efb(valj_efb[iVJ].value)}"` : ''} ${previewSate != true ? 'readonly' : ''} ${disabled}>
+  <label class="efb  form-check-label" for="${rndm}_">${efb_esc_efb(valj_efb[iVJ].value)}</label>
   </div>`;
 }
 const fun_check_link_city_efb = async (iso2_country, iso2_statePove, indx, form_id) => {
