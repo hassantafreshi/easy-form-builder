@@ -146,7 +146,7 @@ WordPress 6.3 or later and PHP 7.4 or later.
   Tests: `tests/test-persiapay-cancel-r21.js`, `tests/test-payout-gateways.php`, `tests/test-persiapay-provider-text-r21.php`.
 * Payment field (QA r21, decision 22): a visitor who loads the page again while his payment is still being confirmed reads
   so again and then the result; the page showed an empty form, and he could pay twice. Kept in the tab only, until the
-  payment is paid, failed, cancelled or started anew. Tests: `tests/test-pay-field-messages-browser.js`.
+  payment is paid, failed, cancelled or started anew. Pay cannot be pressed while the page waits for the confirmation. Tests: `tests/test-pay-field-messages-browser.js`.
 * Lists of several choices (QA r21, decision 23): a choice with a comma ("Bread, basics") is one choice in the answer. It
   counted as two, so a visitor who had paid could be over the maximum and not send, and an unpaid list lost the choice.
   A restored or prefilled list keeps every choice when it is changed. A visitor back from ZarinPal with a paid dropdown can

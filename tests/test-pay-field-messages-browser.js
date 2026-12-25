@@ -218,6 +218,7 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   t('8: back from the provider, still open: "We are waiting for the payment confirmation"', txt.indexOf(TEXT.pending) !== -1, txt);
   txt = await again();
   t('8: the page loaded again: the same words, the state is asked again', txt.indexOf(TEXT.pending) !== -1 && asked() > 0, [txt, asked()]);
+  t('8: Pay cannot be pressed a second time while the payment is being confirmed', await page.isDisabled('[data-pf-pay]'));
   txt = await again('?other=1');
   t('8: another page (address) of the site in this tab says nothing', txt === '' && asked() === 0, [txt, asked()]);
   statusAnswer = { state: 'paid', form_id: 9, message: 'Paid, thank you.' };
@@ -229,13 +230,13 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   await again(RET);
   statusAnswer = { state: 'failed', form_id: 9, can_retry: true, message: 'Declined.' };
   txt = await again();
-  t('8: failed in the meantime: said with "Try again"; a later load is a fresh form', txt.indexOf('Declined.') !== -1 && await page.isVisible('.efb-pf-retry') && await again() === '', txt);
+  t('8: failed in the meantime: said with "Try again"; a later load is a fresh form', txt.indexOf('Declined.') !== -1 && await page.isVisible('.efb-pf-retry') && await page.isEnabled('[data-pf-pay]') && await again() === '' && await page.isEnabled('[data-pf-pay]'), txt);
   statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 };
   await again(RET + '&efb_pc=1');
   txt = await again();
   t('8: left through the cancel link: a later load is a fresh form', txt === '' && asked() === 0, [txt, asked()]);
   await again(RET);
-  await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); });
+  await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); document.querySelector('[data-pf-pay]').disabled = false; /* as after the end of the wait */ });
   await page.click('[data-pf-pay]'); await page.waitForTimeout(500);
   t('8: a new attempt was started: a later load does not bring the old one back', creates() === 1 && await again() === '', creates());
 

@@ -918,7 +918,11 @@
          return;
       }
       if (st.state === 'pending') {
-         if (el) { keepOpen({ uid: uid, sig: sig, at: location.pathname + location.search }); watch(el, { uid: uid, sig: sig, poll_until: st.poll_until }, fid); }
+         if (!el) return;
+         keepOpen({ uid: uid, sig: sig, at: location.pathname + location.search });
+         var pb = el.querySelector('[data-pf-pay]');
+         if (pb) pb.disabled = true; // the money may have left already: no second payment while this one is confirmed
+         if (!(await watch(el, { uid: uid, sig: sig, poll_until: st.poll_until }, fid)) && pb) pb.disabled = false;
          return;
       }
       show(el, fid, st);
