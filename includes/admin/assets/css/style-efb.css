@@ -1325,6 +1325,10 @@ a.efb.btn {	text-decoration: none;
 .efb.checklist {	min-width: 20%;
 }
 .efb.checklist.col-2 {	width: 16.6667%; border: 1px solid #83859f; } /* also where the theme's script adds .form-control (100%) */
+@media (max-width: 767px) { /* room for "Quantity" in every language */
+   .efb.checklist.col-2 {	width: 30%; padding-inline: .5rem; text-overflow: ellipsis; }
+   .efb:is(.chlRadio, .chlCheckBox) > label.efb.col-8 {	width: 57%; }
+}
 /* The matrix: the stars take the room they need, the question the rest; too little for both = the stars below it. */
 @media (min-width: 768px) {
    .efb.t-matrix > .col-md-8 {	flex: 1 1 8rem; width: auto; }

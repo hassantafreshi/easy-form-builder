@@ -1886,6 +1886,8 @@ function efb_form_filled_efb(rows, sent, form_id) {
     return !dl.includes(v);
   });
 }
+/** QA5-014: a warning toast of an earlier try stays neither over the next step nor over the thank-you. */
+function efb_clear_toasts_efb() { document.querySelectorAll('#alert_container_efb .alert_item_efb').forEach((a) => a.remove()); }
 function efb_esc_text_efb(s) { const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
 async function validation_before_send_efb(form_id) {
   let valj_efb
@@ -2412,8 +2414,7 @@ async function response_fill_form_efb(res ,form_id=0) {
     btn_prev = `efb_go_to_step_direct(${form_id}, ${_backStep})`;
   }
   if (res.data.success == true) {
-    // QA5-014: a warning toast of an earlier try does not stay over the thank-you.
-    document.querySelectorAll('#alert_container_efb .alert_item_efb').forEach((a) => a.remove());
+    efb_clear_toasts_efb();
     // Register and login answer with their message in m and the address in
     // redirect_url; their own cases below redirect, m is not a URL for them.
     if(valj_efb.length>0 && valj_efb[0].hasOwnProperty('thank_you')==true && valj_efb[0].thank_you=='rdrct' && typeof res.data.m === 'string' && t.type != 'register' && t.type != 'login'){
@@ -3664,18 +3665,44 @@ smoothy_scroll_postion_efb=(id, form_id=0)=>{
     ? efb_get_by_id_in_form_efb(form_id, id)
     : document.getElementById(id);
   if (element) {
-    // In the middle when it fits, else from its top: a long step starts at its first line, under a header that stays put.
-    // scrollIntoView also moves a popup or a panel that scrolls by itself.
-    const vh = window.innerHeight || document.documentElement.clientHeight;
-    let top = 0;
-    for (let i = 0; i < 3 && document.elementsFromPoint; i++) {
-      const bar = document.elementsFromPoint(window.innerWidth / 2, top + 1).find((e) => !element.contains(e) && !e.contains(element) && /fixed|sticky/.test(getComputedStyle(e).position) && e.offsetHeight < vh / 2);
-      if (!bar) break;
-      top = Math.max(top + 1, bar.getBoundingClientRect().bottom);
-    }
-    const tall = element.getBoundingClientRect().height > vh - top;
-    if (tall) element.style.scrollMarginTop = Math.max(0, top + 12 - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)) + 'px';
-    element.scrollIntoView({ block: tall ? 'start' : 'center', behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    // In the middle when it fits, else from its top: a long step starts at its first line, under what stays put at the
+    // top: a header of the page, the title bar of a popup or panel that scrolls by itself (scrollIntoView moves both).
+    const root = document.documentElement, style = (e) => getComputedStyle(e);
+    let box = element.parentElement;
+    while (box && (box === document.body || box === root || !/auto|scroll/.test(style(box).overflowY) || box.scrollHeight <= box.clientHeight + 1)) box = box.parentElement;
+    const place = () => {
+      const vh = window.innerHeight || root.clientHeight, b = box ? box.getBoundingClientRect() : null, edge = b ? Math.max(0, b.top) : 0;
+      const bars = (from, x) => {
+        let top = from;
+        for (let i = 0; i < 3 && document.elementsFromPoint; i++) {
+          const all = document.elementsFromPoint(x, top + 1), back = all.findIndex((e) => e.contains(element) && style(e).position === 'fixed'); // behind an open popup nothing covers it
+          const bar = (back < 0 ? all : all.slice(0, back)).find((e) => !element.contains(e) && /fixed|sticky/.test(style(e).position) && e.offsetHeight < vh / 2);
+          if (!bar) break;
+          top = Math.max(top + 1, bar.getBoundingClientRect().bottom);
+        }
+        return top - from;
+      };
+      return { edge: edge, room: box ? Math.min(vh, box.clientHeight) : vh, bar: Math.max(bars(0, window.innerWidth / 2), b ? bars(edge, b.left + b.width / 2) : 0) };
+    };
+    // A menu can become fixed only while the page moves: looked at again when the page stands still. The visitor's own scroll ends it.
+    const run = smoothy_scroll_postion_efb.run = {}, stop = smoothy_scroll_postion_efb.stop = smoothy_scroll_postion_efb.stop || (() => { smoothy_scroll_postion_efb.run = null; });
+    ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    let left = 3;
+    const go = () => {
+      const p = place(), tall = element.getBoundingClientRect().height > p.room - p.bar;
+      element.style.scrollMarginTop = tall ? Math.max(0, p.bar + 12 - (parseFloat(style(box || root).scrollPaddingTop) || 0)) + 'px' : '';
+      element.scrollIntoView({ block: tall ? 'start' : 'center', behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      let last = null, again = 0;
+      const look = () => {
+        if (smoothy_scroll_postion_efb.run !== run || !element.isConnected) return;
+        const y = Math.round(element.getBoundingClientRect().top);
+        if (y !== last) { last = y; again = 0; setTimeout(look, 120); return; }
+        const q = place();
+        if (left && y < q.edge + q.bar - 1) { left--; go(); } else if (!again++) setTimeout(look, 400); // a menu that slides in
+      };
+      look();
+    };
+    go();
   }
 
 }
@@ -4098,6 +4125,7 @@ async function btn_navigate_handle_efb(form_id , form_type , btn_state,el){
             if(prev_btn)prev_btn.classList.remove('d-none');
           }
           no_step = Number(no_step)+1;
+          efb_clear_toasts_efb();
           efb_steps_debug_efb('next:incremented', {
             form_id: form_id,
             next_step_candidate: no_step,
@@ -4900,7 +4928,7 @@ async function handle_change_event_efb_v4(el ,form_id=0){
       const rte_efb = el.type == "textarea" && el.dataset && el.dataset.rte === '1' && window.EFBRichCore;
       value = rte_efb ? window.EFBRichCore.clean(el.value) : sanitize_text_efb(el.value,outp);
       if (rte_efb && window.EFBRichCore.plainLength(value) === 0) value = '';
-      if (value.length == 0 && el.id.endsWith('_chl')) { const r = sendBack_emsFormBuilder_pub.find(x => x && x.id_ob == id_); if (r) delete r.qty; return; }
+      if (value.length == 0 && el.id.endsWith('_chl')) { el.className = colorBorderChangerEfb(el.className, 'border-d'); const r = sendBack_emsFormBuilder_pub.find(x => x && x.id_ob == id_); if (r) delete r.qty; return; }
       if(value.length==0){el_empty_value(id_); return;}
       if(el.classList.contains("intlPhone")==true){
         el.value = el.value.replace(/\s/g, '');
@@ -4966,7 +4994,7 @@ async function handle_change_event_efb_v4(el ,form_id=0){
       if (ob.type == "switch") value = el.checked == true ? efb_var.text.on : efb_var.text.off;
       vd =document.getElementById(`${ob.id_}_-message`)
       // A checklist: the quantity box of a choice is open while the choice is on, empty and closed when it is off.
-      if (/^chl/.test(ob.type)) document.getElementsByName(el.name).forEach((o) => { const q = document.getElementById(o.id + '_chl'); if (q) { q.disabled = !o.checked; if (!o.checked) q.value = ''; } });
+      if (/^chl/.test(ob.type)) document.getElementsByName(el.name).forEach((o) => { const q = document.getElementById(o.id + '_chl'); if (q) { q.disabled = !o.checked; if (!o.checked) { q.value = ''; q.className = colorBorderChangerEfb(q.className, 'border-d'); } } });
       if (el.value.length > 1 || el.checked == true) {
         hide_msg_efb(vd);
       } else {
@@ -5627,7 +5655,9 @@ function efb_invalid_step_efb(form_id, first_id, only) {
     EFBInline.summary(body, items, { box: body.querySelector('.efb-errsum') });
     return;
   }
-  alert_message_efb(only ? (efb_var.text.pleaseEnterVaildValue || 'Please enter a valid value.') : efb_var.text.fillrequiredfields, '', 8, 'warning');
+  // Only the map is left and it has too few points: the toast says that too, not "required fields".
+  const map = items.length === 1 && window.efbMapsCheck ? efb_rows_efb(form_id).find((r) => r && r.id_ === items[0].id && r.type === 'maps') : null;
+  alert_message_efb(map && !efbMapsCheck(map, form_id) ? efb_esc_text_efb(items[0].message) : only ? (efb_var.text.pleaseEnterVaildValue || 'Please enter a valid value.') : efb_var.text.fillrequiredfields, '', 8, 'warning');
   const id = items.length ? items[0].id : first_id;
   if (!id || id === 'null') return;
   smoothy_scroll_postion_efb(id, form_id);
