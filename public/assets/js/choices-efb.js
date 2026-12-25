@@ -563,6 +563,9 @@
 
   /* ------------------------------------------------------------------ checks of Next and Send */
 
+  /** QA r21 (decision 23): the money is taken (the older payment fields add the row "payment"): a paid choice is refused no more. */
+  const paidRow = (fid) => (Array.isArray(G.rows()) ? G.rows() : []).some((r) => r && r.id_ === 'payment' && Number(r.form_id) === Number(fid));
+
   /** The F05 refusal of one field now, or null: {msg}. Shown at the field by check(). */
   function problem(fid, f) {
     if (!f || !f.id_) return null;
@@ -573,7 +576,7 @@
       const text = byId(fid, f.id_ + '_oth_t');
       if (radio && radio.checked && text && text.value.trim() === '') return { msg: fill(T('otherReq', 'Please describe your “Other” answer for %s.'), [f.name || '']) };
     }
-    if (TYPES.minmax.indexOf(t) !== -1) {
+    if (TYPES.minmax.indexOf(t) !== -1 && !(t.indexOf('pay') === 0 && paidRow(fid))) {
       let n = 0;
       if (t === 'multiselect' || t === 'payMultiselect') { const r = list[0]; n = r && typeof r.value === 'string' ? r.value.split('@efb!').filter((x) => x.trim() !== '').length : 0; }
       else n = list.filter((r) => r.id_ob).length;
@@ -702,6 +705,17 @@
   }
 
   if (root && root.document && root.addEventListener) {
+    // QA r21 (decision 22): the pay button of the older payment fields: too few or too many paid choices are said before the visitor pays.
+    root.document.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('#paypalEfb, #persiaPayEfb, #btnStripeEfb') : null;
+      const fid = b && b.closest('[id^="body_efb_"]') ? b.closest('[id^="body_efb_"]').id.slice(9) : '';
+      const box = (f) => byId(fid, f.id_ + '_options');
+      const bad = fid && rowsOf(fid).find((f) => f && /^pay(Mul|Che)/.test(f.type) && box(f) && box(f).offsetParent && !check(f, fid));
+      if (!bad) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      (box(bad).querySelector('input') || box(bad)).focus();
+    }, true);
     root.document.addEventListener('efb:prepared', (e) => {
       const d = e && e.detail;
       if (d && d.formId && d.stock) applyStock(String(d.formId), d.stock);

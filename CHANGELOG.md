@@ -147,6 +147,11 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Payment field (QA r21, decision 22): a visitor who loads the page again while his payment is still being confirmed reads
   so again and then the result; the page showed an empty form, and he could pay twice. Kept in the tab only, until the
   payment is paid, failed, cancelled or started anew. Tests: `tests/test-pay-field-messages-browser.js`.
+* Lists of several choices (QA r21, decision 23): a choice with a comma ("Bread, basics") is one choice in the answer. It
+  counted as two, so a visitor who had paid could be over the maximum and not send, and an unpaid list lost the choice.
+  A restored or prefilled list keeps every choice when it is changed. A visitor back from ZarinPal with a paid dropdown can
+  send (the restore stopped with an error). Too few or too many paid choices are said before the pay button of the older
+  payment fields starts a payment, and no longer refused after it. Tests: `tests/test-multiselect-comma-r21.js`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'

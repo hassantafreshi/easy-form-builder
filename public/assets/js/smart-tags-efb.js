@@ -704,11 +704,13 @@
     return false;
   }
   function prefillMultiselect(fid, r, f, want, rootEl) {
-    var labels = [];
-    want.forEach(function (w) { var hit = matchOption(f.options, w); if (hit && labels.indexOf(hit.label) === -1) labels.push(hit.label); });
+    var labels = [], ids = [];
+    want.forEach(function (w) { var hit = matchOption(f.options, w); if (hit && labels.indexOf(hit.label) === -1) { labels.push(hit.label); ids.push(hit.id); } });
     if (!labels.length) return false;
     var box = rootEl.querySelector('.efblist.inplist[data-vid="' + r.id_ + '"]');
-    if (box) { box.setAttribute('data-select', labels.join(',')); box.textContent = labels.join(','); }
+    // QA r21: by the choices' ids, so one more choice keeps these.
+    if (box && typeof ms_set_efb === 'function') ms_set_efb(box, ids);
+    else if (box) { box.setAttribute('data-select', labels.join(',')); box.textContent = labels.join(','); }
     store({ id_: r.id_, name: str(r.name), id_ob: r.id_ + '_options', amount: r.amount, type: r.type, value: labels.join('@efb!'), session: sessionG(), form_id: Number(fid) }, fid);
     return true;
   }

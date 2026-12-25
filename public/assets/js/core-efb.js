@@ -944,7 +944,7 @@ function efb_init_fields_in_efb(root) {
       const ms_valj = (typeof get_structure_by_form_id_efb === 'function' && ms_fid) ? get_structure_by_form_id_efb(ms_fid) : valj_efb;
       const ms_ob_def = ms_valj.find(x => x.id_ === ms_vid);
       if (!ms_ob_def) continue;
-      const ms_v = msEl.innerHTML.trim().replaceAll(',', '@efb!');
+      const ms_v = typeof ms_value_efb === 'function' ? ms_value_efb(msEl).trim() : msEl.innerHTML.trim().replaceAll(',', '@efb!');
       if (!ms_v || ms_v.trim() === efb_var.text.selectOption.trim()) continue;
       const ms_push = { id_: ms_vid, name: ms_ob_def.name, amount: ms_ob_def.amount, type: ms_ob_def.type, value: ms_v, session: sessionPub_emsFormBuilder, form_id: ms_fid };
       fun_sendBack_emsFormBuilder(ms_push);

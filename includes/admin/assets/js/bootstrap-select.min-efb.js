@@ -10,6 +10,29 @@ let default_val_efb = "Select an option";
 let inputSearch_efb;
 let ArrSearch_efb = Array.prototype;
 
+/* QA r21 (decision 23): the choices of a list are read from its chosen rows. The answer was the box's text cut at every
+   comma, so "Bread, basics" counted as two choices: a visitor who had paid was over the maximum and could not send, and the
+   server dropped the choice from an unpaid list. */
+const ms_row_efb = (l, id) => document.querySelector(`[data-list="${l.dataset.id}"] [data-row="${id}"]`);
+const ms_names_efb = (l) => String(l.dataset.select || '').split('@efb!').map((x) => x.trim() && ms_row_efb(l, x.trim())).filter(Boolean).map((r) => r.dataset.name);
+/* The answer as it is sent: each name as the page writes it ("&amp;"), "@efb!" after each; with nothing chosen the box's hint. */
+const ms_value_efb = (l) => {
+    const t = document.createElement('i'), n = ms_names_efb(l).map((x) => { t.textContent = x; return t.innerHTML; });
+    return n.length ? n.join('@efb!') + (l.dataset.no == 1 ? '' : '@efb!') : l.innerHTML;
+};
+/* Shows these choices (ids) as the chosen ones: an answer restored or filled in from the address. */
+const ms_set_efb = (l, ids) => {
+    const one = l.dataset.no == 1;
+    document.querySelectorAll(`[data-list="${l.dataset.id}"] tr[data-row]`).forEach((r) => {
+        const on = ids.includes(r.dataset.row), h = r.querySelector('th');
+        r.classList.toggle('border-info', on);
+        if (h) h.className = on ? 'bi-check-square text-info efb' : 'efb bi-square efb';
+    });
+    l.dataset.select = one ? ids[0] || '' : ids.map((x) => `${x} @efb!`).join('');
+    l.textContent = ms_names_efb(l).join(',') + (one ? '' : ',');
+    ms_aria_efb(l.dataset.id);
+};
+
 function returnValueSelectedOfListEfb(dataSetId) {
     const l = document.querySelector(`[data-idset="${dataSetId}"].efb.efblist.inplist`);
     let s = l.dataset.select.split('@efb!');
@@ -118,8 +141,7 @@ document.addEventListener("click", (evnt) => {
                 let fc = e.querySelector("TH");
                 if (l.dataset.select.includes(r)) {
                     l.dataset.select = l.dataset.select.replace(`${r} @efb!`, '');
-                    const v = l.textContent.length == (l.textContent.indexOf(',') + 1) ? default_val_efb : ''
-                    l.textContent = l.textContent.replace(`${e.dataset.name},`, () => v);
+                    l.textContent = ms_names_efb(l).join(',') + ',';
                     if (l.dataset.icon == 1) fc.className = "bi-square efb";
                     e.className = "efblist";
                     if (l.dataset.select.length < 1) {
@@ -144,7 +166,7 @@ document.addEventListener("click", (evnt) => {
                     break;
             }
             if ((typeof ajax_object_efm) == 'object') {
-                const v = l.innerHTML.replaceAll(`,`, "@efb!");
+                const v = ms_value_efb(l);
                 const el_o = l.dataset.select.split(" @efb!");
                 const ms_form_id = e.dataset.formid || (l.closest('[data-formid]') ? l.closest('[data-formid]').dataset.formid : '') || (typeof form_ID_emsFormBuilder !== 'undefined' ? form_ID_emsFormBuilder : 0);
                 const ms_valj = (typeof get_structure_by_form_id_efb === 'function' && ms_form_id) ? get_structure_by_form_id_efb(ms_form_id) : valj_efb;

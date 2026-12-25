@@ -946,8 +946,10 @@ async function fun_offline_Efb() {
        break;
       case 'paySelect':
       case 'select':
-
-        document.getElementById(value.id_ob).value = value.value;
+        /* QA r21 (decision 23): the row of a paid dropdown names the choice, not the element; the restore stopped here with
+           an error and a visitor back from the bank, who had paid, could not send. */
+        el = document.getElementById(`${value.id_}_options`) || document.getElementById(value.id_ob);
+        if (el) el.value = value.value;
 
         el=value.type;
         break;
@@ -965,18 +967,12 @@ async function fun_offline_Efb() {
       case 'payMultiselect':
 
         const op = document.getElementById(`${value.id_}_options`)
-        op.innerHTML = efb_esc_efb(value.value.replaceAll('@efb!', ','));
-        const vs = value.value.split('@efb!');
-        for (let v of vs) {
-          el = document.querySelector(`.efblist  [data-name="${v.replace(/["\\]/g, '\\$&')}"]`)
-          if (el) {
-            el.className += ` border-info`;
-            el.innerHTML = `
-                <th scope="row" class="bi-check-square text-info efb"></th>
-                <td class="efb  ms">${efb_esc_efb(v)}</td>
-                `
-            op.dataset.select = `${el.dataset.row} @efb!`
-          }
+        if (op) {
+          op.innerHTML = efb_esc_efb(value.value);
+          const vs = op.textContent.split('@efb!').filter(Boolean), ids = String(value.ids || '').split(',');
+          const on = Array.from(document.querySelectorAll(`[data-list="${op.dataset.id}"] tr[data-row]`)).filter((r) => vs.includes(r.dataset.name) || ids.includes(r.dataset.row)).map((r) => r.dataset.row);
+          op.textContent = vs.join(',');
+          if (on.length && typeof ms_set_efb === 'function') ms_set_efb(op, on);
         }
 
         el=value.type;

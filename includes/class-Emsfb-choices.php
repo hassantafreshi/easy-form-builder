@@ -401,14 +401,16 @@ class Choices {
 	 */
 	public static function count_check(array $rows, array $items, array $ignored = array(), $lanText = array()) {
 		$count = array();
+		$paid = false; // QA r21 (decision 23): the older payment fields send after the money is taken (their row "payment", checked with the provider next)
 		foreach ($items as $it) {
+			if (is_array($it) && 'payment' === ($it['id_'] ?? '')) $paid = true;
 			if (!is_array($it) || !isset($it['id_'], $it['id_ob']) || !is_scalar($it['id_'])) continue;
 			$count[(string) $it['id_']] = (isset($count[(string) $it['id_']]) ? $count[(string) $it['id_']] : 0) + 1;
 		}
 		foreach ($rows as $i => $f) {
 			if ($i < 1 || !is_array($f) || !isset($f['id_']) || !in_array(self::type_of($f), array('checkbox', 'payCheckbox', 'chlCheckBox'), true)) continue;
 			$id = (string) $f['id_'];
-			if (isset($ignored[$id])) continue;
+			if (isset($ignored[$id]) || ($paid && 'payCheckbox' === self::type_of($f))) continue;
 			$n = isset($count[$id]) ? $count[$id] : 0;
 			$r = self::limit_check($f, $n, $lanText);
 			if ($r) return $r;
