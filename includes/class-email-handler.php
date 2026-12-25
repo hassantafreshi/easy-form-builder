@@ -803,12 +803,10 @@ class EmsfbEmailHandler {
             if (strpos($m, '<h2>') !== false || strpos($m, '<div') !== false) {
                 return $m;
             } else {
-                $link = strpos($link, "?") !== false ? $link . '&track=' . $m : $link . '?track=' . $m;
                 return "<h2 style='text-align:center'>" . $lang["newMessageReceived"] . "</h2>
                 <p style='text-align:center'>" . $lang["trackingCode"] . ": " . "<bdi dir='ltr'>" . $m . "</bdi>" . " </p>" . $tracking_section;
             }
         } else {
-            $link = strpos($link, "?") !== false ? $link . '&track=' . $m[0] : $link . '?track=' . $m[0];
             $divStyle = $this->build_content_div_style($msgStyles, 'center');
             return "<div style=\"" . $divStyle . "\">" . $m[1] . " </div>" . $tracking_section;
         }

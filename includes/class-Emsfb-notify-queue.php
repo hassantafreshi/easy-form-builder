@@ -405,12 +405,80 @@ class Notify_Queue {
 		return strlen($url) > 1000 ? home_url('/') : $url;
 	}
 
-	/** The address of an entry on a page ($admin: as staff). The page may have a query of its own (plain permalinks). */
+	/** The address of a post everyone may open (published, no password), or ''. */
+	public static function post_url($id) {
+		$po = is_numeric($id) && $id > 0 ? get_post((int) $id) : null;
+		return $po && is_post_publicly_viewable($po) && $po->post_password === '' ? (string) get_permalink($po) : '';
+	}
+
+	/** Whether an address is the home page's, with any query (every page's with plain permalinks). */
+	private static function at_home($url) {
+		$p = function ($u) { return rtrim(preg_replace('#/index\.php$#', '', (string) wp_parse_url($u, PHP_URL_PATH)), '/'); };
+		return $p($url) === $p(home_url('/'));
+	}
+
+	/** The published posts with a form, the newest first. */
+	private static function form_posts($form) {
+		return class_exists('\\Emsfb\\Portal_Core') ? array_column(Portal_Core::form_pages()[(int) $form] ?? array(), 'id') : array();
+	}
+
+	/**
+	 * The page an entry was sent from. The page's script cuts the query off its address, which with plain permalinks names
+	 * the page (/?page_id=5); $query is that query (null: a script that does not send it: the referer's), $id the post the
+	 * script names. All of it is the visitor's word: only a public post's own address takes the place of the home page's.
+	 */
+	public static function page($url, $query = null, $id = 0, $form = 0) {
+		if (!is_string($url) || $url === '' || self::link($url) !== $url) return $url;
+		if (preg_match('#/wp-(?:admin|json|login\.php)(?:[/?]|$)#', $url)) return home_url('/');
+		if (!self::at_home($url)) return $url;
+		$u = explode('?', strtok($url, '#'), 2);
+		if (!isset($u[1]) && $query === null) {
+			$r = explode('?', strtok(wp_unslash($_SERVER['HTTP_REFERER'] ?? ''), '#'), 2); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only compared and parsed
+			if ($r[0] === $u[0]) $query = $r[1] ?? null;
+		}
+		parse_str(substr((string) ($u[1] ?? $query), 0, 2000), $q);
+		$q = array_filter($q, 'is_scalar');
+		$as = function ($to) use ($q) { return isset($q['lang']) && preg_match('/^[\w-]{2,12}$/', $q['lang']) ? add_query_arg('lang', $q['lang'], $to) : $to; };
+		$named = array_intersect_key($q, array('page_id' => 1, 'p' => 1, 'attachment_id' => 1));
+		foreach ($named as $n) if ($to = self::post_url($n)) return isset($u[1]) ? $url : $as($to);
+		if (isset($u[1])) return $named ? home_url('/') : $url;
+		if ($to = self::post_url($id)) {
+			parse_str((string) wp_parse_url($to, PHP_URL_QUERY), $own);
+			// No query names it (an older script, or a page whose address a script cleaned): the form stands on that post.
+			if (array_diff_key($own, array('lang' => 1)) && (!array_diff_assoc($own, $q) || (($query === null || get_post_type((int) $id) === 'page') && in_array((int) $id, self::form_posts($form), true)))) return $as($to);
+		}
+		return $url;
+	}
+
+	/** The page of a message sent within a request: the referer's, or the entry's own ($page) when that names none (or a screen of WordPress). */
+	public static function referer($page) {
+		$r = isset($_SERVER['HTTP_REFERER']) ? self::page(self::link(sanitize_url(wp_unslash($_SERVER['HTTP_REFERER'])))) : '';
+		if (is_string($page) && strlen($page) > 5 && ($r === '' || (strpos($r, '?') === false && self::at_home($r)))) return $page;
+		return $r === '' ? get_site_url() : $r;
+	}
+
+	/**
+	 * An entry stored with the home page as its page before page() was asked (its w_link row has no 'page'), plain
+	 * permalinks: a public page of its form, unless the home page is one of them. The entry stays as it is.
+	 */
+	private static function entry_page($url, $code) {
+		global $wpdb;
+		if (strpos($url, '?') !== false || (string) $code === '' || get_option('permalink_structure') || !self::at_home($url)) return $url;
+		$e = $wpdb->get_row($wpdb->prepare("SELECT form_id, content FROM `{$wpdb->prefix}emsfb_msg_` WHERE track = %s ORDER BY msg_id DESC LIMIT 1", $code)); // phpcs:ignore WordPress.DB
+		$rows = $e ? json_decode(emsfb_json_normalize_efb($e->content), true) : null;
+		$l = is_array($rows) ? end($rows) : null;
+		if (!is_array($l) || ($l['type'] ?? '') !== 'w_link' || isset($l['page'])) return $url;
+		$to = array_filter(array_map(array(__CLASS__, 'post_url'), self::form_posts($e->form_id)));
+		foreach ($to as $u) if (strpos($u, '?') === false) return $url;
+		return $to ? reset($to) : $url;
+	}
+
+	/** The address of an entry on a page ($admin: as staff, or a parameter of its own). The page may have a query itself (plain permalinks). */
 	public static function track($url, $code, $admin = false) {
-		$p = explode('#', (string) $url, 2);
+		$p = explode('#', self::entry_page((string) $url, $code), 2);
 		$q = explode('?', $p[0], 2);
 		$rest = array_filter(explode('&', $q[1] ?? ''), function ($x) { return $x !== '' && !preg_match('/^(track|sc|user)(=|$)/', $x); });
-		return $q[0] . '?' . implode('&', array_merge($rest, array('track=' . rawurlencode((string) $code)))) . ($admin ? '&user=admin' : '') . (isset($p[1]) ? '#' . $p[1] : '');
+		return $q[0] . '?' . implode('&', array_merge($rest, array('track=' . rawurlencode((string) $code)))) . ($admin ? '&' . (is_string($admin) ? $admin : 'user=admin') : '') . (isset($p[1]) ? '#' . $p[1] : '');
 	}
 
 	/** A message's links to an entry; an owner's text may build one itself: [link_page]?track=[confirmation_code]. */

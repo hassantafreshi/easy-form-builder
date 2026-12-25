@@ -2824,8 +2824,10 @@ remove_ttmsg_efb=(id)=>{
   hide_msg_efb(m);
 }
 change_url_back_persia_pay_efb=()=>{
-  const indx = document.URL.indexOf('?');
-  if(indx!=-1)history.pushState({'page_id': 1},`${document.title} !`, document.URL.slice(0,indx));
+  // Only what a link or the bank added: with plain permalinks the rest names the page (?page_id=5).
+  const u = new URL(document.URL), had = u.search;
+  ['track','sc','user','Authority','Status'].forEach((k)=>u.searchParams.delete(k));
+  if(had && u.search!==had)history.pushState({'page_id': 1},`${document.title} !`, u.href);
 }
 window.addEventListener("popstate",e=>{
   // A #anchor link (the theme's skip link, say) pops a null or object state.

@@ -2969,7 +2969,9 @@ public function check_nonce_permission_efb($request) {
 		$session_id = sanitize_text_field($request_data['sid']);
 		$this->id = sanitize_text_field($request_data['id']);
 		$page_id = sanitize_text_field($request_data['page_id']);
-		$request_data['url'] = $url = sanitize_url($request_data['url']);
+		$url = sanitize_url($request_data['url']);
+		if (class_exists('\\Emsfb\\Notify_Queue')) $url = \Emsfb\Notify_Queue::page($url, isset($request_data['query']) && is_string($request_data['query']) ? $request_data['query'] : null, $page_id, $this->id);
+		$request_data['url'] = $this->page_efb = $url;
 
 		if(empty($this->efbFunction)) {
 			$this->efbFunction = $efbFunction;
@@ -3552,7 +3554,7 @@ public function check_nonce_permission_efb($request) {
 					if ($error_message == '') $error_message = $this->lanText['pleaseMakeSureAllFields'];
 				}
 
-				array_push($validated_items, ['type' => 'w_link', 'value' => $url, 'amount' => -1]);
+				array_push($validated_items, ['type' => 'w_link', 'value' => $url, 'amount' => -1, 'page' => 1]);
 				if($currency!=''){
 				 	foreach ($validated_items as $key => $value) {
 						if (!is_array($value) || !isset($value['type'])) continue;
@@ -4149,7 +4151,7 @@ public function check_nonce_permission_efb($request) {
 								// QA r20 M1: a list again after a repeated row is dropped (a gap made the stored entry an object: it opened empty).
 								$filtered = array_unique(array_merge($validated_items, $saved_payment_content), SORT_REGULAR);
 								$filtered = array_values($filtered);
-								$filtered[] = array('type' => 'w_link', 'id_' => 'w_link', 'id' => 'w_link', 'value' => $url, 'amount' => -1);
+								$filtered[] = array('type' => 'w_link', 'id_' => 'w_link', 'id' => 'w_link', 'value' => $url, 'amount' => -1, 'page' => 1);
 								/* What the notification email must describe is the record that
 								 * was just stored, not the leftovers of the final request.
 								 * $validated_items holds only the non-payment fields the
@@ -6579,6 +6581,7 @@ public function check_nonce_permission_efb($request) {
 
 		$reply_event_type = ($rsp_by == 'admin') ? 'admin_reply' : 'received_reply';
 		$this->id = $form_id;
+		$this->page_efb = $link_w;
 		$this->efb_intgrate_with_3rd_party_services_efb($track, $valobj ?? [], $valn, $reply_event_type);
 
 		$response = array(
@@ -7049,6 +7052,8 @@ public function check_nonce_permission_efb($request) {
 	private $smart_ctx_efb = null;
 	/** Hidden fields of the submitted form, id => field row. */
 	private $smart_hidden_efb = array();
+	/** The page of the entry at hand (its messages link to it). */
+	private $page_efb = '';
 	/** The request of this submission (for a context built after the field loop). */
 	private $smart_req_efb = array();
 
@@ -7562,13 +7567,9 @@ public function check_nonce_permission_efb($request) {
 		if(strlen($link)>5){
 
 			$isRegistrationState = in_array($state[$i], ['newUser', 'register']) || (isset($state[0]) && $state[0] === 'newUser');
-			$trackParam = $isRegistrationState ? '' : urlencode($track);
-			$link_w[$i] = strpos($link,'?')!==false ? $link . ($trackParam ? '&track='.$trackParam : '') : $link . ($trackParam ? '?track='.$trackParam : '');
+			$trackParam = $isRegistrationState ? '' : (string) $track;
+			$link_w[$i] = $trackParam ? \Emsfb\Notify_Queue::track($link, $track, $i == 0 ? 'sc=' . $this->genrate_sacure_code_admin_email($track) : false) : $link;
 			if ($i == 1 && $trackParam) $link_w[1] = apply_filters('efb_entry_view_url', $link_w[1], 0, (string) $track, 'email'); // F20-core P8
-			if($i==0 && !$isRegistrationState){
-				$sc = $this->genrate_sacure_code_admin_email($track);
-				$link_w[$i] .= (strpos($link_w[$i],'?')!==false ? '&' : '?') . 'sc='.$sc;
-			}
 		}else{
 			$link_w[$i] = $homeUrl;
 		}
@@ -7939,12 +7940,7 @@ public function check_nonce_permission_efb($request) {
 
 			$lst    = end($content);
 			$link_w = (is_array($lst) && isset($lst['type']) && $lst['type']==="w_link" && isset($lst['value']) && is_string($lst['value'])) ? $lst['value'] : '';
-			if (class_exists('\\Emsfb\\Notify_Queue')) $link_w = \Emsfb\Notify_Queue::link($link_w);
-			if (strlen($link_w)>5){
-				$link_w = (strpos($link_w,'?')!==false) ? ($link_w.'&track='.$track) : ($link_w.'?track='.$track);
-			} else {
-				$link_w = home_url();
-			}
+			$link_w = strlen($link_w)>5 && class_exists('\\Emsfb\\Notify_Queue') ? \Emsfb\Notify_Queue::track(\Emsfb\Notify_Queue::link($link_w), $track) : home_url();
 
 			// QA r20 M1: the prices are in the currency of the payment (any gateway, wherever its row stands), else the form's.
 			if (!class_exists('\Emsfb\Payment_Row') && is_readable(EMSFB_PLUGIN_DIRECTORY . 'includes/payments/class-Emsfb-payment-row.php')) require_once EMSFB_PLUGIN_DIRECTORY . 'includes/payments/class-Emsfb-payment-row.php';
@@ -9991,7 +9987,7 @@ public function check_nonce_permission_efb($request) {
 		/* Register/login forms skip the page-URL check the other form types
 		 * get, so only keep a link that points at this site. */
 		$link = (is_string($page_url) && $this->is_same_site_url_efb($page_url)) ? $page_url : (function_exists('home_url') ? home_url('/') : '');
-		$rows[] = array('type' => 'w_link', 'value' => $link, 'amount' => -1);
+		$rows[] = array('type' => 'w_link', 'value' => $link, 'amount' => -1, 'page' => 1);
 		return $rows;
 	}
 
@@ -10260,7 +10256,7 @@ public function check_nonce_permission_efb($request) {
 			'state'    => $status_,
 			'username' => rawurlencode($username),
 			'fid'      => $fid,
-		], get_permalink($page_id));
+		], \Emsfb\Notify_Queue::post_url($page_id) ?: \Emsfb\Notify_Queue::link($this->page_efb ?: home_url('/')));
 
 		return [
 			'url'      => $url,
@@ -10858,7 +10854,7 @@ public function check_nonce_permission_efb($request) {
 			'attempt_key'    => $ctx['attempt_key'],
 			'method'         => $ctx['method'],
 			'expected_minor' => $ctx['expected_minor'],
-			'page_url'       => $ctx['page_url'] !== '' ? $ctx['page_url'] : $url,
+			'page_url'       => $ctx['page_url'] !== '' && strlen($ctx['page_url']) <= 500 ? $ctx['page_url'] : $url, // as long as its column
 			'locale'         => $ctx['locale'],
 			'ip'             => $this->ip,
 			'payer_email'    => $payer_email,
@@ -11885,7 +11881,7 @@ public function check_nonce_permission_efb($request) {
 			'track_code'       => $track_code,
 			'form_id'          => intval($this->id),
 			// QA r8 B1: a send without the visitor's request ("Not spam", a payment finished later) names the form's page.
-			'page_url'         => isset($integration_args['page_url']) && is_string($integration_args['page_url']) && $integration_args['page_url'] !== '' ? sanitize_url($integration_args['page_url']) : (isset($_SERVER['HTTP_REFERER']) ? sanitize_url(wp_unslash($_SERVER['HTTP_REFERER'])) : get_site_url()),
+			'page_url'         => isset($integration_args['page_url']) && is_string($integration_args['page_url']) && $integration_args['page_url'] !== '' ? sanitize_url($integration_args['page_url']) : \Emsfb\Notify_Queue::referer($this->page_efb),
 			'event_type'       => $event_type,
 			'submitted_values' => $submitted_values,
 			'form_fields'      => $form_fields_array,
