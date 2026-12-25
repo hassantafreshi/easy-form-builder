@@ -169,9 +169,10 @@ module.exports = function (S) {
       /* R7: ?efb_pay=1 on a password-locked form → the lock screen. */
       const P = form('FXW R7 locked', 'acc_lock=password&acc_pw=open-r7&acc_scope=view_fill');
       const payUrl = P.url + (P.url.indexOf('?') === -1 ? '?' : '&') + 'efb_pay=1';
-      /* R13: weekly hours (every day 00:00-00:01) and the final close later today, before the next opening. */
-      const close = wp('eval', 'echo wp_date("Y-m-d\\TH:i", time() + 1800);').trim();
-      const W = form('FXW R13 hours', 'sched_weekly=' + enc('0123456@00:00-00:01') + '&sched_weekly_msg=&sched_close=' + enc(close));
+      /* R13: weekly hours (every day the one minute that was ten minutes ago) and the final close in half an hour, before the
+         next opening at any time of the day. */
+      const [close, hours] = wp('eval', 'echo wp_date("Y-m-d\\TH:i", time() + 1800) . " " . wp_date("H:i", time() - 600) . "-" . wp_date("H:i", time() - 540);').trim().split(' ');
+      const W = form('FXW R13 hours', 'sched_weekly=' + enc('0123456@' + hours) + '&sched_weekly_msg=&sched_close=' + enc(close));
       /* R6: a timed form, its start cookie removed before the submit. */
       const T = form('FXW R6 timed', 'time_limit=5&time_mode=block');
       for (const [loc, w, tag] of SIZES) {
