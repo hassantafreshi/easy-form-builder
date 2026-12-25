@@ -2178,8 +2178,8 @@ function show_setting_window_efb(idset, opts) {
 
         break;
       case "html":
-        let valHTML = valj_efb[indx].value.replace(/@!/g,`"`);
-         valHTML = valj_efb[indx].value.replace(/@efb@nq#/g,`\n`);
+        // As efbFunction::html_code_efb(): marks an earlier save left inside a value's quotes go.
+        let valHTML = valj_efb[indx].value.replace(/(=")(?:@!)+|(?:@!)+(?=")/g, '$1').replace(/@!/g, `"`).replace(/@efb@nq#/g, `\n`);
 
         body = `
         <div class="efb  mb-3">

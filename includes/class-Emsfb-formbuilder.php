@@ -1329,7 +1329,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$texts['notFound']
 			);
 		} else {
-			$ui = str_replace(['@!', '@efb@nq#'], ['"', ''], $vj->value);
+			$ui = \efbFunction::html_code_efb($vj->value);
 			$allowed = wp_kses_allowed_html( 'post' );
 			$allowed['style']  = [];
 			$allowed['iframe'] = [

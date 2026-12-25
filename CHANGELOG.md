@@ -518,6 +518,9 @@ WordPress 6.3 or later and PHP 7.4 or later.
   byte for byte, and an edited one keeps its fonts. The first-run e-mail
   check opens for an administrator only (its requests need one) and waits for one. The note "Only an administrator can
   change this." stays inside its column. Tests: `tests/test-email-designer-keeps-stored.js`.
+* Fixed: an HTML field whose code is stored with the older marks for quotes kept its text but lost its links, pictures,
+  embeds, styles and classes when the form was saved again. The code is now cleaned as it is drawn, and a value an earlier
+  version saved that way draws again. Tests: `tests/test-html-field-save.php`.
 * Hardening: the older Stripe, PayPal and Persia Pay fields. PayPal order, capture and subscription ids are read only in
   PayPal's own form, and only a payment this site started is captured. A PayPal subscription counts as paid when PayPal
   says so (while PayPal cannot be reached the entry is kept as pending); a Stripe subscription when its first payment

@@ -8268,6 +8268,11 @@ class efbFunction {
 		return class_exists('\\Emsfb\\Calc') && \Emsfb\Calc::is_key($k, is_string($type) ? $type : '');
 	}
 
+	/** An HTML field's code: the builder sends " as @! and a line break as @efb@nq#. Marks an earlier save left inside a value's quotes go. */
+	public static function html_code_efb($v, $nl = '') {
+		return str_replace(array('@!', '@efb@nq#'), array('"', $nl), (string) preg_replace('/(=")(?:@!)+|(?:@!)+(?=")/', '$1', (string) $v));
+	}
+
 	public function sanitize_obj_msg_efb ($valp){
 
 		foreach ($valp as $key => $val) {
@@ -8291,7 +8296,7 @@ class efbFunction {
 							}
 							$valp[$key][$k] =$v;
 						}else{
-							$valp[$key][$k] =$type!="html" ? sanitize_text_field($v) : $this->sanitize_full_html_efb($v);
+							$valp[$key][$k] =$type!="html" ? sanitize_text_field($v) : str_replace("\n", '@efb@nq#', $this->sanitize_full_html_efb(self::html_code_efb($v, "\n")));
 						}
 
 					break;
