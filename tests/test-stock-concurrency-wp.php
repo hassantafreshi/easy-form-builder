@@ -23,6 +23,7 @@ function t($name, $actual, $expected) {
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$H->fill = 4; // a person's time: a faster answer goes to the spam box, which holds no place
 $H->ctl('plan', '3');
 $H->ctl('f11-mu');
 $H->ctl('f05-mu');
@@ -31,6 +32,7 @@ $H->ctl('set-option', 'efb_e2e_f05_plan', 'open');
 $burst = function ($fid, $rows_fn, $n) use ($H) {
 	$preps = array();
 	for ($i = 0; $i < $n; $i++) { $H->fresh_jar(); $preps[] = array($H->prepare($fid), $H->jar); }
+	usleep((int) ($H->fill * 1000000));
 	$mh = curl_multi_init();
 	$hs = array();
 	foreach ($preps as $i => $pp) {
