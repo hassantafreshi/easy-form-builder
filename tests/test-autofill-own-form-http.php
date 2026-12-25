@@ -3,8 +3,8 @@
  * Auto-Populate over HTTP on the e2e site (tests/f12b-http-lib.php; the add-on linked in vendor/autofill):
  *  A autofill/get answers for the form of the page's session only, whatever other form the request names;
  *  B "previous entries": a signed-in visitor gets the own entry, nobody else's; a guest gets none;
- *  C a data set still fills the form for a guest, a user and the admin (one search field is enough), a draft only for its
- *    admin, and one address asks a limited number of times;
+ *  C a data set still fills the form for a guest, a user and the admin, a draft only for its admin; with two search
+ *    fields a row has to match both; one address asks a limited number of times, whatever address a header names;
  *  D autofill/external: a value stays one value in the address and in the JSON body; the form's own rules hold; no
  *    transport text in the answer.
  *
@@ -105,6 +105,14 @@ $a = $get($set, array($set['ids']['em'] => 'C999'));
 t('C an unknown number: nothing', array(!empty($a['success']), $a['http']), array(false, 200));
 $raw = $get($set, array(), array('data' => '[1,{"id":["x"],"value":{"y":1}},{"value":"C200"}]'));
 t('C rows of another shape: nothing, no error', array(!empty($raw['success']), $raw['http']), array(false, 200));
+$two = $F('Autofill: two search fields', '', 'phone');
+$mode($two, '$nt = "' . $two['ids']['nt'] . '"; $r[0]["auto_fill"] = 1; $r[0]["autofill_id"] = ' . $data_id . '; $r[0]["autofill_conditions"] = array(array("id_" => $em, "source" => "no"), array("id_" => $nt, "source" => "city"));');
+$both = array();
+foreach (array(array('C200', 'Basel'), array('C100', 'Bern'), array('C200', 'Bern'), array('C999', 'Basel'), array('C200', ''), array('C200', null), array(null, 'Basel')) as $v) {
+	$a = $get($two, array_filter(array($two['ids']['em'] => $v[0], $two['ids']['nt'] => $v[1]), 'is_string'));
+	$both[] = $vals($a);
+}
+t('C two search fields: the row of both, nothing for one of them', $both, array(array('555-0202'), array('555-0101'), array(), array(), array(), array(), array()));
 $open = $H->prepare($set['form_id'])['json'];
 $wp('wp_set_current_user(1); \Emsfb\Form_Status::set(' . (int) $set['form_id'] . ', "draft"); return 1;');
 $a = $get($set, array($set['ids']['em'] => 'C200'), array(), $open);
@@ -113,12 +121,16 @@ $H->admin();
 t('C … its admin tries it', !empty($get($set, array($set['ids']['em'] => 'C200'))['success']), true);
 $wp('wp_set_current_user(1); \Emsfb\Form_Status::set(' . (int) $set['form_id'] . ', "published"); return 1;');
 $as(null);
-foreach (array('aflm', 'aflh') as $k) $H->ctlb('rl-reset', $k); // an earlier run of this hour counts too
+foreach (array('aflm', 'aflh', 'aflg') as $k) $H->ctlb('rl-reset', $k); // an earlier run of this hour counts too
 $n = 0;
 $p = $H->prepare($set['form_id'])['json'];
 for ($i = 0; $i < 9; $i++) if (!empty($get($set, array($set['ids']['em'] => 'C200'), array(), $p, array('X-Efb-Test-Limit' => '1'))['success'])) $n++;
 t('C a limited number of lookups a minute (2 here; a minute or two may end in between)', $n >= 2 && $n < 9, true);
 $H->ctlb('rl-reset', 'aflm');
+$n = $wp('add_filter("efb_autofill_per_minute", function () { return 2; }); $_SERVER["REMOTE_ADDR"] = "10.0.0.9"; $rows = emsfb_json_decode_efb($wpdb->get_var("SELECT form_structer FROM {$wpdb->prefix}emsfb_form WHERE form_id = ' . (int) $set['form_id'] . '"), true); $t = 3600 * (int) floor(time() / 3600); $n = 0;
+	for ($i = 0; $i < 200; $i++) { \Emsfb\Rate_Limit::$now = $t + 15 * $i; $_SERVER["HTTP_X_FORWARDED_FOR"] = "81.2.{$i}.7"; if (\Emsfb\Form_Gate::autofill_refused(' . (int) $set['form_id'] . ', $rows, true) === "") $n++; } return $n;');
+t('C … and in an hour, also when each request names another address (60 here)', $n, 60);
+foreach (array('aflm', 'aflh', 'aflg') as $k) $H->ctlb('rl-reset', $k);
 
 echo "--- D the owner's API ---\n";
 $conn = array('id' => 'efbtest', 'name' => 'Test', 'enabled' => true, 'endpoint_url' => 'http://api.example.test/c/{' . $plain['ids']['em'] . '}', 'method' => 'GET', 'headers' => array(), 'auth_type' => 'none', 'auth_value' => '', 'query_params' => array(array('key' => 'q', 'value' => '{' . $plain['ids']['em'] . '}'), array('key' => 'k', 'value' => 'v')), 'search_fields' => array($plain['ids']['em']), 'search_params' => array($plain['ids']['em'] => 'no'), 'body_template' => '', 'response_path' => '', 'target_form_id' => (int) $plain['form_id'], 'cache_duration' => 0);

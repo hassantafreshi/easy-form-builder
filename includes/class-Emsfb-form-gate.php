@@ -664,7 +664,8 @@ class Form_Gate {
 
 	/**
 	 * Auto-Populate's lookup (autofill/get): why this visitor gets no values for this form now, '' = go on. The checks of
-	 * upload_refused(), and at most 60 lookups a minute and 600 an hour from one address (filter efb_autofill_per_minute).
+	 * upload_refused(), and at most 60 lookups a minute and 600 an hour from one address (filter efb_autofill_per_minute),
+	 * 1800 an hour through a private proxy that is not confirmed.
 	 * Without a data set the form fills from previous entries: the visitor's own, so signed-in visitors only, and only by
 	 * an add-on that knows whose an entry is ($own). A draft: nothing, also on an open page.
 	 */
@@ -675,7 +676,7 @@ class Form_Gate {
 		if ($e !== '') return $e;
 		$ip = Client_Ip::rate_key();
 		$n = (int) apply_filters('efb_autofill_per_minute', 60);
-		return $ip === '' || (Rate_Limit::allow('aflm', $ip, 60, $n) && Rate_Limit::allow('aflh', $ip, 3600, 10 * $n)) ? '' : Track_Code::wait_text();
+		return $ip === '' || Rate_Limit::allow_all(array(array('aflm', $ip, 60, $n), array('aflh', $ip, 3600, 10 * $n), array('aflg', Client_Ip::guess_key(), 3600, 30 * $n))) ? '' : Track_Code::wait_text();
 	}
 
 	public static function error(array $st, array $cfg) {
