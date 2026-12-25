@@ -1544,7 +1544,9 @@ public function check_nonce_permission_efb($request) {
 				'bi-person-x',
 				'bi-clock-history',
 				'bi-stopwatch',
-				'bi-hourglass-bottom'
+				'bi-hourglass-bottom',
+				/* drawn by the visitor scripts and the payment box: tests/test-visitor-icons.js */
+				'bi-envelope-check', 'bi-send', 'bi-info-circle', 'bi-exclamation-triangle', 'bi-bar-chart-line', 'bi-lock', 'bi-shield-lock', 'bi-cone-striped', 'bi-file-earmark'
 			]];
 			$bootstrap_icons ='';
 			 $iconst_html_preload ='<div style="display:none;">';
