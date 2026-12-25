@@ -28,6 +28,7 @@ if ($wp_load === '' || !is_readable($wp_load)) { echo "[SKIP] WordPress bootstra
 // QA r21 (a test run is a guest): the mail recorder answers only a marked run, so one is open before WordPress loads.
 require_once __DIR__ . '/f11-http-lib.php';
 if (getenv('EFB_E2E_SITE_DIR') && !getenv('EFB_E2E_KEEP_PID')) (new EfbF11Http())->keep_site(array('WPLANG', 'usermeta:locale'));
+require_once __DIR__ . '/run-mark.php'; // the same with EFB_WP_LOAD alone; nothing more to do inside a run
 require $wp_load;
 global $wpdb;
 

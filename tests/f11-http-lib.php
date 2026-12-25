@@ -77,7 +77,11 @@ class EfbF11Http {
 		if (!is_array($snap) || !array_key_exists('options', $snap)) throw new RuntimeException('site-keep failed');
 		foreach ((array) ($snap['report'] ?? array()) as $line) echo $line, "\n"; // QA r16 T3/T4: what a stopped run had left
 		putenv('EFB_E2E_KEEP_PID=' . $pid); // QA r16 T4: each ctl call records how this run left the site
-		register_shutdown_function(function () use ($pid) { if (getmypid() === $pid) $this->ctl('site-release', (string) $pid); });
+		register_shutdown_function(function () use ($pid) {
+			if (getmypid() !== $pid) return;
+			$r = $this->ctl('site-release', (string) $pid);
+			foreach ((array) ($r['refused'] ?? array()) as $line) echo $line, "\n"; // QA r21 T1: a real provider was asked, no stand-in answered
+		});
 		if (function_exists('pcntl_signal') && function_exists('pcntl_async_signals')) {
 			pcntl_async_signals(true);
 			foreach (array(SIGINT, SIGTERM, SIGHUP) as $sig) pcntl_signal($sig, function ($s) { echo "\n(stopped by signal {$s}: the site's settings are put back)\n"; exit(128 + $s); });

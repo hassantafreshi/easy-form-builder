@@ -1,0 +1,51 @@
+<?php
+/**
+ * Not a test. QA r21 T1 (decision 23 on test sites): the mark of a test that loads WordPress in its own process
+ * (wp-load.php) and sends requests to the site itself (wp_remote_post(), cURL). A test run is a guest on the site: the
+ * helpers' switches, stand-ins and mail capture are there only for requests that carry the run's mark
+ * (tests/e2e-wp/mu-plugins/efb-e2e-0guard.php); a request without it is a visitor's. One line, before wp-load.php:
+ *
+ *   require_once __DIR__ . '/run-mark.php';
+ *
+ *   - every request this process sends to the site through the HTTP API then carries the mark; a cURL handle of the
+ *     test's own takes the header from efb_run_mark();
+ *   - the switches this process changes are recorded with the value they had and go back when it ends, by the next
+ *     helper start after a kill; until then only this run's requests see them;
+ *   - what no stand-in answers never reaches a real payment, captcha or mail provider (it is refused, and said here).
+ * It does not keep the settings row or the plan: a test that changes them puts them back itself, or uses
+ * tests/f11-http-lib.php, whose requests carry the mark anyway. Inside another run the mark is that run's.
+ */
+
+putenv( 'EFB_E2E_HELPER=1' );
+
+if ( ! function_exists( 'efb_run_mark' ) ) {
+
+	/** The header line that marks a request as this run's. */
+	function efb_run_mark() {
+		return 'X-EFB-E2E-Run: ' . (int) getenv( 'EFB_E2E_KEEP_PID' );
+	}
+
+	/** WordPress is there: the guard is on the site, what stopped runs left is off, this run has its record until it ends. */
+	function efb_run_mark_open() {
+		require_once __DIR__ . '/e2e-wp/site-keep.php';
+		efb_e2e_guest_install();
+		foreach ( efb_e2e_guest_sweep() as $line ) echo $line, "\n";
+		$run = getmypid();
+		efb_e2e_guest_open( $run );
+		register_shutdown_function( static function () use ( $run ) {
+			if ( getmypid() !== $run ) return;
+			foreach ( efb_e2e_guest_refusals( $run ) as $line ) echo $line, "\n";
+			efb_e2e_guest_close( $run );
+		} );
+		// Ctrl-C and the suite's timeout end the run through exit, so the function above runs.
+		if ( function_exists( 'pcntl_signal' ) && function_exists( 'pcntl_async_signals' ) ) {
+			pcntl_async_signals( true );
+			foreach ( array( SIGINT, SIGTERM, SIGHUP ) as $sig ) pcntl_signal( $sig, static function ( $s ) { exit( 128 + $s ); } );
+		}
+	}
+
+	if ( ! getenv( 'EFB_E2E_KEEP_PID' ) ) {
+		putenv( 'EFB_E2E_KEEP_PID=' . getmypid() );
+		$GLOBALS['wp_filter']['muplugins_loaded'][-1000]['efb_run_mark'] = array( 'function' => 'efb_run_mark_open', 'accepted_args' => 0 ); // before WordPress: wp-includes/plugin.php takes it over
+	}
+}

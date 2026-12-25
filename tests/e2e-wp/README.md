@@ -158,8 +158,13 @@ owner stays.
 - **What the run stores** (forms, entries, pages, accounts, settings, language) is recorded by its number and goes with the
   run; what the owner or a visitor stored meanwhile stays.
 - A test that sends its own HTTP requests to the site adds the mark: `EfbF11Http::mark()` for curl; `wp-env.js` /
-  `lib.js` `launch()`, `fetch` and `http` in Node do it themselves. A new mu-plugin helper starts with the same three lines as
+  `lib.js` `launch()`, `fetch` and `http` in Node do it themselves; a PHP test that loads WordPress in its own process and
+  uses `wp_remote_post()` has the line `require_once __DIR__ . '/run-mark.php';` before `wp-load.php`. A new mu-plugin helper starts with the same three lines as
   the others there (it returns at once for everybody but a run).
+- **No outside hosts.** Where no stand-in answers (it is off, or does not cover the request), a run's request to a payment,
+  captcha, SMS or any other outside host is refused with a message that names the host, with cURL used directly as well, and
+  a mail nobody captures is not sent; the end of the run lists them (`REFUSED: …`). A helper call that turns a stand-in on
+  without a run is refused too. A test that speaks to a real host on purpose names it: `EFB_E2E_OUTSIDE=api.stripe.com`.
 - One thing stays the site's own: `mu-plugins/efb-e2e.php` stops the background move of older payment forms on a site that
   carries it (`efb_legacy_migration_auto`), with or without a run.
 
@@ -175,7 +180,7 @@ touch /path/to/wpsite/site/wp-content/efb-e2e-throwaway
 
 On GitHub's own machines (`GITHUB_ACTIONS=true`: a new site for each job) no file is needed. Take the file away when the site
 is to be kept: `rm /path/to/wpsite/site/wp-content/efb-e2e-throwaway`.
-`tests/test-tests-guest-r21.php` and `tests/test-tests-throwaway-r21.php` check this section.
+`tests/test-tests-guest-r21.php`, `tests/test-tests-run-mark-r21.php` and `tests/test-tests-throwaway-r21.php` check this section.
 
 `ctl-f21.php` (F21): `mu`, `pro`, `license <days> [state=…&auto_renew=…&lapse_effect=…&mode=v1|missing|garbled|down&renew_url=…]`, `advance <days>`, `set k=v`, `check` (forced), `cron`, `state`, `mails [clear]`, `calls [clear]`, `recheck-reset`, `reset`, `code`, `off`.
 

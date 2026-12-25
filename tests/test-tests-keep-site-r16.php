@@ -121,6 +121,7 @@ $next = array(PHP_BINARY, "$tmp/next.php");
 file_put_contents("$tmp/next.php", '<?php require ' . var_export($lib, true) . '; $H = new EfbF11Http(); $H->keep_site(array(' . var_export($opt, true) . ')); echo "READY\n";');
 $captures = function () use ($mu) { return array_values(array_filter((array) @scandir($mu), function ($f) { return strpos($f, 'efb-test-mail-capture-') === 0; })); };
 
+$run($next, 0); // what the helpers of before QA r21 had caught of the site's mails goes with any start: not this guard's change
 $base = $snap();
 $baseCaptures = $captures();
 t('(the site\'s settings can be read, and no test mail capture is installed now)', isset($base['row']) && !$baseCaptures, json_encode($baseCaptures));

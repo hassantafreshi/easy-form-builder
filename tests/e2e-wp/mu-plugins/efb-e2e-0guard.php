@@ -24,6 +24,9 @@
  * next helper start puts every switch the run changed back as it was before (efb_e2e_guest_close(): recorded by name
  * in efb_e2e_run_<n>_sw_<md5>, with the value from before the run's first change).
  *
+ * A run's process, and a request that names a run which is over, never speaks to a real payment, captcha, SMS or mail
+ * provider (efb_e2e_guest_stay_in()): the run's stand-in answers it, or it is refused with a message that says so.
+ *
  * A notification that waits in the queue belongs to whoever wrote it (a run's job: efb_e2e_run_<n>_nq_<id>): a run's
  * process never sends (or "captures") a visitor's waiting notification, and the site's own WP-Cron leaves a run's alone.
  *
@@ -245,6 +248,7 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 			$wpdb->delete( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( $run ) . '_nq_' . $id ) );
 		}
 		$wpdb->suppress_errors( $was );
+		foreach ( array_keys( efb_e2e_guest_refused( $run ) ) as $n ) $wpdb->delete( $wpdb->options, array( 'option_name' => $n ) );
 		// The index of the entries' owners (Owner_Index: made from the entries, nothing of its own) that this run had made
 		// on a site without it goes, unless the owner has it on by now.
 		if ( $wpdb->delete( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( $run ) . '_own' ) ) && 1 !== (int) get_option( 'emsfb_own_on', 0 ) ) {
@@ -268,7 +272,59 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 		return $out;
 	}
 
+	/** The host of $url when a run's process has no business there, else ''. EFB_E2E_OUTSIDE names hosts a test speaks to on purpose. */
+	function efb_e2e_guest_outside( $url ) {
+		$h = strtolower( trim( (string) wp_parse_url( (string) $url, PHP_URL_HOST ), '[]' ) );
+		// No outside host: this machine, a name without a dot, the names nobody can own (RFC 2606); WordPress' and the plugin's own servers.
+		if ( false === strpos( $h, '.' ) || preg_match( '/^127\.|(^|\.)(localhost|test|example|invalid|wordpress\.org|w\.org|whitestudio\.team)$/', $h ) ) return '';
+		foreach ( array( home_url(), site_url() ) as $own ) if ( $h === strtolower( (string) wp_parse_url( $own, PHP_URL_HOST ) ) ) return '';
+		return in_array( $h, explode( ',', (string) getenv( 'EFB_E2E_OUTSIDE' ) ), true ) ? '' : $h;
+	}
+
+	/** What was refused to run $run: option name => host (or "mail"). */
+	function efb_e2e_guest_refused( $run ) {
+		global $wpdb;
+		return array_column( (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( efb_e2e_guest_name( $run ) . '_out_' ) . '%' ), ARRAY_A ), 'option_value', 'option_name' ); // phpcs:ignore
+	}
+
+	/** Refuses $what (a provider's host, or "mail") to this run's process: noted for the end of the run and in the error log; returns the message. */
+	function efb_e2e_guest_refuse( $what ) {
+		global $wpdb;
+		$m    = 'mail' === $what ? 'a mail of this test run was not sent: the mail capture is off (efb_e2e_capture_mail)' : 'this test run may not speak to ' . $what . ': no stand-in answered for it (it is off, or this request is not covered by it)';
+		$keep = array( $wpdb->insert_id, $wpdb->rows_affected, $wpdb->last_query, $wpdb->last_error, $wpdb->last_result, $wpdb->num_rows );
+		$err  = $wpdb->suppress_errors( true );
+		$n    = efb_e2e_guest_name( efb_e2e_guest_run() ) . '_out_' . md5( $what );
+		if ( efb_e2e_guest_run() && null === $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM {$wpdb->options} WHERE option_name = %s", $n ) ) ) $wpdb->insert( $wpdb->options, array( 'option_name' => $n, 'option_value' => $what, 'autoload' => 'off' ) ); // phpcs:ignore
+		$wpdb->suppress_errors( $err );
+		list( $wpdb->insert_id, $wpdb->rows_affected, $wpdb->last_query, $wpdb->last_error, $wpdb->last_result, $wpdb->num_rows ) = $keep;
+		if ( ini_get( 'log_errors' ) && ini_get( 'error_log' ) ) error_log( 'efb-e2e: ' . $m ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
+		return 'efb-e2e: ' . $m;
+	}
+
+	/** This process is a test's: what no stand-in answers does not leave the machine (HTTP API, cURL used directly, mail). */
+	function efb_e2e_guest_stay_in() {
+		add_filter( 'pre_http_request', static function ( $pre, $args = array(), $url = '' ) {
+			$h = false === $pre ? efb_e2e_guest_outside( $url ) : '';
+			return '' === $h ? $pre : new WP_Error( 'efb_e2e_outside', efb_e2e_guest_refuse( $h ) );
+		}, PHP_INT_MAX, 3 );
+		// Code that uses cURL itself (the Stripe library, the older Persia Pay): cURL reads its proxy from this process's
+		// environment, so such a request ends at a closed port whose name says why. Not where threads share the environment.
+		if ( ! getenv( 'EFB_E2E_OUTSIDE' ) && ( ! PHP_ZTS || 'cli' === PHP_SAPI ) && false === strpos( (string) getenv( 'https_proxy' ), '127.0.0.1:9' ) ) {
+			$own = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+			foreach ( array( 'http_proxy', 'https_proxy' ) as $v ) putenv( $v . '=http://efb-e2e-stand-in-is-off.localhost:9' ); // phpcs:ignore
+			putenv( 'no_proxy=127.0.0.1,::1,localhost,.test,.example,.invalid,wordpress.org,w.org,whitestudio.team,' . $own ); // phpcs:ignore
+		}
+		add_action( 'phpmailer_init', static function ( $m ) {
+			if ( ! in_array( get_class( $m ), array( 'WP_PHPMailer', 'PHPMailer\\PHPMailer\\PHPMailer' ), true ) ) return; // a recorder of the helpers
+			if ( 'smtp' === $m->Mailer && '' === efb_e2e_guest_outside( 'smtp://' . preg_replace( '#^\w+://#', '', (string) $m->Host ) ) ) return;
+			efb_e2e_guest_refuse( 'mail' );
+			$m->Mailer   = 'sendmail';
+			$m->Sendmail = 'efb-e2e-mail-capture-is-off'; // no such command: PHPMailer's error names it
+		}, PHP_INT_MAX );
+	}
+
 	add_filter( 'query', 'efb_e2e_guest_queue' );
+	if ( efb_e2e_guest_free() || efb_e2e_guest_claim() ) efb_e2e_guest_stay_in();
 	if ( ! efb_e2e_guest_free() ) {
 		// The owner's or a visitor's process: the helpers' switches and recorders are not there.
 		add_filter( 'pre_option', static function ( $pre, $name = '', $default = false ) {
@@ -303,7 +359,7 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 		$efb_e2e_guest_once = static function ( $name, $was ) {
 			static $done = array();
 			$name = (string) $name;
-			if ( isset( $done[ $name ] ) || ! efb_e2e_guest_switch( $name ) ) return;
+			if ( isset( $done[ $name ] ) || ! efb_e2e_guest_switch( $name ) || ! empty( $GLOBALS['efb_e2e_guest_closing'] ) ) return; // closing: put back, not a change of the run
 			$done[ $name ] = true;
 			efb_e2e_guest_note( efb_e2e_guest_run(), $name, $was );
 		};

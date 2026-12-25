@@ -954,6 +954,33 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		}
 	}
 
+	/**
+	 * QA r21 T1: a stand-in (a fake provider, a mock, the mail capture) is there for a marked run's requests only. A helper
+	 * call that turns one on for nobody ends here and says so: the requests after it would go to the real provider.
+	 */
+	function efb_e2e_guest_need_run() {
+		if ( 'cli' !== PHP_SAPI || ( efb_e2e_guest_run() && null !== efb_e2e_guest_rec( efb_e2e_guest_run() ) ) ) return;
+		$no = static function ( $n, $v ) {
+			if ( ! $v || ! efb_e2e_guest_switch( $n ) || ! preg_match( '/fake|mock|capture|mailer/', (string) $n ) ) return;
+			$m = 'REFUSED: ' . $n . ' is there only for the requests of a test run, and this call belongs to none: what you send next would reach the real provider. '
+				. 'Start it from a run that keeps the site (tests/e2e-wp/README.md, "A test run is a guest").';
+			fwrite( STDERR, $m . "\n" );
+			echo "\n" . wp_json_encode( array( 'error' => $m ) ) . "\n";
+			exit( 1 );
+		};
+		add_action( 'add_option', $no, 1, 2 );
+		add_action( 'update_option', static function ( $n, $old, $v ) use ( $no ) { $no( $n, $v ); }, 1, 3 );
+	}
+
+	/** QA r21 T1: what a run asked of a real provider while no stand-in answered (efb_e2e_guest_refuse()), one line each. */
+	function efb_e2e_guest_refusals( $run ) {
+		$o = array();
+		foreach ( function_exists( 'efb_e2e_guest_refused' ) ? efb_e2e_guest_refused( $run ) : array() as $h ) $o[] = 'mail' === $h
+			? 'REFUSED: a mail of this run was not sent: the mail capture was off.'
+			: 'REFUSED: this run asked ' . $h . ' for something and no stand-in answered; nothing was sent.';
+		return $o;
+	}
+
 	/** QA r21 T1: puts back the helpers' switches of the runs that have stopped (their records: efb_e2e_guest_runs()); report lines. */
 	function efb_e2e_guest_sweep() {
 		if ( ! function_exists( 'efb_e2e_guest_runs' ) ) return array();
@@ -1084,11 +1111,12 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		require_once __DIR__ . '/made-scaffold.php';
 		$gone = array_merge( $gone, efb_e2e_scaffold_sweep( $pid ) );
 		// QA r21 T1: the helpers' switches this run changed are again what they were, and its mark counts no longer.
+		$refused = efb_e2e_guest_refusals( $pid );
 		if ( function_exists( 'efb_e2e_guest_close' ) ) efb_e2e_guest_close( $pid );
 		// QA r20: the mark of a request whose server process was killed (test-notify-kill-r13.php) goes too.
 		efb_e2e_site_inflight_busy( $pid, false );
 		efb_e2e_site_inflight_rmdir();
-		return $gone ? array( 'same' => $same, 'report' => $gone ) : array( 'same' => $same );
+		return ( $gone ? array( 'same' => $same, 'report' => $gone ) : array( 'same' => $same ) ) + ( $refused ? array( 'refused' => $refused ) : array() );
 	}
 }
 

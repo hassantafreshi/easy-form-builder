@@ -22,6 +22,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  */
 $wp_load = getenv('EFB_WP_LOAD') ?: (getenv('EFB_E2E_SITE_DIR') ? rtrim(getenv('EFB_E2E_SITE_DIR'), '/') . '/wp-load.php' : '');
 if ($wp_load === '' || !is_readable($wp_load)) { echo "[SKIP] WordPress bootstrap was not found (EFB_WP_LOAD / EFB_E2E_SITE_DIR)\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+require_once __DIR__ . '/run-mark.php'; // QA r21 T1: its requests are a test run's: the helpers' switches and the mail capture are there for them
 require $wp_load;
 global $wpdb;
 

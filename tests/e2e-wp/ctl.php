@@ -139,6 +139,7 @@ if ( 'site-keep' !== $efb_e2e_cmd && is_dir( WP_CONTENT_DIR . '/efb-e2e-made' ) 
 // gone are removed first (tests/e2e-wp/made-users.php); a keep start removes them itself, after the stopped runs' work.
 require_once dirname( __FILE__ ) . '/made-users.php';
 efb_e2e_guest_install(); // QA r21 T1: the helpers' switches are there for the runs' own processes only (efb-e2e-0guard.php)
+efb_e2e_guest_need_run();
 foreach ( efb_e2e_users_track( 0, 'site-keep' !== $efb_e2e_cmd ) as $efb_e2e_user_line ) {
 	if ( defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_user_line . "\n" );
 }

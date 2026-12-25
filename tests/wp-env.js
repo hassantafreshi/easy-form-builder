@@ -140,7 +140,7 @@ function keepSite(extra = [], { only = false, ctl = null, record = false } = {})
   for (const line of snap.report || []) console.log(line); // QA r16 T3/T4: what a stopped run had left, and what was done
   process.env.EFB_E2E_KEEP_PID = String(process.pid); // QA r16 T4: ctl / wpEval calls record how this run left the site
   let released = false;
-  const release = () => { if (released) return null; released = true; try { return call('site-release', process.pid); } catch (e) { return null; } };
+  const release = () => { if (released) return null; released = true; try { const r = call('site-release', process.pid); for (const l of (r && r.refused) || []) console.log(l); return r; } catch (e) { return null; } };
   process.on('exit', release);
   for (const [sig, n] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) {
     process.on(sig, () => { console.log(`\n(stopped by ${sig}: the site's settings are put back)`); process.exit(128 + n); });

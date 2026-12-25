@@ -24,7 +24,18 @@ const CFG = {
 };
 fs.mkdirSync(CFG.out, { recursive: true });
 
+/* QA r21 T1: a script that uses this library by itself (tests/e2e/*.js of the add-ons repository) is a run too: from its
+ * first helper call on it keeps the site and its requests are marked. Without that its stand-ins would be there for nobody
+ * and its payments would go to the real provider. run.js begins its run itself (keepForRun()). */
+let begun = false;
+function begin(args) {
+  if (begun || process.env.EFB_E2E_KEEP_PID || args[0] !== 'eval-file' || /^(site-|run-|throwaway$)/.test(String(args[2]))) return;
+  begun = true;
+  require('../wp-env.js').keepSite(KEEP, { ctl });
+}
+
 function wp(...args) {
+  begin(args);
   const cmd = CFG.wpcli[0];
   const pre = CFG.wpcli.slice(1).concat(['--allow-root']);
   if (CFG.site) pre.push('--path=' + CFG.site);

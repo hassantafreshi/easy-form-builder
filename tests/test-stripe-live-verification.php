@@ -9,6 +9,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  * Run: EFB_WP_ROOT=/path/to/wordpress php tests/test-stripe-live-verification.php (on XAMPP: php tests/...).
  */
 define('DOING_AJAX', true);
+putenv('EFB_E2E_OUTSIDE=api.stripe.com'); // QA r21 T1: this one speaks to the real host on purpose (tests/e2e-wp/README.md)
 require_once __DIR__ . '/wp-env.php';
 require efb_test_wp_load_or_skip();
 require_once dirname(__DIR__) . '/vendor/stripe/class-Emsfb-stripe-payment.php';

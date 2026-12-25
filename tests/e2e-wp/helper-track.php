@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/made-users.php';
 require_once __DIR__ . '/made-scaffold.php';
 efb_e2e_guest_install(); // QA r21 T1: the helpers' switches are there for the runs' own processes only (efb-e2e-0guard.php)
+efb_e2e_guest_need_run();
 foreach ( array_merge( efb_e2e_users_track(), efb_e2e_scaffold_track() ) as $efb_e2e_track_line ) {
 	if ( defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_track_line . "\n" );
 }
