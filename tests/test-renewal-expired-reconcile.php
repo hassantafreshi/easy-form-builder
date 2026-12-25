@@ -86,7 +86,9 @@ foreach ($it as $f) {
 }
 t('no "renew=" built from the activation code anywhere in includes/', $hits, array());
 $fn = file_get_contents($ROOT . '/includes/functions.php');
-t('the licence-suspended e-mail and the add-on download use the fallback link', array(substr_count($fn, 'Renewal_Reminder::fallback_renew_url('), strpos(file_get_contents($ROOT . '/includes/admin/class-Emsfb-admin.php'), 'Renewal_Reminder::fallback_renew_url($domain)') !== false), array(2, true));
+$rr_src = file_get_contents($ROOT . '/includes/class-Emsfb-renewal-reminder.php');
+t('the licence-suspended e-mail uses the fallback link', substr_count($fn, 'Renewal_Reminder::fallback_renew_url('), 1);
+t('both add-on downloads use the answer\'s own link when it is safe, else the fallback link', array(substr_count($fn, 'Renewal_Reminder::answer_renew_url('), substr_count(file_get_contents($ROOT . '/includes/admin/class-Emsfb-admin.php'), 'Renewal_Reminder::answer_renew_url('), (bool) preg_match('/function answer_renew_url\(.*?self::safe_renew_url\(.*?self::fallback_renew_url\(\$base\);\s*}/s', $rr_src)), array(1, 1, true));
 
 echo "--- the cause is recorded at each verdict (functions.php) ---\n";
 $body = function ($name) use ($fn) { $i = strpos($fn, 'function ' . $name . '('); return substr($fn, $i, 6000); };

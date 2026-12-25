@@ -8,8 +8,8 @@
  *  B. Dashboard: the held-spam notice and the late e-mail notice say why (sent too fast / WP-Cron late) and what to do
  *     («نمایش» › «Not spam», «تلاش دوباره»); "Remind me in 7 days" reads "بعداً یادآوری کن (۷ روز)". No sideways scroll.
  *  C. Entries: "1 entry moved back from spam." and "Showing 1–2 of 2" in Persian.
- *  D. Add-ons page: screen readers hear the waiting line (it is filled after the page is there) and that the list came
- *     in ("Add-ons: 34" in a live region that the cards do not replace).
+ *  D. Add-ons page: screen readers hear how many add-ons there are ("Add-ons: 34" in a live region that the cards do not
+ *     replace).
  * Screenshots with EFB_SHOTS=<dir>. The verification answers come after 300 ms, as from a server (the focus was lost
  * only when the answer took a moment).
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-visitor-phrases-r19.js
