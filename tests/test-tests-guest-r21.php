@@ -38,15 +38,13 @@ $wp = function ($code) use ($cli, $H) {
 
 /* The site's mail server: it takes the mails of this guard's form (its address) and writes down each one, and whether another filter had answered for it first. */
 $mu = rtrim($H->site, '/') . '/wp-content/mu-plugins/efb-guard-' . $run . '.php';
-$made = rtrim($H->site, '/') . '/wp-content/efb-e2e-made';
-@mkdir($made, 0777, true);
-$src = "<?php\n/* TEST ONLY (tests/test-tests-guest-r21.php): takes the mails to {$run} addresses. Removed by the test. */\nadd_filter('pre_wp_mail', static function (\$pre, \$a) {\n\tif (strpos(implode(',', (array) \$a['to']), '{$run}') === false) return \$pre;\n\tfile_put_contents(" . var_export("$tmp/mail.log", true) . ", (null !== \$pre ? 'caught ' : (is_file(" . var_export("$tmp/mail-down", true) . ") ? 'down ' : 'sent ')) . implode(',', (array) \$a['to']) . ' ' . (preg_match('/{$run}v\\d+/', (string) \$a['message'], \$m) ? \$m[0] : '-') . \"\\n\", FILE_APPEND | LOCK_EX);\n\treturn is_file(" . var_export("$tmp/mail-down", true) . ") ? false : true;\n}, 9999, 2);\n";
-file_put_contents("$made/" . basename($mu) . '.json', json_encode(array('file' => basename($mu), 'kind' => 'temp', 'pid' => getmypid(), 'start' => explode(' ', (string) @file_get_contents('/proc/self/stat'))[21] ?? null, 't' => microtime(true), 'sha1' => sha1($src))));
-file_put_contents($mu, $src);
+$src = "<?php\n/* TEST ONLY (tests/test-tests-guest-r21.php): takes the mails to {$run} addresses. Removed by the test. For everybody, not only for a run (no efb_e2e_guest_free()). */\nadd_filter('pre_wp_mail', static function (\$pre, \$a) {\n\tif (strpos(implode(',', (array) \$a['to']), '{$run}') === false) return \$pre;\n\tfile_put_contents(" . var_export("$tmp/mail.log", true) . ", (null !== \$pre ? 'caught ' : (is_file(" . var_export("$tmp/mail-down", true) . ") ? 'down ' : 'sent ')) . implode(',', (array) \$a['to']) . ' ' . (preg_match('/{$run}v\\d+/', (string) \$a['message'], \$m) ? \$m[0] : '-') . \"\\n\", FILE_APPEND | LOCK_EX);\n\treturn is_file(" . var_export("$tmp/mail-down", true) . ") ? false : true;\n}, 9999, 2);\n"
+	// 3: a slow page load: it has read the plan and goes on when the guard says so.
+	. "if (isset(\$_GET['slow-{$run}'])) { get_option('emsfb_pro'); touch(" . var_export("$tmp/slow.began", true) . "); for (\$i = 0; \$i < 3000 && !is_file(" . var_export("$tmp/slow.go", true) . "); \$i++) { usleep(100000); clearstatcache(); } }\n";
+$H->temp_mu($mu, $src); // recorded: a killed guard's file goes with the next start. It names efb_e2e_guest_free: it sees everybody's mails, not only a run's
 $F = null;
 $tracks = array();
-register_shutdown_function(function () use (&$F, &$tracks, $mu, $made, $tmp, $wp, $run) {
-	@unlink($mu); @unlink("$made/" . basename($mu) . '.json'); @rmdir($made);
+register_shutdown_function(function () use (&$F, &$tracks, $tmp, $wp, $run) {
 	if ($F) $wp('foreach (' . var_export($tracks, true) . ' as $t) foreach ($wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE \'efb\\\\_op\\\\_%%\' AND option_value LIKE %s", "%" . $t . "%")) as $o) delete_option($o); $wpdb->delete("{$p}emsfb_notify_q", array("form_id" => ' . (int) $F['form_id'] . ')); $l = get_option("efb_email_log", null); if (is_array($l)) { $k = array_values(array_filter($l, function ($x) { return strpos(json_encode($x), "' . $run . '") === false; })); if ($k) update_option("efb_email_log", $k, false); else delete_option("efb_email_log"); } include ' . var_export(__DIR__ . '/e2e-wp/mu-plugins/efb-e2e-0guard.php', true) . '; echo 1;');
 	foreach ((array) glob("$tmp/*") as $x) @unlink($x);
 	@rmdir($tmp);
@@ -140,6 +138,22 @@ t('the next start clears the switches and what was caught', $names(), $before);
 $v4 = $visit();
 t('a visitor\'s send after the next start', $short($v4), $good);
 t('the rows of all visitors are still in the e-mail log', array($log($v1['track']), $log($v2['track']), $log($v3['track'])), array(2, 2, 2));
+/* 3. A page load that began with the run's plan on and ends after the site was put back (a busy server) writes what follows from that plan last. */
+$lic = function () use ($wp) { return $wp('echo json_encode($wpdb->get_results("SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name IN (\'emsfb_pro\', \'emsfb_license_lapse_cause\', \'emsfb_license_failed_since\', \'emsfb_license_fail_reason\') ORDER BY option_name", ARRAY_N));'); };
+$l0 = $lic();
+file_put_contents("$tmp/plan.php", '<?php require ' . var_export($lib, true) . '; $H = new EfbF12bHttp(); $H->keep_site(array("WPLANG")); $H->ctl("plan", "0"); touch($argv[1]); for ($i = 0; $i < 3000 && !is_file($argv[1] . ".end"); $i++) { usleep(100000); clearstatcache(); }');
+$null = array(0 => array('file', '/dev/null', 'r'), 1 => array('file', '/dev/null', 'w'), 2 => array('file', '/dev/null', 'w'));
+$until = function ($f) { for ($i = 0; $i < 1800 && !is_file($f); $i++) { usleep(100000); clearstatcache(); } return is_file($f); };
+$p = proc_open(array(PHP_BINARY, "$tmp/plan.php", "$tmp/plan.on"), $null, $x);
+$until("$tmp/plan.on");
+$q = proc_open(array(PHP_BINARY, '-r', '@file_get_contents($argv[1], false, stream_context_create(array("http" => array("timeout" => 600))));', $H->base . '/?slow-' . $run . '=1'), $null, $x);
+$began = $until("$tmp/slow.began");
+touch("$tmp/plan.on.end");
+proc_close($p);
+$l1 = $lic();
+touch("$tmp/slow.go");
+proc_close($q);
+t('a page load that is slower than the run\'s end leaves the site\'s plan and licence state as the owner has them', array($began, $l1, $lic()), array(true, $l0, $l0));
 t('no record of a run is left', array_values(preg_grep('/^efb_e2e_(run|made_mail)_/', array_column((array) $left(), 'n'))), array());
 
 $H->ctl('f12-delete-form', (string) $F['form_id']);

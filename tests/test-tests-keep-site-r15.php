@@ -49,7 +49,7 @@ $H = new EfbF11Http();
 $H->auto = false; // this guard plays the owner: only the runs it starts keep the site
 if ($why = $H->unavailable()) { echo "[SKIP] the stopped-run part: {$why}\n\nRESULTS: {$passed} passed, {$failed} failed\n"; exit($failed ? 1 : 0); }
 
-$opt = 'efb_e2e_r15_keep_probe';
+$opt = 'emsfb_r15_keep_probe'; // an option of the owner (QA r21 T1: every efb_e2e_ option is a helper's switch)
 $tmp = sys_get_temp_dir() . '/efb-keep-r15-' . getmypid();
 @mkdir($tmp, 0777, true);
 $lib = __DIR__ . '/f11-http-lib.php';

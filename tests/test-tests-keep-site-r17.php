@@ -43,7 +43,7 @@ $heldRec = efb_e2e_held_begin($H); // QA r19 T2: the keep sweep's earlier report
 $site = rtrim((string) getenv('EFB_E2E_SITE_DIR'), '/');
 $mu = $site . '/wp-content/mu-plugins';
 $made = $site . '/wp-content/efb-e2e-made';
-$opt = 'efb_e2e_r17_keep_probe';
+$opt = 'emsfb_r17_keep_probe';
 $meta = 'emsfb_spam_notice_dismissed';
 $tmp = sys_get_temp_dir() . '/efb-keep-r17-' . getmypid();
 @mkdir($tmp, 0777, true);

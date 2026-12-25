@@ -127,10 +127,57 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		return (bool) preg_match( '/\beval-file\b/', $argv ) && false === strpos( $argv, 'tests/e2e-wp/' );
 	}
 
+	/** Notes each licence option a request writes: what the site had there just before, and what is there after it (efb_e2e_site_late()). */
+	function efb_e2e_site_lic_listen() {
+		if ( 'cli' === PHP_SAPI ) return;
+		$is  = static function ( $n ) { return empty( $GLOBALS['efb_e2e_site_busy'] ) && in_array( (string) $n, efb_e2e_site_licence_names(), true ); };
+		$pre = static function ( $n ) use ( $is ) {
+			if ( ! $is( $n ) ) return;
+			$l   = $GLOBALS['efb_e2e_site_lic'][ $n ] ?? null;
+			$now = efb_e2e_site_raw_row( $n );
+			if ( null === $l || $l['now'] !== $now ) $GLOBALS['efb_e2e_site_lic'][ $n ] = array( 'was' => $now, 'now' => $now );
+		};
+		$post = static function ( $n ) use ( $is ) {
+			if ( $is( $n ) && isset( $GLOBALS['efb_e2e_site_lic'][ $n ] ) ) $GLOBALS['efb_e2e_site_lic'][ $n ]['now'] = efb_e2e_site_raw_row( $n );
+		};
+		foreach ( array( 'update_option', 'add_option', 'delete_option' ) as $h ) add_action( $h, $pre, 10, 1 );
+		foreach ( array( 'updated_option', 'added_option', 'deleted_option' ) as $h ) add_action( $h, $post, 10, 1 );
+	}
+
+	/** Option $n as it is stored now (value, autoload), or null; not from this process's cache. */
+	function efb_e2e_site_raw_row( $n ) {
+		return efb_e2e_site_quiet( static function () use ( $n ) {
+			global $wpdb;
+			return $wpdb->get_row( $wpdb->prepare( "SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = %s", (string) $n ), ARRAY_A ); // phpcs:ignore
+		} );
+	}
+
+	/**
+	 * QA r21 T3: at the end of a page load that began while run $run had its plan on and that is slower than the wait of the
+	 * put-back (a busy server): a licence option it wrote from that plan after the site was put back (the lapse cause,
+	 * ...) is again what it was before that write. Not a time limit: whoever comes last tidies up its own write.
+	 */
+	function efb_e2e_site_late( $run ) {
+		global $wpdb;
+		if ( empty( $GLOBALS['efb_e2e_site_lic'] ) ) return;
+		$o = (array) ( $GLOBALS['efb_e2e_site_owner'] ?? array() );
+		$keeps = efb_e2e_site_raw_row( 'efb_e2e_site_keeps' );
+		foreach ( (array) ( null === $keeps ? array() : maybe_unserialize( $keeps['option_value'] ) ) as $k ) if ( (int) ( $k['pid'] ?? 0 ) === (int) $run ) return; // not put back yet: it will be
+		foreach ( $GLOBALS['efb_e2e_site_lic'] as $n => $l ) {
+			if ( $l['was'] === $l['now'] || efb_e2e_site_owner_means( $o, $n ) || efb_e2e_site_raw_row( $n ) !== $l['now'] ) continue;
+			efb_e2e_site_quiet( static function () use ( $wpdb, $n, $l ) {
+				$wpdb->delete( $wpdb->options, array( 'option_name' => $n ) );
+				if ( null !== $l['was'] ) $wpdb->insert( $wpdb->options, array( 'option_name' => $n ) + $l['was'] );
+			} );
+			foreach ( array( $n, 'alloptions', 'notoptions' ) as $c ) wp_cache_delete( $c, 'options' );
+		}
+	}
+
 	/** Called by the watcher of run $run for a process that starts after the run has stopped, before it is put back. */
 	function efb_e2e_site_after_watch( $run ) {
 		if ( isset( $GLOBALS['efb_e2e_site_owner'] ) ) return; // another run is alive: its watch listens already
 		$GLOBALS['efb_e2e_site_owner'] = array( 'runs' => array(), 'after' => (int) $run, 'opts' => array(), 'um' => array(), 'row' => array(), 'new' => array(), 'pending' => null );
+		efb_e2e_site_lic_listen();
 		efb_e2e_site_owner_listen();
 	}
 
@@ -161,6 +208,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		global $wpdb;
 		try {
 			efb_e2e_site_owner_take();
+			efb_e2e_site_late( $run );
 			$o   = (array) ( $GLOBALS['efb_e2e_site_owner'] ?? array() );
 			$lic = array();
 			foreach ( array_intersect( efb_e2e_site_licence_names(), array_map( 'strval', array_keys( (array) ( $o['opts'] ?? array() ) ) ) ) as $n ) if ( ! efb_e2e_site_owner_means( $o, $n ) ) $lic[] = $n;
@@ -189,6 +237,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		efb_e2e_site_made_watch( $run );
 		if ( ! empty( $GLOBALS['efb_e2e_site_owner']['runs'] ) ) { $GLOBALS['efb_e2e_site_owner']['runs'][] = (int) $run; return; }
 		$GLOBALS['efb_e2e_site_owner'] = array( 'runs' => array( (int) $run ), 'opts' => array(), 'um' => array(), 'row' => array(), 'new' => array(), 'pending' => null );
+		efb_e2e_site_lic_listen();
 		// A line added to the e-mail log: the run's is taken out again.
 		add_action( 'updated_option', static function ( $n, $old = null, $new = null ) { if ( 'efb_email_log' === $n ) efb_e2e_site_mail_logged( $old, $new ); }, 10, 3 );
 		add_action( 'added_option', static function ( $n, $new = null ) { if ( 'efb_email_log' === $n ) efb_e2e_site_mail_logged( array(), $new ); }, 10, 2 );
@@ -244,6 +293,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		$o = $GLOBALS['efb_e2e_site_owner'] ?? null;
 		if ( ! is_array( $o ) ) return;
 		efb_e2e_site_owner_take();
+		efb_e2e_site_late( $run );
 		$o = $GLOBALS['efb_e2e_site_owner'];
 		if ( ! empty( $o['health'] ) && ! efb_e2e_site_is_run( $run ) ) {
 			// A request of a visitor or the owner went wrong: the diagnostics stay as they are, whole.

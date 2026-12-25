@@ -44,7 +44,7 @@ $held = efb_e2e_held_begin($H); // QA r19 T2: an earlier sweep's report stays as
 $site = rtrim((string) getenv('EFB_E2E_SITE_DIR'), '/');
 $mu = $site . '/wp-content/mu-plugins';
 $made = $site . '/wp-content/efb-e2e-made';
-$opt = 'efb_e2e_r18_probe';
+$opt = 'emsfb_r18_keep_probe';
 $meta = 'emsfb_spam_notice_dismissed';
 $tmp = sys_get_temp_dir() . '/efb-keep-r18-' . getmypid();
 @mkdir($tmp, 0777, true);
