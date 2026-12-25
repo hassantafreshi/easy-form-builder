@@ -302,6 +302,7 @@ function ui_dadfile_efb(indx, previewSate,form_id) {
 }
 function viewfileEfb(id, indx ,filed,form_id) {
   const valj_efb = get_structure_by_form_id_efb(form_id);
+  indx = valj_efb.findIndex((x) => x.id_ === id); // rows move (a country brings its states): the id finds the field
     if(filed==undefined) {
       document.getElementById(`${valj_efb[indx].id_}_-message`).innerHTML='';
       document.getElementById(`${valj_efb[indx].id_}_-message`).style.display='none';
@@ -321,7 +322,7 @@ function viewfileEfb(id, indx ,filed,form_id) {
           <span class="efb  text-muted">${efb_esc_efb(filed.name)}</span>
           </div>
     </div>`;
-    if (validExtensions_efb_fun(valj_efb[indx].file, fileType ,indx)) {
+    if (validExtensions_efb_fun(valj_efb[indx].file, fileType ,valj_efb[indx])) {
       fun_addProgessiveEl_efb(id ,0);
       let fileReader = new FileReader();
       fileReader.onload = () => {
@@ -330,7 +331,7 @@ function viewfileEfb(id, indx ,filed,form_id) {
         if (valj_efb[indx].file == "image") {
           box.innerHTML = `<div class="efb ">
               <button type="button" class="efb btn btn-delete btn-sm bi-x-lg efb" id="rmvFileEfb" onclick="removeFileEfb('${id}',${indx},${form_id})"
-                   aria-label="${efb_var.text.close}" data-bs-toggle="tooltip" data-bs-placement="top" title=${efb_var.text.removeTheFile}"></button>
+                   aria-label="${efb_var.text.close}" data-bs-toggle="tooltip" data-bs-placement="top" title="${efb_var.text.removeTheFile}"></button>
               <img src="${fileURL}" alt="image">
               </div>`;
         } else {
@@ -382,6 +383,7 @@ function viewfileReplyEfb(id, indx, responseMessageId) {
   }
 function removeFileEfb(id, indx,form_id) {
     fileEfb = "";
+    indx = get_structure_by_form_id_efb(form_id).findIndex((x) => x.id_ === id);
     document.getElementById(`${id}_box`).innerHTML = ui_dadfile_efb(indx,true,form_id)
     setTimeout(() => {
       create_dadfile_efb(id, indx,form_id);
@@ -457,7 +459,7 @@ set_dadfile_fun_efb = (id, indx,form_id=0) => {
     });
     dropAreaEfb.addEventListener("dragleave", () => {
 
-      let n = valj_efb[indx].file;
+      let n = (valj_efb.find((x) => x.id_ === id) || {}).file;
       n = efb_var.text[n];
       dragTextEfb.textContent = `${efb_var.text.dragAndDropA} ${n}`.replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
     });

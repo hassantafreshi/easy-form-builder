@@ -1793,7 +1793,7 @@ function valid_file_emsFormBuilder(id,tp,filed,form_id) {
     if(filed==''){
       if (el.files[0] && el.files[0].size <= file_size) {
         const filetype = el.files[0].type.length > 1 && file!='customize'  ? el.files[0].type : el.files[0].name.slice(el.files[0].name.lastIndexOf(".") + 1)
-        const r = validExtensions_efb_fun(file, filetype,indx)
+        const r = validExtensions_efb_fun(file, filetype,val_in)
         if (r == true) {
           check = +1;
         }
@@ -1802,7 +1802,7 @@ function valid_file_emsFormBuilder(id,tp,filed,form_id) {
     }else{
       if (filed && filed.size <= file_size) {
         const filetype = filed.type.length > 1 && file!='customize'  ? filed.type : filed.name.slice(filed.name.lastIndexOf(".") + 1)
-        const r = validExtensions_efb_fun(file, filetype,indx)
+        const r = validExtensions_efb_fun(file, filetype,val_in)
         if (r == true) {
           check = +1;
         }
