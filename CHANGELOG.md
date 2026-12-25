@@ -549,6 +549,14 @@ WordPress 6.3 or later and PHP 7.4 or later.
   `tests/test-form-row-attributes.php`.
 * Hardening: the list of the site's forms and the form's name in Visual Composer are printed only for people who edit
   posts or pages; others see the form itself. Tests: `tests/test-visual-composer-form-list.php`.
+* Hardening: the page a notification links to (e-mail, SMS, Telegram, the webhook's `page_url`) is a page of this site:
+  its own host with or without www, or one named by `allowed_redirect_hosts`, Polylang or the new filter `efb_link_hosts`
+  (a second domain in front of the site gets the site's own host with the same page). Stored entries are not rewritten.
+  An e-mail draws a `[text](link)` in the form's own words (choices, the terms) as a link; a typed answer is shown as typed.
+* Hardening: webhooks go to public addresses, also after a redirect (`Notify_Queue::http()`, the first try and the
+  retries). An address on a private network works as before when it was stored before this version or an administrator
+  saves it (network administrator on multisite); saved by anybody else, that webhook is stored switched off and the
+  answer says so. By code: filter `efb_webhook_url_allowed`. Tests: `tests/test-notify-addresses.php`.
 
 ### Add-ons updated with this release
 
@@ -558,6 +566,7 @@ Upload these add-on zips before core 4.3.2 (release order, owner decision 3); `d
 * Stripe and PayPal: the amount column of their payments table (`emsfb_pay_`) is `decimal(15,3)`; an existing `decimal(12,2)` column is widened once, so KWD, BHD, OMR and JOD amounts keep their three decimals (BUGS-FOUND row 135).
 * Xendit: refunds made in the Xendit dashboard, outside Easy Form Builder, are recorded on the payment.
 * Conditional Logic: conditions on the number of files of an upload field (stored as `gte` / `lte`); a jump over a step the visitor cannot see; named Undo entries in the builder; the add-on sends `efb:builder-mutate` (logic contract 1.1).
+* Telegram, SMS and Auto-Populate screens: the page data holds no keys (`Setting_Secrets::page_copy()`), stored values are printed as text, and Telegram's page data and test send follow the screen's own capabilities.
 * Telegram, Google Sheets, Auto-Populate: their settings, connections and credentials need `manage_options` (QA4-002); Telegram stays quiet on the Pro card (QA3-006).
 * Human Shield: its screen shows the Pro card on other plans; the upload route needs a valid token like every protected route, and "Monitor only" (the default) blocks nothing by design (QA-4 note). Address: Address search leaves the menu on the Free plan.
 * The add-on screens look like the plugin's own (shared header and save bar): the Security & Spam Protection screen is now named "Human Shield" (menu and heading), and the Stripe and PayPal payment lists are "Older Stripe payments" / "Older PayPal payments", shown only while that table holds payments of the gateway.

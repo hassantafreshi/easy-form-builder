@@ -7464,14 +7464,18 @@ public function check_nonce_permission_efb($request) {
 			 * tell which rule and webhook fired whatever the method. */
 			$get_url_efb = $method === 'GET' ? add_query_arg(array('track_code' => $track_code, 'event_type' => $event_type, 'webhook_id' => $payload['webhook_id'], 'rule_id' => $payload['rule_id'], 'form_id' => $payload['form_id']), $url) : $url;
 			$get_args_efb = array('timeout' => 8, 'redirection' => 3, 'headers' => array('X-EFB-Webhook-Id' => $payload['webhook_id'], 'X-EFB-Rule-Id' => $payload['rule_id'], 'X-EFB-Track-Code' => (string) $track_code) + $nq_hdr_efb);
+			$request_efb = function () use ($method, $get_url_efb, $get_args_efb, $args) {
+				if (class_exists('\\Emsfb\\Notify_Queue')) return \Emsfb\Notify_Queue::http($method, $get_url_efb, $method === 'GET' ? $get_args_efb : $args);
+				return $method === 'GET' ? wp_remote_get($get_url_efb, $get_args_efb) : wp_remote_post($get_url_efb, $args);
+			};
 			$nq_job_efb = 0;
 			$nq_later_efb = 0;
 			if ($nq_key_efb !== '') {
 				\Emsfb\Notify_Queue::$ctx = array('track' => (string) $track_code, 'form_id' => (int) $this->id);
 				$nq_pl_efb = array('method' => $method, 'url' => $get_url_efb, 'args' => $method === 'GET' ? $get_args_efb : $args);
 				// QA r13 N1: in a submission's batch it is written now with every other notification, sent by the batch.
-				$nq_later_efb = \Emsfb\Notify_Queue::defer('webhook', $url, $nq_pl_efb, $nq_key_efb, function (&$err) use ($method, $get_url_efb, $get_args_efb, $url, $args, $payload, $rule, $context) {
-					$response = $method === 'GET' ? wp_remote_get($get_url_efb, $get_args_efb) : wp_remote_post($url, $args);
+				$nq_later_efb = \Emsfb\Notify_Queue::defer('webhook', $url, $nq_pl_efb, $nq_key_efb, function (&$err) use ($request_efb, $payload, $rule, $context) {
+					$response = $request_efb();
 					$ok = \Emsfb\Notify_Queue::http_ok($response);
 					if (!$ok) $err = is_wp_error($response) ? $response : 'HTTP ' . wp_remote_retrieve_response_code($response);
 					do_action('efb_conditional_webhook_after_send', $response, $payload, $rule, $context);
@@ -7481,9 +7485,7 @@ public function check_nonce_permission_efb($request) {
 				\Emsfb\Notify_Queue::$ctx = null;
 			}
 			if (!$nq_later_efb) {
-				$response = $method === 'GET'
-					? wp_remote_get($get_url_efb, $get_args_efb)
-					: wp_remote_post($url, $args);
+				$response = $request_efb();
 				if ($nq_job_efb) \Emsfb\Notify_Queue::end($nq_job_efb, \Emsfb\Notify_Queue::http_ok($response), is_wp_error($response) ? $response : 'HTTP ' . wp_remote_retrieve_response_code($response));
 				do_action('efb_conditional_webhook_after_send', $response, $payload, $rule, $context);
 			}
@@ -7500,6 +7502,7 @@ public function check_nonce_permission_efb($request) {
 	}
 
 	public function send_email_Emsfb_($to, $track, $pro, $state, $link, $content = 'null', $sub = 'null') {
+		if (class_exists('\\Emsfb\\Notify_Queue')) $link = \Emsfb\Notify_Queue::link($link);
 		$homeUrl = home_url();
 		$blogName = get_bloginfo('name');
 		$micr = microtime(true);
@@ -7936,6 +7939,7 @@ public function check_nonce_permission_efb($request) {
 
 			$lst    = end($content);
 			$link_w = (is_array($lst) && isset($lst['type']) && $lst['type']==="w_link" && isset($lst['value']) && is_string($lst['value'])) ? $lst['value'] : '';
+			if (class_exists('\\Emsfb\\Notify_Queue')) $link_w = \Emsfb\Notify_Queue::link($link_w);
 			if (strlen($link_w)>5){
 				$link_w = (strpos($link_w,'?')!==false) ? ($link_w.'&track='.$track) : ($link_w.'?track='.$track);
 			} else {
@@ -8084,7 +8088,9 @@ public function check_nonce_permission_efb($request) {
 					$q = str_replace('@n#', '<br>', $q);
 					$q = $this->email_escape_leaf_efb($q);
 					if ($q !== '@file@') {
-						$q = '<b>' . preg_replace('/\[([^\]]+)\]\((https?:\/\/[^\s)"<]+)\)/', '<a href="$2">$1</a>', $q) . '</b>';
+						// The form's own words (an option, the terms) may hold a link; a typed answer stays text.
+						if (preg_match('/^(?!payMulti).*(?:checkbox|radio|select)$/i', $c['type'] ?? '')) $q = preg_replace('/\[([^\]]+)\]\((https?:\/\/[^\s)"<]+)\)/', '<a href="$2">$1</a>', $q);
+						$q = '<b>' . $q . '</b>';
 						// F01: phone numbers, IDs and IBANs read left to right in RTL mail clients
 						// (+989121234567, not 989121234567+). Only values made of those characters.
 						if (preg_match('/^[+(0-9A-Z][0-9A-Z +\-\/().:]*$/', $c['value'])) {
@@ -11961,6 +11967,7 @@ public function check_nonce_permission_efb($request) {
 			'submitted_values' => $submitted_values,
 			'form_fields'      => $form_fields_array,
 		];
+		if (class_exists('\\Emsfb\\Notify_Queue')) $context['page_url'] = \Emsfb\Notify_Queue::link($context['page_url']);
 		if (isset($integration_args['enriched_submitted_values']) && is_array($integration_args['enriched_submitted_values'])) {
 			$context['enriched_submitted_values'] = array_values($integration_args['enriched_submitted_values']);
 			$context['submitted_values_raw'] = $context['submitted_values'];

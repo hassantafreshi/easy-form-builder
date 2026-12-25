@@ -1188,6 +1188,7 @@ switch ( $efb_e2e_cmd ) {
 		$rows = efb_e2e_decode_json( $raw );
 		$rows[0][ preg_replace( '/[^A-Za-z0-9_]/', '', (string) $efb_e2e_rest[1] ) ] = json_decode( (string) $efb_e2e_rest[2], true );
 		$rows = get_efbFunction()->sanitize_obj_msg_efb( $rows );
+		foreach ( (array) ( $rows[0]['webhook_rules'] ?? array() ) as $efb_wh ) if ( method_exists( '\\Emsfb\\Notify_Queue', 'webhook_ok' ) ) \Emsfb\Notify_Queue::webhook_ok( $efb_wh['url'] ?? '' ); // as the save does for an administrator
 		$wpdb->update( $wpdb->prefix . 'emsfb_form', array( 'form_structer' => str_replace( '"', '\\"', wp_json_encode( $rows, JSON_UNESCAPED_UNICODE ) ) ), array( 'form_id' => $fid ) );
 		if ( function_exists( 'wp_cache_flush' ) ) wp_cache_flush();
 		efb_e2e_out( array( 'ok' => true ) );

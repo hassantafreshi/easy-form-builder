@@ -75,6 +75,16 @@ class Builder_Api {
 				'm'    => isset($lang['telegramOffAddonMissing']) ? $lang['telegramOffAddonMissing'] : 'Telegram notifications were turned off because the Telegram add-on is not active. Everything else was saved.',
 			);
 		}
+		// A webhook to an address that is not public works once an administrator saved it (Notify_Queue::http() asks again when it is sent).
+		if (isset($rows[0]['webhook_rules']) && is_array($rows[0]['webhook_rules']) && class_exists('\\Emsfb\\Notify_Queue')) {
+			Notify_Queue::known(''); // what is stored so far, before this form is
+			foreach ($rows[0]['webhook_rules'] as $i => $r) {
+				if (!is_array($r) || empty($r['url']) || (isset($r['enabled']) && !$r['enabled']) || ($r['action'] ?? '') === 'stop' || Notify_Queue::webhook_ok($r['url'])) continue;
+				$rows[0]['webhook_rules'][$i]['enabled'] = false;
+				/* translators: %s: the web address of a webhook */
+				$warnings[] = array('code' => 'webhook_private_address', 'url' => $r['url'], 'm' => sprintf(__('The webhook to %s was switched off because its address is on a private network. An administrator can switch it on. Everything else was saved.', 'easy-form-builder'), esc_html(esc_url_raw($r['url']))));
+			}
+		}
 		return array($rows, $warnings);
 	}
 

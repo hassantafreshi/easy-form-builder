@@ -21,9 +21,13 @@ function et($label, $cond, $detail = '') { global $pass, $fail; if ($cond) { $pa
 $fx = new Qa2EmailFixture();
 $o = $fx->row(array('value' => 'M1@efb!M2@efb!'));
 et('a multiselect answer reads "M1, M2" (no trailing comma)', $o === '<b>M1, M2</b>', $o);
-$o = $fx->row(array('value' => 'I agree to [the terms](https://site.test/privacy/)'));
+$o = $fx->row(array('type' => 'trmCheckbox', 'value' => 'I agree to [the terms](https://site.test/privacy/)'));
 et('a terms answer\'s [text](link) is a link', $o === '<b>I agree to <a href="https://site.test/privacy/">the terms</a></b>', $o);
-$o = $fx->row(array('value' => '[x](javascript:alert(1)) <b>'));
+foreach (array('checkbox', 'radio', 'select', 'multiselect', 'payRadio', 'chlCheckBox', 'imgRadio') as $ty) $ln[$ty] = strpos($fx->row(array('type' => $ty, 'value' => '[A](https://site.test/a)')), '<a href="https://site.test/a">A</a>') !== false;
+et('… and so is the link in an option of each choice field', !in_array(false, $ln, true), json_encode($ln));
+foreach (array('text', 'textarea', 'email', 'hiddenField', 'url', 'payMultiselect', '') as $ty) $tx[$ty] = $fx->row(array('type' => $ty, 'value' => 'see [the terms](https://site.test/a)')) === '<b>see [the terms](https://site.test/a)</b>';
+et('a typed answer is shown as it was typed', !in_array(false, $tx, true), json_encode($tx));
+$o = $fx->row(array('type' => 'checkbox', 'value' => '[x](javascript:alert(1)) <b>'));
 et('… only http(s) links; markup stays escaped', strpos($o, '<a ') === false && strpos($o, '&lt;b&gt;') !== false, $o);
 $r = Qa2EmailFixture::email_merge_choices_efb(array(array('id_' => 'n', 'type' => 'text', 'value' => 'A'), array('id_' => 'c', 'type' => 'checkbox', 'value' => 'C1'), array('id_' => 'c', 'type' => 'checkbox', 'value' => 'C3'), array('id_' => 'd', 'type' => 'checkbox', 'value' => 'D1')));
 et('the choices of one checkbox field are one row ("C1, C3"); other fields keep theirs', count($r) === 3 && $fx->row($r[1]) === '<b>C1, C3</b>' && $r[2]['value'] === 'D1', json_encode($r));

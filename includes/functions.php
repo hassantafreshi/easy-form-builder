@@ -8171,6 +8171,7 @@ class efbFunction {
 
 		$user_res = json_decode($response_msg,true);
 		$lst = end($user_res);
+		if (($lst['type'] ?? '') === 'w_link' && class_exists('\\Emsfb\\Notify_Queue')) $lst['value'] = \Emsfb\Notify_Queue::link($lst['value']);
 		$link_w = $lst['type']=="w_link" ? apply_filters('efb_entry_view_url', $lst['value'].'?track='.$trackingCode, (int) $msg_id, (string) $trackingCode, 'reply_email') : 'null'; // F20-core P8
 		// sms_ready_for_send_efb appends ?track= itself, so it must get the bare page URL
 		$link_sms = $lst['type']=="w_link" ? $lst['value'] : 'null';
@@ -12397,6 +12398,7 @@ public function addon_add_efb($value) {
 		$sms_content = $smssendefb->get_sms_contact_efb($form_id);
 
 		if(empty($sms_content->id)) return false;
+		if (class_exists('\\Emsfb\\Notify_Queue')) $page_url = \Emsfb\Notify_Queue::link($page_url);
 		$recived_your_message = $sms_content->recived_message_noti_user;
 		$new_message = $sms_content->new_message_noti_user;
 		$news_response = $sms_content->new_response_noti;

@@ -362,9 +362,8 @@ class Notify_Queue {
 			}
 			if ($row['channel'] === 'webhook') {
 				$args = is_array($p['args'] ?? null) ? $p['args'] : array();
-				$args['method'] = (string) ($p['method'] ?? 'POST') === 'GET' ? 'GET' : 'POST';
 				$args['headers'] = array_merge(is_array($args['headers'] ?? null) ? $args['headers'] : array(), array('X-EFB-Retry' => (string) ((int) $row['attempts'] - 1)));
-				$res = wp_remote_request((string) ($p['url'] ?? ''), $args);
+				$res = self::http((string) ($p['method'] ?? 'POST') === 'GET' ? 'GET' : 'POST', (string) ($p['url'] ?? ''), $args);
 				$ok = self::http_ok($res);
 				if (!$ok) $err = is_wp_error($res) ? $res : 'HTTP ' . wp_remote_retrieve_response_code($res);
 				return $ok;
@@ -374,6 +373,107 @@ class Notify_Queue {
 		} finally {
 			self::$off--;
 		}
+	}
+
+	/* ------------------------------------------------ the addresses of a message */
+
+	/** Webhook addresses that are called wherever they lead: stored before this list, or saved by an administrator. */
+	const OPT_HOOKS = 'emsfb_webhook_urls';
+	/** @var string[] host:port:address of the request being made. */
+	private static $pins = array();
+
+	/**
+	 * The page a message links to: a page of this site (its own host with or without www, or one named by
+	 * allowed_redirect_hosts, Polylang or the filter efb_link_hosts). Any other host becomes the site's own, with the
+	 * same path; no address ('null', '') stays as it is; an address too long for a message loses its query.
+	 */
+	public static function link($url) {
+		if (!is_string($url) || !preg_match('#^https?://#i', $url)) return $url;
+		$p = (array) wp_parse_url($url);
+		$home = (array) wp_parse_url(home_url());
+		$host = (string) ($p['host'] ?? '');
+		$own = (array) apply_filters('allowed_redirect_hosts', array((string) ($home['host'] ?? ''), (string) wp_parse_url(site_url(), PHP_URL_HOST)), $host);
+		if (function_exists('PLL') && is_callable(array(PLL()->links_model ?? null, 'get_hosts'))) $own = array_merge($own, (array) PLL()->links_model->get_hosts());
+		$bare = function ($h) { return preg_replace('/^www\./', '', rtrim(strtolower((string) $h), '.')); };
+		if ($host === '' || isset($p['user']) || isset($p['pass']) || !in_array($bare($host), array_map($bare, (array) apply_filters('efb_link_hosts', $own, $url)), true)) {
+			$url = ($home['scheme'] ?? 'https') . '://' . ($home['host'] ?? '') . (isset($home['port']) ? ':' . $home['port'] : '') . ($p['path'] ?? '/') . (isset($p['query']) ? '?' . $p['query'] : '');
+		}
+		if (strlen($url) > 1000) $url = strtok($url, '?');
+		return strlen($url) > 1000 ? home_url('/') : $url;
+	}
+
+	/** One request of a webhook: to a public address (redirects too), to this site itself, or to a known one (OPT_HOOKS). */
+	public static function http($method, $url, array $args) {
+		$args['method'] = $method;
+		self::$pins = array();
+		$ip = self::public_ip($url);
+		if (!$ip && $ip !== '') return self::known($url) ? wp_remote_request($url, $args) : new \WP_Error('efb_webhook_address', $ip === null ? 'Could not resolve host' : 'private address');
+		$hop = function (&$to) {
+			$ip = self::public_ip($to);
+			if (!$ip && $ip !== '') throw new \WpOrg\Requests\Exception('private address', 'efb_webhook_address');
+		};
+		$pin = function ($curl) {
+			// A server without an IPv4 route (IPv6 only) finds its own way to the host.
+			if (self::$pins && (!function_exists('stream_socket_client') || @stream_socket_client('udp://192.0.2.1:9'))) curl_setopt($curl, CURLOPT_RESOLVE, self::$pins); // phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged -- the request goes to the address that was checked
+		};
+		add_action('requests-requests.before_redirect', $hop);
+		add_action('http_api_curl', $pin, 99);
+		try {
+			return wp_remote_request($url, $args);
+		} finally {
+			remove_action('requests-requests.before_redirect', $hop);
+			remove_action('http_api_curl', $pin, 99);
+		}
+	}
+
+	/** May the webhook address $url be saved switched on? A private one: only when it is known, or an administrator saves it. */
+	public static function webhook_ok($url) {
+		return self::known($url) || self::public_ip($url) !== false || (current_user_can(is_multisite() ? 'manage_network_options' : 'manage_options') && self::known($url, true));
+	}
+
+	/** Is $url in OPT_HOOKS? The first call makes the list from the stored forms; $add puts $url in it. */
+	public static function known($url, $add = false) {
+		$key = function ($u) { return md5(remove_query_arg(array('track_code', 'event_type', 'webhook_id', 'rule_id', 'form_id'), esc_url_raw((string) $u, array('http', 'https')))); };
+		$list = get_option(self::OPT_HOOKS);
+		if (!is_array($list)) {
+			global $wpdb;
+			$list = array();
+			foreach ((array) $wpdb->get_col("SELECT form_structer FROM `{$wpdb->prefix}emsfb_form` WHERE form_structer LIKE '%webhook\_rules%'") as $s) {
+				$f = json_decode(emsfb_json_normalize_efb($s), true);
+				foreach ((array) ($f[0]['webhook_rules'] ?? array()) as $r) if (is_array($r) && !empty($r['url'])) $list[$key($r['url'])] = 1;
+			}
+			if ($wpdb->last_error === '') update_option(self::OPT_HOOKS, $list, false);
+		}
+		if ($add && !isset($list[$key($url)])) {
+			$list[$key($url)] = 1;
+			update_option(self::OPT_HOOKS, $list, false);
+		}
+		return isset($list[$key($url)]) || (bool) apply_filters('efb_webhook_url_allowed', false, $url);
+	}
+
+	/** The address behind $url: a public IP; '' = this site itself (or the site's HTTP proxy looks it up); null = unknown host; false = not a public address. */
+	private static function public_ip($url) {
+		$p = (array) wp_parse_url((string) $url);
+		$h = strtolower(trim((string) ($p['host'] ?? ''), '[]'));
+		if ($h === '') return false;
+		if (preg_match('/[^\x00-\x7f]/', $h)) {
+			try { $h = \WpOrg\Requests\IdnaEncoder::encode($h); } catch (\Throwable $e) { return null; }
+		}
+		$port = (int) ($p['port'] ?? (strtolower((string) ($p['scheme'] ?? '')) === 'https' ? 443 : 80));
+		$home = (array) wp_parse_url(home_url());
+		if ($h === strtolower((string) ($home['host'] ?? '')) && in_array($port, isset($home['port']) ? array((int) $home['port']) : array(80, 443), true)) return '';
+		$ip = trim(gethostbyname($h)); // the name itself when it has no IPv4 address
+		if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+			$aaaa = function_exists('dns_get_record') ? @dns_get_record($h, DNS_AAAA) : array(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$ip = (string) ($aaaa[0]['ipv6'] ?? '');
+			if ($ip === '') {
+				$x = new \WP_HTTP_Proxy();
+				return $x->is_enabled() && $x->send_through_proxy($url) ? '' : null;
+			}
+		}
+		if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) || preg_match('/^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|^2002:|^[^23][^.]*:/', $ip)) return false;
+		self::$pins[] = $h . ':' . $port . ':' . (strpos($ip, ':') === false ? $ip : '[' . $ip . ']');
+		return $ip;
 	}
 
 	/** A webhook went out: a 2xx answer. */

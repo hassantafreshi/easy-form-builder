@@ -125,6 +125,8 @@ function efb_hs_stoploss_run( $setup ) {
 		return array( 'headers' => array(), 'body' => 'ok', 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array() );
 	}, 10, 3 );
 
+	add_filter( 'efb_webhook_url_allowed', '__return_true' ); // the test's host has no address (tests/test-notify-addresses.php checks those)
+
 	foreach ( isset( $setup['listeners'] ) ? $setup['listeners'] : array() as $hook ) {
 		add_action( $hook, function () use ( $rec, $hook ) {
 			$rec->fired[ $hook ] = $rec->fired( $hook ) + 1;
