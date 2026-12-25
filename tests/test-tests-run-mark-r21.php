@@ -11,6 +11,11 @@
  *     the HTTP API and with cURL used directly; so is a mail nobody captures; the end of the run says so.
  *  d. A helper call that turns a stand-in on without a run is refused (the payments after it went to the real host).
  *  e. A script that uses tests/e2e-wp/lib.js by itself is a run from its first helper call on.
+ *  f. The site's e-mail log: a run and a visitor whose mails were logged at the same moment overwrote each other's row (the
+ *     log is one option, read and written back), and so did the clean-up of a run. The visitor's row stays now, the run's
+ *     goes with it; a run of tests/run-mark.php adds none.
+ *  g. A one-off WP-Cron job of a run for one form (acl-sheet: read the sheet again) was run by the site's WP-Cron, without
+ *     the run's stand-in. It waits for the run now; a job the site needs itself does not; after the run it is the site's.
  *
  * a is static; the rest needs the e2e site (tests/e2e-wp/README.md), [SKIP] otherwise. Under the e2e lock:
  *   php tests/test-tests-run-mark-r21.php
@@ -70,7 +75,7 @@ t('(a visitor\'s request answers the probe and is not a run\'s)', is_array($v) &
 file_put_contents("$tmp/run.php", '<?php require ' . var_export(__DIR__ . '/run-mark.php', true) . '; require ' . var_export(rtrim($H->site, '/') . '/wp-load.php', true) . '; update_option("efb_e2e_capture_mail", 1, false);'
 	. ' $o = array(); foreach (array("", "&ask=1") as $q) { if ($q) delete_option("efb_e2e_capture_mail"); $o[] = json_decode(wp_remote_retrieve_body(wp_remote_get(home_url(' . var_export($probe, true) . ' . $q), array("timeout" => 40))), true); }'
 	. ' $c = curl_init(home_url(' . var_export($probe, true) . ')); curl_setopt_array($c, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => array(efb_run_mark()))); $o[] = json_decode(curl_exec($c), true);'
-	. ' update_option("efb_e2e_capture_mail", 1, false); update_option("efb_e2e_f12b_mock", 1, false); file_put_contents($argv[1], json_encode(array(getmypid(), $o))); while (!is_file($argv[2])) { usleep(100000); clearstatcache(); }');
+	. ' update_option("efb_e2e_capture_mail", 1, false); update_option("efb_e2e_f12b_mock", 1, false); if (!class_exists("EmsfbEmailHandler")) require_once EMSFB_PLUGIN_DIRECTORY . "includes/class-email-handler.php"; EmsfbEmailHandler::log_email_failure("mark-' . $id . '@example.test", "guard"); wp_clear_scheduled_hook("guard_' . $id . '", array(7)); wp_clear_scheduled_hook("guard_' . $id . '", array(8)); foreach (array(7, 8) as $n) wp_schedule_single_event(time() - 5, "guard_' . $id . '", array($n)); file_put_contents($argv[1], json_encode(array(getmypid(), $o))); while (!is_file($argv[2])) { usleep(100000); clearstatcache(); }');
 $before = $left();
 $start = function ($i) use ($tmp) {
 	$p = proc_open(array(PHP_BINARY, "$tmp/run.php", "$tmp/ready$i", "$tmp/go$i"), array(0 => array('file', '/dev/null', 'r'), 1 => array('file', "$tmp/out$i", 'w'), 2 => array('file', "$tmp/out$i", 'a')), $x);
@@ -88,8 +93,18 @@ $a = (array) ($r[1][1] ?? array());
 t('c. the HTTP API: a real provider is not asked, the answer says that no stand-in answered', strpos((string) ($a['api'] ?? ''), 'may not speak to api.stripe.com') !== false, $a);
 t('c. cURL used directly ends at a closed port of this machine', strpos((string) ($a['curl'] ?? ''), getenv('https_proxy') ? '127.0.0.1' : 'efb-e2e-stand-in-is-off') !== false, $a);
 t('c. a mail nobody captures is not sent, the error names the capture', ($a['sent'] ?? null) === false && strpos((string) ($a['mail'] ?? ''), 'efb-e2e-mail-capture-is-off') !== false, $a);
+/* Of the two jobs of the run: which the site's WP-Cron would run now (wp-cron.php asks wp_get_ready_cron_jobs()), and which
+ * are still on the calendar (a page load on this site can start the real WP-Cron at any time). */
+$due = function ($first = '') use ($cli, $H, $id) {
+	$o = array_values(array_filter(explode("\n", (string) shell_exec($cli . ' eval ' . escapeshellarg($first . ' $o = array(array(), array()); foreach (array(wp_get_ready_cron_jobs(), _get_cron_array()) as $i => $all) foreach ((array) $all as $t => $hooks) foreach (is_array($hooks) ? ($hooks["guard_' . $id . '"] ?? array()) : array() as $j) $o[$i][] = $j["args"][0]; echo json_encode($o);') . ' --path=' . escapeshellarg($H->site) . ' --allow-root 2>/dev/null')), 'strlen'));
+	return json_decode($o ? end($o) : '', true);
+};
+$d = array($due(), $due('wp_next_scheduled("guard_' . $id . '", array(8));'));
+t('g. the site\'s WP-Cron leaves the run\'s one-off jobs, but for one the site asked for itself', $d[0] === array(array(), array(7, 8)) && $d[1] === array(array(8), array(7, 8)), $d);
 touch("$tmp/go1");
 proc_close($p);
+$d = $due();
+t('g. after the run they are the site\'s', is_array($d) && (in_array(7, $d[0], true) || !in_array(7, $d[1], true)), $d);
 $out = (string) file_get_contents("$tmp/out1");
 t('c. the end of the run says what it asked for', strpos($out, 'REFUSED: this run asked api.stripe.com') !== false && strpos($out, 'REFUSED: a mail of this run was not sent') !== false, $out);
 t('b. after the run its switches and its record are gone', $left() === $before, $left());
@@ -119,4 +134,25 @@ if (is_dir(dirname(__DIR__) . '/node_modules/playwright') || trim((string) shell
 } else {
 	echo "[SKIP] e: Playwright is not installed\n";
 }
+
+/* ---------------------------------------------------------------- f: the e-mail log. */
+$handler = 'if (!class_exists("EmsfbEmailHandler")) require_once EMSFB_PLUGIN_DIRECTORY . "includes/class-email-handler.php"; ';
+$eval = function ($code) use ($cli, $H) { return $cli . ' eval ' . escapeshellarg($code) . ' --path=' . escapeshellarg($H->site) . ' --allow-root 2>/dev/null'; };
+$mails = function () use ($eval, $id) {
+	$o = array_values(array_filter(explode("\n", (string) shell_exec($eval('$o = array(); foreach ((array) get_option("efb_email_log", array()) as $x) if (strpos($x["to"] ?? "", "-' . $id . '@") !== false) $o[] = strtok($x["to"], "-"); echo json_encode($o);'))), 'strlen'));
+	return json_decode($o ? end($o) : '', true);
+};
+t('f. a run of tests/run-mark.php adds nothing to the e-mail log', $mails() === array(), $mails());
+$log = function ($who) use ($handler, $id) { return $handler . 'EmsfbEmailHandler::log_email_failure("' . $who . '-' . $id . '@example.test", "guard");'; };
+$own = function ($who) use ($eval, $log) { return 'env -u EFB_E2E_KEEP_PID -u EFB_E2E_HELPER ' . $eval($log($who)); }; // a process of the site's own, as a visitor's request
+file_put_contents("$tmp/log.php", '<?php require ' . var_export(__DIR__ . '/f12b-http-lib.php', true) . '; $H = new EfbF12bHttp(); $H->keep_site();'
+	. ' shell_exec(' . var_export($eval('get_option("efb_email_log", array()); shell_exec(' . var_export($own('visitor1'), true) . '); ' . $log('run')), true) . ');' // the run's process has read the log, a visitor's mail is logged, then the run's
+	. ' shell_exec(' . var_export($eval('require_once ' . var_export(__DIR__ . '/e2e-wp/site-owner.php', true) . '; $n = 0; if (function_exists("efb_e2e_site_mail_log_write")) efb_e2e_site_mail_log_write(static function ($l) use (&$n) { if (!$n++) shell_exec(' . var_export($own('visitor2'), true) . '); return array_merge($l, array(array("to" => "swept-' . $id . '@example.test"))); });'), true) . ');'
+	. ' echo "READY\n"; file_put_contents(' . var_export("$tmp/during", true) . ', (string) shell_exec(' . var_export($eval('echo json_encode(array_map(function ($x) { return $x["to"] ?? ""; }, (array) get_option("efb_email_log", array())));'), true) . '));');
+$o = (string) shell_exec('env -u EFB_E2E_KEEP_PID -u EFB_E2E_HELPER ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$tmp/log.php") . ' 2>&1');
+$during = (string) @file_get_contents("$tmp/during");
+t('f. (the run logged its mail)', strpos($during, "run-$id@") !== false, array($o, $during));
+t('f. a visitor\'s row logged while a process of the run had the log open stays; so does one logged while a run is swept', $mails() === array('visitor1', 'visitor2', 'swept'), $mails());
+shell_exec($eval('foreach (array(7, 8) as $n) wp_clear_scheduled_hook("guard_' . $id . '", array($n));'));
+shell_exec($eval('$l = array_values(array_filter((array) get_option("efb_email_log", array()), function ($x) { return strpos($x["to"] ?? "", "-' . $id . '@") === false; })); if ($l) update_option("efb_email_log", $l, false); else delete_option("efb_email_log");'));
 done();

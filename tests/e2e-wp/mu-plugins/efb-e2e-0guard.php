@@ -29,6 +29,7 @@
  *
  * A notification that waits in the queue belongs to whoever wrote it (a run's job: efb_e2e_run_<n>_nq_<id>): a run's
  * process never sends (or "captures") a visitor's waiting notification, and the site's own WP-Cron leaves a run's alone.
+ * So with the one-off WP-Cron jobs a run puts on the calendar for a form or an entry (efb_e2e_guest_cron()).
  *
  * Copied into wp-content/mu-plugins by every helper call (tests/e2e-wp/helper-track.php efb_e2e_guest_install());
  * its name sorts before the other helpers', so it is loaded first. Needs WordPress 6.1 (the pre_option filter).
@@ -104,13 +105,13 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 	}
 
 	/** A run starts to keep the site: its record (the run's process, when it began, until when its mark counts). */
-	function efb_e2e_guest_open( $run ) {
+	function efb_e2e_guest_open( $run, array $more = array() ) {
 		$run = (int) $run;
 		$now = microtime( true );
 		$r   = efb_e2e_guest_rec( $run );
 		$s   = efb_e2e_guest_pid_start( $run );
 		if ( null === $r || (string) ( $r['start'] ?? '' ) !== (string) $s ) $r = array( 'pid' => $run, 'start' => $s, 't' => $now );
-		efb_e2e_guest_write( $run, array( 'until' => $now + efb_e2e_guest_ttl(), 'ns' => efb_e2e_guest_ns() ) + $r );
+		efb_e2e_guest_write( $run, array( 'until' => $now + efb_e2e_guest_ttl(), 'ns' => efb_e2e_guest_ns() ) + $more + $r );
 	}
 
 	/** A sign of life of run $run (a helper call, a request): its record holds on. At most one write a minute. */
@@ -224,6 +225,40 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 		return $q;
 	}
 
+	/** The end of the name of the record of a one-off WP-Cron job. */
+	function efb_e2e_guest_event( $hook, $args ) {
+		return '_ev_' . md5( $hook . serialize( array_values( (array) $args ) ) );
+	}
+
+	/**
+	 * The due WP-Cron jobs without the one-off jobs a live run put on the calendar for one thing (they have arguments: a
+	 * form, an entry): the site's WP-Cron does not see the run's stand-ins, so such a job would ask the real provider, or
+	 * be spent before the run's own helper call runs it. After the run what is left of them is the site's.
+	 */
+	function efb_e2e_guest_cron( $pre ) {
+		global $wpdb;
+		if ( null !== $pre ) return $pre;
+		$due = array();
+		$ask = false;
+		$now = microtime( true );
+		foreach ( (array) _get_cron_array() as $t => $hooks ) {
+			if ( $t > $now ) break;
+			$due[ $t ] = $hooks;
+			foreach ( (array) $hooks as $jobs ) foreach ( (array) $jobs as $j ) if ( ! empty( $j['args'] ) && empty( $j['schedule'] ) ) $ask = true;
+		}
+		if ( ! $ask ) return $due;
+		$his = array();
+		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_run\\_%\\_ev\\_%'" ) as $n ) if ( preg_match( '/^efb_e2e_run_(\d+)(_ev_\w+)$/', (string) $n, $m ) && efb_e2e_guest_live( (int) $m[1], false ) ) $his[ $m[2] ] = true; // phpcs:ignore
+		if ( $his ) foreach ( $due as $t => $hooks ) {
+			foreach ( $hooks as $h => $jobs ) {
+				foreach ( $jobs as $k => $j ) if ( ! empty( $j['args'] ) && isset( $his[ efb_e2e_guest_event( $h, $j['args'] ) ] ) ) unset( $due[ $t ][ $h ][ $k ] );
+				if ( ! $due[ $t ][ $h ] ) unset( $due[ $t ][ $h ] );
+			}
+			if ( ! $due[ $t ] ) unset( $due[ $t ] );
+		}
+		return $due;
+	}
+
 	/** Puts every switch run $run changed back as it was before the run, drops its waiting notifications and forgets the run. Returns the names. */
 	function efb_e2e_guest_close( $run ) {
 		global $wpdb;
@@ -249,6 +284,7 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 		}
 		$wpdb->suppress_errors( $was );
 		foreach ( array_keys( efb_e2e_guest_refused( $run ) ) as $n ) $wpdb->delete( $wpdb->options, array( 'option_name' => $n ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( efb_e2e_guest_name( $run ) . '_ev_' ) . '%' ) ); // phpcs:ignore
 		// The index of the entries' owners (Owner_Index: made from the entries, nothing of its own) that this run had made
 		// on a site without it goes, unless the owner has it on by now.
 		if ( $wpdb->delete( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( $run ) . '_own' ) ) && 1 !== (int) get_option( 'emsfb_own_on', 0 ) ) {
@@ -340,6 +376,13 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 		};
 		foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $h ) add_action( $h, $efb_e2e_guest_his, 1, 1 );
 		unset( $efb_e2e_guest_his, $h );
+		add_filter( 'pre_get_ready_cron_jobs', 'efb_e2e_guest_cron', PHP_INT_MAX );
+		// A visitor or the owner needs the same job, and the run put it on the calendar first: it is the site's from now on.
+		add_filter( 'wp_next_scheduled', static function ( $t, $e = null, $hook = '', $args = array() ) {
+			global $wpdb;
+			if ( $t && $args ) foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", 'efb\\_e2e\\_run\\_%' . $wpdb->esc_like( efb_e2e_guest_event( $hook, $args ) ) ) ) as $n ) $wpdb->delete( $wpdb->options, array( 'option_name' => $n ) ); // phpcs:ignore
+			return $t;
+		}, 10, 4 );
 	} elseif ( efb_e2e_guest_run() ) {
 		// A request the site sends to itself while it works for the run (a loopback) is the run's too; WP-Cron is the site's:
 		// it also runs what the owner and the visitors wait for.
@@ -355,6 +398,20 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 			}
 			return $args;
 		}, PHP_INT_MAX, 2 );
+		// A run that does not keep the site (tests/run-mark.php) adds nothing to its e-mail log: nobody would take it out again.
+		add_filter( 'pre_update_option_efb_email_log', static function ( $v, $old = null ) {
+			return empty( efb_e2e_guest_rec( efb_e2e_guest_run() )['nolog'] ) ? $v : $old;
+		}, PHP_INT_MAX, 2 );
+		// The one-off jobs it puts on the calendar for one thing wait for the run's own calls (efb_e2e_guest_cron()).
+		add_filter( 'schedule_event', static function ( $e ) {
+			global $wpdb;
+			if ( is_object( $e ) && ! empty( $e->args ) && empty( $e->schedule ) && null !== efb_e2e_guest_rec( efb_e2e_guest_run() ) ) {
+				$n = efb_e2e_guest_name( efb_e2e_guest_run() ) . efb_e2e_guest_event( $e->hook, $e->args );
+				$wpdb->delete( $wpdb->options, array( 'option_name' => $n ) );
+				$wpdb->insert( $wpdb->options, array( 'option_name' => $n, 'option_value' => '1', 'autoload' => 'off' ) );
+			}
+			return $e;
+		}, PHP_INT_MAX );
 		// What the run changes of the helpers' switches is recorded, with the value from before its first change.
 		$efb_e2e_guest_once = static function ( $name, $was ) {
 			static $done = array();

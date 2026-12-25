@@ -241,6 +241,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		$GLOBALS['efb_e2e_site_owner'] = array( 'runs' => array( (int) $run ), 'opts' => array(), 'um' => array(), 'row' => array(), 'new' => array(), 'pending' => null );
 		efb_e2e_site_lic_listen();
 		// A line added to the e-mail log: the run's is taken out again.
+		add_filter( 'pre_update_option_efb_email_log', 'efb_e2e_site_mail_log_add', PHP_INT_MAX - 1, 2 );
 		add_action( 'updated_option', static function ( $n, $old = null, $new = null ) { if ( 'efb_email_log' === $n ) efb_e2e_site_mail_logged( $old, $new ); }, 10, 3 );
 		add_action( 'added_option', static function ( $n, $new = null ) { if ( 'efb_email_log' === $n ) efb_e2e_site_mail_logged( array(), $new ); }, 10, 2 );
 		$health = static function ( $n ) { if ( 'emsfb_request_health_v1' === $n ) $GLOBALS['efb_e2e_site_owner']['health'] = true; };
@@ -449,6 +450,44 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 	}
 
 	/**
+	 * Writes efb_email_log as $make( its rows in the database now ) gives it, in one step: when another process logged a
+	 * mail in between, it is read again. Two processes that read it, add a row and write it back lose one of the rows, and
+	 * that must not be a visitor's because a test is running. Returns the rows before and after.
+	 */
+	function efb_e2e_site_mail_log_write( callable $make ) {
+		global $wpdb;
+		$old = $new = array();
+		efb_e2e_site_quiet( static function () use ( $wpdb, $make, &$old, &$new ) { for ( $i = 0; $i < 200; $i++ ) {
+			$raw = $wpdb->get_var( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'efb_email_log'" ); // phpcs:ignore
+			$old = null === $raw ? array() : maybe_unserialize( $raw );
+			$old = is_array( $old ) ? array_values( $old ) : array();
+			$new = array_values( $make( $old ) );
+			if ( $new === $old ) break;
+			$is = serialize( $new );
+			if ( null === $raw ) $n = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES ('efb_email_log', %s, 'off')", $is ) ); // phpcs:ignore
+			elseif ( $new ) $n = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = 'efb_email_log' AND option_value = %s", $is, $raw ) ); // phpcs:ignore
+			else $n = $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = 'efb_email_log' AND option_value = %s", $raw ) ); // phpcs:ignore
+			if ( $n ) break;
+			usleep( 10000 );
+		} } );
+		wp_cache_delete( 'efb_email_log', 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+		return array( $old, $new );
+	}
+
+	/** A process of the run logs a mail: its row goes behind the rows the log has now, not behind those it read earlier. */
+	function efb_e2e_site_mail_log_add( $new, $old = null ) {
+		if ( ! empty( $GLOBALS['efb_e2e_site_busy'] ) || ! is_array( $new ) || ! $new ) return $new;
+		if ( ! array_filter( (array) ( $GLOBALS['efb_e2e_site_owner']['runs'] ?? array() ), 'efb_e2e_site_is_run' ) ) return $new;
+		$rows = array_slice( array_values( $new ), 0, -1 );
+		if ( $rows != array_slice( is_array( $old ) ? array_values( $old ) : array(), count( $rows ) ? -count( $rows ) : PHP_INT_MAX ) ) return $new; // not one more row
+		$row = end( $new );
+		list( $was, $is ) = efb_e2e_site_mail_log_write( static function ( $log ) use ( $row ) { return array_slice( array_merge( $log, array( $row ) ), -200 ); } );
+		efb_e2e_site_mail_logged( $was, $is );
+		return $old; // written
+	}
+
+	/**
 	 * A row was added to efb_email_log: the run's is recorded, with the rows it pushed out of the log. Of a row that is not
 	 * the run's only what it pushed out is recorded: it would still be there without the run's rows in the full log.
 	 */
@@ -473,25 +512,24 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 			foreach ( array_keys( $recs ) as $o ) delete_option( $o );
 			return 0;
 		}
-		wp_cache_delete( 'efb_email_log', 'options' );
-		$log = get_option( 'efb_email_log', array() );
-		$log = is_array( $log ) ? array_values( $log ) : array();
-		$n   = 0;
-		$out = array();
-		foreach ( array_reverse( $recs ) as $r ) {
-			for ( $i = empty( $r['row'] ) ? -1 : count( $log ) - 1; $i >= 0; $i-- ) {
-				if ( $log[ $i ] != ( $r['row'] ?? null ) ) continue;
-				array_splice( $log, $i, 1 );
-				$n++;
-				break;
+		$n = 0;
+		efb_e2e_site_mail_log_write( static function ( $log ) use ( $recs, &$n ) {
+			$n   = 0;
+			$out = array();
+			foreach ( array_reverse( $recs ) as $r ) {
+				for ( $i = empty( $r['row'] ) ? -1 : count( $log ) - 1; $i >= 0; $i-- ) {
+					if ( $log[ $i ] != ( $r['row'] ?? null ) ) continue;
+					array_splice( $log, $i, 1 );
+					$n++;
+					break;
+				}
+				$out = array_merge( (array) ( $r['drop'] ?? array() ), $out ); // the oldest first
 			}
-			$out = array_merge( (array) ( $r['drop'] ?? array() ), $out ); // the oldest first
-		}
-		// What the run pushed out of the log comes back in front, but never a row of a run itself.
-		$own = array_values( array_filter( array_column( $recs, 'row' ) ) );
-		$out = array_values( array_filter( $out, static function ( $x ) use ( $own ) { return ! in_array( $x, $own ); } ) );
-		$log = array_slice( array_merge( $out, $log ), -200 );
-		efb_e2e_site_quiet( static function () use ( $log ) { if ( $log ) update_option( 'efb_email_log', $log, false ); else delete_option( 'efb_email_log' ); } );
+			// What the run pushed out of the log comes back in front, but never a row of a run itself.
+			$own = array_values( array_filter( array_column( $recs, 'row' ) ) );
+			$out = array_values( array_filter( $out, static function ( $x ) use ( $own ) { return ! in_array( $x, $own ); } ) );
+			return array_slice( array_merge( $out, $log ), -200 );
+		} );
 		foreach ( array_keys( $recs ) as $o ) delete_option( $o );
 		return $n;
 	}

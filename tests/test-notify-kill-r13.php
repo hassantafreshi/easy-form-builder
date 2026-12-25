@@ -45,26 +45,40 @@ $H->ctl('r13n-mu');
 $F = $H->ctl('f03-form', 'R13 N1 kill', json_encode(array(array('key' => 'nm', 'type' => 'text', 'name' => 'Name'), array('key' => 'em', 'type' => 'email', 'name' => 'E-mail'))), 'sendEmail=1&email=' . rawurlencode($OWNER));
 $fid = (int) $F['form_id'];
 $H->ctl('f14-form-key', $fid, 'webhook_rules', json_encode(array(array('id' => 'wr1', 'name' => 'Hook', 'enabled' => true, 'priority' => 1, 'action' => 'trigger', 'webhook_id' => 'wh1', 'url' => 'http://127.0.0.1:9/r13n-hook', 'method' => 'POST', 'conditions' => array('type' => 'group', 'operator' => 'AND', 'items' => array(array('type' => 'condition', 'source' => 'field', 'field_id' => $F['ids']['nm'], 'compare' => 'is', 'value' => 'Killed Send')))))));
-$H->ctl('set-option', 'efb_r13n_log', 'del');
-$H->ctl('set-option', 'efb_r13n_hung', 'del');
-$H->ctl('set-option', 'efb_r13n', json_encode(array('hang' => 90)));
-
-$prep = $H->prepare($fid);
+/* PHP's own web server: its main process answers requests too, and killing that one takes the site down for everybody (the
+ * owner, a visitor, the tests after this one). It is let go and another entry is sent. */
+$main = function ($pid) {
+	$c = (string) @file_get_contents("/proc/$pid/cmdline");
+	$pp = preg_match('/^PPid:\s*(\d+)/m', (string) @file_get_contents("/proc/$pid/status"), $m) ? (int) $m[1] : 0;
+	return strpos($c, "\0-S\0") !== false && (string) @file_get_contents("/proc/$pp/cmdline") !== $c;
+};
 $min = (float) $H->ctl('setting', 'spam_min_time');
-if ($min > 0) usleep((int) (($min + 0.4) * 1e6)); // a person's pace: the answer is not held as too fast
-$t0 = microtime(true);
-$a = EfbF11Http::answer($H->submit($fid, array(
-	array('id_' => $F['ids']['nm'], 'name' => 'Name', 'type' => 'text', 'value' => 'Killed Send'),
-	array('id_' => $F['ids']['em'], 'name' => 'E-mail', 'type' => 'email', 'value' => $VISITOR),
-), array(), $prep));
-$ms = (int) round((microtime(true) - $t0) * 1000);
+for ($try = 1; $try <= 6; $try++) {
+	$H->ctl('set-option', 'efb_r13n_log', 'del');
+	$H->ctl('set-option', 'efb_r13n_hung', 'del');
+	$H->ctl('set-option', 'efb_r13n', json_encode(array('hang' => 90)));
+	$prep = $H->prepare($fid);
+	if ($min > 0) usleep((int) (($min + 0.4) * 1e6)); // a person's pace: the answer is not held as too fast
+	$t0 = microtime(true);
+	$a = EfbF11Http::answer($H->submit($fid, array(
+		array('id_' => $F['ids']['nm'], 'name' => 'Name', 'type' => 'text', 'value' => 'Killed Send'),
+		array('id_' => $F['ids']['em'], 'name' => 'E-mail', 'type' => 'email', 'value' => $VISITOR),
+	), array(), $prep));
+	$ms = (int) round((microtime(true) - $t0) * 1000);
+	// The process that sends hangs on its first send: kill it there.
+	$hung = null;
+	for ($i = 0; $i < 60 && !is_array($hung); $i++) { usleep(250000); $hung = $H->ctl('option', 'efb_r13n_hung'); }
+	$pid = is_array($hung) ? (int) $hung['pid'] : 0;
+	$else = $pid > 0 && (string) ($hung['ns'] ?? '') !== (string) @readlink('/proc/self/ns/pid'); // its number means another process here
+	if ($pid < 1 || (!$else && !$main($pid))) break;
+	$H->ctl('set-option', 'efb_r13n', json_encode(array('hang' => 0)));
+	if ($else || $try === 6) { echo '[SKIP] ', $else ? 'the web server runs in another process namespace' : 'the web server has one process: killing it would take the site down', "\nRESULTS: {$passed} passed, {$failed} failed\n"; exit($failed ? 1 : 0); }
+	for ($i = 0; $i < 60 && array_filter((array) $H->ctl('nq-jobs', (string) ($a['track'] ?? '')), function ($j) { return $j['state'] === 'sending'; }); $i++) usleep(500000);
+	sleep(1);
+	$H->ctl('nq-run', 99999);
+}
 t('the visitor has the answer at once (' . $ms . ' ms), the sends run after it', !empty($a['success']) && $ms < 3000, $a);
 $track = (string) ($a['track'] ?? '');
-
-// The process that sends hangs on its first send: kill it there.
-$hung = null;
-for ($i = 0; $i < 60 && !is_array($hung); $i++) { usleep(250000); $hung = $H->ctl('option', 'efb_r13n_hung'); }
-$pid = is_array($hung) ? (int) $hung['pid'] : 0;
 t('a send started and hangs (the mail server / endpoint does not answer)', $pid > 0, $hung);
 $killed = false;
 if ($pid > 0) {

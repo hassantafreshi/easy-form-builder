@@ -35,7 +35,7 @@ module.exports = function (S) {
     ctl('addon-flag', 'AdnTAP', '1');
     ctlTap('fake', '1');
     ctlTap('keys', 'test');
-    const langs = wp('language', 'core', 'list', '--status=installed', '--field=language').trim().split('\n');
+    const langs = wp('eval', 'echo implode("\\n", get_available_languages());').trim().split('\n'); // the packs on this site ("wp language core list" asks wordpress.org)
     R.check('tappay-lang: WordPress\'s own ar and fa_IR packs are installed (is_rtl())', langs.indexOf('ar') !== -1 && langs.indexOf('fa_IR') !== -1, langs);
     try {
       for (const lang of ['ar', 'fa_IR']) {

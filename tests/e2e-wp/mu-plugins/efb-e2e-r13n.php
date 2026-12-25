@@ -24,8 +24,15 @@ if ( ! function_exists( 'efb_e2e_r13n_send' ) ) {
 		if ( is_string( $cfg ) ) $cfg = json_decode( $cfg, true );
 		if ( ! is_array( $cfg ) ) return null;
 		if ( ! empty( $cfg['hang'] ) && ! get_option( 'efb_r13n_hung' ) ) {
-			update_option( 'efb_r13n_hung', array( 'pid' => getmypid(), 'channel' => $channel, 'dest' => $dest ), false );
-			sleep( (int) $cfg['hang'] );
+			update_option( 'efb_r13n_hung', array( 'pid' => getmypid(), 'ns' => efb_e2e_guest_ns(), 'channel' => $channel, 'dest' => $dest ), false );
+			// Until it is killed, or the test lets it go (the option without "hang").
+			for ( $end = time() + (int) $cfg['hang']; time() < $end; ) {
+				sleep( 1 );
+				wp_cache_delete( 'efb_r13n', 'options' );
+				$now = get_option( 'efb_r13n' );
+				if ( is_string( $now ) ) $now = json_decode( $now, true );
+				if ( empty( $now['hang'] ) ) return false;
+			}
 			return false;
 		}
 		if ( ! empty( $cfg['slow'] ) ) sleep( (int) $cfg['slow'] );

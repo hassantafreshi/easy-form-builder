@@ -11,6 +11,7 @@
  *     test's own takes the header from efb_run_mark();
  *   - the switches this process changes are recorded with the value they had and go back when it ends, by the next
  *     helper start after a kill; until then only this run's requests see them;
+ *   - its mails leave no rows in the site's e-mail log (efb_email_log);
  *   - what no stand-in answers never reaches a real payment, captcha or mail provider (it is refused, and said here).
  * It does not keep the settings row or the plan: a test that changes them puts them back itself, or uses
  * tests/f11-http-lib.php, whose requests carry the mark anyway. Inside another run the mark is that run's.
@@ -31,7 +32,7 @@ if ( ! function_exists( 'efb_run_mark' ) ) {
 		efb_e2e_guest_install();
 		foreach ( efb_e2e_guest_sweep() as $line ) echo $line, "\n";
 		$run = getmypid();
-		efb_e2e_guest_open( $run );
+		efb_e2e_guest_open( $run, array( 'nolog' => 1 ) );
 		register_shutdown_function( static function () use ( $run ) {
 			if ( getmypid() !== $run ) return;
 			foreach ( efb_e2e_guest_refusals( $run ) as $line ) echo $line, "\n";
@@ -46,6 +47,13 @@ if ( ! function_exists( 'efb_run_mark' ) ) {
 
 	if ( ! getenv( 'EFB_E2E_KEEP_PID' ) ) {
 		putenv( 'EFB_E2E_KEEP_PID=' . getmypid() );
+		// A guard from an older checkout on the site would be the one this process loads: today's takes its place first.
+		foreach ( array( getenv( 'EFB_WP_LOAD' ) ? dirname( (string) getenv( 'EFB_WP_LOAD' ) ) : '', (string) getenv( 'EFB_E2E_SITE_DIR' ) ) as $efb_dir ) {
+			$efb_src = __DIR__ . '/e2e-wp/mu-plugins/efb-e2e-0guard.php';
+			$efb_dst = rtrim( $efb_dir, '/' ) . '/wp-content/mu-plugins/efb-e2e-0guard.php';
+			if ( '' !== $efb_dir && is_file( $efb_dst ) && sha1_file( $efb_dst ) !== sha1_file( $efb_src ) && copy( $efb_src, $efb_dst . '.tmp' ) ) rename( $efb_dst . '.tmp', $efb_dst );
+		}
+		unset( $efb_dir, $efb_src, $efb_dst );
 		$GLOBALS['wp_filter']['muplugins_loaded'][-1000]['efb_run_mark'] = array( 'function' => 'efb_run_mark_open', 'accepted_args' => 0 ); // before WordPress: wp-includes/plugin.php takes it over
 	}
 }
