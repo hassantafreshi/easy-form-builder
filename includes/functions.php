@@ -5500,7 +5500,7 @@ public function addon_add_efb($value) {
         $server_name = $this->addon_request_host_efb($_server_name);
         $vwp = get_bloginfo('version');
 		$vwp = substr($vwp,0,3);
-		$vefb = EMSFB_PLUGIN_VERSION;
+		$vefb = $this->addon_request_version_efb();
         $is_persian_locale = get_locale() === 'fa_IR';
         $build_addon_url = function($base_domain) use ($server_name, $value, $vwp, $vefb) {
             return untrailingslashit($base_domain) . '/wp-json/wl/v1/addons-link/' . $server_name . '/' . $value . '/' . $vwp . '/' . $vefb . '/';
@@ -7705,6 +7705,18 @@ public function addon_add_efb($value) {
 		$host = preg_replace( '/:\d+$/', '', $host );
 		$host = preg_replace( '/^www\./', '', $host );
 		return '' === $host ? 'localhost' : $host;
+	}
+
+	/**
+	 * The plugin version sent to the add-on server: its first three parts.
+	 *
+	 * Every release so far had three, and a fourth (4.3.1.1) changes nothing
+	 * for the add-ons, so the address keeps the form the server knows.
+	 *
+	 * @return string
+	 */
+	public function addon_request_version_efb() {
+		return implode( '.', array_slice( explode( '.', (string) EMSFB_PLUGIN_VERSION ), 0, 3 ) );
 	}
 
 	public function license_domain_candidates_efb() {

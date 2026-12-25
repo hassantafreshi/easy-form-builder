@@ -662,7 +662,7 @@ class Admin {
         delete_option($name_space);
         $vwp = get_bloginfo('version');
         $vwp = substr($vwp, 0, 3);
-        $vefb = EMSFB_PLUGIN_VERSION;
+        $vefb = get_efbFunction()->addon_request_version_efb();
         $build_addon_url = function($base_domain) use ($server_name, $post_value, $vwp, $vefb) {
             return untrailingslashit($base_domain) . '/wp-json/wl/v1/addons-link/' . $server_name . '/' . $post_value . '/' . $vwp . '/' . $vefb . '/';
         };
