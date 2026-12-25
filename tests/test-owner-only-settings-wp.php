@@ -19,7 +19,7 @@ require_once __DIR__ . '/wp-env.php';
 $wp_load = efb_test_wp_load();
 if (!is_readable($wp_load)) { echo "[SKIP] WordPress bootstrap was not found at {$wp_load}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 define('WP_ADMIN', true); define('DOING_AJAX', true);
-$_SERVER['REQUEST_METHOD'] = 'POST';
+$_SERVER['REQUEST_METHOD'] = 'POST'; $_SERVER['REMOTE_ADDR'] = '2001:db8:' . implode(':', str_split(bin2hex(random_bytes(12)), 4)); // a visitor of its own: the reply limits count per address
 ob_start(); // nothing is sent while the site's code sets headers
 require_once $wp_load;
 foreach (array('class-wp-screen', 'screen', 'template') as $i) require_once ABSPATH . 'wp-admin/includes/' . $i . '.php';
@@ -27,7 +27,7 @@ global $wpdb;
 $passed = 0; $failed = 0;
 function t($label, $ok, $info = null) { global $passed, $failed; if ($ok) { $passed++; echo "[PASS] $label\n"; return; } $failed++; echo "[FAIL] $label" . ($info !== null ? '  ' . substr(json_encode($info, JSON_UNESCAPED_UNICODE), 0, 600) : '') . "\n"; }
 class EfbOosSent extends Exception {}
-add_filter('pre_http_request', function ($p, $a, $u) { $GLOBALS['oos_http'][] = array($u, $a['body'] ?? ''); return array('headers' => array(), 'body' => '{"ok":true,"result":{"message_id":1}}', 'response' => array('code' => 200, 'message' => 'OK'), 'cookies' => array()); }, 1, 3);
+add_filter('pre_http_request', function ($p, $a, $u) { $GLOBALS['oos_http'][] = array($u, $a['body'] ?? ''); return array('headers' => array(), 'body' => '{"ok":true,"result":{"message_id":1}}', 'response' => array('code' => 200, 'message' => 'OK'), 'cookies' => array()); }, PHP_INT_MAX, 3); // last: also on a site that refuses outgoing requests
 add_filter('pre_wp_mail', '__return_true');
 add_filter('wp_die_ajax_handler', function () { return function () { throw new EfbOosSent(); }; });
 // The site's bot, only for this process.
