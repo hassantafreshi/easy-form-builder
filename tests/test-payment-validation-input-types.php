@@ -55,6 +55,7 @@ $fs = array(
     array('type' => 'form', 'formName' => 'Pay', 'paymentmethod' => 'charge', 'currency' => 'usd'),
     array('id_' => 'p1', 'type' => 'payRadio', 'name' => 'Plan'),
     array('id_' => 'o1', 'parent' => 'p1', 'value' => 'Gold', 'price' => 5, 'type' => 'r_option'),
+    array('id_' => 'd1', 'type' => 'prcfld', 'name' => 'Amount'),
 );
 
 $refusal = static function ($r) {
@@ -73,7 +74,7 @@ foreach (array(
 $r = $run(array(array('type' => 'payRadio', 'price' => array(5), 'id_ob' => 'o1', 'value' => 'Gold', 'name' => 'Plan')), $fs);
 $check($refusal($r), 'array price: readable refusal' . ($r['error'] ? " ({$r['error']})" : ''));
 
-$r = $run(array(array('type' => 'prcfld', 'price' => 'five', 'name' => 'Amount')), $fs);
+$r = $run(array(array('type' => 'prcfld', 'id_' => 'd1', 'price' => 'five', 'name' => 'Amount')), $fs);
 $check($refusal($r), 'non-numeric price: readable refusal' . ($r['error'] ? " ({$r['error']})" : ''));
 
 $r = $run(array(array('type' => 'payMultiselect', 'price' => 5, 'ids' => array('o1'), 'name' => 'Extras')), $fs);
@@ -89,8 +90,13 @@ $check($r['error'] === '' && is_array($r['result']) && $r['result']['email'] ===
 $r = $run(array(array('type' => 'payRadio', 'price' => '5', 'id_ob' => 'o1', 'value' => 'Gold', 'name' => 'Plan')), $fs);
 $check($r['error'] === '' && !$r['refused'] && (float) $r['result']['price_total'] === 5.0 && count($r['result']['valobj']) === 1, 'a valid priced choice (numeric string) is accepted as before');
 
-$r = $run(array(array('type' => 'prcfld', 'price' => 12.5, 'name' => 'Amount')), $fs);
+$r = $run(array(array('type' => 'prcfld', 'id_' => 'd1', 'price' => 12.5, 'name' => 'Amount')), $fs);
 $check($r['error'] === '' && !$r['refused'] && (float) $r['result']['price_total'] === 12.5, 'a valid typed amount is accepted as before');
+
+foreach (array('of a field this form does not have' => array('id_' => 'd2'), 'that names no field' => array()) as $label => $id) {
+    $r = $run(array($id + array('type' => 'prcfld', 'price' => 12.5, 'name' => 'Amount')), $fs);
+    $check($refusal($r), "an amount $label: readable refusal" . ($r['error'] ? " ({$r['error']})" : ''));
+}
 
 echo "\nRESULTS: $passed passed, $failed failed\n";
 exit($failed ? 1 : 0);
