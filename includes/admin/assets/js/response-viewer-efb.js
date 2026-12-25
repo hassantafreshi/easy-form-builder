@@ -1987,10 +1987,11 @@ document.addEventListener('keydown', function(e) {
 /* A cell that starts with = + - @ or a tab/CR is evaluated as a formula when
    the CSV is opened in Excel or LibreOffice, and every exported value was
    typed by a visitor. Prefix such cells with an apostrophe so they stay text;
-   a plain number such as "-5" is left alone. */
+   a plain number such as "-5" is left alone. The same after a ; TAB or new line
+   inside the value (Entries::csv_cell()). */
 function csvNeutralizeFormula_EFB(val) {
-  if (/^[=+\-@\t\r]/.test(val) && !/^[+-]?\d+([.,]\d+)?$/.test(val)) return "'" + val;
-  return val;
+  if (/^(?:[\t\r]|[ \n]*[=+\-@\uFF0B\uFF0D\uFF1D\uFF20])/.test(val) && !/^[ \n]*[+-]?\d+([.,]\d+)?$/.test(val)) val = "'" + val;
+  return val.replace(/([;\t\r\n] *)(?=[=\uFF1D]|[+\-@\uFF0B\uFF0D\uFF20][^;\t\r\n]*(?:\||[A-Za-z]\())/g, "$1'");
 }
 
 function csvEscape_EFB(val) {

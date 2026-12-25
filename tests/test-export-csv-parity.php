@@ -2,7 +2,8 @@
 /**
  * F14-H: the server's CSV (Entries::csv_cell / csv_line) and the browser's (convertToCSV_emsFormBuilder in
  * list_form-efb.js) give the same bytes for the same cells: tokens (@n#, @efb@nq#, @efb@dq#, @efb@sq#, @efb@vq#,
- * @prv@), formula-looking cells escaped with "'" (= + - @ TAB CR) but plain numbers kept, quoting of " , ; CR LF,
+ * @prv@), formula-looking cells escaped with "'" (= + - @ TAB CR, also after spaces or new lines, full-width, and
+ * after a ; TAB or new line inside a cell) but plain numbers and ordinary lists kept, quoting of " , ; CR LF,
  * Persian text, empty cells. The JS function is lifted from the shipped file and run by node.
  *
  * Run: php tests/test-export-csv-parity.php   (needs node)
@@ -27,6 +28,9 @@ $rows = array(
 	array('@user', "tab\there", "\tstarts with tab", '3,14', '@prv@'),
 	array('', 'it@efb@sq#s', 'back@efb@vq#tick', '-', '@efb@nq#start'),
 	array("cr\rinside", 'plain', '-1e5', '0', '=1+1'),
+	array('@n#=1+1', ' +1+1', "\u{FF1D}1+1", ' -5', "\u{FF20}SUM(1)"),
+	array('x;=1+1;y', "a@n# =1+1", "a;-1+x|'y'!A0", "a\t@SUM(1)", "a;\u{FF0B}SUM(1)"),
+	array("shopping:@n#- milk@n#- bread (2)", '10;-5', "tel;+98 912", "a;b@n#c", "last"),
 );
 $php = "\xEF\xBB\xBF" . implode("\r\n", array_map(array('Emsfb\\Entries', 'csv_line'), $rows));
 $src = file_get_contents(__DIR__ . '/../includes/admin/assets/js/list_form-efb.js');
@@ -49,6 +53,9 @@ t('node ran', $err, '');
 t('PHP and JS give the same bytes (BOM, CRLF, quoting, formula guard, tokens)', bin2hex($php) === bin2hex($out), true);
 if ($php !== $out) { echo "PHP: " . json_encode($php) . "\nJS:  " . json_encode($out) . "\n"; }
 t('a formula gets an apostrophe; a plain negative or signed number does not', array(Entries::csv_cell('=1+1'), Entries::csv_cell('-5'), Entries::csv_cell('+1.5'), Entries::csv_cell('@user'), Entries::csv_cell('-')), array("'=1+1", '-5', '+1.5', "'@user", "'-"));
+t('a formula after leading spaces or new lines, or full-width, gets one too', array(Entries::csv_cell('@n#=1+1'), Entries::csv_cell(' +1+1'), Entries::csv_cell("\u{FF1D}1+1"), Entries::csv_cell("\xC3 =1+1"), Entries::csv_cell("\xC3;=1+1")), array("\"'\n'=1+1\"", "' +1+1", "'\u{FF1D}1+1", "\xC3 =1+1", "\"\xC3;'=1+1\""));
+t('a formula after a ; or a new line inside the cell gets one', array(Entries::csv_cell('x;=1+1;y'), Entries::csv_cell("a;-1+x|'y'!A0")), array("\"x;'=1+1;y\"", "\"a;'-1+x|'y'!A0\""));
+t('ordinary lists, numbers and phone numbers inside a cell stay as they are', array(Entries::csv_cell('shopping:@n#- milk@n#- bread (2)'), Entries::csv_cell('10;-5'), Entries::csv_cell('tel;+98 912'), Entries::csv_cell(' -5')), array("\"shopping:\n- milk\n- bread (2)\"", '"10;-5"', '"tel;+98 912"', ' -5'));
 t('quotes doubled, the cell quoted', Entries::csv_cell('say "hi", ok'), '"say ""hi"", ok"');
 t('an anonymized answer reads "Removed for privacy"', Entries::csv_cell('@prv@'), 'Removed for privacy');
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";

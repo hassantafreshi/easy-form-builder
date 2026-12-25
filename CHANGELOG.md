@@ -451,6 +451,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   and the template preview is a sandboxed page; a user without `unfiltered_html` stores the designer's own-HTML blocks
   and icons cleaned (a template stored already stays as it is). An own SVG icon written without `xmlns` now shows.
   Tests: `tests/test-email-designer-data-save.php`, `tests/test-email-designer-data-plain.js`.
+* Hardening: the CSV exports (entries, ranking results, payments; the payments lists of the Stripe and PayPal add-ons and
+  the rows sent to Google Sheets likewise) keep a formula-looking cell as text also after spaces or new lines, in
+  full-width characters, and after a `;`, tab or new line inside the cell; numbers and ordinary lists are written as
+  before. Tests: `tests/test-export-csv-parity.php`.
 
 ### Add-ons updated with this release
 

@@ -49,7 +49,7 @@
   function csv(fields) {
     const cell = (v) => {
       let s = v === null || v === undefined ? '' : String(v);
-      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      s = root.csvNeutralizeFormula_EFB ? root.csvNeutralizeFormula_EFB(s) : /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
       return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
     const lines = [[T('rnkResults', 'Ranking results'), T('rnkChoice', 'Choice'), T('rnkBorda', 'Points'), T('rnkAvg', 'Average rank'), T('rnkTimes', 'Ranked by')].map(cell).join(',')];

@@ -4585,10 +4585,12 @@ function convertToCSV_emsFormBuilder(objArray) {
       val = val === undefined || val === null ? '' : String(val);
       val = decode(val);
       /* Visitor-typed cells that start with = + - @ or a tab/CR would be run
-         as a formula by the spreadsheet that opens this file. */
-      if (/^[=+\-@\t\r]/.test(val) && !/^[+-]?\d+([.,]\d+)?$/.test(val)) {
+         as a formula by the spreadsheet that opens this file; so would one after a
+         ; TAB or new line, where one of another language starts a new cell. */
+      if (/^(?:[\t\r]|[ \n]*[=+\-@\uFF0B\uFF0D\uFF1D\uFF20])/.test(val) && !/^[ \n]*[+-]?\d+([.,]\d+)?$/.test(val)) {
         val = "'" + val;
       }
+      val = val.replace(/([;\t\r\n] *)(?=[=\uFF1D]|[+\-@\uFF0B\uFF0D\uFF20][^;\t\r\n]*(?:\||[A-Za-z]\())/g, "$1'");
       /* ';' too: spreadsheets in many locales split on it. */
       if (/[",;\r\n]/.test(val)) {
         val = '"' + val.replace(/"/g, '""') + '"';

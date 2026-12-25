@@ -105,8 +105,9 @@ const listSrc = fs.readFileSync(LIST, 'utf8');
 // efb_txt_plain_efb() (same file) decodes the phrases a lifted function writes as text.
 const plain = (listSrc.match(/function efb_txt_plain_efb\(v\) \{[\s\S]*?\n\}\n/) || [''])[0];
 const conv = listSrc.slice(listSrc.indexOf('function convertToCSV_emsFormBuilder'), listSrc.indexOf('function generat_csv_emsFormBuilder'));
+const guards = (src.slice(src.indexOf('function csvNeutralizeFormula_EFB')).match(/\/\^?\(.*?\/g?(?=[.,])/g) || []).slice(0, 2);
 t('the second CSV exporter carries the same formula guard',
-  conv.indexOf('val = "\'" + val;') !== -1 && /\^\[=\+\\-@\\t\\r\]/.test(conv));
+  conv.indexOf('val = "\'" + val;') !== -1 && guards.length === 2 && guards.every((re) => re.length > 20 && conv.includes(re)));
 
 console.log('\n=== F11-F partial answers tab ===');
 {

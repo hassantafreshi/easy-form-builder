@@ -50,6 +50,8 @@ $rows = array(
 	array('id_' => 'n2', 'name' => 'Score', 'type' => 'text', 'value' => '+3.2'),
 	array('id_' => 't1', 'name' => 'Note', 'type' => 'text', 'value' => '-minus text'),
 	array('id_' => 't2', 'name' => 'Tab', 'type' => 'text', 'value' => "\tx"),
+	array('id_' => 't4', 'name' => 'Line', 'type' => 'text', 'value' => "\n=1+1"),
+	array('id_' => 't5', 'name' => 'Wide', 'type' => 'text', 'value' => "\u{FF1D}1+1"),
 	array('id_' => 't3', 'name' => 'Plain', 'type' => 'text', 'value' => 'a=b'),
 );
 $out = $m->invoke($addon, array('integration_values' => $rows), array('field_mode' => 'all'));
@@ -58,6 +60,9 @@ t('a formula from a URL parameter is kept as text', $out['Campaign'], "'=IMPORTX
 t('@ and + formulas as text', array($out['Ref'], $out['Plus']), array("'@SUM(1)", "'+HYPERLINK(\"x\")"));
 t('numbers stay numbers', array($out['Count'], $out['Score']), array('-5', '+3.2'));
 t('a typed "-" text and a tab are kept as text', array($out['Note'], $out['Tab']), array("'-minus text", "'\tx"));
+if (strpos((string) file_get_contents($dir . '/class-Emsfb-googlesheet.php'), 'also full-width') !== false) { // an older copy of the add-on: not yet
+	t('a formula after a new line, and a full-width one, are kept as text', array($out['Line'], $out['Wide']), array("'\n=1+1", "'\u{FF1D}1+1"));
+}
 t('other values unchanged', $out['Plain'], 'a=b');
 $out2 = $m->invoke($addon, array('integration_values' => $rows), array('field_mode' => 'selected', 'selected_fields' => array('UTM source', 'Campaign')));
 t('a hidden column can be chosen like any field', array_keys($out2), array('Submitted At', 'UTM source', 'Campaign'));
