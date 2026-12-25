@@ -277,7 +277,7 @@ In the Easy Form Builder plugin settings, you can choose your preferred confirma
 = My site is behind Cloudflare, a CDN or a reverse proxy. Why do all visitors show the same IP address? =
 Cloudflare works without any setup. A proxy on the same server or private network (Docker, nginx in front of Apache, a load balancer) is recognized by itself when it writes the visitor's address into the X-Forwarded-For or X-Real-IP header; if the plugin cannot confirm it, its screens show a notice with the proxy's address and a "Tell visitors apart" button. If the button says the server does not pass the address on, ask your host to add it (for nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`).
 
-For any other proxy or CDN, tell the plugin which addresses are yours, in one of these ways:
+For any other proxy or CDN the plugin's screens show a notice with its address. Tell the plugin which addresses are yours, in one of these ways:
 - Human Shield add-on: turn on "trusted proxy headers" and list the proxy addresses.
 - wp-config.php: `define( 'EFB_TRUSTED_PROXIES', array( '127.0.0.1', '203.0.113.0/24' ) );`
 - Code: the `efb_trusted_proxies` filter.

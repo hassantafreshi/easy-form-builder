@@ -46,7 +46,7 @@ WordPress 6.3 or later and PHP 7.4 or later.
   `X-Real-IP` only when it has no readable right-most hop. `ip_in_range()` refuses a malformed or out-of-range prefix
   length (`1.2.3.4/`, `/abc`, `/-8`, `/40` matched every address). `trusted_proxies()` adds the `EFB_TRUSTED_PROXIES`
   constant (array or comma separated) and Human Shield's `trusted_proxy_ips` when its `trusted_proxy_headers` is on
-  (`203.0.113.*` prefixes as CIDRs; a bare `*` and other prefix forms are ignored) before the `efb_trusted_proxies`
+  (with the prefixes it takes, `203.0.113.*`, `2001:db8:*`; a bare `*` is ignored) before the `efb_trusted_proxies`
   filter; Human Shield's option is read while the add-on is loaded or installed (its option is not autoloaded; no
   query without the add-on). IPv4-mapped IPv6 (`::ffff:a.b.c.d`) is unmapped by `clean_ip()` and in `ip_in_range()`. Every per-IP abuse
   counter keys on `Privacy::limit_addr()` (IPv6 per /64 for global unicast; NAT64, Teredo and other prefixes keep the
@@ -66,7 +66,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   X-Real-IP only). If that finds nothing, a notice on the plugin's screens shows the address with one button
   (`manage_options` + nonce) that does the same from the browser. Until then `client_ip()` is the proxy's address, the
   abuse counters count it, and a form's per-person limits (`limit_key()`) have no key, so nobody is refused for somebody
-  else. `efb_trusted_proxies` keeps the last word. Tests: `tests/test-proxy-check.php`.
+  else. `efb_trusted_proxies` keeps the last word. An administrator who comes through a public address nobody declared (a
+  CDN, a host's load balancer) sees on the plugin's screens that all its visitors look like one, with the
+  `EFB_TRUSTED_PROXIES` line for wp-config.php (what is there already plus this address), until it is declared or the
+  notice is dismissed. Tests: `tests/test-proxy-check.php`.
 * Hardening: confirmation codes. `includes/class-Emsfb-track-code.php` (`Track_Code`) makes new codes with
   `random_int()` and longer tails: `yymmdd-` + 10 digits, `yymmdd` + 9 digits (15, so a spreadsheet keeps them), date +
   8 characters (letters without I and O, digits 2-9, or the site's alphabet) and 12 characters for the style without a

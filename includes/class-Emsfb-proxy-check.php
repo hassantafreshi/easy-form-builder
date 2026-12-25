@@ -9,7 +9,8 @@
  * remembered (option emsfb_proxies); a hop that passes the marker on as it came is not. Until then all visitors behind
  * it count as one address. When the site cannot reach itself, the administrator gets a notice on the plugin's screens
  * whose button does the same with the browser's request. Other ways: the EFB_TRUSTED_PROXIES constant, Human Shield's
- * list, the filter efb_trusted_proxies (which has the last word).
+ * list, the filter efb_trusted_proxies (which has the last word). A public address (a CDN) is only ever declared: the
+ * administrator who comes through one that is not gets the notice with the line for wp-config.php (undeclared()).
  *
  * @package Emsfb
  */
@@ -22,7 +23,7 @@ if (!defined('ABSPATH')) {
 
 class Proxy_Check {
 
-	const OPTION = 'emsfb_proxies'; // ok: address => 'x' | 'r' (Privacy::confirmed()); n: checks since the last success
+	const OPTION = 'emsfb_proxies'; // ok: address => 'x' | 'r' (Privacy::confirmed()); n: checks since the last success; no: the notice of a public one was dismissed
 	const HOOK   = 'emsfb_proxy_check';
 	const WAIT   = 'emsfb_proxy_wait';
 	const TOKEN  = 'emsfb_proxy_token';
@@ -78,6 +79,10 @@ class Proxy_Check {
 			$ok = current_user_can('manage_options') && check_ajax_referer(self::HOOK, 'nonce', false);
 		}
 		if (!$ok) wp_send_json_error(null, 403);
+		if ($token === '' && !empty($_POST['no'])) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above
+			update_option(self::OPTION, array('no' => 1) + self::opt(), true);
+			wp_send_json_success();
+		}
 		if (self::learn($_SERVER, $token !== '')) wp_send_json_success();
 		wp_send_json_error();
 	}
@@ -107,17 +112,36 @@ class Proxy_Check {
 			return false;
 		}
 		$o = self::opt();
-		update_option(self::OPTION, array('ok' => array_slice($new + (isset($o['ok']) && is_array($o['ok']) ? $o['ok'] : array()), 0, 50, true)), true);
+		update_option(self::OPTION, array('ok' => array_slice($new + (isset($o['ok']) && is_array($o['ok']) ? $o['ok'] : array()), 0, 50, true)) + array_intersect_key($o, array('no' => 1)), true);
 		return true;
 	}
 
-	/** Shown only while the administrator's own request comes through a proxy the site's check could not confirm. */
+	/**
+	 * The public address (a CDN, a host's load balancer) an administrator's request is counted by although the headers
+	 * begin with somebody else, or ''. A browser sends no such header itself, so its first address is the visitor; a
+	 * private one there is the company network the administrator sits in, not a proxy of this site.
+	 */
+	public static function undeclared(array $server) {
+		$h = isset($server['HTTP_X_FORWARDED_FOR']) && is_string($server['HTTP_X_FORWARDED_FOR']) ? $server['HTTP_X_FORWARDED_FOR'] : '';
+		if ($h === '' && isset($server['HTTP_X_REAL_IP']) && is_string($server['HTTP_X_REAL_IP'])) $h = $server['HTTP_X_REAL_IP'];
+		$first = Privacy::clean_ip(explode(',', $h)[0]);
+		$ip = $first === '' ? '' : Client_Ip::get($server);
+		return $ip === $first || Privacy::is_trusted_proxy($first, Privacy::LOCAL) || Privacy::is_trusted_proxy($ip, Privacy::LOCAL) ? '' : $ip;
+	}
+
+	/** Shown only while the administrator's own request comes through a proxy the site's check could not confirm, or an undeclared public one. */
 	public static function render_notice() {
-		$peer = current_user_can('manage_options') ? Privacy::unconfirmed_proxy() : '';
-		if ($peer === '') return;
+		if (!current_user_can('manage_options')) return;
+		$peer = Privacy::unconfirmed_proxy();
 		$o = self::opt();
-		$at = wp_next_scheduled(self::HOOK);
-		if ($at ? $at > time() - 600 : !$o) return; // the site's own check comes first
+		$own = $peer !== '';
+		if ($own) {
+			$at = wp_next_scheduled(self::HOOK);
+			if ($at ? $at > time() - 600 : !array_diff_key($o, array('no' => 1))) return; // the site's own check comes first
+		} else {
+			$peer = empty($o['no']) ? self::undeclared($_SERVER) : '';
+			if ($peer === '') return;
+		}
 		$t = array(
 			/* translators: a notice on the plugin's screens; %s: the IP address of a server in front of the site */
 			__('Visitors reach this site through a server at %s, so they all look like one visitor. Limits such as “too many attempts” are counted for everyone together.', 'easy-form-builder'),
@@ -127,8 +151,18 @@ class Proxy_Check {
 			/* translators: X-Forwarded-For is a technical name; keep it */
 			__('That server does not pass on the visitor’s address by itself. Ask your host to add it to the X-Forwarded-For header, then try again. The plugin’s FAQ has the details.', 'easy-form-builder'),
 		);
-		echo '<div class="notice notice-warning efb efb-proxy-notice" dir="auto"><p role="status">' . sprintf(esc_html($t[0]), '<bdi><code>' . esc_html($peer) . '</code></bdi>') . '</p><p><button type="button" class="button button-primary" data-efb-proxy>' . esc_html($t[1]) . '</button></p></div>';
+		echo '<div class="notice notice-warning efb efb-proxy-notice" dir="auto"><p role="status">' . sprintf(esc_html($t[0]), '<bdi><code>' . esc_html($peer) . '</code></bdi>') . '</p>';
+		if ($own) {
+			echo '<p><button type="button" class="button button-primary" data-efb-proxy>' . esc_html($t[1]) . '</button></p></div>';
+		} else {
+			$c = defined('EFB_TRUSTED_PROXIES') ? EFB_TRUSTED_PROXIES : array();
+			$c = array_merge(is_array($c) ? array_filter($c, 'is_string') : preg_split('/[\s,;]+/', (string) $c, -1, PREG_SPLIT_NO_EMPTY), array($peer));
+			/* translators: above a line of code; wp-config.php is a file name, keep it. The quoted text is in that file: keep it as WordPress shows it in your language */
+			echo '<p>' . esc_html__('If that is your CDN or proxy, add this line to wp-config.php, above “That’s all, stop editing!” (or change the one that is there), with every address or range it uses; your provider lists them. The plugin’s FAQ has the details.', 'easy-form-builder') . '</p>'
+				. '<p dir="ltr"><code style="user-select:all;overflow-wrap:anywhere">' . esc_html("define( 'EFB_TRUSTED_PROXIES', '" . implode(', ', $c) . "' );") . '</code></p>'
+				. '<p><button type="button" class="button" data-efb-proxy="no">' . esc_html__('Dismiss', 'easy-form-builder') . '</button></p></div>';
+		}
 		$d = wp_json_encode(array(admin_url('admin-ajax.php', 'relative'), self::HOOK, wp_create_nonce(self::HOOK), self::MARK, $t[2], $t[3]), JSON_HEX_TAG | JSON_HEX_AMP);
-		wp_print_inline_script_tag('(function(D){document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-efb-proxy]");if(!b||b.disabled)return;b.disabled=true;var n=b.closest(".efb-proxy-notice"),f=new FormData();f.append("action",D[1]);f.append("nonce",D[2]);var end=function(ok){n.querySelector("p").textContent=D[ok?4:5];if(ok){n.classList.replace("notice-warning","notice-success");b.parentNode.remove();}else b.disabled=false;};fetch(D[0],{method:"POST",credentials:"same-origin",headers:{"X-Forwarded-For":D[3],"X-Real-IP":D[3]},body:f}).then(function(r){return r.json();}).then(function(j){end(!!(j&&j.success));}).catch(function(){end(false);});});})(' . $d . ');');
+		wp_print_inline_script_tag('(function(D){document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-efb-proxy]");if(!b||b.disabled)return;b.disabled=true;var n=b.closest(".efb-proxy-notice"),f=new FormData(),no=b.dataset.efbProxy;if(no)f.append("no",1);f.append("action",D[1]);f.append("nonce",D[2]);var end=function(ok){if(no){if(ok)n.remove();else b.disabled=false;return;}n.querySelector("p").textContent=D[ok?4:5];if(ok){n.classList.replace("notice-warning","notice-success");b.parentNode.remove();}else b.disabled=false;};fetch(D[0],{method:"POST",credentials:"same-origin",headers:{"X-Forwarded-For":D[3],"X-Real-IP":D[3]},body:f}).then(function(r){return r.json();}).then(function(j){end(!!(j&&j.success));}).catch(function(){end(false);});});})(' . $d . ');');
 	}
 }

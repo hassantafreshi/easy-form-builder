@@ -7,6 +7,8 @@
  *  2. learn(): which marked requests confirm a proxy, and which header is read from it afterwards.
  *  3. The site's check: seldom, one-time token; the button: administrator + nonce.
  *  4. The notice: only when the administrator's own request comes through an unconfirmed proxy after the check.
+ *  5. A public address (a CDN) that is not declared: the notice with the line for wp-config.php, until it is declared or
+ *     the notice is dismissed; never for a visitor's own address.
  *
  * Run: php tests/test-proxy-check.php
  */
@@ -156,8 +158,37 @@ Proxy_Check::learn($good);
 t('not once the proxy is confirmed', $notice(), '');
 $_SERVER = $visit('127.0.0.1');
 t('not without a proxy', $notice(), '');
+
+// ------------------------------------------------------------------ 5. a public address that is not declared
+$reset();
 $_SERVER = $visit('203.0.113.5', '198.51.100.1');
-t('not for a public address', $notice(), '');
+$h = $notice();
+t('an undeclared CDN: the notice names its address and the line that declares it', array(strpos($h, '<bdi><code>203.0.113.5</code></bdi>') !== false, strpos($h, 'define( &#039;EFB_TRUSTED_PROXIES&#039;, &#039;203.0.113.5&#039; );') !== false, substr_count($h, '<button')), array(true, true, 1));
+$at = function (...$v) use ($visit) { return Proxy_Check::undeclared($visit(...$v)); };
+t('... also in front of the confirmed proxy of the host', array(Proxy_Check::learn($visit('127.0.0.1', "$m, 203.0.113.9")), $at('127.0.0.1', '198.51.100.1, 203.0.113.5')), array(true, '203.0.113.5'));
+t('... and one that sends X-Real-IP only', $at('203.0.113.5', null, '198.51.100.1'), '203.0.113.5');
+t('no proxy, the web server restored the address, or a confirmed proxy only: nothing', array($at('198.51.100.1'), $at('198.51.100.1', '198.51.100.1'), $at('198.51.100.1', '198.51.100.1, 203.0.113.5'), $at('127.0.0.1', '198.51.100.1')), array('', '', '', ''));
+t('Cloudflare: nothing', $at('172.70.1.1', '198.51.100.1', null, array('HTTP_CF_CONNECTING_IP' => '198.51.100.1')), '');
+t('the administrator\'s company proxy (a private first address), an unreadable header: nothing', array($at('203.0.113.5', '10.0.0.4'), $at('203.0.113.5', '<b>x</b>, 198.51.100.1')), array('', ''));
+t('a private peer has the other notice', $at('10.0.0.9', '198.51.100.1'), '');
+$G['filters']['efb_trusted_proxies'] = function ($l) { return array_merge($l, array('203.0.113.0/24')); };
+t('declared: no notice, and the visitor is the visitor', array($notice(), Privacy::client_ip()), array('', '198.51.100.1'));
+$G['filters'] = array();
+$G['cap'] = false;
+t('only for those who manage the site', $notice(), '');
+$G['nonce'] = false; $G['cap'] = true;
+t('Dismiss without a nonce: refused', array($call(array('no' => '1'), $_SERVER), $notice() !== ''), array(array(false, 403), true));
+$G['nonce'] = true;
+$here = $_SERVER;
+t('Dismiss', array($call(array('no' => '1'), $here), $notice(), Privacy::client_ip()), array(array(true, null), '', '203.0.113.5'));
+t('... keeps the confirmed proxies, and is kept with them', array(Proxy_Check::learn($visit('10.0.0.7', "$m, 203.0.113.9")), get_option(Proxy_Check::OPTION)), array(true, array('ok' => array('10.0.0.7' => 'x', '127.0.0.1' => 'x'), 'no' => 1)));
+$G['opts'][Proxy_Check::OPTION] = array('no' => 1);
+$_SERVER = $visit('172.18.0.5', '203.0.113.9');
+t('... the notice of a private proxy still waits for the site\'s own check, and comes after it', array($notice(), (function () { $GLOBALS['G']['opts'][Proxy_Check::OPTION]['n'] = 1; return 1; })(), $notice() !== ''), array('', 1, true));
+$reset();
+$_SERVER = $here;
+define('EFB_TRUSTED_PROXIES', array('192.0.2.7', '192.0.2.128/25'));
+t('a line that is there already is shown with the missing address added', strpos($notice(), '&#039;192.0.2.7, 192.0.2.128/25, 203.0.113.5&#039;') !== false, true);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
