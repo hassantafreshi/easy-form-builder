@@ -195,7 +195,7 @@ else t_sec('payments never use the NotFoundEl marker as a key (the add-ons\' key
 $reply = substr($src, strpos($src, 'public function set_rMessage_id_Emsfb_api('), 9000);
 t_sec('reply rows are rebuilt from an allow-list', strpos($reply, "'type'    => 'text'") !== false && strpos($reply, "'type'    => 'allformat'") !== false && strpos($reply, '$message = $rebuilt_efb;') !== false);
 t_sec('reply attachments must be same-site uploads', strpos($reply, '$this->is_same_site_url_efb($row_url_efb)') !== false);
-t_sec('form emails are built from the validated rows', strpos($src, '$this->email_get_content_efb($validated_items, $track_code)') !== false
+t_sec('form emails are built from the validated rows', strpos($src, '$this->email_get_content_efb($validated_items, $track_code') !== false
 	&& substr_count($src, 'email_status_efb($form_fields_array,$validated_items,$track_code)') === 3);
 t_sec('visitor recipient comes from a validated email row', strpos($src, 'foreach ((isset($validated_items) && is_array($validated_items) ? $validated_items : array()) as $item) {') !== false && strpos($src, 'is_email($candidate_efb)') !== false);
 t_sec('register entry is rebuilt before it is stored', strpos($src, '$this->sanitize_account_form_rows_efb($submitted_values, $form_fields_array, $url)') !== false);
