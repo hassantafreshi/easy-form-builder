@@ -269,5 +269,28 @@ $t('paypalcheckout: discount code and an included tax: item_total 25.00 − disc
 list($res, $p, $fk) = $po_adj('stripecheckout', array());
 $t('stripecheckout: no adjustments: one line, the item', array_map(function ($l) { return $l['price_data']['product_data']['name'] . ' ' . $l['price_data']['unit_amount']; }, $fk['request']['line_items']), array('Ticket: Adult 2500'));
 
+/* QA r21: a garbled answer of ZarinPal (a list where a text belongs) is a bad answer, with no PHP warning, and never a payment. */
+$db = po_env();
+$zp_warn = array(); $zp_ans = array();
+set_error_handler(function ($no, $str) use (&$zp_warn) { $zp_warn[] = $str; return true; });
+add_filter('pre_http_request', function ($pre, $a, $url) use (&$zp_ans) {
+	$op = basename((string) parse_url($url, PHP_URL_PATH), '.json');
+	return isset($zp_ans[$op]) ? array('headers' => array(), 'body' => json_encode($zp_ans[$op]), 'response' => array('code' => 200, 'message' => 'OK'), 'cookies' => array(), 'filename' => null) : $pre;
+}, 20, 3);
+$zp = Registry::get('zarinpalgate'); $zp_s = Settings::load('zarinpalgate'); $zp_s->apply($zp->settings_schema(), array('merchant_id__test' => $F::zarinpal_merchant()), 'test');
+$zp_pay = function ($ref = '') { $p = new \Emsfb\Payments\Payment(); foreach (array('uid' => 'u1', 'mode' => 'test', 'currency' => 'IRR', 'amount_minor' => 12500000, 'gateway_ref' => $ref, 'status' => 'pending') as $k => $v) $p->$k = $v; return $p; };
+$zp_ans = array('request' => array('data' => array('code' => 100, 'authority' => array('A1', array('x' => 2))), 'errors' => array()));
+$ctx = (new \ReflectionClass('\Emsfb\Payments\Checkout_Context'))->newInstanceWithoutConstructor(); $ctx->payer_email = ''; $ctx->return_url = 'https://site.example/'; $ctx->description = 'x';
+$r = $zp->create($zp_pay(), $zp_s, $ctx);
+$t('zarinpalgate: the authority is a list: no payment link, no PHP warning', array($r->ok, $r->next['type'], $zp_warn), array(false, 'none', array()));
+$zp_warn = array(); $zp_ref = 'A' . str_repeat('1', 35);
+$zp_ans = array('inquiry' => array('data' => array('status' => array('PAID')), 'errors' => array()));
+$st = $zp->fetch($zp_pay($zp_ref), $zp_s);
+$t('zarinpalgate: the state is a list: not paid, no PHP warning', array($st->status, $st->error, $zp_warn), array('', 'bad_response', array()));
+$zp_warn = array(); $zp_ans = array('inquiry' => array('data' => array('status' => 'PAID')), 'verify' => array('data' => array('code' => 100, 'ref_id' => array('a'), 'card_pan' => array('b')), 'errors' => array()));
+$st = $zp->fetch($zp_pay($zp_ref), $zp_s);
+$t('zarinpalgate: paid with a list as reference: paid, no PHP warning', array($st->status, $zp_warn), array('paid', array()));
+restore_error_handler();
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

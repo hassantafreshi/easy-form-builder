@@ -139,6 +139,11 @@ WordPress 6.3 or later and PHP 7.4 or later.
   again by itself, reads the order when the answer of the capture was lost (such a paid visitor could never send the form),
   and only then says what the older Stripe field says at this moment; its button keeps working under a notice.
   Tests: `tests/test-pay-unconfirmed-r21.php`, `.js`.
+* Persia Pay (QA r21, decision 22): a visitor who cancels at ZarinPal comes back to the filled-in form with "Your payment
+  has not been completed" and the pay button; the form no longer sends itself and shows ZarinPal's refusal. On a Persian
+  page the smallest total of a form in Toman is said in rials, as it is charged ("۴٬۹۹۹ ریال (۴۹۹٫۹ تومان)", not
+  "۴٬۹۹۹ تومان"). The newer gateway reads a garbled answer of ZarinPal without a PHP warning.
+  Tests: `tests/test-persiapay-cancel-r21.js`, `tests/test-payout-gateways.php`, `tests/test-persiapay-provider-text-r21.php`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'

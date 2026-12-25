@@ -45,7 +45,7 @@ $msg_irt = method_exists('\Emsfb\zarinPalEFB', 'below_min_message') ? \Emsfb\zar
 $GLOBALS['efb_locale'] = $loc0;
 // QA r21 P1: in the page's digits, "۴٬۹۹۹" (it read "4,999").
 $t('1 the refusal names ۴٬۹۹۹ ریال on an IRR form', strpos($msg_irr, '۴٬۹۹۹') !== false && strpos($msg_irr, 'ریال') !== false, true);
-$t('1 the refusal names ۴٬۹۹۹ تومان on an IRT form (the field compares the form\'s own numbers)', strpos($msg_irt, '۴٬۹۹۹') !== false && strpos($msg_irt, 'تومان') !== false, true);
+$t('1 the refusal names ۴٬۹۹۹ ریال (۴۹۹٫۹ تومان) on an IRT form (ZarinPal charges its numbers in rials, QA r21)', strpos($msg_irt, '۴٬۹۹۹ ریال (۴۹۹٫۹ تومان)') !== false, true);
 
 /* 2 builder Save: Registry::form_warnings() (the warnings shown after Save) */
 function c1_form($cur, $prices, $type = 'persiaPay') {

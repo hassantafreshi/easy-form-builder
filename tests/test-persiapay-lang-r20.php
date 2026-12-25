@@ -150,7 +150,7 @@ foreach ( array( 'fa_IR', 'en_US' ) as $loc ) {
 
 // The smallest total.
 $GLOBALS['efb_loc'] = 'fa_IR';
-t( 'fa_IR: the minimum in Persian, in the page\'s digits (QA r21 P1)', 'مجموع مبلغ پرداختی نباید کمتر از ۴٬۹۹۹ ریال باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'irr' ) && 'مجموع مبلغ پرداختی نباید کمتر از ۴٬۹۹۹ تومان باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'IRT' ) );
+t( 'fa_IR: the minimum in Persian, in the page\'s digits (QA r21 P1)', 'مجموع مبلغ پرداختی نباید کمتر از ۴٬۹۹۹ ریال باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'irr' ) && 'مجموع مبلغ پرداختی نباید کمتر از ۴٬۹۹۹ ریال (۴۹۹٫۹ تومان) باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'IRT' ) );
 $GLOBALS['efb_loc'] = 'fa_AF';
 t( 'fa_AF (Dari): Persian too', 0 === strpos( \Emsfb\zarinPalEFB::below_min_message( 'irr' ), 'مجموع' ) );
 $GLOBALS['efb_loc'] = 'en_US';
@@ -177,7 +177,7 @@ foreach ( array( 'zarinpal.php', 'class-Emsfb-persiapay-legacy.php', 'persia_pay
 	$left = array();
 	foreach ( explode( "\n", $src ) as $l ) {
 		if ( ! preg_match( '/[\x{0600}-\x{06FF}]/u', $l ) ) continue;
-		if ( preg_match( '/persian\(\)|self::say\(|persiaPayFaEfb\(\)|\bfa \?|^\s*fa: \{|\$erro\b|\$des\b|return \'مجموع|toLocaleString/u', $l ) ) continue;
+		if ( preg_match( '/persian\(\)|self::say\(|persiaPayFaEfb\(\)|\bfa \?|^\s*fa: \{|\$erro\b|\$des\b|return \'مجموع|toLocaleString|number_format/u', $l ) ) continue;
 		$left[] = trim( $l );
 	}
 	t( "{$f}: no Persian text shown on every page", ! $left, $left );

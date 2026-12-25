@@ -166,7 +166,8 @@ foreach ( $LOCS as $loc ) {
 // c. The Persian minimum line in the page's digits.
 $GLOBALS['efb_loc'] = 'fa_IR';
 t( 'c fa_IR: "' . \Emsfb\zarinPalEFB::below_min_message( 'irr' ) . '"', 'مجموع مبلغ پرداختی نباید کمتر از ۴٬۹۹۹ ریال باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'irr' ) );
-t( 'c fa_IR, a Toman form: "' . \Emsfb\zarinPalEFB::below_min_message( 'IRT' ) . '"', 'مجموع مبلغ پرداختی نباید کمتر از ۴٬۹۹۹ تومان باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'IRT' ) );
+// The field sends the form's numbers to ZarinPal as rials (its note says so; the pay box: "۴٬۰۰۰ ریال = ۴۰۰ تومان"): "۴٬۹۹۹ تومان" was ten times too high.
+t( 'c fa_IR, a Toman form: "' . \Emsfb\zarinPalEFB::below_min_message( 'IRT' ) . '"', 'مجموع مبلغ پرداختی نباید کمتر از ۴٬۹۹۹ ریال (۴۹۹٫۹ تومان) باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'IRT' ) );
 $r = $route( 1000, '{}' );
 t( 'c fa_IR: the route refuses a total under the minimum with that line, nothing is sent or stored', is_array( $r ) && false === $r['success'] && 'مجموع مبلغ پرداختی نباید کمتر از ۴٬۹۹۹ ریال باشد.' === $r['m'] && 0 === $pub->stored && '' === $GLOBALS['zp']['sent'], $r );
 $GLOBALS['efb_loc'] = 'fa_AF';
