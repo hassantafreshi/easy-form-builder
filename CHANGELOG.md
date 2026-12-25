@@ -526,6 +526,13 @@ WordPress 6.3 or later and PHP 7.4 or later.
   while the notification is off (`Form_Package::lift_contacts()`, `save_tlg()`): the builder no longer gets the bot, a
   form's own bot stays as it is, and switching a notification off and on again keeps its numbers and texts. A form saved
   by an older version is cleaned at its next save. Tests: the two above.
+* Hardening: a form's design keys (colours, sizes, classes, icons, positions), field ids and types are kept to plain
+  values when a form is saved, opened in the builder or shown (`emsfb_row_attrs_efb()`), and the owner's texts (choices,
+  buttons, placeholders, Yes / No) are escaped where the form prints them; choices keep their own names, and stored
+  forms are not rewritten. A slider without limits and a price that is not a number no longer stop the page. Tests:
+  `tests/test-form-row-attributes.php`.
+* Hardening: the list of the site's forms and the form's name in Visual Composer are printed only for people who edit
+  posts or pages; others see the form itself. Tests: `tests/test-visual-composer-form-list.php`.
 
 ### Add-ons updated with this release
 
