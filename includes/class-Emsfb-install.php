@@ -568,8 +568,9 @@ class Install {
 			$table = $wpdb->prefix . $short;
 			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) continue;
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-			$c = $wpdb->get_row( $wpdb->prepare( "SHOW FULL COLUMNS FROM `{$table}` LIKE %s", $col ), ARRAY_A );
-			if ( ! is_array( $c ) || ! isset( $c['Type'] ) || ! preg_match( '/^varchar\((\d+)\)/i', $c['Type'], $m ) || (int) $m[1] >= 20 ) continue;
+			$c = $wpdb->get_results( $wpdb->prepare( "SHOW FULL COLUMNS FROM `{$table}` LIKE %s", $col ), ARRAY_A );
+			$c = isset( $c[0] ) ? (array) $c[0] : array();
+			if ( ! isset( $c['Type'] ) || ! preg_match( '/^varchar\((\d+)\)/i', $c['Type'], $m ) || (int) $m[1] >= 20 ) continue;
 			$collate = ! empty( $c['Collation'] ) && preg_match( '/^\w+$/', $c['Collation'] ) ? ' COLLATE ' . $c['Collation'] : '';
 			// phpcs:ignore WordPress.DB.PreparedSQL, WordPress.DB.DirectDatabaseQuery.SchemaChange -- DDL: table from $wpdb->prefix, names from the literal map above
 			if ( false === $wpdb->query( "ALTER TABLE `{$table}` MODIFY `{$col}` varchar(20){$collate} NOT NULL" ) ) break;

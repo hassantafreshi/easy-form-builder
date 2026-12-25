@@ -82,7 +82,7 @@ class Code_Db {
 		$this->asked++;
 		return $this->asked <= count($this->used) ? '7' : null;
 	}
-	function get_row($q, $o = null) { return preg_match("/FROM `(\w+)` LIKE '(\w+)'/", $q, $m) && isset($this->cols[$m[1]][$m[2]]) ? $this->cols[$m[1]][$m[2]] : null; }
+	function get_results($q, $o = null) { return preg_match("/FROM `(\w+)` LIKE '(\w+)'/", $q, $m) && isset($this->cols[$m[1]][$m[2]]) ? array($this->cols[$m[1]][$m[2]]) : array(); }
 	function query($q) {
 		$this->q[] = $q;
 		if ($this->refuse !== '' && strpos($q, $this->refuse) !== false) return false;
