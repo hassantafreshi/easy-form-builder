@@ -27,6 +27,7 @@ function t($name, $actual, $expected) {
 	echo "[FAIL] {$name}: expected " . json_encode($expected) . ', got ' . json_encode($actual) . "\n"; $failed++;
 }
 
+require_once __DIR__ . '/site-copy-db.php'; // QA r21: on MySQL the copy gets tables of its own, never the site's
 $site = efb_test_wp_root();
 if ($site === '' || !is_file($site . '/wp-load.php')) { echo "[SKIP] no WordPress site (tests/wp-env.php)\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 if (trim((string) shell_exec('command -v rsync')) === '') { echo "[SKIP] rsync is not installed\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
@@ -36,6 +37,7 @@ $tmp = rtrim(sys_get_temp_dir(), '/') . '/efb-pwscrub-' . getmypid() . '-' . bin
 $copy = $tmp . '/site';
 register_shutdown_function(function () use ($tmp) {
 	if (getenv('EFB_PWSCRUB_KEEP')) { echo "(kept: {$tmp})\n"; return; }
+	efb_site_copy_drop();
 	if (is_dir($tmp) && strpos($tmp, sys_get_temp_dir()) === 0) shell_exec('rm -rf ' . escapeshellarg($tmp));
 });
 function sh_efb($cmd) { $o = array(); exec($cmd . ' 2>&1', $o, $c); return array($c, implode("\n", $o)); }
@@ -50,6 +52,7 @@ foreach (array('.git', 'node_modules', 'tests', 'docs', 'temp', '_workspace', 'd
 list($c) = sh_efb('rsync -aL' . $ex . ' ' . escapeshellarg($repo . '/') . ' ' . escapeshellarg($copy . '/wp-content/plugins/easy-form-builder/'));
 t('the plugin copied in as a real folder', $c === 0 && trim((string) shell_exec('find ' . escapeshellarg($copy) . ' -type l | head -1')) === '', true);
 
+if ($why = efb_site_copy_own_db($copy, 'wp_efb')) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); } // nothing is changed before the copy owns its database
 $php = $tmp . '/scrub.php';
 file_put_contents($php, <<<'PHP'
 <?php

@@ -22,6 +22,7 @@
  */
 
 require_once __DIR__ . '/wp-env.php';
+require_once __DIR__ . '/site-copy-db.php'; // QA r21: on MySQL the copy gets tables of its own, never the site's
 
 $passed = 0;
 $failed = 0;
@@ -52,6 +53,7 @@ $copy = $tmp . '/site';
 $plugin = $copy . '/wp-content/plugins/easy-form-builder';
 register_shutdown_function(function () use ($tmp) {
 	if (getenv('EFB_LIFECYCLE_KEEP')) { echo "(kept: {$tmp})\n"; return; }
+	efb_site_copy_drop();
 	if (is_dir($tmp) && strpos($tmp, sys_get_temp_dir()) === 0) shell_exec('rm -rf ' . escapeshellarg($tmp));
 });
 
@@ -167,6 +169,7 @@ list($code, $out) = sh_efb('rsync -a --exclude=wp-content/plugins/easy-form-buil
 t('a private copy of the test site', $code, 0);
 t('the copy holds no link (its plugins are real folders)', trim((string) shell_exec('find ' . escapeshellarg($copy) . ' -type l | head -3')), '');
 t('the plugin copied into it as a real folder, with uninstall.php', copy_plugin_efb(), true);
+if ($why = efb_site_copy_own_db($copy, 'wp_efb')) { echo "[SKIP] {$why}\n"; done_efb(); } // nothing is changed before the copy owns its database
 file_put_contents($inspect, $probe);
 file_put_contents($seed, $seed_src);
 $counts = function () use ($inspect) {
