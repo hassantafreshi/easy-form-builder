@@ -7,6 +7,8 @@
  *  3. the form is never wider than the window, however small the theme's side space is; elsewhere it keeps its place;
  *  4. the plugin's button reset stays on the plugin's own buttons.
  *  5. the recorders: no button lies on the hint, the player or the credit line; white icons on round buttons.
+ *  6. the plugin's own default colours read at least 4.5:1 (WCAG AA); an owner's colour stays, also in a focused field;
+ *  7. a field's error message never covers its label.
  *
  * Run: node tests/test-form-look-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
@@ -93,6 +95,34 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
       return { hit, color: bs.map((x) => getComputedStyle(x).color + getComputedStyle(x).borderTopLeftRadius + Math.round(x.getBoundingClientRect().width - x.getBoundingClientRect().height)).filter((x) => x !== 'rgb(255, 255, 255)50%0') };
     });
     check(`recorder ${kind.slice(13)}, ${state}, window ${w}, ${box.split(';')[0]}: nothing is covered, round buttons with a white icon`, r.hit.length === 0 && r.color.length === 0, r);
+  }
+
+  /* 6: default colours */
+  const COLORS = field('text', '<input type="text" class="efb input-efb form-control h-d-efb" id="t1" placeholder="hint"><input type="text" class="efb checklist col-2" id="c1" value="3" placeholder="Qty"><textarea class="efb" id="t2">typed</textarea>')
+    + '<div class="efb dadFile-efb"><h6 class="efb" id="d1">Drag</h6><span class="efb" id="d2">or</span></div>'
+    + '<div class="efb form-check imgRadio"><input class="efb form-check-input" type="radio" checked><label class="efb"><img alt="x"><h5 class="efb card-title text-dark" id="i1">Valley</h5><p class="efb card-text" id="i2">At noon</p></label></div>'
+    + '<div class="efb form-check efb-soldout"><input class="efb form-check-input" type="radio" disabled><label class="efb" id="s1" style="color:#212529">Evening</label><span class="efb text-muted efb-ch-left" id="s2">Fully booked</span></div>'
+    + '<div class="efb efb-sp"><div class="efb efb-sp__current" style="display:flex"><span class="efb efb-sp__counter" id="p1">Step 1 of 9</span></div><ul id="steps-efb" class="efb efb-sp__steps"><li class="efb efb-sp__item is-todo"><strong class="efb fs-5 efb-sp__label text-darkb" id="p2">Address</strong></li></ul><div class="efb efb-sp__meta" id="p3">Step 1 of 9</div></div>'
+    + '<div id="body_tracker_emsFormBuilder"><i class="efb efb-tracker-input-icon" id="r1">#</i><input class="efb input-efb efb-tracker-input" id="r2" placeholder="code"></div>';
+  const ratios = () => {
+    const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); const px = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; }; const over = (a, c) => [0, 1, 2].map((i) => a[i] * a[3] + c[i] * (1 - a[3]));
+    const lum = (c) => { const f = c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; }; const out = {};
+    const one = (id, ps) => { const e = document.getElementById(id); let bg = [255, 255, 255], o = 1; const up = []; for (let n = e; n && n.nodeType === 1; n = n.parentElement) up.unshift(n); for (const n of up) { bg = over(px(getComputedStyle(n).backgroundColor), bg); o *= +getComputedStyle(n).opacity; } const s = getComputedStyle(e, ps); const c = px(s.color); c[3] *= o * (ps ? +s.opacity : 1); const a = lum(over(c, bg)), d = lum(bg); out[id + (ps || '')] = Math.round((Math.max(a, d) + .05) / (Math.min(a, d) + .05) * 100) / 100; };
+    ['t1', 'c1', 't2', 'd1', 'd2', 'i1', 'i2', 's1', 's2', 'p1', 'p2', 'p3', 'r1', 'r2'].forEach((i) => one(i)); ['t1', 'c1', 'r2'].forEach((i) => one(i, '::placeholder')); document.getElementById('t1').focus(); one('t1'); out.t1_focus = out.t1; document.getElementById('t2').focus(); one('t2'); return out;
+  };
+  const SP = [A + 'steps-progress-efb.css', A + 'response-viewer-efb.css', 'public/assets/css/choices-efb.css'].map(css).join('\n');
+  const col = await at(1280, { css: SP + '.text-dark{color:#212529}.text-darkb{color:#202a8d!important}', box: 'width:645px', body: COLORS }, ratios);
+  for (const k of Object.keys(col)) check(`default colour of ${k}: at least 4.5:1`, col[k] >= 4.5, col[k]);
+  const dark = await at(1280, { css: SP + ':root:root{--efb-resp-editor-text:#e9ebf7;--efb-resp-bg-editor:#252a3d}', body: COLORS }, ratios);
+  check('a dark reply box: its hint is readable too', dark['r2::placeholder'] >= 4.5, dark['r2::placeholder']);
+  const own = await at(1280, { css: '.colorDEfb-0a7d32{color:#0a7d32!important}', body: field('text', '<input type="text" class="efb input-efb form-control h-d-efb colorDEfb-0a7d32" id="t1" value="x">') }, () => { const e = document.getElementById('t1'); const a = getComputedStyle(e).color; e.focus(); return [a, getComputedStyle(e).color]; });
+  check("the owner's text colour stays while the field has the focus", own.join('|') === 'rgb(10, 125, 50)|rgb(10, 125, 50)', own);
+
+  /* 7: the message of a field */
+  for (const rtl of [0, 1]) for (const w of [320, 375, 1280]) for (const wide of ['12', '6', '4']) {
+    const r = await at(w, { rtl, box: w > 800 ? 'width:645px;margin:auto' : 'padding:0 20px', body: `<div class="efb my-1 mx-0 text def ttEfb col-md-${wide} col-12 efbField" id="f1"><label for="t1" class="efb mx-0 px-0 pt-2 pb-1 col-md-12 col-12 col-form-label text-labelEfb txt-left fs-6" id="lab"><span class="efb fs-6">What is the name on your card?</span></label><div class="efb col-md-12 col-12 px-0 mx-0 ttEfb show"><small id="t1_-message" class="efb py-1 fs-7 tx ttiptext px-2" style="display:block">This field is required.</small><input type="text" class="efb input-efb form-control h-d-efb" id="t1"></div></div>` },
+      () => { const q = (s) => document.querySelector(s).getBoundingClientRect(); const l = q('#lab span'), m = q('small'), i = q('#t1'), f = document.getElementById('body_efb_9').getBoundingClientRect(); return { l: l.bottom, mt: m.top, mb: m.bottom, i: i.top, in: m.left >= f.left && m.right <= f.right }; });
+    check(`the message stands between the label and the box (${rtl ? 'rtl' : 'ltr'}, ${w}, col-${wide})`, r.mt >= r.l && r.mb <= r.i + 1 && r.in, r);
   }
 
   await b.close();

@@ -3048,7 +3048,7 @@ function efb_open_color_modal() {
       set('--efb-resp-bg-track', v.respBgTrack);
       set('--efb-resp-bg-editor', v.respBgEditor);
       set('--efb-resp-editor-text', v.respEditorText);
-      set('--efb-resp-editor-ph', v.respEditorPh);
+      set('--efb-resp-editor-ph', v.respEditorPh !== '#a0aec0' ? v.respEditorPh : 'color-mix(in srgb, var(--efb-resp-editor-text) 65%, var(--efb-resp-bg-editor))'); // the default: response-viewer-efb.css
       /* The same three derivations class-Emsfb-public.php prints, so the
          preview's borders and glows are the ones the site will get. */
       set('--efb-resp-primary-06', rgba(p, 0.06));

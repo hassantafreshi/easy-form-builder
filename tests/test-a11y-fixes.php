@@ -23,7 +23,8 @@ function t($name, $ok, $info = '') {
 $root = dirname(__DIR__);
 $css = file_get_contents($root . '/includes/admin/assets/css/style-efb.css');
 t('1 a phone: the box in the flow, stronger than the old negative-margin rules (and the RTL file)', strpos($css, '.body_efb .efb.efb.ttiptext.ttiptext[id$="-message"]') !== false && strpos($css, 'position: static !important') !== false);
-t('1 a blur-timed form: the box in the flow at every width', strpos($css, '.efb-vt-blur .efb.efb.ttiptext.ttiptext[id$="-message"] { position: static !important;') !== false);
+// Every form now, a blur-timed one included: the rule starts a line of its own, so it is in no media query (test-form-look-browser.js 7 measures it).
+t('1 every form: the box in the flow at every width', strpos($css, "\n" . '.body_efb .efb.efb.ttiptext.ttiptext[id$="-message"], .body_efb .efb.efb.efb-field-error.efb-field-error { position: static !important;') !== false);
 t('6 Windows high contrast: an invalid field and the summary keep a visible outline (CanvasText)', (bool) preg_match('/@media \(forced-colors: active\) \{[^}]*\[aria-invalid="true"\] \{ outline: 2px solid CanvasText/s', $css));
 t('6 "more contrast": darker error text and borders', strpos($css, '@media (prefers-contrast: more)') !== false);
 t('6 "reduce motion": no animation or smooth scroll in a form', (bool) preg_match('/@media \(prefers-reduced-motion: reduce\) \{\s*\.body_efb \*[^}]*animation-duration: \.01ms !important; transition-duration: \.01ms !important; scroll-behavior: auto !important;/s', $css));

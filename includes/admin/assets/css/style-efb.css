@@ -206,15 +206,16 @@ i.efb {	font-size: 1.2rem;
 
     border-style: double !important;
 }
-.input-efb:focus {	box-shadow: 0px 2px 10px rgba(84, 131, 207, 0.25) !important;
-   color: #a5a3d1}
+/* Contrast (WCAG AA): the plugin's own default colours read at least 4.5:1 on white; a colour the owner chose is kept
+   (also while the field has the focus: no colour here). */
+.input-efb:focus {	box-shadow: 0px 2px 10px rgba(84, 131, 207, 0.25) !important; }
 .efb::placeholder {
-   color: #a5a3d1 !important;
+   color: #6f6a9f !important;
    font-size: 17px !important;
-   opacity: 0.7 !important;
+   opacity: 1 !important;
    font-weight: 400 !important;
 }
-.card-text.efb {	color: #898aa9;
+.card-text.efb {	color: #5f6283;
 }
 .title-holder.efb {	text-align: center;
    margin: 0px 0 50px 0;
@@ -327,7 +328,6 @@ i.efb {	font-size: 1.2rem;
 }
 .input-efb:focus {
    box-shadow: 0px 2px 10px rgba(84, 131, 207, 0.25) !important;
-   color: #a5a3d1 !important;
 }
 .input-efb.invalid {	/*background-color: #ffdddd;
    */	border: 1px solid #ff455f !important;
@@ -466,16 +466,16 @@ input[type=radio].efb:checked+label:before {	color: #ffc700 !important;
    padding: 5px;
 }
 .dadFile-efb .icon {	font-size: 30px;
-   color: #a2b0d5 !important}
+   color: #5a6a9a !important}
 .icon.efb i {	font-size: 50px;
 }
 .dadFile-efb h6 {	font-size: 20px;
    font-weight: 400;
-   color: #a2b0d5;
+   color: #5a6a9a;
 }
 .dadFile-efb span {	font-size: 14px;
    font-weight: 400;
-   color: #a2b0d5;
+   color: #5a6a9a;
    margin: 10px;
 }
 .dadFile-efb img {	height: 150px !important;
@@ -1820,7 +1820,7 @@ div#gRecaptcha {
       cursor: pointer!important;
    }
 
-  .imgRadio .form-check-input:checked + label{
+  .imgRadio .form-check-input:checked + label img{ /* the picture only: its name and text stay readable */
       opacity: 0.5;
   }
 
@@ -2196,11 +2196,11 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .body_efb .efb.ttiptext[id$="-message"], .body_efb .efb.efb-field-error { color: #b3261e !important; } /* 4.5:1 on its pale red (was 4.0:1) */
 .body_efb :is(input, select, textarea, a, button, [tabindex="0"]):focus-visible, .efb-final-step a:focus-visible { outline: 3px solid #1a56db !important; outline-offset: 2px; }
 .efb.efb-stay { min-height: 44px; min-width: 44px; }
-.efb-vt-blur .efb.efb.ttiptext.ttiptext[id$="-message"] { position: static !important; margin: 4px 0 2px !important; max-width: 100% !important; text-align: start !important; white-space: normal; }
-.efb-vt-blur .ttEfb .efb.ttiptext::after { display: none; }
+/* A field's message stands between its label and the box, in the flow: above the label line it hid the question. */
+.body_efb .efb.efb.ttiptext.ttiptext[id$="-message"], .body_efb .efb.efb.efb-field-error.efb-field-error { position: static !important; margin: 4px 0 2px !important; max-width: 100% !important; width: fit-content !important; text-align: start !important; font-size: max(.85rem, 13px) !important; white-space: normal; }
+.body_efb .ttEfb .efb.ttiptext::after { display: none; }
 @media (max-width: 575.98px) {
-  .body_efb .efb.efb.ttiptext.ttiptext[id$="-message"], .body_efb .efb.efb.efb-field-error.efb-field-error { position: static !important; margin: 4px 0 2px !important; max-width: 100% !important; width: auto !important; text-align: start !important; font-size: .85rem !important; white-space: normal; }
-  .ttEfb .efb.ttiptext::after { display: none; }
+  .body_efb .efb.efb.ttiptext.ttiptext[id$="-message"], .body_efb .efb.efb.efb-field-error.efb-field-error { width: auto !important; }
 }
 @media (forced-colors: active) {
   .efb [aria-invalid="true"] { outline: 2px solid CanvasText !important; outline-offset: 1px; }

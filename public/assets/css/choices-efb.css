@@ -12,11 +12,9 @@
 }
 .efb.efb-other .efb-other-t:disabled { opacity: .6; }
 .efb.efb-selall { font-weight: 600; }
-.efb.efb-soldout,
-.efb.efb-soldout label { opacity: .6; }
-.efb.efb-soldout label { text-decoration: line-through; text-decoration-thickness: 1px; }
+.efb.efb-soldout label { opacity: .72; text-decoration: line-through; text-decoration-thickness: 1px; }
 .efb.efb-ch-left { display: inline-block; unicode-bidi: plaintext; text-decoration: none; }
-tr.efblist.efb-soldout { opacity: .5; cursor: not-allowed; }
+tr.efblist.efb-soldout { opacity: .7; cursor: not-allowed; }
 [id$="_-message"][data-efb-ch-msg] { unicode-bidi: plaintext; text-align: start; }
 
 /* Ranking */
@@ -78,7 +76,7 @@ tr.efblist.efb-soldout { opacity: .5; cursor: not-allowed; }
   background: #f8f9fa;
   color: inherit;
 }
-.efb.efb-rank-btns button:disabled { opacity: .35; }
+.efb.efb-rank-btns button:disabled { opacity: .5; }
 .efb.efb-rank-confirm { margin-top: .5rem; padding: 0 .9rem; }
 .efb.efb-rank-confirm[aria-pressed="true"] { background: #e7f5ee; border-color: #198754; }
 .efb.efb-rank-help { margin: .25rem 0 0; unicode-bidi: plaintext; text-align: start; }

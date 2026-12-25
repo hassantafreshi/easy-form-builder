@@ -79,7 +79,7 @@
    background: var(--efb-sp-track);
    font-size: 13px;
    font-weight: 600;
-   color: #6a7192;
+   color: #545b7a;
 }
 .efb-sp .efb.efb-sp__curname {
    min-width: 0;
@@ -151,7 +151,7 @@
 }
 /* A step that is neither done nor active is dimmed rather than repainted, so
    the author's label_text_color is still the colour underneath. */
-#steps-efb.efb-sp__steps .efb-sp__item.is-todo .efb.efb-sp__label { opacity: .55; }
+#steps-efb.efb-sp__steps .efb-sp__item.is-todo .efb.efb-sp__label { opacity: .72; }
 #steps-efb.efb-sp__steps .efb-sp__item.is-active .efb.efb-sp__label { font-weight: 700; }
 
 /* ---------- shared progress skeleton ---------- */
@@ -168,7 +168,7 @@
    margin: 0 0 8px 0;
    font-size: 13px;
    font-weight: 600;
-   color: #8a91b4;
+   color: #5f6586;
    line-height: 1.4;
 }
 .efb-sp .efb.efb-sp__pct {
@@ -603,7 +603,7 @@
 .efb-sp .efb.efb-sp__ringtext .efb-sp__curname { font-size: 16px; font-weight: 600; }
 .efb-sp .efb.efb-sp__ringsub {
    font-size: 13px;
-   color: #8a91b4;
+   color: #5f6586;
    overflow: hidden;
    text-overflow: ellipsis;
    white-space: nowrap;
