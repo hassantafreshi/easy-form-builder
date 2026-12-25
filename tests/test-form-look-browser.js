@@ -6,6 +6,7 @@
  *     matrix or the quantity boxes;
  *  3. the form is never wider than the window, however small the theme's side space is; elsewhere it keeps its place;
  *  4. the plugin's button reset stays on the plugin's own buttons.
+ *  5. the recorders: no button lies on the hint, the player or the credit line; white icons on round buttons.
  *
  * Run: node tests/test-form-look-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
@@ -75,6 +76,24 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
   const BTN = '<button type="button" id="own">a</button><input type="submit" id="sub"><input type="reset" id="res">';
   const ap = await at(1280, { theme: ':where(button,input){-webkit-appearance:none;appearance:none}' , before: BTN, body: '<button type="button" class="efb btn" id="efbb">x</button>' }, () => ['own', 'sub', 'res', 'efbb'].map((i) => getComputedStyle(document.getElementById(i)).appearance));
   check("the theme's own buttons keep the theme's look, the form's keep the reset", ap.join() === 'none,none,none,button', ap);
+
+  /* 5: the recorders */
+  const btn = (c, a, off) => `<button type="button" class="efb efb-recorder-${c}-btn ${off ? 'd-none' : ''}" data-action="${a}"><i class="efb bi bi-mic">o</i></button>`;
+  const rec = (kind, state) => `<div class="efb efb-recorder-shell ${kind} efb1" data-state="${state}"><div class="efb efb-recorder-frame">${kind === 'efb-recorder-audio' ? `<canvas class="efb efb-recorder-meter ${state === 'recording' ? '' : 'd-none'}" width="300" height="64"></canvas>` : '<video class="efb efb-recorder-video" controls></video><div class="efb efb-recorder-watermark"><span>Made by Easy Form Builder</span><span class="efb efb-recorder-domain">www.example-site.org</span></div>'}
+    <div class="efb efb-recorder-idle-hint"><i class="efb bi bi-mic">o</i><span>Tap to start recording</span></div><div class="efb efb-recorder-timer ${state === 'recording' ? '' : 'd-none'}">00:07</div>${kind === 'efb-recorder-audio' && state === 'stopped' ? '<audio class="efb efb-recorder-audio-playback" controls></audio>' : ''}
+    <div class="efb efb-recorder-action-row">${btn('primary', 'start')}${btn('secondary', 'redo', state === 'idle')}${btn('secondary', 'play', state !== 'stopped')}${btn('secondary', 'download', state !== 'stopped')}${btn('secondary', 'upload', state !== 'stopped')}</div></div></div>`;
+  for (const [w, box] of [[320, 'padding:0 20px'], [375, 'padding:0 20px'], [1280, 'width:645px;margin:auto'], [1280, 'width:330px;margin:auto']]) for (const kind of ['efb-recorder-audio', 'efb-recorder-video-kind', 'efb-recorder-screen-kind']) for (const state of ['idle', 'recording', 'stopped']) {
+    const r = await at(w, { theme: HESTIA.replace('html{font-size:10px}', ''), css: css(A + 'recorder-efb.css'), box, body: field('audio_recorder', rec(kind, state)) }, () => {
+      const seen = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length); const R = (e) => { const g = document.createRange(); g.selectNodeContents(e); const t = e.matches('button,audio,canvas,video') ? e : g; return t.getBoundingClientRect(); };
+      const hit = []; const things = seen('.efb-recorder-idle-hint span,.efb-recorder-idle-hint i,.efb-recorder-watermark span,.efb-recorder-audio-playback,.efb-recorder-meter,.efb-recorder-timer').concat(document.querySelector('[data-state=stopped]') ? seen('video') : []);
+      const bs = seen('button'); const T = things.map((e) => [e, R(e)]); const over = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1;
+      for (const x of bs) for (const [e, t] of T) if (over(x.getBoundingClientRect(), t)) hit.push(x.dataset.action + ' on ' + (e.className || e.tagName));
+      const wm = T.filter(([e]) => e.closest('.efb-recorder-watermark')), tm = T.filter(([e]) => e.matches('.efb-recorder-timer')); for (const a of wm) for (const c of tm) if (over(a[1], c[1])) hit.push('credit on timer');
+      const f = document.querySelector('.efb-recorder-frame').getBoundingClientRect(); for (const x of bs) { const q = x.getBoundingClientRect(); if (q.left < f.left || q.right > f.right || q.top < f.top) hit.push(x.dataset.action + ' outside'); }
+      return { hit, color: bs.map((x) => getComputedStyle(x).color + getComputedStyle(x).borderTopLeftRadius + Math.round(x.getBoundingClientRect().width - x.getBoundingClientRect().height)).filter((x) => x !== 'rgb(255, 255, 255)50%0') };
+    });
+    check(`recorder ${kind.slice(13)}, ${state}, window ${w}, ${box.split(';')[0]}: nothing is covered, round buttons with a white icon`, r.hit.length === 0 && r.color.length === 0, r);
+  }
 
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);

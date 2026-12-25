@@ -36,6 +36,7 @@
 
 .efb-recorder-audio .efb-recorder-frame {
 	min-height: 130px;
+	padding: 12px 0 76px; /* the buttons' row: the hint, the meter and the player stay above it */
 	background: linear-gradient(160deg, #241b33 0%, #14101d 100%);
 }
 
@@ -117,9 +118,15 @@
 }
 
 .efb-recorder-watermark .efb-recorder-domain {
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 400;
 	opacity: .85;
+}
+
+/* A narrow box: the line moves up, the buttons need the whole lower row. */
+.efb-recorder-shell { container-type: inline-size; }
+@container (max-width: 460px) {
+	.efb-recorder-watermark { top: 10px; bottom: auto; }
 }
 
 .efb-recorder-timer {
@@ -206,6 +213,10 @@
 	cursor: pointer;
 	transition: transform .15s ease, box-shadow .15s ease, background .25s ease;
 }
+
+/* button.efb (bootstrap.min-efb.css) and a theme's button rules would win here */
+.efb.efb-recorder-primary-btn,
+.efb.efb-recorder-secondary-btn { color: #fff; border-radius: 50%; padding: 0; margin: 0; }
 
 .efb-recorder-primary-btn:hover { transform: scale(1.06); }
 .efb-recorder-primary-btn:active { transform: scale(.96); }
@@ -326,12 +337,12 @@
 
 .efb-recorder-screen-kind .efb-recorder-badge {
 	background: rgba(13,166,202,.12);
-	color: #0da6ca;
+	color: #0a6f88;
 }
 
 .efb-recorder-video-kind .efb-recorder-badge {
 	background: rgba(220,53,69,.1);
-	color: #dc3545;
+	color: #b3261e;
 }
 
 .efb-recorder-audio .efb-recorder-badge {
@@ -373,6 +384,9 @@
 .efb-recorder-mirrored .efb-recorder-video {
 	transform: scaleX(-1);
 }
+
+/* A finished video: its own control bar stands above the buttons' row */
+.efb-recorder-shell[data-state="stopped"] :is(.efb-recorder-video, .efb-recorder-screen) { height: calc(100% - 64px); }
 
 /* Inline playback for a finished audio recording */
 .efb-recorder-audio-playback {
