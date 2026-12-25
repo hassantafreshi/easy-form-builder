@@ -17,6 +17,8 @@
  *    before paying …" and Try again;
  *  7 right to left (Arabic): the message is drawn in the field's slot, the page has no horizontal
  *    scroll at 375 px.
+ *  8 QA r21: the page is loaded again while the payment is still open: the field says so again (the
+ *    visitor saw an empty form and could pay twice), until it is paid, failed or a new attempt starts.
  *
  * Run: node tests/test-pay-field-messages-browser.js   (EFB_CHROMIUM picks a browser build)
  */
@@ -206,6 +208,36 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   const rtl = await page.evaluate(() => ({ dir: getComputedStyle(document.getElementById('em_-message')).direction, fit: document.documentElement.scrollWidth <= window.innerWidth + 1 }));
   t('7: RTL at 375 px: the message in the field\'s slot (right to left), no horizontal scroll', s.shown && s.role === 'alert' && rtl.dir === 'rtl' && rtl.fit, Object.assign({}, s, rtl));
   await page.screenshot({ path: path.join(process.env.EFB_TEST_OUT || require('os').tmpdir(), 'pay-field-messages-rtl-375.png') });
+
+  // 8: loaded again while the payment is still open
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const RET = '?efb_pay=Caaaaaaaaaaaaaaaaaaaaa&efb_ps=' + 'b'.repeat(32);
+  const asked = () => calls.filter((c) => c.route === 'status').length;
+  const again = async (q) => { calls.length = 0; await setup(page, q || ''); await page.waitForTimeout(700); return page.textContent('[data-pf-status]'); };
+  let txt = await again(RET);
+  t('8: back from the provider, still open: "We are waiting for the payment confirmation"', txt.indexOf(TEXT.pending) !== -1, txt);
+  txt = await again();
+  t('8: the page loaded again: the same words, the state is asked again', txt.indexOf(TEXT.pending) !== -1 && asked() > 0, [txt, asked()]);
+  txt = await again('?other=1');
+  t('8: another page (address) of the site in this tab says nothing', txt === '' && asked() === 0, [txt, asked()]);
+  statusAnswer = { state: 'paid', form_id: 9, message: 'Paid, thank you.' };
+  txt = await again();
+  t('8: paid in the meantime: said after the reload, once', txt.indexOf('Paid, thank you.') !== -1, txt);
+  txt = await again();
+  t('8: ...a later load is a fresh form', txt === '' && asked() === 0, [txt, asked()]);
+  statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 };
+  await again(RET);
+  statusAnswer = { state: 'failed', form_id: 9, can_retry: true, message: 'Declined.' };
+  txt = await again();
+  t('8: failed in the meantime: said with "Try again"; a later load is a fresh form', txt.indexOf('Declined.') !== -1 && await page.isVisible('.efb-pf-retry') && await again() === '', txt);
+  statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 };
+  await again(RET + '&efb_pc=1');
+  txt = await again();
+  t('8: left through the cancel link: a later load is a fresh form', txt === '' && asked() === 0, [txt, asked()]);
+  await again(RET);
+  await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); });
+  await page.click('[data-pf-pay]'); await page.waitForTimeout(500);
+  t('8: a new attempt was started: a later load does not bring the old one back', creates() === 1 && await again() === '', creates());
 
   await browser.close();
   console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);

@@ -721,9 +721,16 @@
       return follow(el, d.pay, fid);
    }
 
+   /** QA r21 (decision 22): the open payment the visitor came back from, for a reload of this page in this tab (it showed an
+       empty form: he could pay twice). keepOpen(null) forgets it: paid, failed, cancelled or a new attempt. */
+   function keepOpen(o) {
+      try { if (o) sessionStorage.setItem('efb_pay_open', JSON.stringify(o)); else sessionStorage.removeItem('efb_pay_open'); } catch (e) { /* private mode */ }
+   }
+
    /** What the server answered for a new attempt (create or retry): the provider's page, an adapter, or polling. */
    function follow(el, p, fid) {
       el._last = { uid: p.uid, sig: p.sig };
+      keepOpen(null);
       el._pollUntil = p.poll_until || 0;
       var banner = el.querySelector('[data-pf-el="test"]');
       if (banner) banner.hidden = !p.test_mode;
@@ -850,6 +857,7 @@
    }
 
    function show(el, fid, st) {
+      keepOpen(null);
       if (st.state === 'paid') {
          if (el) status(el, st.message || T('success'), 'ok');
          done(fid, st);
@@ -879,6 +887,7 @@
    async function returned() {
       var qs = new URLSearchParams(location.search);
       var uid = qs.get('efb_pay'), sig = qs.get('efb_ps'), cancelled = qs.get('efb_pc') === '1';
+      if (!uid) try { var o = JSON.parse(sessionStorage.getItem('efb_pay_open')); if (o && o.at === location.pathname + location.search) { uid = o.uid; sig = o.sig; } } catch (e) { /* nothing kept */ }
       if (!uid || !sig || !/^[0-9A-Za-z]{22}$/.test(uid) || !/^[0-9a-f]{32}$/.test(sig)) return;
       try {
          qs.delete('efb_pay'); qs.delete('efb_ps'); qs.delete('efb_pc');
@@ -909,7 +918,7 @@
          return;
       }
       if (st.state === 'pending') {
-         if (el) watch(el, { uid: uid, sig: sig, poll_until: st.poll_until }, fid);
+         if (el) { keepOpen({ uid: uid, sig: sig, at: location.pathname + location.search }); watch(el, { uid: uid, sig: sig, poll_until: st.poll_until }, fid); }
          return;
       }
       show(el, fid, st);

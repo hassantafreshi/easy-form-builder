@@ -144,6 +144,9 @@ WordPress 6.3 or later and PHP 7.4 or later.
   page the smallest total of a form in Toman is said in rials, as it is charged ("۴٬۹۹۹ ریال (۴۹۹٫۹ تومان)", not
   "۴٬۹۹۹ تومان"). The newer gateway reads a garbled answer of ZarinPal without a PHP warning.
   Tests: `tests/test-persiapay-cancel-r21.js`, `tests/test-payout-gateways.php`, `tests/test-persiapay-provider-text-r21.php`.
+* Payment field (QA r21, decision 22): a visitor who loads the page again while his payment is still being confirmed reads
+  so again and then the result; the page showed an empty form, and he could pay twice. Kept in the tab only, until the
+  payment is paid, failed, cancelled or started anew. Tests: `tests/test-pay-field-messages-browser.js`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'
