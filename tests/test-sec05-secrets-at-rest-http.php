@@ -37,6 +37,9 @@ $hits = function ($text) use ($markers) { $h = array(); foreach ($markers as $m)
 
 if (!($S('backup')['ok'] ?? false)) { echo "[SKIP] the site has no settings row\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 register_shutdown_function(function () use ($S) { $S('restore'); });
+// QA r20 (decision 23 on test sites): kept here, before the helper's first change and not at the test's first login: the
+// run's end put the test's own keys over the owner's.
+$H->keep_site(array('WPLANG', 'usermeta:locale', 'emsfb_pro_activeCode', 'emsfb_email_key', 'emsfb_secrets_at_rest'));
 
 $seed = array_merge($M, array('siteKey' => "efbx-sec05-site-{$rnd}-public"));
 $sd = $S('seed431', json_encode($seed));

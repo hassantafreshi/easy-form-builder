@@ -968,6 +968,9 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		// QA r19 T3: and what it set up for itself (plan-gate switches, their mu-plugins, test forms with their entries).
 		require_once __DIR__ . '/made-scaffold.php';
 		$gone = array_merge( $gone, efb_e2e_scaffold_sweep( $pid ) );
+		// QA r20: the mark of a request whose server process was killed (test-notify-kill-r13.php) goes too.
+		efb_e2e_site_inflight_busy( $pid, false );
+		efb_e2e_site_inflight_rmdir();
 		return $gone ? array( 'same' => $same, 'report' => $gone ) : array( 'same' => $same );
 	}
 }

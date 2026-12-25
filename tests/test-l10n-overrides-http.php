@@ -33,6 +33,9 @@ $visit = function () use ($H) { $H->fresh_jar(); return $H->http('GET', '/', nul
 
 if (!($C('backup')['ok'] ?? false)) { echo "[SKIP] the site has no settings row\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 register_shutdown_function(function () use ($C) { $C('restore'); });
+// QA r20 (decision 23 on test sites): kept here, before the helper's first change and not at the test's first login: the
+// run's end put the test's own phrases over the owner's.
+$H->keep_site(array('WPLANG', 'usermeta:locale', 'emsfb_l10n_diff', 'emsfb_l10n_backup'));
 $C('admin-locale', '-');
 
 $keys = array('create', 'edit', 'trackNo', 'no', 'offlineMSend', 'checkedBoxIANotRobot', 'priceyr', 'pcPreview');
