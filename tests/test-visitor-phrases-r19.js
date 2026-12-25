@@ -202,8 +202,7 @@ window.fetch=async function(){var a=T_.q.shift();await new Promise(function(r){s
       const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, isMobile: w < 500, hasTouch: w < 500 });
       const p = await ctx.newPage();
       const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
-      // the add-on servers answer late and then fail: the page waits a moment for them (the built-in cards follow)
-      await p.route(/whitestudio\.team|easyformbuilder\.ir/, (r) => setTimeout(() => r.abort().catch(() => {}), 1200));
+      await p.route(/whitestudio\.team|easyformbuilder\.ir/, (r) => r.abort());
       await p.goto(W.url() + '/wp-login.php');
       await W.submitLogin(p, A.user, A.pass);
       await p.addInitScript(() => {
@@ -219,10 +218,8 @@ window.fetch=async function(){var a=T_.q.shift();await new Promise(function(r){s
       await p.waitForTimeout(600);
       const r = await p.evaluate(() => ({ live: window.__efbLive, now: (document.getElementById('efb-addons-live') || {}).textContent || null, cards: document.querySelectorAll('#listFormCardsEFB .card-title').length, addons: (window.efb_var && efb_var.text && efb_var.text.addons) || '' }));
       await shot(p, `r19-addons-${loc}-${w}`);
-      const heardWait = r.live.some((x) => x[0] === 'efb-addons-wait-status');
       const heardDone = r.live.some((x) => x[0] === 'efb-addons-live' && /: \S+$/.test(x[1]));
-      t(`D ${loc}: the waiting line is put in after the page is there, so it is heard`, heardWait, r.live);
-      t(`D ${loc}: screen readers hear the list came in ("${r.now}")`, heardDone && !!r.now && r.now.indexOf(r.addons.replace(/&amp;/g, '&')) === 0 && r.cards > 0, r);
+      t(`D ${loc}: screen readers hear how many add-ons there are ("${r.now}")`, heardDone && !!r.now && r.now.indexOf(r.addons.replace(/&amp;/g, '&')) === 0 && r.cards > 0, r);
       t(`D ${loc}: no page errors`, errs.length === 0, errs);
       await ctx.close();
     }

@@ -31,14 +31,6 @@ const CTL = path.join(__dirname, 'ctl.php');
 const SETUP = path.join(__dirname, 'setup.php');
 const ADMIN = { user: 'admin', password: 'efb-e2e-admin' };
 
-// Stand-in for the catalogue script whitestudio.team serves to the Add-ons page.
-const CATALOGUE = `const addons_efb = [
-  {id:10 ,name:'AdnSMF', title:'condATAddon' ,desc:'condADAddon', icon:'bi-diagram-3' ,link:'' ,download:true,pro:false,state:true, tag:'form logic conditional smart', version:0.1,v_required:4.1,package:3},
-  {id:1 ,name:'AdnSPF', title:'stripeTAddon' ,desc:'stripeDAddon', icon:'bi-stripe' ,link:'' ,download:true,pro:true,state:true, tag:'pay payment', version:0.1,v_required:3.4,package:1},
-  {id:5 ,name:'AdnPDP', title:'datePTAddon' ,desc:'datePDAddon', icon:'bi-calendar' ,link:'',download:true,pro:true ,state:true, tag:'date form persia', version:0.1,v_required:3.6,package:1},
-  {id:11 ,name:'AdnHSH', title:'TAdnHSH' ,desc:'DAdnHSH', icon:'bi-shield-check' ,link:'',download:true,pro:true ,state:true, tag:'form security spam protection rate limit', version:0.1,v_required:4.1,package:4}
-];`;
-
 let pass = 0;
 let fail = 0;
 const failures = [];
@@ -90,9 +82,6 @@ async function newContext(browser) {
   const context = await browser.newContext();
   await context.route('**/*', (route) => {
     const url = route.request().url();
-    if (url.includes('/wp-json/wl/v1/addons.js')) {
-      return route.fulfill({ status: 200, contentType: 'text/javascript', body: CATALOGUE });
-    }
     return url.startsWith('http://127.0.0.1/') ? route.continue() : route.abort();
   });
   return context;

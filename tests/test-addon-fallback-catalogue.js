@@ -1,11 +1,10 @@
 /**
- * QA3-007 / QA1-014: the Add-ons page when the add-on server's catalogue (addons.js) does not arrive.
- *  - the fallback cards are built from efb_var.addon_catalog (Emsfb\Addon_Catalog), so every current add-on is there:
+ * QA3-007 / QA1-014: the cards of the Add-ons page come from this plugin, never from another server.
+ *  - they are built from efb_var.addon_catalog (Emsfb\Addon_Catalog), so every current add-on is there:
  *    the 7 PAY00 gateways, the 5 CAPTCHA add-ons, Persia Payment, Visitor Country, the SPLIT ones; codes without files
  *    (AdnATC …) get no card; a one-word product name (hCaptcha, ALTCHA) is not read as a phrase key;
- *  - nothing waits ~30 s any more: the page waits for the script's load / error, at most a few seconds;
- *  - a card's search tags are no bare classes ("hidden" hid Visitor Country, "map" stretched a row);
- *  - the catalogue script is async (never holds the page).
+ *  - they are drawn at once: the page loads no list or script from an add-on server and waits for none;
+ *  - a card's search tags are no bare classes ("hidden" hid Visitor Country, "map" stretched a row).
  *
  * Run: node tests/test-addon-fallback-catalogue.js
  */
@@ -31,12 +30,12 @@ t('the catalogue was read (' + Object.keys(catalog).length + ' codes)', Object.k
 
 const grab = (re) => { const m = js.match(re); return m ? m[0] : ''; };
 const ui = grab(/const efb_addon_card_ui_efb = \{[\s\S]*?\n\};/);
-const fallback = grab(/function fun_default_addons_efb_admin\(\) \{[\s\S]*?\n\}/);
+const fallback = grab(/function fun_get_addons_efb_admin\(\) \{[\s\S]*?\n\}/);
 const resolve = grab(/function efb_resolve_addon_display_efb\(i\) \{[\s\S]*?\n\}/);
 t('the fallback, its words table and the resolver are in admin-efb.js', ui !== '' && fallback !== '' && resolve !== '');
 const ctx = { efb_var: { addon_catalog: catalog, text: { smsTAddon: 'SMS service Add-on', mollieTAddon: 'Mollie payments', addonPayDescT: 'Take payments in your forms with %s.', addonCaptchaDescT: 'Protect your forms from spam with %s.' } } };
 vm.createContext(ctx);
-vm.runInContext(ui.replace('const efb_addon_card_ui_efb', 'var efb_addon_card_ui_efb') + '\n' + fallback + '\n' + resolve + '\nvar out = fun_default_addons_efb_admin();', ctx);
+vm.runInContext(ui.replace('const efb_addon_card_ui_efb', 'var efb_addon_card_ui_efb') + '\n' + fallback + '\n' + resolve + '\nvar out = fun_get_addons_efb_admin();', ctx);
 const names = ctx.out.map((a) => a.name);
 const real = Object.keys(dirs).filter((c) => dirs[c] !== '');
 const missing = real.filter((c) => !names.includes(c));
@@ -52,14 +51,11 @@ t('a one-word product name (hCaptcha) stays as it is, with a sentence naming it'
 const mol = ctx.out.find((a) => a.name === 'AdnMOL');
 t('a gateway without its own description gets one naming it', mol.desc === 'Take payments in your forms with Mollie payments.', mol.desc);
 
-// The wait.
-t('QA3-007: the ~30 s polling is gone', js.indexOf('addon_wait_attempts_efb') === -1);
-const wait = js.match(/const EFB_ADDONS_WAIT_MS = (\d+);/);
-t('... the page waits for the catalogue at most a few seconds', !!wait && Number(wait[1]) <= 6000, wait ? wait[1] : 'none');
-// QA r18 U3: a failed script first asks the next server's catalogue (window.efb_addons_next_src), and shows the
-// fallback as soon as none is left.
-t('... and shows the fallback as soon as the script fails (and no other server is left)', /tag\.addEventListener\('error', show\)/.test(js) || (/tag\.addEventListener\('error', onward\)/.test(js) && /const src = next\.shift\(\);\s*if \(!src \|\| ready\(\)\) \{ show\(\); return; \}/.test(js)));
-t('QA1-014: the catalogue script is loaded async (a dead host never holds the page)', addonPhp.indexOf("array('in_footer' => true, 'strategy' => 'async')") !== -1);
+// No other server.
+const show = grab(/function efb_addons_show_efb\(\) \{[\s\S]*?\n\}/);
+t('the page draws the cards at once (no wait for a script)', /^\s*add_addons_emsFormBuilder\(\);/m.test(show) && js.indexOf('    efb_addons_show_efb();') !== -1 && !/EFB_ADDONS_WAIT_MS|efb_addons_next_src|whiteStudioAddone/.test(js));
+t('... from its own list only: a page-wide addons_efb is not read', !/\baddons_efb\b/.test(js));
+t('... and the page registers no script or list of an add-on server', !/addons\.js|whiteStudioAddone|efb_addons_next_src|addon_api_domains_efb/.test(addonPhp));
 t('the search tags are prefixed classes (efb-tag-…), never bare words such as hidden or map', js.indexOf("map((w) => 'efb-tag-' + w)") !== -1 && js.indexOf('col ${efb_var.rtl == 1 ? \'rtl-text\' : \'\'} ${i.tag}"') === -1);
 
 console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);

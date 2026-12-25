@@ -546,7 +546,7 @@ function deepFreeze_efb_admin(obj) {
   return Object.freeze(obj);
 }
 
-/* QA3-007: the cards shown when the add-on server's catalogue (addons.js) does not arrive. The list comes from
+/* QA3-007: the cards of the Add-ons page. The list comes from
    efb_var.addon_catalog (Emsfb\Addon_Catalog, every add-on this core knows, with its plan); this table only gives each
    card its words, icon and search tags. A payment gateway or a CAPTCHA add-on without its own words gets a sentence
    naming it. Codes without files (old flags such as AdnATC) are no add-on and get no card. v_required 0: the server
@@ -581,7 +581,7 @@ const efb_addon_card_ui_efb = {
   AdnPMB: ['paymobTAddon', '', 'bi-credit-card', 'pay payment gateway paymob'],
   AdnXND: ['xenditTAddon', '', 'bi-credit-card', 'pay payment gateway xendit'],
 };
-function fun_default_addons_efb_admin() {
+function fun_get_addons_efb_admin() {
   const ev = (typeof efb_var !== 'undefined' && efb_var) || {};
   const cat = ev.addon_catalog || {};
   const t = ev.text || {};
@@ -603,82 +603,15 @@ function fun_default_addons_efb_admin() {
   return out;
 }
 
-/* QA3-007: the Add-ons page waits for the add-on server's catalogue (whiteStudioAddone, loaded async) only until it
-   arrives or fails, and at most EFB_ADDONS_WAIT_MS; then it shows the catalogue built from Addon_Catalog. It polled for
-   about 30 s before. A catalogue that arrives later still replaces the cards. */
-const EFB_ADDONS_WAIT_MS = 5000;
-/* QA r18 U3: the page is no longer held while the servers are checked (render_settings()); here, when one server's
-   catalogue fails or does not come in time, the next server's (window.efb_addons_next_src) is asked for. The built-in
-   cards come as soon as none is left, or after EFB_ADDONS_WAIT_MS; a catalogue that arrives later still replaces them.
-   The quiet "Loading" line (#efb-addons-wait-status, role=status) is cleared once cards are shown. */
-function efb_addons_wait_catalogue_efb() {
-  let shown = false;
-  const next = Array.isArray(window.efb_addons_next_src) ? window.efb_addons_next_src.slice() : [];
-  const ready = () => typeof addons_efb !== 'undefined' && Array.isArray(addons_efb);
-  /* QA r19 U4: the waiting words go into the (empty) live region a moment after it is on the page, so screen readers
-     read them; when the cards are there, a second live region outside the replaced content says so ("Add-ons: 34"). */
-  const wait = document.getElementById('efb-addons-wait-status');
-  if (wait && !wait.textContent) setTimeout(() => { if (!shown && wait.isConnected) wait.textContent = wait.getAttribute('data-efb-wait') || ''; }, 120);
-  const show = () => {
-    if (shown) return;
-    shown = true;
-    fun_get_addons_efb_admin(); add_addons_emsFormBuilder();
-    const st = document.getElementById('efb-addons-wait-status');
-    if (st) st.textContent = '';
-    const live = document.getElementById('efb-addons-live');
-    if (live) {
-      const n = document.querySelectorAll('#listFormCardsEFB .card-title').length;
-      const num = efb_admin_date_efb(String(n)); // the page's digits, as the other counts of the admin screens
-      const tx = (typeof efb_var !== 'undefined' && efb_var.text) || {};
-      const name = String(tx.addons || 'Add-ons').replace(/&amp;/g, '&');
-      setTimeout(() => { live.textContent = name + ': ' + num; }, 120);
-    }
-  };
-  const watch = (tag, first) => {
-    let moved = false;
-    const onward = () => { // this server failed or is late: ask the next one, or show the built-in cards
-      if (moved) return;
-      moved = true;
-      const src = next.shift();
-      if (!src || ready()) { show(); return; }
-      const s = document.createElement('script');
-      s.src = src; s.async = true; s.id = 'whiteStudioAddone-js-' + (next.length + 1);
-      watch(s, false);
-      document.body.appendChild(s);
-    };
-    tag.addEventListener('load', () => setTimeout(() => {
-      if (!ready()) { onward(); return; }
-      if (!shown) { show(); return; }
-      add_addons_emsFormBuilder();
-    }, 0));
-    tag.addEventListener('error', onward);
-    if (first) {
-      try {
-        if (window.performance && performance.getEntriesByName && performance.getEntriesByName(tag.src).length) { setTimeout(() => (ready() ? show() : onward()), 0); return; }
-      } catch (e) { /* no timing data: the timer below decides */ }
-    }
-    setTimeout(() => { if (!shown && !ready()) { if (next.length) onward(); else show(); } }, EFB_ADDONS_WAIT_MS);
-  };
-  if (ready()) { show(); return; }
-  const tag = document.getElementById('whiteStudioAddone-js');
-  if (!tag) { show(); return; }
-  watch(tag, true);
-  // never longer than the wait the page always had: the built-in cards by then, a late catalogue replaces them
-  setTimeout(show, EFB_ADDONS_WAIT_MS);
-}
-
-function fun_get_addons_efb_admin() {
-
-  if (typeof addons_efb !== 'undefined' && Array.isArray(addons_efb)) {
-    // R8 C2: an installed add-on the server's catalogue leaves out keeps its card (Remove and its dialog's note).
-    const has = new Set(addons_efb.map((a) => a && a.name));
-    const set = (typeof efb_var !== 'undefined' && efb_var.setting) || {};
-    return addons_efb.concat(fun_default_addons_efb_admin().filter((a) => !has.has(a.name) && set[a.name] == 1).map((a) => Object.assign(a, { id: 'efbl' + a.id })));
-  }
-  if (!Array.isArray(window.addons_efb)) {
-    window.addons_efb = fun_default_addons_efb_admin();
-  }
-  return window.addons_efb;
+/* The Add-ons page: its cards are drawn at once from Addon_Catalog (no script or list from another server). QA r19 U4:
+   screen readers hear how many add-ons there are ("Add-ons: 34") in a live region outside the drawn content. */
+function efb_addons_show_efb() {
+  add_addons_emsFormBuilder();
+  const live = document.getElementById('efb-addons-live');
+  if (!live) return;
+  const num = efb_admin_date_efb(String(document.querySelectorAll('#listFormCardsEFB .card-title').length)); // the page's digits, as the other counts of the admin screens
+  const name = String((efb_var.text && efb_var.text.addons) || 'Add-ons').replace(/&amp;/g, '&');
+  setTimeout(() => { live.textContent = name + ': ' + num; }, 120);
 }
 
 jQuery(function () {
@@ -701,7 +634,7 @@ jQuery(function () {
     add_dasboard_emsFormBuilder();
 
   }else if(state_check_ws_p==2){
-    efb_addons_wait_catalogue_efb();
+    efb_addons_show_efb();
   }
 
 
@@ -6284,20 +6217,8 @@ function emsFormBuilder_delete(id, type,value) {
 
   switch (type) {
     case "addon":
-      if (typeof addons_efb !== 'undefined') {
-        const addonItem = addons_efb.find(a => a.name === id);
-        if (addonItem) {
-          let atitle = addonItem.title;
-          if (atitle && atitle.trim().split(/\s+/).length === 1) {
-            atitle = efb_var.text[atitle] || atitle;
-          }
-          val = atitle || id;
-        } else {
-          val = id;
-        }
-      } else {
-        val = id;
-      }
+      const addonItem = fun_get_addons_efb_admin().find(a => a.name === id);
+      if (addonItem) val = efb_resolve_addon_display_efb(addonItem).title || id;
       // G4-11: the add-on's name, not its code, when the page has no card for it.
       if (val === id && efb_var.addon_catalog && efb_var.addon_catalog[id] && efb_var.addon_catalog[id].name) val = efbSbEscEfb(efb_var.addon_catalog[id].name);
       break;

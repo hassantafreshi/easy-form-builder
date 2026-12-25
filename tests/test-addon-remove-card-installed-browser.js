@@ -1,10 +1,7 @@
 /**
- * QA round 8 C2 (G4-11, decisions 22 and 23). The Add-ons page shows the add-on server's catalogue (addons.js) when it
- * arrives, and that catalogue can leave out an add-on this site has installed (Access List was not in it). The owner
- * then had no card, so no Remove button and never saw the Remove dialog's note ("Your access lists stay saved…").
- * An installed add-on now always has its card, from core's own catalogue, whether the server's catalogue arrives
- * without it or does not arrive at all; an add-on that is not installed is still offered only when the server lists
- * it. The Remove button works with the keyboard (Enter and Space), and its dialog carries the note.
+ * QA round 8 C2 (G4-11, decisions 22 and 23). An installed add-on always has its card on the Add-ons page, with a Remove
+ * button that works with the keyboard (Enter and Space) and whose dialog carries the add-on's note ("Your access lists
+ * stay saved…"). The cards are the plugin's own list: a list an add-on server would send is not read.
  * Only the dialog is opened: nothing is removed. The add-on's flag is turned on for the test and set back after.
  *
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> [EFB_SHOT_DIR=<dir> EFB_TAG=after] node tests/test-addon-remove-card-installed-browser.js
@@ -22,7 +19,7 @@ const flag = (code, v) => php(`$f=get_efbFunction(); $f->set_setting_Emsfb((obje
 const flagOf = (code) => php(`$s=get_setting_Emsfb('decoded'); echo is_object($s) && isset($s->${code}) ? $s->${code} : '';`).trim().split('\n').pop();
 const setLocale = (l) => php(`update_option('WPLANG', ${JSON.stringify(l === 'en_US' ? '' : l)});`);
 const shot = (p, name) => (process.env.EFB_SHOT_DIR ? p.screenshot({ path: `${process.env.EFB_SHOT_DIR}/c2-${process.env.EFB_TAG || 'after'}-${name}.png` }) : null);
-/* The add-on server's catalogue as it was: Calculations listed, Access List and Fill in the Blanks not. */
+/* What an add-on server could answer: it must not reach the page. */
 const REMOTE = 'var addons_efb = ' + JSON.stringify([{ id: 1, name: 'AdnCLC', title: 'TAdnCLC', desc: 'DAdnCLC', icon: 'bi-calculator', link: '', download: true, pro: true, state: true, tag: 'number calculation', version: 1, v_required: 0, package: 1 }]) + ';';
 
 (async () => {
@@ -38,7 +35,8 @@ const REMOTE = 'var addons_efb = ' + JSON.stringify([{ id: 1, name: 'AdnCLC', ti
         const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
         const p = await ctx.newPage();
         const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
-        await p.route('**/wp-json/wl/v1/addons.js**', (r) => (net === 'offline' ? r.abort() : r.fulfill({ status: 200, contentType: 'application/javascript', body: REMOTE })));
+        let asked = 0;
+        await p.route('**/wp-json/wl/v1/addons.js**', (r) => (asked++, net === 'offline' ? r.abort() : r.fulfill({ status: 200, contentType: 'application/javascript', body: REMOTE })));
         await p.goto(W.url() + '/wp-login.php');
         await W.submitLogin(p, A.user, A.pass);
         await p.goto(W.url() + '/wp-admin/admin.php?page=Emsfb_addon');
@@ -48,10 +46,10 @@ const REMOTE = 'var addons_efb = ' + JSON.stringify([{ id: 1, name: 'AdnCLC', ti
           return { remote: typeof addons_efb !== 'undefined' && Array.isArray(addons_efb) && addons_efb.length === 1, acl: !!a, label: a ? a.innerText.trim() : '', tab: a ? a.tabIndex : null, role: a && a.getAttribute('role'),
             fib: !!document.getElementById('AdnFIB'), clc: !!document.getElementById('AdnCLC'), h: r ? Math.round(r.height) : 0, over: document.documentElement.scrollWidth - innerWidth }; });
         const tag = `${loc} ${net === 'offline' ? 'offline' : 'with the server catalogue'}`;
-        if (net === 'catalogue') t(`${tag}: the server's catalogue arrived (without Access List)`, s.remote, s);
+        t(`${tag}: the page asked no add-on server for a list and reads none`, asked === 0 && !s.remote, { asked, s });
         t(`${tag}: installed Access List has its card with Remove`, s.acl && s.label === String(php(`echo wp_strip_all_tags(get_efbFunction()->text_efb(array('remove'))['remove']);`).trim().split('\n').pop()).trim(), s);
         t(`${tag}: its Remove button is a keyboard button (role=button, in the Tab order, 44 px)`, s.role === 'button' && s.tab === 0 && s.h >= 44, s);
-        if (net === 'catalogue') t(`${tag}: an add-on that is not installed and not in the catalogue is not offered (Fill in the Blanks)`, !s.fib && s.clc, s);
+        t(`${tag}: an add-on that is not installed has its card too (Fill in the Blanks, Calculations)`, s.fib && s.clc, s);
         t(`${tag}: no horizontal scroll`, s.over <= 0, s);
         await p.evaluate(() => { const a = document.getElementById('AdnACL'); if (a) a.scrollIntoView({ block: 'center' }); });
         if (net === 'catalogue') await shot(p, `card-${loc}-${w}`);

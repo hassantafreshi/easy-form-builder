@@ -1,9 +1,7 @@
 <?php
 /**
  * QA1-014, QA3-004, QA3-006 and the plan gate of the add-on menus, without WordPress.
- *  - QA1-014: the catalogue script's address carries the site's host without its port (addons.js127.0.0.1:8091 answered
- *    404, which Chrome blocks): Addon::catalogue_src_efb() with HTTP_HOST example.test:8080 has no ':' in the host part;
- *    "www." goes, the host is URL-encoded;
+ *  - QA1-014: the Add-ons page registers no script of another server (its cards come from Addon_Catalog);
  *  - QA3-004: the Pro card's title takes the card's own colour (WordPress' heading colour on the dark card was 1.02:1);
  *  - QA3-006: the Pro card's wrap has an id that names the plugin, so admin-efb.js (which removes every other child of
  *    #wpbody-content) keeps it: the Telegram screen without Pro showed nothing; the Telegram script stays quiet there;
@@ -23,23 +21,8 @@ function t($name, $actual, $expected) {
 	$failed++;
 }
 $root = dirname(__DIR__);
-function untrailingslashit($s) { return rtrim((string) $s, '/\\'); }
-function home_url() { return 'https://example.test:8080/'; }
-function wp_parse_url($u, $c = -1) { return parse_url($u, $c); }
-// The class builds itself at the end of its file (it needs WordPress); its pure helper is lifted from the source.
-$addon_src = (string) file_get_contents($root . '/includes/admin/class-Emsfb-addon.php');
-preg_match('/\tpublic static function catalogue_src_efb\(.*?\n\t}\n/s', $addon_src, $mm);
-eval('namespace Emsfb; class Addon { ' . (isset($mm[0]) ? $mm[0] : '') . ' }');
-
-$src = \Emsfb\Addon::catalogue_src_efb('https://whitestudio.team/', 'example.test:8080');
-$host = substr($src, strlen('https://whitestudio.team/wp-json/wl/v1/addons.js'));
-t('QA1-014: HTTP_HOST example.test:8080 gives a host part without ":"', array($host, strpos($host, ':')), array('example.test', false));
-t('... the address is the server\'s own form (addons.js<host>)', $src, 'https://whitestudio.team/wp-json/wl/v1/addons.jsexample.test');
-t('... "www." and capitals go, as for the add-on downloads', \Emsfb\Addon::catalogue_src_efb('https://easyformbuilder.ir', 'WWW.Example.TEST:443'), 'https://easyformbuilder.ir/wp-json/wl/v1/addons.jsexample.test');
-t('... 127.0.0.1:8091 (QA-1\'s site) becomes 127.0.0.1', \Emsfb\Addon::catalogue_src_efb('https://whitestudio.team', '127.0.0.1:8091'), 'https://whitestudio.team/wp-json/wl/v1/addons.js127.0.0.1');
-t('... without a Host header, home_url()\'s host', \Emsfb\Addon::catalogue_src_efb('https://whitestudio.team', ''), 'https://whitestudio.team/wp-json/wl/v1/addons.jsexample.test');
 $page = (string) file_get_contents($root . '/includes/admin/class-Emsfb-addon.php');
-t('... and the page registers it through catalogue_src_efb()', strpos($page, "self::catalogue_src_efb(\$domain, \$http_host)") !== false && strpos($page, "'/wp-json/wl/v1/addons.js' .\$server_name") === false, true);
+t('QA1-014: the Add-ons page loads no script from an add-on server', array(strpos($page, 'addons.js'), strpos($page, 'EMSFB_SERVER_URL'), strpos($page, 'addon_api_domains_efb'), (bool) preg_match('/wp_(?:register|enqueue)_script\([^)]*https?:/', $page)), array(false, false, false, false));
 
 $fn = (string) file_get_contents($root . '/includes/functions.php');
 $gate = preg_match('/public function render_pro_gate_efb\(.*?\n\t}\n/s', $fn, $m) ? $m[0] : '';

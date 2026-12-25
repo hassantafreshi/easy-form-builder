@@ -13,25 +13,6 @@ class Addon {
 	public $userId;
 	public $formtype;
 	protected $db;
-	/**
-	 * QA1-014: the address of the add-on catalogue script: <domain>/wp-json/wl/v1/addons.js<host>, where host is this
-	 * site's name as the add-on server knows it (efbFunction::addon_request_host_efb(): lower case, no "www.", no port),
-	 * URL-encoded.
-	 *
-	 * @param string $domain    The catalogue server.
-	 * @param string $http_host The request's Host header.
-	 * @return string
-	 */
-	public static function catalogue_src_efb($domain, $http_host) {
-		$host = strtolower(trim((string) $http_host));
-		$host = preg_replace('/:\d+$/', '', $host);
-		$host = preg_replace('/^www\./', '', (string) $host);
-		if ($host === '' && function_exists('home_url') && function_exists('wp_parse_url')) {
-			$host = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
-		}
-		return untrailingslashit((string) $domain) . '/wp-json/wl/v1/addons.js' . rawurlencode($host === '' ? 'localhost' : $host);
-	}
-
 	public function __construct() {
 		$this->setting_name = 'Emsfb_addon';
 		global $wpdb;
@@ -64,7 +45,7 @@ class Addon {
 		}
 	}
 	public function render_settings() {
-		// Check all bundled add-ons before rendering their remote catalogue. The
+		// Check all bundled add-ons before rendering their catalogue. The
 		// result is informational for inactive add-ons; enabled incompatible
 		// add-ons are also prevented from loading by the shared compatibility
 		// guard in the plugin bootstrap.
@@ -81,52 +62,8 @@ class Addon {
 		// A locale now in use may lack an add-on language file pruned at install.
 		// Runtime scope above: translations never lock or banner this page.
 		$efb_recovery_fn->process_addon_i18n_refetch_efb();
-		$http_host = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
-		/*
-		 * The shared helper is the single source of truth for catalogue requests.
-		 * Persian sites retain Whitestudio as the primary legacy source. When it
-		 * does not answer, only then is the same catalogue path loaded from
-		 * easyformbuilder.ir.
-		 */
-		$addon_endpoints = $efb_recovery_fn->addon_api_domains_efb();
-		$catalogue_domains = isset( $addon_endpoints['endpoints'] )
-			? array_values( (array) $addon_endpoints['endpoints'] )
-			: array_filter( array( $addon_endpoints['primary'], $addon_endpoints['fallback'] ) );
-		$domain = untrailingslashit( (string) $catalogue_domains[0] );
-
-		/*
-		 * The catalogue is loaded as a <script src>, so a dead host here is a
-		 * blank Add-ons page with no way to recover in-page. QA r18 U3: the
-		 * page no longer asks the servers itself (a HEAD of up to 3 s each kept
-		 * a Persian owner on a white page for ~6 s when they did not answer).
-		 * It uses the last choice, or the first server, and the same check runs
-		 * in the background (efbFunction::addon_catalogue_probe_efb(), WP-Cron);
-		 * the browser asks the next server's catalogue when one fails
-		 * (efb_addons_wait_catalogue_efb(), window.efb_addons_next_src).
-		 */
-		$next_srcs = array();
-		if ( count( $catalogue_domains ) > 1 ) {
-			$allowed_domains = array_map( 'untrailingslashit', $catalogue_domains );
-			$cached_domain = get_transient( 'emsfb_addons_fa_catalogue_domain' );
-			if ( false !== $cached_domain && in_array( untrailingslashit( (string) $cached_domain ), $allowed_domains, true ) ) {
-				$domain = untrailingslashit( (string) $cached_domain );
-			} elseif ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( \efbFunction::ADDON_CATALOGUE_PROBE_HOOK ) ) {
-				wp_schedule_single_event( time(), \efbFunction::ADDON_CATALOGUE_PROBE_HOOK );
-			}
-			foreach ( $allowed_domains as $candidate ) {
-				if ( $candidate !== $domain ) {
-					$next_srcs[] = self::catalogue_src_efb( $candidate, $http_host );
-				}
-			}
-		}
-		// QA1-014 / QA3-007: the host without its port (":8091" made the address answer 404, which Chrome blocks), and
-		// loaded async so a catalogue server that does not answer never holds the page: admin-efb.js shows the
-		// catalogue built from Addon_Catalog as soon as the script fails, or after a few seconds.
-		wp_register_script('whiteStudioAddone', self::catalogue_src_efb($domain, $http_host), array(), null, array('in_footer' => true, 'strategy' => 'async'));
-		wp_add_inline_script('whiteStudioAddone', 'window.efb_addons_next_src=' . wp_json_encode( $next_srcs, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . ';', 'before');
-
-        wp_enqueue_script('whiteStudioAddone');
-
+		// The cards come from Addon_Catalog (efb_var.addon_catalog, fun_get_addons_efb_admin()): the page loads no script
+		// from another server and waits for none.
 		$efbFunction = get_efbFunction();
 		$noti_pro = intval(get_option('emsfb_pro' ,-1));
 		$addon_status = null;
@@ -220,15 +157,11 @@ class Addon {
 										<?php do_action('efb_loading_card'); ?>
 									</div>
 	</div></div></div>
-	<?php /* QA r19 U4: screen readers hear when the add-on list is there (the waiting line below goes with the page's content). */ ?>
+	<?php /* QA r19 U4: screen readers hear when the add-on list is there. */ ?>
 	<p id="efb-addons-live" class="screen-reader-text" role="status" aria-live="polite"></p>
 	<div id="tab_container_efb">
 			<div class="efb card-body text-center efb">
 				<?php do_action('efb_loading_card'); ?>
-				<?php /* QA r18 U3: a quiet line while the add-on list is on its way; cleared with the cards. QA r19 U4: it is
-				 * empty when the page arrives and its words are put in by the script, so screen readers hear them (a live
-				 * region's first content is not read). */ ?>
-				<p id="efb-addons-wait-status" class="efb small text-dark mt-2" role="status" aria-live="polite" data-efb-wait="<?php echo esc_attr( html_entity_decode( __( 'Loading&hellip;', 'easy-form-builder' ), ENT_QUOTES, 'UTF-8' ) ); ?>"></p>
 			</div>
     </div>
 	<!-- end new code dd -->
