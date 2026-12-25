@@ -455,6 +455,16 @@ WordPress 6.3 or later and PHP 7.4 or later.
   the rows sent to Google Sheets likewise) keep a formula-looking cell as text also after spaces or new lines, in
   full-width characters, and after a `;`, tab or new line inside the cell; numbers and ordinary lists are written as
   before. Tests: `tests/test-export-csv-parity.php`.
+* Hardening: the older Stripe, PayPal and Persia Pay fields. PayPal order, capture and subscription ids are read only in
+  PayPal's own form, and only a payment this site started is captured. A PayPal subscription counts as paid when PayPal
+  says so (while PayPal cannot be reached the entry is kept as pending); a Stripe subscription when its first payment
+  went through. The amount is made only of the price fields and choices of the stored form. When a payment does not cover
+  the priced answers of the final submit, the entry is kept, its payment reads "pending" and the owner gets a mail.
+  Payment attempts are limited per visitor (10 a minute, like the new payment fields) and per form (60 a minute; filters
+  `efb_payment_create_per_minute`, `efb_payment_form_per_minute`). Tests: `tests/test-addon-paypal-order-ids.php`,
+  `tests/test-addon-paypal-subscription-state.php`, `tests/test-addon-stripe-subscription-state.php`,
+  `tests/test-addon-legacy-price-own-fields.php`, `tests/test-pay-legacy-covers.php`,
+  `tests/test-addon-legacy-payment-attempts.php`.
 
 ### Add-ons updated with this release
 
