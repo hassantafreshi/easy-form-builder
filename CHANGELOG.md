@@ -591,6 +591,9 @@ Upload these add-on zips before core 4.3.2 (release order, owner decision 3); `d
   Recovery answers the same way for every address, also when it is asked again on the same page.
 * Changed: the login form signs in with `wp_signon()` alone: WordPress' own cookies, the secure ones on https, and one
   `wp_login` (the extra cookie and the second `wp_login` are gone).
+* Hardening: the login form takes 10 wrong passwords for one account, and 40 in all, from one address in 15 minutes, then
+  asks the visitor to wait; the right password counts nothing (`Account_Links::sign_in()`, filter `efb_login_fail_max`,
+  0 = no limit of the plugin's own). Lockout plugins work as before.
 * Changed: an incomplete account link (or another plugin's `?state=` in the address) sends no e-mail and no longer hides
   the page's form; the notice of a failed session, still used by the older Persia Pay checkout, goes out at most once a
   day and lists plugin names and versions only. Tests: `tests/test-account-forms-http.php`.

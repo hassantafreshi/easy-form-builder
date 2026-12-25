@@ -4383,12 +4383,14 @@ public function check_nonce_permission_efb($request) {
 										'user_password' => wp_slash($password),
 										'remember' => true
 									];
+									if (!\Emsfb\Account_Links::sign_in($username)) wp_send_json_success(['success' => true, 'm' => ['state' => false, 'pro' => $is_pro, 'error' => \Emsfb\Track_Code::wait_text()]], 200);
 									$user = wp_signon($creds); // sets the cookies (the secure ones on https) and fires wp_login
 									if(is_array($form_fields_array) && isset($form_fields_array[0]['rePage']) && isset($form_fields_array[0]['thank_you'] ) && $form_fields_array[0]['thank_you'] == "rdrct"){
 										$redirect_url = $this->string_to_url($form_fields_array[0]['rePage']);
 									}
 									if (isset($user->ID)) {
 										wp_set_current_user($user->ID);
+										\Emsfb\Account_Links::sign_in($username, true);
 										$send = [
 											'state' => true,
 											'display_name' => $user->data->display_name,

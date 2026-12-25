@@ -7,6 +7,8 @@
  * address; for a new password the current password too): a link ends when one of them changes, as WordPress' own does.
  * A row written before 4.3.2 holds the code itself; it still works for the rest of its day.
  *
+ * And sign_in(): how many wrong passwords the login form takes.
+ *
  * @package Emsfb
  */
 
@@ -72,5 +74,22 @@ class Account_Links {
 		global $wpdb;
 		$wpdb->delete(self::table(), array('id' => $link['id']), array('%d'));
 		if ((int) $kind === self::RECOVERY) $wpdb->delete(self::table(), array('username' => $link['username'], 'status_' => self::RECOVERY), array('%s', '%d'));
+	}
+
+	/**
+	 * The login form, just before a password is compared: false while this address has used up its tries, 10 wrong ones for
+	 * one account and 40 in all in 15 minutes (filter efb_login_fail_max: the first number, 0 = no limit of the plugin's
+	 * own). Each try is counted at once; the right password gives its own back ($ok).
+	 */
+	public static function sign_in($name, $ok = false) {
+		$ip = Client_Ip::rate_key();
+		$n = (int) apply_filters('efb_login_fail_max', 10);
+		if ($ip === '' || $n <= 0) return true;
+		$one = array('lgna', $ip . '|' . strtolower((string) $name), 15 * MINUTE_IN_SECONDS);
+		$all = array('lgnf', $ip, $one[2]);
+		if (!$ok) return Rate_Limit::allow($one[0], $one[1], $one[2], $n) && Rate_Limit::allow($all[0], $all[1], $all[2], 4 * $n);
+		Rate_Limit::give_back(...$one);
+		Rate_Limit::give_back(...$all);
+		return true;
 	}
 }

@@ -3,7 +3,8 @@
  * Account forms and drafts over HTTP on the e2e site (tests/f12b-http-lib.php):
  *  A a draft takes nothing from visitors, whatever the request carries (no account, no entry, no state); its admin still
  *    tries it; a page opened while the form was published is still sent, and a published form answers cached pages;
- *  B sign-in: WordPress' own cookies, once (the secure ones on https), and one wp_login;
+ *  B sign-in: WordPress' own cookies, once (the secure ones on https), and one wp_login; one address has a limited number
+ *    of wrong passwords for an account in 15 minutes, a right one counts nothing;
  *  C password recovery: the same answer and the same page session for an address with and without an account;
  *  D the links of the register and recovery e-mails: the site keeps no usable code, a link works once, ends with the
  *    next password or address change, links mailed before the update work, a registration link works after a recovery;
@@ -31,6 +32,7 @@ $H->temp_mu('efb-account-forms-' . getmypid() . '.php', '<?php
 add_filter("pre_wp_mail", function ($p, $a) { $l = (array) get_option("efb_e2e_af_mail", array()); $l[] = array("to" => (array) $a["to"], "text" => html_entity_decode((string) $a["message"])); update_option("efb_e2e_af_mail", $l, false); return $p; }, 5, 2);
 add_action("wp_login", function ($n) { update_option("efb_e2e_af_login", array_merge((array) get_option("efb_e2e_af_login", array()), array($n)), false); });
 if (!empty($_SERVER["HTTP_X_EFB_TEST_TLS"])) { $_SERVER["HTTPS"] = "on"; }
+if (!empty($_SERVER["HTTP_X_EFB_TEST_LIMIT"])) add_filter("efb_login_fail_max", function () { return 3; });
 ');
 $mails = function ($clear = false) use ($wp) { return $wp('$l = (array) get_option("efb_e2e_af_mail", array());' . ($clear ? 'delete_option("efb_e2e_af_mail");' : '') . ' return array_values($l);'); };
 /** The link of the newest mail to $to: array(sc, state, username, …). The mail is sent after the answer. */
@@ -91,9 +93,9 @@ t('A a published form still answers a page without a runtime token', array(!empt
 
 echo "--- B sign-in ---\n";
 $U = $H->ctlb('user', 'efb_acc_in');
-$login = function ($pass, $headers = array()) use ($H, $U, $L) {
+$login = function ($pass, $headers = array(), $who = null) use ($H, $U, $L) {
 	$p = $H->prepare($L)['json'];
-	$v = array(array('id_' => 'emaillogin', 'name' => 'Email', 'type' => 'text', 'value' => $U['login'], 'form_id' => $L, 'amount' => 2), array('id_' => 'passwordlogin', 'name' => 'Password', 'type' => 'password', 'value' => $pass, 'form_id' => $L, 'amount' => 3));
+	$v = array(array('id_' => 'emaillogin', 'name' => 'Email', 'type' => 'text', 'value' => $who ?: $U['login'], 'form_id' => $L, 'amount' => 2), array('id_' => 'passwordlogin', 'name' => 'Password', 'type' => 'password', 'value' => $pass, 'form_id' => $L, 'amount' => 3));
 	return $H->http('POST', '/wp-json/Emsfb/v1/forms/message/add', array('id' => $L, 'type' => 'login', 'sid' => $p['sid'], 'runtime_token' => $p['runtime_token'], 'request_id' => EfbF11Http::uuid(), 'name' => 'Login', 'url' => $H->base . '/', 'page_id' => 0, 'value' => json_encode($v)), array('X-WP-Nonce' => $p['nonce'], 'sid' => $p['sid'], 'form-id' => (string) $L) + $headers);
 };
 $wp('delete_option("efb_e2e_af_login"); return 1;');
@@ -110,6 +112,23 @@ t('B on https the sign-in cookies are the secure ones', array(count($auth) > 0, 
 $H->fresh_jar();
 $a = EfbF11Http::answer($login('wrong-' . $U['password']));
 t('B a wrong password: not signed in', ($a['m']['state'] ?? null), false);
+$U2 = $H->ctlb('user', 'efb_acc_two');
+$few = array('lgna', 'lgnf');
+foreach ($few as $k) $H->ctlb('rl-reset', $k);
+if (900 - time() % 900 < 45) sleep(46); // all in one window
+$in = array();
+foreach (array('no-1', 'no-2', $U['password'], $U['password'], 'no-3', 'no-4', $U['password']) as $pass) {
+	$H->fresh_jar();
+	$a = EfbF11Http::answer($login($pass, array('X-Efb-Test-Limit' => '1')))['m'] ?? array();
+	$in[] = !empty($a['state']) ? 'in' : (stripos((string) ($a['error'] ?? ''), 'too many') !== false ? 'wait' : 'wrong');
+}
+t('B three wrong passwords (3 here), the right one counts nothing, then the address waits', $in, array('wrong', 'wrong', 'in', 'in', 'wrong', 'wait', 'wait'));
+$H->fresh_jar();
+$a = EfbF11Http::answer($login($U2['password'], array('X-Efb-Test-Limit' => '1'), $U2['login']));
+t('B … another account signs in meanwhile', !empty($a['m']['state']), true);
+foreach ($few as $k) $H->ctlb('rl-reset', $k);
+$H->fresh_jar();
+t('B … and after the wait the first one too', !empty(EfbF11Http::answer($login($U['password'], array('X-Efb-Test-Limit' => '1')))['m']['state']), true);
 
 echo "--- C recovery ---\n";
 $H->fresh_jar();
