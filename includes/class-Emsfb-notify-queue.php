@@ -387,9 +387,9 @@ class Notify_Queue {
 	 * The page a message links to: a page of this site (its own host with or without www, or one named by
 	 * allowed_redirect_hosts, Polylang or the filter efb_link_hosts). Any other host becomes the site's own, with the
 	 * same path; no address ('null', '') stays as it is, anything else that is no web address is the home page; an
-	 * address too long for a message loses its query.
+	 * address too long for a message loses its query, one that leads past the site ($any: also that) is the home page.
 	 */
-	public static function link($url) {
+	public static function link($url, $any = false) {
 		if (!is_string($url) || $url === '' || $url === 'null') return $url;
 		if (!preg_match('#^https?://#i', $url)) return home_url('/');
 		$p = (array) wp_parse_url($url);
@@ -402,13 +402,56 @@ class Notify_Queue {
 			$url = ($home['scheme'] ?? 'https') . '://' . ($home['host'] ?? '') . (isset($home['port']) ? ':' . $home['port'] : '') . ($p['path'] ?? '/') . (isset($p['query']) ? '?' . $p['query'] : '');
 		}
 		if (strlen($url) > 1000) $url = strtok($url, '?');
-		return strlen($url) > 1000 ? home_url('/') : $url;
+		return strlen($url) > 1000 || (!$any && self::outside($url)) ? home_url('/') : $url;
 	}
 
-	/** The address of a post this visitor may open as everyone (published; a password: given), or ''. */
+	/** The path of an address, decoded, and that of the site. */
+	private static function paths($url) {
+		$p = function ($u) { return preg_replace('#/+#', '/', '/' . rawurldecode((string) wp_parse_url($u, PHP_URL_PATH))); };
+		return array($p($url), rtrim($p(get_option('home') ?: home_url()), '/'), rtrim($p(site_url()), '/'));
+	}
+
+	/** Does an address of this host lead past the site: another folder, another site of the network, a screen or a file of WordPress? */
+	private static function outside($url) {
+		list($path, $home, $wp) = self::paths($url);
+		$at = '#^(?:' . preg_quote($home, '#') . '|' . preg_quote($wp, '#') . '|)';
+		if (preg_match('#[\x00-\x1f\\\\%?\#]|/\.\.?(?:/|$)|/(?:wp-[^/]*|xmlrpc)\.php(?:/|$)#i', $path) || preg_match($at . '(?:/index\.php)?/wp-(?:admin|content|includes|json)(?:/|$)#i', $path)) return true;
+		parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $q);
+		if (isset($q['rest_route'])) return true;
+		$host = function ($u) { return preg_replace('/^www\./', '', strtolower((string) wp_parse_url($u, PHP_URL_HOST))); };
+		if (!in_array($host($url), array($host(home_url()), $host(site_url())), true)) return false; // a language's own domain
+		if (strpos($path . '/', $home . '/') !== 0) return true;
+		$s = is_multisite() && function_exists('get_site_by_path') ? get_site_by_path(strtolower((string) wp_parse_url($url, PHP_URL_HOST)) . (($o = wp_parse_url($url, PHP_URL_PORT)) ? ':' . $o : ''), trailingslashit($path)) : null;
+		return $s && (int) $s->blog_id !== get_current_blog_id();
+	}
+
+	/** Does an address of this site name only posts this visitor may open, or none (an archive, a language's folder), and no file or program beside WordPress? */
+	private static function opens($url) {
+		parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $q);
+		$ids = array_values(array_intersect_key($q, array('page_id' => 1, 'p' => 1, 'attachment_id' => 1)));
+		$types = array('pagename' => 'page', 'attachment' => 'attachment', 'name' => 'post');
+		foreach (get_post_types(array(), 'objects') as $t) if ($t->query_var) $types[$t->query_var] = $t->name;
+		foreach (array_intersect_key($q, $types) as $k => $v) if ($v !== '') $ids[] = is_string($v) && ($o = get_page_by_path($v, OBJECT, $types[$k])) ? $o->ID : 0;
+		foreach ($ids as $i) if ($i !== '' && self::post_url($i) === '') return false;
+		$port = function ($u) { $x = (int) wp_parse_url($u, PHP_URL_PORT); return in_array($x, array(80, 443), true) ? 0 : $x; };
+		$bare = function ($u) { return preg_replace('/^www\./', '', strtolower((string) wp_parse_url($u, PHP_URL_HOST))); };
+		if ($bare($url) === $bare(home_url()) && !in_array($port($url), array($port(home_url()), $port(site_url()), $port('http://' . wp_unslash($_SERVER['HTTP_HOST'] ?? ''))), true)) return false; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only its port is compared
+		list($path, $home) = self::paths($url);
+		if (rtrim(preg_replace('#/index\.php/?$#', '', $path), '/') === $home) return true;
+		$id = 0; // of a post that is not for everyone url_to_postid() says nothing: its query does
+		$see = function ($posts, $w) use (&$id) { if ($posts && $w->is_singular) $id = $posts[0]->ID; return $posts; };
+		add_filter('posts_results', $see, 10, 2);
+		$n = url_to_postid(untrailingslashit(get_option('home')) . substr($path, strlen($home)));
+		remove_filter('posts_results', $see, 10);
+		if ($id = $n ?: $id) return self::post_url($id) !== '';
+		$root = (string) ($_SERVER['DOCUMENT_ROOT'] ?? ''); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- the server's own
+		return $root === '' || !@file_exists($root . $path); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- open_basedir
+	}
+
+	/** The address of a post this visitor may open (published, a password: given; a private one: its reader), or ''. */
 	public static function post_url($id) {
 		$po = is_numeric($id) && $id > 0 ? get_post((int) $id) : null;
-		return $po && is_post_publicly_viewable($po) && !post_password_required($po) ? (string) get_permalink($po) : '';
+		return $po && ((is_post_publicly_viewable($po) && !post_password_required($po)) || ($po->post_status === 'private' && current_user_can('read_post', $po->ID))) ? (string) get_permalink($po) : '';
 	}
 
 	/** The home page's address, with any query? */
@@ -427,8 +470,9 @@ class Notify_Queue {
 	 * it (null, an older script: the referer's), $id the script's post. The visitor's word: only a public post's address counts.
 	 */
 	public static function page($url, $query = null, $id = 0, $form = 0) {
-		if (!is_string($url) || $url === '' || self::link($url) !== $url) return $url;
-		if (preg_match('#/wp-(?:admin|json|login\.php)(?:[/?]|$)#', $url)) return home_url('/');
+		if (!is_string($url) || $url === '' || self::link($url, true) !== $url) return $url;
+		if (self::outside($url)) return home_url('/');
+		if (!self::opens($url)) return self::at_home($url) || ($cut = strtok($url, '?#')) === $url ? home_url('/') : self::page($cut, '');
 		if (!self::at_home($url)) return $url;
 		$u = explode('?', strtok($url, '#'), 2);
 		if (!isset($u[1]) && $query === null) {
@@ -440,13 +484,20 @@ class Notify_Queue {
 		$as = function ($to) use ($q) { return isset($q['lang']) && preg_match('/^[\w-]{2,12}$/', $q['lang']) ? add_query_arg('lang', $q['lang'], $to) : $to; };
 		$named = array_intersect_key($q, array('page_id' => 1, 'p' => 1, 'attachment_id' => 1));
 		foreach ($named as $n) if ($to = self::post_url($n)) return isset($u[1]) ? $url : $as($to);
-		if (isset($u[1])) return $named ? home_url('/') : $url;
+		if (isset($u[1])) return $url;
 		if ($to = self::post_url($id)) {
 			parse_str((string) wp_parse_url($to, PHP_URL_QUERY), $own);
 			// No query names it (an older script, an address cleaned by one): the form stands on that post.
 			if (array_diff_key($own, array('lang' => 1)) && (!array_diff_assoc($own, $q) || (($query === null || get_post_type((int) $id) === 'page') && in_array((int) $id, self::form_posts($form), true)))) return $as($to);
 		}
 		return $url;
+	}
+
+	/** Where a bank or a link to go on with a saved form leads: a page as above, on the host at hand; who edits a page also to its preview. */
+	public static function back($url) {
+		if (($d = url_to_postid($url)) && current_user_can('edit_post', $d)) return $url;
+		$here = strcasecmp((string) wp_parse_url($url, PHP_URL_HOST), (string) wp_parse_url('http://' . wp_unslash($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST)) === 0; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only compared
+		return self::page($here ? $url : self::link($url), '');
 	}
 
 	/** The page of a message: the browser's address ($r, else the referer), or the entry's own ($page) when that names none. */

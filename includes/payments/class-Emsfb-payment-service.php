@@ -518,6 +518,7 @@ class Service {
 		$return_to = '';
 		if ( ! empty( $a['page_url'] ) && is_string( $a['page_url'] ) ) {
 			$u = remove_query_arg( array( 'efb_pay', 'efb_ps' ), $a['page_url'] );
+			if ( class_exists( '\\Emsfb\\Notify_Queue' ) ) $u = \Emsfb\Notify_Queue::back( $u );
 			$return_to = (string) wp_validate_redirect( $u, '' );
 		}
 		$p = Store::insert( array(

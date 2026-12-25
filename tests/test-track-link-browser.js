@@ -7,12 +7,14 @@
  * entries got the home page as their page and every link opened it. The server now asks the query, the referer and the
  * page_id, all the visitor's word: only a public post's own address is taken. Pages: plain permalinks (also with another
  * query, and as an older cached script sends it: without the query, without a referer), pretty permalinks (also #part and
- * ?lang=), a form in the footer of the blog's home page. Also an entry stored earlier with the home page.
+ * ?lang=), a form in the footer of the blog's home page. Also an entry stored earlier with the home page, a private page
+ * (its readers keep its address), and an address changed on the way (a submission, a reply, a payment).
  *
  * Needs vendor/smssended and vendor/telegram for those links. Run: EFB_WP_ROOT=… EFB_WP_URL=… node tests/test-track-link-browser.js [mode …]
  */
 'use strict';
 const fs = require('fs');
+const net = require('net');
 const path = require('path');
 const W = require('./wp-env');
 let passed = 0, failed = 0;
@@ -65,12 +67,24 @@ const MODES = {
   'pretty, #part': ['/%postname%/', `${PRETTY}#body_efb`, `${PRETTY}#body_efb`, { tg: PRETTY }],
   'pretty, ?lang=': ['/%postname%/', `${PRETTY}?lang=fa`, PRETTY, { tg: `${PRETTY}?lang=fa` }],
   'pretty, home page footer': ['/%postname%/', H, H, { footer: 1 }],
+  'pretty, private page, signed in': ['/%postname%/', `${H}efb-tlb-private/`, `${H}efb-tlb-private/`, { staff: 1 }],
+  'pretty, changed to the login screen': ['/%postname%/', PRETTY, H, { footer: 1, forge: `${H}wp-login%2Ephp?action=logout` }],
+  'pretty, changed to a private page': ['/%postname%/', PRETTY, H, { footer: 1, forge: `${H}efb-tlb-private/` }],
 };
+if (new URL(H).pathname !== '/') MODES['pretty, changed to another folder of the host'] = ['/%postname%/', PRETTY, H, { footer: 1, forge: `${new URL(H).origin}/efb-other/` }];
 const messages = () => (fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);
 const clear = () => { try { fs.unlinkSync(LOG); } catch (e) { /* none */ } };
 /** Every link with a code: [kind + receiver, link]. */
 const linksOf = (list) => { const out = []; for (const [k, to, m] of list) { const s = String(m).replace(/&amp;|&#0?38;/g, '&').replace(/\\([-_.=&#?])/g, '$1'); for (const x of s.matchAll(/https?:\/\/[^\s<"')\]]+/g)) if (/track/.test(x[0]) && x[0].startsWith(H) && !out.some((o) => o[0] === `${k} ${to}` && o[1] === x[0])) out.push([`${k} ${to}`.trim(), x[0]]); } return out; };
 const link = (page, code, more = '') => { const [a, h] = page.split('#'); return `${a}${a.includes('?') ? '&' : '?'}track=${code}${more}${h ? '#' + h : ''}`; };
+/** A request sent with another referer (the browser itself keeps its own). */
+const changed = async (r, referer, postData = r.request().postData()) => {
+  const u = new URL(r.request().url()), h = { ...(await r.request().allHeaders()), referer, host: u.host, 'accept-encoding': 'identity', connection: 'close', 'content-length': Buffer.byteLength(postData) };
+  const head = Object.entries(h).filter(([k]) => !k.startsWith(':')).map(([k, v]) => `${k}: ${v}\r\n`).join('');
+  // By hand: the answer is padded behind its length so that it leaves the server early, which no HTTP client here takes.
+  const body = await new Promise((ok, no) => { const q = net.connect(+u.port || 80, u.hostname); let b = ''; q.setEncoding('utf8'); q.on('data', (d) => { b += d; }); q.on('error', no); q.on('close', () => ok(b.slice(b.indexOf('\r\n\r\n') + 4).trim())); q.write(`POST ${u.pathname}${u.search} HTTP/1.1\r\n${head}\r\n${postData}`); });
+  return r.fulfill({ status: 200, contentType: 'application/json', body });
+};
 const nosc = (l) => l.replace(/&sc=[^&#]+/, '&sc=*');
 
 (async () => {
@@ -89,7 +103,7 @@ const nosc = (l) => l.replace(/&sc=[^&#]+/, '&sc=*');
     const got = linksOf(messages());
     const flat = {}; for (const [k, l] of got) (flat[k] = flat[k] || []).push(nosc(l));
     t(`${name}: the links`, JSON.stringify(flat) === JSON.stringify(want), { got: flat, want });
-    const bad = []; const c = await context({}, opt), staff = await context({ storageState: signedIn }, opt);
+    const bad = []; const c = await context(opt.staff ? { storageState: signedIn } : {}, opt), staff = await context({ storageState: signedIn }, opt);
     for (const l of new Set(got.map((x) => x[1]))) { const [p, ok] = await open(/user=admin/.test(l) ? staff : c, l, code, true); if (!ok) bad.push([l, p.url()]); await p.close(); }
     await c.close(); await staff.close();
     t(`${name}: every link opens the entry (${got.length})`, got.length > 0 && !bad.length, bad);
@@ -105,8 +119,9 @@ const nosc = (l) => l.replace(/&sc=[^&#]+/, '&sc=*');
       if (only.length && !only.includes(name)) continue;
       if (pl !== lastPl) { php(`global $wp_rewrite; update_option('permalink_structure', '${pl}'); $wp_rewrite->init(); flush_rewrite_rules(false); \\Emsfb\\Portal_Core::forget_pages(); echo 1;`); lastPl = pl; }
       clear();
-      const c = await context({}, opt);
+      const c = await context(opt.staff ? { storageState: signedIn } : {}, opt);
       const p = await c.newPage();
+      if (opt.forge) await p.route(/message(\/|%2F)add/, (r) => changed(r, opt.forge, JSON.stringify({ ...JSON.parse(r.request().postData()), url: opt.forge })));
       if (opt.old) await p.route(/message(\/|%2F)add/, (r) => { const b = JSON.parse(r.request().postData() || '{}'); delete b.query; const h = { ...r.request().headers() }; if (opt.noref) h.referer = ''; r.continue({ postData: JSON.stringify(b), headers: h }); });
       let code = '';
       p.on('response', async (r) => { if (/message(\/|%2F)add/.test(r.url())) { try { const j = await r.json(); code = (j.data && (j.data.track || (j.data.data && j.data.data.track))) || code; } catch (e) { /* none */ } } });
@@ -125,7 +140,8 @@ const nosc = (l) => l.replace(/&sc=[^&#]+/, '&sc=*');
       if (!opt.replies) continue;
 
       // The visitor answers on the page of the link, then the staff on theirs, then the staff from the admin screen's address.
-      const say = async (l, text) => { clear(); const cc = await context(); const [q, ok] = await open(cc, l, code, true); if (ok) { await q.waitForTimeout(3500); await q.evaluate((x) => { const e = document.querySelector('[contenteditable="true"]'); if (e) { e.focus(); e.innerHTML = x; e.dispatchEvent(new Event('input', { bubbles: true })); } const r = document.getElementById('replayM_emsFormBuilder'); if (r) r.value = x; }, text); await q.click('#replayB_emsFormBuilder'); await settle(1 + (SMS ? 1 : 0) + (TG ? 1 : 0)); } const m = linksOf(messages()); await cc.close(); return m; };
+      const say = async (l, text) => { clear(); const cc = await context(); if (pl) await cc.route(/response(\/|%2F)add/, (r) => changed(r, `${H}wp-login%2Ephp?action=logout`)); // with pretty permalinks: a changed referer
+        const [q, ok] = await open(cc, l, code, true); if (ok) { await q.waitForTimeout(3500); await q.evaluate((x) => { const e = document.querySelector('[contenteditable="true"]'); if (e) { e.focus(); e.innerHTML = x; e.dispatchEvent(new Event('input', { bubbles: true })); } const r = document.getElementById('replayM_emsFormBuilder'); if (r) r.value = x; }, text); await q.click('#replayB_emsFormBuilder'); await settle(1 + (SMS ? 1 : 0) + (TG ? 1 : 0)); } const m = linksOf(messages()); await cc.close(); return m; };
       const find = (k, re) => (got.find((x) => x[0] === k && re.test(x[1])) || [])[1];
       for (const [who, l, sms] of [['a visitor\'s reply', find('mail visitor@example.test', /./), SMS], ['a staff reply', find('mail staff@example.test', /sc=/), false]]) {
         const m = l ? await say(l, 'Hello again') : [];
@@ -134,6 +150,7 @@ const nosc = (l) => l.replace(/&sc=[^&#]+/, '&sc=*');
         await c2.close();
         const kinds = [...new Set(m.map((x) => x[0].split(' ')[0]))];
         t(`${name}: ${who}: every link opens the entry (${m.map((x) => x[0]).join(', ')})`, kinds.includes('mail') && (!sms || kinds.includes('sms')) && (!TG || kinds.includes('telegram')) && !bad.length, { m, bad });
+        if (TG && sms) t(`${name}: ${who}: Telegram's link opens it as staff, as the SMS`, m.some(([k, x]) => k === 'telegram' && /&user=admin/.test(x)), m);
       }
       if (pl !== '') continue;
       // An entry stored before with the home page: its later messages open it; the entry stays as it is.
@@ -148,8 +165,10 @@ const nosc = (l) => l.replace(/&sc=[^&#]+/, '&sc=*');
       php("update_option('permalink_structure', ''); $GLOBALS['wp_rewrite']->init(); flush_rewrite_rules(false); echo 1;");
       ctl('plan', '3'); ctl('f11-mu'); ctl('pay-mock', '1'); ctl('pay-keys', 'test');
       const F = ctl('pay-form', 'fixed', 'TLB pay', ''); const pg = ctl('page', String(F.form_id));
+      for (const forge of ['', `${H}wp-login%2Ephp?action=logout`, `${H}?page_id=${S.draft}`]) {
       clear();
       const c = await context(), p = await c.newPage();
+      if (forge) await p.route(/payments(\/|%2F)create/, (r) => { const d = JSON.parse(r.request().postData()); const w = (o) => { for (const i in o) if (i === 'page_url') o[i] = forge; else if (o[i] && typeof o[i] === 'object') w(o[i]); }; w(d); r.continue({ postData: JSON.stringify(d) }); });
       await p.goto(pg.url + '&x=1#body_efb', { waitUntil: 'networkidle' });
       await p.waitForSelector('.efb-pf [data-pf-pay]', { timeout: 20000 }).catch(async (e) => { throw new Error(e.message + (await p.innerText('body')).slice(0, 400)); });
       await p.fill(`[data-id="${F.email}-el"]`, 'payer@example.test'); await p.click(`[id="${F.o1}"]`); await p.waitForTimeout(4000);
@@ -160,7 +179,9 @@ const nosc = (l) => l.replace(/&sc=[^&#]+/, '&sc=*');
       const back = p.url(), shown = (await p.innerText('body')).length > 50; await c.close();
       const row = JSON.parse(php(`global $wpdb; $r = $wpdb->get_row("SELECT track, content FROM {$wpdb->prefix}emsfb_msg_ WHERE form_id = ${F.form_id} ORDER BY msg_id DESC LIMIT 1"); $l = 0; foreach ((array) json_decode(emsfb_json_normalize_efb($r->content), true) as $x) if (($x['type'] ?? '') === 'w_link') $l = $x['value']; echo json_encode(array($r->track, $l));`));
       const m = linksOf(messages());
-      t('plain, payment: back from the provider on the form\'s page; the entry and its messages name it', shown && new URL(back).searchParams.get('page_id') === String(pg.id) && row[1] === `${H}?page_id=${pg.id}` && m.length > 0 && m.every(([, x]) => x.startsWith(link(row[1] + '&x=1', row[0]))), { back, row, m });
+      if (forge) t(`plain, payment, the return address changed to ${forge.slice(H.length)}: back on the home page, the messages lead to the form's page`, shown && new URL(back).pathname === new URL(H).pathname && !/page_id|logout/.test(back) && m.length > 0 && m.every(([, x]) => x.startsWith(link(`${H}?page_id=${pg.id}`, row[0]))), { back, row, m });
+      else t('plain, payment: back from the provider on the form\'s page; the entry and its messages name it', shown && new URL(back).searchParams.get('page_id') === String(pg.id) && row[1] === `${H}?page_id=${pg.id}` && m.length > 0 && m.every(([, x]) => x.startsWith(link(row[1] + '&x=1', row[0]))), { back, row, m });
+      }
     }
     // The page_id, the query and the referer are the visitor's word.
     if (!only.length) {

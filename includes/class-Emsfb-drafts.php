@@ -244,11 +244,12 @@ class Drafts {
 	 * The page a draft was saved on (portal contract 1.4, kept in page_url): the page that sent it, on this site, without
 	 * a resume token; '' when it is not one of this site's addresses.
 	 */
-	public static function page_of($url) {
+	public static function page_of($url, $max = 255) {
 		$url = is_string($url) ? esc_url_raw($url) : '';
 		if ($url === '' || (string) wp_validate_redirect($url, '') === '') return '';
 		$url = remove_query_arg(array('efb_resume'), $url);
-		return strlen($url) <= 255 ? $url : '';
+		if (class_exists('\\Emsfb\\Notify_Queue') && Notify_Queue::back($url) !== $url) return '';
+		return strlen($url) <= $max ? $url : '';
 	}
 
 	/** Whether the table has page_url (DB 1.13); false until the upgrade ran. */
@@ -263,10 +264,7 @@ class Drafts {
 
 	/** The page to come back to: the page that sent it, on this site, with ?efb_resume=<token>. */
 	private static function resume_url($url, $token) {
-		$url = is_string($url) ? esc_url_raw($url) : '';
-		$url = $url !== '' ? (string) wp_validate_redirect($url, home_url('/')) : home_url('/');
-		$url = remove_query_arg(array('efb_resume'), $url);
-		return add_query_arg('efb_resume', $token, $url);
+		return add_query_arg('efb_resume', $token, self::page_of($url, 9999) ?: home_url('/'));
 	}
 
 	public static function expiry_text($utc) {
