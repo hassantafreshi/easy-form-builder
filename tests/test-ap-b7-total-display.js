@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'includes/admin/assets/js/new-efb.js'), 'utf8');
-const s = src.indexOf('function fun_total_pay_efb(form_id) {');
+const s = src.indexOf('function efb_isolate_sign_efb('); // the total's helper, right before fun_total_pay_efb()
 const e = src.indexOf('\nfun_currency_no_convert_efb', s);
 let pass = 0, fail = 0;
 const check = (l, ok, d) => { if (ok) { pass++; console.log('[PASS] ' + l); } else { fail++; console.log('[FAIL] ' + l + (d !== undefined ? ' ' + JSON.stringify(d) : '')); } };
