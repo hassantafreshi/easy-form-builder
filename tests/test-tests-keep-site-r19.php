@@ -43,6 +43,7 @@ $H->auto = false; // this guard plays the owner: only the runs it starts keep th
 if ($why = $H->unavailable()) { echo "[SKIP] the site part: {$why}\n\nRESULTS: {$passed} passed, {$failed} failed\n"; exit($failed ? 1 : 0); }
 if (!function_exists('posix_kill') || !is_dir('/proc/self')) { echo "[SKIP] needs Linux with the posix extension\n\nRESULTS: {$passed} passed, {$failed} failed\n"; exit($failed ? 1 : 0); }
 putenv('EFB_E2E_KEEP_PID'); // this guard plays the owner: its own writes are never a test run's
+putenv('EFB_E2E_HELPER'); // …nor a test helper's (mu-plugins/efb-e2e-0guard.php)
 
 $site = rtrim((string) getenv('EFB_E2E_SITE_DIR'), '/');
 $mu = $site . '/wp-content/mu-plugins';

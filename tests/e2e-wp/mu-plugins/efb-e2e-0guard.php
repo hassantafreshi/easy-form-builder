@@ -18,7 +18,7 @@
  * timing: "cannot tell" is the owner's or a visitor's.
  *
  * For them (efb_e2e_guest_free() false) every option of the helpers (efb_e2e_guest_switch()) reads as if it did not
- * exist and cannot be written through update_option(), and the helper mu-plugins return at their first line. So a
+ * exist, and the helper mu-plugins return at their first line. One the owner sets himself is his: it stays. So a
  * switch a killed run left (efb_e2e_f11_fail_insert, efb_e2e_capture_mail, a mock …) stops by itself the moment the
  * run's requests stop; the record runs out efb_e2e_guest_ttl() seconds after the run's last sign of life; and the
  * next helper start puts every switch the run changed back as it was before (efb_e2e_guest_close(): recorded by name
@@ -270,13 +270,20 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 
 	add_filter( 'query', 'efb_e2e_guest_queue' );
 	if ( ! efb_e2e_guest_free() ) {
-		// The owner's or a visitor's process: the helpers' switches and recorders are not there, and are not written.
+		// The owner's or a visitor's process: the helpers' switches and recorders are not there.
 		add_filter( 'pre_option', static function ( $pre, $name = '', $default = false ) {
 			return efb_e2e_guest_switch( $name ) ? ( false === $default ? null : $default ) : $pre;
 		}, PHP_INT_MAX, 3 );
-		add_filter( 'pre_update_option', static function ( $value, $name = '', $old = null ) {
-			return efb_e2e_guest_switch( $name ) ? $old : $value;
-		}, PHP_INT_MAX, 3 );
+		// One the owner sets himself (WP-CLI) is his from then on: no run puts it back (decision 23).
+		$efb_e2e_guest_his = static function ( $n ) {
+			global $wpdb;
+			if ( ! efb_e2e_guest_switch( $n ) ) return;
+			$keep = array( $wpdb->insert_id, $wpdb->rows_affected, $wpdb->last_query, $wpdb->last_error, $wpdb->last_result, $wpdb->num_rows );
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", 'efb\\_e2e\\_run\\_%\\_sw\\_' . md5( (string) $n ) ) ); // phpcs:ignore
+			list( $wpdb->insert_id, $wpdb->rows_affected, $wpdb->last_query, $wpdb->last_error, $wpdb->last_result, $wpdb->num_rows ) = $keep;
+		};
+		foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $h ) add_action( $h, $efb_e2e_guest_his, 1, 1 );
+		unset( $efb_e2e_guest_his, $h );
 	} elseif ( efb_e2e_guest_run() ) {
 		// A request the site sends to itself while it works for the run (a loopback) is the run's too; WP-Cron is the site's:
 		// it also runs what the owner and the visitors wait for.
