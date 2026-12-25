@@ -103,14 +103,17 @@ $OK  = json_encode( array( 'data' => array( 'code' => 100, 'authority' => 'A0001
 /* case => array( run, the text it gives, the Persian before r20 (byte for byte), the phrase elsewhere, its detail ) */
 $V = function ( $r ) { return $r['errors']['message']; };
 $M = function ( $r ) { return $r['m']; };
-$START = 'Payment could not be started. Please try again later.'; $AGAIN = 'Something went wrong. Please try again.'; $NOTPAID = 'Your payment has not been completed. Please pay before sending the form.';
+// QA r21: a check without a clear answer says that the payment is not confirmed yet (test-pay-unconfirmed-r21.php; core has the sentence).
+$UNSURE_FA = 'پرداخت شما هنوز تأیید نشده است. چیزی از دست نرفته و پاسخ‌های شما حفظ شده است. لطفاً دوباره پرداخت نکنید: با دکمهٔ زیر به فرم برگردید و آن را دوباره ارسال کنید.';
+$UNSURE = 'Your payment is not confirmed yet. Nothing is lost, please do not pay again. Go back with the button below and send the form again.';
+$START = 'Payment could not be started. Please try again later.'; $NOTPAID = 'Your payment has not been completed. Please pay before sending the form.';
 $DOWN = 'Payment service is temporarily unavailable. Please try again later or contact the site administrator.';
 $cases = array(
-	'verify: no answer'                  => array( function () use ( $verify ) { return $verify( false, 'Could not resolve host' ); }, $V, 'پاسخی از زرین پال دریافت نشد، لطفا دوباره تلاش کنید.', $AGAIN, '' ),
+	'verify: no answer'                  => array( function () use ( $verify ) { return $verify( false, 'Could not resolve host' ); }, $V, $UNSURE_FA, $UNSURE, '' ),
 	'verify: an error code, no message'  => array( function () use ( $verify ) { return $verify( '{"data":[],"errors":{"code":-51}}' ); }, $V, 'زرین پال ، شرح خطا:-51', $NOTPAID, 'Error Code: -51' ),
-	'verify: paid, no tracking number'   => array( function () use ( $verify ) { return $verify( '{"data":{"code":100,"ref_id":""},"errors":[]}' ); }, $V, 'زرین پال قادر به دریافت کد پیگیری نمی‌باشد! لطفا دوباره تلاش کنید.', $AGAIN, '' ),
+	'verify: paid, no tracking number'   => array( function () use ( $verify ) { return $verify( '{"data":{"code":100,"ref_id":""},"errors":[]}' ); }, $V, $UNSURE_FA, $UNSURE, '' ),
 	'verify: another code'               => array( function () use ( $verify ) { return $verify( '{"data":{"code":-50},"errors":[]}' ); }, $V, ' تراکنش ناموفق بود، شرح خطا: کد -50', $NOTPAID, 'Error Code: -50' ),
-	'verify: a program error'            => array( function () use ( $verify ) { return $verify( '', '', true ); }, $V, 'پاسخی از زرین پال دریافت نشد، لطفا دوباره تلاش کنید.', $AGAIN, '' ),
+	'verify: a program error'            => array( function () use ( $verify ) { return $verify( '', '', true ); }, $V, $UNSURE_FA, $UNSURE, '' ),
 	'pay: ZarinPal cannot be reached'    => array( function () use ( $route ) { return $route( 70000, false, 'Could not resolve host' ); }, $M, 'اختلال در ارتباط با زرین پال. این اختلال ممکن است از طرف سرور زرین پال باشد. لطفا دوباره تلاش کنید.', $START, '' ),
 	'pay: ZarinPal refuses'              => array( function () use ( $route, $ERR ) { return $route( 70000, $ERR ); }, $M, 'اختلال در ارتباط با زرین پال. این اختلال ممکن است از طرف سرور زرین پال باشد. پیام دریافتی از زرین پال:</br>تراکنش ناموفق بود، شرح خطا: The input params invalid &lt;i&gt;', $START, 'The input params invalid <i>' ),
 	'pay: a program error'               => array( function () use ( $route ) { return $route( 70000, '', '', 'TRACK1', 'merchant-token-123', 'irr', true ); }, $M, 'اختلال در ارتباط با زرین پال. این اختلال ممکن است از طرف سرور زرین پال باشد. لطفا دوباره تلاش کنید.', $START, '' ),
@@ -136,7 +139,7 @@ foreach ( $cases as $name => $c ) {
 	}
 }
 // What ZarinPal says itself is shown as it says it (as before), in every language.
-foreach ( array( 'fa_IR', 'en_US' ) as $loc ) { $GLOBALS['efb_loc'] = $loc; $r = $verify( '{"data":[],"errors":{"code":-51,"message":"Session is not valid"}}' ); t( "{$loc}: ZarinPal's own message is kept", 'Session is not valid' === $r['errors']['message'], $r ); }
+foreach ( array( 'fa_IR', 'en_US' ) as $loc ) { $GLOBALS['efb_loc'] = $loc; $r = $verify( '{"data":[],"errors":{"code":-50,"message":"Session is not valid"}}' ); t( "{$loc}: ZarinPal's own message is kept", 'Session is not valid' === $r['errors']['message'], $r ); }
 foreach ( array( 'fa_IR', 'en_US' ) as $loc ) {
 	$GLOBALS['efb_loc'] = $loc;
 	$r = $verify( '{"data":{"code":100,"ref_id":123,"card_pan":"6037"},"errors":[]}' );

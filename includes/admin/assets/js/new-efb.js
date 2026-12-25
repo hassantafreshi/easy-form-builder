@@ -829,9 +829,10 @@ function noti_message_efb(message, alert ,id) {
   if(document.getElementById('noti_content_efb')){
     document.getElementById('noti_content_efb').remove()
   }
-    d.innerHTML += ` <div id="noti_content_efb" class="efb w-75 mt-0 my-1 alert-dismissible alert ${alert}  ${efb_var.rtl == 1 ? 'rtl-text' : ''}" role="alert">
+    // QA r21: added, not "innerHTML +=", which made what is in there anew (PayPal's button stopped working).
+    d.insertAdjacentHTML('beforeend', ` <div id="noti_content_efb" class="efb w-75 mt-0 my-1 alert-dismissible alert ${alert}  ${efb_var.rtl == 1 ? 'rtl-text' : ''}" role="alert">
     <p class="efb my-0">${message}</p>
-  </div>`
+  </div>`);
 }
 
 function fun_el_select_in_efb(el) {

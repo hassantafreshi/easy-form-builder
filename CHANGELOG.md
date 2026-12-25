@@ -133,6 +133,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
   yet, is not shown. The Payments list has the status words of the box, and "Pending" has WordPress' own translation where
   the language pack lacks it. Counts in Persian and Arabic notices have their thousands separator ("۵٬۰۰۰").
   Tests: `tests/test-pay-row-names-r21.php`, `.js`, `tests/test-notify-count-r21.php`.
+* Payments, older fields (QA r21, decisions 22 and 23): a visitor who has paid but whose payment could not be checked no
+  longer reads "Something went wrong. Please try again." (Persia Pay) or "Capture failed" (PayPal). Persia Pay says that
+  the payment is not confirmed yet, that nothing is lost, not to pay again, and what to press. PayPal asks for the same order
+  again by itself, reads the order when the answer of the capture was lost (such a paid visitor could never send the form),
+  and only then says what the older Stripe field says at this moment; its button keeps working under a notice.
+  Tests: `tests/test-pay-unconfirmed-r21.php`, `.js`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'

@@ -1588,6 +1588,26 @@ if ( ! function_exists( 'emsfb_toman_phrase_efb' ) ) {
 	}
 }
 
+if ( ! function_exists( 'emsfb_pay_unconfirmed_text_efb' ) ) {
+	/**
+	 * QA r21 (decisions 22, 23): the visitor has paid, but the check of the payment gave no clear answer. An older payment
+	 * field says so with this; a language pack that lacks it says it with phrases it has.
+	 *
+	 * @return string HTML-escaped.
+	 */
+	function emsfb_pay_unconfirmed_text_efb() {
+		$x   = 'easy-form-builder';
+		$en  = 'Your payment is not confirmed yet. Nothing is lost, please do not pay again. Go back with the button below and send the form again.';
+		$old = 'Your card may have been charged, but the payment status could not be confirmed. Do not pay again. Keep this page open and contact the site administrator.';
+		return esc_html( emsfb_phrase_or_existing_efb(
+			__( 'Your payment is not confirmed yet. Nothing is lost, please do not pay again. Go back with the button below and send the form again.', 'easy-form-builder' ),
+			$en,
+			array( array( __( $old, $x ), $old ), array( __( 'What you can do now', $x ), 'What you can do now' ), array( __( 'Previous', $x ), 'Previous' ), function_exists( 'wp_get_list_item_separator' ) ? wp_get_list_item_separator() : ', ', array( __( 'Send', $x ), 'Send' ) ), // phpcs:ignore WordPress.WP.I18n -- phrases core has
+			'%1$s %2$s: «%3$s»%4$s«%5$s».'
+		) );
+	}
+}
+
 if ( ! function_exists( 'emsfb_tnx_defaults_efb' ) ) {
 	/**
 	 * QA r18 U2 (decision 22): a form keeps the thank-you texts it was built with ("Done", "Thank you", "Confirmation

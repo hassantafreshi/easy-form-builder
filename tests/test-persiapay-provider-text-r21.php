@@ -114,7 +114,7 @@ $route = function ( $price, $body, $err = '', $cur = 'irr', $throw = false ) use
 };
 $LOCS  = array( 'fa_IR', 'en_US', 'ar', 'de_DE' );
 $EVIL  = 'Merchant <img src=x onerror=alert(1)> is "not" active & <script>x()</script>';
-$START = 'Payment could not be started. Please try again later.'; $AGAIN = 'Something went wrong. Please try again.';
+$START = 'Payment could not be started. Please try again later.';
 /** No tag may be left in a message but the add-on's own line break. */
 $tags = function ( $m ) { return (bool) preg_match( '/<(?!\/?br\s*\/?>)/i', (string) $m ); };
 
@@ -126,14 +126,14 @@ foreach ( $LOCS as $loc ) {
 	t( "a {$loc}, ZarinPal refuses to start: its words are shown as text, never as markup", is_array( $r ) && false === $r['success'] && ! $tags( $m ) && false !== strpos( $m, '&lt;img src=x onerror=alert(1)&gt;' ) && false !== strpos( $m, '&lt;script&gt;' ), $r );
 	t( "a {$loc}, ZarinPal refuses to start: no entry is stored, no warning", 0 === $pub->stored && array() === $GLOBALS['warn'], array( $pub->stored, $GLOBALS['warn'] ) );
 	$GLOBALS['warn'] = array();
-	$r = $verify( json_encode( array( 'data' => array(), 'errors' => array( 'code' => -51, 'message' => $EVIL ) ) ) );
+	$r = $verify( json_encode( array( 'data' => array(), 'errors' => array( 'code' => -50, 'message' => $EVIL ) ) ) );
 	$m = (string) ( $r['errors']['message'] ?? '' );
 	t( "a {$loc}, ZarinPal refuses to verify: its words are shown as text, never as markup", '' !== $m && 'ok' !== $m && ! $tags( $m ) && false !== strpos( $m, '&lt;img src=x onerror=alert(1)&gt;' ) && array() === $GLOBALS['warn'], array( $r, $GLOBALS['warn'] ) );
 }
 foreach ( array( 'fa_IR', 'en_US' ) as $loc ) {
 	$GLOBALS['efb_loc'] = $loc;
-	$r = $verify( '{"data":[],"errors":{"code":-51,"message":"Session is not valid, session is not active paid try."}}' );
-	t( "a {$loc}: a plain message of ZarinPal reads as it wrote it", 'Session is not valid, session is not active paid try.' === ( $r['errors']['message'] ?? '' ) && -51 === ( $r['errors']['code'] ?? null ), $r );
+	$r = $verify( '{"data":[],"errors":{"code":-50,"message":"Session is not valid, amounts values is not the same."}}' );
+	t( "a {$loc}: a plain message of ZarinPal reads as it wrote it", 'Session is not valid, amounts values is not the same.' === ( $r['errors']['message'] ?? '' ) && -50 === ( $r['errors']['code'] ?? null ), $r );
 }
 
 // b. A technical error is for the owner's log, not for the visitor.
@@ -150,7 +150,7 @@ foreach ( $LOCS as $loc ) {
 	$r = $verify( false, $tech );
 	$m = (string) ( $r['errors']['message'] ?? '' );
 	$l = $log();
-	t( "b {$loc}, cURL cannot connect at verify: friendly, nothing technical (\"{$m}\")", '' !== trim( $m ) && 'ok' !== $m && ! preg_match( '/curl|failed to connect|port 443|zarinpal\.com/i', $m ) && ( 'fa_IR' === $loc ? 0 === strpos( $m, 'پاسخی از زرین پال دریافت نشد' ) : 0 === strpos( $m, __( $AGAIN, 'easy-form-builder' ) ) ), $r );
+	t( "b {$loc}, cURL cannot connect at verify: friendly, nothing technical (\"{$m}\")", '' !== trim( $m ) && 'ok' !== $m && ! preg_match( '/curl|failed to connect|port 443|zarinpal\.com/i', $m ) && ( 'fa_IR' === $loc ? 0 === strpos( $m, 'پرداخت شما هنوز تأیید نشده است' ) : 0 === strpos( $m, 'Your payment is not confirmed yet.' ) ), $r );
 	t( "b {$loc}, cURL cannot connect at verify: the owner's log has the detail, the payment does not count", false !== strpos( $l, 'CURL#Failed to connect' ) && 500 === ( $r['errors']['code'] ?? null ), array( $l, $r ) );
 	// a program error (an exception) is technical too
 	$r = $route( 70000, '', '', 'irr', true );
