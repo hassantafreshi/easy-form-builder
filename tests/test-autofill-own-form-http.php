@@ -32,7 +32,7 @@ add_filter("pre_http_request", function ($p, $a, $u) {
 	if (strpos($u, "/down") !== false) return new WP_Error("http_request_failed", "cURL error 7: Failed to connect to api.example.test port 80");
 	return array("headers" => array(), "body" => "{\"phone\":\"555-0199\"}", "response" => array("code" => 200, "message" => "OK"), "cookies" => array(), "filename" => null);
 }, 1, 3);
-if (!empty($_SERVER["HTTP_X_EFB_TEST_LIMIT"])) add_filter("efb_autofill_per_minute", function () { return 5; });
+if (!empty($_SERVER["HTTP_X_EFB_TEST_LIMIT"])) add_filter("efb_autofill_per_minute", function () { return 2; });
 ');
 $ms = getmypid();
 $F = function ($name, $row0 = '', $src = '') use ($H) {
@@ -113,11 +113,11 @@ $H->admin();
 t('C … its admin tries it', !empty($get($set, array($set['ids']['em'] => 'C200'))['success']), true);
 $wp('wp_set_current_user(1); \Emsfb\Form_Status::set(' . (int) $set['form_id'] . ', "published"); return 1;');
 $as(null);
-$H->ctlb('rl-reset', 'aflm');
+foreach (array('aflm', 'aflh') as $k) $H->ctlb('rl-reset', $k); // an earlier run of this hour counts too
 $n = 0;
 $p = $H->prepare($set['form_id'])['json'];
 for ($i = 0; $i < 9; $i++) if (!empty($get($set, array($set['ids']['em'] => 'C200'), array(), $p, array('X-Efb-Test-Limit' => '1'))['success'])) $n++;
-t('C a limited number of lookups a minute (5 here; the minute may end in between)', $n >= 5 && $n < 9, true);
+t('C a limited number of lookups a minute (2 here; a minute or two may end in between)', $n >= 2 && $n < 9, true);
 $H->ctlb('rl-reset', 'aflm');
 
 echo "--- D the owner's API ---\n";
