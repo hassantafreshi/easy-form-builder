@@ -34,6 +34,7 @@ $H->fill = 4; // a person's time: a faster answer goes to the spam box, which ho
 $H->ctl('plan', '3');
 $H->ctl('f11-mu');
 $H->ctl('f05-mu');
+$H->ctl('f12-setting', 'spam_min_time=3'); // 3c counts on the minimum time; a site the e2e suite prepared has 0
 $H->ctl('set-option', 'efb_e2e_f05_plan', 'open');
 $wp = function (...$a) { $parts = array_merge(preg_split('/\s+/', trim(getenv('EFB_E2E_WPCLI') ?: 'wp')), $a, array('--path=' . getenv('EFB_E2E_SITE_DIR'), '--allow-root')); return trim((string) shell_exec(implode(' ', array_map('escapeshellarg', $parts)) . ' 2>/dev/null')); };
 $pool_used = function ($id) use ($wp) { return $wp('eval', 'global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT used FROM {$wpdb->prefix}emsfb_stock_ WHERE form_id = 0 AND field_id = %s AND option_id = %s", "@pool", "' . $id . '"));'); };

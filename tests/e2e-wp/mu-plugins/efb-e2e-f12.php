@@ -65,6 +65,7 @@ if ( 'real' === $efb_e2e_f12_ak && ! class_exists( 'Akismet' ) && is_readable( W
 /* (5) efb_e2e_f12_http_log = 1: every request to an example.test host (a webhook of a test form) is recorded in
  * efb_e2e_f12_http and answered 200 here (never sent). */
 if ( get_option( 'efb_e2e_f12_http_log' ) ) {
+	add_filter( 'efb_webhook_url_allowed', '__return_true' ); // the test's host has no address
 	add_filter(
 		'pre_http_request',
 		static function ( $pre, $args, $url ) {
