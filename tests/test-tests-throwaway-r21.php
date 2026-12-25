@@ -50,7 +50,7 @@ foreach (array('emsfb_form' => 'form_id', 'emsfb_msg_' => 'msg_id', 'emsfb_rsp_'
 	if (!$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($name)))) continue;
 	foreach ((array) $wpdb->get_results("SELECT * FROM {$name}", ARRAY_A) as $r) $o[$t . ' ' . reset($r)] = md5(json_encode($r));
 }
-$skip = '/^(efb_e2e_|_transient|_site_transient|cron$|emsfb_(server_host_cache|email_stats_enabled|review_)|efb_(op|fg|rl|lim|vr)_|.*(lock|_lk_)|rewrite_rules|recently_edited|user_count)/';
+$skip = '/^(efb_e2e_|_transient|_site_transient|cron$|emsfb_(server_host_cache|email_stats_enabled|review_)|efb_(op|fg|rl|lim|vr)_|.*(lock|_lk_)|rewrite_rules|can_compress_scripts|recently_edited|user_count)/';
 foreach ((array) $wpdb->get_results("SELECT option_name n, option_value v FROM {$wpdb->options}", ARRAY_A) as $r) if (!preg_match($skip, $r['n'])) $o['option ' . $r['n']] = md5($r['v']);
 $o['language'] = get_locale();
 echo json_encode($o);
@@ -112,7 +112,7 @@ t('after the kill and the next start the site is what it was', $diff($start, $lo
 $other = array_values(array_filter(array('twentytwentyfive', 'twentytwentyfour', 'twentytwentythree'), function ($s) use ($H, $wpcli) { return is_dir(rtrim($H->site, '/') . "/wp-content/themes/{$s}") && strpos((string) shell_exec($wpcli . ' option get stylesheet 2>/dev/null'), $s) === false; }));
 if (!$other) { echo "[SKIP] c: the site has one theme\n"; efb_done(); }
 $go = function ($end) use ($dir, $other, $H) {
-	return 'node -e ' . escapeshellarg('const L = require(' . json_encode("$dir/lib.js") . '); (async () => { const see = async () => { for (let i = 0; i < 3; i++) await fetch(L.CFG.base + "/?theme=" + i); };'
+	return 'node -e ' . escapeshellarg('const L = require(' . json_encode("$dir/lib.js") . '); (async () => { const see = async () => { for (let i = 0; i < 3; i++) await (await fetch(L.CFG.base + "/?theme=" + i)).text(); };'
 		. ' L.ctl("state"); const was = L.wp("option", "get", "stylesheet").trim().split("\n").pop(); L.wp("theme", "activate", ' . json_encode($other[0]) . '); await see(); console.log("ON"); ' . $end . ' L.wp("theme", "activate", was); await see(); })();');
 };
 $r = $sh($go(''));

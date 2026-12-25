@@ -111,7 +111,7 @@ t('while the run has "fail the save" and the mail capture on, a visitor\'s send 
 touch("$tmp/mail-down");
 $v5 = $visit();
 $fid = (int) $F['form_id'];
-$jobs = function () use ($wp, $fid) { return $wp('echo json_encode($wpdb->get_results("SELECT state, attempts, dest FROM {$p}emsfb_notify_q WHERE form_id = ' . $fid . ' ORDER BY id", ARRAY_N));'); };
+$jobs = function () use ($wp, $fid, $run) { return $wp('echo json_encode($wpdb->get_results("SELECT state, attempts, dest FROM {$p}emsfb_notify_q WHERE form_id = ' . $fid . ' AND dest LIKE \'%' . $run . '%\' ORDER BY id", ARRAY_N));'); }; // a site that names an address of its own in the settings also mails that one
 $wp('$wpdb->query("UPDATE {$p}emsfb_notify_q SET next_at = ' . (time() - 5) . ' WHERE form_id = ' . $fid . ' AND state = \'queued\'"); echo 1;');
 $j0 = $jobs();
 unlink("$tmp/mail-down"); // only now: the site's own retry would send them first on a slow machine

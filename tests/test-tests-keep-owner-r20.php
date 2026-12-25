@@ -51,6 +51,8 @@ $state = function () use ($wp, $lic) {
 };
 $diff = function (array $want, array $now) {
 	$o = array();
+	foreach (array(&$want, &$now) as &$a) if (isset($a['same'])) ksort($a['same']); // which settings the row has, not in which order: the owner's Save adds those an older or small row did not have
+	unset($a);
 	foreach (array_unique(array_merge(array_keys($want), array_keys($now))) as $k) if (($want[$k] ?? null) !== ($now[$k] ?? null)) $o[] = $k . ': ' . substr(json_encode($want[$k] ?? null), 0, 90) . ' -> ' . substr(json_encode($now[$k] ?? null), 0, 90);
 	return substr(implode('; ', $o), 0, 900);
 };
@@ -142,26 +144,26 @@ list($want, $mid, $did, $s) = $round('clean', 91, 'Owner tagline A', $base);
 ok('(the run changed the plan, a setting and the tagline; the owner\'s two saves went through)', $mid['option:emsfb_pro'] === '0' && $mid['option:blogdescription'] === 'test run 7' && $did === array(true, 302) && $s['option:blogdescription'] === 'Owner tagline A' && $s['same']['spam_retention_days'] === md5(json_encode('91')) && $want['same']['package_type'] === $base['same']['package_type'], json_encode(array($mid['option:emsfb_pro'], $mid['option:blogdescription'], $did, $s['option:blogdescription'])));
 $now = $state();
 ok('ctl plan and row-set left the settings row\'s e-mail, edit_by and date as they were', $mid['col:email'] === $base['col:email'] && $mid['col:edit_by'] === $base['col:edit_by'] && $mid['col:date'] === $base['col:date'], $diff($base, $mid));
-ok('a run that ends: the owner\'s saves stay, all else (plan, licence state, settings, e-mail log) is as before', $now === $want, $diff($want, $now));
+ok('a run that ends: the owner\'s saves stay, all else (plan, licence state, settings, e-mail log) is as before', $diff($want, $now) === '', $diff($want, $now));
 
 /* 2. Killed once. */
 list($want, , , , $o) = $round('kill', 92, 'Owner tagline B', $want);
 $out = $next();
 $now = $state();
-ok('a killed run, after the next start: the owner\'s saves stay, all else is as before', $now === $want, $diff($want, $now) . ' | ' . substr($out, -400));
+ok('a killed run, after the next start: the owner\'s saves stay, all else is as before', $diff($want, $now) === '', $diff($want, $now) . ' | ' . substr($out, -400));
 
 /* 3. Killed twice in a row, the owner saving during both. */
 list($want) = $round('kill', 93, 'Owner tagline C', $want);
 list($want) = $round('kill', 94, 'Owner tagline D', $want);
 $out = $next();
 $now = $state();
-ok('two runs killed one after the other, after the next start: the owner\'s saves stay, all else is as before', $now === $want, $diff($want, $now) . ' | ' . substr($out, -400));
+ok('two runs killed one after the other, after the next start: the owner\'s saves stay, all else is as before', $diff($want, $now) === '', $diff($want, $now) . ' | ' . substr($out, -400));
 
 /* The owner's own changes go again (this guard made them). */
 $stop();
 $H->ctl('site-restore', "$tmp/snap.json");
 $now = $state();
-ok('(the site is as it began)', $now === $base, $diff($base, $now));
+ok('(the site is as it began)', $diff($base, $now) === '', $diff($base, $now));
 foreach (array('run.php', 'next.php', 'mail.php', 'snap.json') as $f) @unlink("$tmp/$f");
 @rmdir($tmp);
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
