@@ -92,7 +92,8 @@ const measure = (p) => p.evaluate(() => {
       const numOk = (m) => m && m.num && m.firstWord && (m.num.top < m.firstWord.top - 2 ? true : m.num.r <= m.firstWord.l + 1);
       // QA r19 U2 / r20 U3: with existing phrases the toast reads in the page's language ("پاسخ‌ها: ۱ — منتقل شد («Spam» ›
       // «همه»)"), right to left: the number is drawn after its words, on their left.
-      const local = !!a && /^[\u0590-\u06ff]/.test(a.text);
+      // QA r21 T5: a digit is no language: "١ entry moved back" on an Arabic site without the plugin's Arabic pack is English.
+      const local = !!a && /^(?![\u0660-\u0669\u06f0-\u06f9])[\u0590-\u06ff]/.test(a.text);
       const localOk = (m) => !!m && !!m.num && !!m.before && m.dir === 'rtl' && m.num.r <= m.before.r && m.num.l <= m.before.l + 1;
       if (local) t(`${tag}: "Not spam" toast in the page's language ("${a.text}"), the number after its words`, localOk(a), a);
       else {

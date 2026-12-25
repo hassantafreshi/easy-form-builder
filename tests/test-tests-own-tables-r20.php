@@ -73,7 +73,8 @@ P
 $left = function () use ($cli, $site) { return trim((string) shell_exec($cli . ' eval ' . escapeshellarg('global $wpdb; echo implode(",", $wpdb->get_col("SHOW TABLES LIKE \'" . $wpdb->esc_like($wpdb->prefix . "efbscr") . "%\'"));') . ' --path=' . escapeshellarg($site) . ' --allow-root 2>/dev/null')); };
 $first = json_decode($run("$tmp/own.php", 'put', "$tmp/ids.json"), true);
 register_shutdown_function(function () use ($run, $tmp) { if (is_file("$tmp/ids.json")) $run("$tmp/own.php", 'clean', "$tmp/ids.json"); foreach ((array) glob("$tmp/*") as $f) @unlink($f); @rmdir($tmp); });
-ok('(the owner\'s rows are there)', is_array($first) && count($first) >= 3 && !in_array('gone', $first, true), json_encode($first));
+// QA r21 T5: one row per table the site has (without the Stripe or SMS add-on there is no table of theirs to protect).
+ok('(the owner\'s rows are there: ' . implode(', ', array_keys((array) $first)) . ')', is_array($first) && $first && !in_array('gone', $first, true), json_encode($first));
 
 /* A run of a test: its output, what the second process saw meanwhile. $kill: seconds, 0 = to its end. */
 $go = function ($cmd, $kill = 0) use ($tmp, $cli, $site) {
@@ -104,10 +105,13 @@ $tests = array(
 );
 foreach ($tests as $n => $cmd) {
 	$r = $go($cmd);
+	// QA r21 T5: a test that has nothing to do on this site (its add-on is off) says why; that is no failure of it.
+	$skip = !preg_match('/\bFAIL\b|Fatal/', $r['out']) && preg_match('/^\[SKIP\] .+$/m', $r['out'], $why) && !preg_match('/RESULTS: [1-9]\d* passed|checks passed/', $r['out']) ? $why[0] : '';
 	$good = $n[0] === 'c' ? strpos($r['out'], 'emsfb_form_rev_: CREATE TABLE') !== false : !preg_match('/\bFAIL\b|Fatal|\[SKIP\]/', $r['out']) && preg_match('/RESULTS: [1-9]\d* passed, 0 failed|checks passed/', $r['out']);
-	ok("{$n}: it passes", (bool) $good, substr($r['out'], -500));
+	if ($skip !== '') echo "(not run here: {$n}: {$skip})\n";
+	else ok("{$n}: it passes", (bool) $good, substr($r['out'], -500));
 	$now = json_decode($run("$tmp/own.php", 'now', "$tmp/ids.json"), true);
-	ok("{$n}: the owner's rows were there and unchanged all the time, and are after it", ($r['seen']['n'] ?? 0) > 20 && $r['seen']['seen'] === array() && $now === $first, json_encode(array($r['seen'], array_diff_assoc((array) $now, $first))));
+	ok("{$n}: the owner's rows were there and unchanged all the time, and are after it", ($r['seen']['n'] ?? 0) > ($skip !== '' ? 0 : 20) && $r['seen']['seen'] === array() && $now === $first, json_encode(array($r['seen'], array_diff_assoc((array) $now, $first))));
 	$first = $now;
 	$bad = array();
 	foreach (array(0.35, 0.6, 0.85) as $f) {

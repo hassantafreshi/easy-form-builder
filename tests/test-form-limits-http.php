@@ -26,11 +26,13 @@ function t($name, $actual, $expected) {
 }
 require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
-$H->fill = 4; // QA r20 T5: a person's time; the site's minimum time (3 s by default) puts a faster entry in the spam box
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 $H->ctl('plan', '3');
 $H->ctl('f11-mu');
 $rows = function ($F, $email = 'x@example.test') { return array(array('id_' => $F['email'], 'name' => 'Email', 'type' => 'email', 'value' => $email), array('id_' => $F['name'], 'name' => 'Name', 'type' => 'text', 'value' => 'Visitor')); };
+// QA r21 T5: these forms have no minimum time (their own spam_off): the test sends at once instead of waiting 4 s before each
+// of its 25 sends for the site's minimum time (a faster entry goes to the spam box). The site's setting stays.
+$form = function ($name, $row0, ...$more) use ($H) { return $H->ctl('f11-form', $name, ltrim($row0 . '&spam_off=1', '&'), ...$more); };
 $ok = function ($r) { return !empty(EfbF11Http::answer($r)['success']); };
 $code = function ($r) { $a = EfbF11Http::answer($r); return isset($a['code']) ? $a['code'] : ''; };
 $sub = function ($F, $email, $ip, $extra = array()) use ($H, $rows) {
@@ -45,12 +47,11 @@ $sub = function ($F, $email, $ip, $extra = array()) use ($H, $rows) {
 	$rr = $rows($F, $email);
 	foreach ($rr as $i => $r) $rr[$i] = array_merge(array('form_id' => $F['form_id'], 'amount' => $i + 2), $r);
 	$body = array_merge(array('id' => $F['form_id'], 'type' => 'form', 'sid' => $p['sid'] ?? '', 'runtime_token' => $p['runtime_token'] ?? '', 'request_id' => EfbF11Http::uuid(), 'name' => 'F11', 'url' => $H->base . '/', 'page_id' => 0, 'value' => json_encode($rr)), $extra);
-	if ($H->fill) sleep((int) $H->fill);
 	return array($prep, $H->http('POST', '/wp-json/Emsfb/v1/forms/message/add', $body, array('X-WP-Nonce' => $p['nonce'] ?? '', 'sid' => $p['sid'] ?? '', 'X-Forwarded-For' => $ip)));
 };
 
 /* per IP, per day */
-$F = $H->ctl('f11-form', 'F11 per IP', 'lim_ip=2&lim_period=day');
+$F = $form('F11 per IP', 'lim_ip=2&lim_period=day');
 $H->fresh_jar(); list(, $a) = $sub($F, 'a@example.test', '203.0.113.10');
 $H->fresh_jar(); list(, $b) = $sub($F, 'b@example.test', '203.0.113.10');
 $H->fresh_jar(); list($p3, $c) = $sub($F, 'c@example.test', '203.0.113.10');
@@ -63,7 +64,7 @@ $cnt = $H->ctl('f11-counters', (string) $F['form_id']);
 t('IP: counters hold HMACs only, never the address', strpos(json_encode($cnt), '203.0.113') === false && strpos(json_encode($cnt), '198.51.100') === false && count($cnt) === 2, true);
 
 /* per cookie */
-$F = $H->ctl('f11-form', 'F11 per cookie', 'lim_cookie=1');
+$F = $form('F11 per cookie', 'lim_cookie=1');
 $H->fresh_jar(); list(, $a) = $sub($F, 'a@example.test', '203.0.113.21');
 t('cookie: first saved, efb_lim_<id> set HttpOnly and SameSite=Lax', array($ok($a), (bool) preg_match('/Set-Cookie: efb_lim_' . $F['form_id'] . '=[a-f0-9]{32};[^\r\n]*HttpOnly[^\r\n]*SameSite=Lax/i', $a['headers'])), array(true, true));
 list(, $b) = $sub($F, 'b@example.test', '203.0.113.22');
@@ -72,7 +73,7 @@ $H->fresh_jar(); list(, $c) = $sub($F, 'c@example.test', '203.0.113.21');
 t('cookie: a browser without the cookie is not (a cookie limit is weak by design)', $ok($c), true);
 
 /* per e-mail */
-$F = $H->ctl('f11-form', 'F11 per email', 'lim_email=1&lim_email_field={email}');
+$F = $form('F11 per email', 'lim_email=1&lim_email_field={email}');
 t('e-mail: lim_email_field kept (an email field of the form)', $F['row0']['lim_email_field'], $F['email']);
 $H->fresh_jar(); list(, $a) = $sub($F, 'Same.Person@Example.test', '203.0.113.31');
 $H->fresh_jar(); list(, $b) = $sub($F, '  same.person@example.TEST ', '203.0.113.32');
@@ -82,7 +83,7 @@ t('e-mail: another address is fine', $ok($c), true);
 t('e-mail: the message of an "ever" limit', EfbF11Http::answer($b)['m'] ?? '', 'You have already sent this form.');
 
 /* per logged-in user */
-$F = $H->ctl('f11-form', 'F11 per user', 'lim_user=1&lim_period=week&lim_user_msg=' . urlencode('Once a week, please (until %s).'));
+$F = $form('F11 per user', 'lim_user=1&lim_period=week&lim_user_msg=' . urlencode('Once a week, please (until %s).'));
 $MB = $H->ctl('user', 'efb_f11_member', 'subscriber'); // QA r20 T2: the name and password the helper used
 $H->fresh_jar();
 t('(the member logs in)', $H->login($MB['login'] ?? '', $MB['password'] ?? ''), true);
@@ -93,7 +94,7 @@ $H->fresh_jar(); list(, $g1) = $sub($F, 'g@example.test', '203.0.113.43'); $H->f
 t('user: a guest is not limited by lim_user', array($ok($g1), $ok($g2)), array(true, true));
 
 /* failure injection: the places are given back */
-$F = $H->ctl('f11-form', 'F11 rollback', 'lim_total=5&lim_email=1&lim_email_field={email}&lim_ip=3');
+$F = $form('F11 rollback', 'lim_total=5&lim_email=1&lim_email_field={email}&lim_ip=3');
 $H->fresh_jar(); list(, $a) = $sub($F, 'r1@example.test', '203.0.113.51');
 $before = $H->ctl('f11-counters', (string) $F['form_id']);
 $H->ctl('set-option', 'efb_e2e_f11_fail_insert', '1');
@@ -107,13 +108,13 @@ $H->fresh_jar(); list(, $c) = $sub($F, 'r2@example.test', '203.0.113.51');
 t('the same visitor may send again at once', $ok($c), true);
 
 /* F13 IP mode none: no per-IP counter */
-$F = $H->ctl('f11-form', 'F11 no ip', 'lim_ip=1&prv_ip=none');
+$F = $form('F11 no ip', 'lim_ip=1&prv_ip=none');
 $H->fresh_jar(); list(, $a) = $sub($F, 'n1@example.test', '203.0.113.61');
 $H->fresh_jar(); list(, $b) = $sub($F, 'n2@example.test', '203.0.113.61');
 t('IP mode "none": the IP limit is not applied, no counter kept', array($ok($a), $ok($b), count((array) $H->ctl('f11-counters', (string) $F['form_id']))), array(true, true, 0));
 
 /* reset (builder button) */
-$F = $H->ctl('f11-form', 'F11 reset', 'lim_ip=1&lim_total=10');
+$F = $form('F11 reset', 'lim_ip=1&lim_total=10');
 $H->fresh_jar(); list(, $a) = $sub($F, 'z1@example.test', '203.0.113.71');
 $H->fresh_jar(); list(, $b) = $sub($F, 'z2@example.test', '203.0.113.71');
 t('reset: before, the second is refused', $code($b), 'efb_limit_reached');
@@ -134,7 +135,7 @@ $r = $H->http('POST', '/wp-admin/admin-ajax.php', http_build_query(array('action
 t('reset: a subscriber is refused', empty($r['json']['data']['success']), true);
 
 /* plan */
-$F = $H->ctl('f11-form', 'F11 free', 'lim_ip=1');
+$F = $form('F11 free', 'lim_ip=1');
 $H->ctl('plan', '2');
 $H->fresh_jar(); list(, $a) = $sub($F, 'f1@example.test', '203.0.113.81');
 $H->fresh_jar(); list(, $b) = $sub($F, 'f2@example.test', '203.0.113.81');
@@ -142,7 +143,7 @@ $H->ctl('plan', '3');
 t('Free plan: per-person limits are not applied', array($ok($a), $ok($b)), array(true, true));
 
 /* unknown key */
-$F = $H->ctl('f11-form', 'F11 unknown key', '');
+$F = $form('F11 unknown key', '');
 $H->fresh_jar(); list(, $a) = $sub($F, 'u@example.test', '203.0.113.91', array('draft_token' => str_repeat('a', 64), 'efb_unknown' => array('x' => 1)));
 $e = $H->ctl('entries', (string) $F['form_id']);
 t('unknown body keys (draft_token, an object) are accepted and not stored', array($ok($a), strpos(json_encode($e), str_repeat('a', 64)) === false), array(true, true));

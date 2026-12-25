@@ -53,7 +53,7 @@ namespace {
 
     if ($scenario === '') {
         // Parent: run every scenario in a fresh process and require a clean exit.
-        $total = 0; $failed = false;
+        $total = 0; $failed = false; $why = array();
         foreach (array('stub', 'no-table', 'no-sdk') as $name) {
             $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' ' . escapeshellarg('--scenario=' . $name);
             $worker = proc_open($command, array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes, __DIR__);
@@ -69,9 +69,10 @@ namespace {
                 continue;
             }
             $total += (int) $m[1];
+            if (preg_match('/^SKIP [\w-]+: (.+)$/m', $out, $w)) $why[$w[1]] = 1;
         }
         if ($failed) exit(1);
-        if ($total === 0) { echo "[SKIP] no scenario ran (see the SKIP lines above)\n"; exit(0); }
+        if ($total === 0) { echo '[SKIP] ' . ($why ? implode('; ', array_keys($why)) : 'no scenario ran') . "\n"; exit(0); } // QA r21 T5: the reason itself, which is what the suite shows
         echo "$total Stripe guard checks passed (stubbed client, missing table, missing SDK; real WordPress/database).\n";
         exit(0);
     }
