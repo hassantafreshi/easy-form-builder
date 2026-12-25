@@ -2050,6 +2050,16 @@ offset_view_efb=()=>{
 get_row_sendback_by_id_efb=(id_)=>{
  return sendBack_emsFormBuilder_pub.findIndex(x => x!=null && x.hasOwnProperty('id_') && x.id_ == id_)
 }
+/* QA r21 P1 (decision 22; twin of Payments\Money::isolate_sign() and of the payment summary's isolate()): on a
+   right-to-left page the currency sign is isolated (U+2068 … U+2069), so it keeps its order and its side of the
+   number ("US$", "۲۵۰٬۰۰۰ ریال"). The older pay boxes' total read "$US" beside choices that read "US$". */
+function efb_isolate_sign_efb(txt, cur, loc) {
+  loc = String(loc || '').replace(/_/g, '-');
+  if (!txt || !cur || !/^(ar|arq|ary|arz|azb|ckb|dv|fa|haz|he|ku|ps|sd|ug|ur|yi)(-|$)/i.test(loc) || txt.indexOf('\u2068') !== -1) return txt;
+  let sign = '';
+  try { new Intl.NumberFormat(loc, { style: 'currency', currency: cur }).formatToParts(0).forEach((p) => { if (p.type === 'currency') sign = p.value; }); } catch (e) { /* no Intl: as it is */ }
+  return sign && txt.indexOf(sign) !== -1 ? txt.replace(sign, '\u2068' + sign + '\u2069') : txt;
+}
 function fun_total_pay_efb(form_id) {
   let total = 0;
   if(valj_efb==undefined || valj_efb==null || valj_efb.length==0){
@@ -2064,7 +2074,8 @@ function fun_total_pay_efb(form_id) {
       // QA r12 V4: with no payment core on the page (the older Persia Pay field), the total's digits are the choices'
       // digits (Arabic-Indic in Arabic, Persian in Persian; ICU gives a plain "ar" Latin digits).
       // QA r20 U2: and the rial's Arabic name, as the choices and Money::format() ("١٢٥٬٠٠٠ ريال إيراني", not "ر.إ.").
-      l.innerHTML = mi != null ? pc.format(mi, cur, pv.locale || (typeof efb_var !== 'undefined' && efb_var.wp_lan) || lan_name_emsFormBuilder, '', ex, (pv.text || ((typeof efb_var !== 'undefined' && efb_var.pay) || {}).text || {}).toman) : Number(i).toLocaleString(lan_name_emsFormBuilder, Object.assign({ style: 'currency', currency: cur }, /^(ar|ary|arq|arz)(-|_|$)/i.test(lan_name_emsFormBuilder) ? { numberingSystem: 'arab' } : (/^(fa|ckb|ps|ur)(-|_|$)/i.test(lan_name_emsFormBuilder) ? { numberingSystem: 'arabext' } : {}), String(cur).toUpperCase() === 'IRR' && /^ar(-|_|$)/i.test(lan_name_emsFormBuilder) ? { currencyDisplay: 'name' } : {}))
+      // QA r21 P1: and the currency sign isolated right to left, as the choices (Money::isolate_sign()): "US$", not "$US".
+      l.innerHTML = efb_isolate_sign_efb(mi != null ? pc.format(mi, cur, pv.locale || (typeof efb_var !== 'undefined' && efb_var.wp_lan) || lan_name_emsFormBuilder, '', ex, (pv.text || ((typeof efb_var !== 'undefined' && efb_var.pay) || {}).text || {}).toman) : Number(i).toLocaleString(lan_name_emsFormBuilder, Object.assign({ style: 'currency', currency: cur }, /^(ar|ary|arq|arz)(-|_|$)/i.test(lan_name_emsFormBuilder) ? { numberingSystem: 'arab' } : (/^(fa|ckb|ps|ur)(-|_|$)/i.test(lan_name_emsFormBuilder) ? { numberingSystem: 'arabext' } : {}), String(cur).toUpperCase() === 'IRR' && /^ar(-|_|$)/i.test(lan_name_emsFormBuilder) ? { currencyDisplay: 'name' } : {})), cur, (mi != null && (pv.locale || (typeof efb_var !== 'undefined' && efb_var.wp_lan))) || lan_name_emsFormBuilder);
       if(l.classList.contains('paypal')){
         const paypal_btn = document.querySelectorAll(`.paypalEfb[data-formid="${form_id}"]`);
         if (paypal_btn.length) {

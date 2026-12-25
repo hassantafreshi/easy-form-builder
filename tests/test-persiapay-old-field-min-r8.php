@@ -43,8 +43,9 @@ $GLOBALS['efb_locale'] = 'fa_IR'; // QA r20 U3: these words are a Persian page's
 $msg_irr = method_exists('\Emsfb\zarinPalEFB', 'below_min_message') ? \Emsfb\zarinPalEFB::below_min_message('irr') : '';
 $msg_irt = method_exists('\Emsfb\zarinPalEFB', 'below_min_message') ? \Emsfb\zarinPalEFB::below_min_message('IRT') : '';
 $GLOBALS['efb_locale'] = $loc0;
-$t('1 the refusal names 4,999 ریال on an IRR form', strpos($msg_irr, '4,999') !== false && strpos($msg_irr, 'ریال') !== false, true);
-$t('1 the refusal names 4,999 تومان on an IRT form (the field compares the form\'s own numbers)', strpos($msg_irt, '4,999') !== false && strpos($msg_irt, 'تومان') !== false, true);
+// QA r21 P1: in the page's digits, "۴٬۹۹۹" (it read "4,999").
+$t('1 the refusal names ۴٬۹۹۹ ریال on an IRR form', strpos($msg_irr, '۴٬۹۹۹') !== false && strpos($msg_irr, 'ریال') !== false, true);
+$t('1 the refusal names ۴٬۹۹۹ تومان on an IRT form (the field compares the form\'s own numbers)', strpos($msg_irt, '۴٬۹۹۹') !== false && strpos($msg_irt, 'تومان') !== false, true);
 
 /* 2 builder Save: Registry::form_warnings() (the warnings shown after Save) */
 function c1_form($cur, $prices, $type = 'persiaPay') {

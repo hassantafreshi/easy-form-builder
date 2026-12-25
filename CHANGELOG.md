@@ -88,6 +88,13 @@ WordPress 6.3 or later and PHP 7.4 or later.
   brackets ("Payment could not be started. Please try again later. (ZarinPal: …)"). After a refusal the Pay button has
   the form's own label again. Stored forms and entries are not changed. The catalogue knows Persia Pay 1.0.4.
   Tests: `tests/test-persiapay-lang-r20.php`, `tests/test-persiapay-lang-r20.js`.
+* The older pay boxes (QA r21, decision 22): the total of PayPal's, Stripe's and Persia Pay's older field is written like
+  the choices' prices on a right-to-left page (the currency sign isolated, as `Money::isolate_sign()`): it read "$US"
+  beside "US$" in Arabic, and "ریال" stood on the other side of the number in Persian. Persia Pay 1.0.5 (the catalogue
+  knows it): the Toman line stays inside the total's box; what ZarinPal says is shown as text, never as markup; a failed
+  connection or an unreadable answer reads a friendly sentence (the detail is in the site's error log and the browser
+  console), stores no entry and changes none; the Persian minimum reads "۴٬۹۹۹ ریال". Tests:
+  `tests/test-legacy-paybox-total-r21.js`, `tests/test-persiapay-provider-text-r21.php`, `.js`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'

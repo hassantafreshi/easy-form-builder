@@ -2,7 +2,9 @@
 /**
  * QA r20 U3 (r19 critic, item 7; decision 22): the older Persia Pay field's messages were Persian written into the code
  * (zarinpal.php, persia_pay-efb.js, the builder panel's "زرین پال"), read by visitors and owners in every language.
- *  - Persian page (fa_IR, fa_AF): every message word for word as before;
+ *  - Persian page (fa_IR, fa_AF): every message word for word as before (QA r21 P1: but a technical failure reads
+ *    "please try again" without cURL's text, ZarinPal's own words are escaped and the minimum is in Persian digits;
+ *    tests/test-persiapay-provider-text-r21.php);
  *  - any other page: core's existing phrases ("Payment could not be started. …", "Your payment has not been completed.
  *    …", "The amount must be at least …") with what ZarinPal said in brackets; translated where core's pack has them
  *    (the WordPress.org Arabic pack's words are copied below), English until then. Never a Persian word;
@@ -104,14 +106,14 @@ $M = function ( $r ) { return $r['m']; };
 $START = 'Payment could not be started. Please try again later.'; $AGAIN = 'Something went wrong. Please try again.'; $NOTPAID = 'Your payment has not been completed. Please pay before sending the form.';
 $DOWN = 'Payment service is temporarily unavailable. Please try again later or contact the site administrator.';
 $cases = array(
-	'verify: no answer'                  => array( function () use ( $verify ) { return $verify( false, 'Could not resolve host' ); }, $V, 'پاسخی از زرین پال دریافت نشد، لطفا دوباره تلاش کنید. CURL#Could not resolve host', $AGAIN, 'CURL#Could not resolve host' ),
+	'verify: no answer'                  => array( function () use ( $verify ) { return $verify( false, 'Could not resolve host' ); }, $V, 'پاسخی از زرین پال دریافت نشد، لطفا دوباره تلاش کنید.', $AGAIN, '' ),
 	'verify: an error code, no message'  => array( function () use ( $verify ) { return $verify( '{"data":[],"errors":{"code":-51}}' ); }, $V, 'زرین پال ، شرح خطا:-51', $NOTPAID, 'Error Code: -51' ),
 	'verify: paid, no tracking number'   => array( function () use ( $verify ) { return $verify( '{"data":{"code":100,"ref_id":""},"errors":[]}' ); }, $V, 'زرین پال قادر به دریافت کد پیگیری نمی‌باشد! لطفا دوباره تلاش کنید.', $AGAIN, '' ),
 	'verify: another code'               => array( function () use ( $verify ) { return $verify( '{"data":{"code":-50},"errors":[]}' ); }, $V, ' تراکنش ناموفق بود، شرح خطا: کد -50', $NOTPAID, 'Error Code: -50' ),
-	'verify: a program error'            => array( function () use ( $verify ) { return $verify( '', '', true ); }, $V, ' تراکنش ناموفق بود، شرح خطا سمت برنامه شما: boom <b>', $AGAIN, 'boom <b>' ),
-	'pay: ZarinPal cannot be reached'    => array( function () use ( $route ) { return $route( 70000, false, 'Could not resolve host' ); }, $M, 'اختلال در ارتباط با زرین پال. این اختلال ممکن است از طرف سرور زرین پال باشد. پیام دریافتی از زرین پال:</br>کد خطا: CURL#Could not resolve host', $START, 'CURL#Could not resolve host' ),
-	'pay: ZarinPal refuses'              => array( function () use ( $route, $ERR ) { return $route( 70000, $ERR ); }, $M, 'اختلال در ارتباط با زرین پال. این اختلال ممکن است از طرف سرور زرین پال باشد. پیام دریافتی از زرین پال:</br>تراکنش ناموفق بود، شرح خطا: The input params invalid <i>', $START, 'The input params invalid <i>' ),
-	'pay: a program error'               => array( function () use ( $route ) { return $route( 70000, '', '', 'TRACK1', 'merchant-token-123', 'irr', true ); }, $M, 'اختلال در ارتباط با زرین پال. این اختلال ممکن است از طرف سرور زرین پال باشد. پیام دریافتی از زرین پال:</br>تراکنش ناموفق بود، شرح خطا سمت برنامه شما: boom <b>', $START, 'boom <b>' ),
+	'verify: a program error'            => array( function () use ( $verify ) { return $verify( '', '', true ); }, $V, 'پاسخی از زرین پال دریافت نشد، لطفا دوباره تلاش کنید.', $AGAIN, '' ),
+	'pay: ZarinPal cannot be reached'    => array( function () use ( $route ) { return $route( 70000, false, 'Could not resolve host' ); }, $M, 'اختلال در ارتباط با زرین پال. این اختلال ممکن است از طرف سرور زرین پال باشد. لطفا دوباره تلاش کنید.', $START, '' ),
+	'pay: ZarinPal refuses'              => array( function () use ( $route, $ERR ) { return $route( 70000, $ERR ); }, $M, 'اختلال در ارتباط با زرین پال. این اختلال ممکن است از طرف سرور زرین پال باشد. پیام دریافتی از زرین پال:</br>تراکنش ناموفق بود، شرح خطا: The input params invalid &lt;i&gt;', $START, 'The input params invalid <i>' ),
+	'pay: a program error'               => array( function () use ( $route ) { return $route( 70000, '', '', 'TRACK1', 'merchant-token-123', 'irr', true ); }, $M, 'اختلال در ارتباط با زرین پال. این اختلال ممکن است از طرف سرور زرین پال باشد. لطفا دوباره تلاش کنید.', $START, '' ),
 	'pay: the entry could not be stored' => array( function () use ( $route, $OK ) { return $route( 70000, $OK, '', null ); }, $M, 'خطا در ارتباط با دیتابیس ، شماره خطا DB-403', $START, 'DB-403' ),
 	'pay: no merchant id'                => array( function () use ( $route, $OK ) { return $route( 70000, $OK, '', 'TRACK1', '' ); }, $M, 'persiaPayment->errorکلید 402', $DOWN, '402' ),
 );
@@ -121,7 +123,7 @@ foreach ( $cases as $name => $c ) {
 	$r = $run();
 	// "persiaPayment" and "error" are core phrases too
 	$want = 'pay: no merchant id' === $name ? esc_html__( 'persiaPayment', 'easy-form-builder' ) . '->' . esc_html__( 'error', 'easy-form-builder' ) . 'کلید 402' : $fa;
-	t( "fa_IR, {$name}: word for word as before", is_array( $r ) && $say( $r ) === $want, $r );
+	t( "fa_IR, {$name}: the Persian sentence", is_array( $r ) && $say( $r ) === $want, $r );
 	$keep = is_array( $r ) ? array( $r['success'] ?? null, $r['errors']['code'] ?? null ) : null;
 	foreach ( array( 'en_US' => array(), 'ar' => $AR, 'de_DE' => array() ) as $loc => $tr ) {
 		$GLOBALS['efb_loc'] = $loc;
@@ -145,7 +147,7 @@ foreach ( array( 'fa_IR', 'en_US' ) as $loc ) {
 
 // The smallest total.
 $GLOBALS['efb_loc'] = 'fa_IR';
-t( 'fa_IR: the minimum word for word as before', 'مجموع مبلغ پرداختی نباید کمتر از 4,999 ریال باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'irr' ) && 'مجموع مبلغ پرداختی نباید کمتر از 4,999 تومان باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'IRT' ) );
+t( 'fa_IR: the minimum in Persian, in the page\'s digits (QA r21 P1)', 'مجموع مبلغ پرداختی نباید کمتر از ۴٬۹۹۹ ریال باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'irr' ) && 'مجموع مبلغ پرداختی نباید کمتر از ۴٬۹۹۹ تومان باشد.' === \Emsfb\zarinPalEFB::below_min_message( 'IRT' ) );
 $GLOBALS['efb_loc'] = 'fa_AF';
 t( 'fa_AF (Dari): Persian too', 0 === strpos( \Emsfb\zarinPalEFB::below_min_message( 'irr' ), 'مجموع' ) );
 $GLOBALS['efb_loc'] = 'en_US';
