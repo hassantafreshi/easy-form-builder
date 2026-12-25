@@ -537,9 +537,15 @@ class Privacy {
 		return strlen($bin) === 16 && substr($bin, 0, 12) === str_repeat("\0", 10) . "\xff\xff" ? substr($bin, 12) : $bin;
 	}
 
-	/** A rate-limit address: IPv6 by its /64 network (one subscriber), IPv4 as it is. Never stored. */
-	public static function limit_addr($ip) {
+	/**
+	 * A rate-limit address: IPv6 by its /64 network (one subscriber), IPv4 as it is. Never stored.
+	 * The visitors behind a private proxy that is not confirmed yet have its address: they are counted in 16 parts, by the
+	 * address the headers name, so that they do not all share one small limit.
+	 * $net (64 or 48): for guesses (Client_Ip::guess_key()), IPv6 by that prefix, never in parts.
+	 */
+	public static function limit_addr($ip, $net = 0) {
 		$ip = (string) $ip;
+		if (!$net && self::is_trusted_proxy($ip, self::LOCAL) && $ip === self::unconfirmed_proxy()) return $ip . '#' . (crc32(self::resolve_ip($_SERVER, self::LOCAL)) & 15);
 		if (strpos($ip, ':') === false || !function_exists('inet_pton')) return $ip;
 		$bin = @inet_pton($ip);
 		if ($bin === false || strlen($bin) !== 16) return $ip;
@@ -547,12 +553,12 @@ class Privacy {
 		// Only global unicast (2000::/3) is grouped per /64. Teredo (2001::/32) and
 		// prefixes that carry IPv4 hosts (NAT64 64:ff9b::/96, ...) keep the full address.
 		if ((ord($bin[0]) & 0xe0) !== 0x20 || substr($bin, 0, 4) === "\x20\x01\x00\x00") return inet_ntop($bin);
-		return 'v6:' . bin2hex(substr($bin, 0, 8));
+		return 'v6:' . bin2hex(substr($bin, 0, $net === 48 ? 6 : 8));
 	}
 
 	/**
 	 * The visitor's address. REMOTE_ADDR, unless the request came through a
-	 * trusted proxy: then CF-Connecting-IP (Cloudflare), the right-most address
+	 * trusted proxy: then CF-Connecting-IP (Cloudflare, nothing else), the right-most address
 	 * of X-Forwarded-For that is not itself a trusted proxy (the last 10 hops
 	 * of its last 1024 bytes), or X-Real-IP when X-Forwarded-For has no readable
 	 * right-most hop. Client-IP is never read: no proxy sets it, so it is always
@@ -571,7 +577,8 @@ class Privacy {
 		return self::resolve_ip(is_array($server) ? $server : $_SERVER);
 	}
 
-	private static function resolve_ip(array $server) {
+	/** @param string[] $also more proxies to look past (limit_addr()). */
+	private static function resolve_ip(array $server, array $also = array()) {
 		$get = function ($k) use ($server) {
 			if (!isset($server[$k]) || !is_scalar($server[$k])) return '';
 			$v = (string) $server[$k];
@@ -580,10 +587,11 @@ class Privacy {
 		};
 		$remote = self::clean_ip($get('REMOTE_ADDR'));
 		$sent = !empty($server['HTTP_X_FORWARDED_FOR']) || !empty($server['HTTP_X_REAL_IP']) || !empty($server['HTTP_CF_CONNECTING_IP']);
-		$proxies = $remote === '' || !$sent ? array() : self::trusted_proxies($remote); // no header to read: no option is read either
+		$proxies = $remote === '' || !$sent ? array() : array_merge(self::trusted_proxies($remote), $also); // no header to read: no option is read either
 		if ($remote !== '' && self::is_trusted_proxy($remote, $proxies)) {
 			$cf = self::clean_ip($get('HTTP_CF_CONNECTING_IP'));
-			if ($cf !== '' && self::is_trusted_proxy($remote, self::CLOUDFLARE)) return $cf;
+			// Without that header (its zone removes it) the others are not Cloudflare's word either.
+			if (self::is_trusted_proxy($remote, self::CLOUDFLARE)) return $cf !== '' ? $cf : $remote;
 			// Forwarding headers are read as they are (clean_ip() accepts only an address):
 			// sanitize_text_field() turns a header with one invalid UTF-8 byte into '', which
 			// hid the hop the proxy appended and let the visitor's X-Real-IP through.

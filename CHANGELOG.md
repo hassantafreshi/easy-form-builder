@@ -82,6 +82,17 @@ WordPress 6.3 or later and PHP 7.4 or later.
   counts an entry number that does not belong to its code the same way (not for staff, signed in or through their
   e-mailed link). `forms/response/get` returns of a reply its text, date and writer only. Tests:
   `tests/test-track-lookup-ratelimit.php`.
+* Changed: behind a private proxy that is not confirmed yet, the ordinary per-address limits (opening a form, e-mail and
+  SMS codes, payments, replies, drafts, uploads, recovery) are counted in 16 parts by the address the headers name
+  (`Privacy::limit_addr()`, so every caller of `Client_Ip::rate_key()`), so its visitors do not share one small limit.
+  Limits on guesses keep one counter for the proxy: `Client_Ip::guess_key()` and `guess()` (confirmation codes, the login
+  form per account, the address-wide lock of a protected form, unique values). They also count an IPv6 /48 with 4 times
+  the limit and the network of the Cloudflare server in front with 10 times. A Cloudflare address without
+  `CF-Connecting-IP` counts as itself. The final submit of the older payment fields counts an order's code that is not
+  found; a paid order is finished whatever the count. Tests: `test-proxy-check.php`, `test-track-lookup-ratelimit.php`,
+  `test-access-browser-lock.php`.
+* Fixed: on a right-to-left page the thank-you text and the entry's header show a confirmation code of digits and a dash in
+  the order it is typed, and the code box does too. Tests: `tests/test-thankyou-overrides.js`.
 * Add-ons: the catalogue knows Human Shield 0.1.3 (its per-IP limits trust forwarding headers only from declared
   proxies), so a site on 0.1.2 is offered Update on the Add-ons page.
 * Add-ons: the catalogue knows Persia Pay 1.0.2 (the pay box's gateway line is in the page's language, no longer

@@ -166,6 +166,14 @@ t('… the same visitor message (accTooMany with minutes)', (bool) preg_match('/
 Rate_Limit::$now += 900;
 t('after the window: open again', $try('open-sesame')['ok'], true);
 
+Rate_Limit::$now += 900;
+for ($n = 0; $n < 10; $n++) { $_SERVER['REMOTE_ADDR'] = '2001:db8:5:' . $n . '::1'; browser(); for ($i = 0; $i < 10; $i++) $try('y' . $n . '-' . $i); }
+$_SERVER['REMOTE_ADDR'] = '2001:db8:5:ff::1'; browser();
+t('IPv6: the networks of one /48 share the address-wide limit', $try('open-sesame')['code'], 'efb_access_locked');
+$_SERVER['REMOTE_ADDR'] = '2001:db8:6::1'; browser();
+t('… another /48 does not', $try('open-sesame')['ok'], true);
+$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+
 $dir = getenv('EFB_ACL_DIR') ?: __DIR__ . '/../vendor/access-list';
 if (!is_readable($dir . '/class-acl-provider.php')) {
 	echo "[SKIP] the Access List add-on is not in vendor/access-list\n";

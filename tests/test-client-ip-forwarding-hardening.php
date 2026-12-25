@@ -91,6 +91,7 @@ $deep = '203.0.113.9, ' . implode(', ', array_fill(0, 12, '10.0.0.1'));
 t('more than 10 trusted hops: stops at the 10th', $ip(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => $deep)), '10.0.0.1');
 t('public peer: XFF never read', $ip(array('REMOTE_ADDR' => '203.0.113.50', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6')), '203.0.113.50');
 t('Cloudflare edge: CF-Connecting-IP still used', $ip(array('REMOTE_ADDR' => '172.70.1.1', 'HTTP_CF_CONNECTING_IP' => '198.51.100.10')), '198.51.100.10');
+t('... without that header: the edge itself, not another header', $ip(array('REMOTE_ADDR' => '172.70.1.1', 'HTTP_X_FORWARDED_FOR' => '198.51.100.10', 'HTTP_X_REAL_IP' => '198.51.100.11')), '172.70.1.1');
 
 // ------------------------------------------------------------------ 3. X-Real-IP
 t('trusted proxy, no XFF: X-Real-IP', $ip(array('REMOTE_ADDR' => '192.168.1.1', 'HTTP_X_REAL_IP' => '198.51.100.11')), '198.51.100.11');
@@ -161,7 +162,7 @@ t('non-global IPv6 kept whole, one spelling', Privacy::limit_addr('FE80:0:0:0:0:
 // ------------------------------------------------------------------ 6. source checks
 $root = __DIR__ . '/../';
 $pub = file_get_contents($root . 'includes/class-Emsfb-public.php');
-t('lookup throttle keys on Client_Ip::rate_key() (limit_addr())', substr_count((string) file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-track-code.php'), "'trkf', Client_Ip::rate_key()"), 1);
+t('lookup throttle keys on Client_Ip::guess() (limit_addr())', substr_count((string) file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-track-code.php'), "Client_Ip::guess('trkf',"), 1);
 t('per-minute limiter keys on limit_addr()', strpos($pub, "md5( \\Emsfb\\Privacy::limit_addr( \$ip ) . '|' . gmdate( 'YmdHi' ) )") !== false, true);
 $panel = file_get_contents($root . 'includes/admin/class-Emsfb-panel.php');
 t('admin panel uses the resolver', strpos($panel, '$ip = \\Emsfb\\Privacy::client_ip();') !== false, true);
@@ -226,7 +227,7 @@ foreach (array('dsv', 'dld', 'dmi', 'psv') as $sc) t("drafts '{$sc}' keys on rat
 t("drafts 'dlf' keys on rate_key", substr_count($d, "'dlf', self::rk(\$ip)"), 2);
 t('drafts rk() is rate_key', strpos($d, 'Client_Ip::rate_key($ip)') !== false, true);
 t('drafts ip_hash keeps the address', strpos($d, "Rate_Limit::hash('draft-ip', \$ip)") !== false, true);
-t("unique 'uqf' keys on rate_key", strpos($src('class-Emsfb-unique.php'), 'Client_Ip::rate_key()') !== false, true);
+t("unique 'uqf' keys on guess_key", strpos($src('class-Emsfb-unique.php'), 'Client_Ip::guess_key()') !== false, true);
 t("signed download 'fdl' keys on limit_addr", strpos($src('class-Emsfb-uploads.php'), 'Privacy::limit_addr(Privacy::client_ip())') !== false, true);
 t('calendar rate_ok keys on limit_addr', strpos($src('class-Emsfb-calendar-rest.php'), '$ip = Privacy::limit_addr($ip);') !== false, true);
 t("recovery 'rcv' keys on limit_addr", strpos($pub, "Rate_Limit::hash('rcv', \\Emsfb\\Privacy::limit_addr(") !== false, true);

@@ -77,9 +77,9 @@ class Track_Code {
 
 	/* ---------------------------------------------------------------- lookups */
 
-	/** Codes not found that one address may have in a window (IPv6 per /64: rotating inside one network is one visitor). */
+	/** Codes not found that one address may have in a window, and its network (Client_Ip::guess()). */
 	private static function misses() {
-		return array('trkf', Client_Ip::rate_key(), max(1, (int) apply_filters('efb_track_fail_window', 15 * MINUTE_IN_SECONDS)), (int) apply_filters('efb_track_fail_max', 25));
+		return Client_Ip::guess('trkf', apply_filters('efb_track_fail_window', 15 * MINUTE_IN_SECONDS), apply_filters('efb_track_fail_max', 25));
 	}
 
 	/**
@@ -88,20 +88,17 @@ class Track_Code {
 	 */
 	public static function allowed() {
 		$m = self::misses();
-		if ($m[1] === '') return true;
-		return !Rate_Limit::full(...$m)
-			&& Rate_Limit::allow('trkb', $m[1], max(1, (int) apply_filters('efb_track_burst_window', 30)), (int) apply_filters('efb_track_burst_max', 40));
+		foreach ($m as $x) if (Rate_Limit::full(...$x)) return false;
+		return !$m || Rate_Limit::allow('trkb', Client_Ip::rate_key(), max(1, (int) apply_filters('efb_track_burst_window', 30)), (int) apply_filters('efb_track_burst_max', 40));
 	}
 
 	/** Just before the code is compared: counts a miss, in one step with its limit; found() gives it back. */
 	public static function look() {
-		$m = self::misses();
-		return $m[1] === '' || Rate_Limit::allow(...$m);
+		return Rate_Limit::allow_all(self::misses());
 	}
 
 	public static function found() {
-		$m = self::misses();
-		if ($m[1] !== '') Rate_Limit::give_back($m[0], $m[1], $m[2]);
+		foreach (self::misses() as $m) Rate_Limit::give_back($m[0], $m[1], $m[2]);
 	}
 
 	/** The answer while an address has to wait. */

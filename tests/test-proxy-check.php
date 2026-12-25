@@ -3,7 +3,7 @@
  * A private proxy in front of the site (Docker, nginx on the same host, a load balancer) is believed only after it was
  * seen to write the visitor's address itself, or when the owner declares it (Emsfb\Proxy_Check, Privacy::client_ip()).
  *
- *  1. Every per-visitor counter sees one address behind a private address nobody vouches for.
+ *  1. Behind a private address nobody vouches for: one counter of guesses, 16 counters of ordinary requests.
  *  2. learn(): which marked requests confirm a proxy, and which header is read from it afterwards.
  *  3. The site's check: seldom, one-time token; the button: administrator + nonce.
  *  4. The notice: only when the administrator's own request comes through an unconfirmed proxy after the check.
@@ -70,12 +70,23 @@ $m = Proxy_Check::MARK;
 $reset = function () { global $G; $G['opts'] = array(); $G['tr'] = array(); $G['cron'] = array(); };
 
 // ------------------------------------------------------------------ 1. nobody vouches for it
-$keys = array();
-for ($i = 1; $i <= 5; $i++) {
+$keys = $strict = array();
+for ($i = 1; $i <= 250; $i++) {
 	$_SERVER = $visit('172.18.0.5', "198.51.100.$i", "198.51.100.$i");
-	$keys[] = Client_Ip::rate_key();
+	$keys[Client_Ip::rate_key()] = 1;
+	$strict[method_exists('\\Emsfb\\Client_Ip', 'guess_key') ? Client_Ip::guess_key() : ''] = 1;
 }
-t('one counter for the unconfirmed proxy, whatever the headers say', array_values(array_unique($keys)), array('172.18.0.5'));
+t('guesses: one counter for the unconfirmed proxy, whatever the headers say', array_keys($strict), array('172.18.0.5'));
+t('ordinary requests: its visitors do not share one small limit; 16 counters, never more', count($keys), 16);
+$_SERVER = $visit('172.18.0.5', '198.51.100.7');
+t('... a visitor always has the same one', array(Client_Ip::rate_key() === Client_Ip::rate_key(), Client_Ip::rate_key() === Privacy::limit_addr(Privacy::client_ip()), strpos(Client_Ip::rate_key(), '172.18.0.5#')), array(true, true, 0));
+$k = Client_Ip::rate_key();
+$_SERVER = $visit('172.18.0.5', '198.51.100.7, 172.70.1.1', null, array('HTTP_CF_CONNECTING_IP' => '198.51.100.7'));
+t('... with Cloudflare in front of that proxy too', Client_Ip::rate_key(), $k);
+$_SERVER = $visit('172.18.0.5', null, '198.51.100.7');
+t('... and with X-Real-IP only', Client_Ip::rate_key(), $k);
+t('another address of the network is not split', Privacy::limit_addr('172.18.0.6'), '172.18.0.6');
+$_SERVER = $visit('172.18.0.5', '198.51.100.7');
 t('"once per person" has no address there: nobody is refused for somebody else', Client_Ip::limit_key(5), '');
 t('... and the site checks the proxy soon, once', array($G['scheduled'] ?? 0, isset($G['cron'][Proxy_Check::HOOK]), $G['ttl'][Proxy_Check::WAIT] ?? 0), array(1, true, 600));
 $_SERVER = $visit('203.0.113.5', '198.51.100.1');

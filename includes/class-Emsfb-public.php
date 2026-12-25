@@ -4063,8 +4063,12 @@ public function check_nonce_permission_efb($request) {
 							$payment_track_id = $id;
 							// The open order of this form as it was saved, with the gateway it was started with: the request's "payment"
 							// names nothing (efb_legacy_open_order(); a payment-framework entry is finished by its own provider check).
+							// A reference that is not found counts like a code that is not found. A paid order is finished whatever the count.
+							$look_efb = \Emsfb\Track_Code::look();
 							$order_efb = \efb_legacy_open_order($id, isset($request_data['id']) ? intval($request_data['id']) : 0);
+							$no_order_efb = array('success' => false, 'm' => esc_html__('We could not find an open payment for this form. If you have already paid, please do not pay again: contact the site owner with your payment receipt.', 'easy-form-builder') . ($look_efb ? '' : ' ' . \Emsfb\Track_Code::wait_text()));
 							if ($order_efb !== null) {
+								if ($look_efb) \Emsfb\Track_Code::found();
 								$payment_gateway = $order_efb['gateway'];
 								$saved_payment_content = $order_efb['rows'];
 								/* A one-time order is stored only once its gateway says it was paid: card/add's row alone let a page
@@ -4073,6 +4077,7 @@ public function check_nonce_permission_efb($request) {
 								 * (efb_legacy_payment_state; Persia Pay: efb_legacy_payment_verify below); any other answer, or none,
 								 * counts as unpaid (fail closed). */
 								$pay_state_efb = $payment_gateway === 'persiaPay' ? 'paid' : $this->legacy_payment_state_efb($saved_payment_content, $payment_gateway, (array) $submitted_values);
+								if (!$look_efb && $pay_state_efb !== 'paid') wp_send_json_success($no_order_efb, 200);
 								if ($pay_state_efb !== 'paid' && $pay_state_efb !== 'unverified') {
 									$response = array('success' => false, 'm' => esc_html__('Your payment has not been completed. Please pay before sending the form.', 'easy-form-builder'));
 									wp_send_json_success($response, 200);
@@ -4096,6 +4101,7 @@ public function check_nonce_permission_efb($request) {
 									// SPLIT §5.2: the ZarinPal verification lives in the PersiaPay add-on (efb_legacy_payment_verify).
 									$result = apply_filters('efb_legacy_payment_verify', null, $payment_gateway, $request_data, $amount, array('track' => $id, 'table' => $table_name_, 'settings' => is_array($plugin_settings) ? $plugin_settings : (array) $plugin_settings, 'rows' => $saved_payment_content));
 									if (!is_array($result)) {
+										if (!$look_efb) wp_send_json_success($no_order_efb, 200);
 										$m_lv_efb = is_wp_error($result) ? $result->get_error_message() : (class_exists('\\Emsfb\\Payments\\Readiness') ? \Emsfb\Payments\Readiness::visitor_text() : esc_html__('Online payment for this form is not available right now. Please try again later or contact the site.', 'easy-form-builder'));
 										wp_send_json_success(array('success' => false, 'm' => $m_lv_efb, 'code' => is_wp_error($result) ? 'pay_verify_failed' : 'pay_not_ready'), 200);
 										die();
@@ -4186,8 +4192,7 @@ public function check_nonce_permission_efb($request) {
 								/* A reference with no open payment row: already used for an
 								 * entry, or never created. The visitor may have paid, so tell
 								 * them not to pay twice and to keep their payment code. */
-								$response = array('success' => false, 'm' => esc_html__('We could not find an open payment for this form. If you have already paid, please do not pay again: contact the site owner with your payment receipt.', 'easy-form-builder'));
-								wp_send_json_success($response, 200);
+								wp_send_json_success($no_order_efb, 200);
 							}
 							$m = "Error 500";
 

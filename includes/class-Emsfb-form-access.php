@@ -539,14 +539,14 @@ class Form_Access {
 		return self::ip_key() . '|' . ($b !== '' ? $b : 'nocookie');
 	}
 
-	/** fail_wait() for this browser ($max), and for the whole address ($max × WIDE). */
+	/** fail_wait() for this browser ($max), and for the whole address, IPv6 by its /48 ($max × WIDE). */
 	public static function lock_wait($scope, $max, $window) {
-		return max(self::fail_wait($scope, $max, $window, self::bkey()), self::fail_wait($scope . 'w', $max * self::WIDE, $window));
+		return max(self::fail_wait($scope, $max, $window, self::bkey()), self::fail_wait($scope . 'w', $max * self::WIDE, $window, Client_Ip::guess_key(48)));
 	}
 
 	public static function lock_hit($scope, $window) {
 		self::fail_hit($scope, $window, self::bkey());
-		self::fail_hit($scope . 'w', $window);
+		self::fail_hit($scope . 'w', $window, Client_Ip::guess_key(48));
 	}
 
 	public static function ip_key() {

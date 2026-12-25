@@ -42,7 +42,7 @@ t('spoofed X-Forwarded-For / Client-IP / CF-Connecting-IP from a public address 
 t('plain REMOTE_ADDR', Client_Ip::get(array('REMOTE_ADDR' => '203.0.113.7')), '203.0.113.7');
 t('a private proxy nobody vouches for: its own address', Client_Ip::get(array('REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '203.0.113.8')), '127.0.0.1');
 $_SERVER['REMOTE_ADDR'] = '172.18.0.5'; $_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.8';
-t('... no per-person key there, the abuse counters count the proxy', array(Client_Ip::limit_key(5), Client_Ip::rate_key()), array('', '172.18.0.5'));
+t('... no per-person key there, the abuse counters count the proxy', array(Client_Ip::limit_key(5), Client_Ip::guess_key(), strpos(Client_Ip::rate_key(), '172.18.0.5#')), array('', '172.18.0.5', 0));
 unset($_SERVER['HTTP_X_FORWARDED_FOR']);
 t('a private address without forwarding headers is a visitor of the network', Client_Ip::limit_key(5), '172.18.0.5');
 unset($_SERVER['REMOTE_ADDR']);

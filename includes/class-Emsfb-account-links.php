@@ -85,11 +85,10 @@ class Account_Links {
 		$ip = Client_Ip::rate_key();
 		$n = (int) apply_filters('efb_login_fail_max', 10);
 		if ($ip === '' || $n <= 0) return true;
-		$one = array('lgna', $ip . '|' . strtolower((string) $name), 15 * MINUTE_IN_SECONDS);
-		$all = array('lgnf', $ip, $one[2]);
-		if (!$ok) return Rate_Limit::allow($one[0], $one[1], $one[2], $n) && Rate_Limit::allow($all[0], $all[1], $all[2], 4 * $n);
-		Rate_Limit::give_back(...$one);
-		Rate_Limit::give_back(...$all);
+		$c = Client_Ip::guess('lgna', 15 * MINUTE_IN_SECONDS, $n, '|' . strtolower((string) $name));
+		$c[] = array('lgnf', $ip, 15 * MINUTE_IN_SECONDS, 4 * $n);
+		if (!$ok) return Rate_Limit::allow_all($c);
+		foreach ($c as $x) Rate_Limit::give_back($x[0], $x[1], $x[2]);
 		return true;
 	}
 }

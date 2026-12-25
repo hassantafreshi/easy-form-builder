@@ -46,6 +46,18 @@ $fresh(); $GLOBALS['pp_routes'] = array(); $no('a subscription PayPal does not k
 $fresh(); $sub('ACTIVE', $PLAN); $no('another reference', $activate(null, 'EFBTEST2'));
 foreach (array('../../v1/x', 'P-PLANONE0001', 'ORDER1AAAA', array('I-SUBONE0001')) as $bad) { $fresh(); $r = $activate($bad); $no(json_encode($bad), $r); t('activate: PayPal is not asked for ' . json_encode($bad), $GLOBALS['pp_calls'], array()); }
 
+if (!class_exists('\\Emsfb\\Payments\\Service')) {
+	eval('namespace Emsfb\\Payments; class Service { public static $n = 1000000; public static function rate_ok($b, $l) { return self::$n-- > 0; } }');
+	$got = array();
+	foreach (array('EFBTEST1', 'EFBTEST2') as $ref) {
+		$fresh(); \Emsfb\Payments\Service::$n = 1;
+		$no('a refused subscription', $activate('I-SUBTWO0002', $ref));
+		$got[] = $activate('I-SUBTWO0002', $ref);
+	}
+	t('activate: the minute limit counts and answers alike for a waiting order and an unknown reference', array($got[0]['code'] ?? null, $got[0]), array('efb_rate_limited', $got[1]));
+	\Emsfb\Payments\Service::$n = 1000000;
+}
+
 /* 2. */
 $fresh(); $GLOBALS['pp_down'] = true;
 $r = $activate();

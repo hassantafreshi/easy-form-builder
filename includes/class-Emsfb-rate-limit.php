@@ -127,6 +127,16 @@ class Rate_Limit {
 		return $n > 0;
 	}
 
+	/** allow() for several counters ([scope, key, window, limit]): all of them are counted, or none. */
+	public static function allow_all(array $c) {
+		foreach ($c as $i => $x) {
+			if (self::allow(...$x)) continue;
+			foreach (array_slice($c, 0, $i) as $p) self::give_back($p[0], $p[1], $p[2]);
+			return false;
+		}
+		return true;
+	}
+
 	public static function full($scope, $key, $window, $limit) {
 		$n = self::ready() ? self::peek($scope, $key, (string) (int) floor(self::time() / max(1, (int) $window))) : self::plain($scope, $key, $window)[1];
 		return (int) $n >= (int) $limit;

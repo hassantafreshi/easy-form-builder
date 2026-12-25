@@ -57,4 +57,32 @@ class Client_Ip {
 		if ($ip === '' || $ip === '1.1.1.1') return '';
 		return Privacy::limit_addr($ip);
 	}
+
+	/** The key of a counter of guesses (codes, passwords): the address itself (IPv6 by its /64, or /48), whatever a header says. */
+	public static function guess_key($net = 64) {
+		return self::rate_key() === '' ? '' : Privacy::limit_addr(self::get(), $net);
+	}
+
+	/**
+	 * The counters of one guess, for Rate_Limit::allow_all(): $n for the address, 4 × $n for an IPv6 /48 (one connection
+	 * can have all of it), 10 × $n for the network of the Cloudflare server in front. array() without an address.
+	 */
+	public static function guess($scope, $window, $n, $who = '') {
+		$k = self::guess_key();
+		if ($k === '') return array();
+		$window = max(1, (int) $window);
+		$n = min(1000000, (int) $n);
+		$c = array(array($scope, $k . $who, $window, $n));
+		if (strpos($k, 'v6:') === 0) $c[] = array($scope, self::guess_key(48) . $who, $window, 4 * $n);
+		$at = Privacy::clean_ip($_SERVER['REMOTE_ADDR'] ?? '');
+		if ($at !== self::get()) {
+			$x = isset($_SERVER['HTTP_X_FORWARDED_FOR']) && is_string($_SERVER['HTTP_X_FORWARDED_FOR']) ? explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']) : array();
+			foreach (array($at, Privacy::clean_ip(end($x))) as $e) {
+				if (!Privacy::is_trusted_proxy($e, Privacy::CLOUDFLARE)) continue;
+				$c[] = array($scope, 'cf|' . Privacy::anonymize_ip($e) . $who, $window, 10 * $n);
+				break;
+			}
+		}
+		return $c;
+	}
 }

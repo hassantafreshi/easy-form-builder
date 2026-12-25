@@ -282,7 +282,7 @@ For any other proxy or CDN the plugin's screens show a notice with its address. 
 - wp-config.php: `define( 'EFB_TRUSTED_PROXIES', array( '127.0.0.1', '203.0.113.0/24' ) );`
 - Code: the `efb_trusted_proxies` filter.
 
-List only servers that add the visitor's address themselves. Until a proxy is known, limits such as "too many attempts" count everyone behind it together.
+List only servers that add the visitor's address themselves. Until a proxy is known, the limits on wrong confirmation codes and passwords count everyone behind it together.
 
 = What happens to my forms and entries if I delete the plugin? =
 They are kept. Deactivating or deleting Easy Form Builder leaves your forms, entries and uploaded files in place, so they are all back if you install it again. WordPress asks "Are you sure you want to delete Easy Form Builder and its data?" for every plugin; with the default setting Easy Form Builder still keeps them. To remove everything when the plugin is deleted, turn on Settings > Privacy > "Delete all data when the plugin is deleted" before you delete it. The plugin's row on the Plugins screen and the deactivation dialog say which of the two will happen.

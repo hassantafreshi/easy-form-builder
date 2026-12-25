@@ -6,7 +6,8 @@
  *  - Ordinary use of the response box (some mistyped codes, many re-checks of a good one) is never refused.
  *  - After efb_track_fail_max codes not found in a window the address waits; the next window starts again.
  *  - Lookups that arrive together share one count: never more than the limit are compared (20 processes, one database).
- *  - No address (WP-CLI): nobody is locked out. Another address is not affected. An IPv6 network counts as one.
+ *  - No address (WP-CLI): nobody is locked out. Another address is not affected. An IPv6 network counts as one, and the
+ *    networks of one /48 have four times the limit together.
  *  - The endpoints: the lookup and the reply (entry number + code) use the same limit; replies are sent without the
  *    addresses kept with them. (A paid order's final submit is never refused by it: no entry may be lost.)
  *
@@ -23,7 +24,13 @@ function t($name, $actual, $expected) {
 }
 require __DIR__ . '/f11-test-db.php';
 $inc = __DIR__ . '/../includes/';
-if (!is_file($inc . 'class-Emsfb-track-code.php')) { t('includes/class-Emsfb-track-code.php exists', false, true); echo "\nRESULTS: {$passed} passed, {$failed} failed\n"; exit(1); }
+if (!is_file($inc . 'class-Emsfb-track-code.php')) { t('includes/class-Emsfb-track-code.php exists', false, true); // The older payment fields: the final submit names the waiting order by its code.
+$i = strpos($pub, '$order_efb = \\efb_legacy_open_order(');
+$pay = $i === false ? '' : substr($pub, $i - 200, 5200);
+t('older payment fields: the order\'s code is counted before it is read, and given back when it is found', array((bool) preg_match('/\$look_efb = \\\\Emsfb\\\\Track_Code::look\(\);\s+\$order_efb = /', $pay), (bool) preg_match('/if \(\$order_efb !== null\) \{\s+if \(\$look_efb\) \\\\Emsfb\\\\Track_Code::found\(\);/', $pay)), array(true, true));
+t('... past the limit only an order that is not paid gets the answer of a code that is not found', substr_count($pay, "if (!\$look_efb && \$pay_state_efb !== 'paid') wp_send_json_success(\$no_order_efb, 200);"), 1);
+
+echo "\nRESULTS: {$passed} passed, {$failed} failed\n"; exit(1); }
 foreach (array('class-Emsfb-rate-limit.php', 'class-Emsfb-drafts.php', 'class-Emsfb-privacy.php', 'class-Emsfb-client-ip.php', 'class-Emsfb-track-code.php') as $f) require_once $inc . $f;
 use Emsfb\Rate_Limit;
 use Emsfb\Track_Code;
@@ -78,11 +85,49 @@ foreach (array('counter table' => true, 'transients' => false) as $with => $tabl
 	for ($i = 0; $i < 26; $i++) { $tick(2); $r[] = lookup('2001:db8:1:2::' . dechex($i + 1), 'bad'); }
 	t("{$with}: an IPv6 network counts as one visitor", array($r[24], $r[25]), array('not found', 'wait'));
 
+	$many = function (array $servers, $n) use ($tick) {
+		$got = 0;
+		for ($i = 0; $i < $n; $i++) {
+			$_SERVER = $servers[intdiv($i, 20)]; $tick(1);
+			if (!Track_Code::allowed() || !Track_Code::look()) return $got;
+			$got++;
+		}
+		return $got;
+	};
+	$reset($table);
+	$net = array(); for ($i = 0; $i < 15; $i++) $net[] = array('REMOTE_ADDR' => '2001:db8:7:' . dechex($i * 257) . '::1');
+	t("{$with}: 15 networks of one IPv6 /48: 100 codes not found, then it waits", $many($net, 300), 100);
+	t("{$with}: ... another /48 does not", lookup('2001:db8:8::1', 'good'), 'found');
+	$reset($table);
+	for ($i = 0; $i < 50; $i++) { $tick(2); $r[lookup('2001:db8:7:' . $i . '::1', 'good')] = 1; }
+	t("{$with}: ... a code that is found costs nothing there either", $many($net, 300), 100);
+	$reset($table);
+	$cf = array(); for ($i = 0; $i < 15; $i++) $cf[] = array('REMOTE_ADDR' => '172.70.1.' . $i, 'HTTP_CF_CONNECTING_IP' => '198.51.100.' . $i);
+	t("{$with}: one network of Cloudflare servers: 250 codes not found in all", $many($cf, 300), 250);
+	$reset($table);
+	$_SERVER = $cf[0]; for ($i = 0; $i < 30; $i++) Track_Code::look();
+	$_SERVER = $cf[1];
+	t("{$with}: ... each visitor behind it still has an own count", array(Track_Code::look()), array(true));
+
 	$reset($table);
 	$r = array();
 	for ($i = 0; $i < 60; $i++) { $_SERVER = array(); $r[(int) (Track_Code::look())] = 1; }
 	t("{$with}: without an address nobody is locked out", array_keys($r), array(1));
 }
+
+/* ---- the login form's own limit, on the same counters ---- */
+$reset(true);
+require_once $inc . 'class-Emsfb-account-links.php';
+$try = function ($ip, $name, $more = array()) { $_SERVER = array('REMOTE_ADDR' => $ip) + $more; return Emsfb\Account_Links::sign_in($name); };
+$n = 0; for ($i = 0; $i < 60; $i++) $n += (int) $try('203.0.113.9', 'anna');
+t('login: 10 wrong passwords for one account from one address', array($n, $try('203.0.113.9', 'ben'), $try('203.0.113.8', 'anna')), array(10, true, true));
+$n = 0; for ($i = 0; $i < 60; $i++) $n += (int) $try('2001:db8:9:' . $i . '::1', 'anna');
+t('login: 40 from the networks of one IPv6 /48', $n, 40);
+$reset(true);
+$n = 0; for ($i = 0; $i < 60; $i++) $n += (int) $try('172.18.0.5', 'anna', array('HTTP_X_FORWARDED_FOR' => '198.51.100.' . $i));
+t('login behind a proxy that is not confirmed: 10 for one account', $n, 10);
+$n = 0; for ($i = 0; $i < 60; $i++) $n += (int) $try('172.18.0.5', 'user' . $i, array('HTTP_X_FORWARDED_FOR' => '198.51.100.' . $i));
+t('... 60 visitors with a mistyped password each: nobody waits', $n, 60);
 
 /* ---- lookups that arrive together ---- */
 if (function_exists('pcntl_fork')) {
@@ -123,6 +168,12 @@ t('lookup: limit, CAPTCHA, count, compare, give back, in this order', !in_array(
 t('lookup: a reply is sent as its text, date and writer only', array((bool) preg_match('/SELECT content, date, rsp_by FROM `\$table_name` WHERE msg_id/', $get), strpos($get, 'SELECT *')), array(true, false));
 $i = strpos($pub, '"SELECT content, track, form_id FROM `$table_msg` WHERE msg_id = %d AND track = %s LIMIT 1"');
 t('reply: the entry number and code are compared under the same limit', $i !== false && strpos(substr($pub, $i - 900, 900), 'Track_Code::look()') !== false && strpos(substr($pub, $i, 900), 'Track_Code::found()') !== false, true);
+
+// The older payment fields: the final submit names the waiting order by its code.
+$i = strpos($pub, '$order_efb = \\efb_legacy_open_order(');
+$pay = $i === false ? '' : substr($pub, $i - 200, 5200);
+t('older payment fields: the order\'s code is counted before it is read, and given back when it is found', array((bool) preg_match('/\$look_efb = \\\\Emsfb\\\\Track_Code::look\(\);\s+\$order_efb = /', $pay), (bool) preg_match('/if \(\$order_efb !== null\) \{\s+if \(\$look_efb\) \\\\Emsfb\\\\Track_Code::found\(\);/', $pay)), array(true, true));
+t('... past the limit only an order that is not paid gets the answer of a code that is not found', substr_count($pay, "if (!\$look_efb && \$pay_state_efb !== 'paid') wp_send_json_success(\$no_order_efb, 200);"), 1);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
