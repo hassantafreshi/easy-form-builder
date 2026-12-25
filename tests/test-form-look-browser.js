@@ -11,6 +11,7 @@
  *  7. a field's error message never covers its label.
  *  8. a step name is whole: it wraps and gets smaller in a narrow step, it is never cut to "Pay…".
  *  9. the text of Previous, Next and Send stays inside its button, on a phone and when it is long.
+ * 10. the name of a payment gateway is not broken inside a word next to its card logos.
  *
  * Run: node tests/test-form-look-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
@@ -144,6 +145,14 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
       () => { const f = document.getElementById('body_efb_9').getBoundingClientRect(); const bad = [], hs = [], y = []; for (const x of document.querySelectorAll('button')) { const a = x.getBoundingClientRect(); hs.push(Math.round(a.height)); y.push(Math.round(a.top)); if (a.left < f.left - 1 || a.right > f.right + 1) bad.push(x.id + ' form'); for (const c of x.children) for (const t of c.getClientRects()) if (t.bottom > a.bottom + 1 || t.top < a.top - 1 || t.left < a.left - 1 || t.right > a.right + 1) bad.push(x.id + ' ' + c.tagName); } return { bad, hs, y }; });
     check(`the text of the buttons is inside them (${w}, ${rtl ? 'rtl' : 'ltr'}, ${k}, ${h})`, !r.bad.length, r);
     if (k === 'short') check(`one line, the height as before, Previous beside Next (${w}, ${rtl ? 'rtl' : 'ltr'}, ${h})`, r.hs.every((x) => x === { 'h-d-efb': 39, 'h-l-efb': 58, 'h-xl-efb': 66 }[h]) && (w < 375 || h === 'h-xl-efb' || r.y[0] === r.y[1]), r);
+  }
+
+  /* 10: the choice of gateway */
+  const logo = (w) => `<img class="efb efb-pf-gw-logo" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${w}' height='20'/%3E">`;
+  for (const w of [320, 375]) for (const rtl of [0, 1]) {
+    const r = await at(w, { rtl, css: css('public/assets/css/payment-field-efb.css'), box: 'padding:0 28px', body: '<div class="efb-pf-choose-list">' + ['Tap Payments', 'PayTabs', 'Mollie'].map((n) => `<label class="efb efb-pf-gw" style="font-size:18px"><input type="radio" class="efb efb-pf-gw-in"><span class="efb efb-pf-gw-name">${n}</span><span class="efb efb-pf-gw-logos">${logo(36)}${logo(56)}${logo(40)}</span></label>`).join('') + '</div>' },
+      () => [...document.querySelectorAll('.efb-pf-gw')].map((l) => { const n = l.querySelector('.efb-pf-gw-name'); const g = document.createRange(); g.selectNodeContents(n); const L = l.getBoundingClientRect(); return { rows: new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size, words: n.textContent.split(' ').length, out: [...l.children].some((c) => { const q = c.getBoundingClientRect(); return q.left < L.left || q.right > L.right; }) }; }));
+    check(`gateway names are whole words, all inside the box (${w}, ${rtl ? 'rtl' : 'ltr'})`, r.every((x) => x.rows <= x.words && !x.out), r);
   }
 
   await b.close();

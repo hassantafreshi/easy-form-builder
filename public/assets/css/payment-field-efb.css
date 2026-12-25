@@ -127,8 +127,8 @@ label.efb-pf-gw:has(input:focus-visible) { outline: 3px solid var(--efb-pf-accen
 /* The plugin's own "label input[type=radio].efb { visibility: hidden }" would hide the native radio and take it out of
    the keyboard order: this one stays visible and focusable. */
 label.efb-pf-gw input[type="radio"].efb.efb-pf-gw-in { visibility: visible; flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--efb-pf-accent, #202a8d); }
-.efb-pf-gw-name { flex: 1 1 auto; overflow-wrap: anywhere; }
-.efb-pf-gw-logos { display: inline-flex; gap: .3rem; flex: 0 0 auto; }
+.efb-pf-gw-name { flex: 1 1 auto; overflow-wrap: break-word; }
+.efb-pf-gw-logos { display: inline-flex; gap: .3rem; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
 .efb-pf-gw-logo { height: 20px; width: auto; max-width: 3.5rem; object-fit: contain; }
 .efb-pf-gwbox[hidden] { display: none !important; }
 .efb-pf-receipt { display: inline-block; margin-block-start: .4rem; }
