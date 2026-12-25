@@ -136,6 +136,8 @@ $labels = $yn->query('//label[@onclick]');
 $ok = $labels->length === 2;
 foreach ($labels as $l) if (preg_match('/efbm|fine|it\'s/', $l->getAttribute('onclick')) || strpos($l->getAttribute('onclick'), 'yesNoGetEFB(this.getAttribute(\'data-value\')') !== 0) $ok = false;
 t('yes / no: the handler reads the answer from the label (no owner text inside the script)', $ok, $labels->length ? $labels->item(0)->getAttribute('onclick') : 'no label');
+$l = efb_ra_dom(efb_ra_render(efb_ra_form(function ($k, $v) { return $v; }))['yesNo'])->query('//label[@onclick]');
+t('yes / no: an ordinary answer stays in the handler as before', $l->length === 2 && strpos($l->item(0)->getAttribute('onclick'), "yesNoGetEFB('Yes', ") === 0 && strpos($l->item(1)->getAttribute('onclick'), "yesNoGetEFB('No', ") === 0);
 t('yes / no: the answer, its radio and the label shown keep the owner\'s text', $labels->length === 2 && $labels->item(0)->getAttribute('data-value') === "Yes, it's \"fine\"\\" && $yn->query('.//input', $labels->item(0))->item(0)->getAttribute('value') === "Yes, it's \"fine\"\\"
 	&& trim($labels->item(0)->textContent) === "Yes, it's \"fine\"\\", $labels->length ? $labels->item(0)->getAttribute('data-value') : '');
 
@@ -158,6 +160,12 @@ t('empty limits and columns of a field do not stop the page', is_array($x) && co
 $x = null;
 try { $x = efb_ra_render(efb_ra_form(function ($k, $v, $opt) { return $opt && $k === 'price' ? '' : $v; }))['payMultiselect']; } catch (\Throwable $e) { $x = null; $err = $e->getMessage(); }
 t('a paid multiselect with an empty price shows 0.00 (the page does not stop)', is_string($x) && strpos($x, '0.00 USD') !== false, isset($err) ? $err : substr((string) $x, 0, 80));
+
+$notes = array();
+set_error_handler(function ($no, $msg) use (&$notes) { if (strpos($msg, 'kindx') !== false) $notes[] = $msg; return true; });
+$x = efb_ra_render(array_map(function ($r) { return isset($r['file']) ? array('file' => 'kindx') + $r : $r; }, efb_ra_form(function ($k, $v) { return $v; })));
+restore_error_handler();
+t('a file kind that does not exist reads "File", without a PHP notice', !$notes && strpos($x['dadfile'], 'File') !== false, implode(' ', $notes));
 
 /* 4. Rows and stored text of an ordinary form are not changed. */
 $have = function_exists('emsfb_row_attrs_efb') && function_exists('emsfb_row_attrs_json_efb');
