@@ -41,6 +41,9 @@
  * them. Only the log decides (efb_suite_addon_caused): a failed check that is not about an add-on still fails, even in a
  * file that loads one. With the add-ons there, a missing add-on file fails as before.
  *
+ * A file that checked nothing is never a PASS: it counted 0 checks, printed nothing, or ended before the RESULTS line it
+ * has (a page closed under a browser test, an exit in the code under test), and no [SKIP] line says why.
+ *
  * Exit: 0 when no file failed (skips are not failures), 1 otherwise, 2 on a usage error. PHP 7.4 or later.
  */
 
@@ -227,6 +230,11 @@ function efb_suite_result($file, $code, $secs, $log, $timed_out) {
 	$status = $timed_out || $code !== 0 || $failed > 0 ? 'FAIL' : ($skip ? 'SKIP' : 'PASS');
 	$why = $timed_out ? 'timed out' : ($code !== 0 && $failed === 0 ? "exit $code" : '');
 	if ($status === 'SKIP' && preg_match('/\[SKIP\]\s*(.+)/', $out, $sm)) $why = trim($sm[1]);
+	if ($status === 'PASS' && $passed + $failed === 0) {
+		if ($found || trim($out) === '') $why = 'checked nothing, and no [SKIP] line says why';
+		elseif (!preg_match('/RESULTS?:/', $out) && preg_match('/RESULTS?:/', (string) @file_get_contents($file))) $why = 'ended before its RESULTS line';
+		if ($why !== '') $status = 'FAIL';
+	}
 	// No add-on in vendor/, and the log shows the missing add-on as the cause of every failure: not a failure of the code
 	// under test. (Naming a vendor/<addon> path is not enough: a core check that fails in such a file still fails.)
 	if ($status === 'FAIL' && !$timed_out && EFB_SUITE_NO_ADDONS && efb_suite_addon_caused($out, $failed)) {

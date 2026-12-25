@@ -217,6 +217,14 @@ list($code, $out) = $run(array('--no-site', $e4, $e5, $e6, $addon_checks), array
 t('r10 B4: a lower-case core label ("the add-on catalog lists 40, got 39") beside a missing add-on note still FAILS', $code === 1 && strpos($out, '[FAIL] ' . $e4) !== false, $out);
 t('r10 B4: ...a generic "the add-on\'s screen" beside a failed check naming the missing add-on still FAILS', strpos($out, '[FAIL] ' . $e5) !== false, $out);
 t('r10 B4: ...while failed checks that each name the missing add-on ("drawing-board add-on", AdnDBF, vendor/…) are SKIPs', strpos($out, '[SKIP] ' . $e6) !== false && strpos($out, '[SKIP] ' . $addon_checks) !== false, $out);
+/* A file that checked nothing passed in silence: 0 of 0, no output at all, or an end before its own last line. */
+$no = array('zero' => '<?php echo "%s: 0 passed, 0 failed\n";', 'empty' => '<?php $x = 1;', 'early' => '<?php echo "[PASS] one\n"; exit; echo "%s: 1 passed, 0 failed\n";');
+$yes = array('said' => '<?php echo "[SKIP] no such thing here\n%s: 0 passed, 0 failed (skipped)\n";', 'words' => '<?php echo "all good\n%s: all passed\n";');
+foreach ($no + $yes as $k => $src) file_put_contents($nf[$k] = "$tmp/test-nothing-$k.php", str_replace('%s', 'RESULTS', $src));
+list($code, $out) = $run(array_merge(array('--no-site'), array_values($nf)));
+t('a file that counted 0 checks without a [SKIP] line, printed nothing, or ended before its RESULTS line FAILS and says why', array($code, strpos($out, '[FAIL] ' . $nf['zero'] . '  (0 passed; checked nothing') !== false, strpos($out, '[FAIL] ' . $nf['empty'] . '  (no count; checked nothing') !== false, strpos($out, '[FAIL] ' . $nf['early'] . '  (no count; ended before') !== false) === array(1, true, true, true), $out);
+t('...one that says why it was skipped is a SKIP with that reason, one without counts passes as before', strpos($out, '[SKIP] ' . $nf['said'] . '  (0 passed; no such thing here') !== false && strpos($out, '[PASS] ' . $nf['words']) !== false, $out);
+array_map('unlink', $nf);
 @unlink($nv); @unlink("$tmp/page-lib.php"); @rmdir("$tmp/core-novendor/tests"); @rmdir("$tmp/core-novendor");
 @rmdir("$tmp/no-addons/composer"); @rmdir("$tmp/no-addons");
 

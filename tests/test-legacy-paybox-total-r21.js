@@ -20,7 +20,7 @@ const W = require('./wp-env');
 
 let passed = 0, failed = 0;
 const t = (name, ok, info) => { if (ok) { passed++; console.log('[PASS] ' + name); } else { failed++; console.log('[FAIL] ' + name + (info !== undefined ? ': ' + JSON.stringify(info).slice(0, 600) : '')); } };
-for (const a of ['paypal', 'persiapay']) if (!fs.existsSync(path.join(__dirname, '..', 'vendor', a))) { console.log(`[SKIP] vendor/${a} is not here\nRESULTS: 0 passed, 0 failed`); process.exit(0); }
+for (const a of ['paypal', 'persiapay']) if (!fs.existsSync(path.join(__dirname, '..', 'vendor', a))) { console.log(`[SKIP] vendor/${a} is not here\nRESULTS: 0 passed, 0 failed (skipped: vendor/${a} is not here)`); process.exit(0); }
 if (W.skipWithoutWp('older pay boxes, the total as the choices')) process.exit(0);
 W.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending']);
 const ctlOf = (file) => (...a) => { const o = W.wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(path.join(__dirname, 'e2e-wp', file))};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };

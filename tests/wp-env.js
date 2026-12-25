@@ -259,7 +259,7 @@ function skipWithoutWp(name) {
   if (available()) return false;
   if (site().kind === 'env') { console.log(`[FAIL] ${site().from} names a WordPress that is not there: ${wpLoad()}`); process.exit(1); }
   console.log(`[SKIP] ${name || 'this test'} needs WordPress (${site().from}): set EFB_WP_ROOT and EFB_WP_URL (see tests/wp-env.js)`);
-  console.log('RESULTS: 0 passed, 0 failed');
+  console.log('RESULTS: 0 passed, 0 failed (skipped: no WordPress, EFB_WP_ROOT)');
   process.exit(0);
 }
 

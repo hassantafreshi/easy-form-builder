@@ -20,7 +20,7 @@ const W = require('./wp-env');
 
 let passed = 0, failed = 0;
 const t = (name, ok, info) => { if (ok) { passed++; console.log('[PASS] ' + name); } else { failed++; console.log('[FAIL] ' + name + (info !== undefined ? ': ' + JSON.stringify(info).slice(0, 700) : '')); } };
-if (!fs.existsSync(path.join(__dirname, '..', 'vendor', 'persiapay', 'persia_pay-efb.js'))) { console.log('[SKIP] vendor/persiapay is not here\nRESULTS: 0 passed, 0 failed'); process.exit(0); }
+if (!fs.existsSync(path.join(__dirname, '..', 'vendor', 'persiapay', 'persia_pay-efb.js'))) { console.log('[SKIP] vendor/persiapay is not here\nRESULTS: 0 passed, 0 failed (skipped: vendor/persiapay is not here)'); process.exit(0); }
 if (W.skipWithoutWp('older Persia Pay field, a payment that cannot start')) process.exit(0);
 W.keepSite(['WPLANG', 'usermeta:locale', 'emsfb_onboarding_pending', 'pay_persiapay']);
 const ctlOf = (file) => (...a) => { const o = W.wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(path.join(__dirname, 'e2e-wp', file))};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
