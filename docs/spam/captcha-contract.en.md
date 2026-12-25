@@ -79,13 +79,15 @@ Returns `['ok' => bool, 'code' => string, 'provider' => string, 'score' => float
 | `invalid_response` | the answer was not JSON, or not the service's shape (fails closed) |
 | `failed` | the service said no |
 | `expired` | the token was spent or is older than its life (`token_ttl` + 60 s) |
-| `replay` | this token was already accepted once (another request id) |
+| `replay` | this token was already accepted once (for another request) |
 | `hostname` | solved on another host (every service but reCAPTCHA v2; filter `efb_captcha_check_hostname`) |
 | `action` | a token for another action (v3, Turnstile; core asks for `efb_submit`, login `efb_login` when set) |
 | `low_score` | v3 score under the minimum (outside a form a low score is always a refusal) |
 | `challenge` | v3 score too low on a form with `rc3_fallback`: show the v2 checkbox (forms only) |
 
-Args: `provider`, `request_id` / `idempotency_key` (a UUID; a network retry with the same id is not a replay), `kind`
+Args: `provider`, `request_id` / `idempotency_key` (a UUID; the same id again is not a replay, three times at most. Give an
+id the server made for this very request, as core does with `Form_Runtime::retry_id()` (session, place, content and the
+browser's id), never the browser's id alone; leave it out where a repeat is not needed), `kind`
 (`v2`: the checkbox of a v3 form with the fallback), `action`, `low_score` (`block` default outside forms, `soft` = ok
 with `spam` true), `settings` (tests), `form_id` and `sid` (the submit's, for `efb_captcha_pre_verify`).
 

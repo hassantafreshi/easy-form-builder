@@ -1264,8 +1264,8 @@ class Verification {
 			self::trace('verify.captcha', array('form_id' => $st['fid'], 'code' => 'missing'));
 			return self::err('efb_captcha_missing', self::t('vrfCaptchaFirst'), 422);
 		}
-		$rid = isset($st['j']['request_id']) && is_string($st['j']['request_id']) ? $st['j']['request_id'] : '';
-		$args = array('form' => $st['rows'][0], 'provider' => $eff['id'], 'low_score' => 'block', 'request_id' => $rid);
+		// Single use (no request id): the page asks for each code with a new token or with this session's pass.
+		$args = array('form' => $st['rows'][0], 'provider' => $eff['id'], 'low_score' => 'block');
 		// The invisible kinds ask for a token of their own action; a widget's token is the form's (its box or the copy in the code block).
 		if ($eff['provider']->kind() === 'invisible') $args['action'] = 'efb_otp';
 		$r = Spam::verify_captcha($tok, 'otp', $args);

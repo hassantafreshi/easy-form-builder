@@ -176,7 +176,7 @@ class Registry {
 			if ($rid !== '' && function_exists('set_transient')) set_transient($opt, $rid, (int) $ttl + 600);
 			return true;
 		}
-		return $rid !== '' && function_exists('get_transient') && get_transient($opt) === $rid;
+		return $rid !== '' && function_exists('get_transient') && get_transient($opt) === $rid && \Emsfb\Rate_Limit::reserve('cptk', $h, 'r', $end, 3);
 	}
 
 	public static function option($id) {

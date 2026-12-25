@@ -20,6 +20,17 @@ class Form_Runtime {
         return hash('sha256',wp_json_encode($data));
     }
 
+    /**
+     * An id (UUID) that only a repeat of this very request has: the same tab session, place, request id and content.
+     * For a check that lets such a repeat pass once more (a CAPTCHA token after a lost answer); '' = treat it as new.
+     */
+    public static function retry_id($kind,$fid,$data) {
+        $p=self::verify($data['runtime_token'] ?? '',$fid); $rid=$data['request_id'] ?? '';
+        if (!is_array($p) || !is_string($rid) || !preg_match('/^[a-f0-9-]{36}$/D',$rid)) return '';
+        $h=hash_hmac('sha256',implode('|',array('retry',$p['owner'],$p['sid'],$kind,(int)$fid,$rid,self::fingerprint($data))),wp_salt('nonce'));
+        return substr($h,0,8).'-'.substr($h,8,4).'-4'.substr($h,13,3).'-a'.substr($h,17,3).'-'.substr($h,20,12);
+    }
+
     public static function replay($kind,$fid,$data) {
         if (empty($data['request_id']) && empty($data['runtime_token'])) return false;
         $status=self::status($kind,$fid,$data);

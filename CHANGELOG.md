@@ -526,6 +526,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
   while the notification is off (`Form_Package::lift_contacts()`, `save_tlg()`): the builder no longer gets the bot, a
   form's own bot stays as it is, and switching a notification off and on again keeps its numbers and texts. A form saved
   by an older version is cleaned at its next save. Tests: the two above.
+* Hardening: a solved CAPTCHA is good for one request of one visitor. A repeat after a lost answer still passes (three times
+  at most) when it is the same request: the same tab session, place and content (`Form_Runtime::retry_id()`); a code request
+  takes each token once. Question CAPTCHA: a question takes three answers and is good for one request, and a form with your
+  own questions asks for one of them. ALTCHA: the solution has to be of the form's own complexity. Both routes read the form's
+  stored choice, so a page from a cache asks the right check too, and count a visitor as the other limits do. Tests:
+  `tests/test-captcha-single-use.php`, `tests/test-captcha-own-checks.php`.
 * Hardening: a form's design keys (colours, sizes, classes, icons, positions), field ids and types are kept to plain
   values when a form is saved, opened in the builder or shown (`emsfb_row_attrs_efb()`), and the owner's texts (choices,
   buttons, placeholders, Yes / No) are escaped where the form prints them; choices keep their own names, and stored

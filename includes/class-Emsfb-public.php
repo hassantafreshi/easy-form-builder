@@ -3756,7 +3756,7 @@ public function check_nonce_permission_efb($request) {
 					$captcha_check_efb = \Emsfb\Spam::verify_captcha((string) $response, 'form', array(
 						'form'       => $form_fields_array[0],
 						'settings'   => $plugin_settings,
-						'request_id' => isset($request_data['request_id']) && is_string($request_data['request_id']) ? $request_data['request_id'] : '',
+						'request_id' => \Emsfb\Form_Runtime::retry_id('form', intval($request_data['id'] ?? 0), $this->operation_data),
 						// F02 phase 2: the pass of this session's code request stands for the widget (efb_captcha_pre_verify).
 						'form_id'    => intval($request_data['id'] ?? 0),
 						'sid'        => isset($session_id) ? (string) $session_id : '',
@@ -4655,7 +4655,7 @@ public function check_nonce_permission_efb($request) {
 		if ($pass === '' || !get_transient($pass)) {
 			$chk = \Emsfb\Spam::verify_captcha(isset($data['valid']) && is_scalar($data['valid']) ? (string) $data['valid'] : '', 'reply', array(
 				'settings' => $setting, 'provider' => $eff['id'], 'low_score' => 'block',
-				'request_id' => isset($data['request_id']) && is_string($data['request_id']) ? $data['request_id'] : '',
+				'request_id' => \Emsfb\Form_Runtime::retry_id('reply', 0, (array) $data),
 			));
 			if (empty($chk['ok'])) {
 				$this->efb_trace('submit.blocked', array('gate' => 'captcha_' . $chk['provider'], 'codes' => $chk['code'], 'reason' => 'reply without a valid CAPTCHA token'));
@@ -4695,7 +4695,7 @@ public function check_nonce_permission_efb($request) {
 		if ($eff['provider'] === null || $eff['provider']->kind() === 'widget') return null;
 		$chk = \Emsfb\Spam::verify_captcha(isset($request_data['valid']) && is_scalar($request_data['valid']) ? (string) $request_data['valid'] : '', 'login', array(
 			'form' => $s0, 'settings' => $settings, 'provider' => $eff['id'], 'low_score' => 'block',
-			'request_id' => isset($request_data['request_id']) && is_string($request_data['request_id']) ? $request_data['request_id'] : '',
+			'request_id' => \Emsfb\Form_Runtime::retry_id('login', intval($request_data['id'] ?? 0), $this->operation_data),
 		));
 		if (!empty($chk['ok'])) return null;
 		$this->efb_trace('submit.blocked', array('form_id' => intval($this->id), 'gate' => 'captcha_' . $chk['provider'], 'codes' => $chk['code'], 'reason' => 'recovery request without a valid CAPTCHA token'));
