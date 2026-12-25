@@ -12,6 +12,7 @@
  *  8. a step name is whole: it wraps and gets smaller in a narrow step, it is never cut to "Pay…".
  *  9. the text of Previous, Next and Send stays inside its button, on a phone and when it is long.
  * 10. the name of a payment gateway is not broken inside a word next to its card logos.
+ *     Nor is a choice of a ranking next to its arrows.
  * 11. a theme whose root text is 10 px (Hestia and others on Bootstrap 3) does not make the texts of a form tiny: a size in
  *     rem has its size in px as the least.
  *
@@ -162,6 +163,12 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
     const r = await at(w, { rtl, css: css('public/assets/css/payment-field-efb.css'), box: 'padding:0 28px', body: '<div class="efb-pf-choose-list">' + ['Tap Payments', 'PayTabs', 'Mollie'].map((n) => `<label class="efb efb-pf-gw" style="font-size:18px"><input type="radio" class="efb efb-pf-gw-in"><span class="efb efb-pf-gw-name">${n}</span><span class="efb efb-pf-gw-logos">${logo(36)}${logo(56)}${logo(40)}</span></label>`).join('') + '</div>' },
       () => [...document.querySelectorAll('.efb-pf-gw')].map((l) => { const n = l.querySelector('.efb-pf-gw-name'); const g = document.createRange(); g.selectNodeContents(n); const L = l.getBoundingClientRect(); return { rows: new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size, words: n.textContent.split(' ').length, out: [...l.children].some((c) => { const q = c.getBoundingClientRect(); return q.left < L.left || q.right > L.right; }) }; }));
     check(`gateway names are whole words, all inside the box (${w}, ${rtl ? 'rtl' : 'ltr'})`, r.every((x) => x.rows <= x.words && !x.out), r);
+  }
+
+  for (const [w, box] of [[320, 'padding:0 28px'], [375, 'padding:0 28px'], [1280, 'width:645px;margin:auto']]) for (const rtl of [0, 1]) {
+    const r = await at(w, { rtl, css: css('public/assets/css/choices-efb.css') + '*{font-family:sans-serif}', box, body: '<ul class="efb efb-rank-list">' + ['Development', 'Training', 'Two short words', 'Donaudampfschifffahrtsgesellschaftskapitän'].map((n) => `<li class="efb efb-rank-item"><span class="efb efb-rank-grip">=</span><span class="efb efb-rank-n">1</span><span class="efb efb-rank-label" style="font-size:18px">${n}</span><span class="efb efb-rank-btns"><button type="button" class="efb">^</button><button type="button" class="efb">v</button></span></li>`).join('') + '</ul>' },
+      () => [...document.querySelectorAll('.efb-rank-item')].map((l) => { const n = l.querySelector('.efb-rank-label'), g = document.createRange(); g.selectNodeContents(n); const L = l.getBoundingClientRect(); return { rows: new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size, h: Math.round(L.height), out: [...l.children].some((c) => { const q = c.getBoundingClientRect(); return q.left < L.left || q.right > L.right; }) }; }));
+    check(`ranking: whole words, all inside the box (${w}, ${rtl ? 'rtl' : 'ltr'})`, r.every((x) => !x.out) && r[0].rows === 1 && r[1].rows === 1 && r[2].rows <= 3 && (w < 1280 || r[3].rows === 1), r);
   }
 
   /* 11: texts sized in rem */
