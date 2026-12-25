@@ -2,8 +2,9 @@
 /**
  * QA r21 P2 (decision 22): an owner is offered the fix. PayPal (a paid form of the older field ended in an error after
  * the money was taken) and Google Sheets (the paid amount) had no version in the catalogue, so a site with the older
- * copy never got an Update button.
- *  1. The catalogue names a version of both, declared in a file every older copy of the add-on has too (a file only the
+ * copy never got an Update button. Hardening round (2026-12-25): the same for the ten add-ons that declared no version
+ * and whose files changed in it.
+ *  1. The catalogue names a version of each, declared in a file every older copy of the add-on has too (a file only the
  *     new copy has reads as "not there": no Update).
  *  2. An older copy (the same files without a version) reads as 0.0.0 and is offered Update; the new copy is not; an
  *     older copy with one of its files missing is "missing", not Update.
@@ -32,6 +33,16 @@ use Emsfb\Addon_Catalog as C;
 $old = array(
 	'AdnPAP' => array( 'vendor/paypal/paypalefb.php', 'vendor/paypal/routes-efb.php', 'vendor/paypal/class-Emsfb-paypal.php' ),
 	'AdnGoS' => array( 'vendor/googlesheet/class-Emsfb-googlesheet.php', 'vendor/googlesheet/googlesheet-send-efb.php' ),
+	'AdnSPF' => array( 'vendor/stripe/class-Emsfb-stripe-payment.php' ),
+	'AdnSS'  => array( 'vendor/smssended/smsefb.php' ),
+	'AdnSMF' => array( 'vendor/logic/logic/class-Emsfb-logic-validator.php', 'vendor/logic/class-Emsfb-logic-validator.php' ),
+	'AdnPDP' => array( 'vendor/persiadatepicker/persiandate.php' ),
+	'AdnADP' => array( 'vendor/arabicdatepicker/arabicdate.php' ),
+	'AdnATF' => array( 'vendor/autofill/autofillefb.php' ),
+	'AdnTLG' => array( 'vendor/telegram/telegram-new-efb.php' ),
+	'AdnADR' => array( 'vendor/address/routes-efb.php', 'vendor/address/class-Emsfb-address.php' ),
+	'AdnALT' => array( 'vendor/altcha/routes-efb.php', 'vendor/altcha/class-Emsfb-altcha-provider.php' ),
+	'AdnQCP' => array( 'vendor/question-captcha/routes-efb.php', 'vendor/question-captcha/class-Emsfb-question-captcha-provider.php' ),
 );
 $tmp = rtrim( sys_get_temp_dir(), '/' ) . '/efb-r21-offer-' . getmypid();
 foreach ( $old as $code => $files ) {

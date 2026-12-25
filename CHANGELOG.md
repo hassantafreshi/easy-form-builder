@@ -725,6 +725,12 @@ Upload these add-on zips before core 4.3.2 (release order, owner decision 3); `d
   before, and a typed value is encoded in the API's address and body. With several search fields the form is looked up
   once all of them have a value, and a row of the data set has to match each. Tests: `tests/test-autofill-own-form-http.php`; in
   the add-ons' repository `tests/test-autofill-own-form.php`.
+* Hardening: stricter checks of requests, rights and output across the plugin and its add-ons (the lines above). Every
+  add-on that changed has a new version and the catalogue knows it, so a site with an older copy is offered Update:
+  Persia Pay 1.0.7, PayPal 1.0.2, Google Sheets 1.0.2, Human Shield 0.1.4, Drawing Board, Omise, Payplug, PayTabs and Tap
+  Payments 1.0.1, Paymob 1.1.1, Xendit 1.1.2; Stripe, SMS, Telegram, Conditional Logic, Auto-Populate, Address & Postal,
+  ALTCHA, Question CAPTCHA and the Persian and Arabic date pickers declare their first one (1.0.1). Settings, keys and
+  stored entries are not touched by an Update. Test: `tests/test-addon-version-offer-r21.php`.
 * Paymob: when the form has no name or mobile field, the visitor types them next to Pay (Paymob never gets "NA" for a missing value, owner decision 15); the settings show the Integration IDs as a table.
 * Stripe and PayPal: the amount column of their payments table (`emsfb_pay_`) is `decimal(15,3)`; an existing `decimal(12,2)` column is widened once, so KWD, BHD, OMR and JOD amounts keep their three decimals (BUGS-FOUND row 135).
 * Xendit: refunds made in the Xendit dashboard, outside Easy Form Builder, are recorded on the payment.
