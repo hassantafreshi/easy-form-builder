@@ -40,11 +40,35 @@ $t('an unknown code, an empty list, unreadable rows: none', array($gw('NOSUCHCOD
 // The submit handler: the gateway comes from the order; it is completed once, while it waits.
 $src = file_get_contents(__DIR__ . '/../includes/class-Emsfb-public.php');
 $a = strpos($src, '\\efb_legacy_open_order($id');
-$body = substr($src, $a, strpos($src, '$db_update_result = $this->update_message_db();', $a) - $a);
+$body = substr($src, $a, strpos($src, '$db_update_result = $this->update_message_db(', $a) - $a);
 $t('the submit reads the gateway from the order, never from the request', array($a !== false, strpos($body, "\$payment_gateway = \$order_efb['gateway'];") !== false, strpos($src, "\$request_data['payment']")), array(true, true, false));
 $t('Persia Pay is verified for every order of it', (bool) preg_match('/if \(\$payment_gateway == "persiaPay"\) \{.{0,200}efb_legacy_payment_verify/s', $body), true);
-preg_match('/\tpublic function update_message_db\(\)\{.*?\n\t}\n/s', $src, $m);
+preg_match('/\tpublic function update_message_db\([^)]*\) ?\{.*?\n\t}\n/s', $src, $m);
 $t('only a waiting entry is written', (bool) preg_match("/'read_' => 2 \)/", $m[0]), true);
+
+// Two entries may carry one code (codes stored before they were checked): the answers go to the order that was read.
+if (!function_exists('wp_date')) { function wp_date($f) { return gmdate($f); } }
+eval('class Efb_Order_Pub { public $db; public $id; public $value; public $ip = ""; public $upload_files_efb = array(); public $claimed = 0; private function claim_uploaded_files_efb($v) { $this->claimed++; } ' . $m[0] . '}');
+$pub = new Efb_Order_Pub();
+$pub->db = $db;
+$pub->id = 'SAMECODE0001';
+$pub->value = '[{"new":1}]';
+$row = function ($form, $read, $c) use ($db, $pay, $opt) {
+	$db->insert('wp_emsfb_msg_', array('form_id' => $form, 'track' => 'SAMECODE0001', 'content' => is_array($c) ? json_encode($c) : $c, 'read_' => $read, 'ip' => '', 'date' => '2026-12-25 10:00:00', 'read_date' => '2026-12-25 10:00:00'));
+	return $db->insert_id;
+};
+$now = function () use ($db) { $o = array(); foreach ($db->get_results("SELECT msg_id, read_, content FROM wp_emsfb_msg_ WHERE track = 'SAMECODE0001' ORDER BY msg_id") as $r) $o[(int) $r->msg_id] = array((int) $r->read_, $r->content === '[{"new":1}]'); return $o; };
+$a7 = $row(7, 2, array($opt, $pay('stripe')));
+$b8 = $row(8, 2, array($opt, $pay('persiaPay')));
+$c7 = $row(7, 0, array($opt));
+$o = efb_legacy_open_order('SAMECODE0001', 7);
+$t('the order says which entry it is', $o['msg_id'] ?? null, $a7);
+$t('one entry is written: this form\'s order', array($pub->update_message_db($o['msg_id'] ?? 0), $now()), array(1, array($a7 => array(0, true), $b8 => array(2, false), $c7 => array(0, false))));
+$t('... once', array($pub->update_message_db($a7), $pub->claimed), array(0, 1));
+$t('a finished entry is never written', array($pub->update_message_db($c7), $now()[$c7]), array(0, array(0, false)));
+$d8 = $row(8, 2, array($opt, $pay('persiaPay')));
+$t('without a number (an older caller): one waiting entry of the code, the newest', array($pub->update_message_db(), $now()[$b8], $now()[$d8]), array(1, array(2, false), array(0, true)));
+$t('the submit passes the order\'s entry on to everything that belongs to it', array(substr_count($src, "\$order_efb['msg_id']") >= 3, strpos($body, 'WHERE track')), array(true, false));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

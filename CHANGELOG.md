@@ -489,6 +489,9 @@ WordPress 6.3 or later and PHP 7.4 or later.
   payment framework is completed by the framework only, and a waiting entry is written once. The minute limits of the
   payment routes use the shared atomic counters (`Emsfb\Rate_Limit`). Tests: `tests/test-pay-legacy-order.php`,
   `tests/test-pay-legacy-complete-http.php`, `tests/test-pay-minute-limits.php`.
+* Hardening: that submit stores its answers, unique values, verified contacts and files on the entry it read, by its
+  number (`efb_legacy_open_order()` returns `msg_id`, `update_message_db()` takes it): stored entries that share a
+  code stay apart. Tests: test-pay-legacy-order.php, test-pay-legacy-complete-http.php.
 * Hardening: an uploaded `.heic` / `.heif` file is checked to be that image format (its `ftyp` box), on every host's
   libmagic version, and a `.tar` more closely; photos from phones and cameras upload as before. Tests:
   `tests/test-upload-guard.php`.

@@ -8,7 +8,8 @@
  *     request names (or none); then the entry holds the answers and the payment, once;
  *  S  Stripe: not paid = waits, whatever the request names; paid = completed, also when a cached page names nothing;
  *  F  a payment of another form is not completed through this one;
- *  P  an entry of a payment-framework gateway is completed by its own provider check only.
+ *  P  an entry of a payment-framework gateway is completed by its own provider check only;
+ *  C  two waiting orders that carry one code (codes stored before they were checked): each is completed on its own.
  *
  * Run (under the e2e lock): source the e2e env; php tests/test-pay-legacy-complete-http.php
  */
@@ -55,6 +56,7 @@ if ( ! function_exists( 'Emsfb\\curl_init' ) ) {
 	}
 	add_action( 'rest_api_init', function () {
 		register_rest_route( 'efb-e2e/v1', 'zp-legacy', array( 'methods' => 'POST', 'permission_callback' => '__return_true', 'callback' => function ( $r ) {
+			if ( $r['of'] ) $GLOBALS['wpdb']->update( $GLOBALS['wpdb']->prefix . 'emsfb_msg_', array( 'track' => (string) $r['code'] ), array( 'track' => (string) $r['of'] ) ); // two entries, one code
 			$s = (array) efb_zp_legacy();
 			$a = isset( $s['last'] ) ? $s['last'] : '';
 			if ( $a !== '' && $r['pay'] ) { $s[ $a ]['paid'] = 1; efb_zp_legacy( $s ); }
@@ -153,8 +155,26 @@ foreach (array('stripe', 'persiaPay', 'efbmock') as $g) {
 	t("P the form submit does not complete it (the request names {$g})", $state($P, $pt, $r), $waits);
 }
 
+/* ---------------------------------------------------------------- C */
+$C = $M->ctl('legacy-form', 'stripe', 'PAY-OUT complete C');
+$H->ctl('f03-field', (string) $C['form_id'], $C['email'], 'unique=1');
+$ct = (string) ($start($C, '25', 'forms/payment/stripe/card/add')['id'] ?? '');
+$zo = (string) ($start($Z, '250000', 'forms/payment/persia/add')['id'] ?? '');
+$zp = json_decode($H->http('POST', '/wp-json/efb-e2e/v1/zp-legacy', array('of' => $zo, 'code' => $ct))['body'], true);
+$other = $entry($Z, $ct);
+t('C two orders wait under one code', array((string) $entry($C, $ct)['read_'], (string) $other['read_']), array('2', '2'));
+$r = $finish($C, '25', $ct, array());
+$e = $entry($C, $ct);
+t('C the paid one is completed, its code back', array(!empty($r['success']), $r['track'] ?? '', (string) $e['read_'], in_array('email', $kinds($e), true)), array(true, $ct, '0', true));
+t('C the other one is as it was and still waits', array((string) $entry($Z, $ct)['read_'], $entry($Z, $ct)['raw'] ?? '-'), array('2', $other['raw'] ?? ''));
+t('C the unique answer belongs to the completed entry', array_map('intval', array_column((array) ($H->ctl('f03-uniq', (string) $C['form_id'])['rows'] ?? array()), 'msg_id')), array((int) ($e['msg_id'] ?? 0)));
+$H->http('POST', '/wp-json/efb-e2e/v1/zp-legacy', array('pay' => 1));
+$r = $finish($Z, '250000', $ct, array('payment' => 'persiaPay', 'auth' => $zp['authority'] ?? ''));
+t('C then the other one is completed too', array(!empty($r['success']), (string) $entry($Z, $ct)['read_'], in_array('email', $kinds($entry($Z, $ct)), true)), array(true, '0', true));
+t('C ... and the first one keeps its answers', $entry($C, $ct)['raw'] ?? '-', $e['raw'] ?? '');
+
 $M->restore();
-$M->ctl('form-delete', $S['form_id'], $Z['form_id'], $P['form_id']);
+$M->ctl('form-delete', $S['form_id'], $Z['form_id'], $P['form_id'], $C['form_id']);
 $M->ctl('fake', '0');
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

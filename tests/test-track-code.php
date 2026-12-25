@@ -104,6 +104,9 @@ t('make(): the length cannot be read: 12', $lens[3], array_fill(0, 7, 12));
 $GLOBALS['wpdb'] = $db = new Code_Db(); $db->len = false; $db->used = array(1, 2);
 Track_Code::make('date_num');
 t('make(): a code in use is drawn again', $db->asked, 3);
+$GLOBALS['wpdb'] = $db = new Code_Db(); $db->len = array('type' => 'char', 'length' => 12); $db->used = range(1, 9);
+Track_Code::make('date_num');
+t('... until a free one is found, also on a busy day with the shorter column', $db->asked, 10);
 
 /* ---------------------------------------------------------------- 3. the columns */
 $cols = function ($tc, $track, $coll = 'utf8mb4_unicode_ci') { return array('wp_emsfb_stts_' => array('tc' => array('Type' => $tc, 'Collation' => $coll)), 'wp_emsfb_msg_' => array('track' => array('Type' => $track, 'Collation' => $coll))); };

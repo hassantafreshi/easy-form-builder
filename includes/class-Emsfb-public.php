@@ -4159,10 +4159,7 @@ public function check_nonce_permission_efb($request) {
 								$this->value = sanitize_text_field(json_encode($filtered, JSON_UNESCAPED_UNICODE));
 								$this->id = isset($request_data['payid']) ? sanitize_text_field($request_data['payid']) : '';
 								// F03: the legacy gateways store the answers on the paid entry: its unique values are claimed for it.
-								if (!empty($this->unique_pending_efb)) {
-									$pay_msg_efb = (int) $this->db->get_var($this->db->prepare("SELECT msg_id FROM `$table_name_` WHERE track = %s ORDER BY msg_id DESC LIMIT 1", $this->id));
-									$this->unique_claim_efb($pay_msg_efb > 0 ? $pay_msg_efb : null);
-								}
+								if (!empty($this->unique_pending_efb)) $this->unique_claim_efb($order_efb['msg_id']);
 								// F02: the legacy gateways store the answers on the paid entry: the verified values are the ones
 								// stored (with the server's badge) and the codes are used once, for that entry.
 								if (!empty($this->verification_claims)) {
@@ -4176,10 +4173,9 @@ public function check_nonce_permission_efb($request) {
 									}
 									$this->value = sanitize_text_field(json_encode($filtered, JSON_UNESCAPED_UNICODE));
 									$this->verification_consume_efb();
-									$pay_msg_vr_efb = (int) $this->db->get_var($this->db->prepare("SELECT msg_id FROM `$table_name_` WHERE track = %s ORDER BY msg_id DESC LIMIT 1", $this->id));
-									$this->verification_after_insert_efb($pay_msg_vr_efb);
+									$this->verification_after_insert_efb($order_efb['msg_id']);
 								}
-								$db_update_result = $this->update_message_db();
+								$db_update_result = $this->update_message_db($order_efb['msg_id']);
 								// A second send of the same paid order at the same moment: stored and announced by the first one.
 								if ($db_update_result === 0) {
 									wp_send_json_success(array('success' => true, 'ID' => $request_data['id'], 'track' => $this->id, 'nonce' => wp_create_nonce($this->id)), 200);
@@ -5366,17 +5362,19 @@ public function check_nonce_permission_efb($request) {
 		return \Emsfb\Track_Code::make($style);
 	}
 
-	public function update_message_db(){
+	/** The answers of a waiting order. $msg_id: its entry (efb_legacy_open_order()); 0: the newest waiting entry of the code. */
+	public function update_message_db($msg_id = 0){
 		if(empty($this->db)){
             global $wpdb;
             $this->db = $wpdb;
         }
 		$table_name = $this->db->prefix . "emsfb_msg_";
-		$updated = $this->db->update( $table_name, array( 'content' => $this->value , 'read_' =>0,  'ip'=>$this->ip , 'read_date'=>wp_date('Y-m-d H:i:s') ), array( 'track' => $this->id, 'read_' => 2 ) );
+		if (!$msg_id) $msg_id = (int) $this->db->get_var($this->db->prepare("SELECT msg_id FROM `{$table_name}` WHERE track = %s AND read_ = 2 ORDER BY msg_id DESC LIMIT 1", (string) $this->id));
+		$updated = $this->db->update( $table_name, array( 'content' => $this->value , 'read_' =>0,  'ip'=>$this->ip , 'read_date'=>wp_date('Y-m-d H:i:s') ), array( 'msg_id' => (int) $msg_id, 'read_' => 2 ) );
 		if ($updated === 0) return 0; // no order waits under this code any more
 		$this->claim_uploaded_files_efb($this->value);
 		if (!empty($this->upload_files_efb) && class_exists('\\Emsfb\\Uploads')) {
-			$form_of_entry_efb = (int) $this->db->get_var($this->db->prepare("SELECT form_id FROM `{$table_name}` WHERE track = %s ORDER BY msg_id DESC LIMIT 1", (string) $this->id));
+			$form_of_entry_efb = (int) $this->db->get_var($this->db->prepare("SELECT form_id FROM `{$table_name}` WHERE msg_id = %d", (int) $msg_id));
 			\Emsfb\Uploads::register_media($this->upload_files_efb, $form_of_entry_efb, (string) $this->id);
 		}
 		return $updated;

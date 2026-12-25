@@ -263,11 +263,11 @@ if (!function_exists('efb_legacy_open_order')) {
 	 * the older Persia Pay field saves its bill without one. An entry of any other gateway is not such an order: the
 	 * payment framework completes its entries itself (Payments\Service).
 	 *
-	 * @return array{form_id: int, gateway: string, rows: array}|null
+	 * @return array{msg_id: int, form_id: int, gateway: string, rows: array}|null msg_id: the entry; a code alone may name two.
 	 */
 	function efb_legacy_open_order($track, $form_id) {
 		global $wpdb;
-		$v = $wpdb->get_row($wpdb->prepare("SELECT content FROM `{$wpdb->prefix}emsfb_msg_` WHERE track = %s AND form_id = %d AND read_ = 2 ORDER BY msg_id DESC LIMIT 1", (string) $track, (int) $form_id));
+		$v = $wpdb->get_row($wpdb->prepare("SELECT msg_id, content FROM `{$wpdb->prefix}emsfb_msg_` WHERE track = %s AND form_id = %d AND read_ = 2 ORDER BY msg_id DESC LIMIT 1", (string) $track, (int) $form_id));
 		$rows = $v ? \emsfb_json_decode_efb($v->content, true) : null;
 		if (!is_array($rows) || !$rows) return null;
 		$gw = array();
@@ -276,6 +276,6 @@ if (!function_exists('efb_legacy_open_order')) {
 		}
 		$gw = $gw ? array_keys($gw) : array('persiaPay');
 		$g = count($gw) === 1 ? (string) $gw[0] : '';
-		return in_array($g, array('stripe', 'paypal', 'persiaPay'), true) ? array('form_id' => (int) $form_id, 'gateway' => $g, 'rows' => $rows) : null;
+		return in_array($g, array('stripe', 'paypal', 'persiaPay'), true) ? array('msg_id' => (int) $v->msg_id, 'form_id' => (int) $form_id, 'gateway' => $g, 'rows' => $rows) : null;
 	}
 }

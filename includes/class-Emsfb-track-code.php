@@ -31,7 +31,7 @@ class Track_Code {
 			if (is_array($col) && !empty($col['length'])) $room = min($room, (int) $col['length']);
 			elseif (is_wp_error($col)) $room = 12;
 		}
-		for ($i = 0; $i < 3; $i++) {
+		for ($i = 0; $i < 10; $i++) { // the older, shorter column holds fewer codes a day
 			$code = self::compose((string) $style, $room);
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
 			if ($table === '' || !$wpdb->get_var($wpdb->prepare("SELECT msg_id FROM `{$table}` WHERE track = %s LIMIT 1", $code))) break;
