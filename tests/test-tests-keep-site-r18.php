@@ -110,6 +110,7 @@ file_put_contents("$tmp/run.php", '<?php require ' . var_export($lib, true) . ';
 	. ' echo "READY\n"; sleep(120); echo "not stopped\n";');
 $runCmd = function ($mode, $up = '') use ($tmp) { return array(PHP_BINARY, "$tmp/run.php", $mode, $up); };
 
+$next(); // what the helpers of before QA r21 had caught of the site's mails goes with any start: not this guard's change
 $base = $snap();
 $baseUsers = $users();
 $baseMu = $muList();
@@ -152,8 +153,9 @@ $fixBase();
 
 /* ---------------------------------------------------------------- T1 b: the same with `timeout -s KILL`. */
 $tk = function ($s) use ($runCmd) { return 'timeout -s KILL ' . (int) $s . ' ' . implode(' ', array_map('escapeshellarg', $runCmd('basic'))) . ' 2>&1'; };
-$o1 = (string) shell_exec($tk(6));
-$o2 = (string) shell_exec($tk(6));
+$tkr = function () use ($tk) { for ($s = 6, $o = ''; $s <= 48 && strpos($o, 'READY') === false; $s *= 2) $o = (string) shell_exec($tk($s)); return $o; }; // a busy machine: longer, so the run has changed the site
+$o1 = $tkr();
+$o2 = $tkr();
 list($out) = $next();
 t('T1 b. (two runs killed by `timeout -s KILL` after they changed the site)', strpos($o1, 'READY') !== false && strpos($o2, 'READY') !== false, substr($o1 . ' | ' . $o2, -300));
 $atBase('T1 b. after the next start');

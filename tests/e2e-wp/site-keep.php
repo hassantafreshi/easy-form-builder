@@ -106,6 +106,15 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		return array( 'emsfb_pro', 'emsfb_pro_activeCode', 'emsfb_pro_ac_date', 'emsfb_pro_confirmed', 'emsfb_pro_confirm', 'emsfb_license_info', 'emsfb_license_lapse_cause', 'emsfb_license_failed_since', 'emsfb_license_fail_reason' );
 	}
 
+	/**
+	 * Whether option $n follows from another setting of the site and is written by any page load that meets it: the licence
+	 * state from the plan and the code (QA r20 T4), what the plugin noted about the language packs from the site's language
+	 * (QA r21 T3). What is written so from a test's plan or language is not the owner's change.
+	 */
+	function efb_e2e_site_follows( $n ) {
+		return in_array( (string) $n, efb_e2e_site_licence_names(), true ) || 0 === strpos( (string) $n, 'emsfb_language_packs_' );
+	}
+
 	/** QA r20 T4: the columns of the settings row besides its id and setting. */
 	function efb_e2e_site_row_cols() {
 		return array( 'email', 'edit_by', 'date' );
@@ -473,9 +482,18 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 		return efb_e2e_site_made_dir() . '/inflight';
 	}
 
-	/** Removes the inflight folder (and efb-e2e-made) when they are empty. */
+	/**
+	 * Removes the inflight folder (and efb-e2e-made) when they are empty. QA r21 T5: a mark whose process was killed after
+	 * its run had been put back belongs to no run that would drop it: it goes here, when no start can wait for it any more.
+	 */
 	function efb_e2e_site_inflight_rmdir() {
 		$dir = efb_e2e_site_inflight_dir();
+		foreach ( (array) glob( $dir . '/*.json' ) as $f ) {
+			$r = json_decode( (string) @file_get_contents( $f ), true );
+			if ( ! is_array( $r ) || microtime( true ) - (float) ( $r['t'] ?? 0 ) < 60 ) continue;
+			$now = efb_e2e_site_pid_start( (int) ( $r['pid'] ?? 0 ) );
+			if ( '' === $now || ( null !== $now && null !== ( $r['start'] ?? null ) && (string) $now !== (string) $r['start'] ) ) @unlink( $f );
+		}
 		if ( is_dir( $dir ) && ! glob( $dir . '/*' ) ) @rmdir( $dir );
 		$made = efb_e2e_site_made_dir();
 		if ( is_dir( $made ) && ! glob( $made . '/*' ) ) @rmdir( $made );
@@ -769,6 +787,8 @@ if ( ! function_exists( 'efb_e2e_site_snap' ) ) {
 				}
 			}
 		}
+		// The owner has chosen another site language since: what the plugin noted about its packs goes with it.
+		if ( array_key_exists( 'option:WPLANG', $kept ) ) foreach ( array_keys( $put ) as $key ) if ( 0 === strpos( $key, 'option:emsfb_language_packs_' ) ) unset( $put[ $key ] );
 		$part    = array( 'row' => null, 'options' => array() );
 		$rowPut  = array_values( array_filter( array_keys( $put ), function ( $k ) { return 0 === strpos( $k, 'row' ); } ) );
 		$rowKept = array_values( array_filter( array_keys( $kept ), function ( $k ) { return 0 === strpos( $k, 'row' ); } ) );

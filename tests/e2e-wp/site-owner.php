@@ -115,12 +115,14 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 	}
 
 	/**
-	 * Whether this process ($o: what it wrote) means to change licence option $n itself: it changed the plan or the code in
-	 * the settings row, or it is a WP-CLI command that names the option or runs a script of the owner. Otherwise it only
-	 * wrote what follows from the plan it found.
+	 * Whether this process ($o: what it wrote) means to change option $n (efb_e2e_site_follows()) itself: it changed the
+	 * plan or the code in the settings row (for the language packs: the site's language), or it is a WP-CLI command that
+	 * names the option or runs a script of the owner. Otherwise it only wrote what follows from the plan it found.
 	 */
 	function efb_e2e_site_owner_means( array $o, $n ) {
-		if ( isset( $o['row']['row:package_type'] ) || isset( $o['row']['row:activeCode'] ) ) return true;
+		if ( 0 === strpos( (string) $n, 'emsfb_language_packs_' ) ) {
+			if ( isset( $o['opts']['WPLANG'] ) ) return true;
+		} elseif ( isset( $o['row']['row:package_type'] ) || isset( $o['row']['row:activeCode'] ) ) return true;
 		if ( 'cli' !== PHP_SAPI ) return false;
 		$argv = implode( ' ', array_map( 'strval', (array) ( $_SERVER['argv'] ?? array() ) ) );
 		if ( preg_match( '/(?<![\w])' . preg_quote( $n, '/' ) . '(?![\w])/', $argv ) ) return true;
@@ -130,7 +132,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 	/** Notes each licence option a request writes: what the site had there just before, and what is there after it (efb_e2e_site_late()). */
 	function efb_e2e_site_lic_listen() {
 		if ( 'cli' === PHP_SAPI ) return;
-		$is  = static function ( $n ) { return empty( $GLOBALS['efb_e2e_site_busy'] ) && in_array( (string) $n, efb_e2e_site_licence_names(), true ); };
+		$is  = static function ( $n ) { return empty( $GLOBALS['efb_e2e_site_busy'] ) && efb_e2e_site_follows( $n ); };
 		$pre = static function ( $n ) use ( $is ) {
 			if ( ! $is( $n ) ) return;
 			$l   = $GLOBALS['efb_e2e_site_lic'][ $n ] ?? null;
@@ -211,7 +213,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 			efb_e2e_site_late( $run );
 			$o   = (array) ( $GLOBALS['efb_e2e_site_owner'] ?? array() );
 			$lic = array();
-			foreach ( array_intersect( efb_e2e_site_licence_names(), array_map( 'strval', array_keys( (array) ( $o['opts'] ?? array() ) ) ) ) as $n ) if ( ! efb_e2e_site_owner_means( $o, $n ) ) $lic[] = $n;
+			foreach ( array_map( 'strval', array_keys( (array) ( $o['opts'] ?? array() ) ) ) as $n ) if ( efb_e2e_site_follows( $n ) && ! efb_e2e_site_owner_means( $o, $n ) ) $lic[] = $n;
 			$kept = static function () use ( $wpdb, $run ) {
 				$raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'efb_e2e_site_keeps' ) ); // phpcs:ignore
 				foreach ( (array) ( null === $raw ? array() : maybe_unserialize( $raw ) ) as $k ) if ( (int) ( $k['pid'] ?? 0 ) === (int) $run ) return $k;
@@ -313,7 +315,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		foreach ( array_keys( $o['opts'] ) as $n ) {
 			// The copy of the row follows the row; the helpers' own options are never the owner's.
 			if ( 'emsfb_settings' === $n || 'emsfb_request_health_v1' === $n || 0 === strpos( $n, 'efb_e2e_' ) || ! $match( $n ) ) continue;
-			if ( in_array( $n, efb_e2e_site_licence_names(), true ) && ! efb_e2e_site_owner_means( $o, $n ) ) continue;
+			if ( efb_e2e_site_follows( $n ) && ! efb_e2e_site_owner_means( $o, $n ) ) continue;
 			$r = $wpdb->get_row( $wpdb->prepare( "SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = %s", $n ), ARRAY_A ); // phpcs:ignore
 			$items[ 'option:' . $n ] = array( 'has' => (bool) $r, 'v' => $r ? array( 'v' => base64_encode( (string) $r['option_value'] ), 'a' => (string) $r['autoload'] ) : null );
 		}
