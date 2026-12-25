@@ -60,8 +60,8 @@ testFalse('T1.5 no inline color style on normal form', baseline.includes('style=
 test('T1.6 passing null overrides produces identical output', funTnxEfb('TRK123', '', '', null), baseline);
 test('T1.7 passing empty overrides produces identical output', funTnxEfb('TRK123', '', '', {}), baseline);
 
-testTrue('T1.8 the code stands alone, left to right', baseline.includes('<bdi dir="ltr">TRK123</bdi>'));
-testTrue('T1.9 a code of digits and a dash keeps its order', ['261225-12345', '٢٦١٢٢٥-١٢٣٤٥'].every((c) => funTnxEfb(c, '', '').includes(`<bdo dir="ltr">${c}</bdo>`)));
+testTrue('T1.8 the code stands alone on one line, left to right', baseline.includes('<bdi dir="ltr" style="display:inline-block">TRK123</bdi>'));
+testTrue('T1.9 a code of digits and a dash keeps its order', ['261225-12345', '٢٦١٢٢٥-١٢٣٤٥'].every((c) => funTnxEfb(c, '', '').includes(`<bdo dir="ltr" style="display:inline-block">${c}</bdo>`)));
 
 // ── T2: full styled override (what CR2 of Scenario M returns) ────────────────
 const ov = {

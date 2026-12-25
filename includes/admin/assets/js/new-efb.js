@@ -1091,7 +1091,7 @@ function funTnxEfb(val, title, message, ov) {
   // The code reads as it is typed on a right-to-left page too; digits and a dash alone (٢٦١٢٢٥-١٢٣) need the order forced.
   const isoTnx = /^[\p{Nd}-]+$/u.test(val) ? 'bdo' : 'bdi';
   const trckCd = `
-  <div class="efb fs-4"><h5 class="efb mt-3 efb fs-4 ${clr_doneMessageEfb} text-center" id="doneTrackEfb">${trackLabelTnx}: <strong><${isoTnx} dir="ltr">${val}</${isoTnx}></strong></h5>
+  <div class="efb fs-4"><h5 class="efb mt-3 efb fs-4 ${clr_doneMessageEfb} text-center" id="doneTrackEfb">${trackLabelTnx}: <strong><${isoTnx} dir="ltr" style="display:inline-block">${val}</${isoTnx}></strong></h5>
                <input type="text" class="efb hide-input efb d-none " value="${val}" id="trackingCodeEfb">
                <div id="alert"></div>
            <button type="button" class="efb btn  ${corner} efb ${valj_efb[0].button_color}  ${trackBtnTxt}  ${show_track ? 'd-block mx-auto' : 'd-none mx-auto'} efb-btn-lg my-3 fs-5" onclick="copyCodeEfb('trackingCodeEfb' ,'trackingCodeEfb2')">
