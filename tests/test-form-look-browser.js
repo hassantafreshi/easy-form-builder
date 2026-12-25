@@ -62,6 +62,7 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
   for (const rtl of [0, 1]) for (const [w, box] of [[320, 'padding:0 20px'], [375, 'padding:0 20px'], [1280, 'width:645px;margin:auto'], [1280, 'width:300px;margin:auto'], [1280, 'width:1100px;margin:auto']]) {
     const r = await at(w, { rtl, box, body: MATRIX }, rects); const name = `${rtl ? 'rtl' : 'ltr'}, window ${w}, ${box.split(';')[0]}`;
     check(`matrix: the stars stay in the form (${name})`, r.stars.length === 10 && r.stars.every((s) => s.l >= r.f.l && s.r <= r.f.r) && r.sw <= r.vw, r);
+    check(`matrix: five stars in one row, each at least 24 px wide (${name})`, [0, 5].every((k) => r.stars.slice(k, k + 5).every((x) => x.t === r.stars[k].t && x.w >= 24)), r.stars);
     check(`matrix: the question keeps room to be read (${name})`, r.lab.every((l) => l.w >= 120), r.lab);
     if (/1100/.test(box)) check(`matrix: a wide form looks as before, two thirds and one third (${name})`, Math.abs(rtl ? r.stars[0].r - 467 : r.stars[0].l - 813) <= 1 && r.stars.slice(0, 5).every((s) => s.t === r.stars[0].t), r);
   }
