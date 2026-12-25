@@ -38,7 +38,7 @@ class EfbOosDb {
 	public function get_row($q, $o = null) { return strpos($q, 'telegram_contact') !== false && $this->tlg ? array($this->tlg['token'], $this->tlg['chats']) : null; }
 	public function suppress_errors($x = true) { return false; }
 	public function get_col($q) { return preg_match("/ (\w+) = '([^']*)'/", $q, $m) && $this->tlg[$m[1] === 'bot_token' ? 'token' : 'chats'] === $m[2] ? array('5') : array(); }
-	public function query($q) { preg_match("/SET (\w+) = '([^']*)' WHERE form_id IN \(5\)/", $q, $m); $this->tlg[$m[1] === 'bot_token' ? 'token' : 'chats'] = $m[2]; return 1; }
+	public function update($t, $v, $w) { if ($w === array('form_id' => 5)) foreach ($v as $k => $x) $this->tlg[$k === 'bot_token' ? 'token' : 'chats'] = $x; return 1; }
 	public function get_var($q) { return $this->entry; }
 }
 $wpdb = new EfbOosDb();

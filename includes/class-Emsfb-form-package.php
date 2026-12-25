@@ -221,7 +221,7 @@ class Form_Package {
 		$show = $wpdb->suppress_errors(true); // no table before the add-on's first use
 		// phpcs:disable WordPress.DB.PreparedSQL
 		$ids = $wpdb->get_col($wpdb->prepare("SELECT form_id FROM `{$t}` WHERE {$col} = %s", $old) . ($chat ? $wpdb->prepare(" AND (bot_token IS NULL OR bot_token IN ('', %s))", $open(get_option('emsfb_telegram_bot_token', ''))) : ''));
-		$put = function ($v) use ($wpdb, $t, $col, $ids) { foreach (array_chunk(array_map('intval', $ids), 500) as $i) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET {$col} = %s WHERE form_id IN (" . implode(',', $i) . ')', $v)); };
+		$put = function ($v) use ($wpdb, $t, $col, $ids) { foreach ($ids as $i) $wpdb->update($t, array($col => $v), array('form_id' => (int) $i), array('%s'), array('%d')); };
 		// phpcs:enable
 		if ($ids) {
 			$put('');
