@@ -42,7 +42,7 @@ const check = (label, ok, detail) => { console.log((ok ? '[PASS] ' : '[FAIL] ') 
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const go = async (q) => {
     await p.goto('http://site.test/track' + q);
-    await p.addScriptTag({ content: `var efb_var={rtl:0,text:new Proxy({}, {get:(t,k)=>typeof k==='string'?k:undefined}),images:{head:'http://site.test/head.png'}};var lan_name_emsFormBuilder='en';var pro_efb=true;var poster_emsFormBuilder='';var ajax_object_efm={rtl:0,text:new Proxy({}, {get:(t,k)=>typeof k==='string'?k:undefined})};var setting_emsFormBuilder={scaptcha:false};function change_url_back_persia_pay_efb(){}` + grab('replaceContentMessageEfb') + grab('text_nr_efb') + grab('efbOrderOf') + sanitizeSrc + imgRadio });
+    await p.addScriptTag({ content: `var efb_var={rtl:0,text:new Proxy({}, {get:(t,k)=>typeof k==='string'?k:undefined}),images:{head:'http://site.test/head.png'}};var lan_name_emsFormBuilder='en';var pro_efb=true;var poster_emsFormBuilder='';var ajax_object_efm={rtl:0,text:new Proxy({}, {get:(t,k)=>typeof k==='string'?k:undefined})};var setting_emsFormBuilder={scaptcha:false};function change_url_back_persia_pay_efb(){}` + grab('efb_esc_efb') + grab('replaceContentMessageEfb') + grab('text_nr_efb') + grab('efbOrderOf') + sanitizeSrc + imgRadio });
     await p.addScriptTag({ path: R + 'response-viewer-efb.js' });
   };
   // 1) tracker page

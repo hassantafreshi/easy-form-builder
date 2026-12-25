@@ -109,7 +109,7 @@ const expect = [
   ['admin-efb.js', "efb_gate_efb('setting:bulk_read'"],
   ['admin-efb.js', "efb_gate_efb('setting:delete_response'"],
   ['admin-efb.js', "feature: 'limit:steps'"],
-  ['admin-efb.js', "feature:'field:${valj_efb[iVJ].elementId || valj_efb[iVJ].type}'"],
+  ['admin-efb.js', "feature:'field:${String(valj_efb[iVJ].elementId || valj_efb[iVJ].type).replace(/\\W/g, '')}'"],
   ['admin-efb.js', "show_pro_message_for_elm('field:stripe')"],
   ['admin-efb.js', "feature: 'form:locked_fields'"],
   ['list_form-efb.js', "efb_gate_efb('setting:bulk_read'"],
