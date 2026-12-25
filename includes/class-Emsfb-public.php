@@ -11538,7 +11538,7 @@ public function check_nonce_permission_efb($request) {
 
 					if (!$found_parent && $matrix_parent_id && isset($public_fields[$matrix_parent_id]) && $public_fields[$matrix_parent_id]['category'] === 'matrix') {
 
-						$item_name = $item['name'] ?? '';
+						$item_name = str_replace('@efb@dq#', '"', $item['name'] ?? '');
 						$matched_row = false;
 						foreach ($public_fields[$matrix_parent_id]['rows'] as $rid => $rdata) {
 							if ($rdata['name'] === $item_name) {
@@ -11571,6 +11571,7 @@ public function check_nonce_permission_efb($request) {
 
 				$field = &$public_fields[$field_id];
 				$value = $item['value'] ?? '';
+				if (is_string($value)) $value = str_replace('@efb@dq#', '"', $value); // stored form of a quote
 
 				if (empty($value) && $value !== '0' && $value !== 0) {
 					$total_items_skipped_empty++;
