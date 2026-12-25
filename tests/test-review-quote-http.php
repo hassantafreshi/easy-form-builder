@@ -26,6 +26,7 @@ $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 
 $H->ctl('plan', '3');
+$H->ctl('f12-setting', 'spam_min_time=0'); // the requests below follow each other faster than a person fills a form
 $H->ctl('pay-mock', '1');
 $H->ctl('pay-keys', 'test');
 $P = $H->ctl('pay-form', 'fixed', 'F10 review quote', 'review_before_submit=1');
