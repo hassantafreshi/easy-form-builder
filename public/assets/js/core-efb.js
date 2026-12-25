@@ -3662,31 +3662,21 @@ smoothy_scroll_postion_efb=(id, form_id=0)=>{
     ? efb_get_by_id_in_form_efb(form_id, id)
     : document.getElementById(id);
   if (element) {
-    const elementRect = element.getBoundingClientRect();
-    const elementTop = elementRect.top + window.scrollY;
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-    const scrollPosition = elementTop - (viewportHeight / 2) + (elementRect.height / 2);
-
-    window.scrollTo({
-      top: scrollPosition,
-      behavior: 'smooth'
-    });
+    // In the middle when it fits, else from its top: a long step starts at its first line, under a header that stays put.
+    // scrollIntoView also moves a popup or a panel that scrolls by itself.
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    let top = 0;
+    for (let i = 0; i < 3 && document.elementsFromPoint; i++) {
+      const bar = document.elementsFromPoint(window.innerWidth / 2, top + 1).find((e) => !element.contains(e) && !e.contains(element) && /fixed|sticky/.test(getComputedStyle(e).position) && e.offsetHeight < vh / 2);
+      if (!bar) break;
+      top = Math.max(top + 1, bar.getBoundingClientRect().bottom);
+    }
+    const tall = element.getBoundingClientRect().height > vh - top;
+    if (tall) element.style.scrollMarginTop = Math.max(0, top + 12 - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)) + 'px';
+    element.scrollIntoView({ block: tall ? 'start' : 'center', behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
 }
-
-setTimeout(() => {
-  const sourceElement = document.getElementById('step-1-efb');
-  const targetElement = document.getElementById('efb-final-step');
-
-  if (sourceElement && targetElement) {
-    const sourceHeight = sourceElement.offsetHeight;
-
-    if(sourceElement.offsetHeight<300 && sourceElement.offsetWidth<300 ){
-    }
-  } else {
-  }
-}, 5000);
 
 /* PAY00 readiness: the "online payment is not available" notice of a form (data-efb-pay-blocked),
    or null. When there is one, the form's Send / Submit is shown disabled and a click on it moves
