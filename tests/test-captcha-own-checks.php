@@ -2,8 +2,8 @@
 /**
  * The two checks this site makes itself: Question CAPTCHA (AdnQCP) and ALTCHA (AdnALT).
  *  - a question is good for one request and takes three answers at most (then: a new question);
- *  - a form (or a site) that asks its owner's own questions takes an own question's answer; a language without own
- *    questions gets a sum, as before;
+ *  - a form (or a site) that asks its owner's own questions takes an own question's answer; a language of the site
+ *    without own questions gets a sum, as before; any other language gets the questions of the site's language;
  *  - an ALTCHA solution of a lower complexity than the form's is asked again; a solved challenge is spent once, also
  *    when the same solution is written another way;
  *  - the challenge route answers with the form's own mode and complexity (f = the form), whatever an old page asks;
@@ -20,6 +20,11 @@ function is_wp_error($v) { return $v instanceof WP_Error; }
 function get_setting_Emsfb($m = 'decoded') { return new stdClass(); }
 function wp_json_encode($v, $f = 0) { return json_encode($v, $f); }
 function home_url() { return 'https://site.test'; }
+function get_locale() { return $GLOBALS['efb_locale'] ?? 'en_US'; }
+function emsfb_get_active_locales_efb() { return $GLOBALS['efb_active'] ?? array(get_locale()); }
+function wp_hash($v) { return hash_hmac('md5', $v, 'salt'); }
+function rest_url($p) { return 'https://site.test/wp-json/' . $p; }
+function add_query_arg($k, $v, $u) { return $u . (strpos($u, '?') === false ? '?' : '&') . $k . '=' . rawurlencode($v); }
 $GLOBALS['efb_tr'] = array();
 function set_transient($k, $v, $t) { $GLOBALS['efb_tr'][$k] = $v; return true; }
 function get_transient($k) { return $GLOBALS['efb_tr'][$k] ?? false; }
@@ -103,8 +108,24 @@ t('own question of the visitor\'s language', array(strpos($c['q'], 'پایتخت
 Registry::set_stored('question', array('public' => array('mode' => 'own', 'level' => 'easy', 'questions' => "[fa]\nپایتخت ایران؟ = تهران"), 'secret' => array('hmac_key' => $key)));
 $c = $Q->challenge('own', 'en');
 t('a language without own questions gets a sum, and the form takes it', $v('question', $ans($c, $sum($c['q'])), $ownf), 'ok');
+$GLOBALS['efb_locale'] = 'fa_IR';
+$is_own = function ($c) { return strpos($c['q'], 'پایتخت') !== false; };
+$got = array(); foreach (array('en', 'zz', '', 'EN_us') as $l) $got[] = $is_own($Q->challenge('own', $l));
+t('questions in a block of the site\'s language: any other language gets them too', $got, array(true, true, true, true));
+$c = $Q->challenge('math', 'zz');
+t('and a sum asked in another language is not enough for a form with own questions', $v('question', $ans($c, $sum($c['q'])), $ownf), 'expired');
+$GLOBALS['efb_active'] = array('fa_IR', 'en_US');
+$c = $Q->challenge('own', 'en');
+t('a second language of the site without own questions gets a sum, and the form takes it', array($is_own($c), $v('question', $ans($c, $sum($c['q'])), $ownf)), array(false, 'ok'));
+unset($GLOBALS['efb_active']);
+$GLOBALS['efb_locale'] = 'de_DE'; $w = $Q->widget(array('form' => $ownf))['config']; $GLOBALS['efb_locale'] = 'fa_IR';
+parse_str((string) parse_url($w['ep'], PHP_URL_QUERY), $ep);
+$ask = function ($p) use ($Q) { return $Q->rest_challenge(new Efb_Req($p))->d; };
+t('a page in a language a translation plugin adds gets a sum in it; that page\'s mark is good for its language only', array($w['lang'], $is_own($ask($ep + array('m' => 'own', 'l' => 'de'))), $is_own($ask($ep + array('m' => 'own', 'l' => 'en'))), $is_own($ask(array('m' => 'own', 'l' => 'de')))), array('de', false, true, true));
+\Emsfb\Rate_Limit::$rows = array();
 $c = $Q->challenge('math', 'fa');
 t('a site with own questions: outside a form a sum is not enough either', $v('question', $ans($c, $sum($c['q']))), 'expired');
+$GLOBALS['efb_locale'] = 'en_US';
 Registry::set_stored('question', array('public' => array('mode' => 'math', 'level' => 'easy', 'questions' => $own), 'secret' => array('hmac_key' => $key)));
 
 $c = $Q->challenge('math');
