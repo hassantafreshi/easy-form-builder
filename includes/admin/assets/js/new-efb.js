@@ -786,7 +786,7 @@ function alert_message_efb(title, message, sec, alertType) {
             ${alertIconSvg_efb(alertIconPaths_efb[style.icon], 1.2)}
           </div>
           <div class="efb flex-grow-1" style="min-width:0;">
-            ${title ? `<h6 class="efb mb-0" style="color:${style.color}; font-weight:600; font-size:0.9rem;">${title}</h6>` : ''}
+            ${title ? `<h6 class="efb mb-0" style="color:${style.color}; font-weight:600; font-size:0.9rem; text-transform:none;">${title}</h6>` : ''}
             ${message ? `<p class="efb mb-0" style="color:${style.color}; opacity:0.95; font-size:0.8rem; line-height:1.4;">${message}</p>` : ''}
           </div>
           <button type="button" class="efb p-0" aria-label="${(efb_var.text && efb_var.text.close) ? efb_var.text.close : 'Close'}" onclick="close_msg_efb('${alertId}')" style="display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.2); border:none; border-radius:50%; width:26px; height:26px; cursor:pointer; flex-shrink:0; margin-${isRtl ? 'right' : 'left'}:8px; color:${style.color};">

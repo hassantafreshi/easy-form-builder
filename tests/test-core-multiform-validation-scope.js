@@ -158,6 +158,7 @@ global.document = {
 global.localStorage = { setItem() {}, getItem() { return null; } };
 global.setTimeout = function () { return 1; };
 global.matchMedia = function () { return { matches: false }; };
+global.getComputedStyle = function () { return {}; };
 global.scrollY = 0;
 global.innerHeight = 900;
 global.scrollTo = function () {};
