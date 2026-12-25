@@ -1041,7 +1041,7 @@ class Form_Gate {
 		$j = $r->get_json_params();
 		$fid = is_array($j) && isset($j['form_id']) && is_scalar($j['form_id']) ? (int) $j['form_id'] : 0;
 		$rows = $fid > 0 && class_exists('\\Emsfb\\Payments\\Service') ? \Emsfb\Payments\Service::form_rows($fid) : null;
-		if (!is_array($rows) || !isset($rows[0]) || !is_array($rows[0])) return new \WP_REST_Response(array('code' => 'efb_form_missing', 'message' => __('Form not found.', 'easy-form-builder')), 404);
+		if (!is_array($rows) || !isset($rows[0]) || !is_array($rows[0]) || (class_exists('\\Emsfb\\Form_Status') && Form_Status::hidden_for_viewer($fid))) return new \WP_REST_Response(array('code' => 'efb_form_missing', 'message' => __('Form not found.', 'easy-form-builder')), 404);
 		$cfg = self::cfg($rows[0]);
 		$st = self::state($rows[0], self::context($fid));
 		$out = array('state' => $st['state'], 'code' => $st['code'], 'message' => $st['state'] === 'open' ? '' : self::message($st, $cfg), 'next' => $st['next'], 'closes_at' => $st['closes_at']);

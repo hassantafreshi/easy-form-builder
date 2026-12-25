@@ -569,6 +569,18 @@ WordPress 6.3 or later and PHP 7.4 or later.
 
 Upload these add-on zips before core 4.3.2 (release order, owner decision 3); `docs/release/RELEASE.en.md` lists them with their sha256.
 
+* Hardening: a draft form takes nothing from visitors on any route and tells them no state (`Form_Status::refuses()`).
+  An entry from a page that was opened while the form was published is still saved; a draft register form makes no
+  account. The plugin's admins try their drafts as before.
+* Hardening: the links of the register and password-recovery e-mails (new class `Emsfb\Account_Links`). The table keeps a
+  keyed hash of a link's code; a link works once, and ends when the account's address or (recovery) its password changes;
+  links mailed before the update work for their day. Activating an account keeps a role the owner gave it meanwhile.
+  Recovery answers the same way for every address, also when it is asked again on the same page.
+* Changed: the login form signs in with `wp_signon()` alone: WordPress' own cookies, the secure ones on https, and one
+  `wp_login` (the extra cookie and the second `wp_login` are gone).
+* Changed: an incomplete account link (or another plugin's `?state=` in the address) sends no e-mail and no longer hides
+  the page's form; the notice of a failed session, still used by the older Persia Pay checkout, goes out at most once a
+  day and lists plugin names and versions only. Tests: `tests/test-account-forms-http.php`.
 * Hardening: Auto-Populate's lookup (`autofill/get`) answers for the form of the page's own session and follows that
   form's rules (draft, members only, role, schedule, lock); one address asks at most 60 times a minute and 600 an hour
   (filter `efb_autofill_per_minute`). "Previously submitted entries" are the signed-in visitor's own ones

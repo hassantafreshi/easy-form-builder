@@ -10,6 +10,7 @@ require_once('functions.php');
 // The trait below (payments-efb.php loads it with the payment framework; a bare include of this class gets it here).
 if (!trait_exists('\\Emsfb\\Payments\\Legacy_Gateway_Shim', false)) require_once __DIR__ . '/payments/legacy-gateway-shim-efb.php';
 if (!class_exists('\\Emsfb\\Track_Code', false)) require_once __DIR__ . '/class-Emsfb-track-code.php';
+if (!class_exists('\\Emsfb\\Account_Links', false)) require_once __DIR__ . '/class-Emsfb-account-links.php';
 if (!trait_exists('\\Emsfb\\Public_Cache_Cleaner', false)) require_once __DIR__ . '/public/cache-cleaner-trait-efb.php';
 if (!trait_exists('\\Emsfb\\Public_Bootstrap_Styles', false)) require_once __DIR__ . '/public/bootstrap-styles-trait-efb.php';
 class _Public {
@@ -1238,11 +1239,11 @@ public function check_nonce_permission_efb($request) {
 
 				if(isset($_GET['user'])  && sanitize_text_field( wp_unslash( $_GET['user'] ) ) == "admin" ) $admin_form = true;
 				if(isset($_GET['sc'])) $admin_sc = sanitize_text_field(wp_unslash($_GET['sc']));
-			}elseif (isset($_GET['state'])){
-				$admin_sc = isset($_GET['sc']) ? sanitize_text_field(wp_unslash($_GET['sc'])) : null;
+			}elseif (isset($_GET['state'], $_GET['sc'])){ // a link of the register / recovery e-mails always has both
+				$admin_sc = sanitize_text_field(wp_unslash($_GET['sc']));
 				$username =isset($_GET['username']) ?  sanitize_text_field(wp_unslash($_GET['username'])) : 'null';
 				$state = sanitize_text_field(wp_unslash($_GET['state']));
-				$fid = sanitize_text_field(wp_unslash($_GET['fid']));
+				$fid = isset($_GET['fid']) ? sanitize_text_field(wp_unslash($_GET['fid'])) : '';
 
 				$val = $this->fun_present_others_action_efb( $state, $username, $admin_sc, $fid);
 				return $val;
@@ -3051,7 +3052,9 @@ public function check_nonce_permission_efb($request) {
 		$this->id = intval($this->id);
 		$form_db_data = $this->get_form_data_efb($this->id, array('form_structer', 'form_type'));
 
-		if (empty($form_db_data)) {
+		// A draft takes nothing from visitors. A page opened while they saw the form (its runtime token), a payment already made and a sign-out still finish.
+		$open_page_efb = (isset($runtime_proof) && is_array($runtime_proof)) || $submission_type === 'logout' || ($submission_type === 'payment' && !empty($request_data['payid']) && empty($this->pay_create_efb));
+		if (empty($form_db_data) || (class_exists('\\Emsfb\\Form_Status') && \Emsfb\Form_Status::refuses($this->id, $form_db_data->form_type, $open_page_efb))) {
 			$msg = 'Form not found.';
 			if (isset($this->lanText) && isset($this->lanText['snotfound']) && isset($this->lanText['fform'])) {
 				$msg = sprintf($this->lanText['snotfound'], ucfirst($this->lanText['fform']));
@@ -3671,20 +3674,14 @@ public function check_nonce_permission_efb($request) {
 						$texts = ['imvpwsy'];
 						$lanTextReg =$this->efbFunction->text_efb($texts);
 						if(is_object($state)){
-							$userid =(int) $state->data->ID;
 							$username = $state->data->user_login;
-
-							// Prepare recovery data - returns array with url and username
-							$recovery_data = $this->fun_get_content_email_register_recovery_efb($userid, $username, $email, $this->id, 'recovery', $page_id);
-							$recovery_url = $recovery_data['url'];
-
 							$subject = esc_html__("Password recovery", 'easy-form-builder') . " [" . get_bloginfo('name') . "]";
-
 							$pro = $this->efbFunction->is_efb_pro(1);
-							$this->efbFunction->efb_code_validate_update($session_id, 'recovery', 'recovery');
-							/* QA r11: the visitor's answer first, then the e-mail (the SMTP host kept the visitor waiting,
-							 * and an address with an account answered slower than one without). */
+							/* QA r11: the visitor's answer first, then the link and its e-mail (the SMTP host kept the visitor
+							 * waiting). The page's session stays open, as for an address without an account: the visitor can
+							 * ask again on the same page (recovery_gate_efb() counts the requests). */
 							$this->efb_send_json_and_continue(array( 'success' => true, 'm' => $lanTextReg['imvpwsy']), 200);
+							$recovery_url = $this->fun_get_content_email_register_recovery_efb((int) $state->ID, $username, $email, $this->id, 'recovery', $page_id)['url'];
 							// Use the plugin's centralized email sender with the full recovery URL
 							$this->efbFunction->send_email_state_new(
 								$email,
@@ -4384,15 +4381,12 @@ public function check_nonce_permission_efb($request) {
 										'user_password' => wp_slash($password),
 										'remember' => true
 									];
-									$user = wp_signon($creds, false);
+									$user = wp_signon($creds); // sets the cookies (the secure ones on https) and fires wp_login
 									if(is_array($form_fields_array) && isset($form_fields_array[0]['rePage']) && isset($form_fields_array[0]['thank_you'] ) && $form_fields_array[0]['thank_you'] == "rdrct"){
 										$redirect_url = $this->string_to_url($form_fields_array[0]['rePage']);
 									}
 									if (isset($user->ID)) {
-										$userID = $user->ID;
-										do_action('wp_login', $creds['user_login'], $user);
 										wp_set_current_user($user->ID);
-										wp_set_auth_cookie($user->ID, true, false);
 										$send = [
 											'state' => true,
 											'display_name' => $user->data->display_name,
@@ -10207,76 +10201,26 @@ public function check_nonce_permission_efb($request) {
 
 		}
 		}
-		if (!function_exists('Emsfb\\recovery_')) {
-		function recovery_($lan,$username,$st,$fid){
-			return create_content_setpassword($st,$fid);
-		}
-		}
-
-		if (!function_exists('Emsfb\\register_')) {
-		function register_( $lan,$username){
-			$user = get_user_by('login', $username);
-
-			if ($user) {
-
-				$user_id = $user->ID;
-				$user->set_role('subscriber');
-				delete_user_meta($user_id, 'efb_pending_verification');
-			}
-			return '<p text-align: center;">'.$lan['uraatn'].'</p>' . Js_();
-		}
-		}
-		if(empty($this->db)){
-            global $wpdb;
-            $this->db = $wpdb;
-        }
 		if (empty($sid) || strlen($sid) < 32) {
-			$this->efbFunction->send_email_noti_sid_plugins_efb('userActionEvent');
+			// No alert e-mail here: anyone can open such an address (as in get_autofilled_list_efb()).
 			return '<p style="color:#ff4b93;text-align: center;">'.$lan['sxnlex'].'</p>'.Js_();
 		}
-		get_efbFunction()->ensure_temp_links_table_efb(); // QA r13 A4
-		$table_name = $this->db->prefix . 'emsfb_temp_links';
-		$sql = $this->db->prepare("SELECT * FROM $table_name WHERE code = %s", $sid);
-		$row = $this->db->get_row($sql);
-		if ($row) {
-			$created_at = strtotime($row->created_at);
-			$now = strtotime(current_time('mysql'));
-			$diff = $now - $created_at;
-			if ($diff < 86400 && $row->username == $username && $row->status_ == $state) {
-				$st = $state == 1 ? 'register' : 'recovery';
-				if($state==1){
-					$this->efbFunction->efb_code_validate_update($sid, $st, 0);
-					$this->db->delete($table_name, ['id' => (int) $row->id], ['%d']);
-					return register_( $lan,$username);
-				}else if($state==0){
-					$this->public_scripts_and_css_head('css');
-					return recovery_($lan,$username,$sid,$fid);
-				}
-				return;
+		$link = $state === '1' || $state === '0' ? \Emsfb\Account_Links::find($sid, $state) : null;
+		if ($link && $link['username'] === $username) {
+			if ($state === '0') {
+				$this->public_scripts_and_css_head('css');
+				return create_content_setpassword($sid, $fid);
 			}
+			\Emsfb\Account_Links::used($link, \Emsfb\Account_Links::REGISTER);
+			if (empty($link['user']->roles)) $link['user']->set_role('subscriber'); // a role the owner gave meanwhile stays
+			delete_user_meta($link['user']->ID, 'efb_pending_verification');
+			return '<p style="text-align: center;">'.$lan['uraatn'].'</p>' . Js_();
 		}
 
 			$m= esc_html__('error', 'easy-form-builder') . ': R404';
 			return '<p style="color:#ff4b93;text-align: center;">'.$m.'</p>';
 
 	}
-
-	private function generate_temp_link_token_efb($table_name) {
-		do {
-			if (function_exists('wp_generate_password')) {
-				$token = wp_generate_password(32, false, false);
-			} else {
-				$token = bin2hex(random_bytes(16));
-			}
-			$exists = $this->db->get_var($this->db->prepare(
-				"SELECT id FROM $table_name WHERE code = %s LIMIT 1",
-				$token
-			));
-		} while ($exists);
-
-		return $token;
-	}
-
 
 	/**
 	 * Prepare data for registration verification or password recovery email
@@ -10293,27 +10237,10 @@ public function check_nonce_permission_efb($request) {
 	 * @return array Array with 'url' (verification/recovery URL) and 'username'
 	 */
 	public function fun_get_content_email_register_recovery_efb($userid, $username, $email, $fid, $type_, $page_id) {
-		if (empty($this->db)) {
-			global $wpdb;
-			$this->db = $wpdb;
-		}
-
-		get_efbFunction()->ensure_temp_links_table_efb(); // QA r13 A4: the link must be stored to work
-		$table_name = $this->db->prefix . 'emsfb_temp_links';
 		$ip = !empty($this->ip) ? $this->ip : \Emsfb\Privacy::store_ip($this->get_ip_address(), $fid);
 
-		$sid = $this->generate_temp_link_token_efb($table_name);
 		$status_ = ($type_ === 'register') ? 1 : 0;
-
-		$data = [
-			'username'   => $username,
-			'created_at' => current_time('mysql'),
-			'code'       => $sid,
-			'ip_address' => $ip,
-			'status_'    => $status_,
-		];
-
-		$this->db->insert($table_name, $data, ['%s', '%s', '%s', '%s', '%d']);
+		$sid = \Emsfb\Account_Links::add($username, $status_, $ip);
 
 		$url = add_query_arg([
 			'sc'       => $sid,
@@ -10352,28 +10279,12 @@ public function check_nonce_permission_efb($request) {
 		if ($password_error !== null) {
 			return new WP_REST_Response(array('success' => false, 'data' => $password_error), 400);
 		}
-		if(empty($this->db)){
-            global $wpdb;
-            $this->db = $wpdb;
-        }
-		get_efbFunction()->ensure_temp_links_table_efb(); // QA r13 A4
-		$table_name = $this->db->prefix . 'emsfb_temp_links';
-		$sql = $this->db->prepare("SELECT * FROM $table_name WHERE code = %s AND status_ = %d", $st, 0);
-		$row = $this->db->get_row($sql);
-		if ($row) {
-			$created_at = strtotime($row->created_at);
-			$now = strtotime(current_time('mysql'));
-			$diff = $now - $created_at;
-			if ($diff < 86400 && $row->status_ == 0) {
-				$user = get_user_by('login', $row->username);
-				if ($user) {
-					// Slashed like wp-login.php's reset, so the same password logs in there.
-					wp_set_password(wp_slash($password), $user->ID);
-					$this->efbFunction->efb_code_validate_update($st, 'recovery', 1);
-					$this->db->delete($table_name, ['id' => (int) $row->id], ['%d']);
-					return new WP_REST_Response(array('success' => true, 'data' => esc_html__('Password has been changed successfully!', 'easy-form-builder')));
-				}
-			}
+		$link = \Emsfb\Account_Links::find($st, \Emsfb\Account_Links::RECOVERY);
+		if ($link) {
+			// Slashed like wp-login.php's reset, so the same password logs in there.
+			wp_set_password(wp_slash($password), $link['user']->ID);
+			\Emsfb\Account_Links::used($link, \Emsfb\Account_Links::RECOVERY);
+			return new WP_REST_Response(array('success' => true, 'data' => esc_html__('Password has been changed successfully!', 'easy-form-builder')));
 		}
 		return new WP_REST_Response(array('success' => false, 'data' => esc_html__('Error! Please try again later.', 'easy-form-builder')));
 	}

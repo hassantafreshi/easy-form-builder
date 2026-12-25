@@ -97,6 +97,15 @@ class Form_Status {
 	}
 
 	/**
+	 * Whether a request sent to a form is refused because the form is a draft; the plugin's admins try theirs. $open: it
+	 * comes from a page that was opened while visitors saw the form (its runtime token says so), and its entry is still
+	 * taken; a draft register form makes no account even then.
+	 */
+	public static function refuses($form_id, $type, $open = false) {
+		return self::hidden_for_viewer($form_id) && (!$open || $type === 'register');
+	}
+
+	/**
 	 * The shortcode's gate: null (not a draft: render as always), '' (a visitor: nothing at all) or the admin's notice
 	 * (shown above the form).
 	 */

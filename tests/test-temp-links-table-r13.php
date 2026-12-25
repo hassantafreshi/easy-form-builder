@@ -56,8 +56,8 @@ if ( $wpdb->last_error !== '' ) $errors[] = $wpdb->last_error;
 t( 'the recovery e-mail path runs without a database error', array() === $errors, implode( ' | ', $errors ) );
 t( 'the table exists afterwards', $exists() );
 $sid = is_array( $r ) && preg_match( '/[?&]sc=([A-Za-z0-9]{32})/', (string) $r['url'], $m ) ? $m[1] : '';
-$row = $sid !== '' && $exists() ? $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE code = %s", $sid ) ) : null; // phpcs:ignore
-t( 'the link in the e-mail is stored, so it works when the visitor opens it', is_object( $row ) && (string) $row->username === 'admin' && (int) $row->status_ === 0 );
+$link = $sid !== '' && $exists() ? \Emsfb\Account_Links::find( $sid, \Emsfb\Account_Links::RECOVERY ) : null; // the table keeps a keyed hash of the code
+t( 'the link in the e-mail is stored, so it works when the visitor opens it', $link && 'admin' === $link['user']->user_login );
 
 // Opening a recovery link and setting the password on a site without the table: no database error either.
 $wpdb->query( "DROP TABLE IF EXISTS {$table}" ); // phpcs:ignore
@@ -70,7 +70,7 @@ try {
 } catch ( \Throwable $e ) {
 	$errs2[] = $e->getMessage();
 }
-t( 'the reading paths have the same guard', false !== strpos( (string) file_get_contents( EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-public.php' ), 'ensure_temp_links_table_efb' ) && substr_count( (string) file_get_contents( EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-public.php' ), 'ensure_temp_links_table_efb' ) >= 3 );
+t( 'the reading paths have the same guard', 1 === substr_count( (string) file_get_contents( EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-account-links.php' ), 'ensure_temp_links_table_efb' ) && false === strpos( (string) file_get_contents( EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-public.php' ), 'emsfb_temp_links' ) ); // one class reads and writes the table
 t( 'the guard creates the table again', $exists() && array() === $errs2, implode( ' | ', $errs2 ) );
 t( 'the option tells the truth afterwards', (bool) get_option( 'emsfb_temp_links_table_exists' ) === true );
 

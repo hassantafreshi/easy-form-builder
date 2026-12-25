@@ -2318,7 +2318,11 @@ table { border-collapse: collapse !important; }
             </html>';
     }
 
+    /** The notice of a failed session to the site's admin and supporter: at most one a day, public requests lead here. */
     public function send_email_noti_sid_plugins_efb($status){
+		if (get_transient('emsfb_sid_notice')) return;
+		set_transient('emsfb_sid_notice', 1, DAY_IN_SECONDS);
+		if (!function_exists('get_plugins')) require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		$all_plugins = get_plugins();
 		$msg = esc_html__('This is an alert message regarding a SID validation error. This issue may have occurred due to a plugin conflict or an unauthorized attempt to access the website.', 'easy-form-builder') . '<br>';
         $msg .= esc_html__('If you receive this email multiple times, it could indicate a recurring issue.', 'easy-form-builder') ;
@@ -2348,13 +2352,7 @@ table { border-collapse: collapse !important; }
 		$str .= 'Website URL: ' . get_site_url() . '<br>';
 		$div = '<div style="width: 100%; height: 1px; background-color: #ccc; margin: 5px 10;"></div>';
 		foreach ($all_plugins as $plugin_file => $plugin_data) {
-			$div.= 'Plugin Name: ' . $plugin_data['Name'] . '<br>';
-
-			$div .= 'Plugin URI: ' . $plugin_data['PluginURI'] . '<br>';
-			$div .= 'Version: ' . $plugin_data['Version'] . '<br>';
-			$div .= 'Description: ' . $plugin_data['Description'] . '<br><hr>';
-			$div .= '</div>';
-
+			$div .= esc_html($plugin_data['Name'] . ' ' . $plugin_data['Version']) . '<br>';
 		}
 		$str .= $div;
 		$subject = esc_html__('Easy Form Builder', 'easy-form-builder') . ':' . esc_html__('SID Validation Error', 'easy-form-builder') . ' - ' . get_bloginfo('name');
