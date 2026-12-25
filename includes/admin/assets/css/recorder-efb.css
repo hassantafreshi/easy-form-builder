@@ -84,7 +84,7 @@
 }
 
 .efb-recorder-idle-hint i {
-	font-size: 2.1rem;
+	font-size: max(2.1rem, 33.6px);
 	opacity: .7;
 }
 
@@ -206,7 +206,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 1.4rem;
+	font-size: max(1.4rem, 22.4px);
 	color: #fff;
 	background: linear-gradient(145deg, #6f42c1, #4636f1);
 	box-shadow: 0 6px 18px rgba(70,54,241,.45);
@@ -246,7 +246,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 1.05rem;
+	font-size: max(1.05rem, 16.8px);
 	color: #fff;
 	background: rgba(255,255,255,.14);
 	backdrop-filter: blur(2px);
@@ -360,7 +360,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 4.5rem;
+	font-size: max(4.5rem, 72px);
 	font-weight: 700;
 	color: #fff;
 	background: rgba(10, 12, 20, .55);

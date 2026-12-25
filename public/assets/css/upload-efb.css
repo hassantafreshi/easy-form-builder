@@ -47,7 +47,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: .95rem;
+  font-size: max(.95rem, 15.2px);
   text-align: left;
 }
 .efb.efb-file-meta,
@@ -55,7 +55,7 @@
 .efb.efb-file-count,
 .efb.efb-file-full {
   unicode-bidi: plaintext;
-  font-size: .8rem;
+  font-size: max(.8rem, 12.8px);
   color: #6c757d;
   text-align: left;
 }

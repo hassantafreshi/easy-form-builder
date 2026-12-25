@@ -32,7 +32,7 @@
 }
 .efb-pf-test {
 	background: #fff3cd; color: #664d03; border: 1px solid #ffda6a; border-radius: .4rem;
-	padding: .4rem .6rem; margin-block-end: .6rem; font-size: .9rem;
+	padding: .4rem .6rem; margin-block-end: .6rem; font-size: max(.9rem, 14.4px);
 }
 .efb-pf-test[hidden] { display: none; }
 .efb-pf-body { display: flex; flex-direction: column; gap: .7rem; }
@@ -40,10 +40,10 @@
 	.efb-pf[data-layout="split"] .efb-pf-body { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
 	.efb-pf[data-layout="split"] .efb-pf-summary { grid-row: span 6; }
 }
-.efb-pf-sum-title { font-weight: 600; font-size: .95rem; margin-block-end: .3rem; }
+.efb-pf-sum-title { font-weight: 600; font-size: max(.95rem, 15.2px); margin-block-end: .3rem; }
 .efb-pf ul.efb-pf-lines { list-style: none; margin: 0; padding: 0; }
 .efb-pf .efb-pf-line > bdi { white-space: nowrap; }
-.efb-pf .efb-pf-line, .efb-pf .efb-pf-total { font-size: 1rem; line-height: 1.5; display: flex; justify-content: space-between; gap: 1rem; padding-block: .15rem; }
+.efb-pf .efb-pf-line, .efb-pf .efb-pf-total { font-size: max(1rem, 16px); line-height: 1.5; display: flex; justify-content: space-between; gap: 1rem; padding-block: .15rem; }
 .efb-pf-total { font-weight: 700; border-block-start: 1px solid var(--efb-pf-card-border); margin-block-start: .3rem; padding-block-start: .4rem; }
 .efb-pf-amount { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .efb-pf button.efb-pf-chip, .efb-pf button.efb-pf-method {
@@ -66,7 +66,7 @@
 .efb-pf-methods[data-style="tabs"] .efb-pf-method-list { flex-direction: row; flex-wrap: wrap; }
 .efb-pf select.efb-pf-method-select { color: #212529; background: #fff; min-height: 44px; width: 100%; border: 1px solid var(--efb-pf-card-border); border-radius: .5rem; padding-inline: .6rem; }
 .efb-pf-fields:empty { display: none; }
-.efb-pf-placeholder { border: 1px dashed var(--efb-pf-card-border); border-radius: .5rem; padding: .7rem; font-size: .85rem; color: #6c757d; text-align: center; }
+.efb-pf-placeholder { border: 1px dashed var(--efb-pf-card-border); border-radius: .5rem; padding: .7rem; font-size: max(.85rem, 13.6px); color: #6c757d; text-align: center; }
 .efb-pf button.efb-pf-btn {
 	display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
 	width: var(--efb-pf-btn-w); min-height: 44px; padding: var(--efb-pf-btn-pad); font-size: var(--efb-pf-btn-fs); font-weight: 600;
@@ -84,11 +84,11 @@
 }
 @keyframes efb-pf-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .efb-pf-btn[aria-busy="true"]::after { animation: none; } .efb-pf-btn { transition: none; } }
-.efb-pf-secure { font-size: .85rem; color: #495057; }
+.efb-pf-secure { font-size: max(.85rem, 13.6px); color: #495057; }
 .efb-pf-logos { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .efb-pf-logo { height: 24px; width: auto; }
 .efb-pf-logos[data-size="md"] .efb-pf-logo { height: 32px; }
-.efb-pf-status { margin-block-start: .6rem; font-size: .95rem; }
+.efb-pf-status { margin-block-start: .6rem; font-size: max(.95rem, 15.2px); }
 .efb-pf-status:empty { display: none; }
 .efb-pf-status-error { color: #b02a37; }
 .efb-pf-status-ok { color: #146c43; font-weight: 600; }
@@ -107,14 +107,14 @@
 .efb-pf-done #btn_send_efb, .efb-pf-done #next_efb, .efb-pf-done #prev_efb { display: none !important; }
 /* Phase 2: the discount code box, the summary's discount / tax / fee lines, the choice of gateway. */
 .efb-pf ul.efb-pf-adj[hidden] { display: none; }
-.efb-pf .efb-pf-adj .efb-pf-line { font-size: .95rem; }
-.efb-pf .efb-pf-adj .efb-pf-line-note { color: #495057; font-size: .875rem; }
+.efb-pf .efb-pf-adj .efb-pf-line { font-size: max(.95rem, 15.2px); }
+.efb-pf .efb-pf-adj .efb-pf-line-note { color: #495057; font-size: max(.875rem, 14px); }
 .efb-pf-coupon-row { display: flex; flex-wrap: wrap; gap: .5rem; }
 .efb-pf input.efb-pf-coupon-in { flex: 1 1 10rem; min-width: 0; min-height: 44px; padding: .3rem .6rem; color: #212529; background: #fff; border: 1px solid var(--efb-pf-card-border); border-radius: .5rem; text-transform: uppercase; }
 .efb-pf input.efb-pf-coupon-in[aria-invalid="true"] { border-color: #b02a37; }
 .efb-pf button.efb-pf-coupon-btn { min-height: 44px; min-width: 44px; padding: .4rem .9rem; border: 1px solid var(--efb-pf-accent); border-radius: .5rem; background: #fff; color: var(--efb-pf-accent); font: inherit; font-weight: 600; cursor: pointer; }
 .efb-pf button.efb-pf-coupon-btn[hidden] { display: none; }
-.efb-pf-coupon-msg { font-size: .9rem; margin-block-start: .3rem; unicode-bidi: plaintext; }
+.efb-pf-coupon-msg { font-size: max(.9rem, 14.4px); margin-block-start: .3rem; unicode-bidi: plaintext; }
 .efb-pf-coupon-msg:empty { display: none; }
 .efb-pf-coupon-msg.efb-pf-status-error { color: #b02a37; }
 .efb-pf-coupon-msg.efb-pf-status-ok { color: #146c43; }
@@ -144,4 +144,4 @@ label.efb-pf-gw input[type="radio"].efb.efb-pf-gw-in { visibility: visible; flex
 .efb-pf-total > span:first-child { flex: 1 1 auto; }
 .efb-pf-total > .efb-pf-per { margin-inline-start: -.6rem; font-weight: 400; }
 .efb-pf .efb-pf-recur { list-style: none; margin: 0; padding: 0; }
-.efb-pf .efb-pf-recur .efb-pf-line-note { color: #495057; font-size: .875rem; }
+.efb-pf .efb-pf-recur .efb-pf-line-note { color: #495057; font-size: max(.875rem, 14px); }

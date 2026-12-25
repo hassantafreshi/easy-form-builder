@@ -61,7 +61,7 @@
 /* F10-D: "Show this field to" in the builder (the role list) and the canvas mark. */
 .efb-layout-vis .form-check { display: flex; align-items: center; gap: .5rem; padding: 0; min-height: 1.75rem; }
 .efb-layout-vis .form-check-input { float: none; margin: 0; flex: 0 0 auto; }
-.efb-layout-vis fieldset legend { font-size: .85rem; }
+.efb-layout-vis fieldset legend { font-size: max(.85rem, 13.6px); }
 .efb-vis-mark { white-space: normal; text-align: start; }
 
 /* F10-E: the typed signature's fonts and tabs are the Typed Signature add-on's (AdnTSG, SPLIT §7). */

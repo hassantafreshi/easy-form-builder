@@ -60,7 +60,7 @@ label.hStyleOpEfb {
 }
 
 
-i.efb {	font-size: 1.2rem;
+i.efb {	font-size: max(1.2rem, 19.2px);
 }
 .dropdown-toggle.efb {	background: bottom;
 }
@@ -971,7 +971,7 @@ fieldset.efb {	background: transparent;
 
 
 .efb-btn-lg {	padding: .5rem 1rem;
-   font-size: 1.25rem;
+   font-size: max(1.25rem, 20px);
    border-radius: .3rem;
 }
 #btn_send_efb.h-l-efb,#btn_send_efb.h-xl-efb,#btn_send_efb.h-xxl-efb,#btn_send_efb.h-xxxl-efb {	width: 100% !important;
@@ -2143,7 +2143,7 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .efb.efb-field-error::before { content: attr(data-efb-prefix); position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .efb.efb-errsum { border: 3px solid #b3261e; border-radius: 8px; padding: 12px 16px; margin: 8px 0 12px; background: #fff; color: #1f1f1f; text-align: start; }
 .efb.efb-errsum:focus { outline: 3px solid #ffbf47; outline-offset: 2px; }
-.efb.efb-errsum-t { font-size: 1.25rem; font-weight: 700; margin: 0 0 4px; color: #b3261e; unicode-bidi: plaintext; }
+.efb.efb-errsum-t { font-size: max(1.25rem, 20px); font-weight: 700; margin: 0 0 4px; color: #b3261e; unicode-bidi: plaintext; }
 .efb.efb-errsum-l { margin: 0; padding-inline-start: 1.25rem; }
 .efb.efb-errsum-l a { color: #b3261e; text-decoration: underline; font-weight: 600; display: inline-block; padding: 10px 0; line-height: 1.5; unicode-bidi: plaintext; }
 .efb.steps-efb:focus, .efb.efb-step-h:focus { outline: none; }

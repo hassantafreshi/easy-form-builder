@@ -59,30 +59,30 @@ hr .efb:not([size]) {
 	font-size: calc(1.375rem + 1.5vw)}
  @media (min-width:1200px) {
 	.efb.h1, h1.efb {
-		font-size: 2.5rem }
+		font-size: max(2.5rem, 40px) }
  }
  .efb.h2,h2.efb {
 	font-size: calc(1.325rem + .9vw)}
  @media (min-width:1200px) {
 	.h2.efb, h2.efb {
-		font-size: 2rem }
+		font-size: max(2rem, 32px) }
  }
  .efb.h3,h3.efb {
 	font-size: calc(1.3rem + .6vw)}
  @media (min-width:1200px) {
 	.efb.h3, h3.efb {
-		font-size: 1.75rem }
+		font-size: max(1.75rem, 28px) }
  }
  .efb.h4,h4.efb {
 	font-size: calc(1.275rem + .3vw)}
  @media (min-width:1200px) {
 	.h4.efb, h4.efb {
-		font-size: 1.5rem }
+		font-size: max(1.5rem, 24px) }
  }
  .efb.h5,h5.efb {
-	font-size: 1.25rem}
+	font-size: max(1.25rem, 20px)}
  .efb.h6,h6.efb {
-	font-size: 1rem}
+	font-size: max(1rem, 16px)}
 
 p.efb {
 	margin-top: 0;
@@ -273,7 +273,7 @@ legend.efb {
  	line-height: inherit}
  @media (min-width:1200px) {
 	legend.efb {
-		font-size: 1.5rem }
+		font-size: max(1.5rem, 24px) }
  }
 
 legend.efb+* {
@@ -310,7 +310,7 @@ progress.efb {
  [hidden] {
 	display: none !important}
  .efb.lead {
-	font-size: 1.25rem;
+	font-size: max(1.25rem, 20px);
  	font-weight: 300}
  .efb.display-1 {
 	font-size: calc(1.625rem + 4.5vw);
@@ -318,7 +318,7 @@ progress.efb {
  	line-height: 1.2}
  @media (min-width:1200px) {
 	.efb.display-1 {
-		font-size: 5rem }
+		font-size: max(5rem, 80px) }
  }
  .efb.display-2 {
 	font-size: calc(1.575rem + 3.9vw);
@@ -326,7 +326,7 @@ progress.efb {
  	line-height: 1.2}
  @media (min-width:1200px) {
 	.efb.display-2 {
-		font-size: 4.5rem }
+		font-size: max(4.5rem, 72px) }
  }
  .efb.display-3 {
 	font-size: calc(1.525rem + 3.3vw);
@@ -334,7 +334,7 @@ progress.efb {
  	line-height: 1.2}
  @media (min-width:1200px) {
 	.efb.display-3 {
-		font-size: 4rem }
+		font-size: max(4rem, 64px) }
  }
  .efb.display-4 {
 	font-size: calc(1.475rem + 2.7vw);
@@ -342,7 +342,7 @@ progress.efb {
  	line-height: 1.2}
  @media (min-width:1200px) {
 	.efb.display-4 {
-		font-size: 3.5rem }
+		font-size: max(3.5rem, 56px) }
  }
  .efb.display-5 {
 	font-size: calc(1.425rem + 2.1vw);
@@ -350,7 +350,7 @@ progress.efb {
  	line-height: 1.2}
  @media (min-width:1200px) {
 	.efb.display-5 {
-		font-size: 3rem }
+		font-size: max(3rem, 48px) }
  }
  .efb.display-6 {
 	font-size: calc(1.375rem + 1.5vw);
@@ -358,7 +358,7 @@ progress.efb {
  	line-height: 1.2}
  @media (min-width:1200px) {
 	.efb.display-6 {
-		font-size: 2.5rem }
+		font-size: max(2.5rem, 40px) }
  }
  .efb.list-unstyled {
 	padding-left: 0;
@@ -375,7 +375,7 @@ progress.efb {
  	text-transform: uppercase}
  .efb.blockquote {
 	margin-bottom: 1rem;
- 	font-size: 1.25rem}
+ 	font-size: max(1.25rem, 20px)}
  .efb.blockquote>:last-child {
 	margin-bottom: 0}
  .efb.blockquote-footer {
@@ -1289,16 +1289,16 @@ progress.efb {
  .efb.col-form-label-lg {
 	padding-top: calc(.5rem + 1px);
  	padding-bottom: calc(.5rem + 1px);
- 	font-size: 1.25rem}
+ 	font-size: max(1.25rem, 20px)}
  .efb.col-form-label-sm {
 	padding-top: calc(.25rem + 1px);
  	padding-bottom: calc(.25rem + 1px);
- 	font-size: .875rem}
+ 	font-size: max(.875rem, 14px)}
  .efb.form-control {
 	display: block;
  	width: 100%;
  	padding: .375rem .75rem;
- 	font-size: 1rem;
+ 	font-size: max(1rem, 16px);
  	font-weight: 400;
  	line-height: 1.5;
  	color: #212529;
@@ -1403,7 +1403,7 @@ progress.efb {
  .efb.form-control-sm {
 	min-height: calc(1.5em + .5rem + 2px);
  	padding: .25rem .5rem;
- 	font-size: .875rem;
+ 	font-size: max(.875rem, 14px);
  	border-radius: .2rem}
  .efb.form-control-sm::file-selector-button {
 	padding: .25rem .5rem;
@@ -1418,7 +1418,7 @@ progress.efb {
  .efb.form-control-lg {
 	min-height: calc(1.5em + 1rem + 2px);
  	padding: .5rem 1rem;
- 	font-size: 1.25rem;
+ 	font-size: max(1.25rem, 20px);
  	border-radius: .3rem}
  .efb.form-control-lg::file-selector-button {
 	padding: .5rem 1rem;
@@ -1455,7 +1455,7 @@ textarea.efb.form-control-lg {
 	display: block;
  	width: 100%;
  	padding: .375rem 2.25rem .375rem .75rem;
- 	font-size: 1rem;
+ 	font-size: max(1rem, 16px);
  	font-weight: 400;
  	line-height: 1.5;
  	color: #212529;
@@ -1485,12 +1485,12 @@ textarea.efb.form-control-lg {
 	padding-top: .25rem;
  	padding-bottom: .25rem;
  	padding-left: .5rem;
- 	font-size: .875rem}
+ 	font-size: max(.875rem, 14px)}
  .efb.form-select-lg {
 	padding-top: .5rem;
  	padding-bottom: .5rem;
  	padding-left: 1rem;
- 	font-size: 1.25rem}
+ 	font-size: max(1.25rem, 20px)}
  .efb.form-check {
 	    display: flex;
  	min-height: 1.5rem;
@@ -1715,7 +1715,7 @@ align-items: center;}
 	display: flex;
  	align-items: center;
  	padding: .375rem .75rem;
- 	font-size: 1rem;
+ 	font-size: max(1rem, 16px);
  	font-weight: 400;
  	line-height: 1.5;
  	color: #212529;
@@ -1726,11 +1726,11 @@ align-items: center;}
  	border-radius: .25rem}
  .efb.input-group-lg>.efb.btn,.efb.input-group-lg>.efb.form-control,.efb.input-group-lg>.efb.form-select,.efb.input-group-lg>.efb.input-group-text {
 	padding: .5rem 1rem;
- 	font-size: 1.25rem;
+ 	font-size: max(1.25rem, 20px);
  	border-radius: .3rem}
  .efb.input-group-sm>.efb.btn,.efb.input-group-sm>.efb.form-control,.efb.input-group-sm>.efb.form-select,.efb.input-group-sm>.efb.input-group-text {
 	padding: .25rem .5rem;
- 	font-size: .875rem;
+ 	font-size: max(.875rem, 14px);
  	border-radius: .2rem}
  .efb.input-group-lg>.efb.form-select,.efb.input-group-sm>.efb.form-select {
 	padding-right: 3rem}
@@ -1758,7 +1758,7 @@ align-items: center;}
  	max-width: 100%;
  	padding: .25rem .5rem;
  	margin-top: .1rem;
- 	font-size: .875rem;
+ 	font-size: max(.875rem, 14px);
  	color: #fff;
  	background-color: rgba(25, 135, 84, .9);
  	border-radius: .25rem}
@@ -1815,7 +1815,7 @@ align-items: center;}
  	max-width: 100%;
  	padding: .25rem .5rem;
  	margin-top: .1rem;
- 	font-size: .875rem;
+ 	font-size: max(.875rem, 14px);
  	color: #fff;
  	background-color: rgba(220, 53, 69, .9);
  	border-radius: .25rem}
@@ -1873,7 +1873,7 @@ align-items: center;}
  	background-color: transparent;
  	border: 1px solid transparent;
  	padding: .375rem .75rem;
- 	font-size: 1rem;
+ 	font-size: max(1rem, 16px);
  	border-radius: .25rem;
  	transition: color .15s ease-in-out, background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out}
  @media (prefers-reduced-motion:reduce) {
@@ -2226,11 +2226,11 @@ align-items: center;}
 	color: #6c757d}
  .efb.btn-group-lg>.efb.btn,.efb.btn-lg {
 	padding: .5rem 1rem;
- 	font-size: 1.25rem;
+ 	font-size: max(1.25rem, 20px);
  	border-radius: .3rem}
  .efb.btn-group-sm>.efb.btn,.efb.btn-sm {
 	padding: .2rem .3rem;
- 	font-size: .875rem;
+ 	font-size: max(.875rem, 14px);
  	border-radius: .2rem}
  .efb.fade {
 	transition: opacity .15s linear}
@@ -2272,7 +2272,7 @@ align-items: center;}
  	min-width: 10rem;
  	padding: .5rem 0;
  	margin: 0;
- 	font-size: 1rem;
+ 	font-size: max(1rem, 16px);
  	color: #212529;
  	text-align: left;
  	list-style: none;
@@ -2388,7 +2388,7 @@ align-items: center;}
 	display: block;
  	padding: .5rem 1rem;
  	margin-bottom: 0;
- 	font-size: .875rem;
+ 	font-size: max(.875rem, 14px);
  	color: #6c757d;
  	white-space: nowrap}
  .efb.dropdown-item-text {
@@ -2536,7 +2536,7 @@ align-items: center;}
 	padding-top: .3125rem;
  	padding-bottom: .3125rem;
  	margin-right: 1rem;
- 	font-size: 1.25rem;
+ 	font-size: max(1.25rem, 20px);
  	text-decoration: none;
  	white-space: nowrap}
  .efb.navbar-nav {
@@ -2559,7 +2559,7 @@ align-items: center;}
  	align-items: center}
  .efb.navbar-toggler {
 	padding: .25rem .75rem;
- 	font-size: 1.25rem;
+ 	font-size: max(1.25rem, 20px);
  	line-height: 1;
  	background-color: transparent;
  	border: 1px solid transparent;
@@ -2825,7 +2825,7 @@ align-items: center;}
  	border-bottom-right-radius: .25rem}
  .efb.pagination-lg .efb.page-link {
 	padding: .75rem 1.5rem;
- 	font-size: 1.25rem}
+ 	font-size: max(1.25rem, 20px)}
  .efb.pagination-lg .efb.page-item:first-child .efb.page-link {
 	border-top-left-radius: .3rem;
  	border-bottom-left-radius: .3rem}
@@ -2834,7 +2834,7 @@ align-items: center;}
  	border-bottom-right-radius: .3rem}
  .efb.pagination-sm .efb.page-link {
 	padding: .25rem .5rem;
- 	font-size: .875rem}
+ 	font-size: max(.875rem, 14px)}
  .efb.pagination-sm .efb.page-item:first-child .efb.page-link {
 	border-top-left-radius: .2rem;
  	border-bottom-left-radius: .2rem}
@@ -2935,7 +2935,7 @@ align-items: center;}
 	display: flex;
  	height: 1rem;
  	overflow: hidden;
- 	font-size: .75rem;
+ 	font-size: max(.75rem, 12px);
  	background-color: #e9ecef;
  	border-radius: .25rem}
  .efb.progress-bar {
@@ -3365,7 +3365,7 @@ align-items: center;}
  	word-spacing: normal;
  	white-space: normal;
  	line-break: auto;
- 	font-size: .875rem;
+ 	font-size: max(.875rem, 14px);
  	word-wrap: break-word;
  	opacity: 0}
  .efb.tooltip.show {
@@ -3444,7 +3444,7 @@ align-items: center;}
  	word-spacing: normal;
  	white-space: normal;
  	line-break: auto;
- 	font-size: .875rem;
+ 	font-size: max(.875rem, 14px);
  	word-wrap: break-word;
  	background-color: #fff;
  	background-clip: padding-box;
@@ -3517,7 +3517,7 @@ align-items: center;}
  .efb.popover-header {
 	padding: .5rem 1rem;
  	margin-bottom: 0;
- 	font-size: 1rem;
+ 	font-size: max(1rem, 16px);
  	background-color: #f0f0f0;
  	border-bottom: 1px solid #d8d8d8;
  	border-top-left-radius: calc(.3rem - 1px);
@@ -6239,13 +6239,13 @@ align-items: center;}
  }
  @media (min-width:1200px) {
 /* 	.efb.fs-1 {
-		font-size: 2.5rem !important }
+		font-size: max(2.5rem, 40px) !important }
  	.efb.fs-2 {
-		font-size: 2rem !important }
+		font-size: max(2rem, 32px) !important }
  	.efb.fs-3 {
-		font-size: 1.75rem !important }
+		font-size: max(1.75rem, 28px) !important }
  	.efb.fs-4 {
-		font-size: 1.5rem !important }
+		font-size: max(1.5rem, 24px) !important }
   */}
  @media print {
 	.efb.d-print-inline {

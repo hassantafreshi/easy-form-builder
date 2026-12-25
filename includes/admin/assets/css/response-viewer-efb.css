@@ -18,7 +18,7 @@
   --efb-resp-editor-ph: color-mix(in srgb, var(--efb-resp-editor-text) 65%, var(--efb-resp-bg-editor)); /* the default follows the box's own colours */
   --efb-resp-btn-text: #ffffff;
   --efb-resp-font-family: inherit;
-  --efb-resp-font-size: 0.9rem;
+  --efb-resp-font-size: max(0.9rem, 14.4px);
   --efb-resp-primary-08: rgba(54, 68, 210, 0.08);
   --efb-resp-primary-10: rgba(54, 68, 210, 0.10);
   --efb-resp-primary-06: rgba(54, 68, 210, 0.06);
@@ -135,7 +135,7 @@
   justify-content: center;
   flex-shrink: 0;
   color: var(--efb-resp-primary);
-  font-size: 1rem;
+  font-size: max(1rem, 16px);
 }
 .efb-resp-viewer .efb-msg-avatar--admin {
   background: linear-gradient(135deg, var(--efb-resp-primary) 0%, var(--efb-resp-primary-dark) 100%);
@@ -149,14 +149,14 @@
   flex-wrap: wrap;
 }
 .efb-resp-viewer .efb-msg-sender-role {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 12.48px);
   font-weight: 600;
   color: var(--efb-resp-text-muted);
   white-space: nowrap;
   line-height: 1.4;
 }
 .efb-resp-viewer .efb-msg-sender-name {
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 14.4px);
   font-weight: 700;
   color: var(--efb-resp-text);
   line-height: 1.4;
@@ -181,7 +181,7 @@
   border-radius: 8px;
 }
 .efb-resp-viewer .efb-msg-download i {
-  font-size: 1.05rem !important;
+  font-size: max(1.05rem, 16.8px) !important;
   pointer-events: none;
 }
 
@@ -197,7 +197,7 @@
   border: none;
   border-radius: 8px;
   color: var(--efb-resp-text-muted, #6b7280);
-  font-size: 1rem;
+  font-size: max(1rem, 16px);
   cursor: pointer;
   transition: background 0.18s, color 0.18s, transform 0.15s;
   outline: none;
@@ -233,7 +233,7 @@
   border: 1px solid var(--efb-resp-border, #e5e7eb);
   border-radius: 10px;
   box-shadow: 0 6px 24px rgba(0,0,0,.14);
-  font-size: 0.875rem;
+  font-size: max(0.875rem, 14px);
 }
 
 .efb-dl-dropdown li {
@@ -261,7 +261,7 @@
   outline: none;
 }
 .efb-dl-item i {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 15.2px);
   flex-shrink: 0;
 }
 
@@ -278,14 +278,14 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 12.48px);
   color: var(--efb-resp-text-muted);
   white-space: nowrap;
   flex-wrap: wrap; /* a long value (a confirmation code on a phone) goes under its label */
   max-width: 100%;
 }
 .efb-resp-viewer .efb-msg-meta-item i {
-  font-size: 0.72rem !important;
+  font-size: max(0.72rem, 11.52px) !important;
   color: var(--efb-resp-text-muted);
   flex-shrink: 0;
 }
@@ -341,7 +341,7 @@
 }
 
 .efb-resp-viewer .efb-msg-field-label {
-  font-size: 0.85rem !important;
+  font-size: max(0.85rem, 13.6px) !important;
   font-weight: 600;
   color: var(--efb-resp-primary);
   white-space: nowrap;
@@ -349,13 +349,13 @@
   margin: 0 !important;
 }
 .efb-resp-viewer .efb-msg-field-label i {
-  font-size: 0.78rem !important;
+  font-size: max(0.78rem, 12.48px) !important;
   opacity: 0.65;
   margin-inline-end: 2px;
 }
 
 .efb-resp-viewer .efb-msg-field-value {
-  font-size: 0.88rem !important;
+  font-size: max(0.88rem, 14.08px) !important;
   color: var(--efb-resp-text);
   line-height: 1.55;
   flex: 1;
@@ -378,7 +378,7 @@
   display: inline-flex;
   align-items: center;
   font-weight: 700;
-  font-size: 0.82rem !important;
+  font-size: max(0.82rem, 13.12px) !important;
   color: var(--efb-resp-btn-text);
   background: linear-gradient(135deg, var(--efb-resp-primary) 0%, var(--efb-resp-primary-dark) 100%);
   padding: 2px 10px;
@@ -404,11 +404,11 @@
   background: linear-gradient(135deg, var(--efb-resp-text) 0%, var(--efb-resp-primary-dark) 100%);
   color: var(--efb-resp-btn-text);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 14.4px);
   letter-spacing: 0.3px;
 }
 .efb-resp-viewer .efb-msg-payment-header i {
-  font-size: 1.1rem !important;
+  font-size: max(1.1rem, 17.6px) !important;
   color: var(--efb-resp-accent);
 }
 .efb-resp-viewer .efb-msg-payment-grid {
@@ -430,7 +430,7 @@
   border-bottom: none;
 }
 .efb-resp-viewer .efb-msg-payment-label {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11.52px);
   font-weight: 600;
   color: var(--efb-resp-text-muted);
   text-transform: uppercase;
@@ -438,7 +438,7 @@
   margin-bottom: 2px;
 }
 .efb-resp-viewer .efb-msg-payment-val {
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 14.08px);
   color: var(--efb-resp-text);
   font-weight: 500;
   word-break: break-all;
@@ -446,11 +446,11 @@
 .efb-resp-viewer .efb-msg-payment-amount {
   font-weight: 700;
   color: var(--efb-resp-primary-dark);
-  font-size: 1rem;
+  font-size: max(1rem, 16px);
 }
 .efb-resp-viewer .efb-msg-payment-id {
   font-family: 'Courier New', Courier, monospace;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 12.48px);
   color: var(--efb-resp-text-muted);
 }
 .efb-resp-viewer .efb-msg-payment-badge {
@@ -459,7 +459,7 @@
   border-radius: 4px;
   background: var(--efb-resp-primary-08);
   color: var(--efb-resp-primary);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 12.48px);
   font-weight: 600;
   text-transform: capitalize;
 }
@@ -480,19 +480,19 @@
 .efb-resp-viewer .efb-msg-total-label {
   color: rgba(255,255,255,0.85);
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 14.08px);
   display: flex;
   align-items: center;
   gap: 6px;
 }
 .efb-resp-viewer .efb-msg-total-label i {
-  font-size: 1rem !important;
+  font-size: max(1rem, 16px) !important;
   color: var(--efb-resp-accent);
 }
 .efb-resp-viewer .efb-msg-total-amount {
   color: var(--efb-resp-accent);
   font-weight: 800;
-  font-size: 1.15rem;
+  font-size: max(1.15rem, 18.4px);
   letter-spacing: 0.5px;
 }
 
@@ -501,7 +501,7 @@
   gap: 2px;
 }
 .efb-resp-viewer .efb-msg-rating i.bi-star-fill {
-  font-size: 1.15rem !important;
+  font-size: max(1.15rem, 18.4px) !important;
   color: var(--efb-resp-accent) !important;
   filter: drop-shadow(0 1px 2px rgba(255,193,7,0.3));
 }
@@ -517,7 +517,7 @@
   box-shadow: 0 1px 4px rgba(0,0,0,0.1);
 }
 .efb-resp-viewer .efb-msg-field-value code {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 12.8px);
   color: var(--efb-resp-text-muted);
   background: var(--efb-resp-bg-meta);
   padding: 2px 6px;
@@ -545,17 +545,17 @@
   padding: 4px 12px;
   background: var(--efb-resp-primary-06);
   border-radius: 6px;
-  font-size: 0.84rem;
+  font-size: max(0.84rem, 13.44px);
   color: var(--efb-resp-text);
   font-weight: 500;
 }
 .efb-resp-viewer .efb-msg-checkbox-item i {
-  font-size: 0.85rem !important;
+  font-size: max(0.85rem, 13.6px) !important;
   color: var(--efb-resp-primary);
 }
 
 .efb-resp-viewer .efb-msg-matrix-header {
-  font-size: 0.92rem !important;
+  font-size: max(0.92rem, 14.72px) !important;
   color: var(--efb-resp-primary-dark);
   border-bottom: 2px solid var(--efb-resp-border);
   padding-bottom: 4px;
@@ -608,7 +608,7 @@
   background: transparent;
   border-radius: 6px;
   color: var(--efb-resp-text-muted);
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 15.2px);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
   padding: 0;
@@ -622,7 +622,7 @@
   color: var(--efb-resp-btn-text);
 }
 .efb-resp-viewer .efb-editor-btn i {
-  font-size: 1rem !important;
+  font-size: max(1rem, 16px) !important;
   pointer-events: none;
 }
 
@@ -688,11 +688,11 @@
   pointer-events: none;
 }
 .efb-resp-viewer .efb-reply-btn i {
-  font-size: 1.05rem !important;
+  font-size: max(1.05rem, 16.8px) !important;
 }
 
 .efb-resp-viewer .efb-reply-status {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 12.8px);
   color: #c2185b;
   margin: 0;
   flex: 1;
@@ -713,7 +713,7 @@
   border-radius: 8px;
   background: var(--efb-resp-bg-card);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13.6px);
   color: var(--efb-resp-text-muted);
   transition: border-color 0.2s, background 0.2s;
   position: relative;
@@ -733,7 +733,7 @@
   cursor: pointer;
 }
 .efb-resp-viewer .efb-attach-btn i {
-  font-size: 1.1rem !important;
+  font-size: max(1.1rem, 17.6px) !important;
 }
 
 .efb-resp-viewer .efb-close-resp-btn {
@@ -742,7 +742,7 @@
   border-radius: 8px;
   background: transparent;
   color: #c2185b;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13.6px);
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
@@ -762,7 +762,7 @@
 
 .efb-resp-viewer .efb-attach-btn {
   position: relative;
-  font-size: 1.05rem !important;
+  font-size: max(1.05rem, 16.8px) !important;
 }
 .efb-resp-viewer .efb-attach-btn i {
   transform: rotate(-45deg);
@@ -780,12 +780,12 @@
   position: absolute;
   top: -3px;
   right: -3px;
-  font-size: 0.5rem !important;
+  font-size: max(0.5rem, 8px) !important;
   color: #f3b807;
   line-height: 1;
 }
 .efb-resp-viewer .efb-attach-pro-tag i {
-  font-size: 0.5rem !important;
+  font-size: max(0.5rem, 8px) !important;
 }
 [dir="rtl"] .efb-resp-viewer .efb-attach-pro-tag,
 .efb-resp-viewer.rtl-text .efb-attach-pro-tag {
@@ -830,16 +830,16 @@
   background: var(--efb-resp-bg-editor);
 }
 .efb-resp-viewer .efb-upload-file-icon {
-  font-size: 1.2rem;
+  font-size: max(1.2rem, 19.2px);
   color: var(--efb-resp-primary);
   line-height: 1;
 }
 .efb-resp-viewer .efb-upload-file-icon i {
-  font-size: 1.2rem !important;
+  font-size: max(1.2rem, 19.2px) !important;
 }
 .efb-resp-viewer .efb-upload-file-name {
   flex: 1;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13.6px);
   color: var(--efb-resp-text);
   font-family: var(--efb-resp-font-family);
   white-space: nowrap;
@@ -863,7 +863,7 @@
   background: rgba(255, 75, 147, 0.1);
 }
 .efb-resp-viewer .efb-upload-file-remove i {
-  font-size: 0.85rem !important;
+  font-size: max(0.85rem, 13.6px) !important;
 }
 
 .efb-resp-viewer .efb-upload-progress {
@@ -880,7 +880,7 @@
   border-radius: 8px;
   background: linear-gradient(90deg, var(--efb-resp-primary) 0%, var(--efb-resp-primary-dark) 100%);
   color: var(--efb-resp-btn-text);
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11.52px);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -890,7 +890,7 @@
 }
 
 .efb-resp-viewer .efb-reply-label {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13.12px);
   font-weight: 600;
   color: var(--efb-resp-primary);
   margin-bottom: 6px;
@@ -899,7 +899,7 @@
   gap: 5px;
 }
 .efb-resp-viewer .efb-reply-label i {
-  font-size: 1rem !important;
+  font-size: max(1rem, 16px) !important;
 }
 
 .efb-resp-viewer .efb-resp-field-value .efb-formatted b,
@@ -952,7 +952,7 @@
     padding: 5px 8px;
   }
   .efb-resp-viewer .efb-msg-meta-item {
-    font-size: 0.72rem;
+    font-size: max(0.72rem, 11.52px);
   }
   .efb-resp-viewer .efb-msg-field-row {
     padding: 5px 8px;
@@ -982,13 +982,13 @@
   .efb-resp-viewer .efb-editor-btn {
     width: 28px;
     height: 28px;
-    font-size: 0.85rem;
+    font-size: max(0.85rem, 13.6px);
   }
   .efb-resp-viewer .efb-rich-editor {
     min-height: 80px;
     max-height: 150px;
     padding: 10px;
-    font-size: 0.85rem;
+    font-size: max(0.85rem, 13.6px);
   }
   .efb-resp-viewer .efb-reply-actions {
     flex-direction: column;
@@ -1006,10 +1006,10 @@
     min-height: 70px;
   }
   .efb-resp-viewer .efb-upload-icon {
-    font-size: 1.3rem;
+    font-size: max(1.3rem, 20.8px);
   }
   .efb-resp-viewer .efb-upload-icon i {
-    font-size: 1.3rem !important;
+    font-size: max(1.3rem, 20.8px) !important;
   }
 }
 
@@ -1033,10 +1033,10 @@
   .efb-resp-viewer .efb-msg-avatar {
     width: 30px;
     height: 30px;
-    font-size: 0.85rem;
+    font-size: max(0.85rem, 13.6px);
   }
   .efb-resp-viewer .efb-msg-sender-name {
-    font-size: 0.82rem;
+    font-size: max(0.82rem, 13.12px);
   }
   .efb-resp-viewer .efb-msg-meta-bar {
     flex-direction: column;
@@ -1091,13 +1091,13 @@
   border-radius: 50%;
   background: linear-gradient(135deg, var(--efb-resp-primary), var(--efb-resp-primary-dark));
   color: var(--efb-resp-btn-text);
-  font-size: 1.55rem;
+  font-size: max(1.55rem, 24.8px);
   box-shadow: 0 4px 14px var(--efb-resp-primary-10);
 }
 
 #body_tracker_emsFormBuilder .efb-tracker-title {
   margin: 0 0 4px;
-  font-size: 1.2rem;
+  font-size: max(1.2rem, 19.2px);
   font-weight: 700;
   text-align: center;
   color: var(--efb-resp-text);
@@ -1105,7 +1105,7 @@
 }
 #body_tracker_emsFormBuilder .efb-tracker-subtitle {
   margin: 0 0 18px;
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 14.08px);
   color: var(--efb-resp-text-muted);
   text-align: center;
   font-family: var(--efb-resp-font-family);
@@ -1121,7 +1121,7 @@
   top: 50%;
   left: 14px;
   transform: translateY(-50%);
-  font-size: 1.1rem;
+  font-size: max(1.1rem, 17.6px);
   color: var(--efb-resp-editor-ph);
   pointer-events: none;
   z-index: 1;
@@ -1181,7 +1181,7 @@
   background: linear-gradient(65deg, var(--efb-resp-primary) 0%, var(--efb-resp-primary-dark) 100%);
   color: var(--efb-resp-btn-text);
   font-family: var(--efb-resp-font-family);
-  font-size: 1rem;
+  font-size: max(1rem, 16px);
   font-weight: 600;
   cursor: pointer;
   display: flex;
@@ -1205,7 +1205,7 @@
   transform: none;
 }
 #body_tracker_emsFormBuilder .efb-tracker-btn-icon {
-  font-size: 1rem;
+  font-size: max(1rem, 16px);
 }
 
 #body_tracker_emsFormBuilder .efb-tracker-card > .alert {
@@ -1213,14 +1213,14 @@
   margin-top: 12px;
   border-radius: 10px;
   font-family: var(--efb-resp-font-family);
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 14.08px);
   text-align: center;
 }
 
 /* Login error & recovery section */
 .efb-login-error-title {
   margin: 0 0 6px;
-  font-size: 1.15rem;
+  font-size: max(1.15rem, 18.4px);
   font-weight: 700;
   color: var(--efb-resp-text);
   font-family: var(--efb-resp-font-family);
@@ -1254,7 +1254,7 @@
   transform: translateY(-1px);
 }
 .efb-recovery-toggle-btn i {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13.6px);
   transition: transform .25s;
 }
 .efb-recovery-section {
@@ -1266,7 +1266,7 @@
   border: 1px solid var(--efb-resp-border);
 }
 .efb-recovery-section-icon {
-  font-size: 1.4rem;
+  font-size: max(1.4rem, 22.4px);
   color: var(--efb-resp-text-muted);
   margin-bottom: 6px;
 }
@@ -1371,7 +1371,7 @@
   border-radius: 50%;
   background: linear-gradient(135deg, var(--efb-resp-primary), var(--efb-resp-primary-dark));
   color: var(--efb-resp-btn-text);
-  font-size: 1.5rem;
+  font-size: max(1.5rem, 24px);
   margin-bottom: 14px;
   box-shadow: 0 4px 14px var(--efb-resp-primary-10);
 }
@@ -1386,7 +1386,7 @@
   padding: 10px 24px;
   border-radius: 50px;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 15.2px);
   border: 2px solid var(--efb-resp-primary, #3644d2);
   color: var(--efb-resp-primary, #3644d2);
   background: transparent;
@@ -1399,7 +1399,7 @@
   box-shadow: 0 4px 16px var(--efb-resp-primary-10, rgba(54,68,210,0.15));
 }
 .efb-customize-colors-btn i {
-  font-size: 1.15rem;
+  font-size: max(1.15rem, 18.4px);
 }
 
 [dir="rtl"] .efb-resp-viewer,
@@ -1592,9 +1592,9 @@
 .efb-file-card { display: flex; flex-direction: column; align-items: center; width: 120px; max-width: 100%; padding: .4rem; border: 1px solid rgba(0,0,0,.12); border-radius: .5rem; background: #fff; text-align: center; }
 .efb-file-card-link { display: flex; flex-direction: column; align-items: center; gap: .3rem; text-decoration: none; max-width: 100%; }
 .efb-file-card-thumb { width: 100px; height: 80px; object-fit: cover; border-radius: .35rem; }
-.efb-file-card-icon { font-size: 2.2rem; line-height: 80px; height: 80px; }
-.efb-file-card-name { unicode-bidi: plaintext; max-width: 108px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
-.efb-file-card-size { unicode-bidi: plaintext; font-size: .75rem; color: #6c757d; }
+.efb-file-card-icon { font-size: max(2.2rem, 35.2px); line-height: 80px; height: 80px; }
+.efb-file-card-name { unicode-bidi: plaintext; max-width: 108px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(.8rem, 12.8px); }
+.efb-file-card-size { unicode-bidi: plaintext; font-size: max(.75rem, 12px); color: #6c757d; }
 @media print { .efb-file-card { width: 23%; } }
 
 /* F09: a repeater group's rows in an entry: a card per row; two or more columns on a wide panel; print keeps a row together. */

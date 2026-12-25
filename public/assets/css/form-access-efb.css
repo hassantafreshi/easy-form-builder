@@ -26,7 +26,7 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 	background: inherit;
 	z-index: 1;
 }
-.efb-popup-title { margin: 0; font-size: 1.15rem; line-height: 1.4; }
+.efb-popup-title { margin: 0; font-size: max(1.15rem, 18.4px); line-height: 1.4; }
 .efb-popup-close {
 	position: absolute;
 	inset-block-start: .5rem;
@@ -36,7 +36,7 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 	border: 0;
 	border-radius: 50%;
 	background: transparent;
-	font-size: 1.75rem;
+	font-size: max(1.75rem, 28px);
 	line-height: 1;
 	cursor: pointer;
 }
@@ -84,7 +84,7 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 .efb-acc-card .efb-gate-icon, .efb-land-card .efb-gate-icon { color: var(--efb-primary, #202a8d); }
 .efb-acc-card .efb-acc-title { color: #111827; }
 .efb-acc-card .efb-acc-text, .efb-land-card .efb-land-text { color: #374151; white-space: pre-line; }
-.efb-acc-card .efb-acc-input { min-block-size: 44px; font-size: 1rem; }
+.efb-acc-card .efb-acc-input { min-block-size: 44px; font-size: max(1rem, 16px); }
 .efb-acc-card .efb-acc-input[aria-invalid="true"] { border-color: #b42318; }
 .efb-acc-card .efb-acc-err { color: #b42318 !important; font-weight: 600; }
 .efb-acc-card .efb-acc-btn, .efb-land-card .efb-land-start, .efb-acc-leave, .efb-kiosk-next .btn, .efb-kiosk-idle .btn { min-block-size: 44px; min-inline-size: 44px; }
@@ -107,7 +107,7 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 	color: #0f172a;
 	font-variant-numeric: tabular-nums;
 }
-.efb-timer .efb-timer-v { font-weight: 700; font-size: 1.15rem; min-inline-size: 4ch; text-align: center; }
+.efb-timer .efb-timer-v { font-weight: 700; font-size: max(1.15rem, 18.4px); min-inline-size: 4ch; text-align: center; }
 .efb-timer.efb-timer-low { background: #fef2f2; border-color: #b42318; color: #7f1d1d; }
 .efb-kiosk-idle {
 	position: fixed;

@@ -12,6 +12,8 @@
  *  8. a step name is whole: it wraps and gets smaller in a narrow step, it is never cut to "Pay…".
  *  9. the text of Previous, Next and Send stays inside its button, on a phone and when it is long.
  * 10. the name of a payment gateway is not broken inside a word next to its card logos.
+ * 11. a theme whose root text is 10 px (Hestia and others on Bootstrap 3) does not make the texts of a form tiny: a size in
+ *     rem has its size in px as the least.
  *
  * Run: node tests/test-form-look-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
@@ -160,6 +162,15 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
     const r = await at(w, { rtl, css: css('public/assets/css/payment-field-efb.css'), box: 'padding:0 28px', body: '<div class="efb-pf-choose-list">' + ['Tap Payments', 'PayTabs', 'Mollie'].map((n) => `<label class="efb efb-pf-gw" style="font-size:18px"><input type="radio" class="efb efb-pf-gw-in"><span class="efb efb-pf-gw-name">${n}</span><span class="efb efb-pf-gw-logos">${logo(36)}${logo(56)}${logo(40)}</span></label>`).join('') + '</div>' },
       () => [...document.querySelectorAll('.efb-pf-gw')].map((l) => { const n = l.querySelector('.efb-pf-gw-name'); const g = document.createRange(); g.selectNodeContents(n); const L = l.getBoundingClientRect(); return { rows: new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size, words: n.textContent.split(' ').length, out: [...l.children].some((c) => { const q = c.getBoundingClientRect(); return q.left < L.left || q.right > L.right; }) }; }));
     check(`gateway names are whole words, all inside the box (${w}, ${rtl ? 'rtl' : 'ltr'})`, r.every((x) => x.rows <= x.words && !x.out), r);
+  }
+
+  /* 11: texts sized in rem */
+  const SHEETS = ['style-efb', 'bootstrap.min-efb', 'recorder-efb', 'response-viewer-efb', 'steps-progress-efb'].map((f) => A + f + '.css').concat(['calendar', 'choices', 'field-rules', 'form-access', 'layout', 'payment-field', 'repeater', 'rich-text', 'upload', 'verify'].map((f) => `public/assets/css/${f}-efb.css`));
+  const bare = SHEETS.flatMap((f) => (css(f).match(/font-size:\s*[\d.]+rem/g) || []).map((m) => `${f}: ${m}`));
+  check('no text of a form is sized in rem alone (write max(.85rem, 13.6px))', !bare.length, bare.slice(0, 5));
+  for (const root of [10, 16]) {
+    const r = await at(1280, { css: `html{font-size:${root}px}` + css('public/assets/css/payment-field-efb.css'), box: 'width:645px;margin:auto', body: '<div class="efb efb-pf"><div class="efb-pf-secure" id="a1">x</div><div class="efb-pf-test" id="a2">x</div></div><button type="button" class="efb btn" id="a3">x</button><button type="button" class="efb btn btn-sm" id="a4">x</button><input type="text" class="efb form-control" id="a5">' }, () => ['a1', 'a2', 'a3', 'a4', 'a5'].map((i) => parseFloat(getComputedStyle(document.getElementById(i)).fontSize)));
+    check(`a root text of ${root} px: every text at least 12 px`, r.every((x) => x >= 12), r);
   }
 
   await b.close();

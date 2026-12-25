@@ -16,7 +16,7 @@
 .efb-vrf-box { margin-top: .5rem; padding: .75rem; border: 1px dashed #c3c8e6; border-radius: .5rem; }
 .efb-vrf-box[hidden], .efb-vrf-tips[hidden], .efb-vrf-help[hidden], .efb-vrf-error[hidden], .efb-vrf-resend[hidden] { display: none !important; }
 .efb-vrf-coderow { display: flex; gap: .5rem; align-items: stretch; }
-.efb-vrf-code { flex: 1 1 auto; min-width: 0; direction: ltr; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.35rem; letter-spacing: .45em; padding-inline: .5rem; min-height: 44px; }
+.efb-vrf-code { flex: 1 1 auto; min-width: 0; direction: ltr; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: max(1.35rem, 21.6px); letter-spacing: .45em; padding-inline: .5rem; min-height: 44px; }
 .efb-vrf-code[aria-invalid="true"] { border-color: #dc3545 !important; }
 .efb-vrf-actions { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; margin-top: .5rem; }
 .efb-vrf-actions .btn-link { min-height: 32px; text-decoration: underline; }
@@ -29,7 +29,7 @@
 .efb-vrf-ok::before { content: "\2713"; margin-inline-end: .35em; }
 input.efb-vrf-done { border-color: #198754 !important; }
 .efb-vrf-confirm-wrap { margin-top: .5rem; }
-.efb-vrf-preview .efb-vrf-send { min-height: 32px; font-size: .85rem; }
+.efb-vrf-preview .efb-vrf-send { min-height: 32px; font-size: max(.85rem, 13.6px); }
 /* Phones: the button under the field, full width (§3.1). */
 @media (max-width: 479.98px) {
   .efb-vrf-row { flex-direction: column; }
