@@ -113,7 +113,10 @@ $GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' 
 t('Human Shield list with its switch on: used', $ip($lb), '203.0.113.5');
 $GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => '198.51.100.*');
 t('Human Shield "198.51.100.*" prefix', $ip($lb), '203.0.113.5');
-t('prefix becomes a CIDR', in_array('198.51.100.0/24', Privacy::trusted_proxies(), true), true);
+$pre = function ($range, $addr) { return Privacy::ip_in_range($addr, $range); };
+t('... every prefix Human Shield and 4.3.1.1 took', array($pre('198.51.100.5*', '198.51.100.57'), $pre('2001:DB8:5:*', '2001:db8:5:0::9'), $pre('10.*', '10.2.3.4'), $pre('198.51.100.*', '::ffff:198.51.100.9')), array(true, true, true, true));
+t('... no more than it says', array($pre('198.51.100.5*', '198.51.100.4'), $pre('10.*', '100.2.3.4'), $pre('1*', '1.2.3.4'), $pre('*', '1.2.3.4'), $pre('2001:db8:5:*', '2001:db8:51::9')), array(false, false, false, false, false));
+t('... also from the filter', (function () use ($ip, $lb) { $GLOBALS['opts']['emsfb_human_shield_settings'] = array(); $GLOBALS['test_filters']['efb_trusted_proxies'] = function () { return array('198.51.100.*'); }; $r = $ip($lb); unset($GLOBALS['test_filters']['efb_trusted_proxies']); return $r; })(), '203.0.113.5');
 $GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => '*');
 foreach (array('203.0.113.5/', '203.0.113.0/abc', '203.0.113.0/-8', '203.0.113.0/0x18', '203.0.113.0/40') as $typo) {
 	$GLOBALS['opts']['emsfb_human_shield_settings'] = array('trusted_proxy_headers' => 1, 'trusted_proxy_ips' => "10.0.0.0/8\n{$typo}");

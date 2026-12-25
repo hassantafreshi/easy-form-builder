@@ -452,12 +452,6 @@ class Privacy {
 		}
 		foreach ($extra as $e) {
 			$e = is_string($e) ? trim($e) : '';
-			// Human Shield's "203.0.113.*" prefix form as a CIDR (IPv4 only).
-			// A bare "*" is dropped: it would trust every address.
-			if (preg_match('/^((?:\d{1,3}\.){1,3})\*$/', $e, $m)) {
-				$oct = explode('.', rtrim($m[1], '.'));
-				$e = implode('.', array_pad($oct, 4, '0')) . '/' . (8 * count($oct));
-			}
 			if ($e !== '') $list[] = $e;
 		}
 		if (function_exists('apply_filters')) {
@@ -488,6 +482,8 @@ class Privacy {
 	public static function ip_in_range($ip, $range) {
 		$ip_bin = @inet_pton($ip);
 		if ($ip_bin === false) return false;
+		// Human Shield's prefix form ("203.0.113.*", "2001:db8:*"), at least one whole group: a bare "*" is nobody.
+		if (substr($range, -1) === '*') return preg_match('/^[0-9a-f]+[.:][0-9a-f.:]*$/', $p = strtolower(substr($range, 0, -1))) && strpos(self::clean_ip($ip), $p) === 0;
 		if (strpos($range, '/') === false) {
 			$r = @inet_pton($range);
 			return $r !== false && self::unmap_bin($r) === self::unmap_bin($ip_bin);
