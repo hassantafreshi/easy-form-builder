@@ -43,6 +43,7 @@ function get_option($k, $d = false) { if ($k === 'emsfb_pro') return array('free
 function get_userdata($id) { return $id ? (object) array('display_name' => 'User ' . $id) : false; }
 require_once __DIR__ . '/../includes/class-Emsfb-builder-api.php';
 // The plan of the site: Builder_Api::current_package() reads the option emsfb_pro (stand-in: $GLOBALS['efb_plan']).
+require_once __DIR__ . '/../includes/json-efb.php';
 require_once __DIR__ . '/../includes/class-Emsfb-revisions.php';
 require_once __DIR__ . '/../includes/class-Emsfb-form-package.php';
 
@@ -94,6 +95,11 @@ $list = $R::list_for_form($fid);
 t('list: newest first, the newest is "current", fields / steps counted (option rows not), sources and the note (no tags)', array($list[0]['rev_id'], $list[0]['current'], $list[1]['current'], $list[0]['fields'], $list[0]['steps'], $list[0]['source'], $list[0]['note'], $list[2]['source'], $list[0]['user']), array($c, true, false, 4, 1, 'autopilot', 'AutoPilot run 42', 'created', 'User 7'));
 $g = $R::get($b);
 t('get(): the rows come back exactly as saved (quotes, Persian text); stored escaped like emsfb_form', array($g['rows'] === form_rows(3), strpos((string) $db->get_var("SELECT form_structer FROM {$db->prefix}emsfb_form_rev_ WHERE rev_id = {$b}"), '\\"type\\"') !== false), array(true, true));
+
+// a version kept by an older release: its design keys are read like the form's own (texts stay as they were)
+$old = form_rows(2); $old[2]['el_text_color'] = 'text-dark" x="1'; $old[2]['label_text_size'] = 'fs-6';
+$g = $R::get($R::record(19, $old, array('source' => 'builder')));
+t('get(): the design keys of a kept version are plain values, the rest is unchanged', array($g['rows'][2]['el_text_color'], array_diff_key($g['rows'][2], array('el_text_color' => 1)) === array_diff_key($old[2], array('el_text_color' => 1)), $g['rows'][0] === $old[0]), array('text-dark x=1', true, true));
 
 // the first save of a form without versions keeps the replaced state first
 $fid2 = 12;

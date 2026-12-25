@@ -358,7 +358,7 @@ class Revisions {
 		$rows = json_decode($json, true);
 		if (!is_array($rows)) return null;
 		if (isset($rows[0]) && is_array($rows[0])) unset($rows[0]['telegram_bot_token'], $rows[0]['telegram_admin_chat_ids']); // a version kept before encode() left them out
-		$r['rows'] = $rows;
+		$r['rows'] = function_exists('emsfb_row_attrs_efb') ? \emsfb_row_attrs_efb($rows) : $rows;
 		$r['extras'] = isset($r['extras']) && is_string($r['extras']) && $r['extras'] !== '' ? json_decode($r['extras'], true) : array();
 		if (!is_array($r['extras'])) $r['extras'] = array();
 		unset($r['form_structer']);
