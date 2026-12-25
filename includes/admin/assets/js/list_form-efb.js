@@ -4384,7 +4384,7 @@ function fun_export_rows_for_Subscribe_emsFormBuilder(value) {
         rows[parseInt(r)][parseInt(value_col_index)] = content[c].value;
         rows[parseInt(r)][0] = v;
       }
-    }else if(content[c].type =="chlCheckBox"){
+    }else if(/^chl/.test(content[c].type) && content[c].qty){
         rows[parseInt(i_count)][parseInt(value_col_index)] == "null@EFB" ? rows[parseInt(i_count)][parseInt(value_col_index)] = `${content[c].value} : ${content[c].qty}` : rows[parseInt(i_count)][parseInt(value_col_index)] += "|| " + `${content[c].value} : ${content[c].qty}`
     }else {
       rows[parseInt(i_count)][parseInt(value_col_index)] == "null@EFB" ? rows[parseInt(i_count)][parseInt(value_col_index)] = content[c].value : rows[parseInt(i_count)][parseInt(value_col_index)] += "|| " + content[c].value
@@ -4405,7 +4405,7 @@ function fun_export_rows_for_Subscribe_emsFormBuilder(value) {
       if(content[c]!=null && content[c].hasOwnProperty('id_') && content[c].id_.length>1){
 
         if (content[c].type != "checkbox" && content[c].type != 'multiselect'
-          && content[c].type != "payCheckbox" && content[c].type != 'payMultiselect' && content[c].type != 'chlCheckBox'
+          && content[c].type != "payCheckbox" && content[c].type != 'payMultiselect' && !/^chl/.test(content[c].type)
           ) {
 
           if (rows[i_count][0] == "null@EFB") rows[i_count][0] = v.msg_id;

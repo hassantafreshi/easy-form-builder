@@ -10025,7 +10025,7 @@ public function check_nonce_permission_efb($request) {
 		static $allowed_attributes_efb = ['id_' => true, 'name' => true, 'id_ob' => true, 'amount' => true, 'type' => true, 'value' => true, 'session' => true ,'form_id'=>true];
 		static $attribute_map_efb = [
 			'email' => true, 'date' => true, 'url' => true, 'mobile' => true, 'radio' => true,
-			'payRadio' => ['price' => true], 'chlRadio' => ['src' => true, 'sub_value' => true],
+			'payRadio' => ['price' => true], 'chlRadio' => ['src' => true, 'sub_value' => true, 'qty' => true],
 			'chlCheckBox'=>['qty'=>true],
 			'imgRadio' => ['src' => true, 'sub_value' => true], 'switch' => true,
 			'option' => ['price' => true,'qty'=>true], 'r_matrix' => ['label' => true],'postalcode'=>true,

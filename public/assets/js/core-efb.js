@@ -798,7 +798,7 @@ async function fun_sendBack_emsFormBuilder(ob) {
         if (typeof ob.price != "string") {
           sendBack_emsFormBuilder_pub[indx].value = ob.value;
           /* Always sync id_ob so radio/yesNo/imgRadio changes are reflected correctly */
-          if (ob.id_ob) sendBack_emsFormBuilder_pub[indx].id_ob = ob.id_ob;
+          if (ob.id_ob && sendBack_emsFormBuilder_pub[indx].id_ob !== ob.id_ob) { delete sendBack_emsFormBuilder_pub[indx].qty; sendBack_emsFormBuilder_pub[indx].id_ob = ob.id_ob; }
         } else {
           sendBack_emsFormBuilder_pub[indx].value = ob.value;
           sendBack_emsFormBuilder_pub[indx].price = ob.price;
@@ -2277,6 +2277,8 @@ async function efb_apply_saved_rows_efb(fid, rows) {
         continue;
       }
       try { await handle_change_event_efb_v4(el, fid); } catch (e) {}
+      const qb = row.qty ? document.getElementById(el.id + '_chl') : null;
+      if (qb && !qb.disabled) { qb.value = row.qty; try { await handle_change_event_efb_v4(qb, fid); } catch (e) {} }
   }
   return skipped;
 }
@@ -4906,6 +4908,7 @@ async function handle_change_event_efb_v4(el ,form_id=0){
       const rte_efb = el.type == "textarea" && el.dataset && el.dataset.rte === '1' && window.EFBRichCore;
       value = rte_efb ? window.EFBRichCore.clean(el.value) : sanitize_text_efb(el.value,outp);
       if (rte_efb && window.EFBRichCore.plainLength(value) === 0) value = '';
+      if (value.length == 0 && el.id.endsWith('_chl')) { const r = sendBack_emsFormBuilder_pub.find(x => x && x.id_ob == id_); if (r) delete r.qty; return; }
       if(value.length==0){el_empty_value(id_); return;}
       if(el.classList.contains("intlPhone")==true){
         el.value = el.value.replace(/\s/g, '');
@@ -4932,10 +4935,10 @@ async function handle_change_event_efb_v4(el ,form_id=0){
       }
       {
         // F03: a field whose length belongs to its rules is measured by EfbRules after the switch.
-        let lenResult = efb_rules_owns_length_efb(ob, form_id) ? 1 : await validate_len_efb_v4();
+        let lenResult = el.id.endsWith('_chl') || efb_rules_owns_length_efb(ob, form_id) ? 1 : await validate_len_efb_v4();
         // Number inputs carry no data-type, so their Min/Max message was shown and then ignored.
         // F03 §18.2: every failed length stops here (text inputs carry no data-type, so their failure used to be ignored).
-        if(lenResult===0 && !(el.dataset.hasOwnProperty('type') && el.dataset.type=="chlCheckBox")){
+        if(lenResult===0){
           sendback_state_handler_efb_v4(id_,false,0,form_id);
           updateStepButtonState_efb(form_id);
           return;
@@ -4970,6 +4973,8 @@ async function handle_change_event_efb_v4(el ,form_id=0){
       value = sanitize_text_efb(el.value);
       if (ob.type == "switch") value = el.checked == true ? efb_var.text.on : efb_var.text.off;
       vd =document.getElementById(`${ob.id_}_-message`)
+      // A checklist: the quantity box of a choice is open while the choice is on, empty and closed when it is off.
+      if (/^chl/.test(ob.type)) document.getElementsByName(el.name).forEach((o) => { const q = document.getElementById(o.id + '_chl'); if (q) { q.disabled = !o.checked; if (!o.checked) q.value = ''; } });
       if (el.value.length > 1 || el.checked == true) {
         hide_msg_efb(vd);
       } else {
@@ -4992,17 +4997,6 @@ async function handle_change_event_efb_v4(el ,form_id=0){
           }
           return ;
         }
-       }
-       const indx =valj_efb.findIndex(x=>x.id_ ==el.name);
-       if(indx!=-1 && valj_efb[indx].type.includes('chl')!=false && el.checked == true){
-          if(el.type=="checkbox"){
-            const id = el.id +'_chl';
-            document.getElementById(id).disabled=false;
-          }
-       }else if (indx!=-1 && valj_efb[indx].type.includes('chl')!=false && el.checked == false){
-        const id = el.id +'_chl';
-        document.getElementById(id).disabled=true;
-        document.getElementById(id).value ="";
        }
       break;
     case "select-one":
@@ -5159,7 +5153,7 @@ async function handle_change_event_efb_v4(el ,form_id=0){
         const indx = sendBack_emsFormBuilder_pub.findIndex(x=>x.id_ob==vid);
 
         if(indx!=-1){
-          sendBack_emsFormBuilder_pub[indx].hasOwnProperty('qty') ? sendBack_emsFormBuilder_pub[indx].qty = v : Object.assign(sendBack_emsFormBuilder_pub[indx], {qty: v});
+          sendBack_emsFormBuilder_pub[indx].qty = v;
           return;
         }
       }

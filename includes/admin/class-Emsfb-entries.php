@@ -1345,7 +1345,7 @@ class Entries {
 		}
 		if (isset($r['other']) && (string) $r['other'] === '1') return $a['opt_val'] === 'value' ? $v : self::tx('otherOpt', 'Other') . ': ' . $v;
 		if ($a['opt_val'] === 'value' && isset($r['ov']) && is_scalar($r['ov']) && (string) $r['ov'] !== '') $v = (string) $r['ov'];
-		if ($type === 'chlCheckBox' && isset($r['qty']) && is_scalar($r['qty'])) $v .= ' : ' . $r['qty'];
+		if (strpos((string) $type, 'chl') === 0 && isset($r['qty']) && is_scalar($r['qty'])) $v .= ' : ' . $r['qty'];
 		if ($type === 'advdate' && isset($r['iso']) && is_scalar($r['iso']) && $r['iso'] !== '') $v = (string) $r['iso'];
 		// F10 phase 2: the answers of a fill-in-the-blanks field in the order of the blanks (an empty one stays in its place).
 		if ($type === 'blanks') return implode($a['sep_multi'], explode('@efb!', $v));
