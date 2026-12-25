@@ -586,7 +586,8 @@ class Privacy {
 			return function_exists('sanitize_text_field') ? sanitize_text_field($v) : trim(preg_replace('/<[^>]*>/', '', $v));
 		};
 		$remote = self::clean_ip($get('REMOTE_ADDR'));
-		$proxies = $remote === '' ? array() : self::trusted_proxies($remote);
+		$sent = !empty($server['HTTP_X_FORWARDED_FOR']) || !empty($server['HTTP_X_REAL_IP']) || !empty($server['HTTP_CF_CONNECTING_IP']);
+		$proxies = $remote === '' || !$sent ? array() : self::trusted_proxies($remote); // no header to read: no option is read either
 		if ($remote !== '' && self::is_trusted_proxy($remote, $proxies)) {
 			$cf = self::clean_ip($get('HTTP_CF_CONNECTING_IP'));
 			if ($cf !== '' && self::is_trusted_proxy($remote, self::CLOUDFLARE)) return $cf;
