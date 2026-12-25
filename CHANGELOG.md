@@ -475,6 +475,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   `tests/test-upload-guard.php`.
 * Hardening: a file put in an entry from the panel follows its field's own accepted types, size and storage: a field set
   to "private" keeps this file in the private folder too. Tests: `tests/test-upload-checks-http.php`.
+* Hardening: the file upload request of a form checks the same things as opening the form (draft, members only, role,
+  schedule with its grace time, lock), and a reply's attachment follows "Enable file upload in the response box". The
+  limits stay with Send, and a payment form takes files for an hour after it closes, for a visitor who has paid already.
+  Tests: `tests/test-upload-checks-http.php`.
 
 ### Add-ons updated with this release
 

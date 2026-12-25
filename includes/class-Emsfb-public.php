@@ -6086,6 +6086,9 @@ public function check_nonce_permission_efb($request) {
 			if ($field_definition === null) {
 				wp_send_json_success($this->upload_rejected_response_efb(esc_html__('The upload field could not be verified. Please refresh the form and try again.','easy-form-builder')), 200);
 			}
+			// Who may fill this form may attach a file to it.
+			$refused = \Emsfb\Form_Gate::upload_refused($fid, \emsfb_json_decode_efb($this->get_form_data_efb($fid, array('form_structer'))->form_structer, true));
+			if ($refused !== '') wp_send_json_success($this->upload_rejected_response_efb($refused), 200);
 		} else {
 			/* `pl=resp` only selects the policy.  It is not an authority on its
 			 * own: the request must also name a real ticket and carry either the
@@ -6098,6 +6101,10 @@ public function check_nonce_permission_efb($request) {
 				$failure=$this->upload_rejected_response_efb(esc_html__('The response box could not be verified. Reopen the conversation and try again.','easy-form-builder'));
 				$failure['code']='efb_ticket_access_expired';
 				wp_send_json_success($failure, 200);
+			}
+			// "Enable file upload in the response box" off: only the staff attach here (the reply is checked again).
+			if (empty(get_setting_Emsfb('decoded')->dsupfile) && !$this->user_can_manage_response_box_efb()) {
+				wp_send_json_success($this->upload_rejected_response_efb(esc_html__('The upload request could not be verified. Please try again.','easy-form-builder')), 200);
 			}
 			/* Response attachments are never part of a form quota/budget. */
 			$fid = 0;
