@@ -3971,7 +3971,7 @@ public function check_nonce_permission_efb($request) {
 								$state_email_user = $has_tracking_code == 1 ? 'notiToUserFormFilled_TrackingCode' : 'notiToUserFormFilled';
 								$msg_content = 'null';
 								if ($this->efb_email_noti_type_efb($form_fields_array) == 'msg') {
-									$msg_content = $this->email_get_content_efb($validated_items, $track_code);
+									$msg_content = $this->email_get_content_efb($validated_items, $track_code, '', $form_fields_array);
 									$msg_content = str_replace("\"", "'", $msg_content);
 								}
 								/* The stored rows, as the payment path already does: the raw
@@ -7926,8 +7926,9 @@ public function check_nonce_permission_efb($request) {
 
 	/**
 	 * @param string $currency The form's currency: the prices are in it when no payment row says which one was charged.
+	 * @param array  $form     The form's rows (whose own links are drawn, Notify_Queue::own_links()).
 	 */
-	public function email_get_content_efb($content, $track, $currency = ''){
+	public function email_get_content_efb($content, $track, $currency = '', $form = null){
 		$m  = '<table border="0" cellpadding="0" cellspacing="0" width="100%" class="container containerEmailEfb" >';
 
 			$text_     = ['msgemlmp','paymentCreated','videoDownloadLink','downloadViedo','payment','id','payAmount','ddate','updated','methodPayment','interval','otherOpt'];
@@ -8031,7 +8032,7 @@ public function check_nonce_permission_efb($request) {
 						$rpt_i_efb++;
 						$m .= '<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e3e3e3;border-radius:6px;margin:0 0 8px 0;"><tr><td style="padding:6px 8px;">';
 						$m .= '<p style="margin:0 0 4px 0;font-weight:bold;font-size:14px;" dir="auto">' . esc_html(str_replace('%s', $rpt_d_efb($rpt_i_efb), $rpt_t_efb('rowN', 'Row %s'))) . '</p>';
-						$m .= $this->email_get_content_efb($rpt_list_efb, $track, $currency);
+						$m .= $this->email_get_content_efb($rpt_list_efb, $track, $currency, $form);
 						$m .= '</td></tr></table>';
 					}
 					if (count($rpt_rows_efb) > $rpt_cap_efb) {
@@ -8087,7 +8088,7 @@ public function check_nonce_permission_efb($request) {
 					$q = $this->email_escape_leaf_efb($q);
 					if ($q !== '@file@') {
 						// The form's own words (an option, the terms) may hold a link; a typed answer stays text.
-						if (preg_match('/^(?!payMulti).*(?:checkbox|radio|select)$/i', $c['type'] ?? '')) $q = preg_replace('/\[([^\]]+)\]\((https?:\/\/[^\s)"<]+)\)/', '<a href="$2">$1</a>', $q);
+						if (strpos($q, '](http') && class_exists('\\Emsfb\\Notify_Queue')) $q = \Emsfb\Notify_Queue::own_links($q, $c['type'] ?? '', $form, function ($s) { return $this->email_escape_leaf_efb($this->replaceContentMessageEfb($s)); });
 						$q = '<b>' . $q . '</b>';
 						// F01: phone numbers, IDs and IBANs read left to right in RTL mail clients
 						// (+989121234567, not 989121234567+). Only values made of those characters.
@@ -10716,7 +10717,7 @@ public function check_nonce_permission_efb($request) {
 
 				if($noti_type=='msg'){
 
-					$msg_content_ = $this->email_get_content_efb($valobj ,$check, $formObj[0]['currency'] ?? '');
+					$msg_content_ = $this->email_get_content_efb($valobj ,$check, $formObj[0]['currency'] ?? '', $formObj);
 					$msg_content = str_replace("\"","'",$msg_content_);
 					$msg_type = 'message_link';
 				}else if ($noti_type=='cc'){
@@ -10725,7 +10726,7 @@ public function check_nonce_permission_efb($request) {
 					$msg_sub = 'null';
 				}else{
 
-					$msg_content_ = $this->email_get_content_efb($valobj ,$check, $formObj[0]['currency'] ?? '');
+					$msg_content_ = $this->email_get_content_efb($valobj ,$check, $formObj[0]['currency'] ?? '', $formObj);
 					$msg_content = str_replace("\"","'",$msg_content_);
 					$msg_type = 'just_message';
 				}

@@ -97,6 +97,6 @@ t('a long payment reference may break on a phone', (bool) preg_match('/overflow-
 
 $src = file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-public.php');
 t('no hard-coded rial in the mail', strpos($src, "' ریال</span>'") === false, true);
-t('the status mail passes the form\'s currency', substr_count($src, "\$this->email_get_content_efb(\$valobj ,\$check, \$formObj[0]['currency'] ?? '')"), 2);
+t('the status mail passes the form\'s currency', substr_count($src, "\$this->email_get_content_efb(\$valobj ,\$check, \$formObj[0]['currency'] ?? ''"), 2);
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

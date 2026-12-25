@@ -15,7 +15,10 @@ preg_match('/\t(?:public |private |protected )?(?:static )?function email_escape
 $ms = strpos($src, '$cb_at_efb = array();', strpos($src, 'function email_get_content_efb'));
 $me = $ms === false ? false : strpos($src, '$content = $cb_out_efb;', $ms);
 $merge = 'public static function email_merge_choices_efb($content) { ' . ($ms !== false && $me !== false ? substr($src, $ms, $me - $ms) . ' return $cb_out_efb;' : 'return $content;') . ' }';
-eval('class Qa2EmailFixture {' . $m[0] . $merge . ' public function row($c) { $q = ""; ' . substr($src, $start, $end - $start) . ' return $q; } }');
+if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
+require_once __DIR__ . '/../includes/class-Emsfb-notify-queue.php';
+preg_match('/\t(?:public |private |protected )?function replaceContentMessageEfb\(.*?\n\t}\n/s', $src, $m2);
+eval('class Qa2EmailFixture {' . $m[0] . $m2[0] . $merge . ' public function row($c, $form = null) { $q = ""; ' . substr($src, $start, $end - $start) . ' return $q; } }');
 $pass = 0; $fail = 0;
 function et($label, $cond, $detail = '') { global $pass, $fail; if ($cond) { $pass++; echo "[PASS] $label\n"; } else { $fail++; echo "[FAIL] $label\n      $detail\n"; } }
 $fx = new Qa2EmailFixture();
@@ -27,6 +30,13 @@ foreach (array('checkbox', 'radio', 'select', 'multiselect', 'payRadio', 'chlChe
 et('… and so is the link in an option of each choice field', !in_array(false, $ln, true), json_encode($ln));
 foreach (array('text', 'textarea', 'email', 'hiddenField', 'url', 'payMultiselect', '') as $ty) $tx[$ty] = $fx->row(array('type' => $ty, 'value' => 'see [the terms](https://site.test/a)')) === '<b>see [the terms](https://site.test/a)</b>';
 et('a typed answer is shown as it was typed', !in_array(false, $tx, true), json_encode($tx));
+$fm = array(array('type' => 'form', 'note' => '[H](https://site.test/h)'), array('type' => 'yesNo', 'button_1_text' => 'Yes, see [the "terms"](https://site.test/t?a=1&b=2)'), array('type' => 'option', 'value' => 'Plan [A@efb@dq#](https://site.test/a)'), array('type' => 'option', 'value' => 'Land [B](https://site.test/b)'));
+$own = array($fx->row(array('type' => 'yesNo', 'value' => 'Yes, see [the "terms"](https://site.test/t?a=1&b=2)'), $fm), $fx->row(array('type' => 'payMultiselect', 'value' => 'Plan [A"](https://site.test/a)@efb!Land [B](https://site.test/b)@efb!'), $fm), $fx->row(array('type' => 'conturyList', 'value' => 'Land [B](https://site.test/b)'), $fm));
+et('a yes/no, priced list or country answer draws the links of the form\'s own rows', $own === array('<b>Yes, see <a href="https://site.test/t?a=1&amp;b=2">the &quot;terms&quot;</a></b>', '<b>Plan <a href="https://site.test/a">A&quot;</a>, Land <a href="https://site.test/b">B</a></b>', '<b>Land <a href="https://site.test/b">B</a></b>'), json_encode($own));
+foreach (array('yesNo', 'payMultiselect', 'conturyList', 'text') as $ty) foreach (array('[x](https://other.test/a)', '[x](https://site.test/a)', '[B](https://other.test/b)', '[x [B](https://site.test/b)', '[H](https://site.test/h)') as $v) $nt[$ty . $v] = strpos($fx->row(array('type' => $ty, 'value' => $v), $fm), '<a ') === false;
+et('… and no other link', !in_array(false, $nt, true), json_encode($nt));
+$ps = array(substr_count($src, "email_get_content_efb(\$valobj ,\$check, \$formObj[0]['currency'] ?? '', \$formObj)"), substr_count($src, "email_get_content_efb(\$validated_items, \$track_code, '', \$form_fields_array)"), substr_count($src, 'email_get_content_efb($rpt_list_efb, $track, $currency, $form)'), substr_count($src, '$this->email_get_content_efb('));
+et('… and every e-mail knows the form', $ps === array(2, 1, 1, 4), json_encode($ps));
 $o = $fx->row(array('type' => 'checkbox', 'value' => '[x](javascript:alert(1)) <b>'));
 et('… only http(s) links; markup stays escaped', strpos($o, '<a ') === false && strpos($o, '&lt;b&gt;') !== false, $o);
 $r = Qa2EmailFixture::email_merge_choices_efb(array(array('id_' => 'n', 'type' => 'text', 'value' => 'A'), array('id_' => 'c', 'type' => 'checkbox', 'value' => 'C1'), array('id_' => 'c', 'type' => 'checkbox', 'value' => 'C3'), array('id_' => 'd', 'type' => 'checkbox', 'value' => 'D1')));

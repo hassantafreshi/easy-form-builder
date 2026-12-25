@@ -53,6 +53,7 @@ function remove_query_arg($keys, $u) {
 }
 /** The HTTP API: walks the redirects as WordPress does (the hook sees each target before it is called). */
 function wp_remote_request($u, $a) {
+	if (!empty($GLOBALS['during'])) $GLOBALS['during']();
 	try {
 		do { $GLOBALS['sent'][] = $a['method'] . ' ' . $u; $next = $GLOBALS['redirect'][$u] ?? null; if ($next !== null) { foreach ($GLOBALS['hooks']['requests-requests.before_redirect'] ?? array() as $f) $f($next); $u = $next; } } while ($next !== null);
 	} catch (\WpOrg\Requests\Exception $e) { return new WP_Error('http_request_failed', $e->getMessage()); }
@@ -68,6 +69,7 @@ if (!method_exists($NQ, 'link') || !method_exists($NQ, 'http')) { t('link() and 
 $same = array('https://www.site.example/form/?a=1', 'http://site.example/form/', 'https://www.site.example:8443/x', 'null', '', null);
 t('1 a page of this site (with or without www, another port) and "no page" stay as they are', array_map(array($NQ, 'link'), $same), $same);
 t('1 another host becomes this site, with the same page', array($NQ::link('https://other.example/form/?a=1'), $NQ::link('http://other.example'), $NQ::link('https://site.example.other.example/x'), $NQ::link('https://site.example@other.example/x'), $NQ::link('https://u:p@site.example/x')), array('https://www.site.example/form/?a=1', 'https://www.site.example/', 'https://www.site.example/x', 'https://www.site.example/x', 'https://www.site.example/x'));
+t('1 what is no web address is the home page', array_values(array_unique(array_map(array($NQ, 'link'), array('//other.example/x', 'http:other.example/x', 'ftp://other.example/x', 'mailto:a@other.example', 'tel:+1555', 'other.example/x', ' https://other.example/x')))), array('https://www.site.example/'));
 $home = 'http://localhost:8080/shop';
 t('1 the site\'s own port and folder', array($NQ::link('https://other.example/shop/form/'), $NQ::link('http://localhost:8080/shop/form/')), array('http://localhost:8080/shop/form/', 'http://localhost:8080/shop/form/'));
 $home = 'https://www.site.example';
@@ -91,7 +93,8 @@ $go = function ($u, $m = 'POST') use ($NQ) { $GLOBALS['sent'] = array(); $r = $N
 $opts['emsfb_webhook_urls'] = array();
 t('2 public addresses: any port, a user in it, IPv6 only, an international name, GET', array($go('https://hooks.example/a'), $go('http://hooks.example:5678/a?x=1'), $go('https://me:key@hooks.example/a'), $go('https://six.example/a'), $go('https://bücher.example/a'), $go('https://93.184.216.34/a'), $go('https://hooks.example/a', 'GET')), array_fill(0, 7, 'sent 1'));
 t('2 this site itself (behind any address) is called', array($go('https://www.site.example/wp-json/x'), $go('http://www.site.example/wp-json/x')), array('sent 1', 'sent 1'));
-$private = array('http://127.0.0.1/a', 'http://localhost:3306/', 'http://10.1.2.3/', 'http://172.20.0.2/', 'http://crm.lan/hook', 'http://169.254.169.254/x', 'http://meta.example/x', 'http://cgn.example/', 'http://2130706433/', 'http://0.0.0.0/', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://[fe80::1]/', 'http://[64:ff9b::7f00:1]/', 'http://six.lan/', 'https://www.site.example:9000/x', 'not a url');
+t('2 … and the neighbours of the ranges that are not public', array($go('http://192.0.1.1/'), $go('http://198.17.0.1/'), $go('http://198.20.0.1/'), $go('http://223.255.0.1/'), $go('http://100.128.0.1/'), $go('http://[2001:4860:4860::8888]/'), $go('http://[2a00:1450:4001::1]/'), $go('http://[2606:4700:4700::1111]:8080/')), array_fill(0, 8, 'sent 1'));
+$private = array('http://127.0.0.1/a', 'http://localhost:3306/', 'http://10.1.2.3/', 'http://172.20.0.2/', 'http://crm.lan/hook', 'http://169.254.169.254/x', 'http://meta.example/x', 'http://cgn.example/', 'http://2130706433/', 'http://0.0.0.0/', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://[fe80::1]/', 'http://[64:ff9b::7f00:1]/', 'http://six.lan/', 'http://192.0.0.192/', 'http://198.18.0.1/', 'http://198.19.255.1/', 'http://224.0.0.1/', 'http://239.1.1.1/', 'http://100.127.0.1/', 'http://[2001:0:1::1]/', 'http://[2001::1]/', 'http://[2002:7f00:1::]/', 'http://[3fff:1::1]/', 'http://[2001:db8::1]/', 'https://www.site.example:9000/x', 'not a url');
 t('2 a private address that nobody approved is not called', array_values(array_unique(array_map($go, $private))), array('refused 0'));
 t('2 an unknown host is a failed try', $go('https://nowhere.example/a'), 'refused 0');
 $proxy = true;
@@ -104,6 +107,14 @@ $set = array();
 $NQ::http('POST', 'https://hooks.example:5678/a', array());
 $rp = new ReflectionProperty($NQ, 'pins'); $rp->setAccessible(true);
 t('2 the request goes to the address that was checked', $rp->getValue(), array('hooks.example:5678:93.184.216.34'));
+$sock = array(); $probe = function () use (&$sock) { foreach ($GLOBALS['hooks']['requests-fsockopen.remote_socket'] ?? array() as $f) foreach ($sock as $k => $x) { $f($x); $sock[$k] = $x; } };
+$at = function ($u, $socks) use ($NQ, &$sock, $probe) { $sock = $socks; $GLOBALS['during'] = $probe; $NQ::http('POST', $u, array()); $GLOBALS['during'] = null; return $sock; };
+$v4 = (bool) @stream_socket_client('udp://192.0.2.1:9'); // the address is used only where there is a way to it
+t('2 … also without cURL: http by its address, https by its name', array($at('http://Hooks.example:5678/a', array('tcp://Hooks.example:5678', 'tcp://else.example:5678')), $at('https://hooks.example/a', array('ssl://hooks.example:443'))), array(array($v4 ? 'tcp://93.184.216.34:5678' : 'tcp://Hooks.example:5678', 'tcp://else.example:5678'), array('ssl://hooks.example:443')));
+$NQ::http('POST', 'http://[2606:4700:4700::1111]/a', array()); $lit = $rp->getValue();
+$NQ::http('POST', 'http://93.184.216.34/a', array()); $lit = array($lit, $rp->getValue());
+$NQ::http('POST', 'https://six.example/a', array()); $lit[] = $rp->getValue();
+t('2 … an address in the URL itself needs none, an IPv6 host keeps its own', $lit, array(array(), array(), array('six.example:443:[2606:2800:220:1::1]')));
 
 unset($opts['emsfb_webhook_urls']);
 $forms = array(json_encode(array(array('type' => 'form', 'webhook_rules' => array(array('url' => 'http://crm.lan/r', 'enabled' => true), array('url' => 'http://10.0.0.7:5678/hook?key=1'), array('action' => 'stop', 'url' => ''))))), json_encode(array(array('type' => 'form'))), 'not json');

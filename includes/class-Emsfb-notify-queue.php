@@ -385,10 +385,12 @@ class Notify_Queue {
 	/**
 	 * The page a message links to: a page of this site (its own host with or without www, or one named by
 	 * allowed_redirect_hosts, Polylang or the filter efb_link_hosts). Any other host becomes the site's own, with the
-	 * same path; no address ('null', '') stays as it is; an address too long for a message loses its query.
+	 * same path; no address ('null', '') stays as it is, anything else that is no web address is the home page; an
+	 * address too long for a message loses its query.
 	 */
 	public static function link($url) {
-		if (!is_string($url) || !preg_match('#^https?://#i', $url)) return $url;
+		if (!is_string($url) || $url === '' || $url === 'null') return $url;
+		if (!preg_match('#^https?://#i', $url)) return home_url('/');
 		$p = (array) wp_parse_url($url);
 		$home = (array) wp_parse_url(home_url());
 		$host = (string) ($p['host'] ?? '');
@@ -402,6 +404,23 @@ class Notify_Queue {
 		return strlen($url) > 1000 ? home_url('/') : $url;
 	}
 
+	/**
+	 * The [text](link)s of an answer in an e-mail ($html: escaped) as links: in the choice types, and in any other field
+	 * (yes/no, priced lists, countries) those that stand like that in the form's own rows. A typed one stays text.
+	 */
+	public static function own_links($html, $type, $form, callable $esc) {
+		$re = '/\[([^\]]+)\]\((https?:\/\/[^\s)"<]+)\)/';
+		$own = array();
+		$all = preg_match('/^(?!payMulti).*(?:checkbox|radio|select)$/i', $type);
+		if (!$all && is_array($form)) {
+			$form = array_slice($form, 1);
+			array_walk_recursive($form, function ($v) use (&$own, $re, $esc) {
+				if (is_string($v) && strpos($v, '](http') && preg_match_all($re, $esc($v), $m)) $own += array_flip($m[0]);
+			});
+		}
+		return preg_replace_callback($re, function ($m) use ($all, $own) { return $all || isset($own[$m[0]]) ? '<a href="' . $m[2] . '">' . $m[1] . '</a>' : $m[0]; }, $html);
+	}
+
 	/** One request of a webhook: to a public address (redirects too), to this site itself, or to a known one (OPT_HOOKS). */
 	public static function http($method, $url, array $args) {
 		$args['method'] = $method;
@@ -412,17 +431,27 @@ class Notify_Queue {
 			$ip = self::public_ip($to);
 			if (!$ip && $ip !== '') throw new \WpOrg\Requests\Exception('private address', 'efb_webhook_address');
 		};
-		$pin = function ($curl) {
-			// A server without an IPv4 route (IPv6 only) finds its own way to the host.
-			if (self::$pins && (!function_exists('stream_socket_client') || @stream_socket_client('udp://192.0.2.1:9'))) curl_setopt($curl, CURLOPT_RESOLVE, self::$pins); // phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged -- the request goes to the address that was checked
+		// The request goes to the address that was checked. A server without an IPv4 route (IPv6 only) finds its own way to the host.
+		$pins = function () { return self::$pins && (!function_exists('stream_socket_client') || @stream_socket_client('udp://192.0.2.1:9')) ? self::$pins : array(); }; // phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged
+		$pin = function ($curl) use ($pins) {
+			if ($p = $pins()) curl_setopt($curl, CURLOPT_RESOLVE, $p); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		};
+		// Without cURL: http by its address; https keeps the name, which the certificate has to match.
+		$sock = function (&$to) use ($pins) {
+			foreach (strpos($to, 'tcp://') === 0 ? $pins() : array() as $p) {
+				list($h, $port, $ip) = explode(':', $p, 3);
+				if (strtolower($to) === "tcp://{$h}:{$port}") { $to = "tcp://{$ip}:{$port}"; return; }
+			}
 		};
 		add_action('requests-requests.before_redirect', $hop);
 		add_action('http_api_curl', $pin, 99);
+		add_action('requests-fsockopen.remote_socket', $sock, 99);
 		try {
 			return wp_remote_request($url, $args);
 		} finally {
 			remove_action('requests-requests.before_redirect', $hop);
 			remove_action('http_api_curl', $pin, 99);
+			remove_action('requests-fsockopen.remote_socket', $sock, 99);
 		}
 	}
 
@@ -471,8 +500,9 @@ class Notify_Queue {
 				return $x->is_enabled() && $x->send_through_proxy($url) ? '' : null;
 			}
 		}
-		if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) || preg_match('/^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|^2002:|^[^23][^.]*:/', $ip)) return false;
-		self::$pins[] = $h . ':' . $port . ':' . (strpos($ip, ':') === false ? $ip : '[' . $ip . ']');
+		$x = bin2hex((string) inet_pton($ip)); // and the ranges PHP's filter does not know: shared, protocol, benchmark, multicast; 6to4, Teredo, documentation
+		if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) || preg_match(strlen($x) === 8 ? '/^(?:64[4-7]|c00000|c61[23]|e)/' : '/^(?:[^23]|2002|20010[01]|20010db8|3fff0)/', $x)) return false;
+		if ($ip !== $h) self::$pins[] = $h . ':' . $port . ':' . (strpos($ip, ':') === false ? $ip : '[' . $ip . ']'); // an address in the URL needs no lookup
 		return $ip;
 	}
 

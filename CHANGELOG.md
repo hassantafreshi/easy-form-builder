@@ -627,11 +627,15 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Hardening: the page a notification links to (e-mail, SMS, Telegram, the webhook's `page_url`) is a page of this site:
   its own host with or without www, or one named by `allowed_redirect_hosts`, Polylang or the new filter `efb_link_hosts`
   (a second domain in front of the site gets the site's own host with the same page). Stored entries are not rewritten.
-  An e-mail draws a `[text](link)` in the form's own words (choices, the terms) as a link; a typed answer is shown as typed.
+  A page address that is no web address becomes the home page. An e-mail draws a `[text](link)` in the form's own words
+  (choices, yes/no buttons, priced and country lists, the terms) as a link; a typed answer is shown as typed
+  (`Notify_Queue::own_links()`). Tests: `tests/test-qa2-email.php`.
 * Hardening: webhooks go to public addresses, also after a redirect (`Notify_Queue::http()`, the first try and the
   retries). An address on a private network works as before when it was stored before this version or an administrator
   saves it (network administrator on multisite); saved by anybody else, that webhook is stored switched off and the
-  answer says so. By code: filter `efb_webhook_url_allowed`. Tests: `tests/test-notify-addresses.php`.
+  answer says so. By code: filter `efb_webhook_url_allowed`. Addresses of the protocol, benchmark,
+  multicast, Teredo and documentation ranges are not public either. A webhook to an IPv6 address written in its URL works,
+  and a server without cURL calls the checked address too. Tests: `tests/test-notify-addresses.php`.
 * Hardening: the builder, its settings panels and dialogs and the forms list show the texts an owner wrote (labels, help
   texts, choices, form names) exactly as written (`efb_esc_efb()` in `new-efb.js`); a text with a double quote is no longer
   cut there. A map field's position and zoom are numbers. In a multi-select list, un-picking a choice with "&" in its name
