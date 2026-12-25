@@ -1635,13 +1635,26 @@ class Entries {
 		return implode(' | ', $parts);
 	}
 
-	/** A file URL an administrator may put in an entry: an upload of this plugin on this site that exists. */
-	private static function admin_file_ok($url) {
-		if (!is_string($url) || !preg_match('#^https?://#i', $url) || !class_exists('\\Emsfb\\Upload_Guard')) return false;
-		if (function_exists('home_url') && wp_parse_url($url, PHP_URL_HOST) !== wp_parse_url(home_url('/'), PHP_URL_HOST)) return false;
-		if (!Upload_Guard::is_plugin_upload_name(wp_basename((string) strtok($url, '?#')))) return false;
+	/** The upload policy of a form's field for a file from the dashboard: its types and size (Upload_Guard). */
+	private static function admin_file_ctx($fid, array $def) {
+		return array('source' => 'admin', 'form_id' => (int) $fid, 'field' => $def, 'field_id' => (string) $def['id_'], 'field_extensions' => Upload_Guard::field_extensions($def, 'admin'), 'max_mb' => $def['max_fsize'] ?? null);
+	}
+
+	/**
+	 * A file URL an administrator may put in an entry: an upload of this plugin on this site that exists and fits the
+	 * field (types, size, a private field's storage); a file the entry has in this field already stays welcome.
+	 * true, or the sentence to show.
+	 */
+	private static function admin_file_ok($url, $fid, array $def, array $old) {
+		$no = self::t('pleaseEnterVaildValue', 'Please enter a valid value.');
+		if (!preg_match('#^https?://#i', $url) || !class_exists('\\Emsfb\\Upload_Guard')) return $no;
+		if (function_exists('home_url') && wp_parse_url($url, PHP_URL_HOST) !== wp_parse_url(home_url('/'), PHP_URL_HOST)) return $no;
+		if (!Upload_Guard::is_plugin_upload_name(wp_basename($url))) return $no;
 		$path = Upload_Guard::path_from_url($url);
-		return is_string($path) && $path !== '' && file_exists($path);
+		if (!is_string($path) || $path === '' || !file_exists($path)) return $no;
+		foreach ($old as $r) if (is_array($r) && isset($r['id_'], $r['url']) && (string) $r['id_'] === (string) $def['id_'] && $r['url'] === $url) return true;
+		if (Uploads::config($def)['file_store'] === 'private' && !Uploads::is_private_url($url)) return $no;
+		return Upload_Guard::validate_stored_file($path, '', self::admin_file_ctx($fid, $def));
 	}
 
 	/**
@@ -1693,7 +1706,9 @@ class Entries {
 				$url = isset($c['url']) && is_string($c['url']) ? $c['url'] : '';
 				if ($op === 'remove_file') { $remove_files[$key][] = $url; continue; }
 				if ($op === 'add_file') {
-					if (!self::admin_file_ok($url)) return $fail('efb_file_invalid', self::t('pleaseEnterVaildValue', 'Please enter a valid value.'), $id, $ri);
+					$url = esc_url_raw((string) strtok($url, '?#')); // the file's own address, nothing behind it
+					$ok = self::admin_file_ok($url, $fid, $def, $old);
+					if ($ok !== true) return $fail('efb_file_invalid', $ok, $id, $ri);
 					$add_files[$key][] = array('id_' => $id, 'name' => isset($def['name']) ? (string) $def['name'] : '', 'type' => (string) $def['type'], 'value' => '@file@', 'url' => $url, 'amount' => isset($def['amount']) ? (string) $def['amount'] : '0');
 					continue;
 				}
@@ -1875,8 +1890,7 @@ class Entries {
 		if (!$def || !in_array($def['type'] ?? '', self::FILE_TYPES, true) || empty($_FILES['file']) || !class_exists('\\Emsfb\\Upload_Guard')) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() checked the nonce
 			wp_send_json_success(array('success' => false, 'code' => 'efb_invalid', 'm' => self::t('pleaseEnterVaildValue', 'Please enter a valid value.')), 200);
 		}
-		$ctx = array('source' => 'admin', 'form_id' => (int) $e['form_id'], 'field' => $def, 'field_id' => $field, 'field_extensions' => Upload_Guard::field_extensions($def, 'admin'), 'max_mb' => $def['max_fsize'] ?? null);
-		$ok = Upload_Guard::validate_file($_FILES['file'], $ctx); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$ok = Upload_Guard::validate_file($_FILES['file'], self::admin_file_ctx($e['form_id'], $def)); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ($ok !== true) wp_send_json_success(array('success' => false, 'code' => 'efb_file_invalid', 'm' => is_string($ok) ? $ok : Upload_Guard::type_message()), 200);
 		$orig = isset($_FILES['file']['name']) ? sanitize_file_name(wp_unslash($_FILES['file']['name'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$name = 'efb-PLG-' . wp_date('ymd') . '-' . wp_generate_password(12, false, false) . '.' . strtolower(pathinfo($orig, PATHINFO_EXTENSION));
