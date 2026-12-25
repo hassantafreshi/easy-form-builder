@@ -96,6 +96,7 @@ $a = $send($nf, $nrows('Normal', $N['r1']));
 t('5 Normal on step 3: step 4 is demanded', array(empty($a['success']), count($entries($nf))), array(true, 1));
 
 /* 6 */
+$H->fill = 4; // a payment form is never sent faster than the site's minimum time (3 seconds by default)
 $H->ctl('pay-mock', '1');
 $H->ctl('pay-keys', 'test');
 $P = $H->ctl('jump-form', 'pay', 'Jump pay HTTP');
