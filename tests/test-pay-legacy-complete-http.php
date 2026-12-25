@@ -30,7 +30,9 @@ if ($why = $M->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed
 // ZarinPal's v4 API for the older field (the add-on's own curl calls): an authority is paid when the test says so.
 $H->temp_mu('efb-e2e-zp-legacy.php', <<<'PHP'
 <?php
-/* Local test site only: a stand-in for ZarinPal's request.json / verify.json, used by the older Persia Pay field. */
+/* Local test site only: a stand-in for ZarinPal's request.json / verify.json, used by the older Persia Pay field.
+ * In an eval: temp_mu() puts its own lines first, and a namespace must open its file. */
+eval( <<<'ZP'
 namespace Emsfb;
 if ( ! function_exists( 'Emsfb\\curl_init' ) ) {
 	function efb_zp_legacy( $s = null ) { if ( null !== $s ) update_option( 'efb_e2e_payout_zp', $s, false ); return get_option( 'efb_e2e_payout_zp', array() ); }
@@ -60,8 +62,14 @@ if ( ! function_exists( 'Emsfb\\curl_init' ) ) {
 		} ) );
 	} );
 }
+ZP
+);
 PHP
 );
+
+// Without the stand-in the add-on would ask ZarinPal itself: stop here.
+$zp = json_decode($H->http('POST', '/wp-json/efb-e2e/v1/zp-legacy', array('pay' => 0))['body'], true);
+if (!is_array($zp) || !array_key_exists('authority', $zp)) { echo "[FAIL] the ZarinPal stand-in does not answer: nothing was run\nRESULTS: 0 passed, 1 failed\n"; exit(1); }
 
 $H->ctl('plan', '3');
 $M->ctl('mu');
