@@ -51,7 +51,10 @@ const EFB_SPLIT_AFTER_CODE  = 12175102;   // subtask L, without languages
 // reason. The moved files must still stay out, and the public class stays under 1,000,000 bytes (checked below).
 // QA round 3 (2026-12-13): origin/dev4 was at 13,599,882 bytes (118 bytes left); the owner-text fixes (the digits of the
 // downgrade notice, three mid-sentence phrases, the restore date, the toast heading) add about 2.5 KB. Raised by 5,000.
-const EFB_SPLIT_MIN_GAIN    = -920268;   // ceiling = 12,684,732 + 920,268 = 13,605,000 bytes without languages
+// Hardening round (2026-12-25): origin/dev4 was at 13,588,039 bytes (16,961 left). The round adds stricter request,
+// permission and output checks across core. Raised by 60,000: the figure is the budget of the round and is tightened to
+// the measured size when the round is packaged.
+const EFB_SPLIT_MIN_GAIN    = -980268;   // ceiling = 12,684,732 + 980,268 = 13,665,000 bytes without languages
 
 $paths = array('includes', 'public', 'languages', 'composer', 'emsfb.php', 'autoload.php', 'index.php', 'readme.txt');
 $files = array();
