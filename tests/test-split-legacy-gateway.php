@@ -58,7 +58,7 @@ $t('no PayPal row in the saved order: none', $pub->legacy_payment_state_efb($sav
 $r = \Emsfb\Payments\Readiness::of_form($stripe_form, 3);
 $t('readiness: pay_addon_inactive for AdnSPF (one language with PAY00)', array($r['has_payment'], $r['ready'], $r['issues'][0]['code'], $r['issues'][0]['addon']), array(true, false, 'pay_addon_inactive', 'AdnSPF'));
 $at = strpos($src, '$legacy_block_efb = $this->legacy_gateway_blocked_efb($form_fields_array);');
-$t('the submit refuses before it reads payid or looks up the pending row', $at !== false && $at < strpos($src, "\$id = isset(\$request_data['payid'])") && $at < strpos($src, 'AND read_ = %d'), true);
+$t('the submit refuses before it reads payid or looks up the pending row', $at !== false && $at < strpos($src, "\$id = isset(\$request_data['payid'])") && $at < strpos($src, '\efb_legacy_open_order($id'), true);
 
 // The field without the add-on: Formbuilder::legacy_gateway_ui_efb() (private), on a Formbuilder without constructor.
 if (!function_exists('wp_create_nonce')) { function wp_create_nonce($a) { return 'n'; } }

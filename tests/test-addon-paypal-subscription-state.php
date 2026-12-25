@@ -77,6 +77,6 @@ $part = substr($js, $a, strpos($js, 'async function activate_subscription_efb') 
 t('page: the refusal is read before the payment is added', array(strpos($part, "'pay_not_verified'") !== false, strpos($part, "'pay_not_verified'") < strpos($part, 'fun_add_payout_efb(')), array(true, true));
 
 $core = file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-public.php');
-t('core: the final submit passes the submitted rows to the add-on', (bool) preg_match("/legacy_payment_state_efb\\(\\\$saved_payment_content, 'paypal', \\(array\\) \\\$submitted_values\\)/", $core), true);
+t('core: the final submit passes the submitted rows to the add-on', (bool) preg_match("/legacy_payment_state_efb\\(\\\$saved_payment_content, (?:'paypal'|\\\$payment_gateway), \\(array\\) \\\$submitted_values\\)/", $core), true);
 t_end();
 }

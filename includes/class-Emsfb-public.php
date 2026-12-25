@@ -3897,8 +3897,9 @@ public function check_nonce_permission_efb($request) {
 					$is_spam_efb = class_exists('\\Emsfb\\Spam') && \Emsfb\Spam::is_spam();
 					/* Owner rule (Conditional Logic forward jump): every gateway field of the form is on a step the
 					 * visitor's answers jumped over (the add-on's skipped_fields, computed here from the answers): no
-					 * payment is taken; the entry is stored as an ordinary one. payments/create for such a field is refused. */
-					if ($submission_type === 'payment' && !empty($efb_logic_result['skipped_fields'])) {
+					 * payment is taken; the entry is stored as an ordinary one. payments/create for such a field is refused. A
+					 * request that names an order (payid; it skipped the form gate above) stays a payment. */
+					if ($submission_type === 'payment' && !$gate_followup_efb && !empty($efb_logic_result['skipped_fields'])) {
 						$pay_skip_efb = array_flip(array_map('strval', (array) $efb_logic_result['skipped_fields']));
 						$gw_efb = array_filter($form_fields_array, function ($f) { return is_array($f) && isset($f['id_'], $f['type']) && is_string($f['type']) && (in_array(strtolower($f['type']), array('stripe', 'paypal', 'persiapay', 'zarinpal'), true) || (class_exists('\\Emsfb\\Payments\\Readiness') && \Emsfb\Payments\Readiness::is_payment_type($f['type']))); });
 						if ($gw_efb && !array_diff_key(array_flip(array_map(function ($f) { return (string) $f['id_']; }, $gw_efb)), $pay_skip_efb)) {
@@ -4051,9 +4052,6 @@ public function check_nonce_permission_efb($request) {
 							$id = isset($request_data['payid']) ? sanitize_text_field($request_data['payid']) : '';
 							$table_name_ = $this->db->prefix . "emsfb_msg_";
 							$currentDateTime = gmdate('Y-m-d H'); // UTC, as date() is under WordPress
-							$payment_gateway = isset($request_data['payment']) ? sanitize_text_field($request_data['payment']) : 'stripe';
-							if ($payment_gateway == "paypal") {
-							}
 							/* No payment reference: the visitor pressed Submit without paying
 							 * (the ZarinPal client sends payment "persiaPay", so the old
 							 * "zarinPal" test never ran and the visitor got "Error Code /
@@ -4062,38 +4060,25 @@ public function check_nonce_permission_efb($request) {
 								$response = array('success' => false, 'm' => esc_html__('Your payment has not been completed. Please pay before sending the form.', 'easy-form-builder'));
 								wp_send_json_success($response, 200);
 							}
-							$sql = $this->db->prepare(
-								"SELECT content, form_id FROM `$table_name_` WHERE track = %s AND read_ = %d",
-								$id,
-								2
-							);
-
-							$value = $this->db->get_results($sql);
 							$payment_track_id = $id;
-							if ($payment_gateway == "paypal") {
-							}
-							if ($value != null) {
-								$saved_payment_content = \emsfb_json_decode_efb($value[0]->content, true);
-								/* A Stripe one-time order is stored only once Stripe says it was
-								 * paid: card/add's row alone let a page that skipped the card
-								 * step (or faked "paid" in the console) file an order marked
-								 * active and mail its amount to the owner. Decided by the saved
-								 * card/add row, not by the request's gateway parameter. */
-								// SPLIT §5.2: each gateway add-on answers for its own saved row (efb_legacy_payment_state);
-								// a saved row no add-on can check counts as unpaid (fail closed).
-								$stripe_state = $this->legacy_payment_state_efb($saved_payment_content, 'stripe');
-								if ($stripe_state === 'unpaid') {
+							// The open order of this form as it was saved, with the gateway it was started with: the request's "payment"
+							// names nothing (efb_legacy_open_order(); a payment-framework entry is finished by its own provider check).
+							$order_efb = \efb_legacy_open_order($id, isset($request_data['id']) ? intval($request_data['id']) : 0);
+							if ($order_efb !== null) {
+								$payment_gateway = $order_efb['gateway'];
+								$saved_payment_content = $order_efb['rows'];
+								/* A one-time order is stored only once its gateway says it was paid: card/add's row alone let a page
+								 * that skipped the card step (or faked "paid" in the console) file an order marked active and mail
+								 * its amount to the owner. SPLIT §5.2: each gateway add-on answers for its own saved row
+								 * (efb_legacy_payment_state; Persia Pay: efb_legacy_payment_verify below); any other answer, or none,
+								 * counts as unpaid (fail closed). */
+								$pay_state_efb = $payment_gateway === 'persiaPay' ? 'paid' : $this->legacy_payment_state_efb($saved_payment_content, $payment_gateway, (array) $submitted_values);
+								if ($pay_state_efb !== 'paid' && $pay_state_efb !== 'unverified') {
 									$response = array('success' => false, 'm' => esc_html__('Your payment has not been completed. Please pay before sending the form.', 'easy-form-builder'));
 									wp_send_json_success($response, 200);
 									die();
 								}
-								$paypal_state = $this->legacy_payment_state_efb($saved_payment_content, 'paypal', (array) $submitted_values);
-								if ($paypal_state === 'unpaid') {
-									$response = array('success' => false, 'm' => esc_html__('Your payment has not been completed. Please pay before sending the form.', 'easy-form-builder'));
-									wp_send_json_success($response, 200);
-									die();
-								}
-								if (($stripe_state === 'unverified' || $paypal_state === 'unverified') && is_array($saved_payment_content)) {
+								if ($pay_state_efb === 'unverified') {
 									// Stripe unreachable: kept, as when the confirmation fails after
 									// the charge, but marked pending; the background check settles it.
 									foreach ($saved_payment_content as $k => $row) {
@@ -4116,7 +4101,7 @@ public function check_nonce_permission_efb($request) {
 										die();
 									}
 								}
-								$form_id = $value[0]->form_id;
+								$form_id = $order_efb['form_id'];
 								$table_name = $this->db->prefix . "emsfb_form";
 								$form_structure_json = $this->db->get_results(
 									$this->db->prepare(
@@ -4146,8 +4131,6 @@ public function check_nonce_permission_efb($request) {
 								// P24: the follow-up skips the gate (the place was taken), so the unlocked identity is added here.
 								if (class_exists('\\Emsfb\\Form_Access')) $validated_items = \Emsfb\Form_Access::entry_rows($validated_items, (int) $form_id);
 								if ($payment_gateway == "persiaPay") $validated_items[] = \Emsfb\Payments\Service::legacy_covered($form_structure_json, $submitted_values, $result, $amount, $payment_track_id);
-								if ($payment_gateway == "paypal") {
-								}
 								$this->efb_trace('payment.merge', [
 									'form_id'                => intval($form_id),
 									'track'                  => $payment_track_id,
@@ -4195,7 +4178,10 @@ public function check_nonce_permission_efb($request) {
 									$this->verification_after_insert_efb($pay_msg_vr_efb);
 								}
 								$db_update_result = $this->update_message_db();
-								if ($payment_gateway == "paypal") {
+								// A second send of the same paid order at the same moment: stored and announced by the first one.
+								if ($db_update_result === 0) {
+									wp_send_json_success(array('success' => true, 'ID' => $request_data['id'], 'track' => $this->id, 'nonce' => wp_create_nonce($this->id)), 200);
+									die();
 								}
 							} else {
 								/* A reference with no open payment row: already used for an
@@ -5493,7 +5479,8 @@ public function check_nonce_permission_efb($request) {
             $this->db = $wpdb;
         }
 		$table_name = $this->db->prefix . "emsfb_msg_";
-		$updated = $this->db->update( $table_name, array( 'content' => $this->value , 'read_' =>0,  'ip'=>$this->ip , 'read_date'=>wp_date('Y-m-d H:i:s') ), array( 'track' => $this->id ) );
+		$updated = $this->db->update( $table_name, array( 'content' => $this->value , 'read_' =>0,  'ip'=>$this->ip , 'read_date'=>wp_date('Y-m-d H:i:s') ), array( 'track' => $this->id, 'read_' => 2 ) );
+		if ($updated === 0) return 0; // no order waits under this code any more
 		$this->claim_uploaded_files_efb($this->value);
 		if (!empty($this->upload_files_efb) && class_exists('\\Emsfb\\Uploads')) {
 			$form_of_entry_efb = (int) $this->db->get_var($this->db->prepare("SELECT form_id FROM `{$table_name}` WHERE track = %s ORDER BY msg_id DESC LIMIT 1", (string) $this->id));

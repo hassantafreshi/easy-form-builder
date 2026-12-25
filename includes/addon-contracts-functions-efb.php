@@ -255,3 +255,27 @@ if (!function_exists('efb_legacy_server_price')) {
 		return array('price_total' => 0, 'email' => '', 'valobj' => array());
 	}
 }
+
+if (!function_exists('efb_legacy_open_order')) {
+	/**
+	 * SPLIT §5.2: the order of an older gateway field (Stripe, PayPal, Persia Pay) that form $form_id saved under $track
+	 * and that still waits for its payment, or null. Its gateway is the one it was started with, from its own payment row;
+	 * the older Persia Pay field saves its bill without one. An entry of any other gateway is not such an order: the
+	 * payment framework completes its entries itself (Payments\Service).
+	 *
+	 * @return array{form_id: int, gateway: string, rows: array}|null
+	 */
+	function efb_legacy_open_order($track, $form_id) {
+		global $wpdb;
+		$v = $wpdb->get_row($wpdb->prepare("SELECT content FROM `{$wpdb->prefix}emsfb_msg_` WHERE track = %s AND form_id = %d AND read_ = 2 ORDER BY msg_id DESC LIMIT 1", (string) $track, (int) $form_id));
+		$rows = $v ? \emsfb_json_decode_efb($v->content, true) : null;
+		if (!is_array($rows) || !$rows) return null;
+		$gw = array();
+		foreach ($rows as $r) {
+			if (is_array($r) && ($r['type'] ?? '') === 'payment') $gw[isset($r['paymentGateway']) && is_string($r['paymentGateway']) ? $r['paymentGateway'] : ''] = true;
+		}
+		$gw = $gw ? array_keys($gw) : array('persiaPay');
+		$g = count($gw) === 1 ? (string) $gw[0] : '';
+		return in_array($g, array('stripe', 'paypal', 'persiaPay'), true) ? array('form_id' => (int) $form_id, 'gateway' => $g, 'rows' => $rows) : null;
+	}
+}
