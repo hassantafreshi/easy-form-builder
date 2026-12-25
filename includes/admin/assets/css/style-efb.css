@@ -1368,6 +1368,17 @@ a.efb.btn {	text-decoration: none;
 }
 .efb.checklist {	min-width: 20%;
 }
+.efb.checklist.col-2 {	width: 16.6667%; } /* also where the theme's script adds .form-control (100%) */
+/* The matrix: the stars take the room they need, the question the rest; too little for both = the stars below it. */
+@media (min-width: 768px) {
+   .efb.t-matrix > .col-md-8 {	flex: 1 1 8rem; width: auto; }
+   .efb.t-matrix > .col-md-4 {	width: auto; min-width: 33.3333%; max-width: 100%; }
+}
+.efb.t-matrix > .d-flex, .efbField[data-tag="pointr5"] .d-flex {	flex-wrap: wrap; }
+.efb.btn[data-point] {	padding: .375rem .75rem !important; font-size: max(1rem, 14px); }
+/* The form's side margin goes no further than the edge of the window. */
+.efb.row.body_efb {	margin-inline: max(var(--bs-gutter-x) / -2, (100% - 100vw) / 2); }
+@media (min-width: 992px) { .efb.row.body_efb {	margin-inline: max(var(--bs-gutter-x) / -2, min(0px, (100% - 100vw) / 2 + 8px)); } }
 @media (min-width:2000px) {
       .efb.fs-1 {            font-size: 90px !important     }
 	   .efb.fs-2 {            font-size: 70px !important     }

@@ -1,0 +1,82 @@
+/**
+ * How a form looks in a narrow place, in a theme and with the default colours. In Chromium, with the stylesheets a form
+ * page loads (style-efb.css, then bootstrap.min-efb.css) and the markup the plugin prints:
+ *  1. the matrix stays inside the form (320, 375, 645, 1280 px; left to right and right to left);
+ *  2. a theme's own button and text field rules (Bootstrap 3 themes: .form-control 100 %, wide .btn) do not widen the
+ *     matrix or the quantity boxes;
+ *  3. the form is never wider than the window, however small the theme's side space is; elsewhere it keeps its place;
+ *  4. the plugin's button reset stays on the plugin's own buttons.
+ *
+ * Run: node tests/test-form-look-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
+ */
+'use strict';
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+let pass = 0, fail = 0;
+const check = (label, ok, detail) => {
+  if (ok) { pass++; console.log('[PASS] ' + label); } else { fail++; console.log('[FAIL] ' + label + (detail !== undefined ? ' ' + JSON.stringify(detail).slice(0, 700) : '')); }
+};
+async function launch() {
+  if (process.env.EFB_CHROMIUM) return chromium.launch({ executablePath: process.env.EFB_CHROMIUM });
+  try { return await chromium.launch(); } catch (e) {
+    const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
+    const dirs = fs.existsSync(base) ? fs.readdirSync(base).filter((d) => /^chromium_headless_shell-\d+$/.test(d)).sort().reverse() : [];
+    for (const d of dirs) { const exe = path.join(base, d, 'chrome-headless-shell-linux64', 'chrome-headless-shell'); if (fs.existsSync(exe)) return chromium.launch({ executablePath: exe }); }
+    throw e;
+  }
+}
+const css = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const A = 'includes/admin/assets/css/';
+const FORM_CSS = [A + 'style-efb.css', A + 'bootstrap.min-efb.css'].map(css).join('\n');
+
+/** A page: the theme's rules, the form's stylesheets, the form in a box of `box` CSS. */
+const page = (o) => `<!doctype html><html lang="en" ${o.rtl ? 'dir="rtl"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>*{animation:none!important;transition:none!important}body{margin:0;font-family:sans-serif}${o.theme || ''}</style><style>${FORM_CSS}</style>${o.css ? `<style>${o.css}</style>` : ''}</head>
+<body class="${o.rtl ? 'rtl' : ''}">${o.before || ''}<div id="place" style="${o.box || ''}"><div id="body_efb_9" class="efb row pb-3 efb px-2 pre-efb body_efb" ${o.rtl ? 'dir="rtl"' : ''}><form id="efbform" class="mx-0 px-0 efb"><fieldset class="efb mt-1 mb-2 steps-efb efb row"><div class="efb mx-0 my-1 row">${o.body}</div></fieldset></form></div></div></body></html>`;
+
+const STAR = '<div class="efb btn btn-secondary text-white mx-1  " data-point="1"> <i class="efb bi-star-fill" style="display:inline-block;width:1em"></i> </div> ';
+const matrixRow = (t, cls) => `<div class="efb col-sm-12  row my-1 t-matrix"> <div class="efb mt-2 col-md-8 fs-6 text-labelEfb h-d-efb fs-6 lab">${t}</div> <div class="efb col-md-4 d-flex justify-content-start stars"> ${(cls ? STAR.replace('efb btn', 'efb btn ' + cls) : STAR).repeat(5)}<div class="efb d-none"><input type="hidden"></div> </div> <hr class="efb t-matrix my-1"> </div>`;
+const field = (tag, inner) => `<div class="efb my-1 mx-0 ${tag} def   ttEfb  col-md-12 col-12 efbField " data-tag="${tag}"><div class="efb col-md-12 col-12 px-0 mx-0 ttEfb show">${inner}</div></div>`;
+const MATRIX = field('table_matrix', '<div class="efb   efb1 ">' + matrixRow('Speed') + matrixRow('How well did we keep what we promised to you') + '</div>');
+const POINTS = field('pointr5', `<div class="efb d-flex justify-content-right efb1 stars">${STAR.repeat(5)}</div>`) + field('pointr10', `<div class="efb NPS flex-row justify-content-right efb1 stars">${'<div class="efb emsFormBuilder_v rating btn btn-outline-secondary mx-1 mb-1  " data-point="3">3</div> '.repeat(11)}</div>`);
+const QTY = field('chlCheckBox', `<div class="efb form-check  chlCheckBox  efb1  mt-1"> <input class="efb form-check-input fs-6" type="checkbox" id="o1"> <label class="efb col-8 text-labelEfb h-d-efb fs-6 hStyleOpEfb" for="o1">Design</label> <input type="text" class="efb text-labelEfb h-d-efb checklist col-2 hStyleOpEfb border-d THEME" id="o1_chl" placeholder="Qty" disabled>  </div>`);
+const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;padding:7px 0;font-size:14px}.btn,button{display:inline-block;position:relative;margin:10px 1px;padding:12px 30px;font-size:12px}body:not(.woocommerce-page) .btn:not(.x):not(.y){padding-left:33px;padding-right:33px}`;
+
+(async () => {
+  const b = await launch();
+  const at = async (w, o, fn, arg) => { const c = await b.newContext({ viewport: { width: w, height: 800 } }); const p = await c.newPage(); await p.setContent(page(o)); const r = await p.evaluate(fn, arg); await c.close(); return r; };
+  const rects = () => { const q = (s) => [...document.querySelectorAll(s)].map((e) => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), w: Math.round(r.width) }; }); const f = document.getElementById('body_efb_9').getBoundingClientRect(); return { f: { l: Math.floor(f.left), r: Math.ceil(f.right) }, stars: q('.stars .btn'), lab: q('.lab'), qty: q('.checklist'), sw: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth }; };
+
+  /* 1, 2: matrix and quantity boxes */
+  for (const rtl of [0, 1]) for (const [w, box] of [[320, 'padding:0 20px'], [375, 'padding:0 20px'], [1280, 'width:645px;margin:auto'], [1280, 'width:300px;margin:auto'], [1280, 'width:1100px;margin:auto']]) {
+    const r = await at(w, { rtl, box, body: MATRIX }, rects); const name = `${rtl ? 'rtl' : 'ltr'}, window ${w}, ${box.split(';')[0]}`;
+    check(`matrix: the stars stay in the form (${name})`, r.stars.length === 10 && r.stars.every((s) => s.l >= r.f.l && s.r <= r.f.r) && r.sw <= r.vw, r);
+    check(`matrix: the question keeps room to be read (${name})`, r.lab.every((l) => l.w >= 120), r.lab);
+    if (/1100/.test(box)) check(`matrix: a wide form looks as before, two thirds and one third (${name})`, Math.abs(rtl ? r.stars[0].r - 467 : r.stars[0].l - 813) <= 1 && r.stars.slice(0, 5).every((s) => s.t === r.stars[0].t), r);
+  }
+  for (const w of [375, 1280]) {
+    const r = await at(w, { theme: HESTIA, box: w > 800 ? 'width:750px;margin:auto' : 'padding:0 15px', body: MATRIX + POINTS + QTY.replace('THEME', 'form-control') }, rects);
+    check(`a theme with wide buttons: matrix, stars and 0-10 scale stay in the form (${w})`, r.stars.every((s) => s.l >= r.f.l && s.r <= r.f.r), r);
+    check(`a theme with a 10 px root size: the numbers of the scale can be read (${w})`, await at(w, { theme: HESTIA, body: POINTS }, () => parseFloat(getComputedStyle(document.querySelector('.NPS .btn')).fontSize)) >= 14);
+    check(`a theme with wide text fields: the quantity box stays small and in the form (${w})`, r.qty[0].r <= r.f.r && r.qty[0].w < 0.4 * (r.f.r - r.f.l) && r.sw <= r.vw, r);
+  }
+
+  /* 3: the form's own side margin */
+  const TXT = field('text', '<input type="text" class="efb form-control h-d-efb" id="t1">');
+  for (const rtl of [0, 1]) {
+    for (const [w, pad] of [[320, 0], [375, 0], [375, 5], [375, 10], [1280, 0]]) { const r = await at(w, { rtl, box: `padding:0 ${pad}px`, body: TXT }, rects); check(`the page does not scroll sideways: ${rtl ? 'rtl' : 'ltr'}, window ${w}, side space ${pad}`, r.sw <= r.vw && r.f.l >= 0 && r.f.r <= r.vw, r); }
+    const r = await at(375, { rtl, box: 'padding:0 20px', body: TXT }, rects); check(`with enough side space the form stands where it did (${rtl ? 'rtl' : 'ltr'})`, r.f.l === 8 && r.f.r === 367, r.f);
+    const q = await at(1280, { rtl, box: 'width:500px;margin-inline-start:20px', body: TXT }, rects); check(`a form in a side column as well (${rtl ? 'rtl' : 'ltr'})`, q.f.r - q.f.l === 524, q.f);
+  }
+
+  /* 4: the theme's buttons */
+  const BTN = '<button type="button" id="own">a</button><input type="submit" id="sub"><input type="reset" id="res">';
+  const ap = await at(1280, { theme: ':where(button,input){-webkit-appearance:none;appearance:none}' , before: BTN, body: '<button type="button" class="efb btn" id="efbb">x</button>' }, () => ['own', 'sub', 'res', 'efbb'].map((i) => getComputedStyle(document.getElementById(i)).appearance));
+  check("the theme's own buttons keep the theme's look, the form's keep the reset", ap.join() === 'none,none,none,button', ap);
+
+  await b.close();
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();

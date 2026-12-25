@@ -246,7 +246,7 @@ select.efb:disabled {
 	opacity: 1}
  [list].efb::-webkit-calendar-picker-indicator {
 	display: none}
- [type=button],[type=reset],[type=submit],button.efb {
+ :where(.efb)[type=button],:where(.efb)[type=reset],:where(.efb)[type=submit],button.efb {
 	-webkit-appearance: button}
  [type=button]:not(:disabled) .efb,[type=reset]:not(:disabled) .efb,[type=submit]:not(:disabled) .efb,button:not(:disabled) .efb {
 	cursor: pointer}
