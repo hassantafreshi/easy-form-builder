@@ -610,7 +610,7 @@ class Builder_Api {
 			$answers[] = $row;
 		}
 		try {
-			$result = $validator->evaluate($engine_form, $answers);
+			$result = $validator->evaluate($engine_form, function_exists('efb_paid_state_rows') ? \efb_paid_state_rows($answers, $form) : $answers);
 		} catch (\Throwable $e) {
 			return array($rows, 'price_not_computable');
 		}

@@ -9,6 +9,8 @@
  *  S  Stripe: not paid = waits, whatever the request names; paid = completed, also when a cached page names nothing;
  *  F  a payment of another form is not completed through this one;
  *  P  an entry of a payment-framework gateway is completed by its own provider check only;
+ *  L  Conditional Logic's "is paid": the saved order says it, not the request's rows (an answer shown once it is paid, a
+ *     confirmation text);
  *  C  two waiting orders that carry one code (codes stored before they were checked): each is completed on its own.
  *
  * Run (under the e2e lock): source the e2e env; php tests/test-pay-legacy-complete-http.php
@@ -75,7 +77,7 @@ if (!is_array($zp) || !array_key_exists('authority', $zp)) { echo "[FAIL] the Za
 
 $H->ctl('plan', '3');
 $M->ctl('mu');
-foreach (array('AdnSPF', 'AdnPAP', 'AdnPPF') as $code) $H->ctl('addon-flag', $code, '1');
+foreach (array('AdnSPF', 'AdnPAP', 'AdnPPF', 'AdnSMF') as $code) $H->ctl('addon-flag', $code, '1');
 $M->setup('new');
 $M->ctl('fake', '1');
 $M->ctl('keys', 'old');
@@ -173,8 +175,29 @@ $r = $finish($Z, '250000', $ct, array('payment' => 'persiaPay', 'auth' => $zp['a
 t('C then the other one is completed too', array(!empty($r['success']), (string) $entry($Z, $ct)['read_'], in_array('email', $kinds($entry($Z, $ct)), true)), array(true, '0', true));
 t('C ... and the first one keeps its answers', $entry($C, $ct)['raw'] ?? '-', $e['raw'] ?? '');
 
+/* ---------------------------------------------------------------- L */
+$cond = function ($id, $cmp) { return array('type' => 'group', 'operator' => 'AND', 'items' => array(array('type' => 'condition', 'source' => 'field', 'field_id' => $id, 'compare' => $cmp, 'value' => ''))); };
+$L = $M->ctl('legacy-form', 'stripe', 'PAY-OUT complete L');
+$H->ctl('f14-form-key', (string) $L['form_id'], 'logic_rules', json_encode(array(array('id' => 'l1', 'name' => 'e-mail once paid', 'scope' => 'field', 'enabled' => true, 'priority' => 10, 'conditions' => $cond($L['radio'], 'is_paid'), 'actions' => array(array('type' => 'show_field', 'target' => $L['email']))))));
+$paidrow = array('id_' => 'payment', 'type' => 'payment', 'name' => 'Payment', 'amount' => 0, 'value' => '25', 'status' => 'paid', 'payment_status' => 'paid', 'paymentIntent' => 'pi_1', 'paymentAmount' => 25, 'paymentGateway' => 'stripe');
+$lt = (string) ($start($L, '25', 'forms/payment/stripe/card/add')['id'] ?? '');
+$r = $finish($L, '25', $lt, array('payment' => 'stripe'));
+$e = $entry($L, $lt);
+t('L paid: the answer a rule shows once it is paid is stored with the entry', array(!empty($r['success']), (string) $e['read_'], in_array('email', $kinds($e), true)), array(true, '0', true));
+$N = $H->ctl('f03-form', 'PAY-OUT complete N', json_encode(array(array('key' => 'nm', 'type' => 'text', 'name' => 'Name'))));
+$H->ctl('f14-form-key', (string) $N['form_id'], 'confirmation_rules', json_encode(array(array('id' => 'c1', 'name' => 'paid', 'enabled' => true, 'priority' => 10, 'conditions' => $cond($N['ids']['nm'], 'is_paid'), 'action' => 'message', 'message' => 'Paid, thank you', 'url' => ''),
+	array('id' => 'c2', 'name' => 'not paid', 'enabled' => true, 'priority' => 20, 'conditions' => $cond($N['ids']['nm'], 'is_not_paid'), 'action' => 'message', 'message' => 'Thank you', 'url' => ''))));
+$said = array();
+foreach (array(array(), array($paidrow), array(array('status' => 'paid', 'paymentIntent' => 'pi_1'))) as $i => $x) {
+	$H->fresh_jar();
+	$own = array('id_' => $N['ids']['nm'], 'name' => 'Name', 'type' => 'text', 'value' => 'Ann ' . $i);
+	$r = EfbF11Http::answer($H->submit($N['form_id'], isset($x[0]['id_']) ? array($own, $x[0]) : array($own + ($x[0] ?? array())), array('type' => 'form', 'name' => 'PAY-OUT complete')));
+	$said[] = array(!empty($r['success']), $r['conditional_message'] ?? '');
+}
+t('L without an order nothing is paid, whatever the rows say: sent, with the text for it', $said, array_fill(0, 3, array(true, 'Thank you')));
+
 $M->restore();
-$M->ctl('form-delete', $S['form_id'], $Z['form_id'], $P['form_id'], $C['form_id']);
+$M->ctl('form-delete', $S['form_id'], $Z['form_id'], $P['form_id'], $C['form_id'], $L['form_id'], $N['form_id']);
 $M->ctl('fake', '0');
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

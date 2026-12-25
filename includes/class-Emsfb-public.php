@@ -3250,6 +3250,8 @@ public function check_nonce_permission_efb($request) {
 			// F04: Conditional Logic reads calc fields as the server computes them from the answers (not the
 			// browser's rows); the stored results are computed again after the field loop (Calc::submit_rows).
 			if (class_exists('\\Emsfb\\Calc') && is_array($form_fields_array) && is_array($submitted_values)) $submitted_values = \Emsfb\Calc::logic_rows($form_fields_array, $submitted_values);
+			// What was paid is the saved order's, not the request's, for every rule below.
+			$submitted_values = \efb_paid_state_rows($submitted_values, $form_fields_array, $gate_followup_efb && is_scalar($request_data['payid']) ? sanitize_text_field($request_data['payid']) : '', (int) $this->id);
 
 			// Conditional forms have an independent normalization/required-validation
 			// phase. The default result keeps ordinary forms on the legacy path.

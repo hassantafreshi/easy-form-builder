@@ -279,3 +279,53 @@ if (!function_exists('efb_legacy_open_order')) {
 		return in_array($g, array('stripe', 'paypal', 'persiaPay'), true) ? array('msg_id' => (int) $v->msg_id, 'form_id' => (int) $form_id, 'gateway' => $g, 'rows' => $rows) : null;
 	}
 }
+
+if (!function_exists('efb_paid_state_rows')) {
+	/**
+	 * A visitor's answer rows with the payment state that Conditional Logic reads ("is paid", the amount) taken from the
+	 * saved order $payid of form $form_id, never from the request; '' = nothing was paid yet. An order that is not paid,
+	 * or not known, is refused by the payment step itself.
+	 */
+	function efb_paid_state_rows($rows, $form, $payid = '', $form_id = 0) {
+		if (!is_array($rows) || !is_array($form)) return $rows;
+		$order = $payid !== '' ? efb_legacy_open_order($payid, $form_id) : null;
+		if ($payid !== '' && !$order) return $rows;
+		$is_pay = function ($r) { return isset($r['type']) && is_string($r['type']) && in_array(strtolower($r['type']), array('payment', 'stripe', 'paypal', 'persiapay'), true); };
+		$ids = array();
+		foreach ($form as $f) {
+			if (is_array($f) && isset($f['id_'], $f['type']) && is_scalar($f['id_']) && ($is_pay($f) || (class_exists('\\Emsfb\\Payments\\Registry') && \Emsfb\Payments\Registry::is_field_type($f['type'])))) $ids[(string) $f['id_']] = 1;
+		}
+		// ... and every other field a rule asks for its payment.
+		$walk = function ($n) use (&$walk, &$ids) {
+			if (isset($n['field_id'], $n['compare']) && is_scalar($n['field_id']) && in_array($n['compare'], array('is_paid', 'is_not_paid', 'amount_eq', 'amount_gt', 'amount_lt'), true)) $ids[(string) $n['field_id']] = 1;
+			foreach ($n as $x) if (is_array($x)) $walk($x);
+		};
+		foreach (array('logic_rules', 'notification_rules', 'confirmation_rules', 'webhook_rules') as $k) if (isset($form[0][$k]) && is_array($form[0][$k])) $walk($form[0][$k]);
+		$paid = array();
+		if ($order) {
+			$sum = 0;
+			foreach ($order['rows'] as $r) {
+				if (!is_array($r)) continue;
+				if (($r['type'] ?? '') === 'payment') { $sum = $r['paymentAmount'] ?? ($r['total'] ?? 0); break; }
+				$sum += is_numeric($r['price'] ?? null) ? (float) $r['price'] : 0;
+			}
+			$paid = array('payment_status' => 'paid', 'paymentAmount' => $sum);
+		}
+		$seen = false;
+		foreach ($rows as $i => $r) {
+			if (!is_array($r)) continue;
+			$own = $is_pay($r);
+			if (!$own && !(isset($r['id_']) && is_scalar($r['id_']) && isset($ids[(string) $r['id_']]))) continue;
+			if ($order) {
+				$rows[$i] = $paid + $r;
+				$seen = true;
+				continue;
+			}
+			foreach (array('payment_status', 'status', 'state', 'paymentIntent', 'transaction_id', 'refId', 'authority', 'paymentAmount', 'paid_amount', 'total') as $k) unset($rows[$i][$k]);
+			// A gateway of the payment framework keeps the amount the visitor chose (a donation).
+			if ($own) $rows[$i]['value'] = $rows[$i]['price'] = $rows[$i]['amount'] = '';
+		}
+		if ($order && !$seen && !empty($form[0]['logic_rules'])) $rows[] = array('id_' => 'payment', 'name' => 'payment', 'type' => 'payment', 'amount' => 0) + $paid;
+		return $rows;
+	}
+}

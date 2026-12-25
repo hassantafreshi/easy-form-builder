@@ -552,6 +552,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   count the address over all forms; submits, uploads and payment starts stay per form. The limits per confirmation code
   (also the core's own of the reply box) count the entry, however its code is written. Tests:
   `tests/test-human-shield-limits.php`, `tests/test-reply-captcha-http.php`.
+* Hardening: Conditional Logic's "is paid", "is not paid" and amount rules read the payment of the saved order
+  (`efb_paid_state_rows()`), also where the server computes a price (core, and the Stripe, PayPal and Persia Pay add-ons);
+  the rows a page sends say nothing about it. Tests: `tests/test-logic-paid-state.php`,
+  `tests/test-pay-legacy-complete-http.php` (L).
 * Hardening: a form's design keys (colours, sizes, classes, icons, positions), field ids and types are kept to plain
   values when a form is saved, opened in the builder or shown (`emsfb_row_attrs_efb()`), and the owner's texts (choices,
   buttons, placeholders, Yes / No) are escaped where the form prints them; choices keep their own names, and stored
