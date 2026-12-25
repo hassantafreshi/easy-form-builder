@@ -1,7 +1,8 @@
 /**
  * QA g3 round 2 (plan downgrade) on a real WordPress. Owner decision: a verification code whose channel is not on the
  * current plan always fails closed, kindly; the owner notice says what visitors really meet. Standalone (not part of
- * run.js): it uses the suite's lib.js, ctl.php and ctl-acl.php, and leaves the site on Pro with the Access List add-on on.
+ * run.js): it uses the suite's lib.js, ctl.php and ctl-acl.php. The site is put back as it was when it ends
+ * (QA r21 T4).
  *
  *  free      Pro → Free. SMS code on an optional mobile field (not drawn on Free): one kind sentence in its place, Send
  *            stops at it, the name typed is kept, nothing is stored. E-mail code: Send pressed before "Send code" gives
@@ -20,7 +21,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { CFG, ctl, wp, launch, sleep } = require('./lib.js');
+const { CFG, ctl, wp, launch, sleep, keepForRun } = require('./lib.js');
+keepForRun(false); // a guest on the site (README.md)
 
 const SHOTS = process.env.EFB_G3_SHOTS || path.join(CFG.out, 'g3r2');
 fs.mkdirSync(SHOTS, { recursive: true });

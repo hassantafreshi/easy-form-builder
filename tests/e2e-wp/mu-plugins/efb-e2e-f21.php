@@ -11,6 +11,10 @@
  *       (subject, recipients, HTML, the text version, content type) into efb_e2e_f21_mails.
  */
 
+// QA r21 T1 (a test run is a guest on the site): this helper is there only for a test run's own processes
+// (efb-e2e-0guard.php); for the owner and for visitors, and on a site without the guard, it does nothing.
+if ( ! function_exists( 'efb_e2e_guest_free' ) && is_readable( __DIR__ . '/efb-e2e-0guard.php' ) ) require_once __DIR__ . '/efb-e2e-0guard.php';
+if ( ! function_exists( 'efb_e2e_guest_free' ) || ! efb_e2e_guest_free() ) return;
 add_filter(
 	'pre_http_request',
 	static function ( $pre, $args, $url ) {
@@ -90,6 +94,8 @@ add_filter(
 		global $phpmailer;
 		if ( ! ( $phpmailer instanceof EfbE2eF21Mailer ) ) {
 			$phpmailer = new EfbE2eF21Mailer( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride -- test site only
+			// As wp_mail() sets it up: else the sender wordpress@127.0.0.1 of a local site is refused and nothing is "sent".
+			EfbE2eF21Mailer::$validator = static function ( $email ) { return (bool) is_email( $email ); };
 		}
 		return $pre;
 	},

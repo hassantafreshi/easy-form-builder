@@ -2,7 +2,7 @@
  * QA g2 round 3 (visitor address) on a real WordPress. Standalone (not part of run.js): it uses the suite's lib.js,
  * ctl.php and ctl-f17.php. It loads three forms saved by the builder (tests/fixtures/address-forms-r3: International,
  * Iran, Egypt), turns the Address & Postal add-on on in "direct" mode (the browser's Nominatim requests are answered
- * from the recorded real answers in tests/fixtures/nominatim) and leaves the site on Pro, in English.
+ * from the recorded real answers in tests/fixtures/nominatim). The site is put back as it was when it ends (QA r21 T4).
  *
  *  typed     A city list that cannot load (Georgia has none; Iran's and Egypt's are blocked here) becomes a text box.
  *            "Batumi 2", leave the field, Send: the visitor still reads which characters are not allowed, never
@@ -19,7 +19,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { CFG, ctl, wp, launch, sleep } = require('./lib.js');
+const { CFG, ctl, wp, launch, sleep, keepForRun } = require('./lib.js');
+keepForRun(false); // a guest on the site (README.md)
 
 const SHOTS = process.env.EFB_G2R3_SHOTS || path.join(CFG.out, 'g2r3');
 fs.mkdirSync(SHOTS, { recursive: true });

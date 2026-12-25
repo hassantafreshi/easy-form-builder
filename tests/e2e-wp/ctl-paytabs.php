@@ -42,7 +42,7 @@ switch ( $efb_p_cmd ) {
 	case 'install':
 		$dir = defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins';
 		if ( ! is_dir( $dir ) ) wp_mkdir_p( $dir );
-		$ok = copy( WP_PLUGIN_DIR . '/easy-form-builder/tests/e2e-wp/mu-plugins/efb-e2e-paytabs.php', $dir . '/efb-e2e-paytabs.php' );
+		$ok = efb_e2e_site_copy( WP_PLUGIN_DIR . '/easy-form-builder/tests/e2e-wp/mu-plugins/efb-e2e-paytabs.php', $dir . '/efb-e2e-paytabs.php' );
 		efb_p_out( array( 'ok' => $ok ) );
 		break;
 

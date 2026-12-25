@@ -42,7 +42,7 @@ if ( ! function_exists( 'efb_e2e_users_track' ) ) {
 		$n = efb_e2e_users_record_name( $login );
 		wp_cache_delete( $n, 'options' );
 		$r = get_option( $n, null );
-		if ( ! is_array( $r ) ) $r = array( 'login' => (string) $login, 'id' => 0, 'pid' => (int) $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) );
+		if ( ! is_array( $r ) ) $r = array( 'login' => (string) $login, 'id' => 0, 'pid' => (int) $owner, 'start' => efb_e2e_site_run_start( $owner ), 't' => microtime( true ) );
 		if ( $id ) $r['id'] = (int) $id;
 		elseif ( $later ) $r['later'] = true;
 		update_option( $n, $r, false );

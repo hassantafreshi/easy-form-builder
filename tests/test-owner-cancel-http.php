@@ -73,7 +73,7 @@ try {
 	$mh = curl_multi_init(); $hs = array();
 	$add = function ($url, $body, $headers, $jar) use ($mh, &$hs) {
 		$ch = curl_init($url);
-		curl_setopt_array($ch, array(CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => $headers, CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEFILE => $jar, CURLOPT_TIMEOUT => 120));
+		curl_setopt_array($ch, array(CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => array_merge(array(EfbF11Http::mark()), $headers), CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEFILE => $jar, CURLOPT_TIMEOUT => 120));
 		curl_multi_add_handle($mh, $ch); $hs[] = $ch;
 	};
 	for ($k = 0; $k < 10; $k++) {

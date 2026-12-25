@@ -76,7 +76,7 @@ foreach ($preps as $pp) {
 	$body = json_encode(array('id' => $fid, 'type' => 'form', 'sid' => $pj['sid'], 'runtime_token' => $pj['runtime_token'], 'request_id' => EfbF11Http::uuid(), 'name' => 'F05', 'url' => $H->base . '/', 'page_id' => 0, 'value' => json_encode($rows)));
 	$ch = curl_init($H->base . '/wp-json/Emsfb/v1/forms/message/add');
 	curl_setopt_array($ch, array(CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEFILE => $jar, CURLOPT_COOKIEJAR => $jar, CURLOPT_TIMEOUT => 120,
-		CURLOPT_HTTPHEADER => array('Content-Type: application/json', 'X-WP-Nonce: ' . $pj['nonce'], 'sid: ' . $pj['sid'], 'form-id: ' . $fid, 'Origin: ' . $H->base, 'Referer: ' . $H->base . '/')));
+		CURLOPT_HTTPHEADER => array(EfbF11Http::mark(), 'Content-Type: application/json', 'X-WP-Nonce: ' . $pj['nonce'], 'sid: ' . $pj['sid'], 'form-id: ' . $fid, 'Origin: ' . $H->base, 'Referer: ' . $H->base . '/')));
 	curl_multi_add_handle($mh, $ch);
 	$hs[] = array($ch, $F);
 }

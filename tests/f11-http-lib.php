@@ -10,6 +10,9 @@
  * These tests write to that site (forms, entries, counters): run them under the e2e lock.
  */
 
+// QA r21 T1: the command line processes this test starts are a test's own (tests/e2e-wp/mu-plugins/efb-e2e-0guard.php).
+putenv('EFB_E2E_HELPER=1');
+
 class EfbF11Http {
 	public $base;
 	public $wpcli;
@@ -89,6 +92,12 @@ class EfbF11Http {
 	 * still exactly what was written. It is also removed when this process ends. Returns the bytes written, or false.
 	 */
 	public function temp_mu($path, $src) {
+		// QA r21 T1 (a test run is a guest on the site): the file is there for this run's own processes only
+		// (tests/e2e-wp/mu-plugins/efb-e2e-0guard.php); for the owner and for visitors it returns at its first line.
+		if (preg_match('/^<\?php\s/', $src) && strpos($src, 'efb_e2e_guest_free') === false) {
+			$src = preg_replace('/^<\?php[ \t]*\r?\n?/', "<?php\nif ( ! function_exists( 'efb_e2e_guest_free' ) && is_readable( __DIR__ . '/efb-e2e-0guard.php' ) ) require_once __DIR__ . '/efb-e2e-0guard.php';\n"
+				. "if ( ! function_exists( 'efb_e2e_guest_free' ) || ! efb_e2e_guest_free() ) return; // QA r21 T1: a test run's own processes only\n", $src, 1);
+		}
 		$mu = rtrim($this->site, '/') . '/wp-content/mu-plugins';
 		$made = rtrim($this->site, '/') . '/wp-content/efb-e2e-made';
 		$file = $mu . '/' . basename($path);
@@ -106,7 +115,8 @@ class EfbF11Http {
 			@unlink($rec);
 			@rmdir($made);
 		});
-		return file_put_contents($file, $src);
+		$t = $file . '.' . $pid . '.tmp'; // in one step: a visitor never loads half a file
+		return strlen($src) === file_put_contents($t, $src) && rename($t, $file) ? strlen($src) : false;
 	}
 
 	/** Put a keep_site() snapshot back; true when the stored values are again what they were. */
@@ -116,6 +126,11 @@ class EfbF11Http {
 		$r = $this->ctl('site-restore', $f);
 		@unlink($f);
 		return is_array($r) && !empty($r['same']);
+	}
+
+	/** The header that marks a request as this run's (QA r21 T1/T2), for a test that builds its own curl handle. */
+	public static function mark() {
+		return 'X-EFB-E2E-Run: ' . (int) getenv('EFB_E2E_KEEP_PID');
 	}
 
 	public function fresh_jar() {
@@ -129,7 +144,9 @@ class EfbF11Http {
 		$ch = curl_init($this->base . $path);
 		$h = array('Origin: ' . $this->base, 'Referer: ' . $this->base . '/');
 		// QA r18 T1: the request carries this run's mark, so after a kill the site refuses it instead of counting its change as the owner's.
-		if (getenv('EFB_E2E_KEEP_PID') && !isset($headers['X-EFB-E2E-Run'])) $h[] = 'X-EFB-E2E-Run: ' . (int) getenv('EFB_E2E_KEEP_PID');
+		// QA r21 T1/T2: the mark is also what makes a request the run's at all: the helpers' switches and the mail capture are
+		// there only for marked requests, and a request without it is the owner's or a visitor's (efb-e2e-0guard.php).
+		if (getenv('EFB_E2E_KEEP_PID') && !isset($headers['X-EFB-E2E-Run'])) $h[] = self::mark();
 		foreach ($headers as $k => $v) $h[] = $k . ': ' . $v;
 		if ($body !== null) {
 			if ($json) { $h[] = 'Content-Type: application/json'; $body = is_string($body) ? $body : json_encode($body); }

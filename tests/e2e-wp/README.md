@@ -7,8 +7,9 @@ this suite is the one that sees what a site owner and a visitor see.
 
 ## Scenarios
 
-They run in this order and share the site (one owner's first hour with the plugin). Each scenario
-ends with a console check (7).
+The whole run goes through them in this order and they share the site (one owner's first hour with the plugin); it starts
+with a fresh install, so it needs a site marked as throw-away ("A test run is a guest" below). A scenario started by its name
+leaves the site as it was. Each scenario ends with a console check (7).
 
 | # | What |
 |---|---|
@@ -128,8 +129,9 @@ cd /path/to/easy-form-builder
 export EFB_E2E_WPCLI="php /path/to/wp-cli.phar"   # default: wp
 export EFB_E2E_SITE_DIR=/path/to/wpsite/site
 export EFB_E2E_OUT=/tmp/efb-e2e-out                # screenshots + results.json
-node tests/e2e-wp/run.js            # all scenarios (about 2-3 minutes)
-node tests/e2e-wp/run.js 1 2 3      # some of them (2 and later need 1 or a site already on Free Plus)
+node tests/e2e-wp/run.js f11d f11e  # scenarios by name: a guest on the site, which is the same afterwards
+node tests/e2e-wp/run.js            # all scenarios: wipes the plugin's data first, needs the throw-away mark (below)
+node tests/e2e-wp/run.js 1 2 3      # scenario 1 is the fresh install: needs the mark too
 ```
 
 | Variable | Default |
@@ -141,8 +143,39 @@ node tests/e2e-wp/run.js 1 2 3      # some of them (2 and later need 1 or a site
 | `EFB_E2E_OUT` | `<system temp>/efb-e2e-out` (screenshots, `results.json`) |
 | `EFB_CHROMIUM` | Playwright's Chromium; falls back to an installed headless shell like the other browser tests |
 
-Scenario 1 **wipes the plugin's data** on the site it points at (tables, options, pages and users this
-suite created). Point it at a test site only.
+## A test run is a guest
+
+A site can have real visitors and an owner at work while a test runs, or after a run was killed. For them the site behaves
+as if there were no run: every send is stored and answered, every mail goes out once and is logged, every change of the
+owner stays.
+
+- **Whose a request is** is decided once, when it starts (`mu-plugins/efb-e2e-0guard.php`). A run opens a record on the site
+  (`efb_e2e_run_<number>`, at most 15 minutes past its last helper call) and its own requests say so: the header
+  `X-EFB-E2E-Run` (`f11-http-lib.php`, Node through `run-mark.js`), the cookie `efb_e2e_run` of the browsers it starts,
+  `EFB_E2E_KEEP_PID` on the command line. A request that says nothing is a visitor's or the owner's.
+- **Switches** (`efb_e2e_*` options: "fail the save", mail capture, mock gateways, fake providers) are there only for the
+  run's own requests. They end with its record, and the next helper start puts them back after a kill.
+- **What the run stores** (forms, entries, pages, accounts, settings, language) is recorded by its number and goes with the
+  run; what the owner or a visitor stored meanwhile stays.
+- A test that sends its own HTTP requests to the site adds the mark: `EfbF11Http::mark()` for curl; `wp-env.js` /
+  `lib.js` `launch()`, `fetch` and `http` in Node do it themselves. A new mu-plugin helper starts with the same three lines as
+  the others there (it returns at once for everybody but a run).
+- One thing stays the site's own: `mu-plugins/efb-e2e.php` stops the background move of older payment forms on a site that
+  carries it (`efb_legacy_migration_auto`), with or without a run.
+
+### Throw-away test sites
+
+`run.js` without scenario names, scenario 1 (the fresh install) and `ctl.php wipe` **delete everything the plugin stored** on
+the site they point at (tables, options, pages and users this suite created). They run only on a site marked as a throw-away
+test site and refuse on any other, before anything is changed. The mark is an empty file in that site:
+
+```bash
+touch /path/to/wpsite/site/wp-content/efb-e2e-throwaway
+```
+
+On GitHub's own machines (`GITHUB_ACTIONS=true`: a new site for each job) no file is needed. Take the file away when the site
+is to be kept: `rm /path/to/wpsite/site/wp-content/efb-e2e-throwaway`.
+`tests/test-tests-guest-r21.php` and `tests/test-tests-throwaway-r21.php` check this section.
 
 `ctl-f21.php` (F21): `mu`, `pro`, `license <days> [state=…&auto_renew=…&lapse_effect=…&mode=v1|missing|garbled|down&renew_url=…]`, `advance <days>`, `set k=v`, `check` (forced), `cron`, `state`, `mails [clear]`, `calls [clear]`, `recheck-reset`, `reset`, `code`, `off`.
 
@@ -151,7 +184,7 @@ suite created). Point it at a test site only.
 
 `ctl.php` is the suite's window into the database (`wp eval-file tests/e2e-wp/ctl.php <command>`):
 `state`, `forms`, `form <id>`, `entries <form_id>`, `page <form_id> [block]`, `user`, `locale`,
-`restrict-plan`, `constants`, `plan`, `wipe`, and for F13 `setting <key>`, `sessions <form_id>`, `f13-seed`, `replies <msg_id>`, `file-exists <path>`,
+`restrict-plan`, `constants`, `plan`, `wipe` (only on a site marked as throw-away), `throwaway` (may this site be wiped?), and for F13 `setting <key>`, `sessions <form_id>`, `f13-seed`, `replies <msg_id>`, `file-exists <path>`,
 and for PAY00 `pay-mock <0|1>`, `pay-keys <test|live>`, `pay-form <fixed|donation|computed>`, `payments [form_id]`, `pay-events <id>`,
 `pay-provider <ref> <status> [amount]`, `pay-webhook-secret`, `mails [clear]`, `reconcile`, `addon-flag <key> <0|1>`; for PAY04 `ctl-omise.php` (`install`, `fake <0|1>`, `keys <test|live> [nosecret]`, `charges`, `set <charge> <status> [amount]`, `event <charge> <key> <id>`); for PAY05 `ctl-paytabs.php` (`install`, `fake <0|1>`, `keys <test|live> [framed|-] [methods]`, `state`, `set <tran_ref> <status> [amount]`, `callback <tran_ref> [key-mode]`, `clear-settings`).
 

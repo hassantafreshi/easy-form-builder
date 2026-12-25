@@ -31,7 +31,7 @@ module.exports = function (S) {
 
   scenario('tappay-lang', 'PAY03 Tap in Arabic (ar) and Persian (fa_IR): builder, RTL public form at 375 / 1280 px, language digits, field message, Tap page language (lang_code), paid / declined / pending, Payments screen', async ({ context, adminPage }) => {
     const muDir = wp('eval', 'echo WPMU_PLUGIN_DIR;').trim();
-    fs.copyFileSync(path.join(__dirname, 'mu-plugins', 'efb-e2e-tappay.php'), path.join(muDir, 'efb-e2e-tappay.php'));
+    require('../wp-env.js').placeFile(path.join(muDir, 'efb-e2e-tappay.php'), fs.readFileSync(path.join(__dirname, 'mu-plugins', 'efb-e2e-tappay.php')));
     ctl('addon-flag', 'AdnTAP', '1');
     ctlTap('fake', '1');
     ctlTap('keys', 'test');

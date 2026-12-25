@@ -52,7 +52,7 @@ LOCK.warnIfUnlocked();
 
 const fs = require('fs');
 const path = require('path');
-const { CFG, ROOT, ctl, wp, freshInstall, launch, guard, login, makeReport, sleep, openFormRow, unrouteSoon } = require('./lib.js');
+const { CFG, ROOT, ctl, wp, freshInstall, keepForRun, launch, guard, login, makeReport, sleep, openFormRow, unrouteSoon } = require('./lib.js');
 
 const Masks = require(path.join(ROOT, 'public', 'assets', 'js', 'masks-efb.js'));
 const PE = require('./pay-errors-e2e.js');
@@ -1575,7 +1575,7 @@ async function mollieWebhook(id, query) {
 
 scenario('mollie', 'PAY01 Mollie add-on (fake api.mollie.com): settings + Test connection, builder + AutoPilot, guest pays, webhook refetch / forged / duplicate, return before webhook, failed, Payments screen, refund', async ({ context, adminPage }) => {
   const muDir = wp('eval', 'echo WPMU_PLUGIN_DIR;').trim();
-  fs.copyFileSync(path.join(__dirname, 'mu-plugins', 'efb-e2e-mollie.php'), path.join(muDir, 'efb-e2e-mollie.php'));
+  require('../wp-env.js').placeFile(path.join(muDir, 'efb-e2e-mollie.php'), fs.readFileSync(path.join(__dirname, 'mu-plugins', 'efb-e2e-mollie.php')));
   ctl('addon-flag', 'AdnMOL', '1');
   ctlMollie('fake', '1');
   const keys = ctlMollie('keys', 'test');
@@ -1909,7 +1909,7 @@ const tapLeave = (g, btn) => Promise.all([g.waitForURL((u) => u.toString().index
 
 scenario('tappay', 'PAY03 Tap Payments add-on (fake api.tap.company): settings + Test connection, builder + AutoPilot (KWD, methods), guest pays with KNET, hashstring webhook valid / forged / duplicate, return before webhook, declined, Payments screen, refund (3 decimals), RTL', async ({ context, adminPage }) => {
   const muDir = wp('eval', 'echo WPMU_PLUGIN_DIR;').trim();
-  fs.copyFileSync(path.join(__dirname, 'mu-plugins', 'efb-e2e-tappay.php'), path.join(muDir, 'efb-e2e-tappay.php'));
+  require('../wp-env.js').placeFile(path.join(muDir, 'efb-e2e-tappay.php'), fs.readFileSync(path.join(__dirname, 'mu-plugins', 'efb-e2e-tappay.php')));
   ctl('addon-flag', 'AdnTAP', '1');
   ctlTap('fake', '1');
   const keys = ctlTap('keys', 'test');
@@ -2271,6 +2271,7 @@ require('./scenario-p2-builder.js')({ scenario, R, ctl, wp, CFG, sleep, SHOT, bu
  * ------------------------------------------------------------------------------------------- */
 (async () => {
   const started = Date.now();
+  keepForRun(!ONLY.length || ONLY.includes('1')); // QA r21 T4: a guest on the site, or a run that builds a throw-away site
   let splitReady = false;
   for (const s of SCENARIOS) {
     if (ONLY.length && !ONLY.includes(s.id)) continue;

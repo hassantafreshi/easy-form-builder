@@ -59,7 +59,7 @@ switch ( $f21_cmd ) {
 		$src = __DIR__ . '/mu-plugins/efb-e2e-f21.php';
 		$dst = $dir . '/efb-e2e-f21.php';
 		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
+		$ok = $same || efb_e2e_site_copy( $src, $dst );
 		if ( ! $same ) sleep( 3 ); // the server's opcache
 		efb_f21_out( array( 'ok' => $ok, 'changed' => ! $same ) );
 		break;

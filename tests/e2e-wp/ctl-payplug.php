@@ -38,7 +38,7 @@ switch ( $efb_pp_cmd ) {
 	case 'fake':
 		$on = isset( $efb_pp_rest[0] ) && '1' === $efb_pp_rest[0];
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
-		if ( $on ) copy( $efb_pp_mu, WPMU_PLUGIN_DIR . '/efb-e2e-payplug.php' );
+		if ( $on ) efb_e2e_site_copy( $efb_pp_mu, WPMU_PLUGIN_DIR . '/efb-e2e-payplug.php' );
 		update_option( 'efb_e2e_payplug_fake', $on ? 1 : 0 );
 		$s = get_setting_Emsfb( 'decoded' );
 		if ( is_object( $s ) ) {

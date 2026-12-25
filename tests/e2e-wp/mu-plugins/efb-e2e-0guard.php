@@ -1,0 +1,312 @@
+<?php
+/**
+ * Plugin Name: EFB e2e guard (local test site only)
+ * Description: QA r21 T1 / T2 (decision 23): a test run is a guest on the site. The switches, mocks, fake providers
+ *              and recorders of the test helpers (the other efb-e2e*.php mu-plugins and their options) are there only
+ *              for the run's own processes. For the owner and for every visitor the site behaves as without a test:
+ *              a send is stored, a mail really goes out, a payment speaks to the real provider.
+ *
+ * Whose a process is, is decided once, at its start, from what the process itself carries:
+ *   - a request: the header X-EFB-E2E-Run with the number of a run that keeps the site (the test libraries send it:
+ *     tests/f11-http-lib.php, tests/e2e-wp/run-mark.js for Node; the browsers it starts carry it as the cookie
+ *     efb_e2e_run, which goes to this site only; a request the site sends
+ *     to itself while it works for a run carries it on, but WP-Cron, which a page load starts for the whole site, does
+ *     not), while that run's record (option efb_e2e_run_<n>: written when
+ *     the run keeps the site, renewed by its helper calls and requests) has not run out;
+ *   - a command line process: EFB_E2E_KEEP_PID, which the run's helper calls inherit.
+ * Everything else is the owner's or a visitor's. Never a guess from process numbers, sockets, the browser's name or
+ * timing: "cannot tell" is the owner's or a visitor's.
+ *
+ * For them (efb_e2e_guest_free() false) every option of the helpers (efb_e2e_guest_switch()) reads as if it did not
+ * exist and cannot be written through update_option(), and the helper mu-plugins return at their first line. So a
+ * switch a killed run left (efb_e2e_f11_fail_insert, efb_e2e_capture_mail, a mock …) stops by itself the moment the
+ * run's requests stop; the record runs out efb_e2e_guest_ttl() seconds after the run's last sign of life; and the
+ * next helper start puts every switch the run changed back as it was before (efb_e2e_guest_close(): recorded by name
+ * in efb_e2e_run_<n>_sw_<md5>, with the value from before the run's first change).
+ *
+ * A notification that waits in the queue belongs to whoever wrote it (a run's job: efb_e2e_run_<n>_nq_<id>): a run's
+ * process never sends (or "captures") a visitor's waiting notification, and the site's own WP-Cron leaves a run's alone.
+ *
+ * Copied into wp-content/mu-plugins by every helper call (tests/e2e-wp/helper-track.php efb_e2e_guest_install());
+ * its name sorts before the other helpers', so it is loaded first. Needs WordPress 6.1 (the pre_option filter).
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
+
+	/** How long a run's record holds after its last sign of life, in seconds. */
+	function efb_e2e_guest_ttl() {
+		return 900;
+	}
+
+	/** Whether option $name is a switch or a recorder of the test helpers (not their bookkeeping of what to put back). */
+	function efb_e2e_guest_switch( $name ) {
+		$name = (string) $name;
+		if ( 0 === strpos( $name, 'efb_e2e_' ) ) {
+			foreach ( array( 'efb_e2e_site_', 'efb_e2e_made_', 'efb_e2e_nq_', 'efb_e2e_run_' ) as $own ) if ( 0 === strpos( $name, $own ) ) return false;
+			return true;
+		}
+		return (bool) preg_match( '/^efb_(test_payout_fake|r13n|mock_)/', $name );
+	}
+
+	/** The process namespace of this process ('' where that cannot be read): /proc tells about a run only inside the same one. */
+	function efb_e2e_guest_ns() {
+		static $ns = null;
+		if ( null === $ns ) $ns = (string) @readlink( '/proc/self/ns/pid' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		return $ns;
+	}
+
+	/** The start time of process $pid: '' when it is not running (or is a zombie), null when that cannot be read. */
+	function efb_e2e_guest_pid_start( $pid ) {
+		$pid = (int) $pid;
+		if ( $pid < 1 ) return '';
+		if ( ! is_dir( '/proc/self' ) ) return null;
+		$s = @file_get_contents( "/proc/{$pid}/stat" ); // phpcs:ignore
+		if ( false === $s ) return '';
+		$f = explode( ' ', substr( $s, strrpos( $s, ')' ) + 2 ) );
+		if ( isset( $f[0] ) && in_array( $f[0], array( 'Z', 'X', 'x' ), true ) ) return '';
+		return isset( $f[19] ) ? (string) $f[19] : null;
+	}
+
+	function efb_e2e_guest_name( $run ) {
+		return 'efb_e2e_run_' . (int) $run;
+	}
+
+	/** The record of run $run as stored now (never from a cache), or null. */
+	function efb_e2e_guest_rec( $run ) {
+		global $wpdb;
+		if ( ! is_object( $wpdb ) || empty( $wpdb->options ) ) return null;
+		$was = $wpdb->suppress_errors( true );
+		$raw = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", efb_e2e_guest_name( $run ) ) ); // phpcs:ignore
+		$wpdb->suppress_errors( $was );
+		$r = null === $raw ? null : maybe_unserialize( $raw );
+		return is_array( $r ) ? $r : null;
+	}
+
+	/** Writes the record of run $run (autoload off, no hooks); with $only_renew only when it is still there. */
+	function efb_e2e_guest_write( $run, array $r, $only_renew = false ) {
+		global $wpdb;
+		$name = efb_e2e_guest_name( $run );
+		$was  = $wpdb->suppress_errors( true );
+		if ( $only_renew ) {
+			$wpdb->update( $wpdb->options, array( 'option_value' => serialize( $r ) ), array( 'option_name' => $name ) ); // phpcs:ignore
+		} else {
+			$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) );
+			$wpdb->insert( $wpdb->options, array( 'option_name' => $name, 'option_value' => serialize( $r ), 'autoload' => 'off' ) ); // phpcs:ignore
+		}
+		$wpdb->suppress_errors( $was );
+	}
+
+	/** A run starts to keep the site: its record (the run's process, when it began, until when its mark counts). */
+	function efb_e2e_guest_open( $run ) {
+		$run = (int) $run;
+		$now = microtime( true );
+		$r   = efb_e2e_guest_rec( $run );
+		$s   = efb_e2e_guest_pid_start( $run );
+		if ( null === $r || (string) ( $r['start'] ?? '' ) !== (string) $s ) $r = array( 'pid' => $run, 'start' => $s, 't' => $now );
+		efb_e2e_guest_write( $run, array( 'until' => $now + efb_e2e_guest_ttl(), 'ns' => efb_e2e_guest_ns() ) + $r );
+	}
+
+	/** A sign of life of run $run (a helper call, a request): its record holds on. At most one write a minute. */
+	function efb_e2e_guest_beat( $run, $r = null ) {
+		$r   = is_array( $r ) ? $r : efb_e2e_guest_rec( $run );
+		$now = microtime( true );
+		if ( null === $r || (float) ( $r['until'] ?? 0 ) - $now > efb_e2e_guest_ttl() - 60 ) return;
+		efb_e2e_guest_write( $run, array( 'until' => $now + efb_e2e_guest_ttl() ) + $r, true );
+	}
+
+	/**
+	 * Whether run $run is alive as far as this process can tell: its record is there and, in the same process namespace
+	 * (the usual case), its process still runs. From another machine or container only the record tells: a run stopped
+	 * there counts until its record runs out.
+	 */
+	function efb_e2e_guest_live( $run, $beat = true ) {
+		$r = efb_e2e_guest_rec( $run );
+		if ( null === $r ) return false;
+		$s = '' !== (string) ( $r['ns'] ?? '' ) && (string) $r['ns'] === efb_e2e_guest_ns() ? efb_e2e_guest_pid_start( $run ) : null;
+		if ( null !== $s && null !== ( $r['start'] ?? null ) ) $on = '' !== $s && (string) $s === (string) $r['start'];
+		else $on = (float) ( $r['until'] ?? 0 ) >= microtime( true );
+		if ( $on && $beat ) efb_e2e_guest_beat( $run, $r );
+		return $on;
+	}
+
+	/** When run $run began, as its own record says ('' or null as efb_e2e_guest_pid_start(); null without a record). */
+	function efb_e2e_guest_start( $run ) {
+		$r = efb_e2e_guest_rec( $run );
+		return null === $r ? null : ( $r['start'] ?? null );
+	}
+
+	/** The number of the run this request says it belongs to (header, or a run's browser's cookie); 0: it says nothing. */
+	function efb_e2e_guest_claim() {
+		return max( 0, (int) ( $_SERVER['HTTP_X_EFB_E2E_RUN'] ?? $_COOKIE['efb_e2e_run'] ?? 0 ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	}
+
+	/** The test run this process works for, decided once at its start (see the head of this file); 0: the owner's or a visitor's. */
+	function efb_e2e_guest_run() {
+		static $run = null;
+		if ( null !== $run ) return $run;
+		if ( 'cli' === PHP_SAPI ) return $run = max( 0, (int) getenv( 'EFB_E2E_KEEP_PID' ) );
+		$id = efb_e2e_guest_claim();
+		return $run = ( $id > 0 && efb_e2e_guest_live( $id ) ) ? $id : 0;
+	}
+
+	/**
+	 * Whether the helpers' switches are there for this process: a run's process, or a test's own command line process (one
+	 * a test library started: EFB_E2E_HELPER; or one that runs a file of tests/). Never a request without a run's mark.
+	 */
+	function efb_e2e_guest_free() {
+		static $free = null;
+		if ( null !== $free ) return $free;
+		if ( efb_e2e_guest_run() ) return $free = true;
+		if ( 'cli' !== PHP_SAPI ) return $free = false;
+		if ( getenv( 'EFB_E2E_HELPER' ) ) return $free = true;
+		$argv = implode( ' ', array_map( 'strval', (array) ( $_SERVER['argv'] ?? array() ) ) ) . ' ' . (string) @realpath( (string) ( $_SERVER['SCRIPT_FILENAME'] ?? '' ) ); // phpcs:ignore
+		return $free = (bool) preg_match( '#(^|[\s/\\\\=])tests[/\\\\]#', $argv );
+	}
+
+	/** Before run $run changes switch $name for the first time: the value it had ($was: array( value ), or null for none). */
+	function efb_e2e_guest_note( $run, $name, $was ) {
+		global $wpdb;
+		if ( ! empty( $GLOBALS['efb_e2e_guest_closing'] ) ) return;
+		$rec  = efb_e2e_guest_name( $run ) . '_sw_' . md5( (string) $name );
+		$keep = array( $wpdb->insert_id, $wpdb->rows_affected, $wpdb->last_query, $wpdb->last_error, $wpdb->last_result, $wpdb->num_rows );
+		$err  = $wpdb->suppress_errors( true );
+		if ( null === $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM {$wpdb->options} WHERE option_name = %s", $rec ) ) ) { // phpcs:ignore
+			$wpdb->insert( $wpdb->options, array( 'option_name' => $rec, 'option_value' => serialize( array( 'n' => (string) $name, 'was' => $was, 'pid' => (int) $run, 't' => microtime( true ) ) ), 'autoload' => 'off' ) ); // phpcs:ignore
+		}
+		$wpdb->suppress_errors( $err );
+		list( $wpdb->insert_id, $wpdb->rows_affected, $wpdb->last_query, $wpdb->last_error, $wpdb->last_result, $wpdb->num_rows ) = $keep;
+	}
+
+	/** The ids of the waiting notifications (emsfb_notify_q) that run $run wrote; null: that any run wrote. */
+	function efb_e2e_guest_jobs( $run = null ) {
+		global $wpdb;
+		$like = null === $run ? 'efb\\_e2e\\_run\\_%\\_nq\\_%' : $wpdb->esc_like( efb_e2e_guest_name( $run ) . '_nq_' ) . '%';
+		$out  = array();
+		foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $like ) ) as $n ) $out[] = (int) substr( strrchr( (string) $n, '_' ), 1 ); // phpcs:ignore
+		return $out;
+	}
+
+	/**
+	 * The query filter of the notification queue: what a run's process writes into it is recorded as the run's, and the
+	 * list of due jobs a queue runner reads (Notify_Queue::run()) holds only the jobs of its own side. QA r21 T5: a run whose
+	 * process creates the index table of the entries' owners is recorded as well (efb_e2e_guest_close()).
+	 */
+	function efb_e2e_guest_queue( $q ) {
+		static $busy = false, $ins = null, $mine = array();
+		global $wpdb;
+		$own = is_string( $q ) && false !== strpos( $q, 'emsfb_msg_own_' ) && preg_match( '/^\s*CREATE\s+TABLE\s/i', $q ) && efb_e2e_guest_run();
+		if ( $busy || ! is_string( $q ) || ( ! $own && null === $ins && false === strpos( $q, 'emsfb_notify_q' ) ) ) return $q;
+		$busy = true;
+		$keep = array( $wpdb->insert_id, $wpdb->rows_affected, $wpdb->last_query, $wpdb->last_error, $wpdb->last_result, $wpdb->num_rows );
+		$err  = $wpdb->suppress_errors( true );
+		if ( $own ) $wpdb->insert( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( efb_e2e_guest_run() ) . '_own', 'option_value' => '1', 'autoload' => 'off' ) ); // phpcs:ignore
+		if ( null !== $ins && (string) $keep[2] === $ins ) {
+			$ins    = null;
+			$mine[] = $id = (int) $keep[0];
+			if ( $id && efb_e2e_guest_run() ) $wpdb->insert( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( efb_e2e_guest_run() ) . '_nq_' . $id, 'option_value' => '1', 'autoload' => 'off' ) ); // phpcs:ignore
+		}
+		if ( efb_e2e_guest_free() && preg_match( '/^\s*INSERT\s+INTO\s+`?\w*emsfb_notify_q`?\s/i', $q ) ) {
+			$ins = $q;
+		} elseif ( preg_match( "/^\s*SELECT id FROM `?\w*emsfb_notify_q`? WHERE (?=state = 'queued' AND next_at <= )/", $q, $m ) ) {
+			$ids = efb_e2e_guest_free() ? array_merge( $mine, efb_e2e_guest_jobs( efb_e2e_guest_run() ? efb_e2e_guest_run() : null ) ) : efb_e2e_guest_jobs();
+			$q   = $m[0] . 'id ' . ( efb_e2e_guest_free() ? '' : 'NOT ' ) . 'IN (' . implode( ',', array_map( 'intval', array_merge( array( 0 ), $ids ) ) ) . ') AND ' . substr( $q, strlen( $m[0] ) );
+		}
+		$wpdb->suppress_errors( $err );
+		list( $wpdb->insert_id, $wpdb->rows_affected, $wpdb->last_query, $wpdb->last_error, $wpdb->last_result, $wpdb->num_rows ) = $keep;
+		$busy = false;
+		return $q;
+	}
+
+	/** Puts every switch run $run changed back as it was before the run, drops its waiting notifications and forgets the run. Returns the names. */
+	function efb_e2e_guest_close( $run ) {
+		global $wpdb;
+		$run  = (int) $run;
+		$out  = array();
+		$busy = ! empty( $GLOBALS['efb_e2e_guest_closing'] );
+		$GLOBALS['efb_e2e_guest_closing'] = true;
+		$like = $wpdb->esc_like( efb_e2e_guest_name( $run ) . '_sw_' ) . '%';
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id", $like ), ARRAY_A ) as $o ) { // phpcs:ignore
+			$r = maybe_unserialize( $o['option_value'] );
+			if ( is_array( $r ) && isset( $r['n'] ) && efb_e2e_guest_switch( $r['n'] ) ) {
+				wp_cache_delete( (string) $r['n'], 'options' );
+				if ( is_array( $r['was'] ?? null ) && array_key_exists( 0, $r['was'] ) ) update_option( (string) $r['n'], $r['was'][0], false );
+				else delete_option( (string) $r['n'] );
+				$out[] = (string) $r['n'];
+			}
+			$wpdb->delete( $wpdb->options, array( 'option_name' => $o['option_name'] ) );
+		}
+		$was = $wpdb->suppress_errors( true );
+		foreach ( efb_e2e_guest_jobs( $run ) as $id ) {
+			$wpdb->delete( $wpdb->prefix . 'emsfb_notify_q', array( 'id' => $id ) );
+			$wpdb->delete( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( $run ) . '_nq_' . $id ) );
+		}
+		$wpdb->suppress_errors( $was );
+		// The index of the entries' owners (Owner_Index: made from the entries, nothing of its own) that this run had made
+		// on a site without it goes, unless the owner has it on by now.
+		if ( $wpdb->delete( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( $run ) . '_own' ) ) && 1 !== (int) get_option( 'emsfb_own_on', 0 ) ) {
+			$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}emsfb_msg_own_" ); // phpcs:ignore
+		}
+		$wpdb->delete( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( $run ) ) );
+		wp_cache_delete( 'notoptions', 'options' );
+		$GLOBALS['efb_e2e_guest_closing'] = $busy;
+		return $out;
+	}
+
+	/** The records of the runs that keep or kept the site (array( 'pid', 'start', 't', 'until', 'ns' ) each). */
+	function efb_e2e_guest_runs() {
+		global $wpdb;
+		$out = array();
+		foreach ( (array) $wpdb->get_results( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'efb\\_e2e\\_run\\_%'", ARRAY_A ) as $o ) { // phpcs:ignore
+			if ( ! preg_match( '/^efb_e2e_run_(\d+)$/', (string) $o['option_name'], $m ) ) continue;
+			$r = maybe_unserialize( $o['option_value'] );
+			if ( is_array( $r ) ) $out[] = array( 'pid' => (int) $m[1] ) + $r;
+		}
+		return $out;
+	}
+
+	add_filter( 'query', 'efb_e2e_guest_queue' );
+	if ( ! efb_e2e_guest_free() ) {
+		// The owner's or a visitor's process: the helpers' switches and recorders are not there, and are not written.
+		add_filter( 'pre_option', static function ( $pre, $name = '', $default = false ) {
+			return efb_e2e_guest_switch( $name ) ? ( false === $default ? null : $default ) : $pre;
+		}, PHP_INT_MAX, 3 );
+		add_filter( 'pre_update_option', static function ( $value, $name = '', $old = null ) {
+			return efb_e2e_guest_switch( $name ) ? $old : $value;
+		}, PHP_INT_MAX, 3 );
+	} elseif ( efb_e2e_guest_run() ) {
+		// A request the site sends to itself while it works for the run (a loopback) is the run's too; WP-Cron is the site's:
+		// it also runs what the owner and the visitors wait for.
+		add_filter( 'http_request_args', static function ( $args, $url = '' ) {
+			$h = strtolower( (string) wp_parse_url( (string) $url, PHP_URL_HOST ) );
+			$p = (int) wp_parse_url( (string) $url, PHP_URL_PORT );
+			if ( preg_match( '#/wp-cron\.php$#', (string) wp_parse_url( (string) $url, PHP_URL_PATH ) ) ) return $args;
+			foreach ( array( home_url(), site_url() ) as $own ) {
+				if ( $h !== strtolower( (string) wp_parse_url( $own, PHP_URL_HOST ) ) || $p !== (int) wp_parse_url( $own, PHP_URL_PORT ) ) continue;
+				if ( ! is_array( $args['headers'] ?? null ) ) $args['headers'] = array();
+				$args['headers']['X-EFB-E2E-Run'] = (string) efb_e2e_guest_run();
+				break;
+			}
+			return $args;
+		}, PHP_INT_MAX, 2 );
+		// What the run changes of the helpers' switches is recorded, with the value from before its first change.
+		$efb_e2e_guest_once = static function ( $name, $was ) {
+			static $done = array();
+			$name = (string) $name;
+			if ( isset( $done[ $name ] ) || ! efb_e2e_guest_switch( $name ) ) return;
+			$done[ $name ] = true;
+			efb_e2e_guest_note( efb_e2e_guest_run(), $name, $was );
+		};
+		add_action( 'added_option', static function ( $n ) use ( $efb_e2e_guest_once ) { $efb_e2e_guest_once( $n, null ); }, 1, 1 );
+		add_action( 'update_option', static function ( $n, $old = null ) use ( $efb_e2e_guest_once ) { $efb_e2e_guest_once( $n, array( $old ) ); }, 1, 2 );
+		add_action( 'delete_option', static function ( $n ) use ( $efb_e2e_guest_once ) {
+			if ( ! efb_e2e_guest_switch( $n ) ) return;
+			$v = get_option( (string) $n, null );
+			if ( null !== $v ) $efb_e2e_guest_once( $n, array( $v ) );
+		}, 1, 1 );
+		unset( $efb_e2e_guest_once );
+	}
+}

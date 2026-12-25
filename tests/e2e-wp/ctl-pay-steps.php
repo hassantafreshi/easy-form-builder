@@ -54,7 +54,7 @@ switch ( $efb_ps_cmd ) {
 
 	case 'mu':
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
-		$ok = copy( __DIR__ . '/mu-plugins/efb-e2e-pay-steps.php', WPMU_PLUGIN_DIR . '/efb-e2e-pay-steps.php' );
+		$ok = efb_e2e_site_copy( __DIR__ . '/mu-plugins/efb-e2e-pay-steps.php', WPMU_PLUGIN_DIR . '/efb-e2e-pay-steps.php' );
 		efb_ps_out( array( 'ok' => $ok ) );
 		break;
 

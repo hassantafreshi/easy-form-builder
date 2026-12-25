@@ -35,8 +35,12 @@ if ( ! function_exists( 'efb_e2e_links_note' ) ) {
 		if ( ! isset( $r['links'][ $path ] ) ) $r['links'][ $path ] = array( 'before' => is_link( $path ) ? readlink( $path ) : null, 'set' => array() );
 		if ( null === $r['links'][ $path ]['before'] && file_exists( $path ) && ! is_link( $path ) ) return false; // a real folder is never replaced
 		$r['links'][ $path ]['set'] = array_values( array_unique( array_merge( $r['links'][ $path ]['set'], array( $target ) ) ) );
-		if ( ! is_dir( $dir ) ) @mkdir( $dir, 0777, true );
-		return false !== file_put_contents( $rec . '.tmp', json_encode( $r ) ) && rename( $rec . '.tmp', $rec );
+		// QA r21 T4: a request of the site that ends right now removes this folder when it is empty (site-keep.php): once more.
+		for ( $i = 0; $i < 5; $i++ ) {
+			if ( ! is_dir( $dir ) ) @mkdir( $dir, 0777, true );
+			if ( false !== @file_put_contents( $rec . '.tmp', json_encode( $r ) ) && @rename( $rec . '.tmp', $rec ) ) return true;
+		}
+		return false;
 	}
 
 	/** Puts back the links of run $only, or of every run that is gone. $dry: only the report lines. */

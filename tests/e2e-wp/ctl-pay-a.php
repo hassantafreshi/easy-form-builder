@@ -39,7 +39,7 @@ function efb_pa_out( $d ) {
 switch ( $efb_pa_cmd ) {
 	case 'mu':
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
-		efb_pa_out( array( 'ok' => copy( __DIR__ . '/mu-plugins/efb-e2e-pay-a.php', WPMU_PLUGIN_DIR . '/efb-e2e-pay-a.php' ) ) );
+		efb_pa_out( array( 'ok' => efb_e2e_site_copy( __DIR__ . '/mu-plugins/efb-e2e-pay-a.php', WPMU_PLUGIN_DIR . '/efb-e2e-pay-a.php' ) ) );
 		break;
 
 	case 'mock2':

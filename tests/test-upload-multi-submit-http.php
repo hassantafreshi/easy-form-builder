@@ -45,7 +45,11 @@ $setting_row = $wpdb->get_row("SELECT id, setting FROM {$wpdb->prefix}emsfb_sett
 /* The mu-plugin of the plugin's own filters (plan, quota, token, mail capture). */
 $mu_src = __DIR__ . '/e2e-wp/mu-plugins/efb-e2e-f07.php';
 $mu_dst = WPMU_PLUGIN_DIR . '/efb-e2e-f07.php';
-if (!is_readable($mu_dst) || md5_file($mu_dst) !== md5_file($mu_src)) { if (!is_dir(WPMU_PLUGIN_DIR)) wp_mkdir_p(WPMU_PLUGIN_DIR); copy($mu_src, $mu_dst); sleep(3); }
+if (!is_readable($mu_dst) || md5_file($mu_dst) !== md5_file($mu_src)) {
+	if (!is_dir(WPMU_PLUGIN_DIR)) wp_mkdir_p(WPMU_PLUGIN_DIR);
+	copy($mu_src, $mu_dst . '.tmp') && rename($mu_dst . '.tmp', $mu_dst); // in one step: a visitor never loads half a file
+	sleep(3);
+}
 update_option('efb_e2e_f07_plan', 1, false);
 delete_option('efb_e2e_f07_quota'); delete_option('efb_e2e_f07_require');
 if (class_exists('\Emsfb\Rate_Limit')) \Emsfb\Rate_Limit::reset_scopes(array('upq', 'upip', 'fdl'));

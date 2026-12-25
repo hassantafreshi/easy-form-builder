@@ -15,7 +15,7 @@
  *    efb_e2e_made_form_<id>: its name, the run, when) and removed as the plugin's own Delete removes a form (with
  *    efb_form_deleted), with its entries (also a bulk seed of 20,000), its statistics, its notification jobs and its
  *    submit records (efb_op_* whose result is that form or one of its entries), only while it still has the name it was
- *    made with. Not for the e2e runner (tests/e2e-wp/run.js): its scenarios build the site the later scenarios use.
+ *    made with. Not for the whole e2e run (efb_e2e_scaffold_is_runner()): its scenarios build a throw-away site.
  *
  * QA r20 T1 (decision 23): only what the helper call ITSELF inserted is recorded: the id its own INSERT got (wpdb's
  * insert_id right after the statement, read in this process), never "every id above the highest one at the start of
@@ -74,7 +74,7 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		$r = get_option( $n, null );
 		if ( ! is_array( $r ) ) $r = array( 'name' => (string) $name, 'before' => efb_e2e_scaffold_raw( $name ) );
 		$r['pid']   = $owner;
-		$r['start'] = efb_e2e_site_pid_start( $owner );
+		$r['start'] = efb_e2e_site_run_start( $owner );
 		$r['t']     = microtime( true );
 		$r['after'] = '?'; // being changed: a kill now still leaves the record (the value is then put back as it was)
 		update_option( $n, $r, false );
@@ -97,13 +97,19 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		if ( ! $owner ) return;
 		$dir = efb_e2e_site_made_dir();
 		if ( ! is_dir( $dir ) ) @mkdir( $dir, 0777, true );
-		@file_put_contents( $dir . '/' . basename( (string) $file ) . '.json', wp_json_encode( array( 'file' => basename( (string) $file ), 'kind' => 'scaffold', 'pid' => $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ), 'sha1' => (string) $src_sha1 ) ) );
+		@file_put_contents( $dir . '/' . basename( (string) $file ) . '.json', wp_json_encode( array( 'file' => basename( (string) $file ), 'kind' => 'scaffold', 'pid' => $owner, 'start' => efb_e2e_site_run_start( $owner ), 't' => microtime( true ), 'sha1' => (string) $src_sha1 ) ) );
 	}
 
-	/** Whether the test process $pid is the e2e runner (tests/e2e-wp/run.js), whose scenarios build the site on purpose. */
+	/**
+	 * Whether the test process $pid is the whole e2e run (tests/e2e-wp/run.js without scenario names, or with the
+	 * fresh-install scenario 1), which builds a throw-away site on purpose. QA r21 T4: scenarios run on their own are guests
+	 * like every other test: what they make is recorded and goes.
+	 */
 	function efb_e2e_scaffold_is_runner( $pid ) {
 		$c = is_dir( '/proc/self' ) ? (string) @file_get_contents( '/proc/' . (int) $pid . '/cmdline' ) : '';
-		return false !== strpos( str_replace( '\\', '/', $c ), 'e2e-wp/run.js' );
+		if ( ! preg_match( '#e2e-wp/run\.js\x00(.*)$#s', str_replace( '\\', '/', $c ), $m ) ) return false;
+		$ids = array_filter( explode( "\0", $m[1] ), 'strlen' );
+		return ! $ids || in_array( '1', $ids, true );
 	}
 
 	function efb_e2e_scaffold_form_record( $id ) {
@@ -131,7 +137,7 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		$owner = efb_e2e_scaffold_owner();
 		$f     = $wpdb->get_row( $wpdb->prepare( "SELECT form_name, form_create_date FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", $id ), ARRAY_A ); // phpcs:ignore
 		if ( ! $f || ( ! $base && ! $owner ) ) return false;
-		$base += array( 'id' => (int) $id, 'pid' => $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) );
+		$base += array( 'id' => (int) $id, 'pid' => $owner, 'start' => efb_e2e_site_run_start( $owner ), 't' => microtime( true ) );
 		update_option( efb_e2e_scaffold_form_record( $id ), $base + array( 'name' => (string) $f['form_name'], 'born' => (string) $f['form_create_date'] ), false );
 		return true;
 	}
@@ -150,7 +156,7 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		$owner = efb_e2e_scaffold_owner();
 		if ( ! $owner ) return;
 		efb_e2e_scaffold_quiet( static function () use ( $wpdb, $kind, $id, $owner ) {
-			$base = array( 'id' => $id, 'pid' => $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) );
+			$base = array( 'id' => $id, 'pid' => $owner, 'start' => efb_e2e_site_run_start( $owner ), 't' => microtime( true ) );
 			if ( 'emsfb_form' === $kind ) {
 				efb_e2e_scaffold_note_form( $id, $base );
 			} else {
@@ -176,12 +182,12 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 
 	/** QA r20 T1: a page or post this helper call inserted (its id, as wp_insert_post() returned it). */
 	function efb_e2e_scaffold_on_post( $id, $post = null, $update = false ) {
-		if ( $update || ! is_object( $post ) || ! in_array( (string) $post->post_type, array( 'page', 'post' ), true ) ) return;
+		if ( $update || ! is_object( $post ) || ! in_array( (string) $post->post_type, array( 'page', 'post', 'attachment' ), true ) ) return;
 		$owner = efb_e2e_scaffold_owner();
 		if ( ! $owner || ! empty( $GLOBALS['efb_e2e_scaffold_busy'] ) ) return;
 		efb_e2e_scaffold_take();
 		efb_e2e_scaffold_quiet( static function () use ( $id, $post, $owner ) {
-			update_option( 'efb_e2e_made_page_' . (int) $id, array( 'id' => (int) $id, 'title' => (string) $post->post_title, 'type' => (string) $post->post_type, 'pid' => $owner, 'start' => efb_e2e_site_pid_start( $owner ), 't' => microtime( true ) ), false );
+			update_option( 'efb_e2e_made_page_' . (int) $id, array( 'id' => (int) $id, 'title' => (string) $post->post_title, 'type' => (string) $post->post_type, 'pid' => $owner, 'start' => efb_e2e_site_run_start( $owner ), 't' => microtime( true ) ), false );
 		} );
 	}
 
@@ -201,6 +207,7 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		// one row unrecorded: then it stays on the site, it is never someone else's row that goes).
 		add_filter( 'query', 'efb_e2e_scaffold_on_query', PHP_INT_MAX );
 		add_action( 'wp_insert_post', 'efb_e2e_scaffold_on_post', 10, 3 );
+		add_action( 'add_attachment', static function ( $id ) { efb_e2e_scaffold_on_post( $id, get_post( $id ) ); } ); // QA r21 T4: `wp media import`, a file kept in the Media Library
 		register_shutdown_function( static function () { try { efb_e2e_scaffold_take(); } catch ( \Throwable $e ) { /* the site is gone */ } } );
 		return $lines;
 	}

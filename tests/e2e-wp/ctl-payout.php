@@ -103,7 +103,7 @@ switch ( $efb_po_cmd ) {
 		$fsrc = dirname( __DIR__ ) . '/payout-fake-providers.php';
 		$fdst = WPMU_PLUGIN_DIR . '/efb-e2e/payout-fake-providers.php';
 		$fsame = is_readable( $fdst ) && md5_file( $fdst ) === md5_file( $fsrc );
-		efb_po_out( array( 'copied' => ( $same || copy( $src, $dst ) ) && ( $fsame || copy( $fsrc, $fdst ) ), 'changed' => ! $same || ! $fsame ) );
+		efb_po_out( array( 'copied' => ( $same || efb_e2e_site_copy( $src, $dst ) ) && ( $fsame || efb_e2e_site_copy( $fsrc, $fdst ) ), 'changed' => ! $same || ! $fsame ) );
 		break;
 
 	case 'gw-fake':

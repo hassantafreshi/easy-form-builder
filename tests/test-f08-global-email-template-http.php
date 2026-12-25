@@ -95,7 +95,7 @@ $mu_dst = WPMU_PLUGIN_DIR . '/efb-e2e-f11.php';
 $mu_src = __DIR__ . '/e2e-wp/mu-plugins/efb-e2e-f11.php';
 if (!is_readable($mu_dst) || md5_file($mu_dst) !== md5_file($mu_src)) {
 	if (!is_dir(WPMU_PLUGIN_DIR)) wp_mkdir_p(WPMU_PLUGIN_DIR);
-	copy($mu_src, $mu_dst);
+	copy($mu_src, $mu_dst . '.tmp') && rename($mu_dst . '.tmp', $mu_dst); // in one step: a visitor never loads half a file
 	sleep(3); // the server's opcache sees the new file
 }
 efb_e2e_nq_park();

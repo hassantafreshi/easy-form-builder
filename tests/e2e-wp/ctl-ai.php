@@ -55,7 +55,7 @@ function efb_ai_kv( $s ) {
 
 switch ( $ai_cmd ) {
 	case 'mu':
-		copy( __DIR__ . '/mu-plugins/efb-e2e-ai.php', WPMU_PLUGIN_DIR . '/efb-e2e-ai.php' );
+		efb_e2e_site_copy( __DIR__ . '/mu-plugins/efb-e2e-ai.php', WPMU_PLUGIN_DIR . '/efb-e2e-ai.php' );
 		delete_option( 'efb_e2e_ai_saved' );
 		delete_option( 'efb_e2e_ai_status' );
 		efb_ai_out( array( 'ok' => true ) );

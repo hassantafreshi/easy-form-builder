@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
+const { markBrowser } = require('./run-mark'); // QA r21 T1/T2: this run's requests carry its mark
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -36,18 +37,53 @@ function ctl(...args) {
   return JSON.parse(out[out.length - 1]);
 }
 
-/** A fresh install: deactivate, remove everything the plugin stored, activate again. */
+/**
+ * A fresh install: deactivate, remove everything the plugin stored, activate again. QA r21 T4: only on a site marked as a
+ * throw-away test site (throwaway.php); on any other nothing is touched and this throws how to mark it.
+ */
 function freshInstall() {
+  const { refused } = ctl('throwaway');
+  if (refused) throw new Error(refused);
   try { wp('plugin', 'deactivate', 'easy-form-builder'); } catch (e) { /* already inactive */ }
   const wiped = ctl('wipe');
   wp('plugin', 'activate', 'easy-form-builder');
   return wiped;
 }
 
+/* What the scenarios change besides the settings row and the plan (site-keep.php keeps those itself): the language, the
+ * plugin's version, the add-ons' own options. A name with % is a pattern. */
+const KEEP = ['WPLANG', 'usermeta:locale', 'usermeta:efb_split_notice_dismissed', 'emsfb_version', 'emsfb_text_version', 'emsfb_onboarding_%', 'emsfb_addon_%',
+  'emsfb_acl_form_%', 'emsfb_adr_%', 'emsfb_cpv_%', 'emsfb_dev_mode', 'emsfb_favorite_fields', 'emsfb_geo_failures', 'emsfb_googlesheet_settings', 'emsfb_human_shield_settings',
+  'emsfb_l10n_%', 'emsfb_pay_%', 'emsfb_pgw_%', 'emsfb_pro_price', 'emsfb_secrets_unreadable', 'emsfb_split_%', 'emsfb_stock_pools', 'emsfb_review_%', 'emsfb_renew_%', 'fresh_site'];
+
+/**
+ * QA r21 T4 (decision 23 on test sites): called once by run.js before its first scenario.
+ *   - Scenarios by name: the run is a guest. The site is kept as it is now (language, settings, plan, versions) and put
+ *     back when the run ends, also after Ctrl-C, or by the next helper start after a kill; the forms, entries, pages
+ *     and accounts the scenarios make go with it.
+ *   - whole (no names, or scenario 1): the run wipes the site and builds its own, so it starts only on a site marked as a
+ *     throw-away test site (throwaway.php says how); without the mark it ends here and nothing was touched.
+ */
+function keepForRun(whole) {
+  if (!whole) {
+    require('../wp-env.js').keepSite(KEEP, { ctl, record: true });
+    ctl('set-option', 'efb_e2e_no_review', '1'); // no "rate this plugin" window over what a scenario clicks (mu-plugins/efb-e2e.php)
+    ctl('locale', ''); // the scenarios read English texts and switch the language themselves; the site's own is put back at the end
+    return;
+  }
+  const { refused } = ctl('run-open', process.pid);
+  if (refused) { console.log(refused + '\nTo run single scenarios on this site as it is: node tests/e2e-wp/run.js 2 f11d …'); process.exit(1); }
+  process.env.EFB_E2E_KEEP_PID = String(process.pid); // its requests and helper calls are the run's (run-mark.js)
+  process.on('exit', () => { try { ctl('run-close', process.pid); } catch (e) { /* the site is down */ } });
+}
+
 /* Playwright's own browser first (the task contract: chromium.launch() with no options); the
  * repository pins an older Playwright than the browsers some machines have, so fall back to an
  * installed headless shell, like the other browser tests do. EFB_CHROMIUM picks a build. */
 async function launch() {
+  return markBrowser(await launchPlain()); // QA r21 T1/T2: every page carries the run's mark (run-mark.js)
+}
+async function launchPlain() {
   if (process.env.EFB_CHROMIUM) return chromium.launch({ executablePath: process.env.EFB_CHROMIUM });
   try { return await chromium.launch(); } catch (e) {
     const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
@@ -215,4 +251,4 @@ async function openFormRow(page, formId, action = 'msg', { maxMore = 80 } = {}) 
 /* How many forms the list can show without drawing the whole list: the first 25, then 5 per "Show more" click. */
 openFormRow.reach = (maxMore = 80) => 25 + 5 * maxMore;
 
-module.exports = { CFG, ROOT, wp, ctl, freshInstall, launch, guard, login, fillLogin, unrouteSoon, makeReport, sleep, openFormRow, renderWholeList, ALLOW, BENIGN_PAGEERRORS };
+module.exports = { CFG, ROOT, wp, ctl, freshInstall, keepForRun, launch, guard, login, fillLogin, unrouteSoon, makeReport, sleep, openFormRow, renderWholeList, ALLOW, BENIGN_PAGEERRORS };

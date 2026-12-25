@@ -37,7 +37,7 @@ update_option('emsfb_pro', 3);
 // Repeating rows are Pro; this site falls back to Free Plus without a licence, so the submit route (another process)
 // opens them through the plugin's own filter (mu-plugin tests/e2e-wp/mu-plugins/efb-e2e-f09.php, option efb_e2e_f09_plan).
 $mu = WPMU_PLUGIN_DIR . '/efb-e2e-f09.php';
-if (!is_readable($mu)) { wp_mkdir_p(WPMU_PLUGIN_DIR); copy(__DIR__ . '/e2e-wp/mu-plugins/efb-e2e-f09.php', $mu); sleep(2); }
+if (!is_readable($mu)) { wp_mkdir_p(WPMU_PLUGIN_DIR); copy(__DIR__ . '/e2e-wp/mu-plugins/efb-e2e-f09.php', $mu . '.tmp') && rename($mu . '.tmp', $mu); sleep(2); }
 $opt_was = get_option('efb_e2e_f09_plan', null);
 update_option('efb_e2e_f09_plan', 'open', false);
 $open = function ($n) { return 'free_plus'; };

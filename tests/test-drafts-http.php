@@ -145,7 +145,7 @@ $H->fresh_jar();
 $pp = $H->prepare($fid);
 t('no runtime token → 409', $H->http('POST', '/wp-json/Emsfb/v1/forms/draft/save', array('form_id' => $fid, 'rows' => array()), array('X-WP-Nonce' => $pp['json']['nonce'], 'sid' => $pp['json']['sid']))['status'], 409);
 $ch = curl_init($H->base . '/wp-json/Emsfb/v1/forms/draft/save');
-curl_setopt_array($ch, array(CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_POSTFIELDS => json_encode(array('form_id' => $fid, 'runtime_token' => $pp['json']['runtime_token'], 'rows' => array())), CURLOPT_COOKIEFILE => $H->jar, CURLOPT_HTTPHEADER => array('Content-Type: application/json', 'Origin: https://evil.test', 'X-WP-Nonce: ' . $pp['json']['nonce'], 'sid: ' . $pp['json']['sid'])));
+curl_setopt_array($ch, array(CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_POSTFIELDS => json_encode(array('form_id' => $fid, 'runtime_token' => $pp['json']['runtime_token'], 'rows' => array())), CURLOPT_COOKIEFILE => $H->jar, CURLOPT_HTTPHEADER => array(EfbF11Http::mark(), 'Content-Type: application/json', 'Origin: https://evil.test', 'X-WP-Nonce: ' . $pp['json']['nonce'], 'sid: ' . $pp['json']['sid'])));
 curl_exec($ch);
 t('another origin → 403', (int) curl_getinfo($ch, CURLINFO_HTTP_CODE), 403);
 curl_close($ch);

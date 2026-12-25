@@ -4,9 +4,9 @@
  * changes meanwhile (a Save in wp-admin, a WP-CLI command). The run's release and the clean-up after a kill put the
  * run's changes back; before, the owner's Save made during a run was put back with them.
  *
- *  - Whose a process is (efb_e2e_site_is_run()): the run's when WP-CLI was started by the run (EFB_E2E_KEEP_PID, or the
- *    run is one of its parents), when a request carries the run's mark (X-EFB-E2E-Run), comes from a headless browser,
- *    or when its socket belongs to a process the run started (/proc: Linux). When that cannot be told, the run's.
+ *  - Whose a process is (efb_e2e_site_is_run()): the run's when it carries the run's mark, decided at its start: WP-CLI
+ *    started by the run (EFB_E2E_KEEP_PID), a request with X-EFB-E2E-Run of a run that is alive (the test libraries
+ *    and the browsers they start send it). QA r21 T2: when that cannot be told, the owner's or a visitor's.
  *  - What the owner changed: only what the owner's own process wrote, statement by statement (the keys of the settings
  *    row before and after its write, the options and user meta of its update hooks), never "what differs now". The record
  *    (option efb_e2e_site_owner_<run>_<id>) is laid over the run's snapshot before anything is put back
@@ -14,6 +14,10 @@
  *  - Not the owner's: the plan and licence options that a page load itself writes when it meets a test's plan
  *    (Setting_Secrets::restore_pro(), is_efb_pro()), unless the owner's write changed the plan or the code too. Page
  *    loads do that also after a run was killed, until the next start puts its plan back: efb_e2e_site_after_end().
+ *  - Not the owner's either (QA r21 T3): what the plugin's own upkeep writes in the owner's request before its own work
+ *    starts (efb_e2e_site_upkeep(): the version, a gateway's keys moved to the add-on's entry with emsfb_pay_*_moved).
+ *    It follows from what the run had put there (its test keys, its core version), and is done again from the owner's
+ *    values after the put-back. In a request after a kill it is noted for the next start (efb_e2e_site_after_note()).
  *  - Settings rows the run's processes insert (a site with fewer than three rows gets a new one at every settings write)
  *    are recorded (efb_e2e_made_setrow_<id>) and folded by efb_e2e_site_rows_sweep() (site-keep.php).
  *  - A test helper's settings write keeps the row's e-mail, edit_by and date (efb_e2e_site_row_hold()): the plugin's
@@ -43,56 +47,39 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		return $r;
 	}
 
-	/** Whether process $pid is run $run or was started by it; null when it cannot be told. */
-	function efb_e2e_site_pid_of_run( $pid, $run ) {
-		$pid = (int) $pid;
-		$run = (int) $run;
-		if ( ! is_dir( '/proc/self' ) || $pid < 1 ) return null;
-		for ( $i = 0; $i < 32; $i++ ) {
-			if ( $pid === $run ) return true;
-			$s = @file_get_contents( "/proc/{$pid}/stat" );
-			if ( false === $s ) return $i ? false : null;
-			$f   = explode( ' ', substr( $s, strrpos( $s, ')' ) + 2 ) );
-			$pid = isset( $f[1] ) ? (int) $f[1] : 0;
-			if ( $pid <= 1 ) return false;
-		}
-		return false;
-	}
-
-	/** The process at the other end of this request's connection (Linux, the same machine), or 0. */
-	function efb_e2e_site_client_pid() {
-		$port = (int) ( $_SERVER['REMOTE_PORT'] ?? 0 );
-		if ( $port < 1 || ! is_readable( '/proc/net/tcp' ) ) return 0;
-		$inode = '';
-		foreach ( array( '/proc/net/tcp', '/proc/net/tcp6' ) as $t ) {
-			foreach ( (array) @file( $t ) as $l ) {
-				$c = preg_split( '/\s+/', trim( $l ) );
-				// The client's own end: its local port is this request's remote port, its peer is the server's port.
-				if ( ! isset( $c[9] ) || hexdec( substr( (string) strrchr( $c[1], ':' ), 1 ) ) !== $port ) continue;
-				if ( isset( $_SERVER['SERVER_PORT'] ) && hexdec( substr( (string) strrchr( $c[2], ':' ), 1 ) ) !== (int) $_SERVER['SERVER_PORT'] ) continue;
-				if ( '0' !== $c[9] ) { $inode = $c[9]; break 2; }
-			}
-		}
-		if ( '' === $inode ) return 0;
-		foreach ( (array) glob( '/proc/[0-9]*', GLOB_ONLYDIR ) as $d ) {
-			foreach ( (array) @scandir( $d . '/fd' ) as $fd ) {
-				if ( is_string( $fd ) && ctype_digit( $fd ) && 'socket:[' . $inode . ']' === (string) @readlink( $d . '/fd/' . $fd ) ) return (int) basename( $d );
-			}
-		}
-		return 0;
-	}
-
-	/** Whether this process works for run $run (see the head of this file). */
+	/**
+	 * Whether this process works for run $run. QA r21 T2: decided at the start of the process from the mark it carries
+	 * itself (mu-plugins/efb-e2e-0guard.php: EFB_E2E_KEEP_PID for a command line process, X-EFB-E2E-Run of a run that is
+	 * alive for a request), never from process numbers, sockets, the browser's name or timing. A process that cannot be
+	 * told is the owner's or a visitor's: before, "cannot tell" was the run's, so a kept run took the visitors' rows out
+	 * of the e-mail log (the mail goes out after the answer, the socket is closed) and put back an owner's Save that came
+	 * through a web server in another process namespace.
+	 */
 	function efb_e2e_site_is_run( $run ) {
-		static $is = array();
 		$run = (int) $run;
-		if ( isset( $is[ $run ] ) ) return $is[ $run ];
-		if ( 'cli' === PHP_SAPI ) return $is[ $run ] = (int) getenv( 'EFB_E2E_KEEP_PID' ) === $run || ! is_dir( '/proc/self' ) || in_array( $run, efb_e2e_site_inflight_mine(), true );
-		if ( (int) ( $_SERVER['HTTP_X_EFB_E2E_RUN'] ?? 0 ) === $run ) return $is[ $run ] = true;
-		if ( false !== stripos( ( $_SERVER['HTTP_USER_AGENT'] ?? '' ) . ' ' . ( $_SERVER['HTTP_SEC_CH_UA'] ?? '' ), 'headless' ) ) return $is[ $run ] = true;
-		$c = efb_e2e_site_client_pid();
-		$r = $c ? efb_e2e_site_pid_of_run( $c, $run ) : null;
-		return $is[ $run ] = false !== $r;
+		if ( $run < 1 ) return false;
+		if ( function_exists( 'efb_e2e_guest_run' ) ) return efb_e2e_guest_run() === $run;
+		return $run === ( 'cli' === PHP_SAPI ? (int) getenv( 'EFB_E2E_KEEP_PID' ) : (int) ( $_SERVER['HTTP_X_EFB_E2E_RUN'] ?? 0 ) );
+	}
+
+	/**
+	 * QA r21 T4: what the pages opened by a run of e2e scenarios insert themselves (a form saved in the builder, an entry
+	 * sent, a page made with WP-CLI, an account) is recorded for the run as a helper call's is, by the id its own INSERT
+	 * got, and goes when the run ends or by the next start (made-scaffold.php, made-users.php).
+	 */
+	function efb_e2e_site_made_watch( $run ) {
+		$rec = efb_e2e_site_is_run( $run ) && function_exists( 'efb_e2e_guest_rec' ) ? efb_e2e_guest_rec( $run ) : null;
+		if ( empty( $rec['rec'] ) || ( 'cli' === PHP_SAPI && in_array( 'eval-file', (array) ( $_SERVER['argv'] ?? array() ), true ) ) ) return; // a helper file records its own
+		require_once __DIR__ . '/made-users.php';
+		require_once __DIR__ . '/made-scaffold.php';
+		efb_e2e_users_track( (int) $run, false );
+		efb_e2e_scaffold_track( (int) $run, false );
+	}
+
+	/** When run $run began, as its record says (a web server in another process namespace cannot read its process). */
+	function efb_e2e_site_run_start( $run ) {
+		$s = function_exists( 'efb_e2e_guest_start' ) ? efb_e2e_guest_start( $run ) : null;
+		return null === $s ? efb_e2e_site_pid_start( $run ) : $s;
 	}
 
 	/** The items of the newest settings row ('row:<key>', 'settingcol:<column>'), its id and its bytes. */
@@ -110,9 +97,19 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		return 'true' === $s ? '1' : ( 'false' === $s ? '0' : $s );
 	}
 
+	/** Whether the plugin's own upkeep is at work now (its upgrade and key moves, at the start of any request), not what the request was sent for. */
+	function efb_e2e_site_upkeep() {
+		foreach ( array( 'plugins_loaded', 'after_setup_theme', 'init', 'wp_loaded', 'rest_api_init', 'admin_menu' ) as $h ) if ( doing_action( $h ) ) return true;
+		$own = array( 'migrate', 'maybe_migrate', 'setting_version_efb_update', 'run_upgrade_tasks_efb', 'check_version_and_upgrade_efb', 'enable_email_sending_after_upgrade_efb' );
+		return (bool) array_intersect( $own, array_column( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 40 ), 'function' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace
+	}
+
 	/** Notes the options this process writes and, statement by statement, its changes to the settings row. */
 	function efb_e2e_site_owner_listen() {
-		$opt = static function ( $n ) { $GLOBALS['efb_e2e_site_owner']['opts'][ (string) $n ] = true; };
+		$opt = static function ( $n ) {
+			if ( efb_e2e_site_upkeep() ) efb_e2e_site_after_note( array( 'option:' . $n ) );
+			else $GLOBALS['efb_e2e_site_owner']['opts'][ (string) $n ] = true;
+		};
 		foreach ( array( 'updated_option', 'added_option', 'deleted_option' ) as $h ) add_action( $h, $opt, 10, 1 );
 		add_filter( 'query', 'efb_e2e_site_owner_on_query', PHP_INT_MAX );
 	}
@@ -133,8 +130,30 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 	/** Called by the watcher of run $run for a process that starts after the run has stopped, before it is put back. */
 	function efb_e2e_site_after_watch( $run ) {
 		if ( isset( $GLOBALS['efb_e2e_site_owner'] ) ) return; // another run is alive: its watch listens already
-		$GLOBALS['efb_e2e_site_owner'] = array( 'runs' => array(), 'opts' => array(), 'um' => array(), 'row' => array(), 'new' => array(), 'pending' => null );
+		$GLOBALS['efb_e2e_site_owner'] = array( 'runs' => array(), 'after' => (int) $run, 'opts' => array(), 'um' => array(), 'row' => array(), 'new' => array(), 'pending' => null );
 		efb_e2e_site_owner_listen();
+	}
+
+	/**
+	 * QA r21 T3: in a process that starts after run $run was stopped and before it is put back, the plugin's upkeep wrote the
+	 * items $keys: noted with the values they have now, so the next start puts them back with what they follow from.
+	 * $was: the settings row before the write; when a value in it is not the one the run left, the owner has saved
+	 * since, and what the upkeep makes of it is the owner's.
+	 */
+	function efb_e2e_site_after_note( array $keys, $was = null ) {
+		$run = (int) ( $GLOBALS['efb_e2e_site_owner']['after'] ?? 0 );
+		if ( ! $run || ! $keys || ! empty( $GLOBALS['efb_e2e_site_busy'] ) ) return;
+		efb_e2e_site_quiet( static function () use ( $run, $keys, $was ) {
+			$name = efb_e2e_site_seen_name( $run );
+			wp_cache_delete( $name, 'options' );
+			$s = get_option( $name, null );
+			if ( ! is_array( $s ) || ! isset( $s['seen'] ) ) return;
+			foreach ( (array) $was as $k => $v ) if ( ! in_array( efb_e2e_site_hash( $v ), array( $s['seen'][ $k ] ?? efb_e2e_site_hash( null ), $s['after'][ $k ] ?? '' ), true ) ) return;
+			$opts = array_map( static function ( $k ) { return substr( $k, 7 ); }, preg_grep( '/^option:/', $keys ) );
+			$now  = efb_e2e_site_items( efb_e2e_site_snap( $opts ) );
+			foreach ( $keys as $k ) $s['after'][ $k ] = efb_e2e_site_hash( $now[ $k ] ?? null );
+			update_option( $name, $s, false );
+		} );
 	}
 
 	/** At the end of such a process: the licence options it wrote from the plan the run had left are noted for the next start. */
@@ -167,6 +186,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 
 	/** Called by the watcher of run $run for a process that starts while the run is alive. */
 	function efb_e2e_site_owner_watch( $run ) {
+		efb_e2e_site_made_watch( $run );
 		if ( ! empty( $GLOBALS['efb_e2e_site_owner']['runs'] ) ) { $GLOBALS['efb_e2e_site_owner']['runs'][] = (int) $run; return; }
 		$GLOBALS['efb_e2e_site_owner'] = array( 'runs' => array( (int) $run ), 'opts' => array(), 'um' => array(), 'row' => array(), 'new' => array(), 'pending' => null );
 		// A line added to the e-mail log: the run's is taken out again.
@@ -191,7 +211,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		efb_e2e_site_owner_take();
 		global $wpdb;
 		if ( preg_match( '/^\s*(UPDATE|INSERT|REPLACE|DELETE)\b[^(]{0,60}?\b' . preg_quote( $wpdb->prefix, '/' ) . 'emsfb_setting\b/i', (string) $q, $m ) ) {
-			$GLOBALS['efb_e2e_site_owner']['pending'] = array( 'q' => (string) $q, 'verb' => strtoupper( $m[1] ), 'was' => efb_e2e_site_quiet( 'efb_e2e_site_row_now' ) );
+			$GLOBALS['efb_e2e_site_owner']['pending'] = array( 'up' => efb_e2e_site_upkeep(), 'q' => (string) $q, 'verb' => strtoupper( $m[1] ), 'was' => efb_e2e_site_quiet( 'efb_e2e_site_row_now' ) );
 		}
 		return $q;
 	}
@@ -206,13 +226,16 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		$now = efb_e2e_site_quiet( 'efb_e2e_site_row_now' );
 		if ( ! is_array( $now ) || ! is_array( $p['was'] ) ) return;
 		$o = &$GLOBALS['efb_e2e_site_owner'];
-		if ( $id ) $o['new'][] = $id;
+		if ( $id ) $o[ $p['up'] ? 'upnew' : 'new' ][] = $id;
+		$up = array();
 		foreach ( array_unique( array_merge( array_keys( $p['was']['items'] ), array_keys( $now['items'] ) ) ) as $k ) {
 			// The Save stores every setting of the page, some in another form ("1" for true, 3 for "3"): not a change.
 			if ( efb_e2e_site_hash( efb_e2e_site_plain( $p['was']['items'][ $k ] ?? null ) ) === efb_e2e_site_hash( efb_e2e_site_plain( $now['items'][ $k ] ?? null ) ) ) continue;
+			if ( $p['up'] && ! isset( $o['row'][ $k ] ) ) { $up[] = $k; continue; } // QA r21 T3
 			$o['row'][ $k ] = array( 'has' => array_key_exists( $k, $now['items'] ), 'v' => $now['items'][ $k ] ?? null );
 		}
 		$o['bytes'] = $now['setting'];
+		if ( $up ) efb_e2e_site_after_note( $up, $p['was']['items'] );
 	}
 
 	/** At the end of a watched process: writes down what it changed for the owner, or the settings rows it added for the run. */
@@ -226,13 +249,14 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 			// A request of a visitor or the owner went wrong: the diagnostics stay as they are, whole.
 			efb_e2e_site_raw_option( 'efb_e2e_site_owner_' . (int) $run . '_' . substr( md5( uniqid( '', true ) . getmypid() ), 0, 12 ), array( 'run' => (int) $run, 't' => microtime( true ), 'items' => array( 'option:emsfb_request_health_v1' => array( 'stay' => true ) ) ) );
 		}
+		foreach ( (array) ( $o['upnew'] ?? array() ) as $id ) efb_e2e_site_raw_option( 'efb_e2e_made_setrow_' . $id, array( 'id' => $id, 'pid' => (int) $run, 'start' => efb_e2e_site_run_start( $run ), 't' => microtime( true ) ) );
 		if ( ! $o['row'] && ! $o['opts'] && ! $o['um'] && ! $o['new'] ) return;
 		$raw   = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'efb_e2e_site_keeps' ) ); // phpcs:ignore
 		$names = array();
 		foreach ( (array) ( null === $raw ? array() : maybe_unserialize( $raw ) ) as $k ) if ( (int) ( $k['pid'] ?? 0 ) === (int) $run ) $names = array_merge( $names, (array) ( $k['names'] ?? array() ) );
 		if ( ! $names ) return;
 		$match = static function ( $n ) use ( $names ) {
-			foreach ( $names as $p ) if ( $p === $n || ( '%' === substr( $p, -1 ) && 0 !== strpos( $p, 'usermeta:' ) && efb_e2e_site_like( $n, $p ) ) ) return true;
+			foreach ( $names as $p ) if ( $p === $n || ( false !== strpos( $p, '%' ) && 0 !== strpos( $p, 'usermeta:' ) && efb_e2e_site_like( $n, $p ) ) ) return true;
 			return false;
 		};
 		$items = $o['row'];
@@ -253,7 +277,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		$is = efb_e2e_site_is_run( $run );
 		if ( ! $is && 'cli' !== PHP_SAPI && ! ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() ) ) return;
 		if ( $is ) {
-			foreach ( $o['new'] as $id ) efb_e2e_site_raw_option( 'efb_e2e_made_setrow_' . $id, array( 'id' => $id, 'pid' => (int) $run, 'start' => efb_e2e_site_pid_start( $run ), 't' => microtime( true ) ) );
+			foreach ( $o['new'] as $id ) efb_e2e_site_raw_option( 'efb_e2e_made_setrow_' . $id, array( 'id' => $id, 'pid' => (int) $run, 'start' => efb_e2e_site_run_start( $run ), 't' => microtime( true ) ) );
 			return;
 		}
 		if ( ! $items ) return;
@@ -384,7 +408,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 			$drop = count( $old ) >= count( $new ) ? array_slice( $old, 0, count( $old ) - count( $new ) + 1 ) : array();
 			$is   = efb_e2e_site_is_run( $run );
 			if ( ! $is && ! $drop ) continue;
-			efb_e2e_site_raw_option( 'efb_e2e_made_mail_' . substr( md5( uniqid( '', true ) . getmypid() ), 0, 12 ), array( 'pid' => $run, 'start' => efb_e2e_site_pid_start( $run ), 't' => microtime( true ), 'row' => $is ? end( $new ) : null, 'drop' => $drop ) );
+			efb_e2e_site_raw_option( 'efb_e2e_made_mail_' . substr( md5( uniqid( '', true ) . getmypid() ), 0, 12 ), array( 'pid' => $run, 'start' => efb_e2e_site_run_start( $run ), 't' => microtime( true ), 'row' => $is ? end( $new ) : null, 'drop' => $drop ) );
 			if ( $is ) return;
 		}
 	}

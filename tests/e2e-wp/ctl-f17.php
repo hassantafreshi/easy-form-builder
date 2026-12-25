@@ -183,7 +183,7 @@ switch ( $f17_cmd ) {
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
 		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-f17.php';
 		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
+		$ok = $same || efb_e2e_site_copy( $src, $dst );
 		if ( ! $same ) sleep( 3 );
 		efb_f17_out( array( 'copied' => $ok ) );
 		break;

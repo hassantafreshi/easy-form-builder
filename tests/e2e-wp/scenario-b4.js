@@ -437,6 +437,10 @@ module.exports = function (S) {
   scenario('b4-older-payments', 'SET-01: "Older payments" is a section of Payments (the add-ons\' older-payment screens leave the menu); their screens show Payments in the menu and core\'s shared style', async ({ adminPage }) => {
     ctl('plan', '3');
     ctl('pay-mock', '1');
+    // QA r21 T5: an older payment of its own (since r20 no test leaves one behind): the tab and its screens are always checked
+    // where the Stripe add-on is there; without it the site has no older payments and no tab.
+    ctl('addon-flag', 'AdnSPF', '1');
+    const own = bctl('older-pay');
     const a = await adminPage({ viewport: { width: 1280, height: 900 } }, 'b4-older');
     await a.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb_payments', { waitUntil: 'load' });
     const m = await a.evaluate(() => ({
@@ -444,6 +448,7 @@ module.exports = function (S) {
       tab: (() => { const t = Array.from(document.querySelectorAll('.efb-pay-admin .nav-tab')).find((x) => /tab=older/.test(x.getAttribute('href'))); return t ? t.textContent.trim() : null; })(),
     }));
     const legacy = m.menu.filter((x) => /^Emsfb_(stripe|paypal)_payment$/.test(x));
+    if (own.id) R.check('b4-older-payments: an older Stripe payment is there: Payments shows the tab', !!m.tab, { own, m });
     if (!m.tab) {
       // A site without older payments: nothing to move, nothing in the menu either.
       R.check('b4-older-payments: no older Stripe / PayPal payments on this site: no tab and no menu entry', legacy.length === 0, m);

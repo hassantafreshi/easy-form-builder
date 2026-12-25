@@ -21,6 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { markBrowser } = require('./e2e-wp/run-mark'); // QA r21 T1/T2: this run's requests carry its mark
 
 const E2E_SITE = '/tmp/claude-0/-home-user/6470513e-3182-5834-893e-38f1388be77b/scratchpad/wpsite/site';
 const PLUGIN = path.resolve(__dirname, '..');
@@ -127,13 +128,14 @@ function siteState(want) {
  * pattern) and puts them back exactly when this process ends: at exit, after a failure, and on Ctrl-C, SIGTERM (the
  * suite's timeout) or SIGHUP. After a kill -9 the snapshot stays kept on the site and the next test that keeps the
  * site puts it back first. Returns { snap, release }. QA r17 T4: { only: true } keeps only the names in `extra` (not the
- * settings row, the plan or the mail recorder).
+ * settings row, the plan or the mail recorder). QA r21 T4 (run.js): { ctl } how the helper is called, { record: true } what
+ * the run's page loads insert (a form saved in the builder, an entry) is recorded and goes with the run too.
  */
-function keepSite(extra = [], { only = false } = {}) {
+function keepSite(extra = [], { only = false, ctl = null, record = false } = {}) {
   const ctlFile = path.join(__dirname, 'e2e-wp', 'ctl.php');
-  const call = (...a) => { const o = wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(ctlFile)};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); };
+  const call = ctl || ((...a) => { const o = wpEval(`$args=json_decode(${JSON.stringify(JSON.stringify(a.map(String)))},true);include ${JSON.stringify(ctlFile)};`).trim().split('\n'); return JSON.parse(o[o.length - 1]); });
   siteKept = true;
-  const snap = call('site-keep', process.pid, (only ? ['!only'] : []).concat(extra || []).join(','));
+  const snap = call('site-keep', process.pid, (only ? ['!only'] : []).concat(record ? ['!rec'] : [], extra || []).join(','));
   if (!snap || !snap.options) throw new Error('site-keep failed');
   for (const line of snap.report || []) console.log(line); // QA r16 T3/T4: what a stopped run had left, and what was done
   process.env.EFB_E2E_KEEP_PID = String(process.pid); // QA r16 T4: ctl / wpEval calls record how this run left the site
@@ -154,6 +156,7 @@ function keepSite(extra = [], { only = false } = {}) {
  */
 function captureMail(dir) {
   if (fs.existsSync(dir)) return () => {};
+  autoKeep('update_option('); // QA r21 T1: only the mail of this run's own requests is caught, so the run is one that keeps the site
   const mu = path.join(root(), 'wp-content', 'mu-plugins');
   // r9 B4: named after its folder, so one run's clean-up never removes another run's capture.
   const file = path.join(mu, 'efb-test-mail-capture-' + path.basename(dir).replace(/[^\w-]/g, '') + '.php');
@@ -165,8 +168,10 @@ function captureMail(dir) {
   fs.mkdirSync(mu, { recursive: true });
   fs.mkdirSync(dir, { recursive: true });
   const src = `<?php
-/* TEST ONLY (tests/wp-env.js captureMail): every wp_mail() is written to ${dir} instead of being sent. Removed by the test. */
+/* TEST ONLY (tests/wp-env.js captureMail): every wp_mail() of this test run's own requests is written to ${dir} instead of
+ * being sent. QA r21 T1: the owner's and the visitors' mail is sent as always (efb-e2e-0guard.php). Removed by the test. */
 add_filter('pre_wp_mail', static function ($pre, $a) {
+\tif (!function_exists('efb_e2e_guest_free') || !efb_e2e_guest_free()) return $pre;
 \t$to = implode(', ', (array) $a['to']);
 \t$body = '<p>To: ' . esc_html($to) . '</p><p>Subject: ' . esc_html((string) $a['subject']) . '</p>' . (string) $a['message'];
 \t@file_put_contents(${JSON.stringify(dir)} . '/' . gmdate('Ymd-His') . '-' . wp_generate_password(6, false) . '.html', $body);
@@ -181,7 +186,7 @@ add_filter('pre_wp_mail', static function ($pre, $a) {
   try { const st = fs.readFileSync(`/proc/${process.pid}/stat`, 'utf8'); start = st.slice(st.lastIndexOf(')') + 2).split(' ')[19] || null; } catch (e) { /* not Linux */ }
   fs.mkdirSync(made, { recursive: true });
   fs.writeFileSync(rec, JSON.stringify({ file: path.basename(file), dir, pid: process.pid, start, t: Date.now() / 1000, sha1: require('crypto').createHash('sha1').update(src).digest('hex') }));
-  fs.writeFileSync(file, src);
+  placeFile(file, src);
   const unrecord = () => { try { fs.unlinkSync(rec); } catch (e) { /* gone */ } try { fs.rmdirSync(made); } catch (e) { /* other records */ } };
   let done = false;
   // Stopped by a signal (keepSite ends the run through exit): the capture goes at once, the caught mail stays.
@@ -204,12 +209,30 @@ add_filter('pre_wp_mail', static function ($pre, $a) {
 }
 
 /**
+ * QA r21 T1 (a test run is a guest on the site): a temporary mu-plugin of a test is there for the run's own processes
+ * only (tests/e2e-wp/mu-plugins/efb-e2e-0guard.php); for the owner and for visitors it returns at its first line.
+ */
+function guestOnly(src) {
+  const head = "if ( ! function_exists( 'efb_e2e_guest_free' ) && is_readable( __DIR__ . '/efb-e2e-0guard.php' ) ) require_once __DIR__ . '/efb-e2e-0guard.php';\n"
+    + "if ( ! function_exists( 'efb_e2e_guest_free' ) || ! efb_e2e_guest_free() ) return; // QA r21 T1: a test run's own processes only\n";
+  return /^<\?php\s/.test(src) && !src.includes('efb_e2e_guest_free') ? src.replace(/^<\?php[ \t]*\r?\n?/, '<?php\n' + head) : src;
+}
+
+/** Writes a file of the site in one step: a visitor's request at that moment loads the old one or the new one, never half of it. */
+function placeFile(dst, data) {
+  const t = dst + '.' + process.pid + '.tmp';
+  fs.writeFileSync(t, data);
+  fs.renameSync(t, dst);
+}
+
+/**
  * QA r17 T4 (decision 23 on test sites): writes a temporary mu-plugin of this run (file: a path in the site's
  * mu-plugins) and records it first (wp-content/efb-e2e-made/<file>.json, as captureMail does), so that if the run is
  * killed the next start, or any later ctl call, removes it while it is still exactly what was written. It is also
  * removed when this process ends (Ctrl-C and SIGTERM end it through exit when the run keeps the site).
  */
 function tempMu(file, src) {
+  src = guestOnly(src);
   const mu = path.join(root(), 'wp-content', 'mu-plugins');
   const made = path.join(root(), 'wp-content', 'efb-e2e-made');
   const dst = path.join(mu, path.basename(file));
@@ -220,7 +243,7 @@ function tempMu(file, src) {
   fs.mkdirSync(mu, { recursive: true });
   fs.mkdirSync(made, { recursive: true });
   fs.writeFileSync(rec, JSON.stringify({ file: path.basename(file), kind: 'temp', pid: process.pid, start, t: Date.now() / 1000, sha1 }));
-  fs.writeFileSync(dst, src);
+  placeFile(dst, src);
   process.on('exit', () => {
     try { if (require('crypto').createHash('sha1').update(fs.readFileSync(dst)).digest('hex') === sha1) fs.unlinkSync(dst); } catch (e) { /* gone */ }
     try { fs.unlinkSync(rec); } catch (e) { /* gone */ }
@@ -240,6 +263,9 @@ function skipWithoutWp(name) {
 
 /** Chromium for the browser tests; `options` are passed on (e.g. a viewport is set per page, not here). */
 async function launch(options = {}) {
+  return markBrowser(await launchPlain(options)); // QA r21 T1/T2: every page carries the run's mark (e2e-wp/run-mark.js)
+}
+async function launchPlain(options) {
   const { chromium } = require('playwright');
   const tried = [];
   if (process.env.EFB_CHROMIUM) return chromium.launch({ ...options, executablePath: process.env.EFB_CHROMIUM });
@@ -301,4 +327,4 @@ async function questionShown(page, { not = '', settle = 500, timeout = 20000 } =
   return page.evaluate(read);
 }
 
-module.exports = { questionShown, submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, keepSite, captureMail, tempMu, skipWithoutWp, launch, E2E_SITE };
+module.exports = { questionShown, submitLogin, site, root, available, wpLoad, url, admin, php, boot, wpEval, phpScript, siteState, keepSite, captureMail, tempMu, placeFile, skipWithoutWp, launch, E2E_SITE };

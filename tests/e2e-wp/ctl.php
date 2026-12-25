@@ -138,6 +138,7 @@ if ( 'site-keep' !== $efb_e2e_cmd && is_dir( WP_CONTENT_DIR . '/efb-e2e-made' ) 
 // QA r18 T1: every account this call makes is recorded for the calling test run, and the accounts of runs that are
 // gone are removed first (tests/e2e-wp/made-users.php); a keep start removes them itself, after the stopped runs' work.
 require_once dirname( __FILE__ ) . '/made-users.php';
+efb_e2e_guest_install(); // QA r21 T1: the helpers' switches are there for the runs' own processes only (efb-e2e-0guard.php)
 foreach ( efb_e2e_users_track( 0, 'site-keep' !== $efb_e2e_cmd ) as $efb_e2e_user_line ) {
 	if ( defined( 'STDERR' ) ) fwrite( STDERR, $efb_e2e_user_line . "\n" );
 }
@@ -161,13 +162,28 @@ if ( ! function_exists( 'efb_e2e_mu_copy' ) ) { function efb_e2e_mu_copy( $name 
 	$existed = is_file( $dst );
 	$same    = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
 	if ( ! $existed ) efb_e2e_scaffold_mu_made( $name, sha1_file( $src ) ); // recorded before it is written
-	$ok = $same || copy( $src, $dst );
+	$ok = $same || efb_e2e_site_copy( $src, $dst );
 	if ( ! $same && $existed ) sleep( 3 );
 	return array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst );
 } }
 
 switch ( $efb_e2e_cmd ) {
+	case 'throwaway':
+	case 'run-open':
+	case 'run-close':
+		// QA r21 T4: run.js, before it runs the fresh-install scenario: may this site be wiped (throwaway.php)? Then the run's
+		// record (run-open <pid>, run-close <pid>): there is no snapshot to keep, but its requests must be known as its own.
+		require_once dirname( __FILE__ ) . '/throwaway.php';
+		$why = efb_e2e_throwaway_refusal( 'The whole e2e run (tests/e2e-wp/run.js without scenario names, or with scenario 1)' );
+		if ( '' === $why && 'run-open' === $efb_e2e_cmd ) { efb_e2e_guest_sweep(); efb_e2e_guest_open( (int) ( $efb_e2e_rest[0] ?? 0 ) ); }
+		if ( 'run-close' === $efb_e2e_cmd ) efb_e2e_guest_close( (int) ( $efb_e2e_rest[0] ?? 0 ) );
+		efb_e2e_out( array( 'refused' => $why ) );
+		break;
+
 	case 'wipe':
+		require_once dirname( __FILE__ ) . '/throwaway.php';
+		$why = efb_e2e_throwaway_refusal( 'ctl.php wipe' ); // QA r21 T4: never an owner's site
+		if ( '' !== $why ) efb_e2e_out( array( 'ok' => false, 'refused' => $why ) );
 		$dropped = array();
 		foreach ( array( 'emsfb_form', 'emsfb_msg_', 'emsfb_rsp_', 'emsfb_setting', 'emsfb_stts_', 'emsfb_pmt_', 'emsfb_pmt_evt_', 'emsfb_pmt_rfd_', 'emsfb_coupon_', 'emsfb_vrfy_rl_', 'emsfb_draft_', 'emsfb_uniq_', 'emsfb_msg_notes_', 'emsfb_msg_log_', 'emsfb_stats_', 'emsfb_form_rev_' ) as $t ) {
 			$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$t}" ); // phpcs:ignore
@@ -196,6 +212,7 @@ switch ( $efb_e2e_cmd ) {
 		}
 		delete_user_meta( 1, 'locale' );
 		update_option( 'WPLANG', '' );
+		if ( efb_e2e_guest_run() ) efb_e2e_guest_open( efb_e2e_guest_run() ); // the run's own record went with the options
 		efb_e2e_out( array( 'ok' => true, 'tables' => $dropped, 'options' => count( $opts ), 'pages' => count( $pages ), 'users' => count( $users ) ) );
 		break;
 
@@ -351,7 +368,7 @@ switch ( $efb_e2e_cmd ) {
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
 		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-f11.php';
 		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
+		$ok = $same || efb_e2e_site_copy( $src, $dst );
 		// A changed file: give the server's opcache (revalidate_freq) time to see it.
 		if ( ! $same ) sleep( 3 );
 		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst ) );
@@ -519,7 +536,7 @@ switch ( $efb_e2e_cmd ) {
 		update_option( 'efb_e2e_payments_mock', ( isset( $efb_e2e_rest[0] ) && '1' === $efb_e2e_rest[0] ) ? 1 : 0 );
 		// The site's copy of the suite's mu-plugin registers the test gateway (tests/payments-mock): keep it current.
 		if ( defined( 'WPMU_PLUGIN_DIR' ) && is_dir( WPMU_PLUGIN_DIR ) ) {
-			copy( __DIR__ . '/mu-plugins/efb-e2e.php', WPMU_PLUGIN_DIR . '/efb-e2e.php' );
+			efb_e2e_site_copy( __DIR__ . '/mu-plugins/efb-e2e.php', WPMU_PLUGIN_DIR . '/efb-e2e.php' );
 		}
 		efb_e2e_out( array( 'ok' => true ) );
 		break;
@@ -923,7 +940,11 @@ switch ( $efb_e2e_cmd ) {
 			$extra = isset( $efb_e2e_rest[1] ) && '' !== $efb_e2e_rest[1] ? explode( ',', $efb_e2e_rest[1] ) : array();
 			// QA r17 T4: "!only" in the list keeps only the named items (no settings row, no plan): a run that only
 			// switches the language (wp-env.js / f11-http-lib.php keep it on the first switch).
-			efb_e2e_out( efb_e2e_site_keep( (int) ( $efb_e2e_rest[0] ?? 0 ), efb_e2e_site_names( $extra ), ! in_array( '!only', $extra, true ) ) );
+			// QA r21 T4: "!rec": what the run's own page loads insert is recorded too (efb_e2e_site_made_watch()).
+			$rec = in_array( '!rec', $extra, true );
+			$out = efb_e2e_site_keep( (int) ( $efb_e2e_rest[0] ?? 0 ), efb_e2e_site_names( array_diff( $extra, array( '!rec' ) ) ), ! in_array( '!only', $extra, true ) );
+			if ( $rec ) efb_e2e_guest_write( (int) $efb_e2e_rest[0], array( 'rec' => 1 ) + (array) efb_e2e_guest_rec( (int) $efb_e2e_rest[0] ) );
+			efb_e2e_out( $out );
 		}
 		if ( 'site-release' === $efb_e2e_cmd ) {
 			efb_e2e_out( efb_e2e_site_release( (int) ( $efb_e2e_rest[0] ?? 0 ) ) );
@@ -965,7 +986,7 @@ switch ( $efb_e2e_cmd ) {
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
 		$src  = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-r13n.php';
 		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok   = $same || copy( $src, $dst );
+		$ok   = $same || efb_e2e_site_copy( $src, $dst );
 		if ( ! $same ) sleep( 3 );
 		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same ) );
 		break;
@@ -1008,7 +1029,7 @@ switch ( $efb_e2e_cmd ) {
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
 		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-f02.php';
 		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
+		$ok = $same || efb_e2e_site_copy( $src, $dst );
 		if ( ! $same ) sleep( 3 );
 		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same ) );
 		break;
@@ -1229,7 +1250,7 @@ switch ( $efb_e2e_cmd ) {
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
 		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-f12.php';
 		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
+		$ok = $same || efb_e2e_site_copy( $src, $dst );
 		if ( ! $same ) sleep( 3 );
 		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst ) );
 		break;
@@ -1456,7 +1477,7 @@ switch ( $efb_e2e_cmd ) {
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
 		$src = dirname( __FILE__ ) . '/mu-plugins/efb-e2e-split.php';
 		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		$ok = $same || copy( $src, $dst );
+		$ok = $same || efb_e2e_site_copy( $src, $dst );
 		if ( ! $same ) sleep( 3 );
 		efb_e2e_out( array( 'copied' => $ok, 'changed' => ! $same, 'path' => $dst ) );
 		break;

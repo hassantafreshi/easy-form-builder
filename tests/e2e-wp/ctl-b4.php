@@ -8,6 +8,8 @@
  *                            "request failures detected" notice shows; administrator 1's acknowledgement is cleared
  *   rh-clear <key>           removes that row again
  *   snooze [clear]           administrator 1's "Remind me in 7 days" (user meta emsfb_notice_snooze), or clears it
+ *   older-pay                a payment in the Stripe add-on's own list (from before the payment framework), on an entry of a
+ *                            test form of its own: all three go with the run
  *   sources                  the notice manager's sources (id, priority, severity, screens)
  *
  * Every command prints one JSON document on its last line. Local test site only.
@@ -50,6 +52,18 @@ switch ( $b4_cmd ) {
 		if ( isset( $b4_rest[0] ) && 'clear' === $b4_rest[0] ) delete_user_meta( 1, 'emsfb_notice_snooze' );
 		$m = get_user_meta( 1, 'emsfb_notice_snooze', true );
 		efb_b4_out( array( 'snooze' => is_array( $m ) ? $m : array(), 'now' => time() ) );
+		break;
+
+	case 'older-pay':
+		global $wpdb;
+		if ( ! class_exists( '\Emsfb\StripePayment' ) ) efb_b4_out( array( 'error' => 'the Stripe add-on is not on' ) );
+		if ( method_exists( '\Emsfb\StripePayment', 'create_table' ) ) \Emsfb\StripePayment::create_table();
+		$track = 'B4' . strtoupper( substr( md5( uniqid( '', true ) ), 0, 9 ) );
+		$wpdb->insert( $wpdb->prefix . 'emsfb_form', array( 'form_name' => 'B4 older payment', 'form_structer' => '[{\\"type\\":\\"form\\",\\"steps\\":1,\\"formName\\":\\"B4 older payment\\"}]', 'form_email' => '', 'form_type' => 'form', 'form_created_by' => 1, 'form_create_date' => current_time( 'mysql' ) ) );
+		$fid = (int) $wpdb->insert_id;
+		$wpdb->insert( $wpdb->prefix . 'emsfb_msg_', array( 'form_title_x' => 'B4', 'content' => '[]', 'form_id' => $fid, 'track' => $track, 'ip' => '', 'read_' => 0, 'date' => current_time( 'mysql' ) ) );
+		$id = \Emsfb\StripePayment::insert_payment( array( 'form_id' => $fid, 'track' => $track, 'transaction_id' => 'pi_' . $track, 'amount' => 25, 'currency' => 'USD', 'status' => 'completed' ) );
+		efb_b4_out( array( 'form_id' => $fid, 'track' => $track, 'id' => (int) $id ) );
 		break;
 
 	case 'sources':

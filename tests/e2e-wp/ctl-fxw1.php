@@ -51,7 +51,7 @@ switch ($fx_cmd) {
 		$src = __DIR__ . '/mu-plugins/efb-e2e-fxw1.php';
 		$dst = WPMU_PLUGIN_DIR . '/efb-e2e-fxw1.php';
 		$same = is_readable($dst) && md5_file($dst) === md5_file($src);
-		$ok = $same || copy($src, $dst);
+		$ok = $same || efb_e2e_site_copy($src, $dst);
 		if (!$same) sleep(3);
 		fx_out(array('copied' => $ok, 'changed' => !$same));
 		break;

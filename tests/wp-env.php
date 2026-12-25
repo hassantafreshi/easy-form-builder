@@ -16,6 +16,10 @@
  * These tests write to that site: run them one at a time, under the e2e lock when other runs share it.
  */
 
+// QA r21 T1: a process that loads this file is a test's own (tests/e2e-wp/mu-plugins/efb-e2e-0guard.php): the test
+// helpers' switches are there for it and for the command line processes it starts, never for the owner or a visitor.
+putenv( 'EFB_E2E_HELPER=1' );
+
 if ( ! defined( 'EFB_TEST_E2E_SITE' ) ) {
 	define( 'EFB_TEST_E2E_SITE', '/tmp/claude-0/-home-user/6470513e-3182-5834-893e-38f1388be77b/scratchpad/wpsite/site' );
 }

@@ -1,7 +1,7 @@
 /**
  * QA g3 (plan downgrade) on a real WordPress: a published form that uses a feature the site cannot run now never stops
  * leads without the owner knowing why. Standalone (not part of run.js): it uses the suite's lib.js, ctl.php and
- * ctl-acl.php, and leaves the site on Pro with the Access List add-on on.
+ * ctl-acl.php. The site is put back as it was when it ends (QA r21 T4).
  *
  *  pro       Pro, SMS ready, the Access List add-on on: no plan note in the builder, no notice, no admin hint (unchanged).
  *  freeplus  Pro → Free Plus: the SMS switch says "SMS codes need the Pro plan" (not WP SMS) with a plans link; the
@@ -20,7 +20,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { CFG, ctl, wp, launch, sleep } = require('./lib.js');
+const { CFG, ctl, wp, launch, sleep, keepForRun } = require('./lib.js');
+keepForRun(false); // a guest on the site (README.md)
 
 const SHOTS = process.env.EFB_G3_SHOTS || path.join(CFG.out, 'g3');
 fs.mkdirSync(SHOTS, { recursive: true });

@@ -54,7 +54,7 @@ switch ( $efb_b_cmd ) {
 		$dir = WPMU_PLUGIN_DIR;
 		if ( ! is_dir( $dir ) ) wp_mkdir_p( $dir );
 		$ok = true;
-		foreach ( array( 'efb-e2e-f12.php', 'efb-e2e-f12b.php' ) as $f ) $ok = copy( __DIR__ . '/mu-plugins/' . $f, $dir . '/' . $f ) && $ok;
+		foreach ( array( 'efb-e2e-f12.php', 'efb-e2e-f12b.php' ) as $f ) $ok = efb_e2e_site_copy( __DIR__ . '/mu-plugins/' . $f, $dir . '/' . $f ) && $ok;
 		efb_b_out( array( 'ok' => $ok ) );
 		break;
 

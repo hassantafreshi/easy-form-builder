@@ -62,7 +62,7 @@ switch ( $f20_cmd ) {
 		if ( ! is_dir( WPMU_PLUGIN_DIR ) ) wp_mkdir_p( WPMU_PLUGIN_DIR );
 		$src = __DIR__ . '/mu-plugins/efb-e2e-f20.php';
 		$same = is_readable( $dst ) && md5_file( $dst ) === md5_file( $src );
-		efb_f20_out( array( 'copied' => $same || copy( $src, $dst ) ) );
+		efb_f20_out( array( 'copied' => $same || efb_e2e_site_copy( $src, $dst ) ) );
 		break;
 	case 'on':
 		if ( isset( $f20_rest[0] ) && '1' === $f20_rest[0] ) {
