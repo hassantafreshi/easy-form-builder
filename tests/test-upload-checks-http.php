@@ -24,7 +24,12 @@ if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed
 $H->ctl('plan', '3');
 $H->ctl('locale', '');
 $urls = array();
-register_shutdown_function(function () use (&$urls, $H) { foreach ($urls as $u) { $f = $H->ctl('f07-file', $u); if (!empty($f['exists']) && preg_match('#/uploads/.*efb-PLG-#', $f['path'])) @unlink($f['path']); } });
+register_shutdown_function(function () use (&$urls, $H) { // only the files this run stored: their own generated names
+	foreach ($urls as $u) {
+		$p = (string) parse_url($u, PHP_URL_PATH); $f = rtrim($H->site, '/') . substr($p, (int) strpos($p, '/wp-content/uploads/'));
+		if (preg_match('#/wp-content/uploads/(?:[\w-]+/)*efb-PLG-[\w-]+\.\w+$#', $p) && is_file($f)) @unlink($f);
+	}
+});
 
 $multi = function ($path, array $fields, $part, $name, $bytes, array $headers = array()) use ($H) {
 	$b = 'EFB' . bin2hex(random_bytes(8));
