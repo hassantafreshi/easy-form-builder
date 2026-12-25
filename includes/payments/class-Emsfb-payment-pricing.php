@@ -203,6 +203,33 @@ class Pricing {
 	}
 
 	/**
+	 * The final submit of an older gateway field: whether $paid (in the form's currency) covers the priced answers sent
+	 * with it. The fees, tax and coupons of the framework are not part of those payments. One unit and one percent are
+	 * left for the providers' rounding; answers that cannot be priced for another reason than the answers themselves
+	 * count as covered (the add-on priced them before the payment).
+	 */
+	public static function covers( array $form, array $rows, $paid ) {
+		$form[0] = array( 'paymentmethod' => 'charge' ) + array_filter( isset( $form[0] ) && is_array( $form[0] ) ? $form[0] : array(), function ( $k ) { return strpos( (string) $k, 'pay_' ) !== 0; }, ARRAY_FILTER_USE_KEY );
+		$price = array();
+		foreach ( $form as $f ) {
+			if ( is_array( $f ) && ( $f['type'] ?? '' ) === 'prcfld' && isset( $f['id_'] ) ) $price[ (string) $f['id_'] ] = null;
+		}
+		// A price field answered more than once counts with its highest amount.
+		foreach ( $rows as $i => $row ) {
+			$id = is_array( $row ) && isset( $row['id_'] ) && is_scalar( $row['id_'] ) ? (string) $row['id_'] : '';
+			if ( ! array_key_exists( $id, $price ) ) continue;
+			if ( $price[ $id ] === null ) { $price[ $id ] = $i; continue; }
+			$at = $price[ $id ];
+			if ( is_numeric( $row['value'] ?? null ) && (float) $row['value'] > (float) ( $rows[ $at ]['value'] ?? 0 ) ) $rows[ $at ]['value'] = $row['value'];
+			unset( $rows[ $i ] );
+		}
+		$q = self::quote( $form, $rows );
+		if ( empty( $q['ok'] ) ) return ! in_array( $q['error'], array( 'invalid_selection', 'pwyw_out_of_range' ), true );
+		$p = Money::from_decimal( $paid, $q['currency'] );
+		return $p !== null && $p + 1 + intdiv( $q['subtotal_minor'], 100 ) >= $q['subtotal_minor'];
+	}
+
+	/**
 	 * P2-PAY-B (§26.3): the quote of a recurring form. The top-level amounts are the payment of today (the first
 	 * period unless there is a trial, plus the setup fee); 'recurring' describes every renewal:
 	 *  - renewal = the period's items, the coupon only when pay_recur_coupon = all, the tax; never the fee;

@@ -4133,15 +4133,19 @@ public function check_nonce_permission_efb($request) {
 								if (($form_structure_json[0]['thank_you'] ?? '') == "rdrct") {
 									$redirect_url = $this->string_to_url($form_structure_json[0]['rePage'] ?? '');
 								}
+								foreach ($saved_payment_content as $k => $row) {
+									if (is_array($row) && ($row['type'] ?? '') === 'payment') $saved_payment_content[$k] = \Emsfb\Payments\Service::legacy_covered($form_structure_json, $submitted_values, $row, $row['paymentAmount'] ?? 0, $payment_track_id);
+								}
+								$paid_ids_efb = array_column(array_filter($saved_payment_content, function ($r) { return is_array($r) && ($r['type'] ?? '') === 'prcfld'; }), 'id_');
 								/* PAY-OUT step 3: the visitor's other answers are the rows the submit's own checks just validated
 								 * (the field loop, F03, Conditional Logic, smart tags, repeater rows); the priced rows and the payment
 								 * are the ones saved when the payment was created ($saved_payment_content). */
-								$validated_items = array_values(array_filter((array) $validated_items, function ($item) {
-									return is_array($item) && (!isset($item['type']) || !is_string($item['type']) || strpos($item['type'], 'pay') === false);
+								$validated_items = array_values(array_filter((array) $validated_items, function ($item) use ($paid_ids_efb) {
+									return is_array($item) && (!isset($item['type']) || !is_string($item['type']) || (strpos($item['type'], 'pay') === false && ($item['type'] !== 'prcfld' || !in_array($item['id_'] ?? '', $paid_ids_efb, true))));
 								}));
 								// P24: the follow-up skips the gate (the place was taken), so the unlocked identity is added here.
 								if (class_exists('\\Emsfb\\Form_Access')) $validated_items = \Emsfb\Form_Access::entry_rows($validated_items, (int) $form_id);
-								if ($payment_gateway == "persiaPay") $validated_items[] = $result;
+								if ($payment_gateway == "persiaPay") $validated_items[] = \Emsfb\Payments\Service::legacy_covered($form_structure_json, $submitted_values, $result, $amount, $payment_track_id);
 								if ($payment_gateway == "paypal") {
 								}
 								$this->efb_trace('payment.merge', [

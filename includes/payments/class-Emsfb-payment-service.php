@@ -1643,6 +1643,18 @@ class Service {
 		}
 	}
 
+	/**
+	 * The payment row of an older gateway field on the final submit. When what was paid does not cover the priced
+	 * answers of this submit, the entry is kept, the row reads "pending" and the owner is told.
+	 */
+	public static function legacy_covered( $form, $rows, array $pay, $paid, $track ) {
+		if ( ! is_array( $form ) || Pricing::covers( $form, (array) $rows, $paid ) ) return $pay;
+		$pay['status'] = 'pending';
+		$cur = Currency::code( (string) ( $form[0]['currency'] ?? '' ) );
+		self::mail_admin( 'mismatch', array( 'mode' => 'live', 'track' => $track, 'gateway' => (string) ( $pay['paymentGateway'] ?? '' ), 'gateway_ref' => (string) ( $pay['paymentIntent'] ?? '' ), 'amount_minor' => Money::from_decimal( $paid, $cur ), 'currency' => $cur, 'status' => 'pending' ), '' );
+		return $pay;
+	}
+
 	private static function mail_admin( $kind, $p, $note ) {
 		if ( ! function_exists( 'wp_mail' ) || ! $p ) return;
 		$to = get_option( 'admin_email' );

@@ -134,6 +134,14 @@ $r = pz_pay(pz_form(array(), array($tip_field)), array($tip('500000')));
 pz('typed price above the field max (500,000 > 100,000): refused, no bill', pz_amount() === null && is_array($r) && $r['success'] === false, array(pz_amount(), $r));
 $r = pz_pay(pz_form(array(), array($tip_field)), array($tip('-20000')));
 pz('negative typed price: refused, not billed as +20,000', pz_amount() === null && is_array($r) && $r['success'] === false, array(pz_amount(), $r));
+// The stored form decides which price fields there are, and what their row says.
+$r = pz_pay(pz_form(array(), array($tip_field)), array($fish, array('id_' => 'other') + $tip('20000')));
+pz('an amount for a field the form does not have: refused, no bill', pz_amount() === null && is_array($r) && $r['success'] === false, array(pz_amount(), $r));
+$r = pz_pay(pz_form(array(), array($tip_field)), array(array('name' => 'Meal for ten', 'value' => '90000', 'extra' => 'x') + $tip('20000')));
+$row = array_values(array_filter($GLOBALS['pz']['stored'] ?? array(), function ($x) { return ($x['id_'] ?? '') === 'tip'; }));
+pz('the stored row is the form\'s own field with the amount billed', $row == array(array('id_' => 'tip', 'id_ob' => 'tip_', 'name' => 'Tip', 'amount' => 4, 'type' => 'prcfld', 'value' => '20000', 'price' => '20000', 'form_id' => 5)), $row);
+$r = pz_pay(pz_form(array(), array($tip_field)), array($tip('20000') + array('form_id' => 5), array('form_id' => 6, 'id_' => 'gift9') + $tip('30000')));
+pz('the answers of another form of the page are not billed', pz_amount() == 20000 && is_array($r) && $r['success'] === true, array(pz_amount(), $r));
 
 if (!$vf) {
 	echo "[SKIP] the Conditional Logic validator source was not found: computed-price checks skipped\n";
