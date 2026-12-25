@@ -160,9 +160,13 @@ class EfbF11Http {
 		$this->jar = sys_get_temp_dir() . '/efb-f11-jar-' . getmypid() . '-' . mt_rand(1000, 9999);
 	}
 
+	/** Headers every request gets too, until the test empties it again. */
+	public $extra = array();
+
 	/** @return array{status:int, json:mixed, body:string, headers:string} */
 	public function http($method, $path, $body = null, array $headers = array(), $json = true, $jar = null) {
 		if (!in_array(strtoupper($method), array('GET', 'HEAD', 'OPTIONS'), true)) $this->auto_keep();
+		$headers += $this->extra;
 		if (isset($headers['X-Forwarded-For'])) $this->declare_proxy();
 		$ch = curl_init($this->base . $path);
 		$h = array('Origin: ' . $this->base, 'Referer: ' . $this->base . '/');

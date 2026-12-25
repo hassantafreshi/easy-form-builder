@@ -3055,7 +3055,8 @@ public function check_nonce_permission_efb($request) {
 		$form_db_data = $this->get_form_data_efb($this->id, array('form_structer', 'form_type'));
 
 		// A draft takes nothing from visitors. A page opened while they saw the form (its runtime token), a payment already made and a sign-out still finish.
-		$open_page_efb = (isset($runtime_proof) && is_array($runtime_proof)) || $submission_type === 'logout' || ($submission_type === 'payment' && !empty($request_data['payid']) && empty($this->pay_create_efb));
+		$gate_followup_efb = $submission_type === 'payment' && !empty($request_data['payid']) && empty($this->pay_create_efb) && $this->pay_quote_efb === null;
+		$open_page_efb = (isset($runtime_proof) && is_array($runtime_proof)) || $submission_type === 'logout' || $gate_followup_efb;
 		if (empty($form_db_data) || (class_exists('\\Emsfb\\Form_Status') && \Emsfb\Form_Status::refuses($this->id, $form_db_data->form_type, $open_page_efb))) {
 			$msg = 'Form not found.';
 			if (isset($this->lanText) && isset($this->lanText['snotfound']) && isset($this->lanText['fform'])) {
@@ -3095,7 +3096,6 @@ public function check_nonce_permission_efb($request) {
 		$this->gate_claims = array();
 		$this->gate_cookie = '';
 		$this->gate_reserved = false;
-		$gate_followup_efb = $submission_type === 'payment' && !empty($request_data['payid']) && empty($this->pay_create_efb);
 		if (class_exists('\\Emsfb\\Form_Gate') && is_array($access_structure) && isset($access_structure[0]) && is_array($access_structure[0])
 			&& !$gate_followup_efb && !in_array($submission_type, array('logout', 'recovery'), true) && ($form_db_data->form_type ?? '') !== 'login') {
 			$this->gate_fid = (int) $this->id;
@@ -5041,8 +5041,8 @@ public function check_nonce_permission_efb($request) {
 		if (!is_array($rows) || !isset($rows[0]) || !is_array($rows[0])) return;
 		/* F12: the legacy gateway routes start a payment: the hidden field and the minimum time refuse (payment forms
 		 * always reject spam) before a provider is called or anything is stored. */
+		$proof = is_array($req) && !empty($req['runtime_token']) && is_scalar($req['runtime_token']) && class_exists('\\Emsfb\\Form_Runtime') ? \Emsfb\Form_Runtime::verify((string) $req['runtime_token'], (int) $fid) : null;
 		if (is_array($req) && class_exists('\\Emsfb\\Spam')) {
-			$proof = !empty($req['runtime_token']) && class_exists('\\Emsfb\\Form_Runtime') ? \Emsfb\Form_Runtime::verify((string) $req['runtime_token'], (int) $fid) : null;
 			$soft = \Emsfb\Spam::soft_checks($req, $rows[0], null, is_array($proof) ? $proof : null, array('payment' => true));
 			if ($soft['spam']) {
 				$v = \Emsfb\Spam::verdict(array($soft), array('form_id' => (int) $fid, 'action' => 'reject', 'stage' => 'legacy_payment'));
@@ -5060,6 +5060,9 @@ public function check_nonce_permission_efb($request) {
 		$this->gate_ctx = \Emsfb\Form_Gate::context($this->gate_fid);
 		$err = \Emsfb\Form_Gate::check($rows[0], $this->gate_ctx);
 		if ($err) wp_send_json_success(array('success' => false, 'code' => $err->get_error_code(), 'm' => $err->get_error_message()), 200);
+		// The rest of a submit's rules: a draft (a page opened before it goes on), members only.
+		$why = \Emsfb\Form_Gate::upload_refused($this->gate_fid, $rows, is_array($proof) ? true : null);
+		if ($why !== '') wp_send_json_success(array('success' => false, 'm' => $why), 200);
 		$this->gate_s0 = $rows[0];
 		$this->gate_items = array();
 	}

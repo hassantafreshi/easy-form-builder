@@ -12,7 +12,10 @@
  *  L  Conditional Logic's "is paid": the saved order says it, not the request's rows (an answer shown once it is paid, a
  *     confirmation text);
  *  C  two waiting orders that carry one code (codes stored before they were checked): each is completed on its own, the
- *     answer and the mail name the code as it is stored, and each form's page reads its own entry with it.
+ *     answer and the mail name the code as it is stored, and each form's page reads its own entry with it;
+ *  D  starting a payment follows the form's own rules, on each of the three routes: a draft and a members-only form take
+ *     nothing from a guest; a page opened before the draft and a signed-in member go on; the amount of a draft is not
+ *     quoted, whatever the request names.
  *
  * Run (under the e2e lock): source the e2e env; php tests/test-pay-legacy-complete-http.php
  */
@@ -207,8 +210,47 @@ foreach (array(array(), array($paidrow), array(array('status' => 'paid', 'paymen
 }
 t('L without an order nothing is paid, whatever the rows say: sent, with the text for it', $said, array_fill(0, 3, array(true, 'Thank you')));
 
+/* ---------------------------------------------------------------- D */
+$M->ctl('gw-fake', '1');
+$dl = array(); // the forms of this part
+$draft = function ($fid, $st) use ($H) { shell_exec(implode(' ', array_map('escapeshellarg', array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval-file', __DIR__ . '/e2e-wp/ctl-ai.php', 'status', (string) $fid, $st, '--path=' . $H->site, '--allow-root')))) . ' 2>/dev/null'); };
+$plain = array('runtime_token' => '', 'request_id' => '');
+$U = $H->ctl('user', 'efb_pay_member', 'subscriber');
+foreach (array('stripe' => array('stripe/card/add', '25'), 'paypal' => array('paypal/card/add', '25'), 'persiaPay' => array('persia/add', '250000')) as $gw => $g) {
+	$go = function ($F, array $x, $prep) use ($H, $rows, $g) { return EfbF11Http::answer($H->submit($F['form_id'], $rows($F, $g[1]), $x + array('type' => 'payment', 'name' => 'PAY-OUT complete', 'paymentType' => 'charge', 'amount' => $g[1]), $prep, 'forms/payment/' . $g[0])); };
+	$n = function ($F) use ($H) { return count((array) $H->ctl('entries', (string) $F['form_id'])); };
+	$F = $M->ctl('legacy-form', $gw, "PAY-OUT complete D {$gw}");
+	$V = $M->ctl('legacy-form', $gw, "PAY-OUT complete M {$gw}", 'stateForm=1');
+	array_push($dl, $F['form_id'], $V['form_id']);
+	$H->fresh_jar();
+	$open = $H->prepare($F['form_id']);
+	$draft($F['form_id'], 'draft');
+	$r = $go($F, $plain, $H->prepare(0));
+	t("D {$gw}, a draft: no payment for a visitor, \"not found\"", array(!empty($r['success']), $n($F), stripos((string) ($r['m'] ?? ''), 'not found') !== false), array(false, 0, true));
+	$r = $go($F, array(), $open);
+	t("D {$gw}, a page opened before the draft goes on", array(!empty($r['success']), $n($F)), array(true, 1));
+	$draft($F['form_id'], 'published');
+	$H->fresh_jar();
+	$r = $go($V, $plain, $H->prepare(0));
+	t("D {$gw}, a members-only form: a guest reads to log in", array(!empty($r['success']), $n($V), (bool) preg_match('/log in/i', (string) ($r['m'] ?? ''))), array(false, 0, true));
+	$H->login($U['login'], $U['password']);
+	$r = $go($V, array(), null);
+	t("D {$gw}, ... a member pays", array(!empty($r['success']), $n($V)), array(true, 1));
+	$H->fresh_jar();
+}
+$quote = function (array $x, $prep) use ($H, $P, $pr) { return EfbF11Http::answer($H->submit($P['form_id'], $pr, $x + array('type' => 'payment', 'pay' => array('field_id' => $P['pf'] ?? ($P['pay'] ?? ''))), $prep, 'payments/quote')); };
+$H->fresh_jar();
+$open = $H->prepare($P['form_id']);
+$q = array(!empty($quote($plain, $H->prepare(0))['success']));
+$draft($P['form_id'], 'draft');
+foreach (array($plain, $plain + array('payid' => 'ABCDEFGHIJ')) as $x) $q[] = !empty($quote($x, $H->prepare(0))['success']);
+$q[] = !empty($quote(array(), $open)['success']);
+$draft($P['form_id'], 'published');
+t('D the amount: a published form\'s, not a draft\'s, except on a page opened before', $q, array(true, false, false, true));
+
 $M->restore();
-$M->ctl('form-delete', $S['form_id'], $Z['form_id'], $P['form_id'], $C['form_id'], $L['form_id'], $N['form_id']);
+$M->ctl('form-delete', ...array_merge($dl, array($S['form_id'], $Z['form_id'], $P['form_id'], $C['form_id'], $L['form_id'], $N['form_id'])));
+$M->ctl('gw-fake', '0');
 $M->ctl('fake', '0');
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
