@@ -5,8 +5,8 @@
  *  B forms/file/upload follows the form: a draft, a members-only form, a role, a password lock and the schedule are
  *    checked as at forms/session/prepare; who may fill the form may still attach (admin on a draft, a member, the role,
  *    after the password, inside the grace time, a payment form that closed while the visitor was on it, a form at its
- *    cap: there the submit decides);
- *  C a file the dashboard puts in an entry follows the field's own types, size and storage;
+ *    cap: there the submit decides); a page opened before its form became a draft still finishes, with its file;
+ *  C a file the dashboard puts in an entry follows the field's own types, size and storage, at the upload and at the save;
  *  D how many files: counted on the session the site gave out, else on the address, and per ticket for its visitors; a
  *    reply's file does not need the address the conversation was opened from.
  *
@@ -107,8 +107,22 @@ t('B … an editor attaches', array($as($ed['login'], $ed['password']), $ok($upl
 list($f, $i) = $form('Upload checks draft');
 $guest();
 t('B before it is a draft: stored', $ok($upload($f, $i['doc'], 'cv.pdf', $pdf)), true);
-$cli = array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval-file', $H->root . '/tests/e2e-wp/ctl-ai.php', 'status', (string) $f, 'draft', '--path=' . $H->site, '--allow-root'));
-$st = json_decode((string) shell_exec(implode(' ', array_map('escapeshellarg', $cli)) . ' 2>/dev/null | tail -1'), true);
+list($fr, $ir) = $form('Upload checks draft register', 'type=register');
+$before = $H->prepare($f);
+$before_reg = $H->prepare($fr);
+$draft = function ($id) use ($H) {
+	$cli = array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval-file', $H->root . '/tests/e2e-wp/ctl-ai.php', 'status', (string) $id, 'draft', '--path=' . $H->site, '--allow-root'));
+	return json_decode((string) shell_exec(implode(' ', array_map('escapeshellarg', $cli)) . ' 2>/dev/null | tail -1'), true);
+};
+$st = $draft($f);
+$draft($fr);
+$d = $upload($f, $i['doc'], 'cv.pdf', $pdf, $before);
+$s = EfbF11Http::answer($H->submit($f, array(array('id_' => $i['nm'], 'name' => 'Name', 'value' => 'Open page', 'type' => 'text'),
+	array('id_' => $i['doc'], 'name' => 'Document', 'id_ob' => $d['name'] ?? '', 'value' => '@file@', 'type' => 'dadfile', 'url' => $d['file']['url'] ?? '', 'ut' => $d['ut'] ?? '', 'fnm' => 'cv.pdf', 'session' => '')), array(), $before));
+t('B a page opened before the form became a draft: its file is stored and its entry sent', array($ok($d), $s['success'] ?? null, strpos(json_encode($H->ctl('f14-entries', (string) $f)), basename($d['file']['url'] ?? 'none')) !== false), array(true, true, true));
+t('B … not for a register form (its send is refused too)', $ok($upload($fr, $ir['doc'], 'cv.pdf', $pdf, $before_reg)), false);
+t('B … nor with the open page of another form', $ok($upload($f, $i['doc'], 'cv.pdf', $pdf, $H->prepare($fid))), false);
+$H->fresh_jar();
 t('B a draft: a guest is refused', array($st['status'] ?? '', $ok($upload($f, $i['doc'], 'cv.pdf', $pdf))), array('draft', false));
 t('B … its administrator attaches (preview)', array($as($admin[0], $admin[1]), $ok($upload($f, $i['doc'], 'cv.pdf', $pdf))), array(true, true));
 
@@ -155,9 +169,21 @@ foreach (array('an administrator' => $admin, 'an EFB staff account' => array($st
 	t("C {$who}: over the field's own size is refused with the size", array($d['code'] ?? '', strpos($d['m'] ?? '', 'too large') !== false), array('efb_file_invalid', true));
 	$d = $put($open['prv'], 'id.pdf', $pdf);
 	t("C {$who}: a file of a private field is kept in the private folder", array($d['success'] ?? null, strpos($d['url'] ?? '', '/efb-private/') !== false), array(true, true));
-	$g = EfbF11Http::answer($H->http('POST', '/wp-admin/admin-ajax.php', http_build_query(array('action' => 'efb_entry_get_Emsfb', 'nonce' => $nonce, 'msg_id' => $e['msg_id'])), array('Content-Type' => 'application/x-www-form-urlencoded'), false));
-	$s = EfbF11Http::answer($H->http('POST', '/wp-admin/admin-ajax.php', http_build_query(array('action' => 'efb_entry_update_Emsfb', 'nonce' => $nonce, 'msg_id' => $e['msg_id'], 'hash' => $g['entry']['hash'] ?? '', 'reason' => '', 'changes' => json_encode(array(array('id_' => $open['prv'], 'op' => 'add_file', 'url' => $d['url'] ?? ''))))), array('Content-Type' => 'application/x-www-form-urlencoded'), false));
+	$post = function ($action, array $f) use ($H, $nonce, $e) {
+		return EfbF11Http::answer($H->http('POST', '/wp-admin/admin-ajax.php', http_build_query(array('action' => $action, 'nonce' => $nonce, 'msg_id' => $e['msg_id']) + $f), array('Content-Type' => 'application/x-www-form-urlencoded'), false));
+	};
+	$save = function ($field, $url) use ($post) {
+		$g = $post('efb_entry_get_Emsfb', array());
+		return $post('efb_entry_update_Emsfb', array('hash' => $g['entry']['hash'] ?? '', 'reason' => '', 'changes' => json_encode(array(array('id_' => $field, 'op' => 'add_file', 'url' => $url)))));
+	};
+	$urls_of = function () use ($H, $e) { foreach ($H->ctl('f14-entries', (string) $e['form_id']) as $r) if ($r['msg_id'] == $e['msg_id']) return array_values(array_filter(array_column($r['content'], 'url'))); return array(); };
+	$s = $save($open['prv'], $d['url'] ?? '');
 	t("C {$who}: … and saved in the entry", array($s['success'] ?? null, strpos(json_encode($s['entry']['content'] ?? ''), basename($d['url'] ?? 'none')) !== false), array(true, true));
+	$doc = $put($open['doc'], 'cv.pdf', $pdf)['url'] ?? '';
+	$big = $put($open['prv'], 'big.pdf', $pdf . str_repeat('0', 1100000))['url'] ?? '';
+	t("C {$who}: the save checks the field again: type, storage, size", array($doc !== '' && $big !== '', $save($open['img'], $doc)['code'] ?? '', $save($open['prv'], $doc)['code'] ?? '', $save($open['prv'], $doc . '?/efb-private/2026/01/efb-PLG-260101-aaaaaaaaaaaa.pdf')['code'] ?? '', $save($open['doc'], $big)['code'] ?? ''), array(true, 'efb_file_invalid', 'efb_file_invalid', 'efb_file_invalid', 'efb_file_invalid'));
+	$s = $save($open['doc'], $doc . '?x="><b>#y');
+	t("C {$who}: a file is saved with its own address only", array($s['success'] ?? null, array_filter($urls_of(), function ($u) { return strpbrk($u, '?#<') !== false; }), in_array($doc, $urls_of(), true)), array(true, array(), true));
 }
 
 /* D how many files one visitor may send */

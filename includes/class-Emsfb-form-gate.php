@@ -644,13 +644,18 @@ class Form_Gate {
 	 * A file sent to a form (forms/file/upload): why this visitor may not attach one, '' = go on. The checks of
 	 * forms/session/prepare (draft, members only, role, schedule, lock) without the caps: a place may be this visitor's
 	 * own by then, the submit decides. The page's start time is not known here, so the grace counts from the close; a
-	 * payment form gets the longest one (60 minutes), because the visitor may have paid already.
+	 * payment form gets the longest one (60 minutes), because the visitor may have paid already. A page opened before the
+	 * form became a draft finishes, as its send does: $open, null = this form's own session in the request's header.
 	 */
-	public static function upload_refused($fid, $rows) {
+	public static function upload_refused($fid, $rows, $open = null) {
 		$s0 = array_diff_key(self::row0(is_array($rows) && isset($rows[0]) ? $rows[0] : null), array_flip(array('lim_total', 'lim_user', 'lim_ip', 'lim_cookie', 'lim_email')));
-		if (class_exists('\\Emsfb\\Form_Status') && Form_Status::hidden_for_viewer($fid)) return __('Form not found.', 'easy-form-builder');
-		if (in_array($s0['stateForm'] ?? false, array(true, 1, '1'), true) && !is_user_logged_in()) return __('Please log in to use this form.', 'easy-form-builder');
 		$type = $s0['type'] ?? '';
+		if (class_exists('\\Emsfb\\Form_Status') && Form_Status::hidden_for_viewer($fid)) {
+			$sid = isset($_SERVER['HTTP_SID']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_SID'])) : '';
+			if ($open === null) $open = $fid > 0 && $sid !== '' && get_efbFunction()->efb_code_validate_check($sid, $fid);
+			if (Form_Status::refuses($fid, $type, $open)) return __('Form not found.', 'easy-form-builder');
+		}
+		if (in_array($s0['stateForm'] ?? false, array(true, 1, '1'), true) && !is_user_logged_in()) return __('Please log in to use this form.', 'easy-form-builder');
 		if ($type === 'login') return '';
 		if ($type === 'payment') $s0['sched_grace'] = '60';
 		$e = self::check($s0, self::context($fid, array('t0' => self::now() - 60 * self::cfg($s0)['grace'])));
@@ -661,12 +666,12 @@ class Form_Gate {
 	 * Auto-Populate's lookup (autofill/get): why this visitor gets no values for this form now, '' = go on. The checks of
 	 * upload_refused(), and at most 60 lookups a minute and 600 an hour from one address (filter efb_autofill_per_minute).
 	 * Without a data set the form fills from previous entries: the visitor's own, so signed-in visitors only, and only by
-	 * an add-on that knows whose an entry is ($own).
+	 * an add-on that knows whose an entry is ($own). A draft: nothing, also on an open page.
 	 */
 	public static function autofill_refused($fid, $rows, $own) {
 		$r = is_array($rows) && isset($rows[0]) && is_array($rows[0]) ? $rows[0] : array();
 		if ((int) ($r['autofill_id'] ?? 0) <= 0 && (!$own || !is_user_logged_in() || !\efbFunction::form_uses_autofill_efb($r))) return __('Not Found', 'easy-form-builder');
-		$e = self::upload_refused($fid, $rows);
+		$e = self::upload_refused($fid, $rows, false);
 		if ($e !== '') return $e;
 		$ip = Client_Ip::rate_key();
 		$n = (int) apply_filters('efb_autofill_per_minute', 60);

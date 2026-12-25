@@ -556,10 +556,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
   libmagic version, and a `.tar` more closely; photos from phones and cameras upload as before. Tests:
   `tests/test-upload-guard.php`.
 * Hardening: a file put in an entry from the panel follows its field's own accepted types, size and storage: a field set
-  to "private" keeps this file in the private folder too. Tests: `tests/test-upload-checks-http.php`.
+  to "private" keeps this file in the private folder too. Saving the entry checks the same again and keeps the file's own
+  address only; files the entry already has in that field stay as they are. Tests: `tests/test-upload-checks-http.php`.
 * Hardening: the file upload request of a form checks the same things as opening the form (draft, members only, role,
   schedule with its grace time, lock), and a reply's attachment follows "Enable file upload in the response box". The
   limits stay with Send, and a payment form takes files for an hour after it closes, for a visitor who has paid already.
+  A page that was open when its form became a draft still sends its entry, now with its files too.
   Tests: `tests/test-upload-checks-http.php`.
 * Fixed (also in 4.3.1): a file on a reply in the code finder is stored when the visitor's address changes between two
   requests (a CDN with several addresses, a phone that moves from Wi-Fi to mobile data). The attachment token is tied to
