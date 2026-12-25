@@ -6587,10 +6587,10 @@ public function check_nonce_permission_efb($request) {
 	public function get_autofilled_list_efb($data_POST_) {
 		$data_POST = $data_POST_->get_json_params();
 		$data_POST = is_array($data_POST) ? $data_POST : array();
-		$fid = sanitize_text_field($data_POST['id'] ?? '');
+		$fid = is_scalar($data_POST['id'] ?? null) ? absint($data_POST['id']) : 0;
 		if($this->efbFunction===null) $this->efbFunction = get_efbFunction();
 		$sid = sanitize_text_field($data_POST['sid'] ?? '');
-		$s_sid = $sid === '' ? 0 : $this->efbFunction->efb_code_validate_select($sid, $fid);
+		$s_sid = $sid === '' || !$fid ? 0 : $this->efbFunction->efb_code_validate_select($sid, $fid);
 		if ($s_sid !=1 || $sid === ''){
 			// No alert email here: this route is public, and one email per bad
 			// request would let anyone flood the administrator's inbox. (The old
@@ -6602,8 +6602,6 @@ public function check_nonce_permission_efb($request) {
 			$response = array( 'success' => false  , 'm'=>$m );
 			wp_send_json_success($response,200);
 		}
-		$page_id = sanitize_text_field($data_POST['page_id'] ?? '');
-		$cache_plugins = get_option('emsfb_cache_plugins','0');
 
 		$path =  EMSFB_PLUGIN_DIRECTORY . 'vendor/autofill/autofillefb.php';
 		$path_exists = file_exists($path);
@@ -6616,6 +6614,10 @@ public function check_nonce_permission_efb($request) {
 			wp_send_json_success($response, 200);
 		}
 
+		$row = $this->get_form_data_efb($fid);
+		$why = \Emsfb\Form_Gate::autofill_refused($fid, $row ? emsfb_json_decode_efb($row->form_structer, true) : null, method_exists($autofill, 'own_entries_efb'));
+		if ($why !== '') wp_send_json_success(array('success' => false, 'm' => $why), 200);
+		$data_POST['id'] = $data_POST['fid'] = $fid; // the form this page's session was made for, also for an older add-on
 		$autofill->get_autofill_api_efb($data_POST);
 	}
 	private function efb_conditional_sorted_rules($rules) {

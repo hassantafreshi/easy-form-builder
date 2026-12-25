@@ -656,6 +656,22 @@ class Form_Gate {
 		return $e ? $e->get_error_message() : '';
 	}
 
+	/**
+	 * Auto-Populate's lookup (autofill/get): why this visitor gets no values for this form now, '' = go on. The checks of
+	 * upload_refused(), and at most 60 lookups a minute and 600 an hour from one address (filter efb_autofill_per_minute).
+	 * Without a data set the form fills from previous entries: the visitor's own, so signed-in visitors only, and only by
+	 * an add-on that knows whose an entry is ($own).
+	 */
+	public static function autofill_refused($fid, $rows, $own) {
+		$r = is_array($rows) && isset($rows[0]) && is_array($rows[0]) ? $rows[0] : array();
+		if ((int) ($r['autofill_id'] ?? 0) <= 0 && (!$own || !is_user_logged_in() || !\efbFunction::form_uses_autofill_efb($r))) return __('Not Found', 'easy-form-builder');
+		$e = self::upload_refused($fid, $rows);
+		if ($e !== '') return $e;
+		$ip = Client_Ip::rate_key();
+		$n = (int) apply_filters('efb_autofill_per_minute', 60);
+		return $ip === '' || (Rate_Limit::allow('aflm', $ip, 60, $n) && Rate_Limit::allow('aflh', $ip, 3600, 10 * $n)) ? '' : Track_Code::wait_text();
+	}
+
 	public static function error(array $st, array $cfg) {
 		$data = array('status' => 403, 'state' => $st['state']);
 		$re = in_array($st['state'], array('pending', 'hours'), true) ? $st['opens_at'] : ($st['state'] === 'limited' ? $st['until'] : null);

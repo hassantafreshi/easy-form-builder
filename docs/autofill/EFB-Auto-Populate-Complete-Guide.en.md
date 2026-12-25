@@ -134,6 +134,8 @@ In this mode, instead of searching a CSV file, the add-on searches the **same fo
 
 > Key difference from the Dataset mode: no file or external data is needed here — the data source is the form's own memory.
 
+> **Since 4.3.2:** only a **signed-in** visitor's **own** earlier entries are used (entries sent while signed in); visitors who are not signed in type the fields themselves. For values that are not a visitor's own, use a Dataset or an external API.
+
 ## How do I connect to an external API? (Auto-Populate Integrations)
 
 This mode is for when the data you need isn't in a CSV or in the form's previous submissions, but lives in an external system (a CRM, an ERP, or any other REST API) and needs to be fetched in real time.

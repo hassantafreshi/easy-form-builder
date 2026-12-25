@@ -569,6 +569,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
 
 Upload these add-on zips before core 4.3.2 (release order, owner decision 3); `docs/release/RELEASE.en.md` lists them with their sha256.
 
+* Hardening: Auto-Populate's lookup (`autofill/get`) answers for the form of the page's own session and follows that
+  form's rules (draft, members only, role, schedule, lock); one address asks at most 60 times a minute and 600 an hour
+  (filter `efb_autofill_per_minute`). "Previously submitted entries" are the signed-in visitor's own ones
+  (`Form_Gate::autofill_refused()`; needs the Auto-Populate add-on of this release); data sets and external APIs work as
+  before, and a typed value is encoded in the API's address and body. Tests: `tests/test-autofill-own-form-http.php`; in
+  the add-ons' repository `tests/test-autofill-own-form.php`.
 * Paymob: when the form has no name or mobile field, the visitor types them next to Pay (Paymob never gets "NA" for a missing value, owner decision 15); the settings show the Integration IDs as a table.
 * Stripe and PayPal: the amount column of their payments table (`emsfb_pay_`) is `decimal(15,3)`; an existing `decimal(12,2)` column is widened once, so KWD, BHD, OMR and JOD amounts keep their three decimals (BUGS-FOUND row 135).
 * Xendit: refunds made in the Xendit dashboard, outside Easy Form Builder, are recorded on the payment.
