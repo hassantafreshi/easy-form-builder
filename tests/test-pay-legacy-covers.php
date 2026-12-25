@@ -56,7 +56,9 @@ t('a higher typed amount is not covered', $c(array($email, $tip(500)), 5), false
 t('… nor when only its value says so', $c(array($tip(500, 5)), 5), false);
 t('… nor in a second row of the same field', array($c(array($tip(5), array('id_ob' => 'x') + $tip(500)), 5), $c(array(array('id_ob' => 'x') + $tip(500), $tip(5)), 5)), array(false, false));
 t('a choice that was not paid for is not covered', array($c(array($adult, $tip(5)), 5), $c(array($adult), 12.5)), array(false, false));
-t('a choice that is not on the form, or an amount out of its limits, is not covered', array($c(array(array('id_ob' => 'zz', 'value' => 'VIP') + $adult), 25), $c(array($tip(9000)), 5)), array(false, false));
+t('an amount out of its field\'s limits, or no number, is not covered', array($c(array($tip(9000)), 5), $c(array($tip(2)), 5), $c(array($tip('5x')), 5)), array(false, false, false));
+$gift = array_merge($form(), array(array('id_' => 'gft', 'type' => 'payMultiselect', 'name' => 'Gifts'), array('id_' => 'g1', 'parent' => 'gft', 'type' => 'option', 'value' => 'Mug', 'price' => '3'), array('id_' => 'g2', 'parent' => 'gft', 'type' => 'option', 'value' => 'Pen', 'price' => '2')));
+t('choices only the add-on can read (an older page) are left to it: the entry keeps the ones saved with the payment', $c(array(array('id_' => 'gft', 'type' => 'payMultiselect', 'value' => 'Mug,Pen')), 5, $gift));
 t('no amount paid covers nothing priced', array($c(array($adult), 0), $c(array($adult), '')), array(false, false));
 t('a currency that cannot be read is left to the add-on that priced it', $c(array($adult), 1, $form('')));
 /* 2. */

@@ -205,8 +205,8 @@ class Pricing {
 	/**
 	 * The final submit of an older gateway field: whether $paid (in the form's currency) covers the priced answers sent
 	 * with it. The fees, tax and coupons of the framework are not part of those payments. One unit and one percent are
-	 * left for the providers' rounding; answers that cannot be priced for another reason than the answers themselves
-	 * count as covered (the add-on priced them before the payment).
+	 * left for the providers' rounding. Answers that cannot be priced count as covered (the add-on priced them before the
+	 * payment, and the entry keeps the choices saved then), except an amount its price field does not allow.
 	 */
 	public static function covers( array $form, array $rows, $paid ) {
 		$form[0] = array( 'paymentmethod' => 'charge' ) + array_filter( isset( $form[0] ) && is_array( $form[0] ) ? $form[0] : array(), function ( $k ) { return strpos( (string) $k, 'pay_' ) !== 0; }, ARRAY_FILTER_USE_KEY );
@@ -224,7 +224,7 @@ class Pricing {
 			unset( $rows[ $i ] );
 		}
 		$q = self::quote( $form, $rows );
-		if ( empty( $q['ok'] ) ) return ! in_array( $q['error'], array( 'invalid_selection', 'pwyw_out_of_range' ), true );
+		if ( empty( $q['ok'] ) ) return ! isset( $price[ (string) ( $q['field_id'] ?? '' ) ] );
 		$p = Money::from_decimal( $paid, $q['currency'] );
 		return $p !== null && $p + 1 + intdiv( $q['subtotal_minor'], 100 ) >= $q['subtotal_minor'];
 	}
