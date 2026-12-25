@@ -1345,6 +1345,7 @@ public function check_nonce_permission_efb($request) {
 			if ($sid && $this->id > 0 && class_exists('\\Emsfb\\Entries')) \Emsfb\Entries::bump($this->id, 'views');
 			$value_form_data = $this->get_form_data_efb($this->id, array('form_structer', 'form_type'));
 			if($value_form_data != null){
+				$value_form_data->form_structer = \emsfb_row_attrs_json_efb($value_form_data->form_structer);
 				$typeOfForm = $value_form_data->form_type;
 				if($state_form!='not' && strlen($state_form)>7
 				&& ($typeOfForm!="register" || $typeOfForm!="login")){

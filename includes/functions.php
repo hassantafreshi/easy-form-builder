@@ -8265,7 +8265,7 @@ class efbFunction {
 						&& (preg_match("/select/i", $type)==true ||  preg_match("/radio/i", $type)==true) ){
 							$valp[$key][$k] =$type!="html" ? sanitize_text_field($v) : $this->sanitize_full_html_efb($v);
 						}else if ( preg_match("/checkbox/i", $type)==true || preg_match("/multi/i", $type)==true ||gettype($v)=="array" || gettype($v)=="object"){
-							if(gettype($v)=="string") break;
+							if(gettype($v)=="string") { $valp[$key][$k] = sanitize_text_field($v); break; }
 							foreach ($v as $ki => $va) {
 								$v[$ki]=sanitize_text_field($va);
 							}
@@ -8825,6 +8825,7 @@ class efbFunction {
 				}
 			}
 		}
+		if (function_exists('emsfb_row_attrs_efb')) $valp = \emsfb_row_attrs_efb($valp);
 		// F08: hidden templates cleaned, prefill keys once per form and only on fields an address may fill,
 		// row 0 st_uses (the namespaces the form uses) for the page and forms/session/prepare.
 		if (is_array($valp)) {

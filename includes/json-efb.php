@@ -66,3 +66,54 @@ if (!function_exists('emsfb_json_normalize_efb')) {
         return $candidate === null ? $raw : $candidate;
     }
 }
+
+/**
+ * The design keys of a form's rows (colours, sizes, alignment, icons, heights), a field's limits, id and type are plain
+ * names and numbers: only the characters such a value can hold stay. Extra classes keep their text, escaped. Owner texts
+ * and the ids of choices (an owner may rename them) are not touched: they are escaped where they are printed.
+ * $rows: arrays or objects; ordinary rows come back as they are ($changed false).
+ */
+if (!function_exists('emsfb_row_attrs_efb')) {
+    function emsfb_row_attrs_efb($rows, &$changed = false) {
+        $changed = false;
+        if (!is_array($rows)) { return $rows; }
+        $clean = function ($k, $v, $choice) {
+            if (!is_string($v) || !preg_match('/["\'<>`\\\\{};&\x00-\x1F\x7F]/', $v)) { return $v; }
+            if ($k === 'classes') { return str_replace(array('"', "'", '<', '>', '`'), array('&quot;', '&#039;', '&lt;', '&gt;', '&#096;'), $v); }
+            if ($choice ? $k === 'parent' : in_array($k, array('id_', 'dataId', 'type'), true)) { return preg_replace('/["\'<>`\\\\{};&()=\x00-\x20\x7F]/', '', $v); }
+            return preg_match('/(?:color|align|size|height|style|icon|position|corner)$|^(?:clrdon\w+|mlen|milen|step|steps|amount|currency|loading_type|record_quality|max_duration|paymentmethod)$/D', $k) ? preg_replace('/["\'<>`\\\\{};&\x00-\x1F\x7F]/', '', $v) : $v;
+        };
+        foreach ($rows as $n => $row) {
+            if (!is_array($row) && !is_object($row)) { continue; }
+            $type = is_array($row) ? ($row['type'] ?? '') : ($row->type ?? '');
+            $new = array();
+            foreach ($row as $k => $v) {
+                $c = $clean($k, $v, $type === 'option' || $type === 'r_matrix');
+                if ($k === 'thank_you_message' && (is_array($v) || is_object($v))) {
+                    $c = is_object($v) ? clone $v : $v;
+                    foreach ($c as $k2 => $v2) {
+                        if (is_array($c)) { $c[$k2] = $clean($k2, $v2, true); } else { $c->$k2 = $clean($k2, $v2, true); }
+                    }
+                    if ($c == $v) { $c = $v; }
+                }
+                if ($c !== $v) { $new[$k] = $c; }
+            }
+            foreach ($new as $k => $c) {
+                $changed = true;
+                if (is_array($row)) { $rows[$n][$k] = $c; } else { $row->$k = $c; }
+            }
+        }
+        return $rows;
+    }
+}
+
+/** The same for a stored structure: the very same text when nothing had to change. */
+if (!function_exists('emsfb_row_attrs_json_efb')) {
+    function emsfb_row_attrs_json_efb($raw) {
+        $plain = emsfb_json_valid_string_efb($raw);
+        $rows = $plain === null ? null : json_decode($plain);
+        $rows = emsfb_row_attrs_efb($rows, $changed);
+        $out = $changed ? json_encode($rows, JSON_UNESCAPED_UNICODE) : false;
+        return $out === false ? $raw : ($plain === $raw ? $out : str_replace('"', '\\"', $out));
+    }
+}

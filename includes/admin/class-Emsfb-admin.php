@@ -1694,6 +1694,7 @@ class Admin {
 
             $decoded_form = json_decode( $value );
         }
+        $decoded_form = \emsfb_row_attrs_efb($decoded_form);
         $use_decoded = ( $decoded_form !== null && is_array( $decoded_form ) && ! empty( $decoded_form ) );
 
         // The Telegram bot and chats stay on the server (Form_Package::save_tlg() keeps the stored ones on save).

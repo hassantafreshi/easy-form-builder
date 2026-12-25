@@ -12,6 +12,7 @@ if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
 if (!function_exists('get_option')) { function get_option($o, $d = false) { return $d; } }
 if (!function_exists('is_rtl')) { function is_rtl() { return false; } }
 if (!function_exists('esc_html__')) { function esc_html__($t, $d = null) { return $t; } }
+if (!function_exists('esc_html')) { function esc_html($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8', false); } }
 require_once __DIR__ . '/../includes/class-Emsfb-formbuilder.php';
 
 $pass = 0; $fail = 0;

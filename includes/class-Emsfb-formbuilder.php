@@ -38,6 +38,11 @@ if ( ! defined( 'ABSPATH' ) ) {
     /* F05: option id => places left of the choices with a capacity (Stock::left(); a cached page is refreshed by prepare). */
     public $stock_left = array();
 
+	/** A text printed as markup (a description, a choice, the switch): what a post may hold. Text without "<" is not touched. */
+	private function text_html_efb($s) {
+		return is_string($s) && strpos($s, '<') !== false && function_exists('wp_kses_post') ? wp_kses_post($s) : $s;
+	}
+
 	/** F08: a label, description, option text or heading with its smart tags (unchanged text without a brace). */
 	private function st_markup_efb($text, $where, $raw_static = false) {
 		$text = is_scalar($text) ? (string) $text : '';
@@ -61,7 +66,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
         public function __construct( $valj_efb, $pro_efb ) {
 
-            $this->valj_efb =  $valj_efb;
+            if (!function_exists('emsfb_row_attrs_efb')) require_once __DIR__ . '/json-efb.php';
+            $this->valj_efb = emsfb_row_attrs_efb($valj_efb);
             $this->pro_efb = $pro_efb;
 			$this->package_type_efb = (int) get_option('emsfb_pro' ,2);
         }
@@ -72,7 +78,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$mx = $pos[1] == 'col-md-4' || (isset($vj->message_align) && $vj->message_align != "justify-content-start") ? '' : 'mx-4';
 		$msg_align = isset($vj->message_align) ? $vj->message_align : '';
 		$msg_txt_color = isset($vj->message_text_color) ? $vj->message_text_color : '';
-		$msg = isset($vj->message) ? $vj->message : '';
+		$msg = $this->text_html_efb(isset($vj->message) ? $vj->message : '');
 		// F08: tags in a description become isolated pieces; the text itself stays as saved.
 		if (is_string($msg) && strpos($msg, '{') !== false) $msg = $this->st_markup_efb($msg, 'label', true);
 
@@ -237,7 +243,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$aire_describedby,
 
 					$rndm,
-					is_rtl() ?  $vj->on : $vj->off,
+					$this->text_html_efb(is_rtl() ?  $vj->on : $vj->off),
 
 					$vj->el_height,
 					str_replace(',', ' ', $vj->classes ?? ''),
@@ -248,7 +254,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$rndm,
 					$disabled,
 					$rndm,
-					is_rtl() ?  $vj->off : $vj->on,
+					$this->text_html_efb(is_rtl() ?  $vj->off : $vj->on),
 					$desc
 				);
 
@@ -960,15 +966,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			$options .= sprintf(
 					'<option value="%s" id="%s" data-iso="%s" data-id="%s" data-op="%s" class="efb %s emsFormBuilder_v efb" data-formid="%s"  %s>%s</option>',
-					$i->value,
-					$i->id_,
-					$i->id_op,
-					$i->id_,
-					$i->id_,
+					esc_attr($i->value),
+					esc_attr($i->id_),
+					esc_attr($i->id_op),
+					esc_attr($i->id_),
+					esc_attr($i->id_),
 					$vj->el_text_color,
 					$formId,
 					$selected,
-					$i->value
+					esc_html($i->value)
 				);
 
         }
@@ -1036,16 +1042,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 			if($selected == 'selected') $is_selected = true;
 			$options .= sprintf(
 					'<option value="%s" id="%s" data-iso="%s" data-isoc="%s" data-id="%s" data-op="%s" class="efb %s emsFormBuilder_v efb"  data-formid="%s" %s>%s</option>',
-					$i->value,
-					$i->id_,
-					$i->s2,
-					$iso_country,
-					$i->id_,
-					$i->id_,
+					esc_attr($i->value),
+					esc_attr($i->id_),
+					esc_attr($i->s2),
+					esc_attr($iso_country),
+					esc_attr($i->id_),
+					esc_attr($i->id_),
 					$vj->el_text_color,
 					$formId,
 					$selected,
-					$i->value
+					esc_html($i->value)
 				);
 
         }
@@ -1110,17 +1116,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 			if($selected == 'selected') $is_selected = true;
 			$options .= sprintf(
 					'<option value="%s" id="%s" data-iso="%s" data-isoc="%s" data-statepov="%s" data-id="%s" data-op="%s" class="efb %s emsFormBuilder_v efb" data-formid="%s" %s>%s</option>',
-					$i->value,
-					$i->id_,
-					$i->id_,
-					$vj->country,
-					$vj->statePov,
-					$i->id_,
-					$i->id_,
+					esc_attr($i->value),
+					esc_attr($i->id_),
+					esc_attr($i->id_),
+					esc_attr($vj->country),
+					esc_attr($vj->statePov),
+					esc_attr($i->id_),
+					esc_attr($i->id_),
 					$vj->el_text_color,
 					$formId,
 					$selected,
-					$i->value
+					esc_html($i->value)
 				);
 
         }
@@ -1207,8 +1213,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$c = "efb bi-square efb";
 			if ($s && in_array($i->id_, $vj->value)) {
 				$c = "bi-check-square text-info efb";
-				$va .= $i->value . ',';
-				$sl .= $i->id_ . ' @efb!';
+				$va .= esc_html($i->value) . ',';
+				$sl .= esc_attr($i->id_) . ' @efb!';
 			}
 
 			$optn .= sprintf(
@@ -1232,8 +1238,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 				esc_html($i->value) . $ch_opt_efb['suffix'],
 				strlen($pay) > 2 ? sprintf(
 					'<td class="efb ms fw-bold text-center"><span id="%s-price" class="efb efb-crrncy">%s</span></td>',
-					$i->id_,
-					$this->legacy_rial_efb() ? $this->charged_price_efb($i->price) : number_format($i->price, 2) . ' ' . $currency
+					esc_attr($i->id_),
+					$this->legacy_rial_efb() ? $this->charged_price_efb($i->price) : number_format((float) $i->price, 2) . ' ' . $currency
 				) : ''
 			);
 		}
@@ -1435,18 +1441,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$buttonColor = isset($vj->button_color) ? $vj->button_color : '';
 		$elTextColor = isset($vj->el_text_color) ? $vj->el_text_color : '';
 		$elHeight = isset($vj->el_height) ? $vj->el_height : '';
-		$button1Text = isset($vj->button_1_text) ? $vj->button_1_text : 'Yes';
-		$button2Text = isset($vj->button_2_text) ? $vj->button_2_text : 'No';
+		$button1Text = esc_attr(isset($vj->button_1_text) ? $vj->button_1_text : 'Yes');
+		$button2Text = esc_attr(isset($vj->button_2_text) ? $vj->button_2_text : 'No');
 		$classes = isset($vj->classes) ? str_replace(',', ' ', $vj->classes) : '';
 
 		$ui = sprintf(
 			'<div class="efb %1$s ' . $this->mobile_pos[3] . ' %2$s efb1 %3$s" data-css="%4$s" id="%4$s-f" data-formid="%5$s" %6$s>
 				<div class="efb efb-yesno-group btn-group btn-group-toggle w-100 col-md-12 col-sm-12 border border-0 %7$s" data-toggle="buttons" data-id="%4$s-id" id="%4$s_yn" role="radiogroup" aria-labelledby="%4$s_labG" data-yesno-kit="default" aria-required="%16$s">
-					<label for="%4$s_1" data-lid="%4$s" data-value="%8$s" onclick="yesNoGetEFB(\'%8$s\', \'%4$s\', \'%4$s_b_1\', \'%5$s\')" class="efb btn %9$s %10$s %11$s %12$s yesno-efb left-efb %13$s %14$s" id="%4$s_b_1">
+					<label for="%4$s_1" data-lid="%4$s" data-value="%8$s" onclick="yesNoGetEFB(this.getAttribute(\'data-value\'), \'%4$s\', \'%4$s_b_1\', \'%5$s\')" class="efb btn %9$s %10$s %11$s %12$s yesno-efb left-efb %13$s %14$s" id="%4$s_b_1">
 						<input type="radio" name="%4$s" data-type="switch" class="efb opButtonEfb elEdit emsFormBuilder_v efb" data-vid="%4$s" data-id="%4$s-id" id="%4$s_1" value="%8$s" data-formid="%5$s"><span id="%4$s_1_lab">%8$s</span>
 					</label>
 					<span class="efb border-right border border-light efb"></span>
-					<label for="%4$s_2" data-lid="%4$s" data-value="%15$s" onclick="yesNoGetEFB(\'%15$s\', \'%4$s\', \'%4$s_b_2\', \'%5$s\')" class="efb btn %9$s %10$s %11$s %12$s yesno-efb right-efb %13$s %14$s" id="%4$s_b_2">
+					<label for="%4$s_2" data-lid="%4$s" data-value="%15$s" onclick="yesNoGetEFB(this.getAttribute(\'data-value\'), \'%4$s\', \'%4$s_b_2\', \'%5$s\')" class="efb btn %9$s %10$s %11$s %12$s yesno-efb right-efb %13$s %14$s" id="%4$s_b_2">
 						<input type="radio" name="%4$s" data-type="switch" class="efb opButtonEfb elEdit emsFormBuilder_v efb" data-vid="%4$s" data-id="%4$s-id" id="%4$s_2" value="%15$s" data-formid="%5$s"><span id="%4$s_2_lab">%15$s</span>
 					</label>
 				</div>
@@ -1553,7 +1559,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	public function table_matrix_el_pro_efb($elementId, $vj, $rndm, $position_l_efb, $previewSate, $aire_describedby, $label, $ttip, $desc, $form_id, $pos) {
 		$type_field_efb = $elementId;
 		$dataTag = $elementId;
-		$col = isset($vj->op_style) && intval($vj->op_style) != 1 ? 'col-md-' . (12 / intval($vj->op_style)) : '';
+		$col = isset($vj->op_style) && intval($vj->op_style) > 1 ? 'col-md-' . (12 / intval($vj->op_style)) : '';
 		$pay = in_array($elementId, ["radio", "checkbox", "chlRadio", "chlCheckBox"]) ? "" : "default";
 		$disabled = isset($vj->disabled) && $vj->disabled == 1 ? 'disabled' : '';
 		$disabled_preview = $previewSate != true ? 'disabled' : '';
@@ -1592,12 +1598,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</div>
 				<!-- end r_matrix -->',
 				$col,
-				$i->id_,
-				$i->parent,
+				esc_attr($i->id_),
+				esc_attr($i->parent),
 				$vj->el_text_color,
 				$vj->el_height,
 				$vj->label_text_size,
-				$i->value,
+				esc_html($i->value),
 				$position_l_efb,
 				$aire_describedby,
 				$disabled_preview,
@@ -1661,8 +1667,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		$js =sprintf(
 			'
-			let el_emsfb_%1$s = document.getElementById("%1$s_");
-			const forceIntlContainerRtlEfb_%1$s = function(inputEl) {
+			let el_emsfb_%14$s = document.getElementById("%1$s_");
+			const forceIntlContainerRtlEfb_%14$s = function(inputEl) {
 				if (!inputEl) {
 					return;
 				}
@@ -1689,12 +1695,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 			/* A6: this inline script runs before the footer scripts. A cache plugin that
 			 * delays or combines them (LiteSpeed, Rocket Loader) can load intlTelInput
 			 * later than the first try, so wait for it instead of throwing. */
-			const efbItiInit_%1$s = function(n) {
+			const efbItiInit_%14$s = function(n) {
 				if (typeof window.intlTelInput !== "function") {
-					if (n < 900) setTimeout(function() { efbItiInit_%1$s(n + 1); }, n < 300 ? 100 : 1000);
+					if (n < 900) setTimeout(function() { efbItiInit_%14$s(n + 1); }, n < 300 ? 100 : 1000);
 					return;
 				}
-				const iti = window.intlTelInput(el_emsfb_%1$s, {
+				const iti = window.intlTelInput(el_emsfb_%14$s, {
 					onlyCountries: %11$s,
 					initialCountry: "%13$s",
 					nationalMode: true,
@@ -1702,10 +1708,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 					placeholderNumberType: "MOBILE",
 					loadUtils: () => import("%10$s"),
 				});
-				forceIntlContainerRtlEfb_%1$s(el_emsfb_%1$s);
-				el_emsfb_%1$s.addEventListener("blur", function() {
+				forceIntlContainerRtlEfb_%14$s(el_emsfb_%14$s);
+				el_emsfb_%14$s.addEventListener("blur", function() {
 					const errorMap = [`%6$s`, `%7$s`,`%8$s`,`%9$s`, `%6$s`];
-					const elem = el_emsfb_%1$s;
+					const elem = el_emsfb_%14$s;
 					const messageElem = document.getElementById("%1$s_-message");
 					elem.classList.remove("border-danger");
 					elem.classList.remove("border-success");
@@ -1749,10 +1755,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 					}
 				});
 			};
-			setTimeout(function() { efbItiInit_%1$s(0); }, 1000);',
+			setTimeout(function() { efbItiInit_%14$s(0); }, 1000);',
 			$rndm,
 			$vj->id_,
-			$this->st_aria_efb($vj->name),
+			str_replace('\\', '\\\\', $this->st_aria_efb($vj->name)),
 			$vj->amount,
 			($vj->type ?? null),
 			$texts['cpnnc'],
@@ -1762,7 +1768,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 			EMSFB_PLUGIN_URL . 'includes/admin/assets/js/utils-efb.js',
 			$onlyCountries,
 			$form_id,
-			self::mobile_country_efb(isset($vj->c_c) ? $vj->c_c : array())
+			self::mobile_country_efb(isset($vj->c_c) ? $vj->c_c : array()),
+			preg_replace('/\W/', '_', (string) $rndm) // names in the script: an id may hold "-"
     	);
 
 		$inputPhone = sprintf(
@@ -1799,10 +1806,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 				}, 4000);',
 				$vj->id_,
 				$vj->id_,
-				$this->st_aria_efb($vj->name),
+				str_replace('\\', '\\\\', $this->st_aria_efb($vj->name)),
 				$vj->amount,
 				($vj->type ?? null),
-				$value
+				str_replace('\\', '\\\\', $value)
 			);
 		}
 		/* F02: the hidden "-code" input (class emsFormBuilder_v, read by nothing, bound to the answer
@@ -1869,7 +1876,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$randomId, $randomId,
 				$vj->icon_color ?? '', $disabled,
 				// Review 2 B2: a field made without a button text (through the API) still names its button.
-				isset($vj->button_single_text) && trim((string) $vj->button_single_text) !== '' ? $vj->button_single_text : (isset($texts['clear']) ? $texts['clear'] : (function_exists('esc_html__') ? esc_html__('Clear', 'easy-form-builder') : 'Clear'))
+				isset($vj->button_single_text) && trim((string) $vj->button_single_text) !== '' ? esc_html($vj->button_single_text) : (isset($texts['clear']) ? $texts['clear'] : (function_exists('esc_html__') ? esc_html__('Clear', 'easy-form-builder') : 'Clear'))
 			);
 
 			return $ui;
@@ -2109,6 +2116,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		 } else {
 
 			 return preg_replace_callback($pattern, function($matches) {
+				 // A link opens a page, mail, phone or app: never a script.
+				 if (preg_match('/^(?:javascript|vbscript|data):/i', preg_replace('/[\x00-\x20]+/', '', $matches[2]))) $matches[2] = '#';
 				 return '<a href="' . htmlspecialchars($matches[2], ENT_QUOTES, 'UTF-8') . '" target="_blank">' . htmlspecialchars($matches[1], ENT_QUOTES, 'UTF-8') . '</a>';
 			 }, $str);
 		 }
@@ -2612,10 +2621,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 			return $url;
 		};
 
-		$value = isset($row->value ) ? $row->value :  '';
-		$sub_value = isset($row->sub_value) ? $row->sub_value :  '';
+		$id = esc_attr($id);
+		$value = isset($row->value ) ? esc_attr($row->value) :  '';
+		$sub_value = isset($row->sub_value) ? esc_html($row->sub_value) :  '';
 
-		$link = $process_url($link);
+		$link = esc_attr($process_url($link));
 
 		return sprintf(
 			'<label class="efb" id="%s_lab" for="%s">
@@ -2859,7 +2869,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			'btn_send_efb',
 			(strlen($valj_efb[0]->icon) > 3 && $valj_efb[0]->icon != 'bi-undefined' &&  $valj_efb[0]->icon!='bXXX' ? sprintf('<i class="efb %s %s %s %s" id="button_group_icon"></i>', $valj_efb[0]->icon, $icon_spacing_class, $valj_efb[0]->icon_color, $valj_efb[0]->el_height) : ''),
 			$btn_text_efb,
-			$valj_efb[0]->button_single_text
+			esc_html($valj_efb[0]->button_single_text)
 		);
 
 		$d = sprintf(
@@ -2880,7 +2890,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			'prev_efb',
 			$prev_icon,
 			$btn_text_efb,
-			$valj_efb[0]->button_Previous_text,
+			esc_html($valj_efb[0]->button_Previous_text),
 			$formId,
 			$dis,
 			$valj_efb[0]->button_color,
@@ -2890,7 +2900,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$valj_efb[0]->type,
 			'next_efb',
 			$btn_text_efb,
-			$valj_efb[0]->button_Next_text,
+			esc_html($valj_efb[0]->button_Next_text),
 			$next_icon
 		);
 
@@ -3369,7 +3379,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$classes .= str_replace(',', ' ', $vj->classes ?? '') ?? '';
 					$maxlen = isset($vj->mlen) ? $vj->mlen : 100;
 					$minlen = isset($vj->milen) ? $vj->milen : 0;
-					$temp = $vj->value > 0 ? $vj->value : round(($maxlen + $minlen) / 2);
+					$temp = $vj->value > 0 ? $vj->value : round(((float) $maxlen + (float) $minlen) / 2);
 					$readonlyAttr = $disabled === "disabled" ? 'readonly' : '';
 					$requiredAttr = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 					$ariaRequiredAttr = (($vj->required ?? null) == 1) ? 'true' : 'false';
@@ -3580,7 +3590,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				case 'imgRadio':
 				case 'trmCheckbox':
 						$dataTag = $elementId;
-						$col = isset($vj->op_style) && intval($vj->op_style) != 1 ? sprintf('col-md-%d', 12 / intval($vj->op_style)) : '';
+						$col = isset($vj->op_style) && intval($vj->op_style) > 1 ? sprintf('col-md-%d', 12 / intval($vj->op_style)) : '';
 						$pay = in_array($elementId, ["radio", "checkbox", "chlRadio", "chlCheckBox", "imgRadio", "trmCheckbox"]) ? '' : $pay;
 						$temp = $elementId == "imgRadio" ? 'col-md-4 mx-0 px-2' : '';
 
@@ -3656,9 +3666,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 								$ch_opt_efb['disabled'] && $checked === '' ? 'data-soldout="1" aria-disabled="true"' : '',
 								$ch_opt_efb['disabled'] && $checked === '' ? 'disabled' : $disabled,
 								$checked,
-								($elementId != 'imgRadio' ? sprintf('<label class="efb %s %s %s %s hStyleOpEfb" id="%s_lab" for="%s">%s</label>', isset($vj->pholder_chl_value) ? 'col-8' : '', $vj->el_text_color ?? '', $vj->el_height ?? '', $vj->label_text_size ?? '', esc_attr($i->id_), esc_attr($i->id_), is_string($i->value) && strpos($i->value, '{') !== false ? $this->st_markup_efb($i->value, 'label') : $this->fun_get_links_from_string_Efb($i->value, true)) : $imageRadio) . $ch_opt_efb['suffix'],
-								strpos($elementId, 'chl') !== false ? sprintf('<input type="text" class="efb %s %s checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="%s" data-type="%s"data-formid="%s" data-vid="%s" id="%s_chl"  placeholder="%s" disabled>', $vj->el_text_color, $vj->el_height, $i->id_, $dataTag, $form_id, $i->id_, $i->id_, $vj->pholder_chl_value) : '',
-								strlen($pay) > 2 ? sprintf('<span class="efb col fw-bold text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="%s-price" class="efb efb-crrncy">%s</span></span>', $i->id_, $prc):''
+								($elementId != 'imgRadio' ? sprintf('<label class="efb %s %s %s %s hStyleOpEfb" id="%s_lab" for="%s">%s</label>', isset($vj->pholder_chl_value) ? 'col-8' : '', $vj->el_text_color ?? '', $vj->el_height ?? '', $vj->label_text_size ?? '', esc_attr($i->id_), esc_attr($i->id_), is_string($i->value) && strpos($i->value, '{') !== false ? $this->st_markup_efb($i->value, 'label') : $this->fun_get_links_from_string_Efb($this->text_html_efb($i->value), true)) : $imageRadio) . $ch_opt_efb['suffix'],
+								strpos($elementId, 'chl') !== false ? sprintf('<input type="text" class="efb %s %s checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" data-id="%s" data-type="%s"data-formid="%s" data-vid="%s" id="%s_chl"  placeholder="%s" disabled>', $vj->el_text_color, $vj->el_height, esc_attr($i->id_), $dataTag, $form_id, esc_attr($i->id_), esc_attr($i->id_), esc_attr($vj->pholder_chl_value ?? '')) : '',
+								strlen($pay) > 2 ? sprintf('<span class="efb col fw-bold text-labelEfb h-d-efb hStyleOpEfb d-flex justify-content-end"><span id="%s-price" class="efb efb-crrncy">%s</span></span>', esc_attr($i->id_), $prc):''
 							);
 						}
 						if ($grp_efb !== '') $optn .= '</div>';
