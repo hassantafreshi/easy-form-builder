@@ -5,6 +5,9 @@ function efbPollNum(n, frac) {
   try { return new Intl.NumberFormat(l + '-u-nu-' + nu, { maximumFractionDigits: frac || 0 }).format(n); } catch (e) { return String(n); }
 }
 
+/* A stored text for markup: escaped once (an entity that is there stays). */
+function efbPollEsc(s) { return String(s == null ? '' : s).replace(/&(?!(?:#\d+|#x[\da-f]+|[a-z][\da-z]*);)/gi, '&amp;').replace(/[<>"'`]/g, (c) => '&#' + c.charCodeAt(0) + ';'); }
+
 function renderSurveyResultsChart(data, container, formId) {
   if (!data.survey_results || data.survey_results.length === 0) return;
 
@@ -58,7 +61,13 @@ function renderSurveyResultsChart(data, container, formId) {
 
     // Keep special renderers for advanced result types, otherwise honor selected form chart type.
 
-    const chartType = chartTypeform_efb!= 'null'  ? chartTypeform_efb : defaultChartType;
+    let chartType = chartTypeform_efb!= 'null'  ? chartTypeform_efb : defaultChartType;
+    // What the question measured decides: a matrix has rows, a number or a text only figures (no labels to draw).
+    const drawable = Array.isArray(result.labels);
+    if (Array.isArray(result.rows) && !drawable) chartType = 'matrix';
+    else if (!drawable) chartType = 'stats';
+    else if ((chartType === 'matrix' && !result.rows) || (chartType === 'nps' && result.nps_score === undefined)) chartType = 'bar';
+    if (result.total === undefined) result.total = result.count;
 
     if (result.category === 'ranking') {
       // F05 phase 2: a ranking question is a table of points and average rank (with CSS bars), whatever the chart type.
@@ -88,10 +97,10 @@ function renderSurveyResultsChart(data, container, formId) {
     } else {
       let extraInfo = '';
       if (result.average !== undefined) {
-        extraInfo = `<p class="efb text-muted fs-7 text-center mb-2">Average: ${result.average}</p>`;
+        extraInfo = `<p class="efb text-muted fs-7 text-center mb-2">${efbPCT.pcAverage || 'Average'}: ${efbPollNum(result.average, 2)}</p>`;
       }
       chartDiv.innerHTML = `
-        <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
+        <h5 class="efb fs-6 mb-3 text-center" dir="auto">${efbPollEsc(result.field_name)}</h5>
         ${extraInfo}
         <canvas id="${chartId}" style="max-height: 300px;" aria-hidden="true"></canvas>
         ${efbPollTable(result)}
@@ -154,10 +163,10 @@ function renderStatsCard(result) {
   // count (number, text) or total (choice)
   const responses = result.count !== undefined ? result.count : (result.total !== undefined ? result.total : 0);
   let statsHtml = `
-    <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
+    <h5 class="efb fs-6 mb-3 text-center" dir="auto">${efbPollEsc(result.field_name)}</h5>
     <div class="efb stats-grid d-flex flex-wrap justify-content-center gap-3">
       <div class="efb stat-item text-center p-2 bg-white rounded">
-        <div class="efb fs-4 text-primary fw-bold">${responses}</div>
+        <div class="efb fs-4 text-primary fw-bold">${efbPollNum(responses)}</div>
         <div class="efb fs-7 text-muted">${efbPCT.pcResponses || 'Responses'}</div>
       </div>
   `;
@@ -165,22 +174,22 @@ function renderStatsCard(result) {
   if (isNumeric) {
     statsHtml += `
       <div class="efb stat-item text-center p-2 bg-white rounded">
-        <div class="efb fs-4 text-success fw-bold">${result.average}</div>
+        <div class="efb fs-4 text-success fw-bold">${efbPollNum(result.average, 2)}</div>
         <div class="efb fs-7 text-muted">${efbPCT.pcAverage || 'Average'}</div>
       </div>
       <div class="efb stat-item text-center p-2 bg-white rounded">
-        <div class="efb fs-4 text-info fw-bold">${result.min}</div>
+        <div class="efb fs-4 text-info fw-bold">${efbPollNum(result.min, 2)}</div>
         <div class="efb fs-7 text-muted">${efbPCT.pcMin || 'Min'}</div>
       </div>
       <div class="efb stat-item text-center p-2 bg-white rounded">
-        <div class="efb fs-4 text-warning fw-bold">${result.max}</div>
+        <div class="efb fs-4 text-warning fw-bold">${efbPollNum(result.max, 2)}</div>
         <div class="efb fs-7 text-muted">${efbPCT.pcMax || 'Max'}</div>
       </div>
     `;
   } else if (result.avg_length !== undefined) { // text only
     statsHtml += `
       <div class="efb stat-item text-center p-2 bg-white rounded">
-        <div class="efb fs-4 text-info fw-bold">${result.avg_length || 0}</div>
+        <div class="efb fs-4 text-info fw-bold">${efbPollNum(result.avg_length || 0)}</div>
         <div class="efb fs-7 text-muted">${efbPCT.pcAvgLength || 'Avg Length'}</div>
       </div>
     `;
@@ -197,7 +206,7 @@ function renderNPSCard(result, npsColors, chartId) {
   const scoreClass = npsScore >= 50 ? 'text-success' : (npsScore >= 0 ? 'text-warning' : 'text-danger');
 
   return `
-    <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
+    <h5 class="efb fs-6 mb-3 text-center" dir="auto">${efbPollEsc(result.field_name)}</h5>
     <div class="efb nps-score-display text-center mb-3">
       <div class="efb fs-1 fw-bold ${scoreClass}">${npsScore}</div>
       <div class="efb fs-7 text-muted">Net Promoter Score</div>
@@ -222,19 +231,21 @@ function renderNPSCard(result, npsColors, chartId) {
 
 // QA r12 V4: as renderNPSCard, the canvas id is "<chartId>-matrix", the id createMatrixChart draws into.
 function renderMatrixCard(result, colors, chartId) {
+  const t = (typeof efbPollChart !== 'undefined' && efbPollChart.text) || {};
   let rowsHtml = '';
   (result.rows || []).forEach((row, i) => {
     const color = colors[i % colors.length];
     rowsHtml += `
-      <div class="efb matrix-row d-flex justify-content-between align-items-center p-2 mb-2 bg-white rounded">
-        <span class="efb">${row.name}</span>
-        <span class="efb badge" style="background: ${color}">${row.average} avg (${row.count} responses)</span>
+      <div class="efb matrix-row d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 mb-2 bg-white rounded">
+        <span class="efb text-break" dir="auto">${efbPollEsc(row.name)}</span>
+        <span class="efb small"><span aria-hidden="true" style="display:inline-block;inline-size:.65rem;block-size:.65rem;border-radius:50%;background:${color}"></span>
+          ${t.pcAverage || 'Average'}: <b>${efbPollNum(row.average, 2)}</b> · ${t.pcResponses || 'Responses'}: ${efbPollNum(row.count)}</span>
       </div>
     `;
   });
 
   return `
-    <h5 class="efb fs-6 mb-3 text-center" dir="auto">${result.field_name}</h5>
+    <h5 class="efb fs-6 mb-3 text-center" dir="auto">${efbPollEsc(result.field_name)}</h5>
     <div class="efb matrix-rows mb-3">${rowsHtml}</div>
     <canvas id="${chartId || result.field_id}-matrix" style="max-height: 300px;" aria-hidden="true"></canvas>
   `;
@@ -271,7 +282,7 @@ function createMatrixChart(canvasId, result, colors) {
   const ctx = document.getElementById(canvasId);
   if (!ctx) return;
 
-  const rows = result.rows || [];
+  const rows = result.rows || [], rtl = getComputedStyle(ctx).direction === 'rtl';
   new Chart(ctx, {
     type: 'bar',
     data: {
@@ -287,7 +298,7 @@ function createMatrixChart(canvasId, result, colors) {
       indexAxis: 'y',
       responsive: true,
       plugins: { legend: { display: false } },
-      scales: { x: { beginAtZero: true, max: 5 } }
+      scales: { x: { beginAtZero: true, max: 5, reverse: rtl, ticks: { stepSize: 1, callback: (v) => efbPollNum(v) } }, y: { position: rtl ? 'right' : 'left' } }
     }
   });
 }
