@@ -130,6 +130,13 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
 
   /* 8: step names. SHOTS=<folder> keeps the pictures. */
   const NAMES = { ltr: ['About you', 'Choices', 'Address', 'Date and time', 'Opinion', 'Files and signature', 'Reading and rows', 'Payment', 'Information', 'Finished'], rtl: ['درباره شما', 'انتخاب‌ها', 'نشانی', 'تاریخ و زمان', 'نظر شما', 'پرونده و امضا', 'متن و ردیف‌ها', 'پرداخت', 'اطلاعات تماس', 'پایان'] };
+  for (const rtl of [0, 1]) for (const [w, box, n] of [[320, 'padding:0 20px', 4], [375, 'padding:0 20px', 4], [1280, 'width:645px;margin:auto', 4], [1280, 'width:645px;margin:auto', 8], [1280, 'width:645px;margin:auto', 10], [375, 'padding:0 20px', 10], [375, 'padding:0 20px', 18]]) {
+    const li = Array.from({ length: n }, (_, i) => NAMES[rtl ? 'rtl' : 'ltr'][(i + 10 - Math.min(n, 10)) % 10]).map((t, i) => `<li class="efb step-w-${n - 1} ${i === 0 ? 'active' : ''}"><strong class="efb fs-5">${t}</strong></li>`).join('');
+    const r = await at(w, { rtl, css: '*{font-family:sans-serif}#steps-efb{padding:0;margin:0;text-align:center}', box, body: `<ul id="steps-efb" class="efb mb-2 px-2">${li}</ul>` },
+      () => { const all = [...document.querySelectorAll('#steps-efb li')]; const q = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }; return { w: Math.round(all[0].getBoundingClientRect().width), over: all.filter((l) => { const s = l.querySelector('strong'), a = q(s), b = l.getBoundingClientRect(); return a.width && (a.left < b.left - 2 || a.right > b.right + 2); }).map((l) => l.textContent), size: parseFloat(getComputedStyle(all[0].querySelector('strong')).fontSize) }; }, process.env.SHOTS && `${process.env.SHOTS}/classic-${w}-${n}-${rtl ? 'rtl' : 'ltr'}.png`);
+    if (n < 16) check(`classic steps, ${n} at ${w}, ${rtl ? 'rtl' : 'ltr'}: every step name stays in its column`, !r.over.length && r.size >= 12 && (r.w <= 120 || r.size === 24), r);
+    else check(`classic steps, ${n} at ${w}, ${rtl ? 'rtl' : 'ltr'}: a row without column widths is left as it was`, r.w > 10, r);
+  }
   for (const style of ['circles', 'pills', 'chevrons']) for (const rtl of [0, 1]) for (const n of [3, 8, 10]) {
     const li = NAMES[rtl ? 'rtl' : 'ltr'].slice(10 - n).map((t, i) => `<li class="efb efb-sp__item ${i === 0 ? 'is-active' : 'is-todo'}" data-num="${i + 1}"><strong class="efb fs-5 efb-sp__label">${t}</strong></li>`).join('');
     const r = await at(1280, { rtl, css: SP + '*{font-family:sans-serif}', box: 'width:645px;margin:auto', body: `<div class="efb efb-sp efb-sp--${style}${rtl ? ' efb-sp--rtl' : ''}" lang="${rtl ? 'fa' : 'en'}"><ul id="steps-efb" class="efb efb-sp__steps">${li}</ul></div>` },

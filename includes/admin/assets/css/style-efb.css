@@ -804,6 +804,12 @@ label input[type="radio"].efb.opButtonEfb,.star-efb>input,.star-efb:not(:checked
    float: left;
    position: relative;
 }
+/* The names of the steps stay in their own column: smaller where it is narrow, never one over the other. (Up to 15 steps a column has a width of its own, .step-w-*.) */
+#steps-efb:not(.efb-sp__steps, :has(> :nth-child(16))) > li { container-type: inline-size; }
+@container (max-width: 120px) {
+  #steps-efb:not(.efb-sp__steps) > li > .efb.fs-5 { display: block; font-size: clamp(12px, 20cqi, 24px) !important; line-height: 1.35; overflow-wrap: break-word; hyphens: auto; }
+}
+@container (max-width: 44px) { #steps-efb:not(.efb-sp__steps) > li > .efb.fs-5 { display: none; } }
 .efb.step-w-0, .efb.step-w-1 {	width: 50%;}
 .efb.step-w-2 {width: 33%;}
 .efb.step-w-3 {width: 25%;}
