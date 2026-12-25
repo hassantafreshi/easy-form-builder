@@ -63,6 +63,7 @@ class Form_Package {
 		add_filter('efb_form_export_extras', array(__CLASS__, 'export_core_extras'), 5, 3);
 		add_filter('efb_form_import_extras', array(__CLASS__, 'import_core_extras'), 5, 4);
 		add_filter('efb_capabilities', array(__CLASS__, 'capabilities'), 33, 2);
+		foreach (array('bot_token', 'chat_id') as $o) add_action('update_option_emsfb_telegram_' . $o, array(__CLASS__, 'site_tlg'), 10, 3);
 	}
 
 	/** Discovery: what this site's core offers (efb_form_package_api() / filter efb_form_package_api). */
@@ -163,27 +164,72 @@ class Form_Package {
 
 	/**
 	 * A form being saved: the Telegram bot and chats and the admins' SMS numbers stay in the add-ons' own tables, not in
-	 * the form, also while the notification is off. Numbers sent with SMS off are kept there by the second value (call it
-	 * with the form's id once the form is saved; null = nothing to keep). Without the SMS add-on they stay in the form.
+	 * the form, also while the notification is off. Numbers sent with SMS off (also an empty list) are kept there by the
+	 * second value (call it with the form's id once the form is saved; null = nothing to keep). Without the SMS add-on they
+	 * stay in the form.
 	 * @return array array(rows, callable|null)
 	 */
 	public static function lift_contacts(array $rows) {
 		if (!isset($rows[0]) || !is_array($rows[0])) return array($rows, null);
 		unset($rows[0]['telegram_bot_token'], $rows[0]['telegram_admin_chat_ids']);
 		$r = $rows[0];
-		$nums = isset($r['sms_admins_phone_no']) && is_scalar($r['sms_admins_phone_no']) ? (string) $r['sms_admins_phone_no'] : '';
-		$sms = $nums !== '' ? self::sms_addon() : null;
+		if (!array_key_exists('sms_admins_phone_no', $r)) return array($rows, null);
+		$sent = is_scalar($r['sms_admins_phone_no']) ? (string) $r['sms_admins_phone_no'] : null;
+		$sms = $sent === null ? null : self::sms_addon();
 		if ($sms && !method_exists($sms, 'get_sms_contact_efb')) $sms = null;
-		if ($nums === '' || $sms) unset($rows[0]['sms_admins_phone_no']);
+		if ($sent === null || $sms) unset($rows[0]['sms_admins_phone_no']);
 		if (!$sms) return array($rows, null);
-		return array($rows, function ($form_id) use ($sms, $r, $nums) {
-			if (class_exists('\\Emsfb\\Builder_Api')) $nums = implode(',', Builder_Api::sms_admin_numbers($nums, function_exists('get_locale') ? get_locale() : '')[0]);
+		return array($rows, function ($form_id) use ($sms, $r, $sent) {
+			$nums = class_exists('\\Emsfb\\Builder_Api') ? implode(',', Builder_Api::sms_admin_numbers($sent, function_exists('get_locale') ? get_locale() : '')[0]) : $sent;
 			$c = $sms->get_sms_contact_efb((int) $form_id);
-			if ($nums === '' || ($c && (string) $c->admin_numbers === $nums)) return;
+			// Nothing usable among the numbers sent: the stored ones stay. An empty list that is sent is kept as empty.
+			if (($nums === '' && (trim($sent) !== '' || !$c)) || ($c && (string) $c->admin_numbers === $nums)) return;
 			$t = function ($k, $old) use ($r, $c) { return !empty($r[$k]) && is_scalar($r[$k]) ? (string) $r[$k] : (string) ($c->$old ?? ''); };
 			$new = $t('sms_msg_new_noti', 'new_message_noti_user');
 			$sms->add_sms_contact_efb((int) $form_id, $nums, $t('sms_msg_recived_usr', 'recived_message_noti_user'), $new, $new, $t('sms_msg_responsed_noti', 'new_response_noti'));
 		});
+	}
+
+	/**
+	 * A saved form with SMS / Telegram on: the texts and numbers row 0 does not name (an API change, a kept version) are
+	 * the ones of the add-on's table, not the defaults. What is sent, also as empty, is taken as sent.
+	 */
+	public static function fill_contacts(array $rows, $form_id) {
+		$t = array('_msg_new_noti' => 'new_message_noti_user', '_msg_responsed_noti' => 'new_response_noti');
+		foreach (array('sms' => $t + array('_msg_recived_usr' => 'recived_message_noti_user', '_admins_phone_no' => 'admin_numbers'), 'telegram' => $t + array('_msg_recived_usr' => 'received_message_noti_user')) as $n => $cols) {
+			if (!isset($rows[0][$n . 'noti']) || (int) $rows[0][$n . 'noti'] !== 1) continue;
+			$a = $n === 'sms' ? self::sms_addon() : self::tlg_addon();
+			$get = 'get_' . $n . '_contact_efb';
+			$c = $a && method_exists($a, $get) ? $a->$get((int) $form_id) : null;
+			if ($c && !empty($c->id)) foreach ($cols as $k => $col) if (!array_key_exists($n . $k, $rows[0]) && isset($c->$col)) $rows[0][$n . $k] = (string) $c->$col;
+		}
+		return $rows;
+	}
+
+	/**
+	 * The site's Telegram bot or chat was replaced: a form's row with a copy of the former one (made by an older save)
+	 * follows the site again. A bot of the form's own, and the chats beside it, stay.
+	 */
+	public static function site_tlg($old, $new, $option) {
+		global $wpdb;
+		$open = function ($v) { return !is_scalar($v) ? '' : (string) (class_exists('\\Emsfb\\Setting_Secrets') ? Setting_Secrets::open_value($v, 'emsfb_telegram_bot_token') : $v); };
+		$new = $open($new); $old = $open($old);
+		if ($old === '' || $old === $new || !is_object($wpdb)) return;
+		$chat = $option === 'emsfb_telegram_chat_id';
+		$col = $chat ? 'admin_chat_ids' : 'bot_token';
+		$t = $wpdb->prefix . 'emsfb_telegram_contact';
+		$show = $wpdb->suppress_errors(true); // no table before the add-on's first use
+		// phpcs:disable WordPress.DB.PreparedSQL
+		$ids = $wpdb->get_col($wpdb->prepare("SELECT form_id FROM `{$t}` WHERE {$col} = %s", $old) . ($chat ? $wpdb->prepare(" AND (bot_token IS NULL OR bot_token IN ('', %s))", $open(get_option('emsfb_telegram_bot_token', ''))) : ''));
+		$put = function ($v) use ($wpdb, $t, $col, $ids) { foreach (array_chunk(array_map('intval', $ids), 500) as $i) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET {$col} = %s WHERE form_id IN (" . implode(',', $i) . ')', $v)); };
+		// phpcs:enable
+		if ($ids) {
+			$put('');
+			// An older add-on that reads only the form's row gets the new value there, as in save_tlg().
+			$tlg = $new !== '' ? self::tlg_addon() : null;
+			if ($tlg && (!($c = $tlg->get_telegram_contact_efb((int) $ids[0])) || empty($c->$col))) $put($new);
+		}
+		$wpdb->suppress_errors($show);
 	}
 
 	/**

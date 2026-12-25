@@ -6,7 +6,8 @@
  *    notification texts, whatever the switches say; logic rules, thank-you texts, display keys and every field stay; a
  *    form without such keys comes back unchanged (byte for byte);
  *  - a form being saved leaves the bot, the chats and the numbers to the add-ons' tables, also with the notification off
- *    (numbers typed with SMS off are kept there); without the SMS add-on the numbers stay in the form;
+ *    (numbers typed with SMS off are kept there, an emptied list as empty); a save with the notification on that does not
+ *    name the numbers or a text keeps the stored ones; without the SMS add-on the numbers stay in the form;
  *  - a form's Telegram row keeps a bot of its own; the site's own is not copied into it (an older add-on gets the copy);
  *  - a version of a form is kept and read without the bot and the chats;
  *  - the staff link's code: made per site and entry; a code of the older kind only for older entries, for a time.
@@ -28,19 +29,22 @@ function get_option($k, $d = false) { return $GLOBALS['O'][$k] ?? $d; }
 function update_option($k, $v) { $GLOBALS['O'][$k] = $v; return true; }
 function add_filter() { return true; } function add_action() { return true; }
 function apply_filters($h, $v) { return $v; }
-function get_setting_Emsfb() { return (object) array('AdnSS' => $GLOBALS['sms_on'] ? 1 : 0); }
+function get_setting_Emsfb() { return (object) array('AdnSS' => $GLOBALS['sms_on'] ? 1 : 0, 'AdnTLG' => 1); }
 function wp_salt($s = 'auth') { return 'salt-of-this-site'; }
 function wp_date($f, $t = null) { return gmdate($f, $t ?? time()); }
 class EfbOosDb {
 	public $prefix = 'wp_'; public $tlg = null; public $entry = null;
 	public function prepare($q, ...$a) { return vsprintf(str_replace('%s', "'%s'", $q), $a); }
 	public function get_row($q, $o = null) { return strpos($q, 'telegram_contact') !== false && $this->tlg ? array($this->tlg['token'], $this->tlg['chats']) : null; }
+	public function suppress_errors($x = true) { return false; }
+	public function get_col($q) { return preg_match("/ (\w+) = '([^']*)'/", $q, $m) && $this->tlg[$m[1] === 'bot_token' ? 'token' : 'chats'] === $m[2] ? array('5') : array(); }
+	public function query($q) { preg_match("/SET (\w+) = '([^']*)' WHERE form_id IN \(5\)/", $q, $m); $this->tlg[$m[1] === 'bot_token' ? 'token' : 'chats'] = $m[2]; return 1; }
 	public function get_var($q) { return $this->entry; }
 }
 $wpdb = new EfbOosDb();
 $GLOBALS['sms_on'] = true;
 file_put_contents(EMSFB_PLUGIN_DIRECTORY . 'vendor/smssended/smsefb.php', '<?php namespace Emsfb; class smssendefb { public function get_sms_contact_efb($id) { return $GLOBALS["sms_row"]; } public function add_sms_contact_efb() { $GLOBALS["sms_saved"] = func_get_args(); } }');
-register_shutdown_function(function () { @unlink(EMSFB_PLUGIN_DIRECTORY . 'vendor/smssended/smsefb.php'); foreach (array('vendor/smssended', 'vendor', '') as $d) @rmdir(EMSFB_PLUGIN_DIRECTORY . $d); });
+register_shutdown_function(function () { foreach (array('smssended/smsefb', 'telegram/telegram-new-efb') as $f) @unlink(EMSFB_PLUGIN_DIRECTORY . "vendor/{$f}.php"); foreach (array('vendor/smssended', 'vendor/telegram', 'vendor', '') as $d) @rmdir(EMSFB_PLUGIN_DIRECTORY . $d); });
 require __DIR__ . '/../includes/class-Emsfb-form-package.php';
 require __DIR__ . '/../includes/class-Emsfb-revisions.php';
 require __DIR__ . '/../includes/class-Emsfb-setting-secrets.php';
@@ -75,6 +79,17 @@ t('… unchanged numbers write nothing', isset($GLOBALS['sms_saved']), false);
 $GLOBALS['sms_row'] = (object) array('admin_numbers' => '+1', 'recived_message_noti_user' => 'Got', 'new_message_noti_user' => 'N', 'new_response_noti' => 'R');
 $late(9);
 t('… new numbers keep the texts of the row that the form does not have', $GLOBALS['sms_saved'] ?? null, array(9, '+15550001111', 'Got', 'New', 'New', 'R'));
+list($r, $late) = P::lift_contacts(array(array('type' => 'form', 'smsnoti' => 0, 'sms_admins_phone_no' => ''))); unset($GLOBALS['sms_saved']);
+if ($late) $late(9);
+t('… an emptied list is stored as empty and is not in the form', array($GLOBALS['sms_saved'] ?? null, $r), array(array(9, '', 'Got', 'N', 'N', 'R'), array(array('type' => 'form', 'smsnoti' => 0))));
+$GLOBALS['sms_row'] = null; unset($GLOBALS['sms_saved']); if ($late) $late(9);
+t('… and makes no row for a form without one', isset($GLOBALS['sms_saved']), false);
+t('… numbers that are not named: nothing to do', P::lift_contacts(array(array('type' => 'form', 'smsnoti' => 0)))[1], null);
+$fill = function ($rows) { return method_exists('Emsfb\\Form_Package', 'fill_contacts') ? P::fill_contacts($rows, 9)[0] : null; };
+$GLOBALS['sms_row'] = (object) array('id' => 3, 'admin_numbers' => '+1', 'recived_message_noti_user' => 'Got', 'new_message_noti_user' => 'N', 'new_response_noti' => 'R');
+t('save with SMS on: what it does not name is as stored', $fill(array(array('smsnoti' => '1'))), array('smsnoti' => '1', 'sms_msg_new_noti' => 'N', 'sms_msg_responsed_noti' => 'R', 'sms_msg_recived_usr' => 'Got', 'sms_admins_phone_no' => '+1'));
+t('… what it names is taken, also as empty', $fill(array(array('smsnoti' => 1, 'sms_admins_phone_no' => '', 'sms_msg_new_noti' => 'X'))), array('smsnoti' => 1, 'sms_admins_phone_no' => '', 'sms_msg_new_noti' => 'X', 'sms_msg_responsed_noti' => 'R', 'sms_msg_recived_usr' => 'Got'));
+t('… with SMS off nothing is added', $fill(array(array('smsnoti' => 0))), array('smsnoti' => 0));
 $GLOBALS['sms_on'] = false;
 list($r, $late) = P::lift_contacts(array(array('type' => 'form', 'sms_admins_phone_no' => '+1', 'telegram_bot_token' => 'x')));
 t('without the SMS add-on the numbers stay in the form (nothing is lost), the bot does not', array($r, $late), array(array(array('type' => 'form', 'sms_admins_phone_no' => '+1')), null));
@@ -100,6 +115,12 @@ t('Telegram: the site\'s own bot named by an older builder page is not copied', 
 $tlg->fills = false;
 P::save_tlg($tlg, 5, '', '', array('a', 'b', 'c'));
 t('Telegram: an add-on that reads only the row still gets the site\'s bot', $row(), array('1:site-bot', '-100'));
+
+@mkdir(EMSFB_PLUGIN_DIRECTORY . 'vendor/telegram');
+file_put_contents(EMSFB_PLUGIN_DIRECTORY . 'vendor/telegram/telegram-new-efb.php', '<?php namespace Emsfb; class telegramsendefb extends \\EfbOosTlg { public $fills = false; }');
+$GLOBALS['O']['emsfb_telegram_bot_token'] = '3:new-bot';
+if (method_exists('Emsfb\\Form_Package', 'site_tlg')) P::site_tlg('1:site-bot', '3:new-bot', 'emsfb_telegram_bot_token');
+t('Telegram: … and the new one when the site\'s bot is replaced', $row(), array('3:new-bot', '-100'));
 
 /* versions of a form */
 t('versions: kept without the bot and the chats', \Emsfb\Revisions::encode(array(array('type' => 'form', 'telegram_bot_token' => 'x', 'telegram_admin_chat_ids' => 'y', 'sms_admins_phone_no' => '+1'), 'broken')), '[{"type":"form","sms_admins_phone_no":"+1"},"broken"]');

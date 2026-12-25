@@ -446,14 +446,17 @@ class Admin {
             }
         }
 
+        if (!class_exists('\Emsfb\Form_Package')) require_once dirname(__DIR__) . '/class-Emsfb-form-package.php';
+        $sms_sent_efb = isset($valp[0]['sms_admins_phone_no']);
+        if (is_array($valp)) $valp = \Emsfb\Form_Package::fill_contacts($valp, $id);
         if(isset($valp[0]['smsnoti']) && intval($valp[0]['smsnoti'])==1){
 			// B5: an empty text gets the default too, not only a missing one.
 			$sms_msg_new_noti = !empty($valp[0]['sms_msg_new_noti']) ?$valp[0]['sms_msg_new_noti'] :$lang['newMessageReceived'] ."\n". $lang['trackNo'] .": [confirmation_code]\n". $lang['url'] .": [link_response]";
 			$sms_msg_responsed_noti = !empty($valp[0]['sms_msg_responsed_noti']) ? $valp[0]['sms_msg_responsed_noti'] :  $lang['newResponse']."\n". $lang['trackNo'] .": [confirmation_code]\n". $lang['url'] .": [link_response]";
 			$sms_msg_recived_user = !empty($valp[0]['sms_msg_recived_usr']) ? $valp[0]['sms_msg_recived_usr'] : $lang['WeRecivedUrM'] ."\n". $lang['trackNo'] .": [confirmation_code]\n". $lang['url'] .": [link_response]";
 			$sms_admins_phoneno = isset($valp[0]['sms_admins_phone_no']) ? $valp[0]['sms_admins_phone_no'] : "";
-			// B5: the admin numbers are checked here too, not only in the builder.
-			if (class_exists('\Emsfb\Builder_Api')) {
+			// B5: the admin numbers are checked here too, not only in the builder (numbers a save does not name stay as stored).
+			if ($sms_sent_efb && class_exists('\Emsfb\Builder_Api')) {
 				list($sms_ok_efb, $sms_bad_efb) = Builder_Api::sms_admin_numbers($sms_admins_phoneno, function_exists('get_locale') ? get_locale() : '');
 				$sms_admins_phoneno = implode(',', $sms_ok_efb);
 				if (!empty($sms_bad_efb)) {
@@ -480,7 +483,6 @@ class Admin {
             unset($valp[0]['telegram_msg_recived_user']);
             unset($valp[0]['telegram_msg_recived_usr']);
         }
-        if (!class_exists('\Emsfb\Form_Package')) require_once dirname(__DIR__) . '/class-Emsfb-form-package.php';
         list($valp, $keep_numbers_efb) = \Emsfb\Form_Package::lift_contacts($valp);
         // F03: a pattern the sanitizer would silently empty is refused with its path (API clients, AutoPilot).
         if (is_array($valp) && class_exists('\Emsfb\Field_Rules')) {
@@ -1702,9 +1704,9 @@ class Admin {
         // The Telegram bot and chats stay on the server (Form_Package::save_tlg() keeps the stored ones on save).
         if ( $use_decoded && is_object( $decoded_form[0] ) ) unset( $decoded_form[0]->telegram_bot_token, $decoded_form[0]->telegram_admin_chat_ids );
 
-        $sms_on_efb = $use_decoded && ! empty( $decoded_form[0]->smsnoti ) && $decoded_form[0]->smsnoti === '1';
+        $sms_on_efb = $use_decoded && ! empty( $decoded_form[0]->smsnoti ) && (int) $decoded_form[0]->smsnoti === 1;
         // With SMS off only the admins' numbers come from the add-on's table (not kept in the form), so switching on shows them.
-        if ( $use_decoded && ( $sms_on_efb || ( isset( $decoded_form[0]->smsnoti ) && empty( $decoded_form[0]->sms_admins_phone_no ) ) ) ) {
+        if ( $use_decoded && ( $sms_on_efb || ( isset( $decoded_form[0]->smsnoti ) && ! isset( $decoded_form[0]->sms_admins_phone_no ) ) ) ) {
             $sms_exists      = get_option( 'emsfb_addon_AdnSS', false );
             $smf_file_exist  = file_exists( EMSFB_PLUGIN_DIRECTORY . '/vendor/smssended/smsefb.php' );
             if ( $sms_exists !== false && $smf_file_exist ) {
@@ -1722,7 +1724,7 @@ class Admin {
             }
         }
 
-        if ( $use_decoded && ! empty( $decoded_form[0]->telegramnoti ) && $decoded_form[0]->telegramnoti === '1' ) {
+        if ( $use_decoded && ! empty( $decoded_form[0]->telegramnoti ) && (int) $decoded_form[0]->telegramnoti === 1 ) {
             $telegram_exists     = get_option( 'emsfb_addon_AdnTLG', false );
             $telegram_file_exist = file_exists( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' );
             if ( $telegram_exists !== false && $telegram_file_exist ) {

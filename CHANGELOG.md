@@ -610,6 +610,11 @@ WordPress 6.3 or later and PHP 7.4 or later.
   while the notification is off (`Form_Package::lift_contacts()`, `save_tlg()`): the builder no longer gets the bot, a
   form's own bot stays as it is, and switching a notification off and on again keeps its numbers and texts. A form saved
   by an older version is cleaned at its next save. Tests: the two above.
+* Fixed: a change of a form through the API (`form.update`, AutoPilot), such as a new name, keeps the admins' SMS numbers
+  and the SMS and Telegram texts: what the change does not name stays as stored (it used to become empty numbers and the
+  standard texts). When the site's Telegram bot or chat is replaced on the Telegram page, forms that held a copy of the
+  former one send with the new one; a bot of the form's own stays. SMS numbers emptied and SMS switched off in one save
+  stay empty. Tests: `tests/test-owner-only-settings.php`, `tests/test-owner-only-settings-wp.php`.
 * Hardening: a solved CAPTCHA is good for one request of one visitor. A repeat after a lost answer still passes (three times
   at most) when it is the same request: the same tab session, place and content (`Form_Runtime::retry_id()`); a code request
   takes each token once. Question CAPTCHA: a question takes three answers and is good for one request, and a form with your

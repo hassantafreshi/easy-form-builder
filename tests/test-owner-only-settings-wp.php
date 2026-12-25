@@ -7,7 +7,11 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  *  - the builder of a user who only manages forms: opening a form with Telegram on gives its texts, not the bot or the
  *    chats; saving keeps a bot of the form's own; Telegram and SMS switched off and saved: neither the form nor the page
  *    has the bot, the chats or the admins' numbers; the numbers are there again in the builder, and on again still sends
- *    with the same bot;
+ *    with the same bot; numbers emptied and SMS switched off in one save stay empty;
+ *  - a change of a form through the API (a new name) keeps its SMS numbers and the SMS and Telegram texts; a value the
+ *    change names, also an empty one, is taken;
+ *  - the site's Telegram bot or chat is replaced: a form whose row holds a copy of the former one sends with the new one;
+ *    a bot of the form's own with its chats stays;
  *  - the staff link of a notification e-mail: a link of an older e-mail opens its entry, a wrong code does not; the reply
  *    of a signed-out staff member counts as staff's only where the site lets staff answer without signing in; a user who
  *    manages forms answers as staff, a visitor and a plain user do not.
@@ -31,8 +35,8 @@ add_filter('pre_http_request', function ($p, $a, $u) { $GLOBALS['oos_http'][] = 
 add_filter('pre_wp_mail', '__return_true');
 add_filter('wp_die_ajax_handler', function () { return function () { throw new EfbOosSent(); }; });
 // The site's bot, only for this process.
-add_filter('pre_option_emsfb_telegram_bot_token', function () { return '1:OOSSITEBOT'; });
-add_filter('pre_option_emsfb_telegram_chat_id', function () { return '-1OOSSITECHAT'; });
+add_filter('pre_option_emsfb_telegram_bot_token', function () { return $GLOBALS['oos_bot'] ?? '1:OOSSITEBOT'; });
+add_filter('pre_option_emsfb_telegram_chat_id', function () { return $GLOBALS['oos_chat'] ?? '-1OOSSITECHAT'; });
 
 $cond = array('id' => 'g1', 'operator' => 'AND', 'items' => array(array('id' => 'c1', 'field_id' => 'oosname', 'operator' => 'equals', 'value' => 'x')));
 $f = function ($id, $type, $name, $more = array()) { return $more + array('id_' => $id, 'dataId' => $id . '-id', 'type' => $type, 'placeholder' => $name, 'value' => '', 'size' => '100', 'message' => '', 'id' => '', 'classes' => '', 'name' => $name, 'required' => 0, 'amount' => 2, 'step' => '1', 'label_text_size' => 'fs-6', 'label_position' => 'beside', 'el_text_size' => 'fs-6', 'label_text_color' => 'text-labelEfb', 'el_border_color' => 'border-d', 'el_text_color' => 'text-labelEfb', 'message_text_color' => 'text-muted', 'el_height' => 'h-d-efb', 'label_align' => 'label_align', 'message_align' => 'justify', 'el_align' => 'justify', 'corner' => 'rounded-0', 'hidden' => 0, 'disabled' => 0); };
@@ -109,6 +113,40 @@ else {
 	$ok = $tg->telegram_ready_for_send_efb($id, 'https://site.test/track/', 'fform', 'OOSCODE');
 	$sms = (new \Emsfb\smssendefb())->get_sms_contact_efb($id);
 	t('switched on again: Telegram sends with the same bot and text, the SMS numbers are kept', !empty($a['success']) && $ok && strpos($GLOBALS['oos_http'][0][0] ?? '', 'bot2:OOSFORMBOT/') !== false && strpos(json_encode($GLOBALS['oos_http'][0][1] ?? ''), 'OOS new OOSCODE') !== false && $sms->admin_numbers === '+15550001111', array($a, $ok, $GLOBALS['oos_http'], $sms));
+
+	/* a change through the API */
+	$adm = $mkuser(false); (new WP_User($adm))->set_role('administrator');
+	$rowof = function ($id) use ($wpdb) { $o = array(); foreach (array('sms' => 'admin_numbers, recived_message_noti_user', 'telegram' => 'bot_token, admin_chat_ids, received_message_noti_user') as $n => $c) $o[$n] = $wpdb->get_row($wpdb->prepare("SELECT {$c}, new_message_noti_user, new_message_noti_admin, new_response_noti FROM {$wpdb->prefix}emsfb_{$n}_contact WHERE form_id = %d", $id), ARRAY_A); return $o; };
+	$patch = function ($id, $p) use ($adm) { wp_set_current_user($adm); $r = \Emsfb\Form_Package::update($id, $p, array('base_hash' => \Emsfb\Form_Package::read($id)['base_hash'])); return is_wp_error($r) ? $r->get_error_message() : $r; };
+	foreach (array('sms' => 'recived', 'telegram' => 'received') as $n => $rc) $wpdb->update($wpdb->prefix . "emsfb_{$n}_contact", array($rc . '_message_noti_user' => "Got it, it's \"here\"\n[confirmation_code]", 'new_message_noti_user' => "New ü\n[link_response]", 'new_message_noti_admin' => "New ü\n[link_response]", 'new_response_noti' => 'Resp [link_response]'), array('form_id' => $id));
+	$wpdb->update($wpdb->prefix . 'emsfb_sms_contact', array('admin_numbers' => '+15550001111,05550001112'), array('form_id' => $id));
+	$was = $rowof($id); $a = $patch($id, array(array('op' => 'name', 'value' => 'OOS renamed')));
+	t('API: a new name keeps the numbers (also one in an older notation) and every text', is_array($a) && $a['form_name'] === 'OOS renamed' && $rowof($id) === $was, array($a, $was, $rowof($id)));
+	$a = $patch($id, array(array('op' => 'form', 'set' => array('sms_msg_new_noti' => 'API new', 'sms_admins_phone_no' => ''))));
+	$x = $rowof($id); $want = $was; $want['sms']['new_message_noti_user'] = $want['sms']['new_message_noti_admin'] = 'API new'; $want['sms']['admin_numbers'] = '';
+	t('API: a text and an emptied list that are named are taken, the rest stays', is_array($a) && $x === $want, array($a, $x));
+	$json1 = $json(array(array('smsnoti' => 1, 'telegramnoti' => 1) + $r[0]) + $r); $wpdb->update($wpdb->prefix . 'emsfb_form', array('form_structer' => $json1), array('form_id' => $id));
+	list($q) = $open($id);
+	t('builder: the texts are there too when the switches are stored as numbers', ($q[0]['sms_msg_new_noti'] ?? '') === 'API new' && ($q[0]['telegram_msg_responsed_noti'] ?? '') === 'Resp [link_response]', $q[0] ?? null);
+
+	/* numbers emptied and SMS off in one save */
+	$q[0]['sms_admins_phone_no'] = '+15550001111'; $save($id, $q); list($q) = $open($id); $had = $q[0]['sms_admins_phone_no'] ?? '';
+	$q[0]['sms_admins_phone_no'] = ''; $q[0]['smsnoti'] = 0; $save($id, $q); list($q) = $open($id);
+	t('numbers emptied and SMS switched off in one save: they stay empty, the texts stay', $had === '+15550001111' && ($q[0]['sms_admins_phone_no'] ?? '') === '' && $rowof($id)['sms']['admin_numbers'] === '' && $rowof($id)['sms']['new_message_noti_user'] === 'API new', array($had, $q[0] ?? null, $rowof($id)));
+
+	/* the site's bot is replaced */
+	$put = function ($id, $b, $c) use ($wpdb) { $wpdb->delete($wpdb->prefix . 'emsfb_telegram_contact', array('form_id' => $id)); $wpdb->insert($wpdb->prefix . 'emsfb_telegram_contact', array('form_id' => $id, 'bot_token' => $b, 'admin_chat_ids' => $c, 'received_message_noti_user' => 'a', 'new_message_noti_user' => 'b', 'new_message_noti_admin' => 'b', 'new_response_noti' => 'c')); };
+	$set = function ($k, $new) { $g = $k === 'bot_token' ? 'oos_bot' : 'oos_chat'; $old = get_option('emsfb_telegram_' . $k); $GLOBALS[$g] = $new; do_action('update_option_emsfb_telegram_' . $k, $old, class_exists('\\Emsfb\\Setting_Secrets') && $k === 'bot_token' ? \Emsfb\Setting_Secrets::seal_value($new, '', 'emsfb_telegram_bot_token') : $new, 'emsfb_telegram_' . $k); };
+	$fo = array(); foreach (array(array('1:OOSSITEBOT', '-1OOSSITECHAT'), array('2:OOSFORMBOT', '-1OOSSITECHAT'), array('1:OOSSITEBOT', '42'), array('', '')) as $i => $v) { $fo[$i] = $make($rows, 'form'); $put($fo[$i], $v[0], $v[1]); }
+	$via = function ($f) use ($tg) { $c = $tg->get_telegram_contact_efb($f); return array($c->bot_token, $c->admin_chat_ids, $c->new_message_noti_user); };
+	do_action('update_option_emsfb_telegram_bot_token', \Emsfb\Setting_Secrets::seal_value('1:OOSSITEBOT', '', 'emsfb_telegram_bot_token'), '1:OOSSITEBOT', 'emsfb_telegram_bot_token');
+	t('the same bot stored in another way changes no form', $wpdb->get_var($wpdb->prepare("SELECT bot_token FROM {$wpdb->prefix}emsfb_telegram_contact WHERE form_id = %d", $fo[0])) === '1:OOSSITEBOT');
+	$set('bot_token', '3:OOSNEWBOT'); $set('chat_id', '-3OOSNEWCHAT');
+	t('the site\'s bot and chat replaced: a form with a copy of the former ones sends with the new ones', $via($fo[0]) === array('3:OOSNEWBOT', '-3OOSNEWCHAT', 'b'), $via($fo[0]));
+	t('… a form with a bot of its own stays as it is, also its chats', $via($fo[1]) === array('2:OOSFORMBOT', '-1OOSSITECHAT', 'b'), $via($fo[1]));
+	t('… chats of the form\'s own stay with the site\'s new bot; a form without a copy follows too', $via($fo[2]) === array('3:OOSNEWBOT', '42', 'b') && $via($fo[3]) === array('3:OOSNEWBOT', '-3OOSNEWCHAT', 'b'), array($via($fo[2]), $via($fo[3])));
+	$put($fo[0], '3:OOSNEWBOT', '-3OOSNEWCHAT'); $set('chat_id', '-4OOSCHAT');
+	t('only the chat replaced: the same', $via($fo[0]) === array('3:OOSNEWBOT', '-4OOSCHAT', 'b'), $via($fo[0]));
 }
 
 /* the staff link of a notification e-mail */
