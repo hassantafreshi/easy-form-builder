@@ -6,7 +6,7 @@
 
 Several protections key their counters on the visitor's IP address: the confirmation (tracking) code lookup throttle, the nonce-refresh quota, upload quotas and the Human Shield limiter. The same address is stored with each submission.
 
-`Client-IP` and `X-Forwarded-For` are ordinary request headers. Anyone can send them, and a different value on every request is a different counter, so trusting them lets a visitor switch every limit off (fixed in 4.3.1.1).
+`Client-IP` and `X-Forwarded-For` are ordinary request headers. Anyone can send them, so since 4.3.1.1 they decide nothing unless the connection comes from a proxy you declared.
 
 ## How the address is chosen (`includes/class-Emsfb-client-ip.php`)
 
@@ -22,11 +22,11 @@ If the web server already restores the visitor's address (Apache `mod_remoteip`,
 
 ## Declaring a proxy, load balancer or CDN
 
-Until it is declared, every visitor behind it shares the proxy's address: limits are shared and the stored IP is the proxy's. Declare it in any of these ways (they add up):
+Until it is declared, every visitor behind it shares the proxy's address: limits are shared (the code finder can answer "Too many attempts" to everyone after a few mistyped codes) and the stored IP is the proxy's. To check, send a form yourself and open the entry: `IP` should be your own address. Name every proxy on the way, for example a CDN's ranges and also `127.0.0.1` when a local nginx passes the requests on. Declare them in any of these ways (they add up):
 
 **Human Shield** (one setting for both): turn on *Trust proxy IP headers* and list the proxy in *Trusted proxy IPs*. Easy Form Builder uses the same list.
 
-**wp-config.php:**
+**wp-config.php**, above the line "That's all, stop editing!":
 
 ```php
 define( 'EFB_TRUSTED_PROXIES', array( '127.0.0.1', '203.0.113.0/24', '2001:db8::/32' ) );
@@ -57,4 +57,5 @@ With the Shield Security silentCAPTCHA option on, Easy Form Builder asks Shield 
 ```
 php tests/test-client-ip.php                 # the resolver
 php tests/test-track-lookup-spoofed-ip.php   # the shipped throttle code under rotating headers
+php tests/test-response-attachment-token.php # a reply's attachment does not depend on the address
 ```

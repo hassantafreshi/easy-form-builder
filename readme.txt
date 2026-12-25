@@ -378,14 +378,17 @@ If you notice any missing entries, incorrect names, or data issues related to co
 
 No personal or form submission data is sent to this external source. The CDN is used only to retrieve static geographic lists required for form fields.
 
-= My site is behind Cloudflare, a CDN or a reverse proxy. Why do all visitors show the same IP address? =
-Since 4.3.1.1 the X-Forwarded-For header is only believed when the connection comes from a proxy you declared, because any visitor can send it. Until then every visitor behind the proxy shares its address. If your web server already restores the visitor's address (mod_remoteip, nginx real_ip, most managed hosts), or you use Cloudflare with the official Cloudflare plugin active, nothing changes. Otherwise declare the proxy in one of these ways:
+= My site is behind Cloudflare, a CDN or a proxy. Why do all visitors have the same IP address, or see "Too many attempts"? =
+Since 4.3.1.1 the visitor's address is only read from the X-Forwarded-For header when the connection comes from a proxy you named, because any visitor can send that header. Until you name it, all visitors behind the proxy count as one: entries show the proxy's address, and a few mistyped confirmation codes can make the code finder answer "Too many attempts" to everyone for about 15 minutes. Forms are still sent.
 
-* Human Shield: turn on "Trust proxy IP headers" and list the proxy in "Trusted proxy IPs". Easy Form Builder uses the same list.
-* wp-config.php: `define( 'EFB_TRUSTED_PROXIES', array( '127.0.0.1', '203.0.113.0/24' ) );` with your proxy's address or your CDN's published ranges.
-* The `efb_trusted_proxies` filter.
+To check, send a form yourself and open the entry. If "IP" is your own address (search the web for "what is my IP"), nothing is needed. That is the case on most managed hosts, with mod_remoteip or nginx real_ip, and on Cloudflare with the official Cloudflare plugin active. Otherwise do one of these:
 
-The proxy must append the visitor's address to X-Forwarded-For.
+* Cloudflare: activate the official Cloudflare plugin, or name [Cloudflare's address ranges](https://www.cloudflare.com/ips/) as in the next line.
+* Any proxy or CDN: in wp-config.php, above the line "That's all, stop editing!", add `define( 'EFB_TRUSTED_PROXIES', array( '203.0.113.0/24', '127.0.0.1' ) );` with your proxies' addresses instead of these two. Name every proxy on the way: for a CDN in front of an nginx on the same server, the CDN's ranges and also 127.0.0.1.
+* With the Human Shield add-on: turn on "Trust proxy IP headers" and list the proxies in "Trusted proxy IPs". Easy Form Builder uses the same list.
+* Developers can use the `efb_trusted_proxies` filter.
+
+Name only proxies you really use, and make sure they append the visitor's address to X-Forwarded-For (Cloudflare does). Then send a form again: "IP" is now your own address.
 
 = Where can I find documentation and support? =
 For full setup instructions and guides, visit [ Easy Form Builder Documentation](https://whitestudio.team/documents)
@@ -460,7 +463,7 @@ For more information, visit the official website:
 
 = 4.3.1.1 =
 
-Security update for every site: forged IP headers could avoid the confirmation code lookup limit. Behind a proxy or CDN? Read the FAQ about visitor IPs. Also fixes signing on phones when a speed plugin delays JavaScript.
+Security update for every site: forged IP headers could avoid the confirmation code lookup limit. Also fixes signing with a finger on phones. Behind Cloudflare, a CDN or a proxy? Read the FAQ about visitor IPs.
 
 = 4.3.1 =
 
@@ -486,16 +489,17 @@ Major update. New form rendering engine, Gutenberg block, Elementor/WPBakery/Vis
 
 = 4.3.1.1 =
 
-* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send. Sending a different value with each request avoided the limit (reported by thientc through WPScan). X-Forwarded-For is now only believed when the connection comes from a proxy you declared, and it is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64 (except Teredo and NAT64 addresses, which stand for many people).
+* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send (reported by thientc through WPScan). X-Forwarded-For is now only believed when the connection comes from a proxy you declared, and it is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64 (except Teredo and NAT64 addresses, which stand for many people).
 
 * Changed: If your site is behind a reverse proxy, load balancer or CDN (Cloudflare and others) and the web server does not already restore the visitor's address, declare the proxy (see the FAQ), otherwise all visitors share the proxy's address. Human Shield's "Trusted proxy IPs" list is used for this too.
 
 * Fixed: The Shield Security silentCAPTCHA option now asks Shield about the visitor as Shield identifies it. A forged X-Forwarded-For can no longer pass it, and visitors behind a proxy that only Shield knows about are no longer refused.
 
-* Fixed: On phones the signature field could not be signed: a finger scrolled the page instead of drawing. This happened when a speed plugin (Hummingbird, WP Rocket, LiteSpeed Cache and others) delays or defers JavaScript. The signature pad now starts whenever its script loads, a finger on the pad draws and does not move the page, and a signature drawn with a finger is saved with the form. Two signature fields on one form no longer draw on each other. The pad no longer changes the page's scrolling style, so the theme's layout is left as it is.
+* Fixed: On phones a signature drawn with a finger was refused with "This field is required", and with a speed plugin that delays or defers JavaScript (Hummingbird, WP Rocket, LiteSpeed Cache and others) the finger scrolled the page instead of drawing. The signature pad now starts whenever its script loads, a finger on the pad draws and does not move the page, and a signature drawn with a finger is saved with the form. Two signature fields on one form no longer draw on each other. The pad no longer changes the page's scrolling style, so the theme's layout is left as it is.
 * Fixed: With Easy Form Builder excluded from a speed plugin's "Delay JavaScript" while jQuery or the page's inline scripts are still delayed, a visitor who read the page for more than 10 seconds before touching it saw "jQuery is not loaded" instead of the form, and a form whose data came late could not be sent. The form now waits for jQuery and its data and starts as soon as they arrive.
 * Fixed: In the same setup, a first stroke on a signature pad on a phone scrolled the page and drew nothing. The pad is now ready before the first touch, and it keeps the finger from scrolling the page even before any script runs.
 * Fixed: With a speed plugin that loads the scripts asynchronously (such as Hummingbird's Asset Optimization), the form could stay on its loading screen.
+* Fixed: In the code finder, a file added to a reply was refused when the visitor's address had changed since the page was opened, for example on a phone that moved from Wi-Fi to mobile data.
 
 = 4.3.1 =
 
