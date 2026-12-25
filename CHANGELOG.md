@@ -473,6 +473,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Hardening: an uploaded `.heic` / `.heif` file is checked to be that image format (its `ftyp` box), on every host's
   libmagic version, and a `.tar` more closely; photos from phones and cameras upload as before. Tests:
   `tests/test-upload-guard.php`.
+* Hardening: a file put in an entry from the panel follows its field's own accepted types, size and storage: a field set
+  to "private" keeps this file in the private folder too. Tests: `tests/test-upload-checks-http.php`.
 
 ### Add-ons updated with this release
 

@@ -1861,7 +1861,7 @@ class Entries {
 
 	/**
 	 * AJAX efb_entry_upload_Emsfb: a file an administrator puts in an entry (spec §8.4-6): the upload policy of the
-	 * form's field (Upload_Guard::validate_file, source admin, the field's extensions), a pending-ledger row until
+	 * form's field (Upload_Guard::validate_file, source admin, the field's types, size and storage), a pending-ledger row until
 	 * the edit is saved (then released), never the old update_file_Emsfb endpoint.
 	 */
 	public static function ajax_upload() {
@@ -1875,14 +1875,14 @@ class Entries {
 		if (!$def || !in_array($def['type'] ?? '', self::FILE_TYPES, true) || empty($_FILES['file']) || !class_exists('\\Emsfb\\Upload_Guard')) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() checked the nonce
 			wp_send_json_success(array('success' => false, 'code' => 'efb_invalid', 'm' => self::t('pleaseEnterVaildValue', 'Please enter a valid value.')), 200);
 		}
-		$ctx = array('source' => 'admin', 'form_id' => (int) $e['form_id'], 'field' => $def, 'field_id' => $field, 'extensions' => Upload_Guard::field_extensions($def, 'admin'));
+		$ctx = array('source' => 'admin', 'form_id' => (int) $e['form_id'], 'field' => $def, 'field_id' => $field, 'field_extensions' => Upload_Guard::field_extensions($def, 'admin'), 'max_mb' => $def['max_fsize'] ?? null);
 		$ok = Upload_Guard::validate_file($_FILES['file'], $ctx); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ($ok !== true) wp_send_json_success(array('success' => false, 'code' => 'efb_file_invalid', 'm' => is_string($ok) ? $ok : Upload_Guard::type_message()), 200);
 		$orig = isset($_FILES['file']['name']) ? sanitize_file_name(wp_unslash($_FILES['file']['name'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$name = 'efb-PLG-' . wp_date('ymd') . '-' . wp_generate_password(12, false, false) . '.' . strtolower(pathinfo($orig, PATHINFO_EXTENSION));
 		if (Upload_Guard::is_blocked_extension(Upload_Guard::extension_of($name))) wp_send_json_success(array('success' => false, 'code' => 'efb_file_invalid', 'm' => Upload_Guard::type_message()), 200);
 		$bytes = function_exists('emsfb_read_file_efb') ? emsfb_read_file_efb($_FILES['file']['tmp_name']) : file_get_contents($_FILES['file']['tmp_name']); // phpcs:ignore
-		$up = $bytes === false ? array('error' => 'read') : wp_upload_bits($name, null, $bytes);
+		$up = $bytes === false ? array('error' => 'read') : Uploads::store_upload($name, $bytes, Uploads::config($def)['file_store']);
 		if (!is_array($up) || !empty($up['error']) || empty($up['url'])) wp_send_json_success(array('success' => false, 'code' => 'efb_file_invalid', 'm' => Upload_Guard::type_message()), 200);
 		Upload_Guard::track_pending_upload($up['file'], (int) $e['form_id'], $field);
 		wp_send_json_success(array('success' => true, 'url' => is_ssl() ? str_replace('http://', 'https://', $up['url']) : $up['url'], 'name' => wp_basename($up['file'])), 200);
