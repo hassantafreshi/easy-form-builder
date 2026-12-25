@@ -20,7 +20,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Coupons {
 
-	const ERRORS = array( 'coupon_invalid', 'coupon_expired', 'coupon_not_started', 'coupon_used_up', 'coupon_min_total', 'coupon_currency', 'coupon_email_used', 'coupon_email_needed', 'coupon_covers_all', 'coupon_off' );
+	const ERRORS = array( 'coupon_invalid', 'coupon_expired', 'coupon_not_started', 'coupon_used_up', 'coupon_min_total', 'coupon_currency', 'coupon_email_used', 'coupon_email_needed', 'coupon_covers_all', 'coupon_off', 'coupon_open' );
+
+	/** Why the last hold() was refused: the code ran out, or this visitor's address holds its share of it already. */
+	public static $refused = 'coupon_used_up';
+
+	/** The visitor's counter the last hold() used, until bind() keeps it with the payment. */
+	private static $mine = '';
 
 	public static function register() {
 		if ( function_exists( 'add_action' ) ) add_action( 'efb_payment_status_changed', array( __CLASS__, 'on_status' ), 5, 4 );
@@ -227,17 +233,57 @@ class Coupons {
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` WHERE coupon_code = %s AND LOWER(payer_email) = %s AND status IN ('created','pending','authorized','paid','partially_refunded')", $code, strtolower( trim( (string) $email ) ) ) . $and );
 	}
 
-	/** One use held for a payment about to be stored: false when the limit is reached meanwhile (race). */
+	/**
+	 * One use held for a payment about to be stored: false when the limit is reached meanwhile (race), or when the unpaid
+	 * payments started from this visitor's address hold their share already (a quarter of the uses, at least 2, never all).
+	 */
 	public static function hold( $id ) {
 		global $wpdb;
 		$t = self::table();
+		self::$refused = 'coupon_used_up';
+		self::$mine = '';
+		$max = (int) ( self::get( $id )['max_uses'] ?? 0 );
+		if ( $max > 1 && class_exists( '\Emsfb\Rate_Limit' ) && class_exists( '\Emsfb\Privacy' ) && \Emsfb\Rate_Limit::ready() ) {
+			$b = \Emsfb\Rate_Limit::bucket( 'cph', (int) $id . '|' . \Emsfb\Privacy::limit_addr( \Emsfb\Privacy::client_ip() ), 'open' );
+			if ( ! \Emsfb\Rate_Limit::reserve_bucket( $b, 'cph', gmdate( 'Y-m-d H:i:s', Store::time() + self::KEEP ), min( $max - 1, max( 2, (int) ceil( $max / 4 ) ) ) ) ) {
+				self::$refused = 'coupon_open';
+				return false;
+			}
+			self::$mine = $b;
+		}
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		return (int) $wpdb->query( $wpdb->prepare( "UPDATE `{$t}` SET held = held + 1 WHERE id = %d AND active = 1 AND (max_uses = 0 OR used + held < max_uses)", (int) $id ) ) === 1;
+		if ( (int) $wpdb->query( $wpdb->prepare( "UPDATE `{$t}` SET held = held + 1 WHERE id = %d AND active = 1 AND (max_uses = 0 OR used + held < max_uses)", (int) $id ) ) === 1 ) return true;
+		self::let_go( self::$mine );
+		return false;
+	}
+
+	const KEEP = 172800; // seconds a visitor's open holds are counted (two days: most unpaid payments end after one)
+
+	/** The payment of the last hold() was stored: its visitor's counter goes down when the hold is given back. $from: the attempt whose hold it took over. */
+	public static function bind( $payment_id, $from = 0 ) {
+		$b = $from ? (string) get_transient( 'efb_cph_' . (int) $from ) : self::$mine;
+		self::$mine = '';
+		if ( $from ) delete_transient( 'efb_cph_' . (int) $from );
+		if ( $b !== '' ) set_transient( 'efb_cph_' . (int) $payment_id, $b, self::KEEP );
+	}
+
+	private static function let_go( $bucket ) {
+		self::$mine = '';
+		if ( is_string( $bucket ) && $bucket !== '' ) \Emsfb\Rate_Limit::release_bucket( $bucket );
+	}
+
+	/** One held use of a payment given back, once per payment. */
+	private static function drop( array $p, $id ) {
+		if ( ! self::once( $p, 'release' ) ) return;
+		self::bump( $id, 'held', -1 );
+		self::let_go( get_transient( 'efb_cph_' . (int) $p['id'] ) );
+		delete_transient( 'efb_cph_' . (int) $p['id'] );
 	}
 
 	/** Gives back a hold taken by hold() when no payment row was stored after all. */
 	public static function unhold( $id ) {
 		self::bump( (int) $id, 'held', -1 );
+		self::let_go( self::$mine );
 	}
 
 	private static function bump( $id, $col, $by ) {
@@ -272,12 +318,12 @@ class Coupons {
 		if ( ! $c ) return;
 		if ( $to === 'paid' ) {
 			if ( self::once( $p, 'use' ) ) self::bump( $c['id'], 'used', 1 );
-			if ( self::once( $p, 'release' ) ) self::bump( $c['id'], 'held', -1 );
+			self::drop( $p, $c['id'] );
 		} elseif ( in_array( $to, array( 'failed', 'canceled', 'expired' ), true ) ) {
-			if ( self::once( $p, 'release' ) ) self::bump( $c['id'], 'held', -1 );
+			self::drop( $p, $c['id'] );
 		} elseif ( $to === 'refunded' ) {
 			if ( self::was( $p, 'use' ) && self::once( $p, 'unuse' ) ) self::bump( $c['id'], 'used', -1 );
-			if ( self::once( $p, 'release' ) ) self::bump( $c['id'], 'held', -1 );
+			self::drop( $p, $c['id'] );
 		}
 	}
 
@@ -285,7 +331,7 @@ class Coupons {
 	public static function release( array $p ) {
 		if ( empty( $p['coupon_code'] ) ) return;
 		$c = self::find( $p['coupon_code'] );
-		if ( $c && self::once( $p, 'release' ) ) self::bump( $c['id'], 'held', -1 );
+		if ( $c ) self::drop( $p, $c['id'] );
 	}
 
 	/**
@@ -295,6 +341,7 @@ class Coupons {
 	 * unhold() when no row is stored), 0 when the code ran out or was deleted meanwhile (no new attempt is made).
 	 */
 	public static function carry( array $prev ) {
+		self::$refused = 'coupon_used_up';
 		$c = self::find( $prev['coupon_code'] );
 		if ( ! $c ) return 0;
 		if ( in_array( $prev['status'], array( 'created', 'pending' ), true ) && self::once( $prev, 'release' ) ) return 1;
@@ -345,6 +392,9 @@ class Coupons {
 				return __( 'This code is not active yet.', 'easy-form-builder' );
 			case 'coupon_used_up':
 				return __( 'This code has reached its usage limit.', 'easy-form-builder' );
+			case 'coupon_open':
+				/* translators: "code" is a discount code */
+				return __( 'This code is already in use in a payment that was started from your connection and is not paid yet. Please finish that payment, or try again later.', 'easy-form-builder' );
 			case 'coupon_email_used':
 				return __( 'This code has already been used with your e-mail address.', 'easy-form-builder' );
 			case 'coupon_email_needed':

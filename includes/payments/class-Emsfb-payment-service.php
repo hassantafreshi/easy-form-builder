@@ -483,8 +483,22 @@ class Service {
 			$again = Coupons::check( $coupon['code'], $form, $form_id, strtolower( $payer['email'] ) );
 			if ( empty( $again['ok'] ) ) return self::fail( $again['error'] );
 			if ( ! empty( $again['per_email'] ) && $payer['email'] === '' ) return self::fail( 'coupon_email_needed' );
-			if ( ! Coupons::hold( $coupon['id'] ) ) return self::fail( 'coupon_used_up' );
 		}
+		// Everything about this attempt is in order: only now it counts on the form's limit.
+		if ( ! self::form_place( $form_id ) ) return self::fail( 'efb_rate_limited' );
+		if ( $coupon && ! Coupons::hold( $coupon['id'] ) ) {
+			self::form_place( $form_id, true );
+			return self::fail( Coupons::$refused );
+		}
+		// Given back when no payment is stored, also when store_entry answers the visitor itself and ends the request.
+		$open = true;
+		$undo = function () use ( &$open, $coupon, $form_id ) {
+			if ( ! $open ) return;
+			$open = false;
+			if ( $coupon ) Coupons::unhold( $coupon['id'] );
+			self::form_place( $form_id, true );
+		};
+		register_shutdown_function( $undo );
 
 		$rows = array();
 		foreach ( $a['rows'] as $r ) {
@@ -497,7 +511,7 @@ class Service {
 		}
 		$entry = call_user_func( $a['store_entry'], $rows );
 		if ( ! is_array( $entry ) || empty( $entry['track'] ) ) {
-			if ( $coupon ) Coupons::unhold( $coupon['id'] );
+			$undo();
 			return self::fail( 'gateway_error' );
 		}
 
@@ -527,10 +541,12 @@ class Service {
 			'ip'           => isset( $a['ip'] ) ? substr( (string) $a['ip'], 0, 45 ) : '',
 		) );
 		if ( ! $p ) {
-			if ( $coupon ) Coupons::unhold( $coupon['id'] );
+			$undo();
 			$prev = Store::find_by_attempt( $form_id, $attempt );
 			return $prev ? self::replay( $prev ) : self::fail( 'gateway_error' );
 		}
+		$open = false;
+		if ( $coupon ) Coupons::bind( $p['id'] );
 		Store::log_event( $p['id'], $slug, 'api', array( 'type' => 'create', 'to_status' => 'created', 'note' => 'quote ' . $quote['hash'] ) );
 		// P2 review R2: two payments sent at once by one e-mail both passed the per-e-mail check; counted again now
 		// that this row is stored, only the earlier ones keep the code.
@@ -834,15 +850,16 @@ class Service {
 		$method = isset( $a['method'] ) && is_string( $a['method'] ) && preg_match( '/^[a-z0-9_]{1,30}$/', $a['method'] ) ? $a['method'] : '';
 		$limit = self::method_limit( $gw, $settings, $method, (int) $prev['amount_minor'], $prev['currency'], $locale );
 		if ( $limit ) return $limit;
+		if ( ! self::form_place( $prev['form_id'] ) ) return self::fail( 'efb_rate_limited' );
 		// F11: an entry whose place was given back (failed / expired payment) takes it again, or the
 		// form filled up or closed meanwhile: refused before a new attempt is created.
 		if ( function_exists( 'apply_filters' ) ) {
 			$gate = apply_filters( 'efb_payment_retry_gate', null, $prev );
-			if ( is_array( $gate ) && ! empty( $gate['code'] ) ) return self::fail( (string) $gate['code'], array( 'visitor' => isset( $gate['m'] ) ? (string) $gate['m'] : '' ) );
+			if ( is_array( $gate ) && ! empty( $gate['code'] ) && self::form_place( $prev['form_id'], true ) ) return self::fail( (string) $gate['code'], array( 'visitor' => isset( $gate['m'] ) ? (string) $gate['m'] : '' ) );
 		}
 		// §8.7: the code's use goes with the new attempt (taken over, or held again when the old one was closed).
 		$carried = empty( $prev['coupon_code'] ) ? 1 : Coupons::carry( $prev );
-		if ( $carried === 0 ) return self::fail( 'coupon_used_up' );
+		if ( $carried === 0 && self::form_place( $prev['form_id'], true ) ) return self::fail( Coupons::$refused );
 
 		$p = Store::insert( array(
 			'uid'          => Store::new_uid(),
@@ -870,9 +887,11 @@ class Service {
 				$c = Coupons::find( $prev['coupon_code'] );
 				if ( $c ) Coupons::unhold( $c['id'] );
 			}
+			self::form_place( $prev['form_id'], true );
 			$again = Store::find_by_attempt( (int) $prev['form_id'], $attempt );
 			return $again ? self::replay( $again ) : self::fail( 'gateway_error' );
 		}
+		if ( $prev['coupon_code'] !== '' ) Coupons::bind( $p['id'], $carried === 1 ? $prev['id'] : 0 );
 		Store::log_event( $p['id'], $p['gateway'], 'api', array( 'type' => 'create', 'to_status' => 'created', 'note' => 'retry of ' . $prev['uid'] ) );
 		if ( in_array( $prev['status'], array( 'created', 'pending' ), true ) ) {
 			try { $gw->cancel( new Payment( $prev ), $settings ); } catch ( \Throwable $e ) {} // phpcs:ignore Generic.CodeAnalysis.EmptyStatement -- best effort; a late payment is still taken
@@ -912,17 +931,22 @@ class Service {
 		return self::minute_ok( 'pcf' . (int) $form_id, $limit );
 	}
 
+	/** The place of an attempt that is about to reach a provider on its form's minute (create and retry); $back: not started after all (true). */
+	private static function form_place( $form_id, $back = false ) {
+		$form_id = (int) $form_id;
+		if ( ! $back ) return self::form_rate_ok( $form_id, function_exists( 'apply_filters' ) ? (int) apply_filters( 'efb_payment_form_per_minute', 60, $form_id ) : 60 );
+		if ( class_exists( '\Emsfb\Rate_Limit' ) ) \Emsfb\Rate_Limit::release( 'pmt', 'pcf' . $form_id, (string) (int) floor( Store::time() / 60 ) );
+		return true;
+	}
+
 	/** POST payments/retry {uid, sig, attempt_key, method, client_token, client_data, locale} (nonce; same limits as create). */
 	public static function handle_retry( \WP_REST_Request $r ) {
 		$j = $r->get_json_params();
 		$j = is_array( $j ) ? $j : array();
 		$sc = function ( $k ) use ( $j ) { return isset( $j[ $k ] ) && is_scalar( $j[ $k ] ) ? (string) $j[ $k ] : ''; };
-		$prev = Store::ready() ? Store::find_by_uid( $sc( 'uid' ) ) : null;
+		$busy = self::fail( 'efb_rate_limited' );
 		$per_ip = function_exists( 'apply_filters' ) ? (int) apply_filters( 'efb_payment_create_per_minute', 10 ) : 10;
-		if ( ! self::rate_ok( 'pc', $per_ip ) || ! self::form_rate_ok( $prev ? (int) $prev['form_id'] : 0, 30 ) ) {
-			return self::rest( array( 'success' => true, 'data' => array( 'success' => false, 'code' => 'efb_rate_limited', 'm' => self::message( 'rate_limited' ) ) ), 429, true );
-		}
-		$out = self::retry( array(
+		$out = ! self::rate_ok( 'pc', $per_ip ) ? $busy : self::retry( array(
 			'uid'          => $sc( 'uid' ),
 			'sig'          => $sc( 'sig' ),
 			'attempt_key'  => strtolower( $sc( 'attempt_key' ) ),
@@ -931,7 +955,7 @@ class Service {
 			'client_token' => $sc( 'client_token' ),
 			'client_data'  => isset( $j['client_data'] ) && is_array( $j['client_data'] ) ? $j['client_data'] : array(),
 		) );
-		return self::rest( array( 'success' => true, 'data' => $out ), 200, true );
+		return self::rest( array( 'success' => true, 'data' => $out ), ( $out['code'] ?? '' ) === $busy['code'] ? 429 : 200, true );
 	}
 
 	/** A repeated attempt (double click, lost answer): the first answer again. */

@@ -10768,8 +10768,8 @@ public function check_nonce_permission_efb($request) {
 		if (!$pay || !class_exists('\\Emsfb\\Payments\\Service')) {
 			wp_send_json_error(array('code' => 'efb_invalid_payload', 'm' => __('Invalid form request.', 'easy-form-builder')), 400);
 		}
-		// Card-testing guard: payment attempts per visitor and per form.
-		if (!\Emsfb\Payments\Service::rate_ok('pc', (int) apply_filters('efb_payment_create_per_minute', 10)) || !\Emsfb\Payments\Service::form_rate_ok(isset($data['id']) && is_scalar($data['id']) ? (int) $data['id'] : 0, 30)) {
+		// Card-testing guard: payment attempts per visitor (Service::create() counts those of the form, once one is about to start).
+		if (!\Emsfb\Payments\Service::rate_ok('pc', (int) apply_filters('efb_payment_create_per_minute', 10))) {
 			wp_send_json_error(array('code' => 'efb_rate_limited', 'm' => __('Too many payment attempts. Please wait a minute and try again.', 'easy-form-builder')), 429);
 		}
 		$scalar = function ($k) use ($pay) { return isset($pay[$k]) && is_scalar($pay[$k]) ? (string) $pay[$k] : ''; };
@@ -10862,6 +10862,7 @@ public function check_nonce_permission_efb($request) {
 			'description'    => (isset($request_data['name']) && is_scalar($request_data['name']) ? sanitize_text_field($request_data['name']) : ''),
 			'store_entry'    => $store_entry,
 		));
+		if (($res['code'] ?? '') === 'efb_rate_limited') wp_send_json_error(array('code' => $res['code'], 'm' => $res['m']), 429);
 		$fresh = !empty($res['success']) && empty($res['replay']);
 		$track = isset($res['track']) ? (string) $res['track'] : '';
 		if ($fresh && $track !== '') {

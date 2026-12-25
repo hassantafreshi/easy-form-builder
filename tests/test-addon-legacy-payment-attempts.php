@@ -3,9 +3,10 @@
  * Older Stripe, PayPal and Persia Pay field: payment attempts are counted per visitor and per form, on the counters core's
  * own payment fields use.
  *
- *  1. an attempt within the limits goes on (the form is read); one over them is answered at once with a readable sentence
- *     and a code, before the form is read or a provider is asked;
- *  2. a visitor over the own limit does not use up the form's; both limits have a filter;
+ *  1. an attempt over the visitor's limit is answered at once with a readable sentence and a code, before the form is read;
+ *     one over the form's limit is answered the same way before a provider is asked;
+ *  2. the form's limit counts only an attempt that is about to reach the provider: one that is refused before (no such
+ *     form, nothing to pay) or by the visitor's own limit does not use it up; both limits have a filter;
  *  3. on a core without these counters the add-on works as before;
  *  4. PayPal: asking about a subscription, and taking an approved order, are counted per visitor, and so is Stripe's
  *     check after a charge; over it the page may ask again (429), nothing changes; an older core counts none.
@@ -61,38 +62,48 @@ else {
 	require $dir . '/zarinpal.php';
 }
 if (!function_exists('wp_get_current_user')) { function wp_get_current_user() { return new class { public $user_nicename = ''; public function exists() { return false; } }; } }
+if (!function_exists('get_bloginfo')) { function get_bloginfo() { return 'Site'; } }
 if (!function_exists('absint')) { function absint($v) { return abs((int) $v); } }
-/** Reads of the stored form are counted; there is no such form, so nothing is ever charged here. */
-class EfbLaDb { public $prefix = 'wp_'; public $last_error = ''; public $reads = 0; public function prepare($q) { return $q; } public function esc_like($s) { return $s; } public function get_results($q) { $this->reads++; return array(); } public function get_var($q) { return null; } public function get_row($q) { return null; } }
-class EfbLaPub { public $id = 0; public $ip = ''; public $value = ''; public $name = ''; public $lanText = array(); public $setting; public $db; public $efbFunction; public function __construct() { $this->db = $GLOBALS['wpdb']; $this->setting = get_setting_Emsfb(); $this->efbFunction = new class { public function text_efb() { return array('sxnlex' => 'x'); } }; } public function get_ip_address() { return '203.0.113.7'; } }
+/** Reads of the stored form are counted; without $form there is no such form. */
+class EfbLaDb { public $form = array(); public $prefix = 'wp_'; public $last_error = ''; public $reads = 0; public function prepare($q) { return $q; } public function esc_like($s) { return $s; } public function get_results($q) { $this->reads++; return $this->form ? array((object) array('form_structer' => json_encode($this->form), 'form_type' => 'payment')) : array(); } public function get_var($q) { return null; } public function get_row($q) { return null; } }
+class EfbLaPub { public $id = 0; public $ip = ''; public $value = ''; public $name = ''; public $lanText = array(); public $setting; public $db; public $efbFunction; public function __construct() { $this->db = $GLOBALS['wpdb']; $this->setting = get_setting_Emsfb(); $this->efbFunction = new class { public function text_efb() { return array('sxnlex' => 'x'); } }; } public function get_ip_address() { return '203.0.113.7'; } public function insert_message_db() { return 'TRACK1'; } }
 if ($gw === 'paypal') { class_alias('EfbLaPub', 'Emsfb\_Public'); $pp_db = $GLOBALS['wpdb']; }
 
+if ($gw === 'persiapay') eval('namespace Emsfb; class EfbLaZarin extends zarinPalEFB { public function create_bill_zarinPal($j, $c) { $GLOBALS["pp_calls"][] = "bill"; return array("success" => false, "re" => ""); } }');
+$paid = array(array('type' => 'payment', 'formName' => 'Form', 'paymentmethod' => 'charge', 'currency' => $gw === 'persiapay' ? 'IRR' : 'USD'), array('type' => 'payRadio', 'id_' => 'rad1', 'name' => 'Ticket'), array('type' => 'option', 'id_' => 'opt1', 'parent' => 'rad1', 'value' => 'Adult', 'price' => '70000'));
+$ticket = array(array('id_' => 'rad1', 'id_ob' => 'opt1', 'name' => 'Ticket', 'type' => 'payRadio', 'value' => 'Adult', 'price' => '70000', 'form_id' => 7));
+$asked = false; // the last attempt reached the provider
 /** One payment attempt: [the form was read, code, sentence length > 20, limits asked]. */
-$try = function ($ip = true, $form = true) use ($gw, $old) {
-	$db = $GLOBALS['wpdb'] = new EfbLaDb(); $GLOBALS['pp_calls'] = array();
+$try = function ($ip = true, $form = true, $stored = array(), $rows = array()) use ($gw, $old, &$asked) {
+	$db = $GLOBALS['wpdb'] = new EfbLaDb(); $GLOBALS['pp_calls'] = array(); $db->form = $stored;
+	if ($gw === 'stripe') $GLOBALS['sl_http']->calls = array();
 	if (!$old) { \Emsfb\Payments\Service::$calls = array(); \Emsfb\Payments\Service::$ip = $ip; \Emsfb\Payments\Service::$form = $form; }
-	$req = new WP_REST_Request(array('id' => 7, 'sid' => 's', 'name' => 'Form', 'token' => 'tok_visa', 'url' => 'https://site.example/', 'paymentType' => 'one-time', 'value' => '[]'));
+	$req = new WP_REST_Request(array('id' => 7, 'sid' => 's', 'name' => 'Form', 'token' => 'tok_visa', 'url' => 'https://site.example/', 'paymentType' => 'one-time', 'value' => json_encode($rows)));
 	$pub = new EfbLaPub(); $a = array();
 	try {
 		if ($gw === 'stripe') \Emsfb\Stripe_Legacy_Efb::instance($pub)->pay_stripe_sub_Emsfb_api($req);
 		elseif ($gw === 'paypal') (new \Emsfb\PaypalHandler((object) array('paypalPKey' => 'CLIENT-ID-PLACEHOLDER', 'paypalSKey' => 'SECRET-PLACEHOLDER')))->handle_create_payment($req, $pub);
-		else (new \Emsfb\zarinPalEFB())->pay_persia_sub_Emsfb_api($req, $pub);
+		else (new \Emsfb\EfbLaZarin())->pay_persia_sub_Emsfb_api($req, $pub);
 	} catch (EfbJsonResponse $r) { $a = (array) $r->data; }
+	$asked = count($gw === 'stripe' ? $GLOBALS['sl_http']->calls : $GLOBALS['pp_calls']) > 0;
 	return array($db->reads > 0, $a['success'] ?? null, $a['code'] ?? '', strpos($a['m'] ?? '', 'wait a minute') !== false, $old ? array() : \Emsfb\Payments\Service::$calls);
 };
 if ($old) {
 	t("{$gw}: a core without the counters: the attempt goes on", $try(), array(true, false, '', false, array()));
 	t_end();
 }
-t("{$gw}: an attempt within both limits goes on", $try(), array(true, false, '', false, array('ip pc 10', 'form 7 60')));
+t("{$gw}: an attempt at a form that is not there does not use the form's limit", $try(), array(true, false, '', false, array('ip pc 10')));
+t("{$gw}: one with nothing to pay does not use it either", array($try(true, true, $paid, array()), $asked), array(array(true, false, '', false, array('ip pc 10')), false));
+$r = $try(true, true, $paid, $ticket);
+t("{$gw}: a payment within both limits reaches the provider and counts on both", array($r[4], $asked), array(array('ip pc 10', 'form 7 60'), true));
 t("{$gw}: over the visitor's limit: answered at once, the form's counter is not used", $try(false), array(false, false, 'efb_rate_limited', true, array('ip pc 10')));
-t("{$gw}: over the form's limit: answered at once", $try(true, false), array(false, false, 'efb_rate_limited', true, array('ip pc 10', 'form 7 60')));
+t("{$gw}: over the form's limit: a payment is answered before the provider is asked", array($try(true, false, $paid, $ticket), $asked), array(array(true, false, 'efb_rate_limited', true, array('ip pc 10', 'form 7 60')), false));
 if ($gw === 'stripe') {
 	$confirm = function ($ip) { \Emsfb\Payments\Service::$calls = array(); \Emsfb\Payments\Service::$ip = $ip; $GLOBALS['wpdb'] = new EfbLaDb(); $GLOBALS['sl_http']->calls = array(); try { \Emsfb\Stripe_Legacy_Efb::instance(new EfbLaPub())->pay_stripe_confirm_Emsfb_api(new WP_REST_Request(array('paymentIntentId' => 'pi_1', 'trackid' => 'T1'))); } catch (EfbJsonResponse $r) { return array($r->code_http, $r->data['code'] ?? '', $GLOBALS['sl_http']->calls, \Emsfb\Payments\Service::$calls); } };
 	t('the check after a charge over the limit: 429, Stripe is not asked', $confirm(false), array(429, 'efb_rate_limited', array(), array('ip sc 30')));
 	t('… within it the record is read', $confirm(true)[0], 409);
 	$GLOBALS['sl_filters'] = array('efb_payment_create_per_minute' => function () { return 3; }, 'efb_payment_form_per_minute' => function ($v, $id) { return $v + $id; });
-	t('both limits have a filter', $try()[4], array('ip pc 3', 'form 7 67'));
+	t('both limits have a filter', $try(true, true, $paid, $ticket)[4], array('ip pc 3', 'form 7 67'));
 }
 if ($gw === 'paypal') {
 	$db = $GLOBALS['wpdb'] = $pp_db;

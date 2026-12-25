@@ -648,6 +648,15 @@ WordPress 6.3 or later and PHP 7.4 or later.
   now takes it out of the answer. The Auto-Populate, Conditional Logic and Address & Postal add-ons got the same for their
   screens and the map (newer add-on files). Tests: `tests/test-builder-text-markup.js`,
   `tests/test-multiselect-choice-text.js`, `tests/test-form-row-attributes.php`.
+* Changed: the limit of payment attempts of one form (now 60 a minute; filter `efb_payment_form_per_minute`, also for the
+  newer gateways) counts an attempt when its payment is about to start, after the form's own checks; the limit per visitor
+  (10 a minute) is still asked first. The older Stripe, PayPal and Persia Pay fields do the same (newer add-on files).
+* Hardening: of a discount code with a maximum of uses, the unpaid payments started from one address hold at most a
+  quarter of the uses (at least 2, never all); a paid, failed or expired one frees its share, and a visitor over it reads
+  why (`coupon_open`). A held use is given back when the entry is not stored after all. Tests:
+  `tests/test-pay-limit-places.php`, `tests/test-addon-legacy-payment-attempts.php`.
+* Changed: in the customer portal an entry that waits for its payment cannot be closed by its owner (the site's staff can);
+  a paid one is closed and reopened as before. Tests: `tests/test-portal-core-http.php`.
 
 ### Add-ons updated with this release
 
