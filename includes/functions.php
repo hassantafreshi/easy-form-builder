@@ -1570,8 +1570,7 @@ if ( ! function_exists( 'emsfb_notice_count_efb' ) ) {
 	 * @return string
 	 */
 	function emsfb_notice_count_efb( $n, $tr = true ) {
-		$s = number_format_i18n( (int) $n );
-		return $tr && class_exists( '\\Emsfb\\Form_Gate' ) ? \Emsfb\Form_Gate::locale_digits( $s ) : $s;
+		return $tr && class_exists( '\\Emsfb\\Form_Gate' ) ? \Emsfb\Form_Gate::fmt_number( $n ) : number_format_i18n( (int) $n );
 	}
 }
 

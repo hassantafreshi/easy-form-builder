@@ -15,6 +15,8 @@ namespace {
 	function __($s) { return $GLOBALS['efb_pack'][$GLOBALS['efb_loc']][$s] ?? $s; }
 	function get_locale() { return $GLOBALS['efb_loc']; }
 	function determine_locale() { return $GLOBALS['efb_loc']; }
+	// WordPress' own words: it has "Pending", not the other statuses.
+	function get_translations_for_domain($d) { return new class { public function translate($s) { return array('fa_IR' => array('Pending' => 'در انتظار'), 'ar' => array('Pending' => 'بإنتظار المراجعة'))[$GLOBALS['efb_loc']][$s] ?? $s; } }; }
 }
 namespace Emsfb\Payments {
 	class Settings { public static function load($slug) { return new self(); } }
@@ -27,6 +29,8 @@ namespace Emsfb\Payments {
 		public function has_all() { return is_array($this->all); }
 	}
 	class Test_Gw_All extends Test_Gw { public function method_labels() { return array('all' => 'All methods (choose on the PayTabs page)', 'creditcard' => 'Credit / debit card', 'mada' => 'mada'); } }
+	/** Paymob: its list of names is behind method_names(); method_labels() is its own (private). */
+	class Test_Gw_Names { public function label() { return 'Paymob'; } public function methods($s) { return array(); } private static function method_labels() { return array('all' => 'All methods', 'wallet' => 'Mobile wallet', 'kiosk' => 'Pay at a kiosk'); } public static function method_names() { return self::method_labels(); } }
 	class Registry {
 		public static function all() {
 			return array(
@@ -37,6 +41,8 @@ namespace Emsfb\Payments {
 				'zarinpalgate' => new Test_Gw('ZarinPal'),
 				'markup' => new Test_Gw('<b>Pay & Go</b>', array(array('card', '<i>Card</i>'))),
 				'broken' => new Test_Gw('Broken'),
+				'paymob' => new Test_Gw_Names(),
+				'tappay' => new Test_Gw('Tap'), 'payplug' => new Test_Gw('Payplug'), 'xendit' => new Test_Gw('Xendit'),
 			);
 		}
 		public static function normalize_methods($list) { $o = array(); foreach ((array) $list as $m) if (is_array($m) && isset($m[0], $m[1]) && preg_match('/^[a-z0-9_]{1,30}$/', (string) $m[0])) $o[] = array((string) $m[0], (string) $m[1]); return $o; }
@@ -49,7 +55,7 @@ namespace Emsfb\Payments {
 namespace {
 	// emsfb_phrase_or_existing_efb(): the real one, cut out of functions.php (that file needs WordPress to load).
 	$efb_src = file_get_contents(dirname(__DIR__) . '/includes/functions.php');
-	if (preg_match('/\tfunction emsfb_phrase_or_existing_efb\(.*?\n\t\}\n/s', $efb_src, $efb_m)) eval($efb_m[0]);
+	foreach (array('emsfb_phrase_or_existing_efb', 'emsfb_wp_phrase_efb') as $efb_f) if (preg_match('/\tfunction ' . $efb_f . '\(.*?\n\t\}\n/s', $efb_src, $efb_m)) eval($efb_m[0]);
 	require dirname(__DIR__) . '/includes/payments/class-Emsfb-payment-row.php';
 	/** The rows the box is drawn for: the kinds an entry can hold. */
 	function efb_r21_rows() {
@@ -71,6 +77,13 @@ namespace {
 			'created' => $fw('mollie', '', 'created'),
 			'authorized' => $fw('mollie', 'creditcard', 'authorized'),
 			'omise, its add-on is off' => $fw('omise', 'promptpay', 'paid'),
+			'paymob, wallet (no integration set)' => $fw('paymob', 'wallet', 'paid'),
+			'paymob, kiosk, pending' => $fw('paymob', 'kiosk', 'pending'),
+			'paytabs, a card brand' => $fw('paytabs', 'visa', 'paid'),
+			'tap, a card brand' => $fw('tappay', 'american_express', 'paid'),
+			'payplug, oney' => $fw('payplug', 'oney_x3_with_fees', 'paid'),
+			'stripe, a US bank account' => $fw('stripecheckout', 'us_bank_account', 'paid'),
+			'xendit, any' => $fw('xendit', 'any', 'pending'),
 			'a gateway nothing knows' => $fw('acmepay', 'bank_xfer', 'expired'),
 			'a status of a later version' => $fw('paypalcheckout', 'paypal', 'disputed'),
 			'a gateway named with markup' => $fw('markup', 'card', 'paid'),

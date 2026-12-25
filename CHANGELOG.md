@@ -127,6 +127,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
   checks failed could wait for the daily job without its mails. What the open page asks no longer lengthens the job's
   back-off, and payments that wait for theirs (or whose add-on is off) never hide one that is due.
   Test: `tests/test-pay-reconcile-next-r21.php`.
+* Payments (QA r21, decision 22): the payment box of an entry, the Payments list and details and the
+  receipt's `{payment_method}` name the method ("Mobile wallet", "Visa", "3x Oney", "ACH Direct Debit"), not its id
+  ("wallet", "visa", "oney_x3_with_fees", "us_bank_account"); "all", the choice on the form of a payment that is not made
+  yet, is not shown. The Payments list has the status words of the box, and "Pending" has WordPress' own translation where
+  the language pack lacks it. Counts in Persian and Arabic notices have their thousands separator ("۵٬۰۰۰").
+  Tests: `tests/test-pay-row-names-r21.php`, `.js`, `tests/test-notify-count-r21.php`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'

@@ -192,19 +192,11 @@ class Admin {
 		echo $i > 10 ? '</ul></details></section>' : '</ul></section>';
 	}
 
+	/** The status in the words of the entry's payment box (QA r21: Payment_Row, one list). */
 	public static function status_label( $s ) {
-		$l = array(
-			'created'            => __( 'Created', 'easy-form-builder' ),
-			'pending'            => __( 'Pending', 'easy-form-builder' ),
-			'authorized'         => __( 'Authorized', 'easy-form-builder' ),
-			'paid'               => __( 'Paid', 'easy-form-builder' ),
-			'failed'             => __( 'Failed', 'easy-form-builder' ),
-			'canceled'           => __( 'Canceled', 'easy-form-builder' ),
-			'expired'            => __( 'Expired', 'easy-form-builder' ),
-			'refunded'           => __( 'Refunded', 'easy-form-builder' ),
-			'partially_refunded' => __( 'Partially refunded', 'easy-form-builder' ),
-		);
-		return isset( $l[ $s ] ) ? $l[ $s ] : $s;
+		if ( function_exists( 'get_efbFunction' ) ) get_efbFunction(); // functions.php: Payment_Row and the phrases
+		if ( ! class_exists( '\Emsfb\Payment_Row' ) ) require_once __DIR__ . '/class-Emsfb-payment-row.php';
+		return \Emsfb\Payment_Row::names( array( 'status' => (string) $s ) )['status'];
 	}
 
 	public static function mode_label( $m ) {
@@ -296,9 +288,9 @@ class Admin {
 		$stats = Store::stats( $f['mode'] );
 		echo '<div class="efb-pay-stats">';
 		foreach ( $stats['paid'] as $row ) {
-			echo '<div class="efb-pay-stat"><span>' . esc_html__( 'Paid', 'easy-form-builder' ) . ' <bdi>' . esc_html( $row['currency'] ) . '</bdi></span><strong><bdi>' . esc_html( Money::format( (int) $row['total'], $row['currency'], get_user_locale(), isset( $row['gateway'] ) ? (string) $row['gateway'] : '' ) ) . '</bdi></strong></div>';
+			echo '<div class="efb-pay-stat"><span>' . esc_html( self::status_label( 'paid' ) ) . ' <bdi>' . esc_html( $row['currency'] ) . '</bdi></span><strong><bdi>' . esc_html( Money::format( (int) $row['total'], $row['currency'], get_user_locale(), isset( $row['gateway'] ) ? (string) $row['gateway'] : '' ) ) . '</bdi></strong></div>';
 		}
-		echo '<div class="efb-pay-stat"><span>' . esc_html__( 'Pending', 'easy-form-builder' ) . '</span><strong>' . esc_html( number_format_i18n( $stats['pending'] ) ) . '</strong></div></div>';
+		echo '<div class="efb-pay-stat"><span>' . esc_html( self::status_label( 'pending' ) ) . '</span><strong>' . esc_html( number_format_i18n( $stats['pending'] ) ) . '</strong></div></div>';
 
 		echo '<form method="get" class="efb-pay-filters"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '">';
 		echo '<label>' . esc_html__( 'Gateway', 'easy-form-builder' ) . ' <select name="gateway"><option value="">' . esc_html__( 'All', 'easy-form-builder' ) . '</option>';
@@ -338,7 +330,7 @@ class Admin {
 				'form'    => (string) (int) $p['form_id'],
 				'track'   => '<code><bdi>' . esc_html( $p['track'] ) . '</bdi></code>',
 				'gateway' => esc_html( $g ? $g->label() : Readiness::addon_name( $p['gateway'] ) ),
-				'method'  => esc_html( $p['method'] ),
+				'method'  => esc_html( \Emsfb\Payment_Row::method( $p['gateway'], $p['method'] ) ),
 				'amount'  => '<bdi>' . esc_html( Money::format( $p['amount_minor'], $p['currency'], get_user_locale(), $p['gateway'] ) ) . '</bdi>',
 				'status'  => self::badge( $p['status'] ),
 				'mode'    => $p['mode'] === 'live' ? esc_html( self::mode_label( 'live' ) ) : '<span class="efb-pay-test">' . esc_html( self::mode_label( 'test' ) ) . '</span>',
@@ -378,7 +370,7 @@ class Admin {
 		$kv = array(
 			__( 'Gateway', 'easy-form-builder' )           => $g ? $g->label() : Readiness::addon_name( $p['gateway'] ),
 			__( 'Gateway reference', 'easy-form-builder' ) => $p['gateway_ref'],
-			__( 'Method', 'easy-form-builder' )            => $p['method'],
+			__( 'Method', 'easy-form-builder' )            => \Emsfb\Payment_Row::method( $p['gateway'], $p['method'] ),
 			__( 'Confirmation Code', 'easy-form-builder' ) => $p['track'],
 			__( 'Form', 'easy-form-builder' )              => (string) $p['form_id'],
 			__( 'Payer', 'easy-form-builder' )             => $p['payer_email'],

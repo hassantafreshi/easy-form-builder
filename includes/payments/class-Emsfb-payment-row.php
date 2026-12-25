@@ -26,6 +26,9 @@ class Payment_Row {
 
 	const LEGACY_RIAL = array( 'persiapay', 'zarinpal' );
 
+	/** Ways to pay as they are written: "id,id=Name"; without a name: the id with a capital. Some gateways keep a card's brand. */
+	const METHODS = 'visa|mastercard|maestro|discover|bancontact|klarna|link|sofort|satispay|scalapay|wero|trustly|affirm|alipay|swish|bizum|belfius|multibanco|meeza|tabby|tamara|ideal=iDEAL|paypal=PayPal|applepay,apple_pay=Apple Pay|googlepay,google_pay=Google Pay|amex,american_express=American Express|directdebit,sepa_debit=SEPA Direct Debit|us_bank_account=ACH Direct Debit|banktransfer=Bank transfer|unionpay=UnionPay|jcb=JCB|diners=Diners Club|mada=mada|knet=KNET|benefit=BENEFIT|omannet=OmanNet|stcpay,stc_pay=STC Pay|mybank=MyBank|eps=EPS|blik=BLIK|twint=TWINT|kbc=KBC/CBC|p24,przelewy24=Przelewy24|cashapp=Cash App Pay|afterpay_clearpay=Afterpay / Clearpay|wechat_pay=WeChat Pay|amazon_pay=Amazon Pay|oney_x3_with_fees,oney_x3_without_fees=3x Oney|oney_x4_with_fees,oney_x4_without_fees=4x Oney';
+
 	/** '25.50', 25.5, '۱۲۵۰۰۰', '125,000', '۱۲۵٬۰۰۰', '٢٥٫٥' → a plain decimal string; anything that is not an amount → null. */
 	private static function decimal( $v ) {
 		$fix = function ( $f ) { return rtrim( rtrim( sprintf( '%.10F', $f ), '0' ), '.' ); };
@@ -122,7 +125,7 @@ class Payment_Row {
 				$list = array();
 				try {
 					$g[ $slug ] = (string) $gw->label();
-					if ( method_exists( $gw, 'method_labels' ) ) $list = (array) $gw->method_labels(); // also the methods that are not offered now
+					foreach ( array( 'method_labels', 'method_names' ) as $f ) if ( ! $list && method_exists( $gw, $f ) && is_callable( array( $gw, $f ) ) ) $list = (array) $gw->$f(); // also the methods that are not offered now
 				} catch ( \Throwable $e ) {}
 				try {
 					foreach ( Payments\Registry::normalize_methods( $gw->methods( Payments\Settings::load( $slug ) ) ) as $x ) $list[ $x[0] ] = $x[1];
@@ -135,20 +138,39 @@ class Payment_Row {
 		// '': common methods, for a gateway that does not name the one an entry keeps (Stripe's "card", an account that is not connected any more).
 		/* translators: a way to pay: a credit or debit card. */
 		$card = __( 'Card', 'easy-form-builder' );
-		$m[''] = array( 'card' => $card, 'creditcard' => $card, 'credit_card' => $card, 'ideal' => 'iDEAL', 'bancontact' => 'Bancontact', 'applepay' => 'Apple Pay', 'googlepay' => 'Google Pay', 'promptpay' => 'PromptPay',
-			'paypal' => 'PayPal', 'klarna' => 'Klarna', 'directdebit' => 'SEPA Direct Debit', 'sepa_debit' => 'SEPA Direct Debit', 'link' => 'Link' );
+		$m[''] = array( 'card' => $card, 'creditcard' => $card, 'credit_card' => $card, 'promptpay' => 'PromptPay' );
+		foreach ( explode( '|', self::METHODS ) as $x ) {
+			$x = explode( '=', $x );
+			foreach ( explode( ',', $x[0] ) as $id ) $m[''][ $id ] = $x[1] ?? ucfirst( $id );
+		}
 		$s = array();
 		foreach ( array( 'created' => __( 'Created', 'easy-form-builder' ), 'pending' => __( 'Pending', 'easy-form-builder' ), 'authorized' => __( 'Authorized', 'easy-form-builder' ), 'paid' => __( 'Paid', 'easy-form-builder' ),
 			'failed' => __( 'Failed', 'easy-form-builder' ), 'canceled' => __( 'Canceled', 'easy-form-builder' ), 'expired' => __( 'Expired', 'easy-form-builder' ), 'refunded' => __( 'Refunded', 'easy-form-builder' ),
 			'partially_refunded' => __( 'Partially refunded', 'easy-form-builder' ) ) as $k => $v ) $s[ $k ] = html_entity_decode( (string) $v, ENT_QUOTES, 'UTF-8' );
-		if ( function_exists( 'emsfb_phrase_or_existing_efb' ) ) $s['paid'] = emsfb_phrase_or_existing_efb( $s['paid'], 'Paid', array( array( __( 'Success payment', 'easy-form-builder' ), 'Success payment' ) ), '%s' );
+		if ( function_exists( 'emsfb_phrase_or_existing_efb' ) ) {
+			$s['paid'] = emsfb_phrase_or_existing_efb( $s['paid'], 'Paid', array( array( __( 'Success payment', 'easy-form-builder' ), 'Success payment' ) ), '%s' );
+			if ( function_exists( 'emsfb_wp_phrase_efb' ) ) $s['pending'] = emsfb_phrase_or_existing_efb( $s['pending'], 'Pending', array( emsfb_wp_phrase_efb( 'Pending' ) ), '%s' ); // WordPress has the word
+		}
 		return array( 'g' => $g, 'm' => $m, 's' => $s, 't' => __( 'Status', 'easy-form-builder' ), 'p' => __( 'Payment Gateway', 'easy-form-builder' ) );
+	}
+
+	/** names_map() of this request, once per language. */
+	private static function map() {
+		static $c = array();
+		$l = function_exists( 'determine_locale' ) ? determine_locale() : '';
+		return $c[ $l ] = $c[ $l ] ?? self::names_map();
+	}
+
+	/** The name of a payment method for the Payments screens; '' for "all", the choice on the form of a payment not made yet. */
+	public static function method( $gw, $me ) {
+		$n = self::map();
+		return in_array( $me, array( 'all', 'any' ), true ) ? '' : (string) ( $n['m'][ $gw ][ $me ] ?? $n['m'][''][ $me ] ?? $me );
 	}
 
 	/** The names of one row as text: array( gateway, method, status ); what $map (names_map()) does not name stays as stored. */
 	public static function names( $row, $map = null ) {
 		$row = is_object( $row ) ? (array) $row : ( is_array( $row ) ? $row : array() );
-		$n = is_array( $map ) ? $map : self::names_map();
+		$n = is_array( $map ) ? $map : self::map();
 		$v = function ( $k ) use ( $row ) { return isset( $row[ $k ] ) && is_string( $row[ $k ] ) ? $row[ $k ] : ''; };
 		$of = function ( $list, $k ) { return is_array( $list ) && isset( $list[ $k ] ) && is_string( $list[ $k ] ) && $list[ $k ] !== '' ? $list[ $k ] : $k; };
 		$gw = $v( 'paymentGateway' );
@@ -156,7 +178,7 @@ class Payment_Row {
 		$me = $v( 'method' );
 		$m = $of( $n['m'][ $gw ] ?? null, $me );
 		if ( $m === $me ) $m = $of( $n['m'][''] ?? null, $me );
-		if ( strtolower( $m ) === strtolower( $g ) || ( $me !== '' && strpos( $gw, strtolower( $me ) ) === 0 ) ) $m = ''; // "PayPal · paypal"
+		if ( $me === 'all' || $me === 'any' || strtolower( $m ) === strtolower( $g ) || ( $me !== '' && strpos( $gw, strtolower( $me ) ) === 0 ) ) $m = ''; // "PayPal · paypal"
 		return array( 'gateway' => $g, 'method' => $m, 'status' => $of( $n['s'] ?? null, $v( 'status' ) ) );
 	}
 

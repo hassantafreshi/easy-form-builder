@@ -93,7 +93,10 @@ $db->rows(1184, 'failed', $old, $old); $db->rows(7, 'done', $old, $old); $db->ro
 t('1,234 failed (beside delivered, dismissed and waiting ones): 1,234, one count', array($first($r['p'][0]), count($r['p']), $r['li'], $db->counts()), array('1,234', 1, 5, 1));
 t('the whole sentence stays as it was', $r['p'][0], '1,234 notifications could not be delivered, even after several tries. The entries are saved; you can try again or contact the people yourself.');
 $fa = $notice('fa_IR');
-t('fa: the page\'s digits', strpos($fa['p'][0], ': ۱,۲۳۴.') !== false, true);
+t('fa: the page\'s digits and thousands separator', strpos($fa['p'][0], ': ۱٬۲۳۴.') !== false, true);
+$n = function ($loc, $x) { $GLOBALS['efb_loc'] = $loc; return emsfb_notice_count_efb($x) . ' ' . \Emsfb\Form_Gate::fmt_number($x); };
+t('a count in fa, ar, en, de: digits and separator of the page', array($n('fa_IR', 5000), $n('ar', 1234567), $n('fa_IR', 999), $n('en_US', 5000), $n('de_DE', 5000)), array('۵٬۰۰۰ ۵٬۰۰۰', '١٬٢٣٤٬٥٦٧ ١٬٢٣٤٬٥٦٧', '۹۹۹ ۹۹۹', '5,000 5,000', '5,000 5,000'));
+t('a count in an English sentence on a Persian screen stays 5,000', (function () { $GLOBALS['efb_loc'] = 'fa_IR'; return emsfb_notice_count_efb(5000, false); })(), '5,000');
 
 $db->clear(); $db->rows(300, 'queued', $old, $old); $db->rows(20, 'sending', $old - 600, $old); $db->rows(40, 'queued', $now - 60, $now); $db->rows(6, 'sending', $now + 300, $now); $r = $notice();
 t('320 late (300 waiting, 20 cut off; not the 46 that are on time): 320', array($first($r['p'][0]), $r['late'], $r['li'], $db->counts()), array('320', 320, 5, 1));

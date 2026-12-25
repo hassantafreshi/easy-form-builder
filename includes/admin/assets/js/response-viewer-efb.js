@@ -1057,7 +1057,7 @@ function efbPayRowNamesEfb(row) {
   const gw = v('paymentGateway'), me = v('method'), g = of(n.g, gw);
   let m = of(own(n.m, gw), me);
   if (m === me) m = of(own(n.m, ''), me);
-  if (m.toLowerCase() === g.toLowerCase() || (me !== '' && gw.indexOf(me.toLowerCase()) === 0)) m = ''; // "PayPal · paypal"
+  if (me === 'all' || me === 'any' || m.toLowerCase() === g.toLowerCase() || (me !== '' && gw.indexOf(me.toLowerCase()) === 0)) m = ''; // "PayPal · paypal"
   return { gateway: g, method: m, status: of(n.s, v('status')), title: of(n, 't') === 't' ? 'Status' : of(n, 't'), label: of(n, 'p') === 'p' ? '' : of(n, 'p') };
 }
 function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {

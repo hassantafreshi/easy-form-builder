@@ -438,7 +438,8 @@ class Form_Gate {
 
 	public static function fmt_number($n) {
 		$s = function_exists('number_format_i18n') ? number_format_i18n((int) $n) : (string) (int) $n;
-		return self::locale_digits($s);
+		$d = self::locale_digits($s);
+		return $d === $s ? $s : preg_replace('/(?<=\p{Nd})\P{Nd}+(?=\p{Nd})/u', '٬', $d); // QA r21: "۵٬۰۰۰", not "۵,۰۰۰"
 	}
 
 	/* ------------------------------------------------------------ counts */

@@ -89,7 +89,7 @@ class Receipt {
 			'payment_id'      => (string) $p['uid'],
 			'payment_status'  => (string) $p['status'],
 			'payment_gateway' => $g ? Field::text( $g->label(), 80 ) : (string) $p['gateway'],
-			'payment_method'  => (string) $p['method'],
+			'payment_method'  => class_exists( '\Emsfb\Payment_Row' ) ? \Emsfb\Payment_Row::method( $p['gateway'], (string) $p['method'] ) : (string) $p['method'],
 			'payment_date'    => function_exists( 'wp_date' ) ? (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $paid ) : gmdate( 'Y-m-d H:i', $paid ),
 			'payment_items'   => implode( "\n", $items ),
 			'subtotal'        => $m( isset( $q['subtotal_minor'] ) ? $q['subtotal_minor'] : $p['amount_minor'] ),

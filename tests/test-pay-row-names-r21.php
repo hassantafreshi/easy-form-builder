@@ -35,9 +35,12 @@ t('PayPal: the add-on\'s name, the method that says the same is not repeated', $
 t('Stripe: a common method the add-on does not name', $n('stripe, card, paid'), 'Stripe | Card | Paid');
 t('Mollie: the method as the account lists it', $n('mollie, ideal, paid'), 'Mollie | iDEAL | Wero | Paid');
 t('Mollie: refunded', $n('mollie, creditcard, refunded'), 'Mollie | Credit card | Refunded');
-t('Mollie: a method the account no longer has stays as stored', $n('mollie, a method the account no longer has'), 'Mollie | sofort | Paid');
+t('Mollie: a method the account no longer has', $n('mollie, a method the account no longer has'), 'Mollie | Sofort | Paid');
 t('PayTabs: a method that is not offered now still has the add-on\'s name', $n('paytabs, mada (not offered now), partially refunded'), 'PayTabs | mada | Partially refunded');
-t('PayTabs: "all" is a choice on the form, not a method that was paid with', $n('paytabs, all'), 'PayTabs | all | Pending');
+t('PayTabs: "all" is a choice on the form, not a method that was paid with', $n('paytabs, all') . ' / ' . $n('xendit, any'), 'PayTabs |  | Pending / Xendit |  | Pending');
+t('Paymob: its own names, also when no integration is set', $n('paymob, wallet (no integration set)') . ' / ' . $n('paymob, kiosk, pending'), 'Paymob | Mobile wallet | Paid / Paymob | Pay at a kiosk | Pending');
+t('card brands as they are written (PayTabs and Tap keep them in lower case)', $n('paytabs, a card brand') . ' / ' . $n('tap, a card brand'), 'PayTabs | Visa | Paid / Tap | American Express | Paid');
+t('Payplug (Oney), Stripe (a US bank account): not the id', $n('payplug, oney') . ' / ' . $n('stripe, a US bank account'), 'Payplug | 3x Oney | Paid / Stripe | ACH Direct Debit | Paid');
 t('PayTabs: canceled', $n('paytabs, canceled'), 'PayTabs | Credit / debit card | Canceled');
 t('ZarinPal: no method kept', $n('zarinpal, no method'), 'ZarinPal |  | Paid');
 t('pending', $n('stripe, pending'), 'Stripe |  | Pending');
@@ -59,6 +62,7 @@ t('not a row at all', Payment_Row::names('x'), array('gateway' => '', 'method' =
 t('fa: paid with the pack\'s own words', $n('paypal, paid', 'fa_IR'), 'PayPal |  | پرداخت موفق');
 t('fa: failed', $n('paypal, failed', 'fa_IR'), 'PayPal |  | ناموفق');
 t('fa: a status the pack has no words for stays in English, whole', $n('mollie, creditcard, refunded', 'fa_IR'), 'Mollie | Credit card | Refunded');
+t('fa, ar: pending with WordPress\' own word', $n('stripe, pending', 'fa_IR') . ' / ' . $n('stripe, pending', 'ar'), 'Stripe |  | در انتظار / Stripe |  | بإنتظار المراجعة');
 t('ar: paid', $n('stripe, card, paid', 'ar'), 'Stripe | Card | نجح الدفع');
 t('ar: failed', $n('paypal, failed', 'ar'), 'PayPal |  | فشل');
 t('a pack that has "Paid" uses it', $n('paypal, paid', 'de_DE'), 'PayPal |  | Bezahlt');
@@ -76,6 +80,11 @@ t('the list holds no secret: names only', (bool) preg_match('/^[\x20-\x7E\x{80}-
 $GLOBALS['efb_loc'] = 'en_US';
 t('names() with a list given reads that list', Payment_Row::names($rows['paypal, paid'], array('g' => array('paypalcheckout' => 'PP'), 's' => array('paid' => 'OK'))), array('gateway' => 'PP', 'method' => '', 'status' => 'OK'));
 t('a method that only repeats the gateway is not shown, whatever the gateway is called here', $n('zarinpal, the method says the gateway') . ' / ' . $n('stripe, card, paid'), 'ZarinPal |  | Paid / Stripe | Card | Paid');
+
+// the Payments screens (list, details): the same names; a method that says the gateway is kept there (its own column)
+t('Payments screens: the method\'s name', array_map(function ($x) { return method_exists('\Emsfb\Payment_Row', 'method') ? Payment_Row::method($x[0], $x[1]) : '(none)'; }, array(array('paypalcheckout', 'paypal'), array('paymob', 'kiosk'), array('paytabs', 'mastercard'), array('paytabs', 'all'), array('acmepay', 'bank_xfer'), array('mollie', ''))), array('PayPal', 'Pay at a kiosk', 'Mastercard', '', 'bank_xfer', ''));
+$admin = file_get_contents(dirname(__DIR__) . '/includes/payments/class-Emsfb-payment-admin.php');
+t('... no raw method id in the list or the details, one list of status words', array(preg_match("/esc_html\\( \\\$p\\['method'\\] \\)|=> \\\$p\\['method'\\]/", $admin), substr_count($admin, "__( 'Partially refunded'")), array(0, 0));
 
 // stored rows are read only
 $before = serialize($rows);
