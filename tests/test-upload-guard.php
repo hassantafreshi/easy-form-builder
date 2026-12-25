@@ -219,6 +219,7 @@ test('escaped stored structure counts 2', Upload_Guard::count_upload_fields($esc
  * ------------------------------------------------------------------------ */
 echo "\n--- 5. QUOTA: derived budgets ---\n";
 test('response box budget is 3', Upload_Guard::quota_limit(array('source' => 'response')), 3);
+test('staff who answer entries: up to the cap, for a reply and for a form of one field', array(Upload_Guard::quota_limit(array('source' => 'response', 'staff' => true)), Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 1, 'staff' => true)), Upload_Guard::quota_limit(array('source' => 'response', 'staff' => false))), array(60, 60, 3));
 test('1-field form budget is 3', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 1)), 3);
 test('2-field form budget is 6', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 2)), 6);
 test('4-field form budget is 12', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 4)), 12);

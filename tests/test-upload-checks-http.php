@@ -227,6 +227,8 @@ $an = preg_match('/wpApiSettings\s*=\s*\{[^}]*"nonce":"([a-f0-9]+)"/', $a, $m) ?
 if ($an === '') $an = $H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body'];
 $q = $H->http('POST', '/wp-json/Emsfb/v1/forms/session/prepare', array('form_id' => 0), array('X-WP-Nonce' => $an))['json'];
 t('D … the staff still attach to that ticket', $send(array('response_token' => '') + $re, $q['sid'] ?? '', $q['nonce'] ?? $an, '203.0.113.9'), 1);
+$got = 0; foreach (range(1, 4) as $k) $got += $send(array('response_token' => '') + $re, $q['sid'] ?? '', $q['nonce'] ?? $an, '203.0.113.9');
+t('D … and more files from the same open page than one visitor may send', $got, 4);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

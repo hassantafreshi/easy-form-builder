@@ -5916,6 +5916,7 @@ public function check_nonce_permission_efb($request) {
 			'sid'      => $sid !== '' && get_efbFunction()->efb_code_validate_check($sid, $fid) ? $sid : '',
 			'ip'       => $this->get_ip_address(),
 			'ticket'   => $ticket,
+			'staff'    => $this->user_can_manage_response_box_efb(),
 		);
 	}
 

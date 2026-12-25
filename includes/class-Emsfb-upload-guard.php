@@ -715,7 +715,7 @@ class Upload_Guard {
      * with the form instead of being a number someone has to guess. A response
      * box has a single attachment slot and therefore lands on 3.
      *
-     * @param array $context 'source' ('form'|'response'), 'form_id', 'fields'.
+     * @param array $context 'source' ('form'|'response'), 'form_id', 'fields', 'staff'.
      * @return int Minimum 1.
      */
     public static function quota_limit($context = array()) {
@@ -726,6 +726,11 @@ class Upload_Guard {
          * structure to count, so its field count is fixed at one. */
         if ($source === 'response' || $fields < 1) {
             $fields = 1;
+        }
+
+        /* Who answers entries works through many of them on one page: up to the cap. */
+        if (!empty($context['staff'])) {
+            $fields = max($fields, self::DEFAULT_QUOTA_CAP);
         }
 
         /**

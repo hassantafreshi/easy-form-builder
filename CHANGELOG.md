@@ -622,7 +622,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
   (also the core's own of the reply box) count the entry, however its code is written. Tests:
   `tests/test-human-shield-limits.php`, `tests/test-reply-captcha-http.php`.
 * Hardening: a form session is known by its name exactly as the site gave it out (`efb_code_validate_check()`), so one session
-  has one upload budget. Tests: `tests/test-session-name-exact.php`.
+  has one upload budget. Staff who answer entries may attach up to 60 files an hour from one open page (3 before). Tests:
+  `tests/test-session-name-exact.php`, `tests/test-upload-checks-http.php`.
 * Fixed: Form Security & Spam Protection (Human Shield), balanced and strict: a visitor whose address changes while the form
   is filled or sent (an office with several exits, Wi-Fi to mobile data, IPv4 / IPv6) is accepted; the event log notes it as
   `network_changed`. A check is still good for one request of its form, route, session and browser, and each address keeps
