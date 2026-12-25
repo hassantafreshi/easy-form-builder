@@ -292,7 +292,7 @@ class Notify_Queue {
 	private static function history(array $row, $meta) {
 		global $wpdb;
 		if ((string) $row['track'] === '' || !class_exists('\\Emsfb\\Entries')) return;
-		$msg = (int) $wpdb->get_var($wpdb->prepare("SELECT msg_id FROM `{$wpdb->prefix}emsfb_msg_` WHERE track = %s ORDER BY msg_id DESC LIMIT 1", (string) $row['track'])); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$msg = (int) $wpdb->get_var($wpdb->prepare("SELECT msg_id FROM `{$wpdb->prefix}emsfb_msg_` WHERE track = %s ORDER BY form_id = %d DESC, msg_id DESC LIMIT 1", (string) $row['track'], (int) ($row['form_id'] ?? 0))); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ($msg > 0) Entries::log($msg, 'notify', '', null, null, $meta);
 	}
 

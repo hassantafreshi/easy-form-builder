@@ -4060,7 +4060,6 @@ public function check_nonce_permission_efb($request) {
 								$response = array('success' => false, 'm' => esc_html__('Your payment has not been completed. Please pay before sending the form.', 'easy-form-builder'));
 								wp_send_json_success($response, 200);
 							}
-							$payment_track_id = $id;
 							// The open order of this form as it was saved, with the gateway it was started with: the request's "payment"
 							// names nothing (efb_legacy_open_order(); a payment-framework entry is finished by its own provider check).
 							// A reference that is not found counts like a code that is not found. A paid order is finished whatever the count.
@@ -4069,6 +4068,7 @@ public function check_nonce_permission_efb($request) {
 							$no_order_efb = array('success' => false, 'm' => esc_html__('We could not find an open payment for this form. If you have already paid, please do not pay again: contact the site owner with your payment receipt.', 'easy-form-builder') . ($look_efb ? '' : ' ' . \Emsfb\Track_Code::wait_text()));
 							if ($order_efb !== null) {
 								if ($look_efb) \Emsfb\Track_Code::found();
+								$id = $payment_track_id = $order_efb['track']; // as stored: the request may spell it another way
 								$payment_gateway = $order_efb['gateway'];
 								$saved_payment_content = $order_efb['rows'];
 								/* A one-time order is stored only once its gateway says it was paid: card/add's row alone let a page
@@ -4164,7 +4164,7 @@ public function check_nonce_permission_efb($request) {
 								 * on a form built only from payment fields. */
 								$email_content_rows = array_values($filtered);
 								$this->value = sanitize_text_field(json_encode($filtered, JSON_UNESCAPED_UNICODE));
-								$this->id = isset($request_data['payid']) ? sanitize_text_field($request_data['payid']) : '';
+								$this->id = $payment_track_id;
 								// F03: the legacy gateways store the answers on the paid entry: its unique values are claimed for it.
 								if (!empty($this->unique_pending_efb)) $this->unique_claim_efb($order_efb['msg_id']);
 								// F02: the legacy gateways store the answers on the paid entry: the verified values are the ones
@@ -4806,6 +4806,7 @@ public function check_nonce_permission_efb($request) {
 			);
 			if($value!=null){
 				\Emsfb\Track_Code::found();
+				$value = array(\Emsfb\Track_Code::pick($value, $data_POST['sid'] ?? ''));
 				// F08: the visitor's own page shows no hidden value unless its field says so (as the visitor's e-mail).
 				$value[0]->content = $this->smart_public_content_efb($value[0]->content, isset($value[0]->form_id) ? (int) $value[0]->form_id : 0);
 				unset($value[0]->form_id);

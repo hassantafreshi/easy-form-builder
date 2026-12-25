@@ -11,7 +11,8 @@
  *  P  an entry of a payment-framework gateway is completed by its own provider check only;
  *  L  Conditional Logic's "is paid": the saved order says it, not the request's rows (an answer shown once it is paid, a
  *     confirmation text);
- *  C  two waiting orders that carry one code (codes stored before they were checked): each is completed on its own.
+ *  C  two waiting orders that carry one code (codes stored before they were checked): each is completed on its own, the
+ *     answer and the mail name the code as it is stored, and each form's page reads its own entry with it.
  *
  * Run (under the e2e lock): source the e2e env; php tests/test-pay-legacy-complete-http.php
  */
@@ -165,15 +166,25 @@ $zo = (string) ($start($Z, '250000', 'forms/payment/persia/add')['id'] ?? '');
 $zp = json_decode($H->http('POST', '/wp-json/efb-e2e/v1/zp-legacy', array('of' => $zo, 'code' => $ct))['body'], true);
 $other = $entry($Z, $ct);
 t('C two orders wait under one code', array((string) $entry($C, $ct)['read_'], (string) $other['read_']), array('2', '2'));
-$r = $finish($C, '25', $ct, array());
+$H->ctl('mails', 'clear');
+$r = $finish($C, '25', strtolower($ct), array()); // the database finds it in small letters too
 $e = $entry($C, $ct);
 t('C the paid one is completed, its code back', array(!empty($r['success']), $r['track'] ?? '', (string) $e['read_'], in_array('email', $kinds($e), true)), array(true, $ct, '0', true));
+t('C no notification spells the code another way', strpos(json_encode($H->ctl('mails')), strtolower($ct)), false);
 t('C the other one is as it was and still waits', array((string) $entry($Z, $ct)['read_'], $entry($Z, $ct)['raw'] ?? '-'), array('2', $other['raw'] ?? ''));
 t('C the unique answer belongs to the completed entry', array_map('intval', array_column((array) ($H->ctl('f03-uniq', (string) $C['form_id'])['rows'] ?? array()), 'msg_id')), array((int) ($e['msg_id'] ?? 0)));
 $H->http('POST', '/wp-json/efb-e2e/v1/zp-legacy', array('pay' => 1));
 $r = $finish($Z, '250000', $ct, array('payment' => 'persiaPay', 'auth' => $zp['authority'] ?? ''));
 t('C then the other one is completed too', array(!empty($r['success']), (string) $entry($Z, $ct)['read_'], in_array('email', $kinds($entry($Z, $ct)), true)), array(true, '0', true));
 t('C ... and the first one keeps its answers', $entry($C, $ct)['raw'] ?? '-', $e['raw'] ?? '');
+$read = function ($fid) use ($H, $ct) {
+	$H->fresh_jar();
+	$p = $H->prepare($fid)['json'];
+	$g = EfbF11Http::answer($H->http('POST', '/wp-json/Emsfb/v1/forms/response/get', array('value' => $ct, 'name' => '', 'sid' => $p['sid'], 'id' => 0), array('X-WP-Nonce' => $p['nonce'], 'sid' => $p['sid'])));
+	return empty($g['success']) ? $g : array((int) $g['id'], (int) ($g['value']['msg_id'] ?? 0));
+};
+$ids = array((int) $entry($C, $ct)['msg_id'], (int) $entry($Z, $ct)['msg_id']);
+t('C each form\'s page reads its own entry; another form\'s page reads the first one', array($read($C['form_id']), $read($Z['form_id']), $read($S['form_id'])), array(array($ids[0], $ids[0]), array($ids[1], $ids[1]), array(min($ids), min($ids))));
 
 /* ---------------------------------------------------------------- L */
 $cond = function ($id, $cmp) { return array('type' => 'group', 'operator' => 'AND', 'items' => array(array('type' => 'condition', 'source' => 'field', 'field_id' => $id, 'compare' => $cmp, 'value' => ''))); };

@@ -101,6 +101,20 @@ class Track_Code {
 		foreach (self::misses() as $m) Rate_Limit::give_back($m[0], $m[1], $m[2]);
 	}
 
+	/**
+	 * The entry a lookup shows. Two entries stored before codes were checked may carry one: then the one of the form whose
+	 * page asks ($sid, the page's session), else the first.
+	 */
+	public static function pick($rows, $sid) {
+		if (count($rows) > 1 && is_string($sid) && $sid !== '') {
+			global $wpdb;
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+			$fid = (int) $wpdb->get_var($wpdb->prepare("SELECT fid FROM `{$wpdb->prefix}emsfb_stts_` WHERE sid = %s LIMIT 1", $sid));
+			if ($fid > 0) foreach ($rows as $r) if ((int) $r->form_id === $fid) return $r;
+		}
+		return $rows[0];
+	}
+
 	/** The answer while an address has to wait. */
 	public static function wait_text() {
 		return esc_html__('Too many attempts. Please wait a few minutes and try again.', 'easy-form-builder');

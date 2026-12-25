@@ -635,6 +635,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   form, one stored by code): Save answered "the server could not read its fields". `tests/test-builder-save-quotes.js`.
 * Hardening: the list of the site's forms and the form's name in Visual Composer are printed only for people who edit
   posts or pages; others see the form itself. Tests: `tests/test-visual-composer-form-list.php`.
+* Hardening: when two stored entries carry one confirmation code (codes made before each new one was checked), the page of
+  a form reads that form's entry (`Track_Code::pick()`; any other page reads the first one, as before) and a notification's
+  history line is written on the entry of its form. The older payment fields answer and mail the code as it is stored.
+  Stored codes are not rewritten. Tests: `tests/test-shared-code.php`, `tests/test-pay-legacy-complete-http.php`.
 * Hardening: the page a notification links to (e-mail, SMS, Telegram, the webhook's `page_url`) is a page of this site:
   its own host with or without www, or one named by `allowed_redirect_hosts`, Polylang or the new filter `efb_link_hosts`
   (a second domain in front of the site gets the site's own host with the same page). Stored entries are not rewritten.
