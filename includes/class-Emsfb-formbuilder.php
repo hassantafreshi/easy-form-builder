@@ -39,7 +39,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     public $stock_left = array();
 
 	/** A text printed as markup (a description, a choice, the switch): what a post may hold. Text without "<" is not touched. */
-	private function text_html_efb($s) {
+	public static function text_html_efb($s) {
 		return is_string($s) && strpos($s, '<') !== false && function_exists('wp_kses_post') ? wp_kses_post($s) : $s;
 	}
 
@@ -1292,8 +1292,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$corner,
 			$el_border_color,
 			$rndm,
-			isset($vj->maxSelect) ? $vj->maxSelect : '',
-			isset($vj->minSelect) ? $vj->minSelect : '',
+			esc_attr($vj->maxSelect ?? ''),
+			esc_attr($vj->minSelect ?? ''),
 			$sl,
 			$rndm,
 			$rndm,

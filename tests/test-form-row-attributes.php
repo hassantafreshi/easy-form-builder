@@ -69,7 +69,7 @@ function efb_ra_form(callable $put) {
 		$id = 'f' . $n;
 		$f = $row(efb_fr_field($id, $type, array('amount' => (string) $n++, 'message' => 'Help', 'placeholder' => 'Type here', 'classes' => 'my-class,other', 'el_text_size' => 'fs-6', 'message_text_size' => 'fs-7', 'icon' => 'bi-star', 'icon_color' => 'text-danger',
 			'button_color' => 'btn-darkb', 'button_single_text' => 'Clear', 'mlen' => '50', 'milen' => '1', 'pholder_chl_value' => 'More', 'button_1_text' => 'Yes', 'button_2_text' => 'No', 'on' => 'On', 'off' => 'Off', 'country' => 'FR', 'statePov' => 'Ain',
-			'record_quality' => 'low', 'href' => 'https://site.example/', 'op_style' => '1', 'price' => '5')));
+			'record_quality' => 'low', 'href' => 'https://site.example/', 'op_style' => '1', 'price' => '5', 'maxSelect' => '7', 'minSelect' => '1')));
 		if (in_array($type, array('text', 'range', 'number'), true)) $f['value'] = '';
 		if ($type === 'heading' || $type === 'link') $f['value'] = $put('value', 'Title', false);
 		if ($type === 'dadfile' || $type === 'file') { $f['file'] = 'allformat'; $f['value'] = 'allformat'; }
@@ -154,6 +154,12 @@ $html = efb_ra_render(efb_ra_form(function ($k, $v, $opt) { return $opt && $k ==
 $a = efb_ra_dom($html['trmCheckbox'])->query('//label//a');
 t('a link in a choice opens an address, never a script; the owner\'s bold text stays', $a->length === 2 && $a->item(0)->getAttribute('href') === '#' && $a->item(1)->getAttribute('href') === '/terms?a=1&b=2' && substr_count($html['trmCheckbox'], '<b>more</b>') === 2, $a->length ? $a->item(0)->getAttribute('href') : 'none');
 t('a small text in a description or on the switch stays', strpos($html['text'], '<small>note</small>') !== false && strpos($html['switch'], '>' . '<small>note</small>' . '</label>') !== false);
+$list = efb_ra_dom(efb_ra_render(efb_ra_form(function ($k, $v) { return $v; }))['multiselect'])->query('//div[@data-no]')->item(0);
+t('a multiselect carries the limits of its choices', $list && $list->getAttribute('data-no') === '7' && $list->getAttribute('data-min') === '1');
+$th = is_callable(array('\\Emsfb\\Formbuilder', 'text_html_efb')) ? array('\\Emsfb\\Formbuilder', 'text_html_efb') : function ($s) { return null; };
+$ok = true;
+foreach (array("Your \"details\" & more", "Étape d'accueil", 'مرحله ۱', '', 'a &lt; b', '<b>Step</b> one') as $s) $ok = $ok && $th($s) === $s;
+t('the title and the description of a step: an ordinary text is printed as it is, other markup than a post may hold is not', $ok && $th('Step<efbm></efbm>') === 'Step');
 $x = null;
 try { $x = efb_ra_render(efb_ra_form(function ($k, $v) { return in_array($k, array('mlen', 'milen', 'op_style'), true) ? '' : $v; })); } catch (\Throwable $e) { $err = $e->getMessage(); }
 t('empty limits and columns of a field do not stop the page', is_array($x) && count($x) === count(EFB_RA_TYPES) + 2, isset($err) ? $err : '');
@@ -205,6 +211,8 @@ if ($have) {
 $src = function ($f) use ($root) { return (string) file_get_contents($root . '/' . $f); };
 t('the save cleans the rows', preg_match('/function sanitize_obj_msg_efb.*?emsfb_row_attrs_efb\(\$valp\).*?return \$valp;/s', $src('includes/functions.php')) === 1);
 t('the public page cleans the stored form as it is read', strpos($src('includes/class-Emsfb-public.php'), 'emsfb_row_attrs_json_efb($value_form_data->form_structer)') !== false);
+$pub = $src('includes/class-Emsfb-public.php');
+t('the page prints the texts of a step through it', strpos($pub, 'Formbuilder::text_html_efb($value->name)') !== false && strpos($pub, 'Formbuilder::text_html_efb($valj_efb[1]->name') !== false && strpos($pub, 'Formbuilder::text_html_efb($valj_efb[1]->message') !== false);
 t('the builder gets clean rows', strpos($src('includes/admin/class-Emsfb-admin.php'), 'emsfb_row_attrs_efb($decoded_form)') !== false);
 t('a list value saved as text is sanitized too', strpos($src('includes/functions.php'), 'if(gettype($v)=="string") break;') === false);
 

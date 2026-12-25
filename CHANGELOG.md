@@ -616,6 +616,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   buttons, placeholders, Yes / No) are escaped where the form prints them; choices keep their own names, and stored
   forms are not rewritten. A slider without limits and a price that is not a number no longer stop the page. Tests:
   `tests/test-form-row-attributes.php`.
+* Hardening: the title and the description of a step hold what a post may hold, and the choice limits of a multiselect are
+  escaped where the form prints them; ordinary texts are printed as before. Tests: `tests/test-form-row-attributes.php`.
+* Fixed: the builder can save a form whose texts hold straight double quotes or a backslash before a quote (an imported
+  form, one stored by code): Save answered "the server could not read its fields". `tests/test-builder-save-quotes.js`.
 * Hardening: the list of the site's forms and the form's name in Visual Composer are printed only for people who edit
   posts or pages; others see the form itself. Tests: `tests/test-visual-composer-form-list.php`.
 * Hardening: the page a notification links to (e-mail, SMS, Telegram, the webhook's `page_url`) is a page of this site:
