@@ -363,12 +363,12 @@ class Store {
 		return (int) $n === 1;
 	}
 
-	/** Records a check (return, cron, poll) for the reconcile back-off. */
-	public static function touch_checked( $id ) {
+	/** Records a check (return, cron, poll); $count: one of the reconcile job's own, which lengthens its back-off. */
+	public static function touch_checked( $id, $count = true ) {
 		global $wpdb;
 		$t = self::table( 'emsfb_pmt_' );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		$wpdb->query( $wpdb->prepare( "UPDATE `{$t}` SET last_checked_at = %s, check_count = check_count + 1 WHERE id = %d", self::now(), (int) $id ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE `{$t}` SET last_checked_at = %s, check_count = check_count + %d WHERE id = %d", self::now(), $count ? 1 : 0, (int) $id ) );
 	}
 
 	/* ------------------------------------------------------------------ events */
@@ -585,21 +585,23 @@ class Store {
 	public static function due_for_reconcile( $limit = 25, $days = 10 ) {
 		global $wpdb;
 		$t = self::table( 'emsfb_pmt_' );
-		$now = self::time();
+		$ago = function ( $sec ) { return gmdate( 'Y-m-d H:i:s', self::time() - $sec ); };
+		// QA r21: the back-off is asked in the query, so payments that wait for theirs never fill the list before one that is due.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE status IN ('created','pending','authorized') AND created_at <= %s AND created_at >= %s ORDER BY last_checked_at IS NOT NULL, last_checked_at ASC, id ASC LIMIT %d",
-			gmdate( 'Y-m-d H:i:s', $now - 5 * 60 ), gmdate( 'Y-m-d H:i:s', $now - max( 1, (int) $days ) * 86400 ), (int) $limit * 4 ), ARRAY_A );
-		$out = array();
-		foreach ( $rows as $r ) {
-			$r = self::cast( $r );
-			if ( $r['last_checked_at'] ) {
-				$wait = self::backoff( (int) $r['check_count'] );
-				if ( strtotime( $r['last_checked_at'] . ' UTC' ) + $wait > $now ) continue;
-			}
-			$out[] = $r;
-			if ( count( $out ) >= $limit ) break;
+		return array_map( array( __CLASS__, 'cast' ), (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE status IN ('created','pending','authorized') AND created_at <= %s AND created_at >= %s AND ( last_checked_at IS NULL OR check_count < 1 OR ( check_count = 1 AND last_checked_at <= %s ) OR ( check_count = 2 AND last_checked_at <= %s ) OR ( check_count = 3 AND last_checked_at <= %s ) OR last_checked_at <= %s ) ORDER BY last_checked_at IS NOT NULL, last_checked_at ASC, id ASC LIMIT %d",
+			$ago( 5 * 60 ), $ago( max( 1, (int) $days ) * 86400 ), $ago( self::backoff( 1 ) ), $ago( self::backoff( 2 ) ), $ago( self::backoff( 3 ) ), $ago( self::backoff( 4 ) ), (int) $limit ), ARRAY_A ) );
+	}
+
+	/** QA r21: when the next open payment is due for the reconcile job (unix seconds, also in the past); 0: none is open. */
+	public static function next_reconcile( $days = 10 ) {
+		global $wpdb;
+		$t = self::table( 'emsfb_pmt_' );
+		$at = array();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT check_count AS n, MIN(created_at) AS c, MIN(last_checked_at) AS l FROM `{$t}` WHERE status IN ('created','pending','authorized') AND created_at >= %s GROUP BY check_count", gmdate( 'Y-m-d H:i:s', self::time() - max( 1, (int) $days ) * 86400 ) ), ARRAY_A ) as $r ) {
+			$at[] = $r['n'] > 0 && $r['l'] ? strtotime( $r['l'] . ' UTC' ) + self::backoff( (int) $r['n'] ) : strtotime( $r['c'] . ' UTC' ) + 5 * 60;
 		}
-		return $out;
+		return $at ? min( $at ) : 0;
 	}
 
 	/** Seconds to wait after the n-th check. */

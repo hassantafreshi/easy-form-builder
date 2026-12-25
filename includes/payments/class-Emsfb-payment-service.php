@@ -1131,14 +1131,17 @@ class Service {
 	 */
 	public static function refresh( array $p, $source ) {
 		$gw = Registry::get( $p['gateway'] );
-		if ( ! $gw ) return array( 'ok' => false, 'status' => $p['status'], 'error' => 'no_gateway' );
+		if ( ! $gw ) {
+			Store::touch_checked( $p['id'], false ); // its add-on is off: the job looks at the others first
+			return array( 'ok' => false, 'status' => $p['status'], 'error' => 'no_gateway' );
+		}
 		$s = Settings::load( $p['gateway'] );
 		try {
 			$st = $gw->fetch( new Payment( $p ), $s );
 		} catch ( \Throwable $e ) {
 			$st = Remote_State::error( 'exception' );
 		}
-		Store::touch_checked( $p['id'] );
+		Store::touch_checked( $p['id'], $source === 'cron' ); // QA r21: what an open page asks does not make the job wait longer
 		if ( $st instanceof Remote_State && ! $st->ok && $st->mismatch ) {
 			// The provider's answer is about another payment, site or mode: logged, never applied.
 			Store::log_event( $p['id'], $p['gateway'], $source, array( 'type' => 'mismatch', 'note' => Redactor::redact_string( (string) $st->error ) ) );
@@ -1492,7 +1495,10 @@ class Service {
 	public static function reconcile( $limit = 25, $budget = 60 ) {
 		$out = array( 'checked' => 0, 'stopped' => array() );
 		if ( ! Store::ready() ) return $out;
-		if ( get_transient( 'emsfb_pmt_reconcile_lock' ) ) return $out;
+		if ( get_transient( 'emsfb_pmt_reconcile_lock' ) ) {
+			self::plan_reconcile();
+			return $out;
+		}
 		set_transient( 'emsfb_pmt_reconcile_lock', 1, 120 );
 		$start = microtime( true );
 		try {
@@ -1509,10 +1515,21 @@ class Service {
 			delete_transient( 'emsfb_pmt_reconcile_lock' );
 		}
 		update_option( 'emsfb_pmt_reconcile_last', Store::time(), false );
-		if ( Store::due_for_reconcile( 1, self::reconcile_days() ) && function_exists( 'wp_schedule_single_event' ) && function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( 'emsfb_pmt_reconcile' ) ) {
-			wp_schedule_single_event( Store::time() + 900, 'emsfb_pmt_reconcile' );
-		}
+		self::plan_reconcile();
 		return $out;
+	}
+
+	/**
+	 * QA r21 (decision 23): the job's next run, as long as a payment is open, at the time one is due (it was planned only
+	 * when one was due at that moment, so a paid order whose first checks failed could wait a day without its mails).
+	 */
+	private static function plan_reconcile() {
+		$at = Store::next_reconcile( self::reconcile_days() );
+		if ( ! $at || ! function_exists( 'wp_schedule_single_event' ) || ! function_exists( 'wp_next_scheduled' ) ) return;
+		$now = Store::time();
+		$at = $at > $now ? max( $now + 60, $at ) : $now + 900; // due already: what this run left (its limit, a gateway that does not answer)
+		$next = wp_next_scheduled( 'emsfb_pmt_reconcile' );
+		if ( ! $next || $next > $at + 600 ) wp_schedule_single_event( $at, 'emsfb_pmt_reconcile' );
 	}
 
 	/**
