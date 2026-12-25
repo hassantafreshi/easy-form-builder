@@ -38,7 +38,14 @@ foreach ( array( $root . '/vendor/persiapay', ( getenv( 'EFB_VENDORES_DIR' ) ? g
 	if ( '' !== $d && is_readable( $d . '/zarinpal.php' ) ) { $dir = $d; break; }
 }
 if ( '' === $dir ) { echo "[SKIP] the Persia Pay add-on is not here (vendor/persiapay or EFB_VENDORES_DIR)\n\nRESULTS: 0 passed, 0 failed\n"; exit( 0 ); }
-define( 'EMSFB_PLUGIN_DIRECTORY', $root . '/' );
+// The plugin's folder reached by another path than the add-on's own files (a site whose plugin folder is a link, with an
+// opcode cache that still remembers the link's older target): the older field's file is there twice, and loading it a
+// second time while a payment starts was a fatal error ("Cannot declare class Emsfb\\zarinPalEFB"), HTTP 500.
+$plug = sys_get_temp_dir() . '/efb-p21-' . getmypid();
+mkdir( $plug . '/vendor/persiapay', 0777, true );
+copy( $dir . '/zarinpal.php', $plug . '/vendor/persiapay/zarinpal.php' );
+register_shutdown_function( function () use ( $plug ) { @unlink( $plug . '/vendor/persiapay/zarinpal.php' ); @rmdir( $plug . '/vendor/persiapay' ); @rmdir( $plug . '/vendor' ); @rmdir( $plug ); } );
+define( 'EMSFB_PLUGIN_DIRECTORY', $plug . '/' );
 
 // The WordPress.org Arabic pack of core, as it is: no "The amount must be at least %s.", but "Pay amount" and "Min".
 $AR = array(

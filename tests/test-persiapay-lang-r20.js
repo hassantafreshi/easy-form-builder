@@ -92,8 +92,8 @@ const AUTH = 'A00000000000000000000000000000r20u3';
       }
       answer = { status: 500, body: {} };
       const down = await pay();
-      if (!fa) t(`A ${tag}: the server is down: no Persian ("${down.text}")`, !PERSIAN.test(down.text) && down.text.indexOf(say('Something went wrong. Please try again.')) !== -1 && down.button === down.label, down);
-      else t(`A ${tag}: the server is down: Persian as before ("${down.text}")`, /پاسخ نتورک صحیح نیست \(HTTP 500\)/.test(down.text) && down.button === down.label, down);
+      // QA r21 P1: the friendly sentence, without "(HTTP 500)" (it is in the console).
+      t(`A ${tag}: the server is down: the page's language, no status code ("${down.text}")`, down.text.indexOf(fa ? 'پرداخت انجام نشد ، لطفا دوباره تلاش کنید' : say('Payment could not be started. Please try again later.')) !== -1 && (fa || !PERSIAN.test(down.text)) && !/HTTP|500/.test(down.text) && down.button === down.label, down);
       // B. started
       answer = { body: { success: true, data: { success: true, id: 'TRACKR20', url: 'https://www.zarinpal.com/pg/StartPay/' + AUTH + '?a=1&b=2' } } };
       const go = await pay();

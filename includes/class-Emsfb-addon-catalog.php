@@ -34,14 +34,14 @@ class Addon_Catalog {
 	const ADDONS = array(
 		'AdnSPF' => array('dir' => 'stripe', 'name' => 'Stripe Payment', 'package' => 3, 'contract' => 'legacy_gateway', 'files' => array('vendor/stripe/class-Emsfb-stripe-payment.php'), 'loader' => 'manual'),
 		'AdnOF'  => array('dir' => 'offline', 'name' => 'Offline Forms', 'package' => 0, 'contract' => null, 'files' => array('vendor/offline/json/countries.js', 'vendor/offline/json/states/ir.json', 'vendor/offline/json/states/zw.json', 'vendor/offline/json/cites/ir/teh.json', 'vendor/offline/json/cites/zw/mbn.json'), 'loader' => 'manual'),
-		'AdnPPF' => array('dir' => 'persiapay', 'name' => 'Persia Payment', 'package' => 1, 'contract' => 'legacy_gateway', 'files' => array('vendor/persiapay/zarinpal.php'), 'version' => '1.0.5', 'version_file' => 'vendor/persiapay/class-Emsfb-persiapay-legacy.php', 'loader' => 'manual'),
+		'AdnPPF' => array('dir' => 'persiapay', 'name' => 'Persia Payment', 'package' => 1, 'contract' => 'legacy_gateway', 'files' => array('vendor/persiapay/zarinpal.php'), 'version' => '1.0.6', 'version_file' => 'vendor/persiapay/class-Emsfb-persiapay-legacy.php', 'loader' => 'manual'),
 		'AdnATC' => array('dir' => '', 'name' => 'Advanced Tracking Code', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),
 		'AdnSS'  => array('dir' => 'smssended', 'name' => 'SMS Notifications', 'package' => 1, 'contract' => null, 'files' => array('vendor/smssended/smsefb.php'), 'loader' => 'manual'),
 		'AdnCPF' => array('dir' => '', 'name' => 'AdnCPF', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),
 		'AdnESZ' => array('dir' => '', 'name' => 'AdnESZ', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),
 		'AdnSE'  => array('dir' => '', 'name' => 'Search Entry', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),
 		'AdnWHS' => array('dir' => '', 'name' => 'Webhook', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),
-		'AdnPAP' => array('dir' => 'paypal', 'name' => 'PayPal Payment', 'package' => 3, 'contract' => 'legacy_gateway', 'files' => array('vendor/paypal/paypalefb.php'), 'loader' => 'manual'),
+		'AdnPAP' => array('dir' => 'paypal', 'name' => 'PayPal Payment', 'package' => 3, 'contract' => 'legacy_gateway', 'files' => array('vendor/paypal/paypalefb.php'), 'version' => '1.0.1', 'version_file' => 'vendor/paypal/paypalefb.php', 'loader' => 'manual'),
 		'AdnWSP' => array('dir' => '', 'name' => 'WhatsApp', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),
 		'AdnSMF' => array('dir' => 'logic', 'name' => 'Conditional Logic', 'package' => 3, 'contract' => 'logic', 'files' => array('vendor/logic/logic/class-Emsfb-logic-validator.php'), 'loader' => 'manual'),
 		'AdnPLF' => array('dir' => '', 'name' => 'AdnPLF', 'package' => 1, 'contract' => null, 'files' => array(), 'loader' => 'manual'),
@@ -52,7 +52,7 @@ class Addon_Catalog {
 		'AdnADP' => array('dir' => 'arabicdatepicker', 'name' => 'Arabic Date Picker', 'package' => 1, 'contract' => null, 'files' => array('vendor/arabicdatepicker/arabicdate.php'), 'loader' => 'manual'),
 		'AdnATF' => array('dir' => 'autofill', 'name' => 'Auto-Populate', 'package' => 1, 'contract' => null, 'files' => array('vendor/autofill/autofillefb.php'), 'loader' => 'manual'),
 		'AdnTLG' => array('dir' => 'telegram', 'name' => 'Telegram Notifications', 'package' => 1, 'contract' => null, 'files' => array('vendor/telegram/telegram-new-efb.php'), 'loader' => 'manual'),
-		'AdnGoS' => array('dir' => 'googlesheet', 'name' => 'Google Sheets', 'package' => 1, 'contract' => null, 'files' => array('vendor/googlesheet/class-Emsfb-googlesheet.php'), 'loader' => 'manual'),
+		'AdnGoS' => array('dir' => 'googlesheet', 'name' => 'Google Sheets', 'package' => 1, 'contract' => null, 'files' => array('vendor/googlesheet/class-Emsfb-googlesheet.php'), 'version' => '1.0.1', 'version_file' => 'vendor/googlesheet/class-Emsfb-googlesheet.php', 'loader' => 'manual'),
 		'AdnHSH' => array('dir' => 'human-shield', 'name' => 'Human Shield', 'package' => 1, 'contract' => null, 'files' => array('vendor/human-shield/human-shield-efb.php'), 'version' => '0.1.3', 'version_file' => 'vendor/human-shield/human-shield-efb.php', 'loader' => 'manual'),
 		// SET-01 phase 1: AdnHSH is "Human Shield" (its menu and screen too; "Form Security & Spam Protection" overlapped
 		// core's Captchas and spam settings by name).

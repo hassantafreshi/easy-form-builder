@@ -4,6 +4,7 @@
  * en 1280, fa_IR 375, ar 375, Pay pressed with the keyboard:
  *  A. the site cannot be reached: the friendly sentence, nothing technical; the detail is in the console;
  *  B. the site answers something unreadable (an HTML error page): the same, and nothing of it runs as markup;
+ *     the site's server fails (HTTP 500): the same, the number is in the console only;
  *  C. the site answers without a message: the friendly sentence, never "undefined";
  *  D. the server's message with ZarinPal's own words (escaped there: tests/test-persiapay-provider-text-r21.php)
  *     is shown as text: no element is made of it, nothing runs;
@@ -84,6 +85,10 @@ const EVIL = '<img src=x onerror="window.__efbRan=1"><script>window.__efbRan=2</
       await shot(p, `p1-pp-garbled-${v.loc}-${v.w}`, '#afterPayefb');
       t(`B ${tag}, the site answers an error page: the friendly sentence, nothing technical ("${r.text}")`, r.text.indexOf(friendly) !== -1 && !TECH.test(r.text) && !/Fatal|x\.php/.test(r.text), r);
       t(`B ${tag}: nothing of the answer runs or becomes an element, Pay can be pressed again`, r.kids === 0 && r.ran === 0 && fine(r), r);
+      // B2. the site's server fails (HTTP 500): no status code for the visitor
+      answer = { status: 500, body: {} };
+      r = await pay();
+      t(`B ${tag}, the site's server fails: the friendly sentence, no "HTTP 500" ("${r.text}")`, r.text.indexOf(friendly) !== -1 && !TECH.test(r.text) && !/HTTP|500/.test(r.text) && r.console.some((c) => /HTTP 500/.test(c)) && fine(r), r);
       // C. an answer without a message
       for (const body of [{ success: true, data: { success: false } }, { success: true }, {}, { success: true, data: { success: false, m: { a: 1 } } }]) {
         answer = { body };

@@ -90,11 +90,16 @@ WordPress 6.3 or later and PHP 7.4 or later.
   Tests: `tests/test-persiapay-lang-r20.php`, `tests/test-persiapay-lang-r20.js`.
 * The older pay boxes (QA r21, decision 22): the total of PayPal's, Stripe's and Persia Pay's older field is written like
   the choices' prices on a right-to-left page (the currency sign isolated, as `Money::isolate_sign()`): it read "$US"
-  beside "US$" in Arabic, and "ریال" stood on the other side of the number in Persian. Persia Pay 1.0.5 (the catalogue
+  beside "US$" in Arabic, and "ریال" stood on the other side of the number in Persian. Persia Pay 1.0.6 (the catalogue
   knows it): the Toman line stays inside the total's box; what ZarinPal says is shown as text, never as markup; a failed
   connection or an unreadable answer reads a friendly sentence (the detail is in the site's error log and the browser
-  console), stores no entry and changes none; the Persian minimum reads "۴٬۹۹۹ ریال". Tests:
+  console), stores no entry and changes none; the Persian minimum reads "۴٬۹۹۹ ریال"; Pay
+  works where the plugin's folder is a link whose target has changed. Tests:
   `tests/test-legacy-paybox-total-r21.js`, `tests/test-persiapay-provider-text-r21.php`, `.js`.
+* Add-ons: PayPal and Google Sheets declare a version (1.0.1) and the catalogue knows it (QA r21, decision 22), so a site
+  with an older copy, which declared none, is offered Update for the fixes made since (PayPal's older field: a paid form
+  is saved, not an error after the money was taken; Google Sheets: the paid amount). Settings, keys and stored entries
+  are not touched by an Update. Test: `tests/test-addon-version-offer-r21.php`.
 * Fixed (final regression): `bin/build-zip.sh` stopped at the asset lock on any day but the lock's (the fetched fonts
   README carried the date); the stored e-mail template keeps this site's plugin address instead of `{efb_plugin_url}`,
   so a rollback to 4.3.1 keeps its logo (QA1-023 follow-up; the sender still maps an old host to this site); Payments'
