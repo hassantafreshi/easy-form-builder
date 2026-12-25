@@ -633,6 +633,11 @@ WordPress 6.3 or later and PHP 7.4 or later.
   is filled or sent (an office with several exits, Wi-Fi to mobile data, IPv4 / IPv6) is accepted; the event log notes it as
   `network_changed`. A check is still good for one request of its form, route, session and browser, and each address keeps
   its limits and lists. Tests: `tests/test-human-shield-network-change.php`.
+* Hardening: Form Security & Spam Protection counts a request for the form it is stored in and looks at `payments/create`
+  like a form submit (its page script sends the token); `payments/create` takes payment forms only. Fixed: on a site with
+  plain permalinks its page script sends the token too, so the blocking modes no longer refuse real visitors there.
+* Hardening: the Question CAPTCHA gives a sum in place of the owner's own questions only in a language of the site that
+  has none; any other language gets the questions of the site's language.
 * Hardening: Conditional Logic's "is paid", "is not paid" and amount rules read the payment of the saved order
   (`efb_paid_state_rows()`), also where the server computes a price (core, and the Stripe, PayPal and Persia Pay add-ons);
   the rows a page sends say nothing about it. Tests: `tests/test-logic-paid-state.php`,

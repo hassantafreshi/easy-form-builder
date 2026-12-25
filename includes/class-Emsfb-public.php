@@ -10774,6 +10774,7 @@ public function check_nonce_permission_efb($request) {
 		if (!\Emsfb\Payments\Service::rate_ok('pc', (int) apply_filters('efb_payment_create_per_minute', 10))) {
 			wp_send_json_error(array('code' => 'efb_rate_limited', 'm' => __('Too many payment attempts. Please wait a minute and try again.', 'easy-form-builder')), 429);
 		}
+		$this->payment_form_only_efb($data);
 		$scalar = function ($k) use ($pay) { return isset($pay[$k]) && is_scalar($pay[$k]) ? (string) $pay[$k] : ''; };
 		$this->pay_create_efb = array(
 			'field_id'       => sanitize_text_field($scalar('field_id')),
@@ -10787,6 +10788,12 @@ public function check_nonce_permission_efb($request) {
 			'client_data'    => isset($pay['client_data']) && is_array($pay['client_data']) ? \Emsfb\Payments\Service::client_data($pay['client_data']) : array(),
 		);
 		return $this->get_form_public_efb($request);
+	}
+
+	/** payments/create and payments/quote are for payment forms; the stored form's type is checked against this one on the way. */
+	private function payment_form_only_efb($data) {
+		if (($data['type'] ?? '') === 'payment') return;
+		wp_send_json_success(array('success' => false, 'code' => 'pay_unavailable', 'm' => __('Online payment for this form is not available right now. Please try again later or contact the site.', 'easy-form-builder')), 200);
 	}
 
 	/**
@@ -10803,10 +10810,7 @@ public function check_nonce_permission_efb($request) {
 		if (!\Emsfb\Payments\Service::rate_ok('pq', (int) apply_filters('efb_payment_quote_per_minute', 30))) {
 			wp_send_json_error(array('code' => 'efb_rate_limited', 'm' => __('Too many payment attempts. Please wait a minute and try again.', 'easy-form-builder')), 429);
 		}
-		// Only a payment form has an amount; the stored form's type is checked against this one on the way.
-		if (!isset($data['type']) || $data['type'] !== 'payment') {
-			wp_send_json_success(array('success' => false, 'code' => 'pay_unavailable', 'm' => __('Online payment for this form is not available right now. Please try again later or contact the site.', 'easy-form-builder')), 200);
-		}
+		$this->payment_form_only_efb($data);
 		$pay = isset($data['pay']) && is_array($data['pay']) ? $data['pay'] : array();
 		$this->pay_quote_efb = array(
 			'field_id' => isset($pay['field_id']) && is_scalar($pay['field_id']) ? sanitize_text_field((string) $pay['field_id']) : '',

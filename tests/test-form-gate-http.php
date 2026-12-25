@@ -128,6 +128,9 @@ $pp = $H->prepare(0);
 $pr = array(array('id_' => $P['email'], 'name' => 'Email', 'type' => 'email', 'value' => 'payer@example.test'), array('id_' => $P['radio'], 'id_ob' => $P['o1'], 'name' => 'Ticket', 'type' => 'payRadio', 'value' => 'Adult'));
 $s = $H->submit($pf, $pr, array('type' => 'payment', 'runtime_token' => '', 'request_id' => '', 'pay' => array('field_id' => $P['pf'], 'attempt_key' => EfbF11Http::uuid(), 'method' => '', 'page_url' => $H->base . '/')), $pp, 'payments/create');
 t('B6 payments/create on a full payment form: 403 efb_form_full with the sentence', array($s['status'], EfbF11Http::answer($s)['code'] ?? '', EfbF11Http::answer($s)['m'] ?? ''), array(403, 'efb_form_full', 'This form has reached its limit and no longer accepts answers.'));
+$n0 = $entries($F['form_id']); $H->fresh_jar();
+$s = $H->submit($F['form_id'], $rows($F), array('pay' => array('field_id' => $P['pf'], 'attempt_key' => EfbF11Http::uuid())), null, 'payments/create');
+t('B6 payments/create takes payment forms only: nothing is stored for another form', array(EfbF11Http::answer($s)['code'] ?? '', $entries($F['form_id']) - $n0), array('pay_unavailable', 0));
 t('B6 no new entry and no payment row', array($entries($pf), count((array) $H->ctl('payments', (string) $pf))), array(1, 0));
 
 /* D roles */

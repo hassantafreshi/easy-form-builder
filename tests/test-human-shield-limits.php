@@ -7,6 +7,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  *    form number a request names; the limit per confirmation code counts the entry, however its code is written;
  *  - the submit limit stays per form (an office that sends two forms is not one visitor), and all requests of one
  *    address to a route stay within "All protected requests per IP/min";
+ *  - the form a request counts for is the one the form handler reads from it, however its number is written;
+ *  - payments/create stores an entry like message/add, so it needs a token too; payments/retry goes on with a stored
+ *    payment (its signature proves it) after that form's session has ended: it is looked at (address lists, limit of all requests), no token;
  *  - a person's own request with a valid token passes.
  *
  * Run: php tests/test-human-shield-limits.php   (EFB_WP_ROOT=<site>)
@@ -78,6 +81,7 @@ $passes = function ( $n, $make ) use ( $code ) { $ok = 0; for ( $i = 0; $i < $n;
 foreach ( array(
 	'/Emsfb/v1/forms/message/add', '/Emsfb/v1/forms/Message/add', '/emsfb/V1/FORMS/MESSAGE/ADD', "/Emsfb/v1/forms/message/add\n",
 	'/Emsfb/v1/Forms/file/upload', '/Emsfb/v1/Verify/Send', '/Emsfb/v1/forms/Payment/stripe/card/add', '/EMSFB/v1/forms/payment/paypal/capture',
+	'/Emsfb/v1/payments/create', '/emsfb/v1/Payments/Create',
 ) as $route ) {
 	$fresh_ip();
 	$t( 'no token: refused on ' . wp_json_encode( $route ), $code( $req( $route, array( 'form_id' => $FORM ) ) ) === 'refused' );
@@ -85,6 +89,8 @@ foreach ( array(
 $fresh_ip();
 $t( 'the public key of Stripe is not looked at, in any spelling', $code( $req( '/Emsfb/v1/forms/payment/stripe/pkey', array() ) ) === 'pass' && $code( $req( '/Emsfb/v1/forms/payment/Stripe/PKey', array() ) ) === 'pass' );
 $t( 'other routes are not looked at', $code( $req( '/Emsfb/v1/verify/check', array() ) ) === 'pass' && $code( $req( '/wp/v2/posts', array() ) ) === 'pass' && $code( $req( '/Emsfb/v1/forms/session/prepare', array() ) ) === 'pass' );
+
+$t( 'the other payment routes are not looked at', $code( $req( '/Emsfb/v1/payments/poll', array() ) ) === 'pass' && $code( $req( '/Emsfb/v1/payments/quote', array() ) ) === 'pass' && $code( $req( '/Emsfb/v1/payments/webhook/stripe', array() ) ) === 'pass' );
 
 /* ---------------------------------------------------------------- the limits per address */
 $get = '/Emsfb/v1/forms/response/get';
@@ -113,6 +119,18 @@ $fresh_ip();
 $t( 'code requests (SMS, e-mail): 5 a minute from one address over all forms', $allowed( 8, 'verify_send', function ( $i ) use ( $FORM ) { return array( 'form_id' => $FORM + $i ); } ) === array( 5, 'rate_limited_verify_send_ip_minute' ) );
 $fresh_ip();
 $t( 'replies: 2 a minute from one address over all entries', $allowed( 5, 'response_add', function ( $i ) use ( $FORM ) { return array( 'form_id' => $FORM + $i, 'track' => 'none' . $i ); } ) === array( 2, 'rate_limited_response_add_ip_minute' ) );
+
+$fresh_ip();
+$n = $passes( 5, function ( $i ) use ( $req, $FORM ) { return $req( '/Emsfb/v1/payments/retry', array( 'uid' => 'u' . $i, 'sig' => 's' ), array( 'form_id' => (string) ( $FORM + $i ) ) ); } );
+$t( 'trying a payment again: no token (the form handler counts the attempts)', $n === 5, (string) $n );
+$bc = new ReflectionMethod( $rest, 'build_context' ); $bc->setAccessible( true );
+$form_of = function ( $route, $action, $body ) use ( $bc, $rest, $req ) { return $bc->invoke( $rest, $req( $route, $body, array( 'form_id' => '77' ) ), $route, $action )['form_id']; };
+$got = array();
+foreach ( array( 12, '12', '012', ' 12', '+12', '12.9', '12x', '1e1' ) as $id ) $got[] = $form_of( '/Emsfb/v1/forms/message/add', 'submit', array( 'id' => $id ) );
+$t( 'a submit counts for the form it is stored in, however the number is written', $got === array( 12, 12, 12, 12, 12, 12, 12, 10 ), $got );
+$t( 'the same for a payment', $form_of( '/Emsfb/v1/payments/create', 'payment', array( 'id' => '012' ) ) === 12 && $form_of( '/Emsfb/v1/forms/payment/stripe/card/add', 'payment', array( 'id' => '012' ) ) === 12 );
+$t( 'an upload: id is the field, fid the form', $form_of( '/Emsfb/v1/forms/file/upload', 'file_upload', array( 'id' => '7abc', 'fid' => '012' ) ) === 12 && $form_of( '/Emsfb/v1/forms/file/upload', 'file_upload', array( 'id' => '7abc', 'fid' => '12' ) ) === 12 );
+$t( 'no number in the body: the form named in the header', $form_of( '/Emsfb/v1/verify/send', 'verify_send', array() ) === 77 && $form_of( '/Emsfb/v1/forms/message/add', 'submit', array( 'id' => '' ) ) === 77 );
 
 /* ---------------------------------------------------------------- the limit per confirmation code */
 $wpdb->insert( $msg, array( 'form_title_x' => 'hs limits', 'content' => '[]', 'form_id' => 0, 'track' => $TRACK, 'ip' => '10.77.0.1', 'read_' => 0, 'read_date' => current_time( 'mysql' ), 'date' => current_time( 'mysql' ) ) );
@@ -144,10 +162,11 @@ $mint = function ( $route ) use ( $rest, $req, $FID, $SID, $human ) {
 	$a = empty( $c['challengeId'] ) ? $c : $rest->attest( $req( '/EmsfbShield/v1/attest', array( 'challengeId' => $c['challengeId'], 'formId' => $FID, 'route' => $route, 'sid' => $SID, 'metrics' => $human ) ) )->get_data();
 	return empty( $a['token'] ) ? wp_json_encode( $a ) : $a['token'];
 };
-foreach ( array( '/Emsfb/v1/forms/message/add', '/Emsfb/v1/forms/payment/stripe/card/add', '/Emsfb/v1/forms/file/upload', '/Emsfb/v1/verify/send' ) as $route ) {
+foreach ( array( '/Emsfb/v1/forms/message/add', '/Emsfb/v1/forms/payment/stripe/card/add', '/Emsfb/v1/payments/create', '/Emsfb/v1/forms/file/upload', '/Emsfb/v1/verify/send' ) as $route ) {
 	$fresh_ip();
 	$token = $mint( $route );
 	$again = $req( $route, array( 'id' => (string) $FID, 'sid' => $SID ), array( 'x_efb_human_token' => $token ) );
+	if ( strpos( $route, 'upload' ) ) $again->set_body( wp_json_encode( array( 'id' => 'f1', 'fid' => (string) $FID, 'sid' => $SID ) ) ); // id: the field
 	$t( "a person's request to $route passes once with its token", $code( $again ) === 'pass' && $code( $again ) === 'refused', $token );
 }
 
