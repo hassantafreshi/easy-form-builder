@@ -10,8 +10,10 @@
 .efb-ent-headbtns { display: flex; flex-wrap: wrap; gap: 6px; }
 .efb-ent-headbtns .btn, .efb-ent-filter-actions .btn, .efb-ent-pages .btn, .efb-ent-bulkbtns .btn { min-height: 36px; }
 
-.efb-ent-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--efb-ent-line); margin-bottom: 10px; scrollbar-width: thin; }
-.efb-ent-tab { border: 0; background: transparent; padding: 8px 12px; border-bottom: 3px solid transparent; color: #334155; white-space: nowrap; min-height: 44px; font-size: .9rem; }
+/* QA r21 O1: a tab keeps the width of its words and the row goes on to the next line (a phone, a long translation):
+   every tab and its count stays on the screen. The 44 px rule below had let the row squeeze the tabs into each other. */
+.efb-ent-tabs { display: flex; flex-wrap: wrap; gap: 0 4px; overflow-x: auto; border-bottom: 1px solid var(--efb-ent-line); margin-bottom: 10px; scrollbar-width: thin; }
+.efb-ent-tab { flex: 0 0 auto; border: 0; background: transparent; padding: 8px 12px; border-bottom: 3px solid transparent; color: #334155; white-space: nowrap; min-height: 44px; font-size: .9rem; }
 .efb-ent-tab.active { border-bottom-color: var(--efb-ent-accent); color: var(--efb-ent-accent); font-weight: 600; }
 .efb-ent-tab:focus-visible { outline: 2px solid var(--efb-ent-accent); outline-offset: -2px; }
 .efb-ent-count { color: var(--efb-ent-muted); font-weight: 400; unicode-bidi: isolate; }
