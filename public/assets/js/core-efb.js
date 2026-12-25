@@ -1156,7 +1156,7 @@ async function actionSendData_emsFormBuilder(form_id=0) {
         validation server-side. Clearing happens in response_fill_form_efb once the
         final result (success, or a specific field error) is known. */
   }
-  if( vj.captcah){
+  if( vj.captcah && Array.isArray(sendback)){ // a password recovery is one object, not rows; beforeSend() adds an invisible service's token
     const indx = sendback.findIndex(x => x.id_ == 'captcha_v2');
 
     if (indx != -1) {
@@ -2074,7 +2074,7 @@ function Show_recovery_pass_efb() {
       sendBack_emsFormBuilder_pub = { email: efb_normalize_email_efb(us.value) ,'recovery':true , form_id: form_id};
       actionSendData_emsFormBuilder(form_id)
     })
-    us.addEventListener("keyup", (e) => {
+    us.addEventListener("input", (e) => { // typed, pasted or filled in by the browser
       const isValid = efb_normalize_email_efb(us.value).match(format);
       if (isValid) {
         el.classList.remove('disabled');
