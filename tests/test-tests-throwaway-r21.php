@@ -50,7 +50,7 @@ foreach (array('emsfb_form' => 'form_id', 'emsfb_msg_' => 'msg_id', 'emsfb_rsp_'
 	if (!$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($name)))) continue;
 	foreach ((array) $wpdb->get_results("SELECT * FROM {$name}", ARRAY_A) as $r) $o[$t . ' ' . reset($r)] = md5(json_encode($r));
 }
-$skip = '/^(efb_e2e_|_transient|_site_transient|cron$|emsfb_(server_host_cache|email_stats_enabled|review_)|efb_(op|fg|rl|lim|vr)_|.*(lock|_lk_)|rewrite_rules|can_compress_scripts|recently_edited|user_count)/';
+$skip = '/^(efb_e2e_|_transient|_site_transient|cron$|emsfb_(cron_last_run$|server_host_cache|email_stats_enabled|review_)|efb_(op|fg|rl|lim|vr)_|.*(lock|_lk_)|rewrite_rules|can_compress_scripts|recently_edited|user_count)/';
 foreach ((array) $wpdb->get_results("SELECT option_name n, option_value v FROM {$wpdb->options}", ARRAY_A) as $r) if (!preg_match($skip, $r['n'])) $o['option ' . $r['n']] = md5($r['v']);
 $o['language'] = get_locale();
 echo json_encode($o);
@@ -76,7 +76,7 @@ $guarded = is_file("$dir/throwaway.php") && strpos((string) file_get_contents("$
 t('the helpers that wipe a site ask for the mark first', $guarded, true);
 if ($guarded) {
 	$r = $sh($wpcli . ' eval-file ' . escapeshellarg("$dir/ctl.php") . ' wipe');
-	t('"ctl.php wipe" on a site without the mark refuses and says how to mark it', array_slice($said($r), 1), array(true, true));
+	t('"ctl.php wipe" on a site without the mark refuses, says how to mark it and ends with an error', $said($r), array(true, true, true));
 	$r = $sh('node ' . escapeshellarg("$dir/run.js"));
 	t('run.js without scenario names refuses, says how to mark the site and ends with an error', $said($r), array(true, true, true));
 	$r = $sh('node ' . escapeshellarg("$dir/run.js") . ' 1 2');

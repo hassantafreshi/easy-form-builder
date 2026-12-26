@@ -56,7 +56,10 @@ switch ( $b4_cmd ) {
 
 	case 'older-pay':
 		global $wpdb;
-		if ( ! class_exists( '\Emsfb\StripePayment' ) ) efb_b4_out( array( 'error' => 'the Stripe add-on is not on' ) );
+		if ( ! class_exists( '\Emsfb\StripePayment' ) ) { // the add-on loads it in wp-admin, or while its table is made
+			if ( ! class_exists( '\Emsfb\Stripe_Legacy_Efb' ) ) efb_b4_out( array( 'off' => true, 'error' => 'the Stripe add-on is not on' ) );
+			require_once dirname( ( new ReflectionClass( '\Emsfb\Stripe_Legacy_Efb' ) )->getFileName() ) . '/class-Emsfb-stripe-payment.php';
+		}
 		if ( method_exists( '\Emsfb\StripePayment', 'create_table' ) ) \Emsfb\StripePayment::create_table();
 		$track = 'B4' . strtoupper( substr( md5( uniqid( '', true ) ), 0, 9 ) );
 		$wpdb->insert( $wpdb->prefix . 'emsfb_form', array( 'form_name' => 'B4 older payment', 'form_structer' => '[{\\"type\\":\\"form\\",\\"steps\\":1,\\"formName\\":\\"B4 older payment\\"}]', 'form_email' => '', 'form_type' => 'form', 'form_created_by' => 1, 'form_create_date' => current_time( 'mysql' ) ) );

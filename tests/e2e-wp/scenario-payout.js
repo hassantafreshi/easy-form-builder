@@ -91,6 +91,15 @@ module.exports = function (S) {
     await a.waitForFunction(() => document.querySelector('#efbPayMovesList .efb-cpa-row') || !document.getElementById('efbPayMoves'), null, { timeout: 20000 }).catch(() => {});
     await sleep(500);
   }
+  /** The page of payment `id`. It reloads itself after a refund: a visit that this reload cuts off is made again. */
+  async function openPayment(a, id) {
+    const u = CFG.base + '/wp-admin/admin.php?page=Emsfb_payments&payment=' + id;
+    await a.goto(u, { waitUntil: 'load' }).catch(async (e) => {
+      if (!/ERR_ABORTED|interrupted by another navigation/.test(e.message)) throw e;
+      await a.waitForLoadState('load').catch(() => {});
+      await a.goto(u, { waitUntil: 'load' });
+    });
+  }
   /** Opens a stored form in the builder and its gateway field's settings panel. */
   async function builderPanel(a, fid, type) {
     await a.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb', { waitUntil: 'load' });
@@ -166,17 +175,17 @@ module.exports = function (S) {
       /* refunds */
       for (const slug of ['stripecheckout', 'paypalcheckout']) {
         const P = paid[slug];
-        await a.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb_payments&payment=' + P.id, { waitUntil: 'load' });
+        await openPayment(a, P.id);
         await a.fill('#efbPayRefundAmt', '25');
         await a.click('[data-efb-pay="refund"]');
         await a.waitForFunction(() => /Refunded/.test((document.querySelector('.efb-pay-actions .efb-pay-msg') || {}).textContent || ''), null, { timeout: 20000 }).catch(() => {});
-        await a.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb_payments&payment=' + P.id, { waitUntil: 'load' });
+        await openPayment(a, P.id);
         const now = rows(P.form_id).find((x) => x.id === P.id);
         R.check(`payout/d ${slug}: Refund from the payment's page → Refunded (the page shows it)`, now.status === 'refunded' && /Refunded/.test(await a.evaluate(() => document.body.innerText)), now.status);
         await a.screenshot({ path: SHOT('payout-d-refunded-' + slug), fullPage: true });
       }
       const PZ = paid.zarinpalgate;
-      await a.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb_payments&payment=' + PZ.id, { waitUntil: 'load' });
+      await openPayment(a, PZ.id);
       const zText = await a.evaluate(() => document.body.innerText);
       R.check('payout/d zarinpalgate: no Refund button; the page says refunds are made in ZarinPal\'s own panel', !(await a.isVisible('[data-efb-pay="refund"]')) && /ZarinPal/.test(zText), zText.slice(0, 400));
       // ZarinPal refunds are made in its panel; the admin records it here ("Mark as refunded outside EFB").
@@ -185,7 +194,7 @@ module.exports = function (S) {
       await a.fill('#efbPayExtReason', 'Refunded in the ZarinPal panel');
       await a.click('[data-efb-pay="mark_refunded"]');
       await a.waitForFunction(() => /Recorded as refunded/.test((document.querySelector('.efb-pay-actions .efb-pay-msg') || {}).textContent || ''), null, { timeout: 20000 }).catch(() => {});
-      await a.goto(CFG.base + '/wp-admin/admin.php?page=Emsfb_payments&payment=' + PZ.id, { waitUntil: 'load' });
+      await openPayment(a, PZ.id);
       R.check('payout/d zarinpalgate: refunded in the ZarinPal panel and recorded here ("Mark as refunded outside EFB") → Refunded', rows(PZ.form_id).find((x) => x.id === PZ.id).status === 'refunded' && /Refunded/.test(await a.evaluate(() => document.body.innerText)));
       await a.screenshot({ path: SHOT('payout-d-refunded-zarinpalgate'), fullPage: true });
 

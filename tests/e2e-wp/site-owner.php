@@ -161,10 +161,11 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 	 */
 	function efb_e2e_site_late( $run ) {
 		global $wpdb;
+		// QA r21 T5: this request logged a mail, and the run has ended meanwhile: the note about it is not left behind.
+		if ( ! empty( $GLOBALS['efb_e2e_site_mails'][ $run ] ) && ! efb_e2e_site_is_kept( $run ) ) efb_e2e_site_mail_sweep( static function ( $r ) use ( $run ) { return (int) ( $r['pid'] ?? 0 ) === (int) $run; } );
 		if ( empty( $GLOBALS['efb_e2e_site_lic'] ) ) return;
 		$o = (array) ( $GLOBALS['efb_e2e_site_owner'] ?? array() );
-		$keeps = efb_e2e_site_raw_row( 'efb_e2e_site_keeps' );
-		foreach ( (array) ( null === $keeps ? array() : maybe_unserialize( $keeps['option_value'] ) ) as $k ) if ( (int) ( $k['pid'] ?? 0 ) === (int) $run ) return; // not put back yet: it will be
+		if ( efb_e2e_site_is_kept( $run ) ) return; // not put back yet: it will be
 		foreach ( $GLOBALS['efb_e2e_site_lic'] as $n => $l ) {
 			if ( $l['was'] === $l['now'] || efb_e2e_site_owner_means( $o, $n ) || efb_e2e_site_raw_row( $n ) !== $l['now'] ) continue;
 			efb_e2e_site_quiet( static function () use ( $wpdb, $n, $l ) {
@@ -173,6 +174,12 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 			} );
 			foreach ( array( $n, 'alloptions', 'notoptions' ) as $c ) wp_cache_delete( $c, 'options' );
 		}
+	}
+
+	/** Whether run $run still keeps the site (alive, or stopped and not put back yet). */
+	function efb_e2e_site_is_kept( $run ) {
+		$keeps = efb_e2e_site_raw_row( 'efb_e2e_site_keeps' );
+		return in_array( (int) $run, array_map( static function ( $k ) { return (int) ( $k['pid'] ?? 0 ); }, (array) ( null === $keeps ? array() : maybe_unserialize( $keeps['option_value'] ) ) ), true );
 	}
 
 	/** Called by the watcher of run $run for a process that starts after the run has stopped, before it is put back. */
@@ -209,6 +216,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 	function efb_e2e_site_after_end( $run, $file ) {
 		global $wpdb;
 		try {
+			efb_e2e_view_settle();
 			efb_e2e_site_owner_take();
 			efb_e2e_site_late( $run );
 			$o   = (array) ( $GLOBALS['efb_e2e_site_owner'] ?? array() );
@@ -246,7 +254,9 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		add_action( 'added_option', static function ( $n, $new = null ) { if ( 'efb_email_log' === $n ) efb_e2e_site_mail_logged( array(), $new ); }, 10, 2 );
 		$health = static function ( $n ) { if ( 'emsfb_request_health_v1' === $n ) $GLOBALS['efb_e2e_site_owner']['health'] = true; };
 		foreach ( array( 'updated_option', 'added_option' ) as $h ) add_action( $h, $health, 10, 1 );
-		if ( 'cli' !== PHP_SAPI ) {
+		// QA r21 T5: a page the run opens is listened to whatever it is: the plugin's own moves at its start can add a settings
+		// row (a site with fewer than three), which stayed after the run.
+		if ( 'cli' !== PHP_SAPI && ! efb_e2e_site_is_run( $run ) ) {
 			if ( in_array( strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ), array( 'GET', 'HEAD', 'OPTIONS' ), true ) ) return;
 			$in = false;
 			foreach ( array_keys( $_COOKIE ) as $c ) $in = $in || 0 === strpos( (string) $c, 'wordpress_logged_in_' ) || 0 === strpos( (string) $c, 'wordpress_sec_' );
@@ -257,13 +267,19 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		if ( ! has_filter( 'query', 'efb_e2e_site_owner_on_query' ) ) efb_e2e_site_owner_listen();
 	}
 
+	/** The verb of a statement that writes to the settings table, else ''. */
+	function efb_e2e_site_row_write( $q ) {
+		global $wpdb;
+		return preg_match( '/^\s*(UPDATE|INSERT|REPLACE|DELETE)\b[^(]{0,60}?\b' . preg_quote( $wpdb->prefix, '/' ) . 'emsfb_setting\b/i', (string) $q, $m ) ? strtoupper( $m[1] ) : '';
+	}
+
 	/** A write to the settings row by this process: what the row was before it is read now, after it at the next statement. */
 	function efb_e2e_site_owner_on_query( $q ) {
 		if ( ! empty( $GLOBALS['efb_e2e_site_busy'] ) ) return $q;
 		efb_e2e_site_owner_take();
-		global $wpdb;
-		if ( preg_match( '/^\s*(UPDATE|INSERT|REPLACE|DELETE)\b[^(]{0,60}?\b' . preg_quote( $wpdb->prefix, '/' ) . 'emsfb_setting\b/i', (string) $q, $m ) ) {
-			$GLOBALS['efb_e2e_site_owner']['pending'] = array( 'up' => efb_e2e_site_upkeep(), 'q' => (string) $q, 'verb' => strtoupper( $m[1] ), 'was' => efb_e2e_site_quiet( 'efb_e2e_site_row_now' ) );
+		$verb = efb_e2e_site_row_write( $q );
+		if ( $verb ) {
+			$GLOBALS['efb_e2e_site_owner']['pending'] = array( 'up' => efb_e2e_site_upkeep(), 'q' => (string) $q, 'verb' => $verb, 'was' => efb_e2e_site_quiet( 'efb_e2e_site_row_now' ) );
 		}
 		return $q;
 	}
@@ -274,15 +290,19 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 		// A query wpdb runs inside the write's own query() (its charset check) comes before the write has run.
 		if ( ! is_array( $p ) || (string) $wpdb->last_query !== $p['q'] ) return;
 		$GLOBALS['efb_e2e_site_owner']['pending'] = null;
-		$id  = 'INSERT' === $p['verb'] && '' === (string) $wpdb->last_error ? (int) $wpdb->insert_id : 0;
+		$id  = 'INSERT' === $p['verb'] && '' === (string) $wpdb->last_error ? ( function_exists( 'efb_e2e_guest_insert_id' ) ? efb_e2e_guest_insert_id() : (int) $wpdb->insert_id ) : 0;
 		$now = efb_e2e_site_quiet( 'efb_e2e_site_row_now' );
 		if ( ! is_array( $now ) || ! is_array( $p['was'] ) ) return;
 		$o = &$GLOBALS['efb_e2e_site_owner'];
 		if ( $id ) $o[ $p['up'] ? 'upnew' : 'new' ][] = $id;
 		$up = array();
-		foreach ( array_unique( array_merge( array_keys( $p['was']['items'] ), array_keys( $now['items'] ) ) ) as $k ) {
+		$was = $p['was']['items'];
+		if ( isset( $GLOBALS['efb_e2e_view']['row'] ) ) { // what he changed is told from what he was shown (site-view.php)
+			$was = efb_e2e_site_items( array( 'row' => array( 'setting' => base64_encode( $GLOBALS['efb_e2e_view']['row'] ) ) ) ) + array_filter( $was, static function ( $k ) { return 0 === strpos( $k, 'settingcol:' ); }, ARRAY_FILTER_USE_KEY );
+		}
+		foreach ( array_unique( array_merge( array_keys( $was ), array_keys( $now['items'] ) ) ) as $k ) {
 			// The Save stores every setting of the page, some in another form ("1" for true, 3 for "3"): not a change.
-			if ( efb_e2e_site_hash( efb_e2e_site_plain( $p['was']['items'][ $k ] ?? null ) ) === efb_e2e_site_hash( efb_e2e_site_plain( $now['items'][ $k ] ?? null ) ) ) continue;
+			if ( efb_e2e_site_hash( efb_e2e_site_plain( $was[ $k ] ?? null ) ) === efb_e2e_site_hash( efb_e2e_site_plain( $now['items'][ $k ] ?? null ) ) ) continue;
 			if ( $p['up'] && ! isset( $o['row'][ $k ] ) ) { $up[] = $k; continue; } // QA r21 T3
 			$o['row'][ $k ] = array( 'has' => array_key_exists( $k, $now['items'] ), 'v' => $now['items'][ $k ] ?? null );
 		}
@@ -499,6 +519,7 @@ if ( ! function_exists( 'efb_e2e_site_owner_watch' ) ) {
 			$drop = count( $old ) >= count( $new ) ? array_slice( $old, 0, count( $old ) - count( $new ) + 1 ) : array();
 			$is   = efb_e2e_site_is_run( $run );
 			if ( ! $is && ! $drop ) continue;
+			$GLOBALS['efb_e2e_site_mails'][ $run ] = true;
 			efb_e2e_site_raw_option( 'efb_e2e_made_mail_' . substr( md5( uniqid( '', true ) . getmypid() ), 0, 12 ), array( 'pid' => $run, 'start' => efb_e2e_site_run_start( $run ), 't' => microtime( true ), 'row' => $is ? end( $new ) : null, 'drop' => $drop ) );
 			if ( $is ) return;
 		}

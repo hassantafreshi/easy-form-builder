@@ -30,7 +30,8 @@
  *    submit records) goes when the run is gone, only while no form of that id exists again.
  *
  * efb_e2e_scaffold_track( $owner, $sweep ): from now on records for the test run $owner (default: the test process
- *   that started this helper call); first takes away what runs that are gone left ($sweep).
+ *   that started this helper call); first takes away what runs that are gone left ($sweep). $self: the test itself, one
+ *   that loads WordPress in its own process (tests/run-mark.php).
  * efb_e2e_scaffold_sweep( $only ): takes away what runs that are gone left (or, with $only, what run $only set up: its
  *   keep release). Returns report lines.
  *
@@ -151,7 +152,7 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		if ( (string) $wpdb->last_query !== $p['q'] ) return;
 		$GLOBALS['efb_e2e_scaffold_pending'] = null;
 		$kind = $p['kind'];
-		$id   = (int) $wpdb->insert_id;
+		$id   = function_exists( 'efb_e2e_guest_insert_id' ) ? efb_e2e_guest_insert_id() : (int) $wpdb->insert_id; // else: the site still has an older guard
 		if ( $id < 1 || '' !== (string) $wpdb->last_error || 1 !== (int) $wpdb->rows_affected ) return;
 		$owner = efb_e2e_scaffold_owner();
 		if ( ! $owner ) return;
@@ -191,7 +192,7 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 		} );
 	}
 
-	function efb_e2e_scaffold_track( $owner = 0, $sweep = true ) {
+	function efb_e2e_scaffold_track( $owner = 0, $sweep = true, $self = false ) {
 		if ( ! empty( $GLOBALS['efb_e2e_scaffold_tracking'] ) ) return array();
 		$GLOBALS['efb_e2e_scaffold_tracking'] = true;
 		$lines = $sweep ? efb_e2e_scaffold_sweep() : array();
@@ -200,7 +201,7 @@ if ( ! function_exists( 'efb_e2e_scaffold_track' ) ) {
 			$owner = efb_e2e_nq_owner_pid();
 		}
 		$owner = (int) $owner;
-		if ( $owner < 1 || $owner === (int) getmypid() ) return $lines; // not started by a test process
+		if ( $owner < 1 || ( $owner === (int) getmypid() && ! $self ) ) return $lines; // not started by a test process
 		$GLOBALS['efb_e2e_scaffold_owner'] = $owner;
 		if ( efb_e2e_scaffold_is_runner( $owner ) ) return $lines;
 		// QA r20 T1: what this call itself inserts, recorded as it happens (a kill right after an INSERT can leave that

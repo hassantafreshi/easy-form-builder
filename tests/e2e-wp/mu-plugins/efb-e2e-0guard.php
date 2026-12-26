@@ -185,6 +185,30 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 		list( $wpdb->insert_id, $wpdb->rows_affected, $wpdb->last_query, $wpdb->last_error, $wpdb->last_result, $wpdb->num_rows ) = $keep;
 	}
 
+	/**
+	 * The id the INSERT of this process that ran last got, or 0. wpdb::insert() sets $wpdb->insert_id to 0 before its own
+	 * statement, so the first of two inserts in a row was never recorded (QA r21 T5): its id is read from the connection
+	 * by the first query filter after it (efb_e2e_guest_note_id()).
+	 */
+	function efb_e2e_guest_insert_id() {
+		global $wpdb;
+		$n = $GLOBALS['efb_e2e_guest_last_id'] ?? array( '', 0 );
+		return (int) $wpdb->insert_id ? (int) $wpdb->insert_id : ( $n[0] === (string) $wpdb->last_query ? $n[1] : 0 );
+	}
+
+	/** Before anything else runs on the connection: the id of the row that an INSERT into one of the recorded tables just got. */
+	function efb_e2e_guest_note_id( $q ) {
+		global $wpdb;
+		$l = (string) $wpdb->last_query;
+		if ( $wpdb->insert_id || '' !== (string) $wpdb->last_error || 1 !== (int) $wpdb->rows_affected || $l === ( $GLOBALS['efb_e2e_guest_last_id'][0] ?? '' ) ) return $q;
+		if ( ! preg_match( '/^\s*INSERT\s[^(]{0,60}emsfb_(form|msg_|setting|notify_q)\b/i', $l ) ) return $q;
+		$d  = $wpdb->dbh;
+		$id = $d instanceof mysqli ? mysqli_insert_id( $d ) : 0;
+		foreach ( array( 'lastInsertId', 'get_insert_id' ) as $f ) if ( ! $id && is_object( $d ) && method_exists( $d, $f ) ) $id = $d->$f(); // the SQLite drop-in, by its version
+		$GLOBALS['efb_e2e_guest_last_id'] = array( $l, (int) $id );
+		return $q;
+	}
+
 	/** The ids of the waiting notifications (emsfb_notify_q) that run $run wrote; null: that any run wrote. */
 	function efb_e2e_guest_jobs( $run = null ) {
 		global $wpdb;
@@ -197,20 +221,23 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 	/**
 	 * The query filter of the notification queue: what a run's process writes into it is recorded as the run's, and the
 	 * list of due jobs a queue runner reads (Notify_Queue::run()) holds only the jobs of its own side. QA r21 T5: a run whose
-	 * process creates the index table of the entries' owners is recorded as well (efb_e2e_guest_close()).
+	 * process creates the index table of the entries' owners, or the add-ons' payments table where there was none, is
+	 * recorded as well (efb_e2e_guest_close()).
 	 */
 	function efb_e2e_guest_queue( $q ) {
 		static $busy = false, $ins = null, $mine = array();
 		global $wpdb;
-		$own = is_string( $q ) && false !== strpos( $q, 'emsfb_msg_own_' ) && preg_match( '/^\s*CREATE\s+TABLE\s/i', $q ) && efb_e2e_guest_run();
+		$own = is_string( $q ) && preg_match( '/^\s*CREATE\s+TABLE\s[^(]*emsfb_(msg_own|pay)_\b/i', $q, $m ) && efb_e2e_guest_run() ? strtolower( $m[1] ) : '';
 		if ( $busy || ! is_string( $q ) || ( ! $own && null === $ins && false === strpos( $q, 'emsfb_notify_q' ) ) ) return $q;
 		$busy = true;
+		$got  = efb_e2e_guest_insert_id();
 		$keep = array( $wpdb->insert_id, $wpdb->rows_affected, $wpdb->last_query, $wpdb->last_error, $wpdb->last_result, $wpdb->num_rows );
 		$err  = $wpdb->suppress_errors( true );
-		if ( $own ) $wpdb->insert( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( efb_e2e_guest_run() ) . '_own', 'option_value' => '1', 'autoload' => 'off' ) ); // phpcs:ignore
+		$t = $wpdb->prefix . 'emsfb_' . $own . '_';
+		if ( $own && ( 'pay' !== $own || $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $t ) ) ) !== $t ) ) $wpdb->insert( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( efb_e2e_guest_run() ) . ( 'pay' === $own ? '_pay' : '_own' ), 'option_value' => '1', 'autoload' => 'off' ) ); // phpcs:ignore
 		if ( null !== $ins && (string) $keep[2] === $ins ) {
 			$ins    = null;
-			$mine[] = $id = (int) $keep[0];
+			$mine[] = $id = $got;
 			if ( $id && efb_e2e_guest_run() ) $wpdb->insert( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( efb_e2e_guest_run() ) . '_nq_' . $id, 'option_value' => '1', 'autoload' => 'off' ) ); // phpcs:ignore
 		}
 		if ( efb_e2e_guest_free() && preg_match( '/^\s*INSERT\s+INTO\s+`?\w*emsfb_notify_q`?\s/i', $q ) ) {
@@ -290,6 +317,15 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 		if ( $wpdb->delete( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( $run ) . '_own' ) ) && 1 !== (int) get_option( 'emsfb_own_on', 0 ) ) {
 			$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}emsfb_msg_own_" ); // phpcs:ignore
 		}
+		// The list of payments of the Stripe and PayPal add-ons that this run had made on a site without it: only while it is
+		// empty and neither add-on is on (they make it again at their first request).
+		if ( $wpdb->delete( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( $run ) . '_pay' ) ) ) {
+			$set = json_decode( (string) $wpdb->get_var( "SELECT setting FROM {$wpdb->prefix}emsfb_setting ORDER BY id DESC LIMIT 1" ), true ); // phpcs:ignore
+			if ( empty( $set['AdnSPF'] ) && empty( $set['AdnPAP'] ) && '0' === (string) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}emsfb_pay_" ) ) { // phpcs:ignore
+				$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}emsfb_pay_" ); // phpcs:ignore
+				delete_option( 'emsfb_pay_table_version' );
+			}
+		}
 		$wpdb->delete( $wpdb->options, array( 'option_name' => efb_e2e_guest_name( $run ) ) );
 		wp_cache_delete( 'notoptions', 'options' );
 		$GLOBALS['efb_e2e_guest_closing'] = $busy;
@@ -359,6 +395,7 @@ if ( ! function_exists( 'efb_e2e_guest_run' ) ) {
 		}, PHP_INT_MAX );
 	}
 
+	add_filter( 'query', 'efb_e2e_guest_note_id', PHP_INT_MIN );
 	add_filter( 'query', 'efb_e2e_guest_queue' );
 	if ( efb_e2e_guest_free() || efb_e2e_guest_claim() ) efb_e2e_guest_stay_in();
 	if ( ! efb_e2e_guest_free() ) {

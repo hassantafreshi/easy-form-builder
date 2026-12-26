@@ -146,7 +146,7 @@ node tests/e2e-wp/run.js 1 2 3      # scenario 1 is the fresh install: needs the
 ## A test run is a guest
 
 A site can have real visitors and an owner at work while a test runs, or after a run was killed. For them the site behaves
-as if there were no run: every send is stored and answered, every mail goes out once and is logged, every change of the
+as if there were no run (but for the two things named below): every send is stored and answered, every mail goes out once and is logged, every change of the
 owner stays.
 
 - **Whose a request is** is decided once, when it starts (`mu-plugins/efb-e2e-0guard.php`). A run opens a record on the site
@@ -157,6 +157,13 @@ owner stays.
   run's own requests. They end with its record, and the next helper start puts them back after a kill.
 - **What the run stores** (forms, entries, pages, accounts, settings, language) is recorded by its number and goes with the
   run; what the owner or a visitor stored meanwhile stays.
+- **What the others are shown** (`site-view.php`): the language, the plugin's settings with the owner's keys, the plan and the
+  theme as they will be put back, not the run's, while it runs and after a kill until the next helper start. When the owner
+  saves meanwhile, his changes are stored and the run keeps its own values of the rest. A test that plays the owner reads the
+  Settings page with `EfbF12bHttp::owner_settings()`; `ctl-f12b.php settings-redacted` shows the run's.
+- **What a visitor can still notice**: the run's forms and pages are on the site until it ends, and a scenario that puts an older
+  core or add-on in place (`payout-mixed`) does so for every request, which that version then answers. Run that one on a site
+  without visitors.
 - A test that sends its own HTTP requests to the site adds the mark: `EfbF11Http::mark()` for curl; `wp-env.js` /
   `lib.js` `launch()`, `fetch` and `http` in Node do it themselves; a PHP test that loads WordPress in its own process and
   uses `wp_remote_post()` has the line `require_once __DIR__ . '/run-mark.php';` before `wp-load.php`. A new mu-plugin helper starts with the same three lines as
@@ -185,7 +192,7 @@ touch /path/to/wpsite/site/wp-content/efb-e2e-throwaway
 
 On GitHub's own machines (`GITHUB_ACTIONS=true`: a new site for each job) no file is needed. Take the file away when the site
 is to be kept: `rm /path/to/wpsite/site/wp-content/efb-e2e-throwaway`.
-`tests/test-tests-guest-r21.php`, `tests/test-tests-run-mark-r21.php` and `tests/test-tests-throwaway-r21.php` check this section.
+`tests/test-tests-guest-r21.php`, `tests/test-tests-guest-view-r21.php`, `tests/test-tests-left-r21.php`, `tests/test-tests-run-mark-r21.php` and `tests/test-tests-throwaway-r21.php` check this section.
 
 `ctl-f21.php` (F21): `mu`, `pro`, `license <days> [state=…&auto_renew=…&lapse_effect=…&mode=v1|missing|garbled|down&renew_url=…]`, `advance <days>`, `set k=v`, `check` (forced), `cron`, `state`, `mails [clear]`, `calls [clear]`, `recheck-reset`, `reset`, `code`, `off`.
 

@@ -13,6 +13,8 @@
  *     helper start after a kill; until then only this run's requests see them;
  *   - its mails leave no rows in the site's e-mail log (efb_email_log);
  *   - what no stand-in answers never reaches a real payment, captcha or mail provider (it is refused, and said here).
+ *   - the forms, entries and pages this process inserts are recorded as a helper call's are and go with the run, by the
+ *     next helper start after a kill (QA r21 T5).
  * It does not keep the settings row or the plan: a test that changes them puts them back itself, or uses
  * tests/f11-http-lib.php, whose requests carry the mark anyway. Inside another run the mark is that run's.
  */
@@ -36,6 +38,7 @@ if ( ! function_exists( 'efb_run_mark' ) ) {
 		register_shutdown_function( static function () use ( $run ) {
 			if ( getmypid() !== $run ) return;
 			foreach ( efb_e2e_guest_refusals( $run ) as $line ) echo $line, "\n";
+			try { efb_e2e_scaffold_take(); efb_e2e_scaffold_sweep( $run ); } catch ( Throwable $e ) { /* the site is gone */ }
 			efb_e2e_guest_close( $run );
 		} );
 		// Ctrl-C and the suite's timeout end the run through exit, so the function above runs.
@@ -45,6 +48,13 @@ if ( ! function_exists( 'efb_run_mark' ) ) {
 		}
 	}
 
+	/** What this process inserts is the run's from now on (made-scaffold.php). */
+	function efb_run_mark_made() {
+		require_once __DIR__ . '/e2e-wp/made-scaffold.php';
+		efb_e2e_scaffold_track( (int) getenv( 'EFB_E2E_KEEP_PID' ), false, true );
+	}
+
+	$GLOBALS['wp_filter']['muplugins_loaded'][-999]['efb_run_mark_made'] = array( 'function' => 'efb_run_mark_made', 'accepted_args' => 0 );
 	if ( ! getenv( 'EFB_E2E_KEEP_PID' ) ) {
 		putenv( 'EFB_E2E_KEEP_PID=' . getmypid() );
 		// A guard from an older checkout on the site would be the one this process loads: today's takes its place first.

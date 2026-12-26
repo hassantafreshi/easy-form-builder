@@ -15,6 +15,13 @@ class EfbF12bHttp extends EfbF11Http {
 		return json_decode($lines ? end($lines) : '', true);
 	}
 
+	/** The Settings page as the owner is shown it now (ctlb 'settings-redacted' is a test's own view: tests/e2e-wp/site-view.php). */
+	public function owner_settings() {
+		$c = array_merge(array('env', '-u', 'EFB_E2E_KEEP_PID', '-u', 'EFB_E2E_HELPER'), preg_split('/\s+/', trim($this->wpcli)), array('eval', '$s = get_setting_Emsfb("decoded"); echo "\n", wp_json_encode(class_exists("\Emsfb\Captcha\Admin") ? \Emsfb\Captcha\Admin::redact_settings($s) : $s);', '--path=' . $this->site, '--allow-root'));
+		$l = array_values(array_filter(explode("\n", (string) shell_exec(implode(' ', array_map('escapeshellarg', $c)) . ' 2>/dev/null')), 'strlen'));
+		return (array) json_decode($l ? end($l) : '', true);
+	}
+
 	/** A token the mocked service answers with $answer (success true by default, this site's hostname, now). */
 	public static function tok(array $answer = array()) {
 		$a = array_merge(array('success' => true, 'hostname' => '@home', 'challenge_ts' => '@now'), $answer);

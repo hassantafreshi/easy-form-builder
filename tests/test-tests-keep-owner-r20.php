@@ -95,7 +95,7 @@ file_put_contents("$tmp/snap.json", json_encode($snap));
 $nonce = $H->admin();
 /** The owner in wp-admin: EFB's settings page (one value changed, all others as the page showed them) and the tagline. */
 $owner = function ($days, $tag) use ($H, $nonce, $mail) {
-	$page = (array) $H->ctlb('settings-redacted');
+	$page = $H->owner_settings();
 	$page['spam_retention_days'] = (string) $days;
 	$r = $H->ajax(array('action' => 'set_settings_Emsfb', 'nonce' => $nonce, 'message' => json_encode($page)));
 	$g = $H->http('GET', '/wp-admin/options-general.php', null, array(), false);
@@ -112,6 +112,9 @@ $owner = function ($days, $tag) use ($H, $nonce, $mail) {
 	shell_exec(sprintf($mail, escapeshellarg('visitor@example.org'))); // a mail of the site itself, not of the run
 	return array(!empty($r['json']['data']['success']) || !empty($r['json']['success']), $b);
 };
+$first = $state();
+$last = (int) $wp('echo $wpdb->get_var("SELECT MAX(id) FROM {$p}emsfb_setting");');
+$owner(90, 'Owner tagline'); // what a Save writes in its own form is there: only what he changes below is his change
 $base = $state();
 ok('(the site can be read; nothing kept or recorded)', isset($base['option:emsfb_pro']) && $base['records'] === array() && $nonce !== '', json_encode(array($base['records'] ?? null, $nonce)));
 
@@ -161,9 +164,10 @@ ok('two runs killed one after the other, after the next start: the owner\'s save
 
 /* The owner's own changes go again (this guard made them). */
 $stop();
+$wp('$wpdb->query("DELETE FROM {$p}emsfb_setting WHERE id > ' . $last . '");'); // a Save adds a row on a site with fewer than three
 $H->ctl('site-restore', "$tmp/snap.json");
 $now = $state();
-ok('(the site is as it began)', $diff($base, $now) === '', $diff($base, $now));
+ok('(the site is as it began)', $diff($first, $now) === '', $diff($first, $now));
 foreach (array('run.php', 'next.php', 'mail.php', 'snap.json') as $f) @unlink("$tmp/$f");
 @rmdir($tmp);
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";

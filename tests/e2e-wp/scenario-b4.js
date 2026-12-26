@@ -448,7 +448,7 @@ module.exports = function (S) {
       tab: (() => { const t = Array.from(document.querySelectorAll('.efb-pay-admin .nav-tab')).find((x) => /tab=older/.test(x.getAttribute('href'))); return t ? t.textContent.trim() : null; })(),
     }));
     const legacy = m.menu.filter((x) => /^Emsfb_(stripe|paypal)_payment$/.test(x));
-    if (own.id) R.check('b4-older-payments: an older Stripe payment is there: Payments shows the tab', !!m.tab, { own, m });
+    if (!own || !own.off) R.check('b4-older-payments: an older Stripe payment is there: Payments shows the tab', !!(own && own.id) && !!m.tab, { own, m });
     if (!m.tab) {
       // A site without older payments: nothing to move, nothing in the menu either.
       R.check('b4-older-payments: no older Stripe / PayPal payments on this site: no tab and no menu entry', legacy.length === 0, m);

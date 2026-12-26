@@ -127,7 +127,7 @@ $works = function ($days = 0) use ($O, $nonce, $tmp) {
 	$id = (int) ($r['json']['id'] ?? 0);
 	file_put_contents("$tmp/pages", $id . "\n", FILE_APPEND); // taken away at the end
 	if (!$days) return $id > 0;
-	$page = (array) $O->ctlb('settings-redacted');
+	$page = $O->owner_settings();
 	$page['spam_retention_days'] = (string) $days;
 	$s = $O->ajax(array('action' => 'set_settings_Emsfb', 'nonce' => $nonce, 'message' => json_encode($page)));
 	return $id > 0 && (!empty($s['json']['data']['success']) || !empty($s['json']['success']));

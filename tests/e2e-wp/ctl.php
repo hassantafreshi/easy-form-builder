@@ -101,9 +101,9 @@ if ( getenv( 'EFB_E2E_KEEP_PID' ) && efb_e2e_site_run_done( (int) getenv( 'EFB_E
 	exit( 1 );
 }
 
-function efb_e2e_out( $data ) {
+function efb_e2e_out( $data, $code = 0 ) {
 	echo "\n" . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR ) . "\n";
-	exit( 0 );
+	exit( $code );
 }
 
 function efb_e2e_decode_json( $s ) {
@@ -184,7 +184,7 @@ switch ( $efb_e2e_cmd ) {
 	case 'wipe':
 		require_once dirname( __FILE__ ) . '/throwaway.php';
 		$why = efb_e2e_throwaway_refusal( 'ctl.php wipe' ); // QA r21 T4: never an owner's site
-		if ( '' !== $why ) efb_e2e_out( array( 'ok' => false, 'refused' => $why ) );
+		if ( '' !== $why ) efb_e2e_out( array( 'ok' => false, 'refused' => $why ), 1 );
 		$dropped = array();
 		foreach ( array( 'emsfb_form', 'emsfb_msg_', 'emsfb_rsp_', 'emsfb_setting', 'emsfb_stts_', 'emsfb_pmt_', 'emsfb_pmt_evt_', 'emsfb_pmt_rfd_', 'emsfb_coupon_', 'emsfb_vrfy_rl_', 'emsfb_draft_', 'emsfb_uniq_', 'emsfb_msg_notes_', 'emsfb_msg_log_', 'emsfb_stats_', 'emsfb_form_rev_' ) as $t ) {
 			$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$t}" ); // phpcs:ignore
