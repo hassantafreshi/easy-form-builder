@@ -1,0 +1,123 @@
+/**
+ * A form in themes that paint what they find: what the plugin says stays, what the owner chose stays, nothing leaks out.
+ * In Chromium, with the plugin's stylesheets and the markup it prints; the theme rules are the kinds seen in themes from
+ * wordpress.org.
+ *  1. a dark page: a white sheet when (and only when) it makes the form easier to read; an owner's light colours stay;
+ *  2. a theme that paints buttons with a heavy selector (rest, hover, focus): the form's light buttons stay readable;
+ *  3. sizes: the country button, the pop-up's close sign, icon buttons, the amount box;
+ *  4. right to left: the country list opens to the left of its button;
+ *  5. a page part with overflow: hidden does not move, a gateway's radio shows its tick, a word is not cut in two;
+ *  6. empty tick boxes are seen (3:1), an option is not coloured by a theme's ".required";
+ *  7. the form's own CSS (#body_efb_9 ...) still wins over the guards;
+ *  8. the public stylesheets have no bare selector and no Bootstrap animation name.
+ *
+ * Run: node tests/test-form-in-themes-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
+ */
+'use strict';
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+let pass = 0, fail = 0;
+const check = (label, ok, detail) => { if (ok) { pass++; console.log('[PASS] ' + label); } else { fail++; console.log('[FAIL] ' + label + ' ' + JSON.stringify(detail === undefined ? '' : detail).slice(0, 600)); } };
+async function launch() {
+  if (process.env.EFB_CHROMIUM) return chromium.launch({ executablePath: process.env.EFB_CHROMIUM });
+  try { return await chromium.launch(); } catch (e) {
+    const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
+    const dirs = fs.existsSync(base) ? fs.readdirSync(base).filter((d) => /^chromium_headless_shell-\d+$/.test(d)).sort().reverse() : [];
+    for (const d of dirs) { const exe = path.join(base, d, 'chrome-headless-shell-linux64', 'chrome-headless-shell'); if (fs.existsSync(exe)) return chromium.launch({ executablePath: exe }); }
+    throw e;
+  }
+}
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const A = 'includes/admin/assets/css/', P = 'public/assets/css/';
+const SHEETS = [A + 'style-efb.css', A + 'bootstrap.min-efb.css', A + 'intlTelInput.min-efb.css', P + 'payment-field-efb.css', P + 'choices-efb.css', P + 'layout-efb.css', P + 'repeater-efb.css', P + 'calendar-efb.css', P + 'form-access-efb.css', P + 'upload-efb.css'];
+const CSS = SHEETS.map(read).join('\n');
+const JS = read('public/assets/js/core-efb.js');
+const from = JS.indexOf('const efb_tone_efb ='), to = JS.indexOf('\n}\n', JS.indexOf('function efb_tone_boot_efb()'));
+const TONE = from > 0 && to > from ? JS.slice(from, to + 2) : 'function efb_tone_boot_efb() {}';
+
+const field = (tag, inner) => `<div class="efb my-1 mx-0 ${tag} def ttEfb col-md-12 col-12 efbField" data-tag="${tag}">${inner}</div>`;
+const LABEL = '<label class="efb mx-0 px-0 pt-2 pb-1 text-darkb fs-6" id="lab">Your name</label>';
+const page = (o) => `<!doctype html><html lang="en" ${o.rtl ? 'dir="rtl"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>*{transition:none!important;animation:none!important}body{margin:0;font-family:sans-serif}</style><style>${o.first ? '' : o.theme || ''}</style><style>${CSS}</style><style>${o.first ? o.theme : ''}${o.own || ''}</style></head>
+<body class="${o.cls || ''} ${o.rtl ? 'rtl' : ''}">${o.before || ''}<div id="place" style="${o.box || 'width:600px;margin:20px auto'}"><div id="body_efb_9" class="efb row pb-3 efb px-2 pre-efb body_efb ${o.form || ''}" ${o.rtl ? 'dir="rtl"' : ''}><form id="efbform" class="mx-0 px-0 efb"><fieldset class="efb row mx-0 px-0 steps-efb">${o.body || ''}</fieldset></form></div></div><script>${TONE};efb_tone_boot_efb();</script></body></html>`;
+/* Themes: light text on a dark page; every button, field and heading painted with a heavy selector. */
+const DARK = 'body{background:#0f172a;color:#e5e7eb}h1,h2,h3,h4,h5,h6{color:#fff}a{color:#93c5fd}input,select,textarea{background:rgba(255,255,255,.1);color:#fff}td,th,li{color:#e5e7eb}';
+const HEAVY = 'button:not(:hover):not(:active):not(.has-background),input[type=submit]:not(:hover):not(:active){background-color:#28303d;color:#d1e4dd;padding:15px 30px;font-size:20px;border:3px solid #28303d;border-radius:0}'
+  + 'html.t-theme [data-x] button:is(button),html.t-theme [data-x] button:is(button):hover,html.t-theme [data-x] button:is(button):focus{background-color:#0c4a6e;color:#0c4a6e;padding:12px 24px;font-size:22px;min-width:90px}';
+const BTNS = [
+  ['ranking', '<ul><li class="efb efb-rank-item"><span class="efb efb-rank-btns"><button type="button" class="efb" id="T"><i class="efb bi-chevron-up"></i></button></span></li></ul>'],
+  ['amount chip', '<div class="efb efb-pf"><button type="button" class="efb efb-pf-chip" id="T">10</button></div>'],
+  ['payment method', '<div class="efb efb-pf"><button type="button" class="efb efb-pf-method" id="T">Card</button></div>'],
+  ['pay', '<div class="efb efb-pf"><button type="button" class="efb efb-pf-btn" id="T">Pay</button></div>'],
+  ['repeater add', '<div class="efb efb-rpt"><button type="button" class="efb btn btn-outline-secondary efb-rpt-add" id="T">Add</button></div>'],
+  ['repeater remove', '<div class="efb efb-rpt"><div class="efb efb-rpt-tools"><button type="button" class="efb btn btn-sm btn-light efb-rpt-remove" id="T"><i class="efb bi-trash"></i></button></div></div>'],
+  ['PDF link', '<div class="efb efb-pdfview"><button type="button" class="efb efb-pdf-open" id="T">Open the PDF</button></div>'],
+  ['section', '<div class="efb efb-section"><button type="button" class="efb efb-section-btn" id="T">Part one</button></div>'],
+  ['calendar Today', '<div class="efb efb-cal-dialog" style="position:static"><button type="button" class="efb efb-cal-today" id="T">Today</button></div>'],
+  ['calendar title', '<div class="efb efb-cal-dialog" style="position:static"><button type="button" class="efb efb-cal-title" id="T">May</button></div>'],
+  ['file remove', '<div class="efb efb-file-item"><button type="button" class="efb efb-file-rm" id="T">x</button></div>'],
+  ['drawing tool', '<button type="button" class="efb efb-draw-btn" id="T">Undo</button>'],
+  ['signature tab', '<button type="button" role="tab" class="efb efb-sig-tab" id="T">Type</button>'],
+];
+const LIB = () => { window.K = {
+  rgb: (c) => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] === undefined ? 1 : m[3]]; },
+  lum: (c) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); },
+  back: (e) => { for (; e && e.nodeType === 1; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage.includes('gradient')) return K.rgb(s.backgroundImage.match(/rgba?\([^)]+\)/)[0]); const c = K.rgb(s.backgroundColor); if (c[3] > .5) return c; } return [255, 255, 255, 1]; },
+  cr: (e, c) => { const x = K.lum(K.rgb(c || getComputedStyle(e).color)) + .05, y = K.lum(K.back(e)) + .05; return Math.round((x > y ? x / y : y / x) * 10) / 10; },
+}; };
+
+(async () => {
+  const b = await launch();
+  const at = async (w, o, fn, arg) => {
+    const c = await b.newContext({ viewport: { width: w, height: 800 }, colorScheme: 'light' }); const p = await c.newPage(); await p.addInitScript(LIB); await p.goto('about:blank'); await p.setContent(page(o)); await p.evaluate(LIB);
+    if (o.theme && /t-theme/.test(o.theme)) await p.evaluate(() => { document.documentElement.classList.add('t-theme'); document.body.dataset.x = ''; });
+    const r = typeof fn === 'function' && fn.length === 2 ? await fn(p, arg) : await p.evaluate(fn, arg); await c.close(); return r;
+  };
+
+  /* 1: a dark page */
+  const BODY = field('text', LABEL + '<input type="text" class="efb form-control" id="inp" value="Ann">') + field('html', '<h3 id="h3">Travel</h3><p id="p">Read <strong id="st">this</strong>.</p>');
+  const ink = () => ({ sheet: document.getElementById('body_efb_9').classList.contains('efb-sheet'), ...Object.fromEntries(['lab', 'inp', 'h3', 'p', 'st'].map((i) => [i, K.cr(document.getElementById(i))])) });
+  const good = (r) => ['lab', 'inp', 'h3', 'p', 'st'].every((i) => r[i] >= 4.5);
+  for (const rtl of [0, 1]) for (const w of [375, 1280]) { const r = await at(w, { rtl, theme: DARK, box: 'padding:0 15px', body: BODY }, ink); check(`dark page: every text of the form reads 4.5:1 on its sheet (${rtl ? 'rtl' : 'ltr'}, ${w})`, r.sheet && good(r), r); }
+  let r = await at(1280, { body: BODY }, ink); check('light page: no sheet', !r.sheet && good(r), r);
+  r = await at(1280, { theme: DARK, own: '#body_efb_9 .text-darkb,#body_efb_9 p,#body_efb_9 strong{color:#f8fafc!important}#body_efb_9 input{color:#111;background:#fff}', body: BODY }, ink); check("an owner's light colours on a dark page: no sheet, nothing changed", !r.sheet && r.lab > 10, r);
+  r = await at(1280, { theme: DARK, own: '#body_efb_9{background:#334155}#body_efb_9 .text-darkb{color:#fff!important}', body: field('text', LABEL) }, () => ({ sheet: document.getElementById('body_efb_9').classList.contains('efb-sheet'), bg: getComputedStyle(document.getElementById('body_efb_9')).backgroundColor, pad: getComputedStyle(document.getElementById('body_efb_9')).paddingLeft })); check("a form on the owner's own ground keeps it, and its side space", !r.sheet && r.bg === 'rgb(51, 65, 85)' && r.pad === '8px', r);
+  r = await at(1280, { theme: 'body.night{background:#111;color:#eee}', body: BODY }, async (p, _) => { const s = () => p.evaluate(() => document.getElementById('body_efb_9').classList.contains('efb-sheet')); const o = [await s()]; for (const on of [true, false]) { await p.evaluate((x) => document.body.classList.toggle('night', x), on); await p.waitForTimeout(600); o.push(await s()); } return o; }); check('a page that changes to dark and back: the sheet follows', r.join() === 'false,true,false', r);
+  r = await at(1280, { theme: DARK, before: '<dialog class="efb efb-popup" open style="position:static"><div class="efb efb-popup-head"><h2 class="efb efb-popup-title" id="a1">Contact</h2><button type="button" class="efb efb-popup-close" id="a2"><span>&times;</span></button></div><label class="efb" id="a3">Name</label></dialog><div class="efb efb-acc-card efb-gate-card"><h2 class="efb efb-acc-title" id="a4">Members only</h2><input class="efb form-control efb-acc-input" type="password" id="a5"></div><div class="iti__dropdown-content" style="background:#fff"><ul><li id="a6">Iran</li></ul></div><div class="efb efb-cal-dialog" style="position:static"><table class="efb-cal-grid"><caption class="efb-cal-cap" id="a7">May</caption><tr><th id="a8">Mo</th></tr><tr><td class="efb-cal-day" id="a9">4</td></tr></table></div>', body: '' }, () => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => K.cr(document.getElementById('a' + i)))); check('dark page: pop-up, locked card, country list and calendar read 4.5:1 on their own white', r.every((x) => x >= 4.5), r);
+  r = await at(1280, { theme: DARK, body: field('chlCheckBox', '<input type="text" class="efb checklist col-2 hStyleOpEfb emsFormBuilder_v border-d" id="q1" value="2">') + field('blanks', '<input type="text" class="efb efb-fib-in" id="q2" value="a">') }, () => ['q1', 'q2'].map((i) => K.cr(document.getElementById(i)))); check('a typed quantity and a blank can be read', r.every((x) => x >= 4.5), r);
+
+  /* 2, 3: painted buttons */
+  for (const [name, html] of BTNS) {
+    const o = await at(1280, { theme: HEAVY, first: true, body: field('x', html) }, async (p, _) => { const m = () => p.evaluate(() => { const e = document.getElementById('T'), i = e.querySelector('i'); return Math.min(K.cr(e), i ? K.cr(i) : 99); }); const out = [await m()]; await p.locator('#T').hover(); out.push(await m()); await p.mouse.move(0, 0); await p.locator('#T').focus(); out.push(await m()); return out; });
+    check(`a theme that paints buttons: "${name}" reads 4.5:1 (rest, hover, focus)`, o.every((x) => x >= 4.5), o);
+  }
+  r = await at(1280, { theme: HEAVY, first: true, before: '<dialog class="efb efb-popup" open style="position:static"><div class="efb efb-popup-head"><h2 class="efb efb-popup-title">Contact</h2><button type="button" class="efb efb-popup-close" id="c1"><span>&times;</span></button></div></dialog>', body: '<div class="iti iti--allow-dropdown iti--show-flags iti--inline-dropdown"><div class="iti__country-container" style="height:40px"><button type="button" class="iti__selected-country" id="c2"><div class="iti__selected-country-primary"><div class="iti__flag"></div><div class="iti__arrow"></div></div></button></div></div><ul><li class="efb efb-rank-item"><span class="efb efb-rank-btns"><button type="button" class="efb" id="c3"><i class="efb bi-chevron-up"></i></button></span></li></ul><button type="button" class="efb btn btn-toggle h-l-efb" id="c4"><div class="efb handle"></div></button>' }, () => ['c1', 'c2', 'c3', 'c4'].map((i) => { const q = document.getElementById(i).getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; }));
+  check('the close sign, the country button and the arrows keep their size', r[0][0] <= 48 && r[0][1] <= 48 && r[0][0] >= 24 && r[1][0] <= 46 && r[1][1] <= 41 && r[2].join() === '44,44', r);
+  r = await at(1280, { theme: 'input[type=number]{max-width:50px}', first: true, body: field('prcfld', '<input type="number" class="efb input-efb px-2 mb-0 form-control h-d-efb" id="n1" value="15">') }, () => document.getElementById('n1').getBoundingClientRect().width); check('"your amount" is as wide as its field', r > 400, r);
+  r = await at(1280, { theme: '*{margin:0;padding:0}', first: true, before: '', body: '' }, () => { const d = document.createElement('dialog'); d.className = 'efb efb-popup'; d.innerHTML = '<div style="height:100px">x</div>'; document.body.append(d); d.showModal(); const q = d.getBoundingClientRect(); return [q.left, innerWidth - q.right, q.top]; }); check('the pop-up stands in the middle', Math.abs(r[0] - r[1]) <= 1 && r[2] > 100, r);
+
+  /* 4: right to left */
+  for (const rtl of [0, 1]) { r = await at(1280, { rtl, body: `<div class="iti iti--allow-dropdown iti--inline-dropdown" style="width:100%"><div class="iti__country-container" id="k1" style="height:40px;${rtl ? 'left:auto;right' : 'left'}:0"><button type="button" class="iti__selected-country"><div class="iti__selected-country-primary"><div class="iti__arrow"></div></div></button><div class="iti__dropdown-content" id="k2" style="width:300px;height:50px"></div></div></div>` }, () => { const q = (i) => document.getElementById(i).getBoundingClientRect(), f = document.getElementById('body_efb_9').getBoundingClientRect(); return [q('k2').left - f.left, f.right - q('k2').right]; }); check(`the country list stays inside the form (${rtl ? 'rtl' : 'ltr'})`, r.every((x) => x >= -1), r); }
+
+  /* 5: width, ticks, words */
+  for (const w of [375, 1280]) { r = await at(w, { box: `width:${w > 800 ? 600 : 345}px;margin:auto;overflow:hidden`, body: BODY }, () => { const e = document.getElementById('place'); return [e.scrollWidth, e.clientWidth]; }); check(`a page part with overflow: hidden has nothing to scroll (${w})`, r[0] <= r[1], r); }
+  const RADIO = 'input[type=radio]{appearance:none;width:25px;height:25px;border:3px solid #39414d;background:#fff;position:relative}input[type=radio]:checked::after{content:"";position:absolute;inset:0;background:#fff}';
+  r = await at(1280, { theme: RADIO, first: true, body: '<label class="efb efb-pf-gw"><input type="radio" class="efb efb-pf-gw-in" name="g" checked id="g1">A</label><label class="efb efb-pf-gw"><input type="radio" class="efb efb-pf-gw-in" name="g" id="g2">B</label>' }, () => ['g1', 'g2'].map((i) => { const e = document.getElementById(i); return [getComputedStyle(e).appearance, getComputedStyle(e, '::after').content, getComputedStyle(e.parentElement).borderColor].join('|'); })); check('the chosen gateway looks chosen', /^auto\|none/.test(r[0]) && r[0].split('|')[2] !== r[1].split('|')[2], r);
+  r = await at(1280, { theme: 'body{word-break:break-all;hyphens:auto}', body: '<label class="efb" id="w1">Payment</label>' }, () => getComputedStyle(document.getElementById('w1')).wordBreak); check('a word is not cut in two', r === 'normal', r);
+  r = await at(1280, { theme: '.card{position:relative;aspect-ratio:16/9;overflow:hidden;min-height:300px}.card img{position:absolute;inset:0;width:100%;height:100%}.card::after{content:"";position:absolute;inset:0;background:#000}', body: field('imgRadio', '<label class="efb" style="width:200px"><div class="efb card w-100"><img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27150%27/%3E" id="i1"><div class="efb card-body"><h5 class="efb card-title" id="i2">At noon</h5></div></div></label>') }, () => { const q = (i) => document.getElementById(i).getBoundingClientRect(); return [q('i2').top >= q('i1').bottom, q('i2').bottom <= document.querySelector('.card').getBoundingClientRect().bottom, getComputedStyle(document.querySelector('.card'), '::after').content]; }); check('a picture card shows its picture and then its name', r.join() === 'true,true,none', r);
+
+  /* 6 */
+  r = await at(1280, { theme: '.required{color:#ddd}', body: field('checkbox', '<div class="efb required efb1"><div class="efb form-check"><input type="checkbox" class="efb form-check-input fs-7" id="t1"><label class="efb" id="t2">Yes</label></div></div>') }, () => [K.cr(document.getElementById('t1'), getComputedStyle(document.getElementById('t1')).borderTopColor), K.cr(document.getElementById('t2'))]); check('an empty tick box is seen (3:1); a required option has the text of the form', r[0] >= 3 && r[1] >= 4.5, r);
+
+  /* 7: the form's own CSS wins */
+  r = await at(1280, { theme: HEAVY, own: '#body_efb_9 .efb-pf-btn{background:rgb(1,2,3);color:rgb(250,250,1)}#body_efb_9 .efb-rank-btns button{padding:7px}#body_efb_9 input{color:rgb(9,8,7)}', body: '<div class="efb efb-pf"><button type="button" class="efb efb-pf-btn" id="o1">Pay</button></div><span class="efb efb-rank-btns"><button type="button" class="efb" id="o2">x</button></span><input type="text" class="efb form-control" id="o3">' }, () => { const s = (i) => getComputedStyle(document.getElementById(i)); return [s('o1').backgroundColor, s('o1').color, s('o2').paddingLeft, s('o3').color]; }); check("the form's own CSS still wins", r.join('|') === 'rgb(1, 2, 3)|rgb(250, 250, 1)|7px|rgb(9, 8, 7)', r);
+
+  /* 8: nothing of the plugin's reaches the page */
+  r = await at(1280, { theme: 'p,h2{border:3px solid red}', first: false, before: '<p id="z1">a</p><h2 id="z2">b</h2>', body: '' }, () => ['z1', 'z2'].map((i) => getComputedStyle(document.getElementById(i)).borderTopWidth)); check("the page's own paragraphs and headings keep their look", r.join() === '3px,3px', r);
+  const names = [...CSS.matchAll(/@(?:-\w+-)?keyframes ([\w-]+)/g)].map((m) => m[1]).filter((n) => /^(progress-bar-stripes|spinner-\w+|placeholder-\w+|fadein|fadeout)$/.test(n)); check('no animation of the form has a name of Bootstrap or of a theme', !names.length, names);
+  await b.close();
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();

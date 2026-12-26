@@ -3152,7 +3152,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			return $out . '<p class="efb efb-pdf-none text-muted fs-7" dir="auto" data-efb-owner="1">' . esc_html($t('pdfNone', 'No PDF chosen yet.')) . ' ' . esc_html($t('pdfNoneVis', 'Visitors do not see this field until a PDF is chosen.')) . $go . '</p></div>';
 		}
 		$link = '<a class="efb btn efb-pdf-open" href="' . esc_url($src) . '" target="_blank" rel="noopener"><i class="efb bi-file-earmark-pdf mx-1" aria-hidden="true"></i>' . esc_html($open) . '</a>';
-		return $out . '<object class="efb efb-pdf-obj rounded-3" data="' . esc_url($src) . '" type="application/pdf" style="height:' . $h . 'px" aria-label="' . esc_attr($label) . '">' . $link . '</object>'
+		return $out . '<object class="efb efb-pdf-obj fitvidsignore rounded-3" data="' . esc_url($src) . '" type="application/pdf" style="height:' . $h . 'px" aria-label="' . esc_attr($label) . '">' . $link . '</object>'
 			. '<div class="efb efb-pdf-card rounded-3"><i class="efb bi-file-earmark-pdf fs-4" aria-hidden="true"></i><span class="efb efb-pdf-name">' . esc_html($label) . '</span>' . $link . '</div>'
 			. ($dl ? '<p class="efb efb-pdf-dl fs-7 mt-1 mb-0"><a class="efb" href="' . esc_url($src) . '" download>' . esc_html($t('pdfDownload', 'Download the PDF')) . '</a></p>' : '')
 			. '</div>';

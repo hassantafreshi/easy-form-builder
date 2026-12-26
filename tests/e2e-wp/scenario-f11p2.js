@@ -100,7 +100,7 @@ module.exports = function (S) {
     const F = form('F11p2 weekly', 'sched_weekly=' + enc('0123456@00:00-00:01') + '&sched_weekly_msg=');
     const g = await open(context, F.url, 'f11w');
     await g.waitForSelector('[data-efb-gate="hours"]', { timeout: 15000 });
-    const c = await g.evaluate((fid) => { const n = document.querySelector('[data-efb-gate="hours"]'); return { role: n.getAttribute('role'), text: n.textContent.trim(), next: n.dataset.efbGateNext, form: !!document.getElementById('body_efb_' + fid), icon: getComputedStyle(n.querySelector('.efb-gate-icon'), '::before').content }; }, F.form_id);
+    const c = await g.evaluate((fid) => { const n = document.querySelector('[data-efb-gate="hours"]'); return { role: n.getAttribute('role'), text: n.textContent.trim(), next: n.dataset.efbGateNext, form: !!document.getElementById('body_efb_' + fid), icon: getComputedStyle(n.querySelector('.efb-gate-icon i'), '::before').content }; }, F.form_id);
     R.check('f11w: outside the hours: "open at set hours. It opens again on …" (role=status, next opening, no form, icon drawn)', c.role === 'status' && /This form is open at set hours\. It opens again on /.test(c.text) && Number(c.next) > Date.now() / 1000 && !c.form && c.icon && c.icon !== 'none', c);
     await shot(g, '[data-efb-gate="hours"]', 'f11p2-hours-en');
     const s = await prepare(g, F.form_id);
@@ -185,7 +185,7 @@ module.exports = function (S) {
     R.check('f11pw: the password never stays in the form (acc_pw gone, acc_pw_set=1)', stored.indexOf('open sesame') === -1 && /"acc_pw_set":"1"/.test(stored), null);
     const g = await open(context, F.url, 'f11pw');
     await g.waitForSelector('.efb-acc-card', { timeout: 15000 });
-    const c = await g.evaluate((fid) => { const k = document.querySelector('.efb-acc-card'); const i = k.querySelector('input'); return { title: k.querySelector('h2').textContent, type: i.type, ac: i.autocomplete, label: i.labels[0].textContent, form: !!document.getElementById('body_efb_' + fid), forgot: k.querySelector('.efb-acc-forgot').textContent, icon: getComputedStyle(k.querySelector('.efb-gate-icon'), '::before').content }; }, F.form_id);
+    const c = await g.evaluate((fid) => { const k = document.querySelector('.efb-acc-card'); const i = k.querySelector('input'); return { title: k.querySelector('h2').textContent, type: i.type, ac: i.autocomplete, label: i.labels[0].textContent, form: !!document.getElementById('body_efb_' + fid), forgot: k.querySelector('.efb-acc-forgot').textContent, icon: getComputedStyle(k.querySelector('.efb-gate-icon i'), '::before').content }; }, F.form_id);
     R.check('f11pw: the card "Staff only": one password field (current-password, labelled), "Forgot?" with the owner\'s text, no form, icon drawn', c.title === 'Staff only' && c.type === 'password' && c.ac === 'current-password' && !c.form && /Ask Sara/.test(c.forgot) && c.icon && c.icon !== 'none', c);
     const ax = await axe(g, '.efb-acc-card');
     R.check('f11pw: axe: no serious or critical issue on the unlock screen', ax !== null && ax.length === 0, ax);

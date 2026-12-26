@@ -514,6 +514,8 @@ input[type=radio].efb:checked+label:before {	color: #ffc700 !important;
 }
 .form-check-input.efb {	border-color: rgba(220, 220, 222, .75) !important;
 }
+.form-check-input.efb:not(:checked, .form-switch *) {	border-color: #868e96 !important; /* an empty box must be seen: 3:1 */
+}
 .efb.fs-8.form-check-input {	font-size: 17px !important;
    min-width: 17px;
    height: 17px;
@@ -1340,9 +1342,9 @@ a.efb.btn {	text-decoration: none;
 .efb.btn[data-point] {	padding: .375rem .75rem !important; font-size: max(1rem, 14px); }
 /* Five stars stay in one row: on a phone they get a little narrower. */
 :is(.efb.t-matrix, .efbField[data-tag="pointr5"]) .efb.btn[data-point] {	flex: 0 1 45px; min-width: 0; padding-inline: 0 !important; text-align: center; }
-/* The form's side margin goes no further than the edge of the window. */
-.efb.row:is(.body_efb, .efb-gate-wrap) {	margin-inline: max(var(--bs-gutter-x) / -2, (100% - 100vw) / 2); }
-@media (min-width: 992px) { .efb.row:is(.body_efb, .efb-gate-wrap) {	margin-inline: max(var(--bs-gutter-x) / -2, min(0px, (100% - 100vw) / 2 + 8px)); } }
+/* The form is as wide as its column: with a row's margins (-12px) a theme's box with overflow: hidden scrolled sideways. */
+.efb.row:is(.body_efb, .efb-gate-wrap) {	margin-inline: 0; }
+.efb.row:is(.body_efb:not(.card, .efb-sheet, .efb-own-bg), .efb-gate-wrap) {	padding-inline: 0 !important; } /* on a ground of its own (core-efb.js) the side space stays */
 @media (min-width:2000px) {
       .efb.fs-1 {            font-size: 90px !important     }
 	   .efb.fs-2 {            font-size: 70px !important     }
@@ -1871,13 +1873,13 @@ div#gRecaptcha {
 
 
  .efb.fadeIn {
-   animation: fadein 2s;
-   -moz-animation: fadein 2s;
-   -webkit-animation: fadein 2s;
-   -o-animation: fadein 2s;
+   animation: efb-fadein 2s;
+   -moz-animation: efb-fadein 2s;
+   -webkit-animation: efb-fadein 2s;
+   -o-animation: efb-fadein 2s;
 }
 
-@keyframes fadein {
+@keyframes efb-fadein {
    from {
        opacity: 0;
    }
@@ -1886,7 +1888,7 @@ div#gRecaptcha {
    }
 }
 
-@-moz-keyframes fadein {
+@-moz-keyframes efb-fadein {
    from {
        opacity: 0;
    }
@@ -1895,7 +1897,7 @@ div#gRecaptcha {
    }
 }
 
-@-webkit-keyframes fadein {
+@-webkit-keyframes efb-fadein {
    from {
        opacity: 0;
    }
@@ -1904,7 +1906,7 @@ div#gRecaptcha {
    }
 }
 
-@-o-keyframes fadein {
+@-o-keyframes efb-fadein {
    from {
        opacity: 0;
    }
@@ -1915,14 +1917,14 @@ div#gRecaptcha {
 
 
 .efb.fadeOut {
-   animation: fadeout 2s forwards;
-   -moz-animation: fadeout 2s forwards; /* For Firefox */
-   -webkit-animation: fadeout 2s forwards; /* For Safari and Chrome */
-   -o-animation: fadeout 2s forwards; /* For Opera */
+   animation: efb-fadeout 2s forwards;
+   -moz-animation: efb-fadeout 2s forwards; /* For Firefox */
+   -webkit-animation: efb-fadeout 2s forwards; /* For Safari and Chrome */
+   -o-animation: efb-fadeout 2s forwards; /* For Opera */
 
 }
 
-@keyframes fadeout {
+@keyframes efb-fadeout {
    from {
        opacity: 1;
    }
@@ -1932,7 +1934,7 @@ div#gRecaptcha {
 }
 
 
-@-moz-keyframes fadeout {
+@-moz-keyframes efb-fadeout {
    from {
        opacity: 1;
    }
@@ -1941,7 +1943,7 @@ div#gRecaptcha {
    }
 }
 
-@-webkit-keyframes fadeout {
+@-webkit-keyframes efb-fadeout {
    from {
        opacity: 1;
    }
@@ -1950,7 +1952,7 @@ div#gRecaptcha {
    }
 }
 
-@-o-keyframes fadeout {
+@-o-keyframes efb-fadeout {
    from {
        opacity: 1;
    }
@@ -2003,7 +2005,7 @@ div#gRecaptcha {
 .efb.alert_efb { transition: opacity 0.3s ease, transform 0.3s ease; }
 
 
-#efb-final-step h2,p {
+#efb-final-step :is(h2, p) {
    border: 0;
 }
 
@@ -2160,12 +2162,50 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .body_efb .efb.ttiptext[id$="-message"], .body_efb .efb.efb-field-error { color: #b3261e !important; } /* 4.5:1 on its pale red (was 4.0:1) */
 .body_efb :is(input, select, textarea, a, button, [tabindex="0"]):focus-visible, .efb-final-step a:focus-visible { outline: 3px solid #1a56db !important; outline-offset: 2px; }
 .efb.efb-stay { min-height: 44px; min-width: 44px; }
+/* A theme's rules reach what the form does not say itself. :not(._._._) only adds weight (three classes) against rules such as
+   "button:not(:hover):not(:active)": no !important, so the form's own CSS (#body_efb_12 ...) still wins. */
+/* A form on a dark page (core-efb.js, efb_tone_efb): a white sheet; nothing moves. */
+.body_efb.efb-sheet { background: #fff; border-radius: 8px; }
+/* What stands on a white box of the plugin does not take the light text of a dark theme. */
+:is(.body_efb:is(.efb-sheet, .card), dialog.efb-popup, .efb-acc-card, .efb-land-card, .iti__dropdown-content, .efb-cal-dialog, .efb-rank-item):not(._._) { color: #212529; color-scheme: light; }
+:is(.body_efb:is(.efb-sheet, .card), dialog.efb-popup, .efb-acc-card, .efb-land-card, .iti__dropdown-content):not(._._) :is(h1, h2, h3, h4, h5, h6, legend, table, strong, b, bdi, :is(p, label, li, td, th, dt, dd, summary):not([class*="efb-"])):not(.efb-errsum-t) { color: inherit; }
+:is(.body_efb:is(.efb-sheet, .card), dialog.efb-popup):not(._._) :is(p, li, label, td) > a:not([class]) { color: #0a58ca; }
+.efb-still, .efb-still * { transition: none !important; }
+/* A text box of the form is white: so is its text dark, in every theme. */
+:is(.body_efb, .efb-acc-card):not(._._) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset]), select, textarea) { color: #212529; }
+.body_efb:not(._._) :is(input.efb:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset]), select.efb, textarea.efb):not(.efb-fib-in) { color: #595b6e; }
+.body_efb:not(._._) :is(input.checklist:enabled, input.efb-fib-in:not([readonly], [aria-invalid="true"])) { background-color: #fff; }
+.body_efb:not(._._) h6[id$="_txt"] { color: inherit; text-transform: none; letter-spacing: normal; }
+/* A theme's word breaks, card, field and list rules: a number or a word is not cut in two, a picture card keeps its picture on top. */
+:is(.body_efb, dialog.efb-popup, .efb-acc-card, .efb-land-card) { word-break: normal; overflow-wrap: break-word; hyphens: manual; }
+.body_efb:not(._._) :is(input, select, textarea).form-control { max-width: 100%; }
+.body_efb:not(._._) .required:is(div, ul) { color: inherit; } /* "required" marks the options box; the labels in it are not a warning */
+.body_efb:not(._._) .efb.card { aspect-ratio: auto; min-height: 0; }
+.body_efb:not(._._) .efb.card > img { position: static; height: auto; }
+.body_efb:not(._._) .efb.card::before, .body_efb:not(._._) .efb.card::after { content: none; }
+.body_efb:not(._._) #steps-efb li { margin-block: 0; }
+.body_efb:not(._._) fieldset.steps-efb { border: 0; }
+.body_efb :is(.title_efb, .desc_efb) { line-height: 1.3; }
+/* The map (Address & Postal): its links are dark on white. */
+.body_efb:not(._._) .leaflet-bar a { padding: 0; background-color: #fff; color: #000; }
+.body_efb:not(._._) .leaflet-control-attribution a { color: #0a58ca; }
 /* A theme paints every button it finds, on hover and focus too (white text on its own colour): the form's own light buttons keep a dark text. */
 .body_efb :is(.efb-sig-tab, .efb-draw-btn, .efb-rank-btns button, .efb-rank-confirm, .efb-pf-method, .efb-pf-chip, .efb-rpt-add, .btn-delete, .efb-error-message-close) { color: #212529 !important; }
+.body_efb:not(._._._) :is(.efb-sig-tab, .efb-draw-btn, .efb-rank-btns button, .efb-rank-confirm, .efb-pf-method, .efb-pf-chip, .efb-rpt-add, .efb-rpt-tools .btn, .btn-delete, .efb-pdf-open, .efb-section-btn) i { color: inherit !important; }
 .body_efb .efb-sig-tab { background-color: #fff !important; }
+.body_efb:not(._._._) .efb-draw-btn:not([aria-pressed="true"]) { background: #fff; }
+.body_efb:not(._._._) .efb-draw-btn[aria-pressed="true"] { background: #e7f1ff; }
+.body_efb:not(._._._) .efb-rpt-tools .btn-light { background: #f8f9fa; color: #000; }
+.body_efb:not(._._._) .btn-delete { min-height: 24px; padding: .25rem .5rem; background: transparent; }
+.body_efb:not(._._._) .efb-rpt-add { background: transparent; }
+:is(.body_efb, .efb-acc-card, .efb-land-card, .efb-popup) .btn-primary:not(._._._) { color: #fff; }
+.body_efb:not(._._._) [data-tag="maps"] .btn-dark { background-color: #212529; }
+.body_efb:not(._._._) [data-tag="maps"] .btn-secondary { background-color: #5c636a; }
+.body_efb:not(._._._) .btn i:is(.text-white, .text-light) { color: #fff !important; }
+.body_efb:not(._._._) [data-tag="maps"] .btn i { color: inherit !important; }
 .body_efb :is(.efb-rpt-add, .btn-delete):is(:hover, :focus, :active) { background: #f1f3f5 !important; }
-.body_efb .efb-section-btn.efb-section-btn:is(:hover, :focus, :active) { background: transparent; color: inherit !important; }
-.efb.btn-toggle { padding: 0 !important; border-radius: 45px !important; }
+.body_efb .efb-section-btn.efb-section-btn:not(._._._):is(:hover, :focus, :active) { background: transparent; color: inherit !important; }
+.efb.btn-toggle { min-height: 0 !important; padding: 0 !important; border-radius: 45px !important; }
 /* A theme's script may wrap an input (Bootstrap Material): its margin stretched the button or the currency beside it. */
 .body_efb :is(.input-group, .efb-cal-control) > .form-group:not(.efb) { flex: 1 1 0; margin: 0 !important; padding: 0 !important; }
 .body_efb :is(.title_efb, .desc_efb) { overflow-wrap: anywhere; }

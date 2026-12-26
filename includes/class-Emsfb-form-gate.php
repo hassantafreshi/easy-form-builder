@@ -1229,7 +1229,7 @@ class Form_Gate {
 		$state = isset(self::ICONS[$state]) ? $state : 'closed';
 		$hidden = $state === 'open' ? ' d-none' : '';
 		return '<div class="efb efb-gate-card text-center my-4 p-4' . $hidden . '" id="efb-gate-' . (int) $fid . '" role="status" data-efb-gate="' . $state . '" data-efb-gate-next="' . ($next ? (int) $next : '') . '" data-efb-gate-mode="' . ($mode === 'swap' ? 'swap' : 'card') . '" data-formid="' . (int) $fid . '">'
-			. '<div class="efb efb-gate-icon ' . self::ICONS[$state] . ' display-4 mb-2" aria-hidden="true"></div>'
+			. '<div class="efb efb-gate-icon display-4 mb-2" aria-hidden="true"><i class="efb ' . self::ICONS[$state] . '"></i></div>'
 			. '<p class="efb efb-gate-msg fs-5 mb-0" dir="auto" style="unicode-bidi:plaintext">' . (function_exists('esc_html') ? esc_html($message) : htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8')) . '</p>'
 			. '</div>';
 	}

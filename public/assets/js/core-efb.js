@@ -5816,7 +5816,7 @@ function efb_gate_card_html_efb(state, message, fid, next, mode) {
   const hidden = state === 'open' ? ' d-none' : '';
   const n = next ? String(Math.floor(Number(next)) || '') : '';
   return '<div class="efb efb-gate-card text-center my-4 p-4' + hidden + '" id="efb-gate-' + (parseInt(fid, 10) || 0) + '" role="status" data-efb-gate="' + state + '" data-efb-gate-next="' + n + '" data-efb-gate-mode="' + (mode === 'swap' ? 'swap' : 'card') + '" data-formid="' + (parseInt(fid, 10) || 0) + '">'
-    + '<div class="efb efb-gate-icon ' + EFB_GATE_ICONS[state] + ' display-4 mb-2" aria-hidden="true"></div>'
+    + '<div class="efb efb-gate-icon display-4 mb-2" aria-hidden="true"><i class="efb ' + EFB_GATE_ICONS[state] + '"></i></div>'
     + '<p class="efb efb-gate-msg fs-5 mb-0" dir="auto" style="unicode-bidi:plaintext">' + efb_gate_escape_efb(message) + '</p>'
     + '</div>';
 }
@@ -5927,7 +5927,66 @@ function efb_popup_boot_efb(root) {
     }
   });
 }
+/* A form on a dark page. Its default colours are made for a light page, so there it gets a white sheet of its own
+ * (.efb-sheet) - only when that leaves fewer texts hard to read: a form whose owner chose light colours stays as it is,
+ * and no colour the owner chose is changed. Looked at again when the page changes its mode. */
+const efb_tone_efb = (() => {
+  const seen = new Map(); let cx = null;
+  const rgba = (c) => {
+    if (seen.has(c)) return seen.get(c);
+    const m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(c); if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
+    if (!cx) { const k = document.createElement('canvas'); k.width = k.height = 1; cx = k.getContext('2d', { willReadFrequently: true }); }
+    cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1);
+    const d = cx.getImageData(0, 0, 1, 1).data, r = [d[0], d[1], d[2], d[3] / 255];
+    seen.set(c, r); return r;
+  };
+  const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3]));
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const ratio = (a, b) => { const x = lum(a) + .05, y = lum(b) + .05; return x > y ? x / y : y / x; };
+  /* The colour behind an element; null when a picture is behind it. A gradient counts as the middle of its colours. */
+  const ground = (el, memo) => {
+    if (!el || el.nodeType !== 1) return [255, 255, 255];
+    if (memo && memo.has(el)) return memo.get(el);
+    const s = getComputedStyle(el), img = s.backgroundImage, c = rgba(s.backgroundColor), g = img.includes('gradient(') ? (img.match(/(?:rgba?|oklch|oklab|color)\([^()]+\)/g) || []).map(rgba) : [];
+    let r;
+    if (img.includes('url(')) r = null;
+    else {
+      const up = c[3] > .98 ? c : ground(el.parentElement, memo);
+      r = up && over(c, up);
+      if (r && g.length) r = over([0, 1, 2, 3].map((i) => g.reduce((t, x) => t + x[i], 0) / g.length), r);
+    }
+    if (memo) memo.set(el, r);
+    return r;
+  };
+  const weak = (root) => {
+    const memo = new Map(); let n = 0;
+    root.querySelectorAll(':not(script, style, option, svg, svg *)').forEach((e) => {
+      if (![...e.childNodes].some((t) => t.nodeType === 3 && t.data.trim())) return;
+      const g = ground(e, memo); if (g && ratio(over(rgba(getComputedStyle(e).color), g), g) < 3) n++;
+    });
+    return n;
+  };
+  return (root) => {
+    const place = root.parentElement; if (!place || root.closest('dialog') || root.classList.contains('card')) return;
+    const g = ground(place) || (lum(rgba(getComputedStyle(place).color)) > .5 ? [0, 0, 0] : [255, 255, 255]), k = g.map(Math.round).join();
+    if (root._efbTone === k) return;
+    root._efbTone = k;
+    const l = root.classList; l.remove('efb-sheet');
+    const own = getComputedStyle(root); l.toggle('efb-own-bg', rgba(own.backgroundColor)[3] > .02 || own.backgroundImage !== 'none' || parseFloat(own.borderLeftWidth) > 0);
+    if (lum(g) > .18) return;
+    l.add('efb-still'); const n = weak(root); l.add('efb-sheet'); if (weak(root) >= n) l.remove('efb-sheet');
+    void root.offsetWidth; l.remove('efb-still');
+  };
+})();
+function efb_tone_boot_efb() {
+  let t = 0; const all = () => document.querySelectorAll('.body_efb').forEach((r) => { try { efb_tone_efb(r); } catch (e) {} });
+  const later = () => { clearTimeout(t); t = setTimeout(all, 350); };
+  all(); window.addEventListener('load', all);
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', later); } catch (e) {}
+  if (window.MutationObserver) [document.documentElement, document.body].forEach((e) => new MutationObserver(later).observe(e, { attributes: true }));
+}
 if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.EFB_GATE_NO_BOOT) {
+  if (document.body) efb_tone_boot_efb(); else document.addEventListener('DOMContentLoaded', efb_tone_boot_efb);
   const efbF11Boot = () => { efb_gate_boot_efb(document); efb_popup_boot_efb(document); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', efbF11Boot);
   else setTimeout(efbF11Boot, 0);

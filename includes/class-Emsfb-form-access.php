@@ -592,7 +592,7 @@ class Form_Access {
 		$sc = $p ? $p->screen(Form_Gate::row0($s0), $fid, $pend['pending']) : array('title' => $t['accUnavailable'], 'text' => '', 'icon' => 'bi-lock-fill', 'fields' => array(), 'step' => 'missing', 'final' => true);
 		$id = 'efb-acc-' . $fid;
 		$h = '<div class="efb efb-acc-card efb-gate-card my-4 p-4" id="' . $id . '" data-formid="' . $fid . '" data-provider="' . self::a($pend['id']) . '" data-scope="' . self::a($pend['scope']) . '" data-step="' . self::a($sc['step'] ?? '') . '"' . self::pay_return_attr() . ' role="region" aria-labelledby="' . $id . '-t">';
-		$h .= '<div class="efb efb-gate-icon ' . self::a(preg_match('/^bi-[a-z0-9-]+$/', $sc['icon'] ?? '') ? $sc['icon'] : 'bi-lock-fill') . ' display-4 mb-2 text-center" aria-hidden="true"></div>';
+		$h .= '<div class="efb efb-gate-icon display-4 mb-2 text-center" aria-hidden="true"><i class="efb ' . self::a(preg_match('/^bi-[a-z0-9-]+$/', $sc['icon'] ?? '') ? $sc['icon'] : 'bi-lock-fill') . '"></i></div>';
 		$h .= '<h2 class="efb efb-acc-title fs-4 text-center mb-2" id="' . $id . '-t" dir="auto">' . self::e($sc['title'] ?? '') . '</h2>';
 		if (($sc['text'] ?? '') !== '') $h .= '<p class="efb efb-acc-text text-center mb-3" dir="auto" style="white-space:pre-line">' . self::e($sc['text']) . '</p>';
 		if (empty($sc['final'])) {

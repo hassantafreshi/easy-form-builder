@@ -68,18 +68,19 @@ tr.efblist.efb-soldout { opacity: .7; cursor: not-allowed; }
   text-align: start;
 }
 .efb.efb-rank-btns { flex: 0 0 auto; margin-inline-start: auto; display: inline-flex; gap: .25rem; }
-.efb.efb-rank-btns button,
-.efb.efb-rank-confirm {
+.efb.efb-rank-btns button:not(._._._),
+.efb.efb-rank-confirm:not(._._._) {
   min-width: 44px;
   min-height: 44px;
+  padding: 0;
   border: 1px solid rgba(0, 0, 0, .2);
   border-radius: .4rem;
   background: #f8f9fa;
   color: inherit;
 }
-.efb.efb-rank-btns button:disabled { opacity: .5; }
-.efb.efb-rank-confirm { margin-top: .5rem; padding: 0 .9rem; }
-.efb.efb-rank-confirm[aria-pressed="true"] { background: #e7f5ee; border-color: #198754; }
+.efb.efb-rank-btns button:not(._._._):disabled { opacity: .5; }
+.efb.efb-rank-confirm:not(._._._) { margin-top: .5rem; padding: 0 .9rem; }
+.efb.efb-rank-confirm:not(._._._)[aria-pressed="true"] { background: #e7f5ee; border-color: #198754; }
 .efb.efb-rank-help { margin: .25rem 0 0; unicode-bidi: plaintext; text-align: start; }
 .efb.efb-rank-live {
   position: absolute !important;

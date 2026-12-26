@@ -6,13 +6,15 @@
 dialog.efb-popup {
 	inline-size: min(720px, calc(100vw - 2rem));
 	max-block-size: calc(100vh - 2rem);
+	margin: auto;
 	padding: 0;
 	border: 0;
 	border-radius: 12px;
 	box-shadow: 0 10px 40px rgba(0, 0, 0, .25);
 	overflow: auto;
-	color: inherit;
+	color: #212529;
 	background: #fff;
+	color-scheme: light;
 }
 dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 .efb-popup-head {
@@ -26,21 +28,26 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 	background: inherit;
 	z-index: 1;
 }
-.efb-popup-title { margin: 0; font-size: max(1.15rem, 18.4px); line-height: 1.4; }
-.efb-popup-close {
+.efb-popup-head .efb-popup-title { margin: 0; color: inherit; font-size: max(1.15rem, 18.4px); line-height: 1.4; }
+.efb-popup-close:not(._._._) {
 	position: absolute;
 	inset-block-start: .5rem;
 	inset-inline-end: .5rem;
 	inline-size: 44px;
 	block-size: 44px;
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
 	border: 0;
 	border-radius: 50%;
 	background: transparent;
+	box-shadow: none;
+	color: #4b5563;
 	font-size: max(1.75rem, 28px);
 	line-height: 1;
 	cursor: pointer;
 }
-.efb-popup-close:hover, .efb-popup-close:focus-visible { background: rgba(0, 0, 0, .08); outline: 2px solid currentColor; outline-offset: 2px; }
+.efb-popup-close:not(._._._):hover, .efb-popup-close:not(._._._):focus-visible { background: #e5e7eb; color: #1f2937; outline: 2px solid currentColor; outline-offset: 2px; }
 .efb-popup-body { padding-block: 0 1rem; padding-inline: 1rem; }
 @media (max-width: 575.98px) {
 	dialog.efb-popup {

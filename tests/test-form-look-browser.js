@@ -4,7 +4,7 @@
  *  1. the matrix stays inside the form (320, 375, 645, 1280 px; left to right and right to left);
  *  2. a theme's own button and text field rules (Bootstrap 3 themes: .form-control 100 %, wide .btn) do not widen the
  *     matrix or the quantity boxes;
- *  3. the form is never wider than the window, however small the theme's side space is; elsewhere it keeps its place;
+ *  3. the form is as wide as its column, never wider: a theme's box with overflow: hidden scrolled sideways;
  *  4. the plugin's button reset stays on the plugin's own buttons.
  *  5. the recorders: no button lies on the hint, the player or the credit line; white icons on round buttons.
  *  6. the plugin's own default colours read at least 4.5:1 (WCAG AA); an owner's colour stays, also in a focused field;
@@ -82,8 +82,8 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
   const TXT = field('text', '<input type="text" class="efb form-control h-d-efb" id="t1">');
   for (const rtl of [0, 1]) {
     for (const [w, pad] of [[320, 0], [375, 0], [375, 5], [375, 10], [1280, 0]]) { const r = await at(w, { rtl, box: `padding:0 ${pad}px`, body: TXT }, rects); check(`the page does not scroll sideways: ${rtl ? 'rtl' : 'ltr'}, window ${w}, side space ${pad}`, r.sw <= r.vw && r.f.l >= 0 && r.f.r <= r.vw, r); }
-    const r = await at(375, { rtl, box: 'padding:0 20px', body: TXT }, rects); check(`with enough side space the form stands where it did (${rtl ? 'rtl' : 'ltr'})`, r.f.l === 8 && r.f.r === 367, r.f);
-    const q = await at(1280, { rtl, box: 'width:500px;margin-inline-start:20px', body: TXT }, rects); check(`a form in a side column as well (${rtl ? 'rtl' : 'ltr'})`, q.f.r - q.f.l === 524, q.f);
+    const r = await at(375, { rtl, box: 'padding:0 20px', body: TXT }, rects); check(`with enough side space the form fills its column (${rtl ? 'rtl' : 'ltr'})`, r.f.l === 20 && r.f.r === 355, r.f);
+    const q = await at(1280, { rtl, box: 'width:500px;margin-inline-start:20px', body: TXT }, rects); check(`a form in a side column as well (${rtl ? 'rtl' : 'ltr'})`, q.f.r - q.f.l === 500, q.f);
   }
 
   /* 4: the theme's buttons */

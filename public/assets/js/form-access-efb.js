@@ -313,7 +313,7 @@
     c.className = 'efb efb-gate-card text-center my-3 p-4';
     c.id = 'efb-timeup-' + f.id;
     c.setAttribute('role', 'alert');
-    c.innerHTML = '<div class="efb efb-gate-icon bi-hourglass-bottom display-4 mb-2" aria-hidden="true"></div><p class="efb fs-5 mb-0" dir="auto"></p>';
+    c.innerHTML = '<div class="efb efb-gate-icon display-4 mb-2" aria-hidden="true"><i class="efb bi-hourglass-bottom"></i></div><p class="efb fs-5 mb-0" dir="auto"></p>';
     c.querySelector('p').textContent = T('timeUpM', 'The time to fill this form is over.');
     body.parentNode.insertBefore(c, body);
     const t = document.getElementById('efb-timer-' + f.id);

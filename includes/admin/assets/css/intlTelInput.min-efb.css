@@ -105,6 +105,11 @@
   border: var(--iti-border-width) solid var(--iti-border-color);
   box-shadow: 1px 1px 4px rgba(0, 0, 0, 0.2);
 }
+/* Right to left the country button stands on the right: the list opens from there to the left. */
+:is([dir=rtl], .rtl) .iti--inline-dropdown .iti__dropdown-content {
+  right: 0;
+  left: auto;
+}
 .iti__search-input {
   width: 100%;
   border-width: 0;
@@ -125,8 +130,15 @@
 .iti__search-input-wrapper .iti__search-input {
   padding-inline: 32px 30px !important;
 }
-.iti .iti__selected-country.iti__selected-country {
-  background-color: transparent;
+.iti .iti__selected-country:not(._._._) {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
   color: inherit !important;
 }
 .iti__search-input + .iti__country-list {
