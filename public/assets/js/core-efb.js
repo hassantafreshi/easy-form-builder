@@ -5977,8 +5977,8 @@ const efb_tone_efb = (() => {
     const own = rgba(root._efbBg = now.backgroundColor), solid = own[3] > .5 || now.backgroundImage !== 'none';
     root._efbTone = g.map(Math.round).join() + root._efbBg;
     if (!box) l.toggle('efb-own-bg', own[3] > .02 || solid || parseFloat(now.borderLeftWidth) > 0);
-    const b = box || solid ? ground(root) : g, dark = b && lum(b) <= .18, add = !b ? [] : dark ? (box || solid ? ['efb-dark'] : ['efb-sheet', 'efb-ink']) : lum(g) <= .18 ? ['efb-ink'] : [];
-    if (add.length) { const n = weak(root); l.add(...add); if (weak(root) >= n) l.remove(...add); }
+    const b = box || solid ? ground(root) : g, dark = b && lum(b) <= .18, add = !b ? [] : dark ? (box || solid ? [['efb-dark']] : [['efb-sheet', 'efb-ink'], ['efb-dark']]) : lum(g) <= .18 ? [['efb-ink']] : [];
+    if (add.length) { const n = weak(root); if (n) for (const x of add) { l.add(...x); if (weak(root) < n) break; l.remove(...x); } }
     const n = pale(root); if (n) { l.add('efb-ink-in'); if (pale(root) >= n) l.remove('efb-ink-in'); }
     void root.offsetWidth; l.remove('efb-still');
   };
