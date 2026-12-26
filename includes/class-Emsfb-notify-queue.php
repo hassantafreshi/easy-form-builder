@@ -411,11 +411,11 @@ class Notify_Queue {
 		return array($p($url), rtrim($p(get_option('home') ?: home_url()), '/'), rtrim($p(site_url()), '/'));
 	}
 
-	/** Does an address of this host lead past the site: another folder, another site of the network, a screen or a file of WordPress? */
+	/** Does an address of this host lead past the site: another folder, another site of the network, a screen or a file of WordPress, a name with a dot first? */
 	private static function outside($url) {
 		list($path, $home, $wp) = self::paths($url);
 		$at = '#^(?:' . preg_quote($home, '#') . '|' . preg_quote($wp, '#') . '|)';
-		if (preg_match('#[\x00-\x1f\\\\%?\#]|/\.\.?(?:/|$)|/(?:wp-[^/]*|xmlrpc)\.php(?:/|$)#i', $path) || preg_match($at . '(?:/index\.php)?/wp-(?:admin|content|includes|json)(?:/|$)#i', $path)) return true;
+		if (preg_match('#[\x00-\x1f\\\\%?\#]|/\.\.?(?:/|$)|/(?:wp-[^/]*|xmlrpc)\.php(?:/|$)#i', $path) || preg_match($at . '(?:/index\.php)?/wp-(?:admin|content|includes|json)(?:/|$)#i', $path) || strpos($path, '/.', strpos($path . '/', $home . '/') === 0 ? strlen($home) : 0) !== false) return true;
 		parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $q);
 		if (isset($q['rest_route'])) return true;
 		$host = function ($u) { return preg_replace('/^www\./', '', strtolower((string) wp_parse_url($u, PHP_URL_HOST))); };
@@ -425,7 +425,7 @@ class Notify_Queue {
 		return $s && (int) $s->blog_id !== get_current_blog_id();
 	}
 
-	/** Does an address of this site name only posts this visitor may open, or none (an archive, a language's folder), and no file or program beside WordPress? */
+	/** Does the query of an address of this site name only posts this visitor may open, or none, and its path no file or program beside WordPress? A path to a post not for this visitor counts like one to nothing. */
 	private static function opens($url) {
 		parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $q);
 		$ids = array_values(array_intersect_key($q, array('page_id' => 1, 'p' => 1, 'attachment_id' => 1)));
@@ -438,12 +438,7 @@ class Notify_Queue {
 		if ($bare($url) === $bare(home_url()) && !in_array($port($url), array($port(home_url()), $port(site_url()), $port('http://' . wp_unslash($_SERVER['HTTP_HOST'] ?? ''))), true)) return false; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only its port is compared
 		list($path, $home) = self::paths($url);
 		if (rtrim(preg_replace('#/index\.php/?$#', '', $path), '/') === $home) return true;
-		$id = 0; // of a post that is not for everyone url_to_postid() says nothing: its query does
-		$see = function ($posts, $w) use (&$id) { if ($posts && $w->is_singular) $id = $posts[0]->ID; return $posts; };
-		add_filter('posts_results', $see, 10, 2);
-		$n = url_to_postid(untrailingslashit(get_option('home')) . substr($path, strlen($home)));
-		remove_filter('posts_results', $see, 10);
-		if ($id = $n ?: $id) return self::post_url($id) !== '';
+		if (url_to_postid(untrailingslashit(get_option('home')) . substr($path, strlen($home)))) return true;
 		$root = (string) ($_SERVER['DOCUMENT_ROOT'] ?? ''); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- the server's own
 		return $root === '' || !@file_exists($root . $path); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- open_basedir
 	}
@@ -467,7 +462,7 @@ class Notify_Queue {
 
 	/**
 	 * The page an entry was sent from: the script cuts the query off, which names the page with plain permalinks. $query is
-	 * it (null, an older script: the referer's), $id the script's post. The visitor's word: only a public post's address counts.
+	 * it (null, an older script: the referer's), $id the script's post. The visitor's word: a query counts only for a public post.
 	 */
 	public static function page($url, $query = null, $id = 0, $form = 0) {
 		if (!is_string($url) || $url === '' || self::link($url, true) !== $url) return $url;

@@ -69,7 +69,8 @@ const MODES = {
   'pretty, home page footer': ['/%postname%/', H, H, { footer: 1 }],
   'pretty, private page, signed in': ['/%postname%/', `${H}efb-tlb-private/`, `${H}efb-tlb-private/`, { staff: 1 }],
   'pretty, changed to the login screen': ['/%postname%/', PRETTY, H, { footer: 1, forge: `${H}wp-login%2Ephp?action=logout` }],
-  'pretty, changed to a private page': ['/%postname%/', PRETTY, H, { footer: 1, forge: `${H}efb-tlb-private/` }],
+  'pretty, changed to a private page': ['/%postname%/', PRETTY, `${H}efb-tlb-private/`, { gone: 1, footer: 1, forge: `${H}efb-tlb-private/` }],
+  'pretty, changed to a page that is not there': ['/%postname%/', PRETTY, `${H}efb-tlb-none/`, { gone: 1, footer: 1, forge: `${H}efb-tlb-none/` }],
 };
 if (new URL(H).pathname !== '/') MODES['pretty, changed to another folder of the host'] = ['/%postname%/', PRETTY, H, { footer: 1, forge: `${new URL(H).origin}/efb-other/` }];
 const messages = () => (fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);
@@ -103,6 +104,7 @@ const nosc = (l) => l.replace(/&sc=[^&#]+/, '&sc=*');
     const got = linksOf(messages());
     const flat = {}; for (const [k, l] of got) (flat[k] = flat[k] || []).push(nosc(l));
     t(`${name}: the links`, JSON.stringify(flat) === JSON.stringify(want), { got: flat, want });
+    if (opt.gone) return got; // the sender's own doing: such an address is kept, there or not, and opens for its readers only
     const bad = []; const c = await context(opt.staff ? { storageState: signedIn } : {}, opt), staff = await context({ storageState: signedIn }, opt);
     for (const l of new Set(got.map((x) => x[1]))) { const [p, ok] = await open(/user=admin/.test(l) ? staff : c, l, code, true); if (!ok) bad.push([l, p.url()]); await p.close(); }
     await c.close(); await staff.close();

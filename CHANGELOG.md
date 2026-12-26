@@ -655,9 +655,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   `::referer()`, `::post_url()`. Tests: `tests/test-track-link-browser.js`.
 * Hardening: the page a message links to, the page a payment or a saved form comes back to and the page of a Telegram
   message about a reply are pages of this site only: under its own folder and port, no screen or file of WordPress or of
-  another program beside it, and no draft, private or password page the visitor may not open (else the home page, or the
-  entry's own page). Pages, archives and language folders keep their address as it was; the readers of a private page keep
-  its link, and an editor comes back from a test payment to the preview. Telegram's message about a visitor's reply opens
+  another program beside it, no name that starts with a dot, and no `?page_id=` of a draft, private or password page the
+  visitor may not open (else the home page, or the entry's own page). Pages, archives and language folders keep their
+  address as it was, a path to a page not for the visitor is treated like one to no page; the readers of a private page
+  keep its link, and an editor comes back from a test payment to the preview. Telegram's message about a visitor's reply opens
   the entry as staff. For developers: `Notify_Queue::back()`. Tests: `tests/test-track-link-page-wp.php`,
   `tests/test-track-link-browser.js`.
 * Hardening: the Question CAPTCHA gives a sum in place of the owner's own questions only in a language of the site that
