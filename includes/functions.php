@@ -8143,6 +8143,13 @@ class efbFunction {
 		// including the add-ons that localize their own copy of efb_var.
 		$rtrn = emsfb_decode_typographic_entities_efb($rtrn);
 
+		// A visitor's phrase that the language pack does not have yet: an older one that says the same, instead of English.
+		foreach (array(
+			array('cal_format_hint', 'Format: %s', __('e.g.', 'easy-form-builder'), 'e.g.', '%s %%s'), array('addRow', 'Add another', __('Add', 'easy-form-builder'), 'Add', '%s'),
+			array('pdfOpen', 'Open the PDF', __('View', 'easy-form-builder'), 'View', '%s PDF'), array('rnkConfirm', 'Keep this order', __('Save', 'easy-form-builder'), 'Save', '%s'),
+			array('accUnlock', 'Open the form', __('Send', 'easy-form-builder'), 'Send', '%s'), array('popupOpen', 'Open the form', __('Form', 'easy-form-builder'), 'Form', '%s'),
+		) as $p_efb) if (isset($rtrn[$p_efb[0]]) && $rtrn[$p_efb[0]] === $p_efb[1]) $rtrn[$p_efb[0]] = esc_html(emsfb_phrase_or_existing_efb($p_efb[1], $p_efb[1], array(array($p_efb[2], $p_efb[3])), $p_efb[4]));
+
 		// Group 'efb' must stay identical to the wp_cache_get() near the top of
 		// this method (where $efb_ck_final is built); changing only one of the
 		// two turns every lookup into a miss without raising any error.

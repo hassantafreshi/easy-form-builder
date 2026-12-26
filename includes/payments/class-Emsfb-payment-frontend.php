@@ -191,7 +191,9 @@ class Frontend {
 	public static function chooser( $rows, array $choice, $form_id, $form0 ) {
 		$cur = (string) Field::get( $form0, 'currency' );
 		$name = 'efb_pf_gw_' . (int) $form_id;
-		$h = '<fieldset class="efb efb-pf-choose" data-pf-choose data-formid="' . esc_attr( (string) $form_id ) . '"><legend class="efb efb-pf-sum-title">' . esc_html__( 'Choose how to pay', 'easy-form-builder' ) . '</legend><div class="efb efb-pf-choose-list">';
+		$choose = __( 'Choose how to pay', 'easy-form-builder' );
+		if ( function_exists( 'emsfb_phrase_or_existing_efb' ) ) $choose = emsfb_phrase_or_existing_efb( $choose, 'Choose how to pay', array( array( __( 'Method payment', 'easy-form-builder' ), 'Method payment' ) ), '%s' );
+		$h = '<fieldset class="efb efb-pf-choose" data-pf-choose data-formid="' . esc_attr( (string) $form_id ) . '"><legend class="efb efb-pf-sum-title">' . esc_html( $choose ) . '</legend><div class="efb efb-pf-choose-list">';
 		$n = 0;
 		foreach ( self::gateway_rows( $rows ) as $r ) {
 			$fid = (string) Field::get( $r, 'id_' );
