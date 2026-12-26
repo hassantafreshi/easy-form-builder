@@ -96,6 +96,18 @@ t('A1: the sentence is a phrase with a translator comment', /translators:[^\n]*\
 
 (async () => {
   browser = await launch();
+  /* ---- 4.4.0: a site that has both date add-ons (an older site) can update each; a second one is still not installed ---- */
+  const dates = [['AdnPDP', 'Jalali date'], ['AdnADP', 'Hijri date']].map(([name, title]) => Object.assign({}, { tag: 'all', icon: 'bi-x', desc: 'Dates.', v_required: 0, state: true, pro: false }, { name, id: name, title }));
+  const press = async (setting, cat) => {
+    const Q = await page({ addons: dates, efb_var: { setting, addon_catalog: cat, text: Object.assign({}, TEXT, { mPAdateW: 'One date add-on only' }) } });
+    await Q.evaluate(() => funBTNAddOnsEFB('AdnPDP', 0));
+    const o = await Q.evaluate(() => ({ posts: posts.map((x) => x.value), toasts: toasts.map((x) => x.m) }));
+    await Q.close(); return JSON.stringify(o);
+  };
+  const both = await press({ AdnPDP: 1, AdnADP: 1 }, { AdnPDP: { state: 'update', version: '1.0.3', latest: '1.0.4', name: 'Jalali date' } });
+  t('both date add-ons installed: Update of one is sent', both === '{"posts":["AdnPDP"],"toasts":[]}', both);
+  const second = await press({ AdnADP: 1 }, {});
+  t('one date add-on installed: the other one is still refused', second === '{"posts":[],"toasts":["One date add-on only"]}', second);
   const upd = { AdnFIB: { state: 'update', version: '1.0.1', latest: '1.0.2', name: 'Fill in the Blanks' } };
   /* ---- A1 ---- */
   let P = await page({ addons: [fib], efb_var: { setting: { AdnFIB: 1 }, addon_catalog: upd } });

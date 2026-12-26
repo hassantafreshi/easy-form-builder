@@ -123,6 +123,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   `test-access-browser-lock.php`.
 * Fixed: on a right-to-left page the thank-you text and the entry's header show a confirmation code of digits and a dash in
   the order it is typed, and the code box does too. Tests: `tests/test-thankyou-overrides.js`.
+* Fixed: a site that has both date add-ons (Jalali and Hijri) can update each of them on the Add-ons page. Test:
+  `tests/test-addon-update-ux-r14.js`.
 * Add-ons: the catalogue knows Human Shield 0.1.3 (it reads a visitor's address by the same rule), so a site on 0.1.2 is offered Update on the Add-ons page.
 * Add-ons: the catalogue knows Persia Pay 1.0.2 (the pay box's gateway line is in the page's language, no longer
   Persian in every language; its Toman amount reads in Persian; an Arabic page names the rial), so a site on 1.0.1 is

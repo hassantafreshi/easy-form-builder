@@ -6158,7 +6158,7 @@ funBTNAddOnsEFB=(val,v_required)=>{
   // QA r14 A4: one add-on request at a time (a second press of a busy card sends nothing).
   if (document.querySelector('.addons[aria-busy="true"]')) return;
   let check_ar_pr=(val)=>{
-    if (val!="AdnPDP" && val!="AdnADP"){
+    if (val!="AdnPDP" && val!="AdnADP" || efb_var.setting[val]==1){ // or an Update of one the site has
         return true;
     }else if((val=="AdnADP" &&  efb_var.setting.hasOwnProperty('AdnPDP')==true && efb_var.setting.AdnPDP==true)
     || (val=="AdnPDP" && efb_var.setting.hasOwnProperty('AdnADP')==true && efb_var.setting.AdnADP==true)){
