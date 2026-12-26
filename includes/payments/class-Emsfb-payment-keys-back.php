@@ -1,18 +1,15 @@
 <?php
 /**
  * The payment keys of the older Stripe, PayPal and Persia Pay fields when a site goes back to an older version and
- * updates again. Since 4.4.0 each add-on keeps its own keys in the settings row (pay_<type>, the secrets encrypted); an
- * older version reads stripePKey, stripeSKey, paypalPKey, paypalSKey and payToken as plain text. Core does this itself,
- * so it also works while the add-on is not loaded:
+ * updates again. Each add-on keeps its keys in the settings row (pay_<type>, encrypted); an older version reads
+ * stripePKey, stripeSKey, paypalPKey, paypalSKey and payToken as plain text. In core, so it works without the add-on:
  *  - "Prepare to go back" (Setting_Secrets, or EFB_SECRETS_PLAINTEXT): the keys are written under the older names, read
- *    back, and only then is pay_<type> emptied and the add-on's "moved" mark removed. A gateway key changed since the
- *    move is the newer one. While prepared, the add-ons use the keys under the older names and move nothing.
- *  - after the next update a key changed in the older version wins, with or without that step: over pay_<type>, and in
- *    the new payment field's settings (emsfb_pgw_<slug>) where these still hold the key it replaced. The add-on then
- *    moves the keys as on a first update.
- * One request at a time (the settings lock): an add-on's move and run() read, write, read back and write again; two at
- * once could each empty the copy the other one relies on. A request that finds the lock taken leaves the keys as they are.
- * Every replaced key is kept encrypted in emsfb_pay_keys_replaced; no key is ever shown or logged.
+ *    back, and only then is pay_<type> emptied. A gateway key changed since the move is the newer one.
+ *  - after the next update a key changed in the older version wins: over pay_<type>, and in emsfb_pgw_<slug> where that
+ *    still holds the key it replaced. The add-on then moves the keys as on a first update.
+ * One request at a time (the settings lock): two at once could each empty the copy the other one relies on. A request
+ * that finds the lock taken leaves the keys as they are. Every replaced key is kept encrypted in emsfb_pay_keys_replaced;
+ * no key is ever shown or logged.
  */
 namespace Emsfb\Payments;
 

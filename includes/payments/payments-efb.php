@@ -22,15 +22,15 @@ foreach ( array(
 	'class-Emsfb-payment-pricing.php',
 	'class-Emsfb-payment-coupons.php',
 	'class-Emsfb-payment-receipt.php',
-	// P2-PAY-B: recurring payments (subscriptions and their renewals).
+	// Recurring payments (subscriptions and their renewals).
 	'class-Emsfb-payment-subscriptions.php',
 	'class-Emsfb-payment-service.php',
 	'class-Emsfb-payment-frontend.php',
-	// PAY-OUT step 3: the deprecated members of the legacy_gateway contract (_Public uses the trait; one more release).
+	// The deprecated members of the legacy_gateway contract (_Public uses the trait; one more release).
 	'legacy-gateway-shim-efb.php',
-	// PAY-OUT step 5: the forms of the older fields move to the add-ons' framework fields (backup, log, rollback).
+	// The forms of the older fields move to the add-ons' framework fields (backup, log, rollback).
 	'class-Emsfb-payment-legacy-migration.php',
-	// P2 review 2 S4: forms from before 4.4.0 with a leftover repeat setting keep taking one-time payments (backup, notice, restore).
+	// Forms from before 4.4.0 with a leftover repeat setting keep taking one-time payments (backup, notice, restore).
 	'class-Emsfb-payment-recur-leftover.php',
 ) as $efb_pay_file ) {
 	require_once __DIR__ . '/' . $efb_pay_file;
@@ -59,11 +59,11 @@ add_action( 'parse_request', array( '\Emsfb\Payments\Routes', 'fallback_webhook'
 add_action( 'emsfb_pmt_finalize', array( '\Emsfb\Payments\Service', 'finalize_by_id' ) );
 // Back-up run of the reconcile job, once a day, also when no single event is queued.
 add_action( 'emsfb_daily_maintenance', array( '\Emsfb\Payments\Service', 'reconcile' ) );
-// F13: entries deleted or anonymized → their payment rows are anonymized (amount and reference kept).
+// Entries deleted or anonymized → their payment rows are anonymized (amount and reference kept).
 add_action( 'efb_entries_purged', array( '\Emsfb\Payments\Store', 'on_entries_purged' ), 10, 3 );
 // Builder screens: efb_var.pay (gateways without secrets, default texts, panel labels).
 add_filter( 'efb_admin_localize_vars', array( '\Emsfb\Payments\Frontend', 'localize_vars' ), 30, 2 );
-// QA r21 O2: the entry viewer (Entries screen, Confirmation Code page) gets the names of the gateways, their methods
+// The entry viewer (Entries screen, Confirmation Code page) gets the names of the gateways, their methods
 // and the statuses for a reader (Payment_Row::names_map()), just before its script.
 $efb_pay_names = static function () {
 	if ( ! wp_script_is( 'efb-response-viewer-js' ) ) return;

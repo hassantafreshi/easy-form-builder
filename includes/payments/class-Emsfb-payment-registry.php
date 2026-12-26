@@ -261,7 +261,7 @@ class Registry {
 		return $out;
 	}
 
-	/** P2-PAY-B: why a gateway cannot run the form's recurring setting, in the owner's words. */
+	/** Why a gateway cannot run the form's recurring setting, in the owner's words. */
 	public static function recurring_text( $label, array $w ) {
 		switch ( isset( $w['why'] ) ? $w['why'] : '' ) {
 			case 'recurring_interval':
@@ -346,7 +346,7 @@ class Registry {
 					/* translators: %1$s: gateway name, %2$s: the gateway's minimum, %3$s: the donation minimum of the form */
 					: sprintf( __( '%1$s accepts payments from %2$s. The smallest donation of this form (%3$s) is below it.', 'easy-form-builder' ), $label, $lim, $amt );
 			case 'pay_legacy_toman':
-				// QA r9 A4: the older Persia Pay field on a Toman form sends ZarinPal the numbers as rials.
+				// The older Persia Pay field on a Toman form sends ZarinPal the numbers as rials.
 				$shown = Money::format( $w['amount_minor'], 'IRT', '', $w['gateway'] );
 				$paid = Money::format( $w['amount_minor'], 'IRR', '', $w['gateway'] ) . ' (' . Money::format( (int) round( $w['amount_minor'] / 10 ), 'IRT', '', $w['gateway'] ) . ')';
 				/* translators: QA r9 A4: %1$s: a choice of the form (e.g. Adult), %2$s: its price in Toman as visitors see it, %3$s: what ZarinPal takes for it (in Rial, and in Toman in brackets) */
@@ -406,7 +406,7 @@ class Registry {
 		$methods = array();
 		try {
 			$mctx = array( 'currency' => $cur, 'amount_minor' => isset( $ctx['amount_minor'] ) ? (int) $ctx['amount_minor'] : null );
-			// P2 review 2 S12: a recurring form asks only for the methods that can start a subscription.
+			// A recurring form asks only for the methods that can start a subscription.
 			if ( ! empty( $ctx['recurring'] ) ) $mctx += array( 'recurring' => true, 'zero_first' => ! empty( $ctx['zero_first'] ) );
 			$methods = $cur !== '' ? (array) $g->methods_for( $s, $mctx ) : (array) $g->methods( $s );
 		} catch ( \Throwable $e ) {
@@ -419,7 +419,7 @@ class Registry {
 		// and the page count as the server does (payment-core-efb.js exponent()).
 		$exps = array();
 		$steps = array();
-		// P2 review 2 S8: also the form's own currency, for a gateway that takes every currency (an empty list) but has
+		// Also the form's own currency, for a gateway that takes every currency (an empty list) but has
 		// its own rule for some (Stripe: MGA in whole ariary).
 		foreach ( array_unique( array_merge( (array) $sup['currencies'], $cur !== '' ? array( $cur ) : array() ) ) as $c ) {
 			$c = Currency::code( $c );
@@ -442,28 +442,21 @@ class Registry {
 			'supports'     => $sup,
 			'field_schema' => $schema,
 			'defaults'     => self::field_defaults( $g ),
-			// P2-PAY-B: what this gateway's subscriptions can do (null = no recurring payments).
+			// What this gateway's subscriptions can do (null = no recurring payments).
 			'recurring'    => class_exists( __NAMESPACE__ . '\\Subscriptions' ) ? Subscriptions::options( $g, $s ) : null,
 		);
 	}
 }
 
 /**
- * PAY00: payment readiness of a form (owner request "a standard solution for a form that can never
- * take payment"; docs/payments/PAY00-payment-framework.fa.md, appendix "Payment readiness").
+ * Payment readiness of a form (docs/payments/PAY00-payment-framework.fa.md, appendix "Payment readiness"). Saving is
+ * never blocked; "ready / not ready + the blocking issues" is computed from the current form and the gateway settings on
+ * every read, nothing is stored. Visitors of a form that is not ready never reach the payment; the people who can fix
+ * it are told what and where.
  *
- * The common pattern of form builders and shops (Gravity Forms, WPForms, Formidable, Jotform,
- * Shopify): saving is never blocked; the form has a computed state "ready / not ready + the blocking
- * issues", recomputed from the current form and the gateway settings on every read (nothing is
- * stored, so adding the keys later makes the form ready without saving it again, and removing them
- * or deactivating the add-on makes it not ready); visitors of a form that is not ready never reach
- * the payment and nothing is stored; the people who can fix it are told what and where.
- *
- * Issues are the save warnings of level "error" (Registry::form_warnings(): no keys for the mode,
- * currency, fixed amount above the maximum, no method left, a required payer field not chosen, a
- * mapped field gone, several payment fields, a form type that cannot pay, a gateway's own error) plus
- * what only readiness sees: a payment field whose gateway add-on is not active (pay_addon_inactive;
- * the catalogue folder is the field type) and a plan without payments (pay_plan).
+ * Issues are the save warnings of level "error" (Registry::form_warnings()) plus what only readiness sees: a payment
+ * field whose gateway add-on is not active (pay_addon_inactive; the catalogue folder is the field type) and a plan
+ * without payments (pay_plan).
  */
 class Readiness {
 
@@ -479,7 +472,7 @@ class Readiness {
 	}
 
 	/**
-	 * PAY-OUT step 5: the framework fields of the Stripe, PayPal and Persia Pay add-ons (loaded by their own routes, not
+	 * The framework fields of the Stripe, PayPal and Persia Pay add-ons (loaded by their own routes, not
 	 * by Registry::load_addons()): add-on key => field type. A moved form keeps saying which add-on it needs when that
 	 * add-on is off (pay_addon_inactive), never an unknown field.
 	 */
@@ -541,13 +534,13 @@ class Readiness {
 				$out['has_payment'] = true;
 				$registered = true;
 			} elseif ( function_exists( 'efb_legacy_gateway_ready' ) && class_exists( '\\Emsfb\\Split' ) && isset( \Emsfb\Split::legacy_types()[ $r['type'] ] ) ) {
-				// SPLIT §5.3: Stripe / PayPal / PersiaPay (legacy bridge) speak the same language: pay_addon_inactive
+				// Stripe / PayPal / PersiaPay (legacy bridge) speak the same language: pay_addon_inactive
 				// when the add-on cannot take the payment now; otherwise the add-on's own flow decides.
 				if ( ! efb_legacy_gateway_ready( $r['type'] ) ) {
 					$code = \Emsfb\Split::legacy_types()[ $r['type'] ];
 					$out['has_payment'] = true;
 					$aname = class_exists( '\\Emsfb\\Addon_Catalog' ) ? \Emsfb\Addon_Catalog::name( $code ) : $code;
-					// PAY-OUT: an add-on that is on but older than this core says "update", not "activate".
+					// An add-on that is on but older than this core says "update", not "activate".
 					$upd = \Emsfb\Split::addon_state( $code ) === 'update';
 					$issues[] = array( 'code' => $upd ? 'pay_addon_update' : 'pay_addon_inactive', 'level' => 'error', 'field_id' => isset( $r['id_'] ) && is_scalar( $r['id_'] ) ? (string) $r['id_'] : '', 'gateway' => $r['type'], 'addon' => $code,
 						/* translators: %s: name of an Easy Form Builder add-on (a product name) */

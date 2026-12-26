@@ -17,7 +17,7 @@ class Frontend {
 	 */
 	public static function default_texts( $gateway_label, array $gateway_texts = array() ) {
 		$out = self::core_texts( $gateway_label );
-		// QA r19 U2: "%s Toman" that the pack does not translate yet, with the existing "Amount in Toman" (Persian visitors).
+		// "%s Toman" that the pack does not translate yet, with the existing "Amount in Toman" (Persian visitors).
 		if ( function_exists( 'emsfb_toman_phrase_efb' ) ) $out['toman'] = emsfb_toman_phrase_efb( $out['toman'] );
 		foreach ( $gateway_texts as $k => $v ) {
 			if ( isset( $out[ $k ] ) && $k !== 'test' && is_string( $v ) && $v !== '' ) $out[ $k ] = str_replace( '%s', $gateway_label, $v );
@@ -93,7 +93,7 @@ class Frontend {
 			'network' => __( 'We could not reach the site. Check your internet connection and try again. You will not be charged twice.', 'easy-form-builder' ),
 			'returnedCancel' => Service::message( 'returned_cancel' ),
 			'rateLimited' => __( 'Too many payment attempts. Please wait a minute and try again.', 'easy-form-builder' ),
-			// P2-PAY-B: a recurring form's summary.
+			// A recurring form's summary.
 			'per_day'    => __( '/ day', 'easy-form-builder' ),
 			'per_week'   => __( '/ week', 'easy-form-builder' ),
 			'per_month'  => __( '/ month', 'easy-form-builder' ),
@@ -144,15 +144,12 @@ class Frontend {
 	}
 
 	/**
-	 * The field's markup for visitors, or the "not ready" notice when the form cannot take payments
-	 * (Readiness: keys, add-on, plan, currency, required payer fields, …): the field is never shown
-	 * half-working, the page keeps Send / Pay from sending, and the server refuses anyway
-	 * (pay_not_ready). A user who can fix the form also reads the issues with their links.
+	 * The field's markup for visitors, or the "not ready" notice (Readiness): the field is never shown half-working, and
+	 * the server refuses anyway (pay_not_ready). A user who can fix the form also reads the issues.
 	 *
 	 * @param object|array $row   The gateway field row.
 	 * @param object|array $form0 Row 0.
-	 * @param array|null   $rows  Every row of the form (the readiness of the whole form); null = only
-	 *                            the gateway's own state (keys of the mode, plan) is checked.
+	 * @param array|null   $rows  Every row of the form; null = only the gateway's own state is checked.
 	 */
 	public static function field_markup( $row, $form0, $form_id, $rows = null ) {
 		$type = (string) Field::get( $row, 'type' );
@@ -229,7 +226,7 @@ class Frontend {
 	}
 
 	/**
-	 * Registry::public_info()'s $ctx for a form: its currency and, for a recurring form (P2 review 2 S12), the flags that
+	 * Registry::public_info()'s $ctx for a form: its currency and, for a recurring form, the flags that
 	 * keep the methods list to those that can start a subscription (zero_first: nothing is paid today).
 	 */
 	public static function info_ctx( $form0 ) {
@@ -507,7 +504,7 @@ class Frontend {
 			/* translators: followed by a list of tags such as {payment_amount} */
 			'receiptTags' => __( 'Tags you can use:', 'easy-form-builder' ),
 			'wMultiple' => __( 'This form has more than one payment field. A form can take one payment: remove the others.', 'easy-form-builder' ),
-			// P2-PAY-B §26.4: one-time or recurring.
+			// One-time or recurring.
 			'secRecur'   => __( 'One-time or recurring', 'easy-form-builder' ),
 			'recurType'  => __( 'Payment type', 'easy-form-builder' ),
 			'recurOnce'  => __( 'One-time payment', 'easy-form-builder' ),
@@ -639,7 +636,7 @@ class Routes {
 			'callback'            => array( $public, 'payment_create_api_efb' ),
 			'permission_callback' => array( $public, 'check_nonce_permission_efb' ),
 		) );
-		// F10-A: the amount for the review page (the same checks as create, nothing stored or charged).
+		// The amount for the review page (the same checks as create, nothing stored or charged).
 		register_rest_route( 'Emsfb/v1', 'payments/quote', array(
 			'methods'             => 'POST',
 			'callback'            => array( $public, 'payment_quote_api_efb' ),
@@ -681,7 +678,7 @@ class Routes {
 			'callback'            => array( Receipt::class, 'rest' ),
 			'permission_callback' => '__return_true', // the HMAC signature s is checked in the handler
 		) );
-		// P2-PAY-B: the payer's subscription page (status, payments, cancel), linked from the receipt.
+		// The payer's subscription page (status, payments, cancel), linked from the receipt.
 		register_rest_route( 'Emsfb/v1', 'payments/subscription', array(
 			'methods'             => array( 'GET', 'POST' ),
 			'callback'            => array( Subscriptions::class, 'rest' ),

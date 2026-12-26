@@ -1,16 +1,15 @@
 <?php
 /**
- * PAY00 §8.7 (phase 2, Pro): discount codes of one-time payments.
+ * PAY00 §8.7 (Pro): discount codes of one-time payments.
  *
- * The server is the only judge: payments/coupon tells the browser what a code gives (for the summary), and
- * payments/create checks it again, prices with it (Pricing::adjust()) and holds one use before the payment row
- * exists. A use is counted on paid only:
+ * The server is the only judge: payments/coupon tells the browser what a code gives, payments/create checks it again,
+ * prices with it (Pricing::adjust()) and holds one use before the payment row exists. A use is counted on paid only:
  *   create            held + 1 (atomic: refused when used + held reached the limit)
  *   paid              used + 1, held - 1
  *   failed / canceled / expired (never paid)   held - 1
  *   refunded (whole)  used - 1
- * Each step runs once per payment (Store::claim_event() on "coupon|<step>|<payment id>"), whatever the order
- * or number of webhooks; a late "paid" after an expiry still counts (the money was taken), even over the limit.
+ * Each step runs once per payment (Store::claim_event()), whatever the order or number of webhooks; a late "paid" after
+ * an expiry still counts, even over the limit.
  */
 namespace Emsfb\Payments;
 
@@ -184,7 +183,7 @@ class Coupons {
 		return $ok === false || ! $wpdb->insert_id ? array( 'ok' => false, 'error' => 'db' ) : array( 'ok' => true, 'id' => (int) $wpdb->insert_id );
 	}
 
-	/** P2 review R4: not while payments that hold it are open (their outcome would be lost, or counted on a new code of that name). */
+	/** Not while payments that hold it are open (their outcome would be lost, or counted on a new code of that name). */
 	public static function delete( $id ) {
 		global $wpdb;
 		$c = self::get( $id );
@@ -227,7 +226,7 @@ class Coupons {
 	public static function uses_by( $code, $email, $upto_id = 0 ) {
 		global $wpdb;
 		$t = Store::table( 'emsfb_pmt_' );
-		// P2 review R2: $upto_id counts only the rows stored up to that payment (the re-check after insert).
+		// $upto_id counts only the rows stored up to that payment (the re-check after insert).
 		$and = (int) $upto_id > 0 ? $wpdb->prepare( ' AND id <= %d', (int) $upto_id ) : '';
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix, $and prepared
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` WHERE coupon_code = %s AND LOWER(payer_email) = %s AND status IN ('created','pending','authorized','paid','partially_refunded')", $code, strtolower( trim( (string) $email ) ) ) . $and );
@@ -308,7 +307,7 @@ class Coupons {
 	}
 
 	/**
-	 * efb_payment_status_changed: hold → use / release; refunded → use given back. P2 review 2 S3: a subscription's first
+	 * efb_payment_status_changed: hold → use / release; refunded → use given back. A subscription's first
 	 * payment (kind subscription) holds the code like a one-time payment, so it is counted the same way; a renewal
 	 * that repeats the discount (coupon on every payment) never held one and is not counted again.
 	 */
@@ -365,7 +364,7 @@ class Coupons {
 		}
 		$form_id = isset( $j['form_id'] ) && is_scalar( $j['form_id'] ) ? (int) $j['form_id'] : 0;
 		$form = $form_id > 0 ? Service::form_rows( $form_id ) : null;
-		// QA r6 G1-3: the payer e-mail the page has, so a "once per e-mail" code is refused at Apply, not at Pay.
+		// The payer e-mail the page has, so a "once per e-mail" code is refused at Apply, not at Pay.
 		$email = isset( $j['email'] ) && is_string( $j['email'] ) && filter_var( trim( $j['email'] ), FILTER_VALIDATE_EMAIL ) ? trim( $j['email'] ) : '';
 		$c = is_array( $form ) ? self::check( isset( $j['code'] ) ? $j['code'] : '', $form, $form_id, $email ) : self::err( 'coupon_invalid' );
 		if ( empty( $c['ok'] ) ) return $send( array( 'ok' => false, 'code' => $c['error'], 'm' => self::message( $c['error'] ) ) );

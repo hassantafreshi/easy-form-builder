@@ -1,17 +1,14 @@
 <?php
 /**
- * PAY-OUT step 5: the forms of the older Stripe, PayPal and Persia Pay fields move to the add-ons' framework fields
- * (stripecheckout, paypalcheckout, zarinpalgate; filters efb_legacy_gateway_target / _seed / _same_amount). Per form,
- * once: only the gateway field's type and row 0 change, and only when the add-on, the keys, a one-time charge, ZarinPal,
- * the same amount and readiness allow it (else waiting_addon, waiting_keys, recurring, gateway_unsupported,
- * amount_differs, not_ready). P2-PAY-B: a Stripe or PayPal subscription form (row 0 paymentmethod day | week | month |
- * year) moves too, keeping its interval, once its add-on runs subscriptions natively (else waiting_addon, reason
- * recurring); Persia Pay has no subscriptions (recurring, final). Subscriptions the older field started are not touched. A byte-for-byte backup (emsfb_pay_legacy_bak_<id>) before each move; a log per form
- * (emsfb_pay_legacy_migration). Rollback (QA3-003) undoes only the move; rollback_all() and the upgrader warning
- * (QA4-003) before going back to an older version. Batches of 20 (cron efb_pay_legacy_migrate, a 2-minute lock;
- * efb_legacy_migration_auto holds it). REST (manage_options): payments/legacy-migration, /run, /rollback,
- * /rollback-all, /migrate. Entries, receipts and emsfb_pay_ are never touched. Spec: docs/feature-gaps/SPLIT-core-addons
- * (§5.4); the legacy_gateway contract is removed in 5.0.
+ * The forms of the older Stripe, PayPal and Persia Pay fields move to the add-ons' framework fields (filters
+ * efb_legacy_gateway_target / _seed / _same_amount). Per form, once: only the gateway field's type and row 0 change, and
+ * only when the add-on, the keys, the interval, ZarinPal, the same amount and readiness allow it (else waiting_addon,
+ * waiting_keys, recurring, gateway_unsupported, amount_differs, not_ready). A Stripe or PayPal subscription form keeps
+ * its interval and waits for an add-on that runs subscriptions natively; Persia Pay has none (final). Subscriptions the
+ * older field started, entries, receipts and emsfb_pay_ are not touched. A byte-for-byte backup
+ * (emsfb_pay_legacy_bak_<id>) before each move; a log per form. Rollback undoes only the move. Batches of 20 (cron
+ * efb_pay_legacy_migrate, a 2-minute lock; efb_legacy_migration_auto holds it).
+ * Spec: docs/feature-gaps/SPLIT-core-addons; the legacy_gateway contract is removed in 5.0.
  *
  * @package Emsfb
  */
@@ -89,7 +86,7 @@ class Legacy_Migration {
 	/**
 	 * What moving a form would do: array( ok, status, reason, rows (moved), from, to, field_id ). Nothing is written.
 	 * $targets: legacy type => slug (default: targets()). $undo: the rows a past move wrote (rollback), whatever the
-	 * add-on can do now. QA r9 A4: $toman: the owner chose to keep a Toman (IRT) form in Toman (see below).
+	 * add-on can do now. $toman: the owner chose to keep a Toman (IRT) form in Toman (see below).
 	 */
 	public static function plan( array $rows, $targets = null, $undo = false, $toman = false ) {
 		$targets = $targets === null ? self::targets() : $targets;
@@ -106,14 +103,14 @@ class Legacy_Migration {
 		$persia = in_array( $type, array( 'persiaPay', 'persiapay', 'zarinPal' ), true );
 		$recurring = $pm !== '' && $pm !== 'charge';
 		if ( $recurring ) {
-			// P2-PAY-B: the same interval on the add-on's native subscriptions (each period the same amount).
+			// The same interval on the add-on's native subscriptions (each period the same amount).
 			$why = $persia || ! in_array( $pm, array( 'day', 'week', 'month', 'year' ), true ) ? 'recurring' : ( $undo ? '' : self::recurring_wait( $targets, $type, $pm ) );
 			if ( $why !== '' ) return array( 'status' => $why, 'reason' => $why === 'recurring' ? $pm : 'recurring' ) + $out;
 		}
 		if ( $persia && isset( $r0['persiaPay'] ) && is_scalar( $r0['persiaPay'] ) && ! in_array( (string) $r0['persiaPay'], array( '', 'zarinPal', 'zarinpal' ), true ) ) {
 			return array( 'status' => 'gateway_unsupported', 'reason' => (string) $r0['persiaPay'] ) + $out;
 		}
-		// QA r9 A4: the older Persia Pay field sends ZarinPal a Toman form's numbers as rials (a tenth of the price shown).
+		// The older Persia Pay field sends ZarinPal a Toman form's numbers as rials (a tenth of the price shown).
 		// Moving it as rials would turn the visitor's Toman prices into Rial prices without a word, and moving it as Toman
 		// would charge ten times more: only the owner decides (Settings > Payments, the builder): keep Toman ($toman).
 		$irt = $persia && isset( $r0['currency'] ) && is_scalar( $r0['currency'] ) && strtoupper( (string) $r0['currency'] ) === 'IRT';
@@ -127,7 +124,7 @@ class Legacy_Migration {
 		$new[0]['getway'] = $slug;
 		$new[0]['paymentmethod'] = $recurring ? $pm : 'charge';
 		if ( $persia ) {
-			// ZarinPal charges rials: the older field sent the prices as rials whatever row 0 said. QA r9 A4: a Toman form the
+			// ZarinPal charges rials: the older field sent the prices as rials whatever row 0 said. A Toman form the
 			// owner keeps in Toman charges the Toman prices shown (the new field sends currency IRT).
 			$new[0]['currency'] = $irt && $toman ? 'irt' : 'irr';
 			unset( $new[0]['persiaPay'] );
@@ -140,7 +137,7 @@ class Legacy_Migration {
 	}
 
 	/**
-	 * P2-PAY-B: '' when the add-on of $type runs $interval natively; 'waiting_addon' while it is missing or older (looked
+	 * '' when the add-on of $type runs $interval natively; 'waiting_addon' while it is missing or older (looked
 	 * at again later).
 	 */
 	private static function recurring_wait( array $targets, $type, $interval ) {
@@ -150,7 +147,7 @@ class Legacy_Migration {
 	}
 
 	/**
-	 * Final for the automatic run (FINAL). P2-PAY-B: a Stripe or PayPal subscription form an older version logged as
+	 * Final for the automatic run (FINAL). A Stripe or PayPal subscription form an older version logged as
 	 * "recurring" is looked at again, since its add-on may now run it.
 	 */
 	public static function is_final( $e ) {
@@ -201,7 +198,7 @@ class Legacy_Migration {
 
 	/**
 	 * Moves one form (idempotent: a moved form is left as it is). $by: cron | admin. $force: the owner asked (also after
-	 * a rollback or a final status). QA r9 A4: $toman: the owner chose to keep a Toman form in Toman, so its visitors pay
+	 * a rollback or a final status). $toman: the owner chose to keep a Toman form in Toman, so its visitors pay
 	 * the prices shown (ten times what the older field charged; the amount check is skipped for that one change).
 	 * Returns the log entry.
 	 */
@@ -268,7 +265,7 @@ class Legacy_Migration {
 		$orig = self::read_rows( $bak['raw'] );
 		$fields = is_array( $orig ) ? self::legacy_fields( $orig ) : array();
 		$to = isset( $log['to'] ) ? (string) $log['to'] : '';
-		// QA r9 A4: a Toman form the owner moved in Toman (log reason toman_kept); every other Persia Pay move wrote rials.
+		// A Toman form the owner moved in Toman (log reason toman_kept); every other Persia Pay move wrote rials.
 		$plan = $fields && $to !== '' ? self::plan( $orig, array( reset( $fields ) => $to ), true, ( $log['reason'] ?? '' ) === 'toman_kept' ) : null;
 		$now = $f['rows'];
 		if ( ! $plan || ! $plan['ok'] || ! is_array( $now ) ) return $bad;
@@ -339,11 +336,9 @@ class Legacy_Migration {
 	}
 
 	/**
-	 * P2 upgrade audit U2: the first release with recurring payments; an older one charges once. A subscription form
-	 * (row 0 paymentmethod day|week|month|year with a new gateway field: moved from an older field or set with the
-	 * recurring settings) charges its payer once there and no subscription starts. Compared by the release's own
-	 * version (the Upload screen has only its header) and, where the unpacked package is known, by the recurring
-	 * contract itself (class-Emsfb-payment-subscriptions.php), so a test build of any number is read right.
+	 * The first release with recurring payments: an older one charges a subscription form's payer once and starts no
+	 * subscription. Compared by the release's own version and, where the unpacked package is known, by the recurring
+	 * contract itself, so a test build of any number is read right.
 	 */
 	const RECURRING_SINCE = '4.4.0';
 

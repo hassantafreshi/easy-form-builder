@@ -47,7 +47,7 @@ abstract class Gateway {
 			'min_minor'      => array(),             // array( 'EUR' => 30 )
 			'max_minor'      => array(),
 			'webhook_auth'   => 'refetch',           // signature | token | refetch
-			'line_items'     => false,               // P2-PAY-A: the request lists the items (Pricing::lines()), else one total
+			'line_items'     => false,               // The request lists the items (Pricing::lines()), else one total
 		);
 	}
 
@@ -333,7 +333,7 @@ class Payment {
 	public $created_at = '';
 	public $expires_at = null;
 	public $quote = array();
-	/** P2-PAY-B: one_time | subscription | renewal; the subscription's reference at the provider; the first payment's row id of a renewal. */
+	/** One_time | subscription | renewal; the subscription's reference at the provider; the first payment's row id of a renewal. */
 	public $kind = 'one_time';
 	public $gateway_sub_ref = '';
 	public $parent_id = 0;
@@ -389,7 +389,7 @@ class Checkout_Context {
 	/** Small public data from prepare() (flat, scalar values, at most 2 KB as JSON). */
 	public $client_data = array();
 	/**
-	 * P2-PAY-B: null for a one-time payment; for a subscription the plan from Pricing (quote 'recurring'):
+	 * Null for a one-time payment; for a subscription the plan from Pricing (quote 'recurring'):
 	 * interval, count (0 = until canceled), trial_days, setup_fee_minor, renewal_minor (every renewal),
 	 * first_period_minor, coupon_mode, period_items …, plus label (the plan's name) and start_at (unix seconds).
 	 * The first payment is Payment::$amount_minor (today: may be 0 with a trial).
@@ -421,7 +421,7 @@ class Result {
 	/** With reason payer_invalid: the field option (pgw_map_*) whose value the provider refused. */
 	public $payer_key = '';
 
-	/** P2-PAY-B: the subscription's reference at the provider (start_subscription(), Create_Result). */
+	/** The subscription's reference at the provider (start_subscription(), Create_Result). */
 	public $sub_ref = '';
 
 	/** Fluent: Create_Result::fail( 'card_declined', 'log' )->because( 'insufficient_funds' ), ->because( 'payer_invalid', 'pgw_map_phone' ). */
@@ -519,7 +519,7 @@ class Remote_State {
 	/** true with a pending status: the payer has done his part and the provider is still working on it (no other payment meanwhile). */
 	public $processing = false;
 	public $raw = array();
-	/** P2-PAY-B: the subscription this first payment started at the provider, and the provider's customer ('' = none). */
+	/** The subscription this first payment started at the provider, and the provider's customer ('' = none). */
 	public $sub_ref = '';
 	public $customer_ref = '';
 
@@ -611,7 +611,7 @@ class Webhook_Event {
 	public $needs_refetch = true;
 	/** Remote_State when the verified event carries the state itself (needs_refetch = false). */
 	public $state = null;
-	/** P2-PAY-B: the subscription the event is about (core then reads it again with fetch_subscription()). */
+	/** The subscription the event is about (core then reads it again with fetch_subscription()). */
 	public $sub_ref = '';
 	public $payload = array();
 
@@ -646,7 +646,7 @@ class Subscription_State {
 	public $canceled_at = null;
 	/** Set when the provider will stop at the end of the period (a cancel already asked). */
 	public $cancel_at_period_end = false;
-	/** P2 review 2 S9: a later date the provider already ends the subscription on by itself (unix seconds), or null. */
+	/** A later date the provider already ends the subscription on by itself (unix seconds), or null. */
 	public $ends_at = null;
 	/**
 	 * The subscription's charges, newest first or in any order: array( array( 'ref' => provider id of the charge,

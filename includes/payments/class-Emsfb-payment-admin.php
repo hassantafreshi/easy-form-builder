@@ -264,7 +264,7 @@ class Admin {
 			return;
 		}
 		self::readiness_summary();
-		if ( class_exists( __NAMESPACE__ . '\\Recur_Leftover' ) ) Recur_Leftover::notice( true ); // S4: on Payments always in view (not one of the rotating notices)
+		if ( class_exists( __NAMESPACE__ . '\\Recur_Leftover' ) ) Recur_Leftover::notice( true ); // On Payments always in view (not one of the rotating notices)
 		if ( $tab === 'gateways' ) self::gateways_tab();
 		elseif ( $id ) self::details( $id );
 		else self::list_tab();
@@ -298,7 +298,7 @@ class Admin {
 		echo '</select></label> <label>' . esc_html__( 'Status', 'easy-form-builder' ) . ' <select name="status"><option value="">' . esc_html__( 'All', 'easy-form-builder' ) . '</option>';
 		foreach ( Store::STATUSES as $s ) echo '<option value="' . esc_attr( $s ) . '"' . selected( $f['status'], $s, false ) . '>' . esc_html( self::status_label( $s ) ) . '</option>';
 		echo '</select></label>';
-		// P2-PAY-B: one-time payments, subscriptions (with their state and next date) or renewals.
+		// One-time payments, subscriptions (with their state and next date) or renewals.
 		if ( $subs ) {
 			echo ' <label>' . esc_html__( 'Type', 'easy-form-builder' ) . ' <select name="kind"><option value="">' . esc_html__( 'All', 'easy-form-builder' ) . '</option>';
 			foreach ( array( 'one_time' => __( 'One-time payments', 'easy-form-builder' ), 'subscription' => __( 'Subscriptions', 'easy-form-builder' ), 'renewal' => __( 'Renewals', 'easy-form-builder' ) ) as $k => $l ) echo '<option value="' . esc_attr( $k ) . '"' . selected( $f['kind'], $k, false ) . '>' . esc_html( $l ) . '</option>';
@@ -380,7 +380,7 @@ class Admin {
 			__( 'Refunded', 'easy-form-builder' )          => $p['refunded_minor'] ? Money::format( $p['refunded_minor'], $p['currency'], get_user_locale(), $p['gateway'] ) : '',
 		);
 		foreach ( $kv as $k => $v ) echo '<tr><th scope="row">' . esc_html( $k ) . '</th><td>' . esc_html( (string) $v ) . '</td></tr>';
-		// QA r6 G1-7: what the visitor was told when the payment could not start (the same words, and their code).
+		// What the visitor was told when the payment could not start (the same words, and their code).
 		foreach ( Store::events( $p['id'] ) as $e ) {
 			$v = $e['type'] === 'create_failed' ? json_decode( (string) $e['payload'], true ) : null;
 			/* translators: a row of a payment that could not start: the message the visitor saw, then its code */
@@ -563,7 +563,7 @@ class Admin {
 				: __( 'No keys for Test mode: the payment forms cannot be tried. Enter the Test keys and press Test connection.', 'easy-form-builder' ) );
 		}
 		if ( $mode !== 'live' ) $out[] = array( 'level' => 'info', 'code' => 'pay_test_mode', 'm' => __( 'Test mode: no real payments are taken. Switch to Live when you are ready.', 'easy-form-builder' ) );
-		// QA r6 G1-7: the gateway's alert and each form's (a form's total it cannot send).
+		// The gateway's alert and each form's (a form's total it cannot send).
 		list( $ga, $fa ) = Service::alerts( $g->slug() );
 		foreach ( array_merge( $ga ? array( $ga ) : array(), array_values( $fa ) ) as $a ) {
 			if ( isset( $a['at'], $a['mode'] ) && $a['mode'] === $mode ) $out[] = array( 'level' => 'error', 'code' => 'pay_config_failed', 'm' => Service::owner_alert_text( $g, $a + array( 'error' => '', 'm' => '' ) ) );

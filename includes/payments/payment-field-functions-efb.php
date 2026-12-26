@@ -49,18 +49,18 @@ class Field {
 		);
 	}
 
-	/** Row-0 keys: when each notification channel runs for a payment form (§7.5). */
+	/** Row-0 keys: when each notification channel runs for a payment form. */
 	public static function form_keys() {
 		return array( 'pay_act_admin_mail', 'pay_act_user_mail', 'pay_act_sms', 'pay_act_tlg', 'pay_act_gs', 'pay_act_wh', 'pay_fail_notify',
 			'pay_coupon', 'pay_tax_rate', 'pay_tax_mode', 'pay_tax_label', 'pay_fee_fixed', 'pay_fee_pct', 'pay_fee_label',
 			'pay_receipt', 'pay_receipt_sub', 'pay_receipt_msg', 'pay_recur_count', 'pay_trial_days', 'pay_setup_fee', 'pay_recur_coupon' );
 	}
 
-	/** P2-PAY-B (§26): the recurring intervals of row 0's paymentmethod ('charge' or '' = one-time). */
+	/** P2-PAY-B: the recurring intervals of row 0's paymentmethod ('charge' or '' = one-time). */
 	const INTERVALS = array( 'day', 'week', 'month', 'year' );
 
 	/**
-	 * P2-PAY-B (§26.2): the recurring setting of a form (row 0), or null for a one-time form:
+	 * P2-PAY-B: the recurring setting of a form (row 0), or null for a one-time form:
 	 * interval (day|week|month|year), count (0 = until canceled, else 2..100 paid periods), trial_days (0..365),
 	 * setup_fee (decimal string, '' = none), coupon ('first' = the first payment only, 'all' = every payment).
 	 */
@@ -79,7 +79,7 @@ class Field {
 	}
 
 	/**
-	 * P2-PAY-B: why a gateway with these recurring options (Subscriptions::options() shape, null = none) cannot run
+	 * Why a gateway with these recurring options (Subscriptions::options() shape, null = none) cannot run
 	 * the form's recurring setting (recurring_of()): '' = it can. $zero_first: the first payment is 0 (null = known
 	 * from the setting: a trial without setup fee). Twin: recurringMisfit() in payment-core-efb.js.
 	 */
@@ -89,7 +89,7 @@ class Field {
 		if ( $rec['trial_days'] > 0 && empty( $o['trial'] ) ) return 'recurring_trial';
 		if ( $rec['setup_fee'] !== '' && empty( $o['setup_fee'] ) ) return 'recurring_setup_fee';
 		if ( $rec['coupon'] === 'all' && empty( $o['coupon_every'] ) ) return 'recurring_coupon_every';
-		// P2 review 2 S9: only a provider that stops by itself (its plan, or an end date EFB sets) keeps a payer from being
+		// Only a provider that stops by itself (its plan, or an end date EFB sets) keeps a payer from being
 		// charged past the count when a read comes late, so a gateway with count 'efb' is not offered a set number.
 		if ( $rec['count'] > 0 && isset( $o['count'] ) && $o['count'] === 'efb' ) return 'recurring_count_efb';
 		if ( $rec['count'] > 0 && ! empty( $o['max_count'] ) && $rec['count'] > (int) $o['max_count'] ) return 'recurring_count';
@@ -629,12 +629,12 @@ class Field {
 			$gids[] = (string) $r['id_'];
 			$count++;
 			// Form-level checks once (at the first payment field); the field's own checks for every field.
-			// Phase 2 (§25.4): several gateway fields are the visitor's choice with Pro ($site['multi']), else an error.
+			// Phase 2: several gateway fields are the visitor's choice with Pro ($site['multi']), else an error.
 			if ( $count === 2 ) $out[] = $base + array( 'code' => 'pay_multiple_fields', 'level' => $multi ? 'info' : 'error' );
 			$mode = isset( $g['mode'] ) && $g['mode'] === 'live' ? 'live' : 'test';
 			if ( $count === 1 && ! in_array( $ftype, self::PAY_FORM_TYPES, true ) ) $out[] = $base + array( 'code' => 'pay_form_type', 'level' => 'error', 'form_type' => $ftype );
 			if ( ( $count === 1 || $multi ) && isset( $g['ready'] ) && $g['ready'] === false ) $out[] = $base + array( 'code' => 'pay_not_configured', 'level' => 'error', 'mode' => $mode );
-			// P2-PAY-B: a recurring form needs Pro ($site['recurring_plan'] when the caller knows it) and a gateway that
+			// A recurring form needs Pro ($site['recurring_plan'] when the caller knows it) and a gateway that
 			// can run its setting; never charged one-time instead.
 			if ( $rec ) {
 				if ( $count === 1 && array_key_exists( 'recurring_plan', $site ) && ! $site['recurring_plan'] ) $out[] = $base + array( 'code' => 'pay_recurring_plan', 'level' => 'error' );
@@ -1021,7 +1021,7 @@ class Field {
 		$o .= '<div class="efb efb-pf-label' . ( $r['label_pos'] === 'hidden' ? ' efb-pf-sr' : '' ) . '" id="' . $id . '_pflab">' . self::esc( $ctx['label'] ) . '</div>';
 		$o .= '<div class="efb efb-pf-test" data-pf-el="test" role="note"' . ( ! empty( $ctx['test'] ) ? '' : ' hidden' ) . '><i class="efb bi-cone-striped" aria-hidden="true"></i> ' . self::esc( $t['test'] ) . '</div>';
 		$o .= '<div class="efb efb-pf-body">';
-		// Phase 2 (§25.2): the discount code box, before the summary (or first when the summary is hidden).
+		// Phase 2: the discount code box, before the summary (or first when the summary is hidden).
 		$cpn = ! empty( $ctx['coupon'] ) && is_array( $ctx['coupon'] ) ? self::coupon_html( $id, $ctx['coupon'] ) : '';
 		if ( $cpn !== '' && ! in_array( 'summary', $r['order'], true ) ) $o .= $cpn;
 		foreach ( $r['order'] as $el ) {
@@ -1087,7 +1087,7 @@ class Field {
 		return $o;
 	}
 
-	/** The discount code box (§25.2): $c = label, apply, remove texts. Twin: couponHtml() in JS. */
+	/** The discount code box: $c = label, apply, remove texts. Twin: couponHtml() in JS. */
 	public static function coupon_html( $id, array $c ) {
 		$g = function ( $k ) use ( $c ) { return self::esc( isset( $c[ $k ] ) ? (string) $c[ $k ] : '' ); };
 		return '<div class="efb efb-pf-el efb-pf-coupon" data-pf-el="coupon"><label class="efb efb-pf-sum-title" for="' . $id . '_pfcpn">' . $g( 'label' ) . '</label>'

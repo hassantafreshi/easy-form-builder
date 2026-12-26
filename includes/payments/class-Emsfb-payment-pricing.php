@@ -26,7 +26,7 @@ class Pricing {
 	const PAY_TYPES = array( 'payRadio', 'paySelect', 'payCheckbox', 'payMultiselect', 'prcfld' );
 
 	/**
-	 * SPLIT §6.3: the calc amounts of a form ({ok, items} / {ok:false, error}), or null when the form has no calc field
+	 * The calc amounts of a form ({ok, items} / {ok:false, error}), or null when the form has no calc field
 	 * used as the amount. Read without the calculation add-on (efb_form_calc_price_fields()); the add-on computes them.
 	 */
 	public static function computed_items( array $form, array $rows ) {
@@ -74,7 +74,7 @@ class Pricing {
 			$ftype = isset( $field['type'] ) ? (string) $field['type'] : '';
 			if ( ! in_array( $ftype, self::PAY_TYPES, true ) ) continue;
 			$ob = isset( $row['id_ob'] ) && is_scalar( $row['id_ob'] ) ? (string) $row['id_ob'] : '';
-			// F05: the "Other" answer of a priced choice field has no price, whatever the row says (spec §4.4).
+			// The "Other" answer of a priced choice field has no price, whatever the row says (spec §4.4).
 			if ( $ob === $id . '_oth' ) continue;
 			$key = $id . '|' . ( $ftype === 'payCheckbox' ? $ob : '' );
 			if ( isset( $seen[ $key ] ) ) continue;
@@ -129,7 +129,7 @@ class Pricing {
 
 		// F04-G (Pro): a calc field used as the amount (calc_as_price): the server's own result from the answers;
 		// a calc row or price in the request is never read. A negative amount or a formula that fails is refused.
-		// SPLIT §6.3: the calculation add-on computes it (efb_payment_computed_items); a form that uses one while no
+		// The calculation add-on computes it (efb_payment_computed_items); a form that uses one while no
 		// add-on can compute it is refused as a whole (pay_calc_unavailable), never charged without that part.
 		$cp = self::computed_items( $form, $rows );
 		if ( $cp !== null ) {
@@ -230,7 +230,7 @@ class Pricing {
 	}
 
 	/**
-	 * P2-PAY-B (§26.3): the quote of a recurring form. The top-level amounts are the payment of today (the first
+	 * P2-PAY-B: the quote of a recurring form. The top-level amounts are the payment of today (the first
 	 * period unless there is a trial, plus the setup fee); 'recurring' describes every renewal:
 	 *  - renewal = the period's items, the coupon only when pay_recur_coupon = all, the tax; never the fee;
 	 *  - today   = (trial ? 0 : the period's items) + setup fee; the coupon on that (first-only mode) or the renewal's
@@ -304,7 +304,7 @@ class Pricing {
 		$cur = $q['currency'];
 		$sub = (int) $q['subtotal_minor'];
 		$discount = 0;
-		// P2-PAY-B: $opts fee (false: no fee, a renewal), discount (the coupon's amount already known: every-payment
+		// $opts fee (false: no fee, a renewal), discount (the coupon's amount already known: every-payment
 		// mode on the first payment), zero_ok (a recurring first payment may be 0; then no fee either).
 		if ( is_array( $coupon ) && isset( $coupon['code'] ) && isset( $opts['discount'] ) ) {
 			$discount = min( max( 0, (int) $opts['discount'] ), $sub );
@@ -323,7 +323,7 @@ class Pricing {
 			$q['coupon'] = array( 'code' => (string) $coupon['code'], 'kind' => ( $coupon['kind'] ?? '' ) === 'fixed' ? 'fixed' : 'percent' );
 			if ( $q['coupon']['kind'] === 'percent' ) $q['coupon']['pct'] = (int) $coupon['pct'];
 		}
-		// P2 review R0: discount, added tax and fee in the gateway's chargeable step (whole units for a gateway that
+		// Discount, added tax and fee in the gateway's chargeable step (whole units for a gateway that
 		// takes that currency without decimals), so a whole price stays chargeable. 1 = every minor unit (no change).
 		$step = Currency::step( $cur, $gateway );
 		$discount = min( self::snap( $discount, $step ), $sub );
@@ -356,7 +356,7 @@ class Pricing {
 	}
 
 	/**
-	 * P2-PAY-A (§25.6): the lines of a stored quote for a gateway that takes line items (supports()['line_items']):
+	 * P2-PAY-A: the lines of a stored quote for a gateway that takes line items (supports()['line_items']):
 	 * items: the priced items (label, qty, unit_minor, total_minor; zero-priced ones left out); item_total_minor,
 	 * discount_minor, tax_minor (added tax only; an included tax is already in the items), tax_inclusive_minor,
 	 * fee_minor and their labels; flat: the items plus a tax line and a fee line, all positive, for an API without

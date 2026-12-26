@@ -41,7 +41,7 @@ class Currency {
 	}
 
 	/**
-	 * P2 review R0: the smallest amount, in minor units at exponent($iso, $gateway), the gateway can charge (1 = every
+	 * The smallest amount, in minor units at exponent($iso, $gateway), the gateway can charge (1 = every
 	 * minor unit). A gateway that takes a currency in whole units only (for example HUF, TWD or IDR at some providers) answers
 	 * filter efb_currency_charge_exponent with 0, and Pricing::adjust() rounds the discount, tax and fee to that step,
 	 * so a whole price stays whole (twin: step() in payment-core-efb.js, from the gateway's "steps").
@@ -129,7 +129,7 @@ class Money {
 				// the number is isolated and an RLM opens the line when the phrase is right-to-left.
 				/* translators: %s: an amount in Iranian toman */
 				$p = function_exists( '__' ) ? __( '%s Toman', 'easy-form-builder' ) : '%s Toman';
-				if ( function_exists( 'emsfb_toman_phrase_efb' ) ) $p = emsfb_toman_phrase_efb( $p ); // QA r19 U2: as the runtime's (Payment_Frontend)
+				if ( function_exists( 'emsfb_toman_phrase_efb' ) ) $p = emsfb_toman_phrase_efb( $p ); // As the runtime's (Payment_Frontend)
 				if ( (float) $dec < 0 ) $out = "\u{2068}" . $out . "\u{2069}";
 				if ( is_string( $out ) && $out !== '' ) return ( (float) $dec < 0 && preg_match( '/[\x{0590}-\x{08FF}]/u', $p ) ? "\u{200F}" : '' ) . sprintf( $p, $out );
 			} else {

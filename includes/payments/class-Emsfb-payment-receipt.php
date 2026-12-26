@@ -1,13 +1,10 @@
 <?php
 /**
- * PAY00 §12.2 (phase 2, Free Plus): the payer's receipt.
- *
- *  - E-mail, once per payment, after "paid" (efb_payment_paid), when the form's switch is on (row 0 pay_receipt).
- *    To: the form's confirmation recipient (email_to) as answered, else the payer e-mail the gateway got.
- *    Subject and message: the form's own (pay_receipt_sub / pay_receipt_msg) or the defaults, with the payment
- *    tags (tags()) and then the smart tags of a visitor e-mail. The amounts table always follows the message.
- *  - A printable page, GET payments/receipt?p=<uid>&s=<signature>, linked from the e-mail and the thank-you
- *    message: the charged quote (items, discount, tax, fee, total), in the payment's language and direction.
+ * PAY00 §12.2 (Free Plus): the payer's receipt.
+ *  - E-mail, once per payment, after "paid", when the form's switch is on (row 0 pay_receipt). To: the form's confirmation
+ *    recipient (email_to) as answered, else the payer e-mail the gateway got. Subject and message: the form's own
+ *    (pay_receipt_sub / pay_receipt_msg) or the defaults, with the payment tags and the smart tags of a visitor e-mail.
+ *  - A printable page, GET payments/receipt?p=<uid>&s=<signature>, linked from the e-mail and the thank-you message.
  */
 namespace Emsfb\Payments;
 
@@ -60,7 +57,7 @@ class Receipt {
 			/* translators: %s: the tax name with its rate, e.g. VAT 9% */
 			$out[] = array( sprintf( __( 'Includes %s', 'easy-form-builder' ), self::tax_label( $q ) ), (int) $q['tax_inclusive_minor'], 'tax_in' );
 		}
-		// P2-PAY-B: a subscription's first payment says what each renewal costs.
+		// A subscription's first payment says what each renewal costs.
 		if ( isset( $q['recurring']['renewal_minor'] ) && class_exists( __NAMESPACE__ . '\\Subscriptions' ) ) {
 			/* translators: %s: how often, e.g. "every month" */
 			$out[] = array( sprintf( __( 'Then %s', 'easy-form-builder' ), Subscriptions::interval_label( (string) $q['recurring']['interval'] ) ), (int) $q['recurring']['renewal_minor'], 'tax_in' );
@@ -104,7 +101,7 @@ class Receipt {
 		) + self::sub_tags( $p );
 	}
 
-	/** P2-PAY-B: {subscription_status} and {next_payment_date} (empty for a one-time payment). */
+	/** {subscription_status} and {next_payment_date} (empty for a one-time payment). */
 	private static function sub_tags( array $p ) {
 		$sp = class_exists( __NAMESPACE__ . '\\Subscriptions' ) ? Subscriptions::of( $p ) : null;
 		return $sp ? Subscriptions::tags_of( $sp ) : array( 'subscription_status' => '', 'next_payment_date' => '' );
@@ -126,7 +123,7 @@ class Receipt {
 			$strong = in_array( $l[2], array( 'total' ), true );
 			$muted = in_array( $l[2], array( 'tax_in' ), true );
 			$border = $l[2] === 'total' ? 'border-top:2px solid #222;' : 'border-top:1px solid #e5e7eb;';
-			$amt = Money::format( $l[1], $p['currency'], $locale, $p['gateway'] ); // QA r6 G1-1: the locale places the minus
+			$amt = Money::format( $l[1], $p['currency'], $locale, $p['gateway'] ); // The locale places the minus
 			$style = 'padding:8px 4px;' . $border . ( $strong ? 'font-weight:700;' : '' ) . ( $muted ? 'color:#6b7280;font-size:13px;' : '' );
 			$h .= '<tr><td style="' . $style . 'text-align:' . $start . '">' . esc_html( $l[0] ) . '</td><td style="' . $style . 'text-align:' . $end . ';white-space:nowrap"><bdi>' . esc_html( $amt ) . '</bdi></td></tr>';
 		}
@@ -183,7 +180,7 @@ class Receipt {
 		return array( 'subject' => Field::text( $sub, 200 ), 'html' => $html, 'rtl' => $rtl );
 	}
 
-	/** P2-PAY-B: the signed "manage or cancel my subscription" link of a subscription's payment ('' otherwise). */
+	/** The signed "manage or cancel my subscription" link of a subscription's payment ('' otherwise). */
 	private static function manage_html( array $p ) {
 		if ( ! class_exists( __NAMESPACE__ . '\\Subscriptions' ) || ! in_array( $p['kind'] ?? '', array( 'subscription', 'renewal' ), true ) ) return '';
 		$sp = Subscriptions::of( $p );
@@ -204,7 +201,7 @@ class Receipt {
 
 	/** efb_payment_paid: the e-mail, once per payment. */
 	public static function on_paid( $p, $ctx = array() ) {
-		// P2-PAY-B: a subscription's first payment and each renewal have their own receipt.
+		// A subscription's first payment and each renewal have their own receipt.
 		if ( ! is_array( $p ) || empty( $p['id'] ) || ! in_array( $p['kind'] ?? 'one_time', array( 'one_time', 'subscription', 'renewal' ), true ) ) return false;
 		$form = isset( $ctx['form'] ) && is_array( $ctx['form'] ) && $ctx['form'] ? $ctx['form'] : Service::form_rows( $p['form_id'] );
 		$form0 = is_array( $form ) && isset( $form[0] ) && is_array( $form[0] ) ? $form[0] : array();
@@ -279,7 +276,7 @@ class Receipt {
 		}
 		$h .= '</dl><table><caption class="efb-rc-note" style="text-align:start;caption-side:top;padding-block-end:4px">' . esc_html__( 'Amounts', 'easy-form-builder' ) . '</caption><tbody>';
 		foreach ( self::lines( $p ) as $l ) {
-			$amt = Money::format( $l[1], $p['currency'], $locale, $p['gateway'] ); // QA r6 G1-1: the locale places the minus
+			$amt = Money::format( $l[1], $p['currency'], $locale, $p['gateway'] ); // The locale places the minus
 			$h .= '<tr class="' . esc_attr( $l[2] ) . '"><td>' . esc_html( $l[0] ) . '</td><td><bdi>' . esc_html( $amt ) . '</bdi></td></tr>';
 		}
 		$h .= '</tbody></table>' . self::manage_html( $p ) . '<div class="efb-rc-actions"><button type="button" onclick="window.print()">' . esc_html__( 'Print', 'easy-form-builder' ) . '</button></div></main></body></html>';

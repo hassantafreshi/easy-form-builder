@@ -1,11 +1,9 @@
 <?php
 /**
- * PAY-OUT step 3 (owner approved 2026-11-18): the server pricing and the keys of Stripe, PayPal and Persia Pay left core
- * for their add-ons (legacy_gateway contract 2). These members of core's public class stay one more release as a
- * deprecated shim, so an add-on from before PAY-OUT is never fatal: each one says so with _doing_it_wrong() and either
- * hands over to the add-on (efb_legacy_server_price(), the filter efb_legacy_payment_key) or tells the visitor that
- * the payment is not available right now, with the code pay_addon_update — nothing is charged. Remove in the next major version
- * (docs/feature-gaps/SPLIT-core-addons.fa.md §5, "legacy gateway").
+ * The server pricing and the keys of Stripe, PayPal and Persia Pay left core for their add-ons (legacy_gateway contract
+ * 2). These members of core's public class stay one more release, so an older add-on is never fatal: each says so with
+ * _doing_it_wrong() and hands over to the add-on (efb_legacy_server_price(), efb_legacy_payment_key) or tells the visitor
+ * that the payment is not available now (pay_addon_update; nothing is charged). Remove in the next major version.
  *
  * @package Emsfb
  */

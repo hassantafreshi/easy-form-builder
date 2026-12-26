@@ -243,7 +243,7 @@ class Service {
 			case 'retry_unavailable':
 				return __( 'This payment can no longer be started again here. Please reload the page and send the form again.', 'easy-form-builder' );
 			case 'pay_not_ready':
-			case 'pay_calc_unavailable': // SPLIT §6.3: the amount needs the calculation add-on
+			case 'pay_calc_unavailable': // The amount needs the calculation add-on
 				return Readiness::visitor_text();
 			// F11 form gate on payments/create and payments/retry: the gate's own sentence (closed, full, …).
 			case 'efb_form_pending':
@@ -251,7 +251,7 @@ class Service {
 			case 'efb_form_full':
 			case 'efb_limit_reached':
 			case 'efb_role_denied':
-			case 'efb_field_unique': // F03: "Try again" of an entry whose value another entry took meanwhile
+			case 'efb_field_unique': // "Try again" of an entry whose value another entry took meanwhile
 				if ( isset( $extra['visitor'] ) && $extra['visitor'] !== '' ) return $extra['visitor'];
 				return __( 'This form does not accept answers at the moment.', 'easy-form-builder' );
 			case 'currency_unsupported':
@@ -315,7 +315,7 @@ class Service {
 	/* ------------------------------------------------------------------ quote (F10 review page) */
 
 	/**
-	 * The amount payments/create would ask for these answers, for the review page (F10-A): the same readiness,
+	 * The amount payments/create would ask for these answers, for the review page: the same readiness,
 	 * gateway, plan and Pricing::quote() checks as create(), nothing stored, no provider call, no attempt used.
 	 *
 	 * @param array $a form_id, form (stored rows), rows (validated rows), field_id, locale.
@@ -448,7 +448,7 @@ class Service {
 		if ( empty( $quote['ok'] ) ) return self::quote_fail( $quote, isset( $a['locale'] ) ? $a['locale'] : '', $slug );
 		$locale = isset( $a['locale'] ) && is_string( $a['locale'] ) && preg_match( '/^[a-z]{2,3}(_[A-Z]{2})?$/', $a['locale'] ) ? $a['locale'] : ( function_exists( 'determine_locale' ) ? determine_locale() : '' );
 		$method = isset( $a['method'] ) && is_string( $a['method'] ) && preg_match( '/^[a-z0-9_]{1,30}$/', $a['method'] ) ? $a['method'] : '';
-		// P2-PAY-B: a recurring form needs Pro and a gateway that can run its setting; a first payment of 0 (trial) is
+		// A recurring form needs Pro and a gateway that can run its setting; a first payment of 0 (trial) is
 		// checked against the limits with the renewal's amount.
 		$recurring = ! empty( $quote['recurring'] );
 		if ( $recurring ) {
@@ -459,7 +459,7 @@ class Service {
 		$mctx = $recurring ? array( 'recurring' => true, 'zero_first' => (int) $quote['total_minor'] === 0 ) : array();
 		$limit = self::method_limit( $gw, $settings, $method, $check_minor, $quote['currency'], $locale, $mctx );
 		if ( $limit ) return $limit;
-		// P2 review 2 S11: a recurring form's renewal is checked too (not only today's amount), so a renewal the
+		// A recurring form's renewal is checked too (not only today's amount), so a renewal the
 		// gateway cannot write is refused before anything is stored, with the owner's alert.
 		foreach ( array_unique( $recurring ? array( (int) $quote['total_minor'], (int) $quote['recurring']['renewal_minor'] ) : array( $check_minor ) ) as $amt ) {
 			if ( $amt <= 0 ) continue;
@@ -575,7 +575,7 @@ class Service {
 		$open = false;
 		if ( $coupon ) Coupons::bind( $p['id'] );
 		Store::log_event( $p['id'], $slug, 'api', array( 'type' => 'create', 'to_status' => 'created', 'note' => 'quote ' . $quote['hash'] ) );
-		// P2 review R2: two payments sent at once by one e-mail both passed the per-e-mail check; counted again now
+		// Two payments sent at once by one e-mail both passed the per-e-mail check; counted again now
 		// that this row is stored, only the earlier ones keep the code.
 		if ( $coupon && ! empty( $again['per_email'] ) && Coupons::uses_by( $coupon['code'], $payer['email'], $p['id'] ) > (int) $again['per_email'] ) {
 			Store::transition( $p['id'], 'failed' );
@@ -626,7 +626,7 @@ class Service {
 			Store::transition( $p['id'], 'failed' );
 			if ( ! empty( $p['coupon_code'] ) && class_exists( __NAMESPACE__ . '\\Coupons' ) ) Coupons::release( $p );
 			$out = self::create_failure( $gw, $settings, $p, $res, $ctx );
-			// QA r6 G1-7: the record keeps what the visitor was told (code and sentence) beside the provider's error.
+			// The record keeps what the visitor was told (code and sentence) beside the provider's error.
 			Store::log_event( $p['id'], $slug, 'api', array( 'type' => 'create_failed', 'from_status' => 'created', 'to_status' => 'failed', 'note' => Redactor::redact_string( $err ), 'payload' => array( 'visitor_code' => $out['code'], 'visitor' => $out['m'] ) ) );
 			return $out;
 		}
@@ -704,7 +704,7 @@ class Service {
 
 	/**
 	 * A visitor could not pay because of the gateway's setup (keys refused, wrong mode, currency …): a notice on its settings
-	 * card and, at most once a day per gateway, an e-mail. QA r6 G1-7: cleared by the next payment that starts in that
+	 * card and, at most once a day per gateway, an e-mail. Cleared by the next payment that starts in that
 	 * mode; a problem of one form's total ($form = array( id, name )) only by a payment of that form. The option keeps the
 	 * latest alert at its top, with 'gw' and 'forms' (form id => alert) beside it.
 	 */
@@ -883,7 +883,7 @@ class Service {
 		if ( $other ) return $other;
 		try {
 			if ( ! self::form_place( $prev['form_id'] ) ) return self::fail( 'efb_rate_limited' );
-			// F11: an entry whose place was given back takes it again, or is refused (full, closed) before anything is stored.
+			// An entry whose place was given back takes it again, or is refused (full, closed) before anything is stored.
 			if ( function_exists( 'apply_filters' ) ) {
 				$gate = apply_filters( 'efb_payment_retry_gate', null, $prev );
 				if ( is_array( $gate ) && ! empty( $gate['code'] ) && self::form_place( $prev['form_id'], true ) ) return self::fail( (string) $gate['code'], array( 'visitor' => isset( $gate['m'] ) ? (string) $gate['m'] : '' ) );
@@ -914,7 +914,7 @@ class Service {
 			) );
 			if ( ! $p ) {
 				if ( $carried < 0 ) Coupons::unhold( -$carried );
-				// P2 review R3: the hold taken over from $prev goes back too.
+				// The hold taken over from $prev goes back too.
 				if ( $carried === 1 && ! empty( $prev['coupon_code'] ) ) {
 					$c = Coupons::find( $prev['coupon_code'] );
 					if ( $c ) Coupons::unhold( $c['id'] );
@@ -1133,7 +1133,7 @@ class Service {
 	 */
 	public static function apply_remote_state( array $p, $st, $source ) {
 		if ( ! $st instanceof Remote_State || ! $st->ok || ! in_array( $st->status, Store::STATUSES, true ) ) return $p['status'];
-		// P2-PAY-B: the subscription the provider started with this first payment.
+		// The subscription the provider started with this first payment.
 		if ( ( $p['kind'] ?? '' ) === 'subscription' && (string) $st->sub_ref !== '' && (string) $p['gateway_sub_ref'] === '' ) {
 			Store::update( $p['id'], array( 'gateway_sub_ref' => substr( (string) $st->sub_ref, 0, 100 ) ) );
 			$p = Store::get( $p['id'] );
@@ -1321,7 +1321,7 @@ class Service {
 		} catch ( \Throwable $e ) {
 			$st = Remote_State::error( 'exception' );
 		}
-		Store::touch_checked( $p['id'], $source === 'cron' ); // QA r21: what an open page asks does not make the job wait longer
+		Store::touch_checked( $p['id'], $source === 'cron' ); // What an open page asks does not make the job wait longer
 		if ( $st instanceof Remote_State && ! $st->ok && $st->mismatch ) {
 			// The provider's answer is about another payment, site or mode: logged, never applied.
 			Store::log_event( $p['id'], $p['gateway'], $source, array( 'type' => 'mismatch', 'note' => Redactor::redact_string( (string) $st->error ) ) );
@@ -1488,7 +1488,7 @@ class Service {
 			}
 		}
 		if ( $p && $p['gateway'] !== $slug ) $p = null;
-		// P2-PAY-B: an event about a subscription (a renewal, a cancel at the provider) is routed by its reference.
+		// An event about a subscription (a renewal, a cancel at the provider) is routed by its reference.
 		$sub_ref = isset( $ev->sub_ref ) ? (string) $ev->sub_ref : '';
 		if ( $sub_ref === '' && ! $p && $ev->gateway_ref !== '' && method_exists( $gw, 'webhook_sub_ref' ) ) {
 			try { $sub_ref = (string) $gw->webhook_sub_ref( $ev, $s ); } catch ( \Throwable $e ) { $sub_ref = ''; }
@@ -1530,7 +1530,7 @@ class Service {
 	}
 
 	/**
-	 * P2-PAY-B: a recurring quote the gateway (or the plan) cannot run: null when it can, else an answer. The form's
+	 * A recurring quote the gateway (or the plan) cannot run: null when it can, else an answer. The form's
 	 * readiness already warns the owner; this refuses it before anything is stored, never charging it one-time.
 	 */
 	private static function recurring_problem( Gateway $gw, Settings $s, array $quote ) {
@@ -1719,7 +1719,7 @@ class Service {
 	}
 
 	/**
-	 * QA r21 (decision 23): the job's next run, as long as a payment is open, at the time one is due.
+	 * The job's next run, as long as a payment is open, at the time one is due.
 	 */
 	private static function plan_reconcile() {
 		$at = Store::next_reconcile( self::reconcile_days() );

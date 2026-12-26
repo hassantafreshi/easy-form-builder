@@ -1,19 +1,15 @@
 <?php
 /**
- * P2-PAY-B (PAY00 §26): recurring payments on gateways whose provider schedules the charges itself
- * (supports()['recurring'] = 'native').
+ * PAY00 §26: recurring payments on gateways whose provider schedules the charges (supports()['recurring'] = 'native').
  *
- *  - The first payment is a normal framework payment of kind "subscription" (create, return, webhook, finalize
- *    once). Its next_json['sub'] keeps what EFB knows about the subscription: status, next charge, paid renewals.
- *  - Every renewal is a payment row of kind "renewal" (parent_id = the subscription's row), one per provider
- *    charge: its attempt key is derived from the charge's reference, so the UNIQUE (form_id, attempt_key) makes a
- *    second insert of the same charge impossible.
- *  - sync() always reads the whole subscription again from the provider (Gateway::fetch_subscription()): a webhook
- *    that comes twice, late or out of order only triggers that read, so it cannot move anything backwards.
- *  - A number of payments ("count") the provider cannot stop by itself: after the last one core asks the gateway to
- *    cancel at the end of the period, and the subscription is "completed" (not "canceled") when it ends.
- *  - The owner cancels from the Payments screen; the payer from a signed page linked in the receipt (or the
- *    provider's own portal when the gateway has one and it is switched on).
+ *  - The first payment is a normal one of kind "subscription"; its next_json['sub'] keeps status, next charge, renewals.
+ *  - Every renewal is a row of kind "renewal" (parent_id = the subscription's row): its attempt key comes from the
+ *    charge's reference, so UNIQUE (form_id, attempt_key) makes a second insert of the same charge impossible.
+ *  - sync() always reads the whole subscription from the provider, so a webhook that comes twice, late or out of order
+ *    cannot move anything backwards.
+ *  - A number of payments the provider cannot stop by itself: after the last one core asks for a cancel at the end of
+ *    the period, and the subscription is "completed" (not "canceled").
+ *  - The owner cancels from the Payments screen, the payer from a signed page linked in the receipt.
  */
 namespace Emsfb\Payments;
 
@@ -86,7 +82,7 @@ class Subscriptions {
 		$n = $cur && is_string( $cur['next_json'] ) && $cur['next_json'] !== '' ? json_decode( $cur['next_json'], true ) : array();
 		$n = is_array( $n ) ? $n : array();
 		$n['sub'] = $d;
-		$n['sub_closed'] = in_array( isset( $d['status'] ) ? $d['status'] : '', self::OPEN, true ) ? 0 : 1; // S2: due() leaves closed ones out
+		$n['sub_closed'] = in_array( isset( $d['status'] ) ? $d['status'] : '', self::OPEN, true ) ? 0 : 1; // due() leaves closed ones out
 		Store::update( $sp['id'], array( 'next_json' => wp_json_encode_efb_pay( $n ) ) );
 	}
 
@@ -123,7 +119,7 @@ class Subscriptions {
 	}
 
 	/**
-	 * P2 review 2 S1: the renewals EFB has recorded as paid (paid, partly or fully refunded later), from its own rows:
+	 * The renewals EFB has recorded as paid (paid, partly or fully refunded later), from its own rows:
 	 * a provider lists only its latest charges (Stripe: 24 invoices), so a count read from that list stops growing.
 	 */
 	public static function paid_count( $sub_id ) {
@@ -138,7 +134,7 @@ class Subscriptions {
 		global $wpdb;
 		$t = Store::table( 'emsfb_pmt_' );
 		$out = array(); $mark = array();
-		// P2 review 2 S2: a closed subscription is never read again, so its old check time would always sort first and,
+		// A closed subscription is never read again, so its old check time would always sort first and,
 		// after about 100 of them, fill the whole page. Closed ones carry a mark in next_json (set by save(); an older row
 		// is marked here the first time it is met) that the query leaves out, and the pages go on until $limit are found.
 		$closed = '%' . $wpdb->esc_like( '"sub_closed":1' ) . '%';
@@ -199,7 +195,7 @@ class Subscriptions {
 		if ( (string) $p['gateway_sub_ref'] !== '' ) self::sync( $p, 'api' );
 	}
 
-	/** Seconds before each new try to start a subscription after a temporary error (P2 review 2 S5/S10). */
+	/** Seconds before each new try to start a subscription after a temporary error. */
 	const START_BACKOFF = array( 300, 3600, 6 * 3600, 24 * 3600, 48 * 3600 );
 
 	/** A provider error worth another try: unreachable, 5xx, 429 or an exception (the same rule as on_webhook()). */
@@ -312,10 +308,10 @@ class Subscriptions {
 		}
 		$status = in_array( $st->status, Subscription_State::STATUSES, true ) ? $st->status : $before;
 		if ( $status === 'canceled' && $d['ending'] === 'count' ) $status = 'completed';
-		// P2 review 2 S1: the paid renewals EFB recorded (its own rows), not the provider's latest page of charges.
+		// The paid renewals EFB recorded (its own rows), not the provider's latest page of charges.
 		$d['paid'] = max( (int) $d['paid'], self::paid_count( $sp['id'] ) );
 		$d['failed'] = (int) $d['failed'] + count( $failed_new );
-		// P2 review 2 S0: an end at the period's end that was undone at the provider (Renew in its portal, "Don't
+		// An end at the period's end that was undone at the provider (Renew in its portal, "Don't
 		// cancel" in its dashboard) is undone here too, so the count check, the cancel and the next date work again.
 		if ( $d['ending'] !== '' && in_array( $status, self::OPEN, true ) && ! $st->cancel_at_period_end ) {
 			Store::log_event( $sp['id'], $sp['gateway'], $source, array( 'type' => 'subscription_resumed', 'note' => 'the provider no longer ends it (' . $d['ending'] . ')' ) );
@@ -335,7 +331,7 @@ class Subscriptions {
 		if ( $st->note !== '' ) Store::log_event( $sp['id'], $sp['gateway'], $source, array( 'type' => 'note', 'note' => Field::text( (string) $st->note, 200 ) ) );
 		$sp = Store::get( $sp['id'] );
 		$o = self::options( $gw, $s );
-		// P2 review 2 S9: the provider ends it by itself after the last payment (Stripe: cancel_at), set at the first
+		// The provider ends it by itself after the last payment (Stripe: cancel_at), set at the first
 		// read and again whenever a read shows no end (removed at the provider), so no late read can cost the payer.
 		if ( $plan && (int) $plan['count'] > 0 && $o && $o['count'] === 'end_after' && in_array( $status, array( 'active', 'trialing', 'past_due' ), true ) && $d['ending'] === '' && ! $st->ends_at ) {
 			try { $er = $gw->end_after( new Payment( $sp ), $s, $plan ); } catch ( \Throwable $e ) { $er = Result::fail( 'exception', Redactor::redact_string( $e->getMessage() ) ); }
@@ -480,7 +476,7 @@ class Subscriptions {
 		$sp = self::of( $sp );
 		if ( ! $sp ) return array( 'ok' => false, 'error' => 'not_subscription', 'message' => '' );
 		$d = self::data( $sp );
-		// P2 review 2 S0: the owner can still stop at once a subscription that ends at the end of its period.
+		// The owner can still stop at once a subscription that ends at the end of its period.
 		if ( ! in_array( $d['status'], self::OPEN, true ) || ( $d['ending'] !== '' && $by === 'payer' ) ) return array( 'ok' => false, 'error' => 'not_active', 'message' => '' );
 		if ( (string) $sp['gateway_sub_ref'] === '' ) return array( 'ok' => false, 'error' => 'not_started', 'message' => '' );
 		$gw = Registry::get( $sp['gateway'] );

@@ -594,13 +594,13 @@ class Store {
 		global $wpdb;
 		$t = self::table( 'emsfb_pmt_' );
 		$ago = function ( $sec ) { return gmdate( 'Y-m-d H:i:s', self::time() - $sec ); };
-		// QA r21: the back-off is asked in the query, so payments that wait for theirs never fill the list before one that is due.
+		// The back-off is asked in the query, so payments that wait for theirs never fill the list before one that is due.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
 		return array_map( array( __CLASS__, 'cast' ), (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE status IN ('created','pending','authorized') AND created_at <= %s AND created_at >= %s AND ( last_checked_at IS NULL OR check_count < 1 OR ( check_count = 1 AND last_checked_at <= %s ) OR ( check_count = 2 AND last_checked_at <= %s ) OR ( check_count = 3 AND last_checked_at <= %s ) OR last_checked_at <= %s ) ORDER BY last_checked_at IS NOT NULL, last_checked_at ASC, id ASC LIMIT %d",
 			$ago( 5 * 60 ), $ago( max( 1, (int) $days ) * 86400 ), $ago( self::backoff( 1 ) ), $ago( self::backoff( 2 ) ), $ago( self::backoff( 3 ) ), $ago( self::backoff( 4 ) ), (int) $limit ), ARRAY_A ) );
 	}
 
-	/** QA r21: when the next open payment is due for the reconcile job (unix seconds, also in the past); 0: none is open. */
+	/** When the next open payment is due for the reconcile job (unix seconds, also in the past); 0: none is open. */
 	public static function next_reconcile( $days = 10 ) {
 		global $wpdb;
 		$t = self::table( 'emsfb_pmt_' );
@@ -618,10 +618,10 @@ class Store {
 		return isset( $steps[ $checks - 1 ] ) ? $steps[ $checks - 1 ] : ( $checks <= 0 ? 0 : 6 * 3600 );
 	}
 
-	/* ------------------------------------------------------------------ privacy (F13) */
+	/* ------------------------------------------------------------------ privacy */
 
 	/**
-	 * F13: when entries are deleted or anonymized (manual, retention job, WordPress erasure), the
+	 * When entries are deleted or anonymized (manual, retention job, WordPress erasure), the
 	 * payment rows that belong to them are anonymized: payer name, e-mail and IP emptied, event
 	 * payloads dropped. Amount, currency, gateway reference and dates stay for accounting.
 	 *

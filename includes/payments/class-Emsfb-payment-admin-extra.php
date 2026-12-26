@@ -318,12 +318,12 @@ class Export {
 
 	/** The download link for these filters. */
 	public static function url( array $f ) {
-		// P2 review R5: add_query_arg() does not encode new values ('+', '&', '#' in a search would change it).
+		// Add_query_arg() does not encode new values ('+', '&', '#' in a search would change it).
 		return wp_nonce_url( add_query_arg( array_merge( array_map( 'rawurlencode', array_map( 'strval', array_filter( $f ) ) ), array( 'action' => self::ACTION ) ), admin_url( 'admin-post.php' ) ), self::ACTION );
 	}
 
 	/**
-	 * QA r6 G1-5: the list's button. Without the plan it stays in view, locked: it opens the list again with a note
+	 * The list's button. Without the plan it stays in view, locked: it opens the list again with a note
 	 * next to it that says what unlocks it (not a blank 403 page).
 	 */
 	public static function button( array $f ) {
@@ -346,7 +346,7 @@ class Export {
 		$can = ! function_exists( 'efb_can_change_plan_efb' ) || efb_can_change_plan_efb();
 		$e = 'esc_html';
 		$body = $can ? $g( 'upgFreePlusBody', 'Free Plus costs nothing. It also unlocks advanced fields, conditional logic, and Stripe and PayPal payments.' ) : $g( 'upgAskAdmin', 'Only a site administrator can change the plan. Ask them to activate Free Plus (free) or Pro.' );
-		// QA r8 B6: below the bold "… is included in Free Plus — free" line, the body's first sentence ("Free Plus costs
+		// Below the bold "… is included in Free Plus — free" line, the body's first sentence ("Free Plus costs
 		// nothing.") only said it again ("free Free Plus costs nothing"): the body goes on from its second sentence.
 		if ( $can && preg_match( '/^.+?[.!?\x{061F}\x{06D4}\x{3002}]\s+(\S.*)$/us', $body, $m ) ) $body = $m[1];
 		$o = '<span id="efb-pay-csv-status" role="status" style="flex-basis:100%"></span><dialog id="efb-pay-csv-dlg" class="efb-pay-dlg" aria-labelledby="efb-pay-csv-dlg-h" aria-describedby="efb-pay-csv-dlg-d efb-pay-csv-dlg-b" data-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '" data-url="' . esc_url( self::url( $f ) ) . '" data-label="' . esc_attr__( 'Download CSV', 'easy-form-builder' ) . '" data-ok="' . esc_attr( sprintf( $g( 'upgReadyToast', 'Free Plus is on. %s is ready.' ), $name ) ) . '" data-fail="' . esc_attr( $g( 'upgFailed', 'Free Plus could not be activated. %s' ) ) . '">'
@@ -374,7 +374,7 @@ class Export {
 		return array( __( 'Date', 'easy-form-builder' ), __( 'Form', 'easy-form-builder' ), __( 'Status', 'easy-form-builder' ), __( 'Mode', 'easy-form-builder' ), __( 'Gateway', 'easy-form-builder' ),
 			__( 'Amount', 'easy-form-builder' ), __( 'Currency', 'easy-form-builder' ), __( 'Refunded', 'easy-form-builder' ), __( 'Discount code', 'easy-form-builder' ), __( 'Discount', 'easy-form-builder' ),
 			__( 'Tax', 'easy-form-builder' ), __( 'Fee', 'easy-form-builder' ), __( 'Payer', 'easy-form-builder' ), __( 'Transaction ID', 'easy-form-builder' ), __( 'Confirmation Code', 'easy-form-builder' ), __( 'Link', 'easy-form-builder' ),
-			// P2-PAY-B: one-time, subscription or renewal; a subscription's state and next payment date.
+			// One-time, subscription or renewal; a subscription's state and next payment date.
 			__( 'Type', 'easy-form-builder' ), __( 'Subscription status', 'easy-form-builder' ), __( 'Next payment', 'easy-form-builder' ) );
 	}
 
@@ -442,7 +442,7 @@ class Export {
 	public static function download() {
 		if ( ! Admin::can() || ! check_admin_referer( self::ACTION ) ) wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'easy-form-builder' ), 403 );
 		if ( ! Service::plan_ok() ) {
-			wp_safe_redirect( self::locked( self::filters( $_GET ) ) ); // QA r6 G1-5: the note on the list, not a 403 page
+			wp_safe_redirect( self::locked( self::filters( $_GET ) ) ); // The note on the list, not a 403 page
 			exit;
 		}
 		$lines = self::lines( self::filters( $_GET ) );

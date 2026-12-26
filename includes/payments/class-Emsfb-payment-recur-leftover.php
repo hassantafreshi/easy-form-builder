@@ -1,16 +1,13 @@
 <?php
 /**
- * P2 review 2 S4: a form from before 4.4.0 whose older Stripe/PayPal subscription field was replaced by hand with a
- * new gateway field kept row 0 paymentmethod (day|week|month|year). The versions before charged such a form once; the recurring
- * payments of PAY00 §26 would read the leftover and turn it into a subscription (or stop it taking payments).
+ * A form from before 4.4.0 whose older Stripe/PayPal subscription field was replaced by hand with a new gateway field
+ * kept row 0 paymentmethod (day|week|month|year) and was charged once; recurring payments would read the leftover.
  *
- * Once per site (option LOG), before such a form can take a payment: each form with a new gateway field (row 0 getway
- * = the type of one of its fields, not an older type) and a recurring paymentmethod that was not set with the recurring
- * settings (no pay_recur_count / pay_trial_days / pay_setup_fee key, no subscription payment, not a form the older-field
- * move made recurring) keeps taking one-time payments: paymentmethod 'charge', the old value in pay_recur_was. The form
- * text first goes to a non-autoloaded backup (BAK<id>, with the version and date; never overwritten). The owner sees
- * the forms on the plugin's screens, with "Make it a subscription" (one click, puts the interval back) and "Keep
- * one-time payments". A second run changes nothing (the flag, and a changed form no longer matches).
+ * Once per site (option LOG), before such a form can take a payment: a form whose interval was not set with the
+ * recurring settings (no pay_recur_count / pay_trial_days / pay_setup_fee key, no subscription payment, not moved from an
+ * older field) keeps taking one-time payments: paymentmethod 'charge', the old value in pay_recur_was. The form text
+ * first goes to a non-autoloaded backup (BAK<id>, never overwritten). The owner sees the forms, with "Make it a
+ * subscription" and "Keep one-time payments". A second run changes nothing.
  */
 namespace Emsfb\Payments;
 

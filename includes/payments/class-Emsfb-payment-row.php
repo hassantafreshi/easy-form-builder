@@ -1,15 +1,12 @@
 <?php
 /**
- * QA r20 M1: the money of one stored payment row (type "payment" inside an entry), read the same way everywhere it is
- * shown (e-mail, entry, exports, portal). Stored rows are never changed.
- *
- * The rows an entry can hold:
+ * The money of one stored payment row (type "payment" inside an entry), read the same way everywhere it is shown (e-mail,
+ * entry, exports, portal). Stored rows are never changed. The rows an entry can hold:
  *  - Stripe / PayPal: paymentAmount, total, paymentcurrency (Stripe in lower case) and value "25.50 USD";
  *  - the older Persia Pay field: total and paymentcurrency IRR (it always charges rials, on a Toman form too);
- *  - a gateway of the payment framework: pay_uid, paymentAmount ("12.50", in the gateway's own decimals), paymentcurrency;
- *  - older rows with fewer keys. A row with only a total is Persia Pay's: every other gateway also wrote the amount.
- *
- * Twin for the viewer: efbPayRowMoneyEfb() in includes/admin/assets/js/response-viewer-efb.js.
+ *  - the payment framework: pay_uid, paymentAmount ("12.50", in the gateway's own decimals), paymentcurrency;
+ *  - older rows with fewer keys. A row with only a total is Persia Pay's.
+ * Twin for the viewer: efbPayRowMoneyEfb() in response-viewer-efb.js.
  */
 namespace Emsfb;
 
@@ -37,7 +34,7 @@ class Payment_Row {
 		$s = trim( (string) $v );
 		if ( class_exists( __NAMESPACE__ . '\\Payments\\Money' ) ) $s = Payments\Money::latin_digits( $s );
 		if ( preg_match( '/^-?\d{1,3}(,\d{3})+(\.\d+)?$/', $s ) ) $s = str_replace( ',', '', $s );
-		if ( preg_match( '/^-?\d{1,15}\.\d{13,}$/', $s ) ) $s = $fix( (float) $s ); // QA r21 O4: a result kept with all its decimals
+		if ( preg_match( '/^-?\d{1,15}\.\d{13,}$/', $s ) ) $s = $fix( (float) $s ); // A result kept with all its decimals
 		return preg_match( '/^-?\d{1,15}(\.\d{1,12})?$/', $s ) ? $s : null;
 	}
 
@@ -111,7 +108,7 @@ class Payment_Row {
 	}
 
 	/**
-	 * QA r21 O2: the names a reader sees in the box of a gateway row (pay_uid): g gateways and m their methods as the
+	 * The names a reader sees in the box of a gateway row (pay_uid): g gateways and m their methods as the
 	 * add-on calls them (an add-on that is off: its name in the add-on list; m['']: common methods), s the statuses in the page's language
 	 * with the words of the Payments list ("Paid": the pack's "Success payment" until it has it), t and p the box's
 	 * labels. The viewer gets it as efb_pay_names_efb (payments-efb.php); its twin of names(): efbPayRowNamesEfb().
