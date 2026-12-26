@@ -1128,35 +1128,40 @@ class Calendar {
 			'site' => array('tz' => self::site_tz(), 'today' => self::today('site')), 'initial' => $initial,
 		);
 	}
+	private static function file_version($rel) {
+		$f = dirname(__DIR__) . '/' . $rel;
+		return is_readable($f) ? (string) filemtime($f) : (defined('EMSFB_PLUGIN_VERSION') ? EMSFB_PLUGIN_VERSION : '1');
+	}
+
+	/** Queues the picker with the calendars of $uses and its style; returns the plugin's address. */
+	private static function enqueue_files($uses, $rtl = false) {
+		$url = defined('EMSFB_PLUGIN_URL') ? EMSFB_PLUGIN_URL : '';
+		$add = static function ($handle, $file, $deps) use ($url) {
+			$file = 'public/assets/js/calendar/' . $file . '.js';
+			wp_enqueue_script($handle, $url . $file, $deps, self::file_version($file), true);
+		};
+		$deps = array('efb-cal-core');
+		$add('efb-cal-core', 'efb-calendar-core', array());
+		foreach (array_keys(array_filter($uses)) as $k) { $add('efb-cal-' . $k, 'efb-cal-' . $k, array('efb-cal-core')); $deps[] = 'efb-cal-' . $k; }
+		$add('efb-cal-ui', 'efb-calendar-ui', $deps);
+		foreach ($rtl ? array('', '-rtl') : array('') as $s) {
+			$file = 'public/assets/css/calendar' . $s . '-efb.css';
+			wp_enqueue_style('efb-cal' . $s . '-css', $url . $file, $s ? array('efb-cal-css') : array(), self::file_version($file));
+		}
+		return $url;
+	}
+
 	/** Scripts and styles of the picker, only the engines this form can show (F06 §9). */
 	public static function enqueue_public($json, $locale = '') {
 		if (!function_exists('wp_enqueue_script') || !self::json_has_advdate($json)) return false;
 		$locale = $locale !== '' ? $locale : (function_exists('get_locale') ? get_locale() : 'en_US');
-		$dir = dirname(__DIR__) . '/';
-		$url = defined('EMSFB_PLUGIN_URL') ? EMSFB_PLUGIN_URL : '';
-		$ver = function ($rel) use ($dir) { return is_readable($dir . $rel) ? (string) filemtime($dir . $rel) : (defined('EMSFB_PLUGIN_VERSION') ? EMSFB_PLUGIN_VERSION : '1'); };
-		$base = 'public/assets/js/calendar/';
-		wp_register_script('efb-cal-core', $url . $base . 'efb-calendar-core.js', array(), $ver($base . 'efb-calendar-core.js'), true);
-		wp_enqueue_script('efb-cal-core');
 		$ld = self::locale_defaults_filtered($locale);
 		$text = stripslashes((string) $json);
-		$need = array('persian' => 'efb-cal-persian.js', 'islamic' => 'efb-cal-islamic.js', 'intl' => 'efb-cal-intl.js');
-		$uses = array(
+		$url = self::enqueue_files(array(
 			'persian' => strpos($text, 'persian') !== false || $ld['default'] === 'persian' || in_array('persian', $ld['allowed'], true),
 			'islamic' => strpos($text, 'islamic') !== false || strpos($ld['default'] . implode(',', $ld['allowed']) . $ld['secondary'], 'islamic') !== false,
 			'intl'    => (bool) preg_match('/buddhist|roc|japanese|hebrew|indian|coptic|ethiopic/', $text . $ld['default'] . implode(',', $ld['allowed']) . $ld['secondary']),
-		);
-		$deps = array('efb-cal-core');
-		foreach ($need as $k => $file) {
-			if (!$uses[$k]) continue;
-			wp_register_script('efb-cal-' . $k, $url . $base . $file, array('efb-cal-core'), $ver($base . $file), true);
-			wp_enqueue_script('efb-cal-' . $k);
-			$deps[] = 'efb-cal-' . $k;
-		}
-		wp_register_script('efb-cal-ui', $url . $base . 'efb-calendar-ui.js', $deps, $ver($base . 'efb-calendar-ui.js'), true);
-		wp_enqueue_script('efb-cal-ui');
-		wp_enqueue_style('efb-cal-css', $url . 'public/assets/css/calendar-efb.css', array(), $ver('public/assets/css/calendar-efb.css'));
-		if (function_exists('is_rtl') && is_rtl()) wp_enqueue_style('efb-cal-rtl-css', $url . 'public/assets/css/calendar-rtl-efb.css', array('efb-cal-css'), $ver('public/assets/css/calendar-rtl-efb.css'));
+		), function_exists('is_rtl') && is_rtl());
 		$names = self::names();
 		$l = self::lang($locale);
 		$pick = array();
@@ -1378,25 +1383,14 @@ class Calendar {
 	/** Every engine, the picker and the names of fa / ar / en for the builder and the entries panel. */
 	public static function enqueue_admin($builder = false) {
 		if (!function_exists('wp_enqueue_script')) return;
-		$url = defined('EMSFB_PLUGIN_URL') ? EMSFB_PLUGIN_URL : '';
-		$dir = dirname(__DIR__) . '/';
-		$ver = function ($rel) use ($dir) { return is_readable($dir . $rel) ? (string) filemtime($dir . $rel) : (defined('EMSFB_PLUGIN_VERSION') ? EMSFB_PLUGIN_VERSION : '1'); };
-		$base = 'public/assets/js/calendar/';
-		wp_register_script('efb-cal-core', $url . $base . 'efb-calendar-core.js', array(), $ver($base . 'efb-calendar-core.js'), true);
-		$deps = array('efb-cal-core');
-		foreach (array('persian' => 'efb-cal-persian.js', 'islamic' => 'efb-cal-islamic.js', 'intl' => 'efb-cal-intl.js') as $k => $f) {
-			wp_register_script('efb-cal-' . $k, $url . $base . $f, array('efb-cal-core'), $ver($base . $f), true);
-			$deps[] = 'efb-cal-' . $k;
-		}
-		wp_register_script('efb-cal-ui', $url . $base . 'efb-calendar-ui.js', $deps, $ver($base . 'efb-calendar-ui.js'), true);
-		wp_enqueue_script('efb-cal-ui');
-		wp_enqueue_style('efb-cal-css', $url . 'public/assets/css/calendar-efb.css', array(), $ver('public/assets/css/calendar-efb.css'));
+		$url = self::enqueue_files(array('persian' => true, 'islamic' => true, 'intl' => true));
 		$names = self::names();
 		unset($names['_comment']);
 		wp_add_inline_script('efb-cal-core', 'window.EFB_CAL_HOLIDAYS_URL=' . wp_json_encode($url . 'public/assets/json/holidays/') . ';window.EFB_CAL_ADMIN=' . wp_json_encode(self::admin_config(), JSON_UNESCAPED_UNICODE)
 			. ';if(window.EFBCalendar){EFBCalendar._.setNames(' . wp_json_encode($names, JSON_UNESCAPED_UNICODE) . ');EFBCalendar._.setSiteTz(' . wp_json_encode(self::site_tz()) . ');}', 'after');
 		if ($builder) {
-			wp_enqueue_script('efb-cal-builder-js', $url . 'includes/admin/assets/js/calendar-builder-efb.js', array('efb-cal-ui', 'efb-val-js'), $ver('includes/admin/assets/js/calendar-builder-efb.js'), true);
+			$f = 'includes/admin/assets/js/calendar-builder-efb.js';
+			wp_enqueue_script('efb-cal-builder-js', $url . $f, array('efb-cal-ui', 'efb-val-js'), self::file_version($f), true);
 		}
 	}
 
