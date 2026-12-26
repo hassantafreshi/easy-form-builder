@@ -266,8 +266,12 @@ class Cache_Compat {
         $handles = (array)$handles;
         if (!$wp_scripts instanceof \WP_Scripts) return $handles;
         $critical = array();
+        // Only what this page prints: a script that is merely registered (the block's editor script, on every request) would
+        // mark WordPress's own wp-hooks, wp-i18n ... on pages without a form. On a form page every form script counts at once.
+        $used = array_flip(array_merge($wp_scripts->queue, $wp_scripts->to_do, $wp_scripts->done));
         foreach ($wp_scripts->registered as $handle => $script) {
-            if (is_string($script->src) && strpos($script->src, EMSFB_PLUGIN_URL) === 0) $critical[] = $handle;
+            if (!is_string($script->src) || strpos($script->src, EMSFB_PLUGIN_URL) !== 0) continue;
+            if (isset($used[$handle]) || (self::$dynamic && strpos($script->src, '/page-builders/') === false)) $critical[] = $handle;
         }
         if (self::$dynamic || wp_script_is('efb-main-js','enqueued')) $critical = array_merge($critical, array('jquery','jquery-core','jquery-migrate','stripe-js'));
         // F12 / F12b: the CAPTCHA services' own scripts (Google; every add-on provider's efb-cp-<id>): an optimizer that

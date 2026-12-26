@@ -74,6 +74,12 @@ try {
     $check(!get_post_meta($id,Cache_Compat::META,true) && !in_array($id,Cache_Compat::page_ids(),true), 'Unpublished page removed from automatic exclusions');
     $scripts=wp_scripts();
     wp_register_script('efb-cache-test',EMSFB_PLUGIN_URL.'public/assets/js/core-efb.js',array('jquery'));
+    // A script that is only registered (the block's editor script on every request) marks nothing on a page without a form.
+    $check(Cache_Compat::exclude_handles(array('admin-owned'))===array('admin-owned'), 'Registered scripts that the page does not print add no handle: '.implode(', ',Cache_Compat::exclude_handles(array())));
+    foreach (array('wp-hooks','wp-i18n','wp-a11y','wp-dom-ready') as $core_script) $check(Cache_Compat::script_tag('<script src="x.js"></script>',$core_script,'x.js')==='<script src="x.js"></script>', 'Without a form '.$core_script.' keeps WordPress\'s own tag');
+    $login=wp_remote_get(wp_login_url(),array('timeout'=>20));
+    $check(!is_wp_error($login)&&strpos(wp_remote_retrieve_body($login),'<script')!==false&&!preg_match('/<script[^>]*data-(?:no-defer|no-optimize|wpacu-skip)/',wp_remote_retrieve_body($login)), 'wp-login.php keeps WordPress\'s own script tags');
+    wp_enqueue_script('efb-cache-test'); // what a form does, also late in the page
     $handles=Cache_Compat::exclude_handles(array('admin-owned'));
     $check(in_array('admin-owned',$handles,true) && in_array('efb-cache-test',$handles,true) && in_array('jquery-core',$handles,true), 'Script dependency chain excluded without removing existing exclusions');
     $tag=Cache_Compat::script_tag('<script src="test.js"></script>','efb-cache-test','test.js');
