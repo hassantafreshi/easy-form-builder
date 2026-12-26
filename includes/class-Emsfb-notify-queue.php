@@ -678,7 +678,9 @@ class Notify_Queue {
 		$n = count($rows);
 		if ($n < 50) return $n;
 		$t = $wpdb->prefix . self::TABLE;
-		return max($n, (int) $wpdb->get_var($late ? $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE state IN ('queued', 'sending') AND next_at < %d", $t, self::now() - self::LATE) : $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE state = 'failed'", $t)));
+		$all = $late ? $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE state IN ('queued', 'sending') AND next_at < %d", $t, self::now() - self::LATE))
+			: $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE state = 'failed'", $t));
+		return max($n, (int) $all);
 	}
 
 	/** QA r13 N2: "Try again now" for the late jobs too: due now (a send cut off long ago is queued again). */

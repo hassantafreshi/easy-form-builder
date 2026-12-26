@@ -205,6 +205,7 @@ foreach ($files as $f) {
 		if (preg_match('/^\s*(\/\/|\*|\/\*)/', $line)) continue;
 		// A constant or a call glued into a query: a table name is a %i value, a list of columns carries its reason.
 		if (preg_match('/->(?:prepare|query|get_var|get_row|get_results|get_col)\(\s*"[^"]*\{\$wpdb->prefix\}"\s*\.\s*self::/', $line)) $p4[] = "$at a table name glued into a query";
+		if (preg_match('/\$wpdb->(?:query|get_var|get_row|get_results|get_col)\(\s*\$\w+ \?/', $line)) $p4[] = "$at two queries in one call";
 		if (preg_match('/(?<![\w>:$])(?:__|_e|esc_html__|esc_attr__|esc_html_e|esc_attr_e)\(\s*\$/', $line) && strpos($line, 'phpcs:ignore WordPress.WP.I18n') === false) $p4[] = "$at a variable as the text of a translation call";
 		if ($f !== 'includes/admin/class-Emsfb-xlsx-writer.php' && preg_match('/(?<![\w>:$])mkdir\(/', $line)) $p4[] = "$at mkdir()";
 		if (preg_match('/<link[^>]+rel=[\'"]stylesheet[\'"]/', $line) && strpos($line, 'NonEnqueuedStylesheet') === false && preg_match('/^includes\/public\//', $f)) $p4[] = "$at a stylesheet printed as a link";
