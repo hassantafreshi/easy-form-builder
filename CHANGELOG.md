@@ -12,6 +12,8 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed: a page stored by a cache before the update keeps its older Stripe card field working: the field's script is
+  loaded from the Stripe add-on, and when it is not there the visitor is told to refresh the page.
 * Fixed: an entry sent while an update has taken the add-ons' files away (until they are downloaded again) keeps its SMS,
   Telegram message and Google Sheets row. They wait in the notification queue's table (state `addon`, up to 30 days) and
   go out once when the add-on is back (`includes/class-Emsfb-notify-hold.php`).

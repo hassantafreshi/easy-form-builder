@@ -699,7 +699,7 @@ function efb_init_fields_in_efb(root) {
         if(!c.hasOwnProperty('formid'))Object.assign(c , {'formid':parents.dataset.formid})
     }else if(form_type=="payment"){
       const getway = valj_efb_[0].hasOwnProperty('getway') ? valj_efb_[0].getway : '';
-      if (getway == "stripe" && typeof post_api_stripe_apay_efb =="function") post_api_stripe_apay_efb(form_id);
+      if (getway == "stripe") { if (typeof post_api_stripe_apay_efb =="function") post_api_stripe_apay_efb(form_id); else efb_stripe_late_efb(form_id); }
     }
     if(handler_state){
       el.addEventListener("change", async(e) => {
@@ -6285,4 +6285,21 @@ async function efb_f11_after_init_efb() {
   const forms = (typeof valj_efb_new !== 'undefined' && Array.isArray(valj_efb_new)) ? valj_efb_new : [];
   forms.forEach((f) => { const r0 = f.form_structer && f.form_structer[0]; if (r0) efb_partial_boot_efb(f.id, r0); });
   await efb_draft_resume_efb();
+}
+/** A page stored before 4.4.0 asks for the older card field's script where it no longer is: the Stripe add-on has it now. */
+function efb_stripe_late_efb(form_id) {
+  const old = document.querySelector('script[src*="/public/assets/js/stripe_pay-efb.js"]');
+  if (!old || old.efbLate) return;
+  old.efbLate = true;
+  const s = document.createElement('script');
+  s.src = old.src.replace(/\/+public\/assets\/js\//, '/vendor/stripe/assets/js/');
+  s.onload = () => { if (typeof post_api_stripe_apay_efb === 'function') post_api_stripe_apay_efb(form_id); };
+  s.onerror = () => {
+    const box = document.querySelector('#body_efb_' + form_id + ' #statusStripEfb');
+    if (!box) return;
+    box.setAttribute('role', 'alert');
+    box.style.display = 'block';
+    box.textContent = efb_var.text.somethingWentWrongPleaseRefresh;
+  };
+  document.head.appendChild(s);
 }
