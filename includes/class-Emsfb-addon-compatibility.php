@@ -31,6 +31,11 @@ class Emsfb_Addon_Compatibility {
 	 * @return array<string, array{name: string, functions: array<int, string>}>
 	 */
 	public static function addon_requirements() {
+		static $known = null, $list = null;
+		$catalog = class_exists( '\\Emsfb\\Addon_Catalog' ) ? \Emsfb\Addon_Catalog::all() : array();
+		if ( null !== $list && $catalog === $known ) {
+			return function_exists( 'apply_filters' ) ? apply_filters( 'emsfb_addon_php_requirements', $list ) : $list;
+		}
 		$requirements = array(
 			'AdnSPF' => array(
 				'name'      => 'Stripe Payment',
@@ -83,17 +88,15 @@ class Emsfb_Addon_Compatibility {
 		}
 
 		// SPLIT §4.4: every other add-on of the catalogue (Emsfb\Addon_Catalog), with its name and no special function.
-		if ( class_exists( '\\Emsfb\\Addon_Catalog' ) ) {
-			foreach ( \Emsfb\Addon_Catalog::all() as $key => $entry ) {
-				if ( ! isset( $requirements[ $key ] ) ) {
-					$requirements[ $key ] = array( 'name' => $entry['name'], 'functions' => array() );
-				}
+		foreach ( $catalog as $key => $entry ) {
+			if ( ! isset( $requirements[ $key ] ) ) {
+				$requirements[ $key ] = array( 'name' => $entry['name'], 'functions' => array() );
 			}
 		}
+		$known = $catalog;
+		$list  = $requirements;
 
-		return function_exists( 'apply_filters' )
-			? apply_filters( 'emsfb_addon_php_requirements', $requirements )
-			: $requirements;
+		return function_exists( 'apply_filters' ) ? apply_filters( 'emsfb_addon_php_requirements', $list ) : $list;
 	}
 
 	/**

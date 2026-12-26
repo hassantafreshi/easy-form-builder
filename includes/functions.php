@@ -1682,6 +1682,8 @@ if ( ! function_exists( 'emsfb_addon_i18n_signature_efb' ) ) {
 class efbFunction {
 
     protected static $req_cache = [];
+    /** LOAD-01: the plugin's own phrases of this request by language: a second subset is taken from them, not built again. */
+    private static $req_lang = [];
 
     /** Why the last sms_ready_for_send_efb() call sent nothing (gateway text), for the trace. */
     public $last_sms_error_efb = '';
@@ -1696,6 +1698,7 @@ class efbFunction {
 
     public function invalidate_settings_cache($old, $new, $option = '') {
         self::$req_cache = [];
+        self::$req_lang = [];
         self::$lang_cache = [];
         self::$cached_settings = null;
         self::$cached_lang = null;
@@ -2056,7 +2059,10 @@ class efbFunction {
 
 		$ac= get_setting_Emsfb();
 		$state= $efb_dflt === false && $ac!=='null' && isset($ac->text) && gettype($ac->text)!='string' ? true : false ;
-		$s= 'easy-form-builder';
+		$efb_lk = "$efb_lang:$efb_locale:$efb_ver:$efb_dflt";
+		if (isset(self::$req_lang[$efb_lk])) {
+			$lang = self::$req_lang[$efb_lk];
+		} else {
 		$lang = [
 
 			/* translators: Create = to make or build form */
@@ -8086,6 +8092,8 @@ class efbFunction {
 		) as $k => $v) $lang[$k] = $state && isset($ac->text->$k) ? $ac->text->$k : esc_html($v);
 		// F03 phase 2: until a language has the e-mail sentence, its general "already used" sentence (not English in a Persian form).
 		if (!($state && isset($ac->text->tvUniqueEm_)) && $lang['tvUniqueEm_'] === 'This email address has already been used.' && strpos((string) determine_locale(), 'en') !== 0) $lang['tvUniqueEm_'] = $lang['tvUnique_'];
+		self::$req_lang[$efb_lk] = $lang;
+		}
 
 		$rtrn =[];
 		$st="null";

@@ -134,9 +134,12 @@ class Addon_Catalog {
 
 	/** The catalogue with the filter applied (malformed entries dropped). @return array<string, array> */
 	public static function all() {
+		static $raw = null, $out = null; // LOAD-01: asked for many times a request; checked again only when the filter gives another list
 		$map = self::ADDONS;
 		if (function_exists('apply_filters')) {
 			$f = apply_filters('efb_addon_catalog', $map);
+			if ($out !== null && $f === $raw) return $out;
+			$raw = $f;
 			if (is_array($f)) {
 				$map = array();
 				foreach ($f as $code => $e) {
@@ -166,7 +169,7 @@ class Addon_Catalog {
 			if (!isset($map[$code]['i18n'])) $map[$code]['i18n'] = array();
 			if (!isset($map[$code]['help'])) $map[$code]['help'] = isset(self::HELP[$code]) ? self::HELP[$code] : array();
 		}
-		return $map;
+		return $out = $map;
 	}
 
 	/** HELP-01: a help entry of the filter kept only as https addresses on the two documentation sites ({lang} allowed). */

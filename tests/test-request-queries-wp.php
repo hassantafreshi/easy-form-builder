@@ -10,11 +10,12 @@
  */
 require_once __DIR__ . '/wp-env.php';
 const LOAD01_MAX = array( 'plain' => 2, 'form' => 7, 'pages' => 8 ); // measured 0, 3 and 5; a query more needs a reason
+const LOAD01_TEXTS = 6000; // the plugin's phrases a request asks for: its list is built once, for all who take a few of it (six times on wp-admin's screens before: 21,000)
 $wp_load = efb_test_wp_load();
 
 if ( isset( $argv[1] ) && '--child' === $argv[1] ) {
 	list( , , $what, $on, $url, $cookie ) = $argv;
-	$GLOBALS['l01'] = array( 'n' => 0, 'by' => array(), 'early' => array() );
+	$GLOBALS['l01'] = array( 'n' => 0, 'by' => array(), 'early' => array(), 'texts' => 0 );
 	$plugins = static function ( $a ) use ( $on ) { return $on ? $a : array_values( array_filter( (array) $a, static function ( $p ) { return substr( $p, -9 ) !== 'emsfb.php'; } ) ); };
 	$keep = static function ( $v, $old ) { return $old; };
 	$adn = static function ( $v ) {
@@ -29,7 +30,7 @@ if ( isset( $argv[1] ) && '--child' === $argv[1] ) {
 		if ( $by ) $GLOBALS['l01']['by'][] = $by . ' ' . substr( preg_replace( '/\s+/', ' ', $q ), 0, 120 );
 		return $q;
 	};
-	$early = static function ( $t, $x, $d ) { if ( ! did_action( 'init' ) && preg_match( '/^(easy-form-builder|efb-)/', $d ) ) $GLOBALS['l01']['early'][] = $x; return $t; };
+	$early = static function ( $t, $x, $d ) { if ( ! preg_match( '/^(easy-form-builder|efb-)/', $d ) ) return $t; ++$GLOBALS['l01']['texts']; if ( ! did_action( 'init' ) ) $GLOBALS['l01']['early'][] = $x; return $t; };
 	$h = static function ( $f, $n ) { return array( 10 => array( array( 'function' => $f, 'accepted_args' => $n ) ) ); };
 	$GLOBALS['wp_filter'] = array( 'query' => $h( $count, 1 ), 'option_active_plugins' => $h( $plugins, 1 ), 'pre_update_option_active_plugins' => $h( $keep, 2 ), 'option__transient_emsfb_settings_transient' => $h( $adn, 1 ), 'gettext' => $h( $early, 3 ), 'setup_theme' => $h( 'wp_get_schedules', 0 ) );
 	if ( $on ) $GLOBALS['wp_filter']['option_emsfb_pro'] = $h( static function () { return 1; }, 1 );
@@ -40,7 +41,7 @@ if ( isset( $argv[1] ) && '--child' === $argv[1] ) {
 	if ( '' !== $cookie ) foreach ( explode( '; ', $cookie ) as $c ) { list( $k, $v ) = explode( '=', $c, 2 ); $_COOKIE[ $k ] = $v; }
 	define( 'DISABLE_WP_CRON', true );
 	ob_start(); $GLOBALS['l01_lv'] = ob_get_level();
-	register_shutdown_function( static function () { $html = ''; while ( ob_get_level() ) $html .= ob_get_clean(); $g = $GLOBALS['l01']; echo "\n@@" . json_encode( array( 'n' => $g['n'], 'by' => $g['by'], 'early' => $g['early'], 'len' => strlen( $html ), 'form' => false !== strpos( $html, 'body_efb_' ), 'menu' => false !== strpos( $html, 'admin.php?page=Emsfb' ), 'end' => false !== strpos( $html, '</html>' ) ), JSON_PARTIAL_OUTPUT_ON_ERROR ) . "\n"; } );
+	register_shutdown_function( static function () { $html = ''; while ( ob_get_level() ) $html .= ob_get_clean(); $g = $GLOBALS['l01']; echo "\n@@" . json_encode( array( 'n' => $g['n'], 'by' => $g['by'], 'early' => $g['early'], 'texts' => $g['texts'], 'len' => strlen( $html ), 'form' => false !== strpos( $html, 'body_efb_' ), 'menu' => false !== strpos( $html, 'admin.php?page=Emsfb' ), 'end' => false !== strpos( $html, '</html>' ) ), JSON_PARTIAL_OUTPUT_ON_ERROR ) . "\n"; } );
 	chdir( dirname( $dir . $script ) );
 	require $dir . $script;
 	exit( 0 );
@@ -77,7 +78,7 @@ $run = static function ( $what, $on ) use ( $urls, $cookie ) {
 		$r = preg_match( '/@@(\{.*\})/', $out, $m ) ? json_decode( $m[1], true ) : null;
 		if ( $r && ( ! $best || $r['n'] < $best['n'] ) ) $best = $r;
 	}
-	return $best ?: array( 'n' => 0, 'by' => array(), 'early' => array( 'no answer' ), 'len' => 0, 'form' => false, 'menu' => false, 'end' => false );
+	return $best ?: array( 'n' => 0, 'by' => array(), 'early' => array( 'no answer' ), 'texts' => PHP_INT_MAX, 'len' => 0, 'form' => false, 'menu' => false, 'end' => false );
 };
 foreach ( array( 'plain' => 'a page without a form', 'form' => 'a page with a simple form', 'pages' => 'wp-admin > Pages' ) as $k => $name ) {
 	$off = $run( $k, false ); $on = $run( $k, true ); $more = $on['n'] - $off['n'];
@@ -85,6 +86,7 @@ foreach ( array( 'plain' => 'a page without a form', 'form' => 'a page with a si
 	t( "{$name}: both requests really drew it ({$off['n']} queries without the plugin, {$on['n']} with it)", $real, json_encode( array( array_diff_key( $off, array( 'by' => 1 ) ), array_diff_key( $on, array( 'by' => 1 ) ) ) ) );
 	t( "{$name}: at most " . LOAD01_MAX[ $k ] . " queries more with the plugin ({$more})", $real && $more <= LOAD01_MAX[ $k ], implode( "\n       ", $on['by'] ) );
 	t( "{$name}: no translation is asked for before init", ! $on['early'], implode( ' | ', array_unique( $on['early'] ) ) );
+	t( "{$name}: the phrases are built at most once ({$on['texts']} asked for)", $on['texts'] <= LOAD01_TEXTS );
 }
 echo "\nRESULTS: {$pass} passed, {$fail} failed\n";
 exit( $fail ? 1 : 0 );

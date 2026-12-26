@@ -289,8 +289,20 @@ class Cache_Compat {
         return array_values(array_unique(array_merge($handles, array_keys($seen))));
     }
 
+    /** exclude_handles() for one printed script: worked out again only when the page's scripts changed since the last one. */
+    private static function is_own_handle($handle) {
+        global $wp_scripts;
+        static $key = null, $own = array();
+        if (!$wp_scripts instanceof \WP_Scripts) return false;
+        $used = array_flip(array_merge($wp_scripts->queue, $wp_scripts->to_do, $wp_scripts->done, array($handle)));
+        ksort($used);
+        $now = array(array_keys($used), count($wp_scripts->registered), self::$dynamic);
+        if ($now !== $key) { $key = $now; $own = array_flip(self::exclude_handles(array())); }
+        return isset($own[$handle]);
+    }
+
     public static function concat($allowed, $handle) {
-        return in_array($handle, self::exclude_handles(array()), true) ? false : $allowed;
+        return self::is_own_handle($handle) ? false : $allowed;
     }
 
     public static function keep_scripts($unload) {
@@ -298,7 +310,7 @@ class Cache_Compat {
     }
 
     public static function script_tag($tag, $handle, $src) {
-        if (!is_string($tag) || stripos($tag, '<script') === false || !in_array($handle, self::exclude_handles(array()), true)) return $tag;
+        if (!is_string($tag) || stripos($tag, '<script') === false || !self::is_own_handle($handle)) return $tag;
         // Every <script> of the handle (translations, before, file, after) gets the same
         // attributes, so optimizers that honour them keep the group together and in order.
         // No data-cfasync opt-out: Cloudflare Rocket Loader would then run these files

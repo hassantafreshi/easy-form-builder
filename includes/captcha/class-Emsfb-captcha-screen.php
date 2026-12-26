@@ -35,7 +35,7 @@ class Screen {
 
 	/** A page without a menu entry of its own (the add-on's row opens it); Easy Form Builder's menu stays open. */
 	public static function menu() {
-		$hook = add_submenu_page('', self::t('cpAddonProviders', 'CAPTCHA add-ons'), '', 'manage_options', self::SLUG, array(__CLASS__, 'page'));
+		$hook = add_submenu_page('', 'CAPTCHA add-ons', '', 'manage_options', self::SLUG, array(__CLASS__, 'page'));
 		if ($hook) add_action('load-' . $hook, array(__CLASS__, 'load'));
 		add_filter('parent_file', array(__CLASS__, 'parent_file'));
 	}
