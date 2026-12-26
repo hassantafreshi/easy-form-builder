@@ -128,7 +128,7 @@ class Admin {
 	/** The "Older payments" tab: what they are and a link to each add-on's list. */
 	private static function older_tab() {
 		echo '<section class="efb-pay-older" aria-labelledby="efbPayOlderH"><h2 id="efbPayOlderH">' . esc_html__( 'Older payments', 'easy-form-builder' ) . '</h2>';
-		echo '<p class="description">' . esc_html__( 'Payments taken with the Stripe and PayPal fields Easy Form Builder had before version 4.3.2. Each list is kept by its add-on; new payments are on the Payments tab.', 'easy-form-builder' ) . '</p><ul>';
+		echo '<p class="description">' . esc_html__( 'Payments taken with the Stripe and PayPal fields Easy Form Builder had before version 4.4.0. Each list is kept by its add-on; new payments are on the Payments tab.', 'easy-form-builder' ) . '</p><ul>';
 		foreach ( self::$older as $slug => $title ) {
 			echo '<li><a class="button" href="' . esc_url( admin_url( 'admin.php?page=' . $slug ) ) . '">' . esc_html( $title ) . '</a></li>';
 		}

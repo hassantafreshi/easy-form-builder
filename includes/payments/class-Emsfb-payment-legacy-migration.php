@@ -322,7 +322,7 @@ class Legacy_Migration {
 
 	public static function downgrade_text( $n ) {
 		/* translators: %s: number of forms */
-		return sprintf( _n( '%s payment form uses a new payment field that version 4.3.1 and older cannot show. Move it back first: Easy Form Builder › Payments › Moved forms.', '%s payment forms use new payment fields that version 4.3.1 and older cannot show. Move them back first: Easy Form Builder › Payments › Moved forms.', $n, 'easy-form-builder' ), number_format_i18n( $n ) );
+		return sprintf( _n( '%s payment form uses a new payment field that versions before 4.4.0 cannot show. Move it back first: Easy Form Builder › Payments › Moved forms.', '%s payment forms use new payment fields that versions before 4.4.0 cannot show. Move them back first: Easy Form Builder › Payments › Moved forms.', $n, 'easy-form-builder' ), number_format_i18n( $n ) );
 	}
 
 	public static function downgrade_url() {
@@ -339,18 +339,18 @@ class Legacy_Migration {
 	}
 
 	/**
-	 * P2 upgrade audit U2: the last release whose new payment fields take one-time payments only. A subscription form
+	 * P2 upgrade audit U2: the first release with recurring payments; an older one charges once. A subscription form
 	 * (row 0 paymentmethod day|week|month|year with a new gateway field: moved from an older field or set with the
 	 * recurring settings) charges its payer once there and no subscription starts. Compared by the release's own
 	 * version (the Upload screen has only its header) and, where the unpacked package is known, by the recurring
-	 * contract itself (class-Emsfb-payment-subscriptions.php), so it also holds while this version is still 4.3.2.
+	 * contract itself (class-Emsfb-payment-subscriptions.php), so a test build of any number is read right.
 	 */
-	const NO_RECURRING_UPTO = '4.3.2';
+	const RECURRING_SINCE = '4.4.0';
 
 	/** Whether the Easy Form Builder of $version (or of the unpacked folder $dir) has no recurring payments. */
 	public static function lacks_recurring( $version, $dir = '' ) {
 		if ( (string) $dir !== '' && self::package_version( $dir ) !== '' ) return ! is_readable( rtrim( (string) $dir, '/\\' ) . '/includes/payments/class-Emsfb-payment-subscriptions.php' );
-		return is_string( $version ) && $version !== '' && version_compare( $version, self::NO_RECURRING_UPTO, '<=' );
+		return is_string( $version ) && $version !== '' && version_compare( $version, self::RECURRING_SINCE, '<' );
 	}
 
 	/** The subscription forms of the new payment fields: array( moved => ids the older-field move made, other => ids ). */

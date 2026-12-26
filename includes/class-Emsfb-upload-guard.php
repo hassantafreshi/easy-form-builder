@@ -1460,7 +1460,7 @@ class Upload_Guard {
     }
 
     /**
-     * Whether a submission without a valid upload token is refused. On by default since 4.3.2 (owner decision 13,
+     * Whether a submission without a valid upload token is refused. On by default since 4.4.0 (owner decision 13,
      * QA4-004): every upload path of the plugin sends the token it was given (upload-efb.js for the file fields,
      * new-efb.js for recordings and the older single-file path; an older script through answer() below). The filter
      * emsfb_upload_require_token (false) brings back the 4.3.1 rule: a file without a token is then checked against

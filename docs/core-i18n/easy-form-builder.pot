@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Easy Form Builder 4.3.2\n"
+"Project-Id-Version: Easy Form Builder 4.4.0\n"
 "Report-Msgid-Bugs-To: https://whitestudio.team/\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1014,8 +1014,8 @@ msgstr[1] ""
 #. translators: %s: number of forms
 #: includes/payments/class-Emsfb-payment-legacy-migration.php:315
 #, php-format
-msgid "%s payment form uses a new payment field that version 4.3.1 and older cannot show. Move it back first: Easy Form Builder › Payments › Moved forms."
-msgid_plural "%s payment forms use new payment fields that version 4.3.1 and older cannot show. Move them back first: Easy Form Builder › Payments › Moved forms."
+msgid "%s payment form uses a new payment field that versions before 4.4.0 cannot show. Move it back first: Easy Form Builder › Payments › Moved forms."
+msgid_plural "%s payment forms use new payment fields that versions before 4.4.0 cannot show. Move them back first: Easy Form Builder › Payments › Moved forms."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -13296,7 +13296,7 @@ msgid "Payments are processed securely by %s. Your card details never reach this
 msgstr ""
 
 #: includes/payments/class-Emsfb-payment-admin.php:131
-msgid "Payments taken with the Stripe and PayPal fields Easy Form Builder had before version 4.3.2. Each list is kept by its add-on; new payments are on the Payments tab."
+msgid "Payments taken with the Stripe and PayPal fields Easy Form Builder had before version 4.4.0. Each list is kept by its add-on; new payments are on the Payments tab."
 msgstr ""
 
 #. translators: %s: name of the form field (e.g. Country)
@@ -19615,7 +19615,7 @@ msgid "These errors may interfere with forms built using Easy Form Builder."
 msgstr ""
 
 #: includes/payments/class-Emsfb-payment-recur-leftover.php:182
-msgid "These forms kept a repeat setting from an older payment field. Easy Form Builder 4.3.2 and older charged them once, so they still charge once and nothing changed for your visitors. If a form should be a subscription, turn it on here."
+msgid "These forms kept a repeat setting from an older payment field. Versions of Easy Form Builder before 4.4.0 charged them once, so they still charge once and nothing changed for your visitors. If a form should be a subscription, turn it on here."
 msgstr ""
 
 #. translators: %s: comma-separated locale codes

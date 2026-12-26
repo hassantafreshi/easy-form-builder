@@ -14,7 +14,7 @@
  */
 define('ABSPATH', sys_get_temp_dir() . '/efb-pkg-' . getmypid() . '/wp/');
 define('EMSFB_PLUGIN_DIRECTORY', sys_get_temp_dir() . '/efb-pkg-' . getmypid() . '/plugin/');
-define('EMSFB_PLUGIN_VERSION', '4.3.2');
+define('EMSFB_PLUGIN_VERSION', '4.4.0');
 define('EMSFB_SERVER_URL', 'https://whitestudio.team');
 define('DAY_IN_SECONDS', 86400);
 $passed = 0; $failed = 0;

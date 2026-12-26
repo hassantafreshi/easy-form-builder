@@ -31,7 +31,7 @@ require __DIR__ . '/../includes/class-email-handler.php';
 $pass = 0; $fail = 0;
 function t($label, $ok, $info = '') { global $pass, $fail; if ($ok) { $pass++; echo "[PASS] $label\n"; return; } $fail++; echo "[FAIL] $label" . ($info !== '' ? ": $info" : '') . "\n"; }
 
-/* A log from before 4.3.2 is still in wp-content. */
+/* A log from before 4.4.0 is still in wp-content. */
 file_put_contents(WP_CONTENT_DIR . '/efb-email-debug.log', "old <p>secret answer</p>\n");
 
 $h = new EmsfbEmailHandler();

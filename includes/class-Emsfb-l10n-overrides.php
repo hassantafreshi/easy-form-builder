@@ -2,7 +2,7 @@
 /**
  * L10N-1 (phase 2): Settings › Localization keeps only the phrases the admin changed.
  *
- * Up to 4.3.2 the Localization screen saved the whole phrase object (every phrase, in the language the screen was shown
+ * Before 4.4.0 the Localization screen saved the whole phrase object (every phrase, in the language the screen was shown
  * in), so a phrase reworded or newly translated by an update kept its old text on those sites for good. Now:
  *  - the settings row's "text" holds only the phrases that differ from the defaults (diff()); text_efb() fills every other
  *    phrase from the current defaults, as it did for a missing key;
@@ -10,7 +10,7 @@
  *    (for_save()), and keeps the stored phrases of an add-on that is not active (not on the screen);
  *  - a site that saved the whole object is moved once (migrate(), on init; the option emsfb_l10n_diff): an entry is
  *    kept only when it differs from the current defaults in the site's language, English and the language of each
- *    administrator, and, for a row saved by 4.3.2 or earlier, from the defaults of 4.3.1 and 4.3.2
+ *    administrator, and, for a row saved before 4.4.0, from the defaults of 4.3.1 and of the 4.3.2 test builds
  *    (includes/data/l10n-legacy-defaults-efb.php, made by tests/core-i18n/l10n-legacy-snapshot.php). Phrases of an
  *    add-on that is not active are kept: their defaults are not known here;
  *  - after the move, the old compatibility code (eleven phrases forced to their defaults, four filled) is not used;
@@ -30,8 +30,8 @@ class L10n_Overrides {
 	/** '1' once this site's saved phrases hold only the changes. */
 	const FLAG = 'emsfb_l10n_diff';
 
-	/** The last release whose Localization screen saved the whole phrase object. */
-	const LEGACY_VERSION = '4.3.2';
+	/** The first release whose Localization screen saves only the changes; older ones saved the whole phrase object. */
+	const DIFF_SINCE = '4.4.0';
 
 	/** The saved phrase object as it was before the move (not autoloaded; written once). */
 	const BACKUP = 'emsfb_l10n_backup';
@@ -205,7 +205,7 @@ class L10n_Overrides {
 		$text = (array) $row->text;
 		foreach (self::FORCED_KEYS as $k) unset($text[$k]);
 		$ver = isset($row->efb_version) && is_string($row->efb_version) && preg_match('/^\d+(\.\d+)+$/', $row->efb_version) ? $row->efb_version : '';
-		$legacy = $ver !== '' && version_compare($ver, self::LEGACY_VERSION, '<=') ? self::legacy_defaults() : array();
+		$legacy = $ver !== '' && version_compare($ver, self::DIFF_SINCE, '<') ? self::legacy_defaults() : array();
 		$sets = array();
 		foreach (self::locales() as $loc) {
 			$d = self::defaults($loc);

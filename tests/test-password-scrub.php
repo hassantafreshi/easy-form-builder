@@ -1,6 +1,6 @@
 <?php
 /**
- * SEC-04 follow-up (owner decision 6), without WordPress: the one-time scrub of password answers stored before 4.3.2
+ * SEC-04 follow-up (owner decision 6), without WordPress: the one-time scrub of password answers stored before 4.4.0
  * and the exports of such entries.
  *
  *  - Password_Scrub::MASK is _Public::PASSWORD_MASK_EFB (the value new entries store);
@@ -8,7 +8,7 @@
  *    repasswordRegisterEFB), the login row (passwordlogin) become the mask; an empty answer stays empty; a masked one
  *    and every other answer stay as they were (bytes untouched when nothing changes); content that is not JSON is
  *    reported (null), never rewritten;
- *  - the update to 4.3.2 starts it (run_upgrade_tasks_efb), WP-Cron and an administrator's screen continue it, in
+ *  - the update to 4.4.0 starts it (run_upgrade_tasks_efb), WP-Cron and an administrator's screen continue it, in
  *    id slices with a time budget, behind a lock; its hook is one deactivation and uninstall remove;
  *  - until it has reached an entry, the exports never carry its password: the server export (CSV and Excel,
  *    Entries::export_row_text()) and the screen's CSV (efb_csv_mask_secrets_efb() in list_form-efb.js, run by node).
@@ -69,7 +69,7 @@ t('content that is not JSON: reported (null), never rewritten', P::scrub_content
 /* ---- the run ---- */
 $src = (string) file_get_contents($file);
 $main = (string) file_get_contents($root . '/includes/class-Emsfb.php');
-t('the update to 4.3.2 starts it (run_upgrade_tasks_efb, old version < 4.3.2)', strpos($main, "if (version_compare((string) \$old_version, '4.3.2', '<') && class_exists('\\Emsfb\\Password_Scrub')) {\n            \\Emsfb\\Password_Scrub::start();") !== false, true);
+t('the update to 4.4.0 starts it (run_upgrade_tasks_efb, old version < 4.4.0)', strpos($main, "if (version_compare((string) \$old_version, '4.4.0', '<') && class_exists('\\Emsfb\\Password_Scrub')) {\n            \\Emsfb\\Password_Scrub::start();") !== false, true);
 t('it is loaded and registered on every request (the event fires in wp-cron.php)', strpos($main, "require_plugin_file_efb('includes/class-Emsfb-password-scrub.php')") !== false && strpos($main, '\\Emsfb\\Password_Scrub::register();') !== false, true);
 $start = substr($src, strpos($src, 'public static function start()'), strpos($src, 'public static function run(') - strpos($src, 'public static function start()'));
 t('start() schedules the event, it never runs inside the update request', strpos($start, 'self::schedule(30);') !== false && strpos($start, 'self::run(') === false && strpos($start, 'self::slice(') === false, true);

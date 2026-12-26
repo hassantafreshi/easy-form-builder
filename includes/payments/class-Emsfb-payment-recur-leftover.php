@@ -1,7 +1,7 @@
 <?php
 /**
- * P2 review 2 S4: a form of 4.3.2 or older whose older Stripe/PayPal subscription field was replaced by hand with a
- * new gateway field kept row 0 paymentmethod (day|week|month|year). 4.3.2 charged such a form once; the recurring
+ * P2 review 2 S4: a form from before 4.4.0 whose older Stripe/PayPal subscription field was replaced by hand with a
+ * new gateway field kept row 0 paymentmethod (day|week|month|year). The versions before charged such a form once; the recurring
  * payments of PAY00 §26 would read the leftover and turn it into a subscription (or stop it taking payments).
  *
  * Once per site (option LOG), before such a form can take a payment: each form with a new gateway field (row 0 getway
@@ -179,7 +179,7 @@ class Recur_Leftover {
 		echo '<div class="notice notice-warning ' . ( $inline ? 'inline ' : '' ) . 'efb-notice efb-pay-recur-left"><p><strong>'
 			/* translators: %s: number of forms */
 			. esc_html( sprintf( _n( '%s payment form still charges once', '%s payment forms still charge once', $n, 'easy-form-builder' ), number_format_i18n( $n ) ) ) . '</strong></p><p>'
-			. esc_html__( 'These forms kept a repeat setting from an older payment field. Easy Form Builder 4.3.2 and older charged them once, so they still charge once and nothing changed for your visitors. If a form should be a subscription, turn it on here.', 'easy-form-builder' ) . '</p><ul class="efb-pay-moved">';
+			. esc_html__( 'These forms kept a repeat setting from an older payment field. Versions of Easy Form Builder before 4.4.0 charged them once, so they still charge once and nothing changed for your visitors. If a form should be a subscription, turn it on here.', 'easy-form-builder' ) . '</p><ul class="efb-pay-moved">';
 		foreach ( $forms as $id => $e ) {
 			$label = Subscriptions::interval_label( (string) $e['was'] );
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $post is built from escaped parts (esc_url, the nonce field)

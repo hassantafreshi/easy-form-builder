@@ -180,11 +180,11 @@ t('mark_list(): the forms list marks the draft (draft = 1) and not the others; t
 $main = file_get_contents(__DIR__ . '/../emsfb.php');
 preg_match('/^\s*\*\s*Version:\s*(\S+)/m', $main, $hv);
 preg_match('/define\("EMSFB_PLUGIN_VERSION",\s*"([^"]+)"\)/', $main, $cv);
-t('AI-7 the plugin header and EMSFB_PLUGIN_VERSION are one version (' . ($hv[1] ?? '?') . ')', isset($hv[1], $cv[1]) && $hv[1] === $cv[1] && version_compare($hv[1], '4.3.2', '>='), array($hv[1] ?? null, $cv[1] ?? null));
+t('AI-7 the plugin header and EMSFB_PLUGIN_VERSION are one version (' . ($hv[1] ?? '?') . ')', isset($hv[1], $cv[1]) && $hv[1] === $cv[1] && version_compare($hv[1], '4.4.0', '>='), array($hv[1] ?? null, $cv[1] ?? null));
 $api = file_get_contents(__DIR__ . '/../includes/class-Emsfb-builder-api.php') . file_get_contents(__DIR__ . '/../includes/class-Emsfb-form-package.php');
 t('AI-7 the registry, the templates and the form package read the constant (no version written by hand)', preg_match_all("/'(efb|plugin)_version'\s*=>\s*defined\('EMSFB_PLUGIN_VERSION'\) \? EMSFB_PLUGIN_VERSION : ''/", $api) === 4 && !preg_match("/'(efb|plugin)_version'\s*=>\s*'4\./", $api));
 preg_match('/^Stable tag:\s*(\S+)/m', file_get_contents(__DIR__ . '/../readme.txt'), $st);
-// B1 REL-01: 4.3.2 is the release (the Stable tag moved with it, and its changelog is "= 4.3.2 =", no "Unreleased");
+// B1 REL-01: 4.4.0 is the release (the Stable tag moved with it, and its changelog is "= 4.4.0 =", no "Unreleased");
 // tests/test-release-readme.php checks the rest of the release text.
 // Phase 2: changes not released yet sit in one "= Unreleased =" entry right before it (renamed at the release).
 t('AI-7 readme.txt: the Stable tag is the plugin version and the changelog starts with it (REL-01)', isset($st[1]) && $st[1] === $hv[1] && preg_match('/== Changelog ==\n\n(= Unreleased =\n\n(\* [^\n]+\n)+\n)?= ' . preg_quote($hv[1], '/') . ' =/', file_get_contents(__DIR__ . '/../readme.txt')) === 1 && substr_count(file_get_contents(__DIR__ . '/../readme.txt'), '= Unreleased =') <= 1, $st[1] ?? null);

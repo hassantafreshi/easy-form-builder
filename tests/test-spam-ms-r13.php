@@ -68,7 +68,7 @@ t('a token without t0ms (issued before this change) keeps the whole-second rule:
 	Spam::soft_checks(array('efb_hp' => '', 'runtime_token' => 'x'), $s0, null, $old, array('now' => 1700000002))['reasons'],
 	Spam::soft_checks(array('efb_hp' => '', 'runtime_token' => 'x'), $s0, null, $old, array('now' => 1700000003))['reasons'],
 ), array(array('too_fast'), array()));
-t('no runtime token (a page cached before 4.3.2): still neutral', Spam::soft_checks(array('efb_hp' => ''), $s0, null, null, array('now_ms' => $t0ms + 10))['spam'], false);
+t('no runtime token (a page cached before 4.4.0): still neutral', Spam::soft_checks(array('efb_hp' => ''), $s0, null, null, array('now_ms' => $t0ms + 10))['spam'], false);
 t('a hostile t0ms (not a number) falls back to t0 in seconds', Spam::soft_checks(array('efb_hp' => '', 'runtime_token' => 'x'), $s0, null, array('sid' => 's', 'owner' => 'o', 't0' => 1700000000, 't0ms' => 'x'), array('now' => 1700000001))['reasons'], array('too_fast'));
 t('without now_ms the clock in seconds is used (now 1700000002.999 is never read as 3 s)', Spam::soft_checks(array('efb_hp' => '', 'runtime_token' => 'x'), $s0, null, $proof, array('now' => 1700000002))['reasons'], array('too_fast'));
 

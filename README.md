@@ -55,7 +55,7 @@ A WordPress plugin for create forms by using an interactive drag & drop wizard. 
 * [Easy Form Builder 3.X.X](https://github.com/hassantafreshi/easy-form-builder/tree/v3) is deprecated.
 * [Easy Form Builder 4.X.X](https://github.com/hassantafreshi/easy-form-builder/tree/v4) is under active development. (recommended)
 
-**Latest release: 4.3.2** - spam protection without a CAPTCHA, a new entries screen, form limits and schedules, field checks and one-time codes, new fields (advanced date, repeater, ranking, hidden fields), accessible forms, Undo and form versions in the builder, a Payments screen, and privacy settings. Payment gateways, calculations, typed signatures and the map are add-ons; Contact Form 7 import moved to the free Easy Form Builder Data Tools plugin. Requires WordPress 6.3. See [CHANGELOG.md](CHANGELOG.md) for every change.
+**Latest release: 4.4.0** - spam protection without a CAPTCHA, a new entries screen, form limits and schedules, field checks and one-time codes, new fields (advanced date, repeater, ranking, hidden fields), accessible forms, Undo and form versions in the builder, a Payments screen, and privacy settings. Payment gateways, calculations, typed signatures and the map are add-ons; Contact Form 7 import moved to the free Easy Form Builder Data Tools plugin. Requires WordPress 6.3. See [CHANGELOG.md](CHANGELOG.md) for every change.
 
 
 ## Features 💡

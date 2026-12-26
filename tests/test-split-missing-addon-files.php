@@ -9,7 +9,7 @@
  */
 define('ABSPATH', __DIR__ . '/');
 define('EMSFB_PLUGIN_URL', 'https://site.test/wp-content/plugins/easy-form-builder/');
-define('EMSFB_PLUGIN_VERSION', '4.3.2');
+define('EMSFB_PLUGIN_VERSION', '4.4.0');
 $root = sys_get_temp_dir() . '/efb-qa4005-' . getmypid() . '/';
 @mkdir($root, 0777, true);
 define('EMSFB_PLUGIN_DIRECTORY', $root);

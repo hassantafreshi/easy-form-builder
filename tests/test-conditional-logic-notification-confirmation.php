@@ -365,7 +365,7 @@ testTrue('D1.9 content preview shows submitted data (tags stripped)',
     strpos($logText, 'Budget: 1500') !== false && strpos($logText, '<p>') === false);
 
 // Handler-level full-content log (class-email-handler.php log_email_debug):
-// a masked summary goes to error_log, the full HTML to the private uploads folder (SEC-06, 4.3.2: it was
+// a masked summary goes to error_log, the full HTML to the private uploads folder (SEC-06, 4.4.0: it was
 // WP_CONTENT_DIR/efb-email-debug.log, public on most servers): uploads/efb-private/logs/efb-email-debug-<salted>.log.
 define('WP_CONTENT_DIR', sys_get_temp_dir() . '/efb-email-debug-content-' . getmypid());
 @mkdir(WP_CONTENT_DIR . '/uploads', 0777, true);

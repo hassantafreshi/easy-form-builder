@@ -307,7 +307,7 @@ class Spam {
 	/**
 	 * Honeypot, minimum time and JavaScript, from the request and the runtime proof (Form_Runtime::verify(): t0 =
 	 * when this tab's session was first prepared, kept across refreshes — measured on a fully cached page too). A
-	 * request without efb_hp or without a runtime token (a page cached before 4.3.2, an old client) is neutral, unless
+	 * request without efb_hp or without a runtime token (a page cached before 4.4.0, an old client) is neutral, unless
 	 * spam_require_js is on. Returns ['spam' => bool, 'reasons' => [], 'checked' => [...]].
 	 */
 	public static function soft_checks(array $req, $s0, $settings = null, $proof = null, array $ctx = array()) {

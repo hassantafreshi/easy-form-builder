@@ -7,8 +7,8 @@
  *  S0  a cancel undone at the provider clears "ending"; the count stop works again; the owner can cancel at once
  *  S1  the paid count comes from EFB's own renewal rows, not Stripe's 24-invoice page (count 30)
  *  S2  the daily check is not starved by 100+ closed subscriptions
- *  S4  4.3.2 forms with a leftover repeat setting keep charging once (backup, idempotent, notice, one-click restore)
- *  U2  going back to 4.3.2 (no recurring payments) warns about the subscription forms, also while this version is 4.3.2
+ *  S4  forms from before 4.4.0 with a leftover repeat setting keep charging once (backup, idempotent, notice, one-click restore)
+ *  U2  going back to a version before 4.4.0 (no recurring payments) warns about the subscription forms, 4.3.1.1 included
  *  S3  a code used on a subscription's first payment is counted and its hold given back
  *  S5/S10 a temporary error while starting the subscription is tried again (backoff), the owner sees it; fails only at the end
  *  S6/S7 PayPal: after a free trial the first real charge is a renewal (row, count)
@@ -336,7 +336,7 @@ $edited = $raw_of($I);
 $t('S4 a form the owner changed since is left as it is (nothing to restore), and leaves the list', array($RL::restore($I), $raw_of($I) === $edited, $RL::pending()), array('changed', true, array()));
 
 /* ---- U2 (upgrade audit) ------------------------------------------------------ */
-if (!defined('EMSFB_PLUGIN_VERSION')) define('EMSFB_PLUGIN_VERSION', '4.3.2'); // dev4 still says 4.3.2
+if (!defined('EMSFB_PLUGIN_VERSION')) define('EMSFB_PLUGIN_VERSION', '4.4.0');
 $LM = 'Emsfb\Payments\Legacy_Migration';
 $pkg = function ($ver, $subs) {
 	$d = sys_get_temp_dir() . '/efb-u2-' . getmypid() . '-' . $ver . ($subs ? 's' : '');
@@ -347,28 +347,28 @@ $pkg = function ($ver, $subs) {
 };
 $sub = method_exists($LM, 'subscription_ids') ? $LM::subscription_ids() : null;
 $t('U2 the subscription forms: G (moved from the older Stripe field), A, D, E (new fields); not the older-field, one-time or field-less forms', $sub, array('moved' => array($ids[6]), 'other' => array($ids[0], $ids[3], $ids[4])));
-$cur = array('Name' => 'Easy Form Builder', 'Version' => '4.3.2');
+$cur = array('Name' => 'Easy Form Builder', 'Version' => '4.4.0');
 $h432 = $LM::downgrade_compare('<table></table>', $cur, array('Name' => 'Easy Form Builder', 'Version' => '4.3.2'));
-$t('U2 Upload screen, installing 4.3.2 over this (also 4.3.2): the subscription warning, by count, with "Move the forms back first"',
+$t('U2 Upload screen, installing 4.3.2 (a test build) over this: the subscription warning, by count, with "Move the forms back first"',
 	array(strpos($h432, '1 subscription form would charge its payers only once') !== false, strpos($h432, '3 other subscription forms') !== false, strpos($h432, 'Move the forms back first') !== false), array(true, true, true));
-$t('U2 …4.3.1: the same (and the older "cannot show" line); a newer release: nothing',
-	array(strpos($LM::downgrade_compare('', $cur, array('Version' => '4.3.1')), 'charge its payers only once') !== false, strpos($LM::downgrade_compare('', $cur, array('Version' => '4.3.1')), '4.3.1 and older cannot show') !== false, $LM::downgrade_compare('', $cur, array('Version' => '4.4.0'))),
-	array(true, true, ''));
+foreach (array('4.3.1', '4.3.1.1') as $v) $t("U2 …{$v}: the same (and the older \"cannot show\" line); this release again and a newer one: nothing",
+	array(strpos($LM::downgrade_compare('', $cur, array('Version' => $v)), 'charge its payers only once') !== false, strpos($LM::downgrade_compare('', $cur, array('Version' => $v)), 'versions before 4.4.0 cannot show') !== false, $LM::downgrade_compare('', $cur, array('Version' => '4.4.0')), $LM::downgrade_compare('', $cur, array('Version' => '4.4.1'))),
+	array(true, true, '', ''));
 $skin = new class { public $said = array(); public function feedback($m) { $this->said[] = $m; } };
 $up = new stdClass(); $up->skin = $skin;
-$old = $pkg('4.3.2', false); $new = $pkg('4.3.2', true);
+$old = $pkg('4.3.2', false); $new = $pkg('4.4.0', true);
 $LM::downgrade_feedback($old, '', $up);
 $n1 = count($skin->said);
 $LM::downgrade_feedback($new, '', $up);
-$t('U2 the upload itself: a 4.3.2 package without the recurring contract warns; a 4.3.2-numbered build with it does not', array($n1, count($skin->said), strpos($skin->said[0] ?? '', 'only once') !== false), array(1, 1, true));
+$t('U2 the upload itself: a 4.3.2 package without the recurring contract warns; a package of this release does not', array($n1, count($skin->said), strpos($skin->said[0] ?? '', 'only once') !== false), array(1, 1, true));
 // QA round 4: the Upload screen's box and the upload's progress line take their own direction (dir="auto": numbers
 // and full stops in place on fa_IR / ar); the sentences say "an older Easy Form Builder without subscription payments"
-// (not "4.3.2 and older" to an owner on 4.3.2), and the singular one has no stray colon nor "their".
+// (no version number, so it is right for a test build too), and the singular one has no stray colon nor "their".
 $t('R4 the Upload screen\'s box: <p dir="auto">', strpos($h432, '<div class="notice notice-warning inline efb-pay-downgrade-warn"><p dir="auto">') !== false, true);
 $t('R4 the progress line: <span dir="auto">…</span>', array(strpos($skin->said[0] ?? '', '<span dir="auto">') === 0, substr($skin->said[0] ?? '', -7)), array(true, '</span>'));
 $one = $LM::recurring_text(array('moved' => array(1), 'other' => array()));
 $two = $LM::recurring_text(array('moved' => array(1, 2), 'other' => array()));
-$t('R4 the sentences name no cut-off the owner is on, the singular has no ": their"', array(strpos($one . $two, '4.3.2 and older'), strpos($one, ': their'), strpos($one, 'their'), strpos($one, 'without subscription payments') !== false, strpos($two, 'without subscription payments') !== false), array(false, false, false, true, true));
+$t('R4 the sentences name no cut-off the owner is on, the singular has no ": their"', array(strpos($one . $two, '4.4.0'), strpos($one, ': their'), strpos($one, 'their'), strpos($one, 'without subscription payments') !== false, strpos($two, 'without subscription payments') !== false), array(false, false, false, true, true));
 foreach (array($old, $new) as $d) { @unlink($d . '/includes/payments/class-Emsfb-payment-subscriptions.php'); @unlink($d . '/emsfb.php'); @rmdir($d . '/includes/payments'); @rmdir($d . '/includes'); @rmdir($d); }
 
 /* ---- S12 ------------------------------------------------------------------ */

@@ -15,7 +15,7 @@
  *  F  batches of 20, waiting forms looked at again, a run lock;
  *  G  rollback: byte for byte, not moved again by the next batch, "Move again" on request, no backup → refused;
  *  H  entries and receipts untouched; a moved form whose add-on is off says which add-on it needs (pay_addon_inactive);
- *  I  the contract: legacy_gateway 2.2, deprecated 4.3.2, removed in 5.0; an add-on announcing 2 is still accepted;
+ *  I  the contract: legacy_gateway 2.2, deprecated 4.4.0, removed in 5.0; an add-on announcing 2 is still accepted;
  *  K  P2-PAY-B: a 4.3.x Stripe subscription form logged "recurring" by 4.3.2 is looked at again and moved (interval
  *     kept); the subscription the older field started, its entry and its renewals at Stripe are not touched (no call;
  *     its webhook is answered 200 without a call); the moved form starts native subscriptions; a gateway without them:
@@ -266,10 +266,10 @@ $t('H a form package (Data Tools) with a moved form imports whole while the add-
 /* ---------------------------------------------------------------- I */
 echo "\n=== I the contract and REST\n";
 $v = efb_addon_contract_versions()['legacy_gateway'];
-$t('I legacy_gateway 2.2 (min 2), deprecated 4.3.2, removed in 5.0', array($v['version'], $v['min'], $v['deprecated'], $v['removal']), array(2.2, 2, '4.3.2', '5.0'));
+$t('I legacy_gateway 2.2 (min 2), deprecated 4.4.0, removed in 5.0', array($v['version'], $v['min'], $v['deprecated'], $v['removal']), array(2.2, 2, '4.4.0', '5.0'));
 add_filter('efb_addon_contracts', function ($c) { $c['legacy_gateway']['AdnSPF'] = 2; return $c; });
 $c = efb_addon_contracts()['legacy_gateway'];
-$t('I an add-on announcing 2 is accepted (active, not outdated); the answer says deprecated', array($c['active'], $c['outdated'], $c['deprecated'], $c['removal']), array(true, false, '4.3.2', '5.0'));
+$t('I an add-on announcing 2 is accepted (active, not outdated); the answer says deprecated', array($c['active'], $c['outdated'], $c['deprecated'], $c['removal']), array(true, false, '4.4.0', '5.0'));
 M::routes();
 $perm = $GLOBALS['efb_routes']['Emsfb/v1/payments/legacy-migration/rollback']['permission_callback'];
 $GLOBALS['efb_can'] = false;
@@ -283,7 +283,7 @@ echo "\n=== J Move back keeps the owner's edits (QA3-003); every form back befor
 if (!function_exists('_n')) { function _n($a, $b, $n, $d = null) { return $n == 1 ? $a : $b; } }
 if (!function_exists('number_format_i18n')) { function number_format_i18n($n, $d = 0) { return number_format((float) $n, $d); } }
 if (!function_exists('esc_html__')) { function esc_html__($s, $d = null) { return $s; } }
-if (!defined('EMSFB_PLUGIN_VERSION')) define('EMSFB_PLUGIN_VERSION', '4.3.2');
+if (!defined('EMSFB_PLUGIN_VERSION')) define('EMSFB_PLUGIN_VERSION', '4.4.0');
 if (!function_exists('admin_url')) { function admin_url($p = '') { return 'https://site.example/wp-admin/' . $p; } }
 /* The owner's edit in the builder after the move: the stored rows changed by $fn (written the way a save writes them). */
 function mg_edit($db, $id, $fn) {
@@ -356,20 +356,20 @@ $pkg = sys_get_temp_dir() . '/efb-pkg-' . getmypid();
 file_put_contents($pkg . '/emsfb.php', "<?php\n/**\n * Plugin Name: Easy Form Builder\n * Version: 4.3.1\n */\n");
 $skin = new class { public $said = array(); public function feedback($m) { $this->said[] = $m; } };
 $up = (object) array('skin' => $skin);
-$t('J upgrader_source_selection: 4.3.1 over 4.3.2 with a moved form → the upgrader says so with the link; the source unchanged', array(M::downgrade_feedback($pkg, '', $up, array()), count($skin->said), strpos($skin->said[0], '1 payment form uses a new payment field') !== false, strpos($skin->said[0], 'page=Emsfb_payments&amp;tab=downgrade') !== false || strpos($skin->said[0], 'page=Emsfb_payments&tab=downgrade') !== false), array($pkg, 1, true, true));
-file_put_contents($pkg . '/emsfb.php', "<?php\n/**\n * Plugin Name: Easy Form Builder\n * Version: 4.3.3\n */\n");
+$t('J upgrader_source_selection: 4.3.1 over 4.4.0 with a moved form → the upgrader says so with the link; the source unchanged', array(M::downgrade_feedback($pkg, '', $up, array()), count($skin->said), strpos($skin->said[0], '1 payment form uses a new payment field') !== false, strpos($skin->said[0], 'page=Emsfb_payments&amp;tab=downgrade') !== false || strpos($skin->said[0], 'page=Emsfb_payments&tab=downgrade') !== false), array($pkg, 1, true, true));
+file_put_contents($pkg . '/emsfb.php', "<?php\n/**\n * Plugin Name: Easy Form Builder\n * Version: 4.4.1\n */\n");
 M::downgrade_feedback($pkg, '', $up, array());
 file_put_contents($pkg . '/emsfb.php', "<?php\n/**\n * Plugin Name: Other plugin\n * Version: 1.0\n */\n");
 M::downgrade_feedback($pkg, '', $up, array());
 $t('J ...a newer Easy Form Builder or another plugin: nothing said', count($skin->said), 1);
-$html = M::downgrade_compare('<table></table>', array('Name' => 'Easy Form Builder', 'Version' => '4.3.2'), array('Name' => 'Easy Form Builder', 'Version' => '4.3.1'));
+$html = M::downgrade_compare('<table></table>', array('Name' => 'Easy Form Builder', 'Version' => '4.4.0'), array('Name' => 'Easy Form Builder', 'Version' => '4.3.1'));
 $t('J Plugins › Upload "Replace current with uploaded": the warning and "Move the forms back first" under the comparison', array(strpos($html, '<table></table>') === 0, strpos($html, 'efb-pay-downgrade-warn') !== false, strpos($html, 'Move the forms back first') !== false), array(true, true, true));
-$t('J ...not for an upgrade', M::downgrade_compare('<table></table>', array('Name' => 'Easy Form Builder'), array('Version' => '4.3.3')), '<table></table>');
+$t('J ...not for an upgrade', M::downgrade_compare('<table></table>', array('Name' => 'Easy Form Builder'), array('Version' => '4.4.1')), '<table></table>');
 M::rollback_all();
 $t('J ...nor when no form is moved', array(M::downgrade_compare('<t/>', array('Name' => 'Easy Form Builder'), array('Version' => '4.3.1')), M::downgrade_feedback($pkg, '', $up, array()), count($skin->said)), array('<t/>', $pkg, 1));
 @unlink($pkg . '/emsfb.php'); @rmdir($pkg);
 $readme = (string) file_get_contents(__DIR__ . '/../readme.txt');
-$t('J readme.txt tells how to go back to 4.3.1 (move the payment forms back first, where)', array((bool) preg_match('/= How do I go back to (version )?4\.3\.1\b.*?=/i', $readme), (bool) preg_match('/Payments > Moved forms.{0,40}Move every form back/', $readme)), array(true, true));
+$t('J readme.txt tells how to go back to an older version (move the payment forms back first, where)', array((bool) preg_match('/= How do I go back to an older version\b.*?=/i', $readme), (bool) preg_match('/Payments > Moved forms.{0,40}Move every form back/', $readme)), array(true, true));
 
 /* ---------------------------------------------------------------- K */
 echo "\n=== K P2-PAY-B: a 4.3.x subscription form and the subscriptions it started\n";

@@ -67,7 +67,7 @@ node tests/test-ap-contract.js
   sort). Forms are normalized when they are loaded: in the builder in `editFormEfb()` (every load
   path, template and restore ends there) and on the public page in `public/assets/js/core-efb.js`
   for every entry of `ajax_value_forms`. The stored JSON format does not change.
-  Since 4.3.2 (PERF-01) the page prints each form's JSON once, in `ajax_value_forms`: `ajax_value` is
+  Since 4.4.0 (PERF-01) the page prints each form's JSON once, in `ajax_value_forms`: `ajax_value` is
   `"@vf"` there and `core-efb.js` fills it with the last form's JSON before anything reads it; one
   `ajax_object_efm` carries every form of the page.
 - **The numbering rule (unchanged, now documented in the helper).** Fields and steps are numbered
@@ -254,7 +254,7 @@ Two small core changes support it:
 Errors are thrown as `Error` with a stable `code`: `builder_not_ready`, `invalid_form`,
 `invalid_items`, `invalid_id`, `invalid_type`, `duplicate_id`, `orphan_option`, `unknown_target`,
 `unknown_step`, `unknown_field`, `unsupported_position`, `unsupported_type`, `not_rendered`,
-`low_contrast` (4.3.2, B4: `setForm()` / `setFormSettings()` set row 0's `el_text_color` / `button_color` to a pair
+`low_contrast` (4.4.0, B4: `setForm()` / `setFormSettings()` set row 0's `el_text_color` / `button_color` to a pair
 that reads under 4.5:1; `e.ratio`, `e.fix` = the label class that reads, `e.path`; a pair the form already has is
 kept, so an older form still round-trips; the formula is the page's `efb_btn_text_class_efb(btn, text, true)`).
 A refused call leaves the form unchanged.
@@ -305,7 +305,7 @@ Events on `document`:
   - A gateway (`stripe`, `paypal`, `persiaPay`) needs its add-on installed, like a drop: otherwise
     `addon_required`. The row-0 changes a drop makes (`type:'payment'`, `getway`, `currency`,
     `paymentmethod`) come back as a non-enumerable `rows.formPatch`, which `insertItems()` applies.
-  - 4.3.2 (FX-PUB): `pdate` / `ardate` (the old Jalali / Hijri pickers) also answer `addon_required` (AdnPDP /
+  - 4.4.0 (FX-PUB): `pdate` / `ardate` (the old Jalali / Hijri pickers) also answer `addon_required` (AdnPDP /
     AdnADP) without their add-on: use `advdate` with `cal_default` `persian` / `islamic-umalqura` instead. A step
     template (`newItems('steps')`) can be inserted again and again (each becomes the next step).
   - Errors: `unknown_palette_id`, `addon_required`, `plan_required` (the builder refused it, e.g. a
@@ -341,7 +341,7 @@ Events on `document`:
 - **PHP.** `\Emsfb\Builder_Api::capabilities($args)` = `get_efbFunction()->capabilities_efb()`,
   filter `efb_capabilities`. Answer:
   ```json
-  { "api_version": 1, "efb_version": "4.3.2",
+  { "api_version": 1, "efb_version": "4.4.0",
     "plan": { "package_type": 3, "name": "free_plus" },
     "features": { "setting:thank_you_redirect": { "kind": "setting", "package": "free_plus", "addon": null,
         "available_now": true, "reason": null, "prompt_state": 3, "message_key": "thisFeatureAvailableFreePlusPro",
@@ -389,7 +389,7 @@ Events on `document`:
   (`efb_var.text[message_key]`), `prompt_state` opens EFB's own dialog (`pro_show_efb(state)`).
   Gateway readiness: `payment_keys.stripe`. Plans are reported, never changed by an agent (F18).
 
-### Visitor confirmation e-mail on by default (4.3.2, owner request)
+### Visitor confirmation e-mail on by default (4.4.0, owner request)
 
 - **Rule.** An E-mail field's "Enable email notifications" switch (`SendemailEl`: field `noti`, row 0 `email_to` and
   `sendEmail`) is **on by default**: the visitor gets the confirmation e-mail at the address typed in that field.
@@ -679,7 +679,7 @@ SitePilot contract §5.5, §6.2, §9):
 - **Registry.** All free: `setting:privacy_ip`, `setting:privacy_retention`, `setting:privacy_nostore`,
   `setting:privacy_requests` (form keys above) and `setting:privacy_site` (`scope: site`,
   `settings_keys`: `prv_ip_mode`, `prv_days`, `prv_action`, `prv_files`, `prv_nostore_file_days`,
-  `prv_erase_mode`, `prv_file_link_days`, `prv_delete_on_uninstall` (4.3.2, LIFE-01: `"1"` = deleting the plugin
+  `prv_erase_mode`, `prv_file_link_days`, `prv_delete_on_uninstall` (4.4.0, LIFE-01: `"1"` = deleting the plugin
   removes all its data; `''`, the default, keeps it)). Every `field:<type>` entry gains `pii_default` (true / false; `null` for types without
   an answer). SitePilot's "email only, no storage" preference maps to `prv_nostore: "1"`.
 - **Save.** Scalars; `Privacy::normalize_form_settings()` runs after `sanitize_obj_msg_efb()` on the builder
@@ -929,7 +929,7 @@ Save rules: `Emsfb\Field_Rules::sanitize_key()` = `EfbRules.sanitizeKey()` (pari
 | `email_domain_mode`, `email_domains` | `none` / `allow` / `deny`; comma list (`example.com`, `*.example.com`, `*.edu`, `name@example.com`, `*@example.com`), punycode | email | **Free Plus** |
 | `pw_strength_min` | `"0"`–`"4"` | password | **Free Plus** |
 | `msg_format`, `msg_minlen`, `msg_maxlen`, `msg_words`, `msg_pattern`, `msg_unique`, `msg_domain`, `msg_mismatch`, `msg_strength` | plain text ≤ 200 (no `" < >`), `%s` = the label | per rule | builder: Free Plus (like `customRequiredMsg`); the server reads a stored one on every plan |
-| `unique_case` (phase 2) | `ci` (default, absent = `ci`, the 4.3.2 key) / `cs` (exact; on email the domain still ignores case) / `fold` (ignore case, ي ى → ی, ك → ک, no tatweel or harakat) | with `unique` | Free (the key; `unique` itself stays Free Plus) |
+| `unique_case` (phase 2) | `ci` (default, absent = `ci`) / `cs` (exact; on email the domain still ignores case) / `fold` (ignore case, ي ى → ی, ك → ک, no tatweel or harakat) | with `unique` | Free (the key; `unique` itself stays Free Plus) |
 | `email_suggest` (phase 2) | `"1"`/`"0"`: "Did you mean …?" under the field, never blocks; a new email field gets `"1"` | email | Free |
 | `name_attr` (phase 2) | `^[A-Za-z][A-Za-z0-9_\-:.]{0,63}$`, not reserved (`submit`, `action`, `method`, `target`, `length`, `elements`, `id`, `name`, `form`, `reset`, `enctype`, `encoding`, `acceptcharset`, `nodename`, `children`, `style`), unique in the form (a later duplicate is dropped on save) | text, textarea, email, tel, url, number, password, postalcode, address_line, firstName, lastName | Free |
 | `datalist` (phase 2) | suggestions joined with `@efb!`, ≤ 200 items of ≤ 100 characters, no repeats; free typing still allowed | text, email, tel, url, number, postalcode, address_line, firstName, lastName | Free |
@@ -964,7 +964,7 @@ Save rules: `Emsfb\Field_Rules::sanitize_key()` = `EfbRules.sanitizeKey()` (pari
   `efb_email_suggest_domains` (array of domains) changes the typo list.
 - **Password confirmation** travels as the request key `password_confirms: {<id_>: value}`, never as
   an answer row; an assistant filling a form for a visitor sends it the same way.
-- **Password answers are never stored (4.3.2, owner decision, SEC-04).** The answer to a `password`
+- **Password answers are never stored (4.4.0, owner decision, SEC-04).** The answer to a `password`
   field of an ordinary form is checked (required, length, strength, confirmation) and then replaced by
   `••••` (`_Public::PASSWORD_MASK_EFB`) in the stored row: entries, e-mails, exports, integrations and
   logs never carry it, and the row still shows the field was answered. Register and login forms are
@@ -2261,12 +2261,12 @@ never a hand-kept list.
 
 `form_package` v1 (F15-D), `captcha` v1 and the provider registry v2 (F12b), `payments` (PAY00,
 `EMSFB_PAYMENTS_API`), `calc` v1 (`efb_payment_computed_items` is the server recompute of a calc amount),
-`legacy_gateway` 2.2 (Stripe / PayPal / PersiaPay; deprecated since 4.3.2, removed in 5.0: see "PAY-OUT" below), `typed_signature` v1,
+`legacy_gateway` 2.2 (Stripe / PayPal / PersiaPay; deprecated since 4.4.0, removed in 5.0: see "PAY-OUT" below), `typed_signature` v1,
 `address` v1, `booking` v1 (F06 hooks `efb_date_availability*`, `efb_date_before_commit`), `smart_tags_ext` v1
 (`efb_smart_tag_namespaces`, `efb_smart_tag_value`, `efb_hidden_field_note`), `portal` v1 (F20-core, built 2026-11-18:
 `capabilities.portal_core`, below).
 `form_package` is **1.1** since SPLIT-G: `import()` returns `import_token`, `Form_Package::delete($form_id,
-$import_token, $force = false)` undoes an import (4.3.2, QA5-001: a form changed since the import, published or with
+$import_token, $force = false)` undoes an import (4.4.0, QA5-001: a form changed since the import, published or with
 entries is refused with 409 `package_form_in_use` and `data.reasons`; pass `$force` only after the owner confirmed), `Form_Package::import_entries($form_id, $rows)` stores entries through the submit's
 rules (docs/form-package-contract.en.md). Generic hooks an add-on uses: `efb_addon_catalog`, `efb_addon_keys`,
 `efb_public_enqueue`, `efb_admin_enqueue_builder`, `efb_render_field` (`maps`), `efb_esign_parts`, `efb_esign_row`,
@@ -2349,7 +2349,7 @@ integration: check the registry entry (or `efb_form_package_api()['version'] >= 
 | AI-4 | Draft status | `capabilities.form_status` (v1) | `import($pkg, ['status' => 'draft'])`, `Form_Package::publish()`, REST `…/publish`, `…/status`, the forms list's Publish |
 | AI-5 | No rows for an add-on's field without the add-on | — | `field_templates_efb('stripe'|'calc'|'maps'|<gateway>)` → `WP_Error('addon_required')` as `newItems()` |
 | AI-6 | Inactive gateways in the registry | `capabilities.payment_gateways.<slug>` | every catalogue gateway with `installed`, `active`, `plan`, `addon`, `state`, `can_install`, `field_type`, `legacy_type` |
-| AI-7 | One version | `capabilities.efb_version` | 4.3.2 = the plugin header = `EMSFB_PLUGIN_VERSION` |
+| AI-7 | One version | `capabilities.efb_version` | 4.4.0 = the plugin header = `EMSFB_PLUGIN_VERSION` |
 | AI-8 | 375 px: the builder's field settings panel and Settings | — | full width on phones (CSS only) |
 
 ### AI-1. The save warnings after the owner's own Save
@@ -2403,7 +2403,7 @@ integration: check the registry entry (or `efb_form_package_api()['version'] >= 
    `addon_name`, `state` addon | update, `feature`, `install`), `plan_required` 403 (`data.package`, `feature`),
    `html_not_allowed` 400, and the save path's own codes (`pattern_invalid`, `auth_fields_missing`, the F06 date codes,
    the F11 gate codes). A refusal writes nothing.
-7. **The builder's own Save is conditional too (QA5-002, 4.3.2).** The builder reads `base_hash` with the form
+7. **The builder's own Save is conditional too (QA5-002, 4.4.0).** The builder reads `base_hash` with the form
    (`get_form_id_Emsfb` answers it, the same `Form_Update::hash_of()`) and sends it with Save (`update_form_Emsfb`,
    `base_hash`). When the stored form changed since (an approved `form.update`, another tab), the save answers
    `{success: false, code: "stale_hash"}` and writes nothing; the builder asks the owner "Overwrite" (the save is sent
@@ -2462,9 +2462,9 @@ names the add-on and its plan from here and needs no map of its own.
 
 ### AI-7. The version
 
-`EMSFB_PLUGIN_VERSION` = the `Version:` header of `emsfb.php` = **4.3.2**; the registry (`efb_version`), the field
-templates and the form package (`plugin_version`) read the constant. `readme.txt`'s `Stable tag` stays on the released
-4.3.1: it moves with the release (the changelog's "Unreleased" section is this version's), not with development.
+`EMSFB_PLUGIN_VERSION` = the `Version:` header of `emsfb.php` = **4.4.0**; the registry (`efb_version`), the field
+templates and the form package (`plugin_version`) read the constant. `readme.txt`'s `Stable tag` is the same version: both
+moved to 4.4.0 with the release. 4.3.2 was the number of the test builds before it and was never published.
 
 ### AI-8. 375 px
 
@@ -2478,7 +2478,7 @@ On a desktop (≥ 783 px) the panel had no top either, so it opened where the pa
 on its own; its Close / Done head holds its floats, so the first notice of a panel starts below them. Its side, width
 and look are as before (e2e `ai-panel`: en 1280 and 1440, fa_IR 1280, fa_IR and ar 375).
 
-**BLD-01 (4.3.2, batch B4).** Under the admin bar the panel covered the toolbar's left part (Save hidden). From 992 px
+**BLD-01 (4.4.0, batch B4).** Under the admin bar the panel covered the toolbar's left part (Save hidden). From 992 px
 it is now docked **below the builder's toolbar**, in the palette's column (left to right on the left, right to left on
 the right): the toolbar stays on the screen while the panel is open (sticky under the admin bar; the page is scrolled so
 the toolbar is at the top when the panel opens), its top is the toolbar's bottom, and the canvas is never covered (it

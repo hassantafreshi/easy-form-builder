@@ -1,6 +1,6 @@
 <?php
 /**
- * FX-ADMIN (4.3.2): small source checks of fixes that have no behaviour of their own to drive.
+ * FX-ADMIN (4.4.0): small source checks of fixes that have no behaviour of their own to drive.
  *  - capabilities.payments.migration.backup says what Move back restores now: the form before the latest move (only the
  *    field change is undone), not "original JSON per form" (FX-PAY hand-off).
  *

@@ -53,12 +53,12 @@ $saved = array(
 $sets = array($en, $fa);
 $legacy = $L::legacy_defaults();
 t('the 4.3.1 / 4.3.2 snapshot is shipped (includes/data/l10n-legacy-defaults-efb.php) and lists "no", "offlineMSend", "checkedBoxIANotRobot"', isset($legacy['no'], $legacy['offlineMSend'], $legacy['checkedBoxIANotRobot']), true);
-t('diff with the snapshot (a row saved by 4.3.2 or earlier): only the real changes are kept', $L::diff($saved, $sets, $legacy), array('create' => 'Build', 'zzAddonPhrase' => 'Keep me', 'emptyOne' => ''));
+t('diff with the snapshot (a row saved before 4.4.0): only the real changes are kept', $L::diff($saved, $sets, $legacy), array('create' => 'Build', 'zzAddonPhrase' => 'Keep me', 'emptyOne' => ''));
 t('diff without it (a row of an unknown version): the 4.3.1 texts are kept (they may be the admin\'s)', $L::diff($saved, $sets), array('create' => 'Build', 'no' => 'NO', 'offlineMSend' => $saved['offlineMSend'], 'zzAddonPhrase' => 'Keep me', 'emptyOne' => ''));
 t('diff against English only: the Persian text is a change there (kept)', array_key_exists('trackNo', $L::diff($saved, array($en), $legacy)), true);
 t('the 4.3.1 hint of the reCAPTCHA box and "$NN/year" are in the snapshot', in_array($L::hash('Please check the box of I am Not robot'), $legacy['checkedBoxIANotRobot'], true) && in_array($L::hash('$NN/year'), $legacy['priceyr'], true), true);
 t('the old compatibility code\'s forced phrases are known (an entry for them changed nothing)', in_array('checkedBoxIANotRobot', $L::FORCED_KEYS, true) && count($L::FORCED_KEYS) === 11, true);
-t('the last release that saved the whole object is 4.3.2', $L::LEGACY_VERSION, '4.3.2');
+t('the first release that saves only the changes is 4.4.0 (a row of 4.3.1, 4.3.1.1 or a 4.3.2 test build is an older one)', $L::DIFF_SINCE, '4.4.0');
 
 /* The snapshot is what the generator makes from the git history of 4.3.1 and 4.3.2. */
 $out = shell_exec('php ' . escapeshellarg($root . '/tests/core-i18n/l10n-legacy-snapshot.php') . ' --check 2>&1');

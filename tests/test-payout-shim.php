@@ -2,7 +2,7 @@
 /**
  * PAY-OUT: the deprecated legacy_gateway shim (includes/payments/legacy-gateway-shim-efb.php), kept one more release so
  * an add-on from before PAY-OUT is never fatal: every member it calls on core's public class still exists, says so with
- * _doing_it_wrong() (deprecated in 4.3.2, removed in the next major version) and either hands over to the add-on
+ * _doing_it_wrong() (deprecated in 4.4.0, removed in the next major version) and either hands over to the add-on
  * (efb_legacy_server_price(), the filter efb_legacy_payment_key) or answers the visitor with the clear "update the
  * add-on" message (pay_addon_update) — nothing is charged.
  *
@@ -37,7 +37,7 @@ add_filter('efb_legacy_server_price', function ($r, $rows, $form, $ctx) { return
 $r = $p->fun_validation_pay_elements_efb(array(array('id_' => 'r', 'price' => '0.01')), array(array('type' => 'payment')));
 t('fun_validation_pay_elements_efb: the add-on prices it (efb_legacy_server_price, with the form id)', array($r['price_total'], $r['form_id']), array(25.0, 42));
 $d = end($GLOBALS['dw']);
-t('...and says it is deprecated (_doing_it_wrong, 4.3.2, removed in the next major version)', array($d[0], $d[2], strpos($d[1], 'removed in the next major version') !== false), array('Emsfb\\_Public::fun_validation_pay_elements_efb', '4.3.2', true));
+t('...and says it is deprecated (_doing_it_wrong, 4.4.0, removed in the next major version)', array($d[0], $d[2], strpos($d[1], 'removed in the next major version') !== false), array('Emsfb\\_Public::fun_validation_pay_elements_efb', '4.4.0', true));
 
 /* keys */
 t('resolve_payment_key_efb without an add-on answer: the string null (as core answered)', $p->resolve_payment_key_efb(null, 'stripeSKey'), 'null');
@@ -54,7 +54,7 @@ foreach (array('pay_stripe_sub_Emsfb_api' => 'AdnSPF', 'pay_stripe_confirm_Emsfb
 
 /* the contract */
 $v = efb_addon_contract_versions()['legacy_gateway'];
-t('the legacy_gateway contract: 2.2 (min 2), deprecated 4.3.2, removal 5.0', array($v['version'], $v['min'], $v['deprecated'], $v['removal']), array(2.2, 2, '4.3.2', '5.0'));
+t('the legacy_gateway contract: 2.2 (min 2), deprecated 4.4.0, removal 5.0', array($v['version'], $v['min'], $v['deprecated'], $v['removal']), array(2.2, 2, '4.4.0', '5.0'));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

@@ -49,7 +49,7 @@ t('the build script is valid bash', trim((string) shell_exec('bash -n ' . escape
 $dir = sys_get_temp_dir() . '/efb-local-assets-' . getmypid() . '/';
 define('EMSFB_PLUGIN_DIRECTORY', $dir);
 define('EMSFB_PLUGIN_URL', 'https://site.test/wp-content/plugins/easy-form-builder/');
-define('EMSFB_PLUGIN_VERSION', '4.3.2');
+define('EMSFB_PLUGIN_VERSION', '4.4.0');
 define('CDN_ZONE_AREA', 'https://cdn.example/lists/');
 $code = '';
 foreach (array('asset_efb', 'local_font_css_efb', 'geo_base_url_efb') as $fn) {
@@ -64,7 +64,7 @@ file_put_contents($dir . 'public/assets/fonts/vazir/font.css', '@font-face{}');
 file_put_contents($dir . 'public/assets/json/geo/json/states/ir.json', '{}');
 clearstatcache();
 $f = EfbLocalAssetsHarness::local_font_css_efb('Vazir, Tahoma, sans-serif');
-t('a bundled font: its local font.css, versioned', is_array($f) && $f[0] === EMSFB_PLUGIN_URL . 'public/assets/fonts/vazir/font.css' && strpos($f[1], '4.3.2.') === 0, json_encode($f));
+t('a bundled font: its local font.css, versioned', is_array($f) && $f[0] === EMSFB_PLUGIN_URL . 'public/assets/fonts/vazir/font.css' && strpos($f[1], '4.4.0.') === 0, json_encode($f));
 t('an unknown family: nothing', EfbLocalAssetsHarness::local_font_css_efb('Comic Sans') === null && EfbLocalAssetsHarness::local_font_css_efb(null) === null);
 t('the lists bundled: the plugin\'s copy', EfbLocalAssetsHarness::geo_base_url_efb() === EMSFB_PLUGIN_URL . 'public/assets/json/geo/');
 @unlink($dir . 'public/assets/fonts/vazir/font.css'); @unlink($dir . 'public/assets/json/geo/json/states/ir.json');

@@ -130,7 +130,7 @@ In diesem Modus durchsucht das Add-on statt einer CSV-Datei die **zuvor übermit
 
 > Wesentlicher Unterschied zum Datensatz-Modus: Hier ist keine Datei und keine externe Datenquelle nötig — die Datenquelle ist das „Gedächtnis" des Formulars selbst.
 
-> **Seit 4.3.2:** Es werden nur die **eigenen** früheren Einträge eines **angemeldeten** Besuchers verwendet (Einträge, die er angemeldet gesendet hat); nicht angemeldete Besucher füllen die Felder selbst aus. Für Werte, die nicht vom Besucher selbst stammen, nutzen Sie einen Datensatz oder eine externe API.
+> **Seit 4.4.0:** Es werden nur die **eigenen** früheren Einträge eines **angemeldeten** Besuchers verwendet (Einträge, die er angemeldet gesendet hat); nicht angemeldete Besucher füllen die Felder selbst aus. Für Werte, die nicht vom Besucher selbst stammen, nutzen Sie einen Datensatz oder eine externe API.
 
 ## Wie erstelle ich eine externe API-Verbindung? (Integrationen automatisch ausfüllen)
 

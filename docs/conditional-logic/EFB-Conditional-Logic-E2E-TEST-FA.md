@@ -861,7 +861,7 @@ Get-Content (Get-Item C:\xampp\htdocs\wp\wp-content\uploads\efb-private\logs\efb
 - `[EFB Email Debug][rule-matched-send]` — رول match شده: rule id، priority، گیرنده، subject و `content_preview`.
 - `[EFB Email Debug][rule-not-matched]` / `[rule-skipped]` — رول‌های رد شده با دلیل (مثلاً `invalid_recipient`).
 - `[EFB Email Debug][dispatch]` — هر ارسال از مسیر `send_email_Emsfb_` (شامل ایمیل پیش‌فرض ادمین و ایمیل کاربر): to، state، subject نهایی و پیش‌نمایش محتوا.
-- `[EFB Email Debug]` (خلاصه handler) — به ازای هر ایمیل compose شده؛ HTML کامل در `wp-content/uploads/efb-private/logs/efb-email-debug-<hash>.log` (از 4.3.2؛ پوشهٔ خصوصی، نامِ وابسته به salt سایت؛ در debug.log نشانی‌ها پوشیده‌اند).
+- `[EFB Email Debug]` (خلاصه handler) — به ازای هر ایمیل compose شده؛ HTML کامل در `wp-content/uploads/efb-private/logs/efb-email-debug-<hash>.log` (از 4.4.0؛ پوشهٔ خصوصی، نامِ وابسته به salt سایت؛ در debug.log نشانی‌ها پوشیده‌اند).
 - `[EFB Email Debug][result]` — نتیجه `wp_mail` به ازای هر گیرنده (`success=true/false` + متن خطا در صورت شکست).
 
 مثلاً برای L1 باید ببینید: `notification-rules` با `active_rules=3`، دو `rule-matched-send` برای `nr1_sales` و `nr2_vip`، یک `rule-not-matched` برای `nr3_support`، `admin-email-suppressed`، `dispatch` برای دو ایمیل دپارتمان (و ایمیل کاربر اگر فعال است)، و `result` موفق برای هر گیرنده.

@@ -49,7 +49,7 @@ trait Legacy_Gateway_Shim {
 
 	public static function legacy_shim_notice_efb($fn, $instead) {
 		if (function_exists('_doing_it_wrong')) {
-			_doing_it_wrong('Emsfb\_Public::' . esc_html($fn), esc_html(sprintf('Part of the deprecated legacy_gateway contract, removed in the next major version of Easy Form Builder: the add-on uses %s. Update the add-on.', $instead)), '4.3.2');
+			_doing_it_wrong('Emsfb\_Public::' . esc_html($fn), esc_html(sprintf('Part of the deprecated legacy_gateway contract, removed in the next major version of Easy Form Builder: the add-on uses %s. Update the add-on.', $instead)), '4.4.0');
 		}
 	}
 }

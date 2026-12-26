@@ -8,7 +8,7 @@
  *    efb_core_spam_checks (Human Shield) may switch the duplicates off;
  *  - soft_checks(): the honeypot filled (or not a string) → honeypot; a missing efb_hp is neutral; one second after
  *    prepare with 3 required → too_fast, five → nothing; no runtime token → neutral unless spam_require_js (no_js);
- *    a token without t0 (issued before 4.3.2) is neutral;
+ *    a token without t0 (issued before 4.4.0) is neutral;
  *  - verdict(): the reasons of every part, efb_spam_verdict may decide (ham / spam / reject), a spam verdict without
  *    reasons says "filter", hostile reasons are dropped;
  *  - the honeypot's markup: hidden from screen readers and the keyboard (aria-hidden, inert, tabindex -1), out of view
@@ -79,7 +79,7 @@ t('no efb_hp key (an old client or a direct REST call) → neutral', $sc(array('
 t('1 second after prepare with 3 required → too_fast', $sc(array('efb_hp' => '', 'runtime_token' => 'x'), $proof(1))['reasons'], array('too_fast'));
 t('5 seconds after → nothing', $sc(array('efb_hp' => '', 'runtime_token' => 'x'), $proof(5))['spam'], false);
 t('exactly 3 seconds → nothing (at least the minimum)', $sc(array('efb_hp' => '', 'runtime_token' => 'x'), $proof(3))['spam'], false);
-t('a token issued before 4.3.2 (no t0) → neutral', $sc(array('efb_hp' => '', 'runtime_token' => 'x'), array('sid' => 's', 'owner' => 'o'))['spam'], false);
+t('a token issued before 4.4.0 (no t0) → neutral', $sc(array('efb_hp' => '', 'runtime_token' => 'x'), array('sid' => 's', 'owner' => 'o'))['spam'], false);
 t('no runtime token → the time cannot be measured: neutral', $sc(array('efb_hp' => ''), null)['spam'], false);
 t('both: honeypot and too_fast, in this order', $sc(array('efb_hp' => 'x', 'runtime_token' => 'x'), $proof(0))['reasons'], array('honeypot', 'too_fast'));
 $set(array('spam_honeypot' => '1', 'spam_min_time' => '3', 'spam_require_js' => '1'));

@@ -5,7 +5,7 @@
  *
  * The table keeps a keyed hash of a link's code, never the code itself, and a mark of the account it was made for (its
  * address; for a new password the current password too): a link ends when one of them changes, as WordPress' own does.
- * A row written before 4.3.2 holds the code itself; it still works for the rest of its day.
+ * A row written before 4.4.0 holds the code itself; it still works for the rest of its day.
  *
  * And sign_in(): the login form's sign-in, with a limit of wrong passwords.
  *

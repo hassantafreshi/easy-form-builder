@@ -1,6 +1,6 @@
 <?php
 /**
- * SEC-04 follow-up (owner decision 6) on a real WordPress: password answers stored before 4.3.2 become the mask.
+ * SEC-04 follow-up (owner decision 6) on a real WordPress: password answers stored before 4.4.0 become the mask.
  * Runs on a PRIVATE COPY of the test site (the shared site is only read; its plugin folder is copied, links
  * followed). Through WP-CLI on the copy:
  *  - entries as 4.3.1 stored them: a form's password field, a register form's password rows (passwordRegisterEFB,
@@ -103,7 +103,7 @@ if ($step === 'seed') {
 } elseif ($step === 'upgrade') {
 	$m = new ReflectionMethod('Emsfb', 'run_upgrade_tasks_efb');
 	$m->setAccessible(true);
-	$m->invoke((new ReflectionClass('Emsfb'))->newInstanceWithoutConstructor(), '4.3.1', '4.3.2');
+	$m->invoke((new ReflectionClass('Emsfb'))->newInstanceWithoutConstructor(), getenv('EFB_OLD') ?: '4.3.1', '4.4.0');
 	echo wp_json_encode(array('log' => \Emsfb\Password_Scrub::log(), 'scheduled' => (bool) wp_next_scheduled(\Emsfb\Password_Scrub::HOOK)));
 } elseif ($step === 'state') {
 	$ids = array_map('intval', explode(',', (string) getenv('EFB_IDS')));

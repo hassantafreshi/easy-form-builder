@@ -1,7 +1,7 @@
 /**
  * Final test before release (2026-11-18).
  *
- *  mail-a  4.3.2 (owner request): the visitor's confirmation e-mail is on by default. In the builder (en 1280, fa_IR
+ *  mail-a  4.4.0 (owner request): the visitor's confirmation e-mail is on by default. In the builder (en 1280, fa_IR
  *          and ar at 375 px) an added Email field shows its "Enable email notifications" switch on (noti 1, email_to,
  *          sendEmail); a second e-mail field stays off; switched off and saved, the form stores it off; the Contact us
  *          quick form gets it; an old form (no noti) opened and saved in the builder stays off.
@@ -34,7 +34,7 @@ module.exports = function (S) {
   }, root || null);
 
   /* ------------------------------------------------------------------ mail-a */
-  scenario('mail-a', '4.3.2 the visitor\'s confirmation e-mail is on by default: an added Email field (en 1280, fa_IR / ar 375) shows the switch on, a second stays off, off is saved off, the Contact us quick form, an old form unchanged', async ({ adminPage }) => {
+  scenario('mail-a', '4.4.0 the visitor\'s confirmation e-mail is on by default: an added Email field (en 1280, fa_IR / ar 375) shows the switch on, a second stays off, off is saved off, the Contact us quick form, an old form unchanged', async ({ adminPage }) => {
     const made = [];
     try {
       for (const loc of ['', 'fa_IR', 'ar']) {

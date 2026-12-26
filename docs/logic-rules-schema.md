@@ -40,7 +40,7 @@ Note (KB §7.4, verified): notification / confirmation / webhook rules are evalu
 the add-on is on or off; only `logic_rules` stop when it is off.
 
 The browser runtime of `logic_rules` loads on the public page when row 0 has the `logic` flag (`"1"`, `1` or
-`true`) **or** `logic_rules` holds at least one rule (4.3.2; before, a form written without the builder needed
+`true`) **or** `logic_rules` holds at least one rule (4.4.0; before, a form written without the builder needed
 `logic:"1"` or its rules ran on the server only). A writer does not have to set the flag.
 
 ## 2. Common rule keys

@@ -764,7 +764,7 @@ class Renewal_Reminder {
 	/**
 	 * Why Pro is off (emsfb_pro 0), for the words of the card: expired (the server said deactive), not_found (the
 	 * server does not know the code), domain (the code was made for another domain), outage (the server could not be
-	 * reached for longer than the grace period), or '' (not recorded: a site from before 4.3.2).
+	 * reached for longer than the grace period), or '' (not recorded: a site from before 4.4.0).
 	 */
 	public static function lapse_cause() {
 		$c = function_exists('get_option') ? (string) get_option(self::OPT_CAUSE, '') : '';

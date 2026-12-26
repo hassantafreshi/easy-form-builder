@@ -163,7 +163,7 @@ sees in the browser (cookies, address, where it is based) is on its settings scr
 
 - Human Shield decides on `rest_pre_dispatch` before the core; its own honeypot and fill time are separate (field names
   differ). Its side-effect stop-loss runs at priority 10 and returns at once when the core said false, so spam spends
-  none of it. No change to the add-on was needed for 4.3.2. Follow-ups for its repository: switch the core's duplicate
+  none of it. No change to the add-on was needed for 4.4.0. Follow-ups for its repository: switch the core's duplicate
   checks off through `efb_core_spam_checks` when its own are on; map "quarantine" to a stored spam entry through
   `efb_spam_verdict` instead of a soft refusal.
 - Shield Security is a separate plugin; its silentCAPTCHA stays a hard gate after the CAPTCHA. A form with both needs

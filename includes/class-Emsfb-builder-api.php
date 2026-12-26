@@ -437,7 +437,7 @@ class Builder_Api {
 					'codes' => array('pay_addon_inactive', 'pay_addon_update', 'pay_plan', 'pay_not_configured', 'pay_currency', 'pay_amount_limit', 'pay_method_currency', 'pay_option_required', 'pay_option_field_missing', 'pay_multiple_fields', 'pay_form_type', 'pay_calc_plan', 'pay_calc_unavailable', 'pay_gw_*'),
 					'visitor_code' => 'pay_not_ready'));
 		}
-		// PAY-OUT (4.3.2): the older Stripe / PayPal / Persia Pay fields (palette ids stripe, paypal, persiaPay) are their
+		// PAY-OUT (4.4.0): the older Stripe / PayPal / Persia Pay fields (palette ids stripe, paypal, persiaPay) are their
 		// add-ons' and deprecated; each add-on has a field on the payment framework (targets, registered now) and core moves
 		// the older forms to it (backup, log, rollback per form). AutoPilot builds new payment forms with the target type.
 		if (class_exists('\\Emsfb\\Payments\\Legacy_Migration')) {
@@ -454,7 +454,7 @@ class Builder_Api {
 			'browser' => array('event' => 'efb:form-saved', 'target' => 'document', 'detail' => array('id', 'created', 'warnings', 'payment_ready', 'payment_issues')),
 			'server' => array('actions' => array('efb_form_saved', 'efb_form_created'), 'context' => array('form_id', 'source', 'user_id', 'warnings')),
 			'warning' => array('code', 'm', 'level', 'field_id', 'addon', 'keys'), 'same_as' => 'the warnings of the save answer (update_form_Emsfb / add_form_Emsfb, Form_Package::import() / update())');
-		// 4.3.2: the visitor's confirmation e-mail (an E-mail field's "SendemailEl" switch) is on by default.
+		// 4.4.0: the visitor's confirmation e-mail (an E-mail field's "SendemailEl" switch) is on by default.
 		$out['email_confirmation'] = array(
 			'v' => 1, 'default' => 'on', 'field_key' => 'noti', 'form_keys' => array('email_to', 'sendEmail'),
 			'rule' => 'A new e-mail field becomes the recipient (noti 1, email_to = its id_, sendEmail true) when email_to names no e-mail field of the form; email_to holds one field, later e-mail fields stay off. Off: noti 0 on the field (and email_to "" when it was the recipient). Saved forms keep their choice.',
@@ -1002,7 +1002,7 @@ class Builder_Api {
 			}
 			$one = self::build_template($catalog[$palette_id], $args, $palette_id);
 			if (isset($one['error'])) return class_exists('\WP_Error') ? new \WP_Error($one['error'], $one['error']) : null;
-			// 4.3.2: an e-mail field is the visitor's confirmation recipient by default (noti 1, form_patch email_to and
+			// 4.4.0: an e-mail field is the visitor's confirmation recipient by default (noti 1, form_patch email_to and
 			// sendEmail), as in the builder on a form without one. A form that has its recipient asks with recipient => false.
 			if (array_key_exists('recipient', $args) && !$args['recipient']) $one = self::email_template_not_recipient($one);
 			$out = $version + array('palette_id' => $palette_id) + $one;
@@ -1042,7 +1042,7 @@ class Builder_Api {
 	}
 
 	/**
-	 * 4.3.2: the visitor's confirmation e-mail is on by default. For a NEW form (built on the server, a template): when
+	 * 4.4.0: the visitor's confirmation e-mail is on by default. For a NEW form (built on the server, a template): when
 	 * email_to does not name an e-mail field of the form, the first e-mail field whose noti is not switched off (0)
 	 * becomes the recipient (noti 1, email_to, sendEmail true); a field already switched on is preferred. A form whose
 	 * email_to names an e-mail field keeps it (that field gets noti 1 only when it has no noti at all). Never run it on a saved form (saved forms keep the owner's choice).

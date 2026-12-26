@@ -87,7 +87,7 @@ t('2 …so a send right after the refresh is not "too fast" (4 s since the start
 $H->fresh_jar();
 $p0 = $H->prepare($fid);
 $a = EfbF11Http::answer($H->submit($fid, $rows(), array('runtime_token' => '', 'request_id' => ''), $p0));
-t('3 no runtime token (a page cached before 4.3.2): neutral, a normal answer', array(!empty($a['success']), (int) $last($fid)['entry_status']), array(true, 0));
+t('3 no runtime token (a page cached before 4.4.0): neutral, a normal answer', array(!empty($a['success']), (int) $last($fid)['entry_status']), array(true, 0));
 $H->ctl('f12-setting', 'spam_require_js=1');
 $H->fresh_jar();
 $p0 = $H->prepare($fid);

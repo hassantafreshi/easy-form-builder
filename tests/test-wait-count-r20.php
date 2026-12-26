@@ -54,7 +54,7 @@ if ( isset( $argv[1] ) && 0 === strpos( $argv[1], '--child=' ) ) {
 	$GLOBALS['efb_nopack'] = ! empty( $argv[2] ) && '--no-pack' === $argv[2];
 	define( 'ABSPATH', __DIR__ . '/' );
 	define( 'EMSFB_PLUGIN_DIRECTORY', $root . '/' );
-	define( 'EMSFB_PLUGIN_VERSION', '4.3.2' );
+	define( 'EMSFB_PLUGIN_VERSION', '4.4.0' );
 	function determine_locale() { return $GLOBALS['efb_loc']; }
 	function get_locale() { return $GLOBALS['efb_loc']; }
 	function __( $t, $d = 'default' ) {

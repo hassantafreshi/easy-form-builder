@@ -571,7 +571,7 @@ class Emsfb {
         if ($this->require_plugin_file_efb('includes/class-Emsfb-proxy-check.php')) {
             \Emsfb\Proxy_Check::register();
         }
-        // SEC-04 follow-up: the one-time scrub of password answers stored before 4.3.2 (WP-Cron, in slices).
+        // SEC-04 follow-up: the one-time scrub of password answers stored before 4.4.0 (WP-Cron, in slices).
         if ($this->require_plugin_file_efb('includes/class-Emsfb-password-scrub.php')) {
             \Emsfb\Password_Scrub::register();
         }
@@ -2176,8 +2176,8 @@ class Emsfb {
             $new_efb = self::email_template_absolute_efb($tpl_efb->emailTemp);
             if ($new_efb !== $tpl_efb->emailTemp) { $tpl_efb->emailTemp = $new_efb; self::get_efbFunction()->set_setting_Emsfb($tpl_efb, isset($tpl_efb->emailSupporter) ? $tpl_efb->emailSupporter : ''); }
         }
-        // FR (4.3.2): an update is not a first run: the first-run e-mail check of an earlier version is over.
-        if ($old_version !== '0.0.0' && version_compare($old_version, '4.3.2', '<')) update_option('emsfb_onboarding_pending', 0, false);
+        // FR (4.4.0): an update is not a first run: the first-run e-mail check of an earlier version is over.
+        if ($old_version !== '0.0.0' && version_compare($old_version, '4.4.0', '<')) update_option('emsfb_onboarding_pending', 0, false);
 
         // Keep only the add-on language files of locales this site uses. A no-op on
         // local sites and git checkouts; never throws, never affects the upgrade.
@@ -2212,9 +2212,9 @@ class Emsfb {
 
         $this->migrate_fix_double_escaped_settings_efb($wpdb);
 
-        // 4.3.2 (SEC-04, owner decision 6): password answers stored before this version are replaced by the mask,
+        // 4.4.0 (SEC-04, owner decision 6): password answers stored before this version are replaced by the mask,
         // in the background (Password_Scrub). Idempotent: started once per site.
-        if (version_compare((string) $old_version, '4.3.2', '<') && class_exists('\Emsfb\Password_Scrub')) {
+        if (version_compare((string) $old_version, '4.4.0', '<') && class_exists('\Emsfb\Password_Scrub')) {
             \Emsfb\Password_Scrub::start();
         }
 

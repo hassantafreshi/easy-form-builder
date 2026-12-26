@@ -7,7 +7,7 @@
  * field and a required password field (at least 8 characters):
  *  - a password that is too short is still refused (the checks see the password);
  *  - a good one is accepted, and the stored entry holds the mask (••••), never the password, anywhere in its content;
- *  - the notification e-mail's table (email_get_content_efb) shows the mask, also for an entry saved before 4.3.2
+ *  - the notification e-mail's table (email_get_content_efb) shows the mask, also for an entry saved before 4.4.0
  *    that still holds a password as typed;
  *  - the other answer is stored as typed.
  * Register and login forms take their own branch (tests/test-login-register-type-confusion.php, test-ap-b4-auth-save.php).
@@ -89,7 +89,7 @@ foreach ( (array) $rows as $r ) { if ( is_array( $r ) && ( $r['id_'] ?? '' ) ===
 t( 'the password row is kept with the mask (the entry shows the field was answered)', is_array( $pw ) && $pw['value'] === $MASK && $pw['type'] === 'password', wp_json_encode( $pw ) );
 t( 'the other answer is stored as typed', is_array( $nm ) && $nm['value'] === 'Jane Roe' );
 
-/* The e-mail's table: the new entry, and an entry from before 4.3.2 that still holds a password. */
+/* The e-mail's table: the new entry, and an entry from before 4.4.0 that still holds a password. */
 require_once EMSFB_PLUGIN_DIRECTORY . 'includes/class-Emsfb-public.php';
 $pub = ( new ReflectionClass( '\\Emsfb\\_Public' ) )->newInstanceWithoutConstructor();
 $pub->efbFunction = $fn;
@@ -97,7 +97,7 @@ $mail_new = $pub->email_get_content_efb( (array) $rows, 'TRK1' );
 t( 'the notification e-mail shows the mask for the new entry', false !== strpos( $mail_new, $MASK ) && false === strpos( $mail_new, 'Zq7Wv' ) );
 $old = array( array( 'id_' => 'nm1', 'name' => 'Name', 'value' => 'Old Entry', 'type' => 'text', 'amount' => 2 ), array( 'id_' => 'pw1', 'name' => 'Password', 'value' => 'legacy-plain-123', 'type' => 'password', 'amount' => 3 ), array( 'type' => 'w_link', 'value' => home_url( '/' ), 'amount' => -1 ) );
 $mail_old = $pub->email_get_content_efb( $old, 'TRK2' );
-t( 'an entry saved before 4.3.2 (password as typed): the e-mail shows the mask, not the password', false !== strpos( $mail_old, $MASK ) && false === strpos( $mail_old, 'legacy-plain-123' ) && false !== strpos( $mail_old, 'Old Entry' ) );
+t( 'an entry saved before 4.4.0 (password as typed): the e-mail shows the mask, not the password', false !== strpos( $mail_old, $MASK ) && false === strpos( $mail_old, 'legacy-plain-123' ) && false !== strpos( $mail_old, 'Old Entry' ) );
 t( 'the mask constant is four bullets', \Emsfb\_Public::PASSWORD_MASK_EFB === $MASK );
 
 $wpdb->delete( $wpdb->prefix . 'emsfb_msg_', array( 'form_id' => $form_id ) );

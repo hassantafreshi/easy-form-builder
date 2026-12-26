@@ -1259,7 +1259,7 @@ class EmsfbEmailHandler {
             return;
         }
 
-        // Before 4.3.2 the log was wp-content/efb-email-debug.log, readable by anyone: removed on the next debug write.
+        // Before 4.4.0 the log was wp-content/efb-email-debug.log, readable by anyone: removed on the next debug write.
         if (defined('WP_CONTENT_DIR') && file_exists(WP_CONTENT_DIR . '/efb-email-debug.log')) {
             wp_delete_file(WP_CONTENT_DIR . '/efb-email-debug.log');
         }

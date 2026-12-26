@@ -369,11 +369,11 @@ class Install {
 
 		$applied = array();
 
-		// 4.3.2 (B10 hand-off, UPG-01): everything 1.4, 1.10 and 1.12 add to emsfb_msg_ at once (see
+		// 4.4.0 (B10 hand-off, UPG-01): everything 1.4, 1.10 and 1.12 add to emsfb_msg_ at once (see
 		// upgrade_msg_table()). The per-version steps below then find their part present and skip it.
 		$applied = array_merge( $applied, self::upgrade_msg_table() );
 
-		// 4.3.2, DB version 1.15: room for the longer confirmation codes (Track_Code).
+		// 4.4.0, DB version 1.15: room for the longer confirmation codes (Track_Code).
 		$applied = array_merge( $applied, self::upgrade_code_columns() );
 
 		// emsfb_form.status came after 3.9.x and create_table_if_absent() never

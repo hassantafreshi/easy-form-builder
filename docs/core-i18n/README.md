@@ -95,7 +95,7 @@ Item 2 and 3 would remove roughly half of the 58 spawns.
 
 ## Settings › Localization: only the changed phrases (L10N-1, phase 2)
 
-Up to 4.3.2 the Localization screen (`act_local_efb`) saved the whole phrase object in the settings row (`text`), in the
+Before 4.4.0 the Localization screen (`act_local_efb`) saved the whole phrase object in the settings row (`text`), in the
 language the screen was shown in. A phrase that an update reworded or newly translated then kept its old text on that
 site for good. Now:
 
@@ -111,7 +111,7 @@ site for good. Now:
 - **Move (once, on `init` and before `setting_version_efb_update()` overwrites `efb_version`; option `emsfb_l10n_diff`):**
   an entry is kept only when it differs from the current defaults in the site's language, English and each
   administrator's profile language (the languages the old screen could have saved it in), and, for a row whose
-  `efb_version` is 4.3.2 or earlier, from the 4.3.1 / 4.3.2 defaults in `includes/data/l10n-legacy-defaults-efb.php`.
+  `efb_version` is older than 4.4.0, from the defaults of 4.3.1 and of the 4.3.2 test builds in `includes/data/l10n-legacy-defaults-efb.php`.
   A row of an unknown version is compared with the current defaults only. The eleven phrases the old compatibility code
   (`normalize_text_settings_compat()`) forced to their defaults are dropped; that code is not used after the move, so
   those phrases can be changed now. Phrases of add-ons that are not active are kept (their defaults are unknown here).
@@ -119,7 +119,7 @@ site for good. Now:
 - **Screen:** `includes/admin/assets/js/l10n-settings-efb.js` and `css/l10n-settings-efb.css`: a "Changed" mark, the
   default under a changed phrase, "Reset this phrase", "Reset all", a search box (key, text or default) with a count,
   "Show changed only". `efb_var.l10n.o` gives the defaults of the changed phrases. The save sends only the changes.
-- **When you reword a phrase:** run `php tests/core-i18n/l10n-legacy-snapshot.php` (it reads 4.3.1 and 4.3.2 from git
+- **When you reword a phrase:** run `php tests/core-i18n/l10n-legacy-snapshot.php` (it reads 4.3.1 and the 4.3.2 test build from git
   and writes the snapshot of their defaults that this version words differently). `tests/test-l10n-overrides.php` fails
   until you do. Only the shapes `"key" => $state && isset($ac->text->key) ? … : __('…')` and `'key' => __('…')` in
   `text_efb()` and `includes/phrases.php` are read; a phrase built another way (sprintf, a computed value) has no

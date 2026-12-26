@@ -650,7 +650,7 @@ as translated. Keep placeholders, HTML, plurals and RTL. Keep approved wordpress
 "tested", "pack built" and "published" as four separate states.
 
 ```bash
-php tests/core-i18n/extract.php [--version=4.3.2] [--wp-cli=<path to wp-cli.phar>]  # refresh catalog.json + .pot; prints new/reworded/obsolete
+php tests/core-i18n/extract.php [--version=4.4.0] [--wp-cli=<path to wp-cli.phar>]  # refresh catalog.json + .pot; prints new/reworded/obsolete
 php tests/core-i18n/delta.php                    # release summary; exit 10 = some locale has work
 php tests/core-i18n/status.php [--json]          # every locale vs source.json
 php tests/core-i18n/prepare-locale.php --locale=de_DE   # seeds from wp.org/published/existing; prints "N phrases, M ready, K to translate"

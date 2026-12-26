@@ -1,4 +1,4 @@
-# Plugin Check: waivers for Easy Form Builder 4.3.2
+# Plugin Check: waivers for Easy Form Builder 4.4.0
 
 The release rule (QA plan, exit criteria; `docs/release/RELEASE.en.md` §3): Plugin Check on the built zip shows
 0 errors, or each remaining sniff has a written waiver here. Batch B6 (PC-01, SEC-03, SEC-05) fixed the errors at
@@ -10,7 +10,7 @@ their root; what is left is listed below with the reason it stays.
 | Before B6 (commit 90571c7c, Plugin Check 2.2.0) | 282 | 1,791 |
 | After B6 (the zip of the B6 report) | 5 | 1,772 |
 | Final regression, before its fix (zip of `e624c7bd`): 2 `NotPrepared` errors in `includes/payments/class-Emsfb-payment-admin.php` | 7 | 1,776 |
-| Final regression, the 4.3.2 release zip (`bin/build-zip.sh --ref c2f6c32a`, sha256 `1ae016e9…`) | 5 | 1,775 |
+| Final regression, the zip of the 4.3.2 test build (`bin/build-zip.sh --ref c2f6c32a`, sha256 `1ae016e9…`) | 5 | 1,775 |
 | Phase-2 final regression, before its fix (zip of `f93f17f4`): 10 `NotPrepared` (stock pools, pool ledger, sealed drafts, coupon `ALTER TABLE`), 6 `OutputNotEscaped` (recurring leftover notice, coupon form, Payments style), 1 `strip_tags` (`L10n_Overrides::norm()`), all fixed in `cdff23f8` | 23 | 1,943 |
 | Phase-2 final regression, after the fix (`bin/build-zip.sh --ref cdff23f8`, sha256 `5db1e0a9…`) | 5 | 1,941 |
 | Phase-2 final regression, the final zip (`bin/build-zip.sh --ref 147a38bf`, sha256 `cb5cc1fe…`) | 5 | 1,941 |

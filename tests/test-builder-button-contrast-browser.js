@@ -66,7 +66,7 @@ const c = makeChecker();
     c.check('efbBuilderApi.setForm(): a new label / button pair under 4.5:1 → low_contrast (ratio, the class that reads, the path), nothing changed', api.set && api.set.code === 'low_contrast' && api.set.ratio < 4.5 && api.set.fix === 'text-white' && api.set.path === 'rows[0].el_text_color' && /4\.5:1/.test(api.set.msg) && api.unchanged, api);
     c.check('efbBuilderApi.setFormSettings(): the same refusal for el_text_color; a pair that reads is set', api.settings && api.settings.code === 'low_contrast' && api.unchanged2 && Array.isArray(api.ok) && api.ok[0] === 'button_color', api);
 
-    // A form that already has a poor pair (made before 4.3.2) still round-trips.
+    // A form that already has a poor pair (made before 4.4.0) still round-trips.
     const rt = await page.evaluate(() => {
       valj_efb[0].button_color = 'btn-darkb'; valj_efb[0].el_text_color = 'text-labelEfb';
       const f = efbBuilderApi.getForm();

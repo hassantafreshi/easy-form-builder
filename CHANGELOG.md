@@ -1,10 +1,10 @@
 # Easy Form Builder: full changelog
 
 Every change of each release, with the notes for developers and add-on authors. `readme.txt` keeps a short,
-user-facing summary of each release; this file keeps everything. Batches that change the plugin before 4.3.2 is
-published add their lines to the 4.3.2 section below.
+user-facing summary of each release; this file keeps everything. 4.3.2 was the number of the
+test builds of 4.4.0; it was never published.
 
-## 4.3.2
+## 4.4.0
 
 Database version 1.3 → 1.13 (the steps run automatically on the first request after the update). Requires
 WordPress 6.3 or later and PHP 7.4 or later.
@@ -208,7 +208,7 @@ WordPress 6.3 or later and PHP 7.4 or later.
   its &efbq= filters; efb_admin_date_efb() writes the admin's dates in the site's digits.
 * Fixed (QA1-012): Versions › Compare normalises types (1 / true / "1"), ignores EfbVersion and amount, names changes
   in words.
-* Fixed (QA1-013, FR): a lapsed Pro site shows its "Pro paused" card, not the plan picker; an update from before 4.3.2
+* Fixed (QA1-013, FR): a lapsed Pro site shows its "Pro paused" card, not the plan picker; an update from before 4.4.0
   ends the first-run e-mail check.
 * Fixed (QA1-002, 003, 016 … 019, 022, 024, 025, 027, 029): the builder's fields are tab stops that open with Enter, with
   a "Skip to the form" link; the shared dialog manages focus (Esc, trap, return); the Jalali / Hijri tiles add Date
@@ -259,12 +259,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Fixed: the Pro gem after a field setting's label no longer covers the label (RTL and LTR); Settings › Privacy's descriptions are the size of the other descriptions; the survey template's labels and the answers of several admin and REST routes are translatable (PUB-03).
 
 * New (LIFE-01): Settings › Privacy › "Delete all data when the plugin is deleted" (off by default). Deleting the plugin from the Plugins screen always removes its scheduled events, transients and temporary preview drafts; with the switch on it also removes the plugin's tables, options, private upload folder, the Media Library files of entries, its post and user meta, capabilities and roles. On a network each site decides for itself; user meta goes once no site keeps its data. Deactivating removes every scheduled event of the plugin and its add-ons (four named ones before) and deletes nothing else. Developers: uninstall.php, Emsfb\Lifecycle (includes/class-Emsfb-lifecycle.php), setting prv_delete_on_uninstall (registry setting:privacy_site).
-* Security (SEC-04 follow-up): password answers stored before 4.3.2 (password fields, the register and login forms' password rows, and their edits in the entries' history) are replaced by the same mask (••••) once, after the update, in the background (WP-Cron, slices of 2,000 entry ids, an 8-second budget per run, continued from an administrator's screen when WP-Cron does not run). Until it has reached an entry, the CSV and Excel exports mask those answers themselves. The result is kept in the option emsfb_password_scrub and written once to the PHP error log. 1,000,000 entries on MySQL 8.4: three runs.
+* Security (SEC-04 follow-up): password answers stored before 4.4.0 (password fields, the register and login forms' password rows, and their edits in the entries' history) are replaced by the same mask (••••) once, after the update, in the background (WP-Cron, slices of 2,000 entry ids, an 8-second budget per run, continued from an administrator's screen when WP-Cron does not run). Until it has reached an entry, the CSV and Excel exports mask those answers themselves. The result is kept in the option emsfb_password_scrub and written once to the PHP error log. 1,000,000 entries on MySQL 8.4: three runs.
 * Changed (FR-01): the first-run plan chooser says what each plan gets, as the add-on catalogue gives it: Free lists its free add-ons; Free Plus lists payments (Stripe, PayPal and other gateways) and conditional logic, calculations and CAPTCHA as its free add-ons and the small "Powered by Easy Form Builder" link; only the Pro add-ons are locked; Pro lists every add-on and Human Shield. One badge (Recommended); readable colours (at least 4.5:1) and a named Close button.
 * Fixed (BUG-03): a field settings edit reaches the form within 150 ms on any form (on a form with a country list it took about 2 s, behind a busy overlay); Settings › Localization's inputs have their own ids (efbLoc_<key>; a phrase key could collide with another id of the screen) and names; the global search shows dates in the site's format and digits like the entries list, and a partial search works on SQLite (WordPress Playground).
 * i18n (PUB-03): the ready-made form templates' texts (labels, help texts, step titles, headings, choices) are 220 phrases of the phrase list (includes/admin/template-phrases-efb.php, context "form template", efb_var.text on the Create screen), so a form made from a template follows the site's language once translated; typos in the templates fixed. The builder's Calculation tile and the e-mail subject box use phrases.
-* Changed (UPG-01): the 4.3.2 schema update changes emsfb_msg_ in two statements instead of five: the eight new columns with ALGORITHM=INSTANT (no table copy), then the six keys together; a server without INSTANT gets one combined ALTER. 1,000,000 entries: 28.3 s → 5.9 s on MySQL 8.4, 6.2 s on MariaDB 10.11 (Install::upgrade_msg_table()).
-* Changed (COMP-01): on WordPress older than 6.3 (a copy of 4.3.2 on a site that was not updated) the plugin loads nothing and shows "Easy Form Builder is paused" with both versions and an Update WordPress button; forms, entries and settings are kept. mb_chr(), mb_ord() and utf8_encode() are no longer called (mbstring is optional; WordPress polyfills them only from 7.1 / 6.9). Removed the workarounds for WordPress before 6.3 (block registration, CAPTCHA script loading, Cache_Compat); object-cache group flushes only where the cache supports them (wp_cache_supports).
+* Changed (UPG-01): the 4.4.0 schema update changes emsfb_msg_ in two statements instead of five: the eight new columns with ALGORITHM=INSTANT (no table copy), then the six keys together; a server without INSTANT gets one combined ALTER. 1,000,000 entries: 28.3 s → 5.9 s on MySQL 8.4, 6.2 s on MariaDB 10.11 (Install::upgrade_msg_table()).
+* Changed (COMP-01): on WordPress older than 6.3 (a copy of 4.4.0 on a site that was not updated) the plugin loads nothing and shows "Easy Form Builder is paused" with both versions and an Update WordPress button; forms, entries and settings are kept. mb_chr(), mb_ord() and utf8_encode() are no longer called (mbstring is optional; WordPress polyfills them only from 7.1 / 6.9). Removed the workarounds for WordPress before 6.3 (block registration, CAPTCHA script loading, Cache_Compat); object-cache group flushes only where the cache supports them (wp_cache_supports).
 * New: a form made by an assistant (AutoPilot) or an import can be a draft: visitors do not see it (its shortcode, block and widgets show nothing), administrators see it with a notice so they can try it. Publish it with the Publish button in the forms list.
 * Fix: on a phone, the form builder's field settings panel takes the whole width (it was a narrow strip and the payment field's settings did not fit), and Settings uses the full width of the screen on every tab (texts and the "Forms moved" list wrapped word by word).
 * Fix: the form builder draws a form made elsewhere (an import or an assistant) whose settings have no button texts, icons or colours, and its settings panels open; it uses the values of a new form, and the form keeps them when you save it.
@@ -282,7 +282,7 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Fixed (QA3-004, QA3-006): the Pro card's title is readable (1.02:1 before) and the Telegram screen without Pro shows it (it was blank). Human Shield (Pro) shows the Pro card on other plans; Address search leaves the menu on Free.
 * Changed (QA5-001): `Form_Package::delete($form_id, $token, $force = false)` refuses with 409 `package_form_in_use` a form changed since its import, published or with entries, unless `$force`.
 * Developers: 19 methods without a caller removed to keep the core size budget (none used by an add-on, Data Tools or the AI plugin).
-* Developers: form package 1.2: Form_Package::read() / update() (form.update: patches to a saved form with base_hash, through the builder's own save path; refusals stale_hash, unknown_field, addon_required, plan_required; REST Emsfb/v1/admin/forms/{id}/package and /update for the plugin's admins, cookie + nonce or an application password), import() name_policy (keep | suffix | fail) and status (draft), publish() / set_status() (REST /publish, /status), action efb_form_status_changed; efb:form-saved and the efb_form_saved / efb_form_created hooks carry the save warnings; field_templates_efb() answers addon_required for an add-on's field while the add-on is not active (as efbBuilderApi.newItems()); capabilities.payment_gateways lists every gateway with installed / active / plan / addon; capabilities.save_events, form_update, form_status; EMSFB_PLUGIN_VERSION and the registry say 4.3.2 (the registry said 4.3.1). No database change (a draft is the existing emsfb_form.status column = 2).
+* Developers: form package 1.2: Form_Package::read() / update() (form.update: patches to a saved form with base_hash, through the builder's own save path; refusals stale_hash, unknown_field, addon_required, plan_required; REST Emsfb/v1/admin/forms/{id}/package and /update for the plugin's admins, cookie + nonce or an application password), import() name_policy (keep | suffix | fail) and status (draft), publish() / set_status() (REST /publish, /status), action efb_form_status_changed; efb:form-saved and the efb_form_saved / efb_form_created hooks carry the save warnings; field_templates_efb() answers addon_required for an add-on's field while the add-on is not active (as efbBuilderApi.newItems()); capabilities.payment_gateways lists every gateway with installed / active / plan / addon; capabilities.save_events, form_update, form_status; EMSFB_PLUGIN_VERSION and the registry say 4.4.0 (the registry said 4.3.1). No database change (a draft is the existing emsfb_form.status column = 2).
 * Changed (Conditional Logic): a jump that moves the visitor forward (for example from step 2 to step 4) because of their answers skips the steps in between: their fields are no longer required, checked, priced or stored, and Previous goes back over them. If the visitor goes back and chooses differently, those steps are asked again. A payment form whose payment field is on a skipped step takes no payment. The server applies the same rule to the answers it receives.
 * Changed (payment gateways are add-ons): the Stripe, PayPal and Persia Pay code left the plugin for their add-ons. Their field settings in the builder, their keys (each add-on has its own settings page; Settings › Payments links to it; the keys moved there once, automatically, encrypted), their server-side pricing and their payments pages are the add-ons'. A site whose add-on is older than this version shows "Update … to keep using it with this version." instead of taking a payment; nothing is charged twice.
 * New: the Stripe, PayPal and Persia Pay (ZarinPal) add-ons each add a payment field on the payment framework (Stripe Checkout, PayPal, ZarinPal: pay, retry, receipts, refunds from the Payments screen). Forms that used the older fields are moved to them one by one, automatically: the same amounts, earlier entries and receipts as they were. Settings › Payments lists the moved forms, with "Move back" (the form exactly as before) and "Move now". Subscription forms stay on the older field.
@@ -580,7 +580,7 @@ WordPress 6.3 or later and PHP 7.4 or later.
   attaching anything twice. The files belong to the waiting order of that form (`Upload_Guard::order_bucket()`); an order
   started before the update still completes, and asks for the file as before. Needs the newer Persia Pay add-on. An answer whose field is not on the page any more
   no longer stops the others from coming back. A paid visitor who loads the page again before the form is sent still reads
-  that it is paid, with the answers and files, and is not offered the pay button. The payment field of 4.3.2 keeps the entry and its files before the visitor
+  that it is paid, with the answers and files, and is not offered the pay button. The payment field of 4.4.0 keeps the entry and its files before the visitor
   leaves and was not affected. Tests: `tests/test-upload-pay-return-http.php`, `tests/test-persiapay-file-return.js`,
   `tests/test-persiapay-cancel-r21.js`.
 * Hardening: the older Stripe, PayPal and Persia Pay fields. PayPal order, capture and subscription ids are read only in
@@ -758,9 +758,160 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Changed: in the customer portal an entry that waits for its payment cannot be closed by its owner (the site's staff can);
   a paid one is closed and reopened as before. Tests: `tests/test-portal-core-http.php`.
 
+### Forms in every theme
+
+* Fixed: on a dark page the form's texts could be hard to read. The browser measures the texts; the form gets a white
+  sheet, or light text on the owner's own dark ground, only when that leaves fewer weak texts. The owner's colours, dark
+  cards and dark pop-ups are kept, and a theme's dark-mode switch is followed.
+* Fixed: a form is exactly as wide as its column (the negative side margins are gone). A form with its own background or
+  border keeps its inner space.
+* Fixed: buttons, drop-down lists, calendars, tick boxes, payment marks, picture cards, pop-ups and the PDF viewer keep
+  their look in themes that restyle such parts; the form's own `#body_efb_N` CSS still wins.
+* Fixed: the plugin's styles and scripts no longer change the page around the form: the theme's own lists and pop-ups
+  work, and the login page keeps its combined files.
+* Fixed: the colour chosen for typed text shows in themes that colour every input (Twenty Twenty-One, Astra).
+* Fixed: a form printed after the footer scripts gets its styles, scripts and data. Tests:
+  `tests/test-form-in-themes-browser.js`, `tests/test-form-look-browser.js`, `tests/test-late-footer-form-wp.php`,
+  `tests/test-login-page-files-wp.php`.
+
+### In plain words, for site owners
+
+* Fixed: On phones the signature field could not be signed when a speed plugin delays JavaScript (also in 4.3.1.1): a finger scrolled the page instead of drawing. The pad starts whenever its script loads, holds the finger on the pad only, and no longer changes the page's scrolling style; a Drawing Board waits for its add-on's script.
+* Fixed: Easy Form Builder excluded from "Delay JavaScript" while jQuery or inline scripts are still delayed (also in 4.3.1.1): the form no longer turns into "jQuery is not loaded" when the visitor waits more than 10 seconds before the first tap, and a form whose data comes late can be sent.
+* Fixed: In the same setup a first stroke on a signature pad on a phone scrolled the page and drew nothing; and with scripts loaded async (Hummingbird Asset Optimization) the form could stay on its loading screen (also in 4.3.1.1).
+* Security: The limit on confirmation code lookups could be avoided with forged address headers (reported by thientc through WPScan). Client-IP is no longer read, X-Forwarded-For is read from the right as the proxy appends it, and every per-visitor limit (confirmation code lookups, requests per minute, drafts, uploads, payments, verification codes, password recovery, replies and password-locked forms) counts an IPv6 visitor per /64. With the IP setting "Do not store", a password-locked form no longer locks every visitor after one visitor's failed tries. If your proxy passes the visitor's X-Forwarded-For on without appending to it, set it to append or overwrite the header (nginx: $proxy_add_x_forwarded_for). A proxy outside your own network can be declared with the EFB_TRUSTED_PROXIES constant or in Human Shield's "Trusted proxy IPs".
+* Hardening: Behind a proxy on the same server or private network, a visitor's address is now read only from a proxy the plugin has confirmed or you have declared. Most sites need nothing: the plugin checks it by itself, and shows a notice with one button when it cannot. See the FAQ about reverse proxies.
+* Hardening: New confirmation codes are longer and made with a secure random generator, in the style you chose; codes sent before keep working. The limit on wrong codes now covers replies too, and a visitor's page receives only the text, date and writer of each reply.
+* Fixed: Pressing Next or Send while a verification code is being checked now says "Please wait, we are checking your code…" at the field instead of doing nothing.
+* Fixed: A value already used (a unique field) on a multi-step form now takes the visitor back to that field with the message under it, keeping everything they typed, instead of an error page.
+* Fixed: Saving Settings while the licence server cannot be reached now saves your other settings, keeps your activation code and plan, and tells you the licence could not be checked.
+* Fixed: A settings row that says Pro but holds no activation code no longer turns every Pro and Free Plus field into "unavailable" for visitors; the site uses Free Plus until a code is entered.
+* Fixed: The later verification-code messages (security check first, verified with your account) now reach translated sites.
+* Fixed: After an update, the Stripe, PayPal and ZarinPal secret keys kept in the plugin's settings are encrypted too once their older payment forms have been moved (they stayed in plain text when the move finished after the keys were encrypted).
+* Fixed: The Stripe, PayPal and ZarinPal secret keys kept in the plugin's settings are encrypted only after the payment add-on has moved them to its own settings, so an older payment form never ends up with an unusable key.
+* Fixed: Copying fields in bulk or adding them from My fields gives each copy of a name or address its own group, and calculations and logic rules point to the copies.
+* Fixed: Bulk delete keeps the fixed fields of a login or sign-up form, as the canvas does, and says so.
+* Fixed: Bulk "Required" works on Persian and Hijri date fields; bulk width in the Mobile view sets the width on phones.
+* Fixed: A floating label no longer covers the error message, help text above the box, or a prefix or suffix; with the label hidden on phones the placeholder shows.
+* Fixed: The accessibility check judges button text on its button and the step background as it is drawn, and its one-click fix changes only the colour it reported.
+* Fixed: A new step picture starts with a 55% overlay that passes the contrast check; trying "Picture" no longer changes the text colour, and a picture the site would not keep is refused with the reason.
+* Changed: With the OceanWP theme, Next, Previous and Send stay link buttons until you change Theme compatibility; a notice explains why.
+* My Fields 1.0.1: payment fields of every gateway are left out, names with "<" are kept as typed, and a save the database did not keep is reported.
+* Fixed: Admin screens no longer show &#039; or &amp; instead of an apostrophe or an ampersand (Verification settings, versions kept, the upgrade dialog, the dashboard widget, the e-mail template builder, the Sandbox item in the admin bar, the Google Sheets settings page).
+* Fixed: The builder's setting panels, Undo / Redo tips, High contrast, Theme compatibility, the Colors & Fonts dialog, the Verification test message and the Google Sheets notices no longer show &#039; or &amp;; in Persian, wp_sms_send() reads left to right.
+* Fixed: The confirm dialog, Ranking results, the step background panel, the field rules' error-message boxes and counter, Partial answers, the Localization list and several notices and tooltips no longer show &#039; or &amp;.
+* Fixed: The builder preview's inline errors, server messages (Ranking results, stock pools, Reset the counters, Privacy), the entries CSV, the content preview, the Print item, the payment field's See options button, the plan downgrade dialog and the Auto-Populate add-on's sign-in help no longer show &#039;, &amp; or &quot;.
+* Fixed: Error messages in the Entries screen (export, notes, resend, edit and upload), the builder's Versions dialog and shortcut setting, and the Auto-Populate add-on's form list no longer show &#039; or &amp;.
+* Fixed: The deactivation feedback dialog and the review request dialog no longer show &#039; or &amp; in translated texts and error messages.
+* Fixed: Going back to an older version and then updating again no longer turns Pro off; the plugin screens warn before an older version is installed, with a "Prepare to go back" button.
+* Fixed: The Telegram bot token, the Google Sheets private key, payment secret keys and settings from older versions are now stored encrypted too.
+* Fixed: With WP SMS chosen and no admin phone number set, sending a form no longer fails; the plugin screens say the phone number is missing.
+* Fixed: The older Persian and Hijri date pickers work together on one page.
+* Fixed: A timed form no longer refuses the answers when its start cookie is missing.
+* Fixed: "Same as" another address no longer blocks sending when conditional logic hides the target address.
+* Fixed: The e-mail typo hint no longer suggests changing correct addresses such as yahoo.co.in or mail.de.
+* Fixed: Deleting a form or an entry gives back exactly the shared stock places its entries took.
+* Fixed: A PDF from the site's own media library is shown when the media files are on another host (CDN).
+* Fixed: A saved draft brings back fill-in-the-blanks answers; the banner names any answer the visitor has to fill in again.
+* Fixed: The entries viewer shows fill-in-the-blanks answers in the right blanks.
+* Fixed: A payer coming back to a locked form sees the payment result after unlocking it.
+* Fixed: A solved CAPTCHA is kept when a code request fails for another reason; a reused check no longer expires early.
+* Fixed: Unique answers with "ignore letter forms" also find older Arabic and Persian answers right after the setting is changed.
+* Fixed: An unreadable activation code keeps Pro for 30 days only, with a notice of the days left.
+* Fixed: A signature's Clear button always has a label.
+* Fixed: A password, age or access-list lock now also applies when the page is opened from a payment return link.
+* Fixed: Kiosk mode: when the form starts again for the next person, the age question and the time limit start afresh too.
+* Fixed: A timed form keeps its deadline on the server; an answer sent without a recorded start asks the visitor to reload the page.
+* Fixed: A redirect delay shorter than 10 seconds no longer shortens the 10 seconds given to visitors who ask for less motion.
+* Fixed: "Duplicate" of a password-locked form keeps its password.
+* Fixed: Weekly hours no longer announce a next opening after the form's final closing date.
+* Fixed: Values locked by an access list cannot be left out of an answer to change them.
+* Fixed: Sealed guest drafts are found by WordPress' personal data export and erase tools.
+* Fixed: After the site's security keys change, stored keys and the activation code are kept (never wiped) and the Pro plan stays; the Dashboard explains what to re-enter.
+* Fixed: A read-only field no longer keeps a value a logic rule stopped writing, so the answer is accepted.
+* Fixed: A read-only price inside a section a rule hides is not charged.
+* Improved: Settings › Localization can restore the phrases saved before the update moved them.
+* Fixed: AutoPilot: adding the first field to a brand-new form through the builder API gives the form its first step, so the field shows on the published form.
+* Fixed: Right-to-left screens and forms no longer force every part of the plugin right to left, so parts meant to read left to right (codes, keys, masked numbers) do so without special rules.
+* Security: CAPTCHA secret keys, the activation code and the e-mail link key are stored encrypted in the database, and admin pages no longer receive them.
+* Fixed: On Persian sites the Pro price reads "۱٫۴ میلیون تومان" when the price from the server is not available.
+* New: Smart tags such as {field:id}, {entry:track} and {site:name} work in the global e-mail template (Settings › Email template), filled in for each entry like the form's own e-mail.
+* New: E-mail smart tags {access_id} and {access_name}: who opened a form through an Access List (never a password), in the form's e-mails and the global e-mail template.
+* Changed: Settings › Localization saves only the phrases you change, so the others follow plugin updates and your site's language. The list marks changed phrases, shows each one's default, and has a search box, "Show changed only", "Reset this phrase" and "Reset all".
+* Fixed: Sites that saved the Localization list before keep only the phrases they really changed: reworded and newly translated phrases now show after an update.
+* Changed: Conditional Logic: a hidden field offers the conditions that suit its value (number, date or text), is marked "(hidden)" in the field list and is no longer offered as the target of an action. Update the Conditional Logic add-on.
+* Fixed: A price field that is read-only (its "disabled" setting) and computed by a Conditional Logic rule is now charged. Update the Conditional Logic add-on.
+* New: Discount codes for payment forms (Pro): percent or fixed amounts per currency, a minimum total, use limits and dates, managed under Payments › Discount codes. The visitor applies a code in the payment field and the server checks it again.
+* New: Tax and fees on payment forms: a tax rate added to the price or included in it, and a fixed or percent fee, each with its own label, shown in the summary, the entry and the payment details.
+* New: Payment receipts: the payer can get an e-mail receipt with the amount, discount, tax and fee once the payment succeeds.
+* New: Several payment gateways on one form (Pro): the visitor chooses how to pay; the server accepts only a gateway that can take that form's payment.
+* New: Download the Payments list as a CSV file, with the same filters as the screen.
+* New: Stripe, PayPal, Mollie, Xendit and Paymob show the visitor each item, the tax and the fee on their payment page where their API allows it. Update these add-ons.
+* Fixed: A paySelect answer keeps the price of the chosen option in the entry, the e-mail and the CSV, as a radio-button answer does.
+* Fixed: Older Stripe, PayPal and Persia Pay payment forms charge a priced choice even when the browser leaves its price out. Update these add-ons.
+* New: Recurring payments (Pro): charge every day, week, month or year, with a number of payments, a free trial and a setup fee. The visitor sees what is paid today and what each renewal costs; renewals, failed renewals and cancellations are listed in Payments, and the owner or the payer can cancel.
+* New: Stripe, PayPal and Mollie take recurring payments through their own subscriptions. Update these add-ons.
+* New: A payment form locked with an Access List keeps the visitor's access ID in the entry saved before the payment.
+* Changed: Older Stripe and PayPal subscription forms move to the new payment fields once the add-on is updated and the site has Pro. Subscriptions they already started keep running and stay on the add-on's Older payments screen.
+* Fixed: A percent discount, a tax or a fee is rounded to whole units where the gateway takes no smaller amount (PayPal in HUF and TWD, Xendit in IDR), so the payment is no longer refused. Update these add-ons.
+* Fixed: A subscription with a set number of payments now always stops after the last one: Stripe ends it on its own on the right date, and the count no longer stops working after more than 24 payments or after the payer undoes a cancellation. Update the Stripe add-on.
+* Changed: A gateway that cannot end a subscription by itself after a set number of payments no longer offers "Number of payments" (the builder says why); such a subscription runs until it is canceled.
+* Fixed: Stripe charges Icelandic króna (ISK) and Ugandan shilling (UGX) amounts correctly (they were 100 times too low) and Malagasy ariary (MGA) in whole ariary (it was 100 times too high). Update the Stripe add-on.
+* Fixed: PayPal: after a free trial, the first real charge is listed as a payment of the subscription and counted. Update the PayPal add-on.
+* Fixed: PayPal: a recurring form whose renewal would have a fraction PayPal cannot take (HUF, TWD) is refused before anything is stored, also with a free trial. Update the PayPal add-on.
+* Fixed: Mollie: a recurring form offers the visitor only the payment methods that can start a subscription. Update the Mollie add-on.
+* Fixed: When the payment provider cannot be reached right after the first payment, starting the subscription is tried again (after 5 minutes, then up to 2 days); the Payments screen shows it, and only if every try fails are you and the payer told.
+* Fixed: A discount code used on a subscription's first payment is counted as used, and a checkout that was not finished gives the code back.
+* Fixed: The daily subscription check no longer misses open subscriptions on sites with many ended ones.
+* Fixed: Payment forms from before 4.4.0 that kept a repeat setting from an older payment field keep charging once, as before. The Payments screen lists them with a one-click "Make it a subscription"; the original form is kept in a backup.
+* Changed: Before going back to a version before 4.4.0, Easy Form Builder now warns about subscription forms, which would charge their payers only once there, and offers to move the moved forms back first.
+* Fixed: A discount code that payments already used or still wait for can no longer be renamed, nor deleted while payments wait, and a code limited to one use per e-mail cannot be used twice by two payments sent at once.
+* Fixed: The Payments list's CSV link keeps a search with "+", "&" or "#" in it.
+* New: Form access: a form password or access code, a minimum age, opening hours, a time limit to fill the form, a landing page and a timed redirect after sending, different end messages by answer, and a kiosk mode that resets the form. Saved drafts are encrypted.
+* New: Access List add-on (Pro): let only the people on your list open a form, checked against a list you upload, a Google Sheet, your own web address, or a one-time code by e-mail or SMS (SMS through the WP SMS plugin).
+* New: "Only once" values can compare exactly, ignoring case, or also ignoring Arabic and Persian letter forms (ي/ی, ك/ک). A repeated e-mail address now reads "This email address has already been used.", and you can change that text.
+* New: E-mail fields suggest a fix for common typos ("Did you mean name@gmail.com?") with a one-click "Use this" button. It never blocks sending and is on for new e-mail fields.
+* New: A custom HTML name attribute for text fields (for browser autofill and developers), checked to be safe and unique in the form.
+* New: "Do not accept an empty form": a form setting that refuses a submission with nothing but empty answers or untouched default values, with your own message. The server checks it too.
+* New: Suggestions while typing for text fields (a list the visitor can pick from or ignore).
+* Fixed: A help text shown "while the field has focus" no longer moves the Send button away from a click.
+* New: Choice groups: a line "## Group name" in "Add in bulk" (or the Group box of a choice) groups choices under a heading in drop-downs, multi-select lists, radio buttons and checkboxes. Shuffled choices stay in their group.
+* New: Shared stock (Pro): one number of places shared by choices in several forms, for example the seats of one hall sold by two forms. The last place goes to exactly one visitor.
+* New: Ranking results: the average rank and the points of each choice of a ranking question, as a table on the Responses screen with a CSV download, and in the public results of a survey.
+* Changed: The ready-made list of Arab states is now called "Arab League member states" (the same 22 members).
+* New: Verification codes: a form with any CAPTCHA (including a visible box, ALTCHA or the question CAPTCHA) asks for it before it sends a code by SMS or e-mail; the visitor solves it once for the code and the submit.
+* New: Verification codes: the entry viewer and the CSV/Excel export show whether a mobile number or e-mail was verified, and when; e-mail tag {verified:field id}.
+* New: Verification codes: an option per field to skip the code for signed-in users whose account e-mail (or the phone number saved in their profile) matches.
+* New: Human Shield add-on: also guards the request for a verification code.
+* New: Address & Postal add-on: a "Use my location" button fills an address group from the visitor's position (on a click, on secure pages only).
+* New: Address & Postal add-on: "Same as" another address above (for example shipping same as billing), kept in step until unticked.
+* New: E-mail smart tag {name:group} with the whole name in its format's order, or one part such as {name:group:first}.
+* New: Saudi national address: an optional unit number and a 5-digit postcode format for new address groups.
+* Fixed: Arabic names of Abu Dhabi, Dubai, Beni Suef and Matrouh in the province lists; saved answers keep what was typed.
+* Changed: Address search and "Use my location" identify the plugin, not your site, to OpenStreetMap, as its usage policy asks.
+* New: PDF viewer: show a PDF from your media library inside the form, with an "Open the PDF" button on phones and an optional download link. Free.
+* New: Fill in the Blanks add-on (Free Plus): a sentence with small answer boxes, such as "The capital of France is [[capital]]". Each box is named for screen readers; the entry, the e-mail and the CSV show the answers in the sentence's order.
+* New: Drawing Board add-on (Pro): turns a signature field into a drawing board with a pen, an eraser, six colours, three line widths and Undo. It works with a mouse, a pen or a finger, and the drawing is kept with the entry like a signature.
+* Changed: A drawn signature or drawing can now be up to 1.5 MB; a larger one is refused with a message.
+* New: Builder: select several fields at once (Shift-click, Ctrl/Cmd-click, Ctrl/Cmd+A for the step) and change the width, make them required, duplicate, move to another step or delete them in one go. Each action is one undo step; deleting warns when a Conditional Logic rule uses the fields.
+* New: Builder: on a phone or tablet, "Select fields" lets you pick fields with a tap.
+* New: Builder: a short note (up to 190 characters) can be saved with a version of the form and is shown in Versions.
+* New: Builder: compact view shows every field as one line, for long forms.
+* New: My fields (Pro add-on): save a group of fields, with their choices and rules, and add it to any form. Payment fields and secret keys are never saved.
+* Changed: The Next, Previous and Send buttons of forms are now real buttons (better for keyboards and screen readers). They look and work the same. If a theme shows them differently, turn on Settings > General > Theme compatibility > "Use links for the Next, Previous and Send buttons (older themes)", or use the filter efb_legacy_link_buttons (value, form id).
+* New: Builder: an Accessibility check lists problems in plain words (missing labels, low contrast, unclear link text and more), with "Go to field" and one-click fixes. It never blocks saving.
+* New: A high contrast mode for the plugin's admin pages, per user (the half-circle button at the top).
+* New: Labels "Inside the box" (floating labels) for one-line text boxes.
+* New: Step backgrounds can be a picture from the Media Library, with a focus point, cover or fit, a colour overlay and a smaller picture on phones (Free Plus). The builder warns when the text would be hard to read and offers a one-click fix.
+
 ### Add-ons updated with this release
 
-Upload these add-on zips before core 4.3.2 (release order, owner decision 3); `docs/release/RELEASE.en.md` lists them with their sha256.
+Upload these add-on zips before core 4.4.0 (release order, owner decision 3); `docs/release/RELEASE.en.md` lists them with their sha256.
+
+* ALTCHA 1.0.2, Arabic Date Picker 1.0.4, Persian Date Picker 1.0.4, Persia Pay 1.0.9, Stripe 1.0.2, PayPal 1.0.3 and
+  Cloudflare Turnstile 1.0.1: the theme fixes, the way back from the bank, and Turnstile's first version number, so the
+  Add-ons page offers all of them as an Update. The calendars' style sheets carry the add-on's version, so browsers load
+  the new ones.
 
 * Hardening: a draft form takes nothing from visitors on any route and tells them no state (`Form_Status::refuses()`).
   An entry from a page that was opened while the form was published is still saved; a draft register form makes no
@@ -810,6 +961,17 @@ Upload these add-on zips before core 4.3.2 (release order, owner decision 3); `d
 * Telegram, Google Sheets, Auto-Populate: their settings, connections and credentials need `manage_options` (QA4-002); Telegram stays quiet on the Pro card (QA3-006).
 * Human Shield: its screen shows the Pro card on other plans; the upload route needs a valid token like every protected route, and "Monitor only" (the default) blocks nothing by design (QA-4 note). Address: Address search leaves the menu on the Free plan.
 * The add-on screens look like the plugin's own (shared header and save bar): the Security & Spam Protection screen is now named "Human Shield" (menu and heading), and the Stripe and PayPal payment lists are "Older Stripe payments" / "Older PayPal payments", shown only while that table holds payments of the gateway.
+
+## 4.3.1.1
+
+* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send (reported by thientc through WPScan). X-Forwarded-For is now only believed when the connection comes from a proxy you declared, and it is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64 (except Teredo and NAT64 addresses, which stand for many people).
+* Changed: If your site is behind a reverse proxy, load balancer or CDN (Cloudflare and others) and the web server does not already restore the visitor's address, declare the proxy (see the FAQ), otherwise all visitors share the proxy's address. Human Shield's "Trusted proxy IPs" list is used for this too.
+* Fixed: The Shield Security silentCAPTCHA option now asks Shield about the visitor as Shield identifies it. A forged X-Forwarded-For can no longer pass it, and visitors behind a proxy that only Shield knows about are no longer refused.
+* Fixed: On phones a signature drawn with a finger was refused with "This field is required", and with a speed plugin that delays or defers JavaScript (Hummingbird, WP Rocket, LiteSpeed Cache and others) the finger scrolled the page instead of drawing. The signature pad now starts whenever its script loads, a finger on the pad draws and does not move the page, and a signature drawn with a finger is saved with the form. Two signature fields on one form no longer draw on each other. The pad no longer changes the page's scrolling style, so the theme's layout is left as it is.
+* Fixed: With Easy Form Builder excluded from a speed plugin's "Delay JavaScript" while jQuery or the page's inline scripts are still delayed, a visitor who read the page for more than 10 seconds before touching it saw "jQuery is not loaded" instead of the form, and a form whose data came late could not be sent. The form now waits for jQuery and its data and starts as soon as they arrive.
+* Fixed: In the same setup, a first stroke on a signature pad on a phone scrolled the page and drew nothing. The pad is now ready before the first touch, and it keeps the finger from scrolling the page even before any script runs.
+* Fixed: With a speed plugin that loads the scripts asynchronously (such as Hummingbird's Asset Optimization), the form could stay on its loading screen.
+* Fixed: In the code finder, a file added to a reply was refused when the visitor's address had changed since the page was opened, for example on a phone that moved from Wi-Fi to mobile data.
 
 ## 4.3.1
 

@@ -92,7 +92,7 @@ async function run(page, cc, map, withCity) {
   page.on('pageerror', (e) => check('no page error', false, e.message));
   await page.route('http://efb.test/**', (route) => {
     const u = route.request().url();
-    if (u === 'http://efb.test/page') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<!doctype html><html><head><meta charset="utf-8"></head><body><div class="body_efb" id="body_efb_9" data-formid="9"></div><script src="${BASE}js/name-address-efb.js?ver=4.3.2.1"></script></body></html>` });
+    if (u === 'http://efb.test/page') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<!doctype html><html><head><meta charset="utf-8"></head><body><div class="body_efb" id="body_efb_9" data-formid="9"></div><script src="${BASE}js/name-address-efb.js?ver=4.4.0.1"></script></body></html>` });
     if (u.startsWith(BASE + 'js/name-address-efb.js')) return route.fulfill({ status: 200, contentType: 'application/javascript; charset=utf-8', body: fs.readFileSync(JS, 'utf8') });
     if (u.startsWith(BASE + 'json/iso-3166-2-efb.json')) { isoAsked++; return fs.existsSync(ISO) ? route.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(ISO, 'utf8') }) : route.fulfill({ status: 404, body: '' }); }
     return route.fulfill({ status: 404, body: '' });

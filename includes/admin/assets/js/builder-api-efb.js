@@ -267,7 +267,7 @@
    * PUB-01 / B4: the buttons' label colour (row 0 el_text_color) against the button colour (button_color) must read at
    * 4.5:1 (WCAG 2.1 AA). A call that sets a pair under it is refused with low_contrast (e.ratio, e.fix: the label class
    * that reads, e.button_color, e.el_text_color) and changes nothing; a pair the form already has is kept (a form from
-   * before 4.3.2 still round-trips through getForm() / setForm()). The formula is the page's: efb_btn_text_class_efb().
+   * before 4.4.0 still round-trips through getForm() / setForm()). The formula is the page's: efb_btn_text_class_efb().
    */
   function contrastCheck(next0, cur0) {
     if (!next0 || typeof efb_btn_text_class_efb !== 'function') return null;
@@ -548,7 +548,7 @@
     if (blocked || out.length === 0) throw fail('plan_required', 'The builder refused ' + paletteId + ' on this plan.');
     var formPatch = out.__patch;
     delete out.__patch;
-    // 4.3.2: a new e-mail field is the visitor's confirmation recipient only when the open form has none (the scratch
+    // 4.4.0: a new e-mail field is the visitor's confirmation recipient only when the open form has none (the scratch
     // copy above has no field of the live form, so the builder's rule saw none): later e-mail fields stay off.
     if (typeof efbEmailRecipientOf === 'function' && efbEmailRecipientOf(live) !== '') {
       out.forEach(function (r) { if (r && r.type === 'email' && Number(r.noti) === 1) delete r.noti; });

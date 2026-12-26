@@ -2,7 +2,7 @@
 
 Two contracts live here:
 
-- **The public API, version 1** (stable since 4.3.2, F12 / F20 P20): for add-ons that need a CAPTCHA on a screen that
+- **The public API, version 1** (stable since 4.4.0, F12 / F20 P20): for add-ons that need a CAPTCHA on a screen that
   is not an Easy Form Builder form (the customer portal's sign-in, a custom login). `efb_captcha_api()`,
   `efb_captcha_widget()`, `efb_captcha_verify()`, `window.EFBCaptcha.token()` / `reset()`. Unchanged by F12b; new codes
   and keys were only added.

@@ -180,7 +180,7 @@ t('QA g1-2: no hook named install_plugin_overwrite_comparison_details (WordPress
 t('QA g1-2: the warning is on the hook WordPress applies', isset($GLOBALS['F']['install_plugin_overwrite_comparison']) && !isset($GLOBALS['F']['install_plugin_overwrite_comparison_details']));
 if (!function_exists('esc_html')) { function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); } }
 if (!function_exists('esc_url')) { function esc_url($s) { return str_replace('&', '&#038;', (string) $s); } }
-if (!defined('EMSFB_PLUGIN_VERSION')) define('EMSFB_PLUGIN_VERSION', '4.3.2');
+if (!defined('EMSFB_PLUGIN_VERSION')) define('EMSFB_PLUGIN_VERSION', '4.4.0');
 $pkgDir = sys_get_temp_dir() . '/efb-dg-' . getmypid();
 @mkdir($pkgDir, 0777, true);
 file_put_contents($pkgDir . '/emsfb.php', "<?php\n/*\n * Plugin Name: Easy Form Builder\n * Version: 4.3.1\n */\n");
@@ -190,7 +190,7 @@ $GLOBALS['O']['emsfb_secrets_at_rest'] = 2;
 S::downgrade_feedback($pkgDir, '', $up, array());
 $said = $skin->said[0] ?? '';
 t('QA g1-2: the upload of 4.3.1 says "Prepare to go back" with a real link (not the address as escaped text)', count($skin->said) === 1 && strpos($said, '<a ') !== false && strpos($said, 'href="http://site.test/wp-admin/admin-post.php?action=efb_secrets_back"') !== false && strpos($said, '&lt;') === false, $said);
-$cmp = S::downgrade_compare('<table></table>', array('Name' => 'Easy Form Builder', 'Version' => '4.3.2'), array('Name' => 'Easy Form Builder', 'Version' => '4.3.1'));
+$cmp = S::downgrade_compare('<table></table>', array('Name' => 'Easy Form Builder', 'Version' => '4.4.0'), array('Name' => 'Easy Form Builder', 'Version' => '4.3.1'));
 t('QA g1-2: the comparison table gets the warning and the button', strpos($cmp, '<table></table>') === 0 && strpos($cmp, 'efb-secrets-downgrade-warn') !== false && strpos($cmp, 'Prepare to go back') !== false);
 @unlink($pkgDir . '/emsfb.php'); @rmdir($pkgDir);
 

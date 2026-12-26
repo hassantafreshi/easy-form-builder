@@ -1066,7 +1066,7 @@ public function handle_webhook( \WP_REST_Request $r ) {
 - **PayPal پس از آزمایشی رایگان:** تراکنشی «اول» نیست وقتی امروز صفر پرداخت شده؛ اولین برداشت ردیف تمدید است. مبلغ تمدید هم در `amount_problem()` بررسی می‌شود (HUF/TWD کسری با آزمایشی).
 - **Mollie:** فرم دوره‌ای در `methods_for()` فقط روش‌های mandate، و با مبلغ صفر امروز فقط کارت و PayPal (`Frontend::info_ctx()` → `recurring`، `zero_first`).
 - **فرم‌های 4.3.2 با `paymentmethod` باقی‌مانده (S4):** `Recur_Leftover` (یک بار، پشتیبان بی autoload، `pay_recur_was`، کادر صفحهٔ Payments با بازگردانی یک‌کلیکی). شرط: `getway` نوع یک فیلد تازه است، فیلد قدیمی ندارد، هیچ‌یک از `pay_recur_count`، `pay_trial_days`، `pay_setup_fee`، `pay_recur_coupon` پر نیست، پرداخت اشتراک ندارد و انتقال فیلد قدیمی آن را نساخته.
-- **بازگشت به 4.3.2 (U2):** `Legacy_Migration::lacks_recurring()` (پوشهٔ بسته بی `includes/payments/class-Emsfb-payment-subscriptions.php`، یا نسخهٔ ≤ `NO_RECURRING_UPTO` = 4.3.2) و `subscription_ids()`؛ هشدار در صفحهٔ بارگذاری، هنگام نصب و برگهٔ «Moved forms».
+- **بازگشت به نسخه‌های پیش از 4.4.0 (U2):** `Legacy_Migration::lacks_recurring()` (پوشهٔ بسته بی `includes/payments/class-Emsfb-payment-subscriptions.php`، یا نسخهٔ پیش از `RECURRING_SINCE` = 4.4.0) و `subscription_ids()`؛ هشدار در صفحهٔ بارگذاری، هنگام نصب و برگهٔ «Moved forms».
 - **نسخه‌ها:** Mollie ۱٫۲٫۱؛ Stripe و PayPal ثابت نسخه ندارند (zip تازه). روی هستهٔ قدیمی‌تر `end_after` ناشناخته `efb` خوانده می‌شود و هستهٔ قدیمی همان لغو پس از پرداخت N را دارد.
 - **تست:** `tests/test-p2-review2-payments.php` (۶۰ بررسی؛ ۴۶ روی dev4 شکست)، `tests/fixtures/s4-432-payment-forms.json`، `scenario-pay-b.js` بخش g.
 

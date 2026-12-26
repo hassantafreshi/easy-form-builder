@@ -194,7 +194,7 @@ switch ($efb_upg_cmd) {
 		$t('the custom Localization texts are kept', $before && $after && $before['settings']['texts'] === $after['settings']['texts'] && count((array) $before['settings']['texts']) === 3, wp_json_encode($after['settings']['texts'] ?? null));
 		$t('the payment and reCAPTCHA keys are kept (compared by hash)', $before && $after && $before['settings']['keys'] === $after['settings']['keys']);
 		$new_tables = $after ? array_values(array_diff($after['emsfb_tables'], $before['emsfb_tables'])) : array();
-		$t('the update adds the 4.3.2 tables (' . count($new_tables) . ': ' . implode(', ', $new_tables) . ')', count($new_tables) >= 14 && !array_diff(array('emsfb_pmt_', 'emsfb_draft_', 'emsfb_uniq_', 'emsfb_vrfy_', 'emsfb_stock_', 'emsfb_msg_notes_', 'emsfb_msg_log_', 'emsfb_stats_', 'emsfb_form_rev_', 'emsfb_msg_own_'), $new_tables));
+		$t('the update adds the 4.4.0 tables (' . count($new_tables) . ': ' . implode(', ', $new_tables) . ')', count($new_tables) >= 14 && !array_diff(array('emsfb_pmt_', 'emsfb_draft_', 'emsfb_uniq_', 'emsfb_vrfy_', 'emsfb_stock_', 'emsfb_msg_notes_', 'emsfb_msg_log_', 'emsfb_stats_', 'emsfb_form_rev_', 'emsfb_msg_own_'), $new_tables));
 		$new_cols = $after ? array_values(array_diff($after['tables']['emsfb_msg_']['columns'], $before['tables']['emsfb_msg_']['columns'])) : array();
 		$t('emsfb_msg_ gets its new columns (' . implode(', ', $new_cols) . ')', !array_diff(array('uid', 'prv_state', 'entry_status', 'starred', 'trashed_at', 'edited_at', 'owner_state', 'owner_state_at'), $new_cols));
 		$t('every entry is active, not starred, not trashed (the new columns\' defaults)', $after && !empty($after['entry_defaults']));

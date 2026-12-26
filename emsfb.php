@@ -3,7 +3,7 @@
  * Plugin Name:         Easy Form Builder
  * Plugin URI:          https://whitestudio.team
  * Description:         Create multi-step WordPress forms with drag and drop, confirmation codes, notification emails, and free custom email notification templates with a built-in visual editor. Build professional contact, survey, payment, login, and registration forms without coding.
- * Version:             4.3.2
+ * Version:             4.4.0
  * Author:              WhiteStudio
  * Author URI:          https://whitestudio.team
  * Text Domain:         easy-form-builder
@@ -29,7 +29,7 @@ if (!defined("EMSFB_PLUGIN_VERSION")) {
     // AI-7: the one version, the same as the Version header above (tests/test-ai-core-apis.php checks it); the registry
     // (efb_version), the field templates, the form package and the assets read this constant. readme.txt's Stable tag
     // moves with the release.
-    define("EMSFB_PLUGIN_VERSION", "4.3.2");
+    define("EMSFB_PLUGIN_VERSION", "4.4.0");
 }
 if (!defined("EMSFB_DB_VERSION")) {
     // 1.2 adds the emsfb_stts_ indexes (sid, lookup, date). Bumping this is what

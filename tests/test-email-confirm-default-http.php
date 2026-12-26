@@ -1,6 +1,6 @@
 <?php
 /**
- * 4.3.2 (owner request) on the real WordPress of tests/e2e-wp: the visitor's confirmation e-mail is on by default.
+ * 4.4.0 (owner request) on the real WordPress of tests/e2e-wp: the visitor's confirmation e-mail is on by default.
  *
  *  - a new form built the way AutoPilot / SitePilot builds it on the server (Builder_Api::field_templates('email') with
  *    its form_patch, then Builder_Api::email_recipient_default()) and saved through the builder's sanitizer: the e-mail
@@ -33,7 +33,7 @@ $wp = function ($php) use ($H, $tmp) {
 	$lines = array_values(array_filter(explode("\n", (string) shell_exec(implode(' ', array_map('escapeshellarg', $parts)) . ' 2>/dev/null')), 'strlen'));
 	return json_decode($lines ? end($lines) : '', true);
 };
-/* A new form as the server builds it: row 0, step 1, a name, the e-mail template(s); $old: noti / email_to as before 4.3.2. */
+/* A new form as the server builds it: row 0, step 1, a name, the e-mail template(s); $old: noti / email_to as before 4.4.0. */
 $make = function ($name, $two = false, $old = false) use ($wp) {
 	return $wp('wp_set_current_user(1); global $wpdb;
 		$rows = array(array("type" => "form", "steps" => 1, "formName" => ' . var_export($name, true) . ', "email" => "owner@example.test", "email_to" => false, "sendEmail" => false, "trackingCode" => "1", "EfbVersion" => 2, "button_single_text" => "Send", "button_color" => "btn-darkb", "icon" => "bi-ui-checks-grid", "button_state" => "single", "show_icon" => "1", "thank_you" => "msg", "stateForm" => 0, "dShowBg" => "1", "btns_align" => "justify-content-center", "label_text_color" => "text-labelEfb", "el_text_color" => "text-labelEfb", "message_text_color" => "text-muted", "icon_color" => "text-white", "el_height" => "h-d-efb"),

@@ -378,7 +378,7 @@ async function clearFloatingWidgets(page) {
     const font = await page.evaluate(() => ({
       rootFamily: getComputedStyle(document.documentElement).getPropertyValue('--efb-resp-font-family').trim(),
       titleFamily: getComputedStyle(document.querySelector('.efb-tracker-title')).fontFamily,
-      // SEC-02 (4.3.2): the plugin's own copy of the font (bundled by the release build), never Google Fonts.
+      // SEC-02 (4.4.0): the plugin's own copy of the font (bundled by the release build), never Google Fonts.
       linked: [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /\/public\/assets\/fonts\/inter\/font\.css/.test(l.href)),
       cdn: [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => /fonts\.googleapis\.com|cdn\.jsdelivr\.net/.test(l.href)),
       loaded: document.fonts ? [...document.fonts].some((f) => /Inter/i.test(f.family)) : false,

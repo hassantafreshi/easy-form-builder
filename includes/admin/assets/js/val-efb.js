@@ -2584,7 +2584,7 @@ function show_setting_window_efb(idset, opts) {
  * F18: the palette tiles for the current form type and plan. A tile the plan or a missing
  * add-on keeps closed opens the upgrade dialog (efb_upgrade_prompt_efb) with the field to add
  * once it is unlocked; its gem names the plan. Without the registry (a page cached before
- * 4.3.2) the old rule is kept: Free (2) locks the Free Plus fields, add-ons show their notice.
+ * 4.4.0) the old rule is kept: Free (2) locks the Free Plus fields, add-ons show their notice.
  */
 function efb_palette_tiles_html_efb() {
   let els = "<!--efb.app-->";

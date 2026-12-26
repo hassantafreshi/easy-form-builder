@@ -36,9 +36,9 @@ if (!function_exists('efb_addon_contract_versions')) {
 			// 2.2 = PAY-OUT step 5: each add-on registers its field on the payment framework (stripecheckout,
 			// paypalcheckout, zarinpalgate) and core moves the forms of the older fields to it (Payments\Legacy_Migration;
 			// filters efb_legacy_gateway_target, efb_legacy_gateway_seed, efb_legacy_gateway_same_amount). The contract is
-			// deprecated from 4.3.2 (core's old members answer through legacy-gateway-shim-efb.php with _doing_it_wrong)
+			// deprecated from 4.4.0 (core's old members answer through legacy-gateway-shim-efb.php with _doing_it_wrong)
 			// and is removed in the next major version (5.0).
-			'legacy_gateway'  => array('version' => 2.2, 'min' => 2, 'core' => false, 'deprecated' => '4.3.2', 'removal' => '5.0'),
+			'legacy_gateway'  => array('version' => 2.2, 'min' => 2, 'core' => false, 'deprecated' => '4.4.0', 'removal' => '5.0'),
 			'smart_tags_ext'  => array('version' => 1, 'min' => 1, 'core' => false),
 			'form_package'    => array('version' => $fp, 'min' => 1, 'core' => class_exists('\\Emsfb\\Form_Package')),
 			'payments'        => array('version' => defined('EMSFB_PAYMENTS_API') ? (int) EMSFB_PAYMENTS_API : 1, 'min' => 1, 'core' => class_exists('\\Emsfb\\Payments\\Registry')),

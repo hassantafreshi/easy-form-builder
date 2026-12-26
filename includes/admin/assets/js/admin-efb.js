@@ -2078,7 +2078,7 @@ function create_form_by_type_emsfb(id, s) {
   if (Array.isArray(valj_efb) && valj_efb[0] && valj_efb[0].val_timing === undefined && typeof efbA11yDefaults === 'function') Object.assign(valj_efb[0], efbA11yDefaults(valj_efb[0].steps));
   // R7 C2: a gallery template starts like a blank new form (G3-7): step names and progress bar shown, marker steps_ui 2.
   if (Array.isArray(valj_efb) && valj_efb[0] && valj_efb[0].steps_ui === undefined) Object.assign(valj_efb[0], { show_icon: false, show_pro_bar: false, steps_ui: 2 });
-  // 4.3.2: the visitor's confirmation e-mail is on by default (the first e-mail field of the template).
+  // 4.4.0: the visitor's confirmation e-mail is on by default (the first e-mail field of the template).
   if (Array.isArray(valj_efb) && valj_efb[0]) efbEmailRecipientDefault(valj_efb);
   // editFormEfb() reads the form back from the session copy: it carries these defaults too.
   if (Array.isArray(valj_efb) && valj_efb.length > 1 && sessionStorage.getItem('valj_efb')) sessionStorage.setItem('valj_efb', JSON.stringify(valj_efb));
@@ -3075,7 +3075,7 @@ let change_el_edit_Efb = (el) => {
           }
           break;
       case "SendemailEl": {
-        /* 4.3.2: the switch is on by default (efbEmailRecipientOnAdd()). Off is always allowed and saved as noti 0. On
+        /* 4.4.0: the switch is on by default (efbEmailRecipientOnAdd()). Off is always allowed and saved as noti 0. On
            is applied as well when mail delivery is not confirmed yet: the existing delivery question / notice is shown
            once, as a hint that does not block (it used to refuse the switch). */
         postId = valj_efb[indx].id_;
@@ -5378,7 +5378,7 @@ let sampleElpush_efb = (rndm, elementId) => {
   }
 
   if (elementId == "email") {
-    // The visitor's confirmation e-mail is on by default (4.3.2): the first e-mail field of a form is its recipient.
+    // The visitor's confirmation e-mail is on by default (4.4.0): the first e-mail field of a form is its recipient.
     efbEmailRecipientOnAdd(valj_efb, valj_efb[valj_efb.length - 1]);
     valj_efb[valj_efb.length - 1].email_suggest = '1'; // F03 J1: the typo hint is on for a new e-mail field
     setTimeout(() => {
@@ -5390,7 +5390,7 @@ let sampleElpush_efb = (rndm, elementId) => {
 
 /* ------------------------------------------------------------------ the visitor's confirmation e-mail, on by default */
 /*
- * Since 4.3.2 an E-mail field's "this e-mail receives the confirmation" switch (field noti, form email_to and sendEmail)
+ * Since 4.4.0 an E-mail field's "this e-mail receives the confirmation" switch (field noti, form email_to and sendEmail)
  * is on by default: a new e-mail field becomes the recipient when the form has none yet; email_to holds one field, so
  * a later e-mail field stays off. The owner can switch it off (saved as noti 0). Saved forms keep their choice: only
  * an e-mail field added now, a template or a quick form gets the default. Twin: Emsfb\Builder_Api::email_recipient_default().
@@ -7941,7 +7941,7 @@ function pro_show_efb(state) {
   else o = { feature: 'generic', required: 'pro' };
   if (typeof window !== 'undefined' && window.EFB_DEBUG && typeof console !== 'undefined') console.warn('pro_show_efb(' + JSON.stringify(state) + ') - name the feature with efb_upgrade_prompt_efb()');
   if (typeof efb_upgrade_prompt_efb === 'function') return efb_upgrade_prompt_efb(o);
-  // plan-gate-efb.js missing (a page cached before 4.3.2): a plain notice instead of nothing.
+  // plan-gate-efb.js missing (a page cached before 4.4.0): a plain notice instead of nothing.
   const t = (key, fallback) => (typeof efb_var !== 'undefined' && efb_var.text && efb_var.text[key]) || fallback;
   if (typeof alert_message_efb === 'function') alert_message_efb(t('proVersion', 'Pro Version'), o.required === 'free_plus' ? t('thisFeatureAvailableFreePlusPro', '') : t('proUnlockMsg', ''), 15, 'info');
 }

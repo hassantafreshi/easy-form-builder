@@ -58,7 +58,7 @@ $rest = function ($method, $path, $body = null, $headers = array(), $jar = null)
 try {
 	/* ------------------------------------------------------------------ AI-7: one version */
 	$v = $ai('versions');
-	t('AI-7 one version: header ' . ($v['header'] ?? '?') . ' = EMSFB_PLUGIN_VERSION = registry efb_version = form package plugin_version = field templates efb_version (4.3.2)', is_array($v) && $v['header'] === '4.3.2' && $v['constant'] === $v['header'] && $v['registry'] === $v['header'] && $v['package'] === $v['header'] && $v['templates'] === $v['header'], $v);
+	t('AI-7 one version: header ' . ($v['header'] ?? '?') . ' = EMSFB_PLUGIN_VERSION = registry efb_version = form package plugin_version = field templates efb_version (4.4.0)', is_array($v) && $v['header'] === '4.4.0' && $v['constant'] === $v['header'] && $v['registry'] === $v['header'] && $v['package'] === $v['header'] && $v['templates'] === $v['header'], $v);
 
 	/* ------------------------------------------------------------------ AI-1: the save warnings in the hooks */
 	$F = $H->ctl('f03-form', 'AI core save', json_encode(array(

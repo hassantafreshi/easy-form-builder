@@ -33,7 +33,7 @@ $on = method_exists('\\Emsfb\\Privacy', 'deletes_data_on_uninstall') ? \Emsfb\Pr
 t('the setting is read by Privacy::deletes_data_on_uninstall()', is_bool($on));
 
 /* The row. */
-$meta = implode(' ', \Emsfb\Privacy::plugin_row_uninstall_note(array('Version 4.3.2'), $base));
+$meta = implode(' ', \Emsfb\Privacy::plugin_row_uninstall_note(array('Version 4.4.0'), $base));
 t('row: says what the current setting does', strpos($meta, $on ? $DEL : $KEEP) !== false, $meta);
 t('row: links to the Privacy settings', strpos($meta, 'tab=privacy') !== false, $meta);
 if ($has) {

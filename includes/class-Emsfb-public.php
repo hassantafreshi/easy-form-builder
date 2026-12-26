@@ -8021,7 +8021,7 @@ public function check_nonce_permission_efb($request) {
 			foreach ($content as $c){
 
 				if (!is_array($c)) { continue; }
-				// SEC-04: an entry saved before 4.3.2 (resent, or a reply's copy) may still hold a password as typed.
+				// SEC-04: an entry saved before 4.4.0 (resent, or a reply's copy) may still hold a password as typed.
 				if (isset($c['value']) && (($c['type'] ?? '') === 'password' || in_array($c['id_'] ?? '', array('passwordRegisterEFB', 'repasswordRegisterEFB', 'passwordlogin'), true))) $c['value'] = self::PASSWORD_MASK_EFB;
 				if ($na_groups_efb && isset($c['grp']) && is_scalar($c['grp']) && !isset($na_seen_efb[(string) $c['grp']])) {
 					$na_seen_efb[(string) $c['grp']] = true;

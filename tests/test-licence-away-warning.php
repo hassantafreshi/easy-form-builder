@@ -11,7 +11,7 @@
  * Run: php tests/test-licence-away-warning.php
  */
 define('ABSPATH', __DIR__ . '/');
-define('EMSFB_PLUGIN_VERSION', '4.3.2-test');
+define('EMSFB_PLUGIN_VERSION', '4.4.0-test');
 define('DAY_IN_SECONDS', 86400);
 define('HOUR_IN_SECONDS', 3600);
 define('MINUTE_IN_SECONDS', 60);

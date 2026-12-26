@@ -1,7 +1,7 @@
 # Licence server contract v1: the expiry date (F21 renewal reminder)
 
 > [Licensing docs](README.md) · Spec: [F21](../feature-gaps/F21-renewal-reminder.fa.md) · Status: the plugin side is
-> built (Easy Form Builder 4.3.2, `includes/class-Emsfb-renewal-reminder.php`). **The licence server is not changed
+> built (Easy Form Builder 4.4.0, `includes/class-Emsfb-renewal-reminder.php`). **The licence server is not changed
 > yet: until it sends the `license` field below, the plugin shows no reminder and sends no reminder e-mail.**
 
 Seven days before a Pro subscription ends, the customer's own site tells the people who run it: a notice on the
@@ -20,7 +20,7 @@ purchases and never contact this server (the plugin checks their code offline), 
 The body the plugin already sends gets one key:
 
 ```json
-{ "key": "<activation code>", "info": { "domain": "…", "email": "…", "version_efb": "4.3.2", "…": "…" },
+{ "key": "<activation code>", "info": { "domain": "…", "email": "…", "version_efb": "4.4.0", "…": "…" },
   "caps": ["license_v1"] }
 ```
 
@@ -80,7 +80,7 @@ site whose Pro is off, the add-on gate, the licence-suspended e-mail, the add-on
 
 `d` is the part of the activation code before `@`, which anyone can compute from the domain; it is not a secret and
 must never be accepted as proof of anything. The checkout should find the licence of that domain and ask the buyer
-to sign in. Until 4.3.2 these buttons carried the whole activation code (`?renew=<code>`), which ended up in
+to sign in. Until 4.4.0 these buttons carried the whole activation code (`?renew=<code>`), which ended up in
 forwarded e-mails, browser history and server logs.
 
 ## 4. What the plugin does with it

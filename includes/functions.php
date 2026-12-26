@@ -8019,7 +8019,7 @@ class efbFunction {
 			/* B7 phrases end */
 
 		];
-		// FX-ADMIN (4.3.2): the phrases of the QA-1 fixes; the Localization tab overrides them like the others.
+		// FX-ADMIN (4.4.0): the phrases of the QA-1 fixes; the Localization tab overrides them like the others.
 		foreach (array(
 			/* translators: %1$s, %2$s: the smallest and the largest number a setting takes */
 			'numRangeInt' => __('Enter a whole number from %1$s to %2$s.', 'easy-form-builder'),

@@ -103,7 +103,7 @@ foreach ($hooks as $h => $where) {
 }
 t('every scheduled hook is removed on deactivation and uninstall (CRON_HOOKS or emsfb_)', $missing, array());
 foreach (array('emsfb_daily_maintenance', 'emsfb_revalidate_license', 'efb_entries_stats_backfill', 'emsfb_check_file_access_after_activation', 'delete_preview_page_efb') as $h) {
-	t("CRON_HOOKS names {$h} (left behind before 4.3.2)", in_array($h, $L::CRON_HOOKS, true), true);
+	t("CRON_HOOKS names {$h} (left behind before 4.4.0)", in_array($h, $L::CRON_HOOKS, true), true);
 }
 
 /* ---- options ---- */

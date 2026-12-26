@@ -1,5 +1,5 @@
 /**
- * 4.3.2 (owner request): an E-mail field's "SendemailEl" switch (field noti, form email_to and sendEmail) is ON by
+ * 4.4.0 (owner request): an E-mail field's "SendemailEl" switch (field noti, form email_to and sendEmail) is ON by
  * default: the visitor gets the confirmation e-mail at the address typed in that field, unless the owner turns it off.
  *
  * In the real builder scripts (Chromium, the AutoPilot harness):

@@ -106,9 +106,9 @@ module.exports = function (S) {
     R.check('paymob/builder: the payment panel offers the Paymob option "Mobile number (needed by Paymob)" (field_schema)', /Mobile number \(needed by Paymob\)/.test(await admin.textContent('#efbPfPanelEl')));
     // Error scenarios: the panel says what Paymob needs before anything is chosen (core's live checks).
     const warnsOf = () => admin.evaluate(() => Array.from(document.querySelectorAll('#efbPfWarnEl li')).map((l) => ({ code: l.getAttribute('data-code'), level: l.getAttribute('data-level'), m: l.textContent })));
-    // 4.3.2: the form's Email field is its confirmation recipient by default (email_to), and the payer e-mail follows it.
+    // 4.4.0: the form's Email field is its confirmation recipient by default (email_to), and the payer e-mail follows it.
     const pw0 = await warnsOf();
-    R.check('paymob/errors: builder, nothing chosen yet, the Email field is the confirmation recipient (4.3.2 default) → the payer e-mail follows it (only "mark it Required", info), Mobile wallet still needs its number (warning)', !pw0.some((w) => w.level === 'error') && pw0.some((w) => w.code === 'pay_option_not_required' && /Email/.test(w.m)) && pw0.some((w) => w.code === 'pay_option_required' && w.level === 'warning' && /to pay with Mobile wallet/.test(w.m)), pw0);
+    R.check('paymob/errors: builder, nothing chosen yet, the Email field is the confirmation recipient (4.4.0 default) → the payer e-mail follows it (only "mark it Required", info), Mobile wallet still needs its number (warning)', !pw0.some((w) => w.level === 'error') && pw0.some((w) => w.code === 'pay_option_not_required' && /Email/.test(w.m)) && pw0.some((w) => w.code === 'pay_option_required' && w.level === 'warning' && /to pay with Mobile wallet/.test(w.m)), pw0);
     // The owner switches the confirmation off: nothing names the payer e-mail any more.
     await closePanel(admin);
     await admin.evaluate(async (e) => { const f = efbBuilderApi.getForm(); f[0].email_to = ''; f.find((x) => x.id_ === e).noti = 0; await efbBuilderApi.setForm(f); }, em.id_);

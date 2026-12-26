@@ -32,7 +32,7 @@ namespace Emsfb {
 
 namespace {
 define( 'ABSPATH', __DIR__ . '/' );
-define( 'EMSFB_PLUGIN_VERSION', '4.3.2' );
+define( 'EMSFB_PLUGIN_VERSION', '4.4.0' );
 $root = dirname( __DIR__ );
 $dir  = '';
 foreach ( array( $root . '/vendor/persiapay', ( getenv( 'EFB_VENDORES_DIR' ) ? getenv( 'EFB_VENDORES_DIR' ) . '/persiapay' : '' ) ) as $d ) {

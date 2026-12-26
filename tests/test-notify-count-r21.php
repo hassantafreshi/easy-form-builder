@@ -10,7 +10,7 @@
 if (!class_exists('PDO') || !in_array('sqlite', PDO::getAvailableDrivers(), true)) { echo "[SKIP] pdo_sqlite is not here\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 define('ABSPATH', __DIR__ . '/');
 define('EMSFB_PLUGIN_DIRECTORY', dirname(__DIR__) . '/');
-define('EMSFB_PLUGIN_VERSION', '4.3.2');
+define('EMSFB_PLUGIN_VERSION', '4.4.0');
 define('MINUTE_IN_SECONDS', 60); define('HOUR_IN_SECONDS', 3600); define('DAY_IN_SECONDS', 86400);
 if (!defined('ARRAY_A')) define('ARRAY_A', 'ARRAY_A');
 $GLOBALS['efb_loc'] = 'en_US';

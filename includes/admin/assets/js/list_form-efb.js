@@ -4323,7 +4323,7 @@ function efb_csv_repeater_rows_efb(content) {
 }
 /* F17 / P22: a name or address group gets a column with its full line (EFBNameAddr, the stored line when there is
    one), placed before its parts; the parts keep their own columns (a postal code stays text: leading zeros kept). */
-/* SEC-04: a password answer saved before 4.3.2 leaves as the mask until the scrub reaches it (as the server export). */
+/* SEC-04: a password answer saved before 4.4.0 leaves as the mask until the scrub reaches it (as the server export). */
 function efb_csv_mask_secrets_efb(content) {
   if (!Array.isArray(content)) return content;
   const types = ['password', 'pswRegister', 'pswLogin'];

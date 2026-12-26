@@ -17,7 +17,7 @@ $dir = sys_get_temp_dir() . '/efb-asset-' . getmypid() . '/';
 @mkdir($dir . 'includes/admin/assets/css', 0777, true);
 define('EMSFB_PLUGIN_DIRECTORY', $dir);
 define('EMSFB_PLUGIN_URL', 'https://site.test/wp-content/plugins/easy-form-builder/');
-define('EMSFB_PLUGIN_VERSION', '4.3.2');
+define('EMSFB_PLUGIN_VERSION', '4.4.0');
 $code = $m[0];
 // One class per case: the method memoizes its answers per request.
 $n = 0;
@@ -31,17 +31,17 @@ $w = function ($rel, $t) use ($dir) { file_put_contents($dir . $rel, "/* $rel */
 
 $w('public/assets/js/core-efb.js', 1700000000);
 $r = $run('public/assets/js/core-efb.js');
-t('no minified twin: the source, versioned by its time', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/core-efb.js' && $r[1] === '4.3.2.1700000000', json_encode($r));
+t('no minified twin: the source, versioned by its time', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/core-efb.js' && $r[1] === '4.4.0.1700000000', json_encode($r));
 $w('public/assets/js/core-efb.min.js', 1700000100);
 $r = $run('public/assets/js/core-efb.js');
-t('a twin made by the build (as new or newer): the .min.js, versioned by its time', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/core-efb.min.js' && $r[1] === '4.3.2.1700000100', json_encode($r));
+t('a twin made by the build (as new or newer): the .min.js, versioned by its time', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/core-efb.min.js' && $r[1] === '4.4.0.1700000100', json_encode($r));
 $r = $run('/public/assets/js/core-efb.js');
 t('a leading slash is fine', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/core-efb.min.js');
 $r = $run('public/assets/js/core-efb.js', true);
 t('SCRIPT_DEBUG: the source', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/core-efb.js');
 $w('public/assets/js/core-efb.js', 1700000200);
 $r = $run('public/assets/js/core-efb.js');
-t('the source edited after the build (a stale twin): the source', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/core-efb.js' && $r[1] === '4.3.2.1700000200', json_encode($r));
+t('the source edited after the build (a stale twin): the source', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/core-efb.js' && $r[1] === '4.4.0.1700000200', json_encode($r));
 $w('includes/admin/assets/css/style-efb.css', 1700000000);
 $w('includes/admin/assets/css/style-efb.min.css', 1700000000);
 $r = $run('includes/admin/assets/css/style-efb.css');
@@ -53,7 +53,7 @@ $w('public/assets/js/x.min.js', 1700000000);
 $r = $run('public/assets/js/x.min.js');
 t('a .min.js is not looked up as .min.min.js', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/x.min.js');
 $r = $run('public/assets/js/missing-efb.js');
-t('a missing file: its address and the plugin version', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/missing-efb.js' && $r[1] === '4.3.2');
+t('a missing file: its address and the plugin version', $r[0] === EMSFB_PLUGIN_URL . 'public/assets/js/missing-efb.js' && $r[1] === '4.4.0');
 /* No warning for a twin that is not there (the usual case): an error handler (WP_DEBUG tools, tests/test-php-warnings-wp.php)
    sees a filemtime() warning even behind @. */
 $warn = array();

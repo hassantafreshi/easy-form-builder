@@ -1,6 +1,6 @@
 <?php
 /**
- * B10 UPG-01: the 4.3.1 -> 4.3.2 upgrade test on MySQL / MariaDB (tests/upgrade/run-upgrade-431.sh) stays runnable:
+ * B10 UPG-01: the 4.3.1 -> 4.4.0 upgrade test on MySQL / MariaDB (tests/upgrade/run-upgrade-431.sh) stays runnable:
  * its scripts parse, it runs WP-CLI from its own folder (emsfb.php requires includes/class-Emsfb.php by a relative
  * path, which PHP resolves against the current folder first), it keeps the site off the network, and its comparison
  * covers the release exit criteria (same rows and content of forms, entries, replies and payments, a second run that

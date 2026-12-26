@@ -11,7 +11,7 @@
  */
 define( 'ABSPATH', __DIR__ . '/' );
 define( 'EMSFB_PLUGIN_DIRECTORY', dirname( __DIR__ ) . '/' );
-define( 'EMSFB_PLUGIN_VERSION', '4.3.2' );
+define( 'EMSFB_PLUGIN_VERSION', '4.4.0' );
 $dir = '';
 foreach ( array( dirname( __DIR__ ) . '/vendor/persiapay', ( getenv( 'EFB_VENDORES_DIR' ) ? getenv( 'EFB_VENDORES_DIR' ) . '/persiapay' : '' ) ) as $d ) {
 	if ( '' !== $d && is_readable( $d . '/class-Emsfb-persiapay-legacy.php' ) && is_readable( $d . '/languages/efb-persiapay-fa_IR.po' ) ) { $dir = $d; break; }

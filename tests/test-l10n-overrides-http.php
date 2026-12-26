@@ -4,7 +4,7 @@
  * phrases the admin changed.
  *  - The move (one request after the update): a whole phrase object saved by the old screen keeps only the real
  *    changes. Defaults (as the old save stored them, quotes and all), the 4.3.1 wording of phrases reworded since (for a
- *    row saved by 4.3.2 or earlier) and the phrases the old code always showed with their defaults are dropped; a phrase
+ *    row saved before 4.4.0) and the phrases the old code always showed with their defaults are dropped; a phrase
  *    of an add-on that is not active is kept. A row of an unknown version keeps the 4.3.1 wording. A row saved in an
  *    administrator's language (Persian, on an English site) keeps only the changes; Persian text on an English site
  *    whose administrators do not use Persian is a change (visitors saw it) and is kept.
@@ -107,12 +107,12 @@ t('unknown version: only the current defaults (and the forced phrases) are dropp
 
 /* 4. Saved in an administrator's language. */
 $C('admin-locale', 'fa_IR');
-$C('seed', '4.3.2', json_encode(array('create' => 'ساختن فرم')), 'fa_IR');
+$C('seed', '4.3.1.1', json_encode(array('create' => 'ساختن فرم')), 'fa_IR');
 $visit();
 $st = $C('state');
 t('a row saved in the administrator\'s language (Persian on an English site): only the change is kept', $st['mark'] === '1' && $st['text'] === array('create' => 'ساختن فرم'), $st['text']);
 $C('admin-locale', '-');
-$C('seed', '4.3.2', json_encode(array('create' => 'ساختن فرم')), 'fa_IR');
+$C('seed', '4.3.1.1', json_encode(array('create' => 'ساختن فرم')), 'fa_IR');
 $visit();
 $st = $C('state');
 t('Persian text on an English site where no administrator uses Persian is a change (visitors saw it): kept', $st['mark'] === '1' && is_array($st['text']) && count($st['text']) > 1000 && ($st['text']['edit'] ?? '') === $fa['edit'], is_array($st['text']) ? count($st['text']) : $st['text']);

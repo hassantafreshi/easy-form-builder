@@ -190,7 +190,7 @@ async function run() {
     // ── 8. The Email Settings deep link the form builder emits still works ──
     await page.goto(`${SETTING}&tab=email`);
     await waitForSettings(page);
-    // 4.3.2 (e-mail on by default, the delivery hint): the link highlights the whole Email server box, which holds
+    // 4.4.0 (e-mail on by default, the delivery hint): the link highlights the whole Email server box, which holds
     // the "Check Email Server" button, the notification switch and the hint that says to use both.
     const highlighted = await page.evaluate(() => {
       const box = document.getElementById('emailServerBox_efb');

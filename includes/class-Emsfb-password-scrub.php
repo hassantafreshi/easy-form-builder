@@ -1,6 +1,6 @@
 <?php
 /**
- * SEC-04 follow-up (owner decision 6): password answers stored before 4.3.2 (password fields, the register and login
+ * SEC-04 follow-up (owner decision 6): password answers stored before 4.4.0 (password fields, the register and login
  * forms' rows, their edits in emsfb_msg_log_) become the mask once, after the update, on WP-Cron in slices of entry ids
  * with a time budget and a lock; an administrator's screen continues it when WP-Cron does not run. Idempotent; logged
  * in LOG_OPTION and once in the PHP error log. Until then the exports mask these rows themselves.
@@ -74,7 +74,7 @@ class Password_Scrub {
 			if ($log['state'] === 'done') {
 				$log['finished'] = time();
 				if ($log['values'] > 0 && function_exists('error_log')) {
-					error_log(sprintf('Easy Form Builder 4.3.2: password answers stored before this version were replaced by the mask in %d entries (%d values, %d history rows; %d entries scanned).', $log['entries'], $log['values'], $log['history'], $log['scanned'])); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- the one-time upgrade log
+					error_log(sprintf('Easy Form Builder 4.4.0: password answers stored before this version were replaced by the mask in %d entries (%d values, %d history rows; %d entries scanned).', $log['entries'], $log['values'], $log['history'], $log['scanned'])); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- the one-time upgrade log
 				}
 			}
 			self::save($log);

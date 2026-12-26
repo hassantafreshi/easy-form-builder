@@ -9,7 +9,7 @@
  * Run: php tests/test-addon-no-newer-r14.php
  */
 define( 'ABSPATH', __DIR__ . '/' );
-define( 'EMSFB_PLUGIN_VERSION', '4.3.2' );
+define( 'EMSFB_PLUGIN_VERSION', '4.4.0' );
 $test_options = array();
 function get_option( $key, $default = false ) { global $test_options; return array_key_exists( $key, $test_options ) ? $test_options[ $key ] : $default; }
 function update_option( $key, $value, $autoload = null ) { global $test_options; $test_options[ $key ] = $value; return true; }
