@@ -93,6 +93,9 @@ $WP plugin activate easy-form-builder --path="$SITE"
 $WP rewrite structure '/%postname%/' --path="$SITE"
 $WP language core install fa_IR --path="$SITE"      # is_rtl() needs WordPress's own fa_IR pack
 $WP language core install ar --path="$SITE"         # scenario tappay-lang (Tap in Arabic)
+$WP language core install he_IL --path="$SITE"      # scenario f21-f
+# scenario qa1-block: the plugin's own fa_IR pack, with the JSON file of the block's script (the plugin's folder has none)
+$WP language plugin install easy-form-builder fa_IR --path="$SITE"
 
 # Serve it:
 nohup php -S 127.0.0.1:8088 > ../server.log 2>&1 &

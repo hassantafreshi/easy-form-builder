@@ -294,6 +294,8 @@ module.exports = function (S) {
         for (const w of [375, 1280]) {
           const a = await adminPage({ viewport: { width: w, height: 900 } }, 'f21-' + tag + '-' + w);
           await go(a, DASH);
+          const lang = await a.evaluate(() => document.documentElement.lang);
+          if (loc && !lang.startsWith(loc.slice(0, 2))) { R.check(`f21-f: the site speaks ${loc} (WordPress' language pack is missing: wp language core install ${loc})`, false, lang); continue; }
           const n = await notice(a);
           if (!n) { R.check(`f21-f: ${tag} ${w} px: the notice is there`, false); continue; }
           await a.evaluate(() => document.getElementById('efb-renew-notice').scrollIntoView({ block: 'start' }));

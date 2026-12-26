@@ -187,7 +187,7 @@ module.exports = function (S) {
             };
           });
           if (loc === 'fa_IR') {
-            R.check(`qa1-block (${tag}) QA1-007: the block's words are Persian (the script's translations are loaded)`, /[\u0600-\u06FF]/.test(ui.t) && /[\u0600-\u06FF]/.test(ui.name) && !!blk.p && /[\u0600-\u06FF]/.test(blk.p.text), { ui, p: blk.p });
+            R.check(`qa1-block (${tag}) QA1-007: the block's words are Persian (the script's translations are loaded; needs the plugin's fa_IR language pack in wp-content/languages/plugins, see README)`, /[\u0600-\u06FF]/.test(ui.t) && /[\u0600-\u06FF]/.test(ui.name) && !!blk.p && /[\u0600-\u06FF]/.test(blk.p.text), { ui, p: blk.p });
             R.check(`qa1-block (${tag}) QA1-008: the shortcode is code, left to right ([EMS_Form_Builder id="${F.form_id}"] in order); the sentence takes its own direction (rtl)`, !!blk.code && blk.code.dir === 'ltr' && blk.code.text === `[EMS_Form_Builder id="${F.form_id}"]` && blk.p.dir === 'rtl', blk);
           } else {
             R.check(`qa1-block (${tag}): English stays English; the shortcode left to right`, ui.t === 'Form will be displayed here on the frontend.' && !!blk.code && blk.code.dir === 'ltr', { ui, blk });

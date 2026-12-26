@@ -74,6 +74,7 @@ namespace {
         if ($failed) exit(1);
         if ($total === 0) { echo '[SKIP] ' . ($why ? implode('; ', array_keys($why)) : 'no scenario ran') . "\n"; exit(0); } // QA r21 T5: the reason itself, which is what the suite shows
         echo "$total Stripe guard checks passed (stubbed client, missing table, missing SDK; real WordPress/database).\n";
+        echo "\nRESULTS: $total passed, 0 failed\n"; // counted by the suite, also when one of the scenarios was skipped
         exit(0);
     }
 
