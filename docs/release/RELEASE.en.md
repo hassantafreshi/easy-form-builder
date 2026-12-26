@@ -139,7 +139,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | smssended.zip | AdnSS | 1.0.1 | 4.3.1 | 405726 | `b75a80811a60ee2f9d7217f631b621d8e4618cf6fbf8c5238fc5d9932b8cb217` | changed |
    | stripe.zip | AdnSPF | 1.0.2 | 4.4.0 | 788085 | `06ab0eb198dbf45b8263eba3fc12e1573b34086be8f739d6f3e2618978e9b177` | changed |
    | tappay.zip | AdnTAP | 1.0.1 | 4.4.0 | 24503 | `4d82c3adbe57c63495355a12b627df68ed3cdbc1da5de241be817d09ad063695` | new |
-   | telegram.zip | AdnTLG | 1.0.2 | 4.3.1 | 609161 | `9c08c9e6f4b99d19fcf2fd6af5bad0673c10039a10f52b98b87230345f41cf65` | changed |
+   | telegram.zip | AdnTLG | 1.0.2 | 4.3.1 | 609274 | `679013beaaaad5d19520ab13c652df23e6badb97eaed23a551e0d1e545f02655` | changed |
    | turnstile.zip | AdnCTS | 1.0.1 | 4.4.0 | 9477 | `5d77c9dd5f1cbdc36f61246f30cfb3da6dd18d4fe5ea1b6adc115ff70b71c909` | new |
    | typed-signature.zip | AdnTSG | - | 4.4.0 | 112000 | `3b33e201844dd246d651b117b9326639f18b2af666216e750ac815015e0f168c` | new |
    | xendit.zip | AdnXND | 1.1.2 | 4.4.0 | 37197 | `66c3ee80fe5dd9e8bf28486f12f9b3eb45ec8c2695d2096ee2c01f88dc293cbf` | new |

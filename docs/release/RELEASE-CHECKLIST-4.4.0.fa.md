@@ -62,7 +62,7 @@
 | `smssended.zip` | 405,726 | `b75a80811a60ee2f9d7217f631b621d8e4618cf6fbf8c5238fc5d9932b8cb217` | 1.0.1 (AdnSS) | 4.3.1 | تغییر کرده |
 | `stripe.zip` | 788,085 | `06ab0eb198dbf45b8263eba3fc12e1573b34086be8f739d6f3e2618978e9b177` | 1.0.2 (AdnSPF) | 4.4.0 | تغییر کرده |
 | `tappay.zip` | 24,503 | `4d82c3adbe57c63495355a12b627df68ed3cdbc1da5de241be817d09ad063695` | 1.0.1 (AdnTAP) | 4.4.0 | جدید |
-| `telegram.zip` | 609,161 | `9c08c9e6f4b99d19fcf2fd6af5bad0673c10039a10f52b98b87230345f41cf65` | 1.0.2 (AdnTLG) | 4.3.1 | تغییر کرده |
+| `telegram.zip` | 609,274 | `679013beaaaad5d19520ab13c652df23e6badb97eaed23a551e0d1e545f02655` | 1.0.2 (AdnTLG) | 4.3.1 | تغییر کرده |
 | `turnstile.zip` | 9,477 | `5d77c9dd5f1cbdc36f61246f30cfb3da6dd18d4fe5ea1b6adc115ff70b71c909` | 1.0.1 (AdnCTS) | 4.4.0 | جدید |
 | `typed-signature.zip` | 112,000 | `3b33e201844dd246d651b117b9326639f18b2af666216e750ac815015e0f168c` | — (AdnTSG) | 4.4.0 | جدید |
 | `xendit.zip` | 37,197 | `66c3ee80fe5dd9e8bf28486f12f9b3eb45ec8c2695d2096ee2c01f88dc293cbf` | 1.1.2 (AdnXND) | 4.4.0 | جدید |

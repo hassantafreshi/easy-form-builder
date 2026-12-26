@@ -16,7 +16,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   loaded from the Stripe add-on, and when it is not there the visitor is told to refresh the page.
 * Fixed: an entry sent while an update has taken the add-ons' files away (until they are downloaded again) keeps its SMS,
   Telegram message and Google Sheets row. They wait in the notification queue's table (state `addon`, up to 30 days) and
-  go out once when the add-on is back (`includes/class-Emsfb-notify-hold.php`).
+  go out once when the add-on is back (`includes/class-Emsfb-notify-hold.php`). A Telegram message goes out once also when
+  the same request moves, saves or copies forms with Telegram on (core and the Telegram add-on).
 * Fixed: going back to an older version keeps the Stripe, PayPal and Persia Pay keys. "Prepare to go back" (now also on
   Payments › Moved forms) writes them under the names the older version reads, with or without the add-ons loaded, and the
   copy of the settings in the option `emsfb_settings` holds the keys again while the site is prepared. After the next

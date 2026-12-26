@@ -109,5 +109,39 @@ H::hold('sms', $sms('T3'));
 Q::$now += 31 * DAY_IN_SECONDS; do_action(Q::HOOK);
 t('an add-on that never comes back: forgotten after 30 days', $waiting(), 0);
 
+/* A Telegram message goes out once, whatever else the request does with the add-on (its class adds its listener when it is created). */
+$GLOBALS['F']['efb_3rd_party_telegram_notify'] = array();
+$GLOBALS['sent'] = array();
+Q::$now = 5000000;
+H::hold('telegram', $ctx('T3'));
+$tg = EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram';
+mkdir($tg, 0700, true);
+file_put_contents($tg . '/telegram-new-efb.php', '<?php namespace Emsfb;
+class telegramsendefb {
+	public function __construct() { \add_action("efb_3rd_party_telegram_notify", array($this, "told"), 10, 1); }
+	public function told($c) { $GLOBALS["sent"][] = array("telegram", $c["track_code"]); }
+	public function get_telegram_contact_efb($id) { return (object) array("id" => 1, "new_message_noti_user" => "m" . $id, "bot_token" => "", "admin_chat_ids" => ""); }
+	public function add_telegram_contact_efb() { return 1; }
+}
+if (!defined("EMSFB_TELEGRAM_SEND_LOADED")) { define("EMSFB_TELEGRAM_SEND_LOADED", true); $GLOBALS["emsfb_telegram_sender"] = new telegramsendefb(); }');
+require_once $root . '/includes/class-Emsfb-form-package.php';
+$got = array();
+foreach (array(7, 8, 9, 10) as $id) { // the move of older payment forms, in the same WP-Cron run
+	$got[] = \Emsfb\Form_Package::fill_contacts(array(array('type' => 'payment', 'telegramnoti' => 1)), $id)[0]['telegram_msg_new_noti'] ?? '';
+	\Emsfb\Form_Package::duplicate_extras($id, $id + 10);
+}
+do_action(Q::HOOK); do_action(Q::HOOK);
+t('forms were moved in the same request: the texts come from the add-on, the message goes out once', array($got, $GLOBALS['sent'], $waiting()), array(array('m7', 'm8', 'm9', 'm10'), array(array('telegram', 'T3')), 0));
+$GLOBALS['sent'] = array();
+do_action('efb_3rd_party_telegram_notify', $ctx('T3'));
+t('… and so does the message of the next entry', count($GLOBALS['sent']), 1);
+$many = array();
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/includes', FilesystemIterator::SKIP_DOTS)) as $f) {
+	if (substr((string) $f, -4) !== '.php') continue;
+	foreach (file((string) $f) as $n => $l) if (preg_match('/new\s+[\\\\\w]*telegramsendefb\b/', $l) && strpos($l, "\$GLOBALS['emsfb_telegram_sender'] ??") === false) $many[] = basename((string) $f) . ':' . ($n + 1);
+}
+t('core never makes a second sender while there is one', $many, array());
+unlink($tg . '/telegram-new-efb.php'); rmdir($tg); rmdir(EMSFB_PLUGIN_DIRECTORY . '/vendor'); rmdir(EMSFB_PLUGIN_DIRECTORY);
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

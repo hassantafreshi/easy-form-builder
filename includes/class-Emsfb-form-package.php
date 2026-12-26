@@ -350,7 +350,7 @@ class Form_Package {
 	private static function tlg_addon() {
 		if (!defined('EMSFB_PLUGIN_DIRECTORY') || !file_exists(EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php') || !self::addon_active('AdnTLG')) return null;
 		require_once EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php';
-		return class_exists('\\Emsfb\\telegramsendefb') ? new telegramsendefb() : (class_exists('\\telegramsendefb') ? new \telegramsendefb() : null);
+		return $GLOBALS['emsfb_telegram_sender'] ?? (class_exists('\\Emsfb\\telegramsendefb') ? new telegramsendefb() : null); // the add-on's own object: a second one would send every message twice
 	}
 
 	/** efb_form_export_extras (core): the SMS / Telegram texts the add-ons keep per form; numbers / token only on a duplicate. */

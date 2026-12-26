@@ -636,7 +636,7 @@ class Admin {
             }
 
             require_once( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' );
-            $telegramsendefb = new telegramsendefb();
+            $telegramsendefb = $GLOBALS['emsfb_telegram_sender'] ?? new telegramsendefb();
             \Emsfb\Form_Package::save_tlg($telegramsendefb, $id, $telegram_bot_token, $telegram_admin_chat_ids, array($telegram_msg_recived_user, $telegram_msg_new_noti, $telegram_msg_responsed_noti));
 		}
         if ($keep_numbers_efb) $keep_numbers_efb($id);
@@ -1729,7 +1729,7 @@ class Admin {
             $telegram_file_exist = file_exists( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' );
             if ( $telegram_exists !== false && $telegram_file_exist ) {
                 require_once( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' );
-                $telegramsendefb = new telegramsendefb();
+                $telegramsendefb = $GLOBALS['emsfb_telegram_sender'] ?? new telegramsendefb();
                 $telegram        = $telegramsendefb->get_telegram_contact_efb( $id );
                 if ( $telegram ) {
                     $decoded_form[0]->telegram_msg_new_noti      = isset( $telegram->new_message_noti_user )    ? $telegram->new_message_noti_user    : '';

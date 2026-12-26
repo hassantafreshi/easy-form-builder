@@ -615,7 +615,7 @@ class Create {
 		if($telegram_contact_efb !== null && file_exists( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' )){
 			require_once( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' );
 			if (class_exists('\\Emsfb\\telegramsendefb') || class_exists('telegramsendefb')) {
-				$telegramsendefb = class_exists('\\Emsfb\\telegramsendefb') ? new \Emsfb\telegramsendefb() : new \telegramsendefb();
+				$telegramsendefb = $GLOBALS['emsfb_telegram_sender'] ?? (class_exists('\\Emsfb\\telegramsendefb') ? new telegramsendefb() : new \telegramsendefb());
 				if (method_exists($telegramsendefb, 'add_telegram_contact_efb')) {
 					// Token and chat id come from the Telegram settings page.
 					\Emsfb\Form_Package::save_tlg($telegramsendefb, $this->id_, '', '', array($telegram_contact_efb['received'], $telegram_contact_efb['new'], $telegram_contact_efb['response']));
