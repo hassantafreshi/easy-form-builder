@@ -196,5 +196,25 @@ foreach ($esc as $p => $re) {
 if (preg_match('/(?<![\w>:$])strip_tags\(/', $rd('includes/class-Emsfb-l10n-overrides.php'))) $p2[] = 'l10n-overrides strip_tags()';
 t('phase 2: no table glued into prepare() (%i), DDL and pre-escaped echoes carry the right sniff on their own line, no strip_tags()', !$p2, implode(', ', $p2));
 
+/* ------------------------------------------------- 9. the 4.4.0 zip */
+// Plugin Check on the 4.4.0 zip counted 12 errors nobody had looked at (docs/release/plugin-check-waivers.md).
+$p4 = array();
+foreach ($files as $f) {
+	foreach (explode("\n", $rd($f)) as $no => $line) {
+		$at = $f . ':' . ($no + 1);
+		if (preg_match('/^\s*(\/\/|\*|\/\*)/', $line)) continue;
+		// A constant or a call glued into a query: a table name is a %i value, a list of columns carries its reason.
+		if (preg_match('/->(?:prepare|query|get_var|get_row|get_results|get_col)\(\s*"[^"]*\{\$wpdb->prefix\}"\s*\.\s*self::/', $line)) $p4[] = "$at a table name glued into a query";
+		if (preg_match('/(?<![\w>:$])(?:__|_e|esc_html__|esc_attr__|esc_html_e|esc_attr_e)\(\s*\$/', $line) && strpos($line, 'phpcs:ignore WordPress.WP.I18n') === false) $p4[] = "$at a variable as the text of a translation call";
+		if ($f !== 'includes/admin/class-Emsfb-xlsx-writer.php' && preg_match('/(?<![\w>:$])mkdir\(/', $line)) $p4[] = "$at mkdir()";
+		if (preg_match('/<link[^>]+rel=[\'"]stylesheet[\'"]/', $line) && strpos($line, 'NonEnqueuedStylesheet') === false && preg_match('/^includes\/public\//', $f)) $p4[] = "$at a stylesheet printed as a link";
+		if (strpos($line, 'throw new') !== false && strpos($line, 'get_error_message()') !== false && strpos($line, 'EscapeOutput.ExceptionNotEscaped') === false) $p4[] = "$at an exception's text without its reason";
+	}
+}
+foreach (array('includes/payments/class-Emsfb-payment-admin.php' => '/Export::button\(/', 'includes/class-Emsfb-form-gate.php' => '/array_fill\(0, count\(self::LIVE_PAYMENT\), \'%s\'\)\) \. \'\)\)\)\' \. \$sp/') as $p => $re) {
+	foreach (explode("\n", $rd($p)) as $no => $line) if (preg_match($re, $line) && !preg_match('/OutputNotEscaped|PreparedSQL\.NotPrepared/', $line)) $p4[] = "$p:" . ($no + 1) . ' pre-built text without its reason';
+}
+t('4.4.0: table names through %i, literal texts in translation calls, no mkdir() or printed stylesheet link, pre-built text carries its reason', !$p4, implode(', ', $p4));
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

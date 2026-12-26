@@ -116,7 +116,7 @@ class Addon_Installer {
 		$hop = function ($to) {
 			$ok = get_efbFunction()->normalize_addon_download_url_efb($to, true);
 			if ($ok !== $to) {
-				throw new \WpOrg\Requests\Exception(is_wp_error($ok) ? $ok->get_error_message() : 'https', 'emsfb_addon_redirect');
+				throw new \WpOrg\Requests\Exception(is_wp_error($ok) ? $ok->get_error_message() : 'https', 'emsfb_addon_redirect'); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output: download_url() gives it back as a WP_Error
 			}
 		};
 		add_action('requests-requests.before_redirect', $hop);
@@ -226,7 +226,7 @@ class Addon_Installer {
 			return array('state' => 'gone', 'moved' => '');
 		}
 		$temp_dir = (string) $temp_dir === '' ? dirname(rtrim($vendor_dir, '/')) . '/temp/' : rtrim(wp_normalize_path((string) $temp_dir), '/') . '/';
-		if (!is_dir($temp_dir) && !(function_exists('wp_mkdir_p') ? wp_mkdir_p($temp_dir) : @mkdir($temp_dir, 0755, true))) {
+		if (!is_dir($temp_dir) && !wp_mkdir_p($temp_dir)) {
 			return array('state' => 'failed', 'moved' => '');
 		}
 		self::invalidate_opcache($target);

@@ -54,7 +54,7 @@ class Efb_R21_Wpdb {
 		$this->pdo->exec("CREATE TABLE wp_emsfb_form (form_id INTEGER PRIMARY KEY, form_name TEXT, form_type TEXT)");
 		$this->pdo->exec("INSERT INTO wp_emsfb_form VALUES (5, 'Contact', 'form')");
 	}
-	public function prepare($q, ...$a) { return vsprintf(str_replace('%s', "'%s'", $q), $a); }
+	public function prepare($q, ...$a) { return vsprintf(str_replace(array('%s', '%i'), array("'%s'", '`%s`'), $q), $a); }
 	private function run($q) { $this->log[] = $q; $s = $this->pdo->query($q); return $s ? $s->fetchAll(PDO::FETCH_ASSOC) : array(); }
 	public function get_results($q, $o = null) { return $this->run($q); }
 	public function get_row($q, $o = null) { $r = $this->run($q); return $r ? (object) $r[0] : null; }

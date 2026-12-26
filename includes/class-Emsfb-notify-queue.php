@@ -651,7 +651,7 @@ class Notify_Queue {
 	public static function failed($limit = 50) {
 		global $wpdb;
 		if (!self::ready(false)) return array();
-		return (array) $wpdb->get_results($wpdb->prepare("SELECT id, form_id, track, channel, dest, attempts, updated, last_error FROM `{$wpdb->prefix}" . self::TABLE . "` WHERE state = 'failed' ORDER BY id DESC LIMIT %d", (int) $limit), ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (array) $wpdb->get_results($wpdb->prepare("SELECT id, form_id, track, channel, dest, attempts, updated, last_error FROM %i WHERE state = 'failed' ORDER BY id DESC LIMIT %d", $wpdb->prefix . self::TABLE, (int) $limit), ARRAY_A);
 	}
 
 	/** QA r13 N2: seconds past its time after which a job means WP-Cron is not running (the owner is told). */
@@ -665,7 +665,7 @@ class Notify_Queue {
 		global $wpdb;
 		if (!self::ready(false)) return array();
 		$cut = self::now() - self::LATE;
-		return (array) $wpdb->get_results($wpdb->prepare("SELECT id, form_id, track, channel, dest, attempts, updated, last_error FROM `{$wpdb->prefix}" . self::TABLE . "` WHERE (state = 'queued' AND next_at < %d) OR (state = 'sending' AND updated < %d) ORDER BY id DESC LIMIT %d", $cut, $cut, (int) $limit), ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (array) $wpdb->get_results($wpdb->prepare("SELECT id, form_id, track, channel, dest, attempts, updated, last_error FROM %i WHERE (state = 'queued' AND next_at < %d) OR (state = 'sending' AND updated < %d) ORDER BY id DESC LIMIT %d", $wpdb->prefix . self::TABLE, $cut, $cut, (int) $limit), ARRAY_A);
 	}
 
 	/**
@@ -676,8 +676,8 @@ class Notify_Queue {
 		global $wpdb;
 		$n = count($rows);
 		if ($n < 50) return $n;
-		$w = $late ? $wpdb->prepare("state IN ('queued', 'sending') AND next_at < %d", self::now() - self::LATE) : "state = 'failed'";
-		return max($n, (int) $wpdb->get_var("SELECT COUNT(*) FROM `{$wpdb->prefix}" . self::TABLE . "` WHERE {$w}")); // phpcs:ignore WordPress.DB.PreparedSQL
+		$t = $wpdb->prefix . self::TABLE;
+		return max($n, (int) $wpdb->get_var($late ? $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE state IN ('queued', 'sending') AND next_at < %d", $t, self::now() - self::LATE) : $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE state = 'failed'", $t)));
 	}
 
 	/** QA r13 N2: "Try again now" for the late jobs too: due now (a send cut off long ago is queued again). */
@@ -707,7 +707,7 @@ class Notify_Queue {
 	public static function dismiss_failed() {
 		global $wpdb;
 		if (!self::ready(false)) return 0;
-		return (int) $wpdb->query($wpdb->prepare("UPDATE `{$wpdb->prefix}" . self::TABLE . "` SET state = 'dismissed', updated = %d WHERE state = 'failed'", self::now())); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (int) $wpdb->query($wpdb->prepare("UPDATE %i SET state = 'dismissed', updated = %d WHERE state = 'failed'", $wpdb->prefix . self::TABLE, self::now()));
 	}
 
 	private static function t($k, $fb) {

@@ -901,7 +901,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	   reads only its first sentence, in their language; a text the owner wrote in the settings stays whole. */
 	private function visitor_na_text_efb($s) {
 		$en = 'This field is currently unavailable. Please contact the site administrator.';
-		if (!is_string($s) || ($s !== $en && $s !== esc_html(function_exists('__') ? __($en, 'easy-form-builder') : $en))) return $s;
+		if (!is_string($s) || ($s !== $en && $s !== esc_html(function_exists('__') ? __('This field is currently unavailable. Please contact the site administrator.', 'easy-form-builder') : $en))) return $s;
 		return preg_match('/^(.+?[.!?\x{061F}\x{06D4}\x{3002}])\s+\S/u', $s, $m) ? $m[1] : $s;
 	}
 

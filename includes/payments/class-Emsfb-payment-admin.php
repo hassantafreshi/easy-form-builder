@@ -306,9 +306,10 @@ class Admin {
 		}
 		echo ' <label>' . esc_html__( 'Mode', 'easy-form-builder' ) . ' <select name="mode"><option value="">' . esc_html__( 'All', 'easy-form-builder' ) . '</option><option value="test"' . selected( $f['mode'], 'test', false ) . '>' . esc_html( self::mode_label( 'test' ) ) . '</option><option value="live"' . selected( $f['mode'], 'live', false ) . '>' . esc_html( self::mode_label( 'live' ) ) . '</option></select></label>';
 		echo ' <label>' . esc_html__( 'From', 'easy-form-builder' ) . ' <input type="date" name="from" value="' . esc_attr( $f['from'] ) . '"></label> <label>' . esc_html__( 'To', 'easy-form-builder' ) . ' <input type="date" name="to" value="' . esc_attr( $f['to'] ) . '"></label>';
-		echo ' <label>' . esc_html__( 'Search', 'easy-form-builder' ) . ' <input type="search" name="q" value="' . esc_attr( $f['q'] ) . '" placeholder="' . esc_attr__( 'Reference, confirmation code, e-mail', 'easy-form-builder' ) . '"></label> <button class="button">' . esc_html__( 'Filter', 'easy-form-builder' ) . '</button>'
-			// §25.5: the list as a CSV file, with these filters (Free Plus, like Payments).
-			. ( ! empty( $res['rows'] ) && class_exists( __NAMESPACE__ . '\\Export' ) ? Export::button( $f ) : '' ) . '</form>';
+		echo ' <label>' . esc_html__( 'Search', 'easy-form-builder' ) . ' <input type="search" name="q" value="' . esc_attr( $f['q'] ) . '" placeholder="' . esc_attr__( 'Reference, confirmation code, e-mail', 'easy-form-builder' ) . '"></label> <button class="button">' . esc_html__( 'Filter', 'easy-form-builder' ) . '</button>';
+		// §25.5: the list as a CSV file, with these filters (Free Plus, like Payments).
+		if ( ! empty( $res['rows'] ) && class_exists( __NAMESPACE__ . '\\Export' ) ) echo Export::button( $f ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- button() and its plan_dialog() escape every address, attribute and text; the script in it is fixed text
+		echo '</form>';
 
 		if ( empty( $res['rows'] ) ) {
 			$filtered = $f['kind'] !== '' || $f['gateway'] !== '' || $f['status'] !== '' || $f['mode'] !== '' || $f['q'] !== '' || $f['from'] !== '' || $f['to'] !== '' || $f['form_id'] > 0;

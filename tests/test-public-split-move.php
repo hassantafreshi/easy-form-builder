@@ -15,6 +15,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  */
 define('ABSPATH', __DIR__ . '/');
 define('EMSFB_PLUGIN_URL', 'https://example.test/wp-content/plugins/easy-form-builder/');
+define('EMSFB_PLUGIN_VERSION', '4.4.0');
 $passed = 0; $failed = 0;
 function t($name, $actual, $expected) {
 	global $passed, $failed;
@@ -63,6 +64,7 @@ function get_permalink($id) { return 'https://example.test/?p=' . (int) $id; }
 function get_post($id) { return (object) array('ID' => (int) $id); }
 function do_action($h) { $GLOBALS['efb_actions'][] = func_get_args(); }
 function has_action($h) { return false; }
+function wp_enqueue_style($h, $src = '', $d = array(), $v = false) { $GLOBALS['efb_styles'][] = $src; }
 function add_filter($h, $cb) { return true; }
 function add_action($h, $cb) { return true; }
 function get_option($k, $d = false) { return $d; }
@@ -89,8 +91,9 @@ t('cache_cleaner_Efb(7) with LiteSpeed Cache → page 7 purged (litespeed_purge_
 foreach (array('bootstrap_style_efb', 'bootstrap_style_efb_') as $n) {
 	$r = new ReflectionMethod('EfbSplitMovePublic', $n);
 	t("$n: public, not static, one parameter", array($r->isPublic(), $r->isStatic(), $r->getNumberOfParameters()), array(true, false, 1));
+	$GLOBALS['efb_styles'] = array();
 	$out = $o->$n(array());
-	t("$n() returns a link to the shipped bootstrap stylesheet", strpos($out, "<link rel='stylesheet' href='" . EMSFB_PLUGIN_URL . "includes/admin/assets/css/bootstrap.min-efb.css") !== false, true);
+	t("$n() enqueues the shipped bootstrap stylesheet and prints nothing itself", array($out, $GLOBALS['efb_styles']), array('', array(EMSFB_PLUGIN_URL . 'includes/admin/assets/css/bootstrap.min-efb.css')));
 }
 t('the shipped bootstrap stylesheet exists', is_file("$root/includes/admin/assets/css/bootstrap.min-efb.css"), true);
 t('bootstrap-styles-trait-efb.php no longer holds the inline CSS copy (under 2 KB)', filesize("$root/includes/public/bootstrap-styles-trait-efb.php") < 2048, true);

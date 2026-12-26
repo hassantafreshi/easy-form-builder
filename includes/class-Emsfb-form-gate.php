@@ -467,10 +467,10 @@ class Form_Gate {
 		// counter never starts with it already in and counts it a second time on the release.
 		list($sp, $sp_args) = class_exists('\\Emsfb\\Spam') ? Spam::no_place_sql() : array('', array());
 		if (self::payments_ready()) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $own and $sp are literal fragments with placeholders
-			return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i m WHERE {$own}m.form_id = %d AND NOT (EXISTS (SELECT 1 FROM %i p WHERE p.msg_id = m.msg_id) AND NOT EXISTS (SELECT 1 FROM %i q WHERE q.msg_id = m.msg_id AND q.status IN (" . implode(',', array_fill(0, count(self::LIVE_PAYMENT), '%s')) . ')))' . $sp, array_merge(array($m, $fid, $wpdb->prefix . 'emsfb_pmt_', $wpdb->prefix . 'emsfb_pmt_'), self::LIVE_PAYMENT, $sp_args)));
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $own and $sp (Spam::no_place_sql()) are literal text; their tables and values are placeholders
+			return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i m WHERE {$own}m.form_id = %d AND NOT (EXISTS (SELECT 1 FROM %i p WHERE p.msg_id = m.msg_id) AND NOT EXISTS (SELECT 1 FROM %i q WHERE q.msg_id = m.msg_id AND q.status IN (" . implode(',', array_fill(0, count(self::LIVE_PAYMENT), '%s')) . "))){$sp}", array_merge(array($m, $fid, $wpdb->prefix . 'emsfb_pmt_', $wpdb->prefix . 'emsfb_pmt_'), self::LIVE_PAYMENT, $sp_args)));
 		}
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $own and $sp are literal fragments with placeholders
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $own and $sp (Spam::no_place_sql()) are literal text; their tables and values are placeholders
 		return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i m WHERE {$own}m.form_id = %d{$sp}", array_merge(array($m, $fid), $sp_args)));
 	}
 

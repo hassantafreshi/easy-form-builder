@@ -27,6 +27,7 @@ function is_wp_error($x) { return $x instanceof WP_Error; }
 function esc_html__($s, $d = '') { return $s; }
 function wp_normalize_path($p) { return str_replace('\\', '/', (string) $p); }
 function wp_delete_file($f) { @unlink($f); }
+function wp_mkdir_p($d) { return is_dir($d) || @mkdir($d, 0777, true); }
 $GLOBALS['opcache_dirs'] = array();
 // As in WordPress (wp-admin/includes/file.php): the folder is listed through the global $wp_filesystem.
 function wp_opcache_invalidate_directory($dir) {
