@@ -28,6 +28,8 @@ $H->temp_mu('efb-reply-waiting-' . getmypid() . '.php', '<?php
 $efb_rw = function ($l) { file_put_contents(' . var_export($LOG, true) . ', $l . "\n", FILE_APPEND | LOCK_EX); };
 add_filter("pre_wp_mail", function ($p, $a) use ($efb_rw) { foreach ((array) $a["to"] as $to) $efb_rw("mail " . strtolower($to)); return true; }, PHP_INT_MAX, 2);
 foreach (array("efb_3rd_party_telegram_notify" => "telegram", "efb_3rd_party_google_sheet_sync" => "sheet", "efb_after_form_integration" => "webhook") as $h => $n) add_action($h, function ($c) use ($efb_rw, $n) { $efb_rw($n . " " . $c["event_type"]); });
+// The listeners above stand in for the Google Sheets and Telegram add-ons: an installed add-on has no link for this form.
+add_filter("efb_shield_side_effect_has_work", function () { return true; }, 99);
 ' . ($sms ? 'add_filter("pre_option_emsfb_addon_AdnSS", function () { return 2; });
 add_filter("query", function ($q) { return strpos($q, "emsfb_sms_contact WHERE form_id") === false ? $q : "SELECT 1 AS id, \'+15005550006\' AS admin_numbers, \'got it\' AS recived_message_noti_user, \'new\' AS new_message_noti_user, \'\' AS new_message_noti_admin, \'reply\' AS new_response_noti"; });
 add_filter("efb_shield_allow_side_effect", function ($ok, $c = array()) use ($efb_rw) { if (($c["channel"] ?? "") !== "sms") return $ok; $efb_rw("sms " . $c["event"]); return false; }, PHP_INT_MAX, 2);' : ''));

@@ -60,6 +60,7 @@ $nonce = $H->admin();
 $d = $H->ajax(array('action' => 'dup_efb', 'nonce' => $nonce, 'id' => $P['form_id'], 'type' => 'form'));
 $dj = json_decode($d['body'], true);
 $copy = (int) ($dj['data']['form_id'] ?? 0);
+$H->ctl('form-note', (string) $copy); // the site made it for this test: it goes with the run
 t('R11: the form is duplicated', $copy > $P['form_id'], true);
 t('R11: the copy has its password (the hash is copied)', $fx('secret', $copy)['secret'] ?? null, true);
 $H->fresh_jar();

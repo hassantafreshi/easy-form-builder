@@ -79,6 +79,14 @@ switch ( $mode ) {
 	case 'setup':
 		$row = efb_palette_row_efb();
 		$msg = efb_palette_message_efb();
+		$own = 0;
+		if ( ! $msg ) { // A site without entries: a form and an entry of its own, removed by the teardown.
+			$rows = array( array( 'type' => 'form', 'steps' => 1, 'formName' => 'EFB palette probe', 'trackingCode' => true ), array( 'id_' => 'step1', 'type' => 'step', 'step' => 1, 'name' => 'Step', 'amount' => 1 ), array( 'id_' => 'pp_name', 'type' => 'text', 'step' => 1, 'name' => 'Name', 'amount' => 2 ) );
+			$wpdb->insert( $wpdb->prefix . 'emsfb_form', array( 'form_name' => 'EFB palette probe', 'form_structer' => str_replace( '"', '\\"', wp_json_encode( $rows ) ), 'form_email' => '', 'form_type' => 'form', 'form_created_by' => 1 ) );
+			$own = (int) $wpdb->insert_id;
+			$wpdb->insert( $wpdb->prefix . 'emsfb_msg_', array( 'form_title_x' => 'EFB palette probe', 'content' => str_replace( '"', '\\"', wp_json_encode( array( array( 'id_' => 'pp_name', 'name' => 'Name', 'type' => 'text', 'value' => 'A visitor' ) ) ) ), 'form_id' => $own, 'track' => 'PALETTE' . wp_rand( 10000, 99999 ), 'ip' => '', 'read_' => 0, 'read_by' => '', 'date' => current_time( 'mysql' ) ) );
+			$msg = efb_palette_message_efb();
+		}
 		if ( ! $msg ) {
 			echo json_encode( array( 'ok' => false, 'error' => 'no submission with a tracking code on this install' ) );
 			exit( 1 );
@@ -100,6 +108,7 @@ switch ( $mode ) {
 					'setting_id' => $row ? (int) $row->id : 0,
 					'setting'    => $row ? (string) $row->setting : '',
 					'page_id'    => (int) $page_id,
+					'own_form'   => $own,
 					'msg_id'     => (int) $msg->msg_id,
 					'msg_read'   => $msg->read_,
 				),
@@ -207,6 +216,9 @@ switch ( $mode ) {
 					array( '%s' ),
 					array( '%d' )
 				);
+			}
+			if ( ! empty( $snapshot['own_form'] ) ) {
+				foreach ( array( 'emsfb_msg_', 'emsfb_form' ) as $t ) $wpdb->delete( $wpdb->prefix . $t, array( 'form_id' => (int) $snapshot['own_form'] ), array( '%d' ) );
 			}
 			delete_option( $marker );
 		}
