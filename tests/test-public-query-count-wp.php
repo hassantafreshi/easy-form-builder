@@ -79,6 +79,10 @@ $singles = array_values( array_filter( $log, function ( $q ) { return preg_match
 t( 'no single read of an add-on, privacy or SMS option (they were 20)', ! $singles, implode( ' | ', array_slice( $singles, 0, 5 ) ) );
 t( 'at most 15 queries of the plugin on a simple form page (' . count( $log ) . '), and the count sees them (more than 0)', count( $log ) > 0 && count( $log ) <= 15, implode( "\n       ", $log ) );
 echo '       queries: ' . count( $log ) . "\n";
+$nq = $wpdb->num_queries;
+foreach ( array( 'emsfb_addons_dl_backoff', 'emsfb_addons_renew_backoff', 'emsfb_addon_recovery_lock' ) as $n ) get_transient( $n );
+foreach ( array( 'emsfb_addons_dl_failures', 'emsfb_cron_last_run' ) as $n ) get_option( $n );
+t( 'a form whose add-on is missing: what its repair looks at is loaded already (was 5 queries more)', $nq === $wpdb->num_queries, ( $wpdb->num_queries - $nq ) . ' queries' );
 
 $wpdb->delete( $wpdb->prefix . 'emsfb_form', array( 'form_id' => $fid ) );
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}emsfb_stats_ WHERE form_id = %d", $fid ) );

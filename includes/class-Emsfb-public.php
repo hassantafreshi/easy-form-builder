@@ -829,8 +829,9 @@ public function check_nonce_permission_efb($request) {
 		static $done = false;
 		if ($done || !function_exists('get_option')) return;
 		$done = true;
-		$names = array('emsfb_addon_recovery_cron_cleanup', 'emsfb_prv_forms', 'emsfb_sms_db', 'emsfb_human_shield_settings');
+		$names = array('emsfb_addon_recovery_cron_cleanup', 'emsfb_prv_forms', 'emsfb_sms_db', 'emsfb_human_shield_settings', 'emsfb_addons_dl_failures', 'emsfb_cron_last_run');
 		foreach (self::PUB_ADDON_CODES_EFB as $code) $names[] = 'emsfb_addon_' . $code;
+		if (!wp_using_ext_object_cache()) foreach (array('emsfb_addons_dl_backoff', 'emsfb_addons_renew_backoff', 'emsfb_addon_recovery_lock') as $n) array_push($names, '_transient_' . $n, '_transient_timeout_' . $n); // while a form's add-on is missing
 		if (class_exists('Emsfb', false)) \Emsfb::prime_options_efb($names);
 	}
 

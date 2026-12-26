@@ -61,8 +61,9 @@ class Emsfb {
         $names = array_values(array_filter($names, static function ($n) use ($all, $not) { return !isset($all[$n]) && !isset($not[$n]) && false === wp_cache_get($n, 'options'); }));
         if (!$names) return;
         $rows = $wpdb->get_results($wpdb->prepare("SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name IN (" . implode(',', array_fill(0, count($names), '%s')) . ')', $names)); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built for each name
+        if (!is_array($rows) || $wpdb->last_error !== '') return; // nothing is noted as absent when the table could not be read
         $found = array();
-        foreach ((array) $rows as $r) { $found[$r->option_name] = true; wp_cache_add($r->option_name, $r->option_value, 'options'); }
+        foreach ($rows as $r) { $found[$r->option_name] = true; wp_cache_add($r->option_name, $r->option_value, 'options'); }
         foreach ($names as $n) if (!isset($found[$n])) $not[$n] = true;
         wp_cache_set('notoptions', $not, 'options');
     }
