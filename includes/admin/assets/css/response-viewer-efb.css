@@ -1593,10 +1593,11 @@
 
 /* The visitor's box in a theme that paints every button. .efb-hold is set by the script, and not on a site whose own CSS
    names these buttons; :not(._._._._._) only adds weight. */
-.efb-hold:not(._._._._._) :is(.efb-editor-btn, .efb-msg-dl-btn) { margin: 0; padding: 0; border: 0; box-shadow: none; text-shadow: none; background: transparent; color: var(--efb-resp-text-muted); }
+.efb-hold:not(._._._._._) :is(.efb-editor-btn, .efb-msg-dl-btn, .efb-upload-file-remove) { margin: 0; padding: 0; border: 0; box-shadow: none; text-shadow: none; background: transparent; color: var(--efb-resp-text-muted); }
 .efb-hold:not(._._._._._) .efb-attach-btn { border: 1px solid var(--efb-resp-border); background: var(--efb-resp-bg-card); }
-.efb-hold:not(._._._._._) :is(.efb-editor-btn, .efb-msg-dl-btn):is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--efb-resp-primary-10); color: var(--efb-resp-primary); }
+.efb-hold:not(._._._._._) .efb-attach-active:not(._) { background: var(--efb-resp-primary-08); color: var(--efb-resp-primary); }
+.efb-hold:not(._._._._._) :is(.efb-editor-btn, .efb-msg-dl-btn, .efb-upload-file-remove):is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--efb-resp-primary-10); color: var(--efb-resp-primary); }
 .efb-hold:not(._._._._._) .efb-editor-btn.active:not(._) { background: var(--efb-resp-primary); color: var(--efb-resp-btn-text); }
 .efb-hold:not(._._._._._) .efb-reply-btn { margin: 0; border: 0; text-shadow: none; box-shadow: none; color: var(--efb-resp-btn-text); }
 .efb-hold:not(._._._._._) .efb-reply-btn:hover { box-shadow: 0 4px 14px var(--efb-resp-primary-08); }
-.efb-hold:not(._._._._._) :is(.efb-editor-btn, .efb-msg-dl-btn, .efb-reply-btn):focus-visible { outline: 2px solid var(--efb-resp-primary) !important; outline-offset: 2px !important; }
+.efb-hold:not(._._._._._) :is(.efb-editor-btn, .efb-msg-dl-btn, .efb-upload-file-remove, .efb-reply-btn):focus-visible { outline: 2px solid var(--efb-resp-primary) !important; outline-offset: 2px !important; }

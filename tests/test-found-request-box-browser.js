@@ -5,7 +5,11 @@
  *  2. the buttons keep the box's own colours and size at rest, under the mouse and with the focus; the focus is seen;
  *  3. the site's own CSS for these buttons (the owner's) wins, also in a joined stylesheet; the palette is used;
  *  4. the box opens on the head of the newest message, left to right and right to left, 1280, 375 and a phone on its side; the download button stays in its card;
- *  5. the points of a 1-5 or 0-10 question, stored as numbers, are shown.
+ *  5. the points of a 1-5 or 0-10 question, stored as numbers, are shown;
+ *  6. the signs of the editor have a name and say when they are on, the editor has a role and a name; an attached file: the
+ *     paperclip keeps its "attached" colour, the button that takes the file out is plain, 28 px, and names the file;
+ *  7. a map answer without the map script shows its label and place; a priced choice without a price has no empty chip;
+ *  8. after a reply the keyboard focus is still in the box.
  *
  * Run: node tests/test-found-request-box-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
@@ -94,6 +98,34 @@ const long = Array.from({ length: 40 }, (_, i) => 'Line ' + i + ' of a long answ
   /* 5 */
   p = await open({ reps: [], rows: [{ id_: 'a', name: 'How easy', type: 'pointr5', value: 4, amount: 1 }, { id_: 'b', name: 'Recommend', type: 'pointr10', value: 0, amount: 2 }] });
   r = await p.evaluate(() => [...document.querySelectorAll('.efb-msg-field-row')].map((e) => e.textContent.replace(/\s+/g, ' ').trim())); await p.done(); check('5 points stored as numbers are shown, 0 too', /4$/.test(r[0]) && /0$/.test(r[1]), r);
+
+  /* 6 */
+  p = await open({});
+  r = await p.evaluate(() => { const e = document.getElementById('efb_rich_editor'), by = document.getElementById(e.getAttribute('aria-labelledby')); return { signs: [...document.querySelectorAll('.efb-editor-btn[data-cmd]')].map((x) => [x.dataset.cmd, x.getAttribute('aria-label'), x.title, x.getAttribute('aria-pressed')]), role: e.getAttribute('role'), many: e.getAttribute('aria-multiline'), by: by && by.textContent.trim() }; });
+  check('6 every sign of the editor has a name', r.signs.length === 4 && r.signs.every((x) => x[1] && !/undefined/.test(x[1] + x[2])), r);
+  check('6 Bold, Italic and Underline say that they are off, Clear has no such state', r.signs.map((x) => x[3]).join() === 'false,false,false,', r);
+  check('6 the editor is a text box named by its label', r.role === 'textbox' && r.many === 'true' && r.by === 'Reply:', r);
+  await p.focus('#efb_rich_editor'); await p.keyboard.press('Control+b'); await p.keyboard.type('x');
+  check('6 Ctrl+B: Bold says that it is on', (await p.getAttribute(BOLD, 'aria-pressed')) === 'true'); 
+  check('6 their phrases are among those the finder\'s page gets', /\$this->text_ = \[[^\]]*'rtBold','rtItalic','rtUnderline','clearFormatting'/.test(read('includes/class-Emsfb-public.php')));
+  await p.evaluate(() => { window.fetch = () => new Promise(() => {}); efb_var.text = Object.assign({}, { removeFileNamed: 'Remove %s', reply: 'Reply' }); });
+  await p.setInputFiles('#resp_file_efb_', { name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from('x') }).catch(() => {}); await p.waitForTimeout(300); await p.mouse.move(1, 1); await p.evaluate(() => document.activeElement.blur());
+  r = await S(p, '#efb_attach_btn'); check('6 a file attached: the paperclip has the box\'s main colour', r.color === PRIMARY && r.bg !== 'rgb(255, 255, 255)', r);
+  r = await S(p, '.efb-upload-file-remove'); check('6 the button that takes it out: plain, 28 px', r.w === 28 && r.h === 28 && r.bg === 'rgba(0, 0, 0, 0)' && r.shadow === 'none' && r.margin === '0px', r);
+  r = await p.getAttribute('.efb-upload-file-remove', 'aria-label'); check('6 ... it names the file', r === 'Remove plan.png', r); await p.done();
+
+  /* 7 */
+  p = await open({ reps: [], rows: [{ id_: 'mp', name: 'Meeting place', type: 'maps', value: [{ lat: 35.7, lng: 51.4 }], amount: 1 }, { id_: 'ml', name: 'Meals', type: 'payMultiselect', value: 'Lunch,Dinner', amount: 2 }, { id_: 'tk', name: 'Ticket', type: 'payRadio', value: 'Adult', price: '25', amount: 3 }] });
+  r = await p.evaluate(() => ({ rows: [...document.querySelectorAll('.efb-msg-field-row')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()), chips: [...document.querySelectorAll('.efb-msg-price-tag')].map((e) => e.textContent) })); await p.done();
+  check('7 a map answer: its label and its place', r.rows[0] === 'Meeting place: 35.7, 51.4', r);
+  check('7 a price is shown where there is one, no empty chip', r.chips.length === 1 && /25/.test(r.chips[0]) && /Lunch/.test(r.rows[1]), r);
+
+  /* 8 */
+  p = await open({});
+  await p.focus(REPLY); await p.evaluate(() => efb_reply_button_state_efb(true)); await p.waitForTimeout(100); await p.evaluate(() => { if (document.activeElement.disabled) document.activeElement.blur(); efb_reply_button_state_efb(false); });
+  r = await p.evaluate(() => document.activeElement.id); check('8 the reply went out: the focus is on its button again', r === 'replayB_emsFormBuilder', r);
+  await p.focus('#efb_rich_editor'); await p.evaluate(() => { efb_reply_button_state_efb(true); efb_reply_button_state_efb(false); });
+  r = await p.evaluate(() => document.activeElement.id); check('8 a visitor who went on typing keeps his place', r === 'efb_rich_editor', r); await p.done();
 
   await b.close(); console.log(`\nRESULTS: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

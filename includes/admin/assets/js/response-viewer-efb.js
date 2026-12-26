@@ -195,6 +195,7 @@ const EfbResponseViewer = (function () {
        typed "<img onerror=…>" would otherwise be parsed as markup here. */
     const initialHtml = savedValue ? shortcodeToHtml(escHtmlEfb(savedValue).replace(/@efb@nq#/g, '<br>')) : '';
 
+    const sign = (cmd, key, keys, icon) => `<button type="button" class="efb-editor-btn" data-cmd="${cmd}" title="${_t(key)}${keys}" aria-label="${_t(key)}"${icon ? '' : ' aria-pressed="false"'}><i class="bi bi-${icon || 'type-' + cmd}"></i></button>`;
     return `
     <div class="efb-reply-section ${isRtl() ? 'rtl-text' : ''} efb p-2" id="replay_section__emsFormBuilder">
       <div class="efb-reply-label" id="label_replyM_efb">
@@ -202,25 +203,17 @@ const EfbResponseViewer = (function () {
       </div>
       <!-- Toolbar -->
       <div class="efb-editor-toolbar" id="efb_editor_toolbar">
-        <button type="button" class="efb-editor-btn" data-cmd="bold" title="${ajax_object_efm.text.rtBold} (Ctrl+B)">
-          <i class="bi bi-type-bold"></i>
-        </button>
-        <button type="button" class="efb-editor-btn" data-cmd="italic" title="${ajax_object_efm.text.rtItalic} (Ctrl+I)">
-          <i class="bi bi-type-italic"></i>
-        </button>
-        <button type="button" class="efb-editor-btn" data-cmd="underline" title="${ajax_object_efm.text.rtUnderline} (Ctrl+U)">
-          <i class="bi bi-type-underline"></i>
-        </button>
+        ${sign('bold', 'rtBold', ' (Ctrl+B)')}
+        ${sign('italic', 'rtItalic', ' (Ctrl+I)')}
+        ${sign('underline', 'rtUnderline', ' (Ctrl+U)')}
         <span class="efb-editor-toolbar-sep"></span>
-        <button type="button" class="efb-editor-btn" data-cmd="removeFormat" title="${ajax_object_efm.text.clearFormatting}">
-          <i class="bi bi-eraser"></i>
-        </button>
+        ${sign('removeFormat', 'clearFormatting', '', 'eraser')}
         ${_buildAttachToolbarBtn(msgId)}
       </div>
       <!-- Editable Area -->
       <div class="efb-rich-editor"
            id="efb_rich_editor"
-           contenteditable="true"
+           contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="label_replyM_efb"
            data-placeholder="${placeholderText}"
            data-id="${msgId}"
            spellcheck="true">${initialHtml}</div>
@@ -303,11 +296,7 @@ const EfbResponseViewer = (function () {
     buttons.forEach(function (btn) {
       const cmd = btn.dataset.cmd;
       if (cmd === 'removeFormat') return;
-      if (document.queryCommandState(cmd)) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
+      btn.setAttribute('aria-pressed', btn.classList.toggle('active', document.queryCommandState(cmd)));
     });
   }
 
@@ -598,7 +587,8 @@ const EfbResponseViewer = (function () {
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'efb-upload-file-remove';
-    removeBtn.title = _t('delete') || 'delete';
+    removeBtn.title = _t('removeFileNamed').replace('%s', file.name);
+    removeBtn.setAttribute('aria-label', removeBtn.title);
     removeBtn.dataset.uploadId = uploadId;
 
     const removeIcon = document.createElement('i');
@@ -1317,7 +1307,8 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
     } else if (c.type == "maps") {
       if (typeof (c.value) == "object") {
         s = true;
-        value = maps_os_pro_efb(false, '', c.id_,'')
+        value = typeof efbCreateMap === 'function' ? maps_os_pro_efb(false, '', c.id_,'')
+          : `<div class="efb efb-msg-field-row"><span class="efb-msg-field-label">${c.name}:</span> <span class="efb-msg-field-value">${[].concat(c.value).map((x) => `<bdi>${(x && (x.address || x.lat + ', ' + x.lng)) || ''}</bdi>`).join('<br>')}</span></div>`; // no map script on this page
         marker_maps_efb = c.value;
         m += value;
         setTimeout(() => {
@@ -1370,8 +1361,8 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
         // F05: an "Other" answer says so; a choice with its own stored value shows it beside the label.
         if (c.other == '1' || (c.ov !== undefined && c.ov !== c.value && typeof c.value === 'string')) q = efbChoiceTextEfb(c, q);
         if(c.type.includes('pay')  || c.type == 'prcfld') {
-          const price = c.price ?? c.value ;
-          q+=`<span class="efb efb-msg-price-tag">${efbMoneyTextEfb(price, currency)}</span>`
+          const price = efbMoneyTextEfb(c.price ?? c.value, currency);
+          if (price) q+=`<span class="efb efb-msg-price-tag">${price}</span>`
         }else if(c.type.includes('checkbox')){
         }else if(c.type.includes('imgRadio')){
           q = typeof fun_imgRadio_efb === 'function' ? `<div class="efb w-100">`+fun_imgRadio_efb(c.id_, typeof c.src == 'string' ? c.src : '' ,c)+`</div>` : `<div class="efb w-100"><img src="${c.src || ''}" class="efb img-fluid rounded" alt="${c.value || ''}"></div>`
@@ -2287,6 +2278,7 @@ function efb_reply_button_state_efb(isSending) {
   button.innerHTML = isSending
     ? `<i class="efb fs-5 bi-hourglass-split mx-1"></i>${efb_var.text.sending}`
     : efb_var.text.reply;
+  if (!isSending && document.activeElement === document.body) button.focus({ preventScroll: true }); // switched off it had lost the focus
 }
 
 function fun_send_replayMessage_emsFormBuilder(id) {

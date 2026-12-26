@@ -1421,7 +1421,7 @@ public function check_nonce_permission_efb($request) {
 			'recQuality','recDuration','recQualityLow','recQualityStandard','recQualityHigh','recQuality480','recQuality720','recQuality1080','recPermissionDenied','recNotSupported','recMaxDurationReached','recWatermark','recTapToStart',
 			'recDownload','recNeedsHttps','recScreenNotSupported',
 			/* F12b follow-up: the reply box's wait after too many replies. */
-			'replyWaitFor','replyReady','replyTooMany',
+			'replyWaitFor','replyReady','replyTooMany','rtBold','rtItalic','rtUnderline','clearFormatting',
 			/* text_efb() returns only the keys asked for, so a phrase left out
 			 * here is not missing text - it is text that quietly falls back to
 			 * English on every translated site. These two are the step counter
