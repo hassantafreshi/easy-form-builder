@@ -723,7 +723,8 @@
   border-color: var(--efb-resp-primary);
   background: var(--efb-resp-primary-06);
 }
-.efb-resp-viewer .efb-attach-btn:not(._._._._._, .efb-attach-active):is(:hover, :focus) { color: var(--efb-resp-text-muted) !important; } /* a theme's white hover text */
+.efb-resp-viewer :is(.efb-editor-btn, .efb-attach-btn):not(._._._._._, .active, .efb-attach-active):is(:hover, :focus) { color: var(--efb-resp-primary) !important; } /* a theme's white hover text */
+.efb-resp-viewer :is(.efb-editor-btn, .efb-attach-btn):not(._._._._._) > i { color: inherit !important; }
 .efb-resp-viewer .efb-attach-btn input[type="file"] {
   position: absolute;
   top: 0;
@@ -793,7 +794,7 @@
   right: auto;
   left: -3px;
 }
-.efb-resp-viewer .efb-upload-input {
+.efb-resp-viewer .efb-upload-input:not(._._) {
   position: absolute;
   top: 0;
   left: 0;
