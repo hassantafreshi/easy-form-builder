@@ -11958,6 +11958,9 @@ public function check_nonce_permission_efb($request) {
 			$this->run_optional_notification_efb('googlesheet', function () use ($context) { do_action('efb_3rd_party_google_sheet_sync', $context); });
 		}
 
+		// An add-on whose files an update took away gets this when it is back.
+		if (class_exists('\\Emsfb\\Notify_Hold')) foreach (array('telegram', 'googlesheet') as $ch) if ($want($ch)) \Emsfb\Notify_Hold::hold($ch, $context);
+
 		if ( $want('webhook') && $this->efb_side_effect_has_work_efb( 'webhook', 'efb_after_form_integration', $context ) && $allow_webhooks() ) {
 			$this->run_optional_notification_efb('webhook', function () use ($context) { do_action('efb_after_form_integration', $context); });
 		}

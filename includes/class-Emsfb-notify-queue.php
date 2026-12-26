@@ -56,6 +56,7 @@ class Notify_Queue {
 		add_action(self::HOOK, array(__CLASS__, 'run'));
 		add_action('emsfb_daily_maintenance', array(__CLASS__, 'run')); // a safety net when the event was lost
 		add_action('template_redirect', array(__CLASS__, 'old_track_link'), 0);
+		if (is_readable(__DIR__ . '/class-Emsfb-notify-hold.php')) { require_once __DIR__ . '/class-Emsfb-notify-hold.php'; Notify_Hold::register(); }
 		if (is_admin()) {
 			add_action('wp_ajax_efb_notify_queue', array(__CLASS__, 'ajax'));
 			if (!class_exists('\\Emsfb\\Notices') && is_readable(__DIR__ . '/class-Emsfb-notices.php')) require_once __DIR__ . '/class-Emsfb-notices.php';
@@ -298,7 +299,7 @@ class Notify_Queue {
 	}
 
 	/** One event at $at at the latest (an earlier one is kept). */
-	private static function schedule($at) {
+	public static function schedule($at) {
 		if (!function_exists('wp_next_scheduled')) return;
 		$at = max(self::now() + 1, (int) $at);
 		// A send held for minutes (a hung mail server) read the schedule when its process started: read it again.

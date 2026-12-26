@@ -12437,6 +12437,7 @@ public function addon_add_efb($value) {
 		}
 		$path = EMSFB_PLUGIN_DIRECTORY."/vendor/smssended/smsefb.php";
 		if(!file_exists($path)){
+			if (class_exists('\\Emsfb\\Notify_Hold')) \Emsfb\Notify_Hold::hold('sms', array($form_id, $numbers, $page_url, $state, $severType, $tracking_code)); // sent when the add-on is back
 			return false;
 		}
 		require_once($path);
