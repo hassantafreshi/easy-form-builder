@@ -23,7 +23,8 @@ class Emsfb_Gutenberg_Block {
     }
 
     private function __construct() {
-        add_action('init', [$this, 'register_block']);
+        // login page: later, or WordPress gives up its combined style and script files there
+        add_action(isset($GLOBALS['pagenow']) && $GLOBALS['pagenow'] === 'wp-login.php' ? 'login_init' : 'init', [$this, 'register_block']);
         add_action('rest_api_init', [$this, 'register_rest_routes']);
         add_action('enqueue_block_editor_assets', [$this, 'enqueue_editor_assets']);
     }

@@ -50,7 +50,7 @@
 	min-height: 44px; min-width: 44px; padding: .4rem .9rem; border-radius: 999px;
 	border: 1px solid var(--efb-pf-card-border); background: #fff; color: #212529; cursor: pointer; font: inherit; white-space: normal; max-width: 100%;
 }
-.efb-pf button.efb-pf-method:not(._._._._._) { border-radius: .5rem; }
+.efb-pf button.efb-pf-method:not(._._._._._) { border-radius: .5rem; height: auto; line-height: 1.35; }
 .efb-pf button.efb-pf-chip:not(._._._._._)[aria-checked="true"], .efb-pf button.efb-pf-method:not(._._._._._)[aria-checked="true"] {
 	border-color: var(--efb-pf-accent); box-shadow: inset 0 0 0 1px var(--efb-pf-accent); font-weight: 600;
 }
@@ -126,7 +126,7 @@ label.efb-pf-gw:not(._._._._._):has(input:checked) { border-color: var(--efb-pf-
 label.efb-pf-gw:not(._._._._._):has(input:focus-visible) { outline: 3px solid var(--efb-pf-accent, #202a8d); outline-offset: 2px; }
 /* The plugin's own "label input[type=radio].efb { visibility: hidden }" would hide the native radio and take it out of
    the keyboard order: this one stays visible and focusable. */
-label.efb-pf-gw input[type="radio"].efb.efb-pf-gw-in:not(._._) { appearance: auto; opacity: 1; visibility: visible; flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--efb-pf-accent, #202a8d); }
+label.efb-pf-gw input[type="radio"].efb.efb-pf-gw-in:not(._._._._._) { appearance: auto !important; opacity: 1; visibility: visible; flex: 0 0 auto; width: 1.1rem !important; height: 1.1rem; min-height: 0; min-width: 0; padding: 0; margin: 0; accent-color: var(--efb-pf-accent, #202a8d); }
 label.efb-pf-gw input.efb-pf-gw-in:not(._._._._._)::before, label.efb-pf-gw input.efb-pf-gw-in:not(._._._._._)::after { content: none; }
 .efb-pf-gw-name { flex: 1 1 auto; overflow-wrap: break-word; }
 .efb-pf-gw-logos { display: inline-flex; gap: .3rem; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }

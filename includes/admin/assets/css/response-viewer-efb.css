@@ -723,6 +723,7 @@
   border-color: var(--efb-resp-primary);
   background: var(--efb-resp-primary-06);
 }
+.efb-resp-viewer .efb-attach-btn:not(._._._._._, .efb-attach-active):is(:hover, :focus) { color: var(--efb-resp-text-muted) !important; } /* a theme's white hover text */
 .efb-resp-viewer .efb-attach-btn input[type="file"] {
   position: absolute;
   top: 0;

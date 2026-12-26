@@ -439,7 +439,7 @@ set_dadfile_fun_efb = (id, indx,form_id=0) => {
      }, 100)
   }
   create_dadfile_efb = (id, indx,form_id) => {
-    const valj_efb =get_structure_by_form_id_efb(form_id);
+    const rows = typeof get_structure_by_form_id_efb === 'function' ? get_structure_by_form_id_efb(form_id) : valj_efb; // the builder's preview has only its own list
     let dropAreaEfb = document.getElementById(`${id}_box`);
     let dragTextEfb = dropAreaEfb.querySelector("h6");
     let  dragbtntEfb = document.getElementById(`${id}_b`);
@@ -467,7 +467,7 @@ set_dadfile_fun_efb = (id, indx,form_id=0) => {
     });
     dropAreaEfb.addEventListener("dragleave", () => {
 
-      let n = (valj_efb.find((x) => x.id_ === id) || {}).file;
+      let n = (rows.find((x) => x.id_ === id) || {}).file;
       n = efb_var.text[n];
       dragTextEfb.textContent = `${efb_var.text.dragAndDropA} ${n}`.replace(/&#0*39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#0*34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;|&#0*38;/g, '&');
     });

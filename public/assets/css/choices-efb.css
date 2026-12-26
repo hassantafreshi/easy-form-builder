@@ -73,6 +73,7 @@ tr.efblist.efb-soldout { opacity: .7; cursor: not-allowed; }
   min-width: 44px;
   min-height: 44px;
   padding: 0;
+  text-align: center;
   border: 1px solid rgba(0, 0, 0, .2);
   border-radius: .4rem;
   background: #f8f9fa;
