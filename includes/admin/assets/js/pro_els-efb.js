@@ -432,6 +432,7 @@ function gm_authFailure() {
   }
 set_dadfile_fun_efb = (id, indx,form_id=0) => {
     setTimeout(() => {
+      if (!document.getElementById(`${id}_`)) return; // a file is there already (back from a payment): its card is shown
       create_dadfile_efb(id, indx,form_id)
       document.getElementById(`${id}_`).addEventListener('change', () => {
         valid_file_emsFormBuilder(id ,'msg' ,'',form_id);

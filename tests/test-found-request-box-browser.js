@@ -108,11 +108,11 @@ const long = Array.from({ length: 40 }, (_, i) => 'Line ' + i + ' of a long answ
   await p.focus('#efb_rich_editor'); await p.keyboard.press('Control+b'); await p.keyboard.type('x');
   check('6 Ctrl+B: Bold says that it is on', (await p.getAttribute(BOLD, 'aria-pressed')) === 'true'); 
   check('6 their phrases are among those the finder\'s page gets', /\$this->text_ = \[[^\]]*'rtBold','rtItalic','rtUnderline','clearFormatting'/.test(read('includes/class-Emsfb-public.php')));
-  await p.evaluate(() => { window.fetch = () => new Promise(() => {}); efb_var.text = Object.assign({}, { removeFileNamed: 'Remove %s', reply: 'Reply' }); });
+  await p.evaluate(() => { window.fetch = () => new Promise(() => {}); efb_var.text = Object.assign({}, { removeTheFile: 'Remove the file', reply: 'Reply' }); });
   await p.setInputFiles('#resp_file_efb_', { name: 'plan.png', mimeType: 'image/png', buffer: Buffer.from('x') }).catch(() => {}); await p.waitForTimeout(300); await p.mouse.move(1, 1); await p.evaluate(() => document.activeElement.blur());
   r = await S(p, '#efb_attach_btn'); check('6 a file attached: the paperclip has the box\'s main colour', r.color === PRIMARY && r.bg !== 'rgb(255, 255, 255)', r);
   r = await S(p, '.efb-upload-file-remove'); check('6 the button that takes it out: plain, 28 px', r.w === 28 && r.h === 28 && r.bg === 'rgba(0, 0, 0, 0)' && r.shadow === 'none' && r.margin === '0px', r);
-  r = await p.getAttribute('.efb-upload-file-remove', 'aria-label'); check('6 ... it names the file', r === 'Remove plan.png', r); await p.done();
+  r = await p.getAttribute('.efb-upload-file-remove', 'aria-label'); check('6 ... it names the file', r === 'Remove the file: plan.png', r); await p.done();
 
   /* 7 */
   p = await open({ reps: [], rows: [{ id_: 'mp', name: 'Meeting place', type: 'maps', value: [{ lat: 35.7, lng: 51.4 }], amount: 1 }, { id_: 'ml', name: 'Meals', type: 'payMultiselect', value: 'Lunch,Dinner', amount: 2 }, { id_: 'tk', name: 'Ticket', type: 'payRadio', value: 'Adult', price: '25', amount: 3 }] });

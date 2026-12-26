@@ -82,6 +82,13 @@ const png = { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('iVB
     await page.keyboard.press('Enter'); await page.waitForTimeout(700); check('after Remove the focus is on the browse button again', (await at()).startsWith('f_b|button') && !errs.length, [await at(), errs]);
     await page.close();
   }
+  {
+    const page = await b.newPage(), errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.setContent('<div id="f_box"></div>');
+    await page.addScriptTag({ content: `${cut(pro, 'set_dadfile_fun_efb =', 'reply_attach_efb =').replace(/^/, 'var valj_efb=[], set_dadfile_fun_efb, create_dadfile_efb;')}
+      document.getElementById('f_box').innerHTML = '<input id="f_">'; set_dadfile_fun_efb('f',3,7); document.getElementById('f_box').innerHTML = 'the card of a kept file';` });
+    await page.waitForTimeout(250); check('a kept file put into its field before the field is wired: no script error', !errs.length, errs); await page.close();
+  }
   await b.close();
   console.log(`\nRESULTS: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

@@ -587,7 +587,7 @@ const EfbResponseViewer = (function () {
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'efb-upload-file-remove';
-    removeBtn.title = _t('removeFileNamed').replace('%s', file.name);
+    removeBtn.title = `${_t('removeTheFile')}: ${file.name}`;
     removeBtn.setAttribute('aria-label', removeBtn.title);
     removeBtn.dataset.uploadId = uploadId;
 
@@ -1307,9 +1307,9 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
     } else if (c.type == "maps") {
       if (typeof (c.value) == "object") {
         s = true;
+        marker_maps_efb = c.value;
         value = typeof efbCreateMap === 'function' ? maps_os_pro_efb(false, '', c.id_,'')
           : `<div class="efb efb-msg-field-row"><span class="efb-msg-field-label">${c.name}:</span> <span class="efb-msg-field-value">${[].concat(c.value).map((x) => `<bdi>${(x && (x.address || x.lat + ', ' + x.lng)) || ''}</bdi>`).join('<br>')}</span></div>`; // no map script on this page
-        marker_maps_efb = c.value;
         m += value;
         setTimeout(() => {
           if (typeof efbCreateMap === 'function') efbCreateMap(c.id_ ,c,true)
@@ -2278,7 +2278,7 @@ function efb_reply_button_state_efb(isSending) {
   button.innerHTML = isSending
     ? `<i class="efb fs-5 bi-hourglass-split mx-1"></i>${efb_var.text.sending}`
     : efb_var.text.reply;
-  if (!isSending && document.activeElement === document.body) button.focus({ preventScroll: true }); // switched off it had lost the focus
+  if (!isSending && document.activeElement && document.activeElement === document.body) button.focus({ preventScroll: true }); // switched off it had lost the focus
 }
 
 function fun_send_replayMessage_emsFormBuilder(id) {
