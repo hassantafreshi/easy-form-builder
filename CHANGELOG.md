@@ -12,6 +12,15 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed (payment fields): coming back from the payment page. As long as nobody knows whether a payment was made (Back, a
+  reload, a new tab, the provider's cancel link while a payment is under way), the page says so, asks again and never says
+  that nothing was charged. "Try again" and a form sent again after a payment ask the provider about the earlier payment
+  first: when it is paid or being confirmed the visitor sees its result; an open one is closed at the provider when the
+  gateway can do that, and he goes on at once; when it cannot be closed or the provider does not answer he is asked to
+  wait, and a second press of "I have not paid, start again" goes on. A payment that arrives late is still taken, once
+  for the entry, and a second one is named to the owner. "Try again" of a subscription starts the subscription again (it
+  asked for a single payment). For add-ons: `Gateway::cancel()` returns ok only when nobody can pay any more, and
+  `Remote_State` has `processing`. Tests: `tests/test-pay-earlier-attempt.php`, `tests/test-pay-back-wp.js`.
 * Fixed: a page stored by a cache before the update keeps its older Stripe card field working: the field's script is
   loaded from the Stripe add-on, and when it is not there the visitor is told to refresh the page.
 * Fixed: an entry sent while an update has taken the add-ons' files away (until they are downloaded again) keeps its SMS,

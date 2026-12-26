@@ -173,7 +173,7 @@ Mock_Provider::set_status($third['gateway_ref'], 'paid');
 $GLOBALS['efb_mails'] = array();
 Service::handle_webhook(efb_pay_webhook_req($third['gateway_ref'], 'evt_twice'));
 $t('10: the newer attempt is paid too → paid but not finalized into the entry again; the owner is told', array(Store::get($third['id'])['status'], count($runs), count(lc_events($third, 'duplicate_payment')), count($GLOBALS['efb_mails'])), array('paid', 1, 1, 1));
-$t('10: an entry already paid cannot be retried', Service::retry(array('uid' => $third['uid'], 'sig' => Service::sign($third['uid'], 'efbmock'), 'attempt_key' => '22222222-3333-4444-8555-666666666669'))['code'], 'retry_unavailable');
+$t('10: an entry already paid cannot be retried: the answer is its result', Service::retry(array('uid' => $third['uid'], 'sig' => Service::sign($third['uid'], 'efbmock'), 'attempt_key' => '22222222-3333-4444-8555-666666666669'))['code'], 'pay_paid');
 $q = lc_new($db);
 for ($i = 0; $i < 12; $i++) {
 	$last = Service::retry(array('uid' => $q['uid'], 'sig' => Service::sign($q['uid'], 'efbmock'), 'attempt_key' => sprintf('33333333-3333-4444-8555-%012d', $i)));

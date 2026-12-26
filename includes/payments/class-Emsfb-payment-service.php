@@ -3,11 +3,8 @@
  * PAY00 §7, §9: the coordinator. Creates payments from a validated form submission, applies the
  * provider's truth (webhook, return, poll, cron, admin), finalizes exactly once, refunds.
  *
- * The rule that holds everything together: a payment becomes "paid" only from Gateway::fetch()
- * (the provider's API) or from a webhook the gateway verified, with an amount and currency that
- * match the stored row; then finalize() runs behind Store::claim_finalize(), so webhook, return
- * URL, poll and cron can all arrive at once and the entry is completed, and its notifications
- * sent, one time.
+ * A payment becomes "paid" only from Gateway::fetch() or a webhook the gateway verified, with the stored row's amount
+ * and currency; finalize() runs behind Store::claim_finalize(), so the entry is completed one time.
  */
 namespace Emsfb\Payments;
 
@@ -108,6 +105,9 @@ class Service {
 		return true;
 	}
 
+	/** Nobody knows yet whether these are paid. */
+	const OPEN = array( 'created', 'pending', 'authorized' );
+
 	/**
 	 * The visitor's message for an error code: the gateway's own (Gateway::messages()), else core's;
 	 * then the filter efb_payment_message( $text, $code, $extra, $gateway_slug ). $extra may name the
@@ -131,6 +131,23 @@ class Service {
 		}
 		$m = $own !== '' ? $own : self::core_message( $code, $extra );
 		return function_exists( 'apply_filters' ) ? (string) apply_filters( 'efb_payment_message', $m, $code, $extra, $slug ) : $m;
+	}
+
+	/** Money may have moved, nobody knows yet: a sentence every language pack has. */
+	public static function not_sure() {
+		return __( 'Your card may have been charged, but the payment status could not be confirmed. Do not pay again. Keep this page open and contact the site administrator.', 'easy-form-builder' );
+	}
+
+	/**
+	 * A payment sentence newer than the language pack (still English: it says "payment" or "paid"), said with the pack's
+	 * own ones until it has it (emsfb_phrase_or_existing_efb()); $parts: the default is its "not completed" sentence.
+	 */
+	public static function newer( $m, array $parts = array(), $format = '%1$s' ) {
+		$en = function ( $x ) { return preg_match( '/\b(payment|paid)\b/i', $x ) ? $x : ''; };
+		if ( $en( $m ) === '' || ! function_exists( 'emsfb_phrase_or_existing_efb' ) ) return $m;
+		if ( ! $parts ) $parts = array( __( 'Your payment has not been completed. Please pay before sending the form.', 'easy-form-builder' ) );
+		foreach ( $parts as $i => $x ) $parts[ $i ] = is_array( $x ) ? $x : array( $x, $en( $x ) );
+		return emsfb_phrase_or_existing_efb( $m, $m, $parts, $format );
 	}
 
 	private static function core_message( $code, $extra ) {
@@ -180,11 +197,15 @@ class Service {
 			case 'limit_exceeded':
 				return __( 'The payment is above the limit of your card or account. You have not been charged. Please use another card or payment method.', 'easy-form-builder' );
 			case 'canceled':
-				return __( 'The payment was cancelled. You have not been charged. You can try again when you are ready.', 'easy-form-builder' );
+				return self::newer( __( 'The payment was cancelled. You have not been charged. You can try again when you are ready.', 'easy-form-builder' ) );
 			case 'expired':
 				return __( 'The payment time ran out. You have not been charged. Please try again.', 'easy-form-builder' );
 			case 'returned_cancel':
-				return __( 'You left the payment page before paying. You have not been charged. You can try again.', 'easy-form-builder' );
+				return self::newer( __( 'You left the payment page before paying. You have not been charged. You can try again.', 'easy-form-builder' ) );
+			case 'pay_wait':
+				return self::newer( __( 'We could not make sure that the earlier payment was stopped. If you have paid, please do not pay again: the result will be shown here. If you have not paid, press the button again.', 'easy-form-builder' ), array( self::not_sure() ) );
+			case 'pay_busy':
+				return __( 'We are waiting for the payment confirmation. You can keep this page open; we will update it automatically.', 'easy-form-builder' );
 			case 'provider_unavailable':
 				return __( 'The payment service is not responding right now. You have not been charged. Please try again in a few minutes.', 'easy-form-builder' );
 			case 'rate_limited':
@@ -380,10 +401,9 @@ class Service {
 	/**
 	 * Called by the form submit handler once every row passed the normal validation.
 	 *
-	 * @param array $a form_id, form (stored rows), rows (validated rows), field_id, attempt_key, method,
-	 *                 expected_minor (what the visitor saw, or null), page_url, locale, ip (as stored),
-	 *                 payer_email, store_entry (callable(array $rows): array{track,msg_id}|null),
-	 *                 description
+	 * @param array $a form_id, form (stored rows), rows (validated), field_id, attempt_key, method, expected_minor (what the
+	 *                 visitor saw, or null), page_url, locale, ip, payer_email, description,
+	 *                 store_entry (callable(array $rows): array{track,msg_id}|null)
 	 * @return array Answer for the browser.
 	 */
 	public static function create( array $a ) {
@@ -414,6 +434,13 @@ class Service {
 
 		$prev = Store::find_by_attempt( $form_id, $attempt );
 		if ( $prev ) return self::replay( $prev );
+		// The form sent again after an earlier payment of the same visit: that one first.
+		$prev = self::signed( self::$request_prev );
+		if ( $prev && (int) $prev['form_id'] === $form_id ) {
+			$was = self::earlier( $prev, ! empty( self::$request_prev['sure'] ) );
+			if ( $was ) return $was;
+			self::closed_now();
+		}
 
 		$sup = array_merge( ( new Gateway_Defaults() )->supports(), (array) $gw->supports() );
 		$coupon = self::coupon_of( $a, $form );
@@ -628,10 +655,8 @@ class Service {
 	}
 
 	/**
-	 * The visitor's answer for a create() that did not start a payment: the gateway's own visitor
-	 * text, else the reason (Result::because(), or Reasons::of_error() of its error code) as a safe
-	 * message; a provider that refused a payer value names its option → a field-level payer_invalid.
-	 * A refusal of the keys / mode / account setup (reason config) also alerts the owner.
+	 * The visitor's answer for a create() that did not start a payment: the gateway's own visitor text, else a safe message
+	 * for the reason; a refused payer value → payer_invalid at its field. Reason config also alerts the owner.
 	 */
 	private static function create_failure( Gateway $gw, Settings $settings, array $p, $res, Checkout_Context $ctx ) {
 		$err = $res instanceof Result ? (string) $res->error : 'bad_result';
@@ -671,12 +696,10 @@ class Service {
 	}
 
 	/**
-	 * The owner is told that a visitor could not pay because of the gateway's setup (keys refused,
-	 * wrong mode, an account that does not accept the currency …): a notice on the gateway's settings
-	 * card and, at most once a day per gateway, an e-mail. QA r6 G1-7: a refusal of the keys / account is the
-	 * gateway's alert (cleared by the next payment that starts in that mode); a problem of one form's total
-	 * ($form = array( form id, name )) is that form's, cleared only by a payment of that form. The option keeps the
-	 * latest alert at its top (as before) with 'gw' and 'forms' (form id => alert) beside it.
+	 * A visitor could not pay because of the gateway's setup (keys refused, wrong mode, currency …): a notice on its settings
+	 * card and, at most once a day per gateway, an e-mail. QA r6 G1-7: cleared by the next payment that starts in that
+	 * mode; a problem of one form's total ($form = array( id, name )) only by a payment of that form. The option keeps the
+	 * latest alert at its top, with 'gw' and 'forms' (form id => alert) beside it.
 	 */
 	public static function owner_alert( Gateway $gw, $mode, $error, $message, $own = false, $form = array( 0, '' ) ) {
 		$slug = $gw->slug();
@@ -735,12 +758,9 @@ class Service {
 	}
 
 	/**
-	 * The payer values the gateway needs (field_schema: required / required_for the chosen method,
-	 * with their format and countries): an empty one → payer_missing, one in the wrong format →
-	 * payer_invalid, each with the
-	 * field_id so the page shows it at the field, instead of the provider's generic refusal. null when
-	 * everything fits. An option that is not mapped to a field is not checked (the owner is warned at
-	 * Save); the payer e-mail falls back to the form's confirmation e-mail field like Field::payer().
+	 * The payer values the gateway needs (field_schema: required / required_for, format, countries): payer_missing or
+	 * payer_invalid with the field_id, so the page shows it at the field; null when everything fits. An option that is not
+	 * mapped to a field is not checked (the owner is warned at Save); the payer e-mail falls back like Field::payer().
 	 */
 	private static function payer_check( Gateway $gw, Settings $s, array $form, array $field, $schema, array $rows, $method, $conf_email = '' ) {
 		try { $list = Registry::normalize_methods( $gw->methods( $s ) ); } catch ( \Throwable $e ) { $list = array(); }
@@ -816,14 +836,10 @@ class Service {
 	/* ------------------------------------------------------------------ retry */
 
 	/**
-	 * "Try again" / "Get a new QR code": a new attempt for the SAME pending entry, without sending
-	 * the form again. The amount, currency and quote are the stored ones (the server's), the rows
-	 * come from the stored entry; a new payment row with its own attempt key (a repeated key gives
-	 * the first answer again), the entry's payment row points to it, and an older attempt that is
-	 * still pending is canceled at the provider when it can be (if it is paid after all, finalize
-	 * takes the entry back; two paid attempts are reported to the owner, never finalized twice).
+	 * "Try again" / "Get a new QR code": a new attempt for the SAME pending entry (stored rows, amount and quote), once
+	 * earlier() has asked the provider about those it already has. A repeated attempt key gives the first answer again.
 	 *
-	 * @param array $a uid, sig (of the previous attempt), attempt_key, method, client_token, client_data, locale
+	 * @param array $a uid, sig (of the previous attempt), attempt_key, sure, method, client_token, client_data, locale
 	 */
 	public static function retry( array $a ) {
 		$uid = isset( $a['uid'] ) ? (string) $a['uid'] : '';
@@ -833,6 +849,9 @@ class Service {
 		if ( ! preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $attempt ) ) return self::fail( 'attempt_used' );
 		$again = Store::find_by_attempt( (int) $prev['form_id'], $attempt );
 		if ( $again ) return self::replay( $again );
+		$was = self::earlier( $prev, ! empty( $a['sure'] ) );
+		if ( $was ) return $was;
+		$prev = Store::get( $prev['id'] );
 		if ( ! in_array( $prev['status'], array( 'created', 'pending', 'failed', 'canceled', 'expired' ), true ) || ! empty( $prev['finalized_at'] ) || empty( $prev['msg_id'] ) ) return self::fail( 'retry_unavailable' );
 		if ( Store::finalized_sibling( (int) $prev['msg_id'], 0 ) || Store::count_by_msg( (int) $prev['msg_id'] ) >= 10 ) return self::fail( 'retry_unavailable' );
 		$gw = Registry::get( $prev['gateway'] );
@@ -872,6 +891,7 @@ class Service {
 			'mode'         => $settings->mode(),
 			'amount_minor' => (int) $prev['amount_minor'],
 			'currency'     => (string) $prev['currency'],
+			'kind'         => (string) $prev['kind'],
 			'quote'        => (string) $prev['quote'],
 			'coupon_code'  => (string) $prev['coupon_code'],
 			'attempt_key'  => $attempt,
@@ -894,10 +914,7 @@ class Service {
 		}
 		if ( $prev['coupon_code'] !== '' ) Coupons::bind( $p['id'], $carried === 1 ? $prev['id'] : 0 );
 		Store::log_event( $p['id'], $p['gateway'], 'api', array( 'type' => 'create', 'to_status' => 'created', 'note' => 'retry of ' . $prev['uid'] ) );
-		if ( in_array( $prev['status'], array( 'created', 'pending' ), true ) ) {
-			try { $gw->cancel( new Payment( $prev ), $settings ); } catch ( \Throwable $e ) {} // phpcs:ignore Generic.CodeAnalysis.EmptyStatement -- best effort; a late payment is still taken
-			self::move( $prev, 'canceled', array(), 'api', 'replaced by ' . $p['uid'] );
-		}
+		self::closed_now( 'replaced by ' . $p['uid'] );
 		self::update_entry( $p, array( 'pay_uid' => $p['uid'], 'status' => 'pending', 'mode' => $p['mode'] ), false, true );
 		$rows = array();
 		foreach ( self::decode_content( $entry['content'] ) ?: array() as $r ) {
@@ -912,9 +929,91 @@ class Service {
 			'payer'       => Field::payer( $rows, $options, (string) $prev['payer_email'] ),
 		) );
 		$quote = json_decode( (string) $prev['quote'], true );
+		if ( $prev['kind'] === 'subscription' ) $ctx->recurring = Subscriptions::context_plan( $p, is_array( $quote ) && isset( $quote['recurring'] ) ? $quote['recurring'] : null );
 		$out = self::start( $gw, $settings, $p, $ctx, $method, $locale, $a, is_array( $quote ) ? $quote : array() );
 		unset( $out['track'], $out['msg_id'] );
 		return $out;
+	}
+
+	/** pay.prev of a payments/create request {uid, sig, sure}: the payment this visit started before (Routes::pay_extras()). */
+	public static $request_prev = null;
+
+	/** Attempts the provider closed for a new one, not written down yet (closed_now()). */
+	private static $closed = array();
+
+	/** The payment of a signed reference {uid, sig}, or null. */
+	private static function signed( $a ) {
+		$uid = is_array( $a ) && isset( $a['uid'] ) && is_string( $a['uid'] ) ? $a['uid'] : '';
+		$p = $uid !== '' && Store::ready() ? Store::find_by_uid( $uid ) : null;
+		return $p && self::verify_sig( $uid, $p['gateway'], isset( $a['sig'] ) && is_string( $a['sig'] ) ? $a['sig'] : '' ) ? $p : null;
+	}
+
+	/** Gateway::cancel(): true when the provider confirmed that nobody can pay this attempt any more. */
+	private static function close_remote( array $p ) {
+		$gw = Registry::get( $p['gateway'] );
+		try { $r = $gw ? $gw->cancel( new Payment( $p ), Settings::load( $p['gateway'] ) ) : null; } catch ( \Throwable $e ) { $r = null; }
+		return $r instanceof Result && $r->ok;
+	}
+
+	/** Writes down what earlier() had closed (after the new attempt is stored: the entry keeps its place, stock and code). */
+	private static function closed_now( $note = 'closed by the visitor' ) {
+		foreach ( self::$closed as $p ) self::move( $p, 'canceled', array(), 'api', $note );
+		self::$closed = array();
+	}
+
+	/**
+	 * What became of the attempts this entry already has, asked at the provider now: another one starts only when none is
+	 * paid or under way and the provider closed those still open. $sure: the visitor said twice that he has not paid; what
+	 * can still be paid then stays open, so a late payment is taken as always.
+	 *
+	 * @return array|null null: go on; else pay_paid (state: status_answer()) or pay_wait (sure: a second step may go on).
+	 */
+	private static function earlier( array $prev, $sure ) {
+		self::$closed = array();
+		$wait = false; $busy = false;
+		foreach ( $prev['msg_id'] ? Store::of_msg( $prev['msg_id'] ) : array( $prev ) as $p ) {
+			$r = array( 'ok' => true );
+			if ( in_array( $p['status'], self::OPEN, true ) && $p['gateway_ref'] !== '' ) {
+				$r = self::refresh( $p, 'api' );
+				$p = Store::get( $p['id'] );
+			}
+			$open = in_array( $p['status'], self::OPEN, true );
+			if ( $open && $r['ok'] && empty( $r['busy'] ) ) {
+				if ( $p['gateway_ref'] === '' || self::close_remote( $p ) ) { self::$closed[] = $p; continue; }
+				$r = self::refresh( $p, 'api' ); // not closed: perhaps paid at this moment
+				$p = Store::get( $p['id'] );
+				$open = in_array( $p['status'], self::OPEN, true );
+			}
+			if ( in_array( $p['status'], array( 'paid', 'partially_refunded' ), true ) ) {
+				$st = self::status_answer( $p, 'api' );
+				return array( 'success' => false, 'code' => 'pay_paid', 'm' => $st['message'], 'state' => $st );
+			}
+			$wait = $wait || $open;
+			$busy = $busy || ( $open && ! empty( $r['busy'] ) ) || self::other_amount( $p );
+		}
+		if ( ! $busy && ( ! $wait || $sure ) ) return null;
+		$out = self::fail( $busy ? 'pay_busy' : 'pay_wait' );
+		$out['code'] = 'pay_wait';
+		$out['sure'] = ! $busy;
+		$out['state'] = self::status_answer( Store::get( $prev['id'] ), 'api' );
+		if ( $busy && ! empty( $out['state']['unsure'] ) ) $out['m'] = $out['state']['message'];
+		return $out;
+	}
+
+	/** The provider took another amount than the order's (apply_remote_state()): failed here, but money has moved. */
+	private static function other_amount( array $p ) {
+		return $p['status'] === 'failed' && is_string( $p['next_json'] ) && strpos( $p['next_json'], '"other_amount":1' ) !== false;
+	}
+
+	/** "I have not paid, start again" (payments/retry {close: 1}): earlier() for the page; the attempt is closed, nothing is started yet. */
+	private static function close_earlier( array $a ) {
+		$p = self::signed( $a );
+		if ( ! $p ) return self::fail( 'retry_unavailable' );
+		$out = self::earlier( $p, ! empty( $a['sure'] ) );
+		if ( $out ) return $out;
+		self::closed_now();
+		$st = self::status_answer( Store::get( $p['id'] ), 'api' );
+		return array( 'success' => true, 'closed' => $st['state'] === 'failed', 'state' => $st );
 	}
 
 	/** The entry row (content, read_) of a payment, or null. */
@@ -940,22 +1039,21 @@ class Service {
 		return true;
 	}
 
-	/** POST payments/retry {uid, sig, attempt_key, method, client_token, client_data, locale} (nonce; same limits as create). */
+	/** POST payments/retry {uid, sig, attempt_key, sure, close, method, client_token, client_data, locale} (nonce; same limits as create). */
 	public static function handle_retry( \WP_REST_Request $r ) {
 		$j = $r->get_json_params();
 		$j = is_array( $j ) ? $j : array();
 		$sc = function ( $k ) use ( $j ) { return isset( $j[ $k ] ) && is_scalar( $j[ $k ] ) ? (string) $j[ $k ] : ''; };
 		$busy = self::fail( 'efb_rate_limited' );
 		$per_ip = function_exists( 'apply_filters' ) ? (int) apply_filters( 'efb_payment_create_per_minute', 10 ) : 10;
-		$out = ! self::rate_ok( 'pc', $per_ip ) ? $busy : self::retry( array(
-			'uid'          => $sc( 'uid' ),
-			'sig'          => $sc( 'sig' ),
+		$ref = array( 'uid' => $sc( 'uid' ), 'sig' => $sc( 'sig' ), 'sure' => $sc( 'sure' ) );
+		$out = ! self::rate_ok( 'pc', $per_ip ) ? $busy : ( $sc( 'close' ) ? self::close_earlier( $ref ) : self::retry( $ref + array(
 			'attempt_key'  => strtolower( $sc( 'attempt_key' ) ),
 			'method'       => strtolower( $sc( 'method' ) ),
 			'locale'       => $sc( 'locale' ),
 			'client_token' => $sc( 'client_token' ),
 			'client_data'  => isset( $j['client_data'] ) && is_array( $j['client_data'] ) ? $j['client_data'] : array(),
-		) );
+		) ) );
 		return self::rest( array( 'success' => true, 'data' => $out ), ( $out['code'] ?? '' ) === $busy['code'] ? 429 : 200, true );
 	}
 
@@ -987,7 +1085,8 @@ class Service {
 		}
 		$to = $st->status;
 		$from = $p['status'];
-		$open = in_array( $from, array( 'created', 'pending', 'authorized' ), true );
+		$open = in_array( $from, self::OPEN, true );
+		if ( ! $open && in_array( $to, self::OPEN, true ) ) return $from; // closed here, still open there: only money changes it
 		// The provider refunded part of a payment EFB never saw paid: it was paid first (finalize
 		// runs once, the entry is completed), then the partial refund is applied.
 		if ( $to === 'partially_refunded' && $open ) {
@@ -1002,7 +1101,8 @@ class Service {
 			$amt_ok = $st->amount_minor === null || (int) $st->amount_minor >= (int) $p['amount_minor'];
 			if ( ! $cur_ok || ! $amt_ok ) {
 				$note = 'amount_mismatch: provider ' . ( $st->amount_minor === null ? '?' : (int) $st->amount_minor ) . ' ' . $st->currency . ', expected ' . (int) $p['amount_minor'] . ' ' . $p['currency'];
-				self::move( $p, 'failed', array(), $source, $note );
+				$next = json_decode( (string) $p['next_json'], true );
+				self::move( $p, 'failed', array( 'next_json' => wp_json_encode_efb_pay( array( 'other_amount' => 1 ) + ( is_array( $next ) ? $next : array() ) ) ), $source, $note );
 				self::mail_admin( 'mismatch', Store::get( $p['id'] ), $note );
 				return Store::get( $p['id'] )['status'];
 			}
@@ -1040,7 +1140,7 @@ class Service {
 		if ( $now && $now['status'] === 'paid' && empty( $now['finalized_at'] ) ) self::finalize( $now );
 		if ( $now && in_array( $now['status'], array( 'failed', 'expired', 'canceled' ), true ) && $now['status'] !== $from ) {
 			if ( function_exists( 'do_action' ) ) do_action( 'efb_payment_failed', $now, $source );
-			self::notify_failure( $now );
+			if ( ! Store::finalized_sibling( (int) $now['msg_id'], (int) $now['id'] ) ) self::notify_failure( $now ); // paid with another attempt: nothing is missing
 		}
 		return $now ? $now['status'] : $from;
 	}
@@ -1152,7 +1252,7 @@ class Service {
 	 * Asks the provider (Gateway::fetch()) and applies the answer. An unpaid payment past its
 	 * pending_ttl() becomes expired (and is canceled at the provider when it can be).
 	 *
-	 * @return array{ok:bool,status:string,error:string}
+	 * @return array{ok:bool,status:string,error:string,busy?:bool} busy: open, and the money is under way.
 	 */
 	public static function refresh( array $p, $source ) {
 		$gw = Registry::get( $p['gateway'] );
@@ -1171,7 +1271,7 @@ class Service {
 			// The provider's answer is about another payment, site or mode: logged, never applied.
 			Store::log_event( $p['id'], $p['gateway'], $source, array( 'type' => 'mismatch', 'note' => Redactor::redact_string( (string) $st->error ) ) );
 			$status = $p['status'];
-			if ( in_array( $status, array( 'created', 'pending', 'authorized' ), true ) && self::past_ttl( $gw, $p ) ) {
+			if ( in_array( $status, self::OPEN, true ) && self::past_ttl( $gw, $p ) ) {
 				self::apply_remote_state( $p, Remote_State::of( 'expired', null, '' ), $source );
 				$status = Store::get( $p['id'] )['status'];
 			}
@@ -1182,14 +1282,14 @@ class Service {
 			return array( 'ok' => false, 'status' => $p['status'], 'error' => $st instanceof Remote_State ? $st->error : 'bad_result', 'mismatch' => false );
 		}
 		$status = self::apply_remote_state( $p, $st, $source );
-		if ( in_array( $status, array( 'created', 'pending', 'authorized' ), true ) ) {
+		if ( in_array( $status, self::OPEN, true ) ) {
 			if ( self::past_ttl( $gw, Store::get( $p['id'] ) ) ) {
 				try { $gw->cancel( new Payment( $p ), $s ); } catch ( \Throwable $e ) {} // phpcs:ignore Generic.CodeAnalysis.EmptyStatement
 				self::apply_remote_state( Store::get( $p['id'] ), Remote_State::of( 'expired', null, '' ), $source );
 				$status = Store::get( $p['id'] )['status'];
 			}
 		}
-		return array( 'ok' => true, 'status' => $status, 'error' => '', 'mismatch' => false );
+		return array( 'ok' => true, 'status' => $status, 'error' => '', 'mismatch' => false, 'busy' => $status === 'authorized' || $st->processing );
 	}
 
 	/** Seconds after creation when the gateway counts an unpaid payment as expired (Gateway::pending_ttl()). */
@@ -1216,9 +1316,8 @@ class Service {
 	/* ------------------------------------------------------------------ finalize */
 
 	/**
-	 * Completes the entry of a paid payment exactly once: the entry becomes a normal one (read_ 0,
-	 * its payment row "paid" with the provider's reference), then the channels set to run on
-	 * payment (pay_act_*) run through efb_payment_run_actions, then efb_payment_paid fires.
+	 * Completes the entry of a paid payment exactly once: a normal entry (read_ 0) with its payment row "paid", then the
+	 * channels set to run on payment (pay_act_*, efb_payment_run_actions), then efb_payment_paid.
 	 */
 	public static function finalize( array $p ) {
 		if ( ! Store::claim_finalize( $p['id'] ) ) return false;
@@ -1231,6 +1330,10 @@ class Service {
 			Store::log_event( $p['id'], $p['gateway'], 'api', array( 'type' => 'duplicate_payment', 'to_status' => 'paid', 'note' => $note ) );
 			self::mail_admin( 'duplicate', $p, $note );
 			return true;
+		}
+		foreach ( Store::of_msg( (int) $p['msg_id'] ) as $o ) {
+			// Another attempt of this entry is still open: closed at the provider when it can be, so nobody pays twice.
+			if ( $o['id'] !== $p['id'] && in_array( $o['status'], self::OPEN, true ) && $o['gateway_ref'] !== '' && self::close_remote( $o ) ) self::move( $o, 'canceled', array(), 'api', 'paid with ' . $p['uid'] );
 		}
 		$rows = self::update_entry( $p, array( 'status' => 'paid', 'paymentIntent' => $p['gateway_ref'], 'method' => $p['method'], 'paid_at' => $p['paid_at'], 'pay_uid' => $p['uid'] ), true );
 		Store::log_event( $p['id'], $p['gateway'], 'api', array( 'type' => 'finalized', 'to_status' => 'paid' ) );
@@ -1393,7 +1496,10 @@ class Service {
 			return self::redirect( home_url( '/' ) );
 		}
 		$gw = Registry::get( $slug );
-		if ( $gw && in_array( $p['status'], array( 'created', 'pending', 'authorized' ), true ) ) {
+		$c = (string) $r->get_param( 'c' ) === '1';
+		$got = array();
+		// Also an attempt that was closed here: the visitor may have paid it after all.
+		if ( $gw && ! in_array( $p['status'], array( 'paid', 'refunded', 'partially_refunded' ), true ) ) {
 			// The query and, for a provider that comes back with a POST (signed fields), the body fields.
 			$q = $r->get_query_params();
 			$q = is_array( $q ) ? $q : array();
@@ -1403,14 +1509,14 @@ class Service {
 				}
 			}
 			$ref = $gw->parse_return( $q, new Payment( $p ) );
-			if ( is_string( $ref ) && $ref !== '' && $ref === $p['gateway_ref'] ) self::refresh( $p, 'return' );
+			if ( is_string( $ref ) && $ref !== '' && $ref === $p['gateway_ref'] || ( $c && $p['gateway_ref'] !== '' ) ) $got = self::refresh( $p, 'return' );
 		}
 		$to = $p['return_to'] !== '' ? $p['return_to'] : home_url( '/' );
 		$back = array( 'efb_pay' => $p['uid'], 'efb_ps' => self::sign( $p['uid'], $p['gateway'] ) );
-		// Back through the provider's cancel link while the provider still says open: the page says
-		// "you left before paying" and offers Try again (wording only; the state is the server's).
+		// Back through the provider's cancel link while the provider, asked just now, says that nothing was paid: the page
+		// says "you left before paying" and offers Try again (wording only; the state is the server's).
 		$now = Store::get( $p['id'] );
-		if ( (string) $r->get_param( 'c' ) === '1' && $now && in_array( $now['status'], array( 'created', 'pending', 'authorized' ), true ) ) $back['efb_pc'] = '1';
+		if ( $c && ! empty( $got['ok'] ) && empty( $got['busy'] ) && $now && in_array( $now['status'], self::OPEN, true ) ) $back['efb_pc'] = '1';
 		$to = add_query_arg( $back, $to );
 		$to = (string) wp_validate_redirect( $to, home_url( '/' ) );
 		// The gateway's own small return page (e.g. a frame that tells its parent page to continue).
@@ -1441,18 +1547,22 @@ class Service {
 
 	/** What the page shows. At most one provider check per 10 seconds per payment. */
 	public static function status_answer( array $p, $source ) {
-		if ( in_array( $p['status'], array( 'created', 'pending', 'authorized' ), true ) ) {
+		if ( in_array( $p['status'], self::OPEN, true ) ) {
 			$last = $p['last_checked_at'] ? strtotime( $p['last_checked_at'] . ' UTC' ) : 0;
 			if ( Store::time() - $last >= 10 ) {
-				self::refresh( $p, $source );
+				$busy = self::refresh( $p, $source );
 				$p = Store::get( $p['id'] );
 			}
 		}
+		// Another attempt of the same entry was paid (Try again, a second tab): that is the result.
+		$twin = in_array( $p['status'], array( 'paid', 'refunded', 'partially_refunded' ), true ) ? null : Store::finalized_sibling( (int) $p['msg_id'], (int) $p['id'] );
+		if ( $twin ) $p = $twin;
 		$state = $p['status'];
 		$kind = in_array( $state, array( 'paid', 'partially_refunded', 'refunded' ), true ) ? 'paid'
 			: ( in_array( $state, array( 'failed', 'canceled', 'expired' ), true ) ? 'failed' : 'pending' );
 		$out = array( 'state' => $kind, 'status' => $state, 'form_id' => (int) $p['form_id'], 'field_id' => (string) $p['field_id'], 'test_mode' => $p['mode'] !== 'live', 'can_retry' => $kind === 'failed', 'total_minor' => (int) $p['amount_minor'], 'currency' => (string) $p['currency'] );
 		if ( $kind === 'pending' ) $out['poll_until'] = self::poll_until( $p );
+		if ( $kind === 'pending' && ( $state === 'authorized' || ! empty( $busy['busy'] ) ) ) $out['busy'] = true;
 		$next = is_string( $p['next_json'] ) && $p['next_json'] !== '' ? json_decode( $p['next_json'], true ) : null;
 		$own = $kind === 'pending' && is_array( $next ) && isset( $next['status_text'] ) ? Field::text( (string) $next['status_text'], 300 ) : '';
 		if ( $kind === 'failed' ) {
@@ -1466,6 +1576,11 @@ class Service {
 		$out['message'] = $own !== '' ? $own : ( $kind === 'paid' ? __( 'Payment received. Thank you!', 'easy-form-builder' )
 			: ( $kind === 'failed' ? ( $state === 'expired' ? __( 'The payment time ran out. Please try again.', 'easy-form-builder' ) : __( 'The payment was not completed. You have not been charged. You can try again.', 'easy-form-builder' ) )
 			: __( 'We are waiting for the payment confirmation. You can keep this page open; we will update it automatically.', 'easy-form-builder' ) ) );
+		if ( self::other_amount( $p ) ) {
+			$out['message'] = self::not_sure();
+			$out['can_retry'] = false;
+			$out['unsure'] = true;
+		}
 		if ( $kind === 'paid' ) {
 			$form = self::form_rows( $p['form_id'] );
 			$f0 = is_array( $form ) && isset( $form[0] ) ? $form[0] : array();
@@ -1511,9 +1626,8 @@ class Service {
 	/* ------------------------------------------------------------------ reconcile */
 
 	/**
-	 * emsfb_pmt_reconcile (WP-Cron, also from the daily job and `wp efb payments reconcile`): checks
-	 * open payments with back-off; at most 25 per run and 60 seconds; stops calling a gateway after
-	 * its first network / auth / rate-limit error; one run at a time.
+	 * emsfb_pmt_reconcile (WP-Cron, the daily job, `wp efb payments reconcile`): checks open payments with back-off, at most
+	 * 25 and 60 seconds per run, one run at a time; a gateway is left after its first network / auth / rate-limit error.
 	 *
 	 * @return array{checked:int,stopped:array}
 	 */
@@ -1545,8 +1659,7 @@ class Service {
 	}
 
 	/**
-	 * QA r21 (decision 23): the job's next run, as long as a payment is open, at the time one is due (it was planned only
-	 * when one was due at that moment, so a paid order whose first checks failed could wait a day without its mails).
+	 * QA r21 (decision 23): the job's next run, as long as a payment is open, at the time one is due.
 	 */
 	private static function plan_reconcile() {
 		$at = Store::next_reconcile( self::reconcile_days() );
@@ -1558,9 +1671,8 @@ class Service {
 	}
 
 	/**
-	 * How far back the reconcile job looks (days): 31 by default, so a payment whose gateway keeps it
-	 * open for weeks (pending_ttl(), e.g. a bank transfer) is still checked and then expired by its
-	 * own ttl. Filter efb_payment_reconcile_days (1 … 120).
+	 * How far back the reconcile job looks (days, 31): a gateway may keep a payment open for weeks (pending_ttl(), e.g. a bank
+	 * transfer). Filter efb_payment_reconcile_days (1 … 120).
 	 */
 	public static function reconcile_days() {
 		$d = function_exists( 'apply_filters' ) ? (int) apply_filters( 'efb_payment_reconcile_days', 31 ) : 31;
@@ -1615,9 +1727,7 @@ class Service {
 	}
 
 	/**
-	 * The owner's words for a refund answer (refund() / record_external_refund()): what is wrong and
-	 * what to do, with the gateway's own reason when it gave one (admin only; never a secret: the
-	 * add-ons redact their texts).
+	 * The owner's words for a refund answer: what is wrong and what to do, with the gateway's own reason (admin only, redacted).
 	 */
 	public static function refund_message( array $r, array $p ) {
 		$left = max( 0, (int) $p['amount_minor'] - (int) $p['refunded_minor'] - self::pending_refunds( $p['id'] ) );
@@ -1657,9 +1767,8 @@ class Service {
 	}
 
 	/**
-	 * "Mark as refunded outside EFB": the owner gave the money back from the provider's dashboard
-	 * or the bank (a method without an API refund, or a refund made elsewhere). No call to the
-	 * provider; a refund row (refunded, by the user, with the reason) and an audit event.
+	 * "Mark as refunded outside EFB" (the provider's dashboard, the bank): no call to the provider; a refund row and an
+	 * audit event.
 	 *
 	 * @return array{ok:bool,error:string}
 	 */

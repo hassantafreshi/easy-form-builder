@@ -86,7 +86,12 @@ abstract class Gateway {
 		return Refund_Result::unsupported();
 	}
 
-	/** @return Result */
+	/**
+	 * Closes an unpaid payment at the provider. ok only when the provider confirmed that nobody can pay it any more: a
+	 * new attempt then starts at once and the visitor reads "cancelled"; else he has to say twice that he has not paid.
+	 *
+	 * @return Result
+	 */
 	public function cancel( Payment $p, Settings $s ) {
 		return Result::unsupported();
 	}
@@ -511,6 +516,8 @@ class Remote_State {
 	public $paid_at = null;
 	public $method = '';
 	public $refunded_minor = 0;
+	/** true with a pending status: the payer has done his part and the provider is still working on it (no other payment meanwhile). */
+	public $processing = false;
 	public $raw = array();
 	/** P2-PAY-B: the subscription this first payment started at the provider, and the provider's customer ('' = none). */
 	public $sub_ref = '';

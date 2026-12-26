@@ -158,7 +158,7 @@ const ORIGIN = 'https://site.example';
   await page.evaluate(() => window.EFBPay.retry(9));
   await page.waitForTimeout(300);
   t('10: EFBPay.retry(formId) for adapters ("Get a new QR code") uses the same route', calls.slice(t2).some((c) => c.route === 'retry'));
-  t('10: retry_unavailable → the page shows why and forgets the attempt (the next Pay sends the form)', /Reload/.test(await page.textContent('[data-pf-status]')) && await page.evaluate(() => document.querySelector('.efb-pf')._last === null));
+  t('10: retry_unavailable → the page shows why and offers no other attempt of it (the next Pay sends the form and names the earlier payment)', /Reload/.test(await page.textContent('[data-pf-status]')) && await page.evaluate(() => !document.querySelector('.efb-pf')._retryable));
   createAnswer = null;
 
   // Builder panel.

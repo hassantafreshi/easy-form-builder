@@ -93,8 +93,13 @@ class Mock_Gateway extends Gateway {
 
 	public function cancel( Payment $p, Settings $s ) {
 		if ( $p->gateway_ref === '' ) return Result::fail( 'no_ref' );
+		if ( get_option( 'efb_mock_no_cancel' ) ) return Result::unsupported(); // a provider without a way to close an open payment
+		if ( get_option( 'efb_mock_provider_down' ) ) return Result::fail( 'network' );
 		$all = Mock_Provider::all();
-		if ( isset( $all[ $p->gateway_ref ] ) && $all[ $p->gateway_ref ]['status'] === 'open' ) Mock_Provider::set_status( $p->gateway_ref, 'canceled' );
+		$at = isset( $all[ $p->gateway_ref ] ) ? $all[ $p->gateway_ref ]['status'] : '';
+		// As the real ones: only an order nobody has paid can be closed.
+		if ( ! in_array( $at, array( 'open', 'canceled' ), true ) ) return Result::fail( 'not_open' );
+		if ( $at === 'open' ) Mock_Provider::set_status( $p->gateway_ref, 'canceled' );
 		return Result::ok();
 	}
 
@@ -139,7 +144,7 @@ class Mock_Gateway extends Gateway {
 		// The answer must be this payment's: another payment's or another mode's is never applied.
 		if ( isset( $j['metadata']['efb_uid'] ) && (string) $j['metadata']['efb_uid'] !== $p->uid ) return Remote_State::mismatch( 'mismatch_uid' );
 		if ( isset( $j['mode'] ) && $j['mode'] !== $p->mode ) return Remote_State::mismatch( 'mismatch_mode' );
-		$map = array( 'open' => 'pending', 'pending' => 'pending', 'authorized' => 'authorized', 'paid' => 'paid', 'failed' => 'failed', 'canceled' => 'canceled', 'expired' => 'expired', 'refunded' => 'refunded' );
+		$map = array( 'open' => 'pending', 'pending' => 'pending', 'processing' => 'pending', 'authorized' => 'authorized', 'paid' => 'paid', 'failed' => 'failed', 'canceled' => 'canceled', 'expired' => 'expired', 'refunded' => 'refunded' );
 		$status = isset( $j['status'], $map[ $j['status'] ] ) ? $map[ $j['status'] ] : 'pending';
 		$cur = isset( $j['amount']['currency'] ) ? (string) $j['amount']['currency'] : '';
 		$amount = isset( $j['amount']['value'] ) ? Money::from_decimal( (string) $j['amount']['value'], $cur ) : null;
@@ -150,7 +155,7 @@ class Mock_Gateway extends Gateway {
 			if ( $rf['status'] === 'refunded' ) $refunded += (int) $rf['amount_minor'];
 		}
 		if ( $status === 'paid' && $refunded > 0 && $amount ) $status = $refunded >= $amount ? 'refunded' : 'partially_refunded';
-		return Remote_State::of( $status, $amount, $cur, array( 'sub_ref' => isset( $j['subscription'] ) ? (string) $j['subscription'] : '', 'paid_at' => isset( $j['paidAt'] ) ? $j['paidAt'] : null, 'method' => isset( $j['method'] ) ? (string) $j['method'] : '', 'refunded_minor' => $refunded, 'refunds' => $refunds, 'raw' => Redactor::redact( $j ) ) );
+		return Remote_State::of( $status, $amount, $cur, array( 'processing' => isset( $j['status'] ) && $j['status'] === 'processing', 'sub_ref' => isset( $j['subscription'] ) ? (string) $j['subscription'] : '', 'paid_at' => isset( $j['paidAt'] ) ? $j['paidAt'] : null, 'method' => isset( $j['method'] ) ? (string) $j['method'] : '', 'refunded_minor' => $refunded, 'refunds' => $refunds, 'raw' => Redactor::redact( $j ) ) );
 	}
 
 	public function parse_webhook( \WP_REST_Request $r, Settings $s ) {

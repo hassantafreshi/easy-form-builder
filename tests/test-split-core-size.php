@@ -61,7 +61,9 @@ const EFB_SPLIT_AFTER_CODE  = 12175102;   // subtask L, without languages
 // them the forms' look in themes; 143,195 more when the 46,217 bytes of the unreleased style sheet below are counted as
 // they were then). Tightened from 13,705,000 to 13,685,000 at 13,661,749 bytes; the measured size plus 20,000, rounded
 // up, is above that now, so the ceiling stays as it is.
-const EFB_SPLIT_MIN_GAIN    = -1000268;   // ceiling = 12,684,732 + 1,000,268 = 13,685,000 bytes without languages
+// Coming back from a payment (2026-12-26): origin/dev4 was at 13,684,395 bytes. The server asks the provider about an
+// earlier attempt before it starts another one and the page follows it (about 14 KB). Raised once by 15,000.
+const EFB_SPLIT_MIN_GAIN    = -1015268;   // ceiling = 12,684,732 + 1,015,268 = 13,700,000 bytes without languages
 
 $paths = array('includes', 'public', 'languages', 'composer', 'emsfb.php', 'autoload.php', 'index.php', 'readme.txt');
 $files = array();

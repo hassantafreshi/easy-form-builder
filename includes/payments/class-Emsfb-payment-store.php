@@ -300,6 +300,14 @@ class Store {
 		return $r ? self::cast( $r ) : null;
 	}
 
+	/** Every payment attempt of an entry, oldest first (not a subscription's renewals). */
+	public static function of_msg( $msg_id ) {
+		global $wpdb;
+		$t = self::table( 'emsfb_pmt_' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		return $msg_id ? array_map( array( __CLASS__, 'cast' ), (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE msg_id = %d AND kind <> 'renewal' ORDER BY id", (int) $msg_id ), ARRAY_A ) ) : array();
+	}
+
 	/** How many payment attempts an entry has. */
 	public static function count_by_msg( $msg_id ) {
 		global $wpdb;

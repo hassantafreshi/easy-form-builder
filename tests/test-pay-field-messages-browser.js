@@ -24,7 +24,13 @@
  *    form takes no other payment, the visitor reads why, the page asks again by itself and has a button for it; an
  *    order the site does not know, and a site that never answers, leave nobody stuck.
  * 11 the summary shows the amount of the payment that is waiting or failed, not the empty form's.
- * 12 left for the provider and back without its answer (Back, a page loaded again): the payment is asked for first.
+ * 12 left for the provider and back without its answer (Back, a page loaded again): the payment is asked for first,
+ *    and an open one is never called "not charged".
+ * 13 the answer to Pay itself is lost: the same attempt again.
+ * 14 "I have not paid, start again": closed, paid, under way, cannot be closed (a second press); the focus.
+ * 15 Try again, or the form sent again, while the earlier payment may still be paid.
+ * 16 a payment that finishes on the page: the buttons after a minute, the adapter's end, a reload.
+ * 17 a form drawn later (a pop-up), also without session storage.
  *
  * Run: node tests/test-pay-field-messages-browser.js   (EFB_CHROMIUM picks a browser build)
  */
@@ -67,7 +73,7 @@ const requires = core.cleanSchema([
 ]).map((d) => ({ key: d.key, label: d.label, required: d.required && !d.required_for.length, required_for: d.required_for, visitor_message: d.visitor_message, format: d.format, countries: d.countries, invalid_message: d.invalid_message, reject: d.reject }));
 const fieldHtml = (id, name, input) => `<div class="efb row" id="${id}"><label for="${id}_" id="${id}_labG"><span id="${id}_lab">${name}</span><span class="efb mx-1 text-danger" id="${id}_req" role="none"></span></label>${input}<small id="${id}_-message" class="efb py-1 fs-7 tx ttiptext px-2" style="display:none"> ! </small></div>`;
 
-async function setup(page, query, dir, two) {
+async function setup(page, query, dir, two, later) {
   await page.goto(ORIGIN + '/' + (query || ''));
   const r = core.resolve(form[6], form[0], { methods: [['card', 'Card'], ['oney', 'Oney 3x']], logos: [] });
   const html = core.html(r, core.texts(form[6], 'en_US', Object.assign({}, TEXT, { btn: 'Pay %amount%' })), { id: 'pf', gateway: 'gwa', form_id: '9', label: 'Pay', test: true });
@@ -95,9 +101,10 @@ async function setup(page, query, dir, two) {
     window.efb_pay_vars = { rest: location.origin + '/wp-json/Emsfb/v1/payments/', locale: 'en_US', gateways: { gwa: { label: 'GWA', mode: 'test', flows: ['redirect'], min_minor: {}, max_minor: {}, currencies: [], method_limits: {}, requires, messages: {} } }, text: TEXT };
     document.getElementById('btn_send_efb').addEventListener('click', () => { window.EFBPay.submit({ sid: 'sid1', id: 9 }, 9); });
   }, { html: pay, fields, form: rows, requires, TEXT, dir });
+  if (later) await page.evaluate(() => { window.kept = document.getElementById('body_efb_9'); window.kept.remove(); });
   await page.addScriptTag({ content: JS('public/assets/js/payment-core-efb.js') });
   await page.addScriptTag({ content: JS('public/assets/js/payment-runtime-efb.js') });
-  await page.waitForFunction(() => document.querySelector('.efb-pf')._efbPay === true);
+  if (!later) await page.waitForFunction(() => document.querySelector('.efb-pf')._efbPay === true);
 }
 const reset = (page) => page.evaluate(() => { const el = document.querySelector('.efb-pf'); el._attempt = null; el._last = null; el._retryable = false; const b = el.querySelector('[data-pf-pay]'); b.disabled = false; b.removeAttribute('aria-busy'); });
 const fill = async (page, sel, v) => { if (sel.indexOf('select') !== -1 || sel === '#co_options') await page.selectOption(sel, v); else await page.fill(sel, v); };
@@ -226,9 +233,9 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   const asked = () => calls.filter((c) => c.route === 'status').length;
   const again = async (q) => { calls.length = 0; await setup(page, q || ''); await page.waitForTimeout(700); return page.textContent('[data-pf-status]'); };
   let txt = await again(RET);
-  t('8: back from the provider, still open: "We are waiting for the payment confirmation"', txt.indexOf(TEXT.pending) !== -1, txt);
+  t('8: back from the provider, still open: "We are waiting … please do not pay again … If you have not paid, you can start again"', txt.indexOf(TEXT.notSure) !== -1, txt);
   txt = await again();
-  t('8: the page loaded again: the same words, the state is asked again', txt.indexOf(TEXT.pending) !== -1 && asked() > 0, [txt, asked()]);
+  t('8: the page loaded again: the same words, the state is asked again', txt.indexOf(TEXT.notSure) !== -1 && asked() > 0, [txt, asked()]);
   t('8: Pay cannot be pressed a second time while the payment is being confirmed', await page.isDisabled('[data-pf-pay]'));
   txt = await again('?other=1');
   t('8: another page (address) of the site in this tab says nothing', txt === '' && asked() === 0, [txt, asked()]);
@@ -259,11 +266,11 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   statusAnswer = { state: 'pending', form_id: 9, field_id: 'pf', poll_until: 0 };
   for (const q of [RET, '']) {
     const w = await two(q);
-    t(`9: ${q ? 'back from the provider' : 'loaded again'}: the waiting text stays in view, no gateway offers a payment`, w.shown === 'pf' && w.text.indexOf(TEXT.pending) !== -1 && w.on === 0 && w.radios === 0, w);
+    t(`9: ${q ? 'back from the provider' : 'loaded again'}: the waiting text stays in view, no gateway offers a payment`, w.shown === 'pf' && w.text.indexOf(TEXT.notSure) !== -1 && w.on === 0 && w.radios === 0, w);
   }
   await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); document.getElementById('btn_send_efb').click(); });
   await page.waitForTimeout(300);
-  t('9: the form sent some other way (its own Send) starts no second payment either, and says why', creates() === 0 && (await page.textContent('[data-pf-gwbox="pf"] [data-pf-status]')).indexOf(TEXT.pending) !== -1, creates());
+  t('9: the form sent some other way (its own Send) starts no second payment either, and says why', creates() === 0 && (await page.textContent('[data-pf-gwbox="pf"] [data-pf-status]')).indexOf(TEXT.notSure) !== -1, creates());
   statusAnswer = { state: 'failed', form_id: 9, field_id: 'pf', can_retry: true, message: 'Declined.' };
   let w = await two();
   t('9: failed: "Try again", and the other gateway can be chosen and paid with again', w.on === 2 && w.radios === 2 && w.text.indexOf('Declined.') !== -1, w);
@@ -308,8 +315,11 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 70 * 1000; });
   await page.click('[data-pf-ask] button').catch(() => {}); await page.waitForTimeout(400); w = await look();
   t('10: no answer for a minute: a second button gives the form back to who has not paid', w.ask.length === 2 && w.ask[1] === TEXT.notPaid && w.pay === 0, w);
-  await page.click('[data-pf-ask] button:nth-of-type(2)').catch(() => {}); await page.waitForTimeout(300); w = await look();
-  t('10: ...it does: Pay is back, no message, no reference left', w.pay === 1 && w.text === '' && w.ask.length === 0 && !/efb_pay/.test(w.url) && await page.evaluate(() => sessionStorage.getItem('efb_pay_open')) === null, w);
+  answer = { status: 500, body: null };
+  await page.focus('[data-pf-ask] button:nth-of-type(2)'); await page.keyboard.press('Enter'); await page.waitForTimeout(300); const first = await look();
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300); w = await look(); answer = null;
+  t('10: ...the site does not answer that either: a second press does it: Pay is back, no word about "not charged", no reference left', first.pay === 0 && first.text === TEXT.unsure && w.pay === 1 && w.text === TEXT.goOn && w.ask.length === 0 && !/efb_pay/.test(w.url) && await page.evaluate(() => sessionStorage.getItem('efb_pay_open')) === null, w);
+  t('10: ...the focus goes to the message at the payment field, not to the page', await page.evaluate(() => document.activeElement.hasAttribute('data-pf-status')));
   left = 0; statusAnswer = { state: 'paid', form_id: 9, message: 'Paid, thank you.' };
   await page.waitForFunction(() => /Paid, thank you/.test(document.querySelector('[data-pf-status]').textContent), null, { timeout: 8000 }).catch(() => {});
   t('10: ...and a payment that turns out to be paid is still shown', (await look()).text === 'Paid, thank you.');
@@ -329,8 +339,8 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   calls.length = 0; await setup(page, RET, '', true); await page.waitForTimeout(500);
   w = await page.evaluate(() => ({ on: [...document.querySelectorAll('[data-pf-pay]')].filter((b) => !b.disabled).length, radios: [...document.querySelectorAll('[data-pf-gw-choice]')].filter((r) => !r.matches(':disabled')).length }));
   t('10: two gateways: neither can be chosen or paid with while the answer is missing', w.on === 0 && w.radios === 0, w);
-  await page.waitForFunction((x) => (document.querySelector('[data-pf-gwbox="pf"] [data-pf-status]').textContent || '').indexOf(x) !== -1, TEXT.pending, { timeout: 6000 }).catch(() => {});
-  t('10: ...the answer says pending: the box of the chosen gateway waits, the other one is quiet', await page.isVisible('[data-pf-gwbox="pf"]') && (await page.textContent('[data-pf-gwbox="p2"] [data-pf-status]')) === '' && (await page.$('[data-pf-ask]')) === null);
+  await page.waitForFunction((x) => (document.querySelector('[data-pf-gwbox="pf"] [data-pf-status]').textContent || '').indexOf(x) !== -1, TEXT.notSure, { timeout: 6000 }).catch(() => {});
+  t('10: ...the answer says pending: the box of the chosen gateway waits, the other one is quiet', await page.isVisible('[data-pf-gwbox="pf"]') && (await page.textContent('[data-pf-gwbox="p2"] [data-pf-status]')) === '' && (await page.$$('[data-pf-ask]')).length === 1 && await page.isVisible('[data-pf-gwbox="pf"] [data-pf-ask]'));
   await page.setViewportSize({ width: 375, height: 800 });
   lost = 'abort'; left = 99; await setup(page, RET, 'rtl'); await page.waitForTimeout(500);
   await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 70 * 1000; }); await page.click('[data-pf-ask] button').catch(() => {}); await page.waitForTimeout(400);
@@ -354,9 +364,95 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   t('12: paid at the provider, Back to the form: the payment is shown, not an empty form to pay again', txt === 'Paid, thank you.' && creates() === 0, txt);
   statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 };
   await leave(); txt = await again(''); w = await look();
-  t('12: not paid, Back to the form: "You left the payment page …", Try again and Pay', txt.indexOf(TEXT.returnedCancel) === 0 && w.pay === 1, [txt, w]);
-  t('12: ...a later load is a fresh form', await again('') === '');
+  t('12: Back while the site says open: nobody said that nothing was paid: held, "do not pay again if you have paid", both buttons at once', txt === TEXT.notSure && w.pay === 0 && w.ask.join() === [TEXT.askNow, TEXT.notPaid].join(), [txt, w]);
+  txt = await again(''); w = await look();
+  t('12: ...the same after a reload', txt === TEXT.notSure && w.pay === 0 && w.ask.length === 2, [txt, w]);
   next = { type: 'none' };
+
+  // 14: "I have not paid, start again": the server asks the provider (payments/retry {close: 1})
+  const press = async () => { await page.focus('[data-pf-ask] button:nth-of-type(2)'); await page.keyboard.press('Enter'); await page.waitForTimeout(350); return look(); };
+  const retries = () => calls.filter((c) => c.route === 'retry').map((c) => c.body);
+  const reply = (d) => { answer = { body: { success: true, data: d } }; };
+  const ends = { form_id: 9, can_retry: true, poll_until: 0 };
+  const focus = () => page.evaluate(() => { const a = document.activeElement; return a.hasAttribute('data-pf-status') ? 'message' : (a.closest('[data-pf-ask]') ? 'buttons' : a.tagName); });
+  await again(RET);
+  reply({ success: true, closed: true, state: Object.assign({ state: 'failed', message: 'The payment was cancelled.' }, ends) });
+  w = await press();
+  t('14: closed at the provider: said, Try again and Pay, one request that names the payment', w.text.indexOf('The payment was cancelled.') === 0 && w.pay === 1 && w.ask.length === 0 && await page.isVisible('.efb-pf-retry') && retries().length === 1 && retries()[0].close === 1 && retries()[0].sure === 0 && retries()[0].uid === 'Caaaaaaaaaaaaaaaaaaaaa', [w, retries()]);
+  t('14: ...the focus is at the message', await focus() === 'message', await focus());
+  await again(RET);
+  reply({ success: false, code: 'pay_paid', m: 'Paid.', state: { state: 'paid', form_id: 9, message: 'Paid, thank you.' } });
+  w = await press();
+  t('14: he had paid: the result, no way to pay again from here', w.text === 'Paid, thank you.' && w.ask.length === 0 && !(await page.$('.efb-pf-retry')), w);
+  await again(RET);
+  reply({ success: false, code: 'pay_wait', m: 'We are waiting.', sure: false, state: { state: 'pending', form_id: 9 } });
+  w = await press();
+  t('14: the money is under way: said, held, no second step', w.text === 'We are waiting.' && w.pay === 0 && w.ask.join() === TEXT.askNow && await focus() === 'message', [w, await focus()]);
+  await again(RET);
+  reply({ success: false, code: 'pay_wait', m: 'Press again.', sure: true, state: { state: 'pending', form_id: 9 } });
+  w = await press(); let f14 = await focus();
+  t('14: it cannot be closed: said, still held, the button stays under the finger', w.text === 'Press again.' && w.pay === 0 && w.ask.length === 2 && f14 === 'buttons', [w, f14]);
+  await page.waitForTimeout(3500);
+  t('14: ...and stays said while the page asks on', (await look()).text === 'Press again.');
+  reply({ success: true, closed: false, state: { state: 'pending', form_id: 9, poll_until: 0 } });
+  w = await press();
+  t('14: the second press: free, with Try again, never "not charged"', retries()[1].sure === 1 && w.text.indexOf(TEXT.goOn) === 0 && w.pay === 1 && !/not (been )?charged/i.test(w.text), [w, retries()]);
+  answer = null; await page.click('.efb-pf-retry'); await page.waitForTimeout(300);
+  t('14: ...Try again says so to the server', retries()[2].sure === 1 && !retries()[2].close, retries());
+
+  // 15: Try again, and the form sent again, when the server says no
+  statusAnswer = Object.assign({ state: 'failed', message: 'Declined.', total_minor: 2700, currency: 'EUR' }, ends);
+  await again(RET);
+  reply({ success: false, code: 'pay_wait', m: 'Press again.', sure: true, state: { state: 'pending', form_id: 9 } });
+  statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 };
+  await page.click('.efb-pf-retry'); await page.waitForTimeout(400); w = await look();
+  t('15: Try again, the earlier one may still be paid: held with the buttons', w.text === 'Press again.' && w.pay === 0 && w.ask.length === 2, w);
+  statusAnswer = Object.assign({ state: 'failed', message: 'Declined.' }, ends);
+  await again(RET); answer = null;
+  await page.focus('#em_'); await page.keyboard.type('b@example.test'); await page.evaluate(() => window.efbSet(document.getElementById('em_')));
+  await page.click('[data-pf-pay]'); await page.waitForTimeout(400);
+  const sent = calls.filter((c) => c.route === 'create').map((c) => c.body.pay.prev);
+  t('15: the form was changed after the failure: Pay sends the form and names the earlier payment', retries().length === 0 && sent.length === 1 && sent[0].uid === 'Caaaaaaaaaaaaaaaaaaaaa' && sent[0].sig === 'b'.repeat(32), [retries(), sent]);
+
+  // 16: a payment that finishes on the page (an adapter that asks)
+  statusAnswer = { state: 'pending', form_id: 9, poll_until: Math.floor(Date.now() / 1000) + 900 };
+  const onPage = async () => { calls.length = 0; await setup(page, ''); await page.evaluate(() => { window.ended = []; window.EFBPay.registerAdapter('gwa', { mount: (c) => { c.poll().then((x) => window.ended.push(x)); } }); document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); }); await page.click('[data-pf-pay]'); await page.waitForTimeout(500); };
+  await onPage(); w = await look();
+  t('16: the page waits, no way to pay again offered yet', w.text === TEXT.pending && w.ask.length === 0 && w.pay === 0, w);
+  await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 70 * 1000; }); await page.waitForTimeout(3500); w = await look();
+  t('16: ...after a minute the two buttons', w.ask.length === 2 && w.text === TEXT.notSure, w);
+  reply({ success: true, closed: true, state: Object.assign({ state: 'failed', message: 'The payment was cancelled.' }, ends) });
+  await press();
+  t('16: ...closed: the adapter is told that it is over', (await page.evaluate(() => window.ended)).join() === 'true');
+  answer = null; await onPage(); txt = await again(''); w = await look();
+  t('16: loaded again meanwhile: held, not "you left before paying"', txt === TEXT.notSure && w.pay === 0, [txt, w]);
+
+  // 17: a form that is drawn later (a pop-up), also without session storage
+  for (const blocked of [false, true]) {
+    await page.evaluate(() => sessionStorage.clear());
+    lost = 'abort'; left = 1; statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 };
+    const p2 = await browser.newPage();
+    await p2.route('**/*', async (route) => {
+      const u = route.request().url();
+      if (/payments\/status/.test(u)) return left-- > 0 ? route.abort('internetdisconnected') : route.fulfill({ contentType: 'application/json', body: JSON.stringify(statusAnswer) });
+      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' });
+    });
+    if (blocked) await p2.addInitScript(() => { Object.defineProperty(window, 'sessionStorage', { get() { throw new Error('blocked'); } }); });
+    left = 99;
+    await setup(p2, RET, '', false, true); await p2.waitForTimeout(300);
+    await p2.evaluate(() => { document.body.appendChild(window.kept); }); await p2.waitForTimeout(900);
+    const l1 = await p2.evaluate(() => ({ text: document.querySelector('[data-pf-status]').textContent, ask: document.querySelectorAll('[data-pf-ask] button').length, off: document.querySelector('[data-pf-pay]').disabled }));
+    left = 0; await p2.click('[data-pf-ask] button').catch(() => {}); await p2.waitForTimeout(500);
+    const l2 = await p2.evaluate(() => ({ text: document.querySelector('[data-pf-status]').textContent, ask: document.querySelectorAll('[data-pf-ask] button').length, off: document.querySelector('[data-pf-pay]').disabled }));
+    t(`17: the form is drawn while the answer is missing${blocked ? ' (no session storage)' : ''}: held, said, with its button; then the answer`, l1.text === TEXT.noAnswer && l1.ask === 1 && l1.off && l2.text === TEXT.notSure && l2.ask === 2 && l2.off, [l1, l2]);
+    // drawn after the answer
+    await setup(p2, RET, '', false, true); await p2.waitForTimeout(500);
+    await p2.evaluate(() => { document.body.appendChild(window.kept); }); await p2.waitForTimeout(1200);
+    const l3 = await p2.evaluate(() => ({ text: document.querySelector('[data-pf-status]').textContent, ask: document.querySelectorAll('[data-pf-ask] button').length }));
+    t(`17: ...drawn after the answer${blocked ? ' (no session storage)' : ''}: the same`, l3.text === TEXT.notSure && l3.ask === 2, l3);
+    await p2.close();
+  }
+  lost = null; left = 0;
 
   // 13: the answer to Pay itself is lost: nothing has been charged; Pay again is the same attempt, never a second one
   await setup(page, ''); await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); });

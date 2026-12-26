@@ -45,14 +45,21 @@ class Frontend {
 
 	/** Texts the runtime needs besides the field's own. */
 	public static function runtime_texts() {
+		// "Your card may have been charged, … Do not pay again. …" for a language pack without the newer sentences.
+		$sure = array( Service::not_sure(), array( __( 'It will be tried again automatically.', 'easy-form-builder' ), 'It will be tried again automatically.' ) );
 		return array(
 			'tryAgain'   => __( 'Try again', 'easy-form-builder' ),
 			'expired'    => __( 'The payment time ran out. Please try again.', 'easy-form-builder' ),
 			'checking'   => self::said( __( 'Checking the payment…', 'easy-form-builder' ), 'Checking the payment…', array( array( __( 'Please Wait', 'easy-form-builder' ), 'Please Wait' ) ), '%1$s' ),
 			// The first answer about a returned payment is missing (payment-runtime-efb.js, answer()).
-			'noAnswer'   => self::said( __( 'We could not check your payment yet. Please do not pay again: we will check again automatically and show the result here.', 'easy-form-builder' ), 'We could not check your payment yet. Please do not pay again: we will check again automatically and show the result here.', array( array( __( 'We could not check right now', 'easy-form-builder' ), 'We could not check right now' ), array( __( 'It will be tried again automatically.', 'easy-form-builder' ), 'It will be tried again automatically.' ) ), '%1$s. %2$s' ),
+			'noAnswer'   => Service::newer( __( 'We could not check your payment yet. Please do not pay again: we will check again automatically and show the result here.', 'easy-form-builder' ), $sure, '%1$s %2$s' ),
 			'askNow'     => __( 'Check again', 'easy-form-builder' ),
-			'notPaid'    => self::said( __( 'I have not paid, start again', 'easy-form-builder' ), 'I have not paid, start again', array( array( __( 'Start fresh', 'easy-form-builder' ), 'Start fresh' ) ), '%1$s' ),
+			// "Payment: Not finished – Start fresh" until the pack has it.
+			'notPaid'    => Service::newer( __( 'I have not paid, start again', 'easy-form-builder' ), array( __( 'Payment', 'easy-form-builder' ), array( __( 'Not finished', 'easy-form-builder' ), 'Not finished' ), array( __( 'Start fresh', 'easy-form-builder' ), 'Start fresh' ) ), '%1$s: %2$s – %3$s' ),
+			// Back at the page and the payment is still open; the server could not be asked to close it; the visitor's second press.
+			'notSure'    => Service::newer( __( 'We are waiting for the payment confirmation. If you have paid, please do not pay again: the result will be shown here. If you have not paid, you can start again.', 'easy-form-builder' ), $sure, '%1$s %2$s' ),
+			'unsure'     => Service::message( 'pay_wait' ),
+			'goOn'       => Service::newer( __( 'The earlier payment was not confirmed. You can pay again now; if it arrives after all, it is shown here and the site owner is told.', 'easy-form-builder' ) ),
 			'noPayment'  => __( 'We could not find an open payment for this form. If you have already paid, please do not pay again: contact the site owner with your payment receipt.', 'easy-form-builder' ),
 			'invalidAmt' => __( 'Please choose a valid amount.', 'easy-form-builder' ),
 			'noAmount'   => __( 'There is nothing to pay yet. Please choose an amount.', 'easy-form-builder' ),
@@ -84,7 +91,7 @@ class Frontend {
 			'payerChars' => __( 'This payment method does not accept %1$s in "%2$s". Please enter it without %1$s, or choose another payment method.', 'easy-form-builder' ),
 			'neededForPay' => __( 'Needed for the payment', 'easy-form-builder' ),
 			'network' => __( 'We could not reach the site. Check your internet connection and try again. You have not been charged.', 'easy-form-builder' ),
-			'returnedCancel' => __( 'You left the payment page before paying. You have not been charged. You can try again.', 'easy-form-builder' ),
+			'returnedCancel' => Service::message( 'returned_cancel' ),
 			'rateLimited' => __( 'Too many payment attempts. Please wait a minute and try again.', 'easy-form-builder' ),
 			// P2-PAY-B: a recurring form's summary.
 			'per_day'    => __( '/ day', 'easy-form-builder' ),
@@ -692,6 +699,7 @@ class Routes {
 			$j = $request->get_json_params();
 			$pay = is_array( $j ) && isset( $j['pay'] ) && is_array( $j['pay'] ) ? $j['pay'] : array();
 			Service::$request_coupon = isset( $pay['coupon_code'] ) ? Coupons::code( $pay['coupon_code'] ) : '';
+			Service::$request_prev = isset( $pay['prev'] ) && is_array( $pay['prev'] ) ? $pay['prev'] : null;
 		}
 		return $response;
 	}
