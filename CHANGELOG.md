@@ -18,6 +18,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   a reply is not in the colour of an error; a changed password is followed by a link back to the login form; the builder's
   preview of a new one-step form draws no step names and no progress bar, as the page. Three unused functions of the
   e-mail class are gone.
+* Changed: the Pay button has white text wherever that is readable (4.5:1), so also on the standard blue, like the form's
+  other buttons (black before). The step names of the classic step bar are a little smaller on a phone, so a word such as
+  "Information" is not broken. While an older payment add-on waits for its update, a visitor on an open page reads that
+  online payment is not available right now, not the text meant for the owner.
 * Fixed (payment fields): coming back from the payment page. As long as nobody knows whether a payment was made (Back, a
   reload, a new tab, the provider's cancel link while a payment is under way), the page says so, asks again and never says
   that nothing was charged. "Try again" and a form sent again after a payment ask the provider about the earlier payment

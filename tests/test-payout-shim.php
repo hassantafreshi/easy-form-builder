@@ -3,8 +3,8 @@
  * PAY-OUT: the deprecated legacy_gateway shim (includes/payments/legacy-gateway-shim-efb.php), kept one more release so
  * an add-on from before PAY-OUT is never fatal: every member it calls on core's public class still exists, says so with
  * _doing_it_wrong() (deprecated in 4.4.0, removed in the next major version) and either hands over to the add-on
- * (efb_legacy_server_price(), the filter efb_legacy_payment_key) or answers the visitor with the clear "update the
- * add-on" message (pay_addon_update) — nothing is charged.
+ * (efb_legacy_server_price(), the filter efb_legacy_payment_key) or tells the visitor that the payment is not
+ * available right now (pay_addon_update) — nothing is charged.
  *
  * Run: php tests/test-payout-shim.php
  */
@@ -44,12 +44,12 @@ t('resolve_payment_key_efb without an add-on answer: the string null (as core an
 add_filter('efb_legacy_payment_key', function ($v, $k) { return $k === 'stripeSKey' ? 'sk_test_PLACEHOLDER' : $v; });
 t('resolve_payment_key_efb: the add-on\'s key (filter efb_legacy_payment_key)', $p->resolve_payment_key_efb(null, 'stripeSKey'), 'sk_test_PLACEHOLDER');
 
-/* the routes of an add-on from before SPLIT: "update", never fatal, nothing charged */
+/* the routes of an add-on from before SPLIT: never fatal, nothing charged */
 foreach (array('pay_stripe_sub_Emsfb_api' => 'AdnSPF', 'pay_stripe_confirm_Emsfb_api' => 'AdnSPF', 'get_stripe_public_key_Emsfb_api' => 'AdnSPF', 'pay_paypal_sub_Emsfb_api' => 'AdnPAP',
 	'pay_paypal_capture_Emsfb_api' => 'AdnPAP', 'pay_paypal_subscription_activate_Emsfb_api' => 'AdnPAP', 'pay_persia_sub_Emsfb_api' => 'AdnPPF') as $m => $code) {
 	$n = count($GLOBALS['dw']);
 	try { $p->$m(null); $out = null; } catch (EfbShimSent $e) { $out = $e->data; }
-	t("$m: {success:false, code:pay_addon_update, \"Update $code to keep using it with this version.\"} and a deprecation notice", array($out['success'] ?? null, $out['code'] ?? '', $out['m'] ?? '', count($GLOBALS['dw']) - $n), array(false, 'pay_addon_update', "Update $code to keep using it with this version.", 1));
+	t("$m: {success:false, code:pay_addon_update, addon:$code}, a sentence for the visitor and a deprecation notice", array($out['success'] ?? null, $out['code'] ?? '', $out['addon'] ?? '', $out['m'] ?? '', count($GLOBALS['dw']) - $n), array(false, 'pay_addon_update', $code, 'Online payment for this form is not available right now. Please try again later or contact the site.', 1));
 }
 
 /* the contract */

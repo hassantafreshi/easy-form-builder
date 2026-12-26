@@ -146,6 +146,13 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
     if (n < 16) check(`classic steps, ${n} at ${w}, ${rtl ? 'rtl' : 'ltr'}: every step name stays in its column`, !r.over.length && r.size >= 12 && (r.w <= 120 || r.size === 24), r);
     else check(`classic steps, ${n} at ${w}, ${rtl ? 'rtl' : 'ltr'}: a row without column widths is left as it was`, r.w > 10, r);
   }
+  {
+    const li = ['Personal Information', 'Application Details', 'Finish'].map((n, i) => `<li class="efb step-w-2 ${i ? '' : 'active'}"><strong class="efb fs-5">${n}</strong></li>`).join('');
+    // A little wider than sans-serif, as the default theme's font.
+    const r = await at(375, { css: '*{font-family:sans-serif;letter-spacing:.05em}#steps-efb{padding:0;margin:0;text-align:center}', box: 'padding:0 20px', body: `<ul id="steps-efb" class="efb mb-2 px-2">${li}</ul>` },
+      () => [...document.querySelectorAll('#steps-efb strong')].flatMap((s) => [...s.textContent.matchAll(/\S+/g)].filter((m) => { const g = document.createRange(); g.setStart(s.firstChild, m.index); g.setEnd(s.firstChild, m.index + m[0].length); return g.getClientRects().length > 1; }).map((m) => m[0])));
+    check('classic steps, 3 at 375: the words of the ready-made forms are not broken', !r.length, r);
+  }
   for (const style of ['circles', 'pills', 'chevrons']) for (const rtl of [0, 1]) for (const n of [3, 8, 10]) {
     const li = NAMES[rtl ? 'rtl' : 'ltr'].slice(10 - n).map((t, i) => `<li class="efb efb-sp__item ${i === 0 ? 'is-active' : 'is-todo'}" data-num="${i + 1}"><strong class="efb fs-5 efb-sp__label">${t}</strong></li>`).join('');
     const r = await at(1280, { rtl, css: SP + '*{font-family:sans-serif}', box: 'width:645px;margin:auto', body: `<div class="efb efb-sp efb-sp--${style}${rtl ? ' efb-sp--rtl' : ''}" lang="${rtl ? 'fa' : 'en'}"><ul id="steps-efb" class="efb efb-sp__steps">${li}</ul></div>` },

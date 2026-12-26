@@ -600,7 +600,7 @@
       return Math.max(x, y) / Math.min(x, y);
    }
    function contrast(a, b) { return Math.round(ratio(a, b) * 100) / 100; }
-   function autoText(bg) { return ratio('#000000', bg) >= ratio('#ffffff', bg) ? '#000000' : '#ffffff'; }
+   function autoText(bg) { return ratio('#ffffff', bg) < 4.5 ? '#000000' : '#ffffff'; }
    function darken(h, pct) {
       pct = pct == null ? 8 : pct;
       return '#' + rgb(h).map(function (c) { return ('0' + Math.floor(c * (100 - pct) / 100 + 0.5).toString(16)).slice(-2); }).join('');

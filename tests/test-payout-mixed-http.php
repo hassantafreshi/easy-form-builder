@@ -14,7 +14,7 @@
  *  3  the visitor's page of a Stripe form: the card box, or the "not available" notice in its place — never a broken page;
  *  4  card/add: the PaymentIntent is created for the server's amount (Adult 25 → 2500 USD minor; the add-on prices it
  *     since step 3) even when the request says 0.01; a choice that is not on the form is refused; an old add-on's
- *     route (on core's class) answers "Update … to keep using it with this version." (pay_addon_update), no intent;
+ *     route (on core's class) tells the visitor that the payment is not available right now (pay_addon_update), no intent;
  *  5  confirm + the final submit: the entry is stored once as paid; the same payment cannot be used twice; a payment the
  *     provider reports as not paid is refused;
  *  T  (step 4) the emsfb_pay_ table and the Stripe / PayPal payments pages are the add-ons' (created on their first
@@ -147,7 +147,7 @@ foreach ($COMBOS as $name => $combo) {
 		$rows = function () use ($F) { return array(array('id_' => $F['email'], 'name' => 'Email', 'type' => 'email', 'value' => 'payer@example.test'), array('id_' => $F['radio'], 'id_ob' => $F['o1'], 'name' => 'Ticket', 'type' => 'payRadio', 'value' => 'Adult', 'price' => '25')); };
 		$H->fresh_jar();
 		$add = EfbF11Http::answer($H->submit($fid, $rows(), array('type' => 'payment', 'name' => 'PAY-OUT ' . $name), null, 'forms/payment/stripe/card/add'));
-		t("$name 4 card/add of the old add-on (its routes on core's class): \"Update … to keep using it with this version.\" (pay_addon_update), no PaymentIntent", array(empty($add['success']), $add['code'] ?? '', (bool) preg_match('/^Update .+ to keep using it with this version\.$/', (string) ($add['m'] ?? '')), count((array) ($M->ctl('stripe')['intents'] ?? array()))), array(true, 'pay_addon_update', true, 0));
+		t("$name 4 card/add of the old add-on (its routes on core's class): the visitor reads that the payment is not available right now (pay_addon_update), no PaymentIntent", array(empty($add['success']), $add['code'] ?? '', strpos((string) ($add['m'] ?? ''), 'Online payment for this form is not available right now.') === 0, count((array) ($M->ctl('stripe')['intents'] ?? array()))), array(true, 'pay_addon_update', true, 0));
 		$H->fresh_jar();
 		$fin = EfbF11Http::answer($H->submit($fid, $rows(), array('type' => 'payment', 'payid' => 'TRACKX12345', 'payment' => 'stripe', 'name' => 'PAY-OUT ' . $name)));
 		t("$name 5 the final submit: pay_not_ready, nothing stored", array(empty($fin['success']), $fin['code'] ?? '', count((array) $H->ctl('entries', (string) $fid))), array(true, 'pay_not_ready', 0));

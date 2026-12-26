@@ -807,9 +807,9 @@ class Field {
 		return max( $x, $y ) / min( $x, $y );
 	}
 
-	/** Black or white, whichever reads better on $bg. */
+	/** White where it is readable on $bg (4.5:1, as the form's other buttons), else black. */
 	public static function auto_text( $bg ) {
-		return self::ratio( '#000000', $bg ) >= self::ratio( '#ffffff', $bg ) ? '#000000' : '#ffffff';
+		return self::ratio( '#ffffff', $bg ) < 4.5 ? '#000000' : '#ffffff';
 	}
 
 	public static function darken( $hex, $pct = 8 ) {

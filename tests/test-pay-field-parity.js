@@ -60,6 +60,7 @@ t('test banner hidden when not in test mode, shown in test mode', /data-pf-el="t
 const c3 = p[V.sanitize.length + 2];
 t('de_DE: locale text first, then the language (de) text, then the field text', c3.texts.btn === 'Jetzt %amount% zahlen' && c3.texts.secure === 'Sicher' && c3.texts.success === 'Thanks!');
 t('contrast: auto text on yellow is black, on dark blue white', core.autoText('#ffff00') === '#000000' && core.autoText('#202a8d') === '#ffffff');
+t('... white also on the standard blue, as the buttons beside it (4.5:1), black on the lighter info blue', core.autoText('#0d6efd') === '#ffffff' && core.autoText('#31d2f2') === '#000000');
 t('mobile overrides only when the plan allows them', p[V.sanitize.length + 1].resolved.mobile !== null && p[V.sanitize.length + 2].resolved.mobile === null);
 t('mobile order becomes CSS order with display:none for the rest', /@media \(max-width:767\.98px\)\{.*\[data-pf-el="button"\]\{order:1\}.*\[data-pf-el="secure"\]\{display:none\}/.test(p[V.sanitize.length + 1].css));
 
