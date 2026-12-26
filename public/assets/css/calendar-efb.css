@@ -39,6 +39,13 @@
 .efb-cal-grid { border-collapse: separate; border-spacing: 2px; margin: 0 auto; table-layout: fixed; }
 .efb-cal-dialog:not(._._._._._) :is(table, caption, tr, th, .efb-cal-pad) { border: 0; background: none; color: inherit; }
 .efb-cal-dialog:not(._._._._._) :is(thead, tbody) { border: 0; }
+/* A theme's phone rules for tables (blocks that scroll, cells of 110 px) hid the last days of the week. */
+.efb-cal-dialog:not(._._._._._) .efb-cal-grid { display: table; min-width: 0; overflow: visible; white-space: normal; }
+.efb-cal-dialog:not(._._._._._) .efb-cal-grid thead { display: table-header-group; }
+.efb-cal-dialog:not(._._._._._) .efb-cal-grid tbody { display: table-row-group; }
+.efb-cal-dialog:not(._._._._._) .efb-cal-grid tr { display: table-row; }
+.efb-cal-dialog:not(._._._._._) .efb-cal-grid :is(th, td) { display: table-cell; min-width: 0; max-width: none; }
+.efb-cal-dialog:not(._._._._._) .efb-cal-grid :is(th, td)::before { content: none; }
 .efb-cal-cap { caption-side: top; text-align: center; font-weight: 600; padding-block: .25rem; }
 .efb-cal-grid:not(._._._._._) th { font-weight: 500; font-size: .8em; text-align: center; padding: .25rem 0; color: #495057; width: max(2.6rem, 41.6px); }
 .efb-cal-grid:not(._._._._._) th.efb-cal-we { color: #a52834; }
@@ -78,7 +85,7 @@
   .efb-cal-sheet .efb-cal-grids { flex-direction: column; align-items: stretch; }
   .efb-cal-sheet .efb-cal-grid { width: 100%; }
   .efb-cal-sheet .efb-cal-grid th, .efb-cal-sheet .efb-cal-day:not(._._._._._) { width: auto; height: max(2.75rem, 44px); min-width: max(2.75rem, 44px); }
-  .efb-cal-sheet .efb-cal-foot button { flex: 1 1 0; min-height: max(2.75rem, 44px); }
+  .efb-cal-sheet .efb-cal-foot button:not(._._._._._) { flex: 1 1 0; min-height: max(2.75rem, 44px); }
   .efb-cal-control > .efb-cal-input, .efb-cal-control > .efb-cal-input-to { flex-basis: max(6rem, 96px, 8.5em); } /* the format, "YYYY-MM-DD", is not cut */
 }
 @media (prefers-reduced-motion: reduce) { .efb-cal-dialog, .efb-cal-day:not(._._._._._) { transition: none !important; animation: none !important; } }

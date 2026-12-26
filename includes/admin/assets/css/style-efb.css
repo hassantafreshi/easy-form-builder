@@ -514,7 +514,7 @@ input[type=radio].efb:checked+label:before {	color: #ffc700 !important;
 }
 .form-check-input.efb {	border-color: rgba(220, 220, 222, .75) !important;
 }
-.form-check-input.efb:not(:checked, .form-switch *) {	border-color: #868e96 !important; /* an empty box must be seen: 3:1 */
+.form-check-input.efb:where(:not(:checked, .form-switch *)) {	border-color: #868e96 !important; /* an empty box must be seen: 3:1 */
 }
 .efb.fs-8.form-check-input {	font-size: 17px !important;
    min-width: 17px;
@@ -2164,12 +2164,17 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .efb.efb-stay { min-height: 44px; min-width: 44px; }
 /* A theme's rules reach what the form does not say itself. :not(._._._._._) only adds weight (as many classes) against rules such as
    "button:not(:hover):not(:active)": no !important, so the form's own CSS (#body_efb_12 ...) still wins. */
-/* A form on a dark page (core-efb.js, efb_tone_efb): a white sheet; nothing moves. */
+/* A form on a dark page: core-efb.js (efb_tone_efb) looks at the colours. .efb-sheet: a white sheet, nothing moves. .efb-ink: the light text a
+   theme gives to what it finds is not taken on white. .efb-dark: the owner's own dark ground, light text. A card, a pop-up and a password box
+   say their colour without any weight: the owner's CSS wins. */
+:where(.body_efb.card, dialog.efb-popup, .efb-acc-card, .efb-land-card) { color: #212529; color-scheme: light; }
+:where(.body_efb.efb-dark, dialog.efb-dark, .efb-acc-card.efb-dark, .efb-land-card.efb-dark) { color: #f8f9fa; }
+.efb-dark:not(._._) :is(h1, h2, h3, h4, h5, h6, p, small, label, legend, span):is(.text-labelEfb, .text-darkb, .text-muted) { color: inherit !important; }
 .body_efb.efb-sheet { background: #fff; border-radius: 8px; }
-/* What stands on a white box of the plugin does not take the light text of a dark theme. */
-:is(.body_efb:is(.efb-sheet, .card), dialog.efb-popup, .efb-acc-card, .efb-land-card, .iti__dropdown-content, .efb-cal-dialog, .efb-rank-item):not(._._) { color: #212529; color-scheme: light; }
-:is(.body_efb:is(.efb-sheet, .card), dialog.efb-popup, .efb-acc-card, .efb-land-card, .iti__dropdown-content):not(._._) :is(h1, h2, h3, h4, h5, h6, legend, table, strong, b, bdi, :is(p, label, li, td, th, dt, dd):not([class*="efb-"])):not(.efb-errsum-t) { color: inherit; }
-:is(.body_efb:is(.efb-sheet, .card), dialog.efb-popup):not(._._) :is(p, li, label, td) > a:not([class]) { color: #0a58ca; }
+:is(.efb-ink, .iti__dropdown-content, .efb-cal-dialog, .efb-rank-item):not(._._) { color: #212529; color-scheme: light; }
+:is(.efb-ink, .iti__dropdown-content):not(._._) :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, legend, table, strong, b, bdi, :is(p, span, small, em, label, li, td, th, dt, dd):not([class*="recorder"], [class*="efb-msg"], [class*="efb-sp"], [class*="efb-reply"], [class*="efb-tracker"], [class*="-status"], .badge)):not(.efb-errsum-t) { color: inherit; }
+.efb-ink:not(._._) :is(:is(p, li, label, td) > a:not([class]), altcha-widget a) { color: #0a58ca; }
+.efb-ink-in:not(._._) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset]), select, textarea) { color: #212529 !important; } /* a theme's pale !important on a white box */
 .efb-still, .efb-still * { transition: none !important; }
 /* A text box of the form is white: so is its text dark, in every theme. */
 :is(.body_efb, .efb-acc-card):not(._._) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset]), select, textarea) { color: #212529; }
@@ -2191,13 +2196,17 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .efb-gate-card:not(.efb-acc-card, .efb-land-card, ._) .efb-gate-icon { color: #7d7d7d; } /* on the theme's own ground: 3:1 on a light and on a dark page */
 /* 0-10: points of one size, eleven in a row or 6 + 5 (a place under 500 px). */
 .efb.NPS:not(._._._._._) { display: grid; grid-template-columns: repeat(auto-fill, clamp((100% - 61px) / 11, (500px - 100%) * 999, (100% - 31px) / 6)); gap: 6px; max-width: 530px; justify-content: start; }
+.efb.NPS:not(._._._._._)::before, .efb.NPS:not(._._._._._)::after { content: none; }
 .efb.NPS:not(._._._._._) > .btn { display: flex; align-items: center; justify-content: center; margin: 0 !important; padding: 0; min-width: 24px; min-height: 38px; }
 .efb-searchbox input::placeholder { font-size: 13px !important; } /* as large as what is typed */
 .body_efb [id$="_rv"] { white-space: nowrap; }
 /* The map (Address & Postal): its links are dark on white. */
-.body_efb:not(._._) .leaflet-bar a { padding: 0; background-color: #fff; color: #000; }
+.body_efb:not(._._) .leaflet-bar a { padding: 0; background-color: #fff !important; color: #000 !important; }
 .body_efb:not(._._) .leaflet-bar a[class*="leaflet-control-zoom-"] { display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; }
 .body_efb:not(._._) .leaflet-control-attribution a { color: #0a58ca; }
+/* A theme's script that draws lists of its own (Nice Select) hides ours: the form keeps the browser's list, which a phone and a screen reader know. */
+.body_efb select.efb:not(.d-none, [hidden], .bootstrap-select > *):has(+ .nice-select) { display: block !important; }
+.body_efb select.efb + .nice-select { display: none !important; }
 /* A theme paints every button it finds, on hover and focus too (white text on its own colour): the form's own light buttons keep a dark text. */
 .body_efb :is(.efb-sig-tab, .efb-draw-btn, .efb-rank-btns button, .efb-rank-confirm, .efb-pf-method, .efb-pf-chip, .efb-rpt-add, .btn-delete, .efb-error-message-close) { color: #212529 !important; }
 .body_efb:not(._._._._._) :is(.efb-sig-tab, .efb-draw-btn, .efb-rank-btns button, .efb-rank-confirm, .efb-pf-method, .efb-pf-chip, .efb-rpt-add, .efb-rpt-tools .btn, .btn-delete, .efb-pdf-open, .efb-section-btn) i { color: inherit !important; }
@@ -2229,6 +2238,7 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
   .efb [aria-invalid="true"] { outline: 2px solid CanvasText !important; outline-offset: 1px; }
   .efb.efb-errsum, .efb.ttiptext { border: 2px solid CanvasText !important; }
   .body_efb :is(input, select, textarea, a, button):focus-visible { outline: 3px solid Highlight !important; }
+  .body_efb :is(.btn, .efb-popup-open) { border: 1px solid ButtonText !important; } /* Submit and Next are seen as buttons */
 }
 @media (prefers-contrast: more) {
   .efb.ttiptext { color: #7a0000 !important; background: #fff !important; border-color: #7a0000 !important; }

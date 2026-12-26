@@ -4043,7 +4043,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$ui = '<div class="efb ' . $pos[3] . ' ' . $this->mobile_pos[3] . '" id="' . $element_Id . '-f">' . $ui;
 			}
 			$newElement = sprintf(
-				'<!--startTag %1$s--><div class="efb my-1 mx-0 %1$s %2$s %3$s %4$s ttEfb %5$s %6$s %12$s efbField %7$s" data-step="%8$s" data-amount="%9$s" data-id="%10$s-id" id="%10$s"%13$s data-tag="%11$s">',
+				// not the bare class "section": many themes paint and pad it
+				'<!--startTag %1$s--><div class="efb my-1 mx-0 ' . ($elementId === 'section' ? 'efb-f-section' : '%1$s') . ' %2$s %3$s %4$s ttEfb %5$s %6$s %12$s efbField %7$s" data-step="%8$s" data-amount="%9$s" data-id="%10$s-id" id="%10$s"%13$s data-tag="%11$s">',
 				$elementId,
 				$tagT,
 				$hidden,

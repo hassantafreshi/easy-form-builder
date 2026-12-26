@@ -38,7 +38,7 @@ $sec = function ($id, $extra = array()) { return array_merge(array('id_' => $id,
 
 /* 1 */
 $h = efb_sec_render(array($sec('s1', array('collapsed' => '1', 'message' => 'Optional <b>details</b>'))), 2);
-t('1 the markup starts with a block element inside the field wrapper', (bool) preg_match('/^<!--startTag section--><div class="efb my-1 mx-0 section/', $h), true);
+t('1 the markup starts with a block element inside the field wrapper', (bool) preg_match('/^<!--startTag section--><div class="efb my-1 mx-0 efb-f-section/', $h), true);
 t('1 the header is a <button type=button> with aria-expanded="true" and aria-controls = the region', (bool) preg_match('/<button type="button" class="efb efb-section-btn text-labelEfb" id="s1_btn" aria-expanded="true" aria-controls="s1-region" data-section="s1">/', $h), true);
 t('1 the region is empty, role=region, labelled by the header', strpos($h, '<div class="efb efb-section-region row mx-0 px-0" id="s1-region" role="region" aria-labelledby="s1-h"></div>') !== false, true);
 t('1 collapsed is left to the page (data-collapsed="1"; open without JavaScript)', strpos($h, 'data-collapsible="1" data-collapsed="1"') !== false && strpos($h, ' hidden') === false, true);

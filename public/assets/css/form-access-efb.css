@@ -12,10 +12,9 @@ dialog.efb-popup {
 	border-radius: 12px;
 	box-shadow: 0 10px 40px rgba(0, 0, 0, .25);
 	overflow: auto;
-	color: #212529;
-	background: #fff;
-	color-scheme: light;
+	background: #fff; /* its text: style-efb.css */
 }
+dialog.efb-popup:not([open]) { display: none !important; } /* a theme's reset "dialog { display: block }" left the closed pop-up in the page */
 dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 .efb-popup .efb-popup-head {
 	position: sticky;

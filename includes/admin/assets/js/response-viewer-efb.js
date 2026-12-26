@@ -1173,6 +1173,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
       continue;
     }
     if (c.hasOwnProperty('price')){ totalpaid +=Number(c.price)}
+    if (typeof c.value === 'number') c.value = String(c.value); // the points of a 1-5 or 0-10 question are stored as a number
     if(c.hasOwnProperty('value') && c.type!="maps"){ c.value = replaceContentMessageEfb(c.value)}
     if(c.hasOwnProperty('qty')){ c.qty = replaceContentMessageEfb(c.qty)}
     if (c.hasOwnProperty('currency') && isCurrencyEfb(c.currency)){ currency = c.currency}

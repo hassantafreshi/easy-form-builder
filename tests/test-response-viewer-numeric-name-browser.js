@@ -52,6 +52,11 @@ async function launch() {
       t(`${kind} row named ${name}: the entry renders, labelled ${name}, and the next row still shows`, r.err === null && r.labels.some((l) => l.replace(/:$/, '').trim().endsWith(String(name))) && r.labels.some((l) => /city/i.test(l)), r);
     }
   }
+  // The points of a 1-5 or 0-10 question are stored as numbers: they are shown, a zero too.
+  for (const [type, value] of [['pointr5', 4], ['pointr10', 9], ['pointr10', 0]]) {
+    const txt = await p.evaluate((row) => { const box = document.getElementById('resp_efb'); box.innerHTML = fun_emsFormBuilder_show_messages([row, { type: 'w_link', value: 'x' }], 0, '1.2.3.4', 'TRK1', '2026-12-18'); const v = box.querySelector('.efb-msg-field-value'); return v ? v.textContent.trim() : null; }, { id_: 'f1', name: 'How easy was it?', type, value, amount: 1 });
+    t(`${type}: the stored number ${value} is shown`, txt === String(value), txt);
+  }
   await b.close();
   console.log(`\nRESULTS: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

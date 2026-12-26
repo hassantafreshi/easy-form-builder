@@ -5927,9 +5927,10 @@ function efb_popup_boot_efb(root) {
     }
   });
 }
-/* A form on a dark page. Its default colours are made for a light page, so there it gets a white sheet of its own
- * (.efb-sheet) - only when that leaves fewer texts hard to read: a form whose owner chose light colours stays as it is,
- * and no colour the owner chose is changed. Looked at again when the page changes its mode. */
+/* The colours of a form in the page it stands in. A class is added only when that leaves fewer texts hard to read, and no
+ * colour the owner chose is changed: on a dark page the form gets a white sheet of its own (.efb-sheet .efb-ink); a card, a
+ * pop-up or a password box is white already, so only the theme's light text is not taken (.efb-ink); a ground the owner
+ * made dark keeps its colour and gets light text (.efb-dark). Looked at again when the page changes its mode. */
 const efb_tone_efb = (() => {
   const seen = new Map(); let cx = null;
   const rgba = (c) => {
@@ -5966,27 +5967,43 @@ const efb_tone_efb = (() => {
     });
     return n;
   };
+  const typed = 'input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset], [type=hidden], [type=file]), select, textarea';
+  const pale = (root) => { const memo = new Map(); return [...root.querySelectorAll(typed)].filter((e) => { const g = !e.disabled && ground(e, memo); return g && ratio(over(rgba(getComputedStyle(e).color), g), g) < 3; }).length; };
   return (root) => {
-    const place = root.parentElement; if (!place || root.closest('dialog') || root.classList.contains('card')) return;
-    const g = ground(place) || (lum(rgba(getComputedStyle(place).color)) > .5 ? [0, 0, 0] : [255, 255, 255]), k = g.map(Math.round).join();
+    const place = root.parentElement, l = root.classList, box = !l.contains('body_efb') || l.contains('card'); if (!place || (!box && root.closest('dialog'))) return;
+    const g = ground(place) || (lum(rgba(getComputedStyle(place).color)) > .5 ? [0, 0, 0] : [255, 255, 255]), now = getComputedStyle(root), k = g.map(Math.round).join() + (l.contains('efb-sheet') ? root._efbBg : now.backgroundColor);
     if (root._efbTone === k) return;
-    root._efbTone = k;
-    const l = root.classList; l.remove('efb-sheet');
-    const own = getComputedStyle(root); l.toggle('efb-own-bg', rgba(own.backgroundColor)[3] > .02 || own.backgroundImage !== 'none' || parseFloat(own.borderLeftWidth) > 0);
-    if (lum(g) > .18) return;
-    l.add('efb-still'); const n = weak(root); l.add('efb-sheet'); if (weak(root) >= n) l.remove('efb-sheet');
+    l.add('efb-still'); l.remove('efb-sheet', 'efb-ink', 'efb-dark', 'efb-ink-in');
+    const own = rgba(root._efbBg = now.backgroundColor), solid = own[3] > .5 || now.backgroundImage !== 'none';
+    root._efbTone = g.map(Math.round).join() + root._efbBg;
+    if (!box) l.toggle('efb-own-bg', own[3] > .02 || solid || parseFloat(now.borderLeftWidth) > 0);
+    const b = box || solid ? ground(root) : g, dark = b && lum(b) <= .18, add = !b ? [] : dark ? (box || solid ? ['efb-dark'] : ['efb-sheet', 'efb-ink']) : lum(g) <= .18 ? ['efb-ink'] : [];
+    if (add.length) { const n = weak(root); l.add(...add); if (weak(root) >= n) l.remove(...add); }
+    const n = pale(root); if (n) { l.add('efb-ink-in'); if (pale(root) >= n) l.remove('efb-ink-in'); }
     void root.offsetWidth; l.remove('efb-still');
   };
 })();
 function efb_tone_boot_efb() {
-  let t = 0; const all = () => document.querySelectorAll('.body_efb').forEach((r) => { try { efb_tone_efb(r); } catch (e) {} });
-  const later = () => { clearTimeout(t); t = setTimeout(all, 350); };
+  const w = [], list = () => document.querySelectorAll('.body_efb, dialog.efb-popup, .efb-acc-card, .efb-land-card'), all = () => list().forEach((r) => { try { efb_tone_efb(r); } catch (e) {} });
+  /* once soon, once when a slow fade is over */
+  const later = () => { w.splice(0).forEach(clearTimeout); [350, 1800].forEach((t) => w.push(setTimeout(all, t))); };
   all(); window.addEventListener('load', all);
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', later); } catch (e) {}
-  if (window.MutationObserver) [document.documentElement, document.body].forEach((e) => new MutationObserver(later).observe(e, { attributes: true }));
+  if (window.MutationObserver) {
+    const page = [document.documentElement, document.body], up = new Set(), seen = new MutationObserver(later); page.forEach((e) => seen.observe(e, { attributes: true }));
+    list().forEach((r) => { for (let e = r.parentElement; e && !page.includes(e); e = e.parentElement) up.add(e); });
+    up.forEach((e) => seen.observe(e, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-bs-theme', 'data-color-scheme', 'data-mode', 'data-scheme'] }));
+  }
+}
+/* A theme's script that draws its own lists (Nice Select, Select2 ...) reports a choice through jQuery only, which a listener of
+ * the browser does not hear: the visitor's choice is passed on as the browser's own event. */
+function efb_theme_lists_efb() {
+  const $ = window.jQuery; if (!$ || !$.fn || !$.fn.on) return;
+  $(document).on('change', '.body_efb select, dialog.efb-popup select', (e) => { if (!e.originalEvent && e.isTrigger) e.target.dispatchEvent(new Event('change', { bubbles: true })); });
 }
 if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.EFB_GATE_NO_BOOT) {
   if (document.body) efb_tone_boot_efb(); else document.addEventListener('DOMContentLoaded', efb_tone_boot_efb);
+  efb_theme_lists_efb();
   const efbF11Boot = () => { efb_gate_boot_efb(document); efb_popup_boot_efb(document); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', efbF11Boot);
   else setTimeout(efbF11Boot, 0);

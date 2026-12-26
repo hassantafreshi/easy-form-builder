@@ -106,6 +106,30 @@ class Request_Health {
         wp_localize_script('efb-request-health', 'efb_request_health', array('url' => admin_url('admin-ajax.php'), 'rest_url'=>rest_url('Emsfb/v1/'),'unknown_message'=>__('We could not confirm whether your request was saved. Your input has been kept. Avoid sending it again with different details until its status is checked.', 'easy-form-builder'),'payment_pending_message'=>__('Your card may have been charged, but the payment status could not be confirmed. Do not pay again. Keep this page open and contact the site administrator.', 'easy-form-builder')));
     }
 
+    /**
+     * A theme may draw a widget area after WordPress printed the footer scripts (a side panel on wp_footer at 9999): a form
+     * made there had no styles and no scripts and stayed in its loading state. They are printed after everything else.
+     */
+    public static function late_form() {
+        static $on = false;
+        if ($on || !did_action('wp_print_footer_scripts') || is_admin()) return;
+        $on = true;
+        if (doing_action('wp_footer')) add_action('wp_footer', array(__CLASS__, 'print_late'), PHP_INT_MAX);
+        add_action('shutdown', array(__CLASS__, 'print_late'), 0); // the theme draws it after wp_footer
+    }
+
+    public static function print_late() {
+        static $done = false;
+        if ($done) return;
+        $done = true;
+        self::enqueue();
+        if (class_exists('\\Emsfb\\Verification')) Verification::page_texts();
+        // The page's other form printed the script already: only its data, which now holds every form, is printed again.
+        if (wp_script_is('Emsfb-core_js', 'done')) wp_scripts()->print_extra_script('Emsfb-core_js');
+        print_late_styles();
+        print_footer_scripts();
+    }
+
     private static function origin($url) {
         $p = wp_parse_url($url);
         if (!is_array($p) || empty($p['scheme']) || empty($p['host'])) return '';

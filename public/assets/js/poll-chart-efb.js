@@ -147,6 +147,7 @@ function renderRankingCard(result) {
     <td class="efb" data-label="${hd[1]}">${num(result.borda[i])}</td><td class="efb" data-label="${hd[2]}">${num(result.avg[i])}</td><td class="efb" data-label="${hd[3]}">${num(result.ranked[i])}</td></tr>`).join('');
   return `<style>.efb-rank-res{container-type:inline-size;overflow-x:auto;-webkit-overflow-scrolling:touch;max-inline-size:100%}
     .efb-rank-res table{inline-size:100%;font-size:max(.875rem,14px)}.efb-rank-res th[scope=row]{overflow-wrap:break-word}.efb-rank-res td{white-space:nowrap}
+    .efb-rank-res:not(._._._._._) :is(table,thead,tbody,tr,th,td){background:transparent;color:#212529}
     @container (max-width:320px){.efb-rank-res thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
     .efb-rank-res tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block-end:1px solid #dee2e6;padding-block:.25rem}
     .efb-rank-res th[scope=row]{grid-column:1/-1;border:0}.efb-rank-res td{border:0;white-space:normal}

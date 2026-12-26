@@ -2723,6 +2723,7 @@ public function check_nonce_permission_efb($request) {
 		wp_enqueue_script('efb-main-js', self::asset_efb('includes/admin/assets/js/new-efb.js')[0], $main_deps, self::asset_efb('includes/admin/assets/js/new-efb.js')[1], true);
 		wp_register_script('Emsfb-core_js', self::asset_efb('public/assets/js/core-efb.js')[0], $core_deps, self::asset_efb('public/assets/js/core-efb.js')[1], true);
 		wp_enqueue_script('Emsfb-core_js');
+		if (class_exists('\\Emsfb\\Request_Health')) \Emsfb\Request_Health::late_form(); // a form made after the footer scripts
 
 		$ar_core = array(
 			'ajax_url' => admin_url('admin-ajax.php'),

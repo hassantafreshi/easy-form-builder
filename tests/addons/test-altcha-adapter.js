@@ -40,11 +40,13 @@ const waitState = (page, fid, s) => page.waitForFunction(([f, s]) => { const a =
     { p: 'altcha', kind: 'endpoint', fid: 8, cfg: { ep, start: 'onfocus', str: STR, lang: 'en' } },
     { p: 'altcha', kind: 'endpoint', fid: 9, cfg: { ep, start: 'onsubmit', ex: 1, lang: 'en' } },
     { p: 'altcha', kind: 'endpoint', fid: 10, cfg: { ep, start: 'off', str: STR, lang: 'en', nf: 1, nl: 1 } },
-  ], routes: [['**/captcha/altcha/challenge**', challenge]], scripts });
+  ], routes: [['**/captcha/altcha/challenge**', challenge]], before: 'window.$ = window.__theme$ = function () {};', scripts });
   page.on('request', (r) => { if (!/^https:\/\/site\.test\//.test(r.url()) && !/^data:/.test(r.url())) outside.push(r.url()); });
   await page.evaluate(() => document.querySelectorAll('.efb-captcha-box').forEach((b) => b.scrollIntoView()));
   await page.waitForFunction(() => document.querySelectorAll('altcha-widget .altcha').length === 3, null, { timeout: 15000 });
   t('three ALTCHA forms on one page: three widgets, the official element, each unverified', [await state(page, 8), await state(page, 9), await state(page, 10), await page.evaluate(() => !!customElements.get('altcha-widget'))], ['unverified', 'unverified', 'unverified', true]);
+  // A theme's own $ (jQuery) stays: the bundled file leaves no short names on the page.
+  t('no short name of the widget is a name of the page; a theme\'s $ is still its own', await page.evaluate(() => { const f = document.createElement('script'); f.textContent = 'window.__left = ["$","t","n","r","a","o","i","l","s","c","u","f","d","p"].filter((k) => { try { return Function("return typeof " + k)() !== "undefined"; } catch (e) { return true; } }).join();'; document.head.appendChild(f); return [window.__left, window.$ === window.__theme$]; }), ['$', true]);
   t('our phrases are the widget\'s texts (label)', await page.evaluate(() => document.querySelector('.efb-captcha[data-formid="8"] altcha-widget label').textContent.trim()), 'LABEL from our phrases');
   // onfocus: the first focus in form 8 (its name field) starts the check.
   await page.focus('#nm-8');
