@@ -2187,6 +2187,7 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .body_efb:not(._._) #steps-efb li { margin-block: 0; }
 .body_efb:not(._._) fieldset.steps-efb { border: 0; }
 .body_efb :is(.title_efb, .desc_efb) { line-height: 1.3; }
+.efb-gate-icon > i.efb { font-size: inherit; }
 .body_efb [id$="_rv"] { white-space: nowrap; }
 /* The map (Address & Postal): its links are dark on white. */
 .body_efb:not(._._) .leaflet-bar a { padding: 0; background-color: #fff; color: #000; }
