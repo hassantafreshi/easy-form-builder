@@ -544,6 +544,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   notifications once, however many replies waited (`Spam::release_replies()`). At most 20 replies wait with one entry.
   Staff replies and replies to other entries are as before. Tests: `tests/test-reply-waiting-http.php`,
   `tests/test-entries-list-render.js`.
+* Fixed: the notifications "Not spam" and Restore send go out in the site's language, not in the one of the owner's
+  profile (the visitor gets them too). An entry held for being sent too fast that went from Spam to the trash sends its own
+  skipped notifications when it is restored, once, and takes its places, as with "Not spam". A reply with a malformed entry
+  number gets a normal answer. Tests: `tests/test-release-language-http.php`.
 * Hardening: the older Stripe, PayPal and Persia Pay fields. PayPal order, capture and subscription ids are read only in
   PayPal's own form, and only a payment this site started is captured. A PayPal subscription counts as paid when PayPal
   says so (while PayPal cannot be reached the entry is kept as pending); a Stripe subscription when its first payment

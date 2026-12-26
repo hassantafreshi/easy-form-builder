@@ -6224,7 +6224,7 @@ public function check_nonce_permission_efb($request) {
 			}
 			$response = isset($data_POST['valid']) ? sanitize_text_field($data_POST['valid']) : '';
 			$id;
-				$id=number_format(sanitize_text_field($data_POST['id']));
+				$id=(int) sanitize_text_field($data_POST['id']);
 				$m=sanitize_text_field($data_POST['message']);
 				/* The reply composer sends its text as-is, so a straight double
 				 * quote arrives JSON-escaped (\"). Stripping every backslash

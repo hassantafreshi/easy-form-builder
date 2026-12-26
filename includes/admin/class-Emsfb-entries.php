@@ -860,7 +860,7 @@ class Entries {
 			foreach ($spam_days as $day => $n) if ($n !== 0 && preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) self::bump((int) $form_id, 'spam', $n, $day);
 		}
 		// QA r8 B1: what "Not spam" could not take (Spam::take_places()), for the owner.
-		if ($op === 'unspam' && class_exists('\\Emsfb\\Spam') && Spam::$release_notes) { $out['release_notes'] = Spam::$release_notes; Spam::$release_notes = array(); }
+		if (in_array($op, array('unspam', 'restore'), true) && class_exists('\\Emsfb\\Spam') && Spam::$release_notes) { $out['release_notes'] = Spam::$release_notes; Spam::$release_notes = array(); }
 		return $out;
 	}
 

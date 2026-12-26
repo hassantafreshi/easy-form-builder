@@ -671,15 +671,18 @@ class Spam {
 	 * reported as ham, "Mark as spam" on a form Akismet checks as spam (submit-ham / submit-spam). QA r6 G3-6: "Not
 	 * spam" on an entry held only for being too fast sends, once, everything its held send skipped (e-mail, SMS,
 	 * Telegram, Sheets, webhooks: _Public::release_held_efb(), QA r7 B2); other spam sends nothing again.
-	 * Visitor replies that waited with an entry in spam or trash are told once when it is back.
+	 * Visitor replies that waited with an entry in spam or trash are told once when it is back. Restore of an entry
+	 * that went from Spam to the trash is a "Not spam" too.
 	 */
 	public static function on_status_changed($msg_id, $form_id, $from, $to) {
 		$full = array();
-		if ($from === 'spam' && $to === 'active') {
+		if ($to === 'active' && ($from === 'spam' || ($from === 'trash' && self::trashed_from_spam($msg_id)))) {
 			$why = self::reasons_of(array((int) $msg_id));
 			// QA r8 B1: an answer stored as spam takes its places now; one that cannot is kept and sends nothing.
 			$full = isset($why[(int) $msg_id]) ? self::take_places((int) $msg_id) : array();
-			if (!$full && isset($why[(int) $msg_id]) && $why[(int) $msg_id] === array('too_fast') && class_exists('\\Emsfb\\_Public')) (\Emsfb\_Public::$instance_efb ?: new \Emsfb\_Public())->release_held_efb((int) $msg_id);
+			if (!$full && isset($why[(int) $msg_id]) && $why[(int) $msg_id] === array('too_fast') && class_exists('\\Emsfb\\_Public')) {
+				self::in_site_language(function () use ($msg_id) { (\Emsfb\_Public::$instance_efb ?: new \Emsfb\_Public())->release_held_efb((int) $msg_id); });
+			}
 		}
 		if ($to === 'active' && !$full) self::release_replies((int) $msg_id);
 		if (!in_array(array($from, $to), array(array('spam', 'active'), array('active', 'spam')), true) || !self::akismet_available()) return;
@@ -692,6 +695,22 @@ class Spam {
 		if ($to === 'active' && !$was_akismet) return;
 		if ($to === 'spam' && (!$rows || !self::cfg($rows[0])['akismet'])) return;
 		self::akismet_feedback((int) $msg_id, $to === 'active' ? 'submit-ham' : 'submit-spam', $rows);
+	}
+
+	/** Whether an entry of the trash was in spam before (its newest move there, in the history). */
+	private static function trashed_from_spam($msg_id) {
+		global $wpdb;
+		return $wpdb->get_var($wpdb->prepare("SELECT old_value FROM %i WHERE msg_id = %d AND action = 'status' AND new_value = 'trash' ORDER BY log_id DESC LIMIT 1", $wpdb->prefix . Entries::LOG, (int) $msg_id)) === 'spam';
+	}
+
+	/** Runs $fn in the site's language: the owner's request is in the language of the profile, and the visitor gets these e-mails too. */
+	private static function in_site_language($fn) {
+		$on = function_exists('switch_to_locale') && determine_locale() !== get_locale() && switch_to_locale(get_locale());
+		try {
+			$fn();
+		} finally {
+			if ($on) restore_previous_locale();
+		}
 	}
 
 	/** At most this many visitor replies wait with one entry in spam or trash. */
@@ -727,10 +746,12 @@ class Spam {
 		$rows = is_array($rows) ? $rows : array();
 		$last = end($rows);
 		$own = Notify_Queue::open();
-		$pub = (_Public::$instance_efb ?: new _Public())->prepare_validation_efb($e['form_id']);
-		$pub->entry_reply_notify_efb(array('form_id' => $e['form_id'], 'track' => $e['track'], 'msg_obj' => $rows, 'setting' => $set, 'rsp_by' => 'guest',
-			'link_w' => is_array($last) && ($last['type'] ?? '') === 'w_link' ? $last['value'] : 'null',
-			'email_actived' => emsfb_is_email_sending_enabled_efb($set), 'pro' => in_array((int) get_option('emsfb_pro'), array(1, 3), true)));
+		self::in_site_language(function () use ($e, $rows, $last, $set) {
+			$pub = (_Public::$instance_efb ?: new _Public())->prepare_validation_efb($e['form_id']);
+			$pub->entry_reply_notify_efb(array('form_id' => $e['form_id'], 'track' => $e['track'], 'msg_obj' => $rows, 'setting' => $set, 'rsp_by' => 'guest',
+				'link_w' => is_array($last) && ($last['type'] ?? '') === 'w_link' ? $last['value'] : 'null',
+				'email_actived' => emsfb_is_email_sending_enabled_efb($set), 'pro' => in_array((int) get_option('emsfb_pro'), array(1, 3), true)));
+		});
 		if ($own) Notify_Queue::flush();
 	}
 
