@@ -12,6 +12,8 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed: the Persian and Hijri calendars open also in a theme that prints a jQuery of its own at the end of the page; a
+  calendar that cannot start leaves a box to type the date in and never locks the form.
 * Fixed: the e-mail designer for owners without the right to post unfiltered HTML (a multisite's site administrator) on
   WordPress 7.2: an own social icon keeps its size, and an HTML block leaves no markup of its Outlook-only comments as text.
 * Fixed: "Password recovery" and its Send button after a wrong password are readable (contrast 4.5:1 or more); "sent" after

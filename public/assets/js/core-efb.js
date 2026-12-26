@@ -560,7 +560,7 @@ function efb_init_fields_in_efb(root) {
               call_fun_hijri_datapicker_efb_v4();
               // Also when the date is cleared (arg.date false): the store drops
               // the old row, which otherwise was still submitted.
-              jQuery("#"+el.id).on('dp.change', function () {
+              (efb_picker_jq_efb('hijriDatePicker') || jQuery)(el).on('dp.change', function () {
                 handle_change_event_efb_v4(el,form_id);
               });
               // The picker may rewrite or clear the default it was given before
@@ -5690,9 +5690,20 @@ function efb_na_text_efb() {
   return m ? m[1] : (old || en);
 }
 
+/* A page may print a jQuery of its own after this file: the calendars of the add-ons stay on the first one and are lent
+ * to it. A calendar that cannot start leaves a box to type the date in, checked as usual; it never locks the form. */
+const efb_jq_efb = window.jQuery;
+function efb_picker_jq_efb(name) { return [efb_jq_efb, window.jQuery].find((j) => j && j.fn && j.fn[name]); }
+function efb_start_picker_efb(start, name) {
+  try {
+    const own = efb_picker_jq_efb(name), f = window.jQuery && window.jQuery.fn;
+    if (own && f && !f[name]) f[name] = own.fn[name];
+    start();
+  } catch (e) { console.warn('[EFB] ' + name, e); }
+}
 function call_fun_jalali_datepicker_efb_v4(){
   if(typeof load_style_persian_data_picker_efb =="function"){
-    load_style_persian_data_picker_efb();
+    efb_start_picker_efb(load_style_persian_data_picker_efb, 'persianDatepicker');
   }else{
     setTimeout(() => {
       console.warn('[EFB] Jalali date picker add-on is not loaded');
@@ -5703,8 +5714,7 @@ function call_fun_jalali_datepicker_efb_v4(){
 
 function call_fun_hijri_datapicker_efb_v4(){
   if(typeof  load_hijir_data_picker_efb=="function"){
-    load_hijir_data_picker_efb()
-
+    efb_start_picker_efb(load_hijir_data_picker_efb, 'hijriDatePicker');
   }else{
     setTimeout(() => {
       console.warn('[EFB] Hijri date picker add-on is not loaded');

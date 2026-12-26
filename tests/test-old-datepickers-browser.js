@@ -4,7 +4,10 @@
  * jQuery, and the second copy dropped the first picker. Core no longer prints those copies (Emsfb::datepicker_jquery_tag_efb).
  *  1. no script error; the page keeps WordPress's jQuery and both pickers are on it;
  *  2. a day picked in each calendar fills its box (Jalali 14xx-xx-xx, Hijri 14xx-xx-xx);
- *  3. the filter drops only the two copies.
+ *  3. the filter drops only the two copies;
+ *  4. a page that prints a jQuery of its own after the footer scripts: both calendars open and fill their box, no script
+ *     error, and the form can be sent;
+ *  5. a calendar that cannot start never locks the form: its box takes a typed date (checked as before) and is sent.
  * Needs the e2e site and both add-ons in vendor/. Run: node tests/test-old-datepickers-browser.js
  */
 'use strict';
@@ -34,7 +37,7 @@ const seed = W.wpEval(`
     'message_align' => 'justify-content-start', 'el_align' => 'justify-content-start', 'pro' => '1', 'icon_input' => ''); };
   $rows = array(
     array('type' => 'form', 'steps' => '1', 'formName' => 'U7 old dates', 'trackingCode' => '1', 'EfbVersion' => '2', 'button_single_text' => 'Submit',
-      'button_color' => 'btn-primary', 'button_state' => 'single', 'stateForm' => '0', 'show_icon' => '1', 'font' => '1', 'captcha' => '', 'private' => '', 'sendEmail' => ''),
+      'button_color' => 'btn-primary', 'button_state' => 'single', 'stateForm' => '0', 'show_icon' => '1', 'font' => '1', 'captcha' => '', 'private' => '', 'sendEmail' => '', 'thank_you' => 'msg', 'thank_you_message' => array('icon' => 'bi-check', 'thankYou' => 'Thanks', 'done' => 'Done', 'trackingCode' => 'Code', 'error' => 'Error', 'pleaseFillInRequiredFields' => 'Fill')),
     array('id_' => '1', 'type' => 'step', 'dataId' => '1', 'classes' => '', 'id' => '1', 'name' => 'FORM', 'icon' => 'bi-ui-checks-grid', 'step' => '1', 'amount' => '1', 'EfbVersion' => '2', 'visible' => '1'),
     $row('u7pdate01', 'pdate', 'Jalali date', 2), $row('u7ardate1', 'ardate', 'Hijri date', 3));
   $json = str_replace('"', '\\\\"', wp_json_encode($rows, JSON_UNESCAPED_UNICODE));
@@ -71,6 +74,32 @@ t('3 the filter drops the two jQuery copies only', S.drop, ['', '', '<s3>', '<s4
     t(`2 ${label}: a day picked in each calendar fills its box`, [/^1[34]\d\d[-/]\d\d?[-/]\d\d?$/.test(pv), /^1[34]\d\d[-/]\d\d?[-/]\d\d?$/.test(hv)], [true, true]);
     t(`1 ${label}: no script error`, errs, []);
     if (process.env.EFB_SHOT_DIR) await p.screenshot({ path: path.join(process.env.EFB_SHOT_DIR, `u7-old-dates-${w}.png`), fullPage: true });
+    await p.close();
+  }
+  const second = `<script src="${W.url()}/wp-includes/js/jquery/jquery.min.js?own"></script>`;
+  const stop = '<script>window.load_style_persian_data_picker_efb=window.load_hijir_data_picker_efb=function(){throw new Error("no calendar")};if(jQuery.fn){delete jQuery.fn.persianDatepicker;delete jQuery.fn.hijriDatePicker}</script>';
+  for (const [n, label, extra] of [[4, 'a second jQuery after the footer scripts', second], [5, 'a calendar that cannot start', stop]]) {
+    const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+    const errs = []; p.on('pageerror', (e) => errs.push(String(e.message)));
+    await p.route((u) => u.href.split('#')[0] === S.url, async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace(/<\/body>/, extra + '</body>') }); });
+    await p.goto(S.url, { waitUntil: 'load' }); await p.waitForTimeout(1500);
+    if (n === 4) {
+      t(`4 ${label}: the page's jQuery is the second one`, await p.evaluate(() => !!document.querySelector('script[src$="?own"]') && jQuery.migrateVersion === undefined), true);
+      for (const [box, days] of [['.pdpF2', '.days .cell:not(.nul):not(.disabled)'], ['.hijri-picker', '.bootstrap-datetimepicker-widget td.day:not(.disabled)']]) {
+        await p.click(box, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
+        const d = p.locator(days).filter({ visible: true }); if (await d.count()) await d.nth(9).click(); await p.waitForTimeout(200);
+      }
+    } else {
+      t(`5 ${label}: a wrong date is still refused`, await (async () => { await p.fill('.pdpF2', '1403-13-40', { timeout: 5000 }).catch(() => {}); await p.locator('.pdpF2').blur(); await p.waitForTimeout(400); return p.evaluate(() => sendBack_emsFormBuilder_pub.filter((x) => x.id_ === 'u7pdate01').length); })(), 0);
+      await p.fill('.pdpF2', '1403-05-12', { timeout: 5000 }).catch(() => {}); await p.fill('.hijri-picker', '1446-02-10', { timeout: 5000 }).catch(() => {}); await p.locator('.hijri-picker').blur();
+      await p.waitForTimeout(400);
+    }
+    const v = await p.evaluate(() => ['.pdpF2', '.hijri-picker'].map((q) => { const e = document.querySelector(q); const row = sendBack_emsFormBuilder_pub.find((x) => x.id_ === e.dataset.vid); return /^1[34]\d\d[-/]\d\d?[-/]\d\d?$/.test(e.value) && !!row && row.value === e.value; }));
+    t(`${n} ${label}: both boxes hold a date, and the form has it`, v, [true, true]);
+    await p.locator('.body_efb button:visible, .body_efb a.btn:visible').last().click({ timeout: 5000 }).catch(() => {});
+    const sent = await p.waitForSelector('#doneTitleEfb', { timeout: 15000 }).then(() => true, () => false);
+    t(`${n} ${label}: the form is sent`, sent, true);
+    t(`${n} ${label}: no script error`, errs, []);
     await p.close();
   }
   await b.close();
