@@ -632,6 +632,7 @@
    async function submit(data, fid) {
       var el = PENDING[fid] || current(fid);
       if (!el) return false;
+      if (HELD[fid]) { status(el, T('pending'), 'info'); stay(el, fid); return false; }
       if (!el._attempt) el._attempt = uuid();
       el._sid = data.sid;
       var q = refresh(el);
@@ -856,8 +857,18 @@
       }
    }
 
+   /** QA r21: while a payment that came back is being confirmed the form takes no other one: the choice of gateway and
+       every Pay are off (in view: the payment's own box, which says that we wait). */
+   var HELD = {};
+   function hold(fid, on) {
+      if (!on && !HELD[fid]) return;
+      HELD[fid] = on;
+      document.querySelectorAll('[data-pf-choose][data-formid="' + fid + '"], .efb-pf[data-formid="' + fid + '"] [data-pf-pay]').forEach(function (n) { n.disabled = on; });
+   }
+
    function show(el, fid, st) {
       keepOpen(null);
+      if (st.state !== 'paid') hold(fid, false);
       if (st.state === 'paid') {
          if (el) status(el, st.message || T('success'), 'ok');
          done(fid, st);
@@ -920,9 +931,8 @@
       if (st.state === 'pending') {
          if (!el) return;
          keepOpen({ uid: uid, sig: sig, at: location.pathname + location.search });
-         var pb = el.querySelector('[data-pf-pay]');
-         if (pb) pb.disabled = true; // the money may have left already: no second payment while this one is confirmed
-         if (!(await watch(el, { uid: uid, sig: sig, poll_until: st.poll_until }, fid)) && pb) pb.disabled = false;
+         hold(fid, true); // the money may have left already: no second payment while this one is confirmed
+         if (!(await watch(el, { uid: uid, sig: sig, poll_until: st.poll_until }, fid))) hold(fid, false);
          return;
       }
       show(el, fid, st);

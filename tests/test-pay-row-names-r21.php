@@ -62,7 +62,10 @@ t('not a row at all', Payment_Row::names('x'), array('gateway' => '', 'method' =
 t('fa: paid with the pack\'s own words', $n('paypal, paid', 'fa_IR'), 'PayPal |  | پرداخت موفق');
 t('fa: failed', $n('paypal, failed', 'fa_IR'), 'PayPal |  | ناموفق');
 t('fa: a status the pack has no words for stays in English, whole', $n('mollie, creditcard, refunded', 'fa_IR'), 'Mollie | Credit card | Refunded');
-t('fa, ar: pending with WordPress\' own word', $n('stripe, pending', 'fa_IR') . ' / ' . $n('stripe, pending', 'ar'), 'Stripe |  | در انتظار / Stripe |  | بإنتظار المراجعة');
+t('fa: pending with WordPress\' own word', $n('stripe, pending', 'fa_IR'), 'Stripe |  | در انتظار');
+t('ar: pending is not the word WordPress has for a post ("awaiting review") but "waiting for confirmation"', $n('stripe, pending', 'ar'), 'Stripe |  | في انتظار التأكيد');
+t('...nothing of WordPress\' admin pack stays loaded', $GLOBALS['efb_loaded'], array());
+t('a language with the word for a post only: English, never "awaiting review"', $n('stripe, pending', 'he_IL'), 'Stripe |  | Pending');
 t('ar: paid', $n('stripe, card, paid', 'ar'), 'Stripe | Card | نجح الدفع');
 t('ar: failed', $n('paypal, failed', 'ar'), 'PayPal |  | فشل');
 t('a pack that has "Paid" uses it', $n('paypal, paid', 'de_DE'), 'PayPal |  | Bezahlt');

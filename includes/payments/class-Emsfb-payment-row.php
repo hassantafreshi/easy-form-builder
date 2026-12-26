@@ -149,9 +149,24 @@ class Payment_Row {
 			'partially_refunded' => __( 'Partially refunded', 'easy-form-builder' ) ) as $k => $v ) $s[ $k ] = html_entity_decode( (string) $v, ENT_QUOTES, 'UTF-8' );
 		if ( function_exists( 'emsfb_phrase_or_existing_efb' ) ) {
 			$s['paid'] = emsfb_phrase_or_existing_efb( $s['paid'], 'Paid', array( array( __( 'Success payment', 'easy-form-builder' ), 'Success payment' ) ), '%s' );
-			if ( function_exists( 'emsfb_wp_phrase_efb' ) ) $s['pending'] = emsfb_phrase_or_existing_efb( $s['pending'], 'Pending', array( emsfb_wp_phrase_efb( 'Pending' ) ), '%s' ); // WordPress has the word
+			if ( function_exists( 'emsfb_wp_phrase_efb' ) ) $s['pending'] = emsfb_phrase_or_existing_efb( $s['pending'], 'Pending', array( self::pending_word() ), '%s' );
 		}
 		return array( 'g' => $g, 'm' => $m, 's' => $s, 't' => __( 'Status', 'easy-form-builder' ), 'p' => __( 'Payment Gateway', 'easy-form-builder' ) );
+	}
+
+	/**
+	 * WordPress' word for "Pending". In some languages it has only the one for a post ("awaiting review", the same as
+	 * "Pending Review"): then its "Waiting for confirmation", from its admin pack (a visitor's page has not loaded that).
+	 */
+	private static function pending_word() {
+		$w = emsfb_wp_phrase_efb( 'Pending' );
+		if ( $w[0] !== emsfb_wp_phrase_efb( 'Pending Review' )[0] ) return $w;
+		$w = array( $e = 'Waiting for confirmation', $e );
+		if ( defined( 'WP_LANG_DIR' ) && load_textdomain( 'efb-wp-admin', WP_LANG_DIR . '/admin-' . determine_locale() . '.mo' ) ) {
+			$w[0] = (string) get_translations_for_domain( 'efb-wp-admin' )->translate( $e );
+			unload_textdomain( 'efb-wp-admin' );
+		}
+		return $w;
 	}
 
 	/** names_map() of this request, once per language. */

@@ -15,8 +15,13 @@ namespace {
 	function __($s) { return $GLOBALS['efb_pack'][$GLOBALS['efb_loc']][$s] ?? $s; }
 	function get_locale() { return $GLOBALS['efb_loc']; }
 	function determine_locale() { return $GLOBALS['efb_loc']; }
-	// WordPress' own words: it has "Pending", not the other statuses.
-	function get_translations_for_domain($d) { return new class { public function translate($s) { return array('fa_IR' => array('Pending' => 'در انتظار'), 'ar' => array('Pending' => 'بإنتظار المراجعة'))[$GLOBALS['efb_loc']][$s] ?? $s; } }; }
+	// WordPress' own words: it has "Pending", not the other statuses; in Arabic it is the word for a post ("awaiting review").
+	// "Waiting for confirmation" is in its admin pack, which a visitor's page does not load.
+	define('WP_LANG_DIR', '/wp-lang');
+	$GLOBALS['efb_loaded'] = array();
+	function load_textdomain($d, $f) { $ok = $f === '/wp-lang/admin-ar.mo'; if ($ok) $GLOBALS['efb_loaded'][$d] = array('Waiting for confirmation' => 'في انتظار التأكيد'); return $ok; }
+	function unload_textdomain($d) { unset($GLOBALS['efb_loaded'][$d]); return true; }
+	function get_translations_for_domain($d) { return new class($d) { private $d; public function __construct($d) { $this->d = $d; } public function translate($s) { return ($this->d === 'default' ? array('fa_IR' => array('Pending' => 'در انتظار', 'Pending Review' => 'در انتظار بازبینی'), 'ar' => array('Pending' => 'بإنتظار المراجعة', 'Pending Review' => 'بإنتظار المراجعة'), 'he_IL' => array('Pending' => 'ממתין לסקירה', 'Pending Review' => 'ממתין לסקירה'))[$GLOBALS['efb_loc']] ?? array() : $GLOBALS['efb_loaded'][$this->d] ?? array())[$s] ?? $s; } }; }
 }
 namespace Emsfb\Payments {
 	class Settings { public static function load($slug) { return new self(); } }

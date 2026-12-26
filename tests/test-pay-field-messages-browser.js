@@ -19,6 +19,7 @@
  *    scroll at 375 px.
  *  8 QA r21: the page is loaded again while the payment is still open: the field says so again (the
  *    visitor saw an empty form and could pay twice), until it is paid, failed or a new attempt starts.
+ *  9 QA r21: the same on a form with a choice of gateways: the other gateway takes no second payment meanwhile.
  *
  * Run: node tests/test-pay-field-messages-browser.js   (EFB_CHROMIUM picks a browser build)
  */
@@ -61,13 +62,17 @@ const requires = core.cleanSchema([
 ]).map((d) => ({ key: d.key, label: d.label, required: d.required && !d.required_for.length, required_for: d.required_for, visitor_message: d.visitor_message, format: d.format, countries: d.countries, invalid_message: d.invalid_message, reject: d.reject }));
 const fieldHtml = (id, name, input) => `<div class="efb row" id="${id}"><label for="${id}_" id="${id}_labG"><span id="${id}_lab">${name}</span><span class="efb mx-1 text-danger" id="${id}_req" role="none"></span></label>${input}<small id="${id}_-message" class="efb py-1 fs-7 tx ttiptext px-2" style="display:none"> ! </small></div>`;
 
-async function setup(page, query, dir) {
+async function setup(page, query, dir, two) {
   await page.goto(ORIGIN + '/' + (query || ''));
   const r = core.resolve(form[6], form[0], { methods: [['card', 'Card'], ['oney', 'Oney 3x']], logos: [] });
   const html = core.html(r, core.texts(form[6], 'en_US', Object.assign({}, TEXT, { btn: 'Pay %amount%' })), { id: 'pf', gateway: 'gwa', form_id: '9', label: 'Pay', test: true });
   const fields = fieldHtml('em', 'Email', '<input type="email" data-id="em-el" id="em_" aria-required="false" aria-describedby="em-des">')
     + fieldHtml('mo', 'Mobile', '<input type="tel" data-id="mo-el" id="mo_" aria-required="false" dir="ltr">')
     + fieldHtml('co', 'Country', '<select data-id="co-el" id="co_options"><option value="">-</option><option value="France">France</option><option value="Germany">Germany</option></select>');
+  // Two gateways: the markup of Frontend::render() and chooser(), the second one chosen when the page opens.
+  const box = (id, on) => `<div class="efb efb-pf-gwbox" data-pf-gwbox="${id}" data-formid="9"${on ? '' : ' hidden'}>${core.html(r, core.texts(form[6], 'en_US', Object.assign({}, TEXT, { btn: 'Pay %amount%' })), { id, gateway: 'gwa', form_id: '9', label: 'Pay', test: true })}</div>`;
+  const pay = !two ? html : '<fieldset class="efb efb-pf-choose" data-pf-choose data-formid="9"><legend>Choose how to pay</legend>' + ['p2', 'pf'].map((id, i) => `<label class="efb efb-pf-gw"><input type="radio" name="efb_pf_gw_9" value="${id}" data-pf-gw-choice${i ? '' : ' checked'}><span>${id}</span></label>`).join('') + '</fieldset>' + box('p2', true) + box('pf', false);
+  const rows = two ? form.concat([Object.assign({}, form[6], { id_: 'p2' })]) : form;
   await page.evaluate(({ html, fields, form, requires, TEXT, dir }) => {
     if (dir) document.documentElement.setAttribute('dir', dir);
     document.body.innerHTML = '<div id="body_efb_9"><fieldset data-step="0">' + fields + html + '</fieldset><button id="btn_send_efb" type="button">Send</button></div>';
@@ -84,7 +89,7 @@ async function setup(page, query, dir) {
     };
     window.efb_pay_vars = { rest: location.origin + '/wp-json/Emsfb/v1/payments/', locale: 'en_US', gateways: { gwa: { label: 'GWA', mode: 'test', flows: ['redirect'], min_minor: {}, max_minor: {}, currencies: [], method_limits: {}, requires, messages: {} } }, text: TEXT };
     document.getElementById('btn_send_efb').addEventListener('click', () => { window.EFBPay.submit({ sid: 'sid1', id: 9 }, 9); });
-  }, { html, fields, form, requires, TEXT, dir });
+  }, { html: pay, fields, form: rows, requires, TEXT, dir });
   await page.addScriptTag({ content: JS('public/assets/js/payment-core-efb.js') });
   await page.addScriptTag({ content: JS('public/assets/js/payment-runtime-efb.js') });
   await page.waitForFunction(() => document.querySelector('.efb-pf')._efbPay === true);
@@ -236,9 +241,33 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   txt = await again();
   t('8: left through the cancel link: a later load is a fresh form', txt === '' && asked() === 0, [txt, asked()]);
   await again(RET);
-  await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); document.querySelector('[data-pf-pay]').disabled = false; /* as after the end of the wait */ });
+  await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); const n = Date.now; Date.now = () => n() + 25 * 3600 * 1000; /* the wait ends */ });
+  await page.waitForSelector('[data-pf-pay]:not(:disabled)', { timeout: 15000 });
   await page.click('[data-pf-pay]'); await page.waitForTimeout(500);
   t('8: a new attempt was started: a later load does not bring the old one back', creates() === 1 && await again() === '', creates());
+
+  // 9: two gateways; the payment that is being confirmed was made with 'pf'
+  const two = async (q) => { calls.length = 0; await setup(page, q || '', '', true); await page.waitForTimeout(700); return page.evaluate(() => ({
+    shown: [...document.querySelectorAll('[data-pf-gwbox]')].filter((b) => !b.hidden).map((b) => b.getAttribute('data-pf-gwbox')).join(), text: (document.querySelector('[data-pf-gwbox]:not([hidden]) [data-pf-status]') || {}).textContent || '',
+    on: [...document.querySelectorAll('[data-pf-pay]')].filter((b) => !b.disabled).length, radios: [...document.querySelectorAll('[data-pf-gw-choice]')].filter((r) => !r.matches(':disabled')).length })); };
+  statusAnswer = { state: 'pending', form_id: 9, field_id: 'pf', poll_until: 0 };
+  for (const q of [RET, '']) {
+    const w = await two(q);
+    t(`9: ${q ? 'back from the provider' : 'loaded again'}: the waiting text stays in view, no gateway offers a payment`, w.shown === 'pf' && w.text.indexOf(TEXT.pending) !== -1 && w.on === 0 && w.radios === 0, w);
+  }
+  await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); document.getElementById('btn_send_efb').click(); });
+  await page.waitForTimeout(300);
+  t('9: the form sent some other way (its own Send) starts no second payment either, and says why', creates() === 0 && (await page.textContent('[data-pf-gwbox="pf"] [data-pf-status]')).indexOf(TEXT.pending) !== -1, creates());
+  statusAnswer = { state: 'failed', form_id: 9, field_id: 'pf', can_retry: true, message: 'Declined.' };
+  let w = await two();
+  t('9: failed: "Try again", and the other gateway can be chosen and paid with again', w.on === 2 && w.radios === 2 && w.text.indexOf('Declined.') !== -1, w);
+  await page.check('[data-pf-gw-choice][value="p2"]');
+  t('9: ...its box and Pay', await page.isVisible('[data-pf-gwbox="p2"] [data-pf-pay]') && await page.isEnabled('[data-pf-gwbox="p2"] [data-pf-pay]'));
+  statusAnswer = { state: 'pending', form_id: 9, field_id: 'pf', poll_until: 0 };
+  await two(RET);
+  statusAnswer = { state: 'failed', form_id: 9, field_id: 'pf', can_retry: true, message: 'Declined.' };
+  await page.waitForSelector('.efb-pf-retry', { timeout: 15000 });
+  t('9: refused while the page waits: every gateway is offered again', (await page.evaluate(() => document.querySelectorAll('[data-pf-pay]:disabled, [data-pf-gw-choice]:disabled').length)) === 0);
 
   await browser.close();
   console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
