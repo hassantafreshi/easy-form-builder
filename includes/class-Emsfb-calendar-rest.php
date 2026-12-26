@@ -11,7 +11,8 @@
  * Shared rules: a published form (status 1) and an advdate field of it, else 404 efb_not_found (also for a
  * hidden field, so ids cannot be probed); a members-only form answers 403 efb_login_required to guests and
  * 403 efb_role_denied to a role outside allowed_roles (F11); no nonce (read-only; cached pages carry stale
- * nonces); an IP rate limit (efb_calendar_rest_per_minute, 60). Capacity numbers never leave the server unless
+ * nonces); a form its page does not show this visitor (schedule, caps, password / age / list lock) answers 403
+ * with Form_Gate's code; an IP rate limit (efb_calendar_rest_per_minute, 60). Capacity numbers never leave the server unless
  * the field opts in (bk_show_remaining). The schema never holds a secret: only what a visitor sees.
  */
 
@@ -67,22 +68,32 @@ class Calendar_Rest {
 		$rows[0]['__name'] = (string) $row->form_name;
 		return $rows;
 	}
-	/** Members-only and role checks (the same answer as the rest of the public surface). */
-	public static function access($rows, $form_id) {
+	/**
+	 * The page's own rule: members only, then Form_Gate (role, schedule, caps, password / age / list lock). Whoever manages
+	 * forms reads a form of any state, as in the builder, but not one of another role. $filling: the calls of a page that may
+	 * have been opened before the form closed get sched_grace, as its send does.
+	 */
+	public static function access($rows, $form_id, $filling = false) {
 		if (in_array($rows[0]['stateForm'] ?? false, array(true, 1, '1'), true) && !is_user_logged_in()) {
 			return self::err('efb_login_required', __('Please log in to use this form.', 'easy-form-builder'), 403);
 		}
 		if (class_exists('\\Emsfb\\Form_Gate')) {
-			$st = Form_Gate::state($rows[0], Form_Gate::context((int) $form_id));
-			if ($st['state'] === 'role') return self::err('efb_role_denied', __('This form is not available for your account.', 'easy-form-builder'), 403);
+			$cfg = Form_Gate::cfg($rows[0]);
+			$st = Form_Gate::state($rows[0], Form_Gate::context((int) $form_id, $filling ? array('t0' => Form_Gate::now() - 60 * $cfg['grace']) : array()));
+			if ($st['state'] !== 'open' && ($st['state'] === 'role' || !Form_Gate::rest_can())) return Form_Gate::error($st, $cfg);
 		}
 		return true;
+	}
+	/** Whether every visitor gets the same answer for this form (a shared cache may keep it). */
+	private static function same_for_all($s0) {
+		return !in_array($s0['stateForm'] ?? false, array(true, 1, '1'), true) && !(class_exists('\\Emsfb\\Form_Gate') && Form_Gate::has_rules(Form_Gate::cfg($s0)))
+			&& !(class_exists('\\Emsfb\\Form_Access') && Form_Access::chain($s0));
 	}
 	/** @return array|\WP_Error [rows, field] */
 	private static function field_of($form_id, $field_id) {
 		$rows = self::form_rows($form_id);
 		if (is_wp_error($rows)) return $rows;
-		$a = self::access($rows, $form_id);
+		$a = self::access($rows, $form_id, true);
 		if (is_wp_error($a)) return $a;
 		foreach ($rows as $i => $r) {
 			if ($i > 0 && is_array($r) && isset($r['id_'], $r['type']) && (string) $r['id_'] === (string) $field_id && $r['type'] === 'advdate'
@@ -153,7 +164,7 @@ class Calendar_Rest {
 			if ($o !== array('s' => 'open')) $dates[$iso] = $o;
 		}
 		return self::respond(array('v' => 1, 'form_id' => $fid, 'field_id' => (string) $field['id_'], 'tz' => $r['tz'], 'today' => $r['today'], 'min' => $r['min'], 'max' => $r['max'], 'dates' => (object) $dates),
-			$has_filter ? 'private, max-age=15' : 'public, max-age=60');
+			$has_filter || !self::same_for_all($rows[0]) ? 'private, max-age=15' : 'public, max-age=60');
 	}
 
 	/* ---------------------------------------------------------------- convert */

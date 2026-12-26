@@ -7,6 +7,9 @@
  *     holiday, open omitted); "full" from efb_date_availability; remaining (r) only with bk_show_remaining;
  *     Cache-Control private while an availability filter is attached (public without one, as for convert).
  *  2. A members-only form: 403 efb_login_required for a guest on every route, 200 for the administrator.
+ *     A form its page does not show (password, schedule, cap): the page's code on the three routes, for the administrator
+ *     200; once unlocked the visitor gets all three, never from a shared cache; a page opened before the close keeps its
+ *     calendar for sched_grace; a lock of the "fill" kind shows the form, so its schema too.
  *  3. calendar/convert: Persian, Umm al-Qura, the Hijri adjustment; a Tier 3 calendar and a bad date are 400.
  *  4. calendar/check: the server's verdict with the stable code and the visitor sentence; ok with the row.
  *  5. forms/{id}/schema: the advdate entry (fill call, value_schema, x-efb-date with limits as configured),
@@ -30,6 +33,7 @@ if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed
 $H->ctl('f06-mu');
 $H->ctl('f06-reset');
 $H->ctl('f06-set', 'plan', '2');
+$H->ctl('set-option', 'efb_e2e_f06_rate', '500'); // this run alone asks about 60 times in its minute
 $T = $H->ctl('f06-today');
 $today = $T['today'];
 $plus = function ($n) use ($today) { return gmdate('Y-m-d', strtotime($today . ' 12:00 UTC') + 86400 * $n); };
@@ -99,7 +103,37 @@ $H->login('admin', getenv('EFB_E2E_PASS') ?: 'admin-pass-123');
 $nonce = $H->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false)['body'];
 $r = $H->http('GET', '/wp-json/Emsfb/v1/forms/' . $P['form_id'] . '/schema', null, array('X-WP-Nonce' => trim($nonce)), false);
 t('2 the administrator: 200', $r['status'], 200);
+$admin_jar = $H->jar . '-admin'; copy($H->jar, $admin_jar);
 $H->fresh_jar();
+
+$api = function ($method, $path, $body = null) use ($H) { $r = $H->http($method, '/wp-json/Emsfb/v1/' . $path, $body, array(), $body !== null); return array($r['status'], json_decode($r['body'], true)['code'] ?? '', $r); };
+$three = function ($g) use ($api, $plus) {
+	return array($api('GET', 'forms/' . $g['form_id'] . '/schema'), $api('GET', 'calendar/availability?form_id=' . $g['form_id'] . '&field_id=' . $g['ids']['d'] . '&from=' . $plus(1) . '&to=' . $plus(2)),
+		$api('POST', 'calendar/check', array('form_id' => $g['form_id'], 'field_id' => $g['ids']['d'], 'value' => $plus(1))));
+};
+$codes = function ($x) { return array_map(function ($r) { return $r[0] . ' ' . $r[1]; }, $x); };
+$date1 = json_encode(array(array('key' => 'd', 'type' => 'advdate')));
+$past5 = (new DateTime('-5 minutes', new DateTimeZone($T['tz'])))->format('Y-m-d\TH:i');
+$gated = array(
+	'password' => array('efb_access_required', 'acc_lock=password&acc_pw=open-r7&acc_scope=view_fill'),
+	'not open yet' => array('efb_form_pending', 'sched_open=2045-01-01T09:00'),
+	'closed' => array('efb_form_closed', 'sched_close=2025-02-01T18:00'),
+);
+$G = array();
+foreach ($gated as $k => $g) {
+	$G[$k] = $H->ctl('f03-form', 'F06 ' . $k, $date1, $g[1]);
+	t('2 ' . $k . ': the page\'s answer on the three routes', $codes($three($G[$k])), array_fill(0, 3, '403 ' . $g[0]));
+}
+$r = $H->http('GET', '/wp-json/Emsfb/v1/forms/' . $G['not open yet']['form_id'] . '/schema', null, array('X-WP-Nonce' => trim($nonce)), false, $admin_jar);
+@unlink($admin_jar);
+t('2 not open yet: the administrator reads the schema, as in the builder', $r['status'], 200);
+$u = $api('POST', 'forms/access/unlock', array('form_id' => $G['password']['form_id'], 'step' => 'password', 'input' => array('password' => 'open-r7')));
+$x = $three($G['password']);
+t('2 password given: the three routes answer, private', array($u[0], $codes($x), (bool) preg_match('/Cache-Control: private/i', $x[1][2]['headers'])), array(200, array_fill(0, 3, '200 '), true));
+$H->fresh_jar();
+$x = $three($H->ctl('f03-form', 'F06 grace', $date1, 'sched_grace=30&sched_close=' . $past5));
+t('2 closed 5 minutes ago, 30 minutes of grace: an open page keeps its calendar, a new visitor gets no schema', $codes($x), array('403 efb_form_closed', '200 ', '200 '));
+t('2 a "fill" lock shows the form: 200', $codes($three($H->ctl('f03-form', 'F06 fill', $date1, 'acc_lock=password&acc_pw=open-r7&acc_scope=fill'))), array_fill(0, 3, '200 '));
 
 /* 3 */
 $c = json_decode($get('calendar/convert?date=1403-12-30&from=persian&to=gregory')['body'], true);

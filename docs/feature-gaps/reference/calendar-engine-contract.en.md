@@ -408,10 +408,12 @@ All in namespace `Emsfb/v1`, registered in the existing `rest_api_init` closure 
   so ids cannot be probed.
 - Forms with `stateForm` set (login required, checked the same way as `class-Emsfb-public.php`
   ~230/~2509) return `403 efb_login_required` to anonymous callers.
+- A form its page does not show this visitor (role, schedule, caps, password / age / list lock) returns `403` with
+  `Form_Gate`'s code (`efb_form_closed`, `efb_access_required`, …). `sched_grace` applies to the calendar routes.
 - No nonce is required (read-only, and cached pages carry stale nonces, see
   `efb_refresh_nonce` in core-efb.js). An IP rate limit is applied with
   `efb_ip_rate_allowed_efb('efb_cal_', apply_filters('efb_calendar_rest_per_minute', 60))`.
-- Responses carry `Cache-Control: public, max-age=60` when no availability filter is attached,
+- Responses carry `Cache-Control: public, max-age=60` when no availability filter is attached and every visitor gets the form,
   otherwise `private, max-age=15`.
 
 **`GET calendar/availability`**

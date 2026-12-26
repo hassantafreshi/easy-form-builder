@@ -14,6 +14,7 @@
  *     provider, the time limit (2 minutes of grace).
  *  6. A5 age: whole years in site time, impossible dates.
  *  7. A8 endings: sanitize and the first matching rule (is / not / has / gt / lt / empty, a choice list).
+ *  8. The calendar routes and the form schema follow the page's own rule (Calendar_Rest::access()).
  *
  * Run: php tests/test-form-access-unit.php
  */
@@ -240,6 +241,18 @@ t('confirmation: the logic add-on\'s answer wins', A::confirmation(array('action
 t('end_match: a choice list (comma), has, not, empty', array(A::end_match(array('op' => 'is', 'v' => 'b'), array('a, b')), A::end_match(array('op' => 'has', 'v' => 'ol'), array('Gold')), A::end_match(array('op' => 'not', 'v' => 'x'), array('y')), A::end_match(array('op' => 'empty'), array(''))), array(true, true, true, true));
 $redir = A::confirmation(null, array(array('end_rules' => A::sanitize_end_rules(array(array('f' => 'q', 'op' => 'is', 'v' => '1', 'u' => 'https://example.test/a?b=1'))))), array(array('id_' => 'q', 'value' => '1')));
 t('confirmation: an ending with an address redirects', array($redir['action'], $redir['url']), array('redirect', 'https://example.test/a?b=1'));
+
+/* ------------------------------------------------------------ 8. calendar routes and schema: the page's rule */
+if (!function_exists('__')) { function __($s, $d = '') { return $s; } }
+if (!function_exists('is_user_logged_in')) { function is_user_logged_in() { return false; } }
+require_once __DIR__ . '/../includes/class-Emsfb-calendar-rest.php';
+$ago = function ($m) use ($tz) { return (new DateTimeImmutable('@' . (G::now() - 60 * $m)))->setTimezone($tz)->format('Y-m-d\TH:i'); };
+$say = function ($s0, $filling = false) { $r = \Emsfb\Calendar_Rest::access(array($s0), 77, $filling); return $r === true ? 'ok' : $r->get_error_code(); };
+t('schema: an old form, a "fill" lock: open; a lock, an age, before and after the schedule: the page\'s code', array($say(array('formName' => 'x')), $say(array('acc_lock' => 'password', 'acc_scope' => 'fill')),
+	$say(array('acc_lock' => 'password')), $say(array('age_min' => '18')), $say(array('sched_open' => $ago(-60))), $say(array('sched_close' => $ago(60)))),
+	array('ok', 'ok', 'efb_access_required', 'efb_access_required', 'efb_form_pending', 'efb_form_closed'));
+t('calendar routes: sched_grace for a page opened before the close, no longer', array($say(array('sched_close' => $ago(5), 'sched_grace' => '30'), true), $say(array('sched_close' => $ago(5), 'sched_grace' => '30')), $say(array('sched_close' => $ago(45), 'sched_grace' => '30'), true)),
+	array('ok', 'efb_form_closed', 'efb_form_closed'));
 
 echo "\n{$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

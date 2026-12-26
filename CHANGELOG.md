@@ -58,6 +58,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   after the update and then count per /64. Without any address (WP-CLI, cron) `rate_key()` is `''` and no per-IP
   counter is kept. The admin screen's `user_ip` uses the resolver. Shield Security silentCAPTCHA asks
   `test_ip_is_bot()` about Shield's own visitor (no address; ours only when that Shield needs one). Tests: `tests/test-client-ip-forwarding-hardening.php`.
+* Hardening: the calendar routes and `forms/{id}/schema` follow the page's own rule. A form its page does not show this
+  visitor (schedule, caps, password / age / list lock) answers 403 with `Form_Gate`'s code (`Calendar_Rest::access()`);
+  a page opened before the close keeps its calendar for `sched_grace`; whoever manages forms still reads the schema.
+  Availability of such a form is `private` for caches. Tests: `test-calendar-rest-http.php`, `test-form-access-unit.php`.
 * Hardening: stricter reading of forwarding headers from a private address. A loopback or private peer is no longer
   trusted by itself: `Privacy::trusted_proxies($peer)` holds Cloudflare, `EFB_TRUSTED_PROXIES`, Human Shield's list and,
   for a private peer, the proxies confirmed in the option `emsfb_proxies` (`Proxy_Check`). When a request arrives

@@ -1109,7 +1109,8 @@ default. `bk_*` keys belong to the future Booking add-on and are kept as plain J
   `efb:date-change` (`{fieldId, formId, value, previous, source}`) and a native `change` on the hidden
   input follow every change. An assistant fills a date with `EFBCalendar.get(id).setValue('YYYY-MM-DD')`
   (a range `a/b`, a list `a,b`, a time `YYYY-MM-DDTHH:mm`).
-- **REST** (public, published forms only, IP rate limit `efb_calendar_rest_per_minute`):
+- **REST** (public, published forms only, IP rate limit `efb_calendar_rest_per_minute`; a form its page does not show this
+  visitor answers 403 with the code of `forms/gate/state`, staff who manage forms get the schema):
   `GET calendar/availability?form_id&field_id&from&to` (≤ 92 days; states `out_of_range`, `closed`,
   `holiday`, `full`; `remaining` only with `bk_show_remaining`), `GET calendar/convert`,
   `POST calendar/check` (the server's verdict, reserves nothing) and `GET forms/{id}/schema` (read-only
