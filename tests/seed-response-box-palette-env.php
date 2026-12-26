@@ -72,7 +72,7 @@ function efb_palette_message_efb() {
 	global $wpdb;
 	$msg = $wpdb->prefix . 'emsfb_msg_';
 	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table name only.
-	return $wpdb->get_row( "SELECT msg_id, form_id, track, read_ FROM {$msg} WHERE track <> '' ORDER BY msg_id DESC LIMIT 1" );
+	return $wpdb->get_row( "SELECT msg_id, form_id, track, read_ FROM {$msg} WHERE track <> '' AND form_id IN (SELECT form_id FROM {$wpdb->prefix}emsfb_form) ORDER BY msg_id DESC LIMIT 1" );
 }
 
 switch ( $mode ) {

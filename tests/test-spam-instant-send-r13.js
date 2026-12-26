@@ -15,6 +15,8 @@
  * The server side (a bot that posts at once, or without the page) is tests/test-spam-ms-r13.php and
  * tests/test-spam-runtime-http.php.
  *
+ * About 800 s on a quiet machine: @suite-timeout 2400
+ *
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-spam-instant-send-r13.js   (RUNS=10, CELLS=all|quick)
  */
 'use strict';
