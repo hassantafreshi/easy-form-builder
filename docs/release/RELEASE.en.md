@@ -18,10 +18,17 @@ it is never built by hand and never committed.
 ### Going back to an older release (encrypted secrets)
 
 Since phase 2 (SEC-05) the settings' secrets (reCAPTCHA secret keys, the activation code, the e-mail link key) are
-stored encrypted, and a version before 4.4.0 reads them as they are stored. Before installing an older release, add
-`define('EFB_SECRETS_PLAINTEXT', true);` to wp-config.php and open any page of the site once: the secrets are written
-back in plain text and stay so while the constant is set. Remove the constant after updating again; the next page
-encrypts them.
+stored encrypted, and a version before 4.4.0 reads them as they are stored. The Stripe, PayPal and Persia Pay keys also
+moved to the add-ons' own settings (`pay_stripe`, `pay_paypal`, `pay_persiapay` of the settings row). Before installing an
+older release press **Prepare to go back** (Payments › Moved forms, after "Move every form back", or the warning on the
+upload screen); without the admin, add `define('EFB_SECRETS_PLAINTEXT', true);` to wp-config.php and open any admin page
+once. The secrets are written back in plain text, the payment keys under `stripePKey`, `stripeSKey`, `paypalPKey`,
+`paypalSKey` and `payToken`, also while the add-ons are not loaded, and stay so until **Encrypt the keys again** (or until
+the constant is removed). After the next update a payment key changed in the older release wins, with or without that
+step; a replaced key is kept encrypted in the option `emsfb_pay_keys_replaced` (`tests/test-pay-keys-goback.php`).
+
+The add-on server must keep the packages for cores before 4.4.0: the new Stripe, PayPal, Persia Pay and Conditional Logic
+packages refuse an older core.
 
 ## 2. Build
 

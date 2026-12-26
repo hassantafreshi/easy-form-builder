@@ -237,7 +237,7 @@ class Admin {
 		if ( self::$older ) {
 			echo '<a class="nav-tab' . ( $tab === 'older' ? ' nav-tab-active' : '' ) . '" href="' . esc_url( $base . '&tab=older' ) . '"' . ( $tab === 'older' ? ' aria-current="page"' : '' ) . '>' . esc_html__( 'Older payments', 'easy-form-builder' ) . '</a>';
 		}
-		if ( $moved || $tab === 'downgrade' ) {
+		if ( $moved || $tab === 'downgrade' || class_exists( __NAMESPACE__ . '\\Keys_Back' ) && Keys_Back::held() ) {
 			echo '<a class="nav-tab' . ( $tab === 'downgrade' ? ' nav-tab-active' : '' ) . '" href="' . esc_url( $base . '&tab=downgrade' ) . '"' . ( $tab === 'downgrade' ? ' aria-current="page"' : '' ) . '>' . esc_html__( 'Moved forms', 'easy-form-builder' ) . '</a>';
 		}
 		echo '</nav>';
@@ -711,6 +711,7 @@ class Admin {
 		$done = isset( $_GET['efb_back'] ) ? absint( $_GET['efb_back'] ) : -1;
 		$kept = isset( $_GET['efb_left'] ) ? absint( $_GET['efb_left'] ) : 0;
 		// phpcs:enable
+		$step = method_exists( '\Emsfb\Setting_Secrets', 'back_step' ) ? \Emsfb\Setting_Secrets::back_step() : '';
 		echo '<section class="efb-pay-card efb-pay-downgrade" aria-labelledby="efbPayDowngradeH"><h2 id="efbPayDowngradeH">' . esc_html__( 'Before going back to an older version', 'easy-form-builder' ) . '</h2>';
 		if ( $done >= 0 ) {
 			/* translators: %s: number of forms */
@@ -721,7 +722,7 @@ class Admin {
 			echo '<div class="notice notice-warning inline efb-notice"><p>' . esc_html( sprintf( _n( '%s form was not moved back: its payment field changed after the move. Use its form versions.', '%s forms were not moved back: their payment fields changed after the move. Use their form versions.', $kept, 'easy-form-builder' ), number_format_i18n( $kept ) ) ) . '</p></div>';
 		}
 		if ( ! $ids ) {
-			echo '<p>' . esc_html__( 'No form uses the new payment fields.', 'easy-form-builder' ) . '</p></section>';
+			echo '<p>' . esc_html__( 'No form uses the new payment fields.', 'easy-form-builder' ) . '</p>' . $step . '</section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in back_step()
 			return;
 		}
 		echo '<p>' . esc_html( Legacy_Migration::downgrade_text( count( $ids ) ) ) . '</p>';
@@ -736,7 +737,7 @@ class Admin {
 		}
 		echo '</ul><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'efb_pay_legacy_rollback_all' );
-		echo '<input type="hidden" name="action" value="efb_pay_legacy_rollback_all"><p><button class="button button-primary" data-efb-confirm="' . esc_attr__( 'Move every form back to its older payment field? Visitors then pay through the older fields again.', 'easy-form-builder' ) . '">' . esc_html__( 'Move every form back', 'easy-form-builder' ) . '</button></p></form></section>';
+		echo '<input type="hidden" name="action" value="efb_pay_legacy_rollback_all"><p><button class="button button-primary" data-efb-confirm="' . esc_attr__( 'Move every form back to its older payment field? Visitors then pay through the older fields again.', 'easy-form-builder' ) . '">' . esc_html__( 'Move every form back', 'easy-form-builder' ) . '</button></p></form>' . $step . '</section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in back_step()
 		wp_print_inline_script_tag( '(function(){var b=document.querySelector(".efb-pay-downgrade [data-efb-confirm]");if(b)b.form.addEventListener("submit",function(e){if(!window.confirm(b.getAttribute("data-efb-confirm")))e.preventDefault();});})();' );
 	}
 

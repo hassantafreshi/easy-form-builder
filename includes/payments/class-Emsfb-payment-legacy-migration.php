@@ -497,6 +497,7 @@ class Legacy_Migration {
 	 * automatic move and use the admin's Move now / Check now instead (Settings › Payments).
 	 */
 	public static function auto() {
+		if ( class_exists( '\Emsfb\Setting_Secrets' ) && \Emsfb\Setting_Secrets::plaintext_mode() ) return false; // prepared to go back: nothing moves
 		return ! function_exists( 'apply_filters' ) || (bool) apply_filters( 'efb_legacy_migration_auto', true );
 	}
 

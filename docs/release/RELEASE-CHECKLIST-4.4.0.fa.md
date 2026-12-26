@@ -92,4 +92,5 @@
 - **پشت پراکسی یا load balancer:** اعلان افزونه با دکمهٔ «Tell visitors apart»؛ توضیح کامل در پرسش‌های متداول `readme.txt`.
 - **پرداخت کار نمی‌کند:** افزونهٔ Stripe، PayPal یا Persia Pay را از صفحهٔ Add-ons به‌روز کنید.
 - **ظاهر دکمه‌های Next / Previous / Send:** Settings › General › Theme compatibility.
-- **بازگشت به نسخهٔ قدیمی:** اول Payments › Moved forms › «Move every form back» و دکمهٔ «Prepare to go back»، سپس نصب نسخهٔ قدیمی.
+- **بازگشت به نسخهٔ قدیمی:** اول Payments › Moved forms › «Move every form back» و بعد در همان صفحه «Prepare to go back» (کلیدهای Stripe، PayPal، Persia Pay، کپچا، کد فعال‌سازی، ایمیل، Telegram و Google Sheets را به شکلی که نسخهٔ قدیمی می‌خواند برمی‌گرداند)، سپس نصب نسخهٔ قدیمی و نصب دوبارهٔ افزونه‌ها. بعد از به‌روزرسانی دوباره، کلیدی که آخر استفاده شده می‌ماند و دکمهٔ «Encrypt the keys again» کلیدها را رمز می‌کند.
+- **سرور افزونه‌ها:** بستهٔ قدیمی افزونه‌ها باید برای نسخه‌های قبل از 4.4.0 همچنان ارائه شود؛ بسته‌های تازهٔ Stripe، PayPal، Persia Pay و Conditional Logic روی 4.3.1 نصب نمی‌شوند.

@@ -9,6 +9,12 @@ test builds of 4.4.0; it was never published.
 Database version 1.3 → 1.13 (the steps run automatically on the first request after the update). Requires
 WordPress 6.3 or later and PHP 7.4 or later.
 
+* Fixed: going back to an older version keeps the Stripe, PayPal and Persia Pay keys. "Prepare to go back" (now also on
+  Payments › Moved forms) writes them under the names the older version reads, with or without the add-ons loaded, and the
+  copy of the settings in the option `emsfb_settings` holds the keys again while the site is prepared. After the next
+  update a key changed in the older version wins, also in the new payment field's settings where these still held the
+  replaced key; the replaced one is kept encrypted. Older payment forms do not move by themselves while the site is
+  prepared. New: `includes/payments/class-Emsfb-payment-keys-back.php`; test: `tests/test-pay-keys-goback.php`.
 * Fixed (Persia Pay add-on, the older field that leaves the page): the way back from the bank. The bank may open another
   tab or another browser: the answers and the files wait on the site for a day at most (an option `emsfb_ppay_…`, no
   password, not after the entry is stored) under a random key that only the bank's return address carries, and the page the

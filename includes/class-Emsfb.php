@@ -1490,6 +1490,7 @@ class Emsfb {
             $keys = array('secretKey', 'rciSecretKey', 'rc3SecretKey', 'hcSecretKey', 'tsSecretKey', 'stripeSKey', 'paypalSKey', 'activeCode', 'email_key', 'payToken');
             $keys = function_exists('apply_filters') ? (array) apply_filters('efb_secret_setting_keys', $keys) : $keys;
             $hit = false;
+            if (class_exists('\Emsfb\Setting_Secrets') && \Emsfb\Setting_Secrets::plaintext_mode()) $keys = array(); // prepared to go back: an older version reads this copy
             foreach ($keys as $k) if (is_string($k) && isset($d[$k]) && is_scalar($d[$k]) && strlen(trim((string) $d[$k])) > 5) { $d[$k] = '••••••'; $hit = true; }
             if ($hit) $json = wp_json_encode($d, JSON_UNESCAPED_UNICODE);
         }

@@ -26,8 +26,9 @@
  * uses that CAPTCHA gets the soft check of a CAPTCHA without keys (F12b §5: the hidden field and the minimum time).
  * Only the admin's "Remove the unreadable CAPTCHA keys" (forget_unreadable()) clears such keys.
  * Sites are moved once (migrate(), on init; the option emsfb_secrets_at_rest, 2 for this version of the move). Before
- * going back to a release without this, the admin clicks "Prepare to go back" (the Plugins screen, and the warning
- * WordPress shows before an older version is uploaded; option emsfb_secrets_plaintext), or defines EFB_SECRETS_PLAINTEXT
+ * going back to a release without this, the admin clicks "Prepare to go back" (Payments › Moved forms, and the warning
+ * WordPress shows before an older version is uploaded; option emsfb_secrets_plaintext; the payment keys of the older
+ * fields too: Payments\Keys_Back), or defines EFB_SECRETS_PLAINTEXT
  * as true in wp-config.php: the secrets are written back in plain text and stay so until "Encrypt the keys again".
  * Upgrade audit U1: a site that went back without that step lost Pro there (the old release read the encrypted code as
  * another domain's); restore_pro() gives it back here when the code is valid for this domain.
@@ -81,6 +82,7 @@ class Setting_Secrets {
 
 	public static function register() {
 		if (!function_exists('add_filter')) return;
+		if (self::keys_back()) \Emsfb\Payments\Keys_Back::register();
 		foreach (self::OPTIONS as $o) {
 			add_filter('option_' . $o, array(__CLASS__, 'option_out'), 1, 2);
 			add_filter('pre_update_option_' . $o, array(__CLASS__, 'option_in'), 99, 3);
@@ -109,6 +111,12 @@ class Setting_Secrets {
 		add_filter('upgrader_source_selection', array(__CLASS__, 'downgrade_feedback'), 10, 4);
 		// WordPress applies 'install_plugin_overwrite_comparison' (5.5+) under the version table of Plugins › Upload.
 		add_filter('install_plugin_overwrite_comparison', array(__CLASS__, 'downgrade_compare'), 10, 3);
+	}
+
+	/** Whether the class that gives the payment keys back to an older version is there. */
+	private static function keys_back() {
+		if (!class_exists('\\Emsfb\\Payments\\Keys_Back') && is_readable(__DIR__ . '/payments/class-Emsfb-payment-keys-back.php')) require_once __DIR__ . '/payments/class-Emsfb-payment-keys-back.php';
+		return class_exists('\\Emsfb\\Payments\\Keys_Back');
 	}
 
 	/** The keys of the row that are kept encrypted. */
@@ -213,7 +221,7 @@ class Setting_Secrets {
 		if ((string) $key !== '' && (is_string($plain) && $plain !== '' && !self::is_sealed($plain) || isset(self::$clearing[(string) $key]))) self::flag($key, false);
 		if (self::plaintext_mode()) return self::open_value($plain);
 		if (!is_string($plain) || $plain === '' || self::is_sealed($plain) || !self::key_ready() || !self::crypto()) return $plain;
-		if (isset(self::GATEWAY_KEYS[(string) $key]) && !self::is_sealed($stored) && !self::gateway_moved((string) $key)) return $plain;
+		if (isset(self::GATEWAY_KEYS[(string) $key]) && (class_exists('\\Emsfb\\Payments\\Keys_Back', false) && \Emsfb\Payments\Keys_Back::$writing || !self::is_sealed($stored) && !self::gateway_moved((string) $key))) return $plain;
 		if (self::is_sealed($stored) && \Emsfb\Payments\Secrets::decrypt($stored) === $plain) return $stored;
 		$e = \Emsfb\Payments\Secrets::encrypt($plain);
 		return is_string($e) && $e !== '' ? $e : $plain;
@@ -556,7 +564,7 @@ class Setting_Secrets {
 	}
 
 	/** The settings table's last row, read from the table (never a cache), as an array; null when there is none. */
-	private static function table_row() {
+	public static function table_row() {
 		global $wpdb;
 		$suppress = method_exists($wpdb, 'suppress_errors') ? $wpdb->suppress_errors(true) : null;
 		$raw = $wpdb->get_var('SELECT setting FROM `' . $wpdb->prefix . 'emsfb_setting` ORDER BY id DESC LIMIT 1'); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- no input; the table name is built from $wpdb->prefix
@@ -821,7 +829,7 @@ class Setting_Secrets {
 
 	/** Whether this site keeps its secrets encrypted (so an older release could not read them). */
 	public static function at_rest() {
-		return function_exists('get_option') && (int) get_option(self::FLAG, 0) >= 1 && !self::plaintext_mode();
+		return function_exists('get_option') && !self::plaintext_mode() && ((int) get_option(self::FLAG, 0) >= 1 || self::keys_back() && \Emsfb\Payments\Keys_Back::held());
 	}
 
 	/** The confirmation page of "Prepare to go back" (admin-post.php?action=efb_secrets_back). */
@@ -831,7 +839,13 @@ class Setting_Secrets {
 
 	private static function back_text() {
 		/* translators: U1: the warning before an older Easy Form Builder is installed over this one */
-		return __('Before installing an older version, click "Prepare to go back". Easy Form Builder then keeps its keys (CAPTCHA, activation code, e-mail, Telegram, Google Sheets) in plain text, so the older version can read them and your Pro plan stays on.', 'easy-form-builder');
+		return __('Before installing an older version, click "Prepare to go back". Easy Form Builder then writes its keys (Stripe, PayPal, Persia Pay, CAPTCHA, activation code, e-mail, Telegram, Google Sheets) in plain text where the older version reads them, so your forms keep taking payments and your Pro plan stays on.', 'easy-form-builder');
+	}
+
+	/** Payments › Moved forms: the same step there, for whoever has not started the upload yet ('' when there is nothing to do). */
+	public static function back_step() {
+		if (self::at_rest()) return '<p dir="auto">' . esc_html(self::back_text()) . '</p><p><a class="button" id="efb-secrets-back-step" style="min-height:44px;display:inline-flex;align-items:center" href="' . esc_url(self::back_url()) . '">' . esc_html(self::back_button()) . '</a></p>';
+		return (int) get_option(self::BACK, 0) > 0 ? '<p dir="auto">' . esc_html__('Easy Form Builder keeps its keys in plain text, so an older version can read them. If you stay on this version, encrypt them again.', 'easy-form-builder') . '</p>' : '';
 	}
 
 	private static function back_button() {
@@ -888,6 +902,10 @@ class Setting_Secrets {
 		check_admin_referer('efb_secrets_back');
 		update_option(self::BACK, time(), true);
 		$ok = self::migrate();
+		if (self::keys_back()) $ok = \Emsfb\Payments\Keys_Back::run() && $ok;
+		// The option's copy of the settings, too: an older version reads the keys there (settings_option_efb()).
+		$row = self::table_row();
+		if ($row && method_exists('\\Emsfb', 'settings_option_efb')) \Emsfb::settings_option_efb(self::json($row));
 		wp_safe_redirect(add_query_arg('efb_secrets_back', $ok ? 1 : 0, $plugins));
 		exit;
 	}
@@ -896,6 +914,8 @@ class Setting_Secrets {
 	public static function resume_action() {
 		if (!current_user_can('manage_options')) wp_die(esc_html__('Sorry, you are not allowed to do that.', 'easy-form-builder'), 403);
 		check_admin_referer('efb_secrets_resume');
+		// A payment key changed in the older version goes to the new payment fields first; then the add-ons move the keys.
+		if (self::keys_back() && \Emsfb\Payments\Keys_Back::run()) delete_option(\Emsfb\Payments\Keys_Back::LAST);
 		delete_option(self::BACK);
 		delete_option(self::FLAG);
 		$ok = self::migrate();
@@ -918,6 +938,9 @@ class Setting_Secrets {
 			. esc_html__('Ready to go back to an older version', 'easy-form-builder') . '</strong></p><p dir="auto">'
 			/* translators: U1: the notice while the keys are kept in plain text for going back to an older version */
 			. esc_html__('Easy Form Builder keeps its keys in plain text, so an older version can read them. If you stay on this version, encrypt them again.', 'easy-form-builder')
+			. (self::keys_back() && \Emsfb\Payments\Keys_Back::held() ? '</p><p dir="auto"><strong>'
+				/* translators: the notice while prepared to go back: a payment key (Stripe, PayPal, Persia Pay) was not written back */
+				. esc_html__('Some payment keys could not be written back. Enter them again in the older version before your forms take payments.', 'easy-form-builder') . '</strong>' : '')
 			. '</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin:0 0 8px"><input type="hidden" name="action" value="efb_secrets_resume">';
 		wp_nonce_field('efb_secrets_resume');
 		echo '<button type="submit" class="button button-primary" style="min-height:44px">'
