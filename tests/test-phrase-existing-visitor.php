@@ -76,12 +76,13 @@ function t( $name, $ok, $info = '' ) { global $pass, $fail; if ( $ok ) { $pass++
 // The block of text_efb() that swaps them, as it stands in the file.
 $src = file_get_contents( dirname( __DIR__ ) . '/includes/functions.php' );
 $block = preg_match( '/\n\t\tforeach \(array\(\n\t\t\tarray\(\'cal_format_hint\'.*?\n\t\t\) as \$p_efb\)[^\n]*\n/s', $src, $m ) ? $m[0] : '';
-$EN = array( 'cal_format_hint' => 'Format: %s', 'addRow' => 'Add another', 'pdfOpen' => 'Open the PDF', 'rnkConfirm' => 'Keep this order', 'accUnlock' => 'Open the form', 'popupOpen' => 'Open the form' );
+$EN = array( 'cal_format_hint' => 'Format: %s', 'addRow' => 'Add another', 'pdfOpen' => 'Open the PDF', 'rnkConfirm' => 'Keep this order', 'accUnlock' => 'Open the form', 'accContinue' => 'Continue', 'popupOpen' => 'Open the form' );
 $run = function ( $loc, $rtrn ) use ( $block ) { $GLOBALS['efb_loc'] = $loc; eval( $block ); return $rtrn; };
 $po = $GLOBALS['efb_po'];
-$want = array( 'cal_format_hint' => $po['e.g.'] . ' %s', 'addRow' => $po['Add'], 'pdfOpen' => $po['View'] . ' PDF', 'rnkConfirm' => $po['Save'], 'accUnlock' => $po['Send'], 'popupOpen' => $po['Form'] );
+$want = array( 'cal_format_hint' => $po['e.g.'] . ' %s', 'addRow' => $po['Add'], 'pdfOpen' => $po['View'] . ' PDF', 'rnkConfirm' => $po['Apply'], 'accUnlock' => $po['Next'], 'accContinue' => $po['Next'], 'popupOpen' => $po['Form'] );
 $got = $run( 'fa_IR', $EN );
 foreach ( $want as $k => $v ) t( "fa_IR {$k}: {$v}", $got[ $k ] === $v, $got[ $k ] );
+t( 'nobody reads "saved" or "sent" where the form is neither', ! array_intersect( array( $got['rnkConfirm'], $got['accUnlock'] ), array( $po['Save'], $po['Send'], $po['Submit'] ) ), $got );
 t( 'en_US: every phrase as before', $run( 'en_US', $EN ) === $EN );
 t( 'a language without a pack: the English phrases stay whole', $run( 'sw', $EN ) === $EN );
 $own = array( 'addRow' => 'Noch ein Kind', 'pdfOpen' => 'Terms' );
