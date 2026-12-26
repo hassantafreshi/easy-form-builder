@@ -84,7 +84,10 @@ try {
 	list($ok, $s2) = save_tpl(str_replace('<table ', '<table role=\'presentation\' ', $s));
 	t('... and one line break before the designer\'s data, not one more at each save', $ok && $s2 !== $s && preg_match("/[^\n]\n<!-- EFBDATA:/", $s2) === 1, $s2);
 	$h = get_efbFunction()->sanitize_full_html_efb("<p title=\" style='color: red x=1'\" style='color: blue'>t</p>");
-	t('text that looks like a style inside another attribute stays there', $h === "<p title=\" style='color: red x=1'\" style=\"color: blue\">t</p>", $h);
+	// WordPress 7.2 writes a tag's attributes in its own order and quotes: the values count.
+	$p = new DOMDocument();
+	$p = $p->loadHTML($h) ? $p->getElementsByTagName('p')->item(0) : null;
+	t('text that looks like a style inside another attribute stays there', $p && $p->attributes->length === 2 && $p->getAttribute('title') === " style='color: red x=1'" && $p->getAttribute('style') === 'color: blue' && $p->textContent === 't', $h);
 
 	put_tpl($body . '<!-- EFBDATA:' . enc($bad) . ' -->');
 	add_filter('map_meta_cap', $no_html, 10, 2);

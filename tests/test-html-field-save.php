@@ -27,6 +27,14 @@ $draw = function ($v) use ($builder) {
 	$h = $builder->generate_html_code_efb('h', (object) array('value' => $v), '', 1, array(), true);
 	return trim(str_replace('<!--endhtml first -->', '', preg_replace('#^<div >(.*)</div>$#s', '$1', $h)));
 };
+// WordPress 7.2 writes a tag's attributes in its own order: they are compared in one order.
+$order = function ($x) {
+	return preg_replace_callback('/<([a-z]\w*)((?:\s+[\w-]+="[^"]*")+)/i', function ($m) {
+		preg_match_all('/[\w-]+="[^"]*"/', $m[2], $a);
+		sort($a[0]);
+		return "<$m[1] " . implode(' ', $a[0]);
+	}, $x);
+};
 $own = array(
 	'a link'            => '<a href="https://example.test/?a=1&amp;b=2" target="_blank" class="btn big">l</a>',
 	'a picture'         => '<img src="https://example.test/a.png" alt="a b" width="80">',
@@ -38,7 +46,7 @@ $own = array(
 foreach ($own as $name => $h) {
 	$s = $save($wire($h));
 	$tidy = function ($x) { return str_replace(array(' />', '<p >', ';"'), array('>', '<p>', '"'), $x); };
-	t("{$name} is drawn as it was typed", $tidy($draw($s)), $h);
+	t("{$name} is drawn as it was typed", $order($tidy($draw($s))), $order($h));
 	t('... and is the same after another save', array($save($s), $save($wire($s))), array($s, $s));
 }
 $s = $save($wire("<a\n href=\"https://example.test/\">l</a>\n<b>x</b>"));
@@ -53,8 +61,8 @@ t('... nor drawn from a value that is stored already', stripos($h, 'onclick'), f
 // Stored by an earlier version: the marks stayed inside the values.
 $was = '<a href="//example.test/?a=1&amp;b=2@!" target="@!_blank@!" class="@!btn">l</a>';
 $now = '<a href="//example.test/?a=1&amp;b=2" target="_blank" class="btn">l</a>';
-t('a value saved by an earlier version draws its link again', $draw($was), $now);
-t('... and the next save stores it so', $save($was), $now);
+t('a value saved by an earlier version draws its link again', $order($draw($was)), $order($now));
+t('... and the next save stores it so', $order($save($was)), $order($now));
 
 // The builder's code box shows the code as typed.
 $js = (string) file_get_contents(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/val-efb.js');
