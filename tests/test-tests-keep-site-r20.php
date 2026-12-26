@@ -50,10 +50,11 @@ $tmp = sys_get_temp_dir() . '/efb-keep-r20-' . getmypid();
 $wp = function ($code) use ($cli, $site) {
 	return trim((string) shell_exec($cli . ' eval ' . escapeshellarg('global $wpdb; $p = $wpdb->prefix; ' . $code) . ' --path=' . escapeshellarg($site) . ' --allow-root 2>/dev/null'));
 };
-/** Every row the run or the owner may make, keyed, with its hash. Volatile: what a page load itself counts. */
+/** Every row the run or the owner may make, keyed, with its hash. Volatile: what a page load itself counts. A code row of a
+ *  form that is gone is nobody's any more: the reset of the verification helper takes it away (ctl f02-rows). */
 $rows = function () use ($wp) {
 	$j = json_decode($wp('$o = array(); $add = function ($k, $r) use (&$o) { $o[$k] = md5(wp_json_encode($r)); };'
-		. ' foreach (array("emsfb_form" => "form_id", "emsfb_msg_" => "msg_id", "emsfb_notify_q" => "id", "emsfb_vrfy_" => "id", "emsfb_rsp_" => "rsp_id", "emsfb_setting" => "id") as $t => $id) { if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $p . $t)) !== $p . $t) continue; foreach ((array) $wpdb->get_results("SELECT * FROM `{$p}{$t}`", ARRAY_A) as $r) $add($t . ":" . ($r[$id] ?? md5(wp_json_encode($r))), $r); }'
+		. ' foreach (array("emsfb_form" => "form_id", "emsfb_msg_" => "msg_id", "emsfb_notify_q" => "id", "emsfb_vrfy_" => "id", "emsfb_rsp_" => "rsp_id", "emsfb_setting" => "id") as $t => $id) { if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $p . $t)) !== $p . $t) continue; foreach ((array) $wpdb->get_results("SELECT * FROM `{$p}{$t}`" . ($t === "emsfb_vrfy_" ? " WHERE fid IN (SELECT form_id FROM {$p}emsfb_form)" : ""), ARRAY_A) as $r) $add($t . ":" . ($r[$id] ?? md5(wp_json_encode($r))), $r); }'
 		. ' foreach ($wpdb->get_results("SELECT ID, post_type, post_status, post_title, post_content, post_author FROM {$wpdb->posts} WHERE post_type NOT IN (\'revision\', \'oembed_cache\')", ARRAY_A) as $r) $add("post:" . $r["ID"], $r);'
 		. ' foreach ($wpdb->get_results("SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE \'efb\\\\_op\\\\_%\' OR option_name LIKE \'efb\\\\_e2e\\\\_made\\\\_%\' OR option_name = \'efb_r20_owner_note\'", ARRAY_A) as $r) $add("option:" . $r["option_name"], $r);'
 		. ' echo wp_json_encode($o);'), true);
