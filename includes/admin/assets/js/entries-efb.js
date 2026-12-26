@@ -219,7 +219,8 @@
     const id = Number(row.msg_id);
     const rows = rowsOf(row.content);
     const pv = preview(row.content);
-    const unread = Number(row.entry_status) === 0 && (Number(row.read_) === 0 || Number(row.read_) === 3);
+    // In Spam and Trash only a visitor's new reply (3) is marked.
+    const unread = Number(row.read_) === 3 || (Number(row.entry_status) === 0 && Number(row.read_) === 0);
     const starred = Number(row.starred) === 1;
     const st = Number(row.entry_status);
     const sel = S.allMatching || S.selected.has(id);
@@ -610,7 +611,7 @@
     const state = Number(row.read_);
     const go = () => {
       if (typeof W.fun_open_message_emsFormBuilder === 'function') W.fun_open_message_emsFormBuilder(Number(id), state);
-      if (state === 0 || state === 3) { row.read_ = 1; S.counts.unread = Math.max(0, (S.counts.unread || 0) - 1); const tr = D.querySelector(`.efb-ent-row[data-msgid="${Number(id)}"]`); if (tr) tr.classList.remove('efb-ent-unread'); }
+      if (state === 0 || state === 3) { row.read_ = 1; if (!Number(row.entry_status)) S.counts.unread = Math.max(0, (S.counts.unread || 0) - 1); const tr = D.querySelector(`.efb-ent-row[data-msgid="${Number(id)}"]`); if (tr) tr.classList.remove('efb-ent-unread'); }
     };
     post({ action: 'efb_entry_get_Emsfb', msg_id: id }).then((res) => {
       if (res && res.success === true && res.entry) {
@@ -1235,6 +1236,7 @@
       case 'star': return sub(h.new === '1' ? T('entHistStar', '%1$s starred the entry') : T('entHistUnstar', '%1$s removed the star'), [who]);
       case 'read': return sub(h.new === '1' ? T('entHistRead', '%1$s marked the entry as read') : T('entHistUnread', '%1$s marked the entry as unread'), [who]);
       case 'resend': { const c = Number((String(h.meta).match(/\d+/) || [0])[0]); return sub(N('entHistResend', c, '%1$s resent the notification to %2$s recipient', '%1$s resent the notification to %2$s recipients'), [who, `<bdi>${num(c)}</bdi>`]); }
+      case 'reply': return esc(T('newResponse', 'New Response'));
       case 'note_del': return sub(T('entHistNoteDel', '%1$s deleted a note'), [who]);
       case 'api_read': return sub(T('entHistApi', '%1$s read the entries through %2$s'), [who, `<bdi>${esc(String(h.meta || '').split(':')[0])}</bdi>`]);
       // F12: saved as spam when it was sent (no person did it), and why.

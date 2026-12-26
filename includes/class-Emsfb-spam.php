@@ -671,14 +671,17 @@ class Spam {
 	 * reported as ham, "Mark as spam" on a form Akismet checks as spam (submit-ham / submit-spam). QA r6 G3-6: "Not
 	 * spam" on an entry held only for being too fast sends, once, everything its held send skipped (e-mail, SMS,
 	 * Telegram, Sheets, webhooks: _Public::release_held_efb(), QA r7 B2); other spam sends nothing again.
+	 * Visitor replies that waited with an entry in spam or trash are told once when it is back.
 	 */
 	public static function on_status_changed($msg_id, $form_id, $from, $to) {
+		$full = array();
 		if ($from === 'spam' && $to === 'active') {
 			$why = self::reasons_of(array((int) $msg_id));
 			// QA r8 B1: an answer stored as spam takes its places now; one that cannot is kept and sends nothing.
 			$full = isset($why[(int) $msg_id]) ? self::take_places((int) $msg_id) : array();
 			if (!$full && isset($why[(int) $msg_id]) && $why[(int) $msg_id] === array('too_fast') && class_exists('\\Emsfb\\_Public')) (\Emsfb\_Public::$instance_efb ?: new \Emsfb\_Public())->release_held_efb((int) $msg_id);
 		}
+		if ($to === 'active' && !$full) self::release_replies((int) $msg_id);
 		if (!in_array(array($from, $to), array(array('spam', 'active'), array('active', 'spam')), true) || !self::akismet_available()) return;
 		static $sent = 0;
 		if (++$sent > 20) return; // a bulk action reports at most 20 entries
@@ -689,6 +692,46 @@ class Spam {
 		if ($to === 'active' && !$was_akismet) return;
 		if ($to === 'spam' && (!$rows || !self::cfg($rows[0])['akismet'])) return;
 		self::akismet_feedback((int) $msg_id, $to === 'active' ? 'submit-ham' : 'submit-spam', $rows);
+	}
+
+	/** At most this many visitor replies wait with one entry in spam or trash. */
+	const REPLIES_WAITING_MAX = 20;
+
+	/** Whether an entry is in spam or trash: a visitor's reply to it is stored, and nobody is notified until it is back. */
+	public static function entry_waits($msg_id) {
+		global $wpdb;
+		return class_exists('\\Emsfb\\Entries') && Entries::has_status_column() && (int) $wpdb->get_var($wpdb->prepare('SELECT entry_status FROM %i WHERE msg_id = %d', $wpdb->prefix . 'emsfb_msg_', (int) $msg_id)) > 0;
+	}
+
+	public static function replies_waiting($msg_id) {
+		global $wpdb;
+		return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE msg_id = %d AND action = 'reply' AND meta = 'held'", $wpdb->prefix . Entries::LOG, (int) $msg_id));
+	}
+
+	/** The stored reply waits (history: reply "held"); told now when the entry came back in the meantime. */
+	public static function hold_reply($msg_id) {
+		Entries::log($msg_id, 'reply', '', null, null, 'held');
+		if (!self::entry_waits($msg_id)) self::release_replies($msg_id);
+	}
+
+	/**
+	 * The entry is back ("Not spam", Restore): what its waiting replies skipped is sent once, as for one reply. The
+	 * history rows change to "told" in one statement, so two requests never both send.
+	 */
+	public static function release_replies($msg_id) {
+		global $wpdb;
+		$set = get_setting_Emsfb('decoded');
+		if (!is_object($set) || !$wpdb->update($wpdb->prefix . Entries::LOG, array('meta' => 'told'), array('msg_id' => (int) $msg_id, 'action' => 'reply', 'meta' => 'held'))) return;
+		$e = Entries::entry($msg_id);
+		$rows = Privacy::decode_content($e['content']);
+		$rows = is_array($rows) ? $rows : array();
+		$last = end($rows);
+		$own = Notify_Queue::open();
+		$pub = (_Public::$instance_efb ?: new _Public())->prepare_validation_efb($e['form_id']);
+		$pub->entry_reply_notify_efb(array('form_id' => $e['form_id'], 'track' => $e['track'], 'msg_obj' => $rows, 'setting' => $set, 'rsp_by' => 'guest',
+			'link_w' => is_array($last) && ($last['type'] ?? '') === 'w_link' ? $last['value'] : 'null',
+			'email_actived' => emsfb_is_email_sending_enabled_efb($set), 'pro' => in_array((int) get_option('emsfb_pro'), array(1, 3), true)));
+		if ($own) Notify_Queue::flush();
 	}
 
 	/** QA r8 B1: what "Not spam" could not take, one sentence per entry, for the owner (Entries::apply_op() notes). */

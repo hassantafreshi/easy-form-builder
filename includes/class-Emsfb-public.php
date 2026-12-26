@@ -6431,6 +6431,11 @@ public function check_nonce_permission_efb($request) {
 		if (!$exists) {
 			return array('success' => false, 'm' => esc_html__('Not allowed to respond to this message.', 'easy-form-builder') . ' E500');
 		}
+		// A visitor's reply to an entry in spam or trash is kept with it and told once the entry is back (Spam::release_replies()).
+		$waits = !$admin_verified_rsp && !$this->user_can_manage_response_box_efb() && \Emsfb\Spam::entry_waits($id);
+		if ($waits && \Emsfb\Spam::replies_waiting($id) >= \Emsfb\Spam::REPLIES_WAITING_MAX) {
+			return array('success' => false, 'code' => 'efb_reply_rate', 'm' => $this->lanText['replyTooMany'] ?? $this->lanText['errorSomthingWrong']);
+		}
 		$response_attachment_urls = $this->response_attachments_are_reserved_efb($message, $id, $track);
 		if ($response_attachment_urls === false) {
 			return array(
@@ -6481,9 +6486,9 @@ public function check_nonce_permission_efb($request) {
 			return $response;
 		}
 
-		// The entry's state (F14 read_): staff read it (0, 3 → 1); the visitor's reply on a read or closed entry is a new reply (1, 4 → 3), a new one stays 0; a pending payment (2) stays.
+		// The entry's state (F14 read_): staff read it (0, 3 → 1); the visitor's reply on a read or closed entry is a new reply (1, 4 → 3), a new one stays 0 (3 in spam or trash, where the list shows only a new reply); a pending payment (2) stays.
 		$table_name = $this->db->prefix . "emsfb_msg_";
-		$this->db->query($this->db->prepare("UPDATE `$table_name` SET read_ = %d WHERE msg_id = %d AND read_ IN " . ($read_s ? '(0,3)' : '(1,4)'), $read_s ? 1 : 3, $id));
+		$this->db->query($this->db->prepare("UPDATE `$table_name` SET read_ = %d WHERE msg_id = %d AND read_ IN " . ($read_s ? '(0,3)' : ($waits ? '(0,1,4)' : '(1,4)')), $read_s ? 1 : 3, $id));
 		$email_usr ="";
 		if($this->efb_uid!=0 && $this->efb_uid!==-1){
 			$usr= wp_get_current_user();
@@ -6496,6 +6501,21 @@ public function check_nonce_permission_efb($request) {
 			$response = array('success' => false, 'm' => esc_html__('Form not found.', 'easy-form-builder')); // PUB-03 (formNotFound)
 			return $response;
 		}
+		if ($waits) \Emsfb\Spam::hold_reply($id);
+		else $this->entry_reply_notify_efb(compact('form_id', 'track', 'msg_obj', 'link_w', 'setting', 'email_actived', 'pro', 'rsp_by'));
+
+		$response = array(
+		'success' => true , "m"=>$this->lanText['messageSent'] , "by"=>$by,
+		'track'=>$track,
+		'nonce_msg'=>wp_create_nonce($track));
+		// F12b follow-up: until when this guest's CAPTCHA pass lasts (the page hides the box until then).
+		if ($this->reply_pass_until_efb > 0) $response['reply_pass_until'] = (int) $this->reply_pass_until_efb;
+		return $response;
+	}
+
+	/** The notifications of a stored reply, on every channel (also Spam::release_replies()). $c: see entry_reply_store_efb(). */
+	public function entry_reply_notify_efb(array $c) {
+		extract($c, EXTR_SKIP); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- the reply's own locals, by name
 		$table_name = $this->db->prefix . "emsfb_form";
 		$vald = $this->db->get_results(
 			$this->db->prepare(
@@ -6583,14 +6603,6 @@ public function check_nonce_permission_efb($request) {
 		$this->id = $form_id;
 		$this->page_efb = $link_w;
 		$this->efb_intgrate_with_3rd_party_services_efb($track, $valobj ?? [], $valn, $reply_event_type);
-
-		$response = array(
-		'success' => true , "m"=>$this->lanText['messageSent'] , "by"=>$by,
-		'track'=>$track,
-		'nonce_msg'=>wp_create_nonce($track));
-		// F12b follow-up: until when this guest's CAPTCHA pass lasts (the page hides the box until then).
-		if ($this->reply_pass_until_efb > 0) $response['reply_pass_until'] = (int) $this->reply_pass_until_efb;
-		return $response;
 	}
 
 	public function get_autofilled_list_efb($data_POST_) {

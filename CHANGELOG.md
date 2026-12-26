@@ -537,6 +537,12 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Fixed: an HTML field whose code is stored with the older marks for quotes kept its text but lost its links, pictures,
   embeds, styles and classes when the form was saved again. The code is now cleaned as it is drawn, and a value an earlier
   version saved that way draws again. Tests: `tests/test-html-field-save.php`.
+* Hardening: a visitor's reply to an entry in Spam or Trash is stored with the entry and answered as always, and nobody is
+  notified (e-mail, SMS, Telegram, Google Sheets, webhooks) while the entry is there. The Spam and Trash lists mark such an
+  entry with "New Response", the entry's history has a line for each reply, and "Not spam" or Restore sends the skipped
+  notifications once, however many replies waited (`Spam::release_replies()`). At most 20 replies wait with one entry.
+  Staff replies and replies to other entries are as before. Tests: `tests/test-reply-waiting-http.php`,
+  `tests/test-entries-list-render.js`.
 * Hardening: the older Stripe, PayPal and Persia Pay fields. PayPal order, capture and subscription ids are read only in
   PayPal's own form, and only a payment this site started is captured. A PayPal subscription counts as paid when PayPal
   says so (while PayPal cannot be reached the entry is kept as pending); a Stripe subscription when its first payment

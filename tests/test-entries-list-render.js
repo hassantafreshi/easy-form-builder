@@ -66,6 +66,12 @@ t('F12 spam row: "Spam: Hidden field filled, Sent too fast, and Akismet" (each i
 t('F12 spam row: a hostile reason is never shown (not even escaped)', spam2.indexOf('<img') === -1 && spam2.indexOf('&lt;img') === -1 && spam2.indexOf('onerror') === -1, true);
 t('F12 spam row without reasons (marked by hand): the badge only', /efb-ent-spam-why/.test(spam), false);
 t('a row of a read entry is not "new"', /efb-ent-unread/.test(W.efb_entries_render_row_efb(Object.assign({}, row, { read_: 1 }), [])), false);
+for (const st of [1, 2]) {
+  const h = (rd) => W.efb_entries_render_row_efb(Object.assign({}, row, { entry_status: st, read_: rd }), []);
+  t(`${st === 1 ? 'Spam' : 'Trash'}: a visitor's new reply (read_ 3) is marked, also for a screen reader; a new entry (0) there is not`,
+    [/efb-ent-unread/.test(h(3)) && /aria-label="New response"/i.test(h(3)), /efb-ent-unread/.test(h(0))].join(), 'true,false');
+}
+t('history: a visitor\'s reply that waited is a line in words', E.historyLine({ action: 'reply', meta: 'held', user: '' }), 'New Response');
 
 E.state.counts = { all: 1234, unread: 3, starred: 0, pending: 2, closed: 0, spam: 1, trash: 5 };
 E.state.formType = 'form';
