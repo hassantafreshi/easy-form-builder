@@ -19,6 +19,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
   open payment belongs to is said in a sentence. A kiosk page keeps nothing on the site.
   A restored switch looks as it was left. Tests: `tests/test-persiapay-file-return.js`,
   `tests/test-upload-pay-return-http.php`, `tests/test-multiselect-comma-r21.js`.
+* Fixed: the colour you chose in the builder for the text visitors type now also shows in themes such as Twenty
+  Twenty-One and Astra, where it stayed dark grey before; a form there may look a little different after the update.
 * Fixed: the page of a found request (confirmation-code finder). In themes that paint every button or field the reply
   box keeps its own look: the file field behind the paperclip is not shown, the buttons of the editor, the download and
   the Reply button are readable at rest, under the mouse and with the focus, and the focus is seen. Own CSS for these

@@ -47,6 +47,7 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 	line-height: 1;
 	cursor: pointer;
 }
+:where(.efb-dark) .efb-popup-close:not(._._._._._) { color: inherit; } /* .efb-dark: a ground the owner made dark (core-efb.js) */
 .efb-popup-close:not(._._._._._):hover, .efb-popup-close:not(._._._._._):focus-visible { background: #e5e7eb; color: #1f2937; outline: 2px solid currentColor; outline-offset: 2px; }
 .efb-popup .efb-popup-body { padding-block: 0 1rem; padding-inline: 1rem; }
 @media (max-width: 575.98px) {
@@ -100,6 +101,11 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 .efb-acc-card .efb-acc-forgot p { color: #374151; }
 .efb-acc-card .efb-acc-note { color: #4b5563 !important; }
 .efb-acc-card :focus-visible, .efb-land-card :focus-visible, .efb-acc-welcome :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+/* On a ground the owner made dark the texts take the light text of the box. :where() adds no weight: the owner's own rules win. */
+:is(.efb-acc-card, .efb-land-card):where(.efb-dark) :is(.efb-gate-icon, .efb-acc-title, .efb-acc-text, .efb-land-text, .efb-acc-label), .efb-acc-card:where(.efb-dark) .efb-acc-forgot summary, .efb-acc-card:where(.efb-dark) .efb-acc-forgot p, .efb-acc-card:where(.efb-dark) .btn:is(.btn-outline-secondary, .efb-acc-alt) { color: inherit; }
+.efb-acc-card:where(.efb-dark) .efb-acc-note { color: inherit !important; }
+.efb-acc-card:where(.efb-dark) .efb-acc-err { color: #fda29b !important; }
+:is(.efb-acc-card, .efb-land-card):where(.efb-dark) :focus-visible { outline-color: #93c5fd; }
 .efb-acc-inert { opacity: .45; pointer-events: none; user-select: none; }
 .efb-acc-welcome { border-radius: 8px; background: #eef2ff; color: #1e1b4b; }
 .efb-acc-welcome .efb-acc-leave { color: #1d4ed8; }
