@@ -413,20 +413,6 @@ class Calendar {
 		$n = self::names(); $l = self::lang($locale);
 		return isset($n[$l]['ampm']) ? $n[$l]['ampm'] : array('AM', 'PM');
 	}
-	/** Calendar name for labels (bundled for fa / ar / en; English id otherwise). */
-	public static function calendar_label($cal, $locale, $long = false) {
-		$n = self::names(); $l = self::lang($locale); $k = $long ? 'calendars' : 'calendars_short';
-		if (isset($n[$l][$k][$cal])) return $n[$l][$k][$cal];
-		return isset($n['en'][$k][$cal]) ? $n['en'][$k][$cal] : (string) $cal;
-	}
-	/** Tier 3 label through ext-intl ('' without it). */
-	public static function intl_label($iso, $cal, $locale) {
-		$p = self::split_iso($iso);
-		if (!$p || !class_exists('\IntlDateFormatter')) return '';
-		$f = @new \IntlDateFormatter(str_replace('-', '_', (string) $locale) . '@calendar=' . $cal, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE, 'UTC', \IntlDateFormatter::TRADITIONAL);
-		$t = $f ? $f->format(gmmktime(12, 0, 0, $p[1], $p[2], $p[0])) : false;
-		return is_string($t) ? $t : '';
-	}
 
 	/* ---------------------------------------------------------------- format / parse / convert */
 

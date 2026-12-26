@@ -5442,13 +5442,6 @@ public function check_nonce_permission_efb($request) {
 		return null;
 	}
 
-	private function get_recorder_field_definition_efb($form_id, $field_id) {
-		$field = $this->get_upload_field_definition_efb($form_id, $field_id);
-		return is_array($field) && in_array($field['type'], array('audio_recorder', 'video_recorder', 'screen_recorder'), true)
-			? $field
-			: null;
-	}
-
 	private function recorder_upload_error_response_efb($message) {
 		return array('success' => false, 'error' => $message);
 	}
@@ -8369,45 +8362,6 @@ public function check_nonce_permission_efb($request) {
 	   '.$icons.'
 			</style>
 	';
-	}
-	public function loading_icon_public_efb($classes,$pw ,$fil){
-				 $svg = '
-				 <style>
-				 .efb.circlecontainer {
-					display: flex;
-					justify-content: space-around;
-					height: 15px;
-					width: 120px;
-					align-items: flex-end;
-				}
-				.efb.circle {
-					background-color: #abb8c3;
-					border-radius: 50%;
-					width: 15px;
-					height: 15px;
-					animation: pulseefb 1s linear infinite;
-				}
-				.efb.delay1 {
-					animation-delay: 0.3s;
-				}
-				.sefb.delay2 {
-					animation-delay: 0.6s;
-				}
-				@keyframes pulseefb {
-					0% { transform: scale(1); }
-					50% { transform: scale(0.6); }
-					100% { transform: scale(1); }
-				}
-				 </style>
-					<div class="efb circlecontainer m-0 p-0 align-bottom">
-						<div class="efb circle"></div>
-						<div class="efb circle delay1"></div>
-						<div class="efb circle delay2"></div>
-					</div>
-				 ';
-		return '
-		<h3  class="efb fs-5" style="justify-content: center; align-items: center;  text-align: center;">'. $fil.' <br><span class="efb  text-center fs-7">'.$pw.'</span> </h3>
-		';
 	}
 
 	public function comper_version_efb($v){
