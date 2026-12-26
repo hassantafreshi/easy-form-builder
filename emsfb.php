@@ -75,6 +75,9 @@ if (!defined("WP_PLUGIN_DIR")) {
     define( 'WP_PLUGIN_DIR', WP_CONTENT_DIR . '/plugins' );
 }
 
+require __DIR__ . '/includes/class-Emsfb.php';
+Emsfb::boot_options_efb();
+
 if (!defined("EMSFB_DEV_MODE")) {
 
     $dev_mode = get_option('emsfb_dev_mode', '2');
@@ -156,8 +159,6 @@ function emsfb_probe_ir_cdn_status_efb() {
 
     return $status;
 }
-
-require __DIR__ . '/includes/class-Emsfb.php';
 
 $emsfb = new Emsfb();
 

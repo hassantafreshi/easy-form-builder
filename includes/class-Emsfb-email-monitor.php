@@ -712,7 +712,8 @@ class Email_Monitor {
         if (!isset($schedules['emsfb_weekly'])) {
             $schedules['emsfb_weekly'] = [
                 'interval' => WEEK_IN_SECONDS,
-                'display' => __('Once Weekly (Easy Form Builder)', 'easy-form-builder'),
+                // A theme that schedules in functions.php asks before init, when no translation may be loaded yet.
+                'display' => did_action('init') ? __('Once Weekly (Easy Form Builder)', 'easy-form-builder') : 'Once Weekly (Easy Form Builder)',
             ];
         }
         return $schedules;

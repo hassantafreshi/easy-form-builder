@@ -41,7 +41,7 @@ $n = $GLOBALS['wpdb']->shows;
 $fx->ensure_tables_efb(); $fx->ensure_tables_efb();
 t('…the next requests ask the database nothing', $GLOBALS['wpdb']->shows, $n);
 // B6 (PERF-02): the same check keeps the two facts a form view asked for (statistics table, form status column).
-t('…and records the facts Form_Status and Entries::bump() read instead of SHOW COLUMNS / SHOW TABLES', $GLOBALS['tr']['emsfb_tables_ok'][0], array('stats' => false, 'form_status' => true));
+t('…and records the facts Form_Status and Entries::bump() read instead of SHOW COLUMNS / SHOW TABLES', $GLOBALS['tr']['emsfb_tables_ok'][0], array('stats' => false, 'form_status' => true, 'entry_status' => true));
 $fs = (string) file_get_contents(__DIR__ . '/../includes/class-Emsfb-form-status.php');
 $en = (string) file_get_contents(__DIR__ . '/../includes/admin/class-Emsfb-entries.php');
 t('Form_Status::column_ready() and Entries::bump() read emsfb_tables_ok first', array(strpos($fs, "get_transient('emsfb_tables_ok')") !== false, strpos($en, "get_transient('emsfb_tables_ok')") !== false), array(true, true));

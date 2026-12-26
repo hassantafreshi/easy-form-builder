@@ -218,7 +218,7 @@ class Admin {
     }
 
     public function admin_menu() {
-        $noti_count = count($this->get_not_read_message());
+        $noti_count = current_user_can('Emsfb') ? $this->get_not_read_message(true) : 0;
         $icon       = EMSFB_PLUGIN_URL . '/includes/admin/assets/image/logo-gray.png';
         add_menu_page(
             esc_html__('Panel', 'easy-form-builder'),
@@ -3958,22 +3958,16 @@ class Admin {
         if (!class_exists('\\Emsfb\\Privacy')) require_once dirname(__DIR__) . '/class-Emsfb-privacy.php';
         return \Emsfb\Privacy::client_ip();
     }
-    public function get_not_read_message() {
-        if(empty($this->db)){
-            global $wpdb;
-            $this->db = $wpdb;
-        }
+    /** The new messages (spam and trash are not: F14), or how many ($count: the menu, on every screen of wp-admin). */
+    public function get_not_read_message($count = false) {
+        global $wpdb;
+        if (empty($this->db)) $this->db = $wpdb;
         $table_name = $this->db->prefix . "emsfb_msg_";
-        $sql = "SHOW TABLES LIKE %s";
-        $exists = $this->db->get_var($this->db->prepare($sql, $table_name));
-        if ($exists){
-            // F14: spam and trash are not counted as new.
-            $active = class_exists('\\Emsfb\\Entries') ? \Emsfb\Entries::active_sql() : '';
-            $value      = $this->db->get_results("SELECT msg_id,form_id FROM `$table_name` WHERE read_ IN (0,3){$active}"); // 3: a new visitor reply
-            $rtrn       = 'null';
-            return $value;
-        }
-        return [];
+        $ok = get_transient('emsfb_tables_ok'); // LOAD-01: an array when the tables are there (Emsfb::ensure_tables_efb())
+        if (!is_array($ok) && !$this->db->get_var($this->db->prepare('SHOW TABLES LIKE %s', $table_name))) return $count ? 0 : [];
+        $where = '`' . $table_name . '` WHERE read_ IN (0,3)' . (class_exists('\\Emsfb\\Entries') ? \Emsfb\Entries::active_sql() : ''); // 3: a new visitor reply
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- the table's name is built from $wpdb->prefix, no input
+        return $count ? (int) $this->db->get_var('SELECT COUNT(*) FROM ' . $where) : $this->db->get_results('SELECT msg_id,form_id FROM ' . $where);
     }
         public function isScript( $str ) { return preg_match( "/<script.*type=\"(?!text\/x-template).*>(.*)<\/script>/im", $str ) != 0; }
         public function fun_addon_new($url, $addon = '', $sha256 = ''){

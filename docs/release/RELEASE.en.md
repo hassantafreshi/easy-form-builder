@@ -124,7 +124,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | geo.zip | AdnGEO | - | 4.4.0 | 11860 | `d6d0673ba097954dce67e21e57b5a58bbf65e26699f2b3a329c0bf56e6545120` | new |
    | googlesheet.zip | AdnGoS | 1.0.2 | 4.3.1 | 1566111 | `54d931243c92cb631c78a69066b8680b1b5487a1d470fe48df849f9e026a68bb` | changed |
    | hcaptcha.zip | AdnHCP | - | 4.4.0 | 8355 | `b4a87272bb67816bad3ab4c0e7f3eaca64e4c34bdefdcf8e2db984cfe8326d42` | new |
-   | human-shield.zip | AdnHSH | 0.1.4 | 4.3.1 | 1148568 | `5a3aa8dac5c5497413c213704f75ae7b7e239ce1f97853f6a9914fe758fe03e6` | changed |
+   | human-shield.zip | AdnHSH | 0.1.4 | 4.3.1 | 1152595 | `f7a55dde31ef777b740bec2e74ab7d917dc2ea2f805c2e03673a8d5f6bb36db3` | changed |
    | logic.zip | AdnSMF | 1.0.1 | 4.4.0 | 533986 | `13a1c47d6c7c35a82ddf9a8c724e6b24d6fa24960d92fb7874e61c83593c0212` | changed |
    | mollie.zip | AdnMOL | 1.2.1 | 4.4.0 | 28001 | `6e7eea294a5996fbcc8477b7df2fd1f69d7d591fdc85c17fa3d65d8d7b29655b` | new |
    | offline.zip | AdnOF | - | 4.3.1 | 1998551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | changed |

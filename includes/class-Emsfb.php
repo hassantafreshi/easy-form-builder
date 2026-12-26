@@ -21,6 +21,52 @@ class Emsfb {
     /** COMP-01 (owner decision 7): the oldest WordPress this release runs on, the "Requires at least" header. */
     const MIN_WP_VERSION_EFB = '6.3';
 
+    /**
+     * LOAD-01: what the plugin and its add-ons read on every request (admin_: every screen of wp-admin) and is not autoloaded
+     * or was never saved: options and transients, all in one query (boot_options_efb()) instead of one each.
+     */
+    const BOOT_EFB = array(
+        'o' => array('emsfb_weekly_email_report_enabled', 'emsfb_email_stats_enabled', 'emsfb_secrets_plaintext', 'emsfb_secrets_unreadable',
+            'emsfb_cpv_turnstile', 'emsfb_cpv_hcaptcha', 'emsfb_human_shield_db_version', 'emsfb_version', 'emsfb_email_monitor_last_update_version',
+            'emsfb_email_monitor_activation_marker', 'WPLANG', 'can_compress_scripts'),
+        't' => array('emsfb_settings_transient', 'emsfb_tables_ok', 'efb_secrets_cp_scan', 'emsfb_human_shield_cleanup_lock', 'emsfb_ir_cdn_status'),
+        'admin_o' => array('emsfb_sending_default_431', 'emsfb_addon_recovery_cron_cleanup', 'emsfb_human_shield_cap_added', 'emsfb_cache_scan_v2',
+            'emsfb_split_scan', 'emsfb_install_date', 'emsfb_password_scrub', 'emsfb_request_health_v1', 'emsfb_email_monitor_last_status',
+            'emsfb_cpv_alert_recaptcha_v2', 'emsfb_cpv_alert_recaptcha_v2i', 'emsfb_cpv_alert_recaptcha_v3', 'emsfb_cpv_alert_turnstile',
+            'emsfb_cpv_alert_hcaptcha', 'emsfb_cpv_alert_altcha', 'emsfb_cpv_alert_question', 'emsfb_cpv_alert_friendly'),
+        'admin_t' => array('emsfb_lc_ok'),
+    );
+
+    public static function boot_options_efb(): void {
+        $admin = is_admin();
+        $names = $admin ? array_merge(self::BOOT_EFB['o'], self::BOOT_EFB['admin_o']) : self::BOOT_EFB['o'];
+        if (!wp_using_ext_object_cache()) { // else a transient is not in the options table
+            $t = $admin ? array_merge(self::BOOT_EFB['t'], self::BOOT_EFB['admin_t']) : self::BOOT_EFB['t'];
+            foreach ($t as $n) array_push($names, '_transient_' . $n, '_transient_timeout_' . $n);
+            if ($admin && !is_multisite()) array_push($names, '_site_transient_emsfb_language_packs_watched', '_site_transient_timeout_emsfb_language_packs_watched');
+        }
+        self::prime_options_efb($names);
+    }
+
+    /**
+     * Loads options in one query (wp_prime_option_caches(), WordPress 6.4; the same by hand before), the absent ones
+     * remembered as absent. What is autoloaded or in an object cache already is not asked for again.
+     */
+    public static function prime_options_efb(array $names): void {
+        if (function_exists('wp_prime_option_caches')) { wp_prime_option_caches($names); return; }
+        global $wpdb;
+        $all = wp_load_alloptions();
+        $not = wp_cache_get('notoptions', 'options');
+        $not = is_array($not) ? $not : array();
+        $names = array_values(array_filter($names, static function ($n) use ($all, $not) { return !isset($all[$n]) && !isset($not[$n]) && false === wp_cache_get($n, 'options'); }));
+        if (!$names) return;
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name IN (" . implode(',', array_fill(0, count($names), '%s')) . ')', $names)); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built for each name
+        $found = array();
+        foreach ((array) $rows as $r) { $found[$r->option_name] = true; wp_cache_add($r->option_name, $r->option_value, 'options'); }
+        foreach ($names as $n) if (!isset($found[$n])) $not[$n] = true;
+        wp_cache_set('notoptions', $not, 'options');
+    }
+
     public function __construct() {
         $this->plugin_path = EMSFB_PLUGIN_DIRECTORY;
         $this->plugin_url  = EMSFB_PLUGIN_URL;
@@ -340,10 +386,12 @@ class Emsfb {
         }
         // PERF-02 (B5 → B6): with the tables, the two facts every form view asked the database for: the statistics
         // table (Entries::bump()) and the form's status column (Form_Status::column_ready()).
+        // LOAD-01: and the entries' status column (Entries::has_status_column()).
         $facts = 1;
         if (!$missing) {
             $stats = $wpdb->prefix . 'emsfb_stats_';
-            $facts = array('stats' => $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $stats)) === $stats, 'form_status' => (bool) $wpdb->get_results($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $wpdb->prefix . 'emsfb_form', 'status')));
+            $facts = array('stats' => $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $stats)) === $stats, 'form_status' => (bool) $wpdb->get_results($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $wpdb->prefix . 'emsfb_form', 'status')),
+                'entry_status' => (bool) $wpdb->get_results($wpdb->prepare('SHOW COLUMNS FROM %i LIKE %s', $wpdb->prefix . 'emsfb_msg_', 'entry_status')));
         }
         $wpdb->suppress_errors($suppress);
         set_transient('emsfb_tables_ok', $facts, $missing ? 5 * MINUTE_IN_SECONDS : 12 * HOUR_IN_SECONDS);
@@ -1595,10 +1643,6 @@ class Emsfb {
                     $wpdb->update($table_name, ['setting' => $cleanJson], ['id' => $latest_id, 'setting' => $original_raw], ['%s'], ['%d', '%s']);
                 }
             }
-        }
-
-        $trimmedEnd = rtrim($raw);
-        if (!empty($trimmedEnd) && !preg_match('/[}\]]$/', $trimmedEnd)) {
         }
 
         $decoded = emsfb_json_decode_efb($raw);

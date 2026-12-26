@@ -182,7 +182,8 @@ class Entries {
 		if ($has === true) return true;
 		global $wpdb;
 		if (!is_object($wpdb)) return false;
-		$has = !empty($wpdb->get_results($wpdb->prepare("SHOW COLUMNS FROM `{$wpdb->prefix}emsfb_msg_` LIKE %s", 'entry_status')));
+		$ok = function_exists('get_transient') ? get_transient('emsfb_tables_ok') : false; // LOAD-01: Emsfb::ensure_tables_efb() checked it
+		$has = is_array($ok) && !empty($ok['entry_status']) || !empty($wpdb->get_results($wpdb->prepare("SHOW COLUMNS FROM `{$wpdb->prefix}emsfb_msg_` LIKE %s", 'entry_status')));
 		return $has;
 	}
 
@@ -2285,8 +2286,8 @@ class Entries {
 	}
 
 	/**
-	 * One more view / submit / spam of a form today (or $day). Two statements, both atomic under concurrency:
-	 * INSERT IGNORE of the day's row, then "col = col + n" (the same pattern as F05's Stock and F11's
+	 * One more view / submit / spam of a form today (or $day). Every statement is atomic under concurrency:
+	 * "col = col + n", for the first of the day after an INSERT IGNORE of its row (the same pattern as F05's Stock and F11's
 	 * Rate_Limit; MySQL, MariaDB and SQLite alike). A negative $n takes away, never below 0.
 	 */
 	public static function bump($form_id, $col, $n = 1, $day = null) {
@@ -2301,12 +2302,15 @@ class Entries {
 			self::$stats_exists = (is_array($ok) && !empty($ok['stats'])) || $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t;
 		}
 		if (!self::$stats_exists) return false;
+		if ($n > 0) {
+			// The day's row is there but for the first of the day: LOAD-01 adds first, and makes the row only when nothing was added.
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix, column from the allow-list above
+			$add = $wpdb->prepare("UPDATE `{$t}` SET `{$col}` = `{$col}` + %d WHERE form_id = %d AND day = %s", $n, $form_id, $day);
+			if ($wpdb->query($add)) return true;
+		}
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
 		$wpdb->query($wpdb->prepare("INSERT IGNORE INTO `{$t}` (form_id, day, views, submits, spam) VALUES (%d, %s, 0, 0, 0)", $form_id, $day));
-		if ($n > 0) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix, column from the allow-list above
-			return (bool) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET `{$col}` = `{$col}` + %d WHERE form_id = %d AND day = %s", $n, $form_id, $day));
-		}
+		if ($n > 0) return (bool) $wpdb->query($add);
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix, column from the allow-list above
 		return (bool) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET `{$col}` = CASE WHEN `{$col}` > %d THEN `{$col}` - %d ELSE 0 END WHERE form_id = %d AND day = %s", -$n, -$n, $form_id, $day));
 	}
