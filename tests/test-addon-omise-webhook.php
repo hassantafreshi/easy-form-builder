@@ -193,7 +193,7 @@ $rf = Service::refund(Store::get($p9['id']), 402000, 'test', 1);
 $t('Payments → Refund: unsupported, nothing sent to Omise, still paid', array($rf['ok'], $rf['error'], count($GLOBALS['omise']['calls']), Store::get($p9['id'])['status']), array(false, 'unsupported', 0, 'paid'));
 $gr = $g->refund(new \Emsfb\Payments\Payment(Store::get($p9['id'])), 402000, '', Settings::load('omise'));
 $t('Gateway::refund() → unsupported with the Omise Dashboard text', array($gr->unsupported, strpos($gr->message, 'Omise Dashboard') !== false), array(true, true));
-$t('cancel(): unsupported (a PromptPay charge expires by itself)', $g->cancel(new \Emsfb\Payments\Payment(Store::get($p9['id'])), Settings::load('omise'))->unsupported, true);
+$t('cancel(): a charge that is paid cannot be expired', $g->cancel(new \Emsfb\Payments\Payment(Store::get($p9['id'])), Settings::load('omise'))->ok, false);
 
 /* ---- §8 status map ---- */
 $m = function ($c) { return Omise_Api::status($c); };

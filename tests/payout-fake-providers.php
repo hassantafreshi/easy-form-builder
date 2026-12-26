@@ -223,6 +223,12 @@ class Efb_Test_Payout_Fake {
 			$expand = strpos( rawurldecode( (string) parse_url( $url, PHP_URL_QUERY ) ), 'payment_intent.latest_charge' ) !== false;
 			return self::answer( 200, self::stripe_session( $s['stripe'][ $m[1] ], $expand ) );
 		}
+		if ( $method === 'POST' && preg_match( '#^/v1/checkout/sessions/(cs_[A-Za-z0-9_]+)/expire$#', $path, $m ) ) { // only an open session
+			if ( ( $s['stripe'][ $m[1] ]['status'] ?? '' ) !== 'open' ) return self::answer( 400, array( 'error' => array( 'type' => 'invalid_request_error', 'message' => 'Only Checkout Sessions with a status in ["open"] can be expired.' ) ) );
+			$s['stripe'][ $m[1] ]['status'] = 'expired';
+			self::save( $s );
+			return self::answer( 200, self::stripe_session( $s['stripe'][ $m[1] ] ) );
+		}
 		if ( $method === 'POST' && $path === '/v1/coupons' ) {
 			parse_str( $raw, $p );
 			$ik = (string) ( $h['idempotency-key'] ?? '' );

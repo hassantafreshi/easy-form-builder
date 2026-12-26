@@ -102,6 +102,12 @@ function efb_omise_http($pre, $args, $url) {
 		unset($c['_webhook_endpoints']);
 		return efb_omise_answer(200, $c);
 	}
+	if ($method === 'POST' && preg_match('#^/charges/(chrg_[a-z0-9_]+)/expire$#', $path, $m)) { // only a pending charge
+		if (($O['charges'][$m[1]]['status'] ?? '') !== 'pending') return efb_omise_answer(400, array('object' => 'error', 'code' => 'invalid_charge', 'message' => 'charge can not be expired'));
+		$O['charges'][$m[1]]['status'] = 'expired';
+		$O['charges'][$m[1]]['expired'] = true;
+		return efb_omise_answer(200, $O['charges'][$m[1]]);
+	}
 	return efb_omise_answer(404, array('object' => 'error', 'code' => 'not_found'));
 }
 

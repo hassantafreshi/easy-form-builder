@@ -21,6 +21,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   for the entry, and a second one is named to the owner. "Try again" of a subscription starts the subscription again (it
   asked for a single payment). For add-ons: `Gateway::cancel()` returns ok only when nobody can pay any more, and
   `Remote_State` has `processing`. Tests: `tests/test-pay-earlier-attempt.php`, `tests/test-pay-back-wp.js`.
+  Which add-ons close the earlier payment: Stripe (the Checkout Session is expired), PayPal (an order that was closed is
+  not captured), Omise (the QR code is expired), Mollie, Payplug and Xendit (as before). PayTabs, Paymob, Tap and ZarinPal
+  have no way to do that: the visitor confirms with a second press. A ZarinPal payment beside one that has already paid
+  the entry is not verified, so ZarinPal gives it back. Test: `tests/test-addon-pay-earlier-attempt.php`.
 * Fixed: a page stored by a cache before the update keeps its older Stripe card field working: the field's script is
   loaded from the Stripe add-on, and when it is not there the visitor is told to refresh the page.
 * Fixed: an entry sent while an update has taken the add-ons' files away (until they are downloaded again) keeps its SMS,
