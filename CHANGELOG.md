@@ -9,6 +9,14 @@ published add their lines to the 4.3.2 section below.
 Database version 1.3 → 1.13 (the steps run automatically on the first request after the update). Requires
 WordPress 6.3 or later and PHP 7.4 or later.
 
+* Fixed: the page of a found request (confirmation-code finder). In themes that paint every button or field the reply
+  box keeps its own look: the file field behind the paperclip is not shown, the buttons of the editor, the download and
+  the Reply button are readable at rest, under the mouse and with the focus, and the focus is seen. Own CSS for these
+  buttons (`.efb-editor-btn`, `.efb-attach-btn`, `.efb-reply-btn`, `.efb-msg-dl-btn`) still decides, and the colours of
+  Colors & Fonts are used. The box opens on the head of the newest message (it opened on its end), shows a whole short
+  message on a phone, and the Reply button no longer falls out of the card on a phone held sideways. Right to left on a
+  phone the download button stays inside its message. A reply is labelled "Message" in the site's language.
+  Test: `tests/test-found-request-box-browser.js`.
 * Fixed (support report, also in 4.3.1.1): a signature pad did not draw on phones when a speed plugin delays
   JavaScript (Hummingbird / WP Rocket / LiteSpeed "delay JS"): the field's inline script called `fun_event_esign_efb()`
   1 s after `DOMContentLoaded`, `pro_els-efb.js` ran later, the call threw and the canvas had no touch handlers, so a

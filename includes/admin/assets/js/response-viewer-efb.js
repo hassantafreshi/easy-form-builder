@@ -417,10 +417,28 @@ const EfbResponseViewer = (function () {
     /* In the panel the answers read from the top (G4-6); the visitor's box opens on the newest message. */
     const chatHistory = document.getElementById('resp_efb');
     if (chatHistory && !isPanel) {
-      setTimeout(function () {
-        chatHistory.scrollTop = chatHistory.scrollHeight;
-      }, 50);
+      if (!_siteStylesButtons()) chatHistory.parentElement.classList.add('efb-hold');
+      setTimeout(showNewestMessage, 50);
     }
+  }
+
+  /* The head of the newest message at the top of the box (as far as the box scrolls), so a long one reads from its start. */
+  function showNewestMessage() {
+    const box = document.getElementById('resp_efb');
+    const cards = box ? box.querySelectorAll('.efb-msg-card') : [];
+    if (cards.length) box.scrollTop += cards[cards.length - 1].getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+  }
+
+  /* Does the site's own CSS (the theme's, the owner's) name the buttons of the box? Then it decides about them. The
+     plugin's own rules stand together, from the palette to the last .efb-hold, also where a cache plugin joins the files. */
+  function _siteStylesButtons() {
+    return Array.prototype.some.call(document.styleSheets, function (sheet) {
+      let rules = [];
+      try { rules = Array.prototype.map.call(sheet.cssRules, function (rule) { return rule.cssText; }); } catch (e) { return false; } // a stylesheet of another site cannot be read
+      const hold = rules.map(function (r) { return r.indexOf('.efb-hold') === 0; });
+      const last = hold.lastIndexOf(true), first = last < 0 ? 0 : rules.findIndex(function (r) { return r.indexOf('--efb-resp-bg-track:') > 0; });
+      return rules.some(function (r, i) { return (i < first || i > last) && /\.efb-(editor|attach|reply|msg-dl)-btn/.test(r); });
+    });
   }
 
   function getEditorValue() {
@@ -766,6 +784,7 @@ const EfbResponseViewer = (function () {
     buildReplyActions: buildReplyActions,
     buildFileUploadArea: buildFileUploadArea,
     initAfterRender: initAfterRender,
+    showNewestMessage: showNewestMessage,
     initRichEditor: initRichEditor,
     initFileUpload: initFileUpload,
     getEditorValue: getEditorValue,
@@ -2399,8 +2418,7 @@ function response_rMessage_id(res, message) {
     const _now = new Date(), _p = (n) => String(n).padStart(2, '0');
     const date = `${_now.getFullYear()}-${_p(_now.getMonth() + 1)}-${_p(_now.getDate())} ${_p(_now.getHours())}:${_p(_now.getMinutes())}:${_p(_now.getSeconds())}`;
     fun_emsFormBuilder__add_a_response_to_messages(message, efb_reply_sender_name_efb(res, message), 0, 0, date);
-    const chatHistory = document.getElementById("resp_efb");
-    chatHistory.scrollTop = chatHistory.scrollHeight;
+    EfbResponseViewer.showNewestMessage();
     /* After the card, never before: the reset splices the file rows out of
        sendBack_emsFormBuilder_pub, and only a filtered copy of it stands
        between that array and what was just rendered. */
