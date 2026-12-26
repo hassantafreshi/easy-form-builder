@@ -18,6 +18,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   Telegram message and Google Sheets row. They wait in the notification queue's table (state `addon`, up to 30 days) and
   go out once when the add-on is back (`includes/class-Emsfb-notify-hold.php`). A Telegram message goes out once also when
   the same request moves, saves or copies forms with Telegram on (core and the Telegram add-on).
+* Fixed: the older rows of the settings table keep no Stripe, PayPal or Persia Pay key in plain text, also a row that
+  becomes an older one after the update (the rows and their values stay; "Prepare to go back" writes them back as the
+  others). While the site is prepared to go back, the ZarinPal merchant ID is masked in the page source of the plugin's
+  screens like the other payment keys.
 * Fixed: going back to an older version keeps the Stripe, PayPal and Persia Pay keys. "Prepare to go back" (now also on
   Payments › Moved forms) writes them under the names the older version reads, with or without the add-ons loaded, and the
   copy of the settings in the option `emsfb_settings` holds the keys again while the site is prepared. After the next

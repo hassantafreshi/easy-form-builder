@@ -100,9 +100,12 @@ class Setting_Secrets {
 		}
 		// … and when the add-on has moved the row's keys to its own store (gateway_moved() waits for that).
 		foreach (array('stripe', 'paypal', 'persiapay') as $type) {
-			add_action('add_option_emsfb_pay_' . $type . '_moved', array(__CLASS__, 'gateway_saved'));
-			add_action('update_option_emsfb_pay_' . $type . '_moved', array(__CLASS__, 'gateway_saved'));
+			foreach (array('gateway_saved', 'late_rows') as $fn) {
+				add_action('add_option_emsfb_pay_' . $type . '_moved', array(__CLASS__, $fn));
+				add_action('update_option_emsfb_pay_' . $type . '_moved', array(__CLASS__, $fn));
+			}
 		}
+		add_action('emsfb_daily_maintenance', array(__CLASS__, 'late_rows'));
 		add_action('admin_notices', array(__CLASS__, 'notice'));
 		add_action('admin_notices', array(__CLASS__, 'back_notice'));
 		add_action('admin_post_efb_secrets_forget', array(__CLASS__, 'forget_action'));
@@ -264,13 +267,16 @@ class Setting_Secrets {
 		return $out;
 	}
 
-	/** Whether the stored row (object, array or JSON) holds a secret in plain text (or, in plain-text mode, encrypted). */
-	public static function needs_move($row) {
+	/**
+	 * Whether the stored row (object, array or JSON) holds a secret in plain text (or, in plain-text mode, encrypted).
+	 * $older: one of the older rows, which nothing reads: a gateway key there does not wait for gateway_moved().
+	 */
+	public static function needs_move($row, $older = false) {
 		if (is_string($row)) $row = json_decode($row, true);
 		$a = is_object($row) ? get_object_vars($row) : (is_array($row) ? $row : array());
 		foreach (self::keys() as $k) {
 			if (!isset($a[$k]) || !is_string($a[$k]) || $a[$k] === '') continue;
-			if (!self::plaintext_mode() && isset(self::GATEWAY_KEYS[$k]) && !self::gateway_moved($k)) continue;
+			if (!$older && !self::plaintext_mode() && isset(self::GATEWAY_KEYS[$k]) && !self::gateway_moved($k)) continue;
 			if (self::plaintext_mode() ? self::is_sealed($a[$k]) : !self::is_sealed($a[$k])) return true;
 		}
 		return false;
@@ -471,14 +477,14 @@ class Setting_Secrets {
 		foreach ((array) $rows as $r) {
 			$raw = is_array($r) && isset($r['setting']) ? (string) $r['setting'] : '';
 			$d = function_exists('emsfb_json_decode_efb') ? emsfb_json_decode_efb($raw, true) : json_decode($raw, true);
-			if (!is_array($d) || !self::needs_move($d)) continue;
+			if (!is_array($d) || !self::needs_move($d, true)) continue;
 			$want = array();
 			foreach (self::keys() as $k) {
 				if (!isset($d[$k]) || !is_string($d[$k]) || $d[$k] === '') continue;
-				if ($plain ? !self::is_sealed($d[$k]) : self::is_sealed($d[$k])) continue;
+				if ($plain ? !self::is_sealed($d[$k]) || isset(self::GATEWAY_KEYS[$k]) && self::unreadable_text($d[$k]) : self::is_sealed($d[$k])) continue;
 				$want[$k] = self::open_value($d[$k], $k);
 				if ($want[$k] === '') return false;
-				$d[$k] = $plain ? $want[$k] : self::seal_value($want[$k], null, $k);
+				$d[$k] = $plain ? $want[$k] : self::seal_value($want[$k], self::PREFIX, $k); // PREFIX: a gateway key too
 			}
 			if (!$want) continue;
 			if ($wpdb->update($t, array('setting' => self::json($d)), array('id' => (int) $r['id'])) === false) return false;
@@ -487,6 +493,11 @@ class Setting_Secrets {
 			foreach ($want as $k => $v) if (!is_array($b) || !isset($b[$k]) || self::open_value($b[$k], $k) !== $v) return false;
 		}
 		return true;
+	}
+
+	/** A row that became an older one after the move (a save adds a row while the table has one or two) is encrypted too. */
+	public static function late_rows() {
+		if ((int) get_option(self::FLAG, 0) >= self::MOVE_VERSION && self::key_ready() && self::crypto()) self::migrate_older_rows();
 	}
 
 	/** U5: the secrets of an array option of NESTED, written encrypted (or in plain text), then read back. */

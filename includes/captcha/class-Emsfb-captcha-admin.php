@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 class Admin {
 
 	/** Settings-row keys that are secrets (D4): never printed into a page, a script, REST or a log. */
-	const SECRET_SETTING_KEYS = array('secretKey', 'rciSecretKey', 'rc3SecretKey', 'hcSecretKey', 'tsSecretKey', 'stripeSKey', 'paypalSKey');
+	const SECRET_SETTING_KEYS = array('secretKey', 'rciSecretKey', 'rc3SecretKey', 'hcSecretKey', 'tsSecretKey', 'stripeSKey', 'paypalSKey', 'payToken');
 
 	/** Saves a provider's settings from its settings screen (public values by schema, secrets encrypted). */
 	public static function save($id, array $public, array $secret) {

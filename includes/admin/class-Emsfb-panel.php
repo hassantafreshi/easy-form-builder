@@ -579,16 +579,5 @@ class Panel_edit  {
 		set_transient('emsfb_theme_has_bootstrap', $s ? 'yes' : 'no', DAY_IN_SECONDS);
         return  $s;
     }
-	public function test_smart_zone (){
-
-            $fl_ex = EMSFB_PLUGIN_DIRECTORY."/vendor/smartzone/smartzone.php";
-            if(file_exists($fl_ex)){
-                $name ='smartzone';
-                $name ='\Emsfb\\'.$name;
-                require_once $fl_ex;
-                $t = new $name();
-            }
-
-	}
 
 }

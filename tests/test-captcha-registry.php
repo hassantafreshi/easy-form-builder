@@ -240,6 +240,8 @@ echo "--- D4: secrets write-only ---\n";
 $row = (object) array('secretKey' => '6LcAAAAAAAAAAAAAAAAAAAAAAA1234', 'rc3SecretKey' => 'short-secret', 'stripeSKey' => 'sk_test_PLACEHOLDER_0000000000abcd', 'paypalSKey' => '', 'siteKey' => 'public-site-key-value');
 $red = Admin::redact_settings($row);
 t('object: secrets → {set, last4} (16+ characters), a short one → {set} only, empty → "", public keys untouched', array($red->secretKey, $red->rc3SecretKey, $red->stripeSKey, $red->paypalSKey, $red->siteKey), array(array('set' => true, 'last4' => '1234'), array('set' => true), array('set' => true, 'last4' => 'abcd'), '', 'public-site-key-value'));
+$pay = Admin::redact_settings((object) array('payToken' => '00000000-aaaa-4000-8000-000000000001', 'x' => 1));
+t('the ZarinPal merchant ID of the older field is masked like the other payment keys, and a save of the window keeps it', array($pay->payToken, in_array('payToken', Admin::secret_keys(), true)), array(array('set' => true, 'last4' => '0001'), true));
 t('object: the original row is not changed', $row->secretKey, '6LcAAAAAAAAAAAAAAAAAAAAAAA1234');
 $j = Admin::redact_settings(json_encode(array('secretKey' => '6LcAAAAAAAAAAAAAAAAAAAAAAA1234', 'x' => 'y')));
 t('JSON string: redacted and still JSON', strpos($j, '6LcAAAA') === false && json_decode($j, true)['x'] === 'y', true);

@@ -1987,63 +1987,6 @@ class Emsfb {
         <?php
     }
 
-    public function elementor_admin_conflict_prevention_efb() {
-        $current_page = isset($_GET['page']) ? sanitize_key( $_GET['page'] ) : '';
-        ?>
-        <script type="text/javascript">
-        (function($) {
-            'use strict';
-
-            if (typeof window.efb_global_elementor_protection === 'undefined') {
-                window.efb_global_elementor_protection = true;
-
-                console.log('EFB Global: Initializing Elementor compatibility layer for <?php echo esc_js($current_page); ?>');
-
-                if (typeof elementorFrontend !== 'undefined') {
-                    try {
-                        if (!elementorFrontend.tools) {
-                            elementorFrontend.tools = {};
-                            console.log('EFB Global: Initialized missing elementorFrontend.tools');
-                        }
-                    } catch (e) {
-                        console.log('EFB Global: Prevented Elementor frontend error:', e.message);
-                    }
-                }
-
-                $(document).ready(function() {
-                    $(window).on('error', function(e) {
-                        if (e.originalEvent && e.originalEvent.message) {
-                            var errorMessage = e.originalEvent.message.toLowerCase();
-                            if (errorMessage.includes('dispatchevent') ||
-                                errorMessage.includes('elementor') ||
-                                errorMessage.includes('tools') ||
-                                errorMessage.includes('cannot read properties of undefined')) {
-                                e.preventDefault();
-                                return false;
-                            }
-                        }
-                    });
-
-                    if (window.EventTarget && window.EventTarget.prototype && EventTarget.prototype.dispatchEvent) {
-                        var originalDispatchEvent = EventTarget.prototype.dispatchEvent;
-                        EventTarget.prototype.dispatchEvent = function(event) {
-                            try {
-                                return originalDispatchEvent.call(this, event);
-                            } catch (e) {
-                                if (window.console && typeof window.efb_debug !== 'undefined' && window.efb_debug) {
-                                    console.log('EFB: dispatchEvent error caught:', e.message);
-                                }
-                                return false;
-                            }
-                        };
-                    }
-                });
-            }
-        })(jQuery);
-        </script>
-        <?php
-    }
-
     public function check_version_and_upgrade_efb() {
         $installed_version = get_option('emsfb_version', '0.0.0');
         $current_version = EMSFB_PLUGIN_VERSION;

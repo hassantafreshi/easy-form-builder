@@ -118,7 +118,8 @@ t('U4: the older rows\' secrets are encrypted (no plain secret in any row)', !pr
 t('U4: … and open to the same values', S::open($r1)['email_key'] === 'efbxmailkey99' && S::open($r2)['activeCode'] === 'EFBXLICENCE-12345678');
 t('U4: the other keys of the older rows are kept', $r1['siteKey'] === 'efbx-site-key-public' && (int) $r1['package_type'] === 1);
 t('U5: the row\'s Stripe secret is encrypted once Stripe\'s keys are in emsfb_pgw_stripecheckout and the add-on moved its keys (every row)', $enc($r3['stripeSKey']) && $enc($r1['stripeSKey']) && S::open($r3)['stripeSKey'] === 'sk_test_efbx_gateway_key', $r3);
-t('U5: PayPal and Zarinpal (not moved) stay plain text for their add-ons', $r3['paypalSKey'] === 'efbx-paypal-secret-key' && $r3['payToken'] === 'efbx-zarinpal-merchant' && $r1['payToken'] === 'efbx-zarinpal-merchant');
+t('U5: PayPal and Zarinpal (not moved) stay plain text for their add-ons, which read the newest row', $r3['paypalSKey'] === 'efbx-paypal-secret-key' && $r3['payToken'] === 'efbx-zarinpal-merchant');
+t('4.4.0: in the older rows, which nothing reads, they are encrypted at once and open to the same values', !preg_match('/sk_test_efbx|efbx-paypal|efbx-zarin/', $GLOBALS['wpdb']->rows[1]['setting'] . $GLOBALS['wpdb']->rows[2]['setting']) && S::open($r1)['payToken'] === 'efbx-zarinpal-merchant' && S::open($r2)['paypalSKey'] === 'efbx-paypal-secret-key', $r1);
 t('U5: the Telegram bot token is encrypted; get_option() reads it as before', $enc($GLOBALS['O']['emsfb_telegram_bot_token']) && get_option('emsfb_telegram_bot_token') === '123456:efbx-telegram-bot-token');
 $gs = $GLOBALS['O']['emsfb_googlesheet_settings'];
 t('U5: the Google Sheets private key is encrypted (the rest of the option unchanged); get_option() reads it as before', $enc($gs['connections']['c1']['private_key']) && $gs['connections']['c1']['client_email'] === 'bot@example.test' && strpos(get_option('emsfb_googlesheet_settings')['connections']['c1']['private_key'], 'efbx-gs') !== false, $gs);
@@ -147,6 +148,17 @@ t('gateway saved again with nothing left in plain text: no extra pass', (int) $G
 $snap = json_encode($GLOBALS['wpdb']->rows);
 S::migrate();
 t('gateway moved later: a second run changes nothing', json_encode($GLOBALS['wpdb']->rows) === $snap);
+
+/* A row that becomes an older one after the move (a table with one or two rows gets a new row with each save): its payment
+ * keys are encrypted when the add-on has moved them, or by the daily maintenance, and the row stays. */
+$keep = array($GLOBALS['wpdb']->rows, $GLOBALS['O']);
+foreach (array('add_option_emsfb_pay_persiapay_moved', 'emsfb_daily_maintenance') as $event) {
+	$GLOBALS['wpdb']->rows = array(1 => array('setting' => json_encode($old)), 2 => array('setting' => json_encode(array('siteKey' => 'k2'))));
+	apply_filters($event, null);
+	$r1 = json_decode($GLOBALS['wpdb']->rows[1]['setting'], true);
+	t("late older row ($event): no payment key in plain text, the row and its values kept", !preg_match('/sk_test_efbx|efbx-paypal|efbx-zarin/', $GLOBALS['wpdb']->rows[1]['setting']) && S::open($r1) == $old && count($GLOBALS['wpdb']->rows) === 2, $r1);
+}
+list($GLOBALS['wpdb']->rows, $GLOBALS['O']) = $keep;
 
 // The add-ons' writes go through the same filters.
 update_option('emsfb_telegram_bot_token', '999:efbx-new-token');
