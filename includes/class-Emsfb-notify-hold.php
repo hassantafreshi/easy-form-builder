@@ -6,7 +6,8 @@
  * (state "addon": the queue's own runs, counts and notice never touch it), and is given to the add-on once when it is
  * back: a row is taken before it is sent (one runner, one send; never repeated, as a send of these add-ons is not).
  *
- * Only an add-on that is switched on, for a form that uses it, and only while its files are not loaded. The form's
+ * Only an add-on that is switched on, for a form that uses it, and only while its files are away: a send of an add-on that
+ * is there and cannot run does not wait (it would go out weeks later), and the owner is told (notice()). The form's
  * structure is not copied, it is read again. A row is forgotten after 30 days, and when its entry was deleted.
  */
 
@@ -21,6 +22,7 @@ class Notify_Hold {
 	const STATE = 'addon';
 	const KEEP = 2592000; // 30 days
 	const HOOKS = array('telegram' => 'efb_3rd_party_telegram_notify', 'googlesheet' => 'efb_3rd_party_google_sheet_sync');
+	const FILES = array('telegram' => 'telegram/telegram-new-efb.php', 'googlesheet' => 'googlesheet/class-Emsfb-googlesheet.php', 'sms' => 'smssended/smsefb.php');
 	const ADDONS = array('telegram' => 'AdnTLG', 'googlesheet' => 'AdnGoS', 'sms' => 'AdnSS');
 	/** @var bool a held send is being made: it is never held again. */
 	private static $releasing = false;
@@ -37,7 +39,34 @@ class Notify_Hold {
 	}
 
 	private static function loaded($channel) {
-		return $channel === 'sms' ? file_exists(EMSFB_PLUGIN_DIRECTORY . '/vendor/smssended/smsefb.php') : (bool) has_action(self::HOOKS[$channel]);
+		return $channel === 'sms' ? file_exists(self::file($channel)) : (bool) has_action(self::HOOKS[$channel]);
+	}
+
+	private static function file($channel) {
+		return EMSFB_PLUGIN_DIRECTORY . '/vendor/' . self::FILES[$channel];
+	}
+
+	/** Whether PHP lacks a function the add-on needs. */
+	private static function unfit($channel) {
+		return function_exists('emsfb_is_addon_compatible_efb') && !emsfb_is_addon_compatible_efb(self::ADDONS[$channel]);
+	}
+
+	/** Whether the add-on cannot run: not fit, or not loaded with its files there for 5 minutes (not put back just now). */
+	private static function broken($channel) {
+		if (self::unfit($channel)) return true;
+		return !self::loaded($channel) && is_file(self::file($channel)) && (int) @filectime(self::file($channel)) < (int) ($_SERVER['REQUEST_TIME'] ?? time()) - 300;
+	}
+
+	/** The owner's notice (Notices): an add-on that is on and cannot run sends nothing. */
+	public static function notice() {
+		if (!current_user_can('manage_options')) return;
+		$own = ($_GET['page'] ?? '') === 'Emsfb_addon'; // phpcs:ignore WordPress.Security -- which screen; Add-ons names the missing functions itself
+		$h = '';
+		foreach (self::ADDONS as $ch => $code) if (self::on($ch) && self::broken($ch) && !($own && self::unfit($ch))) $h .= '<p dir="auto"><strong>' . esc_html(emsfb_get_addon_unavailable_message_efb($code)) . '</strong></p>';
+		if ($h !== '') echo '<div class="notice notice-error efb">' . $h . '<p dir="auto">' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
+			/* translators: under the name of a notification add-on (SMS, Telegram, Google Sheets) that cannot run on this server */
+			. esc_html__('New entries are saved, but nothing is sent through this add-on until it runs again.', 'easy-form-builder')
+			. ' <a href="' . esc_url(admin_url('admin.php?page=Emsfb_addon')) . '">' . esc_html__('Add-ons', 'easy-form-builder') . '</a></p></div>';
 	}
 
 	/** Whether the form uses the add-on (what the add-on itself would answer). */
@@ -57,7 +86,7 @@ class Notify_Hold {
 	 */
 	public static function hold($channel, array $context) {
 		global $wpdb;
-		if (self::$releasing || !isset(self::ADDONS[$channel]) || self::loaded($channel) || !self::on($channel) || !self::used($channel, $context) || !Notify_Queue::ready(true)) return false;
+		if (self::$releasing || !isset(self::ADDONS[$channel]) || self::loaded($channel) || self::broken($channel) || !self::on($channel) || !self::used($channel, $context) || !Notify_Queue::ready(true)) return false;
 		$sms = $channel === 'sms';
 		$now = Notify_Queue::now();
 		unset($context['form_fields'], $context['submitted_values_raw'], $context['integration_values'], $context['integration_value_map'], $context['conditional_webhooks']);

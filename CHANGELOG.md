@@ -22,6 +22,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   becomes an older one after the update (the rows and their values stay; "Prepare to go back" writes them back as the
   others). While the site is prepared to go back, the ZarinPal merchant ID is masked in the page source of the plugin's
   screens like the other payment keys.
+* Fixed: an SMS, Telegram message or Google Sheets row waits only while an update has taken its add-on away. An add-on that
+  is there and cannot run keeps nothing back (it went out weeks later); a notice on the dashboard, Plugins and the
+  plugin's screens names it and the reason. What already waits stays. Test: `tests/test-notify-hold.php`.
 * Fixed: "Prepare to go back" never puts a Stripe secret key of another account next to the older card field's
   publishable key: the older pair stays and the notice says so. A payment key removed on the add-on's key screen while the
   site is prepared does not come back; that screen shows the keys that are saved and can remove them. Stripe, PayPal and

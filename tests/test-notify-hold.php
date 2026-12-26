@@ -135,6 +135,38 @@ t('forms were moved in the same request: the texts come from the add-on, the mes
 $GLOBALS['sent'] = array();
 do_action('efb_3rd_party_telegram_notify', $ctx('T3'));
 t('… and so does the message of the next entry', count($GLOBALS['sent']), 1);
+
+/* A send waits only while an update has taken the add-on away: one that is there and cannot run keeps nothing back, and the owner is told. */
+$GLOBALS['F']['efb_3rd_party_telegram_notify'] = array();
+$GLOBALS['efb_bad'] = array('AdnGoS');
+function emsfb_is_addon_compatible_efb($c) { return !in_array($c, $GLOBALS['efb_bad'] ?? array(), true); }
+function emsfb_get_addon_unavailable_message_efb($c) { return $c . ' cannot run <b>here</b>.'; }
+function current_user_can($c) { return $GLOBALS['efb_can'] ?? true; }
+function esc_html__($s, $d = '') { return $s; }
+function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
+function esc_url($s) { return $s; }
+function admin_url($s = '') { return 'https://site.test/wp-admin/' . $s; }
+$GLOBALS['F']['efb_3rd_party_google_sheet_sync'] = array();
+$told = function () { if (!method_exists('\Emsfb\Notify_Hold', 'notice')) return ''; ob_start(); H::notice(); return (string) ob_get_clean(); };
+Q::$now += 10;
+H::hold('googlesheet', $ctx('T1'));
+t('an add-on that this server cannot run: its sends do not wait', $waiting(), 0);
+H::hold('telegram', $ctx('T1'));
+t('its files came back while this request ran: the send waits', $waiting(), 1);
+$_SERVER['REQUEST_TIME'] = time() + 3600;
+H::hold('telegram', $ctx('T2'));
+t('its files are there for an hour and it does not run: the send does not wait, what waited stays', $waiting(), 1);
+$h = $told();
+t('the owner is told, once for each add-on, with the reason and where to go', array(substr_count($h, 'cannot run'), substr_count($h, 'AdnTLG'), substr_count($h, 'AdnGoS'), strpos($h, '<b>here') === false, substr_count($h, 'page=Emsfb_addon')), array(2, 1, 1, true, 1));
+$_GET['page'] = 'Emsfb_addon';
+t('the Add-ons screen names the server\'s missing PHP functions itself', array(substr_count($told(), 'AdnGoS'), substr_count($told(), 'AdnTLG')), array(0, 1));
+unset($_GET['page']); $GLOBALS['efb_can'] = false;
+t('nobody else sees it', $told(), '');
+$GLOBALS['efb_can'] = true; $GLOBALS['efb_bad'] = array(); $GLOBALS['S']['AdnTLG'] = 0;
+rename($tg, $tg . '-away');
+H::hold('googlesheet', $ctx('T1'));
+t('an update took the files away: the send waits, and this notice says nothing', array($waiting(), $told()), array(2, ''));
+rename($tg . '-away', $tg); $GLOBALS['S']['AdnTLG'] = 1;
 $many = array();
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/includes', FilesystemIterator::SKIP_DOTS)) as $f) {
 	if (substr((string) $f, -4) !== '.php') continue;

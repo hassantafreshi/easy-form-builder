@@ -199,10 +199,6 @@ class Emsfb_Widgets_Helper {
         return EMSFB_PLUGIN_URL . 'includes/admin/assets/image/logo.svg';
     }
 
-    public static function get_icon_svg() {
-        return '<img src="' . esc_url(self::get_logo_url()) . '" alt="Easy Form Builder" width="24" height="24" style="display:block;">';
-    }
-
     public static function is_builder_active($builder) {
         switch ($builder) {
             case 'elementor':
@@ -232,38 +228,6 @@ class Emsfb_Widgets_Helper {
         }
     }
 
-    public static function get_current_editor() {
-
-        if (isset($_GET['action']) && $_GET['action'] === 'elementor') {
-            return 'elementor';
-        }
-
-        if (class_exists('\Elementor\Plugin')) {
-            try {
-                $elementor = \Elementor\Plugin::$instance;
-                if ($elementor && isset($elementor->editor) && $elementor->editor && method_exists($elementor->editor, 'is_edit_mode') && $elementor->editor->is_edit_mode()) {
-                    return 'elementor';
-                }
-            } catch (\Exception $e) {
-
-            } catch (\Error $e) {
-
-            }
-        }
-
-        if (function_exists('vc_is_inline') && vc_is_inline()) {
-            return 'wpbakery';
-        }
-        if (isset($_GET['vc_editable']) && $_GET['vc_editable'] === 'true') {
-            return 'wpbakery';
-        }
-
-        if (function_exists('is_block_editor') && is_block_editor()) {
-            return 'gutenberg';
-        }
-
-        return false;
-    }
 }
 
 Emsfb_Widgets_Helper::get_instance();

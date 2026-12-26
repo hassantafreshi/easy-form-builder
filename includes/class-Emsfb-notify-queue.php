@@ -62,6 +62,7 @@ class Notify_Queue {
 			if (!class_exists('\\Emsfb\\Notices') && is_readable(__DIR__ . '/class-Emsfb-notices.php')) require_once __DIR__ . '/class-Emsfb-notices.php';
 			if (class_exists('\\Emsfb\\Notices')) {
 				Notices::add('notify_failed', array('render' => array(__CLASS__, 'render_notice'), 'priority' => 70, 'severity' => 'error', 'snooze' => false, 'screens' => function ($id) { return $id === 'dashboard' || Notices::is_efb_screen($id); }));
+				if (class_exists('\\Emsfb\\Notify_Hold')) Notices::add('notify_addon', array('render' => array('\\Emsfb\\Notify_Hold', 'notice'), 'priority' => 72, 'severity' => 'error', 'screens' => function ($id) { return $id === 'dashboard' || $id === 'plugins' || Notices::is_efb_screen($id); }));
 			} else {
 				add_action('admin_notices', array(__CLASS__, 'render_notice'));
 			}
