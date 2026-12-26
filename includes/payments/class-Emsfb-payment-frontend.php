@@ -90,7 +90,7 @@ class Frontend {
 			/* translators: %1$s: characters (e.g. +), %2$s: name of the form field (e.g. Email) */
 			'payerChars' => __( 'This payment method does not accept %1$s in "%2$s". Please enter it without %1$s, or choose another payment method.', 'easy-form-builder' ),
 			'neededForPay' => __( 'Needed for the payment', 'easy-form-builder' ),
-			'network' => __( 'We could not reach the site. Check your internet connection and try again. You have not been charged.', 'easy-form-builder' ),
+			'network' => __( 'We could not reach the site. Check your internet connection and try again. You will not be charged twice.', 'easy-form-builder' ),
 			'returnedCancel' => Service::message( 'returned_cancel' ),
 			'rateLimited' => __( 'Too many payment attempts. Please wait a minute and try again.', 'easy-form-builder' ),
 			// P2-PAY-B: a recurring form's summary.

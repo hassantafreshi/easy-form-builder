@@ -368,6 +368,8 @@ class Mock_Provider {
 		$all = self::all();
 		if ( $path === '/v1/ping' ) return self::answer( 200, array( 'ok' => true, 'mode' => $mode ) );
 		if ( $method === 'POST' && $path === '/v1/payments' ) {
+			$slow = (int) get_option( 'efb_mock_slow' ); // ms a slow provider needs to open an order
+			if ( $slow > 0 ) { usleep( min( 5000, $slow ) * 1000 ); wp_cache_delete( 'alloptions', 'options' ); wp_cache_delete( self::OPTION, 'options' ); $all = self::all(); }
 			$idem = isset( $h['Idempotency-Key'] ) ? (string) $h['Idempotency-Key'] : '';
 			foreach ( $all as $p ) {
 				if ( $idem !== '' && $p['idem'] === $idem ) return self::answer( 201, $p );

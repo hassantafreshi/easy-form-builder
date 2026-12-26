@@ -633,12 +633,14 @@ class Service {
 		}
 		self::clear_owner_alert( $slug, $p['mode'], (int) $p['form_id'] );
 		$next = self::public_next( $res->next );
-		Store::transition( $p['id'], 'pending', array(
+		$got = array(
 			'gateway_ref' => substr( $res->gateway_ref, 0, 100 ),
 			'method'      => substr( (string) ( $res->method !== '' ? $res->method : $ctx->method ), 0, 40 ),
 			'expires_at'  => $res->expires_at ? gmdate( 'Y-m-d H:i:s', is_numeric( $res->expires_at ) ? (int) $res->expires_at : strtotime( $res->expires_at ) ) : null,
 			'next_json'   => wp_json_encode_efb_pay( $next ),
-		) );
+		);
+		$moved = Store::transition( $p['id'], 'pending', $got );
+		if ( ! $moved ) Store::update( $p['id'], $got ); // moved meanwhile: money that comes in is found by the reference
 		if ( (string) $res->sub_ref !== '' ) Store::update( $p['id'], array( 'gateway_sub_ref' => substr( (string) $res->sub_ref, 0, 100 ) ) );
 		Store::log_event( $p['id'], $slug, 'api', array( 'type' => 'created', 'from_status' => 'created', 'to_status' => 'pending', 'note' => 'ref ' . $res->gateway_ref ) );
 		$p = Store::get( $p['id'] );
@@ -646,6 +648,12 @@ class Service {
 		if ( in_array( $res->status, array( 'paid', 'authorized' ), true ) ) {
 			self::refresh( $p, 'api' );
 			$p = Store::get( $p['id'] );
+		}
+		// Ended here, or the entry paid with another attempt, while the provider opened this one: nobody is sent there.
+		$paid = Store::finalized_sibling( (int) $p['msg_id'], (int) $p['id'] );
+		if ( $paid || ( ! $moved && in_array( $p['status'], array( 'failed', 'canceled', 'expired' ), true ) ) ) {
+			if ( self::close_remote( $p ) ) self::move( $p, 'canceled', array(), 'api', 'not needed any more' );
+			return $paid ? self::paid_answer( $paid ) : self::fail( 'gateway_error' );
 		}
 		if ( function_exists( 'wp_schedule_single_event' ) ) wp_schedule_single_event( Store::time() + 600, 'emsfb_pmt_reconcile' );
 		$out = self::pay_answer( $p, $next );
@@ -966,11 +974,12 @@ class Service {
 	 * paid or under way and the provider closed those still open. $sure: the visitor said twice that he has not paid; what
 	 * can still be paid then stays open, so a late payment is taken as always.
 	 *
-	 * @return array|null null: go on; else pay_paid (state: status_answer()) or pay_wait (sure: a second step may go on).
+	 * @return array|null null: go on; else pay_paid (state: status_answer()) or pay_wait (sure: a second step may go on; busy: the
+	 *                    money is under way; ref, state: the attempt that is open, which the page follows from now on).
 	 */
 	private static function earlier( array $prev, $sure ) {
 		self::$closed = array();
-		$wait = false; $busy = false;
+		$wait = null; $busy = null; $new = null;
 		foreach ( $prev['msg_id'] ? Store::of_msg( $prev['msg_id'] ) : array( $prev ) as $p ) {
 			$r = array( 'ok' => true );
 			if ( in_array( $p['status'], self::OPEN, true ) && $p['gateway_ref'] !== '' ) {
@@ -978,26 +987,36 @@ class Service {
 				$p = Store::get( $p['id'] );
 			}
 			$open = in_array( $p['status'], self::OPEN, true );
+			if ( $open && $p['gateway_ref'] === '' && Store::time() - strtotime( $p['created_at'] . ' UTC' ) < 120 ) {
+				$new = $p; // another request (a second tab) opens it at the provider right now
+				continue;
+			}
 			if ( $open && $r['ok'] && empty( $r['busy'] ) ) {
 				if ( $p['gateway_ref'] === '' || self::close_remote( $p ) ) { self::$closed[] = $p; continue; }
 				$r = self::refresh( $p, 'api' ); // not closed: perhaps paid at this moment
 				$p = Store::get( $p['id'] );
 				$open = in_array( $p['status'], self::OPEN, true );
 			}
-			if ( in_array( $p['status'], array( 'paid', 'partially_refunded' ), true ) ) {
-				$st = self::status_answer( $p, 'api' );
-				return array( 'success' => false, 'code' => 'pay_paid', 'm' => $st['message'], 'state' => $st );
-			}
-			$wait = $wait || $open;
-			$busy = $busy || ( $open && ! empty( $r['busy'] ) ) || self::other_amount( $p );
+			if ( in_array( $p['status'], array( 'paid', 'partially_refunded' ), true ) ) return self::paid_answer( $p );
+			if ( $open ) $wait = $p;
+			if ( ( $open && ! empty( $r['busy'] ) ) || self::other_amount( $p ) ) $busy = $p;
 		}
-		if ( ! $busy && ( ! $wait || $sure ) ) return null;
+		if ( ! $busy && ! $new && ( ! $wait || $sure ) ) return null;
+		$p = $busy ?: ( $new ?: $wait );
 		$out = self::fail( $busy ? 'pay_busy' : 'pay_wait' );
 		$out['code'] = 'pay_wait';
-		$out['sure'] = ! $busy;
-		$out['state'] = self::status_answer( Store::get( $prev['id'] ), 'api' );
+		$out['sure'] = ! $busy && ! $new;
+		$out['busy'] = (bool) $busy;
+		$out['ref'] = array( 'uid' => $p['uid'], 'sig' => self::sign( $p['uid'], $p['gateway'] ) );
+		$out['state'] = self::status_answer( Store::get( $p['id'] ), 'api' );
 		if ( $busy && ! empty( $out['state']['unsure'] ) ) $out['m'] = $out['state']['message'];
 		return $out;
+	}
+
+	/** Instead of a new attempt: this one was paid. */
+	private static function paid_answer( array $p ) {
+		$st = self::status_answer( $p, 'api' );
+		return array( 'success' => false, 'code' => 'pay_paid', 'm' => $st['message'], 'state' => $st );
 	}
 
 	/** The provider took another amount than the order's (apply_remote_state()): failed here, but money has moved. */
@@ -1331,16 +1350,17 @@ class Service {
 			self::mail_admin( 'duplicate', $p, $note );
 			return true;
 		}
-		foreach ( Store::of_msg( (int) $p['msg_id'] ) as $o ) {
-			// Another attempt of this entry is still open: closed at the provider when it can be, so nobody pays twice.
-			if ( $o['id'] !== $p['id'] && in_array( $o['status'], self::OPEN, true ) && $o['gateway_ref'] !== '' && self::close_remote( $o ) ) self::move( $o, 'canceled', array(), 'api', 'paid with ' . $p['uid'] );
-		}
 		$rows = self::update_entry( $p, array( 'status' => 'paid', 'paymentIntent' => $p['gateway_ref'], 'method' => $p['method'], 'paid_at' => $p['paid_at'], 'pay_uid' => $p['uid'] ), true );
 		Store::log_event( $p['id'], $p['gateway'], 'api', array( 'type' => 'finalized', 'to_status' => 'paid' ) );
 		$form = self::form_rows( $p['form_id'] );
 		if ( function_exists( 'do_action' ) ) {
 			do_action( 'efb_payment_run_actions', $p, 'paid', is_array( $rows ) ? $rows : array(), is_array( $form ) ? $form : array() );
 			do_action( 'efb_payment_paid', $p, array( 'rows' => $rows, 'form' => $form ) );
+		}
+		foreach ( Store::of_msg( (int) $p['msg_id'] ) as $o ) {
+			// Another attempt of this entry is still open: closed at the provider when it can be, so nobody pays twice. Last: the
+			// entry and its mails never wait for a provider.
+			if ( $o['id'] !== $p['id'] && in_array( $o['status'], self::OPEN, true ) && $o['gateway_ref'] !== '' && self::close_remote( $o ) ) self::move( $o, 'canceled', array(), 'api', 'paid with ' . $p['uid'] );
 		}
 		return true;
 	}
@@ -1547,7 +1567,7 @@ class Service {
 
 	/** What the page shows. At most one provider check per 10 seconds per payment. */
 	public static function status_answer( array $p, $source ) {
-		if ( in_array( $p['status'], self::OPEN, true ) ) {
+		if ( in_array( $p['status'], self::OPEN, true ) && $p['gateway_ref'] !== '' ) {
 			$last = $p['last_checked_at'] ? strtotime( $p['last_checked_at'] . ' UTC' ) : 0;
 			if ( Store::time() - $last >= 10 ) {
 				$busy = self::refresh( $p, $source );

@@ -26,6 +26,7 @@
  * 11 the summary shows the amount of the payment that is waiting or failed, not the empty form's.
  * 12 left for the provider and back without its answer (Back, a page loaded again): the payment is asked for first,
  *    and an open one is never called "not charged".
+ * 18 the page holds a payment that failed while a newer one of the same entry is open: it follows that one;
  * 13 the answer to Pay itself is lost: the same attempt again.
  * 14 "I have not paid, start again": closed, paid, under way, cannot be closed (a second press); the focus.
  * 15 Try again, or the form sent again, while the earlier payment may still be paid.
@@ -114,14 +115,15 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   const browser = await launch();
   const page = await browser.newPage();
   const calls = [];
-  let answer = null; let statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 }; let abort = false; let lost = null; let left = 0; let next = { type: 'none' };
+  let answer = null; let statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 }; let abort = false; let lost = null; let left = 0; let byUid = {}; let next = { type: 'none' };
   await page.route('**/*', async (route) => {
     const u = route.request().url();
     if (u.indexOf(ORIGIN + '/?') === 0 || u === ORIGIN + '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body></body></html>' });
     const m = u.match(/\/wp-json\/Emsfb\/v1\/payments\/(create|retry|status)/);
     if (!m) return route.fulfill({ status: 404, body: '' });
     const body = route.request().postData();
-    calls.push({ route: m[1], body: body ? JSON.parse(body) : null });
+    calls.push({ route: m[1], url: u, body: body ? JSON.parse(body) : null });
+    if (m[1] === 'status' && byUid[new URL(u).searchParams.get('p')]) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(byUid[new URL(u).searchParams.get('p')]) });
     if (m[1] === 'status' && lost && left-- > 0) return lost === 'abort' ? route.abort('internetdisconnected') : route.fulfill(lost);
     if (m[1] === 'status') return route.fulfill(Object.assign(statusAnswer.state === 'unknown' ? { status: 404 } : {}, { contentType: 'application/json', body: JSON.stringify(statusAnswer) }));
     if (abort) return route.abort('internetdisconnected');
@@ -207,7 +209,7 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   answer = null; abort = true;
   await page.click('[data-pf-pay]');
   await page.waitForTimeout(500);
-  t('5: the site not reachable → "We could not reach the site … You have not been charged."', (await page.textContent('[data-pf-status]')).indexOf(TEXT.network) !== -1, await page.textContent('[data-pf-status]'));
+  t('5: the site not reachable → "We could not reach the site … You will not be charged twice.", never "not charged"', (await page.textContent('[data-pf-status]')).indexOf(TEXT.network) !== -1 && !/not (been )?charged/i.test(TEXT.network), await page.textContent('[data-pf-status]'));
   abort = false;
   await page.screenshot({ path: path.join(process.env.EFB_TEST_OUT || require('os').tmpdir(), 'pay-field-messages-ltr.png') });
 
@@ -385,7 +387,7 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   w = await press();
   t('14: he had paid: the result, no way to pay again from here', w.text === 'Paid, thank you.' && w.ask.length === 0 && !(await page.$('.efb-pf-retry')), w);
   await again(RET);
-  reply({ success: false, code: 'pay_wait', m: 'We are waiting.', sure: false, state: { state: 'pending', form_id: 9 } });
+  reply({ success: false, code: 'pay_wait', m: 'We are waiting.', sure: false, busy: true, state: { state: 'pending', form_id: 9 } });
   w = await press();
   t('14: the money is under way: said, held, no second step', w.text === 'We are waiting.' && w.pay === 0 && w.ask.join() === TEXT.askNow && await focus() === 'message', [w, await focus()]);
   await again(RET);
@@ -453,6 +455,43 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
     await p2.close();
   }
   lost = null; left = 0;
+
+  // 18: the page holds a payment that failed; another one of the same entry (its answer was lost, a second tab) is open
+  const NEW = { uid: 'Daaaaaaaaaaaaaaaaaaaaa', sig: 'd'.repeat(32) };
+  const old = async () => { byUid = {}; await page.evaluate(() => sessionStorage.clear()); statusAnswer = Object.assign({ state: 'failed', message: 'Declined. You have not been charged.', total_minor: 2700, currency: 'EUR' }, ends); await again(RET); byUid = { [NEW.uid]: { state: 'pending', form_id: 9, poll_until: 0 } }; };
+  const waits = (more) => reply(Object.assign({ success: false, code: 'pay_wait', m: 'Press again.', sure: true, busy: false, ref: NEW, state: { state: 'pending', form_id: 9, poll_until: 0 } }, more));
+  const isHeld = (x, n) => x.pay === 0 && x.ask.length === n && !/not (been )?charged/i.test(x.text);
+  await old(); waits();
+  await page.click('.efb-pf-retry'); await page.waitForTimeout(500); w = await look();
+  t('18: Try again: held with the way on, no "not charged"', w.text === 'Press again.' && isHeld(w, 2) && !(await page.$('.efb-pf-retry')), w);
+  t('18: ...the page asks about the open one', calls.filter((c) => c.route === 'status').pop().url.indexOf(NEW.uid) !== -1);
+  reply({ success: true, closed: false, state: { state: 'pending', form_id: 9, poll_until: 0 } });
+  w = await press(); const r18 = retries().pop();
+  t('18: ...the next press is the second step, for the open one: free', r18.uid === NEW.uid && r18.sig === NEW.sig && r18.sure === 1 && w.pay === 1 && await page.isVisible('.efb-pf-retry'), [r18, w]);
+  await old(); waits();
+  await page.click('.efb-pf-retry'); await page.waitForTimeout(300); answer = null; txt = await again(''); w = await look();
+  t('18: ...loaded again: still held, about the open one', isHeld(w, 2) && calls.some((c) => c.route === 'status' && c.url.indexOf(NEW.uid) !== -1), [txt, w]);
+  await old(); waits({ sure: false, busy: true, m: 'We are waiting.' });
+  await page.click('.efb-pf-retry'); await page.waitForTimeout(500); w = await look();
+  t('18: the newer one is under way: held, no second step', w.text === 'We are waiting.' && isHeld(w, 1), w);
+  await old(); waits({ sure: false });
+  await page.click('.efb-pf-retry'); await page.waitForTimeout(500); w = await look();
+  t('18: a second tab opens it at this moment: held, both buttons', isHeld(w, 2), w);
+  w = await press();
+  t('18: ..."I have not paid" is not the second step yet', retries().pop().sure === 0 && isHeld(w, 2), [retries().pop(), w]);
+  await press();
+  t('18: ...also when it is pressed again', retries().pop().sure === 0, retries().pop());
+  byUid[NEW.uid] = { state: 'paid', form_id: 9, message: 'Paid, thank you.' }; await page.waitForTimeout(4000);
+  t('18: ...paid in the other tab: shown here by itself', (await look()).text === 'Paid, thank you.', await look());
+  byUid = { [NEW.uid]: { state: 'pending', form_id: 9, poll_until: 0 } }; statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 };
+  await again(RET); waits(); w = await press();
+  t('18: "I have not paid" answered about another open one: the page follows that one', isHeld(w, 2) && w.text === 'Press again.', w);
+  await press();
+  t('18: ...and its next press is about it', retries().pop().uid === NEW.uid && retries().pop().sure === 1, retries().pop());
+  // the answer to Try again is lost
+  await old(); answer = null; abort = true; await page.click('.efb-pf-retry'); await page.waitForTimeout(400); abort = false; w = await look();
+  t('18: the answer to Try again is lost: said without "not charged", Pay stays and shows the amount of this payment', w.text.indexOf(TEXT.network) === 0 && !/not (been )?charged/i.test(w.text) && w.pay === 1 && /27\.00/.test(await total()), [w, await total()]);
+  byUid = {}; statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 }; await page.evaluate(() => sessionStorage.clear());
 
   // 13: the answer to Pay itself is lost: nothing has been charged; Pay again is the same attempt, never a second one
   await setup(page, ''); await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); });

@@ -66,7 +66,7 @@ class Efb_Test_Payout_Fake {
 	/** P2-PAY-B: the payer pays a Stripe Checkout session; a subscription session starts its subscription and first invoice. */
 	public static function stripe_pay( $id ) {
 		$s = self::state();
-		if ( ! isset( $s['stripe'][ $id ] ) ) return false;
+		if ( ! isset( $s['stripe'][ $id ] ) || $s['stripe'][ $id ]['status'] !== 'open' ) return false; // as at Stripe: an expired session takes no payment
 		$c = $s['stripe'][ $id ];
 		$c['status'] = 'complete';
 		$c['payment_status'] = $c['amount'] === 0 ? 'no_payment_required' : 'paid';
@@ -649,6 +649,7 @@ class Efb_Test_Payout_Fake {
 			$out = (string) $r->get_param( 'outcome' );
 			$to = '';
 			if ( $gw === 'stripe' ) {
+				if ( $c['status'] === 'expired' && $out !== 'cancel' ) return new WP_REST_Response( array( 'error' => 'This Checkout Session has expired.' ), 410 );
 				if ( $out === 'pay' ) self::stripe_pay( $id );
 				// A declined payment ends the session unpaid (as an async method that failed: checkout.session.async_payment_failed).
 				if ( $out === 'fail' ) self::update( 'stripe', $id, array( 'status' => 'complete', 'payment_status' => 'unpaid', 'pi_status' => 'requires_payment_method', 'last_error' => 'card_declined' ) );

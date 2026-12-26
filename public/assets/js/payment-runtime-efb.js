@@ -720,9 +720,10 @@
       var d = json && json.data ? json.data : {};
       if (!json || !d.success || !d.pay) {
          if (btn) { btn.removeAttribute('aria-busy'); btn.disabled = false; }
+         el._attempt = null; // answers changed now, then Pay: another attempt, not this one's stored answers
          if (isEarlier(d)) { earlier(el, fid, ref, d); return false; }
          status(el, d.m || (netErr ? T('network') : T('noScript')), 'error');
-         el._retryable = d.code !== 'retry_unavailable';
+         el._retryable = d.code !== 'retry_unavailable'; refresh(el);
          return false;
       }
       return follow(el, d.pay, fid);
@@ -905,7 +906,10 @@
       return true;
    }
    function earlier(el, fid, ref, d) {
-      if (!settle(el, fid, ref, d)) confirmIt(el, fid, { uid: ref.uid, sig: ref.sig, poll_until: (d.state || {}).poll_until, say: d.m, sure: d.sure ? 1 : 0, busy: !d.sure });
+      ref = d.ref || ref; // the one that is open: not always the one that was pressed
+      if (settle(el, fid, ref, d)) return;
+      keepLeft(el);
+      confirmIt(el, fid, { uid: ref.uid, sig: ref.sig, poll_until: (d.state || {}).poll_until, say: d.m, sure: d.sure ? 1 : 0, busy: d.busy });
    }
    /** The money may have left already: no second payment while this one is confirmed. */
    async function confirmIt(el, fid, p) {
@@ -926,9 +930,10 @@
          asking = false;
          if (!w.on) return;
          if (!d.code && !d.success && ref.sure) d = { success: true };
-         if (settle(el, fid, ref, d)) { over = true; w.on = false; w.wake(); askBox(el, []); return; }
-         busy = d.code === 'pay_wait' && !d.sure;
-         ref.sure = d.code && d.code !== 'pay_wait' ? ref.sure : 1; // no answer, or it cannot be closed: his next press is the second step
+         var other = d.ref && d.ref.uid !== ref.uid;
+         if (other || settle(el, fid, ref, d)) { over = true; w.on = false; w.wake(); askBox(el, []); if (other) earlier(el, fid, ref, d); return; }
+         busy = d.busy;
+         if (!d.code || d.sure) ref.sure = 1; // no answer, or it cannot be closed: his next press is the second step
          own = d.m || T('unsure');
          draw();
       };

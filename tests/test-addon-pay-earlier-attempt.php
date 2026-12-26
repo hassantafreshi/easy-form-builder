@@ -8,7 +8,8 @@
  *  3 ZarinPal: nothing can close an attempt (the second step); one that is paid beside a finished entry is not verified,
  *    ZarinPal gives that money back by itself;
  *  4 Omise: the PromptPay charge is expired;
- *  5 Mollie, Payplug, PayTabs: which answers mean that the payer has done his part.
+ *  5 Mollie, Payplug, PayTabs: which answers mean that the payer has done his part;
+ *  6 "Try again" in two tabs at once, and with an answer that was lost: Stripe, PayPal, ZarinPal.
  *
  * Run: php tests/test-addon-pay-earlier-attempt.php
  */
@@ -91,7 +92,8 @@ $F::update('paypal', $p['gateway_ref'], array('status' => 'APPROVED'));
 $r = ae_retry($p);
 $t('2: PayPal: approved before Try again: that payment is taken', array($r['code'], ae_st($p)), array('pay_paid', 'paid'));
 $p = ae_new('paypalcheckout', 'eur', '25');
-Store::update($p['id'], array('status' => 'expired'));
+Store::transition($p['id'], 'expired');
+$t('2: PayPal: ...the order has run out here', ae_st($p), 'expired');
 $F::update('paypal', $p['gateway_ref'], array('status' => 'APPROVED'));
 $t('2: PayPal: an order that ran out here and is approved late is still taken', ae_ask($p), 'paid');
 $g = Registry::get('paypalcheckout');
@@ -125,6 +127,25 @@ $p = ae_new('omise', 'thb', '4000');
 efb_omise_set($p['gateway_ref'], 'charge-successful.json');
 $r = ae_retry($p);
 $t('4: Omise: the old QR code was paid: the result', array($r['code'], $r['state']['state'] ?? ''), array('pay_paid', 'paid'));
+
+/* ---- 6. two tabs, a lost answer ---- */
+$hook = null; $in = false;
+add_filter('pre_http_request', function ($pre, $args, $url) use (&$hook, &$in) { // another request while the provider opens an order
+	if ($hook && !$in && ($args['method'] ?? '') === 'POST' && preg_match('#(/checkout/sessions|/checkout/orders|payment/request\.json)$#', $url)) { $in = true; $f = $hook; $hook = null; $f(); $in = false; }
+	return $pre;
+}, 1, 3);
+foreach (array('stripecheckout' => array('eur', '25', 'stripe'), 'paypalcheckout' => array('eur', '25', 'paypal'), 'zarinpalgate' => array('irr', '4500000', 'zarinpal')) as $slug => $c) {
+	$p = ae_new($slug, $c[0], $c[1]); Store::transition($p['id'], 'failed');
+	$b = null; $hook = function () use ($p, &$b) { $b = ae_retry($p); };
+	$a = ae_retry($p); $x = Store::find_by_uid($a['pay']['uid'] ?? '');
+	$t("6: $slug: two tabs: one goes to the provider, the other one waits for it", array($a['success'], $x['status'], $x['gateway_ref'] !== '', $b['code'] ?? '', $b['ref']['uid'] ?? ''), array(true, 'pending', true, 'pay_wait', $x['uid']));
+	if ($slug === 'stripecheckout') $F::stripe_pay($x['gateway_ref']); else $F::update($c[2], $x['gateway_ref'], array('status' => $slug === 'zarinpalgate' ? 'PAID' : 'APPROVED'));
+	$t("6: $slug: ...paid there: paid here", ae_ask($x), 'paid');
+	$p = ae_new($slug, $c[0], $c[1]); Store::transition($p['id'], 'failed'); ae_retry($p); // its answer was lost
+	$r = ae_retry($p);
+	if (!$r['success']) { $s = Store::find_by_uid($r['ref']['uid'] ?? ''); $t("6: $slug: lost answer: the page is told about the open one", array($r['sure'], $r['state']['state'], $s['id'] > $p['id']), array(true, 'pending', true)); $r = ae_retry($s ?: $p, 1); }
+	$t("6: $slug: lost answer: the visitor goes on", $r['success'], true);
+}
 
 /* ---- 5. "the payer has done his part" ---- */
 $answer = null;

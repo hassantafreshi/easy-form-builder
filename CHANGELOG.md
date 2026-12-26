@@ -29,7 +29,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   gateway can do that, and he goes on at once; when it cannot be closed or the provider does not answer he is asked to
   wait, and a second press of "I have not paid, start again" goes on. A payment that arrives late is still taken, once
   for the entry, and a second one is named to the owner. "Try again" of a subscription starts the subscription again (it
-  asked for a single payment). For add-ons: `Gateway::cancel()` returns ok only when nobody can pay any more, and
+  asked for a single payment). "Try again" in two tabs at once, or once more after its answer was lost: the page follows
+  the payment that is open, and the entry and its mails are complete before another one is closed. For add-ons: `Gateway::cancel()` returns ok only when nobody can pay any more, and
   `Remote_State` has `processing`. Tests: `tests/test-pay-earlier-attempt.php`, `tests/test-pay-back-wp.js`.
   Which add-ons close the earlier payment: Stripe (the Checkout Session is expired), PayPal (an order that was closed is
   not captured), Omise (the QR code is expired), Mollie, Payplug and Xendit (as before). PayTabs, Paymob, Tap and ZarinPal

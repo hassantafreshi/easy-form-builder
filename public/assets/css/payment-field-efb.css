@@ -96,7 +96,7 @@
 /* "Try again" sits on its own line under the message, never over the text, on either side. */
 .efb-pf-ask { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .5rem; }
 .efb-pf-ask .btn { min-height: 44px; margin: 0; padding: .4rem 1rem; white-space: normal; }
-.efb-pf-status .efb-pf-retry { display: flex; width: fit-content; margin-block-start: .5rem; margin-left: 0 !important; margin-right: 0 !important; }
+.efb-pf-status .efb-pf-retry { display: flex; align-items: center; min-height: 44px; width: fit-content; margin-block-start: .5rem; margin-left: 0 !important; margin-right: 0 !important; }
 /* Mixed-language text (an English sentence not yet translated on a right-to-left page, an amount
    in Arabic-Indic digits next to Latin text): each paragraph takes the direction of its own first
    letter, so its full stop stays at its end. */

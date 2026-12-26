@@ -9,7 +9,10 @@
  *  4 the form sent again (payments/create with pay.prev);
  *  5 back through the provider's cancel link: "left before paying" only when the provider has just said so;
  *  6 a return to an attempt that was closed here asks the provider too; an entry paid by another attempt says paid;
- *  7 a payment of another amount never reads "not charged".
+ *  7 a payment of another amount never reads "not charged";
+ *  9 "Try again" in two tabs at once: the attempt being opened at the provider is waited for, never closed or lost;
+ * 10 the page holds a failed attempt while a newer one is open: the answer names that one, and the way on;
+ * 11 the entry and its mails are complete before another open attempt is closed at the provider.
  *
  * Run: php tests/test-pay-earlier-attempt.php
  */
@@ -157,6 +160,69 @@ Store::update($p['id'], array('quote' => json_encode($q)));
 $r = ea_retry($p);
 $new = Store::find_by_uid($r['pay']['uid']);
 $t('8: Try again on the first payment of a subscription starts the subscription, not one single payment', array($new['kind'], $new['gateway_sub_ref'] !== ''), array('subscription', true));
+
+/* ---- 9. two tabs ---- */
+// Runs $hook while the next order is being opened at the provider (another request of the same visitor).
+$hook = null; $in = false;
+add_filter('pre_http_request', function ($pre, $args, $url) use (&$hook, &$in) {
+	if ($hook && !$in && ($args['method'] ?? '') === 'POST' && preg_match('#/v1/payments$#', $url)) { $in = true; $f = $hook; $hook = null; $f(); $in = false; }
+	return $pre;
+}, 1, 3);
+$failed_one = function () use ($db) { $p = ea_new($db); Mock_Provider::set_status($p['gateway_ref'], 'failed'); Service::refresh($p, 'status'); return Store::get($p['id']); };
+$order_of = function ($uid) { foreach (Mock_Provider::all() as $ref => $o) if (($o['metadata']['efb_uid'] ?? '') === $uid) return $ref; return ''; };
+$p = $failed_one(); $b = $c = null;
+$hook = function () use ($p, &$b, &$c) { $b = ea_retry($p); $c = ea_close($p, 1); };
+$a = ea_retry($p);
+$t('9: the first tab gets its payment page', array($a['success'], $a['pay']['status'] ?? ''), array(true, 'pending'));
+$t('9: the second one waits, follows that payment, and has no "sure" yet', array($b['success'], $b['code'] ?? '', $b['sure'] ?? null, $b['busy'] ?? null, $b['ref'] ?? null, $b['state']['state'] ?? '', Store::count_by_msg($p['msg_id'])), array(false, 'pay_wait', false, false, array('uid' => $a['pay']['uid'], 'sig' => $a['pay']['sig']), 'pending', 2));
+$t('9: ...also with "I have not paid, start again"', array($c['code'] ?? '', $c['sure'] ?? null), array('pay_wait', false));
+$x = Store::find_by_uid($a['pay']['uid']);
+$t('9: the provider\'s reference is stored', $x['gateway_ref'], $order_of($x['uid']));
+Mock_Provider::set_status($order_of($x['uid']), 'paid');
+ea_return($x);
+$t('9: paid there: paid here, the entry is complete', array(ea_st($x), !empty(Store::get($x['id'])['finalized_at'])), array('paid', true));
+// The attempt was ended here before the provider answered (a very slow one).
+$p = $failed_one();
+$hook = function () use ($p) { $x = Store::of_msg($p['msg_id']); $x = end($x); Store::transition($x['id'], 'pending'); Store::transition($x['id'], 'canceled'); };
+$a = ea_retry($p); $x = Store::of_msg($p['msg_id']); $x = end($x); $ref = $order_of($x['uid']);
+$t('9: ended here meanwhile: nobody is sent to the provider, the order is known and closed there', array($a['success'], isset($a['pay']), $x['gateway_ref'], Mock_Provider::all()[$ref]['status']), array(false, false, $ref, 'canceled'));
+Mock_Provider::set_status($ref, 'paid'); ea_return($x);
+$t('9: ...money that comes in all the same is taken', ea_st($x), 'paid');
+// The earlier one is paid while the next one is being opened.
+$stuck(1); $p = ea_new($db);
+$hook = function () use ($p) { Mock_Provider::set_status($p['gateway_ref'], 'paid'); Service::refresh($p, 'webhook'); };
+$a = ea_retry($p, array('sure' => 1));
+$stuck(0);
+$t('9: the earlier one is paid meanwhile: its result, no other payment page', array($a['success'], $a['code'] ?? '', $a['state']['state'] ?? ''), array(false, 'pay_paid', 'paid'));
+// A request that ended before it knew the reference.
+$p = $failed_one();
+$x = Store::insert(array_merge(array_intersect_key($p, array_flip(array('form_id', 'field_id', 'msg_id', 'track', 'gateway', 'mode', 'amount_minor', 'currency', 'kind', 'quote', 'return_to', 'locale'))), array('attempt_key' => ea_key())));
+$t('9: an attempt without a reference: a new one waits', ea_retry($p)['code'] ?? '', 'pay_wait');
+$db->query("UPDATE wp_emsfb_pmt_ SET created_at = '" . Store::now(-200) . "' WHERE id = " . (int) $x['id']);
+$t('9: ...minutes later nothing will come of it: the visitor goes on', array(ea_retry($p)['success'], ea_st($x)), array(true, 'canceled'));
+
+/* ---- 10. the page holds a failed attempt, a newer one is open ---- */
+$stuck(1);
+$p = $failed_one(); $lost = Store::find_by_uid(ea_retry($p)['pay']['uid']); // its answer never reached the page
+$r = ea_retry($p);
+$t('10: the answer is about the open one, with the second step', array($r['code'], $r['sure'], $r['ref']['uid'] ?? '', $r['state']['state']), array('pay_wait', true, $lost['uid'], 'pending'));
+$t('10: ...no "not charged"', (bool) preg_match('/not (been )?charged/i', $r['m'] . $r['state']['message']), false);
+$again = $r['ref'] ?? ea_ref($p);
+$t('10: ...the second step goes on', array(ea_post($again + array('close' => 1, 'sure' => 1))['success'], Service::retry($again + array('attempt_key' => ea_key(), 'sure' => 1))['success']), array(true, true));
+$p = $failed_one(); $lost = Store::find_by_uid(ea_retry($p)['pay']['uid']);
+Mock_Provider::set_status($lost['gateway_ref'], 'processing');
+$r = ea_retry($p, array('sure' => 1));
+$t('10: the newer one is under way: its state, no second step', array($r['code'], $r['sure'], $r['busy'] ?? null, $r['ref']['uid'] ?? '', $r['state']['state'], $r['state']['can_retry']), array('pay_wait', false, true, $lost['uid'], 'pending', false));
+
+/* ---- 11. the entry first ---- */
+$a = ea_new($db); $b = Store::find_by_uid(ea_retry($a, array('sure' => 1))['pay']['uid']); $stuck(0);
+Mock_Provider::set_status($b['gateway_ref'], 'paid');
+$seen = null;
+add_action('efb_payment_status_changed', function ($p, $from, $to) use (&$seen, $a, $db) { if ((int) $p['id'] === (int) $a['id'] && $to === 'canceled') $seen = $db->get_var('SELECT read_ FROM wp_emsfb_msg_ WHERE msg_id = ' . (int) $a['msg_id']); }, 10, 3);
+$at = array();
+add_action('efb_payment_paid', function () use (&$at, $a) { $at[] = ea_st($a); });
+Service::refresh($b, 'webhook');
+$t('11: the other open attempt is closed once the entry is complete and its actions ran', array($at, (string) $seen, ea_st($a)), array(array('pending'), '0', 'canceled'));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
