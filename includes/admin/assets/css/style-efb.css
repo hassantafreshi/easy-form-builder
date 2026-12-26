@@ -1343,7 +1343,7 @@ a.efb.btn {	text-decoration: none;
 /* Five stars stay in one row: on a phone they get a little narrower. */
 :is(.efb.t-matrix, .efbField[data-tag="pointr5"]) .efb.btn[data-point] {	flex: 0 1 45px; min-width: 0; padding-inline: 0 !important; text-align: center; }
 /* The form is as wide as its column: with a row's margins (-12px) a theme's box with overflow: hidden scrolled sideways. */
-.efb.row:is(.body_efb, .efb-gate-wrap) {	margin-inline: 0; }
+.efb.row:is(.body_efb, .efb-gate-wrap) {	margin-inline: 0; min-width: min(100%, 240px); } /* beside a floated column that fills the line the form had no width: now it goes below it */
 .efb.row:is(.body_efb:not(.card, .efb-sheet, .efb-own-bg), .efb-gate-wrap) {	padding-inline: 0 !important; } /* on a ground of its own (core-efb.js) the side space stays */
 @media (min-width:2000px) {
       .efb.fs-1 {            font-size: 90px !important     }
