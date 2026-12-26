@@ -10,7 +10,8 @@
  *     these still hold the replaced key; the replaced one is kept encrypted;
  *  5  the same without "Prepare to go back";
  *  6  a key changed in the new payment field since the move is the one given back;
- *  7  a failed write, or a key that cannot be read, loses nothing; a second run changes nothing.
+ *  7  a failed write, or a key that cannot be read, loses nothing; a second run changes nothing;
+ *  8  requests at the same moment (the first ones after an update): one of them moves the keys, none loses them.
  *
  * Run: php tests/test-pay-keys-goback.php
  */
@@ -38,6 +39,8 @@ function wp_salt($s = '') { return $GLOBALS['salt']; }
 function get_current_user_id() { return 1; }
 function wp_date($f) { return gmdate($f); }
 function is_admin() { return $GLOBALS['ADM']; }
+function has_action($h, $cb) { return isset($GLOBALS['ACT'][ltrim($cb[0], '\\')]) ? 4 : false; }
+function remove_action($h, $cb, $p) { unset($GLOBALS['ACT'][ltrim($cb[0], '\\')]); return true; }
 function current_user_can($c) { return true; }
 function check_admin_referer($a) { return true; }
 function sanitize_text_field($s) { return $s; }
@@ -48,7 +51,7 @@ class EfbRedirect extends Exception {}
 function wp_safe_redirect($u) { throw new EfbRedirect($u); }
 function emsfb_json_normalize_efb($raw) { return (string) $raw; }
 function emsfb_json_decode_efb($raw, $assoc = false) { return json_decode((string) $raw, $assoc); }
-function get_setting_Emsfb($mode = 'decoded') { if ($mode === '_clear_cache') return true; $d = json_decode((string) $GLOBALS['wpdb']->last()); return $d ? \Emsfb\Setting_Secrets::open($d) : new stdClass(); }
+function get_setting_Emsfb($mode = 'decoded') { if ($mode === '_clear_cache') return true; $d = json_decode((string) $GLOBALS['wpdb']->get_var('SELECT setting')); return $d ? \Emsfb\Setting_Secrets::open($d) : new stdClass(); }
 function __($s, $d = '') { return $s; }
 function admin_url($p = '') { return 'http://site.test/wp-admin/' . $p; }
 function wp_mail() { return true; }
@@ -60,24 +63,36 @@ function wp_nonce_field(...$a) { return ''; }
 function efb_addon_contract_versions() { return array('legacy_gateway' => array('version' => 1.2, 'min' => 1)); }
 
 class EfbGoBackDb {
-	public $prefix = 'wp_'; public $rows = array(); public $last_error = ''; public $fail = false; public $writes = 0;
+	public $prefix = 'wp_'; public $options = 'wp_options'; public $rows = array(); public $last_error = ''; public $fail = false; public $writes = 0;
+	public $lock = 0; // the lock row
 	public function suppress_errors($s = true) { return false; }
 	public function last() { return $this->rows ? $this->rows[max(array_keys($this->rows))]['setting'] : null; }
+	public function prepare($q, ...$a) { return $q; }
+	public function query($q) {
+		$this->step();
+		if (strpos($q, 'DELETE') === 0) { $this->lock = 0; return 1; }
+		if (!$this->lock) return $this->lock = 1;
+		if (class_exists('Fiber') && Fiber::getCurrent()) Fiber::suspend('wait');
+		return 0;
+	}
+	/** Between two steps another request may run (8). */
+	private function step() { if (class_exists('Fiber') && Fiber::getCurrent()) Fiber::suspend(); }
 	public function get_var($q) {
+		$this->step();
 		if (stripos($q, 'COUNT(*)') !== false) return count($this->rows);
 		if (stripos($q, 'MAX(id)') !== false) return $this->rows ? max(array_keys($this->rows)) : null;
 		if (preg_match('/WHERE id = (\d+)/', $q, $m)) return $this->rows[(int) $m[1]]['setting'] ?? null;
 		return stripos($q, 'SELECT setting') !== false ? $this->last() : null;
 	}
 	public function get_results($q, $o = null) { return array(); }
-	public function update($t, $data, $where) { if ($this->fail) return false; $this->writes++; $this->rows[$where['id']] = array_merge($this->rows[$where['id']], $data); return 1; }
+	public function update($t, $data, $where) { $this->step(); if ($this->fail) return false; $this->writes++; $this->rows[$where['id']] = array_merge($this->rows[$where['id']], $data); return 1; }
 	public function insert($t, $data) { return $this->fail ? false : 1; }
 }
 $GLOBALS['wpdb'] = new EfbGoBackDb();
 $src = (string) file_get_contents("$root/includes/functions.php");
 $a = strpos($src, '/** Whether this request holds the settings lock');
 $b = strpos($src, "\n    }\n", strpos($src, 'public static function set_setting_Emsfb'));
-eval('class efbFunction { public function text_efb($k) { return array(); } ' . substr($src, $a, $b - $a + 6) . ' }');
+eval('class efbFunction { public function text_efb($k) { return array(); } ' . str_replace('usleep(25000)', 'usleep(1)', substr($src, $a, $b - $a + 6)) . ' }');
 preg_match('/    public static function settings_option_efb\(\$json\) \{.*?\n    \}\n/s', (string) file_get_contents("$root/includes/class-Emsfb.php"), $om);
 eval('class Emsfb { ' . ($om[0] ?? '') . ' }');
 function get_efbFunction() { static $f; return $f ?: $f = new efbFunction(); }
@@ -95,7 +110,8 @@ $row = function () { return json_decode((string) $GLOBALS['wpdb']->last(), true)
 $old = function () use ($row, $K) { $r = $row(); $o = array(); foreach ($K as $k => $v) $o[$k] = $r[$k] ?? null; return $o; };
 $put = function (array $v) use ($row) { $GLOBALS['wpdb']->rows[3]['setting'] = json_encode(array_merge($row(), $v)); };   // what an older version writes: plain text
 $post = function ($do) { $_SERVER['REQUEST_METHOD'] = 'POST'; try { S::$do(); } catch (EfbRedirect $e) { return $e->getMessage(); } return ''; };
-$init = function () use ($has) { if ($has) \Emsfb\Payments\Keys_Back::sync(); };
+$free = function () { if (method_exists('\Emsfb\Payments\Keys_Back', 'free')) \Emsfb\Payments\Keys_Back::free(); };
+$init = function () use ($has, $free) { if ($has) \Emsfb\Payments\Keys_Back::sync(); $free(); };
 $pgw = function ($slug, $key, $mode, $public = false) { $s = G::load($slug); return array($s->mode(), $public ? $s->get($key, $mode) : $s->secret($key, $mode)); };
 /** A site updated from 4.3.1 to 4.4.0: the add-ons' move done, the new payment fields' settings seeded with the same keys. */
 $moved = function () use ($K) {
@@ -226,6 +242,45 @@ $GLOBALS['salt'] = 'salt-one'; $init();
 t('7 … and they are written once the old security keys are back', $old(), $K);
 $moved(); unset($GLOBALS['O']['emsfb_secrets_at_rest']);
 t('7 the button is offered whenever there are payment keys an older version cannot read', S::at_rest());
+
+/* 8 */
+if ($real && class_exists('Fiber')) {
+	$first = function () use ($moved, $K, $put) { $moved(); $put($K + array('pay_stripe' => null, 'pay_paypal' => null, 'pay_persiapay' => null)); $GLOBALS['O'] = array('emsfb_secrets_at_rest' => 2); }; // 4.3.1's row, nothing moved yet
+	$request = function () use ($C, $free) { // the "init" of one request
+		\Emsfb\Payments\Keys_Back::sync(); foreach ($C as $c) if (isset($GLOBALS['ACT'][ltrim($c, '\\')])) $c::migrate();
+		$free();
+	};
+	$ref = array(new ReflectionProperty('efbFunction', 'settings_lock_held_efb')); if (property_exists('\Emsfb\Payments\Keys_Back', 'held')) $ref[] = new ReflectionProperty('\Emsfb\Payments\Keys_Back', 'held');
+	$act = array_fill_keys(array_map(function ($c) { return ltrim($c, '\\'); }, $C), 1);
+	// What a request keeps for itself: whether it holds the lock, its hooks, who is logged in.
+	$run = function (&$r) use ($ref, $C) {
+		foreach ($ref as $i => $p) $p->setValue(null, $r['held'][$i] ?? 0);
+		$GLOBALS['ACT'] = $r['act']; $GLOBALS['ADM'] = $r['adm']; foreach ($C as $c) $c::forget();
+		$r['says'] = $r['f']->isStarted() ? $r['f']->resume() : $r['f']->start();
+		foreach ($ref as $i => $p) $r['held'][$i] = $p->getValue();
+		$r['act'] = $GLOBALS['ACT'];
+	};
+	$go = function (&$r, &$other, $steps) use ($run) { for ($i = 0; $i < $steps && !$r['f']->isTerminated(); $i++) { $run($r); while ($r['says'] === 'wait' && $GLOBALS['wpdb']->lock && !$other['f']->isTerminated()) $run($other); } };
+	foreach (array('a visitor' => false, 'an admin' => true) as $who => $adm) {
+		$bad = array(); $tried = 0;
+		for ($n = 1; $n < 90; $n++) for ($m = 1; $m < 90; $m++) {
+			$first(); $tried++;
+			$x = array('f' => new Fiber($request), 'act' => $act, 'adm' => $adm, 'held' => array()); $y = array('adm' => true, 'f' => new Fiber($request)) + $x;
+			$go($x, $y, $n); $xd = $x['f']->isTerminated(); $go($y, $x, $m); $yd = $y['f']->isTerminated(); $go($x, $y, 999); $go($y, $x, 999);
+			$GLOBALS['ADM'] = true; $GLOBALS['ACT'] = $act; foreach ($ref as $p) $p->setValue(null, 0); foreach ($C as $c) $c::forget();
+			$a = $keys(); $request(); foreach ($C as $c) $c::forget();
+			if (array($a, $keys(), array_filter($old()), (int) $GLOBALS['wpdb']->lock) !== array($K, $K, array(), 0)) $bad[] = "$n/$m";
+			if ($xd) break 2;
+			if ($yd) break;
+		}
+		t("8 two requests at once, $who and an admin, whichever step one waits at: no key is lost, and the next request has moved them all", array($tried > 20, count($bad), array_slice($bad, 0, 5)), array(true, 0, array()));
+	}
+	$GLOBALS['ACT'] = $act; $first(); $GLOBALS['wpdb']->lock = 1; $b = $GLOBALS['wpdb']->rows; $w = microtime(true);
+	if (count($ref) > 1) $request(); // (before that rule each write waited 5 s)
+	t('8 while another request holds the settings nothing is moved and nobody waits; the keys in use stay the same', array(count($ref) > 1, $GLOBALS['wpdb']->rows === $b, $keys(), microtime(true) - $w < 1), array(true, true, $K, true));
+	$GLOBALS['wpdb']->lock = 0; $GLOBALS['ACT'] = $act; $request();
+	t('8 … and the next request moves them', array($keys(), array_filter($old())), array($K, array()));
+}
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

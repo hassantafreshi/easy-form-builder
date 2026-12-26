@@ -10,6 +10,8 @@
  *  - after the next update a key changed in the older version wins, with or without that step: over pay_<type>, and in
  *    the new payment field's settings (emsfb_pgw_<slug>) where these still hold the key it replaced. The add-on then
  *    moves the keys as on a first update.
+ * One request at a time (the settings lock): an add-on's move and run() read, write, read back and write again; two at
+ * once could each empty the copy the other one relies on. A request that finds the lock taken leaves the keys as they are.
  * Every replaced key is kept encrypted in emsfb_pay_keys_replaced; no key is ever shown or logged.
  */
 namespace Emsfb\Payments;
@@ -34,11 +36,18 @@ class Keys_Back {
 		'persiapay' => array( 'zarinpalgate', array( 'merchant' => array( 'payToken', true, 'merchant_id' ) ) ),
 	);
 
+	/** type => the add-on's class whose migrate() (init, 4) moves the keys. */
+	const MOVERS = array( 'stripe' => 'Emsfb\Stripe_Keys_Efb', 'paypal' => 'Emsfb\Paypal_Keys_Efb', 'persiapay' => 'Emsfb\PersiaPay_Keys_Efb' );
+
+	/** Whether this request holds the settings lock until the add-ons' moves are done (free()). */
+	private static $held = false;
+
 	/** While the keys are written under the older names: Setting_Secrets leaves them in plain text for the add-on's move. */
 	public static $writing = false;
 
 	public static function register() {
 		add_action( 'init', array( __CLASS__, 'sync' ), 3 ); // before the add-ons' own move (4)
+		add_action( 'init', array( __CLASS__, 'free' ), 5 );
 		foreach ( array_keys( self::MAP ) as $type ) {
 			add_filter( 'pre_option_' . self::mark( $type ), static function ( $v ) { return S::plaintext_mode() ? 1 : $v; } );
 		}
@@ -82,8 +91,28 @@ class Keys_Back {
 		return false;
 	}
 
-	/** init, on the admin's screens and on every request that sends something: is there anything to write? */
+	/** The settings lock, without waiting, until free(). */
+	private static function hold() {
+		if ( ! self::$held && \efbFunction::settings_lock_efb( true, 0 ) ) {
+			self::$held = true;
+			register_shutdown_function( array( __CLASS__, 'free' ) );
+		}
+		return self::$held;
+	}
+
+	public static function free() {
+		if ( self::$held ) \efbFunction::settings_lock_efb( false );
+		self::$held = false;
+	}
+
+	/**
+	 * init: an add-on's first move waits for its turn (any request); on the admin's screens and on every request that sends
+	 * something: is there anything to write?
+	 */
 	public static function sync() {
+		foreach ( class_exists( '\efbFunction' ) ? self::MOVERS : array() as $type => $c ) {
+			if ( has_action( 'init', array( $c, 'migrate' ) ) && (int) get_option( self::mark( $type ), 0 ) < 1 && ! self::hold() ) remove_action( 'init', array( $c, 'migrate' ), 4 ); // the next request
+		}
 		if ( ! is_admin() && ( ! isset( $_SERVER['REQUEST_METHOD'] ) || $_SERVER['REQUEST_METHOD'] === 'GET' ) ) return;
 		$s = function_exists( 'get_setting_Emsfb' ) ? get_setting_Emsfb( 'decoded' ) : null;
 		if ( ! is_object( $s ) || ! S::key_ready() || ! S::crypto() ) return;
@@ -98,7 +127,7 @@ class Keys_Back {
 				if ( $last === null ) $last = self::last( get_option( self::LAST, array() ) );
 				if ( $back ? array_filter( $cur ) == ( $last[ $type ] ?? array() ) : ! isset( $last[ $type ] ) && (int) get_option( self::mark( $type ), 0 ) < 1 ) continue; // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- the same keys in any order
 			}
-			self::run();
+			if ( self::hold() ) self::run();
 			return;
 		}
 	}
@@ -108,7 +137,12 @@ class Keys_Back {
 	 * @return bool false when something was not written or a key cannot be read (the site's security keys changed)
 	 */
 	public static function run() {
-		$row = S::crypto() && S::key_ready() && class_exists( '\efbFunction' ) ? S::table_row() : null;
+		if ( ! S::crypto() || ! S::key_ready() || ! class_exists( '\efbFunction' ) || ! \efbFunction::settings_lock_efb( true ) ) return false;
+		try { return self::write(); } finally { \efbFunction::settings_lock_efb( false ); }
+	}
+
+	private static function write() {
+		$row = S::table_row();
 		if ( ! $row ) return false;
 		$back = S::plaintext_mode();
 		$last = (array) get_option( self::LAST, array() );
@@ -117,6 +151,7 @@ class Keys_Back {
 		$set = $keep = $done = $follow = $gone = array();
 		foreach ( self::MAP as $type => $m ) {
 			$own = self::own( $row, $type );
+			if ( ! $back && $own && ! array_filter( array_map( static function ( $f ) use ( $row ) { return self::older( $row, $f[0] ); }, $m[1] ) ) ) continue; // moved meanwhile
 			$newer = $back && $own ? self::gateway_newer( $type, $own ) : array();
 			$vals = $from = $to = $old = array();
 			foreach ( $m[1] as $k => $f ) {

@@ -13934,8 +13934,8 @@ public function addon_add_efb($value) {
 		return is_user_logged_in() && current_user_can('manage_options');
 	}
 
-	/** Whether this request holds the settings lock (set_setting_Emsfb()). */
-	private static $settings_lock_held_efb = false;
+	/** Whether this request holds the settings lock, and how many times over (set_setting_Emsfb(); Payments\Keys_Back around several writes). */
+	private static $settings_lock_held_efb = 0;
 
 	/**
 	 * The settings lock: one row in wp_options made with INSERT IGNORE (the way WordPress' own WP_Upgrader::create_lock()
@@ -13944,30 +13944,31 @@ public function addon_add_efb($value) {
 	 * without it (as before) rather than losing the save.
 	 *
 	 * @param bool $acquire true takes it, false lets it go.
+	 * @param int  $wait    Seconds to wait for it (0: one try).
 	 * @return bool Whether this request holds it (acquire) / true (release).
 	 */
-	public static function settings_lock_efb($acquire) {
+	public static function settings_lock_efb($acquire, $wait = 5) {
 		global $wpdb;
 		if (!is_object($wpdb) || empty($wpdb->options)) {
 			return false;
 		}
 		$name = 'emsfb_setting_lock';
 		if (!$acquire) {
-			if (self::$settings_lock_held_efb) {
+			if (self::$settings_lock_held_efb && !--self::$settings_lock_held_efb) {
 				$wpdb->query($wpdb->prepare("DELETE FROM `{$wpdb->options}` WHERE option_name = %s", $name));
-				self::$settings_lock_held_efb = false;
 			}
 			return true;
 		}
 		if (self::$settings_lock_held_efb) {
+			self::$settings_lock_held_efb++;
 			return true;
 		}
-		$deadline = microtime(true) + 5;
+		$deadline = microtime(true) + $wait;
 		$suppress = $wpdb->suppress_errors(true);
 		do {
 			$got = $wpdb->query($wpdb->prepare("INSERT IGNORE INTO `{$wpdb->options}` (`option_name`, `option_value`, `autoload`) VALUES (%s, %s, 'no') /* LOCK */", $name, (string) time()));
 			if ($got) {
-				self::$settings_lock_held_efb = true;
+				self::$settings_lock_held_efb = 1;
 				break;
 			}
 			$since = (int) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM `{$wpdb->options}` WHERE option_name = %s", $name));
@@ -13978,7 +13979,7 @@ public function addon_add_efb($value) {
 			usleep(25000);
 		} while (microtime(true) < $deadline);
 		$wpdb->suppress_errors($suppress);
-		return self::$settings_lock_held_efb;
+		return self::$settings_lock_held_efb > 0;
 	}
 
 	public static function set_setting_Emsfb ($newSettings, $email = '')
