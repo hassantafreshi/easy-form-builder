@@ -1397,6 +1397,7 @@ function fetch_uploadFile(file, id, pl, nonce_msg,page_id ,fid ,sid,options) {
     formData.append('sid', sid);
     formData.append('fid', fid);
     formData.append('page_id', efb_var.page_id);
+    formData.append('ut', '1'); // this script sends the answer's token (ut) back with the row
     /* Response Box uploads have no form field to bind to. Send the ticket
        scope explicitly so the server can grant its broad safe-file policy
        only to the conversation that is actually open. */

@@ -79,7 +79,7 @@ $prepare = function ($fid) use ($json) {
 };
 $upload = function ($ctx, $fid, $field, $name, $bytes, $mime = 'application/octet-stream') use (&$paths) {
 	$boundary = 'EFB' . str_replace('-', '', wp_generate_uuid4()); $body = '';
-	foreach (array('id' => $field, 'pl' => 'msg', 'fid' => $fid, 'sid' => $ctx['sid'], 'page_id' => '0', 'nonce_msg' => $ctx['nonce']) as $k => $v) $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"$k\"\r\n\r\n$v\r\n";
+	foreach (array('id' => $field, 'pl' => 'msg', 'fid' => $fid, 'sid' => $ctx['sid'], 'page_id' => '0', 'nonce_msg' => $ctx['nonce'], 'ut' => '1') as $k => $v) $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"$k\"\r\n\r\n$v\r\n";
 	$body .= "--$boundary\r\nContent-Disposition: form-data; name=\"async-upload\"; filename=\"$name\"\r\nContent-Type: $mime\r\n\r\n" . $bytes . "\r\n--$boundary--\r\n";
 	$r = wp_remote_post(rest_url('Emsfb/v1/forms/file/upload'), array('timeout' => 30, 'headers' => array('Origin' => home_url(), 'Content-Type' => 'multipart/form-data; boundary=' . $boundary, 'X-WP-Nonce' => $ctx['nonce'], 'X-EFB-Form-Id' => (string) $fid, 'sid' => $ctx['sid']), 'body' => $body));
 	if (is_wp_error($r)) throw new RuntimeException('upload HTTP failure');

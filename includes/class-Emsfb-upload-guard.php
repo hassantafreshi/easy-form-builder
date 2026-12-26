@@ -1452,12 +1452,37 @@ class Upload_Guard {
     /**
      * Whether a submission without a valid upload token is refused. On by default since 4.3.2 (owner decision 13,
      * QA4-004): every upload path of the plugin sends the token it was given (upload-efb.js for the file fields,
-     * new-efb.js for recordings and the older single-file path). The filter emsfb_upload_require_token (false) brings
-     * back the 4.3.1 rule for a site whose cached pages still have the old script: a file without a token is then
-     * checked against the pending ledger instead.
+     * new-efb.js for recordings and the older single-file path; an older script through answer() below). The filter
+     * emsfb_upload_require_token (false) brings back the 4.3.1 rule: a file without a token is then checked against
+     * the pending ledger instead.
      */
     public static function require_token() {
         return (bool) apply_filters('emsfb_upload_require_token', true);
+    }
+
+    /**
+     * The answer of a form upload. A current script says that it keeps the token itself (ut=1). A page opened before
+     * an update, or one whose script comes from a cache, keeps only the file's address and sends that back: for it the
+     * token travels in the address's fragment (a browser never sends a fragment), and take_tokens() takes it out.
+     *
+     * @param array $answer With 'ut' and file.url.
+     * @return array
+     */
+    public static function answer($answer) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the upload route has checked the request
+        if (empty($_POST['ut']) && !empty($answer['ut']) && !empty($answer['file']['url'])) $answer['file']['url'] .= '#ut=' . $answer['ut'];
+        return $answer;
+    }
+
+    /** The rows of a submission with the token of such an address in its place (ut) and the plain address left. */
+    public static function take_tokens($rows) {
+        $keep = self::require_token(); // off: the ledger decides, as for any row without a token
+        foreach ($rows as $k => $row) {
+            if (!is_array($row) || !isset($row['url']) || !is_string($row['url']) || !preg_match('~^([^?#]*/efb-(?:PLG|rec)-[^/?#]+)#ut=(.*)$~sD', $row['url'], $m)) continue;
+            $rows[$k]['url'] = $m[1];
+            if ($keep && empty($row['ut'])) $rows[$k]['ut'] = $m[2];
+        }
+        return $rows;
     }
 
     /**

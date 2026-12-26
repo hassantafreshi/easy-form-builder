@@ -3170,6 +3170,7 @@ public function check_nonce_permission_efb($request) {
 		if (!is_array($submitted_values)) {
 			$submitted_values = [];
 		}
+		$submitted_values = \Emsfb\Upload_Guard::take_tokens($submitted_values);
 
 		// Passwords are taken as typed, before the field sanitizing below:
 		// sanitize_text_field() strips "<…", "%41" and runs of spaces, so the
@@ -5798,7 +5799,8 @@ public function check_nonce_permission_efb($request) {
 					&& ($entry[1] === 0 || $entry[1] === (int) $ctx['form_id'])
 					&& ($entry[2] === '' || $entry[2] === $fid_s || (isset($f['rpt_base']) && $entry[2] === (string) $f['rpt_base']));
 			}
-			if (!$owned) return $fail($not_owned, 'not_owned');
+			// No token: the file was attached before an update. An older page shows only this text: it names the field.
+			if (!$owned) return $fail((isset($f['name']) ? '<b>' . esc_html((string) $f['name']) . '</b><br>' : '') . $not_owned, 'not_owned');
 			if (\Emsfb\Upload_Guard::upload_is_referenced($basename, $ctx['exclude_track'])) return $fail($not_owned, 'not_owned');
 			$path = \Emsfb\Upload_Guard::path_from_url($url);
 			if ($path === '') $path = \Emsfb\Upload_Guard::locate_upload($basename);
@@ -6059,7 +6061,7 @@ public function check_nonce_permission_efb($request) {
 				\Emsfb\Upload_Guard::quota_release($upload_context);
 			}
 			unset($response['stored_path']);
-			wp_send_json_success($response, 200);
+			wp_send_json_success(\Emsfb\Upload_Guard::answer($response), 200);
 		}
 
 		$_FILES['async-upload']['name'] = sanitize_file_name( wp_unslash( $_FILES['async-upload']['name'] ) );
@@ -6150,6 +6152,7 @@ public function check_nonce_permission_efb($request) {
 		if ($is_form_upload) {
 			$response['ut'] = \Emsfb\Upload_Guard::issue_upload_token($stored_name, $fid, $_POST['id'], \Emsfb\Upload_Guard::token_bucket($upload_context['sid'], $upload_context['ip']));
 			$response['size'] = !empty($upload['file']) ? (int) @filesize($upload['file']) : 0;
+			$response = \Emsfb\Upload_Guard::answer($response);
 		}
 		wp_send_json_success($response,200);
 	}

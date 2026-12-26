@@ -44,7 +44,7 @@ $multi = function ($path, array $fields, $part, $name, $bytes, array $headers = 
 $upload = function ($fid, $field, $name, $bytes, $prep = null) use ($H, $multi, &$urls) {
 	$p = ($prep ?: $H->prepare($fid))['json'];
 	if (empty($p['nonce'])) $p = $H->prepare(0)['json'];
-	$r = $multi('/wp-json/Emsfb/v1/forms/file/upload', array('id' => $field, 'pl' => 'msg', 'fid' => $fid, 'sid' => $p['sid'], 'page_id' => '0', 'nonce_msg' => $p['nonce']), 'async-upload', $name, $bytes, array('X-WP-Nonce' => $p['nonce'], 'X-EFB-Form-Id' => (string) $fid, 'sid' => $p['sid']));
+	$r = $multi('/wp-json/Emsfb/v1/forms/file/upload', array('id' => $field, 'pl' => 'msg', 'fid' => $fid, 'sid' => $p['sid'], 'page_id' => '0', 'nonce_msg' => $p['nonce'], 'ut' => '1'), 'async-upload', $name, $bytes, array('X-WP-Nonce' => $p['nonce'], 'X-EFB-Form-Id' => (string) $fid, 'sid' => $p['sid']));
 	$d = EfbF11Http::answer($r);
 	if (!empty($d['file']['url'])) $urls[] = $d['file']['url'];
 	return $d;

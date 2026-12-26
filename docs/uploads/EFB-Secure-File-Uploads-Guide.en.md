@@ -119,7 +119,7 @@ In practice this means a submission cannot smuggle in a file from somewhere else
 
 Checking the file again is not enough on its own: a file another visitor uploaded a minute ago, or an image of your media library, sits in the same uploads folder and passes the same type checks. So every upload answers with an **upload token** (`ut`): a signature, made with your site's secret keys, of the stored file name, the form, the field and the visitor's form session, valid for as long as an unclaimed file is kept (24 hours). The page sends the token with the file, and the server accepts the file only when the token matches this form, this field and this session. A file that is already part of another entry is refused as well, and so is the same file twice.
 
-Pages cached before this release send no token. For them the plugin falls back to its own record of recent uploads, which also remembers the form and field each file was uploaded into. The filter `emsfb_upload_require_token` (default `false` in this release) turns that fallback off; the next release will turn it on.
+Pages that were opened or cached before this release do not know the token; they only send the file's address back. For them the token travels inside that address, in the part after `#`, which a browser never sends to a server; the submission is checked in the same way, and the entry keeps the plain address. A file that was attached before the update has no token, so its visitor is asked to attach it again; the other answers stay in the form. The filter `emsfb_upload_require_token` (default `true`) set to `false` accepts a file without a token when the plugin's own record of recent uploads names the same form and field.
 
 ## Layer 5: A budget per visitor
 

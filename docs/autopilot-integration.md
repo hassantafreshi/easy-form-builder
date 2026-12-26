@@ -1183,10 +1183,11 @@ are accepted and stored in Latin digits.
 - **Upload route.** `forms/file/upload` answers `ut` (a signed token of the stored name, form, field and
   the visitor's session, valid as long as an unclaimed file is kept) and `size` besides `file.url` and
   `name`. The page sends one row per file: `{id_, value: '@file@', url, id_ob: <stored name>, ut, fnm}`.
+  A client that keeps `ut` posts `ut=1`; without it `file.url` ends with `#ut=<token>` too (a page older than
+  the update sends back only the address), and the submit takes the token from there.
 - **Submit.** Every route (`forms/message/add`, `payments/create`, the legacy gateway follow-up, the
-  offline queue, API clients) checks each file again (size, sniffed type, content), its owner (the token,
-  or for a page cached before F07 a pending-ledger row of this form field; filter
-  `emsfb_upload_require_token` turns the fallback off), and the field (count, minimum, total). A refusal
+  offline queue, API clients) checks each file again (size, sniffed type, content), its owner (the token;
+  with the filter `emsfb_upload_require_token` false a pending-ledger row of this form field is enough), and the field (count, minimum, total). A refusal
   answers `{success:false, m, field_id, code}` with `efb_file_max_files`, `efb_file_min_files`,
   `efb_file_max_total`, `efb_file_not_owned`, `efb_file_invalid`. The stored row gets `id_ob` (stored name),
   `fsz` (the server's size) and `fnm` (the visitor's file name, cleaned); `ut` is never stored.

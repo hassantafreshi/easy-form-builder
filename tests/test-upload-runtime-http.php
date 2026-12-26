@@ -28,7 +28,7 @@ try {
     $check($status===200&&!empty($context['runtime_token']),'Fresh upload context obtained without cached nonce');
     $upload=static function($name,$bytes,$nonce)use($fid,$context){
         $boundary='EFB'.str_replace('-','',wp_generate_uuid4());$body='';
-        foreach(array('id'=>'runtime_file','pl'=>'msg','fid'=>$fid,'sid'=>$context['sid'],'page_id'=>'0','nonce_msg'=>$nonce)as$key=>$value){$body.="--$boundary\r\nContent-Disposition: form-data; name=\"$key\"\r\n\r\n$value\r\n";}
+        foreach(array('id'=>'runtime_file','pl'=>'msg','fid'=>$fid,'sid'=>$context['sid'],'page_id'=>'0','nonce_msg'=>$nonce,'ut'=>'1')as$key=>$value){$body.="--$boundary\r\nContent-Disposition: form-data; name=\"$key\"\r\n\r\n$value\r\n";}
         $body.="--$boundary\r\nContent-Disposition: form-data; name=\"async-upload\"; filename=\"$name\"\r\nContent-Type: image/png\r\n\r\n".$bytes."\r\n--$boundary--\r\n";
         $r=wp_remote_post(rest_url('Emsfb/v1/forms/file/upload'),array('timeout'=>30,'headers'=>array('Origin'=>home_url(),'Content-Type'=>'multipart/form-data; boundary='.$boundary,'X-WP-Nonce'=>$nonce,'form-id'=>(string)$fid,'sid'=>$context['sid']),'body'=>$body));
         if(is_wp_error($r))throw new RuntimeException('Multipart HTTP failure: '.$r->get_error_code());
