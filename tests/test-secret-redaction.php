@@ -22,6 +22,10 @@ $H->ctl('plan', '1');
 $H->ctlb('mu');
 $H->ctlb('mock', '1');
 $H->ctlb('rl-reset', 'cptk');
+// This test keeps Stripe and PayPal keys under their older names. On a site whose keys were moved, the plugin takes such a
+// key for one changed in an older version and moves it to the add-on (tests/test-pay-keys-goback.php): not here.
+$H->temp_mu('efb-secret-redaction-' . getmypid() . '.php', '<?php
+add_action("init", function () { remove_action("init", array("Emsfb\\\\Payments\\\\Keys_Back", "sync"), 3); }, 2);');
 $mark = 'E2ESECRET' . strtoupper(bin2hex(random_bytes(3)));
 $sec = array('secretKey' => $mark . 'V2xxxxxxxxxxAAAA', 'rc3SecretKey' => $mark . 'V3xxxxxxxxxxBBBB', 'rciSecretKey' => 'short-key-12', 'stripeSKey' => 'sk_test_' . $mark . 'STRIPExxxxCCCC', 'paypalSKey' => $mark . 'PAYPALxxxxxDDDD');
 $q = 'siteKey=e2e-v2-site-placeholder&rc3SiteKey=e2e-v3-site-placeholder&rciSiteKey=e2e-v2i-site-placeholder&captcha_provider=recaptcha_v2&scaptcha=1&spam_min_time=0&stripePKey=pk_test_e2e_public_placeholder&paypalPKey=e2e-paypal-public-placeholder';
