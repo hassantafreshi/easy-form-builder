@@ -425,6 +425,8 @@ class Mock_Provider {
 			return self::answer( 200, $subs[ $m[1] ] );
 		}
 		if ( $method === 'GET' && preg_match( '#^/v1/payments/(mck_[a-f0-9]+)$#', $path, $m ) ) {
+			$slow = (int) get_option( 'efb_mock_slow_ask' ); // ms a slow provider needs to say how an order stands
+			if ( $slow > 0 ) { usleep( min( 5000, $slow ) * 1000 ); wp_cache_delete( 'alloptions', 'options' ); wp_cache_delete( self::OPTION, 'options' ); $all = self::all(); }
 			return isset( $all[ $m[1] ] ) ? self::answer( 200, $all[ $m[1] ] ) : self::answer( 404, array( 'error' => 'not_found' ) );
 		}
 		if ( $method === 'POST' && $path === '/v1/refunds' ) {
@@ -458,8 +460,10 @@ class Mock_Provider {
 		$all = self::all();
 		if ( ! isset( $all[ $id ] ) ) return new \WP_REST_Response( array( 'error' => 'not_found' ), 404 );
 		$p = $all[ $id ];
+		$closed = in_array( $p['status'], array( 'canceled', 'expired' ), true ); // as the real ones: a closed order takes no payment
 		if ( $r->get_method() === 'POST' ) {
 			if ( ! hash_equals( self::token( $id ), (string) $r->get_param( 't' ) ) ) return new \WP_REST_Response( array( 'error' => 'bad_token' ), 403 );
+			if ( $closed ) return new \WP_REST_Response( array( 'error' => 'order_closed' ), 410 );
 			$outcome = (string) $r->get_param( 'outcome' );
 			if ( in_array( $outcome, array( 'paid', 'failed', 'canceled' ), true ) ) self::set_status( $id, $outcome );
 			$res = new \WP_REST_Response( null, 303 );
@@ -473,8 +477,8 @@ class Mock_Provider {
 			. '<style>body{font:16px system-ui,sans-serif;max-width:28rem;margin:3rem auto;padding:0 1rem}button{font:inherit;padding:.7rem 1.2rem;margin:.3rem .3rem 0 0;border-radius:.5rem;border:1px solid #555;cursor:pointer}#pay{background:#14532d;color:#fff}</style></head><body>'
 			. '<h1>Mock provider checkout</h1><p>' . ( $p['mode'] === 'test' ? 'TEST MODE. ' : '' ) . 'Amount: <strong id="amount">' . $amount . '</strong></p>'
 			. '<p id="desc">' . esc_html( $p['description'] ) . '</p>'
-			. '<form method="post" action="' . $action . '"><input type="hidden" name="id" value="' . esc_attr( $id ) . '"><input type="hidden" name="t" value="' . $t . '">'
-			. '<button id="pay" name="outcome" value="paid">Pay (test)</button><button id="fail" name="outcome" value="failed">Fail (test)</button><button id="cancel" name="outcome" value="canceled">Cancel</button></form></body></html>';
+			. ( $closed ? '<p id="closed">This order was closed. Nothing was charged.</p></body></html>' : '<form method="post" action="' . $action . '"><input type="hidden" name="id" value="' . esc_attr( $id ) . '"><input type="hidden" name="t" value="' . $t . '">'
+			. '<button id="pay" name="outcome" value="paid">Pay (test)</button><button id="fail" name="outcome" value="failed">Fail (test)</button><button id="cancel" name="outcome" value="canceled">Cancel</button></form></body></html>' );
 		header( 'Content-Type: text/html; charset=utf-8' );
 		header( 'Cache-Control: no-store' );
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above

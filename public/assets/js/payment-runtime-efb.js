@@ -897,6 +897,7 @@
    /** ...and what the page makes of it: true when that payment is over (paid, failed, closed), or the visitor may go on (his second step). */
    function settle(el, fid, ref, d) {
       var st = d.state || {};
+      if (!el._last || el._last.uid !== ref.uid) el._sure = 0;
       el._last = ref;
       if (st.state === 'paid' || st.state === 'failed') { show(el, fid, st); return true; }
       if (!d.success) return false;
@@ -909,7 +910,7 @@
       ref = d.ref || ref; // the one that is open: not always the one that was pressed
       if (settle(el, fid, ref, d)) return;
       keepLeft(el);
-      confirmIt(el, fid, { uid: ref.uid, sig: ref.sig, poll_until: (d.state || {}).poll_until, say: d.m, sure: d.sure ? 1 : 0, busy: d.busy });
+      confirmIt(el, fid, { uid: ref.uid, sig: ref.sig, poll_until: (d.state || {}).poll_until, say: d.m, sure: d.sure ? 1 : 0, busy: d.busy, opening: (d.state || {}).opening });
    }
    /** The money may have left already: no second payment while this one is confirmed. */
    async function confirmIt(el, fid, p) {
@@ -918,9 +919,9 @@
    }
 
    /** Asks until the payment is paid or failed (true), the time is over (false) or something else took its place (null). ask: the
-       buttons at once, else after a minute, so that nobody is stuck. p.say, p.sure, p.busy: what the server said already. */
+       buttons at once, else after a minute, so that nobody is stuck. p.say, p.sure, p.busy, p.opening (said until it is open): from the server. */
    async function watch(el, p, fid, ask) {
-      var delay = 3000, until = untilOf(p.poll_until || (el && el._pollUntil)), t0 = Date.now(), w = track(el), said = null, own = p.say || '', busy = p.busy, asking = false, over = false, ref = { uid: p.uid, sig: p.sig, sure: p.sure };
+      var delay = 3000, until = untilOf(p.poll_until || (el && el._pollUntil)), t0 = Date.now(), w = track(el), said = null, own = p.say || '', busy = p.busy, opening = p.opening, asking = false, over = false, ref = { uid: p.uid, sig: p.sig, sure: p.sure };
       var say = function (m) { if (m !== said) status(el, m, 'info'); said = m; };
       var leave = async function () {
          if (asking) return;
@@ -933,6 +934,7 @@
          var other = d.ref && d.ref.uid !== ref.uid;
          if (other || settle(el, fid, ref, d)) { over = true; w.on = false; w.wake(); askBox(el, []); if (other) earlier(el, fid, ref, d); return; }
          busy = d.busy;
+         opening = (d.state || {}).opening;
          if (!d.code || d.sure) ref.sure = 1; // no answer, or it cannot be closed: his next press is the second step
          own = d.m || T('unsure');
          draw();
@@ -949,7 +951,7 @@
          try { st = await getStatus(p.uid, p.sig); } catch (e) { st = lostAs(e); }
          if (!w.on) break;
          if (st.state === 'paid' || st.state === 'failed') { w.on = false; askBox(el, []); show(el, fid, st); return true; }
-         if (st.poll_until) until = untilOf(st.poll_until);
+         if (st.poll_until) { until = untilOf(st.poll_until); if (opening && !st.opening) { own = ''; opening = 0; } }
          draw();
          await pause(w, Math.max(delay, (st.wait || 0) * 1000));
          delay = Math.min(15000, Math.round(delay * 1.5));
@@ -1121,7 +1123,7 @@
          watchQuiet(el, { uid: uid, sig: sig, poll_until: st.poll_until }, fid);
          return;
       }
-      if (st.state === 'pending') confirmIt(el, fid, { uid: uid, sig: sig, poll_until: st.poll_until });
+      if (st.state === 'pending') confirmIt(el, fid, { uid: uid, sig: sig, poll_until: st.poll_until, opening: st.opening, say: st.opening && st.message });
       else show(el, fid, st);
    }
 

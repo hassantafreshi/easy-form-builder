@@ -488,6 +488,23 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   t('18: "I have not paid" answered about another open one: the page follows that one', isHeld(w, 2) && w.text === 'Press again.', w);
   await press();
   t('18: ...and its next press is about it', retries().pop().uid === NEW.uid && retries().pop().sure === 1, retries().pop());
+  // 19: the newer one is being opened at the provider: "wait a moment" until it is open; "sure" about one attempt is not said about another
+  byUid = {}; await old();
+  const opening = { state: 'pending', form_id: 9, poll_until: Math.floor(Date.now() / 1000) + 900, opening: true, message: 'Please wait a moment.' };
+  byUid = { [NEW.uid]: opening }; waits({ sure: false, m: 'Please wait a moment.', state: opening });
+  await page.click('.efb-pf-retry'); await page.waitForTimeout(500); w = await look();
+  t('19: being prepared: said, held', w.text === 'Please wait a moment.' && isHeld(w, 2), w);
+  await page.waitForTimeout(3500);
+  t('19: ...and stays said while it lasts', (await look()).text === 'Please wait a moment.', await look());
+  byUid = { [NEW.uid]: Object.assign({}, opening, { opening: undefined }) }; await page.waitForTimeout(5000); w = await look();
+  t('19: ...open now: the usual sentence, the way on', w.text === TEXT.notSure && isHeld(w, 2), w);
+  byUid = { [NEW.uid]: opening }; txt = await again(''); w = await look();
+  t('19: loaded again while it is being prepared: the same sentence', w.text === 'Please wait a moment.' && isHeld(w, 2), [txt, w]);
+  byUid = {}; await page.evaluate(() => sessionStorage.clear()); statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 };
+  await again(RET + '&efb_pc=1'); waits({ sure: false, state: Object.assign({ state: 'failed', message: 'Declined.' }, ends) });
+  await page.click('.efb-pf-retry'); await page.waitForTimeout(500); await page.click('.efb-pf-retry'); await page.waitForTimeout(300);
+  const pair = retries().slice(-2);
+  t('19: back by the cancel link: sure about that payment, not about the next one', pair[0].sure === 1 && pair[1].uid === NEW.uid && pair[1].sure === 0, pair);
   // the answer to Try again is lost
   await old(); answer = null; abort = true; await page.click('.efb-pf-retry'); await page.waitForTimeout(400); abort = false; w = await look();
   t('18: the answer to Try again is lost: said without "not charged", Pay stays and shows the amount of this payment', w.text.indexOf(TEXT.network) === 0 && !/not (been )?charged/i.test(w.text) && w.pay === 1 && /27\.00/.test(await total()), [w, await total()]);

@@ -3,7 +3,7 @@
  * another browser), on a real WordPress with the test gateway: while nobody knows whether he has paid, the page never
  * says "not charged" and offers no second payment; "I have not paid, start again" asks the provider first.
  * Provider: open, processing, paid, not reachable, without a way to close an order. "Try again" in two tabs at once, and
- * when its answer is lost: a payment is never lost, and nobody is stuck. en_US 1280, fa_IR 375 (LOCS to narrow).
+ * at the very same moment, when its answer is lost or its request died: a payment is never lost, and nobody is stuck. en_US 1280, fa_IR 375 (LOCS to narrow).
  *
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-pay-back-wp.js   (LOCS=en_US:1280,fa_IR:375 ONLY=<part of a case>)
  */
@@ -121,6 +121,41 @@ const NOT_CHARGED = /not (been )?charged|nothing was charged|کسر نشد/i;
           await q.bringToFront(); await q.waitForSelector('.efb-pf-done', { timeout: 20000 }).catch(() => {}); s = await see(q);
           t(`${N}: ...and in the second by itself`, s.done, s);
         },
+        async 'one moment, two tabs'(N, p) {
+          let ret = ''; p.on('framenavigated', (f) => { if (/efb_pay=/.test(f.url())) ret = f.url(); });
+          const url0 = W.wpEval(`echo Emsfb\\Payments\\Mock_Provider::all()['${p.ref}']['redirectUrl'];`).trim().split('\n').pop();
+          await p.goto(url0 + '&c=1', { waitUntil: 'load' }); await p.waitForSelector('.efb-pf-retry', { timeout: 12000 }); // left by the provider's link; the order is still open there
+          const q = await p.context().newPage(); await q.goto(ret, { waitUntil: 'load' }); await q.waitForSelector('.efb-pf-retry', { timeout: 12000 });
+          opt('efb_mock_no_cancel', 1); opt('efb_mock_slow_ask', 1000);
+          const go = (x) => x.evaluate(() => document.querySelector('.efb-pf-retry').click()), there = (x) => /checkout/.test(x.url());
+          await Promise.all([go(p), go(q)]); await Promise.race([p, q].map((x) => x.waitForURL(/checkout/, { timeout: 20000 }).catch(() => sleep(20000)))); await sleep(1500);
+          const w1 = there(p) ? p : q, w2 = w1 === p ? q : p; await w2.waitForSelector('[data-pf-ask] button', { timeout: 12000 }).catch(() => {}); opt('efb_mock_slow_ask', 0);
+          let s = there(w2) ? {} : await see(w2); await shot(w2, 'one-moment');
+          t(`${N}: one is at the provider, the other one waits; one new order`, there(w1) && !there(w2) && held(s) && rows().length === p.n + 1, [p.url(), q.url(), s, rows().length]);
+          await w1.bringToFront(); await w1.click('#pay'); await w1.waitForSelector('.efb-pf-done', { timeout: 20000 }).catch(() => {});
+          await w2.bringToFront(); await w2.waitForSelector('.efb-pf-done', { timeout: 25000 }).catch(() => {}); s = await see(w2);
+          t(`${N}: paid once, shown in both`, s.done && (await see(w1)).done && rows().filter((x) => x.status === 'paid' && x.msg_id === rows()[0].msg_id).length === 1, [s, rows().slice(0, 3).map((x) => x.status)]);
+        },
+        async 'left by the link, a newer one is open'(N, p) {
+          const url0 = W.wpEval(`echo Emsfb\\Payments\\Mock_Provider::all()['${p.ref}']['redirectUrl'];`).trim().split('\n').pop() + '&c=1';
+          opt('efb_mock_no_cancel', 1); await p.goto(url0, { waitUntil: 'load' }); await p.waitForSelector('.efb-pf-retry', { timeout: 12000 });
+          await p.click('.efb-pf-retry'); await p.waitForURL(/checkout/, { timeout: 15000 });
+          await p.goto(url0, { waitUntil: 'load' }); await p.waitForSelector('.efb-pf-retry', { timeout: 12000 }); // the old address again
+          await p.click('.efb-pf-retry'); await p.waitForSelector('[data-pf-ask] button', { timeout: 12000 }).catch(() => {}); let s = await see(p);
+          t(`${N}: asked about the newer one first, no third order`, held(s) && s.ask === 2 && rows().length === p.n + 1, [p.url(), s, rows().length]);
+          s = await press(p); t(`${N}: ...he has not paid that one either: free`, s.retry === 1 && s.pay === 1 && !NOT_CHARGED.test(s.text), s);
+        },
+        async 'a request that died'(N, p) {
+          await p.click('#fail'); await p.waitForSelector('.efb-pf-retry', { timeout: 12000 });
+          // Another request of this entry stored its attempt and ended before the provider's answer.
+          const id = W.wpEval(`global $wpdb;$r=Emsfb\\Payments\\Store::find_by_uid('${rows()[0].uid}');$k='${'9'.repeat(8)}-1111-4111-8111-'.substr(md5(microtime()),0,12);$x=Emsfb\\Payments\\Store::insert(array_merge(array_intersect_key($r,array_flip(array('form_id','field_id','msg_id','track','gateway','mode','amount_minor','currency','kind','quote','return_to','locale'))),array('attempt_key'=>$k)));echo $x['id'];`).trim().split('\n').pop();
+          await p.click('.efb-pf-retry'); await p.waitForSelector('[data-pf-ask] button', { timeout: 12000 }).catch(() => {}); await sleep(3500); let s = await see(p); await shot(p, 'preparing');
+          t(`${N}: "please wait a moment", nothing about a charge or the button`, held(s) && (loc === 'fa_IR' ? /کمی صبر کنید/ : /Please wait a moment/).test(s.text) && !/charged|press the button|کسر/i.test(s.text), s);
+          W.wpEval(`global $wpdb;$wpdb->query("UPDATE {$wpdb->prefix}emsfb_pmt_ SET created_at = '".gmdate('Y-m-d H:i:s',time()-130)."' WHERE id = ${id}");echo 1;`);
+          await sleep(200); s = await press(p); t(`${N}: two minutes later: free`, s.retry === 1 && s.pay === 1, s);
+          await p.locator('.efb-pf-retry:visible').click(); await p.waitForURL(/checkout/, { timeout: 15000 }).catch(() => {});
+          t(`${N}: ...at the provider's page again`, /checkout/.test(p.url()), p.url());
+        },
         async 'the answer to Try again is lost'(N, p) {
           await p.click('#fail'); await p.waitForSelector('.efb-pf-retry', { timeout: 12000 }); opt('efb_mock_no_cancel', 1);
           const total = () => p.evaluate(() => document.querySelector('[data-pf-total]').textContent), was = await total();
@@ -150,7 +185,7 @@ const NOT_CHARGED = /not (been )?charged|nothing was charged|کسر نشد/i;
       }
     }
   } catch (e) { t('the run finished', false, String(e).slice(0, 400)); }
-  opt('efb_mock_provider_down', 0); opt('efb_mock_no_cancel', 0); opt('efb_mock_slow', 0); ctl('locale', ''); ctl('pay-mock', '0');
+  opt('efb_mock_provider_down', 0); opt('efb_mock_no_cancel', 0); opt('efb_mock_slow', 0); opt('efb_mock_slow_ask', 0); ctl('locale', ''); ctl('pay-mock', '0');
   await b.close();
   done();
 })();

@@ -206,6 +206,20 @@ class Rate_Limit {
 		return $v === null ? null : (int) $v;
 	}
 
+	/** One request at a time: true = ours until unlock(), at most $seconds (its request may die). */
+	public static function lock($scope, $key, $seconds) {
+		global $wpdb;
+		if (!self::ready()) return true;
+		$b = self::bucket($scope, $key, 'lock');
+		$end = gmdate('Y-m-d H:i:s', self::time() + $seconds);
+		return self::reserve_bucket($b, $scope, $end, 1)
+			|| $wpdb->query($wpdb->prepare('UPDATE %i SET window_end = %s WHERE bucket = %s AND window_end < %s', self::table(), $end, $b, gmdate('Y-m-d H:i:s', self::time()))) === 1;
+	}
+
+	public static function unlock($scope, $key) {
+		self::delete_buckets(array(self::bucket($scope, $key, 'lock')));
+	}
+
 	/** Removes every counter of these scopes (e.g. 'lt:5' after an entry of form 5 was deleted). */
 	public static function reset_scopes(array $scopes) {
 		global $wpdb;

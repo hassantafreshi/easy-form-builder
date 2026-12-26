@@ -12,14 +12,35 @@
  *  7 a payment of another amount never reads "not charged";
  *  9 "Try again" in two tabs at once: the attempt being opened at the provider is waited for, never closed or lost;
  * 10 the page holds a failed attempt while a newer one is open: the answer names that one, and the way on;
- * 11 the entry and its mails are complete before another open attempt is closed at the provider.
+ * 11 the entry and its mails are complete before another open attempt is closed at the provider;
+ * 12 of several starts at the same moment one goes on: while the provider is asked, at a provider that cannot close an
+ *    order, with several processes at once; a start whose request died holds nobody longer than two minutes;
+ * 13 "sure" is about the attempt the visitor pressed on (and older ones), never about a newer one;
+ * 14 an attempt that is being prepared: "please wait a moment" until it is open;
+ * 15 the test gateway's own page takes no payment for an order that was closed.
  *
  * Run: php tests/test-pay-earlier-attempt.php
  */
 define('ABSPATH', __DIR__ . '/');
 $passed = 0; $failed = 0;
-require __DIR__ . '/pay-test-db.php';
+require __DIR__ . '/f11-test-db.php';
+require_once __DIR__ . '/../includes/class-Emsfb-privacy.php';
+require_once __DIR__ . '/../includes/class-Emsfb-rate-limit.php';
+require_once __DIR__ . '/../includes/class-Emsfb-drafts.php';
 $db = efb_pay_env();
+if (isset($argv[1])) {
+	// One of several processes: "Try again" at a moment they share. argv: database, uid, start, attempt key, provider's orders
+	$GLOBALS['wpdb'] = new EfbF11TestDb($argv[1]);
+	Emsfb\Rate_Limit::reset_ready();
+	Emsfb\Payments\Mock_Provider::save(json_decode(base64_decode($argv[5]), true));
+	update_option('efb_mock_no_cancel', 1);
+	update_option('emsfb_pmt_site_secret', str_repeat('ab', 32));
+	$sig = Emsfb\Payments\Service::sign($argv[2], 'efbmock');
+	while (microtime(true) < (float) $argv[3]) usleep(200);
+	$r = Emsfb\Payments\Service::retry(array('uid' => $argv[2], 'sig' => $sig, 'attempt_key' => $argv[4], 'sure' => 1));
+	echo json_encode(array(!empty($r['success']), $r['code'] ?? '', $r['pay']['uid'] ?? ($r['ref']['uid'] ?? '')));
+	exit(0);
+}
 use Emsfb\Payments\Service;
 use Emsfb\Payments\Store;
 use Emsfb\Payments\Mock_Provider;
@@ -223,6 +244,110 @@ $at = array();
 add_action('efb_payment_paid', function () use (&$at, $a) { $at[] = ea_st($a); });
 Service::refresh($b, 'webhook');
 $t('11: the other open attempt is closed once the entry is complete and its actions ran', array($at, (string) $seen, ea_st($a)), array(array('pending'), '0', 'canceled'));
+
+/* ---- 12. several starts at the same moment ---- */
+// Runs $ask while the provider is asked how the next order stands.
+$ask = null;
+add_filter('pre_http_request', function ($pre, $args, $url) use (&$ask) {
+	if ($ask && ($args['method'] ?? '') === 'GET' && strpos($url, '/v1/payments/') !== false) { $f = $ask; $ask = null; $f(); }
+	return $pre;
+}, 1, 3);
+$orders = function ($p) { $n = 0; foreach (Store::of_msg($p['msg_id']) as $x) if ($x['gateway_ref'] !== '' && Mock_Provider::all()[$x['gateway_ref']]['status'] === 'open') $n++; return $n; };
+foreach (array('no way to close an order' => 1, 'an order can be closed' => 0) as $kind => $nc) {
+	$p = ea_new($db); $b = null; $stuck($nc);
+	$ask = function () use ($p, &$b) { $b = ea_retry($p, array('sure' => 1)); };
+	$a = ea_retry($p, array('sure' => 1));
+	$t("12: $kind: a second tab starts while the first one is asking the provider: it goes on", $b['success'], true);
+	$t('12: ...the first one gets "wait" about that attempt, no page of its own', array($a['success'], $a['code'] ?? '', $a['sure'] ?? null, $a['ref']['uid'] ?? ''), array(false, 'pay_wait', false, $b['pay']['uid']));
+	$t('12: ...two attempts, one new order', array(Store::count_by_msg($p['msg_id']), $orders($p)), array(2, 1 + $nc));
+	Mock_Provider::set_status(Store::find_by_uid($b['pay']['uid'])['gateway_ref'], 'paid');
+	Service::refresh(Store::find_by_uid($b['pay']['uid']), 'webhook');
+	$t('12: ...it is paid: the first tab gets the result', array(ea_retry(($a['ref'] ?? array()) + $p)['code'], ea_status($p)['state']), array('pay_paid', 'paid'));
+}
+$p = ea_new($db); $stuck(1);
+$ask = function () use ($p) { $x = Store::find_by_uid(ea_retry($p, array('sure' => 1))['pay']['uid']); Mock_Provider::set_status($x['gateway_ref'], 'paid'); Service::refresh($x, 'webhook'); };
+$t('12: ...paid already: the result at once', ea_retry($p, array('sure' => 1))['code'], 'pay_paid');
+$p = ea_new($db);
+$ask = function () use ($p) { $x = Store::find_by_uid(ea_retry($p, array('sure' => 1))['pay']['uid']); Mock_Provider::set_status($x['gateway_ref'], 'failed'); Service::refresh($x, 'webhook'); };
+$t('12: ...failed already: this one goes on', ea_retry($p, array('sure' => 1))['success'], true);
+$stuck(0);
+
+// Several processes, one database.
+$file = sys_get_temp_dir() . '/efb-ea-' . getmypid() . '.sqlite';
+register_shutdown_function(function () use ($file) { foreach (array('', '-journal', '-wal', '-shm') as $x) @unlink($file . $x); });
+$mem = $db; $db = $GLOBALS['wpdb'] = new EfbF11TestDb($file);
+$db->pdo->exec('PRAGMA synchronous = OFF');
+foreach (array('wp_emsfb_msg_ (msg_id INTEGER PRIMARY KEY AUTOINCREMENT, form_id INTEGER, track TEXT, content TEXT, read_ INTEGER, read_date TEXT)', 'wp_emsfb_form (form_id INTEGER PRIMARY KEY AUTOINCREMENT, form_structer TEXT, form_type TEXT)') as $sql) $db->pdo->exec('CREATE TABLE ' . $sql);
+$db->create_payment_tables();
+$db->create_f11_tables();
+Emsfb\Rate_Limit::reset_ready();
+update_option('emsfb_pmt_site_secret', str_repeat('ab', 32));
+$fresh = function () use ($db, $mem) {
+	$db->insert('wp_emsfb_form', array('form_structer' => json_encode(efb_pay_form()), 'form_type' => 'payment')); $f = (int) $db->insert_id;
+	$r = efb_pay_create($mem, null, array('form_id' => $f, 'store_entry' => function ($rows) use ($db, $f) { $db->insert('wp_emsfb_msg_', array('form_id' => $f, 'track' => 'T' . $f, 'content' => Service::encode_content($rows), 'read_' => 2)); return array('track' => 'T' . $f, 'msg_id' => (int) $db->insert_id); }));
+	return Store::find_by_uid($r['pay']['uid']);
+};
+$won = array(); $same = true;
+for ($round = 0; $round < 8; $round++) {
+	$p = $fresh(); $at = microtime(true) + 0.6; $run = array(); $got = array();
+	for ($i = 0; $i < 5; $i++) { $pipes = array(); $run[] = array(proc_open(array(PHP_BINARY, __FILE__, $file, $p['uid'], sprintf('%.4F', $at), ea_key(), base64_encode(json_encode(array($p['gateway_ref'] => Mock_Provider::all()[$p['gateway_ref']])))), array(1 => array('pipe', 'w')), $pipes), $pipes[1]); }
+	foreach ($run as $x) { $got[] = json_decode(stream_get_contents($x[1]), true); proc_close($x[0]); }
+	$won[] = count(array_filter($got, function ($g) { return $g && $g[0] === true; }));
+	// The others: "wait", about the one that goes on.
+	$one = array_values(array_unique(array_map(function ($g) { return $g[2] ?? '?'; }, $got)));
+	if (count($one) !== 1 || Store::count_by_msg($p['msg_id']) !== 2) $same = array($got, Store::count_by_msg($p['msg_id']));
+}
+$t('12: five processes at once, eight times: one of them goes on every time', $won, array_fill(0, 8, 1));
+$t('12: ...the others are told about that one; nothing else is stored', $same, true);
+
+// A request that died in the middle of its start.
+$p = $fresh(); Mock_Provider::set_status($p['gateway_ref'], 'failed'); Service::refresh($p, 'status');
+$has = method_exists('Emsfb\Rate_Limit', 'lock') && Emsfb\Rate_Limit::lock('pst', $p['msg_id'], 120);
+$r = ea_retry($p);
+$t('12: a start that died: the next one is asked to wait a moment', array($has, $r['success'], $r['code'] ?? '', Store::count_by_msg($p['msg_id'])), array(true, false, 'in_progress', 1));
+Emsfb\Rate_Limit::$now = Store::$now = time() + 121;
+$t('12: ...two minutes later it goes on', ea_retry($p)['success'], true);
+Emsfb\Rate_Limit::$now = Store::$now = null;
+$p = $fresh(); Mock_Provider::set_status($p['gateway_ref'], 'failed'); Service::refresh($p, 'status');
+$full = true;
+add_filter('efb_payment_retry_gate', function ($r) use (&$full) { return $full ? array('code' => 'efb_form_full', 'm' => 'Full.') : $r; });
+$r = ea_retry($p); $full = false; $ms = microtime(true); $r2 = ea_retry($p);
+$t('12: a start that was refused (the form is full) holds nobody', array($r['code'] ?? '', $r2['success'], microtime(true) - $ms < 0.5), array('efb_form_full', true, true));
+$db = $GLOBALS['wpdb'] = $mem; Emsfb\Rate_Limit::reset_ready();
+
+/* ---- 13. "sure" ---- */
+$stuck(1);
+$a = ea_new($db); $b = Store::find_by_uid(ea_retry($a, array('sure' => 1))['pay']['uid']);
+$r = ea_retry($a, array('sure' => 1)); // a page that still shows the first one
+$t('13: "sure" about the first one, a newer one is open: asked about the newer one, nothing started', array($r['success'], $r['code'] ?? '', $r['sure'] ?? null, $r['ref']['uid'] ?? '', Store::count_by_msg($a['msg_id'])), array(false, 'pay_wait', true, $b['uid'], 2));
+$r = ea_close($a, 1);
+$t('13: ...the same for "I have not paid, start again"', array($r['success'], $r['ref']['uid'] ?? ''), array(false, $b['uid']));
+$r = $send($a, 1);
+$t('13: ...and for the form sent again', array($r['success'], $r['ref']['uid'] ?? ''), array(false, $b['uid']));
+$r = ea_retry($b, array('sure' => 1));
+$t('13: "sure" about the newer one: it goes on (the older one is not asked about a second time)', array($r['success'], Store::count_by_msg($a['msg_id'])), array(true, 3));
+$stuck(0);
+
+/* ---- 14. being prepared ---- */
+$p = $failed_one(); $b = $c = $st = null;
+$hook = function () use ($p, &$b, &$c, &$st) { $b = ea_retry($p); $c = ea_close($p, 1); $x = Store::find_by_uid($b['ref']['uid'] ?? ''); $st = $x ? ea_status($x) : array('message' => ''); };
+$a = ea_retry($p);
+$moment = 'Your payment is already being prepared. Please wait a moment.';
+$t('14: "please wait a moment"; not "press again", not "charged"', array($b['m'], $c['m'], $st['message'], $st['opening'] ?? null), array($moment, $moment, $moment, true));
+$t('14: ...once it is open that is over', array(isset(ea_status(Store::find_by_uid($a['pay']['uid']))['opening']), $b['state']['opening'] ?? null), array(false, true));
+require_once __DIR__ . '/../includes/functions.php';
+$src = file_get_contents(__DIR__ . '/../includes/payments/class-Emsfb-payment-service.php');
+$fa = (include __DIR__ . '/../languages/easy-form-builder-fa_IR.l10n.php')['messages'];
+$old = 'Still checking — please wait a moment…';
+$t('14: until a language pack has it, a sentence it has says to wait a moment', array(isset($fa[$old]) || isset($fa[$moment]), emsfb_phrase_or_existing_efb($moment, $moment, array(array($fa[$old], $old)), '%1$s') !== '', substr_count($src, $old) === 2), array(true, true, true));
+
+/* ---- 15. the test gateway's own page ---- */
+$tok = function ($id) { $m = new ReflectionMethod(Mock_Provider::class, 'token'); $m->setAccessible(true); return $m->invoke(null, $id); };
+$pay = function ($ref) use ($tok) { $r = new WP_REST_Request('POST'); foreach (array('id' => $ref, 't' => $tok($ref), 'outcome' => 'paid') as $k => $v) $r->set_param($k, $v); return Mock_Provider::checkout($r)->get_status(); };
+$p = ea_new($db); ea_close($p);
+$t('15: a closed order is refused and stays closed', array($pay($p['gateway_ref']), Mock_Provider::all()[$p['gateway_ref']]['status']), array(410, 'canceled'));
+$p = ea_new($db);
+$t('15: an open one is paid', array($pay($p['gateway_ref']), Mock_Provider::all()[$p['gateway_ref']]['status']), array(303, 'paid'));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

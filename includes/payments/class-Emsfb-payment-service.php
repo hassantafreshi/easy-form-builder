@@ -231,7 +231,7 @@ class Service {
 			case 'attempt_used':
 				return __( 'This payment attempt has already been used. Please reload the page and try again.', 'easy-form-builder' );
 			case 'in_progress':
-				return __( 'Your payment is already being prepared. Please wait a moment.', 'easy-form-builder' );
+				return self::newer( __( 'Your payment is already being prepared. Please wait a moment.', 'easy-form-builder' ), array( array( __( 'Still checking — please wait a moment…', 'easy-form-builder' ), 'Still checking — please wait a moment…' ) ) );
 			case 'method_below_min':
 				/* translators: %1$s: payment method, %2$s: amount with currency */
 				return sprintf( __( '%1$s accepts amounts from %2$s. Please choose another payment method.', 'easy-form-builder' ), isset( $extra['method'] ) ? $extra['method'] : '', isset( $extra['amount'] ) ? $extra['amount'] : '' );
@@ -434,7 +434,6 @@ class Service {
 
 		$prev = Store::find_by_attempt( $form_id, $attempt );
 		if ( $prev ) return self::replay( $prev );
-		// The form sent again after an earlier payment of the same visit: that one first.
 		$prev = self::signed( self::$request_prev );
 		if ( $prev && (int) $prev['form_id'] === $form_id ) {
 			$was = self::earlier( $prev, ! empty( self::$request_prev['sure'] ) );
@@ -861,7 +860,9 @@ class Service {
 		if ( $was ) return $was;
 		$prev = Store::get( $prev['id'] );
 		if ( ! in_array( $prev['status'], array( 'created', 'pending', 'failed', 'canceled', 'expired' ), true ) || ! empty( $prev['finalized_at'] ) || empty( $prev['msg_id'] ) ) return self::fail( 'retry_unavailable' );
-		if ( Store::finalized_sibling( (int) $prev['msg_id'], 0 ) || Store::count_by_msg( (int) $prev['msg_id'] ) >= 10 ) return self::fail( 'retry_unavailable' );
+		$paid = Store::finalized_sibling( (int) $prev['msg_id'], 0 );
+		if ( $paid && $paid['status'] !== 'refunded' ) return self::paid_answer( $paid );
+		if ( $paid || Store::count_by_msg( (int) $prev['msg_id'] ) >= 10 ) return self::fail( 'retry_unavailable' );
 		$gw = Registry::get( $prev['gateway'] );
 		if ( ! $gw || ! self::plan_ok() ) return self::fail( 'pay_unavailable' );
 		self::$gw_slug = $gw->slug();
@@ -878,49 +879,54 @@ class Service {
 		$method = isset( $a['method'] ) && is_string( $a['method'] ) && preg_match( '/^[a-z0-9_]{1,30}$/', $a['method'] ) ? $a['method'] : '';
 		$limit = self::method_limit( $gw, $settings, $method, (int) $prev['amount_minor'], $prev['currency'], $locale );
 		if ( $limit ) return $limit;
-		if ( ! self::form_place( $prev['form_id'] ) ) return self::fail( 'efb_rate_limited' );
-		// F11: an entry whose place was given back (failed / expired payment) takes it again, or the
-		// form filled up or closed meanwhile: refused before a new attempt is created.
-		if ( function_exists( 'apply_filters' ) ) {
-			$gate = apply_filters( 'efb_payment_retry_gate', null, $prev );
-			if ( is_array( $gate ) && ! empty( $gate['code'] ) && self::form_place( $prev['form_id'], true ) ) return self::fail( (string) $gate['code'], array( 'visitor' => isset( $gate['m'] ) ? (string) $gate['m'] : '' ) );
-		}
-		// §8.7: the code's use goes with the new attempt (taken over, or held again when the old one was closed).
-		$carried = empty( $prev['coupon_code'] ) ? 1 : Coupons::carry( $prev );
-		if ( $carried === 0 && self::form_place( $prev['form_id'], true ) ) return self::fail( Coupons::$refused );
-
-		$p = Store::insert( array(
-			'uid'          => Store::new_uid(),
-			'form_id'      => (int) $prev['form_id'],
-			'field_id'     => (string) $prev['field_id'],
-			'msg_id'       => (int) $prev['msg_id'],
-			'track'        => (string) $prev['track'],
-			'gateway'      => (string) $prev['gateway'],
-			'mode'         => $settings->mode(),
-			'amount_minor' => (int) $prev['amount_minor'],
-			'currency'     => (string) $prev['currency'],
-			'kind'         => (string) $prev['kind'],
-			'quote'        => (string) $prev['quote'],
-			'coupon_code'  => (string) $prev['coupon_code'],
-			'attempt_key'  => $attempt,
-			'payer_email'  => (string) $prev['payer_email'],
-			'payer_name'   => (string) $prev['payer_name'],
-			'return_to'    => (string) $prev['return_to'],
-			'locale'       => $locale,
-			'ip'           => (string) $prev['ip'],
-		) );
-		if ( ! $p ) {
-			if ( $carried < 0 ) Coupons::unhold( -$carried );
-			// P2 review R3: the hold was taken over from $prev (its release is claimed) but no row was stored: give it back.
-			if ( $carried === 1 && ! empty( $prev['coupon_code'] ) ) {
-				$c = Coupons::find( $prev['coupon_code'] );
-				if ( $c ) Coupons::unhold( $c['id'] );
+		$other = self::take_turn( (int) $prev['msg_id'] );
+		if ( $other ) return $other;
+		try {
+			if ( ! self::form_place( $prev['form_id'] ) ) return self::fail( 'efb_rate_limited' );
+			// F11: an entry whose place was given back takes it again, or is refused (full, closed) before anything is stored.
+			if ( function_exists( 'apply_filters' ) ) {
+				$gate = apply_filters( 'efb_payment_retry_gate', null, $prev );
+				if ( is_array( $gate ) && ! empty( $gate['code'] ) && self::form_place( $prev['form_id'], true ) ) return self::fail( (string) $gate['code'], array( 'visitor' => isset( $gate['m'] ) ? (string) $gate['m'] : '' ) );
 			}
-			self::form_place( $prev['form_id'], true );
-			$again = Store::find_by_attempt( (int) $prev['form_id'], $attempt );
-			return $again ? self::replay( $again ) : self::fail( 'gateway_error' );
+			// §8.7: the code's use goes with the new attempt (taken over, or held again).
+			$carried = empty( $prev['coupon_code'] ) ? 1 : Coupons::carry( $prev );
+			if ( $carried === 0 && self::form_place( $prev['form_id'], true ) ) return self::fail( Coupons::$refused );
+
+			$p = Store::insert( array(
+				'uid'          => Store::new_uid(),
+				'form_id'      => (int) $prev['form_id'],
+				'field_id'     => (string) $prev['field_id'],
+				'msg_id'       => (int) $prev['msg_id'],
+				'track'        => (string) $prev['track'],
+				'gateway'      => (string) $prev['gateway'],
+				'mode'         => $settings->mode(),
+				'amount_minor' => (int) $prev['amount_minor'],
+				'currency'     => (string) $prev['currency'],
+				'kind'         => (string) $prev['kind'],
+				'quote'        => (string) $prev['quote'],
+				'coupon_code'  => (string) $prev['coupon_code'],
+				'attempt_key'  => $attempt,
+				'payer_email'  => (string) $prev['payer_email'],
+				'payer_name'   => (string) $prev['payer_name'],
+				'return_to'    => (string) $prev['return_to'],
+				'locale'       => $locale,
+				'ip'           => (string) $prev['ip'],
+			) );
+			if ( ! $p ) {
+				if ( $carried < 0 ) Coupons::unhold( -$carried );
+				// P2 review R3: the hold taken over from $prev goes back too.
+				if ( $carried === 1 && ! empty( $prev['coupon_code'] ) ) {
+					$c = Coupons::find( $prev['coupon_code'] );
+					if ( $c ) Coupons::unhold( $c['id'] );
+				}
+				self::form_place( $prev['form_id'], true );
+				$again = Store::find_by_attempt( (int) $prev['form_id'], $attempt );
+				return $again ? self::replay( $again ) : self::fail( 'gateway_error' );
+			}
+			if ( $prev['coupon_code'] !== '' ) Coupons::bind( $p['id'], $carried === 1 ? $prev['id'] : 0 );
+		} finally {
+			self::turn_over( (int) $prev['msg_id'] );
 		}
-		if ( $prev['coupon_code'] !== '' ) Coupons::bind( $p['id'], $carried === 1 ? $prev['id'] : 0 );
 		Store::log_event( $p['id'], $p['gateway'], 'api', array( 'type' => 'create', 'to_status' => 'created', 'note' => 'retry of ' . $prev['uid'] ) );
 		self::closed_now( 'replaced by ' . $p['uid'] );
 		self::update_entry( $p, array( 'pay_uid' => $p['uid'], 'status' => 'pending', 'mode' => $p['mode'] ), false, true );
@@ -946,8 +952,8 @@ class Service {
 	/** pay.prev of a payments/create request {uid, sig, sure}: the payment this visit started before (Routes::pay_extras()). */
 	public static $request_prev = null;
 
-	/** Attempts the provider closed for a new one, not written down yet (closed_now()). */
-	private static $closed = array();
+	/** earlier(): attempts the provider closed for a new one, not written down yet (closed_now()); the newest it asked about. */
+	private static $closed = array(), $seen = 0;
 
 	/** The payment of a signed reference {uid, sig}, or null. */
 	private static function signed( $a ) {
@@ -971,8 +977,8 @@ class Service {
 
 	/**
 	 * What became of the attempts this entry already has, asked at the provider now: another one starts only when none is
-	 * paid or under way and the provider closed those still open. $sure: the visitor said twice that he has not paid; what
-	 * can still be paid then stays open, so a late payment is taken as always.
+	 * paid or under way and the provider closed those still open. $sure: the visitor said twice that he has not paid $prev: it
+	 * and older ones may stay open (a late payment is taken as always), a newer one not.
 	 *
 	 * @return array|null null: go on; else pay_paid (state: status_answer()) or pay_wait (sure: a second step may go on; busy: the
 	 *                    money is under way; ref, state: the attempt that is open, which the page follows from now on).
@@ -980,15 +986,16 @@ class Service {
 	private static function earlier( array $prev, $sure ) {
 		self::$closed = array();
 		$wait = null; $busy = null; $new = null;
-		foreach ( $prev['msg_id'] ? Store::of_msg( $prev['msg_id'] ) : array( $prev ) as $p ) {
+		$all = $prev['msg_id'] ? Store::of_msg( $prev['msg_id'] ) : array( $prev );
+		foreach ( $all as $p ) {
 			$r = array( 'ok' => true );
 			if ( in_array( $p['status'], self::OPEN, true ) && $p['gateway_ref'] !== '' ) {
 				$r = self::refresh( $p, 'api' );
 				$p = Store::get( $p['id'] );
 			}
 			$open = in_array( $p['status'], self::OPEN, true );
-			if ( $open && $p['gateway_ref'] === '' && Store::time() - strtotime( $p['created_at'] . ' UTC' ) < 120 ) {
-				$new = $p; // another request (a second tab) opens it at the provider right now
+			if ( self::opening( $p ) ) {
+				$new = $p;
 				continue;
 			}
 			if ( $open && $r['ok'] && empty( $r['busy'] ) ) {
@@ -998,19 +1005,48 @@ class Service {
 				$open = in_array( $p['status'], self::OPEN, true );
 			}
 			if ( in_array( $p['status'], array( 'paid', 'partially_refunded' ), true ) ) return self::paid_answer( $p );
-			if ( $open ) $wait = $p;
+			if ( $open && ( ! $sure || $p['id'] > $prev['id'] ) ) $wait = $p;
 			if ( ( $open && ! empty( $r['busy'] ) ) || self::other_amount( $p ) ) $busy = $p;
 		}
-		if ( ! $busy && ! $new && ( ! $wait || $sure ) ) return null;
-		$p = $busy ?: ( $new ?: $wait );
-		$out = self::fail( $busy ? 'pay_busy' : 'pay_wait' );
+		self::$seen = $all ? (int) end( $all )['id'] : 0;
+		if ( ! $busy && ! $new && ! $wait ) return null;
+		return self::wait_answer( $busy ?: ( $new ?: $wait ), ! $new, (bool) $busy );
+	}
+
+	/** Another request opens it at the provider right now (after two minutes nothing will come of it). */
+	private static function opening( array $p ) {
+		return in_array( $p['status'], self::OPEN, true ) && $p['gateway_ref'] === '' && Store::time() - strtotime( $p['created_at'] . ' UTC' ) < 120;
+	}
+
+	private static function wait_answer( array $p, $sure, $busy = false ) {
+		$out = self::fail( $busy ? 'pay_busy' : ( self::opening( $p ) ? 'in_progress' : 'pay_wait' ) );
 		$out['code'] = 'pay_wait';
-		$out['sure'] = ! $busy && ! $new;
-		$out['busy'] = (bool) $busy;
+		$out['sure'] = $sure && ! $busy;
+		$out['busy'] = $busy;
 		$out['ref'] = array( 'uid' => $p['uid'], 'sig' => self::sign( $p['uid'], $p['gateway'] ) );
 		$out['state'] = self::status_answer( Store::get( $p['id'] ), 'api' );
 		if ( $busy && ! empty( $out['state']['unsure'] ) ) $out['m'] = $out['state']['message'];
 		return $out;
+	}
+
+	/** One start at a time per entry, until turn_over() (its attempt is stored). null: go on; else the word about one begun since earlier(). */
+	private static function take_turn( $msg_id ) {
+		for ( $i = 0; class_exists( '\Emsfb\Rate_Limit' ) && ! \Emsfb\Rate_Limit::lock( 'pst', $msg_id, 120 ); $i++ ) {
+			if ( $i > 19 ) return self::fail( 'in_progress' );
+			usleep( 50000 );
+		}
+		foreach ( Store::of_msg( $msg_id ) as $p ) {
+			$odd = self::other_amount( $p );
+			$open = $odd || in_array( $p['status'], self::OPEN, true );
+			if ( $p['id'] <= self::$seen || ( ! $open && in_array( $p['status'], array( 'failed', 'canceled', 'expired' ), true ) ) ) continue;
+			self::turn_over( $msg_id );
+			return $open ? self::wait_answer( $p, false, $odd ) : self::paid_answer( $p );
+		}
+		return null;
+	}
+
+	private static function turn_over( $msg_id ) {
+		if ( class_exists( '\Emsfb\Rate_Limit' ) ) \Emsfb\Rate_Limit::unlock( 'pst', $msg_id );
 	}
 
 	/** Instead of a new attempt: this one was paid. */
@@ -1596,6 +1632,10 @@ class Service {
 		$out['message'] = $own !== '' ? $own : ( $kind === 'paid' ? __( 'Payment received. Thank you!', 'easy-form-builder' )
 			: ( $kind === 'failed' ? ( $state === 'expired' ? __( 'The payment time ran out. Please try again.', 'easy-form-builder' ) : __( 'The payment was not completed. You have not been charged. You can try again.', 'easy-form-builder' ) )
 			: __( 'We are waiting for the payment confirmation. You can keep this page open; we will update it automatically.', 'easy-form-builder' ) ) );
+		if ( self::opening( $p ) ) {
+			$out['opening'] = true;
+			$out['message'] = self::message( 'in_progress' );
+		}
 		if ( self::other_amount( $p ) ) {
 			$out['message'] = self::not_sure();
 			$out['can_retry'] = false;
