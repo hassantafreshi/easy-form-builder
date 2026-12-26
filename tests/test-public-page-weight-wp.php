@@ -114,6 +114,12 @@ t( "a form with many kinds of fields loads its files ({$own}), the star rating a
 t( 'no script of the plugin or an add-on stands in the head', ! $head, implode( ', ', $head ) );
 t( 'every one has a minified twin in a release', ! $plain, implode( ', ', $plain ) );
 
+/* The phrases of a page are those its scripts read (Emsfb\Page_Data); a second form brings its own. */
+$words = function ( $data ) { return preg_match( '/var ajax_object_efm = (\{.*\});/', $data, $m ) ? array_keys( (array) json_decode( $m[1], true )['text'] ) : array(); };
+$plain_words = $words( $page( '[EMS_Form_Builder id=' . $f1 . ']' )[1] ); $kinds_words = $words( $printed4 ); $both_words = $words( $page( '[EMS_Form_Builder id=' . $f3 . '][EMS_Form_Builder id=' . $f1 . ']' )[1] );
+t( 'a simple form page: no phrase of the calendar, the uploads or the server alone', in_array( 'pleaseWaiting', $plain_words, true ) && ! array_intersect( array( 'cal_today', 'fileQueued', 'recStart', 'trackNo', 'trackingForm' ), $plain_words ), implode( ',', $plain_words ) );
+t( 'a page with these fields has them, also with a plain form after it', ! array_diff( array( 'cal_today', 'cal_err_before_min', 'fileQueued', 'pleaseWaiting' ), $kinds_words ) && ! array_diff( $kinds_words, $both_words ), implode( ',', array_diff( $kinds_words, $both_words ) ) );
+
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}emsfb_form WHERE form_id IN (%d, %d, %d)", $f1, $f2, $f3 ) );
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}emsfb_stats_ WHERE form_id IN (%d, %d, %d)", $f1, $f2, $f3 ) );
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}emsfb_stts_ WHERE fid IN (%d, %d, %d)", $f1, $f2, $f3 ) );

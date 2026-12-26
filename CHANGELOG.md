@@ -16,6 +16,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   rating, signature, autofill), so none holds up the first picture. Every script and style of a form's page is served
   minified, also the calendars', the payment field's and those of ten add-ons (their zips carry `x.min.js` beside `x.js`; the
   source is used with `SCRIPT_DEBUG` or when it is newer). The optimizer rules name the minified files too.
+* Changed (faster pages): a form's page carries only the phrases its scripts read (`Emsfb\Page_Data`): a contact page's HTML
+  is 15 KB smaller. The colours of an opened response are printed only where one can be opened, and of the add-on list only
+  the entry a script asks for.
 * Fixed: a theme or a plugin that prints text or a PHP message in front of every answer of the site: the code finder, the
   payment confirmation and forms with a CAPTCHA work like the contact form. What was printed before the answer of a route of
   the plugin is dropped, so its status and headers arrive; the page finds the answer in what is left (`efb_json_efb()`).

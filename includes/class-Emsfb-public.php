@@ -10419,7 +10419,8 @@ public function check_nonce_permission_efb($request) {
 		if ($scripts_efb && is_string($data_efb = $scripts_efb->get_data('Emsfb-core_js', 'data')) && strpos($data_efb, 'var ajax_object_efm = ') !== false) {
 			$scripts_efb->add_data('Emsfb-core_js', 'data', implode("\n", array_filter(explode("\n", $data_efb), function ($l) { return strpos($l, 'var ajax_object_efm = ') !== 0; })));
 		}
-		wp_localize_script( 'Emsfb-core_js', 'ajax_object_efm',$ar_core);
+		if (!class_exists('\\Emsfb\\Page_Data', false)) require_once __DIR__ . '/class-Emsfb-page-data.php';
+		wp_localize_script( 'Emsfb-core_js', 'ajax_object_efm', Page_Data::lean($ar_core));
 	}
 
 	/**
