@@ -47,7 +47,8 @@ $t('...paid and finalized once, without asking Paymob (signed state)', array($a[
 $t('...method from source_data.type (card)', $a['method'], 'card');
 $entry = $db->row('wp_emsfb_msg_', 'msg_id = ' . (int) $p['msg_id']);
 $t('...the entry is a new, paid entry with the Paymob order id', array((string) $entry['read_'], strpos($entry['content'], $p['gateway_ref']) !== false), array('0', true));
-$evs = json_encode(Store::events($p['id']));
+// Without the random parts (hashed keys, this payment's id), where any four digits can appear by chance.
+$evs = str_replace($p['uid'], '', preg_replace('/[0-9a-f]{64}/', '', json_encode(Store::events($p['id']))));
 $t('...the event log keeps no customer or card data from Paymob, nor the key efb_uid', array(strpos($evs, 'payer@example.test'), strpos($evs, '2346'), strpos($evs, 'efb_uid')), array(false, false, false));
 $t('the same delivery again: 200, no second finalize', array($hook($tx), $count($p['uid'])), array(200, 1));
 $old = $tx; $old['success'] = false; $old['pending'] = true; $old['id'] = $tx['id'] - 1;
