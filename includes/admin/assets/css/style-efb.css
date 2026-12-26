@@ -781,7 +781,7 @@ label input[type="radio"].efb.opButtonEfb,.star-efb>input,.star-efb:not(:checked
 @media screen and (max-width: 782px) {
 
 .custom-control.leaflet-control input[type="text"] {
-   max-width: 70px!important;
+   max-width: 190px!important;
    min-width: 50px!important;
 }
 
@@ -1721,8 +1721,8 @@ a.efb.btn {	text-decoration: none;
   box-shadow: none !important;
   outline: none !important;
 }
-.efb.btn-toggle:hover {
-  filter: brightness(.95);
+.efb.btn-toggle:not(._._._._._):hover {
+  opacity: 1; filter: none; /* a paler switch could not be seen */
   cursor: pointer;
 }
 .efb.btn-toggle:hover > .handle {
@@ -2188,6 +2188,11 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .body_efb:not(._._) fieldset.steps-efb { border: 0; }
 .body_efb :is(.title_efb, .desc_efb) { line-height: 1.3; }
 .efb-gate-icon > i.efb { font-size: inherit; }
+.efb-gate-card:not(.efb-acc-card, .efb-land-card, ._) .efb-gate-icon { color: #7d7d7d; } /* on the theme's own ground: 3:1 on a light and on a dark page */
+/* 0-10: points of one size, eleven in a row or 6 + 5 (a place under 500 px). */
+.efb.NPS:not(._._._._._) { display: grid; grid-template-columns: repeat(auto-fill, clamp((100% - 61px) / 11, (500px - 100%) * 999, (100% - 31px) / 6)); gap: 6px; max-width: 530px; justify-content: start; }
+.efb.NPS:not(._._._._._) > .btn { display: flex; align-items: center; justify-content: center; margin: 0 !important; padding: 0; min-width: 24px; min-height: 38px; }
+.efb-searchbox input::placeholder { font-size: 13px !important; } /* as large as what is typed */
 .body_efb [id$="_rv"] { white-space: nowrap; }
 /* The map (Address & Postal): its links are dark on white. */
 .body_efb:not(._._) .leaflet-bar a { padding: 0; background-color: #fff; color: #000; }
