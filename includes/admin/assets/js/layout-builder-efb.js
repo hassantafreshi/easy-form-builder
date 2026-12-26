@@ -183,7 +183,7 @@
       + (msg !== '' ? `<small id="${attr(id)}-des" class="efb form-text text-muted d-block mb-1">${esc(msg)}</small>` : '');
     if (src === '') return out + `<p class="efb efb-pdf-none text-muted fs-7" dir="auto" data-efb-owner="1">${esc(T('pdfNone', 'No PDF chosen yet.'))} ${esc(T('pdfNoneVis', 'Visitors do not see this field until a PDF is chosen.'))}</p></div>`; // R7 C5: as the PHP twin
     const link = `<a class="efb btn efb-pdf-open" href="${attr(src)}" target="_blank" rel="noopener"${inert ? ' tabindex="-1"' : ''}><i class="efb bi-file-earmark-pdf mx-1" aria-hidden="true"></i>${esc(T('pdfOpen', 'Open the PDF'))}</a>`;
-    return out + (inert ? '' : `<object class="efb efb-pdf-obj fitvidsignore intrinsic-ignore rounded-3" data="${attr(src)}" type="application/pdf" style="height:${h}px" aria-label="${attr(label)}">${link}</object>`)
+    return out + (inert ? '' : `<object class="efb efb-pdf-obj fitvidsignore intrinsic-ignore rounded-3" data="${attr(src)}" type="application/pdf" style="height:${h}px;min-height:${h}px" aria-label="${attr(label)}">${link}</object>`)
       + `<div class="efb efb-pdf-card rounded-3"><i class="efb bi-file-earmark-pdf fs-4" aria-hidden="true"></i><span class="efb efb-pdf-name">${esc(label)}</span>${link}</div>`
       + (dl ? `<p class="efb efb-pdf-dl fs-7 mt-1 mb-0"><a class="efb" href="${attr(src)}" download${inert ? ' tabindex="-1"' : ''}>${esc(T('pdfDownload', 'Download the PDF'))}</a></p>` : '')
       + '</div>';

@@ -52,7 +52,7 @@ $src = 'https://site.example/wp-content/uploads/2026/12/terms.pdf';
 $h = efb_pdf_render(array($pdf('p1', array('message' => 'Read <b>all</b>', 'pdf_height' => '450'))), 2);
 t('1 starts with a block element inside the field wrapper', (bool) preg_match('/^<!--startTag pdfview--><div class="efb my-1 mx-0 pdfview/', $h), true);
 t('1 <object type="application/pdf"> with the link inside it, the height and the accessible name',
-	strpos($h, '<object class="efb efb-pdf-obj fitvidsignore intrinsic-ignore rounded-3" data="' . $src . '" type="application/pdf" style="height:450px" aria-label="Terms of service"><a class="efb btn efb-pdf-open" href="' . $src . '" target="_blank" rel="noopener">') !== false, true);
+	strpos($h, '<object class="efb efb-pdf-obj fitvidsignore intrinsic-ignore rounded-3" data="' . $src . '" type="application/pdf" style="height:450px;min-height:450px" aria-label="Terms of service"><a class="efb btn efb-pdf-open" href="' . $src . '" target="_blank" rel="noopener">') !== false, true);
 t('1 the card for narrow screens and the download link', strpos($h, '<div class="efb efb-pdf-card rounded-3">') !== false && strpos($h, '<a class="efb" href="' . $src . '" download>Download the PDF</a>') !== false, true);
 t('1 no answer input; the description escaped', array(strpos($h, 'emsFormBuilder_v'), strpos($h, 'Read &lt;b&gt;all&lt;/b&gt;') !== false), array(false, true));
 $h = efb_pdf_render(array($pdf('p2', array('pdf_dl' => '0', 'pdf_height' => '9999', 'name' => ''))), 2);

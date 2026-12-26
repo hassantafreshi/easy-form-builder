@@ -70,7 +70,7 @@
    because phones do not show a PDF inside a page reliably. ---- */
 .efb.efb-pdfview { margin-block: .5rem; }
 .efb.efb-pdfview .efb-pdf-title { unicode-bidi: plaintext; text-align: start; font-weight: 600; }
-.efb.efb-pdfview .efb-pdf-obj { display: block; inline-size: 100%; min-block-size: 200px; border: 1px solid #ced4da; background: #f8f9fa; }
+.efb.efb-pdfview .efb-pdf-obj { display: block; inline-size: 100% !important; /* a theme's video script writes its own size */ min-block-size: 200px; border: 1px solid #ced4da; background: #f8f9fa; }
 .efb.efb-pdfview .efb-pdf-obj .efb-pdf-open:not(._._._._._) { margin: 1rem; }
 .efb.efb-pdfview .efb-pdf-card { display: none; align-items: center; gap: .75rem; flex-wrap: wrap; padding: .75rem 1rem; border: 1px solid #ced4da; background: #f8f9fa; color: #212529; }
 .efb.efb-pdfview .efb-pdf-name { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
