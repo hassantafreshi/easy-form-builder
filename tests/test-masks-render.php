@@ -139,7 +139,7 @@ foreach (array('email', 'url', 'firstName', 'address_line') as $et) {
 
 // 6. Wiring: public enqueue only with masks, runtime subset, JS renderer twin.
 $pub = file_get_contents(__DIR__ . '/../includes/class-Emsfb-public.php');
-rt('public: masks-efb.js enqueued only when the form JSON has a non-empty mask_preset', strpos($pub, "wp_register_script('efb-masks-js'") !== false && strpos($pub, "preg_match('/mask_preset") !== false);
+rt('public: masks-efb.js enqueued only when the form JSON has a non-empty mask_preset', strpos($pub, "self::put_efb('efb-masks-js'") !== false && strpos($pub, "preg_match('/mask_preset") !== false);
 preg_match("/preg_match\\('(\\/mask_preset[^']+)', \\\$form_structure_json\\)/", $pub, $mre);
 $re = isset($mre[1]) ? str_replace('\\\\', '\\', $mre[1]) : '/x^/'; // single-quoted PHP: \\\\ is one backslash
 rt('enqueue test matches the stored (escaped) JSON', preg_match($re, '[{\"type\":\"tel\",\"mask_preset\":\"ir.mobile\"}]') === 1 && preg_match($re, '[{"mask_preset":"custom"}]') === 1);

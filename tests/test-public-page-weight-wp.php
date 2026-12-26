@@ -11,6 +11,8 @@
  *  - a form page: no response viewer; the code finder: the response viewer before core-efb.js;
  *  - the printed footer: one `var ajax_object_efm`, ajax_value "@vf", the form's JSON once; two forms on one page:
  *    one ajax_object_efm with both forms, each JSON once;
+ *  - a form with a rating, two calendars and a phone number: every script of the plugin and its add-ons is printed at the
+ *    end of the page (none holds up the first picture), and every file has a minified twin in a release;
  *  - the JavaScript the simple form page loads (jQuery included), gzipped, is under 250 KB (printed for the record).
  *
  * Run (under the e2e lock): php tests/test-public-page-weight-wp.php
@@ -27,12 +29,13 @@ wp_set_current_user( 0 );
 $pass = 0; $fail = 0;
 function t( $label, $ok, $detail = '' ) { global $pass, $fail; if ( $ok ) { $pass++; echo "[PASS] {$label}\n"; } else { $fail++; echo "[FAIL] {$label}" . ( '' !== $detail ? "\n       {$detail}" : '' ) . "\n"; } }
 
-$mk = function ( $label ) use ( $wpdb ) {
+$mk = function ( $label, $more = array() ) use ( $wpdb ) {
 	$row0 = array( 'type' => 'form', 'steps' => 1, 'formName' => $label, 'email' => '', 'trackingCode' => '1', 'EfbVersion' => 2, 'sendEmail' => '0', 'captcha' => '', 'stateForm' => 0, 'thank_you' => 'msg',
 		'button_single_text' => 'Send', 'button_color' => 'btn-primary', 'el_text_color' => 'text-white', 'icon' => 'bi-send', 'show_icon' => '1', 'button_Next_text' => 'Next', 'button_Previous_text' => 'Previous', 'button_Next_icon' => 'bi-chevron-right', 'button_Previous_icon' => 'bi-chevron-left', 'icon_color' => 'text-white', 'el_height' => 'h-d-efb', 'label_text_color' => 'text-darkb', 'message_text_color' => 'text-muted' );
 	$rows = array( $row0, array( 'id_' => '1', 'type' => 'step', 'step' => 1, 'name' => 'Step 1', 'amount' => 1, 'icon' => 'bi-ui-checks-grid', 'label_text_color' => 'text-darkb', 'message' => '' ),
 		array( 'id_' => 'nm', 'dataId' => 'nm-id', 'type' => 'text', 'name' => $label . ' name', 'step' => 1, 'amount' => 2, 'required' => '0', 'label_text_color' => 'text-labelEfb', 'el_text_color' => 'text-labelEfb', 'el_border_color' => 'border-d', 'el_height' => 'h-d-efb', 'label_position' => 'up', 'classes' => '', 'message' => '', 'size' => '100' ),
 		array( 'id_' => 'em', 'dataId' => 'em-id', 'type' => 'email', 'name' => 'E-mail', 'step' => 1, 'amount' => 3, 'required' => '1', 'label_text_color' => 'text-labelEfb', 'el_text_color' => 'text-labelEfb', 'el_border_color' => 'border-d', 'el_height' => 'h-d-efb', 'label_position' => 'up', 'classes' => '', 'message' => '', 'size' => '100' ) );
+	foreach ( $more as $i => $type ) $rows[] = array_merge( $rows[2], array( 'id_' => 'mo' . $i, 'dataId' => 'mo' . $i . '-id', 'type' => $type, 'name' => $type, 'amount' => 4 + $i ) );
 	$wpdb->insert( $wpdb->prefix . 'emsfb_form', array( 'form_name' => $label, 'form_structer' => str_replace( '"', '\\"', wp_json_encode( $rows ) ), 'form_email' => '', 'form_type' => 'form', 'form_created_by' => '1', 'form_access_by' => '' ) );
 	return (int) $wpdb->insert_id;
 };
@@ -94,9 +97,26 @@ $i_rv = array_search( 'efb-response-viewer-js', $done3, true );
 $i_core = array_search( 'Emsfb-core_js', $done3, true );
 t( 'the code finder loads the response viewer, before core-efb.js', false !== $i_rv && false !== $i_core && $i_rv < $i_core, implode( ',', $done3 ) );
 
-$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}emsfb_form WHERE form_id IN (%d, %d)", $f1, $f2 ) );
-$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}emsfb_stats_ WHERE form_id IN (%d, %d)", $f1, $f2 ) );
-$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}emsfb_stts_ WHERE fid IN (%d, %d)", $f1, $f2 ) );
+/* Every kind of file of the plugin: at the end of the page, and with a minified twin in a release (the list of bin/build-zip.sh; an add-on carries its own). */
+$f3 = $mk( 'perf01-kinds', array( 'rating', 'pdate', 'ardate', 'mobile', 'dadfile', 'advdate' ) );
+list( , $printed4, $done4, $scripts4 ) = $page( '[EMS_Form_Builder id=' . $f3 . ']' );
+$twins = array();
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( __DIR__ . '/../includes', FilesystemIterator::SKIP_DOTS ) ) as $f ) if ( 'php' === $f->getExtension() && preg_match_all( "/asset_efb\\('([^']+\\.(?:js|css))'\\)/", file_get_contents( $f->getPathname() ), $m ) ) $twins += array_flip( $m[1] );
+$head = array(); $plain = array(); $own = 0;
+foreach ( array( $scripts4, $GLOBALS['wp_styles'] ) as $deps ) foreach ( (array) $deps->done as $h ) {
+	$src = (string) ( $deps->registered[ $h ]->src ?? '' );
+	if ( 0 !== strpos( $src, EMSFB_PLUGIN_URL ) ) continue;
+	$own++; $rel = ltrim( substr( $src, strlen( EMSFB_PLUGIN_URL ) ), '/' );
+	if ( $deps === $scripts4 && 1 !== (int) $deps->groups[ $h ] ) $head[] = $rel;
+	if ( ! isset( $twins[ $rel ] ) && ! preg_match( '/\.min[.-]|\/assets\/vendor\//', $rel ) && ! is_file( EMSFB_PLUGIN_DIRECTORY . preg_replace( '/\.(js|css)$/', '.min.$1', $rel ) ) ) $plain[] = $rel;
+}
+t( "a form with many kinds of fields loads its files ({$own}), the star rating and the calendars among them", $own > 12 && in_array( 'efb-pro-els', $done4, true ) && in_array( 'efb-cal-ui', $done4, true ) );
+t( 'no script of the plugin or an add-on stands in the head', ! $head, implode( ', ', $head ) );
+t( 'every one has a minified twin in a release', ! $plain, implode( ', ', $plain ) );
+
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}emsfb_form WHERE form_id IN (%d, %d, %d)", $f1, $f2, $f3 ) );
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}emsfb_stats_ WHERE form_id IN (%d, %d, %d)", $f1, $f2, $f3 ) );
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}emsfb_stts_ WHERE fid IN (%d, %d, %d)", $f1, $f2, $f3 ) );
 
 echo "\nRESULTS: {$pass} passed, {$fail} failed\n";
 exit( $fail ? 1 : 0 );

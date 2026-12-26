@@ -64,8 +64,17 @@ t('no PHP warning for a missing twin or file', !$warn, implode(' | ', $warn));
 
 /* The page's own scripts go through it. */
 foreach (array('public/assets/js/core-efb.js', 'includes/admin/assets/js/new-efb.js', 'public/assets/js/inline-efb.js', 'includes/admin/assets/js/pro_els-efb.js', 'includes/admin/assets/js/response-viewer-efb.js', 'includes/admin/assets/css/style-efb.css', 'public/assets/js/upload-efb.js', 'public/assets/js/field-rules-efb.js') as $rel) {
-	t("the form page loads $rel through asset_efb()", strpos($src, "self::asset_efb('$rel')[0]") !== false);
+	t("the form page loads $rel through asset_efb()", strpos($src, "self::asset_efb('$rel')") !== false);
 }
+/* A file queued with its own address (an add-on's, the calendars', request-health-efb.js) gets its twin when it is printed. */
+preg_match('/\n\tpublic static function twin_src_efb\(\$src\) \{.*?\n\t\}\n/s', $src, $m2);
+eval('class EfbTwinHarness { ' . str_replace("defined('SCRIPT_DEBUG') && SCRIPT_DEBUG", 'false', $code) . ($m2[0] ?? 'public static function twin_src_efb($s) { return $s; }') . ' }');
+@mkdir($dir . 'vendor/x', 0777, true);
+$w('vendor/x/a-efb.js', 1700000000); $w('vendor/x/a-efb.min.js', 1700000000); $w('vendor/x/b-efb.js', 1700000000);
+t('printing: the twin of a file with an address of its own, with the twin\'s version', EfbTwinHarness::twin_src_efb(EMSFB_PLUGIN_URL . 'vendor/x/a-efb.js?ver=1') === EMSFB_PLUGIN_URL . 'vendor/x/a-efb.min.js?ver=4.4.0.1700000000');
+t('printing: a file without a twin keeps its address and version', EfbTwinHarness::twin_src_efb(EMSFB_PLUGIN_URL . 'vendor/x/b-efb.js?ver=1') === EMSFB_PLUGIN_URL . 'vendor/x/b-efb.js?ver=1');
+t('printing: a file of another plugin is left alone', EfbTwinHarness::twin_src_efb('https://site.test/wp-content/plugins/other/a-efb.js?ver=1') === 'https://site.test/wp-content/plugins/other/a-efb.js?ver=1' && EfbTwinHarness::twin_src_efb(false) === false);
+array_map('unlink', glob($dir . 'vendor/x/*')); @rmdir($dir . 'vendor/x'); @rmdir($dir . 'vendor');
 
 array_map('unlink', array_merge(glob($dir . 'public/assets/js/*'), glob($dir . 'includes/admin/assets/css/*')));
 @rmdir($dir . 'public/assets/js'); @rmdir($dir . 'public/assets'); @rmdir($dir . 'public'); @rmdir($dir . 'includes/admin/assets/css'); @rmdir($dir . 'includes/admin/assets'); @rmdir($dir . 'includes/admin'); @rmdir($dir . 'includes'); @rmdir($dir);

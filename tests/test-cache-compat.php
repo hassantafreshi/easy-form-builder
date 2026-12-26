@@ -103,9 +103,9 @@ try {
     $check(has_filter('litespeed_buffer_finalize',array('Emsfb\\Cache_Compat','litespeed_buffer'))===19, 'Runs before LiteSpeed\'s optimizer (priority 20)');
     // Autoptimize passes a CSV string or a pattern => '' | 'async' | 'remove' array; Breeze a CSV string.
     $ao=apply_filters('autoptimize_filter_js_exclude','admin-a.js, admin-b.js','');
-    $check(is_string($ao) && strpos($ao,'admin-a.js,admin-b.js,')===0 && strpos($ao,'core-efb.js')!==false && strpos($ao,'sitekye_emsFormBuilder')!==false && strpos($ao,',,')===false, 'Autoptimize CSV exclusions are kept and EFB patterns added');
+    $check(is_string($ao) && strpos($ao,'admin-a.js,admin-b.js,')===0 && strpos($ao,'core-efb.')!==false && strpos($ao,'sitekye_emsFormBuilder')!==false && strpos($ao,',,')===false, 'Autoptimize CSV exclusions are kept and EFB patterns added');
     $ao_array=apply_filters('autoptimize_filter_js_exclude',array('async-me.js'=>'async','drop-me.js'=>'remove'),'');
-    $check(is_array($ao_array) && $ao_array['async-me.js']==='async' && $ao_array['drop-me.js']==='remove' && isset($ao_array['core-efb.js']) && $ao_array['core-efb.js']==='' && !isset($ao_array['Array']), 'Autoptimize array exclusions keep their async/remove values and gain EFB patterns');
+    $check(is_array($ao_array) && $ao_array['async-me.js']==='async' && $ao_array['drop-me.js']==='remove' && isset($ao_array['core-efb.']) && $ao_array['core-efb.']==='' && !isset($ao_array['Array']), 'Autoptimize array exclusions keep their async/remove values and gain EFB patterns');
     $breeze=apply_filters('breeze_filter_js_exclude','seal.js');
     $check(is_string($breeze) && strpos($breeze,'seal.js,')===0 && strpos($breeze,'efb_loading_ui_')!==false, 'Breeze exclusions stay a CSV string');
     $check(has_action('wp_print_footer_scripts',array('Emsfb\\Request_Health','enqueue'))===1 && has_action('wp_footer',array('Emsfb\\Request_Health','enqueue'))===1, 'A popup or late footer form still gets request-health-efb.js');

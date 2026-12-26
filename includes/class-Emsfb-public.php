@@ -194,6 +194,8 @@ class _Public {
 
 		if (!is_admin()) {
 			add_action('wp_enqueue_scripts', [$this, 'init_elementor_compatibility'], 1);
+			add_filter( 'script_loader_src', array( __CLASS__, 'twin_src_efb' ), 1 );
+			add_filter( 'style_loader_src', array( __CLASS__, 'twin_src_efb' ), 1 );
 		}
 
 		/* The whole page is buffered so the form's <style>/<script> blocks can be
@@ -1964,7 +1966,7 @@ public function check_nonce_permission_efb($request) {
 					// Their scripts live in pro_els-efb.js; the fields that became
 					// free in 4.3.1 need it on every plan.
 					if(in_array(($valj_efb[$i]->type ?? null), $list_pro_elements) && $pro_element_exists == false && ($pro == true || in_array(($valj_efb[$i]->type ?? null), emsfb_free_element_types_efb(), true))){
-						wp_enqueue_script('efb-pro-els', self::asset_efb('includes/admin/assets/js/pro_els-efb.js')[0], array('jquery'), self::asset_efb('includes/admin/assets/js/pro_els-efb.js')[1]);
+						self::put_efb('efb-pro-els', self::asset_efb('includes/admin/assets/js/pro_els-efb.js'), array('jquery'));
 						$pro_element_exists = true;
 					}
 					if(in_array(($valj_efb[$i]->type ?? null), ["option","r_matrix"])) {continue;
@@ -2005,7 +2007,7 @@ public function check_nonce_permission_efb($request) {
 								// Versioned by file time so an add-on update reaches browsers and page caches.
 								$autofill_public_path = EMSFB_PLUGIN_DIRECTORY . 'vendor/autofill/assets/js/autofill-public-efb.js';
 								$autofill_public_version = is_readable($autofill_public_path) ? EMSFB_PLUGIN_VERSION . '.' . (string) filemtime($autofill_public_path) : EMSFB_PLUGIN_VERSION;
-								wp_enqueue_script('efb-autofill', EMSFB_PLUGIN_URL . 'vendor/autofill/assets/js/autofill-public-efb.js', array('jquery'), $autofill_public_version);
+								wp_enqueue_script('efb-autofill', EMSFB_PLUGIN_URL . 'vendor/autofill/assets/js/autofill-public-efb.js', array('jquery'), $autofill_public_version, true);
 							}else if($autofill_id == 0){
 
 								$autofill_api = isset($valj_efb[0]->autofill_api) ? $valj_efb[0]->autofill_api : false;
@@ -2013,7 +2015,7 @@ public function check_nonce_permission_efb($request) {
 								if($autofill_api && !empty($autofill_api_id)){
 									$autofill_api_public_path = EMSFB_PLUGIN_DIRECTORY . 'vendor/autofill/assets/js/autofill-api-public-efb.js';
 									$autofill_api_public_version = is_readable($autofill_api_public_path) ? (string) filemtime($autofill_api_public_path) : EMSFB_PLUGIN_VERSION;
-									wp_enqueue_script('efb-autofill-api', EMSFB_PLUGIN_URL . 'vendor/autofill/assets/js/autofill-api-public-efb.js', array('jquery'), $autofill_api_public_version);
+									wp_enqueue_script('efb-autofill-api', EMSFB_PLUGIN_URL . 'vendor/autofill/assets/js/autofill-api-public-efb.js', array('jquery'), $autofill_api_public_version, true);
 								}
 							}
 						}
@@ -2027,7 +2029,7 @@ public function check_nonce_permission_efb($request) {
 							if(!empty($autofill_api_id)){
 								$autofill_api_public_path = EMSFB_PLUGIN_DIRECTORY . 'vendor/autofill/assets/js/autofill-api-public-efb.js';
 								$autofill_api_public_version = is_readable($autofill_api_public_path) ? (string) filemtime($autofill_api_public_path) : EMSFB_PLUGIN_VERSION;
-								wp_enqueue_script('efb-autofill-api', EMSFB_PLUGIN_URL . 'vendor/autofill/assets/js/autofill-api-public-efb.js', array('jquery'), $autofill_api_public_version);
+								wp_enqueue_script('efb-autofill-api', EMSFB_PLUGIN_URL . 'vendor/autofill/assets/js/autofill-api-public-efb.js', array('jquery'), $autofill_api_public_version, true);
 							}
 						}
 
@@ -2054,8 +2056,7 @@ public function check_nonce_permission_efb($request) {
 
 					if($typeOfForm=="survey" ){
 
-						wp_register_script('poll-chart-efb-js', self::asset_efb('public/assets/js/poll-chart-efb.js')[0], array('jquery'), self::asset_efb('public/assets/js/poll-chart-efb.js')[1], true);
-						wp_enqueue_script('poll-chart-efb-js');
+						self::put_efb('poll-chart-efb-js', self::asset_efb('public/assets/js/poll-chart-efb.js'), array('jquery'));
 						wp_localize_script('poll-chart-efb-js', 'efbPollChart', array(
 							'text' => $this->efbFunction->text_efb(array('pcResponses','pcAverage','pcMin','pcMax','pcAvgLength','rnkAvg','rnkBorda','rnkTimes','rnkChoice')),
 							// SEC-02: Chart.js bundled by the release build (bin/fetch-public-assets.sh); '' = not bundled.
@@ -2429,7 +2430,7 @@ public function check_nonce_permission_efb($request) {
 
 		$this->comper_version_efb($pl[1]['version']);
 		if($pro==true){
-			wp_enqueue_script('efb-pro-els', self::asset_efb('includes/admin/assets/js/pro_els-efb.js')[0], array('jquery'), self::asset_efb('includes/admin/assets/js/pro_els-efb.js')[1]);
+			self::put_efb('efb-pro-els', self::asset_efb('includes/admin/assets/js/pro_els-efb.js'), array('jquery'));
 		}
 
 		$location = '';
@@ -2539,17 +2540,35 @@ public function check_nonce_permission_efb($request) {
 		return $memo[$rel] = array(EMSFB_PLUGIN_URL . $use, $src_t > 0 ? EMSFB_PLUGIN_VERSION . '.' . $src_t : EMSFB_PLUGIN_VERSION);
 	}
 
+	/** script_loader_src, style_loader_src: the twin also of a file of the plugin or an add-on that is queued by its own address. bin/build-zip.sh
+	 * makes, besides every file named in this folder: asset_efb('public/assets/js/request-health-efb.js') asset_efb('public/assets/js/name-address-efb.js')
+	 * asset_efb('public/assets/js/form-access-efb.js') asset_efb('public/assets/js/captcha-efb.js') asset_efb('public/assets/js/payment-core-efb.js')
+	 * asset_efb('public/assets/js/payment-runtime-efb.js') asset_efb('public/assets/js/calendar/efb-calendar-core.js') asset_efb('public/assets/js/calendar/efb-calendar-ui.js')
+	 * asset_efb('public/assets/js/calendar/efb-cal-persian.js') asset_efb('public/assets/js/calendar/efb-cal-islamic.js') asset_efb('public/assets/js/calendar/efb-cal-intl.js')
+	 * asset_efb('public/assets/css/calendar-efb.css') asset_efb('public/assets/css/calendar-rtl-efb.css') asset_efb('public/assets/css/payment-field-efb.css')
+	 * asset_efb('public/assets/css/form-access-efb.css') asset_efb('includes/admin/assets/css/bootstrap-icons-efb.css') asset_efb('includes/admin/assets/css/bootstrap-select-efb.css') */
+	public static function twin_src_efb($src) {
+		if (!is_string($src) || strpos($src, EMSFB_PLUGIN_URL) !== 0) return $src;
+		$rel = ltrim(strtok(substr($src, strlen(EMSFB_PLUGIN_URL)), '?'), '/');
+		$a = self::asset_efb($rel);
+		return $a[0] === EMSFB_PLUGIN_URL . $rel ? $src : $a[0] . '?ver=' . $a[1];
+	}
+
+	/** Queues a script (at the end of the page, so that it never holds up the first picture) or a style of asset_efb(). */
+	public static function put_efb($handle, $asset, $deps = array()) {
+		if (preg_match('/\.js$/', $asset[0])) wp_enqueue_script($handle, $asset[0], $deps, $asset[1], true);
+		else wp_enqueue_style($handle, $asset[0], $deps, $asset[1]);
+	}
+
 	function public_scripts_and_css_head($state='', $form_structure_json = null){
 
-		wp_register_style('Emsfb-style-css', self::asset_efb('includes/admin/assets/css/style-efb.css')[0], true, self::asset_efb('includes/admin/assets/css/style-efb.css')[1]);
-		wp_enqueue_style('Emsfb-style-css');
+		self::put_efb('Emsfb-style-css', self::asset_efb('includes/admin/assets/css/style-efb.css'));
 
 		if(is_rtl()){
 			/* Direction only: the form takes the theme's font. The file used to
 			 * force Roboto (with !important) on every RTL front end. Versioned by
 			 * file time so a cached copy with that rule is not kept. */
-			wp_register_style('Emsfb-css-rtl', self::asset_efb('includes/admin/assets/css/admin-rtl-efb.css')[0], true, self::asset_efb('includes/admin/assets/css/admin-rtl-efb.css')[1]);
-			wp_enqueue_style('Emsfb-css-rtl');
+			self::put_efb('Emsfb-css-rtl', self::asset_efb('includes/admin/assets/css/admin-rtl-efb.css'));
 		}
 		$googleCaptcha=false;
 		wp_register_style('Emsfb-bootstrap-css', EMSFB_PLUGIN_URL . 'includes/admin/assets/css/bootstrap.min-efb.css', true, EMSFB_PLUGIN_VERSION . '.' . (int) @filemtime(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/css/bootstrap.min-efb.css'));
@@ -2574,21 +2593,12 @@ public function check_nonce_permission_efb($request) {
 		$main_deps = array('jquery');
 		$steps_runtime_needed_efb = $this->efb_form_needs_steps_runtime_efb($form_structure_json);
 		if ( ! empty( $steps_runtime_needed_efb ) ) {
-			wp_register_script(
-				'efb-steps-progress-runtime-public',
-				self::asset_efb('includes/admin/assets/js/steps-progress-runtime-efb.js')[0],
-				array(),
-				self::asset_efb('includes/admin/assets/js/steps-progress-runtime-efb.js')[1],
-				true
-			);
-			wp_enqueue_script('efb-steps-progress-runtime-public');
+			self::put_efb('efb-steps-progress-runtime-public', self::asset_efb('includes/admin/assets/js/steps-progress-runtime-efb.js'));
 			$core_deps[] = 'efb-steps-progress-runtime-public';
 		}
 		if ($has_recorder_field) {
-			wp_register_script('efb-recorder-js', self::asset_efb('public/assets/js/recorder-efb.js')[0], array('jquery'), self::asset_efb('public/assets/js/recorder-efb.js')[1], true);
-			wp_enqueue_script('efb-recorder-js');
-			wp_register_style('efb-recorder-css', self::asset_efb('includes/admin/assets/css/recorder-efb.css')[0], array(), self::asset_efb('includes/admin/assets/css/recorder-efb.css')[1]);
-			wp_enqueue_style('efb-recorder-css');
+			self::put_efb('efb-recorder-js', self::asset_efb('public/assets/js/recorder-efb.js'), array('jquery'));
+			self::put_efb('efb-recorder-css', self::asset_efb('includes/admin/assets/css/recorder-efb.css'));
 			// Recorder controls use icons that are created client-side (pause, stop,
 			// play and re-record), so they are not present in the saved form JSON.
 			// Load the icon definitions on public recorder forms instead of relying on
@@ -2601,44 +2611,38 @@ public function check_nonce_permission_efb($request) {
 
 		// F01: the mask engine only on pages with a masked field (a preset id or "custom").
 		if (is_string($form_structure_json) && preg_match('/mask_preset\\\\?"\s*:\s*\\\\?"[a-z]/', $form_structure_json)) {
-			wp_register_script('efb-masks-js', self::asset_efb('public/assets/js/masks-efb.js')[0], array(), self::asset_efb('public/assets/js/masks-efb.js')[1], true);
-			wp_enqueue_script('efb-masks-js');
+			self::put_efb('efb-masks-js', self::asset_efb('public/assets/js/masks-efb.js'));
 			$core_deps[] = 'efb-masks-js';
 		}
 		// F03: the field-rule engine only on pages with a field that has one of its keys.
 		if (is_string($form_structure_json) && preg_match('/\\\\?"(?:unique|wmin|wmax|counter|pattern_b64|email_domain_mode|email_suggest|readonly|prefix|suffix|message_place|pw_confirm|pw_meter|pw_toggle|pw_strength_min|msg_[a-z]+)\\\\?"\s*:/', $form_structure_json)) {
-			wp_register_script('efb-field-rules-js', self::asset_efb('public/assets/js/field-rules-efb.js')[0], array(), self::asset_efb('public/assets/js/field-rules-efb.js')[1], true);
-			wp_enqueue_script('efb-field-rules-js');
-			wp_enqueue_style('efb-field-rules-css', self::asset_efb('public/assets/css/field-rules-efb.css')[0], array(), self::asset_efb('public/assets/css/field-rules-efb.css')[1]);
+			self::put_efb('efb-field-rules-js', self::asset_efb('public/assets/js/field-rules-efb.js'));
+			self::put_efb('efb-field-rules-css', self::asset_efb('public/assets/css/field-rules-efb.css'));
 			$core_deps[] = 'efb-field-rules-js';
 			$this->field_rules_page_efb = true;
 		}
 		// F02: the one-time code runtime only on pages with a field that asks for a code or a second e-mail copy.
 		if (class_exists('\\Emsfb\\Verification') && \Emsfb\Verification::json_has_verification($form_structure_json)) {
-			wp_register_script('efb-verify-js', self::asset_efb('public/assets/js/verify-efb.js')[0], array(), self::asset_efb('public/assets/js/verify-efb.js')[1], true);
-			wp_enqueue_script('efb-verify-js');
-			wp_enqueue_style('efb-verify-css', self::asset_efb('public/assets/css/verify-efb.css')[0], array(), self::asset_efb('public/assets/css/verify-efb.css')[1]);
+			self::put_efb('efb-verify-js', self::asset_efb('public/assets/js/verify-efb.js'));
+			self::put_efb('efb-verify-css', self::asset_efb('public/assets/css/verify-efb.css'));
 			$core_deps[] = 'efb-verify-js';
 			$this->verify_page_efb = true;
 		}
 		// F07: the file list of upload fields that take several files (and the resize / camera options).
 		if (is_string($form_structure_json) && preg_match('/type\\\\?"\s*:\s*\\\\?"(?:file|dadfile)\\\\?"/', $form_structure_json)) {
-			wp_register_script('efb-upload-js', self::asset_efb('public/assets/js/upload-efb.js')[0], array(), self::asset_efb('public/assets/js/upload-efb.js')[1], true);
-			wp_enqueue_script('efb-upload-js');
-			wp_enqueue_style('efb-upload-css', self::asset_efb('public/assets/css/upload-efb.css')[0], array(), self::asset_efb('public/assets/css/upload-efb.css')[1]);
+			self::put_efb('efb-upload-js', self::asset_efb('public/assets/js/upload-efb.js'));
+			self::put_efb('efb-upload-css', self::asset_efb('public/assets/css/upload-efb.css'));
 			$core_deps[] = 'efb-upload-js';
 		}
 		// F08: hidden fields, smart tags, answer piping and URL prefill (only on a form that uses one of them).
 		if (is_string($form_structure_json) && preg_match('/\\\\?"(?:st_uses|prefill_key)\\\\?"\s*:\s*\\\\?"[A-Za-z0-9_-]|type\\\\?"\s*:\s*\\\\?"hiddenField\\\\?"/', $form_structure_json)) {
-			wp_register_script('efb-smart-tags-js', self::asset_efb('public/assets/js/smart-tags-efb.js')[0], array(), self::asset_efb('public/assets/js/smart-tags-efb.js')[1], true);
-			wp_enqueue_script('efb-smart-tags-js');
+			self::put_efb('efb-smart-tags-js', self::asset_efb('public/assets/js/smart-tags-efb.js'));
 			$core_deps[] = 'efb-smart-tags-js';
 		}
 		// F05: shuffled order, Other, Select all, the maximum lock, capacities and the ranking widget (only on a form that uses one).
 		if (is_string($form_structure_json) && preg_match('/\\\\?"(?:op_random|op_other|op_select_all|maxSelect|minSelect|inv_on|booking|dyn_src)\\\\?"\s*:\s*(?:\\\\?")?[1-9a-z]|type\\\\?"\s*:\s*\\\\?"ranking\\\\?"/', $form_structure_json)) {
-			wp_register_script('efb-choices-js', self::asset_efb('public/assets/js/choices-efb.js')[0], array(), self::asset_efb('public/assets/js/choices-efb.js')[1], true);
-			wp_enqueue_script('efb-choices-js');
-			wp_enqueue_style('efb-choices-css', self::asset_efb('public/assets/css/choices-efb.css')[0], array(), self::asset_efb('public/assets/css/choices-efb.css')[1]);
+			self::put_efb('efb-choices-js', self::asset_efb('public/assets/js/choices-efb.js'));
+			self::put_efb('efb-choices-css', self::asset_efb('public/assets/css/choices-efb.css'));
 			$core_deps[] = 'efb-choices-js';
 		}
 		// F04: numbers with the F04 keys, calc fields, choice calc values and two-handle sliders (only on a form that uses one).
@@ -2653,16 +2657,14 @@ public function check_nonce_permission_efb($request) {
 		}
 		// F09: the repeater group's rows (add / remove, min / max, collapsible, rows_from), only on a form with one.
 		if (is_string($form_structure_json) && preg_match('/type\\\\?"\s*:\s*\\\\?"repeater\\\\?"/', $form_structure_json)) {
-			wp_register_script('efb-repeater-js', self::asset_efb('public/assets/js/repeater-efb.js')[0], array(), self::asset_efb('public/assets/js/repeater-efb.js')[1], true);
-			wp_enqueue_script('efb-repeater-js');
-			wp_enqueue_style('efb-repeater-css', self::asset_efb('public/assets/css/repeater-efb.css')[0], array(), self::asset_efb('public/assets/css/repeater-efb.css')[1]);
+			self::put_efb('efb-repeater-js', self::asset_efb('public/assets/js/repeater-efb.js'));
+			self::put_efb('efb-repeater-css', self::asset_efb('public/assets/css/repeater-efb.css'));
 			$core_deps[] = 'efb-repeater-js';
 		}
 		// F10: the review page, sections, rich text and the typed signature (only on a form that uses one of them).
 		if (class_exists('\\Emsfb\\Layout') && \Emsfb\Layout::json_needs_runtime($form_structure_json)) {
-			wp_register_script('efb-layout-js', self::asset_efb('public/assets/js/layout-efb.js')[0], array(), self::asset_efb('public/assets/js/layout-efb.js')[1], true);
-			wp_enqueue_script('efb-layout-js');
-			wp_enqueue_style('efb-layout-css', self::asset_efb('public/assets/css/layout-efb.css')[0], array(), self::asset_efb('public/assets/css/layout-efb.css')[1]);
+			self::put_efb('efb-layout-js', self::asset_efb('public/assets/js/layout-efb.js'));
+			self::put_efb('efb-layout-css', self::asset_efb('public/assets/css/layout-efb.css'));
 			$core_deps[] = 'efb-layout-js';
 		}
 		// SPLIT: a SPLIT add-on (Typed Signature, Address & Postal, Visitor Country, …) enqueues what this form needs and
@@ -2670,9 +2672,8 @@ public function check_nonce_permission_efb($request) {
 		$core_deps = (array) apply_filters('efb_public_enqueue', $core_deps, $form_structure_json, $asset_version);
 		// F10-C: the visitor's rich text editor, only on a form with a rich textarea.
 		if (class_exists('\\Emsfb\\Layout') && \Emsfb\Layout::json_has_rich($form_structure_json)) {
-			wp_register_script('efb-rich-text-js', self::asset_efb('public/assets/js/rich-text-efb.js')[0], array(), self::asset_efb('public/assets/js/rich-text-efb.js')[1], true);
-			wp_enqueue_script('efb-rich-text-js');
-			wp_enqueue_style('efb-rich-text-css', self::asset_efb('public/assets/css/rich-text-efb.css')[0], array(), self::asset_efb('public/assets/css/rich-text-efb.css')[1]);
+			self::put_efb('efb-rich-text-js', self::asset_efb('public/assets/js/rich-text-efb.js'));
+			self::put_efb('efb-rich-text-css', self::asset_efb('public/assets/css/rich-text-efb.css'));
 			$core_deps[] = 'efb-rich-text-js';
 			$main_deps[] = 'efb-rich-text-js';
 		}
@@ -2691,22 +2692,19 @@ public function check_nonce_permission_efb($request) {
 		/* The palette of the code finder, the tracker card, the recovery card and the login notice (CSS custom properties). */
 		// QA2-019: not on a plain form (43 KB): the code finder / a response (track, css) and the login / register forms' cards.
 		if ($state !== '' || !is_string($form_structure_json) || preg_match('/type\\\\?"\s*:\s*\\\\?"(?:login|register)\\\\?"/', $form_structure_json)) {
-			wp_register_style('Emsfb-response-viewer-css', self::asset_efb('includes/admin/assets/css/response-viewer-efb.css')[0], true, self::asset_efb('includes/admin/assets/css/response-viewer-efb.css')[1]);
-			wp_enqueue_style('Emsfb-response-viewer-css');
+			self::put_efb('Emsfb-response-viewer-css', self::asset_efb('includes/admin/assets/css/response-viewer-efb.css'));
 		}
 		/* PERF-01: the response viewer (124 KB: the conversation, replies, PDF and CSV) only where a response is opened:
 		 * the confirmation code finder and a form page opened with ?track=… ($state 'track'). A form page never calls it. */
 		if ($state === 'track') {
-			wp_register_script('efb-response-viewer-js', self::asset_efb('includes/admin/assets/js/response-viewer-efb.js')[0], array('efb-main-js'), self::asset_efb('includes/admin/assets/js/response-viewer-efb.js')[1], true);
-			wp_enqueue_script('efb-response-viewer-js');
+			self::put_efb('efb-response-viewer-js', self::asset_efb('includes/admin/assets/js/response-viewer-efb.js'), array('efb-main-js'));
 			$core_deps[] = 'efb-response-viewer-js';
 		}
 		// F16 / P21: field errors, the error summary, focus and the leave warning (EFBInline).
 		wp_register_script('efb-inline-js', self::asset_efb('public/assets/js/inline-efb.js')[0], array(), self::asset_efb('public/assets/js/inline-efb.js')[1], true);
 		$core_deps[] = 'efb-inline-js';
-		wp_enqueue_script('efb-main-js', self::asset_efb('includes/admin/assets/js/new-efb.js')[0], $main_deps, self::asset_efb('includes/admin/assets/js/new-efb.js')[1], true);
-		wp_register_script('Emsfb-core_js', self::asset_efb('public/assets/js/core-efb.js')[0], $core_deps, self::asset_efb('public/assets/js/core-efb.js')[1], true);
-		wp_enqueue_script('Emsfb-core_js');
+		self::put_efb('efb-main-js', self::asset_efb('includes/admin/assets/js/new-efb.js'), $main_deps);
+		self::put_efb('Emsfb-core_js', self::asset_efb('public/assets/js/core-efb.js'), $core_deps);
 		if (class_exists('\\Emsfb\\Request_Health')) \Emsfb\Request_Health::late_form(); // a form made after the footer scripts
 
 		$ar_core = array(

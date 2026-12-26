@@ -12,6 +12,10 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Changed (faster pages): no script of the plugin or an add-on stands in the head of a page of a block theme any more (star
+  rating, signature, autofill), so none holds up the first picture. Every script and style of a form's page is served
+  minified, also the calendars', the payment field's and those of ten add-ons (their zips carry `x.min.js` beside `x.js`; the
+  source is used with `SCRIPT_DEBUG` or when it is newer). The optimizer rules name the minified files too.
 * Fixed: the Persian and Hijri calendars open also in a theme that prints a jQuery of its own at the end of the page; a
   calendar that cannot start leaves a box to type the date in and never locks the form.
 * Fixed: the e-mail designer for owners without the right to post unfiltered HTML (a multisite's site administrator) on

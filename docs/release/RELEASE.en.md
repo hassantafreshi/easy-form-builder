@@ -100,6 +100,9 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    4.4.0 (add-ons repository `vendores-efb`, `dev4`); it replaces every earlier one. Each zip has the same files and
    bytes as its folder (`tests/test-repo-hygiene.php` there).
 
+   Ten add-ons carry the minified twin of what a visitor's page loads. After a change of such a script or style run
+   `node tests/make-min.js <plugin checkout> <add-on>` there after the zip is rebuilt (`tests/test-min-twins.php` says when).
+
    *Version* is the add-on's own (`const VERSION` or `define('…_VERSION')` in the file that
    `includes/class-Emsfb-addon-catalog.php` names as `version_file`; the catalogue lists the same number, and a site with
    an older copy is offered **Update**). `-` means that it declares none. *Core* is the catalog's `v`, the oldest core
@@ -111,21 +114,21 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | Zip | Code | Version | Core (`v`) | Bytes | sha256 | Since 4.3.1 |
    |---|---|---|---|---|---|---|
    | access-list.zip | AdnACL | 1.0.3 | 4.4.0 | 54863 | `ae688358977e051384093727addf97f7a95959dfc08b2529bb447d407410930a` | new |
-   | address.zip | AdnADR | 1.0.3 | 4.4.0 | 104590 | `60da26e48298398c23e251ac6719efe135b6ee8e612fc962ebc28421c1b02b95` | new |
+   | address.zip | AdnADR | 1.0.3 | 4.4.0 | 115425 | `14a523a76d2da6908595b14d6e4a5c717acb3027d6eefaed2db7ec4984d24b47` | new |
    | altcha.zip | AdnALT | 1.0.2 | 4.4.0 | 52388 | `7313bc30bbd0e2221d8b28fe02979489d4e44973025ce868cb31c1a267054567` | new |
-   | arabicdatepicker.zip | AdnADP | 1.0.4 | 4.3.1 | 111578 | `0b2e51e99fc68f54a875d716c86443ea1618ca8c1fe1309ef3d00f6907e6f826` | changed |
-   | autofill.zip | AdnATF | 1.0.1 | 4.3.1 | 840822 | `3ad3387298812e2b7cb92d707ed64e5bd28e15ffa1eedc1282c12d0c1230400c` | changed |
+   | arabicdatepicker.zip | AdnADP | 1.0.4 | 4.3.1 | 185974 | `37049b08c09b0363ad1dbe69632ed8d26d2d4460dbd5a2950986077f3142672f` | changed |
+   | autofill.zip | AdnATF | 1.0.1 | 4.3.1 | 847788 | `d57b3be439c4cef9deee3eaf3faaf64a40f6203722262edb17eacfcb8f087cf5` | changed |
    | booking.zip | AdnBEF | - | 4.4.0 | 6497 | `2a86586ea124d868e465c5d6eaaa9350fd6627b923a4ae0754975fa3a88ed23f` | new |
-   | calc.zip | AdnCLC | - | 4.4.0 | 60298 | `8225ea751da79d1030bab2fb3080a0db046b6846a8eca4e5b79acf3618d485e9` | new |
-   | drawing-board.zip | AdnDRW | 1.0.1 | 4.4.0 | 14829 | `3c8c2d8520cee5afd8fdcc36f34b8ca0639523dc405855917bf16b2e58cc8b08` | new |
+   | calc.zip | AdnCLC | - | 4.4.0 | 73789 | `2de5ff2345fe2a654424602a9f1d781c495a45ced248f49b60fdfa2548d9df98` | new |
+   | drawing-board.zip | AdnDRW | 1.0.1 | 4.4.0 | 18818 | `c49a0c9062ab52641817796d0ac62663710d0199d28d0e26355884a726431e85` | new |
    | favorite-fields.zip | AdnFAV | 1.0.1 | 4.4.0 | 16018 | `3c30a993bbd5f84042bca53cbc7eb68213468363937c22a2787e07b1c78c113c` | new |
-   | fill-blanks.zip | AdnFIB | 1.0.2 | 4.4.0 | 16039 | `d0844e178c5d6489a958a332aa0cd54f978c8fe6caa650b1617bac44a4b6acf1` | new |
+   | fill-blanks.zip | AdnFIB | 1.0.2 | 4.4.0 | 20558 | `fc2bc1da514b367007eba400e7290061cefda04e38be20b5d08457c801dcfb3e` | new |
    | friendly-captcha.zip | AdnFRC | - | 4.4.0 | 8672 | `65a80bdd1cce3a80a5ffc7dfed0eac720251ea9c891c964cb2269f1b36fc4d8c` | new |
    | geo.zip | AdnGEO | - | 4.4.0 | 11860 | `d6d0673ba097954dce67e21e57b5a58bbf65e26699f2b3a329c0bf56e6545120` | new |
    | googlesheet.zip | AdnGoS | 1.0.2 | 4.3.1 | 1566111 | `54d931243c92cb631c78a69066b8680b1b5487a1d470fe48df849f9e026a68bb` | changed |
    | hcaptcha.zip | AdnHCP | - | 4.4.0 | 8355 | `b4a87272bb67816bad3ab4c0e7f3eaca64e4c34bdefdcf8e2db984cfe8326d42` | new |
-   | human-shield.zip | AdnHSH | 0.1.4 | 4.3.1 | 1152595 | `f7a55dde31ef777b740bec2e74ab7d917dc2ea2f805c2e03673a8d5f6bb36db3` | changed |
-   | logic.zip | AdnSMF | 1.0.1 | 4.4.0 | 533986 | `13a1c47d6c7c35a82ddf9a8c724e6b24d6fa24960d92fb7874e61c83593c0212` | changed |
+   | human-shield.zip | AdnHSH | 0.1.4 | 4.3.1 | 1157457 | `78c06c878e5fb0756b4d07d1921a32953412eb6cfef337d4b8b26419fc67d63d` | changed |
+   | logic.zip | AdnSMF | 1.0.1 | 4.4.0 | 545580 | `b9e3258c886b47724ae10dd51ded40c82e3e8553034eb17911affa0abbce0451` | changed |
    | mollie.zip | AdnMOL | 1.2.1 | 4.4.0 | 28001 | `6e7eea294a5996fbcc8477b7df2fd1f69d7d591fdc85c17fa3d65d8d7b29655b` | new |
    | offline.zip | AdnOF | - | 4.3.1 | 1998551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | changed |
    | omise.zip | AdnOMS | 1.0.1 | 4.4.0 | 22717 | `01d8e4a85d3a4f68eff6f252cab44261019046954b17b43840ca19bc76fadb75` | new |
@@ -133,7 +136,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | paypal.zip | AdnPAP | 1.0.3 | 4.4.0 | 411973 | `22a10e392cc252837bd87bf67ff5dfb017b06df5a1cdcffadb3ab5aac471f2d4` | changed |
    | payplug.zip | AdnPPG | 1.0.1 | 4.4.0 | 27669 | `67135d09b24aac5b195aa89d10bdba2a195f6b542fb768f67d8d30527a0c5e34` | new |
    | paytabs.zip | AdnPTB | 1.0.1 | 4.4.0 | 33052 | `f4419cff2a92c3fceea77e49886915bc67c6c5ab98087e2c6e80f4f0756f73b0` | new |
-   | persiadatepicker.zip | AdnPDP | 1.0.4 | 4.3.1 | 10557 | `5a338a27167507fb970e29194cca41ae93569e5a1c1ec80d1b4b77a49db690d7` | changed |
+   | persiadatepicker.zip | AdnPDP | 1.0.4 | 4.3.1 | 17836 | `be109d5bad73a1ca3c86ad4f8cae2e48c103da7dc8155573f8363e0d202ff413` | changed |
    | persiapay.zip | AdnPPF | 1.0.9 | 4.4.0 | 62981 | `136f39f1a6818cd080ff12acf9635d014610eae1b032eccd903c4eb2b844c312` | changed |
    | question-captcha.zip | AdnQCP | 1.0.1 | 4.4.0 | 13457 | `9f50ccd3a1e0b6903f9dec4c9d686e22c3225f66008ee10d510c181913a113cf` | new |
    | smssended.zip | AdnSS | 1.0.1 | 4.3.1 | 405726 | `b75a80811a60ee2f9d7217f631b621d8e4618cf6fbf8c5238fc5d9932b8cb217` | changed |
@@ -141,7 +144,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | tappay.zip | AdnTAP | 1.0.1 | 4.4.0 | 24503 | `4d82c3adbe57c63495355a12b627df68ed3cdbc1da5de241be817d09ad063695` | new |
    | telegram.zip | AdnTLG | 1.0.2 | 4.3.1 | 609274 | `679013beaaaad5d19520ab13c652df23e6badb97eaed23a551e0d1e545f02655` | changed |
    | turnstile.zip | AdnCTS | 1.0.1 | 4.4.0 | 9477 | `5d77c9dd5f1cbdc36f61246f30cfb3da6dd18d4fe5ea1b6adc115ff70b71c909` | new |
-   | typed-signature.zip | AdnTSG | - | 4.4.0 | 112000 | `3b33e201844dd246d651b117b9326639f18b2af666216e750ac815015e0f168c` | new |
+   | typed-signature.zip | AdnTSG | - | 4.4.0 | 115439 | `a7d03542d33851704eacfa4f2a8c8c075107842c29c31130afd28a4ae15ac4b3` | new |
    | xendit.zip | AdnXND | 1.1.2 | 4.4.0 | 37197 | `66c3ee80fe5dd9e8bf28486f12f9b3eb45ec8c2695d2096ee2c01f88dc293cbf` | new |
 
    Folders with no zip: composer, tests, and import-export (it holds only a roadmap). offline is data only (JSON), with no

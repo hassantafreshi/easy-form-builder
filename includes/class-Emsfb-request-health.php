@@ -68,8 +68,9 @@ class Request_Health {
         else add_action('admin_notices', array(__CLASS__, 'notice'));
     }
 
+    /** Parts of addresses; no ".js" where a release serves the minified twin (x.min.js). */
     private static function script_patterns() {
-        $patterns=array('request-health-efb.js','core-efb.js','new-efb.js','jquery.min-efb.js','human-shield-public-efb.js','steps-progress-runtime-efb.js','response-viewer-efb.js','recorder-efb.js','stripe_pay-efb.js','js.stripe.com','bootstrap.bundle.min-efb.js','bootstrap.min-efb.js','efb_request_health','var efb_var','var ajax_object_efm','var EFBHumanShield','sitekye_emsFormBuilder','efb_loading_ui_','//efbJs');
+        $patterns=array('request-health-efb.','core-efb.','new-efb.','jquery.min-efb.js','human-shield-public-efb.','steps-progress-runtime-efb.','response-viewer-efb.','recorder-efb.','stripe_pay-efb.','js.stripe.com','bootstrap.bundle.min-efb.js','bootstrap.min-efb.js','efb_request_health','var efb_var','var ajax_object_efm','var EFBHumanShield','sitekye_emsFormBuilder','efb_loading_ui_','//efbJs');
         if (wp_script_is('efb-main-js','enqueued') || wp_script_is('efb-main-js','done')) $patterns[]='/wp-includes/js/jquery/jquery';
         return $patterns;
     }
