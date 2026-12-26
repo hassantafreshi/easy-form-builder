@@ -100,7 +100,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    4.4.0 (add-ons repository `vendores-efb`, `dev4`); it replaces every earlier one. Each zip has the same files and
    bytes as its folder (`tests/test-repo-hygiene.php` there).
 
-   Ten add-ons carry the minified twin of what a visitor's page loads. After a change of such a script or style run
+   Nineteen add-ons carry the minified twin of what a visitor's page loads. After a change of such a script or style run
    `node tests/make-min.js <plugin checkout> <add-on>` there after the zip is rebuilt (`tests/test-min-twins.php` says when).
 
    *Version* is the add-on's own (`const VERSION` or `define('…_VERSION')` in the file that
@@ -131,21 +131,21 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | logic.zip | AdnSMF | 1.0.1 | 4.4.0 | 545580 | `b9e3258c886b47724ae10dd51ded40c82e3e8553034eb17911affa0abbce0451` | changed |
    | mollie.zip | AdnMOL | 1.2.1 | 4.4.0 | 28001 | `6e7eea294a5996fbcc8477b7df2fd1f69d7d591fdc85c17fa3d65d8d7b29655b` | new |
    | offline.zip | AdnOF | - | 4.3.1 | 1998551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | changed |
-   | omise.zip | AdnOMS | 1.0.1 | 4.4.0 | 22717 | `01d8e4a85d3a4f68eff6f252cab44261019046954b17b43840ca19bc76fadb75` | new |
-   | paymob.zip | AdnPMB | 1.1.1 | 4.4.0 | 42453 | `6a419464ec3e6276bf610e07c3f8fe434872485d09138f31a5e7b429238b4495` | new |
-   | paypal.zip | AdnPAP | 1.0.3 | 4.4.0 | 411973 | `22a10e392cc252837bd87bf67ff5dfb017b06df5a1cdcffadb3ab5aac471f2d4` | changed |
-   | payplug.zip | AdnPPG | 1.0.1 | 4.4.0 | 27669 | `67135d09b24aac5b195aa89d10bdba2a195f6b542fb768f67d8d30527a0c5e34` | new |
-   | paytabs.zip | AdnPTB | 1.0.1 | 4.4.0 | 33052 | `f4419cff2a92c3fceea77e49886915bc67c6c5ab98087e2c6e80f4f0756f73b0` | new |
+   | omise.zip | AdnOMS | 1.0.1 | 4.4.0 | 25586 | `1d6a9186bceeaab6ec5cb884166faa7593202be02b55f1596706b21b092b27f1` | new |
+   | paymob.zip | AdnPMB | 1.1.1 | 4.4.0 | 46520 | `ffdbf43328d36aff2ac94220ea8248d61d03404f95511f447b9d86b6bbee7e00` | new |
+   | paypal.zip | AdnPAP | 1.0.3 | 4.4.0 | 416446 | `57935aee4cdebca58c1be921061b53091eed2320591d6686bb88708338324969` | changed |
+   | payplug.zip | AdnPPG | 1.0.1 | 4.4.0 | 30940 | `130763710fc4a9cebcb6fd346594341404b53bcdba96505e3c9714ffdae06f2e` | new |
+   | paytabs.zip | AdnPTB | 1.0.1 | 4.4.0 | 36286 | `fc43cd7ae595d81f4a33f2685297e9da29abb2daf71f70c045006ed546d26fe2` | new |
    | persiadatepicker.zip | AdnPDP | 1.0.4 | 4.3.1 | 17836 | `be109d5bad73a1ca3c86ad4f8cae2e48c103da7dc8155573f8363e0d202ff413` | changed |
-   | persiapay.zip | AdnPPF | 1.0.9 | 4.4.0 | 62981 | `136f39f1a6818cd080ff12acf9635d014610eae1b032eccd903c4eb2b844c312` | changed |
+   | persiapay.zip | AdnPPF | 1.0.9 | 4.4.0 | 71694 | `81ef5307e613ae6733970543a59c244afcce246c91df8dea6c01c2ae3a46cf83` | changed |
    | question-captcha.zip | AdnQCP | 1.0.1 | 4.4.0 | 13457 | `9f50ccd3a1e0b6903f9dec4c9d686e22c3225f66008ee10d510c181913a113cf` | new |
    | smssended.zip | AdnSS | 1.0.1 | 4.3.1 | 405726 | `b75a80811a60ee2f9d7217f631b621d8e4618cf6fbf8c5238fc5d9932b8cb217` | changed |
-   | stripe.zip | AdnSPF | 1.0.2 | 4.4.0 | 788630 | `3e8f48a020f76fcc199c231e69464163154faf5c49d776c8f894aac645b2f4ee` | changed |
-   | tappay.zip | AdnTAP | 1.0.1 | 4.4.0 | 24503 | `4d82c3adbe57c63495355a12b627df68ed3cdbc1da5de241be817d09ad063695` | new |
+   | stripe.zip | AdnSPF | 1.0.2 | 4.4.0 | 794275 | `88753338621d90465c32653f32b817da01fd6d56ebfabef2f92ba04c5fbf7af0` | changed |
+   | tappay.zip | AdnTAP | 1.0.1 | 4.4.0 | 25782 | `ff30788ff8e04caf95bfae73019cdc1ef72e358e82c1a290a37c609b729c69c1` | new |
    | telegram.zip | AdnTLG | 1.0.2 | 4.3.1 | 609274 | `679013beaaaad5d19520ab13c652df23e6badb97eaed23a551e0d1e545f02655` | changed |
    | turnstile.zip | AdnCTS | 1.0.1 | 4.4.0 | 9477 | `5d77c9dd5f1cbdc36f61246f30cfb3da6dd18d4fe5ea1b6adc115ff70b71c909` | new |
    | typed-signature.zip | AdnTSG | - | 4.4.0 | 115439 | `a7d03542d33851704eacfa4f2a8c8c075107842c29c31130afd28a4ae15ac4b3` | new |
-   | xendit.zip | AdnXND | 1.1.2 | 4.4.0 | 37197 | `66c3ee80fe5dd9e8bf28486f12f9b3eb45ec8c2695d2096ee2c01f88dc293cbf` | new |
+   | xendit.zip | AdnXND | 1.1.2 | 4.4.0 | 39301 | `a1272b04835697489103e27f6faaee7f23d02aa116d8992cdc121c54770e792f` | new |
 
    Folders with no zip: composer, tests, and import-export (it holds only a roadmap). offline is data only (JSON), with no
    PHP file that could declare a version. `7.123.0` in `stripe/stripe-php/lib/Stripe.php` is the bundled Stripe SDK's

@@ -14,7 +14,7 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
 * Changed (faster pages): no script of the plugin or an add-on stands in the head of a page of a block theme any more (star
   rating, signature, autofill), so none holds up the first picture. Every script and style of a form's page is served
-  minified, also the calendars', the payment field's and those of ten add-ons (their zips carry `x.min.js` beside `x.js`; the
+  minified, also the calendars', the payment field's and those of nineteen add-ons (their zips carry `x.min.js` beside `x.js`; the
   source is used with `SCRIPT_DEBUG` or when it is newer). The optimizer rules name the minified files too.
 * Changed (faster pages): a form's page carries only the phrases its scripts read (`Emsfb\Page_Data`): a contact page's HTML
   is 15 KB smaller. The colours of an opened response are printed only where one can be opened, and of the add-on list only
