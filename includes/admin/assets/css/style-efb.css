@@ -2172,8 +2172,8 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .efb-dark:not(._._) :is(h1, h2, h3, h4, h5, h6, p, small, label, legend, span):is(.text-labelEfb, .text-darkb, .text-muted) { color: inherit !important; }
 .body_efb.efb-sheet { background: #fff; border-radius: 8px; }
 :is(.efb-ink, .iti__dropdown-content, .efb-cal-dialog, .efb-rank-item):not(._._) { color: #212529; color-scheme: light; }
-:is(.efb-ink, .iti__dropdown-content):not(._._) :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, legend, table, strong, b, bdi, :is(p, span, small, em, label, li, td, th, dt, dd):not([class*="recorder"], [class*="efb-msg"], [class*="efb-sp"], [class*="efb-reply"], [class*="efb-tracker"], [class*="-status"], .badge)):not(.efb-errsum-t) { color: inherit; }
-.efb-ink:not(._._) :is(:is(p, li, label, td) > a:not([class]), altcha-widget a) { color: #0a58ca; }
+:is(.efb-ink, .iti__dropdown-content):not(._._) :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, legend, table, ul, ol, dl, strong, b, bdi, :is(p, span, small, em, label, li, td, th, dt, dd):not([class*="recorder"], [class*="efb-msg"], [class*="efb-sp"], [class*="efb-reply"], [class*="efb-tracker"], [class*="-status"], .badge)):not(.efb-errsum-t) { color: inherit; }
+.efb-ink:not(._._._._._) :is(:is(p, li, label, td) > a:not([class]), altcha-widget a) { color: #0a58ca; }
 .efb-ink-in:not(._._) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset]), select, textarea) { color: #212529 !important; } /* a theme's pale !important on a white box */
 .efb-still, .efb-still * { transition: none !important; }
 /* A text box of the form is white: so is its text dark, in every theme. */
