@@ -5930,7 +5930,8 @@ function efb_popup_boot_efb(root) {
 /* The colours of a form in the page it stands in. A class is added only when that leaves fewer texts hard to read, and no
  * colour the owner chose is changed: on a dark page the form gets a white sheet of its own (.efb-sheet .efb-ink); a card, a
  * pop-up or a password box is white already, so only the theme's light text is not taken (.efb-ink); a ground the owner
- * made dark keeps its colour and gets light text (.efb-dark). Looked at again when the page changes its mode. */
+ * made dark keeps its colour and gets light text (.efb-dark); a box that stayed white on a light page does not take the
+ * light text meant for a dark ground (.efb-ink-on: what says its own colour keeps it). Looked at again when the page changes its mode. */
 const efb_tone_efb = (() => {
   const seen = new Map(); let cx = null;
   const rgba = (c) => {
@@ -5969,17 +5970,29 @@ const efb_tone_efb = (() => {
   };
   const typed = 'input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset], [type=hidden], [type=file]), select, textarea';
   const pale = (root) => { const memo = new Map(); return [...root.querySelectorAll(typed)].filter((e) => { const g = !e.disabled && ground(e, memo); return g && ratio(over(rgba(getComputedStyle(e).color), g), g) < 3; }).length; };
+  /* The typed-text colour the owner gave a field, kept beside .efb-ink-in: a rule printed in the page that names the form and has won, or the builder's colour class. */
+  const chosen = (root) => {
+    const same = (c) => rgba(c).join(), rules = [...document.styleSheets].flatMap((s) => { try { return s.href ? [] : [...s.cssRules]; } catch (e) { return []; } }).filter((r) => r.style && r.style.color && /efb/i.test(r.selectorText));
+    root.querySelectorAll(typed).forEach((e) => {
+      let c = getComputedStyle(e).color; const k = /\btext-(colorDEfb-\w+|white|light|info|warning|pinkEfb|success|danger|primary|secondary)\b/.exec(e.className);
+      if (!rules.some((r) => same(r.style.color) === same(c) && e.matches(r.selectorText))) {
+        if (!k) return;
+        const i = document.createElement('i'); i.className = 'efb ' + k[0]; root.append(i); c = getComputedStyle(i).color; i.remove();
+      }
+      e.style.setProperty('--efb-in', c);
+    });
+  };
   return (root) => {
     const place = root.parentElement, l = root.classList, box = !l.contains('body_efb') || l.contains('card'); if (!place || (!box && root.closest('dialog'))) return;
     const g = ground(place) || (lum(rgba(getComputedStyle(place).color)) > .5 ? [0, 0, 0] : [255, 255, 255]), now = getComputedStyle(root), k = g.map(Math.round).join() + (l.contains('efb-sheet') ? root._efbBg : now.backgroundColor);
     if (root._efbTone === k) return;
-    l.add('efb-still'); l.remove('efb-sheet', 'efb-ink', 'efb-dark', 'efb-ink-in');
+    l.add('efb-still'); l.remove('efb-sheet', 'efb-ink', 'efb-dark', 'efb-ink-in', 'efb-ink-on');
     const own = rgba(root._efbBg = now.backgroundColor), solid = own[3] > .5 || now.backgroundImage !== 'none';
     root._efbTone = g.map(Math.round).join() + root._efbBg;
     if (!box) l.toggle('efb-own-bg', own[3] > .02 || solid || parseFloat(now.borderLeftWidth) > 0);
-    const b = box || solid ? ground(root) : g, dark = b && lum(b) <= .18, add = !b ? [] : dark ? (box || solid ? [['efb-dark']] : [['efb-sheet', 'efb-ink'], ['efb-dark']]) : lum(g) <= .18 ? [['efb-ink']] : [];
+    const b = box || solid ? ground(root) : g, dark = b && lum(b) <= .18, add = !b ? [] : dark ? (box || solid ? [['efb-dark']] : [['efb-sheet', 'efb-ink'], ['efb-dark']]) : lum(g) <= .18 ? [['efb-ink']] : box ? [['efb-ink-on']] : [];
     if (add.length) { const n = weak(root); if (n) for (const x of add) { l.add(...x); if (weak(root) < n) break; l.remove(...x); } }
-    const n = pale(root); if (n) { l.add('efb-ink-in'); if (pale(root) >= n) l.remove('efb-ink-in'); }
+    const n = pale(root); if (n) { chosen(root); l.add('efb-ink-in'); if (pale(root) >= n) l.remove('efb-ink-in'); }
     void root.offsetWidth; l.remove('efb-still');
   };
 })();
@@ -5988,6 +6001,7 @@ function efb_tone_boot_efb() {
   /* once soon, once when a slow fade is over */
   const later = () => { w.splice(0).forEach(clearTimeout); [350, 1800].forEach((t) => w.push(setTimeout(all, t))); };
   all(); window.addEventListener('load', all);
+  document.addEventListener('efb:repeater:rowadded', () => { list().forEach((r) => { r._efbTone = 0; }); all(); });
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', later); } catch (e) {}
   if (window.MutationObserver) {
     const page = [document.documentElement, document.body], up = new Set(), seen = new MutationObserver(later); page.forEach((e) => seen.observe(e, { attributes: true }));

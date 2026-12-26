@@ -3,6 +3,7 @@
  * In Chromium, with the plugin's stylesheets and the markup it prints; the theme rules are the kinds seen in themes from
  * wordpress.org.
  *  1. a dark page: a white sheet when (and only when) it makes the form easier to read; an owner's light colours stay;
+ *     the typed-text colours the owner chose stay, a white card does not take the light text of a dark ground's rule;
  *  2. a theme that paints buttons with a heavy selector (rest, hover, focus): the form's light buttons stay readable;
  *  3. sizes: the country button, the pop-up's close sign, icon buttons, the amount box;
  *  4. right to left: the country list opens to the left of its button;
@@ -100,6 +101,18 @@ const LIB = () => { window.K = {
   r = await at(1280, { theme: ALL, before: '<div class="efb efb-acc-card efb-gate-card"><p class="efb efb-acc-text" id="b6">Type the password from your invitation.</p><label class="efb" id="b7">Password</label></div>', body: '' }, () => [6, 7].map((i) => K.cr(document.getElementById('b' + i)))); check("dark page: a locked form's line and label read 4.5:1", r.every((x) => x >= 4.5), r);
   r = await at(1280, { first: true, theme: 'input[type=text],input[type=email],textarea{color:#ddd!important}', body: BODY }, () => K.cr(document.getElementById('inp'))); check("typed text in a theme's pale !important colour is read", r >= 4.5, r);
   r = await at(1280, { first: true, theme: 'input[type=text]{color:#ddd!important;background:#222!important}', body: BODY }, () => K.cr(document.getElementById('inp'))); check('... and stays light in a box the page makes dark', r >= 4.5, r);
+  /* 1b2: the typed-text colours the owner chose: in the builder (a class), from its palette, in the form's own CSS, in Additional CSS */
+  const TYPED = [['c2185b', 'text-colorDEfb-c2185b', 'rgb(194, 24, 91)'], ['1565c0', 'text-colorDEfb-1565c0', 'rgb(21, 101, 192)'], ['ff6f00', 'text-colorDEfb-ff6f00', 'rgb(255, 111, 0)'], ['gold', 'text-warning', 'rgb(255, 193, 7)'], ['css', '', 'rgb(245, 158, 11)'], ['css2', '', 'rgb(46, 125, 50)'], ['add', '', 'rgb(251, 191, 36)']];
+  const CHOSEN = '.text-colorDEfb-c2185b{color:#c2185b!important}.text-colorDEfb-1565c0{color:#1565c0!important}.text-colorDEfb-ff6f00{color:#ff6f00!important}#body_efb_9 [name=css]{color:#f59e0b}#body_efb_9 [name=css2]{color:#2e7d32}.body_efb [name=add]{color:#fbbf24!important}';
+  const FIELDS = TYPED.map(([n, c]) => field('text', `<input type="text" name="${n}" class="efb form-control ${c}" value="Ann">`)).join('') + field('textarea', '<textarea class="efb form-control" id="f1">Ann</textarea>') + field('text', '<input type="text" class="efb form-control text-labelEfb" id="f2" value="Ann">') + field('select', '<select class="efb form-select" id="f3"><option>Ann</option></select>');
+  const typedNow = () => ({ own: [...document.querySelectorAll('form [name]')].map((e) => getComputedStyle(e).color), rest: ['f1', 'f2', 'f3'].map((i) => getComputedStyle(document.getElementById(i)).color), cr: ['f1', 'f2', 'f3'].map((i) => K.cr(document.getElementById(i))) });
+  const plain = await at(1280, { body: FIELDS.replace(/ text-(colorDEfb-\w+|warning)/g, '') }, typedNow);
+  for (const [name, theme, first, heavy] of [['a light page', '', 0, 0], ['a dark page', DARK, 0, 0], ["a theme's input{color:#ddd!important}", 'input,textarea,select{color:#ddd!important}', 1, 0], ["a theme's input[type=text]{color:#ddd!important}, on a dark page", DARK + '.t input[type=text],.t textarea,.t select{color:#ddd!important}', 1, 1]]) for (const w of [375, 1280]) {
+    r = await at(w, { theme, first, cls: heavy ? 't' : '', own: CHOSEN, body: FIELDS }, typedNow);
+    TYPED.forEach(([n, , c], i) => { if (!(first ? heavy ? /^(css|add)/ : /^css/ : /-/).test(n)) check(`${name}: the typed-text colour the owner chose stays, "${n}" (${w})`, r.own[i] === c, r.own[i]); });
+    check(`${name}: the fields without a colour of their own ${theme && first ? 'are read' : 'look as in a form without chosen colours'} (${w})`, r.cr.every((x) => x >= 4.5) && (first || r.rest.join() === plain.rest.join()), r);
+  }
+  r = await at(1280, { first: true, theme: 'input,textarea,select{color:#ddd!important}', own: CHOSEN, body: FIELDS }, async (p, _) => p.evaluate(() => { const row = document.createElement('div'); row.innerHTML = '<input type="text" class="efb form-control text-colorDEfb-ff6f00" id="n1"><input type="text" class="efb form-control" id="n2">'; document.querySelector('fieldset').append(row); document.dispatchEvent(new CustomEvent('efb:repeater:rowadded')); return ['n1', 'n2'].map((i) => getComputedStyle(document.getElementById(i)).color); })); check('a row added later: its chosen colour stays, the field beside it is read', r.join('|') === 'rgb(255, 111, 0)|rgb(33, 37, 41)', r);
   /* 1c: a ground the owner made dark: it stays, its text is light; the owner's own text colour wins */
   const DARKPAGE = 'body{background:#0b1220;color:#e5e7eb}', LAB = field('text', '<label class="efb" id="k1">Name</label><p class="efb" id="k2">We answer soon.</p>');
   const ask = (sel) => new Function('return ({ bg: getComputedStyle(document.querySelector(' + JSON.stringify(sel) + ')).backgroundColor, c: getComputedStyle(document.getElementById("k1")).color, cr: ["k1", "k2"].map((i) => K.cr(document.getElementById(i))) })');
@@ -113,6 +126,17 @@ const LIB = () => { window.K = {
   ]) for (const w of [375, 1280]) { r = await at(w, o, ask(sel)); check(`the owner's dark ${name}: the ground stays, the text is light (${w})`, r.bg === 'rgb(31, 41, 55)' && r.cr.every((x) => x >= 4.5) && (!col || r.c === col), r); }
   r = await at(1280, { form: 'card', own: '.body_efb.card{color:rgb(0,0,120)}', body: LAB }, ask('#body_efb_9')); check("a light card: the owner's text colour wins", r.c === 'rgb(0, 0, 120)', r);
   r = await at(1280, { theme: ALL, form: 'card', body: LAB }, ask('#body_efb_9')); check('a white card on a dark page whose theme colours every text reads 4.5:1', r.bg === 'rgb(255, 255, 255)' && r.cr.every((x) => x >= 4.5), r);
+  /* 1c2: a card, a pop-up, a password box that stay white but take the light text of the owner's rule for a dark ground, on a light page */
+  const LIGHT = 'background:#1f2937;color:#f9fafb', INNER = LAB + '<h2 class="efb" id="k3">Title</h2><p class="efb text-colorDEfb-7b1fa2" id="k4">Note</p>', HUE = '.text-colorDEfb-7b1fa2{color:#7b1fa2!important}';
+  for (const [name, o, sel] of [
+    ['card, rule on .body_efb', { form: 'card', own: `.body_efb{${LIGHT}}`, body: INNER }, '#body_efb_9'],
+    ['pop-up, rule on .efb-popup', { own: `.efb-popup{${LIGHT}}`, before: '<dialog class="efb efb-popup" open style="position:static">' + INNER + '</dialog>', body: '' }, 'dialog'],
+    ['card in a pop-up, rule on .body_efb', { own: `.body_efb{${LIGHT}}`, before: '<dialog class="efb efb-popup" open style="position:static"><div class="efb row body_efb card">' + INNER + '</div></dialog>', body: '' }, 'dialog'],
+    ['password box, light text only', { own: '.efb-acc-card{color:#f9fafb}', before: '<div class="efb efb-acc-card efb-gate-card">' + INNER + '</div>', body: '' }, '.efb-acc-card'],
+  ]) for (const rtl of [0, 1]) for (const w of [375, 1280]) {
+    r = await at(w, { ...o, rtl, own: o.own + HUE }, new Function('return ({ bg: K.back(document.getElementById("k1")).join(), cr: ["k1", "k2", "k3", "k4"].map((i) => K.cr(document.getElementById(i))), own: getComputedStyle(document.getElementById("k4")).color })'));
+    check(`light page, white ${name}: every text reads 4.5:1, a chosen colour stays (${rtl ? 'rtl' : 'ltr'}, ${w})`, /^255,255,255/.test(r.bg) && r.cr.every((x) => x >= 4.5) && r.own === 'rgb(123, 31, 162)', r);
+  }
   /* 1d: the page changes its mode slowly, or on a box inside the page */
   const sheet = (p) => p.evaluate(() => document.getElementById('body_efb_9').classList.contains('efb-sheet'));
   for (const [name, o, sel] of [['a mode that fades for 1.4 s', { theme: 'body{transition:background-color 1.4s,color 1.4s!important}body.night{background:#111;color:#eee}', body: BODY }, 'body'], ['a mode on a box inside the page', { theme: '#place.night{background:#111;color:#eee}', body: BODY }, '#place']]) {
