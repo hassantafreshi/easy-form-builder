@@ -2,7 +2,7 @@
  * (calendar-rtl-efb.css). Colours follow the form: currentColor and the efb accent where it exists. */
 .efb-cal { position: relative; }
 .efb-cal-control { display: flex; align-items: stretch; gap: .25rem; flex-wrap: wrap; }
-.efb-cal-control > .efb-cal-input, .efb-cal-control > .efb-cal-input-to { flex: 1 1 max(8rem, 128px); min-width: 0; unicode-bidi: plaintext; text-align: start; }
+.efb-cal-control > .efb-cal-input, .efb-cal-control > .efb-cal-input-to { flex: 1 1 max(8rem, 128px, 8.5em); min-width: 0; unicode-bidi: plaintext; text-align: start; }
 .efb-cal-control > .efb-cal-time { flex: 0 1 max(6rem, 96px); min-width: max(5rem, 80px); unicode-bidi: plaintext; }
 .efb-cal-control .efb-cal-sep { align-self: center; padding: 0 .25rem; }
 .efb-cal-btn { flex: 0 0 auto; min-width: max(2.75rem, 44px); min-height: max(2.75rem, 44px); display: inline-flex; align-items: center; justify-content: center; border: 1px solid #ced4da; border-radius: .375rem; background: transparent; color: inherit; cursor: pointer; }
@@ -79,7 +79,7 @@
   .efb-cal-sheet .efb-cal-grid { width: 100%; }
   .efb-cal-sheet .efb-cal-grid th, .efb-cal-sheet .efb-cal-day:not(._._._) { width: auto; height: max(2.75rem, 44px); min-width: max(2.75rem, 44px); }
   .efb-cal-sheet .efb-cal-foot button { flex: 1 1 0; min-height: max(2.75rem, 44px); }
-  .efb-cal-control > .efb-cal-input, .efb-cal-control > .efb-cal-input-to { flex-basis: max(6rem, 96px); }
+  .efb-cal-control > .efb-cal-input, .efb-cal-control > .efb-cal-input-to { flex-basis: max(6rem, 96px, 8.5em); } /* the format, "YYYY-MM-DD", is not cut */
 }
 @media (prefers-reduced-motion: reduce) { .efb-cal-dialog, .efb-cal-day:not(._._._) { transition: none !important; animation: none !important; } }
 @media (forced-colors: active) { .efb-cal-day:not(._._._).efb-sel { outline: 2px solid Highlight; } .efb-cal-day:not(._._._).efb-off .efb-cal-n { text-decoration: line-through; } }

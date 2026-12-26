@@ -2175,6 +2175,7 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 :is(.body_efb, .efb-acc-card):not(._._) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset]), select, textarea) { color: #212529; }
 .body_efb:not(._._) :is(input.efb:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset]), select.efb, textarea.efb):not(.efb-fib-in) { color: #595b6e; }
 .body_efb:not(._._) :is(input.checklist:enabled, input.efb-fib-in:not([readonly], [aria-invalid="true"])) { background-color: #fff; }
+.body_efb:not(._._) input.checklist:disabled { background-color: #e9ecef; }
 .body_efb:not(._._) h6[id$="_txt"] { color: inherit; text-transform: none; letter-spacing: normal; }
 /* A theme's word breaks, card, field and list rules: a number or a word is not cut in two, a picture card keeps its picture on top. */
 :is(.body_efb, dialog.efb-popup, .efb-acc-card, .efb-land-card) { word-break: normal; overflow-wrap: break-word; hyphens: manual; }
@@ -2188,6 +2189,7 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .body_efb :is(.title_efb, .desc_efb) { line-height: 1.3; }
 /* The map (Address & Postal): its links are dark on white. */
 .body_efb:not(._._) .leaflet-bar a { padding: 0; background-color: #fff; color: #000; }
+.body_efb:not(._._) .leaflet-bar a[class*="leaflet-control-zoom-"] { display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; }
 .body_efb:not(._._) .leaflet-control-attribution a { color: #0a58ca; }
 /* A theme paints every button it finds, on hover and focus too (white text on its own colour): the form's own light buttons keep a dark text. */
 .body_efb :is(.efb-sig-tab, .efb-draw-btn, .efb-rank-btns button, .efb-rank-confirm, .efb-pf-method, .efb-pf-chip, .efb-rpt-add, .btn-delete, .efb-error-message-close) { color: #212529 !important; }
@@ -2202,6 +2204,7 @@ body:has(.efb-rc3-notice) .grecaptcha-badge { visibility: hidden; }
 .body_efb:not(._._._) [data-tag="maps"] .btn-dark { background-color: #212529; }
 .body_efb:not(._._._) [data-tag="maps"] .btn-secondary { background-color: #5c636a; }
 .body_efb:not(._._._) .btn i:is(.text-white, .text-light) { color: #fff !important; }
+.body_efb:not(._._._) .btn > i:not([class*="text-"], [class*="color"]) { color: inherit !important; }
 .body_efb:not(._._._) [data-tag="maps"] .btn i { color: inherit !important; }
 .body_efb :is(.efb-rpt-add, .btn-delete):is(:hover, :focus, :active) { background: #f1f3f5 !important; }
 .body_efb .efb-section-btn.efb-section-btn:not(._._._):is(:hover, :focus, :active) { background: transparent; color: inherit !important; }
