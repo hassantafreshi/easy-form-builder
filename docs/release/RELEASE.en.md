@@ -134,10 +134,10 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | payplug.zip | AdnPPG | 1.0.1 | 4.4.0 | 27669 | `67135d09b24aac5b195aa89d10bdba2a195f6b542fb768f67d8d30527a0c5e34` | new |
    | paytabs.zip | AdnPTB | 1.0.1 | 4.4.0 | 33052 | `f4419cff2a92c3fceea77e49886915bc67c6c5ab98087e2c6e80f4f0756f73b0` | new |
    | persiadatepicker.zip | AdnPDP | 1.0.4 | 4.3.1 | 10557 | `5a338a27167507fb970e29194cca41ae93569e5a1c1ec80d1b4b77a49db690d7` | changed |
-   | persiapay.zip | AdnPPF | 1.0.9 | 4.4.0 | 62729 | `8bc856b31f055b8e231fc4202f4637b82889fffa93d3c74911bd1535ca09ad13` | changed |
+   | persiapay.zip | AdnPPF | 1.0.9 | 4.4.0 | 62801 | `51e61b444544f27dcc0258a5e0326953a67abbfcd68d4e4ffecc2d80d57186b9` | changed |
    | question-captcha.zip | AdnQCP | 1.0.1 | 4.4.0 | 13457 | `9f50ccd3a1e0b6903f9dec4c9d686e22c3225f66008ee10d510c181913a113cf` | new |
    | smssended.zip | AdnSS | 1.0.1 | 4.3.1 | 405726 | `b75a80811a60ee2f9d7217f631b621d8e4618cf6fbf8c5238fc5d9932b8cb217` | changed |
-   | stripe.zip | AdnSPF | 1.0.2 | 4.4.0 | 788513 | `1253391d918afd92e2e46bc5650829af923ef8a8b3e7d2c4bcf6261b43c198ea` | changed |
+   | stripe.zip | AdnSPF | 1.0.2 | 4.4.0 | 788630 | `3e8f48a020f76fcc199c231e69464163154faf5c49d776c8f894aac645b2f4ee` | changed |
    | tappay.zip | AdnTAP | 1.0.1 | 4.4.0 | 24503 | `4d82c3adbe57c63495355a12b627df68ed3cdbc1da5de241be817d09ad063695` | new |
    | telegram.zip | AdnTLG | 1.0.2 | 4.3.1 | 609274 | `679013beaaaad5d19520ab13c652df23e6badb97eaed23a551e0d1e545f02655` | changed |
    | turnstile.zip | AdnCTS | 1.0.1 | 4.4.0 | 9477 | `5d77c9dd5f1cbdc36f61246f30cfb3da6dd18d4fe5ea1b6adc115ff70b71c909` | new |

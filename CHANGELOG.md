@@ -25,6 +25,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   not captured), Omise (the QR code is expired), Mollie, Payplug and Xendit (as before). PayTabs, Paymob, Tap and ZarinPal
   have no way to do that: the visitor confirms with a second press. A ZarinPal payment beside one that has already paid
   the entry is not verified, so ZarinPal gives it back. Test: `tests/test-addon-pay-earlier-attempt.php`.
+* Fixed (the older Stripe and Persia Pay fields): a card payment whose answer was lost is asked about for up to 42 seconds
+  before the page says that nothing was charged, because a bank may confirm late. Persia Pay's kept answers come back
+  whole in another browser: a text in angle brackets is not cut (it gets a space after "<"), and a long text in Persian
+  letters is kept like a Latin one. Tests: `tests/test-stripe-runtime.js`, `tests/test-persiapay-kept-text.php`.
 * Fixed: a page stored by a cache before the update keeps its older Stripe card field working: the field's script is
   loaded from the Stripe add-on, and when it is not there the visitor is told to refresh the page.
 * Fixed: an entry sent while an update has taken the add-ons' files away (until they are downloaded again) keeps its SMS,

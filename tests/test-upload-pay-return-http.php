@@ -170,7 +170,7 @@ try {
 	t('5 ... the file by its name, with the proof of this order', array($by[$F['cv']]['_nam'] ?? '', $by[$F['cv']]['_ord'] ?? '', $by[$F['cv']]['ut'] ?? ''), array('my cv.png', $six, $add6['ut'][$cv['n']] ?? '-'));
 	t('5 ... no password, nothing of another form, no markup', array(isset($by['pw1']), isset($by['other']), strpos((string) ($by[$F['note']]['value'] ?? ''), '<b>')), array(false, false, false));
 	t('5 another authority, an unknown key, no key: nothing', array($ask($key, str_pad('A', 36, '1'))[1]['state'] ?? '', $ask(str_repeat('a', 32), $b['authority'])[1]['state'] ?? '', $ask('', $b['authority'])[0]), array('none', 'none', 401));
-	t('5 ... the text as it was typed', $by[$F['note']]['value'] ?? '', 'two < three & <c bold');
+	t('5 ... the text as it was typed', $by[$F['note']]['value'] ?? '', 'two < three & < c < b>bold< /b>');
 	$left = "global \$wpdb;foreach(\$wpdb->get_col(\"SELECT option_value FROM {\$wpdb->options} WHERE option_name LIKE 'emsfb\\\\_ppay\\\\_%'\") as \$v){\$v=json_decode(substr(\$v,strpos(\$v,'|')+1),true);if(\$v['o']==='%s')echo count(\$v['r']);}";
 	t('5 before it is sent the copy waits', (int) $wp(str_replace('%s', $six, $left)) > 0, true);
 	$r = $send($page($F), $F, array($by[$F['cv']] + array('n' => $cv['n'])), $six, $b['authority']);

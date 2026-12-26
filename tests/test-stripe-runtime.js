@@ -276,6 +276,24 @@ async function exerciseUI(mode) {
   assert.strictEqual(t.calls.length, 2);
   assert.strictEqual(t.sandbox.navigator.onLine, true);
 
+  // A lost answer: "nothing was charged" only when Stripe's answers can still not change (a slow bank confirms late).
+  const askWith = async (answers) => {
+    let ms = 0, n = 0;
+    const box = vm.createContext({ setTimeout(f, t) { ms += t; setImmediate(f); }, Promise, console });
+    vm.runInContext(source.slice(source.indexOf('async function ask_stripe_payment_efb'), source.indexOf('  post_api_stripe_apay_efb=')) + ';this.ask=ask_stripe_payment_efb;', box);
+    const said = await box.ask({ async retrievePaymentIntent() { const a = answers[Math.min(n++, answers.length - 1)]; if (a === null) throw new Error('lost'); return { paymentIntent: a }; } }, 'test-secret');
+    return [said, n, ms >= 20000];
+  };
+  const st = (status, more) => Object.assign({ status }, more);
+  const open3 = [st('requires_action'), st('requires_action'), st('requires_action'), st('succeeded')];
+  assert.deepStrictEqual(await askWith(open3), [true, 4, true], 'A bank that confirms late is waited for');
+  assert.deepStrictEqual(await askWith([st('requires_payment_method'), st('requires_payment_method'), st('processing'), st('succeeded')]), [true, 4, true], 'A slow charge is waited for');
+  assert.deepStrictEqual(await askWith([st('requires_payment_method', { last_payment_error: { code: 'card_declined' } })]), [false, 2, false], 'A refused card is said at once');
+  assert.deepStrictEqual(await askWith([st('canceled')]), [false, 2, false], 'A cancelled payment is said at once');
+  assert.deepStrictEqual(await askWith([st('requires_payment_method')]), [false, 4, true], 'A payment that never started is said after about 20 seconds');
+  assert.deepStrictEqual(await askWith([st('requires_action')]), [false, 5, true], 'A confirmation nobody gave: the last answer decides');
+  assert.deepStrictEqual(await askWith([null]), [null, 5, true], 'No answer at all stays unknown');
+
   await exerciseUI('success');
   await exerciseUI('legacy');
   await exerciseUI('refused');
