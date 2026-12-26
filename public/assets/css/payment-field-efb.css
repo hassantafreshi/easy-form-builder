@@ -46,39 +46,39 @@
 .efb-pf .efb-pf-line, .efb-pf .efb-pf-total { font-size: max(1rem, 16px); line-height: 1.5; display: flex; justify-content: space-between; gap: 1rem; padding-block: .15rem; }
 .efb-pf-total { font-weight: 700; border-block-start: 1px solid var(--efb-pf-card-border); margin-block-start: .3rem; padding-block-start: .4rem; }
 .efb-pf-amount { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.efb-pf button.efb-pf-chip:not(._._._), .efb-pf button.efb-pf-method:not(._._._) {
+.efb-pf button.efb-pf-chip:not(._._._._._), .efb-pf button.efb-pf-method:not(._._._._._) {
 	min-height: 44px; min-width: 44px; padding: .4rem .9rem; border-radius: 999px;
 	border: 1px solid var(--efb-pf-card-border); background: #fff; color: #212529; cursor: pointer; font: inherit; white-space: normal; max-width: 100%;
 }
-.efb-pf button.efb-pf-method:not(._._._) { border-radius: .5rem; }
-.efb-pf button.efb-pf-chip:not(._._._)[aria-checked="true"], .efb-pf button.efb-pf-method:not(._._._)[aria-checked="true"] {
+.efb-pf button.efb-pf-method:not(._._._._._) { border-radius: .5rem; }
+.efb-pf button.efb-pf-chip:not(._._._._._)[aria-checked="true"], .efb-pf button.efb-pf-method:not(._._._._._)[aria-checked="true"] {
 	border-color: var(--efb-pf-accent); box-shadow: inset 0 0 0 1px var(--efb-pf-accent); font-weight: 600;
 }
 .efb-pf-other { display: inline-flex; align-items: center; gap: .4rem; margin: 0; }
-.efb-pf input.efb-pf-other-in:not(._._._) { color: #212529; min-height: 44px; width: 8rem; padding: .3rem .6rem; border: 1px solid var(--efb-pf-card-border); border-radius: .5rem; }
+.efb-pf input.efb-pf-other-in:not(._._._._._) { color: #212529; min-height: 44px; width: 8rem; padding: .3rem .6rem; border: 1px solid var(--efb-pf-card-border); border-radius: .5rem; }
 .efb-pf-method-list { display: flex; flex-direction: column; gap: .4rem; }
 /* A method's own mark (Gateway::methods() extras logo): decorative, before the name, at the start side. */
-.efb-pf button.efb-pf-method:not(._._._):has(.efb-pf-method-logo) { display: flex; align-items: center; gap: .5rem; text-align: start; }
+.efb-pf button.efb-pf-method:not(._._._._._):has(.efb-pf-method-logo) { display: flex; align-items: center; gap: .5rem; text-align: start; }
 .efb-pf .efb-pf-method-logo { height: 20px; width: auto; max-width: 4.5rem; flex: 0 0 auto; object-fit: contain; }
-.efb-pf-methods[data-style="grid"] button.efb-pf-method:not(._._._):has(.efb-pf-method-logo) { flex-direction: column; justify-content: center; text-align: center; }
+.efb-pf-methods[data-style="grid"] button.efb-pf-method:not(._._._._._):has(.efb-pf-method-logo) { flex-direction: column; justify-content: center; text-align: center; }
 .efb-pf-methods[data-style="grid"] .efb-pf-method-logo { height: 26px; }
 .efb-pf-methods[data-style="grid"] .efb-pf-method-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(9rem, 144px), 1fr)); }
 .efb-pf-methods[data-style="tabs"] .efb-pf-method-list { flex-direction: row; flex-wrap: wrap; }
-.efb-pf select.efb-pf-method-select:not(._._._) { color: #212529; background: #fff; min-height: 44px; width: 100%; border: 1px solid var(--efb-pf-card-border); border-radius: .5rem; padding-inline: .6rem; }
+.efb-pf select.efb-pf-method-select:not(._._._._._) { color: #212529; background: #fff; min-height: 44px; width: 100%; border: 1px solid var(--efb-pf-card-border); border-radius: .5rem; padding-inline: .6rem; }
 .efb-pf-fields:empty { display: none; }
 .efb-pf-placeholder { border: 1px dashed var(--efb-pf-card-border); border-radius: .5rem; padding: .7rem; font-size: max(.85rem, 13.6px); color: #6c757d; text-align: center; }
-.efb-pf button.efb-pf-btn:not(._._._) {
+.efb-pf button.efb-pf-btn:not(._._._._._) {
 	display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
 	width: var(--efb-pf-btn-w); min-height: 44px; padding: var(--efb-pf-btn-pad); font-size: max(var(--efb-pf-btn-fs), 14px); font-weight: 600;
 	background: var(--efb-pf-btn-bg); color: var(--efb-pf-btn-fg); border: 0; border-radius: var(--efb-pf-btn-radius); cursor: pointer;
 	transition: background-color .15s ease;
 }
-.efb-pf button.efb-pf-btn:not(._._._):hover { background: var(--efb-pf-btn-bg-h); color: var(--efb-pf-btn-fg-h); }
+.efb-pf button.efb-pf-btn:not(._._._._._):hover { background: var(--efb-pf-btn-bg-h); color: var(--efb-pf-btn-fg-h); }
 .efb-pf-btn:focus-visible, .efb-pf-chip:focus-visible, .efb-pf-method:focus-visible, .efb-pf-other-in:focus-visible, .efb-pf-method-select:focus-visible, .efb-pf-coupon-in:focus-visible, .efb-pf-coupon-btn:focus-visible {
 	outline: 3px solid var(--efb-pf-accent); outline-offset: 2px;
 }
-.efb-pf button.efb-pf-btn:not(._._._)[disabled] { opacity: .65; cursor: progress; }
-.efb-pf button.efb-pf-btn:not(._._._)[aria-busy="true"]::after {
+.efb-pf button.efb-pf-btn:not(._._._._._)[disabled] { opacity: .65; cursor: progress; }
+.efb-pf button.efb-pf-btn:not(._._._._._)[aria-busy="true"]::after {
 	content: ""; width: 1em; height: 1em; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%;
 	animation: efb-pf-spin .8s linear infinite;
 }
@@ -110,10 +110,10 @@
 .efb-pf .efb-pf-adj .efb-pf-line { font-size: max(.95rem, 15.2px); }
 .efb-pf .efb-pf-adj .efb-pf-line-note { color: #495057; font-size: max(.875rem, 14px); }
 .efb-pf-coupon-row { display: flex; flex-wrap: wrap; gap: .5rem; }
-.efb-pf input.efb-pf-coupon-in:not(._._._) { flex: 1 1 10rem; min-width: 0; min-height: 44px; padding: .3rem .6rem; color: #212529; background: #fff; border: 1px solid var(--efb-pf-card-border); border-radius: .5rem; text-transform: uppercase; }
-.efb-pf input.efb-pf-coupon-in:not(._._._)[aria-invalid="true"] { border-color: #b02a37; }
-.efb-pf button.efb-pf-coupon-btn:not(._._._) { min-height: 44px; min-width: 44px; padding: .4rem .9rem; border: 1px solid var(--efb-pf-accent); border-radius: .5rem; background: #fff; color: var(--efb-pf-accent); font: inherit; font-weight: 600; cursor: pointer; }
-.efb-pf button.efb-pf-coupon-btn:not(._._._)[hidden] { display: none; }
+.efb-pf input.efb-pf-coupon-in:not(._._._._._) { flex: 1 1 10rem; min-width: 0; min-height: 44px; padding: .3rem .6rem; color: #212529; background: #fff; border: 1px solid var(--efb-pf-card-border); border-radius: .5rem; text-transform: uppercase; }
+.efb-pf input.efb-pf-coupon-in:not(._._._._._)[aria-invalid="true"] { border-color: #b02a37; }
+.efb-pf button.efb-pf-coupon-btn:not(._._._._._) { min-height: 44px; min-width: 44px; padding: .4rem .9rem; border: 1px solid var(--efb-pf-accent); border-radius: .5rem; background: #fff; color: var(--efb-pf-accent); font: inherit; font-weight: 600; cursor: pointer; }
+.efb-pf button.efb-pf-coupon-btn:not(._._._._._)[hidden] { display: none; }
 .efb-pf-coupon-msg { font-size: max(.9rem, 14.4px); margin-block-start: .3rem; unicode-bidi: plaintext; }
 .efb-pf-coupon-msg:empty { display: none; }
 .efb-pf-coupon-msg.efb-pf-status-error { color: #b02a37; }
@@ -121,13 +121,13 @@
 fieldset.efb-pf-choose { border: 0; padding: 0; margin: .5rem 0 0; min-width: 0; }
 .efb-pf-choose legend { float: none; width: auto; padding: 0; }
 .efb-pf-choose-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(12rem, 192px)), 1fr)); gap: .5rem; }
-label.efb-pf-gw:not(._._._) { display: flex; align-items: center; gap: .6rem; min-height: 44px; margin: 0; padding: .55rem .8rem; border: 1px solid var(--efb-pf-card-border, #dee2e6); border-radius: .6rem; background: #fff; color: #212529; cursor: pointer; text-align: start; }
-label.efb-pf-gw:not(._._._):has(input:checked) { border-color: var(--efb-pf-accent, #202a8d); box-shadow: inset 0 0 0 1px var(--efb-pf-accent, #202a8d); font-weight: 600; }
-label.efb-pf-gw:not(._._._):has(input:focus-visible) { outline: 3px solid var(--efb-pf-accent, #202a8d); outline-offset: 2px; }
+label.efb-pf-gw:not(._._._._._) { display: flex; align-items: center; gap: .6rem; min-height: 44px; margin: 0; padding: .55rem .8rem; border: 1px solid var(--efb-pf-card-border, #dee2e6); border-radius: .6rem; background: #fff; color: #212529; cursor: pointer; text-align: start; }
+label.efb-pf-gw:not(._._._._._):has(input:checked) { border-color: var(--efb-pf-accent, #202a8d); box-shadow: inset 0 0 0 1px var(--efb-pf-accent, #202a8d); font-weight: 600; }
+label.efb-pf-gw:not(._._._._._):has(input:focus-visible) { outline: 3px solid var(--efb-pf-accent, #202a8d); outline-offset: 2px; }
 /* The plugin's own "label input[type=radio].efb { visibility: hidden }" would hide the native radio and take it out of
    the keyboard order: this one stays visible and focusable. */
 label.efb-pf-gw input[type="radio"].efb.efb-pf-gw-in:not(._._) { appearance: auto; opacity: 1; visibility: visible; flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--efb-pf-accent, #202a8d); }
-label.efb-pf-gw input.efb-pf-gw-in:not(._._._)::before, label.efb-pf-gw input.efb-pf-gw-in:not(._._._)::after { content: none; }
+label.efb-pf-gw input.efb-pf-gw-in:not(._._._._._)::before, label.efb-pf-gw input.efb-pf-gw-in:not(._._._._._)::after { content: none; }
 .efb-pf-gw-name { flex: 1 1 auto; overflow-wrap: break-word; }
 .efb-pf-gw-logos { display: inline-flex; gap: .3rem; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
 .efb-pf-gw-logo { height: 20px; width: auto; max-width: 3.5rem; object-fit: contain; }

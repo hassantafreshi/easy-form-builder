@@ -45,6 +45,7 @@ const page = (o) => `<!doctype html><html lang="en" ${o.rtl ? 'dir="rtl"' : ''}>
 /* Themes: light text on a dark page; every button, field and heading painted with a heavy selector. */
 const DARK = 'body{background:#0f172a;color:#e5e7eb}h1,h2,h3,h4,h5,h6{color:#fff}a{color:#93c5fd}input,select,textarea{background:rgba(255,255,255,.1);color:#fff}td,th,li{color:#e5e7eb}';
 const HEAVY = 'button:not(:hover):not(:active):not(.has-background),input[type=submit]:not(:hover):not(:active){background-color:#28303d;color:#d1e4dd;padding:15px 30px;font-size:20px;border:3px solid #28303d;border-radius:0}'
+  + 'body:not(.shop) button:not([class^="fl-"]):not(.top):not(.nav):not(.close):is(button){color:#fff;padding:18px 36px;margin:10px}body:not(.shop) button:not([class^="fl-"]):not(.top):not(.nav):not(.close):hover{color:#fff}'
   + 'html.t-theme [data-x] button:is(button),html.t-theme [data-x] button:is(button):hover,html.t-theme [data-x] button:is(button):focus{background-color:#0c4a6e;color:#0c4a6e;padding:12px 24px;font-size:22px;min-width:90px}';
 const BTNS = [
   ['ranking', '<ul><li class="efb efb-rank-item"><span class="efb efb-rank-btns"><button type="button" class="efb" id="T"><i class="efb bi-chevron-up"></i></button></span></li></ul>'],

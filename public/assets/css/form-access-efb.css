@@ -29,7 +29,7 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 	z-index: 1;
 }
 .efb-popup-head .efb-popup-title { margin: 0; color: inherit; font-size: max(1.15rem, 18.4px); line-height: 1.4; }
-.efb-popup-close:not(._._._) {
+.efb-popup-close:not(._._._._._) {
 	position: absolute;
 	inset-block-start: .5rem;
 	inset-inline-end: .5rem;
@@ -47,7 +47,7 @@ dialog.efb-popup::backdrop { background: rgba(15, 23, 42, .55); }
 	line-height: 1;
 	cursor: pointer;
 }
-.efb-popup-close:not(._._._):hover, .efb-popup-close:not(._._._):focus-visible { background: #e5e7eb; color: #1f2937; outline: 2px solid currentColor; outline-offset: 2px; }
+.efb-popup-close:not(._._._._._):hover, .efb-popup-close:not(._._._._._):focus-visible { background: #e5e7eb; color: #1f2937; outline: 2px solid currentColor; outline-offset: 2px; }
 .efb-popup-body { padding-block: 0 1rem; padding-inline: 1rem; }
 @media (max-width: 575.98px) {
 	dialog.efb-popup {
