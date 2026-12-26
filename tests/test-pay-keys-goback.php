@@ -52,6 +52,11 @@ function get_setting_Emsfb($mode = 'decoded') { if ($mode === '_clear_cache') re
 function __($s, $d = '') { return $s; }
 function admin_url($p = '') { return 'http://site.test/wp-admin/' . $p; }
 function wp_mail() { return true; }
+function esc_attr($s) { return $s; }
+function esc_html($s) { return $s; }
+function esc_html__($s, $d = '') { return $s; }
+function esc_url($s) { return $s; }
+function wp_nonce_field(...$a) { return ''; }
 function efb_addon_contract_versions() { return array('legacy_gateway' => array('version' => 1.2, 'min' => 1)); }
 
 class EfbGoBackDb {
@@ -131,6 +136,22 @@ if ($real) {
 	t('2 while prepared the add-ons use the keys and move nothing', array($keys(), $old()), array($K, $K));
 	$C[0]::save(array('pkey' => $K['stripePKey']), array('skey' => 'sk_test_efbxCCCC3333')); $load();
 	t('2 a key saved on the add-on\'s screen while prepared also reaches the older name', array($old()['stripeSKey'], $keys()['stripeSKey']), array('sk_test_efbxCCCC3333', 'sk_test_efbxCCCC3333'));
+	$html = function ($c, $k) { $m = new ReflectionMethod($c, 'row'); if (PHP_VERSION_ID < 80100) $m->setAccessible(true); return (string) $m->invoke(null, $c::field($k)); };
+	$sorted = function ($a) { ksort($a); return $a; };
+	$moved(); $post('back_action'); $load();
+	$h = $html($C[0], 'skey');
+	t('2 while prepared the add-on\'s screen shows that a key is saved, and offers to remove it', array(strpos($h, '•••• 1111') !== false, strpos($h, 'name="clear[skey]"') !== false, strpos($h, $K['stripeSKey']) !== false), array(true, true, false));
+	$C[0]::save(array('pkey' => $K['stripePKey']), array(), array('skey' => 1)); $C[2]::save(array(), array(), array('merchant' => 1)); $C[1]::save(array('client_id' => ''), array());
+	$gone = array('stripeSKey' => '', 'payToken' => '', 'paypalPKey' => '');
+	$now = array_filter($keys()); $load(); $load();
+	$left = $sorted(array_diff_key($K, $gone));
+	t('2 a key removed on the add-on\'s screen while prepared does not come back', array($sorted($now), $sorted(array_filter($keys())), $sorted(array_filter($old()))), array($left, $left, $left));
+	$post('resume_action'); $load();
+	t('2 … nor after "Encrypt the keys again"', $sorted(array_filter($keys())), $left);
+	$moved(); $post('back_action'); $load();
+	$C[0]::save(array('pkey' => $K['stripePKey']), array('skey' => '')); $C[1]::save(array('client_id' => $K['paypalPKey']), array()); $C[2]::save(array(), array('merchant' => ''));
+	$post('resume_action'); foreach ($C as $c) { $c::forget(); $c::migrate(); $c::forget(); }
+	t('2 saving the add-on\'s screen with empty boxes while prepared keeps every key, also after "Encrypt the keys again"', $sorted($keys()), $sorted($K));
 } else {
 	echo "[SKIP] 2, 3 and the add-ons' own move: the Stripe, PayPal and PersiaPay add-ons are missing (vendor/<addon> or EFB_ADDONS_REPO)\n";
 	$load = $init;
@@ -170,16 +191,29 @@ t('5 a second load changes nothing', json_encode(array($GLOBALS['wpdb']->rows, $
 
 /* 6 */
 $moved();
-$GLOBALS['O']['emsfb_pgw_stripecheckout']['secret']['test']['secret_key'] = X::encrypt('sk_test_efbxEEEE5555');
+// A Stripe key names its account in its first characters (5 + the account's id): a renewed secret key has the same ones.
+$acct = array('51EFBXACCT0000001', '51EFBXOTHER000002');
+$pair = function ($pk, $sk) use ($row) { $r = $row(); $r['pay_stripe']['public']['pkey'] = $pk; $r['pay_stripe']['secret']['skey'] = X::encrypt($sk); $GLOBALS['wpdb']->rows[3]['setting'] = json_encode($r); };
+$pair('pk_test_' . $acct[0] . 'AA', 'sk_test_' . $acct[0] . 'AA');
+$GLOBALS['O']['emsfb_pgw_stripecheckout']['secret']['test']['secret_key'] = X::encrypt('sk_test_' . $acct[0] . 'EE');
 $GLOBALS['O']['emsfb_pgw_paypalcheckout']['public']['live']['client_id'] = 'efbx-client-EEEE';
 $GLOBALS['O']['emsfb_pgw_paypalcheckout']['secret']['live']['secret'] = X::encrypt('efbx-secret-EEEE');
 $post('back_action');
-t('6 keys changed in the new payment fields since the move are the ones given back', $old(), array('stripePKey' => $K['stripePKey'], 'stripeSKey' => 'sk_test_efbxEEEE5555', 'paypalPKey' => 'efbx-client-EEEE', 'paypalSKey' => 'efbx-secret-EEEE', 'payToken' => $K['payToken']));
-t('6 … and the ones they replaced are kept', $kept(), array($K['paypalPKey'], $K['paypalSKey'], $K['stripeSKey']));
+t('6 keys changed in the new payment fields since the move are the ones given back', $old(), array('stripePKey' => 'pk_test_' . $acct[0] . 'AA', 'stripeSKey' => 'sk_test_' . $acct[0] . 'EE', 'paypalPKey' => 'efbx-client-EEEE', 'paypalSKey' => 'efbx-secret-EEEE', 'payToken' => $K['payToken']));
+t('6 … and the ones they replaced are kept', $kept(), array($K['paypalPKey'], $K['paypalSKey'], 'sk_test_' . $acct[0] . 'AA'));
+$_GET['page'] = 'Emsfb';
+$note = function () { ob_start(); S::back_notice(); return strpos((string) ob_get_clean(), 'enter its publishable key and its secret key') !== false; };
+t('6 … the notice says nothing about Stripe: the older version uses the newer key', $note(), false);
+foreach (array('another account' => array($acct[0], 'sk_test_' . $acct[1] . 'EE'), 'keys of an old form, which do not name their account' => array('efbxAAAA1111', 'sk_test_' . $acct[1] . 'EE')) as $what => $c) {
+	$moved(); $pair('pk_test_' . $c[0] . 'AA', 'sk_test_' . $c[0] . 'AA');
+	$GLOBALS['O']['emsfb_pgw_stripecheckout']['secret']['test']['secret_key'] = X::encrypt($c[1]);
+	$post('back_action'); $init();
+	t("6 a new secret key that may be of another Stripe account ($what): the pair that belongs together is written, the owner is told", array($old()['stripePKey'], $old()['stripeSKey'], $note(), $pgw('stripecheckout', 'secret_key', 'test')[1]), array('pk_test_' . $c[0] . 'AA', 'sk_test_' . $c[0] . 'AA', true, $c[1]));
+}
 $moved();
 $GLOBALS['O']['emsfb_pgw_stripecheckout'] = array('v' => 1, 'mode' => 'live', 'secret' => array('live' => array('secret_key' => X::encrypt($N['stripeSKey']))));
 $post('back_action');
-t('6 a Stripe key of the other mode never joins the publishable key of this one', array($old()['stripePKey'], $old()['stripeSKey']), array($K['stripePKey'], $K['stripeSKey']));
+t('6 a Stripe key of the other mode never joins the publishable key of this one', array($old()['stripePKey'], $old()['stripeSKey'], $note()), array($K['stripePKey'], $K['stripeSKey'], true));
 
 /* 7 */
 $moved(); $a = $GLOBALS['wpdb']->rows; $GLOBALS['wpdb']->fail = true; $u = $post('back_action'); $GLOBALS['wpdb']->fail = false;

@@ -169,7 +169,22 @@ class Keys_Back {
 			$out[ $k ] = self::gateway_key( $s, $f, $mode );
 			if ( $out[ $k ] === '' ) return array();
 		}
-		return $out;
+		// A secret key of another Stripe account would not work with this publishable key: the older pair stays (stripe_differs()).
+		return $type === 'stripe' && ! self::same_account( $own['public']['pkey'], $out['skey'] ) ? array() : $out;
+	}
+
+	/** Whether two Stripe keys name the same account (5 + the account's id after the mode; keys of old accounts name none). */
+	private static function same_account( $a, $b ) {
+		return (bool) preg_match( '/^[psr]k_(?:test|live)_(51\w{15})\w*\n[psr]k_(?:test|live)_\1/', $a . "\n" . $b );
+	}
+
+	/** While prepared to go back: whether the new payment field uses another Stripe secret key than the one written back. */
+	public static function stripe_differs() {
+		$s = function_exists( 'get_setting_Emsfb' ) ? get_setting_Emsfb( 'decoded' ) : null;
+		$old = is_object( $s ) ? self::older( $s, 'stripeSKey' ) : '';
+		$g = $old !== '' ? Settings::load( 'stripecheckout' ) : null;
+		$new = $g ? (string) $g->secret( 'secret_key', $g->mode() ) : '';
+		return $new !== '' && $new !== $old;
 	}
 
 	private static function gateway_key( Settings $s, array $f, $mode ) {

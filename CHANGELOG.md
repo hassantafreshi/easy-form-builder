@@ -22,6 +22,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   becomes an older one after the update (the rows and their values stay; "Prepare to go back" writes them back as the
   others). While the site is prepared to go back, the ZarinPal merchant ID is masked in the page source of the plugin's
   screens like the other payment keys.
+* Fixed: "Prepare to go back" never puts a Stripe secret key of another account next to the older card field's
+  publishable key: the older pair stays and the notice says so. A payment key removed on the add-on's key screen while the
+  site is prepared does not come back; that screen shows the keys that are saved and can remove them. Stripe, PayPal and
+  Persia Pay add-ons. Test: `tests/test-pay-keys-goback.php`.
 * Fixed: going back to an older version keeps the Stripe, PayPal and Persia Pay keys. "Prepare to go back" (now also on
   Payments › Moved forms) writes them under the names the older version reads, with or without the add-ons loaded, and the
   copy of the settings in the option `emsfb_settings` holds the keys again while the site is prepared. After the next

@@ -952,6 +952,9 @@ class Setting_Secrets {
 			. (self::keys_back() && \Emsfb\Payments\Keys_Back::held() ? '</p><p dir="auto"><strong>'
 				/* translators: the notice while prepared to go back: a payment key (Stripe, PayPal, Persia Pay) was not written back */
 				. esc_html__('Some payment keys could not be written back. Enter them again in the older version before your forms take payments.', 'easy-form-builder') . '</strong>' : '')
+			. (self::keys_back() && \Emsfb\Payments\Keys_Back::stripe_differs() ? '</p><p dir="auto"><strong>'
+				/* translators: the notice while prepared to go back: the older and the new Stripe payment field have different secret keys */
+				. esc_html__('Stripe: the older version gets the keys of the older card field. The new payment field uses another secret key, which may belong to another Stripe account. To take payments with it there, enter its publishable key and its secret key in the older version.', 'easy-form-builder') . '</strong>' : '')
 			. '</p><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin:0 0 8px"><input type="hidden" name="action" value="efb_secrets_resume">';
 		wp_nonce_field('efb_secrets_resume');
 		echo '<button type="submit" class="button button-primary" style="min-height:44px">'
