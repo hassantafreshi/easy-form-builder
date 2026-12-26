@@ -231,6 +231,8 @@ class EfbF11Http {
 	public function login($user, $pass) {
 		$this->http('GET', '/wp-login.php', null, array(), false);
 		$r = $this->http('POST', '/wp-login.php', http_build_query(array('log' => $user, 'pwd' => $pass, 'wp-submit' => 'Log In', 'testcookie' => '1')), array('Content-Type' => 'application/x-www-form-urlencoded', 'Cookie' => 'wordpress_test_cookie=WP%20Cookie%20check'), false);
+		// The plugin gives the administrator its capabilities on the first admin request; the next one has them.
+		if ($r['status'] === 302) $this->http('GET', '/wp-admin/admin-ajax.php?action=rest-nonce', null, array(), false);
 		return $r['status'] === 302;
 	}
 
