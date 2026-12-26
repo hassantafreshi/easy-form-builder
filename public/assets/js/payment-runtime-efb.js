@@ -9,7 +9,8 @@
  *    provider, or an adapter of the gateway add-on for embedded / QR flows (EFBPay.adapters[slug]);
  *  - back from the provider (?efb_pay=&efb_ps=), it asks payments/status (never trusts the URL) and
  *    shows the result, polling while the payment is pending (until the server's poll_until: the
- *    gateway's pending_ttl());
+ *    gateway's pending_ttl()); until the first real answer the reference stays (address and session),
+ *    no other payment can be started here, and it asks again by itself (answer());
  *  - an adapter may have prepare(ctx): it runs after the form is valid and before payments/create
  *    and returns {token, data} (e.g. the card token of the provider's hosted fields); the token is
  *    sent once as pay.client_token and is never kept by EFB;
@@ -257,12 +258,14 @@
       el._q = q;
       var cur = q.currency || String((s[0] && s[0].currency) || '').toUpperCase();
       // QA3-001: back on a fresh page, the stored payment's amount.
-      var total = q.ok ? fmt(el, q.total_minor, q.currency) : (el._stored ? fmt(el, el._stored.total_minor, el._stored.currency) : '');
+      // While that payment waits, or "Try again" is for it, also when the empty form adds up to something (a fee); no amount until it is known.
+      var kept = HELD[el.getAttribute('data-formid')] || (el._stored && el._retryable), v = kept ? { items: [] } : q;
+      var total = v.ok ? fmt(el, q.total_minor, q.currency) : (el._stored ? fmt(el, el._stored.total_minor, el._stored.currency) : '');
       el.querySelectorAll('[data-pf-total],[data-pf-amount]').forEach(function (n) { n.textContent = total; });
       var ul = el.querySelector('[data-pf-lines]');
       if (ul) {
          ul.innerHTML = '';
-         (q.ok ? q.items : []).forEach(function (it) {
+         (v.ok ? q.items : []).forEach(function (it) {
             var li = document.createElement('li');
             li.className = 'efb efb-pf-line';
             var a = document.createElement('span'); a.textContent = it.label;
@@ -270,8 +273,8 @@
             li.appendChild(a); li.appendChild(b); ul.appendChild(li);
          });
       }
-      adjLines(el, q);
-      recurLines(el, q);
+      adjLines(el, v);
+      recurLines(el, v);
       el.querySelectorAll('[data-pf-preset]').forEach(function (b) {
          var m = C().fromDecimal(b.getAttribute('data-pf-preset'), cur, g.exponents);
          var bdi = b.querySelector('bdi');
@@ -364,6 +367,8 @@
       couponSetup(el);
       markRequired(el);
       refresh(el);
+      if (HELD[0]) { hold(fid, true); status(el, T('checking'), 'info'); }
+      if (LATE) { LATE = false; returned(); }
    }
 
    /** The chosen method's own limits (gateway methods extras): a message naming the method, or ''. */
@@ -632,7 +637,7 @@
    async function submit(data, fid) {
       var el = PENDING[fid] || current(fid);
       if (!el) return false;
-      if (HELD[fid]) { status(el, T('pending'), 'info'); stay(el, fid); return false; }
+      if (HELD[fid] || HELD[0]) { if (!el.querySelector('[data-pf-ask]')) status(el, T(HELD[0] ? 'checking' : 'pending'), 'info'); stay(el, fid); return false; }
       if (!el._attempt) el._attempt = uuid();
       el._sid = data.sid;
       var q = refresh(el);
@@ -722,11 +727,15 @@
       return follow(el, d.pay, fid);
    }
 
-   /** QA r21 (decision 22): the open payment the visitor came back from, for a reload of this page in this tab (it showed an
-       empty form: he could pay twice). keepOpen(null) forgets it: paid, failed, cancelled or a new attempt. */
+   /** QA r21 (decision 22): the open payment of this tab, for a later load of this page (it showed an empty form: he could
+       pay twice). c: the visitor left for the provider and has not come back with an answer. keepOpen(null) forgets it: paid,
+       failed, cancelled. */
    function keepOpen(o) {
       try { if (o) sessionStorage.setItem('efb_pay_open', JSON.stringify(o)); else sessionStorage.removeItem('efb_pay_open'); } catch (e) { /* private mode */ }
    }
+
+   var addr = function (qs) { var q = String(qs || new URLSearchParams(location.search)); return location.pathname + (q ? '?' + q : ''); };
+   var keepLeft = function (el) { keepOpen({ uid: el._last.uid, sig: el._last.sig, at: addr(), c: 1 }); };
 
    /** What the server answered for a new attempt (create or retry): the provider's page, an adapter, or polling. */
    function follow(el, p, fid) {
@@ -742,12 +751,14 @@
          var fs = document.getElementById('body_efb_' + fid);
          var fin = fs && typeof efb_get_final_step_efb === 'function' ? efb_get_final_step_efb(fid, fs) : null;
          if (fin) fin.innerHTML = '<div class="efb text-center my-3" role="status"><div class="efb spinner-border" aria-hidden="true"></div><p class="efb mt-2">' + C().esc(T('redirect')) + '</p></div>';
+         keepLeft(el);
+         el._left = true;
          location.assign(next.url);
          return true;
       }
       var ad = adapters[p.gateway];
       if (ad && typeof ad.mount === 'function') {
-         ad.mount({ element: el, slot: el.querySelector('[data-pf-slot="fields"]'), payment: p, next: next, poll: function () { return watch(el, p, fid); }, retry: function () { return retry(el); } });
+         ad.mount({ element: el, slot: el.querySelector('[data-pf-slot="fields"]'), payment: p, next: next, poll: function () { keepLeft(el); return watch(el, p, fid); }, retry: function () { return retry(el); } });
          return true;
       }
       return watch(el, p, fid);
@@ -755,11 +766,20 @@
 
    /* ---- status / return ----------------------------------------------- */
 
+   /** The site's answer about a payment. Rejects when there is none: no connection, 30 s of silence, an error page, 429
+       (error.wait: the seconds to pause, from Retry-After), an answer that does not name a state. */
    async function getStatus(uid, sig) {
-      var r = await fetch(V.rest + 'status' + (V.rest.indexOf('?') < 0 ? '?' : '&') + 'p=' + encodeURIComponent(uid) + '&s=' + encodeURIComponent(sig), { cache: 'no-store', credentials: 'same-origin' });
-      if (r.status === 429) return { state: 'pending' };
-      return r.json();
+      var stop = root.AbortController ? new AbortController() : null, t = setTimeout(function () { if (stop) stop.abort(); }, 30000), e = new Error('no answer');
+      try {
+         var r = await fetch(V.rest + 'status' + (V.rest.indexOf('?') < 0 ? '?' : '&') + 'p=' + encodeURIComponent(uid) + '&s=' + encodeURIComponent(sig), { cache: 'no-store', credentials: 'same-origin', signal: stop ? stop.signal : undefined });
+         var h = (r.headers && r.headers.get('Retry-After')) || '', d = null;
+         try { d = await r.json(); } catch (x) { /* not JSON */ }
+         if (d && r.status !== 429 && (/^(paid|failed|pending)$/.test(d.state) || (d.state === 'unknown' && r.status === 404))) return d;
+         e.wait = Math.min(900, Math.max(0, Number(h) || (Date.parse(h) - Date.now()) / 1000 || Number(d && d.retry_after) || 0));
+      } finally { clearTimeout(t); }
+      throw e;
    }
+   var lostAs = function (e) { return { state: 'pending', wait: (e && e.wait) || 0 }; };
 
    function done(fid, st) {
       var body = document.getElementById('body_efb_' + fid);
@@ -834,11 +854,11 @@
       status(el, T('checking'), 'info');
       while (Date.now() < until) {
          var st;
-         try { st = await getStatus(p.uid, p.sig); } catch (e) { st = { state: 'pending' }; }
+         try { st = await getStatus(p.uid, p.sig); } catch (e) { st = lostAs(e); }
          if (st.state === 'paid' || st.state === 'failed') { show(el, fid, st); return true; }
          if (st.poll_until) until = untilOf(st.poll_until);
          status(el, T('pending'), 'info');
-         await new Promise(function (r) { setTimeout(r, delay); });
+         await new Promise(function (r) { setTimeout(r, Math.max(delay, (st.wait || 0) * 1000)); });
          delay = Math.min(15000, Math.round(delay * 1.5));
       }
       return false;
@@ -846,13 +866,13 @@
 
    /** Polls without the "checking" texts (the visitor already sees what to do); shows the end when paid or failed. */
    async function watchQuiet(el, p, fid) {
-      var delay = 4000, until = untilOf(p.poll_until);
+      var delay = 4000, until = untilOf(p.poll_until), st = {};
       while (Date.now() < until && !el._retrying) {
-         await new Promise(function (r) { setTimeout(r, delay); });
+         await new Promise(function (r) { setTimeout(r, Math.max(delay, (st.wait || 0) * 1000)); });
          if (el._retrying || (el._last && el._last.uid !== p.uid)) return;
-         var st;
-         try { st = await getStatus(p.uid, p.sig); } catch (e) { st = { state: 'pending' }; }
-         if (st.state === 'paid' || st.state === 'failed') { show(el, fid, st); return; }
+         try { st = await getStatus(p.uid, p.sig); } catch (e) { st = lostAs(e); }
+         if (p.free && st.state === 'failed') return; // the visitor fills in the form anew: only "paid" is news
+         if (st.state === 'paid' || st.state === 'failed') { show(p.free && st.form_id ? current(st.form_id) || el : el, st.form_id || fid, st); return; }
          delay = Math.min(15000, Math.round(delay * 1.5));
       }
    }
@@ -864,6 +884,7 @@
       if (!on && !HELD[fid]) return;
       HELD[fid] = on;
       document.querySelectorAll('[data-pf-choose][data-formid="' + fid + '"], .efb-pf[data-formid="' + fid + '"] [data-pf-pay]').forEach(function (n) { n.disabled = on; });
+      document.querySelectorAll('.efb-pf[data-formid="' + fid + '"]').forEach(refresh);
    }
 
    function show(el, fid, st) {
@@ -892,22 +913,83 @@
       }
       var btn = el.querySelector('[data-pf-pay]');
       if (btn) { btn.removeAttribute('aria-busy'); btn.disabled = false; }
+      refresh(el);
       s && s.focus();
+   }
+
+   /**
+    * The first real answer about the payment the visitor came back from. While there is none, he may have paid: each form it
+    * can belong to is held and says so, and the site is asked again after 2, 4, 8 … 60 s (a 429's own time first), when
+    * the connection is back, and by the button. After a minute a second button gives the form to who has not paid.
+    * Resolves to the answer, or null: the visitor took the form back.
+    */
+   var LATE = false;
+   async function answer(uid, sig) {
+      var fields = Array.prototype.slice.call(document.querySelectorAll('.efb-pf[data-formid]')), mine = [], st = null, free = false, said = '', delay = 2000, t0 = Date.now(), opened = false, wake = function () {};
+      // In the tab that paid the form is known; elsewhere it can be any payment form of the page.
+      try { mine = fields.filter(function (el) { return sessionStorage.getItem('efb_pay_' + el.getAttribute('data-formid')) === uid; }); } catch (e) { /* private mode */ }
+      var ids = (mine.length ? mine : fields).map(function (el) { return el.getAttribute('data-formid'); }).filter(function (f, i, a) { return a.indexOf(f) === i; });
+      var each = function (f) { ids.forEach(function (id) { var el = current(id); if (el) f(el, id); }); };
+      var say = function (m) { if (m !== said) each(function (el) { status(el, m, 'info'); }); said = m; };
+      var openIt = function () { if (!opened && ids.length === 1) each(function (el, id) { openStep(el, id); el.scrollIntoView({ block: 'center' }); }); opened = true; };
+      var buttons = function (list) {
+         each(function (el) {
+            var s = el.querySelector('[data-pf-status]'), box = el.querySelector('[data-pf-ask]');
+            if (!s) return;
+            if (!box) { box = document.createElement('div'); box.className = 'efb efb-pf-ask'; box.setAttribute('data-pf-ask', ''); s.insertAdjacentElement('afterend', box); }
+            list.slice(box.children.length).forEach(function (x) {
+               var b = document.createElement('button');
+               b.type = 'button'; b.className = 'efb btn btn-outline-secondary btn-sm'; b.textContent = x[0];
+               b.addEventListener('click', x[1]);
+               box.appendChild(b);
+            });
+         });
+      };
+      var press = function () { say(T('checking')); wake(); };
+      HELD[0] = !mine.length; // also a form that is drawn later
+      ids.forEach(function (id) { hold(id, true); });
+      say(T('checking'));
+      var slow = setTimeout(openIt, 1500);
+      root.addEventListener('online', press);
+      while (!st && !free) {
+         var w = 0;
+         try { st = await getStatus(uid, sig); if (st.state !== 'unknown' && !st.form_id) st = null; } catch (e) { w = e.wait || 0; }
+         if (st || free) break;
+         openIt();
+         var late = Date.now() - t0 > 60000;
+         say((late && root.efb_request_health && root.efb_request_health.payment_pending_message) || T('noAnswer'));
+         buttons([[T('askNow'), press]].concat(late ? [[T('notPaid'), function () { free = true; wake(); }]] : []));
+         await new Promise(function (r) { wake = r; if (Date.now() - t0 < 864e5) setTimeout(r, Math.max(delay, w * 1000)); });
+         delay = Math.min(60000, delay * 2);
+      }
+      clearTimeout(slow);
+      root.removeEventListener('online', press);
+      HELD[0] = false;
+      Object.keys(HELD).forEach(function (id) { if (ids.indexOf(id) === -1 && HELD[id]) ids.push(id); hold(id, false); });
+      said = '-';
+      say('');
+      var first = true;
+      each(function (el) {
+         var box = el.querySelector('[data-pf-ask]'), was = box && box.contains(document.activeElement);
+         if (box) box.remove();
+         if (was) el.querySelector('[data-pf-status]').focus();
+         if (free) { if (first) watchQuiet(el, { uid: uid, sig: sig, free: true }, el.getAttribute('data-formid')); first = false; }
+         else if (st.state === 'unknown') { status(el, T('noPayment'), 'error'); openIt(); }
+      });
+      return free ? null : st;
    }
 
    async function returned() {
       var qs = new URLSearchParams(location.search);
       var uid = qs.get('efb_pay'), sig = qs.get('efb_ps'), cancelled = qs.get('efb_pc') === '1';
-      if (!uid) try { var o = JSON.parse(sessionStorage.getItem('efb_pay_open')); if (o && o.at === location.pathname + location.search) { uid = o.uid; sig = o.sig; } } catch (e) { /* nothing kept */ }
+      if (!uid) try { var o = JSON.parse(sessionStorage.getItem('efb_pay_open')); if (o && o.at === addr()) { uid = o.uid; sig = o.sig; cancelled = !!o.c; } } catch (e) { /* nothing kept */ }
       if (!uid || !sig || !/^[0-9A-Za-z]{22}$/.test(uid) || !/^[0-9a-f]{32}$/.test(sig)) return;
-      try {
-         qs.delete('efb_pay'); qs.delete('efb_ps'); qs.delete('efb_pc');
-         var clean = location.pathname + (qs.toString() ? '?' + qs.toString() : '') + location.hash;
-         history.replaceState(history.state, '', clean);
-      } catch (e) { /* old browser */ }
-      var st;
-      try { st = await getStatus(uid, sig); } catch (e) { return; }
-      if (!st || !st.form_id) return;
+      qs.delete('efb_pay'); qs.delete('efb_ps'); qs.delete('efb_pc');
+      var ref = { uid: uid, sig: sig, at: addr(qs), c: cancelled ? 1 : 0 };
+      keepOpen(ref);
+      var st = await answer(uid, sig);
+      try { history.replaceState(history.state, '', addr(qs) + location.hash); } catch (e) { /* old browser */ }
+      if (!st || !st.form_id) { keepOpen(null); return; }
       var fid = String(st.form_id);
       // §25.4: back from the provider of the gateway the visitor chose.
       var radio = st.field_id ? document.querySelector('[data-pf-choose][data-formid="' + fid + '"] [data-pf-gw-choice][value="' + String(st.field_id).replace(/[^A-Za-z0-9_-]/g, '') + '"]') : null;
@@ -921,7 +1003,8 @@
          if (st.state !== 'paid') openStep(el, fid);
          el.scrollIntoView({ block: 'center' });
       }
-      if (st.state === 'pending' && cancelled && el) {
+      if (!el && st.state !== 'paid') { LATE = true; return; } // the form may be drawn later (a pop-up): asked again then
+      if (st.state === 'pending' && ref.c && el) {
          // Back through the provider's cancel link and still open there: say so and offer Try again
          // (a new attempt cancels the open one); the page keeps watching in case it is paid after all.
          show(el, fid, { state: 'failed', can_retry: true, message: T('returnedCancel') });
@@ -929,8 +1012,6 @@
          return;
       }
       if (st.state === 'pending') {
-         if (!el) return;
-         keepOpen({ uid: uid, sig: sig, at: location.pathname + location.search });
          hold(fid, true); // the money may have left already: no second payment while this one is confirmed
          if (!(await watch(el, { uid: uid, sig: sig, poll_until: st.poll_until }, fid))) hold(fid, false);
          return;
@@ -943,6 +1024,12 @@
       document.querySelectorAll('[data-pf-choose]').forEach(chooserSetup);
       returned();
    }
+
+   // Back to a page the browser kept as it was left for the provider: what became of that payment, with the form still filled in.
+   root.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      document.querySelectorAll('.efb-pf[data-formid]').forEach(function (el) { if (el._left) { el._left = false; el._retrying = false; keepLeft(el); returned(); } });
+   });
 
    var timer = null;
    var schedule = function () {

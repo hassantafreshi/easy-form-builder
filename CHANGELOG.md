@@ -18,6 +18,15 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   update a key changed in the older version wins, also in the new payment field's settings where these still held the
   replaced key; the replaced one is kept encrypted. Older payment forms do not move by themselves while the site is
   prepared. New: `includes/payments/class-Emsfb-payment-keys-back.php`; test: `tests/test-pay-keys-goback.php`.
+* Fixed (payment fields that leave the page): a visitor who comes back from the bank while the site does not answer
+  (connection lost, an error page, too many requests) reads that the payment is being checked. Until a real answer has
+  come the reference stays in the address and in the tab, the form takes no second payment (every gateway of the form, a
+  reload, Back to the form), and the page asks again by itself after 2, 4, 8 up to 60 seconds (a `Retry-After` first), when
+  the connection is back, or by the "Check again" button; after a minute "I have not paid, start again" gives the form
+  back, and a payment that is paid after all is still shown. An order the site does not know is said in a sentence.
+  While a payment waits or has failed, the summary shows the amount of that payment. A visitor who presses Back at the
+  bank reads what became of the payment instead of an empty form. Tests:
+  `tests/test-pay-field-messages-browser.js`, `tests/test-pay-return-lost-answer-wp.js`.
 * Fixed (Persia Pay add-on, the older field that leaves the page): the way back from the bank. The bank may open another
   tab or another browser: the answers and the files wait on the site for a day at most (an option `emsfb_ppay_…`, no
   password, not after the entry is stored) under a random key that only the bank's return address carries, and the page the

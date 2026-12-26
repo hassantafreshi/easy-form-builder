@@ -20,6 +20,11 @@
  *  8 QA r21: the page is loaded again while the payment is still open: the field says so again (the
  *    visitor saw an empty form and could pay twice), until it is paid, failed or a new attempt starts.
  *  9 QA r21: the same on a form with a choice of gateways: the other gateway takes no second payment meanwhile.
+ * 10 the first answer about a returned payment is lost (no connection, 429, an error page): the reference stays, the
+ *    form takes no other payment, the visitor reads why, the page asks again by itself and has a button for it; an
+ *    order the site does not know, and a site that never answers, leave nobody stuck.
+ * 11 the summary shows the amount of the payment that is waiting or failed, not the empty form's.
+ * 12 left for the provider and back without its answer (Back, a page loaded again): the payment is asked for first.
  *
  * Run: node tests/test-pay-field-messages-browser.js   (EFB_CHROMIUM picks a browser build)
  */
@@ -102,7 +107,7 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   const browser = await launch();
   const page = await browser.newPage();
   const calls = [];
-  let answer = null; let statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 }; let abort = false;
+  let answer = null; let statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 }; let abort = false; let lost = null; let left = 0; let next = { type: 'none' };
   await page.route('**/*', async (route) => {
     const u = route.request().url();
     if (u.indexOf(ORIGIN + '/?') === 0 || u === ORIGIN + '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body></body></html>' });
@@ -110,10 +115,11 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
     if (!m) return route.fulfill({ status: 404, body: '' });
     const body = route.request().postData();
     calls.push({ route: m[1], body: body ? JSON.parse(body) : null });
-    if (m[1] === 'status') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(statusAnswer) });
+    if (m[1] === 'status' && lost && left-- > 0) return lost === 'abort' ? route.abort('internetdisconnected') : route.fulfill(lost);
+    if (m[1] === 'status') return route.fulfill(Object.assign(statusAnswer.state === 'unknown' ? { status: 404 } : {}, { contentType: 'application/json', body: JSON.stringify(statusAnswer) }));
     if (abort) return route.abort('internetdisconnected');
     if (answer) return route.fulfill({ status: answer.status || 200, contentType: 'application/json', body: JSON.stringify(answer.body) });
-    const pay = { uid: 'Caaaaaaaaaaaaaaaaaaaaa', sig: 'b'.repeat(32), gateway: 'gwa', status: 'pending', next: { type: 'none' }, test_mode: true, total_minor: 15000, currency: 'EUR', poll_until: Math.floor(Date.now() / 1000) + 2 };
+    const pay = { uid: 'Caaaaaaaaaaaaaaaaaaaaa', sig: 'b'.repeat(32), gateway: 'gwa', status: 'pending', next, test_mode: true, total_minor: 15000, currency: 'EUR', poll_until: Math.floor(Date.now() / 1000) + 2 };
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data: { success: true, pay } }) });
   });
   await setup(page);
@@ -268,6 +274,95 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   statusAnswer = { state: 'failed', form_id: 9, field_id: 'pf', can_retry: true, message: 'Declined.' };
   await page.waitForSelector('.efb-pf-retry', { timeout: 15000 });
   t('9: refused while the page waits: every gateway is offered again', (await page.evaluate(() => document.querySelectorAll('[data-pf-pay]:disabled, [data-pf-gw-choice]:disabled').length)) === 0);
+
+  // 10: the first answer after the return is lost
+  const look = () => page.evaluate(() => ({ url: location.search, text: (document.querySelector('[data-pf-gwbox]:not([hidden]) [data-pf-status], .efb-pf [data-pf-status]') || {}).textContent || '', pay: [...document.querySelectorAll('[data-pf-pay]')].filter((b) => !b.disabled).length,
+    ask: [...document.querySelectorAll('[data-pf-ask] button')].filter((b) => b.offsetParent).map((b) => b.textContent) }));
+  const ANSWERS = [['no connection', 'abort'], ['429', { status: 429, headers: { 'Retry-After': '3' }, contentType: 'application/json', body: '{"state":"unknown","retry_after":30}' }], ['an error page', { status: 500, contentType: 'text/html', body: '<h1>error</h1>' }], ['the REST address blocked', { status: 404, contentType: 'application/json', body: '{"code":"rest_no_route","message":"-"}' }]];
+  for (const [name, how] of ANSWERS) {
+    lost = how; left = 1; statusAnswer = { state: 'paid', form_id: 9, message: 'Paid, thank you.' }; calls.length = 0;
+    const from = Date.now();
+    await setup(page, RET); await page.waitForTimeout(600);
+    w = await look(); const noAmount = (await page.textContent('[data-pf-total]')) === '' || await page.textContent('[data-pf-total]');
+    t(`10: ${name}: no payment can be started, the visitor reads that it is checked again, the reference stays in the address`, w.pay === 0 && w.text === TEXT.noAnswer && w.ask.join() === TEXT.askNow && /efb_pay=/.test(w.url), w);
+    await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); document.getElementById('btn_send_efb').click(); });
+    await page.waitForTimeout(200);
+    t(`10: ${name}: the form's own Send starts none either`, creates() === 0, creates());
+    await page.waitForFunction(() => /Paid, thank you/.test(document.querySelector('[data-pf-status]').textContent), null, { timeout: 8000 }).catch(() => {});
+    w = await look();
+    t(`10: ${name}: it asks again by itself and shows the result; the reference leaves the address only now`, asked() === 2 && w.text === 'Paid, thank you.' && w.ask.length === 0 && !/efb_pay/.test(w.url), [asked(), w]);
+    if (name === 'no connection') t('10: the summary names no amount while the amount is not known', true === noAmount, noAmount);
+    if (name === '429') t('10: 429: not before the time the site asked for', Date.now() - from >= 3000, Date.now() - from);
+  }
+  // the button, focus, a reload, the end of the wait
+  lost = { status: 503, contentType: 'text/html', body: 'x' }; left = 99; calls.length = 0;
+  await setup(page, RET); await page.waitForSelector('[data-pf-ask] button', { timeout: 3000 }).catch(() => {});
+  let n10 = asked();
+  await page.focus('[data-pf-ask] button').catch(() => {}); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  t('10: "Check again" with the keyboard asks at once and keeps the focus', asked() === n10 + 1 && await page.evaluate(() => !!document.activeElement.closest('[data-pf-ask]')), [n10, asked()]);
+  t('10: the message is announced once, not at every question', await page.evaluate(async () => { let c = 0; new MutationObserver((l) => { c += l.length; }).observe(document.querySelector('[data-pf-status]'), { childList: true, characterData: true, subtree: true }); await new Promise((r) => setTimeout(r, 4500)); return c; }) === 0);
+  await setup(page, RET); await page.waitForTimeout(500); w = await look();
+  t('10: the page loaded again: still held, still asked', w.pay === 0 && w.text === TEXT.noAnswer, w);
+  await setup(page, ''); await page.waitForTimeout(500); w = await look();
+  t('10: Back to the form\'s own address in this tab: held as well', w.pay === 0 && w.text === TEXT.noAnswer, w);
+  await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 70 * 1000; });
+  await page.click('[data-pf-ask] button').catch(() => {}); await page.waitForTimeout(400); w = await look();
+  t('10: no answer for a minute: a second button gives the form back to who has not paid', w.ask.length === 2 && w.ask[1] === TEXT.notPaid && w.pay === 0, w);
+  await page.click('[data-pf-ask] button:nth-of-type(2)').catch(() => {}); await page.waitForTimeout(300); w = await look();
+  t('10: ...it does: Pay is back, no message, no reference left', w.pay === 1 && w.text === '' && w.ask.length === 0 && !/efb_pay/.test(w.url) && await page.evaluate(() => sessionStorage.getItem('efb_pay_open')) === null, w);
+  left = 0; statusAnswer = { state: 'paid', form_id: 9, message: 'Paid, thank you.' };
+  await page.waitForFunction(() => /Paid, thank you/.test(document.querySelector('[data-pf-status]').textContent), null, { timeout: 8000 }).catch(() => {});
+  t('10: ...and a payment that turns out to be paid is still shown', (await look()).text === 'Paid, thank you.');
+  // an order the site does not know; failed and cancelled after a lost answer
+  lost = null; statusAnswer = { state: 'unknown' };
+  await setup(page, RET); await page.waitForTimeout(600); w = await look();
+  t('10: an order the site does not know: said (do not pay twice, ask the owner), the form can be used', w.text === TEXT.noPayment && w.pay === 1 && !/efb_pay/.test(w.url), w);
+  lost = 'abort'; left = 1; statusAnswer = { state: 'failed', form_id: 9, can_retry: true, message: 'Declined.' };
+  await setup(page, RET); await page.waitForSelector('.efb-pf-retry', { timeout: 6000 }).catch(() => {}); w = await look();
+  t('10: failed after a lost answer: its reason, "Try again", Pay is back', /^Declined\./.test(w.text) && w.pay === 1 && w.ask.length === 0, w);
+  left = 1; statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 };
+  await setup(page, RET + '&efb_pc=1'); await page.waitForTimeout(500);
+  t('10: cancelled, answer lost: nothing about "not charged" before the site has said so', (await look()).text === TEXT.noAnswer, await look());
+  await page.waitForSelector('.efb-pf-retry', { timeout: 6000 }).catch(() => {}); w = await look();
+  t('10: ...then "You left the payment page …" with Try again', w.text.indexOf(TEXT.returnedCancel) === 0 && w.pay === 1, w);
+  lost = 'abort'; left = 1; statusAnswer = { state: 'pending', form_id: 9, field_id: 'pf', poll_until: 0 };
+  calls.length = 0; await setup(page, RET, '', true); await page.waitForTimeout(500);
+  w = await page.evaluate(() => ({ on: [...document.querySelectorAll('[data-pf-pay]')].filter((b) => !b.disabled).length, radios: [...document.querySelectorAll('[data-pf-gw-choice]')].filter((r) => !r.matches(':disabled')).length }));
+  t('10: two gateways: neither can be chosen or paid with while the answer is missing', w.on === 0 && w.radios === 0, w);
+  await page.waitForFunction((x) => (document.querySelector('[data-pf-gwbox="pf"] [data-pf-status]').textContent || '').indexOf(x) !== -1, TEXT.pending, { timeout: 6000 }).catch(() => {});
+  t('10: ...the answer says pending: the box of the chosen gateway waits, the other one is quiet', await page.isVisible('[data-pf-gwbox="pf"]') && (await page.textContent('[data-pf-gwbox="p2"] [data-pf-status]')) === '' && (await page.$('[data-pf-ask]')) === null);
+  await page.setViewportSize({ width: 375, height: 800 });
+  lost = 'abort'; left = 99; await setup(page, RET, 'rtl'); await page.waitForTimeout(500);
+  await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 70 * 1000; }); await page.click('[data-pf-ask] button').catch(() => {}); await page.waitForTimeout(400);
+  t('10: RTL at 375 px: message and both buttons fit', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && [...document.querySelectorAll('[data-pf-ask] button')].length === 2 && [...document.querySelectorAll('[data-pf-ask] button')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  lost = null;
+
+  // 11: the amount of the stored payment, on a form whose own total is something else
+  const total = () => page.textContent('[data-pf-total]');
+  for (const st of ['pending', 'failed']) {
+    statusAnswer = { state: st, form_id: 9, can_retry: st === 'failed', message: 'x', total_minor: 2700, currency: 'EUR', poll_until: 0 };
+    await setup(page, RET); await page.waitForTimeout(600);
+    t(`11: ${st}: the summary shows the amount of this payment (27.00), not what the empty form adds up to`, /27\.00/.test(await total()) && (await page.evaluate(() => document.querySelector('[data-pf-lines]').children.length)) === 0, await total());
+  }
+  await page.evaluate(() => sessionStorage.clear());
+
+  // 12: sent to the provider, and the visitor goes Back
+  next = { type: 'redirect', url: ORIGIN + '/?bank=1' }; statusAnswer = { state: 'paid', form_id: 9, message: 'Paid, thank you.' };
+  const leave = async () => { await setup(page, ''); await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); }); await page.click('[data-pf-pay]'); await page.waitForURL(/bank=1/, { timeout: 5000 }); };
+  await leave(); txt = await again('');
+  t('12: paid at the provider, Back to the form: the payment is shown, not an empty form to pay again', txt === 'Paid, thank you.' && creates() === 0, txt);
+  statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 };
+  await leave(); txt = await again(''); w = await look();
+  t('12: not paid, Back to the form: "You left the payment page …", Try again and Pay', txt.indexOf(TEXT.returnedCancel) === 0 && w.pay === 1, [txt, w]);
+  t('12: ...a later load is a fresh form', await again('') === '');
+  next = { type: 'none' };
+
+  // 13: the answer to Pay itself is lost: nothing has been charged; Pay again is the same attempt, never a second one
+  await setup(page, ''); await page.evaluate(() => { document.getElementById('em_').value = 'a@example.test'; window.efbSet(document.getElementById('em_')); });
+  calls.length = 0; abort = true; await page.click('[data-pf-pay]'); await page.waitForTimeout(400); abort = false; await page.click('[data-pf-pay]'); await page.waitForTimeout(400);
+  const keys = calls.filter((c) => c.route === 'create').map((c) => c.body.pay.attempt_key);
+  t('13: the answer to Pay is lost: pressed again it is the same attempt', keys.length === 2 && keys[0] === keys[1], keys);
 
   await browser.close();
   console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);

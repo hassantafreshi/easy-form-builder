@@ -48,7 +48,12 @@ class Frontend {
 		return array(
 			'tryAgain'   => __( 'Try again', 'easy-form-builder' ),
 			'expired'    => __( 'The payment time ran out. Please try again.', 'easy-form-builder' ),
-			'checking'   => __( 'Checking the payment…', 'easy-form-builder' ),
+			'checking'   => self::said( __( 'Checking the payment…', 'easy-form-builder' ), 'Checking the payment…', array( array( __( 'Please Wait', 'easy-form-builder' ), 'Please Wait' ) ), '%1$s' ),
+			// The first answer about a returned payment is missing (payment-runtime-efb.js, answer()).
+			'noAnswer'   => self::said( __( 'We could not check your payment yet. Please do not pay again: we will check again automatically and show the result here.', 'easy-form-builder' ), 'We could not check your payment yet. Please do not pay again: we will check again automatically and show the result here.', array( array( __( 'We could not check right now', 'easy-form-builder' ), 'We could not check right now' ), array( __( 'It will be tried again automatically.', 'easy-form-builder' ), 'It will be tried again automatically.' ) ), '%1$s. %2$s' ),
+			'askNow'     => __( 'Check again', 'easy-form-builder' ),
+			'notPaid'    => self::said( __( 'I have not paid, start again', 'easy-form-builder' ), 'I have not paid, start again', array( array( __( 'Start fresh', 'easy-form-builder' ), 'Start fresh' ) ), '%1$s' ),
+			'noPayment'  => __( 'We could not find an open payment for this form. If you have already paid, please do not pay again: contact the site owner with your payment receipt.', 'easy-form-builder' ),
 			'invalidAmt' => __( 'Please choose a valid amount.', 'easy-form-builder' ),
 			'noAmount'   => __( 'There is nothing to pay yet. Please choose an amount.', 'easy-form-builder' ),
 			'titleOk'    => __( 'Payment successful', 'easy-form-builder' ),
@@ -115,6 +120,11 @@ class Frontend {
 			'cpnMin'     => __( 'This code needs an order of at least %s.', 'easy-form-builder' ),
 			'cpnAll'     => __( 'This code covers the whole amount, which cannot be paid online. Please contact the site owner.', 'easy-form-builder' ),
 		);
+	}
+
+	/** A phrase newer than the language pack: said with existing translated ones until the pack has it. */
+	private static function said( $text, $en, array $parts, $format ) {
+		return function_exists( 'emsfb_phrase_or_existing_efb' ) ? emsfb_phrase_or_existing_efb( $text, $en, $parts, $format ) : $text;
 	}
 
 	public static function locale() {
