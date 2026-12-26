@@ -70,7 +70,8 @@ $reply = function ($S, $E, $extra = array()) use ($H) {
 		'request_id' => EfbF11Http::uuid(), 'runtime_token' => $S['runtime_token'] ?? ''), $extra), array('X-WP-Nonce' => $S['nonce'] ?? '', 'sid' => $S['sid'] ?? '', 'form-id' => '0')));
 };
 /** The keys and texts of an answer, without what differs for each entry. */
-$shape = function ($a) { unset($a['track'], $a['nonce_msg']); ksort($a); return $a; };
+$shape = function ($a) { unset($a['track'], $a['nonce_msg']); if (!empty($a['date'])) $a['date'] = 'a date'; // the minute may change
+	 ksort($a); return $a; };
 
 echo "--- a normal entry: everybody is told at once, as before ---\n";
 $S = $session();

@@ -2406,9 +2406,9 @@ function response_rMessage_id(res, message) {
     if (richEditor) richEditor.innerHTML = '';
     document.getElementById('replay_state__emsFormBuilder').innerHTML = res.data.m;
     efb_reply_button_state_efb(false);
-    // Same "Y-m-d H:i:s" as the replies the server lists, not Date()'s raw string.
+    // The server's own formatted date; an answer without one: the time of this device.
     const _now = new Date(), _p = (n) => String(n).padStart(2, '0');
-    const date = `${_now.getFullYear()}-${_p(_now.getMonth() + 1)}-${_p(_now.getDate())} ${_p(_now.getHours())}:${_p(_now.getMinutes())}:${_p(_now.getSeconds())}`;
+    const date = res.data.date || `${_now.getFullYear()}-${_p(_now.getMonth() + 1)}-${_p(_now.getDate())} ${_p(_now.getHours())}:${_p(_now.getMinutes())}:${_p(_now.getSeconds())}`;
     fun_emsFormBuilder__add_a_response_to_messages(message, efb_reply_sender_name_efb(res, message), 0, 0, date);
     EfbResponseViewer.showNewestMessage();
     /* After the card, never before: the reset splices the file rows out of

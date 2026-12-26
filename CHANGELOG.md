@@ -32,6 +32,21 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   While a payment waits or has failed, the summary shows the amount of that payment. A visitor who presses Back at the
   bank reads what became of the payment instead of an empty form. Tests:
   `tests/test-pay-field-messages-browser.js`, `tests/test-pay-return-lost-answer-wp.js`.
+* Fixed (the older Stripe, PayPal and Persia Pay fields): an answer that gets lost on the way. Stripe: when the answer to
+  the charge is lost, the page asks Stripe itself (`retrievePaymentIntent`, five times with growing pauses) and goes on,
+  or says that nothing was charged; it stayed at "may have been charged" before. PayPal: an approved payment is asked for
+  five times in about 22 seconds (three times in 3 seconds before), and a payment that could not be started says that
+  nothing was charged instead of a technical text. Persia Pay in another tab or browser: while the site does not answer,
+  the page says so, asks again by itself and has a "Check again" button (it said that no open payment was found); a file
+  that must be attached again is still named after a reload; the kept answers are at most 1 MB each and 50 MB together,
+  are emptied as soon as the entry is stored, go with WordPress' eraser, on their day also while the add-on is off, and
+  always when the plugin is deleted; the look-up has a limit for each address (`efb_persiapay_back_per_minute`, 60).
+  A form that is filled in again shows the line breaks of a long text and the number beside a slider, and keeps `&` and
+  `<` as they were typed. Tests: `tests/test-stripe-runtime.js`, `tests/test-pay-unconfirmed-r21.js`,
+  `tests/test-persiapay-cancel-r21.js`, `tests/test-persiapay-file-return.js`, `tests/test-upload-pay-return-http.php`.
+* Fixed (owner's screens and the visitor's finder): Messages > Chart shows each answer as it was typed, without an empty
+  chart at the end; a long question wraps on a phone instead of being cut; a reply just sent shows its date like the other
+  dates; the finder reads the stored dates in the site's time zone. Test: `tests/test-owner-entry-view-browser.js`.
 * Fixed (Persia Pay add-on, the older field that leaves the page): the way back from the bank. The bank may open another
   tab or another browser: the answers and the files wait on the site for a day at most (an option `emsfb_ppay_…`, no
   password, not after the entry is stored) under a random key that only the bank's return address carries, and the page the

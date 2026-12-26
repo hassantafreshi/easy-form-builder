@@ -880,11 +880,13 @@ async function fun_offline_Efb() {
       case 'lastName':
       case 'prcfld':
         document.getElementById(value.id_ob).value = value.value;
+        el = value.type === 'range' && document.getElementById(`${value.id_}_rv`);
+        if (el) el.textContent = value.value; // the number beside the slider
 
         el=value.type;
         break;
       case 'textarea':
-        document.getElementById(value.id_ob).innerHTML = value.value;
+        document.getElementById(value.id_ob).value = String(value.value).replace(/@n#/g, '\n').replace(/&lt;/g, '<');
 
         el=value.type;
         break;
@@ -986,7 +988,7 @@ async function fun_offline_Efb() {
         image.onload = function () {
           ctx.drawImage(image, 0, 0);
         };
-        image.src = value.value
+        if (/^data:image\//i.test(value.value)) image.src = value.value;
 
         el=value.type;
         break;
@@ -1018,7 +1020,7 @@ async function fun_offline_Efb() {
         s = s.pop();
         el = document.getElementById(`${value.id_}_-message`);
         el.className = `efb text-success efb fs-7 fw-bolder`;
-        el.innerHTML = `${efb_var.text.uploadedFile}: ${s}`;
+        el.innerHTML = `${efb_var.text.uploadedFile}: ${efb_esc_efb(s)}`;
         if(!el.classList.contains('show'))el.classList.add('show');
 
         el=value.type;

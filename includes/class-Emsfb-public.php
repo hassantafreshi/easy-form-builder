@@ -4840,20 +4840,9 @@ public function check_nonce_permission_efb($request) {
 			$code =wp_create_nonce($code);
 			if($value!=null){
 				$r=true;
-				$date_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
-				if ( ! empty( $value[0]->date ) ) {
-					$ts = strtotime( $value[0]->date );
-					if ( $ts !== false ) {
-						$value[0]->date = wp_date( $date_format, $ts );
-					}
-				}
-				foreach ( $content as $c ) {
-					if ( ! empty( $c->date ) ) {
-						$ts = strtotime( $c->date );
-						if ( $ts !== false ) {
-							$c->date = wp_date( $date_format, $ts );
-						}
-					}
+				// Stored in the site's time zone, as the list of entries reads it.
+				foreach ( array_merge( array( $value[0] ), (array) $content ) as $c ) {
+					if ( ! empty( $c->date ) && class_exists( '\\Emsfb\\Entries' ) ) $c->date = \Emsfb\Entries::display_date( $c->date );
 				}
 				// F12b D3: the reply box's own CAPTCHA (context reply_{id}) for a visitor, when it is on for the response box.
 				$reply_cp_efb = '';
@@ -6511,6 +6500,7 @@ public function check_nonce_permission_efb($request) {
 
 		$response = array(
 		'success' => true , "m"=>$this->lanText['messageSent'] , "by"=>$by,
+		'date'=>class_exists('\\Emsfb\\Entries') ? \Emsfb\Entries::display_date(wp_date('Y-m-d H:i:s')) : '',
 		'track'=>$track,
 		'nonce_msg'=>wp_create_nonce($track));
 		// F12b follow-up: until when this guest's CAPTCHA pass lasts (the page hides the box until then).

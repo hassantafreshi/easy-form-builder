@@ -255,7 +255,7 @@ class Lifecycle {
 	/** Transients of the plugin on this site: their values and timeouts in the options table (a single site's site transients too) and, with a persistent object cache, the ones with a fixed name. */
 	public static function delete_transients() {
 		global $wpdb;
-		$like = array();
+		$like = array('emsfb\_ppay\_%'); // the answers the Persia Pay add-on keeps for a day
 		foreach (self::TRANSIENT_PREFIXES as $p) {
 			foreach (array('_transient_', '_transient_timeout_', '_site_transient_', '_site_transient_timeout_') as $kind) {
 				$like[] = $wpdb->esc_like($kind . $p) . '%';

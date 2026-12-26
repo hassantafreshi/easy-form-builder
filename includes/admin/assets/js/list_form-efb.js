@@ -1112,9 +1112,9 @@ function fun_send_replayMessage_ajax_emsFormBuilder(message, id) {
           document.getElementById('replay_state__emsFormBuilder').innerHTML = res.data.m;
           document.getElementById('replayM_emsFormBuilder').value = "";
           document.getElementById('replayB_emsFormBuilder').classList.remove('disabled');
-          // Same "Y-m-d H:i:s" as the replies the server lists, not Date()'s raw string.
+          // The server's own formatted date; an answer without one: the time of this device.
           const _now = new Date(), _p = (n) => String(n).padStart(2, '0');
-          const date = `${_now.getFullYear()}-${_p(_now.getMonth() + 1)}-${_p(_now.getDate())} ${_p(_now.getHours())}:${_p(_now.getMinutes())}:${_p(_now.getSeconds())}`;
+          const date = res.data.date || `${_now.getFullYear()}-${_p(_now.getMonth() + 1)}-${_p(_now.getDate())} ${_p(_now.getHours())}:${_p(_now.getMinutes())}:${_p(_now.getSeconds())}`;
           document.getElementById('replayM_emsFormBuilder').value = "";
           const richEditor = document.getElementById('efb_rich_editor');
           if (richEditor) richEditor.innerHTML = '';
@@ -4670,21 +4670,22 @@ function emsFormBuilder_chart(titles, colname, colvalue) {
     if (typeof Chart === 'undefined') { box.innerHTML = `<p class="efb text-muted my-4" role="status">${efb_var.text.chartMissing || 'The charts cannot be drawn here: the chart library of the plugin is missing. Reinstall the plugin.'}</p>`; return; }
     box.innerHTML = '';
     const rtl = Number(efb_var.rtl) == 1;
-    for (const t in titles) {
-      if (t == 0) continue; // the first row is the form's own (never charted)
+    const say = (v) => String(v).replace(/@efb@dq#/g, '"').replace(/@efb@sq#/g, "'").replace(/@efb@vq#/g, '`').replace(/@efb@nq#|@n#/g, ' ');
+    for (let t = 1; t < titles.length; t++) { // the first row is the form's own (never charted)
+      const title = say(titles[t]);
       const wrap = document.createElement('div');
       wrap.className = 'efb mb-4';
       wrap.style.cssText = 'position:relative;height:300px';
       const canvas = document.createElement('canvas');
       canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', String(titles[t]));
+      canvas.setAttribute('aria-label', title);
       wrap.appendChild(canvas);
       box.appendChild(wrap);
-      const labels = (colname[t] || []).map(String);
+      const labels = (colname[t] || []).map(say);
       new Chart(canvas, {
         type: 'pie',
         data: { labels, datasets: [{ data: (colvalue[t] || []).map(Number), backgroundColor: labels.map((_, i) => colors_efb[i % colors_efb.length]) }] },
-        options: { maintainAspectRatio: false, locale: efb_var.wp_lan ? String(efb_var.wp_lan).replace('_', '-') : undefined, plugins: { title: { display: true, text: String(titles[t]) }, legend: { rtl, textDirection: rtl ? 'rtl' : 'ltr' }, tooltip: { rtl, textDirection: rtl ? 'rtl' : 'ltr' } } }
+        options: { maintainAspectRatio: false, locale: efb_var.wp_lan ? String(efb_var.wp_lan).replace('_', '-') : undefined, plugins: { title: { display: true, text: title }, legend: { rtl, textDirection: rtl ? 'rtl' : 'ltr' }, tooltip: { rtl, textDirection: rtl ? 'rtl' : 'ltr' } } }
       });
     }
   }

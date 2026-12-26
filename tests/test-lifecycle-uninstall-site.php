@@ -84,11 +84,12 @@ $probe = <<<'PHP'
 <?php
 global $wpdb;
 $tables = $wpdb->get_col($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($wpdb->prefix . 'emsfb') . '%'));
-$ours = "(option_name LIKE 'emsfb%' OR option_name LIKE 'efb\\_op\\_%' OR option_name LIKE 'efb\\_stkh\\_%' OR option_name LIKE 'efb\\_uqh\\_%' OR option_name LIKE 'efb\\_gh\\_%' OR option_name IN ('efb_dyn_keys','efb_email_log','efb_form_package_imports','efb_draft_forms','efb_portal_form_pages'))";
+$ours = "option_name NOT LIKE 'emsfb\\_ppay\\_%' AND (option_name LIKE 'emsfb%' OR option_name LIKE 'efb\\_op\\_%' OR option_name LIKE 'efb\\_stkh\\_%' OR option_name LIKE 'efb\\_uqh\\_%' OR option_name LIKE 'efb\\_gh\\_%' OR option_name IN ('efb_dyn_keys','efb_email_log','efb_form_package_imports','efb_draft_forms','efb_portal_form_pages'))";
 $opts = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->options} WHERE {$ours}");
 $auto = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->options} WHERE {$ours} AND autoload IN ('yes','on','auto-on','auto')");
 $tr = 0;
 foreach (array('_transient_', '_transient_timeout_', '_site_transient_', '_site_transient_timeout_') as $k) foreach (array('emsfb', 'efb_') as $p) $tr += (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like($k . $p) . '%'));
+$tr += (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE 'emsfb\\_ppay\\_%'"); // answers the Persia Pay add-on keeps for a day
 $cron = 0;
 foreach ((array) _get_cron_array() as $ev) foreach ((array) $ev as $hook => $x) if (preg_match('/emsfb|efb/i', $hook)) $cron += count((array) $x);
 $um = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key LIKE 'efb%' OR meta_key LIKE 'emsfb%'");
@@ -127,6 +128,7 @@ $seed_src = <<<'PHP'
 require_once WP_PLUGIN_DIR . '/easy-form-builder/includes/class-Emsfb-lifecycle.php';
 foreach (\Emsfb\Lifecycle::CRON_HOOKS as $i => $h) if (!wp_next_scheduled($h)) wp_schedule_single_event(time() + 3600 + $i, $h, $h === 'emsfb_email_monitor_lifecycle' ? array('activation') : array());
 set_transient('emsfb_lifecycle_probe', 1, HOUR_IN_SECONDS);
+add_option('emsfb_ppay_lifecycle', time() . '|{}', '', false);
 set_transient('efb_rs_lifecycle_probe', 1, HOUR_IN_SECONDS);
 $page = wp_insert_post(array('post_title' => 'Form Preview', 'post_type' => 'page', 'post_name' => 'easy-form-builder-preview', 'post_status' => 'draft', 'post_content' => ' [EMS_Form_Builder id=1] '));
 update_option('preview@ems_form_builderid1', $page);

@@ -2048,6 +2048,7 @@ class Admin {
             'success' => true,
             "m"       => $m,
             'by'      => $current_user && $current_user->exists() ? $current_user->display_name : $lang['spprt'],
+            'date'    => class_exists('\\Emsfb\\Entries') ? \Emsfb\Entries::display_date(wp_date('Y-m-d H:i:s')) : '',
         ];
         $pro =$efbFunction->is_efb_pro(1);
 

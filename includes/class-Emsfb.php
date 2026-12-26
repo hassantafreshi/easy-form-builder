@@ -471,6 +471,9 @@ class Emsfb {
         if ($fn && method_exists($fn, 'delete_old_rows_emsfb_stts_')) {
             $fn->delete_old_rows_emsfb_stts_();
         }
+        // What the Persia Pay add-on keeps for a day (it starts with the time), also while the add-on is off.
+        global $wpdb;
+        foreach ((array) $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value < %s LIMIT 200", 'emsfb\_ppay\_%', (string) (time() - DAY_IN_SECONDS))) as $n) delete_option($n);
     }
 
     /**

@@ -18,6 +18,7 @@
  *  I. stored, then Back and loaded again, and the bank's address once more: the confirmation with its code; the form's own
  *     address opens a new form with its pay button;
  *  J. stored, but the answer got lost on the way: loaded again, the confirmation with its code, nothing is sent twice;
+ *  L. another browser while the site does not answer the look-up: the page says so and asks again until it knows;
  *  K. a return address nobody knows: a plain sentence, no pay button, no locked choice.
  * en 1280 and fa_IR 375; no page error, no sideways scroll.
  *
@@ -48,7 +49,7 @@ const ROUTE = /forms\/payment\/persia\/add/;
   po('keys', 'old');
   const made = [], pages = {};
   const form = (name, kind) => { const f = po('legacy-form', 'persiaPay', 'PAY-OUT files ' + name, '', kind); made.push(f.form_id); pages[f.form_id] = ctl('page', f.form_id); return f; };
-  const only = process.env.EFB_ONLY || 'ABCDEFGHIJK'; // e.g. EFB_ONLY=D
+  const only = process.env.EFB_ONLY || 'ABCDEFGHIJKL'; // e.g. EFB_ONLY=D
   const F = form('single', 'files'), D = form('drop', 'dadfile');
   const entry = (f) => { const e = ctl('entries', f.form_id).pop(); return { read: String(e.read_), rows: e.content.filter((r) => r && typeof r === 'object'), raw: e.raw }; };
   const browser = await W.launch();
@@ -68,12 +69,13 @@ const ROUTE = /forms\/payment\/persia\/add/;
     for (const v of [{ loc: 'en_US', w: 1280, h: 900 }, { loc: 'fa_IR', w: 375, h: 800 }]) {
       setLocale(v.loc);
       const tag = `${v.loc} ${v.w}`;
-      const open = async (f, own, at) => { // own: a page of the same browser; at: the address
+      const open = async (f, own, at, first) => { // own: a page of the same browser; at: the address
         const ctx = own ? own.context() : await browser.newContext({ viewport: { width: v.w, height: v.h }, isMobile: v.w < 500, hasTouch: v.w < 500 });
         const p = await ctx.newPage();
         p.errs = []; p.on('pageerror', (e) => p.errs.push(String(e)));
         p.sent = 0; p.on('request', (r) => { if (/forms\/message\/add/.test(r.url())) p.sent++; });
         p.bank = await today(p); p.bank.page = pages[f.form_id].url;
+        if (first) await first(p);
         await p.goto(at || pages[f.form_id].url, { waitUntil: 'networkidle' });
         await p.waitForTimeout(1500);
         p.up = async (id, files) => {
@@ -260,6 +262,10 @@ const ROUTE = /forms\/payment\/persia\/add/;
       t(`${tag} H an order of before the update: the visitor's own words and the paid choice are back`, n.note === 'my own words' && n.email === 'mina@example.test' && n.on, n);
       t(`${tag} H both file fields say that the file is needed again; nothing was sent or refused`, !!n.cvSays && !!n.docsSay && p.sent === 0, n);
       await p.shot('H');
+      await p.up(F.cv, file('resume.png'));
+      await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(3500);
+      n = await state(p);
+      t(`${tag} H loaded again: both fields say it again, paid as before, nothing was sent`, !!n.cvSays && !!n.docsSay && !!n.said && !n.pay && p.sent === 0, n);
       await p.up(F.cv, file('resume.png')); await p.up(F.docs, [file('a.png')]);
       n = await state(p);
       t(`${tag} H attached again: the sentence at the field is gone`, !n.cvSays && !n.docsSay, n);
@@ -303,6 +309,23 @@ const ROUTE = /forms\/payment\/persia\/add/;
       t(`${tag} J stored, the answer lost, loaded again: the confirmation with the code of the entry, not sent again`, paid(e) && !!n.code && lost.includes(n.code) && p.sent === sent, { n, lost });
       await p.shot('J');
       await p.context().close();
+      }
+
+      /* L */
+      if (only.includes('L')) {
+      p = await start('OK');
+      let answers = false, asked = 0;
+      q = await open(F, null, p.bank.back, (x) => x.route(/payment\/persia\/back/, (r) => { asked++; return answers ? r.continue() : r.fulfill({ status: 503, contentType: 'text/html', body: 'busy' }); }));
+      await q.waitForTimeout(1500);
+      n = await state(q);
+      const ask = q.locator('[data-pp-ask]');
+      t(`${tag} L another browser, the site does not answer: "do not pay again", a button to check again, no pay button`, !n.pay && n.said.length > 60 && q.sent === 0 && await ask.isVisible() && (await ask.boundingBox()).height >= 44, n);
+      await q.shot('L');
+      const before = asked; await q.waitForTimeout(7000);
+      t(`${tag} L ... it asks again by itself`, asked > before, { before, asked });
+      answers = true; await ask.focus(); await q.keyboard.press('Enter');
+      t(`${tag} L the button, by keyboard, once the site answers: the thank-you, the entry holds everything`, (await q.done()) && full(entry(F)), entry(F).rows);
+      await q.end(`${tag} L`); await p.context().close();
       }
 
       /* K */

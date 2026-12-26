@@ -34,6 +34,7 @@ $po = function (...$args) use ($H) {
 	return json_decode($l ? end($l) : '', true);
 };
 $H->ctl('plan', '3');
+$wp = function ($code) use ($H) { $H->auto_keep(); return trim((string) shell_exec(implode(' ', array_map('escapeshellarg', array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval', $code, '--path=' . $H->site, '--allow-root')))) . ' 2>/dev/null')); };
 
 // ZarinPal's v4 API for the older field (the add-on's own curl calls): an authority is paid when the test says so.
 $H->temp_mu('efb-e2e-zp-return.php', file_get_contents(__DIR__ . '/e2e-wp/zp-return-stand-in.php'));
@@ -155,7 +156,7 @@ try {
 	$ask = function ($k, $a) use ($H) { $r = $H->http('POST', '/wp-json/Emsfb/v1/forms/payment/persia/back', array('k' => $k, 'a' => $a)); return array($r['status'], EfbF11Http::answer($r)); };
 	$P = $page($F);
 	$cv = array('_nam' => 'my cv.png', 'form_id' => $F['form_id']) + $upload($P, $F, $F['cv'], 'cv.png');
-	$more = array($cv, array('id_' => $F['note'], 'type' => 'text', 'value' => 'two < three <b>bold</b>', 'form_id' => $F['form_id']), array('id_' => 'pw1', 'type' => 'password', 'value' => 'not-kept', 'form_id' => $F['form_id']), array('id_' => 'other', 'type' => 'text', 'value' => 'x', 'form_id' => $G['form_id']));
+	$more = array($cv, array('id_' => $F['note'], 'type' => 'text', 'value' => 'two < three & <c <b>bold</b>', 'form_id' => $F['form_id']), array('id_' => 'pw1', 'type' => 'password', 'value' => 'not-kept', 'form_id' => $F['form_id']), array('id_' => 'other', 'type' => 'text', 'value' => 'x', 'form_id' => $G['form_id']));
 	$add6 = $start($P, $F, $more);
 	$six = (string) ($add6['id'] ?? '');
 	$b = $bank(1);
@@ -169,10 +170,25 @@ try {
 	t('5 ... the file by its name, with the proof of this order', array($by[$F['cv']]['_nam'] ?? '', $by[$F['cv']]['_ord'] ?? '', $by[$F['cv']]['ut'] ?? ''), array('my cv.png', $six, $add6['ut'][$cv['n']] ?? '-'));
 	t('5 ... no password, nothing of another form, no markup', array(isset($by['pw1']), isset($by['other']), strpos((string) ($by[$F['note']]['value'] ?? ''), '<b>')), array(false, false, false));
 	t('5 another authority, an unknown key, no key: nothing', array($ask($key, str_pad('A', 36, '1'))[1]['state'] ?? '', $ask(str_repeat('a', 32), $b['authority'])[1]['state'] ?? '', $ask('', $b['authority'])[0]), array('none', 'none', 401));
+	t('5 ... the text as it was typed', $by[$F['note']]['value'] ?? '', 'two < three & <c bold');
+	$left = "global \$wpdb;foreach(\$wpdb->get_col(\"SELECT option_value FROM {\$wpdb->options} WHERE option_name LIKE 'emsfb\\\\_ppay\\\\_%'\") as \$v){\$v=json_decode(substr(\$v,strpos(\$v,'|')+1),true);if(\$v['o']==='%s')echo count(\$v['r']);}";
+	t('5 before it is sent the copy waits', (int) $wp(str_replace('%s', $six, $left)) > 0, true);
 	$r = $send($page($F), $F, array($by[$F['cv']] + array('n' => $cv['n'])), $six, $b['authority']);
 	t('5 sent from there: the entry is stored with the file', array(!empty($r['success']), $urls($entry($F, $six))), array(true, array($cv['n'])));
+	t('5 stored: the copy of the answers is empty at once', $wp(str_replace('%s', $six, $left)), '0');
 	list(, $d) = $ask($key, $b['authority']);
 	t('5 stored: the confirmation code, no answers any more', array($d['state'] ?? '', $d['id'] ?? '', $d['rows'] ?? null), array('done', $six, array()));
+	// Personal data: a waiting copy with the address goes with WordPress' eraser; the copy of somebody else stays.
+	$add8 = $start($page($F), $F, array());
+	$erase = "\$n=0;foreach(apply_filters('wp_privacy_personal_data_erasers',array()) as \$k=>\$e)if(\$k==='efb-persiapay')\$n=(int)\$e['callback']('%s',1)['items_removed'];echo \$n;";
+	t('5 erase another address: the copy stays', array($wp(sprintf($erase, 'ayer@example.test')), (int) $wp(str_replace('%s', $add8['id'] ?? '-', $left)) > 0), array('0', true));
+	t('5 erase the address: the copy is gone', array($wp(sprintf($erase, 'Payer@example.test')), $wp(str_replace('%s', $add8['id'] ?? '-', $left))), array('1', ''));
+	// A copy over the limit is not kept; the payment starts all the same.
+	$add9 = $start($page($F), $F, array(array('id_' => $F['note'], 'type' => 'text', 'value' => str_repeat('long ', 220000), 'form_id' => $F['form_id'])));
+	t('5 very long answers: the payment starts, no copy', array(!empty($add9['success']), $wp(str_replace('%s', $add9['id'] ?? '-', $left))), array(true, ''));
+	$miss = 0;
+	for ($i = 0; $i < 70 && !$miss; $i++) if ($ask(str_repeat('b', 32), $b['authority'])[0] === 429) $miss = $i;
+	t('5 too many look-ups from one address wait a minute', $miss > 20, true);
 	$add7 = $start($page($F), $F, array(), array('keep' => 0));
 	t('5 a kiosk page keeps nothing', array(!empty($add7['success']), strpos((string) $bank(0)['url'], 'efb_pp')), array(true, false));
 } catch (Throwable $ex) {

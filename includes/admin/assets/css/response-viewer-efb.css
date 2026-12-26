@@ -342,7 +342,8 @@
   font-size: max(0.85rem, 13.6px) !important;
   font-weight: 600;
   color: var(--efb-resp-primary);
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   flex-shrink: 0;
   margin: 0 !important;
 }
@@ -357,6 +358,7 @@
   color: var(--efb-resp-text);
   line-height: 1.55;
   flex: 1;
+  min-width: min(14ch, 100%);
   word-break: break-word;
 }
 /* F02 phase 2: the verified badge (with its time) goes under the answer when the row is narrow, never squeezes it. */
