@@ -753,6 +753,9 @@ Upload these add-on zips before core 4.3.2 (release order, owner decision 3); `d
 * Hardening, second part (the calendar routes, the page a message, a payment or a saved form leads to): Persia Pay 1.0.8
   and Address & Postal, Telegram and the Persian and Arabic date pickers 1.0.2 are offered as Update. Address & Postal
   draws a map in a later step whole; the two date pickers run on WordPress's own jQuery.
+* Hardening, third part (the page address of a message, and the add-ons' styles on a form's page): Address & Postal and the
+  Persian and Arabic date pickers 1.0.3 are offered as Update. The style sheets of the two date pickers reach their own
+  calendar only, and the search hint of a narrow map is not cut.
 * Paymob: when the form has no name or mobile field, the visitor types them next to Pay (Paymob never gets "NA" for a missing value, owner decision 15); the settings show the Integration IDs as a table.
 * Stripe and PayPal: the amount column of their payments table (`emsfb_pay_`) is `decimal(15,3)`; an existing `decimal(12,2)` column is widened once, so KWD, BHD, OMR and JOD amounts keep their three decimals (BUGS-FOUND row 135).
 * Xendit: refunds made in the Xendit dashboard, outside Easy Form Builder, are recorded on the payment.

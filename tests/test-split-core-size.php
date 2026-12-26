@@ -56,10 +56,11 @@ const EFB_SPLIT_AFTER_CODE  = 12175102;   // subtask L, without languages
 // the measured size when the round is packaged.
 // Same round, second part (2026-12-25): the round's checks and the fixes made beside it reached 13,665,680 bytes. Raised
 // by 40,000 for the rest of the round, tightened at the packaging like the figure above.
-// Packaged (2026-12-26): 13,661,749 bytes measured, 82,404 more than the 13,579,345 the round started with (stricter
-// request, permission and output checks, the add-ons' versions in the catalogue, and the fixes made beside them;
-// 128,621 more when the 46,217 bytes of the unreleased style sheet below are counted as they were then). Tightened from
-// 13,705,000 to the measured size plus 20,000, rounded up to the next 5,000.
+// Packaged (2026-12-26): 13,676,323 bytes measured, 96,978 more than the 13,579,345 the round started with (stricter
+// request, permission and output checks, the add-ons' versions in the catalogue, and the fixes made beside them, among
+// them the forms' look in themes; 143,195 more when the 46,217 bytes of the unreleased style sheet below are counted as
+// they were then). Tightened from 13,705,000 to 13,685,000 at 13,661,749 bytes; the measured size plus 20,000, rounded
+// up, is above that now, so the ceiling stays as it is.
 const EFB_SPLIT_MIN_GAIN    = -1000268;   // ceiling = 12,684,732 + 1,000,268 = 13,685,000 bytes without languages
 
 $paths = array('includes', 'public', 'languages', 'composer', 'emsfb.php', 'autoload.php', 'index.php', 'readme.txt');
