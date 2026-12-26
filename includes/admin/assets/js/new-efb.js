@@ -865,6 +865,7 @@ async function fun_offline_Efb() {
   for (let value of values) {
 
     sendBack_emsFormBuilder_pub.push(value);
+    try { // an answer whose field is not on this page does not keep the others, or the way on after a payment, back
     switch (value.type) {
       case 'email':
       case 'text':
@@ -1045,6 +1046,7 @@ async function fun_offline_Efb() {
       el=value.type;
       break;
     }
+    } catch (e) { console.error('EFB restore:', e); }
   }
   if(valj_efb[0].type=="payment" && valj_efb[0].getway=="persiaPay" && typeof get_authority_efb =="string"){
     fun_after_bankpay_persia_ui();

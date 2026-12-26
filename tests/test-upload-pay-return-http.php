@@ -1,0 +1,156 @@
+<?php
+/**
+ * The older Persia Pay field in a form with file fields: the visitor leaves the page for the bank and comes back in a new
+ * page (a new session). The files attached before the payment stay attached to the order; the visitor attaches none twice.
+ *
+ *  1. paid, back in a new session: the entry holds the answers, the payment and every file (single and several), with
+ *     plain addresses and no token;
+ *  2. cancelled, paid with a second order from the new page: the files go along;
+ *  3. what is refused stays refused: before the payment, for another order, another form, another field, another file, a
+ *     file the starting page did not upload, the first page's own token in a new session, an order that is completed;
+ *  4. an order that was started before the update (its start names no session): the file is attached again in the new page
+ *     and the entry is stored.
+ *
+ * Run (under the e2e lock): source the e2e env; php tests/test-upload-pay-return-http.php
+ */
+$passed = 0;
+$failed = 0;
+function t($name, $actual, $expected = true) {
+	global $passed, $failed;
+	if ($actual === $expected) { echo "[PASS] {$name}\n"; $passed++; return; }
+	echo "[FAIL] {$name}: expected " . var_export($expected, true) . ', got ' . substr(var_export($actual, true), 0, 900) . "\n";
+	$failed++;
+}
+require __DIR__ . '/f11-http-lib.php';
+$H = new EfbF11Http();
+$H->fill = 4;
+if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
+$po = function (...$args) use ($H) {
+	$H->auto_keep();
+	$out = shell_exec(implode(' ', array_map('escapeshellarg', array_merge(preg_split('/\s+/', trim($H->wpcli)), array('eval-file', __DIR__ . '/e2e-wp/ctl-payout.php'), array_map('strval', $args), array('--path=' . $H->site, '--allow-root')))) . ' 2>/dev/null');
+	$l = array_values(array_filter(explode("\n", (string) $out), 'strlen'));
+	return json_decode($l ? end($l) : '', true);
+};
+$H->ctl('plan', '3');
+
+// ZarinPal's v4 API for the older field (the add-on's own curl calls): an authority is paid when the test says so.
+$H->temp_mu('efb-e2e-zp-return.php', file_get_contents(__DIR__ . '/e2e-wp/zp-return-stand-in.php'));
+$bank = function ($pay) use ($H) { return json_decode($H->http('POST', '/wp-json/efb-e2e/v1/zp-return', array('pay' => $pay))['body'], true); };
+// Without the stand-in the add-on would ask ZarinPal itself: stop here.
+$zp = $bank(0);
+if (!is_array($zp) || !array_key_exists('authority', $zp)) { echo "[FAIL] the ZarinPal stand-in does not answer: nothing was run\nRESULTS: 0 passed, 1 failed\n"; exit(1); }
+$H->ctl('addon-flag', 'AdnPPF', '1');
+$po('keys', 'old');
+
+$F = $po('legacy-form', 'persiaPay', 'PAY-OUT return', '', 'files');
+$G = $po('legacy-form', 'persiaPay', 'PAY-OUT return other', '', 'files');
+if (empty($F['cv']) || empty($G['cv'])) { echo "[FAIL] the forms were not made\nRESULTS: 0 passed, 1 failed\n"; exit(1); }
+
+/* A visitor's page: its session. */
+$page = function ($F) use ($H) { $H->fresh_jar(); return $H->prepare($F['form_id']); };
+$png = function ($n) { $im = imagecreatetruecolor(4, 4); imagefill($im, 0, 0, imagecolorallocate($im, $n % 255, 30, 60)); ob_start(); imagepng($im); return ob_get_clean(); };
+$n = 0;
+$upload = function ($P, $F, $field, $name) use ($H, $png, &$n) {
+	$b = 'EFB' . bin2hex(random_bytes(12)); $body = '';
+	foreach (array('id' => $field, 'pl' => 'msg', 'nonce_msg' => $P['json']['nonce'], 'sid' => $P['json']['sid'], 'fid' => $F['form_id'], 'page_id' => '0', 'ut' => '1') as $k => $v) $body .= "--$b\r\nContent-Disposition: form-data; name=\"$k\"\r\n\r\n$v\r\n";
+	$body .= "--$b\r\nContent-Disposition: form-data; name=\"async-upload\"; filename=\"$name\"\r\nContent-Type: image/png\r\n\r\n" . $png(++$n) . "\r\n--$b--\r\n";
+	$d = EfbF11Http::answer($H->http('POST', '/wp-json/Emsfb/v1/forms/file/upload', $body, array('Content-Type' => 'multipart/form-data; boundary=' . $b, 'X-WP-Nonce' => $P['json']['nonce'], 'sid' => $P['json']['sid'], 'X-EFB-Form-Id' => (string) $F['form_id']), false));
+	if (empty($d['file']['url'])) throw new RuntimeException('upload failed: ' . json_encode($d));
+	return array('id_' => $field, 'name' => 'f', 'type' => 'file', 'value' => '@file@', 'url' => $d['file']['url'], 'id_ob' => $d['name'], 'ut' => $d['ut'], 'n' => $d['name']);
+};
+$rows = function ($F, $files) {
+	return array_merge(array(array('id_' => $F['email'], 'name' => 'Email', 'type' => 'email', 'value' => 'payer@example.test'),
+		array('id_' => $F['radio'], 'id_ob' => $F['o1'], 'name' => 'Ticket', 'type' => 'payRadio', 'value' => 'Adult', 'price' => '250000')), $files);
+};
+/* As persia_pay-efb.js starts a payment: the session of the uploads, and the order before (after a cancel). */
+$start = function ($P, $F, $files, $x = null) use ($H, $rows) {
+	$x = $x === null ? array('up_sid' => $P['json']['sid']) : $x;
+	return EfbF11Http::answer($H->submit($F['form_id'], $rows($F, $files), $x + array('type' => 'payment', 'name' => 'PAY-OUT return'), $P, 'forms/payment/persia/add'));
+};
+/* The page keeps the answers with the tokens of the order. */
+$kept = function ($files, $add) { foreach ($files as $i => $r) if (isset($add['ut'][$r['n']])) $files[$i]['ut'] = $add['ut'][$r['n']]; return $files; };
+$send = function ($P, $F, $files, $order, $auth) use ($H, $rows) {
+	return EfbF11Http::answer($H->submit($F['form_id'], $rows($F, $files), array('type' => 'payment', 'payid' => $order, 'payment' => 'persiaPay', 'auth' => $auth, 'name' => 'PAY-OUT return'), $P));
+};
+$entry = function ($F, $track) use ($H) { foreach ((array) $H->ctl('entries', (string) $F['form_id']) as $e) if ($e['track'] === $track) return $e; return array('read_' => '', 'content' => array(), 'raw' => ''); };
+$urls = function ($e) { $o = array(); foreach ((array) $e['content'] as $r) if (is_array($r) && !empty($r['url'])) $o[] = basename($r['url']); sort($o); return $o; };
+$names = function ($files) { $o = array_column($files, 'n'); sort($o); return $o; };
+$not = function ($r) { return array(!empty($r['success']), $r['code'] ?? ''); };
+$no = array(false, 'efb_file_not_owned');
+
+try {
+	/* ---------------------------------------------------------------- 1 */
+	$P = $page($F);
+	$files = array($upload($P, $F, $F['cv'], 'cv.png'), $upload($P, $F, $F['docs'], 'a.png'), $upload($P, $F, $F['docs'], 'b.png'));
+	$add = $start($P, $F, $files);
+	$one = (string) ($add['id'] ?? '');
+	$e = $entry($F, $one);
+	t('1 the payment starts: a waiting order', array(!empty($add['success']), (string) $e['read_']), array(true, '2'));
+	t('1 each file belongs to the order from now on', array_map(function ($f) use ($add) { return isset($add['ut'][$f['n']]) && $add['ut'][$f['n']] !== $f['ut']; }, $files), array(true, true, true));
+	$auth1 = $bank(0)['authority'];
+	$mine = $kept($files, $add);
+	$N = $page($F);
+	$r = $send($N, $F, $mine, $one, $auth1);
+	t('3 before the payment the order waits', array(!empty($r['success']), (string) $entry($F, $one)['read_']), array(false, '2'));
+
+	// Another visitor's order, paid: it takes only the files of the page that started it.
+	$P2 = $page($F);
+	$x = $upload($P2, $F, $F['cv'], 'x.png');
+	$add2 = $start($P2, $F, array($x, $mine[1]));
+	$two = (string) ($add2['id'] ?? '');
+	$auth2 = $bank(1)['authority'];
+	t('3 a start answers only for files of its own page', array_keys((array) ($add2['ut'] ?? array())), array($x['n']));
+	$own = $kept(array($x), $add2);
+	$N = $page($F);
+	t('3 refused: the files of another order', $not($send($N, $F, $mine, $two, $auth2)), $no);
+	t('3 refused: the token of another file', $not($send($N, $F, array(array('ut' => $mine[0]['ut']) + $own[0]), $two, $auth2)), $no);
+	t('3 refused: another field', $not($send($N, $F, array($own[0], array('id_' => $F['docs'], 'ut' => $own[0]['ut']) + $files[0]), $two, $auth2)), $no);
+	t('3 refused: the first page\'s own token in a new session', $not($send($N, $F, array($x), $two, $auth2)), $no);
+	t('3 the order still waits', (string) $entry($F, $two)['read_'], '2');
+	$r = $send($N, $F, $own, $two, $auth2);
+	t('1 paid, back in a new session: the entry is stored with the file', array(!empty($r['success']), $r['track'] ?? '', (string) $entry($F, $two)['read_'], $urls($entry($F, $two))), array(true, $two, '0', array($x['n'])));
+	$N = $page($F);
+	t('3 a completed order hands its file to no other order', empty($start($N, $F, $own, array('up_sid' => $N['json']['sid'], 'up_order' => $two))['ut']), true);
+
+	/* ---------------------------------------------------------------- 2: the first order was cancelled */
+	$N = $page($F);
+	$new = $upload($N, $F, $F['docs'], 'c.png');
+	$again = array($mine[0], $mine[1], $new); // b.png was taken out, c.png added on the page the visitor came back to
+	$add3 = $start($N, $F, $again, array('up_sid' => $N['json']['sid'], 'up_order' => $one));
+	$three = (string) ($add3['id'] ?? '');
+	t('2 cancelled, a second order: every file goes along', array(!empty($add3['success']), count((array) ($add3['ut'] ?? array()))), array(true, 3));
+	$auth3 = $bank(1)['authority'];
+	$again = $kept($again, $add3);
+	// The same files through another form are not that form's.
+	$Q = $page($G);
+	$gx = $upload($Q, $G, $G['cv'], 'g.png');
+	$add4 = $start($Q, $G, array($gx, array('id_' => $G['docs']) + $again[1]), array('up_sid' => $Q['json']['sid'], 'up_order' => $three));
+	$auth4 = $bank(1)['authority'];
+	t('3 another form: a start answers only for its own files', array_keys((array) ($add4['ut'] ?? array())), array($gx['n']));
+	$gown = $kept(array($gx), $add4);
+	t('3 refused: a file of another form', $not($send($page($G), $G, array($gown[0], array('id_' => $G['docs']) + $again[1]), (string) ($add4['id'] ?? ''), $auth4)), $no);
+	$r = $send($page($F), $F, $again, $three, $auth3);
+	$e = $entry($F, $three);
+	$pay = array_values(array_filter((array) $e['content'], function ($x) { return is_array($x) && ($x['type'] ?? '') === 'payment'; }));
+	t('2 paid: the entry holds the answer, every file and the payment', array(!empty($r['success']), (string) $e['read_'], $urls($e), count($pay), strpos((string) $e['raw'], 'payer@example.test') !== false), array(true, '0', $names($again), 1, true));
+	t('1 no token in an entry', array(preg_match('/"ut\\\\*"/', (string) $e['raw']), strpos((string) $e['raw'], substr($again[0]['ut'], 11))), array(0, false));
+	t('3 a completed order takes nothing more', !empty($send($page($F), $F, $again, $three, $auth3)['success']), false);
+
+	/* ---------------------------------------------------------------- 4 */
+	$P = $page($F);
+	$old = $upload($P, $F, $F['cv'], 'old.png');
+	$add5 = $start($P, $F, array($old), array());
+	$auth5 = $bank(1)['authority'];
+	$five = (string) ($add5['id'] ?? '');
+	t('4 a page from before the update starts as before', array(!empty($add5['success']), empty($add5['ut'])), array(true, true));
+	$N = $page($F);
+	t('4 its file is asked for again', $not($send($N, $F, array($old), $five, $auth5)), $no);
+	$re = $upload($N, $F, $F['cv'], 'again.png');
+	$r = $send($N, $F, array($re), $five, $auth5);
+	t('4 attached again: the paid entry is stored', array(!empty($r['success']), (string) $entry($F, $five)['read_'], $urls($entry($F, $five))), array(true, '0', array($re['n'])));
+} catch (Throwable $ex) {
+	t('no error: ' . $ex->getMessage() . ' (' . $ex->getLine() . ')', false);
+}
+$po('form-delete', $F['form_id'], $G['form_id']);
+echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
+exit($failed ? 1 : 0);

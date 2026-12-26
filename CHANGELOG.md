@@ -558,6 +558,14 @@ WordPress 6.3 or later and PHP 7.4 or later.
   number gets a normal answer. Tests: `tests/test-release-language-http.php`.
 * The Spam and Trash tabs of the entries show an envelope while one of their entries has a new reply of its visitor.
   Tests: `tests/test-entries-list-render.js`, `tests/test-entries-query.php`.
+* Fixed: a form with the older Persia Pay field and a file, drag-and-drop or recording field. The visitor who comes back
+  from the bank finds the files still attached, by name, beside the other answers (also those typed over a default value
+  and the rows of a repeating group): a paid form is sent by itself, a cancelled payment is tried again without
+  attaching anything twice. The files belong to the waiting order of that form (`Upload_Guard::order_bucket()`); an order
+  started before the update still completes, and asks for the file as before. Needs the newer Persia Pay add-on. An answer whose field is not on the page any more
+  no longer stops the others from coming back. The payment field of 4.3.2 keeps the entry and its files before the visitor
+  leaves and was not affected. Tests: `tests/test-upload-pay-return-http.php`, `tests/test-persiapay-file-return.js`,
+  `tests/test-persiapay-cancel-r21.js`.
 * Hardening: the older Stripe, PayPal and Persia Pay fields. PayPal order, capture and subscription ids are read only in
   PayPal's own form, and only a payment this site started is captured. A PayPal subscription counts as paid when PayPal
   says so (while PayPal cannot be reached the entry is kept as pending); a Stripe subscription when its first payment

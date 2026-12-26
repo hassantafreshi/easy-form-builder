@@ -10,9 +10,10 @@
  *   mode <status> [pi_id]      the status the stand-in reports (succeeded, requires_payment_method, processing, canceled),
  *                              for every intent or one
  *   stripe                     the stand-in's intents and request log
- *   legacy-form <type> [name] [k=v&…]   a payment form with a legacy gateway field (stripe | paypal | persiaPay), an
+ *   legacy-form <type> [name] [k=v&…] [files|dadfile]   a payment form with a legacy gateway field (stripe | paypal | persiaPay), an
  *                              e-mail and a priced choice (Adult 25 / Child 12.5; for persiaPay 250000 / 125000),
- *                              saved through the builder's sanitizer; row-0 overrides as k=v&…
+ *                              saved through the builder's sanitizer; row-0 overrides as k=v&…; with the last one also a
+ *                              required file field (cv), a field of three files (docs) and a text with a default (note)
  *   keys <old|clear>           placeholder keys (built here, never a real key) in the settings row the way core's
  *                              Settings › Payments tab saved them (stripePKey, stripeSKey, paypalPKey, paypalSKey,
  *                              payToken); clear removes them there. Both remove the add-ons' own keys (pay_*) and
@@ -252,12 +253,23 @@ switch ( $efb_po_cmd ) {
 		if ( $persia ) $row0['persiaPay'] = 'zarinPal';
 		$rows = array( $row0, array( 'id_' => '1', 'type' => 'step', 'dataId' => '1', 'classes' => '', 'id' => '1', 'name' => 'Step', 'icon' => 'bi-ui-checks-grid', 'step' => 1, 'amount' => 1, 'EfbVersion' => 2, 'message' => '', 'label_text_size' => 'fs-5', 'el_text_size' => 'fs-5', 'label_text_color' => 'text-darkb', 'el_text_color' => 'text-labelEfb', 'message_text_color' => 'text-muted', 'icon_color' => 'text-darkb', 'visible' => 1 ) );
 		$rows[] = array_merge( $base, array( 'id_' => $em, 'dataId' => $em . '-id', 'type' => 'email', 'elementId' => 'email', 'name' => 'Email', 'amount' => 2, 'required' => 1 ) );
+		// "files": a required file (drag and drop with "files=dadfile"), a field of up to three files and a text with a default value.
+		$up = array();
+		if ( isset( $efb_po_rest[3] ) ) {
+			$up  = array( 'cv' => $rid(), 'docs' => $rid(), 'note' => $rid() );
+			$pick = array( 'file' => 'allformat', 'value' => 'allformat', 'max_fsize' => '2', 'amount' => 2 );
+			$one  = 'dadfile' === $efb_po_rest[3] ? 'dadfile' : 'file';
+			$rows[] = array_merge( $base, $pick, array( 'id_' => $up['cv'], 'dataId' => $up['cv'] . '-id', 'type' => $one, 'elementId' => $one, 'name' => 'Resume', 'required' => 1 ) );
+			$rows[] = array_merge( $base, $pick, array( 'id_' => $up['docs'], 'dataId' => $up['docs'] . '-id', 'type' => 'file', 'elementId' => 'file', 'name' => 'Documents', 'max_files' => 3 ) );
+			$rows[] = array_merge( $base, array( 'id_' => $up['note'], 'dataId' => $up['note'] . '-id', 'type' => 'text', 'elementId' => 'text', 'name' => 'Note', 'value' => 'as usual', 'amount' => 2 ) );
+		}
 		$rows[] = array_merge( $base, array( 'id_' => $rad, 'dataId' => $rad . '-id', 'type' => 'payRadio', 'elementId' => 'payRadio', 'name' => 'Ticket', 'amount' => 3, 'required' => 1 ) );
 		$rows[] = array( 'id_' => $o1, 'dataId' => $o1 . '-id', 'parent' => $rad, 'type' => 'option', 'value' => 'Adult', 'id_op' => $o1, 'step' => 1, 'amount' => 4, 'price' => $persia ? '250000' : '25' );
 		$rows[] = array( 'id_' => $o2, 'dataId' => $o2 . '-id', 'parent' => $rad, 'type' => 'option', 'value' => 'Child', 'id_op' => $o2, 'step' => 1, 'amount' => 4, 'price' => $persia ? '125000' : '12.5' );
 		$rows[] = array_merge( $base, array( 'id_' => $pf, 'dataId' => $pf . '-id', 'type' => $type, 'elementId' => $type, 'name' => ucfirst( $type ), 'amount' => 5 ) );
 		if ( isset( $efb_po_rest[2] ) ) {
 			foreach ( explode( '&', $efb_po_rest[2] ) as $kv ) {
+				if ( '' === $kv ) continue;
 				list( $k, $v ) = array_pad( explode( '=', $kv, 2 ), 2, '' );
 				$rows[0][ $k ] = urldecode( $v );
 			}
@@ -265,7 +277,7 @@ switch ( $efb_po_cmd ) {
 		$clean = get_efbFunction()->sanitize_obj_msg_efb( $rows );
 		$json = str_replace( '"', '\\"', wp_json_encode( $clean, JSON_UNESCAPED_UNICODE ) );
 		$wpdb->insert( $wpdb->prefix . 'emsfb_form', array( 'form_name' => $name, 'form_structer' => $json, 'form_email' => '', 'form_type' => 'payment', 'form_created_by' => '1', 'form_access_by' => '', 'form_create_date' => current_time( 'mysql' ), 'status' => 1 ) );
-		efb_po_out( array( 'form_id' => (int) $wpdb->insert_id, 'email' => $em, 'pf' => $pf, 'radio' => $rad, 'o1' => $o1, 'o2' => $o2 ) );
+		efb_po_out( array( 'form_id' => (int) $wpdb->insert_id, 'email' => $em, 'pf' => $pf, 'radio' => $rad, 'o1' => $o1, 'o2' => $o2 ) + $up );
 		break;
 
 	case 'keys':

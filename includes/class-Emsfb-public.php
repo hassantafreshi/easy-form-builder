@@ -3473,6 +3473,7 @@ public function check_nonce_permission_efb($request) {
 						\Emsfb\Upload_Guard::token_bucket((string) $session_id, ''),
 						isset($runtime_proof) && is_array($runtime_proof) && isset($runtime_proof['sid']) ? \Emsfb\Upload_Guard::token_bucket((string) $runtime_proof['sid'], '') : '',
 						\Emsfb\Upload_Guard::token_bucket('', $this->get_ip_address()),
+						$gate_followup_efb ? \Emsfb\Upload_Guard::order_bucket($request_data['payid'], $this->id) : '',
 					)))),
 					'exclude_track' => ($submission_type === 'payment' && !empty($request_data['payid'])) ? (string) $request_data['payid'] : '',
 				);

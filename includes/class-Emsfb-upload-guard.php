@@ -1412,6 +1412,16 @@ class Upload_Guard {
     }
 
     /**
+     * Whose the files of a payment that leaves the page are (the older Persia Pay field): the visitor back from the bank
+     * has a new session. The order $track of this form while it waits for its payment; '' for any other. The start of the
+     * payment issues tokens of it for the files of its own page; the submit that completes the order can prove it.
+     */
+    public static function order_bucket($track, $form_id) {
+        $order = is_scalar($track) && (string) $track !== '' && function_exists('efb_legacy_open_order') ? \efb_legacy_open_order(sanitize_text_field((string) $track), (int) $form_id) : null;
+        return $order ? 'order:' . $order['track'] : '';
+    }
+
+    /**
      * Signed proof that this stored file was uploaded into this form field by this
      * session. Returned with every upload; never stored.
      *
