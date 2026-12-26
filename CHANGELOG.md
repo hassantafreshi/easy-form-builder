@@ -6,8 +6,11 @@ test builds of 4.4.0; it was never published.
 
 ## 4.4.0
 
-Database version 1.3 → 1.13 (the steps run automatically on the first request after the update). Requires
-WordPress 6.3 or later and PHP 7.4 or later.
+Database version 1.3 → 1.15 (the steps run automatically on the first request after the update). Requires
+WordPress 6.3 or later and PHP 7.4 or later. The zip is about 10 MB (4.3.1: 2.9 MB), because the fonts, the country /
+state / city lists and Chart.js come with the plugin instead of from Google and a CDN. Installing and updating from
+WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
+larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
 * Fixed: going back to an older version keeps the Stripe, PayPal and Persia Pay keys. "Prepare to go back" (now also on
   Payments › Moved forms) writes them under the names the older version reads, with or without the add-ons loaded, and the
@@ -69,42 +72,36 @@ WordPress 6.3 or later and PHP 7.4 or later.
   (PERF-01) to data that comes late. The held-back jQuery check matches jQuery's own tag only, and data-less cards
   (the members-only lock) do not wait. Tests: `tests/test-esign-late-script-browser.js` (held inline script,
   stylesheet touch-action, disabled pad).
-* Security (4.3.1 report: confirmation-code lookup limit avoided with a new `X-Forwarded-For` / `Client-IP` per
-  request): `Privacy::client_ip()` no longer reads `Client-IP`. From a trusted proxy the forwarding headers are read
-  raw (`sanitize_text_field()` blanked a header with one invalid UTF-8 byte, which hid the appended hop and let the
-  visitor's `X-Real-IP` through); `X-Forwarded-For` is walked from the right, the last 10 hops of its last 1024 bytes;
-  `X-Real-IP` only when it has no readable right-most hop. `ip_in_range()` refuses a malformed or out-of-range prefix
-  length (`1.2.3.4/`, `/abc`, `/-8`, `/40` matched every address). `trusted_proxies()` adds the `EFB_TRUSTED_PROXIES`
+* Security (reported by thientc through WPScan): one reading of the visitor's address for every per-visitor limit.
+  `Privacy::client_ip()` uses the address of the connection; a forwarding header counts only when the connection comes
+  from a trusted proxy, and only the part that proxy wrote. `trusted_proxies()` adds the `EFB_TRUSTED_PROXIES`
   constant (array or comma separated) and Human Shield's `trusted_proxy_ips` when its `trusted_proxy_headers` is on
   (with the prefixes it takes, `203.0.113.*`, `2001:db8:*`; a bare `*` is ignored) before the `efb_trusted_proxies`
   filter; Human Shield's option is read while the add-on is loaded, installed or switched on (its option is not autoloaded; no
-  query without the add-on). IPv4-mapped IPv6 (`::ffff:a.b.c.d`) is unmapped by `clean_ip()` and in `ip_in_range()`. Every per-IP abuse
-  counter keys on `Privacy::limit_addr()` (IPv6 per /64 for global unicast; NAT64, Teredo and other prefixes keep the
-  full address): tracking-code throttle, per-minute limiter, recovery, replies, drafts, unique values, signed
-  downloads, calendar, payments `rate_ok`, the upload per-IP quota, verification, portal and form access, through the
-  new `Client_Ip::rate_key()`, which ignores the IP mode (Rate_Limit keeps only an HMAC; with mode `none` the
-  password lock of a form no longer puts every visitor in one bucket). `Client_Ip::limit_key()` in mode `store` is
-  `limit_addr()` too, so a form's per-IP caps (Form_Gate `li`) for IPv6 visitors in mode `store` start from zero once
-  after the update and then count per /64. Without any address (WP-CLI, cron) `rate_key()` is `''` and no per-IP
-  counter is kept. The admin screen's `user_ip` uses the resolver. Shield Security silentCAPTCHA asks
-  `test_ip_is_bot()` about Shield's own visitor (no address; ours only when that Shield needs one). Tests: `tests/test-client-ip-forwarding-hardening.php`.
+  query without the add-on). `ip_in_range()` takes valid prefix lengths only, and IPv4-mapped IPv6 is unmapped by
+  `clean_ip()` and in `ip_in_range()`. Every per-IP counter keys on `Privacy::limit_addr()` (IPv6 per /64 for global
+  unicast; prefixes that stand for many people keep the full address) through the new `Client_Ip::rate_key()`, which
+  does not depend on the IP mode (Rate_Limit keeps only an HMAC; with mode `none` the password lock of a form no longer
+  puts every visitor in one bucket). `Client_Ip::limit_key()` in mode `store` is `limit_addr()` too, so a form's per-IP
+  caps (Form_Gate `li`) for IPv6 visitors in mode `store` start from zero once after the update and then count per /64.
+  Without any address (WP-CLI, cron) `rate_key()` is `''` and no per-IP counter is kept. The admin screen's `user_ip`
+  uses the resolver. Shield Security silentCAPTCHA asks `test_ip_is_bot()` about Shield's own visitor (no address; ours
+  only when that Shield needs one). Tests: `tests/test-client-ip-forwarding-hardening.php`.
 * Hardening: the calendar routes and `forms/{id}/schema` follow the page's own rule. A form its page does not show this
   visitor (schedule, caps, password / age / list lock) answers 403 with `Form_Gate`'s code (`Calendar_Rest::access()`);
   a page opened before the close keeps its calendar for `sched_grace`; whoever manages forms still reads the schema.
   Availability of such a form is `private` for caches. Tests: `test-calendar-rest-http.php`, `test-form-access-unit.php`.
-* Hardening: stricter reading of forwarding headers from a private address. A loopback or private peer is no longer
-  trusted by itself: `Privacy::trusted_proxies($peer)` holds Cloudflare, `EFB_TRUSTED_PROXIES`, Human Shield's list and,
-  for a private peer, the proxies confirmed in the option `emsfb_proxies` (`Proxy_Check`). When a request arrives
-  through a private address with forwarding headers, the site sends itself one marked request (WP-Cron, 10 minutes to
-  1 day apart, one-time token) and remembers the proxy with the header it writes itself (`x`: X-Forwarded-For, `r`:
-  X-Real-IP only). If that finds nothing, a notice on the plugin's screens shows the address with one button
-  (`manage_options` + nonce) that does the same from the browser. Until then `client_ip()` is the proxy's address, the
-  abuse counters count it, and a form's per-person limits (`limit_key()`) have no key, so nobody is refused for somebody
-  else. `efb_trusted_proxies` keeps the last word. An administrator who comes through a public address nobody declared (a
-  CDN, a host's load balancer) sees on the plugin's screens that all its visitors look like one, with the
-  `EFB_TRUSTED_PROXIES` line for wp-config.php (what is there already plus this address), until it is declared or the
-  notice is dismissed (not for Cloudflare, which is known already). `clean_ip()` gives an IPv6 address in its one short
-  spelling, so the same address written another way is the same address. Tests: `tests/test-proxy-check.php`.
+* Hardening: proxies on the same server or in a private network are recognized one by one. `Privacy::trusted_proxies($peer)`
+  holds Cloudflare, `EFB_TRUSTED_PROXIES`, Human Shield's list and, for a private peer, the proxies confirmed in the
+  option `emsfb_proxies` (`Proxy_Check`). When a request arrives through such an address, the site confirms the proxy by
+  itself in the background (WP-Cron) and remembers it with the header it writes. If that finds nothing, a notice on the
+  plugin's screens shows the address with one button (`manage_options` + nonce) that does the same from the browser.
+  Until then `client_ip()` is the proxy's address, and a form's per-person limits (`limit_key()`) have no key, so nobody
+  is refused for somebody else. `efb_trusted_proxies` keeps the last word. An administrator who comes through a public
+  address nobody declared (a CDN, a host's load balancer) sees on the plugin's screens that all its visitors look like
+  one, with the `EFB_TRUSTED_PROXIES` line for wp-config.php (what is there already plus this address), until it is
+  declared or the notice is dismissed (not for Cloudflare, which is known already). `clean_ip()` gives an IPv6 address
+  in its one short spelling. Tests: `tests/test-proxy-check.php`.
 * Hardening: confirmation codes. `includes/class-Emsfb-track-code.php` (`Track_Code`) makes new codes with
   `random_int()` and longer tails: `yymmdd-` + 10 digits, `yymmdd` + 9 digits (15, so a spreadsheet keeps them), date +
   8 characters (letters without I and O, digits 2-9, or the site's alphabet) and 12 characters for the style without a
@@ -117,19 +114,16 @@ WordPress 6.3 or later and PHP 7.4 or later.
   counts an entry number that does not belong to its code the same way (not for staff, signed in or through their
   e-mailed link). `forms/response/get` returns of a reply its text, date and writer only. Tests:
   `tests/test-track-lookup-ratelimit.php`.
-* Changed: behind a private proxy that is not confirmed yet, the ordinary per-address limits (opening a form, e-mail and
-  SMS codes, payments, replies, drafts, uploads, recovery) are counted in 16 parts by the address the headers name
-  (`Privacy::limit_addr()`, so every caller of `Client_Ip::rate_key()`), so its visitors do not share one small limit.
-  Limits on guesses keep one counter for the proxy: `Client_Ip::guess_key()` and `guess()` (confirmation codes, the login
-  form per account, the address-wide lock of a protected form, unique values). They also count an IPv6 /48 with 4 times
-  the limit and the network of the Cloudflare server in front with 10 times. A Cloudflare address without
-  `CF-Connecting-IP` counts as itself. The final submit of the older payment fields counts an order's code that is not
+* Changed: behind a private proxy that is not confirmed yet, visitors do not share one small limit for the ordinary
+  per-address limits (opening a form, e-mail and SMS codes, payments, replies, drafts, uploads, recovery;
+  `Privacy::limit_addr()`, so every caller of `Client_Ip::rate_key()`). Limits on wrong answers (confirmation codes, the
+  login form per account, the address-wide lock of a protected form, unique values) have their own counters:
+  `Client_Ip::guess_key()` and `guess()`. The final submit of the older payment fields counts an order's code that is not
   found; a paid order is finished whatever the count. Tests: `test-proxy-check.php`, `test-track-lookup-ratelimit.php`,
   `test-access-browser-lock.php`.
 * Fixed: on a right-to-left page the thank-you text and the entry's header show a confirmation code of digits and a dash in
   the order it is typed, and the code box does too. Tests: `tests/test-thankyou-overrides.js`.
-* Add-ons: the catalogue knows Human Shield 0.1.3 (its per-IP limits trust forwarding headers only from declared
-  proxies), so a site on 0.1.2 is offered Update on the Add-ons page.
+* Add-ons: the catalogue knows Human Shield 0.1.3 (it reads a visitor's address by the same rule), so a site on 0.1.2 is offered Update on the Add-ons page.
 * Add-ons: the catalogue knows Persia Pay 1.0.2 (the pay box's gateway line is in the page's language, no longer
   Persian in every language; its Toman amount reads in Persian; an Arabic page names the rial), so a site on 1.0.1 is
   offered Update on the Add-ons page.
@@ -785,7 +779,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
 * Fixed: On phones the signature field could not be signed when a speed plugin delays JavaScript (also in 4.3.1.1): a finger scrolled the page instead of drawing. The pad starts whenever its script loads, holds the finger on the pad only, and no longer changes the page's scrolling style; a Drawing Board waits for its add-on's script.
 * Fixed: Easy Form Builder excluded from "Delay JavaScript" while jQuery or inline scripts are still delayed (also in 4.3.1.1): the form no longer turns into "jQuery is not loaded" when the visitor waits more than 10 seconds before the first tap, and a form whose data comes late can be sent.
 * Fixed: In the same setup a first stroke on a signature pad on a phone scrolled the page and drew nothing; and with scripts loaded async (Hummingbird Asset Optimization) the form could stay on its loading screen (also in 4.3.1.1).
-* Security: The limit on confirmation code lookups could be avoided with forged address headers (reported by thientc through WPScan). Client-IP is no longer read, X-Forwarded-For is read from the right as the proxy appends it, and every per-visitor limit (confirmation code lookups, requests per minute, drafts, uploads, payments, verification codes, password recovery, replies and password-locked forms) counts an IPv6 visitor per /64. With the IP setting "Do not store", a password-locked form no longer locks every visitor after one visitor's failed tries. If your proxy passes the visitor's X-Forwarded-For on without appending to it, set it to append or overwrite the header (nginx: $proxy_add_x_forwarded_for). A proxy outside your own network can be declared with the EFB_TRUSTED_PROXIES constant or in Human Shield's "Trusted proxy IPs".
+* Security: The limit on confirmation code lookups could be avoided in some cases (reported by thientc through WPScan). Every per-visitor limit (confirmation code lookups, requests per minute, drafts, uploads, payments, verification codes, password recovery, replies and password-locked forms) now counts by one reading of the visitor's address, and an IPv6 visitor per network (/64). With the IP setting "Do not store", a password-locked form no longer locks every visitor after one visitor's failed tries.
+* Changed: A proxy in front of your site has to write the visitor's address itself: set it to append to or overwrite X-Forwarded-For (nginx: $proxy_add_x_forwarded_for). A proxy outside your own network can be declared with the EFB_TRUSTED_PROXIES constant or in Human Shield's "Trusted proxy IPs".
 * Hardening: Behind a proxy on the same server or private network, a visitor's address is now read only from a proxy the plugin has confirmed or you have declared. Most sites need nothing: the plugin checks it by itself, and shows a notice with one button when it cannot. See the FAQ about reverse proxies.
 * Hardening: New confirmation codes are longer and made with a secure random generator, in the style you chose; codes sent before keep working. The limit on wrong codes now covers replies too, and a visitor's page receives only the text, date and writer of each reply.
 * Fixed: Pressing Next or Send while a verification code is being checked now says "Please wait, we are checking your code…" at the field instead of doing nothing.
@@ -970,9 +965,9 @@ Upload these add-on zips before core 4.4.0 (release order, owner decision 3); `d
 
 ## 4.3.1.1
 
-* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send (reported by thientc through WPScan). X-Forwarded-For is now only believed when the connection comes from a proxy you declared, and it is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64 (except Teredo and NAT64 addresses, which stand for many people).
+* Security: The limit on confirmation code lookups, and the other per-visitor limits, could be avoided in some cases (reported by thientc through WPScan). A visitor's address is now taken from the connection, or from a proxy you declared. IPv6 visitors are limited per network (/64), except on networks that stand for many people.
 * Changed: If your site is behind a reverse proxy, load balancer or CDN (Cloudflare and others) and the web server does not already restore the visitor's address, declare the proxy (see the FAQ), otherwise all visitors share the proxy's address. Human Shield's "Trusted proxy IPs" list is used for this too.
-* Fixed: The Shield Security silentCAPTCHA option now asks Shield about the visitor as Shield identifies it. A forged X-Forwarded-For can no longer pass it, and visitors behind a proxy that only Shield knows about are no longer refused.
+* Fixed: The Shield Security silentCAPTCHA option now asks Shield about the visitor as Shield identifies it, so visitors behind a proxy that only Shield knows about are no longer refused.
 * Fixed: On phones a signature drawn with a finger was refused with "This field is required", and with a speed plugin that delays or defers JavaScript (Hummingbird, WP Rocket, LiteSpeed Cache and others) the finger scrolled the page instead of drawing. The signature pad now starts whenever its script loads, a finger on the pad draws and does not move the page, and a signature drawn with a finger is saved with the form. Two signature fields on one form no longer draw on each other. The pad no longer changes the page's scrolling style, so the theme's layout is left as it is.
 * Fixed: With Easy Form Builder excluded from a speed plugin's "Delay JavaScript" while jQuery or the page's inline scripts are still delayed, a visitor who read the page for more than 10 seconds before touching it saw "jQuery is not loaded" instead of the form, and a form whose data came late could not be sent. The form now waits for jQuery and its data and starts as soon as they arrive.
 * Fixed: In the same setup, a first stroke on a signature pad on a phone scrolled the page and drew nothing. The pad is now ready before the first touch, and it keeps the finger from scrolling the page even before any script runs.

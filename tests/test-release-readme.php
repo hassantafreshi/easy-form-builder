@@ -128,5 +128,27 @@ foreach (preg_split('/^== /m', $readme) as $chunk) {
 }
 t('the Description with the sections merged into it is at most 2,500 words (was 3,480 with External services)', $merged > 1000 && $merged <= 2500, (string) $merged);
 
+/* The 4.4.0 package: what the texts say is what the zip holds. */
+$names = array('fa_IR' => 'Persian', 'de_DE' => 'German', 'ar' => 'Arabic', 'fr_FR' => 'French', 'es_ES' => 'Spanish', 'tr_TR' => 'Turkish');
+$in = array('English');
+foreach (glob("$root/languages/easy-form-builder-*.mo") as $f) { $l = preg_replace('/^.*easy-form-builder-|\.mo$/', '', $f); $in[] = $names[$l] ?? $l; }
+sort($in);
+$said = preg_match('/\(it includes ([^)]+?)\)/', $ext, $lm) ? preg_split('/, | and /', $lm[1]) : array();
+sort($said);
+t('External services › Language packs names the languages the plugin holds (' . implode(', ', $in) . ')', $said === $in, implode(', ', $said));
+preg_match('/define\("EMSFB_DB_VERSION",\s*\'([\d.]+)\'\)/', $main, $dv);
+$rel = preg_match('/^## ' . preg_quote((string) $version, '/') . '\s*$(.*?)(?=^## )/ms', $log, $rm) ? $rm[1] : '';
+t('CHANGELOG.md: the database version of this release is EMSFB_DB_VERSION (' . ($dv[1] ?? '?') . ')', preg_match('/^Database version \S+ → (\S+)/m', $rel, $lv) === 1 && isset($dv[1]) && $lv[1] === $dv[1], $lv[1] ?? 'none');
+$inst = (string) $section('Installation');
+t('Installation and the changelogs say that uploading the zip by hand needs a higher upload limit (the zip is over 8 MB)', strpos($inst, 'post_max_size') !== false && stripos($entry, 'upload limit') !== false && strpos($rel, 'post_max_size') !== false);
+$img = array();
+foreach ($code_files as $f) if (!preg_match('/\.min\.js$/', $f) && preg_match('#<img[^>]+src=\\\\?["\'](https?://ps\.w\.org|\$\{ws\})#', (string) file_get_contents($f))) $img[] = basename($f);
+t('the admin screens draw the plugin\'s icon from the plugin, not from another site', !$img, implode(', ', $img));
+$sec = array();
+foreach (array('readme.txt' => $readme, 'CHANGELOG.md' => $log) as $f => $src) {
+	foreach (preg_split('/^(?=\* )/m', $src) as $b) if (preg_match('/^\* Security\b/', $b) && preg_match('/forged|(?<!test-)Client-IP|X-Forwarded-For|X-Real-IP|any visitor can send/i', $b)) $sec[] = $f . ': ' . substr($b, 0, 60);
+}
+t('the security lines say what changed for the owner, not how a limit was passed; the reporter is named', !$sec && substr_count($readme, 'thientc') >= 2 && substr_count($log, 'thientc') >= 2, implode(' | ', $sec));
+
 echo "\nRESULTS: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

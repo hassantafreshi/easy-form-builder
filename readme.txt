@@ -308,7 +308,7 @@ Entries stay in your WordPress database and are never sent to WhiteStudio or ano
 
 **WhiteStudio e-mail test service** (whitestudio.team, www.whitestudio.team as fallback): tests whether form e-mails arrive; see the FAQ "Does the email delivery check send data to an external service?". Never receives form submissions.
 
-**Language packs** (whitestudio.team, api.wordpress.org, downloads.wordpress.org): when a language the plugin does not include is used (it includes English, Persian, Arabic and German), it downloads that translation. Sends the plugin's name and version and the language codes. Only translation files are downloaded, never code (the .l10n.php file is generated on your site from the downloaded .mo). For a language it installs itself, it removes WordPress.org's translation update offer for this plugin, so the two packs do not replace each other; plugin updates are never touched.
+**Language packs** (whitestudio.team, api.wordpress.org, downloads.wordpress.org): when a language the plugin does not include is used (it includes English, Persian and German), it downloads that translation. Arabic is the exception: it comes with WordPress.org's own translation updates. Sends the plugin's name and version and the language codes. Only translation files are downloaded, never code (the .l10n.php file is generated on your site from the downloaded .mo). For a language it installs itself, it removes WordPress.org's translation update offer for this plugin, so the two packs do not replace each other; plugin updates are never touched.
 
 **Feedback and review reward** (whitestudio.team): only when you press Send in the optional deactivation survey (reason, message, e-mail if typed, plugin, WordPress and PHP versions) or ask for the review reward (WordPress.org user name, e-mail, site domain and language, plugin version).
 
@@ -327,8 +327,8 @@ WhiteStudio's terms and privacy policy: [whitestudio.team/privacy-policy-terms](
 **Bootstrap Notice:**
 If your theme uses Bootstrap, go to "Easy Form Builder" → "Settings" and enable the Bootstrap option.
 
-1. Download [*Easy Form Builder*](https://downloads.wordpress.org/plugin/easy-form-builder.zip)
-2. Navigate to Dashboard → "Plugins" → "Add New" → "Upload Plugin" → select *Easy Form Builder* zip file then "Activate".
+1. In the Dashboard, go to "Plugins" → "Add New", search for *Easy Form Builder*, then "Install Now" and "Activate".
+2. Or upload it by hand: download [*Easy Form Builder*](https://downloads.wordpress.org/plugin/easy-form-builder.zip), then "Plugins" → "Add New" → "Upload Plugin" → choose the zip file → "Activate". The zip is about 10 MB. If WordPress says the file is too large or "The link you followed has expired", ask your host to raise the PHP upload limit (`upload_max_filesize` and `post_max_size`) to 16 MB, or use step 1, which needs no upload.
 3. In the menu bar, navigate to "Easy Form Builder" → "Settings" → "Add Google reCAPTCHA keys"
 4. For local testing environments, you may use the key and secret below. For online websites, [click here to obtain the API keys for reCAPTCHA v2](https://www.google.com/recaptcha).
 
@@ -381,7 +381,7 @@ Security update. Back up first. Requires WordPress 6.3+. Update your add-ons rig
 
 = 4.3.1.1 =
 
-Security update for every site: forged IP headers could avoid the confirmation code lookup limit. Also fixes signing with a finger on phones. Behind Cloudflare, a CDN or a proxy? Read the FAQ about visitor IPs.
+Security update for every site: the limit on confirmation code lookups now holds in every case. Also fixes signing with a finger on phones. Behind Cloudflare, a CDN or a proxy? Read the FAQ about visitor IPs.
 
 = 4.3.1 =
 
@@ -403,9 +403,9 @@ Major update: new form engine, Gutenberg block, page builder widgets and email t
 
 = 4.4.0 =
 
-Requires WordPress 6.3 or later. The full list of changes, with the notes for developers, is in CHANGELOG.md in the plugin folder.
+Requires WordPress 6.3 or later. The full list of changes, with the notes for developers, is in CHANGELOG.md in the plugin folder. The plugin is now about 10 MB: updating from the Dashboard works as always, uploading the zip by hand needs an upload limit of 16 MB on your server.
 
-* Security: The limit on wrong confirmation codes could be avoided with forged address headers (reported by thientc through WPScan). Behind a proxy or load balancer a notice may ask you to confirm it once; see the FAQ. New confirmation codes are longer; codes sent before keep working.
+* Security: The limit on wrong confirmation codes could be avoided in some cases (reported by thientc through WPScan). It now holds for every visitor. Behind a proxy or load balancer a notice may ask you to confirm it once; see the FAQ. New confirmation codes are longer; codes sent before keep working.
 * Security: Password answers are never stored, e-mailed or exported; older ones become •••• after the update. Secret keys and the activation code are stored encrypted. Uploads are tied to the visitor and the field.
 * New: Spam protection without a CAPTCHA (a trap field and a minimum time to fill), Akismet, blocked words, a Spam tab, and reCAPTCHA v2 or v3 for the site or per form.
 * New: Entries screen with search, stars, notes, history, trash with Undo, print, CSV with the columns you choose and statistics per form. Edit an entry, resend its e-mail and export to Excel (Free Plus).
@@ -438,9 +438,9 @@ Requires WordPress 6.3 or later. The full list of changes, with the notes for de
 
 = 4.3.1.1 =
 
-* Security: The limit on confirmation code lookups, and the other per-visitor limits, believed the Client-IP and X-Forwarded-For headers, which any visitor can send (reported by thientc through WPScan). X-Forwarded-For is now only believed when the connection comes from a proxy you declared, and it is read from the right. Client-IP is no longer used. IPv6 visitors are limited per /64 (except Teredo and NAT64 addresses, which stand for many people).
+* Security: The limit on confirmation code lookups, and the other per-visitor limits, could be avoided in some cases (reported by thientc through WPScan). A visitor's address is now taken from the connection, or from a proxy you declared. IPv6 visitors are limited per network (/64), except on networks that stand for many people.
 * Changed: If your site is behind a reverse proxy, load balancer or CDN (Cloudflare and others) and the web server does not already restore the visitor's address, declare the proxy (see the FAQ), otherwise all visitors share the proxy's address. Human Shield's "Trusted proxy IPs" list is used for this too.
-* Fixed: The Shield Security silentCAPTCHA option now asks Shield about the visitor as Shield identifies it. A forged X-Forwarded-For can no longer pass it, and visitors behind a proxy that only Shield knows about are no longer refused.
+* Fixed: The Shield Security silentCAPTCHA option now asks Shield about the visitor as Shield identifies it, so visitors behind a proxy that only Shield knows about are no longer refused.
 * Fixed: On phones a signature drawn with a finger was refused with "This field is required", and with a speed plugin that delays or defers JavaScript (Hummingbird, WP Rocket, LiteSpeed Cache and others) the finger scrolled the page instead of drawing. The signature pad now starts whenever its script loads, a finger on the pad draws and does not move the page, and a signature drawn with a finger is saved with the form. Two signature fields on one form no longer draw on each other. The pad no longer changes the page's scrolling style, so the theme's layout is left as it is.
 * Fixed: With Easy Form Builder excluded from a speed plugin's "Delay JavaScript" while jQuery or the page's inline scripts are still delayed, a visitor who read the page for more than 10 seconds before touching it saw "jQuery is not loaded" instead of the form, and a form whose data came late could not be sent. The form now waits for jQuery and its data and starts as soon as they arrive.
 * Fixed: In the same setup, a first stroke on a signature pad on a phone scrolled the page and drew nothing. The pad is now ready before the first touch, and it keeps the finger from scrolling the page even before any script runs.

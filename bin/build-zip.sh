@@ -121,6 +121,8 @@ if [ "$FETCH" = 1 ]; then
   else
     say "  the $(wc -l < "$STAGE/public/assets/fetched-assets.sha256") fetched files match bin/public-assets.lock.sha256"
   fi
+  # Read by nothing in the plugin (410 KB); the manifest has the same sums. It stays out of the zip.
+  rm -f "$STAGE/public/assets/fetched-assets.sha256"
 else
   say "  --skip-fetch: no bundled fonts, lists or Chart.js (development zip, not for release)"
 fi

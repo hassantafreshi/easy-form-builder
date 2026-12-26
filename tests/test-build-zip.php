@@ -107,6 +107,7 @@ if (!is_file($zip_path) || !class_exists('ZipArchive')) {
 	t('the zip holds one easy-form-builder folder with only the plugin\'s entries', !array_diff(array_keys($top), $allowed), implode(', ', array_diff(array_keys($top), $allowed)));
 	$dev = array_values(array_filter($files, function ($n) { return (bool) preg_match('#^easy-form-builder/(tests|docs|bin|node_modules|_workspace|temp|composer|\.)|/\.|README\.md$|/jquery\.js$|@#', $n); }));
 	t('no development file, dot file, jquery.js stub or "@" name in the zip', !$dev, implode(', ', array_slice($dev, 0, 5)));
+	t('the list of the fetched files stays with the build (nothing in the plugin reads it; the manifest has the sums)', !in_array('easy-form-builder/public/assets/fetched-assets.sha256', $names, true));
 	$pos = array_flip($names);
 	$bad = array();
 	foreach ($assets as $a) {

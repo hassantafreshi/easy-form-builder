@@ -61,6 +61,26 @@ Output in `dist/` (git-ignored):
 | `easy-form-builder-<version>.manifest.json` | commit, version, tools, the zip's sha256, each file's size and sha256 |
 | `plugin-check-<version>.csv` | Plugin Check's findings (step 3) |
 
+### Size
+
+The 4.4.0 zip is about 10 MB (4.3.1: 2.9 MB). What takes the room, in the zip:
+
+| What | MB | Why it is there |
+|---|---|---|
+| Country / state / city lists (3,800 small files) | 2.2 | bundled instead of a CDN (owner decision 9) |
+| Response-box fonts | 2.3 | bundled instead of Google Fonts (owner decision 9) |
+| JavaScript and CSS sources | 1.6 | served with `SCRIPT_DEBUG`; WordPress.org asks for readable sources |
+| Their minified twins | 0.3 | what the pages load |
+| PHP | 1.7 | the plugin |
+| Images and icon fonts | 1.0 | admin screens, e-mail icons |
+| Persian and German translations | 0.7 | `.po`, `.mo` and `.l10n.php` |
+
+The list of the fetched files (`fetched-assets.sha256`) is no longer in the zip: nothing in the plugin reads it.
+
+PHP's default `post_max_size` is 8 MB, so **Plugins › Add › Upload** refuses this zip on such a host ("The link you
+followed has expired"). Installing and updating from WordPress.org is not affected. readme.txt (Installation) and
+CHANGELOG.md say it; say it too to anyone who gets the zip by hand: `upload_max_filesize` and `post_max_size` of 16 MB.
+
 ## 3. Plugin Check
 
 On a WordPress of its own (never the shared test site: the build replaces the plugin folder there) with the
@@ -127,16 +147,20 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    Folders with no zip: composer, tests, and import-export (it holds only a roadmap). offline is data only (JSON), with no
    PHP file that could declare a version. `7.123.0` in `stripe/stripe-php/lib/Stripe.php` is the bundled Stripe SDK's
    version, not the add-on's.
-2. 24 hours later: commit the release folder to the wordpress.org SVN `trunk`, copy it to `tags/<version>`. The zip
-   from step 2 is what goes there (unzip it into `trunk`).
-3. The same day: Easy Form Builder Data Tools 1.1.0 (its own repository): `bin/build-zip.sh` there packs the
+2. Merge `dev4` into the default branch of both repositories: `v4` in the core repository (it has no `main`), `main` in
+   `vendores-efb`. The plugin sends owners to a page of the default branch
+   (`blob/HEAD/docs/language-packs/manual-install.md`, `guide_url` in `includes/class-Emsfb.php`): open it before the
+   next step, it answers 404 until the merge.
+3. 24 hours after step 1: commit the release folder to the wordpress.org SVN `trunk`, copy it to `tags/<version>`. The zip
+   from section 2 is what goes there (unzip it into `trunk`).
+4. The same day: Easy Form Builder Data Tools 1.1.0 (its own repository): `bin/build-zip.sh` there packs the
    committed files minus `.distignore` (no tests/ or docs/), reproducibly; with `EFBDT_PLUGIN_CHECK_WP` and
    `EFBDT_WPCLI` (as root with `--allow-root`) it runs Plugin Check too. 1.1.0 from commit `94a3c00` (Undo of an
    import works with core 4.4.0's QA5-001 refusal): `easy-form-builder-data-tools-1.1.0.zip`, 150162 bytes, sha256
    `ac982206faf15a9dff85ee9beb7f7199659b3986f212b0d6aa2a9c77379e3881` (two builds, the same bytes); Plugin Check 0
    errors, 30 warnings (direct database calls on core's tables). The earlier build of `7c49d53` (sha256 `a89d02c3…`)
    must not be uploaded.
-4. Keep `dist/easy-form-builder-<version>.manifest.json` with the release notes: it says what was published.
+5. Keep `dist/easy-form-builder-<version>.manifest.json` with the release notes: it says what was published.
 
    The builds before 4.4.0 carried the number 4.3.2. They were test builds and must not be uploaded. The 4.4.0 build's
    commit, size and sha256 are in the owner's checklist: `RELEASE-CHECKLIST-4.4.0.fa.md`.
