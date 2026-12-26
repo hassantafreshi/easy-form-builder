@@ -2399,9 +2399,6 @@ table { border-collapse: collapse !important; }
      * Log a failed email attempt to the efb_email_log option.
      */
     public static function log_email_failure($to, $subject, $wp_error = null) {
-        $logs = get_option('efb_email_log', []);
-        if (!is_array($logs)) { $logs = []; }
-
         $error_message = '';
         if ($wp_error instanceof \WP_Error) {
             $error_message = $wp_error->get_error_message();
@@ -2415,29 +2412,35 @@ table { border-collapse: collapse !important; }
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         }
 
+        self::add_log_row($to, $subject, $error_message, false);
+    }
+
+    /**
+     * Adds a row to the log (the last 200 stay). The log is read anew: this request may have read it before its mails went
+     * out (seconds), and the rows that other requests logged since then must stay.
+     */
+    private static function add_log_row($to, $subject, $error, $success) {
+        if (function_exists('wp_cache_delete')) {
+            wp_cache_delete('efb_email_log', 'options');
+            $none = wp_cache_get('notoptions', 'options');
+            if (is_array($none) && isset($none['efb_email_log'])) { unset($none['efb_email_log']); wp_cache_set('notoptions', $none, 'options'); }
+        }
+        $logs = get_option('efb_email_log', []);
+        if (!is_array($logs)) { $logs = []; }
         $logs[] = [
             'to'      => is_array($to) ? implode(', ', $to) : $to,
             'subject' => self::safe_substr($subject, 0, 100),
-            'error'   => $error_message,
+            'error'   => $error,
             'date'    => wp_date('Y-m-d H:i:s'),
-            'success' => false,
+            'success' => $success,
         ];
-
-        // Keep last 200 entries
-        if (count($logs) > 200) {
-            $logs = array_slice($logs, -200);
-        }
-
-        update_option('efb_email_log', $logs, false);
+        update_option('efb_email_log', array_slice($logs, -200), false);
     }
 
     /**
      * Log a successful email send.
      */
     public static function log_email_success($to, $subject) {
-        $logs = get_option('efb_email_log', []);
-        if (!is_array($logs)) { $logs = []; }
-
         if (self::email_debug_enabled()) {
             self::safe_error_log('[EFB Email Debug][result] ' . json_encode([
                 'success' => true,
@@ -2445,19 +2448,7 @@ table { border-collapse: collapse !important; }
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         }
 
-        $logs[] = [
-            'to'      => is_array($to) ? implode(', ', $to) : $to,
-            'subject' => self::safe_substr($subject, 0, 100),
-            'error'   => '',
-            'date'    => wp_date('Y-m-d H:i:s'),
-            'success' => true,
-        ];
-
-        if (count($logs) > 200) {
-            $logs = array_slice($logs, -200);
-        }
-
-        update_option('efb_email_log', $logs, false);
+        self::add_log_row($to, $subject, '', true);
     }
 
     /**
