@@ -33,7 +33,7 @@ const newSrc = read(A + 'js/new-efb.js'), grab = (n) => newSrc.match(new RegExp(
 const HELP = ['efb_esc_efb', 'efbParseJson', 'replaceContentMessageEfb', 'text_nr_efb', 'efbOrderOf'].map(grab).join('') + newSrc.match(/const sanitize_text_efb=\(str[\s\S]*?\n}\n/)[0];
 const VIEWER = read(A + 'js/response-viewer-efb.js');
 /* Themes: a heavy selector on every button (rest, hover, focus), fields of a ".form-group" shown, no outline. */
-const HEAVY = 'button{margin:10px 1px;padding:12px 30px;border:3px solid #28303d;border-radius:3px;text-transform:uppercase}button:focus,input:focus{outline:0!important}'
+const HEAVY = 'button{margin:10px 1px;padding:12px 30px;border:3px solid #28303d;border-radius:3px;text-transform:uppercase;line-height:1.8}button:focus,input:focus{outline:0!important}'
   + 'body:not(.shop) button:not([class^="fl-"]):not(.top):not(.nav):not(.close){background:#28303d;color:#d1e4dd;box-shadow:0 2px 2px 0 rgba(233,30,99,.4)}'
   + 'body:not(.shop) button:not([class^="fl-"]):not(.top):not(.nav):not(.close):is(:hover,:focus){background:#fff;color:#fff;box-shadow:0 14px 26px -12px rgba(233,30,99,.42)}'
   + '.form-group input[type=file]{position:relative;z-index:100;width:100%;height:100%;opacity:1}';
@@ -87,6 +87,7 @@ const long = Array.from({ length: 40 }, (_, i) => 'Line ' + i + ' of a long answ
       const out = cards.filter((c) => { const k = c.getBoundingClientRect(), d = c.querySelector('.efb-msg-dl-btn'); if (!d) return true; const q = d.getBoundingClientRect(); return q.top < k.top || q.bottom > k.bottom || q.left < k.left || q.right > k.right; }).length; return { head: Math.round(C.top - B.top), box: Math.round(B.height), under: Math.round(document.querySelector('.efb-reply-actions').getBoundingClientRect().bottom - document.getElementById('card').getBoundingClientRect().bottom), out, side: document.documentElement.scrollWidth - innerWidth }; });
     check(`4 ${w} ${rtl ? 'rtl' : 'ltr'}, ${what} reply: the head of the newest message is in view, every download button in its card, nothing below the card`, r.head >= 0 && r.head + 60 < r.box && r.under <= 0 && r.out === 0 && r.side <= 0, r); await p.done();
   }
+  p = await open({ w: 375, h: 812 }); r = await p.evaluate(() => { const e = document.getElementById('efb_attach_btn'); return [e.scrollWidth, e.clientWidth, e.scrollHeight, e.clientHeight]; }); await p.done(); check('4 375: the paperclip fits its button', r[0] <= r[1] && r[2] <= r[3], r);
   p = await open({}); r = await p.evaluate(() => [...document.querySelectorAll('.efb-msg-field-label')].pop().textContent); await p.done(); check('4 a reply\'s label is the phrase, not the stored word', r.trim() === 'Message:', r);
   check('4 the phrase is among those the finder\'s page gets', /\$this->text_ = \[[^\]]*"message"/.test(read('includes/class-Emsfb-public.php')));
 

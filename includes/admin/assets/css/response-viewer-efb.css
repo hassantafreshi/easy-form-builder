@@ -767,6 +767,7 @@
 .efb-resp-viewer .efb-attach-btn i {
   transform: rotate(-45deg);
   display: inline-block;
+  line-height: 1; /* turned, it still fits the 28 px button of a phone */
 }
 .efb-resp-viewer .efb-attach-btn.efb-attach-active {
   color: var(--efb-resp-primary);
