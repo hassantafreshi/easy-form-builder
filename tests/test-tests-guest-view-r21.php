@@ -44,9 +44,9 @@ $seen = function () use ($wp, $H) {
 };
 
 /* The owner's site: Persian, with a gateway key of his own. */
-$before = $wp('$t = $wpdb->get_row("SELECT * FROM {$p}emsfb_setting ORDER BY id DESC LIMIT 1", ARRAY_A); echo json_encode(array("row" => base64_encode($t["setting"]), "id" => $t["id"], "lang" => get_option("WPLANG"), "packs" => false !== strpos(json_encode(_get_cron_array()), "emsfb_language_packs"), "copy" => base64_encode((string) get_option("emsfb_settings", ""))));');
+$before = $wp('$t = $wpdb->get_row("SELECT * FROM {$p}emsfb_setting ORDER BY id DESC LIMIT 1", ARRAY_A); echo json_encode(array("row" => base64_encode($t["setting"]), "id" => $t["id"], "lang" => get_option("WPLANG"), "plan" => get_option("emsfb_pro", null), "packs" => false !== strpos(json_encode(_get_cron_array()), "emsfb_language_packs"), "copy" => base64_encode((string) get_option("emsfb_settings", ""))));');
 $back = function () use ($wp, $before, $tmp) {
-	$wp('$wpdb->update("{$p}emsfb_setting", array("setting" => base64_decode("' . $before['row'] . '")), array("id" => ' . (int) $before['id'] . ')); $wpdb->query("DELETE FROM {$p}emsfb_setting WHERE id > ' . (int) $before['id'] . '"); update_option("WPLANG", ' . var_export((string) $before['lang'], true) . '); update_option("emsfb_settings", base64_decode("' . $before['copy'] . '"), false); delete_transient("emsfb_settings_transient");'
+	$wp('$wpdb->update("{$p}emsfb_setting", array("setting" => base64_decode("' . $before['row'] . '")), array("id" => ' . (int) $before['id'] . ')); $wpdb->query("DELETE FROM {$p}emsfb_setting WHERE id > ' . (int) $before['id'] . '"); update_option("WPLANG", ' . var_export((string) $before['lang'], true) . '); ' . (null === $before['plan'] ? 'delete_option("emsfb_pro");' : 'update_option("emsfb_pro", ' . var_export((string) $before['plan'], true) . ');') . ' update_option("emsfb_settings", base64_decode("' . $before['copy'] . '"), false); delete_transient("emsfb_settings_transient");'
 		// The look for language packs that the plugin plans when the site's language changes: nothing is to come later.
 		. ' if (!' . (int) $before['packs'] . ') foreach ((array) _get_cron_array() as $e) foreach (array_keys((array) $e) as $h) if (0 === strpos((string) $h, "emsfb_language_packs")) wp_unschedule_hook($h); echo 1;');
 	foreach ((array) glob("$tmp/*") as $x) @unlink($x);
@@ -58,6 +58,11 @@ $next(); // what an earlier run left is not this guard's
 register_shutdown_function($back);
 $OWN = 'pk_test_OWNER' . $run;
 $wp('update_option("WPLANG", "fa_IR"); $s = get_setting_Emsfb("decoded"); $s->stripePKey = "' . $OWN . '"; $s->spam_retention_days = "31"; get_efbFunction()->set_setting_Emsfb($s); echo 1;');
+$nonce = $H->admin();
+/** The owner's Settings page as he is shown it, and his Save of it with one value changed. */
+$page = function () use ($H) { return $H->owner_settings(); };
+$save = function (array $s, $days) use ($H, $nonce) { $s['spam_retention_days'] = $days; $r = $H->ajax(array('action' => 'set_settings_Emsfb', 'nonce' => $nonce, 'message' => json_encode($s))); return !empty($r['json']['data']['success']) || !empty($r['json']['success']); };
+$save($page(), '31'); // the first Save of a new site settles its plan: not a change of the ones below
 $plan = (string) ($stored()['plan'] ?? '');
 $own = array('page' => 'fa-IR', 'rtl' => 1, 'lang' => 'fa_IR', 'plan' => $plan, 'key' => $OWN, 'row' => $OWN);
 t('(the site is Persian, with the owner\'s key)', $seen(), $own);
@@ -73,10 +78,6 @@ $start = function ($i, $key) use ($tmp) {
 	return array($p, proc_get_status($p)['pid'], json_decode((string) @file_get_contents("$tmp/r$i"), true));
 };
 $read = function ($f) { for ($n = 0; $n < 600 && !is_file($f); $n++) { usleep(100000); clearstatcache(); } return json_decode((string) @file_get_contents($f), true); };
-$nonce = $H->admin();
-/** The owner's Settings page as he is shown it, and his Save of it with one value changed. */
-$page = function () use ($H) { return $H->owner_settings(); };
-$save = function (array $s, $days) use ($H, $nonce) { $s['spam_retention_days'] = $days; $r = $H->ajax(array('action' => 'set_settings_Emsfb', 'nonce' => $nonce, 'message' => json_encode($s))); return !empty($r['json']['data']['success']) || !empty($r['json']['success']); };
 
 /* 1. While the run is alive. */
 list($p, , $r) = $start(1, $RUN);
