@@ -14,9 +14,13 @@ their root; what is left is listed below with the reason it stays.
 | Phase-2 final regression, before its fix (zip of `f93f17f4`): 10 `NotPrepared` (stock pools, pool ledger, sealed drafts, coupon `ALTER TABLE`), 6 `OutputNotEscaped` (recurring leftover notice, coupon form, Payments style), 1 `strip_tags` (`L10n_Overrides::norm()`), all fixed in `cdff23f8` | 23 | 1,943 |
 | Phase-2 final regression, after the fix (`bin/build-zip.sh --ref cdff23f8`, sha256 `5db1e0a9…`) | 5 | 1,941 |
 | Phase-2 final regression, the final zip (`bin/build-zip.sh --ref 147a38bf`, sha256 `cb5cc1fe…`) | 5 | 1,941 |
+| Release check of 4.4.0, before its fix (zip of `189d5224`, sha256 `78fc3d5b…`): 7 `NotPrepared` (notification queue, entry count of a form), 1 each of `NonSingularStringLiteralText`, `ExceptionNotEscaped`, `file_system_operations_mkdir`, `OutputNotEscaped` (the payments list's CSV button), `NonEnqueuedStylesheet` | 17 | 2,085 |
+| 4.4.0 after the fix (zip of `76fdaebe`, sha256 `f41b0a27…`, one check at a time) | 5 | 2,099 |
 
 Run it with `EFB_PLUGIN_CHECK_WP=/path/to/wordpress EFB_WPCLI="php /path/to/wp-cli.phar" bin/build-zip.sh`
-(add `--allow-root` to `EFB_WPCLI` when the build runs as root, or WP-CLI refuses and the CSV comes out empty).
+(add `--allow-root` to `EFB_WPCLI` when the build runs as root, or WP-CLI refuses and the CSV comes out empty). On a busy machine the `prefixing` check alone takes about 8 minutes: with
+the zip unpacked in that WordPress, `wp plugin check easy-form-builder --checks=<slug> --format=csv` runs one check at
+a time (`wp plugin list-checks` names them), with the same findings. Run it again on the final build and add its row here.
 The CSV is `dist/plugin-check-<version>.csv`.
 
 ## Errors that stay (5)
@@ -57,21 +61,34 @@ Each carries a `phpcs:ignore` / `phpcs:disable` with its reason next to the code
 | `includes/captcha/class-Emsfb-captcha-google.php` `csp_hosts()` | Offloading | The hosts Google's own reCAPTCHA script loads from, listed for a Content-Security-Policy; nothing is offloaded. |
 | `class-Emsfb-xlsx-writer.php` (file), `admin/class-Emsfb-entries.php` CSV export, `class-Emsfb-upload-guard.php` content scan | AlternativeFunctions | Streaming reads and writes of temp files and `php://output` in chunks; WP_Filesystem cannot stream. |
 | `class-Emsfb-uploads.php` (`chmod 0640`, `readfile`), `class-Emsfb-language-packs.php` (`rename`, `chmod`), `class-Emsfb-email-trace.php` (`rename`), the add-on download fallback (`rename`) | AlternativeFunctions | A private answer file's mode and its stream to an allowed reader; an atomic swap of a staged pack file; the plugin's own log rotation; the move of a download when WP_Filesystem cannot start (it asks for FTP details). |
+| `Form_Gate::entry_count()` (`$own`, `$sp`) | PreparedSQL.InterpolatedNotPrepared | Two literal pieces of SQL, one of them from `Spam::no_place_sql()`; its three tables are `%i` and its values `%s`, passed as arguments. |
+| `Payment_Admin`'s list: `Export::button()` | EscapeOutput | The button and the plan dialog behind it are put together from `esc_url()`, `esc_attr()` and `esc_html()` parts; the script in the dialog is fixed text and reads its values from escaped `data-` attributes. |
+| `class-Emsfb-addon-installer.php` `fetch()` | EscapeOutput.ExceptionNotEscaped | The text of an exception WordPress' HTTP API catches; `download_url()` gives it back as a `WP_Error`, nothing is printed there. |
 | `ALTER TABLE` in `class-Emsfb-install.php` and `admin/class-Emsfb-entries.php`, the dynamic `UPDATE` / `INSERT` of `payments/class-Emsfb-payment-store.php`, the prepared `LIKE` list of `payment-legacy-migration.php` | PreparedSQL | DDL and column lists come from literal allow-lists in the code; every value is a placeholder. |
 
-## Warnings (1,772): what they are and why they stay
+## Warnings (2,099): what they are and why they stay
 
 Not release blockers (Plugin Check reports them as warnings). B6 cut the ones that were safe to cut (−19: escaping,
 SQL placeholders, versions on the bundled scripts, unslashed input); the rest, by sniff:
 
 | Sniff | Count | Why it stays |
 |---|---|---|
-| `WordPress.DB.DirectDatabaseQuery.DirectQuery` / `NoCaching` | 378 / 345 | The plugin's own tables (forms, entries, payments, statistics …): WordPress has no API for them. Reads that repeat in a request are cached (static or object cache, e.g. `Form_Status::draft_ids()`, `emsfb_tables_ok`). |
-| `WordPress.NamingConventions.PrefixAllGlobals.*` | 415 | Hook and function names `efb_*` / `*_efb` are the public API add-ons and other plugins call; renaming them breaks them. |
-| `PluginCheck.Security.DirectDB.UnescapedDBParameter`, `WordPress.DB.PreparedSQL.InterpolatedNotPrepared`, `PreparedSQLPlaceholders.*` | 281 | Table names from `$wpdb->prefix` and placeholder lists built in code (`implode(',', array_fill(…, '%d'))`); the sniffs cannot follow them. Each such query is prepared. |
-| `WordPress.Security.NonceVerification.*` | 171 | Reads of `$_GET` that only route an admin screen (`page`, `state`, `tab`) and of request data in handlers whose nonce is checked by a guard method the sniff does not follow. |
-| `WordPress.Security.ValidatedSanitizedInput.*` | 91 | Values validated right after (pattern, allow-list, `json_decode` + sanitizer) or passed to WordPress functions that sanitize. |
-| `WordPress.WP.EnqueuedResourceParameters.NotInFooter` / `MissingVersion` | 47 / 4 | Admin scripts whose inline code on the page needs them in the head; external scripts (Google, provider scripts) take no version. |
-| `WordPress.PHP.DevelopmentFunctions.*`, `Squiz.PHP.DiscouragedFunctions` | 21 | Operational `error_log()` lines (add-on install, pattern limits, stock), `set_time_limit()` for exports and the mail error handler. |
-| `WordPress.DB.DirectDatabaseQuery.SchemaChange`, `SlowDBQuery` | 17 | The schema upgrade (DB 1.13) and the uninstall's media lookup by meta key. |
+| `WordPress.DB.DirectDatabaseQuery.DirectQuery` / `NoCaching` | 485 / 444 | The plugin's own tables (forms, entries, payments, statistics …): WordPress has no API for them. Reads that repeat in a request are cached (static or object cache, e.g. `Form_Status::draft_ids()`, `emsfb_tables_ok`). |
+| `WordPress.NamingConventions.PrefixAllGlobals.*` | 480 | Hook and function names `efb_*` / `*_efb` are the public API add-ons and other plugins call; renaming them breaks them. |
+| `PluginCheck.Security.DirectDB.UnescapedDBParameter`, `WordPress.DB.PreparedSQL.InterpolatedNotPrepared`, `PreparedSQLPlaceholders.*` | 315 | Table names from `$wpdb->prefix` and placeholder lists built in code (`implode(',', array_fill(…, '%d'))`); the sniffs cannot follow them. Each such query is prepared. |
+| `WordPress.Security.NonceVerification.*` | 179 | Reads of `$_GET` that only route an admin screen (`page`, `state`, `tab`) and of request data in handlers whose nonce is checked by a guard method the sniff does not follow. |
+| `WordPress.Security.ValidatedSanitizedInput.*` | 101 | Values validated right after (pattern, allow-list, `json_decode` + sanitizer) or passed to WordPress functions that sanitize. |
+| `WordPress.WP.EnqueuedResourceParameters.NotInFooter` / `MissingVersion` | 50 / 3 | Admin scripts whose inline code on the page needs them in the head; external scripts (Google, provider scripts) take no version. |
+| `WordPress.PHP.DevelopmentFunctions.*`, `Squiz.PHP.DiscouragedFunctions` | 23 | Operational `error_log()` lines (add-on install, pattern limits, stock), `set_time_limit()` for exports and the mail error handler. |
+| `WordPress.DB.DirectDatabaseQuery.SchemaChange`, `SlowDBQuery` | 17 | The schema upgrade (DB 1.15) and the uninstall's media lookup by meta key. |
 | `mismatched_plugin_name`, `missing_composer_json_file` | 2 | Owner items (B1/B10 hand-off): the readme title vs the plugin header, and the shipped `composer/` autoloader. |
+
+Looked through again for 4.4.0, for the kinds a WordPress.org review stops at:
+
+- `NonceVerification.Missing` (95): the admin requests read their data after a guard that checks the nonce and the
+  capability; the rest is the upload request of a form, which checks the form session, or the ticket of a reply.
+- Names in interpolated queries, looked at by variable: `$wpdb->prefix` with a constant or a literal, or a name from a
+  literal list. The values are placeholders.
+- What a reviewer may still ask about: `missing_composer_json_file` (`vendor/composer/` stays because an older Stripe
+  add-on falls back to it), the short `efb_` prefix (public names since the first versions), and the add-ons, which
+  the owner installs from the add-on server into the plugin's `vendor/` folder (readme.txt › External services).
