@@ -1291,7 +1291,7 @@ async function efb_review_quote_efb(form_id, field_id) {
     if (window.EFBRuntime && typeof window.EFBRuntime.decorate === 'function') { try { await window.EFBRuntime.decorate(data, Number(form_id) || 0, 'quote'); } catch (e) { /* the page's own session */ } }
     const rest = (typeof efb_var !== 'undefined' && efb_var.rest_url) ? efb_var.rest_url : ((typeof ajax_object_efm !== 'undefined' && ajax_object_efm.rest_url) ? ajax_object_efm.rest_url : '/wp-json/');
     const resp = await efb_fetch_public_request_efb(rest + 'Emsfb/v1/payments/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }, 'payment', vj.sid, form_id);
-    const j = await resp.json();
+    const j = await efb_json_efb(resp);
     const d = j && j.data ? j.data : {};
     return d && d.success && d.quote ? { ok: true, amount: String(d.quote.amount || ''), total_minor: d.quote.total_minor, currency: d.quote.currency } : { ok: false, m: d && d.m };
   } catch (e) {
@@ -2882,7 +2882,7 @@ efb_refresh_nonce=async(sid, fid)=>{
     if (fid) headers['form-id'] = fid;
     const r = await fetch(efb_var.rest_url+'Emsfb/v1/nonce/refresh',{method:'GET',credentials:'same-origin',cache:'no-store',headers:headers});
     if(r.ok){
-      const d = await r.json();
+      const d = await efb_json_efb(r);
       if(d && d.nonce){
         try { efb_var.nonce = d.nonce; } catch (e) {}
         // Share the fresh token with the Human Shield client, which reads its
@@ -2934,11 +2934,22 @@ function efb_report_submit_ajax_error_efb(error, details = {}) {
     failure: f
   });
 }
+/* Every answer of the server is read here: a theme or a plugin may print text or a PHP message around the JSON. */
+async function efb_json_efb(r) {
+  if (typeof r.text !== 'function') return r.json();
+  const t = await r.text();
+  try { return JSON.parse(t); } catch (e) {
+    for (let i = t.indexOf('{"'), n = 0, end = t.lastIndexOf('}') + 1; i > -1 && i < end && n < 50; i = t.indexOf('{"', i + 1), n++) {
+      try { return JSON.parse(t.slice(i, end)); } catch (x) { /* not here */ }
+    }
+    throw e;
+  }
+}
 // Only explicit token errors are safe to replay. A generic 403 may be a security veto.
 async function efb_is_nonce_error_efb(response) {
   if (response.status !== 403) return false;
   try {
-    const data = await response.clone().json();
+    const data = await efb_json_efb(response.clone());
     return ['rest_cookie_invalid_nonce', 'efb_nonce_expired', 'efb_nonce_missing'].includes(data.code);
   } catch (e) { return false; }
 }
@@ -2946,7 +2957,7 @@ async function efb_is_nonce_error_efb(response) {
 // {success:false, data:{m:'...'}}. Empty when the body is not that shape.
 async function efb_response_message_efb(response) {
   try {
-    const data = await response.clone().json();
+    const data = await efb_json_efb(response.clone());
     const m = data && data.data && data.data.m;
     return typeof m === 'string' && m.trim() ? m : '';
   } catch (e) { return ''; }
@@ -2964,7 +2975,7 @@ async function efb_response_info_efb(response) {
   if (!response) return info;
   try { if (response.headers && response.headers.get('cf-mitigated')) { info.shape = 'challenge'; return info; } } catch (e) {}
   let d = null;
-  try { d = await response.clone().json(); } catch (e) {
+  try { d = await efb_json_efb(response.clone()); } catch (e) {
     try { info.shape = /html/i.test(response.headers.get('Content-Type') || '') ? 'html' : 'none'; } catch (e2) {}
     return info;
   }
@@ -3179,7 +3190,7 @@ async function efb_fetch_public_request_efb(url, options, operation, sid, fid) {
       return;
     }
     let responseData;
-    try { responseData = await response.json(); } catch (parseError) {
+    try { responseData = await efb_json_efb(response); } catch (parseError) {
       // A 2xx whose body is not JSON: PHP notices or another plugin printed before the answer.
       const unreadable = new Error('Unreadable answer (HTTP ' + response.status + ')');
       unreadable.status = response.status; unreadable.efb_bad_answer = true;
@@ -3238,7 +3249,7 @@ post_api_tracker_check_efb=(data,innrBtn)=>{
     if (!response.ok) {
       throw await efb_request_error_efb(response);
     }
-    return response.json();
+    return efb_json_efb(response);
   })
   .then(responseData => {
     if (document.getElementById('vaid_check_emsFormBuilder')) {
@@ -3337,14 +3348,14 @@ post_api_r_message_efb=async(data,message)=>{
     .then(async response => {
       // F12b follow-up: too many replies — an answer, not a failure (429 with Retry-After): the page counts down.
       if (response.status === 429) {
-        let j = null; try { j = await response.json(); } catch (e) { j = null; }
+        let j = null; try { j = await efb_json_efb(response); } catch (e) { j = null; }
         const d = (j && j.data) || {};
         return { success: true, data: Object.assign({ success: false, code: 'efb_reply_rate', m: '' }, d, { retry_after: Number(response.headers.get('Retry-After')) || Number(d.retry_after) || 60 }) };
       }
       if (!response.ok) {
         throw await efb_request_error_efb(response);
       }
-      return response.json();
+      return efb_json_efb(response);
     })
     .then(responseData => {
       if (window.EFBRuntime && responseData?.data?.success===true) window.EFBRuntime.complete(0,'reply');
@@ -5854,7 +5865,7 @@ async function efb_gate_state_efb(fid) {
     : ((typeof efb_var !== 'undefined' && efb_var.rest_url) ? efb_var.rest_url + 'Emsfb/v1/' : '/wp-json/Emsfb/v1/');
   const r = await fetch(rest + 'forms/gate/state', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ form_id: Number(fid) }) });
   if (!r.ok) return null;
-  return r.json();
+  return efb_json_efb(r);
 }
 /* Show the card or the form of one cached widget, as the server answers now. */
 async function efb_gate_check_efb(fid) {
@@ -6078,7 +6089,7 @@ async function efb_f11_post_efb(route, fid, body, keepalive) {
     body: JSON.stringify(Object.assign({ form_id: Number(fid), runtime_token: rt.runtime_token }, body)),
   });
   let j = null;
-  try { j = await r.json(); } catch (e) { j = null; }
+  try { j = await efb_json_efb(r); } catch (e) { j = null; }
   if (!r.ok) { const err = new Error((j && (j.message || (j.data && j.data.m))) || efb_f11_text_efb('draftFailed', 'Your answers could not be saved. Please try again.')); err.code = j && j.code; err.status = r.status; throw err; }
   return j;
 }
@@ -6217,7 +6228,7 @@ async function efb_draft_resume_efb() {
     let res = null;
     try {
       const r = await fetch(rest + 'Emsfb/v1/forms/draft/load', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': rt ? rt.nonce : (efb_var.nonce || ''), 'sid': rt ? rt.sid : '' }, body: JSON.stringify({ form_id: fid, resume_token: token }) });
-      res = r.ok ? await r.json() : null;
+      res = r.ok ? await efb_json_efb(r) : null;
     } catch (e) { res = null; }
     if (!res || !res.success) { efb_draft_banner_efb(fid, efb_f11_text_efb('draftInvalid', 'This link has expired or is not valid.'), 'error', false); continue; }
     try { sessionStorage.setItem('efb_draft_' + fid, token); } catch (e) {}

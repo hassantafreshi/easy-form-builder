@@ -303,7 +303,7 @@
       const er = new Error(T('vrfFailed', 'We could not send the code. Please try again shortly.')); er.code = 'network'; er.status = 0; throw er;
     }
     let j = null;
-    try { j = await r.json(); } catch (e) { j = null; }
+    try { j = await (window.efb_json_efb ? window.efb_json_efb(r) : r.json()); } catch (e) { j = null; }
     // A refusal is HTTP 200 with success:false (the plugin's envelope; Verification::envelope()), its meaning in status.
     if (!r.ok || !j || j.success === false) {
       const status = j && j.success === false && j.status ? Number(j.status) : r.status;

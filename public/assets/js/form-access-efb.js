@@ -24,7 +24,7 @@
   async function post(path, body) {
     const r = await fetch(REST + path, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     let j = null;
-    try { j = await r.json(); } catch (e) { j = null; }
+    try { j = await (window.efb_json_efb ? window.efb_json_efb(r) : r.json()); } catch (e) { j = null; }
     return { status: r.status, data: j };
   }
 

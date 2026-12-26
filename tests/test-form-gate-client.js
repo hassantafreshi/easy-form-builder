@@ -89,7 +89,7 @@ async function run() {
     };
     s.fetch = async (url, init) => { s.calls.push([url, JSON.parse(init.body)]); const a = await answer(); if (a === null) throw new Error('offline'); return { ok: true, status: 200, json: async () => a }; };
     vm.createContext(s);
-    vm.runInContext(gateSrc, s);
+    vm.runInContext(slice('async function efb_json_efb', '// Only explicit token errors') + gateSrc, s);
     return { s, D, timers };
   }
 

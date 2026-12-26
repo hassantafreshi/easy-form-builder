@@ -73,7 +73,7 @@ function boot(route,extra={}) {
   // Real public transport: the request goes out with the page nonce and sid when prepare is throttled.
   const sent=[];
   const pub=boot(url=>url.endsWith('session/prepare')?reply(429,{code:'rest_too_many_requests'}):(sent.push(url),reply(200,{success:true})),{efb_refresh_nonce:async()=>false,AbortSignal});
-  vm.runInContext(slice(core,'async function efb_is_nonce_error_efb',' post_api_forms_efb='),pub.sandbox);
+  vm.runInContext(slice(core,'async function efb_json_efb',' post_api_forms_efb='),pub.sandbox);
   const response=await pub.sandbox.efb_fetch_public_request_efb('/wp-json/Emsfb/v1/forms/response/get',{method:'POST',headers:{'X-WP-Nonce':'page-nonce','sid':'page-sid'},body:'{}'},'tracker','page-sid',0);
   assert.equal(response.status,200);assert.deepEqual(sent,['/wp-json/Emsfb/v1/forms/response/get']);
   const out=pub.calls.find(c=>c.url.endsWith('response/get'));
@@ -104,7 +104,7 @@ function boot(route,extra={}) {
       ajax_object_efm:{text:{eJQ500:'JQ-500',nonceExpired:'expired',requestBlocked:'BLOCKED',formsClosed:'CLOSED',formExpiredSendAgain:'EXPIRED',formTooLarge:'TOOLARGE',noAnswerCheckFirst:'NOANSWER'}},
       efb_report_submit_ajax_error_efb(){},response_fill_form_efb:async(res)=>{shown.push(res.data.m);},document:{getElementById:()=>null,addEventListener(){}}});
     sub.sandbox.window.EFBRuntime=undefined;
-    vm.runInContext(slice(core,'async function efb_is_nonce_error_efb','post_api_tracker_check_efb='),sub.sandbox);
+    vm.runInContext(slice(core,'async function efb_json_efb','post_api_tracker_check_efb='),sub.sandbox);
     await sub.sandbox.post_api_forms_efb({type:'form',sid:'s'},7);
     assert.deepEqual(shown,[expected],`HTTP ${status}`);
   }

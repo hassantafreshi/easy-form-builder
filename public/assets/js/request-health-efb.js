@@ -10,11 +10,12 @@
     if (Array.isArray(value)) pending=value.filter(row=>row && typeof row.operation==='string' && Number.isInteger(row.status) && Number.isFinite(row.time) && Date.now()-row.time<86400000).slice(-8);
   } catch(e) {}
   function persist() { try { window.sessionStorage.setItem(storageKey,JSON.stringify(pending)); } catch(e) {} }
+  const read = (r) => window.efb_json_efb ? window.efb_json_efb(r) : r.json(); // core-efb.js: text around the answer
   const send = (data) => fetch(efb_request_health.url, {
     method: 'POST', credentials: 'same-origin', cache: 'no-store',
     body: new URLSearchParams(Object.assign({ action: 'efb_request_health' }, data)),
     signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined
-  }).then(r => r.ok ? r.json() : null);
+  }).then(r => r.ok ? read(r) : null);
   async function flush() {
     if (flushing || !pending.length) return;
     flushing=true;
@@ -49,6 +50,7 @@
 
 (function () {
   'use strict';
+  const read = (r) => window.efb_json_efb ? window.efb_json_efb(r) : r.json(); // core-efb.js: text around the answer
   if (typeof document === 'undefined' || typeof efb_request_health === 'undefined' || !efb_request_health.rest_url) return;
   const contexts = new Map();
   const intents = new Map();
@@ -150,7 +152,7 @@
           body:JSON.stringify({form_id:fid,runtime_token:context.value ? context.value.runtime_token : '',page_sid:context.value ? '' : legacy(fid,{}).sid}),
           signal:timeout(12000)
         });
-        value=await response.json();
+        value=await read(response);
       } catch (error) {}
       if (response && response.ok && value && value.nonce && value.sid && value.runtime_token) {
         context.value=value; context.time=context.issued=Date.now(); context.retry=0;
@@ -202,7 +204,7 @@
             body:JSON.stringify({id:Number(id),response_access_token:ticket.proof}),
             signal:timeout(12000)
           });
-          value=await response.json();
+          value=await read(response);
         } catch (error) {}
         if (response && response.ok && value && value.response_upload_token) { ticket.value=value; ticket.time=Date.now(); return value; }
         window.EFBRequestHealth.report('upload',response && response.status>=400 ? response.status : 0);
@@ -219,7 +221,7 @@
           body:JSON.stringify({kind,form_id:fid,request_id:data.request_id,runtime_token:data.runtime_token}),
           signal:timeout(8000)
         });
-        const value=await response.json();
+        const value=await read(response);
         return response.ok && value.state==='done' ? {success:true,data:value.result} : null;
       } catch(error) { return null; }
     },

@@ -16,7 +16,7 @@ const response = (status, code) => ({status, ok: status < 400,
     fetch: async (...args) => { calls.push(args); return replies.shift(); },
     efb_refresh_nonce: async () => { refreshes++; return 'same-nonce'; }};
   vm.createContext(sandbox);
-  vm.runInContext(slice(core, 'async function efb_is_nonce_error_efb', ' post_api_forms_efb='), sandbox);
+  vm.runInContext(slice(core,'async function efb_json_efb', ' post_api_forms_efb='), sandbox);
   const options = {method: 'POST', headers: {'X-WP-Nonce':'same-nonce'}, body:'original-body'};
   replies = [response(403, 'waf_denied')];
   await sandbox.efb_fetch_public_request_efb('/reply', options, 'reply', 'sid', 0);

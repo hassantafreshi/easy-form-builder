@@ -47,6 +47,16 @@ class Request_Health {
         });
         add_filter('rest_pre_dispatch', array(__CLASS__,'track_request'), 1, 3);
         register_shutdown_function(array(__CLASS__,'fatal'));
+        // A theme or a plugin that prints text or a PHP message before the answer of a route of ours: it goes, and the status and headers can still be sent.
+        if (preg_match('~/Emsfb\w*/v1/~', rawurldecode((string) ($_SERVER['REQUEST_URI'] ?? '')))) {
+            ob_start();
+            $level = ob_get_level();
+            add_filter('rest_pre_serve_request', static function ($served) use ($level) {
+                while (!$served && ob_get_level() > $level && @ob_end_clean());
+                if (!$served && ob_get_level() === $level) ob_clean();
+                return $served;
+            }, 0);
+        }
         foreach (array('set_replyMessage_id_Emsfb'=>'admin_reply','get_all_response_id_Emsfb'=>'admin_tracker') as $action=>$operation) {
             add_action('wp_ajax_'.$action,static function () use ($operation) { self::$active=$operation; self::$saved=false; self::$reserve=str_repeat('x',65536); },0);
         }
