@@ -2404,7 +2404,7 @@ function response_rMessage_id(res, message) {
     document.getElementById('replayM_emsFormBuilder').value = "";
     const richEditor = document.getElementById('efb_rich_editor');
     if (richEditor) richEditor.innerHTML = '';
-    document.getElementById('replay_state__emsFormBuilder').innerHTML = res.data.m;
+    document.getElementById('replay_state__emsFormBuilder').innerHTML = `<span style="color:#146c43">${res.data.m}</span>`;
     efb_reply_button_state_efb(false);
     // The server's own formatted date; an answer without one: the time of this device.
     const _now = new Date(), _p = (n) => String(n).padStart(2, '0');

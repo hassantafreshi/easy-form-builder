@@ -80,6 +80,17 @@ const fields1 = JSON.stringify([{ key: 'a', type: 'text', name: 'Only' }]);
     await ap.goto(W.url() + '/wp-admin/admin.php?page=Emsfb&state=edit-form&id=' + O2.form_id);
     await ap.waitForTimeout(3000);
     t('an old form opened in the builder is unchanged in the database', stored(O2.form_id) === before);
+    // The builder's preview draws them as the page does.
+    for (const [f, want] of [[N1, false], [N2, true]]) {
+      await ap.goto(W.url() + '/wp-admin/admin.php?page=Emsfb&state=edit-form&id=' + f.form_id);
+      await ap.waitForFunction(() => typeof previewFormEfb === 'function' && typeof valj_efb !== 'undefined' && valj_efb.length > 1 && document.querySelector('#dropZoneEFB [id]'), null, { timeout: 60000 }).catch(() => {});
+      await ap.evaluate(() => previewFormEfb('pc'));
+      await ap.waitForSelector('#view-efb', { timeout: 20000 }).catch(() => {});
+      await ap.waitForTimeout(800);
+      const v = await ap.evaluate(() => { const on = (s) => { const e = document.querySelector('#view-efb ' + s); return !!e && e.getClientRects().length > 0; }; return [on('#steps-efb'), on('#f-progress-efb')]; });
+      t(`the preview of a new form with ${want ? 'two steps shows' : 'one step draws neither'} step names and progress bar`, v[0] === want && v[1] === want, v);
+      if (SHOT) await ap.screenshot({ path: path.join(SHOT, `g3-7-preview-${want ? 2 : 1}.png`) });
+    }
     await actx.close();
 
     for (const [loc, w] of [['en_US', 1280], ['fa_IR', 375], ['ar', 375]]) {

@@ -2057,6 +2057,8 @@ class Admin {
     }
     /** The global e-mail template's HTML as it is stored: no script, handler, script address or active element. */
     private static function clean_template_html_efb($v) {
+        // Outlook-only comments: the cleaning below would leave their markup as text (WordPress 7.2).
+        $v = preg_replace('/<!--\[if[^\]!]*\]>.*?(?:<|&lt;)!\[endif\]-->/is', '', $v);
         $v = preg_replace('/<\s*script[^>]*>.*?<\s*\/\s*script\s*>/is', '', $v);
         $v = preg_replace('/<\s*script[^>]*>/i', '', $v);
         $v = preg_replace('/\bon\w+\s*=\s*(["\'][^"]*["\']|[^\s>]+)/i', '', $v);
@@ -2085,7 +2087,7 @@ class Admin {
             if (is_array($v) || is_object($v)) { foreach ($v as $key => &$x) $clean($x, $key); return; }
             if (!is_string($v) || !preg_match('#<[a-z/!?]#i', $v)) return;
             $c = $k === 'customSvg'
-                ? wp_kses($v, array_fill_keys(array('svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon'), array_fill_keys(array('xmlns', 'viewbox', 'width', 'height', 'fill', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'transform', 'opacity', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'x2', 'y1', 'y2', 'points'), true)))
+                ? str_replace('viewbox=', 'viewBox=', wp_kses($v, array_fill_keys(array('svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon'), array_fill_keys(array('xmlns', 'viewbox', 'width', 'height', 'fill', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'transform', 'opacity', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'x2', 'y1', 'y2', 'points'), true))))
                 : self::clean_template_html_efb($v);
             if ($c !== $v) { $v = $c; $changed = true; }
         };

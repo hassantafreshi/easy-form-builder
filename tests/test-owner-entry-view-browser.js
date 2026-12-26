@@ -58,12 +58,22 @@ async function launch() {
       t(`2 ${dir} ${w}: a short question stays on one line`, m[1].in && m[1].h < 30, m[1]);
       await p.close();
     }
+    // 4: the "Password recovery" view after a wrong password: the words on both buttons are readable on their colour.
+    p = await b.newPage();
+    await p.setContent(`<style>${(src('public/assets/css/style-efb.css') + css).replace(/@import[^;]+;/g, '')}</style><button class="efb efb-recovery-toggle-btn mb-2">Password recovery</button><button class="efb efb-recovery-send-btn">Send</button>`);
+    const low = await p.evaluate(() => {
+      const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number), lum = (c) => rgb(c).map((x) => (x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+      return [...document.querySelectorAll('button')].map((e) => { const s = getComputedStyle(e), f = lum(s.color); return Math.min(...(s.backgroundImage.match(/rgb[^)]+\)/g) || [s.backgroundColor]).map((c) => (Math.max(f, lum(c)) + 0.05) / (Math.min(f, lum(c)) + 0.05))); });
+    });
+    t('4 password recovery: both buttons reach 4.5:1', low.length === 2 && low.every((r) => r >= 4.5), low);
+    await p.close();
   } finally { await b.close(); }
 
   // 3: the two places that add the card of a reply just sent.
   const seen = [];
+  const said = { classList: { add() {}, remove() {} } };
   const el = () => ({ value: '', innerHTML: '', classList: { add() {}, remove() {} }, scrollTop: 0, scrollHeight: 0, lastElementChild: null });
-  const ctx = { console, navigator: { onLine: true }, document: { getElementById: el }, localStorage: { removeItem() {} }, _efb_core_nonce_: 'n', ajax_object_efm: { user_name: 'O', user_ip: '', text: {} }, efb_var: { text: {} }, sendBack_emsFormBuilder_pub: [], jQuery: (f) => f({}),
+  const ctx = { console, navigator: { onLine: true }, document: { getElementById: (id) => (id === 'replay_state__emsFormBuilder' ? said : el()) }, localStorage: { removeItem() {} }, _efb_core_nonce_: 'n', ajax_object_efm: { user_name: 'O', user_ip: '', text: {} }, efb_var: { text: {} }, sendBack_emsFormBuilder_pub: [], jQuery: (f) => f({}),
     efb_reply_button_state_efb() {}, EfbResponseViewer: { resetReplyUploads() {}, showNewestMessage() {} }, efb_reply_sender_name_efb: () => 'O', fun_emsFormBuilder__add_a_response_to_messages: (m, by, ip, tr, date) => seen.push(date) };
   ctx.efb_response_admin_post_efb = (d, f) => f({ success: true, data: { success: true, m: 'ok', by: 'O', ...ctx.more } });
   ctx.window = ctx; vm.createContext(ctx);
@@ -73,8 +83,9 @@ async function launch() {
   for (const more of [{ date: 'December 26, 2026 2:57 pm' }, {}]) {
     ctx.more = more; seen.length = 0;
     const args = name[2].split(',').map((x) => (/message/.test(x) ? [{ id_: 'message', value: 'Hi' }] : 5));
-    ctx[name[1]](...args);
+    said.innerHTML = ''; ctx[name[1]](...args); const own = said.innerHTML;
     ctx.response_rMessage_id({ success: true, data: { success: true, m: 'ok', ...more } }, [{ id_: 'message', value: 'Hi' }]);
+    t('3 "sent" is not in the colour of an error, for the owner and the visitor', [own, said.innerHTML].every((h) => h === '<span style="color:#146c43">ok</span>'), [own, said.innerHTML]);
     t('3 ' + (more.date ? 'owner and visitor: the date as the server formats it' : 'an answer without a date: the time of this device'), seen.length === 2 && seen.every((d) => (more.date ? d === more.date : /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(d))), seen);
   }
   const php = [src('includes/admin/class-Emsfb-admin.php'), src('includes/class-Emsfb-public.php')];

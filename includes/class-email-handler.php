@@ -798,57 +798,6 @@ class EmsfbEmailHandler {
         return "text-align:{$fallbackAlign};color:#252526;font-size:14px;background:#f8f9fa;padding:15px;margin:20px 0;border-radius:8px;border:1px solid #e9ecef;";
     }
 
-    private function generate_new_message_content($m, $lang, $link, $tracking_section, $msgStyles = null) {
-        if (gettype($m) == 'string') {
-            if (strpos($m, '<h2>') !== false || strpos($m, '<div') !== false) {
-                return $m;
-            } else {
-                return "<h2 style='text-align:center'>" . $lang["newMessageReceived"] . "</h2>
-                <p style='text-align:center'>" . $lang["trackingCode"] . ": " . "<bdi dir='ltr'>" . $m . "</bdi>" . " </p>" . $tracking_section;
-            }
-        } else {
-            $divStyle = $this->build_content_div_style($msgStyles, 'center');
-            return "<div style=\"" . $divStyle . "\">" . $m[1] . " </div>" . $tracking_section;
-        }
-    }
-
-    private function generate_default_message_content($m, $lang, $link, $tracking_section, $align, $msgStyles = null) {
-        if (is_string($m)) {
-            if (strpos($m, '<h2>') !== false || strpos($m, '<div') !== false) {
-                return $m;
-            } else {
-                $track_id = $m;
-                return "
-                    <table role='presentation' cellspacing='0' cellpadding='0' border='0' width='100%' style='margin: 20px 0;'>
-                        <tr>
-                            <td style='text-align: center; padding: 20px;'>
-                                <h2>" . $lang["WeRecivedUrM"] . "</h2>
-                                <p>" . $lang["trackingCode"] . ": " . "<bdi dir='ltr'>" . $track_id . "</bdi>" . " </p>
-                                " . $tracking_section . "
-                            </td>
-                        </tr>
-                    </table>";
-            }
-        } elseif (is_array($m) && count($m) >= 2) {
-            $track_id = $m[0];
-            $content = $m[1];
-            $divStyle = $this->build_content_div_style($msgStyles, $align);
-
-            return "
-                    <table role='presentation' cellspacing='0' cellpadding='0' border='0' width='100%' style='margin: 20px 0;'>
-                        <tr>
-                            <td style='text-align: center; padding: 20px;'>
-                                <h2>" . $lang["WeRecivedUrM"] . "</h2>
-                                <div style=\"" . $divStyle . "\">" . $content . " </div>
-                                " . $tracking_section . "
-                            </td>
-                        </tr>
-                    </table>";
-        }
-
-        return "";
-    }
-
     private function generate_message_link_content($m, $lang, $link, $tracking_section, $state, $msgStyles = null) {
         if (is_string($m)) {
 
@@ -1098,60 +1047,6 @@ class EmsfbEmailHandler {
         $main_text .= '<p style="margin: 0; text-align: center;">' . esc_html__('Please verify your email address by clicking the button below. This activation link will be valid for 24 hours.', 'easy-form-builder') . '</p>';
 
         return $greeting . $main_text . $verify_button . $link_text . $warning_text;
-    }
-
-    /**
-     * Generate admin notification email for new user registration
-     *
-     * @param string $m The username of the new user
-     * @param array $lang Language strings
-     * @param string $link The admin dashboard or user profile link
-     * @param string $btnBgColor Button/accent background color from template settings
-     * @param string $btnTextColor Button/accent text color from template settings
-     * @return string The formatted admin notification email content
-     */
-    private function generate_admin_new_user_content($m, $lang, $link, $btnBgColor = '#202a8d', $btnTextColor = '#ffffff') {
-        // If already pre-generated HTML content, return it directly
-        if (is_string($m) && (strpos($m, '<h2>') !== false || strpos($m, '<div') !== false || strpos($m, '<p>') !== false || strpos($m, '<table') !== false)) {
-            return $m;
-        }
-
-        $username = is_string($m) ? esc_html($m) : '';
-        $registration_time = wp_date(get_option('date_format') . ' ' . get_option('time_format'));
-
-        // Calculate lighter shade of btnBgColor for background
-        $headerBgColor = $this->adjust_color_brightness($btnBgColor, 0.9);
-        $infoBgColor = $this->adjust_color_brightness($btnBgColor, 0.95);
-
-        $content = '<div style="text-align: center;">';
-        $content .= '<p style="margin: 0 0 20px 0; font-size: 16px;">' . esc_html__('A new user has registered on your website.', 'easy-form-builder') . '</p>';
-
-        // User info box with theme colors
-        $content .= '<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 20px auto; background-color: ' . esc_attr($infoBgColor) . '; border-radius: 8px; border: 1px solid ' . esc_attr($this->adjust_color_brightness($btnBgColor, 0.8)) . ';">';
-        $content .= '<tr><td style="padding: 20px;">';
-        $content .= '<table role="presentation" cellspacing="0" cellpadding="5" border="0" width="100%">';
-
-        // Username row
-        $content .= '<tr>';
-        $content .= '<td style="text-align: right; padding: 8px 15px; color: #6b7280; font-size: 14px;"><strong>' . esc_html__('Username', 'easy-form-builder') . ':</strong></td>';
-        $content .= '<td style="text-align: left; padding: 8px 15px; color: #1f2937; font-size: 14px;">' . $username . '</td>';
-        $content .= '</tr>';
-
-        // Registration time row
-        $content .= '<tr>';
-        $content .= '<td style="text-align: right; padding: 8px 15px; color: #6b7280; font-size: 14px;"><strong>' . esc_html__('Registered', 'easy-form-builder') . ':</strong></td>';
-        $content .= '<td style="text-align: left; padding: 8px 15px; color: #1f2937; font-size: 14px;">' . esc_html($registration_time) . '</td>';
-        $content .= '</tr>';
-
-        $content .= '</table>';
-        $content .= '</td></tr></table>';
-
-        // Note for admin with theme colors
-        $content .= '<p style="margin: 20px 0 0 0; padding: 15px; background-color: ' . esc_attr($headerBgColor) . '; border-radius: 6px; font-size: 13px; color: ' . esc_attr($btnBgColor) . '; text-align: center;">ℹ️ ' . esc_html__('The user has been sent a verification email to confirm their account.', 'easy-form-builder') . '</p>';
-
-        $content .= '</div>';
-
-        return $content;
     }
 
     /**
@@ -2258,7 +2153,7 @@ table { border-collapse: collapse !important; }
             }
         }
 
-        $content = preg_replace('/<!--\[if\s+mso\]&gt;.*?&lt;!\[endif\]-->/is', '', $content);
+        $content = preg_replace('/<!--\[if\s+mso\](?:&gt;|>&lt;).*?&lt;!\[endif\]-->/is', '', $content);
 
         $content = trim($content);
 

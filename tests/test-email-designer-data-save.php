@@ -59,7 +59,7 @@ $data = array('blocks' => array(
 ), 'globalSettings' => array('direction' => 'auto', 'contentWidth' => '600'));
 $own = enc($data);
 $bad = $data;
-$bad['blocks'][1]['data']['html'] = '<p onclick="x()">Own <strong>HTML</strong></p><script>x()</script><iframe src="https://example.test"></iframe>';
+$bad['blocks'][1]['data']['html'] = '<!--[if mso]><table width="600"><tr><td><![endif]--><p onclick="x()">Own <strong>HTML</strong></p><script>x()</script><iframe src="https://example.test"></iframe>';
 $bad['blocks'][2]['data']['links'][0]['customSvg'] = '<svg viewBox="0 0 24 24" onload="x()"><script>x()</script><path d="M2 2h20v20z"/></svg>';
 try {
 	list($ok, $s) = save_tpl($body . '<!-- EFBDATA:' . $own . ' -->');
@@ -98,6 +98,7 @@ try {
 	$json = urldecode(token_of($s));
 	$d = json_decode($json, true);
 	t('... a changed one stores its HTML block without script, handler or frame', $ok && is_array($d) && !preg_match('/<script|<iframe|onclick/i', $json) && strpos($d['blocks'][1]['data']['html'], '<strong>HTML</strong>') !== false, $json);
+	t('... and no markup of an Outlook comment as text', is_array($d) && stripos($d['blocks'][1]['data']['html'], '&lt;') === false && stripos($d['blocks'][1]['data']['html'], '<table') === false, $json);
 	t('... and its own icon without them, still drawn', is_array($d) && !preg_match('/onload|<script/i', $d['blocks'][2]['data']['links'][0]['customSvg']) && strpos($d['blocks'][2]['data']['links'][0]['customSvg'], 'viewBox="0 0 24 24"') !== false && strpos($d['blocks'][2]['data']['links'][0]['customSvg'], 'M2 2h20v20z') !== false, $json);
 	t('... everything else in it unchanged', is_array($d) && $d['blocks'][0] === $data['blocks'][0] && strpos($json, '"data":{}') !== false && $d['globalSettings']['contentWidth'] === '640', $json);
 	// Data the server cannot read, or more than one comment: not stored for them; the template itself is.

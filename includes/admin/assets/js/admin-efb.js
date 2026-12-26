@@ -4820,8 +4820,8 @@ async function create_form_efb() {
     progressStyle: efbProgressStyleNameEfb(valj_efb[0]),
     accentClass: bgc,
     rtl: efb_var.rtl == 1,
-    showSteps: !(Number(valj_efb[0].steps_ui) === 2 && step_no < 2) && Number(valj_efb[0].show_icon) != 1, // QA r6 G3-7: a new form's one step: neither, as the page
-    showProgress: !(Number(valj_efb[0].steps_ui) === 2 && step_no < 2) && Number(valj_efb[0].show_pro_bar) != 1,
+    showSteps: !(Number(valj_efb[0].steps_ui) === 2 && valj_efb[0].steps < 2) && Number(valj_efb[0].show_icon) != 1, // QA r6 G3-7: a new form's one step: neither, as the page
+    showProgress: !(Number(valj_efb[0].steps_ui) === 2 && valj_efb[0].steps < 2) && Number(valj_efb[0].show_pro_bar) != 1,
     colorRules: (stepsStyleEfb === 'classic' || Number(valj_efb[0].show_icon) == 1) ? '' : efbStepsColorRulesEfb(stepIconColorsEfb),
     items: head
   })
@@ -10607,8 +10607,8 @@ function previewFormEfb(state) {
       progressStyle: efbProgressStyleNameEfb(valj_efb[0]),
       accentClass: bgc,
       rtl: efb_var.rtl == 1,
-      showSteps: !(Number(valj_efb[0].steps_ui) === 2 && step_no < 2) && Number(valj_efb[0].show_icon) != 1, // QA r6 G3-7: a new form's one step: neither, as the page
-      showProgress: !(Number(valj_efb[0].steps_ui) === 2 && step_no < 2) && Number(valj_efb[0].show_pro_bar) != 1,
+      showSteps: !(Number(valj_efb[0].steps_ui) === 2 && valj_efb[0].steps < 2) && Number(valj_efb[0].show_icon) != 1, // QA r6 G3-7: a new form's one step: neither, as the page
+      showProgress: !(Number(valj_efb[0].steps_ui) === 2 && valj_efb[0].steps < 2) && Number(valj_efb[0].show_pro_bar) != 1,
       colorRules: (stepsStyleEfb === 'classic' || Number(valj_efb[0].show_icon) == 1) ? '' : efbStepsColorRulesEfb(stepIconColorsEfb),
       items: head
     })}

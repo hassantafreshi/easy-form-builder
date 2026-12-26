@@ -12,6 +12,12 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed: the e-mail designer for owners without the right to post unfiltered HTML (a multisite's site administrator) on
+  WordPress 7.2: an own social icon keeps its size, and an HTML block leaves no markup of its Outlook-only comments as text.
+* Fixed: "Password recovery" and its Send button after a wrong password are readable (contrast 4.5:1 or more); "sent" after
+  a reply is not in the colour of an error; a changed password is followed by a link back to the login form; the builder's
+  preview of a new one-step form draws no step names and no progress bar, as the page. Three unused functions of the
+  e-mail class are gone.
 * Fixed (payment fields): coming back from the payment page. As long as nobody knows whether a payment was made (Back, a
   reload, a new tab, the provider's cancel link while a payment is under way), the page says so, asks again and never says
   that nothing was charged. "Try again" and a form sent again after a payment ask the provider about the earlier payment

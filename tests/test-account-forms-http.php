@@ -189,6 +189,8 @@ $H->extra = array();
 $stored = $codes();
 t('D the site keeps no usable code', array(in_array($one['sc'], $stored, true), in_array($two['sc'], $stored, true), count($stored) >= 2), array(false, false, true));
 t('D … what it keeps opens nothing', array_filter(array_map(function ($c) use ($set) { return $set($c, 'Never-Set-1'); }, array_slice($stored, -2))), array());
+$html = $view(array('sc' => $two['sc'], 'state' => $two['state'], 'username' => $two['username']));
+t('D ... with the way back to the login form for the moment it is changed, without the used link', preg_match('/data\.success \? \'<a [^>]*href="([^"]+)">/', $html, $m) && strpos($m[1], 'sc=') === false && strpos(html_entity_decode($page[$L]['url']), rtrim(html_entity_decode($m[1]), '/')) === 0, true);
 t('D the link opens the new-password form', strpos($view(array('sc' => $two['sc'], 'state' => $two['state'], 'username' => $two['username'])), 'id="passwordefb"') !== false, true);
 t('D … not with another user\'s name', strpos($view(array('sc' => $two['sc'], 'state' => $two['state'], 'username' => 'admin')), 'id="passwordefb"') !== false, false);
 t('D a weak password is refused, the link stays', $set($two['sc'], 'weak'), false);

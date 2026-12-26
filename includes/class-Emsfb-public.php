@@ -10163,11 +10163,8 @@ public function check_nonce_permission_efb($request) {
 							body: JSON.stringify(data)
 						}) .then(response => response.json())
 						.then(data => {
-							if (data.success) {
-								body_efb_rpass.innerHTML = data.data;
-							} else {
-								body_efb_rpass.innerHTML = data.data;
-							}
+							body_efb_rpass.innerHTML = data.data + (data.success ? '<a class=\"efb d-block mt-3\" href=\"".esc_url(get_permalink())."\">".esc_html__('Login','easy-form-builder')."</a>' : '');
+							if (data.success) body_efb_rpass.lastChild.focus();
 						});
 					}
 				}

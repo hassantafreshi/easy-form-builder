@@ -1109,7 +1109,7 @@ function fun_send_replayMessage_ajax_emsFormBuilder(message, id) {
 
         if(document.getElementById('replay_state__emsFormBuilder')){
 
-          document.getElementById('replay_state__emsFormBuilder').innerHTML = res.data.m;
+          document.getElementById('replay_state__emsFormBuilder').innerHTML = `<span style="color:#146c43">${res.data.m}</span>`;
           document.getElementById('replayM_emsFormBuilder').value = "";
           document.getElementById('replayB_emsFormBuilder').classList.remove('disabled');
           // The server's own formatted date; an answer without one: the time of this device.
