@@ -324,7 +324,7 @@ i.efb {	font-size: max(1.2rem, 19.2px);
    }
 }
 
-.input-efb {	color: #07070ca8 !important;
+.input-efb:where(:not([class*="text-colorDEfb-"])) {	color: #07070ca8 !important; /* :where(): a colour chosen in the builder stays, also when its class is printed first */
 }
 .input-efb:focus {
    box-shadow: 0px 2px 10px rgba(84, 131, 207, 0.25) !important;

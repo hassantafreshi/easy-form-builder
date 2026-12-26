@@ -5969,7 +5969,7 @@ const efb_tone_efb = (() => {
     return n;
   };
   const typed = 'input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=button], [type=submit], [type=reset], [type=hidden], [type=file]), select, textarea';
-  const pale = (root) => { const memo = new Map(); return [...root.querySelectorAll(typed)].filter((e) => { const g = !e.disabled && ground(e, memo); return g && ratio(over(rgba(getComputedStyle(e).color), g), g) < 3; }).length; };
+  const pale = (root) => { const memo = new Map(); return [...root.querySelectorAll(typed)].filter((e) => { const c = getComputedStyle(e).color, g = !e.disabled && c !== e.style.getPropertyValue('--efb-in') && ground(e, memo); return g && ratio(over(rgba(c), g), g) < 3; }).length; };
   /* The typed-text colour the owner gave a field, kept beside .efb-ink-in: a rule printed in the page that names the form and has won, or the builder's colour class. */
   const chosen = (root) => {
     const same = (c) => rgba(c).join(), rules = [...document.styleSheets].flatMap((s) => { try { return s.href ? [] : [...s.cssRules]; } catch (e) { return []; } }).filter((r) => r.style && r.style.color && /efb/i.test(r.selectorText));
@@ -5983,16 +5983,16 @@ const efb_tone_efb = (() => {
     });
   };
   return (root) => {
-    const place = root.parentElement, l = root.classList, box = !l.contains('body_efb') || l.contains('card'); if (!place || (!box && root.closest('dialog'))) return;
+    const place = root.parentElement, l = root.classList, box = !l.contains('body_efb') || l.contains('card'); if (!place) return;
     const g = ground(place) || (lum(rgba(getComputedStyle(place).color)) > .5 ? [0, 0, 0] : [255, 255, 255]), now = getComputedStyle(root), k = g.map(Math.round).join() + (l.contains('efb-sheet') ? root._efbBg : now.backgroundColor);
-    if (root._efbTone === k) return;
+    if (root._efbTone === k || (!box && root.closest('dialog') && rgba(now.backgroundColor)[3] <= .5)) return; /* in a pop-up: only a form with a ground of its own */
     l.add('efb-still'); l.remove('efb-sheet', 'efb-ink', 'efb-dark', 'efb-ink-in', 'efb-ink-on');
     const own = rgba(root._efbBg = now.backgroundColor), solid = own[3] > .5 || now.backgroundImage !== 'none';
     root._efbTone = g.map(Math.round).join() + root._efbBg;
     if (!box) l.toggle('efb-own-bg', own[3] > .02 || solid || parseFloat(now.borderLeftWidth) > 0);
     const b = box || solid ? ground(root) : g, dark = b && lum(b) <= .18, add = !b ? [] : dark ? (box || solid ? [['efb-dark']] : [['efb-sheet', 'efb-ink'], ['efb-dark']]) : lum(g) <= .18 ? [['efb-ink']] : box ? [['efb-ink-on']] : [];
     if (add.length) { const n = weak(root); if (n) for (const x of add) { l.add(...x); if (weak(root) < n) break; l.remove(...x); } }
-    const n = pale(root); if (n) { chosen(root); l.add('efb-ink-in'); if (pale(root) >= n) l.remove('efb-ink-in'); }
+    if (pale(root)) { chosen(root); const n = pale(root); if (n) { l.add('efb-ink-in'); if (pale(root) >= n) l.remove('efb-ink-in'); } }
     void root.offsetWidth; l.remove('efb-still');
   };
 })();
