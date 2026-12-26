@@ -91,6 +91,9 @@ $q = function ($args, $opts = array()) use ($F) { return Entries::query(array_me
 
 /* ------------------------------------------------------------------ tabs and counts */
 t('counts of every tab in one query', Entries::counts($F), array('all' => 5, 'unread' => 2, 'starred' => 1, 'pending' => 1, 'closed' => 1, 'spam' => 1, 'trash' => 1));
+$db->update('wp_emsfb_msg_', array('read_' => 3), array('msg_id' => $e4));
+t('Spam and Trash also say how many of their entries have a new reply (0: no key)', array_slice(Entries::counts($F), 5), array('spam' => 1, 'trash' => 1, 'new_spam' => 1));
+$db->update('wp_emsfb_msg_', array('read_' => 1), array('msg_id' => $e4));
 t('all: active only, newest first (same second: higher msg_id first)', $ids($q(array())), array($e7, $e6, $e3, $e2, $e1));
 t('unread: read_ 0 or 3', $ids($q(array('tab' => 'unread'))), array($e2, $e1));
 t('starred', $ids($q(array('tab' => 'starred'))), array($e3));

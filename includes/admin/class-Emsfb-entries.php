@@ -421,10 +421,13 @@ class Entries {
 			SUM(CASE WHEN entry_status = 0 AND read_ = 2 THEN 1 ELSE 0 END) AS c_pending,
 			SUM(CASE WHEN entry_status = 0 AND read_ = 4 THEN 1 ELSE 0 END) AS c_closed,
 			SUM(CASE WHEN entry_status = 1 THEN 1 ELSE 0 END) AS c_spam,
-			SUM(CASE WHEN entry_status = 2 THEN 1 ELSE 0 END) AS c_trash
+			SUM(CASE WHEN entry_status = 2 THEN 1 ELSE 0 END) AS c_trash,
+			SUM(CASE WHEN entry_status = 1 AND read_ = 3 THEN 1 ELSE 0 END) AS new_spam,
+			SUM(CASE WHEN entry_status = 2 AND read_ = 3 THEN 1 ELSE 0 END) AS new_trash
 			FROM %i WHERE form_id = %d", $wpdb->prefix . 'emsfb_msg_', (int) $form_id), ARRAY_A);
 		$out = array();
 		foreach (self::TABS as $t) $out[$t] = isset($r['c_' . $t]) ? (int) $r['c_' . $t] : 0;
+		foreach (array('new_spam', 'new_trash') as $k) if (!empty($r[$k])) $out[$k] = (int) $r[$k]; // a visitor wrote again: the tab is marked
 		return $out;
 	}
 

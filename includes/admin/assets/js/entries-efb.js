@@ -249,7 +249,7 @@
   function renderTabs() {
     return `<div class="efb efb-ent-tabs" role="tablist" aria-label="${esc(T('entStatusTabs', 'Entry status'))}">${TABS.filter((t) => t[0] !== 'pending' || S.formType === 'payment' || (S.counts.pending || 0) > 0).map((t) => {
       const on = S.tab === t[0];
-      return `<button type="button" role="tab" class="efb efb-ent-tab${on ? ' active' : ''}" id="efbEntTab-${t[0]}" aria-selected="${on ? 'true' : 'false'}" aria-controls="efbEntPanel" tabindex="${on ? '0' : '-1'}" data-ent="tab" data-tab="${t[0]}">${esc(T(t[1], t[2]))} <span class="efb efb-ent-count"><bdi>${num(S.counts[t[0]] || 0)}</bdi></span></button>`;
+      return `<button type="button" role="tab" class="efb efb-ent-tab${on ? ' active' : ''}" id="efbEntTab-${t[0]}" aria-selected="${on ? 'true' : 'false'}" aria-controls="efbEntPanel" tabindex="${on ? '0' : '-1'}" data-ent="tab" data-tab="${t[0]}">${esc(T(t[1], t[2]))} <span class="efb efb-ent-count"><bdi>${num(S.counts[t[0]] || 0)}</bdi></span>${S.counts['new_' + t[0]] ? ` <span class="efb efb-ent-new">${icon('bi-envelope-fill')}<span class="efb visually-hidden">${esc(T('newResponse', 'New Response'))}</span></span>` : ''}</button>`;
     }).join('')}</div>`;
   }
 
@@ -612,7 +612,9 @@
     const state = Number(row.read_);
     const go = () => {
       if (typeof W.fun_open_message_emsFormBuilder === 'function') W.fun_open_message_emsFormBuilder(Number(id), state);
-      if (state === 0 || state === 3) { row.read_ = 1; if (!Number(row.entry_status)) S.counts.unread = Math.max(0, (S.counts.unread || 0) - 1); const tr = D.querySelector(`.efb-ent-row[data-msgid="${Number(id)}"]`); if (tr) tr.classList.remove('efb-ent-unread'); }
+      if (state === 0 || state === 3) { row.read_ = 1; if (!Number(row.entry_status)) S.counts.unread = Math.max(0, (S.counts.unread || 0) - 1); const tr = D.querySelector(`.efb-ent-row[data-msgid="${Number(id)}"]`); if (tr) tr.classList.remove('efb-ent-unread');
+        const k = ['', 'spam', 'trash'][Number(row.entry_status)];
+        if (k && state === 3 && !(S.counts['new_' + k] = Math.max(0, (S.counts['new_' + k] || 0) - 1))) { const n = D.querySelector(`#efbEntTab-${k} .efb-ent-new`); if (n) n.remove(); } }
     };
     post({ action: 'efb_entry_get_Emsfb', msg_id: id }).then((res) => {
       if (res && res.success === true && res.entry) {

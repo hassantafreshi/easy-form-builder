@@ -16,6 +16,8 @@
 .efb-ent-tab { flex: 0 0 auto; border: 0; background: transparent; padding: 8px 12px; border-bottom: 3px solid transparent; color: #334155; white-space: nowrap; min-height: 44px; font-size: .9rem; }
 .efb-ent-tab.active { border-bottom-color: var(--efb-ent-accent); color: var(--efb-ent-accent); font-weight: 600; }
 .efb-ent-tab:focus-visible { outline: 2px solid var(--efb-ent-accent); outline-offset: -2px; }
+.efb-ent-tab .efb-ent-new { position: relative; }
+.efb-ent-tab .efb-ent-new .bi { font-size: .85rem !important; vertical-align: baseline; }
 .efb-ent-count { color: var(--efb-ent-muted); font-weight: 400; unicode-bidi: isolate; }
 
 .efb-ent-filters { margin-bottom: 8px; }
