@@ -446,7 +446,7 @@ async function run() {
           forms: document.querySelectorAll('.body_efb').length,
           wrappers: document.querySelectorAll('.efb-sp').length,
           runtimeCopies: [...document.querySelectorAll('script')]
-            .filter((s) => s.textContent.indexOf('efbStepsSyncEfb') !== -1).length,
+            .filter((s) => /steps-progress-runtime-efb(\.min)?\.js/.test(s.src) || s.textContent.indexOf('window.efbStepsSyncEfb') !== -1).length,
           base: count('.efb-sp .efb.efb-sp__counter{'),
           circles: count('inset-inline-start:50%'),
           pills: count('flex:1 1 170px'),
