@@ -563,7 +563,8 @@ WordPress 6.3 or later and PHP 7.4 or later.
   and the rows of a repeating group): a paid form is sent by itself, a cancelled payment is tried again without
   attaching anything twice. The files belong to the waiting order of that form (`Upload_Guard::order_bucket()`); an order
   started before the update still completes, and asks for the file as before. Needs the newer Persia Pay add-on. An answer whose field is not on the page any more
-  no longer stops the others from coming back. The payment field of 4.3.2 keeps the entry and its files before the visitor
+  no longer stops the others from coming back. A paid visitor who loads the page again before the form is sent still reads
+  that it is paid, with the answers and files, and is not offered the pay button. The payment field of 4.3.2 keeps the entry and its files before the visitor
   leaves and was not affected. Tests: `tests/test-upload-pay-return-http.php`, `tests/test-persiapay-file-return.js`,
   `tests/test-persiapay-cancel-r21.js`.
 * Hardening: the older Stripe, PayPal and Persia Pay fields. PayPal order, capture and subscription ids are read only in

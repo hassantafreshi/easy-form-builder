@@ -9,6 +9,8 @@
  *     another one is attached in its place, then paid;
  *  D. an order whose start gave the page nothing for its files (started before the update): the page asks for the file,
  *     the visitor attaches it and the paid entry is stored.
+ *  E. paid, a required answer still empty, the page is loaded again (twice): it still says paid, with the files and what was
+ *     typed since; after the entry is stored the page opens with an empty form and its pay button.
  * en 1280 and fa_IR 375; no page error, no sideways scroll.
  *
  * Run: EFB_WP_ROOT=<site> EFB_WP_URL=<url> node tests/test-persiapay-file-return.js   (needs vendor/persiapay)
@@ -38,7 +40,7 @@ const ROUTE = /forms\/payment\/persia\/add/;
   po('keys', 'old');
   const made = [], pages = {};
   const form = (name, kind) => { const f = po('legacy-form', 'persiaPay', 'PAY-OUT files ' + name, '', kind); made.push(f.form_id); pages[f.form_id] = ctl('page', f.form_id); return f; };
-  const only = process.env.EFB_ONLY || 'ABCD'; // e.g. EFB_ONLY=D
+  const only = process.env.EFB_ONLY || 'ABCDE'; // e.g. EFB_ONLY=D
   const F = form('single', 'files'), D = form('drop', 'dadfile');
   const entry = (f) => { const e = ctl('entries', f.form_id).pop(); return { read: String(e.read_), rows: e.content.filter((r) => r && typeof r === 'object'), raw: e.raw }; };
   const browser = await W.launch();
@@ -167,6 +169,31 @@ const ROUTE = /forms\/payment\/persia\/add/;
       e = entry(F);
       t(`${tag} D the paid entry holds the file and the answers`, paid(e) && files(e, F.cv).length === 1 && value(e, F.email) === 'mina@example.test', e.rows);
       await p.end(`${tag} D`);
+      }
+
+      /* E */
+      if (only.includes('E')) {
+      p = await open(F);
+      await p.type(F.note, 'my own words'); await p.locator(`[id="${F.o1}"]`).click(); await p.up(F.cv, file('resume.png'));
+      await p.pay('OK');
+      const again = async () => { await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(3500); };
+      const now = () => p.evaluate((f) => { const q = (i) => document.getElementById(i), b = q('persiaPayEfb'); return { pay: !!(b && b.offsetParent), paid: !!(q('afterPayefb') && q('afterPayefb').innerText.trim()), cv: [...q(f.cv + '_').files].map((x) => x.name), note: q(f.note + '_').value, email: q(f.email + '_').value, url: location.search }; }, F);
+      let n = await now();
+      t(`${tag} E paid, the e-mail still empty: nothing was sent`, p.sent === 0 && n.paid && !n.pay, n);
+      await again(); n = await now();
+      t(`${tag} E loaded again: still paid, no pay button, the file and the text are there`, n.paid && !n.pay && String(n.cv) === 'resume.png' && n.note === 'my own words' && !/Authority/.test(n.url), n);
+      await p.shot('E');
+      const step = p.locator('[onclick*=efb_go_to_step_direct]:visible').first();
+      if (await step.count()) { await step.click(); await p.waitForTimeout(900); }
+      await p.type(F.email, 'mina@example.test'); await p.type(F.note, 'other words');
+      await again();
+      for (let k = 0; k < 20 && !p.sent; k++) await p.waitForTimeout(500);
+      t(`${tag} E loaded again with every answer: what was typed since is kept and the form goes on`, await p.done());
+      e = entry(F);
+      t(`${tag} E the paid entry holds the file and the last answers`, paid(e) && files(e, F.cv).length === 1 && value(e, F.email) === 'mina@example.test' && value(e, F.note) === 'other words' && clean(e), e.rows);
+      await again(); n = await now();
+      t(`${tag} E once stored, the page opens as new: the pay button, no file`, n.pay && !n.paid && !n.cv.length, n);
+      await p.end(`${tag} E`);
       }
     }
   } finally {
