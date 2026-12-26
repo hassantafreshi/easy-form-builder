@@ -7,6 +7,7 @@
  *    in again (its row names the choice, not the element: the restore stopped with an error);
  *  3 a list filled from the address can be changed without losing the choices it had;
  *  4 too few or too many paid choices are said before the pay button starts a payment; once it is paid, never again.
+ *  5 a restored switch looks as it was left, and says so.
  *
  * Run: node tests/test-multiselect-comma-r21.js   (EFB_CHROMIUM picks a browser build)
  */
@@ -80,5 +81,13 @@ const HTML = `<!doctype html><meta charset="utf-8"><style>.d-none{display:none}<
   t('4 paid: not refused any more', await problem('mul') === null, await problem('mul'));
   const php = execFileSync('php', ['-r', "define('ABSPATH','/'); function __($s){return $s;} require 'includes/class-Emsfb-choices.php'; $f=array(array('type'=>'payment'),array('id_'=>'c','type'=>'payCheckbox','name'=>'Extras','minSelect'=>2),array('id_'=>'d','type'=>'checkbox','name'=>'Days','minSelect'=>2)); $c=array('id_'=>'c','id_ob'=>'c1'); $d=array('id_'=>'d','id_ob'=>'d1'); $p=array('id_'=>'payment','type'=>'paypal'); $r=function($i) use($f){$x=\\Emsfb\\Choices::count_check($f,$i); return $x?$x['field_id']:'-';}; echo $r(array($c)),$r(array($c,$p)),$r(array($c,$p,$d));"], { cwd: path.join(__dirname, '..') }).toString();
   t('4 the server: a paid choice box is not refused after the payment, an unpaid one still is', php === 'c-d', php);
+  for (const [kept, on] of [['1', 'true'], ['0', 'false']]) {
+    const said = []; const hear = (m) => { if (/EFB restore/.test(m.text())) said.push(m.text()); }; pg.on('console', hear);
+    await load([{ id_: 'swt', id_ob: 'swt_', type: 'switch', value: kept, form_id: 9 }]);
+    await pg.evaluate((o) => { document.body.insertAdjacentHTML('beforeend', `<button type="button" id="swt_" class="btn-toggle ${o === 'true' ? '' : 'active'}" aria-pressed="false"></button>`); return fun_offline_Efb(); }, on);
+    r = await pg.evaluate(() => { const b = document.getElementById('swt_'); return [String(b.classList.contains('active')), b.getAttribute('aria-pressed')]; }); pg.off('console', hear);
+    t(`5 a switch kept as ${kept} is shown that way, without a script error`, r[0] === on && r[1] === on && !said.length, { r, said });
+  }
+
   await br.close(); console.log(`\nRESULTS: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

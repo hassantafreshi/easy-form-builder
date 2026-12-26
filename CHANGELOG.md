@@ -9,6 +9,16 @@ published add their lines to the 4.3.2 section below.
 Database version 1.3 → 1.13 (the steps run automatically on the first request after the update). Requires
 WordPress 6.3 or later and PHP 7.4 or later.
 
+* Fixed (Persia Pay add-on, the older field that leaves the page): the way back from the bank. The bank may open another
+  tab or another browser: the answers and the files wait on the site for a day at most (an option `emsfb_ppay_…`, no
+  password, not after the entry is stored) under a random key that only the bank's return address carries, and the page the
+  bank opens asks for them (`POST Emsfb/v1/forms/payment/persia/back`). An order started before the update keeps the
+  visitor's own answers where a field has a default value, and every file that is needed again is named at its field at
+  once. A stored entry stays stored for the visitor: Back, a reload or the bank's address again show the confirmation code,
+  also when the answer to the send was lost on the way, and the form's own address opens a new form. A return that no
+  open payment belongs to is said in a sentence. A kiosk page keeps nothing on the site.
+  A restored switch looks as it was left. Tests: `tests/test-persiapay-file-return.js`,
+  `tests/test-upload-pay-return-http.php`, `tests/test-multiselect-comma-r21.js`.
 * Fixed: the page of a found request (confirmation-code finder). In themes that paint every button or field the reply
   box keeps its own look: the file field behind the paperclip is not shown, the buttons of the editor, the download and
   the Reply button are readable at rest, under the mouse and with the focus, and the focus is seen. Own CSS for these
@@ -16,6 +26,10 @@ WordPress 6.3 or later and PHP 7.4 or later.
   Colors & Fonts are used. The box opens on the head of the newest message (it opened on its end), shows a whole short
   message on a phone, and the Reply button no longer falls out of the card on a phone held sideways. Right to left on a
   phone the download button stays inside its message. A reply is labelled "Message" in the site's language.
+  The paperclip shows again that files are attached, the button that takes a file out is part of this and names its file;
+  Bold, Italic, Underline and Clear have their names in the site's language and say when they are on, the editor is a
+  named text box; after a reply the focus stays in the box. A map answer shows its label and coordinates where the map
+  script is not on the page; a paid list without a price of its own has no empty price mark.
   Test: `tests/test-found-request-box-browser.js`.
 * Fixed (support report, also in 4.3.1.1): a signature pad did not draw on phones when a speed plugin delays
   JavaScript (Hummingbird / WP Rocket / LiteSpeed "delay JS"): the field's inline script called `fun_event_esign_efb()`

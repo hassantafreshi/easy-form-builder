@@ -9,7 +9,9 @@
  *  3. what is refused stays refused: before the payment, for another order, another form, another field, another file, a
  *     file the starting page did not upload, the first page's own token in a new session, an order that is completed;
  *  4. an order that was started before the update (its start names no session): the file is attached again in the new page
- *     and the entry is stored.
+ *     and the entry is stored;
+ *  5. the page the bank opens in another tab or browser asks for its order with the key of the return address: the answers
+ *     while the order waits, the confirmation code once it is stored, nothing without the right key and authority.
  *
  * Run (under the e2e lock): source the e2e env; php tests/test-upload-pay-return-http.php
  */
@@ -148,6 +150,31 @@ try {
 	$re = $upload($N, $F, $F['cv'], 'again.png');
 	$r = $send($N, $F, array($re), $five, $auth5);
 	t('4 attached again: the paid entry is stored', array(!empty($r['success']), (string) $entry($F, $five)['read_'], $urls($entry($F, $five))), array(true, '0', array($re['n'])));
+
+	/* ---------------------------------------------------------------- 5 */
+	$ask = function ($k, $a) use ($H) { $r = $H->http('POST', '/wp-json/Emsfb/v1/forms/payment/persia/back', array('k' => $k, 'a' => $a)); return array($r['status'], EfbF11Http::answer($r)); };
+	$P = $page($F);
+	$cv = array('_nam' => 'my cv.png', 'form_id' => $F['form_id']) + $upload($P, $F, $F['cv'], 'cv.png');
+	$more = array($cv, array('id_' => $F['note'], 'type' => 'text', 'value' => 'two < three <b>bold</b>', 'form_id' => $F['form_id']), array('id_' => 'pw1', 'type' => 'password', 'value' => 'not-kept', 'form_id' => $F['form_id']), array('id_' => 'other', 'type' => 'text', 'value' => 'x', 'form_id' => $G['form_id']));
+	$add6 = $start($P, $F, $more);
+	$six = (string) ($add6['id'] ?? '');
+	$b = $bank(1);
+	parse_str((string) parse_url((string) $b['url'], PHP_URL_QUERY), $q);
+	$key = (string) ($q['efb_pp'] ?? '');
+	t('5 the return address carries a key, the page is not told it', array(preg_match('/^[A-Za-z0-9]{32}$/', $key), $key !== '' && strpos(json_encode($add6), $key) !== false), array(1, false));
+	$H->fresh_jar(); // another browser: no cookie, no nonce
+	list(, $d) = $ask($key, $b['authority']);
+	$by = array_column((array) ($d['rows'] ?? array()), null, 'id_');
+	t('5 another browser: the waiting order with its answers', array($d['state'] ?? '', $d['id'] ?? '', $d['form'] ?? 0, $by[$F['email']]['value'] ?? '', $by[$F['radio']]['value'] ?? ''), array('open', $six, $F['form_id'], 'payer@example.test', 'Adult'));
+	t('5 ... the file by its name, with the proof of this order', array($by[$F['cv']]['_nam'] ?? '', $by[$F['cv']]['_ord'] ?? '', $by[$F['cv']]['ut'] ?? ''), array('my cv.png', $six, $add6['ut'][$cv['n']] ?? '-'));
+	t('5 ... no password, nothing of another form, no markup', array(isset($by['pw1']), isset($by['other']), strpos((string) ($by[$F['note']]['value'] ?? ''), '<b>')), array(false, false, false));
+	t('5 another authority, an unknown key, no key: nothing', array($ask($key, str_pad('A', 36, '1'))[1]['state'] ?? '', $ask(str_repeat('a', 32), $b['authority'])[1]['state'] ?? '', $ask('', $b['authority'])[0]), array('none', 'none', 401));
+	$r = $send($page($F), $F, array($by[$F['cv']] + array('n' => $cv['n'])), $six, $b['authority']);
+	t('5 sent from there: the entry is stored with the file', array(!empty($r['success']), $urls($entry($F, $six))), array(true, array($cv['n'])));
+	list(, $d) = $ask($key, $b['authority']);
+	t('5 stored: the confirmation code, no answers any more', array($d['state'] ?? '', $d['id'] ?? '', $d['rows'] ?? null), array('done', $six, array()));
+	$add7 = $start($page($F), $F, array(), array('keep' => 0));
+	t('5 a kiosk page keeps nothing', array(!empty($add7['success']), strpos((string) $bank(0)['url'], 'efb_pp')), array(true, false));
 } catch (Throwable $ex) {
 	t('no error: ' . $ex->getMessage() . ' (' . $ex->getLine() . ')', false);
 }

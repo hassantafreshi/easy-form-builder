@@ -1,7 +1,7 @@
 <?php
 /* Local test site only (f11-http-lib.php temp_mu(), wp-env.js tempMu): a stand-in for ZarinPal's request.json and
  * verify.json, used by the older Persia Pay field. An authority is paid when the test says so:
- * POST efb-e2e/v1/zp-return {pay: 1} pays the newest one and answers it. */
+ * POST efb-e2e/v1/zp-return {pay: 1} pays the newest one and answers it, with the address the bank was given (url). */
 namespace Emsfb;
 if ( defined( 'ABSPATH' ) && ! function_exists( 'Emsfb\\curl_init' ) ) {
 	function curl_init( $u = null ) { return (object) array( 'u' => (string) $u, 'b' => '' ); }
@@ -15,6 +15,7 @@ if ( defined( 'ABSPATH' ) && ! function_exists( 'Emsfb\\curl_init' ) ) {
 			$a = 'A' . str_pad( (string) wp_rand( 1, 999999999 ), 35, '0', STR_PAD_LEFT );
 			$s[ $a ] = 0;
 			$s['last'] = $a;
+			$s['url'] = (string) ( $b['callback_url'] ?? '' );
 			update_option( 'efb_e2e_payout_zr', $s, false );
 			return wp_json_encode( array( 'data' => array( 'code' => 100, 'message' => 'Success', 'authority' => $a ), 'errors' => array() ) );
 		}
@@ -26,7 +27,7 @@ if ( defined( 'ABSPATH' ) && ! function_exists( 'Emsfb\\curl_init' ) ) {
 			$s = (array) get_option( 'efb_e2e_payout_zr', array() );
 			$a = isset( $s['last'] ) ? $s['last'] : '';
 			if ( $a !== '' && $r['pay'] ) { $s[ $a ] = 1; update_option( 'efb_e2e_payout_zr', $s, false ); }
-			return array( 'authority' => $a );
+			return array( 'authority' => $a, 'url' => isset( $s['url'] ) ? $s['url'] : '' );
 		} ) );
 	} );
 }

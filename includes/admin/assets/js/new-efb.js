@@ -1001,7 +1001,8 @@ async function fun_offline_Efb() {
         el=value.type;
         break;
       case 'switch':
-        document.getElementById(value.id_ob).checked = value.value == "On" ? true : false;
+        el = document.getElementById(`${value.id_}_`);
+        el.setAttribute('aria-pressed', el.classList.toggle('active', /^(1|on)$/i.test(value.value)));
         el=value.type;
         break;
       case 'rating':
