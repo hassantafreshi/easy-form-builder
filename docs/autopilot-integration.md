@@ -2565,5 +2565,6 @@ Nothing here breaks an existing AutoPilot call. What changed for code that reads
   `emsfb_secrets_at_rest` is now `2`. Add-ons read secrets through `get_setting_Emsfb()` or these helpers, never the
   raw option. AutoPilot never writes these options.
 - **Older date pickers (U7).** `script_loader_tag` drops the add-ons' own jQuery copies (handles
-  `persiandatapicker-jq-efb`, `hijri-query3-4-1-jq-efb`); both pickers run on WordPress's jQuery.
+  `persiandatapicker-jq-efb`, `hijri-query3-4-1-jq-efb`); both pickers run on WordPress's jQuery. The add-ons
+  after 1.0.1 bring no jQuery of their own; the filter stays for the installed older ones.
 - **SMS without an admin phone (U6).** `\Emsfb\Email_Monitor::sms_phone_missing( $settings )`; notice id `sms_phone`.
