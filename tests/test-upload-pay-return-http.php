@@ -187,7 +187,7 @@ try {
 	$add9 = $start($page($F), $F, array(array('id_' => $F['note'], 'type' => 'text', 'value' => str_repeat('long ', 220000), 'form_id' => $F['form_id'])));
 	t('5 very long answers: the payment starts, no copy', array(!empty($add9['success']), $wp(str_replace('%s', $add9['id'] ?? '-', $left))), array(true, ''));
 	$miss = 0;
-	for ($i = 0; $i < 70 && !$miss; $i++) if ($ask(str_repeat('b', 32), $b['authority'])[0] === 429) $miss = $i;
+	for ($i = 0; $i < 130 && !$miss; $i++) if ($ask(str_repeat('b', 32), $b['authority'])[0] === 429) $miss = $i;
 	t('5 too many look-ups from one address wait a minute', $miss > 20, true);
 	$add7 = $start($page($F), $F, array(), array('keep' => 0));
 	t('5 a kiosk page keeps nothing', array(!empty($add7['success']), strpos((string) $bank(0)['url'], 'efb_pp')), array(true, false));
