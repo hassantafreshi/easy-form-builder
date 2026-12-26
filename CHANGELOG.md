@@ -22,6 +22,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   other buttons (black before). The step names of the classic step bar are a little smaller on a phone, so a word such as
   "Information" is not broken. While an older payment add-on waits for its update, a visitor on an open page reads that
   online payment is not available right now, not the text meant for the owner.
+* Added: WordPress' privacy policy guide names the copy of the answers the older Persia Pay field keeps while the visitor
+  is at the bank (Persia Pay add-on).
 * Fixed (payment fields): coming back from the payment page. As long as nobody knows whether a payment was made (Back, a
   reload, a new tab, the provider's cancel link while a payment is under way), the page says so, asks again and never says
   that nothing was charged. "Try again" and a form sent again after a payment ask the provider about the earlier payment
