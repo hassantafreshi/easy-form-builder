@@ -56,7 +56,7 @@ function efb_l10n_scan($src) {
 	$fn = '(esc_html__|esc_attr__|__|esc_html_x|_x|esc_attr_x)';
 	$found = array();
 	$res = array(
-		'/["\']([A-Za-z0-9_]+)["\']\s*=>\s*\$state\s*&&\s*isset\s*\(\s*\$ac->text->\1\s*\)\s*\?\s*\$ac->text->\1\s*:\s*((?:(?!=>).){0,400}?)' . $fn . '\s*\(\s*' . $lit . '\s*,\s*' . $lit . '?/s',
+		'/["\']([A-Za-z0-9_]+)["\']\s*=>\s*(?:\$state\s*&&\s*isset\s*\(\s*\$ac->text->\1\s*\)\s*\?\s*\$ac->text->\1\s*:|static fn\(\) =>)\s*((?:(?!=>).){0,400}?)' . $fn . '\s*\(\s*' . $lit . '\s*,\s*' . $lit . '?/s',
 		'/["\']([A-Za-z0-9_]+)["\']\s*=>\s*()(?:\/\*(?:(?!\*\/).)*\*\/\s*)?' . $fn . '\s*\(\s*' . $lit . '\s*,\s*' . $lit . '?/s',
 	);
 	foreach ($res as $re) {

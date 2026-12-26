@@ -121,7 +121,8 @@ site for good. Now:
   "Show changed only". `efb_var.l10n.o` gives the defaults of the changed phrases. The save sends only the changes.
 - **When you reword a phrase:** run `php tests/core-i18n/l10n-legacy-snapshot.php` (it reads 4.3.1 and the 4.3.2 test build from git
   and writes the snapshot of their defaults that this version words differently). `tests/test-l10n-overrides.php` fails
-  until you do. Only the shapes `"key" => $state && isset($ac->text->key) ? … : __('…')` and `'key' => __('…')` in
+  until you do. Only the shapes `"key" => static fn() => __('…')` (a phrase is translated when it is asked for),
+  `"key" => $state && isset($ac->text->key) ? … : __('…')` and `'key' => __('…')` in
   `text_efb()` and `includes/phrases.php` are read; a phrase built another way (sprintf, a computed value) has no
   snapshot entry and is compared with the current defaults only.
 - **Tests:** `tests/test-l10n-overrides.php` (pure), `tests/test-l10n-overrides-http.php` (the move, the runtime merge,

@@ -182,7 +182,7 @@ $keys = array('mskFormat', 'mskNone', 'mskCustom', 'mskCustomHelp', 'mskPreview'
 	'mskCustomHelpCase', 'mskCustomHelpAlt', 'mskCase', 'mskCaseNone', 'mskCaseUpper', 'mskCaseLower', 'mskKeyboard', 'mskKbAuto', 'mskKbText', 'mskKbNumeric', 'mskKbDecimal', 'mskKbTel', 'mskKbEmail', 'mskKbUrl', 'mskKbNone');
 $missing = array();
 foreach ($keys as $k) {
-	if (!preg_match('/"' . $k . '" => \$state && isset\(\$ac->text->' . $k . '\) \? \$ac->text->' . $k . " : esc_html__\\('[^']+','easy-form-builder'\\),/", $fsrc)) {
+	if (!preg_match('/"' . $k . '" => static fn\(\) => ' . "esc_html__\\('[^']+','easy-form-builder'\\),/", $fsrc)) {
 		$missing[] = $k;
 	}
 }

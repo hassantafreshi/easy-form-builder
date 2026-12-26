@@ -198,7 +198,7 @@ $GLOBALS['efb_loc'] = 'fa_IR';
 t( 'U2 fa: a phrase the pack (or the owner) has is not touched', emsfb_vrf_phrase_efb( 'vrfSend', 'کد را بفرست' ) === 'کد را بفرست' );
 $src = (string) file_get_contents( dirname( __DIR__ ) . '/includes/functions.php' );
 foreach ( array( 'vrfSend', 'vrfVerify', 'vrfResend', 'vrfResendIn', 'vrfSentEmail', 'entShowingXY' ) as $k ) {
-	t( "U2: the phrase system's {$k} goes through emsfb_vrf_phrase_efb()", (bool) preg_match( '/"' . $k . '" => \$state && isset\(\$ac->text->' . $k . '\) \? \$ac->text->' . $k . ' : emsfb_vrf_phrase_efb\(\'' . $k . '\'/', $src ) );
+	t( "U2: the phrase system's {$k} goes through emsfb_vrf_phrase_efb()", (bool) preg_match( '/"' . $k . '" => static fn\(\) => emsfb_vrf_phrase_efb\(\'' . $k . '\'/', $src ) );
 }
 
 // ---- U2: entries list

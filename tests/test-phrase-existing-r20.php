@@ -158,7 +158,7 @@ t( 'a pack without "Please Wait": the English phrase whole (never "Send code (0:
 $GLOBALS['efb_ar'] = $keep;
 t( 'the pack\'s (or the owner\'s) own label is kept', 'کد پیامک‌شده' === $at( 'fa_IR', false, function () { return emsfb_vrf_phrase_efb( 'vrfCodeLabel', 'کد پیامک‌شده' ); } ) );
 $src = (string) file_get_contents( dirname( __DIR__ ) . '/includes/functions.php' );
-t( 'the phrase system\'s vrfCodeLabel goes through emsfb_vrf_phrase_efb()', (bool) preg_match( '/"vrfCodeLabel" => \$state && isset\(\$ac->text->vrfCodeLabel\) \? \$ac->text->vrfCodeLabel : emsfb_vrf_phrase_efb\(\'vrfCodeLabel\'/', $src ) );
+t( 'the phrase system\'s vrfCodeLabel goes through emsfb_vrf_phrase_efb()', (bool) preg_match( '/"vrfCodeLabel" => static fn\(\) => emsfb_vrf_phrase_efb\(\'vrfCodeLabel\'/', $src ) );
 
 // ---- "1 entry moved back from spam."
 $P = array( 'other' => esc_html( '%s entries moved back from spam.' ), 'one' => esc_html( '%s entry moved back from spam.' ), 'en' => 1 );

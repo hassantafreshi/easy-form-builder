@@ -186,7 +186,7 @@ switch ( $scenario ) {
 		check( 'a CAPTCHA add-on is named by its product name', 'Cloudflare Turnstile' === $fn->get_addon_recovery_label_efb( 'AdnCTS' ) );
 		check( 'the names that were right before stay', 'Persia Payment' === $fn->get_addon_recovery_label_efb( 'AdnPPF' ) && 'Conditional Logic' === $fn->get_addon_recovery_label_efb( 'AdnSMF' ) );
 		$phr = $src( 'includes/functions.php' );
-		check( 'those names are the very phrases of the Add-ons page cards (one translation for both)', false !== strpos( $phr, "\"TAdnACL\" => \$state && isset(\$ac->text->TAdnACL) ? \$ac->text->TAdnACL : esc_html__('Access List'" ) && false !== strpos( $phr, "esc_html__('Mollie payments'" ) );
+		check( 'those names are the very phrases of the Add-ons page cards (one translation for both)', false !== strpos( $phr, "\"TAdnACL\" => static fn() => esc_html__('Access List'" ) && false !== strpos( $phr, "esc_html__('Mollie payments'" ) );
 		break;
 
 	case 'block_screen':

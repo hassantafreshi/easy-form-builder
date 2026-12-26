@@ -27,7 +27,7 @@ $blocked = 'This form cannot be sent right now. Please contact the site owner.';
 vt('the sentence exists (Verification::TEXTS vrfFormBlocked)', isset(V::TEXTS['vrfFormBlocked']) ? V::TEXTS['vrfFormBlocked'] : null, $blocked);
 vt('the page gets it (public_keys)', in_array('vrfFormBlocked', V::public_keys(), true), true);
 $fn_src = file_get_contents(__DIR__ . '/../includes/functions.php');
-vt('the phrase system has it, with a translator comment', (bool) preg_match('#/\* translators:[^\n]*\*/\s*\n\s*"vrfFormBlocked" => \$state && isset\(\$ac->text->vrfFormBlocked\)#', $fn_src), true);
+vt('the phrase system has it, with a translator comment', (bool) preg_match('#/\* translators:[^\n]*\*/\s*\n\s*"vrfFormBlocked" => static fn\(\) => esc_html__\(#', $fn_src), true);
 
 $db = vt_env();
 vt_provider(array('ir'));

@@ -159,7 +159,7 @@ t('6 every message key in the public subset', $miss_pub, array());
 $fn = file_get_contents(__DIR__ . '/../includes/functions.php');
 $miss = array();
 foreach (Field_Rules::DEFAULTS as $k => $en) {
-	if (strpos($fn, '"' . $k . '" => $state && isset($ac->text->' . $k . ') ? $ac->text->' . $k . " : esc_html__('" . str_replace("'", "\\'", $en) . "','easy-form-builder')") === false) $miss[] = $k;
+	if (strpos($fn, '"' . $k . '" => static fn() => ' . "esc_html__('" . str_replace("'", "\\'", $en) . "','easy-form-builder')") === false) $miss[] = $k;
 }
 t('6 text_efb() has every default with the same English text', $miss, array());
 

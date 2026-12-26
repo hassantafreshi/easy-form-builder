@@ -31,7 +31,7 @@ const cat = fs.readFileSync(path.join(root, 'includes/class-Emsfb-addon-catalog.
 
 /* The phrase list's English, as efb_var.text carries it. */
 const text = {};
-const phraseRe = /"([A-Za-z0-9_]+)" => \$state && isset\(\$ac->text->\1\) \? \$ac->text->\1 : esc_html__\('((?:[^'\\]|\\.)*)','easy-form-builder'\)/g;
+const phraseRe = /"([A-Za-z0-9_]+)" => static fn\(\) => esc_html__\('((?:[^'\\]|\\.)*)','easy-form-builder'\)/g;
 let m;
 while ((m = phraseRe.exec(fnPhp))) text[m[1]] = m[2].replace(/\\'/g, "'");
 const start = val.indexOf('function show_setting_up_easy_form_builder_Efb()');

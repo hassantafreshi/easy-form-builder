@@ -10,7 +10,7 @@
  */
 require_once __DIR__ . '/wp-env.php';
 const LOAD01_MAX = array( 'plain' => 2, 'form' => 7, 'pages' => 8 ); // measured 0, 3 and 5; a query more needs a reason
-const LOAD01_TEXTS = 6000; // the plugin's phrases a request asks for: its list is built once, for all who take a few of it (six times on wp-admin's screens before: 21,000)
+const LOAD01_TEXTS = 2500; // phrases a request translates: measured 1,550 and 700; the whole list is 3,900 (built six times on wp-admin's screens before)
 $wp_load = efb_test_wp_load();
 
 if ( isset( $argv[1] ) && '--child' === $argv[1] ) {
@@ -86,7 +86,7 @@ foreach ( array( 'plain' => 'a page without a form', 'form' => 'a page with a si
 	t( "{$name}: both requests really drew it ({$off['n']} queries without the plugin, {$on['n']} with it)", $real, json_encode( array( array_diff_key( $off, array( 'by' => 1 ) ), array_diff_key( $on, array( 'by' => 1 ) ) ) ) );
 	t( "{$name}: at most " . LOAD01_MAX[ $k ] . " queries more with the plugin ({$more})", $real && $more <= LOAD01_MAX[ $k ], implode( "\n       ", $on['by'] ) );
 	t( "{$name}: no translation is asked for before init", ! $on['early'], implode( ' | ', array_unique( $on['early'] ) ) );
-	t( "{$name}: the phrases are built at most once ({$on['texts']} asked for)", $on['texts'] <= LOAD01_TEXTS );
+	t( "{$name}: only the phrases it needs are translated ({$on['texts']} asked for)", $on['texts'] <= LOAD01_TEXTS );
 }
 echo "\nRESULTS: {$pass} passed, {$fail} failed\n";
 exit( $fail ? 1 : 0 );

@@ -196,7 +196,7 @@ st('the gate runs inside the per-row validation (only submitted rows are checked
 st('the gate never reads a regex from the request', strpos($gate, '$request_data') === false && strpos($gate, '$_POST') === false && strpos($gate, 'preg_match') === false);
 $fsrc = file_get_contents(__DIR__ . '/../includes/functions.php');
 foreach (array('mskFormat_', 'mskChecksum_', 'mskRule_', 'mskIncomplete_') as $k) {
-	st("phrase $k in text_efb()", preg_match('/"' . $k . '" => \$state && isset\(\$ac->text->' . $k . '\)/', $fsrc) === 1);
+	st("phrase $k in text_efb()", preg_match('/"' . $k . '" => static fn\(\) => /', $fsrc) === 1);
 }
 
 echo "\n========================================\n";
