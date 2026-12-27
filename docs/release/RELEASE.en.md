@@ -131,11 +131,11 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | logic.zip | AdnSMF | 1.0.1 | 4.4.0 | 545580 | `b9e3258c886b47724ae10dd51ded40c82e3e8553034eb17911affa0abbce0451` | changed |
    | mollie.zip | AdnMOL | 1.2.1 | 4.4.0 | 28001 | `6e7eea294a5996fbcc8477b7df2fd1f69d7d591fdc85c17fa3d65d8d7b29655b` | new |
    | offline.zip | AdnOF | - | 4.3.1 | 1998551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | changed |
-   | omise.zip | AdnOMS | 1.0.1 | 4.4.0 | 25586 | `1d6a9186bceeaab6ec5cb884166faa7593202be02b55f1596706b21b092b27f1` | new |
-   | paymob.zip | AdnPMB | 1.1.1 | 4.4.0 | 46520 | `ffdbf43328d36aff2ac94220ea8248d61d03404f95511f447b9d86b6bbee7e00` | new |
+   | omise.zip | AdnOMS | 1.0.1 | 4.4.0 | 25564 | `d190c6c2b5769bfcf961789b4ac471b67faa303315e1e74d3ab8339f9a9b7cef` | new |
+   | paymob.zip | AdnPMB | 1.1.1 | 4.4.0 | 46525 | `946b4a2560067a46bbd9c5b4739fbd916da2fa075ed4015d3b35944497ad7734` | new |
    | paypal.zip | AdnPAP | 1.0.3 | 4.4.0 | 416446 | `57935aee4cdebca58c1be921061b53091eed2320591d6686bb88708338324969` | changed |
    | payplug.zip | AdnPPG | 1.0.1 | 4.4.0 | 30940 | `130763710fc4a9cebcb6fd346594341404b53bcdba96505e3c9714ffdae06f2e` | new |
-   | paytabs.zip | AdnPTB | 1.0.1 | 4.4.0 | 36286 | `fc43cd7ae595d81f4a33f2685297e9da29abb2daf71f70c045006ed546d26fe2` | new |
+   | paytabs.zip | AdnPTB | 1.0.1 | 4.4.0 | 36213 | `890bd5bf272b6b959ec6828e0036a25b509be9c9e6e307ea6295a15914e453aa` | new |
    | persiadatepicker.zip | AdnPDP | 1.0.4 | 4.3.1 | 17836 | `be109d5bad73a1ca3c86ad4f8cae2e48c103da7dc8155573f8363e0d202ff413` | changed |
    | persiapay.zip | AdnPPF | 1.0.9 | 4.4.0 | 71694 | `81ef5307e613ae6733970543a59c244afcce246c91df8dea6c01c2ae3a46cf83` | changed |
    | question-captcha.zip | AdnQCP | 1.0.1 | 4.4.0 | 13457 | `9f50ccd3a1e0b6903f9dec4c9d686e22c3225f66008ee10d510c181913a113cf` | new |
@@ -145,7 +145,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | telegram.zip | AdnTLG | 1.0.2 | 4.3.1 | 609274 | `679013beaaaad5d19520ab13c652df23e6badb97eaed23a551e0d1e545f02655` | changed |
    | turnstile.zip | AdnCTS | 1.0.1 | 4.4.0 | 9477 | `5d77c9dd5f1cbdc36f61246f30cfb3da6dd18d4fe5ea1b6adc115ff70b71c909` | new |
    | typed-signature.zip | AdnTSG | - | 4.4.0 | 115439 | `a7d03542d33851704eacfa4f2a8c8c075107842c29c31130afd28a4ae15ac4b3` | new |
-   | xendit.zip | AdnXND | 1.1.2 | 4.4.0 | 39301 | `a1272b04835697489103e27f6faaee7f23d02aa116d8992cdc121c54770e792f` | new |
+   | xendit.zip | AdnXND | 1.1.2 | 4.4.0 | 39312 | `98df73e19a35e768508c9d99b03527225b9e1ac8a9b937ff1b16e85afb78531d` | new |
 
    Folders with no zip: composer, tests, and import-export (it holds only a roadmap). offline is data only (JSON), with no
    PHP file that could declare a version. `7.123.0` in `stripe/stripe-php/lib/Stripe.php` is the bundled Stripe SDK's
