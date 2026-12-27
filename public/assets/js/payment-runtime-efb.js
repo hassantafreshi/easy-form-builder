@@ -15,6 +15,8 @@
    var V = root.efb_pay_vars || { rest: '', text: {}, gateways: {} };
    var C = function () { return root.efbPayCoreEfb; };
    var T = function (k) { return (V.text && V.text[k]) || ''; };
+   /** For a request that ended without an answer of the site (it died, an empty or unreadable answer): nobody knows more. */
+   var noWord = function () { return T('tryLater') || T('noScript'); };
    var PENDING = {};
    var adapters = {};
 
@@ -169,7 +171,7 @@
          // the "applied" line as if the new address were checked: it says so, and the next change of the address tries again.
          if (silent === true && !(d && d.ok) && (!d || !d.code || d.code === 'efb_rate_limited')) { el._cpnMail = ''; if (el._cpnText) couponMsg(el, el._cpnText + ' ' + T('cpnRecheckPay'), ''); return; }
          el._cpnUsed = d && d.code === 'coupon_email_used' ? code : '';
-         if (!d || !d.ok || !d.coupon) { if (silent === true) { el._cpnRefused(d.m, true); return; } el._coupon = null; couponMsg(el, (d && d.m) || T('noScript'), 'error'); refresh(el); return; }
+         if (!d || !d.ok || !d.coupon) { if (silent === true) { el._cpnRefused(d.m, true); return; } el._coupon = null; couponMsg(el, (d && d.m) || noWord(), 'error'); refresh(el); return; }
          el._coupon = d.coupon;
          el._cpnEmail = !!d.per_email;
          inp.value = d.coupon.code;
@@ -621,7 +623,7 @@
          var n = new Error(T('network')); n.efbNetwork = true; throw n;
       }
       try { return await resp.json(); } catch (e) {
-         var x = new Error(T('noScript')); throw x;
+         var x = new Error(noWord()); throw x;
       }
    }
 
@@ -683,7 +685,7 @@
          if (d.code === 'quote_changed' && d.total_minor) {
             el.querySelectorAll('[data-pf-total],[data-pf-amount]').forEach(function (n) { n.textContent = fmt(el, d.total_minor, d.currency); });
          }
-         var m = d.m || (json && json.data && json.data.m) || (d.code === 'efb_rate_limited' ? T('rateLimited') : T('noScript'));
+         var m = d.m || (json && json.data && json.data.m) || (d.code === 'efb_rate_limited' ? T('rateLimited') : noWord());
          fail(m, d.field_id ? { field_id: d.field_id } : {}, d.code);
          // The server's payer check (or the provider refusing a payer value): the message at that field too.
          if (d.field_id && (d.code === 'payer_missing' || d.code === 'payer_invalid')) fieldMessage(el, d.field_id, m);
@@ -722,7 +724,7 @@
          if (btn) { btn.removeAttribute('aria-busy'); btn.disabled = false; }
          el._attempt = null; // answers changed now, then Pay: another attempt, not this one's stored answers
          if (isEarlier(d)) { earlier(el, fid, ref, d); return false; }
-         status(el, d.m || (netErr ? T('network') : T('noScript')), 'error');
+         status(el, d.m || (netErr ? T('network') : noWord()), 'error');
          el._retryable = d.code !== 'retry_unavailable'; refresh(el);
          return false;
       }

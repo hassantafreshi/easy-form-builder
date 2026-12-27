@@ -54,7 +54,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   asked for a single payment). "Try again" in two tabs at once, or once more after its answer was lost: the page follows
   the payment that is open, and the entry and its mails are complete before another one is closed. Of several starts at the
   same moment the server lets exactly one go on, also at a gateway that cannot close an order; the second press about one
-  payment says nothing about a newer one; while a payment is being prepared the page asks to wait a moment. For add-ons: `Gateway::cancel()` returns ok only when nobody can pay any more, and
+  payment says nothing about a newer one; while a payment is being prepared the page asks to wait a moment. A request that
+  slept for minutes in the middle of a start looks once more before it stores one, and leaves the lock of a newer request
+  alone. A payment request that ended without an answer (an empty answer, a server error) reads "Something went wrong.
+  Please try again in a moment.", not that the form cannot take payments. For add-ons: `Gateway::cancel()` returns ok only when nobody can pay any more, and
   `Remote_State` has `processing`. Tests: `tests/test-pay-earlier-attempt.php`, `tests/test-pay-back-wp.js`.
   Which add-ons close the earlier payment: Stripe (the Checkout Session is expired), PayPal (an order that was closed is
   not captured), Omise (the QR code is expired), Mollie, Payplug and Xendit (as before). PayTabs, Paymob, Tap and ZarinPal
@@ -86,7 +89,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   copy of the settings in the option `emsfb_settings` holds the keys again while the site is prepared. After the next
   update a key changed in the older version wins, also in the new payment field's settings where these still held the
   replaced key; the replaced one is kept encrypted. Older payment forms do not move by themselves while the site is
-  prepared. New: `includes/payments/class-Emsfb-payment-keys-back.php`; test: `tests/test-pay-keys-goback.php`.
+  prepared. A move that was interrupted for a while and wakes late leaves the keys whole. New:
+  `includes/payments/class-Emsfb-payment-keys-back.php`; test: `tests/test-pay-keys-goback.php`.
 * Fixed (payment fields that leave the page): a visitor who comes back from the bank while the site does not answer
   (connection lost, an error page, too many requests) reads that the payment is being checked. Until a real answer has
   come the reference stays in the address and in the tab, the form takes no second payment (every gateway of the form, a

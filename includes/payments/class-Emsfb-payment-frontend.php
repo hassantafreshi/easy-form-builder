@@ -66,6 +66,7 @@ class Frontend {
 			'titleOk'    => __( 'Payment successful', 'easy-form-builder' ),
 			'titleFail'  => __( 'Payment not completed', 'easy-form-builder' ),
 			'noScript'   => __( 'This form cannot take payments at the moment. Please contact the site owner.', 'easy-form-builder' ),
+			'tryLater'   => __( 'Something went wrong. Please try again in a moment.', 'easy-form-builder' ),
 			'min'        => /* translators: %s: the amount with its currency */ __( 'The amount must be at least %s.', 'easy-form-builder' ),
 			'max'        => /* translators: %s: the amount with its currency */ __( 'The amount must be at most %s.', 'easy-form-builder' ),
 			/* translators: %1$s: payment method, %2$s: amount with currency */

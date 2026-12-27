@@ -12,7 +12,8 @@
  *    everything right → one create request;
  *  4 the server's field answer (payer_invalid with field_id) is shown at that field too;
  *  5 the provider's refusal (insufficient funds), EFB's rate limit and a network failure each have
- *    their own words, never "cannot take payments";
+ *    their own words, never "cannot take payments"; the same for a request that ended without an answer (it died, an
+ *    empty or unreadable answer, WordPress' own error): try again in a moment, never "not charged";
  *  6 back from the provider's cancel link (efb_pc=1) while still open → "You left the payment page
  *    before paying …" and Try again;
  *  7 right to left (Arabic): the message is drawn in the field's slot, the page has no horizontal
@@ -115,7 +116,7 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   const browser = await launch();
   const page = await browser.newPage();
   const calls = [];
-  let answer = null; let statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 }; let abort = false; let lost = null; let left = 0; let byUid = {}; let next = { type: 'none' };
+  let answer = null; let statusAnswer = { state: 'pending', form_id: 9, poll_until: 0 }; let abort = false; let lost = null; let left = 0; let byUid = {}; let next = { type: 'none' }; let died = null;
   await page.route('**/*', async (route) => {
     const u = route.request().url();
     if (u.indexOf(ORIGIN + '/?') === 0 || u === ORIGIN + '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body></body></html>' });
@@ -127,6 +128,7 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
     if (m[1] === 'status' && lost && left-- > 0) return lost === 'abort' ? route.abort('internetdisconnected') : route.fulfill(lost);
     if (m[1] === 'status') return route.fulfill(Object.assign(statusAnswer.state === 'unknown' ? { status: 404 } : {}, { contentType: 'application/json', body: JSON.stringify(statusAnswer) }));
     if (abort) return route.abort('internetdisconnected');
+    if (died) return route.fulfill(died);
     if (answer) return route.fulfill({ status: answer.status || 200, contentType: 'application/json', body: JSON.stringify(answer.body) });
     const pay = { uid: 'Caaaaaaaaaaaaaaaaaaaaa', sig: 'b'.repeat(32), gateway: 'gwa', status: 'pending', next, test_mode: true, total_minor: 15000, currency: 'EUR', poll_until: Math.floor(Date.now() / 1000) + 2 };
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data: { success: true, pay } }) });
@@ -211,6 +213,26 @@ const slot = (page, id) => page.evaluate((id) => { const s = document.getElement
   await page.waitForTimeout(500);
   t('5: the site not reachable → "We could not reach the site … You will not be charged twice.", never "not charged"', (await page.textContent('[data-pf-status]')).indexOf(TEXT.network) !== -1 && !/not (been )?charged/i.test(TEXT.network), await page.textContent('[data-pf-status]'));
   abort = false;
+  const moment = 'Something went wrong. Please try again in a moment.';
+  const dead = { 'an empty answer': { status: 200, contentType: 'application/json', body: '' }, 'an empty error': { status: 500, contentType: 'text/html', body: '' }, 'the word null': { status: 200, contentType: 'application/json', body: 'null' },
+    'a server\'s error page': { status: 502, contentType: 'text/html', body: '<html><body>Bad Gateway</body></html>' }, 'WordPress\' own error': { status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'internal_server_error', message: '<p>There has been a critical error on this website.</p>', data: { status: 500 } }) } };
+  for (const what of Object.keys(dead)) {
+    const said = [];
+    for (const last of [null, { uid: 'Caaaaaaaaaaaaaaaaaaaaa', sig: 'b'.repeat(32) }]) { // Pay, Try again
+      await reset(page);
+      died = dead[what];
+      if (last) await page.evaluate((l) => { const el = document.querySelector('.efb-pf'); el._last = l; return window.EFBPay.retry('9'); }, last);
+      else { await page.click('[data-pf-pay]'); await page.waitForTimeout(300); }
+      said.push(await page.textContent('[data-pf-status]'));
+      died = null;
+    }
+    t('5: ' + what + ', at Pay and at Try again → "try again in a moment"', said.every((x) => x === moment), said);
+  }
+  died = dead['an empty answer'];
+  const older = await page.evaluate(async (l) => { const T = window.efb_pay_vars.text, was = T.tryLater; delete T.tryLater; const el = document.querySelector('.efb-pf'); el._last = l; await window.EFBPay.retry(el); T.tryLater = was; return el.querySelector('[data-pf-status]').textContent; }, { uid: 'Caaaaaaaaaaaaaaaaaaaaa', sig: 'b'.repeat(32) });
+  died = null;
+  t('5: ...a page a cache kept from before the update (its texts lack this one) is not left without words', older === TEXT.noScript, older);
+  await reset(page);
   await page.screenshot({ path: path.join(process.env.EFB_TEST_OUT || require('os').tmpdir(), 'pay-field-messages-ltr.png') });
 
   // 6: back from the provider's cancel link
