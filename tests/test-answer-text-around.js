@@ -27,12 +27,13 @@ const a = core.indexOf('async function efb_json_efb');
     ['a PHP message before it', '<br />\n<b>Warning</b>: Undefined array key "x" in <b>/t/functions.php</b> on line <b>3</b><br />\n' + J, J],
     ['a style and a piece of JSON before it', '<style>a{color:red}</style><script>var x={"k":1};</script>' + J, J],
     ['text after it', J + '\n<!-- made in 0.2 s -->', J], ['text on both sides', 'x{' + J + 'done', J],
+    ['a complete object before it and markup with braces after it', '<b>Warning</b>: x {"a":1} here ' + J + '\n<!-- Cached by {plugin} --><script>var y={"b":[1]};</script>', J],
     ['a page of a firewall', '<html><body>Blocked</body></html>', 'error'], ['an empty answer', '', 'error'],
   ]) { const got = await get(body); t('1 ' + name, got === want, got); }
   t('1 a response without text()', a > 0 && await sb.efb_json_efb({ json: async () => 5 }) === 5);
   // The country files and the calendars' own data are plain files of the plugin.
-  for (const f of ['public/assets/js/core-efb.js', 'public/assets/js/request-health-efb.js', 'public/assets/js/verify-efb.js', 'public/assets/js/form-access-efb.js']) {
-    const left = read(f).split('\n').filter((l) => /\.json\(\)/.test(l) && !/efb_json_efb|typeof r\.text/.test(l)).map((l) => l.trim().slice(0, 80));
+  for (const f of ['public/assets/js/core-efb.js', 'public/assets/js/request-health-efb.js', 'public/assets/js/verify-efb.js', 'public/assets/js/form-access-efb.js', 'public/assets/js/payment-runtime-efb.js']) {
+    const left = read(f).split('\n').filter((l) => /\.json\(\)/.test(l) && !/efb_json_efb\(|typeof r\.text/.test(l)).map((l) => l.trim().slice(0, 80));
     t('2 ' + f + ' reads every answer with it', left.length === 0, left);
   }
   console.log(`\nRESULTS: ${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);

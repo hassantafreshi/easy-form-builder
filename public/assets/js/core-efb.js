@@ -2937,9 +2937,19 @@ async function efb_json_efb(r) {
   if (typeof r.text !== 'function') return r.json();
   const t = await r.text();
   try { return JSON.parse(t); } catch (e) {
-    for (let i = t.indexOf('{"'), n = 0, end = t.lastIndexOf('}') + 1; i > -1 && i < end && n < 50; i = t.indexOf('{"', i + 1), n++) {
-      try { return JSON.parse(t.slice(i, end)); } catch (x) { /* not here */ }
+    // The longest complete object in the text is the answer.
+    let best = '';
+    for (let i = t.indexOf('{"'), n = 0; i > -1 && n < 50; n++) {
+      let k = i, deep = 0, text = false;
+      for (; k < t.length; k++) {
+        const c = t[k];
+        if (text) { if (c === '\\') k++; else if (c === '"') text = false; } else if (c === '"') text = true; else if (c === '{') deep++; else if (c === '}' && !--deep) break;
+      }
+      const s = t.slice(i, k + 1);
+      try { JSON.parse(s); if (s.length > best.length) best = s; i = k; } catch (x) { /* not here */ }
+      i = t.indexOf('{"', i + 1);
     }
+    if (best) return JSON.parse(best);
     throw e;
   }
 }

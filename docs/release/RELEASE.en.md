@@ -114,8 +114,8 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | Zip | Code | Version | Core (`v`) | Bytes | sha256 | Since 4.3.1 |
    |---|---|---|---|---|---|---|
    | access-list.zip | AdnACL | 1.0.3 | 4.4.0 | 54863 | `ae688358977e051384093727addf97f7a95959dfc08b2529bb447d407410930a` | new |
-   | address.zip | AdnADR | 1.0.3 | 4.4.0 | 115425 | `14a523a76d2da6908595b14d6e4a5c717acb3027d6eefaed2db7ec4984d24b47` | new |
-   | altcha.zip | AdnALT | 1.0.2 | 4.4.0 | 52388 | `7313bc30bbd0e2221d8b28fe02979489d4e44973025ce868cb31c1a267054567` | new |
+   | address.zip | AdnADR | 1.0.3 | 4.4.0 | 120385 | `fee3c81d9258f067e7fd8b3c0323f1cbae76c94c2183718af8ec0c2538b69d58` | new |
+   | altcha.zip | AdnALT | 1.0.2 | 4.4.0 | 52615 | `6b891d70636f11c4d8966cb5f43f937a2f3a52d9815259bf6ccd268445c118d7` | new |
    | arabicdatepicker.zip | AdnADP | 1.0.4 | 4.3.1 | 185974 | `37049b08c09b0363ad1dbe69632ed8d26d2d4460dbd5a2950986077f3142672f` | changed |
    | autofill.zip | AdnATF | 1.0.1 | 4.3.1 | 847788 | `d57b3be439c4cef9deee3eaf3faaf64a40f6203722262edb17eacfcb8f087cf5` | changed |
    | booking.zip | AdnBEF | - | 4.4.0 | 6497 | `2a86586ea124d868e465c5d6eaaa9350fd6627b923a4ae0754975fa3a88ed23f` | new |
@@ -138,7 +138,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | paytabs.zip | AdnPTB | 1.0.1 | 4.4.0 | 36213 | `890bd5bf272b6b959ec6828e0036a25b509be9c9e6e307ea6295a15914e453aa` | new |
    | persiadatepicker.zip | AdnPDP | 1.0.4 | 4.3.1 | 17836 | `be109d5bad73a1ca3c86ad4f8cae2e48c103da7dc8155573f8363e0d202ff413` | changed |
    | persiapay.zip | AdnPPF | 1.0.9 | 4.4.0 | 71694 | `81ef5307e613ae6733970543a59c244afcce246c91df8dea6c01c2ae3a46cf83` | changed |
-   | question-captcha.zip | AdnQCP | 1.0.1 | 4.4.0 | 13457 | `9f50ccd3a1e0b6903f9dec4c9d686e22c3225f66008ee10d510c181913a113cf` | new |
+   | question-captcha.zip | AdnQCP | 1.0.1 | 4.4.0 | 13478 | `bb233ac5de805c2fa268d4355e061c5a5b772da3d435ef5034a61f0587b94aad` | new |
    | smssended.zip | AdnSS | 1.0.1 | 4.3.1 | 405726 | `b75a80811a60ee2f9d7217f631b621d8e4618cf6fbf8c5238fc5d9932b8cb217` | changed |
    | stripe.zip | AdnSPF | 1.0.2 | 4.4.0 | 794275 | `88753338621d90465c32653f32b817da01fd6d56ebfabef2f92ba04c5fbf7af0` | changed |
    | tappay.zip | AdnTAP | 1.0.1 | 4.4.0 | 25782 | `ff30788ff8e04caf95bfae73019cdc1ef72e358e82c1a290a37c609b729c69c1` | new |

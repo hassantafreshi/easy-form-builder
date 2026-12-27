@@ -47,8 +47,9 @@ class Request_Health {
         });
         add_filter('rest_pre_dispatch', array(__CLASS__,'track_request'), 1, 3);
         register_shutdown_function(array(__CLASS__,'fatal'));
-        // A theme or a plugin that prints text or a PHP message before the answer of a route of ours: it goes, and the status and headers can still be sent.
+        // A theme or a plugin that prints text or a PHP message around the answer of a route of ours: it goes, and the status and headers can still be sent.
         if (preg_match('~/Emsfb\w*/v1/~', rawurldecode((string) ($_SERVER['REQUEST_URI'] ?? '')))) {
+            if (ob_get_length()) @ob_clean(); // printed before the plugin was loaded, held by PHP's output_buffering
             ob_start();
             $level = ob_get_level();
             add_filter('rest_pre_serve_request', static function ($served) use ($level) {
@@ -56,6 +57,11 @@ class Request_Health {
                 if (!$served && ob_get_level() === $level) ob_clean();
                 return $served;
             }, 0);
+            // The answer is complete: out with it, and nothing after it.
+            add_action('shutdown', static function () use ($level) {
+                while (ob_get_level() >= $level && @ob_end_flush());
+                ob_start('__return_empty_string');
+            }, PHP_INT_MIN);
         }
         foreach (array('set_replyMessage_id_Emsfb'=>'admin_reply','get_all_response_id_Emsfb'=>'admin_tracker') as $action=>$operation) {
             add_action('wp_ajax_'.$action,static function () use ($operation) { self::$active=$operation; self::$saved=false; self::$reserve=str_repeat('x',65536); },0);
@@ -78,10 +84,20 @@ class Request_Health {
         else add_action('admin_notices', array(__CLASS__, 'notice'));
     }
 
-    /** Parts of addresses; no ".js" where a release serves the minified twin (x.min.js). */
+    /**
+     * What an optimizer leaves alone, all of it or nothing: a script that runs at once while one it needs waits for the first
+     * touch leaves the form locked. The plugin's folder names every file of the plugin and its add-ons, minified or not; the
+     * page's own list adds what they need besides (jQuery, a CAPTCHA service) and every handle's inline data.
+     */
     private static function script_patterns() {
-        $patterns=array('request-health-efb.','core-efb.','new-efb.','jquery.min-efb.js','human-shield-public-efb.','steps-progress-runtime-efb.','response-viewer-efb.','recorder-efb.','stripe_pay-efb.','js.stripe.com','bootstrap.bundle.min-efb.js','bootstrap.min-efb.js','efb_request_health','var efb_var','var ajax_object_efm','var EFBHumanShield','sitekye_emsFormBuilder','efb_loading_ui_','//efbJs');
-        if (wp_script_is('efb-main-js','enqueued') || wp_script_is('efb-main-js','done')) $patterns[]='/wp-includes/js/jquery/jquery';
+        $patterns=array('/'.basename(EMSFB_PLUGIN_URL).'/','js.stripe.com','efb_request_health','var efb_var','var ajax_object_efm','var EFBHumanShield','sitekye_emsFormBuilder','efb_loading_ui_','//efbJs');
+        foreach (Cache_Compat::exclude_handles(array()) as $handle) {
+            $script=wp_scripts()->registered[$handle] ?? null;
+            if (!$script) continue;
+            if ($script->extra) $patterns[]=$handle.'-js-';
+            $path=is_string($script->src) ? (string)wp_parse_url($script->src,PHP_URL_PATH) : '';
+            if ($path!=='' && strpos($path,$patterns[0])===false && strpos($path,',')===false) $patterns[]=$path;
+        }
         return $patterns;
     }
 

@@ -35,7 +35,7 @@ $mk = function ( $label, $more = array() ) use ( $wpdb ) {
 	$rows = array( $row0, array( 'id_' => '1', 'type' => 'step', 'step' => 1, 'name' => 'Step 1', 'amount' => 1, 'icon' => 'bi-ui-checks-grid', 'label_text_color' => 'text-darkb', 'message' => '' ),
 		array( 'id_' => 'nm', 'dataId' => 'nm-id', 'type' => 'text', 'name' => $label . ' name', 'step' => 1, 'amount' => 2, 'required' => '0', 'label_text_color' => 'text-labelEfb', 'el_text_color' => 'text-labelEfb', 'el_border_color' => 'border-d', 'el_height' => 'h-d-efb', 'label_position' => 'up', 'classes' => '', 'message' => '', 'size' => '100' ),
 		array( 'id_' => 'em', 'dataId' => 'em-id', 'type' => 'email', 'name' => 'E-mail', 'step' => 1, 'amount' => 3, 'required' => '1', 'label_text_color' => 'text-labelEfb', 'el_text_color' => 'text-labelEfb', 'el_border_color' => 'border-d', 'el_height' => 'h-d-efb', 'label_position' => 'up', 'classes' => '', 'message' => '', 'size' => '100' ) );
-	foreach ( $more as $i => $type ) $rows[] = array_merge( $rows[2], array( 'id_' => 'mo' . $i, 'dataId' => 'mo' . $i . '-id', 'type' => $type, 'name' => $type, 'amount' => 4 + $i ) );
+	foreach ( $more as $i => $type ) $rows[] = array_merge( $rows[2], array( 'id_' => 'mo' . $i, 'dataId' => 'mo' . $i . '-id', 'type' => $type, 'name' => $type, 'value' => '', 'amount' => 4 + $i ) );
 	$wpdb->insert( $wpdb->prefix . 'emsfb_form', array( 'form_name' => $label, 'form_structer' => str_replace( '"', '\\"', wp_json_encode( $rows ) ), 'form_email' => '', 'form_type' => 'form', 'form_created_by' => '1', 'form_access_by' => '' ) );
 	return (int) $wpdb->insert_id;
 };
@@ -98,8 +98,8 @@ $i_core = array_search( 'Emsfb-core_js', $done3, true );
 t( 'the code finder loads the response viewer, before core-efb.js', false !== $i_rv && false !== $i_core && $i_rv < $i_core, implode( ',', $done3 ) );
 
 /* Every kind of file of the plugin: at the end of the page, and with a minified twin in a release (the list of bin/build-zip.sh; an add-on carries its own). */
-$f3 = $mk( 'perf01-kinds', array( 'rating', 'pdate', 'ardate', 'mobile', 'dadfile', 'advdate' ) );
-list( , $printed4, $done4, $scripts4 ) = $page( '[EMS_Form_Builder id=' . $f3 . ']' );
+$f3 = $mk( 'perf01-kinds', array( 'rating', 'pdate', 'ardate', 'mobile', 'dadfile', 'advdate', 'maps', 'esign', 'ranking' ) );
+list( $html4, $printed4, $done4, $scripts4 ) = $page( '[EMS_Form_Builder id=' . $f3 . ']' );
 $twins = array();
 foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( __DIR__ . '/../includes', FilesystemIterator::SKIP_DOTS ) ) as $f ) if ( 'php' === $f->getExtension() && preg_match_all( "/asset_efb\\('([^']+\\.(?:js|css))'\\)/", file_get_contents( $f->getPathname() ), $m ) ) $twins += array_flip( $m[1] );
 $head = array(); $plain = array(); $own = 0;
@@ -113,6 +113,23 @@ foreach ( array( $scripts4, $GLOBALS['wp_styles'] ) as $deps ) foreach ( (array)
 t( "a form with many kinds of fields loads its files ({$own}), the star rating and the calendars among them", $own > 12 && in_array( 'efb-pro-els', $done4, true ) && in_array( 'efb-cal-ui', $done4, true ) );
 t( 'no script of the plugin or an add-on stands in the head', ! $head, implode( ', ', $head ) );
 t( 'every one has a minified twin in a release', ! $plain, implode( ', ', $plain ) );
+
+/* What the optimizers are told to leave alone (delay, defer, combine): every script the form needs, its inline data too. One that waits for the first touch while core-efb.js runs at once leaves the form locked. */
+$held = function ( $html ) {
+	$rules = apply_filters( 'rocket_delay_js_exclusions', array() ); $left = array();
+	preg_match_all( '~<script\b([^>]*)>(.*?)</script>~is', $html, $m, PREG_SET_ORDER );
+	foreach ( $m as $tag ) {
+		if ( preg_match( '~type=["\'](?!text/javascript|module)~i', $tag[1] ) ) continue; // data
+		foreach ( $rules as $rule ) if ( preg_match( '#' . $rule . '#i', $tag[0] ) ) continue 2;
+		$left[] = substr( preg_replace( '~\s+~', ' ', $tag[0] ), 0, 160 );
+	}
+	return array( count( $m ), $left );
+};
+list( $n4, $left4 ) = $held( $html4 . $printed4 );
+t( "the optimizers' list names every script of a form with many kinds of fields ({$n4})", $n4 > 20 && ! $left4, implode( ' | ', $left4 ) );
+list( , $printed5 ) = $page( '' );
+list( $n5, $left5 ) = $held( $printed5 );
+t( '... and none of a page without a form', count( $left5 ) === $n5, wp_json_encode( array( $n5, count( $left5 ) ) ) );
 
 /* The phrases of a page are those its scripts read (Emsfb\Page_Data); a second form brings its own. */
 $words = function ( $data ) { return preg_match( '/var ajax_object_efm = (\{.*\});/', $data, $m ) ? array_keys( (array) json_decode( $m[1], true )['text'] ) : array(); };

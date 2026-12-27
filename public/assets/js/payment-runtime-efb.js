@@ -612,6 +612,9 @@
       return res;
    }
 
+   /** core-efb.js: text of a theme or a plugin around the answer. */
+   function read(r) { return root.efb_json_efb ? root.efb_json_efb(r) : r.json(); }
+
    async function post(route, body, sid, fid) {
       var opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
       var resp;
@@ -622,7 +625,7 @@
       } catch (e) {
          var n = new Error(T('network')); n.efbNetwork = true; throw n;
       }
-      try { return await resp.json(); } catch (e) {
+      try { return await read(resp); } catch (e) {
          var x = new Error(noWord()); throw x;
       }
    }
@@ -784,7 +787,7 @@
       try {
          var r = await fetch(V.rest + 'status' + (V.rest.indexOf('?') < 0 ? '?' : '&') + 'p=' + encodeURIComponent(uid) + '&s=' + encodeURIComponent(sig), { cache: 'no-store', credentials: 'same-origin', signal: stop ? stop.signal : undefined });
          var h = (r.headers && r.headers.get('Retry-After')) || '', d = null;
-         try { d = await r.json(); } catch (x) { /* not JSON */ }
+         try { d = await read(r); } catch (x) { /* not JSON */ }
          if (d && r.status !== 429 && (/^(paid|failed|pending)$/.test(d.state) || (d.state === 'unknown' && r.status === 404))) return d;
          e.wait = Math.min(900, Math.max(0, Number(h) || (Date.parse(h) - Date.now()) / 1000 || Number(d && d.retry_after) || 0));
       } finally { clearTimeout(t); }

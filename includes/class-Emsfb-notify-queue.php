@@ -227,11 +227,11 @@ class Notify_Queue {
 		$body = wp_json_encode(array('success' => true, 'data' => $data));
 		$can = function ($f) { return function_exists('emsfb_is_php_function_available_efb') ? emsfb_is_php_function_available_efb($f) : function_exists($f); };
 		if ($can('ignore_user_abort')) ignore_user_abort(true);
-		while (ob_get_level() > 0) ob_end_clean();
+		while (ob_get_level() && @ob_end_clean());
 		if (!headers_sent()) {
 			status_header(200);
 			header('Content-Type: application/json; charset=' . get_option('blog_charset'));
-			header('Content-Length: ' . strlen($body));
+			header('Content-Length: ' . (strlen($body) + (int) ob_get_length()));
 			header('Connection: close');
 			header('Content-Encoding: none');
 		}

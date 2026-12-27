@@ -15,7 +15,11 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Changed (faster pages): no script of the plugin or an add-on stands in the head of a page of a block theme any more (star
   rating, signature, autofill), so none holds up the first picture. Every script and style of a form's page is served
   minified, also the calendars', the payment field's and those of nineteen add-ons (their zips carry `x.min.js` beside `x.js`; the
-  source is used with `SCRIPT_DEBUG` or when it is newer). The optimizer rules name the minified files too.
+  source is used with `SCRIPT_DEBUG` or when it is newer).
+* Fixed: with a speed plugin that delays, defers or combines scripts, a form in a footer, a widget or a pop-up starts whole:
+  the rules the plugin gives it (WP Rocket, LiteSpeed Cache, Autoptimize, Breeze) name every script of the plugin and its
+  add-ons, what they need besides and their data; a map appears also when every script waits for the visitor's first touch.
+  Test: `tests/test-public-page-weight-wp.php`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.
@@ -25,9 +29,11 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Changed (faster pages): a form's page carries only the phrases its scripts read (`Emsfb\Page_Data`): a contact page's HTML
   is 15 KB smaller. The colours of an opened response are printed only where one can be opened, and of the add-on list only
   the entry a script asks for.
-* Fixed: a theme or a plugin that prints text or a PHP message in front of every answer of the site: the code finder, the
-  payment confirmation and forms with a CAPTCHA work like the contact form. What was printed before the answer of a route of
-  the plugin is dropped, so its status and headers arrive; the page finds the answer in what is left (`efb_json_efb()`).
+* Fixed: a theme or a plugin that prints text or a PHP message around every answer of the site: the code finder, the
+  payment confirmation and forms with a CAPTCHA work like the contact form. What was printed before or after the answer of a
+  route of the plugin is dropped, so its status and headers arrive; what was sent before the plugin runs, the page sorts out
+  (`efb_json_efb()`, also in the payment field, ALTCHA and Question CAPTCHA). An output buffer another plugin does not let
+  go no longer holds an answer up. Tests: `tests/test-answer-alone.php`, `tests/test-answer-text-around.js`.
 * Fixed: a form in the sidebar of a theme whose main column floats over the whole width of a phone (PopularFX) had no width
   and made the page scroll sideways; it stands below the column now.
 * Fixed: two forms on one page of which the theme draws the second after the footer scripts: both open and are sent. In the

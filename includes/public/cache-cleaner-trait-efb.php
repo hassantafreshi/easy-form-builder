@@ -130,11 +130,6 @@ trait Public_Cache_Cleaner {
 					'check' => function() { return class_exists('autoptimizeCache'); },
 					'clear' => function($p) {
 						try {
-
-							add_filter('autoptimize_filter_js_exclude', function($exclude) {
-								$efb_excludes = 'jquery.min-efb.js,core-efb.js';
-								return $exclude ? $exclude . ',' . $efb_excludes : $efb_excludes;
-							});
 							\autoptimizeCache::clearall();
 						} catch (\Exception $e) {
 						} catch (\Error $e) {

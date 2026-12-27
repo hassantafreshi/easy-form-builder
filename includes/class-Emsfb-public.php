@@ -2766,9 +2766,8 @@ public function check_nonce_permission_efb($request) {
 		$output = wp_json_encode($json_response);
 		$content_length = strlen($output);
 
-		while (ob_get_level() > 0) {
-			ob_end_clean();
-		}
+		while (ob_get_level() && @ob_end_clean()); // one another plugin does not let go stays
+		$content_length += (int) ob_get_length(); // with what it holds
 
 		ob_start();
 

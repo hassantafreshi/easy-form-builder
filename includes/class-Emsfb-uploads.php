@@ -744,7 +744,7 @@ class Uploads {
 		if (!headers_sent()) {
 			foreach (self::download_headers($path) as $k => $v) header($k . ': ' . $v);
 		}
-		while (ob_get_level() > 0) @ob_end_clean();
+		while (ob_get_level() && @ob_end_clean());
 		readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions -- streams a private file to its allowed reader
 		exit;
 	}

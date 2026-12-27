@@ -38,10 +38,10 @@ function health_ajax($post) {
 try {
     wp_set_current_user(0);
     $exclusions=apply_filters('rocket_delay_js_exclusions',array('existing.js'));
-    health_check(in_array('existing.js',$exclusions,true) && in_array('request-health-efb.',$exclusions,true),'optimizer exclusions preserve existing rules');
-    $named=static function ($file) use ($exclusions) { foreach ($exclusions as $x) if (strpos($file,$x)!==false) return true; return false; };
-    foreach (array('public/assets/js/core-efb','includes/admin/assets/js/new-efb','public/assets/js/request-health-efb','vendor/human-shield/assets/js/human-shield-public-efb') as $file) health_check($named($file.'.js') && $named($file.'.min.js'),"$file: the source and the minified twin of a release are both named to the optimizers");
-    health_check(strpos(apply_filters('autoptimize_filter_js_exclude','existing.js'),'request-health-efb.')!==false,'Autoptimize exclusion hook registered');
+    health_check(in_array('existing.js',$exclusions,true) && in_array('/'.basename(EMSFB_PLUGIN_URL).'/',$exclusions,true),'optimizer exclusions preserve existing rules');
+    $named=static function ($file) use ($exclusions) { foreach ($exclusions as $x) if (strpos(EMSFB_PLUGIN_URL.$file,$x)!==false) return true; return false; };
+    foreach (array('public/assets/js/core-efb','includes/admin/assets/js/new-efb','public/assets/js/upload-efb','includes/admin/assets/js/pro_els-efb','public/assets/js/request-health-efb','vendor/human-shield/assets/js/human-shield-public-efb') as $file) health_check($named($file.'.js') && $named($file.'.min.js'),"$file: the source and the minified twin of a release are both named to the optimizers");
+    health_check(strpos(apply_filters('autoptimize_filter_js_exclude','existing.js'),'/'.basename(EMSFB_PLUGIN_URL).'/')!==false,'Autoptimize exclusion hook registered');
     delete_option(Request_Health::OPTION);
     delete_option(Request_Health::OPTION . '_lock');
     $_SERVER['REMOTE_ADDR'] = '192.0.2.237';
