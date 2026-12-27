@@ -28,8 +28,9 @@ $pubf = $root . '/includes/class-Emsfb-public.php';
 $pub = (string) file_get_contents($pubf);
 $moved = array(
 	// trait => array(file, array(method => sha-256 of its text at c4bbf87e, "\tpublic function ..." to "\t}\n"))
+	// 4.4.0: without the Autoptimize rule it added while purging (Request_Health gives the optimizers the whole list).
 	'Public_Cache_Cleaner' => array('includes/public/cache-cleaner-trait-efb.php', array(
-		'cache_cleaner_Efb' => 'efe008c3a6969c30e8144f61d6bcaff4ddc7eb30a8f0b475e5ce7ca54a90e1bc')),
+		'cache_cleaner_Efb' => '1a3c5053402a3f4000a539de0c7ee8b5c7367cb3aa2e0e57ad2312fcd0d91e31')),
 	// QA round 8 (size): the two bootstrap blocks (273 KB of inline CSS) had no caller since v3.6.11 (2023), in core or
 	// the add-ons; they now return a link to the same shipped stylesheet instead of the inline copy.
 	'Public_Bootstrap_Styles' => array('includes/public/bootstrap-styles-trait-efb.php', array()),

@@ -4329,7 +4329,7 @@ get_structure_by_form_id_efb=(form_id)=>{
   const form_structer = ob.form_structer;
   form_ID_emsFormBuilder = form_id;
   // The two go together: with two forms on the page a scale or a state list read the other form's fields.
-  if (valj_efb_new.length > 1 || !valj_efb.length) valj_efb = form_structer;
+  if (valj_efb_new.length > 1 || (typeof valj_efb == 'object' && valj_efb && !valj_efb.length)) valj_efb = form_structer;
   return form_structer.filter(Boolean);
 }
 
