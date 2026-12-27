@@ -99,7 +99,7 @@ class Registry {
 		$all = self::$gateways;
 		if ( function_exists( 'apply_filters' ) ) {
 			$f = apply_filters( 'efb_payment_gateways', $all );
-			if ( is_array( $f ) ) {
+			if ( is_array( $f ) && $f !== $all ) {
 				$all = array();
 				foreach ( $f as $slug => $g ) {
 					if ( $g instanceof Gateway && $g->slug() === $slug ) $all[ $slug ] = $g;
@@ -498,9 +498,12 @@ class Readiness {
 	/** Whether a form (rows) has a payment field of the framework. */
 	public static function has_payment( $form ) {
 		if ( ! is_array( $form ) ) return false;
+		$no = array();
 		foreach ( $form as $i => $r ) {
 			$t = Field::get( $r, 'type' );
-			if ( $i !== 0 && self::is_payment_type( $t ) ) return true;
+			if ( $i === 0 || ! is_string( $t ) || isset( $no[ $t ] ) ) continue;
+			if ( self::is_payment_type( $t ) ) return true;
+			$no[ $t ] = true;
 		}
 		return false;
 	}
@@ -528,12 +531,19 @@ class Readiness {
 		if ( ! is_array( $form ) ) return $out;
 		$issues = array();
 		$registered = false;
+		$kind = array(); // a long form has many rows of few types: 1 gateway, 2 older gateway, 3 its add-on is off
 		foreach ( $form as $i => $r ) {
 			if ( $i === 0 || ! is_array( $r ) || ! isset( $r['type'] ) || ! is_string( $r['type'] ) ) continue;
-			if ( Registry::has( $r['type'] ) ) {
+			$t = $r['type'];
+			if ( ! isset( $kind[ $t ] ) ) {
+				if ( Registry::has( $t ) ) $kind[ $t ] = 1;
+				elseif ( function_exists( 'efb_legacy_gateway_ready' ) && class_exists( '\\Emsfb\\Split' ) && isset( \Emsfb\Split::legacy_types()[ $t ] ) ) $kind[ $t ] = 2;
+				else $kind[ $t ] = in_array( $t, self::catalogue_types(), true ) ? 3 : 0;
+			}
+			if ( $kind[ $t ] === 1 ) {
 				$out['has_payment'] = true;
 				$registered = true;
-			} elseif ( function_exists( 'efb_legacy_gateway_ready' ) && class_exists( '\\Emsfb\\Split' ) && isset( \Emsfb\Split::legacy_types()[ $r['type'] ] ) ) {
+			} elseif ( $kind[ $t ] === 2 ) {
 				// Stripe / PayPal / PersiaPay (legacy bridge) speak the same language: pay_addon_inactive
 				// when the add-on cannot take the payment now; otherwise the add-on's own flow decides.
 				if ( ! efb_legacy_gateway_ready( $r['type'] ) ) {
@@ -548,7 +558,7 @@ class Readiness {
 						/* translators: %s: name of a payment add-on (the gateway's name) */
 						: sprintf( __( 'The %s add-on of this payment field is not active, so visitors cannot pay. Activate it in Easy Form Builder → Add-ons, or remove the payment field.', 'easy-form-builder' ), $aname ) );
 				}
-			} elseif ( in_array( $r['type'], self::catalogue_types(), true ) ) {
+			} elseif ( $kind[ $t ] === 3 ) {
 				$out['has_payment'] = true;
 				$issues[] = array( 'code' => 'pay_addon_inactive', 'level' => 'error', 'field_id' => isset( $r['id_'] ) && is_scalar( $r['id_'] ) ? (string) $r['id_'] : '', 'gateway' => $r['type'], 'addon' => self::addon_of( $r['type'] ),
 					/* translators: %s: name of a payment add-on (the gateway's name) */
@@ -569,7 +579,7 @@ class Readiness {
 			}
 			// §25.4: the gateway fields the visitor can choose (all but the unusable ones of a several-gateway form).
 			foreach ( $form as $i => $r ) {
-				if ( $i > 0 && is_array( $r ) && isset( $r['type'], $r['id_'] ) && is_string( $r['type'] ) && Registry::has( $r['type'] ) && ! isset( $unusable[ (string) $r['id_'] ] ) ) $out['gateways'][] = (string) $r['id_'];
+				if ( $i > 0 && is_array( $r ) && isset( $r['type'], $r['id_'] ) && is_string( $r['type'] ) && $kind[ $r['type'] ] === 1 && ! isset( $unusable[ (string) $r['id_'] ] ) ) $out['gateways'][] = (string) $r['id_'];
 			}
 		}
 		foreach ( $issues as $k => $is ) $issues[ $k ]['fix'] = self::fix_of( $is, (int) $form_id );

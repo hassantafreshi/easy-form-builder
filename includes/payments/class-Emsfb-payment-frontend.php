@@ -239,10 +239,13 @@ class Frontend {
 	/** The gateway field rows of a form (objects or arrays). */
 	public static function gateway_rows( $rows ) {
 		$out = array();
+		$is = array();
 		foreach ( (array) $rows as $i => $r ) {
 			if ( $i === 0 ) continue;
 			$type = Field::get( $r, 'type' );
-			if ( is_string( $type ) && Registry::is_field_type( $type ) ) $out[] = $r;
+			if ( ! is_string( $type ) ) continue;
+			if ( ! isset( $is[ $type ] ) ) $is[ $type ] = Registry::is_field_type( $type );
+			if ( $is[ $type ] ) $out[] = $r;
 		}
 		return $out;
 	}
