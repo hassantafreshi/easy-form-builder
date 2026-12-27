@@ -333,7 +333,7 @@ class Payment {
 	public $created_at = '';
 	public $expires_at = null;
 	public $quote = array();
-	/** One_time | subscription | renewal; the subscription's reference at the provider; the first payment's row id of a renewal. */
+	/** one_time | subscription | renewal; the subscription's reference at the provider; the first payment's row id of a renewal. */
 	public $kind = 'one_time';
 	public $gateway_sub_ref = '';
 	public $parent_id = 0;

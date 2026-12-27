@@ -318,7 +318,7 @@ class Export {
 
 	/** The download link for these filters. */
 	public static function url( array $f ) {
-		// Add_query_arg() does not encode new values ('+', '&', '#' in a search would change it).
+		// add_query_arg() does not encode new values ('+', '&', '#' in a search would change it).
 		return wp_nonce_url( add_query_arg( array_merge( array_map( 'rawurlencode', array_map( 'strval', array_filter( $f ) ) ), array( 'action' => self::ACTION ) ), admin_url( 'admin-post.php' ) ), self::ACTION );
 	}
 
