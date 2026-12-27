@@ -208,25 +208,23 @@ let form_ID_emsFormBuilder = 0;
 if (window.React || window.react) {
   reactJs_active_efb = true;
 }
-/* PERF-01: the page prints each form's JSON once, in ajax_value_forms; ajax_value '@vf' is the last of them. */
-if (typeof ajax_object_efm == 'object' && ajax_object_efm && ajax_object_efm.ajax_value === '@vf' && Array.isArray(ajax_object_efm.ajax_value_forms) && ajax_object_efm.ajax_value_forms.length) {
-  ajax_object_efm.ajax_value = ajax_object_efm.ajax_value_forms[ajax_object_efm.ajax_value_forms.length - 1].form_structer;
-}
 /* The forms' data (ajax_object_efm) is printed by WordPress as an inline script just before this file. A speed plugin
    can hold that inline script back while this file runs at once (Easy Form Builder excluded from "Delay JavaScript",
    inline scripts still delayed): then the data comes later, on the visitor's first tap. Everything that needs it
-   waits for it (efb_wait_data_efb) instead of starting a form without its fields, steps and submit. */
+   waits for it (efb_wait_data_efb) instead of starting a form without its fields, steps and submit.
+   A form drawn after the footer scripts brings the data once more, with every form of the page: it is read again. */
 function efb_hydrate_forms_efb() {
-  if (efb_hydrate_forms_efb.done) return true;
-  if (typeof ajax_object_efm !== 'object' || !ajax_object_efm) return false;
-  // PERF-01 ('@vf': the last form's JSON), here as well for data that came after this file ran.
+  if (typeof ajax_object_efm !== 'object' || !ajax_object_efm) return !!efb_hydrate_forms_efb.done;
+  if (efb_hydrate_forms_efb.done === ajax_object_efm) return true;
+  // PERF-01: the page prints each form's JSON once, in ajax_value_forms; ajax_value '@vf' is the last of them.
   if (ajax_object_efm.ajax_value === '@vf' && Array.isArray(ajax_object_efm.ajax_value_forms) && ajax_object_efm.ajax_value_forms.length) {
     const last = ajax_object_efm.ajax_value_forms[ajax_object_efm.ajax_value_forms.length - 1].form_structer;
     ajax_object_efm.ajax_value = typeof last === 'string' ? last : JSON.stringify(last);
   }
   // new-efb.js parses the forms; loaded async by an optimiser it may come after this file: wait for it.
   if (typeof efbParseJson !== 'function') return false;
-  efb_hydrate_forms_efb.done = true;
+  if (efb_hydrate_forms_efb.list && valj_efb_new === efb_hydrate_forms_efb.list) valj_efb_new = [];
+  efb_hydrate_forms_efb.done = ajax_object_efm;
   // Only when nothing has set the forms yet (the builder's preview sets its own).
   if (!(Array.isArray(valj_efb_new) && valj_efb_new.length) && ajax_object_efm.hasOwnProperty('ajax_value') && typeof ajax_object_efm.ajax_value == "string" && Array.isArray(ajax_object_efm.ajax_value_forms)) {
     g_timeout_efb = (ajax_object_efm.ajax_value.match(/id_/g) || []).length;
@@ -236,7 +234,7 @@ function efb_hydrate_forms_efb() {
       // Saved amounts/steps are strings; every position compare is numeric (A2, efbOrderOf in new-efb.js).
       if (typeof efbNormalizeOrderEfb === 'function') efbNormalizeOrderEfb(form.form_structer);
     });
-    valj_efb_new = ajax_object_efm.ajax_value_forms;
+    valj_efb_new = efb_hydrate_forms_efb.list = ajax_object_efm.ajax_value_forms;
   }
   return true;
 }
@@ -4319,6 +4317,8 @@ get_structure_by_form_id_efb=(form_id)=>{
   let ob = valj_efb_new.find(x => x.id == form_id);
   const form_structer = ob.form_structer;
   form_ID_emsFormBuilder = form_id;
+  // The two go together: with two forms on the page a scale or a state list read the other form's fields.
+  if (valj_efb_new.length > 1) valj_efb = form_structer;
   return form_structer.filter(Boolean);
 }
 

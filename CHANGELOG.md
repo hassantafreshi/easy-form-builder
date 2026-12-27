@@ -30,6 +30,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the plugin is dropped, so its status and headers arrive; the page finds the answer in what is left (`efb_json_efb()`).
 * Fixed: a form in the sidebar of a theme whose main column floats over the whole width of a phone (PopularFX) had no width
   and made the page scroll sideways; it stands below the column now.
+* Fixed: two forms on one page of which the theme draws the second after the footer scripts: both open and are sent. In the
+  first of two forms a star rating, a 0-10 scale and a matrix keep the visitor's answer. Test: `tests/test-two-forms-data.js`.
 * Fixed: the Persian and Hijri calendars open also in a theme that prints a jQuery of its own at the end of the page; a
   calendar that cannot start leaves a box to type the date in and never locks the form.
 * Fixed: the e-mail designer for owners without the right to post unfiltered HTML (a multisite's site administrator) on
