@@ -11,7 +11,9 @@
  *  5  the same without "Prepare to go back";
  *  6  a key changed in the new payment field since the move is the one given back;
  *  7  a failed write, or a key that cannot be read, loses nothing; a second run changes nothing;
- *  8  requests at the same moment (the first ones after an update): one of them moves the keys, none loses them.
+ *  8  requests at the same moment (the first ones after an update): one of them moves the keys, none loses them; also
+ *     when one stops in the middle for so long that another takes the settings lock over, and then wakes;
+ *  9  the settings lock: only the row this request wrote is let go; a dead request's row costs no extra request.
  *
  * Run: php tests/test-pay-keys-goback.php
  */
@@ -64,14 +66,20 @@ function efb_addon_contract_versions() { return array('legacy_gateway' => array(
 
 class EfbGoBackDb {
 	public $prefix = 'wp_'; public $options = 'wp_options'; public $rows = array(); public $last_error = ''; public $fail = false; public $writes = 0;
-	public $lock = 0; // the lock row
+	public $lock = ''; // the value of the lock row, '' = none
+	public $after = null; // runs once, right after a stale lock row was removed
 	public function suppress_errors($s = true) { return false; }
 	public function last() { return $this->rows ? $this->rows[max(array_keys($this->rows))]['setting'] : null; }
-	public function prepare($q, ...$a) { return $q; }
+	public function prepare($q, ...$a) { return vsprintf(str_replace('%s', "'%s'", $q), $a); }
 	public function query($q) {
 		$this->step();
-		if (strpos($q, 'DELETE') === 0) { $this->lock = 0; return 1; }
-		if (!$this->lock) return $this->lock = 1;
+		if (strpos($q, 'DELETE') === 0) {
+			if ($this->lock === '' || (preg_match("/option_value = '([^']*)'/", $q, $m) && $m[1] !== $this->lock)) return 0;
+			$this->lock = '';
+			if ($this->after && $m) { $f = $this->after; $this->after = null; $f(); }
+			return 1;
+		}
+		if ($this->lock === '') { preg_match("/VALUES \\('[^']*', '([^']*)'/", $q, $m); $this->lock = $m[1]; return 1; }
 		if (class_exists('Fiber') && Fiber::getCurrent()) Fiber::suspend('wait');
 		return 0;
 	}
@@ -82,6 +90,7 @@ class EfbGoBackDb {
 		if (stripos($q, 'COUNT(*)') !== false) return count($this->rows);
 		if (stripos($q, 'MAX(id)') !== false) return $this->rows ? max(array_keys($this->rows)) : null;
 		if (preg_match('/WHERE id = (\d+)/', $q, $m)) return $this->rows[(int) $m[1]]['setting'] ?? null;
+		if (strpos($q, 'SELECT option_value') === 0) return $this->lock === '' ? null : $this->lock;
 		return stripos($q, 'SELECT setting') !== false ? $this->last() : null;
 	}
 	public function get_results($q, $o = null) { return array(); }
@@ -92,7 +101,9 @@ $GLOBALS['wpdb'] = new EfbGoBackDb();
 $src = (string) file_get_contents("$root/includes/functions.php");
 $a = strpos($src, '/** Whether this request holds the settings lock');
 $b = strpos($src, "\n    }\n", strpos($src, 'public static function set_setting_Emsfb'));
-eval('class efbFunction { public function text_efb($k) { return array(); } ' . str_replace('usleep(25000)', 'usleep(1)', substr($src, $a, $b - $a + 6)) . ' }');
+$GLOBALS['clock'] = 0;
+function clock() { return time() + $GLOBALS['clock']; }
+eval('class efbFunction { public function text_efb($k) { return array(); } ' . preg_replace(array('/usleep\(25000\)/', '/(?<!\w)time\(\)/'), array('usleep(1)', 'clock()'), substr($src, $a, $b - $a + 6)) . ' }');
 preg_match('/    public static function settings_option_efb\(\$json\) \{.*?\n    \}\n/s', (string) file_get_contents("$root/includes/class-Emsfb.php"), $om);
 eval('class Emsfb { ' . ($om[0] ?? '') . ' }');
 function get_efbFunction() { static $f; return $f ?: $f = new efbFunction(); }
@@ -251,6 +262,7 @@ if ($real && class_exists('Fiber')) {
 		$free();
 	};
 	$ref = array(new ReflectionProperty('efbFunction', 'settings_lock_held_efb')); if (property_exists('\Emsfb\Payments\Keys_Back', 'held')) $ref[] = new ReflectionProperty('\Emsfb\Payments\Keys_Back', 'held');
+	$two = count($ref) > 1; if (property_exists('efbFunction', 'settings_lock_value_efb')) $ref[] = new ReflectionProperty('efbFunction', 'settings_lock_value_efb');
 	$act = array_fill_keys(array_map(function ($c) { return ltrim($c, '\\'); }, $C), 1);
 	// What a request keeps for itself: whether it holds the lock, its hooks, who is logged in.
 	$run = function (&$r) use ($ref, $C) {
@@ -260,27 +272,49 @@ if ($real && class_exists('Fiber')) {
 		foreach ($ref as $i => $p) $r['held'][$i] = $p->getValue();
 		$r['act'] = $GLOBALS['ACT'];
 	};
-	$go = function (&$r, &$other, $steps) use ($run) { for ($i = 0; $i < $steps && !$r['f']->isTerminated(); $i++) { $run($r); while ($r['says'] === 'wait' && $GLOBALS['wpdb']->lock && !$other['f']->isTerminated()) $run($other); } };
-	foreach (array('a visitor' => false, 'an admin' => true) as $who => $adm) {
+	$go = function (&$r, &$other, $steps, $sleeps = false) use ($run) { // $sleeps: the other one does not go on while this one waits
+		 for ($i = 0; $i < $steps && !$r['f']->isTerminated(); $i++) { $run($r); while (!$sleeps && $r['says'] === 'wait' && $GLOBALS['wpdb']->lock !== '' && !$other['f']->isTerminated()) $run($other); }
+	};
+	foreach (array(array('a visitor', false, false), array('an admin', true, false), array('a visitor', false, true), array('an admin', true, true)) as list($who, $adm, $late)) {
 		$bad = array(); $tried = 0;
 		for ($n = 1; $n < 90; $n++) for ($m = 1; $m < 90; $m++) {
 			$first(); $tried++;
 			$x = array('f' => new Fiber($request), 'act' => $act, 'adm' => $adm, 'held' => array()); $y = array('adm' => true, 'f' => new Fiber($request)) + $x;
-			$go($x, $y, $n); $xd = $x['f']->isTerminated(); $go($y, $x, $m); $yd = $y['f']->isTerminated(); $go($x, $y, 999); $go($y, $x, 999);
+			$go($x, $y, $n); $xd = $x['f']->isTerminated(); if ($late) $GLOBALS['clock'] += 20; // the lock's holder is silent for 20 s
+			 $go($y, $x, $m, $late); $yd = $y['f']->isTerminated(); $go($x, $y, 999); $go($y, $x, 999);
 			$GLOBALS['ADM'] = true; $GLOBALS['ACT'] = $act; foreach ($ref as $p) $p->setValue(null, 0); foreach ($C as $c) $c::forget();
 			$a = $keys(); $request(); foreach ($C as $c) $c::forget();
-			if (array($a, $keys(), array_filter($old()), (int) $GLOBALS['wpdb']->lock) !== array($K, $K, array(), 0)) $bad[] = "$n/$m";
+			if (array($a, $keys(), array_filter($old()), $GLOBALS['wpdb']->lock) !== array($K, $K, array(), '')) $bad[] = "$n/$m";
 			if ($xd) break 2;
 			if ($yd) break;
 		}
-		t("8 two requests at once, $who and an admin, whichever step one waits at: no key is lost, and the next request has moved them all", array($tried > 20, count($bad), array_slice($bad, 0, 5)), array(true, 0, array()));
+		t('8 two requests at once, ' . $who . ' and an admin, ' . ($late ? 'the first one stops for so long that the second takes the lock over, then wakes' : 'whichever step one waits at') . ": no key is lost, and the next request has moved them all", array($tried > 20, count($bad), array_slice($bad, 0, 5)), array(true, 0, array()));
 	}
-	$GLOBALS['ACT'] = $act; $first(); $GLOBALS['wpdb']->lock = 1; $b = $GLOBALS['wpdb']->rows; $w = microtime(true);
-	if (count($ref) > 1) $request(); // (before that rule each write waited 5 s)
-	t('8 while another request holds the settings nothing is moved and nobody waits; the keys in use stay the same', array(count($ref) > 1, $GLOBALS['wpdb']->rows === $b, $keys(), microtime(true) - $w < 1), array(true, true, $K, true));
-	$GLOBALS['wpdb']->lock = 0; $GLOBALS['ACT'] = $act; $request();
+	$GLOBALS['ACT'] = $act; $first(); $GLOBALS['wpdb']->lock = (string) clock(); $b = $GLOBALS['wpdb']->rows; $w = microtime(true);
+	if ($two) $request(); // (before that rule each write waited 5 s)
+	t('8 while another request holds the settings nothing is moved and nobody waits; the keys in use stay the same', array($two, $GLOBALS['wpdb']->rows === $b, $keys(), microtime(true) - $w < 1), array(true, true, $K, true));
+	$GLOBALS['wpdb']->lock = ''; $GLOBALS['ACT'] = $act; $request();
 	t('8 … and the next request moves them', array($keys(), array_filter($old())), array($K, array()));
+	$first(); $GLOBALS['wpdb']->lock = (string) (clock() - 60); $GLOBALS['ACT'] = $act; $request();
+	t('8 a lock row a dead request left: the same request moves all of them', array($keys(), array_filter($old()), $GLOBALS['wpdb']->lock), array($K, array(), ''));
 }
+$moved(); $put($K); // the keys moved, the older names not emptied yet (the add-on's move is between its two steps)
+$own = $row(); if (class_exists('\Emsfb\Payments\Keys_Back')) \Emsfb\Payments\Keys_Back::run();
+t('8 the same keys under both names: the add-on\'s copy is left as it is, and its move finishes', array($row()['pay_stripe'] === $own['pay_stripe'], $row()['pay_paypal'] === $own['pay_paypal'], $row()['pay_persiapay'] === $own['pay_persiapay'], isset($GLOBALS['O']['emsfb_pay_paypal_moved'])), array(true, true, true, false));
+
+/* 9 */
+$db = $GLOBALS['wpdb']; $db->lock = ''; $other = clock() . '.another';
+$got = efbFunction::settings_lock_efb(true, 0); $mine = $db->lock; $db->lock = $other; efbFunction::settings_lock_efb(false);
+t('9 a request whose lock was taken over leaves the other one\'s row', array($got, $db->lock), array(true, $other));
+$db->lock = ''; $got = efbFunction::settings_lock_efb(true, 0); $twice = efbFunction::settings_lock_efb(true, 0); efbFunction::settings_lock_efb(false); $in = $db->lock !== ''; efbFunction::settings_lock_efb(false);
+t('9 taken twice by one request: held until the second release', array($got, $twice, $in, $db->lock), array(true, true, true, ''));
+$db->lock = (string) (clock() - 60); $got = efbFunction::settings_lock_efb(true, 0); efbFunction::settings_lock_efb(false);
+t('9 without waiting: a dead request\'s row is removed and the lock is had in the same call', array($got, $db->lock), array(true, ''));
+$db->lock = (string) (clock() - 60); $db->after = function () use ($db, $other) { $db->lock = $other; }; $w = microtime(true); $got = efbFunction::settings_lock_efb(true, 0);
+t('9 … unless another request was quicker: one more try, no waiting', array($got, $db->lock, microtime(true) - $w < 1), array(false, $other, true));
+$db->lock = $other; $w = microtime(true); $got = efbFunction::settings_lock_efb(true, 0);
+t('9 … and a lock in use is not touched', array($got, $db->lock, microtime(true) - $w < 1), array(false, $other, true));
+$db->lock = '';
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

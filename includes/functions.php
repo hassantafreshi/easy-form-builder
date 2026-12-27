@@ -13948,10 +13948,14 @@ public function addon_add_efb($value) {
 	/** Whether this request holds the settings lock, and how many times over (set_setting_Emsfb(); Payments\Keys_Back around several writes). */
 	private static $settings_lock_held_efb = 0;
 
+	/** What this request wrote into the lock's row ("time.number"): it lets go only of that row. */
+	private static $settings_lock_value_efb = '';
+
 	/**
 	 * The settings lock: one row in wp_options made with INSERT IGNORE (the way WordPress' own WP_Upgrader::create_lock()
 	 * does it), so only one request at a time reads, merges and writes the settings row. A lock older than 15 seconds
-	 * is a request that died holding it and is taken over. When it cannot be had within 5 seconds the write goes on
+	 * is a request that died holding it and is taken over (if it wakes after all, it leaves the new holder's row alone);
+	 * then this call tries once more even without waiting. When it cannot be had within 5 seconds the write goes on
 	 * without it (as before) rather than losing the save.
 	 *
 	 * @param bool $acquire true takes it, false lets it go.
@@ -13966,7 +13970,7 @@ public function addon_add_efb($value) {
 		$name = 'emsfb_setting_lock';
 		if (!$acquire) {
 			if (self::$settings_lock_held_efb && !--self::$settings_lock_held_efb) {
-				$wpdb->query($wpdb->prepare("DELETE FROM `{$wpdb->options}` WHERE option_name = %s", $name));
+				$wpdb->query($wpdb->prepare("DELETE FROM `{$wpdb->options}` WHERE option_name = %s AND option_value = %s", $name, self::$settings_lock_value_efb));
 			}
 			return true;
 		}
@@ -13977,18 +13981,21 @@ public function addon_add_efb($value) {
 		$deadline = microtime(true) + $wait;
 		$suppress = $wpdb->suppress_errors(true);
 		do {
-			$got = $wpdb->query($wpdb->prepare("INSERT IGNORE INTO `{$wpdb->options}` (`option_name`, `option_value`, `autoload`) VALUES (%s, %s, 'no') /* LOCK */", $name, (string) time()));
+			$again = false;
+			$value = time() . '.' . random_int(1, 999999999);
+			$got = $wpdb->query($wpdb->prepare("INSERT IGNORE INTO `{$wpdb->options}` (`option_name`, `option_value`, `autoload`) VALUES (%s, %s, 'no') /* LOCK */", $name, $value));
 			if ($got) {
 				self::$settings_lock_held_efb = 1;
+				self::$settings_lock_value_efb = $value;
 				break;
 			}
-			$since = (int) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM `{$wpdb->options}` WHERE option_name = %s", $name));
-			if ($since > 0 && $since < time() - 15) {
-				$wpdb->query($wpdb->prepare("DELETE FROM `{$wpdb->options}` WHERE option_name = %s AND option_value = %s", $name, (string) $since));
+			$since = (string) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM `{$wpdb->options}` WHERE option_name = %s", $name));
+			if ((int) $since > 0 && (int) $since < time() - 15) {
+				$again = (bool) $wpdb->query($wpdb->prepare("DELETE FROM `{$wpdb->options}` WHERE option_name = %s AND option_value = %s", $name, $since));
 				continue;
 			}
 			usleep(25000);
-		} while (microtime(true) < $deadline);
+		} while ($again || microtime(true) < $deadline);
 		$wpdb->suppress_errors($suppress);
 		return self::$settings_lock_held_efb > 0;
 	}

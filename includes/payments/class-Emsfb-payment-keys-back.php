@@ -8,8 +8,9 @@
  *  - after the next update a key changed in the older version wins: over pay_<type>, and in emsfb_pgw_<slug> where that
  *    still holds the key it replaced. The add-on then moves the keys as on a first update.
  * One request at a time (the settings lock): two at once could each empty the copy the other one relies on. A request
- * that finds the lock taken leaves the keys as they are. Every replaced key is kept encrypted in emsfb_pay_keys_replaced;
- * no key is ever shown or logged.
+ * that finds the lock taken leaves the keys as they are. Older names that hold the add-on's own keys are a move that was
+ * not finished: pay_<type> stays, the add-on only has to empty the older names. Every replaced key is kept encrypted in
+ * emsfb_pay_keys_replaced; no key is ever shown or logged.
  */
 namespace Emsfb\Payments;
 
@@ -151,6 +152,7 @@ class Keys_Back {
 			if ( ! $back && $own && ! array_filter( array_map( static function ( $f ) use ( $row ) { return self::older( $row, $f[0] ); }, $m[1] ) ) ) continue; // moved meanwhile
 			$newer = $back && $own ? self::gateway_newer( $type, $own ) : array();
 			$vals = $from = $to = $old = array();
+			$same = ! $back && $own; // whether the older names hold nothing but the add-on's own keys
 			foreach ( $m[1] as $k => $f ) {
 				$cur = self::older( $row, $f[0] );
 				$enc = $own[ $f[1] ? 'secret' : 'public' ][ $k ] ?? '';
@@ -159,6 +161,7 @@ class Keys_Back {
 					if ( $cur === '' ) { $ok = false; continue 2; } // unreadable and nothing newer: left as it is
 					$old[] = array( $k, $enc );
 				}
+				if ( $cur !== '' && $cur !== $mine ) $same = false;
 				$was = $mine !== '' ? $mine : ( $known[ $type ][ $k ] ?? '' );
 				$v = $back && $mine !== '' ? ( $newer[ $k ] ?? $mine ) : ( $cur !== '' ? $cur : $mine );
 				foreach ( array_unique( array( $was, $cur ) ) as $x ) if ( $x !== '' && $x !== $v ) $old[] = array( $k, Secrets::encrypt( $x ) );
@@ -166,7 +169,7 @@ class Keys_Back {
 				if ( $f[2] !== '' ) { $from[ $f[2] ] = $was; $to[ $f[2] ] = $v; }
 				if ( $v !== '' && ( $row[ $f[0] ] ?? '' ) !== $v ) $set[ $f[0] ] = $v;
 			}
-			if ( $own ) $set[ 'pay_' . $type ] = null;
+			if ( $same ) $set = array_diff_key( $set, array_flip( array_column( $m[1], 0 ) ) ); elseif ( $own ) $set[ 'pay_' . $type ] = null;
 			foreach ( $old as $o ) $gone[] = array( 'type' => $type, 'key' => $o[0], 'enc' => $o[1], 'at' => time() );
 			if ( ! ( $back && $own ) && $from !== $to && ! in_array( '', array_merge( $from, $to ), true ) ) $follow[ $type ] = array( $from, $to );
 			if ( array_filter( $vals ) ) $done[] = $type;
