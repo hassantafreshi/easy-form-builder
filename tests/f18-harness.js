@@ -18,7 +18,7 @@ function phrases(locale) {
   if (cache[locale]) return cache[locale];
   const src = fs.readFileSync(path.join(ROOT, 'includes/functions.php'), 'utf8');
   const en = {};
-  const re = /"([A-Za-z0-9_]+)"\s*=>\s*\$state[^\n]*?esc_html__\('((?:[^'\\]|\\.)*)'/g;
+  const re = /"([A-Za-z0-9_]+)"\s*=>\s*(?:\$state|static fn\(\))[^\n]*?esc_html__\('((?:[^'\\]|\\.)*)'/g;
   let m;
   while ((m = re.exec(src)) !== null) if (!(m[1] in en)) en[m[1]] = unescapePhp(m[2]);
   if (locale !== 'fa_IR') { cache[locale] = en; return en; }

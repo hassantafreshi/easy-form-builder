@@ -27,19 +27,27 @@ class Emsfb {
      */
     const BOOT_EFB = array(
         'o' => array('emsfb_weekly_email_report_enabled', 'emsfb_email_stats_enabled', 'emsfb_secrets_plaintext', 'emsfb_secrets_unreadable',
-            'emsfb_cpv_turnstile', 'emsfb_cpv_hcaptcha', 'emsfb_human_shield_db_version', 'emsfb_version', 'emsfb_email_monitor_last_update_version',
+            'emsfb_human_shield_db_version', 'emsfb_version', 'emsfb_email_monitor_last_update_version',
             'emsfb_email_monitor_activation_marker', 'emsfb_pro', 'emsfb_addon_recovery_cron_cleanup', 'WPLANG', 'can_compress_scripts'),
         't' => array('emsfb_settings_transient', 'emsfb_tables_ok', 'efb_secrets_cp_scan', 'emsfb_human_shield_cleanup_lock', 'emsfb_ir_cdn_status'),
         'admin_o' => array('emsfb_sending_default_431', 'emsfb_human_shield_cap_added', 'emsfb_cache_scan_v2',
             'emsfb_split_scan', 'emsfb_install_date', 'emsfb_password_scrub', 'emsfb_request_health_v1', 'emsfb_email_monitor_last_status',
-            'emsfb_cpv_alert_recaptcha_v2', 'emsfb_cpv_alert_recaptcha_v2i', 'emsfb_cpv_alert_recaptcha_v3', 'emsfb_cpv_alert_turnstile',
-            'emsfb_cpv_alert_hcaptcha', 'emsfb_cpv_alert_altcha', 'emsfb_cpv_alert_question', 'emsfb_cpv_alert_friendly'),
+            'emsfb_cpv_alert_recaptcha_v2', 'emsfb_cpv_alert_recaptcha_v2i', 'emsfb_cpv_alert_recaptcha_v3'),
         'admin_t' => array('emsfb_lc_ok'),
     );
 
     public static function boot_options_efb(): void {
         $admin = is_admin();
         $names = $admin ? array_merge(self::BOOT_EFB['o'], self::BOOT_EFB['admin_o']) : self::BOOT_EFB['o'];
+        $f = __DIR__ . '/class-Emsfb-addon-catalog.php';
+        if (is_readable($f)) require_once $f;
+        // The CAPTCHA add-ons' own options; an id is the first word of the add-on's folder.
+        if (class_exists('\Emsfb\Addon_Catalog')) foreach (\Emsfb\Addon_Catalog::ADDONS as $e) {
+            if ($e['contract'] !== 'captcha_provider') continue;
+            $id = strtok($e['dir'], '-');
+            $names[] = 'emsfb_cpv_' . $id;
+            if ($admin) $names[] = 'emsfb_cpv_alert_' . $id;
+        }
         if (!wp_using_ext_object_cache()) { // else a transient is not in the options table
             $t = $admin ? array_merge(self::BOOT_EFB['t'], self::BOOT_EFB['admin_t']) : self::BOOT_EFB['t'];
             foreach ($t as $n) array_push($names, '_transient_' . $n, '_transient_timeout_' . $n);
