@@ -217,6 +217,17 @@ const ORIGIN = 'https://site.example';
   await plain.addScriptTag({ content: JS('public/assets/js/payment-core-efb.js') }); await plain.addScriptTag({ content: JS('public/assets/js/payment-runtime-efb.js') }); await plain.waitForTimeout(500);
   t('plain permalinks: payments/status gets its uid and signature', JSON.stringify(asked[0]) === JSON.stringify(['/Emsfb/v1/payments/status', 'A'.repeat(22), 'b'.repeat(32)]), asked);
 
+  // The provider's answer is here before the form is set up (a speed plugin holds scripts back): the confirmation waits for it.
+  statusAnswer = { state: 'paid', form_id: 9, track: 'T1' };
+  await page.evaluate(() => {
+    const b = document.getElementById('body_efb_9'); window.shown = []; b.classList.add('efb-waiting-9');
+    window.response_fill_form_efb = (r) => { window.shown.push([r.data.track, b.classList.contains('efb-waiting-9')]); };
+    setTimeout(() => b.classList.remove('efb-waiting-9'), 700);
+    window.EFBPay.poll('Paaaaaaaaaaaaaaaaaaaaa', 'b'.repeat(32), 9);
+  });
+  await page.waitForTimeout(1500);
+  const shown = await page.evaluate(() => window.shown);
+  t('paid before the form is set up: the confirmation comes once, when it is', JSON.stringify(shown) === '[["T1",false]]', shown);
   await browser.close();
   console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

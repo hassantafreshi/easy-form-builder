@@ -47,6 +47,10 @@ run('efb_hydrate_forms_efb()');
 t('a list another script set (the builder\'s preview) is left alone', run('valj_efb_new[0].id') === 9);
 run('valj_efb = "mine"; get_structure_by_form_id_efb(9)');
 t('one form: the list in use is not touched', run('valj_efb') === 'mine');
+run('valj_efb = []; get_structure_by_form_id_efb(9)');
+t('... unless it is still empty (an answer that comes before the form is set up)', run('valj_efb.length') === 1);
+const answer = cut('async function response_fill_form_efb(', 'funTnxEfb(res.data.track');
+t('the confirmation takes its texts from the form that was answered', /get_structure_by_form_id_efb\(form_id\)/.test(answer));
 
 console.log(`\nRESULTS: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -18,7 +18,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   source is used with `SCRIPT_DEBUG` or when it is newer).
 * Fixed: with a speed plugin that delays, defers or combines scripts, a form in a footer, a widget or a pop-up starts whole:
   the rules the plugin gives it (WP Rocket, LiteSpeed Cache, Autoptimize, Breeze) name every script of the plugin and its
-  add-ons, what they need besides and their data; a map appears also when every script waits for the visitor's first touch.
+  add-ons, what they need besides and their data; a map appears also when every script waits for the visitor's first touch,
+  and a visitor back from paying sees the confirmation.
   Test: `tests/test-public-page-weight-wp.php`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
@@ -37,7 +38,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: a form in the sidebar of a theme whose main column floats over the whole width of a phone (PopularFX) had no width
   and made the page scroll sideways; it stands below the column now.
 * Fixed: two forms on one page of which the theme draws the second after the footer scripts: both open and are sent. In the
-  first of two forms a star rating, a 0-10 scale and a matrix keep the visitor's answer. Test: `tests/test-two-forms-data.js`.
+  first of two forms a star rating, a 0-10 scale and a matrix keep the visitor's answer, and after a payment the
+  confirmation has the texts of its own form. Test: `tests/test-two-forms-data.js`.
 * Fixed: the Persian and Hijri calendars open also in a theme that prints a jQuery of its own at the end of the page; a
   calendar that cannot start leaves a box to type the date in and never locks the form.
 * Fixed: the e-mail designer for owners without the right to post unfiltered HTML (a multisite's site administrator) on

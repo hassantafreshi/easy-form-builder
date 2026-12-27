@@ -2376,6 +2376,7 @@ async function response_fill_form_efb(res ,form_id=0) {
   let btn_prev ='';
   const t = valj_efb_new.find(x => x.id == form_id);
   const valj_efb = t.form_structer;
+  get_structure_by_form_id_efb(form_id); // funTnxEfb() reads the rows in use
   const stps = t.form_structer && t.form_structer.hasOwnProperty('steps')  ? Number(valj_efb[0].steps) : -123;
   const id_body = 'body_efb_'+form_id;
   const body_efb = document.getElementById(id_body);
@@ -4328,7 +4329,7 @@ get_structure_by_form_id_efb=(form_id)=>{
   const form_structer = ob.form_structer;
   form_ID_emsFormBuilder = form_id;
   // The two go together: with two forms on the page a scale or a state list read the other form's fields.
-  if (valj_efb_new.length > 1) valj_efb = form_structer;
+  if (valj_efb_new.length > 1 || !valj_efb.length) valj_efb = form_structer;
   return form_structer.filter(Boolean);
 }
 

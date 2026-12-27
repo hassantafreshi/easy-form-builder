@@ -795,8 +795,10 @@
    }
    var lostAs = function (e) { return { state: 'pending', wait: (e && e.wait) || 0 }; };
 
-   function done(fid, st) {
+   function done(fid, st, n) {
       var body = document.getElementById('body_efb_' + fid);
+      // Back from the provider and the answer is here before core-efb.js has set the form up (it draws the confirmation): in a moment, 20 s at most.
+      if (!st.redirect && body && body.classList.contains('efb-waiting-' + fid) && !(n > 400)) { setTimeout(function () { done(fid, st, (n || 0) + 1); }, 50); return; }
       document.title = (st.state === 'paid' ? T('titleOk') : T('titleFail')) + ' — ' + document.title;
       if (st.state === 'paid') {
          if (st.redirect) { location.href = st.redirect; return; }
