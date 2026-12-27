@@ -30,8 +30,9 @@ $GLOBALS['wpdb'] = new Split_Fake_Wpdb();
 $all = array('wp_emsfb_form', 'wp_emsfb_msg_', 'wp_emsfb_rsp_', 'wp_emsfb_stts_', 'wp_emsfb_setting');
 eval('namespace Emsfb; class Install { public static $runs = 0; public static function install() { self::$runs++; $GLOBALS["wpdb"]->tables = ' . var_export($all, true) . '; } }');
 $src = file_get_contents(__DIR__ . '/../includes/class-Emsfb.php');
-preg_match('/    public function ensure_tables_efb\(\): void \{.*?\n    \}\n/s', $src, $m);
-eval('class SplitSchemaFixture { ' . $m[0] . ' }');
+preg_match('/    public (?:static )?function ensure_tables_efb\(\): void \{.*?\n    \}\n/s', $src, $m);
+preg_match('/    public static function entries_table_back_efb\(\): bool \{.*?\n    \}\n/s', $src, $b);
+eval('class SplitSchemaFixture { ' . ($m[0] ?? '') . ($b[0] ?? 'public static function entries_table_back_efb() { return false; }') . ' }');
 $fx = new SplitSchemaFixture();
 
 $GLOBALS['wpdb']->tables = $all;
@@ -57,7 +58,16 @@ t('…not installed again meanwhile (no loop)', \Emsfb\Install::$runs, 1);
 $GLOBALS['wpdb']->tables = array(); $GLOBALS['tr'] = array('emsfb_schema_lock' => array(time(), 60));
 $fx->ensure_tables_efb();
 t('a request that finds the schema lock leaves the work to the one holding it', \Emsfb\Install::$runs, 1);
-t('maybe_upgrade_schema_efb() runs the check first', strpos($src, "public function maybe_upgrade_schema_efb(): void {\n        // SPLIT-G") !== false && strpos($src, '$this->ensure_tables_efb();') !== false, true);
+// A save that fails although the 12-hour note says "the tables are there": the entries table is looked at, put back, and the save tried again.
+$GLOBALS['wpdb']->tables = $all; $GLOBALS['tr'] = array('emsfb_tables_ok' => array(1, 12 * 3600)); $runs = \Emsfb\Install::$runs;
+t('a save that failed for another reason: nothing installed, the note stays', array(SplitSchemaFixture::entries_table_back_efb(), \Emsfb\Install::$runs - $runs, isset($GLOBALS['tr']['emsfb_tables_ok'])), array(false, 0, true));
+$GLOBALS['wpdb']->tables = array('wp_emsfb_form');
+t('the entries table is gone inside the 12 hours: put back at once', array(SplitSchemaFixture::entries_table_back_efb(), \Emsfb\Install::$runs - $runs, in_array('wp_emsfb_msg_', $GLOBALS['wpdb']->tables, true)), array(true, 1, true));
+$GLOBALS['wpdb']->tables = array(); $GLOBALS['tr'] = array('emsfb_schema_lock' => array(time(), 60));
+t('…another request is putting it back: this one says so', array(SplitSchemaFixture::entries_table_back_efb(), \Emsfb\Install::$runs - $runs), array(false, 1));
+$pb = (string) file_get_contents(__DIR__ . '/../includes/class-Emsfb-public.php');
+t('insert_message_db() keeps the error, tries once more, then without uid, and only then gives the places and codes back', preg_match('/\$err_efb = [^\n]+\n[^\n]+entries_table_back_efb\(\)\) \$inserted = [^\n]+\n\s*if \(\$inserted === false && stripos\(\$err_efb, .uid.\).*?storage_failed/s', $pb), 1);
+t('maybe_upgrade_schema_efb() runs the check first', strpos($src, "public function maybe_upgrade_schema_efb(): void {\n        // SPLIT-G") !== false && strpos($src, 'self::ensure_tables_efb();') !== false, true);
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

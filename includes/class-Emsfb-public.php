@@ -5291,7 +5291,9 @@ public function check_nonce_permission_efb($request) {
 		// F12: F14's spam status (entry_status 1), only once the DB 1.10 column is there.
 		if ($spam_efb && class_exists('\\Emsfb\\Entries') && \Emsfb\Entries::has_status_column()) $row_efb['entry_status'] = 1;
 		$inserted = $this->db->insert($table_name, $row_efb);
-		if ($inserted === false && stripos((string) $this->db->last_error, 'uid') !== false) {
+		$err_efb = (string) $this->db->last_error; // read before the table is looked at
+		if ($inserted === false && is_callable(array('\\Emsfb', 'entries_table_back_efb')) && \Emsfb::entries_table_back_efb()) $inserted = $this->db->insert($table_name, $row_efb);
+		if ($inserted === false && stripos($err_efb, 'uid') !== false) {
 			// The 1.4 schema step has not reached this site yet (another request holds
 			// emsfb_schema_lock, or the database user may not ALTER): never lose the
 			// entry over the new column.

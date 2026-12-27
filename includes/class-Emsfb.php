@@ -339,7 +339,7 @@ class Emsfb {
         // SPLIT-G: a site whose tables were removed while the plugin stays active (Easy Form Builder Data Tools'
         // "Remove", a manual DROP) gets them back the WordPress way (dbDelta through Install::install()), once, instead
         // of a "table doesn't exist" error on every request. Checked at most every 12 hours (one SHOW TABLES).
-        $this->ensure_tables_efb();
+        self::ensure_tables_efb();
 
         $stored = get_option('Emsfb_db_version', '0');
 
@@ -367,7 +367,7 @@ class Emsfb {
     }
 
     /** SPLIT-G: re-create the core tables when they are missing (never on every request: a 12-hour transient). */
-    public function ensure_tables_efb(): void {
+    public static function ensure_tables_efb(): void {
         if (get_transient('emsfb_tables_ok') || !class_exists('\Emsfb\Install') || !method_exists('\Emsfb\Install', 'install')) {
             return;
         }
@@ -404,6 +404,17 @@ class Emsfb {
         }
         $wpdb->suppress_errors($suppress);
         set_transient('emsfb_tables_ok', $facts, $missing ? 5 * MINUTE_IN_SECONDS : 12 * HOUR_IN_SECONDS);
+    }
+
+    /** An entry could not be stored: true when its table was gone and is there again (the caller tries once more). */
+    public static function entries_table_back_efb(): bool {
+        global $wpdb;
+        $name = $wpdb->prefix . 'emsfb_msg_';
+        $q = $wpdb->prepare('SHOW TABLES LIKE %s', $name);
+        if ($wpdb->get_var($q) === $name) return false;
+        delete_transient('emsfb_tables_ok');
+        self::ensure_tables_efb();
+        return $wpdb->get_var($q) === $name;
     }
 
     /**
