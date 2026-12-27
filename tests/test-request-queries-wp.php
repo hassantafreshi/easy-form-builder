@@ -88,5 +88,11 @@ foreach ( array( 'plain' => 'a page without a form', 'form' => 'a page with a si
 	t( "{$name}: no translation is asked for before init", ! $on['early'], implode( ' | ', array_unique( $on['early'] ) ) );
 	t( "{$name}: only the phrases it needs are translated ({$on['texts']} asked for)", $on['texts'] <= LOAD01_TEXTS );
 }
+// Settings that do not name the add-ons (a new site, or one updated and not saved since): each has an option of its own.
+add_filter( 'efb_addon_catalog', static function ( $m ) { foreach ( array( 'AdnZZA', 'AdnZZB', 'AdnZZC', 'AdnZZD', 'AdnZZE' ) as $c ) $m[ $c ] = array( 'dir' => 'none', 'name' => $c, 'loader' => 'routes' ); return $m; } );
+\Emsfb\Addon_Catalog::reset_loaded();
+wp_cache_flush(); $asked = array(); $see = static function ( $q ) use ( &$asked ) { if ( strpos( $q, 'emsfb_addon_Adn' ) ) $asked[] = substr( $q, 0, 200 ); return $q; };
+add_filter( 'query', $see ); \Emsfb\Addon_Catalog::load( (object) array(), '/nowhere' ); remove_filter( 'query', $see );
+t( "settings that do not name the add-ons yet: their options are read together (queries: " . count( $asked ) . '; one each before)', 1 === count( $asked ), implode( "\n       ", $asked ) );
 echo "\nRESULTS: {$pass} passed, {$fail} failed\n";
 exit( $fail ? 1 : 0 );

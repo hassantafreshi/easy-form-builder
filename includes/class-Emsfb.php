@@ -28,9 +28,9 @@ class Emsfb {
     const BOOT_EFB = array(
         'o' => array('emsfb_weekly_email_report_enabled', 'emsfb_email_stats_enabled', 'emsfb_secrets_plaintext', 'emsfb_secrets_unreadable',
             'emsfb_cpv_turnstile', 'emsfb_cpv_hcaptcha', 'emsfb_human_shield_db_version', 'emsfb_version', 'emsfb_email_monitor_last_update_version',
-            'emsfb_email_monitor_activation_marker', 'WPLANG', 'can_compress_scripts'),
+            'emsfb_email_monitor_activation_marker', 'emsfb_pro', 'emsfb_addon_recovery_cron_cleanup', 'WPLANG', 'can_compress_scripts'),
         't' => array('emsfb_settings_transient', 'emsfb_tables_ok', 'efb_secrets_cp_scan', 'emsfb_human_shield_cleanup_lock', 'emsfb_ir_cdn_status'),
-        'admin_o' => array('emsfb_sending_default_431', 'emsfb_addon_recovery_cron_cleanup', 'emsfb_human_shield_cap_added', 'emsfb_cache_scan_v2',
+        'admin_o' => array('emsfb_sending_default_431', 'emsfb_human_shield_cap_added', 'emsfb_cache_scan_v2',
             'emsfb_split_scan', 'emsfb_install_date', 'emsfb_password_scrub', 'emsfb_request_health_v1', 'emsfb_email_monitor_last_status',
             'emsfb_cpv_alert_recaptcha_v2', 'emsfb_cpv_alert_recaptcha_v2i', 'emsfb_cpv_alert_recaptcha_v3', 'emsfb_cpv_alert_turnstile',
             'emsfb_cpv_alert_hcaptcha', 'emsfb_cpv_alert_altcha', 'emsfb_cpv_alert_question', 'emsfb_cpv_alert_friendly'),

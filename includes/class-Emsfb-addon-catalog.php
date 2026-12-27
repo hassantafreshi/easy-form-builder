@@ -409,6 +409,9 @@ class Addon_Catalog {
 	 */
 	public static function load($settings, $plugin_dir) {
 		if (!is_object($settings) && !is_array($settings)) return array();
+		$own = array(); // LOAD-01: the add-ons the settings do not name have an option each: read together
+		foreach (array_diff_key(self::all(), (array) $settings) as $code => $e) if ($e['loader'] === 'routes') $own[] = 'emsfb_addon_' . $code;
+		if ($own && method_exists('Emsfb', 'prime_options_efb')) \Emsfb::prime_options_efb($own);
 		foreach (self::all() as $code => $e) {
 			if ($e['loader'] !== 'routes' || $e['dir'] === '' || isset(self::$loaded[$code])) continue;
 			if (!self::flag_on($code, $settings)) continue;
