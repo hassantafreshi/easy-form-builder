@@ -206,18 +206,33 @@ class Rate_Limit {
 		return $v === null ? null : (int) $v;
 	}
 
-	/** One request at a time: true = ours until unlock(), at most $seconds (its request may die). */
+	/** bucket => what this request wrote into `hits` of its lock rows: unlock() removes only that row. */
+	private static $locks = array();
+
+	/**
+	 * One request at a time: true = ours until unlock(), at most $seconds (its request may die). Of several at the same
+	 * moment the database may end one with a deadlock: false, the caller asks again, nothing is printed or logged.
+	 */
 	public static function lock($scope, $key, $seconds) {
 		global $wpdb;
 		if (!self::ready()) return true;
 		$b = self::bucket($scope, $key, 'lock');
 		$end = gmdate('Y-m-d H:i:s', self::time() + $seconds);
-		return self::reserve_bucket($b, $scope, $end, 1)
-			|| $wpdb->query($wpdb->prepare('UPDATE %i SET window_end = %s WHERE bucket = %s AND window_end < %s', self::table(), $end, $b, gmdate('Y-m-d H:i:s', self::time()))) === 1;
+		$mine = random_int(1, 2147483647);
+		$suppress = $wpdb->suppress_errors(true);
+		$got = $wpdb->query($wpdb->prepare('INSERT IGNORE INTO %i (bucket, scope, hits, window_end) VALUES (%s, %s, %d, %s)', self::table(), $b, substr((string) $scope, 0, 16), $mine, $end)) === 1
+			|| $wpdb->query($wpdb->prepare('UPDATE %i SET hits = %d, window_end = %s WHERE bucket = %s AND window_end < %s', self::table(), $mine, $end, $b, gmdate('Y-m-d H:i:s', self::time()))) === 1;
+		$wpdb->suppress_errors($suppress);
+		if ($got) self::$locks[$b] = $mine;
+		return $got;
 	}
 
+	/** Lets go of this request's lock(); one that another request has taken over meanwhile stays. */
 	public static function unlock($scope, $key) {
-		self::delete_buckets(array(self::bucket($scope, $key, 'lock')));
+		global $wpdb;
+		$b = self::bucket($scope, $key, 'lock');
+		if (isset(self::$locks[$b])) $wpdb->query($wpdb->prepare('DELETE FROM %i WHERE bucket = %s AND hits = %d', self::table(), $b, self::$locks[$b]));
+		unset(self::$locks[$b]);
 	}
 
 	/** Removes every counter of these scopes (e.g. 'lt:5' after an entry of form 5 was deleted). */

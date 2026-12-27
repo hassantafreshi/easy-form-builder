@@ -14,7 +14,8 @@
  * 10 the page holds a failed attempt while a newer one is open: the answer names that one, and the way on;
  * 11 the entry and its mails are complete before another open attempt is closed at the provider;
  * 12 of several starts at the same moment one goes on: while the provider is asked, at a provider that cannot close an
- *    order, with several processes at once; a start whose request died holds nobody longer than two minutes;
+ *    order, with several processes at once; a start whose request died holds nobody longer than two minutes, and one
+ *    that wakes after that starts nothing beside the newer one, whose lock stays; a deadlock is not shown or logged;
  * 13 "sure" is about the attempt the visitor pressed on (and older ones), never about a newer one;
  * 14 an attempt that is being prepared: "please wait a moment" until it is open;
  * 15 the test gateway's own page takes no payment for an order that was closed.
@@ -29,13 +30,14 @@ require_once __DIR__ . '/../includes/class-Emsfb-rate-limit.php';
 require_once __DIR__ . '/../includes/class-Emsfb-drafts.php';
 $db = efb_pay_env();
 if (isset($argv[1])) {
-	// One of several processes: "Try again" at a moment they share. argv: database, uid, start, attempt key, provider's orders
+	// One of several processes: "Try again" at a moment they share. argv: database, uid, start, attempt key, provider's orders, seconds its clock is ahead
 	$GLOBALS['wpdb'] = new EfbF11TestDb($argv[1]);
 	Emsfb\Rate_Limit::reset_ready();
 	Emsfb\Payments\Mock_Provider::save(json_decode(base64_decode($argv[5]), true));
 	update_option('efb_mock_no_cancel', 1);
 	update_option('emsfb_pmt_site_secret', str_repeat('ab', 32));
 	$sig = Emsfb\Payments\Service::sign($argv[2], 'efbmock');
+	if (!empty($argv[6])) Emsfb\Rate_Limit::$now = Emsfb\Payments\Store::$now = time() + (int) $argv[6];
 	while (microtime(true) < (float) $argv[3]) usleep(200);
 	$r = Emsfb\Payments\Service::retry(array('uid' => $argv[2], 'sig' => $sig, 'attempt_key' => $argv[4], 'sure' => 1));
 	echo json_encode(array(!empty($r['success']), $r['code'] ?? '', $r['pay']['uid'] ?? ($r['ref']['uid'] ?? '')));
@@ -313,6 +315,48 @@ $full = true;
 add_filter('efb_payment_retry_gate', function ($r) use (&$full) { return $full ? array('code' => 'efb_form_full', 'm' => 'Full.') : $r; });
 $r = ea_retry($p); $full = false; $ms = microtime(true); $r2 = ea_retry($p);
 $t('12: a start that was refused (the form is full) holds nobody', array($r['code'] ?? '', $r2['success'], microtime(true) - $ms < 0.5), array('efb_form_full', true, true));
+// A request that sleeps for more than two minutes in the middle of its start, and then wakes.
+$b = null; $sleeps = false; $how = '';
+add_filter('efb_payment_retry_gate', function ($r) use (&$p, $file, &$how, &$b, &$sleeps) {
+	if (!$sleeps) return $r;
+	$sleeps = false;
+	$b = json_decode((string) shell_exec(implode(' ', array_map('escapeshellarg', array(PHP_BINARY, __FILE__, $file, $p['uid'], '0', ea_key(), base64_encode(json_encode(array($p['gateway_ref'] => Mock_Provider::all()[$p['gateway_ref']]))), '121')))), true);
+	if ($how === 'paid') Store::transition(Store::find_by_uid($b[2])['id'], 'paid', array('finalized_at' => Store::now()));
+	return $r;
+});
+foreach (array('open' => 'pay_wait', 'paid' => 'pay_paid') as $how => $code) {
+	$p = $fresh(); Mock_Provider::set_status($p['gateway_ref'], 'failed'); Service::refresh($p, 'status');
+	$sleeps = true;
+	$r = ea_retry($p);
+	$t("12: a start that sleeps for two minutes and wakes, another request has started one meanwhile ($how): told about that one, no second one", array($b[0] ?? null, $r['success'], $r['code'] ?? '', ($r['ref']['uid'] ?? $b[2]) === $b[2], Store::count_by_msg($p['msg_id'])), array(true, false, $code, true, 2));
+}
+$rl = 'Emsfb\Rate_Limit'; $mine = property_exists($rl, 'locks') ? new ReflectionProperty($rl, 'locks') : null; if ($mine && PHP_VERSION_ID < 80100) $mine->setAccessible(true);
+$as = function ($f) use ($mine) { $was = $mine ? $mine->getValue() : null; if ($mine) $mine->setValue(null, array()); $r = $f(); if ($mine) $mine->setValue(null, $was); return $r; }; // another request
+$has = $rl::lock('pst', 'own', 120);
+$rl::$now = time() + 121; $over = $as(function () use ($rl) { return $rl::lock('pst', 'own', 120); });
+$rl::unlock('pst', 'own'); // the first one wakes and lets go
+$t('12: a lock that was taken over is not let go by its first holder', array($has, $over, $as(function () use ($rl) { return $rl::lock('pst', 'own', 120); })), array(true, true, false));
+$rl::$now = time() + 242; $has = $rl::lock('pst', 'own', 120); $rl::unlock('pst', 'own'); $again = $as(function () use ($rl) { return $rl::lock('pst', 'own', 120); });
+$t('12: ...its own is let go at once', array($has, $again), array(true, true));
+$rl::$now = null;
+
+// MariaDB may end one of several writes at the same moment with a deadlock: the caller asks again, nothing for the log.
+$bad = new class($file) extends EfbF11TestDb {
+	public $dead = 0;
+	public function query($q) {
+		if (!$this->dead || strpos($q, 'emsfb_vrfy_rl_') === false) return parent::query($q);
+		$this->dead--; $this->last_error = 'Deadlock found when trying to get lock; try restarting transaction';
+		if (!$this->suppressed) $this->shown[] = $this->last_error;
+		return false;
+	}
+};
+$GLOBALS['wpdb'] = $bad; $rl::reset_ready(); $got = array();
+foreach (array(false, true) as $on) { $bad->suppressed = $on; $bad->dead = 2; $got[] = array($rl::lock('pst', "dl$on", 120), $bad->suppressed); }
+$bad->suppressed = false;
+$t('12: a deadlock: refused, neither shown nor logged; the setting for errors is as before', array($got, $bad->shown), array(array(array(false, false), array(false, true)), array()));
+$t('12: ...the next try has it', $rl::lock('pst', 'dl', 120), true);
+$bad->query('NOTHING'); $t('12: ...any other failed query is still shown', count($bad->shown), 1);
+
 $db = $GLOBALS['wpdb'] = $mem; Emsfb\Rate_Limit::reset_ready();
 
 /* ---- 13. "sure" ---- */

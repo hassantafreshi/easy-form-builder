@@ -139,6 +139,19 @@ $t('the new attempt expires: the hold is released', cp_c('SAVE10')['held'], $bef
 $re2 = Service::retry(array('uid' => $p2['uid'], 'sig' => Service::sign($p2['uid'], $p2['gateway']), 'attempt_key' => '11111111-2222-4333-8444-555555555556', 'method' => 'ideal', 'locale' => 'en_US'));
 $t('Try again after it expired: a new hold is taken', array($re2['success'], cp_c('SAVE10')['held']), array(true, $before + 1));
 $p3 = Store::find_by_uid($re2['pay']['uid']);
+// Another request starts one while this one is on its way (it slept for longer than the entry's lock is good for).
+$sleeps = null;
+add_filter('efb_payment_retry_gate', function ($g) use (&$sleeps) { if ($sleeps) { $f = $sleeps; $sleeps = null; if (class_exists('Emsfb\Rate_Limit')) { Emsfb\Rate_Limit::$now = time() + 121; } $f(); if (class_exists('Emsfb\Rate_Limit')) Emsfb\Rate_Limit::$now = null; } return $g; });
+$one = $p3; $n = 0;
+foreach (array('still open', 'failed') as $how) {
+	$again = function () use (&$one, &$n) { return Service::retry(array('uid' => $one['uid'], 'sig' => Service::sign($one['uid'], $one['gateway']), 'attempt_key' => sprintf('11111111-2222-4333-8444-6666666666%02d', ++$n), 'method' => 'ideal', 'locale' => 'en_US')); };
+	if ($how === 'failed') { Mock_Provider::set_status($one['gateway_ref'], 'failed'); Service::refresh($one, 'cron'); }
+	$new = null; $sleeps = function () use ($again, &$new) { $new = $again(); };
+	$r = $again();
+	$t("two starts, the earlier payment $how: the one that comes late starts nothing, one hold is left", array($new['success'], $r['success'], $r['code'] ?? '', cp_c('SAVE10')['held']), array(true, false, 'pay_wait', $before + 1));
+	$one = Store::find_by_uid($new['pay']['uid']);
+}
+$p3 = $one;
 $wpdb->query("UPDATE wp_emsfb_coupon_ SET max_uses = 1, used = 1, held = 0 WHERE code = 'SAVE10'");
 Mock_Provider::set_status($p3['gateway_ref'], 'failed'); Service::refresh($p3, 'cron');
 $re3 = Service::retry(array('uid' => $p3['uid'], 'sig' => Service::sign($p3['uid'], $p3['gateway']), 'attempt_key' => '11111111-2222-4333-8444-555555555557', 'method' => 'ideal', 'locale' => 'en_US'));

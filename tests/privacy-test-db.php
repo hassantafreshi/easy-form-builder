@@ -45,6 +45,10 @@ class EfbPrivacyTestDb {
 		}, $query);
 	}
 
+	/** As wpdb: an error is shown and logged unless errors are suppressed. */
+	public $suppressed = false, $shown = array();
+	public function suppress_errors($suppress = true) { $was = $this->suppressed; $this->suppressed = (bool) $suppress; return $was; }
+
 	private function sql($q) {
 		$q = preg_replace("/LIKE ('(?:[^']|'')*')/", "LIKE $1 ESCAPE '\\'", $q);
 		return $q;
@@ -67,6 +71,7 @@ class EfbPrivacyTestDb {
 		if ($st === false) {
 			$e = $this->pdo->errorInfo();
 			$this->last_error = (string) $e[2];
+			if (!$this->suppressed) $this->shown[] = $this->last_error;
 			return false;
 		}
 		$this->last_error = '';

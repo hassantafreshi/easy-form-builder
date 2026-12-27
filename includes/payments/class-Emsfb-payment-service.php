@@ -892,7 +892,8 @@ class Service {
 			$carried = empty( $prev['coupon_code'] ) ? 1 : Coupons::carry( $prev );
 			if ( $carried === 0 && self::form_place( $prev['form_id'], true ) ) return self::fail( Coupons::$refused );
 
-			$p = Store::insert( array(
+			$other = self::begun( (int) $prev['msg_id'] ); // this request slept for so long that another one had its turn
+			$p = $other ? null : Store::insert( array(
 				'uid'          => Store::new_uid(),
 				'form_id'      => (int) $prev['form_id'],
 				'field_id'     => (string) $prev['field_id'],
@@ -920,6 +921,7 @@ class Service {
 					if ( $c ) Coupons::unhold( $c['id'] );
 				}
 				self::form_place( $prev['form_id'], true );
+				if ( $other ) return self::begun_answer( $other );
 				$again = Store::find_by_attempt( (int) $prev['form_id'], $attempt );
 				return $again ? self::replay( $again ) : self::fail( 'gateway_error' );
 			}
@@ -1035,14 +1037,23 @@ class Service {
 			if ( $i > 19 ) return self::fail( 'in_progress' );
 			usleep( 50000 );
 		}
+		$p = self::begun( $msg_id );
+		if ( ! $p ) return null;
+		self::turn_over( $msg_id );
+		return self::begun_answer( $p );
+	}
+
+	/** An attempt of this entry that was begun since earlier() and is open or paid, or null. */
+	private static function begun( $msg_id ) {
 		foreach ( Store::of_msg( $msg_id ) as $p ) {
-			$odd = self::other_amount( $p );
-			$open = $odd || in_array( $p['status'], self::OPEN, true );
-			if ( $p['id'] <= self::$seen || ( ! $open && in_array( $p['status'], array( 'failed', 'canceled', 'expired' ), true ) ) ) continue;
-			self::turn_over( $msg_id );
-			return $open ? self::wait_answer( $p, false, $odd ) : self::paid_answer( $p );
+			if ( $p['id'] > self::$seen && ( self::other_amount( $p ) || ! in_array( $p['status'], array( 'failed', 'canceled', 'expired' ), true ) ) ) return $p;
 		}
 		return null;
+	}
+
+	private static function begun_answer( array $p ) {
+		$odd = self::other_amount( $p );
+		return $odd || in_array( $p['status'], self::OPEN, true ) ? self::wait_answer( $p, false, $odd ) : self::paid_answer( $p );
 	}
 
 	private static function turn_over( $msg_id ) {
