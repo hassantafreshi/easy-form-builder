@@ -2343,7 +2343,7 @@ function show_setting_window_efb(idset, opts) {
         deactive_element_efb();
         body = `
   <label for="formNameEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.formName}<span class="efb  mx-1 efb text-danger">*</span></label>
-  <input type="text"  data-id="${idset}" class="efb elEdit text-muted form-control efb  h-d-efb  mb-1"  placeholder="${efb_var.text.formName}" id="formNameEl" required value="${efb_esc_efb(valj_efb[0].formName)}">
+  <input type="text"  data-id="${idset}" class="efb elEdit text-muted form-control efb  h-d-efb  mb-1"  placeholder="${efb_var.text.formName}" id="formNameEl" maxlength="200" required value="${efb_esc_efb(valj_efb[0].formName)}">
   ${trackingCodeEls}
   ${valj_efb[0].type=="payment" ? '<!--efb-->' : captchaEls}
   ${typeof efbSpamFormEls === 'function' ? efbSpamFormEls() : '<!-- F12 spam-builder-efb.js not loaded -->'}

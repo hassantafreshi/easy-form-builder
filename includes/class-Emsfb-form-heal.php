@@ -71,6 +71,12 @@ class Form_Heal {
 		return $out === false ? $raw : ($plain === $raw ? $out : str_replace('"', '\\"', $out));
 	}
 
+	/** A form name as the column holds it (250 characters), the added words of a copy always kept. */
+	public static function name($name, $suffix = '') {
+		$suffix = (string) $suffix;
+		return rtrim(mb_substr(trim((string) $name), 0, max(0, 250 - mb_strlen($suffix, 'UTF-8')), 'UTF-8')) . $suffix;
+	}
+
 	/** The id of a new step: its number, or the first number above every step id when that one is taken. */
 	public static function free_step_id(array $rows, $number) {
 		$max = 0; $used = false;

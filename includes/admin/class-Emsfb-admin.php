@@ -364,7 +364,7 @@ class Admin {
             $response = ['success' => false, 'm' => $m, 'code' => 'session_expired']; // the builder fetches a new key and sends the form again
             wp_send_json_success($response, 200);
         }
-        if (empty( $post_value) || empty($id) || empty($name)) {
+        if (empty( $post_value) || empty($id)) { // an emptied name is no reason to lose the work: the stored one stays (below)
             $m = $lang['invalidRequire'];
             $response = ['success' => false, "m" => $m];
             wp_send_json_success($response, 200);
@@ -403,6 +403,12 @@ class Admin {
         $efbFunction = get_efbFunction();
         $lang = isset($ctx['lang']) && is_array($ctx['lang']) ? $ctx['lang'] : $efbFunction->text_efb(["sms_noti","msg_adons","error403","invalidRequire","nAllowedUseHtml","updated","upDMsg" ,"newMessageReceived","trackNo","url","newResponse","WeRecivedUrM","somethingWentWrongPleaseRefresh","smsOffAddonMissing","telegramOffAddonMissing","authFieldsMissing","login","register","smsAdminPhoneInvalid","smsFieldWithoutForm"]);
         $id = (int) $id;
+        // A name of nothing keeps the stored one, a longer one than the column holds is cut: the owner's work is saved either way.
+        $name = \Emsfb\Form_Heal::name($name);
+        if ($name === '') {
+            if (empty($this->db)) { global $wpdb; $this->db = $wpdb; }
+            $name = (string) $this->db->get_var($this->db->prepare("SELECT form_name FROM `{$this->db->prefix}emsfb_form` WHERE form_id = %d", $id));
+        }
         // QA round 3 (C-1): rows without a usable "type" (an older form's empty or broken rows) can never be drawn; they
         // are dropped here instead of refusing every Save of that form. The owner is told below (form_rows_removed).
         $rows_dropped_efb = 0;
@@ -4131,7 +4137,7 @@ class Admin {
                 wp_send_json_success($response,200);
             }
             $val = $value[0];
-            $form_name = $val->form_name . " - " . $lang['copy'];
+            $form_name = \Emsfb\Form_Heal::name($val->form_name, " - " . $lang['copy']);
             $date = wp_date('Y-m-d H:i:s');
             $r =$this->db->insert($table_name, array(
                 'form_name' =>  $form_name,
@@ -4149,6 +4155,9 @@ class Admin {
                 if (class_exists('\Emsfb\Form_Access')) \Emsfb\Form_Access::copy_secret($id, $this->id_); // R11: the copy keeps its password
                 $dup_rows_efb = json_decode(\emsfb_json_normalize_efb($val->form_structer), true);
                 if (is_array($dup_rows_efb)) do_action('efb_form_created', (int) $this->id_, $dup_rows_efb, array('form_id' => (int) $this->id_, 'source' => 'duplicate', 'user_id' => get_current_user_id()));
+            }
+            else {
+                wp_send_json_success(['success' => false, "m" => $lang['somethingWentWrongPleaseRefresh'], 'code' => 'not_copied'], 200); // no copy was made
             }
             $response = ['success' => true, "m" =>$lang['copy'] , 'form_id'=>$this->id_ , 'form_name'=>$form_name ,
             'date'=>$date , 'form_type'=>$val->form_type];

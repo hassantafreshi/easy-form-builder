@@ -4993,6 +4993,13 @@ function efb_save_wait_card_efb() {
   });
 }
 
+/* The name a Save sends: the box; emptied: the name the form has in the list, else the one it was opened with, else "Form". */
+function efb_form_name_efb() {
+  const id = Number(form_ID_emsFormBuilder) || 0;
+  const row = id > 0 && typeof valueJson_ws_form !== 'undefined' && Array.isArray(valueJson_ws_form) ? valueJson_ws_form.find((f) => f && Number(f.form_id) === id) : null;
+  return [valj_efb[0].formName, row && row.form_name, formName_Efb, efb_var.text.form].map((n) => String(n == null ? '' : n).trim()).find((n) => n !== '') || 'Form';
+}
+
 const saveFormEfb = async (stated) => {
 
   const isAutoSave = stated === -1;
@@ -5083,7 +5090,7 @@ const saveFormEfb = async (stated) => {
           let sav = JSON.stringify(valj_efb);
           sessionStorage.setItem('valj_efb', sav);
           sessionStorage.setItem("valueJson_ws_p", sav);
-          formName_Efb = valj_efb[0].formName.length > 1 ? valj_efb[0].formName : formName_Efb;
+          formName_Efb = efb_form_name_efb();
           returnState = true;
           returnn =true;
 

@@ -468,7 +468,7 @@ class Create {
 	}
 	public function add_form_structure(){
 		$efbFunction = get_efbFunction();
-		$creat=["errorCheckInputs","NAllowedscriptTag","formNcreated","newMessageReceived","newResponse","WeRecivedUrM","trackNo","url",'error403',"smsOffAddonMissing","telegramOffAddonMissing","authFieldsMissing","login","register","smsAdminPhoneInvalid","smsFieldWithoutForm"];
+		$creat=["errorCheckInputs","NAllowedscriptTag","formNcreated","newMessageReceived","newResponse","WeRecivedUrM","trackNo","url",'error403',"smsOffAddonMissing","telegramOffAddonMissing","authFieldsMissing","login","register","smsAdminPhoneInvalid","smsFieldWithoutForm","form"];
 		$lang = $efbFunction->text_efb($creat);
 		$this->userId =get_current_user_id();
 
@@ -479,14 +479,15 @@ class Create {
 		}
 
 		$email = '';
-		if( empty($_POST['name']) || empty($_POST['value']) ){
+		if( empty($_POST['value']) ){
 			$m =$lang['errorCheckInputs'];
 			$response = array( 'success' => false , "m"=>$m);
 			wp_send_json_success($response, 200);
 		}
 		if(isset($_POST['email']) ){$email =sanitize_email(wp_unslash($_POST['email']));}
 		$this->id_ ="hid";
-		$this->name =  \efb_text_field(wp_unslash($_POST['name']));
+		$this->name = \Emsfb\Form_Heal::name(isset($_POST['name']) ? \efb_text_field(wp_unslash($_POST['name'])) : '');
+		if ($this->name === '') $this->name = isset($lang['form']) ? (string) $lang['form'] : 'Form';
 		$this->email =  $email;
 
 		$valp =\emsfb_json_normalize_efb(wp_unslash($_POST['value']));

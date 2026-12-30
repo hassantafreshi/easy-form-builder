@@ -166,6 +166,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   back. The settings and the "Saved" dialog say when a visitor could not fill a field: no choices, a minimum that cannot be
   reached, a required field that is hidden, disabled or read-only, "Redirect page" without an address. Nothing is refused.
   Tests: `tests/test-form-check-builder.js`, `tests/test-form-heal.php`.
+* Fixed: a form whose name was emptied is saved (every Save was refused without the reason, the work was not stored); it keeps
+  its name in the list, a new form is called "Form", and "0" is a name. A name longer than 250 characters is cut
+  instead of refused (the box takes 200), and "Duplicate" of such a form makes the copy; a copy that could not be made is no
+  longer called "Done". Test: `tests/test-form-name-save.php`.
 * Fixed: when the entries table went missing (removed by hand, a partial restore), the next entry puts it back and is
   stored; before, visitors read "The form could not be saved" for up to 12 hours.
 * Changed (faster pages): a form's page carries only the phrases its scripts read (`Emsfb\Page_Data`): a contact page's HTML
