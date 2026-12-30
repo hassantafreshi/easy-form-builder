@@ -4,13 +4,15 @@
  * step numbers with a gap (a step in the middle was deleted), required fields nobody can fill, a minimum of choices
  * nobody can reach, "Redirect page" without an address. The step part has a twin in the builder: test-form-heal-steps.js.
  *
- * Run: php tests/test-form-heal.php        (--steps prints the healed step cases as JSON for the twin's test)
+ * Run: php tests/test-form-heal.php        (--steps prints the cases and what they become as JSON, for the test of the twins)
  */
 define('ABSPATH', __DIR__ . '/');
 $root = dirname(__DIR__);
 require "$root/includes/json-efb.php";
 require "$root/includes/class-Emsfb-form-heal.php";
 use Emsfb\Form_Heal as H;
+if (!class_exists('Emsfb\Field_Rules')) require "$root/includes/class-Emsfb-field-rules.php";
+class efbFunction { public static function form_uses_autofill_efb($r) { return isset($r['autofill_id']) && (int) $r['autofill_id'] > 0; } }
 
 function steps_cases() {
 	$s = function ($id, $n) { return array('type' => 'step', 'id_' => (string) $id, 'dataId' => (string) $id, 'id' => (string) $id, 'step' => $n); };
@@ -24,7 +26,23 @@ function steps_cases() {
 		'no step row' => array(array('type' => 'form', 'steps' => 1), $t('a', 1)),
 	);
 }
-if (in_array('--steps', $argv, true)) { echo json_encode(array('in' => steps_cases(), 'out' => array_map(array('Emsfb\Form_Heal', 'steps'), steps_cases()))); exit; }
+/** One field each; the builder's notes (form-check-efb.js) must name exactly what is healed here. */
+function reach_cases() {
+	$f = function ($x, $r0 = array(), $more = array()) { return array_merge(array($r0 + array('type' => 'form', 'steps' => 1), array('type' => 'step', 'id_' => '1', 'step' => 1), $x + array('type' => 'text', 'id_' => 'f', 'step' => 1, 'required' => 1, 'value' => '', 'name' => 'F')), $more); };
+	$o = function (...$v) { return array_map(function ($x) { return array('type' => 'option', 'id_' => 'o' . md5($x), 'parent' => 'f', 'value' => $x, 'step' => 1); }, $v); };
+	$rule = function ($t, $id, $on = true) { return array('logic_rules' => array(array('enabled' => $on, 'actions' => array(array('type' => $t, 'target' => $id))))); };
+	return array(
+		'open' => $f(array()), 'hidden' => $f(array('hidden' => 1)), 'disabled text flag' => $f(array('disabled' => '1', 'required' => '1')), 'read-only' => $f(array('readonly' => '1')),
+		'hidden, not required' => $f(array('hidden' => 1, 'required' => 0)), 'hidden with a default' => $f(array('hidden' => 1, 'value' => '0')), 'hidden, prefilled' => $f(array('hidden' => 1, 'prefill_key' => 'k')),
+		'hidden, a rule shows it' => $f(array('hidden' => 1), $rule('show_field', 'f')), 'hidden, that rule is off' => $f(array('hidden' => 1), $rule('show_field', 'f', false)), 'hidden, a rule for another field' => $f(array('hidden' => 1), $rule('show_field', 'g')),
+		'hidden, old condition' => $f(array('hidden' => 1), array('conditions' => array(array('id_' => 'f')))), 'hidden, autofill' => $f(array('hidden' => 1), array('autofill_id' => 3)),
+		'hidden file' => $f(array('type' => 'file', 'value' => 'document', 'hidden' => 1)), 'hidden gateway' => $f(array('type' => 'stripecheckout', 'hidden' => 1)),
+		'no choices' => $f(array('type' => 'radio')), 'no choices but Other' => $f(array('type' => 'radio', 'op_other' => '1')), 'choices of the site' => $f(array('type' => 'select', 'dyn_src' => 'posts')), 'only an empty choice' => $f(array('type' => 'trmCheckbox'), array(), $o(' ')),
+		'min above max' => $f(array('type' => 'multiselect', 'minSelect' => '3', 'maxSelect' => 2), array(), $o('a', 'b', 'c')), 'min above the choices' => $f(array('type' => 'checkbox', 'minSelect' => '5'), array(), $o('a', 'b')),
+		'min that fits' => $f(array('type' => 'chlCheckBox', 'minSelect' => 2, 'maxSelect' => 0), array(), $o('a', 'b')), 'redirect without address' => $f(array(), array('thank_you' => 'rdrct', 'rePage' => '')), 'redirect' => $f(array(), array('thank_you' => 'rdrct', 'rePage' => 'https:@efb@x.example@efb@')),
+	);
+}
+if (in_array('--steps', $argv, true)) { echo json_encode(array('in' => steps_cases(), 'out' => array_map(array('Emsfb\Form_Heal', 'steps'), steps_cases()), 'reach' => array_map(function ($r) { return array('rows' => $r, 'patch' => H::patch($r)); }, reach_cases()))); exit; }
 
 $pass = 0; $fail = 0;
 function t($n, $ok, $d = '') { global $pass, $fail; if ($ok) { $pass++; echo "[PASS] $n\n"; } else { $fail++; echo "[FAIL] $n" . ($d !== '' ? ' — ' . substr(is_string($d) ? $d : json_encode($d), 0, 500) : '') . "\n"; } }

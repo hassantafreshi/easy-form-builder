@@ -215,7 +215,7 @@
     if (!el.classList.contains('btn-toggle') && el.value !== clean) el.value = clean;
     if (key === 'minSelect' || key === 'maxSelect') {
       const mn = parseInt(r.minSelect || '0', 10) || 0, mx = parseInt(r.maxSelect || '0', 10) || 0;
-      if (mn > 0 && mx > 0 && mn > mx) { r.minSelect = String(mx); }
+      if (mn > 0 && mx > 0 && mn > mx) { r.minSelect = String(mx); const box = document.getElementById('chMinSelectEl'); if (box) box.value = r.minSelect; }
     }
     const field = r.type === 'option' ? rowById(r.parent) : r;
     if (['op_other', 'inv_on', 'dyn_src', 'op_select_all'].indexOf(key) !== -1) refreshPanel();
@@ -277,7 +277,7 @@
     const lis = items.map((o, i) => `<li class="efb efb-rank-item" tabindex="0" data-op="${esc(o.id_)}" data-label="${esc(o.value || '')}" id="${esc(o.id_)}-v">
         <span class="efb efb-rank-grip bi-grip-vertical" aria-hidden="true"></span>
         <span class="efb efb-rank-n" aria-hidden="true">${esc(D(i + 1))}</span>
-        <span class="efb efb-rank-label" dir="auto" id="${esc(o.id_)}_lab">${esc(o.value || '')}</span>
+        <span class="efb efb-rank-label ${esc(r.el_text_color || '')}" dir="auto" id="${esc(o.id_)}_lab">${esc(o.value || '')}</span>
         <span class="efb efb-rank-btns"><button type="button" class="efb efb-rank-up" aria-label="${esc(T('rnkUp', 'Move %s up').replace('%s', o.value || ''))}"${opts.preview ? '' : ' disabled'}><i class="efb bi-arrow-up" aria-hidden="true"></i></button><button type="button" class="efb efb-rank-down" aria-label="${esc(T('rnkDown', 'Move %s down').replace('%s', o.value || ''))}"${opts.preview ? '' : ' disabled'}><i class="efb bi-arrow-down" aria-hidden="true"></i></button></span>
       </li>`).join('');
     const touch = r.rank_touch !== '0';

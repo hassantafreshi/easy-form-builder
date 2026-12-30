@@ -150,7 +150,8 @@ document.addEventListener("click", (evnt) => {
                     }
                 } else {
                     const s = l.dataset.select.split("@efb!");
-                    if ((s.length) <= l.dataset.no) {
+                    const max = Number(l.dataset.no); // 0 or nothing: no limit
+                    if (!(max > 0) || s.length <= max) {
                         if (l.dataset.icon == 1) fc.className = "bi-check-square text-info efb";
                         l.textContent = (l.dataset.select.length < 1 ? "" : l.textContent) + e.dataset.name + ",";
                         l.dataset.select += `${e.dataset.row} @efb!`;

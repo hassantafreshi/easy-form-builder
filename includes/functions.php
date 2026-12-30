@@ -6546,6 +6546,18 @@ class efbFunction {
 			"minSelM_" => static fn() => esc_html__('Choose at least %2$s options in %1$s.','easy-form-builder'),
 			/* translators: F05 visitor: %1$s = the field label, %2$s = a number */
 			"maxSelM_" => static fn() => esc_html__('Choose at most %2$s options in %1$s.','easy-form-builder'),
+			/* translators: builder, a note under the Required / Hidden / Disabled / Read-only switch */
+			"chkClosed" => static fn() => esc_html__('Visitors cannot fill this field, so it is not required.','easy-form-builder'),
+			/* translators: builder, a note beside a radio, checkbox, select, matrix or ranking field whose choices were all deleted */
+			"chkNoChoice" => static fn() => esc_html__('This field has no choices yet, so visitors can leave it empty.','easy-form-builder'),
+			/* translators: builder, a note beside the list of choices; "text" = the wording of one choice */
+			"chkEmptyChoice" => static fn() => esc_html__('A choice has no text. An answer without a text cannot be stored.','easy-form-builder'),
+			/* translators: builder, a note under "Min selection"; %1$s and %2$s are the same number: the most choices a visitor can pick */
+			"chkMin" => static fn() => esc_html__('At most %1$s can be chosen here, so a higher minimum counts as %2$s.','easy-form-builder'),
+			/* translators: builder, "Redirect page" is chosen but its address is empty */
+			"chkRedirect" => static fn() => esc_html__('The address of the page is missing. Visitors see the thank-you message instead.','easy-form-builder'),
+			/* translators: builder, heading of a list of fields in the dialog after a form was saved */
+			"chkSaved" => static fn() => esc_html__('Saved. Please have a look at this:','easy-form-builder'),
 			/* translators: F05 builder */
 			"minMaxNoLimit" => static fn() => esc_html__('0 or empty = no limit','easy-form-builder'),
 			/* translators: F05 builder */

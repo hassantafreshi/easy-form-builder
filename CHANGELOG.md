@@ -139,6 +139,13 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   it, and on a list without a choice; a minimum of choices above the maximum or above the number of choices; "Redirect
   page" without an address (the thank-you text with the code is shown). `Emsfb\Form_Heal`.
   Tests: `tests/test-form-heal.php`, `tests/test-form-heal-steps.js`.
+* Fixed in the builder: the copy of a Terms or Ranking field has its choices; "Max selection" 0 or empty of a Multiple Select means
+  no limit (nothing could be picked) and an emptied minimum is 0 (it became 2); a Switch with its own colour no longer
+  disappears when the form is opened again; deleting a Matrix deletes its rows and a Matrix without rows has an Add button;
+  the text colour of Terms and Ranking; own file types may be written as ".PDF; jpg png"; an emptied choice gets its text
+  back. The settings and the "Saved" dialog say when a visitor could not fill a field: no choices, a minimum that cannot be
+  reached, a required field that is hidden, disabled or read-only, "Redirect page" without an address. Nothing is refused.
+  Tests: `tests/test-form-check-builder.js`, `tests/test-form-heal.php`.
 * Fixed: when the entries table went missing (removed by hand, a partial restore), the next entry puts it back and is
   stored; before, visitors read "The form could not be saved" for up to 12 hours.
 * Changed (faster pages): a form's page carries only the phrases its scripts read (`Emsfb\Page_Data`): a contact page's HTML

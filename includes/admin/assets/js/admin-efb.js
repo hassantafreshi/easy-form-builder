@@ -904,6 +904,7 @@ function show_message_result_form_set_EFB(state, m, more) {
       notes += `<div class="efb-dlg__note efb-dlg__note--warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span><a class="efb text-reset ec-efb" data-eventform="links" data-linkname="wpbakery" onclick="Link_emsFormBuilder('wpbakery')">${efb_var.text.wwpb}</a></span></div>`;
     }
     notes += efb_pay_readiness_note_efb(window.efb_pay_save_answer_efb);
+    if (window.efbFormCheck) notes += window.efbFormCheck.savedNote(valj_efb);
     if (efb_builder_email_setting_smtp_disabled()) {
       notes += `<div class="efb-dlg__note efb-dlg__note--warn"><i class="bi bi-envelope-slash" aria-hidden="true"></i><span><strong>${efb_var.text.emailSendingOffTitle || 'Notification emails are turned off'}</strong><br>${efb_var.text.emailSendingOffDesc || efb_var.text.goToEFBAddEmailM}<br><a class="efb fw-semibold" href="${efb_builder_email_settings_url()}">${efb_var.text.emailSendingOffCta || efb_var.text.howActivateAlertEmail}</a></span></div>`;
     }
@@ -4001,17 +4002,18 @@ let change_el_edit_Efb = (el) => {
         }
         break;
       case'fileCustomizeTypleEl':
-        c= el.value.trim();
-        if(c.slice(-1)==',') c=c.slice(0,-1);
-        for(let v of c.split(',')){
+        // ".PDF; jpg png" is what people write: any separator, a dot and capitals are fine.
+        c = Array.from(new Set(el.value.toLowerCase().split(/[\s,;،؛]+/).map(v => v.replace(/^[*.]+/, '')).filter(Boolean))).join(', ');
+        if (c === '') c = 'jpg, png, pdf';
+        for(let v of c.split(', ')){
 
-          v=v.trim();
-          if(v.match(/^[a-zA-Z0-9]+$/)==null){
+          if(v.match(/^[a-z0-9]+$/)==null){
             alert_message_efb(efb_var.text.error,efb_var.text.editField +'>'+efb_var.text.file_cstm +'</br>'+ efb_var.text.pleaseEnterVaildValue + ` (${efb_esc_efb(v)})`, 15, "danger");
             return false;
           }
         }
 
+        el.value = c;
         valj_efb[indx].hasOwnProperty('file_ctype')==false ? Object.assign(valj_efb[indx],{'file_ctype':c}) : valj_efb[indx].file_ctype = c;
 
         if (document.getElementById(`${valj_efb[indx].id_}_txt`)) document.getElementById(`${valj_efb[indx].id_}_txt`).innerHTML = `${efb_var.text.dragAndDropA} ${c}`
@@ -4096,16 +4098,19 @@ let change_el_edit_Efb = (el) => {
             || (el.dataset.tag == "checkbox" && el.dataset.el != "el")
             || (el.dataset.tag == "payCheckbox" && el.dataset.el != "el")
             || (el.dataset.tag == "chlCheckBox" && el.dataset.el != "el")
+            || ((el.dataset.tag == "trmCheckbox" || el.dataset.tag == "chlRadio") && el.dataset.el != "el")
             || (el.dataset.tag == "payRadio" && el.dataset.el != "el")
             || (el.dataset.tag == "yesNo" && el.dataset.el != "el")
             || (el.dataset.tag == "stateProvince" && el.dataset.el != "el")
             || (el.dataset.tag == "conturyList" && el.dataset.el != "el")
             || (el.dataset.tag == "cityList" && el.dataset.el != "el")
             || (el.dataset.tag != "yesNo" && el.dataset.tag != "checkbox" && el.dataset.tag != "payCheckbox" && el.dataset.tag != "payRadio"
-                &&  el.dataset.tag != "radio" && el.dataset.tag != "select" && el.dataset.tag != 'stateProvince' && el.dataset.tag != 'conturyList' && el.dataset.tag != 'chlCheckBox'))
+                &&  el.dataset.tag != "radio" && el.dataset.tag != "select" && el.dataset.tag != 'stateProvince' && el.dataset.tag != 'conturyList' && el.dataset.tag != 'chlCheckBox' && el.dataset.tag != 'trmCheckbox' && el.dataset.tag != 'chlRadio'))
         ) {
 
-          document.getElementById(`${valj_efb[indx].id_}${postId}`).className = colorTextChangerEfb(document.getElementById(`${valj_efb[indx].id_}${postId}`).className, "text-" + c)
+          const clrEl = document.getElementById(`${valj_efb[indx].id_}${postId}`); // a type may draw its text elsewhere
+          if (clrEl) clrEl.className = colorTextChangerEfb(clrEl.className, "text-" + c)
+          if (el.dataset.el == "el" && el.dataset.tag == "ranking" && typeof efb_choices_redraw_efb === 'function') efb_choices_redraw_efb(valj_efb[indx].id_)
         } else if (el.dataset.tag == "form"  || el.dataset.tag == "payment" ||
         el.dataset.tag == "login" || el.dataset.tag == "register" || el.dataset.tag == "survey") {
           if (el.dataset.el != "icon" && el.dataset.el != "el") {
@@ -4122,13 +4127,13 @@ let change_el_edit_Efb = (el) => {
             document.getElementById(`button_group_Previous_button_text`).className = colorTextChangerEfb(document.getElementById(`button_group_Previous_button_text`).className, "text-" + c)
 
           }
-        } else if (el.dataset.tag == "checkbox" || el.dataset.tag == "radio" || el.dataset.tag == "chlCheckBox") {
+        } else if (el.dataset.tag == "checkbox" || el.dataset.tag == "radio" || el.dataset.tag == "chlCheckBox" || el.dataset.tag == "trmCheckbox" || el.dataset.tag == "chlRadio") {
           const objOptions = valj_efb.filter(obj => {
             return obj.parent === valj_efb[indx].id_
           })
           for (let obj of objOptions) {
             let optin = document.getElementById(`${obj.id_}_lab`);
-            optin.className = colorTextChangerEfb(optin.className, "text-" + c)
+            if (optin) optin.className = colorTextChangerEfb(optin.className, "text-" + c)
           }
         } else if (el.dataset.tag == "payCheckbox" || el.dataset.tag == "payRadio") {
           const objOptions = valj_efb.filter(obj => {
@@ -4405,7 +4410,8 @@ let change_el_edit_Efb = (el) => {
         const iindx = valj_efb.findIndex(x => x.id_op == el.dataset.id);
 
         if (iindx != -1) {
-
+          // An answer without a text cannot be stored: an emptied choice gets its text back.
+          if (el.value.trim() === '') el.value = String(valj_efb[iindx].value || '').trim() || efb_var.text.newOption;
           valj_efb[iindx].value = el.value;
           if (el.dataset.tag == "select" || el.dataset.tag == 'stateProvince' || el.dataset.tag == 'conturyList' ||  el.dataset.tag == 'cityList' ) {
 
@@ -4558,15 +4564,18 @@ let change_el_edit_Efb = (el) => {
 
         break;
       case "selectMultiSelectMaxEl":
-        const vms = el.value == "" ? 2 : el.value
+        // Emptied or 0 = no limit, for the page, the server and the list itself; the box shows what is stored.
+        const vms = Math.max(0, parseInt(el.value, 10) || 0);
+        el.value = vms;
         valj_efb[indx].maxSelect = vms;
-        document.getElementById(`${valj_efb[indx].id_}_options`).dataset.no = vms
+        if (document.getElementById(`${valj_efb[indx].id_}_options`)) document.getElementById(`${valj_efb[indx].id_}_options`).dataset.no = vms
 
         break;
       case "selectMultiSelectMinEl":
-        const vmsn = el.value == "" ? 2 : el.value
+        const vmsn = Math.max(0, parseInt(el.value, 10) || 0);
+        el.value = vmsn;
         valj_efb[indx].minSelect = vmsn;
-        document.getElementById(`${valj_efb[indx].id_}_options`).dataset.min = vmsn
+        if (document.getElementById(`${valj_efb[indx].id_}_options`)) document.getElementById(`${valj_efb[indx].id_}_options`).dataset.min = vmsn
 
         break;
       case "qtyPlcEl":
@@ -5966,8 +5975,9 @@ const obj_delete_row = (dataid, is_step) => {
       // F09: the group's fields and their options go with it (they are after it in the array).
       efbRptOnDelete(valj_efb[foundIndex].id_);
       foundIndex = valj_efb.findIndex(x => x.dataId == dataid);
-    } else if (fun_el_select_in_efb(el_type) || fun_el_check_radio_in_efb(el_type)) {
-      obj_delete_options(valj_efb[foundIndex].id_)
+    } else if (fun_el_select_in_efb(el_type) || fun_el_check_radio_in_efb(el_type) || valj_efb.some(x => x && x.parent && x.parent == valj_efb[foundIndex].id_)) {
+      obj_delete_options(valj_efb[foundIndex].id_) // also the rows of a matrix, the text of Terms, the choices of a ranking
+      foundIndex = valj_efb.findIndex(x => x.dataId == dataid);
     } else if (valj_efb[foundIndex].type == 'email' && valj_efb[0].email_to == valj_efb[foundIndex].id_) {
      const vnoti = valj_efb.filter(obj => {
       return obj.noti == 1
@@ -7071,11 +7081,8 @@ function  fun_confirm_dup_emsFormBuilder(id,type) {
     new_el.id_ = new_id;
     new_el.dataId= new_id+'-id';
 
-    const el_options =[ 'select' ,'paySelect', 'radio' , 'checkbox' , 'multiselect' , 'payMultiselect',
-     'table_matrix','cityList','city','stateProvince','statePro' , 'country' ,
-      'conturyList' ,'imgRadio','chlRadio','chlCheckBox','payRadio','payCheckbox' ];
-
-    if(el_options.includes(new_el.type)){
+    // Whatever the type: a field with choices is copied with them (Terms and Ranking lost theirs, a required copy could never be filled).
+    if(valj_efb.some(x => x && x.parent == id)){
 
       let index_ops = valj_efb.filter(x => x.parent == id);
       let new_el_ops = index_ops.map(x => ({...x}));
@@ -9846,7 +9853,7 @@ function applySwitchOnColorEfb(parentId, color) {
   color = color[0] !== "#" ? "#" + color : color;
 
   // Find the switch button element and apply color directly when active
-  const switchBtn = document.querySelector(`#${parentId} .btn-toggle, [id="${parentId}"] .btn-toggle`);
+  const switchBtn = document.querySelector(`[id="${parentId}"] .btn-toggle`);
   if (switchBtn && switchBtn.classList.contains('active')) {
     switchBtn.style.setProperty('background-color', color, 'important');
     switchBtn.style.setProperty('border-color', color, 'important');
@@ -9882,7 +9889,7 @@ function applySwitchHandleColorEfb(parentId, color) {
   color = color[0] !== "#" ? "#" + color : color;
 
   // Find the switch handle element and apply color directly
-  const handleEl = document.querySelector(`#${parentId} .btn-toggle > .handle, [id="${parentId}"] .btn-toggle > .handle`);
+  const handleEl = document.querySelector(`[id="${parentId}"] .btn-toggle > .handle`);
   if (handleEl) {
     handleEl.style.setProperty('background-color', color, 'important');
   }
@@ -9916,7 +9923,7 @@ function applySwitchOffColorEfb(parentId, color) {
   color = color[0] !== "#" ? "#" + color : color;
 
   // Find the switch button element and apply color directly when not active
-  const switchBtn = document.querySelector(`#${parentId} .btn-toggle, [id="${parentId}"] .btn-toggle`);
+  const switchBtn = document.querySelector(`[id="${parentId}"] .btn-toggle`);
   if (switchBtn && !switchBtn.classList.contains('active')) {
     switchBtn.style.setProperty('background-color', color, 'important');
     switchBtn.style.setProperty('border-color', color, 'important');

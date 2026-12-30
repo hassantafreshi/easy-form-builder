@@ -1608,6 +1608,7 @@ function show_setting_window_efb(idset, opts) {
       <div class="efb mt-3 ${show}" id="fileCustomizeTypleEls">
       <label for="fileCustomizeTypleEl" class="efb  mt-3"><i class="efb bi-file-earmark-medical fs-7 ${iconMarginGlobal}"></i>${efb_var.text.file_cstm}</label>
       <input type="text" data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1 efb" placeholder="${efb_var.text.exDot} jpg, png, pdf" id="fileCustomizeTypleEl" required value="${efb_esc_efb(value)}">
+      <small class="efb form-text text-muted d-block fs-8 mx-1">${efb_var.text.exDot} jpg, png, pdf</small>
       </div>
       `
 
@@ -1675,9 +1676,10 @@ function show_setting_window_efb(idset, opts) {
     }
 
     const selectMultiSelectEls = `<label for="labelEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.maxSelect}</label>
-    <input type="number"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.maxSelect}" id="selectMultiSelectMaxEl"  value="${efb_esc_efb(valj_efb[indx].maxSelect || '2')}" >
+    <input type="number"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.maxSelect}" id="selectMultiSelectMaxEl"  min="0" value="${efb_esc_efb(valj_efb[indx].maxSelect == null || valj_efb[indx].maxSelect === '' ? '2' : String(valj_efb[indx].maxSelect))}" >
     <label for="labelEl" class="efb form-label mt-2 mb-1 efb">${efb_var.text.minSelect}</label>
-    <input type="number"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.minSelect}" id="selectMultiSelectMinEl"  value="${efb_esc_efb(valj_efb[indx].minSelect || '0')}" >`
+    <input type="number"  data-id="${idset}" class="efb  elEdit form-control text-muted border-d rounded-4 h-d-efb mb-1"  placeholder="${efb_var.text.minSelect}" id="selectMultiSelectMinEl"  min="0" value="${efb_esc_efb(valj_efb[indx].minSelect || '0')}" >
+    <small class="efb form-text text-muted d-block fs-8 mx-1">${efb_var.text.minMaxNoLimit || '0 or empty = no limit'}</small>`
 
     switch (el.dataset.tag) {
       case 'email':
@@ -2470,7 +2472,9 @@ function show_setting_window_efb(idset, opts) {
 
      ${el.dataset.tag == 'multiselect' || el.dataset.tag == 'payMultiselect' ? selectMultiSelectEls : ''}
      <label for="optionListefb" class="efb  ">${efb_var.text.options}
-
+     <button type="button" id="addOption" onclick="add_r_matrix_edit_pro_efb('${el.id.trim()}','${el.dataset.tag.trim()}' ,${valj_efb.length})" data-parent="${el.id}" data-tag="${el.dataset.tag}" data-id="${newRndmm}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.add}" >
+     <i class="efb  bi-plus-circle  text-success"></i>
+     </button>
      </label>
      <div id="optionListeHeadfb" class="efb  mx-1 col-md-12 row ">
       <div class="efb  col-md-7 text-capitalize">${efb_var.text.title}</div>

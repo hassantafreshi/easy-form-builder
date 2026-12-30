@@ -346,6 +346,7 @@ body.efb-dlg-open {
 }
 
 .efb-dlg__note {
+	box-sizing: border-box;
 	display: flex;
 	align-items: flex-start;
 	gap: 8px;
