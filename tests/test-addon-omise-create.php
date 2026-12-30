@@ -114,7 +114,7 @@ $t('dashboard link to the test charge', $g->dashboard_url(new \Emsfb\Payments\Pa
 
 $n = count(efb_omise_calls('POST /charges'));
 $fid = $p['form_id'];
-$again = Service::create(array('form_id' => $fid, 'form' => efb_omise_form(), 'rows' => array(array('id_' => 'rad', 'id_ob' => 'ro1')), 'field_id' => 'pf', 'attempt_key' => $p['attempt_key'], 'store_entry' => function () { return null; }));
+$again = efb_omise_create($db, null, null, array('form_id' => $fid, 'attempt_key' => $p['attempt_key'], 'store_entry' => function () { return null; }));
 $t('the same attempt again (double click): the same QR, no second charge at Omise', array($again['pay']['uid'], !empty($again['replay']), $again['pay']['next']['type'], count(efb_omise_calls('POST /charges'))), array($p['uid'], true, 'qr', $n));
 
 /* QR minutes and per-charge webhook address */

@@ -190,7 +190,7 @@ $att = efb_ppg_uuid();
 $n = count(EfbPayplugFake::$payments);
 EfbPayplugFake::$lose_next = true;
 list($r1, $p1) = efb_ppg_create($db, $form, null, array('attempt_key' => $att, 'form_id' => 777));
-$r2 = Service::create(array('form_id' => 777, 'form' => $form, 'rows' => efb_ppg_rows(), 'field_id' => 'pf', 'attempt_key' => $att, 'page_url' => '', 'store_entry' => function () { return array('track' => 'X', 'msg_id' => 1); }));
+list($r2, ) = efb_ppg_create($db, $form, null, array('attempt_key' => $att, 'form_id' => 777));
 $t('the answer of create was lost: "could not be started"; the same attempt again → no second request (attempt used)', array($r1['success'], $r2['success'], $r2['code'], count(EfbPayplugFake::$payments) - $n), array(false, false, 'attempt_used', 1));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
