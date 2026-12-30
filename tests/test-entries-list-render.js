@@ -129,6 +129,7 @@ for (const [loc, X] of [['en_US', W], ['fa_IR', F], ['ar', A]]) {
 }
 t('latin(): Persian / Arabic digits typed become 0-9', E.latin('۱۲۳٤٥'), '12345');
 t('valueOf(): checkbox options and repeater rows joined', E.valueOf([{ id_: 'c', value: 'Cat' }, { id_: 'c', value: 'Bird' }, { id_: 'r', value: 'A', ri: 0 }, { id_: 'r', value: 'B', ri: 1 }], 'c') + ' / ' + E.valueOf([{ id_: 'r', value: 'A', ri: 0 }, { id_: 'r', value: 'B', ri: 1 }], 'r'), 'Cat | Bird / A | B');
+t('valueOf(): a row of a matrix has its own answer', ['r1', 'r2'].map((k) => E.valueOf([{ id_: 'm', id_ob: 'r1', type: 'r_matrix', value: '2' }, { id_: 'm', id_ob: 'r2', type: 'r_matrix', value: '5' }], k)).join(), '2,5');
 t('valueOf(): a number shows its display text (F04 disp)', E.valueOf([{ id_: 'n', value: '1234.5', disp: '1,234.50 $' }], 'n'), '1,234.50 $');
 t('valueOf(): an anonymized answer reads "Removed for privacy"', E.valueOf([{ id_: 'n', value: '@prv@' }], 'n'), 'Removed for privacy');
 

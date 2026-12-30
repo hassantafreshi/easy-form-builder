@@ -8222,29 +8222,43 @@ public function check_nonce_permission_efb($request) {
 				}
 
 				if (isset($c['type']) && ($c['type']==='payCheckbox' || $c['type']==='payRadio')){
-					$price = (float) ($c['price'] ?? 0);
+					// What was bought and its price: "Entry: Student (€9.50)".
+					$price = isset($c['price']) && is_numeric($c['price']) ? (float) $c['price'] : 0.0;
 					$total_amount += $price;
-					$numberformat = $this->email_format_price_efb($price, $currency);
-					$addPair($c['name'] ?? 'Item', '<b>'.$numberformat.'</b>');
+					$numberformat = '<b><bdi>'.$this->email_format_price_efb($price, $currency).'</bdi></b>';
+					$addPair($title !== '' ? $title : 'Item', $q !== '' ? $q.' ('.$numberformat.')' : $numberformat);
 					$checboxs[] = $c['id_'] ?? '';
 					continue;
 				}
 
 				if (isset($c['type']) && $c['type']==='prcfld'){
-					$numberformat = $this->email_format_price_efb((float) ($c['price'] ?? 0), $currency);
-					$addPair($c['name'] ?? 'Price', '<b>'.$numberformat.'</b>');
+					// The amount the visitor typed is the row's value; only older rows carry a price of their own.
+					$amount_efb = null;
+					foreach (array($c['price'] ?? null, $c['value'] ?? null) as $n_efb) {
+						if (is_string($n_efb) && class_exists('\Emsfb\Payments\Money')) $n_efb = trim(\Emsfb\Payments\Money::latin_digits($n_efb));
+						if ($amount_efb === null && is_numeric($n_efb)) $amount_efb = (float) $n_efb;
+					}
+					$addPair($title !== '' ? $title : 'Price', $amount_efb !== null || $q === '' ? '<b>'.$this->email_format_price_efb((float) $amount_efb, $currency).'</b>' : $q);
 					continue;
 				}
 
-				if (isset($c['type']) && $c['type']==='r_matrix' && !in_array(($c['id_'] ?? ''), $checboxs)){
-					$checboxs[] = $c['id_'] ?? '';
+				// A matrix: its name, then each of its rows with its own answer.
+				if (isset($c['type']) && $c['type']==='r_matrix'){
+					$mx_id_efb = isset($c['id_']) && is_scalar($c['id_']) ? (string) $c['id_'] : '';
+					if (in_array($mx_id_efb, $checboxs, true)) { continue; }
+					$checboxs[] = $mx_id_efb;
+					$mx_name_efb = '';
 					$vals = [];
 					foreach($content as $op){
-						if (($op['type'] ?? '')==='r_matrix' && ($op['id_'] ?? '')===($c['id_'] ?? '')){
-							$vals[] = '<b>'.$this->email_escape_leaf_efb($op['value'] ?? '').'</b>';
-						}
+						if (!is_array($op) || ($op['type'] ?? '')!=='r_matrix' || (string) (is_scalar($op['id_'] ?? '') ? ($op['id_'] ?? '') : '')!==$mx_id_efb) { continue; }
+						if ($mx_name_efb === '' && isset($op['label']) && is_string($op['label'])) { $mx_name_efb = $op['label']; }
+						$mx_row_efb = isset($op['name']) && is_string($op['name']) ? $this->replaceContentMessageEfb($op['name']) : '';
+						$vals[] = '<span dir="auto" style="unicode-bidi:isolate">'.($mx_row_efb !== '' ? $this->email_escape_leaf_efb($mx_row_efb).': ' : '').'<b>'.$this->email_escape_leaf_efb($this->replaceContentMessageEfb($op['value'] ?? '')).'</b></span>';
 					}
-					$addPair($title ?: 'Options', implode('<br>', $vals));
+					if ($mx_name_efb === '') {
+						foreach ((array) $form as $fr_efb) { if (is_array($fr_efb) && ($fr_efb['type'] ?? '') === 'table_matrix' && (string) ($fr_efb['id_'] ?? '') === $mx_id_efb && is_string($fr_efb['name'] ?? null)) { $mx_name_efb = $fr_efb['name']; break; } }
+					}
+					$addPair($this->replaceContentMessageEfb($mx_name_efb), implode('<br>', $vals));
 					continue;
 				}
 
@@ -8283,9 +8297,8 @@ public function check_nonce_permission_efb($request) {
 					 * printed every one of them a second time. */
 					if (isset($c['type']) && strpos($c['type'],'pay')!==false && isset($c['price'])){
 						$total_amount += (float) $c['price'];
-						$title = $c['value'] ?? ($title ?: 'Item');
-						$q = $this->email_format_price_efb((float) $c['price'], $currency);
-						$addPair($title, '<b>'.$q.'</b>');
+						$numberformat = '<b><bdi>'.$this->email_format_price_efb(is_numeric($c['price']) ? (float) $c['price'] : 0.0, $currency).'</bdi></b>';
+						$addPair($title !== '' ? $title : 'Item', $q !== '' ? $q.' ('.$numberformat.')' : $numberformat);
 						continue;
 					}
 

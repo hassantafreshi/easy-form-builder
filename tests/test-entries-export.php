@@ -123,6 +123,33 @@ $csv = implode("\r\n", array_map(array('Emsfb\\Entries', 'csv_line'), $x));
 t('CSV: the row-2 name "=HYPERLINK(...)" is written as text (\'=)', strpos($csv, "\"'=HYPERLINK(\"\"x\"\")\"") !== false, true);
 t('CSV: "-5" stays a number', strpos(implode("\r\n", array_map(array('Emsfb\\Entries', 'csv_line'), $i)), "\r\n-5") !== false, true);
 
+/* ------------------------------------------------------------------ the columns the dialog sends */
+$pick = array('_track');
+for ($i = 1; $i <= 150; $i++) $pick[] = 'f' . $i;
+$pick[] = 'n1';
+$w = $collect(array('cols' => json_encode($pick)));
+t('every column ticked in the dialog is in the file (152, no cut at 50)', array(count($w[0]), $w[0][150], $w[1][150], $w[0][151]), array(152, 'Field 150', 'v150', 'Notes'));
+$w = $collect(array('format' => 'xlsx', 'cols' => json_encode($pick)));
+t('… also for XLSX', array(count($w[0]), $w[1][150]), array(152, 'v150'));
+t('the columns of the list stay at 50, each once, only names', array(count(Entries::clean_cols($pick)), Entries::clean_cols(array('a', 'a', "b'<x>", array('c')))), array(50, array('a', 'bx')));
+
+/* ------------------------------------------------------------------ a matrix: one column per row */
+$mxf = array(array('type' => 'survey', 'formName' => 'M'), array('id_' => 't0', 'type' => 'text', 'name' => 'Before', 'step' => 1, 'amount' => 1), array('id_' => 'mx', 'type' => 'table_matrix', 'name' => 'How was it', 'step' => 1, 'amount' => 2), array('id_' => 't9', 'type' => 'text', 'name' => 'After', 'step' => 1, 'amount' => 3));
+foreach (array('r1' => 'Speed', 'r2' => 'Taste', 'r3' => 'Price') as $k => $n) $mxf[] = array('id_' => $k, 'parent' => 'mx', 'type' => 'r_matrix', 'value' => $n, 'id_op' => $k, 'step' => 1, 'amount' => 9);
+$mfid = $db->add_form($mxf);
+$mr = function ($ob, $n, $v) { return array('id_' => 'mx', 'id_ob' => $ob, 'type' => 'r_matrix', 'name' => $n, 'label' => 'How was it', 'value' => $v); };
+$db->add_entry($mfid, array($mr('r1', 'Speed', '2'), $mr('r2', 'Taste', '5'), $mr('r3', 'Price', '3')), '2026-11-05 10:00:00');
+$db->add_entry($mfid, array($mr('r2', 'Taste', '4')), '2026-11-05 11:00:00');
+$db->add_entry($mfid, array($mr('r2', 'Taste', '1'), $mr('r7', 'Smell', '4')), '2026-11-05 12:00:00');
+$mc = function ($in) use ($mfid) { $a = Entries::export_args(array('form_id' => $mfid) + $in); $o = array(); Entries::export_rows($a, Entries::export_ids($a), function ($c) use (&$o) { $o[] = $c; }); return $o; };
+$w = $mc(array('cols' => json_encode(array('t0', 'r1', 'r2', 'r3', 't9', '_deleted'))));
+t('matrix: a column for each row, "matrix › row"; a row the form no longer has stands apart', $w[0], array('Before', 'How was it › Speed', 'How was it › Taste', 'How was it › Price', 'After', 'How was it › Smell (deleted)'));
+t('… every answer under its own row, an unanswered row empty', array(array_slice($w[1], 1, 3), array_slice($w[2], 1, 3), array_slice($w[3], 1, 5)), array(array('2', '5', '3'), array('', '4', ''), array('', '1', '', '', '4')));
+$w = $mc(array());
+t('… the same without a choice of columns, at the place of the matrix', array_slice($w[0], 2), array('Before', 'How was it › Speed', 'How was it › Taste', 'How was it › Price', 'After', 'How was it › Smell (deleted)'));
+$w = $mc(array('conds' => json_encode(array(array('id' => 'r2', 'op' => 'eq', 'v' => '4')))));
+t('… and the list can be filtered by the answer of one row', array(count($w) - 1, $w[1][4]), array(1, '4'));
+
 /* ------------------------------------------------------------------ big set: batches and memory */
 $big = $db->add_form(array(array('type' => 'form'), array('id_' => 'a', 'type' => 'text', 'name' => 'A', 'step' => 1, 'amount' => 1)));
 $db->pdo->beginTransaction();

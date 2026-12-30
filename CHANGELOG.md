@@ -33,6 +33,12 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   prices in the form's currency (it said USD in every form). A priced select names the price of each choice, and "Nothing
   selected" of an optional select takes a choice back. The Total field follows a price box that was emptied or refused.
   Tests: `tests/test-priced-lists-visitor.js`, `tests/test-priced-lists-render.php`.
+* Fixed: the notification mail of an order names what was bought ("Entry: Student (€9.50)", not only the price) and shows a
+  price the visitor typed (it read 0.00). A matrix stands in the mail under its name with one answer per row, and in the
+  entries export and list each row of a matrix has its own column ("Matrix › row"), also for older entries.
+  Test: `tests/test-order-mail-lines.php`.
+* Fixed: the entries export holds every column ticked in its dialog; it stopped at the 50th without a word.
+  Test: `tests/test-entries-export.php`.
 * Fixed: nothing an owner built is lost when a save in the builder does not work. A firewall's page, an error of the host, a cut
   or slow connection, being offline: the window says what happened (it waited for ever or said only "Error"), the form is kept in
   the browser and offered again after a reload, also a stored form that was being edited, and "Try again" sends it. An expired

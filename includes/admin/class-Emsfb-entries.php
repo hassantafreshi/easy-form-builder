@@ -355,8 +355,8 @@ class Entries {
 		}
 		foreach (isset($a['conds']) ? $a['conds'] : array() as $c) {
 			if ($c['op'] === 'empty') continue; // an entry without the field matches: no SQL pre-filter
-			$w[] = 'm.content LIKE %s';
-			$v[] = '%' . $wpdb->esc_like('\\"id_\\":\\"' . $c['id'] . '\\"') . '%';
+			$w[] = '(m.content LIKE %s OR m.content LIKE %s)'; // id_ob: a row of a matrix (answer_id())
+			foreach (array('id_', 'id_ob') as $k) $v[] = '%' . $wpdb->esc_like('\\"' . $k . '\\":\\"' . $c['id'] . '\\"') . '%';
 			if (in_array($c['op'], array('eq', 'has'), true)) {
 				// The value as typed, and its digits in Latin, Persian and Arabic-Indic (an answer keeps the digits it was sent with).
 				$forms = array_values(array_unique(array($c['v'], self::latin_digits($c['v']), self::local_digits($c['v'], 'fa'), self::local_digits($c['v'], 'ar'))));
@@ -377,11 +377,17 @@ class Entries {
 		return function_exists('mb_strtolower') ? mb_strtolower($s, 'UTF-8') : strtolower($s);
 	}
 
+	/** The form row an answer belongs to: its id_; a matrix keeps the matrix there and the answered row in id_ob. */
+	public static function answer_id($r) {
+		if (!is_array($r) || !isset($r['id_']) || !is_scalar($r['id_'])) return '';
+		return ($r['type'] ?? '') === 'r_matrix' && isset($r['id_ob']) && is_scalar($r['id_ob']) && (string) $r['id_ob'] !== '' ? (string) $r['id_ob'] : (string) $r['id_'];
+	}
+
 	/** The values of one field in an entry's rows (repeater rows and checkbox options give several). */
 	public static function values_of(array $rows, $id) {
 		$out = array();
 		foreach ($rows as $r) {
-			if (!is_array($r) || !isset($r['id_']) || (string) $r['id_'] !== (string) $id) continue;
+			if (!is_array($r) || !isset($r['id_']) || self::answer_id($r) !== (string) $id) continue;
 			foreach (array('value', 'ov') as $k) {
 				if (!isset($r[$k]) || !is_scalar($r[$k])) continue;
 				foreach (explode('@efb!', (string) $r[$k]) as $part) {
@@ -537,14 +543,15 @@ class Entries {
 		return is_array($v) ? array_values($v) : array();
 	}
 
-	public static function clean_cols($cols) {
+	/** Column names as sent, each once; at most $max (the list shows 50, an export takes every field of the form). */
+	public static function clean_cols($cols, $max = 50) {
 		$out = array();
 		foreach (is_array($cols) ? $cols : array() as $c) {
 			if (!is_scalar($c)) continue;
 			$c = preg_replace('/[^A-Za-z0-9_\-]/', '', (string) $c);
 			if ($c === '' || in_array($c, $out, true)) continue;
 			$out[] = substr($c, 0, 60);
-			if (count($out) >= 50) break;
+			if (count($out) >= $max) break;
 		}
 		return $out;
 	}
@@ -579,9 +586,18 @@ class Entries {
 				$opts[(string) $r['parent']][] = array('id' => (string) $r['id_'], 'value' => isset($r['value']) && is_scalar($r['value']) ? (string) $r['value'] : '');
 			}
 		}
+		$matrix = array();
+		foreach ($rows as $i => $r) if ($i > 0 && is_array($r) && ($r['type'] ?? '') === 'table_matrix' && isset($r['id_'])) $matrix[(string) $r['id_']] = $r;
 		$out = array();
 		foreach ($rows as $i => $r) {
 			if ($i < 1 || !is_array($r) || !isset($r['id_'], $r['type']) || in_array($r['type'], self::NO_VALUE_TYPES, true)) continue;
+			// A row of a matrix has its own answer: "Matrix › row", at the place of the matrix.
+			if ($r['type'] === 'r_matrix') {
+				$m = isset($r['parent']) && is_scalar($r['parent']) && isset($matrix[(string) $r['parent']]) ? $matrix[(string) $r['parent']] : array();
+				$r = array('name' => self::matrix_name($m['name'] ?? '', $r['value'] ?? '')) + $m + $r;
+				$r['id_'] = (string) $rows[$i]['id_'];
+				$r['type'] = 'r_matrix';
+			}
 			$f = array('id' => (string) $r['id_'], 'name' => isset($r['name']) && is_scalar($r['name']) ? (string) $r['name'] : (string) $r['id_'], 'type' => (string) $r['type'],
 				'step' => isset($r['step']) ? (int) $r['step'] : 0, 'amount' => isset($r['amount']) ? (float) $r['amount'] : 0);
 			if (isset($r['group']) && is_scalar($r['group']) && $r['group'] !== '') $f['group'] = (string) $r['group'];
@@ -593,6 +609,11 @@ class Entries {
 		}
 		usort($out, function ($a, $b) { return $a['step'] === $b['step'] ? ($a['amount'] < $b['amount'] ? -1 : ($a['amount'] > $b['amount'] ? 1 : 0)) : ($a['step'] < $b['step'] ? -1 : 1); });
 		return $out;
+	}
+
+	/** "Matrix › row" (one of them when the other is empty). */
+	private static function matrix_name($matrix, $row) {
+		return implode(' › ', array_filter(array_map(function ($x) { return is_scalar($x) ? trim((string) $x) : ''; }, array($matrix, $row)), 'strlen'));
 	}
 
 	/** AJAX efb_entries_query_Emsfb: the page, the tab counts and the nonce of the response box. */
@@ -1175,13 +1196,16 @@ class Entries {
 		return implode(',', array_map(array(__CLASS__, 'csv_cell'), $cells));
 	}
 
+	/** The most columns an export takes from its dialog. */
+	const EXPORT_COLS = 5000;
+
 	/** Export arguments: format, columns, multi-choice layout, labels or stored values, ids or the list's filter. */
 	public static function export_args(array $in) {
 		$a = self::args($in);
 		$a['format'] = isset($in['format']) && $in['format'] === 'xlsx' ? 'xlsx' : 'csv';
 		$cols = isset($in['cols']) ? $in['cols'] : null;
 		if (is_string($cols)) $cols = json_decode($cols, true, 4);
-		$a['cols'] = is_array($cols) && $cols ? self::clean_cols($cols) : null;
+		$a['cols'] = is_array($cols) && $cols ? self::clean_cols($cols, self::EXPORT_COLS) : null;
 		$sep = isset($in['sep_multi']) && is_scalar($in['sep_multi']) ? (string) $in['sep_multi'] : ' | ';
 		$a['sep_multi'] = in_array($sep, array(' | ', ', ', '; ', "\n"), true) ? $sep : ' | ';
 		$a['split_multi'] = !empty($in['split_multi']) && $in['split_multi'] !== '0';
@@ -1291,12 +1315,12 @@ class Entries {
 			foreach (self::export_batch($chunk) as $e) {
 				foreach ((array) Privacy::decode_content($e['content']) as $r) {
 					if (!is_array($r) || !isset($r['id_']) || !is_scalar($r['id_'])) continue;
-					$id = (string) $r['id_'];
+					$id = self::answer_id($r);
 					$type = isset($r['type']) ? (string) $r['type'] : '';
 					if ($type === 'payment' || $id === 'payment') { $scan['payment'] = true; continue; }
 					if ($type === 'w_link') continue;
 					if (!isset($known[$id])) {
-						if (!isset($scan['deleted'][$id]) && $id !== '' && $type !== 'closed' && $type !== 'opened') $scan['deleted'][$id] = isset($r['name']) && is_scalar($r['name']) && $r['name'] !== '' ? (string) $r['name'] : $id;
+						if (!isset($scan['deleted'][$id]) && $id !== '' && $type !== 'closed' && $type !== 'opened') $scan['deleted'][$id] = isset($r['name']) && is_scalar($r['name']) && $r['name'] !== '' ? ($type === 'r_matrix' ? self::matrix_name($r['label'] ?? '', $r['name']) : (string) $r['name']) : $id;
 						continue;
 					}
 					if (isset($r['rg'], $r['ri']) && is_scalar($r['ri']) && preg_match('/^\d{1,4}$/', (string) $r['ri'])) {
@@ -1404,7 +1428,7 @@ class Entries {
 		if ($kind === 'vrf') return self::verified_text($rows, (string) $key);
 		$parts = array();
 		foreach ($rows as $r) {
-			if (!is_array($r) || !isset($r['id_']) || (string) $r['id_'] !== (string) $key) continue;
+			if (!is_array($r) || !isset($r['id_']) || self::answer_id($r) !== (string) $key) continue;
 			if ($x['ri'] !== null && (!isset($r['ri']) || (string) $r['ri'] !== $x['ri'])) continue;
 			if ($kind === 'option') {
 				$vals = isset($r['value']) && is_scalar($r['value']) ? array_filter(explode('@efb!', (string) $r['value']), 'strlen') : array();
@@ -1631,7 +1655,7 @@ class Entries {
 		$parts = array();
 		$a = array('opt_val' => 'label', 'sep_multi' => ' | ');
 		foreach ($rows as $r) {
-			if (!is_array($r) || !isset($r['id_']) || (string) $r['id_'] !== (string) $id) continue;
+			if (!is_array($r) || !isset($r['id_']) || self::answer_id($r) !== (string) $id) continue;
 			if ($ri !== null && (!isset($r['ri']) || (string) $r['ri'] !== (string) $ri)) continue;
 			$t = self::export_row_text($r, 0, $a);
 			if ($t !== '') $parts[] = self::decode_text($t);

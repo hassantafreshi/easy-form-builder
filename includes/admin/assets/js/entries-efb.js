@@ -110,11 +110,13 @@
     if (W.EFBRichCore && typeof W.EFBRichCore.plain === 'function') return W.EFBRichCore.plain(h);
     return h.replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/\s*(p|li|h3|h4|blockquote)\s*>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&').trim();
   }
+  /** The form row an answer belongs to (Entries::answer_id()): a row of a matrix is in id_ob. */
+  const answerId = (r) => String(r.type === 'r_matrix' && r.id_ob ? r.id_ob : r.id_);
   /** The answer of one field as text (checkbox options and repeater rows joined), stored quote token decoded. */
   function valueOf(rows, id) {
     const out = [];
     for (const r of rows) {
-      if (!r || String(r.id_) !== String(id) || r.value === undefined || r.value === null || typeof r.value === 'object') continue;
+      if (!r || answerId(r) !== String(id) || r.value === undefined || r.value === null || typeof r.value === 'object') continue;
       let v = String(r.value);
       if (r.fmt === 'html') v = richText(v); // F10-C: a rich answer as text
       if (v === '@file@') v = r.url ? String(r.url).split('/').pop() : '';
@@ -905,7 +907,7 @@
     if (!c || !c.entry || !gate('edit')) return;
     const rows = rowsOf(c.entry.content);
     const fields = c.fields || [];
-    const byId = (id, ri) => rows.filter((r) => r && String(r.id_) === String(id) && (ri === null ? (r.ri === undefined || r.ri === null || r.ri === '') : String(r.ri) === String(ri)));
+    const byId = (id, ri) => rows.filter((r) => r && answerId(r) === String(id) && (ri === null ? (r.ri === undefined || r.ri === null || r.ri === '') : String(r.ri) === String(ri)));
     let html = '';
     for (const f of fields) {
       if (f.group) continue;
