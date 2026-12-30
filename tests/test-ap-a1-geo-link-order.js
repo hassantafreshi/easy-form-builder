@@ -44,6 +44,7 @@ function makeEnv(rows) {
     let valj_efb = env.valj_efb;
     let form_ID_emsFormBuilder = env.form_ID_emsFormBuilder;
     const fun_valj_efb_run = async () => valj_efb;
+    const efb_geo_asked = {};
     const document = { getElementById: () => null };
     const callFetchStatesPovEfb = async (id, iso, indx) => { env.calls.push({ id, iso, indx }); };
     let fun_check_link_state_efb;

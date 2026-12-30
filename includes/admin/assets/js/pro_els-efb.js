@@ -987,6 +987,9 @@ function clean_options_select_efb(id){
     }
   }
 }
+/* The newest question of each list (a counter by its id): a slow answer for the state or country chosen before never
+ * overwrites the list of the one chosen now. */
+const efb_geo_asked = {};
 async function callFetchCitiesEfb(idField,iso2_country,iso2_statePove, indx_state,fieldType,autofilled=false) {
   let state_el= document.getElementById(idField)
   if(state_el!=null){
@@ -1010,8 +1013,11 @@ async function callFetchCitiesEfb(idField,iso2_country,iso2_statePove, indx_stat
 
   }
    clean_options_select_efb(valj_efb[indx_state].id_);
+  const asked = efb_geo_asked[idField] = (efb_geo_asked[idField] || 0) + 1;
   let result = await efb_fetch_address_json_efb(`json/cites/${iso2_country.toLowerCase()}/${iso2_statePove.toLowerCase()}.json`);
-  if(!result || result.s==false){
+  if (efb_geo_asked[idField] !== asked) return;
+  // A list without a single city is no list: the visitor types the city.
+  if(!result || result.s==false || (fieldType=='pubSelect' && !Object.keys(result.r || {}).length)){
     // F17: the city of a cascading address becomes a text box instead (the form is never stuck).
     if (window.EFBNameAddr && window.EFBNameAddr.cityFailed(state_el)) return;
     efb_address_fetch_failed_efb(state_el);
@@ -1138,6 +1144,7 @@ function efb_city_after_country_efb(indx_state) {
   }
   if (ic === -1) return;
   const row = valj_efb[ic];
+  efb_geo_asked[row.id_ + '_options'] = (efb_geo_asked[row.id_ + '_options'] || 0) + 1; // a list still on its way is of the country before
   const el = document.getElementById(row.id_ + '_options');
   if (el && window.EFBNameAddr && window.EFBNameAddr.cityRestored) window.EFBNameAddr.cityRestored(el);
   for (let j = valj_efb.length - 1; j >= 0; j--) {
@@ -1160,6 +1167,9 @@ async function callFetchStatesPovEfb(idField,iso2_country, indx_state,fieldType,
     state_el.disabled=true;
   }
   iso2_country = iso2_country.toLowerCase()
+  const asked = efb_geo_asked[idField] = (efb_geo_asked[idField] || 0) + 1;
+  // The state chosen in the country before is no answer any more, whatever comes of the new list.
+  if (fieldType == 'pubSelect' && !autofilled && valj_efb[indx_state]) fun_remove_row_sendback_efb(valj_efb[indx_state].id_);
   if(sessionStorage.getItem('fetech_result_iso2_country')==iso2_country && sessionStorage.getItem('fetech_result_states')!=null){
     const result = JSON.parse(sessionStorage.getItem('fetech_result_states'));
     return parsing_result_json_smart_address_efb(fieldType,indx_state,idField,result, autofilled);
@@ -1169,7 +1179,8 @@ async function callFetchStatesPovEfb(idField,iso2_country, indx_state,fieldType,
 
    try {
     let result = await efb_fetch_address_json_efb(`json/states/${iso2_country}.json`);
-    if(!result || result.s==false){
+    if (efb_geo_asked[idField] !== asked) return;
+    if(!result || result.s==false || (fieldType=='pubSelect' && !Object.keys(result.r || {}).length)){
       // F17: a fixed country's province list the page loads becomes a text box instead (the form is never stuck).
       if (window.EFBNameAddr && window.EFBNameAddr.listFailed && window.EFBNameAddr.listFailed(state_el)) return;
       efb_address_fetch_failed_efb(state_el);
@@ -1203,7 +1214,8 @@ async function efb_fetch_address_json_efb(path) {
   // F17: one fetch per list and visit (sessionStorage efb_geo_<path>): a visitor who changes the province back and forth asks once.
   const key = 'efb_geo_' + path;
   try { const c = sessionStorage.getItem(key); if (c) { const j = JSON.parse(c); if (j && j.s !== false) return j; } } catch (e) { /* storage blocked */ }
-  const cdn = (efb_var.zone_area ?? ajax_object_efm.zone_area) + path;
+  const base = String(efb_var.zone_area ?? ajax_object_efm.zone_area);
+  const cdn = base + (base.indexOf('/public/assets/json/geo/') !== -1 ? efb_offline_local_path_efb(path) : path); // the plugin's own copy
   const urls = [cdn];
   if (fun_state_check_addon_AdnOF_setting_efb()) {
     urls.unshift(String(efb_var.images.plugin_url + '/vendor/offline/' + efb_offline_local_path_efb(path)).replaceAll('//vendor', '/vendor'));
@@ -1270,6 +1282,7 @@ let state_el= document.getElementById(idField)
       state_el.innerHTML=opt;
       state_el.classList.remove('is-loading');
     state_el.disabled = false;
+    if (window.EFBNameAddr && window.EFBNameAddr.cityRestored) window.EFBNameAddr.cityRestored(state_el);
     }else{
       setTimeout(() => {
         state_el = document.getElementById(idField);

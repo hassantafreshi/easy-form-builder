@@ -173,8 +173,13 @@
    */
   function cityFailed(select) {
     // Any address group's city: a cascading one, or the International format's (its list follows the chosen country).
-    if (!select || !select.dataset || (select.dataset.cascade !== '1' && select.dataset.addrPart !== 'city') || typeof document === 'undefined') return false;
+    // The city list of a form without groups too, on the visitor's page only.
+    if (!select || !select.dataset || (select.dataset.cascade !== '1' && select.dataset.addrPart !== 'city' && !single(select)) || typeof document === 'undefined') return false;
     return swapBox(select, 'city', 'address-level2', T('addrCityManual', 'Type the city name'));
+  }
+  /** A single state or city list (no name / address group) of a form the visitor fills. */
+  function single(select) {
+    return !select.dataset.grp && /^(stateProvince|statePro|citylist|cityList|city)$/.test(select.dataset.type || '') && !!select.closest && !!select.closest('.body_efb');
   }
   /** The text box that takes a list's place (the select hidden and off, the owner's "required" kept). */
   function swapBox(select, part, ac, ph) {
@@ -209,7 +214,7 @@
   function cityRestored(select) {
     if (!select || !select.dataset || select.dataset.naManual !== '1' || typeof document === 'undefined') return false;
     var box = document.getElementById(select.dataset.vid + '_');
-    if (box && box.tagName === 'INPUT' && box.dataset.addrPart === 'city') box.parentNode.removeChild(box);
+    if (box && box.tagName === 'INPUT' && box.dataset.addrPart) box.parentNode.removeChild(box);
     delete select.dataset.naManual;
     select.disabled = false;
     select.classList.remove('d-none');
@@ -251,10 +256,16 @@
   function listFailed(select) {
     if (!select || !select.dataset) return false;
     if (select.dataset.cascade === '1') return cityFailed(select);
-    if (select.dataset.naFill !== '1' || typeof document === 'undefined') return false;
+    var one = single(select);
+    if ((select.dataset.naFill !== '1' && !one) || typeof document === 'undefined') return false;
     swapBox(select, 'state', 'address-level1', select.getAttribute('aria-label') || '');
     // A typed province never fills the group's city list ("Choose the province first"): the city is typed too.
     var g = select.dataset.grp, city = g && scope(select.dataset.formid).querySelector('select[data-grp="' + String(g).replace(/"/g, '') + '"][data-addr-part="city"]');
+    if (one) { // the city list right after it
+      var all = Array.prototype.slice.call(scope(select.dataset.formid).querySelectorAll('select.emsFormBuilder_v'));
+      city = all[all.indexOf(select) + 1];
+      if (city && !(single(city) && /^city/i.test(city.dataset.type))) city = null;
+    }
     if (city) cityFailed(city);
     return true;
   }

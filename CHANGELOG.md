@@ -95,6 +95,11 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the phone box, and choosing another country afterwards is enough. Next and Send also read every other box, tick and mark
   that was filled in without an event.
   Test: `tests/test-page-mobile-answer.js`.
+* Fixed: country, state and city lists never lock a form. A state without a city list (Ulster, all of Georgia), or a list that
+  cannot load, gives a box to type the city or the state in, also outside an address group; Connacht, Concepción, Conakry
+  and others show their cities. A slow list of the state or country chosen before no longer replaces the one chosen now (the entry
+  could hold Texas with a city of California, or the first country).
+  Test: `tests/test-page-place-lists.js`.
 * Fixed: a list filled from posts, pages, categories or users takes every choice, also with an apostrophe, a dash, × or
   quotation marks in the title (they were refused, or left out of a Multiple Select without a word). A choice that has gone
   since the page was opened is said at the field: "One of your choices is no longer available. Please choose again."

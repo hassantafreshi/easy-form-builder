@@ -5346,8 +5346,10 @@ async function handle_change_event_efb_v4(el ,form_id=0){
         price_efb = v && typeof v.price == "string" ? v.price : "";
       }
       if(el.dataset.hasOwnProperty('type') && el.dataset.type=="conturyList"){
+        if (form_ID_emsFormBuilder != parseInt(form_id)) valj_efb = await fun_valj_efb_run(form_id);
         let temp = valj_efb.findIndex(x => x.id_ === el.dataset.vid);
-           await fun_check_link_state_efb(efb_picked_efb(el).iso , temp,el.dataset.formid);
+        // Not waited for: the country is an answer at once, and a slow list never writes it over a country chosen later.
+        fun_check_link_state_efb(efb_picked_efb(el).iso, temp, el.dataset.formid);
       }else if(el.dataset.hasOwnProperty('type') && el.dataset.type=="stateProvince"){
            let temp = valj_efb.findIndex(x => x.id_ === el.dataset.vid);
             iso_con = efb_picked_efb(el).isoc

@@ -1981,6 +1981,8 @@ public function check_nonce_permission_efb($request) {
 						self::put_efb('efb-pro-els', self::asset_efb('includes/admin/assets/js/pro_els-efb.js'), array('jquery'));
 						$pro_element_exists = true;
 					}
+					// A state or city list that cannot load becomes a text box also outside an address group.
+					if (in_array(($valj_efb[$i]->type ?? null), array('stateProvince', 'statePro', 'city', 'cityList'), true)) self::put_efb('efb-name-address-js', self::asset_efb('public/assets/js/name-address-efb.js'));
 					if(in_array(($valj_efb[$i]->type ?? null), ["option","r_matrix"])) {continue;
 					}else if(($valj_efb[$i]->type ?? null) =='mobile'){
 						$img ['utilsJs']= EMSFB_PLUGIN_URL . 'includes/admin/assets/js/utils-efb.js';

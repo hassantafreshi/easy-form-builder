@@ -10518,6 +10518,8 @@ function efb_admin_offline_name_efb(name) {
 }
 async function fetch_json_from_url_efb_admin(url) {
   let r = { s: false, r: "false" };
+  // The plugin's own copy of the lists names a file "con.json" "_con.json" (Windows cannot hold the first).
+  if (String(url).indexOf('/public/assets/json/geo/') !== -1) url = String(url).replace(/\/(con|prn|aux|nul|com[1-9]|lpt[1-9])\.json$/i, '/_$1.json');
   try {
     const response = await fetch(url);
     if (!response.ok) {
