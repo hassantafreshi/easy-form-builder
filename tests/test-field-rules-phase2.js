@@ -7,7 +7,7 @@
  *     on leaving the field a polite live region gets the hint with a real <button>; the button puts the address
  *     in, sends input + change and empties the hint; typing again empties it.
  *  3. J3: nameAttrClean = Field_Rules::name_attr_clean (shape, 64 characters, reserved names).
- *  4. J5: datalistClean = Field_Rules::datalist_clean (lines or @efb!, plain text, no repeats, 200 × 100).
+ *  4. J5: datalistClean = Field_Rules::datalist_clean (lines or @efb!, plain text, no repeats, 200 × 200).
  *  5. J4: efb_form_filled_efb (core-efb.js) = Field_Rules::form_filled on the same rows (untouched defaults,
  *     a default choice by id or label, hidden values, spaces only, an upload).
  *

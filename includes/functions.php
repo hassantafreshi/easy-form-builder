@@ -5358,6 +5358,8 @@ class efbFunction {
 			"tvDatalistHint" => static fn() => esc_html__('The visitor can pick one or type anything else. For a closed list, use a drop-down field.','easy-form-builder'),
 			/* translators: F03 J5 builder status. %s: the number of suggestions */
 			"tvDatalistCount" => static fn() => esc_html__('%s suggestions','easy-form-builder'),
+			/* translators: builder, below the list of suggestions. %1$s: a number (200), %2$s: line numbers, "2, 5" */
+			"tvDatalistCut" => static fn() => esc_html__('A suggestion can have up to %1$s characters; these lines were cut: %2$s','easy-form-builder'),
 			/* translators: F03 J4 form setting switch */
 			"tvDenyEmpty" => static fn() => esc_html__('Do not accept an empty form','easy-form-builder'),
 			/* translators: F03 J4 form setting note */

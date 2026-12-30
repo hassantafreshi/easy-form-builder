@@ -209,14 +209,21 @@
       const box = document.getElementById('hdnParamBox');
       if (box) box.classList.toggle('d-none', !(pr.id === 'param' || pr.id === 'cookie'));
     } else if (key === 'prefill_key') {
+      // "my key!" is put right in the box (my-key), so what stands there is what is stored.
+      const typed = el.value.trim();
+      const key1 = typed.replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 40).replace(/^-+|-+$/g, '');
+      if (typed !== '' && !/^[A-Za-z0-9_-]{1,40}$/.test(typed) && key1 !== '') el.value = key1;
       const v = S().sanitizeKey('prefill_key', el.value);
       const msg = document.getElementById('prefillMsgEl');
       const dup = v !== '' && typeof valj_efb !== 'undefined' && valj_efb.some((x, i) => i > 0 && x && x !== r && typeof x.prefill_key === 'string' && x.prefill_key.toLowerCase() === v.toLowerCase());
       let text = '';
       if (el.value.trim() !== '' && v === '') text = /^[A-Za-z0-9_-]{1,40}$/.test(el.value.trim()) ? T('prefillReserved', 'WordPress already uses this parameter. Choose another name.') : T('prefillInvalid', 'Use letters, digits, "_" or "-" (up to 40).');
       else if (dup) text = T('prefillDup', 'Another field already uses this parameter.');
+      const taken = text !== '';
+      el.setAttribute('aria-invalid', taken ? 'true' : 'false');
+      if (!taken && v !== '' && v !== typed) text = T('prefillInvalid', 'Use letters, digits, "_" or "-" (up to 40).');
       if (msg) msg.textContent = text;
-      if (text === '') {
+      if (!taken) {
         if (v === '') { delete r.prefill_key; delete r.prefill_lock; } else r.prefill_key = v;
       }
       const ex = document.getElementById('prefillExampleEl');

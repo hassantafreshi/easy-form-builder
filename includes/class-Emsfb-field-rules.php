@@ -43,7 +43,7 @@ class Field_Rules {
 
 	/** J5: at most this many suggestions of at most this many characters each. */
 	const DATALIST_MAX = 200;
-	const DATALIST_LEN = 100;
+	const DATALIST_LEN = 200;
 
 	/** Rules with their own message key (msg_<rule>). */
 	const MSG_RULES = array('format', 'minlen', 'maxlen', 'words', 'pattern', 'unique', 'domain', 'mismatch', 'strength');

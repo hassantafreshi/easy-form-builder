@@ -81,6 +81,12 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   required message, thank-you text, the form's name) no longer lose the text. The box showed it, but nothing was stored. Such a
   text is now kept with the signs that look like them (5” ＜ 6), and a note below the box says so; an address keeps them coded.
   Test: `tests/test-builder-boxes-kept.js`.
+* Fixed: the CSS classes of a total, matrix, section, PDF viewer, repeater group, calculation and "Fill in the blanks" are stored
+  and stand on the page (they were lost), and several classes work with spaces or commas. A default value or placeholder of one
+  character ("5", "0") and the default text of a text area are shown when the settings open again. An address key such as
+  "my key!" is put right at once (my-key). A suggestion can have 200 characters (100 before) and the owner reads which line was
+  cut. The text of a link field with "&" or an apostrophe is right on the page.
+  Tests: `tests/test-builder-classes-values.js`, `tests/test-field-classes-page.php`.
 * Fixed: a visitor's text is stored as it was typed. A message with a link that holds a lone percent sign
   ("https://example.com/caf%E9.html", "50%off") was lost without a word, "%" with two letters or digits behind it was cut out
   ("30%de descuento", coded links), empty lines between paragraphs went. The same for the owner's labels, choices and texts,

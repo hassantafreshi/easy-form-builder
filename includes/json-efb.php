@@ -83,6 +83,18 @@ if (!function_exists('efb_text_field')) {
 }
 
 /**
+ * The CSS classes an owner wrote for a field, for a class attribute (print it with esc_attr()): separated by spaces or
+ * commas, without the signs that end an attribute or a rule. Twin: efb_css_classes_efb() (admin-efb.js).
+ */
+if (!function_exists('efb_css_classes')) {
+    function efb_css_classes($v) {
+        if (!is_scalar($v)) { return ''; }
+        $v = html_entity_decode((string) $v, ENT_QUOTES, 'UTF-8');
+        return trim(preg_replace(array('/["\'<>&`=\\\\{};\x00-\x08\x0E-\x1F\x7F]/', '/[\s,]+/'), array('', ' '), $v));
+    }
+}
+
+/**
  * The design keys of a form's rows (colours, sizes, alignment, icons, heights), a field's limits, id and type are plain
  * names and numbers: only the characters such a value can hold stay. Extra classes keep their text, escaped. Owner texts
  * and the ids of choices (an owner may rename them) are not touched: they are escaped where they are printed.

@@ -2824,6 +2824,16 @@ function efb_box_note_efb(el, msg) {
   n.textContent = msg;
   el.efbNoted = el.value;
 }
+/** The classes of a field as they are stored: one space between them, no sign that ends an attribute (twin: efb_css_classes()). */
+const EFB_CSS_OUT_EFB = /["'<>&`=\\{};]/g;
+function efb_css_classes_efb(v) {
+  return typeof v === 'string' ? v.replace(EFB_CSS_OUT_EFB, '').replace(/[\s,]+/g, ' ').trim() : '';
+}
+/** A stored text for a box of the panel; one character, 0 and numbers count too. */
+function efb_box_value_efb(v, lines) {
+  if ((typeof v !== 'string' && typeof v !== 'number') || v === '') return '';
+  return lines ? '\n' + efb_esc_efb(String(v).replace(/@n#/g, '\n')) : `value="${efb_esc_efb(v)}"`;
+}
 function efb_box_text_efb(el) {
   if (!el || EFB_OWN_BOX_EFB.includes(el.id) || typeof el.value !== 'string') return;
   if (el.tagName !== 'TEXTAREA' && !(el.tagName === 'INPUT' && /^(?:text|search|url)$/.test(el.type))) return;
@@ -2880,7 +2890,7 @@ let change_el_edit_Efb = (el) => {
   let c, color;
   const applyEditEfb = async() => {
 
-    if(el.hasAttribute('value') && el.id!="htmlCodeEl" && el.id!="maskCustomEl"){
+    if(el.hasAttribute('value') && el.id!="htmlCodeEl" && el.id!="maskCustomEl" && el.id!="classesEl"){
 
       el.value = el.type!="url" ? sanitize_text_efb(el.value) :el.value.replace(/[<>()[\ ]]/g, '');
     }
@@ -3621,25 +3631,24 @@ let change_el_edit_Efb = (el) => {
 
         }
         break;
-        case "classesEl":
-        id = valj_efb[indx].id_;
-        temp = sanitize_text_efb(el.value.replace(` `, `,`));
-        c = temp.split(',');
-        const old_class = valj_efb[indx].classes.split(',');
-
-        postId = document.querySelectorAll(`[data-css='${id}']`);
-        for (let i = 0; i < postId.length; i++) {
-            const d = postId[i];
-              let clss = d.classList;
-              clss =  Array.from(clss).filter(element => !old_class.includes(element));
-              const comp = new Set([...clss,...c]);
-              const array = [...comp];
-              clss = array.join(' ')
-
-            d.className = `${clss}`.trim();
-            valj_efb[indx].classes = temp.replace(`,`, ` `);
+        case "classesEl": {
+        // Stored for every type, also one that has no element for its classes on the canvas (total, matrix, group …).
+        const cssRow = valj_efb[indx];
+        if (!cssRow) break;
+        const cssOut = [...new Set(String(el.value).match(EFB_CSS_OUT_EFB) || [])].join(' ');
+        const cssOld = efb_css_classes_efb(cssRow.classes).split(' ').filter(Boolean);
+        cssRow.classes = efb_css_classes_efb(el.value);
+        el.value = cssRow.classes;
+        if (cssOut !== '') efb_box_note_efb(el, efb_adm_plain_efb(efb_var.text.addrPlaceCharsX || '%1$s cannot have these characters: %2$s').replace('%1$s', () => efb_adm_plain_efb(efb_var.text.cSSClasses)).replace('%2$s', () => cssOut));
+        else efb_box_note_efb(el, '');
+        for (const d of document.querySelectorAll(`[data-css='${cssRow.id_}']`)) {
+          d.classList.remove(...cssOld);
+          d.classList.add(...cssRow.classes.split(' ').filter(Boolean));
         }
+        if (cssRow.type === 'section' && typeof efbLayoutSectionRedraw === 'function') efbLayoutSectionRedraw(indx);
+        if (cssRow.type === 'pdfview' && typeof efbLayoutPdfRedraw === 'function') efbLayoutPdfRedraw(indx);
         break;
+      }
       case "sizeEl":
         postId = document.getElementById(`${valj_efb[indx].id_}_labG`)
         if (valj_efb[indx].hasOwnProperty('size')) Object.assign(valj_efb[indx],{size:100});

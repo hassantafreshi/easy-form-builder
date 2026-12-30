@@ -1436,7 +1436,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$rndm,
 			$rndm,
 			htmlspecialchars($href, ENT_QUOTES),
-			htmlspecialchars($value, ENT_QUOTES)
+			$value
 		);
 
 		return $ui;
@@ -3135,7 +3135,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$color = isset($vj->el_text_color) && is_string($vj->el_text_color) && preg_match('/^[a-zA-Z0-9_-]{1,40}$/', $vj->el_text_color) ? $vj->el_text_color : 'text-labelEfb';
 		$align = isset($vj->label_align) && in_array($vj->label_align, array('txt-left', 'txt-right', 'txt-center'), true) ? $vj->label_align : '';
 		$icon = isset($vj->icon) && is_string($vj->icon) && preg_match('/^bi-[a-z0-9-]{1,40}$/', $vj->icon) ? '<i class="efb ' . $vj->icon . ' efb-section-icon" aria-hidden="true"></i>' : '';
-		$extra = isset($vj->classes) && is_string($vj->classes) ? trim(preg_replace('/[^A-Za-z0-9_ -]/', '', str_replace(',', ' ', $vj->classes))) : '';
+		$extra = isset($vj->classes) ? esc_attr(\efb_css_classes($vj->classes)) : '';
 		$title = '<span id="' . esc_attr($id) . '_lab" class="efb efb-section-title">' . esc_html($name) . '</span>';
 		$head = $collapsible
 			? '<button type="button" class="efb efb-section-btn ' . $color . '" id="' . esc_attr($id) . '_btn" aria-expanded="true" aria-controls="' . esc_attr($id) . '-region" data-section="' . esc_attr($id) . '">' . $icon . $title . '<i class="efb bi-chevron-down efb-section-chev" aria-hidden="true"></i></button>'
@@ -3171,7 +3171,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$src = self::pdf_src_efb(isset($vj->src) ? $vj->src : '');
 		$h = isset($vj->pdf_height) && in_array((string) $vj->pdf_height, array('300', '450', '600', '800'), true) ? (string) $vj->pdf_height : '600';
 		$dl = !isset($vj->pdf_dl) || $vj->pdf_dl === '' || in_array($vj->pdf_dl, array(true, 1, '1'), true);
-		$extra = isset($vj->classes) && is_string($vj->classes) ? trim(preg_replace('/[^A-Za-z0-9_ -]/', '', str_replace(',', ' ', $vj->classes))) : '';
+		$extra = isset($vj->classes) ? esc_attr(\efb_css_classes($vj->classes)) : '';
 		$label = $name !== '' ? $name : $t('pdfDoc', 'PDF document');
 		$open = $t('pdfOpen', 'Open the PDF');
 		$out = '<div class="efb px-0 mx-0 col-12 efb-pdfview' . ($extra !== '' ? ' ' . $extra : '') . '" id="' . esc_attr($id) . '-f" data-formid="' . esc_attr((string) $formId) . '" data-pdf="' . esc_attr($id) . '">'
@@ -4086,7 +4086,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$disabled,
 				$pos[0],
 				$pos[1],
-				$dataTag == "step" ? 'step' : '',
+				// The owner's classes; the other types carry them on their own markup.
+				in_array($elementId, array('calc', 'repeater', 'blanks'), true) && isset($vj->classes) ? esc_attr(\efb_css_classes($vj->classes)) : ($dataTag == "step" ? 'step' : ''),
 				$stepNo,
 				$vj->amount ?? null,
 				$element_Id,

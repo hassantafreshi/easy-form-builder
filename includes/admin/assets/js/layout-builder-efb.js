@@ -88,7 +88,7 @@
     const color = typeof r.el_text_color === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(r.el_text_color) ? r.el_text_color : 'text-labelEfb';
     const align = ['txt-left', 'txt-right', 'txt-center'].indexOf(r.label_align) !== -1 ? r.label_align : '';
     const icon = typeof r.icon === 'string' && /^bi-[a-z0-9-]{1,40}$/.test(r.icon) ? `<i class="efb ${r.icon} efb-section-icon" aria-hidden="true"></i>` : '';
-    const extra = typeof r.classes === 'string' ? r.classes.replace(/,/g, ' ').replace(/[^A-Za-z0-9_ -]/g, '').trim() : '';
+    const extra = typeof r.classes === 'string' ? attr(r.classes.replace(/["'<>&`=\\{};]/g, '').replace(/[\s,]+/g, ' ').trim()) : '';
     const title = `<span id="${attr(id)}_lab" class="efb efb-section-title">${esc(name)}</span>`;
     const head = collapsible
       ? `<button type="button" class="efb efb-section-btn ${color}" id="${attr(id)}_btn" aria-expanded="true" aria-controls="${attr(id)}-region" data-section="${attr(id)}"${inert ? ' tabindex="-1"' : ''}>${icon}${title}<i class="efb bi-chevron-down efb-section-chev" aria-hidden="true"></i></button>`
@@ -176,7 +176,7 @@
     const src = efbLayoutPdfSrc(r.src, host);
     const h = PDF_HEIGHTS.indexOf(String(r.pdf_height)) !== -1 ? String(r.pdf_height) : '600';
     const dl = r.pdf_dl === undefined || r.pdf_dl === '' || on(r.pdf_dl);
-    const extra = typeof r.classes === 'string' ? r.classes.replace(/,/g, ' ').replace(/[^A-Za-z0-9_ -]/g, '').trim() : '';
+    const extra = typeof r.classes === 'string' ? attr(r.classes.replace(/["'<>&`=\\{};]/g, '').replace(/[\s,]+/g, ' ').trim()) : '';
     const label = name !== '' ? name : T('pdfDoc', 'PDF document');
     let out = `<div class="efb px-0 mx-0 col-12 efb-pdfview${extra !== '' ? ' ' + extra : ''}${inert ? ' efb-pdf-canvas' : ''}" id="${attr(id)}-f" data-formid="${attr(String(formId))}" data-pdf="${attr(id)}">`
       + (name !== '' ? `<p class="efb efb-pdf-title fs-6 mb-1 text-labelEfb" id="${attr(id)}_lab">${esc(name)}</p>` : '')
