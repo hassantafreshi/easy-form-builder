@@ -61,6 +61,12 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: a default of 0, "۱۲" or "12,5" reaches the visitor and the entry (the box stayed empty), and the field's
   panel shows a default or placeholder of one character and the default of a long text again.
   Test: `tests/test-slider-and-default-values.js`.
+* Fixed: after the browser's Back button the form has its answers again, and it knows them. Ticks, marks and the phone number
+  were shown but Send said "This field is required" at them, and most other answers were gone ("Nothing selected" of a list
+  was taken as an answer). The answers wait in the browser's tab only until the form is sent or the tab is closed; passwords,
+  files and signatures are not kept, and a line over the form names what has to be given again. A saved draft now also brings
+  Yes/No, switch, stars, scales, matrix, lists and the mobile number back.
+  Test: `tests/test-page-back-answers.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

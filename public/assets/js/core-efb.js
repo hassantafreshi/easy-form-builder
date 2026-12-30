@@ -418,20 +418,11 @@ setTimeout( fun_efb_run, g_timeout_efb)
 /* Back/Forward: the browser refills typed answers without firing change, so
  * the step check saw them as empty ("This field is required") and retyping
  * the same text changed nothing. Record what it restored, only on a page
- * reached through history so default values keep their usual handling. */
+ * reached through history so default values keep their usual handling.
+ * Ticks, marks and the phone number too: what is shown is known. */
 window.addEventListener('pageshow', function (e) {
-  const nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-  if (!e.persisted && !(nav && nav.type === 'back_forward')) return;
-  setTimeout(function () {
-    if (typeof sendBack_emsFormBuilder_pub === 'undefined' || typeof valj_efb === 'undefined') return;
-    document.querySelectorAll('.emsFormBuilder_v').forEach(function (el) {
-      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || !el.dataset.vid || !el.value) return;
-      if (['hidden', 'file', 'submit', 'button', 'checkbox', 'radio', 'password', 'range', 'color'].includes(el.type)) return;
-      const form_id = el.dataset.formid || 0;
-      if (get_row_sendback_by_id_efb_v4(el.dataset.vid, form_id) !== -1) return;
-      handle_change_event_efb_v4(el, form_id);
-    });
-  }, 600);
+  if (!e.persisted && !efb_came_back_efb()) return;
+  setTimeout(efb_read_shown_efb, 600);
 });
 
 async function createStepsOfPublic() {
@@ -2215,6 +2206,39 @@ try {
   // Add-ons write the list too; whatever they stored is cleaned when the page is left.
   window.addEventListener('pagehide', efb_scrub_stored_passwords_efb);
 } catch (e) {}
+/* Back / Forward to a page the browser did not keep (the form page is sent with no-store): the answers of this page wait in
+ * the tab (sessionStorage, same cleaning as above, gone after a send and with the tab) and are put back when the form is set up. */
+const efb_back_sent_efb = [];
+function efb_came_back_efb() {
+  const nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  return !!nav && nav.type === 'back_forward';
+}
+function efb_back_page_efb() { return location.pathname + location.search; }
+window.addEventListener('pagehide', function () {
+  try {
+    const rows = Array.isArray(sendBack_emsFormBuilder_pub) ? sendBack_emsFormBuilder_pub.filter((r) => r && r.id_ && !efb_back_sent_efb.includes(Number(r.form_id))) : [];
+    sessionStorage.removeItem('efb_back');
+    if (rows.length) sessionStorage.setItem('efb_back', JSON.stringify({ p: efb_back_page_efb(), t: Date.now(), rows: JSON.parse(efb_sendback_for_storage_efb(rows)) }));
+  } catch (e) { /* no storage, or too large (a signature): the browser's own refill stays */ }
+});
+/** The answers of this page before the visitor left it, or null. */
+function efb_back_rows_efb() {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem('efb_back') || 'null');
+    sessionStorage.removeItem('efb_back');
+    return efb_came_back_efb() && kept && kept.p === efb_back_page_efb() && Date.now() - kept.t < EFB_STORED_ANSWERS_MAX_AGE_MS && Array.isArray(kept.rows) ? kept.rows : null;
+  } catch (e) { return null; }
+}
+const efb_back_at_load_efb = efb_back_rows_efb();
+/** After Back: every box, tick and mark that shows something the form does not know is read. */
+async function efb_read_shown_efb() {
+  if (typeof sendBack_emsFormBuilder_pub === 'undefined' || typeof valj_efb === 'undefined') return;
+  for (const el of Array.from(document.querySelectorAll('.emsFormBuilder_v'))) {
+    const form_id = el.dataset.formid || 0;
+    if (el.type === 'password' || !efb_box_filled_efb(el) || efb_box_known_efb(el, form_id)) continue;
+    try { await handle_change_event_efb_v4(el, form_id); } catch (e) { /* the others are read all the same */ }
+  }
+}
 function efb_offline_addon_active_efb() {
   try {
     if (typeof fun_state_check_addon_AdnOF_setting_efb === 'function') return fun_state_check_addon_AdnOF_setting_efb();
@@ -2230,10 +2254,11 @@ function efb_offline_addon_active_efb() {
  * their own return path. */
 const EFB_RESTORABLE_FIELD_TYPES = ['text', 'email', 'url', 'number', 'date', 'color', 'range', 'textarea', 'firstName', 'lastName', 'tel', 'radio', 'checkbox', 'select', 'pdate', 'ardate', 'mobile', 'address_line', 'postalcode', 'imgRadio', 'payRadio', 'payCheckbox', 'paySelect', 'prcfld'];
 async function efb_restore_offline_answers_efb() {
-  const rows = efb_stored_answers_at_load_efb;
+  const back = efb_back_at_load_efb;
+  const rows = back || efb_stored_answers_at_load_efb;
   efb_stored_answers_at_load_efb = [];
   if (!Array.isArray(rows) || rows.length === 0) return;
-  if (efb_payment_return_pending_efb() || !efb_offline_addon_active_efb()) return;
+  if (efb_payment_return_pending_efb() || (!back && !efb_offline_addon_active_efb())) return;
   if (typeof get_structure_by_form_id_efb !== 'function') return;
   const form_ids = [...new Set(rows.filter(r => r && typeof r === 'object' && r.form_id != null).map(r => Number(r.form_id)))];
   for (const fid of form_ids) {
@@ -2241,7 +2266,7 @@ async function efb_restore_offline_answers_efb() {
     try { structure = get_structure_by_form_id_efb(fid); } catch (e) { structure = null; }
     if (!Array.isArray(structure) || !structure[0]) continue;
     const head = structure[0];
-    if (!(head.AfLnFrm === true || Number(head.AfLnFrm) === 1) || head.type === 'payment') continue;
+    if (!back && (!(head.AfLnFrm === true || Number(head.AfLnFrm) === 1) || head.type === 'payment')) continue;
     const skipped = await efb_apply_saved_rows_efb(fid, rows);
     // S21: answers that could not be shown are named, so the visitor fills them in again.
     const names = efb_skipped_names_efb(skipped, rows);
@@ -2264,6 +2289,40 @@ function efb_skipped_names_efb(skipped, rows) {
 /* Fills a form with saved answers through the normal change handler, so every check and rule
  * runs (shared by the offline restore and F11 "save and continue later"). Returns the ids of
  * the rows it could not show (types that draw their own UI): the visitor fills those again. */
+/** A field that draws its own control: the saved answer is chosen in it as a visitor does. false = nothing to choose it in. */
+async function efb_restore_drawn_efb(row, fid) {
+  const body = document.getElementById('body_efb_' + fid), type = String(row.type || ''), value = String(row.value == null ? '' : row.value);
+  if (!body || typeof body.querySelector !== 'function') return false;
+  const one = (s) => body.querySelector(s), q = (s) => CSS.escape(String(s));
+  if (type === 'switch') {
+    const b = one(`[id="${q(row.id_)}_"]`);
+    if (!b || b.disabled) return false;
+    if (b.classList.contains('active') !== /^(1|on)$/i.test(value)) b.click();
+    else await fun_sendBack_emsFormBuilder(Object.assign({}, row, { session: sessionPub_emsFormBuilder, form_id: fid }));
+    return true;
+  }
+  if (type === 'pointr5' || type === 'pointr10' || type === 'r_matrix') {
+    const b = one(`[data-point="${q(value)}"][data-id="${q(type === 'r_matrix' ? row.id_ob : row.id_)}"]`);
+    if (!b || b.disabled || b.classList.contains('disabled')) return false;
+    b.click();
+    return true;
+  }
+  // Provinces and cities come after their country: wait a moment for the list.
+  const el = one(`[id="${q(row.id_ob || '')}"]`);
+  if (!el) return false;
+  if (el.tagName === 'SELECT') {
+    for (let i = 0; i < 25 && (el.disabled || !Array.prototype.some.call(el.options, (o) => o.value === value && !o.disabled)); i++) await new Promise((r) => setTimeout(r, 200));
+    if (el.disabled || !Array.prototype.some.call(el.options, (o) => o.value === value && !o.disabled)) return false;
+    el.value = value;
+  } else if (el.disabled) return false;
+  else if (el.type === 'radio' || el.type === 'checkbox') el.checked = true;
+  else if (['text', 'tel'].includes(el.type) && !el.readOnly) el.value = value;
+  else return false;
+  await handle_change_event_efb_v4(el, fid);
+  const qb = document.getElementById(el.id + '_chl');
+  if (qb && row.qty) { qb.disabled = false; qb.value = row.qty; await handle_change_event_efb_v4(qb, fid); }
+  return true;
+}
 async function efb_apply_saved_rows_efb(fid, rows) {
   fid = Number(fid);
   const skipped = [], phones = [];
@@ -2274,9 +2333,10 @@ async function efb_apply_saved_rows_efb(fid, rows) {
       if (row.type === 'multiselect' || row.type === 'payMultiselect') { if (!efb_restore_multiselect_efb(row, fid)) skipped.push(row.id_); continue; }
       if (row.type === 'rating') {
         const star = document.getElementById(row.id_ + '-star' + parseInt(row.value, 10));
-        if (star && !star.disabled) { if (!star.checked) star.click(); } else skipped.push(row.id_);
+        if (star && !star.disabled) { if (!star.checked) star.click(); else if (get_row_sendback_by_id_efb_v4(row.id_, fid) === -1) await fun_get_rating_efb(row.id_, Number(star.value), String(fid)); } else skipped.push(row.id_);
         continue;
       }
+      if (['switch', 'pointr5', 'pointr10', 'r_matrix'].includes(row.type)) { if (!(await efb_restore_drawn_efb(row, fid))) skipped.push(row.id_); continue; }
       if (!row.id_ob) { if (['calc', 'ttlprc', 'repeater', 'hiddenField'].indexOf(String(row.type || '')) === -1) skipped.push(row.id_); continue; }
       // Yes / No through its own button, so the visitor sees what is chosen.
       const yn = row.type === 'yesNo' && /_[12]$/.test(row.id_ob) ? document.getElementById(row.id_ + '_b' + row.id_ob.slice(-2)) : null;
@@ -2308,7 +2368,13 @@ async function efb_apply_saved_rows_efb(fid, rows) {
         }
         continue;
       }
-      if (EFB_RESTORABLE_FIELD_TYPES.indexOf(String(row.type || '')) === -1) { skipped.push(row.id_); continue; }
+      if (['calc', 'prcfld', 'ttlprc'].includes(row.type)) continue; // worked out again from the others
+      if (EFB_RESTORABLE_FIELD_TYPES.indexOf(String(row.type || '')) === -1) {
+        let drawn = false;
+        try { drawn = await efb_restore_drawn_efb(row, fid); } catch (e) { /* named below */ }
+        if (!drawn) skipped.push(row.id_);
+        continue;
+      }
       let el = document.getElementById(row.id_ob);
       // The row of a list names the choice, the one of a phone field its frame.
       const box = !el || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? document.getElementById(row.id_ + '_options') || document.getElementById(row.id_ + '_') : null;
@@ -2325,14 +2391,16 @@ async function efb_apply_saved_rows_efb(fid, rows) {
         // Stored textarea answers carry line breaks as "@n#".
         if (tag === 'TEXTAREA') value = typeof text_nr_efb === 'function' ? text_nr_efb(value, 0) : value.replace(/@n#/g, '\n');
         else value = efb_mask_display_efb(el, value); // F01: canonical +98912... back to 0912 ...
-        if (value === '' || el.value === value) continue;
+        if (value === '' || (el.value === value && get_row_sendback_by_id_efb_v4(row.id_, fid) !== -1)) continue;
         el.value = value;
+        const beside = type === 'range' ? document.getElementById(`${row.id_}_rv`) : null;
+        if (beside) beside.textContent = value; // the number beside a slider
         if (tag === 'TEXTAREA' && el.dataset && el.dataset.rte === '1' && window.EFBRich) window.EFBRich.refresh(el); // F10-C
       } else if (tag === 'INPUT' && (type === 'radio' || type === 'checkbox')) {
-        if (el.checked) continue;
+        if (el.checked && efb_box_known_efb(el, fid)) continue;
         el.checked = true;
       } else if (tag === 'SELECT' && !el.multiple) {
-        if (value === '' || el.value === value || !Array.prototype.some.call(el.options, o => o.value === value)) continue;
+        if (value === '' || (el.value === value && get_row_sendback_by_id_efb_v4(row.id_, fid) !== -1) || !Array.prototype.some.call(el.options, o => o.value === value)) continue;
         el.value = value;
       } else {
         skipped.push(row.id_);
@@ -2350,6 +2418,7 @@ async function efb_apply_saved_rows_efb(fid, rows) {
 async function efb_restore_phone_efb(row, el, fid) {
   const stored = () => { const i = get_row_sendback_by_id_efb_v4(row.id_, fid); return i !== -1 && sendBack_emsFormBuilder_pub[i].value === row.value; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  if (el.value.trim() !== '') return (await efb_mobile_read_efb(el)) !== false; // the browser put it back already
   if (!/^\+\d{5,}$/.test(String(row.value || ''))) return false;
   for (let n = 0; n < 25 && !stored(); n++) {
     if (el.value && !el.dataset.efbRestored) return false; // the visitor is typing there
@@ -3313,7 +3382,7 @@ async function efb_fetch_public_request_efb(url, options, operation, sid, fid) {
       throw unreadable;
     }
 	if (window.EFBRuntime && responseData?.data?.success === true) window.EFBRuntime.complete(Number(form_id)||0,'form');
-    if (responseData?.data?.success === true) { try { sessionStorage.removeItem('efb_draft_' + Number(form_id)); } catch (e) {} if (typeof efb_partial_stop_efb === 'function') efb_partial_stop_efb(form_id); if (window.EFBAccess && typeof window.EFBAccess.tlDone === 'function') window.EFBAccess.tlDone(form_id); }
+    if (responseData?.data?.success === true) { efb_back_sent_efb.push(Number(form_id)); try { sessionStorage.removeItem('efb_draft_' + Number(form_id)); } catch (e) {} if (typeof efb_partial_stop_efb === 'function') efb_partial_stop_efb(form_id); if (window.EFBAccess && typeof window.EFBAccess.tlDone === 'function') window.EFBAccess.tlDone(form_id); }
 
     await response_fill_form_efb(responseData, form_id);
     if (localStorage.getItem('sendback')) localStorage.removeItem('sendback');
@@ -3564,6 +3633,7 @@ async function efb_setup_forms_efb() {
   }
   // After the logic runtime is up, so restored answers run their rules too.
   try { await efb_restore_offline_answers_efb(); } catch (e) {}
+  if (efb_came_back_efb()) { try { await efb_read_shown_efb(); } catch (e) {} }
   // F11: a resume link (?efb_resume=…) fills the form; partial answers start listening.
   try { await efb_f11_after_init_efb(); } catch (e) {}
   fun_wait_form_load_efb(false,'nfast');
@@ -5531,7 +5601,7 @@ function efb_box_filled_efb(el) {
   if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || !el.dataset.vid || /_(chl|oth_t)$/.test(el.id)) return false;
   if (el.type === 'checkbox' || el.type === 'radio') return el.checked;
   if (['hidden', 'file', 'submit', 'button', 'range', 'color'].includes(el.type)) return false;
-  return String(el.value || '').trim() !== '' && !(el.tagName === 'SELECT' && (el.selectedOptions[0] || {}).id === 'efbNotingSelected');
+  return String(el.value || '').trim() !== '' && !(el.tagName === 'SELECT' && (!el.selectedOptions[0] || el.selectedOptions[0].disabled || el.selectedOptions[0].id === 'efbNotingSelected')); // "Nothing selected" is no answer
 }
 /** Whether the form knows it: a row of the field, of this choice for ticks and marks. */
 function efb_box_known_efb(el, form_id) {
@@ -6405,7 +6475,7 @@ function efb_draft_banner_efb(fid, text, kind, startOver) {
   if (old) old.remove();
   const div = document.createElement('div');
   div.id = 'efb-draft-banner-' + fid;
-  div.className = 'efb alert ' + (kind === 'error' ? 'alert-warning' : 'alert-info') + ' d-flex flex-wrap align-items-center gap-2 mx-3 my-2 efb-draft-banner';
+  div.className = 'efb alert ' + (kind === 'error' ? 'alert-warning' : 'alert-info') + ' d-flex flex-wrap align-items-center gap-2 mx-auto my-2 efb-draft-banner'; // auto: a theme that centres its content by margins places it over the form
   div.setAttribute('role', 'status');
   div.innerHTML = '<span class="efb" dir="auto">' + efb_gate_escape_efb(text) + '</span>' + (startOver ? ' <button type="button" class="efb btn btn-sm btn-outline-secondary" data-efb-draft-startover="' + fid + '">' + efb_gate_escape_efb(efb_f11_text_efb('draftStartOver', 'Start over')) + '</button>' : '');
   body.parentNode.insertBefore(div, body);

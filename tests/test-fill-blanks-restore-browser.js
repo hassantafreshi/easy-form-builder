@@ -80,12 +80,13 @@ const S = JSON.parse(seed);
     const row = (sendBack_emsFormBuilder_pub || []).find((r) => r.id_ === 's21fib001' && Number(r.form_id) === fid);
     const ban = document.getElementById('efb-draft-banner-' + fid);
     return { boxes: [document.getElementById('s21fib001_').value, document.getElementById('s21fib001_2').value], row: row ? [row.type, row.value] : null,
+      yes: [((sendBack_emsFormBuilder_pub || []).find((r) => r.id_ === 's21yes001') || {}).value, document.getElementById('s21yes001_b_1').classList.contains('btn-set')],
       name: document.getElementById('s21name01_').value, banner: ban ? ban.textContent.replace(/\s+/g, ' ').trim() : '' };
   }, S.fid);
   t('1 each box holds its answer again', back.boxes, ['France', 'Spain']);
   t('1 the answer row is back (answers in order)', back.row, ['blanks', 'France@efb!Spain']);
   t('1 the other answer is back too', back.name, 'Ann');
-  t('1 the banner names only the field the form cannot show again (yes/no), not the blanks', /fill in again: I agree\./.test(back.banner) && !/Capitals/.test(back.banner), true);
+  t('1 the yes/no answer is back and shown, so the banner names no field', [back.yes, /fill in again/.test(back.banner)], [['Yes', true], false]);
   if (process.env.EFB_SHOT_DIR) await p2.screenshot({ path: path.join(process.env.EFB_SHOT_DIR, 's21-blanks-restored-' + (process.env.EFB_SHOT_TAG || vw) + '.png'), fullPage: true });
 
   // 2: an add-on without restoreRow (an older copy): the field is named in the banner.
