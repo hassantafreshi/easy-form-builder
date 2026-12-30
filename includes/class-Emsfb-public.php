@@ -8528,6 +8528,58 @@ public function check_nonce_permission_efb($request) {
 	}
 
 	/**
+	 * A field the owner shows disabled holds what the owner gave it: the browser sends that default with the answers, and
+	 * the row gets the form's own value here, whatever was sent (a choice that is no default, a changed value: never in).
+	 * An administrator may fill such a field (F14 §8.4-3), and one a rule writes or opens is not disabled here (BUG-04).
+	 *
+	 * @return array the rows, and array(field id => true) of the disabled fields that are shown.
+	 */
+	private function disabled_default_rows_efb(array $fields, array $rows, array $request_data) {
+		$off = array();
+		$opts = array();
+		foreach ($fields as $f) {
+			if (!is_array($f) || !isset($f['id_']) || !is_scalar($f['id_'])) continue;
+			if (($f['type'] ?? '') === 'option' && isset($f['parent']) && is_scalar($f['parent'])) $opts[(string) $f['parent']][(string) $f['id_']] = is_scalar($f['value'] ?? '') ? (string) ($f['value'] ?? '') : '';
+			if (isset($f['disabled']) && $f['disabled'] == 1 && (!isset($f['hidden']) || $f['hidden'] == false)
+				&& !in_array($f['type'] ?? '', array('file', 'dadfile', 'audio_recorder', 'video_recorder', 'screen_recorder', 'hiddenField'), true)) $off[(string) $f['id_']] = $f;
+		}
+		if (!$off) return array($rows, array());
+		$out = array();
+		foreach ($rows as $row) {
+			$id = is_array($row) && isset($row['id_']) && is_scalar($row['id_']) ? (string) $row['id_'] : '';
+			if (!isset($off[$id])) { $out[] = $row; continue; }
+			$f = $off[$id];
+			$type = (string) ($f['type'] ?? '');
+			$set = array_map('strval', array_filter((array) ($f['value'] ?? ''), static function ($v) { return is_scalar($v) && (string) $v !== ''; }));
+			if (!$set) continue;
+			if (isset($opts[$id])) {
+				$own = array();
+				foreach ($opts[$id] as $oid => $text) if (in_array((string) $oid, $set, true) || in_array($text, $set, true)) $own[(string) $oid] = $text;
+				if (!$own) continue;
+				if (in_array($type, array('multiselect', 'payMultiselect'), true)) {
+					$row['value'] = implode('@efb!', $own) . '@efb!';
+					if (isset($row['ids'])) $row['ids'] = implode(',', array_keys($own));
+				}
+				elseif (in_array($type, array('select', 'paySelect'), true)) $row['value'] = reset($own);
+				elseif (!isset($row['id_ob']) || !is_scalar($row['id_ob']) || !isset($own[(string) $row['id_ob']])) continue;
+				$out[] = $row;
+				continue;
+			}
+			$own = (string) reset($set);
+			if (class_exists('\\Emsfb\\Smart_Tags') && \Emsfb\Smart_Tags::has_tags($own)) {
+				$smart = $this->smart_context_efb($fields, $request_data);
+				$own = $smart === null ? '' : (string) \Emsfb\Smart_Tags::hidden_value($f, $smart, null);
+				if ($own === '') continue;
+			}
+			if (in_array($type, array('text', 'textarea', 'email', 'tel', 'url', 'number', 'date', 'pdate', 'ardate', 'range', 'color', 'firstName', 'lastName', 'mobile', 'address_line', 'postalcode'), true)) {
+				$row['value'] = $type === 'textarea' ? str_replace(array("\r\n", "\n"), '@n#', $own) : $own;
+			} elseif (!isset($row['value']) || !is_scalar($row['value']) || (string) $row['value'] !== $own) continue;
+			$out[] = $row;
+		}
+		return array($out, array_fill_keys(array_keys($off), true));
+	}
+
+	/**
 	 * F14-E: the per-field checks of a submission (moved here unchanged from get_form_public_efb(), which calls it),
 	 * so an administrator's edit of an entry goes through the same rules (Entries::update). For each field of the
 	 * form, the answer rows of that field: the type branch (sanitizing, the saved option's text and price, numbers,
@@ -8554,6 +8606,8 @@ public function check_nonce_permission_efb($request) {
 		$raw_passwords_efb = isset($ctx['raw_passwords']) && is_array($ctx['raw_passwords']) ? $ctx['raw_passwords'] : array();
 		if (isset($ctx['ignored']) && is_array($ctx['ignored'])) $_ignored_set = $ctx['ignored'];
 		$this->validate_admin_edit_efb = !empty($ctx['admin_edit']);
+		$owner_only_efb = array();
+		if (!$this->validate_admin_edit_efb) list($submitted_values, $owner_only_efb) = $this->disabled_default_rows_efb($form_fields_array, $submitted_values, $request_data);
 		foreach ($form_fields_array as $key => $f) {
 			$validated_item = null;
 			$still_processing = true;
@@ -8587,22 +8641,6 @@ public function check_nonce_permission_efb($request) {
 					return;
 				}
 				$item = $this->normalize_submitted_row_efb($item, isset($f['type']) ? $f['type'] : '');
-				$item_value_len = is_array($item['value'] ?? null) ? count($item['value']) : strlen((string) ($item['value'] ?? ''));
-				// F14: an administrator may fill a field the form shows disabled (spec §8.4-3).
-				if (!$this->validate_admin_edit_efb && ((isset($f['disabled']) == true &&  $f['disabled'] == 1  && isset($f['hidden']) == false)
-						|| (isset($f['disabled']) == true && $f['disabled'] == 1 && isset($f['hidden']) == true && $f['hidden'] == false))
-					&& ($item['id_'] == $f['id_'] || $f['id_'] == $item['id_'])
-					&& $item_value_len > 1
-				) {
-					$is_valid = 0;
-					$still_processing = false;
-					// Name the field, so the visitor is not shown an empty error.
-					if (isset($f['name']) && isset($this->lanText['mnvvXXX_'])) {
-						$error_message = str_replace('%s', "<b>" . esc_html($f['name']) . "</b>", $this->lanText['mnvvXXX_']);
-						$error_field_id = isset($f['id_']) ? $f['id_'] : '';
-					}
-					return;
-				}
 				$t = strpos(strtolower($item['type'] ?? ''), 'checkbox');
 				if (
 					isset($f['id_']) && isset($item['id_']) && ($f['id_'] == $item['id_']
@@ -9447,6 +9485,12 @@ public function check_nonce_permission_efb($request) {
 				} else {
 					$validated_item = $na_res_efb['item'];
 				}
+			}
+			// The visitor cannot change a disabled field: a default its own rules refuse is left out, it stops nobody.
+			if ($is_valid == 0 && isset($owner_only_efb[$f['id_'] ?? ''])) {
+				$is_valid = 1;
+				$validated_item = null;
+				$this->field_rules_code_efb = '';
 			}
 			/* This field came through clean, so drop the provisional error
 			 * text recorded while it was being checked. It was only ever a

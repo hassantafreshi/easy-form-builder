@@ -6,6 +6,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  *  2 an e-mail address is stored as typed or refused at its field, never as another address;
  *  3 a web address in any alphabet, with [ ] | $ and in capitals is stored as sent, its length counts characters; what is
  *    no http(s) address is refused, and what is stored comes out as harmless text.
+ *  4 a disabled field with a default: the entry holds the owner's default whatever the browser sent, nobody is refused.
  *
  * Run: php tests/test-visitor-rows-wp.php
  */
@@ -62,6 +63,25 @@ foreach (array('javascript:alert(1)//a.b', 'JavaScript:alert(1)', 'data:text/htm
 	$r = $one('url', $v);
 	t("3 $v: refused at the field", array($r[0], $r[2]), array(false, 'f'));
 }
+
+/* 4 disabled with a default */
+$off = static function ($type, $default, $sent, $x = array(), $ctx = array(), $options = array()) use ($run) {
+	return array_slice($run(array_merge(array(array('id_' => 'f', 'type' => $type, 'name' => 'Event', 'disabled' => '1', 'value' => $default) + $x), $options), array((is_array($sent) ? $sent : array('value' => $sent)) + array('id_' => 'f', 'type' => $type, 'name' => 'Event', 'id_ob' => 'f_')), $ctx), 0, 2);
+};
+t('4 the default is sent: stored', $off('text', 'Spring party', 'Spring party'), array(true, array('Spring party')));
+t('4 another value is sent: the default is stored', $off('text', 'Spring party', 'Autumn'), array(true, array('Spring party')));
+t('4 one letter is sent (it came through before): the default', $off('text', 'Spring party', 'X'), array(true, array('Spring party')));
+t('4 no default: a value never gets in', $off('text', '', 'Autumn'), array(true, array()));
+t('4 a default its own rules refuse is left out and stops nobody', $off('email', 'not an address', 'evil@example.com'), array(true, array()));
+t('4 markup in a sent value never gets in', $off('textarea', "a\nb", '<script>alert(1)</script>'), array(true, array('a@n#b')));
+t('4 number', $off('number', '12', '99'), array(true, array('12')));
+t('4 hidden "0" counts as shown', $off('text', 'Spring party', 'Autumn', array('hidden' => 0)), array(true, array('Spring party')));
+t('4 an administrator may still write there', $off('text', 'Spring party', 'Autumn', array(), array('admin_edit' => true)), array(true, array('Autumn')));
+$oo = array($opt('o1', 'f', 'Red'), $opt('o2', 'f', 'Blue'));
+t('4 list: the default choice', $off('select', 'o2', 'Red', array(), array(), $oo), array(true, array('Blue')));
+t('4 radio: the default choice stays, another is dropped', array($off('radio', 'o2', array('value' => 'Blue', 'id_ob' => 'o2'), array(), array(), $oo), $off('radio', 'o2', array('value' => 'Red', 'id_ob' => 'o1'), array(), array(), $oo)), array(array(true, array('Blue')), array(true, array())));
+t('4 multiple select', $off('multiselect', array('o1'), 'Red@efb!Blue@efb!', array('maxSelect' => 2, 'minSelect' => 0), array(), $oo), array(true, array('Red@efb!')));
+t('4 a switch keeps its default only', array($off('switch', '1', '1'), $off('switch', '1', '0')), array(array(true, $off('switch', '1', '1')[1]), array(true, array())));
 
 echo "\nRESULTS: $passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

@@ -53,6 +53,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the phone box, and choosing another country afterwards is enough. Next and Send also read every other box, tick and mark
   that was filled in without an event.
   Test: `tests/test-page-mobile-answer.js`.
+* Fixed: a field shown disabled with a default value no longer stops the form. The entry holds the owner's default, whatever
+  the browser sends for it, and a default that breaks the field's own rules is left out instead of refusing the visitor.
+  Test: `tests/test-visitor-rows-wp.php`.
 * Fixed: a slider sends what it shows. It starts at the number the owner set, also 0 or below (it stood in the middle
   and that was stored); a required one that nobody moved is sent with the number shown (it was refused as empty); an
   optional one shows a dash until it is moved, clicked or taken with Enter, as the entry has no answer then. The same
