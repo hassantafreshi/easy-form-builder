@@ -47,6 +47,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   longer blocks its form. A date's earliest and latest day may be written 2027/01/15, 15.01.2027 or in local digits, and
   the wrong order is said at the box.
   Test: `tests/test-builder-place-map-date.js`, `tests/test-form-heal.php`.
+* Fixed: forms, entries and replies are stored on a database that runs in strict mode too (they name every column, so
+  nothing is refused for a missing one).
+  Test: `tests/test-strict-sql-inserts.php`.
 * Fixed: a stroke of a signature that ends outside its box is part of the signature.
 * Changed: a form gives each visitor 7 uploads an hour more than 3 per file, so a fourth take or choice does not lock it; the
   ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this

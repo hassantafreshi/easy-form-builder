@@ -756,7 +756,7 @@ class Form_Package {
 		$type = in_array($rows[0]['type'], self::ROW0_TYPES, true) ? $rows[0]['type'] : 'form';
 		$json = function_exists('wp_json_encode') ? wp_json_encode($rows, JSON_UNESCAPED_UNICODE) : json_encode($rows, JSON_UNESCAPED_UNICODE);
 		$uid = isset($args['user_id']) ? (int) $args['user_id'] : (function_exists('get_current_user_id') ? (int) get_current_user_id() : 0);
-		$rec = array('form_name' => $name, 'form_structer' => str_replace('"', '\\"', $json), 'form_email' => '', 'form_created_by' => $uid, 'form_type' => $type, 'form_create_date' => function_exists('wp_date') ? wp_date('Y-m-d H:i:s') : gmdate('Y-m-d H:i:s'));
+		$rec = array('form_name' => $name, 'form_structer' => str_replace('"', '\\"', $json), 'form_email' => '', 'form_created_by' => $uid, 'form_type' => $type, 'form_access_by' => '', 'form_create_date' => function_exists('wp_date') ? wp_date('Y-m-d H:i:s') : gmdate('Y-m-d H:i:s'));
 		if ($draft) $rec['status'] = Form_Status::DRAFT; // never published for a moment
 		$ok = $wpdb->insert($t, $rec);
 		if ($ok === false) return self::err('package_not_saved', 'The form could not be saved.', array('status' => 500));

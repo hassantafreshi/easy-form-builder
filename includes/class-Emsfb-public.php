@@ -5319,6 +5319,7 @@ public function check_nonce_permission_efb($request) {
 			// F13: idempotent for an address store_ip() already shaped; covers every caller.
 			'ip' => \Emsfb\Privacy::store_ip($this->ip, $this->id),
 			'read_' => $read,
+			'read_by' => '', // no default in the table: a strict database refuses the row without it (here and in the other inserts)
 			'date'=>wp_date('Y-m-d H:i:s'),
 			// F13: the logged-in sender (0 for a guest), so WordPress' personal-data
 			// export and erase tools find a member's entries without an email field.
@@ -6472,6 +6473,7 @@ public function check_nonce_permission_efb($request) {
 			'msg_id' => $id,
 			'rsp_by' => $this->efb_uid,
 			'read_' => $read_s,
+			'read_by' => '', 'reader_ip' => '',
 			'date'=>wp_date('Y-m-d H:i:s'),
 		));
 		if ($reply_inserted === false) {

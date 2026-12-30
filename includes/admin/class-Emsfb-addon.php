@@ -250,6 +250,7 @@ class Addon {
 			'form_email' => $this->email,
 			'form_created_by' => $this->userId,
 			'form_type'=>$this->formtype,
+			'form_access_by' => '',
 		));
 		// A refused insert keeps whatever id an earlier insert in this request
 		// left behind; only a real insert may report an id.

@@ -700,6 +700,7 @@ class Create {
 			'form_email' => $this->email,
 			'form_created_by' => $this->userId,
 			'form_type'=>$this->formtype,
+			'form_access_by' => '',
 			'form_create_date' => wp_date('Y-m-d H:i:s'),
 		);
 		$r =$this->db->insert($table_name, $row);

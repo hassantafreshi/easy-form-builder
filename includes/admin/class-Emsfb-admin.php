@@ -2029,6 +2029,7 @@ class Admin {
                 'msg_id'  => $id,
                 'rsp_by'  => get_current_user_id(),
                 'read_'   => 1,
+                'read_by' => '', 'reader_ip' => '',
                 'date'    => wp_date('Y-m-d H:i:s')
             ]
         );
@@ -4145,6 +4146,7 @@ class Admin {
                 'form_email' => $val->form_email,
                 'form_created_by' => get_current_user_id(),
                 'form_type'=>$val->form_type,
+                'form_access_by' => '',
                 'form_create_date' =>  $date,
             ));
             $this->id_  = $this->db->insert_id;

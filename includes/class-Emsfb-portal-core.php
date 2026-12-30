@@ -864,7 +864,7 @@ class Portal_Core {
 		// The owner's change is of the state it was asked in (not after another request changed it).
 		if (!$wpdb->update($wpdb->prefix . 'emsfb_msg_', array('read_' => $to), array('msg_id' => (int) $e['msg_id']) + ($kind === 'owner' ? array('read_' => (int) $e['read_']) : array())) && $kind === 'owner') return (int) Entries::entry((int) $e['msg_id'])['read_'] === $to ? true : self::err('efb_portal_conflict');
 		$row = array(array('id_' => 'message', 'name' => 'message', 'type' => $state === 'closed' ? 'closed' : 'opened', 'amount' => 0, 'value' => self::t($state === 'closed' ? 'clsdrspn' : 'clsdrspo'), 'by' => $kind === 'owner' ? 'owner' : 'admin', 'session' => ''));
-		$wpdb->insert($wpdb->prefix . 'emsfb_rsp_', array('ip' => '', 'content' => str_replace('"', '\\"', wp_json_encode($row, JSON_UNESCAPED_UNICODE)), 'msg_id' => (int) $e['msg_id'], 'rsp_by' => $kind === 'owner' ? 0 : (int) get_current_user_id(), 'read_' => $kind === 'owner' ? 0 : 1, 'date' => wp_date('Y-m-d H:i:s')));
+		$wpdb->insert($wpdb->prefix . 'emsfb_rsp_', array('ip' => '', 'content' => str_replace('"', '\\"', wp_json_encode($row, JSON_UNESCAPED_UNICODE)), 'msg_id' => (int) $e['msg_id'], 'rsp_by' => $kind === 'owner' ? 0 : (int) get_current_user_id(), 'read_' => $kind === 'owner' ? 0 : 1, 'read_by' => '', 'reader_ip' => '', 'date' => wp_date('Y-m-d H:i:s')));
 		Entries::log((int) $e['msg_id'], 'ticket', '', (string) $e['read_'], (string) $to, $kind);
 		do_action('efb_entry_ticket_state', (int) $e['msg_id'], $state, $kind);
 		self::reset_cache();
