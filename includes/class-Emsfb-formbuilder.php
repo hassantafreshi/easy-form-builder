@@ -1185,7 +1185,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		 * Both branches returned '', so on a live form a paid multiselect
 		 * showed no prices and contributed nothing to the total. */
 		$pay = $elementId == "multiselect" ? '' : 'payefb';
-		$currency = property_exists($vj, 'currency') ? $vj->currency : 'USD';
+		$currency = isset($this->valj_efb[0]->currency) ? $this->valj_efb[0]->currency : 'USD'; // the form's, as the other priced choices
 		$va = '';
 		$sl = '';
 		$optn = '<!--opt-->';
@@ -1239,7 +1239,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				strlen($pay) > 2 ? sprintf(
 					'<td class="efb ms fw-bold text-center"><span id="%s-price" class="efb efb-crrncy">%s</span></td>',
 					esc_attr($i->id_),
-					$this->legacy_rial_efb() ? $this->charged_price_efb($i->price) : number_format((float) $i->price, 2) . ' ' . $currency
+					$this->legacy_rial_efb() ? $this->charged_price_efb($i->price ?? 0) : '<bdi>' . esc_html(self::formatPrice_efb($i->price ?? 0, $currency, $this->pay_digits_efb())) . '</bdi>'
 				) : ''
 			);
 		}
@@ -2543,6 +2543,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             return isset($obj->parent) && $obj->parent === $rndm;
         });
 		$is_selected = false;
+		$need_efb = (int) ($vj->required ?? 0) === 1; // also true
 		// F05: kept places, used-up choices ("N left" in the option text), shuffled order (choices-efb.js).
 		$ch_parts_efb = class_exists('\\Emsfb\\Choices') && class_exists('\\Emsfb\\Stock')
 			? \Emsfb\Choices::render_parts(\Emsfb\Stock::mark_rows(array(json_decode(wp_json_encode($this->valj_efb[0]), true), json_decode(wp_json_encode($vj), true)))[1], json_decode(wp_json_encode(array_values($optns_obj)), true), $formId, $this->stock_left)
@@ -2563,12 +2564,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 			}
             // F08: an option text with tags shows its fallback / public text here; the browser fills the rest (data-st-text).
             $opt_text_efb = $i->value;
+            $opt_price_efb = $pay !== '' ? $this->option_price_efb($i) : '';
             if (is_string($i->value) && strpos($i->value, '{') !== false && class_exists('\\Emsfb\\Smart_Tags') && \Emsfb\Smart_Tags::has_tags($i->value)) {
                 $opt_text_efb = esc_html(\Emsfb\Smart_Tags::resolve($i->value, $this->st_ctx, 'text', 'label'));
                 $opt_pipes_efb = false;
                 foreach (\Emsfb\Smart_Tags::tags($i->value) as $opt_t_efb) if ($opt_t_efb['ns'] === 'field') $opt_pipes_efb = true;
-                if (!$opt_pipes_efb || !isset($this->st_ctx['piping']) || $this->st_ctx['piping']) $selected .= ' data-st-text="' . esc_attr($i->value) . '"';
+                if (!$opt_pipes_efb || !isset($this->st_ctx['piping']) || $this->st_ctx['piping']) $selected .= ' data-st-text="' . esc_attr($i->value . $opt_price_efb) . '"';
             }
+            if ($opt_price_efb !== '') $opt_text_efb = ($opt_text_efb === $i->value ? esc_html($i->value) : $opt_text_efb) . esc_html($opt_price_efb); // safe HTML from here
             $ch_note_efb = $ch_opt_efb['suffix'] !== '' ? ' (' . self::strip_tags_efb($ch_opt_efb['suffix']) . ')' : '';
             $options .= sprintf(
                 '<option class="efb %s emsFormBuilder_v efb" data-id="%s" data-op="%s" value="%s" %s%s%s%s>%s</option>',
@@ -2602,7 +2605,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             <div class="efb %s ' . $this->mobile_pos[3] . ' px-0 mx-0 ttEfb show efb1 %s" data-css="%s" id="%s-f" data-id="%s-el" data-formid="%s">
                 %s
                 <select data-formid="%s" class="efb form-select efb emsFormBuilder_v w-100 %s %s %s %s %s w-100" data-vid="%s" id="%s_options" aria-required="%s" aria-label="%s" %s %s %s' . (class_exists('\\Emsfb\\Choices') && \Emsfb\Choices::on(json_decode(wp_json_encode($vj), true), 'op_random') ? ' data-random="1"' : '') . '>
-                    <option disabled %s id="efbNotingSelected">%s</option>
+                    <option value=""%s %s id="efbNotingSelected">%s</option>
                     %s
                 </select>
                 %s
@@ -2626,6 +2629,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             $ariaDescribedBy,
             $readonly,
             $disabled,
+			$need_efb ? ' disabled' : '', // an optional choice can be taken back
 			$is_selected ? '': 'selected',
             $texts['nothingSelected'],
             $options,
@@ -2634,6 +2638,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         return $ui;
     }
+
+	/**
+	 * What a priced list adds to a choice's name: " (€11.00)", as the radio buttons show the price. Display only: the
+	 * stored answer is the option's value. '' for a free choice and for a name the owner already wrote the price into.
+	 */
+	private function option_price_efb($o) {
+		$price = isset($o->price) && is_numeric($o->price) ? (float) $o->price : 0.0;
+		if ($price == 0.0) return '';
+		$text = class_exists('\\Emsfb\\Payments\\Money') ? \Emsfb\Payments\Money::latin_digits((string) $o->value) : (string) $o->value;
+		$text = preg_replace('/(?<=\d)[,٬ ](?=\d{3}(?!\d))/u', '', $text);
+		if (preg_match_all('/\d+(?:[.,٫]\d+)?/u', (string) $text, $m)) {
+			foreach ($m[0] as $n) if (abs((float) str_replace(array(',', '٫'), '.', $n) - $price) < 0.0005) return '';
+		}
+		$d = $this->pay_digits_efb();
+		// On the older Persia Pay field the form's numbers are charged as rials (charged_price_efb()).
+		$p = self::formatPrice_efb($price, $this->legacy_rial_efb() ? 'IRR' : (isset($this->valj_efb[0]->currency) ? $this->valj_efb[0]->currency : 'USD'), $d);
+		return preg_match('/[()]/', $p) ? ' – ' . $p : ' (' . $p . ')';
+	}
 
 	public function fun_imgRadio_efb($id, $link, $row, $state , $text) {
 

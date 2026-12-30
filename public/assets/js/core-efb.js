@@ -4794,7 +4794,12 @@ async function handle_change_event_efb_v4(el ,form_id=0){
   }
   delete_by_id=(id)=>{
     const i = get_row_sendback_by_id_efb_v4(id,form_id);
-    if (i != -1) { slice_sback(i) }
+    if (i != -1) {
+      const gone = sendBack_emsFormBuilder_pub[i];
+      slice_sback(i)
+      // An answer with a price that is gone leaves the total too (a price box emptied, or refused by its limits).
+      if (gone && (gone.type === 'prcfld' || gone.price !== undefined) && typeof fun_total_pay_efb === 'function') fun_total_pay_efb(form_id);
+    }
     // F08: an answer that is gone empties the pieces that read it.
     if (window.EFBSmart) { try { window.EFBSmart.refresh(Number(form_id), id); } catch (e) {} }
   }
@@ -5047,6 +5052,8 @@ async function handle_change_event_efb_v4(el ,form_id=0){
     case "select":
       value = sanitize_text_efb(el.value);
       vd =document.getElementById(`${ob.id_}_-message`)
+      // "Nothing selected" of an optional list: the choice is taken back.
+      if (value === '' && /^(select|paySelect)$/.test(ob.type)) { el_empty_value(id_); el.className = colorBorderChangerEfb(el.className, ob.el_border_color); return; }
       hide_msg_efb(vd);
       el.className = colorBorderChangerEfb(el.className, "border-success");
       if (valj_efb[0].type == "payment" && el.classList.contains('payefb')) {
@@ -5534,7 +5541,7 @@ async function fun_validation_efb_v4(form_id) {
         idi = valj_efb[row].id_;
         if (el) hide_msg_efb(el);
         if (inputEl && type_validate_efb(valj_efb[row].type) == true) inputEl.className = colorBorderChangerEfb(inputEl.className, "border-success");
-        const v = sendBack_emsFormBuilder_pub.length>0 && valj_efb[row].type == "multiselect" && sendBack_emsFormBuilder_pub[s].hasOwnProperty('value') ? sendBack_emsFormBuilder_pub[s].value.split("@efb!") :"";
+        const v = sendBack_emsFormBuilder_pub.length>0 && (valj_efb[row].type == "multiselect" || valj_efb[row].type == "payMultiselect") && sendBack_emsFormBuilder_pub[s].hasOwnProperty('value') ? sendBack_emsFormBuilder_pub[s].value.split("@efb!") :"";
         if ((valj_efb[row].type == "multiselect" || valj_efb[row].type == "payMultiselect") && (v.length - 1) < valj_efb[row].minSelect) {
           name_field = valj_efb[row].name
           if (inputEl) inputEl.className = colorBorderChangerEfb(inputEl.className, "border-danger");

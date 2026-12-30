@@ -25,6 +25,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.
   Tests: `tests/test-request-queries-wp.php`, `tests/test-pay-lookups.php`.
+* Fixed: a form with a required priced multiple select can be sent (it always answered "Min selection"). Its list shows the
+  prices in the form's currency (it said USD in every form). A priced select names the price of each choice, and "Nothing
+  selected" of an optional select takes a choice back. The Total field follows a price box that was emptied or refused.
+  Tests: `tests/test-priced-lists-visitor.js`, `tests/test-priced-lists-render.php`.
 * Fixed: nothing an owner built is lost when a save in the builder does not work. A firewall's page, an error of the host, a cut
   or slow connection, being offline: the window says what happened (it waited for ever or said only "Error"), the form is kept in
   the browser and offered again after a reload, also a stored form that was being edited, and "Try again" sends it. An expired
