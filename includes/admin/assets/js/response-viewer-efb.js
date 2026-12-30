@@ -1319,9 +1319,11 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
       if (typeof (c.value) == "object") {
         s = true;
         marker_maps_efb = c.value;
+        // The name above the map as over every field, and the places in the CSV (the row is escaped already).
+        const places = [].concat(c.value).filter(Boolean), at = (x) => `${x.lat}, ${x.lng}`;
         value = typeof efbCreateMap === 'function' ? maps_os_pro_efb(false, '', c.id_,'')
-          : `<div class="efb efb-msg-field-row"><span class="efb-msg-field-label">${c.name}:</span> <span class="efb-msg-field-value">${[].concat(c.value).map((x) => `<bdi>${(x && (x.address || x.lat + ', ' + x.lng)) || ''}</bdi>`).join('<br>')}</span></div>`; // no map script on this page
-        m += value;
+          : places.map((x) => `<bdi>${x.address || at(x)}</bdi>`).join('<br>'); // no map script on this page
+        m += `<div class="efb efb-msg-field-row efb-msg-field-block" data-type="maps"><span class="efb-msg-field-label">${c.hasOwnProperty('name') ? c.name : ''}:</span><div class="efb-msg-field-value w-100" data-csv="${places.map((x) => (x.address ? `${x.address} (${at(x)})` : at(x))).join(' | ').replace(/"/g, '&quot;')}">${value}</div></div>`;
         setTimeout(() => {
           if (typeof efbCreateMap === 'function') efbCreateMap(c.id_ ,c,true)
         }, 800);

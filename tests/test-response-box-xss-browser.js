@@ -63,7 +63,7 @@ const LIT = '<img src=x onerror=alert(document.domain)>';
 const INSPECT = () => {
   const root = document.querySelector('.efb-resp-viewer') || document.getElementById('body_efb-track') || document.body;
   const fields = root.querySelector('.efb-msg-fields');
-  const addr = document.getElementById('os-address-efb');
+  const addr = document.querySelector('.efb-map-places');
   /* Leaflet draws its tiles and markers as <img>; anything else that is not a
      same-origin upload or a PNG data URL is an injected element. */
   const badImgs = [...root.querySelectorAll('img')].filter((i) => {
