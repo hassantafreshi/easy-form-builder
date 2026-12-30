@@ -573,6 +573,15 @@
     try { root.localStorage.setItem('sendback', typeof efb_sendback_for_storage_efb === 'function' ? efb_sendback_for_storage_efb(list) : JSON.stringify(list)); } catch (e) {}
   }
 
+  /* A number of the page address or of a tag, read by the one reader of the plugin ("12,5" is 12.5; it was 125); '' when it is none. */
+  function number(el, v) {
+    if (root.EFBInline && root.EFBInline.readNumber) return root.EFBInline.readNumber(v, { money: !!(el && el.classList && el.classList.contains('payefb')) }) || '';
+    v = norm(v).replace(/\u066B/g, '.').replace(/,(?=\d{3}(?:\D|$))/g, '');
+    return /^-?\d+(\.\d+)?$/.test(v) ? v : '';
+  }
+  /* … and shown with the signs of its box. */
+  function shown(el, v) { return typeof root.efb_box_number_efb === 'function' ? root.efb_box_number_efb(el, v) : v; }
+
   /* Inputs whose default / placeholder holds tags the HTML could not carry (data-st-value / data-st-ph). */
   function bindDefaults(fid, ctx, rootEl) {
     each(rootEl, '[data-st-ph]', function (el) {
@@ -586,6 +595,7 @@
       if (cur !== '' && cur !== last) return;
       var v = resolve(el.getAttribute('data-st-value'), ctx, 'text', 'default');
       if (el.tagName === 'TEXTAREA') v = v.replace(/@n#/g, '\n');
+      if (el.getAttribute('type') === 'number' || el.getAttribute('data-num') === '1') v = shown(el, number(el, v));
       if (v === '' || cur === v) return;
       el.value = v;
       el.setAttribute('data-st-last', v);
@@ -656,9 +666,9 @@
       el.value = one; el.setAttribute('data-efb-prefilled', '1'); fire(el, fid); return true;
     }
     if (type === 'number' || type === 'range') {
-      var n = norm(one).replace(/\u066B/g, '.').replace(/,/g, '');
+      var n = number(el, one);
       if (!el || !/^-?\d+(\.\d+)?$/.test(n)) return false;
-      el.value = n; el.setAttribute('data-efb-prefilled', '1'); fire(el, fid); return true;
+      el.value = shown(el, n); el.setAttribute('data-efb-prefilled', '1'); fire(el, fid); return true;
     }
     if (type === 'date') {
       var dv = norm(one);

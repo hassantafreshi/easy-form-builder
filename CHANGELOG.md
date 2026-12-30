@@ -77,13 +77,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: Pay with an amount that cannot be calculated from the answers (a division by 0) says so beside Pay, with the
   name of the calculation, and moves to it; nothing is sent.
   Test: `tests/test-pay-nothing-chosen.js`.
-* Fixed: a calculation that can never give a result (an empty or unfinished formula, a field that is gone) is said
-  with its name when the form is saved; when it is the amount to pay, the "Saved" window says that visitors cannot pay
-  yet and opens the calculation. The form is saved either way.
-  Test: `tests/test-calc-payment.php`.
-* Fixed: Pay with an amount that cannot be calculated from the answers (a division by 0) says so beside Pay, with the
-  name of the calculation, and moves to it; nothing is sent.
-  Test: `tests/test-pay-nothing-chosen.js`.
+* Fixed: a number that is not typed key by key is the same number. In a number mask with a decimal comma a default,
+  pasted or filled in 12.50 is 12,50 (it became 1250); a saved draft, a rule of Conditional Logic, the page address
+  ("?amount=12,5" was 125) and API Autofill put a number in its box with the box's own signs.
+  Tests: `tests/test-number-values-by-code.js`, `tests/test-masks-runtime.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

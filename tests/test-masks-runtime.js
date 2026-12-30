@@ -17,7 +17,7 @@ const grab = (name) => {
   if (!m) throw new Error('not found: ' + name);
   return m[0];
 };
-const names = ['efb_mask_fd_efb', 'efb_bind_mask_efb', 'efb_mask_error_efb', 'efb_mask_display_efb', 'efb_mask_row_sensitive_efb', 'valid_typed_value_efb', 'efb_sendback_for_storage_efb'];
+const names = ['efb_mask_fd_efb', 'efb_bind_mask_efb', 'efb_mask_error_efb', 'efb_box_number_efb', 'efb_mask_display_efb', 'efb_mask_row_sensitive_efb', 'valid_typed_value_efb', 'efb_sendback_for_storage_efb'];
 const code = names.map(grab).join('\n');
 const E = require('../public/assets/js/masks-efb.js');
 // SPLIT §10.1: a site with the Address & Postal add-on (its 18 postal presets; tests/masks-addon-lib.js).

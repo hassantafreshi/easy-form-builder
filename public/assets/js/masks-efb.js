@@ -936,6 +936,20 @@
     if (def.fixed) { while (dec.length < def.digits) { dec += '0'; } }
     return def.prefix + (neg ? '-' : '') + numGroupInt(def, parts[0]) + (dec ? def.radix + dec : '') + def.suffix;
   }
+  /**
+   * numGiven(def, text): a value that comes into the box as a whole (a default, pasted, filled in by the browser): one
+   * sign that cannot part thousands (12.50 where "." groups) is the decimal sign, shown as the field's own. Else as typed.
+   */
+  function numGiven(def, raw) {
+    var s = normalizeDigits(String(raw === null || raw === undefined ? '' : raw)).replace(INVISIBLE_RE, '').trim();
+    if (def.prefix && s.indexOf(def.prefix) === 0) { s = s.substr(def.prefix.length).trim(); }
+    if (def.suffix && s.substr(-def.suffix.length) === def.suffix) { s = s.substr(0, s.length - def.suffix.length).trim(); }
+    var m = /^([-−]?)(\d*)([.,])(\d+)$/.exec(s);
+    if (m && m[3] === def.group && def.digits > 0 && (m[4].length !== 3 || m[2].length > 3 || /^0*$/.test(m[2]))) {
+      return numLive(def, m[1] + (m[2] || '0') + def.radix + m[4]);
+    }
+    return numLive(def, raw);
+  }
   /** numLive(def, typed): while typing - group the integer part, keep a typed radix, cut extra decimals. */
   function numLive(def, raw) {
     var p = numSplit(def, raw);
@@ -997,6 +1011,16 @@
     if (input.getAttribute('data-efb-mask-bound') === '1') { return null; }
     input.setAttribute('data-efb-mask-bound', '1');
     var f = fieldFormatter(fd);
+    if (fd.kind === 'numeric') {
+      input.value = numGiven(fd.def, input.value) || '';
+      // Pasted or filled in as a whole, not typed sign by sign (before the live formatting reads it).
+      var full = false;
+      input.addEventListener('paste', function () { full = input.selectionStart === 0 && input.selectionEnd === input.value.length; });
+      input.addEventListener('input', function (e) {
+        if (full || !e.inputType || e.inputType === 'insertReplacementText') { var g = numGiven(fd.def, input.value); if (g) { input.value = g; } }
+        full = false;
+      });
+    }
     var h = attachMask(input, null, { format: f.format, live: f.live, maxlength: 0, inputmode: fd.def.inputmode || '', dir: 'ltr' });
     if (input.value) { var out = f.format(input.value); if (out !== null && out !== undefined) { input.value = out; } }
     return h;
@@ -1037,7 +1061,7 @@
     CUSTOM_CHECKSUMS: CUSTOM_CHECKSUMS, MAX_INPUT: MAX_INPUT, MAX_CUSTOM_MASK: MAX_CUSTOM_MASK, checkMask: checkMask,
     dataOnly: dataOnly, finishMask: finishMask, splitAlternatives: splitAlternatives, fieldCheck: fieldCheck, fieldFormatter: fieldFormatter,
     bindField: bindField, fieldExample: fieldExample, fieldMessage: fieldMessage, hasStrict: hasStrict, strictDef: strictDef, applyCase: applyCase,
-    numDef: numDef, numParse: numParse, numFormat: numFormat, numLive: numLive, cmpDec: cmpDec,
+    numDef: numDef, numParse: numParse, numFormat: numFormat, numLive: numLive, numGiven: numGiven, cmpDec: cmpDec,
     luhn: luhn, luhnCheckDigit: luhnCheckDigit, verhoeff: verhoeff, verhoeffCheckDigit: verhoeffCheckDigit,
     iban: iban, ibanCheckDigits: ibanCheckDigits, IBAN_LENGTHS: IBAN_LENGTHS, mod97: mod97,
     iranNationalCode: iranNationalCode, iranLegalId: iranLegalId, saudiNin: saudiNin, emiratesId: emiratesId,

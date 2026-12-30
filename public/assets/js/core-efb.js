@@ -1456,10 +1456,26 @@ function efb_mask_error_efb(el, code, fd) {
   const vd = document.getElementById(`${el.id}-message`);
   if (vd) { vd.textContent = msg; show_msg_efb(vd); }
 }
+/* A clean number (12.5) put in a box by code (a draft, a rule, the page address) is shown with the field's own signs:
+ * 12,5 where "," is the decimal sign. As it is, "1.250" would be read as 1250 there. Everything else stays as it is. */
+function efb_box_number_efb(el, value) {
+  const v = String(value == null ? '' : value);
+  if (!el || !/^-?\d+(\.\d+)?$/.test(v)) return value;
+  if (el.dataset && el.dataset.num === '1' && window.EFBCalc && EFBCalc.formatBare) return EFBCalc.formatBare(v, EFBCalc.cfgOf(el) || {});
+  const fd = efb_mask_fd_efb(el);
+  return fd && fd.kind === 'numeric' && fd.store !== 'display' ? EfbMasks.numFormat(fd.def, v) : value;
+}
+/* A value somebody else wrote for a number box (an autofill service: "12,50"): read as a number and shown as the box writes it. */
+function efb_given_value_efb(el, value) {
+  if (!el || !(el.type === 'number' || (el.dataset && el.dataset.num === '1')) || typeof EFBInline === 'undefined' || !EFBInline.readNumber) return value;
+  const n = EFBInline.readNumber(value, { money: el.classList.contains('payefb') });
+  return n === null ? value : efb_box_number_efb(el, n);
+}
 /* Stored value -> what the input shows (offline restore puts +98912... back as 0912 ...). */
 function efb_mask_display_efb(el, value) {
   const fd = efb_mask_fd_efb(el);
-  if (!fd || value === '') return value;
+  if (value === '') return value;
+  if (!fd || fd.kind === 'numeric') return efb_box_number_efb(el, value);
   return fd.kind === 'custom' ? EfbMasks.applyMask(fd.def.mask, value) : EfbMasks.formatDisplay(fd.def, value);
 }
 /* National ids, card numbers, IBANs and CVCs are not kept in localStorage drafts (like passwords). */

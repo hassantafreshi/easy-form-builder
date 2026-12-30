@@ -117,7 +117,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | address.zip | AdnADR | 1.0.3 | 4.4.0 | 120458 | `5c6cbc06a2ccfe5185ef93607b6e5374011fe07ba26fe4cc82739b5fd3f4af02` | new |
    | altcha.zip | AdnALT | 1.0.2 | 4.4.0 | 52615 | `6b891d70636f11c4d8966cb5f43f937a2f3a52d9815259bf6ccd268445c118d7` | new |
    | arabicdatepicker.zip | AdnADP | 1.0.4 | 4.3.1 | 185974 | `37049b08c09b0363ad1dbe69632ed8d26d2d4460dbd5a2950986077f3142672f` | changed |
-   | autofill.zip | AdnATF | 1.0.1 | 4.3.1 | 851033 | `3a8564a37b02085ff3d6b0042d7cfed4c97fefc5cd4db3450f3aa01fb5b23a8a` | changed |
+   | autofill.zip | AdnATF | 1.0.1 | 4.3.1 | 851120 | `9c9e1f9237633b0ad201a49a518af3324c12e6b4df6390099a5ec508ded7d2ad` | changed |
    | booking.zip | AdnBEF | - | 4.4.0 | 6497 | `2a86586ea124d868e465c5d6eaaa9350fd6627b923a4ae0754975fa3a88ed23f` | new |
    | calc.zip | AdnCLC | - | 4.4.0 | 77041 | `ce83268540aab10455254320d560ac4dcb3a68b6e9f832c1b64e9c8f6e0d28dd` | new |
    | drawing-board.zip | AdnDRW | 1.0.1 | 4.4.0 | 18818 | `c49a0c9062ab52641817796d0ac62663710d0199d28d0e26355884a726431e85` | new |
@@ -128,7 +128,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | googlesheet.zip | AdnGoS | 1.0.2 | 4.3.1 | 1572297 | `96aceae97d9d11ce3ca36de11cf39348ba6fc99222129f65b442ce92876c304e` | changed |
    | hcaptcha.zip | AdnHCP | - | 4.4.0 | 8355 | `b4a87272bb67816bad3ab4c0e7f3eaca64e4c34bdefdcf8e2db984cfe8326d42` | new |
    | human-shield.zip | AdnHSH | 0.1.4 | 4.3.1 | 1157457 | `78c06c878e5fb0756b4d07d1921a32953412eb6cfef337d4b8b26419fc67d63d` | changed |
-   | logic.zip | AdnSMF | 1.0.1 | 4.4.0 | 554629 | `f69303e0ffa5986815feaf4a66a11446514c9c14c399f36099db8c2d41ce6f1a` | changed |
+   | logic.zip | AdnSMF | 1.0.1 | 4.4.0 | 554600 | `3e035d7aa01235f04f738162bdde3371a6459588ba2af256ee9088022d78516f` | changed |
    | mollie.zip | AdnMOL | 1.2.1 | 4.4.0 | 28001 | `6e7eea294a5996fbcc8477b7df2fd1f69d7d591fdc85c17fa3d65d8d7b29655b` | new |
    | offline.zip | AdnOF | - | 4.3.1 | 1998551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | changed |
    | omise.zip | AdnOMS | 1.0.1 | 4.4.0 | 25564 | `d190c6c2b5769bfcf961789b4ac471b67faa303315e1e74d3ab8339f9a9b7cef` | new |
