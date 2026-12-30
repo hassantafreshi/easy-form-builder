@@ -864,7 +864,7 @@ class Portal_Core {
 		// The owner's change is of the state it was asked in (not after another request changed it).
 		if (!$wpdb->update($wpdb->prefix . 'emsfb_msg_', array('read_' => $to), array('msg_id' => (int) $e['msg_id']) + ($kind === 'owner' ? array('read_' => (int) $e['read_']) : array())) && $kind === 'owner') return (int) Entries::entry((int) $e['msg_id'])['read_'] === $to ? true : self::err('efb_portal_conflict');
 		$row = array(array('id_' => 'message', 'name' => 'message', 'type' => $state === 'closed' ? 'closed' : 'opened', 'amount' => 0, 'value' => self::t($state === 'closed' ? 'clsdrspn' : 'clsdrspo'), 'by' => $kind === 'owner' ? 'owner' : 'admin', 'session' => ''));
-		$wpdb->insert($wpdb->prefix . 'emsfb_rsp_', array('ip' => '', 'content' => str_replace('"', '\\"', wp_json_encode($row, JSON_UNESCAPED_UNICODE)), 'msg_id' => (int) $e['msg_id'], 'rsp_by' => $kind === 'owner' ? 0 : (int) get_current_user_id(), 'read_' => $kind === 'owner' ? 0 : 1, 'read_by' => '', 'reader_ip' => '', 'date' => wp_date('Y-m-d H:i:s')));
+		$wpdb->insert($wpdb->prefix . 'emsfb_rsp_', array('ip' => '', 'content' => \emsfb_text_for_table_efb('emsfb_rsp_', str_replace('"', '\\"', wp_json_encode($row, JSON_UNESCAPED_UNICODE))), 'msg_id' => (int) $e['msg_id'], 'rsp_by' => $kind === 'owner' ? 0 : (int) get_current_user_id(), 'read_' => $kind === 'owner' ? 0 : 1, 'read_by' => '', 'reader_ip' => '', 'date' => wp_date('Y-m-d H:i:s')));
 		Entries::log((int) $e['msg_id'], 'ticket', '', (string) $e['read_'], (string) $to, $kind);
 		do_action('efb_entry_ticket_state', (int) $e['msg_id'], $state, $kind);
 		self::reset_cache();
@@ -967,7 +967,7 @@ class Portal_Core {
 		foreach ($rows as $k => $r) foreach ($changes as $c) if (is_array($r) && ($r['id_'] ?? '') === $c['row']['id_'] && ($r['type'] ?? '') === 'advdate') $rows[$k] = $c['row'];
 		$content = Privacy::encode_content($rows);
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		if ((int) $wpdb->query($wpdb->prepare("UPDATE `{$wpdb->prefix}emsfb_msg_` SET content = %s, edited_at = %s WHERE msg_id = %d AND content = %s", $content, wp_date('Y-m-d H:i:s'), (int) $msg_id, (string) $e['content'])) !== 1) {
+		if ((int) $wpdb->query($wpdb->prepare("UPDATE `{$wpdb->prefix}emsfb_msg_` SET content = %s, edited_at = %s WHERE msg_id = %d AND content = %s", \emsfb_text_for_table_efb('emsfb_msg_', $content), wp_date('Y-m-d H:i:s'), (int) $msg_id, (string) $e['content'])) !== 1) {
 			do_action('efb_date_commit_failed', $newrows, (int) $e['form_id'], array('msg_id' => (int) $msg_id));
 			return self::err('efb_portal_conflict');
 		}

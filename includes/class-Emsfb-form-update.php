@@ -71,10 +71,10 @@ class Form_Update {
 		global $wpdb;
 		$r = $wpdb->get_row($wpdb->prepare("SELECT form_id, form_name, form_type, form_structer FROM `{$wpdb->prefix}emsfb_form` WHERE form_id = %d", (int) $form_id), ARRAY_A);
 		if (!$r) return null;
-		$json = function_exists('emsfb_json_normalize_efb') ? \emsfb_json_normalize_efb($r['form_structer']) : str_replace('\\"', '"', $r['form_structer']);
+		$json = function_exists('emsfb_json_normalize_efb') ? \emsfb_json_normalize_efb(\emsfb_codes_to_text_efb($r['form_structer'])) : str_replace('\\"', '"', $r['form_structer']);
 		$rows = json_decode($json, true);
 		if (!is_array($rows) || !isset($rows[0]) || !is_array($rows[0])) return null;
-		return array('form_id' => (int) $r['form_id'], 'form_name' => (string) $r['form_name'], 'form_type' => (string) $r['form_type'], 'raw' => (string) $r['form_structer'], 'rows' => $rows);
+		return array('form_id' => (int) $r['form_id'], 'form_name' => \emsfb_codes_to_text_efb($r['form_name']), 'form_type' => (string) $r['form_type'], 'raw' => (string) $r['form_structer'], 'rows' => $rows);
 	}
 
 	/* --- the builder's Save: its own work, or somebody else's */

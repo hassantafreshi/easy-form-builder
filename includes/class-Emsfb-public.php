@@ -4824,6 +4824,7 @@ public function check_nonce_permission_efb($request) {
 				);
 				$content = $this->db->get_results($sql);
 				foreach($content as $key=>$val){
+					$val->content = \emsfb_codes_to_text_efb($val->content);
 					$r = (int)$val->rsp_by;
 					if ($r>0){
 						$usr =get_user_by('id',$r);
@@ -5312,7 +5313,7 @@ public function check_nonce_permission_efb($request) {
         }
 		$table_name = $this->db->prefix . "emsfb_msg_";
 		$row_efb = array(
-			'form_title_x' => \emsfb_text_for_table_efb('emsfb_msg_', $this->name),
+			'form_title_x' => \emsfb_text_for_table_efb('emsfb_msg_', $this->name, 'form_title_x', 250),
 			'content' => \emsfb_text_for_table_efb('emsfb_msg_', $this->value),
 			'form_id' => $this->id,
 			'track' => $uniqid,
@@ -7736,6 +7737,7 @@ public function check_nonce_permission_efb($request) {
 
 	/** F08: an entry's stored content as the visitor's response box may show it (hidden rows only with hdn_visitor_mail). */
 	private function smart_public_content_efb($raw, $form_id) {
+		$raw = \emsfb_codes_to_text_efb($raw);
 		if (!is_string($raw) || strpos($raw, 'hiddenField') === false || !class_exists('\\Emsfb\\Privacy')) return $raw;
 		$rows = \Emsfb\Privacy::decode_content($raw);
 		if (!is_array($rows)) return $raw;

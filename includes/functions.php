@@ -12145,6 +12145,7 @@ public function addon_add_efb($value) {
 		if ( class_exists( '\\Emsfb\\Form_Status' ) ) $value = \Emsfb\Form_Status::mark_list( $value );
 		$date_format = get_option( 'date_format' );
 		foreach ( $value as $row ) {
+			$row->form_name = \emsfb_codes_to_text_efb( $row->form_name );
 			if ( ! empty( $row->form_create_date ) ) {
 				$timestamp = strtotime( $row->form_create_date );
 				if ( $timestamp !== false ) {

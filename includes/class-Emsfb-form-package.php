@@ -692,7 +692,7 @@ class Form_Package {
 			$content = $pub->encode_rows_efb(isset($v['rows']) ? $v['rows'] : array());
 			$date = isset($row['date']) && is_string($row['date']) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $row['date']) ? $row['date'] : (function_exists('wp_date') ? wp_date('Y-m-d H:i:s') : gmdate('Y-m-d H:i:s'));
 			$track = isset($row['track']) && is_string($row['track']) && preg_match('/^[A-Za-z0-9_-]{4,40}$/', $row['track']) && !$wpdb->get_var($wpdb->prepare("SELECT msg_id FROM `{$msg}` WHERE track = %s", $row['track'])) ? $row['track'] : strtoupper(substr(md5(uniqid('efb', true) . $i), 0, 10));
-			$rec = array('form_id' => $form_id, 'track' => $track, 'ip' => '', 'form_title_x' => function_exists('efb_text_field') ? \efb_text_field($name) : $name, 'content' => $content, 'date' => $date, 'read_' => isset($row['read']) ? min(9, max(0, (int) $row['read'])) : 0, 'read_by' => '');
+			$rec = array('form_id' => $form_id, 'track' => $track, 'ip' => '', 'form_title_x' => function_exists('efb_text_field') ? \efb_text_field($name) : $name, 'content' => \emsfb_text_for_table_efb('emsfb_msg_', $content), 'date' => $date, 'read_' => isset($row['read']) ? min(9, max(0, (int) $row['read'])) : 0, 'read_by' => '');
 			if (in_array('entry_status', $cols, true) && isset($row['entry_status'])) $rec['entry_status'] = min(9, max(0, (int) $row['entry_status']));
 			if (in_array('starred', $cols, true) && isset($row['starred'])) $rec['starred'] = empty($row['starred']) ? 0 : 1;
 			if ($wpdb->insert($msg, $rec) === false) { $out['skipped'][] = array('index' => $i, 'code' => 'package_entry_not_saved', 'm' => __('The entry could not be saved.', 'easy-form-builder')); continue; }
@@ -756,7 +756,7 @@ class Form_Package {
 		$type = in_array($rows[0]['type'], self::ROW0_TYPES, true) ? $rows[0]['type'] : 'form';
 		$json = function_exists('wp_json_encode') ? wp_json_encode($rows, JSON_UNESCAPED_UNICODE) : json_encode($rows, JSON_UNESCAPED_UNICODE);
 		$uid = isset($args['user_id']) ? (int) $args['user_id'] : (function_exists('get_current_user_id') ? (int) get_current_user_id() : 0);
-		$rec = array('form_name' => $name, 'form_structer' => str_replace('"', '\\"', $json), 'form_email' => '', 'form_created_by' => $uid, 'form_type' => $type, 'form_access_by' => '', 'form_create_date' => function_exists('wp_date') ? wp_date('Y-m-d H:i:s') : gmdate('Y-m-d H:i:s'));
+		$rec = array('form_name' => \emsfb_text_for_table_efb('emsfb_form', $name, 'form_name', 250), 'form_structer' => \emsfb_text_for_table_efb('emsfb_form', str_replace('"', '\\"', $json), 'form_structer'), 'form_email' => '', 'form_created_by' => $uid, 'form_type' => $type, 'form_access_by' => '', 'form_create_date' => function_exists('wp_date') ? wp_date('Y-m-d H:i:s') : gmdate('Y-m-d H:i:s'));
 		if ($draft) $rec['status'] = Form_Status::DRAFT; // never published for a moment
 		$ok = $wpdb->insert($t, $rec);
 		if ($ok === false) return self::err('package_not_saved', 'The form could not be saved.', array('status' => 500));

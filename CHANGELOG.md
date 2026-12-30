@@ -125,6 +125,7 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: on a site whose tables came through an import without room for emoji (utf8mb3) or for other alphabets (latin1), an answer,
   a reply or a form with them is stored as typed. It was refused, or its letters became "?". The table gets the plugin's own
   character set back when the first such text comes; where the database does not allow it, the signs are kept as codes and shown as signs.
+  The same now holds for replies, notes, saved drafts, form versions and imported forms.
   Test: `tests/test-table-charset-wp.php`.
 * Fixed: a form starts and is sent in a browser that blocks all cookies and site data, when a speed plugin joins the scripts to
   one file, and in a pop-up another plugin makes from a template after the page has loaded (these forms took no answer). If the

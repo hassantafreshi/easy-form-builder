@@ -579,7 +579,7 @@ class Admin {
         $where_efb = ['form_id' => $id];
         if (isset($ctx['expected_raw']) && is_string($ctx['expected_raw'])) $where_efb['form_structer'] = $ctx['expected_raw'];
         $value_ = \emsfb_text_for_table_efb('emsfb_form', $value_, 'form_structer');
-        $r = $this->db->update($table_name, ['form_structer' => $value_, 'form_name' => \emsfb_text_for_table_efb('emsfb_form', $name, 'form_name'), 'form_type'=>$form_type ], $where_efb);
+        $r = $this->db->update($table_name, ['form_structer' => $value_, 'form_name' => \emsfb_text_for_table_efb('emsfb_form', $name, 'form_name', 250), 'form_type'=>$form_type ], $where_efb);
         if (false !== $r && 0 === (int) $r && isset($where_efb['form_structer'])) {
             $now_efb = $this->db->get_var($this->db->prepare("SELECT form_structer FROM `{$table_name}` WHERE form_id = %d", $id));
             if (is_string($now_efb) && $now_efb !== $value_ && $now_efb !== $ctx['expected_raw']) {
@@ -1682,7 +1682,7 @@ class Admin {
             $this->db = $wpdb;
         }
         $table_name = $this->db->prefix . "emsfb_form";
-        $value      = $this->db->get_var( $this->db->prepare( "SELECT form_structer FROM `$table_name` WHERE form_id = %d", $id ) );
+        $value      = \emsfb_codes_to_text_efb( $this->db->get_var( $this->db->prepare( "SELECT form_structer FROM `$table_name` WHERE form_id = %d", $id ) ) );
         // g1-C (round 2): a form whose stored fields cannot be read opens in the builder as an empty form with a banner and,
         // when one is kept, "Restore the last saved version" (Form_Status::unreadable_edit()); nothing is written.
         if (class_exists('\\Emsfb\\Form_Status') && !Form_Status::readable((string) $value) && ($u = Form_Status::unreadable_edit($id))) {
@@ -1879,6 +1879,7 @@ class Admin {
         $value      = $this->db->get_results("SELECT * FROM `$table_name` WHERE msg_id = '$id'");
         $this->db->update($table_name, ['read_' => 1], ['msg_id' => $id, 'read_' => 0]);
         foreach ($value as $key => $val) {
+            $val->content = \emsfb_codes_to_text_efb($val->content);
             $r = (int)$val->rsp_by;
             if ($r > 0) {
                 $usr         = get_user_by('id', $r);
@@ -4139,10 +4140,10 @@ class Admin {
                 wp_send_json_success($response,200);
             }
             $val = $value[0];
-            $form_name = \Emsfb\Form_Heal::name($val->form_name, " - " . $lang['copy']);
+            $form_name = \Emsfb\Form_Heal::name(\emsfb_codes_to_text_efb($val->form_name), " - " . $lang['copy']);
             $date = wp_date('Y-m-d H:i:s');
             $r =$this->db->insert($table_name, array(
-                'form_name' =>  $form_name,
+                'form_name' => \emsfb_text_for_table_efb('emsfb_form', $form_name, 'form_name', 250),
                 'form_structer' => $val->form_structer,
                 'form_email' => $val->form_email,
                 'form_created_by' => get_current_user_id(),

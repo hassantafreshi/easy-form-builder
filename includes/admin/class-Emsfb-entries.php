@@ -1066,7 +1066,7 @@ class Entries {
 		$admin = function_exists('current_user_can') && current_user_can('manage_options');
 		$out = array();
 		foreach ((array) $rows as $r) {
-			$out[] = array('note_id' => (int) $r['note_id'], 'user_id' => (int) $r['user_id'], 'author' => self::user_name($r['user_id']), 'note' => (string) $r['note'],
+			$out[] = array('note_id' => (int) $r['note_id'], 'user_id' => (int) $r['user_id'], 'author' => self::user_name($r['user_id']), 'note' => \emsfb_codes_to_text_efb($r['note']),
 				'date_iso' => (string) $r['date'], 'date' => self::display_date((string) $r['date']), 'can_delete' => $admin || ((int) $r['user_id'] === $me && $me > 0));
 		}
 		return $out;
@@ -1114,7 +1114,7 @@ class Entries {
 		if ($len === 0) return array('code' => 'efb_invalid', 'm' => self::t('pleaseEnterVaildValue', 'Please enter a valid value.'));
 		if ($len > self::NOTE_MAX) return array('code' => 'efb_note_long', 'm' => str_replace('%s', (string) self::NOTE_MAX, self::t('entNoteTooLong', 'A note can have at most %s characters.')));
 		if (!self::entry_exists($msg_id)) return array('code' => 'efb_not_found', 'm' => self::t('notFound', 'Not found'));
-		$ok = $wpdb->insert($wpdb->prefix . self::NOTES, array('msg_id' => (int) $msg_id, 'user_id' => function_exists('get_current_user_id') ? (int) get_current_user_id() : 0, 'note' => $note, 'date' => self::now()));
+		$ok = $wpdb->insert($wpdb->prefix . self::NOTES, array('msg_id' => (int) $msg_id, 'user_id' => function_exists('get_current_user_id') ? (int) get_current_user_id() : 0, 'note' => \emsfb_text_for_table_efb(self::NOTES, $note, 'note'), 'date' => self::now()));
 		return $ok === false ? array('code' => 'efb_failed', 'm' => self::t('somethingWentWrongPleaseRefresh', 'Something went wrong. Please refresh the page.')) : (int) $wpdb->insert_id;
 	}
 
@@ -1447,7 +1447,7 @@ class Entries {
 		if (!$ids) return array();
 		$out = array();
 		foreach ((array) $wpdb->get_results($wpdb->prepare('SELECT msg_id, note FROM %i WHERE msg_id IN (' . implode(',', array_fill(0, count($ids), '%d')) . ') ORDER BY note_id', array_merge(array($wpdb->prefix . self::NOTES), $ids)), ARRAY_A) as $n) {
-			$out[(int) $n['msg_id']][] = (string) $n['note'];
+			$out[(int) $n['msg_id']][] = \emsfb_codes_to_text_efb($n['note']);
 		}
 		return array_map(function ($l) { return implode(' | ', $l); }, $out);
 	}

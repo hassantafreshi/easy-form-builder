@@ -70,10 +70,11 @@ if (!function_exists('emsfb_json_normalize_efb')) {
 /**
  * The text as this table takes it. A table with another character set than ours (utf8mb3 or latin1, after an import)
  * refuses emoji or turns letters into "?": it gets utf8mb4 back first, which keeps every row as it reads now. Where that
- * is not possible (no right to, over 100 MB) the characters it has no place for are stored as their HTML codes.
+ * is not possible (no right to, over 100 MB) the characters it has no place for are stored as their HTML codes; $max: the
+ * room of a short column (a name), whole codes only.
  */
 if (!function_exists('emsfb_text_for_table_efb')) {
-    function emsfb_text_for_table_efb($table, $text, $column = 'content') {
+    function emsfb_text_for_table_efb($table, $text, $column = 'content', $max = 0) {
         global $wpdb;
         if (!is_string($text) || !preg_match('/[^\x00-\x7F]/', $text) || ($wpdb->charset ?? '') !== 'utf8mb4') return $text;
         $name = $wpdb->prefix . $table;
@@ -84,7 +85,9 @@ if (!function_exists('emsfb_text_for_table_efb')) {
             foreach (array('pre_get_table_charset', 'pre_get_col_charset') as $hook) add_filter($hook, static function ($v, $t) use ($name) { return strtolower((string) $t) === strtolower($name) ? 'utf8mb4' : $v; }, 10, 2);
             return $text;
         }
-        return function_exists('mb_encode_numericentity') ? mb_encode_numericentity($text, array($set === 'latin1' ? 0x80 : 0x10000, 0x10FFFF, 0, 0x1FFFFF), 'UTF-8') : wp_encode_emoji($text);
+        $text = function_exists('mb_encode_numericentity') ? mb_encode_numericentity($text, array($set === 'latin1' ? 0x80 : 0x10000, 0x10FFFF, 0, 0x1FFFFF), 'UTF-8') : wp_encode_emoji($text);
+        while ($max > 0 && strlen($text) > $max) $text = preg_replace('/(?:&#[x0-9a-f]+;|.)$/iu', '', $text);
+        return $text;
     }
 }
 

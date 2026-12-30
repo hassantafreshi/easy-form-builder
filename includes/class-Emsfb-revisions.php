@@ -207,6 +207,7 @@ class Revisions {
 			'extras' => isset($args['extras']) && is_array($args['extras']) && $args['extras'] ? (function_exists('wp_json_encode') ? wp_json_encode($args['extras'], JSON_UNESCAPED_UNICODE) : json_encode($args['extras'], JSON_UNESCAPED_UNICODE)) : null,
 			'created' => function_exists('current_time') ? current_time('mysql') : gmdate('Y-m-d H:i:s'),
 		);
+		foreach (array('form_name' => 250, 'note' => 190, 'form_structer' => 0) as $c => $max) $row[$c] = \emsfb_text_for_table_efb('emsfb_form_rev_', $row[$c], $c, $max);
 		$ok = $wpdb->insert(self::table(), $row);
 		// A table made before the extras column (an early build of DB 1.11, until its upgrade step ran): the version is still kept.
 		if ($ok === false && array_key_exists('extras', $row)) { unset($row['extras']); $ok = $wpdb->insert(self::table(), $row); }

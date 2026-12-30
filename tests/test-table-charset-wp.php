@@ -51,5 +51,30 @@ $row = array(array('id_' => 'a', 'type' => 'text', 'value' => "\u{1F600} \u{0633
 $raw = str_replace(array("\u{1F600}", '"'), array('&#128512;', '\\"'), json_encode($row, JSON_UNESCAPED_UNICODE));
 t('3 an entry stored with codes reads as typed', \Emsfb\Privacy::decode_content($raw), $row);
 foreach (array('&#60;script&#62;', '&#x3c;img&#x3E;', '&#0034;', '&#39;', '&#038;', '&#92;', '&#000;', '&#0;', '&#xD800;', '&#9999999;', '&#x22;', '&lt;', '&#;') as $bad) t("3 $bad stays what it is", emsfb_codes_to_text_efb($bad), $bad);
+// 4 everything a person typed, not only the entry: with a database that has no place for the signs and may not be changed.
+$name = str_repeat("\u{0641}\u{0631}\u{0645} ", 40) . "\u{1F600}";
+$GLOBALS['wpdb'] = $db = new EfbCharsetDb('latin1'); $db->alter = false;
+$cut = \emsfb_text_for_table_efb('emsfb_form', $name, 'form_name', 250);
+$GLOBALS['wpdb'] = $real;
+t('4 a long name keeps to its column, whole codes only', array(strlen($cut) <= 250, preg_match('/^(?:&#\d+;| )+$/', $cut), strpos($name, emsfb_codes_to_text_efb($cut))), array(true, 1, 0));
+$code = static function ($s) { return mb_encode_numericentity($s, array(0x80, 0x10FFFF, 0, 0x1FFFFF), 'UTF-8'); };
+$P = $real->prefix; $form = array(array('type' => 'form', 'steps' => 1, 'formName' => $fa), array('id_' => 'a', 'type' => 'text', 'name' => $fa));
+$real->insert($P . 'emsfb_form', array('form_name' => $code($fa), 'form_structer' => $code(str_replace('"', '\\"', json_encode($form, JSON_UNESCAPED_UNICODE))), 'form_email' => '', 'form_created_by' => 1, 'form_type' => 'form', 'form_access_by' => '', 'form_create_date' => '2026-01-02 03:04:05'));
+$fid = (int) $real->insert_id;
+$st = \Emsfb\Form_Update::stored($fid);
+t('4 the builder and the programs read a form kept with codes as typed', array($st['form_name'], $st['rows'][1]['name']), array($fa, $fa));
+$list = array_values(array_filter((array) (new \efbFunction())->efb_list_form(), static function ($r) use ($fid) { return (int) $r->form_id === $fid; }));
+t('4 the list of forms shows the name as typed', $list[0]->form_name ?? null, $fa);
+$real->insert($P . 'emsfb_msg_', array('form_id' => $fid, 'track' => 'CHARSET' . $fid, 'ip' => '', 'form_title_x' => 'x', 'content' => '[]', 'date' => '2026-01-02 03:04:05', 'read_' => 0, 'read_by' => '', 'read_date' => '2026-01-02 03:04:05'));
+$mid = (int) $real->insert_id;
+require_once EMSFB_PLUGIN_DIRECTORY . 'includes/admin/class-Emsfb-entries.php';
+$real->insert($P . 'emsfb_msg_notes_', array('msg_id' => $mid, 'user_id' => 1, 'note' => $code($fa) . ' &#60;b&#62;', 'date' => '2026-01-02 03:04:05'));
+$notes = \Emsfb\Entries::notes_of($mid);
+t('4 a note reads as typed, a coded "<" stays a code', $notes[0]['note'] ?? null, $fa . ' &#60;b&#62;');
+$pub = (new ReflectionClass('Emsfb\\_Public'))->newInstanceWithoutConstructor();
+$m = new ReflectionMethod($pub, 'smart_public_content_efb'); $m->setAccessible(true);
+t('4 the visitor\'s look-up shows the answer as typed', $m->invoke($pub, $code($raw), $fid), str_replace('&#128512;', "\u{1F600}", $raw));
+$real->delete($P . 'emsfb_form', array('form_id' => $fid)); $real->delete($P . 'emsfb_msg_', array('msg_id' => $mid)); $real->delete($P . 'emsfb_msg_notes_', array('msg_id' => $mid));
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

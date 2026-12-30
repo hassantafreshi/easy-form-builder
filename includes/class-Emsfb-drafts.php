@@ -374,13 +374,13 @@ class Drafts {
 		$plain = $content;
 		if ($row) {
 			if ($uid === 0) $content = self::tag_owners(self::seal($content, $given), $plain, $s['fid']);
-			$wpdb->update($t, array('content' => $content, 'step' => $step, 'updated_at' => self::utc(), 'expires_at' => $expires) + ($page && $page['page_url'] !== '' ? $page : array()), array('id' => (int) $row['id']));
+			$wpdb->update($t, array('content' => \emsfb_text_for_table_efb(self::TABLE, $content), 'step' => $step, 'updated_at' => self::utc(), 'expires_at' => $expires) + ($page && $page['page_url'] !== '' ? $page : array()), array('id' => (int) $row['id']));
 			$token = $given;
 		} else {
 			$token = bin2hex(random_bytes(32));
 			if ($uid === 0) $content = self::tag_owners(self::seal($content, $token), $plain, $s['fid']);
 			$ok = $wpdb->insert($t, array('kind' => 'resume', 'fid' => $s['fid'], 'token_hash' => self::token_hash($token), 'owner_hash' => self::owner_hash($s['proof']), 'uid' => $uid,
-				'content' => $content, 'step' => $step, 'progress' => self::progress($rows, $s['rows']), 'contact_mask' => '', 'ip_hash' => self::ip_hash($ip, $s['fid']), 'status' => 'active',
+				'content' => \emsfb_text_for_table_efb(self::TABLE, $content), 'step' => $step, 'progress' => self::progress($rows, $s['rows']), 'contact_mask' => '', 'ip_hash' => self::ip_hash($ip, $s['fid']), 'status' => 'active',
 				'created_at' => self::utc(), 'updated_at' => self::utc(), 'expires_at' => $expires) + $page);
 			if ($ok === false) return self::err('efb_draft_failed', self::texts(array('draftFailed'))['draftFailed'], 500);
 		}
@@ -547,7 +547,7 @@ class Drafts {
 		$t = self::table();
 		$owner = self::owner_hash($s['proof']);
 		$step = isset($s['j']['step']) && is_numeric($s['j']['step']) ? max(1, min(500, (int) $s['j']['step'])) : 1;
-		$data = array('content' => $content, 'step' => $step, 'progress' => self::progress($rows, $s['rows']), 'contact_mask' => substr($mask, 0, 64), 'updated_at' => self::utc(), 'expires_at' => self::utc($cfg['partial_days'] * 86400));
+		$data = array('content' => \emsfb_text_for_table_efb(self::TABLE, $content), 'step' => $step, 'progress' => self::progress($rows, $s['rows']), 'contact_mask' => substr($mask, 0, 64), 'updated_at' => self::utc(), 'expires_at' => self::utc($cfg['partial_days'] * 86400));
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
 		$id = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM `{$t}` WHERE fid = %d AND kind = 'partial' AND owner_hash = %s AND status = 'active' ORDER BY id DESC LIMIT 1", $s['fid'], $owner));
 		if ($id > 0) {
