@@ -1032,7 +1032,8 @@ function efb_apply_save_warnings_efb(warnings) {
     if (w.level === 'info') continue;
     // PAY00 readiness: the blocking payment issues are listed in the "Saved" dialog with their fixes.
     if (w.level === 'error' && window.efb_pay_save_answer_efb && window.efb_pay_save_answer_efb.payment_ready === false && /^pay_/.test(String(w.code || ''))) continue;
-    if (typeof alert_message_efb === 'function') alert_message_efb('', String(w.m || ''), 20, w.level === 'error' ? 'danger' : 'warning');
+    const wm = w.code === 'calc_formula' ? efb_esc_efb(String(w.m || '')) : String(w.m || ''); // plain text with a field's name and a piece of its formula
+    if (typeof alert_message_efb === 'function') alert_message_efb('', wm, 20, w.level === 'error' ? 'danger' : 'warning');
   }
   try { sessionStorage.setItem('valj_efb', JSON.stringify(valj_efb)); } catch (e) {}
 }

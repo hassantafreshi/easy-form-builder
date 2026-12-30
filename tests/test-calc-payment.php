@@ -53,6 +53,24 @@ $t('Free Plus: the payment readiness says why (pay_calc_plan at the calc field)'
 $GLOBALS['opts']['emsfb_pro'] = 1;
 $ready = \Emsfb\Calc::payment_readiness(array('has_payment' => true, 'ready' => true, 'issues' => array()), $form, 5);
 $t('Pro: ready', $ready['ready'], true);
+// QA "numbers", money-16: a formula that can never give a result is said when the form is saved.
+$bad = $form; $bad[6]['formula'] = '{room}*'; $bad[8]['formula'] = '{fee}-{gone}';
+$pay0 = array('has_payment' => true, 'ready' => true, 'issues' => array());
+$ready = \Emsfb\Calc::payment_readiness($pay0, $bad, 5);
+$i0 = $ready['issues'][0];
+$t('an unfinished formula used as the amount: visitors cannot pay, said with the field and a way to it', array($ready['ready'], count($ready['issues']), $i0['code'], $i0['level'], $i0['m'], $i0['fix']['kind'], $i0['fix']['field_id'], $i0['fix']['label']),
+	array(false, 1, 'pay_calc_formula', 'error', 'Stay: The formula has an error near “…”.', 'field', 'fee', 'Edit field: Stay'));
+$bad[6]['formula'] = '';
+$t('an empty one', \Emsfb\Calc::payment_readiness($pay0, $bad, 5)['issues'][0]['m'], 'Stay: The formula is empty.');
+$w = \Emsfb\Calc::save_warnings(array(array('code' => 'x')), $bad);
+$t('without a payment field every such calculation is one friendly line of the save (never a refusal)', array_map(function ($x) { return array($x['code'], isset($x['m']) ? $x['m'] : '', isset($x['level']) ? $x['level'] : ''); }, $w),
+	array(array('x', '', ''), array('calc_formula', 'Stay: The formula is empty.', 'warning'), array('calc_formula', 'Net: No field matches {gone}.', 'warning')));
+$withpay = $bad; $withpay[] = array('id_' => 'pf', 'type' => 'mollie', 'name' => 'Pay');
+$w = \Emsfb\Calc::save_warnings(array(), $withpay);
+$t('with a payment field the amount is said with "visitors cannot pay" only, the other one stays', array_column($w, 'field_id'), array('net'));
+$t('a good form: no line', \Emsfb\Calc::save_warnings(array(), $form), array());
+$x = $form; $x[6]['name'] = '<b>St"ay</b>'; $x[6]['formula'] = '{<img src=x>}';
+$t('a name is plain text in the sentence', strpos(\Emsfb\Calc::save_warnings(array(), $x)[0]['m'], '<b>'), false);
 
 // The older routes.
 if (!function_exists('esc_html__')) { function esc_html__($s, $d = '') { return $s; } }

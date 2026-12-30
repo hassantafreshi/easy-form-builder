@@ -521,6 +521,15 @@
       return Array.isArray(r) && r.some(function (x) { return x && Array.isArray(x.actions) && x.actions.some(function (a) { return a && s.some(function (f) { return f && f.type === 'prcfld' && f.id_ === a.target; }); }); });
    }
 
+   /** The calculation of an amount without a result: its output and the sentence with its name; null when a rule hides it (the server leaves it out). */
+   function calcBox(id) {
+      var w = document.getElementById(String(id)), out = document.getElementById(id + '_out');
+      if (!w || !out || w.classList.contains('d-none') || w.style.display === 'none' || w.getAttribute('data-efb-logic-hidden') === '1') return null;
+      var m = root.efb_var && root.efb_var.text && root.efb_var.text.calcErr, n = document.getElementById(id + '_lab') || document.getElementById(id + '_labG');
+      m = m || (typeof efb_var !== 'undefined' && efb_var && efb_var.text && efb_var.text.calcErr) || T('invalidAmt');
+      return { out: out, text: (n && n.textContent.trim() ? n.textContent.trim() + ': ' : '') + m };
+   }
+
    /** The first amount to choose: a suggested amount of the field, else the first visible priced field's input. */
    function firstChoice(el) {
       var vis = function (n) { return n && n.offsetParent !== null; };
@@ -577,6 +586,14 @@
       // (a price a logic rule computes may be unknown to this page and is computed there).
       // QA r6 G1-2: nothing chosen yet: say so beside Pay and focus the first thing to choose; nothing is sent.
       if (q && !q.ok && q.error === 'no_amount' && !logicPrice(el)) { nothingToPay(el); return; }
+      // A calculation used as the amount has no result (÷ 0, a text): said here and at the calculation, nothing is sent.
+      var cb = q && !q.ok && q.error === 'price_not_computable' && !logicPrice(el) ? calcBox(q.field_id) : null;
+      if (cb) {
+         status(el, cb.text, 'error');
+         cb.out.setAttribute('tabindex', '-1');
+         cb.out.focus();
+         return;
+      }
       if (q && !q.ok && q.error === 'pwyw_out_of_range') {
          status(el, T('invalidAmt'), 'error');
          var f = el.querySelector('[data-pf-other]') || el.querySelector('[data-pf-preset]');

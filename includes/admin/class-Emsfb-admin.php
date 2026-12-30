@@ -537,6 +537,8 @@ class Admin {
         if (is_array($valp) && class_exists('\\Emsfb\\Spam') && isset($old_rows_efb) && is_array($old_rows_efb)) {
         	$save_warnings_efb = array_merge(isset($save_warnings_efb) ? $save_warnings_efb : array(), \Emsfb\Spam::save_warnings($valp, $old_rows_efb));
         }
+        // F04 and any add-on: what the owner should know about the form as it is saved (a formula without a result …); never refuses.
+        if (is_array($valp)) $save_warnings_efb = (array) apply_filters('efb_form_save_warnings', isset($save_warnings_efb) ? $save_warnings_efb : array(), $valp);
         // F08: a tag in the redirect host, an answer from a later step, a hidden value that stores personal data; never refuses.
         if (is_array($valp) && class_exists('\\Emsfb\\Smart_Tags')) {
         	$save_warnings_efb = array_merge(isset($save_warnings_efb) ? $save_warnings_efb : array(), \Emsfb\Smart_Tags::form_warnings_text($valp, isset($lang) && is_array($lang) ? $lang : array()));

@@ -67,6 +67,20 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   files and signatures are not kept, and a line over the form names what has to be given again. A saved draft now also brings
   Yes/No, switch, stars, scales, matrix, lists and the mobile number back.
   Test: `tests/test-page-back-answers.js`.
+* Fixed: a calculation that can never give a result (an empty or unfinished formula, a field that is gone) is said
+  with its name when the form is saved; when it is the amount to pay, the "Saved" window says that visitors cannot pay
+  yet and opens the calculation. The form is saved either way.
+  Test: `tests/test-calc-payment.php`.
+* Fixed: Pay with an amount that cannot be calculated from the answers (a division by 0) says so beside Pay, with the
+  name of the calculation, and moves to it; nothing is sent.
+  Test: `tests/test-pay-nothing-chosen.js`.
+* Fixed: a calculation that can never give a result (an empty or unfinished formula, a field that is gone) is said
+  with its name when the form is saved; when it is the amount to pay, the "Saved" window says that visitors cannot pay
+  yet and opens the calculation. The form is saved either way.
+  Test: `tests/test-calc-payment.php`.
+* Fixed: Pay with an amount that cannot be calculated from the answers (a division by 0) says so beside Pay, with the
+  name of the calculation, and moves to it; nothing is sent.
+  Test: `tests/test-pay-nothing-chosen.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

@@ -585,6 +585,7 @@ class Form_Package {
 		if (!empty($dc['warnings'])) $warn = array_merge($warn, $dc['warnings']);
 		if (class_exists('\\Emsfb\\Uploads')) { list($valp, $uw) = Uploads::normalize_rows($valp, null); $warn = array_merge($warn, $uw); }
 		if (class_exists('\\Emsfb\\Layout')) { list($valp, $lw) = Layout::normalize_rows($valp, null); $warn = array_merge($warn, $lw); }
+		if (is_array($valp) && function_exists('apply_filters')) $warn = (array) apply_filters('efb_form_save_warnings', $warn, $valp); // F04 and any add-on
 		if (class_exists('\\Emsfb\\Smart_Tags')) $warn = array_merge($warn, Smart_Tags::form_warnings_text($valp, $lang));
 		return array('rows' => $valp, 'warnings' => $warn, 'error' => null);
 	}

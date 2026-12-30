@@ -5,6 +5,7 @@
  * and no payments/create request is sent. A refusal the visitor can fix (no_amount, invalid_selection, coupon_*,
  * payer_*, quote_changed, below_min / above_max, …) is shown beside Pay with the button enabled again and the
  * form kept; only a final state (e.g. gateway_error) goes to the form's result view (response_fill_form_efb).
+ * An amount from a calculation without a result is said the same way, at Pay with the calculation's name.
  * Runs core's payment-core-efb.js + payment-runtime-efb.js and the field CSS in Chromium at 375 px, English
  * (left to right) and Persian (right to left). No network.
  *
@@ -55,13 +56,15 @@ function page(opts) {
     { id_: 'ro2', parent: 'rad', type: 'option', value: 'Child', price: '12.5' },
     { id_: 'pf', type: 'efbmock', name: 'Pay', step: 1, pf_amount: opts.donation ? 'donation' : '', pf_presets: opts.donation ? '10,20' : '', pf_other: opts.donation ? '1' : '' }];
   if (opts.logic) form[0].logic_rules = [{ id: 'r1', enabled: true, conditions: { items: [{ field: 'rad' }] }, actions: [{ type: 'calculate', target: 'prc' }] }], form.push({ id_: 'prc', type: 'prcfld', name: 'Price', step: 1 });
+  if (opts.calc) form.splice(2, 3, { id_: 'tot', type: 'calc', name: 'Total', step: 1, calc_as_price: '1', formula: '100/{n}' });
   const rtl = opts.lang === 'fa';
   return `<!doctype html><html lang="${rtl ? 'fa' : 'en'}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${asset('public/assets/css/payment-field-efb.css')}</style><style>body{margin:0;padding:16px;font-family:sans-serif}</style></head><body>
 <div id="body_efb_7"><fieldset data-step="step-1-efb"><div id="rad"><div id="rad_options" role="radiogroup"><small id="rad_-message" style="display:none"></small>
 <label><input type="radio" name="rad" id="ro1" value="Adult"> Adult</label> <label><input type="radio" name="rad" id="ro2" value="Child"> Child</label></div></div>
-${markup(!!opts.donation)}<button type="button" id="btn_send_efb" style="display:none">Send</button></fieldset><div id="efb-final-step">final</div></div>
+${opts.calc ? `<div id="tot"${opts.calc === 'hidden' ? ' class="d-none" style="display:none"' : ''}><span id="tot_labG">Total</span><output id="tot_out"></output></div>` : ''}${markup(!!opts.donation)}<button type="button" id="btn_send_efb" style="display:none">Send</button></fieldset><div id="efb-final-step">final</div></div>
 <script>var valj_efb_new=[{id:7,form_structer:${JSON.stringify(form)}}];var sendBack_emsFormBuilder_pub=${JSON.stringify(opts.rows || [])};
+${opts.calc ? "var efb_var={text:{calcErr:'No result from these answers.'}};window.EFBCalc={evaluateForm:function(){return {tot:{ok:false,value:''}};}};" : ''}
 var efb_pay_vars={rest:'/',locale:'${rtl ? 'fa_IR' : 'en_US'}',gateways:{efbmock:{label:'Test',mode:'test',flows:['redirect'],min_minor:{},max_minor:{},currencies:[]}},text:{noAmount:${JSON.stringify(NOAMT)},noScript:'Not now'}};
 window.T_={sent:0,filled:[],steps:[]};window.T_answer=${JSON.stringify(opts.answer || null)};
 function fun_sendBack_emsFormBuilder(r){sendBack_emsFormBuilder_pub.push(r);}
@@ -114,6 +117,21 @@ const read = (p) => p.evaluate(() => {
   s = await read(p);
   t('a price computed by a logic rule: Pay is sent to the server (the page does not decide)', s.sent === 1, s);
   t('a final refusal (gateway_error) still goes to the result view', s.filled.length === 1, s.filled);
+  // QA "numbers", money-18: a calculation used as the amount without a result (÷ 0): said at Pay with its name, the focus on it.
+  for (const lang of ['en', 'fa']) {
+    await p.setContent(page({ lang, calc: 'shown' }));
+    await p.waitForTimeout(150);
+    await p.click('[data-pf-pay]');
+    await p.waitForTimeout(300);
+    s = await read(p);
+    t(`${lang} 375: an amount that cannot be calculated: the sentence, the focus on the calculation, nothing sent`, s.kept && s.sent === 0 && s.status === 'Total: No result from these answers.' && s.focus === 'tot_out' && s.scrollX <= 0, s);
+  }
+  await p.setContent(page({ lang: 'en', calc: 'hidden', answer: { success: false, code: 'no_amount', m: 'Nothing' } }));
+  await p.waitForTimeout(150);
+  await p.click('[data-pf-pay]');
+  await p.waitForTimeout(400);
+  s = await read(p);
+  t('a calculation a rule hides does not stop the click (the server leaves it out)', s.sent === 1, s);
   // Refusals the visitor can fix: shown beside Pay, button enabled, form kept.
   for (const code of ['no_amount', 'invalid_selection', 'coupon_expired', 'payer_missing', 'quote_changed', 'below_min', 'pwyw_out_of_range']) {
     await p.setContent(page({ lang: 'fa', rows: [{ id_: 'rad', id_ob: 'ro1', type: 'payRadio', form_id: 7, value: 'Adult' }], answer: { success: false, code, m: 'Fix: ' + code } }));
