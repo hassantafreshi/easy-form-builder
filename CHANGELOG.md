@@ -61,6 +61,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   Test: `tests/test-order-mail-lines.php`.
 * Fixed: the entries export holds every column ticked in its dialog; it stopped at the 50th without a word.
   Test: `tests/test-entries-export.php`.
+* Fixed: `"`, `<` and `>` in a text of the form's settings (label, description, placeholder, default value, choice, matrix row,
+  required message, thank-you text, the form's name) no longer lose the text. The box showed it, but nothing was stored. Such a
+  text is now kept with the signs that look like them (5” ＜ 6), and a note below the box says so; an address keeps them coded.
+  Test: `tests/test-builder-boxes-kept.js`.
 * Fixed: a visitor's text is stored as it was typed. A message with a link that holds a lone percent sign
   ("https://example.com/caf%E9.html", "50%off") was lost without a word, "%" with two letters or digits behind it was cut out
   ("30%de descuento", coded links), empty lines between paragraphs went. The same for the owner's labels, choices and texts,

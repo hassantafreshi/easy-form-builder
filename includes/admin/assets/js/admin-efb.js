@@ -2800,15 +2800,46 @@ function efb_masks_builder_init_efb(idset, indx) {
 }
 // ----------------------------------------------------------------------------------------------
 
+/* The text boxes of the settings panel. The signs " < > are not stored in a form's texts; what the owner wrote is, with
+   the signs that look like them (“ ” ＜ ＞), and the box says so below it. An address keeps them coded (%22 %3C %3E).
+   Boxes with a language or a check of their own (HTML code, formula, mask, e-mail, phone, id, classes, pattern, key) are left to it. */
+const EFB_OWN_BOX_EFB = ['htmlCodeEl', 'calcFormulaEl', 'maskCustomEl', 'adminFormEmailEl', 'smsAdminsPhoneNoEl', 'ElIdOptions', 'classesEl', 'patternEl', 'patternTestEl', 'prefillKeyEl', 'hdnParamEl', 'nameAttrEl', 'emailDomainsEl'];
+function efb_plain_signs_efb(v) {
+  return String(v).replace(/(^|[\s(\[{«‹‘“＜–—-])"/g, '$1“').replace(/"/g, '”').replace(/</g, '＜').replace(/>/g, '＞');
+}
+/** The note below a box of the panel; '' takes it away. A second listener on the same change leaves it. */
+function efb_box_note_efb(el, msg) {
+  if (!el || !el.parentNode) return;
+  if (!msg && el.efbNoted !== undefined && el.efbNoted === el.value) return;
+  let n = el.nextElementSibling;
+  if (n && !n.classList.contains('efb-box-note')) n = null;
+  if (!msg) { delete el.efbNoted; if (n) n.remove(); return; }
+  if (!n) {
+    n = document.createElement('small');
+    n.className = 'efb efb-box-note d-block w-100 fs-7 text-body-secondary mb-2';
+    n.setAttribute('role', 'status');
+    n.dir = 'auto';
+    el.insertAdjacentElement('afterend', n);
+  }
+  n.textContent = msg;
+  el.efbNoted = el.value;
+}
+function efb_box_text_efb(el) {
+  if (!el || EFB_OWN_BOX_EFB.includes(el.id) || typeof el.value !== 'string') return;
+  if (el.tagName !== 'TEXTAREA' && !(el.tagName === 'INPUT' && /^(?:text|search|url)$/.test(el.type))) return;
+  if (!/["<>]/.test(el.value)) { efb_box_note_efb(el, ''); return; }
+  if (el.type === 'url') { el.value = el.value.trim().replace(/["<>]/g, encodeURIComponent); return; }
+  el.value = efb_plain_signs_efb(el.value);
+  efb_box_note_efb(el, efb_adm_plain_efb(efb_var.text.signsReplaced || 'The signs " < > were replaced with signs that look like them (“ ” ＜ ＞). The box shows what is stored.'));
+}
+// Before the box's own listeners, so every panel gets the text that is stored.
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.closest && e.target.closest('#sideBoxEfb, #sideMenuConEfb')) efb_box_text_efb(e.target);
+}, true);
+
 let change_el_edit_Efb = (el) => {
   let lenV = valj_efb.length
-  if (el.value && el.value.length > 0 && (el.value.search(/(")+/g) != -1 || el.value.search(/(>)+/g) != -1 || el.value.search(/(<)+/g) != -1) && el.id !="htmlCodeEl") {
-    el.value = el.value.replaceAll(`"`, '');
-    alert_message_efb(efb_var.text.error, `Don't use forbidden characters like: ["][<][>]`, 10, "danger");
-    return;
-  }else if (el.id =="htmlCodeEl" && el.value){
-    el.value = el.value.replaceAll(`"`, `'`);
-  }
+  efb_box_text_efb(el);
   // F15: the undo history names this change ("Change Label"); the same control within a second is one entry.
   if (typeof efbHistEditEfb === 'function') efbHistEditEfb(el);
   // F12b: the options of the form's CAPTCHA service (cp_*, rc3_action, rc3_fallback; spam-builder-efb.js).
