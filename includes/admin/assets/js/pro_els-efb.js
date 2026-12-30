@@ -255,7 +255,7 @@ yesNi_el_pro_efb = (previewSate,pos, rndm,iVJ)=>{
 }
 html_el_pro_efb = (previewSate, rndm,iVJ)=>{
     let ui ='';
-    if (valj_efb[iVJ].value.length < 2) {
+    if (valj_efb[iVJ].value.length < 1) {
         ui = `
         <div class="efb col-sm-12 efb"  id='${rndm}-f' data-id="${rndm}-el" data-tag="htmlCode">
             <div class="efb boxHtml-efb sign-efb efb" id="${rndm}_html">
@@ -266,8 +266,8 @@ html_el_pro_efb = (previewSate, rndm,iVJ)=>{
               <div class="icon-container efb"><i class="efb   bi-gear-wide-connected text-success" id="efbSetting"></i></div></button>${efb_var.text.andAddingHtmlCode}
           </div></div></div>`;
       } else {
-        ui = valj_efb[iVJ].value.replace(/@!/g, `"`) ;
-        ui = valj_efb[iVJ].value.replace(/@efb@nq#/g, ``) + "<!--endhtml first -->";
+        // The panel keeps " as @! and a line break as @efb@nq# until the form is saved.
+        ui = efb_html_code_efb(valj_efb[iVJ].value) + "<!--endhtml first -->";
         ui = `<div ${previewSate == false ? `class="efb bg-light" id="${rndm}_html" ` : ''}> ${ui} </div>`;
       }
       return ui;

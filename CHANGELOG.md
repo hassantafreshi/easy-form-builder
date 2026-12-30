@@ -98,6 +98,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   "my key!" is put right at once (my-key). A suggestion can have 200 characters (100 before) and the owner reads which line was
   cut. The text of a link field with "&" or an apostrophe is right on the page.
   Tests: `tests/test-builder-classes-values.js`, `tests/test-field-classes-page.php`.
+* Fixed: the code of an HTML field keeps its quotes. An attribute with an apostrophe (`title="Bob's page"`, a font's name in a
+  style) lost its value, a colour written `rgb(200, 0, 0)` took the whole style rule with it, and two words on two lines were
+  joined on the page. The canvas and the preview show the code with its quotes. Test: `tests/test-html-field-save.php`.
 * Fixed: a visitor's text is stored as it was typed. A message with a link that holds a lone percent sign
   ("https://example.com/caf%E9.html", "50%off") was lost without a word, "%" with two letters or digits behind it was cut out
   ("30%de descuento", coded links), empty lines between paragraphs went. The same for the owner's labels, choices and texts,

@@ -1323,7 +1323,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	}
 
 	public function generate_html_code_efb($rndm, $vj, $pos, $formId, $texts, $previewSate) {
-		if (strlen($vj->value) < 2) {
+		if (strlen($vj->value) < 1) {
 			$ui = sprintf(
 				'<div class="efb ' . $this->mobile_pos[3] . ' efb" id="%s-f" data-id="%s-el" data-tag="htmlCode">
 					<div class="efb boxHtml-efb sign-efb efb" id="%s_html">
@@ -1339,7 +1339,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$texts['notFound']
 			);
 		} else {
-			$ui = \efbFunction::html_code_efb($vj->value);
+			$ui = \efbFunction::html_code_efb($vj->value, ' '); // a line break between two words is a space
 			$allowed = wp_kses_allowed_html( 'post' );
 			$allowed['style']  = [];
 			$allowed['iframe'] = [
@@ -1370,7 +1370,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$allowed['line']    = [ 'x1' => true, 'y1' => true, 'x2' => true, 'y2' => true, 'stroke' => true ];
 			$allowed['polygon'] = [ 'points' => true, 'fill' => true, 'stroke' => true ];
 			$allowed['g']       = [ 'fill' => true, 'transform' => true, 'class' => true ];
-			$ui = wp_kses( $ui, $allowed ) . "<!--endhtml first -->";
+			$ui = \efbFunction::kses_html_code_efb( $ui, $allowed ) . "<!--endhtml first -->";
 			$ui = sprintf(
 				'<div %s>%s</div>',
 				$previewSate == false ? 'class="efb bg-light" id="' . $rndm . '_html"' : '',

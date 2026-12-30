@@ -8296,6 +8296,15 @@ class efbFunction {
 		return class_exists('\\Emsfb\\Calc') && \Emsfb\Calc::is_key($k, is_string($type) ? $type : '');
 	}
 
+	/** wp_kses() for an HTML field, where a colour may be written rgb(200, 0, 0) or hsl(…): WordPress drops the whole style rule for its brackets. */
+	public static function kses_html_code_efb($html, $allowed, $protocols = array()) {
+		$ok = function ($allow, $css) {
+			return $allow || (is_string($css) && !preg_match('%[\\\\(&=}]|/\*%', (string) preg_replace('/\b(?:rgb|hsl)a?\([0-9.,%\s\/-]+(?:deg[0-9.,%\s\/-]+)?\)/i', '', $css)));
+		};
+		add_filter('safecss_filter_attr_allow_css', $ok, 10, 2);
+		try { return wp_kses($html, $allowed, $protocols); } finally { remove_filter('safecss_filter_attr_allow_css', $ok, 10); }
+	}
+
 	/** An HTML field's code: the builder sends " as @! and a line break as @efb@nq#. Marks an earlier save left inside a value's quotes go. */
 	public static function html_code_efb($v, $nl = '') {
 		return str_replace(array('@!', '@efb@nq#'), array('"', $nl), (string) preg_replace('/(=")(?:@!)+|(?:@!)+(?=")/', '$1', (string) $v));
@@ -13811,7 +13820,7 @@ public function addon_add_efb($value) {
 
 		// WordPress splits a style at every ";", the one of &#039; too: its quotes are written plainly first.
 		$html = self::map_style_efb($html, function ($css) { return str_replace(array('&#039;', '&#39;', '&apos;', '&quot;', '&#34;', '"'), "'", $css); });
-		return self::map_style_efb(wp_kses($html, $allowed_tags, array_merge(wp_allowed_protocols(), array('data'))), function ($css) {
+		return self::map_style_efb(self::kses_html_code_efb($html, $allowed_tags, array_merge(wp_allowed_protocols(), array('data'))), function ($css) {
 			return esc_attr($this->sanitize_style_attribute_efb(html_entity_decode($css, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 		});
 	}

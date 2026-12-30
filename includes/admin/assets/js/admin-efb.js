@@ -4523,7 +4523,7 @@ let change_el_edit_Efb = (el) => {
 
         const idhtml = `${el.dataset.id}_html`;
         postId = valj_efb.findIndex(x => x.id_ == el.dataset.id);
-        if (el.value.length > 2) {
+        if (el.value.trim() !== '') {
 
           document.getElementById(idhtml).innerHTML = el.value;
           document.getElementById(idhtml).classList.remove('sign-efb')

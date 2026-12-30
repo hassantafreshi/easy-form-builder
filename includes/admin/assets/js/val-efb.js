@@ -2179,7 +2179,7 @@ function show_setting_window_efb(idset, opts) {
         break;
       case "html":
         // As efbFunction::html_code_efb(): marks an earlier save left inside a value's quotes go.
-        let valHTML = valj_efb[indx].value.replace(/(=")(?:@!)+|(?:@!)+(?=")/g, '$1').replace(/@!/g, `"`).replace(/@efb@nq#/g, `\n`);
+        let valHTML = efb_html_code_efb(valj_efb[indx].value);
 
         body = `
         <div class="efb  mb-3">
@@ -2188,7 +2188,7 @@ function show_setting_window_efb(idset, opts) {
         <small class="efb text-info text-danger bg-muted  efb">${efb_var.text.pleaseDoNotAddJsCode}</small>
         <textarea placeholder="${efb_var.text.htmlCode}"
         class="efb elEdit form-control efb  h-d-efb   mb-1"
-         data-id="${valj_efb[indx].id_}" id="htmlCodeEl" rows="13" >${efbSbEscEfb(valHTML)}</textarea>
+         data-id="${valj_efb[indx].id_}" id="htmlCodeEl" rows="13" >\n${efbSbEscEfb(valHTML)}</textarea>
         </div><div class="efb  clearfix"></div>
         `
         break;

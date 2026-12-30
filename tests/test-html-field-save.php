@@ -41,16 +41,28 @@ $own = array(
 	'an embed'          => '<iframe src="https://www.youtube.com/embed/x" width="100%"></iframe>',
 	'a style'           => '<p style="color: #ff0000">x</p>',
 	'text with quotes'  => '<p>say "hi", it\'s 5 &gt; 3</p>',
+	'an apostrophe in a title' => '<a href="https://example.test/bobs" title="Bob\'s page">l</a>',
+	'a font in a style' => '<p style="font-family: \'Georgia\', serif">x</p>',
+	'a colour in a style' => '<p style="color: rgb(200, 0, 0)">x</p>',
+	'a picture\'s words' => '<img src="https://example.test/a.png" alt="Bob\'s \'big\' day">',
 	'an empty value'    => '<img src="https://example.test/a.png" alt="">',
 );
 foreach ($own as $name => $h) {
 	$s = $save($wire($h));
-	$tidy = function ($x) { return str_replace(array(' />', '<p >', ';"'), array('>', '<p>', '"'), $x); };
+	$tidy = function ($x) { return str_replace(array(' />', '<p >', ';"', '&#039;', '&#39;', '&apos;'), array('>', '<p>', '"', "'", "'", "'"), $x); };
 	t("{$name} is drawn as it was typed", $order($tidy($draw($s))), $order($h));
 	t('... and is the same after another save', array($save($s), $save($wire($s))), array($s, $s));
 }
 $s = $save($wire("<a\n href=\"https://example.test/\">l</a>\n<b>x</b>"));
 t('a tag over two lines keeps its address; the line breaks of the text are kept in the builder\'s form', $s, '<a href="https://example.test/">l</a>@efb@nq#<b>x</b>');
+
+t('two words on two lines stay two words on the page', $draw($save($wire("<p>Hello\nworld</p>"))), '<p>Hello world</p>');
+foreach (array('rgba(0, 0, 0, .5)', 'hsl(120deg, 50%, 50%)', 'rgb(1 2 3 / 40%)') as $c) t("colour {$c} stays", strpos($draw($save($wire('<p style="color: ' . $c . '">x</p>'))), $c) !== false, true);
+foreach (array('color: expression(alert(1))', 'color: rgb(1,2,3) expression(x)', 'background: url(javascript:alert(1))', 'color: rgb(1,2,3);behavior:url(x.htc)', 'color: rgb(a(b))', '-moz-binding: url(//x/y)', 'color: \\65xpression(1)') as $c) {
+	$x = $draw($save($wire('<p style="' . $c . '">x</p>')));
+	t("not drawn: {$c}", (bool) preg_match('/expression|behavior|javascript|binding|url|\(b/i', $x), false);
+}
+t('no filter is left behind', has_filter('safecss_filter_attr_allow_css'), false);
 
 // What is drawn is what was cleaned.
 $s = $save('<p title="a@! onclick=@!x()">t</p><a href=@!javascript:x()@!>l</a>');
@@ -65,7 +77,8 @@ t('a value saved by an earlier version draws its link again', $order($draw($was)
 t('... and the next save stores it so', $order($save($was)), $order($now));
 
 // The builder's code box shows the code as typed.
-$js = (string) file_get_contents(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/val-efb.js');
-t('the code box shows quotes and line breaks, not their marks', preg_match('/let valHTML = [^;\n]*@![^;\n]*@efb@nq#[^;\n]*;/', $js), 1);
+$js = (string) file_get_contents(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/new-efb.js');
+t('the builder turns the marks back into quotes and line breaks', preg_match('/function efb_html_code_efb\(v\) \{[^}]*@![^}]*@efb@nq#[^}]*\}/', $js), 1);
+foreach (array('val-efb.js' => 'the code box', 'pro_els-efb.js' => 'the canvas and the preview') as $f => $who) t("... $who does", strpos((string) file_get_contents(EMSFB_PLUGIN_DIRECTORY . 'includes/admin/assets/js/' . $f), 'efb_html_code_efb(valj_efb[') !== false, true);
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

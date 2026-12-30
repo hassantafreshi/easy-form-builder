@@ -1655,6 +1655,11 @@ const sanitize_text_efb=(str, keep_newlines = false)=>{
   return filtered.trim();
 }
 
+/** The code of an HTML field as the owner wrote it, also from a form saved by an older version (twin: html_code_efb() in functions.php). */
+function efb_html_code_efb(v) {
+  return String(v == null ? '' : v).replace(/(=")(?:@!)+|(?:@!)+(?=")/g, '$1').replace(/@!/g, '"').replace(/@efb@nq#/g, '\n');
+}
+
 function text_nr_efb(text , type){
   const val = type ==1 ?'<br>': '\n';
   text = text.replace(/@n#/g, val);
