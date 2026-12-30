@@ -7,6 +7,10 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  *  3 a web address in any alphabet, with [ ] | $ and in capitals is stored as sent, its length counts characters; what is
  *    no http(s) address is refused, and what is stored comes out as harmless text.
  *  4 a disabled field with a default: the entry holds the owner's default whatever the browser sent, nobody is refused.
+ *  5 the titles of posts and other names WordPress writes with codes are choices like any other;
+ *  6 a phone field with "allowed countries" takes the numbers of these countries, also where the country list has another code;
+ *  7 a date outside the owner's limits, or of a year or day the calendar has not, is refused with a sentence that says which;
+ *  8 a password is measured as it was typed; only dots of it are stored.
  *
  * Run: php tests/test-visitor-rows-wp.php
  */
@@ -37,9 +41,10 @@ foreach (array('two equal names' => 'Red@efb!Red@efb!', 'one of two equal names'
 	$r = $run($ms, $ans($v));
 	t("1 $n: kept as sent", array($r[0], $r[1]), array(true, array($v)));
 }
-t('1 a name that is no choice is dropped', $run($ms, $ans('Red@efb!Green@efb!'))[1], array('Red@efb!'));
+$r = $run($ms, $ans('Red@efb!Green@efb!'));
+t('1 a name that is no choice (any more): said at the field, never left out without a word', array($r[0], $r[2], strpos($r[3], 'no longer available') !== false), array(false, 'ms', true));
 t('1 three equal names, two choices: two', $run($ms, $ans('Red@efb!Red@efb!Red@efb!'))[1], array('Red@efb!Red@efb!'));
-t('1 only unknown names: refused at the field', array_slice($run($ms, $ans('Green@efb!')), 0, 3), array(false, array(null), 'ms'));
+t('1 only unknown names: refused at the field', array_slice($run($ms, $ans('Green@efb!')), 0, 3), array(false, array(), 'ms'));
 
 /* 2 e-mail */
 $one = static function ($type, $v, $x = array()) use ($run) { return $run(array(array('id_' => 'f', 'type' => $type, 'name' => 'Field') + $x), array(array('id_' => 'f', 'type' => $type, 'name' => 'Field', 'value' => $v))); };
@@ -83,6 +88,53 @@ t('4 list: the default choice', $off('select', 'o2', 'Red', array(), array(), $o
 t('4 radio: the default choice stays, another is dropped', array($off('radio', 'o2', array('value' => 'Blue', 'id_ob' => 'o2'), array(), array(), $oo), $off('radio', 'o2', array('value' => 'Red', 'id_ob' => 'o1'), array(), array(), $oo)), array(array(true, array('Blue')), array(true, array())));
 t('4 multiple select', $off('multiselect', array('o1'), 'Red@efb!Blue@efb!', array('maxSelect' => 2, 'minSelect' => 0), array(), $oo), array(true, array('Red@efb!')));
 t('4 a switch keeps its default only', array($off('switch', '1', '1'), $off('switch', '1', '0')), array(array(true, $off('switch', '1', '1')[1]), array(true, array())));
+
+/* 5 choices from the site's content */
+$titles = array("Children's painting", 'Choir - Tuesday 19:00 -- late', 'Table 2x3 "Window"', 'Drinks & snacks', 'Plain evening', 'A <b>bold</b> one', '&lt;script&gt;alert(1)&lt;/script&gt;');
+$posts = array_map(static function ($t, $i) { return new WP_Post((object) array('ID' => 990000 + $i, 'post_title' => $t, 'post_status' => 'publish', 'post_type' => 'post', 'post_password' => '', 'filter' => 'raw')); }, $titles, array_keys($titles));
+$give = static function () use ($posts) { return $posts; };
+add_filter('posts_pre_query', $give);
+foreach (array('select', 'multiselect') as $type) {
+	$f = array('id_' => 'ev', 'type' => $type, 'name' => 'Event', 'dyn_src' => 'posts', 'dyn_post_type' => 'post');
+	$items = \Emsfb\Choices::dynamic_build($f);
+	t("5 $type: every post is a choice, one that is only a tag is none", count($items), count($titles) - 1);
+	t("5 $type: no codes and no markup in the choices", preg_match('/&#|&[a-z]+;|[<>]/', implode('|', array_column($items, 'label'))), 0);
+	$opts = array_map(static function ($i) use ($opt) { return $opt($i['id'], 'ev', $i['label']); }, $items);
+	foreach ($items as $i) {
+		$v = $i['label'] . ($type === 'multiselect' ? '@efb!' : '');
+		t("5 $type: {$i['label']}", array_slice($run(array_merge(array($f), $opts), array(array('id_' => 'ev', 'type' => $type, 'name' => 'Event', 'value' => $v))), 0, 2), array(true, array($v)));
+	}
+}
+remove_filter('posts_pre_query', $give);
+t('5 a saved choice with a code: the sign the browser sends is the same', array_slice($run(array(array('id_' => 's', 'type' => 'select', 'name' => 'S'), $opt('s1', 's', 'Caf&eacute;&nbsp;&#8211; bar')), array(array('id_' => 's', 'type' => 'select', 'name' => 'S', 'value' => "Caf\u{e9}\u{a0}\u{2013} bar"))), 0, 1), array(true));
+$r = $run(array(array('id_' => 's', 'type' => 'select', 'name' => 'S'), $opt('s1', 's', 'Tea')), array(array('id_' => 's', 'type' => 'select', 'name' => 'S', 'value' => 'Coffee')));
+t('5 a choice that is gone: refused, and the sentence says so', array($r[0], $r[2], strpos($r[3], 'no longer available') !== false), array(false, 's', true));
+
+/* 6 allowed countries, as the builder stored them */
+$phone = static function ($cc, $cn, $v) use ($one) { return $one('mobile', $v, array('c_c' => (array) $cc, 'c_n' => (array) $cn))[0]; };
+foreach (array(array('gg', '441481', '+447781123456'), array('gg', '441481', '+441481256789'), array('ss', '249', '+211977123456'), array('as', '684', '+16847331234'), array('gp', '1671', '+590690001234'), array('yt', '269', '+262639012345'),
+	array('sx', '721', '+17215205678'), array('va', '379', '+390669812345'), array('mf', '1758', '+590690001234'), array('do', '1809', '+18295550123'), array('do', '1809', '+18495550123'), array('do', '1809', '+18095550123'), array('pr', '1787', '+19395550123'), array('jm', '1876', '+16585550123'), array('fr', '33', '+33612345678')) as $x) t("6 {$x[0]} takes {$x[2]}", $phone($x[0], $x[1], $x[2]), true);
+t('6 another country is still refused', array($phone('gg', '441481', '+442079460958'), $phone('ss', '249', '+249911234567'), $phone('do', '1809', '+12125550123'), $phone('fr', '33', '+447781123456')), array(false, false, false, false));
+t('6 two countries: the other one keeps its own code', array($phone(array('ss', 'sd'), array('249', '249'), '+249911234567'), $phone(array('de', 'gg'), array('49', '441481'), '+4915112345678')), array(true, true));
+t('6 no country chosen: any number', $phone(array(), array(), '+4915112345678'), true);
+
+/* 7 dates */
+$r = $one('date', '2026-05-30', array('milen' => '2026-06-01', 'mlen' => '2026-09-30'));
+t('7 before the first day: the sentence names it', array($r[0], $r[2], strpos($r[3], wp_date(get_option('date_format'), strtotime('2026-06-01 12:00 UTC'))) !== false), array(false, 'f', true));
+$r = $one('date', '2026-10-01', array('milen' => '2026-06-01', 'mlen' => '2026-09-30'));
+t('7 after the last day: the sentence names it', array($r[0], strpos($r[3], wp_date(get_option('date_format'), strtotime('2026-09-30 12:00 UTC'))) !== false), array(false, true));
+t('7 both limits themselves are fine', array($one('date', '2026-06-01', array('milen' => '2026-06-01'))[0], $one('date', '2026-09-30', array('mlen' => '2026-09-30'))[0]), array(true, true));
+t('7 1 as limit is today', array($one('date', '2001-01-01', array('milen' => '1'))[0], $one('date', wp_date('Y-m-d'), array('milen' => '1', 'mlen' => '1'))[0]), array(false, true));
+foreach (array('1403-12-30' => true, '1399/12/30' => true, '1405-12-29' => true, '1405-12-30' => false, '1406-12-30' => false, '2027-01-15' => false, '1405-07-31' => false) as $v => $ok) {
+	$r = $one('pdate', $v);
+	t("7 Persian $v: " . ($ok ? 'stored' : 'refused at the field'), $ok ? array($r[0], $r[1]) : array($r[0], $r[2]), $ok ? array(true, array(str_replace('/', '-', $v))) : array(false, 'f'));
+}
+t('7 Hijri 1448-01-30 stored, 2027-01-15 refused', array($one('ardate', '1448-01-30')[0], $one('ardate', '2027-01-15')[0]), array(true, false));
+
+/* 8 password */
+$pw = static function ($v) use ($run) { return $run(array(array('id_' => 'p', 'type' => 'password', 'name' => 'Password', 'milen' => 8, 'mlen' => 12)), array(array('id_' => 'p', 'type' => 'password', 'name' => 'Password', 'value' => $v)), array('raw_passwords' => array('f:p' => $v))); };
+foreach (array('abcd<efg<12', '<<<<<<<<', 'a<b>c&d%41', '50%ab%cd9', 'Garden2026') as $v) { $r = $pw($v); t("8 $v: right length, only dots stored", array($r[0], $r[1]), array(true, array(\Emsfb\_Public::PASSWORD_MASK_EFB))); }
+foreach (array('a<b>c' => false, 'abcdefghijklm' => false, '<<<<<<<<<<<<<' => false) as $v => $x) t("8 $v: refused", $pw($v)[0], false);
 
 echo "\nRESULTS: $passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

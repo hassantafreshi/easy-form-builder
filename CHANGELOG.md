@@ -89,6 +89,20 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the phone box, and choosing another country afterwards is enough. Next and Send also read every other box, tick and mark
   that was filled in without an event.
   Test: `tests/test-page-mobile-answer.js`.
+* Fixed: a list filled from posts, pages, categories or users takes every choice, also with an apostrophe, a dash, × or
+  quotation marks in the title (they were refused, or left out of a Multiple Select without a word). A choice that has gone
+  since the page was opened is said at the field: "One of your choices is no longer available. Please choose again."
+* Fixed: a phone field with "allowed countries" takes the numbers of Guernsey, South Sudan, American Samoa, Guadeloupe,
+  Mayotte, Sint Maarten, Saint Martin, Vatican City, and all area codes of the Dominican Republic, Puerto Rico and Jamaica,
+  also in forms made before.
+* Fixed: a date is said at its field, before Next and Send: half typed, only one day of a range, or outside the owner's limits
+  ("Please choose June 1, 2026 or a later date."); it was left out without a word or refused after Send without the reason. A
+  Gregorian date typed in an advanced date with the Persian or Hijri calendar is that day (2027-03-15 became 2648-06-05); a
+  Persian date takes no 30 Esfand in a year without one and no Gregorian year.
+* Fixed: a password is measured as it was typed (`<` counted as four characters).
+* Fixed: when the database takes no writes, a visitor with a file reads that uploading is not available right now, not that he
+  sent too many files.
+  Tests: `tests/test-page-date-answers.js`, `tests/test-visitor-rows-wp.php`, `tests/test-upload-token.php`.
 * Fixed: the ready-made "Support" form checks its Message on the page (it stood in a step the form does not have), choices of
   four ready-made forms no longer share an id, and a required answer the server misses is called "This field is required", not
   "invalid". Test: `tests/test-ready-forms-rows.js`.

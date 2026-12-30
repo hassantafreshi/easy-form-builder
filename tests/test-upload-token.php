@@ -128,6 +128,12 @@ t('a new hour starts again', G::quota_reserve($ctx), true);
 Rate_Limit::$now = null;
 $GLOBALS['efb_filters']['emsfb_upload_quota_limit'] = array();
 $dump = json_encode($db->get_results('SELECT * FROM wp_emsfb_vrfy_rl_', ARRAY_A));
+class EfbReadOnlyDb extends EfbF11TestDb { public $ro = false; public function query($q) { return $this->ro && preg_match('/^\s*(INSERT|UPDATE)/i', (string) $q) ? false : parent::query($q); } }
+$GLOBALS['wpdb'] = new EfbReadOnlyDb();
+$GLOBALS['wpdb']->create_f11_tables();
+$GLOBALS['wpdb']->ro = true;
+t('a database that takes no writes: nobody is told he sent too many files', array(G::quota_reserve($ctx), strpos(G::quota_message($ctx), 'Uploading is not available right now') === 0), array(false, true));
+$GLOBALS['wpdb'] = $db;
 t('no address or session in the table (HMAC buckets only)', strpos($dump, '198.51.100') === false && strpos($dump, '"s1"') === false, true);
 t('quota_enabled=false reserves without counting', (function () use ($ctx) { add_filter('emsfb_upload_quota_enabled', '__return_false'); $ok = G::quota_reserve(array_merge($ctx, array('sid' => 'zz'))); $GLOBALS['efb_filters']['emsfb_upload_quota_enabled'] = array(); return $ok; })(), true);
 $db->pdo->exec('DROP TABLE wp_emsfb_vrfy_rl_');

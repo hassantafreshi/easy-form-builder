@@ -1262,9 +1262,9 @@ function efb_typed_date_efb(str, kind) {
   const m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (!m) return null;
   const mo = Number(m[2]), d = Number(m[3]);
-  if (mo < 1 || mo > 12 || d < 1 || Number(m[1]) > 1700) return null; // 2027: a year of the Gregorian calendar
+  if (mo < 1 || mo > 12 || d < 1 || Number(m[1]) < 1200 || Number(m[1]) > 1700) return null; // 2027: a year of the Gregorian calendar
   let max = 31;
-  if (kind === 'jalali') max = mo <= 6 ? 31 : 30;
+  if (kind === 'jalali') max = mo <= 6 ? 31 : (mo < 12 || [1, 5, 9, 13, 17, 22, 26, 30].includes(Number(m[1]) % 33) ? 30 : 29);
   else if (kind === 'hijri') max = 30;
   if (d > max) return null;
   return m[1] + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
@@ -1428,10 +1428,39 @@ function efb_mask_row_sensitive_efb(r) {
   if (fd.kind === 'custom') return fd.def.checksum !== '';
   return ['national_id', 'bank_card', 'iban', 'tax_id', 'passport'].indexOf(fd.def.category) !== -1 || fd.def.id === 'intl.cvc';
 }
+/* What is wrong with the browser's own date box: half typed (the browser says the box is empty then), or outside the
+ * owner's limits (min / max only grey out days in the picker). '' = nothing. */
+function efb_date_box_error_efb(el) {
+  const t = efb_var.text, v = el.value;
+  if (!v) return el.validity && el.validity.badInput ? (t.enterValidDate || t.pleaseEnterVaildValue) : '';
+  const lim = el.min && v < el.min ? el.min : (el.max && v > el.max ? el.max : '');
+  if (!lim) return '';
+  let day = lim;
+  try { day = new Date(lim + 'T12:00:00').toLocaleDateString(document.documentElement.lang || undefined, { calendar: 'gregory', year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) { /* as in the box */ }
+  const m = lim === el.min ? t.cal_err_before_min : t.cal_err_after_max;
+  return m ? m.replace('%s', '\u2068' + day + '\u2069') : (t.enterValidDate || t.pleaseEnterVaildValue);
+}
+function efb_date_box_refuse_efb(el, why) {
+  const id = el.dataset.vid, form_id = el.dataset.formid || 0, at = get_row_sendback_by_id_efb_v4(id, form_id);
+  if (at !== -1) sendBack_emsFormBuilder_pub.splice(at, 1);
+  sendback_state_handler_efb_v4(id, false, 0, form_id);
+  el.dataset.efbDate = 'no';
+  efb_set_field_error_efb(el, why);
+  updateStepButtonState_efb(form_id);
+}
+// A date left half typed, or its last part taken away, raises no change event.
+document.addEventListener('focusout', (e) => {
+  const el = e.target;
+  if (el && el.type === 'date' && el.dataset && el.dataset.vid && !el.value && el.validity) {
+    if (el.validity.badInput) efb_date_box_refuse_efb(el, efb_date_box_error_efb(el));
+    else if (el.dataset.efbDate === 'no') { delete el.dataset.efbDate; sendback_state_handler_efb_v4(el.dataset.vid, true, 0, el.dataset.formid || 0); efb_clear_field_error_efb(el); el.className = colorBorderChangerEfb(el.className, 'border-d'); updateStepButtonState_efb(el.dataset.formid || 0); }
+  }
+});
 /* Email, phone, URL and number fields: true when the typed value is acceptable.
  * Email and phone show their message here; URL and number already show it from
  * the change handler (number Min/Max are values, carried in minlength/maxlength). */
 function valid_typed_value_efb(type, el) {
+  if (type == 'date') { const why = efb_date_box_error_efb(el); if (why) efb_date_box_refuse_efb(el, why); return !why; }
   if (type == 'masked') {
     const fd = efb_mask_fd_efb(el);
     if (!fd) return el.type == 'tel' ? valid_phone_emsFormBuilder(el) : true;
@@ -5210,7 +5239,7 @@ async function handle_change_event_efb_v4(el ,form_id=0){
       value = rte_efb ? window.EFBRichCore.clean(el.value) : sanitize_text_efb(el.value,outp);
       if (rte_efb && window.EFBRichCore.plainLength(value) === 0) value = '';
       if (value.length == 0 && el.id.endsWith('_chl')) { el.className = colorBorderChangerEfb(el.className, 'border-d'); const r = sendBack_emsFormBuilder_pub.find(x => x && x.id_ob == id_); if (r) delete r.qty; return; }
-      if(value.length==0){el_empty_value(id_); return;}
+      if(value.length==0){ el_empty_value(id_); if (el.type === 'date') valid_typed_value_efb('date', el); return; }
       if(el.classList.contains("intlPhone")==true){
         await efb_mobile_read_efb(el);
         return;
@@ -5233,6 +5262,7 @@ async function handle_change_event_efb_v4(el ,form_id=0){
         if(el.value!==typed_date) el.value = typed_date;
         value = typed_date;
       }
+      if (el.type === 'date' && !valid_typed_value_efb('date', el)) { efb_reevaluate_logic_after_change_efb(form_id, el); return; }
       {
         // F03: a field whose length belongs to its rules is measured by EfbRules after the switch.
         let lenResult = el.id.endsWith('_chl') || efb_rules_owns_length_efb(ob, form_id) ? 1 : await validate_len_efb_v4();
@@ -5563,7 +5593,8 @@ function efb_advdate_sync_efb() {
 function efb_advdate_typed_invalid_efb(row, form_id) {
   if (!row || (row.type !== 'advdate' && row.type !== 'mobile')) return false; // QA2-002: a typed mobile number refused at its field too
   const el = efb_get_by_id_in_form_efb(form_id, `${row.id_}_`);
-  if (!el || String(el.value || '').trim() === '') return false;
+  const to = row.type === 'advdate' ? efb_get_by_id_in_form_efb(form_id, `${row.id_}_to`) : null; // the last day of a range
+  if (!el || (String(el.value || '').trim() === '' && !(to && String(to.value || '').trim() !== ''))) return false;
   return get_row_sendback_by_id_efb_v4(row.id_, form_id) === -1;
 }
 
@@ -5831,10 +5862,10 @@ async function fun_validation_efb_v4(form_id) {
       continue;
     }
     const masked_row_efb = row > 1 && typeof valj_efb[row].mask_preset === 'string' && valj_efb[row].mask_preset !== '';
-    if (row > 1 && (masked_row_efb || ['email', 'tel', 'url', 'number', 'password'].includes(valj_efb[row].type)) && current_s_efb == valj_efb[row].step) {
+    if (row > 1 && (masked_row_efb || ['email', 'tel', 'url', 'number', 'password', 'date'].includes(valj_efb[row].type)) && current_s_efb == valj_efb[row].step) {
       // The same holds for phone, URL, number and masked (F01) fields: their change handlers drop an invalid value too.
       const typedEl = efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_`);
-      if (typedEl && typeof typedEl.value === 'string' && typedEl.value.trim() !== '' && !valid_typed_value_efb(masked_row_efb ? 'masked' : valj_efb[row].type, typedEl)) {
+      if (typedEl && typeof typedEl.value === 'string' && (typedEl.value.trim() !== '' || typedEl.type === 'date') && !valid_typed_value_efb(masked_row_efb ? 'masked' : valj_efb[row].type, typedEl)) {
         if (state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; }
         continue; // the field already shows its "enter a valid …" message
       }
@@ -6035,7 +6066,7 @@ function efb_invalid_step_efb(form_id, first_id, only) {
   }
   // Only the map is left and it has too few points: the toast says that too, not "required fields".
   const map = items.length === 1 && window.efbMapsCheck ? efb_rows_efb(form_id).find((r) => r && r.id_ === items[0].id && r.type === 'maps') : null;
-  const own = map ? !efbMapsCheck(map, form_id) : items.length === 1 && (efb_file_failed_efb(items[0].id, form_id) || (typeof efbRecHeld === 'function' && efbRecHeld(items[0].id)));
+  const own = map ? !efbMapsCheck(map, form_id) : items.length === 1 && (efb_file_failed_efb(items[0].id, form_id) || (typeof efbRecHeld === 'function' && efbRecHeld(items[0].id)) || items[0].message !== efb_var.text.enterTheValueThisField); // one field, one reason: the toast says it too
   alert_message_efb(own ? efb_esc_text_efb(items[0].message) : only ? (efb_var.text.pleaseEnterVaildValue || 'Please enter a valid value.') : efb_var.text.fillrequiredfields, '', 8, 'warning');
   const id = items.length ? items[0].id : first_id;
   if (!id || id === 'null') return;

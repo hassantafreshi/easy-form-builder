@@ -31,6 +31,11 @@ if (preg_match('/"type":"(file|dadfile|\w+_recorder)"/', json_encode($in))) { //
 	require_once __DIR__ . '/../includes/class-Emsfb-upload-guard.php';
 	require_once __DIR__ . '/../includes/class-Emsfb-uploads.php';
 }
+if (strpos(json_encode($in), '"advdate"')) { // the advanced date draws its own boxes
+	if (!function_exists('apply_filters')) { function apply_filters($h, $v) { return $v; } }
+	if (!function_exists('efb_plan_at_least_efb')) { function efb_plan_at_least_efb($p) { return true; } }
+	require_once __DIR__ . '/../includes/class-Emsfb-calendar.php';
+}
 $TX = array('tfnapca' => 'Not available', 'thisFeatureAvailableFreePlusPro' => 'Free Plus', 'updateUrbrowser' => 'Update', 'nothingSelected' => 'Nothing selected');
 $out = array();
 foreach ($in as $fid => $f) {

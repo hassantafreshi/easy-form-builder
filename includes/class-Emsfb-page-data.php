@@ -11,7 +11,7 @@ class Page_Data {
 	 */
 	const GROUPS = array(
 		'efb-recorder-js'        => 'rec(?!Uploaded$)[A-Z]\w+',
-		'efb-cal-ui'             => 'cal_\w+',
+		'efb-cal-ui'             => 'cal_(?!err_(?:before_min|after_max)$)\w+',
 		'efb-verify-js'          => 'vrf\w+',
 		'efb-field-rules-js'     => 'tv(?!Pw(Strength|Weak|Fair|Good|Strong|Mismatch_)$)[A-Z]\w+',
 		'efb-layout-js'          => 'rvw\w+|sig(Draw|Type|TypeLbl)',

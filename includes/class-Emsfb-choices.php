@@ -711,7 +711,8 @@ class Choices {
 		$out = array();
 		$seen = array();
 		$add = function ($id, $label, $value) use (&$out, &$seen) {
-			$label = self::plain(function_exists('wp_specialchars_decode') ? wp_specialchars_decode((string) $label, ENT_QUOTES) : (string) $label, 200);
+			// WordPress writes a title's signs as codes (&#8217; &#8211; &#215;): the page sends the sign itself.
+			$label = self::plain(html_entity_decode((string) $label, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 200);
 			$value = self::plain((string) $value, 200);
 			if ($label === '' || $value === '' || isset($seen[$id])) return;
 			$seen[$id] = true;

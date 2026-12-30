@@ -2888,7 +2888,7 @@ public function check_nonce_permission_efb($request) {
 			/* F07 upload fields (Uploads::check_field() and the ownership check). */
 			'maxFilesMsg', 'minFilesMsg', 'maxTotalMsg', 'fileNotOwned',
 			/* F05 choices (Choices::message(), Stock): Other, minimum / maximum, capacity, ranking. */
-			'otherOpt', 'otherReq', 'minSelM_', 'maxSelM_', 'soldOut', 'rnkReq',
+			'otherOpt', 'otherReq', 'minSelM_', 'maxSelM_', 'soldOut', 'rnkReq', 'optGone', 'recUploadUnavailable',
 			/* F04 numbers and calculations (Calc::check_row(), Calc::evaluate_form()). */
 			'numStepM_', 'numDecM_', 'numNanM_', 'calcErr', 'mcplen', 'mxcplen', 'rngOrder',
 			/* F17 name and address parts (Address_Schemes::check_row(), finish_rows()). */
@@ -8645,7 +8645,7 @@ public function check_nonce_permission_efb($request) {
 				$error_field_id = '';
 				continue;
 			}
-			$it = array_filter($submitted_values, function ($item) use ($f, $key, &$is_valid, &$email_recipients, &$validated_item, &$form_fields_array, &$still_processing, &$error_message, &$error_field_id, $form_condition, &$sms_notification_enabled, &$phone_numbers) {
+			$it = array_filter($submitted_values, function ($item) use ($f, $key, &$is_valid, &$email_recipients, &$validated_item, &$form_fields_array, &$still_processing, &$error_message, &$error_field_id, $form_condition, &$sms_notification_enabled, &$phone_numbers, $raw_passwords_efb) {
 				if ($still_processing == false) {
 					return;
 				}
@@ -8717,14 +8717,16 @@ public function check_nonce_permission_efb($request) {
 									$current_date = function_exists('wp_date') ? wp_date('Y-m-d') : gmdate('Y-m-d'); // the site's today (Formbuilder's min date says the same)
 									if (isset($f['milen']) && $f['milen'] != '') {
 										$f['milen'] = intval($f['milen']) == 1 ? $current_date : $f['milen'];
-										if ($f['milen'] != '' && (strtotime($f['milen']) > strtotime($item['value']) || strtotime($f['milen']) > strtotime($item['value']))) {
+										if ($f['milen'] != '' && strtotime($f['milen']) > strtotime($item['value'])) {
 											$is_valid = 0;
+											$error_message = $this->date_limit_text_efb('cal_err_before_min', $f['milen'], $error_message);
 										}
 									}
 									if (isset($f['mlen']) && $f['mlen'] != '') {
 										$f['mlen'] = intval($f['mlen']) == 1 ? $current_date : $f['mlen'];
-										if ($f['mlen'] != '' && (strtotime($f['mlen']) < strtotime($item['value']) || strtotime($f['mlen']) < strtotime($item['value']))) {
+										if ($f['mlen'] != '' && strtotime($f['mlen']) < strtotime($item['value'])) {
 											$is_valid = 0;
+											$error_message = $this->date_limit_text_efb('cal_err_after_max', $f['mlen'], $error_message);
 										}
 									}
 								} else {
@@ -8773,7 +8775,7 @@ public function check_nonce_permission_efb($request) {
 									$sms_notification_enabled = 1;
 									array_push($phone_numbers[1], $item['value']);
 								}
-								$l = isset($f['c_n']) && count($f['c_n']) >= 1 ? $f['c_n'] : ['all'];
+								$l = self::phone_codes_efb($f);
 								array_filter($l, function ($no) use ($item, &$is_valid) {
 									$pos = strrpos($item['value'], '+');
 									if ($pos !== false) {
@@ -8998,6 +9000,18 @@ public function check_nonce_permission_efb($request) {
 									}
 								}
 								if ($validated_item != null) $is_valid = 1;
+								// A name that is no choice (any more): said at the field, never left out of the entry without a word.
+								if (array_filter($rs, function ($v) use ($form_fields_array, $item) {
+									if (trim($v) === '') return false;
+									foreach ($form_fields_array as $fr) if (($fr['type'] ?? '') === 'option' && ($fr['parent'] ?? '') == $item['id_'] && $this->same_option_text_efb($fr['value'] ?? '', $v)) return false;
+									return true;
+								})) {
+									$is_valid = 0;
+									$error_message = $this->lanText['optGone'] ?? $error_message;
+									$validated_item = null;
+									$still_processing = false;
+									break;
+								}
 								$item['value'] = $validated_item;
 								$validated_item = $item;
 								// F05: minSelect / maxSelect on the server too (only the minimum was checked, in the page).
@@ -9034,6 +9048,7 @@ public function check_nonce_permission_efb($request) {
 										return;
 									}
 								}, ARRAY_FILTER_USE_BOTH);
+								if (!is_array($validated_item) && trim((string) ($item['value'] ?? '')) !== '') $error_message = $this->lanText['optGone'] ?? $error_message;
 							}
 							$still_processing = false;
 							break;
@@ -9329,12 +9344,9 @@ public function check_nonce_permission_efb($request) {
 									if ($date_value !== null) {
 										$item['value'] = $date_value;
 										$is_valid = 1;
-									} elseif (empty($f['required']) || (string) $f['required'] === '0') {
-										// An optional date nobody can read (an old cached page, a
-										// value filled in by another script) is dropped instead of
-										// refusing the whole submission over it.
-										$item['value'] = '';
-										$is_valid = 1;
+									} else {
+										// Said at the field, never dropped without a word: the page refuses the same dates.
+										$error_message = $this->lanText['enterValidDate'] ?? $error_message;
 									}
 								}
 							}
@@ -9415,6 +9427,8 @@ public function check_nonce_permission_efb($request) {
 								// End mask gate.
 								// F03 §18.3: a textarea newline arrives as "@n#" and counts as one character, as in the browser.
 								$l = mb_strlen(str_replace(array("\r\n", '@n#'), "\n", (string) ($item['value'] ?? '')), 'UTF-8');
+								// A password is measured as it was typed: cleaning makes "<" longer. Only dots are stored of it.
+								if ($f['type'] === 'password' && isset($raw_passwords_efb['f:' . $f['id_']])) $l = mb_strlen($raw_passwords_efb['f:' . $f['id_']], 'UTF-8');
 								$min_len = isset($f['milen']) ? (int) $f['milen'] : 0;
 								$max_len = isset($f['mlen']) ? (int) $f['mlen'] : 0;
 
@@ -10627,6 +10641,35 @@ public function check_nonce_permission_efb($request) {
 		return is_string($clean) ? trim($clean) : trim($value);
 	}
 
+	/** The beginnings of the numbers a phone field takes ('all' = any). The country list of the builder has a wrong or only one
+	 * of several codes for these countries, also in stored forms: theirs come from here, by the country (c_c). */
+	private static function phone_codes_efb($f) {
+		$l = isset($f['c_n']) && is_array($f['c_n']) ? array_values($f['c_n']) : array();
+		$c = isset($f['c_c']) && is_array($f['c_c']) ? array_values($f['c_c']) : array();
+		$own = array('as' => '1684', 'do' => '1809,1829,1849', 'gg' => '441481,447781,447839,447911', 'gp' => '590', 'jm' => '1876,1658', 'mf' => '590', 'pr' => '1787,1939', 'ss' => '211', 'sx' => '1721', 'va' => '39', 'yt' => '262');
+		$add = array();
+		foreach ($c as $i => $cc) {
+			$cc = is_scalar($cc) ? strtolower((string) $cc) : '';
+			if (!isset($own[$cc])) continue;
+			if (count($c) === count($l)) $l[$i] = null;
+			$add = array_merge($add, explode(',', $own[$cc]));
+		}
+		$l = array_merge(array_filter($l, static function ($n) { return is_scalar($n) && (string) $n !== ''; }), $add);
+		return $l ? $l : array('all');
+	}
+
+	/** "Please choose June 1, 2026 or a later date.": the owner's limit in the site's date format. */
+	private function date_limit_text_efb($key, $limit, $else) {
+		$at = strtotime((string) $limit . ' 12:00:00 UTC');
+		if (empty($this->lanText[$key]) || !$at) return $else;
+		return str_replace('%s', '<b><bdi>' . esc_html(function_exists('wp_date') ? wp_date(get_option('date_format') ?: 'F j, Y', $at, new \DateTimeZone('UTC')) : (string) $limit) . '</bdi></b>', $this->lanText[$key]);
+	}
+
+	/** The last day of the Persian month 12: 30 in a leap year (33-year rule, right for the years 1244 to 1472), else 29. */
+	private static function esfand_days_efb($y) {
+		return in_array($y % 33, array(1, 5, 9, 13, 17, 22, 26, 30), true) ? 30 : 29;
+	}
+
 	/**
 	 * A Jalali or Hijri date as YYYY-MM-DD with ASCII digits, or null when the
 	 * text is not a date. Persian/Arabic digits, "/" or "." and unpadded parts
@@ -10646,12 +10689,12 @@ public function check_nonce_permission_efb($request) {
 		}
 		$month = (int) $m[2];
 		$day   = (int) $m[3];
-		if ($month < 1 || $month > 12 || $day < 1 || (int) $m[1] > 1700) { // 2027: a year of the Gregorian calendar
+		if ($month < 1 || $month > 12 || $day < 1 || (int) $m[1] < 1200 || (int) $m[1] > 1700) { // 2027: a year of the Gregorian calendar
 			return null;
 		}
 		$max = 31;
 		if ('jalali' === $kind) {
-			$max = $month <= 6 ? 31 : 30;
+			$max = $month <= 6 ? 31 : ($month < 12 ? 30 : self::esfand_days_efb((int) $m[1]));
 		} elseif ('hijri' === $kind) {
 			$max = 30;
 		}
@@ -11171,7 +11214,11 @@ public function check_nonce_permission_efb($request) {
 	 */
 	private function same_option_text_efb($saved, $sent) {
 		if (!is_scalar($saved) || !is_scalar($sent)) return false;
-		return wp_specialchars_decode((string) $saved, ENT_QUOTES) === wp_specialchars_decode((string) $sent, ENT_QUOTES);
+		if ((string) $saved === (string) $sent) return true;
+		// Both cleaned the way the sent text already is, so tags or doubled spaces in a saved choice make no difference.
+		$text = static function ($s) { return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(\efb_text_field($s), ENT_QUOTES | ENT_HTML5, 'UTF-8'))); };
+		$saved = $text($saved);
+		return $saved !== '' && $saved === $text($sent);
 	}
 	public function dedupe_by_id_and_ob_efb(array $rows): array {
     $seen = [];

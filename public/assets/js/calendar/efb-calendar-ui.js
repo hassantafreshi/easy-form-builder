@@ -269,6 +269,7 @@
     if (this.text2) { this.text2.value = ''; }
     if (this.timeIn) { this.timeIn.value = ''; }
     this.render();
+    if (!this.cfg.required) { this.clearError(); }
     if (!opts.silent && previous) { this.fire(previous, opts.source || 'api'); }
   };
   Field.prototype.fire = function (previous, source) {
@@ -416,8 +417,11 @@
     return C.engines.get(this.cal).format({ y: l.y, m: l.m, d: l.d }, pattern || this.pattern(), this.cfg.locale, { digits: this.cfg.digits });
   };
   Field.prototype.parseTyped = function (text) {
+    // 1900 to 2100 in a Persian or Hijri box is the Gregorian date the visitor has at hand, not a day in 600 years.
+    var g = /^(persian|islamic)/.test(this.cal) ? C.engines.get('gregory').parse(text, this.pattern()) : null;
+    if (g && g.y >= 1900 && g.y <= 2100) { return U.localToIso(g, 'gregory', 0); }
     var p = C.engines.get(this.cal).parse(text, this.pattern());
-    return p ? U.localToIso(p, this.cal, this.cfg.cal_hijri_adjust) : null;
+    return !p ? null : U.localToIso(p, this.cal, this.cfg.cal_hijri_adjust);
   };
   /** Mask: digits only, the pattern's separators inserted, local digits shown (F06 §5.4). */
   Field.prototype.mask = function (inp, deleting) {
@@ -466,6 +470,11 @@
         if (prev) { self.fire(prev, 'typed'); }
       }
     });
+  };
+  /** Only one day of a range is there: said at the field; Next / Send stop at it (efb_advdate_typed_invalid_efb). */
+  Field.prototype.halfRange = function () {
+    if (this.isOpen || this.value || !this.text || !this.text2 || !U.normalize(this.text.value) === !U.normalize(this.text2.value)) { return; }
+    this.showError(tx(this.text && !U.normalize(this.text.value) ? 'cal_from' : 'cal_to') + ': ' + R.message({ code: 'required' }, this.cfg, this.cal, msgLang()));
   };
   Field.prototype.invalidTyped = function () {
     var prev = this.canonicalValue();
@@ -578,6 +587,7 @@
         else if (e.key === 'Enter' && mode === 'multiple') { e.preventDefault(); self.addTypedMulti(); }
       });
       if (typedOff) { inp.addEventListener('click', function () { self.open(); }); }
+      if (mode === 'range') { inp.addEventListener('blur', function () { setTimeout(function () { if (doc.activeElement !== self.text && doc.activeElement !== self.text2) { self.halfRange(); } }, 0); }); }
     });
     if (this.timeIn) {
       this.timeIn.setAttribute('inputmode', 'numeric');
@@ -634,7 +644,9 @@
   Field.prototype.close = function (focusBack) {
     if (!this.isOpen) { return; }
     this.isOpen = false;
+    var first = this.value ? null : this.pending; // the first day of a range, closed before the last one
     this.pending = null;
+    if (first && this.text) { this.text.value = this.fmt(first); if (this.text2) { this.text2.value = ''; } }
     if (this.dialog) { this.dialog.hidden = true; }
     if (this.backdrop) { this.backdrop.hidden = true; }
     [this.dialog, this.backdrop].forEach(function (x) { if (x) { x.removeAttribute('popover'); } });
@@ -642,6 +654,7 @@
     doc.removeEventListener('mousedown', this.outside, true);
     doc.removeEventListener('touchstart', this.outside, true);
     if (focusBack !== false) { (this.btn || this.text).focus(); }
+    if (first) { this.halfRange(); }
     this.emit('close', {});
   };
   Field.prototype.buildDialog = function () {

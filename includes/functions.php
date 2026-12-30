@@ -6542,6 +6542,8 @@ class efbFunction {
 			"selectAll" => static fn() => esc_html__('Select all','easy-form-builder'),
 			/* translators: F05 builder */
 			"selAllMax" => static fn() => esc_html__('“Select all” is hidden because the maximum is lower than the number of choices.','easy-form-builder'),
+			/* translators: a visitor chose something from a list and the site has taken it out of the list meanwhile */
+			"optGone" => static fn() => esc_html__('One of your choices is no longer available. Please choose again.','easy-form-builder'),
 			/* translators: F05 visitor: %1$s = the field label, %2$s = a number */
 			"minSelM_" => static fn() => esc_html__('Choose at least %2$s options in %1$s.','easy-form-builder'),
 			/* translators: F05 visitor: %1$s = the field label, %2$s = a number */

@@ -894,7 +894,8 @@ class Upload_Guard {
         $all  = self::quota_counters($context);
         foreach ($all as $i => $c) {
             if (Rate_Limit::reserve($c[0], $c[1], $slot, $end, $c[2])) continue;
-            self::$quota_hit = $c[0];
+            // Not counted although there was room: the database takes no writes, nobody sent too many files.
+            self::$quota_hit = (int) Rate_Limit::peek($c[0], $c[1], $slot) < (int) $c[2] ? 'db' : $c[0];
             foreach (array_slice($all, 0, $i) as $d) Rate_Limit::release($d[0], $d[1], $slot);
             return false;
         }
@@ -988,6 +989,7 @@ class Upload_Guard {
      * @return string
      */
     public static function quota_message($context = array()) {
+        if (self::$quota_hit === 'db') return esc_html__('Uploading is not available right now. Please try again.', 'easy-form-builder');
         // The counter starts again with the clock, not an hour after the first file: say how long that is.
         $window  = self::quota_window($context);
         $now     = class_exists('\\Emsfb\\Rate_Limit') ? Rate_Limit::time() : time();
