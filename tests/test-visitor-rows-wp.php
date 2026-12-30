@@ -75,6 +75,7 @@ t('4 no default: a value never gets in', $off('text', '', 'Autumn'), array(true,
 t('4 a default its own rules refuse is left out and stops nobody', $off('email', 'not an address', 'evil@example.com'), array(true, array()));
 t('4 markup in a sent value never gets in', $off('textarea', "a\nb", '<script>alert(1)</script>'), array(true, array('a@n#b')));
 t('4 number', $off('number', '12', '99'), array(true, array('12')));
+t('4 number written with a comma or Persian digits: the number the box shows', array($off('number', '12,5', '12.5'), $off('number', '۱۲', '12'), $off('range', '0', '7', array('milen' => '0', 'mlen' => '10'))), array(array(true, array('12.5')), array(true, array('12')), array(true, array('0'))));
 t('4 hidden "0" counts as shown', $off('text', 'Spring party', 'Autumn', array('hidden' => 0)), array(true, array('Spring party')));
 t('4 an administrator may still write there', $off('text', 'Spring party', 'Autumn', array(), array('admin_edit' => true)), array(true, array('Autumn')));
 $oo = array($opt('o1', 'f', 'Red'), $opt('o2', 'f', 'Blue'));

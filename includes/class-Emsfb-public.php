@@ -8573,6 +8573,8 @@ public function check_nonce_permission_efb($request) {
 				if ($own === '') continue;
 			}
 			if (in_array($type, array('text', 'textarea', 'email', 'tel', 'url', 'number', 'date', 'pdate', 'ardate', 'range', 'color', 'firstName', 'lastName', 'mobile', 'address_line', 'postalcode'), true)) {
+				// "12,5" and "۱۲" are the numbers the box shows
+				if ($type === 'number' || $type === 'range') { require_once __DIR__ . '/class-Emsfb-formbuilder.php'; $n = Formbuilder::number_default_efb((object) array('value' => $own)); if ($n !== '') $own = $n; }
 				$row['value'] = $type === 'textarea' ? str_replace(array("\r\n", "\n"), '@n#', $own) : $own;
 			} elseif (!isset($row['value']) || !is_scalar($row['value']) || (string) $row['value'] !== $own) continue;
 			$out[] = $row;

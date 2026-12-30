@@ -8431,7 +8431,8 @@ function addNewElement(elementId, rndm, editState, previewSate) {
          maxlen = valj_efb[iVJ].hasOwnProperty('mlen') ? valj_efb[iVJ].mlen :100;
         minlen = valj_efb[iVJ].hasOwnProperty('milen')  ? valj_efb[iVJ].milen :0;
         // The owner's own start (0 and below too); an optional slider without one shows a dash until it is moved, as on the page.
-        const startEfb = EFBInline.readNumber(valj_efb[iVJ].value === undefined || valj_efb[iVJ].value === null ? '' : valj_efb[iVJ].value) || '';
+        const ownEfb = valj_efb[iVJ].value === undefined || valj_efb[iVJ].value === null ? '' : String(valj_efb[iVJ].value);
+        const startEfb = (window.EFBInline && window.EFBInline.readNumber ? window.EFBInline.readNumber(ownEfb) : ownEfb) || '';
         const dashEfb = startEfb === '' && !(valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true);
         temp = startEfb !== '' ? startEfb : Math.round((Number(maxlen)+Number(minlen))/2);
         ui = `

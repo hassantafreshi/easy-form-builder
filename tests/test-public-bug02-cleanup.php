@@ -32,7 +32,8 @@ foreach ($lists as $where => $prefixes) {
 t("no 'wwww.' prefix is left in the public class", strpos($pub, 'wwww.') === false);
 
 /* Row 46 / 290: no statement is a bare comparison. */
-t('the disabled-field branch stops processing ($still_processing = false;)', preg_match('/\$is_valid = 0;\s*\n\s*\$still_processing = false;\s*\n\s*\/\/ Name the field/', $pub) === 1);
+// The branch itself is gone: the rows of a disabled field get the owner's default before the loop (test-visitor-rows-wp.php).
+t('a disabled field never takes what the browser sent', strpos($pub, 'list($submitted_values, $owner_only_efb) = $this->disabled_default_rows_efb(') !== false);
 $noop = preg_match_all('/^\s*\$[A-Za-z_][A-Za-z0-9_]*\s*===?\s*(?:true|false|\d+)\s*;/m', $pub . "\n" . $fb, $mm);
 t('no statement in the public or builder class is a comparison that does nothing', $noop === 0, implode(' | ', $mm[0] ?? array()));
 

@@ -66,6 +66,9 @@ $old = efb_git_blob($root, '33b01c40^', $cat);
 if ($old === null) { echo "[SKIP] $cat: no git history for 33b01c40^ here\n"; $skip++; }
 else {
 	$a = json_decode($old, true); $b = json_decode((string) file_get_contents("$root/$cat"), true);
+	// Changed on purpose since: the mask of a Jordanian IBAN takes all of its 30 characters.
+	foreach (array(&$a, &$b) as &$side) array_walk_recursive($side, static function (&$v) { if (is_string($v) && strpos($v, 'JO99 aaaa 9999 ') === 0) $v = 'JO'; });
+	unset($side);
 	t("$cat decodes to the same data, in the same order, as before its reformat", is_array($a) && $a !== array() && serialize($a) === serialize($b));
 }
 

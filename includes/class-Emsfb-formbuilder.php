@@ -377,7 +377,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	 * The default of a number, price or slider as the clean number a number box takes: ۱۲٫۵ and 12,50 as an owner writes them
 	 * (twin of EFBInline.readNumber() for one number without its sign of money); '' when it is none.
 	 */
-	private static function number_default_efb($vj) {
+	public static function number_default_efb($vj) {
 		$v = self::default_efb($vj);
 		if ($v === '') return '';
 		$v = str_replace(array('−', '٬', "\u{00A0}", "\u{202F}", ' ', "'"), array('-', '', '', '', '', ''), $v);
