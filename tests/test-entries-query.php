@@ -29,6 +29,7 @@ function t($name, $actual, $expected) {
 	$failed++;
 }
 require __DIR__ . '/entries-test-db.php';
+require_once __DIR__ . '/../includes/json-efb.php';
 if (!function_exists('emsfb_json_normalize_efb')) { function emsfb_json_normalize_efb($s) { return str_replace('\\"', '"', (string) $s); } }
 if (!function_exists('wp_create_nonce')) { function wp_create_nonce($a) { return 'nonce-' . $a; } }
 class EfbJsonExit extends Exception { public $data; public function __construct($d) { $this->data = $d; parent::__construct('json'); } }

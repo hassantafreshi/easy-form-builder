@@ -37,6 +37,7 @@ class WP_Error {
 }
 function is_wp_error($x) { return $x instanceof WP_Error; }
 require __DIR__ . '/entries-test-db.php';
+require_once __DIR__ . '/../includes/json-efb.php';
 if (!function_exists('emsfb_json_normalize_efb')) { function emsfb_json_normalize_efb($s) { return str_replace('\\"', '"', (string) $s); } }
 if (!function_exists('get_setting_Emsfb')) { function get_setting_Emsfb($m = 'decoded') { return isset($GLOBALS['efb_settings']) ? (object) $GLOBALS['efb_settings'] : new stdClass(); } }
 if (!function_exists('efb_plan_at_least_efb')) { function efb_plan_at_least_efb($need) { $rank = array('free' => 0, 'free_plus' => 1, 'pro' => 2); return $rank[$GLOBALS['efb_plan']] >= $rank[$need]; } }
