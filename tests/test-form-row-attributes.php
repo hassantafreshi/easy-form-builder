@@ -165,7 +165,7 @@ try { $x = efb_ra_render(efb_ra_form(function ($k, $v) { return in_array($k, arr
 t('empty limits and columns of a field do not stop the page', is_array($x) && count($x) === count(EFB_RA_TYPES) + 2, isset($err) ? $err : '');
 $x = null;
 try { $x = efb_ra_render(efb_ra_form(function ($k, $v, $opt) { return $opt && $k === 'price' ? '' : $v; }))['payMultiselect']; } catch (\Throwable $e) { $x = null; $err = $e->getMessage(); }
-t('a paid multiselect with an empty price shows 0.00 (the page does not stop)', is_string($x) && strpos($x, '0.00 USD') !== false, isset($err) ? $err : substr((string) $x, 0, 80));
+t('a paid multiselect with an empty price shows a price of 0 in the form\'s currency (the page does not stop)', is_string($x) && preg_match('/efb-crrncy"><bdi>[^<\d]*0[^<\d]*<\/bdi>/', $x) === 1, isset($err) ? $err : substr((string) $x, 0, 80));
 
 $notes = array();
 set_error_handler(function ($no, $msg) use (&$notes) { if (strpos($msg, 'kindx') !== false) $notes[] = $msg; return true; });

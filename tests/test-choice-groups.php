@@ -50,7 +50,7 @@ foreach (array('select', 'paySelect') as $ty) {
 	preg_match_all('/<optgroup label="([^"]*)">(.*?)<\/optgroup>/s', $h, $m);
 	$inside = array_map(function ($x) { preg_match_all('/data-op="(o\d)"/', $x, $mm); return $mm[1]; }, $m[2]);
 	t("1 {$ty}: two <optgroup>, labels escaped, the right choices inside", array($m[1], $inside), array(array('Fruit', 'Veg &amp; &quot;greens&quot;'), array(array('o1', 'o2'), array('o3'))));
-	t("1 {$ty}: Loose and Last stay outside any group", (bool) preg_match('/<\/optgroup>\s*<option[^>]*data-op="o4"/s', $h) && (bool) preg_match('/data-op="o0"[^>]*>Loose<\/option>\s*<optgroup/s', $h), true);
+	t("1 {$ty}: Loose and Last stay outside any group", (bool) preg_match('/<\/optgroup>\s*<option[^>]*data-op="o4"/s', $h) && (bool) preg_match('/data-op="o0"[^>]*>Loose' . ($ty === 'paySelect' ? ' \([^()<\d]*1[^()<\d]*\)' : '') . '<\/option>\s*<optgroup/s', $h), true);
 }
 foreach (array('multiselect', 'payMultiselect') as $ty) {
 	$h = grp_render($ty, $G);
