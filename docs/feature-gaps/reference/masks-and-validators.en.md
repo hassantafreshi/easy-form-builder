@@ -1576,7 +1576,7 @@ shows `label[admin locale]` and the placeholder. Selecting a preset fills placeh
 | Oman | `om.postal_code` | Omani postal code / کد پستی عمان / الرمز البريدي العماني | `999` | — | secondary |
 | Jordan | `jo.mobile` | Jordanian mobile number / شماره موبایل اردن / رقم الهاتف المتنقل الأردني | `079 999 9999` | — | secondary |
 | Jordan | `jo.national_number` | Jordanian national number / شماره ملی اردن / الرقم الوطني الأردني | `9999999999` | — | unverified |
-| Jordan | `jo.iban` | Jordanian IBAN / شبا اردن / رقم الآيبان الأردني | `JO99 aaaa 9999 **** **** **** **` | iso7064_mod97_10 | secondary |
+| Jordan | `jo.iban` | Jordanian IBAN / شبا اردن / رقم الآيبان الأردني | `JO99 aaaa 9999 **** **** **** **** **` | iso7064_mod97_10 | secondary |
 | Jordan | `jo.postal_code` | Jordanian postal code / کد پستی اردن / الرمز البريدي الأردني | `99999` | — | secondary |
 | Iraq | `iq.mobile` | Iraqi mobile number / شماره موبایل عراق / رقم الهاتف المحمول العراقي | `0799 999 9999` | — | secondary |
 | Iraq | `iq.iban` | Iraqi IBAN / شبا عراق / رقم الآيبان العراقي | `IQ99 aaaa 9999 9999 9999 999` | iso7064_mod97_10 | secondary |

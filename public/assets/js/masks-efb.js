@@ -1002,6 +1002,17 @@
     return h;
   }
   /**
+   * fieldExample(fd, placeholder): the example a message names. The owner's placeholder is one when it holds a digit (often
+   * it only repeats the field's name); else the rule's own. Twin: Masks::field_example().
+   */
+  function fieldExample(fd, placeholder) {
+    placeholder = String(placeholder || '');
+    if (/\d/.test(normalizeDigits(placeholder)) || !fd || !fd.def) { return placeholder; }
+    if (fd.kind === 'numeric') { return numFormat(fd.def, fd.def.digits ? '1234.5' : '1234'); }
+    return (fd.kind === 'preset' && typeof fd.def.placeholder === 'string' && fd.def.placeholder) || placeholder;
+  }
+
+  /**
    * fieldMessage(code, name, example, text): the visitor message for a failure code. text holds the
    * translated phrases (mskFormat_, mskChecksum_, mskRule_, mskIncomplete_); English fallbacks otherwise.
    */
@@ -1025,7 +1036,7 @@
     toStoredCustom: toStoredCustom, toNationalDisplay: toNationalDisplay, formatDisplay: formatDisplay,
     CUSTOM_CHECKSUMS: CUSTOM_CHECKSUMS, MAX_INPUT: MAX_INPUT, MAX_CUSTOM_MASK: MAX_CUSTOM_MASK, checkMask: checkMask,
     dataOnly: dataOnly, finishMask: finishMask, splitAlternatives: splitAlternatives, fieldCheck: fieldCheck, fieldFormatter: fieldFormatter,
-    bindField: bindField, fieldMessage: fieldMessage, hasStrict: hasStrict, strictDef: strictDef, applyCase: applyCase,
+    bindField: bindField, fieldExample: fieldExample, fieldMessage: fieldMessage, hasStrict: hasStrict, strictDef: strictDef, applyCase: applyCase,
     numDef: numDef, numParse: numParse, numFormat: numFormat, numLive: numLive, cmpDec: cmpDec,
     luhn: luhn, luhnCheckDigit: luhnCheckDigit, verhoeff: verhoeff, verhoeffCheckDigit: verhoeffCheckDigit,
     iban: iban, ibanCheckDigits: ibanCheckDigits, IBAN_LENGTHS: IBAN_LENGTHS, mod97: mod97,

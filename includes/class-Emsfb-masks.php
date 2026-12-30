@@ -1316,6 +1316,18 @@ class Masks {
 		return array('ok' => true, 'code' => null, 'value' => $v);
 	}
 
+	/**
+	 * A submitted value of a numeric mask that keeps the clean number: the page sends "1234.5" whatever signs the box
+	 * shows, so a number as the page writes it is read as one ("," as the decimal sign made 12.50 into 1250). Everything
+	 * else (more decimals than the mask has, zeros the page never sends) is read as typed.
+	 */
+	public static function num_parse_sent($def, $raw) {
+		if (preg_match('/^-?\d+(?:\.(\d+))?$/D', (string) $raw, $m) && (!isset($m[1]) || ($def['fixed'] ? strlen($m[1]) === $def['digits'] : strlen($m[1]) <= $def['digits'] && substr($m[1], -1) !== '0'))) {
+			$def = array_merge($def, array('group' => '', 'radix' => '.', 'prefix' => '', 'suffix' => ''));
+		}
+		return self::num_parse($def, $raw);
+	}
+
 	private static function num_group_int($def, $int) {
 		if ($def['group'] === '' || strlen($int) <= 3) {
 			return $int;
@@ -1752,7 +1764,7 @@ class Masks {
 		$display = isset($f['mask_store']) && $f['mask_store'] === 'display';
 		try {
 			if ($fd['kind'] === 'numeric') {
-				$r = self::num_parse($fd['def'], $v);
+				$r = $display ? self::num_parse($fd['def'], $v) : self::num_parse_sent($fd['def'], $v);
 				$stored = $r['ok'] ? ($display ? self::num_format($fd['def'], $r['value']) : $r['value']) : '';
 			} elseif ($fd['kind'] === 'custom') {
 				$r = self::validate_custom($fd['def'], $v);
@@ -1843,19 +1855,27 @@ class Masks {
 	}
 
 	/**
+	 * The example a message names. The owner's placeholder is one when it holds a digit (often it only repeats the field's
+	 * name); else the rule's own. Twin: EfbMasks.fieldExample().
+	 */
+	private static function field_example($fd, $placeholder) {
+		if (preg_match('/\d/', self::normalize($placeholder, array())) || !$fd || !isset($fd['def'])) {
+			return $placeholder;
+		}
+		if ($fd['kind'] === 'numeric') {
+			return self::num_format($fd['def'], $fd['def']['digits'] ? '1234.5' : '1234');
+		}
+		return $fd['kind'] === 'preset' && !empty($fd['def']['placeholder']['en']) ? $fd['def']['placeholder']['en'] : $placeholder;
+	}
+
+	/**
 	 * Translated message for a failure code. $lan holds the phrases (mskFormat_, mskChecksum_, mskRule_,
 	 * mskIncomplete_); English fallbacks are used for any missing key.
 	 */
 	public static function message($code, $f, $lan) {
 		$lan = is_array($lan) ? $lan : array();
 		$name = isset($f['name']) ? (string) $f['name'] : '';
-		$example = '';
-		$fd = self::field_def($f);
-		if (isset($f['placeholder']) && is_string($f['placeholder']) && $f['placeholder'] !== '') {
-			$example = $f['placeholder'];
-		} elseif ($fd && $fd['kind'] === 'preset' && isset($fd['def']['placeholder']['en'])) {
-			$example = $fd['def']['placeholder']['en'];
-		}
+		$example = self::field_example(self::field_def($f), isset($f['placeholder']) && is_string($f['placeholder']) ? $f['placeholder'] : '');
 		$t = array(
 			'mskFormat_' => 'The %1$s field is not in the correct format (example: %2$s).',
 			'mskChecksum_' => '%s is not valid. Please check the digits for typos.',

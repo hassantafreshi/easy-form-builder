@@ -1367,15 +1367,6 @@ function efb_ascii_digits_efb(str) {
     if (al) al.remove();
   });
 })();
-/* QA2-003: a number box (type="number") drops Persian / Arabic digits; they are typed or pasted as 0-9 instead. */
-document.addEventListener('beforeinput', function (e) {
-  const el = e.target, d = typeof e.data === 'string' ? e.data : (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
-  if (!el || el.type !== 'number' || !/[\u0660-\u0669\u06F0-\u06F9\u066B]/.test(d || '')) return;
-  e.preventDefault();
-  el.value = (e.inputType === 'insertReplacementText' ? '' : el.value) + efb_ascii_digits_efb(d).replace(/\u066B/g, '.').replace(/[^0-9.\-]/g, '');
-  el.dispatchEvent(new Event('input', { bubbles: true }));
-  el.dispatchEvent(new Event('change', { bubbles: true }));
-}, true);
 /* An email address as the visitor meant it: Persian/Arabic digits to 0-9,
  * invisible direction marks and spaces removed, a fullwidth "@" or a Persian
  * decimal separator for the dot mapped back. These made correct Gmail
@@ -1457,7 +1448,7 @@ function efb_mask_error_efb(el, code, fd) {
   let row = null;
   try { row = get_structure_by_form_id_efb(el.dataset.formid || 0).find(x => x.id_ === el.dataset.vid); } catch (e) {}
   const name = row && row.name ? String(row.name) : String(el.getAttribute('aria-label') || '');
-  const example = String(el.getAttribute('placeholder') || '') || (fd && fd.kind === 'preset' && fd.def.placeholder ? fd.def.placeholder : '');
+  const example = EfbMasks.fieldExample(fd, el.getAttribute('placeholder'));
   const text = (typeof ajax_object_efm !== 'undefined' && ajax_object_efm && ajax_object_efm.text) ? ajax_object_efm.text : {};
   const msg = EfbMasks.fieldMessage(code, name, example, text);
   el.className = colorBorderChangerEfb(el.className, "border-danger");

@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
 if (!function_exists('efb_inline_api')) {
 	/** ['version' => 1, 'features' => [...], 'script' => handle, 'global' => 'EFBInline']. */
 	function efb_inline_api() {
-		return array('version' => 1, 'features' => array('field_error', 'live_region', 'summary', 'focus', 'server_errors', 'timing', 'unsaved', 'digits', 'list'), 'script' => 'efb-inline-js', 'global' => 'EFBInline');
+		return array('version' => 1, 'features' => array('field_error', 'live_region', 'summary', 'focus', 'server_errors', 'timing', 'unsaved', 'digits', 'list', 'read_number'), 'script' => 'efb-inline-js', 'global' => 'EFBInline');
 	}
 }
 

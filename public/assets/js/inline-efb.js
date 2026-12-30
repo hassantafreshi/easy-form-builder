@@ -9,7 +9,9 @@
  *    (a radio group: the chosen or first choice; a select; a phone; a file button), focus on a step;
  *  - "blur" timing for any form (attach(): nothing while typing, checked when leaving a changed field,
  *    cleared while typing once right, every field on Send) and a "leave this page?" warning while unsent;
- *  - numbers in the page's digits and lists joined the page's way (Intl), for messages.
+ *  - numbers in the page's digits and lists joined the page's way (Intl), for messages;
+ *  - readNumber(): a number as a person writes it (12,50 · ۱۲٫۵ · 1.250,50) as the clean one, and the same while typing in
+ *    the plugin's number boxes, on a form's page and in the builder.
  *
  * The form runtime (core-efb.js) keeps its own checks and calls these; another add-on (the customer portal)
  * can call attach() on its own form. Nothing here talks to the server: the server stays authoritative and its
@@ -357,6 +359,144 @@
     return { check: check, reset: () => { form.querySelectorAll(sel).forEach((el) => { st.delete(el); clearError(el); }); hideSummary(form); } };
   }
 
+  /* ------------------------------------------------------------------ numbers a person writes */
+  /** The languages of a page that write 12,50 and 1.250. */
+  const COMMA = /^(de|es|it|nl|pt|tr|id|da|el|ro|hr|sl|sr|vi|fr|ru|pl|cs|sv|nb|nn|fi|uk|sk|hu|bg|lt|lv|et|kk|uz|az|ka|be|mk|sq|bs|is)(-|$)/i;
+  const commaPage = () => { const l = D() ? locale() : ''; return COMMA.test(l) && !/^(de-CH|es-(MX|US|DO|GT|PA|PE|PR|SV|HN|NI))/i.test(l); };
+  const ascii = (v) => S(v).replace(/[۰-۹٠-٩０-９]/g, (c) => { const n = c.charCodeAt(0); return String(n - (n >= 0xFF10 ? 0xFF10 : n >= 0x6F0 ? 0x6F0 : 0x660)); });
+  const grouped = (p) => p.length > 1 && /^\d{1,3}$/.test(p[0]) && p[p.length - 1].length === 3 && (p.slice(1).every((x) => x.length === 3) || (p[0].length < 3 && p.slice(1, -1).every((x) => x.length === 2)));
+  /**
+   * A number as a person writes it, as the clean number a form stores: 12,50 · ۱۲٫۵ · 1.250,50 · 1 250,5 · € 12.50 → 12.50 …
+   * '' for nothing, null when it is not one number. One comma before exactly three digits is a thousands sign ("1,500"),
+   * on a page whose language writes a decimal comma a decimal sign; opt.ask: null there, so that the caller can ask.
+   * opt.money (an amount): there "1.500" is 1500 on such a page.
+   */
+  function readNumber(v, opt) {
+    opt = opt || {};
+    const local = /[۰-۹٠-٩]/.test(S(v)), comma = opt.comma === undefined ? commaPage() : opt.comma;
+    let s = ascii(v).replace(/[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '').replace(/[\u2212\u2010-\u2015\uFE63\uFF0D]/g, '-')
+      .replace(/\uFF0E/g, '.').replace(/[\uFF0C\u060C]/g, ',').replace(/[\s\u2007\u2009\u202F]/g, ' ').replace(/[’`]/g, "'").trim();
+    s = s.replace(/^(-?) *(?:\p{Sc}|[%\u066A]) */u, '$1').replace(/ *(?:\p{Sc}|[%\u066A])$/u, '');
+    if (s === '') return '';
+    if (s.length > 40) return null;
+    const neg = s.charAt(0) === '-';
+    if (neg) s = s.slice(1).trim();
+    if (local) s = s.replace(/^(\d+)\/(\d*)$/, '$1\u066B$2'); // ۱۲/۵ is how Persian writes 12.5
+    if (!/^[\d ,.'\u066B\u066C]*\d[\d ,.'\u066B\u066C]*$/.test(s)) return null;
+    const marks = s.replace(/\d/g, ''), last = marks.charAt(marks.length - 1), kinds = Array.from(new Set(marks));
+    let head = s, tail = null;
+    const cut = () => { const i = s.lastIndexOf(last); head = s.slice(0, i); tail = s.slice(i + 1); };
+    if (last && /[,.\u066B]/.test(last) && marks.indexOf(last) === marks.length - 1) {
+      if (kinds.length > 1) cut(); // 1.250,50
+      else if (last === '\u066B' || !(grouped(s.split(last)) && s.charAt(0) !== '0')) cut(); // 12,50 · 0,125 · 1250,125
+      else if (last === ',') { if (opt.ask) return null; if (comma) cut(); } // 1,500
+      else if (!(opt.money && comma)) cut(); // 1.500
+      else if (opt.ask) return null;
+    }
+    const g = head.replace(/\d/g, '');
+    if (g !== '') { // what is left are thousands signs, of one kind and in their places
+      if (/\u066B/.test(g) || new Set(g).size > 1 || !grouped(head.split(g.charAt(0)))) return null;
+      head = head.split(g.charAt(0)).join('');
+    }
+    if (head === '' && !tail) return null;
+    const out = (head.replace(/^0+(?=\d)/, '') || '0') + (tail ? '.' + tail : '');
+    return (neg && /[1-9]/.test(out) ? '-' : '') + out;
+  }
+
+  /*
+   * A number box (type="number") drops what it does not know: "12,50" became 1250, "۱۲٫۵" became 5. Here the number is
+   * read as it was typed (raw, while keys follow each other) and the box holds the clean one. Where the caret was moved
+   * a sign still goes in at its place. Only boxes of the plugin (class efb).
+   */
+  const typed = new WeakMap();
+  let own = false;
+  const numBox = (el) => el && el.tagName === 'INPUT' && el.type === 'number' && el.closest && el.closest('.efb') ? el : null;
+  const isMoney = (el) => el.classList.contains('payefb') || el.hasAttribute('data-efb-money');
+  const emptyBox = (el) => el.value === '' && !(el.validity && el.validity.badInput);
+  const fire = (el, k) => el.dispatchEvent(new Event(k, { bubbles: true }));
+  function put(el, str, all) {
+    own = true;
+    try { if (all) el.select(); if (D().execCommand && D().execCommand('insertText', false, str)) return true; } catch (e) { /* below */ } finally { own = false; }
+    return false;
+  }
+  function whole(el, str) {
+    if (put(el, str, true) && (str.slice(-1) === '.' || Number(el.value) === Number(str))) return;
+    if (str.slice(-1) !== '.') { el.value = str; fire(el, 'input'); const t = typed.get(el); if (t) t.late = true; }
+  }
+  /** One more character of the text a person types; the box shows the number it makes. */
+  function took(el, ch) {
+    const t = typed.get(el) || { raw: null };
+    typed.set(el, t);
+    if (el.value === ch) { t.raw = ch; return; } // the first one, or it took the place of what was selected
+    if (t.raw === null) return;
+    t.raw += ch;
+    const want = readNumber(t.raw, { money: isMoney(el) }), open = /[.,\u066B\u060C\uFF0C]$/.test(ch) && !/[^\d\-].*[^\d\-]$/.test(t.raw);
+    if (want === null || want === '') return;
+    if (el.value === '' ? !open : Number(el.value) !== Number(want)) whole(el, want + (open ? '.' : ''));
+  }
+  function start(el, moved) { if (numBox(el)) typed.set(el, { raw: emptyBox(el) ? '' : null, late: moved && (typed.get(el) || {}).late }); }
+  function numbers(doc) {
+    doc.addEventListener('focusin', (e) => start(e.target), true);
+    doc.addEventListener('pointerdown', (e) => start(e.target, true), true);
+    doc.addEventListener('keydown', (e) => { if (/^(Arrow|Home|End|Page)/.test(e.key || '')) start(e.target, true); }, true);
+    doc.addEventListener('beforeinput', (e) => {
+      const el = numBox(e.target);
+      if (!el || own || /^delete|Composition/.test(e.inputType || '')) return;
+      const d = typeof e.data === 'string' ? e.data : (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+      if (!d) return;
+      const t = typed.get(el) || { raw: emptyBox(el) ? '' : null }, money = isMoney(el);
+      typed.set(el, t);
+      if (Array.from(d).length > 1) { // pasted, or put in by the keyboard
+        const n = readNumber(d, { money: money });
+        if (n === null || n === '' || n === d) return;
+        e.preventDefault();
+        if (e.inputType === 'insertReplacementText' || !put(el, n, false)) whole(el, n);
+        t.raw = null;
+        return;
+      }
+      if (money && /[eE+]/.test(d)) { e.preventDefault(); return; }
+      const c = ascii(d).replace(/[\u2212\u2010-\u2015\uFE63\uFF0D]/, '-');
+      if (c !== d) t.local = true;
+      const key = d === '/' && (t.local || /^(fa|ps|ur|ckb)/i.test(locale(el))) ? '\u066B' : d, mark = /[,\u060C\u066B\uFF0C]/.test(key) || (t.raw && d === '.' && /[^\d\-]/.test(t.raw));
+      if (c === d && !mark) return;
+      e.preventDefault();
+      if (!mark) { // ۵: the same key as 5
+        t.next = c;
+        if (!put(el, c, false)) { const n = readNumber((t.raw === null ? el.value : t.raw) + c, { money: money }); if (n) { if (t.raw !== null) t.raw += c; t.next = ''; whole(el, n); } }
+        return;
+      }
+      if (t.raw === null) { if (el.value.indexOf('.') === -1) put(el, '.', false); return; }
+      if (!/\d/.test(t.raw) || /[^\d]$/.test(t.raw)) return; // a sign without a digit before it
+      if (/[^\d\-]/.test(t.raw)) { // a second sign: the first ones were thousands signs, or this one is
+        t.raw += key;
+        const n = readNumber(t.raw, { money: money });
+        if (n !== null) whole(el, n + (/[.\u066B]/.test(key) || new Set(t.raw.replace(/[\d\-]/g, '')).size > 1 ? '.' : ''));
+        return;
+      }
+      t.next = key;
+      if (!put(el, '.', false)) { t.raw += key; t.next = ''; }
+    }, true);
+    doc.addEventListener('input', (e) => {
+      const el = numBox(e.target);
+      if (!el) return;
+      const t = typed.get(el);
+      if (!t) return;
+      if (t.next) { const n = t.next; t.next = ''; took(el, n); return; }
+      if (own) return;
+      if (e.inputType === 'insertText' && typeof e.data === 'string' && e.data.length === 1) { took(el, e.data); return; }
+      t.raw = e.inputType && /^delete/.test(e.inputType) ? (emptyBox(el) ? '' : (el.value || null)) : (emptyBox(el) ? '' : null);
+    }, true);
+    doc.addEventListener('focusout', (e) => {
+      const el = numBox(e.target), t = el && typed.get(el);
+      if (!t) return;
+      const n = t.raw && /[^\d\-.]/.test(t.raw) ? readNumber(t.raw, { money: isMoney(el) }) : null;
+      typed.delete(el);
+      if (n && (el.value === '' || Number(el.value) !== Number(n))) { el.value = n; t.late = true; }
+      if (t.late) fire(el, 'change');
+    }, true);
+  }
+  if (D() && D().addEventListener) numbers(D());
+
   /* ------------------------------------------------------------------ "leave this page?" */
   const dirty = new Set();
   let bound = false;
@@ -385,8 +525,8 @@
 
   const api = {
     version: 1,
-    features: ['field_error', 'live_region', 'summary', 'focus', 'server_errors', 'timing', 'unsaved', 'digits', 'list'],
-    T, num, list, plain, locale,
+    features: ['field_error', 'live_region', 'summary', 'focus', 'server_errors', 'timing', 'unsaved', 'digits', 'list', 'read_number'],
+    T, num, readNumber, list, plain, locale,
     setError, clearError, isShown, msgOf, hostOf, fieldId,
     live, announce, target, focusField, focusStep, summary, hideSummary, applyServer, labelOf,
     attach, watch, clean, isDirty, later, busy: () => down,

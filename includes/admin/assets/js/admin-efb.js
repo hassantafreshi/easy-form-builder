@@ -2715,7 +2715,7 @@ function efb_mask_preview_fd_efb(el) {
 }
 function efb_mask_preview_error_efb(el, code, fd) {
   const row = valj_efb.find((x) => x.id_ === el.dataset.vid);
-  const example = String(el.getAttribute('placeholder') || '') || (fd.kind === 'preset' && fd.def.placeholder ? fd.def.placeholder : '');
+  const example = EfbMasks.fieldExample(fd, el.getAttribute('placeholder'));
   const msg = EfbMasks.fieldMessage(code, row && row.name ? String(row.name) : '', example, efb_var.text);
   el.className = colorBorderChangerEfb(el.className, 'border-danger');
   const vd = document.getElementById(`${el.id}-message`);
@@ -11109,7 +11109,7 @@ function efb_preview_field_msg_efb(el) {
   if (r.type === 'url' && !/^https?:\/\/\S+\.\S+/i.test(val)) return T('enterValidURL', 'Please enter a valid URL.');
   if (typeof r.mask_preset === 'string' && r.mask_preset !== '' && typeof EfbMasks !== 'undefined') {
     const fd = efb_mask_preview_fd_efb(el);
-    if (fd) { const m = EfbMasks.fieldCheck(fd, el.value); if (!m.ok) return EfbMasks.fieldMessage(m.code, String(r.name || ''), String(el.getAttribute('placeholder') || ''), { mskFormat_: T('mskFormat_', ''), mskChecksum_: T('mskChecksum_', ''), mskRule_: T('mskRule_', ''), mskRange_: T('mskRange_', ''), mskIncomplete_: T('mskIncomplete_', '') }); }
+    if (fd) { const m = EfbMasks.fieldCheck(fd, el.value); if (!m.ok) return EfbMasks.fieldMessage(m.code, String(r.name || ''), EfbMasks.fieldExample(fd, el.getAttribute('placeholder')), { mskFormat_: T('mskFormat_', ''), mskChecksum_: T('mskChecksum_', ''), mskRule_: T('mskRule_', ''), mskRange_: T('mskRange_', ''), mskIncomplete_: T('mskIncomplete_', '') }); }
   }
   const n = (v) => (v === undefined || v === null || String(v).trim() === '' ? NaN : Number(v));
   if (['number', 'range', 'prcfld'].includes(r.type)) {

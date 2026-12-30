@@ -248,7 +248,9 @@ efbm_check('validate_field_keys accepts an unmasked row', Masks::validate_field_
 
 // message()
 $lan = array('mskFormat_' => 'F:%1$s|%2$s', 'mskChecksum_' => 'C:%s', 'mskRule_' => 'R:%s', 'mskIncomplete_' => 'I:%s');
-efbm_check('message format uses the field placeholder', Masks::message('format', array('name' => 'M', 'placeholder' => 'ex', 'mask_preset' => 'ir.mobile'), $lan) === 'F:M|ex');
+efbm_check('message format uses the field placeholder', Masks::message('format', array('name' => 'M', 'placeholder' => 'ex 0912', 'mask_preset' => 'ir.mobile'), $lan) === 'F:M|ex 0912');
+efbm_check('a placeholder that only names the field is no example: the rule\'s own', Masks::message('format', array('name' => 'M', 'placeholder' => 'Mobile', 'mask_preset' => 'ir.mobile'), $lan) === 'F:M|0912 345 6789'
+	&& Masks::message('format', array('name' => 'Prix', 'placeholder' => 'Prix', 'mask_preset' => 'numeric', 'num_group' => ' ', 'num_radix' => ',', 'num_digits' => '2'), $lan) === 'F:Prix|1 234,5');
 efbm_check('message format falls back to the catalog example', Masks::message('format', array('name' => 'M', 'mask_preset' => 'ir.mobile'), $lan) === 'F:M|0912 345 6789');
 efbm_check('message checksum / rule / empty', Masks::message('checksum', array('name' => 'N'), $lan) === 'C:N' && Masks::message('rule', array('name' => 'N'), $lan) === 'R:N' && Masks::message('empty', array('name' => 'N'), $lan) === 'I:N');
 efbm_check('message English fallback', Masks::message('checksum', array('name' => 'N'), array()) === 'N is not valid. Please check the digits for typos.');

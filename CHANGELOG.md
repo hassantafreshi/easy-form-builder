@@ -31,6 +31,12 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   phone, password, web address and e-mail are said by the page at once, with their number, and an e-mail address is stored
   as it was typed or refused at its field, never changed into another one; an `&` in it is taken.
   Tests: `tests/test-page-typed-answers.js`, `tests/test-visitor-rows-wp.php`.
+* Fixed: a number is the number that was typed, everywhere. "12,50" in a number field, a price, a slider's box, a
+  calculation or a number mask with a decimal comma is 12.50 (it was stored as 125, 1250 or 1250.00), and so are
+  "۱۲٫۵", "۱۲/۵" and "1.250,50", typed or pasted; a value set before (12.5) is shown with the field's own signs; a
+  number mask takes its own suffix and a space as thousands sign; its message names a real example ("1.234,5 €"), not
+  the field's name; the Jordanian IBAN mask takes an IBAN of Jordan.
+  Tests: `tests/test-number-boxes.js`, `tests/test-numbers-one-reading.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.
