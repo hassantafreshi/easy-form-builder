@@ -44,6 +44,8 @@ input[type="email"]::-webkit-input-placeholder.efb {    text-align: right;}
     margin: 0 0 0 3px;
 }
 @media screen and (max-width: 782px) {
+  /* The buttons of a field are wider than the rest beside this margin: the page moved sideways. */
+  .btn-edit-holder.efb, .col-md-6 .efb.btn-edit-holder { margin-left: 0 !important; margin-right: 0 !important; }
     .top_circle-efb-1, .top_circle-efb-2 {		display: none !important;}
      #alert_content_efb {		position: absolute;margin: 15% 5%;z-index: 1070 !important;width: 70%;}
      .efb.listContent{		width: max-content!important;}

@@ -1954,7 +1954,7 @@ a.navbar-brand.efb,a.nav-link.efb {	text-decoration: none !important;
     .btn-edit-holder {
         gap: 8px !important;
         padding: 5px;
-        margin-left: 20%!important;
+        margin-left: 0 !important;
     }
     /* No vertical padding on the field holders: it would give the zero-height box a
        height again and bring the hover/tap jump back. The buttons carry their own

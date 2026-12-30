@@ -55,6 +55,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   box, is named below it and after a Save, and is never dropped in silence; a number or time that cannot be used gives
   way to the last good one.
   Test: `tests/test-advdate-builder-ui.js`.
+* Fixed: on a phone the builder no longer moves sideways when a map field is in the form; a map's position reads from
+  left to right in right-to-left languages.
 * Fixed: a stroke of a signature that ends outside its box is part of the signature.
 * Changed: a form gives each visitor 7 uploads an hour more than 3 per file, so a fourth take or choice does not lock it; the
   ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this

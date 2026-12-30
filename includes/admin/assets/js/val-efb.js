@@ -2133,15 +2133,15 @@ function show_setting_window_efb(idset, opts) {
         <!--  not   advanced-->
         ${Nadvanced}
         <label for="letEl" class="efb  form-label  mt-2">${efb_var.text.latitude}</label>
-        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="${efb_var.text.exDot} 49.24803870604257" id="letEl" required value="${efb_esc_efb(valj_efb[indx].lat)}">
+        <input type="text" dir="ltr" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="${efb_var.text.exDot} 49.24803870604257" id="letEl" required value="${efb_esc_efb(valj_efb[indx].lat)}">
         <label for="lonEl" class="efb  form-label  mt-2">${efb_var.text.longitude}</label>
-        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="${efb_var.text.exDot}  -123.10512829684463" id="lonEl" required value="${efb_esc_efb(valj_efb[indx].lng)}">
+        <input type="text" dir="ltr" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="${efb_var.text.exDot}  -123.10512829684463" id="lonEl" required value="${efb_esc_efb(valj_efb[indx].lng)}">
         <label for="lonEl" class="efb  form-label  mt-2">${efb_var.text.zoom}</label>
-        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="13 " id="zoomMapEl" required value="${efb_esc_efb(valj_efb[indx].zoom)}">
+        <input type="text" dir="ltr" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder="13 " id="zoomMapEl" required value="${efb_esc_efb(valj_efb[indx].zoom)}">
         <label for="marksEl" class="efb  form-label  mt-2">${efb_var.text.points.toUpperCase()}
         ${efb_help_link_efb('pickupByUser', efb_var.text.elpo || efb_var.text.locationPicker)}
         </label>
-        <input type="text" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder=${efb_var.text.exDot}  1" id="marksEl" required value="${efb_esc_efb(valj_efb[indx].mark)}">
+        <input type="text" dir="ltr" data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb h-d-efb mb-1" placeholder=${efb_var.text.exDot}  1" id="marksEl" required value="${efb_esc_efb(valj_efb[indx].mark)}">
         <!--  not   advanced-->
         <div class="efb  d-grid gap-2">
   ${efbValAdvBtn()}
