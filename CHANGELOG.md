@@ -21,6 +21,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   add-ons, what they need besides and their data; a map appears also when every script waits for the visitor's first touch,
   and a visitor back from paying sees the confirmation.
   Test: `tests/test-public-page-weight-wp.php`.
+* Fixed: "Other" of a Check Box or a Box Checklist keeps the whole text (it kept the first letter or one answer for every
+  letter), two choices with the same text are two answers, and a Box Checklist is checked like every other field: an answered
+  or optional one is never "required", a required empty one says it at itself and stops Next and Send.
+  Tests: `tests/test-page-choice-answers.js`, `tests/test-visitor-rows-wp.php`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

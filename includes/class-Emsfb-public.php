@@ -8897,14 +8897,17 @@ public function check_nonce_permission_efb($request) {
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 								$validated_item = null;
 								$rs = explode("@efb!", $item['value']);
-								array_filter($form_fields_array, function ($fr) use ($item, &$validated_item, $rs) {
-									// "&amp;" in a template option vs the "&" the browser sends
+								foreach ($form_fields_array as $fr) {
+									if (!isset($item['type'], $fr['type'], $fr['value'], $fr['parent']) || $fr['type'] != 'option' || $fr['parent'] != $item['id_']) continue;
+									// "&amp;" in a template option vs the "&" the browser sends. A sent name is one choice: of two
+									// choices with the same text each takes one of them (both used to take both, 2 became 4).
 									foreach ($rs as $k => $v) {
-										if (isset($item['type'])  && $fr['type'] == "option" && isset($fr['value']) && isset($v) && $this->same_option_text_efb($fr['value'], $v) &&  $fr['parent'] == $item['id_']) {
-											$validated_item == null ? $validated_item = $v . '@efb!' : $validated_item = $validated_item . $v . '@efb!';
-										}
+										if (!$this->same_option_text_efb($fr['value'], $v)) continue;
+										$validated_item = $validated_item . $v . '@efb!';
+										unset($rs[$k]);
+										break;
 									}
-								});
+								}
 								if ($validated_item != null) $is_valid = 1;
 								$item['value'] = $validated_item;
 								$validated_item = $item;

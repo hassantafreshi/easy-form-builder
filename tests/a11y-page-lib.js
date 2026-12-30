@@ -47,7 +47,7 @@ function pageHtml(forms, opts) {
   <link rel="stylesheet" href="/f/bootstrap.min-efb.css"><link rel="stylesheet" href="/f/style-efb.css">${rtl ? '<link rel="stylesheet" href="/f/admin-rtl-efb.css">' : ''}
   <script>var ajax_object_efm = ${JSON.stringify(ajax)}; var efb_var = ajax_object_efm;</script></head><body class="${rtl ? 'rtl' : ''}"><main>${opts.before || ''}${body}</main>
   <script src="/f/jquery.min-efb.js"></script><script src="/f/new-efb.js"></script><script src="/f/response-viewer-efb.js"></script>
-  ${opts.noInline ? '' : '<script src="/f/inline-efb.js"></script>'}<script src="/f/core-efb.js"></script></body></html>`;
+  ${opts.noInline ? '' : '<script src="/f/inline-efb.js"></script>'}${(opts.scripts || []).map((x) => `<script src="/r/${x}"></script>`).join('')}<script src="/f/core-efb.js"></script></body></html>`;
 }
 
 async function launch() {
@@ -63,7 +63,8 @@ async function launch() {
   }
 }
 
-/** Open the page; opts: dir, lang, viewport, submit(body) → JSON answer of the submit route, noInline, ctx (context options). */
+/** Open the page; opts: dir, lang, viewport, submit(body) → JSON answer of the submit route, noInline,
+ * scripts (more of the plugin's scripts, by path, before core-efb.js), route(route, url) → true when it answered, ctx (context options). */
 async function open(browser, forms, opts) {
   opts = opts || {};
   const ctx = await browser.newContext(Object.assign({ viewport: opts.viewport || { width: 1280, height: 900 } }, opts.ctx || {}));
@@ -77,12 +78,14 @@ async function open(browser, forms, opts) {
       const f = path.join(ROOT, FILES[u.pathname.slice(3)]);
       return rt.fulfill({ status: 200, contentType: f.endsWith('.css') ? 'text/css' : 'application/javascript', body: fs.readFileSync(f) });
     }
+    if (opts.route && opts.route(rt, u)) return undefined;
+    if (u.pathname.startsWith('/r/')) return rt.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(ROOT, u.pathname.slice(3))) });
     if (u.pathname === '/form') return rt.fulfill({ status: 200, contentType: 'text/html', body: html });
     if (u.pathname.indexOf('forms/message/add') !== -1 && opts.submit) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(opts.submit(rt.request().postData())) });
     if (u.pathname.indexOf('session/prepare') !== -1) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, sid: 'sid1', nonce: 'n' }) });
     return rt.fulfill({ status: 204, body: '' });
   });
-  await page.goto('http://site.test/form');
+  await page.goto('http://site.test/form' + (opts.query || ''));
   await page.waitForFunction(() => typeof valj_efb_new !== 'undefined' && document.querySelector('.emsFormBuilder_v[data-efb-init="1"]'), null, { timeout: 10000 });
   await page.waitForTimeout(300);
   return { ctx, page };

@@ -770,8 +770,14 @@ async function fun_sendBack_emsFormBuilder(ob) {
   if (sendBack_emsFormBuilder_pub.length>0) {
     let indx = get_row_sendback_by_id_efb_v4(ob.id_,form_id);
     if (indx != -1 && ob.type != "switch" && (sendBack_emsFormBuilder_pub[indx].type == "checkbox" || sendBack_emsFormBuilder_pub[indx].type == "payCheckbox" || sendBack_emsFormBuilder_pub[indx].type == "multiselect" || sendBack_emsFormBuilder_pub[indx].type == "payMultiselect" || sendBack_emsFormBuilder_pub[indx].type == "chlCheckBox")) {
-      indx = sendBack_emsFormBuilder_pub.findIndex(x => x.id_ === ob.id_ && x.value == ob.value && Number((x && x.hasOwnProperty('form_id')) ? x.form_id : form_id) === Number(form_id));
-      indx == -1 ? sendBack_emsFormBuilder_pub.push(ob) : sendBack_emsFormBuilder_pub.splice(indx, 1);
+      /* One row per choice, found by the choice (id_ob), not by its text: "Other" typed letter by letter left a row for each
+         letter, and the second of two choices with the same text took the first one's row away. A choice is taken back in
+         handle_change_event_efb_v4(). */
+      const choice_efb = /checkbox/i.test(sendBack_emsFormBuilder_pub[indx].type) && ob.id_ob;
+      indx = sendBack_emsFormBuilder_pub.findIndex(x => x && x.id_ === ob.id_ && (choice_efb ? x.id_ob === ob.id_ob : x.value == ob.value) && Number(x.hasOwnProperty('form_id') ? x.form_id : form_id) === Number(form_id));
+      if (indx == -1) sendBack_emsFormBuilder_pub.push(ob);
+      else if (choice_efb) sendBack_emsFormBuilder_pub[indx] = Object.assign({}, sendBack_emsFormBuilder_pub[indx], ob);
+      else sendBack_emsFormBuilder_pub.splice(indx, 1);
     }
     else if(indx != -1 && ob.value == "@file@" ){
       /* F07: a field of several files keeps one row per stored file (id_ob = the stored name);
@@ -5046,6 +5052,7 @@ async function handle_change_event_efb_v4(el ,form_id=0){
           }
           return ;
         }
+        if (/checkbox/i.test(ob.type)) return; // not ticked and no answer of it: nothing to keep
        }
       break;
     case "select-one":
@@ -5486,7 +5493,7 @@ async function fun_validation_efb_v4(form_id) {
     }
     // F17: the Saudi "short address or full address" group: with a valid short code the other parts are optional.
     if (row > 1 && window.EFBNameAddr && valj_efb[row].cmp_grp && window.EFBNameAddr.notRequired(valj_efb[row], form_id)) continue;
-    if (row > 1 && valj_efb[row].required == true && current_s_efb == valj_efb[row].step && valj_efb[row].type != "chlCheckBox") {
+    if (row > 1 && valj_efb[row].required == true && current_s_efb == valj_efb[row].step) {
       const id = valj_efb[row].type == "yesNo" ? `${valj_efb[row].id_}_yn` : (fun_el_select_in_efb(valj_efb[row].type) == false ? `${valj_efb[row].id_}_` : `${valj_efb[row].id_}_options`);
       let el = efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_-message`);
       let inputEl = efb_get_by_id_in_form_efb(form_id, id);
@@ -5552,46 +5559,6 @@ async function fun_validation_efb_v4(form_id) {
           if (state == true) { state = false; idi = valj_efb[row].id_ }
         }
       }
-    }else if (row > 1 && valj_efb[row].type == "chlCheckBox" && current_s_efb == valj_efb[row].step && !(_wrapper_v && (_wrapper_v.classList.contains('d-none') || _wrapper_v.classList.contains('efb-anim-hide')))){
-      name_field = valj_efb[row].name;
-      idi = valj_efb[row].id_;
-      efb_steps_debug_efb('validation:chl-checkbox-field', {
-        form_id: form_id,
-        current_step: current_s_efb,
-        field_id: idi,
-        field_name: name_field
-      });
-      fun_noti_chlcheckbox = (idi,name_field,id_noti_message,form_id) => {
-         const vd = idi+"_chl";
-          state = false;
-
-          const messag = efb_var.text.sfmcfop.replace('%s',`<b>${name_field}</b>`);
-          noti_message_efb_v4(messag, 'danger' ,id_noti_message ,form_id);
-
-      }
-        let state_of_ch = true;;
-        const msgEl = efb_get_by_id_in_form_efb(form_id, idi+'_-message');
-        const wrapperEl = efb_get_by_id_in_form_efb(form_id, idi);
-        const em = sendBack_emsFormBuilder_pub.find(x => x.id_ob == idi && efb_row_belongs_to_form_efb(x, form_id));
-        if(em==undefined || em==null ){
-            // Use custom required message if set, otherwise use default
-            const chlFieldMsg = valj_efb[row].hasOwnProperty('customRequiredMsg') && valj_efb[row].customRequiredMsg.length > 0 ? valj_efb[row].customRequiredMsg : defaultMsg;
-            const chlMsg = chlFieldMsg;
-            if (msgEl) {
-              msgEl.textContent = chlMsg;
-              show_msg_efb(msgEl);
-            }
-
-            if (wrapperEl) wrapperEl.classList.add('bg-warning');
-
-        }else if(em.id_ob == idi && em.hasOwnProperty('qty')==false && em.qty == "" && em.value.length == 0 ) {
-          fun_noti_chlcheckbox(idi,name_field,id_noti_message,form_id);
-
-        }else{
-            if (msgEl) hide_msg_efb(msgEl);
-            if (wrapperEl) wrapperEl.classList.remove('bg-warning');
-        }
-
     }
   }
   } finally { efb_bulk_efb--; }
