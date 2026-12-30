@@ -1533,6 +1533,8 @@ function santize_string_efb(str){
 window.addEventListener('offline', (e) => {  });
 window.addEventListener('online', (e) => {  });
  function fun_show_val_range_efb(id ){
+  const s = document.getElementById(id+'_');
+  if (s && s.dataset.efbUntouched) { delete s.dataset.efbUntouched; s.removeAttribute('aria-valuetext'); }
   document.getElementById(id+'_rv').innerText=document.getElementById(id+'_').value;
  }
  santize_string_efb = (str) => {

@@ -368,6 +368,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 		return ['maxlen' => $maxlen, 'minlen' => $minlen];
 	}
 
+	/** A field's default as text; '' when the owner set none ("0" is one). */
+	private static function default_efb($vj) {
+		return isset($vj->value) && is_scalar($vj->value) ? trim((string) $vj->value) : '';
+	}
+
+	/**
+	 * The default of a number, price or slider as the clean number a number box takes: ۱۲٫۵ and 12,50 as an owner writes them
+	 * (twin of EFBInline.readNumber() for one number without its sign of money); '' when it is none.
+	 */
+	private static function number_default_efb($vj) {
+		$v = self::default_efb($vj);
+		if ($v === '') return '';
+		$v = str_replace(array('−', '٬', "\u{00A0}", "\u{202F}", ' ', "'"), array('-', '', '', '', '', ''), $v);
+		$v = str_replace(array('۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹', '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '،', '٫'), array('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '.'), $v);
+		if (strpos($v, ',') !== false && strpos($v, '.') !== false) {
+			$dec = strrpos($v, ',') > strrpos($v, '.') ? ',' : '.';
+			$v = str_replace($dec, '.', str_replace($dec === ',' ? '.' : ',', '', $v));
+		} elseif (preg_match('/^-?[1-9]\d{0,2}(,\d{3})+$/D', $v)) {
+			$v = str_replace(',', '', $v);
+		} else {
+			$v = str_replace(',', '.', $v);
+		}
+		return preg_match('/^-?\d{1,15}(\.\d{1,6})?$/D', $v) ? $v : '';
+	}
+
 	/** Min / Max of a number or price box: values (-10, 0.5), as the submit check reads them; 0 or nothing as Max is none. */
 	private static function number_limits_efb($vj) {
 		$num = static function ($v) { $v = is_scalar($v) ? trim((string) $v) : ''; return preg_match('/^-?\d{1,15}(\.\d{1,6})?$/D', $v) ? $v : ''; };
@@ -611,7 +636,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		$corener = isset($vj->corner) ? $vj->corner : 'rounded-3';
 		$required = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
-		$value = !empty($vj->value) ? 'value="' . esc_attr($vj->value) . '"' : '';
+		$default = self::default_efb($vj);
+		// A number box takes 0-9 only; one with number settings is a text box that reads its own signs.
+		if ($type === 'number' && $default !== '' && strpos($default, '{') === false) $default = self::number_default_efb($vj);
+		$value = $default !== '' ? 'value="' . esc_attr($default) . '"' : '';
 		// F08: a default with visitor tags ({get:…}, {user:…}, {date:…}) is resolved in the browser (data-st-value).
 		if (!empty($vj->value) && is_string($vj->value) && strpos($vj->value, '{') !== false) {
 			list($dv_efb, $dv_attr_efb) = $this->st_attr_efb($vj->value, 'default', 'data-st-value');
@@ -1682,7 +1710,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$required = ($vj->required ?? null) == 1 || ($vj->required ?? null) == true ? 'required' : '';
 		$ariaRequired = ($vj->required ?? null) == 1 ? 'true' : 'false';
 		$ariaDescribedBy = !empty($vj->message) ? 'aria-describedby="' . $vj->id_ . '-des"' : '';
-		$value = !empty($vj->value) ? 'value="' . esc_attr($vj->value) . '"' : '';
+		$value = self::default_efb($vj) !== '' ? 'value="' . esc_attr($vj->value) . '"' : '';
 		$readonly = $previewSate != true ? 'readonly' : '';
 		$classes =  str_replace(',', ' ', $vj->classes ?? '') ?? '';
 		$onlyCountries = isset($vj->c_c) && count($vj->c_c) > 0 ? $vj->c_c : '';
@@ -3437,20 +3465,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$classes .= str_replace(',', ' ', $vj->classes ?? '') ?? '';
 					$maxlen = isset($vj->mlen) ? $vj->mlen : 100;
 					$minlen = isset($vj->milen) ? $vj->milen : 0;
-					$temp = $vj->value > 0 ? $vj->value : round(((float) $maxlen + (float) $minlen) / 2);
+					// The owner's own start (0 and below too), on the steps of the slider; else the middle, and an optional slider
+					// nobody touched shows a dash, as the entry has no answer then.
+					$start = self::number_default_efb($vj);
+					$temp = $start !== '' ? $start : round(((float) $maxlen + (float) $minlen) / 2);
 					$readonlyAttr = $disabled === "disabled" ? 'readonly' : '';
 					$requiredAttr = (($vj->required ?? null) == 1 || ($vj->required ?? null) == true) ? 'required' : '';
 					$ariaRequiredAttr = (($vj->required ?? null) == 1) ? 'true' : 'false';
-					$valueAttr = $temp ? sprintf('value="%s"', $temp) : '';
+					if ($start === '') $readonlyAttr = trim($readonlyAttr . ' data-efb-untouched="1"' . ($requiredAttr === '' ? ' aria-valuetext="–"' : ''));
 					// F04: a one-handle slider with a step or a number format: step="…", and its value shown formatted
 					// by calc-efb.js (data-numcfg); a slider without the keys renders as before.
 					if (class_exists('\\Emsfb\\Calc') && \Emsfb\Calc::is_f4($vj)) {
 						$rg_efb = \Emsfb\Calc::range_setup($vj, isset($this->valj_efb[0]) ? $this->valj_efb[0] : null);
 						$readonlyAttr = trim($readonlyAttr . ' step="' . esc_attr($rg_efb['step']) . '" data-efb-range1="1" data-numcfg="' . esc_attr(wp_json_encode(\Emsfb\Calc::client_config($rg_efb['cfg']), JSON_UNESCAPED_UNICODE)) . '"');
+					} elseif ($start !== '' && (float) $maxlen > (float) $minlen) { // without a step the browser moves by 1 from the minimum
+						$temp = (string) max((float) $minlen, min((float) $maxlen, (float) $minlen + round((float) $start - (float) $minlen)));
 					}
 
 					$ui = sprintf(
-						'%1$s <div class="efb %2$s ' . $this->mobile_pos[3] . ' px-0 mx-0 ttEfb show" id="%3$s-f"> %4$s <div class="efb slider m-0 p-2 %5$s %6$s efb1 %7$s" data-css="%8$s" id="%3$s-range"> <input type="%9$s" class="efb input-efb px-2 mb-0 emsFormBuilder_v w-100 %10$s efbField" data-id="%3$s-el" data-vid="%3$s" data-formid="%8$s" id="%3$s_" oninput="fun_show_val_range_efb(\'%3$s\')" %11$s min="%12$s" max="%13$s" aria-required="%14$s" aria-label="%15$s" %16$s %17$s> <p id="%3$s_rv" class="efb mx-1 py-0 my-1 fs-6 text-darkb">%18$s</p> </div> %19$s',
+						'%1$s <div class="efb %2$s ' . $this->mobile_pos[3] . ' px-0 mx-0 ttEfb show" id="%3$s-f"> %4$s <div class="efb slider m-0 p-2 %5$s %6$s efb1 %7$s" data-css="%8$s" id="%3$s-range"> <input type="%9$s" class="efb input-efb px-2 mb-0 emsFormBuilder_v w-100 %10$s efbField" data-id="%3$s-el" data-vid="%3$s" data-formid="%8$s" id="%3$s_" oninput="fun_show_val_range_efb(\'%3$s\')" %11$s min="%12$s" max="%13$s" value="%20$s" aria-required="%14$s" aria-label="%15$s" %16$s %17$s> <p id="%3$s_rv" class="efb mx-1 py-0 my-1 fs-6 text-darkb">%18$s</p> </div> %19$s',
 						$label,
 						$pos[3],
 						$element_Id,
@@ -3462,14 +3495,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 						'range',
 						'range',
 						$requiredAttr,
-						$minlen,
-						$maxlen,
+						esc_attr($minlen),
+						esc_attr($maxlen),
 						$ariaRequiredAttr,
 						$this->st_aria_efb($vj->name),
 						$aire_describedby,
 						$readonlyAttr,
-						$temp ?: 50,
-						$desc
+						$start === '' && $requiredAttr === '' ? '–' : esc_html($temp),
+						$desc,
+						esc_attr($temp)
 					);
 
 					$dataTag = $elementId;
@@ -3981,7 +4015,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						$rndm,
 						htmlspecialchars($vj->placeholder),
 						$form_id,
-						($vj->value && strlen($vj->value) > 0) ? 'value="' . htmlspecialchars($vj->value) . '"' : '',
+						($default = self::number_default_efb($vj)) !== '' ? 'value="' . esc_attr($default) . '"' : '',
 						$aire_describedby,
 
 						$maxlen,

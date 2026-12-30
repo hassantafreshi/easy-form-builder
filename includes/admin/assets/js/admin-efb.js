@@ -3613,10 +3613,24 @@ let change_el_edit_Efb = (el) => {
 
         if (el.dataset.tag != 'yesNo' && el.dataset.tag != 'heading' && el.dataset.tag != 'textarea' && el.dataset.tag != 'link') {
           c= sanitize_text_efb(el.value);
+          if (['number', 'range', 'prcfld'].includes(valj_efb[indx].type) && !/\{/.test(c)) {
+            // The start of a number: read as it is written (۱۲, 12,50), kept as the clean number; no number: said, the old one back.
+            // Of a slider with two handles: both ends, 20..60 or 20 – 60.
+            const dual = valj_efb[indx].type == 'range' && valj_efb[indx].range_mode === 'dual', read = (v) => EFBInline.readNumber(v, { money: valj_efb[indx].type == 'prcfld' });
+            const ends = dual && c !== '' ? c.split(/\s*(?:\.\.|–|—|\s-\s)\s*/).map(read) : [];
+            const nr = el.validity && el.validity.badInput ? null : dual && c !== '' ? (ends.length === 2 && ends.every((x) => x) && Number(ends[0]) <= Number(ends[1]) ? ends.join('..') : null) : read(c);
+            if (nr === null) {
+              el.value = valj_efb[indx].value || '';
+              alert_message_efb('', String(efb_var.text.mskFormat_ || efb_var.text.mnvvXXX_).replace('%1$s', '<b>' + efb_var.text.defaultValue + '</b>').replace('%s', '<b>' + efb_var.text.defaultValue + '</b>').replace('%2$s', dual ? '20 – 60' : '12.50'), 15, 'warning');
+              break;
+            }
+            c = nr;
+            if (el.value !== c) el.value = c;
+          }
           document.getElementById(`${valj_efb[indx].id_}_`).value = c;
           valj_efb[indx].value = c;
            if(valj_efb[indx].type=='range'){
-            document.getElementById(`${valj_efb[indx].id_}_rv`).textContent = c;
+            document.getElementById(`${valj_efb[indx].id_}_rv`).textContent = c === '' ? '–' : c.replace('..', ' – ');
            }
         } else if (el.dataset.tag == 'heading' ||el.dataset.tag == 'link' ||el.dataset.tag == 'textarea') {
           c= el.dataset.tag=='textarea' ? sanitize_text_efb(el.value ,true) : sanitize_text_efb(el.value);
@@ -8401,14 +8415,17 @@ function addNewElement(elementId, rndm, editState, previewSate) {
         }
          maxlen = valj_efb[iVJ].hasOwnProperty('mlen') ? valj_efb[iVJ].mlen :100;
         minlen = valj_efb[iVJ].hasOwnProperty('milen')  ? valj_efb[iVJ].milen :0;
-        temp =valj_efb[iVJ].value>0 ? valj_efb[iVJ].value :Math.round((Number(valj_efb[iVJ].mlen)+Number(valj_efb[iVJ].milen))/2) ;
+        // The owner's own start (0 and below too); an optional slider without one shows a dash until it is moved, as on the page.
+        const startEfb = EFBInline.readNumber(valj_efb[iVJ].value === undefined || valj_efb[iVJ].value === null ? '' : valj_efb[iVJ].value) || '';
+        const dashEfb = startEfb === '' && !(valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true);
+        temp = startEfb !== '' ? startEfb : Math.round((Number(maxlen)+Number(minlen))/2);
         ui = `
         ${label}
         <div class="efb ${pos[3]} col-sm-12 px-0 mx-0 ttEfb show  "  id='${rndm}-f'>
           ${ttip}
           <div class="efb slider m-0 p-2 ${valj_efb[iVJ].el_height}  ${valj_efb[iVJ].el_text_color} efb1 ${valj_efb[iVJ].classes.replace(`,`, ` `)}" data-css="${rndm}" id='${rndm}-range'>
-          <input type="${elementId}"  class="efb input-efb px-2 mb-0 emsFormBuilder_v w-100  ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField" data-id="${rndm}-el" data-vid='${rndm}' id="${rndm}_" oninput="fun_show_val_range_efb('${rndm}')"  ${valj_efb[iVJ].value.length > 0 ? `value ="${temp}"` : ''} min="${minlen}" max="${maxlen}" aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}>
-          <p id="${rndm}_rv" class="efb mx-1 py-0 my-1 fs-6 text-darkb">${temp||50}</p>
+          <input type="${elementId}"  class="efb input-efb px-2 mb-0 emsFormBuilder_v w-100  ${valj_efb[iVJ].required == 1 || valj_efb[iVJ].required == true ? 'required' : ''}  efbField" data-id="${rndm}-el" data-vid='${rndm}' id="${rndm}_" oninput="fun_show_val_range_efb('${rndm}')"  min="${efb_esc_efb(minlen)}" max="${efb_esc_efb(maxlen)}" value="${temp}" ${startEfb === '' ? `data-efb-untouched="1"${dashEfb ? ' aria-valuetext="–"' : ''}` : ''} aria-required="${valj_efb[iVJ].required==1 ? true : false}" aria-label="${efb_esc_efb(valj_efb[iVJ].name)}" ${aire_describedby} ${previewSate != true ? 'readonly' : ''} ${disabled =="disabled" ? 'readonly' :''}>
+          <p id="${rndm}_rv" class="efb mx-1 py-0 my-1 fs-6 text-darkb">${dashEfb ? '–' : temp}</p>
           </div>
           ${desc}`
         dataTag = elementId;

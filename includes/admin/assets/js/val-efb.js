@@ -1284,7 +1284,7 @@ function show_setting_window_efb(idset, opts) {
       `
     const valueEls = `
     <label for="valueEl" class="efb  mt-3"><i class="efb bi-cursor-text fs-7 ${iconMarginGlobal}"></i>${efb_var.text.value}</label>
-      <input type="${valj_efb[indx].type!="range" ? "text" :'number' }"  data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb mb-3" data-tag="${valj_efb[indx].type}" id="valueEl" placeholder="${efb_var.text.defaultValue}" ${efb_box_value_efb(valj_efb[indx].value)}>
+      <input type="${valj_efb[indx].type!="range" || valj_efb[indx].range_mode === 'dual' ? "text" :'number" step="any' }"  data-id="${idset}" class="efb elEdit text-muted form-control border-d rounded-4 efb mb-3" data-tag="${valj_efb[indx].type}" id="valueEl" placeholder="${efb_var.text.defaultValue}" ${efb_box_value_efb(valj_efb[indx].value)}>
       `
     const valueTextereaEls = `
     <label for="valueEl" class="efb  mt-3"><i class="efb bi-cursor-text fs-7 ${iconMarginGlobal}"></i>${efb_var.text.value}</label>

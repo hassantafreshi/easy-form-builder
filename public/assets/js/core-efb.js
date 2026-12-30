@@ -548,8 +548,8 @@ function efb_init_fields_in_efb(root) {
                 let indx = valj_efb.findIndex(x => x.id_ === id);
                if( indx==-1 ){
                   break;
-                }else if( indx!=-1 && valj_efb[indx].hasOwnProperty('value') && valj_efb[indx].value==""){
-                  break;
+                }else if(!valj_efb[indx].hasOwnProperty('value') || String(valj_efb[indx].value).trim()==="" || el.dataset.efbUntouched){
+                  break; // the middle nobody chose is no answer
                 }
                 handle_change_event_efb_v4(el,form_id);
               }
@@ -4895,6 +4895,23 @@ function efb_go_to_step_direct(form_id, targetStep) {
   return true;
 }
 
+/* The number a slider stands at becomes the answer (of one handle or two). */
+async function efb_slider_take_efb(el, form_id) {
+  const box = el.closest ? el.closest('[data-efb-range2="1"]') : null;
+  if (box) {
+    if (window.EFBCalc && EFBCalc.sliders) EFBCalc.sliders.update(box, box.querySelector('.efb-range2-lo'));
+    return;
+  }
+  if (typeof fun_show_val_range_efb === 'function' && el.dataset.efbUntouched) { delete el.dataset.efbUntouched; el.removeAttribute('aria-valuetext'); if (el.dataset.efbRange1 !== '1') fun_show_val_range_efb(el.dataset.vid); else el.dispatchEvent(new Event('input', { bubbles: true })); }
+  await handle_change_event_efb_v4(el, form_id);
+}
+/* A click, Enter or Space on a slider that stands right already chooses that number. */
+['click', 'keydown'].forEach((k) => document.addEventListener(k, (e) => {
+  const el = e.target;
+  if (!el || el.tagName !== 'INPUT' || el.type !== 'range' || !el.closest || (k === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+  const box = el.closest('[data-efb-range2="1"]');
+  if ((box || el).dataset.efbUntouched && !el.disabled) efb_slider_take_efb(el, (box || el).dataset.formid || 0);
+}));
 async function handle_change_event_efb_v4(el ,form_id=0){
   let valj_efb = get_structure_by_form_id_efb(form_id);
   slice_sback=(i)=>{
@@ -5690,6 +5707,11 @@ async function fun_validation_efb_v4(form_id) {
           continue;
         }
       }
+    }
+    // A slider always stands at a number: a required one that nobody moved is sent with the number the visitor saw.
+    if (row > 1 && s === -1 && valj_efb[row].type === 'range' && valj_efb[row].required == true && current_s_efb == valj_efb[row].step) {
+      const rg = efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_`);
+      if (rg && rg.value !== '') { await efb_slider_take_efb(rg, form_id); s = get_row_sendback_by_id_efb_v4(valj_efb[row].id_, form_id); }
     }
     // F17: the Saudi "short address or full address" group: with a valid short code the other parts are optional.
     if (row > 1 && window.EFBNameAddr && valj_efb[row].cmp_grp && window.EFBNameAddr.notRequired(valj_efb[row], form_id)) continue;

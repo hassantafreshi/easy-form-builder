@@ -53,6 +53,14 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the phone box, and choosing another country afterwards is enough. Next and Send also read every other box, tick and mark
   that was filled in without an event.
   Test: `tests/test-page-mobile-answer.js`.
+* Fixed: a slider sends what it shows. It starts at the number the owner set, also 0 or below (it stood in the middle
+  and that was stored); a required one that nobody moved is sent with the number shown (it was refused as empty); an
+  optional one shows a dash until it is moved, clicked or taken with Enter, as the entry has no answer then. The same
+  with two handles, whose start is set as "20 – 60".
+  Tests: `tests/test-slider-and-default-values.js`, `tests/test-range-dual-server.php`.
+* Fixed: a default of 0, "۱۲" or "12,5" reaches the visitor and the entry (the box stayed empty), and the field's
+  panel shows a default or placeholder of one character and the default of a long text again.
+  Test: `tests/test-slider-and-default-values.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

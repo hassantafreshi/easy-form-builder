@@ -55,6 +55,14 @@ $hr = render_one(efb_fr_field('b', 'range', array('range_mode' => 'dual', 'milen
 t('dir rtl on a right-to-left site', strpos($hr, 'dir="rtl" role="group"') !== false, true);
 $h1 = render_one(efb_fr_field('s', 'range', array('milen' => '0', 'mlen' => '10', 'num_step' => '0.5')));
 t('a one-handle slider with a step: step="0.5" and data-efb-range1', strpos($h1, 'step="0.5" data-efb-range1="1"') !== false, true);
+// QA "numbers": what nobody set and nobody moved is a dash, what is sent is what is shown.
+$two = static function ($x) { return render_one(efb_fr_field('s', 'range', array_merge(array('milen' => '0', 'mlen' => '100', 'range_mode' => 'dual'), $x))); };
+$d1 = $two(array('required' => '0'));
+$d2 = $two(array('required' => '1'));
+$d3 = $two(array('value' => '20..60'));
+t('two handles, optional, no pair of the owner: a dash, marked as not moved', array(substr_count($d1, 'data-efb-untouched="1"'), substr_count($d1, 'aria-valuetext="–"'), (bool) preg_match('/id="s_rv"[^>]*>–</', $d1)), array(1, 2, true));
+t('two handles, required: the pair shown is the pair sent', array(substr_count($d2, 'data-efb-untouched="1"'), (bool) preg_match('/id="s_rv"[^>]*>0 – 100</', $d2)), array(1, true));
+t('two handles with the owner\'s pair', array(substr_count($d3, 'data-efb-untouched'), (bool) preg_match('/id="s_rv"[^>]*>20 – 60</', $d3)), array(0, true));
 echo "\nRESULTS: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);
 }

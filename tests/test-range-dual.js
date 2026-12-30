@@ -48,6 +48,8 @@ function markup(dir, cfg) {
   const { p, errs } = await open('ltr', 800, { decimals: en.decimals, step: '5', min: '10', max: '100', dec: en.dec, grp: en.grp, group: true, script: 'latin', prefix: '', suffix: 'k', cur: null, rtl: false });
   t('the output shows the formatted pair on load', await p.textContent('#b_rv'), '20 k – 60 k');
   t('each handle has its own label', await p.evaluate(() => [document.getElementById('b_lo').getAttribute('aria-label'), document.getElementById('b_hi').getAttribute('aria-label')]), ['Minimum: Budget', 'Maximum: Budget']);
+  await p.waitForTimeout(250);
+  t('the pair the owner set is an answer without a move', await p.evaluate(() => sendBack_emsFormBuilder_pub.map((r) => r.value)), ['20..60']);
   await p.focus('#b_lo'); await p.keyboard.press('ArrowRight');
   t('arrow: one step (5)', await p.inputValue('#b_lo'), '25');
   await p.keyboard.press('PageUp');
