@@ -63,10 +63,13 @@ async function generate() {
   }
 }
 
+/** The file's text: one line for each field, as it ships with core. */
+const text = (data) => JSON.stringify(data, null, 1).replace(/\n {3,}|\n {2}(?=[\]}])/g, '') + '\n';
+
 if (require.main === module) {
   (async () => {
     const data = await generate();
-    const json = JSON.stringify(data, null, 1) + '\n';
+    const json = text(data);
     const ids = Object.keys(data.templates);
     console.log(`${ids.length} palette ids: ${ids.join(', ')}`);
     if (process.argv.includes('--write')) { fs.writeFileSync(OUT, json); console.log('written ' + OUT); return; }
@@ -75,4 +78,4 @@ if (require.main === module) {
     process.exit(same ? 0 : 1);
   })();
 }
-module.exports = { generate, OUT };
+module.exports = { generate, text, OUT };

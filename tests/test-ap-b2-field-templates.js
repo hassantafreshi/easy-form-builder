@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { openBuilder, makeChecker, blankForm, ROOT } = require('./ap-builder-harness.js');
-const { generate, OUT } = require('./build-field-templates.js');
+const { generate, text, OUT } = require('./build-field-templates.js');
 const c = makeChecker();
 const COUNTRIES = '_workspace/easy-form-builder-form-builder/legacy-snapshot/vendor/offline/json/countries.js';
 // The data file holds the rows of the add-ons' fields too (the harness loads their builder code from vendor/<addon>):
@@ -46,7 +46,7 @@ function canon(rows) {
   const fresh = await generate();
   const committed = fs.readFileSync(OUT, 'utf8');
   c.check('includes/data/field-templates-efb.json matches the builder code (run node tests/build-field-templates.js --write after changing defaults)',
-    JSON.stringify(fresh, null, 1) + '\n' === committed);
+    text(fresh) === committed);
 
   const h = await openBuilder({ builder: true, pro: 1, packageType: 1, form: blankForm(), preScripts: [COUNTRIES] });
   const { page } = h;
