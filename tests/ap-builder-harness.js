@@ -103,6 +103,7 @@ async function openBuilder(opts) {
   if (fs.existsSync(JS + 'plan-gate-efb.js')) await page.addScriptTag({ path: JS + 'plan-gate-efb.js' });
   if (fs.existsSync(JS + 'builder-api-efb.js')) await page.addScriptTag({ path: JS + 'builder-api-efb.js' });
   // F05: the choice rules / runtime and the choice-field controls (the builder loads them on every screen).
+  await page.addScriptTag({ path: path.join(ROOT, 'public/assets/js/inline-efb.js') }); // EFBInline: the builder pages load it too (efb_inline_enqueue)
   if (fs.existsSync(path.join(ROOT, 'public/assets/js/choices-efb.js'))) await page.addScriptTag({ path: path.join(ROOT, 'public/assets/js/choices-efb.js') });
   if (fs.existsSync(JS + 'choices-builder-efb.js')) await page.addScriptTag({ path: JS + 'choices-builder-efb.js' });
   // F04: the formula / number engine and the number / calc / slider controls.

@@ -4098,7 +4098,7 @@ public function check_nonce_permission_efb($request) {
 										$form_id
 									)
 								);
-								$form_structure_json = isset($form_structure_json[0]->form_structer) ? \emsfb_json_decode_efb($form_structure_json[0]->form_structer, true) : '';
+								$form_structure_json = isset($form_structure_json[0]->form_structer) ? \emsfb_json_decode_efb(self::healed_form_efb($form_structure_json[0])->form_structer, true) : '';
 								if ($form_structure_json == '') {
 									$response = array('success' => false, 'm' => esc_html__('Form not found.', 'easy-form-builder') . ' E406'); // PUB-03
 									wp_send_json_success($response, 200);
