@@ -3289,6 +3289,7 @@ public function check_nonce_permission_efb($request) {
 				// F10-B: a section hidden by a rule hides the fields in it (they are not required, their answers dropped).
 				if ( class_exists( '\\Emsfb\\Layout' ) && ! empty( $_ignored_set ) ) {
 					list( $form_fields_array, $_ignored_set ) = \Emsfb\Layout::expand_hidden_sections( $form_fields_array, $_ignored_set );
+					$efb_logic_result['ignored_fields'] = array_map( 'strval', array_keys( $_ignored_set ) );
 				}
 
 				// block_submit / end_form: the server is authoritative — a matched
@@ -3879,17 +3880,13 @@ public function check_nonce_permission_efb($request) {
 						}
 					}
 					$is_spam_efb = class_exists('\\Emsfb\\Spam') && \Emsfb\Spam::is_spam();
-					/* Owner rule (Conditional Logic forward jump): every gateway field of the form is on a step the
-					 * visitor's answers jumped over (the add-on's skipped_fields, computed here from the answers): no
+					/* Owner rule (Conditional Logic): every gateway field of the form is hidden by a rule, or on a step the
+					 * visitor's answers hide or jumped over (computed here from the answers, never told by the page): no
 					 * payment is taken; the entry is stored as an ordinary one. payments/create for such a field is refused. A
 					 * request that names an order (payid; it skipped the form gate above) stays a payment. */
-					if ($submission_type === 'payment' && !$gate_followup_efb && !empty($efb_logic_result['skipped_fields'])) {
-						$pay_skip_efb = array_flip(array_map('strval', (array) $efb_logic_result['skipped_fields']));
-						$gw_efb = array_filter($form_fields_array, function ($f) { return is_array($f) && isset($f['id_'], $f['type']) && is_string($f['type']) && (in_array(strtolower($f['type']), array('stripe', 'paypal', 'persiapay', 'zarinpal'), true) || (class_exists('\\Emsfb\\Payments\\Readiness') && \Emsfb\Payments\Readiness::is_payment_type($f['type']))); });
-						if ($gw_efb && !array_diff_key(array_flip(array_map(function ($f) { return (string) $f['id_']; }, $gw_efb)), $pay_skip_efb)) {
-							if ($this->pay_create_efb !== null) wp_send_json_success(array('success' => false, 'code' => 'pay_field_skipped', 'm' => esc_html($this->lanText['pleaseEnterVaildValue'] ?? 'Please enter valid values')), 200);
-							$submission_type = 'form';
-						}
+					if ($submission_type === 'payment' && !$gate_followup_efb && self::pay_fields_off_efb($form_fields_array, $efb_logic_result)) {
+						if ($this->pay_create_efb !== null) wp_send_json_success(array('success' => false, 'code' => 'pay_field_skipped', 'm' => esc_html($this->lanText['pleaseEnterVaildValue'] ?? 'Please enter valid values')), 200);
+						$submission_type = 'form';
 					}
 
 					switch ($submission_type) {
@@ -4928,6 +4925,24 @@ public function check_nonce_permission_efb($request) {
 		$this->finish_operation_efb($track);
 		return $track;
 		// End privacy store gate.
+	}
+
+	/**
+	 * Whether the form's own rules leave this submission without a payment field: it has gateway fields and each one is
+	 * hidden, on a hidden step or on a step that was jumped over. A field a rule only disables stays a payment.
+	 */
+	public static function pay_fields_off_efb($form, $logic) {
+		if (!is_array($form) || !is_array($logic)) return false;
+		$l = function ($k) use ($logic) { return array_map('strval', array_filter((array) ($logic[$k] ?? array()), 'is_scalar')); };
+		$off = array_flip(array_merge($l('hidden_fields'), $l('skipped_fields'), array_diff($l('ignored_fields'), $l('disabled_fields'))));
+		$any = false;
+		foreach ($off ? $form : array() as $f) {
+			if (!is_array($f) || !isset($f['id_'], $f['type']) || !is_string($f['type'])) continue;
+			if (!in_array(strtolower($f['type']), array('stripe', 'paypal', 'persiapay', 'zarinpal'), true) && !(class_exists('\\Emsfb\\Payments\\Readiness') && \Emsfb\Payments\Readiness::is_payment_type($f['type']))) continue;
+			if (!isset($off[(string) $f['id_']])) return false;
+			$any = true;
+		}
+		return $any;
 	}
 
 	/**

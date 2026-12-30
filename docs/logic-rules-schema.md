@@ -126,7 +126,7 @@ runs; nested jumps add up; a backward jump, or one to a hidden or unknown step, 
 The page marks a skipped step `data-logic-skipped="1"` (and `data-logic-hidden="1"`, so Next, Back and the review page
 leave it out) and clears its answers. The server computes the same jump from the submitted answers (PHP/JS parity:
 `tests/test-conditional-logic-scenarios.{js,php}`, family `steps/jump`). A payment form whose every gateway field is
-skipped takes no payment and stores an ordinary entry; `payments/create` for such a field answers `pay_field_skipped`.
+skipped, hidden by a rule or on a hidden step takes no payment and stores an ordinary entry; `payments/create` for such a field answers `pay_field_skipped`.
 
 Value actions (`set_value`, `copy_value`, `calculate`, `clear_value`) run in a fixed-point loop
 (at most 25 passes). A chain that never settles (`{qty} = {qty} + 1`) publishes no value and the

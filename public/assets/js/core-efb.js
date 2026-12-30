@@ -1247,8 +1247,8 @@ async function actionSendData_emsFormBuilder(form_id=0) {
     if (window.EFBNameAddr && typeof window.EFBNameAddr.addToRequest === 'function') window.EFBNameAddr.addToRequest(data, form_id); // F17 "Same as"
     // F12: the hidden trap field's value beside the answers (every branch: form, payment, payments/create).
     efb_spam_add_to_request_efb(data, form_id);
-    /* Owner rule (Conditional Logic forward jump): every gateway field is on a step the visitor's answers jumped
-       over: no payment; the form is sent as an ordinary entry (the server computes the same jump). */
+    /* Owner rule (Conditional Logic): every gateway field is hidden by a rule or on a step the visitor's answers jumped
+       over: no payment; the form is sent as an ordinary entry (the server computes the same from the answers). */
     if (vj.type == "payment" && efb_pay_fields_skipped_efb(form_id)) {
       delete data.payid;
       post_api_forms_efb(data, form_id);
@@ -1267,15 +1267,22 @@ async function actionSendData_emsFormBuilder(form_id=0) {
     }
     post_api_forms_efb(data,form_id);
 }
-/* Owner rule (Conditional Logic forward jump): true when every gateway field of the form sits on a step a jump
-   passed over (data-logic-skipped="1", set by the Conditional Logic add-on). */
+/* Owner rule (Conditional Logic): true when every gateway field of the form is hidden by a rule, or sits on a step a
+   rule hides or a jump passed over (data-logic-hidden / data-logic-skipped). Twin: pay_fields_off_efb() on the server. */
 function efb_pay_fields_skipped_efb(form_id, rows) {
   const body = document.getElementById('body_efb_' + form_id);
   if (!rows) { try { rows = get_structure_by_form_id_efb(form_id); } catch (e) { rows = valj_efb; } }
   const isGw = (t) => ['paypal', 'stripe', 'persiapay', 'zarinpal'].includes(String(t).toLowerCase()) || !!(window.EFBPay && typeof window.EFBPay.isGateway === 'function' && window.EFBPay.isGateway(String(t)));
   const gw = (Array.isArray(rows) ? rows : []).filter(x => x && x.type !== 'option' && isGw(x.type) && x.hasOwnProperty('step'));
   if (!body || !gw.length) return false;
-  return gw.every(x => { const fs = body.querySelector('[data-step="step-' + x.step + '-efb"]'); return !!fs && fs.dataset.logicSkipped === '1'; });
+  let st = {};
+  try { st = (window.EFBConditionalLogic && window.EFBConditionalLogic.getState(form_id)) || {}; } catch (e) { /* no logic */ }
+  const has = (k, id) => Array.isArray(st[k]) && st[k].some(v => String(v) === String(id));
+  return gw.every(x => {
+    if (has('hidden_fields', x.id_) || (has('ignored_fields', x.id_) && !has('disabled_fields', x.id_))) return true;
+    const fs = body.querySelector('[data-step="step-' + x.step + '-efb"]');
+    return !!fs && (fs.dataset.logicSkipped === '1' || fs.dataset.logicHidden === '1');
+  });
 }
 /**
  * F10: the amount of a payment-framework form for the review page, from the server (payments/quote): the same

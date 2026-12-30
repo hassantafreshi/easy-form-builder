@@ -305,11 +305,16 @@
       var body = document.getElementById('body_efb_' + fid);
       // The Pay button replaces the form's Send on the field's step (QA3-015: also the last step's #next_efb, there only).
       var n = stepOf(el);
+      // While a rule hides every payment field, the form has its own Send again (an ordinary entry, no payment).
       if (body && (!n || n >= stepsOf(fid))) {
-         body.classList.add('efb-pf-form');
-         var onStep = function () { body.classList.toggle('efb-pf-on-step', !n || String(body.dataset.currentstep || '1') === String(n)); };
+         var onStep = function () {
+            var off = false;
+            try { off = !!(root.efb_pay_fields_skipped_efb && root.efb_pay_fields_skipped_efb(Number(fid))); } catch (e) { /* the Pay button */ }
+            body.classList.toggle('efb-pf-form', !off);
+            body.classList.toggle('efb-pf-on-step', !off && (!n || String(body.dataset.currentstep || '1') === String(n)));
+         };
          onStep();
-         if (n && typeof MutationObserver === 'function') new MutationObserver(onStep).observe(body, { attributes: true, attributeFilter: ['data-currentstep'] });
+         if (typeof MutationObserver === 'function') new MutationObserver(onStep).observe(body, { attributes: true, subtree: true, attributeFilter: ['data-currentstep', 'aria-hidden', 'data-logic-hidden'] });
       }
       var amount = el.querySelector('[data-pf-el="amount"]');
       if (amount) {

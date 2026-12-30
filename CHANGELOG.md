@@ -45,6 +45,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   prices in the form's currency (it said USD in every form). A priced select names the price of each choice, and "Nothing
   selected" of an optional select takes a choice back. The Total field follows a price box that was emptied or refused.
   Tests: `tests/test-priced-lists-visitor.js`, `tests/test-priced-lists-render.php`.
+* Fixed: a payment form whose rule hides the payment field ("I pay at the door") has its Submit button and is stored as an
+  ordinary entry without a payment; it had no button at all. The server decides it from the answers; while the payment
+  field is shown, nothing but a payment is accepted.
+  Tests: `tests/test-pay-hidden-by-rule.php`, `tests/test-pay-visitor-page.js`.
 * Fixed: the notification mail of an order names what was bought ("Entry: Student (€9.50)", not only the price) and shows a
   price the visitor typed (it read 0.00). A matrix stands in the mail under its name with one answer per row, and in the
   entries export and list each row of a matrix has its own column ("Matrix › row"), also for older entries.
