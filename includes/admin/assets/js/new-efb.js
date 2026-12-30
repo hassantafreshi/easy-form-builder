@@ -2278,6 +2278,35 @@ function efbHealStepsEfb(rows) {
 }
 /* efbHealSteps:end */
 
+/* efbHealValues:start */
+/** A Gregorian day as a person writes it: 2027-01-15, 2027/1/15, 15.01.2027, also with local digits, as YYYY-MM-DD; null: not a
+ *  day (01/02/2027 can be two days). Twin of \Emsfb\Form_Heal::day(). */
+function efb_read_day_efb(v) {
+  const s = String(v == null ? '' : v).replace(/[\u06F0-\u06F9\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) & 15)).replace(/[\s\u061C\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '');
+  const a = s.match(/^(\d{4})([-\/.])(\d{1,2})\2(\d{1,2})$/), b = a ? null : s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (!a && !b) return null;
+  const y = Number(a ? a[1] : b[3]), m = Number(a ? a[3] : b[2]), d = Number(a ? a[4] : b[1]), t = new Date(Date.UTC(y, m - 1, d));
+  return y >= 1700 && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null;
+}
+/** What older versions stored without a check: a place without a name (it has the other name), the number of places of a map
+ *  ("1.5", empty), a date limit nobody could read. Twin of \Emsfb\Form_Heal::values_patch(); two limits that cross are only told. */
+function efbHealValuesEfb(rows) {
+  (Array.isArray(rows) ? rows : []).forEach((r, i) => {
+    if (i < 1 || !r || typeof r !== 'object') return;
+    if (r.type === 'option' && ('n' in r || 'l' in r) && String(r.value == null ? '' : r.value).trim() === '') {
+      const name = [r.n, r.l].map((x) => (typeof x === 'object' ? '' : String(x == null ? '' : x).trim())).find((x) => x !== '');
+      if (name) r.value = name;
+    }
+    if (r.type === 'maps' && 'mark' in r && !/^\d+$/.test(String(r.mark))) {
+      const n = parseFloat(r.mark);
+      r.mark = isFinite(n) ? Math.max(0, Math.floor(n)) : 1;
+    }
+    if (r.type === 'date') ['milen', 'mlen'].forEach((k) => { if (r[k] !== undefined && !/^(|-?[01]|null)$/.test(String(r[k]))) r[k] = efb_read_day_efb(r[k]) || ''; });
+  });
+  return rows;
+}
+/* efbHealValues:end */
+
 /* efbBuilderDefaults:start */
 /* The keys the builder draws a form with: on row 0 the button texts, icons and colours and the thank-you texts, on a
    step its classes, icon, sizes, colours and description. The builder writes them on every new form; a form made

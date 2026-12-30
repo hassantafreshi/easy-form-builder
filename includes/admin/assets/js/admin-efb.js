@@ -2776,7 +2776,7 @@ function efb_masks_builder_init_efb(idset, indx) {
 /* The text boxes of the settings panel. The signs " < > are not stored in a form's texts; what the owner wrote is, with
    the signs that look like them (“ ” ＜ ＞), and the box says so below it. An address keeps them coded (%22 %3C %3E).
    Boxes with a language or a check of their own (HTML code, formula, mask, e-mail, phone, id, classes, pattern, key) are left to it. */
-const EFB_OWN_BOX_EFB = ['htmlCodeEl', 'calcFormulaEl', 'maskCustomEl', 'adminFormEmailEl', 'smsAdminsPhoneNoEl', 'ElIdOptions', 'classesEl', 'patternEl', 'patternTestEl', 'prefillKeyEl', 'hdnParamEl', 'nameAttrEl', 'emailDomainsEl'];
+const EFB_OWN_BOX_EFB = ['htmlCodeEl', 'calcFormulaEl', 'maskCustomEl', 'adminFormEmailEl', 'smsAdminsPhoneNoEl', 'ElIdOptions', 'classesEl', 'patternEl', 'patternTestEl', 'prefillKeyEl', 'hdnParamEl', 'nameAttrEl', 'emailDomainsEl', 'letEl', 'lonEl', 'zoomMapEl', 'marksEl'];
 function efb_plain_signs_efb(v) {
   return String(v).replace(/(^|[\s(\[{«‹‘“＜–—-])"/g, '$1“').replace(/"/g, '”').replace(/</g, '＜').replace(/>/g, '＞');
 }
@@ -2796,6 +2796,40 @@ function efb_box_note_efb(el, msg) {
   }
   n.textContent = msg;
   el.efbNoted = el.value;
+}
+function efb_box_fine_efb(el) { delete el.efbNoted; efb_box_note_efb(el, ''); }
+/** A value of the panel that cannot be kept: the box shows the stored one again and the note below it says so. */
+function efb_box_back_efb(el, stored, label, formats, msg) {
+  const t = (k, d) => efb_adm_plain_efb(efb_var.text[k] || d);
+  el.value = stored === undefined || stored === null ? '' : stored;
+  efb_box_note_efb(el, msg ? efb_adm_plain_efb(msg) : t('mnvvXXX_', 'Please enter valid value for the %s field.').replace('%s', () => efb_adm_plain_efb(label)) + (formats ? ' ' + t('ivf', 'Valid formats: %s').replace('%s', () => formats) : ''));
+}
+/** Earliest and latest day of a date field: a day, 1 = today, empty or 0 = no limit. What cannot be read, or the wrong way round,
+ *  is not stored. */
+function efb_day_limit_efb(el, row, key) {
+  const text = efb_var.text, n = EFBInline.readNumber(el.value), now = new Date(), today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const day = n === '' || n === '0' || n === '-1' ? '' : n === '1' ? '1' : efb_read_day_efb(el.value), other = row[key === 'mlen' ? 'milen' : 'mlen'];
+  const back = (msg) => efb_box_back_efb(el, row[key], key === 'mlen' ? text.mxdt : text.mindt, 'YYYY-MM-DD, 1', msg), at = (v) => (String(v) === '1' ? today : /^\d{4}-/.test(v) ? String(v) : '');
+  if (day === null) { back(); return; }
+  if (at(day) && at(other) && (key === 'mlen' ? at(day) < at(other) : at(day) > at(other))) { back(text.cal_b_err_minmax || 'The earliest date is after the latest date.'); return; }
+  el.value = row[key] = day;
+  efb_box_fine_efb(el);
+}
+/** Latitude, longitude and zoom of a map: 52.52, 52,52 and ۵۲٫۵۲; "52.52, 13.405" (as maps copy a place) fills both boxes. */
+function efb_map_view_edit_efb(el, row) {
+  const text = efb_var.text, one = { letEl: ['lat', 90, text.latitude, '52.52'], lonEl: ['lng', 180, text.longitude, '13.405'], zoomMapEl: ['zoom', 19, text.zoom, '0 – 19'] }[el.id];
+  const read = (v, most, least) => { const n = EFBInline.readNumber(v, { comma: true }); return n === null || n === '' || Number(n) > most || Number(n) < least ? null : Number(n); };
+  const two = el.id === 'zoomMapEl' ? null : String(el.value).match(/^\s*(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)\s*$/), lat = document.getElementById('letEl'), lng = document.getElementById('lonEl');
+  if (two && lat && lng && Math.abs(two[1]) <= 90 && Math.abs(two[2]) <= 180) {
+    lat.value = row.lat = Number(two[1]); lng.value = row.lng = Number(two[2]);
+  } else {
+    const n = read(el.value, one[1], el.id === 'zoomMapEl' ? 0 : -one[1]);
+    if (n === null) { efb_box_back_efb(el, row[one[0]], one[2], one[3]); return; }
+    el.value = row[one[0]] = n;
+  }
+  efb_box_fine_efb(el);
+  const map = document.querySelector(`[data-id="${row.id_}-mapsdiv"]`), at = (v) => v !== '' && v !== null && isFinite(v);
+  if (map && at(row.lat) && at(row.lng)) efbLatLonLocation(map.dataset.leaflet, Number(row.lat), Number(row.lng), Number(row.zoom) || 0);
 }
 /** The classes of a field as they are stored: one space between them, no sign that ends an attribute (twin: efb_css_classes()). */
 const EFB_CSS_OUT_EFB = /["'<>&`=\\{};]/g;
@@ -2896,15 +2930,7 @@ let change_el_edit_Efb = (el) => {
         // F04: the maximum of a number, slider or calc field is a value (negative and decimal accepted).
         if (typeof efbNumLimit === 'function' && efbNumLimit(el, indx, 'mlen')) break;
         if (valj_efb[indx].type != "date") { efb_len_edit_efb(el, valj_efb[indx], 'mlen'); if(valj_efb[0].hasOwnProperty('booking')== true && valj_efb[indx].hasOwnProperty("registered_count")==false) Object.assign(valj_efb[indx],{"registered_count":0}); break; }
-        if (/^(0|1|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|)$/.test(el.value)) {
-          valj_efb[indx].mlen = sanitize_text_efb(el.value);
-        } else {
-          let m = efb_var.text.mnvvXXX_;
-          m  = m.replace('%s', "<b>" +  efb_var.text.mxdt + "</b>");
-          m += " "+  efb_var.text.ivf.replace('%s', "YYYY-MM-DD, 1");
-          alert_message_efb("", m,15,"warning")
-          el.value = valj_efb[indx].mlen || '';
-        }
+        efb_day_limit_efb(el, valj_efb[indx], 'mlen');
         if(valj_efb[0].hasOwnProperty('booking')== true && valj_efb[indx].hasOwnProperty("registered_count")==false) Object.assign(valj_efb[indx],{"registered_count":0})
 
         break;
@@ -2919,21 +2945,7 @@ let change_el_edit_Efb = (el) => {
         // no longer makes the field required (spec §19 question 1: "required" comes from its own switch only).
         if (typeof efbNumLimit === 'function' && efbNumLimit(el, indx, 'milen')) break;
         if (valj_efb[indx].type != "date") { efb_len_edit_efb(el, valj_efb[indx], 'milen'); break; }
-        if( Number(el.value)==0 ||Number(el.value)==-1 ){
-          clss = document.getElementById(`${valj_efb[indx].id_}_req`).innerHTML;
-
-          valj_efb[indx].required = clss.length!=0 ? 1 :0;
-
-          valj_efb[indx].milen=0;
-        }else if (/^(0|1|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|)$/.test(el.value)) {
-          valj_efb[indx].milen = sanitize_text_efb(el.value);
-        } else {
-          let m = efb_var.text.mnvvXXX_;
-          m  = m.replace('%s', "<b>" +  efb_var.text.mindt + "</b>");
-          m += " "+  efb_var.text.ivf.replace('%s', "YYYY-MM-DD, 1");
-          alert_message_efb("", m,15,"warning")
-          el.value = valj_efb[indx].milen || '';
-        }
+        efb_day_limit_efb(el, valj_efb[indx], 'milen');
         break;
       case "reviewBeforeSubmitEl":
       case "reviewHideEmptyEl":
@@ -4340,8 +4352,13 @@ let change_el_edit_Efb = (el) => {
 
         break;
       case 'marksEl':
-        valj_efb[indx].mark = el.value!='' ? Number(el.value) :1;
+        // A whole number of places, 0 = the map only shows; empty = 1.
+        c = el.value.trim() === '' ? '1' : EFBInline.readNumber(el.value);
+        if (c === null || !/^\d{1,4}$/.test(c)) { efb_box_back_efb(el, valj_efb[indx].mark, efb_var.text.points, '0, 1, 2, …'); break; }
+        el.value = valj_efb[indx].mark = Number(c);
+        efb_box_fine_efb(el);
         clss=  document.querySelector(`[data-id="${valj_efb[indx].id_}-contorller"]`);
+        if (!clss) break;
         clss.classList.add('efb');
         c==0 ?  clss.classList.add('d-none')  : clss.classList.remove('d-none') ;
 
@@ -4354,30 +4371,10 @@ let change_el_edit_Efb = (el) => {
 
         break;
       case 'letEl':
-        const lat = parseFloat(el.value);
-        const lon = parseFloat(document.getElementById('lonEl').value)
-        c = Number(valj_efb[indx].zoom)
-
-        valj_efb[indx].lat = lat;
-        postId = document.querySelector(`[data-id="${valj_efb[indx].id_}-mapsdiv"]`);
-        efbLatLonLocation(postId.dataset.leaflet,lat,lon,c);
-        break;
       case 'lonEl':
-        const lonLoc = parseFloat(el.value);
-        const letLoc = parseFloat(document.getElementById('letEl').value)
-
-          c = Number(valj_efb[indx].zoom)
-        valj_efb[indx].lng = lonLoc;
-        postId = document.querySelector(`[data-id="${valj_efb[indx].id_}-mapsdiv"]`);
-        efbLatLonLocation(postId.dataset.leaflet,letLoc,lonLoc,c);
-
+      case 'zoomMapEl':
+        efb_map_view_edit_efb(el, valj_efb[indx]);
         break;
-        case 'zoomMapEl':
-          c = Number(el.value)
-          valj_efb[indx].zoom = c;
-          postId = document.querySelector(`[data-id="${valj_efb[indx].id_}-mapsdiv"]`);
-          efbLatLonLocation(postId.dataset.leaflet,valj_efb[indx].lat,valj_efb[indx].lng,c);
-          break;
       case 'EditOption':
         const iindx = valj_efb.findIndex(x => x.id_op == el.dataset.id);
 
@@ -4558,124 +4555,8 @@ let change_el_edit_Efb = (el) => {
           }
         break;
       case "countriesListEl":
-        valj_efb[indx].country =  el.options[el.selectedIndex].value
-        if(el.dataset.tag =="stateProvince" && document.getElementById('optionListefb')!=null){
-          el.classList.add('is-loading');
-
-          document.getElementById('optionListefb').innerHTML=donwload_event_icon_efb('text-darkb');
-           let url = efb_var.zone_area ?? ajax_object_efm.zone_area
-           url= url +`json/states/${valj_efb[indx].country.toLowerCase()}.json`;
-          const states_cdn_url = url;
-           if(efb_var.setting.hasOwnProperty('AdnOF') && efb_var.setting.AdnOF==true){
-            url =efb_var.images.plugin_url+`/vendor/offline/json/states/${efb_admin_offline_name_efb(valj_efb[indx].country.toLowerCase())}.json`;
-             url = url.replaceAll('//vendor','/vendor');
-          }
-          temp_efb= await fetch_json_from_url_efb_admin(url);
-          // A missing local file (incomplete offline add-on): try the CDN copy.
-          if((temp_efb.s==false || temp_efb=="null") && url!==states_cdn_url) temp_efb = await fetch_json_from_url_efb_admin(states_cdn_url);
-          let  opetions;
-          const newRndm = Math.random().toString(36).substr(2, 9);
-          setTimeout(() => {
-            if(temp_efb.s==false ||temp_efb=="null" ) {
-              console.error('[EFB] address list', temp_efb.r);
-              alert_message_efb(efb_var.text.error, efb_var.text.errorSomthingWrong || temp_efb.r ,15 , "danger")
-              return;
-            }
-
-            obj_delete_options(valj_efb[indx].id_);
-            for (const key in temp_efb.r) {
-              const value = temp_efb.r[key];
-              const nValue = value.n.trim();
-              const lValue =  value.l.length>1 && value.l.trim()!=nValue  ?`${value.l.trim()} (${nValue})`  : nValue;
-              const sValue = value.s +newRndm;
-              let rowValue =  value.l.length>1 && value.l.trim()!=nValue  ?`${value.l.trim()} (${nValue})`  : nValue;
-              if(valj_efb[indx].hasOwnProperty('stylish')){
-                if(Number(valj_efb[indx].stylish)==2){
-                  rowValue = value.l.trim();
-                }else if(Number(valj_efb[indx].stylish)==3){
-                  rowValue = value.n.trim();
-                }
-
-              }
-              valj_efb.push({ id_: sValue.replaceAll(' ','_'), dataId: `${sValue}-id`, parent:  valj_efb[indx].id_ , type: `option`, value: rowValue, id_op: nValue.replaceAll(' ','_'), step: step_el_efb, amount: valj_efb[indx].amount ,l:value.l,n:value.n ,s2:value.s});
-
-            }
-            const objOptions = valj_efb.filter(obj => {
-              return obj.parent === valj_efb[indx].id_
-            })
-
-            opetions= efb_add_opt_setting(objOptions, el ,false ,newRndm ,"")
-            el.classList.remove('is-loading');
-            if(document.getElementById('optionListefb')){
-              document.getElementById('optionListefb').innerHTML=opetions;
-              update_event_elmants_settings('.elEdit.newElOp')
-            }
-          }, 4000);
-
-          valj_efb[indx].country =  el.options[el.selectedIndex].value
-        }else if(el.dataset.tag =="cityList" && document.getElementById('optionListefb')!=null){
-          document.getElementById('optionListefb').innerHTML=donwload_event_icon_efb('text-darkb');
-            callFetchStatesPovEfb('statePovListEl', valj_efb[indx].country, indx,'getStatesPovEfb');
-            valj_efb[indx].country =  el.options[el.selectedIndex].value
-        }
-
-        break;
       case "statePovListEl":
-        valj_efb[indx].statePov =  el.options[el.selectedIndex].value.toLowerCase();
-        temp = valj_efb[indx].country.toLowerCase();
-        if( document.getElementById('optionListefb')!=null){
-          el.classList.add('is-loading');
-
-          document.getElementById('optionListefb').innerHTML=donwload_event_icon_efb('text-darkb');
-          let url = efb_var.zone_area ?? ajax_object_efm.zone_area
-          url = url + `json/cites/${temp}/${valj_efb[indx].statePov}.json`;
-          const cities_cdn_url = url;
-          if(efb_var.setting.hasOwnProperty('AdnOF') && efb_var.setting.AdnOF==true){
-            url =efb_var.images.plugin_url+'/vendor/offline/json/cites/'+temp+'/'+efb_admin_offline_name_efb(valj_efb[indx].statePov)+'.json';
-            url = url.replaceAll('//vendor','/vendor');
-          }
-          temp_efb = await fetch_json_from_url_efb_admin(url);
-          if((temp_efb.s==false || temp_efb=="null") && url!==cities_cdn_url) temp_efb = await fetch_json_from_url_efb_admin(cities_cdn_url);
-          let  opetions;
-          const newRndm = Math.random().toString(36).substr(2, 9);
-
-            if(temp_efb.s==false ||temp_efb=="null" ) {
-              console.error('[EFB] address list', temp_efb.r);
-              alert_message_efb(efb_var.text.error, efb_var.text.errorSomthingWrong || temp_efb.r ,15 , "danger")
-              return;
-            }
-            obj_delete_options(valj_efb[indx].id_)
-            for (const key in temp_efb.r) {
-
-              const value = temp_efb.r[key];
-              const nValue = value.n.trim();
-              const sValue = nValue.replaceAll(' ','_') +newRndm;
-
-              let rowValue =  value.l.length>1 && value.l.trim()!=nValue  ?`${value.l.trim()} (${nValue})`  : nValue;
-              if(valj_efb[indx].hasOwnProperty('stylish')){
-                if(Number(valj_efb[indx].stylish)==2){
-                  rowValue = value.l.trim();
-                }else if(Number(valj_efb[indx].stylish)==3){
-                  rowValue = value.n.trim();
-                }
-
-              }
-              valj_efb.push({ id_: sValue.replaceAll(' ','_'), dataId: `${sValue}-id`, parent:  valj_efb[indx].id_ , type: `option`, value: rowValue, id_op: nValue, step: step_el_efb, amount: valj_efb[indx].amount ,l:value.l,n:value.n,s2:value.s});
-
-            }
-            const objOptions = valj_efb.filter(obj => {
-              return obj.parent === valj_efb[indx].id_
-            })
-
-            opetions= efb_add_opt_setting(objOptions, el ,false ,newRndm ,"")
-            el.classList.remove('is-loading');
-            if(document.getElementById('optionListefb')) {
-              document.getElementById('optionListefb').innerHTML=opetions;
-              update_event_elmants_settings('.elEdit.newElOp')
-            }
-
-        }
-        valj_efb[indx].statePov =  el.options[el.selectedIndex].value
+        efb_place_choose_efb(el, valj_efb[indx]);
         break;
       case 'imgRadio_url':
         indx = valj_efb.findIndex(x => x.id_op == el.dataset.id);
@@ -4761,34 +4642,11 @@ let change_el_edit_Efb = (el) => {
 
       break;
       case 'languageSelectPresentEl':
-
-         temp = el.options[el.selectedIndex].value;
-         Object.assign(valj_efb[indx], { stylish: el.options[el.selectedIndex].value })
-         c =valj_efb.filter(item => item.parent == valj_efb[indx].id_);
-
-         const newRndm = Math.random().toString(36).substr(2, 9);
-         for (const value of valj_efb) {
-
-          if(value.parent == valj_efb[indx].id_){
-            let nameofErows = value.value;
-            if(value.hasOwnProperty('n')){
-              const eng = value.n.trim();
-              const  notion = value.l.trim();
-              nameofErows =  value.l.length>1 && eng!=notion  ?`${notion} (${eng})`  : notion;
-              if(Number(temp)==2){
-                nameofErows =notion
-               }else if(Number(temp)==3){
-                nameofErows =eng
-               }
-            }
-            value.value = nameofErows;
-          }
-
-         }
-            opetions= efb_add_opt_setting(c, el ,false ,newRndm ,"")
-
-            document.getElementById('optionListefb').innerHTML="";
-            document.getElementById('optionListefb').innerHTML=opetions
+        valj_efb[indx].stylish = el.value;
+        for (const o of valj_efb) {
+          if (o.parent == valj_efb[indx].id_ && 'n' in o) o.value = efb_place_name_efb(o, el.value);
+        }
+        efb_place_draw_efb(el, valj_efb[indx]);
       break;
       case 'FormEmailSubjectEl':
         if(!efb_capability_available_efb('setting:email_sub', pro_efb==true)){
@@ -4806,6 +4664,96 @@ let change_el_edit_Efb = (el) => {
     try { await applyEditEfb(); } finally { if (overlayEfb) overlayEfb.classList.remove("d-block"); }
   }, EFB_EDIT_DELAY_EFB(len_Valj));
 
+}
+/* A state or a city as a list shows it: 1 = "native (English)", 2 = the native name, 3 = the English one. Half of the lists
+   have no native names: a place without the one is written with the other, never empty. */
+function efb_place_name_efb(o, stylish) {
+  const n = String(o.n == null ? '' : o.n).trim(), l = String(o.l == null ? '' : o.l).trim();
+  if (n === '' || l === '' || l === n || (l.length < 2 && n.length > 1)) return n || l;
+  return Number(stylish) === 2 ? l : Number(stylish) === 3 ? n : `${l} (${n})`;
+}
+/* json/states/us or json/cites/us/texas: the Offline add-on's copy first, then the bundled one (con.json is _con.json there too). */
+async function efb_place_fetch_efb(path) {
+  const base = String(efb_var.zone_area ?? ajax_object_efm.zone_area), safe = path.replace(/[^/]+$/, efb_admin_offline_name_efb);
+  const urls = [base + path].concat(safe !== path ? base + safe : []);
+  if (efb_var.setting && efb_var.setting.AdnOF == true) urls.unshift(String(efb_var.images.plugin_url + '/vendor/offline/' + safe).replaceAll('//vendor', '/vendor'));
+  for (const url of urls) {
+    const r = await Promise.race([fetch_json_from_url_efb_admin(url + '.json'), new Promise((ok) => setTimeout(() => ok({ s: false }), 15000))]);
+    const list = r && r.s && r.r && typeof r.r === 'object' ? Object.values(r.r).filter((x) => x && (x.n || x.l)) : [];
+    if (list.length) return list;
+  }
+  return null;
+}
+const efb_place_iso_efb = (s) => efb_remove_forbidden_chrs(String(s).toLowerCase()).replaceAll(' ', '_');
+/* The choices of the field on the canvas and in its open panel, as they are in the form. */
+function efb_place_draw_efb(el, row) {
+  const box = document.getElementById(row.id_ + '_options'), kids = valj_efb.filter((o) => o.parent === row.id_);
+  const draw = row.type === 'cityList' ? cityList_el_pro_efb : statePrevion_el_pro_efb;
+  if (box && typeof draw === 'function') box.innerHTML = `<option selected disabled>${efb_var.text.nothingSelected}</option>` + draw(row.id_, '', '', '', true);
+  const list = document.getElementById('optionListefb');
+  if (!list || !el.isConnected) return; // another panel by now
+  list.innerHTML = kids.length ? efb_add_opt_setting(kids, el, false, '', '') : '';
+  update_event_elmants_settings('.elEdit.newElOp');
+}
+/* The states of a country in the "state" box of a city list. */
+function efb_place_states_efb(list, stylish, chosen) {
+  const el = document.getElementById('statePovListEl');
+  if (!el) return;
+  el.innerHTML = list.map((o) => `<option value="${efb_esc_efb(efb_place_iso_efb(o.s))}">${efb_esc_efb(efb_place_name_efb(o, stylish))}</option>`).join('');
+  el.value = String(chosen).toLowerCase();
+  el.disabled = false;
+}
+/* A country or a state chosen in the panel of a state or city list. The country, the state and the choices change together,
+   once the list is there; until then, and when it cannot be loaded, the field stays as it was. Save waits for it. */
+let efb_place_busy_efb = null;
+let efb_place_turn_efb = 0;
+function efb_place_choose_efb(el, row) {
+  const turn = ++efb_place_turn_efb, id = row.id_, isCity = row.type === 'cityList', byCountry = el.id === 'countriesListEl';
+  const country = byCountry ? el.value.toLowerCase() : String(row.country || 'gb').toLowerCase(), label = el.options[el.selectedIndex] ? el.options[el.selectedIndex].textContent.trim() : '';
+  const list = document.getElementById('optionListefb'), states = document.getElementById('statePovListEl');
+  if (!list) { row.country = country; return; }
+  list.innerHTML = donwload_event_icon_efb('text-darkb');
+  el.classList.add('is-loading');
+  if (byCountry && states) states.disabled = true;
+  const work = (async () => {
+    let options = null, statePov = '', all = null;
+    if (byCountry) {
+      all = await efb_place_fetch_efb('json/states/' + country);
+      if (!isCity) options = all;
+      // A city list needs a state: the first one that has cities, shown as chosen, so what the panel shows is what is stored.
+      else for (const o of (all || []).slice(0, 8)) {
+        statePov = efb_place_iso_efb(o.s);
+        options = await efb_place_fetch_efb(`json/cites/${country}/${statePov}`);
+        if (options || turn !== efb_place_turn_efb) break;
+      }
+    } else { statePov = el.value.toLowerCase(); options = await efb_place_fetch_efb(`json/cites/${country}/${statePov}`); }
+    if (turn !== efb_place_turn_efb) return; // chosen again meanwhile
+    el.classList.remove('is-loading');
+    const now = valj_efb.find((x) => x && x.id_ === id); // an undo makes new rows
+    if (!now) return;
+    if (!options) {
+      if (el.isConnected) el.value = String((byCountry ? now.country : now.statePov) || (byCountry ? 'gb' : '')).toLowerCase();
+      if (states) states.disabled = false;
+      efb_place_draw_efb(el, now);
+      alert_message_efb('', String(efb_var.text.placeListFail || 'The list of %s could not be loaded. The choices you had stay.').replace('%s', () => `<b>${efb_esc_efb(label)}</b>`), 15, 'warning');
+      return;
+    }
+    if (typeof efbHistEditEfb === 'function') efbHistEditEfb(el);
+    obj_delete_options(id);
+    now.country = country;
+    if (isCity) now.statePov = statePov;
+    const tail = Math.random().toString(36).slice(2, 11), taken = {};
+    for (const o of options) {
+      const n = String(o.n || o.l).trim();
+      let key = String((isCity ? n : o.s || n) + tail).replaceAll(' ', '_');
+      if (taken[key]) key += '_' + taken[key]++; else taken[key] = 1;
+      valj_efb.push({ id_: key, dataId: key + '-id', parent: id, type: 'option', value: efb_place_name_efb(o, now.stylish), id_op: n.replaceAll(' ', '_'), step: now.step, amount: now.amount, l: o.l, n: o.n, s2: o.s });
+    }
+    now.value = ''; // the old default is no choice any more
+    if (byCountry && isCity) efb_place_states_efb(all, now.stylish, statePov);
+    efb_place_draw_efb(el, now);
+  })().catch((e) => { console.error('[EFB] address list', e); }).then(() => { if (efb_place_busy_efb === work) efb_place_busy_efb = null; });
+  efb_place_busy_efb = work;
 }
 /* BUG-03 (108): change_el_edit_Efb()'s wait: len × 6 ms, at most 150 (was about 2 s with a country list). */
 function EFB_EDIT_DELAY_EFB(len) {
@@ -4901,6 +4849,9 @@ const saveFormEfb = async (stated) => {
     store_form_efb();
     return Promise.resolve(true);
   }
+
+  // The states or cities of a country chosen just now: they are stored with it.
+  while (efb_place_busy_efb) { if (stated === 1) efb_save_wait_card_efb(); await efb_place_busy_efb; }
 
   return new Promise((resolve, reject) => {
     setTimeout(() => {
@@ -5108,7 +5059,7 @@ let editFormEfb =async () => {
   if (sessionStorage.getItem('valj_efb')) { valj_efb = JSON.parse(sessionStorage.getItem('valj_efb')); }
   // A saved form has every amount/step as a string; the builder compares them as numbers (A2).
   if (typeof efbNormalizeOrderEfb === 'function') efbNormalizeOrderEfb(valj_efb);
-  if (typeof efbHealStepsEfb === 'function') efbHealStepsEfb(valj_efb);
+  if (typeof efbHealStepsEfb === 'function') { efbHealStepsEfb(valj_efb); efbHealValuesEfb(valj_efb); }
   // A form made elsewhere may lack the keys the builder draws with (row 0's button icons and thank-you texts, a step's
   // classes, ...): they get a new form's values here, in the builder's copy only; the owner's Save stores them.
   if (typeof efbFillBuilderDefaultsEfb === 'function' && typeof efb_new_form_row0_efb === 'function') efbFillBuilderDefaultsEfb(valj_efb, efb_new_form_row0_efb(), efb_new_step_row_efb(1, 1));

@@ -13,8 +13,10 @@ const t = (n, ok, d) => { if (ok) { pass++; console.log('[PASS] ' + n); } else {
 const newJs = fs.readFileSync(path.join(JS, 'new-efb.js'), 'utf8'), admin = fs.readFileSync(path.join(JS, 'admin-efb.js'), 'utf8'), api = fs.readFileSync(path.join(JS, 'builder-api-efb.js'), 'utf8');
 const block = newJs.split('/* efbHealSteps:start */')[1].split('/* efbHealSteps:end */')[0];
 const { heal, free } = new Function(block + '; return { heal: efbHealStepsEfb, free: efbFreeStepIdEfb };')();
-const { in: cases, out } = JSON.parse(execFileSync('php', [path.join(__dirname, 'test-form-heal.php'), '--steps']).toString('utf8'));
+const { in: cases, out, values } = JSON.parse(execFileSync('php', [path.join(__dirname, 'test-form-heal.php'), '--steps']).toString('utf8'));
 Object.keys(cases).forEach((k) => { const r = heal(JSON.parse(JSON.stringify(cases[k]))); t('same as PHP: ' + k, JSON.stringify(r) === JSON.stringify(out[k]), { js: r, php: out[k] }); });
+const vals = new Function(newJs.split('/* efbHealValues:start */')[1].split('/* efbHealValues:end */')[0] + '; return efbHealValuesEfb;')();
+Object.keys(values).forEach((k) => { const c = values[k], r = vals([{ type: 'form' }, Object.assign({}, c.row)])[1]; t('values as in PHP: ' + k, JSON.stringify(r) === JSON.stringify(Object.assign({}, c.row, c.set)), r); });
 t('a new step: its number, or the first free one', free(cases.healthy, 3) === '3' && free(cases['middle step deleted'], 3) === '4');
 t('nothing to heal in a new or broken form', heal([]).length === 0 && heal(null) === null && heal([{ steps: 1 }])[0].steps === 1);
 
@@ -23,6 +25,7 @@ const del = fn('function show_delete_window_efb(', 'const obj_delete_row');
 t('deleting a step renumbers the canvas after its box is gone', /\.remove\(\);\s*sort_obj_el_efb_\(\);/.test(del));
 t('the numbering sets the number of steps and the counter', /if \(last_setp > 0\) \{ valj_efb\[0\]\.steps = last_setp; step_el_efb = last_setp; \}/.test(fn('const sort_obj_el_efb_ =', 'const sort_obj_el_efb =')));
 t('a stored form is healed when it is opened (canvas and API)', /efbHealStepsEfb\(valj_efb\)/.test(fn('let editFormEfb =', 'function obj_resort_row')) && /efbHealStepsEfb\(next\)/.test(api));
+t('... its values too', /efbHealValuesEfb\(valj_efb\)/.test(fn('let editFormEfb =', 'function obj_resort_row')) && /efbHealValuesEfb\(/.test(api));
 t('a new step takes a free id (canvas and API)', /id_: stepId, type: 'step'/.test(admin) && /efbFreeStepIdEfb\(list, next\)/.test(api));
 t('the steps a form has are drawn on every plan, their number is kept', /step_el_efb <= 2 \|\| editState != false \|\| pro_efb == true/.test(admin) && !/valj_efb\[0\]\.steps = 2\b/.test(admin));
 console.log(`\nRESULTS: ${pass} passed, ${fail} failed`);

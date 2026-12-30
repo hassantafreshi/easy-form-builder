@@ -617,23 +617,13 @@ const state_list_el_select=(el_type ,idset,indx)=>{
         opt +=`<option value="${i.s2.toLowerCase()}" ${ i.s2.toLowerCase()==statePov.toLowerCase() ? `selected` : ''}>${efb_esc_efb(i.value)} (${efb_esc_efb(i.s2)})</option>`
       }
     }else{
-      const parent_id = valj_efb[indx].id_;
-      const parent_row =valj_efb[indx]
-      const state = valj_efb.filter(v => v.parent == parent_id);
-      if(state.length === 0){
-        opt = callFetchStatesPovEfb('statePovListEl',country,indx,'getStatesPovEfb');
-      }else{
-        const citySelected = parent_row.value!='' ? parent_row.value.toLowerCase() : '';
-        for (let i of state) {
-           let value = i.n==i.l || i.l.length<1 ? i.n : `${i.l} (${i.n})`;
-            if(parent_row.hasOwnProperty('stylish') && Number(parent_row.stylish)>1){
-            value =  Number(parent_row.stylish)==2 && i.l.length>1 ? i.l : i.n;
-            }
-
-          opt +=`<option value="${efb_esc_efb(i.id_.toLowerCase())}" ${ i.id_.toLowerCase()==citySelected ? `selected` : ''}>${efb_esc_efb(i.value)}</option>`
-        }
-      }
-
+      // The states of the stored country come after the panel is drawn; the stored one stands there until then.
+      opt = `<option value="${efb_esc_efb(statePov.toLowerCase())}" selected>${efb_esc_efb(statePov.replaceAll('_', ' '))}</option>`;
+      const shown = valj_efb[indx].id_;
+      efb_place_fetch_efb('json/states/' + country).then((list) => {
+        const row = valj_efb.find((x) => x.id_ === shown), el = document.getElementById('statePovListEl');
+        if (list && row && el && el.dataset.id === idset && String(row.country).toLowerCase() === country) efb_place_states_efb(list, row.stylish, row.statePov);
+      });
     }
   return `
   <div class="efb mx-1 mt-1">

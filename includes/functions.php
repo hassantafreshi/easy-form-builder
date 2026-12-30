@@ -6498,6 +6498,8 @@ class efbFunction {
 			"bulkApply" => static fn() => esc_html__('Add choices','easy-form-builder'),
 			/* translators: F05 builder: preview; %1$s = number of choices, %2$s = number of repeated labels */
 			"bulkCount" => static fn() => esc_html__('%1$s choices, %2$s repeated labels','easy-form-builder'),
+			/* translators: builder: the states of a country or the cities of a state could not be loaded; %s is the country or the state */
+			"placeListFail" => static fn() => esc_html__('The list of %s could not be loaded. The choices you had stay.','easy-form-builder'),
 			/* translators: below a text box of the form builder. The signs in brackets are the ones stored instead; keep all signs as they are. */
 			"signsReplaced" => static fn() => esc_html__('The signs " < > were replaced with signs that look like them (“ ” ＜ ＞). The box shows what is stored.','easy-form-builder'),
 			/* translators: F05 builder: %s = line numbers */

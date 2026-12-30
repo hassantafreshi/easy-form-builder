@@ -11,6 +11,9 @@ namespace Emsfb;
  *  - required: a field the owner hid, disabled or made read-only without anything that fills or opens it, and a list
  *    without a single usable choice, are not required;
  *  - a minimum of choices above the maximum or above the number of choices is lowered to what can be chosen;
+ *  - values older versions stored without a check: a place without a name has its other name, a map asks for a whole number
+ *    of places (0 = it only shows, so it is not required), a date limit is a day or none, a latest day before the earliest
+ *    one is no limit. Twin: efbHealValuesEfb() (new-efb.js);
  *  - "Redirect page" without an address shows the thank-you text with the code.
  */
 if (!defined('ABSPATH')) {
@@ -29,6 +32,8 @@ class Form_Heal {
 	/** Lists whose choices are rows of the form. */
 	const LISTS = array('select', 'radio', 'checkbox', 'multiselect', 'imgRadio', 'chlRadio', 'chlCheckBox', 'trmCheckbox', 'ranking', 'table_matrix',
 		'paySelect', 'payRadio', 'payCheckbox', 'payMultiselect');
+	/** Lists whose choices are rows too, unless a list above them fills them on the page. */
+	const PLACES = array('stateProvince', 'statePro', 'cityList', 'city');
 	const COUNTED = array('checkbox', 'payCheckbox', 'chlCheckBox', 'multiselect', 'payMultiselect');
 
 	private static function on($v) {
@@ -43,7 +48,9 @@ class Form_Heal {
 	public static function patch($rows) {
 		if (!is_array($rows) || !isset($rows[0]) || !is_array($rows[0])) return array();
 		$out = self::steps_patch($rows);
-		foreach (self::reach_patch($rows) as $i => $set) $out[$i] = (isset($out[$i]) ? $out[$i] : array()) + $set;
+		$values = self::values_patch($rows);
+		foreach ($values as $i => $set) foreach ($set as $k => $v) $rows[$i][$k] = $v;
+		foreach (array($values, self::reach_patch($rows)) as $patch) foreach ($patch as $i => $set) $out[$i] = (isset($out[$i]) ? $out[$i] : array()) + $set;
 		return $out;
 	}
 
@@ -119,6 +126,39 @@ class Form_Heal {
 		return $out;
 	}
 
+	/** A Gregorian day as a person writes it, as YYYY-MM-DD; '' = not a day. Twin: efb_read_day_efb() (new-efb.js). */
+	public static function day($v) {
+		if (!is_scalar($v)) return '';
+		$s = strtr((string) $v, array_combine(array('۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹', '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'), array_merge(range(0, 9), range(0, 9))));
+		$s = (string) preg_replace('/[\s\x{00A0}\x{061C}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}\x{FEFF}]/u', '', $s);
+		if (preg_match('/^(\d{4})([-\/.])(\d{1,2})\2(\d{1,2})$/D', $s, $m)) list($y, $mo, $d) = array((int) $m[1], (int) $m[3], (int) $m[4]);
+		elseif (preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/D', $s, $m)) list($y, $mo, $d) = array((int) $m[3], (int) $m[2], (int) $m[1]);
+		else return '';
+		return $y >= 1700 && checkdate($mo, $d, $y) ? sprintf('%04d-%02d-%02d', $y, $mo, $d) : '';
+	}
+
+	private static function values_patch(array $rows) {
+		$out = array();
+		foreach ($rows as $i => $r) {
+			if ($i < 1 || !is_array($r) || !isset($r['type'])) continue;
+			if ($r['type'] === 'option' && (isset($r['n']) || isset($r['l'])) && (!isset($r['value']) || (is_scalar($r['value']) && trim((string) $r['value']) === ''))) {
+				foreach (array('n', 'l') as $k) if (isset($r[$k]) && is_scalar($r[$k]) && trim((string) $r[$k]) !== '') { $out[$i]['value'] = trim((string) $r[$k]); break; }
+			} elseif ($r['type'] === 'maps' && array_key_exists('mark', $r) && !(is_scalar($r['mark']) && preg_match('/^\d+$/D', (string) $r['mark']))) {
+				$out[$i]['mark'] = is_numeric($r['mark']) ? max(0, (int) floor((float) $r['mark'])) : 1;
+			} elseif ($r['type'] === 'date') {
+				$at = array();
+				foreach (array('milen', 'mlen') as $k) {
+					$at[$k] = isset($r[$k]) && is_scalar($r[$k]) ? trim((string) $r[$k]) : '';
+					if (!isset($r[$k]) || preg_match('/^(|-?[01])$/D', $at[$k])) continue;
+					$at[$k] = self::day($at[$k]);
+					if ($at[$k] !== (string) $r[$k]) $out[$i][$k] = $at[$k];
+				}
+				if (strlen($at['milen']) === 10 && strlen($at['mlen']) === 10 && $at['milen'] > $at['mlen']) $out[$i]['mlen'] = '';
+			}
+		}
+		return $out;
+	}
+
 	private static function reach_patch(array $rows) {
 		$out = array(); $r0 = $rows[0]; $kids = array(); $grp = array(); $opens = array();
 		if (($r0['thank_you'] ?? '') === 'rdrct' && (!isset($r0['rePage']) || !is_scalar($r0['rePage']) || in_array(trim((string) $r0['rePage']), array('', 'null', 'undefined'), true))) $out[0]['thank_you'] = 'msg';
@@ -137,13 +177,17 @@ class Form_Heal {
 		}
 		foreach (isset($r0['conditions']) && is_array($r0['conditions']) ? $r0['conditions'] : array() as $c) if (is_array($c) && isset($c['id_']) && is_scalar($c['id_'])) $opens[(string) $c['id_']] = 1;
 		$autofill = class_exists('\\efbFunction', false) && method_exists('\\efbFunction', 'form_uses_autofill_efb') && \efbFunction::form_uses_autofill_efb($r0);
+		$above = false; // a country or state list stands above: it fills the empty list below it
 		foreach ($rows as $i => $r) {
 			if ($i < 1 || !is_array($r) || !isset($r['type'], $r['id_']) || !is_scalar($r['id_']) || !in_array($r['type'], self::INPUTS, true)) continue;
 			$id = (string) $r['id_'];
+			$lost = !$above && in_array($r['type'], self::PLACES, true) && empty($r['cmp_grp']);
+			if (in_array($r['type'], array('conturyList', 'country', 'stateProvince', 'statePro'), true)) $above = true;
 			$dyn = !empty($r['dyn_src']);
 			$n = ($kids[$id] ?? 0) + (self::on($r['op_other'] ?? '') ? 1 : 0);
 			if (self::on($r['required'] ?? false)) {
-				if (in_array($r['type'], self::LISTS, true) && !$dyn && $n < 1) $out[$i]['required'] = 0;
+				if ((in_array($r['type'], self::LISTS, true) || $lost) && !$dyn && $n < 1) $out[$i]['required'] = 0;
+				elseif ($r['type'] === 'maps' && isset($r['mark']) && is_numeric($r['mark']) && $r['mark'] < 1) $out[$i]['required'] = 0;
 				elseif (self::closed($r) && !self::has_default($r) && !$autofill && !isset($opens[$id]) && !(isset($r['cmp_grp']) && is_scalar($r['cmp_grp']) && isset($grp[(string) $r['cmp_grp']]))) $out[$i]['required'] = 0;
 			}
 			if (in_array($r['type'], self::COUNTED, true) && isset($r['minSelect']) && is_numeric($r['minSelect']) && (int) $r['minSelect'] > 0) {

@@ -39,6 +39,14 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   Test: `tests/test-builder-draft-browser.js`.
 * Fixed: Undo right after several quick steps takes back the last step only, and Redo brings it back.
   Test: `tests/test-builder-history.js`.
+* Fixed: address lists, maps and dates in the builder. "National language" stored state and city lists without names,
+  so nobody could choose; the names are there again, also in forms stored that way. A new country and its states are
+  stored together, a Save waits for them, and a list that cannot be loaded leaves the old one in place and says so. A
+  city list never stands empty after its country changed. A map stores a whole number of places and a readable
+  position (a comma, local digits and a pasted "52.52, 13.405" are understood); a required map that takes no place no
+  longer blocks its form. A date's earliest and latest day may be written 2027/01/15, 15.01.2027 or in local digits, and
+  the wrong order is said at the box.
+  Test: `tests/test-builder-place-map-date.js`, `tests/test-form-heal.php`.
 * Fixed: a stroke of a signature that ends outside its box is part of the signature.
 * Changed: a form gives each visitor 7 uploads an hour more than 3 per file, so a fourth take or choice does not lock it; the
   ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this

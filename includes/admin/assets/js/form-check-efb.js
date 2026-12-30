@@ -1,12 +1,13 @@
 /**
  * What in a form a visitor could not fill, said to the owner beside the switch and once more after a save (nothing is
  * refused or changed): a required field nobody can fill, a minimum of choices nobody can reach, a list without a choice, a
- * choice without a text, "Redirect page" without an address. The page and the submit treat them the same way:
+ * choice without a text, a map that takes no place, a latest day before the earliest one, "Redirect page" without an address. The page and the submit treat them the same way:
  * twin of Emsfb\Form_Heal::reach_patch() (includes/class-Emsfb-form-heal.php).
  */
 (function (root) {
   'use strict';
   const LISTS = ['select', 'radio', 'checkbox', 'multiselect', 'imgRadio', 'chlRadio', 'chlCheckBox', 'trmCheckbox', 'ranking', 'table_matrix', 'paySelect', 'payRadio', 'payCheckbox', 'payMultiselect'];
+  const PLACES = ['stateProvince', 'statePro', 'cityList', 'city'];
   const COUNTED = ['checkbox', 'payCheckbox', 'chlCheckBox', 'multiselect', 'payMultiselect'];
   const NO_DEFAULT = ['file', 'dadfile', 'audio_recorder', 'video_recorder', 'screen_recorder', 'esign', 'maps', 'blanks', 'ranking', 'table_matrix'];
   const INPUTS = LISTS.concat(NO_DEFAULT, ['text', 'firstName', 'lastName', 'email', 'tel', 'mobile', 'url', 'number', 'textarea', 'password', 'date', 'advdate', 'pdate', 'ardate', 'color', 'range', 'postalcode',
@@ -43,14 +44,18 @@
       arr(rule.actions).forEach((a) => { if (a && OPENS.indexOf(a.type) !== -1) opens[a.target] = 1; });
     });
     arr(r0.conditions).forEach((c) => { if (c && c.id_) opens[c.id_] = 1; });
+    let above = false; // a country or state list above fills an empty list below it
     const autofill = Number(r0.autofill_id) > 0 || ('autofill_id' in r0 && on(r0.auto_fill)) || on(r0.autofill_api);
     rows.forEach((r, i) => {
       if (i < 1 || !r || typeof r !== 'object' || INPUTS.indexOf(r.type) === -1) return;
       const put = (code, n) => out.push({ code: code, id: r.id_, dataId: r.dataId || r.id_ + '-id', name: text(r.name), n: n });
-      const dyn = !!r.dyn_src && r.dyn_src !== '0', n = (kids[r.id_] || 0) + (on(r.op_other) ? 1 : 0), list = LISTS.indexOf(r.type) !== -1 && !dyn;
+      const dyn = !!r.dyn_src && r.dyn_src !== '0', n = (kids[r.id_] || 0) + (on(r.op_other) ? 1 : 0), list = (LISTS.indexOf(r.type) !== -1 || (!above && PLACES.indexOf(r.type) !== -1 && !r.cmp_grp)) && !dyn;
+      if (['conturyList', 'country', 'stateProvince', 'statePro'].indexOf(r.type) !== -1) above = true;
       if (list && n < 1) put('nochoice');
       if (list && bare[r.id_]) put('emptychoice');
       if (on(r.required) && !(list && n < 1) && closed(r) && !hasDefault(r) && !autofill && !opens[r.id_] && !(r.cmp_grp && grp[r.cmp_grp])) put('closed');
+      if (r.type === 'maps' && on(r.required) && 'mark' in r && Number(r.mark) < 1) put('mapshow');
+      if (r.type === 'date' && /^\d{4}-/.test(r.milen) && /^\d{4}-/.test(r.mlen) && r.milen > r.mlen) put('dates');
       if (COUNTED.indexOf(r.type) !== -1 && parseInt(r.minSelect, 10) > 0 && !(list && n < 1)) {
         const max = parseInt(r.maxSelect, 10) || 0, most = Math.min(max > 0 ? max : Infinity, dyn ? Infinity : n);
         if (parseInt(r.minSelect, 10) > most) put('min', most);
@@ -67,6 +72,8 @@
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function sentence(p) {
     switch (p.code) {
+      case 'dates': return T('cal_b_err_minmax', 'The earliest date is after the latest date.');
+      case 'mapshow':
       case 'closed': return T('chkClosed', 'Visitors cannot fill this field, so it is not required.');
       case 'nochoice': return T('chkNoChoice', 'This field has no choices yet, so visitors can leave it empty.');
       case 'emptychoice': return T('chkEmptyChoice', 'A choice has no text. An answer without a text cannot be stored.');
@@ -77,7 +84,7 @@
   }
 
   /** The notes of the open settings panel, each right after the control it is about. */
-  const AT = { closed: ['requiredEl', 'hiddenEl', 'disabledEl', 'readonlyEl'], nochoice: ['optionListeHeadfb'], emptychoice: ['optionListefb'], min: ['selectMultiSelectMinEl', 'chMinSelectEl'], redirect: ['thankYouredirectEl'] };
+  const AT = { mapshow: ['requiredEl', 'marksEl'], dates: ['mLenEl'], closed: ['requiredEl', 'hiddenEl', 'disabledEl', 'readonlyEl'], nochoice: ['optionListeHeadfb'], emptychoice: ['optionListefb'], min: ['selectMultiSelectMinEl', 'chMinSelectEl'], redirect: ['thankYouredirectEl'] };
   function refresh() {
     const panel = document.getElementById('sideMenuConEfb');
     if (!panel || typeof valj_efb === 'undefined') return;

@@ -42,7 +42,19 @@ function reach_cases() {
 		'min that fits' => $f(array('type' => 'chlCheckBox', 'minSelect' => 2, 'maxSelect' => 0), array(), $o('a', 'b')), 'redirect without address' => $f(array(), array('thank_you' => 'rdrct', 'rePage' => '')), 'redirect' => $f(array(), array('thank_you' => 'rdrct', 'rePage' => 'https:@efb@x.example@efb@')),
 	);
 }
-if (in_array('--steps', $argv, true)) { echo json_encode(array('in' => steps_cases(), 'out' => array_map(array('Emsfb\Form_Heal', 'steps'), steps_cases()), 'reach' => array_map(function ($r) { return array('rows' => $r, 'patch' => H::patch($r)); }, reach_cases()))); exit; }
+/** What older versions stored without a check: rows => the values after the healing (null = untouched). */
+function value_cases() {
+	$o = function ($x) { return $x + array('type' => 'option', 'id_' => 'o', 'parent' => 'f'); }; $m = function ($v) { return array('type' => 'maps', 'id_' => 'f', 'mark' => $v); };
+	$d = function ($a, $b = '') { return array('type' => 'date', 'id_' => 'f', 'milen' => $a, 'mlen' => $b); };
+	return array(
+		'national name lost' => array($o(array('value' => null, 'n' => 'Bayern', 'l' => 'Bavaria')), array('value' => 'Bayern')), 'national name empty' => array($o(array('value' => ' ', 'n' => '', 'l' => 'Bavaria')), array('value' => 'Bavaria')),
+		'a name that is there' => array($o(array('value' => 'X', 'n' => 'Y')), array()), 'a plain empty choice' => array($o(array('value' => '')), array()), 'no name at all' => array($o(array('value' => '', 'n' => array('x'), 'l' => ' ')), array()),
+		'half a place' => array($m('1.5'), array('mark' => 1)), 'words' => array($m('two'), array('mark' => 1)), 'empty' => array($m(''), array('mark' => 1)), 'null' => array($m(null), array('mark' => 1)), 'negative' => array($m('-1'), array('mark' => 0)), 'zero' => array($m('0'), array()), 'three' => array($m(3), array()),
+		'slashes' => array($d('2027/1/15', '20.02.2027'), array('milen' => '2027-01-15', 'mlen' => '2027-02-20')), 'local digits' => array($d('۲۰۲۷-۰۱-۱۵'), array('milen' => '2027-01-15')), 'two days possible' => array($d('01/02/2027', 'soon'), array('milen' => '', 'mlen' => '')),
+		'not a day' => array($d('2027-02-30'), array('milen' => '')), 'today and off' => array($d('1', '0'), array()), 'days' => array($d('2027-01-15', '2027-02-20'), array()), 'markup' => array($d('"><b>2027-01-15'), array('milen' => '')),
+	);
+}
+if (in_array('--steps', $argv, true)) { echo json_encode(array('values' => array_map(function ($c) { return array('row' => $c[0], 'set' => (object) $c[1]); }, value_cases()), 'in' => steps_cases(), 'out' => array_map(array('Emsfb\Form_Heal', 'steps'), steps_cases()), 'reach' => array_map(function ($r) { return array('rows' => $r, 'patch' => H::patch($r)); }, reach_cases()))); exit; }
 
 $pass = 0; $fail = 0;
 function t($n, $ok, $d = '') { global $pass, $fail; if ($ok) { $pass++; echo "[PASS] $n\n"; } else { $fail++; echo "[FAIL] $n" . ($d !== '' ? ' — ' . substr(is_string($d) ? $d : json_encode($d), 0, 500) : '') . "\n"; } }
@@ -85,6 +97,12 @@ $min = function ($x, $n) use ($form, $op) { $k = array(); for ($i = 0; $i < $n; 
 t('a minimum above the maximum is lowered to it', $min(array('type' => 'multiselect', 'minSelect' => '3', 'maxSelect' => 2), 5) === '2');
 t('a minimum above the number of choices is lowered to it (one more with "Other")', $min(array('type' => 'checkbox', 'minSelect' => '5'), 2) === '2' && $min(array('type' => 'checkbox', 'minSelect' => '5', 'op_other' => '1'), 2) === '3');
 t('a minimum that can be reached stays, a maximum of 0 is no limit', $min(array('type' => 'multiselect', 'minSelect' => 2, 'maxSelect' => 0), 3) === 2);
+
+foreach (value_cases() as $k => $v) { $p = H::patch(array(array('type' => 'form', 'steps' => 1), array('type' => 'step', 'id_' => '1', 'step' => 1), $v[0] + array("step" => 1))); t("values: $k", json_encode(isset($p[2]) ? $p[2] : array()) === json_encode($v[1]), $p); }
+t('a required map that takes no place: not required, one that takes some: required', $req(array('type' => 'maps', 'mark' => '0')) === 0 && $req(array('type' => 'maps', 'mark' => '-1')) === 0 && $req(array('type' => 'maps', 'mark' => '1.5')) === 1 && $req(array('type' => 'maps', 'mark' => 2)) === 1 && $req(array('type' => 'maps')) === 1);
+$crossed = H::rows($form(array('type' => 'date', 'milen' => '2027/03/01', 'mlen' => '2027-02-01')))[2]; t('a latest day before the earliest one is no limit', $crossed['milen'] === '2027-03-01' && $crossed['mlen'] === '');
+foreach (array('stateProvince', 'statePro', 'cityList', 'city') as $ty) t("a required $ty without a choice: not required, unless a list above fills it", $req(array('type' => $ty)) === 0 && $req(array('type' => $ty, 'cmp_grp' => 'g')) === 1 && $req(array('type' => $ty), array(), array($op('f', '', array('n' => 'Bayern')))) === 1
+	&& H::rows(array(array('type' => 'form', 'steps' => 1), array('type' => 'step', 'id_' => '1', 'step' => 1), array('type' => 'conturyList', 'id_' => 'c', 'step' => 1), array('type' => $ty, 'id_' => 'f', 'step' => 1, 'required' => 1)))[3]['required'] === 1);
 
 t('"Redirect page" without an address answers with the thank-you text', H::rows($form(array(), array('thank_you' => 'rdrct')))[0]['thank_you'] === 'msg' && H::rows($form(array(), array('thank_you' => 'rdrct', 'rePage' => ' ')))[0]['thank_you'] === 'msg');
 t('with an address it stays', H::rows($form(array(), array('thank_you' => 'rdrct', 'rePage' => 'https:@efb@example.com@efb@')))[0]['thank_you'] === 'rdrct');

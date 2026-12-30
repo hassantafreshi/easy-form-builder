@@ -26,6 +26,10 @@ Object.keys(reach).forEach((k) => {
 });
 const min = C.problems(reach['min above max'].rows)[0];
 t('the minimum note names the number that counts', C.sentence(min) === 'At most 2 can be chosen here, so a higher minimum counts as 2.', C.sentence(min));
+const codes = (...r) => C.problems([{}].concat(r)).map((p) => p.code).join();
+t('a required map that takes no place, days the wrong way round', codes({ type: 'maps', id_: 'm', required: 1, mark: 0 }) === 'mapshow' && codes({ type: 'maps', id_: 'm', required: 1, mark: '2' }) === '' && codes({ type: 'maps', id_: 'm', mark: 0 }) === ''
+  && codes({ type: 'date', id_: 'd', milen: '2027-03-01', mlen: '2027-02-01' }) === 'dates' && codes({ type: 'date', id_: 'd', milen: '1', mlen: '2027-02-01' }) === '');
+t('a state or city list without a choice, unless a list above fills it', codes({ type: 'cityList', id_: 'c' }) === 'nochoice' && codes({ type: 'cityList', id_: 'c', cmp_grp: 'g' }) === '' && codes({ type: 'conturyList', id_: 'l' }, { type: 'stateProvince', id_: 's' }, { type: 'cityList', id_: 'c' }) === '');
 t('an optional list without a choice, and a choice without a text, are named too', JSON.stringify(C.problems([{}, { type: 'radio', id_: 'a', required: 0, name: 'A' }, { type: 'select', id_: 'b', name: 'B' }, { type: 'option', parent: 'b', value: '' }, { type: 'option', parent: 'b', value: 'x' }]).map((p) => p.id + ':' + p.code)) === '["a:nochoice","b:emptychoice"]');
 const note = C.savedNote([{}, { type: 'radio', id_: 'a"b', name: '<img src=x onerror=alert(1)>', required: 1 }]);
 t('the note of the "Saved" dialog: the field as a button, its name as text only', /data-id="a&quot;b"/.test(note) && note.indexOf('<img') === -1 && note.indexOf('&lt;img') !== -1, note);

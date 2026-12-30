@@ -312,6 +312,7 @@
     rptPlace(next);
     if (typeof efbNormalizeOrderEfb === 'function') efbNormalizeOrderEfb(next);
     if (typeof efbHealStepsEfb === 'function') efbHealStepsEfb(next);
+    if (typeof efbHealValuesEfb === 'function') efbHealValuesEfb(next);
     valj_efb = next;
     if (typeof form_type_emsFormBuilder !== 'undefined') form_type_emsFormBuilder = next[0].type;
     if (typeof formName_Efb !== 'undefined' && next[0].formName) formName_Efb = next[0].formName;
