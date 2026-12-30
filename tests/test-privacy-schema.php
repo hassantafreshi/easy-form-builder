@@ -95,6 +95,7 @@ $main = file_get_contents(__DIR__ . '/../emsfb.php');
 t('EMSFB_DB_VERSION is 1.4 or later', (bool) preg_match('/define\("EMSFB_DB_VERSION",\s*\'?1\.([4-9]|\d\d)\'?\)/', $main), true);
 define('EMSFB_DB_VERSION', 1.4);
 
+require_once __DIR__ . '/../includes/json-efb.php';
 require_once __DIR__ . '/../includes/class-Emsfb-install.php';
 
 // ------------------------------------------------------------------ upgrade from 1.3

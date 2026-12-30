@@ -68,6 +68,34 @@ if (!function_exists('emsfb_json_normalize_efb')) {
 }
 
 /**
+ * The text as this table takes it. A table with another character set than ours (utf8mb3 or latin1, after an import)
+ * refuses emoji or turns letters into "?": it gets utf8mb4 back first, which keeps every row as it reads now. Where that
+ * is not possible (no right to, over 100 MB) the characters it has no place for are stored as their HTML codes.
+ */
+if (!function_exists('emsfb_text_for_table_efb')) {
+    function emsfb_text_for_table_efb($table, $text, $column = 'content') {
+        global $wpdb;
+        if (!is_string($text) || !preg_match('/[^\x00-\x7F]/', $text) || ($wpdb->charset ?? '') !== 'utf8mb4') return $text;
+        $name = $wpdb->prefix . $table;
+        $set = $wpdb->get_col_charset($name, $column); // what insert() itself reads, kept for the request
+        if (!is_string($set) || !in_array($set, array('utf8', 'utf8mb3', 'latin1'), true) || ($set !== 'latin1' && !preg_match('/[\x{10000}-\x{10FFFF}]/u', $text))) return $text;
+        $len = $wpdb->get_var($wpdb->prepare('SELECT DATA_LENGTH FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s', $name));
+        if ($len !== null && (int) $len < 100 * MB_IN_BYTES && $wpdb->query($wpdb->prepare('ALTER TABLE %i CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci', $name)) !== false) {
+            foreach (array('pre_get_table_charset', 'pre_get_col_charset') as $hook) add_filter($hook, static function ($v, $t) use ($name) { return strtolower((string) $t) === strtolower($name) ? 'utf8mb4' : $v; }, 10, 2);
+            return $text;
+        }
+        return function_exists('mb_encode_numericentity') ? mb_encode_numericentity($text, array($set === 'latin1' ? 0x80 : 0x10000, 0x10FFFF, 0, 0x1FFFFF), 'UTF-8') : wp_encode_emoji($text);
+    }
+}
+
+/** Signs stored as HTML codes because the table had no place for them (above), read back; never < > & or a quote. */
+if (!function_exists('emsfb_codes_to_text_efb')) {
+    function emsfb_codes_to_text_efb($s) {
+        return strpos((string) $s, '&#') === false ? (string) $s : (string) preg_replace_callback('/&#(?:\d{3,7}|x[0-9a-f]{2,6});/i', static function ($m) { $c = html_entity_decode($m[0], ENT_NOQUOTES | ENT_HTML5, 'UTF-8'); return strlen($c) > 1 && $c !== $m[0] ? $c : $m[0]; }, (string) $s);
+    }
+}
+
+/**
  * One line / several lines of text a visitor or an owner typed: sanitize_text_field() / sanitize_textarea_field() with one
  * difference, a percent sign stays what it is. WordPress takes every "%" with two hex characters out ("30%de descuento",
  * "caf%C3%A9.html"). Tags, control characters and invalid UTF-8 go as before; the text is escaped where it is printed. Not

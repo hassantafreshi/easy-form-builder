@@ -506,7 +506,7 @@ class Entries {
 				'msg_id'       => (int) $r['msg_id'],
 				'form_id'      => (int) $r['form_id'],
 				'track'        => (string) $r['track'],
-				'content'      => (string) $r['content'],
+				'content'      => \emsfb_codes_to_text_efb($r['content']),
 				'date_iso'     => (string) $r['date'],
 				'date'         => self::display_date((string) $r['date']),
 				'read_'        => (int) $r['read_'],
@@ -936,7 +936,7 @@ class Entries {
 		self::guard();
 		$e = self::entry(absint(self::post('msg_id')));
 		if (!$e) wp_send_json_success(array('success' => false, 'code' => 'efb_not_found', 'm' => self::t('notFound', 'Not found')), 200);
-		$out = array('success' => true, 'entry' => $e);
+		$out = array('success' => true, 'entry' => array('content' => \emsfb_codes_to_text_efb($e['content'])) + $e);
 		if (function_exists('apply_filters')) $out = apply_filters('efb_entry_get_answer', $out, $e);
 		wp_send_json_success($out, 200);
 	}
@@ -1854,7 +1854,7 @@ class Entries {
 		$content = $pub->encode_rows_efb($merged);
 		$now = self::now();
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
-		$n = $wpdb->query($wpdb->prepare("UPDATE `{$msg}` SET content = %s, edited_at = %s WHERE msg_id = %d AND content = %s", $content, $now, (int) $msg_id, (string) $e['content']));
+		$n = $wpdb->query($wpdb->prepare("UPDATE `{$msg}` SET content = %s, edited_at = %s WHERE msg_id = %d AND content = %s", \emsfb_text_for_table_efb('emsfb_msg_', $content), $now, (int) $msg_id, (string) $e['content']));
 		if ((int) $n !== 1) {
 			if ($uq_add) Unique_Values::drop_claims($fid, $uq_add);
 			if ($st_take) Stock::release($fid, $st_take);
@@ -1951,7 +1951,7 @@ class Entries {
 		foreach ($ids as $id) {
 			$e = self::entry($id);
 			if (!$e || ($fid > 0 && $e['form_id'] !== $fid)) continue;
-			$out[] = array('msg_id' => $e['msg_id'], 'track' => $e['track'], 'ip' => $e['ip'], 'date' => $e['date'], 'content' => $e['content'], 'notes' => isset($notes[$e['msg_id']]) ? self::notes_of($e['msg_id']) : array());
+			$out[] = array('msg_id' => $e['msg_id'], 'track' => $e['track'], 'ip' => $e['ip'], 'date' => $e['date'], 'content' => \emsfb_codes_to_text_efb($e['content']), 'notes' => isset($notes[$e['msg_id']]) ? self::notes_of($e['msg_id']) : array());
 		}
 		wp_send_json_success(array('success' => true, 'entries' => $out), 200);
 	}

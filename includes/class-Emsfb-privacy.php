@@ -705,6 +705,7 @@ class Privacy {
 	/** Stored entry/reply content (escaped JSON) to rows, or null. */
 	public static function decode_content($raw) {
 		if (!is_string($raw) || $raw === '') return null;
+		if (function_exists('emsfb_codes_to_text_efb')) $raw = emsfb_codes_to_text_efb($raw);
 		$json = function_exists('emsfb_json_normalize_efb') ? emsfb_json_normalize_efb($raw) : str_replace('\\"', '"', $raw);
 		$rows = json_decode($json, true);
 		if (!is_array($rows)) $rows = json_decode(str_replace('\\"', '"', $raw), true);

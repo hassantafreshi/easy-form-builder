@@ -5312,8 +5312,8 @@ public function check_nonce_permission_efb($request) {
         }
 		$table_name = $this->db->prefix . "emsfb_msg_";
 		$row_efb = array(
-			'form_title_x' => $this->name,
-			'content' => $this->value,
+			'form_title_x' => \emsfb_text_for_table_efb('emsfb_msg_', $this->name),
+			'content' => \emsfb_text_for_table_efb('emsfb_msg_', $this->value),
 			'form_id' => $this->id,
 			'track' => $uniqid,
 			// F13: idempotent for an address store_ip() already shaped; covers every caller.
@@ -5390,7 +5390,7 @@ public function check_nonce_permission_efb($request) {
         }
 		$table_name = $this->db->prefix . "emsfb_msg_";
 		if (!$msg_id) $msg_id = (int) $this->db->get_var($this->db->prepare("SELECT msg_id FROM `{$table_name}` WHERE track = %s AND read_ = 2 ORDER BY msg_id DESC LIMIT 1", (string) $this->id));
-		$updated = $this->db->update( $table_name, array( 'content' => $this->value , 'read_' =>0,  'ip'=>$this->ip , 'read_date'=>wp_date('Y-m-d H:i:s') ), array( 'msg_id' => (int) $msg_id, 'read_' => 2 ) );
+		$updated = $this->db->update( $table_name, array( 'content' => \emsfb_text_for_table_efb('emsfb_msg_', $this->value), 'read_' =>0,  'ip'=>$this->ip , 'read_date'=>wp_date('Y-m-d H:i:s') ), array( 'msg_id' => (int) $msg_id, 'read_' => 2 ) );
 		if ($updated === 0) return 0; // no order waits under this code any more
 		$this->claim_uploaded_files_efb($this->value);
 		if (!empty($this->upload_files_efb) && class_exists('\\Emsfb\\Uploads')) {
@@ -6469,7 +6469,7 @@ public function check_nonce_permission_efb($request) {
 		$reply_key=$guard;
 		$reply_inserted = $this->db->insert($table_name, array(
 			'ip' => $ip,
-			'content' => $m,
+			'content' => \emsfb_text_for_table_efb('emsfb_rsp_', $m),
 			'msg_id' => $id,
 			'rsp_by' => $this->efb_uid,
 			'read_' => $read_s,

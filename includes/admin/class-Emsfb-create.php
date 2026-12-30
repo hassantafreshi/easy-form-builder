@@ -695,8 +695,8 @@ class Create {
 		}
 		$table_name = $this->db->prefix . "emsfb_form";
 		$row = array(
-			'form_name' => $this->name,
-			'form_structer' => $this->value,
+			'form_name' => \emsfb_text_for_table_efb('emsfb_form', $this->name, 'form_name'),
+			'form_structer' => \emsfb_text_for_table_efb('emsfb_form', $this->value, 'form_structer'),
 			'form_email' => $this->email,
 			'form_created_by' => $this->userId,
 			'form_type'=>$this->formtype,

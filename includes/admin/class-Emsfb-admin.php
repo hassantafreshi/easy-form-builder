@@ -578,7 +578,8 @@ class Admin {
         // AI-2 form.update: written only when the stored form is still the one the change was made on (optimistic concurrency).
         $where_efb = ['form_id' => $id];
         if (isset($ctx['expected_raw']) && is_string($ctx['expected_raw'])) $where_efb['form_structer'] = $ctx['expected_raw'];
-        $r = $this->db->update($table_name, ['form_structer' => $value_, 'form_name' => $name ,'form_type'=>$form_type ], $where_efb);
+        $value_ = \emsfb_text_for_table_efb('emsfb_form', $value_, 'form_structer');
+        $r = $this->db->update($table_name, ['form_structer' => $value_, 'form_name' => \emsfb_text_for_table_efb('emsfb_form', $name, 'form_name'), 'form_type'=>$form_type ], $where_efb);
         if (false !== $r && 0 === (int) $r && isset($where_efb['form_structer'])) {
             $now_efb = $this->db->get_var($this->db->prepare("SELECT form_structer FROM `{$table_name}` WHERE form_id = %d", $id));
             if (is_string($now_efb) && $now_efb !== $value_ && $now_efb !== $ctx['expected_raw']) {
@@ -2025,7 +2026,7 @@ class Admin {
             $table_name,
             [
                 'ip'      => $ip,
-                'content' => $m,
+                'content' => \emsfb_text_for_table_efb('emsfb_rsp_', $m),
                 'msg_id'  => $id,
                 'rsp_by'  => get_current_user_id(),
                 'read_'   => 1,
