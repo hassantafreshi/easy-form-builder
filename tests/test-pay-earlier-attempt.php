@@ -18,7 +18,10 @@
  *    that wakes after that starts nothing beside the newer one, whose lock stays; a deadlock is not shown or logged;
  * 13 "sure" is about the attempt the visitor pressed on (and older ones), never about a newer one;
  * 14 an attempt that is being prepared: "please wait a moment" until it is open;
- * 15 the test gateway's own page takes no payment for an order that was closed.
+ * 15 the test gateway's own page takes no payment for an order that was closed;
+ * 16 the answer of payments/create was lost and the visitor corrects something: the same key with other answers (e-mail,
+ *    choice, amount, method, code) closes the first order and starts one for what he sent last; the same answers again
+ *    get the first order; a first order that is paid is told, never paid twice.
  *
  * Run: php tests/test-pay-earlier-attempt.php
  */
@@ -392,6 +395,55 @@ $p = ea_new($db); ea_close($p);
 $t('15: a closed order is refused and stays closed', array($pay($p['gateway_ref']), Mock_Provider::all()[$p['gateway_ref']]['status']), array(410, 'canceled'));
 $p = ea_new($db);
 $t('15: an open one is paid', array($pay($p['gateway_ref']), Mock_Provider::all()[$p['gateway_ref']]['status']), array(303, 'paid'));
+
+/* ---- 16. the answer was lost, then something is corrected ---- */
+$at = array(); // block 11's action writes there
+$f16 = $db->add_form(efb_pay_form(), 'payment');
+$answers = function ($mail, $choice) { return array(array('id_' => 'em', 'type' => 'email', 'value' => $mail), array('id_' => 'rad', 'id_ob' => $choice === 'Child' ? 'ro2' : 'ro1', 'type' => 'payRadio', 'value' => $choice, 'price' => '0.01'), array('type' => 'w_link', 'value' => 'https://site.example/pay-page/', 'amount' => -1)); };
+$press = function ($key, $mail, $choice, $more = array()) use ($db, $answers, $f16) { return efb_pay_create($db, $answers($mail, $choice), $more + array('form_id' => $f16, 'attempt_key' => $key, 'payer_email' => $mail)); };
+$stored = function ($p) use ($db) { $c = json_encode(Service::decode_content($db->get_var('SELECT content FROM wp_emsfb_msg_ WHERE msg_id = ' . (int) $p['msg_id']))); preg_match('/(typo|right)@/', $c, $m); return ($m[1] ?? '') . (strpos($c, 'Child') !== false ? ' Child' : ' Adult'); };
+$row = function ($r) { return Store::find_by_uid($r['pay']['uid'] ?? ''); };
+$k = ea_key(); $a = $row($press($k, 'typo@example.test', 'Adult')); $made = count(Mock_Provider::all());
+$r = $press($k, 'typo@example.test', 'Adult');
+$t('16: the same answers again: the first order, nothing new', array($r['pay']['uid'] ?? '', !empty($r['replay']), count(Mock_Provider::all()) - $made), array($a['uid'], true, 0));
+$r = $press($k, 'right@example.test', 'Adult'); $b = $row($r) ?: $a;
+$t('16: a corrected e-mail: a new order with it, the first one is closed at the provider', array($r['success'], $b['uid'] !== $a['uid'], $b['payer_email'], $stored($b), ea_st($a), Mock_Provider::all()[$a['gateway_ref']]['status']), array(true, true, 'right@example.test', 'right Adult', 'canceled', 'canceled'));
+$t('16: ...the first entry is still there as it was', $stored($a), 'typo Adult');
+$r = $press($k, 'right@example.test', 'Adult');
+$t('16: ...that answer lost as well, the same again: the second order', array($r['pay']['uid'] ?? '', !empty($r['replay'])), array($b['uid'], true));
+$r = $press($k, 'typo@example.test', 'Adult'); $c = $row($r) ?: $a;
+$t('16: ...back to the first answers: a third order, the second one closed', array($r['success'], in_array($c['uid'], array($a['uid'], $b['uid']), true), $stored($c), ea_st($b)), array(true, false, 'typo Adult', 'canceled'));
+
+$k = ea_key(); $a = $row($press($k, 'typo@example.test', 'Adult')); $want = 0;
+$r = $press($k, 'typo@example.test', 'Child'); $b = $row($r) ?: $a;
+$t('16: another choice: the new order has its amount and its answers', array($b['uid'] !== $a['uid'], $b['amount_minor'] !== $a['amount_minor'], $r['pay']['total_minor'] ?? 0, Mock_Provider::all()[$b['gateway_ref']]['amount']['value'], $stored($b), ea_st($a)), array(true, true, 1450, '14.50', 'typo Child', 'canceled'));
+$k = ea_key(); $a = $row($press($k, 'typo@example.test', 'Adult'));
+$n0 = Store::count_by_msg($a['msg_id']); $e0 = $db->count('wp_emsfb_msg_');
+$r = $press($k, 'typo@example.test', 'Adult', array('expected_minor' => $a['amount_minor'] + 100));
+$t('16: the page shows another amount than the first order: never that order', array($r['success'], $r['code'] ?? '', $db->count('wp_emsfb_msg_') - $e0), array(false, 'quote_changed', 0));
+$k = ea_key(); $a = $row($press($k, 'typo@example.test', 'Adult')); $b = $row($press($k, 'typo@example.test', 'Adult', array('method' => 'card')));
+$t('16: another method: a new order too', array($b['uid'] !== $a['uid'], ea_st($a)), array(true, 'canceled'));
+
+$k = ea_key(); $a = $row($press($k, 'typo@example.test', 'Adult')); Service::refresh($a, 'status'); Mock_Provider::set_status($a['gateway_ref'], 'paid'); $made = count(Mock_Provider::all());
+$r = $press($k, 'right@example.test', 'Child');
+$t('16: the first order is paid: its result, no second order', array($r['success'], $r['code'] ?? '', $r['state']['state'] ?? '', count(Mock_Provider::all()) - $made), array(false, 'pay_paid', 'paid', 0));
+$stuck(1);
+$k = ea_key(); $a = $row($press($k, 'typo@example.test', 'Adult')); $r = $press($k, 'right@example.test', 'Child'); $b = $row($r) ?: $a;
+$t('16: the provider cannot close it: nobody was sent there, so no question; it stays open and is still followed', array($r['success'], $b['uid'] !== $a['uid'], $stored($b), ea_st($a)), array(true, true, 'right Child', 'pending'));
+Service::$request_prev = ea_ref($b); // this answer did arrive, the key is still the first one
+$r = $press($k, 'typo@example.test', 'Adult'); Service::$request_prev = null;
+$t('16: an order he was sent to is asked about as always', array($r['success'], $r['code'] ?? '', $r['sure'] ?? null, $r['ref']['uid'] ?? ''), array(false, 'pay_wait', true, $b['uid']));
+$stuck(0);
+$k = ea_key(); $r = null; $inner = null;
+$hold = function ($ctx) use (&$inner, &$press, &$k) { if ($inner === null && $k) { $inner = array(); $inner = $press($k, 'right@example.test', 'Child'); } return $ctx; };
+add_filter('efb_payment_create_args', $hold);
+$e0 = $db->count('wp_emsfb_msg_'); $a = $row($press($k, 'typo@example.test', 'Adult'));
+$t('16: the first request is still at the provider: a moment, nothing stored', array($inner['success'] ?? null, $inner['code'] ?? '', $db->count('wp_emsfb_msg_') - $e0), array(false, 'in_progress', 1));
+$r = $press($k, 'right@example.test', 'Child'); $b = $row($r) ?: $a;
+$t('16: ...then the new order', array($stored($b), ea_st($a)), array('right Child', 'canceled'));
+$k = '';
+$x = $db->get_var('SELECT quote FROM wp_emsfb_pmt_ WHERE id = ' . (int) $b['id']);
+$t('16: the stored mark of the answers does not name them', array(strpos($x, 'right@') === false, preg_match('/"sent":"[0-9a-f]{32}"/', $x)), array(true, 1));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

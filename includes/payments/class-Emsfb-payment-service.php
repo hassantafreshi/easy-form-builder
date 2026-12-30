@@ -432,13 +432,28 @@ class Service {
 		$attempt = isset( $a['attempt_key'] ) ? (string) $a['attempt_key'] : '';
 		if ( ! preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $attempt ) ) return self::fail( 'attempt_used' );
 
-		$prev = Store::find_by_attempt( $form_id, $attempt );
-		if ( $prev ) return self::replay( $prev );
+		// A known key: the page got no answer to the last request, or a double click. The same answers get the stored order.
+		// With others (a corrected e-mail, another choice) that order is an earlier one, and the next key is this order's.
+		$sent = self::sent( $a );
+		$known = null;
+		for ( $i = 0; $i < 20 && ( $p = Store::find_by_attempt( $form_id, $attempt ) ); $i++ ) {
+			$known = $p;
+			$attempt = self::next_key( $attempt );
+		}
+		if ( $known && ( $i > 19 || self::same_order( $known, $sent, $a ) ) ) return $i > 19 ? self::fail( 'attempt_used' ) : self::replay( $known );
+		if ( $known && self::opening( $known ) ) return self::fail( 'in_progress' );
 		$prev = self::signed( self::$request_prev );
-		if ( $prev && (int) $prev['form_id'] === $form_id ) {
+		if ( $prev && (int) $prev['form_id'] !== $form_id ) $prev = null;
+		if ( $prev ) {
 			$was = self::earlier( $prev, ! empty( self::$request_prev['sure'] ) );
 			if ( $was ) return $was;
 			self::closed_now();
+		}
+		// The page does not know this one: nobody was sent to its provider, so there is nothing to ask the visitor (sure).
+		if ( $known && ( ! $prev || ( $known['id'] !== $prev['id'] && ( ! $known['msg_id'] || $known['msg_id'] !== $prev['msg_id'] ) ) ) ) {
+			$was = self::earlier( $known, true );
+			if ( $was ) return $was;
+			self::closed_now( 'other answers were sent' );
 		}
 
 		$sup = array_merge( ( new Gateway_Defaults() )->supports(), (array) $gw->supports() );
@@ -558,7 +573,7 @@ class Service {
 			'amount_minor' => (int) $quote['total_minor'],
 			'currency'     => $quote['currency'],
 			'kind'         => $recurring ? 'subscription' : 'one_time',
-			'quote'        => wp_json_encode_efb_pay( $quote ),
+			'quote'        => wp_json_encode_efb_pay( $quote + array( 'sent' => $sent ) ),
 			'coupon_code'  => $coupon ? (string) $coupon['code'] : '',
 			'attempt_key'  => $attempt,
 			'payer_email'  => substr( $payer['email'], 0, 190 ),
@@ -570,6 +585,7 @@ class Service {
 		if ( ! $p ) {
 			$undo();
 			$prev = Store::find_by_attempt( $form_id, $attempt );
+			if ( $prev && ! self::same_order( $prev, $sent, $a ) ) return self::fail( 'in_progress' );
 			return $prev ? self::replay( $prev ) : self::fail( 'gateway_error' );
 		}
 		$open = false;
@@ -1121,6 +1137,26 @@ class Service {
 			'client_data'  => isset( $j['client_data'] ) && is_array( $j['client_data'] ) ? $j['client_data'] : array(),
 		) ) );
 		return self::rest( array( 'success' => true, 'data' => $out ), ( $out['code'] ?? '' ) === $busy['code'] ? 429 : 200, true );
+	}
+
+	/** The mark of what a create request sends (answers, field, method, code), kept in the attempt's quote: keyed, nothing can be read from it. */
+	private static function sent( array $a ) {
+		$rows = array();
+		foreach ( $a['rows'] as $r ) if ( is_array( $r ) && ( $r['type'] ?? '' ) !== 'w_link' ) $rows[] = $r;
+		$all = array( $rows, (string) $a['field_id'], $a['method'] ?? '', $a['coupon_code'] ?? self::$request_coupon, $a['payer_email'] ?? '' );
+		return substr( hash_hmac( 'sha256', (string) wp_json_encode_efb_pay( $all ), self::site_secret() ), 0, 32 );
+	}
+
+	/** Is this stored attempt the order of the request (its answers, and the amount the visitor saw)? */
+	private static function same_order( array $p, $sent, array $a ) {
+		$q = json_decode( (string) $p['quote'], true );
+		$seen = $a['expected_minor'] ?? '';
+		return ( empty( $q['sent'] ) || $q['sent'] === $sent ) && ( $seen === '' || (int) $seen === (int) $p['amount_minor'] );
+	}
+
+	/** The key of the order after the one with this key, when the page sent both with one: always the same, so that it can be repeated too. */
+	private static function next_key( $key ) {
+		return implode( '-', sscanf( hash( 'sha256', 'efb|' . $key ), '%8s%4s%4s%4s%12s' ) );
 	}
 
 	/** A repeated attempt (double click, lost answer): the first answer again. */

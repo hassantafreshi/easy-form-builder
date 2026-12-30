@@ -630,11 +630,14 @@
       }
    }
 
+   /** Per form: the key of a request that got no answer. The site may have stored that order, so it is sent again, also with other
+       answers or another gateway (the server closes that order then), until a payment starts or the server has spoken about it. */
+   var LOST = {};
    async function submit(data, fid) {
       var el = PENDING[fid] || current(fid);
       if (!el) return false;
       if (HELD[fid] || HELD[0]) { if (!el.querySelector('[data-pf-ask]')) status(el, T(HELD[0] ? 'checking' : 'pending'), 'info'); stay(el, fid); return false; }
-      if (!el._attempt) el._attempt = uuid();
+      el._attempt = LOST[fid] || el._attempt || uuid();
       el._sid = data.sid;
       var q = refresh(el);
       // A payment this visit started before (Try again, then the form sent instead): the server asks about it first.
@@ -664,23 +667,28 @@
          var res = { success: true, data: Object.assign({ success: false, m: m }, extra || {}) };
          if (typeof response_fill_form_efb === 'function') response_fill_form_efb(res, fid);
       };
-      var json;
+      var json, sent = false;
       try {
          var prep = await prepareFor(el, q);
          if (prep === false) { fail(''); return false; }
          if (prep) Object.assign(body.pay, prep);
+         sent = true;
          json = await post('create', body, data.sid, fid);
          if (body.pay.client_token) body.pay.client_token = ''; // used once
       } catch (e) {
+         if (sent) LOST[fid] = el._attempt;
          // A thrown adapter step keeps its own message; a request that never reached the site says so.
          fail((e && e.efbNetwork) ? T('network') : ((e && e.message) || T('noScript')));
          return false;
       }
       var d = json && json.data ? json.data : {};
       if (!json || !json.success || !d.success || !d.pay) {
-         if (d.code !== 'in_progress') el._attempt = null;
-         if (was && isEarlier(d)) {
+         if (!d.code || d.code === 'in_progress') LOST[fid] = el._attempt;
+         else if (d.code === 'attempt_used' || isEarlier(d)) LOST[fid] = null;
+         el._attempt = LOST[fid] || null;
+         if (isEarlier(d) && (was || d.ref || (d.state || {}).state === 'paid')) {
             if (btn) { btn.removeAttribute('aria-busy'); btn.disabled = false; }
+            was = was || el; // not known here: the order whose answer was lost
             stay(was, fid);
             earlier(was, fid, was._last, d);
             return false;
@@ -694,6 +702,7 @@
          if (d.field_id && (d.code === 'payer_missing' || d.code === 'payer_invalid')) fieldMessage(el, d.field_id, m);
          return false;
       }
+      LOST[fid] = null;
       return follow(el, d.pay, fid);
    }
 

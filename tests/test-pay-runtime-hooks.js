@@ -8,6 +8,8 @@
  * 10 "Try again" after a failure → payments/retry for the same entry (uid + sig of the last
  *    attempt, a new attempt key), never a second create; the adapter gets ctx.retry; EFBPay.retry();
  * 11 the page keeps polling until the server's poll_until;
+ * 12 an answer that was lost (no connection, an error page): the key stays until the server has answered, also when the
+ *    visitor takes another gateway or is refused meanwhile; the server's word about that order is shown, not an error;
  *  2/4/6 builder panel: the gateway's options (field pickers that list the form's own fields of the
  *    allowed types, select), the methods' choice and order (pf_methods), the gateway's defaults in
  *    the canvas, and the live warnings (currency, required option); the "Gateway settings and keys"
@@ -41,6 +43,7 @@ const ORIGIN = 'https://site.example';
   const calls = [];
   let statusAnswer = { state: 'pending', poll_until: 0 };
   let createAnswer = null;
+  let lose = '';
   await page.route('**/*', async (route) => {
     const u = route.request().url();
     if (u === ORIGIN + '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' });
@@ -48,6 +51,7 @@ const ORIGIN = 'https://site.example';
     if (!m) return route.fulfill({ status: 404, body: '' });
     const body = route.request().postData();
     calls.push({ route: m[1], body: body ? JSON.parse(body) : null, at: Date.now() });
+    if (m[1] === 'create' && lose) { const how = lose; lose = ''; return how === 'abort' ? route.abort('connectionreset') : route.fulfill({ status: 504, contentType: how === 'json' ? 'application/json' : 'text/html', body: how === 'json' ? '{"code":"internal_server_error","message":"There has been a critical error on this website.","data":{"status":500}}' : '<h1>504 Gateway Time-out</h1>' }); }
     if (m[1] === 'status') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(statusAnswer) });
     const pay = { uid: (m[1] === 'retry' ? 'R' : 'C') + 'aaaaaaaaaaaaaaaaaaaaa', sig: 'b'.repeat(32), gateway: 'gwa', status: 'pending', next: { type: 'none' }, test_mode: true, total_minor: 1000, currency: 'EUR', poll_until: Math.floor(Date.now() / 1000) + 2 };
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data: createAnswer || { success: true, pay } }) });
@@ -161,6 +165,38 @@ const ORIGIN = 'https://site.example';
   t('10: retry_unavailable → the page shows why and offers no other attempt of it (the next Pay sends the form and names the earlier payment)', /Reload/.test(await page.textContent('[data-pf-status]')) && await page.evaluate(() => !document.querySelector('.efb-pf')._retryable));
   createAnswer = null;
 
+  // 12: the answer of payments/create was lost.
+  const free = () => page.evaluate(() => { const el = document.querySelector('.efb-pf'); if (el._watch) { el._watch.on = false; el._watch.wake(); } el._last = null; el._retryable = false; el._attempt = null; el._sure = 0; const b = el.querySelector('[data-pf-pay]'); b.disabled = false; b.removeAttribute('aria-busy'); document.querySelectorAll('.efb-pf-retry,[data-pf-ask]').forEach((x) => x.remove()); });
+  const press = async () => { const n = calls.length; await page.evaluate(() => { const el = document.querySelector('.efb-pf'), b = el.querySelector('[data-pf-pay]'); b.disabled = false; window.EFBPay.submit({ sid: 'sid1', id: 9 }, 9); }); await page.waitForTimeout(350); const c = calls.slice(n).find((x) => x.route === 'create'); return c ? c.body.pay : {}; };
+  statusAnswer = { state: 'pending', poll_until: 0 };
+  for (const how of ['abort', 'html', 'json']) {
+    await free();
+    lose = how;
+    const a = await press();
+    createAnswer = { success: false, code: 'efb_rate_limited', m: 'Wait' };
+    const b = await press();
+    createAnswer = { success: false, code: 'quote_changed', m: 'Changed' };
+    const c = await press();
+    createAnswer = null;
+    const d = await press();
+    t('12: lost (' + how + '): the next requests carry the same key until one is answered with a payment', !!a.attempt_key && [b, c, d].every((x) => x.attempt_key === a.attempt_key) && !d.prev, [a, b, c, d].map((x) => x.attempt_key));
+    await free();
+    createAnswer = { success: false, code: 'quote_changed', m: 'Changed' };
+    const e = await press(); createAnswer = null; const f = await press();
+    t('12: ...then keys are new again', e.attempt_key !== a.attempt_key && f.attempt_key !== e.attempt_key);
+  }
+  await free();
+  lose = 'abort'; await press();
+  createAnswer = { success: false, code: 'attempt_used', m: 'Used' };
+  const u1 = await press(); createAnswer = null; const u2 = await press();
+  t('12: a key that is used up is not sent again', u1.attempt_key !== u2.attempt_key);
+  await free();
+  lose = 'abort'; await press();
+  createAnswer = { success: false, code: 'pay_paid', m: 'Paid already', state: { state: 'paid', message: 'Paid already' } };
+  await press();
+  t('12: that order is paid: the confirmation, not an error', await page.evaluate(() => document.getElementById('body_efb_9').classList.contains('efb-pf-done') && /Paid already/.test(document.querySelector('[data-pf-status]').textContent)));
+  createAnswer = null;
+
   // Builder panel.
   const bp = await browser.newPage();
   await bp.goto('about:blank');
@@ -228,6 +264,25 @@ const ORIGIN = 'https://site.example';
   await page.waitForTimeout(1500);
   const shown = await page.evaluate(() => window.shown);
   t('paid before the form is set up: the confirmation comes once, when it is', JSON.stringify(shown) === '[["T1",false]]', shown);
+
+  // 12, the rest: it needs a page of its own state.
+  statusAnswer = { state: 'pending', poll_until: 0 };
+  await free();
+  // Two gateways on the form (both fields set up by a fresh copy of the script).
+  createAnswer = null;
+  await page.evaluate(() => { const s = window.valj_efb_new[0].form_structer; s.push(Object.assign({}, s.find((x) => x.id_ === 'pf'), { id_: 'pf2' })); const a = document.querySelector('.efb-pf'), b = a.cloneNode(true), c = a.cloneNode(true); b.id = 'second'; b.setAttribute('data-pf', 'pf2'); a.replaceWith(c, b); document.querySelectorAll('.efb-pf [data-pf-pay]').forEach((x) => { x.disabled = false; x.removeAttribute('aria-busy'); }); });
+  await page.addScriptTag({ content: JS('public/assets/js/payment-runtime-efb.js') });
+  await page.waitForFunction(() => document.getElementById('second')._efbPay === true);
+  const tap = async (sel) => { const n = calls.length; await page.click(sel + ' [data-pf-pay]'); await page.waitForTimeout(400); return (calls.slice(n).find((x) => x.route === 'create') || { body: { pay: {} } }).body.pay; };
+  lose = 'abort';
+  const k1 = await tap('.efb-pf:not(#second)'), k2 = await tap('#second');
+  t('12: another gateway of the form after that: its request carries the key as well', k1.field_id === 'pf' && k2.field_id === 'pf2' && k2.attempt_key === k1.attempt_key, [k1, k2]);
+  await page.evaluate(() => document.getElementById('second').remove());
+  await free();
+  lose = 'abort'; await tap('.efb-pf');
+  createAnswer = { success: false, code: 'pay_wait', m: 'Money is under way', sure: false, busy: true, ref: { uid: 'Waaaaaaaaaaaaaaaaaaaaa', sig: 'c'.repeat(32) }, state: { state: 'pending' } };
+  await tap('.efb-pf');
+  t('12: that order is under way: said, and followed', await page.evaluate(() => { const el = document.querySelector('.efb-pf'); return el._last && el._last.uid === 'Waaaaaaaaaaaaaaaaaaaaa' && /under way/.test(el.querySelector('[data-pf-status]').textContent); }));
   await browser.close();
   console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
