@@ -486,7 +486,8 @@ class Create {
 		}
 		if(isset($_POST['email']) ){$email =sanitize_email(wp_unslash($_POST['email']));}
 		$this->id_ ="hid";
-		$this->name = \Emsfb\Form_Heal::name(isset($_POST['name']) ? \efb_text_field(wp_unslash($_POST['name'])) : '');
+		$this->name = isset($_POST['name']) ? trim(\efb_text_field(wp_unslash($_POST['name']))) : '';
+		if (class_exists('\Emsfb\Form_Heal')) $this->name = \Emsfb\Form_Heal::name($this->name);
 		if ($this->name === '') $this->name = isset($lang['form']) ? (string) $lang['form'] : 'Form';
 		$this->email =  $email;
 

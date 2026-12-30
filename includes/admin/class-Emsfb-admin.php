@@ -404,7 +404,7 @@ class Admin {
         $lang = isset($ctx['lang']) && is_array($ctx['lang']) ? $ctx['lang'] : $efbFunction->text_efb(["sms_noti","msg_adons","error403","invalidRequire","nAllowedUseHtml","updated","upDMsg" ,"newMessageReceived","trackNo","url","newResponse","WeRecivedUrM","somethingWentWrongPleaseRefresh","smsOffAddonMissing","telegramOffAddonMissing","authFieldsMissing","login","register","smsAdminPhoneInvalid","smsFieldWithoutForm"]);
         $id = (int) $id;
         // A name of nothing keeps the stored one, a longer one than the column holds is cut: the owner's work is saved either way.
-        $name = \Emsfb\Form_Heal::name($name);
+        if (class_exists('\Emsfb\Form_Heal')) $name = \Emsfb\Form_Heal::name($name);
         if ($name === '') {
             if (empty($this->db)) { global $wpdb; $this->db = $wpdb; }
             $name = (string) $this->db->get_var($this->db->prepare("SELECT form_name FROM `{$this->db->prefix}emsfb_form` WHERE form_id = %d", $id));
