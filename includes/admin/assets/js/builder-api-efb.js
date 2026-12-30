@@ -311,6 +311,7 @@
     if (spErrs.length) throw failSpam(spErrs);
     rptPlace(next);
     if (typeof efbNormalizeOrderEfb === 'function') efbNormalizeOrderEfb(next);
+    if (typeof efbHealStepsEfb === 'function') efbHealStepsEfb(next);
     valj_efb = next;
     if (typeof form_type_emsFormBuilder !== 'undefined') form_type_emsFormBuilder = next[0].type;
     if (typeof formName_Efb !== 'undefined' && next[0].formName) formName_Efb = next[0].formName;
@@ -367,7 +368,7 @@
       if (add.length !== 1 || opts.after || opts.before) throw fail('unsupported_position', 'a step is inserted alone, at the end of the form.');
       var next = (Number(list[0].steps) || 1) + 1;
       stepRow = add[0];
-      stepRow.id_ = stepRow.dataId = stepRow.id = String(next);
+      stepRow.id_ = stepRow.dataId = stepRow.id = typeof efbFreeStepIdEfb === 'function' ? efbFreeStepIdEfb(list, next) : String(next);
       stepRow.step = next;
       if (list.some(function (r, i) { return i > 0 && r && r.id_ === stepRow.id_; })) throw fail('duplicate_id', 'step ' + next + ' exists.');
       at = list.length;

@@ -2229,6 +2229,44 @@ function efbNormalizeOrderEfb(rows) {
 }
 /* efbOrderOf:end */
 
+/* efbHealSteps:start */
+/* Step rows count up in their order, a field has the number of the step it stands in, row 0 "steps" is their number.
+   A step in the middle that was deleted left a gap (the page showed an empty step and Send did nothing). Ids stay, rules
+   name them; only a step id used twice gets a new one. Twin of \Emsfb\Form_Heal::steps(). */
+function efbFreeStepIdEfb(rows, number) {
+  let max = 0, used = false;
+  (rows || []).forEach((r, i) => {
+    if (i < 1 || !r) return;
+    if (String(r.id_) === String(number)) used = true;
+    if (r.type === 'step' && /^\d+$/.test(String(r.id_))) max = Math.max(max, Number(r.id_));
+  });
+  return String(used ? max + 1 : number);
+}
+function efbHealStepsEfb(rows) {
+  if (!Array.isArray(rows) || !rows[0]) return rows;
+  const steps = rows.filter((r, i) => i > 0 && r && r.type === 'step');
+  if (!steps.length) return rows;
+  let max = steps.reduce((m, r) => (/^\d+$/.test(String(r.id_)) ? Math.max(m, Number(r.id_)) : m), 0);
+  let at = 0;
+  const ids = {}, of = {};
+  const child = (r) => r.type === 'option' || r.type === 'r_matrix';
+  const set = (r, n) => { if (r.step === undefined || r.step === null || r.step === '' || Number(r.step) !== n) r.step = n; };
+  rows.forEach((r, i) => {
+    if (i < 1 || !r || typeof r !== 'object' || child(r)) return;
+    if (r.type === 'step') {
+      at += 1;
+      if (ids['s' + r.id_]) { max += 1; r.id_ = r.dataId = r.id = String(max); }
+      ids['s' + r.id_] = 1;
+    }
+    set(r, Math.max(1, at));
+    of['f' + r.id_] = Math.max(1, at);
+  });
+  rows.forEach((r, i) => { if (i > 0 && r && child(r) && of['f' + r.parent]) set(r, of['f' + r.parent]); });
+  if (Number(rows[0].steps) !== steps.length) rows[0].steps = steps.length;
+  return rows;
+}
+/* efbHealSteps:end */
+
 /* efbBuilderDefaults:start */
 /* The keys the builder draws a form with: on row 0 the button texts, icons and colours and the thank-you texts, on a
    step its classes, icon, sizes, colours and description. The builder writes them on every new form; a form made

@@ -257,7 +257,7 @@ class Form_Update {
 					if (count($add) !== 1 || isset($p['after']) || isset($p['before'])) return $bad('a step is inserted alone, at the end of the form', 'invalid_patch');
 					$next = 1;
 					foreach ($rows as $i => $r) if ($i > 0 && is_array($r) && $r['type'] === 'step') $next++;
-					$add[0]['id_'] = $add[0]['dataId'] = $add[0]['id'] = (string) $next;
+					$add[0]['id_'] = $add[0]['dataId'] = $add[0]['id'] = class_exists('\\Emsfb\\Form_Heal') ? Form_Heal::free_step_id($rows, $next) : (string) $next;
 					$add[0]['step'] = $next;
 					$at = count($rows);
 				} elseif (isset($p['after'])) {
@@ -324,6 +324,7 @@ class Form_Update {
 		foreach ($rows as $i => $r) if ($i > 0 && is_array($r) && ($r['type'] ?? '') === 'step') $steps++;
 		$rows[0]['steps'] = max(1, $steps);
 		if (class_exists('\\Emsfb\\Repeater')) $rows = Repeater::normalize_rows($rows);
+		if (class_exists('\\Emsfb\\Form_Heal')) $rows = Form_Heal::steps(array_values($rows));
 		return array(self::renumber(array_values($rows)), $name, array_values(array_unique($changed)), $form_changed);
 	}
 

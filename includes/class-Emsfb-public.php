@@ -5387,8 +5387,7 @@ public function check_nonce_permission_efb($request) {
 
 		$cache_data = wp_cache_get('efb_form_' . $cache_key, 'emsfb');
 		if ($cache_data !== false) {
-			$this->form_cache[$cache_key] = $cache_data;
-			return $cache_data;
+			return $this->form_cache[$cache_key] = self::healed_form_efb($cache_data);
 		}
 
 		$table_name = $this->db->prefix . "emsfb_form";
@@ -5405,10 +5404,15 @@ public function check_nonce_permission_efb($request) {
 			return null;
 		}
 
-		$this->form_cache[$cache_key] = $result[0];
 		wp_cache_set('efb_form_' . $cache_key, $result[0], 'emsfb', 3600);
 
-		return $result[0];
+		return $this->form_cache[$cache_key] = self::healed_form_efb($result[0]);
+	}
+
+	/** A stored form nobody could send (a gap in the step numbers, a required field nobody can fill) is put right as it is read. */
+	private static function healed_form_efb($row) {
+		if (is_object($row) && isset($row->form_structer) && class_exists('\\Emsfb\\Form_Heal')) $row->form_structer = \Emsfb\Form_Heal::json($row->form_structer);
+		return $row;
 	}
 
 	/**

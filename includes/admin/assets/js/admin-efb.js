@@ -5175,6 +5175,7 @@ let editFormEfb =async () => {
   if (sessionStorage.getItem('valj_efb')) { valj_efb = JSON.parse(sessionStorage.getItem('valj_efb')); }
   // A saved form has every amount/step as a string; the builder compares them as numbers (A2).
   if (typeof efbNormalizeOrderEfb === 'function') efbNormalizeOrderEfb(valj_efb);
+  if (typeof efbHealStepsEfb === 'function') efbHealStepsEfb(valj_efb);
   // A form made elsewhere may lack the keys the builder draws with (row 0's button icons and thank-you texts, a step's
   // classes, ...): they get a new form's values here, in the builder's copy only; the owner's Save stores them.
   if (typeof efbFillBuilderDefaultsEfb === 'function' && typeof efb_new_form_row0_efb === 'function') efbFillBuilderDefaultsEfb(valj_efb, efb_new_form_row0_efb(), efb_new_step_row_efb(1, 1));
@@ -5432,9 +5433,11 @@ let sampleElpush_efb = (rndm, elementId) => {
   } else if (elementId == "steps") {
     step_el_efb = step_el_efb == 0 ? 1 : step_el_efb;
     const stepName = efb_var.text[formName_Efb] != undefined ? efb_var.text[formName_Efb].toUpperCase() : efb_var.text.step;
+    // After a deletion the number of the new step can be the id of another one.
+    const stepId = typeof efbFreeStepIdEfb === 'function' ? efbFreeStepIdEfb(valj_efb, step_el_efb) : `${step_el_efb}`;
     valj_efb.push({
-      id_: `${step_el_efb}`, type: 'step', dataId: `${step_el_efb}`, classes: 'stepNavEfb',
-      id: `${step_el_efb}`, name: stepName, icon: '', step: step_el_efb, amount: amount_el_efb, EfbVersion: 2, message: "",
+      id_: stepId, type: 'step', dataId: stepId, classes: 'stepNavEfb',
+      id: stepId, name: stepName, icon: '', step: step_el_efb, amount: amount_el_efb, EfbVersion: 2, message: "",
       label_text_size: 'fs-5', el_text_size: 'fs-5', label_text_color: 'text-darkb',
       el_text_color: 'text-dark', message_text_color: pub_message_text_color_efb, icon_color: pub_icon_color_efb, icon: 'bi-ui-checks-grid', visible: 1
     });
@@ -5800,6 +5803,8 @@ const sort_obj_el_efb_ = () => {
 
     }
   }
+  // The number of steps is what stands on the canvas; the next field added at the end belongs to the last one.
+  if (last_setp > 0) { valj_efb[0].steps = last_setp; step_el_efb = last_setp; }
   // F09: `group` from the DOM (a field inside a group's container is its child).
   if (typeof efbRptSyncFromDom === 'function') efbRptSyncFromDom();
 
@@ -5904,13 +5909,10 @@ function show_delete_window_efb(idset,iVJ) {
           if (typeof efbHistHintEfb === 'function') efbHistHintEfb(efb_var.text.hDelStep || 'Delete step', 'delstep|' + idset);
 
           activeEl_efb = 0;
-          if (pro_efb == false) {
-            step_el_efb = step_el_efb > 1 ? step_el_efb - 1 : 1;
-          }
-
-          valj_efb[0].steps = valj_efb[0].steps - 1
+          valj_efb[0].steps = Math.max(1, valj_efb[0].steps - 1);
           obj_delete_row(idset, true)
           document.getElementById(confirmBtn.dataset.id).remove();
+          sort_obj_el_efb_(); // the steps after it and every field take their new numbers
           state_modal_show_efb(0)
           setTimeout(() => { alert_message_efb(efb_var.text.delStep || 'The step was deleted.', '', 4, 'success') }, 300);
 
@@ -5924,12 +5926,8 @@ function show_delete_window_efb(idset,iVJ) {
 
 const obj_delete_row = (dataid, is_step) => {
 
-  let step = 0
   let foundIndex = Object.keys(valj_efb).length > 0 ? valj_efb.findIndex(x => x.dataId == dataid) : -1;
   const el_type = valj_efb[foundIndex].type;
-  if (foundIndex != -1 && is_step == true) {
-    step = Number(valj_efb[foundIndex].step)-1 ;
-   step_el_efb =step}
 
   if (foundIndex != -1) {
     if (valj_efb[foundIndex].type == "maps") {
@@ -5974,12 +5972,6 @@ const obj_delete_row = (dataid, is_step) => {
     }
 
     valj_efb.splice(foundIndex, 1);
-  }
-  if (is_step == true) {
-    for (let ob of valj_efb) {
-      if (ob.step == step) ob.step = step ;
-
-    }
   }
   obj_resort_row(step_el_efb);
 }
@@ -8170,7 +8162,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
   amount_el_efb = editState == false ?  Number(amount_el_efb) + 1 : valj_efb[indexVJ].amount;
   element_name = editState == false ? elementId : valj_efb[indexVJ].name;
   let optn = '<!-- options -->';
-  step_el_efb >= 1 && editState == false && elementId == "steps" ? step_el_efb = Number(step_el_efb) + 1 : 0;
+  if (step_el_efb >= 1 && editState == false && elementId == "steps") step_el_efb = valj_efb.filter((r, n) => n > 0 && r && r.type == 'step').length + 1;
   if (editState != false && previewSate != true) {
     step_el_efb = valj_efb[0].steps;
     const t = valj_efb[0].steps == 1 ? 0 : 1;
@@ -8650,7 +8642,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
           <i class="efb bi-trash text-danger"></i>
           </button>`
       }
-      if (step_el_efb <= 2 || (step_el_efb > 2 && pro_efb == true)) {
+      if (step_el_efb <= 2 || editState != false || pro_efb == true) { // the steps a form already has are always drawn
         valj_efb[0].steps = editState == false ? step_el_efb : valj_efb[0].steps;
         const clss = valj_efb[iVJ].classes!="" ? 'efb1 '+valj_efb[iVJ].classes.replace(`,`, ` `) : "";
         const sort = iVJ<3 ? 'unsortable'  : 'sortable';
@@ -9229,10 +9221,11 @@ function addNewElement(elementId, rndm, editState, previewSate) {
      <!--endTag EFB-->
     `;
   } else if (dataTag == 'step' && previewSate != true) {
-    if (elementId == "steps" && pro_efb == false && Number(step_el_efb) == 3) {
+    if (elementId == "steps" && editState == false && pro_efb == false && Number(step_el_efb) >= 3) {
+      // Not added (the plan holds two steps): a form that has more from an earlier plan keeps them.
       amount_el_efb = Number(amount_el_efb) - 1;
-      step_el_efb = 2;
-      valj_efb[0].steps = 2
+      step_el_efb = valj_efb.filter((r, n) => n > 0 && r && r.type == 'step').length || 1;
+      valj_efb[0].steps = step_el_efb;
     } else {
       valj_efb[0].steps = step_el_efb;
     }

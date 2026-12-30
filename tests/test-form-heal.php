@@ -1,0 +1,85 @@
+<?php
+/**
+ * Stored forms nobody could send are put right while they are read (Emsfb\Form_Heal), never written:
+ * step numbers with a gap (a step in the middle was deleted), required fields nobody can fill, a minimum of choices
+ * nobody can reach, "Redirect page" without an address. The step part has a twin in the builder: test-form-heal-steps.js.
+ *
+ * Run: php tests/test-form-heal.php        (--steps prints the healed step cases as JSON for the twin's test)
+ */
+define('ABSPATH', __DIR__ . '/');
+$root = dirname(__DIR__);
+require "$root/includes/json-efb.php";
+require "$root/includes/class-Emsfb-form-heal.php";
+use Emsfb\Form_Heal as H;
+
+function steps_cases() {
+	$s = function ($id, $n) { return array('type' => 'step', 'id_' => (string) $id, 'dataId' => (string) $id, 'id' => (string) $id, 'step' => $n); };
+	$t = function ($id, $n, $x = array()) { return $x + array('type' => 'text', 'id_' => $id, 'step' => $n); };
+	return array(
+		'healthy' => array(array('type' => 'form', 'steps' => 2), $s(1, '1'), $t('a', '1'), $s(2, 2), $t('b', 2)),
+		'middle step deleted' => array(array('type' => 'form', 'steps' => 2), $s(1, 1), $t('a', 1), $t('b', 2), $s(3, 3), $t('c', '3')),
+		'last step deleted' => array(array('type' => 'form', 'steps' => 2), $s(1, 1), $t('a', 1), $s(2, 2), $t('b', 2), $t('c', 3)),
+		'an id used twice' => array(array('type' => 'form', 'steps' => 3), $s(1, 1), $t('a', 1), $s(3, 3), $t('b', 3), $s(3, 3), $t('c', 3)),
+		'choices follow their field' => array(array('type' => 'form', 'steps' => '2'), $s(1, 1), $t('a', 1), $s(3, 3), $t('r', 3, array('type' => 'radio')), array('type' => 'option', 'id_' => 'o', 'parent' => 'r', 'step' => 3), array('type' => 'r_matrix', 'id_' => 'q', 'parent' => 'gone', 'step' => 9)),
+		'no step row' => array(array('type' => 'form', 'steps' => 1), $t('a', 1)),
+	);
+}
+if (in_array('--steps', $argv, true)) { echo json_encode(array('in' => steps_cases(), 'out' => array_map(array('Emsfb\Form_Heal', 'steps'), steps_cases()))); exit; }
+
+$pass = 0; $fail = 0;
+function t($n, $ok, $d = '') { global $pass, $fail; if ($ok) { $pass++; echo "[PASS] $n\n"; } else { $fail++; echo "[FAIL] $n" . ($d !== '' ? ' — ' . substr(is_string($d) ? $d : json_encode($d), 0, 500) : '') . "\n"; } }
+$nums = function ($rows) { $o = array($rows[0]['steps']); foreach (array_slice($rows, 1) as $r) $o[] = $r['id_'] . ':' . $r['step']; return implode(' ', $o); };
+
+$c = steps_cases();
+t('a healthy form: nothing to change, numbers kept as text too', H::patch($c['healthy']) === array());
+t('a gap after a deleted step is closed, ids stay', $nums(H::rows($c['middle step deleted'])) === '2 1:1 a:1 b:1 3:2 c:2', $nums(H::rows($c['middle step deleted'])));
+t('fields of a deleted last step belong to the step they stand in', $nums(H::rows($c['last step deleted'])) === '2 1:1 a:1 2:2 b:2 c:2', $nums(H::rows($c['last step deleted'])));
+t('a step id used twice: the later one gets a free id', $nums(H::rows($c['an id used twice'])) === '3 1:1 a:1 3:2 b:2 4:3 c:3', $nums(H::rows($c['an id used twice'])));
+t('the choices have the number of their field', $nums(H::rows($c['choices follow their field'])) === '2 1:1 a:1 3:2 r:2 o:2 q:9', $nums(H::rows($c['choices follow their field'])));
+t('a form without a step row is left alone', H::patch($c['no step row']) === array());
+t('the id of a new step: its number, or the first free one', H::free_step_id($c['healthy'], 3) === '3' && H::free_step_id($c['middle step deleted'], 3) === '4');
+
+$form = function ($field, $row0 = array(), $more = array()) { return array_merge(array($row0 + array('type' => 'form', 'steps' => 1), array('type' => 'step', 'id_' => '1', 'step' => 1), $field + array('type' => 'text', 'id_' => 'f', 'step' => 1, 'required' => 1, 'value' => '')), $more); };
+$req = function (...$a) use ($form) { return H::rows($form(...$a))[2]['required']; };
+foreach (array('hidden', 'disabled') as $k) {
+	t("required + $k without a value: not required", $req(array($k => 1)) === 0 && $req(array($k => '1', 'required' => '1')) === 0 && $req(array($k => true, 'required' => true)) === 0);
+	t("required + $k with a default (also 0): stays required", $req(array($k => 1, 'value' => 'x')) === 1 && $req(array($k => 1, 'value' => '0')) === 1);
+	t("required + $k filled by the page's address: stays required", $req(array($k => 1, 'prefill_key' => 'code')) === 1);
+	t("required + $k a rule opens or fills: stays required", $req(array($k => 1), array('logic_rules' => array(array('enabled' => true, 'actions' => array(array('type' => $k === 'hidden' ? 'show_field' : 'enable_field', 'target' => 'f')))))) === 1
+		&& $req(array($k => 1), array('logic_rules' => array(array('actions' => array(array('type' => 'set_value', 'target' => 'f')))))) === 1 && $req(array($k => 1), array('conditions' => array(array('id_' => 'f')))) === 1);
+	t("a rule that is off, or that names another field, changes nothing for $k", $req(array($k => 1), array('logic_rules' => array(array('enabled' => false, 'actions' => array(array('type' => 'show_field', 'target' => 'f')))))) === 0
+		&& $req(array($k => 1), array('logic_rules' => array(array('enabled' => true, 'actions' => array(array('type' => 'show_field', 'target' => 'g')))))) === 0);
+}
+t('an open required field stays required', $req(array()) === 1 && $req(array('hidden' => 0, 'disabled' => '0')) === 1);
+t('a file field: its "value" is a setting, not an answer', $req(array('type' => 'file', 'value' => 'document', 'hidden' => 1)) === 0);
+t('a payment field keeps its own refusal', $req(array('type' => 'stripecheckout', 'hidden' => 1)) === 1 && $req(array('type' => 'calc', 'hidden' => 1)) === 1);
+t('a part of an address the search fills stays required', $req(array('disabled' => 1, 'cmp_grp' => 'g'), array(), array(array('type' => 'text', 'id_' => 'z', 'cmp_grp' => 'g', 'addr_lookup' => '1', 'step' => 1))) === 1);
+
+$op = function ($p, $v, $x = array()) { return $x + array('type' => 'option', 'id_' => 'o' . md5($v), 'parent' => $p, 'value' => $v, 'step' => 1); };
+foreach (array('radio', 'multiselect', 'trmCheckbox', 'ranking', 'chlCheckBox', 'table_matrix') as $ty) {
+	t("a required $ty without a usable choice: not required", $req(array('type' => $ty)) === 0 && $req(array('type' => $ty), array(), array($op('f', ' '), $op('g', 'other'))) === 0);
+	t("a required $ty with one: stays required", $req(array('type' => $ty), array(), array($op('f', 'A', $ty === 'table_matrix' ? array('type' => 'r_matrix') : array()))) === 1);
+}
+t('a list with "Other", or one filled from the site, stays required', $req(array('type' => 'radio', 'op_other' => '1')) === 1 && $req(array('type' => 'select', 'dyn_src' => 'posts')) === 1);
+t('a country list has its choices elsewhere: stays required', $req(array('type' => 'conturyList')) === 1);
+
+$min = function ($x, $n) use ($form, $op) { $k = array(); for ($i = 0; $i < $n; $i++) $k[] = $op('f', "c$i"); return H::rows($form($x, array(), $k))[2]['minSelect']; };
+t('a minimum above the maximum is lowered to it', $min(array('type' => 'multiselect', 'minSelect' => '3', 'maxSelect' => 2), 5) === '2');
+t('a minimum above the number of choices is lowered to it (one more with "Other")', $min(array('type' => 'checkbox', 'minSelect' => '5'), 2) === '2' && $min(array('type' => 'checkbox', 'minSelect' => '5', 'op_other' => '1'), 2) === '3');
+t('a minimum that can be reached stays, a maximum of 0 is no limit', $min(array('type' => 'multiselect', 'minSelect' => 2, 'maxSelect' => 0), 3) === 2);
+
+t('"Redirect page" without an address answers with the thank-you text', H::rows($form(array(), array('thank_you' => 'rdrct')))[0]['thank_you'] === 'msg' && H::rows($form(array(), array('thank_you' => 'rdrct', 'rePage' => ' ')))[0]['thank_you'] === 'msg');
+t('with an address it stays', H::rows($form(array(), array('thank_you' => 'rdrct', 'rePage' => 'https:@efb@example.com@efb@')))[0]['thank_you'] === 'rdrct');
+
+$plain = json_encode($c['middle step deleted']); $esc = str_replace('"', '\\"', $plain);
+t('stored text: plain stays plain, escaped stays escaped', json_decode(H::json($plain), true) === H::rows($c['middle step deleted']) && strpos(H::json($esc), '\\"') !== false && emsfb_json_decode_efb(H::json($esc), true) === H::rows($c['middle step deleted']));
+t('stored text without anything to change: the very same text', H::json(json_encode($c['healthy'])) === json_encode($c['healthy']) && H::json('not json') === 'not json' && H::json('') === '' && H::json(null) === null);
+t('an empty object and Persian text survive', strpos(H::json('[{"type":"form","steps":2,"x":{}},{"type":"step","id_":"1","step":1,"name":"نام"}]'), '"x":{}},{"type":"step","id_":"1","step":1,"name":"نام"}') !== false);
+t('hostile rows do no harm', H::patch('x') === array() && H::patch(array(1)) === array() && is_array(H::rows(array(array('logic_rules' => 'x', 'conditions' => 1, 'rePage' => array(), 'thank_you' => 'rdrct'), 'a', null, array('type' => array(), 'id_' => array()), array('type' => 'step')))));
+
+$pub = (string) file_get_contents("$root/includes/class-Emsfb-public.php");
+$fn = substr($pub, strpos($pub, 'private function get_form_data_efb('), 2200);
+t('the page and the submit read the form through it', substr_count($fn, 'self::healed_form_efb(') === 2 && strpos($pub, 'Form_Heal::json($row->form_structer)') !== false);
+
+echo "\nRESULTS: {$pass} passed, {$fail} failed\n";
+exit($fail ? 1 : 0);

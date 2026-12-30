@@ -713,6 +713,9 @@ class Emsfb {
             \Emsfb\Smart_Tags::register();
         }
 
+        // Stored forms nobody could send are put right while they are read. Optional: callers check class_exists().
+        $this->require_plugin_file_efb('includes/class-Emsfb-form-heal.php');
+
         // F05: choice fields (bulk lists, stored values, Other, limits, dynamic choices, ranking) and the
         // atomic per-choice capacity (emsfb_stock_). Optional: every caller checks class_exists().
         if ($this->require_plugin_file_efb('includes/class-Emsfb-choices.php')
