@@ -119,7 +119,7 @@ const expect = [
   ['list_form-efb.js', "efb_gate_efb('setting:response_colors'"],
   ['list_form-efb.js', "lockedInput('setting:sender_email'"],
   ['list_form-efb.js', "feature:'setting:weekly_report'"],
-  ['list_form-efb.js', "feature:'setting:email_footer'"],
+  // setting:email_footer had its lock in funNproEmailTemp(), which nothing called: removed with it (the key stays in the registry).
   ['list_form-efb.js', "feature: 'setting:email_stats_off'"],
   ['list_form-efb.js', "feature: 'addon:AdnSS'"],
 ];
