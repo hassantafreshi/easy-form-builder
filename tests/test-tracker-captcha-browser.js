@@ -27,6 +27,8 @@ const newEfb = fs.readFileSync(path.join(JS, 'new-efb.js'), 'utf8');
 const lift = (src, re, name) => { const m = src.match(re); if (!m) throw new Error('missing ' + name); return m[0]; };
 const pieces = [
   lift(newEfb, /const sanitize_text_efb=\(str[\s\S]*?\n}\n/, 'sanitize_text_efb'),
+  lift(core, /async function efb_json_efb\(r\) \{[\s\S]*?\n}\n/, 'efb_json_efb'),
+  lift(core, /function efb_request_text_efb\(cause, info\) \{[\s\S]*?\n}\n/, 'efb_request_text_efb'),
   lift(core, /post_api_tracker_check_efb=\(data,innrBtn\)=>\{[\s\S]*?\n}\n/, 'post_api_tracker_check_efb'),
   lift(core, /efb_reset_tracker_captcha_efb=\(\)=>\{[\s\S]*?\n}\n/, 'efb_reset_tracker_captcha_efb'),
   lift(core, /recaptchaExpiredEfb = \(formId\)=>\{[\s\S]*?\n}\n/, 'recaptchaExpiredEfb'),

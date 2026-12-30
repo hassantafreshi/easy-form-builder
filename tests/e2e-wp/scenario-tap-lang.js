@@ -40,6 +40,9 @@ module.exports = function (S) {
     try {
       for (const lang of ['ar', 'fa_IR']) {
         ctl('locale', lang);
+        // The sentences as this site says them: English until they are translated.
+        const T = JSON.parse(wp('eval', `switch_to_locale('${lang}'); $t = \\Emsfb\\Payments\\Frontend::default_texts('Tap') + \\Emsfb\\Payments\\Frontend::runtime_texts(); echo wp_json_encode(array('funds' => \\Emsfb\\Payments\\Service::message('insufficient_funds'), 'wait' => array($t['pending'], $t['checking'], $t['notSure'])));`).trim().split('\n').pop());
+        const FUNDS = ['not enough funds. You have not been charged', T.funds], WAIT = ['waiting for the payment confirmation', 'Checking the payment'].concat(T.wait);
         const st0 = ctl('state');
         R.check(`tappay-lang/${lang}: the site is in ${lang}, right to left`, st0.locale === lang && st0.is_rtl === true, st0);
 
@@ -125,9 +128,9 @@ module.exports = function (S) {
         await g.waitForFunction(() => { const e = document.querySelector('.efb-pf'); return e && e._efbTap; }, null, { timeout: 10000 });
         await tapPay(g);
         await tapLeave(g, '#decline_funds');
-        await g.waitForFunction(() => /not enough funds/i.test(document.body.innerText), null, { timeout: 15000 });
+        await g.waitForFunction((want) => want.some((x) => document.body.innerText.indexOf(x) !== -1), FUNDS, { timeout: 15000 });
         const fl = await g.evaluate(() => { const s = document.querySelector('.efb-pf [data-pf-status]'); return { text: s.textContent, dir: getComputedStyle(s).direction, retry: !!document.querySelector('.efb-pf-retry') }; });
-        R.check(`tappay-lang/${lang}: declined for insufficient funds → the specific message right to left with Try again`, fl.dir === 'rtl' && fl.retry && /not enough funds\. You have not been charged/.test(fl.text), fl);
+        R.check(`tappay-lang/${lang}: declined for insufficient funds → the specific message right to left with Try again`, fl.dir === 'rtl' && fl.retry && FUNDS.some((x) => fl.text.indexOf(x) !== -1), fl);
         await g.screenshot({ path: SHOT(`tappay-${lang}-declined`), fullPage: true });
         await g.close();
 
@@ -136,10 +139,10 @@ module.exports = function (S) {
         await g.waitForFunction(() => { const e = document.querySelector('.efb-pf'); return e && e._efbTap; }, null, { timeout: 10000 });
         await tapPay(g);
         await tapLeave(g, '#back');
-        await g.waitForFunction(() => /waiting for the payment confirmation|Checking the payment/i.test((document.querySelector('.efb-pf [data-pf-status]') || {}).textContent || ''), null, { timeout: 15000 });
+        await g.waitForFunction((want) => { const s = (document.querySelector('.efb-pf [data-pf-status]') || {}).textContent || ''; return want.some((x) => s.indexOf(x) !== -1); }, WAIT, { timeout: 15000 });
         await sleep(3500);
         const pd = await g.evaluate(() => { const s = document.querySelector('.efb-pf [data-pf-status]'); return { text: s.textContent, dir: getComputedStyle(s).direction }; });
-        R.check(`tappay-lang/${lang}: back from Tap without paying → still pending, "We are waiting for the payment confirmation …" right to left`, payRows(fid)[0].status === 'pending' && /waiting for the payment confirmation|Checking the payment/.test(pd.text) && pd.dir === 'rtl', pd);
+        R.check(`tappay-lang/${lang}: back from Tap without paying → still pending, "We are waiting for the payment confirmation …" right to left`, payRows(fid)[0].status === 'pending' && WAIT.some((x) => pd.text.indexOf(x) !== -1) && pd.dir === 'rtl', pd);
         await g.screenshot({ path: SHOT(`tappay-${lang}-pending`), fullPage: true });
         await g.close();
 

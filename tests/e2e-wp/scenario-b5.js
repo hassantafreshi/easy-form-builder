@@ -62,7 +62,7 @@ module.exports = function (S) {
     const b = document.querySelector('[data-vid="b5b"]') || document.getElementById('b5b_');
     return {
       label: sb ? getComputedStyle(sb).color : null, labelText: sb ? sb.textContent.trim() : '', btnBg: btn ? getComputedStyle(btn).backgroundColor : null, btnClass: btn ? btn.className : '',
-      logicJs: !!Array.from(document.scripts).find((s) => /conditional-logic-efb\.js/.test(s.src)),
+      logicJs: !!Array.from(document.scripts).find((s) => /conditional-logic-efb(\.min)?\.js/.test(s.src)),
       viewerJs: !!Array.from(document.scripts).find((s) => /response-viewer-efb(\.min)?\.js/.test(s.src)),
       ajaxObjects: (scripts.join('\n').match(/var ajax_object_efm = /g) || []).length,
       formJsonCount: (vf.join('\n').match(/Shown unless x/g) || []).length,
@@ -154,7 +154,7 @@ module.exports = function (S) {
         dir: getComputedStyle(document.body).direction, scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
       const woff = p.reqs.filter((u) => /\/public\/assets\/fonts\/vazirmatn\/.+\.woff2/.test(u));
-      R.check('b5-b (fa_IR 375): the code finder\'s Vazirmatn comes from the plugin (font.css, its woff2), and is in use', fb.fontCss.length === 1 && /vazirmatn\/font\.css/.test(fb.fontCss[0]) && woff.length >= 1 && fb.loaded === true && /Vazirmatn/.test(fb.family), Object.assign({ woff }, fb));
+      R.check('b5-b (fa_IR 375): the code finder\'s Vazirmatn comes from the plugin (font.css, its woff2), and is in use', fb.fontCss.length === 1 && /vazirmatn\/font(\.min)?\.css/.test(fb.fontCss[0]) && woff.length >= 1 && fb.loaded === true && /Vazirmatn/.test(fb.family), Object.assign({ woff }, fb));
       R.check('b5-b (fa_IR 375): no request to Google Fonts or jsDelivr', !p.reqs.some((u) => THIRD.test(u)), p.reqs.filter((u) => THIRD.test(u)).slice(0, 4));
       R.check('b5-b (fa_IR 375): the code finder loads the response viewer; right to left, no horizontal scroll', fb.viewer && fb.dir === 'rtl' && fb.scroll <= 1, fb);
       await p.screenshot({ path: SHOT('b5-b-finder-fa_IR-375'), fullPage: true });

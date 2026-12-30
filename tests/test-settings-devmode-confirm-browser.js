@@ -46,7 +46,7 @@ const h1s = (p) => p.evaluate(() => [...document.querySelectorAll('#wpbody-conte
       await p.waitForTimeout(1500);
       let h = await h1s(p);
       const forms = await p.evaluate(() => document.getElementById('efb-nav-panel').textContent.trim());
-      t(`${loc}: the forms list has one h1, named after its tab ("${forms}")`, h.length === 1 && h[0] === forms, h);
+      t(`${loc}: the forms list has one h1, named after its tab ("${forms}")`, h.length === 1 && (h[0] === forms || h[0].endsWith(' — ' + forms)), h); // alone, or after the plugin's name in the header
       await p.goto(W.url() + '/wp-admin/admin.php?page=Emsfb&state=setting');
       await p.waitForSelector('#devMode_emsFormBuilder', { timeout: 20000 });
       await p.waitForTimeout(1500);

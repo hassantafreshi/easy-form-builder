@@ -56,6 +56,11 @@ file_put_contents("$tmp/next.php", '<?php require ' . var_export($lib, true) . '
 $next = function () use ($tmp) { return (string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$tmp/next.php") . ' 2>&1'); };
 $next(); // what an earlier run left is not this guard's
 register_shutdown_function($back);
+// The owner's key of this guard has its older name: on a site whose keys were moved the plugin would move it to the add-on
+// (tests/test-pay-keys-goback.php), not here. A file of the owner's own, not of a run: it holds for him and his visitors.
+$mu = rtrim($H->site, '/') . '/wp-content/mu-plugins/efb-guest-view-' . $run . '.php';
+register_shutdown_function(function () use ($mu) { @unlink($mu); });
+file_put_contents($mu, '<?php add_action("init", function () { remove_action("init", array("Emsfb\\\\Payments\\\\Keys_Back", "sync"), 3); }, 2);');
 $OWN = 'pk_test_OWNER' . $run;
 $wp('update_option("WPLANG", "fa_IR"); $s = get_setting_Emsfb("decoded"); $s->stripePKey = "' . $OWN . '"; $s->spam_retention_days = "31"; get_efbFunction()->set_setting_Emsfb($s); echo 1;');
 $nonce = $H->admin();
