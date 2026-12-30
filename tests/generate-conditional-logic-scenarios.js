@@ -649,6 +649,19 @@ add('rules/own-answer', 'one of two answers is enough to hold the rule',
 add('letters', 'a multiselect whose answer has other capitals',
   [rule('r', group('AND', [cond('t_multi', 'is', 'Да')]), [{ type: 'hide_field', target: 't_out1' }])], [{ id_: 't_multi', type: 'multiselect', value: 'MA@efb!да' }],
   { matched: ['r'], hidden: ['t_out1'] });
+// "<" and ">": the page holds the visitor's sign or its wide twin, a saved rule holds "&lt;".
+[['I ＜3 it', '&lt;3', true], ['I <3 it', '&lt;3', true], ['I &lt;3 it', '<3', true], ['a ＞ b', '&gt; b', true], ['I love it', '&lt;3', false]].forEach(([answer, wanted, hit]) => {
+  const out = { matched: hit ? ['r'] : [], hidden: hit ? ['t_out1'] : [] };
+  add('letters', `signs: "${answer}" contains "${wanted}"`, [rule('r', group('AND', [cond('t_text', 'contains', wanted)]), [{ type: 'hide_field', target: 't_out1' }])], [{ id_: 't_text', type: 'text', value: answer }], out);
+});
+add('letters', 'signs: is', [rule('r', SAYS('&lt;18&gt;'), [{ type: 'hide_field', target: 't_out1' }])], [{ id_: 't_text', type: 'text', value: '＜18＞' }], { matched: ['r'], hidden: ['t_out1'] });
+// Numbers in Persian and Arabic digits, in the answer or in the rule.
+[['gt', '۲۵', '18', true], ['gt', '٢٥', '30', false], ['gte', '18', '۱۸', true], ['lt', '٣', '5', true], ['lte', '۵', '٥', true],
+  ['between', '۱۵', '10,20', true], ['between', '15', ['۱۰', '۲۰'], true], ['not_between', '٢٥', '10,20', true], ['not_between', '۱۵', '10,20', false],
+  ['gt', '۲٫۵', '2', true], ['gt', '۲۵ سال', '18', false]].forEach(([op, answer, wanted, hit]) => {
+  add('letters', `digits: ${answer} ${op} ${wanted}`, [rule('r', group('AND', [cond('t_text', op, wanted)]), [{ type: 'hide_field', target: 't_out1' }])],
+    [{ id_: 't_text', type: 'text', value: answer }], { matched: hit ? ['r'] : [], hidden: hit ? ['t_out1'] : [] });
+});
 add('letters', '0x2a is no number', [rule('r', group('AND', [cond('t_text', 'gt', '1')]), [{ type: 'hide_field', target: 't_out1' }])],
   [{ id_: 't_text', type: 'text', value: '0x2a' }], { matched: [], hidden: [] });
 

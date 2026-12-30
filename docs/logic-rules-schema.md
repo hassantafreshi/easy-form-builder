@@ -117,7 +117,8 @@ nested groups are not counted).
 **A rule never takes away the answer it reads.** A `hide_field`, `disable_field` or `hide_step` that would remove an
 answer its own rule reads, so that the rule would no longer hold, does nothing (page and server); "hide while empty" works.
 Value actions on a field inside a repeater group do nothing: there is no single row to write into. Text is compared without
-regard to capitals in every alphabet. Page and server parity: `tests/test-conditional-logic-scenarios.{js,php}`, families
+regard to capitals in every alphabet. `<` and `>` count as the same sign as `&lt;`, `&gt;` and their
+wide twins, and `gt`, `gte`, `lt`, `lte`, `between`, `not_between` read Persian and Arabic digits as 0-9. Page and server parity: `tests/test-conditional-logic-scenarios.{js,php}`, families
 `rules/own-answer`, `letters` and `containers`.
 
 **Forward jump (owner rule, 2026-11-18).** A matched `jump_to_step` is evaluated from the step that holds its

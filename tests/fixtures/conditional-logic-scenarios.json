@@ -25977,6 +25977,962 @@
   },
   {
    "family": "letters",
+   "name": "signs: \"I ＜3 it\" contains \"&lt;3\"",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "&lt;3"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "I ＜3 it"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "signs: \"I <3 it\" contains \"&lt;3\"",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "&lt;3"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "I <3 it"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "signs: \"I &lt;3 it\" contains \"<3\"",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "<3"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "I &lt;3 it"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "signs: \"a ＞ b\" contains \"&gt; b\"",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "&gt; b"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "a ＞ b"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "signs: \"I love it\" contains \"&lt;3\"",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "&lt;3"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "I love it"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "letters",
+   "name": "signs: is",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "&lt;18&gt;"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "＜18＞"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: ۲۵ gt 18",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "gt",
+        "value": "18"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "۲۵"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: ٢٥ gt 30",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "gt",
+        "value": "30"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "٢٥"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: 18 gte ۱۸",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "gte",
+        "value": "۱۸"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "18"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: ٣ lt 5",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "lt",
+        "value": "5"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "٣"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: ۵ lte ٥",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "lte",
+        "value": "٥"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "۵"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: ۱۵ between 10,20",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "between",
+        "value": "10,20"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "۱۵"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: 15 between ۱۰,۲۰",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "between",
+        "value": [
+         "۱۰",
+         "۲۰"
+        ]
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "15"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: ٢٥ not_between 10,20",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "not_between",
+        "value": "10,20"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "٢٥"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: ۱۵ not_between 10,20",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "not_between",
+        "value": "10,20"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "۱۵"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: ۲٫۵ gt 2",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "gt",
+        "value": "2"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "۲٫۵"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "digits: ۲۵ سال gt 18",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "gt",
+        "value": "18"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "۲۵ سال"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "letters",
    "name": "0x2a is no number",
    "rules": [
     {

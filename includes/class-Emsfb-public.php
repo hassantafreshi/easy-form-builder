@@ -6910,6 +6910,8 @@ public function check_nonce_permission_efb($request) {
 		$expected_scalar = is_array($expected) ? implode(',', $expected) : trim((string)$expected);
 		$value_lower = $this->efb_conditional_fold($value);
 		$expected_lower = $this->efb_conditional_fold($expected_scalar);
+		$number = $this->efb_conditional_digits($value);
+		$limit = $this->efb_conditional_digits($expected_scalar);
 
 		if ($compare === 'count_gte' || $compare === 'count_lte') $compare = substr($compare, 6); // ADD-03: an upload field's count
 		switch ($compare) {
@@ -6921,10 +6923,10 @@ public function check_nonce_permission_efb($request) {
 			case 'ends_with':
 				$length = strlen($expected_lower);
 				return $length === 0 || substr($value_lower, -$length) === $expected_lower;
-			case 'gt': return is_numeric($value) && is_numeric($expected_scalar) && (float)$value > (float)$expected_scalar;
-			case 'gte': return is_numeric($value) && is_numeric($expected_scalar) && (float)$value >= (float)$expected_scalar;
-			case 'lt': return is_numeric($value) && is_numeric($expected_scalar) && (float)$value < (float)$expected_scalar;
-			case 'lte': return is_numeric($value) && is_numeric($expected_scalar) && (float)$value <= (float)$expected_scalar;
+			case 'gt': return is_numeric($number) && is_numeric($limit) && (float)$number > (float)$limit;
+			case 'gte': return is_numeric($number) && is_numeric($limit) && (float)$number >= (float)$limit;
+			case 'lt': return is_numeric($number) && is_numeric($limit) && (float)$number < (float)$limit;
+			case 'lte': return is_numeric($number) && is_numeric($limit) && (float)$number <= (float)$limit;
 			/* The amount lives on the payment row too, so these cannot reuse the
 			 * plain numeric comparison above. */
 			case 'amount_eq': case 'amount_gt': case 'amount_lt':
@@ -6934,11 +6936,11 @@ public function check_nonce_permission_efb($request) {
 				return $compare === 'amount_gt' ? $amount > (float)$expected_scalar : $amount < (float)$expected_scalar;
 			case 'between':
 			case 'not_between':
-				$range = is_array($expected) ? $expected : preg_split('/\s*,\s*/', $expected_scalar);
+				$range = array_map(array($this, 'efb_conditional_digits'), is_array($expected) ? array_values($expected) : preg_split('/\s*,\s*/', $expected_scalar));
 				/* Numeric operators never match a non-numeric value: an empty budget is
 				 * neither inside nor outside the range, so not_between must not fire. */
-				if (count($range) < 2 || !is_numeric($value) || !is_numeric($range[0]) || !is_numeric($range[1])) return false;
-				$inside = (float)$value >= (float)$range[0] && (float)$value <= (float)$range[1];
+				if (count($range) < 2 || !is_numeric($number) || !is_numeric($range[0]) || !is_numeric($range[1])) return false;
+				$inside = (float)$number >= (float)$range[0] && (float)$number <= (float)$range[1];
 				return $compare === 'between' ? $inside : !$inside;
 			case 'is_empty': return $value === '' || ($value === '0' && isset($this->efb_conditional_upload_ids[(string) $field_id]));
 			case 'is_not_empty': return $value !== '' && !($value === '0' && isset($this->efb_conditional_upload_ids[(string) $field_id]));
@@ -7018,11 +7020,16 @@ public function check_nonce_permission_efb($request) {
 		return $want === 'paid' ? $paid : $amount;
 	}
 
-	/* Without regard to capitals in every alphabet ("Да" is "да"), as the add-on compares. */
+	/* Without regard to capitals in every alphabet ("Да" is "да"), "<" and ">" as one sign however they are kept, as the add-on compares. */
 	private function efb_conditional_fold($text) {
 		$text = trim((string) $text);
-		return str_replace("\u{03C2}", "\u{03C3}", function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text));
+		return str_replace(array("\u{03C2}", '&lt;', "\u{FF1C}", '&gt;', "\u{FF1E}"), array("\u{03C3}", '<', '<', '>', '>'), function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text));
 	}
+	/* A number in Persian or Arabic digits as 0-9, as the add-on compares it. */
+	private function efb_conditional_digits($text) {
+		return strtr(trim((string) $text), array("\u{066B}" => '.') + array_flip(str_split('٠١٢٣٤٥٦٧٨٩', 2)) + array_flip(str_split('۰۱۲۳۴۵۶۷۸۹', 2)));
+	}
+
 
 	/**
 	 * Every lowercase spelling that means "this option", for a choice condition.

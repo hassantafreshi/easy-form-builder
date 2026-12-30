@@ -95,8 +95,9 @@ t('3 not a date operator: null', C::logic_compare('is', '2026-11-20', '2026-11-2
 preg_match('/\tprivate function efb_evaluate_conditional_condition\(.*?\n\t\}\n/s', $src, $ev);
 preg_match('/\tprivate function efb_conditional_date_ts\(.*?\n\t\}\n/s', $src, $ts);
 preg_match('/\tprivate function efb_conditional_fold\(.*?\n\t\}\n/s', $src, $fold);
+preg_match('/\tprivate function efb_conditional_digits\(.*?\n\t\}\n/s', $src, $dig);
 eval('class LogicFixture { public $efb_conditional_max_step = 1; private function efb_conditional_environment() { return array("query" => array(), "user" => array("roles" => array(), "logged_in" => false)); } private function efb_conditional_option_spellings($f, $e) { return null; } private function efb_conditional_payment_state($f, $s) { return false; }'
-	. str_replace("\tprivate function efb_evaluate_conditional_condition", "\tpublic function ev", $ev[0]) . $ts[0] . $fold[0] . ' public function ts($v) { return $this->efb_conditional_date_ts($v); } }');
+	. str_replace("\tprivate function efb_evaluate_conditional_condition", "\tpublic function ev", $ev[0]) . $ts[0] . $fold[0] . $dig[0] . ' public function ts($v) { return $this->efb_conditional_date_ts($v); } }');
 $fx = new LogicFixture();
 $cond = function ($op, $e) { return array('field_id' => 'd1', 'compare' => $op, 'value' => $e); };
 $vals = array('d1' => '2026-12-01/2026-12-04');

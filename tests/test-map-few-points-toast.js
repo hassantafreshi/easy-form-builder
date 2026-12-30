@@ -11,7 +11,7 @@ let pass = 0, fail = 0;
 const t = (n, ok, d) => { ok ? pass++ : fail++; console.log(`[${ok ? 'PASS' : 'FAIL'}] ${n}${ok ? '' : ': ' + JSON.stringify(d)}`); };
 const run = (items, short) => {
   const said = [], rows = [{ type: 'form' }, { id_: 'm', type: 'maps', mark: 2 }, { id_: 'a', type: 'text' }];
-  const c = { said, document: { getElementById: () => ({}), createElement: () => ({ set textContent(v) { this.innerHTML = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); } }) }, efb_var: { text: { fillrequiredfields: 'REQUIRED', pleaseEnterVaildValue: 'VALID' } },
+  const c = { said, document: { getElementById: () => ({}), createElement: () => ({ set textContent(v) { this.innerHTML = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); } }) }, efb_var: { text: { fillrequiredfields: 'REQUIRED', enterTheValueThisField: 'required', pleaseEnterVaildValue: 'VALID' } },
     efb_step_errors_efb: () => items, efb_on_efb: () => false, efb_rows_efb: () => rows, alert_message_efb: (m) => said.push(m), smoothy_scroll_postion_efb: () => {}, efb_field_target_efb: () => null, efbMapsCheck: () => !short, EFBInline: {} };
   c.window = c; vm.createContext(c); vm.runInContext('function efb_file_failed_efb() { return false; } function efb_na_text_efb() { return "not available"; }\n' + fn('efb_esc_text_efb') + '\n' + fn('efb_invalid_step_efb') + "\nefb_invalid_step_efb(7,'m');", c); return said;
 };
