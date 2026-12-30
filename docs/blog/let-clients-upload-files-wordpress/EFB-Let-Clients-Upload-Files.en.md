@@ -151,7 +151,7 @@ Programs and scripts are refused automatically, whatever your form settings are.
 
 ### Can visitors upload more than one file?
 
-Yes. Each visitor can upload up to 3 files per upload field per hour, which covers the normal "picked the wrong one, let me try again" situation without leaving the field open to abuse.
+Yes. Each visitor can upload up to 3 files per upload field and 7 more per form per hour, which covers the normal "picked the wrong one, let me try again" situation without leaving the field open to abuse.
 
 <!-- FAQPage JSON-LD -->
 <script type="application/ld+json">
@@ -212,7 +212,7 @@ Yes. Each visitor can upload up to 3 files per upload field per hour, which cove
       "name": "Can visitors upload more than one file?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Each visitor can upload up to 3 files per upload field per hour, which covers the normal \"picked the wrong one, let me try again\" situation without leaving the field open to abuse."
+        "text": "Yes. Each visitor can upload up to 3 files per upload field and 7 more per form per hour, which covers the normal \"picked the wrong one, let me try again\" situation without leaving the field open to abuse."
       }
     }
   ]

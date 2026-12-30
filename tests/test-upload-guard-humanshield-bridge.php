@@ -117,7 +117,7 @@ $form2    = array('source' => 'form', 'fields' => 2);
 echo "--- A. Add-on absent: core budget applies ---\n";
 $GLOBALS['efb_filters'] = array();
 test('response box = 3', Upload_Guard::quota_limit($response), 3);
-test('2-field form = 6', Upload_Guard::quota_limit($form2), 6);
+test('2-field form = 13', Upload_Guard::quota_limit($form2), 13);
 test('window = 3600', Upload_Guard::quota_window(array()), 3600);
 test('field 8 MB honoured', Upload_Guard::max_bytes(8), 8 * 1024 * 1024);
 
@@ -125,7 +125,7 @@ test('field 8 MB honoured', Upload_Guard::max_bytes(8), 8 * 1024 * 1024);
 echo "\n--- B. Add-on active, shipped defaults: nothing changes ---\n";
 hs_register_overrides(hs_defaults());
 test('response box still 3', Upload_Guard::quota_limit($response), 3);
-test('2-field form still 6', Upload_Guard::quota_limit($form2), 6);
+test('2-field form still 13', Upload_Guard::quota_limit($form2), 13);
 test('window still 3600', Upload_Guard::quota_window(array()), 3600);
 test('field 8 MB still honoured', Upload_Guard::max_bytes(8), 8 * 1024 * 1024);
 

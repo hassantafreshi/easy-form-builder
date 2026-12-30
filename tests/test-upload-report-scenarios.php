@@ -123,8 +123,8 @@ for ($i = 1; $i <= 50; $i++) {
         $accepted++;
     }
 }
-test('4 upload fields -> 12 files, not 50', $accepted, 12);
-test('a genuine 4-file submission still fits comfortably', 12 >= 4, true);
+test('4 upload fields -> 19 files, not 50', $accepted, 19);
+test('a genuine 4-file submission still fits comfortably', $accepted >= 4, true);
 
 echo "\n--- 1c. Legitimate visitors are not collateral damage ---\n";
 $fresh = array('source' => 'response', 'nonce' => 'other-visitor', 'sid' => 'sess-b', 'form_id' => 0);

@@ -218,7 +218,7 @@ try {
 	for ($i = 0; $i < 3; $i++) $q[] = !empty($upload($cq, $A, 'mf', "q$i.png", $png(20 + $i), 'image/png')['success']);
 	$check($q === array(true, true, false), 'quota (2 through emsfb_upload_quota_limit): the third upload is refused', $q);
 	$r = $upload($cq, $A, 'mf', 'bad.svg', '<svg/>', 'image/svg+xml');
-	$check(empty($r['success']) && strpos((string) $r['error'], 'wait') !== false, 'quota: a refused file is told the limit, not the type', $r);
+	$check(empty($r['success']) && strpos((string) $r['error'], 'Please try again in') !== false, 'quota: a refused file is told the limit, not the type', $r);
 	delete_option('efb_e2e_f07_quota');
 	\Emsfb\Rate_Limit::reset_scopes(array('upq', 'upip'));
 

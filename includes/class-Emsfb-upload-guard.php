@@ -51,6 +51,10 @@ class Upload_Guard {
     /** Uploads allowed per file field, i.e. the "changed my mind" allowance. */
     const DEFAULT_RETRY_ALLOWANCE = 3;
 
+    /** On top of it, once for a whole form: a visitor records or chooses again until it is right, and the fourth take must
+     *  not lock the form for an hour. Not added when a filter (the Human Shield setting) names another allowance. */
+    const FORM_SPARE = 7;
+
     /** Fallback per-file ceiling in MB, matching the form builder's own default. */
     const DEFAULT_MAX_MB = 20;
 
@@ -170,7 +174,8 @@ class Upload_Guard {
             'doc'  => array('application/msword', 'application/vnd.ms-office', 'application/x-ole-storage'),
             'docx' => array('application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'),
             'dot'  => array('application/msword', 'application/vnd.ms-office'),
-            'dotx' => array('application/vnd.openxmlformats-officedocument.wordprocessingml.template', 'application/zip'),
+            // libmagic names a template, or a presentation with macros, after the document it is built like.
+            'dotx' => array('application/vnd.openxmlformats-officedocument.wordprocessingml.template', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'),
             'xls'  => array('application/vnd.ms-excel', 'application/vnd.ms-office', 'application/x-ole-storage'),
             'xlsx' => array('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'),
             'ppt'  => array('application/vnd.ms-powerpoint', 'application/vnd.ms-office', 'application/x-ole-storage'),
@@ -185,7 +190,7 @@ class Upload_Guard {
             'ogg'  => array('audio/ogg', 'application/ogg', 'video/ogg'),
             'oga'  => array('audio/ogg', 'application/ogg'),
             'm4a'  => array('audio/mp4', 'audio/x-m4a', 'video/mp4'),
-            'aac'  => array('audio/aac', 'audio/x-aac', 'audio/mp4'),
+            'aac'  => array('audio/aac', 'audio/x-aac', 'audio/x-hx-aac-adts', 'audio/mp4'),
 
             // Video.
             'mp4'  => array('video/mp4', 'audio/mp4'),
@@ -196,7 +201,7 @@ class Upload_Guard {
             'mpg'  => array('video/mpeg', 'video/mpg'),
             'mkv'  => array('video/x-matroska'),
 
-            'pptm' => array('application/vnd.ms-powerpoint.presentation.macroEnabled.12', 'application/zip'),
+            'pptm' => array('application/vnd.ms-powerpoint.presentation.macroEnabled.12', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip'),
 
             // Archives. Sniffed type is build-dependent, so extension only.
             // The long tail here mirrors the "Zip" preset the form builder has
@@ -743,7 +748,7 @@ class Upload_Guard {
         $allowance = (int) apply_filters('emsfb_upload_retry_allowance', self::DEFAULT_RETRY_ALLOWANCE, $context);
         $allowance = max(1, $allowance);
 
-        $limit = $fields * $allowance;
+        $limit = $fields * $allowance + ($source !== 'response' && $allowance === self::DEFAULT_RETRY_ALLOWANCE ? self::FORM_SPARE : 0);
 
         /* F07 §7.5: a form of many multi-file fields must not turn into a large
          * free budget; 60 an hour by default. The filter below still decides last. */
@@ -883,16 +888,21 @@ class Upload_Guard {
             self::quota_consume($context);
             return true;
         }
+        self::$quota_hit = '';
         $slot = self::quota_slot($context);
         $end  = self::quota_window_end($context);
         $all  = self::quota_counters($context);
         foreach ($all as $i => $c) {
             if (Rate_Limit::reserve($c[0], $c[1], $slot, $end, $c[2])) continue;
+            self::$quota_hit = $c[0];
             foreach (array_slice($all, 0, $i) as $d) Rate_Limit::release($d[0], $d[1], $slot);
             return false;
         }
         return true;
     }
+
+    /** The scope of the counter that refused the last upload ('' = the visitor's own). */
+    private static $quota_hit = '';
 
     /** What one upload is counted on, [scope, key, limit]: the session, the address, and a ticket's visitors (ten sessions' worth). */
     private static function quota_counters($context) {
@@ -972,26 +982,24 @@ class Upload_Guard {
      * The message shown when the budget is spent.
      *
      * Phrased for the person who is trying to attach a CV, not for a log file:
-     * it says what happened, what the limit is, and what to do next.
+     * it says what happened and when to try again.
      *
      * @param array $context Upload context.
      * @return string
      */
     public static function quota_message($context = array()) {
-        $limit   = self::quota_limit($context);
-        $minutes = (int) ceil(self::quota_window($context) / 60);
+        // The counter starts again with the clock, not an hour after the first file: say how long that is.
+        $window  = self::quota_window($context);
+        $now     = class_exists('\\Emsfb\\Rate_Limit') ? Rate_Limit::time() : time();
+        $minutes = max(1, (int) ceil((self::quota_on_rate_limit() ? $window - $now % $window : $window) / 60));
 
-        $message = sprintf(
-            /* translators: 1: number of files allowed, 2: number of minutes in the window. */
-            _n(
-                'You can attach up to %1$d file here. Please wait about %2$d minutes before trying again.',
-                'You can attach up to %1$d files here. Please wait about %2$d minutes before trying again.',
-                $limit,
-                'easy-form-builder'
-            ),
-            $limit,
-            $minutes
-        );
+        /* Never the number of files of the field: a visitor who changed a file several times has one there, not many, and
+         * the limit of an address or a conversation is shared with others. */
+        $message = self::$quota_hit === self::QUOTA_IP_SCOPE
+            /* translators: %d: number of minutes. */
+            ? sprintf(_n('Many files were sent from your network. Please try again in %d minute.', 'Many files were sent from your network. Please try again in %d minutes.', $minutes, 'easy-form-builder'), $minutes)
+            /* translators: %d: number of minutes. */
+            : sprintf(_n('Too many files were sent here in a short time. Please try again in %d minute.', 'Too many files were sent here in a short time. Please try again in %d minutes.', $minutes, 'easy-form-builder'), $minutes);
 
         /**
          * Message shown to a visitor who has used up their upload allowance.
@@ -1023,6 +1031,100 @@ class Upload_Guard {
      */
     public static function type_message() {
         return esc_html__('This file type is not accepted here. Please attach one of the file types listed on the field.', 'easy-form-builder');
+    }
+
+    /** The message shown when the server itself could not keep a file (a full disk, a folder it may not write). */
+    public static function store_message() {
+        return esc_html__('The website could not store the file. Please try again, or tell the site owner.', 'easy-form-builder');
+    }
+
+    /** Option: when an upload could last not be stored; Site Health tells the owner (cleared by the next stored file). */
+    const STORE_FAILED_OPTION = 'emsfb_upload_store_failed';
+
+    /** @param string $why '' when a file was stored. */
+    public static function note_store($why) {
+        $was = get_option(self::STORE_FAILED_OPTION, null);
+        if ($why === '') { if ($was !== null) delete_option(self::STORE_FAILED_OPTION); return; }
+        if (!is_array($was) || time() - (int) ($was['t'] ?? 0) > 60) update_option(self::STORE_FAILED_OPTION, array('t' => time(), 'why' => substr(wp_strip_all_tags((string) $why), 0, 300)), false);
+    }
+
+    /**
+     * Length of an MP4 recording in seconds, 0 when it has none. A browser that records MP4 writes it in fragments
+     * (moof) and leaves the length in the header 0, which WordPress' reader takes for "unknown": then the fragments'
+     * own times are added up. Reads the boxes only, never the sound or picture data.
+     */
+    public static function mp4_length($path) {
+        // phpcs:disable WordPress.WP.AlternativeFunctions -- seeks from box to box in an uploaded file that can be large
+        $size = (int) @filesize($path);
+        $h = $size > 8 ? @fopen($path, 'rb') : false;
+        if (!$h) return 0;
+        $u32 = static function ($s, $o) { return strlen($s) >= $o + 4 ? unpack('N', substr($s, $o, 4))[1] : 0; };
+        $u64 = static function ($s, $o) use ($u32) { return $u32($s, $o) * 4294967296 + $u32($s, $o + 4); };
+        // The boxes inside $s: [name, body].
+        $boxes = static function ($s) use ($u32) {
+            $out = array();
+            for ($o = 0, $n = strlen($s); $o + 8 <= $n && count($out) < 5000;) {
+                $len = $u32($s, $o);
+                if ($len < 8) break;
+                $out[] = array(substr($s, $o + 4, 4), substr($s, $o + 8, $len - 8));
+                $o += $len;
+            }
+            return $out;
+        };
+        $length = 0;
+        $scale = array(); $each = array(); $sum = array();
+        for ($at = 0, $n = 0; $at + 8 <= $size && $n < 100000; $n++) {
+            fseek($h, $at);
+            $head = (string) fread($h, 16);
+            $len = $u32($head, 0);
+            $name = substr($head, 4, 4);
+            $skip = 8;
+            if ($len === 1) { $len = $u64($head, 8); $skip = 16; } elseif ($len === 0) $len = $size - $at;
+            if ($len < $skip) break;
+            if (($name === 'moov' || $name === 'moof') && $len <= 8388608) {
+                fseek($h, $at + $skip);
+                $body = (string) stream_get_contents($h, (int) $len - $skip);
+                foreach ($boxes($body) as $b) {
+                    if ($b[0] === 'mvhd') {
+                        $v = ord($b[1][0] ?? "\0") === 1;
+                        $movie = $u32($b[1], $v ? 20 : 12);
+                        $dur = $v ? $u64($b[1], 24) : $u32($b[1], 16);
+                        if ($movie > 0 && $dur < ($v ? 1.8e19 : 4294967295)) $length = max($length, $dur / $movie);
+                    } elseif ($b[0] === 'trak') {
+                        $id = 0;
+                        foreach ($boxes($b[1]) as $t) {
+                            if ($t[0] === 'tkhd') $id = $u32($t[1], ord($t[1][0] ?? "\0") === 1 ? 20 : 12);
+                            elseif ($t[0] === 'mdia') foreach ($boxes($t[1]) as $m) if ($m[0] === 'mdhd') $scale[$id] = $u32($m[1], ord($m[1][0] ?? "\0") === 1 ? 20 : 12);
+                        }
+                    } elseif ($b[0] === 'mvex') {
+                        foreach ($boxes($b[1]) as $t) if ($t[0] === 'trex') $each[$u32($t[1], 4)] = $u32($t[1], 12);
+                    } elseif ($b[0] === 'traf') {
+                        $id = 0; $one = 0; $from = null; $run = 0;
+                        foreach ($boxes($b[1]) as $t) {
+                            $flags = $u32($t[1], 0) & 0xffffff;
+                            if ($t[0] === 'tfhd') {
+                                $id = $u32($t[1], 4);
+                                $one = $flags & 8 ? $u32($t[1], 8 + ($flags & 1 ? 8 : 0) + ($flags & 2 ? 4 : 0)) : ($each[$id] ?? 0);
+                            } elseif ($t[0] === 'tfdt') {
+                                $from = ord($t[1][0] ?? "\0") === 1 ? $u64($t[1], 4) : $u32($t[1], 4);
+                            } elseif ($t[0] === 'trun') {
+                                $samples = $u32($t[1], 4);
+                                if (!($flags & 0x100)) { $run += $samples * $one; continue; }
+                                $o = 8 + ($flags & 1 ? 4 : 0) + ($flags & 4 ? 4 : 0);
+                                $step = 4 * (1 + (int) (bool) ($flags & 0x200) + (int) (bool) ($flags & 0x400) + (int) (bool) ($flags & 0x800));
+                                for ($i = 0, $e = strlen($t[1]); $i < $samples && $o + 4 <= $e; $i++, $o += $step) $run += $u32($t[1], $o);
+                            }
+                        }
+                        $sum[$id] = max($sum[$id] ?? 0, $from === null ? ($sum[$id] ?? 0) + $run : $from + $run);
+                    }
+                }
+            }
+            $at += $len;
+        }
+        fclose($h);
+        foreach ($sum as $id => $ticks) if (!empty($scale[$id])) $length = max($length, $ticks / $scale[$id]);
+        return $length;
+        // phpcs:enable
     }
 
     /**
@@ -1619,6 +1721,10 @@ class Upload_Guard {
 
     /** $path when it is a file inside the uploads folder with one of the plugin's names, else ''. */
     private static function contained_upload($path, $basedir) {
+        // An uploads folder on a stream wrapper (s3://…, a storage plugin's) has no real path; "../" was refused before.
+        if (function_exists('wp_is_stream') && wp_is_stream($basedir)) {
+            return strpos($path, $basedir) === 0 && strpos($path, '..') === false && self::is_plugin_upload_name(wp_basename($path)) && is_file($path) ? $path : '';
+        }
         $real = realpath($path);
         if ($real === false || !is_file($real)) {
             return '';
@@ -1662,6 +1768,16 @@ class Upload_Guard {
             return $pdir === '' ? '' : self::contained_upload($pdir . substr($rel, strlen(Uploads::PRIVATE_DIR) + 1), $pdir);
         }
         return self::contained_upload($dirs['basedir'] . $rel, $dirs['basedir']);
+    }
+
+    /** The address of a file inside the uploads folder, as WordPress gives it ('' for a file elsewhere). */
+    public static function url_of($path) {
+        $dirs = self::upload_dirs();
+        $path = wp_normalize_path((string) $path);
+        if ($dirs === null || $dirs['baseurl'] === '') return '';
+        $pdir = class_exists('\\Emsfb\\Uploads') ? Uploads::private_dir() : '';
+        if ($pdir !== '' && strpos($path, $pdir) === 0) return $dirs['baseurl'] . Uploads::PRIVATE_DIR . '/' . substr($path, strlen($pdir));
+        return strpos($path, $dirs['basedir']) === 0 ? $dirs['baseurl'] . substr($path, strlen($dirs['basedir'])) : '';
     }
 
     /**

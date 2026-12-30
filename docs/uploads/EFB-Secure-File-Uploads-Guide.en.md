@@ -36,7 +36,7 @@ This guide explains, in plain language, what an attacker actually tries, what Ea
 - **`.html` and `.svg` are blocked too**, because both can run JavaScript on your site's own domain even though neither is an executable.
 - **Every accepted file is renamed** to a random name such as `efb-PLG-260817-1NBGMJ30.zip` before it is stored, so nobody can predict or guess a file's URL.
 - **The file is checked a second time when the form is submitted**, so a tampered URL in the submission cannot attach a file that was never validated.
-- **Each visitor gets 3 uploads per file slot per hour** by default (a field that takes 5 files is 5 slots, at most 60 an hour), and files from abandoned forms are deleted automatically after 24 hours.
+- **Each visitor gets 3 uploads per file slot per hour** by default and 7 to spare for the whole form (a field that takes 5 files is 5 slots, at most 60 an hour), and files from abandoned forms are deleted automatically after 24 hours.
 - **A submitted file must belong to the visitor who sends it**: every upload gets a signed token for that form, field and session, so another visitor's file, a file of your media library or a file already used in an entry is refused.
 - **For per-IP rate limiting and bot detection**, enable the **Form Security & Spam Protection** add-on and set its mode to soft block.
 
@@ -123,9 +123,9 @@ Pages that were opened or cached before this release do not know the token; they
 
 ## Layer 5: A budget per visitor
 
-Each visitor gets **3 uploads per file slot, per hour**. A field counts as many slots as the files it may hold. A form with one attachment field allows 3; a form with four attachment fields allows 12; one field that takes 5 files allows 15. The budget is capped at 60 an hour (`emsfb_upload_quota_cap`) and one IP address may upload at most 200 files an hour in total (`emsfb_upload_ip_quota_limit`). A file that is refused gives its place back. The Response Box has a single attachment slot, so its budget is 3. When the budget is used up the visitor sees:
+Each visitor gets **3 uploads per file slot, per hour**. A field counts as many slots as the files it may hold. On top of that each form has 7 to spare for second thoughts and new takes. A form with one attachment field allows 10; a form with four attachment fields allows 19; one field that takes 5 files allows 22. The budget is capped at 60 an hour (`emsfb_upload_quota_cap`) and one IP address may upload at most 200 files an hour in total (`emsfb_upload_ip_quota_limit`). A file that is refused gives its place back. The Response Box has a single attachment slot, so its budget is 3. When the budget is used up the visitor sees:
 
-> **You can attach up to 3 files here. Please remove a file you already added, or wait about 60 minutes before trying again.**
+> **Too many files were sent here in a short time. Please try again in 24 minutes.**
 
 The allowance exists because ordinary people do pick the wrong file and upload again. It is deliberately generous enough not to annoy anyone, and small enough that automated abuse from one session stops quickly.
 
@@ -220,7 +220,7 @@ Ask your hosting provider to disable PHP execution in `wp-content/uploads`, or a
 | "This file type is not accepted here." on a file that looks fine | The extension is not in the field's **Acceptable file types**, or the contents do not match the extension | Widen the field's accepted types, or re-save the file in its real format instead of renaming it |
 | A `.svg` logo is refused | SVG is on the permanent blocklist because it can contain scripts | Upload it as `.png`, or add it through the WordPress Media Library where you control the source |
 | "This file is too large" although your host allows more | The field's **Max File Size**, or the 20 MB default, is lower than the host limit | Raise **Max File Size** on the field |
-| "You can attach up to 3 files here…" during ordinary testing | The hourly budget for that field is used up | Wait for the window to reset, or raise the allowance — see the limits guide |
+| "Too many files were sent here in a short time…" during ordinary testing | The hourly budget for that field is used up | Wait for the window to reset, or raise the allowance — see the limits guide |
 | A visitor says the file uploaded but the form did not submit | The submission failed a later check, or the upload never finished | Check the message shown under the field; it names the field with the problem |
 | Uploaded files pile up in the uploads folder | Files that were never attached to a submission | They are removed automatically after 24 hours; no action needed |
 
@@ -270,7 +270,7 @@ They are deleted automatically. Any upload that has not been attached to a submi
 
 ### How do I stop one visitor from flooding my form with uploads?
 
-The built-in budget already limits each visitor to 3 uploads per upload field per hour. For a per-minute cap and bot detection, enable the **Form Security & Spam Protection** add-on and set **Mode** to soft block — on the default monitor setting it only writes to the log and blocks nothing.
+The built-in budget already limits each visitor to 3 uploads per upload field and 7 to spare per hour. For a per-minute cap and bot detection, enable the **Form Security & Spam Protection** add-on and set **Mode** to soft block — on the default monitor setting it only writes to the log and blocks nothing.
 
 <!-- FAQPage JSON-LD -->
 <script type="application/ld+json">
@@ -347,7 +347,7 @@ The built-in budget already limits each visitor to 3 uploads per upload field pe
       "name": "How do I stop one visitor from flooding my form with uploads?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The built-in budget already limits each visitor to 3 uploads per upload field per hour. For a per-minute cap and bot detection, enable the Form Security & Spam Protection add-on and set Mode to soft block — on the default monitor setting it only writes to the log and blocks nothing."
+        "text": "The built-in budget already limits each visitor to 3 uploads per upload field and 7 to spare per hour. For a per-minute cap and bot detection, enable the Form Security & Spam Protection add-on and set Mode to soft block — on the default monitor setting it only writes to the log and blocks nothing."
       }
     }
   ]

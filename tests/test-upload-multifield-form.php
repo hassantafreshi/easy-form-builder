@@ -143,7 +143,7 @@ $structure = build_form_structure(array(
 echo "--- 1. The form is measured correctly ---\n";
 test('4 upload fields counted among 3 text fields + form + step',
     Upload_Guard::count_upload_fields($structure), 4);
-test('budget is 12', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 4)), 12);
+test('budget is 19', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 4)), 19);
 
 echo "\n--- 2. Every field's own settings are readable ---\n";
 $expected = array(
@@ -187,20 +187,19 @@ foreach (array('cv01', 'letter1', 'photo1', 'certs1') as $field) {
     if ($allowed) { Upload_Guard::quota_consume($ctx); $uploaded++; }
 }
 test('all 4 attachments went through', $uploaded, 4);
-test('8 of the 12 budget remain', Upload_Guard::quota_limit($ctx) - Upload_Guard::quota_used($ctx), 8);
+test('15 of the 19 budget remain', Upload_Guard::quota_limit($ctx) - Upload_Guard::quota_used($ctx), 15);
 
 echo "\n--- 6. The visitor keeps correcting until the budget runs out ---\n";
-/* 4 attachments are already spent, so 8 corrections remain: two full
- * re-uploads of every field. Anyone needing more than that on one form in one
- * hour is not filling it in normally. */
+/* 4 attachments are already spent, so 15 corrections remain. Anyone needing
+ * more than that on one form in one hour is not filling it in normally. */
 $ok = true;
-for ($i = 0; $i < 8; $i++) {
+for ($i = 0; $i < 15; $i++) {
     if (!Upload_Guard::quota_allows($ctx)) { $ok = false; break; }
     Upload_Guard::quota_consume($ctx);
 }
-test('8 further corrections all fit (2 full do-overs of every field)', $ok, true);
-test('budget now exhausted at 12', Upload_Guard::quota_used($ctx), 12);
-test('the 13th upload is refused', Upload_Guard::quota_allows($ctx), false);
+test('15 further corrections all fit', $ok, true);
+test('budget now exhausted at 19', Upload_Guard::quota_used($ctx), 19);
+test('the 20th upload is refused', Upload_Guard::quota_allows($ctx), false);
 
 echo "\n--- 7. Human Shield per-minute cap clears the form's width ---\n";
 /*
@@ -230,7 +229,7 @@ test('0 stays 0, so "disabled" is still disabled',
     hs_upload_limit(0, 8), 0);
 
 echo "\n--- 8. Wider forms scale the same way ---\n";
-foreach (array(1 => 3, 2 => 6, 4 => 12, 5 => 15, 6 => 18, 8 => 24) as $fields => $budget) {
+foreach (array(1 => 10, 2 => 13, 4 => 19, 5 => 22, 6 => 25, 8 => 31) as $fields => $budget) {
     test("$fields upload fields -> budget $budget",
         Upload_Guard::quota_limit(array('source' => 'form', 'fields' => $fields)), $budget);
 }
@@ -242,7 +241,7 @@ $rec = build_form_structure(array(
     array('id' => 'scr1', 'type' => 'screen_recorder', 'value' => 'media', 'max_fsize' => '20'),
 ), 1);
 test('3 recorder fields counted', Upload_Guard::count_upload_fields($rec), 3);
-test('recorder form budget is 9', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 3)), 9);
+test('recorder form budget is 16', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 3)), 16);
 list($mb, , $found) = read_field_settings($rec, 'vid1', 0);
 test('recorder max_fsize is readable', $mb, 20.0);
 test('recorder field is found', $found, true);
@@ -254,8 +253,8 @@ $broken = '[{\"type\":\"form\"},{\"id_\":\"a\",\"type\":\"file\",\"name\":\"رز
         . '{\"id_\":\"b\",\"type\":\"file\"},{\"id_\":\"c\",\"type\":\"dadfile\"},{\"id_\":\"d\",\"type\":\"file\"}]';
 test('4 upload fields still counted from the raw markers',
     Upload_Guard::count_upload_fields($broken), 4);
-test('so the budget is still 12, not 3',
-    Upload_Guard::quota_limit(array('source' => 'form', 'fields' => Upload_Guard::count_upload_fields($broken))), 12);
+test('so the budget is still 19, not 10',
+    Upload_Guard::quota_limit(array('source' => 'form', 'fields' => Upload_Guard::count_upload_fields($broken))), 19);
 
 echo "\n--- 11. F09: a file field in a repeater group takes one file per row ---\n";
 require_once __DIR__ . '/../includes/class-Emsfb-repeater.php';
@@ -264,7 +263,7 @@ $rpt = array(array('type' => 'form'), array('id_' => '1', 'type' => 'step'),
     array('id_' => 'pass', 'type' => 'file', 'group' => 'g', 'max_files' => '4'),
     array('id_' => 'cv', 'type' => 'file'));
 test('a group of at most 5 rows with one file child: 5 slots (+1 outside)', Upload_Guard::count_upload_fields($rpt), 6);
-test('…so the form budget is 15 for the rows (5 × 3) and 18 in all', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => Upload_Guard::count_upload_fields($rpt))), 18);
+test('…so the form budget is 15 for the rows (5 × 3) and 18 in all, 7 to spare', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => Upload_Guard::count_upload_fields($rpt))), 25);
 $rpt[3]['group'] = 'nope';
 test('an orphan file field (no such group) counts as an ordinary field (field_slots)', Upload_Guard::count_upload_fields($rpt), Upload_Guard::field_slots($rpt[3]) + 1);
 

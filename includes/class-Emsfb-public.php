@@ -5631,8 +5631,10 @@ public function check_nonce_permission_efb($request) {
 				 * WebM is a shared container. The extension, WebM container sniff and
 				 * subsequent media-duration verification still remain mandatory. */
 				'webm' => array('audio/webm', 'video/webm'),
-				'm4a'  => array('audio/mp4'),
-				'mp4'  => array('audio/mp4'),
+				/* The same goes for MP4: libmagic goes by the brand the browser wrote, so a recording with
+				 * sound only is audio/mp4, audio/x-m4a or video/mp4. */
+				'm4a'  => array('audio/mp4', 'audio/x-m4a', 'video/mp4'),
+				'mp4'  => array('audio/mp4', 'audio/x-m4a', 'video/mp4'),
 				'ogg'  => array('audio/ogg', 'application/ogg'),
 				'oga'  => array('audio/ogg', 'application/ogg'),
 			)
@@ -5671,7 +5673,7 @@ public function check_nonce_permission_efb($request) {
 			return $this->recorder_upload_error_response_efb(esc_html__('The recording is longer than the allowed duration.','easy-form-builder'));
 		}
 
-		$actual_duration = $extension === 'webm' ? $this->get_webm_duration_efb($tmp_name) : 0;
+		$actual_duration = $extension === 'webm' ? $this->get_webm_duration_efb($tmp_name) : (in_array($extension, array('m4a', 'mp4'), true) ? \Emsfb\Upload_Guard::mp4_length($tmp_name) : 0);
 		/* Safari can produce MP4/M4A and some browsers offer Ogg. Keep WordPress'
 		 * established metadata reader for those containers; WebM takes the safe
 		 * bounded parser above because it is the normal MediaRecorder output. */
@@ -5707,6 +5709,7 @@ public function check_nonce_permission_efb($request) {
 		$mimes[$extension] = $detected_mime;
 		$upload = wp_handle_upload($stored_file, array('test_form' => false, 'mimes' => $mimes));
 		if (!is_array($upload) || !empty($upload['error']) || empty($upload['url'])) {
+			\Emsfb\Upload_Guard::note_store(is_array($upload) && !empty($upload['error']) ? (string) $upload['error'] : 'wp_handle_upload');
 			return $this->recorder_upload_error_response_efb(esc_html__('The server could not store the recording. Please try again or contact the site administrator.','easy-form-builder'));
 		}
 		if (is_ssl()) $upload['url'] = str_replace('http://', 'https://', $upload['url']);
@@ -5752,7 +5755,6 @@ public function check_nonce_permission_efb($request) {
 		$disabled = isset($f['disabled']) && in_array($f['disabled'], array(1, '1', true), true)
 			&& (!isset($f['hidden']) || !in_array($f['hidden'], array(1, '1', true), true));
 		if ($disabled && !empty($rows)) return $fail($name_msg);
-		$host = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
 		$seen = array();
 		$sizes = array();
 		$is_upload_class = class_exists('\\Emsfb\\Uploads');
@@ -5766,14 +5768,6 @@ public function check_nonce_permission_efb($request) {
 			$item['type'] = $f['type'];
 			$url = isset($item['url']) && is_string($item['url']) ? $item['url'] : '';
 			if (strlen($url) <= 5) return $fail($name_msg);
-			$same_host = false;
-			foreach (array('http://www.' . $host, 'https://www.' . $host, 'http://' . $host, 'https://' . $host) as $prefix) {
-				if ($host !== '' && strpos($url, $prefix) === 0) { $same_host = true; break; }
-			}
-			$check = $same_host ? $this->validate_submitted_upload_url_efb($url, $f) : false;
-			if ($check !== true) {
-				return $fail(is_string($check) && $check !== '' ? $check : \Emsfb\Upload_Guard::type_message(), 'invalid');
-			}
 			$basename = wp_basename((string) strtok($url, '?#'));
 			$not_owned = isset($this->lanText['fileNotOwned']) && $this->lanText['fileNotOwned'] !== '' ? $this->lanText['fileNotOwned'] : esc_html__('This file could not be verified. Please attach it again.', 'easy-form-builder');
 			if (isset($seen[$basename]) || !\Emsfb\Upload_Guard::is_plugin_upload_name($basename)) return $fail($not_owned, 'not_owned');
@@ -5792,9 +5786,18 @@ public function check_nonce_permission_efb($request) {
 			// No token: the file was attached before an update. An older page shows only this text: it names the field.
 			if (!$owned) return $fail((isset($f['name']) ? '<b>' . esc_html((string) $f['name']) . '</b><br>' : '') . $not_owned, 'not_owned');
 			if (\Emsfb\Upload_Guard::upload_is_referenced($basename, $ctx['exclude_track'])) return $fail($not_owned, 'not_owned');
+			/* The file is found in the uploads folder, never by the host of the page: uploads can have an address of
+			 * their own (http in the settings and https on the page, a subdomain). An address a storage or CDN plugin
+			 * wrote is not kept: the entry gets this site's own address of the same file. */
 			$path = \Emsfb\Upload_Guard::path_from_url($url);
-			if ($path === '') $path = \Emsfb\Upload_Guard::locate_upload($basename);
-			$size = $path !== '' ? (int) @filesize($path) : 0;
+			if ($path === '') {
+				$path = \Emsfb\Upload_Guard::locate_upload($basename);
+				$url = $path !== '' ? \Emsfb\Upload_Guard::url_of($path) : '';
+			}
+			if ($path === '' || $url === '') return $fail($not_owned, 'not_owned');
+			$check = $this->validate_stored_upload_file_efb($path, $f);
+			if ($check !== true) return $fail(is_string($check) && $check !== '' ? $check : \Emsfb\Upload_Guard::type_message(), 'invalid');
+			$size = (int) @filesize($path);
 			$item['url'] = sanitize_url($url);
 			$item['value'] = '@file@';
 			$item['id_ob'] = $basename;
@@ -5821,23 +5824,9 @@ public function check_nonce_permission_efb($request) {
 	private function validate_submitted_upload_url_efb($url, $field) {
 		if (!is_string($url) || $url === '' || !function_exists('wp_upload_dir')) return false;
 		if (!is_array($field) || empty($field['type'])) return false;
-		// F07: a private file's address is resolved into the private folder (which a filter may move).
-		if (class_exists('\\Emsfb\\Uploads') && \Emsfb\Uploads::is_private_url($url)) {
-			$private_path = \Emsfb\Upload_Guard::path_from_url($url);
-			if ($private_path === '') return false;
-			return $this->validate_stored_upload_file_efb($private_path, $field);
-		}
-		$uploads = wp_upload_dir();
-		$base_url = rtrim(isset($uploads['baseurl']) ? $uploads['baseurl'] : '', '/');
-		$base_dir = isset($uploads['basedir']) ? $uploads['basedir'] : '';
-		if ($base_url === '' || $base_dir === '' || strpos($url, $base_url . '/') !== 0) return false;
-		$relative = rawurldecode(substr($url, strlen($base_url) + 1));
-		if ($relative === '' || strpos($relative, '..') !== false || strpos($relative, "\0") !== false) return false;
-		$path = wp_normalize_path(trailingslashit($base_dir) . ltrim($relative, '/'));
-		$base_path = wp_normalize_path(realpath($base_dir));
-		$real_path = realpath($path);
-		if ($base_path === false || $real_path === false || strpos(wp_normalize_path($real_path), trailingslashit($base_path)) !== 0 || !is_file($real_path)) return false;
-		return $this->validate_stored_upload_file_efb($real_path, $field);
+		// By the uploads address of this site, in either scheme (a private file: in the private folder); nothing outside resolves.
+		$path = \Emsfb\Upload_Guard::path_from_url($url);
+		return $path === '' ? false : $this->validate_stored_upload_file_efb($path, $field);
 	}
 
 	/** The size / type / content checks of one stored file against the saved field (split out for F07). */
@@ -5921,13 +5910,15 @@ public function check_nonce_permission_efb($request) {
 	 * "connection problem" warning it uses for transport failures.
 	 *
 	 * @param string $message Ready-to-display sentence.
+	 * @param bool   $retry   Whether the same file can go through later (the page offers "Try again").
 	 * @return array
 	 */
-	private function upload_rejected_response_efb($message) {
+	private function upload_rejected_response_efb($message, $retry = false) {
 		return array(
 			'success'          => false,
 			'error'            => $message,
 			'efb_user_message' => true,
+			'efb_retry'        => $retry,
 		);
 	}
 
@@ -6022,7 +6013,7 @@ public function check_nonce_permission_efb($request) {
 		 * given back below whenever the file is refused or not stored. */
 		if (!\Emsfb\Upload_Guard::quota_reserve($upload_context)) {
 			wp_send_json_success(
-				$this->upload_rejected_response_efb(\Emsfb\Upload_Guard::quota_message($upload_context)),
+				$this->upload_rejected_response_efb(\Emsfb\Upload_Guard::quota_message($upload_context), true),
 				200
 			);
 		}
@@ -6112,8 +6103,11 @@ public function check_nonce_permission_efb($request) {
 		$upload = class_exists('\\Emsfb\\Uploads') ? \Emsfb\Uploads::store_upload($name, $file_contents, $store_mode) : wp_upload_bits($name, null, $file_contents);
 		if (!is_array($upload) || !empty($upload['error']) || empty($upload['url'])) {
 			\Emsfb\Upload_Guard::quota_release($upload_context);
-			wp_send_json_success($this->upload_rejected_response_efb(\Emsfb\Upload_Guard::type_message()), 200);
+			if (is_array($upload) && ($upload['error'] ?? '') === 'type') wp_send_json_success($this->upload_rejected_response_efb(\Emsfb\Upload_Guard::type_message()), 200);
+			\Emsfb\Upload_Guard::note_store(is_array($upload) && !empty($upload['error']) ? (string) $upload['error'] : 'wp_upload_bits');
+			wp_send_json_success($this->upload_rejected_response_efb(\Emsfb\Upload_Guard::store_message(), true), 200);
 		}
+		\Emsfb\Upload_Guard::note_store('');
 		if(is_ssl()==true){
 			$upload['url'] = str_replace('http://', 'https://', $upload['url']);
 		}
@@ -6254,10 +6248,11 @@ public function check_nonce_permission_efb($request) {
 						$row_url_efb = $scalar_efb($f, 'url');
 						$uploads_efb = function_exists('wp_upload_dir') ? wp_upload_dir() : array();
 						$uploads_base_efb = rtrim(isset($uploads_efb['baseurl']) ? (string) $uploads_efb['baseurl'] : '', '/');
-						if (!empty($setting->dsupfile) && strlen($row_url_efb) > 5 && $this->is_same_site_url_efb($row_url_efb)
+						if (!empty($setting->dsupfile) && strlen($row_url_efb) > 5
 							&& $uploads_base_efb !== ''
 							/* Inside the uploads folder; the scheme may differ when an
-							 * https rewrite sits in front of an http site URL. */
+							 * https rewrite sits in front of an http site URL, and the
+							 * folder may have an address of its own (a subdomain). */
 							&& stripos(preg_replace('#^https?:#i', '', $row_url_efb), preg_replace('#^https?:#i', '', $uploads_base_efb) . '/') === 0) {
 							$stated = 1;
 							$clean_row_efb = (object) array(
@@ -9096,22 +9091,13 @@ public function check_nonce_permission_efb($request) {
 						case 'audio_recorder':
 						case 'video_recorder':
 						case 'screen_recorder':
-							$d = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) :'';
 							$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 							/* The server determines the kind from the saved form. Do not
 							 * retain a browser-supplied MIME/type in the response row. */
 							$item['type'] = $f['type'];
 							if (isset($item['url']) && strlen($item['url']) > 5) {
 								$is_valid = 0;
-								$ar = ['http://www.' . $d, 'https://www.' . $d, 'http://' . $d, 'https://' . $d];
-								$s = 0;
-								foreach ($ar as  $r) {
-									$c = strpos($item['url'], $r);
-									if (gettype($c) != 'boolean' && $c == 0) {
-										$s = 1;
-									}
-								}
-							$upload_validation = $s == 1 ? $this->validate_submitted_upload_url_efb($item['url'], $f) : false;
+							$upload_validation = $this->validate_submitted_upload_url_efb($item['url'], $f);
 							if ($upload_validation === true) {
 									$item['url'] = sanitize_url($item['url']);
 									/* The client always sends the "@file@" marker here and

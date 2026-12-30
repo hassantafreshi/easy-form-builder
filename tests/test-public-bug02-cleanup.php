@@ -8,7 +8,7 @@
  *  - _Public::file_upload_public() was hooked to nothing and answered with the file's server path (row 326);
  *  - Formbuilder had a second, private, uncalled filter_attributes_by_type_efb() (and its two helpers) that had drifted
  *    from the one the submit path uses (row 403).
- * The prefix lists are lifted from the source and run against a www URL.
+ * Since 4.4.0 the page's host decides nothing there.
  *
  * Run: php tests/test-public-bug02-cleanup.php   (no WordPress needed)
  */
@@ -18,17 +18,9 @@ function t($label, $ok, $info = '') { global $pass, $fail; if ($ok) { $pass++; e
 $pub = file_get_contents(__DIR__ . '/../includes/class-Emsfb-public.php');
 $fb  = file_get_contents(__DIR__ . '/../includes/class-Emsfb-formbuilder.php');
 
-/* Row 67: both host-prefix lists, evaluated as written. */
-$host = 'example.test';
-$lists = array();
-if (preg_match('/foreach \(array\((\'http:\/\/w+\.\' \. \$host.*?)\) as \$prefix\)/', $pub, $m)) $lists['upload rows'] = eval('$host = ' . var_export($host, true) . '; return array(' . $m[1] . ');');
-if (preg_match('/\$ar = \[(\'http:\/\/w+\.\' \. \$d.*?)\];/', $pub, $m)) $lists['field loop'] = eval('$d = ' . var_export($host, true) . '; return array(' . $m[1] . ');');
-t('both same-host prefix lists are found', count($lists) === 2, implode(',', array_keys($lists)));
-foreach ($lists as $where => $prefixes) {
-	$ok = false;
-	foreach ($prefixes as $p) if (strpos('https://www.example.test/wp-content/uploads/efb-PLG-1.pdf', $p) === 0) $ok = true;
-	t("$where: a file on https://www.<host> counts as this site", $ok, implode(' ', $prefixes));
-}
+/* Row 67: no list of prefixes of the page's host any more: the file is looked for in the uploads folder, which can have
+ * an address of its own (tests/test-upload-address-wp.php). */
+t('an uploaded file is not judged by the host of the page', !preg_match('/\'http:\/\/w+\.\' \. \$(?:host|d)\b/', $pub) && substr_count($pub, 'Upload_Guard::path_from_url($url)') >= 2);
 t("no 'wwww.' prefix is left in the public class", strpos($pub, 'wwww.') === false);
 
 /* Row 46 / 290: no statement is a bare comparison. */

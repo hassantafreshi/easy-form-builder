@@ -28,7 +28,7 @@ A file upload field is one of the most useful things you can put on a form, and 
 ## Quick answer
 
 - Easy Form Builder limits uploads **out of the box**, with no add-on and no setting to switch on.
-- Each visitor may upload **3 files for every file slot on the form**. A field that takes one file is one slot; a field set to take up to 5 files is five slots. A one-field form allows 3, a four-field form allows 12, a single field of 5 files allows 15. The total is capped at **60 an hour** by default.
+- Each visitor may upload **3 files for every file slot on the form**. A field that takes one file is one slot; a field set to take up to 5 files is five slots. On top of that every form has **7 uploads to spare**, so that somebody who records or chooses again a few times is never locked out: a one-field form allows 10, a four-field form 19, a single field of 5 files 22. The total is capped at **60 an hour** by default.
 - The **reply box** on a confirmation-code conversation allows **3 files**.
 - The allowance **resets after one hour**.
 - Each field's **Max File Size** setting is enforced on the server. Fields with no value set use **20 MB**.
@@ -79,17 +79,17 @@ So:
 
 | Your form | Upload fields | Files one visitor may upload per hour |
 | --- | --- | --- |
-| Contact form with one attachment | 1 | 3 |
-| Job application: CV + cover letter | 2 | 6 |
-| Insurance claim: 4 photo fields | 4 | 12 |
-| Form with no upload fields | 0 | 3 (floor) |
+| Contact form with one attachment | 1 | 10 |
+| Job application: CV + cover letter | 2 | 13 |
+| Insurance claim: 4 photo fields | 4 | 19 |
+| Form with no upload fields | 0 | 10 (floor) |
 | Reply box on a tracked conversation | — | 3 |
 
 ### Why 3 and not 1?
 
 Because uploading the wrong file is normal. Someone picks last year's CV, notices, removes it, and picks the right one. That is two uploads for one attachment. A limit of exactly one file per field would break that entirely honest behaviour.
 
-Three per field leaves room for a couple of corrections while still meaning that a script trying to write files in a loop stops after a handful instead of running indefinitely.
+Three per field, and seven to spare for the whole form, leave room for corrections (a fourth take of a recording is normal) while still meaning that a script trying to write files in a loop stops early instead of running indefinitely. The seven are not added when you set your own number of **Uploads allowed per file field**.
 
 ### How long the limit lasts
 
@@ -107,9 +107,9 @@ The budget is tracked per form session, so:
 
 The person filling in the form gets a plain sentence, not an error code:
 
-> You can attach up to 3 files here. wait about 60 minutes before trying again.
+> Too many files were sent here in a short time. Please try again in 24 minutes.
 
-The number of files and the number of minutes both reflect your actual settings, so if you raise the limit the message updates itself. The same applies to the other two refusals:
+The minutes are the time until the counter starts again. When it is the limit of one network (200 uploads an hour from one IP address), the sentence says "Many files were sent from your network". The other two refusals:
 
 > This file is too large. The maximum size for this field is 8 MB.
 
@@ -274,7 +274,7 @@ There is also `emsfb_upload_quota_enabled`, which switches the budget off entire
 
 | Your situation | Suggested setting |
 | --- | --- |
-| Ordinary contact form with one attachment | Leave everything alone. The automatic 3 is right. |
+| Ordinary contact form with one attachment | Leave everything alone. The automatic number is right. |
 | Job applications (CV + portfolio) | Leave the budget alone; set **Max File Size** per field, e.g. 5 MB for the CV. |
 | Photo-heavy claim or inspection form | Raise **Uploads allowed per file field** to 5, or set a **Total uploads per visitor** matching the real maximum. |
 | Public form with a history of junk submissions | Lower **Budget resets after** to 1800 and keep **Uploads per IP/min** at 3. |

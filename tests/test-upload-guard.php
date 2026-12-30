@@ -220,10 +220,10 @@ test('escaped stored structure counts 2', Upload_Guard::count_upload_fields($esc
 echo "\n--- 5. QUOTA: derived budgets ---\n";
 test('response box budget is 3', Upload_Guard::quota_limit(array('source' => 'response')), 3);
 test('staff who answer entries: up to the cap, for a reply and for a form of one field', array(Upload_Guard::quota_limit(array('source' => 'response', 'staff' => true)), Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 1, 'staff' => true)), Upload_Guard::quota_limit(array('source' => 'response', 'staff' => false))), array(60, 60, 3));
-test('1-field form budget is 3', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 1)), 3);
-test('2-field form budget is 6', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 2)), 6);
-test('4-field form budget is 12', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 4)), 12);
-test('0-field form still gets a floor of 3', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 0)), 3);
+test('1-field form: 3 and 7 to spare (a fourth take or choice does not lock the form)', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 1)), 10);
+test('2-field form budget is 13', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 2)), 13);
+test('4-field form budget is 19', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 4)), 19);
+test('0-field form still gets a floor of 10', Upload_Guard::quota_limit(array('source' => 'form', 'fields' => 0)), 10);
 
 echo "\n--- 5b. QUOTA: the counter actually stops the 4th response-box upload ---\n";
 $ctx = array('source' => 'response', 'nonce' => 'abc123', 'sid' => 'sid-1', 'form_id' => 0);
@@ -244,11 +244,11 @@ test('a different form has its own budget', Upload_Guard::quota_allows($other_fo
 
 echo "\n--- 5d. QUOTA: a 2-field form gets 6 before it stops ---\n";
 $form_ctx = array('source' => 'form', 'nonce' => 'n2', 'sid' => 's2', 'form_id' => 11, 'fields' => 2);
-for ($i = 1; $i <= 6; $i++) {
+for ($i = 1; $i <= 13; $i++) {
     test("form upload $i allowed", Upload_Guard::quota_allows($form_ctx), true);
     Upload_Guard::quota_consume($form_ctx);
 }
-test('form upload 7 REFUSED', Upload_Guard::quota_allows($form_ctx), false);
+test('form upload 14 REFUSED', Upload_Guard::quota_allows($form_ctx), false);
 
 /* ---------------------------------------------------------------------------
  * 6. Human Shield override path - the filters must actually win.
@@ -295,7 +295,7 @@ $GLOBALS['efb_filters']['emsfb_upload_quota_window'] = array();
  * ------------------------------------------------------------------------ */
 echo "\n--- 7. MESSAGES ---\n";
 $msg = Upload_Guard::quota_message(array('source' => 'response'));
-test('quota message names the limit', strpos($msg, '3') !== false, true);
+test('quota message says too many were sent, not a number of files that is not the field\'s', strpos($msg, 'Too many files') === 0 && !preg_match('/\b3\b/', $msg), true);
 test('quota message names the wait', strpos($msg, '60') !== false, true);
 test('quota message is not an error code', strpos($msg, 'Error') === false, true);
 $size_msg = Upload_Guard::size_message(8 * 1024 * 1024);

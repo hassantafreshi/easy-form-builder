@@ -100,7 +100,30 @@ class Uploads {
 			'label' => __('Easy Form Builder private uploads', 'easy-form-builder'),
 			'test'  => array(__CLASS__, 'site_health_private_uploads'),
 		);
+		if (is_array(get_option(Upload_Guard::STORE_FAILED_OPTION, null))) {
+			$tests['direct']['efb_upload_store'] = array(
+				/* translators: the name of a Site Health test (Tools › Site Health) */
+				'label' => __('Easy Form Builder file uploads', 'easy-form-builder'),
+				'test'  => array(__CLASS__, 'site_health_store'),
+			);
+		}
 		return $tests;
+	}
+
+	/** A visitor's file could not be stored and none has been since (Upload_Guard::note_store()). */
+	public static function site_health_store() {
+		$was = (array) get_option(Upload_Guard::STORE_FAILED_OPTION, array());
+		$when = wp_date(get_option('date_format') . ' ' . get_option('time_format'), (int) ($was['t'] ?? time()));
+		return array(
+			'badge'       => array('label' => 'Easy Form Builder', 'color' => 'red'),
+			'test'        => 'efb_upload_store',
+			'actions'     => '',
+			'status'      => 'critical',
+			'label'       => __('A file from a visitor of your form could not be stored', 'easy-form-builder'),
+			/* translators: %s: date and time */
+			'description' => '<p>' . esc_html(sprintf(__('On %s the server could not store a file that a visitor sent with a form, and the visitor was told so. Check the free disk space and whether WordPress may write to its uploads folder. This message goes away when a file is stored again.', 'easy-form-builder'), $when)) . '</p>'
+				. (!empty($was['why']) && preg_match('/\s/', (string) $was['why']) ? '<p><code dir="ltr">' . esc_html((string) $was['why']) . '</code></p>' : ''),
+		);
 	}
 
 	/**
@@ -552,7 +575,18 @@ class Uploads {
 	 */
 	public static function store_upload($name, $contents, $store) {
 		if ($store !== 'private') {
+			/* Archives the plugin takes that WordPress has no type for (tgz, bz2, …) are named to it for this one file.
+			 * Its list for this site (upload_mimes, a network's allowed types) still decides. */
+			$ext = Upload_Guard::extension_of($name);
+			$more = static function ($m) use ($ext) {
+				if (is_array($m) && in_array($ext, array('tgz', 'bz', 'bz2', 'bzip', 'bzip2', 'tbz', 'tbz2', 'tz', 'tz2', 'z'), true)) $m[$ext] = 'application/octet-stream';
+				return $m;
+			};
+			add_filter('mime_types', $more);
 			$r = wp_upload_bits($name, null, $contents);
+			$known = !function_exists('wp_check_filetype') || !empty(wp_check_filetype($name)['ext']);
+			remove_filter('mime_types', $more);
+			if (!$known) return array('file' => '', 'url' => '', 'error' => 'type'); // the site's own list of types leaves it out
 			return array('file' => isset($r['file']) ? (string) $r['file'] : '', 'url' => isset($r['url']) ? (string) $r['url'] : '', 'error' => !empty($r['error']) ? (string) $r['error'] : '');
 		}
 		$sub = (function_exists('wp_date') ? wp_date('Y/m') : gmdate('Y/m'));

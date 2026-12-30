@@ -8,7 +8,7 @@
  *     refused; hash_equals.
  *  2. count_upload_slots(): a field with max_files = 5 has five slots (Free Plus), one on Free;
  *     count_upload_fields() (Human Shield bridge) answers the same; recorders one each.
- *  3. quota_limit(): slots × 3 (one field of five files = 15), capped at 60 (emsfb_upload_quota_cap),
+ *  3. quota_limit(): slots × 3 and 7 to spare for the form (one field of five files = 22), capped at 60 (emsfb_upload_quota_cap),
  *     emsfb_upload_quota_limit still last.
  *  4. quota_reserve() / quota_release() on Rate_Limit (SQLite stand-in of the real table): exact,
  *     the per-IP ceiling, a refused file gives its place back; the transient fallback without the table.
@@ -92,10 +92,10 @@ t('Free: one slot per field', G::count_upload_slots($structure), 2);
 $GLOBALS['opts']['emsfb_pro'] = 3;
 
 /* ---------------------------------------------------------------- 3. quota limit */
-t('one field of five files: quota 15', G::quota_limit(array('source' => 'form', 'fields' => G::count_upload_slots(array(array('type' => 'form'), array('type' => 'file', 'max_files' => '5'))))), 15);
+t('one field of five files: quota 22', G::quota_limit(array('source' => 'form', 'fields' => G::count_upload_slots(array(array('type' => 'form'), array('type' => 'file', 'max_files' => '5'))))), 22);
 t('capped at 60 by default', G::quota_limit(array('source' => 'form', 'fields' => 40)), 60);
 add_filter('emsfb_upload_quota_cap', function () { return 0; });
-t('cap 0 = no cap', G::quota_limit(array('source' => 'form', 'fields' => 40)), 120);
+t('cap 0 = no cap', G::quota_limit(array('source' => 'form', 'fields' => 40)), 127);
 $GLOBALS['efb_filters']['emsfb_upload_quota_cap'] = array();
 add_filter('emsfb_upload_quota_limit', function ($l) { return 7; });
 t('emsfb_upload_quota_limit still decides last', G::quota_limit(array('source' => 'form', 'fields' => 40)), 7);
@@ -106,10 +106,11 @@ $db = $GLOBALS['wpdb'] = new EfbF11TestDb();
 $db->create_f11_tables();
 Rate_Limit::reset_ready();
 t('quota uses the atomic table when it exists', G::quota_on_rate_limit(), true);
+add_filter('emsfb_upload_quota_limit', function () { return 3; });
 $ctx = array('source' => 'form', 'form_id' => 5, 'fields' => 1, 'nonce' => 'n1', 'sid' => 's1', 'ip' => '198.51.100.7');
 $r = array();
 for ($i = 0; $i < 4; $i++) $r[] = G::quota_reserve($ctx);
-t('one slot: three uploads, the fourth refused', $r, array(true, true, true, false));
+t('a limit of three: three uploads, the fourth refused with the visitor\'s own sentence', array($r, strpos(G::quota_message($ctx), 'Too many files') === 0), array(array(true, true, true, false), true));
 t('quota_used reads the table', G::quota_used($ctx), 3);
 t('quota_allows agrees', G::quota_allows($ctx), false);
 G::quota_release($ctx);
@@ -119,12 +120,13 @@ $other = array_merge($ctx, array('sid' => 's2', 'nonce' => 'n2'));
 t('another session has its own budget', G::quota_reserve($other), true);
 add_filter('emsfb_upload_ip_quota_limit', function () { return 4; }); // this address already holds 4 places (3 + 1 of the second session)
 $third = array_merge($ctx, array('sid' => 's3', 'nonce' => 'n3'));
-t('the per-IP ceiling (4) stops a new session of the same address', array(G::quota_reserve($third), G::quota_used($third)), array(false, 0));
+t('the per-IP ceiling (4) stops a new session of the same address', array(G::quota_reserve($third), G::quota_used($third), strpos(G::quota_message($third), 'Many files were sent from your network') === 0), array(false, 0, true));
 t('a different address is not affected', G::quota_reserve(array_merge($third, array('ip' => '198.51.100.8'))), true);
 $GLOBALS['efb_filters']['emsfb_upload_ip_quota_limit'] = array();
 Rate_Limit::$now = time() + 3700;
 t('a new hour starts again', G::quota_reserve($ctx), true);
 Rate_Limit::$now = null;
+$GLOBALS['efb_filters']['emsfb_upload_quota_limit'] = array();
 $dump = json_encode($db->get_results('SELECT * FROM wp_emsfb_vrfy_rl_', ARRAY_A));
 t('no address or session in the table (HMAC buckets only)', strpos($dump, '198.51.100') === false && strpos($dump, '"s1"') === false, true);
 t('quota_enabled=false reserves without counting', (function () use ($ctx) { add_filter('emsfb_upload_quota_enabled', '__return_false'); $ok = G::quota_reserve(array_merge($ctx, array('sid' => 'zz'))); $GLOBALS['efb_filters']['emsfb_upload_quota_enabled'] = array(); return $ok; })(), true);
