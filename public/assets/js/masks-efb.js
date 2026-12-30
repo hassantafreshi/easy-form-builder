@@ -603,6 +603,10 @@
       }
       while (i < s.length && !isDataChar(s[i])) { i++; }
       if (i >= s.length) { break; }
+      // "1:15" in 99:99 is 01:15, not 11:5: a lone digit before the ":" of the mask gets its 0.
+      if (tok.k === 'digit' && s[i + 1] === ':' && DIGIT_RE.test(s[i]) && tokens[t + 1] && tokens[t + 1].k === 'digit' && tokens[t + 2] && tokens[t + 2].k === 'lit' && tokens[t + 2].ch === ':' && !(t && tokens[t - 1].k === 'digit')) {
+        s.splice(i, 0, '0');
+      }
       if (slotAccepts(tok.k, s[i])) {
         for (var p = 0; p < pending.length; p++) { out += pending[p].ch; }
         pending = []; out += slotChar(tok.k, s[i]); i++;
@@ -1023,6 +1027,16 @@
     }
     var h = attachMask(input, null, { format: f.format, live: f.live, maxlength: 0, inputmode: fd.def.inputmode || '', dir: 'ltr' });
     if (input.value) { var out = f.format(input.value); if (out !== null && out !== undefined) { input.value = out; } }
+    // Pasted text longer than the box ("12345678-Z" where 9 signs fit): the browser cuts it before the mask can drop the "-".
+    input.addEventListener('paste', function (e) {
+      var text = e.clipboardData && e.clipboardData.getData('text'), max = input.maxLength;
+      if (!text || !(max > 0) || input.readOnly || input.disabled || input.selectionStart === null) { return; }
+      var raw = input.value.slice(0, input.selectionStart) + text.replace(/[\r\n]+/g, ' ') + input.value.slice(input.selectionEnd);
+      var whole = raw.length > max ? f.format(raw) : null;
+      if (!whole || whole.length > max) { return; }
+      input.removeAttribute('maxlength'); // for this paste only; the mask puts the text in shape on 'input'
+      setTimeout(function () { input.setAttribute('maxlength', String(max)); }, 0);
+    });
     return h;
   }
   /**

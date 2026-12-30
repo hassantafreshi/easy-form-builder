@@ -141,8 +141,13 @@
   const queue = [];
   function later(fn) { if (down) queue.push(fn); else fn(); }
   if (root.document && root.addEventListener) {
-    root.addEventListener('pointerdown', () => { down = true; }, true);
-    root.addEventListener('pointerup', () => { down = false; setTimeout(() => { while (queue.length) queue.shift()(); }, 0); }, true);
+    let timer = null;
+    const up = () => { clearTimeout(timer); timer = null; down = false; setTimeout(() => { while (queue.length) queue.shift()(); }, 0); };
+    root.addEventListener('pointerdown', () => { clearTimeout(timer); timer = null; down = true; }, true);
+    // A finger: the browser leaves the field and clicks only after pointerup, so it counts as down until the click (at most 400 ms).
+    root.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') { clearTimeout(timer); timer = setTimeout(up, 400); } else up(); }, true);
+    root.addEventListener('pointercancel', up, true); // the finger scrolls: no pointerup, no click
+    root.addEventListener('click', () => { if (timer) up(); }, true);
   }
   /** The look of a shown message box: block, its own direction (mixed scripts keep their order), the hidden prefix. */
   function mark(m, on) {

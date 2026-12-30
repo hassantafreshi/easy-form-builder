@@ -27,6 +27,8 @@ const forms = {
     { id_: 'card', type: 'text', elementId: 'text', name: 'Card', required: '0', mask_preset: 'ir.bank_card' },
     { id_: 'cus', type: 'text', elementId: 'text', name: 'US phone', required: '0', mask_preset: 'custom', mask_custom: '(999) 999-9999', mask_store: 'display' },
     { id_: 'ptel', type: 'tel', elementId: 'tel', name: 'Plain phone', required: '0' },
+    { id_: 'dni', type: 'text', elementId: 'text', name: 'DNI', required: '0', mask_preset: 'es.dni' },
+    { id_: 'tim', type: 'text', elementId: 'text', name: 'Time', required: '0', mask_preset: 'intl.time_12' },
   ],
   202: [
     { id_: 'smob', type: 'tel', elementId: 'tel', name: 'Saudi mobile', required: '0', mask_preset: 'sa.mobile' },
@@ -135,7 +137,7 @@ async function launchChromiumEfb() {
   // Rendered attributes reach the page; only this page's presets are in ajax_object_efm.masks.
   const attrs = await page.evaluate(() => { const e = document.getElementById('mob_'); return { p: e.dataset.maskPreset, im: e.getAttribute('inputmode'), dir: e.getAttribute('dir'), pat: e.hasAttribute('pattern'), keys: Object.keys(ajax_object_efm.masks).sort() }; });
   check('masked tel rendered with data-mask-preset, inputmode=tel, dir=ltr and no pattern', attrs.p === 'ir.mobile' && attrs.im === 'tel' && attrs.dir === 'ltr' && !attrs.pat, attrs);
-  check('ajax_object_efm.masks holds only the presets on the page', JSON.stringify(attrs.keys) === JSON.stringify(['ir.bank_card', 'ir.mobile', 'ir.national_id', 'sa.mobile']), attrs.keys);
+  check('ajax_object_efm.masks holds only the presets on the page', JSON.stringify(attrs.keys) === JSON.stringify(['es.dni', 'intl.time_12', 'ir.bank_card', 'ir.mobile', 'ir.national_id', 'sa.mobile']), attrs.keys);
 
   // 1. Persian digits typed -> formatted, canonical E.164 in sendBack.
   await typeIn(page, 'mob_', '۰۹۱۲۱۲۳۴۵۶۷');
@@ -234,6 +236,17 @@ async function launchChromiumEfb() {
   await typeIn(page, 'amt_', '20000000');
   await blur(page); await page.waitForTimeout(100);
   check('numeric: above the maximum -> range message', (await page.evaluate(() => document.getElementById('amt_-message').textContent)) === 'RANGE:Amount');
+  // A real paste (Ctrl+C, Ctrl+V) of a text longer than the box: the browser cut it before the mask dropped the hyphen.
+  for (const [id, text, want] of [['dni_', '12345678-Z', '12345678Z'], ['dni_', '12.345.678-z', '12345678Z'], ['tim_', '1:15 PM', '01:15 PM']]) {
+    await page.evaluate((t) => { let a = document.getElementById('clip'); if (!a) { a = document.createElement('textarea'); a.id = 'clip'; document.body.appendChild(a); } a.value = t; a.focus(); a.select(); }, text);
+    await page.keyboard.press('Control+C');
+    await page.fill('#' + id, '');
+    await page.focus('#' + id);
+    await page.keyboard.press('Control+V');
+    await blur(page);
+    await page.waitForTimeout(150);
+    check(`paste ${text} -> ${want}, and it is the answer`, (await val(page, id)) === want && String(await sendBack(page, id.slice(0, -1))).replace(/\W/g, '') === want.replace(/\W/g, ''), [await val(page, id), await sendBack(page, id.slice(0, -1))]);
+  }
   check('no page errors (LTR)', page.errors.length === 0, page.errors);
   await ctx.close();
 

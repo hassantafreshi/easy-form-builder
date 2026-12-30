@@ -634,9 +634,18 @@
     for (var k = 0; k < order.length; k++) for (var i = 0; i < options.length; i++) if (order[k](options[i])) return options[i];
     return null;
   }
-  function splitValues(list) {
+  /** Values parted by commas; a choice whose own text has commas ("Red, dark") is one value, the longest first. */
+  function splitValues(list, options) {
     var out = [];
-    (list || []).forEach(function (v) { str(v).split(',').forEach(function (x) { x = x.trim(); if (x !== '') out.push(x); }); });
+    (list || []).forEach(function (v) {
+      var p = str(v).split(',').slice(0, 200);
+      for (var i = 0; i < p.length; i++) {
+        for (var j = Math.min(p.length, i + 12); j > i + 1; j--) if (matchOption(options || [], p.slice(i, j).join(','))) break;
+        var x = p.slice(i, j).join(',').trim();
+        if (x !== '') out.push(x);
+        i = j - 1;
+      }
+    });
     return out;
   }
   function applyPrefill(fid) {
@@ -685,7 +694,7 @@
       el.value = hit.el.value; el.setAttribute('data-efb-prefilled', '1'); fire(el, fid); return true;
     }
     if (inArr(['radio', 'imgRadio', 'checkbox', 'multiselect', 'yesNo'], type)) {
-      var want = type === 'checkbox' || type === 'multiselect' ? splitValues(vals) : [one];
+      var want = type === 'checkbox' || type === 'multiselect' ? splitValues(vals, f.options) : [one];
       var any = false;
       if (type === 'multiselect') return prefillMultiselect(fid, r, f, want, rootEl);
       if (type === 'yesNo') {

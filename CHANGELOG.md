@@ -53,6 +53,12 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the phone box, and choosing another country afterwards is enough. Next and Send also read every other box, tick and mark
   that was filled in without an event.
   Test: `tests/test-page-mobile-answer.js`.
+* Fixed: on a phone the first press on Send counts after a refused field was put right (the closing message moved the button
+  away under the finger); messages also close after the page was scrolled with the finger.
+  Test: `tests/test-page-touch-prefill.js`.
+* Fixed: a pasted value with signs that do not belong to its mask is no longer cut ("12345678-Z" lost its letter), "1:15 PM" is
+  read as 01:15 PM, and a choice whose text has a comma can be ticked from the page's address.
+  Tests: `tests/test-masks-browser.js`, `tests/test-masks-custom.js`, `tests/test-page-touch-prefill.js`.
 * Fixed: a field shown disabled with a default value no longer stops the form. The entry holds the owner's default, whatever
   the browser sends for it, and a default that breaks the field's own rules is left out instead of refusing the visitor.
   Test: `tests/test-visitor-rows-wp.php`.

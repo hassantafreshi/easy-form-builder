@@ -919,6 +919,12 @@ class Masks {
 			if ($i >= $ns) {
 				break;
 			}
+			// "1:15" in 99:99 is 01:15, not 11:5 (twin of runSingle() in masks-efb.js).
+			if ($tok['k'] === 'digit' && $i + 1 < $ns && $s[$i + 1] === ':' && self::slot_accepts('digit', $s[$i]) && $t + 2 < $nt && $tokens[$t + 1]['k'] === 'digit'
+				&& $tokens[$t + 2]['k'] === 'lit' && $tokens[$t + 2]['ch'] === ':' && !($t > 0 && $tokens[$t - 1]['k'] === 'digit')) {
+				array_splice($s, $i, 0, array('0'));
+				$ns++;
+			}
 			if (self::slot_accepts($tok['k'], $s[$i])) {
 				foreach ($pending as $p) {
 					$out .= $p['ch'];

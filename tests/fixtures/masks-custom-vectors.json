@@ -1097,6 +1097,54 @@
  ],
  "apply_mask": [
   {
+   "mask": "99:99 aa",
+   "input": "1:15 PM",
+   "expect": "01:15 PM",
+   "note": "one-digit hour"
+  },
+  {
+   "mask": "99:99",
+   "input": "9:5",
+   "expect": "09:5",
+   "note": "one-digit hour, minute being typed"
+  },
+  {
+   "mask": "99:99:99",
+   "input": "1:2:03",
+   "expect": "01:02:03",
+   "note": "each group before a colon"
+  },
+  {
+   "mask": "99:99",
+   "input": "12:30",
+   "expect": "12:30",
+   "note": "two digits stay"
+  },
+  {
+   "mask": "99:99",
+   "input": "1230",
+   "expect": "12:30",
+   "note": "no colon typed"
+  },
+  {
+   "mask": "99/99/9999 99:99",
+   "input": "29/02/2024 9:45",
+   "expect": "29/02/2024 09:45",
+   "note": "hour after a date"
+  },
+  {
+   "mask": "9:99",
+   "input": "1:15",
+   "expect": "1:15",
+   "note": "a one-digit group of the mask stays"
+  },
+  {
+   "mask": "99999999a",
+   "input": "12345678-Z",
+   "expect": "12345678Z",
+   "note": "a sign that is not in the mask"
+  },
+  {
    "mask": "0\\999 999 9999",
    "input": "0",
    "expect": "0",
