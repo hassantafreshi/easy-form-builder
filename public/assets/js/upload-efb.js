@@ -512,6 +512,16 @@
     return true;
   }
 
+  /** The files of a field are sent once more (the server does not take the earlier copies any more). False: none is at hand. */
+  function again(fieldId, formId) {
+    var st = fields[keyOf(fieldId, formId)];
+    if (!st || !count(fieldId, formId)) return false;
+    st.items.forEach(function (it) { if (it.state === 'done') { dropRow(st, it); it.state = 'queued'; } });
+    render(st);
+    pump(st);
+    return true;
+  }
+
   /** Answer rows of a form (or of one field) as they will be sent. */
   function rows(formId, fieldId) {
     var sb = sendBack() || [];
@@ -661,6 +671,7 @@
     queue: queue,
     remove: remove,
     retry: retry,
+    again: again,
     rows: rows,
     count: count,
     check: check,

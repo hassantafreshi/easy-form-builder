@@ -180,8 +180,21 @@ let files_emsFormBuilder = [];
 let addons_emsFormBuilder =""
 let recaptcha_emsFormBuilder = [];
 
-if (typeof efb_var !== 'undefined') {
+/* The page is open as example.com and the site's address is www.example.com (or the other way round): the browser refuses
+ * requests from one to the other, so the addresses the page asks follow the page. Any other host stays as it is. */
+function efb_own_host_efb() {
+  if (typeof location === 'undefined' || !location.host) return;
+  const h = location.host, own = location.origin, twin = h.indexOf('www.') === 0 ? h.slice(4) : 'www.' + h;
+  const w = window, v = w.efb_var || {}, a = w.ajax_object_efm || {};
+  [v, v.images, a, a.images, w.efb_request_health, w.efb_access_var, w.efb_pay_vars, w.EFBHumanShield].forEach((o) => {
+    if (o && typeof o === 'object') ['rest_url', 'restUrl', 'rest', 'ajax_url', 'utilsJs', 'zone_area', 'plugin_url'].concat(o === w.efb_request_health ? 'url' : []).forEach((k) => {
+      const m = typeof o[k] === 'string' ? /^https?:\/\/([^/?#]+)(.*)$/.exec(o[k]) : null;
+      if (m && m[1].toLowerCase() === twin) { try { o[k] = own + m[2]; } catch (e) { /* frozen */ } }
+    });
+  });
 }
+efb_own_host_efb();
+document.addEventListener('DOMContentLoaded', efb_own_host_efb);
 let poster_emsFormBuilder = '';
 const fileSizeLimite_emsFormBuilder = 8300000;
 let select_options_emsFormBuilder = [];
@@ -1831,7 +1844,7 @@ function valid_file_emsFormBuilder(id,tp,filed,form_id) {
     if (check > 0) {
       if (el) delete el.dataset.efbRefused;
       hide_msg_efb(msgEl);
-      fun_upload_file_api_emsFormBuilder(id, filed[0].type,tp,filed[0]);
+      fun_upload_file_api_emsFormBuilder(id, filed[0].type,tp,filed[0], Number(form_id) ? { form_id: form_id } : {}); // a drop zone that shows its file has no input to read the form from
       rtrn = true;
     } else {
       const f_s_l = val_in.hasOwnProperty('max_fsize') && val_in.max_fsize.length>0 ? val_in.max_fsize : 20;
@@ -1956,6 +1969,23 @@ function efb_file_remove_efb(id, form_id, all) {
   efb_file_box_efb(id, form_id, old);
   if (old) efb_file_kept_efb(id, form_id, old); else efb_field_acts_efb(id, form_id, []);
   if (input) { try { input.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } }
+}
+/**
+ * The server does not take the files this page sent any more (the visitor signed in or out in another tab, or a file could
+ * not be verified): the page sends them once more by itself, and Send waits for them. A file that is not at hand (the page
+ * was loaded again) is asked for at its field: it is never left out unnoticed. only = one field.
+ */
+function efb_files_again_efb(form_id, only) {
+  const ids = [...new Set(sendBack_emsFormBuilder_pub.filter((r) => r && r.value === '@file@' && Number(r.form_id) === Number(form_id) && (!only || r.id_ === only)).map((r) => r.id_))];
+  ids.forEach((id) => {
+    const key = `${Number(form_id) || 0}|${id}`, file = efb_file_ok_efb[key], rec = typeof EFB_REC_STATE !== 'undefined' ? EFB_REC_STATE[id] : null;
+    if (window.EFBUpload && EFBUpload.isMulti(id, form_id) && EFBUpload.again(id, form_id)) return;
+    remove_sendback_rows_by_field_id_efb(id, form_id);
+    delete efb_file_ok_efb[key];
+    if (rec && rec.file) { rec.uploadState = 'idle'; return; } // Send uploads a recording that is not there
+    if (file) valid_file_emsFormBuilder(id, 'msg', file, form_id);
+    else if (efb_get_by_id_in_form_efb(form_id, `${id}_-message`)) efb_file_refused_efb(id, form_id, null, efb_var.text.fileNotOwned || 'This file could not be verified. Please attach it again.', efb_get_by_id_in_form_efb(form_id, `${id}_`));
+  });
 }
 /** Whether Conditional Logic hides a field (or the section it is in): it neither holds Next / Send up nor is sent. */
 function efb_field_off_efb(form_id, id) {
@@ -2622,6 +2652,7 @@ async function response_fill_form_efb(res ,form_id=0) {
     /* Validation failed for one specific field — remove only that field's rows
        (by id_, or by id_ob for chlCheckBox-style fields) so the rest of the
        already-filled-in form data survives and doesn't have to be re-entered. */
+    if (res.data.code === 'efb_file_not_owned') efb_files_again_efb(form_id, res.data.field_id);
     // F02: a verification refusal keeps the answer (the value is fine; it needs a code again).
     if (!(typeof res.data.code === 'string' && res.data.code.indexOf('efb_verify_') === 0)) remove_sendback_rows_by_field_id_efb(res.data.field_id, form_id);
     // F03: a field rule refused it on the server (e.g. a value already used): the field shows why.
@@ -3413,6 +3444,7 @@ async function efb_fetch_public_request_efb(url, options, operation, sid, fid) {
       const info={status:error.status||0,code:error.code||'',m:error.message||'',shape:'efb'};
       const cause=efb_failure_cause_efb(info);
       if ((cause==='stale_context' || cause==='identity_changed') && window.EFBRuntime && typeof window.EFBRuntime.reset==='function') window.EFBRuntime.reset(Number(form_id)||0);
+      if (cause==='identity_changed') efb_files_again_efb(form_id);
       const visitorText=efb_visitor_text_efb(cause,info);
       efb_report_submit_ajax_error_efb(new Error(visitorText),{status:error.status||0,formId:form_id,failure:{cause,status:error.status||0,code:info.code,serverMessage:info.m,visitorText,step:'prepare'}});
       await response_fill_form_efb({success:false,data:{success:false,m:visitorText,efb_ajax_submission_error:true,efb_no_retry:cause==='form_gate'}},form_id);
@@ -3469,6 +3501,7 @@ async function efb_fetch_public_request_efb(url, options, operation, sid, fid) {
         // Without this the next "send" reused the refused context for 4 minutes.
         window.EFBRuntime.reset(Number(form_id) || 0);
       }
+      if (cause === 'identity_changed') efb_files_again_efb(form_id);
       const visitorText = efb_visitor_text_efb(cause, info);
       efb_report_submit_ajax_error_efb(new Error(visitorText), { status: response.status, url, formId: form_id, failure: { cause, status: response.status, code: info.code, serverMessage: info.m, visitorText, shape: info.shape, legacy: !runtime || !!runtime.legacy } });
       await response_fill_form_efb({ success: false, data: { success: false, m: visitorText, efb_ajax_submission_error: true, efb_no_retry: cause === 'form_gate' } }, form_id);

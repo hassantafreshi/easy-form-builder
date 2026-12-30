@@ -173,7 +173,14 @@ class Request_Health {
         // Sec-Fetch-Site is browser-controlled; an explicit conflicting Origin still wins.
         if ($url === '') return ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin';
         $origin = self::origin($url);
-        return $origin !== '' && in_array($origin, array(self::origin(home_url()), self::origin(site_url())), true);
+        if ($origin === '') return false;
+        $own = array(self::origin(home_url()), self::origin(site_url()));
+        if (in_array($origin, $own, true)) return true;
+        // The site opened with "www." when its address has none, or the other way round: the page's own host, and this very
+        // request must have been sent to that host too (same origin). A page of one host asking the other stays refused.
+        $host = isset($_SERVER['HTTP_HOST']) && is_string($_SERVER['HTTP_HOST']) ? wp_unslash($_SERVER['HTTP_HOST']) : '';
+        $bare = static function ($o) { return str_replace('://www.', '://', $o); };
+        return self::origin(strtok($origin, ':') . '://' . $host) === $origin && in_array($bare($origin), array_map($bare, $own), true);
     }
 
     public static function ajax() {

@@ -260,6 +260,14 @@ const SETUP = (lan) => `
   });
   check('queue: a photo is prepared, then the smaller file is sent', /resizing|queued|uploading/.test(q.state) && q.sentName === 'photo.jpg' && q.sentSize < q.orig, q);
 
+  /* The server does not take the copies any more (signed in or out in another tab): again() sends the same files once more. */
+  await p.goto('http://site.test/form'); await p.addScriptTag({ content: SETUP('en_US') }); await p.addScriptTag({ path: UP });
+  await p.evaluate(() => EFBUpload.bind('docs', 7)); await p.setInputFiles('#docs_', ['a.pdf', 'b.pdf', 'c.pdf'].map((name, i) => ({ name, mimeType: 'application/pdf', buffer: Buffer.alloc(2048, i + 1) })));
+  for (let i = 0; i < 3; i++) { await p.waitForTimeout(80); await p.evaluate((k) => calls[k].finish(true), i); }
+  await p.waitForTimeout(80);
+  const ag = await p.evaluate(async () => { const old = sendBack_emsFormBuilder_pub.map((r) => r.id_ob), ok = EFBUpload.again('docs', 7), held = sendBack_emsFormBuilder_pub.length, w = (n) => new Promise((r) => setTimeout(r, n)); await w(80); const busy = EFBUpload.isBusy(7); for (let i = 3; i < 6; i++) { await w(80); calls[i].finish(true); } await w(80); return { ok, held, busy, names: calls.slice(3).map((c) => c.name).join(), rows: sendBack_emsFormBuilder_pub.length, old: sendBack_emsFormBuilder_pub.filter((r) => old.includes(r.id_ob)).length, no: EFBUpload.again('one', 7) }; });
+  check('again(): every file is sent once more, its old row goes, Send waits', JSON.stringify(ag) === JSON.stringify({ ok: true, held: 0, busy: true, names: 'a.pdf,b.pdf,c.pdf', rows: 3, old: 0, no: false }), ag);
+
   check('no page error', errs.length === 0, errs);
   await b.close();
   console.log(`\nRESULTS: ${passes} passed, ${failures} failed`);

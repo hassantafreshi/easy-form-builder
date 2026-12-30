@@ -114,6 +114,14 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the phone box, and choosing another country afterwards is enough. Next and Send also read every other box, tick and mark
   that was filled in without an event.
   Test: `tests/test-page-mobile-answer.js`.
+* Fixed: a visitor who signed in or out in another tab while a form with files was open can send it: the page sends the files
+  once more by itself. A required file left the form stuck, an optional one was left out unnoticed. The same goes for a file
+  the server could not verify; when the page no longer has it, its field asks for it. Tests: `tests/test-file-answers-visitor.js`,
+  `tests/test-upload-queue-browser.js`.
+* Fixed: on a site that is closed to guests, or whose security plugin refuses the request, the upload field says that instead of
+  asking the visitor to check the internet connection. Test: `tests/test-file-answers-visitor.js`.
+* Fixed: a page opened with "www." when the site's address has none (or the other way round), on a site that does not redirect,
+  loads the phone field, uploads files and sends the form. Tests: `tests/test-page-own-host.js`, `tests/test-request-health.php`.
 * Fixed: on a site whose tables came through an import without room for emoji (utf8mb3) or for other alphabets (latin1), an answer,
   a reply or a form with them is stored as typed. It was refused, or its letters became "?". The table gets the plugin's own
   character set back when the first such text comes; where the database does not allow it, the signs are kept as codes and shown as signs.

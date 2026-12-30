@@ -59,6 +59,23 @@ try {
     $home = wp_parse_url(home_url());
     $_SERVER['HTTP_ORIGIN'] = $home['scheme'] . '://' . $home['host'] . ':9999';
     health_check(!Request_Health::same_origin(), 'different port denied');
+    // Opened with "www." when the address has none (or the other way round): only the page's own host, asked under that host.
+    $host_was = $_SERVER['HTTP_HOST'] ?? null;
+    $port_efb = isset($home['port']) ? ':' . $home['port'] : '';
+    $twin = (strpos($home['host'], 'www.') === 0 ? substr($home['host'], 4) : 'www.' . $home['host']) . $port_efb;
+    foreach (array(
+        array($home['scheme'] . '://' . $twin, $twin, true, 'www twin: page and request on the same host accepted'),
+        array($home['scheme'] . '://' . $twin, $home['host'] . $port_efb, false, 'www twin asking the other host denied'),
+        array(home_url(), $twin, true, 'the own address is accepted as before'),
+        array('https://attacker.invalid', 'attacker.invalid', false, 'foreign origin with a matching Host denied'),
+        array($home['scheme'] . '://shop.' . $home['host'] . $port_efb, 'shop.' . $home['host'] . $port_efb, false, 'another subdomain denied'),
+        array($home['scheme'] . '://' . $twin . '.attacker.invalid', $twin . '.attacker.invalid', false, 'a host that only begins like the site denied'),
+        array($home['scheme'] . '://' . strtok($twin, ':') . ':9999', strtok($twin, ':') . ':9999', false, 'twin on another port denied'),
+    ) as $c) {
+        $_SERVER['HTTP_ORIGIN'] = $c[0]; $_SERVER['HTTP_HOST'] = $c[1];
+        health_check(Request_Health::same_origin() === $c[2], $c[3]);
+    }
+    if ($host_was === null) unset($_SERVER['HTTP_HOST']); else $_SERVER['HTTP_HOST'] = $host_was;
     $_SERVER['HTTP_ORIGIN'] = home_url();
     $public = new \Emsfb\_Public();
     $_SERVER['HTTP_ORIGIN'] = 'https://attacker.invalid';

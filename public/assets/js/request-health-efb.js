@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  if (window.efb_own_host_efb) window.efb_own_host_efb(); // core-efb.js
   const seen = new Set();
   let tokenPromise;
   let flushing=false;

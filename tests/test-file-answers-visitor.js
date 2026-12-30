@@ -8,7 +8,9 @@
  *    a file taken away while it uploads is not sent; the row carries the visitor's file name;
  *  3 a recorder: a finished recording answers a required field, a running or paused one is taken at Send, one that could
  *    not be uploaded brings the visitor back to it, a newer take is the one that is sent;
- *  4 a stroke of a signature that ends outside its box is part of it.
+ *  4 a stroke of a signature that ends outside its box is part of it;
+ *  5 the server does not take the sent file any more (signed in or out in another tab, or not verified): the page sends it
+ *    once more by itself; when it is not at hand the field asks for it. A site closed to guests says so, not "the connection".
  *
  * Run: node tests/test-file-answers-visitor.js
  */
@@ -17,14 +19,14 @@ const L = require('./a11y-page-lib.js');
 const { check, done } = L.reporter();
 const S = ['includes/admin/assets/js/pro_els-efb.js', 'public/assets/js/upload-efb.js', 'public/assets/js/recorder-efb.js'];
 const wait = (p, n) => p.waitForTimeout(n);
-const T = { fileUploadNetworkError: 'The line was cut. Try again.', emailTryAgain: 'Try again', removeTheFile: 'Remove the file', formTooLarge: 'Too large to send.', fileSizeIsTooLarge: 'Larger than NN MB.', pleaseUploadA: 'Please upload the NN file.', fileUploaded: 'Uploaded', fileUploading: 'Uploading', offlineSend: 'Offline', recUploadFailed: 'The recording could not be uploaded.', recReady: 'Ready' };
+const T = { fileUploadNetworkError: 'The line was cut. Try again.', emailTryAgain: 'Try again', removeTheFile: 'Remove the file', formTooLarge: 'Too large to send.', fileSizeIsTooLarge: 'Larger than NN MB.', pleaseUploadA: 'Please upload the NN file.', fileUploaded: 'Uploaded', fileUploading: 'Uploading', offlineSend: 'Offline', recUploadFailed: 'The recording could not be uploaded.', recReady: 'Ready', formsClosed: 'Closed to guests.', requestBlocked: 'Blocked here.', tooManyRequests: 'Too often.' };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const f = (name, mimeType = '', buffer = PNG) => ({ name, mimeType, buffer });
 const field = (type, more) => Object.assign({ id_: 'up', type, name: 'Photo', file: 'image', value: 'image', max_fsize: '1' }, more);
 
 (async () => {
   const b = await L.launch();
-  let n = 0;
+  let n = 0, refuse = []; // refuse: [status, body] answers to the next sent forms
   const has = (sent, no) => new RegExp('uploads[\\\\/]+' + no + '-').test(String(sent)); // the file of this upload is in what was sent
   /** opens a form of one name and one upload field; next: how the next uploads are answered, in turn (the last one stays) */
   const start = async (row, next, init) => {
@@ -37,6 +39,7 @@ const field = (type, more) => Object.assign({ id_: 'up', type, name: 'Photo', fi
       const json = (body, status = 200) => rt.fulfill({ status, contentType: 'application/json', body }).catch(() => {});
       if (how === 'cut') rt.abort('connectionreset');
       else if (how === 'html') rt.fulfill({ status: 502, contentType: 'text/html', body: '<html><h1>502 Bad Gateway</h1></html>' });
+      else if (Array.isArray(how)) json(JSON.stringify(how[1]), how[0]);
       else if (how === '413') rt.fulfill({ status: 413, contentType: 'text/html', body: '<html><h1>413</h1></html>' });
       else if (how === 'no') json(JSON.stringify({ success: true, data: { success: false, error: 'The server says no.', efb_user_message: true } }));
       else if (how === 'noise') json('<br />\n<b>Warning</b>: Undefined array key {x} in <b>plugin.php</b><br />\n' + ok + '\n<!-- {cached} -->');
@@ -46,7 +49,7 @@ const field = (type, more) => Object.assign({ id_: 'up', type, name: 'Photo', fi
     const o = await L.open(b, { 41: { row0: { err_summary: '1' }, fields: [{ id_: 'nm', type: 'text', name: 'Name' }, row] } }, {
       scripts: S, text: T, before: '<script>pro_efb = true;</script>' + (init ? `<script>${init}</script>` : ''),
       submit: (d) => { sent.push(d); return { success: true, data: { success: true, m: 'ok', track: 'T1' } }; },
-      route: (rt, u) => { if (!/file(\/|%2F)upload/.test(u.href)) return false; upload(rt); return true; },
+      route: (rt, u) => { if (refuse.length && /message(\/|%2F)add/.test(u.href)) { const r = refuse.shift(); rt.fulfill({ status: r[0], contentType: 'application/json', body: JSON.stringify(r[1]) }); return true; } if (!/file(\/|%2F)upload/.test(u.href)) return false; upload(rt); return true; },
     });
     const p = o.page;
     const settled = async () => { await wait(p, 100); await p.waitForFunction(() => !files_emsFormBuilder.some((e) => e && e.id_ === 'up' && Number(e.state) === 1), null, { timeout: 12000 }).catch(() => {}); await wait(p, 100); };
@@ -141,5 +144,31 @@ const field = (type, more) => Object.assign({ id_: 'up', type, name: 'Photo', fi
   check('…and nothing is drawn when the mouse comes back', await x.p.evaluate((l) => document.getElementById('up_').toDataURL().length === l, v.v));
   check('…and it is sent', await x.send() === 1, await x.see());
   check('no page error', x.p.errors.length === 0, x.p.errors); await x.ctx.close();
+
+  /* 5 */
+  const changed = [409, { code: 'efb_identity_changed', message: 'You signed in or out in another tab.', data: { status: 409 } }];
+  const unknown = [200, { success: true, data: { success: false, m: 'This file could not be verified. Please attach it again.', field_id: 'up', code: 'efb_file_not_owned' } }];
+  const onward = async () => { for (const t of ['Previous', 'Next']) { const l = x.p.locator('button:visible', { hasText: t }).first(); if (await l.count() && !await x.p.locator('#btn_send_efb:visible').count()) { await l.click(); await wait(x.p, 400); } } };
+  for (const [tag, row, files] of [['a required file', field('file', { required: '1' }), ['a.png']], ['a drop zone', field('dadfile'), ['a.png']]]) for (const [why, no] of [['signed in elsewhere', changed], ['not verified', unknown]]) {
+    x = await start(row, ['ok']); const n0 = n;
+    await x.pick(files.map((q) => f(q, 'image/png'))); await wait(x.p, 400); refuse = [no]; await x.send(); await wait(x.p, 800);
+    check(`${tag}, ${why}: sent again by the page`, x.ups.length === files.length * 2 && x.sent.length === 0, [x.ups, await x.see()]);
+    await onward(); await x.send();
+    check('…and the next Send has the new copy, not the old one', x.sent.length === 1 && has(x.sent[0], n) && !has(x.sent[0], n0 + 1) && files.every((q) => x.sent[0].includes(q)), [x.sent, await x.see()]); await x.ctx.close();
+  }
+  x = await start(field('file'), ['ok']); await x.pick(f('a.png', 'image/png'));
+  await x.p.evaluate(() => { delete efb_file_ok_efb['41|up']; }); refuse = [changed]; await x.send(); await onward(); // as after a reload: the answer is there, the file is not
+  check('no file at hand: Send stops and the field asks for it', await x.send() === 0 && /could not be verified/.test((await x.see()).m), await x.see());
+  await x.act('Remove the file'); check('…until it is taken away or chosen again', await x.send() === 1, await x.see()); await x.ctx.close();
+  x = await start(rec({ required: '1' }), ['ok'], MIC);
+  await record(); await x.send(2500); check('a recording is sent', x.ups.length === 1 && x.sent.length === 1, x.ups); await x.ctx.close();
+  x = await start(rec({ required: '1' }), ['ok'], MIC);
+  await record(); refuse = [changed]; await x.send(3000); await onward(); await x.send(3000);
+  check('a recording, signed in elsewhere: sent again with the next Send', x.ups.length === 2 && x.sent.length === 1 && has(x.sent[0], n), [x.ups, x.sent]); await x.ctx.close();
+  const guest = (s, code, message) => [s, { code, message, data: { status: s } }];
+  for (const [tag, how, m] of [['401', guest(401, 'rest_not_logged_in', 'You are not currently logged in.'), 'Closed to guests.'], ['403', guest(403, 'rest_forbidden', 'DRA: Only authenticated users.'), 'Closed to guests.'], ['403 without a reason', [403, {}], 'Blocked here.'], ['429', guest(429, 'too_many', 'Slow.'), 'Too often.'], ['a plugin\'s own sentence', [403, { success: false, data: { m: 'Please pass the check first.' } }], 'Please pass the check first.']]) {
+    x = await start(field('file'), [how]); await x.pick(f('a.png', 'image/png')); v = await x.see();
+    check(`the upload is refused (${tag}): the visitor reads why`, v.m === m, v); await x.ctx.close();
+  }
   await b.close(); done();
 })().catch((e) => { console.error(e); process.exit(1); });

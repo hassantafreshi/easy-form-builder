@@ -1515,7 +1515,11 @@ function fetch_uploadFile(file, id, pl, nonce_msg,page_id ,fid ,sid,options) {
         return fresh.then((nonce) => {
           if (nonce) { send(nonce, true); return; }
           if (window.EFBRequestHealth) window.EFBRequestHealth.report('upload', xhr.status);
-          refuse(typeof said === 'string' ? said : xhr.status === 413 ? String(efb_var.text.formTooLarge || '') : ''); // 413: the host's own limit
+          // No sentence for the visitor in it (a site that is closed to guests, a security plugin, the host's own limit): what
+          // the same refusal says when the form is sent. An error page (5xx) keeps the upload's own sentence.
+          const info = { status: xhr.status, code: String((payload && payload.code) || (response && response.code) || ''), m: '', shape: 'wp' };
+          const cause = typeof efb_failure_cause_efb === 'function' && xhr.status >= 400 && xhr.status < 500 ? efb_failure_cause_efb(info) : '';
+          refuse(typeof said === 'string' && said && cause !== 'closed' ? said : cause ? efb_plain_text_efb(efb_request_text_efb(cause, info)) : '');
         });
       });
     }
