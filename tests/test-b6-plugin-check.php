@@ -217,5 +217,16 @@ foreach (array('includes/payments/class-Emsfb-payment-admin.php' => '/Export::bu
 }
 t('4.4.0: table names through %i, literal texts in translation calls, no mkdir() or printed stylesheet link, pre-built text carries its reason', !$p4, implode(', ', $p4));
 
+// The last commits before the release prepared a query into a variable and ran it from there (Plugin Check: NotPrepared).
+$held = array();
+foreach ($files as $f) {
+	$ls = explode("\n", $rd($f));
+	foreach ($ls as $no => $line) {
+		if (preg_match('/^\s*(\/\/|\*|\/\*)/', $line) || !preg_match('/\$wpdb->(?:query|get_var|get_row|get_results|get_col)\(\s*\$\w+\s*[,)]/', $line)) continue;
+		if (!preg_match('/phpcs:(ignore|disable)[^\n]*PreparedSQL(\.NotPrepared|,| |$)/', $line . "\n" . ($no ? $ls[$no - 1] : ''))) $held[] = $f . ':' . ($no + 1);
+	}
+}
+t('4.4.0: a query kept in a variable is not run from there without its reason (prepare() inside the call)', !$held, implode(', ', $held));
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

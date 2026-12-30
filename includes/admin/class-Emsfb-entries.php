@@ -2305,12 +2305,12 @@ class Entries {
 		if ($n > 0) {
 			// The day's row is there but for the first of the day: LOAD-01 adds first, and makes the row only when nothing was added.
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix, column from the allow-list above
-			$add = $wpdb->prepare("UPDATE `{$t}` SET `{$col}` = `{$col}` + %d WHERE form_id = %d AND day = %s", $n, $form_id, $day);
-			if ($wpdb->query($add)) return true;
+			if ($wpdb->query($wpdb->prepare("UPDATE `{$t}` SET `{$col}` = `{$col}` + %d WHERE form_id = %d AND day = %s", $n, $form_id, $day))) return true;
 		}
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
 		$wpdb->query($wpdb->prepare("INSERT IGNORE INTO `{$t}` (form_id, day, views, submits, spam) VALUES (%d, %s, 0, 0, 0)", $form_id, $day));
-		if ($n > 0) return (bool) $wpdb->query($add);
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the same statement as above
+		if ($n > 0) return (bool) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET `{$col}` = `{$col}` + %d WHERE form_id = %d AND day = %s", $n, $form_id, $day));
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix, column from the allow-list above
 		return (bool) $wpdb->query($wpdb->prepare("UPDATE `{$t}` SET `{$col}` = CASE WHEN `{$col}` > %d THEN `{$col}` - %d ELSE 0 END WHERE form_id = %d AND day = %s", -$n, -$n, $form_id, $day));
 	}

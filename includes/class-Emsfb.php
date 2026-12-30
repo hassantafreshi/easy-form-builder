@@ -410,11 +410,10 @@ class Emsfb {
     public static function entries_table_back_efb(): bool {
         global $wpdb;
         $name = $wpdb->prefix . 'emsfb_msg_';
-        $q = $wpdb->prepare('SHOW TABLES LIKE %s', $name);
-        if ($wpdb->get_var($q) === $name) return false;
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $name)) === $name) return false;
         delete_transient('emsfb_tables_ok');
         self::ensure_tables_efb();
-        return $wpdb->get_var($q) === $name;
+        return $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $name)) === $name;
     }
 
     /**
