@@ -46,6 +46,13 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   ("21%", "12,50", "2,9 %", "۱۲٫۵"). They were dropped without a word, with the good value from before. What is no
   such number is said under the box and the old value stays.
   Test: `tests/test-pay-panel-amounts.js`.
+* Fixed: a mobile number filled in by the browser or a password manager, typed before the phone box was ready, given as a
+  default or prefilled is taken as it stands; Send refused it with "Please fill in all required fields" and nothing at the
+  phone. A right number is never called incorrect while the phone rules are still loading (Send waits for them a moment; when
+  they never come, a number of 7 to 15 digits is sent and the server decides), 0044 is read as +44, a wrong number is said at
+  the phone box, and choosing another country afterwards is enough. Next and Send also read every other box, tick and mark
+  that was filled in without an event.
+  Test: `tests/test-page-mobile-answer.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

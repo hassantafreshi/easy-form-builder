@@ -825,6 +825,8 @@ load_intlTelInput_efb = (rndm, iVJ, tries = 0) => {
           }
       });
 
+      // On a form's page one function reads the number (core-efb.js); what follows is for the builder.
+      if (typeof efb_mobile_bind_efb === 'function') { efb_mobile_bind_efb(el_mobile); return; }
       el_mobile.addEventListener('blur', function () {
           const errorMap = [
               efb_var.text.cpnnc,

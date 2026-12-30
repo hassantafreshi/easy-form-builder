@@ -1742,6 +1742,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 					loadUtils: () => import("%10$s"),
 				});
 				forceIntlContainerRtlEfb_%14$s(el_emsfb_%14$s);
+				/* one function reads the number (core-efb.js); the rest is for a page with an older copy of that script */
+				if (typeof efb_mobile_bind_efb === "function") { efb_mobile_bind_efb(el_emsfb_%14$s); return; }
 				el_emsfb_%14$s.addEventListener("blur", function() {
 					const errorMap = [`%6$s`, `%7$s`,`%8$s`,`%9$s`, `%6$s`];
 					const elem = el_emsfb_%14$s;
@@ -1827,6 +1829,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$js .= sprintf(
 				'
 				setTimeout(() => {
+					if (typeof efb_mobile_read_efb === "function") return; /* the default is read from the box */
 					fun_sendBack_emsFormBuilder({
 						id_: "%1$s",
 						name: "%3$s",

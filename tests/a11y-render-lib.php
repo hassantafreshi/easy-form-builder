@@ -14,8 +14,12 @@ require_once __DIR__ . '/../includes/class-Emsfb-a11y.php';
 if (is_readable(__DIR__ . '/../includes/class-Emsfb-repeater.php')) require_once __DIR__ . '/../includes/class-Emsfb-repeater.php';
 if (is_readable(__DIR__ . '/../includes/class-Emsfb-choices.php')) { require_once __DIR__ . '/../includes/class-Emsfb-stock.php'; require_once __DIR__ . '/../includes/class-Emsfb-choices.php'; }
 $GLOBALS['efb_test_rtl'] = getenv('EFB_TEST_RTL') === '1';
+foreach (array('wp_register_script', 'wp_enqueue_script', 'wp_register_style', 'wp_enqueue_style') as $fn) if (!function_exists($fn)) eval('function ' . $fn . '() {}');
+// The mobile field's own script (its texts from the plugin, the country of the site's language) is printed after the forms.
+if (!function_exists('get_efbFunction')) { function get_efbFunction() { return new class { public function text_efb($k) { return array('cpnnc' => 'The cell phone number is incorrect', 'icc' => 'Invalid country code', 'cpnts' => 'The cell phone number is too short', 'cpntl' => 'The cell phone number is too long'); } }; } }
 // F16 phase 2: EFB_TEST_LEGACY_BTN=1 draws Next, Previous and Send as the old links (setting legacy_link_buttons).
 if (!function_exists('get_setting_Emsfb')) { function get_setting_Emsfb($m = '') { return (object) array('legacy_link_buttons' => getenv('EFB_TEST_LEGACY_BTN') === '1' ? '1' : '0'); } }
+if (!defined('EMSFB_PLUGIN_DIRECTORY')) define('EMSFB_PLUGIN_DIRECTORY', dirname(__DIR__) . '/');
 if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
 require_once __DIR__ . '/../includes/a11y-functions-efb.php';
 $in = json_decode(stream_get_contents(STDIN), true);
@@ -35,6 +39,7 @@ foreach ($in as $fid => $f) {
 	}
 	$objs = json_decode(json_encode($rows));
 	$fb = new \Emsfb\Formbuilder($objs, true);
+	$js = '';
 	$html = '<div id="efb-live-' . $fid . '" class="efb efb-vh" role="status" aria-live="polite" aria-atomic="true" data-efb-live></div><div id="efb-errsum-' . $fid . '" class="efb efb-errsum d-none" tabindex="-1"></div><form id="efbform" class="mx-0 px-0 efb" data-formid="' . $fid . '"><div class="efb view-efb" data-formid="' . $fid . '">';
 	$open = false;
 	foreach ($objs as $i => $r) {
@@ -48,9 +53,10 @@ foreach ($in as $fid => $f) {
 		if ($r->type === 'option') continue;
 		$x = $fb->addNewElement_efb($i, $r->id_, $fid, $TX, true);
 		$html .= is_array($x) ? $x[0] : $x;
+		if (is_array($x) && $r->type === 'mobile') $js .= $x[2];
 	}
 	$html .= '</fieldset><fieldset data-step="step-' . ($steps + 1) . '-efb" class="efb my-5 steps-efb efb row d-none text-center" id="efb-final-step" data-formid="' . $fid . '"><h3 class="efb">Sending…</h3></fieldset></div>';
 	$html .= $fb->add_buttons_zone_efb($steps > 1 ? 1 : 0, $fid, $objs, array(), $fid) . '</form>';
-	$out[$fid] = array('html' => $html, 'rows' => $rows);
+	$out[$fid] = array('html' => $html . ($js === '' ? '' : '<script>{' . $js . '}</script>'), 'rows' => $rows);
 }
 echo json_encode($out, JSON_UNESCAPED_UNICODE);

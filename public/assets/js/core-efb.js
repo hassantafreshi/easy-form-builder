@@ -4109,6 +4109,7 @@ async function btn_navigate_handle_efb(form_id , form_type , btn_state,el){
       sendback_rows: Array.isArray(sendBack_emsFormBuilder_pub) ? sendBack_emsFormBuilder_pub.filter(Boolean).length : null,
       dom: efb_steps_dom_debug_efb(form_id, parent_body)
     });
+    await efb_read_filled_efb(form_id, no_step);
     const validate = await fun_validation_efb_v4(form_id);
     efb_steps_debug_efb('validation:after-navigation', {
       form_id: form_id,
@@ -4990,9 +4991,8 @@ async function handle_change_event_efb_v4(el ,form_id=0){
       if (value.length == 0 && el.id.endsWith('_chl')) { el.className = colorBorderChangerEfb(el.className, 'border-d'); const r = sendBack_emsFormBuilder_pub.find(x => x && x.id_ob == id_); if (r) delete r.qty; return; }
       if(value.length==0){el_empty_value(id_); return;}
       if(el.classList.contains("intlPhone")==true){
-        el.value = el.value.replace(/\s/g, '');
-        value = el.value;
-       return;
+        await efb_mobile_read_efb(el);
+        return;
       }
       if(el.classList.contains("pdpF2") || el.classList.contains("hijri-picker")){
         // A typed date was stored as any text ("tomorrow", mixed digits).
@@ -5344,6 +5344,119 @@ function efb_advdate_typed_invalid_efb(row, form_id) {
   const el = efb_get_by_id_in_form_efb(form_id, `${row.id_}_`);
   if (!el || String(el.value || '').trim() === '') return false;
   return get_row_sendback_by_id_efb_v4(row.id_, form_id) === -1;
+}
+
+/* The mobile number, one reader for every way it gets into its box: typed, filled in by the browser, a default, a value from
+ * the page's address, Back, and once more at Next / Send. The phone library judges it with its rules file, which arrives on
+ * demand: until then (null) nothing is called incorrect, a number that can be one is kept and it is judged again when the
+ * file is there. Without the file (or the library) 7 to 15 digits are taken and the server decides. */
+let efb_mobile_no_rules_efb = false; // the rules file cannot be had on this page
+function efb_mobile_iti_efb(el) {
+  const lib = window.intlTelInput, iti = lib && typeof lib.getInstance === 'function' ? lib.getInstance(el) : null;
+  return iti && iti.ui && iti.ui.telInput === el ? iti : null; // a copied box carries the first one's number
+}
+/** true: the rules are there; false: they are not, for ms or for good. */
+function efb_mobile_rules_efb(el, ms) {
+  return new Promise((done) => {
+    const until = Date.now() + ms;
+    let asked = false;
+    const look = () => {
+      const iti = efb_mobile_iti_efb(el);
+      if (iti && window.intlTelInput.utils) return done(true);
+      if (efb_mobile_no_rules_efb || Date.now() > until || !el.isConnected) return done(false);
+      if (iti && iti.promise && !asked) { asked = true; iti.promise.then(look, () => { efb_mobile_no_rules_efb = true; done(false); }); }
+      setTimeout(look, ms > 10000 ? 500 : 100);
+    };
+    look();
+  });
+}
+/** Reads the box: true = fine (an answer, or empty), false = refused with its sentence at the box, null = not judged yet. */
+async function efb_mobile_read_efb(el, judge) {
+  const id = el.dataset.vid, form_id = el.dataset.formid || 0;
+  const ob = (get_structure_by_form_id_efb(form_id) || []).find((x) => x && x.id_ === id);
+  if (!ob || el.disabled) return true;
+  const asPlus = efb_ascii_digits_efb(el.value).replace(/^\s*00(?=[\s-]*[1-9])/, '+'); // 0044… is +44…
+  if (asPlus !== el.value) el.value = asPlus;
+  const at = get_row_sendback_by_id_efb_v4(id, form_id);
+  const had = at !== -1 ? sendBack_emsFormBuilder_pub[at].value : '';
+  const m = document.getElementById(`${el.id}-message`);
+  const settle = (ok) => {
+    if (at !== -1 && ok !== true) sendBack_emsFormBuilder_pub.splice(at, 1);
+    sendback_state_handler_efb_v4(id, ok !== false, 0, form_id);
+    if (ok !== false && el.dataset.efbMob === 'no') { delete el.dataset.efbMob; efb_clear_field_error_efb(el); el.className = colorBorderChangerEfb(el.className, ob.el_border_color || 'border-d'); }
+  };
+  if (el.value.trim() === '') { settle(null); if (had) efb_reevaluate_logic_after_change_efb(form_id, el); return true; }
+  const iti = efb_mobile_iti_efb(el), typed = el.value.trim(), digits = typed.replace(/\D/g, '');
+  const country = () => (iti && iti.getSelectedCountryData()) || {};
+  // A number set without an event (a password manager, a script): the library has not seen its country yet.
+  if (iti && typed[0] === '+' && digits.indexOf(country().dialCode || '-') !== 0) el.dispatchEvent(new Event('input'));
+  const t = efb_var.text;
+  let ok, value, why;
+  if (iti && window.intlTelInput.utils) {
+    ok = iti.isValidNumber() === true;
+    value = iti.getNumber();
+    why = [t.cpnnc, t.icc, t.cpnts, t.cpntl][iti.getValidationError()] || t.cpnnc;
+  } else {
+    const c = country(), own = c.nationalPrefix && digits.indexOf(c.nationalPrefix) === 0 ? digits.slice(c.nationalPrefix.length) : digits;
+    value = typed[0] === '+' ? '+' + digits : (c.dialCode ? '+' + c.dialCode + own : digits);
+    const signs = /^\+?[\d\s().\/-]+$/.test(typed);
+    ok = signs && digits.length >= 7 && value.replace(/\D/g, '').length <= 15;
+    why = !signs ? t.cpnnc : (digits.length < 7 ? t.cpnts : t.cpntl);
+    if (!efb_mobile_no_rules_efb && !el._efbMobWait) {
+      el._efbMobWait = true;
+      efb_mobile_rules_efb(el, 600000).then(() => { el._efbMobWait = false; if (document.activeElement !== el) efb_mobile_read_efb(el); });
+    }
+    if (!ok && !judge && !efb_mobile_no_rules_efb) { settle(null); return null; }
+  }
+  if (!ok) {
+    settle(false);
+    el.dataset.efbMob = 'no';
+    if (m) m.classList.remove('d-none', 'd-block');
+    efb_set_field_error_efb(el, why || t.pleaseEnterVaildValue);
+    updateStepButtonState_efb(form_id);
+    if (had) efb_reevaluate_logic_after_change_efb(form_id, el);
+    return false;
+  }
+  settle(true);
+  if (m) hide_msg_efb(m);
+  el.className = colorBorderChangerEfb(el.className, 'border-success');
+  if (had !== value) {
+    await fun_sendBack_emsFormBuilder({ id_: id, name: ob.name, id_ob: id, amount: ob.amount, type: ob.type, value: value, session: sessionPub_emsFormBuilder, form_id: form_id });
+    efb_reevaluate_logic_after_change_efb(form_id, el);
+  }
+  return true;
+}
+/** A box whose phone library is set up (pro_els-efb.js or the form's own script, whichever is first). */
+function efb_mobile_bind_efb(el) {
+  if (el._efbMobBound) return;
+  el._efbMobBound = true;
+  el.addEventListener('blur', () => efb_mobile_read_efb(el));
+  el.addEventListener('countrychange', () => { if (document.activeElement !== el && el.value.trim() !== '') efb_mobile_read_efb(el); });
+  if (document.activeElement !== el && el.value.trim() !== '') efb_mobile_read_efb(el);
+}
+/** Next / Send: what stands in the step's boxes and was never read (filled in without an event) is read now, the mobile numbers always. */
+async function efb_read_filled_efb(form_id, step) {
+  const fs = document.querySelector(`#body_efb_${form_id} [data-step="step-${Number(step)}-efb"]`);
+  if (!fs) return;
+  for (const el of Array.from(fs.querySelectorAll('.emsFormBuilder_v'))) {
+    if (!efb_box_filled_efb(el) || el.disabled || el.closest('.d-none, .efb-anim-hide')) continue;
+    if (el.classList.contains('intlPhone')) {
+      if (!(await efb_mobile_rules_efb(el, 2500))) efb_mobile_no_rules_efb = true;
+      await efb_mobile_read_efb(el, true);
+    } else if (!efb_box_known_efb(el, form_id)) { try { await handle_change_event_efb_v4(el, form_id); } catch (e) { /* the check that follows says what is missing */ } }
+  }
+}
+/** A text box, list, tick or mark that holds something a visitor sees. */
+function efb_box_filled_efb(el) {
+  if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || !el.dataset.vid || /_(chl|oth_t)$/.test(el.id)) return false;
+  if (el.type === 'checkbox' || el.type === 'radio') return el.checked;
+  if (['hidden', 'file', 'submit', 'button', 'range', 'color'].includes(el.type)) return false;
+  return String(el.value || '').trim() !== '' && !(el.tagName === 'SELECT' && (el.selectedOptions[0] || {}).id === 'efbNotingSelected');
+}
+/** Whether the form knows it: a row of the field, of this choice for ticks and marks. */
+function efb_box_known_efb(el, form_id) {
+  if (el.type !== 'checkbox' && el.type !== 'radio') return get_row_sendback_by_id_efb_v4(el.dataset.vid, form_id) !== -1;
+  return sendBack_emsFormBuilder_pub.some((r) => r && r.id_ === el.dataset.vid && (r.id_ob === el.id || !r.id_ob) && efb_row_belongs_to_form_efb(r, form_id));
 }
 
 async function fun_validation_efb_v4(form_id) {
