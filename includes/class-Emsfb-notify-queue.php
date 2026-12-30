@@ -378,7 +378,7 @@ class Notify_Queue {
 		}
 	}
 
-	/* ------------------------------------------------ the addresses of a message */
+	/* --- the addresses of a message */
 
 	/** Webhook addresses that are called wherever they lead: stored before this list, or saved by an administrator. */
 	const OPT_HOOKS = 'emsfb_webhook_urls';

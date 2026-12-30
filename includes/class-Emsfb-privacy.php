@@ -142,7 +142,7 @@ class Privacy {
 		return $vars;
 	}
 
-	/* ------------------------------------------------------------ helpers */
+	/* --- helpers */
 
 	/** Persian (۰-۹) and Arabic-Indic (٠-٩) digits to Latin, then digits only. */
 	public static function digits($value) {
@@ -206,7 +206,7 @@ class Privacy {
 		return self::sanitize_setting($key, $settings->$key);
 	}
 
-	/* ------------------------------------------------------------ per-form keys */
+	/* --- per-form keys */
 
 	/**
 	 * Server rules for the form's privacy keys (§10), applied to the sanitized
@@ -322,7 +322,7 @@ class Privacy {
 		}
 	}
 
-	/* ------------------------------------------------------------ IP */
+	/* --- IP */
 
 	/** store | anon | none for this form: the form's own key first, then the global setting. */
 	public static function ip_mode($form_id = 0, $settings = null) {
@@ -411,7 +411,7 @@ class Privacy {
 		return '0.0.0.0';
 	}
 
-	/* ------------------------------------------------------------ the visitor's address */
+	/* --- the visitor's address */
 
 	/** Cloudflare's published edge ranges (https://www.cloudflare.com/ips/). */
 	const CLOUDFLARE = array(
@@ -623,7 +623,7 @@ class Privacy {
 		return $remote !== '' ? $remote : '1.1.1.1';
 	}
 
-	/* ------------------------------------------------------------ clear stored IPs (AJAX) */
+	/* --- clear stored IPs (AJAX) */
 
 	/**
 	 * One batch of "clear the IP addresses already stored": emsfb_msg_ and
@@ -700,7 +700,7 @@ class Privacy {
 		wp_send_json_success(array('success' => true, 'done' => $r['done'], 'changed' => $r['changed']), 200);
 	}
 
-	/* ------------------------------------------------------------ entries: decode, anonymize, purge (D) */
+	/* --- entries: decode, anonymize, purge (D) */
 
 	/** Stored entry/reply content (escaped JSON) to rows, or null. */
 	public static function decode_content($raw) {
@@ -916,7 +916,7 @@ class Privacy {
 		return self::delete_entries(array_map('intval', (array) $ids));
 	}
 
-	/* ------------------------------------------------------------ retention (D) */
+	/* --- retention (D) */
 
 	/** Site-time cut-off for "older than N days" (the date columns are written with wp_date()). */
 	public static function cutoff($days, $now = null) {
@@ -1061,7 +1061,7 @@ class Privacy {
 		wp_send_json_success(array('success' => true, 'last_run' => self::run_retention()), 200);
 	}
 
-	/* ------------------------------------------------------------ entries that are not stored (C) */
+	/* --- entries that are not stored (C) */
 
 	/** Option: [upload basename => unix time it may be deleted] for forms with prv_nostore. */
 	const NOSTORE_FILES_OPTION = 'emsfb_prv_nostore_files';
@@ -1120,7 +1120,7 @@ class Privacy {
 		return $deleted;
 	}
 
-	/* ------------------------------------------------------------ WordPress export / erase, policy (E) */
+	/* --- WordPress export / erase, policy (E) */
 
 	const EXPORT_PAGE = 50;
 

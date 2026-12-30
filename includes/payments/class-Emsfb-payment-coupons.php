@@ -54,7 +54,7 @@ class Coupons {
 		return false;
 	}
 
-	/* ------------------------------------------------------------------ rows */
+	/* --- rows */
 
 	public static function find( $code ) {
 		global $wpdb;
@@ -191,7 +191,7 @@ class Coupons {
 		return (bool) $wpdb->delete( self::table(), array( 'id' => (int) $id ) );
 	}
 
-	/* ------------------------------------------------------------------ check */
+	/* --- check */
 
 	/**
 	 * Whether a code can be used now on this form in this currency (by this e-mail, when given).

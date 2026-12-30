@@ -241,7 +241,7 @@ body.mobile.modal-open #wpwrap {	position: relative !important;
    answered from the other side: efbFitWorkspaceEfb() grows the workspace to the menu's
    bottom, so the columns end where the page does. */
 
-/* Builder workspace on anything but a phone --------------------------------
+/* Builder workspace on anything but a phone ---
    The palette holds ~50 tiles, so it is several screens tall. Reaching the bottom of
    it used to scroll the form canvas completely out of view, which is the one thing
    you need to see while picking a field. Both columns are pinned instead: the palette
@@ -1483,7 +1483,7 @@ label > .efb.pro-version-efb { position: static; display: inline-flex; flex: 0 0
    line-height: 1;
 }
 
-/* Palette tile labels -------------------------------------------------------
+/* Palette tile labels ---
    A tile is only ~55-90px wide, and the label is a translated field name. German
    compounds (Kontrollkaestchen, Bildschirmaufnahme, Mehrfachauswahl) are 90-130px
    wide with no space to wrap at, so `overflow:hidden` alone sliced them off on both

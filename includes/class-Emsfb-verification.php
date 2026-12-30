@@ -123,7 +123,7 @@ class Verification {
 		return gmdate('Y-m-d H:i:s', self::now() + (int) $offset);
 	}
 
-	/* ================================================================ wiring */
+	/* === wiring */
 
 	public static function register() {
 		if (!function_exists('add_action')) return;
@@ -185,7 +185,7 @@ class Verification {
 		do_action('efb_register_verification_rest_routes', class_exists('\\Emsfb\\_Public') ? _Public::$instance_efb : null);
 	}
 
-	/* ================================================================ settings */
+	/* === settings */
 
 	public static function defaults() {
 		return array(
@@ -333,7 +333,7 @@ class Verification {
 		return is_numeric($v) ? (int) $v : (int) $value;
 	}
 
-	/* ================================================================ texts */
+	/* === texts */
 
 	public static function t($key, $lanText = null) {
 		if (is_array($lanText) && isset($lanText[$key]) && is_string($lanText[$key]) && $lanText[$key] !== '') return $lanText[$key];
@@ -386,7 +386,7 @@ class Verification {
 		return function_exists('mb_substr') ? mb_substr($v, 0, $max) : substr($v, 0, $max);
 	}
 
-	/* ================================================================ keys, codes, tokens */
+	/* === keys, codes, tokens */
 
 	/** A key per purpose, separate from the nonce and Form_Runtime keys (spec §5.5). */
 	public static function key($purpose) {
@@ -571,7 +571,7 @@ class Verification {
 		return $p;
 	}
 
-	/* ================================================================ fields */
+	/* === fields */
 
 	public static function on($v) {
 		return in_array($v, array(1, '1', true, 'true'), true);
@@ -658,7 +658,7 @@ class Verification {
 		return is_string($json) && (preg_match('/otp_enabled\\\\?"\s*:\s*\\\\?"?(?:1|true)/', $json) || preg_match('/email_confirm_mode\\\\?"\s*:\s*\\\\?"(?:retype|otp)/', $json));
 	}
 
-	/* ================================================================ plan and readiness */
+	/* === plan and readiness */
 
 	public static function plan_need($part) {
 		$need = isset(self::PLAN[$part]) ? self::PLAN[$part] : 'pro';
@@ -757,7 +757,7 @@ class Verification {
 		return $st['ready'];
 	}
 
-	/* ================================================================ storage */
+	/* === storage */
 
 	public static function table() {
 		global $wpdb;
@@ -936,7 +936,7 @@ class Verification {
 		}
 	}
 
-	/* ================================================================ limits */
+	/* === limits */
 
 	/** The key of the per-IP abuse counters, whatever the form's IP mode (Rate_Limit keeps only an HMAC). */
 	private static function ip_key($fid) {
@@ -1058,7 +1058,7 @@ class Verification {
 		return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `{$t}` WHERE fid = %d AND sid = %s AND dest_hash = %s", (int) $fid, (string) $sid, (string) $dest_hash)) > 0;
 	}
 
-	/* ================================================================ owner alerts (§5.8) */
+	/* === owner alerts (§5.8) */
 
 	/** Budget at 80 % and a low conversion rate e-mail the support address, at most once in 6 hours per kind. */
 	public static function after_send($channel) {
@@ -1103,7 +1103,7 @@ class Verification {
 		return (bool) wp_mail($to, $sub, $body);
 	}
 
-	/* ================================================================ REST */
+	/* === REST */
 
 	private static function err($code, $message, $status, array $data = array()) {
 		return new \WP_Error($code, $message, array_merge(array('status' => (int) $status), $data));
@@ -1178,7 +1178,7 @@ class Verification {
 		return $out;
 	}
 
-	/* ================================================================ CAPTCHA before a code (phase 2, P2-1) */
+	/* === CAPTCHA before a code (phase 2, P2-1) */
 
 	const PASS_PREFIX = 'efbvp1.';
 
@@ -1468,7 +1468,7 @@ class Verification {
 		return str_replace('%s', (string) $n, isset($u[$k . 'x'][$n]) ? $u[$k . 'x'][$n] : $u[$k]);
 	}
 
-	/* ================================================================ delivery */
+	/* === delivery */
 
 	/** The free text of an SMS (free-text providers): "{code} is your {site} verification code." + "@domain #code" (WebOTP). */
 	public static function sms_text($code, array $cs, $lang = '') {
@@ -1558,7 +1558,7 @@ class Verification {
 		return $r === true || $r === 1 || $r === '1';
 	}
 
-	/* ================================================================ submit gate */
+	/* === submit gate */
 
 	/**
 	 * The authoritative check of a submission (nothing changes here). $ctx: fid, sid, runtime_sid,
@@ -1671,7 +1671,7 @@ class Verification {
 		return $row;
 	}
 
-	/* ================================================================ cleanup, privacy */
+	/* === cleanup, privacy */
 
 	/** Hourly: verified challenges past the token lifetime and pending ones past their code lifetime expire. */
 	public static function cleanup_light() {
@@ -1781,7 +1781,7 @@ class Verification {
 		return array('items_removed' => $n > 0, 'items_retained' => false, 'messages' => array(), 'done' => true);
 	}
 
-	/* ================================================================ builder, registry, admin */
+	/* === builder, registry, admin */
 
 	/**
 	 * Save warnings (never refuses the save; the submit is fail-closed): a code that cannot be sent on

@@ -37,7 +37,7 @@ if (!function_exists('efb_legacy_link_buttons_efb')) {
 	}
 }
 
-/* ------------------------------------------------------------------ theme compatibility default (P2 review builder) */
+/* --- theme compatibility default (P2 review builder) */
 
 if (!function_exists('efb_theme_compat_auto_efb')) {
 	/**
@@ -91,7 +91,7 @@ if (!function_exists('efb_theme_compat_auto_efb')) {
 	}
 }
 
-/* ------------------------------------------------------------------ J: the admin's high-contrast mode */
+/* --- J: the admin's high-contrast mode */
 
 if (!function_exists('efb_admin_hc_on_efb')) {
 	/** Whether the signed-in user turned high contrast on for the plugin's screens (user meta efb_admin_hc = '1'). */

@@ -48,7 +48,7 @@
   function str(v) { return v === null || v === undefined ? '' : (typeof v === 'string' ? v : (typeof v === 'number' || typeof v === 'boolean' ? String(v) : '')); }
   function isScalar(v) { return typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'; }
 
-  /* ---------------------------------------------------------------- pure core (twin of Smart_Tags) */
+  /* --- pure core (twin of Smart_Tags) */
 
   function allowed(where, ns, arg) {
     ns = str(ns); arg = str(arg);
@@ -329,7 +329,7 @@
     return rows;
   }
 
-  /* ---------------------------------------------------------------- page runtime */
+  /* --- page runtime */
 
   var doc = root.document;
   /* Globals of core-efb.js are top-level `let`s: shared by name between scripts, not properties of window. */

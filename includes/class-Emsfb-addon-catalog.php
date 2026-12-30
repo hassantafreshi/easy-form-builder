@@ -498,7 +498,7 @@ class Addon_Catalog {
 		return '';
 	}
 
-	/* ------------------------------------------------------------------ SET-01: the add-on screens' shared parts */
+	/* --- SET-01: the add-on screens' shared parts */
 
 	private static $screen_css = false;
 

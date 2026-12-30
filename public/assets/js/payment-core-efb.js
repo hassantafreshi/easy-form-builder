@@ -48,7 +48,7 @@
    var has = function (o, k) { return o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); };
    var get = function (row, k) { return has(row, k) ? row[k] : null; };
 
-   /* ---- money ---------------------------------------------------------- */
+   /* ---- money --- */
 
    function currencyCode(iso) {
       var s = ptrim(iso == null ? '' : iso).toUpperCase();
@@ -128,7 +128,7 @@
       }
    }
 
-   /* ---- sanitize ------------------------------------------------------- */
+   /* ---- sanitize --- */
 
    function hex(v) {
       if (typeof v !== 'string') return '';
@@ -621,7 +621,7 @@
       return e;
    }
 
-   /* ---- colour --------------------------------------------------------- */
+   /* ---- colour --- */
 
    function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
    function luminance(h) {
@@ -649,7 +649,7 @@
       return '#202a8d';
    }
 
-   /* ---- resolve / texts ------------------------------------------------ */
+   /* ---- resolve / texts --- */
 
    function resolve(row, form0, opts) {
       opts = opts || {};
@@ -753,7 +753,7 @@
       return out;
    }
 
-   /* ---- css / html ----------------------------------------------------- */
+   /* ---- css / html --- */
 
    function css(r, id) {
       var sel = '.efb-pf[data-pf="' + id + '"]';
@@ -867,7 +867,7 @@
       return o;
    }
 
-   /* ---- quote (display twin of Pricing::quote without B7) -------------- */
+   /* ---- quote (display twin of Pricing::quote without B7) --- */
 
    var PAY_TYPES = ['payRadio', 'paySelect', 'payCheckbox', 'payMultiselect', 'prcfld'];
    var decodeEntities = function (s) {

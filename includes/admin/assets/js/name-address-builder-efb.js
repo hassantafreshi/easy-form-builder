@@ -205,7 +205,7 @@
     return p;
   }
 
-  /* ---------------- the settings panel of a part ---------------- */
+  /* --- the settings panel of a part --- */
 
   function toggle(id, key, on, label, idset, disabled, help) {
     return `<div class="efb mx-1 my-2"><button type="button" id="${id}" data-id="${esc(idset)}" data-key="${key}" class="efb mx-0 btn h-s-efb btn-toggle efb-na-ctl ${on ? 'active' : ''}" aria-pressed="${on ? 'true' : 'false'}" ${disabled ? 'disabled' : ''} ${help ? `aria-describedby="${id}Help"` : ''} onclick="efbNaChangeEfb(this)"><div class="efb handle"></div></button>

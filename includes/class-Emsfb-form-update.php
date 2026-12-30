@@ -77,7 +77,7 @@ class Form_Update {
 		return array('form_id' => (int) $r['form_id'], 'form_name' => (string) $r['form_name'], 'form_type' => (string) $r['form_type'], 'raw' => (string) $r['form_structer'], 'rows' => $rows);
 	}
 
-	/* ------------------------------------------------ the builder's Save: its own work, or somebody else's */
+	/* --- the builder's Save: its own work, or somebody else's */
 
 	/** This request's name (save_try): each Save of the builder has its own. '' when it is not the builder's. */
 	public static function posted_try() {
@@ -127,7 +127,7 @@ class Form_Update {
 			'base_hash' => self::hash_of($f['rows'], $f['form_name']), 'rows' => $f['rows']);
 	}
 
-	/* ------------------------------------------------------------------ patches */
+	/* --- patches */
 
 	private static function is_option($r) {
 		return is_array($r) && isset($r['type']) && in_array($r['type'], array('option', 'r_matrix'), true);
@@ -333,7 +333,7 @@ class Form_Update {
 		return is_string($v) && preg_match('/<\s*script\b/i', $v) === 1;
 	}
 
-	/* ------------------------------------------------------------------ the gate */
+	/* --- the gate */
 
 	private static function on($v) {
 		return !($v === null || $v === false || $v === '' || $v === 0 || $v === '0' || $v === 'false' || $v === array());
@@ -434,7 +434,7 @@ class Form_Update {
 		return null;
 	}
 
-	/* ------------------------------------------------------------------ update */
+	/* --- update */
 
 	/** Form_Package::update(). args: base_hash (required), name, source (efb_form_saved source, default "autopilot"), note. */
 	public static function update($form_id, $patches, array $args = array()) {
@@ -479,7 +479,7 @@ class Form_Update {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------------ REST and registry */
+	/* --- REST and registry */
 
 	public static function routes() {
 		if (!function_exists('register_rest_route')) return;

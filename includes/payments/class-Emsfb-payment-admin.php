@@ -272,7 +272,7 @@ class Admin {
 		echo '</div>';
 	}
 
-	/* ------------------------------------------------------------------ list */
+	/* --- list */
 
 	private static function list_tab() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- filters of a read-only list
@@ -355,7 +355,7 @@ class Admin {
 		}
 	}
 
-	/* ------------------------------------------------------------------ details */
+	/* --- details */
 
 	private static function details( $id ) {
 		$p = Store::get( $id );
@@ -480,7 +480,7 @@ class Admin {
 		return $cache[ $p['id'] ] = $t;
 	}
 
-	/* ------------------------------------------------------------------ gateways */
+	/* --- gateways */
 
 	private static function gateways_tab() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- message after a redirect

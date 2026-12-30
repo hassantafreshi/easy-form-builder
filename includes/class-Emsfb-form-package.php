@@ -82,7 +82,7 @@ class Form_Package {
 		return function_exists('apply_filters') ? apply_filters('efb_form_package_api', $a) : $a;
 	}
 
-	/* ------------------------------------------------------------------ helpers */
+	/* --- helpers */
 
 	private static function err($code, $msg, $extra = array()) {
 		return class_exists('\\WP_Error') ? new \WP_Error($code, $msg, $extra) : array('error' => $code, 'message' => $msg) + $extra;
@@ -265,7 +265,7 @@ class Form_Package {
 		return $r;
 	}
 
-	/* ------------------------------------------------------------------ export */
+	/* --- export */
 
 	/**
 	 * The package of a stored form. args: with_emails (bool, default false: the notification address of row 0 is
@@ -340,7 +340,7 @@ class Form_Package {
 		return self::import_extras((int) $to_id, self::export_extras((int) $from_id, array('context' => 'duplicate')), array('context' => 'duplicate'));
 	}
 
-	/* ------------------------------------------------------------------ core extras: SMS and Telegram texts */
+	/* --- core extras: SMS and Telegram texts */
 
 	private static function sms_addon() {
 		if (!defined('EMSFB_PLUGIN_DIRECTORY') || !file_exists(EMSFB_PLUGIN_DIRECTORY . '/vendor/smssended/smsefb.php') || !self::addon_active('AdnSS')) return null;
@@ -402,7 +402,7 @@ class Form_Package {
 		return $report;
 	}
 
-	/* ------------------------------------------------------------------ validate */
+	/* --- validate */
 
 	/** The rows of the package as they would be stored, with what was dropped. Writes nothing. */
 	public static function validate($package, array $args = array()) {
@@ -590,7 +590,7 @@ class Form_Package {
 		return array('rows' => $valp, 'warnings' => $warn, 'error' => null);
 	}
 
-	/* ------------------------------------------------------------------ 1.1: undo an import, import entries */
+	/* --- 1.1: undo an import, import entries */
 
 	const IMPORTS_OPTION = 'efb_form_package_imports';
 
@@ -726,7 +726,7 @@ class Form_Package {
 		return $w;
 	}
 
-	/* ------------------------------------------------------------------ import */
+	/* --- import */
 
 	/**
 	 * Creates a NEW form from a package. args: name (optional), user_id, import_token, name_policy (1.2: what a name
@@ -779,7 +779,7 @@ class Form_Package {
 		return $res;
 	}
 
-	/* ------------------------------------------------------------------ 1.2: a saved form (AI-2), draft status (AI-4) */
+	/* --- 1.2: a saved form (AI-2), draft status (AI-4) */
 
 	/** The stored rows of a form and the base_hash update() needs. @return array|\WP_Error */
 	public static function read($form_id) {
@@ -801,7 +801,7 @@ class Form_Package {
 		return class_exists('\\Emsfb\\Form_Status') ? Form_Status::set($form_id, $status) : self::err('package_unavailable', 'Not available.', array('status' => 503));
 	}
 
-	/* ------------------------------------------------------------------ registry */
+	/* --- registry */
 
 	public static function capabilities($out, $args = array()) {
 		if (!is_array($out)) return $out;

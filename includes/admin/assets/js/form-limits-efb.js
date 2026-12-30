@@ -28,7 +28,7 @@
       .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
   }
 
-  /* ------------------------------------------------------------------ rules (twin of Form_Gate::sanitize_key) */
+  /* --- rules (twin of Form_Gate::sanitize_key) */
   const PERIODS = ['ever', 'day', 'week', 'month', 'year'];
   const RANGES = { lim_total: [1, 10000000], lim_user: [1, 100000], lim_ip: [1, 100000], lim_cookie: [1, 100000], lim_email: [1, 100000], sched_grace: [0, 60], draft_days: [1, 90], partial_days: [1, 365] };
   const BOOLS = ['lim_show_left', 'draft_on', 'partial_on'];
@@ -94,7 +94,7 @@
     return errs;
   }
 
-  /* ------------------------------------------------------------------ CSS (twin of Emsfb\Form_Css) */
+  /* --- CSS (twin of Emsfb\Form_Css) */
   const CSS_MAX = 20480;
   const WS = ' \t\n\r\0\x0B\f';
   const trimWs = (s) => { let a = 0, b = s.length; while (a < b && WS.indexOf(s[a]) !== -1) a++; while (b > a && WS.indexOf(s[b - 1]) !== -1) b--; return s.slice(a, b); };
@@ -283,7 +283,7 @@
     return out;
   }
 
-  /* ------------------------------------------------------------------ builder section */
+  /* --- builder section */
   const row0 = () => (typeof valj_efb !== 'undefined' && valj_efb[0]) ? valj_efb[0] : {};
   const val = (k) => { const r = row0(); return Object.prototype.hasOwnProperty.call(r, k) && r[k] != null ? String(r[k]) : ''; };
   const on = (k) => ['1', 'true'].includes(val(k));

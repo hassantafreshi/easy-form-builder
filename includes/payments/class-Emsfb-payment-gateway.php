@@ -129,7 +129,7 @@ abstract class Gateway {
 		return array();
 	}
 
-	/* ------------------------------------------------------------------ optional hooks (API 1, all with a safe default) */
+	/* --- optional hooks (API 1, all with a safe default) */
 
 	/**
 	 * Methods for one form: $ctx = array( 'currency' => 'EUR', 'amount_minor' => int|null ). Default:
@@ -230,7 +230,7 @@ abstract class Gateway {
 		return '';
 	}
 
-	/* ------------------------------------------------------------------ recurring (P2-PAY-B, PAY00 §26; API 1, optional) */
+	/* --- recurring (P2-PAY-B, PAY00 §26; API 1, optional) */
 
 	/**
 	 * What this gateway's own subscriptions can do (only read when supports()['recurring'] = 'native'):

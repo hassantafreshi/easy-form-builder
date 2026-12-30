@@ -19,7 +19,7 @@
 }(typeof window !== 'undefined' ? window : this, function (root) {
   'use strict';
 
-  /* ================================================================ pure helpers */
+  /* === pure helpers */
 
   const EMAIL_MODES = ['none', 'retype', 'otp', 'retype_otp'];
   const STATES = ['idle', 'sending', 'code_sent', 'verifying', 'verified', 'expired', 'error'];
@@ -178,7 +178,7 @@
   const api = { asciiDigits, codeDigits, normPhone, normEmail, normDest, localDigits, fmtTime, fmtWait, parts, fill, sanitizeKey, fieldSpec, emailMode, reduce, passSeconds, tokenBack, STATES, EMAIL_MODES };
   if (typeof document === 'undefined') return api;
 
-  /* ================================================================ page runtime */
+  /* === page runtime */
 
   const ctrls = {}; // "fid|vid" → control
   const T = (k, fb) => {

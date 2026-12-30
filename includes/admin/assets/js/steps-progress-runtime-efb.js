@@ -1,4 +1,4 @@
-/* ==========================================================================
+/* ===
    Steps process + progress bar - runtime
    --------------------------------------------------------------------------
    The part a rendered form needs: one function that moves the indicator when

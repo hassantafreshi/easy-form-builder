@@ -47,7 +47,7 @@
   /** Whether a type may go into a row ('name' = first and last name). */
   function allowed(t) { return t === 'name' || childTypes().indexOf(t) !== -1; }
 
-  /* ------------------------------------------------------------------ canvas */
+  /* --- canvas */
 
   /** The container drawn inside the group's "-f" wrapper (addNewElement case 'repeater'). */
   function efbRptCanvas(r, preview) {
@@ -62,7 +62,7 @@
       <button type="button" class="efb btn btn-sm btn-outline-pink efb-rpt-add-cv mt-1" id="${id}_rptaddcv" tabindex="-1" disabled><i class="efb bi-plus-lg"></i> <span id="${id}_rptaddtxt">${esc(add)}</span></button>`;
   }
 
-  /* ------------------------------------------------------------------ preview */
+  /* --- preview */
 
   /**
    * The group in the builder's preview (spec §7.2): the same markup as the PHP renderer
@@ -195,7 +195,7 @@
     hints();
   }
 
-  /* ------------------------------------------------------------------ adding and moving */
+  /* --- adding and moving */
 
   /** A palette field dropped into a group (or added with its button). Returns the new ids or null. */
   function efbRptDropInto(gid, t, afterEl) {
@@ -291,7 +291,7 @@
     return true;
   }
 
-  /* ------------------------------------------------------------------ deleting and duplicating */
+  /* --- deleting and duplicating */
 
   /** The rows a group's delete takes with it (children, their options); rows_from that read them cleared. */
   function efbRptOnDelete(gid) {
@@ -342,7 +342,7 @@
     return newG;
   }
 
-  /* ------------------------------------------------------------------ settings */
+  /* --- settings */
 
   function num(id, key, r, label, min, max, locked) {
     const v = r[key] === undefined || r[key] === null ? (C() ? C().DEFAULTS[key] : '') : String(r[key]);
@@ -444,7 +444,7 @@
     return true;
   }
 
-  /* ------------------------------------------------------------------ save */
+  /* --- save */
 
   /** '' when the groups are fine; else the message Save shows (a group without fields; a child in another step is moved). */
   function efbRptSaveCheck() {

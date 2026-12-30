@@ -14,7 +14,7 @@
   var chartData = null;
   var statsRequestId = 0;
 
-  /* ── Translation helpers ───────────────────────────────────── */
+  /* ── Translation helpers ─── */
 
   // Replace first %s in a translation string with a value (like PHP's sprintf for one arg)
   function fmt(str, val) {
@@ -26,7 +26,7 @@
     week:  t.weekly  || 'Weekly'
   };
 
-  /* ── Init ─────────────────────────────────────────────────── */
+  /* ── Init ─── */
   $(function () {
     setTabLabels();
     bindTabs();
@@ -77,7 +77,7 @@
     });
   }
 
-  /* ── Data loading ────────────────────────────────────────── */
+  /* ── Data loading ─── */
   function loadStats(period) {
     var requestId = ++statsRequestId;
     showLoading(true);
@@ -159,7 +159,7 @@
     });
   }
 
-  /* ── Tiny Canvas Chart ──────────────────────────────────── */
+  /* ── Tiny Canvas Chart ─── */
   function drawChart() {
     var canvas = document.getElementById('efb-dw-chart');
     if (!canvas || !chartData) return;
@@ -351,7 +351,7 @@
     });
   }
 
-  /* ── Helpers ─────────────────────────────────────────────── */
+  /* ── Helpers ─── */
   /**
    * Compute a Y-axis maximum that is always evenly divisible by `steps`,
    * so every gridline label is an exact integer aligned with its position.

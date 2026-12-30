@@ -21,9 +21,9 @@
  * @package Easy_Form_Builder
  */
 
-/* -----------------------------------------------------------------------
+/* ---
  * Tokens
- * -------------------------------------------------------------------- */
+ * --- */
 
 .efb-dlg,
 #settingModalEfb,
@@ -108,9 +108,9 @@
 	--efb-dlg-tone-shadow: rgba(194, 65, 12, 0.24);
 }
 
-/* -----------------------------------------------------------------------
+/* ---
  * Motion
- * -------------------------------------------------------------------- */
+ * --- */
 
 @keyframes efbDlgPop {
 	0% {
@@ -150,9 +150,9 @@
 	}
 }
 
-/* -----------------------------------------------------------------------
+/* ---
  * The dialog itself
- * -------------------------------------------------------------------- */
+ * --- */
 
 body.efb-dlg-open {
 	overflow: hidden;
@@ -215,7 +215,7 @@ body.efb-dlg-open {
 	outline: none;
 }
 
-/* Head ---------------------------------------------------------------- */
+/* Head --- */
 
 .efb-dlg__head {
 	position: relative;
@@ -271,7 +271,7 @@ body.efb-dlg-open {
 	outline: 0;
 }
 
-/* Body ---------------------------------------------------------------- */
+/* Body --- */
 
 .efb-dlg__body {
 	padding: 26px 26px 24px;
@@ -412,7 +412,7 @@ body.efb-dlg-open {
 	cursor: pointer;
 }
 
-/* Plan dialogs (Pro upsell, plan downgrade) ---------------------------- */
+/* Plan dialogs (Pro upsell, plan downgrade) --- */
 
 /* The gem badge is a rounded square rather than a disc: the upsell is the one
    dialog that shows a product mark instead of a status symbol. */
@@ -569,7 +569,7 @@ body.efb-dlg-open {
 	z-index: 1000002;
 }
 
-/* Shortcode panel ------------------------------------------------------ */
+/* Shortcode panel --- */
 
 .efb-dlg__code-panel {
 	margin-block-start: 20px;
@@ -619,7 +619,7 @@ body.efb-dlg-open {
 	white-space: nowrap;
 }
 
-/* Foot ---------------------------------------------------------------- */
+/* Foot --- */
 
 .efb-dlg__foot {
 	display: flex;
@@ -633,9 +633,9 @@ body.efb-dlg-open {
 	flex: 0 0 auto;
 }
 
-/* -----------------------------------------------------------------------
+/* ---
  * Buttons
- * -------------------------------------------------------------------- */
+ * --- */
 
 .efb-dlg .efb-btn,
 .efb-dlg-btn {
@@ -799,9 +799,9 @@ body.efb-dlg-open {
 	font-size: 12.5px;
 }
 
-/* -----------------------------------------------------------------------
+/* ---
  * Loading state (the animated plugin mark, not a bare spinner)
- * -------------------------------------------------------------------- */
+ * --- */
 
 .efb-dlg__loading {
 	display: flex;
@@ -846,9 +846,9 @@ body.efb-dlg-open {
 	animation: efbDlgBar 1.1s ease-in-out infinite;
 }
 
-/* -----------------------------------------------------------------------
+/* ---
  * Mobile
- * -------------------------------------------------------------------- */
+ * --- */
 
 @media screen and (max-width: 600px) {
 	.efb-dlg {
@@ -890,17 +890,17 @@ body.efb-dlg-open {
 	}
 }
 
-/* =======================================================================
+/* ===
  * Legacy markup, new clothes.
  *
  * Everything below maps the plugin's existing dialog markup onto the tokens
  * above so the 27 show_modal_efb() call sites, the deactivation survey and
  * the named dialogs all inherit the same look without being rewritten.
- * ==================================================================== */
+ * === */
 
-/* -----------------------------------------------------------------------
+/* ---
  * The shared builder shell (#settingModalEfb)
- * -------------------------------------------------------------------- */
+ * --- */
 
 #settingModalEfb.efb.modal {
 	font-family: var(--efb-dlg-font);
@@ -975,7 +975,7 @@ body.efb-dlg-open {
 	color: var(--efb-dlg-ink);
 }
 
-/* Design-system blocks painted into the shared shell -------------------- */
+/* Design-system blocks painted into the shared shell --- */
 
 /*
  * #settingModalEfb-body carries bootstrap's .row, so every direct child of it
@@ -997,7 +997,7 @@ body.efb-dlg-open {
 /* QA1-024: the save result's shortcode panel stays inside the dialog (it was clipped by 12 px on one side). */
 #settingModalEfb-body .efb-dlg__code-panel { max-width: 100%; }
 
-/* Save flow (loading card, then the insert/update result) -------------- */
+/* Save flow (loading card, then the insert/update result) --- */
 
 /* .save-efb alone stretches the shell to 70% of the viewport - right for the
    chart modal, far too wide for a short status card. saveFormEfb() adds this
@@ -1006,7 +1006,7 @@ body.efb-dlg-open {
 	max-width: 560px !important;
 }
 
-/* Confirm dialogs (delete / duplicate / warning) ----------------------- */
+/* Confirm dialogs (delete / duplicate / warning) --- */
 
 #settingModalEfb .efb-confirm-dialog .efb.modal-content {
 	border-radius: var(--efb-dlg-radius);
@@ -1113,7 +1113,7 @@ body.efb-dlg-open {
 	margin: 0;
 }
 
-/* Confirm footer ------------------------------------------------------ */
+/* Confirm footer --- */
 
 #modal-footer-efb.efb-confirm-footer {
 	display: flex;
@@ -1191,15 +1191,15 @@ body.efb-dlg-open {
 	transform: translateY(1px);
 }
 
-/* Backdrop ------------------------------------------------------------ */
+/* Backdrop --- */
 
 .efb-modal-backdrop {
 	background: rgba(26, 26, 46, 0.55);
 }
 
-/* -----------------------------------------------------------------------
+/* ---
  * Deactivation survey - same tokens, its own layout
- * -------------------------------------------------------------------- */
+ * --- */
 
 .efb-deactivate-modal {
 	font-family: var(--efb-dlg-font);
@@ -1357,14 +1357,14 @@ body.efb-dlg-open {
 	color: var(--efb-dlg-ink-muted);
 }
 
-/* -----------------------------------------------------------------------
+/* ---
  * Named dialogs: email server test
  *
  * #efbColorResetModal, #efbModalFontFamily and #efbModalFontSize used to be
  * listed here too. They are a button and two <select>s inside the Colors &
  * Fonts dialog, never dialogs of their own, so ".modal-content" under them
  * matched nothing; the rewrite of that dialog dropped the ids as well.
- * -------------------------------------------------------------------- */
+ * --- */
 
 #efbEmailServerTestModal .modal-content {
 	border: 0;
@@ -1399,11 +1399,11 @@ body.efb-dlg-open {
 	background: var(--efb-dlg-surface-soft);
 }
 
-/* =======================================================================
+/* ===
  * F18: the upgrade dialog (plan-gate-efb.js, efb_upgrade_prompt_efb).
  * Free Plus wears the brand tone, Pro the gold one, so the free answer never
  * looks like the paid one. Logical properties only, so RTL needs no mirror.
- * ==================================================================== */
+ * === */
 
 #settingModalEfb .efb-upg {
 	display: flex;

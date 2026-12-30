@@ -220,7 +220,7 @@
   var pure = { audit: audit, fix: fix, contrast: contrast, classColor: classColor, VAGUE: VAGUE, LONG_PLACEHOLDER: LONG_PLACEHOLDER };
   if (typeof document === 'undefined' || typeof window === 'undefined') return pure;
 
-  /* ================================================================== page */
+  /* === page */
 
   var W = window;
   function P() { return W.EfbProductivity || null; }

@@ -75,7 +75,7 @@ class Track_Code {
 		return $code;
 	}
 
-	/* ---------------------------------------------------------------- lookups */
+	/* --- lookups */
 
 	/** Codes not found that one address may have in a window, and its network (Client_Ip::guess()). */
 	private static function misses() {

@@ -171,7 +171,7 @@ final class Repeater {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------------ the model */
+	/* --- the model */
 
 	public static function child_types() {
 		$t = self::CHILD_TYPES;
@@ -306,7 +306,7 @@ final class Repeater {
 		}, $formula);
 	}
 
-	/* ------------------------------------------------------------------ the save (sanitize_obj_msg_efb) */
+	/* --- the save (sanitize_obj_msg_efb) */
 
 	public static function is_key($k) {
 		return in_array($k, self::KEYS, true) || $k === 'group' || in_array($k, self::RUNTIME_KEYS, true);
@@ -412,7 +412,7 @@ final class Repeater {
 		return array_keys($rows) === range(0, count($rows) - 1) ? $out : $rows;
 	}
 
-	/* ------------------------------------------------------------------ the submission (spec §9.2) */
+	/* --- the submission (spec §9.2) */
 
 	/** Keys of a child that do not apply in a row: one-time codes (F02) are not offered inside rows. */
 	const ROW_DROP_KEYS = array('otp_enabled', 'otp_channel', 'otp_required_when', 'email_confirm_mode', 'email_otp_required_when', 'otp_skip_account');
@@ -692,7 +692,7 @@ final class Repeater {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------------ Conditional Logic (spec §10) */
+	/* --- Conditional Logic (spec §10) */
 
 	const LOGIC_CHECK_TYPES = array('checkbox', 'paycheckbox', 'chlcheckbox', 'option');
 	const LOGIC_RADIO_TYPES = array('radio', 'payradio', 'chlradio', 'imgradio', 'yesno');
@@ -775,7 +775,7 @@ final class Repeater {
 		return array_keys($out);
 	}
 
-	/* ------------------------------------------------------------------ texts */
+	/* --- texts */
 
 	public static function t($key, $lanText = array()) {
 		if (is_array($lanText) && isset($lanText[$key]) && is_string($lanText[$key]) && $lanText[$key] !== '') return $lanText[$key];

@@ -97,7 +97,7 @@ class Unique_Values {
 		add_filter('wp_privacy_personal_data_erasers', array(__CLASS__, 'register_eraser'));
 	}
 
-	/* ------------------------------------------------------------ keys */
+	/* --- keys */
 
 	/** The site secret of the hashes (32 random bytes, own option, not autoloaded, made once). */
 	public static function secret() {
@@ -164,7 +164,7 @@ class Unique_Values {
 		return hash_hmac('sha256', (int) $fid . '|' . (string) $field_id . '|' . (string) $key, self::secret());
 	}
 
-	/* ------------------------------------------------------------ check and claim */
+	/* --- check and claim */
 
 	/** Whether the value is taken now (a claim, or an older answer the backfill has not reached). */
 	public static function taken($fid, $f, $item, $vhash) {
@@ -328,7 +328,7 @@ class Unique_Values {
 		return Rate_Limit::hit('uqf', $key, 60, max(1, $limit));
 	}
 
-	/* ------------------------------------------------------------ payments */
+	/* --- payments */
 
 	public static function hold_get($msg_id) {
 		$h = function_exists('get_option') ? get_option(self::HOLD_OPTION . (int) $msg_id, null) : null;
@@ -405,7 +405,7 @@ class Unique_Values {
 		return $r;
 	}
 
-	/* ------------------------------------------------------------ older answers (backfill) */
+	/* --- older answers (backfill) */
 
 	/** The unique fields of a form (plan and type taken into account). */
 	public static function unique_fields($rows) {
@@ -580,7 +580,7 @@ class Unique_Values {
 		), 200);
 	}
 
-	/* ------------------------------------------------------------ daily job, privacy */
+	/* --- daily job, privacy */
 
 	/** Claims of requests that died (no entry after an hour); "not stored" claims past the retention. */
 	public static function daily() {

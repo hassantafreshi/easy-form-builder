@@ -100,7 +100,7 @@ class Drafts {
 		add_action('template_redirect', array(__CLASS__, 'resume_page_headers'), 1);
 	}
 
-	/* ------------------------------------------------------------ routes */
+	/* --- routes */
 
 	public static function routes() {
 		$perm = class_exists('\\Emsfb\\_Public') && _Public::$instance_efb ? array(_Public::$instance_efb, 'check_nonce_permission_efb') : '__return_false';
@@ -559,7 +559,7 @@ class Drafts {
 		return new \WP_REST_Response(array('success' => true, 'saved' => true), 200);
 	}
 
-	/* ------------------------------------------------------------ completion */
+	/* --- completion */
 
 	/**
 	 * A submission was stored (or sent with prv_nostore): its saved answers and its partial entry
@@ -612,7 +612,7 @@ class Drafts {
 		if (!headers_sent()) header('Referrer-Policy: no-referrer');
 	}
 
-	/* ------------------------------------------------------------ admin (partial entries) */
+	/* --- admin (partial entries) */
 
 	private static function admin_guard() {
 		$fn = get_efbFunction();
@@ -663,7 +663,7 @@ class Drafts {
 		wp_send_json_success(array('success' => true, 'deleted' => $n), 200);
 	}
 
-	/* ------------------------------------------------------------ WordPress export / erase */
+	/* --- WordPress export / erase */
 
 	public static function register_exporter($exporters) {
 		$exporters['easy-form-builder-drafts'] = array('exporter_friendly_name' => __('Easy Form Builder saved and partial answers', 'easy-form-builder'), 'callback' => array(__CLASS__, 'export'));
@@ -804,7 +804,7 @@ class Drafts {
 		return Rate_Limit::delete_buckets($buckets);
 	}
 
-	/* ------------------------------------------------------------ markup */
+	/* --- markup */
 
 	/**
 	 * The "Save and continue later" button under the form's buttons (twin of

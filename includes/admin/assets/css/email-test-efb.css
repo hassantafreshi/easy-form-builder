@@ -76,7 +76,7 @@
 	--efb-est-tone-chip: rgba(192, 7, 81, 0.09);
 }
 
-/* Motion ---------------------------------------------------------------- */
+/* Motion --- */
 
 @keyframes efbEstSpin {
 	to {
@@ -102,7 +102,7 @@
 	}
 }
 
-/* Head ------------------------------------------------------------------ */
+/* Head --- */
 
 .efb-est__phase {
 	padding: 4px 11px;
@@ -115,7 +115,7 @@
 	white-space: nowrap;
 }
 
-/* Hero ------------------------------------------------------------------ */
+/* Hero --- */
 
 .efb-est__hero {
 	display: flex;
@@ -266,7 +266,7 @@
 	text-wrap: pretty;
 }
 
-/* Progress -------------------------------------------------------------- */
+/* Progress --- */
 
 .efb-est__progress {
 	display: flex;
@@ -306,7 +306,7 @@
 	white-space: nowrap;
 }
 
-/* The five-step rail ----------------------------------------------------- */
+/* The five-step rail --- */
 
 .efb-est__steps {
 	margin-block-start: 12px;
@@ -446,7 +446,7 @@
 	line-height: 1.6;
 }
 
-/* Notices ---------------------------------------------------------------- */
+/* Notices --- */
 
 .efb-est__note {
 	display: flex;
@@ -663,7 +663,7 @@
 	font-weight: 700;
 }
 
-/* Details tabs ----------------------------------------------------------- */
+/* Details tabs --- */
 
 .efb-est__details {
 	margin-block-start: 12px;
@@ -851,7 +851,7 @@
 	line-height: 1;
 }
 
-/* Foot ------------------------------------------------------------------- */
+/* Foot --- */
 
 .efb-est__foot {
 	display: flex;
@@ -1063,7 +1063,7 @@
 	padding-block-end: 6px;
 }
 
-/* Mobile ----------------------------------------------------------------- */
+/* Mobile --- */
 
 @media screen and (max-width: 600px) {
 	.efb-est__hero {

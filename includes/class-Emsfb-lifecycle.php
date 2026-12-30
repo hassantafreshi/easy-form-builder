@@ -91,7 +91,7 @@ class Lifecycle {
 	/** Most attachments or preview drafts handled per query (each round deletes what it read). */
 	const BATCH = 200;
 
-	/* ------------------------------------------------------------------ deactivation */
+	/* --- deactivation */
 
 	/** Remove every scheduled event of the plugin on this site. */
 	public static function clear_cron() {
@@ -132,7 +132,7 @@ class Lifecycle {
 		return $removed;
 	}
 
-	/* ------------------------------------------------------------------ uninstall */
+	/* --- uninstall */
 
 	/** Deletion of the plugin (uninstall.php). Each site decides for its own data. */
 	public static function uninstall() {

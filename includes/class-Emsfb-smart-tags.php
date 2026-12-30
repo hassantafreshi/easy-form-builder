@@ -148,7 +148,7 @@ class Smart_Tags {
 		return false;
 	}
 
-	/* ------------------------------------------------------------------ parse */
+	/* --- parse */
 
 	/**
 	 * The pieces of a text: ['t' => 'text', 'v' => '…'] and ['t' => 'tag', 'ns', 'arg', 'fb', 'hasfb', 'raw', 'legacy'].
@@ -220,7 +220,7 @@ class Smart_Tags {
 		return $arg === '' ? $tag['ns'] : $tag['ns'] . ':' . $arg;
 	}
 
-	/* ------------------------------------------------------------------ classify / clean */
+	/* --- classify / clean */
 
 	/**
 	 * Who decides a hidden template on submit:
@@ -270,7 +270,7 @@ class Smart_Tags {
 		return implode('', array_slice(preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY), 0, $n));
 	}
 
-	/* ------------------------------------------------------------------ resolve */
+	/* --- resolve */
 
 	/**
 	 * The text with every tag replaced by its value (or fallback), escaped for $mode:
@@ -469,7 +469,7 @@ class Smart_Tags {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------------ render (markup) */
+	/* --- render (markup) */
 
 	/**
 	 * The rendered HTML of a label, description, option text or heading. Static text is escaped (or kept
@@ -516,7 +516,7 @@ class Smart_Tags {
 		return array('value' => self::resolve($text, $ctx, 'text', $where), 'template' => '');
 	}
 
-	/* ------------------------------------------------------------------ redirect */
+	/* --- redirect */
 
 	/**
 	 * A redirect address with its tags resolved. Tags are encoded with rawurlencode and only taken after
@@ -575,7 +575,7 @@ class Smart_Tags {
 		return preg_match('#^https?://#i', $u) ? $u : '';
 	}
 
-	/* ------------------------------------------------------------------ save */
+	/* --- save */
 
 	/** One F08 key as the save stores it ('' = not set). */
 	public static function sanitize_key($k, $v) {
@@ -735,7 +735,7 @@ class Smart_Tags {
 		return preg_replace('#^(https?):/(?!/)#i', '$1://', $s);
 	}
 
-	/* ------------------------------------------------------------------ server context */
+	/* --- server context */
 
 	/**
 	 * The trusted context of one submission (the server's own values; the request only for what the visitor
@@ -965,7 +965,7 @@ class Smart_Tags {
 		return $p;
 	}
 
-	/* ------------------------------------------------------------------ WordPress */
+	/* --- WordPress */
 
 	public static function register() {
 		if (!function_exists('add_filter')) return;

@@ -218,7 +218,7 @@ class Receipt {
 		return $sent && $sent !== 'n';
 	}
 
-	/* ------------------------------------------------------------------ printable page */
+	/* --- printable page */
 
 	/** GET payments/receipt?p&s: the page, or a short "not available" page (404) for any other case. */
 	public static function rest( \WP_REST_Request $r ) {

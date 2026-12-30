@@ -193,7 +193,7 @@ if (!function_exists('efb_addon_state')) {
 	}
 }
 
-/* ------------------------------------------------------------------ legacy_gateway v1 (SPLIT §5.2) */
+/* --- legacy_gateway v1 (SPLIT §5.2) */
 
 if (!function_exists('efb_legacy_gateway_ready')) {
 	/**

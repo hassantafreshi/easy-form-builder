@@ -64,7 +64,7 @@ class Renewal_Reminder {
 		add_filter('efb_admin_localize_vars', array(__CLASS__, 'localize_vars'), 30, 2);
 	}
 
-	/* ------------------------------------------------------------------ clock, locale, helpers */
+	/* --- clock, locale, helpers */
 
 	public static function time() {
 		return self::$clock ? (int) call_user_func(self::$clock) : time();
@@ -169,7 +169,7 @@ class Renewal_Reminder {
 		return substr(sha1((string) $code . '|' . (int) $expires_at), 0, 16);
 	}
 
-	/* ------------------------------------------------------------------ A: the licence field */
+	/* --- A: the licence field */
 
 	/**
 	 * The `license` field of a licence answer, checked. Null when it is missing, of another version, or anything in
@@ -262,7 +262,7 @@ class Renewal_Reminder {
 		return $i;
 	}
 
-	/* ------------------------------------------------------------------ B: dates and stages */
+	/* --- B: dates and stages */
 
 	/**
 	 * What the site should say now.
@@ -415,7 +415,7 @@ class Renewal_Reminder {
 		return $n;
 	}
 
-	/* ------------------------------------------------------------------ D: the e-mail */
+	/* --- D: the e-mail */
 
 	/** Site name for text: entities decoded once; escaping is the caller's. */
 	private static function site_name() {
@@ -610,7 +610,7 @@ class Renewal_Reminder {
 		return $r === true || $r === 1;
 	}
 
-	/* ------------------------------------------------------------------ C: the notice */
+	/* --- C: the notice */
 
 	private static function screen_kind() {
 		$scr = function_exists('get_current_screen') ? get_current_screen() : null;
@@ -759,7 +759,7 @@ class Renewal_Reminder {
 		));
 	}
 
-	/* ------------------------------------------------------------------ E: the card of a site whose Pro is off */
+	/* --- E: the card of a site whose Pro is off */
 
 	/**
 	 * Why Pro is off (emsfb_pro 0), for the words of the card: expired (the server said deactive), not_found (the
@@ -837,7 +837,7 @@ class Renewal_Reminder {
 			. '<button type="button" class="efb btn-close" data-bs-dismiss="alert" aria-label="' . esc_attr__('Close', 'easy-form-builder') . '"></button></div>';
 	}
 
-	/* ------------------------------------------------------------------ G: AutoPilot / SitePilot, Settings */
+	/* --- G: AutoPilot / SitePilot, Settings */
 
 	/**
 	 * Read-only licence state for capabilities().plan.renewal: no renew link, no code, nothing an assistant could act

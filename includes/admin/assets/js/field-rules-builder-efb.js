@@ -48,7 +48,7 @@
   }
   const lock = (part) => (part && !plan(part) ? ' disabled aria-disabled="true"' : '');
 
-  /* ------------------------------------------------------------------ controls */
+  /* --- controls */
   function textEl(r, idset, id, key, label, opts) {
     opts = opts || {};
     const v = r && typeof r[key] === 'string' ? r[key] : '';
@@ -89,7 +89,7 @@
     </div>`;
   }
 
-  /* ------------------------------------------------------------------ sections */
+  /* --- sections */
 
   /** The rules whose message the owner may write for this field (placeholder = the default text). */
   function msgRules(r) {
@@ -415,7 +415,7 @@
     return wordsEls(r, idset) + patternEls(r, idset) + domainEls(r, idset) + passwordEls(r, idset) + datalistEls(r, idset) + nameAttrEls(r, idset) + efbFieldRulesMsgEls(indx, idset);
   }
 
-  /* ------------------------------------------------------------------ handler */
+  /* --- handler */
 
   /** One control changed: write the field row by the server's rules (EfbRules.sanitizeKey). */
   function efb_fr_change_efb(el) {
@@ -467,7 +467,7 @@
     }, true);
   }
 
-  /* ------------------------------------------------------------------ canvas preview */
+  /* --- canvas preview */
 
   /** The F03 pieces of every field on the canvas and in the PC / mobile preview (same markup as the page). */
   function efb_fr_decorate_efb(scope) {

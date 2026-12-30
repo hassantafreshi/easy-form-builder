@@ -78,7 +78,7 @@ class Entries {
 		add_filter('efb_capabilities', array(__CLASS__, 'capabilities'), 28, 2);
 	}
 
-	/* ------------------------------------------------------------ schema (A) */
+	/* --- schema (A) */
 
 	/** CREATE TABLE statements of the three tables (dbDelta format, as Install creates them). */
 	public static function ddl($prefix, $charset_collate = '') {
@@ -193,7 +193,7 @@ class Entries {
 		return ' AND ' . ($alias !== '' ? $alias . '.' : '') . 'entry_status = 0';
 	}
 
-	/* ------------------------------------------------------------ access */
+	/* --- access */
 
 	/** The plugin's entries capability (manage_options or the plugin's own Emsfb role capability). */
 	public static function can() {
@@ -246,7 +246,7 @@ class Entries {
 		return is_array($v) ? $v : null;
 	}
 
-	/* ------------------------------------------------------------ the list (B) */
+	/* --- the list (B) */
 
 	const TABS = array('all', 'unread', 'starred', 'pending', 'closed', 'spam', 'trash');
 	const PER_PAGE = array(20, 50, 100);
@@ -645,7 +645,7 @@ class Entries {
 		), 200);
 	}
 
-	/* ------------------------------------------------------------ plans (spec §13) */
+	/* --- plans (spec §13) */
 
 	/**
 	 * Plan of each part (spec §13; filter efb_entries_plan). Free: the list, tabs, search, dates, star, spam,
@@ -704,7 +704,7 @@ class Entries {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------ settings */
+	/* --- settings */
 
 	/** Global settings of F14 (emsfb_setting) and their defaults. */
 	public static function setting_defaults() {
@@ -773,7 +773,7 @@ class Entries {
 		return function_exists('apply_filters') ? max(1, (int) apply_filters('efb_export_sync_max', 20000)) : 20000;
 	}
 
-	/* ------------------------------------------------------------ star, read, spam, trash (C) */
+	/* --- star, read, spam, trash (C) */
 
 	const OPS = array('read', 'unread', 'star', 'unstar', 'spam', 'unspam', 'trash', 'restore', 'delete');
 
@@ -1039,7 +1039,7 @@ class Entries {
 		}
 	}
 
-	/* ------------------------------------------------------------ notes and history (D) */
+	/* --- notes and history (D) */
 
 	const NOTE_MAX = 5000;
 
@@ -1158,7 +1158,7 @@ class Entries {
 		wp_send_json_success(array('success' => true, 'msg_id' => $msg, 'notes' => self::notes_of($msg), 'log' => self::log_of($msg, $form)), 200);
 	}
 
-	/* ------------------------------------------------------------ export, CSV and XLSX (H) */
+	/* --- export, CSV and XLSX (H) */
 
 	/** Entry details a person may add to an export (spec §8.6; _seq comes with phase 2 §15.1). */
 	const EXPORT_META = array('_track', '_date', '_status', '_read', '_star', '_ip', '_notes', '_edited', '_pay', '_pay_status', '_tid', '_coupon', '_discount', '_tax', '_fee');
@@ -1562,7 +1562,7 @@ class Entries {
 		exit;
 	}
 
-	/* ------------------------------------------------------------ edit (F) */
+	/* --- edit (F) */
 
 	/** Types an administrator may change (spec §4.3). File types: remove or replace a file. */
 	const EDIT_TYPES = array('text', 'textarea', 'email', 'tel', 'url', 'number', 'range', 'prcfld', 'date', 'pdate', 'ardate', 'color', 'select', 'radio',
@@ -1930,7 +1930,7 @@ class Entries {
 		wp_send_json_success(array('success' => true, 'url' => is_ssl() ? str_replace('http://', 'https://', $up['url']) : $up['url'], 'name' => wp_basename($up['file'])), 200);
 	}
 
-	/* ------------------------------------------------------------ print (I) */
+	/* --- print (I) */
 
 	const PRINT_MAX = 50;
 
@@ -1956,7 +1956,7 @@ class Entries {
 		wp_send_json_success(array('success' => true, 'entries' => $out), 200);
 	}
 
-	/* ------------------------------------------------------------ resend (G) */
+	/* --- resend (G) */
 
 	/** Resend: at most this many entries per request, this many sends of one entry per hour, this many custom addresses. */
 	const RESEND_MAX = 50;
@@ -2085,7 +2085,7 @@ class Entries {
 		wp_send_json_success(array('success' => $sent > 0, 'results' => $r, 'count' => $count, 'm' => $m, 'code' => $sent > 0 ? '' : (in_array('limit', $v, true) ? 'efb_resend_limit' : 'efb_resend_failed')), 200);
 	}
 
-	/* ------------------------------------------------------------ assistants: read-only API (SitePilot entries.read) */
+	/* --- assistants: read-only API (SitePilot entries.read) */
 
 	/** The stored status and read state as the API names them (contract §5.5). */
 	const API_STATUS = array(0 => 'active', 1 => 'spam', 2 => 'trash');
@@ -2303,7 +2303,7 @@ class Entries {
 		return (int) $wpdb->query($wpdb->prepare("DELETE FROM `{$t}` WHERE msg_id = 0 AND action = %s AND `date` < %s", 'api_read', $cut));
 	}
 
-	/* ------------------------------------------------------------ statistics (J) and their backfill (A) */
+	/* --- statistics (J) and their backfill (A) */
 
 	private static function today() {
 		return function_exists('wp_date') ? wp_date('Y-m-d') : gmdate('Y-m-d');

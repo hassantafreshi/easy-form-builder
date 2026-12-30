@@ -88,7 +88,7 @@ class Builder_Api {
 		return array($rows, $warnings);
 	}
 
-	/* ---------------------------------------------------------------- B5 */
+	/* --- B5 */
 
 	/**
 	 * B5: the admins' SMS numbers, checked on the server as the builder checks them
@@ -123,7 +123,7 @@ class Builder_Api {
 		return false;
 	}
 
-	/* ---------------------------------------------------------------- B4 */
+	/* --- B4 */
 
 	/** The fixed field ids the public login / registration handlers read. */
 	public static function auth_field_ids($type) {
@@ -146,7 +146,7 @@ class Builder_Api {
 		return $missing;
 	}
 
-	/* ---------------------------------------------------------------- B3 */
+	/* --- B3 */
 
 	const PLAN_RANK = array('free' => 0, 'free_plus' => 1, 'pro' => 2);
 
@@ -513,7 +513,7 @@ class Builder_Api {
 		return $set;
 	}
 
-	/* ---------------------------------------------------------------- B8 */
+	/* --- B8 */
 
 	/** Settings without secrets: gateway secret keys, the licence, tokens, passwords, the CAPTCHA add-ons' settings. */
 	public static function redact_settings($settings) {
@@ -552,7 +552,7 @@ class Builder_Api {
 		);
 	}
 
-	/* ---------------------------------------------------------------- B7 */
+	/* --- B7 */
 
 	/**
 	 * B7: the price of a price field (prcfld) that a logic rule computes (calculate,
@@ -674,7 +674,7 @@ class Builder_Api {
 		return false;
 	}
 
-	/* ---------------------------------------------------------------- B6 */
+	/* --- B6 */
 
 	const LOGIC_ACTIONS = array('show_field', 'hide_field', 'set_required', 'set_optional', 'enable_field', 'disable_field', 'show_step', 'hide_step', 'jump_to_step', 'set_value', 'copy_value', 'calculate', 'clear_value', 'show_message', 'set_placeholder', 'set_help', 'set_label', 'focus_field', 'scroll_to_field', 'block_submit', 'end_form');
 	const LOGIC_COMPARES = array('is', 'is_not', 'contains', 'not_contains', 'starts_with', 'ends_with', 'gt', 'gte', 'lt', 'lte', 'between', 'not_between', 'is_empty', 'is_not_empty', 'is_paid', 'is_not_paid', 'amount_eq', 'amount_gt', 'amount_lt', 'date_before', 'date_after', 'date_between',
@@ -926,7 +926,7 @@ class Builder_Api {
 		return (!$expect_operand && $depth === 0) ? true : 'formula_syntax';
 	}
 
-	/* ---------------------------------------------------------------- B2 */
+	/* --- B2 */
 
 	private static $templates_cache = null;
 

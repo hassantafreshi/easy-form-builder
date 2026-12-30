@@ -2,7 +2,7 @@
    versions, export / import (includes/admin/assets/js/productivity-efb.js).
    Logical properties only, so the same rules serve right-to-left admin pages. */
 
-/* ---------------------------------------------------------------- palette search */
+/* --- palette search */
 .efb-palette-search { position: relative; margin: .5rem .25rem .25rem; }
 .efb-palette-search .efb-palette-search-icon { position: absolute; inset-inline-start: .75rem; top: .6rem; color: #6c757d; pointer-events: none; font-size: .9rem; }
 .efb-palette-search input.efb-palette-search-input { padding-inline-start: 2.1rem; min-height: 38px; border-radius: 10px; font-size: .9rem; }
@@ -11,18 +11,18 @@
 .efb-palette-live.efb-pd-miss { color: #b02a37; }
 .efb.tag.efb-search-miss { display: none !important; }
 
-/* ---------------------------------------------------------------- sentences with inserted values */
+/* --- sentences with inserted values */
 .efb-pd-sent { unicode-bidi: plaintext; }
 .efb-pd-sent bdi { unicode-bidi: isolate; font-weight: 600; }
 
-/* ---------------------------------------------------------------- toolbar */
+/* --- toolbar */
 .efb-pd-tools { display: flex; align-items: center; gap: .15rem; flex-wrap: wrap; }
 .efb-pd-nav.btn { display: inline-flex; align-items: center; gap: .3rem; min-height: 38px; min-width: 38px; justify-content: center; }
 .efb-pd-nav.btn[disabled], .efb-pd-nav.btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .efb-pd-nav .efb-pd-nav-label { font-size: .85rem; }
 @media (max-width: 1199px) { .efb-pd-nav .efb-pd-nav-label { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 
-/* ---------------------------------------------------------------- dialogs */
+/* --- dialogs */
 .efb-pd-back { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 100050; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .efb-pd-dlg { background: #fff; color: #212529; border-radius: 14px; box-shadow: 0 20px 50px rgba(0, 0, 0, .25); width: 100%; max-width: 640px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; outline: none; text-align: start; }
 .efb-pd-dlg.efb-pd-wide { max-width: 900px; }
@@ -62,7 +62,7 @@
   .efb-pd-table th, .efb-pd-table td { border: 0; padding: .15rem .25rem; }
 }
 
-/* ---------------------------------------------------------------- versions */
+/* --- versions */
 .efb-pd-revtable td { font-size: .85rem; }
 .efb-pd-acts { white-space: nowrap; }
 .efb-pd-acts .btn { margin-inline-end: .25rem; margin-block: .15rem; }

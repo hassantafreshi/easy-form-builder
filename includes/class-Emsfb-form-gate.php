@@ -114,7 +114,7 @@ class Form_Gate {
 		update_option(self::RESEED_OPTION, self::RESEED_V, true);
 	}
 
-	/* ------------------------------------------------------------ settings */
+	/* --- settings */
 
 	private static function digits($v) {
 		$v = is_scalar($v) ? (string) $v : '';
@@ -209,7 +209,7 @@ class Form_Gate {
 		return null;
 	}
 
-	/* ------------------------------------------------------------ weekly hours (phase 2, A1) */
+	/* --- weekly hours (phase 2, A1) */
 
 	/**
 	 * 'DAYS@HH:MM-HH:MM;…' (days 0 = Sunday … 6 = Saturday, like date('w')) → [[days[], start min, end min], …].
@@ -363,7 +363,7 @@ class Form_Gate {
 		return $cfg['total'] > 0 || $cfg['open'] !== null || $cfg['close'] !== null || ($cfg['members_only'] && $cfg['roles']) || self::person_dims($cfg) || !empty($cfg['weekly']);
 	}
 
-	/* ------------------------------------------------------------ time */
+	/* --- time */
 
 	public static function tz() {
 		if (function_exists('wp_timezone')) return wp_timezone();
@@ -442,7 +442,7 @@ class Form_Gate {
 		return $d === $s ? $s : preg_replace('/(?<=\p{Nd})\P{Nd}+(?=\p{Nd})/u', '٬', $d); // QA r21: "۵٬۰۰۰", not "۵,۰۰۰"
 	}
 
-	/* ------------------------------------------------------------ counts */
+	/* --- counts */
 
 	private static function payments_ready() {
 		global $wpdb;
@@ -498,7 +498,7 @@ class Form_Gate {
 		self::$count_cache = array();
 	}
 
-	/* ------------------------------------------------------------ context */
+	/* --- context */
 
 	/** The visitor of this request. $extra overrides (t0, cookie, tests). */
 	public static function context($fid, array $extra = array()) {
@@ -560,7 +560,7 @@ class Form_Gate {
 		return (strpos($v, '@') === false || strlen($v) > 254) ? '' : $v;
 	}
 
-	/* ------------------------------------------------------------ decisions */
+	/* --- decisions */
 
 	/**
 	 * The state of a form for a visitor: open | pending | closed | full | limited | role.
@@ -759,7 +759,7 @@ class Form_Gate {
 		return $g;
 	}
 
-	/* ------------------------------------------------------------ submit */
+	/* --- submit */
 
 	/** Days after which a per-person counter is forgotten: the form's (or the site's) retention, 0 = never. */
 	public static function retention_days($fid) {
@@ -848,7 +848,7 @@ class Form_Gate {
 		));
 	}
 
-	/* ------------------------------------------------------------ payments */
+	/* --- payments */
 
 	/** A pending-payment entry keeps its claims until the payment ends (see the class comment). */
 	public static function hold_save($msg_id, $fid, array $claims) {
@@ -932,7 +932,7 @@ class Form_Gate {
 		return $r;
 	}
 
-	/* ------------------------------------------------------------ admin */
+	/* --- admin */
 
 	/** efb_entries_purged: a deleted entry frees its place (the total is rebuilt from the entries). */
 	public static function on_entries_purged($ids, $mode = 'delete', $out = array(), $form_ids = array()) {
@@ -944,7 +944,7 @@ class Form_Gate {
 		self::flush_cache();
 	}
 
-	/* ------------------------------------------------------------ claims ledger (phase 2, A2) */
+	/* --- claims ledger (phase 2, A2) */
 
 	const LEDGER = 'emsfb_gclaim_';
 
@@ -1216,7 +1216,7 @@ class Form_Gate {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------ render */
+	/* --- render */
 
 	/** Icon of each state (Bootstrap Icons, decorative). */
 	const ICONS = array('open' => 'bi-check2-circle', 'pending' => 'bi-hourglass-split', 'closed' => 'bi-calendar-x', 'full' => 'bi-people-fill', 'limited' => 'bi-person-check', 'role' => 'bi-shield-lock-fill', 'hours' => 'bi-clock-history', 'locked' => 'bi-lock-fill');

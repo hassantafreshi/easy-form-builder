@@ -168,7 +168,7 @@ class Form_Access {
 		add_filter('efb_submit_confirmation', array(__CLASS__, 'confirmation'), 10, 3);
 	}
 
-	/* ------------------------------------------------------------ settings */
+	/* --- settings */
 
 	public static function ascii($v) {
 		return strtr((string) $v, array(
@@ -342,7 +342,7 @@ class Form_Access {
 		return is_array($o) && isset($o['pw']) && is_string($o['pw']) ? $o['pw'] : '';
 	}
 
-	/* ------------------------------------------------------------ texts */
+	/* --- texts */
 
 	public static function texts(array $keys) {
 		$defaults = array(
@@ -393,7 +393,7 @@ class Form_Access {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------ providers and session */
+	/* --- providers and session */
 
 	/** id => Access_Provider (filter efb_access_providers; core gives password and age). */
 	public static function providers() {
@@ -494,7 +494,7 @@ class Form_Access {
 		return $p !== null && $p['scope'] === 'view_fill';
 	}
 
-	/* ------------------------------------------------------------ rate limit helpers */
+	/* --- rate limit helpers */
 
 	/** Seconds until this visitor may try again (0 = now): $max failures per $window seconds per address. */
 	public static function fail_wait($scope, $max, $window, $key = null) {
@@ -559,7 +559,7 @@ class Form_Access {
 		return array('ok' => false, 'code' => 'efb_access_locked', 'message' => str_replace('%s', Form_Gate::fmt_number($min), self::texts(array('accTooMany'))['accTooMany']), 'retry_after' => (int) $seconds);
 	}
 
-	/* ------------------------------------------------------------ render */
+	/* --- render */
 
 	private static function e($s) {
 		return function_exists('esc_html') ? esc_html((string) $s) : htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
@@ -624,7 +624,7 @@ class Form_Access {
 		return $h;
 	}
 
-	/* ------------------------------------------------------------ REST */
+	/* --- REST */
 
 	public static function rest_routes() {
 		foreach (array('unlock' => 'rest_unlock', 'me' => 'rest_me', 'reset' => 'rest_reset', 'start' => 'rest_start') as $path => $cb) {
@@ -720,7 +720,7 @@ class Form_Access {
 		return new \WP_REST_Response(array('ok' => true, 'reload' => true), 200);
 	}
 
-	/* ------------------------------------------------------------ time limit */
+	/* --- time limit */
 
 	private static function tl_name($fid) {
 		return 'efb_tl_' . (int) $fid;
@@ -822,7 +822,7 @@ class Form_Access {
 		if (!empty($s['p']) && isset($s['tl'])) { unset($s['tl']); self::session_put($fid, $s); }
 	}
 
-	/* ------------------------------------------------------------ submit */
+	/* --- submit */
 
 	/**
 	 * Form_Gate::reserve_for_submit(): every check again at the submit. The time limit (efb_time_up), each provider
@@ -933,7 +933,7 @@ class Form_Access {
 		$wpdb->insert($wpdb->prefix . Entries::NOTES, array('msg_id' => (int) $msg_id, 'user_id' => 0, 'note' => $m, 'date' => function_exists('wp_date') ? wp_date('Y-m-d H:i:s') : gmdate('Y-m-d H:i:s')));
 	}
 
-	/* ------------------------------------------------------------ endings */
+	/* --- endings */
 
 	/**
 	 * efb_submit_confirmation (core's get_conditional_confirmation_result(), when the logic add-on has no rule):
@@ -982,7 +982,7 @@ class Form_Access {
 		return false;
 	}
 
-	/* ------------------------------------------------------------ public assets */
+	/* --- public assets */
 
 	/** efb_public_enqueue: the visitor script and styles when a form on the page uses a phase-2 key. */
 	public static function enqueue($deps, $json = null, $ver = '') {
@@ -1007,7 +1007,7 @@ class Form_Access {
 		if (class_exists('\\Emsfb\\Cache_Compat')) Cache_Compat::bypass();
 	}
 
-	/* ------------------------------------------------------------ registry */
+	/* --- registry */
 
 	/** efb_capabilities: the phase-2 settings (all free in core) and the P24 contract. */
 	public static function capabilities($out, $args = array()) {

@@ -61,7 +61,7 @@ class Form_Css {
 		return $out === '' ? '' : "\n" . str_replace('<', '', $out) . "\n";
 	}
 
-	/* ------------------------------------------------------------ cleaning */
+	/* --- cleaning */
 
 	public static function sanitize($css) {
 		if (!is_string($css) || $css === '' || strlen($css) > self::MAX) return '';

@@ -54,7 +54,7 @@ class A11y {
 		return function_exists('apply_filters') ? apply_filters('efb_form_defaults', $d, (int) $steps) : $d;
 	}
 
-	/* ------------------------------------------------------------------ save */
+	/* --- save */
 
 	public static function is_key($k) { return in_array($k, self::FORM_KEYS, true) || in_array($k, self::FIELD_KEYS, true); }
 
@@ -77,7 +77,7 @@ class A11y {
 		return in_array($m[4], self::TOKENS, true) ? $v : '';
 	}
 
-	/* ------------------------------------------------------------------ render */
+	/* --- render */
 
 	/**
 	 * The autocomplete of a field: its own key, else the type's (a register form or a confirmed password: new-password);
@@ -112,7 +112,7 @@ class A11y {
 		return '<legend class="efb efb-vh">' . esc_html($s) . '</legend>';
 	}
 
-	/* ------------------------------------------------------------------ AutoPilot / SitePilot */
+	/* --- AutoPilot / SitePilot */
 
 	public static function capabilities($out, $args = array()) {
 		if (!is_array($out) || !isset($out['features']) || !is_array($out['features'])) return $out;

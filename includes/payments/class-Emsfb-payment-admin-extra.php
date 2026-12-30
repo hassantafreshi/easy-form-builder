@@ -91,7 +91,7 @@ class Admin_Coupons {
 		return function_exists( 'wp_date' ) ? wp_date( 'Y-m-d', $ts ) : gmdate( 'Y-m-d', $ts );
 	}
 
-	/* ------------------------------------------------------------------ screen */
+	/* --- screen */
 
 	public static function tab() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- screen parameters and the message after a redirect
@@ -243,7 +243,7 @@ class Admin_Coupons {
 		wp_print_inline_script_tag( '(function(){var f=document.querySelector(".efb-cpn-form");if(!f)return;var s=function(){var k=(f.querySelector(\'input[name="kind"]:checked\')||{}).value||"percent";f.querySelectorAll("[data-efb-kind]").forEach(function(n){n.hidden=n.getAttribute("data-efb-kind")!==k;});};f.addEventListener("change",s);s();var e=document.getElementById("efbCpnErr");if(e){var b=f.querySelector("[aria-invalid=true]");if(b)b.focus();}})();' );
 	}
 
-	/* ------------------------------------------------------------------ actions */
+	/* --- actions */
 
 	/** The posted form as Coupons::sanitize() input. */
 	public static function input( array $p ) {

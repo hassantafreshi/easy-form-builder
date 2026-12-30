@@ -50,7 +50,7 @@
     </div>`;
   }
 
-  /* ------------------------------------------------------------------ A: review page (form settings) */
+  /* --- A: review page (form settings) */
 
   /** The review settings in the form panel (show_setting_window_efb case 'formSet'). */
   function efbLayoutFormEls() {
@@ -70,7 +70,7 @@
     </div>`;
   }
 
-  /* ------------------------------------------------------------------ B: sections */
+  /* --- B: sections */
 
   const attr = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   /**
@@ -142,7 +142,7 @@
     try { if (typeof EFBRich !== 'undefined') (root || document).querySelectorAll('textarea[data-rte="1"]').forEach((ta) => { if (!ta.closest('#dropZoneEFB')) EFBRich.mount(ta); }); } catch (e) { /* plain textareas */ }
   }
 
-  /* ------------------------------------------------------------------ F10 phase 2: the PDF viewer */
+  /* --- F10 phase 2: the PDF viewer */
 
   const PDF_HEIGHTS = ['300', '450', '600', '800'];
   /** Hosts of PDFs picked from the media library in this session (an offloaded library answers with its CDN host). */
@@ -244,7 +244,7 @@
     frame.open();
   }
 
-  /* ------------------------------------------------------------------ C: rich text */
+  /* --- C: rich text */
 
   /** Whether a plan part is open on this site (the registry efb_var.capabilities, else efb_var.pro). */
   const planOk = (key, fallback) => (typeof efb_capability_available_efb === 'function' ? efb_capability_available_efb(key, fallback) : fallback);
@@ -293,7 +293,7 @@
     } else if (!attrs && badge) badge.remove();
   }
 
-  /* ------------------------------------------------------------------ D: who sees a field */
+  /* --- D: who sees a field */
 
   const NO_VIS_TYPES = ['form', 'step', 'option', 'r_matrix', 'buttonNav', 'steps'];
   const VIS_FIXED_IDS = ['emaillogin', 'passwordlogin', 'usernameRegisterEFB', 'passwordRegisterEFB', 'repasswordRegisterEFB', 'emailRegisterEFB'];
@@ -346,7 +346,7 @@
 
   /* E: the typed signature's settings and canvas are the Typed Signature add-on's (AdnTSG, SPLIT §7). */
 
-  /* ------------------------------------------------------------------ change handler */
+  /* --- change handler */
 
   /** change_el_edit_Efb for the F10 controls. Returns false when nothing was written. */
   function efbLayoutBuilderChange(el, indx) {

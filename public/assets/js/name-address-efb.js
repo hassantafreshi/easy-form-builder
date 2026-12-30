@@ -48,7 +48,7 @@
     return { ok: true, value: v, code: '' };
   }
 
-  /* ---------------- display (P22) ---------------- */
+  /* --- display (P22) --- */
 
   function sep(locale) {
     var l = String(locale || (W.efb_var && W.efb_var.wp_lan) || (typeof document !== 'undefined' && document.documentElement.lang) || 'en').slice(0, 2).toLowerCase();
@@ -108,7 +108,7 @@
     return addressText(g.set, g.parts, locale, multiline, g.labels);
   }
 
-  /* ---------------- the form ---------------- */
+  /* --- the form --- */
 
   function T(k, fb) { var t = (W.efb_var && W.efb_var.text) || (W.ajax_object_efm && W.ajax_object_efm.text) || {}; return t[k] || fb; }
   function defOf(el) {

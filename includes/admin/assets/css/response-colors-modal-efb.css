@@ -1,4 +1,4 @@
-/* ==========================================================================
+/* ===
  * Colors & Fonts dialog (the response box palette editor)
  *
  * Loaded after modal-system-efb.css on purpose: this file reshapes the shared
@@ -20,11 +20,11 @@
  * Boxes: wp-admin sets no global box-sizing, so a width here would be
  * content-box and overflow its column. Everything the dialog paints is
  * border-box, declared once at the top of the body block.
- * ========================================================================== */
+ * === */
 
-/* --------------------------------------------------------------------------
+/* ---
  * The shell, widened
- * ----------------------------------------------------------------------- */
+ * --- */
 
 /* Beats .modal-dialog.save-efb{max-width:70%!important} and the 90% that
    min-1200-style.css forces on every dialog under 1200px; the width keeps a
@@ -89,9 +89,9 @@
 	color: #657096;
 }
 
-/* --------------------------------------------------------------------------
+/* ---
  * Body: two panes that scroll independently
- * ----------------------------------------------------------------------- */
+ * --- */
 
 #settingModalEfb .efb-clr-dialog .efb.modal-body {
 	padding: 0 !important;
@@ -172,14 +172,14 @@
 	}
 }
 
-/* --------------------------------------------------------------------------
+/* ---
  * Controls reset
  *
  * wp-admin styles bare input/select/button on every admin screen (borders,
  * min-heights, a background arrow on selects). Bootstrap is namespaced to
  * .efb here, so this dialog opts out of both by carrying neither, and states
  * what it wants instead.
- * ----------------------------------------------------------------------- */
+ * --- */
 
 /* Only the properties every control here wants. Border, background and
    padding are deliberately absent: a "button {border:none}" is (0,1,1) and
@@ -237,9 +237,9 @@
 	border-radius: 6px;
 }
 
-/* --------------------------------------------------------------------------
+/* ---
  * Preview pane
- * ----------------------------------------------------------------------- */
+ * --- */
 
 .efb-clr-viewbar {
 	display: flex;
@@ -374,7 +374,7 @@
 	display: none !important;
 }
 
-/* Message card ---------------------------------------------------------- */
+/* Message card --- */
 
 .efb-clr-card {
 	border-radius: 14px;
@@ -473,7 +473,7 @@
 	font-size: 0.95em;
 }
 
-/* Reply card ------------------------------------------------------------ */
+/* Reply card --- */
 
 .efb-clr-card__title {
 	display: flex;
@@ -548,7 +548,7 @@
 	box-shadow: none;
 }
 
-/* Code finder card ------------------------------------------------------ */
+/* Code finder card --- */
 
 .efb-clr-track {
 	border-radius: 16px;
@@ -636,7 +636,7 @@
 	margin-inline-end: 7px;
 }
 
-/* Scope note ------------------------------------------------------------ */
+/* Scope note --- */
 
 .efb-clr-note {
 	display: flex;
@@ -656,9 +656,9 @@
 	font-size: 13px;
 }
 
-/* --------------------------------------------------------------------------
+/* ---
  * Rail
- * ----------------------------------------------------------------------- */
+ * --- */
 
 .efb-clr-lbl {
 	font-size: 11.5px;
@@ -779,7 +779,7 @@
 	color: #3644d2;
 }
 
-/* Active part panel ----------------------------------------------------- */
+/* Active part panel --- */
 
 .efb-clr-panel {
 	border: 1px solid #ecedf5;
@@ -890,7 +890,7 @@
 	box-shadow: 0 0 0 3px rgba(224, 36, 94, 0.12);
 }
 
-/* Typography part ------------------------------------------------------- */
+/* Typography part --- */
 
 .efb-clr-type {
 	grid-column: 1 / -1;
@@ -995,7 +995,7 @@
 	text-align: start;
 }
 
-/* --------------------------------------------------------------------------
+/* ---
  * Footer
  *
  * The footer is appended beside the body as #modal-footer-efb, the id the
@@ -1003,7 +1003,7 @@
  * it sits in the content column. That class right-aligns its children in a
  * .75rem band, so the layout is restated here through the shell's id - the
  * same thing modal-system-efb.css does for the confirm footer.
- * ----------------------------------------------------------------------- */
+ * --- */
 
 #settingModalEfb #modal-footer-efb.efb-clr-foot {
 	display: flex;
@@ -1117,12 +1117,12 @@
 	}
 }
 
-/* --------------------------------------------------------------------------
+/* ---
  * Toast
  *
  * Fixed to the viewport, above the dialog's own z-index so it is not clipped
  * by the shell's overflow:hidden.
- * ----------------------------------------------------------------------- */
+ * --- */
 
 .efb-clr-toast {
 	position: fixed;
@@ -1155,9 +1155,9 @@
 	background: #c00751;
 }
 
-/* --------------------------------------------------------------------------
+/* ---
  * Narrow screens
- * ----------------------------------------------------------------------- */
+ * --- */
 
 @media (max-width: 575px) {
 	#settingModalEfb .efb-clr-dialog .efb.modal-header.efb {

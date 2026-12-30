@@ -42,7 +42,7 @@ class Address_Schemes {
 		add_filter('efb_smart_tags_entry', array(__CLASS__, 'smart_entry'), 12, 2);
 	}
 
-	/* ------------------------------------------------------------------ {name:…} (phase 2) */
+	/* --- {name:…} (phase 2) */
 
 	/** Locales that say the family name first ({name:<grp>} and :full). */
 	const FAMILY_FIRST = array('ja', 'zh', 'ko', 'hu', 'vi');
@@ -98,7 +98,7 @@ class Address_Schemes {
 		wp_send_json_success(array('kind' => $kind, 'format' => $fmt));
 	}
 
-	/* ------------------------------------------------------------------ data */
+	/* --- data */
 
 	public static function data() {
 		if (self::$data !== null) return self::$data;
@@ -143,7 +143,7 @@ class Address_Schemes {
 		return null;
 	}
 
-	/* ------------------------------------------------------------------ save */
+	/* --- save */
 
 	public static function is_key($k) { return in_array($k, self::KEYS, true); }
 
@@ -165,7 +165,7 @@ class Address_Schemes {
 		return '';
 	}
 
-	/* ------------------------------------------------------------------ values */
+	/* --- values */
 
 	public static function latin_digits($s) {
 		return strtr((string) $s, array('۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
@@ -213,7 +213,7 @@ class Address_Schemes {
 		return array('ok' => true, 'value' => $v, 'code' => '');
 	}
 
-	/* ------------------------------------------------------------------ submit */
+	/* --- submit */
 
 	/**
 	 * Before the required check: a Saudi group in "short address or full address" mode with a short code sent needs no
@@ -473,7 +473,7 @@ class Address_Schemes {
 		return array('ok' => true, 'rows' => $rows, 'm' => '', 'field_id' => '', 'code' => '');
 	}
 
-	/* ------------------------------------------------------------------ display (F20 P22) */
+	/* --- display (F20 P22) */
 
 	/** Rows of an answer → its name / address groups, in order: grp, kind, set (format or scheme), parts, labels, full (stored line). */
 	public static function groups(array $rows, array $labels = array()) {
@@ -562,7 +562,7 @@ class Address_Schemes {
 		return implode($multiline ? "\n" : $sep, $out);
 	}
 
-	/* ------------------------------------------------------------------ page */
+	/* --- page */
 
 	/** Attributes of a text part's input (name or address); '' for any other row. */
 	public static function input_attrs($vj) {
@@ -666,7 +666,7 @@ class Address_Schemes {
 		return array('v' => self::VERSION, 'schemes' => $sch, 'names' => $fmt, 'words' => isset($d['floor_words']) ? $d['floor_words'] : array());
 	}
 
-	/* ------------------------------------------------------------------ builder, AutoPilot, SitePilot */
+	/* --- builder, AutoPilot, SitePilot */
 
 	/** Whether the Address & Postal add-on (AdnADR) is active (its search, postcode lookup and postal masks). */
 	public static function adr_active() {

@@ -84,7 +84,7 @@ class Split {
 		return $vars;
 	}
 
-	/* ------------------------------------------------------------------------- contracts core still has */
+	/* --- contracts core still has */
 
 	/**
 	 * The contracts whose feature is still part of this core (provider "core"). Each SPLIT subtask removes its
@@ -96,7 +96,7 @@ class Split {
 		return $c;
 	}
 
-	/* --------------------------------------------------------------------------------------------- types */
+	/* --- types */
 
 	/** Legacy gateway field types and their add-on (contract legacy_gateway v1, filter efb_legacy_gateway_types). */
 	public static function legacy_types() {
@@ -151,7 +151,7 @@ class Split {
 		return Addon_Catalog::state($code, function_exists('get_setting_Emsfb') ? get_setting_Emsfb('decoded') : null);
 	}
 
-	/* --------------------------------------------------------------------------------------- registry */
+	/* --- registry */
 
 	/** efb_capabilities: the add-on of every moved entry, and capabilities.split. */
 	public static function capabilities($out, $args = array()) {
@@ -311,7 +311,7 @@ class Split {
 		return '';
 	}
 
-	/* ------------------------------------------------------------------------------------ upgrade scan */
+	/* --- upgrade scan */
 
 	public static function scan_state() {
 		$s = function_exists('get_option') ? get_option(self::OPTION, array()) : array();
@@ -471,7 +471,7 @@ class Split {
 		wp_send_json_success(array());
 	}
 
-	/* ------------------------------------------------------------------------------ notice and badge */
+	/* --- notice and badge */
 
 	/**
 	 * The forms that use an add-on that is not usable now: form_id => [{addon, name, state}].

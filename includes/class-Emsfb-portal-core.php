@@ -53,7 +53,7 @@ class Portal_Core {
 	/** Answer types never shown to the owner (secrets, raw data, the page link). */
 	const HIDDEN_TYPES = array('password', 'pswRegister', 'pswLogin', 'w_link', 'payment', 'html', 'heading', 'pdfview', 'link', 'step', 'captcha_v2');
 
-	/* ================================================================ registry */
+	/* === registry */
 
 	public static function register() {
 		add_filter('efb_capabilities', array(__CLASS__, 'capabilities'), 40, 2);
@@ -114,7 +114,7 @@ class Portal_Core {
 		return array_values(array_merge(self::FEATURES, self::FEATURES_MINOR));
 	}
 
-	/* ================================================================ guard, policy, errors */
+	/* === guard, policy, errors */
 
 	/** Whether the portal plugin is on (it answers true on efb_portal_active) and the owner index's table is there. */
 	public static function active() {
@@ -171,7 +171,7 @@ class Portal_Core {
 		return hash('sha256', implode('|', $h));
 	}
 
-	/* ================================================================ P7: sign-in code, proofs, identity */
+	/* === P7: sign-in code, proofs, identity */
 
 	private static function psid($ctx) {
 		$p = isset($ctx['psid']) && is_scalar($ctx['psid']) ? (string) $ctx['psid'] : '';
@@ -330,7 +330,7 @@ class Portal_Core {
 		return $out;
 	}
 
-	/* ================================================================ ownership, entries */
+	/* === ownership, entries */
 
 	/** The forms in the portal (policy on) with their policies. */
 	private static function portal_forms() {
@@ -565,7 +565,7 @@ class Portal_Core {
 		return $ts > 0 && $ts + $e['policy']['reopen_days'] * 86400 > time();
 	}
 
-	/* ================================================================ P12: payments, P13: files */
+	/* === P12: payments, P13: files */
 
 	private static function payments_of(array $e) {
 		$out = array();
@@ -729,7 +729,7 @@ class Portal_Core {
 		return self::err('efb_portal_not_found');
 	}
 
-	/* ================================================================ P10: thread, reply; P11: ticket state */
+	/* === P10: thread, reply; P11: ticket state */
 
 	/** P10: the conversation of an owned entry, in order: {by: support|you|system, name, text, date, files[], kind}. */
 	public static function thread($msg_id, $identity) {
@@ -871,7 +871,7 @@ class Portal_Core {
 		return true;
 	}
 
-	/* ================================================================ P14: cancel, reschedule */
+	/* === P14: cancel, reschedule */
 
 	/** Whether the Booking add-on implements the portal's booking contract (efb_portal_booking_api = its version). */
 	public static function booking_api() {
@@ -1003,7 +1003,7 @@ class Portal_Core {
 		return array('value' => $c['row']['value'], 'disp' => (string) ($c['row']['disp'] ?? ''));
 	}
 
-	/* ================================================================ P15: the owner's edit */
+	/* === P15: the owner's edit */
 
 	/** The field ids the owner may change now (policy edit, the window, before support answered, never prices). */
 	private static function editable_ids(array $e) {
@@ -1073,7 +1073,7 @@ class Portal_Core {
 		return array('ok' => true, 'hash' => md5((string) Entries::entry($e['msg_id'])['content']));
 	}
 
-	/* ================================================================ 1.3: the forms (administrators) */
+	/* === 1.3: the forms (administrators) */
 
 	/**
 	 * 1.3: every form for the portal's settings screen — administrators only (manage_options, filter
@@ -1181,7 +1181,7 @@ class Portal_Core {
 		return array_values(array_unique(array_filter($ids, function ($i) { return $i > 0; })));
 	}
 
-	/* ================================================================ P16: drafts, P19: privacy */
+	/* === P16: drafts, P19: privacy */
 
 	/**
 	 * P16: the identity's unfinished forms (F11 "save and continue later") of forms in the portal with drafts on.

@@ -84,7 +84,7 @@ class Spam {
 	/* QA r12 S1: the checks of this submission that could not run (Akismet: no answer in time, invalid key). */
 	private static $unchecked = array();
 
-	/* ------------------------------------------------------------ hooks */
+	/* --- hooks */
 
 	public static function register() {
 		if (!function_exists('add_filter')) return;
@@ -110,7 +110,7 @@ class Spam {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------ settings */
+	/* --- settings */
 
 	public static function is_setting_key($key) {
 		return array_key_exists((string) $key, self::SETTING_DEFAULTS);
@@ -194,7 +194,7 @@ class Spam {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------ the rules of a form */
+	/* --- the rules of a form */
 
 	/** efb_core_spam_checks: Human Shield (or anyone) may switch the core's duplicates off. */
 	public static function checks($ctx = array()) {
@@ -242,7 +242,7 @@ class Spam {
 		);
 	}
 
-	/* ------------------------------------------------------------ the honeypot on the page */
+	/* --- the honeypot on the page */
 
 	/**
 	 * The hidden trap field, right after <form id="efbform">: out of view without display:none (some bots skip
@@ -262,7 +262,7 @@ class Spam {
 			. '</div>';
 	}
 
-	/* ------------------------------------------------------------ request flag */
+	/* --- request flag */
 
 	public static function reset() {
 		self::$flag = array('spam' => false, 'reasons' => array());
@@ -302,7 +302,7 @@ class Spam {
 		return self::is_spam() ? false : $allow;
 	}
 
-	/* ------------------------------------------------------------ 1. soft checks */
+	/* --- 1. soft checks */
 
 	/**
 	 * Honeypot, minimum time and JavaScript, from the request and the runtime proof (Form_Runtime::verify(): t0 =
@@ -407,7 +407,7 @@ class Spam {
 		return (array) $wpdb->get_results($wpdb->prepare("SELECT m.form_id, COUNT(DISTINCT m.msg_id) AS n, MAX(m.msg_id) AS top FROM `{$m}` m JOIN `{$l}` l ON l.msg_id = m.msg_id AND l.action = 'spam' AND l.meta = 'too_fast' WHERE m.entry_status = 1 AND m.msg_id > %d GROUP BY m.form_id ORDER BY top DESC LIMIT 20", (int) $after), ARRAY_A);
 	}
 
-	/* ------------------------------------------------------------ 5. content checks */
+	/* --- 5. content checks */
 
 	/** The sender, e-mail, link and text of an answer (Akismet and the disallowed words read the same). */
 	public static function payload(array $items, array $fields, array $ctx = array()) {
@@ -543,7 +543,7 @@ class Spam {
 		return strtolower(is_string($tip) ? $tip : '') === 'discard' ? 'akismet_discard' : 'akismet';
 	}
 
-	/* ------------------------------------------------------------ 6. verdict */
+	/* --- 6. verdict */
 
 	/**
 	 * The parts' reasons through efb_spam_verdict (['verdict' => ham|spam|reject, 'reasons' => [...]], $ctx).
@@ -566,7 +566,7 @@ class Spam {
 		return array('spam' => true, 'action' => $action, 'reasons' => $v['reasons']);
 	}
 
-	/* ------------------------------------------------------------ the stored spam entry */
+	/* --- the stored spam entry */
 
 	/** The reasons in the entry's history (F14 log: action spam, meta "a,b"). */
 	public static function record($msg_id, array $reasons) {
@@ -883,7 +883,7 @@ class Spam {
 		return is_array($rows) && isset($rows[0]) && is_array($rows[0]) ? $rows : null;
 	}
 
-	/* ------------------------------------------------------------ files of a refused submission (F07) */
+	/* --- files of a refused submission (F07) */
 
 	/**
 	 * A refused (reject) submission keeps none of the files it uploaded: the uploads still waiting for an entry in
@@ -895,7 +895,7 @@ class Spam {
 		return Upload_Guard::drop_pending_uploads(array_unique($m[0]), (int) $form_id);
 	}
 
-	/* ------------------------------------------------------------ P20: the CAPTCHA outside a form */
+	/* --- P20: the CAPTCHA outside a form */
 
 	/**
 	 * Stable public check (contract v1, docs/spam/captcha-contract.en.md): is $token a solved CAPTCHA for $context?
@@ -972,7 +972,7 @@ class Spam {
 		return Captcha::box_html($p, 0, $context, 0, array(), $settings, isset($args['lang']) ? array('lang' => (string) $args['lang']) : array());
 	}
 
-	/* ------------------------------------------------------------ AutoPilot / SitePilot */
+	/* --- AutoPilot / SitePilot */
 
 	/** Save rule of the row-0 keys (sanitize_obj_msg_efb; EFBSpamCore.sanitizeKey() in builder-api-efb.js). '' = drop. */
 	public static function sanitize_form_key($k, $v) {

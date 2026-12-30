@@ -245,7 +245,7 @@
       });
    }
 
-   /* ---- the panel ------------------------------------------------------ */
+   /* ---- the panel --- */
 
    var CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'AED', 'SAR', 'KWD', 'BHD', 'OMR', 'QAR', 'JOD', 'EGP', 'THB', 'IDR', 'PHP', 'MYR', 'SGD', 'VND', 'JPY', 'AUD', 'CAD', 'NZD'];
    var EEA = ['EUR', 'SEK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'BGN', 'NOK', 'ISK', 'CHF', 'GBP'];

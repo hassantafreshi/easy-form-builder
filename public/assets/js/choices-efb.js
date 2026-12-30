@@ -19,7 +19,7 @@
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function (root) {
   'use strict';
 
-  /* ------------------------------------------------------------------ keys and their rules */
+  /* --- keys and their rules */
 
   const OPTION_KEYS = ['opt_value', 'op_lock', 'inv_cap', 'optgroup', 'inv_pool'];
   const PARENT_KEYS = ['op_random', 'op_other', 'op_other_label', 'op_other_max', 'op_select_all', 'minSelect', 'maxSelect',
@@ -82,7 +82,7 @@
   }
   const rules = { OPTION_KEYS, PARENT_KEYS, TYPES, FLAGS, ENUMS, LIMITS, MAX_BULK, sanitizeKey, plain };
 
-  /* ------------------------------------------------------------------ "Add in bulk" */
+  /* --- "Add in bulk" */
 
   /**
    * Lines → choices. "Label", "Label|value", "Label|value|calc" ("\|" is a "|" in the text). Empty lines
@@ -132,7 +132,7 @@
     return out;
   }
 
-  /* ------------------------------------------------------------------ helpers for the page */
+  /* --- helpers for the page */
 
   /* The page's own globals: core-efb.js / new-efb.js declare several with let (not window properties), so they are
      read by name here (shared global scope of classic scripts), with window as the fallback (and Node: none). */
@@ -191,7 +191,7 @@
     return doc.getElementById(id);
   }
 
-  /* ------------------------------------------------------------------ order (shuffle) */
+  /* --- order (shuffle) */
 
   function rand(n) {
     try {
@@ -231,7 +231,7 @@
     order.forEach((id) => { if (map[id]) parent.insertBefore(map[id], anchor); });
   }
 
-  /* ------------------------------------------------------------------ the page */
+  /* --- the page */
 
   const STATE = { stock: {}, bound: {} };
 
@@ -401,7 +401,7 @@
   }
   const CSSesc = (s) => (root.CSS && root.CSS.escape ? root.CSS.escape(String(s)) : String(s).replace(/[^A-Za-z0-9_-]/g, '\\$&'));
 
-  /* ------------------------------------------------------------------ ranking */
+  /* --- ranking */
 
   function rankWidgets(fid) {
     const doc = root.document;
@@ -561,7 +561,7 @@
     return true;
   }
 
-  /* ------------------------------------------------------------------ checks of Next and Send */
+  /* --- checks of Next and Send */
 
   /** QA r21 (decision 23): the money is taken (the older payment fields add the row "payment"): a paid choice is refused no more. */
   const paidRow = (fid) => (Array.isArray(G.rows()) ? G.rows() : []).some((r) => r && r.id_ === 'payment' && Number(r.form_id) === Number(fid));
@@ -641,7 +641,7 @@
     }
   }
 
-  /* ------------------------------------------------------------------ boot */
+  /* --- boot */
 
   function initForm(fid) {
     fid = String(fid);

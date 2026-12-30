@@ -16,7 +16,7 @@ class Service {
 
 	const SITE_SECRET_OPTION = 'emsfb_pmt_site_secret';
 
-	/* ------------------------------------------------------------------ helpers */
+	/* --- helpers */
 
 	/** The plan the framework needs (proposed default: Free Plus; filter efb_payments_required_plan). */
 	public static function plan_ok() {
@@ -312,7 +312,7 @@ class Service {
 		);
 	}
 
-	/* ------------------------------------------------------------------ quote (F10 review page) */
+	/* --- quote (F10 review page) */
 
 	/**
 	 * The amount payments/create would ask for these answers, for the review page: the same readiness,
@@ -396,7 +396,7 @@ class Service {
 		return empty( $c['ok'] ) ? array( 'error' => $c['error'] ) : $c['coupon'];
 	}
 
-	/* ------------------------------------------------------------------ create */
+	/* --- create */
 
 	/**
 	 * Called by the form submit handler once every row passed the normal validation.
@@ -856,7 +856,7 @@ class Service {
 		return null;
 	}
 
-	/* ------------------------------------------------------------------ retry */
+	/* --- retry */
 
 	/**
 	 * "Try again" / "Get a new QR code": a new attempt for the SAME pending entry (stored rows, amount and quote), once
@@ -1170,7 +1170,7 @@ class Service {
 		return self::fail( $p['status'] === 'created' ? 'in_progress' : 'attempt_used' );
 	}
 
-	/* ------------------------------------------------------------------ state */
+	/* --- state */
 
 	/**
 	 * Applies the provider's state to a payment (one conditional UPDATE per step) and finalizes it
@@ -1415,7 +1415,7 @@ class Service {
 		return (int) max( Store::time() + 15 * 60, min( Store::time() + DAY_IN_SECONDS, $end ) );
 	}
 
-	/* ------------------------------------------------------------------ finalize */
+	/* --- finalize */
 
 	/**
 	 * Completes the entry of a paid payment exactly once: a normal entry (read_ 0) with its payment row "paid", then the
@@ -1502,7 +1502,7 @@ class Service {
 		return str_replace( '"', '\\"', is_string( $json ) ? $json : '[]' );
 	}
 
-	/* ------------------------------------------------------------------ webhook / return / status */
+	/* --- webhook / return / status */
 
 	public static function handle_webhook( \WP_REST_Request $r ) {
 		$slug = (string) $r['gateway'];
@@ -1730,7 +1730,7 @@ class Service {
 		return $res;
 	}
 
-	/* ------------------------------------------------------------------ reconcile */
+	/* --- reconcile */
 
 	/**
 	 * emsfb_pmt_reconcile (WP-Cron, the daily job, `wp efb payments reconcile`): checks open payments with back-off, at most
@@ -1786,7 +1786,7 @@ class Service {
 		return max( 1, min( 120, $d ) );
 	}
 
-	/* ------------------------------------------------------------------ refund */
+	/* --- refund */
 
 	/**
 	 * Full or partial refund through the gateway, once per (payment, amount, n-th refund): the
@@ -1899,7 +1899,7 @@ class Service {
 		return array( 'ok' => true, 'error' => '' );
 	}
 
-	/* ------------------------------------------------------------------ mail */
+	/* --- mail */
 
 	private static function notify_failure( array $p ) {
 		$form = self::form_rows( $p['form_id'] );

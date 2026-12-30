@@ -89,7 +89,7 @@ class Revisions {
 	}
 	public static function reset_ready() { self::$ready = null; }
 
-	/* ------------------------------------------------------------------ settings and plan */
+	/* --- settings and plan */
 
 	public static function is_setting_key($key) { return $key === 'form_rev_keep'; }
 
@@ -121,7 +121,7 @@ class Revisions {
 		return max(0, min(50, $n));
 	}
 
-	/* ------------------------------------------------------------------ storage */
+	/* --- storage */
 
 	/** The JSON text that is hashed and stored (the save path's own encoding, unescaped). */
 	public static function encode(array $rows) {
@@ -233,7 +233,7 @@ class Revisions {
 		return (int) $wpdb->delete(self::table(), array('form_id' => (int) $form_id), array('%d'));
 	}
 
-	/* ------------------------------------------------------------------ hooks */
+	/* --- hooks */
 
 	/** efb_form_created: a new form's first version ("created" when the builder made it). */
 	public static function on_created($form_id, $rows, $ctx = array()) {
@@ -300,7 +300,7 @@ class Revisions {
 		return array('items_removed' => $n > 0, 'items_retained' => false, 'messages' => array(), 'done' => true);
 	}
 
-	/* ------------------------------------------------------------------ reading */
+	/* --- reading */
 
 	/** The versions of a form, newest first, without the form JSON. */
 	public static function list_for_form($form_id, $limit = self::LIST_MAX) {
@@ -365,7 +365,7 @@ class Revisions {
 		return $r;
 	}
 
-	/* ------------------------------------------------------------------ admin AJAX */
+	/* --- admin AJAX */
 
 	private static function guard() {
 		$fn = function_exists('get_efbFunction') ? get_efbFunction() : null;
@@ -403,7 +403,7 @@ class Revisions {
 		)), 200);
 	}
 
-	/* ------------------------------------------------------------------ registry and the builder */
+	/* --- registry and the builder */
 
 	public static function client_config() {
 		return array('v' => self::API_VERSION, 'keep' => self::keep(), 'cap' => self::plan_cap(), 'caps' => self::PLAN_CAP, 'on' => self::keep() > 0);

@@ -207,7 +207,7 @@
     limits: limits, sanitizeKey: sanitizeKey, digits: digits, rewriteFormula: rewriteFormula, copyRows: copyRows, wire: wire
   };
 
-  /* ================================================================== page runtime (EFBRepeater) */
+  /* === page runtime (EFBRepeater) */
 
   var page = (function () {
     var S = {}; // fid|g -> state

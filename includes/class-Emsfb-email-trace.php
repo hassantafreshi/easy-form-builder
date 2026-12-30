@@ -258,7 +258,7 @@ class Email_Trace {
         ];
     }
 
-    /* ── WordPress mail hooks ─────────────────────────────────────────────── */
+    /* ── WordPress mail hooks ─── */
 
     public static function capture_wp_mail_args($args) {
         $headers = isset($args['headers']) ? $args['headers'] : [];
@@ -309,7 +309,7 @@ class Email_Trace {
         self::log('wp_mail.failed', $payload);
     }
 
-    /* ── storage ──────────────────────────────────────────────────────────── */
+    /* ── storage ─── */
 
     /**
      * Stable per-site path. The token keeps the filename unguessable even if a
@@ -490,7 +490,7 @@ class Email_Trace {
         return $value;
     }
 
-    /* ── read back ────────────────────────────────────────────────────────── */
+    /* ── read back ─── */
 
     /**
      * Last $lines entries, newest last. Used by the admin diagnostics view and

@@ -16,7 +16,7 @@
  * function or a var, so the file also runs in a vm for the tests.
  */
 
-/* ------------------------------------------------------------------ A: registry readers */
+/* --- A: registry readers */
 
 /** 0|1|2|3 from the page's plan (efb_var.setting.package_type); -1, 10 or missing = 2 (Free). */
 function efb_current_package_efb() {
@@ -106,7 +106,7 @@ function efb_feature_label_efb(key, label) {
   return raw.replace(/[_-]+/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
 }
 
-/* ------------------------------------------------------------------ B: the upgrade dialog */
+/* --- B: the upgrade dialog */
 /*
  * efb_upgrade_prompt_efb({feature, required, label, limit, resume, origin, message, opener})
  *
@@ -727,7 +727,7 @@ function efb_upg_activation_result_efb(s, ok, payload, status) {
   });
 }
 
-/* ------------------------------------------------------------------ D: in-page plan change */
+/* --- D: in-page plan change */
 /*
  * efb_on_plan_changed_efb(newType, ctx): the page reaches the state a reload would give, without
  * the reload. The globals first (efb_var.pro, efb_var.setting.package_type, setting_emsFormBuilder,
@@ -860,7 +860,7 @@ efb_plan_subscribe_efb('reply_box', function () {
   if (typeof EfbResponseViewer !== 'undefined' && EfbResponseViewer && typeof EfbResponseViewer.refreshAttachButton === 'function') EfbResponseViewer.refreshAttachButton();
 });
 
-/* ------------------------------------------------------------------ F: the person's action resumes */
+/* --- F: the person's action resumes */
 /*
  * resume = {kind, …} says what the click wanted (§4.6):
  *   add_field {id}   the palette id: the field is added, focused and scrolled into view
@@ -981,7 +981,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('DOMContentLoaded', function () { setTimeout(efb_resume_after_load_efb, 800); });
 }
 
-/* ------------------------------------------------------------------ H: ?efb_upgrade=<feature> */
+/* --- H: ?efb_upgrade=<feature> */
 /*
  * The administrator's note on a locked public field links to
  * admin.php?page=Emsfb_create&efb_upgrade=field:<type>; SitePilot sends the admin to the same URL

@@ -38,7 +38,7 @@
     }).filter((f) => f.id > 0);
   }
 
-  /* ------------------------------------------------------------------ lock screen */
+  /* --- lock screen */
   function lockBoot(card) {
     if (!card || card.dataset.efbAccBooted) return;
     card.dataset.efbAccBooted = '1';
@@ -109,7 +109,7 @@
     try { const m = sessionStorage.getItem('efb_acc_msg_' + fid); if (m) { sessionStorage.removeItem('efb_acc_msg_' + fid); showErr(m); } } catch (e) {}
   }
 
-  /* ------------------------------------------------------------------ unlocked: welcome and prefill */
+  /* --- unlocked: welcome and prefill */
   function fieldEl(body, id) {
     return body.querySelector('[id="' + CSS.escape(id) + '_"]') || body.querySelector('[id="' + CSS.escape(id) + '_options"]');
   }
@@ -175,7 +175,7 @@
     if (Object.keys(pre).length) whenRendered(f.id, (b) => { Object.keys(pre).forEach((k) => setValue(b, f.id, k, String(pre[k]), !!d.lock_prefill)); });
   }
 
-  /* ------------------------------------------------------------------ landing screen */
+  /* --- landing screen */
   function landing(f) {
     const body = document.getElementById('body_efb_' + f.id);
     if (!body || document.getElementById('efb-land-' + f.id)) return;
@@ -205,7 +205,7 @@
     });
   }
 
-  /* ------------------------------------------------------------------ time limit */
+  /* --- time limit */
   function mmss(s) { s = Math.max(0, Math.floor(s)); return digits(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); }
   /*
    * Review 2 S25: the signed start token of forms/access/start, kept in the page (and, outside kiosk mode, in this tab's
@@ -320,7 +320,7 @@
     if (t) t.remove();
   }
 
-  /* ------------------------------------------------------------------ timed redirect (core-efb.js calls these) */
+  /* --- timed redirect (core-efb.js calls these) */
   function redirectCountdown(n) {
     return '<p class="efb text-center efb-rd-count" dir="auto" aria-live="polite" aria-atomic="true">' + fill(T('rdCount', 'Going to the next page in %s seconds.'), n).replace(/</g, '&lt;') + '</p>';
   }
@@ -337,7 +337,7 @@
     return iv;
   }
 
-  /* ------------------------------------------------------------------ kiosk */
+  /* --- kiosk */
   function kiosk(f) {
     root.EFB_NO_LOCAL_SAVE = true;
     try { localStorage.removeItem('sendback'); } catch (e) {}
@@ -401,7 +401,7 @@
   // Kiosk mode: nothing of the answers is written to the browser, from the first keystroke on.
   try { if (forms().some((f) => on(f.row0.kiosk_on))) root.EFB_NO_LOCAL_SAVE = true; } catch (e) {}
 
-  /* ------------------------------------------------------------------ boot */
+  /* --- boot */
   function boot() {
     document.querySelectorAll('.efb-acc-card').forEach(lockBoot);
     forms().forEach((f) => {

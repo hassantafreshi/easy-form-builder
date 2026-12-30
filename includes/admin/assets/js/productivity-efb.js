@@ -22,7 +22,7 @@
 })(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
 
-  /* ================================================================== pure */
+  /* === pure */
 
   /** Text for matching: lower case, no diacritics / harakat / tatweel / half-space, one form of
    *  Persian-Arabic letters, Persian and Arabic-Indic digits as ASCII, separators as one space. */
@@ -223,7 +223,7 @@
 
   if (typeof window === 'undefined' || typeof document === 'undefined') return pure;
 
-  /* ================================================================== page helpers */
+  /* === page helpers */
 
   var W = window;
   /* efb_var.text holds esc_html__() output (an apostrophe arrives as &#039;). This file writes text with DOM
@@ -277,7 +277,7 @@
   }
   function builderOn() { return !!document.getElementById('dropZoneEFB') && !!document.getElementById('pCreatorEfb'); }
 
-  /* ---------------------------------------------------------------- dialog */
+  /* --- dialog */
 
   var openDialogs = [];
   /** An accessible modal dialog of its own (role=dialog, aria-modal, labelled, focus kept inside,
@@ -325,7 +325,7 @@
     return api;
   }
 
-  /* ================================================================== A: palette search */
+  /* === A: palette search */
 
   var searchQuery = '';
   var paletteObserver = null;
@@ -392,7 +392,7 @@
     if (searchQuery) { box.value = searchQuery; paletteSearch(searchQuery); }
   }
 
-  /* ================================================================== A: shortcuts */
+  /* === A: shortcuts */
 
   /* efb_var is frozen by admin-efb.js (deepFreeze_efb_admin): a preference changed in the page lives here. */
   var prefs = {};
@@ -552,7 +552,7 @@
     return dialog({ id: 'efbScDlg', title: T('shortcuts', 'Keyboard shortcuts'), body: body, foot: [el('button', { type: 'button', class: 'efb btn btn-primary efb-pd-btn', 'data-pd': 'close', text: T('close', 'Close') })] });
   }
 
-  /* ================================================================== B: undo / redo */
+  /* === B: undo / redo */
 
   var hist = null;
   var histUiTimer = null;
@@ -699,7 +699,7 @@
     h.record(String(T('hAutoPilot', 'AutoPilot: %s')).replace('%s', l), 'api|' + (d.action || ''));
   });
 
-  /* ================================================================== C: form versions */
+  /* === C: form versions */
 
   var saveMeta = { restore: null, revId: 0, api: false, user: false };
   document.addEventListener('efb:form-changed', function (e) {
@@ -895,7 +895,7 @@
     return { form_rev_keep: String(Math.min(50, Number(d || 0))) };
   };
 
-  /* ================================================================== toolbar */
+  /* === toolbar */
 
   /** Extra toolbar buttons of the builder (after the builder's own items). */
   function mountToolbar() {

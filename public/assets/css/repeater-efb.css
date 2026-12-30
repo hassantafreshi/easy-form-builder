@@ -1,7 +1,7 @@
 /* Easy Form Builder - F09 repeater group (page, preview and builder canvas). Logical properties only, so the
    same rules hold right to left. */
 
-/* ---------------------------------------------------------------- page */
+/* --- page */
 .efb.efb-rpt { border: 0; margin: 0; padding: 0; min-width: 0; }
 .efb.efb-rpt > legend.efb-rpt-legend { float: none; width: 100%; font-size: inherit; margin: 0; padding: 0; }
 .efb.efb-rpt-rows { display: flex; flex-direction: column; gap: .75rem; margin-block: .5rem; padding: 0; list-style: none; }
@@ -32,7 +32,7 @@
 .efb.efb-rpt .visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
 @media print { .efb.efb-rpt-row { break-inside: avoid; } }
 
-/* ---------------------------------------------------------------- builder canvas */
+/* --- builder canvas */
 .efb.efb-rpt-body[data-rpt-body] { min-height: 3rem; border: 2px dashed rgba(0, 0, 0, .15); border-radius: .5rem; padding: .25rem; margin-block: .25rem; }
 .efb.efb-rpt-drop-hint { pointer-events: none; }
 .efb.efb-rpt-in, .efb.efb-rpt-out { display: none; }

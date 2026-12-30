@@ -114,7 +114,7 @@
 
   var core = { ALLOWED: ALLOWED, TOOLBARS: TOOLBARS, clean: clean, plain: plain, plainLength: plainLength, safeHref: safeHref, esc: esc, decode: decode };
 
-  /* ================================================================== page */
+  /* === page */
 
   var page = (function () {
     function doc() { return typeof document !== 'undefined' ? document : null; }

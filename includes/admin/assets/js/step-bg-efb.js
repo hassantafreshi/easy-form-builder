@@ -1,4 +1,4 @@
-/* ==========================================================================
+/* ===
    F19 - per-step background (solid colour or linear/radial gradient)
    --------------------------------------------------------------------------
    Two parts:
@@ -24,7 +24,7 @@
    var URL_RE = /^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?\/[A-Za-z0-9\-._~\/%!$&*+,;=:@]*\.(?:jpe?g|png|gif|webp|avif)(?:\?[A-Za-z0-9\-._~\/%!$&*+,;=:@]*)?$/i;
    var TEXT_SEL = '.col-form-label,.col-form-label>span:not(.text-danger),label.hStyleOpEfb,small.form-text[id$="-des"]';
 
-   /* ---- core ---------------------------------------------------------- */
+   /* ---- core --- */
 
    function hex(v) {
       if (typeof v !== 'string') return '';
@@ -368,7 +368,7 @@
    if (typeof module !== 'undefined' && module.exports) module.exports = core;
    if (!root || !root.document) return;
 
-   /* ---- builder ------------------------------------------------------- */
+   /* ---- builder --- */
 
    var define = function (name, value) {
       if (typeof root[name] === 'undefined') {

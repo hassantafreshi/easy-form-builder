@@ -18,7 +18,7 @@
 })(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
 
-  /* ================================================================== pure */
+  /* === pure */
 
   var OPTION_TYPES = ['option', 'r_matrix'];
   var NOTE_MAX = 190;
@@ -369,7 +369,7 @@
   };
   if (typeof document === 'undefined' || typeof window === 'undefined') return pure;
 
-  /* ================================================================== page */
+  /* === page */
 
   var W = window;
   function P() { return W.EfbProductivity || null; }
@@ -395,7 +395,7 @@
     try { document.dispatchEvent(new CustomEvent('efb:form-changed', { detail: { source: 'user', action: 'bulk', ids: ids || [] } })); } catch (e) { /* old browsers */ }
   }
 
-  /* ------------------------------------------------------------------ 1: version note */
+  /* --- 1: version note */
 
   var note = '';
   var noteFor = null; // the form the note was written for (B6: it never goes to another form opened in the same page)
@@ -461,7 +461,7 @@
     paintNoteBtn();
   }
 
-  /* ------------------------------------------------------------------ 3: compact view */
+  /* --- 3: compact view */
 
   function compactKey() { return 'efb_builder_compact' + (uid() ? '_' + uid() : ''); }
   function compactOn() { return store(compactKey()) === '1'; }
@@ -516,7 +516,7 @@
     if (typeof W.efbScheduleWorkspaceFitEfb === 'function') W.efbScheduleWorkspaceFitEfb();
   }
 
-  /* ------------------------------------------------------------------ 2: selection */
+  /* --- 2: selection */
 
   var sel = [];          // dataIds, in the order they were picked
   var anchor = null;     // the last field picked (Shift+click range)
@@ -638,7 +638,7 @@
     if (meta && !e.shiftKey && e.code === 'KeyD') { e.preventDefault(); e.stopImmediatePropagation(); act('dup'); }
   }
 
-  /* ------------------------------------------------------------------ bulk actions */
+  /* --- bulk actions */
 
   function steps() { var l = rows() || []; var n = Number(l[0] && l[0].steps) || 1; var out = []; for (var i = 1; i <= n; i++) { var r = l.find(function (x) { return x && x.type === 'step' && Number(x.step) === i; }); out.push({ n: i, name: r && r.name ? String(r.name) : '' }); } return out; }
 
@@ -823,7 +823,7 @@
     if (selectMode) { document.getElementById('efbSelectModeBtn').setAttribute('aria-pressed', 'true'); }
   }
 
-  /* ------------------------------------------------------------------ 4: My fields (Pro: the add-on AdnFAV) */
+  /* --- 4: My fields (Pro: the add-on AdnFAV) */
 
   // The add-on defines efbFavOpenEfb() and efbFavSaveSelectionEfb(); without it the tab and the bar's star open the upgrade dialog.
   if (typeof W.efbFavLockedEfb !== 'function') {
@@ -843,7 +843,7 @@
     cats.appendChild(li);
   }
 
-  /* ------------------------------------------------------------------ wiring */
+  /* --- wiring */
 
   var obs = null, paintT = null;
   function repaint() { if (paintT) return; paintT = setTimeout(function () { paintT = null; prune(); paintSel(); paintCompact(); }, 60); }

@@ -89,7 +89,7 @@ function efbRecorderWidgetHtml(rndm, vj, formId) {
 		'</div>';
 }
 
-/* ---- Capability detection (host & browser awareness) ----------------------
+/* ---- Capability detection (host & browser awareness) ---
  * Classifies why recording cannot work here so the user sees the REASON, not
  * a dead button: 'https' (page not on a secure origin - hosts without SSL),
  * 'screen' (getDisplayMedia missing - practically every mobile browser),

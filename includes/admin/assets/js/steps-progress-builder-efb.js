@@ -1,4 +1,4 @@
-/* ==========================================================================
+/* ===
    Steps process + progress bar - markup builders
    --------------------------------------------------------------------------
    wp-admin only. The builder canvas and previewFormEfb() have to draw the same
@@ -182,7 +182,7 @@
       return percent + '% complete';
    };
 
-   /* ---------------------------------------------------------------------
+   /* ---
       Markup. Only the shell is built here - the <li> for each step is still
       written by whichever renderer owns it, because the three of them carry
       different ids and only they know the step rows. What they all share is

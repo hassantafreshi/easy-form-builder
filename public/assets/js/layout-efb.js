@@ -17,7 +17,7 @@
 (function (root) {
   'use strict';
 
-  /* ================================================================== core (no DOM) */
+  /* === core (no DOM) */
 
   var FORM_KEYS = ['review_before_submit', 'review_hide_empty', 'review_title', 'section_accordion'];
   var FIELD_KEYS = ['collapsed', 'rich_text', 'rich_toolbar', 'vis_mode', 'vis_roles', 'esign_mode', 'esign_font'];
@@ -195,7 +195,7 @@
     on: on, sanitizeKey: sanitizeKey, visRoles: visRoles, legacyPayment: legacyPayment, reviewOn: reviewOn, answerText: answerText, plainOfHtml: plainOfHtml, untoken: untoken
   };
 
-  /* ================================================================== page */
+  /* === page */
 
   var page = (function () {
     function doc() { return typeof document !== 'undefined' ? document : null; }
@@ -237,7 +237,7 @@
       return all.filter(function (r) { return r && typeof r === 'object' && (r.form_id === undefined || Number(r.form_id) === Number(fid)); });
     }
 
-    /* ---------------------------------------------------------------- what is shown */
+    /* --- what is shown */
 
     function stepHidden(fid, n) {
       var b = bodyOf(fid);
@@ -306,7 +306,7 @@
       return out;
     }
 
-    /* ---------------------------------------------------------------- the page */
+    /* --- the page */
 
     function wanted(fid) {
       var b = bodyOf(fid);
@@ -587,7 +587,7 @@
       if (b && b.dataset.returnReview === '1') { delete b.dataset.returnReview; nextText(fid, false); }
     }
 
-    /* ---------------------------------------------------------------- B: sections */
+    /* --- B: sections */
 
     function regionOf(sec) { return sec ? sec.querySelector(':scope > .efb-section-region, :scope > .efb-section > .efb-section-region') : null; }
     function sectionEl(wrap) { return wrap ? (wrap.classList.contains('efb-section') ? wrap : wrap.querySelector('.efb-section')) : null; }

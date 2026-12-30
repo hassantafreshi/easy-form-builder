@@ -80,7 +80,7 @@
     return (typeof pro_efb !== 'undefined' && pro_efb === true) || !!(root.efb_var && (root.efb_var.pro == '1' || root.efb_var.pro === 1 || root.efb_var.pro === true));
   }
 
-  /* ---------------------------------------------------------------- the hidden field's panel */
+  /* --- the hidden field's panel */
 
   /**
    * SPLIT §10.6 (smart_tags_ext v1): presets an add-on adds (the Visitor Country add-on: {geo:country},
@@ -125,7 +125,7 @@
     </div>`;
   }
 
-  /* ---------------------------------------------------------------- prefill (spec §4.5) */
+  /* --- prefill (spec §4.5) */
 
   function efbPrefillEls(indx, idset) {
     if (typeof valj_efb === 'undefined' || !valj_efb[indx] || !S()) return '';
@@ -162,7 +162,7 @@
     try { if (navigator.clipboard) navigator.clipboard.writeText(text); } catch (e) {}
   }
 
-  /* ---------------------------------------------------------------- handler */
+  /* --- handler */
 
   function efb_st_change_efb(el) {
     if (!el || !S()) return;
@@ -243,7 +243,7 @@
     return String(v == null ? '' : v).replace(/<[^>]*>/g, '').replace(/[\r\n\t ]+/g, ' ').trim();
   }
 
-  /* ---------------------------------------------------------------- warnings */
+  /* --- warnings */
 
   /** The builder's notes on one text (spec §4.2, §4.3, §12.3): [{code, text}]. */
   function warnings(text, where, row) {
@@ -271,7 +271,7 @@
     if (box) box.textContent = warnings(r.value || '', 'hidden', r).map((w) => w.text).join(' ');
   }
 
-  /* ---------------------------------------------------------------- insert list */
+  /* --- insert list */
 
   function catalog() {
     return [
@@ -380,7 +380,7 @@
     if (row && row.type === 'hiddenField') warnHidden(row);
   }
 
-  /* ---------------------------------------------------------------- canvas */
+  /* --- canvas */
 
   /** The hidden field on the canvas: a grey bar with its name and template (preview: nothing visible). */
   function efbHiddenCanvas(r, preview) {
@@ -400,7 +400,7 @@
     if (c) c.textContent = String(r.value || '');
   }
 
-  /* ---------------------------------------------------------------- canvas badges and preview */
+  /* --- canvas badges and preview */
 
   /** Tags in a label or description on the canvas are shown as badges (textContent only). */
   function badgeCanvas(rootEl) {

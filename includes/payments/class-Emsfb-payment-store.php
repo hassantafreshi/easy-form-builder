@@ -205,7 +205,7 @@ class Store {
 		return in_array( $status, array( 'paid', 'failed', 'canceled', 'expired', 'refunded' ), true );
 	}
 
-	/* ------------------------------------------------------------------ rows */
+	/* --- rows */
 
 	/**
 	 * @param array $data form_id, field_id, gateway, mode, amount_minor, currency, attempt_key, …
@@ -379,7 +379,7 @@ class Store {
 		$wpdb->query( $wpdb->prepare( "UPDATE `{$t}` SET last_checked_at = %s, check_count = check_count + %d WHERE id = %d", self::now(), $count ? 1 : 0, (int) $id ) );
 	}
 
-	/* ------------------------------------------------------------------ events */
+	/* --- events */
 
 	/**
 	 * Inserts an event once per (gateway, event_key): INSERT IGNORE on uq_event.
@@ -463,7 +463,7 @@ class Store {
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` WHERE gateway = %s AND type = %s AND created_at >= %s", (string) $gateway, (string) $type, (string) $since ) );
 	}
 
-	/* ------------------------------------------------------------------ refunds */
+	/* --- refunds */
 
 	public static function insert_refund( array $data ) {
 		global $wpdb;
@@ -516,7 +516,7 @@ class Store {
 		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$t}` WHERE payment_id = %d ORDER BY id ASC", (int) $payment_id ), ARRAY_A );
 	}
 
-	/* ------------------------------------------------------------------ lists */
+	/* --- lists */
 
 	/**
 	 * Admin list with filters, server-side pages.
@@ -618,7 +618,7 @@ class Store {
 		return isset( $steps[ $checks - 1 ] ) ? $steps[ $checks - 1 ] : ( $checks <= 0 ? 0 : 6 * 3600 );
 	}
 
-	/* ------------------------------------------------------------------ privacy */
+	/* --- privacy */
 
 	/**
 	 * When entries are deleted or anonymized (manual, retention job, WordPress erasure), the

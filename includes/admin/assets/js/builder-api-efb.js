@@ -67,7 +67,7 @@
     try { document.dispatchEvent(new CustomEvent(name, { detail: detail })); } catch (e) { /* old browsers */ }
   }
 
-  /* ---------------- change tracking ---------------- */
+  /* --- change tracking --- */
 
   function apiChanged(action, ids) {
     persist();
@@ -93,7 +93,7 @@
     document.addEventListener(t, scheduleUserCheck, true);
   });
 
-  /* ---------------- numbering (brief A2) ---------------- */
+  /* --- numbering (brief A2) --- */
 
   // Fields and steps numbered one after another; options carry their parent's amount
   // and step; each field takes the step of the step row above it.
@@ -136,7 +136,7 @@
     return end;
   }
 
-  /* ---------------- render ---------------- */
+  /* --- render --- */
 
   function canvasReady(list) {
     var pending = [];
@@ -201,7 +201,7 @@
     }, function (e) { apiRenderDepth -= 1; throw e; });
   }
 
-  /* ---------------- settings panel ---------------- */
+  /* --- settings panel --- */
 
   function panelOpen() {
     var box = document.getElementById('sideBoxEfb');
@@ -242,7 +242,7 @@
     return { refreshed: true, closed: false, id: id };
   }
 
-  /* ---------------- form data ---------------- */
+  /* --- form data --- */
 
   function checkRows(items, existing) {
     if (!Array.isArray(items) || items.length === 0) throw fail('invalid_items', 'items must be a non-empty array.');
@@ -438,7 +438,7 @@
     return warnings.length ? { ids: Object.keys(drop), warnings: warnings } : { ids: Object.keys(drop) };
   }
 
-  /* ---------------- B2: field templates without the DOM ---------------- */
+  /* --- B2: field templates without the DOM --- */
 
   var COMPOSITES = {
     name: ['firstName', 'lastName'],
@@ -590,7 +590,7 @@
     return out;
   }
 
-  /* ---------------- B4: login / register form type ---------------- */
+  /* --- B4: login / register form type --- */
 
   var FORM_TYPES = ['form', 'payment', 'survey', 'login', 'register'];
   function authFieldSpec(type) {
@@ -781,7 +781,7 @@
     return out;
   }
 
-  /* ---------------- F06 advanced date ---------------- */
+  /* --- F06 advanced date --- */
 
   /**
    * F06: the advdate rows of items are written with the save rules (EFBCalendar.rules.sanitizeKey, twin
@@ -1229,7 +1229,7 @@
     });
   }
 
-  /* ---------------- F05 choices ---------------- */
+  /* --- F05 choices --- */
 
   /**
    * F05: the choice keys of items with the save rules (EfbChoices.rules.sanitizeKey = Choices::sanitize_key): a value the
@@ -1350,7 +1350,7 @@
     return { changed: Object.keys(values), values: values, plan: gated };
   }
 
-  /* ---------------- F04 numbers and calculations ---------------- */
+  /* --- F04 numbers and calculations --- */
 
   /**
    * F04: the number / calc / slider keys of items with the save rules (EFBCalc.sanitizeKey = Calc::sanitize_key):
@@ -1463,7 +1463,7 @@
     return { changed: Object.keys(values), values: values, plan: gated };
   }
 
-  /* ------------------------------------------------------------ F09 repeater groups */
+  /* --- F09 repeater groups */
 
   function rptCore() { return window.EFBRepeaterCore || null; }
   function rptCfg() { return (window.efb_var && efb_var.repeater) || {}; }
@@ -1687,7 +1687,7 @@
     return { changed: Object.keys(values), values: values, plan: gated };
   }
 
-  /* ------------------------------------------------------------ F10 layout and special fields */
+  /* --- F10 layout and special fields */
 
   function layCore() { return window.EFBLayoutCore || null; }
   var LAY_FLAGS = [true, false, 1, 0, '1', '0', 'true', 'false', ''];
@@ -1765,7 +1765,7 @@
     });
     return out;
   }
-  /* ------------------------------------------------------------ F12 anti-spam keys of row 0 */
+  /* --- F12 anti-spam keys of row 0 */
 
   var SPAM_FORM_KEYS = ['captcha_provider', 'rc3_threshold', 'rc3_action', 'rc3_fallback', 'spam_off', 'spam_akismet'];
   var SPAM_SECRETS = ['secretKey', 'rc3SecretKey', 'rciSecretKey', 'hcSecretKey', 'tsSecretKey'];
@@ -1873,7 +1873,7 @@
     return { changed: Object.keys(values), values: values };
   }
 
-  /* ---------------- F15: undo / redo (productivity-efb.js keeps the history) ---------------- */
+  /* --- F15: undo / redo (productivity-efb.js keeps the history) --- */
 
   // Every call above that changes the form is one undo entry ("AutoPilot: Add fields"); batch()
   // makes several calls one entry. The builder's own buttons and Ctrl+Z undo them like any edit.
@@ -1890,7 +1890,7 @@
     },
   };
 
-  /* ---------------- F15-C: the versions of the open form (read; a restore is one undo step, never a save) ---------------- */
+  /* --- F15-C: the versions of the open form (read; a restore is one undo step, never a save) --- */
   var revisions = {
     list: function () { if (typeof efbRevListEfb !== 'function') return Promise.reject(fail('revisions_unavailable', 'Versions are not loaded.')); return efbRevListEfb(); },
     get: function (revId) { if (typeof efbRevGetEfb !== 'function') return Promise.reject(fail('revisions_unavailable', 'Versions are not loaded.')); return efbRevGetEfb(Number(revId)); },

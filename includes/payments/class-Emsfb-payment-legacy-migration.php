@@ -39,7 +39,7 @@ class Legacy_Migration {
 		add_filter( 'install_plugin_overwrite_comparison', array( __CLASS__, 'downgrade_compare' ), 10, 3 ); // the name WordPress applies (5.5+)
 	}
 
-	/* ------------------------------------------------------------------------------------------------ the map */
+	/* --- the map */
 
 	/** legacy type => framework slug, only for gateways registered now. */
 	public static function targets() {
@@ -53,7 +53,7 @@ class Legacy_Migration {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------------------------------------------- one form */
+	/* --- one form */
 
 	/** The stored form's text and rows (null when there is no such form). */
 	public static function read_form( $form_id ) {
@@ -407,7 +407,7 @@ class Legacy_Migration {
 		return $table . '<div class="notice notice-warning inline efb-pay-downgrade-warn"><p dir="auto">' . esc_html( $w ) . '</p>' . $btn . '</div>';
 	}
 
-	/* ------------------------------------------------------------------------------------------------- batches */
+	/* --- batches */
 
 	/** The ids of forms with an older gateway field (newest first), at most $limit. */
 	public static function candidates( $limit = 500 ) {
@@ -496,7 +496,7 @@ class Legacy_Migration {
 		return ! function_exists( 'apply_filters' ) || (bool) apply_filters( 'efb_legacy_migration_auto', true );
 	}
 
-	/* --------------------------------------------------------------------------------------------- storage */
+	/* --- storage */
 
 	private static function backup( $form_id, array $f ) {
 		$name = self::BAK . (int) $form_id;
@@ -571,7 +571,7 @@ class Legacy_Migration {
 		return $entry;
 	}
 
-	/* -------------------------------------------------------------------------------------------------- REST */
+	/* --- REST */
 
 	public static function routes() {
 		$can = function () { return function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ); };

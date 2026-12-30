@@ -34,7 +34,7 @@ class Subscriptions {
 		add_action( 'emsfb_daily_maintenance', array( __CLASS__, 'daily' ) );
 	}
 
-	/* ------------------------------------------------------------------ plan and gateway fit */
+	/* --- plan and gateway fit */
 
 	/** setting:pay_recurring is Pro (PAY00 §18). Filter efb_payments_recurring_plan. */
 	public static function plan_ok() {
@@ -68,7 +68,7 @@ class Subscriptions {
 		return Field::recurring_misfit( self::options( $gw, $s ), $rec, (bool) $quote_first_zero );
 	}
 
-	/* ------------------------------------------------------------------ the subscription's own data (next_json['sub']) */
+	/* --- the subscription's own data (next_json['sub']) */
 
 	public static function data( array $sp ) {
 		$n = is_string( $sp['next_json'] ?? null ) && $sp['next_json'] !== '' ? json_decode( $sp['next_json'], true ) : array();
@@ -178,7 +178,7 @@ class Subscriptions {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------------ first payment paid */
+	/* --- first payment paid */
 
 	/**
 	 * efb_payment_paid of a subscription's first payment: a gateway that only took the first payment starts the
@@ -276,7 +276,7 @@ class Subscriptions {
 		return $plan;
 	}
 
-	/* ------------------------------------------------------------------ sync */
+	/* --- sync */
 
 	/**
 	 * Reads the subscription at the provider and applies it: status, next charge, every charge as a renewal (once),
@@ -459,7 +459,7 @@ class Subscriptions {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------------ cancel */
+	/* --- cancel */
 
 	private static function cancel_at_provider( Gateway $gw, Settings $s, array $sp, $at_period_end ) {
 		try { $r = $gw->cancel_subscription( new Payment( $sp ), $s, (bool) $at_period_end ); } catch ( \Throwable $e ) { $r = Result::fail( 'exception', Redactor::redact_string( $e->getMessage() ) ); }
@@ -504,7 +504,7 @@ class Subscriptions {
 		return array( 'ok' => true, 'error' => '', 'message' => '' );
 	}
 
-	/* ------------------------------------------------------------------ webhook, daily check */
+	/* --- webhook, daily check */
 
 	/**
 	 * Service::handle_webhook() for an event about a subscription: $sub_ref from the event (or the gateway); the
@@ -542,7 +542,7 @@ class Subscriptions {
 		return $n;
 	}
 
-	/* ------------------------------------------------------------------ texts, entry, e-mail tags */
+	/* --- texts, entry, e-mail tags */
 
 	public static function status_label( $s ) {
 		switch ( $s ) {
@@ -602,7 +602,7 @@ class Subscriptions {
 		return is_array( $rows ) ? $rows : array();
 	}
 
-	/* ------------------------------------------------------------------ e-mails */
+	/* --- e-mails */
 
 	/**
 	 * renewal_failed (payer and owner, once per charge), canceled / completed / start_failed (payer and owner, once
@@ -665,7 +665,7 @@ class Subscriptions {
 		}
 	}
 
-	/* ------------------------------------------------------------------ the payer's page */
+	/* --- the payer's page */
 
 	public static function sig( array $sp ) {
 		return Service::sign( (string) $sp['uid'], 'subscription|' . (string) $sp['gateway'] );
@@ -781,7 +781,7 @@ class Subscriptions {
 		return $h . '</main></body></html>';
 	}
 
-	/* ------------------------------------------------------------------ admin */
+	/* --- admin */
 
 	/** The Payments list's column for a subscription row: its state and next date. */
 	public static function admin_cell( array $p ) {

@@ -100,7 +100,7 @@ class Stock {
 		return function_exists('current_time') ? current_time('mysql', 1) : gmdate('Y-m-d H:i:s');
 	}
 
-	/* ------------------------------------------------------------ which choices count */
+	/* --- which choices count */
 
 	/** Whether a field's choices have capacities (inv_on on a Pro plan, or an older booking form). */
 	public static function tracked($f, $row0 = null) {
@@ -193,7 +193,7 @@ class Stock {
 		return array_values($out);
 	}
 
-	/* ------------------------------------------------------------ take and give back */
+	/* --- take and give back */
 
 	/**
 	 * Takes one place of every claim, all or nothing. ['ok' => true, 'taken' => claims] or
@@ -289,7 +289,7 @@ class Stock {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------ shared pools (phase 2) */
+	/* --- shared pools (phase 2) */
 
 	/** The row of a claim: [form_id, field_id, option_id] (a pool claim names its own row). */
 	public static function row_of($fid, array $c) {
@@ -359,7 +359,7 @@ class Stock {
 		return true;
 	}
 
-	/* ------------------------------------------------------------ payments */
+	/* --- payments */
 
 	public static function hold_save($msg_id, $fid, array $claims) {
 		if ((int) $msg_id <= 0 || !$claims || !function_exists('update_option')) return;
@@ -425,7 +425,7 @@ class Stock {
 		return $r;
 	}
 
-	/* ------------------------------------------------------------ entries and forms */
+	/* --- entries and forms */
 
 	/**
 	 * efb_message_deleted (every delete path of F13, one entry at a time): the places of a deleted entry
@@ -469,7 +469,7 @@ class Stock {
 		return array_values(array_filter($claims, function ($c) { return is_array($c) && isset($c['tf'], $c['to']) && $c['tf'] === self::POOL_FIELD; }));
 	}
 
-	/* ------------------------------------------------------------ pool ledger (review 2, S17 / S18) */
+	/* --- pool ledger (review 2, S17 / S18) */
 
 	public static function ledger_ddl($prefix, $collate = '') {
 		return "CREATE TABLE {$prefix}" . self::LEDGER . " (\n\tid bigint(20) unsigned NOT NULL AUTO_INCREMENT,\n\tmsg_id bigint(20) unsigned NOT NULL,\n\tpool varchar(40) NOT NULL,\n\tfield_id varchar(40) NOT NULL,\n\toption_id varchar(40) NOT NULL,\n\trel tinyint(1) NOT NULL DEFAULT 0,\n\tPRIMARY KEY  (id),\n\tKEY msg_id (msg_id)\n) {$collate};";

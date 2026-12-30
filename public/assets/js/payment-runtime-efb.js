@@ -73,7 +73,7 @@
       s.textContent = msg || '';
    };
 
-   /* ---- live summary -------------------------------------------------- */
+   /* ---- live summary --- */
 
    /* ---- phase 2: discount, tax and fee lines; the discount code box; the choice of gateway ---- */
 
@@ -278,7 +278,7 @@
       return q;
    }
 
-   /* ---- donation and methods ------------------------------------------ */
+   /* ---- donation and methods --- */
 
    function setDonation(el, value) {
       var row = fieldRow(el);
@@ -382,7 +382,7 @@
       return '';
    }
 
-   /* ---- payer fields the gateway needs ---------------------------------- */
+   /* ---- payer fields the gateway needs --- */
 
    /** The chosen method (or the only one) and its label. */
    function methodOf(el) {
@@ -614,7 +614,7 @@
       if (next) next.click();
    }
 
-   /* ---- create --------------------------------------------------------- */
+   /* ---- create --- */
 
    /** A short-lived browser token: printable ASCII, at most 4096 characters (the server checks again). */
    var okToken = function (t) { return typeof t === 'string' && t.length <= 4096 && /^[\x21-\x7E]+$/.test(t); };
@@ -796,7 +796,7 @@
    /** The answers were changed after a payment that did not go through: Pay sends the form, not the stored entry. */
    function edited(el) { if (el._retryable) { el._retryable = false; el._stored = null; if (el._cpnAgain) el._cpnAgain(); } }
 
-   /* ---- the answers of a payment that did not go through --------------------- */
+   /* ---- the answers of a payment that did not go through --- */
 
    /**
     * The page that comes back from the provider is a new one: the answers wait in this tab only (sessionStorage), bound to
@@ -903,7 +903,7 @@
       return watch(el, p, fid);
    }
 
-   /* ---- status / return ----------------------------------------------- */
+   /* ---- status / return --- */
 
    /** The site's answer about a payment. Rejects when there is none: no connection, 30 s of silence, an error page, 429
        (error.wait: the seconds to pause, from Retry-After), an answer that does not name a state. */

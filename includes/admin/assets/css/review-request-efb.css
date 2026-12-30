@@ -30,7 +30,7 @@
  * class rules below that set each list's own top margin.
  */
 
-/* Motion ---------------------------------------------------------------- */
+/* Motion --- */
 
 @keyframes efbRvPop {
 	0% {
@@ -93,7 +93,7 @@
 	}
 }
 
-/* The offer ribbon ------------------------------------------------------ */
+/* The offer ribbon --- */
 
 .efb-review__ribbon {
 	position: relative;
@@ -137,7 +137,7 @@
 	white-space: nowrap;
 }
 
-/* Head and body --------------------------------------------------------- */
+/* Head and body --- */
 
 .efb-review .efb-dlg__head {
 	padding: 14px 18px 0;
@@ -204,7 +204,7 @@
 	text-wrap: pretty;
 }
 
-/* Stars ----------------------------------------------------------------- */
+/* Stars --- */
 
 .efb-review__stars {
 	display: flex;
@@ -299,7 +299,7 @@
 	color: #8a90a8;
 }
 
-/* Won stars, shown on praise / claim / feedback -------------------------- */
+/* Won stars, shown on praise / claim / feedback --- */
 
 .efb-review__won {
 	display: flex;
@@ -365,7 +365,7 @@
 	outline: 0;
 }
 
-/* The coupon card ------------------------------------------------------- */
+/* The coupon card --- */
 
 .efb-review__coupon {
 	display: flex;
@@ -439,7 +439,7 @@
 	flex: 0 0 auto;
 }
 
-/* The two numbered steps ------------------------------------------------ */
+/* The two numbered steps --- */
 
 .efb-review__flow {
 	margin: 0;
@@ -556,7 +556,7 @@
 	outline: 0;
 }
 
-/* The claim form -------------------------------------------------------- */
+/* The claim form --- */
 
 .efb-review__fields {
 	display: flex;
@@ -649,7 +649,7 @@
 	flex: 0 0 auto;
 }
 
-/* Checking -------------------------------------------------------------- */
+/* Checking --- */
 
 .efb-review__checking-mark {
 	width: 82px;
@@ -713,7 +713,7 @@
 	border: 1.5px solid #e2e8f0;
 }
 
-/* Result ---------------------------------------------------------------- */
+/* Result --- */
 
 .efb-review__result-mark {
 	width: 58px;
@@ -805,7 +805,7 @@
 	animation: efbRvPop 0.3s ease both;
 }
 
-/* Feedback -------------------------------------------------------------- */
+/* Feedback --- */
 
 .efb-review__topics {
 	display: flex;
@@ -878,7 +878,7 @@
 	accent-color: #3644d2;
 }
 
-/* Errors and step visibility -------------------------------------------- */
+/* Errors and step visibility --- */
 
 .efb-review__error {
 	margin: 0 30px 4px;
@@ -902,7 +902,7 @@
 	display: none;
 }
 
-/* Mobile ---------------------------------------------------------------- */
+/* Mobile --- */
 
 @media screen and (max-width: 600px) {
 	.efb-review .efb-dlg__shell {

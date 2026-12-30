@@ -56,7 +56,7 @@
   }
   const lock = (part) => (part && !plan(part) ? ' disabled aria-disabled="true"' : '');
 
-  /* ------------------------------------------------------------------ controls */
+  /* --- controls */
 
   function toggleEl(r, id, key, label, opts) {
     opts = opts || {};
@@ -184,7 +184,7 @@
     return html + '</div>';
   }
 
-  /* ------------------------------------------------------------------ handlers */
+  /* --- handlers */
 
   /** One F05 key from a control: the save rule, then the canvas (and the panel when it changes shape). */
   function efb_ch_change_efb(el) {
@@ -249,7 +249,7 @@
     } catch (e) { /* the next full draw shows it */ }
   }
 
-  /* ------------------------------------------------------------------ the canvas */
+  /* --- the canvas */
 
   /** Parts of the canvas of a radio / checkbox field: Select all (before), Other (after), the shuffle badge. */
   function efbChoicesCanvasParts(r) {
@@ -289,7 +289,7 @@
     </div>`;
   }
 
-  /* ------------------------------------------------------------------ "Add in bulk" */
+  /* --- "Add in bulk" */
 
   const bulkState = { pid: '', tag: '' };
   function ajax(action, data) {
@@ -298,7 +298,7 @@
     const body = new URLSearchParams(Object.assign({ action, nonce }, data || {}));
     return fetch(url, { method: 'POST', credentials: 'same-origin', body }).then((r) => r.json());
   }
-  /* ------------------------------------------------------------------ shared stock pools (phase 2) */
+  /* --- shared stock pools (phase 2) */
 
   // efb_var is read-only: the pools changed in the dialog are kept here.
   let poolCache = null;
@@ -484,7 +484,7 @@
     });
   }
 
-  /* ------------------------------------------------------------------ dynamic choices */
+  /* --- dynamic choices */
 
   function efb_dyn_preview_efb(fid) {
     const r = rowById(fid);

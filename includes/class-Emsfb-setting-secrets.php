@@ -312,7 +312,7 @@ class Setting_Secrets {
 		return $row;
 	}
 
-	/* ---------------------------------------------------------------- the staff link of the notification e-mails (sc) */
+	/* --- the staff link of the notification e-mails (sc) */
 
 	/** Codes of the links sent before staff_code() are taken this long, for entries made before it. */
 	const OLD_CODE_DAYS = 180;
@@ -347,7 +347,7 @@ class Setting_Secrets {
 		return is_string($date) && $date !== '' && $date <= wp_date('Y-m-d H:i:s', $since);
 	}
 
-	/* ---------------------------------------------------------------- options */
+	/* --- options */
 
 	/** get_option(): the plain text. A stored value that is no text counts as missing. */
 	public static function option_out($value, $option = '') {
@@ -403,7 +403,7 @@ class Setting_Secrets {
 		return $value;
 	}
 
-	/* ---------------------------------------------------------------- migration */
+	/* --- migration */
 
 	public static function maybe_migrate() {
 		if (!self::key_ready()) return;
@@ -524,7 +524,7 @@ class Setting_Secrets {
 		return true;
 	}
 
-	/* ---------------------------------------------------------------- the plan (U1, S24) */
+	/* --- the plan (U1, S24) */
 
 	/**
 	 * U1: a site that went back to a release without SEC-05 without "Prepare to go back" lost Pro there: the old release
@@ -585,7 +585,7 @@ class Setting_Secrets {
 		return is_array($d) ? $d : null;
 	}
 
-	/* ---------------------------------------------------------------- unreadable */
+	/* --- unreadable */
 
 	/** The keys this request could not read (the site's security keys changed since they were saved). */
 	public static function unreadable() {
@@ -836,7 +836,7 @@ class Setting_Secrets {
 		echo '</div>';
 	}
 
-	/* ---------------------------------------------------------------- going back to an older release (U1) */
+	/* --- going back to an older release (U1) */
 
 	/** Whether this site keeps its secrets encrypted (so an older release could not read them). */
 	public static function at_rest() {

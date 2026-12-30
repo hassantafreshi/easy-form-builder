@@ -1,4 +1,4 @@
-/* ==========================================================================
+/* ===
    Steps process + progress bar - the selectable styles
    --------------------------------------------------------------------------
    This file is split into chunks by the `== efb-sp:<name> ==` markers below.
@@ -64,7 +64,7 @@
    width: 100%;
 }
 
-/* ---------- the compact / mobile caption ---------- */
+/* --- the compact / mobile caption --- */
 .efb-sp .efb.efb-sp__current {
    display: none;
    align-items: center;
@@ -93,7 +93,7 @@
    width rather than only where the row has run out of space. */
 .efb-sp.efb-sp--norow .efb.efb-sp__current { display: flex; }
 
-/* ---------- shared step skeleton ---------- */
+/* --- shared step skeleton --- */
 #steps-efb.efb-sp__steps {
    display: flex;
    align-items: flex-start;
@@ -160,7 +160,7 @@
    @container (max-width: 44px) { #steps-efb.efb-sp__steps .efb.efb-sp__item .efb.efb-sp__label { display: none; } }
 }
 
-/* ---------- shared progress skeleton ---------- */
+/* --- shared progress skeleton --- */
 #f-progress-efb.efb.efb-sp__prog {
    display: block;
    width: 100%;
@@ -189,7 +189,7 @@
    white-space: nowrap;
 }
 
-/* ---------- long forms and small screens ----------
+/* --- long forms and small screens ---
    Ten is where the captions stop fitting on a desktop row and twenty is where
    the dots themselves start to touch. Both modifiers have to carry .efb the
    same way the token block does, or a single class cannot outrank two and the

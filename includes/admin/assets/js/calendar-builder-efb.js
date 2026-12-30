@@ -41,7 +41,7 @@
     if (typeof efb_upgrade_prompt_efb === 'function') efb_upgrade_prompt_efb({ feature: cap, fallback: cap === PART_CAP.booking ? 'pro' : 'free_plus', origin: 'settings', opener: el });
   };
 
-  /* ------------------------------------------------------------------ controls */
+  /* --- controls */
   const id = (k) => `calEl_${k}`;
   function row(i) { return typeof valj_efb !== 'undefined' ? valj_efb[i] : null; }
   function val(r, k, d) { return r && r[k] !== undefined && r[k] !== null && r[k] !== '' ? r[k] : d; }
@@ -223,7 +223,7 @@
     return m[x.code] || x.code;
   }
 
-  /* ------------------------------------------------------------------ handlers */
+  /* --- handlers */
   function parseLimit(cur, el) {
     const sub = el.getAttribute('data-sub');
     const l = Object.assign({ type: 'none' }, cur && typeof cur === 'object' ? cur : {});
@@ -328,7 +328,7 @@
     if (is) { const x = C() ? C().rules.configIssues(r, valj_efb) : []; is.textContent = x.map(issueText).join(' '); is.classList.toggle('d-none', !x.length); }
   };
 
-  /* ------------------------------------------------------------------ canvas */
+  /* --- canvas */
   function config(r, formId) {
     const cfg = CFG();
     const field = { type: 'advdate', id_: r.id_ };
@@ -355,7 +355,7 @@
     if (holder.firstElementChild) old.replaceWith(holder.firstElementChild);
   }
 
-  /* ------------------------------------------------------------------ upgrade (F06 §6.4) */
+  /* --- upgrade (F06 §6.4) */
   /** The panel controls of a date / pdate / ardate field: the upgrade button and its warning. */
   root.efbAdvdateUpgradeEls = function (indx, idset) {
     const r = row(indx);

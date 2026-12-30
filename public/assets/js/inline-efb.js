@@ -50,7 +50,7 @@
     try { return new root.DOMParser().parseFromString(m, 'text/html').body.textContent || ''; } catch (e) { return m.replace(/<[^>]*>/g, ''); }
   }
 
-  /* ------------------------------------------------------------------ where things are */
+  /* --- where things are */
   /** The form (or the root given to attach()) of an element. */
   function scopeOf(el) {
     return (el && el.closest && (el.closest('[data-efb-inline]') || el.closest('.body_efb') || el.closest('form'))) || D();
@@ -83,11 +83,11 @@
   const visible = (el) => !!(el && (el.offsetWidth || el.offsetHeight || (el.getClientRects && el.getClientRects().length)));
   const focusable = (el) => el && !el.disabled && el.getAttribute('aria-hidden') !== 'true' && visible(el);
 
-  /* ------------------------------------------------------------------ aria-describedby */
+  /* --- aria-describedby */
   function ids(el) { return S(el && el.getAttribute('aria-describedby')).split(/\s+/).filter(Boolean); }
   function setIds(el, list) { if (list.length) el.setAttribute('aria-describedby', list.join(' ')); else el.removeAttribute('aria-describedby'); }
 
-  /* ------------------------------------------------------------------ one field */
+  /* --- one field */
   /**
    * Show a field's error. opts: msgEl (the box), announce (true: "{label}: {message}" in the form's live region),
    * label, quiet (an error already shown keeps its words until the field is left: "punish late").
@@ -159,7 +159,7 @@
   }
   function isShown(el) { const m = msgOf(el); return !!(m && m.style.display !== 'none' && m.textContent !== ''); }
 
-  /* ------------------------------------------------------------------ the form */
+  /* --- the form */
   /** The polite live region of a form (EFB renders efb-live-{id}; anything else gets one). */
   function live(scope) {
     scope = scope || D().body;
@@ -278,7 +278,7 @@
     if (text) announce(scopeOf(fieldset), text);
   }
 
-  /* ------------------------------------------------------------------ the server's answer */
+  /* --- the server's answer */
   /**
    * {success:false, field_id, m, code} or {errors:[{field_id, m, code, label}]} (efb_inline_error() / efb_inline_errors()):
    * every named field shows its sentence, the summary lists them. Returns the number of fields marked.
@@ -305,7 +305,7 @@
     return l ? S(l.textContent).replace(/\*\s*$/, '').trim() : '';
   }
 
-  /* ------------------------------------------------------------------ attach(): any form, blur timing */
+  /* --- attach(): any form, blur timing */
   /**
    * opts: validate(el) → '' or a message (required), fields (selector, default inputs / selects / textareas
    * with a name or an id), timing 'blur' (default) | 'change', summary (default true), onValid(form, event).
@@ -364,7 +364,7 @@
     return { check: check, reset: () => { form.querySelectorAll(sel).forEach((el) => { st.delete(el); clearError(el); }); hideSummary(form); } };
   }
 
-  /* ------------------------------------------------------------------ numbers a person writes */
+  /* --- numbers a person writes */
   /** The languages of a page that write 12,50 and 1.250. */
   const COMMA = /^(de|es|it|nl|pt|tr|id|da|el|ro|hr|sl|sr|vi|fr|ru|pl|cs|sv|nb|nn|fi|uk|sk|hu|bg|lt|lv|et|kk|uz|az|ka|be|mk|sq|bs|is)(-|$)/i;
   const commaPage = () => { const l = D() ? locale() : ''; return COMMA.test(l) && !/^(de-CH|es-(MX|US|DO|GT|PA|PE|PR|SV|HN|NI))/i.test(l); };
@@ -502,7 +502,7 @@
   }
   if (D() && D().addEventListener) numbers(D());
 
-  /* ------------------------------------------------------------------ "leave this page?" */
+  /* --- "leave this page?" */
   const dirty = new Set();
   let bound = false;
   /** Warn before leaving while this form holds answers the visitor typed (trusted input / change only). */

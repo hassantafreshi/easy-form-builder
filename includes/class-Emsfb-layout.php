@@ -77,7 +77,7 @@ class Layout {
 		add_filter('efb_form_schema', array(__CLASS__, 'schema'), 20, 3);
 	}
 
-	/* ------------------------------------------------------------------ plan */
+	/* --- plan */
 
 	public static function need($part) {
 		$need = isset(self::PLAN[$part]) ? self::PLAN[$part] : 'pro';
@@ -92,7 +92,7 @@ class Layout {
 		return class_exists('\\Emsfb\\Builder_Api') ? (bool) Builder_Api::plan_at_least($need, $package) : false;
 	}
 
-	/* ------------------------------------------------------------------ helpers */
+	/* --- helpers */
 
 	public static function on($v) {
 		return in_array($v, array(true, 1, '1', 'true', 'on'), true);
@@ -114,7 +114,7 @@ class Layout {
 		return function_exists('mb_substr') ? mb_substr($t, 0, $max, 'UTF-8') : substr($t, 0, $max);
 	}
 
-	/* ------------------------------------------------------------------ save rules */
+	/* --- save rules */
 
 	/** Whether $k is a key this class keeps on save. */
 	public static function is_key($k) {
@@ -153,7 +153,7 @@ class Layout {
 		return '';
 	}
 
-	/* ------------------------------------------------------------------ A: review */
+	/* --- A: review */
 
 	/** Whether a form (rows, row 0 first) holds a legacy gateway field (paid inside the form, before Send). */
 	public static function legacy_payment($rows) {
@@ -190,7 +190,7 @@ class Layout {
 		return is_string($json) && (bool) preg_match('/\\\\?"rich_text\\\\?"\s*:\s*\\\\?"?(?:1|true)/', $json);
 	}
 
-	/* ------------------------------------------------------------------ C: rich text */
+	/* --- C: rich text */
 
 	/** Whether a field takes rich text now: a textarea with rich_text, on a plan that has it (else a plain textarea). */
 	public static function rich_on($f) {
@@ -285,7 +285,7 @@ class Layout {
 		return array(true, $html, $plain, '');
 	}
 
-	/* ------------------------------------------------------------------ B: sections */
+	/* --- B: sections */
 
 	/**
 	 * The fields of each section: section id_ => [field id_, …] (the rows after it in its step, up to the next
@@ -325,7 +325,7 @@ class Layout {
 		return array($rows, $ignored + $add);
 	}
 
-	/* ------------------------------------------------------------------ D: visibility by login / role */
+	/* --- D: visibility by login / role */
 
 	/** The site's role slugs (wp_roles()); empty outside WordPress. */
 	public static function site_roles() {
@@ -475,7 +475,7 @@ class Layout {
 		return $vars;
 	}
 
-	/* ------------------------------------------------------------------ E: typed signature */
+	/* --- E: typed signature */
 
 	/* E: the typed signature's behaviour (signing mode, font of a name, the row's keys on submit) is the Typed Signature
 	 * add-on's (AdnTSG, SPLIT §7, Emsfb\Typed_Signature_Efb). The display of a stored typed signature stays here. */
@@ -485,7 +485,7 @@ class Layout {
 		return self::s($row, 'sig_mode') === 'type' ? self::s($row, 'sig_text') : '';
 	}
 
-	/* ------------------------------------------------------------------ forms/{id}/schema */
+	/* --- forms/{id}/schema */
 
 	/** A field's F10 facts for an assistant: a rich textarea takes plain text; a signature is the visitor's own. */
 	public static function schema_field($e, $r, $form_id = 0) {
@@ -536,7 +536,7 @@ class Layout {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------------ save (between keys) */
+	/* --- save (between keys) */
 
 	/**
 	 * After sanitize_obj_msg_efb(), on every save (builder, AutoPilot, import): the F10 keys only where they mean
@@ -585,7 +585,7 @@ class Layout {
 		return $fallback;
 	}
 
-	/* ------------------------------------------------------------------ capabilities */
+	/* --- capabilities */
 
 	/** efb_capabilities: setting:review_before_submit and capabilities.layout (SitePilot manifest features.layout). */
 	public static function capabilities($out, $args = array()) {

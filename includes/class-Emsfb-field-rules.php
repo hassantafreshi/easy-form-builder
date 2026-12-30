@@ -196,7 +196,7 @@ class Field_Rules {
 		return array_keys(self::DEFAULTS);
 	}
 
-	/* ------------------------------------------------------------ keys */
+	/* --- keys */
 
 	/** Truthy flag of a field row ('1', 1, true); $default when the key is absent. */
 	public static function on($f, $k, $default = false) {
@@ -441,7 +441,7 @@ class Field_Rules {
 		return is_array($f) && isset($f['msg_' . $rule]) && is_scalar($f['msg_' . $rule]) && trim((string) $f['msg_' . $rule]) !== '';
 	}
 
-	/* ------------------------------------------------------------ messages */
+	/* --- messages */
 
 	/** '@n#' (the browser's newline token in textarea values) back to a newline. */
 	public static function value_text($v) {
@@ -482,7 +482,7 @@ class Field_Rules {
 		return str_replace('%s', self::name_html($f), self::esc((string) $f['customRequiredMsg']));
 	}
 
-	/* ------------------------------------------------------------ the server check */
+	/* --- the server check */
 
 	/**
 	 * Every rule of one field on its validated row, in the spec's order (§4.1). Returns
@@ -565,7 +565,7 @@ class Field_Rules {
 		return $ok;
 	}
 
-	/* ------------------------------------------------------------ pattern (§9.3) */
+	/* --- pattern (§9.3) */
 
 	const RX_MAX_BYTES = 256;
 	const RX_PROPS = array('L', 'Lu', 'Ll', 'N', 'Nd', 'P', 'S', 'Z');
@@ -891,7 +891,7 @@ class Field_Rules {
 		return self::preg_safe('~^(?:' . self::pcre_source($src) . ')$~uD' . (self::on($f, 'pattern_case') ? 'i' : ''), $s, $form_id);
 	}
 
-	/* ------------------------------------------------------------ e-mail domains (§4.5) */
+	/* --- e-mail domains (§4.5) */
 
 	/** A host in ASCII (punycode) and lower case; '' when it cannot be. */
 	public static function ascii_host($h) {
@@ -958,7 +958,7 @@ class Field_Rules {
 		return $c !== null ? $c : $default;
 	}
 
-	/* ------------------------------------------------------------ password score (§9.5) */
+	/* --- password score (§9.5) */
 
 	/** The 200 commonest passwords (includes/data/common-passwords-efb.txt; twin COMMON_PASSWORDS in JS). */
 	public static function common_passwords() {
@@ -1005,7 +1005,7 @@ class Field_Rules {
 		return $s;
 	}
 
-	/* ------------------------------------------------------------ counting */
+	/* --- counting */
 
 	/** Word separators (§4.3): whitespace and the Unicode spaces; ZWNJ (U+200C) is not one. */
 	const WORD_SEP = '/[\t\n\x{000B}\f\r \x{00A0}\x{1680}\x{2000}-\x{200B}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]+/u';

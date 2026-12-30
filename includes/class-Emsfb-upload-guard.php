@@ -1245,9 +1245,9 @@ class Upload_Guard {
         return true;
     }
 
-    /* ---------------------------------------------------------------------
+    /* ---
      * Response-box attachment reservations
-     * ------------------------------------------------------------------ */
+     * --- */
 
     /**
      * Keep a response attachment tied to the ticket it was uploaded for.
@@ -1369,9 +1369,9 @@ class Upload_Guard {
         return self::RESPONSE_ATTACHMENT_PREFIX . hash('sha256', wp_basename((string) $basename));
     }
 
-    /* ---------------------------------------------------------------------
+    /* ---
      * Abandoned-upload sweeper
-     * ------------------------------------------------------------------ */
+     * --- */
 
     /**
      * Note a file that has been written but not yet attached to a submission.
@@ -1493,9 +1493,9 @@ class Upload_Guard {
         return array((int) $parts[0], isset($parts[1]) ? (int) $parts[1] : 0, isset($parts[2]) ? (string) $parts[2] : '');
     }
 
-    /* ---------------------------------------------------------------------
+    /* ---
      * Upload tokens (F07 §7.1)
-     * ------------------------------------------------------------------ */
+     * --- */
 
     /** Lifetime of an upload token: as long as the sweeper keeps an unclaimed file. */
     public static function token_ttl() {
@@ -1699,9 +1699,9 @@ class Upload_Guard {
         return $deleted;
     }
 
-    /* ---------------------------------------------------------------------
+    /* ---
      * Files of an entry (F13: purge, retention, WordPress erasure)
-     * ------------------------------------------------------------------ */
+     * --- */
 
     /** A name this plugin generated for an upload: efb-PLG-<yymmdd>-<random>.<ext> or efb-rec-… */
     public static function is_plugin_upload_name($basename) {

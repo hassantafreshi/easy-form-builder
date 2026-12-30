@@ -167,7 +167,7 @@ class Uploads {
 		));
 	}
 
-	/* ------------------------------------------------------------------ keys */
+	/* --- keys */
 
 	public static function max_files_cap() {
 		$cap = function_exists('apply_filters') ? (int) apply_filters('emsfb_upload_max_files_cap', self::DEFAULT_MAX_FILES_CAP) : self::DEFAULT_MAX_FILES_CAP;
@@ -230,7 +230,7 @@ class Uploads {
 		return '';
 	}
 
-	/* ------------------------------------------------------------------ plan */
+	/* --- plan */
 
 	/** Whether the site's plan (or $package) includes one part (PLAN). */
 	public static function plan_ok($part, $package = null) {
@@ -367,7 +367,7 @@ class Uploads {
 		return $f == (int) $f ? (string) (int) $f : rtrim(rtrim(number_format($f, 2, '.', ''), '0'), '.');
 	}
 
-	/* ------------------------------------------------------------------ save */
+	/* --- save */
 
 	/**
 	 * After sanitize_obj_msg_efb(): the rules between keys (minimum ≤ maximum, a total at least
@@ -444,7 +444,7 @@ class Uploads {
 		return $cache[$key] = ($v !== '' ? $v : $fallback);
 	}
 
-	/* ------------------------------------------------------------------ submit */
+	/* --- submit */
 
 	/** The display name of a file as the visitor called it: a safe file name, at most 120 characters. */
 	public static function clean_display_name($name) {
@@ -484,7 +484,7 @@ class Uploads {
 		return function_exists('number_format_i18n') && is_numeric($n) && (float) $n == (int) $n ? number_format_i18n((int) $n) : (string) $n;
 	}
 
-	/* ------------------------------------------------------------------ private folder */
+	/* --- private folder */
 
 	/** Absolute private folder with a trailing slash ('' when uploads is unavailable). */
 	public static function private_dir() {
@@ -599,7 +599,7 @@ class Uploads {
 		return array('file' => $path, 'url' => self::private_base_url() . $sub . '/' . $name, 'error' => '');
 	}
 
-	/* ------------------------------------------------------------------ Media Library */
+	/* --- Media Library */
 
 	/**
 	 * When an entry is stored: the files of fields set to the Media Library become private
@@ -670,7 +670,7 @@ class Uploads {
 		return !empty($ids) ? (int) $ids[0] : 0;
 	}
 
-	/* ------------------------------------------------------------------ links */
+	/* --- links */
 
 	/** Days a signed link in an e-mail or export works (Settings > Privacy, prv_file_link_days). */
 	public static function link_days() {
@@ -722,7 +722,7 @@ class Uploads {
 		return $context === 'admin' ? self::admin_url($url) : self::signed_url($url);
 	}
 
-	/* ------------------------------------------------------------------ downloads */
+	/* --- downloads */
 
 	public static function rest_signed($request) {
 		if (function_exists('nocache_headers')) nocache_headers();
@@ -783,7 +783,7 @@ class Uploads {
 		exit;
 	}
 
-	/* ------------------------------------------------------------------ probe */
+	/* --- probe */
 
 	/**
 	 * Whether the web server hands out the private folder: a probe file is requested without
@@ -826,7 +826,7 @@ class Uploads {
 		wp_send_json_success(array('success' => true, 'exposed' => $p['exposed'], 'code' => $p['code'], 'rule' => $p['rule']), 200);
 	}
 
-	/* ------------------------------------------------------------------ e-mail */
+	/* --- e-mail */
 
 	/**
 	 * Files to attach to the owner's e-mail (Pro, form key email_attach): the accepted files of
@@ -853,7 +853,7 @@ class Uploads {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------------ registry, schema, admin */
+	/* --- registry, schema, admin */
 
 	/** setting:upload_* entries (F07 §13) and the top-level uploads block (SitePilot manifest.features.multi_file). */
 	public static function capabilities($out, $args = array()) {

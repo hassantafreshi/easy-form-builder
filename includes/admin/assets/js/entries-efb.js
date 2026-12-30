@@ -16,7 +16,7 @@
   const W = root;
   const D = W.document;
 
-  /* ------------------------------------------------------------------ helpers */
+  /* --- helpers */
   /* Phrases arrive escaped once by esc_html__(): decoded here, escaped again where they are written (esc). */
   const dec = (s) => String(s).replace(/&#0?39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const T = (k, fb) => { const t = (W.efb_var && W.efb_var.text) || {}; return t[k] !== undefined && t[k] !== null && t[k] !== '' ? dec(t[k]) : fb; };
@@ -74,7 +74,7 @@
     W[name] = v;
   }
 
-  /* ------------------------------------------------------------------ state */
+  /* --- state */
   const S = {
     fid: 0, formType: 'form', page: 1, per_page: 20, tab: 'all', from: '', to: '', q: '', conds: [], sort: 'date_desc',
     cols: [], fields: null, rows: [], total: 0, estimate: false, counts: {}, selected: new Set(), allMatching: false,
@@ -86,7 +86,7 @@
   const feature = (part) => (cfg().features || {})[part] || ('setting:entries_' + part);
   const gate = (part, opener) => { if (planOk(part)) return true; if (typeof W.efb_gate_efb === 'function') W.efb_gate_efb(feature(part), { fallback: part === 'nobrand' ? 'pro' : 'free_plus', origin: 'entries', opener }); return false; };
 
-  /* ------------------------------------------------------------------ server */
+  /* --- server */
   function post(data) {
     const nonce = (typeof W._efb_core_nonce_ !== 'undefined' && W._efb_core_nonce_) || (W.efb_var && W.efb_var.nonce) || '';
     const body = new URLSearchParams(Object.assign({ nonce }, data));
@@ -96,7 +96,7 @@
   }
   const filterArgs = () => ({ tab: S.tab, from: S.from, to: S.to, q: S.q, conds: S.conds.filter((c) => c.id && c.op && (c.op === 'empty' || c.op === 'filled' || String(c.v).trim() !== '')), sort: S.sort });
 
-  /* ------------------------------------------------------------------ the stored answers */
+  /* --- the stored answers */
   function rowsOf(content) {
     try {
       const raw = typeof W.replaceContentMessageEfb === 'function' ? W.replaceContentMessageEfb(content, true) : String(content).replace(/\\"/g, '"');
@@ -156,7 +156,7 @@
     return { short: out.join(' | '), full };
   }
 
-  /* ------------------------------------------------------------------ rendering (pure: state → HTML) */
+  /* --- rendering (pure: state → HTML) */
   function colLabel(c) {
     const meta = META_COLS.find((m) => m[0] === c);
     if (meta) return T(meta[1], meta[2]);
@@ -389,7 +389,7 @@
     </div>`;
   }
 
-  /* ------------------------------------------------------------------ actions */
+  /* --- actions */
   function announce(text) {
     const live = D.getElementById('efbEntLive');
     if (!live) return;
@@ -775,7 +775,7 @@
     load();
   }
 
-  /* ------------------------------------------------------------------ export (H): CSV / XLSX from the server */
+  /* --- export (H): CSV / XLSX from the server */
   const EXPORT_META = [['_track', 'trackNo', 'Confirmation Code'], ['_date', 'ddate', 'Date'], ['_status', 'entStatusCol', 'Status'], ['_read', 'read', 'Read'], ['_star', 'entStarred', 'Starred'], ['_ip', 'ip', 'IP'], ['_notes', 'entNotes', 'Notes'], ['_edited', 'entEditedCol', 'Last edit']];
   const PAY_META = [['_pay', 'payAmount', 'Amount'], ['_pay_status', 'entPayStatus', 'Payment status'], ['_tid', 'entTid', 'Transaction ID'], ['_coupon', 'entCoupon', 'Discount code'], ['_discount', 'entDiscount', 'Discount'], ['_tax', 'entTax', 'Tax'], ['_fee', 'entFee', 'Fee'], ['_sub_status', 'entSubStatus', 'Subscription status'], ['_sub_next', 'entSubNext', 'Next payment']];
 
@@ -846,7 +846,7 @@
     });
   }
 
-  /* ------------------------------------------------------------------ edit (F) */
+  /* --- edit (F) */
   /** The text of a stored row for a person (tokens decoded). */
   const rowText = (r) => String(r && r.value != null ? r.value : '').replace(/@efb@dq#/g, '"').replace(/@n#/g, '\n').replace(/@efb!/g, ', ').replace(/,\s*$/, '');
   function editControl(f, rows, ri) {
@@ -1036,7 +1036,7 @@
     }).catch(() => { S.editing.uploading--; });
   }
 
-  /* ------------------------------------------------------------------ statistics (J) */
+  /* --- statistics (J) */
   /** A small line chart in SVG (views and submissions per day), with the numbers in a table for screen readers. */
   function statsChart(series) {
     const W0 = 640, H0 = 180, pad = 28;
@@ -1081,7 +1081,7 @@
     });
   }
 
-  /* ------------------------------------------------------------------ print (I) */
+  /* --- print (I) */
   /**
    * Prints entries (at most 50): each through the response viewer's own renderer, one per page, with its notes
    * only when "Include notes" is ticked. ids = list, or null for the selection / every matching result.
@@ -1119,7 +1119,7 @@
     d.querySelector('#efbPrGo').addEventListener('click', () => { const notes = d.querySelector('#efbPrNotes').checked; closeDialog(); printEntries(ids, notes); });
   }
 
-  /* ------------------------------------------------------------------ resend (G) */
+  /* --- resend (G) */
   /**
    * Resend the notification of one entry or of the selected ones (at most 50): as originally sent, to the
    * administrator only, to the visitor only, or (administrators) to other addresses. One entry shows its
@@ -1177,7 +1177,7 @@
     });
   }
 
-  /* ------------------------------------------------------------------ the entry in the response viewer (D) */
+  /* --- the entry in the response viewer (D) */
   const STATUS = { 0: ['entStActive', 'Active'], 1: ['entSpam', 'Spam'], 2: ['entTrash', 'Trash'] };
   function cur(msgId) { return S.current && S.current.entry && Number(S.current.entry.msg_id) === Number(msgId) ? S.current : null; }
 
@@ -1355,7 +1355,7 @@
   W.efb_entries_viewer_extra_efb = viewerExtra;
   W.efb_entries_viewer_init_efb = viewerInit;
 
-  /* ------------------------------------------------------------------ events */
+  /* --- events */
   let wired = false;
   function wire() {
     if (wired || !D) return;
@@ -1498,7 +1498,7 @@
     });
   }
 
-  /* ------------------------------------------------------------------ entry point */
+  /* --- entry point */
   /** Opens the entries screen of a form (replaces the old list when the database is ready). */
   function openForm(fid, formType) {
     wire();

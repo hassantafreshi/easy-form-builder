@@ -37,7 +37,7 @@ class Calendar_Rest {
 		register_rest_route('Emsfb/v1', 'forms/(?P<id>\d+)/schema', array('methods' => 'GET', 'callback' => array(__CLASS__, 'schema'), 'permission_callback' => '__return_true'));
 	}
 
-	/* ---------------------------------------------------------------- shared */
+	/* --- shared */
 
 	private static function err($code, $message, $status) {
 		return new \WP_Error($code, $message, array('status' => (int) $status));
@@ -113,7 +113,7 @@ class Calendar_Rest {
 		return Calendar::iso_valid($s) ? $s : null;
 	}
 
-	/* ---------------------------------------------------------------- availability */
+	/* --- availability */
 
 	public static function availability($request) {
 		if (!self::rate_ok()) return self::err('efb_rate_limited', __('Too many requests. Please wait a minute.', 'easy-form-builder'), 429);
@@ -167,7 +167,7 @@ class Calendar_Rest {
 			$has_filter || !self::same_for_all($rows[0]) ? 'private, max-age=15' : 'public, max-age=60');
 	}
 
-	/* ---------------------------------------------------------------- convert */
+	/* --- convert */
 
 	public static function convert($request) {
 		if (!self::rate_ok()) return self::err('efb_rate_limited', __('Too many requests. Please wait a minute.', 'easy-form-builder'), 429);
@@ -180,7 +180,7 @@ class Calendar_Rest {
 		return self::respond($r, 'public, max-age=86400');
 	}
 
-	/* ---------------------------------------------------------------- check */
+	/* --- check */
 
 	public static function check($request) {
 		if (!self::rate_ok()) return self::err('efb_rate_limited', __('Too many requests. Please wait a minute.', 'easy-form-builder'), 429);
@@ -216,7 +216,7 @@ class Calendar_Rest {
 		return self::respond($out, 'private, no-store');
 	}
 
-	/* ---------------------------------------------------------------- schema */
+	/* --- schema */
 
 	public static function schema($request) {
 		if (!self::rate_ok()) return self::err('efb_rate_limited', __('Too many requests. Please wait a minute.', 'easy-form-builder'), 429);
@@ -225,7 +225,7 @@ class Calendar_Rest {
 		return self::respond($s, 'private, no-store');
 	}
 
-	/* ---------------------------------------------------------------- registry */
+	/* --- registry */
 
 	/** setting:advdate_* entries (F06 §10.1) and the top-level calendar block (SitePilot manifest.features.advdate). */
 	public static function capabilities($out, $args = array()) {

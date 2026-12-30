@@ -354,7 +354,7 @@
 	color: #6f42c1;
 }
 
-/* ---- UX extras (docs/recorder-fields.md) ---------------------------------- */
+/* ---- UX extras (docs/recorder-fields.md) --- */
 
 /* Get-ready countdown overlay (rec_countdown) */
 .efb-recorder-countdown {
@@ -432,7 +432,7 @@
 	transform: none;
 }
 
-/* ---- Generic field style settings (shell -> frame translation) -----------------
+/* ---- Generic field style settings (shell -> frame translation) ---
    The shell carries the same generic setting classes as every other field's main
    element (el_height h-*-efb, corner rounded-0..5 (or legacy efb-square), el_border_color
    border-*, custom CSS classes). Those utilities are designed for single-line

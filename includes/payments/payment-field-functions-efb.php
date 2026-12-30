@@ -136,7 +136,7 @@ class Field {
 		return in_array( $k, self::keys(), true ) || in_array( $k, self::form_keys(), true );
 	}
 
-	/* ------------------------------------------------------------------ sanitize */
+	/* --- sanitize */
 
 	public static function hex( $v ) {
 		if ( ! is_string( $v ) ) return '';
@@ -357,7 +357,7 @@ class Field {
 		return '';
 	}
 
-	/* ------------------------------------------------------------------ gateway options (pgw_*) */
+	/* --- gateway options (pgw_*) */
 
 	/** A field id of the same form ('' when it does not look like one). */
 	public static function field_id( $v ) {
@@ -827,7 +827,7 @@ class Field {
 		return null;
 	}
 
-	/* ------------------------------------------------------------------ colour */
+	/* --- colour */
 
 	public static function rgb( $hex ) {
 		return array( hexdec( substr( $hex, 1, 2 ) ), hexdec( substr( $hex, 3, 2 ) ), hexdec( substr( $hex, 5, 2 ) ) );
@@ -879,7 +879,7 @@ class Field {
 		return '#202a8d';
 	}
 
-	/* ------------------------------------------------------------------ resolve */
+	/* --- resolve */
 
 	/**
 	 * Everything the renderers need, from the row and the form defaults.
@@ -1009,7 +1009,7 @@ class Field {
 		return $out;
 	}
 
-	/* ------------------------------------------------------------------ css */
+	/* --- css */
 
 	const SIZES = array( 'sm' => array( '.4rem .85rem', '.875rem' ), 'md' => array( '.65rem 1.1rem', '1rem' ), 'lg' => array( '.85rem 1.4rem', '1.15rem' ) );
 
@@ -1048,7 +1048,7 @@ class Field {
 		return $css;
 	}
 
-	/* ------------------------------------------------------------------ html */
+	/* --- html */
 
 	public static function esc( $s ) {
 		return htmlspecialchars( (string) $s, ENT_QUOTES, 'UTF-8' );
@@ -1143,7 +1143,7 @@ class Field {
 			. '<div class="efb efb-pf-coupon-msg" id="' . $id . '_pfcpnm" role="status" aria-live="polite" data-pf-coupon-msg></div></div>';
 	}
 
-	/* ------------------------------------------------------------------ submit */
+	/* --- submit */
 
 	/** The donation row of the field as submitted: [id_, name, type, value] or null (no amount). */
 	public static function submitted_row( array $item, array $f ) {

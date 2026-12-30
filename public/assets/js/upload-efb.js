@@ -19,7 +19,7 @@
   var CONCURRENCY = 2; // EFB_UPLOAD_CONCURRENCY (§3.1)
   var MB = 1048576;
 
-  /* ------------------------------------------------------------------ rules (builder + API) */
+  /* --- rules (builder + API) */
   var FIELD_KEYS = ['max_files', 'min_files', 'max_total_mb', 'capture', 'img_max_px', 'img_quality', 'file_store'];
   var FORM_KEYS = ['email_attach'];
   var MULTI_TYPES = ['file', 'dadfile'];
@@ -105,7 +105,7 @@
     };
   }
 
-  /* ------------------------------------------------------------------ helpers */
+  /* --- helpers */
   function T(k, fb) {
     try {
       var a = root.ajax_object_efm && root.ajax_object_efm.text;
@@ -175,7 +175,7 @@
     return Array.isArray(root.files_emsFormBuilder) ? root.files_emsFormBuilder : null;
   }
 
-  /* ------------------------------------------------------------------ fields */
+  /* --- fields */
   var fields = {}; // key `${formId}|${fieldId}` -> state
 
   function keyOf(fieldId, formId) { return String(formId || 0) + '|' + fieldId; }

@@ -29,7 +29,7 @@
   const ascii = (s) => String(s == null ? '' : s).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
   const note = () => { if (typeof efbApiNoteUserEditEfb === 'function') { try { efbApiNoteUserEditEfb(); } catch (e) {} } };
 
-  /* ------------------------------------------------------------------ rules (twin of Form_Access::sanitize_key) */
+  /* --- rules (twin of Form_Access::sanitize_key) */
   const RANGES = { age_min: [1, 120], rdrct_delay: [0, 30], time_limit: [1, 240], kiosk_reset: [2, 120], kiosk_idle: [0, 3600] };
   const BOOLS = ['land_on', 'kiosk_on'];
   const TEXTS = { acc_title: 200, land_title: 200, land_btn: 60, acc_forgot: 300, sched_weekly_msg: 300 };
@@ -57,7 +57,7 @@
     return null;
   }
 
-  /* ------------------------------------------------------------------ weekly hours (A1) */
+  /* --- weekly hours (A1) */
   /** 'DAYS@HH:MM-HH:MM;…' → [{days:[0..6], a:'HH:MM', b:'HH:MM'}] (twin of Form_Gate::weekly_parse). */
   function weeklyParse(v) {
     const out = [];
@@ -126,7 +126,7 @@
     return weeklyEncode(list);
   }
 
-  /* ------------------------------------------------------------------ lock (A4, A5, F22) */
+  /* --- lock (A4, A5, F22) */
   function providers() {
     const known = (f11().access || ['password', 'age']).filter((p) => p !== 'age');
     const list = [['', T('accLockNone', 'No lock')], ['password', T('accPwOn', 'A password')]];
@@ -191,7 +191,7 @@
       <label class="efb form-check-label" for="${id}">${esc(label)}</label></div>`;
   }
 
-  /* ------------------------------------------------------------------ endings (A8) */
+  /* --- endings (A8) */
   function endDecode(v) {
     if (Array.isArray(v)) return v;
     if (typeof v !== 'string' || v.indexOf('b64:') !== 0) return [];
@@ -230,7 +230,7 @@
     return list;
   }
 
-  /* ------------------------------------------------------------------ start and end screens section */
+  /* --- start and end screens section */
   function startEndEls() {
     if (['login', 'register'].includes(row0().type)) return '<!--efb start and end screens: not for login forms-->';
     const rules = endDecode(val('end_rules'));
@@ -273,7 +273,7 @@
           <!-- start and end screens end -->`;
   }
 
-  /* ------------------------------------------------------------------ events */
+  /* --- events */
   function write(key, v) {
     if (typeof valj_efb === 'undefined' || !valj_efb[0]) return;
     if (v === '' && key === 'acc_pw') { delete valj_efb[0].acc_pw; return; }

@@ -24,7 +24,7 @@ if (!defined('ABSPATH')) {
 }
 
 return array(
-	/* ------------------------------------------------------------------ Persian */
+	/* --- Persian */
 	'ir_provinces' => array('lang' => 'fa', 'name_key' => 'plIrProv', 'name' => 'Provinces of Iran', 'items' => array(
 		array('آذربایجان شرقی', 'IR-03'), array('آذربایجان غربی', 'IR-04'), array('اردبیل', 'IR-24'), array('اصفهان', 'IR-10'),
 		array('البرز', 'IR-30'), array('ایلام', 'IR-16'), array('بوشهر', 'IR-18'), array('تهران', 'IR-23'),
@@ -70,7 +70,7 @@ return array(
 		array('نورستان', 'AF-NUR'), array('نیمروز', 'AF-NIM'), array('هرات', 'AF-HER'), array('هلمند', 'AF-HEL'),
 	)),
 
-	/* ------------------------------------------------------------------ Arabic */
+	/* --- Arabic */
 	'arab_states' => array('lang' => 'ar', 'name_key' => 'plArabStates', 'name' => 'Arab League member states', 'items' => array(
 		array('الأردن', 'JO'), array('الإمارات العربية المتحدة', 'AE'), array('البحرين', 'BH'), array('تونس', 'TN'), array('الجزائر', 'DZ'),
 		array('جيبوتي', 'DJ'), array('السعودية', 'SA'), array('السودان', 'SD'), array('سوريا', 'SY'), array('الصومال', 'SO'),
@@ -115,7 +115,7 @@ return array(
 		array('غير راضٍ إطلاقًا', '1'), array('غير راضٍ', '2'), array('محايد', '3'), array('راضٍ', '4'), array('راضٍ جدًا', '5'),
 	)),
 
-	/* ------------------------------------------------------------------ English */
+	/* --- English */
 	'us_states' => array('lang' => 'en', 'name_key' => 'plUsStates', 'name' => 'U.S. states', 'items' => array(
 		array('Alabama', 'AL'), array('Alaska', 'AK'), array('Arizona', 'AZ'), array('Arkansas', 'AR'), array('California', 'CA'), array('Colorado', 'CO'),
 		array('Connecticut', 'CT'), array('Delaware', 'DE'), array('District of Columbia', 'DC'), array('Florida', 'FL'), array('Georgia', 'GA'), array('Hawaii', 'HI'),
