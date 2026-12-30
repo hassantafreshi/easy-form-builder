@@ -37,6 +37,15 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   number mask takes its own suffix and a space as thousands sign; its message names a real example ("1.234,5 €"), not
   the field's name; the Jordanian IBAN mask takes an IBAN of Jordan.
   Tests: `tests/test-number-boxes.js`, `tests/test-numbers-one-reading.js`.
+* Fixed: Min and Max of a number or price field are values on the page too. A Min of -10 or 0.5 and a Max below 0 or
+  with decimals are said at the field with their exact number (they were cut or left out, and only the server
+  refused), and a price may have a limit above 524288. In the builder an emptied Max is no limit and no longer blocks
+  every Min, "12,50" is taken, and a limit that cannot be kept is said and the old one stays.
+  Test: `tests/test-number-limits.js`.
+* Fixed: tax, fees, the fixed amount, limits and suggested amounts of a payment field are read as people write them
+  ("21%", "12,50", "2,9 %", "۱۲٫۵"). They were dropped without a word, with the good value from before. What is no
+  such number is said under the box and the old value stays.
+  Test: `tests/test-pay-panel-amounts.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

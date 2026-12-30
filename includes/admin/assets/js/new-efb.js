@@ -1718,7 +1718,8 @@ function handle_change_event_efb(el){
     validate_len_efb =()=>{
       let offsetw = offset_view_efb();
       const mi=()=> {return  el.type!="number" ? 2 :0}
-      let len = el.hasAttribute('minlength')  ? el.minLength :mi();
+      const num = el.type == "number"; // Min / Max of a number are values: -10, 0.5
+      let len = el.hasAttribute('minlength')  ? (num ? Number(el.getAttribute('minlength')) : el.minLength) :mi();
       if (value.length < len && el.type!="number") {
         state = false;
         el.className = colorBorderChangerEfb(el.className, "border-danger");
@@ -1734,7 +1735,7 @@ function handle_change_event_efb(el){
               }
               delete_by_id(id_);
               return 0;
-      }else if(value < len && el.type=="number"){
+      }else if(num && el.hasAttribute('minlength') && Number(value) < len){
         state = false;
         el.className = colorBorderChangerEfb(el.className, "border-danger");
         vd = document.getElementById(`${el.id}-message`);
@@ -1750,7 +1751,7 @@ function handle_change_event_efb(el){
               delete_by_id(id_);
               return 0;
       }
-      len =  el.hasAttribute('maxlength') ? el.maxLength :0;
+      len =  el.hasAttribute('maxlength') ? (num ? Number(el.getAttribute('maxlength')) : el.maxLength) :0;
       if(len==0) return 1;
       if (value.length > len && el.type!="number") {
         state = false;
@@ -1767,7 +1768,7 @@ function handle_change_event_efb(el){
               }
               delete_by_id(id_);
               return 0;
-      }else if(value > len && el.type=="number"){
+      }else if(num && Number(value) > len){
         state = false;
         el.className = colorBorderChangerEfb(el.className, "border-danger");
         vd = document.getElementById(`${el.id}-message`);

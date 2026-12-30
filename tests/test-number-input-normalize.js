@@ -44,7 +44,7 @@ const ctx = {
 };
 ctx.window.EFBCalc = C;
 vm.createContext(ctx);
-vm.runInContext(grab('efb_num_check_efb') + grab('valid_typed_value_efb') + 'this.check = efb_num_check_efb; this.valid = valid_typed_value_efb;', ctx);
+vm.runInContext(grab('efb_num_check_efb') + grab('efb_num_limit_efb') + grab('valid_typed_value_efb') + 'this.check = efb_num_check_efb; this.valid = valid_typed_value_efb;', ctx);
 
 // Typed numbers to canonical.
 let e = el('۱۲٫۵', { type: 'number', num_step: '0.5' }, 'fa_IR');
@@ -67,7 +67,7 @@ r = ctx.check(e, null);
 t('a typed currency symbol is taken off; the box shows the currency decimals', [r.canon, e.value], ['1234.5', '1,234.50']);
 t('a value with 3 decimals in a 2-decimal currency refused', ctx.check(el('1.234', { type: 'number', num_currency: 'form' }), null).code, 'dec');
 t('Next / Send: the same rule for a data-num box', [ctx.valid('number', el('12.3', { type: 'number', num_step: '0.5' })), ctx.valid('number', el('12.5', { type: 'number', num_step: '0.5' })), ctx.valid('number', el('', { type: 'number', num_step: '0.5' }))], [false, true, true]);
-const old = { type: 'number', value: '9.3', dataset: {}, hasAttribute: (a) => a === 'maxlength', maxLength: 9, minLength: -1 };
+const old = { type: 'number', value: '9.3', dataset: {}, getAttribute: (a) => (a === 'maxlength' ? '9' : null), classList: { contains: () => false } };
 t('Next / Send: a number without the keys keeps the old rule (maxlength)', ctx.valid('number', old), false);
 
 // Live typing.

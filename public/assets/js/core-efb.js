@@ -1499,12 +1499,20 @@ function valid_typed_value_efb(type, el) {
   }
   if (type == 'number') {
     const n = Number(el.value);
-    if (isNaN(n)) return false;
-    if (el.hasAttribute('minlength') && n < el.minLength) return false;
-    const max = el.hasAttribute('maxlength') ? el.maxLength : 0;
-    return !(max > 0 && n > max);
+    return !isNaN(n) && efb_num_limit_efb(el, n) === null;
   }
   return true;
+}
+/* Min / Max of a number or price box are values: read as written in the page (-10, 0.5; el.minLength knows whole lengths
+ * only), 0 or nothing as Max is none, a price is never below 0. null, or which one is broken and its number. */
+function efb_num_limit_efb(el, n) {
+  const of = (a) => { const v = String(el.getAttribute(a) || '').trim(); return v === '' || isNaN(Number(v)) ? null : Number(v); };
+  let lo = of('minlength');
+  const hi = of('maxlength');
+  if (el.classList.contains('payefb') && !(lo > 0)) lo = 0;
+  if (lo !== null && Number(n) < lo) return { key: 'mcplen', at: lo };
+  if (hi !== null && hi !== 0 && Number(n) > hi) return { key: 'mxcplen', at: hi };
+  return null;
 }
 /* A web address by the server's rule (_Public::validate_rows_efb(), case 'url'): http or https in any letters and a host
  * with a dot, in any alphabet. The signs sanitize_url() would drop or change travel as their %xx codes, the rest as typed. */
@@ -4865,14 +4873,24 @@ async function handle_change_event_efb_v4(el ,form_id=0){
   }
   validate_len_efb_v4 =async()=>{
 
+    if (el.type == "number") {
+      const lim = efb_num_limit_efb(el, value);
+      if (!lim) return 1;
+      state = false;
+      el.className = colorBorderChangerEfb(el.className, "border-danger");
+      const box = document.getElementById(`${el.id}-message`);
+      if (box) { box.textContent = efb_var.text[lim.key].replace('NN', efb_num_efb(lim.at)); box.style.display = 'block'; }
+      delete_by_id(id_);
+      return 0;
+    }
     // The implicit minimum of 2 only ever applied to inputs with a data-type: a text input without
     // minlength accepts one character, as the server does (F03 §18.2 made its failures count).
-    const mi=()=> {return  el.type!="number" && el.dataset.hasOwnProperty('type') ? 2 :0}
+    const mi=()=> {return  el.dataset.hasOwnProperty('type') ? 2 :0}
     let len = el.hasAttribute('minlength')  ? el.minLength :mi();
     // F03 §18.3: a textarea newline travels as "@n#" and counts as one character (as on the server); code points, not UTF-16 units.
     // F10-C: rich text is measured on its words (tags are not characters), as on the server.
     const vlen = el.dataset && el.dataset.rte === '1' && window.EFBRichCore ? window.EFBRichCore.plainLength(value) : Array.from(String(value).replace(/@n#/g, '\n')).length;
-    if (vlen < len && el.type!="number") {
+    if (vlen < len) {
       state = false;
       el.className = colorBorderChangerEfb(el.className, "border-danger");
       vd = document.getElementById(`${el.id}-message`);
@@ -4884,38 +4902,14 @@ async function handle_change_event_efb_v4(el ,form_id=0){
             }
             delete_by_id(id_);
             return 0;
-    }else if(el.type=="number" && el.hasAttribute('minlength') && Number(value) < len){
-      state = false;
-      el.className = colorBorderChangerEfb(el.className, "border-danger");
-      vd = document.getElementById(`${el.id}-message`);
-      let m = efb_var.text.mcplen.replace('NN',efb_num_efb(len));
-      let msg = m ;
-            if(vd){
-              vd.textContent =msg;
-              vd.style.display='block';
-            }
-            delete_by_id(id_);
-            return 0;
     }
     len =  el.hasAttribute('maxlength') ? el.maxLength :0;
     if(len==0) return 1;
-    if (vlen > len && el.type!="number") {
+    if (vlen > len) {
       state = false;
       el.className = colorBorderChangerEfb(el.className, "border-danger");
       vd = document.getElementById(`${el.id}-message`);
       let m = efb_var.text.mmxplen.replace('NN',efb_num_efb(len));
-      let msg = m ;
-            if(vd){
-              vd.textContent =msg;
-              vd.style.display='block';
-            }
-            delete_by_id(id_);
-            return 0;
-    }else if(value > len && el.type=="number"){
-      state = false;
-      el.className = colorBorderChangerEfb(el.className, "border-danger");
-      vd = document.getElementById(`${el.id}-message`);
-      let m = efb_var.text.mxcplen.replace('NN',efb_num_efb(len));
       let msg = m ;
             if(vd){
               vd.textContent =msg;

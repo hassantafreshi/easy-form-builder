@@ -2837,6 +2837,23 @@ document.addEventListener('change', (e) => {
   if (e.target && e.target.closest && e.target.closest('#sideBoxEfb, #sideMenuConEfb')) efb_box_text_efb(e.target);
 }, true);
 
+/* Min / Max of a field in its panel: a value for a number, a price or a slider (any size, -10, 9.5, 12,50), a length for a
+ * text (up to 524288), the places of a choice. An empty box is no limit. What cannot be kept is said and the number that
+ * was there comes back. A date has its own rules. */
+function efb_len_edit_efb(el, row, key) {
+  const value = ['number', 'prcfld', 'range'].includes(row.type), other = key === 'mlen' ? 'milen' : 'mlen', text = efb_var.text;
+  const back = (msg) => { el.value = row[key] === undefined || row[key] === null ? '' : row[key]; alert_message_efb('', msg, 15, 'warning'); };
+  const label = key === 'mlen' ? text.max : text.min;
+  let v = EFBInline.readNumber(el.value, { money: row.type === 'prcfld' });
+  if (el.validity && el.validity.badInput) v = null;
+  if (v === null || (!value && /[.\-]/.test(v))) { back(String(text.mnvvXXX_).replace('%s', '<b>' + label + '</b>')); return; }
+  if (!value && Number(v) > 524288) { back(text.mmlen); return; }
+  const none = (k, x) => x === undefined || x === null || x === '' || isNaN(Number(x)) || (Number(x) === 0 && (k === 'mlen' ? row.type !== 'range' : !value));
+  if (!none(key, v) && !none(other, row[other]) && (key === 'mlen' ? Number(v) < Number(row[other]) : Number(v) > Number(row[other]))) { back(text.mxlmn); return; }
+  if (v === '' || (key === 'mlen' && Number(v) === 0 && ['number', 'prcfld'].includes(row.type))) { delete row[key]; v = ''; }
+  else row[key] = v;
+  if (el.value !== v) el.value = v;
+}
 let change_el_edit_Efb = (el) => {
   let lenV = valj_efb.length
   efb_box_text_efb(el);
@@ -2895,41 +2912,15 @@ let change_el_edit_Efb = (el) => {
       case "mLenEl":
         // F04: the maximum of a number, slider or calc field is a value (negative and decimal accepted).
         if (typeof efbNumLimit === 'function' && efbNumLimit(el, indx, 'mlen')) break;
-        if (Number(el.value)>524288 && valj_efb[indx].type!="range"){
-          el.value="";
-          alert_message_efb("",efb_var.text.mmlen,15,"warning")
-        }else{
-          clss= valj_efb[indx].type=="date" ? 1 :0;
-          if(valj_efb[indx].hasOwnProperty('mlen')==false) Object.assign(valj_efb[indx],{mlen:'0'})
-
-          if(clss==1){
-            c = /^(0|1|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|)$/;
-            if (c.test(el.value)) {
-
-              valj_efb[indx].mlen = sanitize_text_efb(el.value);
-              c = el.value ==0 ?  0 : el.value !=1 ? el.value : c;
-
-            } else {
-              let m = efb_var.text.mnvvXXX_;
-
-              m  = m.replace('%s', "<b>" +  efb_var.text.mxdt + "</b>");
-              m += " "+  efb_var.text.ivf.replace('%s', "YYYY-MM-DD, 1");
-              alert_message_efb("", m,15,"warning")
-              el.value ='';
-            }
-
-          }else{
-            valj_efb[indx].mlen = el.value;
-          }
-
-          if(valj_efb[indx].hasOwnProperty("milen") &&
-          Number(valj_efb[indx].mlen)<Number(valj_efb[indx].milen)){
-            alert_message_efb("",efb_var.text.mxlmn,15,"warning")
-            delete  valj_efb[indx].mlen;
-            el.value=0;
-            break;
-          }
-
+        if (valj_efb[indx].type != "date") { efb_len_edit_efb(el, valj_efb[indx], 'mlen'); if(valj_efb[0].hasOwnProperty('booking')== true && valj_efb[indx].hasOwnProperty("registered_count")==false) Object.assign(valj_efb[indx],{"registered_count":0}); break; }
+        if (/^(0|1|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|)$/.test(el.value)) {
+          valj_efb[indx].mlen = sanitize_text_efb(el.value);
+        } else {
+          let m = efb_var.text.mnvvXXX_;
+          m  = m.replace('%s', "<b>" +  efb_var.text.mxdt + "</b>");
+          m += " "+  efb_var.text.ivf.replace('%s', "YYYY-MM-DD, 1");
+          alert_message_efb("", m,15,"warning")
+          el.value = valj_efb[indx].mlen || '';
         }
         if(valj_efb[0].hasOwnProperty('booking')== true && valj_efb[indx].hasOwnProperty("registered_count")==false) Object.assign(valj_efb[indx],{"registered_count":0})
 
@@ -2944,44 +2935,21 @@ let change_el_edit_Efb = (el) => {
         // F04: the minimum of a number, slider or calc field is a value (negative and decimal accepted), and it
         // no longer makes the field required (spec §19 question 1: "required" comes from its own switch only).
         if (typeof efbNumLimit === 'function' && efbNumLimit(el, indx, 'milen')) break;
+        if (valj_efb[indx].type != "date") { efb_len_edit_efb(el, valj_efb[indx], 'milen'); break; }
         if( Number(el.value)==0 ||Number(el.value)==-1 ){
           clss = document.getElementById(`${valj_efb[indx].id_}_req`).innerHTML;
 
           valj_efb[indx].required = clss.length!=0 ? 1 :0;
 
           valj_efb[indx].milen=0;
-        }else if (Number(el.value)>524288 && valj_efb[indx].type!="range" ){
-          el.value="";
-          alert_message_efb("",efb_var.text.mmlen,15,"warning")
-          valj_efb[indx].milen=0;
-        }else{
-          clss= valj_efb[indx].type!="date" ? 1 :0;
+        }else if (/^(0|1|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|)$/.test(el.value)) {
           valj_efb[indx].milen = sanitize_text_efb(el.value);
-          if(valj_efb[indx].hasOwnProperty("mlen") &&
-          Number(valj_efb[indx].mlen)<Number(valj_efb[indx].milen) && clss==1){
-            alert_message_efb("",efb_var.text.mxlmn,15,"warning")
-            delete  valj_efb[indx].milen;
-            el.value=0;
-            break;
-          }else if (clss==0 ){
-            c = /^(0|1|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|)$/;
-
-            clss = /^1$/
-            if (c.test(el.value)) {
-
-              valj_efb[indx].milen = sanitize_text_efb(el.value);
-              c = el.value ==0 ?  0 : el.value !=1 ? el.value : c;
-
-            } else {
-              let m = efb_var.text.mnvvXXX_;
-              m  = m.replace('%s', "<b>" +  efb_var.text.mindt + "</b>");
-              m += " "+  efb_var.text.ivf.replace('%s', "YYYY-MM-DD, 1");
-              alert_message_efb("", m,15,"warning")
-              el.value ='';
-            }
-
-          }
-
+        } else {
+          let m = efb_var.text.mnvvXXX_;
+          m  = m.replace('%s', "<b>" +  efb_var.text.mindt + "</b>");
+          m += " "+  efb_var.text.ivf.replace('%s', "YYYY-MM-DD, 1");
+          alert_message_efb("", m,15,"warning")
+          el.value = valj_efb[indx].milen || '';
         }
         break;
       case "reviewBeforeSubmitEl":
@@ -8323,6 +8291,11 @@ function addNewElement(elementId, rndm, editState, previewSate) {
         maxlen = Number(maxlen)!=0 ? `maxlength="${maxlen}"`:``;
         minlen = valj_efb[iVJ].hasOwnProperty('milen')  ? valj_efb[iVJ].milen :0;
         minlen = Number(minlen)!=0  ? `minlength="${minlen}"`:``;
+        if (elementId === 'number') { // values, as on the page
+          const lim = (k) => (/^-?\d+(\.\d+)?$/.test(String(valj_efb[iVJ][k] === undefined ? '' : valj_efb[iVJ][k]).trim()) ? Number(valj_efb[iVJ][k]) : null);
+          maxlen = lim('mlen') ? `maxlength="${lim('mlen')}"` : '';
+          minlen = lim('milen') !== null ? `minlength="${lim('milen')}"` : '';
+        }
       }else{
         maxlen = valj_efb[iVJ].hasOwnProperty('mlen')  ? valj_efb[iVJ].mlen :'';
         minlen = valj_efb[iVJ].hasOwnProperty('milen')  ? valj_efb[iVJ].milen :'';
@@ -11146,7 +11119,7 @@ function efb_preview_field_msg_efb(el) {
   if (['number', 'range', 'prcfld'].includes(r.type)) {
     const x = Number(val), lo = n(r.milen), hi = n(r.mlen);
     if (!isNaN(lo) && x < lo) return T('mcplen', 'Please enter a number that is greater than or equal to NN.').replace('NN', String(lo));
-    if (!isNaN(hi) && hi > 0 && x > hi) return T('mxcplen', 'Please enter a number that is less than or equal to NN').replace('NN', String(hi));
+    if (!isNaN(hi) && hi !== 0 && x > hi) return T('mxcplen', 'Please enter a number that is less than or equal to NN').replace('NN', String(hi));
   } else if (['text', 'textarea', 'email', 'password', 'tel', 'url', 'mobile'].includes(r.type)) {
     const lo = n(r.milen), hi = n(r.mlen);
     if (!isNaN(lo) && lo > 0 && val.length < lo) return T('mmplen', 'Please enter a value that is at least NN characters long.').replace('NN', String(lo));

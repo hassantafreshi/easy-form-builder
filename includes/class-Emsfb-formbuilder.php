@@ -355,7 +355,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$minlen = '';
 		$today = function_exists('wp_date') ? wp_date('Y-m-d') : gmdate('Y-m-d'); // the site's today (the submit checks the same)
 
-		if ($elementId != 'date') {
+		if ($elementId === 'number') {
+			return self::number_limits_efb($vj);
+		} elseif ($elementId != 'date') {
 			$maxlen = isset($vj->mlen) && $vj->mlen > 0 ? sprintf('maxlength="%d"', $vj->mlen) : '';
 			$minlen = isset($vj->milen) ? sprintf('minlength="%d"', $vj->milen) : '';
 		} else {
@@ -364,6 +366,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 		}
 
 		return ['maxlen' => $maxlen, 'minlen' => $minlen];
+	}
+
+	/** Min / Max of a number or price box: values (-10, 0.5), as the submit check reads them; 0 or nothing as Max is none. */
+	private static function number_limits_efb($vj) {
+		$num = static function ($v) { $v = is_scalar($v) ? trim((string) $v) : ''; return preg_match('/^-?\d{1,15}(\.\d{1,6})?$/D', $v) ? $v : ''; };
+		$min = $num($vj->milen ?? '');
+		$max = $num($vj->mlen ?? '');
+		return ['maxlen' => (float) $max != 0 ? 'maxlength="' . $max . '"' : '', 'minlen' => $min !== '' ? 'minlength="' . $min . '"' : ''];
 	}
 
 	/**
@@ -3928,9 +3938,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 						$ui =$this->public_pro_message_efb($texts['tfnapca'], isset($texts['thisFeatureAvailableFreePlusPro']) ? $texts['thisFeatureAvailableFreePlusPro'] : '');
 						break;
 					}
-					$maxlen = (property_exists($vj, 'mlen') && $vj->mlen > 0) ? 'maxlength="' . $vj->mlen . '"' : '';
-
-					$minlen = (property_exists($vj, 'milen') && $vj->milen > 0) ? 'minlength="' . $vj->milen . '"' : '';
+					$limits = self::number_limits_efb($vj);
+					$maxlen = $limits['maxlen'];
+					$minlen = $limits['minlen'];
 
 					$dataTag = (!property_exists($this->valj_efb[0], 'currency')) ? 'usd' : $this->valj_efb[0]->currency;
 

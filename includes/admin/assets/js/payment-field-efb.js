@@ -471,6 +471,45 @@
       setKey(row, 'pf_i18n_b64', core().i18nEncode(d));
    }
 
+   /*
+    * An amount or a percentage of the panel, as a person writes it: 21% · 12,50 · 2,9 % · ۱۲٫۵ · € 0.30. While typing only
+    * what is valid is written; on leaving the box shows the number that is kept. What is no such number is said in the box's
+    * own sentence, and the value from before stays: a tax or a fee never disappears because of a sign.
+    */
+   var AMOUNTS = { pf_fixed: 1, pf_default: 1, pf_min: 1, pf_max: 1, pf_presets: 1, pay_tax_rate: 100, pay_fee_pct: 20, pay_fee_fixed: 1, pay_setup_fee: 1 };
+   var NUMBERS = { pay_recur_count: [2, 100], pay_trial_days: [1, 365] };
+   function readAmount(k, v) {
+      var I = root.EFBInline, one = function (x) { return I && I.readNumber ? I.readNumber(x, { ask: true, money: k.indexOf('pct') === -1 && k !== 'pay_tax_rate' }) : core().latinDigits(String(x)).trim(); };
+      if (k !== 'pf_presets') return one(v);
+      v = String(v).trim();
+      var list = (/[;؛]/.test(v) ? v.split(/[;؛]/) : /[,،]\s/.test(v) ? v.split(/[,،]\s+/) : v.split(/[,،]/)).filter(function (x) { return x.trim() !== ''; }).map(one);
+      return list.indexOf(null) !== -1 ? null : list.join(',');
+   }
+   function boxError(el, msg) {
+      var id = el.id + 'Err', b = document.getElementById(id);
+      el.classList.toggle('border-danger', !!msg);
+      if (msg) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+      if (!msg) { if (b) b.remove(); if (el.getAttribute('aria-describedby') === id) el.removeAttribute('aria-describedby'); return; }
+      if (!b) { b = document.createElement('div'); b.id = id; b.className = 'efb text-danger fs-7 mb-1'; b.setAttribute('role', 'alert'); el.insertAdjacentElement('afterend', b); }
+      b.textContent = msg;
+      el.setAttribute('aria-describedby', id);
+   }
+   /** Writes an amount box into row[k]; true when nothing more is to be done with it. */
+   function amount(el, row, k, leave) {
+      if (!el._efbWas) { el._efbWas = { v: row[k] }; }
+      var typed = el.validity && el.validity.badInput ? null : el.value, n = NUMBERS[k] ? typed : typed === null ? null : readAmount(k, typed);
+      var none = n === '' || (n !== null && k !== 'pf_presets' && !NUMBERS[k] && Number(n) === 0 && k.indexOf('pf_') !== 0);
+      var s = n === null || none ? '' : core().sanitizeKey(k, n);
+      if (none) delete row[k]; else if (s !== '') row[k] = s;
+      if (!leave) { if (s !== '' || none) boxError(el, ''); return; }
+      if (none || s !== '') { if (el.value !== s) el.value = s; delete el._efbWas; boxError(el, ''); return; }
+      if (el._efbWas.v === undefined) delete row[k]; else row[k] = el._efbWas.v;
+      var lab = document.querySelector('label[for="' + el.id + '"]'), max = NUMBERS[k] ? NUMBERS[k][1] : AMOUNTS[k], num = n === null ? NaN : Number(n);
+      if (num > max && max > 1) boxError(el, PT('mxcplen', 'Please enter a number that is less than or equal to NN').replace('NN', max));
+      else if (NUMBERS[k] && num < NUMBERS[k][0]) boxError(el, PT('mcplen', 'Please enter a number that is greater than or equal to NN.').replace('NN', NUMBERS[k][0]));
+      else boxError(el, PT('mskFormat_', 'The %1$s field is not in the correct format (example: %2$s).').replace('%1$s', lab ? lab.textContent : '').replace('%2$s', k === 'pf_presets' ? '10, 12.50, 1500' : NUMBERS[k] ? String(NUMBERS[k][0]) : '12.50'));
+   }
+
    function handle(e) {
       var el = e.target && e.target.closest ? e.target.closest('[data-efb-pf],[data-efb-pf-move],[data-efb-pf-show],[data-efb-pf-reset],[data-efb-pf-lang-add],[data-efb-pf-lang-reset],[data-efb-pf-method],[data-efb-pf-mmove]') : null;
       if (!el) return;
@@ -565,6 +604,14 @@
       else if (e.type === 'input' && el.tagName === 'SELECT') return;
       var val = isCheck ? (el.checked ? (key === 'pf_amount' ? 'donation' : (key === '0:pay_fail_notify' ? 'admin' : '1')) : '') : el.value;
       if (el.getAttribute('inputmode') === 'decimal' || el.type === 'number') val = C.latinDigits(String(val));
+      var ak = key.replace(/^0:/, '');
+      if (AMOUNTS[ak] || NUMBERS[ak]) {
+         amount(el, key === ak ? row : r[0], ak, e.type === 'change');
+         var eu0 = document.getElementById('efbPfFeeEuEl');
+         if (eu0) eu0.hidden = !(r[0].pay_fee_fixed || r[0].pay_fee_pct);
+         repaint(row); changed();
+         return;
+      }
       if (key === '_name') { row.name = String(val).replace(/[<>"]/g, '').slice(0, 120); repaint(row); var lab = document.getElementById(row.id_ + '_pflab'); if (lab) lab.textContent = row.name; changed(); return; }
       if (key === '_currency') { if (/^[A-Z]{3}$/.test(val)) r[0].currency = val; if (e.type === 'change') rerender(indx, el.id); repaint(row); changed(); return; }
       if (key === '_fgmode') { if (val === 'auto') row.pf_btn_fg = 'auto'; else row.pf_btn_fg = resolved(row).btn.fg; rerender(indx, el.id); repaint(row); changed(); return; }
