@@ -679,14 +679,14 @@
     document.addEventListener(type, function (e) {
       if (!builderOn() || inOwnUi(e.target)) return;
       var h = ensureHist();
-      if (h && !h.isApplying()) h.gesture();
+      if (h && !h.isApplying()) { h.act(); h.gesture(); }
     }, true);
   });
   ['change', 'click', 'drop', 'dragend', 'pointerup', 'keyup'].forEach(function (type) {
     document.addEventListener(type, function (e) {
       if (!builderOn() || inOwnUi(e.target)) return;
       var h = ensureHist();
-      if (h && !h.isApplying()) h.commit();
+      if (h && !h.isApplying()) { if (type === 'click') h.act(); h.commit(); } // a click after the change it ended (a box left by pressing Delete)
     }, true);
   });
   // Every efbBuilderApi call that changes the form (AutoPilot) is one entry.

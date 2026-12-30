@@ -15,6 +15,7 @@
  *   });
  *   h.gesture();             // a person starts an action: what changed since the last entry joins it when that
  *                            // entry is recent (a duplicate redrawn late), else becomes the base silently (a redraw)
+ *   h.act();                 // a press or a key: a change named after it is another action than the one still settling
  *   h.begin(label, key);     // name the change that follows; same key within mergeMs merges into one entry
  *   h.commit();              // record it once the builder's timers settled (debounced)
  *   h.flush();               // record a pending change now
@@ -48,7 +49,7 @@
     var settle = typeof opts.settle === 'function' ? opts.settle : function () { return opts.settle > 0 ? opts.settle : 50; };
 
     var undoStack = [];
-    var redoStack = [];
+    var redoStack = []; // emptied in place: undo() holds it while it records what is open
     var base = null;          // the state as last recorded (or as found at the first gesture)
     var pending = null;       // {label, key, at} of the change being made
     var timer = null;
@@ -58,6 +59,7 @@
     var listeners = [];
     var sealed = false;       // the next entry never merges into the top one (after undo / redo / reset)
     var tok = 0;              // the gesture the entries being made belong to
+    var acts = 0;             // presses and keys so far (h.act)
     var lateMs = opts.lateMs >= 0 ? opts.lateMs : 5000;
 
     base = read();
@@ -122,7 +124,7 @@
       }
       sealed = false;
       base = cur;
-      redoStack = [];
+      redoStack.length = 0;
       trim();
       emit();
       return entry;
@@ -149,7 +151,7 @@
           var top = undoStack.length ? undoStack[undoStack.length - 1] : null;
           if (top && !sealed && top.tok === tok && top.after === base && (now() - top.t) < lateMs) {
             top.after = cur;
-            redoStack = [];
+            redoStack.length = 0;
             if (top.after === top.before) undoStack.pop();
             emit();
           }
@@ -161,10 +163,13 @@
         if (applying) return;
         if (base === null) { var cur = read(); if (cur !== null && !pending) base = cur; }
         if (batchDepth) return;
-        if (!pending) pending = { label: label ? String(label) : '', key: key ? String(key) : '' };
+        // Another action while the last one still settles (a long form takes seconds): each is an entry of its own.
+        if (pending && label && pending.act !== acts && (pending.key || pending.label) !== String(key || label)) flush();
+        if (!pending) pending = { label: label ? String(label) : '', key: key ? String(key) : '', act: acts };
         else if (!pending.label && label) { pending.label = String(label); pending.key = key ? String(key) : pending.key; }
       },
-      commit: function () { if (!applying && !batchDepth) { if (!pending) pending = { label: '', key: '' }; schedule(); } },
+      act: function () { acts++; },
+      commit: function () { if (!applying && !batchDepth) { if (!pending) pending = { label: '', key: '', act: acts }; schedule(); } },
       flush: flush,
       /** A change made by code (an API call, a list from the network): one entry now. */
       record: function (label, key) {
@@ -198,7 +203,7 @@
       canRedo: function () { return redoStack.length > 0; },
       reset: function (snap) {
         clearTimer();
-        undoStack = []; redoStack = []; pending = null; batchDepth = 0; batchLabel = null; sealed = true;
+        undoStack.length = redoStack.length = 0; pending = null; batchDepth = 0; batchLabel = null; sealed = true;
         base = typeof snap === 'string' ? snap : read();
         emit();
       },
@@ -210,7 +215,7 @@
         if (cur === null || base === null || cur === base) return null;
         var top = undoStack.length ? undoStack[undoStack.length - 1] : null;
         if (top && !sealed && top.tok === tok && top.after === base && (now() - top.t) < lateMs) {
-          top.after = cur; base = cur; redoStack = [];
+          top.after = cur; base = cur; redoStack.length = 0;
           if (top.after === top.before) undoStack.pop();
           emit();
           return top;

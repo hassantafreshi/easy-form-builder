@@ -7221,11 +7221,13 @@ var efb_draft_key_efb = '';  // the piece of work on the screen
 var efb_draft_base_efb = ''; // its rows as they are stored: nothing to keep while they are the same
 var efb_draft_work_efb = '';
 var efb_draft_tries_efb = [];
+var efb_draft_seen_efb = null; // the rows that need no keeping: as they stood before anybody touched them, then as kept last
 function efb_draft_id_efb() { return Date.now().toString(36) + (Math.random().toString(36).slice(2, 10) + '00000000').slice(0, 8); }
 function efb_draft_new_efb() {
   efb_draft_key_efb = efb_draft_work_efb = efb_draft_id_efb();
   efb_draft_base_efb = '';
   efb_draft_tries_efb = [];
+  efb_draft_seen_efb = null;
 }
 function efb_drafts_efb() {
   const get = (k) => localStorage.getItem(k);
@@ -7268,6 +7270,26 @@ store_form_efb =()=>{
     return efb_drafts_write_efb([{ key: efb_draft_key_efb, id: Number(form_ID_emsFormBuilder) || 0, rows: rows, time: Date.now(), work: efb_draft_work_efb, base: window.efb_base_hash_efb || '', tries: efb_draft_tries_efb }].concat(others));
   } catch (e) { return false; }
 }
+/* Whatever the owner changes is kept within 3 s, and once more when the page is left or hidden. A form that was only
+   looked at (or that the builder itself completes while it draws) makes no draft. false: this browser keeps nothing. */
+function efb_draft_open_efb() { return typeof valj_efb !== 'undefined' && Array.isArray(valj_efb) && valj_efb.length > 2 && !!document.getElementById('dropZoneEFB'); }
+function efb_draft_keep_efb() {
+  if (efb_draft_seen_efb === null || !efb_draft_open_efb()) return true;
+  const rows = JSON.stringify(valj_efb);
+  if (rows === efb_draft_seen_efb) return true;
+  if (rows === efb_draft_base_efb) efb_draft_drop_efb(efb_draft_key_efb, rows); // changed back to what is stored
+  else if (!store_form_efb()) return false;
+  efb_draft_seen_efb = rows;
+  return true;
+}
+['pointerdown', 'keydown', 'dragstart'].forEach((ev) => document.addEventListener(ev, () => {
+  if (efb_draft_seen_efb === null && document.getElementById('dropZoneEFB') && typeof valj_efb !== 'undefined') efb_draft_seen_efb = JSON.stringify(valj_efb);
+}, true));
+document.addEventListener('efb:form-changed', () => { if (efb_draft_seen_efb === null) efb_draft_seen_efb = ''; });
+setInterval(efb_draft_keep_efb, 3000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') efb_draft_keep_efb(); });
+window.addEventListener('pagehide', efb_draft_keep_efb);
+window.addEventListener('beforeunload', (e) => { if (!efb_draft_keep_efb()) { e.preventDefault(); e.returnValue = ''; } }); // no storage: the browser asks
 
 var efb_auto_save_cleared_at_efb = 0;
 clear_auto_save_efb =()=>{

@@ -33,6 +33,12 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   an entry shows the visitor's own file name also for a field of one file.
 * Fixed: a form with a file can be sent when the uploads folder has another address than the page (http in the settings and
   https on the page, a subdomain, a storage or CDN plugin).
+* Fixed: an unsaved form survives a reload, a closed tab or another page. Every change in the builder is kept in the
+  browser within three seconds and when the page is left (adding, moving or deleting a field kept nothing), and is
+  offered at the next visit; a browser that cannot keep anything asks first.
+  Test: `tests/test-builder-draft-browser.js`.
+* Fixed: Undo right after several quick steps takes back the last step only, and Redo brings it back.
+  Test: `tests/test-builder-history.js`.
 * Fixed: a stroke of a signature that ends outside its box is part of the signature.
 * Changed: a form gives each visitor 7 uploads an hour more than 3 per file, so a fourth take or choice does not lock it; the
   ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this

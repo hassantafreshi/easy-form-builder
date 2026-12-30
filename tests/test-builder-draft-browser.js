@@ -218,6 +218,26 @@ const forms = () => JSON.parse(wpEnv.wpEval('global $wpdb;echo json_encode(array
     await add('textarea'); w = await save();
     c.check('10 the form opened after it is updated, no copy', forms().length === n10 && /textarea$/.test(stored(eight[0])) && w.includes('id=' + eight[0]), [w, stored(eight[0])]);
     c.check('10 the draft of the new form is still kept', (await page.evaluate(() => efb_drafts_efb().map((x) => Number(x.id)))).includes(0));
+
+    console.log('\n[11] Fields added, then a reload; nothing was saved and no settings panel opened');
+    const tile = async (t) => { await page.locator(`#efbPaletteTilesEfb .draggable-efb[id="${t}"] button`).first().click(); await sleep(900); };
+    const newForm = async () => { await fresh(); await page.evaluate(() => { localStorage.clear(); state_modal_show_efb(0); document.querySelectorAll('.efb-setup-overlay').forEach((x) => x.remove()); }); await sleep(3000); await page.evaluate(() => state_modal_show_efb(0)); await page.locator('[id="form"].efbCreateNewForm').click(); await page.waitForSelector('#dropZoneEFB'); await sleep(2000); };
+    await newForm();
+    for (const t of ['text', 'email', 'textarea']) await tile(t);
+    await sleep(4000);
+    const asWork = await types();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    c.check('11 every field is offered and comes back', await restore() && (await types()) === asWork && asWork === 'step text email textarea', [asWork, await types()]);
+    await newForm();
+    await tile('text'); await page.reload({ waitUntil: 'domcontentloaded' });
+    c.check('11 also what was added right before the reload', await restore() && (await types()) === 'step text', await types());
+    await page.evaluate(() => { localStorage.clear(); });
+    await edit(eight[0]); await page.locator('#dropZoneEFB section').first().click({ position: { x: 12, y: 8 } }); await sleep(4000);
+    c.check('11 a stored form that was only looked at makes no draft', (await page.evaluate(() => efb_drafts_efb().length)) === 0);
+    let asked = 0; page.on('dialog', () => { asked++; });
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); }; fun_efb_add_el('text'); }); await sleep(800);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    c.check('11 a browser that keeps nothing asks before the page is left', asked === 1, asked);
     c.check('no script error', errors.length === 0, errors);
   } catch (e) { c.check('ran to its end', false, String((e && e.stack) || e).slice(0, 500)); }
   await browser.close();

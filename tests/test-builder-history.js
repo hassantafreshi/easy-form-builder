@@ -141,6 +141,18 @@ r.set((s) => { s[0].steps = '1'; });
 r.h.gesture();
 t('drift after 5 s is not added to the old entry (its redo has no trace of it)', [r.h.state().size, (r.h.undo(), r.h.redo(), r.state[0].steps === undefined)], [1, true]);
 
+/* ---- quick actions in a long form: the next one starts before the last one has settled */
+const press = () => { r.h.act(); r.h.gesture(); };
+r = rig({ settle: () => 3000 });
+[['Add Countries', 'add|1', 'c1'], ['Add Countries', 'add|2', 'c2'], ['Add Email', 'add|3', 'e']].forEach(([l, k, id]) => { press(); r.h.begin(l, k); r.h.commit(); r.set((s) => s.push({ id_: id })); r.tick(400); });
+press(); r.h.begin('Delete Countries', 'del|c1'); r.h.commit(); r.set((s) => s.splice(1, 1)); r.tick(300);
+r.h.undo();
+t('undo of a delete right after three quick adds gives back the deleted field only', r.state.map((x) => x.id_ || 0), [0, 'c1', 'c2', 'e']);
+t('each add is an entry of its own', [r.h.state().size, r.h.state().redoLabel], [3, 'Delete Countries']);
+r = rig({ settle: () => 3000 });
+press(); r.h.begin('Add Name', 'add|1'); r.set((s) => s.push({ id_: 'n1' })); r.h.begin('Add Last name', 'add|2'); r.set((s) => s.push({ id_: 'n2' })); r.h.commit(); r.tick(3100);
+t('one press that adds several fields stays one entry', [r.h.state().size, r.h.state().undoLabel], [1, 'Add Name']);
+
 /* ---- late() */
 r = rig();
 r.edit('Change country', 'cty', (s) => { s[0].country = 'de'; });
