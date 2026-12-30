@@ -6,6 +6,8 @@ function home_url() { return 'https://example.test'; }
 function wp_parse_url($url, $component) { return parse_url($url, $component); }
 function wp_allowed_protocols() { return ['http', 'https', 'mailto']; }
 function wp_kses($html, $tags, $protocols) { return $html; }
+function add_filter() { return true; }
+function remove_filter() { return true; }
 function esc_attr($value) { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false); }
 require __DIR__ . '/../includes/functions.php';
 $helper = (new ReflectionClass('efbFunction'))->newInstanceWithoutConstructor();
