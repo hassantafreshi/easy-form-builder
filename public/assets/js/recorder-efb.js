@@ -318,7 +318,8 @@ function efbRecValidateFile(id) {
 	var hostMaxMb = typeof efb_var !== 'undefined' && efb_var ? Number(efb_var.upload_max) : 0;
 	if (isFinite(hostMaxMb) && hostMaxMb > 0) maxSizeMb = Math.min(maxSizeMb, hostMaxMb);
 	var maxBytes = maxSizeMb * 1024 * 1024;
-	if (!state.file.size || state.file.size > maxBytes) {
+	if (!state.file.size) return { ok: false, message: efbRecText('recNoFile', 'No recording is ready to upload.') };
+	if (state.file.size > maxBytes) {
 		return { ok: false, message: efbRecText('recFileTooLarge', 'The recording is larger than the allowed file size.') + ' (' + maxSizeMb + ' MB)' };
 	}
 	var mime = String(state.file.type || state.mimeType || '').split(';')[0].toLowerCase();
@@ -332,14 +333,59 @@ function efbRecValidateFile(id) {
 	return { ok: true, mime: mime, duration: Math.max(0, Math.ceil(Number(state.elapsedMs || 0) / 1000)) };
 }
 
+/* Whether a recording holds Next / Send up: it cannot be stored as it is, or its upload failed. */
+function efbRecHeld(id) {
+	var state = EFB_REC_STATE[id];
+	return !!state && !!state.file && (state.uploadState === 'failed' || state.uploadState === 'invalid');
+}
+/* A finished recording is an answer, uploaded or not yet (Send uploads it). */
+function efbRecHas(id) {
+	var state = EFB_REC_STATE[id];
+	return !!state && !!state.file && state.uploadState !== 'invalid';
+}
+/* Next / Send while a recording runs, is paused or counts down: it ends here and is taken. */
+function efbRecSettle(id) {
+	var shell = efbRecShell(id), state = EFB_REC_STATE[id];
+	if (!shell || !state) return Promise.resolve();
+	if (state.asking) state.dropLive = true; // the browser still asks for the microphone: nothing starts any more
+	if (['recording', 'paused', 'countdown'].indexOf(shell.dataset.state) === -1) return Promise.resolve();
+	return new Promise(function (resolve) {
+		state.onSettled = resolve;
+		efbRecStop(id);
+		setTimeout(resolve, 8000);
+	});
+}
+function efbRecSettled(state) {
+	var go = state.onSettled;
+	state.onSettled = null;
+	if (go) go();
+}
+/* What the visitor can do about a recording that is not on the server, as buttons under the reason (core-efb.js). */
+function efbRecActs(id) {
+	if (typeof efb_field_acts_efb !== 'function') return;
+	var shell = efbRecShell(id), state = EFB_REC_STATE[id], acts = [];
+	if (efbRecHeld(id)) {
+		if (state.uploadState === 'failed') acts.push([efbRecText('emailTryAgain', 'Try again'), function () { efbRecUpload(id); }]);
+		acts.push([efbRecText('removeTheFile', 'Remove the file'), function () { efbRecRedo(id); }]);
+	}
+	efb_field_acts_efb(id, shell ? Number(shell.dataset.formid) || 0 : 0, acts);
+}
+function efbRecClearError(id) {
+	var msgEl = document.getElementById(id + '_-message');
+	if (msgEl && typeof hide_msg_efb === 'function') hide_msg_efb(msgEl);
+	efbRecActs(id);
+}
+
 function efbRecShowUploadError(id, message, isInvalid) {
 	efbRecSetStatus(id, message);
 	efbRecSetUploadUi(id, isInvalid ? 'invalid' : 'failed', 0, message);
 	var msgEl = document.getElementById(id + '_-message');
 	if (msgEl && typeof show_msg_efb === 'function') {
+		msgEl.classList.add('text-danger');
 		msgEl.textContent = message;
 		show_msg_efb(msgEl);
 	}
+	efbRecActs(id);
 }
 
 function efbRecClearTimer(state) {
@@ -428,6 +474,7 @@ function efbRecAbortLive(id, state) {
 	if (meter) meter.classList.add('d-none');
 	efbRecApplyState(id, 'idle');
 	efbRecSetStatus(id, efbRecText('recReady', 'Ready to record'));
+	efbRecSettled(state);
 }
 
 /* Big get-ready overlay (3..2..1) shown AFTER permission is granted, over the
@@ -484,6 +531,8 @@ async function efbRecStart(id) {
 	state.maxDuration = maxDuration;
 	state.elapsedMs = 0;
 	state.chunks = [];
+	state.asking = true;
+	state.dropLive = false;
 
 	try {
 		var constraints = efbRecQualityConstraints(kind, quality, {
@@ -498,9 +547,12 @@ async function efbRecStart(id) {
 			state.stream = await navigator.mediaDevices.getDisplayMedia({ video: constraints.video, audio: true });
 		}
 	} catch (err) {
+		state.asking = false;
 		efbRecAlert(efbRecText('recPermissionDenied', 'Permission to access your microphone/camera/screen was denied.'));
 		return;
 	}
+	state.asking = false;
+	if (state.dropLive) { efbRecStopStream(state); return; } // the visitor has gone on meanwhile
 
 	if (kind === 'audio_recorder') {
 		var meter = efbRecEl(id, '-meter');
@@ -667,14 +719,15 @@ function efbRecFinish(id, state) {
 	if (!validation.ok) {
 		state.uploadState = 'invalid';
 		efbRecShowUploadError(id, validation.message, true);
+		efbRecSettled(state);
 		return;
 	}
-	var msgEl = document.getElementById(id + '_-message');
-	if (msgEl && typeof hide_msg_efb === 'function') hide_msg_efb(msgEl);
+	efbRecClearError(id);
 	efbRecSetStatus(id, efbRecText('recReadyToSubmit', 'Recording ready.'));
 	/* Builder previews have no real form/session to submit. Keep recording and
 	 * playback useful there, but do not offer an upload that cannot succeed. */
 	if (formId > 0) efbRecSetUploadUi(id, 'ready', 0, '');
+	efbRecSettled(state);
 }
 
 function efbRecUpload(id) {
@@ -703,7 +756,11 @@ function efbRecUpload(id) {
 		return Promise.resolve({ success: false, error: unavailableMessage });
 	}
 
+	/* The recording this upload is about: its answer says nothing about a newer one (Re-record meanwhile). */
+	var file = state.file;
+	var current = function () { return state.file === file; };
 	state.uploadState = 'uploading';
+	efbRecClearError(id);
 	efbRecSetStatus(id, efbRecText('recUploading', 'Uploading recording…'));
 	efbRecSetUploadUi(id, 'uploading', 0, '0%');
 	state.uploadPromise = fun_upload_file_api_emsFormBuilder(id, validation.mime, 'msg', state.file, {
@@ -713,18 +770,23 @@ function efbRecUpload(id) {
 		silent: true,
 		delay: 0,
 		onProgress: function (percent) {
+			if (!current()) return;
 			efbRecSetUploadUi(id, 'uploading', percent, percent + '%');
 		},
 		onSuccess: function () {
+			if (!current()) return;
 			state.uploadState = 'uploaded';
 			efbRecSetStatus(id, efbRecText('recUploaded', 'Recording uploaded.'));
 			efbRecSetUploadUi(id, 'uploaded', 100, '100%');
+			efbRecClearError(id);
 		},
 		onError: function (message) {
+			if (!current()) return;
 			state.uploadState = 'failed';
 			efbRecShowUploadError(id, message || efbRecText('recUploadFailed', 'The recording could not be uploaded. Please try again.'));
 		}
 	}).then(function (result) {
+		if (!current()) return { success: false, cancelled: true };
 		if (!result || !result.success) {
 			state.uploadState = 'failed';
 			var message = (result && result.error) || efbRecText('recUploadFailed', 'The recording could not be uploaded. Please try again.');
@@ -732,29 +794,30 @@ function efbRecUpload(id) {
 		}
 		return result || { success: false };
 	}).finally(function () {
-		state.uploadPromise = null;
+		if (state.uploadPromise === promise) state.uploadPromise = null;
 	});
-	return state.uploadPromise;
+	var promise = state.uploadPromise;
+	return promise;
 }
 
 /* Called by the final-submit flow. It uploads only recordings that are ready,
  * in sequence, then lets the normal form submit pipeline run. Sequencing avoids
  * the burst of concurrent requests that can trip rate-limits/Human Shield. */
 async function efbRecUploadPendingForForm(formId) {
-	var pending = [];
-	Object.keys(EFB_REC_STATE).forEach(function (id) {
-		var state = EFB_REC_STATE[id];
+	var ids = Object.keys(EFB_REC_STATE).filter(function (id) {
 		var shell = efbRecShell(id);
-		if (!shell || Number(shell.dataset.formid || 0) !== Number(formId || 0) || !state || !state.file) return;
-		if (state.uploadState !== 'uploaded') pending.push(id);
+		// A recorder Conditional Logic has hidden is not sent, so it does not hold the form up either.
+		return shell && Number(shell.dataset.formid || 0) === Number(formId || 0) && !(typeof efb_field_off_efb === 'function' && efb_field_off_efb(formId, id));
 	});
-	for (var i = 0; i < pending.length; i++) {
-		var state = EFB_REC_STATE[pending[i]];
-		if (state.uploadState === 'failed' || state.uploadState === 'invalid') {
-			return { success: false, error: efbRecText('recUploadFailed', 'Please upload the recording before submitting the form.') };
+	for (var i = 0; i < ids.length; i++) {
+		await efbRecSettle(ids[i]);
+		var state = EFB_REC_STATE[ids[i]];
+		// Re-recorded or sent again meanwhile: the last recording counts.
+		while (state.file && state.uploadState !== 'uploaded') {
+			var file = state.file;
+			var result = await efbRecUpload(ids[i]); // one whose upload failed is tried again
+			if (state.file === file && (!result || !result.success)) return Object.assign({}, result, { success: false, id: ids[i] });
 		}
-		var result = await efbRecUpload(pending[i]);
-		if (!result || !result.success) return result || { success: false };
 	}
 	return { success: true };
 }
@@ -765,6 +828,8 @@ function efbRecRedo(id) {
 	state.chunks = [];
 	state.elapsedMs = 0;
 	state.file = null;
+	var own = efbRecShell(id);
+	if (typeof efb_upload_cancel_efb === 'function') efb_upload_cancel_efb(id, own ? Number(own.dataset.formid) || 0 : 0); // one on its way does not come back
 	state.uploadState = 'idle';
 	state.uploadPromise = null;
 	/* A re-record replaces an already uploaded URL. Remove the old send-back row
@@ -818,6 +883,7 @@ function efbRecRedo(id) {
 	efbRecApplyState(id, 'idle');
 	efbRecSetStatus(id, efbRecText('recReady', 'Ready to record'));
 	efbRecSetUploadUi(id, 'hidden', 0, '');
+	efbRecClearError(id);
 }
 
 function efbRecPlay(id) {

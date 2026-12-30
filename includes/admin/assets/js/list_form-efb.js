@@ -548,7 +548,13 @@ function fun_send_replayMessage_emsFormBuilder(id) {
     return
   }
 
-  fun_send_replayMessage_ajax_emsFormBuilder(sendBack_emsFormBuilder_pub, id)
+  // Its files first: one on its way is waited for, one that did not arrive keeps the reply here with the reason.
+  EfbResponseViewer.replyFilesHeld().then((held) => {
+    if (!held) { fun_send_replayMessage_ajax_emsFormBuilder(sendBack_emsFormBuilder_pub, id); return; }
+    const state = document.getElementById('replay_state__emsFormBuilder');
+    state.textContent = held; state.dir = 'auto';
+    document.getElementById('replayB_emsFormBuilder').classList.remove('disabled');
+  });
 
 }
 

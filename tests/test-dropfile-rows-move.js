@@ -25,7 +25,7 @@ async function launch() {
 }
 const cut = (src, start, end) => { const i = src.indexOf(start), j = src.indexOf(end, i); if (i < 0 || j < 0) throw new Error('not found: ' + start); return src.slice(i, j); };
 const pro = read(A + 'pro_els-efb.js'), neu = read(A + 'new-efb.js');
-const code = [cut(neu, 'function efb_esc_efb', 'const sanitize_text_efb'), cut(neu, 'function validExtensions_efb_fun', 'let steps_len_efb'),
+const code = [cut(neu, 'function efb_esc_efb', 'const sanitize_text_efb'), cut(neu, 'const efb_file_presets_efb', 'let steps_len_efb'),
   cut(pro, 'function ui_dadfile_efb', 'function viewfileReplyEfb'), cut(pro, 'function removeFileEfb', 'function gm_authFailure'), 'var set_dadfile_fun_efb, create_dadfile_efb;', cut(pro, 'set_dadfile_fun_efb =', 'reply_attach_efb =')].join('\n');
 const png = { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') };
 (async () => {

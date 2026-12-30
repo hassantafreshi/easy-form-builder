@@ -596,9 +596,28 @@ function copyCodeEfb(id , tagid = '') {
   }
 
 }
-function validExtensions_efb_fun(type, fileType,indx) {
+/* The extensions behind each file preset: twin of Upload_Guard::preset_extensions() (tests/test-upload-field-presets.php). */
+const efb_file_presets_efb = {
+  image: 'png jpg jpeg gif webp heic heif',
+  media: 'mp3 wav ogg oga webm m4a aac mp4 mkv avi mpeg mpg mov',
+  document: 'xlsx xls doc docx dot dotx ppt pptx pptm txt pdf rtf odt ods odp',
+  zip: 'zip rar 7z tar gz gzip tgz bz bz2 bzip bzip2 tbz tbz2 tz tz2 z',
+};
+function validExtensions_efb_fun(type, fileType,indx,fileName,accept) {
   type= type.toLowerCase();
   const row = indx && typeof indx === 'object' ? indx : valj_efb[indx]; // the field's row (or, as before, its index)
+  if (fileName) {
+    /* A chosen file is judged by its extension, as the server does (Upload_Guard): the MIME type a browser gives a file
+       differs from computer to computer, or is empty. The list: the input's own accept (the server's), else the preset's. */
+    const ext = /\.([a-z0-9]{1,10})$/.exec(String(fileName).toLowerCase());
+    let list = String(accept || '').toLowerCase().split(',').map((x) => x.trim()).filter((x) => x[0] === '.').map((x) => x.slice(1));
+    if (!list.length) {
+      const p = efb_file_presets_efb;
+      list = type === 'customize' ? String((row && row.file_ctype) || '').toLowerCase().replace(/[\s.]/g, '').split(',')
+        : (p[type] || (type === 'allformat' ? [p.image, p.media, p.document, p.zip, 'csv bmp'].join(' ') : '')).split(' ');
+    }
+    return !!ext && list.includes(ext[1]);
+  }
   const tt = row && row.file_ctype ? String(row.file_ctype).replaceAll(',',' , ') : '';
   filetype_efb={'image':'image/png, image/jpeg, image/jpg, image/gif, image/heic',
   'media':'audio/mpeg, audio/wav, audio/ogg, audio/webm, audio/mp4, video/mp4, video/webm, video/x-matroska, video/avi, video/mpeg , video/mpg, audio/mpg, video/mov, video/quicktime',
@@ -1169,13 +1188,38 @@ function replaceContentMessageEfb(value, keepQuotes){
    value = value.replaceAll("@efb@nq#",`<br>`);
   return value;
 }
+/* One upload at a time counts for a field: each gets a number, and the answer of an older one (another file chosen, the
+ * file taken away meanwhile) is ignored. */
+let efb_up_no_efb = 0;
+/** The field starts anew: an upload that runs for it ends (its answer no longer counts), a failed choice is forgotten. */
+function efb_upload_cancel_efb(id, form_id) {
+  for (const e of files_emsFormBuilder) {
+    if (!e || e.id_ !== id || e.multi || (form_id !== undefined && Number(e.form_id || 0) !== Number(form_id || 0))) continue;
+    const xhr = e.xhr;
+    delete e.up; delete e.xhr; delete e.file; delete e.m;
+    e.state = 0;
+    if (xhr) { xhr.efbCancelled = true; try { xhr.abort(); } catch (x) { /* ended already */ } }
+  }
+}
+/**
+ * A chosen file is not on the server: its entry says so (state 3, m the reason, file, again: another try can help), the
+ * field shows it (efb_file_note_efb() in core-efb.js), and Next / Send stop there. A recording keeps its own state.
+ */
+function efb_upload_failed_efb(id, form_id, file, m, options, again) {
+  const at = files_emsFormBuilder.findIndex((x) => x && x.id_ === id && !x.multi && Number(x.form_id || 0) === Number(form_id || 0));
+  if (at !== -1) {
+    const e = files_emsFormBuilder[at];
+    delete e.up; delete e.xhr;
+    if (options.recorder_type) files_emsFormBuilder.splice(at, 1);
+    else { e.state = 3; e.m = m; e.file = file; e.again = !!again; }
+  }
+  if (options.silent) return;
+  const bar = document.getElementById(id + '-prG');
+  if (typeof efb_file_note_efb === 'function' && efb_file_note_efb(id, form_id)) { if (bar) bar.classList.add('d-none'); }
+  else alert_message_efb('', m, 30, 'danger');
+}
 async function fun_upload_file_api_emsFormBuilder(id, type,tp,file,options) {
   options = options || {};
-  if (!navigator.onLine) {
-	const msg = efb_var.text.fileUploadNetworkError || efb_var.text.offlineSend;
-	if (!options.silent) alert_message_efb('', msg, 17, 'danger');
-    return Promise.resolve({ success: false, error: msg });
-  }
   const requestedFormId = options.hasOwnProperty('form_id') ? Number(options.form_id) || 0 : null;
   let indx = files_emsFormBuilder.findIndex(x => x.id_ === id && (requestedFormId === null || Number(x.form_id || 0) === requestedFormId));
   if (indx === -1) {
@@ -1189,13 +1233,26 @@ async function fun_upload_file_api_emsFormBuilder(id, type,tp,file,options) {
     files_emsFormBuilder.push({ id_: id, value: "@file@", state: 0, url: "", type: options.recorder_type || "file", name: ob ? ob.name : '', session: sessionPub_emsFormBuilder, form_id: fid });
     indx = files_emsFormBuilder.length - 1;
   }
-  files_emsFormBuilder[indx].state = 1;
+  const entry = files_emsFormBuilder[indx];
+  efb_upload_cancel_efb(id, entry.form_id);
+  entry.state = 1;
+  const up = entry.up = ++efb_up_no_efb;
+  delete entry.m;
+  entry.file = file;
   files_emsFormBuilder[indx].type = options.recorder_type || type;
   if (options.recorder_type) {
     files_emsFormBuilder[indx].recorder_type = options.recorder_type;
     files_emsFormBuilder[indx].recording_duration = Number(options.recording_duration) || 0;
   }
   const form_id = files_emsFormBuilder[indx].hasOwnProperty('form_id') ? files_emsFormBuilder[indx].form_id : 0;
+  if (typeof efb_file_note_efb === 'function' && !options.recorder_type) efb_file_note_efb(id, form_id); // the note of an earlier choice goes
+  const bar = document.getElementById(id + '-prG');
+  if (bar) bar.classList.remove('d-none');
+  if (!navigator.onLine) {
+    const msg = efb_var.text.fileUploadNetworkError || efb_var.text.offlineSend;
+    efb_upload_failed_efb(id, form_id, file, msg, options, true);
+    return { success: false, error: msg };
+  }
   let runtime;
   try {
     if (window.EFBRuntime) runtime=await window.EFBRuntime.prepare(Number(form_id)||0);
@@ -1204,11 +1261,11 @@ async function fun_upload_file_api_emsFormBuilder(id, type,tp,file,options) {
       if (ticket) options=Object.assign({},options,{response_token:ticket.response_upload_token});
     }
   } catch(error) {
-    const current=files_emsFormBuilder.find(x=>x.id_===id && Number(x.form_id||0)===Number(form_id));
-    if (current) current.state=0;
-    if (!options.silent) alert_message_efb('',error.message,17,'danger');
+    if (entry.up !== up) return {success:false,cancelled:true};
+    efb_upload_failed_efb(id,form_id,file,error.message,options,true);
     return {success:false,error:error.message};
   }
+  options = Object.assign({}, options, { up: up });
   let nonce_msg =''
   let sid =''
   if(form_id==0){
@@ -1232,10 +1289,11 @@ async function fun_upload_file_api_emsFormBuilder(id, type,tp,file,options) {
 function uploadFile_api(file, id, pl, nonce_msg ,indx,idn,page_id,fid,sid,options) {
   options = options || {};
   const idB =id+'-prB';
+  const mine = (x) => x && x.id_ === id && !x.multi && Number(x.form_id || 0) === Number(fid || 0) && (options.up === undefined || x.up === options.up);
   return fetch_uploadFile(file, id, pl, nonce_msg,page_id,fid,sid,options).then((data) => {
 
-        var currentIndx = files_emsFormBuilder.findIndex(function(x) { return x.id_ === id && Number(x.form_id || 0) === Number(fid || 0); });
-        if (currentIndx === -1) return { success: false, error: 'Upload was cancelled.' };
+        var currentIndx = files_emsFormBuilder.findIndex(mine);
+        if (currentIndx === -1) return { success: false, cancelled: true, error: 'Upload was cancelled.' };
 
         var responseData = data;
         if (data.hasOwnProperty('data')) {
@@ -1271,6 +1329,8 @@ function uploadFile_api(file, id, pl, nonce_msg ,indx,idn,page_id,fid,sid,option
           }];
           if (files_emsFormBuilder[currentIndx].recorder_type) {
             o[0].recording_duration = files_emsFormBuilder[currentIndx].recording_duration || 0;
+          } else if (pl === 'msg' && file.name) {
+            o[0].fnm = file.name; // the visitor's own file name, as a field of several files sends it
           }
           fun_sendBack_emsFormBuilder(o[0]);
           files_emsFormBuilder.splice(currentIndx, 1);
@@ -1280,6 +1340,7 @@ function uploadFile_api(file, id, pl, nonce_msg ,indx,idn,page_id,fid,sid,option
             el.textContent = '100% = ' + file.name;
           }
           if(document.getElementById(id + '-prG')) document.getElementById(id + '-prG').classList.add('d-none');
+          if (pl === 'msg' && !options.recorder_type && typeof efb_file_kept_efb === 'function') efb_file_kept_efb(id, fid, file);
           if (typeof options.onSuccess === 'function') options.onSuccess(responseData);
           return { success: true, data: responseData };
         } else {
@@ -1301,43 +1362,25 @@ function uploadFile_api(file, id, pl, nonce_msg ,indx,idn,page_id,fid,sid,option
 		     connection warning would only make the real reason harder to find.
 		     The prefix stays for failures we have no server explanation for. */
 		  const isUserMessage = responseData.efb_user_message === true || data.efb_user_message === true;
-		  const baseMsg = efb_var.text.fileUploadNetworkError || efb_var.text.offlineSend;
-		  const fullMsg = isUserMessage && errorMessage
-		    ? errorMessage
-		    : (errorMessage ? `${baseMsg}<br>${errorMessage}` : baseMsg);
-		  if (!options.silent) alert_message_efb('', fullMsg, 300, 'danger');
           if(el){
             el.style.width = '0%';
             el.textContent = '0% = ' + file.name;
           }
-
-          var errIndx = files_emsFormBuilder.findIndex(function(x) { return x.id_ === id; });
-          if (errIndx !== -1) files_emsFormBuilder[errIndx].state = 3;
+          efb_upload_failed_efb(id, fid, file, isUserMessage && errorMessage ? errorMessage : (efb_var.text.fileUploadNetworkError || efb_var.text.offlineSend), options, !isUserMessage || responseData.efb_retry === true);
           if (typeof options.onError === 'function') options.onError(errorMessage);
           return { success: false, error: errorMessage };
         }
       })
       .catch((error) => {
+        if (!files_emsFormBuilder.some(mine)) return { success: false, cancelled: true, error: 'Upload was cancelled.' };
         const el = document.getElementById(idB);
-
-        var errorMessage = ''; // PUB-03: the translated fileUploadNetworkError below says it; a cause is added when there is one
-        if (typeof error === 'string') {
-          errorMessage = error;
-        } else if (error.message) {
-          errorMessage = error.message;
-        }
-
-        const baseMsg = efb_var.text.fileUploadNetworkError || efb_var.text.offlineSend;
-        const fullMsg = errorMessage ? `${baseMsg}<br>${errorMessage}` : baseMsg;
-		if (!options.silent) alert_message_efb('', fullMsg, 30, 'danger');
-
+        var errorMessage = typeof error === 'string' ? error : (error && error.message) || '';
         if(el) {
           el.style.width = '0%';
           el.textContent = '0% = Error: ' + file.name;
         }
-
-        var catchIndx = files_emsFormBuilder.findIndex(function(x) { return x.id_ === id; });
-        if (catchIndx !== -1) files_emsFormBuilder[catchIndx].state = 0;
+        // The sentence a security plugin or the server wrote for the visitor, else what to do about a line that was cut.
+        efb_upload_failed_efb(id, fid, file, error && error.efb_said ? errorMessage : (efb_var.text.fileUploadNetworkError || efb_var.text.offlineSend), options, true);
         if (typeof options.onError === 'function') options.onError(errorMessage);
         return { success: false, error: errorMessage };
       });
@@ -1387,6 +1430,14 @@ function fetch_uploadFile(file, id, pl, nonce_msg,page_id ,fid ,sid,options) {
   let ticketRetried=false;
   var idB =id+'-prB';
   return new Promise((resolve, reject) => {
+    // m: a sentence the server or a security plugin wrote for the visitor; without one the caller says what to do.
+    const refuse = (m) => { const e = new Error(m); e.efb_said = m !== ''; reject(e); };
+    /* The answer, whatever another plugin prints around it (efb_json_efb() in core-efb.js, as for a sent form). */
+    const answer = (xhr) => {
+      const t = String(xhr.responseText || '');
+      if (typeof efb_json_efb === 'function') return efb_json_efb({ text: () => Promise.resolve(t) });
+      return Promise.resolve().then(() => JSON.parse(t.slice(Math.max(0, t.indexOf('{')), t.lastIndexOf('}') + 1)));
+    };
     /* An upload may be sent twice. A 403 means the nonce baked into the page
        has expired - a cached page, a re-login, or a form simply left open past
        the nonce window. The submit path already refreshes and replays on 403;
@@ -1426,21 +1477,7 @@ function fetch_uploadFile(file, id, pl, nonce_msg,page_id ,fid ,sid,options) {
     });
     xhr.addEventListener('load', () => {
     if (xhr.status >= 200 && xhr.status < 300) {
-      try {
-        var cleanResponseText = xhr.responseText.trim();
-
-        if (!cleanResponseText.startsWith('{') && !cleanResponseText.startsWith('[')) {
-          var jsonMatch = cleanResponseText.match(/\{.*\}/s);
-          if (jsonMatch) {
-            cleanResponseText = jsonMatch[0];
-          } else {
-            if (window.EFBRequestHealth) window.EFBRequestHealth.report('upload', 0);
-            reject('Server returned invalid JSON: ' + cleanResponseText.substring(0, 100));
-            return;
-          }
-        }
-
-        const response = JSON.parse(cleanResponseText);
+      answer(xhr).then((response) => {
         const failure=response && response.data ? response.data : response;
         if (failure && failure.code==='efb_ticket_access_expired' && options.response_id && window.EFBRuntime && !ticketRetried) {
           ticketRetried=true;
@@ -1452,47 +1489,37 @@ function fetch_uploadFile(file, id, pl, nonce_msg,page_id ,fid ,sid,options) {
           return;
         }
         resolve(response);
-      } catch (parseError) {
+      }).catch(() => {
         if (window.EFBRequestHealth) window.EFBRequestHealth.report('upload', 0);
-        reject((efb_var.text && (efb_var.text.errorSomthingWrong || efb_var.text.somethingWentWrongPleaseRefresh)) || 'Something went wrong. Please refresh the page and try again.'); // PUB-03
-      }
+        refuse('');
+      });
     } else {
       /* Security plugins may deliberately return 403/429 with a useful JSON
        * message. Keep that message for the recorder's inline retry UI instead
        * of collapsing it into the generic "network" warning. */
-      let errorMessage = xhr.statusText || 'Upload failed';
-      try {
-        const response = JSON.parse(xhr.responseText || '{}');
+      answer(xhr).catch(() => null).then((response) => {
         const payload = response && response.data ? response.data : response;
-        errorMessage = (payload && (payload.m || payload.error || payload.message)) || errorMessage;
-      } catch (e) {}
-      let nonceError = false;
-      try {
-        const failure = JSON.parse(xhr.responseText || '{}');
-        nonceError = ['rest_cookie_invalid_nonce', 'efb_nonce_expired', 'efb_nonce_missing'].includes(failure.code);
-      } catch (e) {}
-      if (xhr.status === 403 && nonceError && !isRetry) {
-        efb_fetch_fresh_nonce_efb().then((fresh) => {
-          if (fresh) send(fresh, true);
-          else {
-            if (window.EFBRequestHealth) window.EFBRequestHealth.report('upload', xhr.status);
-            reject(errorMessage);
-          }
+        const said = payload && (payload.m || payload.error || (xhr.status < 500 && payload.message));
+        const nonceError = !!response && ['rest_cookie_invalid_nonce', 'efb_nonce_expired', 'efb_nonce_missing'].includes(response.code);
+        const fresh = xhr.status === 403 && nonceError && !isRetry ? efb_fetch_fresh_nonce_efb() : Promise.resolve('');
+        return fresh.then((nonce) => {
+          if (nonce) { send(nonce, true); return; }
+          if (window.EFBRequestHealth) window.EFBRequestHealth.report('upload', xhr.status);
+          refuse(typeof said === 'string' ? said : xhr.status === 413 ? String(efb_var.text.formTooLarge || '') : ''); // 413: the host's own limit
         });
-        return;
-      }
-      if (window.EFBRequestHealth) window.EFBRequestHealth.report('upload', xhr.status);
-      reject(errorMessage);
+      });
     }
     });
     xhr.addEventListener('error', () => {
     if (window.EFBRequestHealth) window.EFBRequestHealth.report('upload', 0);
-    reject(xhr.statusText);
+    refuse('');
     });
     ['timeout','abort'].forEach(event=>xhr.addEventListener(event,()=>{
-      if (window.EFBRequestHealth) window.EFBRequestHealth.report('upload',0);
-      reject(efb_var.text.fileUploadNetworkError || 'The upload could not be confirmed.');
+      if (window.EFBRequestHealth && !xhr.efbCancelled) window.EFBRequestHealth.report('upload',0);
+      refuse('');
     }));
+    const entry = options.up ? files_emsFormBuilder.find((x) => x && x.up === options.up) : null;
+    if (entry) entry.xhr = xhr;
     xhr.open('POST', url, true);
     xhr.timeout=300000;
     xhr.setRequestHeader('X-WP-Nonce', activeNonce);

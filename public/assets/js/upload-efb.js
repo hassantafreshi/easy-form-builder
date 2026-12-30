@@ -623,6 +623,8 @@
     var label = String(row.name || '');
     if (busy(st)) return { code: 'uploading', message: T('fileWaitUploads', 'Please wait until the files finish uploading.') };
     var n = count(fieldId, formId);
+    var bad = st.items.find(function (it) { return it.state === 'error'; });
+    if (bad) return { code: 'failed', message: bad.name + ': ' + (bad.err || T('fileFailed', 'Upload failed')) }; // its row has Try again and the X
     var required = row.required === 1 || row.required === '1' || row.required === true;
     var min = Math.max(st.lim.min, required ? 1 : 0);
     if ((n > 0 || required) && min > 0 && n < min) {

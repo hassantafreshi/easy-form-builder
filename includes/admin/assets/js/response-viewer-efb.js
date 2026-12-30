@@ -628,6 +628,16 @@ const EfbResponseViewer = (function () {
     return typeof id === 'string' && (id === 'resp_file_efb' || id.indexOf('resp_file_efb_') === 0);
   }
 
+  /* A reply goes with its files: the ones on their way are waited for; the sentence about one that did not arrive ('' =
+     none) keeps the reply here, where the file can be taken away or attached again. */
+  async function _replyFilesHeld() {
+    if (typeof files_emsFormBuilder === 'undefined') return '';
+    const of = function (state) { return files_emsFormBuilder.find(function (x) { return x && _isResponseUploadId(x.id_) && Number(x.state) === state; }); };
+    while (of(1)) await new Promise(function (r) { setTimeout(r, 300); });
+    const bad = of(3);
+    return bad ? (bad.file ? bad.file.name + ': ' : '') + efb_rv_plain_efb(bad.m) : '';
+  }
+
   function _updateUploadZoneState(uploadZone, attachBtn) {
     const fileList = document.getElementById('efb_upload_file_list');
     const hasFiles = !!(fileList && fileList.querySelector('.efb-upload-file-info'));
@@ -639,7 +649,7 @@ const EfbResponseViewer = (function () {
 
   function _handleFileSelected(file, msgId, uploadZone, attachBtn) {
     if (typeof validExtensions_efb_fun === 'function') {
-      if (!validExtensions_efb_fun('allformat', file.type, 0)) {
+      if (!validExtensions_efb_fun('allformat', file.type, 0, file.name)) {
         const m = _t('pleaseUploadA') || 'Please upload a valid file';
         if (typeof alert_message_efb === 'function') {
           alert_message_efb('', m.replace('NN', `${_t('media')}, ${_t('document')} ${_t('or')} ${_t('zip')}`), 4, 'danger');
@@ -782,6 +792,7 @@ const EfbResponseViewer = (function () {
     htmlToShortcode: htmlToShortcode,
     formatMessageForDisplay: formatMessageForDisplay,
     isResponseUploadId: _isResponseUploadId,
+    replyFilesHeld: _replyFilesHeld,
     resetReplyUploads: _resetReplyUploads,
     _handleFileRemoved: _handleFileRemoved
   };
@@ -2312,6 +2323,13 @@ function fun_send_replayMessage_emsFormBuilder(id) {
       for(let s = sendBack_emsFormBuilder_pub.length - 1; s >= 0; s-- ){
         if(sendBack_emsFormBuilder_pub[s] && EfbResponseViewer.isResponseUploadId(sendBack_emsFormBuilder_pub[s].id_)) sendBack_emsFormBuilder_pub.splice(s,1)
       }
+    }
+    const held = await EfbResponseViewer.replyFilesHeld();
+    if (held) {
+      const state = document.getElementById('replay_state__emsFormBuilder');
+      if (state) { state.textContent = held; state.dir = 'auto'; }
+      efb_reply_button_state_efb(false);
+      return;
     }
     let messages = sendBack_emsFormBuilder_pub.filter(x=>x && (Number(x.form_id)==-1 || EfbResponseViewer.isResponseUploadId(x.id_)) && x.id_!='captcha_v2');
     fun_send_replayMessage_reast_emsFormBuilder(messages);

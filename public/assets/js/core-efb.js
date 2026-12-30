@@ -998,28 +998,6 @@ function efb_retry_send_efb(form_id) {
  async function endMessage_emsFormBuilder_view(current_step,form_id) {
   let valj_efb = get_structure_by_form_id_efb(form_id);
 
-  fun_check_upload_files_complate_efb = (form_id) => {
-    let checkFile_uploaded = 0;
-    let countFile_notUloaded = 0;
-    for (let file of files_emsFormBuilder) {
-      if(file.form_id!=form_id)continue;
-
-      if ( file.state == 2) {
-        checkFile_uploaded += 1;
-      }else if (file.state == 1) {
-        countFile_notUloaded += 1;
-      }
-
-    }
-    if(countFile_notUloaded>0){
-      setTimeout(() => {
-        fun_check_upload_files_complate_efb(form_id)
-      }, countFile_notUloaded*1000);
-    }else{
-      actionSendData_emsFormBuilder(form_id);
-    }
-
-  }
   let counter = 0;
   /* current_step is the last real step the user was on when they hit
    * Submit — by the time these error screens render, dataset.currentstep
@@ -1053,65 +1031,27 @@ function efb_retry_send_efb(form_id) {
    * for each one in sequence before the legacy file/submission checks run. */
   if (typeof efbRecUploadPendingForForm === 'function') {
     const recorderUpload = await efbRecUploadPendingForForm(form_id);
-    if (!recorderUpload || !recorderUpload.success) return;
+    if (!recorderUpload || !recorderUpload.success) {
+      if (recorderUpload && recorderUpload.id) efb_back_to_field_efb(form_id, recorderUpload.id); // the reason is at the recorder
+      return;
+    }
   }
+  const fileHeld = await efb_uploads_settle_efb(form_id);
+  if (fileHeld) { efb_back_to_field_efb(form_id, fileHeld); return; }
   if (countRequired != valueExistsRequired && sendBack_emsFormBuilder_pub.length < 1) {
     let str = ""
     currentTab_emsFormBuilder = 0;
     efb_final_step.innerHTML = `<h1 class='efb emsFormBuilder'><i class="efb nmsgefb bi-exclamation-triangle-fill text-center"></i></h1><h3 class="efb text-center">${ajax_object_efm.text.error}</h3> <span class="efb mb-2  text-center">${ajax_object_efm.text.pleaseMakeSureAllFields}</span>
     <div class="efb m-1">${efb_error_prev_button_efb(valj_efb, btn_prev)}</div></div>`;
   } else {
-    let checkFile = 0;
-    for (let file of files_emsFormBuilder) {
-      if (files_emsFormBuilder.length > 0 && file.state == 1) {
-        checkFile += 1;
-      } else if (files_emsFormBuilder.length > 0 && file.state == 3) {
-        checkFile = -100;
-        efb_final_step.innerHTML = `<h3 class='efb emsFormBuilder'><i class="efb nmsgefb bi-exclamation-triangle-fill text-center"></i></h1><h3 class="efb font-weight-bold  text-center">${ajax_object_efm.text.error} - ${ajax_object_efm.text.file}</h3> <span class="efb font-weight-bold  text-center">${ajax_object_efm.text.youNotPermissionUploadFile}</br>${file.url}</span>
-         <div class="efb m-1">${efb_error_prev_button_efb(valj_efb, btn_prev)}</div></div>`;
-        return;
-      }
+    for (const file of files_emsFormBuilder) {
+      if (file.form_id !== undefined && Number(file.form_id) !== Number(form_id)) continue;
+      if (get_row_sendback_by_id_efb_v4(file.id_,form_id) == -1) {
+        sendBack_emsFormBuilder_pub.push(file);
+        localStorage.setItem('sendback', efb_sendback_for_storage_efb(sendBack_emsFormBuilder_pub)); }
     }
-    if (checkFile == 0) {
-      if (files_emsFormBuilder.length > 0) {
-        for (const file of files_emsFormBuilder) {
-          if (get_row_sendback_by_id_efb_v4(file.id_,form_id) == -1) {
-             sendBack_emsFormBuilder_pub.push(file);
-             localStorage.setItem('sendback', efb_sendback_for_storage_efb(sendBack_emsFormBuilder_pub)); }
-        }
-      }
-      const state = await validation_before_send_efb(form_id);
-      if ( state == true){ actionSendData_emsFormBuilder(form_id)
-      }
-    } else {
-        let checkFile = 0;
-        for (let file of files_emsFormBuilder) {
-          if(file.form_id!=form_id)continue;
-
-          if (files_emsFormBuilder.length > 0 && file.state == 1) {
-            checkFile += 1;
-          } else if (files_emsFormBuilder.length > 0 && file.state == 3) {
-            checkFile = -100;
-            efb_final_step.innerHTML = `<h3 class='efb emsFormBuilder'><i class="efb nmsgefb bi-exclamation-triangle-fill text-center"></i></h1><h3 class="efb fs-4  text-center">${ajax_object_efm.text.error} - ${ajax_object_efm.text.file}</h3> <span class="efb fs-6  text-center">${ajax_object_efm.text.youNotPermissionUploadFile}</br>${file.url}</span>
-               <div class="efb m-1">${efb_error_prev_button_efb(valj_efb, btn_prev)}</div></div>`;
-            return;
-          }
-        }
-        if (checkFile == 0) {
-          for (const file of files_emsFormBuilder) {
-            sendBack_emsFormBuilder_pub.push(file);
-            localStorage.setItem('sendback', efb_sendback_for_storage_efb(sendBack_emsFormBuilder_pub));
-          }
-          const state = await validation_before_send_efb(form_id);
-          if (state == true){
-            actionSendData_emsFormBuilder(form_id);
-          }
-
-        }else{
-           fun_check_upload_files_complate_efb(form_id);
-        }
-
-    }
+    const state = await validation_before_send_efb(form_id);
+    if (state == true) actionSendData_emsFormBuilder(form_id);
   }
 }
 /* F09: the answers of a form as they are sent: the rows of repeater copies ({child}_r{n}) under the field's own
@@ -1822,7 +1762,7 @@ function valid_file_emsFormBuilder(id,tp,filed,form_id) {
   let valj_efb = get_structure_by_form_id_efb(form_id);
   let msgEl = document.getElementById(`${id}_-message`);
   hide_msg_efb(msgEl);
-  document.getElementById(`${id}_`).classList.remove('border-danger');
+  if (document.getElementById(`${id}_`)) document.getElementById(`${id}_`).classList.remove('border-danger');
   let file = ''
   if (true) {
     const f = valj_efb.find(x => x.id_ === id);
@@ -1834,6 +1774,7 @@ function valid_file_emsFormBuilder(id,tp,filed,form_id) {
   let fileName = ''
   const recorderTypes_efb = ["audio_recorder", "video_recorder", "screen_recorder"];
   const i = recorderTypes_efb.indexOf(valj_efb.find(x => x.id_ === id)?.type) !== -1 ? `${id}_file` : `${id}_`;
+  const chosen = filed; // the file dropped or sent again ('' = the input's)
   let message = "";
   /* F07 §12: the same default as the server (Upload_Guard::DEFAULT_MAX_MB) and as the message below. */
   let file_size = 20*1024*1024;
@@ -1844,22 +1785,15 @@ function valid_file_emsFormBuilder(id,tp,filed,form_id) {
     }
     const el = document.getElementById(i);
     if(filed==''){
-      if (el.files[0] && el.files[0].size <= file_size) {
-        const filetype = el.files[0].type.length > 1 && file!='customize'  ? el.files[0].type : el.files[0].name.slice(el.files[0].name.lastIndexOf(".") + 1)
-        const r = validExtensions_efb_fun(file, filetype,val_in)
-        if (r == true) {
-          check = +1;
-        }
-        filed = el.files;
+      if (!el || !el.files || !el.files[0]) { // some browsers empty the box when their file window is closed without a choice
+        const kept = get_row_sendback_by_id_efb_v4(id, form_id) !== -1 ? efb_file_ok_efb[`${Number(form_id) || 0}|${id}`] : null;
+        if (kept) efb_file_box_efb(id, form_id, kept);
+        return false;
       }
+      if (el.files[0].size <= file_size && validExtensions_efb_fun(file, el.files[0].type, val_in, el.files[0].name, el.getAttribute('accept'))) check = 1;
+      filed = el.files;
     }else{
-      if (filed && filed.size <= file_size) {
-        const filetype = filed.type.length > 1 && file!='customize'  ? filed.type : filed.name.slice(filed.name.lastIndexOf(".") + 1)
-        const r = validExtensions_efb_fun(file, filetype,val_in)
-        if (r == true) {
-          check = +1;
-        }
-      }
+      if (filed && filed.size <= file_size && validExtensions_efb_fun(file, filed.type, val_in, filed.name, el ? el.getAttribute('accept') : '')) check = 1;
       let fi = filed ;
       filed =[];
       filed.push(fi);
@@ -1878,12 +1812,144 @@ function valid_file_emsFormBuilder(id,tp,filed,form_id) {
       else if(filed.length==0){ message =size_m;}
       const newClass = colorTextChangerEfb(msgEl.className, "text-danger");
       newClass!=false ? msgEl.className=newClass:0;
-      msgEl.textContent = efb_plain_text_efb(message);
-      show_msg_efb(msgEl);
-      if (el) el.dataset.efbRefused = '1';
+      efb_file_refused_efb(id, form_id, filed[0] || chosen, message, el);
       rtrn = false;
     }
     return rtrn;
+}
+/* ------------------------------------------------------------ the file of a field of one file
+ * A choice that is not on the server (refused, or its upload failed) stays at the field with its reason, "Try again" and
+ * "Remove the file"; Next and Send stop there, so a form is never sent without it unnoticed (entry state 3 in
+ * files_emsFormBuilder, set by efb_upload_failed_efb() in new-efb.js). A file sent before stays the field's answer until
+ * a new one has arrived; efb_file_ok_efb keeps it, to put its name back in the box. */
+const efb_file_ok_efb = {};
+function efb_file_entry_efb(id, form_id) {
+  return files_emsFormBuilder.find((x) => x && x.id_ === id && !x.multi && Number(x.form_id || 0) === Number(form_id || 0));
+}
+function efb_file_failed_efb(id, form_id) {
+  const e = efb_file_entry_efb(id, form_id);
+  return !!e && Number(e.state) === 3;
+}
+/** The buttons under the message of a field: [[text, handler], …]; none = the line goes. */
+function efb_field_acts_efb(id, form_id, acts, before) {
+  const msg = efb_get_by_id_in_form_efb(form_id, `${id}_-message`);
+  if (!msg) return;
+  let box = msg.nextElementSibling && msg.nextElementSibling.id === `${id}_-acts` ? msg.nextElementSibling : null;
+  if (!acts.length) { if (box) box.remove(); return; }
+  if (!box) {
+    box = document.createElement('div');
+    box.id = `${id}_-acts`;
+    box.className = 'efb efb-field-acts d-flex flex-wrap align-items-center gap-2 my-1 fs-7';
+    msg.insertAdjacentElement('afterend', box);
+  }
+  box.textContent = '';
+  if (before) { const n = document.createElement('bdi'); n.className = 'efb text-break'; n.textContent = before; box.appendChild(n); }
+  acts.forEach((a) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'efb btn btn-sm btn-outline-secondary efb-field-act';
+    b.textContent = efb_plain_text_efb(a[0]);
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); a[1](); });
+    box.appendChild(b);
+  });
+}
+/** Shows what the field's entry says; true when a choice waits for the visitor there. */
+function efb_file_note_efb(id, form_id) {
+  const msg = efb_get_by_id_in_form_efb(form_id, `${id}_-message`), e = efb_file_entry_efb(id, form_id);
+  if (!msg || (typeof EFB_REC_STATE !== 'undefined' && EFB_REC_STATE[id])) return false; // a recorder writes its own
+  if (!efb_file_failed_efb(id, form_id)) { efb_field_acts_efb(id, form_id, []); return false; }
+  efb_file_box_efb(id, form_id, null); // the box does not name a file that is not there, and the same one can be chosen again
+  msg.classList.add('text-danger');
+  msg.textContent = efb_plain_text_efb(e.m);
+  show_msg_efb(msg);
+  const t = efb_var.text, acts = [[t.removeTheFile || 'Remove the file', () => efb_file_remove_efb(id, form_id)]];
+  if (e.again && e.file) acts.unshift([t.emailTryAgain || 'Try again', () => valid_file_emsFormBuilder(id, 'msg', e.file, form_id)]);
+  efb_field_acts_efb(id, form_id, acts, e.file ? e.file.name : '');
+  return true;
+}
+/** A file arrived: it is the field's answer. */
+function efb_file_kept_efb(id, form_id, file) {
+  efb_file_ok_efb[`${Number(form_id) || 0}|${id}`] = file;
+  const input = efb_get_by_id_in_form_efb(form_id, `${id}_`), msg = efb_get_by_id_in_form_efb(form_id, `${id}_-message`);
+  if (input) delete input.dataset.efbRefused;
+  if (msg) hide_msg_efb(msg);
+  if (input && input.files && input.files[0] !== file) efb_file_box_efb(id, form_id, file);
+  // The drop zone's card has its own button.
+  efb_field_acts_efb(id, form_id, input && input.type === 'file' && !input.classList.contains('dadfile') ? [[efb_var.text.removeTheFile || 'Remove the file', () => efb_file_remove_efb(id, form_id, true)]] : []);
+}
+/** The box names this file again (its own window cannot: a browser lets a script set only files it was given). */
+function efb_file_box_efb(id, form_id, file) {
+  const input = efb_get_by_id_in_form_efb(form_id, `${id}_`);
+  if (!input || input.type !== 'file') return;
+  try {
+    const d = new DataTransfer();
+    if (file) d.items.add(file);
+    input.files = d.files;
+  } catch (e) { if (!file) input.value = ''; }
+}
+/** The page refuses a choice (type, size). A file that is there already, or on its way, stays and is named again. */
+function efb_file_refused_efb(id, form_id, file, m, el) {
+  const msg = efb_get_by_id_in_form_efb(form_id, `${id}_-message`) || document.getElementById(`${id}_-message`);
+  let e = efb_file_entry_efb(id, form_id);
+  const on = e && Number(e.state) === 1 ? e.file : null, i = get_row_sendback_by_id_efb_v4(id, form_id), row = i !== -1 ? sendBack_emsFormBuilder_pub[i] : null;
+  const old = on || (row && row.url ? efb_file_ok_efb[`${Number(form_id) || 0}|${id}`] : null);
+  if (old) {
+    msg.textContent = `${efb_plain_text_efb(m)} ${old.name}: ${efb_plain_text_efb(on ? efb_var.text.fileUploading || 'Uploading' : efb_var.text.fileUploaded || 'Uploaded')}`;
+    msg.style.unicodeBidi = 'plaintext';
+    show_msg_efb(msg);
+    efb_file_box_efb(id, form_id, old);
+    return;
+  }
+  if (!e) {
+    const f = (get_structure_by_form_id_efb(form_id) || []).find((x) => x && x.id_ === id) || {};
+    files_emsFormBuilder.push(e = { id_: id, value: '@file@', state: 0, url: '', type: 'file', name: f.name || '', session: sessionPub_emsFormBuilder, form_id: form_id });
+  }
+  e.state = 3; e.m = m; e.file = file; e.again = false;
+  if (el) el.dataset.efbRefused = '1';
+  if (!efb_file_note_efb(id, form_id)) { msg.textContent = efb_plain_text_efb(m); show_msg_efb(msg); }
+}
+/** "Remove the file": the failed choice (an earlier file of the field stays), or the file itself. */
+function efb_file_remove_efb(id, form_id, all) {
+  const input = efb_get_by_id_in_form_efb(form_id, `${id}_`), key = `${Number(form_id) || 0}|${id}`;
+  efb_upload_cancel_efb(id, form_id);
+  let i = get_row_sendback_by_id_efb_v4(id, form_id);
+  if (all && i !== -1) {
+    sendBack_emsFormBuilder_pub.splice(i, 1); i = -1;
+    try { localStorage.setItem('sendback', efb_sendback_for_storage_efb(sendBack_emsFormBuilder_pub)); } catch (e) { /* storage blocked */ }
+  }
+  const old = i !== -1 ? efb_file_ok_efb[key] : null;
+  if (!old) delete efb_file_ok_efb[key];
+  const msg = efb_get_by_id_in_form_efb(form_id, `${id}_-message`);
+  if (msg) hide_msg_efb(msg);
+  if (input) delete input.dataset.efbRefused;
+  if ((!input || input.classList.contains('dadfile')) && typeof removeFileEfb === 'function') { efb_field_acts_efb(id, form_id, []); removeFileEfb(id, 0, form_id); return; }
+  efb_file_box_efb(id, form_id, old);
+  if (old) efb_file_kept_efb(id, form_id, old); else efb_field_acts_efb(id, form_id, []);
+  if (input) { try { input.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } }
+}
+/** Whether Conditional Logic hides a field (or the section it is in): it neither holds Next / Send up nor is sent. */
+function efb_field_off_efb(form_id, id) {
+  const w = efb_get_by_id_in_form_efb(form_id, id), off = '.d-none, .efb-anim-hide';
+  return !!w && (w.matches(off) || !!(w.closest('[data-tag="section"].d-none, [data-tag="section"].efb-anim-hide')));
+}
+/** Waits for the files of a form that are on their way; the field whose file did not arrive, or null. */
+async function efb_uploads_settle_efb(form_id) {
+  const mine = (x) => x && Number(x.form_id || 0) === Number(form_id || 0) && !efb_field_off_efb(form_id, x.id_);
+  while (files_emsFormBuilder.some((x) => mine(x) && Number(x.state) === 1)) await new Promise((r) => setTimeout(r, 300)); // each request ends by itself (its timeout)
+  const bad = files_emsFormBuilder.find((x) => mine(x) && Number(x.state) === 3);
+  if (bad) return bad.id_;
+  const many = window.EFBUpload ? (get_structure_by_form_id_efb(form_id) || []).find((r) => r && (r.type === 'file' || r.type === 'dadfile') && EFBUpload.isMulti(r.id_, form_id) && !efb_field_off_efb(form_id, r.id_) && (EFBUpload.check(r.id_, form_id) || {}).code === 'failed') : null;
+  return many ? many.id_ : null;
+}
+/** Back from the send screen to the step of a field that holds the form up; its message is there. */
+function efb_back_to_field_efb(form_id, id) {
+  const row = (get_structure_by_form_id_efb(form_id) || []).find((x) => x && x.id_ === id) || {};
+  efb_go_to_step_direct(form_id, Number(row.step) || 1);
+  if (window.EFBUpload && EFBUpload.isMulti(id, form_id)) {
+    const c = EFBUpload.check(id, form_id), msg = efb_get_by_id_in_form_efb(form_id, `${id}_-message`);
+    if (c && msg) { msg.textContent = c.message; show_msg_efb(msg); }
+  } else efb_file_note_efb(id, form_id);
+  efb_invalid_step_efb(form_id, id, [id]);
 }
 /* "This file type is not allowed. Allowed: .png, .jpg, …" from the input's accept list ('' when it has none). */
 function efb_file_types_msg_efb(el) {
@@ -1970,7 +2036,8 @@ async function validation_before_send_efb(form_id) {
         continue;
       }
       const fileInputEl_efb = document.getElementById(fileInputId_efb);
-      if (fileInputEl_efb && fileInputEl_efb.files && fileInputEl_efb.files[0] == undefined && v.required == true) {
+      // The answer is the file's row; the box can be empty beside it (a browser that lets no script fill it).
+      if (fileInputEl_efb && fileInputEl_efb.files && fileInputEl_efb.files[0] == undefined && v.required == true && !(sendBack_emsFormBuilder_pub[get_row_sendback_by_id_efb_v4(v.id_, form_id)] || {}).url) {
         fill -= 1;
       }
     }
@@ -5725,6 +5792,23 @@ async function fun_validation_efb_v4(form_id) {
         continue;
       }
     }
+    // A recording that still runs ends here; one that cannot be stored holds the form up with its reason (recorder-efb.js).
+    if (row > 1 && current_s_efb == valj_efb[row].step && /_recorder$/.test(valj_efb[row].type) && typeof efbRecSettle === 'function') {
+      await efbRecSettle(valj_efb[row].id_);
+      const rec = EFB_REC_STATE[valj_efb[row].id_];
+      if (rec && rec.uploadState === 'invalid') {
+        efbRecUpload(valj_efb[row].id_); // says why
+        if (state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; refused_efb = idi; }
+        continue;
+      }
+      if (efbRecHas(valj_efb[row].id_)) continue; // Send uploads it
+    }
+    // A chosen file that is not on the server: its reason, "Try again" and "Remove the file" at the field.
+    if (row > 1 && current_s_efb == valj_efb[row].step && efb_file_failed_efb(valj_efb[row].id_, form_id)) {
+      efb_file_note_efb(valj_efb[row].id_, form_id);
+      if (state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; refused_efb = idi; }
+      continue;
+    }
     // F05: an "Other" choice without its text, fewer / more choices than allowed, a required ranking not ordered yet.
     if (row > 1 && current_s_efb == valj_efb[row].step && window.EfbChoices && !window.EfbChoices.check(valj_efb[row], form_id)) {
       if (state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; }
@@ -5950,7 +6034,8 @@ function efb_invalid_step_efb(form_id, first_id, only) {
   }
   // Only the map is left and it has too few points: the toast says that too, not "required fields".
   const map = items.length === 1 && window.efbMapsCheck ? efb_rows_efb(form_id).find((r) => r && r.id_ === items[0].id && r.type === 'maps') : null;
-  alert_message_efb(map && !efbMapsCheck(map, form_id) ? efb_esc_text_efb(items[0].message) : only ? (efb_var.text.pleaseEnterVaildValue || 'Please enter a valid value.') : efb_var.text.fillrequiredfields, '', 8, 'warning');
+  const own = map ? !efbMapsCheck(map, form_id) : items.length === 1 && (efb_file_failed_efb(items[0].id, form_id) || (typeof efbRecHeld === 'function' && efbRecHeld(items[0].id)));
+  alert_message_efb(own ? efb_esc_text_efb(items[0].message) : only ? (efb_var.text.pleaseEnterVaildValue || 'Please enter a valid value.') : efb_var.text.fillrequiredfields, '', 8, 'warning');
   const id = items.length ? items[0].id : first_id;
   if (!id || id === 'null') return;
   smoothy_scroll_postion_efb(id, form_id);

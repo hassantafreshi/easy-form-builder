@@ -21,6 +21,23 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   add-ons, what they need besides and their data; a map appears also when every script waits for the visitor's first touch,
   and a visitor back from paying sees the confirmation.
   Test: `tests/test-public-page-weight-wp.php`.
+* Fixed: a file, a recording or a signature is stored, or the visitor reads at the field that it is not and can go on. A
+  file whose upload failed was left out of the entry without a word; a recording that could not be uploaded left "Please Wait"
+  for ever; a file the server refused blocked the form. Now the reason stands at the field with "Try again" and "Remove the
+  file", Send stops there, and the same file can be chosen again. An answer with another plugin's text around it counts.
+* Fixed: every file type a field lists is taken (`.webp`, `.m4a`, `.aac`, `.avi`, `.mkv`, `.rar`, `.7z`, `.tar`, `.tgz`, `.gz`,
+  `.rtf`, `.csv`, `.bmp`, `.dotx`, `.pptm`): the browser goes by the extension, the server by the content as before.
+* Fixed: Send with a finished recording in a required recorder works; one that still runs or is paused ends and is sent; a
+  new take during the upload is the one that is sent. Recordings in MP4 (Safari's) are accepted.
+* Fixed: a file taken away while it uploads does not come back, a refused second choice leaves the first file and says so, and
+  an entry shows the visitor's own file name also for a field of one file.
+* Fixed: a form with a file can be sent when the uploads folder has another address than the page (http in the settings and
+  https on the page, a subdomain, a storage or CDN plugin).
+* Fixed: a stroke of a signature that ends outside its box is part of the signature.
+* Changed: a form gives each visitor 7 uploads an hour more than 3 per file, so a fourth take or choice does not lock it; the
+  ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this
+  visitor, many from this network, or that the site could not store the file (Site Health then tells the owner).
+  Tests: `tests/test-file-answers-visitor.js`, `tests/test-upload-address-wp.php`.
 * Fixed: "Other" of a Check Box or a Box Checklist keeps the whole text (it kept the first letter or one answer for every
   letter), two choices with the same text are two answers, and a Box Checklist is checked like every other field: an answered
   or optional one is never "required", a required empty one says it at itself and stops Next and Send.

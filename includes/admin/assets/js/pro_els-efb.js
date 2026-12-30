@@ -322,7 +322,8 @@ function viewfileEfb(id, indx ,filed,form_id) {
           <span class="efb  text-muted">${efb_esc_efb(filed.name)}</span>
           </div>
     </div>`;
-    if (validExtensions_efb_fun(valj_efb[indx].file, fileType ,valj_efb[indx])) {
+    const own = document.getElementById(`${id}_`);
+    if (validExtensions_efb_fun(valj_efb[indx].file, fileType ,valj_efb[indx], filename, own ? own.getAttribute('accept') : '')) {
       fun_addProgessiveEl_efb(id ,0);
       let fileReader = new FileReader();
       fileReader.onload = () => {
@@ -357,7 +358,7 @@ function viewfileEfb(id, indx ,filed,form_id) {
 function viewfileReplyEfb(id, indx, responseMessageId) {
     let fileType = fileEfb.type;
     const filename = fileEfb.name;
-    if (validExtensions_efb_fun('allformat',fileType,indx)) {
+    if (validExtensions_efb_fun('allformat',fileType,indx,filename)) {
       fun_addProgessiveEl_efb('resp_file_efb' ,1);
       let fileReader = new FileReader();
       let fileURL = ''
@@ -384,6 +385,8 @@ function viewfileReplyEfb(id, indx, responseMessageId) {
   }
 function removeFileEfb(id, indx,form_id) {
     fileEfb = "";
+    if (typeof efb_upload_cancel_efb === 'function') efb_upload_cancel_efb(id, form_id); // one that is still on its way does not come back
+    if (typeof efb_field_acts_efb === 'function') { efb_field_acts_efb(id, form_id, []); hide_msg_efb(document.getElementById(`${id}_-message`)); }
     indx = get_structure_by_form_id_efb(form_id).findIndex((x) => x.id_ === id);
     const had = document.getElementById(`${id}_box`).contains(document.activeElement);
     document.getElementById(`${id}_box`).innerHTML = ui_dadfile_efb(indx,true,form_id)
@@ -579,9 +582,10 @@ function fun_clear_esign_efb(id) {
   const elId = `${id}-prG`;
   newEl.setAttribute("id",elId)
   newEl.className = "efb mt-3 mx-1"
-    const elparent = state==0 ? "view-efb" : 'replay_section__emsFormBuilder';
     if(document.getElementById(`${id}-prG`)==null){
-      document.getElementById(elparent).append(newEl);
+      const box = state==0 ? document.getElementById(`${id}_box`) : null; // under its own field, also in a second form of the page
+      if (box) box.insertAdjacentElement('afterend', newEl);
+      else document.getElementById(state==0 ? "view-efb" : 'replay_section__emsFormBuilder').append(newEl);
     }
   document.getElementById(elId).innerHTML = `<div class="efb d-flex justify-content-center"><div class="efb progress w-100" id="${id}-prA">
   <div id="${id}-prB" class="efb  text-light text-center btn-pinkEfb progress-bar-striped progress-bar-animated" role="progressbar" aria-valuemin="0" aria-valuemax="100" style="width:1%;">
@@ -590,7 +594,8 @@ function fun_clear_esign_efb(id) {
     </div></div>`;
   }
   fun_removeProgessiveEl_efb=(id)=>{
-    document.getElementById(`${id}-prG`).remove();
+    const el = document.getElementById(`${id}-prG`);
+    if (el) el.remove();
   }
   reply_upload_efb =(msg_id)=>{
       let btnC = '<!--efb.app-->'
@@ -1396,6 +1401,7 @@ fun_event_esign_efb=(id,form_id,disabled,v)=>{
 
   canvas.addEventListener("mousedown", (e) => {
     beginInk();
+    window.addEventListener("mouseup", mouseEnd, true);
     draw_mouse_efb = true;
     canvas_id_efb = id;
     lastMousePostion_efb = getCanvasCoordinates(canvas, e);
@@ -1405,7 +1411,9 @@ fun_event_esign_efb=(id,form_id,disabled,v)=>{
     ctx.fill();
   }, false);
 
-  canvas.addEventListener("mouseup", (e) => {
+  // On the window: a stroke often ends beside the box, and it is part of the signature all the same.
+  const mouseEnd = () => {
+    window.removeEventListener("mouseup", mouseEnd, true);
     // A stroke started on another pad and released here belongs to that pad, not this one.
     if (!draw_mouse_efb || canvas_id_efb !== id) return;
     draw_mouse_efb = false;
@@ -1419,7 +1427,7 @@ fun_event_esign_efb=(id,form_id,disabled,v)=>{
     document.getElementById(`${id}_-message`).style.display='none';
     const o = [{ id_: id, name: v.name, amount: v.amount, type: v.type, value: value, session: sessionPub_emsFormBuilder, form_id: form_id }];
     fun_sendBack_emsFormBuilder(o[0]);
-  }, false);
+  };
 
   canvas.addEventListener("mousemove", (e) => {
     if (!draw_mouse_efb) return;

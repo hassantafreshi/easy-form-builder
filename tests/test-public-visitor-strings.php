@@ -43,7 +43,7 @@ $core = file_get_contents("$root/public/assets/js/core-efb.js");
 t('core-efb.js reads no checkYourEmail phrase (it never existed)', strpos($core, 'checkYourEmail') === false);
 $new = file_get_contents("$root/includes/admin/assets/js/new-efb.js");
 foreach (array('Please Hard Refresh', 'Network error or upload failed', 'Invalid JSON response from server') as $s) t("new-efb.js shows no '$s'", strpos($new, $s) === false);
-t('new-efb.js answers with the translated phrases (somethingWentWrongPleaseRefresh / errorSomthingWrong)', strpos($new, 'tx.somethingWentWrongPleaseRefresh || tx.errorSomthingWrong') !== false && strpos($new, 'efb_var.text.errorSomthingWrong || efb_var.text.somethingWentWrongPleaseRefresh') !== false);
+t('new-efb.js answers with the translated phrases (somethingWentWrongPleaseRefresh / fileUploadNetworkError)', strpos($new, 'tx.somethingWentWrongPleaseRefresh || tx.errorSomthingWrong') !== false && substr_count($new, 'efb_var.text.fileUploadNetworkError || efb_var.text.offlineSend') >= 3);
 /* Those keys are in the phrase list the public page sends (text_ of the form page). */
 foreach (array('somethingWentWrongPleaseRefresh', 'errorSomthingWrong', 'fileUploadNetworkError') as $k) {
 	t("the form page sends the phrase $k", preg_match('/\$this->text_ = \[[^;]*["\']' . $k . '["\']/s', $pub) === 1);

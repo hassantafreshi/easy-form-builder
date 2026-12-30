@@ -111,6 +111,7 @@ global.document = {
 };
 global.localStorage = { setItem() {}, getItem() { return null; }, removeItem() {} };
 global.sessionStorage = { setItem() {}, getItem() { return null; }, removeItem() {} };
+const realTimeout = global.setTimeout;
 global.setTimeout = function (fn) { if (typeof fn === 'function') fn(); return 1; };
 global.scrollTo = function () {};
 global.alert_message_efb = function () {};
@@ -377,6 +378,22 @@ test('application failure preserves queued attachments', global.sendBack_emsForm
   test('public payload includes response attachment and typed message only', publicPayload.map((row) => row.id_), [UPLOAD_ID, 'message']);
   test('typed public reply retains response scope', publicPayload.find((row) => row.id_ === 'message').form_id, -1);
   test('normal form state is excluded from the public reply', publicPayload.includes(normalFormRow), false);
+
+  /* A reply never goes without a file that is on its way or did not arrive. */
+  const files = (v) => vm.runInThisContext('files_emsFormBuilder = ' + JSON.stringify(v) + ';');
+  const reply = async (ms) => { publicReplySender(77); releaseQueue(); await new Promise((r) => realTimeout(r, ms)); };
+  composer = buildPublicComposer('With a file');
+  global.sendBack_emsFormBuilder_pub = []; publicPayload = null;
+  files([{ id_: UPLOAD_ID, state: 3, m: 'The line was cut.', file: { name: 'plan.pdf' } }]);
+  await reply(20);
+  test('a failed file: the reply stays, with the file and the reason', [publicPayload, document.getElementById('replay_state__emsFormBuilder').textContent, composer.button.disabled], [null, 'plan.pdf: The line was cut.', false]);
+  global.fun_send_replayMessage_ajax_emsFormBuilder = function (message) { publicPayload = message; };
+  fun_send_replayMessage_emsFormBuilder(77);
+  await new Promise((r) => realTimeout(r, 20));
+  test('... the same in the dashboard', [publicPayload, document.getElementById('replay_state__emsFormBuilder').textContent], [null, 'plan.pdf: The line was cut.']);
+  files([]);
+  await reply(20);
+  test('... and it goes once the file is taken away', (publicPayload || []).map((row) => row.id_), ['message']);
 
   composer = buildPublicComposer('   ');
   global.sendBack_emsFormBuilder_pub = [];

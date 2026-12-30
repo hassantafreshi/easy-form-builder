@@ -19,7 +19,7 @@ class Page_Data {
 		'efb-masks-js'           => 'msk\w+',
 		'efb-choices-js'         => 'rnk\w+|otherReq|selectAll|m(in|ax)SelM_|soldOut|invLeftN',
 		'efb-repeater-js'        => 'rpt\w+|row(Added|Removed)|(remove|expand|collapse)Row|removeRowConfirm',
-		'efb-upload-js'          => 'file(Queued|Uploading|Uploaded|Failed|NotOwned|TooBigMB|TypeRefused|TotalOver|WaitUploads|RemovedA11y|Resizing)|files(AddMore|CountOf)|dragAndDropMany|retryUpload|removeFileNamed|m(ax|in)Files\w+|maxTotalMsg',
+		'efb-upload-js'          => 'file(Queued|Failed|NotOwned|TooBigMB|TypeRefused|TotalOver|WaitUploads|RemovedA11y|Resizing)|files(AddMore|CountOf)|dragAndDropMany|retryUpload|removeFileNamed|m(ax|in)Files\w+|maxTotalMsg',
 		'efb-response-viewer-js' => 'hdnBadge|prv\w+|rt(Bold|Italic|Underline)|clearFormatting|reply\w+|trackNo|videoDownloadLink|downloadViedo|atcfle|enterYourMessage',
 	);
 	/** Phrases the server writes into the page or an answer itself; no script reads them. */

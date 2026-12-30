@@ -23,6 +23,14 @@ if (!defined('EMSFB_PLUGIN_DIRECTORY')) define('EMSFB_PLUGIN_DIRECTORY', dirname
 if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
 require_once __DIR__ . '/../includes/a11y-functions-efb.php';
 $in = json_decode(stream_get_contents(STDIN), true);
+if (preg_match('/"type":"(file|dadfile|\w+_recorder)"/', json_encode($in))) { // the accept list and the limits of an upload field are the server's own
+	if (!function_exists('wp_parse_url')) { function wp_parse_url($u, $c = -1) { return parse_url($u, $c); } }
+	if (!function_exists('home_url')) { function home_url($p = '') { return 'https://site.test' . $p; } } // a recorder is off without https
+	if (!function_exists('is_ssl')) { function is_ssl() { return true; } }
+	if (!function_exists('apply_filters')) { function apply_filters($h, $v) { return $v; } }
+	require_once __DIR__ . '/../includes/class-Emsfb-upload-guard.php';
+	require_once __DIR__ . '/../includes/class-Emsfb-uploads.php';
+}
 $TX = array('tfnapca' => 'Not available', 'thisFeatureAvailableFreePlusPro' => 'Free Plus', 'updateUrbrowser' => 'Update', 'nothingSelected' => 'Nothing selected');
 $out = array();
 foreach ($in as $fid => $f) {
