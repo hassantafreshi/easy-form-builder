@@ -377,16 +377,18 @@ class Admin {
         // another tab) is not overwritten without asking (stale_hash; overwrite=1 is the owner's answer).
         $ctx = array('lang' => $lang);
         $base = isset($_POST['base_hash']) ? sanitize_key(wp_unslash($_POST['base_hash'])) : '';
-        $st = $base !== '' && class_exists('\Emsfb\Form_Update') ? Form_Update::stored($id) : null;
+        $st = class_exists('\Emsfb\Form_Update') && ($base !== '' || Form_Update::posted_try() !== '') ? Form_Update::stored($id) : null;
         if ($st) {
-            if (empty($_POST['overwrite']) && !hash_equals(Form_Update::hash_of($st['rows'], $st['form_name']), $base)) {
-                wp_send_json_success(array('success' => false, 'r' => 'not_saved', 'code' => 'stale_hash', 'm' => __('This form was changed somewhere else (another tab or the assistant) after you opened it.', 'easy-form-builder')), 200);
+            if (!Form_Update::is_own_state($st, $base)) {
+                if (empty($_POST['overwrite'])) wp_send_json_success(Form_Update::stale_answer($id), 200);
+                /* translators: the note of the version kept when the owner chose "Overwrite" for a form that was changed elsewhere (Versions list) */
+                if (class_exists('\Emsfb\Revisions')) \Emsfb\Revisions::keep_state($id, $st['rows'], __('Before it was overwritten', 'easy-form-builder'));
             }
             $ctx['expected_raw'] = $st['raw'];
         }
         // AI-2: the save itself is save_existing_form_efb(); form.update of the form package (Form_Package::update()) runs it too.
         $res = $this->save_existing_form_efb($id, $name, $valp, $ctx);
-        if (!empty($res['success']) && class_exists('\Emsfb\Form_Update') && ($st = Form_Update::stored($id))) $res['base_hash'] = Form_Update::hash_of($st['rows'], $st['form_name']);
+        if (!empty($res['success']) && class_exists('\Emsfb\Form_Update') && ($hash = Form_Update::remember_save($id)) !== '') $res['base_hash'] = $hash;
         wp_send_json_success($res, 200);
     }
 
@@ -592,6 +594,7 @@ class Admin {
         }
 
         if ($r !== false) {
+            if (class_exists('\Emsfb\Form_Update') && Form_Update::posted_try() !== '') Form_Update::remember_save($id); // before the rest, which may take long or fail
             $cache_data = (object) array(
                 'form_structer' => $value_,
                 'form_name' => $name,

@@ -901,6 +901,7 @@ function fun_get_form_by_id(id) {
           formName_Efb = valj_efb[0].formName;
           form_type_emsFormBuilder=valj_efb[0].type
           form_ID_emsFormBuilder = id;
+          state_check_ws_p = 0; // a stored form: Save updates it, also after a new form was on the screen
           sessionStorage.setItem('valj_efb', JSON.stringify(value));
           const edit = { id: res.data.id, edit: true };
           sessionStorage.setItem('Edit_ws_form', JSON.stringify(edit))

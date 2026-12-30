@@ -30,7 +30,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the browser and offered again after a reload, also a stored form that was being edited, and "Try again" sends it. An expired
   security key is renewed without a word; a form deleted meanwhile is saved as a new one; a PHP message around the answer no
   longer hides a good save. A double click or a second Save on a slow host makes one form, not two (`save_key`). A restored draft
-  stays until it is saved, and the drafts of several forms no longer replace each other. Without a plan, dropping a locked field
+  stays until it is saved, and the drafts of several forms no longer replace each other. A stored form is never replaced by a
+  version made without knowing it (an old draft, the same draft in two tabs, a form changed in another browser): the builder
+  asks. "Overwrite" keeps the replaced version in Versions, "Reload" opens the stored form and keeps this version in the
+  browser, offered there. The offer of a kept draft has a "Not now". After a lost answer the owner's own next Save is not asked (`save_try`, `save_tries`). Without a plan, dropping a locked field
   on the form says why, and the window of a form with locked fields says it can be saved without them. A forms table that went
   missing is put back. Tests: `tests/test-builder-save-answers.js`, `tests/test-builder-draft-browser.js`.
 * Fixed: when the entries table went missing (removed by hand, a partial restore), the next entry puts it back and is

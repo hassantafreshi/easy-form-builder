@@ -4237,6 +4237,8 @@ class efbFunction {
 
 			"grecaptcha" => static fn() => esc_html__('Google reCAPTCHA','easy-form-builder'),
 
+			/* translators: the builder, after a sentence that says why a save did not work (an error of the host, a sign-in that ended). "this browser" = the one the owner uses now */
+			"saveKept" => static fn() => emsfb_phrase_or_existing_efb(esc_html__('Your form is not lost: it is kept in this browser until it is saved.','easy-form-builder'), 'Your form is not lost: it is kept in this browser until it is saved.', array(array(esc_html__('The connection was interrupted, but don\'t worry—your edits are safely stored in your browser. Refresh the page to continue working.','easy-form-builder'), esc_html('The connection was interrupted, but don\'t worry—your edits are safely stored in your browser. Refresh the page to continue working.'))), '%s'),
 			"srvnsave" => static fn() => esc_html__('The connection was interrupted, but don\'t worry—your edits are safely stored in your browser. Refresh the page to continue working.','easy-form-builder'),
 
 			"rasfmb" => static fn() => esc_html__('There is an auto-saved version of the form available. Do you want to restore it?','easy-form-builder'),
@@ -8088,6 +8090,8 @@ class efbFunction {
 			/* translators: the builder's Save found the form saved elsewhere since it was opened */
 			'staleTitle' => __('This form was changed elsewhere', 'easy-form-builder'),
 			'staleChoice' => __('Overwrite saves your version here and removes that change. Reload shows the saved form; your changes here are lost.', 'easy-form-builder'),
+			/* translators: the same question when the builder keeps the owner's version in the browser, whatever is chosen */
+			'staleKept' => emsfb_phrase_or_existing_efb(__('Overwrite saves your version here in place of that one. Reload shows the saved form; your version stays in this browser and is offered to you there.', 'easy-form-builder'), 'Overwrite saves your version here in place of that one. Reload shows the saved form; your version stays in this browser and is offered to you there.', array(array(__('Overwrite saves your version here and removes that change. Reload shows the saved form; your changes here are lost.', 'easy-form-builder'), 'Overwrite saves your version here and removes that change. Reload shows the saved form; your changes here are lost.')), '%s'),
 			/* translators: a button: save this version over the one saved elsewhere */
 			'staleOverwrite' => __('Overwrite', 'easy-form-builder'),
 			/* translators: a button: load the saved form again (verb) */

@@ -613,7 +613,11 @@ class Create {
 		$valx =json_encode($valp,JSON_UNESCAPED_UNICODE);
 		$this->value=str_replace('"', '\\"', $valx);
 		$this->insert_db();
-		if ($this->id_ && $save_key_efb !== '') set_transient($save_key_efb, (int) $this->id_, WEEK_IN_SECONDS);
+		$remember_efb = $this->id_ && class_exists('\\Emsfb\\Form_Update');
+		if ($this->id_ && $save_key_efb !== '') {
+			set_transient($save_key_efb, (int) $this->id_, WEEK_IN_SECONDS);
+			if ($remember_efb) Form_Update::remember_save((int) $this->id_); // now: the rest may take long or fail
+		}
 		if($telegram_contact_efb !== null && file_exists( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' )){
 			require_once( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' );
 			if (class_exists('\\Emsfb\\telegramsendefb') || class_exists('telegramsendefb')) {
@@ -652,6 +656,7 @@ class Create {
 		if($this->id_ !=0){
 			$response = array( 'success' => true ,'r'=>"insert" , 'value' => "[EMS_Form_Builder id=$this->id_]" , "id"=>$this->id_);
 			if (!empty($save_warnings_efb)) $response['warnings'] = $save_warnings_efb;
+			if ($remember_efb && ($hash_efb = Form_Update::remember_save((int) $this->id_)) !== '') $response['base_hash'] = $hash_efb;
 			// PAY00 readiness (computed, never stored): whether visitors can pay with this form as saved, and why not.
 			if (is_array($valp) && class_exists('\\Emsfb\\Payments\\Readiness')) $response = \Emsfb\Payments\Readiness::save_answer($response, $valp, (int) $this->id_);
 		}else{$response = array( 'success' => false , "m"=> $lang['formNcreated']);}
@@ -661,17 +666,20 @@ class Create {
 	/**
 	 * The transient that remembers which form a new form's save_key made ('' without a key). When it is known, the answer
 	 * to the first save got lost on the way (a cut connection, an error after the form was stored): that form is brought up
-	 * to date and answered as made, never a second copy.
+	 * to date and answered as made, never a second copy. A form that was changed since (from the list, by another tab with
+	 * the same draft) is not replaced: the builder asks (stale_hash), as for a stored form.
 	 */
 	private function save_key_efb($rows) {
 		$key = isset($_POST['save_key']) && is_string($_POST['save_key']) ? sanitize_key(wp_unslash($_POST['save_key'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- add_form_structure() checked it
 		if ($key === '') return '';
 		$key = 'emsfb_new_form_' . md5(get_current_user_id() . '|' . $key);
 		$id = (int) get_transient($key);
-		if ($id > 0 && class_exists('\\Emsfb\\Admin') && class_exists('\\Emsfb\\Form_Update') && Form_Update::stored($id)) {
-			$res = (new \ReflectionClass('\\Emsfb\\Admin'))->newInstanceWithoutConstructor()->save_existing_form_efb($id, $this->name, $rows);
-			if (!empty($res['success'])) $res = array_merge($res, array('r' => 'insert', 'id' => $id));
-			wp_send_json_success($res, 200);
+		$st = $id > 0 && class_exists('\\Emsfb\\Admin') && class_exists('\\Emsfb\\Form_Update') ? Form_Update::stored($id) : null;
+		if ($st) {
+			if (!Form_Update::is_own_state($st)) wp_send_json_success(Form_Update::stale_answer($id), 200);
+			$res = (new \ReflectionClass('\\Emsfb\\Admin'))->newInstanceWithoutConstructor()->save_existing_form_efb($id, $this->name, $rows, array('expected_raw' => $st['raw']));
+			if (!empty($res['success'])) $res = array_merge($res, array('r' => 'insert', 'base_hash' => Form_Update::remember_save($id)));
+			wp_send_json_success(array_merge($res, array('id' => $id)), 200);
 		}
 		return $key;
 	}

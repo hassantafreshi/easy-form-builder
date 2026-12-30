@@ -1081,7 +1081,7 @@ function efb_save_failed_efb(answer, text, status) {
     box.textContent = (doc.title || (doc.body && doc.body.textContent) || '').replace(/\s+/g, ' ').trim().slice(0, 140);
     detail = box.innerHTML;
   }
-  show_message_result_form_set_EFB(0, m, { note: kept ? efb_var.text.srvnsave : '', detail: detail, retry: !answer || signedOut });
+  show_message_result_form_set_EFB(0, m, { note: !kept ? '' : status ? efb_var.text.saveKept || efb_var.text.srvnsave : efb_var.text.srvnsave, detail: detail, retry: !answer || signedOut });
 }
 
 /* The save on its way: {rows, draft, again}. One at a time: a double click, or Save again while a slow host still
@@ -1089,6 +1089,8 @@ function efb_save_failed_efb(answer, text, status) {
 let efb_save_running_efb = null;
 
 async function  actionSendData_emsFormBuilder(saveMode, asked) {
+  const overwrite = window._efb_overwrite_efb === true; // the owner's answer counts for this one save only, also when it cannot be sent
+  window._efb_overwrite_efb = false;
   if (!navigator.onLine) {
     store_form_efb();
     if (saveMode === 1) show_message_result_form_set_EFB(0, efb_var.text.offlineSend, { retry: true });
@@ -1111,6 +1113,11 @@ async function  actionSendData_emsFormBuilder(saveMode, asked) {
   }
   if (!efb_draft_key_efb) efb_draft_new_efb();
   const run = efb_save_running_efb = { rows: ls_val, draft: efb_draft_key_efb, again: null };
+  /* This request's own name, and those of the ones before it that had no answer: when one of them was stored all the
+     same, the server knows that the stored form is this work, and does not ask. Kept with the draft before it is sent. */
+  const tried = efb_draft_tries_efb.join(','), thisTry = efb_draft_id_efb();
+  efb_draft_tries_efb = efb_draft_tries_efb.concat(thisTry).slice(-20);
+  if (saveMode === 1 && valj_efb.length > 2) store_form_efb();
   try { JSON.parse(ls_val); } catch (e) { ls_val = ls_val.replace(/\\\"/g, '"'); } // readable: sent as it is (a text may hold quotes)
   jQuery(function ($) {
 
@@ -1122,7 +1129,7 @@ async function  actionSendData_emsFormBuilder(saveMode, asked) {
         name: name,
         type: form_type_emsFormBuilder,
         nonce: _efb_nonce_,
-        save_key: run.draft // the same form sent again after an answer that got lost is not made twice
+        save_key: efb_draft_work_efb // the same form sent again after an answer that got lost is not made twice
       };
     } else {
 
@@ -1134,8 +1141,10 @@ async function  actionSendData_emsFormBuilder(saveMode, asked) {
         id: form_ID_emsFormBuilder,
         base_hash: window.efb_base_hash_efb || ''
       };
-      if (window._efb_overwrite_efb) { data.overwrite = 1; window._efb_overwrite_efb = false; }
+      if (overwrite) data.overwrite = 1;
     }
+    data.save_try = thisTry;
+    data.save_tries = tried;
     // F15: how this save was made (a restored version, AutoPilot, the builder) for the form's versions.
     if (typeof efbSaveMetaEfb === 'function') Object.assign(data, efbSaveMetaEfb());
 
@@ -1148,7 +1157,7 @@ async function  actionSendData_emsFormBuilder(saveMode, asked) {
       efb_save_running_efb = null;
       if (run.draft !== efb_draft_key_efb) {
         // Another form is on the screen by now: this answer is about the one before it.
-        if (saved && !(again && again.draft === run.draft)) efb_draft_drop_efb(run.draft, sentId); // changed since: its draft stays
+        if (saved && !(again && again.draft === run.draft)) efb_draft_drop_efb(run.draft, run.rows); // changed since: its draft stays
         if (again && again.draft === efb_draft_key_efb) { sessionStorage.setItem('valj_efb', again.rows); actionSendData_emsFormBuilder(again.mode); }
         return;
       }
@@ -1163,7 +1172,8 @@ async function  actionSendData_emsFormBuilder(saveMode, asked) {
           state_check_ws_p = 0;
           form_ID_emsFormBuilder = parseInt(res.data.id)
           efb_apply_save_warnings_efb(res.data.warnings);
-        } else if (res.data.base_hash) window.efb_base_hash_efb = res.data.base_hash;
+        }
+        if (res.data.base_hash) { window.efb_base_hash_efb = res.data.base_hash; efb_draft_tries_efb = []; } // the stored form is the one on the screen
         if (!next) show_message_result_form_set_EFB(created ? 1 : 2, res.data.value);
         if (!created) efb_apply_save_warnings_efb(res.data.warnings);
         if (!next && !_efb_autosave_in_progress) efb_builder_maybe_warn_email_delivery_after_save();
@@ -1175,12 +1185,26 @@ async function  actionSendData_emsFormBuilder(saveMode, asked) {
         try { document.dispatchEvent(new CustomEvent('efb:form-saved', { detail: efb_save_event_detail_efb(form_ID_emsFormBuilder, created, res.data) })); } catch (e) { /* old browsers */ }
         if (next) { sessionStorage.setItem('valj_efb', again.rows); actionSendData_emsFormBuilder(again.mode); }
       } else if (res.data.code === 'stale_hash' && typeof window.efb_confirm_efb === 'function') {
-        // QA5-002: saved elsewhere since this form was opened: keep this version (Overwrite) or load the saved one (Reload).
+        /* QA5-002: saved elsewhere since this form was opened: keep this version (Overwrite; the other one stays in Versions)
+           or open the saved one (Reload; this version stays in the browser and is offered there). A new form can get this
+           too: its first save was stored, the answer was lost, and that form was changed since (another tab, the list). */
+        const id = Number(res.data.id) || sentId;
+        const kept = store_form_efb();
+        const onIt = () => { state_check_ws_p = 0; form_ID_emsFormBuilder = id; };
         fun_pr(0);
         state_modal_show_efb(0); // the "Please wait" card gives the screen to the question
         const T = (k, d) => (efb_var.text && efb_var.text[k]) || d;
-        window.efb_confirm_efb({ variant: 'warning', title: T('staleTitle', 'This form was changed elsewhere'), message: res.data.m + ' ' + T('staleChoice', 'Overwrite saves your version here and removes that change. Reload shows the saved form; your changes here are lost.'), confirmLabel: T('staleOverwrite', 'Overwrite'), cancelLabel: T('staleReload', 'Reload'), cancelValue: 'reload' })
-          .then((v) => { if (v === true) { window._efb_overwrite_efb = true; actionSendData_emsFormBuilder(saveMode); } else if (v === 'reload') { clear_auto_save_efb(); location.reload(); } });
+        window.efb_confirm_efb({ variant: 'warning', title: T('staleTitle', 'This form was changed elsewhere'), message: res.data.m + ' ' + (kept && T('staleKept', '') || T('staleChoice', 'Overwrite saves your version here and removes that change. Reload shows the saved form; your changes here are lost.')), confirmLabel: T('staleOverwrite', 'Overwrite'), cancelLabel: T('staleReload', 'Reload'), cancelValue: 'reload' })
+          .then((v) => {
+            if (run.draft !== efb_draft_key_efb) return; // another form is on the screen by now
+            if (v === true) {
+              onIt();
+              if (saveMode === 1) { efb_save_wait_card_efb(); state_modal_show_efb(1); } // the question took its place
+              window._efb_overwrite_efb = true;
+              actionSendData_emsFormBuilder(saveMode);
+            }
+            else if (v === 'reload') { onIt(); if (kept) store_form_efb(); else clear_auto_save_efb(); location.href = new URL('admin.php?page=Emsfb&state=edit-form&id=' + id, location.href).href; }
+          });
       } else if (res.data.code === 'form_missing' && asked !== 'new') {
         // The form was deleted while it was open here: no save could ever reach it again, so it becomes a new form.
         state_check_ws_p = 1;
@@ -1903,6 +1927,10 @@ function create_form_by_type_emsfb(id, s) {
 
   state_page_efb = 'create';
   efb_draft_new_efb(); // another piece of work: a draft of an earlier one stays
+  // and a new form, also when a stored one was on the screen before: Save must never write it over that one
+  state_check_ws_p = 1;
+  form_ID_emsFormBuilder = 0;
+  window.efb_base_hash_efb = '';
   const adminEmail = efb_var.setting.emailSupporter  ;
   const smail =adminEmail!=''  ? true :false
   sessionStorage.removeItem('valj_efb');
@@ -4925,6 +4953,14 @@ function efb_auth_fields_missing_efb(rows) {
   return need.filter((id) => !rows.some((r, i) => i > 0 && r && r.id_ === id));
 }
 
+/* "Please wait": the answer of the save lands on this card. */
+function efb_save_wait_card_efb() {
+  show_modal_efb("", efb_var.text.save, "bi-check2-circle", "saveLoadingBox", {
+    flow: 'save',
+    onShown: () => document.getElementById('settingModalEfb_').classList.add('efb-save-narrow')
+  });
+}
+
 const saveFormEfb = async (stated) => {
 
   const isAutoSave = stated === -1;
@@ -4964,10 +5000,7 @@ const saveFormEfb = async (stated) => {
       }
 
       if (!isAutoSave) {
-        show_modal_efb("", efb_var.text.save, "bi-check2-circle", "saveLoadingBox", {
-          flow: 'save',
-          onShown: () => document.getElementById('settingModalEfb_').classList.add('efb-save-narrow')
-        });
+        efb_save_wait_card_efb();
         // Whatever comes of this Save (a refusal, a plan question, a host that never answers), the form is kept until it is stored.
         if (stated === 1 && valj_efb.length > 2) store_form_efb();
       }
@@ -7152,12 +7185,18 @@ let hold_time_last_update_form_beat_efb = Date.now();
 
 /* The owner's unsaved work, kept in this browser. The slot (efb_auto_save*) holds the draft the restore prompt offers;
    drafts of other forms wait behind it (efb_auto_save_more), so work on one form never replaces or removes another's.
-   A draft = {key, id, rows, time}: key names the piece of work (a new form has no id yet). */
+   A draft = {key, id, rows, time, work, base, tries}: key names the draft of this tab, work the new form it becomes (one
+   form, also when the draft is restored in two tabs), base the stored state it was made on (base_hash), tries the saves
+   that had no answer. */
 var efb_draft_key_efb = '';  // the piece of work on the screen
 var efb_draft_base_efb = ''; // its rows as they are stored: nothing to keep while they are the same
+var efb_draft_work_efb = '';
+var efb_draft_tries_efb = [];
+function efb_draft_id_efb() { return Date.now().toString(36) + (Math.random().toString(36).slice(2, 10) + '00000000').slice(0, 8); }
 function efb_draft_new_efb() {
-  efb_draft_key_efb = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  efb_draft_key_efb = efb_draft_work_efb = efb_draft_id_efb();
   efb_draft_base_efb = '';
+  efb_draft_tries_efb = [];
 }
 function efb_drafts_efb() {
   const get = (k) => localStorage.getItem(k);
@@ -7165,25 +7204,30 @@ function efb_drafts_efb() {
   try { list = JSON.parse(get('efb_auto_save_more') || '[]'); } catch (e) { /* unreadable */ }
   list = (Array.isArray(list) ? list : []).filter((d) => d && typeof d.rows === 'string');
   const rows = get('efb_auto_save_valj_efb');
-  if (Number(get('efb_auto_save')) === 1 && rows !== null) list.unshift({ key: get('efb_auto_save_key') || '', id: Number(get('efb_auto_save_form_id')) || 0, rows: rows, time: Number(get('efb_auto_save_time')) || 0 });
+  if (Number(get('efb_auto_save')) === 1 && rows !== null) {
+    let on = null;
+    try { on = JSON.parse(get('efb_auto_save_on') || '{}'); } catch (e) { /* unreadable */ }
+    list.unshift(Object.assign({}, on, { key: get('efb_auto_save_key') || '', id: Number(get('efb_auto_save_form_id')) || 0, rows: rows, time: Number(get('efb_auto_save_time')) || 0 }));
+  }
   return list;
 }
 /* The first draft goes into the slot. A full browser storage: the oldest of the others make room for it. */
 function efb_drafts_write_efb(list) {
-  const first = list[0], more = list.slice(1, 6);
+  const first = list[0], more = list.slice(1, 10);
   for (;;) {
     try {
       if (more.length) localStorage.setItem('efb_auto_save_more', JSON.stringify(more)); else localStorage.removeItem('efb_auto_save_more');
       if (first) localStorage.setItem('efb_auto_save_valj_efb', first.rows); else localStorage.removeItem('efb_auto_save_valj_efb');
-      const small = { efb_auto_save_key: first && first.key, efb_auto_save_form_id: first && String(first.id), efb_auto_save_time: first && first.time && String(first.time) };
+      const small = { efb_auto_save_key: first && first.key, efb_auto_save_form_id: first && String(first.id), efb_auto_save_time: first && first.time && String(first.time), efb_auto_save_on: first && JSON.stringify({ work: first.work, base: first.base, tries: first.tries }) };
       Object.keys(small).forEach((k) => { if (small[k]) localStorage.setItem(k, small[k]); else localStorage.removeItem(k); });
       localStorage.setItem('efb_auto_save', first ? 1 : 0);
       return true;
     } catch (e) { if (!more.length) return false; more.pop(); }
   }
 }
-function efb_draft_drop_efb(key, id) {
-  try { efb_drafts_write_efb(efb_drafts_efb().filter((d) => !(d.key && d.key === key) && !(id > 0 && Number(d.id) === id))); } catch (e) { /* no storage */ }
+/* The draft of a form that was stored just now (its rows). Another draft of the same form stays until the owner answers. */
+function efb_draft_drop_efb(key, rows) {
+  try { efb_drafts_write_efb(efb_drafts_efb().filter((d) => !(d.key && d.key === key) && d.rows !== rows)); } catch (e) { /* no storage */ }
 }
 /* true: the form on the screen is kept (or needs no draft). */
 store_form_efb =()=>{
@@ -7192,14 +7236,14 @@ store_form_efb =()=>{
   try {
     const rows = JSON.stringify(valj_efb), list = efb_drafts_efb(), others = list.filter((d) => d.key !== efb_draft_key_efb);
     if (rows === efb_draft_base_efb && others.length === list.length) return true;
-    return efb_drafts_write_efb([{ key: efb_draft_key_efb, id: Number(form_ID_emsFormBuilder) || 0, rows: rows, time: Date.now() }].concat(others));
+    return efb_drafts_write_efb([{ key: efb_draft_key_efb, id: Number(form_ID_emsFormBuilder) || 0, rows: rows, time: Date.now(), work: efb_draft_work_efb, base: window.efb_base_hash_efb || '', tries: efb_draft_tries_efb }].concat(others));
   } catch (e) { return false; }
 }
 
 var efb_auto_save_cleared_at_efb = 0;
 clear_auto_save_efb =()=>{
   efb_auto_save_cleared_at_efb = Date.now();
-  efb_draft_drop_efb(efb_draft_key_efb, Number(form_ID_emsFormBuilder) || 0);
+  efb_draft_drop_efb(efb_draft_key_efb, efb_draft_base_efb);
 }
 async function heartbeat_Emsfb() {
 
@@ -7680,7 +7724,7 @@ function restore_auto_save_efb(form_id){
      its own copy of the prompt. Two copies meant two footers stacked in the
      one dialog, the top row wired to nothing. There is one draft, so there
      is one offer to restore it. */
-  if (_efb_restore_prompt_pending_efb) return;
+  if (_efb_restore_prompt_pending_efb && !form_id) return; // "Not now" on the list says nothing about the form opened next
   const draft = efb_drafts_efb().find((d) => !form_id || (Number(d.id) === Number(form_id) && d.key !== efb_draft_key_efb));
   if (!draft) { if (!form_id) localStorage.setItem('efb_auto_save', 0); return; }
   _efb_restore_prompt_pending_efb = true;
@@ -7717,7 +7761,7 @@ function restore_auto_save_efb(form_id){
         'bi-clock-history',
         efb_var.text.restoreAutoSaveTitle || efb_var.text.warning,
         efb_var.text.rasfmb,
-        label
+        label && `<span>${label}</span>`
       );
 
       /* Nobody asked for this dialog, so it never takes the screen from a
@@ -7738,6 +7782,14 @@ function restore_auto_save_efb(form_id){
           if (cancelBtn) {
             cancelBtn.id = 'restore_auto_no_efb_btn';
             cancelBtn.onclick = () => restore_auto_no_efb_btn();
+            // Neither: the draft stays and is offered again on the next visit (what Escape does). First, so Enter throws nothing away.
+            const later = document.createElement('button');
+            later.type = 'button';
+            later.className = 'efb-btn-cancel';
+            later.id = 'restore_auto_later_efb_btn';
+            later.innerHTML = efb_var.text.upgNotNow || 'Not now';
+            later.onclick = () => state_modal_show_efb(0);
+            cancelBtn.before(later);
           }
         }
       });
@@ -7766,17 +7818,19 @@ function efb_draft_answered_efb() {
       state_page_efb = window.location.href.includes('page=Emsfb_create') ? 'create' : 'edit';
       sessionStorage.setItem('valj_efb', draft.rows);
       valueJson_ws_p=valj_efb;
-      // The hash of a form that was open here before says nothing about this one.
-      if (id !== Number(form_ID_emsFormBuilder)) window.efb_base_hash_efb = '';
+      /* The state the draft was made on, not the one that is stored now (the form may have been changed since: Save asks
+         then). A draft from before this was kept has none: Save asks too, unless the form is still as this browser saved it. */
+      window.efb_base_hash_efb = id !== 0 && draft.base ? String(draft.base) : '';
       form_ID_emsFormBuilder = id;
       // A draft that was never saved is a new form, in the Panel too.
       state_check_ws_p = id !== 0 ? 0 : 1;
       /* The draft stays until this form is saved: a refused save, "Not now" in the plan window or a closed tab no
          longer lose it. The builder's own drafts replace it from here on. */
-      efb_draft_new_efb();
-      if (draft.key) efb_draft_key_efb = draft.key;
-      const kept = Object.assign({}, draft, { key: efb_draft_key_efb });
-      efb_drafts_write_efb([kept].concat(efb_drafts_efb().filter((d) => d.rows !== draft.rows && d.key !== kept.key)));
+      efb_draft_new_efb(); // its own name: the tab that wrote it may still be open
+      efb_draft_work_efb = draft.work || draft.key || efb_draft_work_efb;
+      efb_draft_tries_efb = Array.isArray(draft.tries) ? draft.tries.map(String) : [];
+      const kept = Object.assign({}, draft, { key: efb_draft_key_efb, work: efb_draft_work_efb });
+      efb_drafts_write_efb([kept].concat(efb_drafts_efb().filter((d) => d.key !== draft.key || d.rows !== draft.rows)));
 
       creator_form_builder_Efb();
       setTimeout(() => { editFormEfb() }, 200)

@@ -77,6 +77,46 @@ class Form_Update {
 		return array('form_id' => (int) $r['form_id'], 'form_name' => (string) $r['form_name'], 'form_type' => (string) $r['form_type'], 'raw' => (string) $r['form_structer'], 'rows' => $rows);
 	}
 
+	/* ------------------------------------------------ the builder's Save: its own work, or somebody else's */
+
+	/** This request's name (save_try): each Save of the builder has its own. '' when it is not the builder's. */
+	public static function posted_try() {
+		return isset($_POST['save_try']) && is_string($_POST['save_try']) ? sanitize_key(wp_unslash($_POST['save_try'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- the callers checked it
+	}
+
+	/**
+	 * Whether the browser that sends this Save knows the stored state $st (stored()), so that it may be replaced: it opened
+	 * that state ($base, its base_hash); or it stored it itself and the answer got lost (save_tries: its earlier requests);
+	 * or it sends the same rows again. Anything else was made elsewhere: the owner is asked first (stale_answer()).
+	 */
+	public static function is_own_state(array $st, $base = '') {
+		$hash = self::hash_of($st['rows'], $st['form_name']);
+		if ((string) $base !== '' && hash_equals($hash, (string) $base)) return true;
+		$last = get_transient('emsfb_form_save_' . (int) $st['form_id']);
+		if (!is_array($last) || !isset($last['try'], $last['hash'], $last['sent']) || !hash_equals($hash, (string) $last['hash'])) return false;
+		$tries = isset($_POST['save_tries']) && is_string($_POST['save_tries']) ? array_map('sanitize_key', explode(',', wp_unslash($_POST['save_tries']))) : array(); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- the callers checked it; each part is a key
+		return in_array((string) $last['try'], $tries, true) || $last['sent'] === self::posted_md5();
+	}
+
+	/** Remembers which request stored the form as it is now, for is_own_state(). @return string its base_hash ('' when it cannot be read) */
+	public static function remember_save($form_id) {
+		$st = self::stored($form_id);
+		if (!$st) return '';
+		$hash = self::hash_of($st['rows'], $st['form_name']);
+		$try = self::posted_try();
+		if ($try !== '') set_transient('emsfb_form_save_' . (int) $form_id, array('try' => $try, 'hash' => $hash, 'sent' => self::posted_md5()), WEEK_IN_SECONDS);
+		return $hash;
+	}
+
+	private static function posted_md5() {
+		return isset($_POST['value']) && is_string($_POST['value']) ? md5($_POST['value']) : ''; // phpcs:ignore WordPress.Security -- only compared
+	}
+
+	/** The answer to a Save that would replace a state the browser has not seen: nothing is written, the builder asks. */
+	public static function stale_answer($form_id) {
+		return array('success' => false, 'r' => 'not_saved', 'code' => 'stale_hash', 'id' => (int) $form_id, 'm' => __('This form was changed somewhere else (another tab or the assistant) after you opened it.', 'easy-form-builder'));
+	}
+
 	/** Form_Package::read(): what an assistant edits and the base_hash of that version. */
 	public static function read($form_id) {
 		if (!self::can()) return self::err('package_forbidden', 'You are not allowed to do this.', 403);

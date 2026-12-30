@@ -207,8 +207,8 @@ async function closeShared(page) {
       await page.locator('#modal-footer-efb .efb-btn-confirm-danger').count() === 0);
 
     const restoreLabels = await page.locator('#modal-footer-efb button').allInnerTexts();
-    t('both buttons say what they do, not "Yes" and "NO"',
-      restoreLabels.length === 2 && !/^(yes|no)$/i.test(restoreLabels[0].trim()) && !/^(yes|no)$/i.test(restoreLabels[1].trim()),
+    t('the buttons say what they do ("Not now" keeps the draft and comes first), not "Yes" and "NO"',
+      restoreLabels.length === 3 && restoreLabels[0].trim() === 'Not now' && restoreLabels.every((x) => !/^(yes|no)$/i.test(x.trim())),
       restoreLabels.join(' | '));
 
     const chip = await page.locator('#settingModalEfb .efb-confirm-message b').innerText().catch(() => '');

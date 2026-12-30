@@ -186,11 +186,12 @@ async function closeShell(page) {
     t('the dialog wears exactly one footer',
       await page.locator('#modal-footer-efb').count() === 1,
       `${await page.locator('#modal-footer-efb').count()} found`);
-    t('and exactly two buttons in it',
-      await page.locator('#modal-footer-efb button').count() === 2,
+    t('and exactly three buttons in it (restore, start fresh, not now)',
+      await page.locator('#modal-footer-efb button').count() === 3,
       `${await page.locator('#modal-footer-efb button').count()} found`);
-    t('both buttons are wired to the restore handlers',
+    t('the buttons are wired to the restore handlers',
       await page.locator('#restore_auto_save_efb_btn').count() === 1 &&
+      await page.locator('#restore_auto_later_efb_btn').count() === 1 &&
       await page.locator('#restore_auto_no_efb_btn').count() === 1);
 
     /* ----------------------------------------------------------------- */

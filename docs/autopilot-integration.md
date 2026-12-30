@@ -2407,8 +2407,12 @@ integration: check the registry entry (or `efb_form_package_api()['version'] >= 
    (`get_form_id_Emsfb` answers it, the same `Form_Update::hash_of()`) and sends it with Save (`update_form_Emsfb`,
    `base_hash`). When the stored form changed since (an approved `form.update`, another tab), the save answers
    `{success: false, code: "stale_hash"}` and writes nothing; the builder asks the owner "Overwrite" (the save is sent
-   again with `overwrite=1`) or "Reload". A successful save answers the new `base_hash`. So an assistant's approved
-   change is never lost silently to an editor tab opened before it.
+   again with `overwrite=1`; the replaced version is kept in Versions) or "Reload" (the stored form is opened, the owner's
+   version stays in the browser as a draft). A successful save answers the new `base_hash`, that of a new form
+   (`add_form_Emsfb`) too. Each Save names itself (`save_try`) and the earlier ones that had no answer (`save_tries`), so
+   an owner whose own save was stored without an answer is not asked. A new form sent again with a known `save_key` is
+   answered the same way when it was changed since. So an assistant's approved change is never lost silently to an
+   editor tab opened before it, nor to an old draft restored after it.
 8. **Auth** like the rest of the builder API: the plugin's admins only; over REST a logged-in cookie with `X-WP-Nonce`
    (`wp_rest`) or an application password (Basic auth). Never public.
 

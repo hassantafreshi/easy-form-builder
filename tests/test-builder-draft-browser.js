@@ -1,12 +1,19 @@
 /**
  * The owner's unsaved work on a real WordPress (the answers a save can get are in tests/test-builder-save-answers.js):
- *  1 a new form sent twice with the same save_key is stored once, with the later rows; another key: another form;
+ *  1 a new form sent twice with the same save_key is stored once, with the later rows; another key: another form; the
+ *    same key from a browser that does not know of the first save (save_try / save_tries): stale_hash, nothing written;
  *    a refusal for an old security key and for a deleted form say so in a code the builder acts on;
  *  2 an open page whose key is no longer good: Save works, one form;
  *  3 a stored form is edited, its save fails, the owner reloads the page as told: the change is offered, restored, saved;
  *    opened again unchanged: nothing is offered; the draft of another form is not offered there and stays;
  *  4 the form was deleted meanwhile: Save makes it a new form;
- *  5 a form that was never saved, restored from the forms list: Save stores it, and only then is the draft gone.
+ *  5 a form that was never saved, restored from the forms list: Save stores it, and only then is the draft gone;
+ *  6 the answer of a new form's first save is lost, the form is changed from the list, the old draft is restored and saved:
+ *    asked, nothing replaced; Overwrite keeps the replaced state in Versions, Reload keeps the draft with that form;
+ *  7 the answer is lost and nobody changed the form: saved again without a question, new form and stored form;
+ *  8 one draft restored in two tabs, both saved: one form, the second tab is asked;
+ *  9 a failed save of a stored form that is changed elsewhere, opened again, restored, saved: asked;
+ * 10 in the Panel, a stored form opened after a restored new one is updated, not copied.
  *
  * Run: node tests/test-builder-draft-browser.js   (tests/wp-env.js: which WordPress; the forms it makes go with the run)
  */
@@ -47,12 +54,16 @@ const forms = () => JSON.parse(wpEnv.wpEval('global $wpdb;echo json_encode(array
     console.log('\n[1] The server');
     const n0 = forms();
     const post = (o) => page.evaluate(async (o) => { const b = new URLSearchParams(Object.assign({ nonce: _efb_nonce_, value: JSON.stringify(valj_efb), name: 'Draft test', type: 'form' }, o)); const r = await fetch(ajaxurl, { method: 'POST', body: b, credentials: 'same-origin' }); const j = await r.json().catch(() => null); return j && j.data; }, o);
-    const a = await post({ action: 'add_form_Emsfb', save_key: 'draftkey0001' });
+    const a = await post({ action: 'add_form_Emsfb', save_key: 'draftkey0001', save_try: 'try1' });
+    const same = await post({ action: 'add_form_Emsfb', save_key: 'draftkey0001', save_try: 'try0' });
     await page.evaluate(() => { fun_efb_add_el('email'); }); await sleep(800);
-    const b = await post({ action: 'add_form_Emsfb', save_key: 'draftkey0001' });
+    const unseen = await post({ action: 'add_form_Emsfb', save_key: 'draftkey0001', save_try: 'try3' });
+    const b = await post({ action: 'add_form_Emsfb', save_key: 'draftkey0001', save_try: 'try2', save_tries: 'try0,try1' });
     const d = await post({ action: 'add_form_Emsfb', save_key: 'draftkey0002' });
     const n1 = forms();
     c.check('1 the same key: one form, answered as made', !!a && !!b && a.id > 0 && b.success === true && b.r === 'insert' && Number(b.id) === Number(a.id) && /id=/.test(b.value), [a, b]);
+    c.check('1 the same rows once more: no question', !!same && same.success === true && Number(same.id) === Number(a.id), same);
+    c.check('1 other rows from somebody who does not know the first save: refused, stale_hash with the form\'s id', !!unseen && unseen.success === false && unseen.code === 'stale_hash' && Number(unseen.id) === Number(a.id), unseen);
     c.check('1 another key: another form; two stored in all', !!d && Number(d.id) !== Number(a.id) && n1.length - n0.length === 2, [d, n1.length - n0.length]);
     await edit(a.id);
     c.check('1 the form has the later rows', (await types()) === 'step text email', await types());
@@ -72,7 +83,7 @@ const forms = () => JSON.parse(wpEnv.wpEval('global $wpdb;echo json_encode(array
     const refuse = (r) => (/action=(add|update)_form_Emsfb/.test(r.request().postData() || '') ? r.fulfill({ status: 403, contentType: 'text/html', body: '<h1>403 Forbidden</h1>' }) : r.fallback());
     await ctx.route('**/admin-ajax.php*', refuse);
     w = await save();
-    c.check('3 the window says why', /403/.test(w) && /stored in your browser/.test(w), w);
+    c.check('3 the window says why', /403/.test(w) && /kept in this browser/.test(w), w);
     await ctx.unroute('**/admin-ajax.php*', refuse);
     await edit(a.id);
     const off = await offered();
@@ -115,6 +126,98 @@ const forms = () => JSON.parse(wpEnv.wpEval('global $wpdb;echo json_encode(array
     w = await save();
     const n3 = forms();
     c.check('5 Save stores it as a new form; the draft is gone', n3.length === n2.length + 1 && w.includes('id=' + Math.max(...n3)) && (await page.evaluate(() => localStorage.getItem('efb_auto_save'))) === '0', w);
+
+    /* ---- a stored state this browser has not seen is never replaced without a choice ---- */
+    const stored = (id) => wpEnv.wpEval(`$s=\\Emsfb\\Form_Update::stored(${Number(id)});echo "\\n".implode(" ",array_column(array_slice($s["rows"],1),"type"));`).trim().split('\n').pop();
+    const elsewhere = (id, type) => wpEnv.wpEval(`global $wpdb;$s=\\Emsfb\\Form_Update::stored(${Number(id)});$r=$s["rows"];$x=$r[2];$x["type"]="${type}";$x["id_"]="elsewhere1";$x["dataId"]="elsewhere1-id";$r[]=$x;$wpdb->update($wpdb->prefix."emsfb_form",array("form_structer"=>str_replace('"','\\\\"',wp_json_encode($r,JSON_UNESCAPED_UNICODE))),array("form_id"=>${Number(id)}));echo 1;`);
+    const versions = (id) => wpEnv.wpEval(`global $wpdb;foreach($wpdb->get_col("SELECT form_structer FROM {$wpdb->prefix}emsfb_form_rev_ WHERE form_id=${Number(id)}") as $j)echo "\\n",implode(" ",array_column(array_slice(json_decode(emsfb_json_normalize_efb($j),true),1),"type"));`).trim().split('\n');
+    const isSave = (r) => /action=(add|update)_form_Emsfb/.test(r.request().postData() || '');
+    const lose = async (r) => { if (!isSave(r)) return r.fallback(); await r.fetch(); return r.abort('connectionreset'); };
+    const fresh = async (p) => { p = p || page; await p.goto(ADMIN + 'Emsfb_create', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('[id="form"].efbCreateNewForm', { state: 'attached', timeout: 40000 }); await sleep(1500); };
+    const begin = async (more) => {
+      await fresh(); await page.evaluate(() => { localStorage.clear(); if (typeof state_modal_show_efb === 'function') state_modal_show_efb(0); document.querySelectorAll('.efb-setup-overlay').forEach((x) => x.remove()); }); await sleep(3000);
+      await page.evaluate(() => { state_modal_show_efb(0); document.querySelector('[id="form"].efbCreateNewForm').click(); }); await page.waitForSelector('#dropZoneEFB'); await sleep(2000);
+      for (const t of ['text'].concat(more || [])) { await page.evaluate((t) => { fun_efb_add_el(t); }, t); await sleep(700); }
+    };
+    const add = async (t, p) => { await (p || page).evaluate((t) => { fun_efb_add_el(t); }, t); await sleep(800); };
+    const restore = async (p) => { p = p || page; const o = await p.waitForSelector('#restore_auto_save_efb_btn', { timeout: 9000 }).then(() => true, () => false); if (o) { await p.click('#restore_auto_save_efb_btn'); await sleep(3000); } return o; };
+    const ASKED = /changed elsewhere/;
+    const lost = async (more) => { await begin(more); const n = forms(); await ctx.route('**/admin-ajax.php*', lose); await save(); await ctx.unroute('**/admin-ajax.php*', lose); await close(); return forms().filter((x) => !n.includes(x)); };
+
+    console.log('\n[6] The first answer is lost, the form is changed from the list, the old draft is saved');
+    let ids = await lost(['esign']);
+    const six = ids[0];
+    c.check('6 stored once', ids.length === 1 && stored(six) === 'step text esign', [ids, ids[0] && stored(six)]);
+    await edit(six); await add('email'); await add('textarea'); await save(); await close();
+    c.check('6 changed from the list', stored(six) === 'step text esign email textarea', stored(six));
+    await fresh();
+    const nn = await page.waitForSelector('#restore_auto_later_efb_btn', { timeout: 9000 }).catch(() => null);
+    if (nn) { await nn.click(); await sleep(600); }
+    c.check('6 "Not now" closes the offer and keeps the draft', !!nn && !(await win()) && (await page.evaluate(() => efb_drafts_efb().length)) === 1);
+    await fresh();
+    c.check('6 the old draft is offered on Create', await restore());
+    const n6 = forms().length;
+    w = await save();
+    c.check('6 Save asks; nothing is replaced, no copy', ASKED.test(w) && stored(six) === 'step text esign email textarea' && forms().length === n6, [w, stored(six)]);
+    await page.click('#modal-footer-efb .efb-btn-cancel').catch(() => {});
+    await page.waitForURL(new RegExp('state=edit-form&id=' + six), { timeout: 20000 }).catch(() => {});
+    await page.waitForFunction(() => typeof valj_efb !== 'undefined' && valj_efb && valj_efb.length > 2, null, { timeout: 30000 }).catch(() => {});
+    c.check('6 Reload: the stored form is on the screen', (await types()) === 'step text esign email textarea', [page.url(), await types()]);
+    c.check('6 Reload: this version is offered with it', await restore() && (await types()) === 'step text esign', await types());
+    w = await save();
+    c.check('6 saved now: asked again', ASKED.test(w) && stored(six) === 'step text esign email textarea', w);
+    await page.click('#modalConfirmBtnEfb').catch(() => {}); await sleep(3000); w = await win();
+    c.check('6 Overwrite: this version is stored, in the same form', stored(six) === 'step text esign' && forms().length === n6 && w.includes('id=' + six), [w, stored(six)]);
+    c.check('6 the replaced one is in Versions', versions(six).includes('step text esign email textarea'), versions(six));
+
+    console.log('\n[7] The answer is lost, nobody changed the form');
+    ids = await lost(['esign']);
+    await add('email'); w = await save(); await close();
+    c.check('7 a new form: Try again brings it up to date, no question, no copy', w.includes('id=' + ids[0]) && stored(ids[0]) === 'step text esign email' && forms().length === n6 + 1, [w, stored(ids[0])]);
+    await add('text'); await ctx.route('**/admin-ajax.php*', lose); await save(); await ctx.unroute('**/admin-ajax.php*', lose); await close();
+    await add('email'); w = await save(); await close();
+    c.check('7 a stored form: the same', !ASKED.test(w) && w.includes('id=' + ids[0]) && stored(ids[0]) === 'step text esign email text email', [w, stored(ids[0])]);
+    ids = await lost([]);
+    await fresh();
+    c.check('7 after a reload: offered', await restore());
+    await add('esign'); w = await save();
+    c.check('7 and saved to the same form without a question', w.includes('id=' + ids[0]) && stored(ids[0]) === 'step text esign' && forms().length === n6 + 2, [w, stored(ids[0])]);
+
+    console.log('\n[8] One draft in two tabs');
+    await begin(['esign']); await page.evaluate(() => { store_form_efb(); });
+    const n8 = forms();
+    const tab = await ctx.newPage(); tab.on('dialog', (x) => x.accept().catch(() => {}));
+    await fresh(tab);
+    c.check('8 offered in the second tab', await restore(tab));
+    await add('email'); await save();
+    const eight = forms().filter((x) => !n8.includes(x));
+    await add('textarea', tab); await tab.evaluate(() => { saveFormEfb(1); }); await sleep(4000);
+    const q = await tab.evaluate(() => document.getElementById('settingModalEfb').innerText.replace(/\s+/g, ' '));
+    c.check('8 one form; the second tab is asked and replaces nothing', eight.length === 1 && forms().length === n8.length + 1 && ASKED.test(q) && stored(eight[0]) === 'step text esign email', [q, stored(eight[0])]);
+    await tab.close(); await close();
+
+    console.log('\n[9] A failed save, changed elsewhere, restored');
+    await edit(eight[0]); await page.evaluate(() => { localStorage.clear(); }); await add('esign');
+    await ctx.route('**/admin-ajax.php*', refuse); await save(); await ctx.unroute('**/admin-ajax.php*', refuse);
+    elsewhere(eight[0], 'text');
+    await edit(eight[0]);
+    c.check('9 the draft is offered', await restore() && (await types()) === 'step text esign email esign', await types());
+    w = await save();
+    c.check('9 Save asks; the other change is still stored', ASKED.test(w) && stored(eight[0]) === 'step text esign email text', [w, stored(eight[0])]);
+    await page.click('#modalConfirmBtnEfb').catch(() => {}); await sleep(3000);
+    c.check('9 Overwrite: the change made elsewhere is in Versions, though it never went through the builder', stored(eight[0]) === 'step text esign email esign' && versions(eight[0]).includes('step text esign email text'), [stored(eight[0]), versions(eight[0])]);
+
+    console.log('\n[10] The Panel: another form after a restored new one');
+    await begin(['email']); await page.evaluate(() => { store_form_efb(); });
+    await page.goto(ADMIN + 'Emsfb', { waitUntil: 'domcontentloaded' }); await sleep(1500);
+    await page.evaluate((id) => emsFormBuilder_get_edit_form(id), eight[0]); await sleep(4000);
+    await page.goBack(); await sleep(1500); await page.goto(ADMIN + 'Emsfb', { waitUntil: 'domcontentloaded' });
+    c.check('10 restored in the Panel', await restore());
+    const n10 = forms().length;
+    await page.goForward(); await sleep(6000); await close();
+    await add('textarea'); w = await save();
+    c.check('10 the form opened after it is updated, no copy', forms().length === n10 && /textarea$/.test(stored(eight[0])) && w.includes('id=' + eight[0]), [w, stored(eight[0])]);
+    c.check('10 the draft of the new form is still kept', (await page.evaluate(() => efb_drafts_efb().map((x) => Number(x.id)))).includes(0));
     c.check('no script error', errors.length === 0, errors);
   } catch (e) { c.check('ran to its end', false, String((e && e.stack) || e).slice(0, 500)); }
   await browser.close();

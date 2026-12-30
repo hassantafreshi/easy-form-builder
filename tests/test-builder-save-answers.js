@@ -11,7 +11,12 @@
  *  7 the draft of another form survives a save and an edit of this one; "Start fresh" drops only the draft it is about;
  *  8 a restored draft stays until it is saved; restored in the panel, a never saved form is a new form;
  *  9 the form was deleted meanwhile: saved as a new form;
- * 10 a new form's requests carry one save_key, so the server makes it once.
+ * 10 a new form's requests carry one save_key, so the server makes it once;
+ * 11 every request names itself (save_try) and the earlier ones without an answer (save_tries): the server knows its own work;
+ * 12 the server says the stored form was changed elsewhere: the plugin's question. Overwrite sends this version, Reload
+ *    opens the stored form and keeps this version in the browser, Escape changes nothing;
+ * 13 a restored draft carries what it was made on (base_hash), not what is stored now; two drafts of one form stay two;
+ * 14 a form opened from the list, or a new one from a template, is what Save saves, whatever was on the screen before.
  *
  * Run: node tests/test-builder-save-answers.js
  */
@@ -83,7 +88,7 @@ async function part(name, fn) {
       s.answers = [fn];
       const w = await s.save();
       c.check('1 ' + name + ': the window says what happened', w.on && !w.wait && want.test(w.text), w);
-      c.check('1 ' + name + ': and that the work is kept, which it is', /safely stored in your browser/.test(w.text) && same(await s.drafts(), ['0: ' + MINE]), await s.drafts());
+      c.check('1 ' + name + ': and that the work is kept, which it is; "interrupted" only for a cut line', /cut/.test(name) ? /connection was interrupted.*safely stored in your browser/.test(w.text) : /kept in this browser until it is saved/.test(w.text) && !/interrupted/.test(w.text) && same(await s.drafts(), ['0: ' + MINE]), await s.drafts());
       await s.close();
     }
     s.answers = [NEW(11)];
@@ -125,7 +130,7 @@ async function part(name, fn) {
     s.sent.length = 0; s.key = '0'; s.answers = [EXP];
     await s.page.evaluate(() => { fun_efb_add_el('text'); }); await sleep(300);
     w = await s.save(2000);
-    c.check('4 signed out: the sentence and that the work is kept; asked once', w.text.includes(M) && /safely stored in your browser/.test(w.text) && s.sent.length === 1, [w, s.sent.length]);
+    c.check('4 signed out: the sentence and that the work is kept; asked once', w.text.includes(M) && /kept in this browser until it is saved/.test(w.text) && s.sent.length === 1, [w, s.sent.length]);
     c.check('4 signed out: the draft is there', same(await s.drafts(), ['14: ' + MINE + ' text']), await s.drafts());
     s.answers = [EXP]; s.key = 'abcdef1234'; s.sent.length = 0;
     await s.close(); w = await s.save(2000);
@@ -217,6 +222,75 @@ async function part(name, fn) {
     await s.save(); await s.close(); await s.save();
     const k = s.sent.map((x) => x.save_key);
     c.check('10 both tries of a new form carry the same save_key', s.sent.length === 2 && /^[a-z0-9]{12,}$/.test(k[0] || '') && k[0] === k[1], k);
+  });
+
+  const STALE = (id) => OK({ success: false, r: 'not_saved', code: 'stale_hash', id, m: 'This form was changed somewhere else.' });
+  const answer = async (s, sel) => { await s.page.click(sel); await sleep(1500); };
+  await part('11', async (s) => {
+    s.answers = [page200('x', 502), page200('x', 502), OK({ success: true, r: 'insert', value: '[EMS_Form_Builder id=26]', id: 26, base_hash: 'aa11' }), UPD(26)];
+    for (let i = 0; i < 4; i++) { await s.save(); await s.close(); if (i === 2) { await s.page.evaluate(() => { fun_efb_add_el('text'); }); await sleep(300); } }
+    const t = s.sent.map((x) => x.save_try), before = s.sent.map((x) => x.save_tries);
+    c.check('11 each request has its own name', t.length === 4 && new Set(t).size === 4 && t.every((x) => /^[a-z0-9]{8,}$/.test(x || '')), t);
+    c.check('11 and names the ones before it that had no answer', before[0] === '' && before[1] === t[0] && before[2] === t[0] + ',' + t[1] && before[3] === '', before);
+    c.check('11 a new form knows its stored state at once (base_hash)', s.sent[3] && s.sent[3].base_hash === 'aa11', s.sent[3] && s.sent[3].base_hash);
+  });
+
+  await part('12', async (s) => {
+    s.answers = [STALE(58)];
+    let w = await s.save();
+    c.check('12 a new form whose first save was stored and changed since: the question, both buttons', /staleTitle/.test(w.text) && /staleOverwrite/.test(w.text) && /staleReload/.test(w.text), w);
+    c.check('12 it says that this version stays in the browser', /staleKept/.test(w.text) && !/staleChoice/.test(w.text), w.text);
+    await s.page.keyboard.press('Escape'); await sleep(500);
+    c.check('12 Escape: nothing sent, the draft kept, still the same work', s.sent.length === 1 && same(await s.drafts(), ['0: ' + MINE]) && (await s.state()).isNew, [s.sent.length, await s.drafts()]);
+    await s.save();
+    s.answers = [UPD(58)];
+    await answer(s, '#modalConfirmBtnEfb');
+    const last = s.sent[s.sent.length - 1];
+    c.check('12 Overwrite: that form gets this version, and no second form is made', last.action === 'update_form_Emsfb' && last.id === '58' && last.overwrite === '1' && JSON.parse(last.value).length === 4, [last.action, last.id, last.overwrite]);
+    w = await s.win();
+    c.check('12 Overwrite: the window says that it is saved', w.on && /id=58/.test(w.text), w);
+    c.check('12 saved: the draft is gone, the builder is on form 58', same(await s.drafts(), []) && same([(await s.state()).id, (await s.state()).isNew], [58, false]), [await s.drafts(), await s.state()]);
+  });
+  await part('12b', async (s) => {
+    s.answers = [STALE(58)];
+    await s.save();
+    const nav = [];
+    await s.page.route(/state=edit-form/, (r) => { nav.push(r.request().url()); return r.fulfill({ status: 204, body: '' }); });
+    await answer(s, '#modal-footer-efb .efb-btn-cancel');
+    c.check('12b Reload opens the stored form', nav.length === 1 && /page=Emsfb&state=edit-form&id=58$/.test(nav[0]), nav);
+    c.check('12b this version is kept, as a draft of that form', same(await s.drafts(), ['58: ' + MINE]), await s.drafts());
+  });
+
+  await part('13', async (s) => {
+    s.answers = [page200('x', 403)];
+    await s.page.evaluate(() => { state_check_ws_p = 0; form_ID_emsFormBuilder = 7; window.efb_base_hash_efb = 'old1'; });
+    await s.save(); await s.close();
+    const t = s.sent[0].save_try;
+    await s.page.evaluate(() => { efb_draft_new_efb(); window.efb_base_hash_efb = 'new2'; _efb_draft_offered_efb = null; restore_auto_save_efb_btn(); });
+    await sleep(1200);
+    s.answers = [UPD(7)];
+    await s.save(); await s.close();
+    c.check('13 the restored draft is sent with the state it was made on, and its earlier try', s.sent[1].base_hash === 'old1' && s.sent[1].save_tries === t && s.sent[1].id === '7', [s.sent[1].base_hash, s.sent[1].save_tries, t]);
+    await s.other(7);
+    await s.page.evaluate(() => { fun_efb_add_el('text'); }); await sleep(300);
+    await s.save();
+    c.check('13 an older draft of the same form that nobody answered about is not thrown away by a save', same(await s.drafts(), ['7: step email']), await s.drafts());
+  });
+  await part('13b', async (s) => {
+    await s.page.evaluate(() => store_form_efb());
+    const k = await s.page.evaluate(() => efb_draft_key_efb);
+    await s.page.evaluate(() => { restore_auto_save_efb_btn(); }); await sleep(1200);
+    const more = await s.page.evaluate((k) => { efb_draft_drop_efb(k, 'x'); return efb_drafts_efb().length; }, k);
+    c.check('13b a draft restored in a second tab is its own: the first tab\'s save does not remove it', more === 1, more);
+    s.answers = [NEW(27)];
+    await s.save();
+    c.check('13b but it is still the same new form for the server', s.sent[0].save_key === k, [s.sent[0].save_key, k]);
+  });
+
+  await part('14', async (s) => {
+    await s.page.evaluate(() => { state_check_ws_p = 0; form_ID_emsFormBuilder = 9; window.efb_base_hash_efb = 'x'; window.textThankUEFB = window.textThankUEFB || (() => ({})); create_form_by_type_emsfb('contact', 'pre'); });
+    await sleep(1500);
+    c.check('14 a template after a saved form is a new form', same([(await s.state()).id, (await s.state()).isNew], [0, true]) && (await s.page.evaluate(() => window.efb_base_hash_efb)) === '', await s.state());
   });
   c.done();
 })().catch((e) => { console.error(e); process.exit(1); });
