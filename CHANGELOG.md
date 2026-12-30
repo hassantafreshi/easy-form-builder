@@ -25,6 +25,14 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.
   Tests: `tests/test-request-queries-wp.php`, `tests/test-pay-lookups.php`.
+* Fixed: nothing an owner built is lost when a save in the builder does not work. A firewall's page, an error of the host, a cut
+  or slow connection, being offline: the window says what happened (it waited for ever or said only "Error"), the form is kept in
+  the browser and offered again after a reload, also a stored form that was being edited, and "Try again" sends it. An expired
+  security key is renewed without a word; a form deleted meanwhile is saved as a new one; a PHP message around the answer no
+  longer hides a good save. A double click or a second Save on a slow host makes one form, not two (`save_key`). A restored draft
+  stays until it is saved, and the drafts of several forms no longer replace each other. Without a plan, dropping a locked field
+  on the form says why, and the window of a form with locked fields says it can be saved without them. A forms table that went
+  missing is put back. Tests: `tests/test-builder-save-answers.js`, `tests/test-builder-draft-browser.js`.
 * Fixed: when the entries table went missing (removed by hand, a partial restore), the next entry puts it back and is
   stored; before, visitors read "The form could not be saved" for up to 12 hours.
 * Changed (faster pages): a form's page carries only the phrases its scripts read (`Emsfb\Page_Data`): a contact page's HTML

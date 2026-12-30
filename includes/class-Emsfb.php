@@ -406,10 +406,10 @@ class Emsfb {
         set_transient('emsfb_tables_ok', $facts, $missing ? 5 * MINUTE_IN_SECONDS : 12 * HOUR_IN_SECONDS);
     }
 
-    /** An entry could not be stored: true when its table was gone and is there again (the caller tries once more). */
-    public static function entries_table_back_efb(): bool {
+    /** An entry (or a form) could not be stored: true when its table was gone and is there again (the caller tries once more). */
+    public static function entries_table_back_efb(string $table = 'emsfb_msg_'): bool {
         global $wpdb;
-        $name = $wpdb->prefix . 'emsfb_msg_';
+        $name = $wpdb->prefix . $table;
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $name)) === $name) return false;
         delete_transient('emsfb_tables_ok');
         self::ensure_tables_efb();

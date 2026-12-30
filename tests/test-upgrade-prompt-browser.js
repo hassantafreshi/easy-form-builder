@@ -136,10 +136,31 @@ const freePlusGems = (page) => page.evaluate(() => fields_efb.filter((f) => efb_
     });
     const st = await dialogState(page);
     c.check('5: Save opens the dialog naming the field, Free Plus is enough', st.state === 'S1' && /This form uses: .*Location Picker|This form uses: .*Map/.test(st.text) && (await page.evaluate(() => __sent)) === 0, st);
+    c.check('5: one field: the window is about it, and says how to save without it', /^Unlock (Location Picker|Map)/.test(st.title) && /Without these fields, the form can be saved/.test(st.text), [st.title, st.text]);
     await page.click('[data-efb-upg-action="activate"]');
     await waitClosed(page);
     await page.waitForTimeout(1800);
     c.check('5: after Activate the form is saved', (await page.evaluate(() => __sent)) === 1);
+  });
+
+  await scenario('5b Free → save with two locked fields, a locked tile dropped on the form', { pro: 0, packageType: 2 }, async (page) => {
+    await page.evaluate(async () => {
+      valj_efb.push({ id_: 'mp1abcdef', dataId: 'mp1abcdef-id', type: 'maps', name: 'Map', amount: 2, step: 1, pro: true, required: 0 }, { id_: 'es1abcdef', dataId: 'es1abcdef-id', type: 'esign', name: 'Sign', amount: 3, step: 1, pro: true, required: 0 });
+      actionSendData_emsFormBuilder = () => {};
+      saveFormEfb(1);
+      await new Promise((r) => setTimeout(r, 1800));
+    });
+    let st = await dialogState(page);
+    c.check('5b: several fields: "Unlock this feature", the text names them', st.title === 'Unlock this feature' && /This form uses: .+, .*Signature/.test(st.text), [st.title, st.text]);
+    await page.evaluate(() => { state_modal_show_efb(0); valj_efb = valj_efb.filter((x) => !/^(mp1|es1)abcdef$/.test(x.id_)); });
+    await page.waitForTimeout(600);
+    await page.locator('#esign').scrollIntoViewIfNeeded();
+    const from = await page.locator('#esign').boundingBox(), to = await page.locator('#dropZoneEFB').boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2); await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + 20, { steps: 8 }); await page.mouse.up();
+    await page.waitForTimeout(800);
+    st = await dialogState(page);
+    c.check('5b: the dropped tile opens its window', st.open && st.feature === 'field:esign', st);
   });
 
   // 6 lapsed Pro

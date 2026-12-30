@@ -31,7 +31,7 @@ $all = array('wp_emsfb_form', 'wp_emsfb_msg_', 'wp_emsfb_rsp_', 'wp_emsfb_stts_'
 eval('namespace Emsfb; class Install { public static $runs = 0; public static function install() { self::$runs++; $GLOBALS["wpdb"]->tables = ' . var_export($all, true) . '; } }');
 $src = file_get_contents(__DIR__ . '/../includes/class-Emsfb.php');
 preg_match('/    public (?:static )?function ensure_tables_efb\(\): void \{.*?\n    \}\n/s', $src, $m);
-preg_match('/    public static function entries_table_back_efb\(\): bool \{.*?\n    \}\n/s', $src, $b);
+preg_match('/    public static function entries_table_back_efb\([^)]*\): bool \{.*?\n    \}\n/s', $src, $b);
 eval('class SplitSchemaFixture { ' . ($m[0] ?? '') . ($b[0] ?? 'public static function entries_table_back_efb() { return false; }') . ' }');
 $fx = new SplitSchemaFixture();
 
@@ -65,6 +65,10 @@ $GLOBALS['wpdb']->tables = array('wp_emsfb_form');
 t('the entries table is gone inside the 12 hours: put back at once', array(SplitSchemaFixture::entries_table_back_efb(), \Emsfb\Install::$runs - $runs, in_array('wp_emsfb_msg_', $GLOBALS['wpdb']->tables, true)), array(true, 1, true));
 $GLOBALS['wpdb']->tables = array(); $GLOBALS['tr'] = array('emsfb_schema_lock' => array(time(), 60));
 t('…another request is putting it back: this one says so', array(SplitSchemaFixture::entries_table_back_efb(), \Emsfb\Install::$runs - $runs), array(false, 1));
+// A form that cannot be stored: the same, for the forms table (Create::insert_db()).
+$GLOBALS['wpdb']->tables = array('wp_emsfb_msg_'); $GLOBALS['tr'] = array();
+t('the forms table is gone: put back for the form being saved', array(SplitSchemaFixture::entries_table_back_efb('emsfb_form'), in_array('wp_emsfb_form', $GLOBALS['wpdb']->tables, true)), array(true, true));
+t('insert_db() asks for it and tries once more', preg_match('/false === \$r [^\n]+entries_table_back_efb\(.emsfb_form.\)\) \$r = \$this->db->insert\(/', (string) file_get_contents(__DIR__ . '/../includes/admin/class-Emsfb-create.php')), 1);
 $pb = (string) file_get_contents(__DIR__ . '/../includes/class-Emsfb-public.php');
 t('insert_message_db() keeps the error, tries once more, then without uid, and only then gives the places and codes back', preg_match('/\$err_efb = [^\n]+\n[^\n]+entries_table_back_efb\(\)\) \$inserted = [^\n]+\n\s*if \(\$inserted === false && stripos\(\$err_efb, .uid.\).*?storage_failed/s', $pb), 1);
 t('maybe_upgrade_schema_efb() runs the check first', strpos($src, "public function maybe_upgrade_schema_efb(): void {\n        // SPLIT-G") !== false && strpos($src, 'self::ensure_tables_efb();') !== false, true);

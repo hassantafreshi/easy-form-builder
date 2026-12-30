@@ -35,7 +35,7 @@ const ctx = {
   efb_var: { text, rtl: 0, setting: { emailSupporter: 'owner@example.com' }, language: 'en_US' },
   sessionStorage: store(), localStorage: store(),
   document: { getElementById: () => ({ innerHTML: '' }), addEventListener() {} },
-  creator_form_builder_Efb() {}, previewFormEfb() {}, editFormEfb() {}, setTimeout() {},
+  creator_form_builder_Efb() {}, efb_draft_new_efb() {}, previewFormEfb() {}, editFormEfb() {}, setTimeout() {},
   efbA11yDefaults: () => ({ val_timing: 'submit' }), efbEmailRecipientDefault() {},
   console,
 };

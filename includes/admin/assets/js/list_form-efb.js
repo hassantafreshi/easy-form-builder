@@ -520,9 +520,14 @@ function fun_emsFormBuilder_more() {
 function fun_ws_show_edit_form(id) {
   const len = valj_efb.length;
 
+  const work = efb_draft_key_efb;
   creator_form_builder_Efb();
   setTimeout(() => {
-    editFormEfb()
+    Promise.resolve(editFormEfb()).then(() => {
+      if (work !== efb_draft_key_efb) return;
+      efb_draft_base_efb = JSON.stringify(valj_efb); // as stored: only a change makes a draft
+      restore_auto_save_efb(id); // what was not saved the last time (a save that failed, then the advised refresh)
+    });
   }, 500)
 
 }
@@ -899,9 +904,9 @@ function fun_get_form_by_id(id) {
           sessionStorage.setItem('valj_efb', JSON.stringify(value));
           const edit = { id: res.data.id, edit: true };
           sessionStorage.setItem('Edit_ws_form', JSON.stringify(edit))
+          efb_draft_new_efb(); // another piece of work: a draft of an earlier one stays
           fun_ws_show_edit_form(id);
           state_page_efb = 'edit';
-          localStorage.setItem('efb_auto_save', 0);
           // g1-C: the stored fields could not be read; the builder shows an empty form (never saved by itself).
           if (res.data.unreadable) setTimeout(() => efb_unreadable_banner_efb(res.data.unreadable), 900);
         }, len * p)

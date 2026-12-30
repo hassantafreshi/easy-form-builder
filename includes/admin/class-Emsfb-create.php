@@ -473,7 +473,7 @@ class Create {
 
 		$nonce = isset($_POST['nonce']) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
 		if ( !wp_verify_nonce( $nonce, 'wp_rest' ) || !current_user_can('Emsfb') ) {
-            $response = ['success' => false, 'm' =>  $lang['error403']];
+            $response = ['success' => false, 'm' =>  $lang['error403'], 'code' => 'session_expired']; // the builder fetches a new key and sends the form again
             wp_send_json_success($response, 200);
 		}
 
@@ -507,6 +507,7 @@ class Create {
 		// F06: advanced date limits that contradict each other refuse the save (builder, AutoPilot, API clients).
 		$date_chk_efb = class_exists('\\Emsfb\\Calendar') && is_array($valp) ? \Emsfb\Calendar::validate_rows($valp) : array('errors' => array(), 'warnings' => array());
 		if ($date_chk_efb['errors']) wp_send_json_success(['success' => false, 'm' => $date_chk_efb['errors'][0]['m'], 'code' => $date_chk_efb['errors'][0]['code'], 'path' => $date_chk_efb['errors'][0]['path'], 'errors' => $date_chk_efb['errors']], 200);
+		$save_key_efb = $this->save_key_efb($valp); // the same new form sent once more ends here
 		$valp = $efbFunction->sanitize_obj_msg_efb($valp);
 		// F13: privacy keys follow the server rules (allow-lists, form type, existing email field).
 		if (is_array($valp) && class_exists('\Emsfb\Privacy')) {
@@ -612,6 +613,7 @@ class Create {
 		$valx =json_encode($valp,JSON_UNESCAPED_UNICODE);
 		$this->value=str_replace('"', '\\"', $valx);
 		$this->insert_db();
+		if ($this->id_ && $save_key_efb !== '') set_transient($save_key_efb, (int) $this->id_, WEEK_IN_SECONDS);
 		if($telegram_contact_efb !== null && file_exists( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' )){
 			require_once( EMSFB_PLUGIN_DIRECTORY . '/vendor/telegram/telegram-new-efb.php' );
 			if (class_exists('\\Emsfb\\telegramsendefb') || class_exists('telegramsendefb')) {
@@ -656,20 +658,40 @@ class Create {
 		wp_send_json_success($response, 200);
 	}
 	public function isScript( $str ) { return preg_match( "/<script.*type=\"(?!text\/x-template).*>(.*)<\/script>/im", $str ) != 0; }
+	/**
+	 * The transient that remembers which form a new form's save_key made ('' without a key). When it is known, the answer
+	 * to the first save got lost on the way (a cut connection, an error after the form was stored): that form is brought up
+	 * to date and answered as made, never a second copy.
+	 */
+	private function save_key_efb($rows) {
+		$key = isset($_POST['save_key']) && is_string($_POST['save_key']) ? sanitize_key(wp_unslash($_POST['save_key'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- add_form_structure() checked it
+		if ($key === '') return '';
+		$key = 'emsfb_new_form_' . md5(get_current_user_id() . '|' . $key);
+		$id = (int) get_transient($key);
+		if ($id > 0 && class_exists('\\Emsfb\\Admin') && class_exists('\\Emsfb\\Form_Update') && Form_Update::stored($id)) {
+			$res = (new \ReflectionClass('\\Emsfb\\Admin'))->newInstanceWithoutConstructor()->save_existing_form_efb($id, $this->name, $rows);
+			if (!empty($res['success'])) $res = array_merge($res, array('r' => 'insert', 'id' => $id));
+			wp_send_json_success($res, 200);
+		}
+		return $key;
+	}
 	public function insert_db(){
 		if(empty($this->db)){
 			global $wpdb;
 			$this->db = $wpdb;
 		}
 		$table_name = $this->db->prefix . "emsfb_form";
-		$r =$this->db->insert($table_name, array(
+		$row = array(
 			'form_name' => $this->name,
 			'form_structer' => $this->value,
 			'form_email' => $this->email,
 			'form_created_by' => $this->userId,
 			'form_type'=>$this->formtype,
 			'form_create_date' => wp_date('Y-m-d H:i:s'),
-		));
+		);
+		$r =$this->db->insert($table_name, $row);
+		// The forms table is gone (removed by hand, a partial restore): it is put back, and the form is stored.
+		if (false === $r && is_callable(array('\\Emsfb', 'entries_table_back_efb')) && \Emsfb::entries_table_back_efb('emsfb_form')) $r = $this->db->insert($table_name, $row);
 		// A refused insert keeps whatever id an earlier insert in this request
 		// left behind; only a real insert may report an id.
 		$this->id_  = (false === $r) ? 0 : $this->db->insert_id;

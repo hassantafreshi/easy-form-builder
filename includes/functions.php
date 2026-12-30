@@ -3997,6 +3997,8 @@ class efbFunction {
 			"upgReloading" => static fn() => esc_html__('To finish, the page reloads now.','easy-form-builder'),
 			/* translators: F18: in the upgrade dialog when a form with locked fields is saved. %s: the field names */
 			"upgLockedFieldsList" => static fn() => esc_html__('This form uses: %s.','easy-form-builder'),
+			/* translators: F18: after upgLockedFieldsList, for a user who does not want another plan. Empty on a screen whose language pack does not have it yet. */
+			"upgLockedFieldsSkip" => static fn() => emsfb_phrase_or_existing_efb(esc_html__('Without these fields, the form can be saved on your current plan.','easy-form-builder'), 'Without these fields, the form can be saved on your current plan.', array(''), ''),
 			/* translators: F18: on the public page, only for a user who can change the plan, in place of a locked field */
 			"upgAdminFieldNote" => static fn() => esc_html__('Visitors see this field once Free Plus or Pro is active.','easy-form-builder'),
 			/* translators: F18: link after upgAdminFieldNote; opens the upgrade dialog in the form builder */

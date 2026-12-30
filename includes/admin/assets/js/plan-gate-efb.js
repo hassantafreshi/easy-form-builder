@@ -310,7 +310,7 @@ function efb_upgrade_prompt_efb(opts) {
 
 /* The name shown for the feature: the caller's label, else the registry's. */
 function efb_upg_feature_name_efb(opts) {
-  if (opts.label) return String(opts.label);
+  if (opts.label || opts.label === false) return String(opts.label || ''); // false: no name, "this feature"
   if (!opts.feature || opts.feature === 'generic') return '';
   return efb_feature_label_efb(opts.feature);
 }

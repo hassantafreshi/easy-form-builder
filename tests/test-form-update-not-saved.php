@@ -69,7 +69,9 @@ try {
 	remove_filter('query', $break);
 	efb_fu_check('a refused update is not reported as saved', empty($r4['success']) && 'updated' !== ($r4['r'] ?? ''));
 	$js = file_get_contents(dirname(__DIR__) . '/includes/admin/assets/js/admin-efb.js');
-	efb_fu_check('the builder needs success:true before it clears the draft', false !== strpos($js, '(res.data.r == "update" || res.data.r == "updated") && res.data.success == true'));
+	$at = strpos($js, 'if (saved) {');
+	efb_fu_check('the builder needs success:true before it clears the draft', false !== strpos($js, 'const saved = res.data.success === true &&') && false !== $at
+		&& false !== strpos(substr($js, $at, strpos($js, "res.data.code === 'stale_hash'") - $at), 'clear_auto_save_efb();'));
 } finally {
 	$wpdb->delete($table, ['form_id' => $id]);
 }

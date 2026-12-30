@@ -361,7 +361,7 @@ class Admin {
         $name = isset($_POST['name']) ? sanitize_text_field( wp_unslash( $_POST['name']) ) : '';
         if (!check_ajax_referer('wp_rest', 'nonce', false) || !$currrent_user_can)  {
             $m = $lang['error403'];
-            $response = ['success' => false, 'm' => $m];
+            $response = ['success' => false, 'm' => $m, 'code' => 'session_expired']; // the builder fetches a new key and sends the form again
             wp_send_json_success($response, 200);
         }
         if (empty( $post_value) || empty($id) || empty($name)) {
@@ -587,6 +587,7 @@ class Admin {
         if (false === $r || !$form_exists) {
             $m = isset($lang['somethingWentWrongPleaseRefresh']) ? $lang['somethingWentWrongPleaseRefresh'] : '';
             $response = ['success' => false, 'm' => $m, 'r' => 'not_saved'];
+            if (false !== $r) $response['code'] = 'form_missing'; // deleted: the builder saves the owner's work as a new form
             return $response;
         }
 
