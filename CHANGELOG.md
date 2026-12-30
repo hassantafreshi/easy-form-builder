@@ -50,6 +50,11 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: forms, entries and replies are stored on a database that runs in strict mode too (they name every column, so
   nothing is refused for a missing one).
   Test: `tests/test-strict-sql-inserts.php`.
+* Fixed: the date field with calendars reads closed days, holidays and times as people write them (24.12.2026,
+  2027/1/5, 24.12.2026 - 26.12.2026, 9:00, 17.30, 5 pm, local digits). A line that is no date or time stays in its
+  box, is named below it and after a Save, and is never dropped in silence; a number or time that cannot be used gives
+  way to the last good one.
+  Test: `tests/test-advdate-builder-ui.js`.
 * Fixed: a stroke of a signature that ends outside its box is part of the signature.
 * Changed: a form gives each visitor 7 uploads an hour more than 3 per file, so a fourth take or choice does not lock it; the
   ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this

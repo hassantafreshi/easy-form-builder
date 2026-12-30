@@ -55,6 +55,7 @@
       if (list && bare[r.id_]) put('emptychoice');
       if (on(r.required) && !(list && n < 1) && closed(r) && !hasDefault(r) && !autofill && !opens[r.id_] && !(r.cmp_grp && grp[r.cmp_grp])) put('closed');
       if (r.type === 'maps' && on(r.required) && 'mark' in r && Number(r.mark) < 1) put('mapshow');
+      if (r.type === 'advdate' && root.efbCalUnreadEfb && root.efbCalUnreadEfb(r.id_)) put('unread', root.efbCalUnreadEfb(r.id_));
       if (r.type === 'date' && /^\d{4}-/.test(r.milen) && /^\d{4}-/.test(r.mlen) && r.milen > r.mlen) put('dates');
       if (COUNTED.indexOf(r.type) !== -1 && parseInt(r.minSelect, 10) > 0 && !(list && n < 1)) {
         const max = parseInt(r.maxSelect, 10) || 0, most = Math.min(max > 0 ? max : Infinity, dyn ? Infinity : n);
@@ -73,6 +74,7 @@
   function sentence(p) {
     switch (p.code) {
       case 'dates': return T('cal_b_err_minmax', 'The earliest date is after the latest date.');
+      case 'unread': return p.n;
       case 'mapshow':
       case 'closed': return T('chkClosed', 'Visitors cannot fill this field, so it is not required.');
       case 'nochoice': return T('chkNoChoice', 'This field has no choices yet, so visitors can leave it empty.');

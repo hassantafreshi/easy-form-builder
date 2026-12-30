@@ -6350,6 +6350,8 @@ class efbFunction {
 			"cal_b_upgrade_note" => static fn() => esc_html__('The advanced date field has every calendar, limits, holidays, ranges and times, without the old add-ons. New answers are stored as Gregorian dates (YYYY-MM-DD). If a webhook or Google Sheet expects the local date, keep the old format.','easy-form-builder'),
 			/* translators: F06 builder, advanced date field panel */
 			"cal_b_upgraded_note" => static fn() => esc_html__('This field was upgraded from the old date field. Its old settings are kept.','easy-form-builder'),
+			/* translators: builder, date field panel: lines of a box that are no date or time; %s is those lines */
+			"cal_b_unread" => static fn() => esc_html__('Not understood, so not used: %s','easy-form-builder'),
 			/* translators: F06 builder, advanced date field panel */
 			"cal_b_week_start" => static fn() => esc_html__('Week starts on','easy-form-builder'),
 			/* translators: F06 Settings: heading */

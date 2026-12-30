@@ -60,8 +60,10 @@
   }
   function area(r, idset, key, label, value, opts) {
     opts = opts || {};
+    const bad = unread[r.id_ + key];
+    if (bad) value = (value ? value + '\n' : '') + bad.join('\n');
     return `<div class="efb mt-2 mb-1 efb-cal-b"><label for="${id(key)}" class="efb mb-1 fs-7">${esc(label)}${opts.part ? gem(opts.part) : ''}</label>
-      <textarea class="efb form-control efb border-d rounded-4 efb-cal-set" rows="3" id="${id(key)}" data-id="${esc(idset)}" data-key="${key}" dir="ltr" placeholder="${esc(opts.placeholder || '')}" onchange="efb_cal_change_efb(this)"${opts.part ? lock(opts.part) : ''}>${esc(value)}</textarea>
+      <textarea class="efb form-control efb border-d rounded-4 efb-cal-set" rows="3" id="${id(key)}" data-id="${esc(idset)}" data-key="${key}" dir="ltr" placeholder="${esc(opts.placeholder || '')}" onchange="efb_cal_change_efb(this)"${opts.part ? lock(opts.part) : ''}>${esc(value)}</textarea>${bad ? `<small class="efb efb-box-note d-block w-100 fs-7 text-body-secondary mb-2" role="status" dir="auto">${esc(unreadText(bad))}</small>` : ''}
       ${opts.help ? `<small class="efb form-text text-muted d-block mt-1 fs-8">${esc(opts.help)}</small>` : ''}</div>`;
   }
   function toggle(r, idset, key, label, part) {
@@ -223,6 +225,40 @@
     return m[x.code] || x.code;
   }
 
+  /* --- what a person writes: 9:00, 17.30, 5 pm, 24.12.2026, 2027/1/1 - 2027/1/3 (stored in one form each) */
+  const unread = {}; // field id + key => the lines of a box nobody could read: kept in the box, never stored
+  const unreadText = (bad) => T('cal_b_unread', 'Not understood, so not used: %s').replace('%s', () => bad.join(' | '));
+  root.efbCalUnreadEfb = (rid) => { const l = [].concat(...Object.keys(unread).filter((k) => k.indexOf(rid) === 0).map((k) => unread[k])); return l.length ? unreadText(l) : ''; };
+  const norm = (s) => (C() ? C()._.normalize(s) : String(s == null ? '' : s).trim());
+  const day = (s) => (typeof efb_read_day_efb === 'function' ? efb_read_day_efb(s) : null) || '';
+  function clock(s) {
+    const m = /^(\d{1,2})(?:[:.\u066B](\d{2}))?\s*([ap])?\.?m?\.?$/i.exec(norm(s));
+    if (!m) return '';
+    let h = Number(m[1]);
+    if (m[3]) { if (h < 1 || h > 12) return ''; h = (h % 12) + (/p/i.test(m[3]) ? 12 : 0); }
+    return h < 24 && Number(m[2] || 0) < 60 ? String(h).padStart(2, '0') + ':' + (m[2] || '00') : '';
+  }
+  /** "a - b", "a / b", "a..b", "a to b" with read() for both sides; '' = none, or b before a. */
+  function span(s, read) {
+    const re = /\s*(?:\.{2,}|[\/\u2010-\u2015\u2212-]|\s(?:to|bis|\u062A\u0627)\s)\s*/gi;
+    for (let m = re.exec(s); m; m = re.exec(s)) { const a = read(s.slice(0, m.index)), b = read(s.slice(m.index + m[0].length)); if (a && b && a <= b) return [a, b]; re.lastIndex = m.index + 1; }
+    return '';
+  }
+  const dayOrSpan = (s) => day(s) || (span(norm(s), day) || []).join('/');
+  /** Reads a box line by line; what read() cannot read stays in the box with a note naming it. */
+  function lines(el, r, key, split, read) {
+    const good = [], bad = [];
+    String(el.value || '').split(split).map((x) => x.trim()).filter(Boolean).forEach((x) => { const v = read(x); if (v) good.push(v); else bad.push(x); });
+    if (bad.length) unread[r.id_ + key] = bad; else delete unread[r.id_ + key];
+    if (typeof efb_box_note_efb === 'function') { delete el.efbNoted; efb_box_note_efb(el, bad.length ? unreadText(bad) : ''); }
+    return good;
+  }
+  const LIMITS = { time_step: '1 – 720', age_min: '0 – 150', age_max: '0 – 150', range_min_days: '0 – 3660', range_max_days: '0 – 3660', multi_max: '0 – 366', time_min: '09:00', time_max: '17:30', date_min: 'YYYY-MM-DD', date_max: 'YYYY-MM-DD' };
+  /** One line box: a value that cannot be kept goes back to the last good one, and a note says so. */
+  function back(el, old, formats) {
+    const lb = document.querySelector(`label[for="${el.id}"]`);
+    if (typeof efb_box_back_efb === 'function') efb_box_back_efb(el, old, lb ? lb.textContent.trim() : '', formats);
+  }
   /* --- handlers */
   function parseLimit(cur, el) {
     const sub = el.getAttribute('data-sub');
@@ -237,30 +273,27 @@
     }
     if (sub === 'field') { l.field = el.value; return l; }
     const s = C() ? C()._.normalize(el.value) : el.value;
-    if (l.type === 'absolute') { l.value = s; return l; }
+    if (l.type === 'absolute') { const d = s === '' ? '' : day(s); if (d) l.value = d; else back(el, l.value, LIMITS.date_min); return l; }
     const m = /^(-?\d+)\s*(day|days|week|weeks|month|months|year|years)?$/i.exec(s);
-    if (!m) return l;
+    if (!m) { back(el, limitText(l), '1, -1, 2 week, 1 month'); return l; }
     const unit = (m[2] || 'day').toLowerCase().replace(/s$/, '');
     if (l.type === 'relative') { l.value = parseInt(m[1], 10); l.unit = unit; } else { l.offset = parseInt(m[1], 10); l.unit = unit; }
     return l;
   }
   function rowId(el) { const i = rowById(el.getAttribute('data-id')); return i > 0 ? valj_efb[i].id_ : ''; }
-  function parseHolidays(text) {
-    return String(text || '').split(/\n+/).map((line) => line.trim()).filter(Boolean).map((line) => {
-      const p = line.split(/\s+/);
-      if (/^\d{4}-\d{2}-\d{2}(\/\d{4}-\d{2}-\d{2})?$/.test(C() ? C()._.normalize(p[0]) : p[0])) return { date: C() ? C()._.normalize(p[0]) : p[0], label: p.slice(1).join(' ') };
-      const days = p[2] && /^\d{1,2}$/.test(p[2]) ? parseInt(p[2], 10) : 1;
-      return { cal: p[0], md: C() ? C()._.normalize(p[1] || '') : (p[1] || ''), days: days, label: p.slice(days > 1 || (p[2] && /^\d{1,2}$/.test(p[2])) ? 3 : 2).join(' ') };
-    });
+  function holiday(line) {
+    const p = line.split(/\s+/), n = p.map(norm), wide = /^(-|–|—|\.\.+)$/.test(n[1]) && n[2] ? 3 : 1, d = dayOrSpan(p.slice(0, wide).join(' '));
+    if (d) return { date: d, label: p.slice(wide).join(' ') };
+    const cal = { jalali: 'persian', shamsi: 'persian', hijri: 'islamic-umalqura', gregorian: 'gregory' }[n[0].toLowerCase()] || n[0].toLowerCase(), md = /^(\d{1,2})[-\/.](\d{1,2})\.?$/.exec(n[1] || '');
+    const count = /^\d{1,2}$/.test(n[2] || ''), o = md ? { cal: cal, md: md[1].padStart(2, '0') + '-' + md[2].padStart(2, '0'), days: count ? Number(n[2]) : 1, label: p.slice(count ? 3 : 2).join(' ') } : null;
+    return o && (!C() || C().rules.sanitizeKey('holidays_custom', [o]).length) ? o : null;
   }
-  function parseWeekTimes(text) {
-    const o = {};
-    String(text || '').split(/\n+/).forEach((line) => {
-      const m = /^\s*([1-7])\s*:\s*(.*)$/.exec(C() ? C()._.normalize(line) : line);
-      if (!m) return;
-      o[m[1]] = /closed/i.test(m[2]) || m[2].trim() === '' ? [] : m[2].split(/\s*,\s*/).map((w) => w.split(/\s*-\s*/)).filter((w) => w.length === 2);
-    });
-    return o;
+  function weekTime(line) {
+    const m = /^([1-7])\s*[:=]\s*(.*)$/.exec(norm(line));
+    if (!m) return null;
+    if (/^(closed|-|)$/i.test(m[2].trim())) return [m[1], []];
+    const w = m[2].split(/\s*[,;\u060C]\s*/).filter(Boolean).map((x) => span(x, clock));
+    return w.length && w.every((x) => x && x[0] < x[1]) ? [m[1], w] : null;
   }
   /** Writes one key with the save rules and refreshes the canvas field and the panel's notes. */
   function setKey(indx, key, value) {
@@ -287,7 +320,7 @@
     let redraw = false;
     switch (key) {
       case 'preset': applyPreset(indx, el.value); redraw = true; break;
-      case 'value': r.value = String(el.value || '').replace(/[<>"]/g, '').trim(); break;
+      case 'value': r.value = day(el.value) || String(el.value || '').replace(/[<>"]/g, '').trim(); if (day(el.value)) el.value = r.value; break;
       case 'cal_switch': case 'time_enabled': {
         el.classList.toggle('active');
         const on = el.classList.contains('active');
@@ -311,12 +344,17 @@
         setKey(indx, key, Array.prototype.filter.call(boxes, (b) => b.checked).map((b) => b.getAttribute('data-set')));
         break;
       }
-      case 'disabled_dates': case 'enabled_dates': setKey(indx, key, String(el.value || '').split(/[\n,]+/).map((x) => x.trim()).filter(Boolean)); break;
-      case 'holidays_custom': setKey(indx, key, parseHolidays(el.value)); break;
-      case 'time_by_weekday': setKey(indx, key, parseWeekTimes(el.value)); break;
+      case 'disabled_dates': case 'enabled_dates': setKey(indx, key, lines(el, r, key, /[\n,;\u060C]+/, dayOrSpan)); break;
+      case 'holidays_custom': setKey(indx, key, lines(el, r, key, /\n+/, holiday)); break;
+      case 'time_by_weekday': { const o = {}; lines(el, r, key, /\n+/, weekTime).forEach((x) => { o[x[0]] = x[1]; }); setKey(indx, key, o); break; }
       case 'date_min': case 'date_max': setKey(indx, key, parseLimit(r[key], el)); redraw = el.getAttribute('data-sub') === 'type'; break;
       case 'date_mode': setKey(indx, key, el.value); redraw = true; break;
-      default: setKey(indx, key, el.value);
+      default: {
+        const t = LIMITS[key] ? norm(el.value) : '', v = t && /^time_m/.test(key) ? clock(t) : t;
+        if (t && (!v || String(C() ? C().rules.sanitizeKey(key, v) : v) !== v.replace(/^0+(?=\d+$)/, ''))) { back(el, r[key], LIMITS[key]); break; }
+        setKey(indx, key, LIMITS[key] ? v : el.value);
+        if (LIMITS[key]) { el.value = v; if (typeof efb_box_fine_efb === 'function') efb_box_fine_efb(el); }
+      }
     }
     // The calendar the field opens with is always one the visitor may use (F06 §6.2).
     if ((key === 'cal_default' || key === 'cal_allowed') && r.cal_default && r.cal_default !== 'auto' && Array.isArray(r.cal_allowed) && r.cal_allowed.length && r.cal_allowed.indexOf(r.cal_default) === -1) r.cal_allowed.unshift(r.cal_default);
