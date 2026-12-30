@@ -150,6 +150,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   `sanitize_text_field()` without that cut. The add-ons keep such a text too (Fill in the Blanks, Typed Signature, Google Sheets,
   Auto-Populate, Favorite fields, SMS, Telegram).
   Tests: `tests/test-text-as-typed.js`, `tests/test-text-as-typed.php`, `tests/test-addon-texts-as-typed.php`.
+- A stored form opened for editing has the same number reader and inline checks as a new one: a slider is drawn there, and the
+  preview checks the fields. Test: `tests/test-builder-pages-same-scripts.php`.
 * Fixed: nothing an owner built is lost when a save in the builder does not work. A firewall's page, an error of the host, a cut
   or slow connection, being offline: the window says what happened (it waited for ever or said only "Error"), the form is kept in
   the browser and offered again after a reload, also a stored form that was being edited, and "Try again" sends it. An expired

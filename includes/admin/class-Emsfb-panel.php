@@ -265,6 +265,8 @@ class Panel_edit  {
 			wp_register_style('efb-recorder-css', EMSFB_PLUGIN_URL . 'includes/admin/assets/css/recorder-efb.css', array(), EMSFB_PLUGIN_VERSION);
 			wp_enqueue_style('efb-recorder-css');
 			wp_enqueue_script( 'Emsfb-admin-js', EMSFB_PLUGIN_URL . 'includes/admin/assets/js/admin-efb.js', array('jquery','efb-recorder-js'), EMSFB_PLUGIN_VERSION);
+			// The builder reads typed numbers with window.EFBInline here too (a stored form opened for editing), as on the Create screen.
+			if (function_exists('efb_inline_enqueue')) efb_inline_enqueue(true);
 			$email_health = $this->get_email_health_status_for_builder();
 			$efb_var_data = apply_filters('efb_admin_localize_vars', array(
 				'ajax_url' => admin_url('admin-ajax.php'),
