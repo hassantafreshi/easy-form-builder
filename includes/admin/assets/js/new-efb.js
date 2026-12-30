@@ -1569,27 +1569,6 @@ window.addEventListener('online', (e) => {  });
   const regexp = /(<)(script[^>]*>[^<]*(?:<(?!\/script>)[^<]*)*<\/script>|\/?\b[^<>]+>|!(?:--\s*(?:(?:\[if\s*!IE]>\s*-->)?[^-]*(?:-(?!->)-*[^-]*)*)--|\[CDATA[^\]]*(?:](?!]>)[^\]]*)*]])>)/g
   return str.replaceAll(regexp, '');
 }
-const checkInvalidUTF8_efb=(string, strip = false)=>{
-  string = String(string);
-  if (string.length === 0) {
-    return '';
-  }
-  const isUTF8 = true;
-  if (!isUTF8) {
-    return string;
-  }
-  let utf8PCRE = true;
-  if (!utf8PCRE) {
-    return string;
-  }
-  if (encodeURI(string) === string) {
-    return string;
-  }
-  if (strip) {
-    return unescape(encodeURIComponent(string));
-  }
-  return '';
-}
 const preKsesLessThan_efb=(text)=>{
   return text.replace(/<[^>]*?((?=<)|>|$)/g, function(match) {
     return preKsesLessThanCallback_efb(match);

@@ -5564,14 +5564,6 @@ function clickToCheckEmailServer() {
 }
 
 
-function funNproEmailTemp() {
- const ws = efb_var.language != "fa_IR" ? "https://whitestudio.team/" : 'https://easyformbuilder.ir';
-
-  return `<table role='presentation' bgcolor='#F5F8FA' width='100%'>
-  <a type="button" role="button" tabindex="0" data-efb-lock="setting:email_footer" onclick="efb_upgrade_prompt_efb({feature:'setting:email_footer', fallback:'free_plus', origin:'panel_settings', opener:this})" class="efb pro-version-efb" data-bs-toggle="tooltip" data-bs-placement="top" title="${efb_var.text.upgTipFreePlus || efb_var.text.availableInProversion}" aria-label="${efb_var.text.upgFtrEmailCredit || efb_var.text.availableInProversion}"><i class="efb  bi-gem text-light" aria-hidden="true"></i></a>
-  <tr> <td align='left' style='padding: 30px 30px; font-size:12px; text-align:center'><a class='efb subtle-link' target='_blank' href='https://wordpress.org/plugins/easy-form-builder/'><img src="${efb_var.images.logoGif}" alt="" style="margin: 5px; width:16px;height:16px" >  ${efb_var.text.easyFormBuilder}</a>
- <br> <a class='efb subtle-link' target='_blank' href='${ws}'>White Studio Team</a></td></tr>`
-}
 
 function lock_email_stats_toggle_efb(el, event){
   if (event) event.stopPropagation();

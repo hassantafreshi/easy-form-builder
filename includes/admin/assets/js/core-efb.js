@@ -499,34 +499,6 @@ function fun_sendBack_emsFormBuilder(ob) {
   }
   sendBack_emsFormBuilder=sendBack_emsFormBuilder_pub;
 }
-function fun_multiSelectElemnets_emsFormBuilder(ob) {
-  let r = 0
-  if (multiSelectElemnets_emsFormBuilder.length > 0) {
-    const indx = multiSelectElemnets_emsFormBuilder.findIndex(x => x.parents === ob.parents);
-    if (indx !== -1) {
-      const map = multiSelectElemnets_emsFormBuilder[indx];
-      const keys = Object.keys(map);
-      let check = 0;
-      for (const key of keys) {
-        if (ob[key] === map[key]) {
-          check = 1;
-        }
-        if (check === 1 && key !== 'parents' && map[key] !== undefined && ob[key] !== undefined && map[key] !== ob[key]) {
-          multiSelectElemnets_emsFormBuilder[indx] = ob;
-          document.getElementById(key).selected
-          check = 2;
-        }
-      }
-      if (check == 1) Object.assign(multiSelectElemnets_emsFormBuilder[indx], ob);
-
-    } else {
-      multiSelectElemnets_emsFormBuilder.push(ob);
-    }
-  } else {
-    multiSelectElemnets_emsFormBuilder.push(ob);
-  }
-  return r;
-}
 
 function saveLocalStorage_emsFormBuilder_view() {
   localStorage.setItem('valueJson_ws', JSON.stringify(valueJson_ws));

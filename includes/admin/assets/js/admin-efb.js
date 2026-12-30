@@ -673,11 +673,6 @@ if(wpfooter)wpfooter.style.display='none';
   efbCheckFooterScroll();
 })();
 
-function saveLocalStorage_emsFormBuilder() {
-
-  sessionStorage.setItem('valueJson_ws_p', JSON.stringify(valueJson_ws_p));
-  sessionStorage.setItem('valueJson_ws_p', JSON.stringify(valueJson_ws_p));
-}
 
 function alarm_emsFormBuilder(val) {
   return `<div class="efb alert alert-warning alert-dismissible fade show " role="alert" id="alarm_emsFormBuilder">
@@ -1422,30 +1417,6 @@ function close_overpage_emsFormBuilder(i) {
 
 }
 
-function getOS_emsFormBuilder() {
-  var userAgent = window.navigator.userAgent,
-    platform = window.navigator.platform,
-    macosPlatforms = ['Macintosh', 'MacIntel', 'MacPPC', 'Mac68K'],
-    windowsPlatforms = ['Win32', 'Win64', 'Windows', 'WinCE'],
-    iosPlatforms = ['iPhone', 'iPad', 'iPod'],
-    os = null;
-  valid = false
-
-  if (macosPlatforms.indexOf(platform) !== -1) {
-    os = 'Mac OS';
-  } else if (iosPlatforms.indexOf(platform) !== -1) {
-    os = 'iOS';
-  } else if (windowsPlatforms.indexOf(platform) !== -1) {
-    os = 'Windows';
-    valid = true;
-  } else if (/Android/.test(userAgent)) {
-    os = 'Android';
-  } else if (!os && /Linux/.test(platform)) {
-    os = 'Linux';
-  }
-
-  return valid;
-}
 
 createCardFormEfb = (i) => {
   const rtl = efb_var.rtl == 1 ? true: false;
@@ -4883,83 +4854,6 @@ get_list_name_otions_field_efb=(i_op)=>{
   return r;
 }
 
-async function create_form_efb() {
-  let content = `<!--efb.app-->`
-  let step_no = 0;
-  let head = ``
-  /* Resolved before the loop because the class list a step carries is what
-     decides whether the row is the classic one or one of the new ones, and the
-     colours are collected so one rule per distinct colour can be printed for
-     the whole row rather than five properties on every <li>. */
-  const stepsStyleEfb = efbStepsStyleNameEfb(valj_efb[0])
-  const stepIconColorsEfb = []
-  const len = valj_efb.length;
-  const p = calPLenEfb(len)
-  try {
-    valj_efb.forEach((value, index) => {
-      if (step_no < value.step && value.type == "step") {
-        step_no += 1;
-        stepIconColorsEfb.push(value.icon_color)
-        head += `<li id="${value.id_}" data-step="icon-s-${step_no}-efb" data-num="${step_no}" class="${efbStepsItemClassEfb(step_no, 1, value.icon_color, value.icon, stepsStyleEfb)} ${valj_efb[0].steps <= 11 ? `step-w-${valj_efb[0].steps}` : `step-w-11`}"><strong class="efb fs-5 ${stepsStyleEfb === 'classic' ? '' : 'efb-sp__label '}${value.label_text_color}">${efb_esc_efb(value.name)}</strong></li>`
-        content += step_no == 1 ? `<fieldset data-step="step-${step_no}-efb" class="efb  mt-1 mb-2 steps-efb row">` : `<!-- fieldsetFOrm!!! --></fieldset><fieldset data-step="step-${step_no}-efb"  class="efb my-2 steps-efb efb row d-none">`
-
-        if (valj_efb[0].show_icon == false) { }
-
-      }
-      if (value.type == 'step') {
-        steps_index_efb.push(index)
-      } else if (value.type != 'step' && value.type != 'form' && value.type != 'option') {
-
-        content += addNewElement(value.type, value.id_, true, true);
-
-      }
-    })
-    step_no += 1;
-    content += `
-                ${sitekye_emsFormBuilder.length > 1 && valj_efb[0].captcha == true ? `<div class="efb row mx-3"><div id="gRecaptcha" class="efb g-recaptcha my-2 mx-0" data-sitekey="${sitekye_emsFormBuilder}" style=”transform:scale(0.88);-webkit-transform:scale(0.88);transform-origin:0 0;-webkit-transform-origin:0 0;”></div><small class="efb text-danger" id="recaptcha-message"></small></div>` : ``}
-                <!-- fieldset formNew 1 --> </fieldset>
-
-                <fieldset data-step="step-${step_no}-efb" class="efb my-5 pb-5 steps-efb efb row d-none text-center" id="efb-final-step">
-                ${efbLoadingCard('', 4)}
-                <!-- fieldset formNew 2 --> </fieldset>
-      `
-    /* The tick used to be a nested <i>, which the three renderers disagreed
-       about; it is the same ::before glyph as every other step now, so a
-       variant that reshapes the dot reshapes this one too. */
-    stepIconColorsEfb.push(valj_efb[1].icon_color)
-    head += `<li id="f-step-efb" data-step="icon-s-${step_no}-efb" data-num="${step_no}" class="${efbStepsItemClassEfb(step_no, 1, valj_efb[1].icon_color, 'bi-check-lg', stepsStyleEfb)} ${valj_efb[0].steps <= 6 ? `step-w-${valj_efb[0].steps}` : `step-w-6`} mx-0"><strong class="efb fs-5 ${stepsStyleEfb === 'classic' ? '' : 'efb-sp__label '}${valj_efb[1].label_text_color}">${efb_var.text.finish}</strong></li>`
-  } catch (error) {
-  }
-
-  if (content.length > 10) content += `</div>`
-
-  const bgc = valj_efb[0].hasOwnProperty('prg_bar_color') ?valj_efb[0].prg_bar_color: 'btn-primary'
-
-  head = efbStepsShellHeadEfb({
-    formId: '',
-    total: step_no,
-    current: 1,
-    currentName: valj_efb[1] && valj_efb[1].name ? valj_efb[1].name : '',
-    stepsStyle: stepsStyleEfb,
-    progressStyle: efbProgressStyleNameEfb(valj_efb[0]),
-    accentClass: bgc,
-    rtl: efb_var.rtl == 1,
-    showSteps: !(Number(valj_efb[0].steps_ui) === 2 && valj_efb[0].steps < 2) && Number(valj_efb[0].show_icon) != 1, // QA r6 G3-7: a new form's one step: neither, as the page
-    showProgress: !(Number(valj_efb[0].steps_ui) === 2 && valj_efb[0].steps < 2) && Number(valj_efb[0].show_pro_bar) != 1,
-    colorRules: (stepsStyleEfb === 'classic' || Number(valj_efb[0].show_icon) == 1) ? '' : efbStepsColorRulesEfb(stepIconColorsEfb),
-    items: head
-  })
-
-  content = `
-    <div class="efb px-0 pt-2 pb-0 my-1 col-12" id="view-efb">
-    <h4 id="title_efb" class="efb ${valj_efb[1].label_text_color} mt-3 mb-0 text-center efb">${efb_esc_efb(valj_efb[1].name)}</h4>
-    <p id="desc_efb" class="efb ${valj_efb[1].message_text_color} fs-7 mb-2 text-center efb">${efb_esc_efb(valj_efb[1].message,1)}</p>
-
-     <form id="efbform"> ${head} <div class="efb mt-1 px-2">${content}</div> </form>
-    </div>
-    `
-  return content
-}
 
 /* B5: the three SMS texts get the same defaults the server writes when they are empty. */
 function efb_sms_fill_defaults_efb() {
@@ -6981,87 +6875,6 @@ function open_setting_colors_efb(alert){
   document.getElementById('sideMenuConEfb').innerHTML=body;
 }
 
-msg_colors_from_template = ()=>{
-  get_colors =()=>{
-    let r =`<!--colors-->`
-    for(let i of efb_var.colors){
-      r +=`<div class="efb coloritem col-1 m-1" data-color="${i}" style="background:${i};width: 30px;height: 30px;border-radius: 20%;cursor: pointer;" onclick="colors_template_picker_efb(this)"></div>`;
-    }
-    return `<div class="efb row col">${r}</div>`;
-  }
-
-  let colorsDiv
-  if(efb_var.hasOwnProperty('colors')){
-    c= get_colors();
-    div = `<div class="efb text-dark"> ${efb_var.text.wylpfucat} </div><a class="btn btn-darkb text-white efb w-100 mt-1" onclick="open_setting_colors_efb(this)">${efb_var.text.yes}</a>`
-    alert_message_efb("",div ,35, 'info');
-  }
-
-}
-add_new_logic_efb = (newId , step_id) =>{
-  newId = Math.random().toString(36).substr(2, 9);
-  const row = valj_efb[0].conditions.findIndex(x=>x.id_ == step_id);
-  if (row==-1) return;
-  valj_efb[0].conditions[row].condition.push({no:newId, term: 'is',one:"",two:""});
-
-      const ones = selectSmartforOptionsEls(newId ,step_id);
-      const twos = optionSmartforOptionsEls(newId,step_id , 0);
-      const si = `<p class="efb mx-2 px-0  col-form-label fs-6 text-center">${efb_var.text.ise}</p>`
-      const del_btn =`
-      <button type="button" class="efb zindex-100  btn btn-delete btn-sm m-1" onclick="emsFormBuilder_delete('${newId}','condlogic' ,'${step_id}')" data-bs-toggle="tooltip" data-bs-placement="bottom" title="${efb_var.text.delete}"><i class="efb  bi-trash"></i></button>
-      `
-  document.getElementById("list-logics").innerHTML += `
-  <div class="efb mx-0 col-sm-12 row opt" id="${newId}-logics-gs">
-    <div class="efb mx-0 px-0 col-md-4">  ${ones}</div>
-    <div class="efb mx-0 px-0 col-md-2">  ${si}</div>
-    <div class="efb mx-0 px-0 col-md-4">  ${twos}</div>
-    <div class="efb mx-0 px-0 col-md-2">  ${del_btn}</div>
-  </div>`
-
-  for (let el of document.querySelectorAll(`.elEdit`)) {
-
-    el.addEventListener("change", (e) => { change_el_edit_Efb(el);
-
-     })
-
-     if(el.id =="selectSmartforOptionsEls"){
-       const row = valj_efb[0].conditions.findIndex(x=>x.id_==el.dataset.fid);
-       const no =  valj_efb[0].conditions[row].condition.findIndex(x=>x.no == el.dataset.no)
-       const id =  valj_efb[0].conditions[row].condition[no].one;
-
-      if(id!=""){
-        let v= valj_efb.findIndex(x=>x.id_==id);
-
-        if(v!=-1){
-           v =sanitize_text_efb(valj_efb[v].name)
-           const op = document.getElementById("opsso-"+id)
-           op.seleced="selected"
-
-           el.value = op.value;
-          }
-      }
-      el.value
-    }else if (el.id =="optiontSmartforOptionsEls"){
-
-      const row = valj_efb[0].conditions.findIndex(x=>x.id_==el.dataset.fid);
-      const no=  valj_efb[0].conditions[row].condition.findIndex(x=>x.no == el.dataset.no)
-      const id =  valj_efb[0].conditions[row].condition[no].two;
-
-      if(id!=""){
-        let v= valj_efb.findIndex(x=>x.id_==id);
-
-        if(v!=-1){
-          v= sanitize_text_efb(valj_efb[v].value);
-          const op = document.getElementById("ocsso-"+id)
-          op.seleced="selected"
-
-          el.value = op.value;
-
-        }
-      }
-    }
-  }
-}
 
 function  fun_confirm_dup_emsFormBuilder(id,type) {
   // F15: one undo entry, "Duplicate <field>" (the canvas is redrawn later; the history waits for it).
@@ -9541,11 +9354,6 @@ function ReadyElForViewEfb(content) {
   }, 1000)
 }
 
-function timeOutCaptcha() {
-  const id = valj_efb[0].steps > 1 ? 'next_efb' : 'btn_send_efb'
-  document.getElementById(id).classList.add('disabled');
-  alert_message_efb(efb_var.text.error, efb_var.text.errorVerifyingRecaptcha, 7, 'warning');
-}
 
 async function fun_validation_efb() {
   let offsetw = offset_view_efb();
@@ -9980,17 +9788,6 @@ function applySwitchOffColorEfb(parentId, color) {
 /**
  * Initialize checked colors for all radio/checkbox elements on form load
  */
-function initCheckedColorsEfb() {
-  if (typeof valj_efb === 'undefined') return;
-
-  const radioCheckboxTypes = ['radio', 'checkbox', 'payRadio', 'payCheckbox', 'chlRadio', 'chlCheckBox', 'trmCheckbox'];
-
-  valj_efb.forEach((item, index) => {
-    if (radioCheckboxTypes.includes(item.type) && item.hasOwnProperty('checked_color') && item.checked_color) {
-      applyCheckedColorEfb(item.id_, item.checked_color);
-    }
-  });
-}
 
 function fun_addStyle_costumize_efb(val, key, indexVJ) {
   // Handle range_thumb_color for range elements
