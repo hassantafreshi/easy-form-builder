@@ -58,7 +58,7 @@ t('a copy takes the choices of every type', /if\(valj_efb\.some\(x => x && x\.pa
 const del = { valj_efb: [{}, { id_: '1', type: 'step' }, { id_: 'm', dataId: 'm-id', type: 'table_matrix' }, { id_: 'r1', parent: 'm', type: 'r_matrix' }, { id_: 'x', dataId: 'x-id', type: 'text' }], step_el_efb: 1, obj_resort_row() {}, fun_el_select_in_efb: () => false, fun_el_check_radio_in_efb: () => false };
 vm.runInNewContext(between('const obj_delete_row', 'const obj_delete_the_option').replace(/const (obj_delete)/g, 'var $1') + ';obj_delete_row("m-id", false, 1);', del);
 t('a deleted Matrix takes its rows along', JSON.stringify(del.valj_efb.map((r) => r.id_)) === JSON.stringify([undefined, '1', 'x']), del.valj_efb);
-t('no selector with a bare "#id": an id may begin with a digit', !/querySelector\(`#\$\{parentId\}/.test(admin));
+t('no selector with a bare "#id" (a query or a style rule): an id may begin with a digit', !/#\$\{parentId\}/.test(admin));
 t('a Matrix has its Add button in the heading', /<label for="optionListefb" class="efb  ">\$\{efb_var\.text\.options\}\s*<button type="button" id="addOption" onclick="add_r_matrix_edit_pro_efb/.test(read('val-efb.js')));
 t('the maximum 0 is no limit in the list itself', /const max = Number\(l\.dataset\.no\);[^\n]*\n\s*if \(!\(max > 0\) \|\| s\.length <= max\) \{/.test(read('bootstrap-select.min-efb.js')));
 t('both builder pages load the checks', ['create', 'panel'].every((f) => fs.readFileSync(path.join(ROOT, 'includes', 'admin', 'class-Emsfb-' + f + '.php'), 'utf8').includes('form-check-efb.js')));
