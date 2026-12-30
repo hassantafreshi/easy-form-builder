@@ -175,7 +175,7 @@ foreach ( array( 'administrator' => $admin_id, 'visitor' => 0 ) as $who => $uid 
 
 		$value = (string) $stored[0]['value'];
 		t( "{$who}: {$label} keeps no raw double quote", false === strpos( $value, '"' ), $value );
-		$expected = sanitize_text_field( str_replace( array( '\\', '"' ), array( '', '@efb@dq#' ), $text ) );
+		$expected = efb_text_field( str_replace( array( '\\', '"' ), array( '', '@efb@dq#' ), $text ) );
 		t( "{$who}: {$label} round-trips", $expected === $value, 'stored: ' . substr( $value, 0, 120 ) );
 	}
 }
