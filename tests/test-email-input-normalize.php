@@ -49,7 +49,7 @@ if (null !== $cls) {
 	efb_ein_check('a non-address stays invalid', false === filter_var(sanitize_email($n('not an email')), FILTER_VALIDATE_EMAIL));
 	efb_ein_check('non-strings pass through', array(1) === $n(array(1)));
 	$src = file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-public.php');
-	efb_ein_check('email fields are normalised before validation', false !== strpos($src, "sanitize_email(self::normalize_email_input_efb(\$item['value']))"));
+	efb_ein_check('email fields are normalised before validation', false !== strpos($src, "\$typed_email_efb = self::normalize_email_input_efb(\$item['value']);\n\t\t\t\t\t\t\t\t\$item['value'] = sanitize_email(\$typed_email_efb);"));
 	efb_ein_check('register and login emails are normalised', false !== strpos($src, "\$email = self::normalize_email_input_efb(\$rv['value'])") && false !== strpos($src, "\$username = self::normalize_email_input_efb(\$value['value'])"));
 }
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";

@@ -2413,29 +2413,15 @@ async function efb_apply_saved_rows_efb(fid, rows) {
   for (const [row, el] of phones) if (!(await efb_restore_phone_efb(row, el, fid))) skipped.push(row.id_);
   return skipped;
 }
-/* A saved number back in a phone field with the country list, through its widget (it starts a little after the page and
- * loads its number rules later): the country shows, and its own check on leaving the field stores the answer. */
+/* A saved number back in a phone field with the country list: the country shows, and the one reader of the box stores the answer
+ * (also while the widget or its number rules are still on their way). A number that stands there already is only read. */
 async function efb_restore_phone_efb(row, el, fid) {
-  const stored = () => { const i = get_row_sendback_by_id_efb_v4(row.id_, fid); return i !== -1 && sendBack_emsFormBuilder_pub[i].value === row.value; };
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  if (el.value.trim() !== '') return (await efb_mobile_read_efb(el)) !== false; // the browser put it back already
-  if (!/^\+\d{5,}$/.test(String(row.value || ''))) return false;
-  for (let n = 0; n < 25 && !stored(); n++) {
-    if (el.value && !el.dataset.efbRestored) return false; // the visitor is typing there
-    const iti = typeof window.intlTelInput.getInstance === 'function' ? window.intlTelInput.getInstance(el) : null;
-    if (iti) {
-      try {
-        await Promise.race([iti.promise, wait(3000)]);
-        el.dataset.efbRestored = '1';
-        iti.setNumber(row.value);
-        el.dispatchEvent(new Event('blur'));
-      } catch (e) { return false; }
-      if (stored()) break;
-    }
-    await wait(200);
+  if (el.value.trim() === '') {
+    if (!/^\+\d{5,}$/.test(String(row.value || ''))) return false;
+    const iti = efb_mobile_iti_efb(el);
+    if (iti && window.intlTelInput.utils) iti.setNumber(row.value); else el.value = row.value;
   }
-  delete el.dataset.efbRestored;
-  return stored();
+  return (await efb_mobile_read_efb(el)) !== false;
 }
 /* A saved multiple select back in its list, by the choices the form has now; the prices are the form's own. */
 function efb_restore_multiselect_efb(row, fid) {
