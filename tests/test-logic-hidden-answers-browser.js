@@ -6,6 +6,8 @@
  *  2. An answer that is changed meanwhile wins over the kept one; "clear value" empties the field to the eye as well.
  *  3. Two rules that hide and show in a circle leave the page responsive.
  *  4. A rule that hides the field it reads does not take the answer away.
+ *  5. Next / Send with a rule in the form: every empty required field is named, a repeater row by row, those of a hidden
+ *     section and of a hidden group are not, a required group needs one answer; a blocked submit still stops.
  *
  * Run: node tests/test-logic-hidden-answers-browser.js   (EFB_CHROMIUM=/path/to/chrome to pick a build)
  */
@@ -57,7 +59,7 @@ async function fresh(browser, errors, rules, form = FORM, markup = html) {
   page.on('pageerror', (e) => errors.push(e.message + ' ' + String(e.stack || '').split('\n').slice(1, 3).join(' ')));
   await page.route('**/*', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="body_efb_21" class="body_efb_21" data-formid="21" data-currentstep="1" data-steps="1"><fieldset data-step="step-1-efb">${markup}</fieldset></div></body></html>` }));
   await page.goto('http://site.test/f/');
-  await page.addScriptTag({ content: `var efb_var = { text: {}, rtl: 0, id: 21, wp_lan: 'en_US', language: 'en_US' }; var ajax_object_efm = { text: {}, form_setting: {}, ajax_value_forms: [], wp_lan: 'en_US', language: 'en_US' }; ` });
+  await page.addScriptTag({ content: `var TEXT = { enterTheValueThisField: 'This field is required.', fillrequiredfields: 'Please fill in all required fields.' }; var efb_var = { text: TEXT, rtl: 0, id: 21, wp_lan: 'en_US', language: 'en_US' }; var ajax_object_efm = { text: TEXT, form_setting: {}, ajax_value_forms: [], wp_lan: 'en_US', language: 'en_US' }; ` });
   for (const js of ['includes/admin/assets/js/jquery.min-efb.js', 'includes/admin/assets/js/new-efb.js', 'includes/admin/assets/js/pro_els-efb.js', 'public/assets/js/repeater-efb.js', 'vendor/logic/logic/assets/public/js/conditional-logic-efb.js', 'public/assets/js/core-efb.js']) await page.addScriptTag({ path: path.join(ROOT, js) });
   await page.evaluate(([rows, r]) => {
     state_efb = 'run'; form_ID_emsFormBuilder = 21;
@@ -71,7 +73,12 @@ async function fresh(browser, errors, rules, form = FORM, markup = html) {
 }
 const tap = (page, sel) => page.dispatchEvent(sel, 'click'); // no style sheet here: an empty button has no size
 const fill = async (page, id, v) => { await page.fill(`[id="${id}_"]`, v); await page.dispatchEvent(`[id="${id}_"]`, 'change'); };
-const ask = async (page, k) => { await page.evaluate((i) => { const c = document.getElementById(i); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }, 'ask_' + k); await page.waitForTimeout(250); };
+/** Chooses an answer of "Ask" and waits until its rule has run (a change is evaluated a moment later). */
+const ask = async (page, k) => {
+  await page.evaluate((i) => { const c = document.getElementById(i); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }, 'ask_' + k);
+  await page.waitForFunction((i) => sendBack_emsFormBuilder_pub.some((r) => r.id_ === 'ask' && r.id_ob === i), 'ask_' + k, { timeout: 5000 });
+  await page.waitForTimeout(100); await page.evaluate(() => { window.efb_logic_runtime.evaluate(21); }); await page.waitForTimeout(400);
+};
 const held = (page) => page.evaluate(() => sendBack_emsFormBuilder_pub.filter((r) => Number(r.form_id) === 21 && r.id_ !== 'ask').map((r) => [r.id_, r.id_ob || '', String(r.value), r.url || ''].join('|')).sort());
 const look = (page) => page.evaluate(() => ({ on: [...document.querySelectorAll('#body_efb_21 [role=radio][aria-checked=true]')].map((e) => e.dataset.id + ':' + e.dataset.point).join(), yn: [...document.querySelectorAll('#body_efb_21 .btn-set')].map((e) => e.id).join(), note: document.getElementById('note_').value, meal: document.getElementById('meal_options').value, ext: ['e1', 'e2'].filter((e) => document.getElementById(e).checked).join() }));
 
@@ -88,6 +95,7 @@ const look = (page) => page.evaluate(() => ({ on: [...document.querySelectorAll(
   check('0. every field is answered', ['yn', 'five', 'ten', 'mat', 'note', 'meal', 'ext', 'doc', 'nm_r0', 'nm_r1', 'street'].every((id) => before.some((r) => r.startsWith(id + '|') || (id === 'mat' && /m1|m2/.test(r)))), before);
   await ask(p, 'n');
   check('1. hidden: no answer of them is held, also not of the rows and of the section', (await held(p)).length === 0, await held(p));
+  await p.evaluate(() => { window.efb_logic_runtime.initAll(); }); // the page starts the rules more than once
   await ask(p, 'y');
   check('1. shown again: the same answers', JSON.stringify(await held(p)) === JSON.stringify(before), { before, after: await held(p) });
   check('1. ... and the page shows them', JSON.stringify(await look(p)) === JSON.stringify(seen) && /five:4/.test(seen.on) && seen.yn === 'yn_b_1', [seen, await look(p)]);
@@ -105,6 +113,24 @@ const look = (page) => page.evaluate(() => ({ on: [...document.querySelectorAll(
   await fill(q, 'street', 'Main'); await fill(q, 'note', 'x');
   const t0 = Date.now(); await fill(q, 'street', 'Side'); await q.waitForTimeout(400);
   check('3. two rules in a circle: the page answers', Date.now() - t0 < 5000 && (await q.evaluate(() => 1)) === 1);
+
+  // 5. The step check.
+  const NEED = FORM.map((r) => (['note', 'meal', 'nm', 'street', 'trv'].includes(r.id_) ? Object.assign({}, r, { required: '1' }) : r));
+  const SEC = [rule('sec', cond('ask', 'is', 'ask_n'), [{ type: 'hide_field', target: 'sec' }, { type: 'hide_field', target: 'trv' }]), rule('stop', cond('own', 'is', 'stop'), [{ type: 'block_submit', value: 'Not today' }])];
+  const markup = JSON.parse(execFileSync('php', [path.join(__dirname, 'repeater-render-lib.php')], { input: JSON.stringify({ forms: [{ id: 21, rows: NEED }], plan: 'pro' }) }).toString('utf8'))['21'];
+  const v = await fresh(browser, errors, SEC, NEED, markup);
+  await v.evaluate(() => { window.said = []; alert_message_efb = (m) => { said.push(m); }; });
+  const press = (pg) => pg.evaluate(async () => { const ok = await fun_validation_efb_v4(21); return { ok, named: [...document.querySelectorAll('[id$="_-message"]')].filter((m) => m.style.display !== 'none' && m.textContent.trim()).map((m) => m.id.replace('_-message', '')).sort().join() }; });
+  let r = await press(v);
+  check('5. every empty required field is named, the group and the field in its row too', r.ok === false && r.named === 'meal,nm_r0,note,street,trv' || r.named === 'meal,note,street,trv', r);
+  await fill(v, 'nm_r0', 'Ann');
+  check('5. the first answer takes the sentence of the group away', !/trv/.test(await v.evaluate(() => [...document.querySelectorAll('[id$="_-message"]')].filter((m) => m.style.display !== 'none' && m.textContent.trim()).map((m) => m.id).join())));
+  await fill(v, 'note', 'x'); r = await press(v);
+  check('5. what is filled is not named', r.ok === false && r.named === 'meal,street', r);
+  await v.selectOption('[id="meal_options"]', { label: 'Vegan' }); await ask(v, 'n'); await v.waitForTimeout(400); r = await press(v);
+  check('5. the required fields of a hidden section and a hidden group do not stop the form', r.ok === true, r);
+  await fill(v, 'own', 'stop'); await v.waitForTimeout(200); r = await press(v);
+  check('5. a blocked submit stops, with its own text', r.ok === false && (await v.evaluate(() => said.join())).includes('Not today'), r);
   check('no page error', errors.length === 0, errors.slice(0, 3));
   await browser.close();
   console.log(`\nRESULTS: ${pass} passed, ${fail} failed`);

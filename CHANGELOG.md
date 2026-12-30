@@ -66,7 +66,11 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   alphabet ("Да" is "да"; the page showed a field and the server dropped its answer, or refused the form); a rule that hides the
   very field it asks about no longer blocks the visitor; a PDF viewer is never "required". A field a rule hides and shows again
   has its answer back, on the page and in the entry: yes / no, stars, 0-10, matrix, files, signature, recordings, texts.
+  In a form with a rule Next and Send name every empty required field, not only the first. The rules screen warns of a rule that
+  hides the field it asks about.
   Tests: `tests/test-conditional-logic-scenarios.js`, `.php`, `tests/test-logic-hidden-answers-browser.js`.
+* Fixed: a repeater marked "required" needs one answer in one of its rows, on the page and on the server; it was taken with
+  every row empty. Test: `tests/test-repeater-required.php`.
 * Fixed: a payment form whose rule hides the payment field ("I pay at the door") has its Submit button and is stored as an
   ordinary entry without a payment; it had no button at all. The server decides it from the answers; while the payment
   field is shown, nothing but a payment is accepted.

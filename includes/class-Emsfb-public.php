@@ -3331,6 +3331,8 @@ public function check_nonce_permission_efb($request) {
 					'repeat_ok' => \Emsfb\Repeater::plan_ok('repeat'),
 					'group_ok' => \Emsfb\Repeater::plan_ok('group'),
 					'lanText' => $this->lanText,
+					'need_answer' => true,
+					'locked' => $this->efbFunction->is_efb_pro(1) ? array() : self::plan_locked_field_types_efb(),
 				));
 				if (!$rpt_x_efb['ok']) {
 					$rpt_e_efb = $rpt_x_efb['error'];

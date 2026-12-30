@@ -522,6 +522,8 @@
       for (var k in S) {
         var st = S[k];
         if (st.fid === Number(fid) && st.from && st.from === ob.id_) ensureRows(fid, st.g, countFrom(fid, st, ob));
+        // The group's "required" goes with the first answer in it.
+        if (st.fid === Number(fid) && st.told && st.kids.some(function (c) { return str(ob.id_).indexOf(c + '_r') === 0; }) && !check(fid, st.g)) { st.told = false; var m = doc().getElementById(st.g + '_-message'); if (m && typeof root.hide_msg_efb === 'function') root.hide_msg_efb(m); }
       }
     }
 
@@ -579,7 +581,7 @@
       }
     }
 
-    /** null, or {code, message} when the number of rows is outside [min, max] (the step check, spec §9.1). */
+    /** null, or {code, message} when the number of rows is outside [min, max] or a required group holds no answer (the step check, spec §9.1). */
     function check(fid, g) {
       var st = stateOf(fid, g);
       if (!st) return null;
@@ -587,7 +589,27 @@
       var name = labelOf(fid, g);
       if (n < st.min) return { code: 'min', message: fill(T('rptMinRowsMsg', '%1$s needs at least %2$s rows.'), name, num(st.min)) };
       if (n > st.max) return { code: 'max', message: fill(T('rptMaxRowsMsg', '%1$s allows at most %2$s rows.'), name, num(st.max)) };
+      var row = structure(fid).filter(function (r) { return r && str(r.id_) === String(g); })[0];
+      if (row && (str(row.required) === '1' || str(row.required) === 'true') && !answered(fid, st)) { st.told = true; return { code: 'required', message: str(row.customRequiredMsg) || T('enterTheValueThisField', 'This field is required.') }; }
       return null;
+    }
+    /** One field of one row holds an answer, or the visitor can fill none (twin of the need_answer check of Repeater::expand()). */
+    function answered(fid, st) {
+      var stru = structure(fid), can = false;
+      var on = function (v) { return v === true || str(v) === '1' || str(v) === 'true'; };
+      var has = rowEls(st).some(function (el) {
+        var n = el.getAttribute('data-rpt-n');
+        return st.kids.some(function (c) {
+          var id = c + '_r' + n, kid = stru.filter(function (r) { return r && str(r.id_) === c; })[0] || {}, box = el.querySelector('[id="' + id + '"]');
+          if (kid.type === 'calc' || (box && box.classList.contains('d-none'))) return false;
+          if (['hiddenField', 'heading', 'html', 'link'].indexOf(kid.type) === -1 && box && !on(kid.disabled) && !on(kid.hidden)) can = true;
+          return sendBack().some(function (x) {
+            if (!x || Number(x.form_id) !== Number(fid) || str(x.id_) !== id) return false;
+            return typeof root.is_required_value_filled_efb === 'function' ? root.is_required_value_filled_efb(x, x.type || '') : str(x.value) !== '';
+          });
+        });
+      });
+      return has || !can;
     }
     /** Unfold the row that holds an element (an id inside a row, or a field id {child}_r{n}). */
     function reveal(id, fid) {

@@ -5540,12 +5540,11 @@ async function fun_validation_efb_v4(form_id) {
   if (typeof window.efb_logic_runtime !== 'undefined' &&
       typeof window.efb_logic_runtime.validate === 'function') {
     let logicValidation = window.efb_logic_runtime.validate(form_id, current_s_efb);
-    /* QA5-014: a forward jump applied by that check moved the visitor to a step they have not seen yet; the add-on then
-       checked THAT step. Its empty fields are not an error: the step they left is checked below, the Next handler
-       adopts the jump. A blocked submit still stops. */
-    if (!logicValidation.valid && !logicValidation.submit_blocked && body_efb_v && Number(body_efb_v.dataset.currentstep) !== Number(current_s_efb)) {
-      const lm = logicValidation.missing_field && efb_get_by_id_in_form_efb(form_id, logicValidation.missing_field + '_-message');
-      if (lm) hide_msg_efb(lm);
+    /* Only a blocked submit stops here. A required field it misses is a matter of the check below, which reads the
+       "required" and "hidden" the rules have just set: it names every empty field, not the first, checks a repeater row by
+       row, and stays with the step the visitor pressed Next on when a jump has moved them (QA5-014). */
+    if (!logicValidation.valid && !logicValidation.submit_blocked && logicValidation.missing_field) {
+      (logicValidation.missing_fields || [logicValidation.missing_field]).forEach((id) => { const lm = efb_get_by_id_in_form_efb(form_id, id + '_-message'); if (lm) hide_msg_efb(lm); });
       logicValidation = { valid: true };
     }
     efb_steps_debug_efb('validation:logic-result', {
@@ -5558,9 +5557,7 @@ async function fun_validation_efb_v4(form_id) {
       const logicAlertMsg = logicValidation.submit_blocked && logicValidation.missing_name
         ? logicValidation.missing_name
         : efb_var.text.fillrequiredfields;
-      // QA2-007: a required field of the step: the summary or the toast, and the focus on the field (as core's check).
-      if (logicValidation.submit_blocked || !logicValidation.missing_field) alert_message_efb(logicAlertMsg, '', 6, 'warning');
-      else efb_invalid_step_efb(form_id, logicValidation.missing_field);
+      alert_message_efb(logicAlertMsg, '', 6, 'warning');
       efb_steps_debug_efb('validation:stop:logic-invalid', {
         form_id: form_id,
         current_step: current_s_efb,

@@ -60,7 +60,7 @@ final class Repeater {
 		'rowAdded' => 'Row %s added', 'rowRemoved' => 'Row removed', 'expandRow' => 'Show row %s', 'collapseRow' => 'Hide row %s',
 		'rptMaxReached' => 'You have reached the maximum of %s rows.', 'rptMinRowsMsg' => '%1$s needs at least %2$s rows.',
 		'rptMaxRowsMsg' => '%1$s allows at most %2$s rows.', 'rptCountMismatch' => 'The number of rows in %s does not match the number you selected.',
-		'rptRowRequired' => '%1$s in row %2$s is required.', 'rptCount' => '%s (count)', 'rptRowsCount' => '%s rows', 'yes' => 'Yes', 'no' => 'No',
+		'rptRowRequired' => '%1$s in row %2$s is required.', 'enterTheValueThisField' => 'This field is required.', 'rptCount' => '%s (count)', 'rptRowsCount' => '%s rows', 'yes' => 'Yes', 'no' => 'No',
 	);
 
 	/** WordPress hooks (builder variables, the capability registry, forms/{id}/schema). */
@@ -462,7 +462,8 @@ final class Repeater {
 	 *    child without ri, out of range, or of a group hidden by Conditional Logic is dropped;
 	 *  - every child becomes, for each row, a copy {child}_r{ri} (options {option}_r{ri}) in the fields and in the
 	 *    answers, so the field loop checks each row with the field's own rules.
-	 * $opts: ignored (field ids hidden by Conditional Logic), ignored_rows ({child: [ri…]}), repeat_ok, group_ok, lanText.
+	 * $opts: ignored (field ids hidden by Conditional Logic), ignored_rows ({child: [ri…]}), repeat_ok, group_ok, lanText,
+	 * need_answer (a submission: a required group needs one answered field in one of its rows), locked (types the plan hides).
 	 * Returns ['ok', 'fields', 'rows', 'virtual' => {vid: [base, group, ri]}, 'ignored' => [vid…], 'counts' => {g: n},
 	 * 'error' => ['m', 'field_id', 'row_index', 'code'] when not ok].
 	 */
@@ -544,6 +545,23 @@ final class Repeater {
 			unset($row['ri'], $row['rg']);
 			$rewritten[] = $row;
 		}
+		if (!empty($opts['need_answer'])) {
+			$locked = isset($opts['locked']) && is_array($opts['locked']) ? $opts['locked'] : array();
+			foreach ($groups as $g => $gr) {
+				if ($counts[$g] < 1 || !in_array(self::s($gr, 'required'), array('1', 'true'), true) || !self::can_answer($fields, $map[$g], $ignored, $locked)) continue;
+				$has = false;
+				foreach ($child_rows as $row) {
+					$base = (string) $row['id_'];
+					if ($child_of[$base] !== $g || isset($ignored[$base]) || !isset($row['ri']) || !is_scalar($row['ri']) || !preg_match('/^\d{1,4}$/D', (string) $row['ri']) || (int) $row['ri'] >= $counts[$g]) continue;
+					if (isset($ignored_rows[$base]) && is_array($ignored_rows[$base]) && in_array((int) $row['ri'], array_map('intval', $ignored_rows[$base]), true)) continue;
+					if (self::is_answer($row)) { $has = true; break; }
+				}
+				if ($has) continue;
+				$out['ok'] = false;
+				$out['error'] = array('m' => self::msg(empty($lanText['mnvvXXX_']) ? 'enterTheValueThisField' : 'mnvvXXX_', $lanText, $gr['name'] ?? ''), 'field_id' => $g, 'row_index' => null, 'code' => self::CODES['required']);
+				return $out;
+			}
+		}
 		// The fields, with the copies in place of the children.
 		$new = array();
 		$skip = array();
@@ -606,6 +624,30 @@ final class Repeater {
 		$out['rows'] = array_merge($kept, $rewritten);
 		$out['counts'] = $counts;
 		return $out;
+	}
+
+	/** A child the visitor can fill in: shown by the owner, the plan and the rules, and not computed. */
+	private static function can_answer(array $fields, array $idx, array $ignored, array $locked) {
+		$on = function ($v) { return in_array($v, array(true, 1, '1', 'true'), true); };
+		foreach ($idx as $i) {
+			$c = $fields[$i];
+			$type = strtolower(self::s($c, 'type'));
+			if (in_array($type, array('calc', 'hiddenfield', 'heading', 'html', 'link'), true) || in_array($type, $locked, true) || isset($ignored[(string) $c['id_']])) continue;
+			if (!$on($c['disabled'] ?? 0) && !$on($c['hidden'] ?? 0)) return true;
+		}
+		return false;
+	}
+	/** The row holds an answer (twin of is_required_value_filled_efb() of the page). */
+	private static function is_answer(array $row) {
+		$type = strtolower(self::s($row, 'type'));
+		if ($type === 'calc') return false;
+		if (isset($row['url']) && is_string($row['url']) && trim($row['url']) !== '') return true;
+		if (!empty($row['id_ob']) && (strpos($type, 'radio') !== false || strpos($type, 'checkbox') !== false || $type === 'yesno')) return true;
+		$v = $row['value'] ?? '';
+		if (is_array($v)) return (bool) $v;
+		$v = is_scalar($v) ? trim(str_replace('@efb!', '', (string) $v)) : '';
+		if ($type === 'switch') return in_array(strtolower($v), array('1', 'true', 'on', 'yes'), true);
+		return $v !== '' && $v !== '@file@';
 	}
 
 	/** Base id and row of a copy's id (an error's field), or null. */
