@@ -5897,6 +5897,7 @@ async function fun_validation_efb_v4(form_id) {
         }
       }
     }
+    if (row > 1 && s === -1 && valj_efb[row].type === 'blanks' && current_s_efb == valj_efb[row].step && efb_blanks_take_efb(valj_efb[row], form_id)) s = get_row_sendback_by_id_efb_v4(valj_efb[row].id_, form_id);
     // A slider always stands at a number: a required one that nobody moved is sent with the number the visitor saw.
     if (row > 1 && s === -1 && valj_efb[row].type === 'range' && valj_efb[row].required == true && current_s_efb == valj_efb[row].step) {
       const rg = efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_`);
@@ -5948,7 +5949,7 @@ async function fun_validation_efb_v4(form_id) {
         if (state == true) { state = false; idi = valj_efb[row].id_ , name_field = valj_efb[row].name }
         // Use custom required message if set, otherwise use default
         const fieldMsg = valj_efb[row].hasOwnProperty('customRequiredMsg') && valj_efb[row].customRequiredMsg.length > 0 ? valj_efb[row].customRequiredMsg : defaultMsg;
-        const msg = fieldMsg;
+        const msg = efb_part_missing_efb(valj_efb[row], form_id) ? efb_na_text_efb() : fieldMsg;
         if (el) {
           el.textContent = msg;
           show_msg_efb(el);
@@ -6066,7 +6067,7 @@ function efb_invalid_step_efb(form_id, first_id, only) {
   }
   // Only the map is left and it has too few points: the toast says that too, not "required fields".
   const map = items.length === 1 && window.efbMapsCheck ? efb_rows_efb(form_id).find((r) => r && r.id_ === items[0].id && r.type === 'maps') : null;
-  const own = map ? !efbMapsCheck(map, form_id) : items.length === 1 && (efb_file_failed_efb(items[0].id, form_id) || (typeof efbRecHeld === 'function' && efbRecHeld(items[0].id)) || items[0].message !== efb_var.text.enterTheValueThisField); // one field, one reason: the toast says it too
+  const own = map ? items[0].message === efb_na_text_efb() || !efbMapsCheck(map, form_id) : items.length === 1 && (efb_file_failed_efb(items[0].id, form_id) || (typeof efbRecHeld === 'function' && efbRecHeld(items[0].id)) || items[0].message !== efb_var.text.enterTheValueThisField); // one field, one reason: the toast says it too
   alert_message_efb(own ? efb_esc_text_efb(items[0].message) : only ? (efb_var.text.pleaseEnterVaildValue || 'Please enter a valid value.') : efb_var.text.fillrequiredfields, '', 8, 'warning');
   const id = items.length ? items[0].id : first_id;
   if (!id || id === 'null') return;
@@ -6098,6 +6099,22 @@ function efb_na_text_efb() {
   return m ? m[1] : (old || en);
 }
 
+/* WORLD-10: a field whose add-on script did not arrive (404, blocked) has nothing to fill in: no map drawn, a drawing board
+ * that neither the add-on nor the plain pad has wired yet. It is said so, not "This field is required." */
+function efb_part_missing_efb(row, form_id) {
+  if (row.type === 'maps') return Number(row.mark) > 0 && !Object.values(typeof maps_efb === 'object' && maps_efb || {}).some((m) => m && m.r && m.r.id_ === row.id_ && Number(m.form_id) === Number(form_id));
+  const pad = row.type === 'esign' ? efb_get_by_id_in_form_efb(form_id, `${row.id_}_`) : null;
+  return !!(pad && pad.dataset.board === '1' && !pad._efbSignBound);
+}
+/* Fill in the blanks without the add-on's script: its boxes are on the page, so what is typed in them is the answer all the same. */
+function efb_blanks_take_efb(row, form_id) {
+  const body = document.getElementById('body_efb_' + form_id);
+  if (window.EFBBlanks || !body) return false;
+  const ans = Array.from(body.querySelectorAll('.efb-fib-in')).filter((b) => b.dataset.vid === row.id_).map((b) => b.value.split('@efb!').join('')), empty = ans.filter((v) => !v.trim()).length;
+  if (!ans.length || empty === ans.length || (empty && Number(row.required) === 1)) return false;
+  fun_sendBack_emsFormBuilder({ id_: row.id_, name: row.name, id_ob: row.id_ + '_', amount: row.amount, type: 'blanks', value: ans.join('@efb!'), session: sessionPub_emsFormBuilder, form_id: form_id });
+  return true;
+}
 /* A page may print a jQuery of its own after this file: the calendars of the add-ons stay on the first one and are lent
  * to it. A calendar that cannot start leaves a box to type the date in, checked as usual; it never locks the form. */
 const efb_jq_efb = window.jQuery;

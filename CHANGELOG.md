@@ -44,6 +44,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this
   visitor, many from this network, or that the site could not store the file (Site Health then tells the owner).
   Tests: `tests/test-file-answers-visitor.js`, `tests/test-upload-address-wp.php`.
+* Fixed: with an add-on's script missing on the page (404, blocked), a required map or drawing board says "This part of the
+  form is not available right now." instead of "This field is required.", and words typed into the blanks are stored.
+  Test: `tests/test-addon-script-missing.js`.
 * Fixed: an entry with maps: each map has its field's name above it and its own list of places, can be moved and zoomed, and
   its places are in the CSV of the entry. A map that only shows a place no longer lets a visitor drag its marker.
   Tests: `tests/test-map-entry-viewer.js`, add-ons `tests/test-map-answer-browser.js`, `tests/test-map-field-markup.php`.
