@@ -9875,7 +9875,6 @@ function applySwitchOnColorEfb(parentId, color) {
   }
 
   const css = `
-    #${parentId} .efb.btn-toggle.active,
     [id="${parentId}"] .efb.btn-toggle.active {
       background-color: ${color} !important;
       border-color: ${color} !important;
@@ -9910,7 +9909,6 @@ function applySwitchHandleColorEfb(parentId, color) {
   }
 
   const css = `
-    #${parentId} .efb.btn-toggle > .handle,
     [id="${parentId}"] .efb.btn-toggle > .handle {
       background-color: ${color} !important;
     }
@@ -9945,7 +9943,6 @@ function applySwitchOffColorEfb(parentId, color) {
   }
 
   const css = `
-    #${parentId} .efb.btn-toggle:not(.active),
     [id="${parentId}"] .efb.btn-toggle:not(.active) {
       background-color: ${color} !important;
       border-color: ${color} !important;
