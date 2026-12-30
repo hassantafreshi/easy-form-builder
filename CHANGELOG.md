@@ -71,6 +71,13 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   ordinary entry without a payment; it had no button at all. The server decides it from the answers; while the payment
   field is shown, nothing but a payment is accepted.
   Tests: `tests/test-pay-hidden-by-rule.php`, `tests/test-pay-visitor-page.js`.
+* Added: after a cancelled or failed payment the form comes back filled in, so that one answer can be changed without typing
+  everything again. The answers stay in the visitor's own tab until the payment is made, never passwords, files, signatures,
+  card or national numbers; "Pay" and "Try again" still pay the stored order as long as nothing is changed. "Save and
+  continue later" now also puts back multiple selects, lists, priced choices, stars, yes / no and phone numbers.
+* Fixed: a priced radio or checkbox the owner ticked beforehand was shown as chosen but was missing in the total and in the
+  order.
+  Test: `tests/test-pay-visitor-page.js`.
 * Fixed: the notification mail of an order names what was bought ("Entry: Student (€9.50)", not only the price) and shows a
   price the visitor typed (it read 0.00). A matrix stands in the mail under its name with one answer per row, and in the
   entries export and list each row of a matrix has its own column ("Matrix › row"), also for older entries.

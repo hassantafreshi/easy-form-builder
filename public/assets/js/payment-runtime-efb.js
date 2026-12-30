@@ -196,6 +196,8 @@
       if (emIn) { emIn.addEventListener('change', recheck); emIn.addEventListener('input', function () { clearTimeout(wait); wait = setTimeout(recheck, 800); }); }
       // QA r6 G1-2: the server refused the code at Pay (used up, expired meanwhile): the box says why, the code is off.
       el._cpnRefused = function (m, quiet) { el._coupon = null; el._cpnText = ''; state(false); couponMsg(el, m, 'error'); refresh(el); if (!quiet) inp.focus(); };
+      /** The code of a payment that did not go through (answersBack()): in the box; counted again once an answer changes. */
+      el._cpnBack = function (code) { inp.value = code; el._cpnAgain = function () { el._cpnAgain = null; if (!el._coupon && inp.value) go('again'); }; };
       apply.addEventListener('click', go);
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } });
       rem.addEventListener('click', function () {
@@ -745,7 +747,7 @@
          el._retryable = d.code !== 'retry_unavailable'; refresh(el);
          return false;
       }
-      return follow(el, d.pay, fid);
+      return follow(el, d.pay, fid, true);
    }
 
    /** QA r21 (decision 22): the open payment of this tab, for a later load of this page (it showed an empty form: he could
@@ -761,10 +763,87 @@
    /** The field's last payment, for a request that wants to start another one; sure: he said twice that he has not paid. */
    var refOf = function (el) { return { uid: el._last.uid, sig: el._last.sig, sure: el._sure ? 1 : 0 }; };
    /** The answers were changed after a payment that did not go through: Pay sends the form, not the stored entry. */
-   function edited(el) { if (el._retryable) { el._retryable = false; el._stored = null; } }
+   function edited(el) { if (el._retryable) { el._retryable = false; el._stored = null; if (el._cpnAgain) el._cpnAgain(); } }
+
+   /* ---- the answers of a payment that did not go through --------------------- */
+
+   /**
+    * The page that comes back from the provider is a new one: the answers wait in this tab only (sessionStorage), bound to
+    * the payment's uid, and go when it is paid. Never passwords, files, recordings, signatures, card, account or national
+    * numbers (what a saved draft leaves out too: efb_draft_rows_efb()): those are named, to be filled in again.
+    * same: "Try again" for the same stored order: only the uid is new.
+    */
+   var KEPT = 'efb_pay_answers', TOUCHED = {};
+   function kept() { try { return JSON.parse(sessionStorage.getItem(KEPT)) || null; } catch (e) { return null; } }
+   function forget() { try { sessionStorage.removeItem(KEPT); } catch (e) { /* private mode */ } }
+   function keepAnswers(el, fid, uid, same) {
+      if (root.EFB_NO_LOCAL_SAVE || typeof efb_draft_rows_efb !== 'function') return;
+      try {
+         var old = same ? kept() : null;
+         if (!old || old.fid !== String(fid)) {
+            var all = sendRows(fid), secret = function (r) { return r.value === '@file@' || (typeof efb_mask_row_sensitive_efb === 'function' && efb_mask_row_sensitive_efb(r)); };
+            var own = all.find(function (r) { return r.id_ === el.getAttribute('data-pf'); });
+            old = {
+               fid: String(fid),
+               rows: efb_draft_rows_efb(fid).filter(function (r) { return !secret(r); }).concat(all.filter(function (r) { return r.type === 'prcfld'; }).map(function (r) { return { id_: r.id_, id_ob: r.id_ob, name: r.name, type: r.type, value: r.value, form_id: r.form_id }; })),
+               lost: all.filter(function (r) { return secret(r) || /^(password|file|dadfile|esign|(audio|video|screen)_recorder|image|document|media|allformat|zip)$/.test(r.type || ''); }).map(function (r) { return { id_: r.id_, name: r.name }; }),
+               amount: own ? String(own.value) : '', method: el._method || '', coupon: el._coupon && !el._cpnOff ? el._coupon.code : ''
+            };
+         }
+         old.uid = uid;
+         sessionStorage.setItem(KEPT, JSON.stringify(old));
+      } catch (e) { forget(); }
+   }
+
+   /** The answers back in the fields of the new page. Nothing the visitor has changed there meanwhile is touched, and "Try again"
+       still pays the stored order: only what he changes himself makes a new one (edited()). */
+   async function answersBack(uid) {
+      var a = kept(), fid = a && a.fid, body = document.getElementById('body_efb_' + fid);
+      if (!a || a.uid !== uid || !Array.isArray(a.rows) || !body || typeof efb_apply_saved_rows_efb !== 'function') return;
+      for (var n = 0; n < 400 && body.classList.contains('efb-waiting-' + fid); n++) await new Promise(function (r) { setTimeout(r, 50); });
+      var rows = a.rows, focus = document.activeElement, has = function (list, x) { return list.some(function (r) { return r.id_ === x.id_; }); };
+      if (TOUCHED[fid]) rows = rows.filter(function (r) { return !has(sendRows(fid), r); });
+      else await undoDefaults(fid, rows);
+      var skipped = await efb_apply_saved_rows_efb(fid, rows);
+      // Once more: a rule may have shown a field only after its answer was put back.
+      if ((structure(fid) || [{}])[0].logic_rules) skipped = await efb_apply_saved_rows_efb(fid, rows);
+      var el = current(fid), T1 = !TOUCHED[fid];
+      if (el && T1) {
+         if (a.amount) {
+            var pre = null, box = el.querySelector('[data-pf-el="amount"]'), other = box && box.querySelector('[data-pf-other]');
+            if (box) box.querySelectorAll('[data-pf-preset]').forEach(function (b) { if (b.getAttribute('data-pf-preset') === a.amount) pre = b; });
+            if (box) select(box, pre);
+            if (!pre && other) other.value = a.amount;
+            if (pre || other) setDonation(el, a.amount);
+         }
+         var m = a.method && el.querySelector('[data-pf-method="' + a.method.replace(/[^A-Za-z0-9_-]/g, '') + '"]'), sel = el.querySelector('[data-pf-method-select]');
+         if (m) m.click();
+         else if (sel && a.method) { sel.value = a.method; el._method = sel.value; }
+         if (a.coupon && el._cpnBack) el._cpnBack(a.coupon);
+      }
+      if (el) refresh(el);
+      var gone = (a.lost || []).concat(rows.filter(function (r) { return skipped.indexOf(r.id_) !== -1; }));
+      var names = typeof efb_skipped_names_efb === 'function' ? efb_skipped_names_efb(gone.map(function (r) { return r.id_; }), gone) : '';
+      if (names && typeof efb_draft_banner_efb === 'function') efb_draft_banner_efb(fid, efb_f11_text_efb('draftRestoredSome', 'Most of your saved answers were restored. Please fill in again: %s. Also enter files and passwords again.').replace('%s', names), 'info', false);
+      if (focus && focus !== document.activeElement && focus !== document.body && focus.focus) focus.focus({ preventScroll: true });
+   }
+   /** A default he had taken away (an unticked extra, an emptied text) is not in the kept answers: taken away again. */
+   async function undoDefaults(fid, rows) {
+      var now = sendRows(fid).slice();
+      for (var i = 0; i < now.length; i++) {
+         var r = now[i], n = r.id_ob ? document.getElementById(r.id_ob) : null, tick = n && n.type === 'checkbox';
+         if (!n || rows.some(function (x) { return x.id_ === r.id_ && (!tick || x.id_ob === r.id_ob); })) continue;
+         if (n.tagName === 'OPTION') n = n.closest('select');
+         if (tick || n.type === 'radio') n.checked = false;
+         else if (/^(SELECT|TEXTAREA|INPUT)$/.test(n.tagName) && n.type !== 'hidden' && n.type !== 'file') n.value = '';
+         else continue;
+         if (n.type === 'radio') remove_sendback_rows_by_field_id_efb(r.id_, fid);
+         else try { await handle_change_event_efb_v4(n, Number(fid)); } catch (e) { /* the form's own check */ }
+      }
+   }
 
    /** What the server answered for a new attempt (create or retry): the provider's page, an adapter, or polling. */
-   function follow(el, p, fid) {
+   function follow(el, p, fid, same) {
       el._last = { uid: p.uid, sig: p.sig };
       el._sure = 0;
       track(el);
@@ -773,6 +852,7 @@
       var banner = el.querySelector('[data-pf-el="test"]');
       if (banner) banner.hidden = !p.test_mode;
       try { sessionStorage.setItem('efb_pay_' + fid, p.uid); } catch (e) { /* private mode */ }
+      keepAnswers(el, fid, p.uid, same);
       var next = p.next || { type: 'none' };
       if (next.type === 'redirect' && next.url) {
          status(el, T('redirect'), 'info');
@@ -1009,6 +1089,7 @@
       keepOpen(null);
       if (st.state !== 'paid') hold(fid, false);
       if (st.state === 'paid') {
+         forget();
          if (el) { status(el, st.message || T('success'), 'ok'); el._last = null; el._retryable = false; } // a later order is a new one
          done(fid, st);
          return;
@@ -1106,7 +1187,7 @@
       return free ? null : st;
    }
 
-   async function returned() {
+   async function returned(same) {
       var qs = new URLSearchParams(location.search);
       // c: back through the provider's own cancel link, and the provider had just said that nothing was paid (handle_return()).
       var uid = qs.get('efb_pay'), sig = qs.get('efb_ps'), c = qs.get('efb_pc') === '1';
@@ -1117,7 +1198,7 @@
       keepOpen(ref);
       var st = await answer(ref);
       try { history.replaceState(history.state, '', addr(qs) + location.hash); } catch (e) { /* old browser */ }
-      if (!st || !st.form_id) { keepOpen(null); return; }
+      if (!st || !st.form_id) { keepOpen(null); if (!same) answersBack(uid); return; }
       var fid = String(st.form_id);
       // §25.4: back from the provider of the gateway the visitor chose.
       var radio = st.field_id ? document.querySelector('[data-pf-choose][data-formid="' + fid + '"] [data-pf-gw-choice][value="' + String(st.field_id).replace(/[^A-Za-z0-9_-]/g, '') + '"]') : null;
@@ -1132,6 +1213,7 @@
          el.scrollIntoView({ block: 'center' });
       }
       if (!el && st.state !== 'paid') { LATE = true; return; } // the form may be drawn later (a pop-up): asked again then
+      if (st.state !== 'paid' && !same) answersBack(uid); // (same: the page as he left it, still filled in)
       if (ref.got && el) { // the visitor said that he has not paid, before the first answer came
          if (ref.got.code) earlier(el, fid, ref, ref.got); else settle(el, fid, ref, ref.got);
          return;
@@ -1157,7 +1239,7 @@
    // Back to a page the browser kept as it was left for the provider: what became of that payment, with the form still filled in.
    root.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
-      document.querySelectorAll('.efb-pf[data-formid]').forEach(function (el) { if (el._left && el._last) { el._left = false; keepLeft(el); returned(); } });
+      document.querySelectorAll('.efb-pf[data-formid]').forEach(function (el) { if (el._left && el._last) { el._left = false; keepLeft(el); returned(true); } });
    });
 
    var timer = null;
@@ -1168,7 +1250,7 @@
    ['change', 'input', 'click', 'keyup'].forEach(function (t) { document.addEventListener(t, schedule, true); });
    ['change', 'input'].forEach(function (t) { document.addEventListener(t, function (e) {
       var n = e.isTrusted && e.target.closest ? e.target : null, body = n && n.closest('[id^="body_efb_"]');
-      if (body && (n.closest('[data-pf-other]') || !n.closest('.efb-pf,[data-pf-choose]'))) body.querySelectorAll('.efb-pf[data-formid]').forEach(edited);
+      if (body && (n.closest('[data-pf-other]') || !n.closest('.efb-pf,[data-pf-choose]'))) { TOUCHED[body.id.slice(9)] = true; body.querySelectorAll('.efb-pf[data-formid]').forEach(edited); }
    }, true); });
 
    root.EFBPay = {

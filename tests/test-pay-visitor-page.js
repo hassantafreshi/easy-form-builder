@@ -1,7 +1,10 @@
 /**
  * The payment field on the visitor's page (Chromium; core's real payment-core-efb.js, payment-runtime-efb.js and
  * payment-field-efb.css; efb_pay_fields_skipped_efb() taken out of core-efb.js; the server's answers come from the test):
- *  1 while a Conditional Logic rule hides the payment field the form's own Submit is there (also with steps), and only then.
+ *  1 while a Conditional Logic rule hides the payment field the form's own Submit is there (also with steps), and only then;
+ *  2 the answers come back after a cancelled or failed payment: kept in this tab for that payment only, without passwords,
+ *    files and signatures; Pay still pays the stored order until the visitor changes an answer; gone once it is paid;
+ *  3 a saved multiple select, and a priced choice the owner ticked beforehand, are in the order.
  *
  * Run: node tests/test-pay-visitor-page.js   (EFB_CHROMIUM picks a browser build)
  */
@@ -30,19 +33,21 @@ const ORIGIN = 'https://site.example';
 (async () => {
   const browser = await launch();
   /** A page with one payment form (id 9). steps: the payment field is on the last of them. */
-  const open = async ({ steps = 1, form, fields = '', extra = '' }) => {
-    const page = await browser.newPage();
+  const open = async ({ steps = 1, form, fields = '', extra = '', back = null, query = '' }) => {
+    const page = back || await browser.newPage();
     page.calls = [];
+    if (back) await page.unroute('**/*');
     await page.route('**/*', async (route) => {
       const u = route.request().url();
       if (!/wp-json/.test(u)) return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' });
-      page.calls.push({ route: u.split('/payments/')[1], body: JSON.parse(route.request().postData() || 'null') });
-      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(page.answer || { state: 'pending' }) });
+      const name = u.split('/payments/')[1].split('?')[0];
+      page.calls.push({ route: name, body: JSON.parse(route.request().postData() || 'null') });
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify((page.answers || {})[name] || { state: 'pending' }) });
     });
-    await page.goto(ORIGIN + '/');
+    await page.goto(ORIGIN + '/' + query);
     const pf = form.find((x) => x.type === 'gwa');
     const r = core.resolve(pf, form[0], { methods: [['card', 'Card']], logos: [] });
-    const html = core.html(r, core.texts(pf, 'en_US', { btn: 'Pay %amount%', secure: 's', summary: 'S', methods: 'M', pending: 'P', success: 'OK', fail: 'F', redirect: 'R', test: 'T', amount: 'A', other: 'O', total: 'Total' }), { gateway: 'gwa', field_id: 'pf', form_id: 9 });
+    const html = core.html(r, core.texts(pf, 'en_US', { btn: 'Pay %amount%', secure: 's', summary: 'S', methods: 'M', pending: 'P', success: 'OK', fail: 'F', redirect: 'R', test: 'T', amount: 'A', other: 'O', total: 'Total' }), { id: 'pf', gateway: 'gwa', form_id: '9', label: 'Pay', test: true });
     await page.evaluate(({ html, form, steps, fields }) => {
       let h = '';
       for (let i = 1; i <= steps; i++) h += `<fieldset data-step="step-${i}-efb"${i > 1 ? ' class="d-none"' : ''}>` + (i === 1 ? fields : '') + (i === steps ? `<div id="pf" aria-hidden="false">${html}</div>` : '') + '</fieldset>';
@@ -87,6 +92,76 @@ const ORIGIN = 'https://site.example';
   t('1: on the last one Pay takes the place of Submit', [await seen(page, '[data-pf-pay]'), await seen(page, '#next_efb')], [true, false]);
   await rule(page, { hidden_fields: ['pf'], ignored_fields: ['pf'] }, true);
   t('1: hidden there: Submit is back', await seen(page, '#next_efb'), true);
+  await page.close();
+
+  /* 2: the answers come back */
+  const uid = 'C'.repeat(22), sig = 'b'.repeat(32), order = { uid, sig, gateway: 'gwa', status: 'pending', next: { type: 'redirect', url: ORIGIN + '/provider' }, test_mode: true, total_minor: 1000, currency: 'EUR' };
+  const form3 = [form[0], { id_: 'em', type: 'email', name: 'E-mail', step: 1 }, { id_: 'x', type: 'payCheckbox', name: 'Extras', step: 1 }, { id_: 'x1', type: 'option', parent: 'x', value: 'Towel', price: '2' }, form[1]];
+  const fields = '<input id="em_" type="email" value=""><input id="x1" type="checkbox" value="Towel" checked>';
+  // core-efb.js's own parts, and the page's change handler as far as it matters here.
+  const parts = ['efb_draft_rows_efb', 'efb_skipped_names_efb', 'efb_f11_text_efb', 'remove_sendback_rows_by_field_id_efb'].map(fn).join('\n') + `
+    const EFB_DRAFT_NOT_SAVED = ${JS('public/assets/js/core-efb.js').match(/const EFB_DRAFT_NOT_SAVED = (\[[\s\S]*?\]);/)[1]};
+    window.efb_sendback_for_storage_efb = (r) => JSON.stringify(r);
+    window.handle_change_event_efb_v4 = async (el, fid) => { if (el.type === 'checkbox' && !el.checked) sendBack_emsFormBuilder_pub = sendBack_emsFormBuilder_pub.filter((r) => r.id_ob !== el.id); };
+    window.applied = []; window.efb_apply_saved_rows_efb = async (fid, rows) => { rows.forEach((r) => { applied.push(r.id_ + '=' + r.value); const n = document.getElementById(r.id_ob); if (n && n.type !== 'checkbox') n.value = r.value; }); return []; };
+    window.efb_draft_banner_efb = (fid, text) => { window.banner = text; };
+    document.getElementById('btn_send_efb').addEventListener('click', () => window.EFBPay.submit({ sid: 'sid1', id: 9 }, 9));`;
+  page = await open({ form: form3, fields, extra: parts });
+  page.answers = { create: { success: true, data: { success: true, pay: order } } };
+  await page.evaluate(() => {
+    const r = (id_, type, value, o) => sendBack_emsFormBuilder_pub.push(Object.assign({ id_, id_ob: id_ + '_', type, value, name: id_, form_id: 9 }, o));
+    window.efb_mask_row_sensitive_efb = undefined;
+    r('em', 'email', 'a@b.test'); r('pw', 'password', 'secret-1'); r('ph', 'image/png', '@file@', { name: 'Photo', url: 'https://site.example/x.png' }); r('sg', 'esign', 'data:image/png;base64,AAAA', { name: 'Signature' }); r('g', 'prcfld', '3.50', { price: '3.50' });
+    r('em', 'email', 'other form', { form_id: 8 });
+  });
+  await Promise.all([page.waitForURL(ORIGIN + '/provider'), page.click('[data-pf-pay]')]);
+  const keptRaw = await page.evaluate(() => sessionStorage.getItem('efb_pay_answers') || '');
+  const kept = keptRaw ? JSON.parse(keptRaw) : { rows: [] };
+  t('2: kept for this payment: the answers of this form, the typed price among them', [kept.uid, kept.rows.map((r) => r.id_ + '=' + r.value)], [uid, ['em=a@b.test', 'g=3.50']]);
+  t('2: never a password, a file or a signature, not anywhere in the browser', [/secret-1|x\.png|base64/.test(keptRaw), await page.evaluate(() => /secret-1|base64/.test(JSON.stringify(Object.assign({}, localStorage))))], [false, false]);
+
+  const again = { efb_pay: uid, efb_ps: sig, efb_pc: '1' };
+  const st = { state: 'failed', form_id: 9, field_id: 'pf', can_retry: true, total_minor: 1350, currency: 'EUR', message: 'Not completed' };
+  const comeBack = async (state, over) => {
+    page.answers = { status: Object.assign({}, st, { state }, over), create: { success: true, data: { success: true, pay: order } }, retry: { success: true, data: { success: true, pay: Object.assign({}, order, { uid: 'R'.repeat(22) }) } } };
+    // The page starts with the owner's defaults: "Towel" ticked, which the visitor had taken away.
+    await open({ back: page, query: '?' + new URLSearchParams(again), form: form3, fields, extra: parts + "sendBack_emsFormBuilder_pub.push({id_:'x',id_ob:'x1',type:'payCheckbox',value:'Towel',price:'2',form_id:9});" });
+    await page.waitForTimeout(500);
+  };
+  await comeBack('failed');
+  t('2: a failed payment: the answers are back in the form', [await page.evaluate(() => applied), await page.inputValue('#em_')], [['em=a@b.test', 'g=3.50'], 'a@b.test']);
+  t('2: … a default he had taken away stays away', [await page.isChecked('#x1'), await page.evaluate(() => sendBack_emsFormBuilder_pub.length)], [false, 0]);
+  t('2: … and what cannot be kept is named', await page.evaluate(() => /pw.*Photo.*Signature|Photo.*Signature/.test(window.banner || '')), true);
+  await Promise.all([page.waitForURL(ORIGIN + '/provider'), page.click('[data-pf-pay]')]);
+  t('2: Pay without a change pays the stored order, no second one', page.calls.filter((c) => c.route !== 'status').map((c) => c.route), ['retry']);
+  t('2: … and the kept answers follow the new attempt', await page.evaluate(() => { const k = JSON.parse(sessionStorage.getItem('efb_pay_answers')); return [k.uid[0], k.rows.length]; }), ['R', 2]);
+
+  again.efb_pay = 'R'.repeat(22);
+  await comeBack('failed');
+  await page.click('#em_'); await page.keyboard.type('x');
+  await Promise.all([page.waitForURL(ORIGIN + '/provider'), page.click('[data-pf-pay]')]);
+  const sent = page.calls.filter((c) => c.route !== 'status');
+  t('2: after a change the form is sent, with the earlier payment named so that the server closes it', [sent.map((c) => c.route), sent[0].body.pay.prev && sent[0].body.pay.prev.uid], [['create'], 'R'.repeat(22)]);
+
+  again.efb_pay = 'Z'.repeat(22);
+  await comeBack('failed');
+  t('2: another payment gets no answers of this one', await page.evaluate(() => applied), []);
+  again.efb_pay = uid;
+  await comeBack('paid', { track: 'T1' });
+  t('2: paid: nothing filled in, nothing kept', await page.evaluate(() => [applied, sessionStorage.getItem('efb_pay_answers')]), [[], null]);
+  await page.close();
+
+  /* 3: a saved multiple select, and choices ticked beforehand */
+  page = await open({ form, extra: ['efb_restore_multiselect_efb', 'remove_sendback_rows_by_field_id_efb'].map(fn).join('\n') + `
+    window.efb_sendback_for_storage_efb = (r) => JSON.stringify(r); window.sessionPub_emsFormBuilder = 's';
+    document.body.insertAdjacentHTML('beforeend', '<div class="efblist inplist payefb" data-vid="d"></div>');
+    window.get_structure_by_form_id_efb = () => [{ type: 'payment' }, { id_: 'd', type: 'payMultiselect', name: 'Days', amount: 1 }, { id_: 'o1', parent: 'd', type: 'option', value: 'Tue', price: '4' }, { id_: 'o2', parent: 'd', type: 'option', value: 'Wed', price: '6.5' }];
+    window.ms_set_efb = (box, ids) => { window.shown = ids; }; window.fun_sendBack_emsFormBuilder = (o) => sendBack_emsFormBuilder_pub.push(o); window.fun_total_pay_efb = () => { window.totals = (window.totals || 0) + 1; };` });
+  const ms = (row) => page.evaluate((row) => { const ok = efb_restore_multiselect_efb(Object.assign({ id_: 'd', type: 'payMultiselect', form_id: 9 }, row), 9); return [ok, window.shown, sendBack_emsFormBuilder_pub.map((r) => [r.value, r.price, r.ids])]; }, row);
+  t('3: a saved multiple select is back with the prices the form has now', await ms({ value: 'Tue@efb!Wed@efb!', ids: 'o1,o2', price: 0.01 }), [true, ['o1', 'o2'], [['Tue@efb!Wed@efb!', 10.5, 'o1,o2']]]);
+  t('3: … once, also when it is put back twice', (await ms({ value: 'Tue@efb!Wed@efb!', ids: 'o1,o2' }))[2].length, 1);
+  t('3: a choice the form no longer has: said, nothing half filled in', (await ms({ value: 'Tue@efb!Fri@efb!' }))[0], false);
+  t('3: a priced choice ticked beforehand goes through the change handler when the page starts, like every default', /if \(el\.checked\) handle_change_event_efb_v4\(el, form_id\);\s*else fun_total_pay_efb\(form_id\)/.test(JS('public/assets/js/core-efb.js')), true);
   await page.close();
 
   await browser.close();

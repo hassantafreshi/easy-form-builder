@@ -513,7 +513,9 @@ function efb_init_fields_in_efb(root) {
 
           }
         }
-        fun_total_pay_efb(form_id)
+        // A priced choice the owner ticked beforehand is an answer like any other default: in the total and in the order.
+        if (el.checked) handle_change_event_efb_v4(el, form_id);
+        else fun_total_pay_efb(form_id)
       }else if (el.type != "submit") {
         switch (el.type) {
           case "text":
@@ -2226,7 +2228,7 @@ function efb_offline_addon_active_efb() {
  * visitor can press Send once online. Only plain fields are filled, through
  * the normal change handler so every check and rule runs. Payment forms keep
  * their own return path. */
-const EFB_RESTORABLE_FIELD_TYPES = ['text', 'email', 'url', 'number', 'date', 'color', 'range', 'textarea', 'firstName', 'lastName', 'tel', 'radio', 'checkbox', 'select', 'pdate', 'ardate'];
+const EFB_RESTORABLE_FIELD_TYPES = ['text', 'email', 'url', 'number', 'date', 'color', 'range', 'textarea', 'firstName', 'lastName', 'tel', 'radio', 'checkbox', 'select', 'pdate', 'ardate', 'mobile', 'address_line', 'postalcode', 'imgRadio', 'payRadio', 'payCheckbox', 'paySelect', 'prcfld'];
 async function efb_restore_offline_answers_efb() {
   const rows = efb_stored_answers_at_load_efb;
   efb_stored_answers_at_load_efb = [];
@@ -2264,11 +2266,21 @@ function efb_skipped_names_efb(skipped, rows) {
  * the rows it could not show (types that draw their own UI): the visitor fills those again. */
 async function efb_apply_saved_rows_efb(fid, rows) {
   fid = Number(fid);
-  const skipped = [];
+  const skipped = [], phones = [];
   // F09: repeater rows first get their rows, then each saved answer names the copy of its row.
   if (window.EFBRepeater && typeof window.EFBRepeater.restore === 'function') { try { rows = window.EFBRepeater.restore(fid, rows); } catch (e) {} }
   for (const row of (Array.isArray(rows) ? rows : [])) {
-      if (!row || typeof row !== 'object' || Number(row.form_id) !== fid || !row.id_ob) continue;
+      if (!row || typeof row !== 'object' || Number(row.form_id) !== fid) continue;
+      if (row.type === 'multiselect' || row.type === 'payMultiselect') { if (!efb_restore_multiselect_efb(row, fid)) skipped.push(row.id_); continue; }
+      if (row.type === 'rating') {
+        const star = document.getElementById(row.id_ + '-star' + parseInt(row.value, 10));
+        if (star && !star.disabled) { if (!star.checked) star.click(); } else skipped.push(row.id_);
+        continue;
+      }
+      if (!row.id_ob) { if (['calc', 'ttlprc', 'repeater', 'hiddenField'].indexOf(String(row.type || '')) === -1) skipped.push(row.id_); continue; }
+      // Yes / No through its own button, so the visitor sees what is chosen.
+      const yn = row.type === 'yesNo' && /_[12]$/.test(row.id_ob) ? document.getElementById(row.id_ + '_b' + row.id_ob.slice(-2)) : null;
+      if (yn && !yn.classList.contains('disabled') && typeof yesNoGetEFB === 'function') { yesNoGetEFB(row.value, row.id_, yn.id, fid); continue; }
       // F05: an "Other" text and a ranking go back through their own controls.
       if (window.EfbChoices && window.EfbChoices.restoreRow(row, fid)) continue;
       // S21: an add-on field (fill-in-the-blanks) puts its own answer back in its boxes.
@@ -2297,9 +2309,13 @@ async function efb_apply_saved_rows_efb(fid, rows) {
         continue;
       }
       if (EFB_RESTORABLE_FIELD_TYPES.indexOf(String(row.type || '')) === -1) { skipped.push(row.id_); continue; }
-      const el = document.getElementById(row.id_ob);
+      let el = document.getElementById(row.id_ob);
+      // The row of a list names the choice, the one of a phone field its frame.
+      const box = !el || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? document.getElementById(row.id_ + '_options') || document.getElementById(row.id_ + '_') : null;
+      if (box && /^(INPUT|SELECT)$/.test(box.tagName)) el = box;
       // F08 §4.5: a value from the page address wins over a saved draft.
       if (el && el.getAttribute && el.getAttribute('data-efb-prefilled') === '1') continue;
+      if (el && !el.disabled && !el.readOnly && el.classList.contains('intlPhone') && typeof window.intlTelInput === 'function') { phones.push([row, el]); continue; }
       if (!el || el.disabled || el.readOnly || el.classList.contains('intlPhone')) { skipped.push(row.id_); continue; }
       if (el.dataset && el.dataset.formid && Number(el.dataset.formid) !== fid) continue;
       const tag = el.tagName;
@@ -2326,7 +2342,54 @@ async function efb_apply_saved_rows_efb(fid, rows) {
       const qb = row.qty ? document.getElementById(el.id + '_chl') : null;
       if (qb && !qb.disabled) { qb.value = row.qty; try { await handle_change_event_efb_v4(qb, fid); } catch (e) {} }
   }
+  for (const [row, el] of phones) if (!(await efb_restore_phone_efb(row, el, fid))) skipped.push(row.id_);
   return skipped;
+}
+/* A saved number back in a phone field with the country list, through its widget (it starts a little after the page and
+ * loads its number rules later): the country shows, and its own check on leaving the field stores the answer. */
+async function efb_restore_phone_efb(row, el, fid) {
+  const stored = () => { const i = get_row_sendback_by_id_efb_v4(row.id_, fid); return i !== -1 && sendBack_emsFormBuilder_pub[i].value === row.value; };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  if (!/^\+\d{5,}$/.test(String(row.value || ''))) return false;
+  for (let n = 0; n < 25 && !stored(); n++) {
+    if (el.value && !el.dataset.efbRestored) return false; // the visitor is typing there
+    const iti = typeof window.intlTelInput.getInstance === 'function' ? window.intlTelInput.getInstance(el) : null;
+    if (iti) {
+      try {
+        await Promise.race([iti.promise, wait(3000)]);
+        el.dataset.efbRestored = '1';
+        iti.setNumber(row.value);
+        el.dispatchEvent(new Event('blur'));
+      } catch (e) { return false; }
+      if (stored()) break;
+    }
+    await wait(200);
+  }
+  delete el.dataset.efbRestored;
+  return stored();
+}
+/* A saved multiple select back in its list, by the choices the form has now; the prices are the form's own. */
+function efb_restore_multiselect_efb(row, fid) {
+  const box = document.querySelector('.efblist.inplist[data-vid="' + String(row.id_ || '').replace(/[^\w-]/g, '') + '"]');
+  const stru = get_structure_by_form_id_efb(fid);
+  const f = Array.isArray(stru) ? stru.find((x) => x && x.id_ === row.id_) : null;
+  if (!box || !f || box.classList.contains('disabled') || typeof ms_set_efb !== 'function') return false;
+  const want = String(row.value || '').split('@efb!').map((x) => x.trim()).filter(Boolean), ids = String(row.ids || '').split(',').filter(Boolean);
+  const all = stru.filter((x) => x && x.type === 'option' && x.parent === row.id_);
+  const picked = ids.length ? all.filter((o) => ids.includes(String(o.id_))) : all.filter((o) => want.includes(String(o.value).trim()));
+  if (!picked.length || picked.length < want.length) return false;
+  ms_set_efb(box, picked.map((o) => o.id_));
+  box.classList.add('border-success');
+  const o = { id_: row.id_, name: f.name, amount: f.amount, type: f.type, value: picked.map((x) => x.value + '@efb!').join(''), session: sessionPub_emsFormBuilder, form_id: fid };
+  if (stru[0] && stru[0].type === 'payment' && box.classList.contains('payefb')) {
+    const price = picked.reduce((s, x) => s + (parseFloat(x.price) || 0), 0);
+    if (price > 0) { o.price = price; o.ids = picked.map((x) => x.id_).join(','); }
+  }
+  remove_sendback_rows_by_field_id_efb(row.id_, fid); // the same list stored twice would take it back
+  fun_sendBack_emsFormBuilder(o);
+  if (o.price && typeof fun_total_pay_efb === 'function') fun_total_pay_efb(fid);
+  if (typeof updateStepButtonState_efb === 'function') updateStepButtonState_efb(fid);
+  return true;
 }
 function efb_get_error_panel_efb() {
   return window.EFB_ERROR_PANEL || (typeof EFB_ERROR_PANEL !== 'undefined' ? EFB_ERROR_PANEL : null);
