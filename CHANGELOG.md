@@ -25,6 +25,12 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   letter), two choices with the same text are two answers, and a Box Checklist is checked like every other field: an answered
   or optional one is never "required", a required empty one says it at itself and stops Next and Send.
   Tests: `tests/test-page-choice-answers.js`, `tests/test-visitor-rows-wp.php`.
+* Fixed: every ordinary web address is taken: long endings (`.photography`), other alphabets, capitals, `[ ] | $` in it and
+  spaces around it (they were refused with "Protocol is required"); that sentence now stands only when the protocol is
+  missing. A password that is too short or emptied again is no answer any more (it was sent as `0`), the length limits of
+  phone, password, web address and e-mail are said by the page at once, with their number, and an e-mail address is stored
+  as it was typed or refused at its field, never changed into another one; an `&` in it is taken.
+  Tests: `tests/test-page-typed-answers.js`, `tests/test-visitor-rows-wp.php`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

@@ -1394,7 +1394,9 @@ function valid_email_emsFormBuilder(el) {
   }
   const msg = ajax_object_efm.text.enterTheEmail;
   let check = 0;
-  const format =/^[a-zA-Z0-9._%+'-]+@[a-zA-Z0-9.-]+\.(?:[a-zA-Z]{2,}|xn--[a-zA-Z0-9-]+)$/;
+  // As the server (sanitize_email() must leave it as it is): no dot at an end or twice, no "-" at an end of a part of the domain.
+  const atom = "[a-zA-Z0-9_%+'&!#$*/=?^|~-]+";
+  const format = new RegExp(`^${atom}(?:\\.${atom})*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+(?:[a-zA-Z]{2,}|xn--[a-zA-Z0-9-]*[a-zA-Z0-9])$`);
   check += el.value.match(format) ? 0 : 1;
   const form_id = el.dataset.formid || 0;
   if (check > 0) {
@@ -1489,8 +1491,10 @@ function valid_typed_value_efb(type, el) {
     if (!r.ok) efb_mask_error_efb(el, r.code, fd);
     return r.ok;
   }
-  if (type == 'email') return valid_email_emsFormBuilder(el);
-  if (type == 'tel') return valid_phone_emsFormBuilder(el);
+  if (type == 'email') return valid_email_emsFormBuilder(el) && efb_typed_length_efb(el, el.value);
+  if (type == 'tel') return valid_phone_emsFormBuilder(el) && efb_typed_length_efb(el, sanitize_text_efb(el.value));
+  if (type == 'password') return valid_password_emsFormBuilder(el) && efb_typed_length_efb(el, el.value);
+  if (type == 'url') { const u = efb_web_address_efb(el.value); return u.ok && efb_typed_length_efb(el, u.value); }
   if (type == 'number' && el.dataset && el.dataset.num === '1' && window.EFBCalc) {
     const nr = efb_num_check_efb(el, null);
     return !!(nr.empty || nr.ok);
@@ -1502,13 +1506,41 @@ function valid_typed_value_efb(type, el) {
     const max = el.hasAttribute('maxlength') ? el.maxLength : 0;
     return !(max > 0 && n > max);
   }
-  return /^https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?!&\/=;',]*)$/.test(el.value);
+  return true;
+}
+/* A web address by the server's rule (_Public::validate_rows_efb(), case 'url'): http or https in any letters and a host
+ * with a dot, in any alphabet. The signs sanitize_url() would drop or change travel as their %xx codes, the rest as typed. */
+function efb_web_address_efb(typed) {
+  const v = String(typed == null ? '' : typed).trim();
+  if (!/^https?:\/\//i.test(v)) return { ok: false, value: '', msg: efb_var.text.enterValidURL };
+  let host = '';
+  try { host = new URL(v).hostname; } catch (e) { host = ''; }
+  if (!/[^.]\.[^.]/.test(host) || /[%\s]/.test(host)) return { ok: false, value: '', msg: efb_var.text.pleaseEnterVaildValue || efb_var.text.enterValidURL };
+  return { ok: true, value: v.replace(/[\s"<>\\^`{}]/g, encodeURIComponent), msg: '' };
+}
+/* The length limits of a typed e-mail, phone, password or web address, as the server measures them; the sentence with
+ * the number stands at the field. A field whose limits belong to its F03 rules is measured there. */
+function efb_typed_length_efb(el, value) {
+  const form_id = el.dataset.formid || 0;
+  const ob = (get_structure_by_form_id_efb(form_id) || []).find((x) => x && x.id_ === el.dataset.vid);
+  if (efb_rules_owns_length_efb(ob, form_id)) return true;
+  const n = Array.from(String(value)).length;
+  const min = el.minLength > 0 ? el.minLength : 0, max = el.maxLength > 0 ? el.maxLength : 0;
+  if (!(n < min || (max > 0 && n > max))) return true;
+  el.className = colorBorderChangerEfb(el.className, "border-danger");
+  const m = document.getElementById(`${el.id}-message`);
+  if (m) {
+    m.textContent = n < min ? efb_var.text.mmplen.replace('NN', efb_num_efb(min)) : efb_var.text.mmxplen.replace('NN', efb_num_efb(max));
+    show_msg_efb(m);
+  }
+  return false;
 }
 function valid_password_emsFormBuilder(el) {
   let check = 0;
   const id = el.id;
   const form_id = el.dataset.formid || 0;
-  const msg = efb_var.text.enterThePassword;
+  // The sentence of the account rule (8 characters, a number, a capital) is true in a registration form only.
+  const msg = /RegisterEFB_?$/.test(id) || !efb_var.text.mmplen ? efb_var.text.enterThePassword : efb_var.text.mmplen.replace('NN', efb_num_efb(Math.max(3, el.minLength)));
   if (el.value.length < 3) {
     el.className = colorBorderChangerEfb(el.className, "border-danger");
     const i = get_row_sendback_by_id_efb_v4(el.dataset.vid,form_id);
@@ -5004,25 +5036,24 @@ async function handle_change_event_efb_v4(el ,form_id=0){
         }
       }
       break;
-    case 'url':
-      vd = document.getElementById(`${el.id}-message`)
-      const che = el.value.match(/^https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?!&\/=;',]*)$/g);
-      if(el.value.length==0){
-        el_empty_value(id_);
-      } else if (che == null) {
-        valid = false;
-        el.className = colorBorderChangerEfb(el.className, "border-danger");
-        vd.textContent = efb_var.text.enterValidURL;
-        show_msg_efb(vd);
-         sendback_state_handler_efb_v4(id_,false,0,form_id)
-        delete_by_id(id_);
-      } else {
-        valid = true;
-        value = el.value;
+    case 'url': {
+      if (el.value.trim() === '') { el_empty_value(id_); return; }
+      const web = efb_web_address_efb(el.value);
+      if (web.ok && el.value !== el.value.trim()) el.value = el.value.trim();
+      state = web.ok && efb_typed_length_efb(el, web.value);
+      vd = document.getElementById(`${el.id}-message`);
+      if (state) {
+        value = web.value;
         hide_msg_efb(vd);
         el.className = colorBorderChangerEfb(el.className, "border-success");
+      } else {
+        el.className = colorBorderChangerEfb(el.className, "border-danger");
+        if (!web.ok) { vd.textContent = web.msg; show_msg_efb(vd); }
+        sendback_state_handler_efb_v4(id_,false,0,form_id);
+        delete_by_id(id_);
       }
       break;
+    }
     case "checkbox":
     case "radio":
       value = sanitize_text_efb(el.value);
@@ -5097,21 +5128,25 @@ async function handle_change_event_efb_v4(el ,form_id=0){
       break;
     case "email":
       if(el.value.length==0){ el_empty_value(id_); return;}
-      state = valid_email_emsFormBuilder(el);
+      state = valid_typed_value_efb('email', el);
       value = state == true ? sanitize_text_efb(el.value) : '';
+      if (!state) { sendback_state_handler_efb_v4(id_,false,0,form_id); delete_by_id(id_); }
       break;
     case "tel":
       // An empty optional phone is valid: stop here like email/text do, or the
       // check below marks it invalid again and Next/Send refuse the form.
       if(el.value.length==0){ el_empty_value(id_); return;}
-      state = valid_phone_emsFormBuilder(el);
+      state = valid_typed_value_efb('tel', el);
       value = state == true ? sanitize_text_efb(el.value) : '';
+      if (!state) { sendback_state_handler_efb_v4(id_,false,0,form_id); delete_by_id(id_); }
       break;
     case "password":
-      state = valid_password_emsFormBuilder(el);
+      if (el.value.length == 0) { el_empty_value(id_); return; }
+      state = valid_typed_value_efb('password', el);
       // As typed: the text sanitizer drops "%41" and rewrites "<", which gave
       // the account a different password from the one the visitor chose.
-      value = state == true ? el.value : '0';
+      value = state == true ? el.value : '';
+      if (!state) { sendback_state_handler_efb_v4(id_,false,0,form_id); delete_by_id(id_); }
       break;
     case "select-multiple":
       const parents = el.name;
@@ -5456,7 +5491,7 @@ async function fun_validation_efb_v4(form_id) {
       continue;
     }
     const masked_row_efb = row > 1 && typeof valj_efb[row].mask_preset === 'string' && valj_efb[row].mask_preset !== '';
-    if (row > 1 && (masked_row_efb || ['email', 'tel', 'url', 'number'].includes(valj_efb[row].type)) && current_s_efb == valj_efb[row].step) {
+    if (row > 1 && (masked_row_efb || ['email', 'tel', 'url', 'number', 'password'].includes(valj_efb[row].type)) && current_s_efb == valj_efb[row].step) {
       // The same holds for phone, URL, number and masked (F01) fields: their change handlers drop an invalid value too.
       const typedEl = efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_`);
       if (typedEl && typeof typedEl.value === 'string' && typedEl.value.trim() !== '' && !valid_typed_value_efb(masked_row_efb ? 'masked' : valj_efb[row].type, typedEl)) {

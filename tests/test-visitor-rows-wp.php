@@ -2,7 +2,10 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 /**
  * The visitor's answers as the server keeps them (_Public::validate_rows_efb() on a real WordPress, nothing is written):
- *  1 a Multiple Select with two choices of the same text: as many answers as were sent, never more.
+ *  1 a Multiple Select with two choices of the same text: as many answers as were sent, never more;
+ *  2 an e-mail address is stored as typed or refused at its field, never as another address;
+ *  3 a web address in any alphabet, with [ ] | $ and in capitals is stored as sent, its length counts characters; what is
+ *    no http(s) address is refused, and what is stored comes out as harmless text.
  *
  * Run: php tests/test-visitor-rows-wp.php
  */
@@ -36,6 +39,29 @@ foreach (array('two equal names' => 'Red@efb!Red@efb!', 'one of two equal names'
 t('1 a name that is no choice is dropped', $run($ms, $ans('Red@efb!Green@efb!'))[1], array('Red@efb!'));
 t('1 three equal names, two choices: two', $run($ms, $ans('Red@efb!Red@efb!Red@efb!'))[1], array('Red@efb!Red@efb!'));
 t('1 only unknown names: refused at the field', array_slice($run($ms, $ans('Green@efb!')), 0, 3), array(false, array(null), 'ms'));
+
+/* 2 e-mail */
+$one = static function ($type, $v, $x = array()) use ($run) { return $run(array(array('id_' => 'f', 'type' => $type, 'name' => 'Field') + $x), array(array('id_' => 'f', 'type' => $type, 'name' => 'Field', 'value' => $v))); };
+foreach (array('mary@example.com', 'r&d@company.com', "o'neil+x@example.co.uk", 'mary@example.xn--p1ai') as $v) t("2 $v: stored as typed", array_slice($one('email', $v), 0, 2), array(true, array($v)));
+t('2 Persian digits and direction marks: read as meant', $one('email', "\u{200E}mary۱۲@example.com ")[1], array('mary12@example.com'));
+foreach (array('mary@-example.com', 'mary@example-.com', 'mary@müller.de', 'Mary <mary@example.com>', 'mary@example.com.', '.mary@example.com', "mary@example.com\nBcc: x@example.com", '<script>@example.com', 'mary') as $v) {
+	$r = $one('email', $v);
+	t('2 ' . json_encode($v, JSON_UNESCAPED_UNICODE) . ': refused at the field', array($r[0], $r[2]), array(false, 'f'));
+}
+
+/* 3 web address */
+foreach (array('https://studio.photography', 'https://fa.wikipedia.org/wiki/سلام', 'https://müller.de', 'HTTPS://EXAMPLE.COM/Path', 'https://example.com/a[1]|b$c', 'https://example.com/a%22b%3Cc%3E') as $v) {
+	$r = $one('url', $v);
+	t("3 $v: stored as sent", array($r[0], strtolower((string) ($r[1][0] ?? ''))), array(true, strtr(strtolower($v), array('[' => '%5b', ']' => '%5d')))); // WordPress writes [ ] as codes
+	$out = esc_html($r[1][0] ?? '') . '<a href="' . esc_url($r[1][0] ?? '') . '">';
+	t('3 ... and harmless when it is shown', preg_match('/<(?!a href="[^"<>]*">)/', $out), 0);
+}
+t('3 the limit counts characters, not bytes', $one('url', 'https://a.ir/سلام', array('mlen' => 17))[0], true);
+t('3 over the limit: refused', $one('url', 'https://a.ir/سلامم', array('mlen' => 17))[0], false);
+foreach (array('javascript:alert(1)//a.b', 'JavaScript:alert(1)', 'data:text/html,<b>x</b>.y', 'vbscript:x.y', 'ftp://example.com', 'www.example.com', 'https://example', '//example.com') as $v) {
+	$r = $one('url', $v);
+	t("3 $v: refused at the field", array($r[0], $r[2]), array(false, 'f'));
+}
 
 echo "\nRESULTS: $passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

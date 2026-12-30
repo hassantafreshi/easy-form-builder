@@ -8610,8 +8610,10 @@ public function check_nonce_permission_efb($request) {
 							$is_valid = 0;
 							if (isset($item['value'])) {
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
-								$item['value'] = sanitize_email(self::normalize_email_input_efb($item['value']));
-								$is_valid = 1;
+								// An address sanitize_email() has to change is another address (mary@-example.com became mary@example.com): refused.
+								$typed_email_efb = self::normalize_email_input_efb($item['value']);
+								$item['value'] = sanitize_email($typed_email_efb);
+								$is_valid = $item['value'] === $typed_email_efb ? 1 : 0;
 								$validated_item = $item;
 								$l = strlen($item['value']);
 								if (!filter_var($item['value'], FILTER_VALIDATE_EMAIL)) {
@@ -8674,7 +8676,7 @@ public function check_nonce_permission_efb($request) {
 										$is_valid = 0;
 									}
 								}
-								$l = strlen($item['value']);
+								$l = mb_strlen($item['value'], 'UTF-8'); // characters, as the browser counts them
 								// F03 §18.1: mlen "0" or "" (the builder's empty Max) means no limit, as the renderers read it.
 								if ((isset($f['milen']) && (int) $f['milen'] > $l) || (isset($f['mlen']) && (int) $f['mlen'] > 0 && (int) $f['mlen'] < $l)) {
 									$is_valid = 0;
