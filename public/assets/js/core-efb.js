@@ -2926,7 +2926,8 @@ function efb_server_field_efb(form_id, d) {
   const id = d && d.field_id ? String(d.field_id) : '';
   const el = id ? (efb_get_by_id_in_form_efb(form_id, `${id}_`) || efb_get_by_id_in_form_efb(form_id, `${id}_options`)) : null;
   if (!el || !window.EFBInline) return false;
-  const text = EFBInline.plain(d.m);
+  const own = EFBInline.labelOf(document.getElementById('body_efb_' + form_id), id), said = EFBInline.plain(d.m);
+  const text = own && said.indexOf(own + ': ') === 0 ? said.slice(own.length + 2) : said; // at the field its name is known
   const m = efb_get_by_id_in_form_efb(form_id, `${id}_-message`);
   if (text && !(m && m.style.display === 'block' && m.textContent)) efb_set_field_error_efb(el, text, { msgEl: m });
   const sum = efb_on_efb((efb_rows_efb(form_id)[0] || {}).err_summary);

@@ -3381,8 +3381,9 @@ public function check_nonce_permission_efb($request) {
 					$_req_msg = isset( $this->lanText['pleaseMakeSureAllFields'] )
 						? $this->lanText['pleaseMakeSureAllFields']
 						: 'Please fill in all required fields.';
-					if ( $_missing_name !== '' && isset( $this->lanText['mnvvXXX_'] ) ) {
-						$_req_msg = str_replace( '%s', '<b>' . esc_html( $_missing_name ) . '</b>', $this->lanText['mnvvXXX_'] );
+					// Empty is not "invalid": the sentence the page itself says at an empty required field.
+					if ( $_missing_name !== '' && isset( $this->lanText['enterTheValueThisField'] ) ) {
+						$_req_msg = '<b>' . esc_html( $_missing_name ) . '</b>: ' . $this->lanText['enterTheValueThisField'];
 					}
 					// F03: the field's own required message (customRequiredMsg), as the browser shows it.
 					if ( ! empty( $_req_check['missing_field'] ) && class_exists( '\Emsfb\Field_Rules' ) ) {

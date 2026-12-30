@@ -53,6 +53,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the phone box, and choosing another country afterwards is enough. Next and Send also read every other box, tick and mark
   that was filled in without an event.
   Test: `tests/test-page-mobile-answer.js`.
+* Fixed: the ready-made "Support" form checks its Message on the page (it stood in a step the form does not have), choices of
+  four ready-made forms no longer share an id, and a required answer the server misses is called "This field is required", not
+  "invalid". Test: `tests/test-ready-forms-rows.js`.
 * Fixed: on a phone the first press on Send counts after a refused field was put right (the closing message moved the button
   away under the finger); messages also close after the page was scrolled with the finger.
   Test: `tests/test-page-touch-prefill.js`.
