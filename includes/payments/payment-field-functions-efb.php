@@ -671,6 +671,9 @@ class Field {
 				}
 				if ( $low ) $out[] = $base + array( 'code' => 'pay_amount_limit', 'level' => 'warning', 'what' => 'option', 'limit' => 'min', 'amount_minor' => $low[0], 'limit_minor' => $min, 'currency' => $cur, 'label' => $low[1] );
 			}
+			// A visitor whose total can be 0 cannot send the form (it is only sent with a payment).
+			$zero = $count === 1 && $cur_ok && $cur !== '' ? self::zero_total( $form, $r, $types, $required, $cur ) : null;
+			if ( $zero !== null ) $out[] = $base + array( 'code' => 'pay_zero_total', 'level' => $zero === '' ? 'info' : 'warning', 'label' => $zero );
 			// Methods the field offers that cannot take the form's currency (a method's extras name its currencies).
 			$own = self::sanitize_key( 'pf_methods', self::get( $r, 'pf_methods' ) );
 			if ( $cur_ok && $own !== '' && $cur !== '' && isset( $g['methods'] ) && is_array( $g['methods'] ) ) {
@@ -705,6 +708,49 @@ class Field {
 			}
 		}
 		return $multi && $count > 1 ? self::multi_levels( $out, $gids ) : $out;
+	}
+
+	/**
+	 * Whether a visitor's total can be 0: the name of the first choice that costs nothing, '' when the priced fields are
+	 * only all optional, null when an amount is sure (a fixed amount, a donation, a required price, a calculated one), a rule
+	 * decides whether the payment field is there (hidden: an ordinary form) or the form has no priced field. Twin: zeroTotal() in JS.
+	 */
+	private static function zero_total( array $form, $pf, array $types, array $required, $cur ) {
+		$gw = (string) $pf['type'];
+		$positive = function ( $v ) use ( $cur, $gw ) { $m = is_scalar( $v ) ? Money::from_decimal( $v, $cur, $gw ) : null; return $m === null ? null : $m > 0; };
+		if ( self::sanitize_key( 'pf_amount', self::get( $pf, 'pf_amount' ) ) === 'donation' || $positive( self::sanitize_key( 'pf_fixed', self::get( $pf, 'pf_fixed' ) ) ) ) return null;
+		if ( in_array( self::get( $form[0], 'logic' ), array( true, 1, '1', 'true' ), true ) ) {
+			foreach ( (array) self::get( $form[0], 'logic_rules' ) as $ru ) {
+				if ( ! is_array( $ru ) || ( isset( $ru['enabled'] ) && in_array( $ru['enabled'], array( false, 0, '0', 'false' ), true ) ) || ! isset( $ru['actions'] ) || ! is_array( $ru['actions'] ) ) continue;
+				foreach ( $ru['actions'] as $a ) {
+					$to = is_array( $a ) && isset( $a['target'] ) && is_scalar( $a['target'] ) ? (string) $a['target'] : '';
+					$do = is_array( $a ) ? self::get( $a, 'type' ) : null;
+					if ( in_array( $do, array( 'show_step', 'hide_step', 'jump_to_step' ), true ) || ( in_array( $do, array( 'show_field', 'hide_field' ), true ) && ( $to === (string) $pf['id_'] || ( isset( $types[ $to ] ) && $types[ $to ] === 'section' ) ) ) ) return null;
+				}
+			}
+		}
+		$free = array();
+		$first = null;
+		$any = false;
+		foreach ( $form as $j => $o ) {
+			if ( $j === 0 || ! is_array( $o ) || self::get( $o, 'type' ) !== 'option' || ! isset( $o['parent'], $o['price'] ) || ! is_scalar( $o['parent'] ) ) continue;
+			$p = (string) $o['parent'];
+			if ( ! isset( $types[ $p ] ) || ! in_array( $types[ $p ], array( 'payRadio', 'paySelect', 'payCheckbox', 'payMultiselect' ), true ) || $positive( $o['price'] ) !== false ) continue;
+			$free[ $p ] = true;
+			if ( $first === null ) $first = isset( $o['value'] ) && is_scalar( $o['value'] ) ? (string) $o['value'] : '';
+		}
+		$asked = false;
+		foreach ( $form as $j => $o ) {
+			if ( $j === 0 || ! is_array( $o ) || ! isset( $o['id_'], $o['type'] ) || ! is_scalar( $o['id_'] ) || ! is_string( $o['type'] ) ) continue;
+			if ( $o['type'] === 'calc' && in_array( self::get( $o, 'calc_as_price' ), array( true, 1, '1', 'true' ), true ) ) return null;
+			$choice = in_array( $o['type'], array( 'payRadio', 'paySelect', 'payCheckbox', 'payMultiselect' ), true );
+			if ( $o['type'] !== 'prcfld' && ! $choice ) continue;
+			$any = true;
+			if ( empty( $required[ (string) $o['id_'] ] ) ) continue;
+			$asked = true;
+			if ( $choice ? empty( $free[ (string) $o['id_'] ] ) : $positive( self::get( $o, 'milen' ) ) ) return null;
+		}
+		return ! $any ? null : ( $first !== null ? $first : ( $asked ? null : '' ) );
 	}
 
 	/**

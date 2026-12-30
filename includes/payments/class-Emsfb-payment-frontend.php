@@ -63,6 +63,8 @@ class Frontend {
 			'noPayment'  => __( 'We could not find an open payment for this form. If you have already paid, please do not pay again: contact the site owner with your payment receipt.', 'easy-form-builder' ),
 			'invalidAmt' => __( 'Please choose a valid amount.', 'easy-form-builder' ),
 			'noAmount'   => __( 'There is nothing to pay yet. Please choose an amount.', 'easy-form-builder' ),
+			/* translators: a visitor of a payment form pressed Pay with a free choice (total 0); the form cannot be sent without a payment */
+			'zeroTotal'  => Service::newer( __( 'There is nothing to pay for these answers, and this form can only be sent with a payment. Please choose something with a price, or ask the site owner.', 'easy-form-builder' ), array( __( 'There is nothing to pay yet. Please choose an amount.', 'easy-form-builder' ) ), '%1$s' ),
 			'titleOk'    => __( 'Payment successful', 'easy-form-builder' ),
 			'titleFail'  => __( 'Payment not completed', 'easy-form-builder' ),
 			'noScript'   => __( 'This form cannot take payments at the moment. Please contact the site owner.', 'easy-form-builder' ),
@@ -463,6 +465,9 @@ class Frontend {
 			'wFixedMax' => __( '%1$s accepts payments up to %2$s. The fixed amount of this form is %3$s, so visitors cannot pay.', 'easy-form-builder' ),
 			/* translators: R7 C7: %1$s: gateway name, %2$s: the gateway's minimum, %3$s: a choice of the form (e.g. Small), %4$s: its price */
 			'wOptMin' => __( '%1$s accepts payments from %2$s. The choice "%3$s" costs %4$s: a visitor who chooses only it cannot pay. Raise its price or choose another gateway.', 'easy-form-builder' ),
+			/* translators: %s: a choice of a payment form with the price 0 (e.g. Free ticket) */
+			'wZeroChoice' => __( 'The choice "%s" costs nothing. This form can only be sent with a payment, so a visitor whose total is 0 cannot send it. A rule that hides the payment field for this choice lets them send it without paying.', 'easy-form-builder' ),
+			'wZeroOptional' => __( 'Every priced field of this form is optional. The form can only be sent with a payment, so a visitor who chooses nothing with a price cannot send it. Mark one of them Required if everyone has to pay.', 'easy-form-builder' ),
 			/* translators: QA r9 A4: builder, settings of the older Persia Pay field on a Toman form. %1$s: a choice's price in Toman as visitors see it, %2$s: what ZarinPal takes for it (in Rial, and in Toman in brackets) */
 			'wLegacyToman' => __( 'This older field charges rials, a tenth of the Toman price shown: %1$s is charged as %2$s. The new ZarinPal field charges the prices shown.', 'easy-form-builder' ),
 			/* translators: QA r9 A4: button under that warning: moves this form to the new ZarinPal field, keeping its Toman prices */

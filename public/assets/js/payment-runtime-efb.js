@@ -250,6 +250,7 @@
       }
       el._cpnOff = !!q.couponOff;
       el._q = q;
+      if (el._zero && q.ok) { el._zero = false; status(el, '', ''); }
       var cur = q.currency || String((s[0] && s[0].currency) || '').toUpperCase();
       // QA3-001: back on a fresh page, the stored payment's amount.
       // While that payment waits, or "Try again" is for it, also when the empty form adds up to something (a fee); no amount until it is known.
@@ -542,6 +543,24 @@
       if (s) s.focus();
    }
 
+   /**
+    * Pay with a total of 0. The form's own check first: what is missing is said at each field. Then the sentence beside
+    * Pay: nothing chosen yet (and the focus on the first thing to choose), or the answers cost nothing (a free choice, no
+    * priced field left to fill in) and there is nothing more to choose from here. refresh() takes it away with a total.
+    */
+   async function nothingToPay(el) {
+      if (el._asking) return;
+      el._asking = true;
+      var ok = true;
+      try { if (typeof fun_validation_efb_v4 === 'function') ok = (await fun_validation_efb_v4(Number(el.getAttribute('data-formid')))) !== false; } catch (e) { /* the sentence below */ }
+      el._asking = false;
+      if (!ok) { status(el, '', ''); return; }
+      var c = firstChoice(el), free = sendRows(el.getAttribute('data-formid')).some(function (r) { return /^(pay(Radio|Select|Checkbox|Multiselect)|prcfld)$/.test(r.type || ''); });
+      status(el, (free || !c) && T('zeroTotal') ? T('zeroTotal') : T('noAmount'), 'error');
+      el._zero = true;
+      if (c) c.focus();
+   }
+
    function pay(el) {
       if (el._retryable && el._last) { retry(el); return; }
       var q = refresh(el);
@@ -557,12 +576,7 @@
       // Only what the visitor can fix here stops the click; the amount itself is the server's
       // (a price a logic rule computes may be unknown to this page and is computed there).
       // QA r6 G1-2: nothing chosen yet: say so beside Pay and focus the first thing to choose; nothing is sent.
-      if (q && !q.ok && q.error === 'no_amount' && !logicPrice(el)) {
-         status(el, T('noAmount'), 'error');
-         var c = firstChoice(el);
-         if (c) c.focus();
-         return;
-      }
+      if (q && !q.ok && q.error === 'no_amount' && !logicPrice(el)) { nothingToPay(el); return; }
       if (q && !q.ok && q.error === 'pwyw_out_of_range') {
          status(el, T('invalidAmt'), 'error');
          var f = el.querySelector('[data-pf-other]') || el.querySelector('[data-pf-preset]');

@@ -521,6 +521,8 @@
             });
             if (low) out.push(base({ code: 'pay_amount_limit', level: 'warning', what: 'option', limit: 'min', amount_minor: low[0], limit_minor: min, currency: cur, label: low[1] }));
          }
+         var zero = count === 1 && curOk && cur !== '' ? zeroTotal(form, r, types, required, cur, g.exponents) : null;
+         if (zero !== null) out.push(base({ code: 'pay_zero_total', level: zero === '' ? 'info' : 'warning', label: zero }));
          var own = sanitizeKey('pf_methods', get(r, 'pf_methods'));
          if (curOk && own !== '' && cur !== '' && Array.isArray(g.methods)) {
             var chosen = own.split(','), bad = [];
@@ -552,6 +554,37 @@
          });
       });
       return multi && count > 1 ? multiLevels(out, gids) : out;
+   }
+   // Twin of Field::zero_total(): whether a visitor's total can be 0 (the free choice's name, '' all optional, null: no).
+   function zeroTotal(form, pf, types, required, cur, exps) {
+      var priced = ['payRadio', 'paySelect', 'payCheckbox', 'payMultiselect'];
+      var positive = function (v) { var m = isScalar(v) ? fromDecimal(v, cur, exps) : null; return m === null ? null : m > 0; };
+      if (sanitizeKey('pf_amount', get(pf, 'pf_amount')) === 'donation' || positive(sanitizeKey('pf_fixed', get(pf, 'pf_fixed')))) return null;
+      var ruled = [true, 1, '1', 'true'].indexOf(get(form[0], 'logic')) !== -1 && Array.isArray(form[0].logic_rules) && form[0].logic_rules.some(function (ru) {
+         return ru && typeof ru === 'object' && !(has(ru, 'enabled') && [false, 0, '0', 'false'].indexOf(ru.enabled) !== -1) && Array.isArray(ru.actions) && ru.actions.some(function (a) {
+            if (!a || typeof a !== 'object') return false;
+            var to = has(a, 'target') && a.target !== null && isScalar(a.target) ? phpStr(a.target) : '';
+            return ['show_step', 'hide_step', 'jump_to_step'].indexOf(a.type) !== -1 || (['show_field', 'hide_field'].indexOf(a.type) !== -1 && (to === phpStr(pf.id_) || types[to] === 'section'));
+         });
+      });
+      if (ruled) return null;
+      var free = {}, first = null, any = false, asked = false, sure = false;
+      form.forEach(function (o, j) {
+         if (j === 0 || !o || typeof o !== 'object' || get(o, 'type') !== 'option' || !has(o, 'parent') || !has(o, 'price') || o.parent === null || o.price === null || !isScalar(o.parent)) return;
+         var p = phpStr(o.parent);
+         if (priced.indexOf(types[p]) === -1 || positive(o.price) !== false) return;
+         free[p] = true;
+         if (first === null) first = has(o, 'value') && isScalar(o.value) ? phpStr(o.value) : '';
+      });
+      form.forEach(function (o, j) {
+         if (j === 0 || !o || typeof o !== 'object' || !has(o, 'id_') || !isScalar(o.id_) || typeof o.type !== 'string') return;
+         var id = phpStr(o.id_), choice = priced.indexOf(o.type) !== -1;
+         if (o.type === 'calc' && [true, 1, '1', 'true'].indexOf(o.calc_as_price) !== -1) sure = true;
+         if (o.type !== 'prcfld' && !choice) return;
+         any = true;
+         if (required[id]) { asked = true; if (choice ? !free[id] : positive(get(o, 'milen'))) sure = true; }
+      });
+      return sure || !any ? null : (first !== null ? first : (asked ? null : ''));
    }
    // Twin of Field::multi_levels() (§25.4).
    function multiLevels(out, gids) {

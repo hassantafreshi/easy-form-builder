@@ -123,6 +123,8 @@
                var k = w.what === 'fixed' ? (w.limit === 'max' ? 'wFixedMax' : 'wFixedMin') : (w.limit === 'max' ? 'wDonMax' : 'wDonMin');
                return sub(L(k, '%1$s: %2$s / %3$s'), [label, fmt(w.limit_minor, w.currency), fmt(w.amount_minor, w.currency)]);
             }
+            case 'pay_zero_total': return w.label ? sub(L('wZeroChoice', 'The choice "%s" costs nothing. This form can only be sent with a payment, so a visitor whose total is 0 cannot send it. A rule that hides the payment field for this choice lets them send it without paying.'), [String(w.label).split('@efb@dq#').join('"')])
+               : L('wZeroOptional', 'Every priced field of this form is optional. The form can only be sent with a payment, so a visitor who chooses nothing with a price cannot send it. Mark one of them Required if everyone has to pay.');
             case 'pay_method_currency': {
                var mn = (w.methods || []).map(function (id) { var m = ((info(w.gateway) || {}).methods || []).find(function (x) { return String(x[0]) === id; }); return m ? m[1] : id; });
                return sub(L('wMethodCur', '%1$s: %2$s cannot take %3$s, so it is not offered on this form. Choose other methods or change the currency.'), [label, mn.join(', '), w.currency]);

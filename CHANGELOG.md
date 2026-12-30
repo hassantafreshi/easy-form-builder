@@ -90,6 +90,11 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: a priced radio or checkbox the owner ticked beforehand was shown as chosen but was missing in the total and in the
   order.
   Test: `tests/test-pay-visitor-page.js`.
+* Fixed: Pay with a total of 0 first shows which required fields are still empty. When a visitor chose something that costs
+  nothing, the form now says so instead of "Please choose an amount", and the sentence goes away once there is a total.
+* Added: saving a payment form tells the owner when a visitor's total can be 0 (a choice that costs nothing, or only optional
+  priced fields), because such a visitor cannot send the form, and names the way out: a rule that hides the payment field.
+  Tests: `tests/test-pay-visitor-page.js`, `tests/test-pay-zero-total.js`.
 * Fixed: the notification mail of an order names what was bought ("Entry: Student (€9.50)", not only the price) and shows a
   price the visitor typed (it read 0.00). A matrix stands in the mail under its name with one answer per row, and in the
   entries export and list each row of a matrix has its own column ("Matrix › row"), also for older entries.

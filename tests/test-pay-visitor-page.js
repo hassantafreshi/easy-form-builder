@@ -4,7 +4,8 @@
  *  1 while a Conditional Logic rule hides the payment field the form's own Submit is there (also with steps), and only then;
  *  2 the answers come back after a cancelled or failed payment: kept in this tab for that payment only, without passwords,
  *    files and signatures; Pay still pays the stored order until the visitor changes an answer; gone once it is paid;
- *  3 a saved multiple select, and a priced choice the owner ticked beforehand, are in the order.
+ *  3 a saved multiple select, and a priced choice the owner ticked beforehand, are in the order;
+ *  4 Pay with a total of 0: what is missing is said at its field first, then why nothing can be paid.
  *
  * Run: node tests/test-pay-visitor-page.js   (EFB_CHROMIUM picks a browser build)
  */
@@ -162,6 +163,21 @@ const ORIGIN = 'https://site.example';
   t('3: … once, also when it is put back twice', (await ms({ value: 'Tue@efb!Wed@efb!', ids: 'o1,o2' }))[2].length, 1);
   t('3: a choice the form no longer has: said, nothing half filled in', (await ms({ value: 'Tue@efb!Fri@efb!' }))[0], false);
   t('3: a priced choice ticked beforehand goes through the change handler when the page starts, like every default', /if \(el\.checked\) handle_change_event_efb_v4\(el, form_id\);\s*else fun_total_pay_efb\(form_id\)/.test(JS('public/assets/js/core-efb.js')), true);
+  await page.close();
+
+  /* 4: Pay with a total of 0 */
+  const form4 = [form[0], { id_: 'r', type: 'payRadio', name: 'Entry', step: 1 }, { id_: 'r0', type: 'option', parent: 'r', value: 'Child', price: '0' }, { id_: 'r1', type: 'option', parent: 'r', value: 'Adult', price: '9' }, { id_: 'pf', type: 'gwa', name: 'Pay', step: 1 }];
+  page = await open({ form: form4, fields: '<div id="r"><input type="radio" id="r0"><input type="radio" id="r1"></div>', extra: 'window.formOk = false; window.checked = 0; async function fun_validation_efb_v4() { window.checked++; return window.formOk; }' });
+  await page.evaluate(() => { window.efb_pay_vars.text.zeroTotal = 'These answers cost nothing.'; });
+  const press = async (ok) => { await page.evaluate((v) => { window.formOk = v; }, ok); await page.click('[data-pf-pay]'); await page.waitForTimeout(150); return page.evaluate(() => [window.checked, document.querySelector('[data-pf-status]').textContent]); };
+  const choose = (id, value, price) => page.evaluate(([id, value, price]) => { window.sendBack_emsFormBuilder_pub = id ? [{ id_: 'r', id_ob: id, type: 'payRadio', name: 'Entry', value, price, form_id: 9 }] : []; window.EFBPay.refresh(9); }, [id, value, price]);
+  t('4: something required is missing: said at the fields, not "choose an amount"', await press(false), [1, '']);
+  t('4: nothing missing, nothing chosen: choose an amount', (await press(true))[1], 'There is nothing to pay yet.');
+  await choose('r0', 'Child', '0');
+  t('4: a free choice: said as it is', (await press(true))[1], 'These answers cost nothing.');
+  await choose('r1', 'Adult', '9'); await page.waitForTimeout(400);
+  t('4: … and gone as soon as there is a total', await page.evaluate(() => document.querySelector('[data-pf-status]').textContent), '');
+  t('4: nothing was sent for a total of 0', page.calls.length, 0);
   await page.close();
 
   await browser.close();
