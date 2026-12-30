@@ -187,6 +187,7 @@ class _Public {
 		foreach ( array( 'the_content', 'widget_text_content', 'widget_block_content' ) as $content_filter ) {
 			add_filter( $content_filter, array( $this, 'restore_deferred_form_markup_efb' ), PHP_INT_MAX );
 		}
+		add_filter( 'render_block_core/shortcode', array( __CLASS__, 'shortcode_block_efb' ), 10, 2 );
 		add_action('init',  array($this, 'hide_toolmenu'));
 		add_action('wp_ajax_form_preview_efb', [$this, 'form_preview_efb']);
 		add_action('delete_preview_page_efb', [$this,'delete_preview_page_efb'], 10, 1);
@@ -919,6 +920,16 @@ public function check_nonce_permission_efb($request) {
 		}
 
 		return $content;
+	}
+
+	/**
+	 * A Shortcode block in a block theme's template or template part gets the form's finished markup and runs wpautop()
+	 * over it (inside a post it still holds the shortcode): paragraphs land inside the fields. The block then shows the
+	 * markup as it was.
+	 */
+	public static function shortcode_block_efb( $html, $block ) {
+		$raw = isset( $block['innerHTML'] ) && is_string( $block['innerHTML'] ) ? $block['innerHTML'] : '';
+		return false !== strpos( $raw, 'body_efb' ) || false !== strpos( $raw, 'body_tracker_emsFormBuilder' ) ? $raw : $html;
 	}
 
 	/**

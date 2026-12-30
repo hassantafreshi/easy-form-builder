@@ -768,7 +768,11 @@ load_intlTelInput_efb = (rndm, iVJ, tries = 0) => {
       if (tries < 900) load_intlTelInput_efb(rndm, iVJ, tries + 1);
       return;
     }
-    const onlyCountries = valj_efb[iVJ].hasOwnProperty("c_c") && valj_efb[iVJ].c_c.length > 0 ? valj_efb[iVJ].c_c : "";
+    // On a page with several forms valj_efb may be another form's by now: the field's own row, by its id.
+    const rowEl = document.getElementById(rndm + "_");
+    const own = rowEl && typeof get_structure_by_form_id_efb === 'function' ? get_structure_by_form_id_efb(rowEl.dataset.formid) : null;
+    const row = (Array.isArray(own) && own.find((x) => x && x.id_ === rndm)) || valj_efb.find((x) => x && x.id_ === rndm) || valj_efb[iVJ] || {};
+    const onlyCountries = Array.isArray(row.c_c) && row.c_c.length > 0 ? row.c_c : "";
     const forceIntlContainerRtlEfb = (inputEl) => {
       if (!inputEl) return;
 

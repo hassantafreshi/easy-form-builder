@@ -547,6 +547,7 @@ function efb_init_fields_in_efb(root) {
             }
             if (classes.contains("pdpF2")) {
               call_fun_jalali_datepicker_efb_v4();
+              efb_calendar_in_dialog_efb(el);
             }else if (classes.contains("hijri-picker")) {
               call_fun_hijri_datapicker_efb_v4();
               // Also when the date is cleared (arg.date false): the store drops
@@ -980,7 +981,7 @@ function efb_error_prev_button_efb(valj_efb, onclick) {
   const iconTag = icon && icon.length > 3 && icon != 'bi-undefined' && icon != 'bXXX'
     ? `<i class="efb ${icon} ${gap} ${v.icon_color} ${height}" id="button_group_Previous_icon"></i>` : '';
 
-  return `<button id="prev_efb_send" type="button" class="efb btn ${color} ${corner} ${height} p-2 text-center btn-lg" onclick="${onclick}">${iconTag}<span id="button_group_Previous_button_text" class="efb ${v.el_text_color}">${v.button_Previous_text}</span></button>`;
+  return `<button id="prev_efb_send" type="button" class="efb btn ${color} ${corner} ${height} p-2 text-center btn-lg" onclick="${onclick}">${iconTag}<span id="button_group_Previous_button_text" class="efb ${v.el_text_color || ''}">${v.button_Previous_text || efb_var.text.previous || 'Previous'}</span></button>`;
 }
 
  /* QA2-006: an error that is not the visitor's (offline, the network, an expired session) offers "Try again": the kept
@@ -6076,6 +6077,25 @@ function efb_start_picker_efb(start, name) {
     if (own && f && !f[name]) f[name] = own.fn[name];
     start();
   } catch (e) { console.warn('[EFB] ' + name, e); }
+}
+/* The Persian calendar is drawn at the end of the page, under an open <dialog> (the pop-up form) and out of reach of the
+ * pointer: opened from a field of a dialog, it moves into that dialog, below the field. */
+function efb_calendar_in_dialog_efb(el) {
+  const dlg = el.closest('dialog');
+  if (!dlg || el._efbCalendar) return;
+  el._efbCalendar = true;
+  const place = () => setTimeout(() => { // after the calendar has shown and placed itself
+    const cal = document.getElementById(el.getAttribute('pdp-id') || '');
+    if (!cal || !dlg.open || !cal.offsetWidth) return;
+    if (cal.parentNode !== dlg) dlg.appendChild(cal);
+    const box = el.getBoundingClientRect(), at = cal.getBoundingClientRect(), d = dlg.getBoundingClientRect();
+    const left = Math.max(d.left + 4, Math.min(box.left, d.left + dlg.clientWidth - at.width - 4));
+    cal.style.left = (parseFloat(cal.style.left) || 0) + left - at.left + 'px';
+    cal.style.top = (parseFloat(cal.style.top) || 0) + box.bottom + 4 - at.top + 'px';
+    cal.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, 0);
+  ['focus', 'click'].forEach((n) => el.addEventListener(n, place));
+  window.addEventListener('resize', place);
 }
 function call_fun_jalali_datepicker_efb_v4(){
   if(typeof load_style_persian_data_picker_efb =="function"){

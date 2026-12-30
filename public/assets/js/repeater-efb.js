@@ -395,7 +395,7 @@
       var html = String(st.tpl).replace(/<\\\//g, '</').replace(/__RI__/g, String(n)).replace(/__NUM__/g, num(count + 1));
       var box = doc().createElement('div');
       box.innerHTML = html;
-      var el = box.firstElementChild;
+      var el = box.querySelector('.efb-rpt-row') || box.firstElementChild; // a page builder's paragraph may come first
       if (!el) return null;
       if (st.collapsible && st.collapsePrev && !opts.silent) rowEls(st).forEach(function (r) { r.classList.add('efb-rpt-collapsed'); var tg = r.querySelector('.efb-rpt-toggle'); if (tg) tg.setAttribute('aria-expanded', 'false'); });
       st.rows.appendChild(el);

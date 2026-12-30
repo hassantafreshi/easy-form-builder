@@ -90,7 +90,7 @@ class Request_Health {
      * page's own list adds what they need besides (jQuery, a CAPTCHA service) and every handle's inline data.
      */
     private static function script_patterns() {
-        $patterns=array('/'.basename(EMSFB_PLUGIN_URL).'/','js.stripe.com','efb_request_health','var efb_var','var ajax_object_efm','var EFBHumanShield','sitekye_emsFormBuilder','efb_loading_ui_','//efbJs');
+        $patterns=array('/'.basename(EMSFB_PLUGIN_URL).'/','js.stripe.com','efb_request_health','var efb_','window.efb_','window.EFB_','var ajax_object_efm','var EFBHumanShield','sitekye_emsFormBuilder','efb_loading_ui_','//efbJs');
         foreach (Cache_Compat::exclude_handles(array()) as $handle) {
             $script=wp_scripts()->registered[$handle] ?? null;
             if (!$script) continue;

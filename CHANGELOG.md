@@ -38,6 +38,12 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this
   visitor, many from this network, or that the site could not store the file (Site Health then tells the owner).
   Tests: `tests/test-file-answers-visitor.js`, `tests/test-upload-address-wp.php`.
+* Fixed: a form in a Shortcode block of a block theme's template or template part comes out as it was made: the Type tab of
+  a signature and "Add another" of a repeater work there.
+* Fixed: in the pop-up form the Persian calendar opens above the form, below its field; on a page with two forms a phone
+  field reads its own list of countries; the Back button of an error never says "undefined"; the payment page opens also
+  when an optimizer reads its list of scripts early.
+  Tests: `tests/test-form-places-visitor.js`, `tests/test-shortcode-content-filters.php`.
 * Fixed: "Other" of a Check Box or a Box Checklist keeps the whole text (it kept the first letter or one answer for every
   letter), two choices with the same text are two answers, and a Box Checklist is checked like every other field: an answered
   or optional one is never "required", a required empty one says it at itself and stops Next and Send.

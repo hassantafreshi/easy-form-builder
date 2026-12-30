@@ -292,6 +292,17 @@ efb_test_ok(
 	false !== strpos( $second, 'id="efbform"' ) && false === strpos( $second, 'emsfb-form-' )
 );
 
+// A Shortcode block in a template or template part: WordPress has run the shortcode before the block is drawn.
+$in_block = do_blocks( '<!-- wp:shortcode -->' . "\n" . $direct . "\n" . '<!-- /wp:shortcode -->' );
+efb_test_ok( 'a Shortcode block in a template shows the form as it was made', trim( $in_block ) === trim( $direct ), efb_test_count_paragraphs( $in_block ) . ' paragraphs, ' . efb_test_count_paragraphs( $direct ) . ' expected' );
+efb_test_ok( 'another Shortcode block keeps its paragraphs', "<p>one</p>\n<p>two</p>" === trim( do_blocks( "<!-- wp:shortcode -->\none\n\ntwo\n<!-- /wp:shortcode -->" ) ) );
+
+// An optimizer that reads its list before the page is built still leaves the data of every script of the plugin alone.
+$kept = apply_filters( 'litespeed_optm_js_defer_exc', array() );
+foreach ( array( 'var efb_pay_vars = {};', 'var efb_var = {};', 'window.efb_inline_text={};', 'window.EFB_CAL_HOLIDAYS_URL="";' ) as $data ) {
+	efb_test_ok( 'left alone by an optimizer: ' . $data, (bool) array_filter( $kept, static function ( $x ) use ( $data ) { return false !== strpos( $data, (string) $x ); } ) );
+}
+
 echo $failures > 0 ? "\n{$failures} failing check(s)\n" : "\nall checks passed\n";
 
 exit( $failures > 0 ? 1 : 0 );
