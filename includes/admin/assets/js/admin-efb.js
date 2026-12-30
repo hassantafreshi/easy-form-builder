@@ -9840,7 +9840,6 @@ function applyRangeValueColorEfb(parentId, color) {
   }
 
   const css = `
-    #${parentId}_rv,
     [id="${parentId}_rv"] {
       color: ${color} !important;
     }
