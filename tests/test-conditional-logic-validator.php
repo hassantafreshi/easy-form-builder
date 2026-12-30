@@ -566,6 +566,8 @@ test('N1.3 hiding step id "3" (position 2) ignores its OWN fields', $rNs['ignore
 testFalse('N1.4 hiding step id "3" leaves position 3 alone', in_array('s3_field', $rNs['ignored_fields'], true));
 
 $structNs[0]['logic_rules'] = nsHideRule('10');
+// (read from step 2: a rule never hides the step whose answer it reads)
+$structNs[0]['logic_rules'][0]['conditions']['items'] = [makeCondition('s2_field', 'is_empty', '')];
 $rNs = $validator->evaluate($structNs, $rowsNs);
 test('N1.5 hiding step id "10" ignores position 1, not position 10', $rNs['ignored_fields'], ['trigger']);
 

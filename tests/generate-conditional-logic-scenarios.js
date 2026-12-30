@@ -611,10 +611,75 @@ add('rules/malformed', 'a rule with no conditions is skipped',
   { matched: ['r'], hiddenSteps: [t[1]], ignored: t[2] }));
 
 add('steps/namespace', 'hide step id 10 (position 1) ignores the first step only',
-  [rule('r', WHEN, [{ type: 'hide_step', target: '10' }])], baseRows(),
+  [rule('r', group('AND', [cond('s2_opt', 'is_empty', '')]), [{ type: 'hide_step', target: '10' }])], baseRows(),
   { matched: ['r'], hiddenSteps: ['10'],
     ignored: ['t_text', 't_area', 't_email', 't_url', 't_num', 't_range', 't_date', 't_sel',
       't_radio', 't_check', 't_multi', 't_yesno', 't_file', 't_pay', 't_out1', 't_out2', 't_calc'] });
+
+// ── FAMILY 4b: a rule never takes away the answer it reads ────────────────────
+// Hidden, the answer would be dropped and the rule with it: the field came back filled but unsent.
+const SAYS = (value) => group('AND', [cond('t_text', 'is', value)]);
+add('rules/own-answer', 'hiding the very field the rule reads does nothing',
+  [rule('r', SAYS('Hello World'), [{ type: 'hide_field', target: 't_text' }, { type: 'hide_field', target: 't_out1' }])], baseRows(),
+  { matched: ['r'], hidden: ['t_out1'], ignored: ['t_out1'] });
+add('rules/own-answer', 'disabling it does nothing either',
+  [rule('r', SAYS('Hello World'), [{ type: 'disable_field', target: 't_text' }])], baseRows(),
+  { matched: ['r'], disabled: [], ignored: [] });
+add('rules/own-answer', 'nor hiding the step it is on',
+  [rule('r', SAYS('Hello World'), [{ type: 'hide_step', target: '10' }])], baseRows(),
+  { matched: ['r'], hiddenSteps: [], ignored: [] });
+add('rules/own-answer', 'hiding a field while it is empty works as it says',
+  [rule('r', group('AND', [cond('t_calc', 'is_empty', '')]), [{ type: 'hide_field', target: 't_calc' }])], baseRows(),
+  { matched: ['r'], hidden: ['t_calc'], ignored: ['t_calc'] });
+add('rules/own-answer', 'one of two answers is enough to hold the rule',
+  [rule('r', group('OR', [cond('t_text', 'is', 'Hello World'), cond('t_num', 'is', '42')]), [{ type: 'hide_field', target: 't_text' }])], baseRows(),
+  { matched: ['r'], hidden: ['t_text'], ignored: ['t_text'] });
+
+// ── FAMILY 4c: capital and small letters in every alphabet ────────────────────
+[
+  ['Cyrillic', 'Да', 'да'], ['German', 'ÖSTERREICH', 'Österreich'], ['French', 'école', 'ÉCOLE'],
+  ['Greek with a final sigma', 'ΟΔΟΣ', 'οδος'], ['Turkish dotted I', 'İstanbul', 'i\u0307stanbul'],
+  ['a no-break space around it', '\u00a0да ', 'Да'],
+].forEach(([name, answer, wanted]) => {
+  const said = [{ id_: 't_text', type: 'text', value: answer }];
+  add('letters', name + ': is', [rule('r', SAYS(wanted), [{ type: 'hide_field', target: 't_out1' }])], said, { matched: ['r'], hidden: ['t_out1'] });
+  add('letters', name + ': is_not', [rule('r', group('AND', [cond('t_text', 'is_not', wanted)]), [{ type: 'hide_field', target: 't_out1' }])], said, { matched: [], hidden: [] });
+  add('letters', name + ': contains', [rule('r', group('AND', [cond('t_text', 'contains', wanted)]), [{ type: 'hide_field', target: 't_out1' }])], said, { matched: ['r'], hidden: ['t_out1'] });
+});
+add('letters', 'a multiselect whose answer has other capitals',
+  [rule('r', group('AND', [cond('t_multi', 'is', 'Да')]), [{ type: 'hide_field', target: 't_out1' }])], [{ id_: 't_multi', type: 'multiselect', value: 'MA@efb!да' }],
+  { matched: ['r'], hidden: ['t_out1'] });
+add('letters', '0x2a is no number', [rule('r', group('AND', [cond('t_text', 'gt', '1')]), [{ type: 'hide_field', target: 't_out1' }])],
+  [{ id_: 't_text', type: 'text', value: '0x2a' }], { matched: [], hidden: [] });
+
+// ── FAMILY 4d: sections and repeater groups ───────────────────────────────────
+const BOXES = [
+  { id_: 'sec', type: 'section', name: 'Delivery', step: '3' },
+  { id_: 'street', type: 'text', name: 'Street', step: '3', required: '1' },
+  { id_: 'grp', type: 'repeater', name: 'Guests', step: '3' },
+  { id_: 'guest', type: 'text', name: 'Guest', step: '3', group: 'grp', required: '1' },
+  { id_: 'age', type: 'number', name: 'Age', step: '3', group: 'grp' },
+];
+const GUESTS = [{ id_: 'grp', type: 'repeater', value: '2' },
+  { id_: 'guest', type: 'text', value: 'Ann', rg: 'grp', ri: '0' }, { id_: 'guest', type: 'text', value: 'Bob', rg: 'grp', ri: '1' },
+  { id_: 'age', type: 'number', value: '34', rg: 'grp', ri: '0' }, { id_: 'age', type: 'number', value: '8', rg: 'grp', ri: '1' }];
+add('containers', 'a hidden section takes its fields with it, a repeater in it too',
+  [rule('r', WHEN, [{ type: 'hide_field', target: 'sec' }])], baseRows(GUESTS), { matched: ['r'], hidden: ['sec'], ignored: ['sec', 'street', 'grp', 'guest', 'age'] }, ENV, BOXES);
+add('containers', 'a hidden repeater takes its fields with it, the section stays',
+  [rule('r', WHEN, [{ type: 'hide_field', target: 'grp' }])], baseRows(GUESTS), { matched: ['r'], ignored: ['grp', 'guest', 'age'] }, ENV, BOXES);
+add('containers', 'a section is not hidden by an answer inside it',
+  [rule('r', group('AND', [cond('street', 'is', 'x')]), [{ type: 'hide_field', target: 'sec' }])], baseRows([{ id_: 'street', type: 'text', value: 'x' }]),
+  { matched: ['r'], hidden: [], ignored: [] }, ENV, BOXES);
+[['is', 'bob', true], ['is', 'Carl', false], ['contains', 'nn', true], ['starts_with', 'b', true]].forEach(([op, value, hit]) => add('containers',
+  `a repeater field read from outside: any row ${op} ${value}`, [rule('r', group('AND', [cond('guest', op, value)]), [{ type: 'hide_field', target: 't_out1' }])], baseRows(GUESTS),
+  { matched: hit ? ['r'] : [], hidden: hit ? ['t_out1'] : [] }, ENV, BOXES));
+[['lt', '12', true], ['gt', '40', false]].forEach(([op, value, hit]) => add('containers',
+  `a repeater number read from outside: any row ${op} ${value}`, [rule('r', group('AND', [cond('age', op, value)]), [{ type: 'hide_field', target: 't_out1' }])], baseRows(GUESTS),
+  { matched: hit ? ['r'] : [], hidden: hit ? ['t_out1'] : [] }, ENV, BOXES));
+add('containers', 'a repeater is its number of rows',
+  [rule('r', group('AND', [cond('grp', 'gte', '2')]), [{ type: 'hide_field', target: 't_out1' }])], baseRows(GUESTS), { matched: ['r'], hidden: ['t_out1'] }, ENV, BOXES);
+add('containers', 'a value is never written into the rows of a repeater',
+  [rule('r', WHEN, [{ type: 'set_value', target: 'guest', value: 'Zed' }, { type: 'clear_value', target: 'age' }])], baseRows(GUESTS), { matched: ['r'], setValues: {}, cleared: [] }, ENV, BOXES);
 
 add('steps/namespace', 'hiding both extra steps ignores exactly their fields',
   [rule('r', WHEN, [{ type: 'hide_step', target: '3' }, { type: 'hide_step', target: '2' }])], baseRows(),

@@ -94,12 +94,14 @@ t('3 not a date operator: null', C::logic_compare('is', '2026-11-20', '2026-11-2
 /* 4 */
 preg_match('/\tprivate function efb_evaluate_conditional_condition\(.*?\n\t\}\n/s', $src, $ev);
 preg_match('/\tprivate function efb_conditional_date_ts\(.*?\n\t\}\n/s', $src, $ts);
+preg_match('/\tprivate function efb_conditional_fold\(.*?\n\t\}\n/s', $src, $fold);
 eval('class LogicFixture { public $efb_conditional_max_step = 1; private function efb_conditional_environment() { return array("query" => array(), "user" => array("roles" => array(), "logged_in" => false)); } private function efb_conditional_option_spellings($f, $e) { return null; } private function efb_conditional_payment_state($f, $s) { return false; }'
-	. str_replace("\tprivate function efb_evaluate_conditional_condition", "\tpublic function ev", $ev[0]) . $ts[0] . ' public function ts($v) { return $this->efb_conditional_date_ts($v); } }');
+	. str_replace("\tprivate function efb_evaluate_conditional_condition", "\tpublic function ev", $ev[0]) . $ts[0] . $fold[0] . ' public function ts($v) { return $this->efb_conditional_date_ts($v); } }');
 $fx = new LogicFixture();
 $cond = function ($op, $e) { return array('field_id' => 'd1', 'compare' => $op, 'value' => $e); };
 $vals = array('d1' => '2026-12-01/2026-12-04');
 $todayS = C::today('site');
+t('4 fallback evaluator: capital letters of every alphabet', array($fx->ev(array('field_id' => 'w', 'compare' => 'is', 'value' => 'да'), array('w' => 'Да')), $fx->ev(array('field_id' => 'w', 'compare' => 'contains', 'value' => 'ÖST'), array('w' => 'in österreich'))), array(true, true));
 t('4 fallback evaluator: nights >= 3 on a range', $fx->ev($cond('date_range_nights_gte', '3'), $vals), true);
 t('4 fallback evaluator: date_before on the start of the range', $fx->ev($cond('date_before', '2026-12-02'), $vals), true);
 t('4 fallback evaluator: weekday of the start (Tuesday = 2)', $fx->ev($cond('date_weekday_is', '2'), $vals), true);

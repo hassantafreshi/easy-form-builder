@@ -6872,10 +6872,10 @@ public function check_nonce_permission_efb($request) {
 
 		if (is_array($value)) {
 			$expected_scalar = is_array($expected) ? implode(',', $expected) : (string)$expected;
-			$wanted = $spellings === null ? array(strtolower(trim($expected_scalar))) : $spellings;
+			$wanted = $spellings === null ? array($this->efb_conditional_fold($expected_scalar)) : $spellings;
 			$present = false;
 			foreach ($value as $entry) {
-				if (in_array(strtolower(trim((string) $entry)), $wanted, true)) { $present = true; break; }
+				if (in_array($this->efb_conditional_fold($entry), $wanted, true)) { $present = true; break; }
 			}
 			if ($compare === 'is') return $present;
 			if ($compare === 'is_not') return !$present;
@@ -6893,14 +6893,14 @@ public function check_nonce_permission_efb($request) {
 
 		/* Equality on a single-value choice field has the same two spellings. */
 		if ($spellings !== null && ($compare === 'is' || $compare === 'is_not')) {
-			$hit = in_array(strtolower(trim((string) $value)), $spellings, true);
+			$hit = in_array($this->efb_conditional_fold($value), $spellings, true);
 			return $compare === 'is' ? $hit : !$hit;
 		}
 
 		$value = trim((string)$value);
 		$expected_scalar = is_array($expected) ? implode(',', $expected) : trim((string)$expected);
-		$value_lower = strtolower($value);
-		$expected_lower = strtolower($expected_scalar);
+		$value_lower = $this->efb_conditional_fold($value);
+		$expected_lower = $this->efb_conditional_fold($expected_scalar);
 
 		if ($compare === 'count_gte' || $compare === 'count_lte') $compare = substr($compare, 6); // ADD-03: an upload field's count
 		switch ($compare) {
@@ -7009,6 +7009,12 @@ public function check_nonce_permission_efb($request) {
 		return $want === 'paid' ? $paid : $amount;
 	}
 
+	/* Without regard to capitals in every alphabet ("Да" is "да"), as the add-on compares. */
+	private function efb_conditional_fold($text) {
+		$text = trim((string) $text);
+		return str_replace("\u{03C2}", "\u{03C3}", function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text));
+	}
+
 	/**
 	 * Every lowercase spelling that means "this option", for a choice condition.
 	 * Returns null when the field has no options, so non-choice fields keep the
@@ -7029,7 +7035,7 @@ public function check_nonce_permission_efb($request) {
 
 		$spellings = array();
 		$add = function ($candidate) use (&$spellings) {
-			$text = strtolower(trim((string) $candidate));
+			$text = $this->efb_conditional_fold($candidate);
 			if ($text !== '' && !in_array($text, $spellings, true)) $spellings[] = $text;
 		};
 		$add($expected);

@@ -755,6 +755,8 @@ test('T27.3 hiding step id "3" ignores its OWN fields', r27b.ignored_fields, ['s
 test('T27.4 hiding step id "3" leaves position 3 alone', r27b.ignored_fields.includes('s3_field'), false);
 
 struct27[0].logic_rules = hideStepRule('10');          // id "10" lives at position 1
+// (read from step 2: a rule never hides the step whose answer it reads)
+struct27[0].logic_rules[0].conditions.items = [makeCondition('s2_field', 'is_empty', '')];
 const r27c = runtime.evaluateDefinition(struct27, rows27);
 test('T27.5 hiding step id "10" ignores position 1, not position 10', r27c.ignored_fields, ['trigger']);
 

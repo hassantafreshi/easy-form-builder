@@ -24207,9 +24207,9 @@
        {
         "type": "condition",
         "source": "field",
-        "field_id": "t_text",
-        "compare": "is",
-        "value": "Hello World"
+        "field_id": "s2_opt",
+        "compare": "is_empty",
+        "value": ""
        }
       ]
      },
@@ -24321,6 +24321,3700 @@
      "t_out2",
      "t_calc"
     ]
+   }
+  },
+  {
+   "family": "rules/own-answer",
+   "name": "hiding the very field the rule reads does nothing",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "Hello World"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_text"
+      },
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ],
+    "ignored": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "rules/own-answer",
+   "name": "disabling it does nothing either",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "Hello World"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "disable_field",
+       "target": "t_text"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "disabled": [],
+    "ignored": []
+   }
+  },
+  {
+   "family": "rules/own-answer",
+   "name": "nor hiding the step it is on",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "Hello World"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_step",
+       "target": "10"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hiddenSteps": [],
+    "ignored": []
+   }
+  },
+  {
+   "family": "rules/own-answer",
+   "name": "hiding a field while it is empty works as it says",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_calc",
+        "compare": "is_empty",
+        "value": ""
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_calc"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_calc"
+    ],
+    "ignored": [
+     "t_calc"
+    ]
+   }
+  },
+  {
+   "family": "rules/own-answer",
+   "name": "one of two answers is enough to hold the rule",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "OR",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "Hello World"
+       },
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_num",
+        "compare": "is",
+        "value": "42"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_text"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_text"
+    ],
+    "ignored": [
+     "t_text"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "Cyrillic: is",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "да"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Да"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "Cyrillic: is_not",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is_not",
+        "value": "да"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Да"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "letters",
+   "name": "Cyrillic: contains",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "да"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Да"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "German: is",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "Österreich"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "ÖSTERREICH"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "German: is_not",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is_not",
+        "value": "Österreich"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "ÖSTERREICH"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "letters",
+   "name": "German: contains",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "Österreich"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "ÖSTERREICH"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "French: is",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "ÉCOLE"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "école"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "French: is_not",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is_not",
+        "value": "ÉCOLE"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "école"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "letters",
+   "name": "French: contains",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "ÉCOLE"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "école"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "Greek with a final sigma: is",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "οδος"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "ΟΔΟΣ"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "Greek with a final sigma: is_not",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is_not",
+        "value": "οδος"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "ΟΔΟΣ"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "letters",
+   "name": "Greek with a final sigma: contains",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "οδος"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "ΟΔΟΣ"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "Turkish dotted I: is",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "i̇stanbul"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "İstanbul"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "Turkish dotted I: is_not",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is_not",
+        "value": "i̇stanbul"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "İstanbul"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "letters",
+   "name": "Turkish dotted I: contains",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "i̇stanbul"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "İstanbul"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "a no-break space around it: is",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "Да"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": " да "
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "a no-break space around it: is_not",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is_not",
+        "value": "Да"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": " да "
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "letters",
+   "name": "a no-break space around it: contains",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "contains",
+        "value": "Да"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": " да "
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "a multiselect whose answer has other capitals",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_multi",
+        "compare": "is",
+        "value": "Да"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!да"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "letters",
+   "name": "0x2a is no number",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "gt",
+        "value": "1"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "0x2a"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a hidden section takes its fields with it, a repeater in it too",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "Hello World"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "sec"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "value": "2"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Ann",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Bob",
+     "rg": "grp",
+     "ri": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "34",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "8",
+     "rg": "grp",
+     "ri": "1"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "sec"
+    ],
+    "ignored": [
+     "sec",
+     "street",
+     "grp",
+     "guest",
+     "age"
+    ]
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a hidden repeater takes its fields with it, the section stays",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "Hello World"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "grp"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "value": "2"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Ann",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Bob",
+     "rg": "grp",
+     "ri": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "34",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "8",
+     "rg": "grp",
+     "ri": "1"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "ignored": [
+     "grp",
+     "guest",
+     "age"
+    ]
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a section is not hidden by an answer inside it",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "street",
+        "compare": "is",
+        "value": "x"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "sec"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "value": "x"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [],
+    "ignored": []
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a repeater field read from outside: any row is bob",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "guest",
+        "compare": "is",
+        "value": "bob"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "value": "2"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Ann",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Bob",
+     "rg": "grp",
+     "ri": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "34",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "8",
+     "rg": "grp",
+     "ri": "1"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a repeater field read from outside: any row is Carl",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "guest",
+        "compare": "is",
+        "value": "Carl"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "value": "2"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Ann",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Bob",
+     "rg": "grp",
+     "ri": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "34",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "8",
+     "rg": "grp",
+     "ri": "1"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a repeater field read from outside: any row contains nn",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "guest",
+        "compare": "contains",
+        "value": "nn"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "value": "2"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Ann",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Bob",
+     "rg": "grp",
+     "ri": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "34",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "8",
+     "rg": "grp",
+     "ri": "1"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a repeater field read from outside: any row starts_with b",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "guest",
+        "compare": "starts_with",
+        "value": "b"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "value": "2"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Ann",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Bob",
+     "rg": "grp",
+     "ri": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "34",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "8",
+     "rg": "grp",
+     "ri": "1"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a repeater number read from outside: any row lt 12",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "age",
+        "compare": "lt",
+        "value": "12"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "value": "2"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Ann",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Bob",
+     "rg": "grp",
+     "ri": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "34",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "8",
+     "rg": "grp",
+     "ri": "1"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a repeater number read from outside: any row gt 40",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "age",
+        "compare": "gt",
+        "value": "40"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "value": "2"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Ann",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Bob",
+     "rg": "grp",
+     "ri": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "34",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "8",
+     "rg": "grp",
+     "ri": "1"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [],
+    "hidden": []
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a repeater is its number of rows",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "grp",
+        "compare": "gte",
+        "value": "2"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "hide_field",
+       "target": "t_out1"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "value": "2"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Ann",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Bob",
+     "rg": "grp",
+     "ri": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "34",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "8",
+     "rg": "grp",
+     "ri": "1"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "hidden": [
+     "t_out1"
+    ]
+   }
+  },
+  {
+   "family": "containers",
+   "name": "a value is never written into the rows of a repeater",
+   "rules": [
+    {
+     "id": "r",
+     "name": "r",
+     "scope": "field",
+     "enabled": true,
+     "priority": 10,
+     "stop_processing": false,
+     "conditions": {
+      "type": "group",
+      "operator": "AND",
+      "items": [
+       {
+        "type": "condition",
+        "source": "field",
+        "field_id": "t_text",
+        "compare": "is",
+        "value": "Hello World"
+       }
+      ]
+     },
+     "actions": [
+      {
+       "type": "set_value",
+       "target": "guest",
+       "value": "Zed"
+      },
+      {
+       "type": "clear_value",
+       "target": "age"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id_": "t_text",
+     "type": "text",
+     "value": "Hello World"
+    },
+    {
+     "id_": "t_area",
+     "type": "textarea",
+     "value": "a longer answer"
+    },
+    {
+     "id_": "t_email",
+     "type": "email",
+     "value": "user@example.com"
+    },
+    {
+     "id_": "t_url",
+     "type": "url",
+     "value": "https://example.com/a"
+    },
+    {
+     "id_": "t_num",
+     "type": "number",
+     "value": "42"
+    },
+    {
+     "id_": "t_range",
+     "type": "range",
+     "value": "7"
+    },
+    {
+     "id_": "t_date",
+     "type": "date",
+     "value": "2026-06-15"
+    },
+    {
+     "id_": "t_sel",
+     "type": "select",
+     "value": "Alpha"
+    },
+    {
+     "id_": "t_radio",
+     "type": "radio",
+     "id_ob": "ro_a",
+     "value": "RA"
+    },
+    {
+     "id_": "t_check",
+     "type": "checkbox",
+     "id_ob": "co_a",
+     "value": "CA"
+    },
+    {
+     "id_": "t_multi",
+     "type": "multiselect",
+     "value": "MA@efb!MB"
+    },
+    {
+     "id_": "t_yesno",
+     "type": "yesno",
+     "id_ob": "t_yesno_1",
+     "value": "yes"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "value": "2"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Ann",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "value": "Bob",
+     "rg": "grp",
+     "ri": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "34",
+     "rg": "grp",
+     "ri": "0"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "value": "8",
+     "rg": "grp",
+     "ri": "1"
+    }
+   ],
+   "env": {
+    "query": {},
+    "user": {
+     "logged_in": false,
+     "roles": []
+    },
+    "current_step": 1
+   },
+   "extraFields": [
+    {
+     "id_": "sec",
+     "type": "section",
+     "name": "Delivery",
+     "step": "3"
+    },
+    {
+     "id_": "street",
+     "type": "text",
+     "name": "Street",
+     "step": "3",
+     "required": "1"
+    },
+    {
+     "id_": "grp",
+     "type": "repeater",
+     "name": "Guests",
+     "step": "3"
+    },
+    {
+     "id_": "guest",
+     "type": "text",
+     "name": "Guest",
+     "step": "3",
+     "group": "grp",
+     "required": "1"
+    },
+    {
+     "id_": "age",
+     "type": "number",
+     "name": "Age",
+     "step": "3",
+     "group": "grp"
+    }
+   ],
+   "expect": {
+    "matched": [
+     "r"
+    ],
+    "setValues": {},
+    "cleared": []
    }
   },
   {

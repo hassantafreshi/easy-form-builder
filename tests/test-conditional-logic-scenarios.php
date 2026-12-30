@@ -21,6 +21,7 @@ if (!function_exists('add_filter'))    { function add_filter() { return true; } 
 if (!function_exists('apply_filters')) { function apply_filters($hook, $value) { return $value; } }
 if (!function_exists('do_action'))     { function do_action() {} }
 
+require_once __DIR__ . '/../includes/class-Emsfb-repeater.php'; // which fields are inside a repeater group
 require_once __DIR__ . '/../vendor/logic/logic/class-Emsfb-logic-validator.php';
 
 use Emsfb\Emsfb_Logic_Validator;

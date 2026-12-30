@@ -45,6 +45,12 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   prices in the form's currency (it said USD in every form). A priced select names the price of each choice, and "Nothing
   selected" of an optional select takes a choice back. The Total field follows a price box that was emptied or refused.
   Tests: `tests/test-priced-lists-visitor.js`, `tests/test-priced-lists-render.php`.
+* Fixed: Conditional Logic decides the same on the page and on the server. A form with any rule and a required field in a
+  repeater can be sent; a section or group a rule hides takes its required fields with it; rules know capital letters of every
+  alphabet ("Да" is "да"; the page showed a field and the server dropped its answer, or refused the form); a rule that hides the
+  very field it asks about no longer blocks the visitor; a PDF viewer is never "required". A field a rule hides and shows again
+  has its answer back, on the page and in the entry: yes / no, stars, 0-10, matrix, files, signature, recordings, texts.
+  Tests: `tests/test-conditional-logic-scenarios.js`, `.php`, `tests/test-logic-hidden-answers-browser.js`.
 * Fixed: a payment form whose rule hides the payment field ("I pay at the door") has its Submit button and is stored as an
   ordinary entry without a payment; it had no button at all. The server decides it from the answers; while the payment
   field is shown, nothing but a payment is accepted.

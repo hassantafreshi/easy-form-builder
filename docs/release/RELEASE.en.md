@@ -128,7 +128,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | googlesheet.zip | AdnGoS | 1.0.2 | 4.3.1 | 1566111 | `54d931243c92cb631c78a69066b8680b1b5487a1d470fe48df849f9e026a68bb` | changed |
    | hcaptcha.zip | AdnHCP | - | 4.4.0 | 8355 | `b4a87272bb67816bad3ab4c0e7f3eaca64e4c34bdefdcf8e2db984cfe8326d42` | new |
    | human-shield.zip | AdnHSH | 0.1.4 | 4.3.1 | 1157457 | `78c06c878e5fb0756b4d07d1921a32953412eb6cfef337d4b8b26419fc67d63d` | changed |
-   | logic.zip | AdnSMF | 1.0.1 | 4.4.0 | 545580 | `b9e3258c886b47724ae10dd51ded40c82e3e8553034eb17911affa0abbce0451` | changed |
+   | logic.zip | AdnSMF | 1.0.1 | 4.4.0 | 553342 | `fcd3cb7e14d693f703faba3ccfb5331eebb39f41ee196a2e5269a8851991a721` | changed |
    | mollie.zip | AdnMOL | 1.2.1 | 4.4.0 | 28001 | `6e7eea294a5996fbcc8477b7df2fd1f69d7d591fdc85c17fa3d65d8d7b29655b` | new |
    | offline.zip | AdnOF | - | 4.3.1 | 1998551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | changed |
    | omise.zip | AdnOMS | 1.0.1 | 4.4.0 | 25564 | `d190c6c2b5769bfcf961789b4ac471b67faa303315e1e74d3ab8339f9a9b7cef` | new |

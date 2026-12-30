@@ -99,7 +99,7 @@ nested groups are not counted).
 
 | `type` | `target` | `value` and other keys | Effect (add-on `evaluate_pass()`) |
 |---|---|---|---|
-| `show_field` / `hide_field` | field id | – | a field targeted by `show_field` starts hidden; hidden fields are ignored on submit |
+| `show_field` / `hide_field` | field id | – | a field targeted by `show_field` starts hidden; hidden fields are ignored on submit, those of a hidden section or repeater with it; the page puts their answers aside and gives them back when they are shown again |
 | `set_required` / `set_optional` | field id | – | overrides the field's `required` for this submit |
 | `enable_field` / `disable_field` | field id | – | a field a rule disables is ignored on submit. A field's own `disabled` setting is **read-only** (contract 1.2, BUG-04): never required, but a value a rule writes there (a computed total) is stored and charged (`read_only_fields`) |
 | `show_step` / `hide_step` | step `id_` | – | a hidden step ignores its fields |
@@ -113,6 +113,12 @@ nested groups are not counted).
 | `focus_field`, `scroll_to_field` | field id | – | UI only |
 | `block_submit` | – (no target) | `value` = message | the server refuses the submit with this message |
 | `end_form` | – (no target) | `value` = message | the server refuses the submit and shows the message as the end of the form ("custom submit message") |
+
+**A rule never takes away the answer it reads.** A `hide_field`, `disable_field` or `hide_step` that would remove an
+answer its own rule reads, so that the rule would no longer hold, does nothing (page and server); "hide while empty" works.
+Value actions on a field inside a repeater group do nothing: there is no single row to write into. Text is compared without
+regard to capitals in every alphabet. Page and server parity: `tests/test-conditional-logic-scenarios.{js,php}`, families
+`rules/own-answer`, `letters` and `containers`.
 
 **Forward jump (owner rule, 2026-11-18).** A matched `jump_to_step` is evaluated from the step that holds its
 triggering field: the latest step of a field its conditions read (a `current_step is N` condition counts as step N;
