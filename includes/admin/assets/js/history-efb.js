@@ -164,7 +164,8 @@
         if (base === null) { var cur = read(); if (cur !== null && !pending) base = cur; }
         if (batchDepth) return;
         // Another action while the last one still settles (a long form takes seconds): each is an entry of its own.
-        if (pending && label && pending.act !== acts && (pending.key || pending.label) !== String(key || label)) flush();
+        // An entry without a name, opened as this very press ended (pointerup, then click), takes the name.
+        if (pending && label && acts - pending.act > (pending.key || pending.label ? 0 : 1) && (pending.key || pending.label) !== String(key || label)) flush();
         if (!pending) pending = { label: label ? String(label) : '', key: key ? String(key) : '', act: acts };
         else if (!pending.label && label) { pending.label = String(label); pending.key = key ? String(key) : pending.key; }
       },

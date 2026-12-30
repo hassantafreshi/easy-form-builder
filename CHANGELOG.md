@@ -44,6 +44,7 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this
   visitor, many from this network, or that the site could not store the file (Site Health then tells the owner).
   Tests: `tests/test-file-answers-visitor.js`, `tests/test-upload-address-wp.php`.
+* Builder: Undo names "Add option" again (it was an entry without a name); five functions nothing calls any more are gone.
 * Fixed: a rule such as "contains <3" is found in the answer, and "greater than", "less than" and "between" understand
   numbers in Persian and Arabic digits, on the page and on the server (Conditional Logic 1.0.1, and the rules of mails
   and webhooks without it). Test: `tests/test-logic-text-signs-digits.php`, `tests/test-conditional-logic-scenarios.{js,php}`.

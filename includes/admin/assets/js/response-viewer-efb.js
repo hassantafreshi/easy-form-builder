@@ -1323,7 +1323,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
         const places = [].concat(c.value).filter(Boolean), at = (x) => `${x.lat}, ${x.lng}`;
         value = typeof efbCreateMap === 'function' ? maps_os_pro_efb(false, '', c.id_,'')
           : places.map((x) => `<bdi>${x.address || at(x)}</bdi>`).join('<br>'); // no map script on this page
-        m += `<div class="efb efb-msg-field-row efb-msg-field-block" data-type="maps"><span class="efb-msg-field-label">${c.hasOwnProperty('name') ? c.name : ''}:</span><div class="efb-msg-field-value w-100" data-csv="${places.map((x) => (x.address ? `${x.address} (${at(x)})` : at(x))).join(' | ').replace(/"/g, '&quot;')}">${value}</div></div>`;
+        m += `<div class="efb efb-msg-field-row efb-msg-field-block" data-type="maps"><span class="efb-msg-field-label">${c.hasOwnProperty('name') ? c.name : ''}:</span> <div class="efb-msg-field-value w-100" data-csv="${places.map((x) => (x.address ? `${x.address} (${at(x)})` : at(x))).join(' | ').replace(/"/g, '&quot;')}">${value}</div></div>`;
         setTimeout(() => {
           if (typeof efbCreateMap === 'function') efbCreateMap(c.id_ ,c,true)
         }, 800);
