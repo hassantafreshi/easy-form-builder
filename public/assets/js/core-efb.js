@@ -1262,7 +1262,7 @@ function efb_typed_date_efb(str, kind) {
   const m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (!m) return null;
   const mo = Number(m[2]), d = Number(m[3]);
-  if (mo < 1 || mo > 12 || d < 1 || Number(m[1]) < 1200 || Number(m[1]) > 1700) return null; // 2027: a year of the Gregorian calendar
+  if (mo < 1 || mo > 12 || d < 1 || Number(m[1]) > 1700) return null; // 2027: a year of the Gregorian calendar
   let max = 31;
   if (kind === 'jalali') max = mo <= 6 ? 31 : (mo < 12 || [1, 5, 9, 13, 17, 22, 26, 30].includes(Number(m[1]) % 33) ? 30 : 29);
   else if (kind === 'hijri') max = 30;
