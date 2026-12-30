@@ -21,6 +21,7 @@
  * Run: php tests/test-field-rules-core.php
  */
 define('ABSPATH', __DIR__ . '/');
+require_once __DIR__ . '/../includes/json-efb.php'; // efb_text_field()
 
 $passed = 0;
 $failed = 0;

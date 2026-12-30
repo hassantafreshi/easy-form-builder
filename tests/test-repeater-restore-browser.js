@@ -103,6 +103,7 @@ const WANT = [{ name: 'Sara', meal: 'Halal', extras: 'e1' }, { name: 'Omid', mea
     { id_: 'nm', type: 'text', value: 'BadRi', rg: 'trv', ri: '1x', form_id: 21 },
   ]);
   const php = execFileSync('php', ['-r', `define('ABSPATH','/'); function sanitize_text_field($s){return trim(strip_tags($s));} function apply_filters($h,$v){return $v;}
+    require '${path.join(ROOT, 'includes', 'json-efb.php').replace(/\\/g, '/')}';
     require '${path.join(ROOT, 'includes', 'class-Emsfb-drafts.php').replace(/\\/g, '/')}';
     $in = json_decode(stream_get_contents(STDIN), true);
     echo json_encode(\\Emsfb\\Drafts::clean_rows($in['rows'], $in['form']));`], { input: JSON.stringify({ rows: forged, form: [{ type: 'form' }, { id_: '1', type: 'step' }].concat(FORM) }) }).toString('utf8');

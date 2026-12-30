@@ -94,7 +94,7 @@ class Choices {
 	}
 
 	private static function plain($v, $max) {
-		$s = function_exists('sanitize_text_field') ? sanitize_text_field((string) $v) : trim(preg_replace('/\s+/u', ' ', preg_replace('/<[^>]*>/', '', (string) $v)));
+		$s = function_exists('efb_text_field') ? \efb_text_field((string) $v) : trim(preg_replace('/\s+/u', ' ', preg_replace('/<[^>]*>/', '', (string) $v)));
 		$s = str_replace(array('"', '<', '>'), '', $s);
 		if (function_exists('mb_strlen') && mb_strlen($s, 'UTF-8') > $max) $s = trim(mb_substr($s, 0, $max, 'UTF-8'));
 		return $s;
@@ -325,7 +325,7 @@ class Choices {
 		$max = self::int($f, 'op_other_max');
 		if ($max <= 0) $max = 200;
 		$v = isset($item['value']) && is_scalar($item['value']) ? (string) $item['value'] : '';
-		$v = function_exists('sanitize_text_field') ? sanitize_text_field($v) : trim(preg_replace('/<[^>]*>/', '', $v));
+		$v = function_exists('efb_text_field') ? \efb_text_field($v) : trim(preg_replace('/<[^>]*>/', '', $v));
 		if (function_exists('mb_substr')) $v = trim(mb_substr($v, 0, $max, 'UTF-8'));
 		if ($v === '') {
 			$out['m'] = self::message('otherReq', $f, $lanText);
@@ -552,7 +552,7 @@ class Choices {
 		if ($op === 'save') {
 			$cap = isset($_POST['cap']) ? self::ascii_digits(wp_unslash($_POST['cap'])) : '';
 			if (!preg_match('/^\d{1,7}$/D', trim($cap))) wp_send_json_error(array('code' => 'cap', 'm' => self::t('invPoolCapM')), 400);
-			$id = Stock::pool_save($id, isset($_POST['name']) ? sanitize_text_field(wp_unslash($_POST['name'])) : '', (int) $cap);
+			$id = Stock::pool_save($id, isset($_POST['name']) ? \efb_text_field(wp_unslash($_POST['name'])) : '', (int) $cap);
 			if ($id === '') wp_send_json_error(array('code' => 'name', 'm' => self::t('invPoolNameM')), 400);
 		} elseif ($op === 'delete') {
 			Stock::pool_delete($id);

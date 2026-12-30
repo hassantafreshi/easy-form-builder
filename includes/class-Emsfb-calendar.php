@@ -1181,7 +1181,7 @@ class Calendar {
 	 * plain text, three levels deep.
 	 */
 	public static function sanitize_key($k, $v) {
-		$txt = function ($x) { return function_exists('sanitize_text_field') ? sanitize_text_field((string) $x) : trim(preg_replace('/[\r\n\t ]+/', ' ', preg_replace('/<[^>]*>/', '', (string) $x))); };
+		$txt = function ($x) { return function_exists('efb_text_field') ? \efb_text_field((string) $x) : trim(preg_replace('/[\r\n\t ]+/', ' ', preg_replace('/<[^>]*>/', '', (string) $x))); };
 		$known = function ($c, $tier3 = false) { return is_string($c) && (in_array($c, self::TIER12, true) || ($tier3 && in_array($c, self::TIER3, true))); };
 		$int = function ($x, $lo, $hi, $d) { return self::int_in($x, $lo, $hi, $d); };
 		$hm = function ($x) { return is_string($x) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $x) ? $x : ''; };

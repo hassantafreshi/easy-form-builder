@@ -358,7 +358,7 @@ class Admin {
         $currrent_user_can = $efbFunction->user_permission_efb_admin_dashboard();
         $post_value = isset($_POST['value']) ? wp_unslash( $_POST['value'] ) : '';
         $id =  isset($_POST['id']) ? ( int ) sanitize_text_field( wp_unslash( $_POST['id']) ) : 0;
-        $name = isset($_POST['name']) ? sanitize_text_field( wp_unslash( $_POST['name']) ) : '';
+        $name = isset($_POST['name']) ? \efb_text_field( wp_unslash( $_POST['name']) ) : '';
         if (!check_ajax_referer('wp_rest', 'nonce', false) || !$currrent_user_can)  {
             $m = $lang['error403'];
             $response = ['success' => false, 'm' => $m, 'code' => 'session_expired']; // the builder fetches a new key and sends the form again
@@ -1927,7 +1927,7 @@ class Admin {
             wp_send_json_success($response, 200);
             die("secure!");
         }
-        $post_message = isset($_POST['message']) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '';
+        $post_message = isset($_POST['message']) ? \efb_text_field( wp_unslash( $_POST['message'] ) ) : '';
         $operation_data=wp_unslash($_POST);
         $replay=\Emsfb\Form_Runtime::replay('admin_reply',0,$operation_data);
         if (is_wp_error($replay)) wp_send_json_error(array('code'=>$replay->get_error_code(),'m'=>$replay->get_error_message()),$replay->get_error_data()['status']);
@@ -1977,7 +1977,7 @@ class Admin {
 								$stated=0;
 								if(isset($f->value) && $f->id_=="message"){
 									$stated=1;
-									$f->value = sanitize_text_field($f->value);
+									$f->value = \efb_text_field($f->value);
 								}
 								$in_loop=false;
 							break;
@@ -2385,7 +2385,7 @@ class Admin {
                 foreach ($value as $text_key => $text_value) {
                     $text_key = preg_replace('/[^A-Za-z0-9_]/', '', (string) $text_key);
                     if ($text_key === '' || !is_scalar($text_value)) continue;
-                    $m[$key][$text_key] = sanitize_text_field((string) $text_value);
+                    $m[$key][$text_key] = \efb_text_field((string) $text_value);
                 }
                 // L10N-1: only the phrases that differ from the defaults are stored (an update's new wording reaches the
                 // others), with the stored phrases of an add-on that is not active.

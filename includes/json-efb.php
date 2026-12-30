@@ -68,6 +68,21 @@ if (!function_exists('emsfb_json_normalize_efb')) {
 }
 
 /**
+ * One line / several lines of text a visitor or an owner typed: sanitize_text_field() / sanitize_textarea_field() with one
+ * difference, a percent sign stays what it is. WordPress takes every "%" with two hex characters out ("30%de descuento",
+ * "caf%C3%A9.html"). Tags, control characters and invalid UTF-8 go as before; the text is escaped where it is printed. Not
+ * for a value that is URL-decoded afterwards. During the cleaning a private character stands behind each "%".
+ */
+if (!function_exists('efb_text_field')) {
+    function efb_text_field($v, $lines = false) {
+        if (!is_scalar($v)) { return ''; }
+        $mark = "\xEE\x83\xB1"; // U+E0F1
+        $v = str_replace('%', '%' . $mark, (string) $v);
+        return str_replace('%' . $mark, '%', $lines ? sanitize_textarea_field($v) : sanitize_text_field($v));
+    }
+}
+
+/**
  * The design keys of a form's rows (colours, sizes, alignment, icons, heights), a field's limits, id and type are plain
  * names and numbers: only the characters such a value can hold stay. Extra classes keep their text, escaped. Owner texts
  * and the ids of choices (an owner may rename them) are not touched: they are escaped where they are printed.

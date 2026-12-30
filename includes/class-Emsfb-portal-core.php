@@ -769,9 +769,9 @@ class Portal_Core {
 			if ($s('type') === 'allformat') {
 				$u = $s('url');
 				if (empty($setting->dsupfile) || $base === '' || stripos(preg_replace('#^https?:#i', '', $u), $base . '/') !== 0) return null;
-				$out[] = (object) array('id_' => sanitize_text_field($s('id_')), 'name' => sanitize_text_field($s('name')), 'amount' => (int) $s('amount'), 'type' => 'allformat', 'value' => '@file@', 'url' => sanitize_url($u), 'session' => '');
+				$out[] = (object) array('id_' => sanitize_text_field($s('id_')), 'name' => \efb_text_field($s('name')), 'amount' => (int) $s('amount'), 'type' => 'allformat', 'value' => '@file@', 'url' => sanitize_url($u), 'session' => '');
 			} elseif ($s('id_') === 'message' && isset($f['value']) && is_string($f['value'])) {
-				$v = sanitize_text_field($f['value']);
+				$v = \efb_text_field($f['value']);
 				if ($v === '' || (function_exists('mb_strlen') ? mb_strlen($v) : strlen($v)) > 5000) return null;
 				$out[] = (object) array('id_' => 'message', 'name' => 'message', 'type' => 'text', 'amount' => 0, 'value' => $v, 'by' => 'owner', 'session' => '');
 			} else {

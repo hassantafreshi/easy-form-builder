@@ -47,7 +47,7 @@ $maps_slice = $maps_start !== false ? substr($public_src, $maps_start, ($maps_en
 
 t_xss('maps branch exists', $maps_slice !== '');
 t_xss('maps branch sanitizes each marker address',
-	strpos($maps_slice, "sanitize_text_field((string) \$value['address'])") !== false);
+	strpos($maps_slice, "efb_text_field((string) \$value['address'])") !== false);
 t_xss('maps branch rebuilds each marker from lat/lng/address only',
 	strpos($maps_slice, "'address' => isset(\$value['address'])") !== false
 	&& strpos($maps_slice, '$item[\'value\'] = $markers;') !== false);

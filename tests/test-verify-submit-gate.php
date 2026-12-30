@@ -20,6 +20,7 @@
  * Run: php tests/test-verify-submit-gate.php
  */
 require __DIR__ . '/verify-test-lib.php';
+require_once __DIR__ . '/../includes/json-efb.php'; // efb_text_field()
 use Emsfb\Verification as V;
 
 $db = vt_env();

@@ -1109,7 +1109,7 @@ class Entries {
 		global $wpdb;
 		$raw = (string) $text;
 		if (preg_match('/<\s*\/?\s*[a-z!][^>]*>/i', $raw)) return array('code' => 'efb_note_html', 'm' => self::t('entNoteHtml', 'HTML is not allowed in notes.'));
-		$note = function_exists('sanitize_textarea_field') ? sanitize_textarea_field($raw) : trim(preg_replace('/<[^>]*>/', '', $raw));
+		$note = function_exists('efb_text_field') ? \efb_text_field($raw, true) : trim(preg_replace('/<[^>]*>/', '', $raw));
 		$len = function_exists('mb_strlen') ? mb_strlen($note, 'UTF-8') : strlen($note);
 		if ($len === 0) return array('code' => 'efb_invalid', 'm' => self::t('pleaseEnterVaildValue', 'Please enter a valid value.'));
 		if ($len > self::NOTE_MAX) return array('code' => 'efb_note_long', 'm' => str_replace('%s', (string) self::NOTE_MAX, self::t('entNoteTooLong', 'A note can have at most %s characters.')));

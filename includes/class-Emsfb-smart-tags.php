@@ -946,7 +946,7 @@ class Smart_Tags {
 		$c['ref'] = ''; // the landing referrer exists in the browser only
 		$v = self::clean_value(self::resolve($tpl, $c, 'text', 'hidden'));
 		if ($cls !== 'client' || $posted === null || !is_scalar($posted)) return $v;
-		$p = self::clean_value(function_exists('sanitize_text_field') ? sanitize_text_field((string) $posted) : trim(preg_replace('/<[^>]*>/', '', (string) $posted)));
+		$p = self::clean_value(function_exists('efb_text_field') ? \efb_text_field((string) $posted) : trim(preg_replace('/<[^>]*>/', '', (string) $posted)));
 		if ($p === '') return $v;
 		$tags = self::tags($tpl);
 		$from_request = false;

@@ -3817,7 +3817,7 @@ public function check_nonce_permission_efb($request) {
 						wp_send_json_success($response, 200);
 						die();
 					}
-					$this->name = sanitize_text_field($request_data['name']);
+					$this->name = \efb_text_field($request_data['name']);
 					$this->id = sanitize_text_field($request_data['id']);
 					if ($should_send_email) {
 						/* Read the visitor's address from the validated rows, once. The
@@ -4147,7 +4147,7 @@ public function check_nonce_permission_efb($request) {
 								 * with no payment details at all, and with nothing whatsoever
 								 * on a form built only from payment fields. */
 								$email_content_rows = array_values($filtered);
-								$this->value = sanitize_text_field(json_encode($filtered, JSON_UNESCAPED_UNICODE));
+								$this->value = \efb_text_field(json_encode($filtered, JSON_UNESCAPED_UNICODE));
 								$this->id = $payment_track_id;
 								// F03: the legacy gateways store the answers on the paid entry: its unique values are claimed for it.
 								if (!empty($this->unique_pending_efb)) $this->unique_claim_efb($order_efb['msg_id']);
@@ -4162,7 +4162,7 @@ public function check_nonce_permission_efb($request) {
 											$filtered[$fk_efb] = \Emsfb\Verification::stamp($filtered[$fk_efb], $vr_by_field_efb[(string) $fr_efb['id_']]);
 										}
 									}
-									$this->value = sanitize_text_field(json_encode($filtered, JSON_UNESCAPED_UNICODE));
+									$this->value = \efb_text_field(json_encode($filtered, JSON_UNESCAPED_UNICODE));
 									$this->verification_consume_efb();
 									$this->verification_after_insert_efb($order_efb['msg_id']);
 								}
@@ -5131,7 +5131,7 @@ public function check_nonce_permission_efb($request) {
 		$raw = isset($item['value']) && is_scalar($item['value']) ? (string) $item['value'] : '';
 		if (!class_exists('\\Emsfb\\Calendar') || !function_exists('efb_date_validate_value')) {
 			// The calendar files are missing (incomplete update): keep a clean ISO-looking value, as text.
-			$v = sanitize_text_field($raw);
+			$v = \efb_text_field($raw);
 			if ($v === '' || preg_match('#^[0-9T:/,\-]{10,}$#', $v)) { $base['value'] = $v; $out['row'] = $v === '' ? null : array_intersect_key($base, array_flip(array('id_', 'name', 'id_ob', 'amount', 'type', 'value', 'session', 'form_id'))); return $out; }
 			return array('ok' => false, 'row' => null, 'm' => isset($this->lanText['enterValidDate']) ? $this->lanText['enterValidDate'] : 'Please enter a valid date.');
 		}
@@ -5151,7 +5151,7 @@ public function check_nonce_permission_efb($request) {
 		if (!isset($res['row']['value']) || (string) $res['row']['value'] === '') return $out; // optional and empty
 		$row = array_intersect_key($base, array_flip(array('id_', 'name', 'id_ob', 'amount', 'type', 'session', 'form_id')));
 		$row['type'] = 'advdate';
-		foreach ($res['row'] as $k => $v) $row[$k] = is_string($v) ? sanitize_text_field($v) : $v;
+		foreach ($res['row'] as $k => $v) $row[$k] = is_string($v) ? \efb_text_field($v) : $v;
 		$ok = apply_filters('efb_date_validated', true, $row, $f, (int) $this->advdate_ctx_efb['form_id'], $ctx);
 		if (is_wp_error($ok)) {
 			$this->advdate_code_efb = (string) $ok->get_error_code();
@@ -6196,7 +6196,7 @@ public function check_nonce_permission_efb($request) {
 			$response = isset($data_POST['valid']) ? sanitize_text_field($data_POST['valid']) : '';
 			$id;
 				$id=(int) sanitize_text_field($data_POST['id']);
-				$m=sanitize_text_field($data_POST['message']);
+				$m=\efb_text_field($data_POST['message']);
 				/* The reply composer sends its text as-is, so a straight double
 				 * quote arrives JSON-escaped (\"). Stripping every backslash
 				 * before decoding turned that into invalid JSON, json_decode()
@@ -6243,8 +6243,8 @@ public function check_nonce_permission_efb($request) {
 							&& stripos(preg_replace('#^https?:#i', '', $row_url_efb), preg_replace('#^https?:#i', '', $uploads_base_efb) . '/') === 0) {
 							$stated = 1;
 							$clean_row_efb = (object) array(
-								'id_'     => sanitize_text_field($row_id_efb),
-								'name'    => sanitize_text_field($scalar_efb($f, 'name')),
+								'id_'     => \efb_text_field($row_id_efb),
+								'name'    => \efb_text_field($scalar_efb($f, 'name')),
 								'amount'  => (int) $scalar_efb($f, 'amount'),
 								'type'    => 'allformat',
 								'value'   => '@file@',
@@ -6261,8 +6261,8 @@ public function check_nonce_permission_efb($request) {
 							'name'    => 'message',
 							'type'    => 'text',
 							'amount'  => 0,
-							'value'   => sanitize_text_field($f->value),
-							'by'      => sanitize_text_field($scalar_efb($f, 'by')),
+							'value'   => \efb_text_field($f->value),
+							'by'      => \efb_text_field($scalar_efb($f, 'by')),
 							'session' => sanitize_text_field($scalar_efb($f, 'session')),
 						);
 						if (isset($f->form_id)) $clean_row_efb->form_id = intval($scalar_efb($f, 'form_id'));
@@ -7097,7 +7097,7 @@ public function check_nonce_permission_efb($request) {
 			$pk = isset($f['prefill_key']) && is_string($f['prefill_key']) ? $f['prefill_key'] : '';
 			if ($pk !== '' && isset($query[$pk]) && (is_scalar($query[$pk]) || is_array($query[$pk]))) {
 				$pv = \Emsfb\Smart_Tags::clean_value(is_array($query[$pk]) ? implode(', ', array_filter($query[$pk], 'is_scalar')) : (string) $query[$pk]);
-				if ($pv !== '') $value = \Emsfb\Smart_Tags::clean_value(sanitize_text_field($pv));
+				if ($pv !== '') $value = \Emsfb\Smart_Tags::clean_value(\efb_text_field($pv));
 			}
 			$this->smart_hidden_efb[$id]['_value'] = $value;
 			if ($value === '') continue;
@@ -7186,12 +7186,12 @@ public function check_nonce_permission_efb($request) {
 		 * option id; {ns:…} tags work too; a subject stays on one line. The old rule below otherwise. */
 		if ($this->smart_ctx_efb !== null && class_exists('\\Emsfb\\Smart_Tags')) {
 			$out = \Emsfb\Smart_Tags::resolve((string) $text, $this->smart_ctx_efb, $url_encode ? 'url_query' : 'subject', $url_encode ? 'redirect' : 'email_admin', array('legacy_drop' => true));
-			return $url_encode ? $out : sanitize_text_field($out);
+			return $url_encode ? $out : \efb_text_field($out);
 		}
 		return preg_replace_callback('/\{([A-Za-z0-9_-]+)\}/', function ($match) use ($values, $url_encode) {
 			$value = array_key_exists($match[1], $values) ? $values[$match[1]] : '';
 			if (is_array($value)) $value = implode(',', array_map('strval', $value));
-			$value = sanitize_text_field((string) $value);
+			$value = \efb_text_field((string) $value);
 			return $url_encode ? rawurlencode($value) : $value;
 		}, (string) $text);
 	}
@@ -7226,9 +7226,9 @@ public function check_nonce_permission_efb($request) {
 					? \Emsfb\Smart_Tags::resolve($rule['message'], $this->smart_ctx_efb, 'html', 'message', array('raw_static' => true, 'legacy_drop' => true))
 					: ($rule['message'] ?? '')),
 				/* Optional done-screen display overrides (empty string = keep form default) */
-				'done' => sanitize_text_field($rule['done'] ?? ''),
+				'done' => \efb_text_field($rule['done'] ?? ''),
 				'icon' => preg_match('/^bi-[a-z0-9-]+$/', $icon) ? $icon : '',
-				'tracking_label' => sanitize_text_field($rule['tracking_label'] ?? ''),
+				'tracking_label' => \efb_text_field($rule['tracking_label'] ?? ''),
 				'icon_color' => $this->efb_confirmation_hex_color($rule['icon_color'] ?? ''),
 				'title_color' => $this->efb_confirmation_hex_color($rule['title_color'] ?? ''),
 				'message_color' => $this->efb_confirmation_hex_color($rule['message_color'] ?? ''),
@@ -7334,7 +7334,7 @@ public function check_nonce_permission_efb($request) {
 				continue;
 			}
 
-			$subject = isset($rule['subject']) && trim((string)$rule['subject']) !== '' ? sanitize_text_field($rule['subject']) : ($status_email['subject'] ?? 'null');
+			$subject = isset($rule['subject']) && trim((string)$rule['subject']) !== '' ? \efb_text_field($rule['subject']) : ($status_email['subject'] ?? 'null');
 			/* {field_id} tokens personalize the subject per submission (PRD C4) */
 			// F08: with the submission's context send_email_Emsfb_() resolves the subject once (one pass, no re-parse).
 			if ($subject !== '' && $subject !== 'null' && $this->smart_ctx_efb === null) $subject = $this->efb_replace_field_tokens($subject, $values);
@@ -7426,7 +7426,7 @@ public function check_nonce_permission_efb($request) {
 			$payload = array(
 				'webhook_id' => $rule_webhook_id,
 				'rule_id' => isset($rule['id']) ? sanitize_text_field($rule['id']) : '',
-				'rule_name' => isset($rule['name']) ? sanitize_text_field($rule['name']) : '',
+				'rule_name' => isset($rule['name']) ? \efb_text_field($rule['name']) : '',
 				'track_code' => $track_code,
 				'form_id' => intval($this->id),
 				'event_type' => $event_type,
@@ -7620,7 +7620,7 @@ public function check_nonce_permission_efb($request) {
             if (is_string($sub) && strpos($sub, '{') !== false && class_exists('\\Emsfb\\Smart_Tags')) {
                 $st_ctx_efb = $this->smart_ctx_efb !== null ? $this->smart_ctx_efb : array('site' => \Emsfb\Smart_Tags::site());
                 if (empty($st_ctx_efb['entry']['track'])) $st_ctx_efb['entry'] = array('track' => (string) $track);
-                $sub_efb = sanitize_text_field(\Emsfb\Smart_Tags::resolve($sub, $st_ctx_efb, 'subject', $i === 0 ? 'email_admin' : 'email_visitor', array('legacy_drop' => true)));
+                $sub_efb = \efb_text_field(\Emsfb\Smart_Tags::resolve($sub, $st_ctx_efb, 'subject', $i === 0 ? 'email_admin' : 'email_visitor', array('legacy_drop' => true)));
             }
             $rp = [
                 '[confirmation_code]' => $track,
@@ -8639,7 +8639,7 @@ public function check_nonce_permission_efb($request) {
 							$is_valid = 0;
 							if (isset($item['value'])) {
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
-								$item['value'] = sanitize_text_field($item['value']);
+								$item['value'] = \efb_text_field($item['value']);
 								$v = explode("-", $item['value']);
 								if (count($v) == 3 && checkdate($v[1], $v[2], $v[0])) {
 									$is_valid = 1;
@@ -8694,7 +8694,7 @@ public function check_nonce_permission_efb($request) {
 							$is_valid = 0;
 							if (isset($item['value'])) {
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
-								$item['value'] = sanitize_text_field($item['value']);
+								$item['value'] = \efb_text_field($item['value']);
 								$is_valid = 0;
 								// Persian/Arabic digits and direction marks (pages cached before the
 								// browser started converting them) would reach the SMS gateway as is.
@@ -8738,7 +8738,7 @@ public function check_nonce_permission_efb($request) {
 								 * either. */
 								$item['type'] = $f['type'];
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
-								$item['value'] = sanitize_text_field($item['value']);
+								$item['value'] = \efb_text_field($item['value']);
 								$radio_parent_efb = (string) $f['id_'];
 								array_filter($form_fields_array, function ($fr, $ki) use (&$item, &$validated_item, &$is_valid, &$form_fields_array, $form_condition, &$error_message, $radio_parent_efb, $f) {
 									// F05: the chosen option must be one of this field's own options (an option id of another field was accepted).
@@ -8777,7 +8777,7 @@ public function check_nonce_permission_efb($request) {
 							$is_valid = 0;
 							if (isset($item['value'])) {
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
-								$item['value'] = sanitize_text_field($item['value']);
+								$item['value'] = \efb_text_field($item['value']);
 								array_filter($form_fields_array, function ($fr) use ($item, &$validated_item, &$is_valid) {
 									if (isset($fr['id_']) && isset($item['id_']) && $fr['id_'] == $item['id_']) {
 										$item['value'] = $item['value'] == '1' ?   $fr['on'] : $fr['off'];
@@ -8805,7 +8805,7 @@ public function check_nonce_permission_efb($request) {
 									break;
 								}
 								$item['type'] = $option_parent_type;
-								$item['value'] = sanitize_text_field($item['value']);
+								$item['value'] = \efb_text_field($item['value']);
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 								/* The 'option' allow-list admits price and qty for the
 								 * priced and free-text checkbox kinds. On any other parent a
@@ -8850,7 +8850,7 @@ public function check_nonce_permission_efb($request) {
 							break;
 						case 'r_matrix':
 							$is_valid = 0;
-							$item['value'] = sanitize_text_field($item['value']);
+							$item['value'] = \efb_text_field($item['value']);
 							$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 							/* A loose comparison let "3 anything" through as a score. */
 							if (!is_array($item) || !is_string($item['value'] ?? null) || preg_match('/^[1-5]$/', trim($item['value'])) !== 1) {
@@ -8873,7 +8873,7 @@ public function check_nonce_permission_efb($request) {
 						case 'pointr5':
 							$is_valid = 0;
 							if (isset($item['value']) && is_numeric($item['value'])) {
-								$item['value'] = intval(sanitize_text_field($item['value']));
+								$item['value'] = intval(\efb_text_field($item['value']));
 								$item = $this->filter_attributes_by_type_efb($item, $f['type']);
 
 								if ($item['value'] >= 1 && $item['value'] <= 5) {
@@ -8886,7 +8886,7 @@ public function check_nonce_permission_efb($request) {
 						case 'pointr10':
 							$is_valid = 0;
 							if (isset($item['value']) && is_numeric($item['value'])) {
-								$item['value'] = intval(sanitize_text_field($item['value']));
+								$item['value'] = intval(\efb_text_field($item['value']));
 								$item = $this->filter_attributes_by_type_efb($item, $f['type']);
 
 								if ($item['value'] >= 0 && $item['value'] <= 10) {
@@ -8899,7 +8899,7 @@ public function check_nonce_permission_efb($request) {
 						case 'rating':
 							$is_valid = 0;
 							if (isset($item['value']) && is_numeric($item['value'])) {
-								$item['value'] = intval(sanitize_text_field($item['value']));
+								$item['value'] = intval(\efb_text_field($item['value']));
 								$item = $this->filter_attributes_by_type_efb($item, $f['type']);
 
 								if ($item['value'] >= 1 && $item['value'] <= 5) {
@@ -8912,7 +8912,7 @@ public function check_nonce_permission_efb($request) {
 						case 'multiselect':
 							$is_valid = 0;
 							if (isset($item['value'])) {
-								$item['value'] = sanitize_text_field($item['value']);
+								$item['value'] = \efb_text_field($item['value']);
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 								$validated_item = null;
 								$rs = explode("@efb!", $item['value']);
@@ -8942,7 +8942,7 @@ public function check_nonce_permission_efb($request) {
 						case 'paySelect':
 							$is_valid = 0;
 							if (isset($item['value'])) {
-								$item['value'] = sanitize_text_field($item['value']);
+								$item['value'] = \efb_text_field($item['value']);
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 								array_filter($form_fields_array, function ($fr, $ki) use ($item, &$validated_item, &$is_valid, &$form_fields_array, $form_condition, &$error_message, $f) {
 									if (isset($item['type'])  && $fr['type'] == "option" && isset($fr['value']) && isset($item['value']) && $this->same_option_text_efb($fr['value'], $item['value']) &&  $fr['parent'] == $item['id_']) {
@@ -8988,7 +8988,7 @@ public function check_nonce_permission_efb($request) {
 							$is_valid = 0;
 							if (isset($item['value'])) {
 								$is_valid = 1;
-								$item['value']= sanitize_text_field($item['value']);
+								$item['value']= \efb_text_field($item['value']);
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 								$validated_item = $item;
 							}
@@ -9001,7 +9001,7 @@ public function check_nonce_permission_efb($request) {
 							 * the same allow-list every other field uses and pin the type
 							 * to the saved field, so nothing untrusted survives here. */
 							if (isset($item['value']) && is_string($item['value'])) {
-								$item['value'] = sanitize_text_field($item['value']);
+								$item['value'] = \efb_text_field($item['value']);
 							}
 							$item = $this->filter_attributes_by_type_efb($item, $f['type']);
 							if (is_array($item)) { $item['type'] = $f['type']; }
@@ -9012,11 +9012,11 @@ public function check_nonce_permission_efb($request) {
 						case 'persiapay':
 						case 'payment':
 							if ($form_fields_array[0]['type'] == 'payment') {
-								$item['amount'] = sanitize_text_field($item['amount'] ?? '');
-								$item['id_'] = sanitize_text_field($item['id_'] ?? '');
-								$item['name'] = sanitize_text_field($item['name'] ?? '');
+								$item['amount'] = \efb_text_field($item['amount'] ?? '');
+								$item['id_'] = \efb_text_field($item['id_'] ?? '');
+								$item['name'] = \efb_text_field($item['name'] ?? '');
 								if (isset($item['value']) && is_string($item['value'])) {
-									$item['value'] = sanitize_text_field($item['value']);
+									$item['value'] = \efb_text_field($item['value']);
 								}
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 
@@ -9148,7 +9148,7 @@ public function check_nonce_permission_efb($request) {
 								$markers[] = array(
 									'lat'     => $value['lat'],
 									'lng'     => $value['lng'],
-									'address' => isset($value['address']) && is_scalar($value['address']) ? sanitize_text_field((string) $value['address']) : '',
+									'address' => isset($value['address']) && is_scalar($value['address']) ? \efb_text_field((string) $value['address']) : '',
 								);
 							}
 							$item['value'] = $markers;
@@ -9186,7 +9186,7 @@ public function check_nonce_permission_efb($request) {
 							if ($f['type'] !== 'prcfld' && class_exists('\\Emsfb\\Calc')) {
 								$num_efb = \Emsfb\Calc::check_row($f, is_array($item) ? $item : array(), $this->lanText, isset($form_fields_array[0]) ? $form_fields_array[0] : null);
 								if ($num_efb['ok']) {
-									$num_efb['row']['value'] = sanitize_text_field((string) $num_efb['row']['value']);
+									$num_efb['row']['value'] = \efb_text_field((string) $num_efb['row']['value']);
 									$validated_item = $this->filter_attributes_by_type_efb($num_efb['row'], $f['type']);
 									$is_valid = is_array($validated_item) ? 1 : 0;
 									// The display of an F04 number (e-mail, viewer): the server's own, never the browser's.
@@ -9206,7 +9206,7 @@ public function check_nonce_permission_efb($request) {
 								$item['value'] = str_replace("\u{066B}", '.', \Emsfb\Masks::normalize_digits(trim($item['value'])));
 							}
 							if (isset($item['value']) && is_numeric($item['value'])) {
-								$item['value'] = sanitize_text_field($item['value']);
+								$item['value'] = \efb_text_field($item['value']);
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 								$is_valid = 1;
 								$validated_item = $item;
@@ -9236,7 +9236,7 @@ public function check_nonce_permission_efb($request) {
 							// (visitor tags); field tags are resolved after this loop from the checked answers.
 							$item = $this->filter_attributes_by_type_efb($item, 'hiddenField');
 							$is_valid = is_array($item) ? 1 : 0;
-							if (is_array($item)) $item['value'] = \Emsfb\Smart_Tags::clean_value(sanitize_text_field(isset($item['value']) && is_scalar($item['value']) ? (string) $item['value'] : ''));
+							if (is_array($item)) $item['value'] = \Emsfb\Smart_Tags::clean_value(\efb_text_field(isset($item['value']) && is_scalar($item['value']) ? (string) $item['value'] : ''));
 							$validated_item = $item;
 							$still_processing = false;
 							break;
@@ -9259,7 +9259,7 @@ public function check_nonce_permission_efb($request) {
 							$is_valid = 0;
 							if (isset($item['value']) && is_scalar($item['value'])) {
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
-								$raw_date = trim(sanitize_text_field((string) $item['value']));
+								$raw_date = trim(\efb_text_field((string) $item['value']));
 								if ($raw_date === '') {
 									$item['value'] = '';
 									$is_valid = 1;
@@ -9330,7 +9330,7 @@ public function check_nonce_permission_efb($request) {
 							}
 							if (isset($item['value'])) {
 								$is_valid = 1;
-								$item['value'] = sanitize_text_field($item['value']);
+								$item['value'] = \efb_text_field($item['value']);
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 								// Mask gate: replaces the length-only check for masked fields (F01).
 								if (!empty($f['mask_preset']) && is_array($item) && class_exists('\\Emsfb\\Masks')) {
@@ -9528,7 +9528,7 @@ public function check_nonce_permission_efb($request) {
 			case 'url':
 				return sanitize_url($value);
 			default:
-				return sanitize_text_field($value) ;
+				return \efb_text_field($value) ;
 		}
 	}
 
@@ -9892,13 +9892,13 @@ public function check_nonce_permission_efb($request) {
 						$markers[] = array(
 							'lat'     => $m['lat'],
 							'lng'     => $m['lng'],
-							'address' => isset($m['address']) && is_scalar($m['address']) ? sanitize_text_field((string) $m['address']) : '',
+							'address' => isset($m['address']) && is_scalar($m['address']) ? \efb_text_field((string) $m['address']) : '',
 						);
 					}
 				}
 				$clean['value'] = $markers;
 			} else {
-				$clean['value'] = sanitize_text_field((string) $clean['value']);
+				$clean['value'] = \efb_text_field((string) $clean['value']);
 			}
 		}
 		if (stripos($type, 'pay') === false) unset($clean['price']);
@@ -9942,7 +9942,7 @@ public function check_nonce_permission_efb($request) {
 				$clean['url'] = sanitize_url($url);
 				$clean['value'] = '@file@';
 			}
-			if (isset($field['name']) && is_scalar($field['name'])) $clean['name'] = sanitize_text_field((string) $field['name']);
+			if (isset($field['name']) && is_scalar($field['name'])) $clean['name'] = \efb_text_field((string) $field['name']);
 			$seen[$key] = true;
 			$rows[] = $clean;
 		}
@@ -9975,7 +9975,7 @@ public function check_nonce_permission_efb($request) {
 			}
 		}
 		if (is_array($source) && isset($source['name']) && is_scalar($source['name']) && trim((string) $source['name']) !== '') {
-			return sanitize_text_field((string) $source['name']);
+			return \efb_text_field((string) $source['name']);
 		}
 		return $current;
 	}
@@ -10820,7 +10820,7 @@ public function check_nonce_permission_efb($request) {
 			'payer_email'    => $payer_email,
 			'client_token'   => isset($ctx['client_token']) ? $ctx['client_token'] : '',
 			'client_data'    => isset($ctx['client_data']) ? $ctx['client_data'] : array(),
-			'description'    => (isset($request_data['name']) && is_scalar($request_data['name']) ? sanitize_text_field($request_data['name']) : ''),
+			'description'    => (isset($request_data['name']) && is_scalar($request_data['name']) ? \efb_text_field($request_data['name']) : ''),
 			'store_entry'    => $store_entry,
 		));
 		if (($res['code'] ?? '') === 'efb_rate_limited') wp_send_json_error(array('code' => $res['code'], 'm' => $res['m']), 429);

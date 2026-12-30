@@ -1631,6 +1631,9 @@ function efb_esc_efb(v, tags) {
   const s = String(v == null ? '' : v).replace(/&(?!(?:#\d+|#x[\da-f]+|[a-z][\da-z]*);)/gi, '&amp;').replace(/[<>"'`]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   return tags ? s.replace(/&#60;(\/?(?:b|i|u|em|small|strong|sub|sup)|br ?\/?)&#62;/gi, '<$1>') : s;
 }
+/* What a visitor or an owner typed, as text: "<" and ">" become their wide signs, runs of spaces one space, a line break
+   @n# (keep_newlines) or a space. An address and a percent sign stay as they were typed ("caf%E9", "50%off"), as in
+   efb_text_field() on the server; the text is escaped where it is printed. */
 const sanitize_text_efb=(str, keep_newlines = false)=>{
   if (typeof str === 'object' || Array.isArray(str)) {
     return '';
@@ -1639,13 +1642,6 @@ const sanitize_text_efb=(str, keep_newlines = false)=>{
   }
   str = str.toString();
   let filtered=str;
-  const urlRegex = /(https?:\/\/[^\s]+)/g;
-  let match;
-  while ((match = urlRegex.exec(filtered)) !== null) {
-    let url = match[0];
-    const unicodeUrl = decodeURI(url);
-    filtered = filtered.replace(url,unicodeUrl);
-  }
   if (filtered.indexOf('<') !== -1) {
     filtered = stripAllTags_efb(filtered, false);
     filtered = filtered.replace(/<\n/g, '&lt;\n');
@@ -1654,18 +1650,9 @@ const sanitize_text_efb=(str, keep_newlines = false)=>{
     filtered = filtered.replace(/[\r\n\t ]+/g, ' ');
   }else{
     filtered = filtered.replace(/[\t ]+/g, ' ');
-    filtered = filtered.replace(/[\r\n]+/g, '@n#');
+    filtered = filtered.trim().replace(/\r\n?|\n/g, '@n#');
   }
-  filtered = filtered.trim();
-  let found = false;
-  while (/%[a-f0-9]{2}/i.test(filtered)) {
-    filtered = filtered.replace(/%[a-f0-9]{2}/i, '');
-    found = true;
-  }
-  if (found) {
-    filtered = filtered.trim().replace(/ +/g, ' ');
-  }
-  return filtered;
+  return filtered.trim();
 }
 
 function text_nr_efb(text , type){

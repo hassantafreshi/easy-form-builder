@@ -24,7 +24,7 @@ function sanitize_text_field($s) { return trim(preg_replace('/[\r\n\t ]+/', ' ',
 function wp_unslash($s) { return $s; }
 /* The shipped code checks function_exists('home_url'), i.e. the global
  * function, so these two are defined in the global namespace. */
-eval('function wp_parse_url($u, $c = -1) { return parse_url($u, $c); } function home_url($p = "") { return rtrim($GLOBALS["efb_test_home"], "/") . $p; }');
+eval('function sanitize_text_field($s) { return trim(preg_replace("/[\\r\\n\\t ]+/", " ", strip_tags((string) $s))); } function wp_parse_url($u, $c = -1) { return parse_url($u, $c); } function home_url($p = "") { return rtrim($GLOBALS["efb_test_home"], "/") . $p; }');
 function sanitize_url($u) { return $u; }
 function is_email($e) { return (bool) filter_var($e, FILTER_VALIDATE_EMAIL); }
 function sanitize_email($e) { return preg_replace('/[^A-Za-z0-9@._+-]/', '', (string) $e); }
@@ -53,6 +53,8 @@ if (preg_match('/\tpublic function get_ip_address\(\) \{.*?\n\t\}\n/s', $src, $m
 preg_match('/\tprivate static function upload_row_types_efb\(\) \{.*?\n\t\}\n/s', $src, $m);
 $body .= $m[0];
 eval('namespace Emsfb; class Harness_Efb { public $id = 1; public $setting; public $efbFunction; function __construct() { $this->efbFunction = new FakeFunctions_Efb(); } ' . $body . '}');
+if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
+require_once __DIR__ . '/../includes/json-efb.php'; // efb_text_field()
 $h = new Harness_Efb();
 
 /* 1. Same-site URL */

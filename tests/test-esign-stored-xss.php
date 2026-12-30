@@ -120,7 +120,7 @@ t_xss('the sanitiser of rows that skip the validator validates signatures the sa
 $sample_start = strpos($public_src, "case 'sample':");
 $sample_slice = $sample_start !== false ? substr($public_src, $sample_start, 700) : '';
 t_xss('sample branch now sanitises and filters the item',
-	strpos($sample_slice, 'sanitize_text_field($item[\'value\'])') !== false
+	strpos($sample_slice, 'efb_text_field($item[\'value\'])') !== false
 	&& strpos($sample_slice, 'filter_attributes_by_type_efb($item, $f[\'type\'])') !== false);
 t_xss('sample branch pins the stored row type to the saved field',
 	strpos($sample_slice, "\$item['type'] = \$f['type'];") !== false);

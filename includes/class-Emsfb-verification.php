@@ -381,7 +381,7 @@ class Verification {
 	private static function plain($v, $max) {
 		if (!is_scalar($v)) return '';
 		$v = (string) $v;
-		$v = function_exists('sanitize_text_field') ? sanitize_text_field($v) : trim(preg_replace('/<[^>]*>/', '', $v));
+		$v = function_exists('efb_text_field') ? \efb_text_field($v) : trim(preg_replace('/<[^>]*>/', '', $v));
 		$v = str_replace(array('"', '<', '>'), '', $v);
 		return function_exists('mb_substr') ? mb_substr($v, 0, $max) : substr($v, 0, $max);
 	}

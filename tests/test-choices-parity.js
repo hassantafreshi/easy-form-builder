@@ -22,6 +22,7 @@ keys.forEach((k) => values.forEach((v) => vectors.push([k, v])));
 const php = `
 define('ABSPATH', '/');
 function sanitize_text_field($v) { if (is_array($v) || is_object($v)) return ''; $s = strip_tags((string) $v); $s = preg_replace('/%[a-f0-9]{2}/i', '', $s); $s = preg_replace('/[\\r\\n\\t ]+/', ' ', $s); return trim($s); }
+require '${path.join(__dirname, '..', 'includes', 'json-efb.php').replace(/\\/g, '/')}';
 require '${path.join(__dirname, '..', 'includes', 'class-Emsfb-choices.php').replace(/\\/g, '/')}';
 $in = json_decode(stream_get_contents(STDIN), true);
 $out = array();

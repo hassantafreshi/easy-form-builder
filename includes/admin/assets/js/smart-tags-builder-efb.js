@@ -233,7 +233,7 @@
   }
   function sanitizeText(v) {
     if (typeof sanitize_text_efb === 'function') { try { return sanitize_text_efb(String(v)); } catch (e) {} }
-    return String(v == null ? '' : v).replace(/<[^>]*>/g, '').replace(/%[0-9a-f]{2}/gi, '').replace(/[\r\n\t ]+/g, ' ').trim();
+    return String(v == null ? '' : v).replace(/<[^>]*>/g, '').replace(/[\r\n\t ]+/g, ' ').trim();
   }
 
   /* ---------------------------------------------------------------- warnings */

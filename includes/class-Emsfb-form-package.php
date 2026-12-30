@@ -380,7 +380,7 @@ class Form_Package {
 	/** efb_form_import_extras (core): the texts written to the add-ons' tables; numbers / token kept (revision), copied (duplicate) or empty (import). */
 	public static function import_core_extras($report, $form_id, $blocks, $ctx) {
 		$context = is_array($ctx) && isset($ctx['context']) ? $ctx['context'] : 'import';
-		$txt = function ($v) { return function_exists('sanitize_textarea_field') ? sanitize_textarea_field((string) $v) : trim(preg_replace('/<[^>]*>/', '', (string) $v)); };
+		$txt = function ($v) { return function_exists('efb_text_field') ? \efb_text_field((string) $v, true) : trim(preg_replace('/<[^>]*>/', '', (string) $v)); };
 		if (isset($blocks['sms']['data']) && is_array($blocks['sms']['data']) && ($sms = self::sms_addon()) && method_exists($sms, 'add_sms_contact_efb')) {
 			$d = $blocks['sms']['data'];
 			$old = method_exists($sms, 'get_sms_contact_efb') ? $sms->get_sms_contact_efb((int) $form_id) : null;
@@ -489,7 +489,7 @@ class Form_Package {
 	}
 
 	private static function text($s, $max) {
-		$s = function_exists('sanitize_text_field') ? sanitize_text_field($s) : trim(preg_replace('/<[^>]*>/', '', $s));
+		$s = function_exists('efb_text_field') ? \efb_text_field($s) : trim(preg_replace('/<[^>]*>/', '', $s));
 		return function_exists('mb_substr') ? mb_substr($s, 0, $max, 'UTF-8') : substr($s, 0, $max);
 	}
 
@@ -691,7 +691,7 @@ class Form_Package {
 			$content = $pub->encode_rows_efb(isset($v['rows']) ? $v['rows'] : array());
 			$date = isset($row['date']) && is_string($row['date']) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $row['date']) ? $row['date'] : (function_exists('wp_date') ? wp_date('Y-m-d H:i:s') : gmdate('Y-m-d H:i:s'));
 			$track = isset($row['track']) && is_string($row['track']) && preg_match('/^[A-Za-z0-9_-]{4,40}$/', $row['track']) && !$wpdb->get_var($wpdb->prepare("SELECT msg_id FROM `{$msg}` WHERE track = %s", $row['track'])) ? $row['track'] : strtoupper(substr(md5(uniqid('efb', true) . $i), 0, 10));
-			$rec = array('form_id' => $form_id, 'track' => $track, 'ip' => '', 'form_title_x' => function_exists('sanitize_text_field') ? sanitize_text_field($name) : $name, 'content' => $content, 'date' => $date, 'read_' => isset($row['read']) ? min(9, max(0, (int) $row['read'])) : 0, 'read_by' => '');
+			$rec = array('form_id' => $form_id, 'track' => $track, 'ip' => '', 'form_title_x' => function_exists('efb_text_field') ? \efb_text_field($name) : $name, 'content' => $content, 'date' => $date, 'read_' => isset($row['read']) ? min(9, max(0, (int) $row['read'])) : 0, 'read_by' => '');
 			if (in_array('entry_status', $cols, true) && isset($row['entry_status'])) $rec['entry_status'] = min(9, max(0, (int) $row['entry_status']));
 			if (in_array('starred', $cols, true) && isset($row['starred'])) $rec['starred'] = empty($row['starred']) ? 0 : 1;
 			if ($wpdb->insert($msg, $rec) === false) { $out['skipped'][] = array('index' => $i, 'code' => 'package_entry_not_saved', 'm' => __('The entry could not be saved.', 'easy-form-builder')); continue; }

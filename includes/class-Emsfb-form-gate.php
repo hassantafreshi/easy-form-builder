@@ -179,7 +179,7 @@ class Form_Gate {
 			case 'sched_pending_msg':
 			case 'sched_closed_msg':
 			case 'sched_weekly_msg':
-				$t = is_scalar($v) ? (function_exists('sanitize_text_field') ? sanitize_text_field((string) $v) : trim(preg_replace('/<[^>]*>/', '', (string) $v))) : '';
+				$t = is_scalar($v) ? (function_exists('efb_text_field') ? \efb_text_field((string) $v) : trim(preg_replace('/<[^>]*>/', '', (string) $v))) : '';
 				return function_exists('mb_substr') ? mb_substr($t, 0, 300) : substr($t, 0, 300);
 			case 'sched_open':
 			case 'sched_close':

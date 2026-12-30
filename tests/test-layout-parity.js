@@ -24,6 +24,7 @@ define('ABSPATH', '/');
 function sanitize_text_field($v) { if (is_array($v) || is_object($v)) return ''; $s = strip_tags((string) $v); $s = preg_replace('/%[a-f0-9]{2}/i', '', $s); $s = preg_replace('/[\\r\\n\\t ]+/', ' ', $s); return trim($s); }
 function sanitize_key($v) { return preg_replace('/[^a-z0-9_\\-]/', '', strtolower((string) $v)); }
 function wp_roles() { return new class { public function get_names() { return array('administrator' => 'Administrator', 'editor' => 'Editor', 'author' => 'Author', 'subscriber' => 'Subscriber'); } }; }
+require '${path.join(__dirname, '..', 'includes', 'json-efb.php').replace(/\\/g, '/')}';
 require '${path.join(__dirname, '..', 'includes', 'class-Emsfb-layout.php').replace(/\\/g, '/')}';
 $in = json_decode(stream_get_contents(STDIN), true);
 $out = array();

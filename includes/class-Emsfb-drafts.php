@@ -230,8 +230,8 @@ class Drafts {
 				$r = $keep;
 			}
 			foreach ($r as $k => $v) {
-				if (is_array($v)) { $r[$k] = array_map(function ($x) { return is_scalar($x) ? sanitize_text_field((string) $x) : ''; }, $v); }
-				elseif (is_scalar($v)) $r[$k] = sanitize_text_field((string) $v);
+				if (is_array($v)) { $r[$k] = array_map(function ($x) { return is_scalar($x) ? \efb_text_field((string) $x) : ''; }, $v); }
+				elseif (is_scalar($v)) $r[$k] = \efb_text_field((string) $v);
 				else unset($r[$k]);
 			}
 			if ($rpt) $r = array_merge($r, $rpt);

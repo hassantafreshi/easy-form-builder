@@ -8312,24 +8312,24 @@ class efbFunction {
 						$type =strtolower($type);
 						if( (gettype($v)!="array" || gettype($v)!="object" ) && preg_match("/multi/i", $type)==false
 						&& (preg_match("/select/i", $type)==true ||  preg_match("/radio/i", $type)==true) ){
-							$valp[$key][$k] =$type!="html" ? sanitize_text_field($v) : $this->sanitize_full_html_efb($v);
+							$valp[$key][$k] =$type!="html" ? \efb_text_field($v) : $this->sanitize_full_html_efb($v);
 						}else if ( preg_match("/checkbox/i", $type)==true || preg_match("/multi/i", $type)==true ||gettype($v)=="array" || gettype($v)=="object"){
-							if(gettype($v)=="string") { $valp[$key][$k] = sanitize_text_field($v); break; }
+							if(gettype($v)=="string") { $valp[$key][$k] = \efb_text_field($v); break; }
 							foreach ($v as $ki => $va) {
-								$v[$ki]=sanitize_text_field($va);
+								$v[$ki]=\efb_text_field($va);
 							}
 							$valp[$key][$k] =$v;
 						}else{
-							$valp[$key][$k] =$type!="html" ? sanitize_text_field($v) : str_replace("\n", '@efb@nq#', $this->sanitize_full_html_efb(self::html_code_efb($v, "\n")));
+							$valp[$key][$k] =$type!="html" ? \efb_text_field($v) : str_replace("\n", '@efb@nq#', $this->sanitize_full_html_efb(self::html_code_efb($v, "\n")));
 						}
 
 					break;
 					case 'email':
 					case 'email_to':
-						$valp[$key][$k]= $key!=0 && $k!="email_to" ?  sanitize_email($v): sanitize_text_field($v);
+						$valp[$key][$k]= $key!=0 && $k!="email_to" ?  sanitize_email($v): \efb_text_field($v);
 					break;
 					case 'file':
-						$valp[$key][$k]=sanitize_text_field($v);
+						$valp[$key][$k]=\efb_text_field($v);
 					break ;
 					case 'href':
 
@@ -8358,33 +8358,33 @@ class efbFunction {
 							$v = [];
 						}
 						$valp[$key][$k] = [
-							'icon' => sanitize_text_field($v['icon'] ?? 'bi-hand-thumbs-up'),
-							'thankYou' => sanitize_text_field($v['thankYou'] ?? esc_html__('Thank you message','easy-form-builder')),
-							'done' => sanitize_text_field($v['done'] ?? esc_html__('Done','easy-form-builder')),
-							'trackingCode' => sanitize_text_field($v['trackingCode'] ??  esc_html__('Confirmation Code', 'easy-form-builder')),
-							'pleaseFillInRequiredFields' => sanitize_text_field($v['pleaseFillInRequiredFields'] ?? esc_html__('Please fill in all required fields.','easy-form-builder')),
+							'icon' => \efb_text_field($v['icon'] ?? 'bi-hand-thumbs-up'),
+							'thankYou' => \efb_text_field($v['thankYou'] ?? esc_html__('Thank you message','easy-form-builder')),
+							'done' => \efb_text_field($v['done'] ?? esc_html__('Done','easy-form-builder')),
+							'trackingCode' => \efb_text_field($v['trackingCode'] ??  esc_html__('Confirmation Code', 'easy-form-builder')),
+							'pleaseFillInRequiredFields' => \efb_text_field($v['pleaseFillInRequiredFields'] ?? esc_html__('Please fill in all required fields.','easy-form-builder')),
 						];
 					break;
 					case 'autofill_conditions':
 						foreach ($valp[$key][$k] as $kei => $value) {
 							foreach ($value as $ke => $va) {
-								$ke =sanitize_text_field($ke);
-								$valp[$key][$k][$kei][$ke]=sanitize_text_field($va);
+								$ke =\efb_text_field($ke);
+								$valp[$key][$k][$kei][$ke]=\efb_text_field($va);
 							}
 						}
 					break;
 					case 'c_c':
 						foreach ($valp[$key][$k] as $kei => $value) {
-							$valp[$key][$k][$kei] = sanitize_text_field($value);
+							$valp[$key][$k][$kei] = \efb_text_field($value);
 						}
 						break;
 						case 'c_n':
 							foreach ($valp[$key][$k] as $kei => $value) {
-								$valp[$key][$k][$kei] = sanitize_text_field($value);
+								$valp[$key][$k][$kei] = \efb_text_field($value);
 							}
 							break;
 					case 'id':
-						$valp[$key][$k]= sanitize_text_field($valp[$key][$k]);
+						$valp[$key][$k]= \efb_text_field($valp[$key][$k]);
 						if(strlen($valp[$key][$k])<1) break;
 
 						if($valp[$key]['type']=="option"){
@@ -8410,7 +8410,7 @@ class efbFunction {
 
 								}
 							}
-							$valp[$key]['id_'] = sanitize_text_field($valp[$key]['id_']);
+							$valp[$key]['id_'] = \efb_text_field($valp[$key]['id_']);
 							$valp[$key]['id_old']=$valp[$key]['id_'];
 							$valp[$key]['id_'] = $valp[$key][$k];
 							if(isset($valp[$key]['id_op']))$valp[$key]['id_op']=$valp[$key][$k];
@@ -8422,14 +8422,14 @@ class efbFunction {
 						if(is_array($v)){
 							$valp[$key][$k] = $this->sanitize_logic_conditions($v);
 						} else {
-							$valp[$key][$k]=sanitize_text_field($v);
+							$valp[$key][$k]=\efb_text_field($v);
 						}
 					break;
 					case 'logic_rules':
 						if(is_array($v)){
 							$valp[$key][$k] = $this->sanitize_logic_rules($v, $valp);
 						} else {
-							$valp[$key][$k]=sanitize_text_field($v);
+							$valp[$key][$k]=\efb_text_field($v);
 						}
 					break;
 					case 'notification_rules':
@@ -8450,7 +8450,7 @@ class efbFunction {
 					case 'img_quality':
 					case 'file_store':
 					case 'email_attach':
-						$valp[$key][$k] = class_exists('\\Emsfb\\Uploads') ? \Emsfb\Uploads::sanitize_key($k, $v) : (is_scalar($v) ? sanitize_text_field($v) : '');
+						$valp[$key][$k] = class_exists('\\Emsfb\\Uploads') ? \Emsfb\Uploads::sanitize_key($k, $v) : (is_scalar($v) ? \efb_text_field($v) : '');
 					break;
 					// F01 input masks: allow-lists, so a save accepts exactly what the builder offers.
 					case 'mask_preset':
@@ -8556,7 +8556,7 @@ class efbFunction {
 						if ((int) $key === 0 && class_exists('\\Emsfb\\Form_Gate')) {
 							$valp[$key][$k] = \Emsfb\Form_Gate::sanitize_key($k, $v);
 						} else {
-							$valp[$key][$k] = is_scalar($v) ? sanitize_text_field($v) : '';
+							$valp[$key][$k] = is_scalar($v) ? \efb_text_field($v) : '';
 						}
 					break;
 					// Phase 2 / F22 (row 0): the lock (acc_pw is hashed and removed by the save), age gate, landing screen,
@@ -8569,7 +8569,7 @@ class efbFunction {
 						} elseif ((int) $key === 0) {
 							unset($valp[$key][$k]);
 						} else {
-							$valp[$key][$k] = is_scalar($v) ? sanitize_text_field($v) : '';
+							$valp[$key][$k] = is_scalar($v) ? \efb_text_field($v) : '';
 						}
 					break;
 					// F03 field rules (field rows): explicit cases, because a pattern needs < > " % and
@@ -8629,8 +8629,8 @@ class efbFunction {
 					case 'calc_as_price':
 					case 'range_mode':
 					case 'calc':
-						if ($k === 'calc' && $type !== 'option') { $valp[$key][$k] = is_scalar($v) ? sanitize_text_field($v) : ''; break; }
-						if (!$this->calc_key_efb($k, $type)) { $valp[$key][$k] = is_scalar($v) ? sanitize_text_field($v) : ''; break; }
+						if ($k === 'calc' && $type !== 'option') { $valp[$key][$k] = is_scalar($v) ? \efb_text_field($v) : ''; break; }
+						if (!$this->calc_key_efb($k, $type)) { $valp[$key][$k] = is_scalar($v) ? \efb_text_field($v) : ''; break; }
 						$valp[$key][$k] = \Emsfb\Calc::sanitize_key($k, $v, $type);
 						if ($valp[$key][$k] === '' && $k !== 'formula') unset($valp[$key][$k]);
 					break;
@@ -8664,7 +8664,7 @@ class efbFunction {
 					case 'optgroup': // phase 2: the group label of a choice
 					case 'inv_pool': // phase 2: the shared stock pool of a choice (Pro)
 						if (!class_exists('\\Emsfb\\Choices') && is_readable(__DIR__ . '/class-Emsfb-choices.php')) require_once __DIR__ . '/class-Emsfb-choices.php';
-						$valp[$key][$k] = class_exists('\\Emsfb\\Choices') ? \Emsfb\Choices::sanitize_key($k, $v) : (is_scalar($v) ? sanitize_text_field($v) : '');
+						$valp[$key][$k] = class_exists('\\Emsfb\\Choices') ? \Emsfb\Choices::sanitize_key($k, $v) : (is_scalar($v) ? \efb_text_field($v) : '');
 					break;
 					// F09 repeater group: its settings and a child's `group` (explicit cases: one rule set,
 					// Repeater::sanitize_key() = EFBRepeaterCore.sanitizeKey()); rpt_* are run-time keys, never stored.
@@ -8867,8 +8867,8 @@ class efbFunction {
 						$valp[$key][$k] = \Emsfb\Payments\Field::sanitize_gateway_key($k, $v, $gw_schema);
 						break;
 					}
-					$k =sanitize_text_field($k);
-					$valp[$key][$k]=sanitize_text_field($v);
+					$k =\efb_text_field($k);
+					$valp[$key][$k]=\efb_text_field($v);
 
 					break;
 				}
@@ -8968,7 +8968,7 @@ class efbFunction {
 		$valid_steps = array();
 		foreach ($form_structure as $field) {
 			if (!is_array($field) || empty($field['id_'])) continue;
-			$id = sanitize_text_field($field['id_']);
+			$id = \efb_text_field($field['id_']);
 			if (($field['type'] ?? '') === 'step') {
 				$valid_steps[$id] = true;
 			} elseif (!in_array(($field['type'] ?? ''), array('form', 'option', 'r_matrix', 'buttonNav'), true)) {
@@ -8984,8 +8984,8 @@ class efbFunction {
 			if (!is_array($rule)) continue;
 
 			$r = array();
-			$r['id'] = isset($rule['id']) ? sanitize_text_field($rule['id']) : '';
-			$r['name'] = isset($rule['name']) ? sanitize_text_field($rule['name']) : '';
+			$r['id'] = isset($rule['id']) ? \efb_text_field($rule['id']) : '';
+			$r['name'] = isset($rule['name']) ? \efb_text_field($rule['name']) : '';
 			$r['scope'] = isset($rule['scope']) && in_array($rule['scope'], $allowed_scopes, true) ? $rule['scope'] : 'field';
 			$r['enabled'] = isset($rule['enabled']) ? (bool) $rule['enabled'] : true;
 			$r['priority'] = isset($rule['priority']) ? max(0, min(100000, intval($rule['priority']))) : 10;
@@ -9002,7 +9002,7 @@ class efbFunction {
 
 					$a = array();
 					$a['type'] = isset($act['type']) && in_array($act['type'], $allowed_action_types, true) ? $act['type'] : '';
-					$a['target'] = isset($act['target']) ? sanitize_text_field($act['target']) : '';
+					$a['target'] = isset($act['target']) ? \efb_text_field($act['target']) : '';
 					if ($a['type'] === '') continue;
 
 					$is_step_action = in_array($a['type'], array('show_step', 'hide_step', 'jump_to_step'), true);
@@ -9016,8 +9016,8 @@ class efbFunction {
 
 					if (isset($act['value'])) {
 						$a['value'] = is_array($act['value'])
-							? array_map('sanitize_text_field', $act['value'])
-							: sanitize_text_field($act['value']);
+							? array_map('efb_text_field', $act['value'])
+							: \efb_text_field($act['value']);
 					}
 					if ($a['type'] === 'set_value') {
 						$a['value_type'] = isset($act['value_type']) && $act['value_type'] === 'autofill_key'
@@ -9048,7 +9048,7 @@ class efbFunction {
 			if (!is_array($field) || empty($field['id_'])) continue;
 			$type = isset($field['type']) ? $field['type'] : '';
 			if (in_array($type, array('form', 'step', 'option', 'r_matrix', 'buttonNav'), true)) continue;
-			$valid_fields[sanitize_text_field($field['id_'])] = true;
+			$valid_fields[\efb_text_field($field['id_'])] = true;
 		}
 
 		return $valid_fields;
@@ -9065,16 +9065,16 @@ class efbFunction {
 			if ($recipient === '') continue;
 
 			$clean[] = array(
-				'id' => isset($rule['id']) ? sanitize_text_field($rule['id']) : '',
+				'id' => isset($rule['id']) ? \efb_text_field($rule['id']) : '',
 				'enabled' => isset($rule['enabled']) ? (bool) $rule['enabled'] : true,
-				'name' => isset($rule['name']) ? sanitize_text_field($rule['name']) : '',
+				'name' => isset($rule['name']) ? \efb_text_field($rule['name']) : '',
 				'priority' => isset($rule['priority']) ? max(0, min(100000, intval($rule['priority']))) : 10,
 				'conditions' => $this->sanitize_logic_condition_group($rule['conditions'] ?? array(), $valid_fields),
 				'recipient' => $recipient,
 				'cc' => $this->sanitize_logic_email_list($rule['cc'] ?? ''),
 				'bcc' => $this->sanitize_logic_email_list($rule['bcc'] ?? ''),
-				'subject' => isset($rule['subject']) ? sanitize_text_field($rule['subject']) : '',
-				'template' => isset($rule['template']) ? sanitize_text_field($rule['template']) : 'default',
+				'subject' => isset($rule['subject']) ? \efb_text_field($rule['subject']) : '',
+				'template' => isset($rule['template']) ? \efb_text_field($rule['template']) : 'default',
 			);
 		}
 
@@ -9093,17 +9093,17 @@ class efbFunction {
 				: 'message';
 
 			$clean[] = array(
-				'id' => isset($rule['id']) ? sanitize_text_field($rule['id']) : '',
+				'id' => isset($rule['id']) ? \efb_text_field($rule['id']) : '',
 				'enabled' => isset($rule['enabled']) ? (bool) $rule['enabled'] : true,
-				'name' => isset($rule['name']) ? sanitize_text_field($rule['name']) : '',
+				'name' => isset($rule['name']) ? \efb_text_field($rule['name']) : '',
 				'priority' => isset($rule['priority']) ? max(0, min(100000, intval($rule['priority']))) : 10,
 				'conditions' => $this->sanitize_logic_condition_group($rule['conditions'] ?? array(), $valid_fields),
 				'action' => $action,
 				'url' => isset($rule['url']) ? $this->sanitize_logic_redirect_url($rule['url']) : '',
 				'message' => isset($rule['message']) ? wp_kses_post($rule['message']) : '',
-				'done' => isset($rule['done']) ? sanitize_text_field($rule['done']) : '',
+				'done' => isset($rule['done']) ? \efb_text_field($rule['done']) : '',
 				'icon' => $this->sanitize_logic_bi_icon($rule['icon'] ?? ''),
-				'tracking_label' => isset($rule['tracking_label']) ? sanitize_text_field($rule['tracking_label']) : '',
+				'tracking_label' => isset($rule['tracking_label']) ? \efb_text_field($rule['tracking_label']) : '',
 				'icon_color' => $this->sanitize_logic_hex_color($rule['icon_color'] ?? ''),
 				'title_color' => $this->sanitize_logic_hex_color($rule['title_color'] ?? ''),
 				'message_color' => $this->sanitize_logic_hex_color($rule['message_color'] ?? ''),
@@ -9166,26 +9166,26 @@ class efbFunction {
 			$url = isset($rule['url']) ? esc_url_raw($rule['url'], array('http', 'https')) : ''; // a webhook is an http(s) endpoint, never ftp:
 			/* stop rules cancel other webhooks; they never call a URL themselves */
 			if ($url === '' && $rule_action !== 'stop') continue;
-			$method = isset($rule['method']) ? strtoupper(sanitize_text_field($rule['method'])) : 'POST';
+			$method = isset($rule['method']) ? strtoupper(\efb_text_field($rule['method'])) : 'POST';
 			if (!in_array($method, array('POST', 'GET'), true)) $method = 'POST';
 
 			$payload_fields = array();
 			$payload_raw = isset($rule['payload_fields']) ? $rule['payload_fields'] : '';
 			foreach ((is_array($payload_raw) ? $payload_raw : explode(',', (string) $payload_raw)) as $payload_field) {
-				$payload_field = sanitize_text_field(trim((string) $payload_field));
+				$payload_field = \efb_text_field(trim((string) $payload_field));
 				if ($payload_field !== '' && isset($valid_fields[$payload_field]) && !in_array($payload_field, $payload_fields, true)) {
 					$payload_fields[] = $payload_field;
 				}
 			}
 
 			$clean[] = array(
-				'id' => isset($rule['id']) ? sanitize_text_field($rule['id']) : '',
+				'id' => isset($rule['id']) ? \efb_text_field($rule['id']) : '',
 				'enabled' => isset($rule['enabled']) ? (bool) $rule['enabled'] : true,
-				'name' => isset($rule['name']) ? sanitize_text_field($rule['name']) : '',
+				'name' => isset($rule['name']) ? \efb_text_field($rule['name']) : '',
 				'scope' => 'webhook',
 				'priority' => isset($rule['priority']) ? max(0, min(100000, intval($rule['priority']))) : 10,
 				'conditions' => $this->sanitize_logic_condition_group($rule['conditions'] ?? array(), $valid_fields),
-				'webhook_id' => isset($rule['webhook_id']) ? sanitize_text_field($rule['webhook_id']) : '',
+				'webhook_id' => isset($rule['webhook_id']) ? \efb_text_field($rule['webhook_id']) : '',
 				'url' => $url,
 				'method' => $method,
 				'action' => $rule_action,
@@ -9219,13 +9219,13 @@ class efbFunction {
 		);
 
 		if (!is_array($group)) return $clean;
-		$operator = strtoupper(sanitize_text_field($group['operator'] ?? 'AND'));
+		$operator = strtoupper(\efb_text_field($group['operator'] ?? 'AND'));
 		$clean['operator'] = in_array($operator, array('AND', 'OR'), true) ? $operator : 'AND';
 		if (!empty($group['negate'])) $clean['negate'] = true;
 
 		foreach (($group['items'] ?? array()) as $item) {
 			if (!is_array($item)) continue;
-			$connector = strtoupper(sanitize_text_field($item['connector'] ?? ''));
+			$connector = strtoupper(\efb_text_field($item['connector'] ?? ''));
 			$connector = in_array($connector, array('AND', 'OR'), true) ? $connector : '';
 			if (($item['type'] ?? '') === 'group' || isset($item['items'])) {
 				$nested = $this->sanitize_logic_condition_group($item, $valid_fields);
@@ -9236,10 +9236,10 @@ class efbFunction {
 				continue;
 			}
 
-			$source = sanitize_text_field($item['source'] ?? 'field');
+			$source = \efb_text_field($item['source'] ?? 'field');
 			if (!in_array($source, $allowed_sources, true)) $source = 'field';
 
-			$field_id = sanitize_text_field($item['field_id'] ?? '');
+			$field_id = \efb_text_field($item['field_id'] ?? '');
 			if ($source === 'field') {
 				if ($field_id === '' || !isset($valid_fields[$field_id])) continue;
 			} elseif ($source === 'query_param') {
@@ -9252,13 +9252,13 @@ class efbFunction {
 				$field_id = 'current_step';
 			}
 
-			$compare = sanitize_text_field($item['compare'] ?? 'is');
+			$compare = \efb_text_field($item['compare'] ?? 'is');
 			if (!in_array($compare, $allowed_compares, true)) $compare = 'is';
 			$value = $item['value'] ?? '';
 			if (is_array($value)) {
-				$value = array_map('sanitize_text_field', $value);
+				$value = array_map('efb_text_field', $value);
 			} else {
-				$value = sanitize_text_field($value);
+				$value = \efb_text_field($value);
 			}
 
 			$condition = array(
@@ -9285,7 +9285,7 @@ class efbFunction {
 		foreach ($conditions as $cond) {
 			if (!is_array($cond)) continue;
 			$c = array();
-			$c['id_'] = isset($cond['id_']) ? sanitize_text_field($cond['id_']) : '';
+			$c['id_'] = isset($cond['id_']) ? \efb_text_field($cond['id_']) : '';
 			$c['state'] = isset($cond['state']) ? (bool) $cond['state'] : false;
 			$c['show'] = isset($cond['show']) ? (bool) $cond['show'] : true;
 			if (isset($cond['condition']) && is_array($cond['condition'])) {
@@ -9293,10 +9293,10 @@ class efbFunction {
 				foreach ($cond['condition'] as $rule) {
 					if (!is_array($rule)) continue;
 					$c['condition'][] = array(
-						'no' => isset($rule['no']) ? sanitize_text_field($rule['no']) : '0',
-						'term' => isset($rule['term']) ? sanitize_text_field($rule['term']) : 'is',
-						'one' => isset($rule['one']) ? sanitize_text_field($rule['one']) : '',
-						'two' => isset($rule['two']) ? sanitize_text_field($rule['two']) : ''
+						'no' => isset($rule['no']) ? \efb_text_field($rule['no']) : '0',
+						'term' => isset($rule['term']) ? \efb_text_field($rule['term']) : 'is',
+						'one' => isset($rule['one']) ? \efb_text_field($rule['one']) : '',
+						'two' => isset($rule['two']) ? \efb_text_field($rule['two']) : ''
 					);
 				}
 			}

@@ -19,6 +19,7 @@
  * Run: php tests/test-layout-keys.php
  */
 define('ABSPATH', __DIR__ . '/');
+require_once __DIR__ . '/../includes/json-efb.php'; // efb_text_field()
 define('EMSFB_PLUGIN_VERSION', '4.3.1-test');
 $EFB = __DIR__ . '/..';
 
@@ -81,7 +82,7 @@ $form = function (array $row0 = array(), array $fields = array()) {
 $s = $save($form(array('review_before_submit' => true, 'review_hide_empty' => false, 'review_title' => 'Check <b>it</b> %41 now')));
 t('A review_before_submit true → "1"', $s[0]['review_before_submit'], '1');
 t('A review_hide_empty false → "0"', $s[0]['review_hide_empty'], '0');
-t('A review_title: tags and %XX octets removed (plain text)', $s[0]['review_title'], 'Check it now');
+t('A review_title: tags removed, a percent sign kept (plain text)', $s[0]['review_title'], 'Check it %41 now');
 $s = $save($form(array('review_before_submit' => 'yes', 'review_title' => str_repeat('ب', 150), 'vis_view' => 'public')));
 t('A an unknown flag value → "0"', $s[0]['review_before_submit'], '0');
 t('A review_title cut at 120 characters (Persian kept)', mb_strlen($s[0]['review_title'], 'UTF-8'), 120);

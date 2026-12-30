@@ -16,6 +16,7 @@
 if (!defined('ABSPATH')) {
 	define('ABSPATH', __DIR__ . '/');
 }
+require_once __DIR__ . '/../includes/json-efb.php'; // efb_text_field()
 /* WordPress-faithful sanitize_text_field: invalid UTF-8 -> '', tags stripped, %XX octets removed,
  * whitespace collapsed, trimmed. */
 function sanitize_text_field($v) {

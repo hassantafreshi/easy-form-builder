@@ -39,8 +39,8 @@
 
   function str(v) { return v === null || v === undefined ? '' : String(v); }
   function on(v) { return v === true || v === 1 || v === '1' || v === 'true' || v === 'on'; }
-  /** sanitize_text_field() as the save does it: tags, %XX octets and runs of white space. */
-  function textField(v) { return str(v).replace(/<[^>]*>/g, '').replace(/%[a-f0-9]{2}/gi, '').replace(/[\r\n\t ]+/g, ' ').trim(); }
+  /** efb_text_field() as the save does it: tags and runs of white space. */
+  function textField(v) { return str(v).replace(/<[^>]*>/g, '').replace(/[\r\n\t ]+/g, ' ').trim(); }
   function cut(s, n) { return Array.from(s).slice(0, n).join(''); }
 
   /** The stored value of an F10 key ('' = not set). Twin of \Emsfb\Layout::sanitize_key(). */

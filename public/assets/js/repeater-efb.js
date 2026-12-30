@@ -103,7 +103,7 @@
       case 'rpt_layout':
         return v === 'blocks' || v === 'inline' ? v : 'blocks';
       case 'row_label': case 'btn_add_text':
-        var t = v.replace(/<[^>]*>/g, '').replace(/%[a-f0-9]{2}/gi, '').replace(/[\r\n\t ]+/g, ' ').trim();
+        var t = v.replace(/<[^>]*>/g, '').replace(/[\r\n\t ]+/g, ' ').trim();
         return t.slice(0, k === 'row_label' ? 200 : 100);
     }
     return '';

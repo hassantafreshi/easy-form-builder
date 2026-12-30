@@ -485,7 +485,7 @@ class Create {
 		}
 		if(isset($_POST['email']) ){$email =sanitize_email(wp_unslash($_POST['email']));}
 		$this->id_ ="hid";
-		$this->name =  sanitize_text_field($_POST['name']);
+		$this->name =  \efb_text_field(wp_unslash($_POST['name']));
 		$this->email =  $email;
 
 		$valp =\emsfb_json_normalize_efb(wp_unslash($_POST['value']));

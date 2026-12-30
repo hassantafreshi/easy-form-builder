@@ -450,7 +450,7 @@ class Form_Update {
 		$a = self::apply($f['rows'], $patches, $name);
 		if (!is_array($a) || isset($a['error'])) return $a;
 		list($rows, $name, $changed, $form_changed) = $a;
-		$name = function_exists('sanitize_text_field') ? sanitize_text_field($name) : trim(preg_replace('/<[^>]*>/', '', $name));
+		$name = function_exists('efb_text_field') ? \efb_text_field($name) : trim(preg_replace('/<[^>]*>/', '', $name));
 		$name = function_exists('mb_substr') ? mb_substr($name, 0, 250) : substr($name, 0, 250);
 		$g = self::gate($f['rows'], $rows);
 		if ($g) return $g;
@@ -460,7 +460,7 @@ class Form_Update {
 		// Any <script in a value of the change is refused before the sanitizer (which would strip it from a builder save).
 		if (self::has_script($patches)) return self::err('html_not_allowed', 'Scripts are not allowed in a form.', 400);
 		$source = isset($args['source']) && is_string($args['source']) && preg_match('/^[a-z_]{2,20}$/', $args['source']) ? $args['source'] : 'autopilot';
-		$note = isset($args['note']) && is_scalar($args['note']) ? (function_exists('sanitize_text_field') ? sanitize_text_field((string) $args['note']) : (string) $args['note']) : '';
+		$note = isset($args['note']) && is_scalar($args['note']) ? (function_exists('efb_text_field') ? \efb_text_field((string) $args['note']) : (string) $args['note']) : '';
 		$res = $adm->save_existing_form_efb($f['form_id'], $name, $rows, array('source' => $source, 'expected_raw' => $f['raw'],
 			'rev' => array('rev_source' => 'autopilot', 'rev_note' => function_exists('mb_substr') ? mb_substr($note, 0, 190) : substr($note, 0, 190), 'rev_extras' => 0)));
 		if (!is_array($res) || empty($res['success'])) {

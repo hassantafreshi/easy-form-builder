@@ -15,6 +15,8 @@
  *
  * Run: php tests/test-field-rules-count.php
  */
+if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
+require_once __DIR__ . '/../includes/json-efb.php'; // efb_text_field()
 $passed = 0;
 $failed = 0;
 function t($name, $actual, $expected) {

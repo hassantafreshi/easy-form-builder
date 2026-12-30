@@ -194,7 +194,7 @@ class Revisions {
 		list($fields, $steps) = self::counts($rows);
 		$source = isset($args['source']) && in_array($args['source'], self::SOURCES, true) ? $args['source'] : 'builder';
 		$note = isset($args['note']) && is_scalar($args['note']) ? (string) $args['note'] : '';
-		$note = function_exists('sanitize_text_field') ? sanitize_text_field($note) : trim(preg_replace('/<[^>]*>/', '', $note));
+		$note = function_exists('efb_text_field') ? \efb_text_field($note) : trim(preg_replace('/<[^>]*>/', '', $note));
 		$note = function_exists('mb_substr') ? mb_substr($note, 0, 190, 'UTF-8') : substr($note, 0, 190);
 		$type = isset($rows[0]['type']) && is_scalar($rows[0]['type']) ? substr((string) $rows[0]['type'], 0, 15) : 'form';
 		$uid = isset($args['user_id']) ? (int) $args['user_id'] : (function_exists('get_current_user_id') ? (int) get_current_user_id() : 0);
@@ -266,7 +266,7 @@ class Revisions {
 	public static function request_meta() {
 		$src = isset($_POST['rev_source']) ? sanitize_key(wp_unslash($_POST['rev_source'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- the caller checked the nonce
 		$rex = isset($_POST['rev_extras']) ? absint(wp_unslash($_POST['rev_extras'])) : 0; // phpcs:ignore WordPress.Security.NonceVerification
-		$note = isset($_POST['rev_note']) ? sanitize_text_field(wp_unslash($_POST['rev_note'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$note = isset($_POST['rev_note']) ? \efb_text_field(wp_unslash($_POST['rev_note'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		return array('rev_source' => in_array($src, array('builder', 'autopilot', 'restore'), true) ? $src : '', 'rev_note' => function_exists('mb_substr') ? mb_substr($note, 0, 190, 'UTF-8') : substr($note, 0, 190), 'rev_extras' => $src === 'restore' ? $rex : 0);
 	}
 

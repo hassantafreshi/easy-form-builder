@@ -11,6 +11,7 @@ function esc_attr($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'
 function sanitize_text_field($v) { return is_array($v) ? '' : trim(preg_replace('/[\r\n\t ]+/', ' ', strip_tags((string) $v))); }
 function sanitize_key($k) { return strtolower(preg_replace('/[^a-z0-9_\-]/i', '', (string) $k)); }
 function determine_locale() { return $GLOBALS['locale'] ?? 'en_US'; }
+require_once __DIR__ . '/../includes/json-efb.php';
 require __DIR__ . '/../includes/class-Emsfb-rate-limit.php';
 require __DIR__ . '/../includes/class-Emsfb-form-css.php';
 require __DIR__ . '/../includes/class-Emsfb-form-gate.php';

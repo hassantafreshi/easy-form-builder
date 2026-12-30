@@ -110,7 +110,7 @@ class Layout {
 	}
 
 	private static function text($v, $max) {
-		$t = function_exists('sanitize_text_field') ? sanitize_text_field($v) : trim(preg_replace('/[\r\n\t ]+/', ' ', preg_replace('/<[^>]*>/', '', $v)));
+		$t = function_exists('efb_text_field') ? \efb_text_field($v) : trim(preg_replace('/[\r\n\t ]+/', ' ', preg_replace('/<[^>]*>/', '', $v)));
 		return function_exists('mb_substr') ? mb_substr($t, 0, $max, 'UTF-8') : substr($t, 0, $max);
 	}
 

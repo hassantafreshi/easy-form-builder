@@ -45,6 +45,11 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   Test: `tests/test-order-mail-lines.php`.
 * Fixed: the entries export holds every column ticked in its dialog; it stopped at the 50th without a word.
   Test: `tests/test-entries-export.php`.
+* Fixed: a visitor's text is stored as it was typed. A message with a link that holds a lone percent sign
+  ("https://example.com/caf%E9.html", "50%off") was lost without a word, "%" with two letters or digits behind it was cut out
+  ("30%de descuento", coded links), empty lines between paragraphs went. The same for the owner's labels, choices and texts,
+  replies and notes. A new form's name with an apostrophe is listed without a backslash. For developers: `efb_text_field()` is
+  `sanitize_text_field()` without that cut. Tests: `tests/test-text-as-typed.js`, `tests/test-text-as-typed.php`.
 * Fixed: nothing an owner built is lost when a save in the builder does not work. A firewall's page, an error of the host, a cut
   or slow connection, being offline: the window says what happened (it waited for ever or said only "Error"), the form is kept in
   the browser and offered again after a reload, also a stored form that was being edited, and "Try again" sends it. An expired
