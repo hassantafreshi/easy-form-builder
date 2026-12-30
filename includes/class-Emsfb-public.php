@@ -10646,7 +10646,7 @@ public function check_nonce_permission_efb($request) {
 		}
 		$month = (int) $m[2];
 		$day   = (int) $m[3];
-		if ($month < 1 || $month > 12 || $day < 1) {
+		if ($month < 1 || $month > 12 || $day < 1 || (int) $m[1] > 1700) { // 2027: a year of the Gregorian calendar
 			return null;
 		}
 		$max = 31;

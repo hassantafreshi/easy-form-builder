@@ -38,6 +38,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this
   visitor, many from this network, or that the site could not store the file (Site Health then tells the owner).
   Tests: `tests/test-file-answers-visitor.js`, `tests/test-upload-address-wp.php`.
+* Fixed: older Hijri and Persian date fields: the first press on Send counts while the calendar is open, a typed date that
+  does not exist (or a Gregorian one) is named at the field instead of being stored as another date or dropped, a tap on Send
+  no longer picks a day of the Persian calendar, and on a phone the Hijri calendar is no wider than its field.
+  Tests: `tests/test-typed-date-years.js`, add-ons `tests/test-date-pickers-typing-browser.js`.
 * Fixed: a form in a Shortcode block of a block theme's template or template part comes out as it was made: the Type tab of
   a signature and "Add another" of a repeater work there.
 * Fixed: in the pop-up form the Persian calendar opens above the form, below its field; on a page with two forms a phone

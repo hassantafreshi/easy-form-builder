@@ -116,7 +116,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | access-list.zip | AdnACL | 1.0.3 | 4.4.0 | 54863 | `ae688358977e051384093727addf97f7a95959dfc08b2529bb447d407410930a` | new |
    | address.zip | AdnADR | 1.0.3 | 4.4.0 | 120458 | `5c6cbc06a2ccfe5185ef93607b6e5374011fe07ba26fe4cc82739b5fd3f4af02` | new |
    | altcha.zip | AdnALT | 1.0.2 | 4.4.0 | 52615 | `6b891d70636f11c4d8966cb5f43f937a2f3a52d9815259bf6ccd268445c118d7` | new |
-   | arabicdatepicker.zip | AdnADP | 1.0.4 | 4.3.1 | 185974 | `37049b08c09b0363ad1dbe69632ed8d26d2d4460dbd5a2950986077f3142672f` | changed |
+   | arabicdatepicker.zip | AdnADP | 1.0.4 | 4.3.1 | 189141 | `ef542c43f37ac44c43759c7df8b93477dfb65402240b4ceb00e46a11d3872e55` | changed |
    | autofill.zip | AdnATF | 1.0.1 | 4.3.1 | 851120 | `9c9e1f9237633b0ad201a49a518af3324c12e6b4df6390099a5ec508ded7d2ad` | changed |
    | booking.zip | AdnBEF | - | 4.4.0 | 6497 | `2a86586ea124d868e465c5d6eaaa9350fd6627b923a4ae0754975fa3a88ed23f` | new |
    | calc.zip | AdnCLC | - | 4.4.0 | 77041 | `ce83268540aab10455254320d560ac4dcb3a68b6e9f832c1b64e9c8f6e0d28dd` | new |
@@ -136,7 +136,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | paypal.zip | AdnPAP | 1.0.3 | 4.4.0 | 416446 | `57935aee4cdebca58c1be921061b53091eed2320591d6686bb88708338324969` | changed |
    | payplug.zip | AdnPPG | 1.0.1 | 4.4.0 | 30940 | `130763710fc4a9cebcb6fd346594341404b53bcdba96505e3c9714ffdae06f2e` | new |
    | paytabs.zip | AdnPTB | 1.0.1 | 4.4.0 | 36213 | `890bd5bf272b6b959ec6828e0036a25b509be9c9e6e307ea6295a15914e453aa` | new |
-   | persiadatepicker.zip | AdnPDP | 1.0.4 | 4.3.1 | 17836 | `be109d5bad73a1ca3c86ad4f8cae2e48c103da7dc8155573f8363e0d202ff413` | changed |
+   | persiadatepicker.zip | AdnPDP | 1.0.4 | 4.3.1 | 18283 | `03f79fdac2c3cf700c61765ac06b39b85467c740ed95bafb393ced77a169b5f7` | changed |
    | persiapay.zip | AdnPPF | 1.0.9 | 4.4.0 | 71694 | `81ef5307e613ae6733970543a59c244afcce246c91df8dea6c01c2ae3a46cf83` | changed |
    | question-captcha.zip | AdnQCP | 1.0.1 | 4.4.0 | 13478 | `bb233ac5de805c2fa268d4355e061c5a5b772da3d435ef5034a61f0587b94aad` | new |
    | smssended.zip | AdnSS | 1.0.1 | 4.3.1 | 406310 | `8eeef636b05cbd5480388c4710431cf6aecfc682238deb78b3a43433237f3115` | changed |
