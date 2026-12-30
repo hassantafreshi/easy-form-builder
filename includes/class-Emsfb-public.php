@@ -2270,7 +2270,7 @@ public function check_nonce_permission_efb($request) {
 				<!-- start body_efb-->
 
 				'.($gate_render_efb ? $gate_render_efb['html'] : '').'
-				<div id="body_efb_'.$form_id.'" class="efb row pb-3 efb px-2 pre-efb body_efb efb-waiting-'.$this->id.' '.$dShow.(isset($valj_efb[0]->val_timing) && $valj_efb[0]->val_timing === 'blur' ? ' efb-vt-blur' : '').(($gate_render_efb && $gate_render_efb['hide_form']) ? ' d-none' : '').'" data-currentstep="1" data-steps="'.$valj_efb[0]->steps.'" data-formid="'.$this->id.'"'.$direction_attr.'>
+				<div id="body_efb_'.$form_id.'" class="efb row pb-3 efb px-2 pre-efb body_efb efb-waiting-'.$this->id.' '.$dShow.(isset($valj_efb[0]->val_timing) && $valj_efb[0]->val_timing === 'blur' ? ' efb-vt-blur' : '').(($gate_render_efb && $gate_render_efb['hide_form']) ? ' d-none' : '').'" data-currentstep="1" data-steps="'.$valj_efb[0]->steps.'" data-formid="'.$this->id.'"'.$direction_attr.self::form_wait_attr_efb($this->efbFunction->text_efb(array('somethingWentWrongPleaseRefresh'))['somethingWentWrongPleaseRefresh'] ?? '').'>
 					<div id="efb-live-'.$form_id.'" class="efb efb-vh" role="status" aria-live="polite" aria-atomic="true" data-efb-live></div><div id="efb-errsum-'.$form_id.'" class="efb efb-errsum d-none" tabindex="-1"></div>
 					<form id="efbform" class="mx-0 px-0 efb" data-formid="'.$this->id.'"'.$direction_attr.'>'.(class_exists('\\Emsfb\\Spam') ? \Emsfb\Spam::honeypot_html($this->id, $valj_efb[0]) : '').'
 						<div class="efb px-0 pt-2 pb-0 my-1 col-12 mb-2 view-efb" id="view-efb" data-formid="'.$this->id.'">
@@ -2322,6 +2322,12 @@ public function check_nonce_permission_efb($request) {
 		$slug = is_string($family) && isset(self::RESP_FONTS_EFB[$family]) ? self::RESP_FONTS_EFB[$family] : '';
 		if ($slug === '' || !is_readable(EMSFB_PLUGIN_DIRECTORY . 'public/assets/fonts/' . $slug . '/font.css')) return null;
 		return self::asset_efb('public/assets/fonts/' . $slug . '/font.css');
+	}
+
+	/** A form still on its loading screen 8 seconds after the visitor's first tap on it (a script that never came) says so. */
+	private static function form_wait_attr_efb($text) {
+		$js = "var b=this;b.w=b.w||setTimeout(function(){if(!/efb-waiting/.test(b.className))return;var p=document.createElement('p'),a=document.createElement('a');p.className='efb efb-wait-note alert alert-warning';p.setAttribute('role','alert');a.href=location.href;a.textContent=b.dataset.wait;p.appendChild(a);b.parentNode.insertBefore(p,b)},8000)";
+		return $text === '' ? '' : ' data-wait="' . esc_attr($text) . '" onpointerdown="' . esc_attr($js) . '"';
 	}
 
 	/** SEC-02: where the country / province / city lists are read: the plugin's copy when the build bundled it, else the CDN. */

@@ -1,4 +1,14 @@
 
+/* A browser that blocks site data (all cookies off) throws at the word "localStorage", and no field was taken. This page
+   then keeps what it would store in its own memory: gone with the page. */
+['localStorage', 'sessionStorage'].forEach((name) => {
+  try { window[name].getItem('efb'); return; } catch (e) { /* blocked, or null in some apps */ }
+  const store = Object.create({
+    getItem(k) { return Object.keys(this).includes(String(k)) ? this[k] : null; }, setItem(k, v) { this[k] = String(v); }, removeItem(k) { delete this[k]; },
+    clear() { Object.keys(this).forEach((k) => delete this[k]); }, key(i) { return Object.keys(this)[i] ?? null; }, get length() { return Object.keys(this).length; },
+  });
+  try { Object.defineProperty(window, name, { value: store, configurable: true }); } catch (e) { /* the page's own */ }
+});
 function deepFreeze_efb(obj) {
   if (typeof obj !== "object" || obj === null) return obj;
   Object.keys(obj).forEach((key) => {
@@ -40,7 +50,7 @@ let pub_el_border_color_efb='border-d';
 let pub_bg_button_color_efb='btn-primary';
 let pub_txt_button_color_efb='text-white';
 let sendBack_emsFormBuilder_pub = [];
-/* Shared with public/assets/js/core-efb.js, which declares `let sendback_efb_state`
+/* Shared with public/assets/js/core-efb.js, which declares `var sendback_efb_state`
    and loads after this file on the frontend; a let/var here would throw a
    redeclaration SyntaxError there, so define it as a window property instead. */
 if (typeof sendback_efb_state === 'undefined') window.sendback_efb_state = [];

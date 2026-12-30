@@ -202,7 +202,7 @@ selected_option_id_efb = (el) => {
 };
 /* The data of a list's picked option; {} when nothing is picked (a province list emptied to load another country's). */
 function efb_picked_efb(el) { return (el.options && el.options[el.selectedIndex] || {}).dataset || {}; }
-let sendback_efb_state= [];
+var sendback_efb_state= []; // var: new-efb.js asks for it before this line when a plugin joins both files
 let valj_efb_new = [];
 let form_ID_emsFormBuilder = 0;
 if (window.React || window.react) {
@@ -3737,6 +3737,11 @@ async function efb_setup_forms_efb() {
   // F11: a resume link (?efb_resume=…) fills the form; partial answers start listening.
   try { await efb_f11_after_init_efb(); } catch (e) {}
   fun_wait_form_load_efb(false,'nfast');
+  document.querySelectorAll('.body_efb[data-formid]').forEach((b) => { if (valj_efb_new.some((f) => f && f.id == b.dataset.formid)) efb_form_up_efb(b); });
+  if (window.MutationObserver) {
+    let t = 0;
+    new MutationObserver(() => { t = t || setTimeout(() => { t = 0; efb_late_forms_efb(); }, 200); }).observe(document.body, { childList: true, subtree: true });
+  }
   let captcha = false ;
   valj_efb_new.forEach((valj_efb) => {
     if(captcha==true) return;
@@ -3756,6 +3761,36 @@ async function efb_setup_forms_efb() {
       }
     });
   } catch (e) { }
+}
+const efb_seen_forms_efb = {};
+/** This form's box is set up; the "refresh" sentence of a long wait (form_wait_attr_efb() in PHP) goes. */
+function efb_form_up_efb(b) {
+  b.dataset.efbUp = efb_seen_forms_efb[b.dataset.formid] = '1';
+  b.classList.remove('efb-waiting-' + b.dataset.formid);
+  if (b.previousElementSibling && b.previousElementSibling.matches('.efb-wait-note')) b.previousElementSibling.remove();
+}
+/** A form another script puts into the page later (a pop-up made from a template) is set up like those of the start. */
+async function efb_late_forms_efb() {
+  efb_hydrate_forms_efb();
+  const late = [...document.querySelectorAll('.body_efb[data-formid]:not([data-efb-up])')].filter((b) => valj_efb_new.some((f) => f && f.id == b.dataset.formid));
+  if (!late.length) return;
+  late.forEach((b) => {
+    // Opened again as an empty copy: the answers of the copy before are not on the page any more, so they are not sent.
+    if (efb_seen_forms_efb[b.dataset.formid]) { delete EFB_PARTIAL[Number(b.dataset.formid)]; sendBack_emsFormBuilder_pub = sendBack_emsFormBuilder_pub.filter((x) => !efb_row_belongs_to_form_efb(x, b.dataset.formid)); }
+    b.dataset.efbUp = '1';
+  });
+  await createStepsOfPublic();
+  for (const b of late) {
+    const id = b.dataset.formid, r0 = valj_efb_new.find((x) => x.id == id).form_structer[0];
+    efb_capture_final_step_efb(id);
+    try { if (window.EFBSmart) EFBSmart.bind(Number(id)); } catch (e) { /* the form works without it */ }
+    if (window.efb_logic_runtime && efb_logic_runtime.init) efb_logic_runtime.init(id);
+    b.querySelectorAll('.efb-draft-save[data-formid]').forEach((d) => { if (!d._efbDraft && !d.disabled) { d._efbDraft = true; d.addEventListener('click', () => efb_draft_save_efb(id, d)); } });
+    efb_partial_boot_efb(id, r0);
+    if (Number(r0.steps) > 1) updateStepButtonState_efb(id);
+    if (['1', 'true'].includes(String(r0.captcha))) loadCaptcha_efb();
+    efb_form_up_efb(b);
+  }
 }
 (function () {
   let started = false;

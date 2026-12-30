@@ -96,6 +96,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the phone box, and choosing another country afterwards is enough. Next and Send also read every other box, tick and mark
   that was filled in without an event.
   Test: `tests/test-page-mobile-answer.js`.
+* Fixed: a form starts and is sent in a browser that blocks all cookies and site data, when a speed plugin joins the scripts to
+  one file, and in a pop-up another plugin makes from a template after the page has loaded (these forms took no answer). If the
+  scripts never come, a sentence with a link to refresh the page stands above the form a moment after the first tap.
+  Test: `tests/test-page-start-situations.js`.
 * Fixed: country, state and city lists never lock a form. A state without a city list (Ulster, all of Georgia), or a list that
   cannot load, gives a box to type the city or the state in, also outside an address group; Connacht, Concepción, Conakry
   and others show their cities. A slow list of the state or country chosen before no longer replaces the one chosen now (the entry
