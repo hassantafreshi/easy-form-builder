@@ -415,7 +415,7 @@
    * Every key is compared with what it had to make of view; when something else came out (the caret stood in the middle,
    * a part was selected, undo) the box is right and nothing is written over it. Only boxes of the plugin (class efb).
    */
-  const typed = new WeakMap();
+  const typed = new WeakMap(), odd = new WeakMap();
   let own = false, came = 0, late = 0; // our own insertText: its input event comes at once, or after the key's own event
   const numBox = (el) => el && el.tagName === 'INPUT' && el.type === 'number' && el.closest && el.closest('.efb') ? el : null;
   const isMoney = (el) => el.classList.contains('payefb') || el.hasAttribute('data-efb-money');
@@ -490,10 +490,16 @@
       const t = typed.get(el), all = Array.from(d), sel = String(D().getSelection ? D().getSelection() : '').replace(',', '.');
       if (sel) { t.raw = sel === t.view || sel === t.view + '.' ? '' : null; t.view = t.raw; } // it takes the place of all, or of a part
       if (all.length === 1) { if (key(el, d)) e.preventDefault(); return; }
-      const n = readNumber(d, { money: isMoney(el) });
+      let n = readNumber(d, { money: isMoney(el) });
       if (n === d) return;
       if (e.inputType === 'insertText') { e.preventDefault(); all.forEach((c) => key(el, c, true)); return; } // a phone's keyboard gave several at once
-      if (n === null || n === '') return;
+      if (n === null) { // EUR 12,50; "5 x 10" would stand there as 510
+        const m = d.trim().match(/^(?:[A-Z]{3}\s?)?([^\p{L}]+?)(?:\s?[A-Z]{3})?$/u);
+        n = m ? readNumber(m[1], { money: isMoney(el) }) : null;
+        if (n === null && /^[\d.eE+-]+$/.test(d.trim())) return;
+        if (n === null) { e.preventDefault(); refuse(el, true); t.no = true; return; }
+      }
+      if (n === '') return;
       e.preventDefault(); // pasted, or put in by the keyboard
       if (e.inputType === 'insertReplacementText' || !put(el, n, false)) whole(el, n);
       t.raw = null;
@@ -504,6 +510,7 @@
       const el = numBox(e.target), t = el && typed.get(el);
       if (own) { came = 1; return; }
       if (!t || (late && late--)) return;
+      t.no = false;
       const k = e.inputType || '';
       if (k === 'insertText' && typeof e.data === 'string' && e.data.length === 1) { took(el, e.data, e.data); return; }
       const v = t.view === null ? null : t.view.slice(0, -1), r = t.raw && t.raw.slice(0, -1);
@@ -531,10 +538,18 @@
       const txt = t.raw || (t.mid ? el.value.replace('.', t.mid) : ''), n = /[^\d\-.]/.test(txt) ? readNumber(txt, { money: isMoney(el) }) : null;
       if (el.value === '' && t.view && holds(el, t.view) && /^-?\d+\.$/.test(t.view)) { el.value = t.view.slice(0, -1); t.late = true; } // a browser in German calls "12." no number
       typed.delete(el);
+      const plain = (t.raw || '').replace(/[^\d]+$/, '');
+      if (plain && el.value !== plain && readNumber(plain) === null) odd.set(el, el.value); // 1,250,5 stands there as 12505
       if (n && (el.value === '' || Number(el.value) !== Number(n))) { el.value = n; t.late = true; }
       if (t.late) fire(el, 'change');
+      if (t.no) refuse(el); // what was pasted is not there: the change of leaving took the sentence away
     }, true);
   }
+  const refuse = (el, say) => setError(el, notNumber(el), { announce: say, label: labelOf(scopeOf(el), fieldId(el)) });
+  /** The sentence for text that is no number, with an example in the page's own signs. */
+  const notNumber = (el) => T('mskFormat_', 'The %1$s field is not in the correct format (example: %2$s).').replace('%1$s', labelOf(scopeOf(el), fieldId(el))).replace('%2$s', num(12.5));
+  /** The box holds what is no number. */
+  const unread = (el) => !!numBox(el) && (el.value === '' ? isBad(el) : odd.get(el) === el.value);
   if (D() && D().addEventListener) numbers(D());
 
   /* --- "leave this page?" */
@@ -566,7 +581,7 @@
   const api = {
     version: 1,
     features: ['field_error', 'live_region', 'summary', 'focus', 'server_errors', 'timing', 'unsaved', 'digits', 'list', 'read_number'],
-    T, num, readNumber, list, plain, locale,
+    T, num, readNumber, unread, notNumber, list, plain, locale,
     setError, clearError, isShown, msgOf, hostOf, fieldId,
     live, announce, target, focusField, focusStep, summary, hideSummary, applyServer, labelOf,
     attach, watch, clean, isDirty, later, busy: () => down,

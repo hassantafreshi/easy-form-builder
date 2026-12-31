@@ -191,6 +191,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   that was also charged. Every way of correcting (Backspace, Delete, cut, paste, the caret in the middle, a phone's
   keyboard that writes whole words) gives the number that stands in the box; ",5" is 0.5 and no longer 5.
   Test: `tests/test-number-boxes.js`.
+* Fixed: text in a number or price box that is no number (5-3, 555-1234, 3+1) was dropped without a word when the
+  field was optional, and a required one said "required". The field now says what is expected, with an example, and
+  Send waits. A pasted "EUR 12,50" is 12.50; "5 x 10" is refused with that sentence and no longer 510.
+  Test: `tests/test-number-unreadable.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

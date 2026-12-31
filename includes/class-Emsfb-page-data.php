@@ -16,7 +16,7 @@ class Page_Data {
 		'efb-field-rules-js'     => 'tv(?!Pw(Strength|Weak|Fair|Good|Strong|Mismatch_)$)[A-Z]\w+',
 		'efb-layout-js'          => 'rvw\w+|sig(Draw|Type|TypeLbl)',
 		'efb-rich-text-js'       => 'rte[A-Z]\w+',
-		'efb-masks-js'           => 'msk\w+',
+		'efb-masks-js'           => 'msk(?!Format_$)\w+',
 		'efb-choices-js'         => 'rnk\w+|otherReq|selectAll|m(in|ax)SelM_|soldOut|invLeftN',
 		'efb-repeater-js'        => 'rpt\w+|row(Added|Removed)|(remove|expand|collapse)Row|removeRowConfirm',
 		'efb-upload-js'          => 'file(Queued|Failed|TooBigMB|TypeRefused|TotalOver|WaitUploads|RemovedA11y|Resizing)|files(AddMore|CountOf)|dragAndDropMany|retryUpload|removeFileNamed|m(ax|in)Files\w+|maxTotalMsg',

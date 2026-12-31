@@ -1445,6 +1445,9 @@ function efb_mask_row_sensitive_efb(r) {
  * owner's limits (min / max only grey out days in the picker). '' = nothing. */
 function efb_date_box_error_efb(el) {
   const t = efb_var.text, v = el.value;
+  if (el.type === 'number') { // text that is no number (5-3, 1,250,5): the browser says the box is empty, or holds a part of it
+    return window.EFBInline && EFBInline.unread && EFBInline.unread(el) ? EFBInline.notNumber(el) : '';
+  }
   if (!v) return el.validity && el.validity.badInput ? (t.enterValidDate || t.pleaseEnterVaildValue) : '';
   const lim = el.min && v < el.min ? el.min : (el.max && v > el.max ? el.max : '');
   if (!lim) return '';
@@ -1464,7 +1467,9 @@ function efb_date_box_refuse_efb(el, why) {
 // A date left half typed, or its last part taken away, raises no change event.
 document.addEventListener('focusout', (e) => {
   const el = e.target;
-  if (el && el.type === 'date' && el.dataset && el.dataset.vid && !el.value && el.validity) {
+  const no = el && el.type === 'number' && el.dataset && el.dataset.vid && el.closest('.body_efb') ? efb_date_box_error_efb(el) : '';
+  if (no) { efb_date_box_refuse_efb(el, no); return; }
+  if (el && (el.type === 'date' || el.type === 'number') && el.dataset && el.dataset.vid && !el.value && el.validity) {
     if (el.validity.badInput) efb_date_box_refuse_efb(el, efb_date_box_error_efb(el));
     else if (el.dataset.efbDate === 'no') { delete el.dataset.efbDate; sendback_state_handler_efb_v4(el.dataset.vid, true, 0, el.dataset.formid || 0); efb_clear_field_error_efb(el); el.className = colorBorderChangerEfb(el.className, 'border-d'); updateStepButtonState_efb(el.dataset.formid || 0); }
   }
@@ -1473,7 +1478,7 @@ document.addEventListener('focusout', (e) => {
  * Email and phone show their message here; URL and number already show it from
  * the change handler (number Min/Max are values, carried in minlength/maxlength). */
 function valid_typed_value_efb(type, el) {
-  if (type == 'date') { const why = efb_date_box_error_efb(el); if (why) efb_date_box_refuse_efb(el, why); return !why; }
+  if (type == 'date' || el.type === 'number') { const why = efb_date_box_error_efb(el); if (why) efb_date_box_refuse_efb(el, why); if (why || type == 'date') return !why; }
   if (type == 'masked') {
     const fd = efb_mask_fd_efb(el);
     if (!fd) return el.type == 'tel' ? valid_phone_emsFormBuilder(el) : true;
@@ -5301,6 +5306,7 @@ async function handle_change_event_efb_v4(el ,form_id=0){
     case "number":
     case "date":
     case "textarea":
+      if (el.type === 'number' && !valid_typed_value_efb('', el)) { efb_reevaluate_logic_after_change_efb(form_id, el); return; }
       const outp = el.type =="textarea" ?true : false
       // F10-C: a rich textarea holds HTML: only the allow-list is kept (the server cleans again), never stripped to text.
       const rte_efb = el.type == "textarea" && el.dataset && el.dataset.rte === '1' && window.EFBRichCore;
@@ -5932,10 +5938,10 @@ async function fun_validation_efb_v4(form_id) {
       continue;
     }
     const masked_row_efb = row > 1 && typeof valj_efb[row].mask_preset === 'string' && valj_efb[row].mask_preset !== '';
-    if (row > 1 && (masked_row_efb || ['email', 'tel', 'url', 'number', 'password', 'date'].includes(valj_efb[row].type)) && current_s_efb == valj_efb[row].step) {
+    if (row > 1 && (masked_row_efb || ['email', 'tel', 'url', 'number', 'prcfld', 'password', 'date'].includes(valj_efb[row].type)) && current_s_efb == valj_efb[row].step) {
       // The same holds for phone, URL, number and masked (F01) fields: their change handlers drop an invalid value too.
       const typedEl = efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_`);
-      if (typedEl && typeof typedEl.value === 'string' && (typedEl.value.trim() !== '' || typedEl.type === 'date') && !valid_typed_value_efb(masked_row_efb ? 'masked' : valj_efb[row].type, typedEl)) {
+      if (typedEl && typeof typedEl.value === 'string' && (typedEl.value.trim() !== '' || typedEl.type === 'date' || typedEl.type === 'number') && !valid_typed_value_efb(masked_row_efb ? 'masked' : valj_efb[row].type, typedEl)) {
         if (state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; }
         continue; // the field already shows its "enter a valid …" message
       }
