@@ -48,7 +48,7 @@
 | `googlesheet.zip` | 1,572,297 | `96aceae97d9d11ce3ca36de11cf39348ba6fc99222129f65b442ce92876c304e` | 1.0.2 (AdnGoS) | 4.3.1 | تغییر کرده |
 | `hcaptcha.zip` | 8,355 | `b4a87272bb67816bad3ab4c0e7f3eaca64e4c34bdefdcf8e2db984cfe8326d42` | — (AdnHCP) | 4.4.0 | جدید |
 | `human-shield.zip` | 1,157,457 | `78c06c878e5fb0756b4d07d1921a32953412eb6cfef337d4b8b26419fc67d63d` | 0.1.4 (AdnHSH) | 4.3.1 | تغییر کرده |
-| `logic.zip` | 565,203 | `5c76ddf9eedf19e4dd8d1115d8c2d5bd7c0f8d4513d79e0b31b2eaf35364eb28` | 1.0.1 (AdnSMF) | 4.4.0 | تغییر کرده |
+| `logic.zip` | 566,470 | `cfcba98b4798bad212f3fa1ed6d4564e28a9d54c5216988d557753ff3ccf436f` | 1.0.1 (AdnSMF) | 4.4.0 | تغییر کرده |
 | `mollie.zip` | 28,001 | `6e7eea294a5996fbcc8477b7df2fd1f69d7d591fdc85c17fa3d65d8d7b29655b` | 1.2.1 (AdnMOL) | 4.4.0 | جدید |
 | `offline.zip` | 1,999,220 | `7a1952b94d199e16508039d43599842e2346560f084c114d4aef76df46194cf0` | 1.0.1 (AdnOF) | 4.3.1 | تغییر کرده |
 | `omise.zip` | 25,564 | `d190c6c2b5769bfcf961789b4ac471b67faa303315e1e74d3ab8339f9a9b7cef` | 1.0.1 (AdnOMS) | 4.4.0 | جدید |

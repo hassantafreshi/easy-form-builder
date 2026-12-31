@@ -46,6 +46,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   form was updated and to refresh the page, as for other fields; the answers are kept for the reload.
 * Fixed: the add-ons Offline Forms, Numbers & Calculations and Typed Signature say their version (1.0.1), so a site with an
   older copy is offered Update on the Add-ons page.
+* Fixed (Conditional Logic): "Set Value" of a number or a price, and "more / less than", read 12,50, 1.250,50 and ۱۲٫۵ as
+  they are typed; with "12,50" in a price a visitor could not pay.
 * Changed: a form gives each visitor 7 uploads an hour more than 3 per file, so a fourth take or choice does not lock
   it; the ceilings (60 for a visitor, 200 for an address) are the same. The message says whether this visitor or the
   network sent too many files, or that the site could not store the file (Site Health then tells the owner).
