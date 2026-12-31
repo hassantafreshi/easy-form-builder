@@ -2537,8 +2537,8 @@ function efb_back_rows_efb() {
 }
 const efb_back_at_load_efb = efb_back_rows_efb();
 /** A default the visitor had taken away (an unticked choice, an emptied text) is taken away again: it is not among his answers. */
-async function efb_undo_defaults_efb(fid, rows) {
-  for (const r of sendBack_emsFormBuilder_pub.filter((x) => x && Number(x.form_id) === Number(fid))) {
+async function efb_undo_defaults_efb(fid, rows, only) {
+  for (const r of sendBack_emsFormBuilder_pub.filter((x) => x && Number(x.form_id) === Number(fid) && (!only || only.has(x.id_)))) {
     let n = r.id_ob ? document.getElementById(r.id_ob) || document.getElementById(r.id_ + '_') : null;
     const tick = n && n.type === 'checkbox';
     if (!n || efb_field_off_efb(fid, r.id_) || rows.some((x) => x.id_ === r.id_ && (!tick || !x.id_ob || x.id_ob === r.id_ob))) continue;
@@ -2672,7 +2672,7 @@ async function efb_restore_sign_efb(row, fid) {
 async function efb_apply_saved_rows_efb(fid, rows) {
   fid = Number(fid);
   if (typeof efb_page_ids_efb === 'function') rows = efb_page_ids_efb(fid, rows);
-  const skipped = [], phones = [], maps = [];
+  const skipped = [], phones = [], maps = [], shut = [];
   // F09: repeater rows first get their rows, then each saved answer names the copy of its row.
   if (window.EFBRepeater && typeof window.EFBRepeater.restore === 'function') { try { rows = window.EFBRepeater.restore(fid, rows); } catch (e) {} }
   for (const row of (Array.isArray(rows) ? rows : [])) {
@@ -2732,7 +2732,7 @@ async function efb_apply_saved_rows_efb(fid, rows) {
       // F08 §4.5: a value from the page address wins over a saved draft.
       if (el && el.getAttribute && el.getAttribute('data-efb-prefilled') === '1') continue;
       if (el && !el.disabled && !el.readOnly && el.classList.contains('intlPhone') && typeof window.intlTelInput === 'function') { phones.push([row, el]); continue; }
-      if (el && row.type === 'prcfld' && (el.disabled || el.readOnly)) continue; // the owner's price stands there
+      if (el && row.type === 'prcfld' && (el.disabled || el.readOnly)) { shut.push(row.id_); continue; } // the owner's price stands there
       if (!el || el.disabled || el.readOnly || el.classList.contains('intlPhone')) { skipped.push(row.id_); continue; }
       if (el.dataset && el.dataset.formid && Number(el.dataset.formid) !== fid) continue;
       const tag = el.tagName;
@@ -2763,7 +2763,16 @@ async function efb_apply_saved_rows_efb(fid, rows) {
   }
   for (const [row, el] of phones) if (!(await efb_restore_phone_efb(row, el, fid))) skipped.push(row.id_);
   for (const row of maps) if (!(await window.efbMapsRestore(row, fid))) skipped.push(row.id_); // last: a map may still be loading
-  return skipped;
+  // A field a rule opens was still closed when its answer came before the one that opens it: once more, now that the others stand.
+  const mine = rows.filter((r) => r && Number(r.form_id) === fid), by_rule = efb_rows_efb(fid).filter((f) => f && /^(1|true|on)$/i.test(String(f.lg_off))).map((f) => f.id_);
+  const late = new Set(skipped.concat(shut).filter((id) => by_rule.includes(id))), again = mine.filter((r) => late.has(r.id_));
+  if (again.length && again.length < mine.length) {
+    await efb_undo_defaults_efb(fid, mine, late); // opened, it shows what the owner had filled in
+    const left = await efb_apply_saved_rows_efb(fid, again);
+    return skipped.filter((id) => !late.has(id)).concat(left);
+  }
+  // Still closed: the visitor cannot fill it in, so he is not asked to.
+  return skipped.filter((id) => { const el = by_rule.includes(id) ? efb_get_by_id_in_form_efb(fid, id) : null, box = el ? [...el.querySelectorAll('input:not([type=hidden]), select, textarea, button')] : []; return !box.length || box.some((n) => !n.disabled && !n.readOnly); });
 }
 /* A saved number back in a phone field with the country list: the country shows, and the one reader of the box stores the answer
  * (also while the widget or its number rules are still on their way). The saved number wins over what stands there: a default,
