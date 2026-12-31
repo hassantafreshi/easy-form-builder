@@ -6,7 +6,7 @@
  *  - the stored entry's rows equal the method's rows (sanitized values, the saved option's text, switch labels,
  *    numbers with their display text, dates, colours, multiselect, textarea new lines, the stored row type / name);
  *  - a refused value gives the same message and field_id both ways (an e-mail, a colour, a forged option id);
- *  - admin_edit (an administrator's edit) lets a disabled field hold a value, which a visitor's submit refuses.
+ *  - admin_edit (an administrator's edit) lets a disabled field hold a value, which a visitor's submit leaves out.
  * The submit's own tests (test-submit-*, test-*-submit*, test-*-http) run unchanged against the same code.
  *
  * Run (under the e2e lock): source the e2e env; php tests/test-validate-rows-parity.php
@@ -64,7 +64,7 @@ $rows = array(
 	array('id_' => $i['ck'], 'id_ob' => $i['c1'], 'name' => 'Pets', 'type' => 'checkbox', 'value' => 'Cat', 'amount' => 13),
 	array('id_' => $i['ck'], 'id_ob' => $i['c2'], 'name' => 'Pets', 'type' => 'checkbox', 'value' => 'Bird', 'amount' => 13),
 	array('id_' => $i['se'], 'id_ob' => $i['s1'], 'name' => 'City', 'type' => 'select', 'value' => 'Shiraz', 'amount' => 14),
-	array('id_' => $i['ms'], 'name' => 'Langs', 'type' => 'multiselect', 'value' => 'PHP@efb!Go@efb!Forged@efb!', 'amount' => 15),
+	array('id_' => $i['ms'], 'name' => 'Langs', 'type' => 'multiselect', 'value' => 'PHP@efb!Go@efb!', 'amount' => 15),
 );
 $norm = function ($rr) {
 	$out = array();
@@ -90,21 +90,31 @@ t('the stored rows equal validate_rows_efb()\'s rows (every type, sanitized, sav
 $byid = array(); foreach ($mine as $r) $byid[$r['id_']][] = $r;
 t('…e.g. the radio keeps the saved option\'s text, not the browser\'s', $byid[$i['rd']][0]['value'], 'Large "XL"');
 t('…the switch stores its "on" label', $byid[$i['sw']][0]['value'], 'Yes please');
-t('…the multiselect keeps only saved choices', $byid[$i['ms']][0]['value'], 'PHP@efb!Go@efb!');
+t('…the multiselect keeps both saved choices', $byid[$i['ms']][0]['value'], 'PHP@efb!Go@efb!');
 foreach (array(
 	'an invalid e-mail' => array('id_' => $i['em'], 'name' => 'Email', 'type' => 'email', 'value' => 'not-an-email', 'amount' => 3),
 	'a colour that is not #rrggbb' => array('id_' => $i['co'], 'name' => 'Colour', 'type' => 'color', 'value' => 'red;x', 'amount' => 9),
 	'an option id of another field' => array('id_' => $i['rd'], 'id_ob' => $i['s1'], 'name' => 'Size', 'type' => 'radio', 'value' => 'Shiraz', 'amount' => 12),
+	// A choice that is gone is said at the field (db573384); before, it was left out of the entry without a word.
+	'a multiselect with a choice the form does not have' => array('id_' => $i['ms'], 'name' => 'Langs', 'type' => 'multiselect', 'value' => 'PHP@efb!Forged@efb!', 'amount' => 15),
 ) as $label => $bad) {
 	$set = array($bad, array('id_' => $i['tx'], 'name' => 'Text', 'type' => 'text', 'value' => 'ok', 'amount' => 2));
 	$s = EfbF11Http::answer($H->submit($fid, $set));
 	$v = $H->ctl('f14-validate', $fid, json_encode($set));
 	t("{$label}: refused both ways with the same message and field_id", array($v['ok'], $v['m'], $v['field_id']), array(false, (string) ($s['m'] ?? ''), (string) ($s['field_id'] ?? '')));
 }
-$lock = array(array('id_' => $i['dis'], 'name' => 'Locked', 'type' => 'text', 'value' => 'typed anyway', 'amount' => 20));
+$lock = array(
+	array('id_' => $i['tx'], 'name' => 'Text', 'type' => 'text', 'value' => 'ok', 'amount' => 2),
+	array('id_' => $i['dis'], 'name' => 'Locked', 'type' => 'text', 'value' => 'typed anyway', 'amount' => 20),
+);
+// What a browser says for a disabled field never refuses the form (3adde627): the row is left out, the others are stored.
 $s = EfbF11Http::answer($H->submit($fid, $lock));
+$e = $H->ctl('f14-entries', $fid);
+$v = $H->ctl('f14-validate', $fid, json_encode($lock));
+$ids = function ($rr) use ($norm) { return array_column($norm($rr), 'value', 'id_'); };
+t('a disabled field with a value: a visitor\'s submit is stored without it, both ways', array(!empty($s['success']), $ids(end($e)['content']), $ids($v['rows'])), array(true, array($i['tx'] => 'ok'), array($i['tx'] => 'ok')));
 $v = $H->ctl('f14-validate', $fid, json_encode($lock), '1');
-t('a disabled field with a value: a visitor\'s submit refuses it; an administrator\'s edit (admin_edit) keeps it', array(empty($s['success']), $v['ok'], $v['rows'][0]['value'] ?? null), array(true, true, 'typed anyway'));
+t('...an administrator\'s edit (admin_edit) keeps it', array($v['ok'], $ids($v['rows'])[$i['dis']] ?? null), array(true, 'typed anyway'));
 
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);
