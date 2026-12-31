@@ -237,6 +237,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   visitor did. It no longer holds a visitor up (one used as the amount to pay still does), and the form in the builder
   says at the field that the formula is missing, as the message after Save does.
   Test: tests/test-calc-submit.php, tests/test-calc-parity.js.
+* Fixed: a form whose name is empty, a space or "0" can be sent (the server refused every answer with "Please enter a
+  valid value"). An emptied Form Name gets the former name back, and a form stored without one is called "Form" while
+  it is read.
+  Tests: `tests/test-form-heal.php`, `tests/test-form-heal-steps.js`, `tests/test-form-check-builder.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

@@ -3354,7 +3354,8 @@ let change_el_edit_Efb = (el) => {
         return true;
       }
       case "formNameEl":
-        valj_efb[0].formName = sanitize_text_efb(el.value)
+        // a form needs a name: an emptied box gets the former one back
+        { const name = String(sanitize_text_efb(el.value) || '').trim(); if (name !== '') valj_efb[0].formName = name; else el.value = valj_efb[0].formName = valj_efb[0].formName || efb_var.text.form; }
         break;
       case "trackingCodeEl":
         valj_efb[0].trackingCode =  el.classList.contains('active') ? true : false;

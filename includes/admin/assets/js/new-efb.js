@@ -2295,6 +2295,8 @@ function efb_read_day_efb(v) {
 /** What older versions stored without a check: a place without a name (it has the other name), the number of places of a map
  *  ("1.5", empty), a date limit nobody could read. Twin of \Emsfb\Form_Heal::values_patch(); two limits that cross are only told. */
 function efbHealValuesEfb(rows) {
+  const head = Array.isArray(rows) ? rows[0] : null;
+  if (head && typeof head === 'object' && 'formName' in head && String(head.formName == null ? '' : head.formName).trim() === '') head.formName = (typeof efb_var !== 'undefined' && efb_var.text && efb_var.text.form) || 'Form';
   (Array.isArray(rows) ? rows : []).forEach((r, i) => {
     if (i < 1 || !r || typeof r !== 'object') return;
     if (r.type === 'option' && ('n' in r || 'l' in r) && String(r.value == null ? '' : r.value).trim() === '') {

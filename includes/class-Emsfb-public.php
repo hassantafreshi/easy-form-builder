@@ -3830,13 +3830,17 @@ public function check_nonce_permission_efb($request) {
 					wp_send_json_success($response, 200);
 					die();
 				} else if (!$skip_captcha || ($skip_captcha &&  isset($captcha_verification_result->success) && $captcha_verification_result->success == true)) {
-					if (empty($request_data['value']) || empty($request_data['name']) || empty($request_data['id'])) {
+					// The name is only a label: a page that has none (an older form, a cached page) sends its answers with the stored one.
+					if (!isset($request_data['name']) || \Emsfb\Form_Heal::nameless($request_data['name'])) {
+						$own_name_efb = is_array($form_fields_array) && isset($form_fields_array[0]['formName']) ? $form_fields_array[0]['formName'] : '';
+						$request_data['name'] = \Emsfb\Form_Heal::nameless($own_name_efb) ? \Emsfb\Form_Heal::no_name() : (string) $own_name_efb;
+					}
+					if (empty($request_data['value']) || empty($request_data['id'])) {
 						$this->efb_trace('submit.blocked', [
 							'form_id' => intval($this->id),
 							'gate'    => 'incomplete_payload',
-							'reason'  => 'One of value/name/id is empty in the request body; the submission is rejected before saving or sending.',
+							'reason'  => 'One of value/id is empty in the request body; the submission is rejected before saving or sending.',
 							'has_value' => !empty($request_data['value']),
-							'has_name'  => !empty($request_data['name']),
 							'has_id'    => !empty($request_data['id']),
 						]);
 						$response = ['success' => false, "m" => $this->lanText['pleaseEnterVaildValue']];

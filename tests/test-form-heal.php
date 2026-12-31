@@ -121,5 +121,11 @@ $pub = (string) file_get_contents("$root/includes/class-Emsfb-public.php");
 $fn = substr($pub, strpos($pub, 'private function get_form_data_efb('), 2200);
 t('the page and the submit read the form through it', substr_count($fn, 'self::healed_form_efb(') === 2 && strpos($pub, 'Form_Heal::json($row->form_structer)') !== false);
 
+// a form without a name: every answer was refused ("0" is a name)
+$nm = function ($n) { $r = H::rows(array(array('type' => 'form', 'steps' => 1, 'formName' => $n), array('type' => 'step', 'id_' => '1', 'step' => 1))); return $r[0]['formName']; };
+t('a form name of nothing or spaces is "Form"; any other stays', $nm('') === 'Form' && $nm(' ') === 'Form' && $nm(null) === 'Form' && $nm('0') === '0' && $nm('A') === 'A');
+t('... the stored text is untouched when there is a name', H::json('[{"type":"form","steps":1,"formName":"0"}]') === '[{"type":"form","steps":1,"formName":"0"}]');
+$src = file_get_contents("$root/includes/class-Emsfb-public.php");
+t('a page without a name is not refused for it (it is no answer of the visitor)', strpos($src, "empty(\$request_data['name'])") === false);
 echo "\nRESULTS: {$pass} passed, {$fail} failed\n";
 exit($fail ? 1 : 0);

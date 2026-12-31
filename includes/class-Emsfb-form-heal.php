@@ -137,8 +137,19 @@ class Form_Heal {
 		return $y >= 1700 && checkdate($mo, $d, $y) ? sprintf('%04d-%02d-%02d', $y, $mo, $d) : '';
 	}
 
+	/** The name of a form without one: a page of it could not be sent. */
+	public static function no_name() {
+		return function_exists('esc_html__') ? esc_html__('Form', 'easy-form-builder') : 'Form';
+	}
+
+	/** A value that is no name: nothing or only spaces ("0" is one). */
+	public static function nameless($v) {
+		return !is_scalar($v) || trim((string) $v) === '';
+	}
+
 	private static function values_patch(array $rows) {
 		$out = array();
+		if (array_key_exists('formName', $rows[0]) && self::nameless($rows[0]['formName'])) $out[0]['formName'] = self::no_name();
 		foreach ($rows as $i => $r) {
 			if ($i < 1 || !is_array($r) || !isset($r['type'])) continue;
 			if ($r['type'] === 'option' && (isset($r['n']) || isset($r['l'])) && (!isset($r['value']) || (is_scalar($r['value']) && trim((string) $r['value']) === ''))) {

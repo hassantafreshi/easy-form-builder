@@ -17,6 +17,7 @@ const { in: cases, out, values } = JSON.parse(execFileSync('php', [path.join(__d
 Object.keys(cases).forEach((k) => { const r = heal(JSON.parse(JSON.stringify(cases[k]))); t('same as PHP: ' + k, JSON.stringify(r) === JSON.stringify(out[k]), { js: r, php: out[k] }); });
 const vals = new Function(newJs.split('/* efbHealValues:start */')[1].split('/* efbHealValues:end */')[0] + '; return efbHealValuesEfb;')();
 Object.keys(values).forEach((k) => { const c = values[k], r = vals([{ type: 'form' }, Object.assign({}, c.row)])[1]; t('values as in PHP: ' + k, JSON.stringify(r) === JSON.stringify(Object.assign({}, c.row, c.set)), r); });
+t('a form without a name gets one, "0" is one', ['', ' ', null].every((n) => vals([{ type: 'form', formName: n }])[0].formName === 'Form') && vals([{ type: 'form', formName: '0' }])[0].formName === '0' && !('formName' in vals([{ type: 'form' }])[0]));
 t('a new step: its number, or the first free one', free(cases.healthy, 3) === '3' && free(cases['middle step deleted'], 3) === '4');
 t('nothing to heal in a new or broken form', heal([]).length === 0 && heal(null) === null && heal([{ steps: 1 }])[0].steps === 1);
 

@@ -58,6 +58,9 @@ t('what is no file type is still refused and changes nothing', ['jpg, p<b>', 'im
 const opt = (v, was) => handler("case 'EditOption':", "case 'ElvalueOptions':", { value: v, dataset: { id: 'o1', tag: 'multiselect' } }, { id_: 'o1', id_op: 'o1', value: was }).row.value;
 t('an emptied choice gets its text back', opt('  ', 'Red') === 'Red' && opt('', '') === 'New option' && opt('Blue', 'Red') === 'Blue');
 
+const nameBox = (v, was) => { const r = { valj_efb: [{ formName: was }], el: { value: v }, sanitize_text_efb: (x) => x, efb_var: { text: { form: 'Form' } } }; vm.runInNewContext('(function(){ switch (0) { default: ' + between('case "formNameEl":', 'case "trackingCodeEl":').replace(/^case[^:]*:/, '') + ' } })()', r); return r.valj_efb[0].formName + '|' + r.el.value; };
+t('an emptied form name gets the former one back', nameBox(' ', 'My form') === 'My form|My form' && nameBox('', '') === 'Form|Form' && nameBox('0', 'A') === '0|0');
+
 /* 3. copy and delete with the choices, whatever the type */
 const dup = between('function  fun_confirm_dup_emsFormBuilder(', 'colors_from_template');
 t('a copy takes the choices of every type', /if\(valj_efb\.some\(x => x && x\.parent == id\)\)/.test(dup) && !/el_options/.test(dup));
