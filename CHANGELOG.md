@@ -12,6 +12,9 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed: when the map library could not be loaded (blocked, connection cut), every field of the page was replaced by "Map Error"
+  and the form could not be filled in; it is said at the map only, and two maps waiting for the library are both drawn. Test
+  (add-ons): `tests/test-map-answer-browser.js`.
 * Fixed: a long file name without a blank no longer makes a phone page three times as wide (Drag and Drop file field), its
   note on a refused type names the types instead of a code word, and a CSS class "tab" no longer hides a field. The builder shows
   no empty box after Undo; typing a price in a drop-down list with prices gives no script error. Tests:

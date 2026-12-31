@@ -114,7 +114,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | Zip | Code | Version | Core (`v`) | Bytes | sha256 | Since 4.3.1 |
    |---|---|---|---|---|---|---|
    | access-list.zip | AdnACL | 1.0.3 | 4.4.0 | 54863 | `ae688358977e051384093727addf97f7a95959dfc08b2529bb447d407410930a` | new |
-   | address.zip | AdnADR | 1.0.3 | 4.4.0 | 121256 | `4a0d3384d69d8622a6ad92bdeac7c2072725a5f736b18506a4e97cf23249e7c8` | new |
+   | address.zip | AdnADR | 1.0.3 | 4.4.0 | 121482 | `57daded256b2453271a1c8a6edce2f314afd26f558b3f84ebe20e46e664f1ddb` | new |
    | altcha.zip | AdnALT | 1.0.2 | 4.4.0 | 52615 | `6b891d70636f11c4d8966cb5f43f937a2f3a52d9815259bf6ccd268445c118d7` | new |
    | arabicdatepicker.zip | AdnADP | 1.0.4 | 4.3.1 | 189141 | `ef542c43f37ac44c43759c7df8b93477dfb65402240b4ceb00e46a11d3872e55` | changed |
    | autofill.zip | AdnATF | 1.0.1 | 4.3.1 | 851120 | `9c9e1f9237633b0ad201a49a518af3324c12e6b4df6390099a5ec508ded7d2ad` | changed |
