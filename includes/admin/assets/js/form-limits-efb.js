@@ -106,8 +106,12 @@
     try {
       const bin = atob(stored.slice(4));
       if (bin.length > CSS_MAX) return '';
-      return decodeURIComponent(escape(bin));
+      return efb_css_signs_efb(decodeURIComponent(escape(bin)));
     } catch (e) { return ''; }
+  }
+  /** Twin of Form_Css::signs(): “ ” ″ ＞ of an older save (or a phone's keyboard) are signs of CSS again. */
+  function efb_css_signs_efb(css) {
+    return String(css).replace(/\/\*[^]*?\*\/|"(?:\\[^]|[^"\\\n])*"|'(?:\\[^]|[^'\\\n])*'|[“”″]((?:\\[^]|[^“”″"\\\n])*)[“”″]|＞/g, (m, x) => (m === '＞' ? '>' : x !== undefined ? '"' + x + '"' : m));
   }
   function efb_css_encode_efb(css) {
     return css === '' ? '' : 'b64:' + btoa(unescape(encodeURIComponent(css)));
@@ -471,7 +475,7 @@
     if (!el || el.disabled) return;
     clearTimeout(cssTimer);
     cssTimer = setTimeout(() => {
-      const css = String(el.value || '');
+      const css = efb_css_signs_efb(el.value || '');
       valj_efb[0].custom_css = css === '' ? '' : efb_css_encode_efb(css);
       efb_scope_css_preview_efb(css);
       const n = efb_css_dropped_efb(css);

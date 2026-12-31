@@ -39,7 +39,15 @@ class Form_Css {
 		if (!is_string($stored) || strpos($stored, 'b64:') !== 0) return '';
 		$raw = base64_decode(substr($stored, 4), true);
 		if ($raw === false || strlen($raw) > self::MAX || !preg_match('//u', $raw)) return '';
-		return $raw;
+		return self::signs($raw);
+	}
+
+	/** Quotes and > that were stored as the signs that look like them (“ ” ″ ＞) are signs of CSS again; not in a string or a comment. */
+	public static function signs($css) {
+		$out = preg_replace_callback('~/\*.*?\*/|"(?:\\\\.|[^"\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\n])*\'|[“”″]((?:\\\\.|[^“”″"\\\\\n])*)[“”″]|＞~su', static function ($m) {
+			return $m[0] === '＞' ? '>' : (isset($m[1]) ? '"' . $m[1] . '"' : $m[0]);
+		}, $css);
+		return $out === null ? $css : $out;
 	}
 
 	public static function encode($css) {

@@ -10,7 +10,7 @@ const { openBuilder, makeChecker, blankForm } = require('./ap-builder-harness.js
 const c = makeChecker();
 
 (async () => {
-  const h = await openBuilder({ builder: true, pro: 1, packageType: 1, form: blankForm() });
+  const h = await openBuilder({ builder: true, pro: 1, packageType: 1, form: blankForm(), scripts: ['includes/admin/assets/js/form-limits-efb.js'] });
   const { page } = h;
   const ids = await page.evaluate(async () => {
     const f = efbBuilderApi.getForm();
@@ -62,6 +62,15 @@ const c = makeChecker();
   r = await type('#labelEl', '<img src=x onerror=alert(1)>');
   c.check('a tag is text, no element in the canvas', await page.evaluate((i) => document.getElementById(i + '_lab').querySelectorAll('*').length === 0, ids.text) && !/[<>"]/.test(row(r, ids.text).name), row(r, ids.text).name);
 
+  await page.evaluate(() => { efb_var.can_unfiltered_html = 1; });
+  await open('formSet');
+  const css = '.efb input[type="text"] { color: red; }\ndiv > input { content: "a"; }', cssOf = () => page.evaluate(() => efb_css_decode_efb(valj_efb[0].custom_css));
+  await page.evaluate((v) => { document.getElementById('customCssEl').value = v; document.getElementById('customCssEl').dispatchEvent(new Event('input', { bubbles: true })); }, css);
+  r = await type('#customCssEl', css);
+  c.check('Custom CSS: the box and the form keep " and > as typed, no note', r.box === css && !r.notes && await cssOf() === css, [r.box, r.note, await cssOf()]);
+  await page.evaluate(() => { valj_efb[0].custom_css = efb_css_encode_efb('input[type=“text”] { color: red; }\ndiv ＞ input { color: blue; }'); });
+  await open(ids.text); await open('formSet');
+  c.check('Custom CSS saved with changed signs: the box shows the right ones', await page.evaluate(() => document.getElementById('customCssEl').value) === 'input[type="text"] { color: red; }\ndiv > input { color: blue; }');
   const own = await page.evaluate(() => { const o = {}; for (const id of EFB_OWN_BOX_EFB) { const t = document.createElement('input'); t.type = 'text'; t.id = id; t.value = '["<>]'; document.getElementById('sideMenuConEfb').appendChild(t); t.dispatchEvent(new Event('change', { bubbles: true })); o[id] = t.value; t.remove(); } return o; });
   c.check('a pattern, a formula and other boxes with a language of their own are not touched', Object.keys(own).length > 8 && Object.values(own).every((v) => v === '["<>]'), own);
 

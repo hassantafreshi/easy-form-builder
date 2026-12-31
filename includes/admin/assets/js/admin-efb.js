@@ -2775,8 +2775,8 @@ function efb_masks_builder_init_efb(idset, indx) {
 
 /* The text boxes of the settings panel. The signs " < > are not stored in a form's texts; what the owner wrote is, with
    the signs that look like them (“ ” ＜ ＞; ″ for inches, so 5" and 5” stay two choices), and the box says so below it. An address keeps them coded (%22 %3C %3E).
-   Boxes with a language or a check of their own (HTML code, formula, mask, e-mail, phone, id, classes, pattern, key) are left to it. */
-const EFB_OWN_BOX_EFB = ['htmlCodeEl', 'calcFormulaEl', 'maskCustomEl', 'adminFormEmailEl', 'smsAdminsPhoneNoEl', 'ElIdOptions', 'classesEl', 'patternEl', 'patternTestEl', 'prefillKeyEl', 'hdnParamEl', 'nameAttrEl', 'emailDomainsEl', 'letEl', 'lonEl', 'zoomMapEl', 'marksEl'];
+   Boxes with a language or a check of their own (HTML code, CSS, formula, mask, e-mail, phone, id, classes, pattern, key) are left to it. */
+const EFB_OWN_BOX_EFB = ['htmlCodeEl', 'customCssEl', 'calcFormulaEl', 'maskCustomEl', 'adminFormEmailEl', 'smsAdminsPhoneNoEl', 'ElIdOptions', 'classesEl', 'patternEl', 'patternTestEl', 'prefillKeyEl', 'hdnParamEl', 'nameAttrEl', 'emailDomainsEl', 'letEl', 'lonEl', 'zoomMapEl', 'marksEl'];
 function efb_plain_signs_efb(v) {
   let open = false;
   return String(v).replace(/["“”]/g, (c, i, all) => {

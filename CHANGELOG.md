@@ -58,6 +58,7 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   an entry shows the visitor's own file name also for a field of one file.
 * Fixed: a form with a file can be sent when the uploads folder has another address than the page (http in the settings and
   https on the page, a subdomain, a storage or CDN plugin).
+* Fixed: the CSS of a form keeps its quotes and `>` when its box is left; CSS already saved with other signs works again.
 * Fixed: an unsaved form survives a reload, a closed tab or another page. Every change in the builder is kept in the
   browser within three seconds and when the page is left (adding, moving or deleting a field kept nothing), and is
   offered at the next visit; a browser that cannot keep anything asks first.
