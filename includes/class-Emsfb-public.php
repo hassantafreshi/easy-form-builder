@@ -2018,7 +2018,8 @@ public function check_nonce_permission_efb($request) {
 								return $this->efbFunction->addon_wait_message_public_efb(empty($queued['queued']) ? 0 : 25);
 							}
 
-							if($autofill_id >0){
+							$autofill_own = $autofill_id == 0 && empty($valj_efb[0]->autofill_api_id) && is_user_logged_in(); // the visitor's own earlier entries
+							if($autofill_id >0 || $autofill_own){
 								// Versioned by file time so an add-on update reaches browsers and page caches.
 								$autofill_public_path = EMSFB_PLUGIN_DIRECTORY . 'vendor/autofill/assets/js/autofill-public-efb.js';
 								$autofill_public_version = is_readable($autofill_public_path) ? EMSFB_PLUGIN_VERSION . '.' . (string) filemtime($autofill_public_path) : EMSFB_PLUGIN_VERSION;
@@ -3250,6 +3251,10 @@ public function check_nonce_permission_efb($request) {
 			// F08: hidden fields get the server's value before anything reads the answers (Conditional Logic,
 			// the field loop, notifications, webhooks): server tags rebuilt, the browser's copy ignored for them.
 			$submitted_values = $this->smart_hidden_rows_efb($form_fields_array, $submitted_values, $request_data);
+			if (class_exists('\\Emsfb\\Look_Up')) {
+				list($form_fields_array, $submitted_values, $look_up_again_efb) = \Emsfb\Look_Up::settle($form_fields_array, $submitted_values, (int) $this->id);
+				if ($look_up_again_efb) wp_send_json_success(array('success' => false, 'm' => $this->look_up_wait_efb(), 'code' => 'efb_look_up'), 200);
+			}
 			$submitted_values = $this->readonly_rows_efb($form_fields_array, $submitted_values, $request_data);
 			// F08: hidden values alone are not an answer (the blank-form refusal above, with hidden rows sent).
 			if ($this->smart_hidden_efb && !array_filter($submitted_values, function ($r) { return is_array($r) && ($r['type'] ?? '') !== 'hiddenField'; })
@@ -7261,10 +7266,15 @@ public function check_nonce_permission_efb($request) {
 		return Formbuilder::number_default_efb((object) array('value' => $v));
 	}
 
+	/** The answer of a look-up is not to be had at the moment. */
+	private function look_up_wait_efb() {
+		return $this->efbFunction->text_efb(array('sxnlex'))['sxnlex'] ?? esc_html__('Error! Please try again later.', 'easy-form-builder');
+	}
+
 	/** The owner's default of a field as its box shows it and a row carries it: tags filled in, a number clean. */
 	private function default_value_efb($f, $fields, $request_data) {
 		$v = isset($f['value']) && is_scalar($f['value']) ? (string) $f['value'] : '';
-		if ($v !== '' && class_exists('\\Emsfb\\Smart_Tags') && \Emsfb\Smart_Tags::has_tags($v)) {
+		if ($v !== '' && empty($f['_lk']) && class_exists('\\Emsfb\\Smart_Tags') && \Emsfb\Smart_Tags::has_tags($v)) {
 			$smart = $this->smart_context_efb($fields, $request_data);
 			$v = $smart === null ? '' : \Emsfb\Smart_Tags::resolve($v, $smart, 'text', 'default');
 		}
@@ -8707,7 +8717,12 @@ public function check_nonce_permission_efb($request) {
 					$row['value'] = implode('@efb!', $own) . '@efb!';
 					if (isset($row['ids'])) $row['ids'] = implode(',', array_keys($own));
 				}
-				elseif (in_array($type, array('select', 'paySelect'), true)) $row['value'] = reset($own);
+				elseif (in_array($type, array('select', 'paySelect', 'conturyList', 'contury', 'country', 'stateProvince', 'statePro', 'cityList', 'city'), true)) $row['value'] = reset($own);
+				elseif ($type === 'ranking') { // a look-up gave it: in its order
+					$own = array_replace(array_intersect_key(array_flip($set), $own), $own);
+					$row['value'] = implode('@efb!', $own) . '@efb!';
+					$row['ids'] = implode(',', array_keys($own));
+				}
 				elseif (!isset($row['id_ob']) || !is_scalar($row['id_ob']) || !isset($own[(string) $row['id_ob']])) continue;
 				$out[] = $row;
 				continue;
@@ -11050,13 +11065,13 @@ public function check_nonce_permission_efb($request) {
 	/**
 	 * What an order costs is never less than the stored form says: a field that counts for the price and that the visitor cannot
 	 * change (disabled; hidden, when no rule shows it and the page's address does not fill it) has the owner's value, whatever a
-	 * request sends for it or leaves out. The answers as they are when that makes no difference (or a look-up of API Autofill gave a hidden field its price).
+	 * request sends for it or leaves out. The answers as they are when that makes no difference (or a look-up of an older Auto-Populate add-on gave a hidden field its price).
 	 */
 	private function closed_rows_efb($form, $rows, $request_data, $skip, $logic, $sum = null) {
 		$on = static function ($f, $k) { return in_array($f[$k] ?? '', array(true, 1, '1', 'true'), true); };
 		$open = array_map('strval', array_merge($skip, (array) ($logic['written_fields'] ?? array())));
 		$sum = $sum ?: static function ($r) use ($form) { $q = \Emsfb\Payments\Pricing::quote($form, $r, array('zero' => true)); return isset($q['items']) ? array_sum(array_column($q['items'], 'total_minor')) : -1; };
-		$filled = !empty($form[0]['autofill_conditions']) && $sum($rows) > 0;
+		$filled = !empty($form[0]['autofill_conditions']) && empty($form[0]['_lk']) && $sum($rows) > 0;
 		$opts = $own_rows = $at = array();
 		$used = '';
 		foreach ($form as $f) if (is_array($f) && ($f['type'] ?? '') === 'option') $opts[(string) ($f['parent'] ?? '')][(string) ($f['id_'] ?? '')] = $f + array('value' => '');
@@ -11084,7 +11099,8 @@ public function check_nonce_permission_efb($request) {
 		$last = ($rows ? end($rows)['type'] ?? '' : '') === 'w_link' ? array(array_pop($rows)) : array(); // the page's link stays last
 		$own_rows = array_merge(array_values(array_filter($rows, static function ($r) use ($at) { return !is_array($r) || !isset($at[(string) ($r['id_'] ?? '')]); })), $own_rows, $last);
 		$rows = array_merge($rows, $last);
-		return $sum($own_rows) > $sum($rows) ? $own_rows : $rows;
+		$own = $sum($own_rows);
+		return $own > $sum($rows) || (!empty($form[0]['_lk']) && $own >= 0) ? $own_rows : $rows; // what the server looked up itself is no less and no more
 	}
 
 	/** A payment form sent without a payment: Service::free()'s answer when the order costs nothing, else the visitor is told. payments/create and payments/quote of such an order are answered here. */

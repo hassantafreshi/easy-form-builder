@@ -2680,12 +2680,12 @@ async function efb_restore_sign_efb(row, fid) {
   await fun_sendBack_emsFormBuilder(Object.assign({}, row, { session: sessionPub_emsFormBuilder, form_id: fid }));
   return true;
 }
-async function efb_apply_saved_rows_efb(fid, rows) {
+async function efb_apply_saved_rows_efb(fid, rows, look_up) {
   fid = Number(fid);
   if (typeof efb_page_ids_efb === 'function') rows = efb_page_ids_efb(fid, rows);
   const skipped = [], phones = [], maps = [], shut = [];
   // F09: repeater rows first get their rows, then each saved answer names the copy of its row.
-  if (window.EFBRepeater && typeof window.EFBRepeater.restore === 'function') { try { rows = window.EFBRepeater.restore(fid, rows); } catch (e) {} }
+  if (!look_up && window.EFBRepeater && typeof window.EFBRepeater.restore === 'function') { try { rows = window.EFBRepeater.restore(fid, rows); } catch (e) {} }
   for (const row of (Array.isArray(rows) ? rows : [])) {
       if (!row || typeof row !== 'object' || Number(row.form_id) !== fid) continue;
       if (row.type === 'multiselect' || row.type === 'payMultiselect') { if (!efb_restore_multiselect_efb(row, fid)) skipped.push(row.id_); continue; }
@@ -2774,6 +2774,7 @@ async function efb_apply_saved_rows_efb(fid, rows) {
   }
   for (const [row, el] of phones) if (!(await efb_restore_phone_efb(row, el, fid))) skipped.push(row.id_);
   for (const row of maps) if (!(await window.efbMapsRestore(row, fid))) skipped.push(row.id_); // last: a map may still be loading
+  if (look_up) return skipped;
   // A field a rule opens was still closed when its answer came before the one that opens it: once more, now that the others stand.
   const mine = rows.filter((r) => r && Number(r.form_id) === fid), by_rule = efb_rows_efb(fid).filter((f) => f && efb_on_efb(f.lg_off)).map((f) => f.id_);
   const late = new Set(skipped.concat(shut).filter((id) => by_rule.includes(id))), again = mine.filter((r) => late.has(r.id_));
@@ -2782,8 +2783,11 @@ async function efb_apply_saved_rows_efb(fid, rows) {
     const left = await efb_apply_saved_rows_efb(fid, again);
     return skipped.filter((id) => !late.has(id)).concat(left);
   }
+  // A field a look-up fills and the visitor cannot change asks for its answer again.
+  const how = efb_look_up_how_efb(fid), given = how ? efb_rows_efb(fid).filter((f) => f && efb_on_efb(f.auto_fill) && ['readonly', 'disabled', 'hidden'].some((k) => efb_on_efb(f[k]))).map((f) => f.id_) : [];
+  if (how) await efb_look_up_efb(fid, how, true);
   // Still closed: the visitor cannot fill it in, so he is not asked to.
-  return skipped.filter((id) => { const el = by_rule.includes(id) ? efb_get_by_id_in_form_efb(fid, id) : null, box = el ? [...el.querySelectorAll('input:not([type=hidden]), select, textarea, button')] : []; return !box.length || box.some((n) => !n.disabled && !n.readOnly); });
+  return skipped.filter((id) => { if (given.includes(id)) return false; const el = by_rule.includes(id) ? efb_get_by_id_in_form_efb(fid, id) : null, box = el ? [...el.querySelectorAll('input:not([type=hidden]), select, textarea, button')] : []; return !box.length || box.some((n) => !n.disabled && !n.readOnly); });
 }
 /* A saved number back in a phone field with the country list: the country shows, and the one reader of the box stores the answer
  * (also while the widget or its number rules are still on their way). The saved number wins over what stands there: a default,
@@ -2817,6 +2821,168 @@ function efb_restore_multiselect_efb(row, fid) {
   if (o.price && typeof fun_total_pay_efb === 'function') fun_total_pay_efb(fid);
   if (typeof updateStepButtonState_efb === 'function') updateStepButtonState_efb(fid);
   return true;
+}
+/* Auto-Populate: what a look-up answers goes into the form as a visitor's answer does, through the field's own control, so the entry,
+ * the rules and the total have it, also in a field the visitor cannot change (the server works that one out for itself). The add-on's
+ * page scripts ask: each puts a function in window.EFB_LOOK_UPS that gives, for one of its forms, {all: every search field is needed,
+ * ask(list) => rows | null, busy(on), none(stuck), failed(error)}. */
+const efb_look_ups_efb = {};
+window.EFB_LOOK_UPS = window.EFB_LOOK_UPS || [];
+function efb_look_up_how_efb(fid) {
+  for (const by of window.EFB_LOOK_UPS) { const how = by(Number(fid), efb_rows_efb(fid)[0] || {}); if (how) return how; }
+  return null;
+}
+['blur', 'change', 'keydown'].forEach((n) => document.addEventListener(n, (e) => {
+  const el = e.target, box = el && window.EFB_LOOK_UPS.length && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && (n !== 'keydown' || e.key === 'Enter') ? el.closest('[id^="body_efb_"]') : null;
+  const fid = box ? Number(box.id.slice(9)) : 0;
+  if (!fid || !efb_look_up_search_efb(fid).ids.some((id) => id === el.dataset.vid || el.id === id + '_')) return;
+  setTimeout(() => { const how = efb_look_up_how_efb(fid); if (how) efb_look_up_efb(fid, how); }, 60); // the answer itself is read first
+}, true));
+function efb_look_up_text_efb(v) { return String(v === null || v === undefined || typeof v === 'object' ? '' : v).normalize('NFKC').trim().toLowerCase(); }
+/** The search fields that have a value: id, what stands in the box, and the answer as it is sent (own). */
+function efb_look_up_search_efb(fid) {
+  const st = efb_rows_efb(fid), c = st[0] && Array.isArray(st[0].autofill_conditions) ? st[0].autofill_conditions : [];
+  const ids = [...new Set(c.filter((x) => x && x.id_ && st.some((f) => f.id_ === x.id_)).map((x) => x.id_))], list = [];
+  for (const id of ids) {
+    const el = efb_get_by_id_in_form_efb(fid, id + '_'), rows = sendBack_emsFormBuilder_pub.filter((r) => r && r.id_ === id && Number(r.form_id) === Number(fid));
+    const own = rows.length ? String(rows[rows.length - 1].value ?? '').trim() : '';
+    const value = el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio)$/.test(el.type))) ? el.value.trim() : own;
+    if (value !== '') list.push({ id: id, value: value, own: own });
+  }
+  return { ids: ids, list: list };
+}
+/** Looks the form up when its search fields say something new. again: after Back or a saved link, only what the visitor cannot change is filled. */
+async function efb_look_up_efb(fid, how, again) {
+  const s = efb_look_up_search_efb(fid), mem = efb_look_ups_efb[fid] = efb_look_ups_efb[fid] || { told: {}, need: {}, key: '', no: 0 };
+  const key = s.list.length && (!how.all || s.list.length === s.ids.length) ? JSON.stringify(s.list.map((x) => [x.id, x.value])) : '';
+  if (key === mem.key && !again) return; // left without a change: what the visitor corrected meanwhile stays
+  const no = ++mem.no;
+  mem.key = key;
+  if (again && !efb_rows_efb(fid).some((f) => f && efb_on_efb(f.auto_fill) && ['readonly', 'disabled', 'hidden', 'lg_off'].some((k) => efb_on_efb(f[k])))) return;
+  if (key === '') { await efb_look_up_fill_efb(fid, [], {}, false); return; }
+  const was = {}, now = (f) => JSON.stringify([sendBack_emsFormBuilder_pub.filter((r) => r && r.id_ === f.id_ && Number(r.form_id) === fid).map((r) => [r.id_ob, r.value]), (efb_get_by_id_in_form_efb(fid, f.id_ + '_') || {}).value]);
+  const mine = efb_rows_efb(fid).filter((f) => f && efb_on_efb(f.auto_fill) && f.id_);
+  mine.forEach((f) => { was[f.id_] = now(f); });
+  how.busy(true);
+  try {
+    const rows = await how.ask(s.list);
+    if (mem.no !== no) return; // a later one is on its way
+    const typed = {};
+    mine.forEach((f) => { if (now(f) !== was[f.id_]) typed[f.id_] = true; }); // written while the answer was on its way
+    const stuck = await efb_look_up_fill_efb(fid, rows || [], typed, !!again);
+    if (!rows) how.none(stuck);
+  } catch (e) {
+    if (mem.no === no) { mem.key = ''; how.failed(e); }
+  } finally { if (mem.no === no) how.busy(false); }
+}
+document.addEventListener('efb:repeater:rowadded', (e) => {
+  const d = e.detail || {}, mem = efb_look_ups_efb[Number(d.form_id)];
+  if (mem && mem.rows && mem.rows.length) efb_look_up_fill_efb(Number(d.form_id), mem.rows, {}, false, Number(d.n));
+});
+/** true when a field the visitor cannot change is needed and has nothing in it. */
+async function efb_look_up_fill_efb(fid, rows, typed, closed_only, row_no) {
+  const st = efb_rows_efb(fid), mem = efb_look_ups_efb[fid], search = efb_look_up_search_efb(fid).ids, got = {};
+  let stuck = false;
+  rows.forEach((r) => { if (r && r.id_ && search.indexOf(r.id_) === -1) (got[r.id_] = got[r.id_] || []).push(r); });
+  mem.rows = rows;
+  const lg = window.efb_logic_runtime, rules = lg && lg.hold && lg.hold(fid, true) ? lg : null; // the rules run once, when everything is there
+  try { for (const f of st.slice(1)) {
+    if (f && f.rpt_base) { // each row of a repeater
+      if (row_no !== undefined && Number(f.rpt_n) !== row_no) continue;
+      if (got[f.rpt_base]) got[f.id_] = got[f.rpt_base];
+    } else if (row_no !== undefined) continue;
+    if (!f || !f.id_ || f.type === 'option' || !(got[f.id_] || mem.told[f.id_] || f.id_ in mem.need)) continue;
+    const closed = ['readonly', 'disabled', 'hidden', 'lg_off'].some((k) => efb_on_efb(f[k]));
+    if (closed && !rules) { // (with rules a closed field is never required) what the look-up knows is the answer, also when it is empty: nobody could fill it in here
+      if (!(f.id_ in mem.need)) mem.need[f.id_] = f.required;
+      f.required = got[f.id_] ? 0 : mem.need[f.id_];
+    }
+    const box = efb_get_by_id_in_form_efb(fid, f.id_);
+    if (!box) continue; // the pattern of a repeater's rows
+    const shut = [box, ...box.querySelectorAll('*:not(option)')].filter((n) => n.disabled || n.readOnly || n.classList.contains('disabled')).map((n) => [n, n.disabled, n.readOnly, n.classList.contains('disabled')]);
+    const mine = closed ? efb_on_efb(f.lg_off) && !shut.length : true; // his to fill, also when a rule has just opened it
+    if (!closed && (typed[f.id_] || closed_only)) continue;
+    const old = mem.told[f.id_], own = old ? old.own : f.value;
+    let want = await efb_look_up_place_efb(fid, efb_look_up_rows_efb(fid, f, got[f.id_] || []));
+    if (!want.length) {
+      if (!old) continue;
+      if (!closed && efb_look_up_now_efb(fid, f.id_) !== old.now) { delete mem.told[f.id_]; continue; } // the visitor's by now
+      if (closed) want = efb_look_up_rows_efb(fid, f, [].concat(own === undefined || own === null ? [] : own).map((v) => ({ id_: f.id_, value: v })));
+    }
+    if (closed) f.value = got[f.id_] && want.length ? (want[0].opt ? want.map((r) => r.id_ob) : want[0].value) : own; // what the rules put back too
+    if (closed && !f.rpt_base && rules) rules.setOwn(fid, f.id_, f.value);
+    if (closed && mine && (typed[f.id_] || closed_only)) { mem.told[f.id_] = { own: own, now: '' }; continue; }
+    shut.forEach(([n]) => { if (n.disabled) n.disabled = false; if (n.readOnly) n.readOnly = false; n.classList.remove('disabled'); });
+    try {
+      await efb_look_up_empty_efb(fid, f, box);
+      if (want.length) await efb_apply_saved_rows_efb(fid, want, true);
+      if (want.length && f.type === 'rating' && get_row_sendback_by_id_efb_v4(f.id_, fid) === -1) await fun_get_rating_efb(f.id_, Number(want[0].value), String(fid)); // the stars of a disabled field have none
+      for (let i = 0; want.length && i < 20 && get_row_sendback_by_id_efb_v4(f.id_, fid) === -1; i++) await new Promise((r) => setTimeout(r, 25)); // read by a handler of its own
+    } finally { shut.forEach(([n, d, r, c]) => { if (d) n.disabled = true; if (r) n.readOnly = true; if (c) n.classList.add('disabled'); }); }
+    if (got[f.id_] && want.length) mem.told[f.id_] = { own: own, now: efb_look_up_now_efb(fid, f.id_) }; else delete mem.told[f.id_];
+  } } finally { if (rules) rules.hold(fid, false); }
+  for (const f of st.slice(1)) if (f && efb_on_efb(f.auto_fill) && efb_on_efb(f.required) && (efb_on_efb(f.readonly) || efb_on_efb(f.disabled)) && !efb_field_off_efb(fid, f.id_) && efb_look_up_now_efb(fid, f.id_) === '[]') stuck = true;
+  return stuck;
+}
+function efb_look_up_now_efb(fid, id) { return JSON.stringify(sendBack_emsFormBuilder_pub.filter((r) => r && r.id_ === id && Number(r.form_id) === Number(fid) && r.value !== '').map((r) => [r.id_ob, r.value])); }
+/** The answer of a look-up as rows of the form: a choice by its id or its text, several as a list or parted by "@efb!", "," or "|". */
+function efb_look_up_rows_efb(fid, f, rows) {
+  const opts = efb_rows_efb(fid).filter((o) => o && o.type === 'option' && String(o.parent) === String(f.id_)), type = String(f.type), many = /check|multiselect|ranking/i.test(type);
+  const base = { id_: f.id_, name: f.name || '', amount: f.amount, type: type, form_id: fid }, out = [], same = efb_look_up_text_efb;
+  if (opts.length && !/^(conturyList|contury|country|stateProvince|statePro|cityList|city|r_matrix)$/.test(type)) {
+    const find = (v) => opts.find((o) => String(o.id_) === String(v)) || opts.find((o) => same(o.value) === same(v)) || null, picked = [];
+    for (const r of rows) {
+      const byId = r.id_ob ? opts.find((o) => String(o.id_) === String(r.id_ob)) : null;
+      for (const v of byId ? [byId.id_] : [].concat(r.value)) {
+        if (same(v) === '') continue;
+        const one = find(v), some = one ? [one] : (many ? String(v).split(/@efb!|[,;|\n]/).map(find).filter(Boolean) : []);
+        some.forEach((o) => { if (picked.indexOf(o) === -1) picked.push(o); });
+        if (!some.length && efb_on_efb(f.op_other) && window.EfbChoices) out.push(Object.assign({}, base, { id_ob: f.id_ + '_oth', value: String(v) }));
+      }
+    }
+    if (/multiselect$|^ranking$/i.test(type)) return picked.length ? [Object.assign({}, base, { id_ob: f.id_ + '_', value: picked.map((o) => o.value + '@efb!').join(''), ids: picked.map((o) => o.id_).join(',') })] : [];
+    if (/select$/i.test(type)) return picked.length ? [Object.assign({}, base, { id_ob: f.id_ + '_options', value: picked[0].value })] : [];
+    return (many ? picked : picked.slice(0, 1)).map((o) => Object.assign({}, base, { id_ob: o.id_, value: o.value, opt: 1 })).concat(picked.length && !many ? [] : out);
+  }
+  const v = rows.length ? rows[rows.length - 1].value : '', text = v === null || v === undefined || typeof v === 'object' ? '' : String(v).trim();
+  if (text === '') return [];
+  if (type === 'yesNo') {
+    const at = [[f.button_1_text, 'yes', '1', 'true', 'on'], [f.button_2_text, 'no', '0', 'false', 'off']].findIndex((l) => l.some((x) => same(x) !== '' && same(x) === same(text)));
+    return at < 0 ? [] : [Object.assign({}, base, { id_ob: f.id_ + '_' + (at + 1), value: f['button_' + (at + 1) + '_text'] || text })];
+  }
+  if (type === 'switch') return [Object.assign({}, base, { id_ob: f.id_ + '_', value: /^(1|on|yes|true)$/i.test(text) ? '1' : '0' })];
+  const el = efb_get_by_id_in_form_efb(fid, f.id_ + '_') || efb_get_by_id_in_form_efb(fid, f.id_ + '_options');
+  return [Object.assign({}, base, { id_ob: el ? el.id : f.id_ + '_', value: String(efb_given_value_efb(el, text)) })];
+}
+/** A country, a province or a city by its name ("Germany" for "Germany (Deutschland)") or code, once the list is there. */
+async function efb_look_up_place_efb(fid, rows) {
+  const r = rows[0];
+  if (!r || !/^(conturyList|contury|country|stateProvince|statePro|cityList|city)$/.test(r.type)) return rows;
+  const same = efb_look_up_text_efb, v = same(r.value);
+  for (let i = 0; i < 15; i++) {
+    const el = efb_get_by_id_in_form_efb(fid, r.id_ + '_options');
+    if (!el || el.tagName !== 'SELECT') return rows;
+    const o = [...el.options].find((x) => x.value && x.id !== 'efbNotingSelected' && [x.value, x.dataset.iso].concat(String(x.value).split(/ \(|\)$/)).some((n) => same(n) === v));
+    if (o) return [Object.assign({}, r, { id_ob: el.id, value: o.value })];
+    if (el.options.length > 1 && !el.disabled && i > 9) break;
+    await new Promise((ok) => setTimeout(ok, 200));
+  }
+  return [];
+}
+/** A field without its answer, silently: nothing is said about an empty field the visitor did not touch. */
+async function efb_look_up_empty_efb(fid, f, box) {
+  if (!box) return;
+  if (/multiselect$/i.test(f.type)) { const l = box.querySelector('.efblist.inplist'); if (l && typeof ms_set_efb === 'function') ms_set_efb(l, []); }
+  box.querySelectorAll('input, select, textarea').forEach((n) => {
+    if (n.type === 'checkbox' || n.type === 'radio') n.checked = false;
+    else if (!/^(hidden|file|button|submit)$/.test(n.type)) n.value = '';
+  });
+  box.querySelectorAll('.btn-set').forEach((n) => n.classList.remove('btn-set'));
+  const paid = sendBack_emsFormBuilder_pub.some((r) => r && r.id_ === f.id_ && Number(r.form_id) === fid && r.price !== undefined);
+  if (f.type === 'switch' && box.querySelector('.active[aria-pressed]')) box.querySelector('.active[aria-pressed]').click();
+  remove_sendback_rows_by_field_id_efb(f.id_, fid);
+  if (paid && typeof fun_total_pay_efb === 'function') fun_total_pay_efb(fid);
+  efb_reevaluate_logic_after_change_efb(fid, efb_get_by_id_in_form_efb(fid, f.id_ + '_'));
 }
 function efb_get_error_panel_efb() {
   return window.EFB_ERROR_PANEL || (typeof EFB_ERROR_PANEL !== 'undefined' ? EFB_ERROR_PANEL : null);

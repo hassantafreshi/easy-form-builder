@@ -178,6 +178,13 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: a rule that sets a list by the text of a choice ("VIP") ticks and stores that choice; it blocked the form or lost
   the choice. "Set Value" now offers the choices of the list. "Copy value" from a ticked choice takes its text, not its
   internal id, and a multiple select a rule closes and opens again still shows a choice with "&".
+* Fixed, Auto-Populate: what a look-up from a data set shows is in the entry (it was left out, and a required field
+  stopped the form), for every field type, also in the rows of a repeater and with two forms on a page. A look-up no
+  longer opens disabled fields, empties other answers, or takes a visitor's correction back.
+* Fixed, Auto-Populate: a disabled, read-only or hidden field, and a closed price, holds what the server itself looked up
+  (also from your API, on a cached page, after Back and from a saved link, and with the older payment fields); the entry
+  held the default instead. A changed value is still not taken. Update the Auto-Populate add-on.
+* Fixed: a member's own earlier entries are looked up again for forms set to them; the page did not load the script.
 * Fixed: a repeater marked "required" needs an answer in one of its rows; it was taken with every row empty.
 * Fixed: a payment form whose rule hides the payment field ("I pay at the door") has its Submit button and is stored
   without a payment.

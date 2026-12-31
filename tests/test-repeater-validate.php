@@ -85,6 +85,11 @@ t('fold: own ids, rg, ri as text; other rows untouched', R::fold($items, $x['vir
 t('locate: a copy → its field and row; another id → null', array(R::locate('nm_r1', $x['virtual']), R::locate('after', $x['virtual'])), array(array('field_id' => 'nm', 'row_index' => 1, 'group' => 'g'), null));
 t('nest_rows: {group: [{child: value}]}', R::nest_rows(R::fold($items, $x['virtual'])), array('g' => array(array('ex' => 'Bag'), array('nm' => 'R'))));
 
+/* the owner's default choice, also as a look-up gives it */
+$dv = $fields; foreach ($dv as $i => $f) if (($f['id_'] ?? '') === 'ex') $dv[$i]['value'] = array('ex1', 'gone'); elseif (($f['id_'] ?? '') === 'nm') $dv[$i]['value'] = 'ex1';
+$dv = R::expand($dv, array($G(2))); $at = array_column($dv['fields'], 'value', 'id_');
+t('a default choice is the choice of its own row; a text stays a text', array($at['ex_r0'], $at['ex_r1'], $at['nm_r1']), array(array('ex1_r0', 'gone'), array('ex1_r1', 'gone'), 'ex1'));
+
 /* a form without groups */
 $plain = array(array('type' => 'form'), array('id_' => 'a', 'type' => 'text'));
 $pr = array(array('id_' => 'a', 'value' => 'x'), array('id_' => 'a', 'value' => 'y', 'ri' => '0', 'rg' => 'q'));

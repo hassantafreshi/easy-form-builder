@@ -32,7 +32,7 @@ function el(props) {
 const dom = {};
 const changed = [];
 const sb = {
-  document: { getElementById: (id) => dom[id] || null, querySelectorAll: () => [], body: { appendChild() {} } },
+  document: { getElementById: (id) => dom[id] || null, querySelectorAll: () => [], addEventListener() {}, body: { appendChild() {} } },
   window: { EFB_GATE_NO_BOOT: true, addEventListener() {} },
   sessionStorage: { _s: {}, getItem(k) { return this._s[k] || null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; } },
   efb_var: { pay: { gateways: ['efbmock'] }, rest_url: '/wp-json/' },

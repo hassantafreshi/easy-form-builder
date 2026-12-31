@@ -588,6 +588,11 @@ final class Repeater {
 					unset($c['group']);
 					foreach (self::ROW_DROP_KEYS as $dk) unset($c[$dk]);
 					if (($c['type'] ?? '') === 'file') $c['max_files'] = '1';
+					$own_ids = array_column(isset($opt_of[$base]) ? $opt_of[$base] : array(), 'id_');
+					if ($own_ids && isset($c['value'])) { // the owner's default names the choices of this row
+						$to_row = static function ($v) use ($own_ids, $sfx) { return is_scalar($v) && in_array((string) $v, array_map('strval', $own_ids), true) ? $v . $sfx : $v; };
+						$c['value'] = is_array($c['value']) ? array_map($to_row, $c['value']) : $to_row($c['value']);
+					}
 					if (isset($c['formula']) && is_string($c['formula'])) $c['formula'] = self::rewrite_formula($c['formula'], $kids, $sfx);
 					$hidden_row = isset($ignored[$base]) || (isset($ignored_rows[$base]) && is_array($ignored_rows[$base]) && in_array($ri, array_map('intval', $ignored_rows[$base]), true));
 					if ($hidden_row) { $c['required'] = false; $out['ignored'][] = $c['id_']; }

@@ -675,6 +675,9 @@ class Emsfb {
             }
         }
 
+        // Auto-Populate: the server's own look-up answers for fields the visitor cannot change.
+        $this->require_plugin_file_efb('includes/class-Emsfb-look-up.php');
+
         // F02: one-time codes for mobile numbers and e-mail addresses (engine, e-mail channel, the
         // sender interface the SMS add-on implements with its WP SMS bridge). Always registered like
         // Form_Runtime; the routes answer "unavailable" until a channel can deliver.

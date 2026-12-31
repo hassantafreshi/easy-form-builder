@@ -58,6 +58,10 @@ trait Legacy_Gateway_Shim {
 		// Fields that not every visitor sees: a page from a cache may be without them.
 		$seen = $form;
 		if (class_exists('\\Emsfb\\Layout') && \Emsfb\Layout::has_vis($form)) foreach (array(false, true) as $public) $seen = \Emsfb\Layout::filter_submission($seen, array(), null, $public)[0];
+		if (class_exists('\\Emsfb\\Look_Up')) { // Auto-Populate: a closed price is what the server's own look-up says
+			list($seen, $rows, $again) = \Emsfb\Look_Up::settle($seen, $rows, $fid);
+			if ($again) return array($rows, array('success' => false, 'code' => 'efb_look_up', 'm' => $this->look_up_wait_efb()));
+		}
 		// The page's address, for the rules and the values that read it.
 		$url = is_string($request['url'] ?? null) ? $request['url'] : (string) wp_get_raw_referer();
 		$query = array();
@@ -79,10 +83,10 @@ trait Legacy_Gateway_Shim {
 		if ($skip && class_exists('\\Emsfb\\Layout')) list($seen, $skip) = \Emsfb\Layout::expand_hidden_sections($seen, $skip);
 		if ($written) $own = $this->readonly_rows_efb($seen, $rows, $request); // one that a rule writes holds the rule's value
 		$rows = $own;
-		// What a look-up of API Autofill put into a field is not known here: it stays as it was sent.
+		// What a look-up of an older Auto-Populate add-on put into a field is not known here: it stays as it was sent.
 		$open = array_map('strval', array_keys($skip));
 		if (!$this->pro_efb) $open = array_merge($open, array_map('strval', array_keys($type, 'prcfld', true))); // the page has a notice there, no price
-		if (\efbFunction::form_uses_autofill_efb($form[0] ?? array())) foreach ($rows as $r) if (($r['type'] ?? '') === 'prcfld' ? is_numeric($r['price'] ?? null) && $r['price'] > 0 : strpos($str($r['type'] ?? ''), 'pay') !== 0 && $str($r['value'] ?? '') !== '') $open[] = $str($r['id_'] ?? '');
+		if (empty($seen[0]['_lk']) && \efbFunction::form_uses_autofill_efb($form[0] ?? array())) foreach ($rows as $r) if (($r['type'] ?? '') === 'prcfld' ? is_numeric($r['price'] ?? null) && $r['price'] > 0 : strpos($str($r['type'] ?? ''), 'pay') !== 0 && $str($r['value'] ?? '') !== '') $open[] = $str($r['id_'] ?? '');
 		// As the add-ons add it up; never an error.
 		$sum = static function ($list) use ($form, $price, $mine, $str) {
 			$list = array_values(array_filter($list, $mine));
