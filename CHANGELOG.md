@@ -187,6 +187,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   pasted or filled in 12.50 is 12,50 (it became 1250); a saved draft, a rule of Conditional Logic, the page address
   ("?amount=12,5" was 125) and API Autofill put a number in its box with the box's own signs.
   Tests: `tests/test-number-values-by-code.js`, `tests/test-masks-runtime.js`.
+* Fixed: a decimal number corrected while typing keeps its point: 12.5, one Backspace and 7 became 127, in a price box
+  that was also charged. Every way of correcting (Backspace, Delete, cut, paste, the caret in the middle, a phone's
+  keyboard that writes whole words) gives the number that stands in the box; ",5" is 0.5 and no longer 5.
+  Test: `tests/test-number-boxes.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

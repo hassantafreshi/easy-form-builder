@@ -410,91 +410,126 @@
 
   /*
    * A number box (type="number") drops what it does not know: "12,50" became 1250, "۱۲٫۵" became 5. Here the number is
-   * read as it was typed (raw, while keys follow each other) and the box holds the clean one. Where the caret was moved
-   * a sign still goes in at its place. Only boxes of the plugin (class efb).
+   * read as it was typed and the box holds the clean one. Such a box does not tell its text ("12." reads "12") nor where
+   * the caret is, so two things are kept: raw, what was typed (null: not known), and view, what the box shows then.
+   * Every key is compared with what it had to make of view; when something else came out (the caret stood in the middle,
+   * a part was selected, undo) the box is right and nothing is written over it. Only boxes of the plugin (class efb).
    */
   const typed = new WeakMap();
-  let own = false;
+  let own = false, came = 0, late = 0; // our own insertText: its input event comes at once, or after the key's own event
   const numBox = (el) => el && el.tagName === 'INPUT' && el.type === 'number' && el.closest && el.closest('.efb') ? el : null;
   const isMoney = (el) => el.classList.contains('payefb') || el.hasAttribute('data-efb-money');
-  const emptyBox = (el) => el.value === '' && !(el.validity && el.validity.badInput);
+  const isBad = (el) => !!(el.validity && el.validity.badInput);
+  const emptyBox = (el) => el.value === '' && !isBad(el);
   const fire = (el, k) => el.dispatchEvent(new Event(k, { bubbles: true }));
+  /** Can the box be showing this text? */
+  const holds = (el, s) => (s === '' ? emptyBox(el) : el.value === '' ? isBad(el) && !/^-?\d*\.?\d+$/.test(s) : el.value === s || el.value + '.' === s);
+  const seen = (el) => (emptyBox(el) ? '' : el.value || null);
+  const exact = (v) => (v === null ? null : v.replace('.', '\u066B')); // the point of the box is a decimal sign, never a thousands one
   function put(el, str, all) {
     own = true;
-    try { if (all) el.select(); if (D().execCommand && D().execCommand('insertText', false, str)) return true; } catch (e) { /* below */ } finally { own = false; }
+    came = 0;
+    try { if (all) el.select(); if (D().execCommand && D().execCommand('insertText', false, str)) { late += came ? 0 : 1; return true; } } catch (e) { /* below */ } finally { own = false; }
     return false;
   }
   function whole(el, str) {
-    if (put(el, str, true) && (str.slice(-1) === '.' || Number(el.value) === Number(str))) return;
-    if (str.slice(-1) !== '.') { el.value = str; fire(el, 'input'); const t = typed.get(el); if (t) t.late = true; }
+    const t = typed.get(el), ok = put(el, str, true) && (str.slice(-1) === '.' || Number(el.value) === Number(str));
+    if (!ok && str.slice(-1) !== '.') { el.value = str; if (t) t.late = true; fire(el, 'input'); }
+    if (t && holds(el, str)) t.view = str;
   }
-  /** One more character of the text a person types; the box shows the number it makes. */
-  function took(el, ch) {
-    const t = typed.get(el) || { raw: null };
-    typed.set(el, t);
-    if (el.value === ch) { t.raw = ch; return; } // the first one, or it took the place of what was selected
-    if (t.raw === null) return;
-    t.raw += ch;
+  /** One more character of the text a person types (as: the one the box got for it); the box shows the number it makes. */
+  function took(el, ch, as) {
+    const t = typed.get(el);
+    if (t.view === null || !holds(el, t.view + as)) {
+      t.raw = holds(el, as) ? ch : null; // it took the place of what was selected, or stands in the middle
+      t.view = t.raw === null ? seen(el) : as;
+      if (as === '.') t.mid = t.raw === null && ch !== as ? ch : ''; // 1|250 and a comma: read when the box is left
+      return;
+    }
+    t.raw = (t.raw === null ? exact(t.view) : t.raw) + ch;
+    t.view += as;
     const want = readNumber(t.raw, { money: isMoney(el) }), open = /[.,\u066B\u060C\uFF0C]$/.test(ch) && !/[^\d\-].*[^\d\-]$/.test(t.raw);
-    if (want === null || want === '') return;
-    if (el.value === '' ? !open : Number(el.value) !== Number(want)) whole(el, want + (open ? '.' : ''));
+    if (want && Number(want) !== Number(t.view)) whole(el, want + (open ? '.' : ''));
   }
-  function start(el, moved) { if (numBox(el)) typed.set(el, { raw: emptyBox(el) ? '' : null, late: moved && (typed.get(el) || {}).late }); }
+  function start(el, moved) { if (numBox(el)) { const o = (moved && typed.get(el)) || {}; typed.set(el, { raw: emptyBox(el) ? '' : null, view: seen(el), late: o.late, mid: o.mid }); } }
+  /** A character on its way into the box. true: it was put in here, or has no place in it. */
+  function key(el, d, force) {
+    const t = typed.get(el), money = isMoney(el);
+    if (money && /[eE+]/.test(d)) return true;
+    const c = ascii(d).replace(/[\u2212\u2010-\u2015\uFE63\uFF0D]/, '-');
+    if (c !== d) t.local = true;
+    const k = d === '/' && (t.local || /^(fa|ps|ur|ckb)/i.test(locale(el))) ? '\u066B' : d, had = t.raw === null ? t.view || '' : t.raw;
+    const mark = /[,\u060C\u066B\uFF0C]/.test(k) || (d === '.' && /[^\d\-]/.test(had));
+    if (c === d && !mark && !force) return false;
+    if (mark && /[^\d\-]/.test(had)) { // a second sign: the first ones were thousands signs, or this one is
+      if (t.raw !== null && /[^\d]$/.test(had)) return true;
+      const n = readNumber(had + k, { money: money });
+      if (t.raw === null && n === null) { if (d === '.' && !force) return false; put(el, '.', false); return true; } // the browser knows where the caret is
+      t.raw = had + k;
+      if (n !== null) whole(el, n + (/[.\u066B]/.test(k) || new Set(t.raw.replace(/[\d\-]/g, '')).size > 1 ? '.' : ''));
+      return true;
+    }
+    const as = mark ? '.' : c, was = el.value + isBad(el);
+    if (put(el, as, false)) { if (as === '.' || el.value + isBad(el) !== was) took(el, mark ? k : c, as); }
+    else if (mark) { if (t.raw !== null) t.raw += k; }
+    else { const n = readNumber(had + c, { money: money }); if (n) { t.raw = had + c; whole(el, n); } }
+    return true;
+  }
   function numbers(doc) {
     doc.addEventListener('focusin', (e) => start(e.target), true);
     doc.addEventListener('pointerdown', (e) => start(e.target, true), true);
     doc.addEventListener('keydown', (e) => { if (/^(Arrow|Home|End|Page)/.test(e.key || '')) start(e.target, true); }, true);
     doc.addEventListener('beforeinput', (e) => {
       const el = numBox(e.target);
-      if (!el || own || /^delete|Composition/.test(e.inputType || '')) return;
+      if (own) return;
+      late = 0;
+      if (!el || /^delete|Composition/.test(e.inputType || '')) return;
       const d = typeof e.data === 'string' ? e.data : (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
       if (!d) return;
-      const t = typed.get(el) || { raw: emptyBox(el) ? '' : null }, money = isMoney(el);
-      typed.set(el, t);
-      if (Array.from(d).length > 1) { // pasted, or put in by the keyboard
-        const n = readNumber(d, { money: money });
-        if (n === null || n === '' || n === d) return;
-        e.preventDefault();
-        if (e.inputType === 'insertReplacementText' || !put(el, n, false)) whole(el, n);
-        t.raw = null;
-        return;
-      }
-      if (money && /[eE+]/.test(d)) { e.preventDefault(); return; }
-      const c = ascii(d).replace(/[\u2212\u2010-\u2015\uFE63\uFF0D]/, '-');
-      if (c !== d) t.local = true;
-      const key = d === '/' && (t.local || /^(fa|ps|ur|ckb)/i.test(locale(el))) ? '\u066B' : d, mark = /[,\u060C\u066B\uFF0C]/.test(key) || (t.raw && d === '.' && /[^\d\-]/.test(t.raw));
-      if (c === d && !mark) return;
-      e.preventDefault();
-      if (!mark) { // ۵: the same key as 5
-        t.next = c;
-        if (!put(el, c, false)) { const n = readNumber((t.raw === null ? el.value : t.raw) + c, { money: money }); if (n) { if (t.raw !== null) t.raw += c; t.next = ''; whole(el, n); } }
-        return;
-      }
-      if (t.raw === null) { if (el.value.indexOf('.') === -1) put(el, '.', false); return; }
-      if (!/\d/.test(t.raw) || /[^\d]$/.test(t.raw)) return; // a sign without a digit before it
-      if (/[^\d\-]/.test(t.raw)) { // a second sign: the first ones were thousands signs, or this one is
-        t.raw += key;
-        const n = readNumber(t.raw, { money: money });
-        if (n !== null) whole(el, n + (/[.\u066B]/.test(key) || new Set(t.raw.replace(/[\d\-]/g, '')).size > 1 ? '.' : ''));
-        return;
-      }
-      t.next = key;
-      if (!put(el, '.', false)) { t.raw += key; t.next = ''; }
+      if (!typed.has(el)) start(el);
+      const t = typed.get(el), all = Array.from(d), sel = String(D().getSelection ? D().getSelection() : '').replace(',', '.');
+      if (sel) { t.raw = sel === t.view || sel === t.view + '.' ? '' : null; t.view = t.raw; } // it takes the place of all, or of a part
+      if (all.length === 1) { if (key(el, d)) e.preventDefault(); return; }
+      const n = readNumber(d, { money: isMoney(el) });
+      if (n === d) return;
+      if (e.inputType === 'insertText') { e.preventDefault(); all.forEach((c) => key(el, c, true)); return; } // a phone's keyboard gave several at once
+      if (n === null || n === '') return;
+      e.preventDefault(); // pasted, or put in by the keyboard
+      if (e.inputType === 'insertReplacementText' || !put(el, n, false)) whole(el, n);
+      t.raw = null;
+      t.view = seen(el);
     }, true);
+    doc.addEventListener('compositionstart', (e) => { const t = numBox(e.target) && typed.get(e.target); if (t) t.base = t.raw === null ? exact(t.view) : t.raw; }, true);
     doc.addEventListener('input', (e) => {
-      const el = numBox(e.target);
-      if (!el) return;
-      const t = typed.get(el);
-      if (!t) return;
-      if (t.next) { const n = t.next; t.next = ''; took(el, n); return; }
-      if (own) return;
-      if (e.inputType === 'insertText' && typeof e.data === 'string' && e.data.length === 1) { took(el, e.data); return; }
-      t.raw = e.inputType && /^delete/.test(e.inputType) ? (emptyBox(el) ? '' : (el.value || null)) : (emptyBox(el) ? '' : null);
+      const el = numBox(e.target), t = el && typed.get(el);
+      if (own) { came = 1; return; }
+      if (!t || (late && late--)) return;
+      const k = e.inputType || '';
+      if (k === 'insertText' && typeof e.data === 'string' && e.data.length === 1) { took(el, e.data, e.data); return; }
+      const v = t.view === null ? null : t.view.slice(0, -1), r = t.raw && t.raw.slice(0, -1);
+      if (k === 'deleteContentBackward' && t.raw && v && holds(el, v)) { // the last one is gone: 12. stays 12. with the next digit behind the point
+        t.raw = r === v || (/\d/.test(v) && Number(readNumber(r, { money: isMoney(el) }) || NaN) === Number(v)) ? r : exact(v);
+        t.view = v;
+        return;
+      }
+      t.raw = emptyBox(el) ? '' : null;
+      t.view = seen(el);
+    }, true);
+    doc.addEventListener('compositionend', (e) => { // a phone's keyboard that writes whole words: "12,5" arrived as 125
+      const el = numBox(e.target), t = el && typed.get(el), d = S(e.data);
+      if (!t || typeof t.base !== 'string') return;
+      const raw = t.base + d, n = readNumber(raw, { money: isMoney(el) }), same = ascii(raw).replace(/\D/g, '') === el.value.replace(/\D/g, '');
+      t.base = null;
+      if (!n || !(same || el.value === '')) return;
+      if (Number(n) !== Number(el.value) || el.value === '' || /[^\d]$/.test(raw)) whole(el, n + (/[^\d]$/.test(raw) && n.indexOf('.') === -1 ? '.' : ''));
+      t.raw = raw;
+      t.view = holds(el, n + '.') && /[^\d]$/.test(raw) ? n + '.' : n;
     }, true);
     doc.addEventListener('focusout', (e) => {
       const el = numBox(e.target), t = el && typed.get(el);
       if (!t) return;
-      const n = t.raw && /[^\d\-.]/.test(t.raw) ? readNumber(t.raw, { money: isMoney(el) }) : null;
+      const txt = t.raw || (t.mid ? el.value.replace('.', t.mid) : ''), n = /[^\d\-.]/.test(txt) ? readNumber(txt, { money: isMoney(el) }) : null;
+      if (el.value === '' && t.view && holds(el, t.view) && /^-?\d+\.$/.test(t.view)) { el.value = t.view.slice(0, -1); t.late = true; } // a browser in German calls "12." no number
       typed.delete(el);
       if (n && (el.value === '' || Number(el.value) !== Number(n))) { el.value = n; t.late = true; }
       if (t.late) fire(el, 'change');
