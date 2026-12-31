@@ -40,4 +40,25 @@ class Page_Data {
 		if (!wp_script_is('efb-response-viewer-js', 'enqueued')) $o = array_diff_key($o, array_flip(preg_grep('/^resp[A-Z]/', array_keys($o))));
 		return $o;
 	}
+
+	/**
+	 * Two forms of a page with the same field ids (a form and its duplicate, two forms of one template): the later one is
+	 * printed with ids of its own (first character + "zq<form>q" + rest). efb_own_ids_efb() (core-efb.js) takes the mark off
+	 * all the page sends and puts it on the answers: the server, the entries and the stored form never see one.
+	 * @return array id => id on this page; empty for nearly every form.
+	 */
+	public static function own_ids($fid, $rows) {
+		static $seen = array(), $maps = array();
+		$fid = (int) $fid;
+		if (isset($maps[$fid])) return $maps[$fid];
+		$maps[$fid] = array();
+		foreach ((array) $rows as $r) {
+			$id = is_array($r) && isset($r['id_']) && is_string($r['id_']) ? $r['id_'] : '';
+			// Made-up ids only: names the scripts know (usernameRegisterEFB) and words stay.
+			if (!preg_match('/^(?=.*[a-zA-Z])(?=.*(?:\d|[jqxz]|[^aeiouyAEIOUY]{5}))(?!.*(?:EFB|login|egister))[a-zA-Z0-9]{8,12}$/D', $id)) continue;
+			if (!isset($seen[$id])) $seen[$id] = $fid;
+			elseif ($seen[$id] !== $fid) $maps[$fid][$id] = $id[0] . 'zq' . $fid . 'q' . substr($id, 1);
+		}
+		return $maps[$fid];
+	}
 }

@@ -12,6 +12,10 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed: a form and its duplicate (or two forms made from one template) on the same page are two forms: a tick, a list, a
+  map point, a signature or a Matrix row given in the second one no longer changed or took away the answer in the first, and
+  both are sent whole. A "save and continue" link of one of them no longer reads "expired" at the other.
+  Test: `tests/test-two-forms-own-ids.js`.
 * Changed: "Required" on a Matrix that is added new means an answer in every row; the message names the first row without
   one. A Matrix already in a form keeps its rule (one answered row is enough), also in a copy, an export and an import. The
   field's panel has a switch for it under "Required": "Every row needs an answer". Test: `tests/test-matrix-required-rows.js`.

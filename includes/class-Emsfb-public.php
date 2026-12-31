@@ -2208,6 +2208,9 @@ public function check_nonce_permission_efb($request) {
 				$code = 'efb'.$this->id;
 				$row_form_info['nonce_msg'] = wp_create_nonce($code);
 			}
+			if (!class_exists('\\Emsfb\\Page_Data', false)) require_once __DIR__ . '/class-Emsfb-page-data.php';
+			$own_ids_efb = Page_Data::own_ids($this->id, $formObj);
+			$row_form_info['form_structer'] = strtr($row_form_info['form_structer'], $own_ids_efb);
 			$this->value_forms[] = $row_form_info;
 			/* F19: per-step backgrounds. '' for a form without step_bg_* keys, so old forms
 			 * print exactly what they printed before. */
@@ -2266,7 +2269,7 @@ public function check_nonce_permission_efb($request) {
 			 * runs, and in <head> those fields do not exist yet. */
 			$head_payload_efb = $style.$mobile_css_efb.$efb_loading_ui_script.$bootstrap_icons;
 
-                        $content_new = $this->hoist_to_head_efb($head_payload_efb).$console_script_efb.$iconst_html_preload.'
+                        $content_new = $this->hoist_to_head_efb(strtr($head_payload_efb, $own_ids_efb)).$console_script_efb.$iconst_html_preload.'
 				<!-- start body_efb-->
 
 				'.($gate_render_efb ? $gate_render_efb['html'] : '').'
@@ -2290,6 +2293,7 @@ public function check_nonce_permission_efb($request) {
 					<div id="alert_efb" class="efb mx-5 alert_efb" data-formid="'.$this->id.'"></div>
 					<!-- style efb -->
 					 '.$k . $jss;
+			$content_new = strtr($content_new, $own_ids_efb);
 		}else{
 			if(  $is_track['captcha'] == true && $rgister_captcha_url==false){
 				$rgister_captcha_url = $this->efbFunction->check_and_enqueue_google_captcha_efb($lang);

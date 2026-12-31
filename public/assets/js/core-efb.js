@@ -249,7 +249,46 @@ function efb_hydrate_forms_efb() {
     });
     valj_efb_new = efb_hydrate_forms_efb.list = ajax_object_efm.ajax_value_forms;
   }
+  efb_own_ids_efb();
   return true;
+}
+/* A second form with the same field ids is printed with ids of its own (Page_Data::own_ids: "e38f574a8" -> "ezq427q38f574a8").
+ * Everything the page sends goes out with the stored ids, and what the server answers for that form names the ids of this page. */
+const efb_own_efb = Object.create(null);
+function efb_plain_ids_efb(s) {
+  return typeof s === 'string' && s.indexOf('zq') > 0 ? s.replace(/([a-z0-9])zq(\d+)q([a-z0-9]{7,11})/gi, (all, a, fid, b) => efb_own_efb[fid] && efb_own_efb[fid][a + b] ? a + b : all) : s;
+}
+/** The rows or the answer text of a form, whichever page they were kept on, with the ids of this page. */
+function efb_page_ids_efb(fid, v) {
+  if (typeof v !== 'string') return v ? JSON.parse(efb_page_ids_efb(fid, JSON.stringify(v))) : v;
+  const own = efb_own_efb[fid] || Object.create(null);
+  return v.replace(/([a-z0-9])zq\d+q([a-z0-9]{7,11})/gi, '$1$2').replace(/[a-z0-9]{8,12}/gi, (id) => own[id] || id);
+}
+function efb_own_ids_efb() {
+  if (!Array.isArray(valj_efb_new)) return;
+  valj_efb_new.forEach((f) => (Array.isArray(f.form_structer) ? f.form_structer : []).forEach((r) => {
+    const m = /^(.)zq(\d+)q(.+)$/.exec((r && r.id_) || '');
+    if (m && Number(m[2]) === Number(f.id)) (efb_own_efb[m[2]] = efb_own_efb[m[2]] || Object.create(null))[m[1] + m[3]] = r.id_;
+  }));
+  if (!Object.keys(efb_own_efb).length || efb_own_ids_efb.on) return;
+  efb_own_ids_efb.on = true;
+  const body = (b) => {
+    if (typeof FormData === 'function' && b instanceof FormData) Array.from(b.entries()).forEach(([k, v]) => { if (typeof v === 'string' && efb_plain_ids_efb(v) !== v) b.set(k, efb_plain_ids_efb(v)); });
+    return efb_plain_ids_efb(b);
+  };
+  const go = window.fetch, send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function (b) { return send.call(this, body(b)); };
+  window.fetch = async function (url, opt) {
+    const b = opt && opt.body, said = `${typeof url === 'string' ? decodeURIComponent(url) : ''} ${typeof b === 'string' ? b : b && b.get ? 'form_id=' + (b.get('form_id') || b.get('fid')) : ''}`;
+    const r = await go.call(this, efb_plain_ids_efb(url), b ? Object.assign({}, opt, { body: body(b) }) : opt);
+    const fid = (/[a-z0-9]zq(\d+)q/i.exec(said) || /\b(?:form_id|fid)\\?["']?[:=]\\?["']?(\d+)/.exec(said) || [])[1];
+    if (/Emsfb\/v1\//.test(said) && efb_own_efb[fid]) {
+      const text = r.text.bind(r);
+      r.text = async () => efb_page_ids_efb(fid, await text());
+      r.json = async () => JSON.parse(await r.text());
+    }
+    return r;
+  };
 }
 /* Resolves true once the data is there, at once when it already is (the usual case). Resolves false at once when the
    page has no form of ours (nothing to wait for), or if the data never comes (30 minutes). */
@@ -803,7 +842,7 @@ async function fun_sendBack_emsFormBuilder(ob) {
         sendBack_emsFormBuilder_pub[indx]=ob;
       }
     }else if(ob.type == "r_matrix"){
-      indx = sendBack_emsFormBuilder_pub.findIndex( x => x!=null && x.hasOwnProperty('id_ob') && x.id_ob === ob.id_ob);
+      indx = sendBack_emsFormBuilder_pub.findIndex((x) => x && x.id_ob === ob.id_ob && efb_row_belongs_to_form_efb(x, form_id));
       indx == -1 ? sendBack_emsFormBuilder_pub.push(ob) : sendBack_emsFormBuilder_pub[indx]=ob;
     }else if(indx != -1 && ob.type == "mobile" ){
       /* A changed number replaces the stored one. The value used to be computed and dropped, so the
@@ -2609,6 +2648,7 @@ async function efb_restore_sign_efb(row, fid) {
 }
 async function efb_apply_saved_rows_efb(fid, rows) {
   fid = Number(fid);
+  if (typeof efb_page_ids_efb === 'function') rows = efb_page_ids_efb(fid, rows);
   const skipped = [], phones = [], maps = [];
   // F09: repeater rows first get their rows, then each saved answer names the copy of its row.
   if (window.EFBRepeater && typeof window.EFBRepeater.restore === 'function') { try { rows = window.EFBRepeater.restore(fid, rows); } catch (e) {} }
@@ -6936,6 +6976,7 @@ async function efb_draft_resume_efb() {
   // The link leaves the address bar at once (shared screens, history, Referer).
   try { const u = new URL(location.href); u.searchParams.delete('efb_resume'); history.replaceState(history.state, '', u.toString()); } catch (e) {}
   const forms = (typeof valj_efb_new !== 'undefined' && Array.isArray(valj_efb_new)) ? valj_efb_new : [];
+  let bad = 0;
   for (const f of forms) {
     const fid = Number(f.id);
     const row0 = f.form_structer && f.form_structer[0];
@@ -6955,7 +6996,7 @@ async function efb_draft_resume_efb() {
       efb_draft_banner_efb(fid, st === 429 && res && res.message ? res.message : efb_f11_text_efb('offlineSend', 'Please ensure that you have a stable internet connection and try again.'), 'error', false);
       continue;
     }
-    if (st !== 200 || !res || !res.success) { efb_draft_banner_efb(fid, efb_f11_text_efb('draftInvalid', 'This link has expired or is not valid.'), 'error', false); continue; }
+    if (st !== 200 || !res || !res.success) { bad = bad || fid; continue; } // the link may be another form's
     try { sessionStorage.setItem('efb_draft_' + fid, token); } catch (e) {}
     if (res.tl_token && window.EFBAccess && typeof window.EFBAccess.setToken === 'function') window.EFBAccess.setToken(fid, res.tl_token, true); // S25: the draft's start
     const rows = (res.rows || []).map((r) => Object.assign({}, r, { form_id: fid }, r.type === 'table_matrix' ? { type: 'r_matrix' } : {})); // the page's own name of a rating table's row
@@ -6979,6 +7020,7 @@ async function efb_draft_resume_efb() {
       : efb_f11_text_efb('draftRestored', 'Your saved answers were restored. Enter files and passwords again.'), 'info', true);
     return true;
   }
+  if (bad) efb_draft_banner_efb(bad, efb_f11_text_efb('draftInvalid', 'This link has expired or is not valid.'), 'error', false);
   return false;
 }
 
