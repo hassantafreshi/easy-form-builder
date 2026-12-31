@@ -46,7 +46,7 @@ const admin = read('admin-efb.js');
 const between = (from, to) => { const a = admin.indexOf(from); if (a < 0) throw new Error('not found: ' + from); return admin.slice(a, admin.indexOf(to, a)); };
 const handler = (from, to, el, row) => {
   const alerts = [], box = { valj_efb: [{}, row], indx: 1, el: Object.assign({ dataset: {}, setAttribute() {} }, el), document: { getElementById: () => null, querySelector: () => null }, efb_var: { text: { newOption: 'New option' } }, efb_esc_efb: String, alert_message_efb: (...a) => alerts.push(a), c: '' };
-  vm.runInNewContext('(function(){ switch (0) { default: ' + between(from, to).replace(/^case[^:]*:/, '') + ' } })()', box);
+  vm.runInNewContext(between('const efb_opt_at_efb', 'let change_el_edit_Efb') + ' (function(){ switch (0) { default: ' + between(from, to).replace(/^case[^:]*:/, '') + ' } })()', box);
   return { row: box.valj_efb[1], el: box.el, alerts };
 };
 const max = (v) => handler('case "selectMultiSelectMaxEl":', 'case "selectMultiSelectMinEl":', { value: v }, { id_: 'f' });
@@ -58,7 +58,7 @@ t('what is no file type is still refused and changes nothing', ['jpg, p<b>', 'im
 const opt = (v, was) => handler("case 'EditOption':", "case 'ElvalueOptions':", { value: v, dataset: { id: 'o1', tag: 'multiselect' } }, { id_: 'o1', id_op: 'o1', value: was }).row.value;
 t('an emptied choice gets its text back', opt('  ', 'Red') === 'Red' && opt('', '') === 'New option' && opt('Blue', 'Red') === 'Blue');
 
-const nameBox = (v, was) => { const r = { valj_efb: [{ formName: was }], el: { value: v }, sanitize_text_efb: (x) => x, efb_var: { text: { form: 'Form' } } }; vm.runInNewContext('(function(){ switch (0) { default: ' + between('case "formNameEl":', 'case "trackingCodeEl":').replace(/^case[^:]*:/, '') + ' } })()', r); return r.valj_efb[0].formName + '|' + r.el.value; };
+const nameBox = (v, was) => { const r = { valj_efb: [{ formName: was }], el: { value: v }, sanitize_text_efb: (x) => x, efb_var: { text: { form: 'Form' } } }; vm.runInNewContext(between('const efb_opt_at_efb', 'let change_el_edit_Efb') + ' (function(){ switch (0) { default: ' + between('case "formNameEl":', 'case "trackingCodeEl":').replace(/^case[^:]*:/, '') + ' } })()', r); return r.valj_efb[0].formName + '|' + r.el.value; };
 t('an emptied form name gets the former one back', nameBox(' ', 'My form') === 'My form|My form' && nameBox('', '') === 'Form|Form' && nameBox('0', 'A') === '0|0');
 
 /* 3. copy and delete with the choices, whatever the type */
