@@ -12,6 +12,8 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Changed: "Suggestions while typing" holds 500 lines (it was 200, and the rest went without a word); with more, the panel says
+  so and the box keeps every line to copy from. Test: `tests/test-builder-classes-values.js`.
 * Fixed: a new formula of a calculation with a sign it does not know (<, a quotation mark, €) is stored as it was typed and said
   at each save, like an unfinished one. The save went through while the old formula, and an old price with it, stayed in force.
   Such signs are kept as signs that look like them. Test: `tests/test-calc-save-roundtrip.php`, `tests/test-ap-calc.js`.

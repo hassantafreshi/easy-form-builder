@@ -348,12 +348,15 @@
     const cut = Array.from(el.value.split(/\r\n|\r|\n/)).map((x, i) => (Array.from(x.trim()).length > R_.DATALIST_LEN ? i + 1 : 0)).filter(Boolean);
     r.datalist = R_.datalistClean(el.value);
     const items = r.datalist === '' ? [] : r.datalist.split('@efb!');
-    el.value = items.join('\n');
+    // More lines than a list holds: said, and the box keeps them all, so the rest can be copied.
+    const over = new Set(el.value.split(/\r\n|\r|\n/).map((x) => x.trim()).filter(Boolean)).size > R_.DATALIST_MAX;
+    if (!over) el.value = items.join('\n');
     const n = document.getElementById('datalistCountEl');
     if (n) n.textContent = items.length ? (root.efb_n_efb ? decT(root.efb_n_efb('tvDatalistCount', items.length, '%s suggestion', '%s suggestions')) : T('tvDatalistCount', '%s suggestions')).replace('%s', String(items.length)) : '';
     // A longer line is cut: the owner reads which one.
     if (n && cut.length) n.textContent += ' ' + T('tvDatalistCut', 'A suggestion can have up to %1$s characters; these lines were cut: %2$s').replace('%1$s', String(R_.DATALIST_LEN)).replace('%2$s', cut.join(', '));
-    if (n) { n.classList.toggle('text-danger', cut.length > 0); n.classList.toggle('text-muted', cut.length === 0); }
+    if (n && over) n.textContent += ' ' + T('bulkTooMany', 'Only the first 500 lines are added.');
+    if (n) { n.classList.toggle('text-danger', cut.length > 0 || over); n.classList.toggle('text-muted', cut.length === 0 && !over); }
     if (typeof efbApiNoteUserEditEfb === 'function') { try { efbApiNoteUserEditEfb(); } catch (e) {} }
   }
 

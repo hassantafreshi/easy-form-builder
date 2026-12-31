@@ -932,7 +932,7 @@ Save rules: `Emsfb\Field_Rules::sanitize_key()` = `EfbRules.sanitizeKey()` (pari
 | `unique_case` (phase 2) | `ci` (default, absent = `ci`) / `cs` (exact; on email the domain still ignores case) / `fold` (ignore case, ي ى → ی, ك → ک, no tatweel or harakat) | with `unique` | Free (the key; `unique` itself stays Free Plus) |
 | `email_suggest` (phase 2) | `"1"`/`"0"`: "Did you mean …?" under the field, never blocks; a new email field gets `"1"` | email | Free |
 | `name_attr` (phase 2) | `^[A-Za-z][A-Za-z0-9_\-:.]{0,63}$`, not reserved (`submit`, `action`, `method`, `target`, `length`, `elements`, `id`, `name`, `form`, `reset`, `enctype`, `encoding`, `acceptcharset`, `nodename`, `children`, `style`), unique in the form (a later duplicate is dropped on save) | text, textarea, email, tel, url, number, password, postalcode, address_line, firstName, lastName | Free |
-| `datalist` (phase 2) | suggestions joined with `@efb!`, ≤ 200 items of ≤ 200 characters, no repeats; free typing still allowed | text, email, tel, url, number, postalcode, address_line, firstName, lastName | Free |
+| `datalist` (phase 2) | suggestions joined with `@efb!`, ≤ 500 items of ≤ 200 characters, no repeats; free typing still allowed | text, email, tel, url, number, postalcode, address_line, firstName, lastName | Free |
 | `deny_empty`, `deny_empty_msg` (phase 2, **form row 0**) | `"1"`/`"0"`; plain text ≤ 200: a submit whose every answer is empty, spaces or the field's untouched default is refused | form | Free |
 
 - **Builder.** `efbBuilderApi.setFieldRules(id, patch)` (id = `id_` or `dataId`) writes with the save

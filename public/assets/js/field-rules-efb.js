@@ -18,7 +18,7 @@
     'unique_case', 'email_suggest', 'name_attr', 'datalist'];
   var UNIQUE_MODES = ['ci', 'cs', 'fold'];
   var NAME_RESERVED = ['submit', 'action', 'method', 'target', 'length', 'elements', 'id', 'name', 'form', 'reset', 'enctype', 'encoding', 'acceptcharset', 'nodename', 'children', 'style'];
-  var DATALIST_MAX = 200;
+  var DATALIST_MAX = 500;
   var DATALIST_LEN = 200;
   var MSG_RULES = ['format', 'minlen', 'maxlen', 'words', 'pattern', 'unique', 'domain', 'mismatch', 'strength'];
   var CODES = ['required', 'format', 'minlen', 'maxlen', 'words', 'pattern', 'domain', 'mismatch', 'strength', 'unique'];
@@ -775,7 +775,7 @@
     b64urlEncode: b64urlEncode, b64urlDecode: b64urlDecode, lintRegex: lintRegex, patternSubject: patternSubject, checkPattern: checkPattern, fieldPattern: fieldPattern, uniqueKey: uniqueKey,
     isReadonly: isReadonly, asciiHost: asciiHost, domainsList: domainsList, matchDomain: matchDomain, mismatchMessage: mismatchMessage, pwScore: pwScore, COMMON_PASSWORDS: COMMON_PASSWORDS,
     message: message, firstError: firstError,
-    UNIQUE_MODES: UNIQUE_MODES, uniqueMode: uniqueMode, nameAttrClean: nameAttrClean, datalistClean: datalistClean, DATALIST_LEN: DATALIST_LEN,
+    UNIQUE_MODES: UNIQUE_MODES, uniqueMode: uniqueMode, nameAttrClean: nameAttrClean, datalistClean: datalistClean, DATALIST_LEN: DATALIST_LEN, DATALIST_MAX: DATALIST_MAX,
     SUGGEST_DOMAINS: SUGGEST_DOMAINS, editDistance: editDistance, suggestEmail: suggestEmail
   };
 });

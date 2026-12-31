@@ -42,7 +42,7 @@ class Field_Rules {
 		'proton.me', 'protonmail.com', 'gmx.de', 'gmx.com', 'web.de', 'mail.ru', 'yandex.ru', 'yandex.com', 'zoho.com', 'yahoo.co.uk', 'hotmail.co.uk', 'chmail.ir');
 
 	/** J5: at most this many suggestions of at most this many characters each. */
-	const DATALIST_MAX = 200;
+	const DATALIST_MAX = 500;
 	const DATALIST_LEN = 200;
 
 	/** Rules with their own message key (msg_<rule>). */

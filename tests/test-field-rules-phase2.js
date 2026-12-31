@@ -7,7 +7,7 @@
  *     on leaving the field a polite live region gets the hint with a real <button>; the button puts the address
  *     in, sends input + change and empties the hint; typing again empties it.
  *  3. J3: nameAttrClean = Field_Rules::name_attr_clean (shape, 64 characters, reserved names).
- *  4. J5: datalistClean = Field_Rules::datalist_clean (lines or @efb!, plain text, no repeats, 200 × 200).
+ *  4. J5: datalistClean = Field_Rules::datalist_clean (lines or @efb!, plain text, no repeats, 500 × 200).
  *  5. J4: efb_form_filled_efb (core-efb.js) = Field_Rules::form_filled on the same rows (untouched defaults,
  *     a default choice by id or label, hidden values, spaces only, an upload).
  *
@@ -135,10 +135,10 @@ const dd = php([{ fn: 'dedupe_names', args: [[{ type: 'form' }, { id_: 'a', name
 t('3 dedupe_names: the first wins, case does not matter', dd.map((r) => r.name_attr || ''), ['', 'Email', '', 'phone']);
 
 /* 4 J5 */
-const dl = ['Tehran\nShiraz\r\nTabriz', 'a@efb!b@efb!a', ' <b>x</b> \n\n "quoted" ', 'ي'.repeat(150), Array.from({ length: 250 }, (_, i) => 'v' + i).join('\n'), '', null];
+const dl = ['Tehran\nShiraz\r\nTabriz', 'a@efb!b@efb!a', ' <b>x</b> \n\n "quoted" ', 'ي'.repeat(150), Array.from({ length: 550 }, (_, i) => 'v' + i).join('\n'), '', null];
 const pd = php(dl.map((v) => ({ fn: 'datalist_clean', args: [v] })));
 dl.forEach((v, i) => t('4 datalistClean = datalist_clean #' + i, R.datalistClean(v), pd[i]));
-t('4 shape', [R.datalistClean('Tehran\nShiraz\r\nTabriz'), R.datalistClean(Array.from({ length: 250 }, (_, i) => 'v' + i).join('\n')).split('@efb!').length], ['Tehran@efb!Shiraz@efb!Tabriz', 200]);
+t('4 shape', [R.datalistClean('Tehran\nShiraz\r\nTabriz'), R.datalistClean(Array.from({ length: 550 }, (_, i) => 'v' + i).join('\n')).split('@efb!').length], ['Tehran@efb!Shiraz@efb!Tabriz', 500]);
 
 /* 5 J4 */
 const core = fs.readFileSync(path.join(ROOT, 'public/assets/js/core-efb.js'), 'utf8');
