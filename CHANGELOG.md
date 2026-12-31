@@ -17,6 +17,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   in place of Pay until there is something to pay; the entry, the mail and the exports say "Nothing to pay". The server
   decides it from the stored form and the answers; a subscription is still started by Pay. Also for the older Stripe,
   PayPal and Persia Pay fields. Saving the form tells the owner when a visitor's total can be 0.
+* Fixed: a price field that a Conditional Logic rule writes costs what the page shows also while the rule does not apply:
+  the owner's value, or what the visitor typed. It was left out then, and an order of 35.00 could be stored without a
+  payment. When the rule no longer applies, the amount from before it is back. Also for the older payment fields.
 * Changed: "Required" on a Matrix that is added new means an answer in every row; the message names the first row
   without one and the page moves to it. A Matrix already in a form keeps its rule (one answered row is enough), also in
   a copy, an export and an import. The switch is in the field's panel: "Every row needs an answer".

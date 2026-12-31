@@ -98,8 +98,10 @@ if (!$vf) {
 
 	/* A hand-made request that leaves out the answers the rule reads. The browser treats an
 	 * unanswered field as empty: "guests is_not_empty" does not match, so the rule writes
-	 * nothing and the (disabled) price field stays empty. The server must reach the same
+	 * nothing and the disabled price field stays empty. The server must reach the same
 	 * result and never keep the number the request carries for the computed field. */
+	$open = $form;
+	$form[3]['disabled'] = 1;
 	$total_row = function ($v) { return array('id_' => 'total', 'id_ob' => 'total_', 'type' => 'prcfld', 'name' => 'Total', 'value' => $v, 'price' => $v); };
 	$r = b7_pay($form, array($total_row('1')));
 	b7('answers left out: the browser number (1) is not charged, the server result is (0)', isset($r['price_total']) && $r['price_total'] == 0, $r);
@@ -107,6 +109,9 @@ if (!$vf) {
 	$r = b7_pay($form, array($total_row('999')));
 	b7('answers left out: an inflated browser number is not charged either', isset($r['price_total']) && $r['price_total'] == 0, $r);
 	$gt = b7_form(b7_rule('{guests} * 5', array('type' => 'condition', 'source' => 'field', 'field_id' => 'guests', 'compare' => 'gt', 'value' => '0')));
+	$r = b7_pay($open, array($total_row('12')));
+	b7('a price field left open, the rule does not apply: the visitor typed 12, as the page says (test-rule-price-unmatched.php)', isset($r['price_total']) && $r['price_total'] == 12 && count($GLOBALS['mails']) === 0, $r);
+	$gt[3]['disabled'] = 1;
 	$r = b7_pay($gt, array($total_row('1')));
 	b7('answers left out, rule "guests > 0": 0, not the browser 1', isset($r['price_total']) && $r['price_total'] == 0, $r);
 	$r = b7_pay($gt, array($guests, $total_row('1')));
@@ -132,6 +137,7 @@ if (!$vf) {
 	b7('a rule that writes a non-number into the price: refused', isset($r['stopped']) && $r['stopped']['success'] === false, $r);
 	// A typed price field next to a computed one keeps its own (bounded) value.
 	$ft = b7_form(b7_rule('{guests} * 5'));
+	$ft[3]['disabled'] = 1;
 	$ft[] = array('id_' => 'tip', 'type' => 'prcfld', 'name' => 'Tip', 'step' => 1, 'amount' => 7, 'milen' => '1', 'mlen' => '20');
 	$tip = function ($v) { return array('id_' => 'tip', 'id_ob' => 'tip_', 'type' => 'prcfld', 'name' => 'Tip', 'value' => $v, 'price' => $v); };
 	$r = b7_pay($ft, array($guests, $total_row('15.00'), $tip('4')));
@@ -142,8 +148,9 @@ if (!$vf) {
 	b7('typed tip kept, computed field without its answers: 4', isset($r['price_total']) && $r['price_total'] == 4, $r);
 	$r = b7_pay($ft, array($guests, $tip('25')));
 	b7('typed tip above its max is still refused', isset($r['stopped']) && $r['stopped']['success'] === false, $r);
-	// A rule that also reads the price field itself starts from empty, not from the browser number.
+	// A rule that also reads the price field itself: a closed one starts from empty, not from the browser number.
 	$fs = b7_form(b7_rule('{total} + 10', array('type' => 'condition', 'source' => 'field', 'field_id' => 'total', 'compare' => 'is_empty', 'value' => '')));
+	$fs[3]['disabled'] = 1;
 	$r = b7_pay($fs, array($total_row('500')));
 	b7('a rule reading the price field itself does not see the browser number: 10', isset($r['price_total']) && $r['price_total'] == 10, $r);
 }

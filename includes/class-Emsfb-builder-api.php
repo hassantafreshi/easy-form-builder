@@ -555,31 +555,27 @@ class Builder_Api {
 	/* --- B7 */
 
 	/**
-	 * B7: the price of a price field (prcfld) that a logic rule computes (calculate,
-	 * set_value, copy_value, clear_value) comes from the server, never from the browser.
-	 * The add-on's engine runs on the submitted answers WITHOUT the browser's rows of those
-	 * fields, so it starts from an empty field, exactly like a fresh form in the browser:
-	 * an answer the request leaves out is unanswered (empty, 0 in a formula), a rule that
-	 * does not match writes nothing and the field is not charged. Every browser row of such
-	 * a field is replaced by one row carrying the computed value as `value` and `price`, or
-	 * removed when the field is hidden / disabled by the rules or computes to nothing. A rule
-	 * that matches but cannot produce a number (a formula that divides by 0 or names an
-	 * unknown field, a text written into the price) or rules that never settle refuse the
-	 * payment (price_not_computable). Forms without such a rule are returned unchanged (a
-	 * price field the visitor types stays as it was, bounded by its min/max in
-	 * fun_validation_pay_elements_efb()).
+	 * B7: what a price field (prcfld) costs that a logic rule writes (calculate, set_value, copy_value, clear_value). The
+	 * page and the server reckon the same: the add-on's engine runs on the submitted answers, and
+	 *  - while a rule applies, the field is worth what that rule makes of it here, never what the request says (nothing when
+	 *    the rule clears it, or it is hidden / disabled by the rules);
+	 *  - while none applies, it is what it would be without the rule: a field the owner closed (disabled, and no rule opens
+	 *    it) has the owner's value, whatever was sent or left out; an open one the visitor's own amount, checked like any
+	 *    typed price (Min / Max, required).
+	 * A rule that applies but gives no number (a formula that divides by 0 or names an unknown field, a text written into the
+	 * price) or rules that never settle refuse the payment (price_not_computable). Forms without such a rule are unchanged.
 	 *
 	 * @param array $rows Submitted rows (list of associative arrays).
 	 * @param array $form The stored form (associative rows).
-	 * @return array{0:array,1:string|null} [rows, error code or null]
+	 * @return array{0:array,1:string|null,2:array} [rows, error code or null, the ids of the price fields a rule decides now
+	 *                                              (after an error: of the one it is about)]
 	 */
 	public static function apply_server_prices(array $rows, array $form) {
 		$fields = array();
 		foreach ($form as $i => $r) {
 			if ($i > 0 && is_array($r) && isset($r['id_'], $r['type'])) $fields[(string) $r['id_']] = $r;
 		}
-		$targets = array();
-		$calculated_by = array(); // target => ids of the rules that calculate it
+		$writes = array(); // price field => rule id => the kinds of its value actions there
 		$rules = isset($form[0]['logic_rules']) && is_array($form[0]['logic_rules']) ? $form[0]['logic_rules'] : array();
 		$engine_form = $form;
 		foreach ($rules as $position => $rule) {
@@ -592,62 +588,82 @@ class Builder_Api {
 			foreach ($rule['actions'] as $a) {
 				$t = is_array($a) && isset($a['target']) ? (string) $a['target'] : '';
 				$type = is_array($a) && isset($a['type']) ? $a['type'] : '';
-				if ($t !== '' && isset($fields[$t]) && $fields[$t]['type'] === 'prcfld' && in_array($type, array('calculate', 'set_value', 'copy_value', 'clear_value'), true)) {
-					$targets[$t] = true;
-					if ($type === 'calculate') $calculated_by[$t][$rule_id] = true;
-					else $calculated_by[$t]['#other'] = true;
-				}
+				if ($t !== '' && isset($fields[$t]) && $fields[$t]['type'] === 'prcfld' && in_array($type, array('calculate', 'set_value', 'copy_value', 'clear_value'), true)) $writes[$t][$rule_id][$type] = true;
 			}
 		}
-		if (empty($targets)) return array($rows, null);
+		if (empty($writes)) return array($rows, null, array());
 		$validator = self::logic_validator();
 		// Without the add-on no rule runs in the browser either: the field is typed, as before.
-		if ($validator === null) return array($rows, null);
-		// The answers, without what the browser says about the computed fields.
-		$answers = array();
+		if ($validator === null) return array($rows, null, array());
+		$answers = $base = $closed = array(); // the other answers; what each price field holds without a rule; the closed ones
 		foreach ($rows as $row) {
-			if (is_array($row) && isset($row['id_']) && isset($targets[(string) $row['id_']])) continue;
-			$answers[] = $row;
+			if (!is_array($row) || !isset($row['id_']) || !isset($writes[(string) $row['id_']])) { $answers[] = $row; continue; }
+			if (!isset($row['price']) && isset($row['value']) && is_numeric($row['value'])) $row['price'] = $row['value']; // the page's rules write no price
+			$base[(string) $row['id_']][] = $row;
 		}
+		$row_of = static function ($id, $v) use ($fields) {
+			return array('id_' => $id, 'id_ob' => $id . '_', 'type' => 'prcfld',
+				'name' => isset($fields[$id]['name']) ? (string) $fields[$id]['name'] : '',
+				'amount' => isset($fields[$id]['amount']) ? $fields[$id]['amount'] : '',
+				'value' => $v, 'price' => $v);
+		};
+		foreach (array_keys($writes) as $id) {
+			$id = (string) $id;
+			if (!isset($fields[$id]['disabled']) || !in_array($fields[$id]['disabled'], array(1, '1', true, 'true'), true)) continue;
+			$v = array_filter(array_map('strval', array_filter((array) ($fields[$id]['value'] ?? ''), 'is_scalar')), 'strlen');
+			$v = $v ? reset($v) : '';
+			if (strpos($v, '{') !== false) continue; // a smart tag: the caller has put its value into the row
+			require_once __DIR__ . '/class-Emsfb-formbuilder.php';
+			$v = \Emsfb\Formbuilder::number_default_efb((object) array('value' => $v, 'type' => 'prcfld'));
+			$closed[$id] = $v === '' ? array() : array($row_of($id, $v));
+		}
+		$run = static function ($base) use ($validator, $engine_form, $answers, $form) {
+			$list = $base ? array_merge($answers, ...array_values($base)) : $answers;
+			return $validator->evaluate($engine_form, function_exists('efb_paid_state_rows') ? \efb_paid_state_rows($list, $form) : $list);
+		};
 		try {
-			$result = $validator->evaluate($engine_form, function_exists('efb_paid_state_rows') ? \efb_paid_state_rows($answers, $form) : $answers);
+			$result = $run($closed + $base);
+			$open = array_intersect_key($closed, array_flip(array_map('strval', (array) ($result['enabled_fields'] ?? array()))));
+			// A rule opens it: the visitor's own amount, unless that amount closes it again.
+			if ($open) {
+				$again = $run(array_diff_key($closed, $open) + $base);
+				if (array_diff_key($open, array_flip(array_map('strval', (array) ($again['enabled_fields'] ?? array()))))) $open = array();
+				else $result = $again;
+			}
+			$base = array_diff_key($closed, $open) + $base;
+			// An add-on that does not say what its rules wrote: they start from an empty field.
+			$bare = is_array($result) && !isset($result['written_fields']) ? $run(array()) : null;
 		} catch (\Throwable $e) {
-			return array($rows, 'price_not_computable');
+			return array($rows, 'price_not_computable', array());
 		}
-		if (!is_array($result) || empty($result['is_conditional'])) return array($rows, 'price_not_computable');
-		if (isset($result['stabilized']) && $result['stabilized'] === false) return array($rows, 'price_not_computable');
+		if (!is_array($result) || empty($result['is_conditional'])) return array($rows, 'price_not_computable', array());
+		if (isset($result['stabilized']) && $result['stabilized'] === false) return array($rows, 'price_not_computable', count($writes) === 1 ? array((string) key($writes)) : array());
 		$ignored = array_flip(isset($result['ignored_fields']) ? (array) $result['ignored_fields'] : array());
 		// R26: a section a rule hides hides its fields here too, as on the submit path (F10-B), so it charges nothing.
 		if ($ignored && !class_exists('\\Emsfb\\Layout') && is_readable(__DIR__ . '/class-Emsfb-layout.php')) require_once __DIR__ . '/class-Emsfb-layout.php';
 		if ($ignored && class_exists('\\Emsfb\\Layout')) list(, $ignored) = Layout::expand_hidden_sections($form, $ignored);
 		$matched = array_flip(array_map('strval', isset($result['matched_rules']) ? (array) $result['matched_rules'] : array()));
-		$values = isset($result['values_map']) && is_array($result['values_map']) ? $result['values_map'] : array();
+		$written = array_flip(array_map('strval', (array) ($result['written_fields'] ?? array())));
 		$out = $answers;
-		foreach (array_keys($targets) as $id) {
-			if (isset($ignored[$id])) continue;
-			$v = array_key_exists($id, $values) ? $values[$id] : '';
-			if ($v === '' || $v === null || $v === array()) {
-				/* Empty: no rule wrote the field, or one cleared it - nothing to charge.
-				 * Unless the only rules that matched for it calculate it: then the
-				 * formula failed (division by 0, unknown field) and there is no price. */
-				$by = isset($calculated_by[$id]) ? $calculated_by[$id] : array();
-				$failed = false;
-				if (!isset($by['#other'])) {
-					foreach (array_keys($by) as $rid) { if (isset($matched[(string) $rid])) { $failed = true; break; } }
-				}
-				if ($failed) return array($rows, 'price_not_computable');
-				continue;
-			}
-			if (is_array($v) || !is_numeric($v)) return array($rows, 'price_not_computable');
-			$v = (string) (0 + $v);
-			$out[] = array(
-				'id_' => $id, 'id_ob' => $id . '_', 'type' => 'prcfld',
-				'name' => isset($fields[$id]['name']) ? (string) $fields[$id]['name'] : '',
-				'amount' => isset($fields[$id]['amount']) ? $fields[$id]['amount'] : '',
-				'value' => $v, 'price' => $v,
-			);
+		$ruled = array();
+		foreach ($writes as $id => $by) {
+			$id = (string) $id;
+			if (isset($ignored[$id])) { $ruled[] = $id; continue; }
+			$own = $base[$id] ?? array();
+			$was = $own ? (string) ($own[count($own) - 1]['value'] ?? '') : '';
+			$now = array_intersect_key($by, $matched);
+			$did = $now ? array_merge(...array_values($now)) : array();
+			$v = $bare && $now ? $bare['values_map'][$id] ?? '' : $result['values_map'][$id] ?? '';
+			if (is_array($v) || is_object($v)) $v = $v ? 'x' : '';
+			if (isset($did['calculate']) && !isset($written[$id]) && ($bare ? $v === '' : true) && !($v === '' && isset($did['clear_value']))) return array($rows, 'price_not_computable', array($id));
+			// No rule changes it now.
+			if ($now ? !$bare && !isset($written[$id]) && $v !== '' : (string) $v === $was) { $out = array_merge($out, $own); continue; }
+			$ruled[] = $id;
+			if ($v === '' || $v === null) continue; // emptied: nothing to charge
+			if (!is_numeric($v)) return array($rows, 'price_not_computable', array($id));
+			$out[] = $row_of($id, (string) (0 + $v));
 		}
-		return array($out, null);
+		return array($out, null, $ruled);
 	}
 
 	/**

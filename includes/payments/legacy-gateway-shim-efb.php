@@ -116,6 +116,8 @@ trait Legacy_Gateway_Shim {
 		$last = 0;
 		foreach ($form as $f) {
 			if (($f['type'] ?? '') === 'calc' && $on($f, 'calc_as_price')) $used .= $f['formula'] ?? '';
+			// ... and what a rule reads that writes a price field: left out, that rule would not apply.
+			if (($f['type'] ?? '') === 'prcfld' && is_scalar($f['id_'] ?? null)) foreach ((array) ($form[0]['logic_rules'] ?? array()) as $r) if (preg_match('/"target":"' . preg_quote((string) $f['id_'], '/') . '"/', $r = (string) wp_json_encode($r))) $used .= $r;
 			if (preg_match('/^(stripe|paypal|persiapay|zarinpal)$/i', $f['type'] ?? '')) $last = max($last, (int) ($f['step'] ?? 0));
 		}
 		$ask = array($form[0] ?? array());
@@ -123,7 +125,7 @@ trait Legacy_Gateway_Shim {
 			$id = $i > 0 && is_scalar($f['id_'] ?? null) ? (string) $f['id_'] : '';
 			$is = preg_match('/^(prcfld|pay(Radio|Checkbox|Select|Multiselect))$/', $f['type'] ?? '');
 			if ($id === '' || isset($skip[$id]) || !$on($f, 'required') || $on($f, 'disabled') || (!$rules && $on($f, 'hidden')) || !empty($f['group']) || ($f['type'] === 'prcfld' && !$this->pro_efb) || ($last && (int) ($f['step'] ?? 0) > $last)
-				|| (!$is && !preg_match('/\{(field:)?' . preg_quote($id, '/') . '[.}]/', $used))) continue;
+				|| (!$is && !preg_match('/(\{(field:)?|"(field_id|value)":")' . preg_quote($id, '/') . '[.}"]/', $used))) continue;
 			$ask[] = array('type' => $f['type'] === 'prcfld' ? 'number' : $f['type']) + $f;
 		}
 		foreach ($rows as $i => $r) if (($r['type'] ?? '') === 'prcfld' && ($r['value'] ?? '') === '') $rows[$i]['value'] = $r['price'] ?? '';

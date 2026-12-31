@@ -1288,7 +1288,7 @@ function efb_pay_fields_skipped_efb(form_id, rows) {
 }
 /** Why a total of 0 is not a free order ([code, field]), null when it is one. For the button only: the server decides (Pricing::zero_problem()). */
 function efb_zero_why_efb(form_id, rows, sent) {
-  const on = (v) => [true, 1, '1', 'true'].includes(v), rules = JSON.stringify((rows[0] || {}).logic_rules || '');
+  const on = (v) => [true, 1, '1', 'true'].includes(v), ruled = (id) => (st.written_fields || []).some((x) => String(x) === id);
   let st = {}, any = false;
   try { st = window.EFBConditionalLogic.getState(Number(form_id)) || {}; } catch (e) { /* no rules */ }
   const out = [].concat(st.hidden_fields || [], st.ignored_fields || [], st.skipped_fields || []).map(String);
@@ -1316,7 +1316,7 @@ function efb_zero_why_efb(form_id, rows, sent) {
     }
     if (calc || !on(f.required) || on(f.disabled) || on(f.hidden) || out.includes(id)) continue;
     const r = sent.find((x) => x && String(x.id_) === id);
-    if (!r || (f.type === 'prcfld' && !rules.includes(`"target":"${id}"`) && !(parseFloat(efb_ascii_digits_efb(String(r.value || r.price || 0))) > 0))) return ['no_amount', id];
+    if (!r || (f.type === 'prcfld' && !ruled(id) && !(parseFloat(efb_ascii_digits_efb(String(r.value || r.price || 0))) > 0))) return ['no_amount', id];
   }
   return any ? null : ['no_amount', ''];
 }

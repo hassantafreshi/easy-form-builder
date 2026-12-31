@@ -77,6 +77,11 @@ if (has_filter('efb_logic_prepare_submission')) {
 	t('a rule hides a required price: not asked for', $is($form(array($req), $rule(array('type' => 'hide_field', 'target' => 'fee'))), array()), 25.0);
 	t('a rule makes a price optional', $is($form(array($req), $rule(array('type' => 'set_optional', 'target' => 'fee'))), array()), 25.0);
 	t('a rule makes a price required', $is($form(array(array('required' => '0') + $req), $rule(array('type' => 'set_required', 'target' => 'fee'))), array()), "fee Donation: $need");
+	$qty = array('id_' => 'qty', 'type' => 'number', 'name' => 'Guests', 'step' => 1, 'required' => '1');
+	$by = array('logic_rules' => array(array('id' => 'r', 'enabled' => true, 'priority' => 1, 'conditions' => array('type' => 'group', 'operator' => 'AND', 'items' => array(array('type' => 'condition', 'source' => 'field', 'field_id' => 'qty', 'compare' => 'gt', 'value' => '0'))), 'actions' => array(array('type' => 'calculate', 'target' => 'fee', 'value' => '{qty}*5')))));
+	t('a rule prices an open field from a required number: the number left out is asked for', $is($form(array($fee, $qty), $by), array($paid('1'))), "qty Guests: $need");
+	$ask = static function ($f, $sent) use ($adult) { $n = 0; foreach (\Emsfb\Builder_Api::apply_server_prices(efb_legacy_order_rows(array($adult, $sent), $f, array('id' => 7, 'url' => home_url('/')))[0], $f)[0] as $r) $n += (float) ($r['price'] ?? 0); return $n; }; // as the add-ons do
+	t('... it does not apply: a closed field has the owner\'s value, an open one the visitor\'s', array($ask($form(array(array('disabled' => '1') + $fee, array('required' => '0') + $qty), $by), $paid('1')), $ask($form(array($fee, array('required' => '0') + $qty), $by), $paid('8'))), array(45.0, 33.0));
 } else echo "[SKIP] Conditional Logic is off\n";
 /* a calculation that is a price */
 if (class_exists('\\Emsfb\\Calc') && \Emsfb\Calc::plan_ok('calc_price')) {

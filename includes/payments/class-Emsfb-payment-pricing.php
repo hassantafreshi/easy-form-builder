@@ -6,7 +6,7 @@
  * Sources of the amount (all in the smallest unit of the form's currency):
  *  - priced choices: payRadio, paySelect, payCheckbox, payMultiselect (price of the saved option);
  *  - price fields (prcfld): a typed amount within the field's Min/Max, or the B7 server result
- *    when a logic rule computes it (Builder_Api::apply_server_prices());
+ *    while a logic rule writes it (Builder_Api::apply_server_prices());
  *  - the payment field itself: a fixed amount (pf_fixed) and/or a donation (pf_amount = donation:
  *    a preset from pf_presets, or any amount in [pf_min, pf_max] when pf_other = 1);
  *  - F04-G: calc fields with calc_as_price (Pro), computed by Calc::price_items() from the answers.
@@ -58,8 +58,9 @@ class Pricing {
 
 		$rows = array_values( array_filter( $rows, 'is_array' ) );
 		if ( ( ! isset( $ctx['server_prices'] ) || $ctx['server_prices'] ) && class_exists( '\Emsfb\Builder_Api' ) ) {
-			list( $rows, $error ) = \Emsfb\Builder_Api::apply_server_prices( $rows, $form );
-			if ( $error !== null ) return self::err( 'price_not_computable' );
+			list( $rows, $error, $ruled ) = \Emsfb\Builder_Api::apply_server_prices( $rows, $form );
+			if ( $error !== null ) return self::err( 'price_not_computable', $ruled ? $ruled[0] : '' );
+			$ctx['ruled'] = $ruled;
 		}
 
 		$fields = array();
@@ -251,6 +252,7 @@ class Pricing {
 			if ( in_array( $id, $skip, true ) ) continue;
 			$ruled = $ty === 'prcfld' && isset( $rules[ $id ] );
 			if ( ! empty( $ctx[ $ruled ? 'no_rules' : 'no_calc' ] ) && ( $ruled || $ty === 'calc' ) ) return array( 'price_not_computable', $id );
+			$ruled = $ruled && ( ! isset( $ctx['ruled'] ) || in_array( $id, $ctx['ruled'], true ) ); // a rule that does not apply leaves the field as it is
 			$no = $ty === 'calc' ? $open( (string) ( $f['formula'] ?? '' ) ) : ( $ruled && isset( $said[ $id ] ) ? $open( implode( ' ', $rules[ $id ] ) ) : '' );
 			if ( $no === '' && $ty === 'calc' && ! in_array( $id, array_map( 'strval', array_column( $calc, 'id' ) ), true ) ) $no = $id; // no result ("blank")
 			if ( $no !== '' ) return array( 'no_amount', $no );

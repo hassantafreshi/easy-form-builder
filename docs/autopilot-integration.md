@@ -542,11 +542,12 @@ Events on `document`:
     rules that never settles refuses the payment instead of guessing. Forms without such a rule are
     unchanged; without the add-on nothing changes either (no rule runs in the browser then, so the
     field is a typed price as before).
-  - The engine runs on the answers **without** the browser's rows of the computed price fields, so
-    it starts from an empty field like a fresh form in the browser: an answer the request leaves
-    out is unanswered (empty in a condition, 0 in a formula), a rule that does not match writes
-    nothing and the field is not charged. The browser's number for such a field is never used, not
-    even as a fallback within Min/Max (before, a hand-made request without `guests` kept it). A rule
+  - While no rule applies the field is what it would be without the rule, on the page and here: a
+    closed one (`disabled`, and no rule opens it) has the owner's value, whatever the request says
+    or leaves out; an open one the visitor's own amount, within Min/Max and `required`. The page
+    puts back what the box held before a rule wrote there. The third item of the result lists the
+    price fields a rule decides now. An answer the request leaves out is unanswered (empty in a
+    condition, 0 in a formula); while a rule applies, the browser's number is never used. A rule
     that matches but cannot give a number (`100 / {guests}` with no guests, a formula naming an
     unknown field, text copied into the price) refuses the payment (`price_not_computable`, the
     existing "Invalid payment selection" answer). A rule saved without `enabled` runs as in the
