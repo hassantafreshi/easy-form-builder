@@ -2138,7 +2138,7 @@ function efb_file_types_msg_efb(el) {
   const out = [];
   String((el && el.getAttribute('accept')) || '').split(',').forEach((a) => {
     a = a.trim().toLowerCase();
-    const x = a[0] === '.' ? a : (/^[a-z]+\/([a-z0-9]{2,5})$/.exec(a) || [])[1] ? '.' + /\/([a-z0-9]+)$/.exec(a)[1] : '';
+    const x = /^\.[a-z0-9.]+$/.test(a) ? a : (/^[a-z]+\/([a-z0-9]{2,5})$/.exec(a) || [])[1] ? '.' + /\/([a-z0-9]+)$/.exec(a)[1] : '';
     if (x && x.length < 7 && out.indexOf(x) === -1) out.push(x);
   });
   return out.length ? String(efb_var.text.fileTypeNotAllowed || 'This file type is not allowed. Allowed: %s').replace('%s', out.slice(0, 14).join(', ')) : '';

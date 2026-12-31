@@ -41,7 +41,7 @@ input[type="color"]::-webkit-color-swatch-wrapper {	padding: 0;
 }
 input[type="color"]::-webkit-color-swatch {	border: none;
 }
-.tab,.emsFormBuilder-tab-view {	display: none}
+.emsFormBuilder-tab-view {	display: none}
 button.emsFormBuilder {	background-color: #25012eb5!important;
 	color:            #f1fcfc;
 	border:           none;

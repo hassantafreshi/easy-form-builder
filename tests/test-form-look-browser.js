@@ -91,6 +91,11 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
   const ap = await at(1280, { theme: ':where(button,input){-webkit-appearance:none;appearance:none}' , before: BTN, body: '<button type="button" class="efb btn" id="efbb">x</button>' }, () => ['own', 'sub', 'res', 'efbb'].map((i) => getComputedStyle(document.getElementById(i)).appearance));
   check("the theme's own buttons keep the theme's look, the form's keep the reset", ap.join() === 'none,none,none,button', ap);
 
+  /* a long file name, a class of the owner */
+  const card = await at(375, { box: 'padding:0 20px', body: field('dadfile', `<div class="efb mb-3"><label class="efb form-label"><div class="efb dadFile-efb py-0 h-d-efb efb1 active"><div class="efb "><button type="button" class="efb btn btn-delete btn-sm bi-x-lg efb"></button><div class="efb card p-2"><i class="efb ico-file text-center fs-2">x</i><span class="efb text-muted">${'a'.repeat(236)}.png</span></div></div></div></label></div>`) }, () => ({ sw: document.documentElement.scrollWidth, h: document.querySelector('.card > span').offsetHeight }));
+  check('a file name of 240 signs without a blank stays in the box of the field (375)', card.sw <= 375 && card.h > 0 && card.h < 100, card);
+  check('a class "tab" of the owner does not hide a field', await at(375, { body: field('text', '<div class="efb tab">Name</div>') }, () => document.querySelector('.tab').offsetHeight > 0));
+
   /* 5: the recorders */
   // Chromium left the whole frame out (0 x 0, 9 of 99 loads on a slow machine) with a container query on the shell; without it 0 of 86
   check('recorder: the frame does not depend on a container query', !/container-type|@container/.test(fs.readFileSync(A + 'recorder-efb.css', 'utf8').replace(/\/\*[^]*?\*\//g, '')));

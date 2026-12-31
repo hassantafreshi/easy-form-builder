@@ -4401,7 +4401,7 @@ let change_el_edit_Efb = (el) => {
           // An answer without a text cannot be stored: an emptied choice gets its text back.
           if (el.value.trim() === '') el.value = String(valj_efb[iindx].value || '').trim() || efb_var.text.newOption;
           valj_efb[iindx].value = el.value;
-          if (el.dataset.tag == "select" || el.dataset.tag == 'stateProvince' || el.dataset.tag == 'conturyList' ||  el.dataset.tag == 'cityList' ) {
+          if (el.dataset.tag == "select" || el.dataset.tag == 'paySelect' || el.dataset.tag == 'stateProvince' || el.dataset.tag == 'conturyList' ||  el.dataset.tag == 'cityList' ) {
 
             const list = document.getElementById(`${valj_efb[iindx].parent}_options`), vl = list && Array.from(list.options).find((x) => x.dataset.id === valj_efb[iindx].id_ || x.dataset.op === el.dataset.id); // the form's own choice
             if (vl) { vl.innerHTML = efb_esc_efb(el.value); vl.value = el.value; }
@@ -4524,7 +4524,8 @@ let change_el_edit_Efb = (el) => {
           const currency = valj_efb[0].hasOwnProperty('currency') ? valj_efb[0].currency:'USD';
           let no = Number(valj_efb[ipndx].price);
           no = no.toLocaleString(lan_name_emsFormBuilder, { style: 'currency', currency: currency })
-          document.getElementById(`${valj_efb[ipndx].id_}-price`).innerHTML=no;
+          const shown = document.getElementById(`${valj_efb[ipndx].id_}-price`); // a drop-down list shows no prices on the canvas
+          if (shown) shown.innerHTML = no;
         }
         break;
       case "htmlCodeEl":
@@ -5096,7 +5097,7 @@ let editFormEfb =async () => {
 
           let el = addNewElement(type, valj_efb[v].id_, true, false);
 
-          dropZoneEFB.innerHTML += el;
+          if (v > 0) dropZoneEFB.innerHTML += el; // row 0 is the form: its colours are read above, it has no box
 
           if (valj_efb[v].hasOwnProperty('type') &&  valj_efb[v].type != "form" && valj_efb[v].type != "step" && valj_efb[v].type != "html" && valj_efb[v].type != "register" && valj_efb[v].type != "login" && valj_efb[v].type != "subscribe" && valj_efb[v].type != "survey" && valj_efb[v].type != "payment" && valj_efb[v].type != "smartForm") {
 
@@ -6050,7 +6051,7 @@ fun_efb_add_el = (t, insertAfterEl) => {
           lastInsertedNode = _insertElHtml(el, insertAfterEl);
           insertAfterEl = lastInsertedNode;
         } else {
-          dropZoneEFB.innerHTML += el;
+          if (v > 0) dropZoneEFB.innerHTML += el; // row 0 is the form: its colours are read above, it has no box
         }
       }
     }
@@ -10184,7 +10185,7 @@ function switchViewEfb(view) {
         if (valj_efb[v].type != 'option' && valj_efb[v].type != 'r_matrix') {
           const type = valj_efb[v].type == 'step' ? 'steps' : (valj_efb[v].elementId || valj_efb[v].type);
           let el = addNewElement(type, valj_efb[v].id_, true, false);
-          dropZoneEFB.innerHTML += el;
+          if (v > 0) dropZoneEFB.innerHTML += el; // row 0 is the form: its colours are read above, it has no box
 
           if (valj_efb[v].hasOwnProperty('type') && valj_efb[v].type != 'form' && valj_efb[v].type != 'step' && valj_efb[v].type != 'html' && valj_efb[v].type != 'register' && valj_efb[v].type != 'login' && valj_efb[v].type != 'subscribe' && valj_efb[v].type != 'survey' && valj_efb[v].type != 'payment' && valj_efb[v].type != 'smartForm') {
             funSetPosElEfb(valj_efb[v].dataId, valj_efb[v].label_position);

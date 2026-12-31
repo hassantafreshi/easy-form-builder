@@ -330,9 +330,9 @@ function viewfileEfb(id, indx ,filed,form_id) {
       document.getElementById(`${id}_-message`).style.display='none'
 
     } else {
-      let t_m = valj_efb[indx].file!='customize'? valj_efb[indx].file : valj_efb[indx].file_ctype;
+      let t_m = valj_efb[indx].file!='customize'? efb_var.text[valj_efb[indx].file] || '' : valj_efb[indx].file_ctype; // the name of the kind, not its code
       t_m = efb_esc_efb(t_m).replaceAll(',',` ${efb_var.text.or} `);
-      const m  = efb_var.text.pleaseUploadA.replace('NN', t_m);
+      const m  = (typeof efb_file_types_msg_efb === 'function' && efb_file_types_msg_efb(own)) || efb_var.text.pleaseUploadA.replace('NN', t_m);
       document.getElementById(`${id}_-message`).innerHTML = m;
       document.getElementById(`${id}_-message`).style.display='block';
       alert_message_efb('', m, 4, 'danger')

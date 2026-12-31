@@ -45,6 +45,7 @@ const c = makeChecker();
     return true;
   }, [sel, value]);
   const row = () => page.evaluate((i) => valj_efb.find((x) => x.id_ === i), id);
+  c.check('no box without a name of its own (the row of the form is no field)', await page.evaluate(() => !document.querySelector('#dropZoneEFB [data-id="undefined-id"], #dropZoneEFB [id="undefined"]')));
   c.check('the box of the field stands on the canvas', await page.evaluate((i) => !!document.querySelector(`#dropZoneEFB [id="${i}_box"] [id="${i}_b"]`), id));
   c.check('button colour: stored, no script error', await set('#btnColorEl', '#12ab34') && /12ab34/i.test(JSON.stringify(await row())) && !h.errors.length, h.errors);
   c.check('border colour: stored, no script error', await set('#selectBorderColorEl', '#cc0000') && /cc0000/i.test(JSON.stringify(await row())) && !h.errors.length, h.errors);

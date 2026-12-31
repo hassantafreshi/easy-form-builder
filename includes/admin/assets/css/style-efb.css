@@ -332,8 +332,6 @@ i.efb {	font-size: max(1.2rem, 19.2px);
 .input-efb.invalid {	/*background-color: #ffdddd;
    */	border: 1px solid #ff455f !important;
 }
-.efb.tab {	display: none;
-}
 .step.efb {	height: 15px;
    width: 15px;
    margin: 0 2px;
@@ -486,6 +484,14 @@ input[type=radio].efb:checked+label:before {	color: #ffc700 !important;
 
 .dadFile-efb .card {
    position: static!important;
+}
+/* a long file name without a blank stays in its box */
+.dadFile-efb .card > span {
+   overflow-wrap: anywhere;
+   display: -webkit-box;
+   -webkit-box-orient: vertical;
+   -webkit-line-clamp: 3;
+   overflow: hidden;
 }
 .efbField:disabled {	background-color: #fafafa !important;
    opacity: 1 !important;

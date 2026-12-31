@@ -29,6 +29,17 @@ const c = makeChecker();
   c.check('... on the canvas too', r.canvas.join() === 'Kent,Corrected', r.canvas);
   c.check('the default of the second list is one of its own', JSON.stringify(r.def) === '["Kent,Wales,Fife|","Corrected,Wales,Fife|bKent"]', r.def);
   c.check('deleted in the second list, there only', JSON.stringify(r.del) === '["Kent,Wales,Fife|","Corrected,Fife|bKent"]', r.del);
+  const pay = await h.page.evaluate(async () => { // a list with prices has no price label on the canvas
+    const form = efbBuilderApi.getForm().slice(0, 2), wait = () => new Promise((d) => setTimeout(d, 260)), rows = efbBuilderApi.newItems('paySelect'), id = rows[0].id_;
+    form[0].type = 'payment'; form.push(...rows.map((x) => Object.assign(x, { step: 1 })));
+    await efbBuilderApi.setForm(form, { render: true, allow: { payment: true } });
+    efbBuilderApi.openSettings(id);
+    await wait(); await wait();
+    for (const [i, v] of [['EditOption', 'Gold'], ['paymentOption', '25.5']]) { const e = document.querySelector('#optionListefb #' + i); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); await wait(); }
+    const o = valj_efb.find((x) => x.parent === id);
+    return [o.value, o.price, document.getElementById(id + '_options').options[1].textContent];
+  });
+  c.check('a priced drop-down: name and price are stored, the name shows on the canvas', pay.join() === 'Gold,25.5,Gold', pay);
   c.check('no script error', !h.errors.length, h.errors);
   await h.browser.close();
   c.done();

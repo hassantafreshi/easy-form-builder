@@ -12,6 +12,10 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed: a long file name without a blank no longer makes a phone page three times as wide (Drag and Drop file field), its
+  note on a refused type names the types instead of a code word, and a CSS class "tab" no longer hides a field. The builder shows
+  no empty box after Undo; typing a price in a drop-down list with prices gives no script error. Tests:
+  `tests/test-form-look-browser.js`, `tests/test-builder-canvas-every-type.js`, `tests/test-builder-two-same-lists.js`.
 * Changed: "Suggestions while typing" holds 500 lines (it was 200, and the rest went without a word); with more, the panel says
   so and the box keeps every line to copy from. Test: `tests/test-builder-classes-values.js`.
 * Fixed: a new formula of a calculation with a sign it does not know (<, a quotation mark, €) is stored as it was typed and said
