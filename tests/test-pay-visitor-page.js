@@ -100,7 +100,7 @@ const ORIGIN = 'https://site.example';
   const form3 = [form[0], { id_: 'em', type: 'email', name: 'E-mail', step: 1 }, { id_: 'x', type: 'payCheckbox', name: 'Extras', step: 1 }, { id_: 'x1', type: 'option', parent: 'x', value: 'Towel', price: '2' }, form[1]];
   const fields = '<input id="em_" type="email" value=""><input id="x1" type="checkbox" value="Towel" checked>';
   // core-efb.js's own parts, and the page's change handler as far as it matters here.
-  const parts = ['efb_draft_rows_efb', 'efb_skipped_names_efb', 'efb_f11_text_efb', 'remove_sendback_rows_by_field_id_efb'].map(fn).join('\n') + `
+  const parts = ['efb_draft_rows_efb', 'efb_skipped_names_efb', 'efb_f11_text_efb', 'remove_sendback_rows_by_field_id_efb', 'efb_undo_defaults_efb', 'efb_field_off_efb', 'efb_get_by_id_in_form_efb', 'efb_form_body_efb', 'efb_css_escape_efb'].map(fn).join('\n') + `
     const EFB_DRAFT_NOT_SAVED = ${JS('public/assets/js/core-efb.js').match(/const EFB_DRAFT_NOT_SAVED = (\[[\s\S]*?\]);/)[1]};
     window.efb_sendback_for_storage_efb = (r) => JSON.stringify(r);
     window.handle_change_event_efb_v4 = async (el, fid) => { if (el.type === 'checkbox' && !el.checked) sendBack_emsFormBuilder_pub = sendBack_emsFormBuilder_pub.filter((r) => r.id_ob !== el.id); };
