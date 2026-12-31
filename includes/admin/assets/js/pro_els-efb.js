@@ -22,6 +22,16 @@ async function fetch_json_from_url_efb(url) {
 }
 
 let marker_maps_efb;
+dadfile_el_pro_efb =(previewSate , rndm,iVJ)=>{ // the canvas of the builder calls it (admin-efb.js)
+  const r = valj_efb[iVJ], disabled = r.disabled==true ? 'disabled' : '';
+    return `<div class="efb  mb-3" id="uploadFilePreEfb">
+                <label for="${rndm}_" class="efb  form-label">
+                    <div class="efb  dadFile-efb py-0 ${disabled} ${r.el_height} ${r.corner || 'rounded-3'}   ${r.el_border_color} efb1 ${String(r.classes || '').replace(`,`, ` `)}" data-css="${rndm}" id="${rndm}_box"  ${r.message!='' ? `aria-describedby="${rndm}-des"` : ""} ${disabled}>
+                    ${ui_dadfile_efb(iVJ, previewSate)}
+                    </div>
+                </label>
+            </div>`;
+}
 esign_el_pro_efb =(previewSate, pos , rndm,iVJ,desc)=>{
     const corner = valj_efb[iVJ].hasOwnProperty('corner') ? valj_efb[iVJ].corner: 'rounded-3'
     let disabled = valj_efb[iVJ].hasOwnProperty('disabled') &&  valj_efb[iVJ].disabled==1? 'disabled' : ''
