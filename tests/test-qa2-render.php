@@ -65,6 +65,9 @@ $nav = (new \Emsfb\Formbuilder(json_decode(json_encode(array(array('type' => 'fo
 $GLOBALS['efb_test_rtl'] = false;
 t('QA2-012: on a right-to-left site Previous / Next are a plain row in the rtl form (Previous on the right), not a reversed one', strpos($nav, 'id="f_button_form_np"') !== false && !preg_match('/flex-row-reverse[^>]*id="f_button_form_np"/', $nav), substr($nav, 0, 200));
 
+require_once __DIR__ . '/../includes/class-Emsfb-choices.php';
+if (!function_exists('wp_json_encode')) { function wp_json_encode($v, $f = 0) { return json_encode($v, $f); } }
+if (!function_exists('efb_plan_at_least_efb')) { function efb_plan_at_least_efb($need) { return true; } }
 $rank = function ($items) {
 	$rows = array(array('type' => 'form', 'steps' => 1), array('type' => 'step', 'id_' => '1', 'step' => '1'), efb_fr_field('rk', 'ranking', array('required' => '1')));
 	foreach ($items as $i) $rows[] = array('id_' => 'o' . $i, 'type' => 'option', 'parent' => 'rk', 'value' => $i);
