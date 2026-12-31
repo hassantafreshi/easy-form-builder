@@ -46,7 +46,7 @@ const c = makeChecker();
 
   await open(ids.text);
   let r = await type('#labelEl', 'Size 5" (A < B > "C")');
-  c.check('label: stored with the look-alike signs', row(r, ids.text).name === 'Size 5” (A ＜ B ＞ “C”)', row(r, ids.text).name);
+  c.check('label: stored with the look-alike signs', row(r, ids.text).name === 'Size 5″ (A ＜ B ＞ “C”)', row(r, ids.text).name);
   c.check('label: the box shows the stored text', r.box === row(r, ids.text).name, r.box);
   c.check('label: one note stands below the box, no alert', r.note === NOTE && r.notes === 1 && r.alert.indexOf('forbidden') === -1, r);
   r = await type('#labelEl', 'Plain');
@@ -56,7 +56,7 @@ const c = makeChecker();
   r = await type('#placeholderEl', 'e.g. "Ann" <ann>');
   c.check('placeholder', row(r, ids.text).placeholder === 'e.g. “Ann” ＜ann＞', row(r, ids.text).placeholder);
   r = await type('#valueEl', '6" pipe');
-  c.check('default value', row(r, ids.text).value === '6” pipe', row(r, ids.text).value);
+  c.check('default value', row(r, ids.text).value === '6″ pipe', row(r, ids.text).value);
   r = await type('#customRequiredMsgEl', 'Please write "none"');
   c.check('required message', r.missing || row(r, ids.text).customRequiredMsg === 'Please write “none”', r.missing || row(r, ids.text).customRequiredMsg);
   r = await type('#labelEl', '<img src=x onerror=alert(1)>');
@@ -71,7 +71,7 @@ const c = makeChecker();
 
   await open(ids.radio);
   r = await type('#EditOption', '7" (large)');
-  c.check('a choice', r.rows.some((x) => x.type === 'option' && x.parent === ids.radio && x.value === '7” (large)') && r.note === NOTE, r);
+  c.check('a choice', r.rows.some((x) => x.type === 'option' && x.parent === ids.radio && x.value === '7″ (large)') && r.note === NOTE, r);
 
   await open(ids.table_matrix);
   r = await type('#EditOption', 'Price < 5', 0);

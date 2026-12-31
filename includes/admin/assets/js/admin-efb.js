@@ -2774,11 +2774,16 @@ function efb_masks_builder_init_efb(idset, indx) {
 // ----------------------------------------------------------------------------------------------
 
 /* The text boxes of the settings panel. The signs " < > are not stored in a form's texts; what the owner wrote is, with
-   the signs that look like them (“ ” ＜ ＞), and the box says so below it. An address keeps them coded (%22 %3C %3E).
+   the signs that look like them (“ ” ＜ ＞; ″ for inches, so 5" and 5” stay two choices), and the box says so below it. An address keeps them coded (%22 %3C %3E).
    Boxes with a language or a check of their own (HTML code, formula, mask, e-mail, phone, id, classes, pattern, key) are left to it. */
 const EFB_OWN_BOX_EFB = ['htmlCodeEl', 'calcFormulaEl', 'maskCustomEl', 'adminFormEmailEl', 'smsAdminsPhoneNoEl', 'ElIdOptions', 'classesEl', 'patternEl', 'patternTestEl', 'prefillKeyEl', 'hdnParamEl', 'nameAttrEl', 'emailDomainsEl', 'letEl', 'lonEl', 'zoomMapEl', 'marksEl'];
 function efb_plain_signs_efb(v) {
-  return String(v).replace(/(^|[\s(\[{«‹‘“＜–—-])"/g, '$1“').replace(/"/g, '”').replace(/</g, '＜').replace(/>/g, '＞');
+  let open = false;
+  return String(v).replace(/["“”]/g, (c, i, all) => {
+    if (c === '"') c = !i || /[\s(\[{«‹‘“＜–—-]/.test(all[i - 1]) ? '“' : (!open && /\d/.test(all[i - 1]) ? '″' : '”');
+    if (c !== '″') open = c === '“';
+    return c;
+  }).replace(/</g, '＜').replace(/>/g, '＞');
 }
 /** The note below a box of the panel; '' takes it away. A second listener on the same change leaves it. */
 function efb_box_note_efb(el, msg) {

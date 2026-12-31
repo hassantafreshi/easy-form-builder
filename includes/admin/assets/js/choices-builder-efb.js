@@ -284,7 +284,7 @@
     return `<div class="efb efb-rank ${r.required == 1 || r.required === true ? 'required' : ''}" id="${id}_options" data-efb-rank="1" data-formid="${esc(opts.formId || 0)}" data-vid="${id}" data-top="${parseInt(r.rank_top || '0', 10) || 0}" data-touch="${touch ? '1' : '0'}" data-random="${on(r, 'op_random') && opts.preview ? '1' : '0'}" role="group" aria-labelledby="${id}_labG" aria-describedby="${id}_rnkhelp">
       <p class="efb efb-rank-help fs-7 text-muted" id="${id}_rnkhelp" dir="auto">${esc(T('rnkHelp', 'Drag an item, use its arrows, or press Alt and the up or down arrow.'))}</p>
       <ol class="efb efb-rank-list" role="list">${lis}</ol>
-      ${touch ? `<button type="button" class="efb efb-rank-confirm fs-7" aria-pressed="false"${opts.preview ? '' : ' disabled'}>${esc(T('rnkConfirm', 'Keep this order'))}</button>` : ''}
+      ${touch && items.length ? `<button type="button" class="efb efb-rank-confirm fs-7" aria-pressed="false"${opts.preview ? '' : ' disabled'}>${esc(T('rnkConfirm', 'Keep this order'))}</button>` : ''}
       <div class="efb efb-rank-live" aria-live="polite" role="status"></div>
     </div>`;
   }

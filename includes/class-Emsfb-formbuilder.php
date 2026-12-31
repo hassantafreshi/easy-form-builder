@@ -3345,7 +3345,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						. ($disabled ? ' data-disabled="1"' : '') . ' role="group" aria-labelledby="' . $rk_id_efb . '_labG" aria-describedby="' . $rk_id_efb . '_rnkhelp">'
 						. '<p class="efb efb-rank-help fs-7 text-muted" id="' . $rk_id_efb . '_rnkhelp" dir="auto">' . esc_html(\Emsfb\Choices::t('rnkHelp', $texts)) . '</p>'
 						. '<ol class="efb efb-rank-list" role="list">' . $rk_items_efb . '</ol>'
-						. ($rk_touch_efb ? '<button type="button" class="efb efb-rank-confirm fs-7" aria-pressed="false"' . ($disabled ? ' disabled' : '') . '>' . esc_html(\Emsfb\Choices::t('rnkConfirm', $texts)) . '</button>' : '')
+						. ($rk_touch_efb && $rk_n_efb ? '<button type="button" class="efb efb-rank-confirm fs-7" aria-pressed="false"' . ($disabled ? ' disabled' : '') . '>' . esc_html(\Emsfb\Choices::t('rnkConfirm', $texts)) . '</button>' : '')
 						. '<div class="efb efb-rank-live" aria-live="polite" role="status"></div>'
 						. '</div>'
 						. '<div class="efb mb-3">' . $desc . '</div>';

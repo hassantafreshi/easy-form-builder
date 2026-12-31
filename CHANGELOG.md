@@ -249,6 +249,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   refused with "One of your choices is no longer available"). A choice with "&" is stored as the visitor reads it:
   Multiple Select and the Support template's Dropdown stored "Tea &amp; Co".
   Tests: `tests/test-visitor-rows-wp.php`.
+* Fixed: a Ranking without items has no "Keep this order" button (pressing it refused the first Submit), and 5" typed
+  in the builder is kept as 5″, so it stays apart from a choice typed as 5”.
+  Tests: `tests/test-qa2-render.php`, `tests/test-builder-boxes-kept.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

@@ -65,6 +65,14 @@ $nav = (new \Emsfb\Formbuilder(json_decode(json_encode(array(array('type' => 'fo
 $GLOBALS['efb_test_rtl'] = false;
 t('QA2-012: on a right-to-left site Previous / Next are a plain row in the rtl form (Previous on the right), not a reversed one', strpos($nav, 'id="f_button_form_np"') !== false && !preg_match('/flex-row-reverse[^>]*id="f_button_form_np"/', $nav), substr($nav, 0, 200));
 
+$rank = function ($items) {
+	$rows = array(array('type' => 'form', 'steps' => 1), array('type' => 'step', 'id_' => '1', 'step' => '1'), efb_fr_field('rk', 'ranking', array('required' => '1')));
+	foreach ($items as $i) $rows[] = array('id_' => 'o' . $i, 'type' => 'option', 'parent' => 'rk', 'value' => $i);
+	$r = (new \Emsfb\Formbuilder(json_decode(json_encode($rows)), true))->addNewElement_efb(2, 'rk', 7, array(), true);
+	return substr_count((string) $r[0], 'efb-rank-confirm') . '/' . substr_count((string) $r[0], 'efb-rank-list');
+};
+t('a ranking without items has no "Keep this order" button; with items it has one', array($rank(array()), $rank(array('A', 'B'))) === array('0/1', '1/1'), $rank(array()) . ' ' . $rank(array('A', 'B')));
+
 $moji = array();
 $root = dirname(__DIR__);
 foreach (array('includes/class-Emsfb-public.php', 'includes/class-Emsfb-formbuilder.php', 'includes/page-builders', 'public/assets') as $p) {
