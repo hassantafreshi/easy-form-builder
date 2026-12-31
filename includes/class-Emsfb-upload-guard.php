@@ -1575,6 +1575,20 @@ class Upload_Guard {
     }
 
     /**
+     * A page opened before an update had a file refused: choosing the same file there again raises no event in the browser,
+     * and its next Send has no row of it. Remembered for the session, so that Send is held once with a sentence.
+     *
+     * @param bool $refused true: remember it. false: was it so? (answered once)
+     * @return bool
+     */
+    public static function refused_before($form_id, $field_id, $buckets, $refused) {
+        if (empty($buckets)) return false;
+        $key = 'emsfb_ufr_' . md5((int) $form_id . '|' . $field_id . '|' . reset($buckets));
+        if ($refused) return set_transient($key, 1, HOUR_IN_SECONDS);
+        return get_transient($key) && delete_transient($key);
+    }
+
+    /**
      * The answer of a form upload. A current script says that it keeps the token itself (ut=1). A page opened before
      * an update, or one whose script comes from a cache, keeps only the file's address and sends that back: for it the
      * token travels in the address's fragment (a browser never sends a fragment), and take_tokens() takes it out.

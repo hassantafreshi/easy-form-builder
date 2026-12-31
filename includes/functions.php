@@ -6457,6 +6457,10 @@ class efbFunction {
 			"maxTotalMsg" => static fn() => esc_html__('The files attached to %1$s exceed the total limit of %2$s MB.','easy-form-builder'),
 			/* translators: F07 server: a file that was not uploaded into this form by this visitor */
 			"fileNotOwned" => static fn() => esc_html__('This file could not be verified. Please attach it again.','easy-form-builder'),
+			/* translators: added to the sentence above in a page opened before an update: a browser does nothing when the same file is chosen twice */
+			"filePickSame" => static fn() => esc_html__('To attach the same file, choose another file first and then this one.','easy-form-builder'),
+			/* translators: server, at an optional file field: the refused file is missing in the form that was sent */
+			"fileSendWithout" => static fn() => esc_html__('The file is not attached. Press Send again to send the form without it.','easy-form-builder'),
 			/* F08 hidden field, smart tags, answer piping and URL prefill (docs/feature-gaps/F08-hidden-smart-tags.fa.md §15). */
 			/* translators: F08 builder: palette tile and default name of a hidden field */
 			"hiddenField" => static fn() => esc_html__('Hidden field','easy-form-builder'),

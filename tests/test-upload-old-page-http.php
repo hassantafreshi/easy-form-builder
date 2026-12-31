@@ -13,7 +13,8 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  *  3. refused as before: the plain address without a token, another visitor's file (same internet address, with and
  *     without its token), another form, another field, a changed or cut token, a file that is in an entry already.
  *  4. refused with a way on: the page got a new session after the upload; the file was attached before the update (its
- *     answer had no token). The message names the field; attached again in the same page the entry is stored.
+ *     answer had no token). The message names the field; attached again in the same page the entry is stored; a Send
+ *     without it is held once and says so.
  *  5. emsfb_upload_require_token off: the 4.3.1 rule, as before.
  *
  * Needs the e2e site: EFB_WP_LOAD=/path/wp-load.php, or EFB_E2E_SITE_DIR (tests/e2e-wp/README.md);
@@ -173,6 +174,7 @@ try {
 	);
 	foreach ($tries as $label => $url) $check($no($d = $submit($c, $S, array($old_row('one', $url, $S)))), 'refused: ' . $label, $d);
 	$check($no($d = $submit($c, $S, array($old_row('one', $x, $S, array('ut' => $m['ut'])))) ), 'refused: another visitor\'s file beside a token of one\'s own', $d);
+	$wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '%transient%emsfb\\_ufr\\_%'"); // field one was just refused: not what is asked here
 	$check($no($d = $submit($c, $S, array($old_row('two', $m, $S)))), 'refused: a file of another field', $d);
 	$check($no($d = $submit($c, $S, array($old_row('one', $f_in, $S)))), 'refused: a file of another form, uploaded signed in', $d);
 	$check(count($entries($S)) === 0, 'none of them stored an entry');
@@ -191,10 +193,20 @@ try {
 	update_option(G::PENDING_OPTION, array(basename($before['file']) => time()) + (array) get_option(G::PENDING_OPTION, array()), false); // the ledger row 4.3.1 wrote
 	$d = $submit($c, $S, array(array('id_' => 'tx', 'name' => 'tx', 'type' => 'text', 'value' => 'kept', 'form_id' => $S), $old_row('two', $before['url'], $S)));
 	$check($no($d) && ($d['field_id'] ?? '') === 'two' && strpos($d['m'] ?? '', '<b>two</b>') !== false, 'attached before the update: refused at the field, the message names it', $d);
+	// The same file chosen again there raises no event: the next Send has no row of it. That is said once, then the visitor's.
+	$text = array('id_' => 'tx', 'name' => 'tx', 'type' => 'text', 'value' => 'without', 'form_id' => $S); $n = count($entries($S));
+	$other = $prepare($S); $d = $submit($other, $S, array($text));
+	$check(!empty($d['success']) && count($entries($S)) === $n + 1, 'another visitor sends without a file as ever', $d);
+	$d = $submit($c, $S, array($text));
+	$check(empty($d['success']) && ($d['field_id'] ?? '') === 'two' && ($d['code'] ?? '') === 'efb_file_not_attached' && count($entries($S)) === $n + 1, 'the next Send without the file is held: it says that the file is not attached', $d);
+	$d = $submit($c, $S, array($text));
+	$check(!empty($d['success']) && count($entries($S)) === $n + 2, 'Send once more: the entry is stored without it', $d);
+	$c = $prepare($S); $d = $submit($c, $S, array($old_row('two', $before['url'], $S)));
+	$check($no($d), 'the unverified file itself is refused as before', $d);
 	$again = $upload($c, $S, 'two', 'a.png', $png(52));
 	$d = $submit($c, $S, array(array('id_' => 'tx', 'name' => 'tx', 'type' => 'text', 'value' => 'kept', 'form_id' => $S), $old_row('two', $again, $S)));
 	$e = $entries($S);
-	$check(!empty($d['success']) && count($e) === 2 && strpos($e[1], 'kept') !== false && $clean($e[1], array($again)), 'attached again in the same page: the entry is stored', $d);
+	$check(!empty($d['success']) && count($e) === $n + 3 && strpos($e[$n + 2], 'kept') !== false && $clean($e[$n + 2], array($again)), 'attached again in the same page: the entry is stored', $d);
 
 	/* ------------------------------------------------ 5. the owner's switch */
 	$c = $prepare($S);
@@ -204,7 +216,7 @@ try {
 	$d = $submit($c, $S, array($old_row('one', $w, $S)));
 	delete_option('efb_e2e_f07_require');
 	$e = $entries($S);
-	$check(!empty($d['success']) && count($e) === 3 && $clean($e[2], array($w)), 'emsfb_upload_require_token off: the pending record of this form field is enough, as before', $d);
+	$check(!empty($d['success']) && $clean(end($e), array($w)), 'emsfb_upload_require_token off: the pending record of this form field is enough, as before', $d);
 } catch (Throwable $ex) {
 	$failed++; echo '[FAIL] exception: ' . $ex->getMessage() . "\n";
 } finally {

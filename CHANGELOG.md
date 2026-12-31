@@ -33,6 +33,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: a mobile box keeps the cursor and every digit typed while its country list is still loading.
 * Fixed: Send while the files of a field of several files are on their way waits and sends by itself, also in a required
   repeater group. A file the server does not know any more is uploaded once more, and the form is sent with it.
+* Fixed: a form page that was open while the site was updated no longer loses its file without a word. The file is refused
+  as before when it cannot be verified; the message says how to choose the same file again, and a Send without it is held
+  once to say that the file is not attached.
+  Test: `tests/test-upload-old-page-http.php`.
 * Fixed: every file type a field lists is taken (`.webp`, `.m4a`, `.aac`, `.avi`, `.mkv`, `.rar`, `.7z`, `.tar`, `.tgz`, `.gz`,
   `.rtf`, `.csv`, `.bmp`, `.dotx`, `.pptm`): the browser goes by the extension, the server by the content as before.
 * Fixed: Send with a finished recording in a required recorder works; one that still runs or is paused ends and is sent; a

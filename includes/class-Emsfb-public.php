@@ -2894,7 +2894,7 @@ public function check_nonce_permission_efb($request) {
 			'vrfExpired', 'vrfRequired', 'vrfEmailMismatch', 'vrfUnavailable', 'vrfRefresh',
 			/* F06 advanced date field (Calendar::message()). */
 			/* F07 upload fields (Uploads::check_field() and the ownership check). */
-			'maxFilesMsg', 'minFilesMsg', 'maxTotalMsg', 'fileNotOwned',
+			'maxFilesMsg', 'minFilesMsg', 'maxTotalMsg', 'fileNotOwned', 'filePickSame', 'fileSendWithout',
 			/* F05 choices (Choices::message(), Stock): Other, minimum / maximum, capacity, ranking. */
 			'otherOpt', 'otherReq', 'minSelM_', 'maxSelM_', 'soldOut', 'rnkReq', 'optGone', 'recUploadUnavailable',
 			/* F04 numbers and calculations (Calc::check_row(), Calc::evaluate_form()). */
@@ -3586,7 +3586,7 @@ public function check_nonce_permission_efb($request) {
 					if ($this->field_rules_code_efb !== '') $response['code'] = 'efb_field_' . $this->field_rules_code_efb;
 					// F06: the stable code of a date rule (calendar-engine-contract §4.3), for assistants.
 					if ($this->advdate_code_efb !== '' && $error_field_id !== '') $response['code'] = 'efb_date_' . $this->advdate_code_efb;
-					// F07: the stable code of an upload refusal (efb_file_max_files, _min_files, _max_total, _not_owned, _invalid).
+					// F07: the stable code of an upload refusal (efb_file_max_files, _min_files, _max_total, _not_owned, _not_attached, _invalid).
 					if ($this->upload_code_efb !== '' && $error_field_id !== '') $response['code'] = 'efb_file_' . $this->upload_code_efb;
 					// F05: the stable code of a choice refusal (efb_choice_other, _min, _max, _ranking, _invalid).
 					if ($this->choices_code_efb !== '' && $error_field_id !== '') $response['code'] = $this->choices_code_efb;
@@ -5779,6 +5779,9 @@ public function check_nonce_permission_efb($request) {
 		$disabled = isset($f['disabled']) && in_array($f['disabled'], array(1, '1', true), true)
 			&& (!isset($f['hidden']) || !in_array($f['hidden'], array(1, '1', true), true));
 		if ($disabled && !empty($rows)) return $fail($name_msg);
+		$field_b = isset($f['name']) ? '<b>' . esc_html((string) $f['name']) . '</b><br>' : '';
+		if (empty($rows) && isset($this->lanText['fileSendWithout']) && (!isset($f['required']) || !in_array($f['required'], array(1, '1', true), true))
+			&& \Emsfb\Upload_Guard::refused_before($ctx['form_id'], $fid_s, $ctx['buckets'], false)) return $fail($field_b . $this->lanText['fileSendWithout'] . ' ' . $this->lanText['filePickSame'], 'not_attached');
 		$seen = array();
 		$sizes = array();
 		$is_upload_class = class_exists('\\Emsfb\\Uploads');
@@ -5808,7 +5811,10 @@ public function check_nonce_permission_efb($request) {
 					&& ($entry[2] === '' || $entry[2] === $fid_s || (isset($f['rpt_base']) && $entry[2] === (string) $f['rpt_base']));
 			}
 			// No token: the file was attached before an update. An older page shows only this text: it names the field.
-			if (!$owned) return $fail((isset($f['name']) ? '<b>' . esc_html((string) $f['name']) . '</b><br>' : '') . $not_owned, 'not_owned');
+			if (!$owned) {
+				\Emsfb\Upload_Guard::refused_before($ctx['form_id'], $fid_s, $ctx['buckets'], true);
+				return $fail($field_b . $not_owned . (isset($this->lanText['filePickSame']) ? ' ' . $this->lanText['filePickSame'] : ''), 'not_owned');
+			}
 			if (\Emsfb\Upload_Guard::upload_is_referenced($basename, $ctx['exclude_track'])) return $fail($not_owned, 'not_owned');
 			/* The file is found in the uploads folder, never by the host of the page: uploads can have an address of
 			 * their own (http in the settings and https on the page, a subdomain). An address a storage or CDN plugin
