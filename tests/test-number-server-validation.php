@@ -44,6 +44,11 @@ t('a forged non-number refused with the field name', chk(f(array('num_step' => '
 t('a forged "1e5" refused (not a canonical number)', chk(f(array('num_step' => '1')), '1e5'), 'nan:Please enter a number in <b>Qty</b>.');
 t('the field name is escaped in the message', strpos(Calc::check_row(f(array('name' => '<img src=x>', 'num_step' => '1')), row('x'), $lan)['m'], '<img') === false, true);
 t('max 0 is "no maximum" unless num_max_zero', array(chk(f(array('num_step' => '1', 'mlen' => '0')), '50'), chk(f(array('num_step' => '1', 'milen' => '-5', 'mlen' => '0', 'num_max_zero' => '1')), '1')), array('ok:50', 'max:At most 0'));
+foreach (array('with a step' => array('num_step' => '1'), 'without F04 keys' => array()) as $n => $x) {
+	t("-10 to 0 is a maximum of 0 ($n)", array_map(static function ($v) use ($x) { return strstr(chk(f($x + array('milen' => '-10', 'mlen' => '0')), $v), ':', true); }, array('-11', '-10', '0', '1', '50')), array($x ? 'min' : 'range', 'ok', 'ok', $x ? 'max' : 'range', $x ? 'max' : 'range'));
+	t("0 with a minimum of 1, 0 or none stays none ($n)", array(chk(f($x + array('milen' => '1', 'mlen' => '0')), '50'), chk(f($x + array('milen' => '0', 'mlen' => '0')), '50'), chk(f($x + array('mlen' => '0')), '50')), array('ok:50', 'ok:50', 'ok:50'));
+}
+t('a slider from -10 to 0 ends at 0', array_map(static function ($m) { $r = Calc::range_setup(array('type' => 'range', 'range_mode' => 'dual', 'milen' => $m, 'mlen' => '0')); return $r['min'] . '..' . $r['max']; }, array('-10', '0')), array('-10..0', '0..100'));
 t('99999999999999.99 with step 0.01 (scaled integers above 2^32)', chk(f(array('num_step' => '0.01')), '99999999999999.99'), 'ok:99999999999999.99');
 // Old fields (no F04 keys).
 t('old number: an ASCII number is stored as typed (12.50 stays 12.50)', chk(f(array('milen' => '1', 'mlen' => '100')), '12.50'), 'ok:12.50');

@@ -9374,11 +9374,11 @@ public function check_nonce_permission_efb($request) {
 								 * lowest and highest value, as the builder labels them and
 								 * the browser checks them; comparing the digit count
 								 * refused every value of an "Age 18-99" field. A Max of 0
-								 * means no maximum, as in the browser. */
+								 * means no maximum, as in the browser, but of a number from -10 to 0. */
 								$number = (float) $item['value'];
 								if (isset($f['milen']) && is_numeric($f['milen']) && $number < (float) $f['milen']) {
 									$is_valid = 0;
-								} else if (isset($f['mlen']) && is_numeric($f['mlen']) && (float) $f['mlen'] != 0 && $number > (float) $f['mlen']) {
+								} else if (isset($f['mlen']) && is_numeric($f['mlen']) && ((float) $f['mlen'] != 0 || $f['type'] !== 'prcfld' && (float) ($f['milen'] ?? 0) < 0) && $number > (float) $f['mlen']) {
 									$is_valid = 0;
 								}
 							}

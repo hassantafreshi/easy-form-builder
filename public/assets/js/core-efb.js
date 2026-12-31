@@ -1513,7 +1513,7 @@ function efb_num_limit_efb(el, n) {
   const hi = of('maxlength');
   if (el.classList.contains('payefb') && !(lo > 0)) lo = 0;
   if (lo !== null && Number(n) < lo) return { key: 'mcplen', at: lo };
-  if (hi !== null && hi !== 0 && Number(n) > hi) return { key: 'mxcplen', at: hi };
+  if (hi !== null && (hi !== 0 || lo < 0) && Number(n) > hi) return { key: 'mxcplen', at: hi };
   return null;
 }
 /* A web address by the server's rule (_Public::validate_rows_efb(), case 'url'): http or https in any letters and a host
@@ -6092,6 +6092,9 @@ async function fun_validation_efb_v4(form_id) {
     }
     // F17: the Saudi "short address or full address" group: with a valid short code the other parts are optional.
     if (row > 1 && window.EFBNameAddr && valj_efb[row].cmp_grp && window.EFBNameAddr.notRequired(valj_efb[row], form_id)) continue;
+    // A calculation whose formula the owner left empty or broken has no result for anybody: it holds nobody up (as on the
+    // server, Calc::submit_rows(); one that is an amount to pay does).
+    if (row > 1 && valj_efb[row].type === 'calc' && valj_efb[row].calc_as_price != 1 && window.EFBCalc && EFBCalc.stuck && EFBCalc.stuck(valj_efb).includes(String(valj_efb[row].id_))) continue;
     if (row > 1 && valj_efb[row].required == true && current_s_efb == valj_efb[row].step) {
       const id = valj_efb[row].type == "yesNo" ? `${valj_efb[row].id_}_yn` : (fun_el_select_in_efb(valj_efb[row].type) == false ? `${valj_efb[row].id_}_` : `${valj_efb[row].id_}_options`);
       let el = efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_-message`);

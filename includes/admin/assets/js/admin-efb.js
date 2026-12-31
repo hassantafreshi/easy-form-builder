@@ -2866,8 +2866,13 @@ function efb_len_edit_efb(el, row, key) {
   if (v === null || (!value && /[.\-]/.test(v))) { back(String(text.mnvvXXX_).replace('%s', '<b>' + label + '</b>')); return; }
   if (!value && Number(v) > 524288) { back(text.mmlen); return; }
   const none = (k, x) => x === undefined || x === null || x === '' || isNaN(Number(x)) || (Number(x) === 0 && (k === 'mlen' ? row.type !== 'range' : !value));
+  // 0 as the Max of a number is a maximum beside a Min below 0 (-10 to 0); else it is none, and that is said.
+  const zero = row.type === 'number' && text.numMaxZeroN && (key === 'mlen' ? v !== '' && Number(v) === 0 : Number(row.mlen) === 0 && row.mlen !== '' && Number(row.milen) < 0 && !(Number(v) < 0));
+  const from = zero && key === 'mlen' && Number(row.milen) < 0;
+  if (zero && key === 'milen') { back(text.numMaxZeroN); return; }
+  if (zero && !from) alert_message_efb('', text.numMaxZeroN, 15, 'warning');
   if (!none(key, v) && !none(other, row[other]) && (key === 'mlen' ? Number(v) < Number(row[other]) : Number(v) > Number(row[other]))) { back(text.mxlmn); return; }
-  if (v === '' || (key === 'mlen' && Number(v) === 0 && ['number', 'prcfld'].includes(row.type))) { delete row[key]; v = ''; }
+  if (v === '' || (key === 'mlen' && Number(v) === 0 && ['number', 'prcfld'].includes(row.type) && !from)) { delete row[key]; v = ''; }
   else row[key] = v;
   if (el.value !== v) el.value = v;
 }
@@ -8117,7 +8122,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
         minlen = Number(minlen)!=0  ? `minlength="${minlen}"`:``;
         if (elementId === 'number') { // values, as on the page
           const lim = (k) => (/^-?\d+(\.\d+)?$/.test(String(valj_efb[iVJ][k] === undefined ? '' : valj_efb[iVJ][k]).trim()) ? Number(valj_efb[iVJ][k]) : null);
-          maxlen = lim('mlen') ? `maxlength="${lim('mlen')}"` : '';
+          maxlen = lim('mlen') || (lim('mlen') === 0 && lim('milen') < 0) ? `maxlength="${lim('mlen')}"` : '';
           minlen = lim('milen') !== null ? `minlength="${lim('milen')}"` : '';
         }
       }else{
@@ -10929,7 +10934,7 @@ function efb_preview_field_msg_efb(el) {
   if (['number', 'range', 'prcfld'].includes(r.type)) {
     const x = Number(val), lo = n(r.milen), hi = n(r.mlen);
     if (!isNaN(lo) && x < lo) return T('mcplen', 'Please enter a number that is greater than or equal to NN.').replace('NN', String(lo));
-    if (!isNaN(hi) && hi !== 0 && x > hi) return T('mxcplen', 'Please enter a number that is less than or equal to NN').replace('NN', String(hi));
+    if (!isNaN(hi) && (hi !== 0 || (r.type === 'number' && lo < 0)) && x > hi) return T('mxcplen', 'Please enter a number that is less than or equal to NN').replace('NN', String(hi));
   } else if (['text', 'textarea', 'email', 'password', 'tel', 'url', 'mobile'].includes(r.type)) {
     const lo = n(r.milen), hi = n(r.mlen);
     if (!isNaN(lo) && lo > 0 && val.length < lo) return T('mmplen', 'Please enter a value that is at least NN characters long.').replace('NN', String(lo));

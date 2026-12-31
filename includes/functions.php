@@ -3066,6 +3066,8 @@ class efbFunction {
 			"min" => static fn() => esc_html__('Min','easy-form-builder'),
 			/* translators: Validation message - minimum value must be less than maximum value */
 			"mxlmn" => static fn() => esc_html__('Minimum entry must be lower than the maximum entry','easy-form-builder'),
+			/* translators: Form builder, Min and Max of a number field: the owner typed 0 as the maximum (or raised the minimum beside a maximum of 0) */
+			"numMaxZeroN" => static fn() => esc_html__('A maximum of 0 counts only with a minimum below 0, such as -10 to 0. Otherwise 0 means no maximum.','easy-form-builder'),
 			"disabled" => static fn() => esc_html__('Disabled','easy-form-builder'),
 			"hflabel" => static fn() => esc_html__('Hide the label','easy-form-builder'),
 			"mobileHideLabel" => static fn() => esc_html__('Hide label on mobile','easy-form-builder'),

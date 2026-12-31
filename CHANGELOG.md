@@ -229,6 +229,14 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   from the address. A hidden date with a default is stored; a disabled Multiple Select shows the choice a rule set
   (Conditional Logic).
   Tests: `tests/test-form-heal.php`, `tests/test-form-check-builder.js`.
+* Fixed (number, slider): a maximum of 0 beside a minimum below 0 (-10 to 0) is kept and checked, in the builder, on
+  the page and on the server; it was emptied without a word. A maximum of 0 without such a minimum still means no
+  maximum, and the builder now says so. A two-handle slider from -10 to 0 ended at 100.
+  Test: tests/test-number-limits.js, tests/test-number-server-validation.php.
+* Fixed (calculation): a required calculation whose formula is empty or broken could never be sent, whatever the
+  visitor did. It no longer holds a visitor up (one used as the amount to pay still does), and the form in the builder
+  says at the field that the formula is missing, as the message after Save does.
+  Test: tests/test-calc-submit.php, tests/test-calc-parity.js.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

@@ -33,12 +33,16 @@ const page = vm.runInNewContext('(' + fn(read('public/assets/js/core-efb.js'), '
 const el = (i, price) => { const a = {}; ['minlen', 'maxlen'].forEach((k) => { const x = out[i][k].match(/^(\w+)="(.*)"$/); if (x) a[x[1]] = x[2]; }); return { getAttribute: (k) => (k in a ? a[k] : null), classList: { contains: (c) => c === 'payefb' && !!price } }; };
 [[0, -20, 'mcplen'], [0, -5.5, null], [0, -0.2, 'mxcplen'], [1, 0.4, 'mcplen'], [1, '0.6', null], [1, 9.6, 'mxcplen'], [2, -1, 'mcplen'], [2, 1e6, null], [4, -5, null], [4, 9e9, null], [6, 599999, 'mcplen'], [6, 700000, null]]
   .forEach(([i, n, w]) => { const r = page(el(i), n); t(`page: ${JSON.stringify(cases[i])} and ${n}`, r && r.key, w); });
+const zero = JSON.parse(execFileSync('php', ['-r', `class T { ${m[0]} static function go($r) { return self::number_limits_efb((object) $r); } } echo json_encode(array_map(array('T', 'go'), json_decode($argv[1], true)));`, JSON.stringify([{ type: 'number', milen: '-10', mlen: '0' }, { type: 'number', milen: '1', mlen: '0' }, { type: 'number', mlen: '0' }, { type: 'prcfld', milen: '-10', mlen: '0' }])]).toString());
+t('markup: Max 0 is one beside a Min below 0, of a number', zero.map((o) => o.maxlen), ['maxlength="0"', '', '', '']);
+const z = { getAttribute: (k) => ({ minlength: '-10', maxlength: '0' })[k], classList: { contains: () => false } };
+t('page: -10 to 0', [-11, -10, 0, 0.5, 7].map((n) => (page(z, n) || {}).key || null), ['mcplen', null, null, 'mxcplen', 'mxcplen']);
 t('page: a price without a Min is not below 0', (page(el(4, true), -3) || {}).key, 'mcplen');
 t('page: the sentence names the exact limit', page(el(1), 0.1).at, 0.5);
 
 /* ---------- the panel */
 let said = [];
-const env = { EFBInline, efb_var: { text: { mnvvXXX_: 'bad %s', max: 'Max', min: 'Min', mmlen: '524288', mxlmn: 'min over max' } }, alert_message_efb: (a, b) => said.push(b), Number, String, isNaN };
+const env = { EFBInline, efb_var: { text: { mnvvXXX_: 'bad %s', max: 'Max', min: 'Min', mmlen: '524288', mxlmn: 'min over max', numMaxZeroN: 'zero' } }, alert_message_efb: (a, b) => said.push(b), Number, String, isNaN };
 vm.createContext(env);
 const edit = vm.runInContext('(' + fn(read('includes/admin/assets/js/admin-efb.js'), 'efb_len_edit_efb') + ')', env);
 const run = (row, key, typed) => { said = []; const e = { value: typed }; edit(e, row, key); return [row[key], e.value, said.join()]; };
@@ -52,7 +56,11 @@ t('an emptied Max is gone', run(r, 'mlen', ''), [undefined, '', '']);
 t('... and no longer blocks a Min', run(r, 'milen', '5'), ['5', '5', '']);
 t('a form stored with an empty Max takes a Min', run({ type: 'number', mlen: '' }, 'milen', '5'), ['5', '5', '']);
 t('a text with an empty Max takes a Min', run({ type: 'text', mlen: '' }, 'milen', '5'), ['5', '5', '']);
-t('Max 0 of a number is none: the box is empty', run({ type: 'number', milen: '5' }, 'mlen', '0'), [undefined, '', '']);
+t('Max 0 of a number without a Min below 0 is none: the box is empty, and that is said', run({ type: 'number', milen: '5' }, 'mlen', '0'), [undefined, '', 'zero']);
+t('-10 to 0: the Max stays', run({ type: 'number', milen: '-10' }, 'mlen', '0'), ['0', '0', '']);
+r = { type: 'number', milen: '-10', mlen: '0' };
+t('... the Min cannot be raised or emptied beside it without a word', [run(r, 'milen', '3'), run(r, 'milen', ''), run(r, 'milen', '-4')], [['-10', '-10', 'zero'], ['-10', '-10', 'zero'], ['-4', '-4', '']]);
+t('a price of 0 at most is none', run({ type: 'prcfld' }, 'mlen', '0'), [undefined, '', '']);
 t('a Max below the Min: said, the old one back', run({ type: 'number', milen: '5', mlen: '9' }, 'mlen', '3'), ['9', '9', 'min over max']);
 t('letters: said, the old one back', run({ type: 'number', milen: '5' }, 'milen', '5abc'), ['5', '5', 'bad <b>Min</b>']);
 t('a text length keeps its ceiling', run({ type: 'text', mlen: '9' }, 'mlen', '600000'), ['9', '9', '524288']);

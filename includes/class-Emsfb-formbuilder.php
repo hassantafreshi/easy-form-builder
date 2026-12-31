@@ -393,12 +393,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 		return preg_match('/^-?\d{1,15}(\.\d{1,6})?$/D', $v) ? $v : '';
 	}
 
-	/** Min / Max of a number or price box: values (-10, 0.5), as the submit check reads them; 0 or nothing as Max is none. */
+	/** Min / Max of a number or price box: values (-10, 0.5), as the submit check reads them; nothing as Max is none, and so is 0 (but of a number from -10 to 0). */
 	private static function number_limits_efb($vj) {
 		$num = static function ($v) { $v = is_scalar($v) ? trim((string) $v) : ''; return preg_match('/^-?\d{1,15}(\.\d{1,6})?$/D', $v) ? $v : ''; };
 		$min = $num($vj->milen ?? '');
 		$max = $num($vj->mlen ?? '');
-		return ['maxlen' => (float) $max != 0 ? 'maxlength="' . $max . '"' : '', 'minlen' => $min !== '' ? 'minlength="' . $min . '"' : ''];
+		return ['maxlen' => (float) $max != 0 || ($max !== '' && (float) $min < 0 && ($vj->type ?? '') === 'number') ? 'maxlength="' . $max . '"' : '', 'minlen' => $min !== '' ? 'minlength="' . $min . '"' : ''];
 	}
 
 	/**

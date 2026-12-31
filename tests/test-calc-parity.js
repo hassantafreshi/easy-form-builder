@@ -92,7 +92,7 @@ foreach ($in['nums'] as $n) { $cfg = \\Emsfb\\Calc::config($n['field'], array('l
   $o['num'][] = array($cfg, $pi, $pi['ok'] ? \\Emsfb\\Calc::check($pi['canon'], $cfg) : '', \\Emsfb\\Calc::format($pi['ok'] ? $pi['canon'] : $n['raw'], $cfg)); }
 $o['evf'] = array(); foreach ($in['evf'] as $f) $o['evf'][] = (object) \\Emsfb\\Calc::evaluate_form($f['structure'], $f['rows'], array('hidden' => isset($f['hidden']) ? $f['hidden'] : array()));
 $o['keys'] = array(); foreach ($in['keys'] as $k) $o['keys'][] = \\Emsfb\\Calc::sanitize_key($k[0], $k[1], $k[2]);
-$o['forms'] = array(); foreach ($in['forms'] as $f) $o['forms'][] = array((object) \\Emsfb\\Calc::form_errors($f), \\Emsfb\\Calc::topo_order($f));
+$o['forms'] = array(); foreach ($in['forms'] as $f) $o['forms'][] = array((object) \\Emsfb\\Calc::form_errors($f), \\Emsfb\\Calc::topo_order($f), \\Emsfb\\Calc::stuck($f));
 echo json_encode($o, JSON_UNESCAPED_UNICODE);`;
 const r = spawnSync('php', ['-r', php], { input: JSON.stringify({ cases, nums, keys: keyCases, forms, evf }), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 if (r.status !== 0 || !r.stdout) { console.log('[FAIL] php did not run: ' + (r.stderr || r.error)); console.log('\nRESULTS: 0 passed, 1 failed'); process.exit(1); }
@@ -110,7 +110,7 @@ nums.forEach((n, i) => {
 });
 evf.forEach((f, i) => test('evaluate_form #' + i, C.evaluateForm(f.structure, f.rows, { hidden: f.hidden || [] }), P.evf[i]));
 keyCases.forEach((k, i) => test('sanitize_key ' + k[0] + ' ' + JSON.stringify(k[1]).slice(0, 40), EFBsk(k), P.keys[i]));
-forms.forEach((f, i) => test('form_errors / topo_order #' + i, [C.formErrors(f), C.topoOrder(f)], P.forms[i]));
+forms.forEach((f, i) => test('form_errors / topo_order #' + i, [C.formErrors(f), C.topoOrder(f), C.stuck(f)], P.forms[i]));
 test('a cycle of three: all three marked, the field that reads it is not', Object.keys(C.formErrors(forms[4])), ['a', 'b', 'c']);
 const okCount = cases.filter((c) => C.run(c.f, c.values, c.d, c.opts).ok).length;
 test('the generated formulas include results and errors (' + okCount + ' with a result)', okCount > 200 && okCount < cases.length - 200, true);

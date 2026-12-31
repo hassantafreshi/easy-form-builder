@@ -63,6 +63,14 @@ t('a required calc that cannot be calculated (division by zero): the calc messag
 $opt = $form; $opt[9]['required'] = '0';
 $r = Calc::submit_rows($opt, $zero, array(), array());
 t('an optional calc that cannot be calculated stores nothing; the submit goes on', array($r['ok'], $byId($r['rows'], 'req')), array(true, null));
+/* Matrix A: a required calculation whose formula is empty (the tile as it is dropped) or broken: no answer can give it a result. */
+$ans = array(array('id_' => 'n', 'type' => 'number', 'value' => '2'));
+$own = static function ($formula, $x = array()) use ($ans) {
+	$r = Calc::submit_rows(array(array('type' => 'form'), array('id_' => 'n', 'type' => 'number'), $x + array('id_' => 'k', 'type' => 'calc', 'name' => 'K', 'required' => '1', 'formula' => $formula), array('id_' => 'm', 'type' => 'calc', 'name' => 'M', 'required' => '1', 'formula' => '{k}+{n}')), $ans);
+	return array($r['ok'], $r['code'] ?? '', implode(',', array_column($r['rows'] ?? array(), 'id_')));
+};
+t('a required calculation with an empty or broken formula, and one that reads it, hold nobody up', array($own(''), $own('{gone}*2'), $own('2+')), array_fill(0, 3, array(true, '', 'n')));
+t('… a formula that works is stored, a division by 0 still stops, and so does an amount to pay', array($own('{n}*2'), $own('1/({n}-2)'), $own('', array('calc_as_price' => '1'))), array(array(true, '', 'n,k,m'), array(false, 'efb_calc_error', ''), array(false, 'efb_calc_error', '')));
 $GLOBALS['efb_plan_ok'] = false;
 $r = Calc::submit_rows($form, $forged, array(), array());
 t('Free plan: nothing computed, a forged calc row still dropped', array($r['ok'], count(array_filter($r['rows'], function ($x) { return ($x['type'] ?? '') === 'calc'; }))), array(true, 0));
