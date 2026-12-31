@@ -12,43 +12,182 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
-* Fixed: a form larger than the host takes in one request (post_max_size) is said so on Save, with both sizes, instead of
-  "session expired"; WordPress' own error page is quoted with its reason, not "WordPress › Error"; after a cut connection the window
-  no longer asks to refresh the page next to "Try again". "Hide on phones" of a payment field names a word it does not know,
-  and "Make read-only after prefill" is offered with a parameter only (without one it was dropped). Tests:
-  `tests/test-builder-save-answers.js`, `tests/test-pay-panel-amounts.js`, `tests/test-smart-tags-builder.js`.
-* Fixed, advanced date field: a Persian day typed in a Gregorian box (1405/10/25) is that day on a Persian page and said as
-  not right elsewhere, instead of being stored as the year 1405; words typed there no longer vanish without a word. A default of
-  a Persian or Hijri date field that is not a day of its calendar is said in the builder. Tests: `tests/test-page-date-answers.js`,
-  `tests/test-builder-place-map-date.js`.
-* Fixed: when the map library could not be loaded (blocked, connection cut), every field of the page was replaced by "Map Error"
-  and the form could not be filled in; it is said at the map only, and two maps waiting for the library are both drawn. Test
-  (add-ons): `tests/test-map-answer-browser.js`.
-* Fixed: a long file name without a blank no longer makes a phone page three times as wide (Drag and Drop file field), its
-  note on a refused type names the types instead of a code word, and a CSS class "tab" no longer hides a field. The builder shows
-  no empty box after Undo; typing a price in a drop-down list with prices gives no script error. Tests:
-  `tests/test-form-look-browser.js`, `tests/test-builder-canvas-every-type.js`, `tests/test-builder-two-same-lists.js`.
-* Changed: "Suggestions while typing" holds 500 lines (it was 200, and the rest went without a word); with more, the panel says
-  so and the box keeps every line to copy from. Test: `tests/test-builder-classes-values.js`.
-* Fixed: a new formula of a calculation with a sign it does not know (<, a quotation mark, €) is stored as it was typed and said
-  at each save, like an unfinished one. The save went through while the old formula, and an old price with it, stayed in force.
-  Such signs are kept as signs that look like them. Test: `tests/test-calc-save-roundtrip.php`, `tests/test-ap-calc.js`.
-* Fixed: with two country, state or city lists in a form, a choice renamed, deleted, given a price or set as default in the
-  second one's panel changed the first list, without a word: both hold the same codes. Test: `tests/test-builder-two-same-lists.js`.
-* Fixed: a state or city name corrected in the settings panel right after another country or state was chosen is stored; the
-  old name came back without a word unless the panel was closed first. Test: `tests/test-builder-place-map-date.js`.
-* Fixed: when the server refuses a form at one field, the page keeps the answer it still shows there (the stars of a Matrix or
-  a rating, a signature, a map, yes / no, a list of several choices). They looked given but were forgotten, so Send asked for
-  them again or left them out. Test: `tests/test-refused-answer-kept.js`.
-* Fixed: a form and its duplicate (or two forms made from one template) on the same page are two forms: a tick, a list, a
-  map point, a signature or a Matrix row given in the second one no longer changed or took away the answer in the first, and
-  both are sent whole. A "save and continue" link of one of them no longer reads "expired" at the other.
-  Test: `tests/test-two-forms-own-ids.js`.
-* Changed: "Required" on a Matrix that is added new means an answer in every row; the message names the first row without
-  one. A Matrix already in a form keeps its rule (one answered row is enough), also in a copy, an export and an import. The
-  field's panel has a switch for it under "Required", also when only a rule of Conditional Logic makes the Matrix required:
-  "Every row needs an answer". In a long Matrix the page moves to the missing row. When the form was changed after the visitor
-  opened it, the message says so and the answers are still there after a refresh. Test: `tests/test-matrix-required-rows.js`.
+* Changed: an order that costs nothing (a free choice, no extras, a price that comes out as 0, a coupon for the whole
+  amount) is stored as an ordinary entry without a payment; before, it could not be sent. The form's own Submit stands
+  in place of Pay until there is something to pay; the entry, the mail and the exports say "Nothing to pay". The server
+  decides it from the stored form and the answers; a subscription is still started by Pay. Also for the older Stripe,
+  PayPal and Persia Pay fields. Saving the form tells the owner when a visitor's total can be 0.
+* Changed: "Required" on a Matrix that is added new means an answer in every row; the message names the first row
+  without one and the page moves to it. A Matrix already in a form keeps its rule (one answered row is enough), also in
+  a copy, an export and an import. The switch is in the field's panel: "Every row needs an answer".
+* Changed: "Suggestions while typing" holds 500 lines of 200 characters (200 lines of 100 before). What is too much is
+  said, and the box keeps it to copy from.
+* Changed: a form gives each visitor 7 uploads an hour more than 3 per file, so a fourth take or choice does not lock
+  it; the ceilings (60 for a visitor, 200 for an address) are the same. The message says whether this visitor or the
+  network sent too many files, or that the site could not store the file (Site Health then tells the owner).
+* Added: after the browser's Back, a reload or a cancelled or failed payment, the form comes back filled in, and every
+  box shows what is sent: ticks, lists, stars, a Matrix, prices, the mobile number with its country, a drawing or
+  signature, the places on a map; a chosen file is uploaded again. The answers wait in the browser's tab only, until the
+  form is sent; passwords, card and national numbers are not kept, and a line names what has to be given again.
+* Fixed, "Save and continue later": the link also brings back multiple selects, priced ticks, stars, scales, yes / no,
+  switches, rating tables, map places and the mobile number, and names a signature to draw again. A link that cannot be
+  read at the moment is no longer called expired; reloading the page tries it again.
+* Fixed: Undo in a drawing board that was put back takes only the new lines away, not the whole picture.
+* Fixed: when the server refuses a form at one field, the page keeps every answer it still shows; some looked given but
+  were asked for again or left out. When the form was changed after the visitor opened it, the message says so.
+* Fixed (builder): a Save that does not work never loses the form. A firewall's page, an error of the host, a lost
+  connection or a form larger than the host takes (both sizes are named) is said with its reason, the form is kept in
+  the browser, and "Try again" sends it. An expired security key is renewed by itself, a second Save on a slow host
+  makes no second form, and a form deleted meanwhile is saved as a new one.
+* Fixed (builder): a stored form is never replaced by a version made without knowing it (an old draft, a second tab,
+  another browser): the builder asks. "Overwrite" keeps the replaced version in Versions, "Reload" keeps yours in the
+  browser.
+* Fixed (builder): unsaved work survives a reload, a closed tab or another page. Every change is kept in the browser
+  within three seconds, separately for each form, and offered at the next visit; "Not now" is a choice too.
+* Fixed (builder): Undo right after several quick steps takes back the last one only, names "Add option", and leaves no
+  empty box behind.
+* Fixed: a form without a name is saved and can be sent. It keeps its former name or is called "Form"; "0" is a name; a
+  longer name than 250 characters is cut instead of refused, also in a copy.
+* Fixed: forms nobody could send are put right while they are read, also those of older versions, without changing what
+  is stored: gaps in the step numbers after a step was deleted; "required" on a field that is hidden, disabled or
+  read-only and that nothing fills, on a list without a choice, on a total or a payment field; a minimum of choices
+  nobody can reach; "Redirect page" without an address; an empty row (the page stopped with a server error). The
+  settings and the "Saved" window tell the owner which field it is.
+* Fixed: a form with more than two steps keeps them on every plan.
+* Fixed (builder): `"`, `<` and `>` in a label, choice, placeholder, default, message or the form's name no longer lose
+  the text: they are kept as signs that look like them (5” ＜ 6), and a note below the box says so.
+* Fixed: texts are stored as typed. A lone percent sign in a link no longer loses the message, "30%de" is not cut, empty
+  lines between paragraphs stay; also in the owner's texts, replies and notes, and in the add-ons.
+* Fixed: the code of an HTML field and the CSS of a form keep their quotes, `>`, `rgb()` colours and line breaks; CSS
+  already saved without them works again.
+* Fixed: the CSS classes of a total, matrix, section, PDF viewer, repeater, calculation and "Fill in the blanks" are
+  stored and stand on the page; several classes work with spaces or commas, and a class named "tab" no longer hides a
+  field.
+* Fixed: a default value or placeholder of one character, a default of 0, "۱۲" or "12,5", and the default of a long text
+  are shown in the panel and reach the visitor and the entry. A default that is no day of a Persian or Hijri calendar is
+  said.
+* Fixed (builder): the copy of a Terms or Ranking field has its choices; "Max selection" 0 or empty means no limit;
+  deleting a Matrix deletes its rows; an emptied choice gets its text back; own file types may be written as ".PDF; jpg
+  png"; the text colour of Terms and Ranking is used. A Ranking without items has no "Keep this order" button.
+* Fixed (builder): the canvas draws a Drag and Drop file field and the frame of a recorder again, and shows the colours
+  of a slider and a Switch.
+* Fixed (builder): country, state and city lists. "National language" stored lists without names (they are there again,
+  also in forms stored that way); a city list never stands empty after its country changed; a name corrected right after
+  another country was chosen is stored; with two such lists in a form a change stays in its own list.
+* Fixed (builder): the number of places and the position of a map, and the earliest and latest day of a date, are read
+  as people write them ("52.52, 13.405", 15.01.2027, local digits). Closed days, holidays and times of the date field
+  with calendars too (24.12.2026 - 26.12.2026, 17.30, 5 pm); a line that cannot be read stays in its box and is named.
+* Fixed (builder): tax, fees, the fixed amount, limits and suggested amounts of a payment field are read as people write
+  them ("21%", "12,50"); what is no such number is said and the old value stays. They were dropped without a word.
+* Fixed (builder): a calculation that cannot give a result (an empty or broken formula, a field that is gone, a sign it
+  does not know) is said with its name at each Save, and its text is kept. It no longer holds a visitor up, except as
+  the amount to pay: there Pay says why, and the owner reads that visitors cannot pay yet.
+* Fixed (builder, phones): a map field no longer makes the page move sideways, and the windows stand in the middle.
+  "Hide on phones" of a payment field names a word it does not know; "Make read-only after prefill" is offered with a
+  parameter only.
+* Fixed: a number is the number that was typed. "12,50", "۱۲٫۵" and "1.250,50" in a number, price, slider, calculation
+  or masked field were stored as 125, 1250 or 1250.00; the same for a default, a pasted or prefilled number, and one put
+  in by a rule or API Autofill. .5 is a half everywhere.
+* Fixed: a decimal number corrected while typing keeps its point (12.5, one Backspace and 7 became 127, also in a price
+  that was charged), and Backspace works in front of a sign behind the number.
+* Fixed: what is no number in a number or price box (5-3, 555-1234, "5 x 10") is said at the field with an example and
+  holds Send; it was dropped, or became another number.
+* Fixed: Min and Max of a number, price or slider may be negative, decimal, 0 (-10 to 0) or above 524288, in the
+  builder, on the page and on the server; the message names the exact number.
+* Fixed: a slider sends what it shows. It starts at the owner's number, also 0 or below; a required one nobody moved
+  counts with the number shown, in totals and rules too; an optional one shows a dash until it is moved. The same with
+  two handles.
+* Fixed: a mobile number filled in by the browser, prefilled, set as a default or typed before the box was ready is
+  taken as it stands. A right number is never called incorrect while the rules are still loading, 0044 is +44, a 0 typed
+  after the country code is not one more digit, and a wrong number is said at the box.
+* Fixed: a phone field with "allowed countries" takes the numbers of Guernsey, South Sudan, American Samoa, Guadeloupe,
+  Mayotte, Sint Maarten, Saint Martin, Vatican City, and all area codes of the Dominican Republic, Puerto Rico and
+  Jamaica, also in forms made before.
+* Fixed: a date is said at its field, before Next and Send: half typed, words, one day of a range, a day that does not
+  exist, or outside the owner's limits ("Please choose June 1, 2026 or a later date."). A Gregorian day typed in a
+  Persian or Hijri calendar, and a Persian day typed in a Gregorian box of a Persian page, is that day and no longer
+  another year. Also in the older date fields, whose calendar no longer picks a day under a tap on Send.
+* Fixed: every ordinary web address is taken (long endings, other alphabets, capitals, signs and spaces around it); an
+  e-mail address is stored as typed or refused at its field, never changed; the length limits of phone, password, web
+  address and e-mail are said at once with their number, and an emptied password is no longer sent as `0`.
+* Fixed: a pasted value with signs that do not belong to its mask is no longer cut ("12345678-Z"), "1:15 PM" is 01:15
+  PM, and the Jordanian IBAN mask takes an IBAN of Jordan.
+* Fixed: "Other" of a Check Box or Box Checklist keeps its whole text, two choices with the same text are two answers, a
+  Box Checklist is checked like every other field, and a choice without a text in an older form is called by its place
+  ("#3").
+* Fixed: a list filled from posts, tags, users or a CSV takes every choice, also with an apostrophe, a dash, &, < or >,
+  and stores it as the visitor reads it. A choice that has gone since the page was opened is said at the field.
+* Fixed: a required priced multiple select can be sent. Its list shows each price in the form's currency (it said USD),
+  a choice can be taken back, one ticked beforehand is in the order, and the Total follows a price box that was emptied
+  or refused.
+* Fixed: country, state and city lists never lock a form. When a state has no city list or a list cannot load, there is
+  a box to type in; Connacht, Concepción, Conakry and others show their cities; a slow list of an earlier choice no
+  longer replaces the one chosen now.
+* Fixed: a file, a recording or a signature is stored, or the visitor reads at the field that it is not, with "Try
+  again" and "Remove the file". A failed upload was left out of the entry without a word, or blocked the form. Send
+  waits for files on their way and sends by itself; a file taken away does not come back.
+* Fixed: every file type a field lists is taken (`.webp`, `.m4a`, `.mkv`, `.7z`, `.csv`, `.pptm` and others), also as
+  the second file of a drag and drop field; a refused type is named in words.
+* Fixed: Send with a finished, running or paused recording works, a new take replaces the earlier one, and MP4
+  recordings (Safari's) are accepted. A stroke of a signature that ends outside its box is part of it.
+* Fixed: files can be sent when the uploads folder has another address than the page (http and https, a subdomain, a
+  CDN), after signing in or out in another tab, and from a page that was open while the site was updated; when a file is
+  needed again, its field asks for it. A site that is closed to guests, or whose database takes no writes, is named as
+  the reason.
+* Fixed: a map whose library could not be loaded is said at the map only; every field of the page was replaced by "Map
+  Error". A required map says "required" from the first second, and a map that only shows a place no longer lets a
+  visitor drag its marker.
+* Fixed: a disabled, read-only or hidden field stores what it shows. The owner's value counts, also as a price and
+  beside Conditional Logic; one filled by the page's address, a smart tag or a rule is worked out by the server; what a
+  browser changes is never taken. Nobody is stuck any more on such a field, and a rule that enables a field opens it,
+  whatever its type.
+* Fixed: Conditional Logic decides the same on the page and on the server: required fields in a repeater, a section or a
+  hidden group, capital letters of every alphabet, `<` and `>` in a text, Persian and Arabic digits, a rule that hides
+  the field it asks about (the rules screen warns of it). A field that is hidden and shown again has its answer back.
+  Next and Send name every empty required field.
+* Fixed: a repeater marked "required" needs an answer in one of its rows; it was taken with every row empty.
+* Fixed: a payment form whose rule hides the payment field ("I pay at the door") has its Submit button and is stored
+  without a payment.
+* Fixed: Pay without an amount says why, at the field that is missing: a required field, an empty price or donation, a
+  price that cannot be worked out, or an amount too small for the currency.
+* Fixed: a price the owner changes while a visitor has the form open is said in one sentence and shown in the total and
+  on Pay. A visitor who comes back from the payment page, has not paid and chooses something else pays for what is
+  chosen now.
+* Fixed: a paid form with "Redirect page" but no address shows its thank-you text.
+* Fixed: a form and its duplicate on the same page are two forms; an answer in the second no longer changed the first,
+  each has its own country list, and a "save and continue" link belongs to one of them.
+* Fixed: a form starts and is sent in a browser that blocks all cookies, with a speed plugin that joins the scripts, in
+  a pop-up made after the page has loaded, in a block theme's template, and on a page opened with "www." when the site
+  has none (or the other way round). If the scripts never come, a sentence with a link to refresh the page stands above
+  the form.
+* Fixed: a field whose add-on script is missing on the page says that this part of the form is not available, not "This
+  field is required"; words typed into the blanks are stored.
+* Fixed (phones): the first press on Send counts after a refused field was put right; messages close after the page was
+  scrolled; a long file name no longer makes the page wider; in the pop-up form the Persian calendar opens above the
+  form, and the Hijri calendar is no wider than its field.
+* Fixed: the ready-made "Support" form checks its Message on the page, choices of four ready-made forms no longer share
+  an id, and a required answer the server misses is called "This field is required", not "invalid".
+* Fixed: forms, entries, replies and notes with emoji or other alphabets are stored as typed on a site whose tables lost
+  the utf8mb4 character set, and on a database in strict mode.
+* Fixed: a switch without words of its own is stored as On or Off, not empty.
+* Fixed (entries): the mail of an order names what was bought and the price the visitor typed. A matrix has one line per
+  row in the mail and one column per row in the export and the list, also for older entries. The export holds every
+  column ticked (it stopped at the 50th).
+* Fixed (entries): each map has its field's name and its own places, can be moved and zoomed, and stands in the CSV; a
+  file has the visitor's own name; the first answer is no longer there twice with the older Persia Pay field.
+* Developers: `Emsfb\Form_Heal` puts a stored form right while it is read; `efb_text_field()` is `sanitize_text_field()`
+  without the cut of "%" with two signs behind it; a Save carries `save_key`, `save_try` and `save_tries`. Sending a
+  form leaves no PHP notice; functions of the admin scripts that nothing called are gone. Tests, builder:
+  `tests/test-builder-*.js`, `tests/test-form-heal*`, `tests/test-form-check-builder.js`,
+  `tests/test-form-name-save.php`, `tests/test-calc-save-roundtrip.php`, `tests/test-pay-panel-amounts.js`,
+  `tests/test-advdate-builder-ui.js`. Page and server: `tests/test-visitor-rows-wp.php`, `tests/test-page-*.js`,
+  `tests/test-number-*`, `tests/test-numbers-one-reading.js`, `tests/test-slider-and-default-values.js`,
+  `tests/test-closed-fields-wp.php`, `tests/test-matrix-required-rows.js`, `tests/test-refused-answer-kept.js`,
+  `tests/test-two-forms-own-ids.js`, `tests/test-file-answers-visitor.js`, `tests/test-upload-*`, `tests/test-logic-*`,
+  `tests/test-conditional-logic-scenarios.{js,php}`, `tests/test-text-as-typed.*`, `tests/test-table-charset-wp.php`,
+  `tests/test-strict-sql-inserts.php`, `tests/test-drafts-types-wp.php`. Payment: `tests/test-pay-free-order.*`,
+  `tests/test-pay-free-closed-wp.php`, `tests/test-pay-hidden-by-rule.php`, `tests/test-pay-visitor-page.js`,
+  `tests/test-pay-zero-total.js`, `tests/test-order-mail-lines.php`.
 * Changed (faster pages): no script of the plugin or an add-on stands in the head of a page of a block theme any more (star
   rating, signature, autofill), so none holds up the first picture. Every script and style of a form's page is served
   minified, also the calendars', the payment field's and those of nineteen add-ons (their zips carry `x.min.js` beside `x.js`; the
@@ -58,373 +197,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   add-ons, what they need besides and their data; a map appears also when every script waits for the visitor's first touch,
   and a visitor back from paying sees the confirmation.
   Test: `tests/test-public-page-weight-wp.php`.
-* Fixed: a file, a recording or a signature is stored, or the visitor reads at the field that it is not and can go on. A
-  file whose upload failed was left out of the entry without a word; a recording that could not be uploaded left "Please Wait"
-  for ever; a file the server refused blocked the form. Now the reason stands at the field with "Try again" and "Remove the
-  file", Send stops there, and the same file can be chosen again. An answer with another plugin's text around it counts.
-* Fixed: coming back to a form (the browser's Back, a reload, a cancelled payment, a saved link), every box shows what is
-  sent. A mobile number keeps the country the visitor chose (Back made another number of it); a tip or another typed price
-  is there again; a chosen file is uploaded again, not only named in its box; a drawn or typed signature is back; a preset text or tick
-  the visitor took away stays away; after a sent form the page starts empty. A reload keeps the answers.
-  Test: `tests/test-page-back-exact.js`.
-* Fixed: Undo in a drawing board that was put back (the browser's Back, a reload, a saved link) takes only the new lines away.
-  It emptied the whole picture and with it the answer. Test: `tests/test-drawing-board-restored.js`.
-* Changed: the places a visitor marked on a map are there again after the browser's Back, a reload and "Save and continue
-  later"; before, the map was named as one to fill in again. Tests: `tests/test-drafts-types-wp.php`, `tests/test-page-back-exact.js`.
-* Fixed: a form of an older version that still holds an empty row opens again; its page stopped with a server error.
-  Tests: `tests/test-form-heal.php`, `tests/test-form-rows-repair-http.php`.
-* Fixed: a mobile box keeps the cursor and every digit typed while its country list is still loading.
-* Fixed: a switch without words of its own (a form written by an assistant or brought in by an import) is stored as On or Off,
-  as the page shows it, not empty. Sending any kind of form, also a free order, leaves no PHP notice in the log.
-  Test: `tests/test-visitor-rows-wp.php`.
-* Fixed: Send while the files of a field of several files are on their way waits and sends by itself, also in a required
-  repeater group. A file the server does not know any more is uploaded once more, and the form is sent with it.
-* Fixed: a form page that was open while the site was updated no longer loses its file without a word. The file is refused
-  as before when it cannot be verified; the message says how to choose the same file again, and a Send without it is held
-  once to say that the file is not attached.
-  Test: `tests/test-upload-old-page-http.php`.
-* Fixed: Send in the first second of a page with a required map says that the field is required, not that this part of the
-  form is not available. The windows of the builder ("An auto-saved version exists", delete, duplicate) stand in the middle.
-* Fixed: a saved link that cannot be read at the moment (a cut line, too many requests from one address) was called expired. The
-  form now says why, and reloading the page tries the link again. After Back or a reload a password to type again is named.
-* Fixed: "Save and continue later" keeps the ticks of a priced checkbox and the answers of a rating table (both were lost, the
-  ticks without a word), and names a signature to draw again. A tab the browser or the phone closed and opened again has its
-  answers, also a file its box still names.
-  Tests: `tests/test-drafts-types-wp.php`, `tests/test-page-back-exact.js`.
-* Fixed: every file type a field lists is taken (`.webp`, `.m4a`, `.aac`, `.avi`, `.mkv`, `.rar`, `.7z`, `.tar`, `.tgz`, `.gz`,
-  `.rtf`, `.csv`, `.bmp`, `.dotx`, `.pptm`): the browser goes by the extension, the server by the content as before.
-* Fixed: a drag and drop field takes a second file of every type of its list, also after the first one was removed (with "All
-  formats" it refused every picture until the page was loaded again).
-* Fixed: Send with a finished recording in a required recorder works; one that still runs or is paused ends and is sent; a
-  new take during the upload is the one that is sent. Recordings in MP4 (Safari's) are accepted.
-* Fixed: a file taken away while it uploads does not come back, a refused second choice leaves the first file and says so, and
-  an entry shows the visitor's own file name also for a field of one file.
-* Fixed: a form with a file can be sent when the uploads folder has another address than the page (http in the settings and
-  https on the page, a subdomain, a storage or CDN plugin).
-* Fixed: a field with "Disabled" on that a rule enables opens for the visitor, whatever its type (a text, a date, a file, a
-  signature, stars), its answer is stored, and it closes again when the rule no longer applies.
-* Fixed: a rule or a stored setting that requires a total or a payment field no longer stops the form, nor does a rule that
-  writes into a field that cannot take it (a file, a signature, words into a number); the rules screen does not offer it.
-* Fixed: a choice without any text in an older form is called by its place ("#3"), so the entry says which one was chosen.
-* Fixed: the CSS of a form keeps its quotes and `>` when its box is left; CSS already saved with other signs works again.
-* Fixed: an unsaved form survives a reload, a closed tab or another page. Every change in the builder is kept in the
-  browser within three seconds and when the page is left (adding, moving or deleting a field kept nothing), and is
-  offered at the next visit; a browser that cannot keep anything asks first.
-  Test: `tests/test-builder-draft-browser.js`.
-* Fixed: Undo right after several quick steps takes back the last step only, and Redo brings it back.
-  Test: `tests/test-builder-history.js`.
-* Fixed: address lists, maps and dates in the builder. "National language" stored state and city lists without names,
-  so nobody could choose; the names are there again, also in forms stored that way. A new country and its states are
-  stored together, a Save waits for them, and a list that cannot be loaded leaves the old one in place and says so. A
-  city list never stands empty after its country changed. A map stores a whole number of places and a readable
-  position (a comma, local digits and a pasted "52.52, 13.405" are understood); a required map that takes no place no
-  longer blocks its form. A date's earliest and latest day may be written 2027/01/15, 15.01.2027 or in local digits, and
-  the wrong order is said at the box.
-  Test: `tests/test-builder-place-map-date.js`, `tests/test-form-heal.php`.
-* Fixed: forms, entries and replies are stored on a database that runs in strict mode too (they name every column, so
-  nothing is refused for a missing one).
-  Test: `tests/test-strict-sql-inserts.php`.
-* Fixed: the date field with calendars reads closed days, holidays and times as people write them (24.12.2026,
-  2027/1/5, 24.12.2026 - 26.12.2026, 9:00, 17.30, 5 pm, local digits). A line that is no date or time stays in its
-  box, is named below it and after a Save, and is never dropped in silence; a number or time that cannot be used gives
-  way to the last good one.
-  Test: `tests/test-advdate-builder-ui.js`.
-* Fixed: on a phone the builder no longer moves sideways when a map field is in the form; a map's position reads from
-  left to right in right-to-left languages.
-* Fixed: a stroke of a signature that ends outside its box is part of the signature.
-* Changed: a form gives each visitor 7 uploads an hour more than 3 per file, so a fourth take or choice does not lock it; the
-  ceilings (60 for a visitor, 200 for an address) are the same. The sentences say what is true: too many files from this
-  visitor, many from this network, or that the site could not store the file (Site Health then tells the owner).
-  Tests: `tests/test-file-answers-visitor.js`, `tests/test-upload-address-wp.php`.
-* Builder: Undo names "Add option" again (it was an entry without a name); five functions nothing calls any more are gone.
-* Fixed: a rule such as "contains <3" is found in the answer, and "greater than", "less than" and "between" understand
-  numbers in Persian and Arabic digits, on the page and on the server (Conditional Logic 1.0.1, and the rules of mails
-  and webhooks without it). Test: `tests/test-logic-text-signs-digits.php`, `tests/test-conditional-logic-scenarios.{js,php}`.
-* Fixed: with an add-on's script missing on the page (404, blocked), a required map or drawing board says "This part of the
-  form is not available right now." instead of "This field is required.", and words typed into the blanks are stored.
-  Test: `tests/test-addon-script-missing.js`.
-* Fixed: an entry with maps: each map has its field's name above it and its own list of places, can be moved and zoomed, and
-  its places are in the CSV of the entry. A map that only shows a place no longer lets a visitor drag its marker.
-  Tests: `tests/test-map-entry-viewer.js`, add-ons `tests/test-map-answer-browser.js`, `tests/test-map-field-markup.php`.
-* Fixed: older Hijri and Persian date fields: the first press on Send counts while the calendar is open, a typed date that
-  does not exist (or a Gregorian one) is named at the field instead of being stored as another date or dropped, a tap on Send
-  no longer picks a day of the Persian calendar, and on a phone the Hijri calendar is no wider than its field.
-  Tests: `tests/test-typed-date-years.js`, add-ons `tests/test-date-pickers-typing-browser.js`.
-* Fixed: a form in a Shortcode block of a block theme's template or template part comes out as it was made: the Type tab of
-  a signature and "Add another" of a repeater work there.
-* Fixed: in the pop-up form the Persian calendar opens above the form, below its field; on a page with two forms a phone
-  field reads its own list of countries; the Back button of an error never says "undefined"; the payment page opens also
-  when an optimizer reads its list of scripts early.
-  Tests: `tests/test-form-places-visitor.js`, `tests/test-shortcode-content-filters.php`.
-* Fixed: "Other" of a Check Box or a Box Checklist keeps the whole text (it kept the first letter or one answer for every
-  letter), two choices with the same text are two answers, and a Box Checklist is checked like every other field: an answered
-  or optional one is never "required", a required empty one says it at itself and stops Next and Send.
-  Tests: `tests/test-page-choice-answers.js`, `tests/test-visitor-rows-wp.php`.
-* Fixed: every ordinary web address is taken: long endings (`.photography`), other alphabets, capitals, `[ ] | $` in it and
-  spaces around it (they were refused with "Protocol is required"); that sentence now stands only when the protocol is
-  missing. A password that is too short or emptied again is no answer any more (it was sent as `0`), the length limits of
-  phone, password, web address and e-mail are said by the page at once, with their number, and an e-mail address is stored
-  as it was typed or refused at its field, never changed into another one; an `&` in it is taken.
-  Tests: `tests/test-page-typed-answers.js`, `tests/test-visitor-rows-wp.php`.
-* Fixed: a number is the number that was typed, everywhere. "12,50" in a number field, a price, a slider's box, a
-  calculation or a number mask with a decimal comma is 12.50 (it was stored as 125, 1250 or 1250.00), and so are
-  "۱۲٫۵", "۱۲/۵" and "1.250,50", typed or pasted; a value set before (12.5) is shown with the field's own signs; a
-  number mask takes its own suffix and a space as thousands sign; its message names a real example ("1.234,5 €"), not
-  the field's name; the Jordanian IBAN mask takes an IBAN of Jordan.
-  Tests: `tests/test-number-boxes.js`, `tests/test-numbers-one-reading.js`.
-* Fixed: Min and Max of a number or price field are values on the page too. A Min of -10 or 0.5 and a Max below 0 or
-  with decimals are said at the field with their exact number (they were cut or left out, and only the server
-  refused), and a price may have a limit above 524288. In the builder an emptied Max is no limit and no longer blocks
-  every Min, "12,50" is taken, and a limit that cannot be kept is said and the old one stays.
-  Test: `tests/test-number-limits.js`.
-* Fixed: tax, fees, the fixed amount, limits and suggested amounts of a payment field are read as people write them
-  ("21%", "12,50", "2,9 %", "۱۲٫۵"). They were dropped without a word, with the good value from before. What is no
-  such number is said under the box and the old value stays.
-  Test: `tests/test-pay-panel-amounts.js`.
-* Fixed: a mobile number filled in by the browser or a password manager, typed before the phone box was ready, given as a
-  default or prefilled is taken as it stands; Send refused it with "Please fill in all required fields" and nothing at the
-  phone. A right number is never called incorrect while the phone rules are still loading (Send waits for them a moment; when
-  they never come, a number of 7 to 15 digits is sent and the server decides), 0044 is read as +44, a wrong number is said at
-  the phone box, and choosing another country afterwards is enough. Next and Send also read every other box, tick and mark
-  that was filled in without an event.
-  Test: `tests/test-page-mobile-answer.js`.
-* Fixed: a visitor who signed in or out in another tab while a form with files was open can send it: the page sends the files
-  once more by itself. A required file left the form stuck, an optional one was left out unnoticed. The same goes for a file
-  the server could not verify; when the page no longer has it, its field asks for it. Tests: `tests/test-file-answers-visitor.js`,
-  `tests/test-upload-queue-browser.js`.
-* Fixed: on a site that is closed to guests, or whose security plugin refuses the request, the upload field says that instead of
-  asking the visitor to check the internet connection. Test: `tests/test-file-answers-visitor.js`.
-* Fixed: a page opened with "www." when the site's address has none (or the other way round), on a site that does not redirect,
-  loads the phone field, uploads files and sends the form. Tests: `tests/test-page-own-host.js`, `tests/test-request-health.php`.
-* Fixed: on a site whose tables came through an import without room for emoji (utf8mb3) or for other alphabets (latin1), an answer,
-  a reply or a form with them is stored as typed. It was refused, or its letters became "?". The table gets the plugin's own
-  character set back when the first such text comes; where the database does not allow it, the signs are kept as codes and shown as signs.
-  The same now holds for replies, notes, saved drafts, form versions and imported forms.
-  Test: `tests/test-table-charset-wp.php`.
-* Fixed: a form starts and is sent in a browser that blocks all cookies and site data, when a speed plugin joins the scripts to
-  one file, and in a pop-up another plugin makes from a template after the page has loaded (these forms took no answer). If the
-  scripts never come, a sentence with a link to refresh the page stands above the form a moment after the first tap.
-  Test: `tests/test-page-start-situations.js`.
-* Fixed: country, state and city lists never lock a form. A state without a city list (Ulster, all of Georgia), or a list that
-  cannot load, gives a box to type the city or the state in, also outside an address group; Connacht, Concepción, Conakry
-  and others show their cities. A slow list of the state or country chosen before no longer replaces the one chosen now (the entry
-  could hold Texas with a city of California, or the first country).
-  Test: `tests/test-page-place-lists.js`.
-* Fixed: a list filled from posts, pages, categories or users takes every choice, also with an apostrophe, a dash, × or
-  quotation marks in the title (they were refused, or left out of a Multiple Select without a word). A choice that has gone
-  since the page was opened is said at the field: "One of your choices is no longer available. Please choose again."
-* Fixed: a phone field with "allowed countries" takes the numbers of Guernsey, South Sudan, American Samoa, Guadeloupe,
-  Mayotte, Sint Maarten, Saint Martin, Vatican City, and all area codes of the Dominican Republic, Puerto Rico and Jamaica,
-  also in forms made before.
-* Fixed: a date is said at its field, before Next and Send: half typed, only one day of a range, or outside the owner's limits
-  ("Please choose June 1, 2026 or a later date."); it was left out without a word or refused after Send without the reason. A
-  Gregorian date typed in an advanced date with the Persian or Hijri calendar is that day (2027-03-15 became 2648-06-05); a
-  Persian date takes no 30 Esfand in a year without one and no Gregorian year.
-* Fixed: a password is measured as it was typed (`<` counted as four characters).
-* Fixed: when the database takes no writes, a visitor with a file reads that uploading is not available right now, not that he
-  sent too many files.
-  Tests: `tests/test-page-date-answers.js`, `tests/test-visitor-rows-wp.php`, `tests/test-upload-token.php`.
-* Fixed: the ready-made "Support" form checks its Message on the page (it stood in a step the form does not have), choices of
-  four ready-made forms no longer share an id, and a required answer the server misses is called "This field is required", not
-  "invalid". Test: `tests/test-ready-forms-rows.js`.
-* Fixed: on a phone the first press on Send counts after a refused field was put right (the closing message moved the button
-  away under the finger); messages also close after the page was scrolled with the finger.
-  Test: `tests/test-page-touch-prefill.js`.
-* Fixed: a pasted value with signs that do not belong to its mask is no longer cut ("12345678-Z" lost its letter), "1:15 PM" is
-  read as 01:15 PM, and a choice whose text has a comma can be ticked from the page's address.
-  Tests: `tests/test-masks-browser.js`, `tests/test-masks-custom.js`, `tests/test-page-touch-prefill.js`.
-* Fixed: a field shown disabled with a default value no longer stops the form. The entry holds the owner's default, whatever
-  the browser sends for it, and a default that breaks the field's own rules is left out instead of refusing the visitor.
-  Test: `tests/test-visitor-rows-wp.php`.
-* Fixed: a slider sends what it shows. It starts at the number the owner set, also 0 or below (it stood in the middle
-  and that was stored); a required one that nobody moved is sent with the number shown (it was refused as empty); an
-  optional one shows a dash until it is moved, clicked or taken with Enter, as the entry has no answer then. The same
-  with two handles, whose start is set as "20 – 60".
-  Tests: `tests/test-slider-and-default-values.js`, `tests/test-range-dual-server.php`.
-* Fixed: a default of 0, "۱۲" or "12,5" reaches the visitor and the entry (the box stayed empty), and the field's
-  panel shows a default or placeholder of one character and the default of a long text again.
-  Test: `tests/test-slider-and-default-values.js`.
-* Fixed: after the browser's Back button the form has its answers again, and it knows them. Ticks, marks and the phone number
-  were shown but Send said "This field is required" at them, and most other answers were gone ("Nothing selected" of a list
-  was taken as an answer). The answers wait in the browser's tab only until the form is sent or the tab is closed; passwords,
-  files and signatures are not kept, and a line over the form names what has to be given again. A saved draft now also brings
-  Yes/No, switch, stars, scales, matrix, lists and the mobile number back.
-  Test: `tests/test-page-back-answers.js`.
-* Fixed: a calculation that can never give a result (an empty or unfinished formula, a field that is gone) is said
-  with its name when the form is saved; when it is the amount to pay, the "Saved" window says that visitors cannot pay
-  yet and opens the calculation. The form is saved either way.
-  Test: `tests/test-calc-payment.php`.
-* Fixed: Pay with an amount that cannot be calculated from the answers (a division by 0) says so beside Pay, with the
-  name of the calculation, and moves to it; nothing is sent.
-  Test: `tests/test-pay-nothing-chosen.js`.
-* Fixed: a number that is not typed key by key is the same number. In a number mask with a decimal comma a default,
-  pasted or filled in 12.50 is 12,50 (it became 1250); a saved draft, a rule of Conditional Logic, the page address
-  ("?amount=12,5" was 125) and API Autofill put a number in its box with the box's own signs.
-  Tests: `tests/test-number-values-by-code.js`, `tests/test-masks-runtime.js`.
-* Fixed: a decimal number corrected while typing keeps its point: 12.5, one Backspace and 7 became 127, in a price box
-  that was also charged. Every way of correcting (Backspace, Delete, cut, paste, the caret in the middle, a phone's
-  keyboard that writes whole words) gives the number that stands in the box; ",5" is 0.5 and no longer 5.
-  Test: `tests/test-number-boxes.js`.
-* Fixed: text in a number or price box that is no number (5-3, 555-1234, 3+1) was dropped without a word when the
-  field was optional, and a required one said "required". The field now says what is expected, with an example, and
-  Send waits. A pasted "EUR 12,50" is 12.50; "5 x 10" is refused with that sentence and no longer 510.
-  Test: `tests/test-number-unreadable.js`.
-* Fixed (numbers): in a box with a number format or a number mask, 12.50 typed where the comma is the decimal sign
-  became 1250 (and 12,50 became 1250 where the point is). It is now read as twelve and a half; 1.250 stays a thousand
-  there. Something like 5-3 stays in the box and is said, it no longer becomes 53, and 12,5 in a box for whole numbers
-  no longer becomes 125.
-  Test: tests/test-number-formats-typing.js.
-* Fixed (slider): a required slider that nobody moved counted as 0 in the amount, the calculations and the rules of
-  the page while the number it shows (50) was sent and charged. Page, order and entry now use the number that is shown
-  from the start; an optional slider still shows a dash and has no answer until it is moved.
-  Test: tests/test-slider-and-default-values.js.
-* Fixed: a read-only field stores what the visitor sees in it. A value from "URL parameter for prefill", a smart tag
-  in the default ("{get:name}", "{date}") or a rule of Conditional Logic was shown in the box but stored empty, as the
-  old default or as the raw tag, and a price counted from it was changed back at Pay. The server works the value out
-  itself (the page's address, the default, its own run of the rules); one changed in the browser is still never taken.
-  Tests: `tests/test-closed-fields-wp.php`.
-* Fixed: nobody is stuck on a field they cannot change. A disabled Mobile field with a number stopped Send without a
-  word. A required field that is read-only, disabled or hidden and filled only by the page's address (or whose default
-  is a choice that is gone) is not required, and the builder says so; it also says that a disabled field is not filled
-  from the address. A hidden date with a default is stored; a disabled Multiple Select shows the choice a rule set
-  (Conditional Logic).
-  Tests: `tests/test-form-heal.php`, `tests/test-form-check-builder.js`.
-* Fixed (number, slider): a maximum of 0 beside a minimum below 0 (-10 to 0) is kept and checked, in the builder, on
-  the page and on the server; it was emptied without a word. A maximum of 0 without such a minimum still means no
-  maximum, and the builder now says so. A two-handle slider from -10 to 0 ended at 100.
-  Test: tests/test-number-limits.js, tests/test-number-server-validation.php.
-* Fixed (calculation): a required calculation whose formula is empty or broken could never be sent, whatever the
-  visitor did. It no longer holds a visitor up (one used as the amount to pay still does), and the form in the builder
-  says at the field that the formula is missing, as the message after Save does.
-  Test: tests/test-calc-submit.php, tests/test-calc-parity.js.
-* Fixed: a form whose name is empty, a space or "0" can be sent (the server refused every answer with "Please enter a
-  valid value"). An emptied Form Name gets the former name back, and a form stored without one is called "Form" while
-  it is read.
-  Tests: `tests/test-form-heal.php`, `tests/test-form-heal-steps.js`, `tests/test-form-check-builder.js`.
-* Fixed (phone number with a national format): "+44 07700 900123" typed into a UK number became another number,
-  because the 0 after the country code was taken as a digit. The 0 is now the 0 the box already shows; the same for
-  every country with such a 0.
-  Test: tests/test-phone-mask-country-code.js.
-* Fixed: a Dropdown filled from posts, tags or a CSV list takes a choice with "<" or ">" ("1 < 2"; every answer was
-  refused with "One of your choices is no longer available"). A choice with "&" is stored as the visitor reads it:
-  Multiple Select and the Support template's Dropdown stored "Tea &amp; Co".
-  Tests: `tests/test-visitor-rows-wp.php`.
-* Fixed: a Ranking without items has no "Keep this order" button (pressing it refused the first Submit), and 5" typed
-  in the builder is kept as 5″, so it stays apart from a choice typed as 5”.
-  Tests: `tests/test-qa2-render.php`, `tests/test-builder-boxes-kept.js`.
-* Fixed (numbers): .5 typed into a formatted number box became 5 and .25 became 0.52; .5 in a plain one was shown but
-  could not be calculated with or paid. Backspace in a number with a sign behind it (12,50 EUR) took only the sign,
-  which came back.
-  Test: tests/test-number-formats-typing.js, tests/test-number-unreadable.js.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.
   Tests: `tests/test-request-queries-wp.php`, `tests/test-pay-lookups.php`.
-* Fixed: a form with a required priced multiple select can be sent (it always answered "Min selection"). Its list shows the
-  prices in the form's currency (it said USD in every form). A priced select names the price of each choice, and "Nothing
-  selected" of an optional select takes a choice back. The Total field follows a price box that was emptied or refused.
-  Tests: `tests/test-priced-lists-visitor.js`, `tests/test-priced-lists-render.php`.
-* Fixed: Conditional Logic decides the same on the page and on the server. A form with any rule and a required field in a
-  repeater can be sent; a section or group a rule hides takes its required fields with it; rules know capital letters of every
-  alphabet ("Да" is "да"; the page showed a field and the server dropped its answer, or refused the form); a rule that hides the
-  very field it asks about no longer blocks the visitor; a PDF viewer is never "required". A field a rule hides and shows again
-  has its answer back, on the page and in the entry: yes / no, stars, 0-10, matrix, files, signature, recordings, texts.
-  In a form with a rule Next and Send name every empty required field, not only the first. The rules screen warns of a rule that
-  hides the field it asks about.
-  Tests: `tests/test-conditional-logic-scenarios.js`, `.php`, `tests/test-logic-hidden-answers-browser.js`.
-* Fixed: a repeater marked "required" needs one answer in one of its rows, on the page and on the server; it was taken with
-  every row empty. Test: `tests/test-repeater-required.php`.
-* Fixed: a payment form whose rule hides the payment field ("I pay at the door") has its Submit button and is stored as an
-  ordinary entry without a payment; it had no button at all. The server decides it from the answers; while the payment
-  field is shown, nothing but a payment is accepted.
-  Tests: `tests/test-pay-hidden-by-rule.php`, `tests/test-pay-visitor-page.js`.
-* Added: after a cancelled or failed payment the form comes back filled in, so that one answer can be changed without typing
-  everything again. The answers stay in the visitor's own tab until the payment is made, never passwords, files, signatures,
-  card or national numbers; "Pay" and "Try again" still pay the stored order as long as nothing is changed. "Save and
-  continue later" now also puts back multiple selects, lists, priced choices, stars, yes / no and phone numbers.
-* Fixed: a priced radio or checkbox the owner ticked beforehand was shown as chosen but was missing in the total and in the
-  order.
-  Test: `tests/test-pay-visitor-page.js`.
-* Changed: an order that costs nothing (a free choice, no extras chosen, a price that comes out as 0, a coupon for the whole
-  amount) is stored as an ordinary entry without a payment; before, it could not be sent. The total reads 0, the form's own
-  Submit stands in place of Pay and gives way to it as soon as there is something to pay. The entry, the mail and the exports
-  say "Nothing to pay". Only the server decides, from the stored form and the answers: an empty required price or donation is
-  still asked for, at its field, and a price that cannot be worked out is never taken as free. The code of a coupon counts as
-  used, within its limits. Also for the older Stripe, PayPal and Persia Pay fields. A subscription is still started by Pay.
-  Tests: `tests/test-pay-free-order.js`, `tests/test-pay-free-order.php`.
-* Fixed: an amount that is above 0 but too small for the currency (0.001, or 0.4 in yen) and a price worked out from a number
-  the visitor has not filled in are no free order: the form asks for them, at their field.
-* Fixed: a price, or a number a price is worked out from, that the visitor cannot change (a disabled or hidden field) always
-  counts with the value the owner gave it.
-* Fixed: in a form with Conditional Logic, what the owner put into a disabled field (a fixed price, a chosen answer) is sent
-  and counted also while no rule writes there, as in a form without rules; before, the field showed it and it was left out.
-* Fixed: a price the owner changes while a visitor has the form open is shown in one sentence, in the total and on Pay, and the
-  visitor goes on with it; before, the page went back to the old amount, or to a Pay button without one.
-* Fixed: a visitor who comes back from the payment page, chooses something else and says that he has not paid pays for what is
-  chosen now; before, the summary, the button and the payment were still those of the earlier order.
-  Tests: `tests/test-pay-free-closed-wp.php`, `tests/test-pay-free-order.js`, `tests/test-pay-visitor-page.js`.
-* Fixed: an entry of a form with the older Persia Pay field held the first answer twice.
-* Fixed: Pay without an amount first shows which required fields are still empty.
-* Added: saving a payment form tells the owner when a visitor's total can be 0 (a choice that costs nothing, or only optional
-  priced fields): such an order is stored without a payment.
-  Tests: `tests/test-pay-visitor-page.js`, `tests/test-pay-zero-total.js`.
-* Fixed: the notification mail of an order names what was bought ("Entry: Student (€9.50)", not only the price) and shows a
-  price the visitor typed (it read 0.00). A matrix stands in the mail under its name with one answer per row, and in the
-  entries export and list each row of a matrix has its own column ("Matrix › row"), also for older entries.
-  Test: `tests/test-order-mail-lines.php`.
-* Fixed: the entries export holds every column ticked in its dialog; it stopped at the 50th without a word.
-  Test: `tests/test-entries-export.php`.
-* Fixed: `"`, `<` and `>` in a text of the form's settings (label, description, placeholder, default value, choice, matrix row,
-  required message, thank-you text, the form's name) no longer lose the text. The box showed it, but nothing was stored. Such a
-  text is now kept with the signs that look like them (5” ＜ 6), and a note below the box says so; an address keeps them coded.
-  Test: `tests/test-builder-boxes-kept.js`.
-* Fixed: the CSS classes of a total, matrix, section, PDF viewer, repeater group, calculation and "Fill in the blanks" are stored
-  and stand on the page (they were lost), and several classes work with spaces or commas. A default value or placeholder of one
-  character ("5", "0") and the default text of a text area are shown when the settings open again. An address key such as
-  "my key!" is put right at once (my-key). A suggestion can have 200 characters (100 before) and the owner reads which line was
-  cut. The text of a link field with "&" or an apostrophe is right on the page.
-  Tests: `tests/test-builder-classes-values.js`, `tests/test-field-classes-page.php`.
-* Fixed: the code of an HTML field keeps its quotes. An attribute with an apostrophe (`title="Bob's page"`, a font's name in a
-  style) lost its value, a colour written `rgb(200, 0, 0)` took the whole style rule with it, and two words on two lines were
-  joined on the page. The canvas and the preview show the code with its quotes. Test: `tests/test-html-field-save.php`.
-* Fixed: a visitor's text is stored as it was typed. A message with a link that holds a lone percent sign
-  ("https://example.com/caf%E9.html", "50%off") was lost without a word, "%" with two letters or digits behind it was cut out
-  ("30%de descuento", coded links), empty lines between paragraphs went. The same for the owner's labels, choices and texts,
-  replies and notes. A new form's name with an apostrophe is listed without a backslash. For developers: `efb_text_field()` is
-  `sanitize_text_field()` without that cut. The add-ons keep such a text too (Fill in the Blanks, Typed Signature, Google Sheets,
-  Auto-Populate, Favorite fields, SMS, Telegram).
-  Tests: `tests/test-text-as-typed.js`, `tests/test-text-as-typed.php`, `tests/test-addon-texts-as-typed.php`.
-- A stored form opened for editing has the same number reader and inline checks as a new one: a slider is drawn there, and the
-  preview checks the fields. Test: `tests/test-builder-pages-same-scripts.php`.
-* Fixed: nothing an owner built is lost when a save in the builder does not work. A firewall's page, an error of the host, a cut
-  or slow connection, being offline: the window says what happened (it waited for ever or said only "Error"), the form is kept in
-  the browser and offered again after a reload, also a stored form that was being edited, and "Try again" sends it. An expired
-  security key is renewed without a word; a form deleted meanwhile is saved as a new one; a PHP message around the answer no
-  longer hides a good save. A double click or a second Save on a slow host makes one form, not two (`save_key`). A restored draft
-  stays until it is saved, and the drafts of several forms no longer replace each other. A stored form is never replaced by a
-  version made without knowing it (an old draft, the same draft in two tabs, a form changed in another browser): the builder
-  asks. "Overwrite" keeps the replaced version in Versions, "Reload" opens the stored form and keeps this version in the
-  browser, offered there. The offer of a kept draft has a "Not now". After a lost answer the owner's own next Save is not asked (`save_try`, `save_tries`). Without a plan, dropping a locked field
-  on the form says why, and the window of a form with locked fields says it can be saved without them. A forms table that went
-  missing is put back. Tests: `tests/test-builder-save-answers.js`, `tests/test-builder-draft-browser.js`.
-* Fixed: a form with several steps works after a step in the middle was deleted (visitors came to an empty step and Send did
-  nothing); a step added afterwards has its own number, and a form with more than two steps keeps them on every plan. Forms
-  nobody could send are put right while they are read, also those stored by older versions, without changing what is
-  stored: gaps in the step numbers; "required" on a field the owner hid, disabled or made read-only when nothing fills or opens
-  it, and on a list without a choice; a minimum of choices above the maximum or above the number of choices; "Redirect
-  page" without an address (the thank-you text with the code is shown). `Emsfb\Form_Heal`.
-  Tests: `tests/test-form-heal.php`, `tests/test-form-heal-steps.js`.
-* Fixed in the builder: the copy of a Terms or Ranking field has its choices; "Max selection" 0 or empty of a Multiple Select means
-  no limit (nothing could be picked) and an emptied minimum is 0 (it became 2); a Switch with its own colour no longer
-  disappears when the form is opened again; deleting a Matrix deletes its rows and a Matrix without rows has an Add button;
-  the text colour of Terms and Ranking; own file types may be written as ".PDF; jpg png"; an emptied choice gets its text
-  back. The settings and the "Saved" dialog say when a visitor could not fill a field: no choices, a minimum that cannot be
-  reached, a required field that is hidden, disabled or read-only, "Redirect page" without an address. Nothing is refused.
-  Tests: `tests/test-form-check-builder.js`, `tests/test-form-heal.php`.
-* Fixed: a form whose name was emptied is saved (every Save was refused without the reason, the work was not stored); it keeps
-  its name in the list, a new form is called "Form", and "0" is a name. A name longer than 250 characters is cut
-  instead of refused (the box takes 200), and "Duplicate" of such a form makes the copy; a copy that could not be made is no
-  longer called "Done". Test: `tests/test-form-name-save.php`.
 * Fixed: when the entries table went missing (removed by hand, a partial restore), the next entry puts it back and is
   stored; before, visitors read "The form could not be saved" for up to 12 hours.
 * Changed (faster pages): a form's page carries only the phrases its scripts read (`Emsfb\Page_Data`): a contact page's HTML

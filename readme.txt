@@ -417,12 +417,10 @@ Requires WordPress 6.3 or later. The full list of changes, with the notes for de
 * New: In the builder: Undo and Redo, form versions with notes, field search, shortcuts, changing several fields at once, floating labels and step background pictures.
 * New: A Payments screen with history, refunds and CSV, and add-ons for Mollie, Payplug, Tap Payments, Omise, PayTabs, Paymob and Xendit.
 * New: Tax, fees and receipts on payment forms. With Pro: recurring payments, discount codes and several gateways on one form.
-* New: Privacy settings: anonymized or no IP addresses, automatic deletion, notification-only forms, and WordPress's export and erase tools.
+* New: Privacy settings: anonymized or no IP addresses, automatic deletion, notification-only forms, WordPress's export and erase tools, and "Delete all data when the plugin is deleted" (off by default: your forms and entries stay).
 * New add-ons: Fill in the Blanks, Drawing Board and My fields.
-* New: "Delete all data when the plugin is deleted" in Settings › Privacy (off by default: your forms and entries stay).
-* Fixed: Forms fit your theme. On a dark page a form gets a white sheet when that makes it easier to read, or light text on your own dark background; the colours you chose are never changed.
+* Fixed: Forms fit your theme. On a dark page a form gets a white sheet when that makes it easier to read, or light text on your own dark background; the colours you chose are never changed, and the colour for typed text now shows in Twenty Twenty-One, Astra and similar themes.
 * Fixed: A form is exactly as wide as its column, and its buttons, lists, calendars, payment choices and pop-ups keep their look in themes that restyle them. The theme's own lists and pop-ups keep working beside a form.
-* Fixed: The colour you choose for typed text now shows in Twenty Twenty-One, Astra and similar themes.
 * Changed: Next, Previous and Send are real buttons now. If your theme shows them differently, see Settings › General › Theme compatibility.
 * Changed: Stripe, PayPal and Persia Pay are add-ons now, and older payment forms move to their new fields by themselves. Update these add-ons right after this release.
 * Changed: Calculations, typed signatures, postal codes and the map, booking editing and the visitor's country are add-ons. Contact Form 7 import moved to the free Easy Form Builder Data Tools plugin.
@@ -430,9 +428,11 @@ Requires WordPress 6.3 or later. The full list of changes, with the notes for de
 * Changed: {field_id} of a radio button or checkbox in an e-mail subject or redirect address gives the option's label ({field:id.value} gives its value).
 * Changed: Settings › Localization saves only the phrases you change, so the others follow updates. Smart tags work in the global e-mail template.
 * Changed: One Save for all settings, and one notice at a time with a "Notices" bell. The Security & Spam Protection add-on is now "Human Shield".
-* Fixed: On phones, signing with a finger and opening a form work with speed plugins that delay JavaScript.
-* Fixed: A file added to a reply is kept when the visitor's address changes, for example from Wi-Fi to mobile data.
-* Fixed: Back from a failed payment, the form opens at the payment with "Try again" and keeps the answers.
+* Changed: An order with a total of 0 is stored without a payment (it could not be sent). A Matrix you add new and mark required needs an answer in every row; existing ones keep their rule.
+* Fixed: In the builder, a Save that does not work never loses the form: it says why, keeps your work in the browser and offers it again.
+* Fixed: Every field type was checked for answers that were refused, lost or stored wrong: decimal commas and local digits, percent signs, dates, phone numbers, files, signatures, disabled fields and Conditional Logic.
+* Fixed: After Back, a reload or a failed payment the form has its answers again, with "Try again" at the payment.
+* Fixed: On phones, signing with a finger and opening a form work with speed plugins that delay JavaScript, and a file added to a reply is kept when the network changes.
 * Faster form pages: about a third as many database queries and smaller files.
 * Fixed: Many fixes across forms, e-mails, entries, payments, bookings, right-to-left screens and phones. See CHANGELOG.md.
 

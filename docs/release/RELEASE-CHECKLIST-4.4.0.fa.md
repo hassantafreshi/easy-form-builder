@@ -34,38 +34,38 @@
 | zip | بایت | sha256 | نسخه | حداقل هسته (`v`) | نسبت به 4.3.1 |
 |---|---|---|---|---|---|
 | `access-list.zip` | 54,863 | `ae688358977e051384093727addf97f7a95959dfc08b2529bb447d407410930a` | 1.0.3 (AdnACL) | 4.4.0 | جدید |
-| `address.zip` | 104,590 | `60da26e48298398c23e251ac6719efe135b6ee8e612fc962ebc28421c1b02b95` | 1.0.3 (AdnADR) | 4.4.0 | جدید |
-| `altcha.zip` | 52,388 | `7313bc30bbd0e2221d8b28fe02979489d4e44973025ce868cb31c1a267054567` | 1.0.2 (AdnALT) | 4.4.0 | جدید |
-| `arabicdatepicker.zip` | 111,578 | `0b2e51e99fc68f54a875d716c86443ea1618ca8c1fe1309ef3d00f6907e6f826` | 1.0.4 (AdnADP) | 4.3.1 | تغییر کرده |
-| `autofill.zip` | 840,822 | `3ad3387298812e2b7cb92d707ed64e5bd28e15ffa1eedc1282c12d0c1230400c` | 1.0.1 (AdnATF) | 4.3.1 | تغییر کرده |
+| `address.zip` | 121,482 | `57daded256b2453271a1c8a6edce2f314afd26f558b3f84ebe20e46e664f1ddb` | 1.0.3 (AdnADR) | 4.4.0 | جدید |
+| `altcha.zip` | 52,615 | `6b891d70636f11c4d8966cb5f43f937a2f3a52d9815259bf6ccd268445c118d7` | 1.0.2 (AdnALT) | 4.4.0 | جدید |
+| `arabicdatepicker.zip` | 189,141 | `ef542c43f37ac44c43759c7df8b93477dfb65402240b4ceb00e46a11d3872e55` | 1.0.4 (AdnADP) | 4.3.1 | تغییر کرده |
+| `autofill.zip` | 851,120 | `9c9e1f9237633b0ad201a49a518af3324c12e6b4df6390099a5ec508ded7d2ad` | 1.0.1 (AdnATF) | 4.3.1 | تغییر کرده |
 | `booking.zip` | 6,497 | `2a86586ea124d868e465c5d6eaaa9350fd6627b923a4ae0754975fa3a88ed23f` | — (AdnBEF) | 4.4.0 | جدید |
-| `calc.zip` | 60,298 | `8225ea751da79d1030bab2fb3080a0db046b6846a8eca4e5b79acf3618d485e9` | — (AdnCLC) | 4.4.0 | جدید |
-| `drawing-board.zip` | 14,829 | `3c8c2d8520cee5afd8fdcc36f34b8ca0639523dc405855917bf16b2e58cc8b08` | 1.0.1 (AdnDRW) | 4.4.0 | جدید |
-| `favorite-fields.zip` | 16,018 | `3c30a993bbd5f84042bca53cbc7eb68213468363937c22a2787e07b1c78c113c` | 1.0.1 (AdnFAV) | 4.4.0 | جدید |
-| `fill-blanks.zip` | 16,039 | `d0844e178c5d6489a958a332aa0cd54f978c8fe6caa650b1617bac44a4b6acf1` | 1.0.2 (AdnFIB) | 4.4.0 | جدید |
+| `calc.zip` | 79,162 | `f269b346897fc5761df7ee6a483c09e13113614a092e9431b21dbe14a8ebd1ad` | — (AdnCLC) | 4.4.0 | جدید |
+| `drawing-board.zip` | 19,075 | `0658c383623cb9da71189bfc628f53b041ca7cae49c277f00f02d958061697eb` | 1.0.1 (AdnDRW) | 4.4.0 | جدید |
+| `favorite-fields.zip` | 16,154 | `f5e3e817fbcde7243f735db35a121f4848c9e199b2c57d27b1a42c192435f2c9` | 1.0.1 (AdnFAV) | 4.4.0 | جدید |
+| `fill-blanks.zip` | 20,702 | `b2f23884cef37065c7e91c06e518ddca6ee906761c4ef51f0e93c08b8df181f7` | 1.0.2 (AdnFIB) | 4.4.0 | جدید |
 | `friendly-captcha.zip` | 8,672 | `65a80bdd1cce3a80a5ffc7dfed0eac720251ea9c891c964cb2269f1b36fc4d8c` | — (AdnFRC) | 4.4.0 | جدید |
 | `geo.zip` | 11,860 | `d6d0673ba097954dce67e21e57b5a58bbf65e26699f2b3a329c0bf56e6545120` | — (AdnGEO) | 4.4.0 | جدید |
-| `googlesheet.zip` | 1,566,111 | `54d931243c92cb631c78a69066b8680b1b5487a1d470fe48df849f9e026a68bb` | 1.0.2 (AdnGoS) | 4.3.1 | تغییر کرده |
+| `googlesheet.zip` | 1,572,297 | `96aceae97d9d11ce3ca36de11cf39348ba6fc99222129f65b442ce92876c304e` | 1.0.2 (AdnGoS) | 4.3.1 | تغییر کرده |
 | `hcaptcha.zip` | 8,355 | `b4a87272bb67816bad3ab4c0e7f3eaca64e4c34bdefdcf8e2db984cfe8326d42` | — (AdnHCP) | 4.4.0 | جدید |
-| `human-shield.zip` | 1,148,568 | `5a3aa8dac5c5497413c213704f75ae7b7e239ce1f97853f6a9914fe758fe03e6` | 0.1.4 (AdnHSH) | 4.3.1 | تغییر کرده |
-| `logic.zip` | 533,986 | `13a1c47d6c7c35a82ddf9a8c724e6b24d6fa24960d92fb7874e61c83593c0212` | 1.0.1 (AdnSMF) | 4.4.0 | تغییر کرده |
+| `human-shield.zip` | 1,157,457 | `78c06c878e5fb0756b4d07d1921a32953412eb6cfef337d4b8b26419fc67d63d` | 0.1.4 (AdnHSH) | 4.3.1 | تغییر کرده |
+| `logic.zip` | 559,461 | `23c966b29f3984c51f7524fb29c4b82cf48c1eb0e6390b092f323e24d64d7c70` | 1.0.1 (AdnSMF) | 4.4.0 | تغییر کرده |
 | `mollie.zip` | 28,001 | `6e7eea294a5996fbcc8477b7df2fd1f69d7d591fdc85c17fa3d65d8d7b29655b` | 1.2.1 (AdnMOL) | 4.4.0 | جدید |
 | `offline.zip` | 1,998,551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | — (AdnOF) | 4.3.1 | تغییر کرده |
-| `omise.zip` | 22,717 | `01d8e4a85d3a4f68eff6f252cab44261019046954b17b43840ca19bc76fadb75` | 1.0.1 (AdnOMS) | 4.4.0 | جدید |
-| `paymob.zip` | 42,453 | `6a419464ec3e6276bf610e07c3f8fe434872485d09138f31a5e7b429238b4495` | 1.1.1 (AdnPMB) | 4.4.0 | جدید |
-| `paypal.zip` | 411,973 | `22a10e392cc252837bd87bf67ff5dfb017b06df5a1cdcffadb3ab5aac471f2d4` | 1.0.3 (AdnPAP) | 4.4.0 | تغییر کرده |
-| `payplug.zip` | 27,669 | `67135d09b24aac5b195aa89d10bdba2a195f6b542fb768f67d8d30527a0c5e34` | 1.0.1 (AdnPPG) | 4.4.0 | جدید |
-| `paytabs.zip` | 33,052 | `f4419cff2a92c3fceea77e49886915bc67c6c5ab98087e2c6e80f4f0756f73b0` | 1.0.1 (AdnPTB) | 4.4.0 | جدید |
-| `persiadatepicker.zip` | 10,557 | `5a338a27167507fb970e29194cca41ae93569e5a1c1ec80d1b4b77a49db690d7` | 1.0.4 (AdnPDP) | 4.3.1 | تغییر کرده |
-| `persiapay.zip` | 62,981 | `136f39f1a6818cd080ff12acf9635d014610eae1b032eccd903c4eb2b844c312` | 1.0.9 (AdnPPF) | 4.4.0 | تغییر کرده |
-| `question-captcha.zip` | 13,457 | `9f50ccd3a1e0b6903f9dec4c9d686e22c3225f66008ee10d510c181913a113cf` | 1.0.1 (AdnQCP) | 4.4.0 | جدید |
-| `smssended.zip` | 405,726 | `b75a80811a60ee2f9d7217f631b621d8e4618cf6fbf8c5238fc5d9932b8cb217` | 1.0.1 (AdnSS) | 4.3.1 | تغییر کرده |
-| `stripe.zip` | 788,630 | `3e8f48a020f76fcc199c231e69464163154faf5c49d776c8f894aac645b2f4ee` | 1.0.2 (AdnSPF) | 4.4.0 | تغییر کرده |
-| `tappay.zip` | 24,503 | `4d82c3adbe57c63495355a12b627df68ed3cdbc1da5de241be817d09ad063695` | 1.0.1 (AdnTAP) | 4.4.0 | جدید |
-| `telegram.zip` | 609,274 | `679013beaaaad5d19520ab13c652df23e6badb97eaed23a551e0d1e545f02655` | 1.0.2 (AdnTLG) | 4.3.1 | تغییر کرده |
+| `omise.zip` | 25,564 | `d190c6c2b5769bfcf961789b4ac471b67faa303315e1e74d3ab8339f9a9b7cef` | 1.0.1 (AdnOMS) | 4.4.0 | جدید |
+| `paymob.zip` | 46,525 | `946b4a2560067a46bbd9c5b4739fbd916da2fa075ed4015d3b35944497ad7734` | 1.1.1 (AdnPMB) | 4.4.0 | جدید |
+| `paypal.zip` | 416,446 | `57935aee4cdebca58c1be921061b53091eed2320591d6686bb88708338324969` | 1.0.3 (AdnPAP) | 4.4.0 | تغییر کرده |
+| `payplug.zip` | 30,940 | `130763710fc4a9cebcb6fd346594341404b53bcdba96505e3c9714ffdae06f2e` | 1.0.1 (AdnPPG) | 4.4.0 | جدید |
+| `paytabs.zip` | 36,213 | `890bd5bf272b6b959ec6828e0036a25b509be9c9e6e307ea6295a15914e453aa` | 1.0.1 (AdnPTB) | 4.4.0 | جدید |
+| `persiadatepicker.zip` | 18,283 | `03f79fdac2c3cf700c61765ac06b39b85467c740ed95bafb393ced77a169b5f7` | 1.0.4 (AdnPDP) | 4.3.1 | تغییر کرده |
+| `persiapay.zip` | 71,694 | `81ef5307e613ae6733970543a59c244afcce246c91df8dea6c01c2ae3a46cf83` | 1.0.9 (AdnPPF) | 4.4.0 | تغییر کرده |
+| `question-captcha.zip` | 13,478 | `bb233ac5de805c2fa268d4355e061c5a5b772da3d435ef5034a61f0587b94aad` | 1.0.1 (AdnQCP) | 4.4.0 | جدید |
+| `smssended.zip` | 406,310 | `8eeef636b05cbd5480388c4710431cf6aecfc682238deb78b3a43433237f3115` | 1.0.1 (AdnSS) | 4.3.1 | تغییر کرده |
+| `stripe.zip` | 794,275 | `88753338621d90465c32653f32b817da01fd6d56ebfabef2f92ba04c5fbf7af0` | 1.0.2 (AdnSPF) | 4.4.0 | تغییر کرده |
+| `tappay.zip` | 25,782 | `ff30788ff8e04caf95bfae73019cdc1ef72e358e82c1a290a37c609b729c69c1` | 1.0.1 (AdnTAP) | 4.4.0 | جدید |
+| `telegram.zip` | 610,978 | `205ded7e8dd413005fb05c559dd85d5f7025963eee5ca1200a58d3fed071adc8` | 1.0.2 (AdnTLG) | 4.3.1 | تغییر کرده |
 | `turnstile.zip` | 9,477 | `5d77c9dd5f1cbdc36f61246f30cfb3da6dd18d4fe5ea1b6adc115ff70b71c909` | 1.0.1 (AdnCTS) | 4.4.0 | جدید |
-| `typed-signature.zip` | 112,000 | `3b33e201844dd246d651b117b9326639f18b2af666216e750ac815015e0f168c` | — (AdnTSG) | 4.4.0 | جدید |
-| `xendit.zip` | 37,197 | `66c3ee80fe5dd9e8bf28486f12f9b3eb45ec8c2695d2096ee2c01f88dc293cbf` | 1.1.2 (AdnXND) | 4.4.0 | جدید |
+| `typed-signature.zip` | 115,558 | `b79348776a4da6ca792d792ff5de03e630ea7c2ffb6fcb37348c3d7e87569dcc` | — (AdnTSG) | 4.4.0 | جدید |
+| `xendit.zip` | 39,312 | `98df73e19a35e768508c9d99b03527225b9e1ac8a9b937ff1b16e85afb78531d` | 1.1.2 (AdnXND) | 4.4.0 | جدید |
 
 ### Easy Form Builder Data Tools
 
