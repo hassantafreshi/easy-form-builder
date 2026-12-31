@@ -2775,7 +2775,7 @@ async function efb_apply_saved_rows_efb(fid, rows) {
   for (const [row, el] of phones) if (!(await efb_restore_phone_efb(row, el, fid))) skipped.push(row.id_);
   for (const row of maps) if (!(await window.efbMapsRestore(row, fid))) skipped.push(row.id_); // last: a map may still be loading
   // A field a rule opens was still closed when its answer came before the one that opens it: once more, now that the others stand.
-  const mine = rows.filter((r) => r && Number(r.form_id) === fid), by_rule = efb_rows_efb(fid).filter((f) => f && /^(1|true|on)$/i.test(String(f.lg_off))).map((f) => f.id_);
+  const mine = rows.filter((r) => r && Number(r.form_id) === fid), by_rule = efb_rows_efb(fid).filter((f) => f && efb_on_efb(f.lg_off)).map((f) => f.id_);
   const late = new Set(skipped.concat(shut).filter((id) => by_rule.includes(id))), again = mine.filter((r) => late.has(r.id_));
   if (again.length && again.length < mine.length) {
     await efb_undo_defaults_efb(fid, mine, late); // opened, it shows what the owner had filled in

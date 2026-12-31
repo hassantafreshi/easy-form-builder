@@ -42,13 +42,26 @@ t('page: the sentence names the exact limit', page(el(1), 0.1).at, 0.5);
 
 /* ---------- the panel */
 let said = [];
-const env = { EFBInline, efb_var: { text: { mnvvXXX_: 'bad %s', max: 'Max', min: 'Min', mmlen: '524288', mxlmn: 'min over max', numMaxZeroN: 'zero' } }, alert_message_efb: (a, b) => said.push(b), Number, String, isNaN };
+const core = (() => { const window = { EFBInline }; vm.runInNewContext(read('public/assets/js/payment-core-efb.js'), { window }); return window.efbPayCoreEfb; })();
+const env = { EFBInline, efbPayCoreEfb: core, valj_efb: [{ type: 'payment', currency: 'EUR' }], efb_box_fine_efb: () => {}, efb_box_back_efb: (e, old, label, how) => { e.value = old === undefined ? '' : old; said.push('asked ' + label + ' ' + how); }, efb_var: { text: { mnvvXXX_: 'bad %s', max: 'Max', min: 'Min', mmlen: '524288', mxlmn: 'min over max', numMaxZeroN: 'zero' } }, alert_message_efb: (a, b) => said.push(b), Number, String, isNaN };
+env.window = env;
 vm.createContext(env);
+vm.runInContext(fn(read('includes/admin/assets/js/admin-efb.js'), 'efb_price_box_efb'), env);
 const edit = vm.runInContext('(' + fn(read('includes/admin/assets/js/admin-efb.js'), 'efb_len_edit_efb') + ')', env);
 const run = (row, key, typed) => { said = []; const e = { value: typed }; edit(e, row, key); return [row[key], e.value, said.join()]; };
 t('price: a Max above 524288', run({ type: 'prcfld' }, 'mlen', '2000000'), ['2000000', '2000000', '']);
 t('price: a Min above 524288', run({ type: 'prcfld' }, 'milen', '600000'), ['600000', '600000', '']);
 t('price: 12,50', run({ type: 'prcfld' }, 'milen', '12,50'), ['12.50', '12.50', '']);
+t('price: 1.250 can be two amounts: asked, both named', run({ type: 'prcfld', mlen: '9' }, 'mlen', '1.250'), ['9', '9', 'asked Max 1250.00 / 1.25']);
+t('price: 1.250,50', run({ type: 'prcfld' }, 'mlen', '1.250,50'), ['1250.50', '1250.50', '']);
+t('price: ۱٬۲۵۰٫۵', run({ type: 'prcfld' }, 'mlen', '۱٬۲۵۰٫۵'), ['1250.5', '1250.5', '']);
+t('price: more decimals than the currency has: asked', run({ type: 'prcfld' }, 'milen', '9.999'), [undefined, '', 'asked Min 9999.00']);
+t('price: emptied', run({ type: 'prcfld', milen: '5' }, 'milen', ''), [undefined, '', '']);
+env.valj_efb[0].currency = 'JPY';
+t('¥: 1.250 is 1250, 12,50 is no amount', [run({ type: 'prcfld' }, 'mlen', '1.250'), run({ type: 'prcfld' }, 'mlen', '12,50')], [['1250', '1250', ''], [undefined, '', 'asked Max 1250']]);
+env.valj_efb[0].currency = 'KWD';
+t('KWD: 1.250 has its three decimals', run({ type: 'prcfld' }, 'mlen', '1.250'), ['1.250', '1.250', '']);
+env.valj_efb[0].currency = 'EUR';
 t('number: ۹٫۵', run({ type: 'number' }, 'mlen', '۹٫۵'), ['9.5', '9.5', '']);
 t('number: -10', run({ type: 'number' }, 'milen', '-10'), ['-10', '-10', '']);
 let r = { type: 'number', mlen: '50' };

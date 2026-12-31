@@ -2820,6 +2820,17 @@ function efb_box_back_efb(el, stored, label, formats, msg) {
   el.value = stored === undefined || stored === null ? '' : stored;
   efb_box_note_efb(el, msg ? efb_adm_plain_efb(msg) : t('mnvvXXX_', 'Please enter valid value for the %s field.').replace('%s', () => efb_adm_plain_efb(label)) + (formats ? ' ' + t('ivf', 'Valid formats: %s').replace('%s', () => formats) : ''));
 }
+/** A price as the owner writes it, read once with the form's currency: ¥ has no decimals, so 1.250 is 1250 there. What can be two amounts
+ *  (€ 1.250) or is none in this currency (¥ 12,50) is asked again; the box shows the number that is kept. null: the stored one stays. */
+function efb_price_box_efb(el, stored, label) {
+  const C = window.efbPayCoreEfb, cur = valj_efb[0].currency || 'USD', raw = String(el.value).trim(), minus = /^-/.test(raw) ? '-' : '';
+  let n = el.validity && el.validity.badInput ? null : C && C.typedAmount ? C.typedAmount(raw.replace(/^-/, ''), cur) : EFBInline.readNumber(raw, { money: true });
+  if (n === null) { efb_box_back_efb(el, stored, label, C && C.amountExample ? C.amountExample(raw, cur) : '12.50'); return null; }
+  if (n !== '' && C && C.typedAmount) n = minus + n;
+  if (el.value !== n) el.value = n;
+  efb_box_fine_efb(el);
+  return n;
+}
 /** Earliest and latest day of a date field: a day, 1 = today, empty or 0 = no limit. What cannot be read, or the wrong way round,
  *  is not stored. */
 function efb_day_limit_efb(el, row, key) {
@@ -2877,7 +2888,8 @@ function efb_len_edit_efb(el, row, key) {
   const value = ['number', 'prcfld', 'range'].includes(row.type), other = key === 'mlen' ? 'milen' : 'mlen', text = efb_var.text;
   const back = (msg) => { el.value = row[key] === undefined || row[key] === null ? '' : row[key]; alert_message_efb('', msg, 15, 'warning'); };
   const label = key === 'mlen' ? text.max : text.min;
-  let v = EFBInline.readNumber(el.value, { money: row.type === 'prcfld' });
+  let v = row.type === 'prcfld' ? efb_price_box_efb(el, row[key], label) : EFBInline.readNumber(el.value);
+  if (v === null && row.type === 'prcfld') return;
   if (el.validity && el.validity.badInput) v = null;
   if (v === null || (!value && /[.\-]/.test(v))) { back(String(text.mnvvXXX_).replace('%s', '<b>' + label + '</b>')); return; }
   if (!value && Number(v) > 524288) { back(text.mmlen); return; }
@@ -3628,6 +3640,10 @@ let change_el_edit_Efb = (el) => {
 
         if (el.dataset.tag != 'yesNo' && el.dataset.tag != 'heading' && el.dataset.tag != 'textarea' && el.dataset.tag != 'link') {
           c= sanitize_text_efb(el.value);
+          if (valj_efb[indx].type == 'prcfld' && !/\{/.test(c)) {
+            c = efb_price_box_efb(el, valj_efb[indx].value, efb_var.text.defaultValue);
+            if (c === null) break;
+          }
           if (['number', 'range', 'prcfld'].includes(valj_efb[indx].type) && !/\{/.test(c)) {
             // The start of a number: read as it is written (۱۲, 12,50), kept as the clean number; no number: said, the old one back.
             // Of a slider with two handles: both ends, 20..60 or 20 – 60.
@@ -4540,6 +4556,7 @@ let change_el_edit_Efb = (el) => {
         const ipndx = efb_opt_at_efb(el.dataset.id, el.dataset.parent);
 
         if (ipndx != -1) {
+          if (efb_price_box_efb(el, valj_efb[ipndx].price, efb_var.text.price) === null) break;
           valj_efb[ipndx].price = el.value;
           el.setAttribute('value', valj_efb[ipndx].price);
           el.setAttribute('defaultValue', valj_efb[ipndx].price);

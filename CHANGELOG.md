@@ -36,7 +36,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: amounts are read as people write them (12,50, 1.250,50, ۱۲٫۵, € 1,250.00), and never guessed. Refund repeats the
   amount as it was read before anything is sent ("1,250" gave back 1.25); a discount code keeps a smallest order of
   "50,00" instead of dropping it and working for every order; a donation of 12,50 is taken. Where "1,250" can mean two
-  amounts, or the currency has no such decimals, the box says how to write it.
+  amounts, or the currency has no such decimals, the box says how to write it; so do the prices, the default and the
+  Min / Max of a price in the builder.
 * Fixed: two forms on one page: what a visitor had filled in in the first one is there again after paying (or cancelling)
   the second at the provider.
 * Fixed: after a reload, Back or a "Save and continue later" link, a field a rule opens has the visitor's own answer again,

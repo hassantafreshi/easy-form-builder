@@ -41,6 +41,7 @@ const sb = {
   efb_mask_display_efb: (e, v) => v,
   text_nr_efb: (v) => String(v).replace(/@n#/g, '\n'),
   efb_ascii_digits_efb: (s) => String(s),
+  efb_rows_efb: () => [], efb_on_efb: (v) => v == 1,
   fetchCalls: [],
   setTimeout, clearTimeout, Date, JSON, Math, Number, String, Object, Array, Promise,
 };
