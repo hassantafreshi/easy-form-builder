@@ -16,7 +16,7 @@ const run = async (row, { pad, maps, boxes = [], script = false, sent = [], win 
     efb_var: { text: { enterTheValueThisField: 'required' } }, ajax_object_efm: { text: { partNaVis: 'not available' } }, efb_steps_debug_efb() {}, efb_steps_dom_debug_efb() {}, efb_rpt_rows_for_checks_efb: (r) => r, get_structure_by_form_id_efb: () => rows, efb_rpt_hidden_efb: () => false, efb_file_failed_efb: () => false, efb_advdate_typed_invalid_efb: () => false, efb_rules_active_efb: () => false,
     get_row_sendback_by_id_efb_v4: (id) => store.findIndex((x) => x.id_ === id), efb_get_by_id_in_form_efb: (f, i) => (i === 'f_-message' ? msg : (i === 'f_' ? pad || null : null)), fun_el_select_in_efb: () => false, is_required_value_filled_efb: (r) => !!r.value, show_msg_efb() {}, hide_msg_efb() {}, type_validate_efb: () => false, colorBorderChangerEfb: (c) => c, fun_sendBack_emsFormBuilder: (r) => store.push(r), efb_invalid_step_efb() {} };
   vm.createContext(ctx);
-  vm.runInContext(['efb_na_text_efb', 'efb_part_missing_efb', 'efb_blanks_take_efb', 'fun_validation_efb_v4'].map(grab).join('\n'), ctx);
+  vm.runInContext(['efb_na_text_efb', 'efb_part_missing_efb', 'efb_blanks_take_efb', 'efb_matrix_missing_efb', 'fun_validation_efb_v4'].map(grab).join('\n'), ctx);
   const r = await ctx.fun_validation_efb_v4(7);
   return [r === false ? 'stopped' : 'sent', msg.textContent, (store.find((x) => x.type === 'blanks') || {}).value || ''];
 };

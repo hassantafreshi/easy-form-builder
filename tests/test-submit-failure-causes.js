@@ -60,7 +60,7 @@ const slice = (from, to) => { const a = core.indexOf(from); const b = core.index
 
   // Password rows never reach localStorage.
   const store = {};
-  const s2 = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, window: { addEventListener() {} } };
+  const s2 = { document: { addEventListener() {} }, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, window: { addEventListener() {} } };
   vm.createContext(s2);
   vm.runInContext(slice('function efb_sendback_for_storage_efb', 'function efb_get_error_panel_efb'), s2);
   const rows = [{ id_: 'u', type: 'text', value: 'someone' }, { id_: 'p', type: 'password', value: 'S3cret' }];

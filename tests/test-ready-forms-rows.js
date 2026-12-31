@@ -43,6 +43,6 @@ for (const file of ['admin-efb.js', 'forms-efb.js']) {
   }
   await b.close();
   const src = fs.readFileSync(path.join(L.ROOT, 'includes/class-Emsfb-public.php'), 'utf8');
-  check('2 the server says it so', /'<b>' \. esc_html\( \$_missing_name \) \. '<\/b>: ' \. \$this->lanText\['enterTheValueThisField'\]/.test(src));
+  check('2 the server says it so', /'<b>' \. esc_html\( \$_missing_name \) \. '<\/b>' \. \$_sep \. \$this->lanText\['enterTheValueThisField'\]/.test(src) && /\$_sep = isset\( \$_req_check\['missing_row'\] \) && [^;]+ \? ' ' : ': ';/.test(src));
   done();
 })().catch((e) => { console.log('[FAIL] ' + e.stack); process.exit(1); });
