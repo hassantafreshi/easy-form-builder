@@ -85,5 +85,17 @@ check('R25 guests 2 again: the rule writes 10', totalRow() && Number(totalRow().
 runtime.evaluate(5);
 check('R25 a second evaluation with nothing changed keeps the written 10 (equal value, empty diff)', totalRow() && Number(totalRow().value) === 10, totalRow());
 
+// What the owner put into a disabled field is an answer while no rule writes there, and it is back after one did.
+const own = JSON.parse(JSON.stringify(structure)); own.find((f) => f.id_ === 'total').value = '20';
+valj_efb_new.push({ id: 6, form_structer: own });
+const row6 = (id, value) => ({ id_: id, type: own.find((f) => f.id_ === id).type, value, form_id: 6 }), total6 = () => (sendBack_emsFormBuilder_pub.filter((x) => x.id_ === 'total').map((x) => Number(x.value))).join();
+sendBack_emsFormBuilder_pub.splice(0, 99, row6('total', '20'));
+runtime.init(6); runtime.evaluate(6);
+check("the owner's 20 in a disabled price is sent", total6() === '20', total6());
+sendBack_emsFormBuilder_pub.push(row6('guests', '3')); runtime.evaluate(6);
+check('... 15 while the rule writes there', total6() === '15', total6());
+sendBack_emsFormBuilder_pub.splice(sendBack_emsFormBuilder_pub.findIndex((x) => x.id_ === 'guests'), 1); runtime.evaluate(6); runtime.evaluate(6);
+check('... and 20 again when it no longer does', total6() === '20', total6());
+
 console.log(`\n========================================\nRESULTS: ${pass} passed, ${fail} failed\n========================================`);
 process.exit(fail ? 1 : 0);

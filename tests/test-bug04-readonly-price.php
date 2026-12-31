@@ -153,5 +153,15 @@ $t('7 R26 Pricing::quote() charges the typed base only (5.00 = 500 minor), not t
 $q = Pricing::quote($sec_form, array($guests, $base5), array('field_id' => 'pay'));
 $t('7 R26 3 guests (section shown): base 5 + surcharge 15 = 2000 minor', $q['total_minor'] ?? $q, 2000);
 
+/* 8 What the owner put into a disabled field is an answer also where no rule writes: his value, whatever was sent. */
+if (!class_exists('\\Emsfb\\_Public', false)) eval('namespace Emsfb; class _Public { private function disabled_default_rows_efb() {} }'); // the core that takes such a value
+$own = bug04_form(array('value' => '20'));
+foreach (array('left out' => array(), 'another one sent' => array(array('id_' => 'total', 'type' => 'prcfld', 'value' => '0')), 'as it is' => array(array('id_' => 'total', 'type' => 'prcfld', 'value' => '20'))) as $n => $r) {
+	$p = $v->prepare_submission($own, array_merge(array(array('id_' => 'guests', 'type' => 'number', 'value' => '')), $r));
+	$t("8 the owner's 20 in a disabled price: {$n}", $row_of($p['submitted_values'], 'total')['value'] ?? null, '20');
+}
+$p = $v->prepare_submission($own, array($guests));
+$t('8 ... a rule that writes there comes first', (float) ($row_of($p['submitted_values'], 'total')['value'] ?? 0), 15.0);
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

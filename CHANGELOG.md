@@ -315,6 +315,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the visitor has not filled in are no free order: the form asks for them, at their field.
 * Fixed: a price, or a number a price is worked out from, that the visitor cannot change (a disabled or hidden field) always
   counts with the value the owner gave it.
+* Fixed: in a form with Conditional Logic, what the owner put into a disabled field (a fixed price, a chosen answer) is sent
+  and counted also while no rule writes there, as in a form without rules; before, the field showed it and it was left out.
 * Fixed: a price the owner changes while a visitor has the form open is shown in one sentence, in the total and on Pay, and the
   visitor goes on with it; before, the page went back to the old amount, or to a Pay button without one.
 * Fixed: a visitor who comes back from the payment page, chooses something else and says that he has not paid pays for what is

@@ -256,7 +256,10 @@
       // The server's amount for these answers, where this page's prices are out of date: until something with a price changes.
       el._key = JSON.stringify([q.error, q.field_id, q.items, q.coupon, q.total_minor]);
       if (el._must && el._must.key !== el._key) { el._must = null; status(el, '', ''); }
-      if (el._must) q = el._must.q;
+      if (el._must) {
+         q = el._must.q;
+         if (q.ok) document.querySelectorAll('#body_efb_' + fid + ' .totalpayEfb').forEach(function (n) { n.textContent = fmt(el, q.total_minor, q.currency); }); // the form's own Total field
+      }
       el._q = q;
       if (el._zero && q.ok) { el._zero = false; status(el, '', ''); }
       var cur = q.currency || String((s[0] && s[0].currency) || '').toUpperCase();
