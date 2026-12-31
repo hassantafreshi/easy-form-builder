@@ -419,8 +419,7 @@ class Admin {
 			if ( ! empty( $sup['refund'] ) ) {
 				$left = Money::to_decimal_string( max( 0, $p['amount_minor'] - $p['refunded_minor'] - Service::pending_refunds( $p['id'] ) ), $p['currency'], $p['gateway'] );
 				echo '<label>' . esc_html__( 'Amount', 'easy-form-builder' ) . ' <input type="text" inputmode="decimal" dir="ltr" size="8" id="efbPayRefundAmt" value="' . esc_attr( $left ) . '"' . ( empty( $sup['partial_refund'] ) ? ' readonly' : '' ) . '></label> ';
-				/* translators: %1$s: amount with currency */
-				echo '<button type="button" class="button button-secondary" data-efb-pay="refund" data-confirm="' . esc_attr( __( 'Refund %1$s to the payer? This cannot be undone.', 'easy-form-builder' ) ) . '" data-currency="' . esc_attr( $p['currency'] ) . '">' . esc_html__( 'Refund', 'easy-form-builder' ) . '</button>';
+				echo '<button type="button" class="button button-secondary" data-efb-pay="refund">' . esc_html__( 'Refund', 'easy-form-builder' ) . '</button>';
 			} else {
 				/* translators: %s: gateway name */
 				echo '<p>' . esc_html( self::unsupported_refund_text( $g, $p ) !== '' ? self::unsupported_refund_text( $g, $p ) : sprintf( __( 'This payment method cannot be refunded through the API. Use the %s dashboard.', 'easy-form-builder' ), $g ? $g->label() : $p['gateway'] ) ) . '</p>';
@@ -433,8 +432,7 @@ class Admin {
 			echo '<p class="description">' . esc_html__( 'Use this when the money was given back in the gateway dashboard or by the bank. Nothing is sent to the gateway.', 'easy-form-builder' ) . '</p>';
 			echo '<label>' . esc_html__( 'Amount', 'easy-form-builder' ) . ' <input type="text" inputmode="decimal" dir="ltr" size="8" id="efbPayExtAmt" value="' . esc_attr( $left ) . '"></label> ';
 			echo '<label>' . esc_html__( 'Reason', 'easy-form-builder' ) . ' <input type="text" maxlength="200" size="30" id="efbPayExtReason" required></label> ';
-			/* translators: %1$s: amount with currency */
-			echo '<button type="button" class="button" data-efb-pay="mark_refunded" data-confirm="' . esc_attr( __( 'Record a refund of %1$s made outside Easy Form Builder?', 'easy-form-builder' ) ) . '" data-currency="' . esc_attr( $p['currency'] ) . '">' . esc_html__( 'Mark as refunded', 'easy-form-builder' ) . '</button></details>';
+			echo '<button type="button" class="button" data-efb-pay="mark_refunded">' . esc_html__( 'Mark as refunded', 'easy-form-builder' ) . '</button></details>';
 		}
 		$refunds = Store::refunds( $p['id'] );
 		if ( $refunds ) {
@@ -675,9 +673,19 @@ class Admin {
 			if ( ! $r['ok'] ) wp_send_json_error( array( 'm' => sprintf( /* translators: %s: the error the payment service gave */ __( 'The gateway could not be reached (%s).', 'easy-form-builder' ), $r['error'] ) ) );
 			wp_send_json_success( array( 'm' => self::status_label( $now['status'] ), 'status' => $now['status'] ) );
 		}
+		if ( $do === 'refund' || $do === 'mark_refunded' ) {
+			// The amount as this server reads it is what the question repeats; it comes back in that form, and only that is taken.
+			$raw = isset( $_POST['amount'] ) && is_scalar( $_POST['amount'] ) ? sanitize_text_field( wp_unslash( $_POST['amount'] ) ) : '';
+			$typed = Money::typed( $raw, $p['currency'], $p['gateway'], get_user_locale() );
+			$amt = (string) $typed === '' ? null : Money::from_decimal( $typed, $p['currency'], $p['gateway'] );
+			if ( ! $amt ) wp_send_json_error( array( 'm' => $typed === null ? Money::typed_error( __( 'Amount', 'easy-form-builder' ), $raw, $p['currency'], $p['gateway'] ) : __( 'Please choose a valid amount.', 'easy-form-builder' ), 'code' => 'refund_amount' ) );
+			if ( empty( $_POST['sure'] ) || $typed !== $raw ) {
+				/* translators: %1$s: amount with currency */
+				$ask = $do === 'refund' ? __( 'Refund %1$s to the payer? This cannot be undone.', 'easy-form-builder' ) : __( 'Record a refund of %1$s made outside Easy Form Builder?', 'easy-form-builder' );
+				wp_send_json_success( array( 'ask' => sprintf( $ask, Money::format( $amt, $p['currency'], get_user_locale(), $p['gateway'] ) ), 'amount' => $typed ) );
+			}
+		}
 		if ( $do === 'refund' ) {
-			$amt = isset( $_POST['amount'] ) ? Money::from_decimal( sanitize_text_field( wp_unslash( $_POST['amount'] ) ), $p['currency'], $p['gateway'] ) : null;
-			if ( $amt === null ) wp_send_json_error( array( 'm' => __( 'Please choose a valid amount.', 'easy-form-builder' ) ) );
 			$r = Service::refund( $p, $amt, isset( $_POST['reason'] ) ? sanitize_text_field( wp_unslash( $_POST['reason'] ) ) : '', get_current_user_id() );
 			if ( ! $r['ok'] ) {
 				$u = $r['error'] === 'unsupported' ? self::unsupported_refund_text( Registry::get( $p['gateway'] ), $p ) : '';
@@ -686,8 +694,6 @@ class Admin {
 			wp_send_json_success( array( 'm' => ! empty( $r['pending'] ) ? __( 'The refund was requested. It counts once the gateway confirms it.', 'easy-form-builder' ) : __( 'Refunded', 'easy-form-builder' ), 'status' => Store::get( $p['id'] )['status'] ) );
 		}
 		if ( $do === 'mark_refunded' ) {
-			$amt = isset( $_POST['amount'] ) ? Money::from_decimal( sanitize_text_field( wp_unslash( $_POST['amount'] ) ), $p['currency'], $p['gateway'] ) : null;
-			if ( $amt === null ) wp_send_json_error( array( 'm' => __( 'Please choose a valid amount.', 'easy-form-builder' ) ) );
 			$r = Service::record_external_refund( $p, $amt, isset( $_POST['reason'] ) ? sanitize_text_field( wp_unslash( $_POST['reason'] ) ) : '', get_current_user_id() );
 			if ( ! $r['ok'] ) wp_send_json_error( array( 'm' => Service::refund_message( $r, $p ), 'code' => 'refund_' . $r['error'] ) );
 			wp_send_json_success( array( 'm' => __( 'Recorded as refunded.', 'easy-form-builder' ), 'status' => Store::get( $p['id'] )['status'] ) );
@@ -771,10 +777,14 @@ class Admin {
 			. 'root.addEventListener("click",function(e){var b=e.target.closest("[data-efb-pay]");if(!b)return;var box=b.closest(".efb-pay-actions")||b.closest("p");var msg=box?box.querySelector(".efb-pay-msg"):null;var d=new FormData();d.append("action","efb_pay_action");d.append("do",b.getAttribute("data-efb-pay"));'
 			. 'var a=b.closest(".efb-pay-actions");d.append("nonce",(a&&a.getAttribute("data-nonce"))||b.getAttribute("data-nonce")||"");if(a)d.append("id",a.getAttribute("data-id"));if(b.getAttribute("data-gateway")){d.append("gateway",b.getAttribute("data-gateway"));d.append("mode",b.getAttribute("data-mode"));}'
 			. 'var act=b.getAttribute("data-efb-pay");if(b.getAttribute("data-action-id"))d.append("action_id",b.getAttribute("data-action-id"));'
-			. 'if(act==="refund"){var amt=document.getElementById("efbPayRefundAmt");var v=amt?amt.value:"";if(!window.confirm(b.getAttribute("data-confirm").replace("%1$s",v+" "+b.getAttribute("data-currency"))))return;d.append("amount",v);}'
-			. 'if(act==="mark_refunded"){var ea=document.getElementById("efbPayExtAmt"),er=document.getElementById("efbPayExtReason");var ev=ea?ea.value:"";if(er&&!er.value.trim()){er.focus();if(er.reportValidity)er.reportValidity();return;}if(!window.confirm(b.getAttribute("data-confirm").replace("%1$s",ev+" "+b.getAttribute("data-currency"))))return;d.append("amount",ev);d.append("reason",er?er.value:"");}'
+			// Refunds: the first answer is the question with the amount as it was read, the second request is the refund.
+			. 'var ab=act==="refund"?document.getElementById("efbPayRefundAmt"):act==="mark_refunded"?document.getElementById("efbPayExtAmt"):null;if(ab)d.append("amount",ab.value);'
+			. 'if(act==="mark_refunded"){var er=document.getElementById("efbPayExtReason");if(er&&!er.value.trim()){er.focus();if(er.reportValidity)er.reportValidity();return;}d.append("reason",er?er.value:"");}'
 			. 'if(act==="sub_cancel"&&!window.confirm(b.getAttribute("data-confirm")))return;'
 			. 'if(act==="refund_settle"){if(!window.confirm(b.getAttribute("data-confirm")))return;d.append("refund",b.getAttribute("data-refund"));d.append("to",b.getAttribute("data-to"));}'
-			. 'b.disabled=true;fetch(' . wp_json_encode( admin_url( 'admin-ajax.php' ) ) . ',{method:"POST",credentials:"same-origin",body:d}).then(function(r){return r.json();}).then(function(j){b.disabled=false;if(msg)msg.textContent=(j&&j.data&&j.data.m)||"";if(j&&j.success&&act!=="test_connection"&&act!=="gateway_action")setTimeout(function(){location.reload();},700);}).catch(function(){b.disabled=false;});});})();' );
+			. 'var go=function(){b.disabled=true;fetch(' . wp_json_encode( admin_url( 'admin-ajax.php' ) ) . ',{method:"POST",credentials:"same-origin",body:d}).then(function(r){return r.json();}).then(function(j){b.disabled=false;var o=(j&&j.data)||{};if(msg)msg.textContent=o.m||"";'
+			. 'if(o.ask){ab.value=o.amount;ab.removeAttribute("aria-invalid");if(window.confirm(o.ask)){d.set("amount",o.amount);d.append("sure","1");go();}return;}'
+			. 'if(o.code==="refund_amount"&&ab){ab.setAttribute("aria-invalid","true");ab.focus();return;}'
+			. 'if(j&&j.success&&act!=="test_connection"&&act!=="gateway_action")setTimeout(function(){location.reload();},700);}).catch(function(){b.disabled=false;});};go();});})();' );
 	}
 }

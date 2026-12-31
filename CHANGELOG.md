@@ -22,6 +22,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   a copy, an export and an import. The switch is in the field's panel: "Every row needs an answer".
 * Changed: "Suggestions while typing" holds 500 lines of 200 characters (200 lines of 100 before). What is too much is
   said, and the box keeps it to copy from.
+* Fixed: amounts are read as people write them (12,50, 1.250,50, ۱۲٫۵, € 1,250.00), and never guessed. Refund repeats the
+  amount as it was read before anything is sent ("1,250" gave back 1.25); a discount code keeps a smallest order of
+  "50,00" instead of dropping it and working for every order; a donation of 12,50 is taken. Where "1,250" can mean two
+  amounts, or the currency has no such decimals, the box says how to write it.
 * Changed: a form gives each visitor 7 uploads an hour more than 3 per file, so a fourth take or choice does not lock
   it; the ceilings (60 for a visitor, 200 for an address) are the same. The message says whether this visitor or the
   network sent too many files, or that the site could not store the file (Site Health then tells the owner).

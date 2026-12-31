@@ -154,10 +154,13 @@ class Admin_Coupons {
 		wp_print_inline_script_tag( '(function(){document.querySelectorAll(".efb-cpn-del").forEach(function(f){f.addEventListener("submit",function(e){var b=f.querySelector("[data-efb-confirm]");if(b&&!window.confirm(b.getAttribute("data-efb-confirm")))e.preventDefault();});});})();' );
 	}
 
-	/** One money list (amounts or minimums): currency + amount rows, two empty rows to add more. */
-	private static function money_rows( $name, $legend, $help, array $vals, array $curs ) {
+	/**
+	 * One money list (amounts or minimums): currency + amount rows, two empty rows to add more. A string in $vals is what the
+	 * owner typed (after a refused save); $bad: the currency of the box to correct, its sentence stands below it.
+	 */
+	private static function money_rows( $name, $legend, $help, array $vals, array $curs, $bad = null ) {
 		$rows = array();
-		foreach ( $vals as $cur => $m ) $rows[] = array( (string) $cur, Money::to_decimal_string( (int) $m, (string) $cur ) );
+		foreach ( $vals as $cur => $m ) $rows[] = array( (string) $cur, is_string( $m ) ? $m : Money::to_decimal_string( (int) $m, (string) $cur ), $bad === (string) $cur );
 		$rows[] = array( '', '' );
 		if ( count( $rows ) < 2 ) $rows[] = array( '', '' );
 		$hid = 'efbCpn_' . $name . '_help';
@@ -169,7 +172,8 @@ class Admin_Coupons {
 			$list = $curs;
 			if ( $r[0] !== '' && ! in_array( $r[0], $list, true ) ) $list[] = $r[0];
 			foreach ( $list as $c ) echo '<option value="' . esc_attr( $c ) . '"' . selected( $r[0], $c, false ) . '>' . esc_html( $c ) . '</option>';
-			echo '</select><label for="' . esc_attr( $vid ) . '">' . esc_html__( 'Amount', 'easy-form-builder' ) . '</label><input type="text" inputmode="decimal" dir="ltr" id="' . esc_attr( $vid ) . '" name="' . esc_attr( $name ) . '_val[]" value="' . esc_attr( $r[1] ) . '" size="10"></div>';
+			echo '</select><label for="' . esc_attr( $vid ) . '">' . esc_html__( 'Amount', 'easy-form-builder' ) . '</label><input type="text" inputmode="decimal" dir="ltr" id="' . esc_attr( $vid ) . '" name="' . esc_attr( $name ) . '_val[]" value="' . esc_attr( $r[1] ) . '" size="10"' . ( empty( $r[2] ) ? '' : ' aria-invalid="true" aria-describedby="efbCpnErr"' ) . '></div>';
+			if ( ! empty( $r[2] ) ) echo '<div class="efb-notice notice notice-error inline" role="alert" id="efbCpnErr"><p>' . esc_html( $r[0] === '' ? self::error_text( 'amounts' ) : Money::typed_error( $legend, $r[1], $r[0] ) ) . '</p></div>';
 		}
 		echo '</fieldset>';
 	}
@@ -190,19 +194,14 @@ class Admin_Coupons {
 		$in = $back ? $back['in'] : array();
 		$v = function ( $k, $def = '' ) use ( $in ) { return isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ? (string) $in[ $k ] : $def; };
 		$kind = $v( 'kind', $c ? $c['kind'] : 'percent' );
-		$amounts = $back ? ( is_array( $in['amounts'] ?? null ) ? array_map( function ( $d ) { return $d; }, $in['amounts'] ) : array() ) : ( $c ? $c['amounts'] : array() );
+		$amounts = $back ? ( is_array( $in['amounts'] ?? null ) ? $in['amounts'] : array() ) : ( $c ? $c['amounts'] : array() );
 		$mins = $back ? ( is_array( $in['min_amounts'] ?? null ) ? $in['min_amounts'] : array() ) : ( $c ? $c['min_amounts'] : array() );
-		if ( $back ) {
-			// Typed decimals back to minor units for money_rows() (an unreadable one stays out).
-			$conv = function ( $list ) { $o = array(); foreach ( $list as $cur => $d ) { $m = Money::from_decimal( $d, $cur ); if ( $m !== null && $m > 0 ) $o[ $cur ] = $m; } return $o; };
-			$amounts = $conv( $amounts );
-			$mins = $conv( $mins );
-		}
 		$forms_on = array_filter( array_map( 'intval', explode( ',', $v( 'forms', $c ? (string) $c['forms'] : '' ) ) ) );
 		$err = $back ? (string) $back['error'] : '';
+		$at = $err === 'amount' && isset( $back['at'] ) ? explode( ':', (string) $back['at'] ) + array( '', '' ) : array( '', null );
 		echo '<p><a href="' . esc_url( self::url() ) . '">← ' . esc_html__( 'All discount codes', 'easy-form-builder' ) . '</a></p>';
 		echo '<h3>' . esc_html( $c ? sprintf( /* translators: %s: the discount code */ __( 'Edit %s', 'easy-form-builder' ), $c['code'] ) : __( 'Add a discount code', 'easy-form-builder' ) ) . '</h3>';
-		if ( $err !== '' ) echo '<div class="efb-notice notice notice-error inline" role="alert" id="efbCpnErr"><p>' . esc_html( self::error_text( $err ) ) . '</p></div>';
+		if ( $err !== '' && $err !== 'amount' ) echo '<div class="efb-notice notice notice-error inline" role="alert" id="efbCpnErr"><p>' . esc_html( self::error_text( $err ) ) . '</p></div>';
 		if ( $c ) {
 			/* translators: %1$s: times used, %2$s: number of payments not finished yet */
 			echo '<p class="description">' . esc_html( sprintf( __( 'Used %1$s times; %2$s payments not finished yet hold a use.', 'easy-form-builder' ), number_format_i18n( $c['used'] ), number_format_i18n( $c['held'] ) ) ) . '</p>';
@@ -218,9 +217,9 @@ class Admin_Coupons {
 		echo '<p class="efb-cpn-pct" data-efb-kind="percent"><label for="efbCpnPct">' . esc_html__( 'Percentage off (%)', 'easy-form-builder' ) . '</label><br><input type="text" inputmode="decimal" dir="ltr" id="efbCpnPct" name="percent" size="8" value="' . esc_attr( $v( 'percent', $c && $c['kind'] !== 'fixed' ? rtrim( rtrim( number_format( $c['value'] / 100, 2, '.', '' ), '0' ), '.' ) : '' ) ) . '"' . $bad( 'percent' ) . '></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $bad() gives a fixed attribute string or ''
 		$curs = self::currencies();
 		echo '<div data-efb-kind="fixed">';
-		self::money_rows( 'amounts', __( 'Amount off, per currency', 'easy-form-builder' ), __( 'The code works on forms in these currencies only.', 'easy-form-builder' ), $amounts, $curs );
+		self::money_rows( 'amounts', __( 'Amount off, per currency', 'easy-form-builder' ), __( 'The code works on forms in these currencies only.', 'easy-form-builder' ), $amounts, $curs, $at[0] === 'amounts' ? $at[1] : null );
 		echo '</div>';
-		self::money_rows( 'min_amounts', __( 'Smallest order (optional)', 'easy-form-builder' ), __( 'The code works when the items cost at least this much, before tax and fees.', 'easy-form-builder' ), $mins, $curs );
+		self::money_rows( 'min_amounts', __( 'Smallest order (optional)', 'easy-form-builder' ), __( 'The code works when the items cost at least this much, before tax and fees.', 'easy-form-builder' ), $mins, $curs, $at[0] === 'min_amounts' ? $at[1] : null );
 		echo '<div class="efb-cpn-grid">';
 		echo '<p><label for="efbCpnStarts">' . esc_html__( 'First day (optional)', 'easy-form-builder' ) . '</label><br><input type="date" id="efbCpnStarts" name="starts" value="' . esc_attr( $v( 'starts', $c ? self::day( $c['starts_at'] ?? '' ) : '' ) ) . '"' . $bad( 'starts' ) . '></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $bad() gives a fixed attribute string or ''
 		echo '<p><label for="efbCpnEnds">' . esc_html__( 'Last day (optional)', 'easy-form-builder' ) . '</label><br><input type="date" id="efbCpnEnds" name="ends" value="' . esc_attr( $v( 'ends', $c ? self::day( $c['ends_at'] ?? '' ) : '' ) ) . '"' . $bad( 'ends' ) . '></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $bad() gives a fixed attribute string or ''
@@ -255,7 +254,9 @@ class Admin_Coupons {
 			foreach ( $cur as $i => $c ) {
 				$c = Currency::code( is_scalar( $c ) ? sanitize_text_field( wp_unslash( (string) $c ) ) : '' );
 				$v = isset( $val[ $i ] ) && is_scalar( $val[ $i ] ) ? sanitize_text_field( wp_unslash( (string) $val[ $i ] ) ) : '';
-				if ( $c !== '' && trim( $v ) !== '' && ! isset( $out[ $c ] ) ) $out[ $c ] = trim( $v );
+				$v = trim( $v );
+				if ( $v === '' || ( $out[ $c ] ?? '' ) === $v ) continue;
+				$out[ isset( $out[ $c ] ) ? '' : $c ] = $v; // no currency, or one that has its amount already: Coupons::sanitize() asks for it
 				if ( count( $out ) >= 20 ) break;
 			}
 			return $out;
@@ -274,7 +275,7 @@ class Admin_Coupons {
 		$in = self::input( $_POST );
 		$r = Coupons::plan_ok() ? Coupons::save( $in, $id ) : array( 'ok' => false, 'error' => 'plan' );
 		if ( empty( $r['ok'] ) ) {
-			set_transient( 'efb_cpn_back_' . get_current_user_id(), array( 'id' => $id, 'in' => $in, 'error' => (string) $r['error'] ), 300 );
+			set_transient( 'efb_cpn_back_' . get_current_user_id(), array( 'id' => $id, 'in' => $in, 'error' => (string) $r['error'], 'at' => (string) ( $r['at'] ?? '' ) ), 300 );
 			wp_safe_redirect( self::url( array( 'coupon' => $id ? $id : 'new' ) ) );
 			exit;
 		}

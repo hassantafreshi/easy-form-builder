@@ -1147,7 +1147,9 @@ class Field {
 
 	/** The donation row of the field as submitted: [id_, name, type, value] or null (no amount). */
 	public static function submitted_row( array $item, array $f ) {
-		$v = isset( $item['value'] ) && is_scalar( $item['value'] ) ? self::decimal( (string) $item['value'] ) : '';
+		$v = isset( $item['value'] ) && is_scalar( $item['value'] ) ? (string) $item['value'] : '';
+		// The page sends the clean number; one that was open before the update sends 12,50 as it was typed.
+		$v = self::decimal( self::decimal( $v ) !== '' ? $v : (string) Money::typed( $v, '' ) );
 		if ( $v === '' ) return null;
 		return array( 'id_' => (string) $f['id_'], 'name' => isset( $f['name'] ) ? (string) $f['name'] : '', 'type' => (string) $f['type'], 'value' => $v, 'amount' => isset( $f['amount'] ) ? $f['amount'] : '' );
 	}

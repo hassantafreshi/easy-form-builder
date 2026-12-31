@@ -294,10 +294,13 @@
 
    /* ---- donation and methods --- */
 
+   function cur0(el) { return ((structure(el.getAttribute('data-formid')) || [{}])[0] || {}).currency || ''; }
    function setDonation(el, value) {
       var row = fieldRow(el);
       if (!row || typeof fun_sendBack_emsFormBuilder !== 'function') return;
-      var v = C().latinDigits(String(value || '')).trim();
+      var raw = String(value == null ? '' : value).replace(/\u200B/g, '').trim(), v = C().typedAmount(raw, cur0(el), gw(el).exponents);
+      el._odd = v === null ? raw : '';
+      if (v === null) v = raw + '\u200B'; // no amount: kept as typed, and nothing reads it as one
       var fid = el.getAttribute('data-formid');
       try {
          var i = sendBack_emsFormBuilder_pub.findIndex(function (x) { return x && x.id_ === row.id_ && Number(x.form_id) === Number(fid); });
@@ -645,8 +648,8 @@
          return;
       }
       if (q && !q.ok && q.error === 'pwyw_out_of_range') {
-         status(el, T('invalidAmt'), 'error');
-         var f = el.querySelector('[data-pf-other]') || el.querySelector('[data-pf-preset]');
+         var f = el.querySelector('[data-pf-other]') || el.querySelector('[data-pf-preset]'), lab = el.querySelector('.efb-pf-other-t');
+         status(el, el._odd && lab ? T('format').replace('%1$s', lab.textContent.trim()).replace('%2$s', C().amountExample(el._odd, cur0(el), gw(el).exponents)) : T('invalidAmt'), 'error');
          if (f) f.focus();
          return;
       }

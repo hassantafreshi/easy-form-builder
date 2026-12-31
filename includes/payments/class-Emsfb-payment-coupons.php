@@ -99,7 +99,8 @@ class Coupons {
 	}
 
 	/**
-	 * The admin's input as a row, or ['error' => key]. In: code, kind (percent|fixed), percent ('12.5'), amounts
+	 * The admin's input as a row, or ['error' => key] ('amount' with 'at' => 'min_amounts:EUR': the box that is no clear
+	 * amount; a code never works without the smallest order its owner typed). In: code, kind (percent|fixed), percent ('12.5'), amounts
 	 * {CUR: '10.00'}, min_amounts {CUR: '50'}, starts / ends ('Y-m-d', site time; ends is the last valid day),
 	 * max_uses, per_email, forms ('1,4'), active, note.
 	 */
@@ -108,32 +109,37 @@ class Coupons {
 		if ( $code === '' ) return array( 'error' => 'code' );
 		$kind = isset( $in['kind'] ) && $in['kind'] === 'fixed' ? 'fixed' : 'percent';
 		$row = array( 'code' => $code, 'kind' => $kind, 'value' => 0, 'currency' => '', 'min_total' => 0 );
-		$money = function ( $list ) {
+		$at = '';
+		$money = function ( $k ) use ( $in, &$at ) {
 			$out = array();
+			$list = isset( $in[ $k ] ) ? $in[ $k ] : array();
 			if ( ! is_array( $list ) ) return $out;
 			foreach ( $list as $cur => $v ) {
-				$cur = Currency::code( $cur );
-				$d = Field::decimal( is_scalar( $v ) ? (string) $v : '' );
-				if ( $cur === '' || $d === '' ) continue;
-				$m = Money::from_decimal( $d, $cur );
-				if ( $m !== null && $m > 0 ) $out[ $cur ] = $m;
+				$d = Money::typed( $v, $cur );
+				if ( $d === '' ) continue;
+				$c = Currency::code( $cur );
+				if ( $d === null || $c === '' ) { if ( $at === '' ) $at = $k . ':' . $c; continue; }
+				$m = Money::from_decimal( $d, $c );
+				if ( $m > 0 ) $out[ $c ] = $m;
 				if ( count( $out ) >= 20 ) break;
 			}
 			return $out;
 		};
 		if ( $kind === 'percent' ) {
-			$p = Field::scaled( isset( $in['percent'] ) ? $in['percent'] : '', 2 );
+			$p = Field::scaled( Money::typed( isset( $in['percent'] ) ? $in['percent'] : '', '' ), 2 );
 			if ( ! $p || $p > 10000 ) return array( 'error' => 'percent' );
 			$row['value'] = $p;
 			$row['amounts'] = '';
 		} else {
-			$a = $money( isset( $in['amounts'] ) ? $in['amounts'] : array() );
+			$a = $money( 'amounts' );
+			if ( $at !== '' ) return array( 'error' => 'amount', 'at' => $at );
 			if ( ! $a ) return array( 'error' => 'amounts' );
 			$row['amounts'] = wp_json_encode_efb_pay( $a );
 			$row['currency'] = (string) key( $a );
 			$row['value'] = (int) reset( $a );
 		}
-		$mins = $money( isset( $in['min_amounts'] ) ? $in['min_amounts'] : array() );
+		$mins = $money( 'min_amounts' );
+		if ( $at !== '' ) return array( 'error' => 'amount', 'at' => $at );
 		$row['min_amounts'] = $mins ? wp_json_encode_efb_pay( $mins ) : '';
 		$tz = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
 		foreach ( array( 'starts' => array( 'starts_at', '00:00:00' ), 'ends' => array( 'ends_at', '23:59:59' ) ) as $k => $spec ) {
@@ -164,7 +170,7 @@ class Coupons {
 	public static function save( array $in, $id = 0 ) {
 		global $wpdb;
 		$row = self::sanitize( $in );
-		if ( isset( $row['error'] ) ) return array( 'ok' => false, 'error' => $row['error'] );
+		if ( isset( $row['error'] ) ) return array( 'ok' => false ) + $row;
 		$other = self::find( $row['code'] );
 		if ( $other && (int) $other['id'] !== (int) $id ) return array( 'ok' => false, 'error' => 'exists' );
 		$row['updated_at'] = Store::now();

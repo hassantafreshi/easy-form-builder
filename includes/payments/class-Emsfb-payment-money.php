@@ -91,6 +91,68 @@ class Money {
 		return $neg ? -$n : $n;
 	}
 
+	/** The languages that write 12,50 and 1.250. Twin of commaPage() in inline-efb.js. */
+	private static function comma_locale( $l ) {
+		return preg_match( '/^(de|es|it|nl|pt|tr|id|da|el|ro|hr|sl|sr|vi|fr|ru|pl|cs|sv|nb|nn|fi|uk|sk|hu|bg|lt|lv|et|kk|uz|az|ka|be|mk|sq|bs|is)([-_]|$)/i', (string) $l )
+			&& ! preg_match( '/^(de[-_]CH|es[-_](MX|US|DO|GT|PA|PE|PR|SV|HN|NI))/i', (string) $l );
+	}
+
+	/**
+	 * An amount as a person writes it (12,50 · 1.250,50 · ۱۲٫۵ · € 1,250.00) in the currency's own form: '1250.00'. '' for an empty
+	 * box, null for what is no amount of the currency (12,50 JPY). Money is never guessed: one sign before exactly three
+	 * digits ("1,250") is a thousands sign where the language $locale writes it so (the caller repeats the amount), else null;
+	 * without $locale always null. A currency without decimals has only thousands signs there, and a point is the decimal
+	 * sign of one with three (our boxes write it so). The signs are read as EFBInline.readNumber() does.
+	 */
+	public static function typed( $v, $currency, $gateway = '', $locale = '' ) {
+		if ( ! is_scalar( $v ) || is_bool( $v ) ) return null;
+		$raw = (string) $v;
+		$s = strtr( $raw, array( '٫' => "\x01", '٬' => "'", '،' => ',', '，' => ',', '．' => '.', '’' => "'", '`' => "'" ) );
+		$s = preg_replace( array( '/[\x{00AD}\x{061C}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2069}\x{FEFF}]/u', '/[\s\x{00A0}\x{2007}\x{2009}\x{202F}]+/u' ), array( '', ' ' ), self::latin_digits( $s ) );
+		if ( ! is_string( $s ) ) return null;
+		$own = Currency::code( $currency );
+		$own = '(?:\p{Sc}|' . ( $own !== '' ? $own : '[%٪]' ) . ')'; // a percentage has no currency
+		$s = trim( preg_replace( "/^ ?$own ?| ?$own ?\$/u", '', $s ) );
+		if ( $s === '' ) return trim( $raw ) === '' ? '' : null;
+		if ( preg_match( '/[۰-۹٠-٩]/u', $raw ) ) $s = preg_replace( '/^(\d+)\/(\d+)$/', "$1\x01$2", $s ); // ۱۲/۵ is how Persian writes 12.5
+		if ( ! preg_match( "/^[\d ,.'\x01]{1,40}$/", $s ) || ! preg_match( '/\d/', $s ) ) return null;
+		$e = Currency::exponent( $currency, $gateway );
+		$marks = preg_replace( '/\d/', '', $s );
+		$last = substr( $marks, -1 );
+		$group = function ( $t, $m ) { return (bool) preg_match( '/^(?!0+\D)\d{1,3}(?:' . preg_quote( $m, '/' ) . '\d{3})+$|^\d{1,2}(?:' . preg_quote( $m, '/' ) . '\d{2})+' . preg_quote( $m, '/' ) . '\d{3}$/', $t ); };
+		$head = $s;
+		$tail = '';
+		if ( $last !== '' && strpos( ",.\x01", $last ) !== false && substr_count( $marks, $last ) === 1 ) {
+			$cut = $last === "\x01" || strlen( $marks ) > 1 || ! $group( $s, $last );
+			if ( ! $cut && $e > 0 && ! in_array( Currency::code( $currency ), array( 'IRR', 'IRT' ), true ) ) { // rial and toman: nobody writes decimals
+				if ( $e > 2 && $last === '.' ) $cut = true;
+				elseif ( $e > 2 || (string) $locale === '' || ( $last === '.' ) !== self::comma_locale( $locale ) ) return null;
+			}
+			if ( $cut ) list( $head, $tail ) = explode( $last, $s, 2 );
+		}
+		$g = preg_replace( '/\d/', '', $head );
+		if ( $g !== '' ) {
+			if ( trim( $g, $g[0] ) !== '' || $g[0] === "\x01" || ! $group( $head, $g[0] ) ) return null;
+			$head = str_replace( $g[0], '', $head );
+		}
+		$head = ltrim( $head, '0' );
+		$tail = rtrim( $tail, '0' );
+		if ( strlen( $head ) > 12 || strlen( $tail ) > $e || preg_match( '/\D/', $tail ) ) return null;
+		return ( $head === '' ? '0' : $head ) . ( $e > 0 ? '.' . str_pad( $tail, $e, '0' ) : '' );
+	}
+
+	/** The sentence at a box whose amount typed() did not take: how it is written, with the person's own digits. */
+	public static function typed_error( $label, $v, $currency, $gateway = '' ) {
+		$ex = array( '1250' );
+		if ( is_scalar( $v ) && preg_match( '/^\D*([1-9]\d{0,2})[.,](\d{3})\D*$/', self::latin_digits( (string) $v ), $m ) ) { // both ways to read 1,250
+			$ex = array( $m[1] . $m[2] );
+			if ( strlen( rtrim( $m[2], '0' ) ) <= Currency::exponent( $currency, $gateway ) ) $ex[] = $m[1] . '.' . $m[2];
+		}
+		foreach ( $ex as $i => $x ) $ex[ $i ] = self::to_decimal_string( (int) self::from_decimal( $x, $currency, $gateway ), $currency, $gateway );
+		/* translators: %1$s: the field name, %2$s: an example of the right format */
+		return sprintf( __( 'The %1$s field is not in the correct format (example: %2$s).', 'easy-form-builder' ), $label, implode( ' / ', $ex ) );
+	}
+
 	/** 12500 in KWD → '12.500'; 1250 in EUR → '12.50'; 500 in JPY → '500'. */
 	public static function to_decimal_string( $minor, $currency, $gateway = '' ) {
 		$minor = (int) $minor;

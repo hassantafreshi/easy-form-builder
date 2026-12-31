@@ -91,6 +91,31 @@
       if (next >= 5) n++;
       return neg ? -n : n;
    }
+   /**
+    * An amount as a person types it, clean ('12.50'; '' for an empty box); null: no amount of this currency (12,50 JPY).
+    * Money is never guessed: one sign before exactly three digits ("1,250") is read as the page's language writes it, and
+    * only as a thousands sign; ask (a box that repeats no amount): null. Twin: Money::typed().
+    */
+   function typedAmount(v, currency, exps, ask) {
+      var s = String(v == null ? '' : v), e = exponent(currency, exps), I = root && root.EFBInline, c = currencyCode(currency);
+      if (c) s = s.replace(new RegExp('^\\s*' + c + '\\b|\\b' + c + '\\s*$'), '');
+      var one = /\u066B/.test(s) ? null : /^\D*([1-9]\d{0,2})([.,\u060C\uFF0C\uFF0E])(\d{3})\D*$/.exec(latinDigits(s));
+      var n = I && I.readNumber ? I.readNumber(s, { money: true }) : latinDigits(ptrim(s)).replace(/^(\d+),(\d+)$/, '$1.$2');
+      if (one && n !== null) {
+         var point = /[.\uFF0E]/.test(one[2]);
+         if (e === 0 || /^IR[RT]$/.test(currencyCode(currency))) return one[1] + one[3];
+         if (e > 2 && point) return one[1] + '.' + one[3];
+         if (ask || e > 2 || String(n).indexOf('.') !== -1) return null;
+      }
+      if (n === null || (n !== '' && !/^\d+(\.\d*)?$/.test(n))) return null;
+      return (n.split('.')[1] || '').replace(/0+$/, '').length > e ? null : n;
+   }
+   /** Both ways to read "1,250", as an example for the sentence at the box. Twin: Money::typed_error(). */
+   function amountExample(v, currency, exps) {
+      var m = /^\D*([1-9]\d{0,2})[.,](\d{3})\D*$/.exec(latinDigits(String(v))), ex = ['1250'];
+      if (m) { ex = [m[1] + m[2]]; if (m[2].replace(/0+$/, '').length <= exponent(currency, exps)) ex.push(m[1] + '.' + m[2]); }
+      return ex.map(function (x) { return toDecimal(fromDecimal(x, currency, exps), currency, exps); }).join(' / ');
+   }
    function toDecimal(minor, currency, exps) {
       minor = Math.trunc(Number(minor) || 0);
       var e = exponent(currency, exps);
@@ -1160,7 +1185,7 @@
       sanitizeKey: sanitizeKey, resolve: resolve, texts: texts, css: css, html: html, esc: esc,
       contrast: contrast, autoText: autoText, darken: darken, presets: presets, decimal: decimal,
       i18nDecode: i18nDecode, i18nEncode: i18nEncode, b64urlEncode: b64urlEncode, b64urlDecode: b64urlDecode,
-      exponent: exponent, fromDecimal: fromDecimal, toDecimal: toDecimal, format: format, latinDigits: latinDigits,
+      exponent: exponent, fromDecimal: fromDecimal, typedAmount: typedAmount, amountExample: amountExample, toDecimal: toDecimal, format: format, latinDigits: latinDigits,
       quote: quote, donationMinor: donationMinor, adjust: adjust, part: part, scaled: scaled, recurringOf: recurringOf, recurringMisfit: recurringMisfit, INTERVALS: INTERVALS
    };
    if (typeof module !== 'undefined' && module.exports) module.exports = core;

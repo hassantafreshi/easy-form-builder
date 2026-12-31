@@ -480,8 +480,9 @@
     */
    var AMOUNTS = { pf_fixed: 1, pf_default: 1, pf_min: 1, pf_max: 1, pf_presets: 1, pay_tax_rate: 100, pay_fee_pct: 20, pay_fee_fixed: 1, pay_setup_fee: 1 };
    var NUMBERS = { pay_recur_count: [2, 100], pay_trial_days: [1, 365] };
+   function currency() { return ((rows() || [{}])[0] || {}).currency || ''; }
    function readAmount(k, v) {
-      var I = root.EFBInline, one = function (x) { return I && I.readNumber ? I.readNumber(x, { ask: true, money: k.indexOf('pct') === -1 && k !== 'pay_tax_rate' }) : core().latinDigits(String(x)).trim(); };
+      var I = root.EFBInline, one = function (x) { return AMOUNTS[k] === 1 ? core().typedAmount(x, currency(), null, true) : I && I.readNumber ? I.readNumber(x, { ask: true }) : core().latinDigits(String(x)).trim(); };
       if (k !== 'pf_presets') return one(v);
       v = String(v).trim();
       var list = (/[;؛]/.test(v) ? v.split(/[;؛]/) : /[,،]\s/.test(v) ? v.split(/[,،]\s+/) : v.split(/[,،]/)).filter(function (x) { return x.trim() !== ''; }).map(one);
@@ -509,7 +510,7 @@
       var lab = document.querySelector('label[for="' + el.id + '"]'), max = NUMBERS[k] ? NUMBERS[k][1] : AMOUNTS[k], num = n === null ? NaN : Number(n);
       if (num > max && max > 1) boxError(el, PT('mxcplen', 'Please enter a number that is less than or equal to NN').replace('NN', max));
       else if (NUMBERS[k] && num < NUMBERS[k][0]) boxError(el, PT('mcplen', 'Please enter a number that is greater than or equal to NN.').replace('NN', NUMBERS[k][0]));
-      else boxError(el, PT('mskFormat_', 'The %1$s field is not in the correct format (example: %2$s).').replace('%1$s', lab ? lab.textContent : '').replace('%2$s', k === 'pf_presets' ? '10, 12.50, 1500' : NUMBERS[k] ? String(NUMBERS[k][0]) : '12.50'));
+      else boxError(el, PT('mskFormat_', 'The %1$s field is not in the correct format (example: %2$s).').replace('%1$s', lab ? lab.textContent : '').replace('%2$s', k === 'pf_presets' ? (core().exponent(currency()) ? '10, 12.50, 1500' : '10, 100, 1500') : NUMBERS[k] ? String(NUMBERS[k][0]) : AMOUNTS[k] === 1 ? core().amountExample(typed, currency()) : '12.50'));
    }
 
    function handle(e) {

@@ -62,6 +62,8 @@ class Frontend {
 			'goOn'       => Service::newer( __( 'The earlier payment was not confirmed. You can pay again now; if it arrives after all, it is shown here and the site owner is told.', 'easy-form-builder' ) ),
 			'noPayment'  => __( 'We could not find an open payment for this form. If you have already paid, please do not pay again: contact the site owner with your payment receipt.', 'easy-form-builder' ),
 			'invalidAmt' => __( 'Please choose a valid amount.', 'easy-form-builder' ),
+			/* translators: %1$s: the field name, %2$s: an example of the right format */
+			'format'     => __( 'The %1$s field is not in the correct format (example: %2$s).', 'easy-form-builder' ),
 			'noAmount'   => __( 'There is nothing to pay yet. Please choose an amount.', 'easy-form-builder' ),
 			'titleOk'    => __( 'Payment successful', 'easy-form-builder' ),
 			'titleFail'  => __( 'Payment not completed', 'easy-form-builder' ),
