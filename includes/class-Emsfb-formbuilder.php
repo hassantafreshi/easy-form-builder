@@ -1082,7 +1082,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					'<option value="%s" id="%s" data-iso="%s" data-isoc="%s" data-id="%s" data-op="%s" class="efb %s emsFormBuilder_v efb"  data-formid="%s" %s>%s</option>',
 					esc_attr($i->value),
 					esc_attr($i->id_),
-					esc_attr($i->s2),
+					esc_attr($i->s2 ?? ''),
 					esc_attr($iso_country),
 					esc_attr($i->id_),
 					esc_attr($i->id_),

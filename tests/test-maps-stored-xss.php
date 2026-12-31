@@ -58,7 +58,7 @@ t_xss('maps branch filters $item before building $validated_item',
 t_xss('maps branch still validates lat/lng are numeric',
 	strpos($maps_slice, "is_numeric(\$value['lat']) == false || is_numeric(\$value['lng']) == false") !== false);
 t_xss('maps branch still enforces the marker count against the saved field',
-	strpos($maps_slice, "if (\$c != \$f['mark'])") !== false);
+	strpos($maps_slice, "if (\$c != (\$f['mark'] ?? 0))") !== false);
 
 /* filter_attributes_by_type_efb intentionally never sanitizes 'value' —
  * document that invariant so the maps branch (and any future array-valued

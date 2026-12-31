@@ -89,7 +89,7 @@ class _Public {
 	private $efb_conditional_upload_ids = array();
 	private $upload_code_efb = '';
 	/* F06: advdate context of one submission, its refusal code and the rows the commit filters see. */
-	private $advdate_ctx_efb = array();
+	private $advdate_ctx_efb = array('values' => array(), 'ignored' => array(), 'form_id' => 0);
 	private $advdate_code_efb = '';
 	private $advdate_rows_efb = array();
 	private $advdate_committed_efb = false;
@@ -2883,7 +2883,7 @@ public function check_nonce_permission_efb($request) {
 			'somethingWentWrongPleaseRefresh', 'pleaseMakeSureAllFields', 'enterTheValueThisField', 'PleaseFillForm', 'bkXpM_', 'bkFlM_', 'mnvvXXX_', 'ptrnMmm_', 'ptrnMmx_', 'payment', 'error403', 'errorSiteKeyM',
 			'errorCaptcha', 'captchaExpired', 'cpChallenge', 'replyTooMany', 'pleaseEnterVaildValue', 'createAcountDoneM', 'uraatn', 'incorrectUP', 'sentBy', 'newPassM', 'done', 'surveyComplatedM', 'error405', 'errorSettingNFound', 'errorMRobot',
 			'clcdetls', 'vmgs', 'youRecivedNewMessage', 'WeRecivedUrM', 'thankRegistering', 'welcome', 'thankSubscribing', 'thankDonePoll', 'thankFillForm', 'trackNo', 'fernvtf', 'msgdml', 'newMessageReceived','sxnlex','snotfound','response','fform','msgSndBut','smsWPN',
-			'surveyResults', 'responses', 'submitBlocked', 'enterValidDate',
+			'surveyResults', 'responses', 'submitBlocked', 'enterValidDate', 'on', 'off',
 			/* F01 input masks: server messages for masked fields. */
 			'mskFormat_', 'mskChecksum_', 'mskRule_', 'mskIncomplete_', 'mskRange_',
 			/* F11 form gate (Form_Gate::message() reads them through text_efb() too). */
@@ -3275,6 +3275,7 @@ public function check_nonce_permission_efb($request) {
 			);
 
 			$_efb_is_conditional_logic_active = false;
+			$efb_logic_result = []; // a form without rules: read below as well
 			if ( ! empty( $_efb_logic_prepared['is_conditional'] ) ) {
 				$_efb_is_conditional_logic_active = true;
 				$submitted_values = isset( $_efb_logic_prepared['submitted_values'] ) && is_array( $_efb_logic_prepared['submitted_values'] )
@@ -8971,7 +8972,7 @@ public function check_nonce_permission_efb($request) {
 								$item['value'] = \efb_text_field($item['value']);
 								array_filter($form_fields_array, function ($fr) use ($item, &$validated_item, &$is_valid) {
 									if (isset($fr['id_']) && isset($item['id_']) && $fr['id_'] == $item['id_']) {
-										$item['value'] = $item['value'] == '1' ?   $fr['on'] : $fr['off'];
+										$item['value'] = $item['value'] == '1' ? ($fr['on'] ?? $this->lanText['on'] ?? 'On') : ($fr['off'] ?? $this->lanText['off'] ?? 'Off'); // a switch whose words were never changed may have none
 										$validated_item = $item;
 										$is_valid = 1;
 										return;
@@ -9021,7 +9022,7 @@ public function check_nonce_permission_efb($request) {
 									$is_valid = 1;
 									$t = strpos($item['type'], 'pay');
 									if (gettype($t) != 'boolean') {
-										$item['price'] = $f['price'];
+										$item['price'] = $f['price'] ?? 0;
 									}
 									if ($form_condition == 'booking') {
 										// SPLIT §9.1: the frozen expiry check (efb_choice_option_state: the Booking add-on may decide).
@@ -9041,7 +9042,7 @@ public function check_nonce_permission_efb($request) {
 							break;
 						case 'r_matrix':
 							$is_valid = 0;
-							$item['value'] = \efb_text_field($item['value']);
+							$item['value'] = \efb_text_field($item['value'] ?? '');
 							$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 							/* A loose comparison let "3 anything" through as a score. */
 							if (!is_array($item) || !is_string($item['value'] ?? null) || preg_match('/^[1-5]$/', trim($item['value'])) !== 1) {
@@ -9050,7 +9051,7 @@ public function check_nonce_permission_efb($request) {
 								wp_send_json_success($response, 200);
 							}
 							$is_valid = 1;
-							$item['name'] = $f['value'];
+							$item['name'] = $f['value'] ?? '';
 							$item['label'] = "";
 							foreach ($form_fields_array as $k => $v) {
 								if ($v['type'] == 'table_matrix' && $v['id_'] == $item['id_']) {
@@ -9350,7 +9351,7 @@ public function check_nonce_permission_efb($request) {
 							}
 							$item['value'] = $markers;
 							$validated_item = $is_valid ? $item : null;
-							if ($c != $f['mark']) {
+							if ($c != ($f['mark'] ?? 0)) {
 								$is_valid = 0;
 								$validated_item = null;
 								$error_message = $this->lanText['mnvvXXX_'];

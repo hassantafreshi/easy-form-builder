@@ -12,6 +12,8 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  *  7 a date outside the owner's limits, or of a year or day the calendar has not, is refused with a sentence that says which;
  *  8 a password is measured as it was typed; only dots of it are stored.
  *  9 a payment form with the older Persia Pay field: every answer once, also the payment's own row.
+ * 10 no PHP notice for any field type, also when the row of the form has only an id, a type and a name (written by an
+ *    assistant or an import); a switch without words of its own is stored as On / Off, as the page shows it.
  *
  * Run: php tests/test-visitor-rows-wp.php
  */
@@ -153,6 +155,23 @@ $tx = array('id_' => 'tx', 'type' => 'text', 'name' => 'Name', 'value' => 'Sara'
 $ids = static function ($rows) use ($pub, $form) { return array_column($pub->validate_rows_efb($form, $rows)['rows'], 'id_'); };
 t('9 every answer once', $ids(array($tx)), array('tx'));
 t('9 ... also the payment row', $ids(array(array('id_' => 'payment', 'type' => 'payment', 'name' => 'payment', 'amount' => 0, 'value' => '10'), $tx)), array('tx', 'payment'));
+
+/* 10 a form whose rows hold only the least */
+$seen = array(); $sent = 0;
+set_error_handler(static function ($n, $m, $f, $l) use (&$seen) { $seen[] = basename($f) . ":$l $m"; return true; });
+foreach (\Emsfb\Form_Package::known_types() as $ty) foreach (array('form', 'payment') as $kind) foreach (array('1', 'One', '2026-05-05') as $v) {
+	if ($ty === 'r_matrix' && $v !== '1') continue; // an answer no page sends ends the request
+	$pub->prepare_validation_efb(0); $sent++;
+	$pub->validate_rows_efb(array(array('type' => $kind, 'steps' => 1), array('id_' => '1', 'type' => 'step'), array('id_' => 'q', 'type' => $ty, 'name' => 'Q'), $opt('o1', 'q', 'One')),
+		array(array('id_' => 'q', 'type' => $ty, 'value' => $v, 'id_ob' => 'o1', 'name' => 'Q', 'amount' => '1')));
+}
+restore_error_handler();
+t("10 no notice in $sent answers", array_values(array_unique($seen)), array());
+$words = static function ($v, $own = array()) use ($run) { return $run(array(array('id_' => 's', 'type' => 'switch', 'name' => 'News') + $own), array(array('id_' => 's', 'type' => 'switch', 'name' => 'News', 'value' => $v)))[1]; };
+t('10 a switch without words: On and Off are stored', array($words('1'), $words('0')), array(array(__('On', 'easy-form-builder')), array(__('Off', 'easy-form-builder'))));
+t('10 a switch with words of its own keeps them', array($words('1', array('on' => 'Yes', 'off' => 'No')), $words('0', array('on' => 'Yes', 'off' => 'No'))), array(array('Yes'), array('No')));
+$src = (string) file_get_contents(dirname(__DIR__) . '/includes/class-Emsfb-public.php');
+t('10 a form without rules has an (empty) result of its rules: a free order reads it', preg_match('/\$efb_logic_result = \[\];[^\n]*\n\s*if \( ! empty\( \$_efb_logic_prepared\[/', $src), 1);
 
 echo "\nRESULTS: $passed passed, $failed failed\n";
 exit($failed ? 1 : 0);
