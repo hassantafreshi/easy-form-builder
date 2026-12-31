@@ -107,6 +107,14 @@ foreach (array('select', 'multiselect') as $type) {
 }
 remove_filter('posts_pre_query', $give);
 t('5 a saved choice with a code: the sign the browser sends is the same', array_slice($run(array(array('id_' => 's', 'type' => 'select', 'name' => 'S'), $opt('s1', 's', 'Caf&eacute;&nbsp;&#8211; bar')), array(array('id_' => 's', 'type' => 'select', 'name' => 'S', 'value' => "Caf\u{e9}\u{a0}\u{2013} bar"))), 0, 1), array(true));
+foreach (array('select', 'multiselect') as $type) {
+	$end = $type === 'multiselect' ? '@efb!' : '';
+	$pick = static function ($saved, $sent) use ($run, $opt, $type, $end) { return array_slice($run(array(array('id_' => 's', 'type' => $type, 'name' => 'S', 'dyn_src' => 'posts'), $opt('s1', 's', $saved)), array(array('id_' => 's', 'type' => $type, 'name' => 'S', 'value' => $sent . $end))), 0, 2); };
+	t("5 $type: < and > of a choice, which the page sends as wide signs", array($pick('1 < 2', "1 \u{FF1C} 2")[0], $pick('3 > 2', "3 \u{FF1E} 2")[0], $pick('1 < 2', "1 \u{FF1C} 3")[0]), array(true, true, false));
+	t("5 $type: a choice saved as \"Tea &amp;amp; Co\" is stored as text", array($pick('Tea &amp; Co', 'Tea & Co')[1], $pick('Tea &amp; Co', 'Tea &amp; Co')[1]), array(array('Tea & Co' . $end), array('Tea & Co' . $end)));
+	t("5 $type: codes that would make markup stay codes", preg_match('/[<>]/', implode('', array_merge($pick('&lt;img src=x&gt;', '<img src=x>')[1], $pick('&lt;b&gt;x&lt;/b&gt;', '&lt;b&gt;x&lt;/b&gt;')[1], $pick('&amp;lt;b&amp;gt;', '&amp;lt;b&amp;gt;')[1]))), 0);
+}
+foreach (array('radio', 'checkbox') as $type) t("5 $type: \"Tea &amp;amp; Co\" is stored as text, markup codes stay codes", array($run(array(array('id_' => 's', 'type' => $type, 'name' => 'S'), $opt('s1', 's', 'Tea &amp; Co')), array(array('id_' => 's', 'type' => $type, 'name' => 'S', 'id_ob' => 's1', 'value' => 'x')))[1], $run(array(array('id_' => 's', 'type' => $type, 'name' => 'S'), $opt('s1', 's', '&lt;b&gt;x')), array(array('id_' => 's', 'type' => $type, 'name' => 'S', 'id_ob' => 's1', 'value' => 'x')))[1]), array(array('Tea & Co'), array('&lt;b&gt;x')));
 $r = $run(array(array('id_' => 's', 'type' => 'select', 'name' => 'S'), $opt('s1', 's', 'Tea')), array(array('id_' => 's', 'type' => 'select', 'name' => 'S', 'value' => 'Coffee')));
 t('5 a choice that is gone: refused, and the sentence says so', array($r[0], $r[2], strpos($r[3], 'no longer available') !== false), array(false, 's', true));
 

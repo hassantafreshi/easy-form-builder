@@ -8903,7 +8903,7 @@ public function check_nonce_permission_efb($request) {
 								array_filter($form_fields_array, function ($fr, $ki) use (&$item, &$validated_item, &$is_valid, &$form_fields_array, $form_condition, &$error_message, $radio_parent_efb, $f) {
 									// F05: the chosen option must be one of this field's own options (an option id of another field was accepted).
 									if (isset($fr['id_']) && isset($item['id_ob']) && $fr['id_'] == $item['id_ob'] && (string) ($fr['parent'] ?? '') === $radio_parent_efb) {
-										$item['value'] = $fr['value'];
+										$item['value'] = self::option_answer_efb($fr['value']);
 										$is_valid = 1;
 										/* strpos() finds "pay" at offset 0 of "payRadio", and
 										 * 0 != false is false - so the saved price was never
@@ -8985,7 +8985,7 @@ public function check_nonce_permission_efb($request) {
 									/* The saved option's own text, as for radio: the browser's
 									 * label is only a claim, and any text sent with a real
 									 * option id used to be stored as the answer. */
-									$item['value'] = isset($f['value']) && is_string($f['value']) ? $f['value'] : $this->sanitize_value_efb($item['value'],'option');
+									$item['value'] = isset($f['value']) && is_string($f['value']) ? self::option_answer_efb($f['value']) : $this->sanitize_value_efb($item['value'],'option');
 									$validated_item = $item;
 									$is_valid = 1;
 									$t = strpos($item['type'], 'pay');
@@ -9082,7 +9082,8 @@ public function check_nonce_permission_efb($request) {
 									// choices with the same text each takes one of them (both used to take both, 2 became 4).
 									foreach ($rs as $k => $v) {
 										if (!$this->same_option_text_efb($fr['value'], $v)) continue;
-										$validated_item = $validated_item . $v . '@efb!';
+										$own_efb = self::option_answer_efb($fr['value']);
+										$validated_item = $validated_item . (strpbrk($own_efb, '<>') === false ? $own_efb : $v) . '@efb!';
 										unset($rs[$k]);
 										break;
 									}
@@ -9119,7 +9120,7 @@ public function check_nonce_permission_efb($request) {
 								array_filter($form_fields_array, function ($fr, $ki) use ($item, &$validated_item, &$is_valid, &$form_fields_array, $form_condition, &$error_message, $f) {
 									if (isset($item['type'])  && $fr['type'] == "option" && isset($fr['value']) && isset($item['value']) && $this->same_option_text_efb($fr['value'], $item['value']) &&  $fr['parent'] == $item['id_']) {
 										$is_valid = 1;
-										$item['value'] = $fr['value'];
+										$item['value'] = self::option_answer_efb($fr['value']);
 										// PAY-2: the stored price.
 										if ($f['type'] === 'paySelect' && isset($fr['price'])) $item['price'] = $fr['price'];
 										$validated_item = $item;
@@ -9492,6 +9493,7 @@ public function check_nonce_permission_efb($request) {
 							if (isset($item['value'])) {
 								$is_valid = 1;
 								$item['value'] = \efb_text_field($item['value']);
+								if ($f['type'] === 'payMultiselect') $item['value'] = implode('@efb!', array_map(array(__CLASS__, 'option_answer_efb'), explode('@efb!', $item['value'])));
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 								// Mask gate: replaces the length-only check for masked fields (F01).
 								if (!empty($f['mask_preset']) && is_array($item) && class_exists('\\Emsfb\\Masks')) {
@@ -11309,10 +11311,19 @@ public function check_nonce_permission_efb($request) {
 		if (!is_scalar($saved) || !is_scalar($sent)) return false;
 		if ((string) $saved === (string) $sent) return true;
 		// Both cleaned the way the sent text already is, so tags or doubled spaces in a saved choice make no difference.
-		$text = static function ($s) { return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(\efb_text_field($s), ENT_QUOTES | ENT_HTML5, 'UTF-8'))); };
+		// The page sends "<" and ">" as their wide signs (sanitize_text_efb()).
+		$text = static function ($s) { return trim((string) preg_replace('/\s+/u', ' ', str_replace(array("\u{FF1C}", "\u{FF1E}"), array('<', '>'), html_entity_decode(\efb_text_field($s), ENT_QUOTES | ENT_HTML5, 'UTF-8')))); };
 		$saved = $text($saved);
 		return $saved !== '' && $saved === $text($sent);
 	}
+	/** The text of a saved choice as an answer: "Tea &amp; Co" is "Tea & Co"; one that would hold < or > keeps its codes. */
+	private static function option_answer_efb($v) {
+		$v = (string) $v;
+		if (strpos($v, '&') === false) return $v;
+		$t = html_entity_decode($v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		return preg_match('/[<>]|&#?\w+;/', $t) ? $v : $t;
+	}
+
 	public function dedupe_by_id_and_ob_efb(array $rows): array {
     $seen = [];
     $out  = [];

@@ -245,6 +245,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   because the 0 after the country code was taken as a digit. The 0 is now the 0 the box already shows; the same for
   every country with such a 0.
   Test: tests/test-phone-mask-country-code.js.
+* Fixed: a Dropdown filled from posts, tags or a CSV list takes a choice with "<" or ">" ("1 < 2"; every answer was
+  refused with "One of your choices is no longer available"). A choice with "&" is stored as the visitor reads it:
+  Multiple Select and the Support template's Dropdown stored "Tea &amp; Co".
+  Tests: `tests/test-visitor-rows-wp.php`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.
