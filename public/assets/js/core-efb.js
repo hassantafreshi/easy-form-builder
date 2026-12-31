@@ -522,6 +522,8 @@ function efb_init_fields_in_efb(root) {
         else fun_total_pay_efb(form_id)
       }else if (el.type != "submit") {
         switch (el.type) {
+          case 'date':
+            if (!el.closest('.d-none')) break; // a shown one is read at Next / Send
           case "text":
           case 'email':
           case 'number':
@@ -5673,7 +5675,7 @@ function efb_advdate_typed_invalid_efb(row, form_id) {
   if (!row || (row.type !== 'advdate' && row.type !== 'mobile')) return false; // QA2-002: a typed mobile number refused at its field too
   const el = efb_get_by_id_in_form_efb(form_id, `${row.id_}_`);
   const to = row.type === 'advdate' ? efb_get_by_id_in_form_efb(form_id, `${row.id_}_to`) : null; // the last day of a range
-  if (!el || (String(el.value || '').trim() === '' && !(to && String(to.value || '').trim() !== ''))) return false;
+  if (!el || el.disabled || (String(el.value || '').trim() === '' && !(to && String(to.value || '').trim() !== ''))) return false;
   return get_row_sendback_by_id_efb_v4(row.id_, form_id) === -1;
 }
 
@@ -5705,7 +5707,7 @@ function efb_mobile_rules_efb(el, ms) {
 async function efb_mobile_read_efb(el, judge) {
   const id = el.dataset.vid, form_id = el.dataset.formid || 0;
   const ob = (get_structure_by_form_id_efb(form_id) || []).find((x) => x && x.id_ === id);
-  if (!ob || el.disabled) return true;
+  if (!ob) return true;
   const asPlus = efb_ascii_digits_efb(el.value).replace(/^\s*00(?=[\s-]*[1-9])/, '+'); // 0044… is +44…
   if (asPlus !== el.value) el.value = asPlus;
   const at = get_row_sendback_by_id_efb_v4(id, form_id);
@@ -5739,6 +5741,7 @@ async function efb_mobile_read_efb(el, judge) {
     }
     if (!ok && !judge && !efb_mobile_no_rules_efb) { settle(null); return null; }
   }
+  if (!ok && el.disabled) { settle(null); return true; } // the owner's number is none: left out, it stops nobody
   if (!ok) {
     settle(false);
     el.dataset.efbMob = 'no';
@@ -5938,6 +5941,13 @@ async function fun_validation_efb_v4(form_id) {
     // F06: an advanced date typed but refused keeps its own message at the field.
     if (row > 1 && current_s_efb == valj_efb[row].step && efb_advdate_typed_invalid_efb(valj_efb[row], form_id)) {
       if (state == true) { state = false; idi = valj_efb[row].id_; name_field = valj_efb[row].name; }
+      continue;
+    }
+    // A value nobody can change stops nobody: one its own rules refuse is left out by the server too.
+    const shut_efb = row > 1 && current_s_efb == valj_efb[row].step ? efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_`) : null;
+    if (shut_efb && shut_efb.type !== 'file' && String(shut_efb.value || '').trim() !== '' && (shut_efb.disabled || (shut_efb.readOnly && (valj_efb[row].disabled == true || (window.EfbRules && EfbRules.isReadonly(valj_efb[row])))))) {
+      efb_clear_field_error_efb(shut_efb);
+      if (s === -1 && valj_efb[row].required == true) await fun_sendBack_emsFormBuilder({ id_: valj_efb[row].id_, name: valj_efb[row].name, id_ob: shut_efb.id, amount: valj_efb[row].amount, type: valj_efb[row].type, value: shut_efb.value, session: sessionPub_emsFormBuilder, form_id: form_id });
       continue;
     }
     const masked_row_efb = row > 1 && typeof valj_efb[row].mask_preset === 'string' && valj_efb[row].mask_preset !== '';

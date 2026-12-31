@@ -584,6 +584,8 @@
 
   /* Inputs whose default / placeholder holds tags the HTML could not carry (data-st-value / data-st-ph). */
   function bindDefaults(fid, ctx, rootEl) {
+    // A box nobody can change shows what the server stores for it: its own title of the page, the address without parameters.
+    var own = Object.assign({}, ctx, { page: Object.assign({}, ctx.page, { title: str((ctx.post || {}).title), url: str(ctx.page.url).split('?')[0] }) });
     each(rootEl, '[data-st-ph]', function (el) {
       var v = resolve(el.getAttribute('data-st-ph'), ctx, 'text', 'placeholder');
       if (el.getAttribute('placeholder') !== v) el.setAttribute('placeholder', v);
@@ -593,7 +595,7 @@
       // Never over what the visitor typed (or a restored draft): only an empty field or our own earlier value.
       var cur = el.value, last = el.getAttribute('data-st-last') || '';
       if (cur !== '' && cur !== last) return;
-      var v = resolve(el.getAttribute('data-st-value'), ctx, 'text', 'default');
+      var v = resolve(el.getAttribute('data-st-value'), el.disabled || el.readOnly ? own : ctx, 'text', 'default');
       if (el.tagName === 'TEXTAREA') v = v.replace(/@n#/g, '\n');
       if (el.getAttribute('type') === 'number' || el.getAttribute('data-num') === '1') v = shown(el, number(el, v));
       if (v === '' || cur === v) return;
@@ -602,9 +604,10 @@
       fire(el, fid);
     });
   }
+  function send(el, fid) { return fire(el, fid); }
   function fire(el, fid) {
     try {
-      if (typeof handle_change_event_efb_v4 === 'function') { handle_change_event_efb_v4(el, fid); return; }
+      if (typeof handle_change_event_efb_v4 === 'function') return handle_change_event_efb_v4(el, fid);
     } catch (e) {}
     try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e2) {}
   }
@@ -657,17 +660,30 @@
       var vals = q[r.prefill_key];
       if (!vals || !vals.length) return;
       if (r.disabled == 1 || r.disabled === true) return;
-      var ok = setField(fid, r, fields[r.id_] || { options: [] }, vals, rootEl);
+      var box = root.EfbRules && root.EfbRules.isReadonly(r) ? byId(rootEl, r.id_ + '_') : null, before = box ? box.value : '';
+      var ok = setField(fid, r, fields[r.id_] || { options: [] }, vals, rootEl, function () {
+        var known = (rowsG() || []).some(function (x) { return x && x.id_ === r.id_ && Number(x.form_id) === Number(fid); });
+        if (box && !known) undo(fid, r, box, before); // nobody could correct it; the server does the same
+        else if (known && (r.prefill_lock === '1' || r.prefill_lock === 1)) lock(r, rootEl); // a refused value stays open to be corrected
+      });
       if (ok) {
         (prefilled[fid] = prefilled[fid] || {})[r.id_] = true;
         done.push(r.id_);
-        if (r.prefill_lock === '1' || r.prefill_lock === 1) lock(r, rootEl);
       }
     });
     return done;
   }
+  /* A value of the address a read-only field refuses is taken back. */
+  function undo(fid, r, box, before) {
+    box.value = before;
+    box.removeAttribute('data-efb-prefilled');
+    delete prefilled[fid][r.id_];
+    if (typeof efb_clear_field_error_efb === 'function') efb_clear_field_error_efb(box);
+    fire(box, fid);
+  }
   function byId(rootEl, id) { var el = doc.getElementById(id); return el && rootEl.contains(el) ? el : null; }
-  function setField(fid, r, f, vals, rootEl) {
+  function setField(fid, r, f, vals, rootEl, after) {
+    var fire = function (e, i) { Promise.resolve(send(e, i)).then(after); };
     var type = r.type, el = byId(rootEl, r.id_ + '_'), one = cleanValue(vals[vals.length - 1]);
     if (inArr(['text', 'firstName', 'lastName', 'email', 'tel', 'url', 'textarea', 'address_line', 'postalcode', 'mobile'], type)) {
       if (!el || one === '') return false;

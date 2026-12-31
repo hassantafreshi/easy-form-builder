@@ -22,21 +22,30 @@
     const R = root.EfbRules;
     return on(r.hidden) || on(r.disabled) || (!!R && typeof R.isReadonly === 'function' && !!R.isReadonly(r));
   }
-  function hasDefault(r) {
-    if (r.prefill_key && r.prefill_key !== '0') return true;
+  /* The field starts with a value for every visitor (the page's address fills it only for those who come with the link).
+   * names: the texts and ids a list's default can name (null = not known here). */
+  function hasDefault(r, names) {
     if (NO_DEFAULT.indexOf(r.type) !== -1) return false;
-    return Array.isArray(r.value) ? r.value.some(flat) : text(r.value) !== '';
+    const all = [].concat(r.value).filter((v) => text(v) !== '').map(String);
+    if (LISTS.indexOf(r.type) !== -1) return names === null ? all.length > 0 : all.some((v) => names.indexOf(v) !== -1);
+    return all.some(sure);
+  }
+  /* A default that is never empty: words, or a tag every page fills in; not only {get:…}, {cookie:…} or {user:…} without a fallback. */
+  function sure(v) {
+    const S = root.EFBSmart;
+    if (v.indexOf('{') === -1 || !S || typeof S.parse !== 'function') return true;
+    return S.parse(v).some((p) => (p.t === 'text' ? p.v.trim() !== '' : String(p.fb || '').trim() !== '' || ['date', 'form', 'site'].indexOf(p.ns) !== -1));
   }
 
   /** The problems of a form's rows, in their order: [{code, id, dataId, name, n}] ("formSet" is the form's settings). */
   function problems(rows) {
     const out = [];
     if (!Array.isArray(rows) || !rows[0] || typeof rows[0] !== 'object') return out;
-    const r0 = rows[0], kids = {}, bare = {}, grp = {}, opens = {};
+    const r0 = rows[0], kids = {}, names = {}, bare = {}, grp = {}, opens = {};
     if (r0.thank_you === 'rdrct' && ['', 'null', 'undefined'].indexOf(text(r0.rePage)) !== -1) out.push({ code: 'redirect', id: 'formSet', dataId: 'formSet', name: '' });
     rows.forEach((r, i) => {
       if (i < 1 || !r || typeof r !== 'object') return;
-      if (r.type === 'option' || r.type === 'r_matrix') { const box = text(r.value) !== '' ? kids : bare; box[r.parent] = (box[r.parent] || 0) + 1; }
+      if (r.type === 'option' || r.type === 'r_matrix') { const box = text(r.value) !== '' ? kids : bare; box[r.parent] = (box[r.parent] || 0) + 1; if (box === kids) (names[r.parent] = names[r.parent] || []).push(String(r.value), String(r.id_)); }
       if (r.cmp_grp && (on(r.addr_lookup) || on(r.addr_locate) || r.addr_copy_from)) grp[r.cmp_grp] = 1;
     });
     arr(r0.logic_rules).forEach((rule) => {
@@ -53,7 +62,8 @@
       if (['conturyList', 'country', 'stateProvince', 'statePro'].indexOf(r.type) !== -1) above = true;
       if (list && n < 1) put('nochoice');
       if (list && bare[r.id_]) put('emptychoice');
-      if (on(r.required) && !(list && n < 1) && closed(r) && !hasDefault(r) && !autofill && !opens[r.id_] && !(r.cmp_grp && grp[r.cmp_grp])) put('closed');
+      if (on(r.required) && !(list && n < 1) && closed(r) && !hasDefault(r, dyn ? null : names[r.id_] || []) && !autofill && !opens[r.id_] && !(r.cmp_grp && grp[r.cmp_grp])) put('closed');
+      if (on(r.disabled) && r.prefill_key && r.prefill_key !== '0') put('keyoff');
       if (r.type === 'maps' && on(r.required) && 'mark' in r && Number(r.mark) < 1) put('mapshow');
       if (r.type === 'advdate' && root.efbCalUnreadEfb && root.efbCalUnreadEfb(r.id_)) put('unread', root.efbCalUnreadEfb(r.id_));
       if (r.type === 'date' && /^\d{4}-/.test(r.milen) && /^\d{4}-/.test(r.mlen) && r.milen > r.mlen) put('dates');
@@ -77,6 +87,7 @@
       case 'unread': return p.n;
       case 'mapshow':
       case 'closed': return T('chkClosed', 'Visitors cannot fill this field, so it is not required.');
+      case 'keyoff': return T('chkKeyOff', 'A disabled field is not filled from the page address.');
       case 'nochoice': return T('chkNoChoice', 'This field has no choices yet, so visitors can leave it empty.');
       case 'emptychoice': return T('chkEmptyChoice', 'A choice has no text. An answer without a text cannot be stored.');
       case 'min': return T('chkMin', 'At most %1$s can be chosen here, so a higher minimum counts as %2$s.').replace(/%(?:[12]\$)?s/g, String(p.n));
@@ -86,7 +97,7 @@
   }
 
   /** The notes of the open settings panel, each right after the control it is about. */
-  const AT = { mapshow: ['requiredEl', 'marksEl'], dates: ['mLenEl'], closed: ['requiredEl', 'hiddenEl', 'disabledEl', 'readonlyEl'], nochoice: ['optionListeHeadfb'], emptychoice: ['optionListefb'], min: ['selectMultiSelectMinEl', 'chMinSelectEl'], redirect: ['thankYouredirectEl'] };
+  const AT = { mapshow: ['requiredEl', 'marksEl'], dates: ['mLenEl'], closed: ['requiredEl', 'hiddenEl', 'disabledEl', 'readonlyEl'], keyoff: ['prefillKeyEl'], nochoice: ['optionListeHeadfb'], emptychoice: ['optionListefb'], min: ['selectMultiSelectMinEl', 'chMinSelectEl'], redirect: ['thankYouredirectEl'] };
   function refresh() {
     const panel = document.getElementById('sideMenuConEfb');
     if (!panel || typeof valj_efb === 'undefined') return;

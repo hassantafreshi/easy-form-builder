@@ -6554,6 +6554,8 @@ class efbFunction {
 			"maxSelM_" => static fn() => esc_html__('Choose at most %2$s options in %1$s.','easy-form-builder'),
 			/* translators: builder, a note under the Required / Hidden / Disabled / Read-only switch */
 			"chkClosed" => static fn() => esc_html__('Visitors cannot fill this field, so it is not required.','easy-form-builder'),
+			/* translators: builder, a note under "URL parameter for prefill" of a disabled field */
+			"chkKeyOff" => static fn() => esc_html__('A disabled field is not filled from the page address.','easy-form-builder'),
 			/* translators: builder, a note beside a radio, checkbox, select, matrix or ranking field whose choices were all deleted */
 			"chkNoChoice" => static fn() => esc_html__('This field has no choices yet, so visitors can leave it empty.','easy-form-builder'),
 			/* translators: builder, a note beside the list of choices; "text" = the wording of one choice */

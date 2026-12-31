@@ -12,6 +12,7 @@ require "$root/includes/json-efb.php";
 require "$root/includes/class-Emsfb-form-heal.php";
 use Emsfb\Form_Heal as H;
 if (!class_exists('Emsfb\Field_Rules')) require "$root/includes/class-Emsfb-field-rules.php";
+require_once "$root/includes/class-Emsfb-smart-tags.php";
 class efbFunction { public static function form_uses_autofill_efb($r) { return isset($r['autofill_id']) && (int) $r['autofill_id'] > 0; } }
 
 function steps_cases() {
@@ -34,6 +35,9 @@ function reach_cases() {
 	return array(
 		'open' => $f(array()), 'hidden' => $f(array('hidden' => 1)), 'disabled text flag' => $f(array('disabled' => '1', 'required' => '1')), 'read-only' => $f(array('readonly' => '1')),
 		'hidden, not required' => $f(array('hidden' => 1, 'required' => 0)), 'hidden with a default' => $f(array('hidden' => 1, 'value' => '0')), 'hidden, prefilled' => $f(array('hidden' => 1, 'prefill_key' => 'k')),
+		'read-only, prefilled' => $f(array('readonly' => '1', 'prefill_key' => 'k')), 'hidden, prefilled with a default' => $f(array('hidden' => 1, 'prefill_key' => 'k', 'value' => 'x')),
+		'a default tag that can be empty' => $f(array('readonly' => '1', 'value' => '{get:x} {user:email|}')), 'a default tag with a fallback' => $f(array('readonly' => '1', 'value' => '{get:x|A}')), 'a tag every page fills' => $f(array('readonly' => '1', 'value' => '{date:Y}')),
+		'hidden list, its default' => $f(array('type' => 'select', 'hidden' => 1, 'value' => 'b'), array(), $o('a', 'b')), 'hidden list, a default that is gone' => $f(array('type' => 'checkbox', 'hidden' => 1, 'value' => array('gone')), array(), $o('a', 'b')),
 		'hidden, a rule shows it' => $f(array('hidden' => 1), $rule('show_field', 'f')), 'hidden, that rule is off' => $f(array('hidden' => 1), $rule('show_field', 'f', false)), 'hidden, a rule for another field' => $f(array('hidden' => 1), $rule('show_field', 'g')),
 		'hidden, old condition' => $f(array('hidden' => 1), array('conditions' => array(array('id_' => 'f')))), 'hidden, autofill' => $f(array('hidden' => 1), array('autofill_id' => 3)),
 		'hidden file' => $f(array('type' => 'file', 'value' => 'document', 'hidden' => 1)), 'hidden gateway' => $f(array('type' => 'stripecheckout', 'hidden' => 1)),
@@ -74,7 +78,7 @@ $req = function (...$a) use ($form) { return H::rows($form(...$a))[2]['required'
 foreach (array('hidden', 'disabled') as $k) {
 	t("required + $k without a value: not required", $req(array($k => 1)) === 0 && $req(array($k => '1', 'required' => '1')) === 0 && $req(array($k => true, 'required' => true)) === 0);
 	t("required + $k with a default (also 0): stays required", $req(array($k => 1, 'value' => 'x')) === 1 && $req(array($k => 1, 'value' => '0')) === 1);
-	t("required + $k filled by the page's address: stays required", $req(array($k => 1, 'prefill_key' => 'code')) === 1);
+	t("required + $k filled by the page's address: not required, who comes without the link could not send; with a default it stays", $req(array($k => 1, 'prefill_key' => 'code')) === 0 && $req(array($k => 1, 'prefill_key' => 'code', 'value' => 'x')) === 1);
 	t("required + $k a rule opens or fills: stays required", $req(array($k => 1), array('logic_rules' => array(array('enabled' => true, 'actions' => array(array('type' => $k === 'hidden' ? 'show_field' : 'enable_field', 'target' => 'f')))))) === 1
 		&& $req(array($k => 1), array('logic_rules' => array(array('actions' => array(array('type' => 'set_value', 'target' => 'f')))))) === 1 && $req(array($k => 1), array('conditions' => array(array('id_' => 'f')))) === 1);
 	t("a rule that is off, or that names another field, changes nothing for $k", $req(array($k => 1), array('logic_rules' => array(array('enabled' => false, 'actions' => array(array('type' => 'show_field', 'target' => 'f')))))) === 0

@@ -3245,6 +3245,7 @@ public function check_nonce_permission_efb($request) {
 			// F08: hidden fields get the server's value before anything reads the answers (Conditional Logic,
 			// the field loop, notifications, webhooks): server tags rebuilt, the browser's copy ignored for them.
 			$submitted_values = $this->smart_hidden_rows_efb($form_fields_array, $submitted_values, $request_data);
+			$submitted_values = $this->readonly_rows_efb($form_fields_array, $submitted_values, $request_data);
 			// F08: hidden values alone are not an answer (the blank-form refusal above, with hidden rows sent).
 			if ($this->smart_hidden_efb && !array_filter($submitted_values, function ($r) { return is_array($r) && ($r['type'] ?? '') !== 'hiddenField'; })
 				&& array_filter($form_fields_array, function ($f) { return is_array($f) && isset($f['id_'], $f['type']) && !in_array($f['type'], array('hiddenField', 'step', 'option', 'r_matrix', 'html', 'heading', 'link', 'section'), true); })
@@ -3497,6 +3498,8 @@ public function check_nonce_permission_efb($request) {
 					'raw_passwords'    => $raw_passwords_efb,
 				);
 				if (isset($_ignored_set)) $vr_ctx_efb['ignored'] = $_ignored_set;
+				// Read-only fields: the row of a rule that wrote one was made by the server's run of the rules.
+				$vr_ctx_efb['own'] = array_fill_keys(array_map('strval', (array) ($efb_logic_result['written_fields'] ?? array())), true) + (array) $this->readonly_own_efb;
 				$vr_efb = $this->validate_rows_efb($form_fields_array, $submitted_values, $vr_ctx_efb);
 				$is_valid = $vr_efb['is_valid'];
 				$validated_items = $vr_efb['rows'];
@@ -7154,6 +7157,68 @@ public function check_nonce_permission_efb($request) {
 		return $rows;
 	}
 
+	/** The value of each read-only field of this submission, id => text (null = this request has none worked out). */
+	private $readonly_own_efb = null;
+
+	/**
+	 * A read-only field holds what the page shows in it, worked out here, whatever was sent: the part of the page's address
+	 * its prefill_key names (when the field takes that value), else the owner's default with its tags filled in. A value a
+	 * rule writes comes after this, from the server's own run of the rules.
+	 */
+	private function readonly_rows_efb($fields, $rows, $request_data) {
+		$this->readonly_own_efb = array();
+		if (!is_array($fields) || !is_array($rows) || !class_exists('\\Emsfb\\Field_Rules')) return $rows;
+		$query = is_array($this->efb_request_query_efb) ? $this->efb_request_query_efb : array();
+		$filled = \efbFunction::form_uses_autofill_efb($fields[0] ?? array()); // its answers are not known here: an empty one is said by the check
+		foreach ($fields as $i => $f) {
+			if ($i < 1 || !is_array($f) || !isset($f['id_']) || !is_scalar($f['id_']) || !\Emsfb\Field_Rules::is_readonly($f)) continue;
+			$id = (string) $f['id_'];
+			$own = $this->default_value_efb($f, $fields, $request_data);
+			$key = isset($f['prefill_key']) && is_string($f['prefill_key']) && empty($f['group']) ? $f['prefill_key'] : '';
+			if ($key !== '' && isset($query[$key]) && class_exists('\\Emsfb\\Smart_Tags')) {
+				$sent = is_array($query[$key]) ? end($query[$key]) : $query[$key];
+				$sent = trim(\efb_text_field(\Emsfb\Smart_Tags::clean_value(is_scalar($sent) ? (string) $sent : '')));
+				if ($f['type'] === 'number') $sent = self::clean_number_efb($sent);
+				elseif (isset($f['mlen']) && (int) $f['mlen'] > 0) $sent = mb_substr($sent, 0, (int) $f['mlen'], 'UTF-8');
+				if ($sent !== '') {
+					$try = $this->validate_rows_efb(array($fields[0], array('id_' => $id, 'readonly' => '0', 'cmp_grp' => '') + $f), array(array('id_' => $id, 'type' => $f['type'], 'value' => $sent)), array('admin_edit' => true));
+					if (!empty($try['ok']) && !empty($try['rows'])) $own = $sent;
+					$this->field_rules_ctx_cache_efb = null;
+					$this->field_rules_code_efb = $this->num_code_efb = '';
+				}
+			}
+			$this->readonly_own_efb[$id] = $own;
+		}
+		if (!$this->readonly_own_efb) return $rows;
+		$out = array();
+		foreach ($rows as $row) {
+			$id = is_array($row) && isset($row['id_']) && is_scalar($row['id_']) ? (string) $row['id_'] : '';
+			if (isset($this->readonly_own_efb[$id])) {
+				if ($this->readonly_own_efb[$id] !== '') $row['value'] = $this->readonly_own_efb[$id];
+				elseif (!$filled) continue;
+			}
+			$out[] = $row;
+		}
+		return $out;
+	}
+
+	private static function clean_number_efb($v) {
+		require_once __DIR__ . '/class-Emsfb-formbuilder.php';
+		return Formbuilder::number_default_efb((object) array('value' => $v));
+	}
+
+	/** The owner's default of a field as its box shows it and a row carries it: tags filled in, a number clean. */
+	private function default_value_efb($f, $fields, $request_data) {
+		$v = isset($f['value']) && is_scalar($f['value']) ? (string) $f['value'] : '';
+		if ($v !== '' && class_exists('\\Emsfb\\Smart_Tags') && \Emsfb\Smart_Tags::has_tags($v)) {
+			$smart = $this->smart_context_efb($fields, $request_data);
+			$v = $smart === null ? '' : \Emsfb\Smart_Tags::resolve($v, $smart, 'text', 'default');
+		}
+		// "12,5" and "۱۲" are the numbers the box shows
+		if (in_array($f['type'] ?? '', array('number', 'range', 'prcfld'), true) && ($n = self::clean_number_efb($v)) !== '') $v = $n;
+		return ($f['type'] ?? '') === 'textarea' ? str_replace(array("\r\n", "\n"), '@n#', $v) : $v;
+	}
+
 	/** After the field loop: {field:…} of hidden values from the checked answers, and the answers for later tags. */
 	private function smart_hidden_final_efb($validated_items, $form_fields_array) {
 		if (!class_exists('\\Emsfb\\Smart_Tags')) return $validated_items;
@@ -8591,16 +8656,10 @@ public function check_nonce_permission_efb($request) {
 				$out[] = $row;
 				continue;
 			}
-			$own = (string) reset($set);
-			if (class_exists('\\Emsfb\\Smart_Tags') && \Emsfb\Smart_Tags::has_tags($own)) {
-				$smart = $this->smart_context_efb($fields, $request_data);
-				$own = $smart === null ? '' : (string) \Emsfb\Smart_Tags::hidden_value($f, $smart, null);
-				if ($own === '') continue;
-			}
+			$own = $this->default_value_efb(array('value' => (string) reset($set)) + $f, $fields, $request_data);
+			if ($own === '') continue;
 			if (in_array($type, array('text', 'textarea', 'email', 'tel', 'url', 'number', 'date', 'pdate', 'ardate', 'range', 'color', 'firstName', 'lastName', 'mobile', 'address_line', 'postalcode'), true)) {
-				// "12,5" and "۱۲" are the numbers the box shows
-				if ($type === 'number' || $type === 'range') { require_once __DIR__ . '/class-Emsfb-formbuilder.php'; $n = Formbuilder::number_default_efb((object) array('value' => $own)); if ($n !== '') $own = $n; }
-				$row['value'] = $type === 'textarea' ? str_replace(array("\r\n", "\n"), '@n#', $own) : $own;
+				$row['value'] = $own;
 			} elseif (!isset($row['value']) || !is_scalar($row['value']) || (string) $row['value'] !== $own) continue;
 			$out[] = $row;
 		}
@@ -9480,12 +9539,16 @@ public function check_nonce_permission_efb($request) {
 					}
 				}
 			});
+			$used_efb = false; // the value of a unique field is taken
 			// Field rules gate (F03): one point after the type branch, for every submit endpoint.
 			if ($is_valid == 1 && is_array($validated_item) && class_exists('\Emsfb\Field_Rules')
 				&& !(isset($_ignored_set) && isset($_ignored_set[$f['id_'] ?? ''])) && \Emsfb\Field_Rules::has_rules($f)) {
 				// F14: an administrator's edit checks unique values itself, against the other entries (Entries::update).
 				$rules_ctx_efb = $this->field_rules_ctx_efb($form_fields_array, $submitted_values);
 				if ($this->validate_admin_edit_efb) $rules_ctx_efb['no_db'] = true;
+				$own_id_efb = (string) (empty($f['rpt_base']) ? $f['id_'] ?? '' : $f['rpt_base']);
+				if ($this->validate_admin_edit_efb) $rules_ctx_efb['own'] = true;
+				elseif (isset($ctx['own'][$own_id_efb])) $rules_ctx_efb['own'] = empty($f['rpt_base']) || $ctx['own'][$own_id_efb] !== true ? $ctx['own'][$own_id_efb] : null;
 				// F10-C: the rules of a rich answer (words, length, pattern, unique) read its text; the HTML is kept.
 				$rich_keep_efb = isset($validated_item['fmt']) && $validated_item['fmt'] === 'html' && class_exists('\\Emsfb\\Layout') ? $validated_item['value'] : null;
 				if ($rich_keep_efb !== null) $validated_item['value'] = \Emsfb\Layout::rich_plain($rich_keep_efb);
@@ -9493,6 +9556,7 @@ public function check_nonce_permission_efb($request) {
 				if ($rich_keep_efb !== null) { $validated_item['value'] = $rich_keep_efb; if (!empty($rules_res_efb['ok']) && is_array($rules_res_efb['item'])) $rules_res_efb['item']['value'] = $rich_keep_efb; }
 				if (!$rules_res_efb['ok']) {
 					$is_valid = 0;
+					$used_efb = $rules_res_efb['code'] === 'unique';
 					$error_message = $rules_res_efb['m'];
 					// A visitor testing values (unique refusals over the limit) is not told which field.
 					$error_field_id = empty($rules_res_efb['hide']) ? ($f['id_'] ?? '') : '';
@@ -9519,11 +9583,11 @@ public function check_nonce_permission_efb($request) {
 					$validated_item = $na_res_efb['item'];
 				}
 			}
-			// The visitor cannot change a disabled field: a default its own rules refuse is left out, it stops nobody.
-			if ($is_valid == 0 && isset($owner_only_efb[$f['id_'] ?? ''])) {
+			// The visitor cannot change a disabled or read-only field: a value its own rules refuse is left out, it stops nobody.
+			if ($is_valid == 0 && (isset($owner_only_efb[$f['id_'] ?? '']) || !$used_efb && !$this->validate_admin_edit_efb && class_exists('\Emsfb\Field_Rules') && \Emsfb\Field_Rules::is_readonly($f))) {
 				$is_valid = 1;
 				$validated_item = null;
-				$this->field_rules_code_efb = '';
+				$this->field_rules_code_efb = $this->num_code_efb = '';
 			}
 			/* This field came through clean, so drop the provisional error
 			 * text recorded while it was being checked. It was only ever a

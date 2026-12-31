@@ -8,8 +8,8 @@ namespace Emsfb;
  *  - step numbers: the step rows count up in their order, a field has the number of the step it stands in, row 0 "steps" is
  *    their number (4.4.0 and older left a gap after a step in the middle was deleted: an empty step, a Send that did
  *    nothing). Ids stay, rules name them; only a step id used twice gets a new one. Twin: efbHealStepsEfb() (new-efb.js);
- *  - required: a field the owner hid, disabled or made read-only without anything that fills or opens it, and a list
- *    without a single usable choice, are not required;
+ *  - required: a field the owner hid, disabled or made read-only without anything that always fills it or opens it (the page's
+ *    address does not: not every visitor comes with the link), and a list without a single usable choice, are not required;
  *  - a minimum of choices above the maximum or above the number of choices is lowered to what can be chosen;
  *  - values older versions stored without a check: a place without a name has its other name, a map asks for a whole number
  *    of places (0 = it only shows, so it is not required), a date limit is a day or none, a latest day before the earliest
@@ -160,12 +160,13 @@ class Form_Heal {
 	}
 
 	private static function reach_patch(array $rows) {
-		$out = array(); $r0 = $rows[0]; $kids = array(); $grp = array(); $opens = array();
+		$out = array(); $r0 = $rows[0]; $kids = array(); $names = array(); $grp = array(); $opens = array();
 		if (($r0['thank_you'] ?? '') === 'rdrct' && (!isset($r0['rePage']) || !is_scalar($r0['rePage']) || in_array(trim((string) $r0['rePage']), array('', 'null', 'undefined'), true))) $out[0]['thank_you'] = 'msg';
 		foreach ($rows as $i => $r) {
 			if ($i < 1 || !is_array($r)) continue;
 			if (self::child($r) && isset($r['parent']) && is_scalar($r['parent']) && isset($r['value']) && is_scalar($r['value']) && trim((string) $r['value']) !== '') {
 				$p = (string) $r['parent']; $kids[$p] = ($kids[$p] ?? 0) + 1;
+				$names[$p][] = (string) $r['value']; $names[$p][] = isset($r['id_']) && is_scalar($r['id_']) ? (string) $r['id_'] : '';
 			}
 			if (!empty($r['cmp_grp']) && is_scalar($r['cmp_grp']) && (self::on($r['addr_lookup'] ?? '') || self::on($r['addr_locate'] ?? '') || !empty($r['addr_copy_from']))) $grp[(string) $r['cmp_grp']] = 1;
 		}
@@ -188,7 +189,7 @@ class Form_Heal {
 			if (self::on($r['required'] ?? false)) {
 				if ((in_array($r['type'], self::LISTS, true) || $lost) && !$dyn && $n < 1) $out[$i]['required'] = 0;
 				elseif ($r['type'] === 'maps' && isset($r['mark']) && is_numeric($r['mark']) && $r['mark'] < 1) $out[$i]['required'] = 0;
-				elseif (self::closed($r) && !self::has_default($r) && !$autofill && !isset($opens[$id]) && !(isset($r['cmp_grp']) && is_scalar($r['cmp_grp']) && isset($grp[(string) $r['cmp_grp']]))) $out[$i]['required'] = 0;
+				elseif (self::closed($r) && !self::has_default($r, $dyn ? null : ($names[$id] ?? array())) && !$autofill && !isset($opens[$id]) && !(isset($r['cmp_grp']) && is_scalar($r['cmp_grp']) && isset($grp[(string) $r['cmp_grp']]))) $out[$i]['required'] = 0;
 			}
 			if (in_array($r['type'], self::COUNTED, true) && isset($r['minSelect']) && is_numeric($r['minSelect']) && (int) $r['minSelect'] > 0) {
 				$min = $was = (int) $r['minSelect'];
@@ -206,10 +207,21 @@ class Form_Heal {
 		return self::on($r['hidden'] ?? 0) || self::on($r['disabled'] ?? 0) || (class_exists('\\Emsfb\\Field_Rules') && Field_Rules::is_readonly($r));
 	}
 
-	/** The field starts with a value: a default, or one from the address of the page. */
-	private static function has_default(array $r) {
-		if (!empty($r['prefill_key'])) return true;
+	/** The field starts with a value for every visitor. $choices: the texts and ids a list's default can name (null = not known here). */
+	private static function has_default(array $r, $choices) {
 		if (in_array($r['type'], self::NO_DEFAULT, true) || !isset($r['value'])) return false;
-		return is_array($r['value']) ? count(array_filter($r['value'], 'is_scalar')) > 0 : (is_scalar($r['value']) && trim((string) $r['value']) !== '');
+		$all = array_filter((array) $r['value'], static function ($v) { return is_scalar($v) && trim((string) $v) !== ''; });
+		if (in_array($r['type'], self::LISTS, true)) return $choices === null ? (bool) $all : (bool) array_intersect(array_map('strval', $all), $choices);
+		foreach ($all as $v) if (self::sure((string) $v)) return true;
+		return false;
+	}
+
+	/** A default that is never empty: words, or a tag every page fills in; not only {get:…}, {cookie:…} or {user:…} without a fallback. */
+	private static function sure($v) {
+		if (strpos($v, '{') === false || !class_exists('\\Emsfb\\Smart_Tags')) return true;
+		foreach (Smart_Tags::parse($v) as $p) {
+			if ($p['t'] === 'text' ? trim($p['v']) !== '' : (trim((string) $p['fb']) !== '' || in_array($p['ns'], array('date', 'form', 'site'), true))) return true;
+		}
+		return false;
 	}
 }

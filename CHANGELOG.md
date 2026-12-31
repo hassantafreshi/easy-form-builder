@@ -204,6 +204,17 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   the page while the number it shows (50) was sent and charged. Page, order and entry now use the number that is shown
   from the start; an optional slider still shows a dash and has no answer until it is moved.
   Test: tests/test-slider-and-default-values.js.
+* Fixed: a read-only field stores what the visitor sees in it. A value from "URL parameter for prefill", a smart tag
+  in the default ("{get:name}", "{date}") or a rule of Conditional Logic was shown in the box but stored empty, as the
+  old default or as the raw tag, and a price counted from it was changed back at Pay. The server works the value out
+  itself (the page's address, the default, its own run of the rules); one changed in the browser is still never taken.
+  Tests: `tests/test-closed-fields-wp.php`.
+* Fixed: nobody is stuck on a field they cannot change. A disabled Mobile field with a number stopped Send without a
+  word. A required field that is read-only, disabled or hidden and filled only by the page's address (or whose default
+  is a choice that is gone) is not required, and the builder says so; it also says that a disabled field is not filled
+  from the address. A hidden date with a default is stored; a disabled Multiple Select shows the choice a rule set
+  (Conditional Logic).
+  Tests: `tests/test-form-heal.php`, `tests/test-form-check-builder.js`.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

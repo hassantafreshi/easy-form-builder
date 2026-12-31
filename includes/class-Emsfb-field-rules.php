@@ -494,16 +494,17 @@ class Field_Rules {
 	 * @param array $request  The request body (password_confirms).
 	 * @param array $raw      Raw values (passwords as typed), keyed 'f:<id_>'.
 	 * @param array $lanText  Translated phrases.
-	 * @param array $ctx      form_id, form_name, emails (local parts for the password score).
+	 * @param array $ctx      form_id, form_name, emails (local parts for the password score), own (value of a read-only field).
 	 */
 	public static function check($f, $item, $request = array(), $raw = array(), $lanText = array(), $ctx = array()) {
 		$ok = array('ok' => true, 'code' => null, 'm' => '', 'item' => $item, 'unique' => null);
 		if (!is_array($f) || !is_array($item)) return $ok;
 		$fail = function ($code, $m) use ($item) { return array('ok' => false, 'code' => $code, 'm' => $m, 'item' => $item, 'unique' => null); };
 		$rules = self::active_rules($f);
-		// readonly first (§4.6): whatever arrived, the entry keeps the field's own value.
-		if (in_array('readonly', $rules, true)) {
-			$item['value'] = isset($f['value']) && is_scalar($f['value']) ? (string) $f['value'] : '';
+		// readonly first (§4.6): whatever arrived, the entry keeps the field's own value: the text the submit worked out for it
+		// ($ctx['own']; true = the row is the server's or an administrator's already), else the stored default.
+		if (in_array('readonly', $rules, true) && ($ctx['own'] ?? null) !== true) {
+			$item['value'] = isset($ctx['own']) ? (string) $ctx['own'] : (isset($f['value']) && is_scalar($f['value']) ? (string) $f['value'] : '');
 			$ok['item'] = $item;
 			$fail = function ($code, $m) use ($item) { return array('ok' => false, 'code' => $code, 'm' => $m, 'item' => $item, 'unique' => null); };
 		}

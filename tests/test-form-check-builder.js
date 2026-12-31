@@ -12,6 +12,7 @@ let pass = 0, fail = 0;
 const t = (n, ok, d) => { if (ok) { pass++; console.log('[PASS] ' + n); } else { fail++; console.log('[FAIL] ' + n + (d === undefined ? '' : ' ' + JSON.stringify(d).slice(0, 500))); } };
 const read = (f) => fs.readFileSync(path.join(JS, f), 'utf8');
 global.EfbRules = require(path.join(ROOT, 'public', 'assets', 'js', 'field-rules-efb.js'));
+global.EFBSmart = require(path.join(ROOT, 'public', 'assets', 'js', 'smart-tags-efb.js'));
 const C = require(path.join(JS, 'form-check-efb.js'));
 const { reach } = JSON.parse(execFileSync('php', [path.join(__dirname, 'test-form-heal.php'), '--steps']).toString('utf8'));
 
@@ -31,6 +32,7 @@ t('a required map that takes no place, days the wrong way round', codes({ type: 
   && codes({ type: 'date', id_: 'd', milen: '2027-03-01', mlen: '2027-02-01' }) === 'dates' && codes({ type: 'date', id_: 'd', milen: '1', mlen: '2027-02-01' }) === '');
 t('a state or city list without a choice, unless a list above fills it', codes({ type: 'cityList', id_: 'c' }) === 'nochoice' && codes({ type: 'cityList', id_: 'c', cmp_grp: 'g' }) === '' && codes({ type: 'conturyList', id_: 'l' }, { type: 'stateProvince', id_: 's' }, { type: 'cityList', id_: 'c' }) === '');
 t('an optional list without a choice, and a choice without a text, are named too', JSON.stringify(C.problems([{}, { type: 'radio', id_: 'a', required: 0, name: 'A' }, { type: 'select', id_: 'b', name: 'B' }, { type: 'option', parent: 'b', value: '' }, { type: 'option', parent: 'b', value: 'x' }]).map((p) => p.id + ':' + p.code)) === '["a:nochoice","b:emptychoice"]');
+t('a disabled field with a parameter of the address is said', codes({ type: 'text', id_: 'a', disabled: 1, prefill_key: 'k' }) === 'keyoff' && codes({ type: 'text', id_: 'a', readonly: '1', prefill_key: 'k' }) === '' && C.savedNote([{}, { type: 'text', id_: 'a', disabled: '1', prefill_key: 'k' }]).includes('is not filled from the page address'));
 const note = C.savedNote([{}, { type: 'radio', id_: 'a"b', name: '<img src=x onerror=alert(1)>', required: 1 }]);
 t('the note of the "Saved" dialog: the field as a button, its name as text only', /data-id="a&quot;b"/.test(note) && note.indexOf('<img') === -1 && note.indexOf('&lt;img') !== -1, note);
 global.efb_var = { text: { chkNoChoice: 'd&#039;abord &amp; plus', chkSaved: 'ذخیره شد' } };
