@@ -2880,7 +2880,7 @@ public function check_nonce_permission_efb($request) {
 	/** The phrases the submit handler answers with (also an administrator's edit of an entry, F14). */
 	public static function submit_translation_keys_efb() {
 		$translation_keys = [
-			'somethingWentWrongPleaseRefresh', 'pleaseMakeSureAllFields', 'PleaseFillForm', 'bkXpM_', 'bkFlM_', 'mnvvXXX_', 'ptrnMmm_', 'ptrnMmx_', 'payment', 'error403', 'errorSiteKeyM',
+			'somethingWentWrongPleaseRefresh', 'pleaseMakeSureAllFields', 'enterTheValueThisField', 'PleaseFillForm', 'bkXpM_', 'bkFlM_', 'mnvvXXX_', 'ptrnMmm_', 'ptrnMmx_', 'payment', 'error403', 'errorSiteKeyM',
 			'errorCaptcha', 'captchaExpired', 'cpChallenge', 'replyTooMany', 'pleaseEnterVaildValue', 'createAcountDoneM', 'uraatn', 'incorrectUP', 'sentBy', 'newPassM', 'done', 'surveyComplatedM', 'error405', 'errorSettingNFound', 'errorMRobot',
 			'clcdetls', 'vmgs', 'youRecivedNewMessage', 'WeRecivedUrM', 'thankRegistering', 'welcome', 'thankSubscribing', 'thankDonePoll', 'thankFillForm', 'trackNo', 'fernvtf', 'msgdml', 'newMessageReceived','sxnlex','snotfound','response','fform','msgSndBut','smsWPN',
 			'surveyResults', 'responses', 'submitBlocked', 'enterValidDate',
@@ -3401,16 +3401,17 @@ public function check_nonce_permission_efb($request) {
 					$_req_msg = isset( $this->lanText['pleaseMakeSureAllFields'] )
 						? $this->lanText['pleaseMakeSureAllFields']
 						: 'Please fill in all required fields.';
+					$_sep = isset( $_req_check['missing_row'] ) && preg_match( '/[?!.:؟]$/u', $_missing_name ) ? ' ' : ': ';
 					// Empty is not "invalid": the sentence the page itself says at an empty required field.
 					if ( $_missing_name !== '' && isset( $this->lanText['enterTheValueThisField'] ) ) {
-						$_req_msg = '<b>' . esc_html( $_missing_name ) . '</b>: ' . $this->lanText['enterTheValueThisField'];
+						$_req_msg = '<b>' . esc_html( $_missing_name ) . '</b>' . $_sep . $this->lanText['enterTheValueThisField'];
 					}
 					// F03: the field's own required message (customRequiredMsg), as the browser shows it.
 					if ( ! empty( $_req_check['missing_field'] ) && class_exists( '\Emsfb\Field_Rules' ) ) {
 						foreach ( (array) $form_fields_array as $_req_f ) {
 							if ( is_array( $_req_f ) && isset( $_req_f['id_'] ) && (string) $_req_f['id_'] === (string) $_req_check['missing_field'] ) {
 								$_custom_req = \Emsfb\Field_Rules::required_msg( $_req_f );
-								if ( $_custom_req !== null ) $_req_msg = $_custom_req;
+								if ( $_custom_req !== null ) $_req_msg = ( ( $_req_check['missing_row'] ?? '' ) !== '' ? '<b>' . esc_html( $_req_check['missing_row'] ) . '</b>' . $_sep : '' ) . $_custom_req;
 								break;
 							}
 						}
@@ -9811,13 +9812,14 @@ public function check_nonce_permission_efb($request) {
 		static $radio_types = ['radio', 'payradio', 'imgradio', 'chlradio'];
 		$file_types = self::upload_row_types_efb();
 
-		$submitted_ids = [];
+		$submitted_ids = $matrix_rows = [];
 		foreach ((array) $submitted_values as $row) {
 			/* id_ is used as an array key below; a non-scalar one is not a
 			 * field reference at all and would fatal with "Illegal offset". */
 			if (!is_array($row) || empty($row['id_']) || !is_scalar($row['id_'])) continue;
 			$type = strtolower((string) (is_scalar($row['type'] ?? null) ? $row['type'] : ''));
 			$value = $row['value'] ?? '';
+			if ($type === 'r_matrix' && isset($row['id_ob']) && is_scalar($row['id_ob']) && is_scalar($value) && trim((string) $value) !== '') $matrix_rows[$row['id_'] . '|' . $row['id_ob']] = true;
 			if (in_array($type, $checkbox_types, true) && !empty($row['id_ob'])) {
 				$submitted_ids[$row['id_']] = true;
 			} elseif ((in_array($type, $radio_types, true) || $type === 'yesno') && !empty($row['id_ob'])) {
@@ -9841,6 +9843,14 @@ public function check_nonce_permission_efb($request) {
 			if (in_array($type, $plan_locked, true)) continue;
 			$required = $field['required'] ?? false;
 			$is_required = $required === true || $required === 1 || $required === '1' || $required === 'true';
+			// A Matrix with req_rows wants an answer in each row; the first one missing is named (efb_matrix_missing_efb() on the page).
+			if ($is_required && $type === 'table_matrix' && in_array($field['req_rows'] ?? 0, [1, '1', true], true)) {
+				foreach ($form_fields_array as $r) {
+					if (!is_array($r) || ($r['type'] ?? '') !== 'r_matrix' || (string) ($r['parent'] ?? '') !== (string) $field['id_'] || isset($matrix_rows[$field['id_'] . '|' . ($r['id_'] ?? '')])) continue;
+					$row_name = is_scalar($r['value'] ?? '') ? trim((string) ($r['value'] ?? '')) : '';
+					return ['valid' => false, 'missing_field' => $field['id_'], 'missing_row' => $row_name, 'missing_name' => implode(' › ', array_filter([$field['name'] ?? '', $row_name], 'strlen'))];
+				}
+			}
 			if ($is_required && !isset($submitted_ids[$field['id_']])) {
 				return ['valid' => false, 'missing_field' => $field['id_'], 'missing_name' => $field['name'] ?? $field['id_']];
 			}

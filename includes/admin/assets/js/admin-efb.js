@@ -3090,6 +3090,7 @@ let change_el_edit_Efb = (el) => {
         postId = document.getElementById(`${id}${postId}`)
         if(postId) postId.classList.toggle('required');
 
+        document.getElementById('matrixRowsEfb')?.classList.toggle('d-none', valj_efb[indx].required != 1);
         // Toggle customRequiredMsgWrapper visibility with fade animation
         const customMsgWrapper = document.querySelector('.customRequiredMsgWrapper');
         if(customMsgWrapper) {
@@ -3108,6 +3109,11 @@ let change_el_edit_Efb = (el) => {
           }
         }
 
+        break;
+      case "matrixRowsEl":
+        valj_efb[indx].req_rows = el.classList.contains('active') ? 1 : 0;
+        el.setAttribute('aria-pressed', String(valj_efb[indx].req_rows === 1));
+        document.getElementById('matrixRowsNoteEfb')?.classList.toggle('d-none', valj_efb[indx].req_rows === 1);
         break;
       case "hideLabelEl":
         c = el.classList.contains('active')==true ? 1 :0;
@@ -8966,6 +8972,7 @@ function addNewElement(elementId, rndm, editState, previewSate) {
               </div>
               <hr class="efb t-matrix my-1">
           </div>`
+          valj_efb[iVJ].req_rows = 1; // a new Matrix: "required" = an answer in every row; an older one has no key and asks for one
           r_matrix_push_efb(rndm, efb_var.text.newOption, op_1, op_1);
           r_matrix_push_efb(rndm, efb_var.text.newOption, op_2, op_2);
         }

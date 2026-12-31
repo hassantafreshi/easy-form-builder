@@ -860,7 +860,11 @@ function show_setting_window_efb(idset, opts) {
     <div class="efb handle"></div>
     </button>
     <label class="efb form-check-label pt-1" for="requiredEl">${efb_var.text.required}</label>
-    </div>`;
+    </div>${valj_efb[indx].type === 'table_matrix' ? `<div class="efb mx-1 my-3 ${Number(valj_efb[indx].required) == 1 ? '' : 'd-none'}" id="matrixRowsEfb">
+    <button type="button" id="matrixRowsEl" class="efb mx-0 btn h-s-efb btn-toggle ${Number(valj_efb[indx].req_rows) === 1 ? 'active' : ''}" data-toggle="button" aria-pressed="${Number(valj_efb[indx].req_rows) === 1}" autocomplete="off" data-id="${idset}" onclick="fun_switch_form_efb(this)"><div class="efb handle"></div></button>
+    <label class="efb form-check-label pt-1" for="matrixRowsEl">${efb_var.text.mxRowsAll}</label>
+    <small class="efb d-block text-darkb fs-7 my-1 mx-1 ${Number(valj_efb[indx].req_rows) === 1 ? 'd-none' : ''}" id="matrixRowsNoteEfb" role="status" dir="auto">${efb_var.text.mxRowsOne}</small>
+    </div>` : ''}`;
 
     // Custom required message input (PRO feature)
     const customRequiredMsgEls = () => {

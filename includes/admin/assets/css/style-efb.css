@@ -1338,6 +1338,7 @@ a.efb.btn {	text-decoration: none;
 }
 /* The question is as high as its text (h-*-efb is the height of an input). */
 .efb.t-matrix > .col-md-8 {	height: auto !important; min-height: 39px; overflow-wrap: anywhere; }
+.efb.t-matrix:has(> [aria-invalid="true"]) > .col-md-8 {	color: #b3261e !important; } /* the row the message names */
 .efb.t-matrix .btn[data-point] {	max-height: 47px; } /* not as high as a question of three lines */
 .efb.btn[data-point] {	padding: .375rem .75rem !important; font-size: max(1rem, 14px); }
 /* Five stars stay in one row: on a phone they get a little narrower. */

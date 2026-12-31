@@ -6560,6 +6560,10 @@ class efbFunction {
 			"maxSelM_" => static fn() => esc_html__('Choose at most %2$s options in %1$s.','easy-form-builder'),
 			/* translators: builder, a note under the Required / Hidden / Disabled / Read-only switch */
 			"chkClosed" => static fn() => esc_html__('Visitors cannot fill this field, so it is not required.','easy-form-builder'),
+			/* translators: builder, a switch under "Required" of a Matrix (a table of questions, one per row): what "required" asks of the visitor */
+			"mxRowsAll" => static fn() => esc_html__('Every row needs an answer','easy-form-builder'),
+			/* translators: builder, the line under that switch while it is off */
+			"mxRowsOne" => static fn() => esc_html__('An answer in one row is enough.','easy-form-builder'),
 			/* translators: builder, a note under "URL parameter for prefill" of a disabled field */
 			"chkKeyOff" => static fn() => esc_html__('A disabled field is not filled from the page address.','easy-form-builder'),
 			/* translators: builder, a note beside a radio, checkbox, select, matrix or ranking field whose choices were all deleted */

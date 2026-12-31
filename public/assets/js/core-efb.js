@@ -774,7 +774,9 @@ async function fun_sendBack_emsFormBuilder(ob) {
   }
   normalize_sendback_row_form_id_efb(ob, form_ID_emsFormBuilder || -1);
   const form_id = ob.form_id || -1;
-  remove_ttmsg_efb(ob.id_)
+  // The sentence at a Matrix goes on to the next row without an answer (below); at every other field it goes away.
+  const mxMsg = ob.type === 'r_matrix' ? efb_get_by_id_in_form_efb(form_id, `${ob.id_}_-message`) : null, mxTold = !!(mxMsg && mxMsg.style.display === 'block');
+  if (!mxTold) remove_ttmsg_efb(ob.id_)
   if(ob.hasOwnProperty('value') && typeof(ob.value)!='number' && typeof(ob.value)!='object' && typeof(ob.value)!='string') {ob.value=fun_text_forbiden_convert_efb(ob.value);
   }else if(ob.hasOwnProperty('value') && ( typeof(ob.value)=='object') &&  ob.type=="maps" ){
     ob.value=ob.value;
@@ -827,6 +829,7 @@ async function fun_sendBack_emsFormBuilder(ob) {
   } else {
     sendBack_emsFormBuilder_pub.push(ob);
   }
+  if (mxTold) { efb_clear_toasts_efb(); if (!efb_matrix_tell_efb(ob.id_, form_id, mxMsg)) hide_msg_efb(mxMsg); }
   if (Number(form_id) > 0 && typeof updateStepButtonState_efb === 'function') {
     // Some controls (like switch/multiselect callbacks) store values without passing through handle_change_event_efb_v4.
     // Re-evaluate submit button state after every successful store to remove order-dependent behavior.
@@ -6113,6 +6116,7 @@ async function fun_validation_efb_v4(form_id) {
       let el = efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_-message`);
       let inputEl = efb_get_by_id_in_form_efb(form_id, id);
 
+      const mxRow = efb_matrix_missing_efb(valj_efb[row], form_id);
       let fieldFailed = false;
       if (valj_efb[row].type=='file' || valj_efb[row].type=='dadfile'){
         let r = files_emsFormBuilder.findIndex(x => x.id_ == valj_efb[row].id_ && efb_row_belongs_to_form_efb(x, form_id));
@@ -6130,7 +6134,7 @@ async function fun_validation_efb_v4(form_id) {
           fieldFailed = sbIndx === -1;
         }
       } else {
-        fieldFailed = s == -1 || !is_required_value_filled_efb(sendBack_emsFormBuilder_pub[s], valj_efb[row].type);
+        fieldFailed = !!mxRow || s == -1 || !is_required_value_filled_efb(sendBack_emsFormBuilder_pub[s], valj_efb[row].type);
       }
       efb_steps_debug_efb('validation:required-field', {
         form_id: form_id,
@@ -6153,7 +6157,8 @@ async function fun_validation_efb_v4(form_id) {
         // Use custom required message if set, otherwise use default
         const fieldMsg = valj_efb[row].hasOwnProperty('customRequiredMsg') && valj_efb[row].customRequiredMsg.length > 0 ? valj_efb[row].customRequiredMsg : defaultMsg;
         const msg = efb_part_missing_efb(valj_efb[row], form_id) ? efb_na_text_efb() : fieldMsg;
-        if (el) {
+        if (el && mxRow) efb_matrix_tell_efb(valj_efb[row].id_, form_id, el);
+        else if (el) {
           el.textContent = msg;
           show_msg_efb(el);
         }
@@ -6310,6 +6315,26 @@ function efb_part_missing_efb(row, form_id) {
   if (row.type === 'maps') return Number(row.mark) > 0 && !Object.values(typeof maps_efb === 'object' && maps_efb || {}).some((m) => m && m.r && m.r.id_ === row.id_ && Number(m.form_id) === Number(form_id));
   const pad = row.type === 'esign' ? efb_get_by_id_in_form_efb(form_id, `${row.id_}_`) : null;
   return !!(pad && pad.dataset.board === '1' && !pad._efbSignBound);
+}
+/* A required Matrix with req_rows (every Matrix added since 4.4.0) wants an answer in each row: the first row without one.
+ * Without the key one answered row is enough, as ever. Twin: validate_required_fields_present_efb(). */
+function efb_matrix_missing_efb(f, form_id) {
+  if (!f || f.type !== 'table_matrix' || Number(f.req_rows) !== 1 || f.required != true) return null;
+  return get_structure_by_form_id_efb(form_id).find((r) => r && r.type === 'r_matrix' && r.parent === f.id_ && !sendBack_emsFormBuilder_pub.some((x) => x && x.id_ob === r.id_ && String(x.value || '').trim() && efb_row_belongs_to_form_efb(x, form_id))) || null;
+}
+/** Names that row in the Matrix's message box m and marks it; false = nothing is missing. */
+function efb_matrix_tell_efb(id, form_id, m) {
+  const f = get_structure_by_form_id_efb(form_id).find((r) => r && r.id_ === id && r.type === 'table_matrix'), r = efb_matrix_missing_efb(f, form_id);
+  const box = efb_get_by_id_in_form_efb(form_id, `${id}_options`), el = r && efb_get_by_id_in_form_efb(form_id, r.id_);
+  if (box) box.querySelectorAll('[role="radiogroup"][aria-invalid]').forEach((g) => g.removeAttribute('aria-invalid'));
+  if (!r) return false;
+  const n = String(r.value || f.name || '').trim();
+  m.textContent = n + (/[?!.:\u061F]$/.test(n) ? ' ' : ': ') + (f.customRequiredMsg || efb_var.text.enterTheValueThisField);
+  show_msg_efb(m);
+  if (el && window.EFBInline) EFBInline.setError(el, m.textContent, { msgEl: m });
+  const line = [...document.querySelectorAll(`#body_efb_${Number(form_id)} .efb-errsum a`)].find((a) => a.dataset.efbField === id); // the list of errors on screen goes on with it
+  if (line) line.lastChild.nodeValue = (line.children.length ? ': ' : '') + m.textContent;
+  return true;
 }
 /* Fill in the blanks without the add-on's script: its boxes are on the page, so what is typed in them is the answer all the same. */
 function efb_blanks_take_efb(row, form_id) {

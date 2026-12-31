@@ -12,6 +12,9 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Changed: "Required" on a Matrix that is added new means an answer in every row; the message names the first row without
+  one. A Matrix already in a form keeps its rule (one answered row is enough), also in a copy, an export and an import. The
+  field's panel has a switch for it under "Required": "Every row needs an answer". Test: `tests/test-matrix-required-rows.js`.
 * Changed (faster pages): no script of the plugin or an add-on stands in the head of a page of a block theme any more (star
   rating, signature, autofill), so none holds up the first picture. Every script and style of a form's page is served
   minified, also the calendars', the payment field's and those of nineteen add-ons (their zips carry `x.min.js` beside `x.js`; the
