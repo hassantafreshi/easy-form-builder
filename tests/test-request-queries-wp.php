@@ -25,6 +25,7 @@ if ( isset( $argv[1] ) && '--child' === $argv[1] ) {
 		return wp_json_encode( $d );
 	};
 	$count = static function ( $q ) {
+		if ( strpos( $q, 'efb_e2e_' ) ) return $q; // the test helpers' own switches: a real site has none
 		++$GLOBALS['l01']['n'];
 		$by = ''; foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 30 ) as $t ) if ( isset( $t['file'] ) && preg_match( '#(?:Emsfb[^/]*|-efb|/functions|/emsfb)\.php$#', $t['file'] ) && false === strpos( $t['file'], '/wp-includes/' ) ) { $by = basename( $t['file'] ) . ':' . $t['line']; break; }
 		if ( $by ) $GLOBALS['l01']['by'][] = $by . ' ' . substr( preg_replace( '/\s+/', ' ', $q ), 0, 120 );
@@ -33,7 +34,10 @@ if ( isset( $argv[1] ) && '--child' === $argv[1] ) {
 	$early = static function ( $t, $x, $d ) { if ( ! preg_match( '/^(easy-form-builder|efb-)/', $d ) ) return $t; ++$GLOBALS['l01']['texts']; if ( ! did_action( 'init' ) ) $GLOBALS['l01']['early'][] = $x; return $t; };
 	$h = static function ( $f, $n ) { return array( 10 => array( array( 'function' => $f, 'accepted_args' => $n ) ) ); };
 	$GLOBALS['wp_filter'] = array( 'query' => $h( $count, 1 ), 'option_active_plugins' => $h( $plugins, 1 ), 'pre_update_option_active_plugins' => $h( $keep, 2 ), 'option__transient_emsfb_settings_transient' => $h( $adn, 1 ), 'gettext' => $h( $early, 3 ), 'setup_theme' => $h( 'wp_get_schedules', 0 ) );
-	if ( $on ) $GLOBALS['wp_filter']['option_emsfb_pro'] = $h( static function () { return 1; }, 1 );
+	if ( $on ) { // a Pro site: the plan and a code for this address (Pro without a code is a lapse, which the plugin writes down)
+		foreach ( array( 'option_emsfb_pro', 'default_option_emsfb_pro' ) as $o ) $GLOBALS['wp_filter'][ $o ] = $h( static function () { return 1; }, 1 );
+		$GLOBALS['wp_filter']['pre_option_emsfb_pro_activeCode'] = $h( static function () { return md5( (string) parse_url( $GLOBALS['argv'][4], PHP_URL_HOST ) ) . '@0'; }, 1 );
+	}
 	$p = parse_url( $url ); $dir = dirname( $wp_load ); $script = 'pages' === $what ? '/wp-admin/edit.php' : '/index.php';
 	$_SERVER = array( 'HTTP_HOST' => $p['host'] . ( isset( $p['port'] ) ? ':' . $p['port'] : '' ), 'REQUEST_METHOD' => 'GET', 'REMOTE_ADDR' => '127.0.0.1', 'SERVER_PROTOCOL' => 'HTTP/1.1', 'HTTP_USER_AGENT' => 'Mozilla/5.0', 'SERVER_NAME' => $p['host'], 'SERVER_PORT' => (string) ( $p['port'] ?? 80 ), 'REQUEST_TIME' => time(), 'REQUEST_TIME_FLOAT' => microtime( true ),
 		'REQUEST_URI' => ( $p['path'] ?? '/' ) . ( isset( $p['query'] ) ? '?' . $p['query'] : '' ), 'QUERY_STRING' => $p['query'] ?? '', 'SCRIPT_NAME' => $script, 'PHP_SELF' => $script, 'SCRIPT_FILENAME' => $dir . $script ) + $_SERVER;

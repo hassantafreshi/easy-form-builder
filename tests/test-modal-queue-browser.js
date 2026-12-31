@@ -328,8 +328,9 @@ async function closeShell(page) {
     // Nothing readable was recovered, so nothing is thrown away either.
     t('the draft it could not read was kept',
       await page.evaluate(() => localStorage.getItem('efb_auto_save_valj_efb')) !== null);
+    // A site without a form shows the introduction with "Create Forms" in the list's place.
     t('the forms list is still usable',
-      await page.locator('#emsFormBuilder-list').count() === 1);
+      await page.locator('#emsFormBuilder-list, #header-efb .efb-cta-btn[href*="Emsfb_create"]').count() === 1);
 
     await dropDraft(page);
 
