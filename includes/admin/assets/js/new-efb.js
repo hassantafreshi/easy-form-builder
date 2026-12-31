@@ -2127,6 +2127,7 @@ function fun_total_pay_efb(form_id) {
   const timers = fun_total_pay_efb.timers || (fun_total_pay_efb.timers = {});
   clearTimeout(timers[form_id]);
   timers[form_id] = setTimeout(() => { delete timers[form_id]; updateTotal_efb(total,form_id); }, 800);
+  if (typeof efb_order_free_ui_efb === 'function') efb_order_free_ui_efb(form_id); // nothing to pay: the form's own Submit
   if(valj_efb[0].getway=="persiaPay" && typeof fun_total_pay_persiaPay_efn=="function"){ fun_total_pay_persiaPay_efn(total)}
   else if(valj_efb[0].getway=="persiaPay"){
   }else if(valj_efb[0].getway=="paypal" && typeof fun_total_pay_paypal_efn=="function"){ fun_total_pay_paypal_efn(total)}

@@ -11,6 +11,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  *  6 a phone field with "allowed countries" takes the numbers of these countries, also where the country list has another code;
  *  7 a date outside the owner's limits, or of a year or day the calendar has not, is refused with a sentence that says which;
  *  8 a password is measured as it was typed; only dots of it are stored.
+ *  9 a payment form with the older Persia Pay field: every answer once, also the payment's own row.
  *
  * Run: php tests/test-visitor-rows-wp.php
  */
@@ -143,6 +144,15 @@ t('7 Hijri 1448-01-30 stored, 2027-01-15 refused', array($one('ardate', '1448-01
 $pw = static function ($v) use ($run) { return $run(array(array('id_' => 'p', 'type' => 'password', 'name' => 'Password', 'milen' => 8, 'mlen' => 12)), array(array('id_' => 'p', 'type' => 'password', 'name' => 'Password', 'value' => $v)), array('raw_passwords' => array('f:p' => $v))); };
 foreach (array('abcd<efg<12', '<<<<<<<<', 'a<b>c&d%41', '50%ab%cd9', 'Garden2026') as $v) { $r = $pw($v); t("8 $v: right length, only dots stored", array($r[0], $r[1]), array(true, array(\Emsfb\_Public::PASSWORD_MASK_EFB))); }
 foreach (array('a<b>c' => false, 'abcdefghijklm' => false, '<<<<<<<<<<<<<' => false) as $v => $x) t("8 $v: refused", $pw($v)[0], false);
+
+/* 9 the older Persia Pay field */
+$pub->prepare_validation_efb(0);
+$form = array(array('type' => 'payment', 'steps' => 1, 'formName' => 'T', 'currency' => 'IRR', 'getway' => 'persiaPay', 'email_send_type' => false), array('id_' => '1', 'type' => 'step', 'step' => 1, 'name' => 'S'),
+	array('id_' => 'tx', 'type' => 'text', 'name' => 'Name'), array('id_' => 'pp', 'type' => 'persiaPay', 'name' => 'Pay'));
+$tx = array('id_' => 'tx', 'type' => 'text', 'name' => 'Name', 'value' => 'Sara', 'amount' => 1);
+$ids = static function ($rows) use ($pub, $form) { return array_column($pub->validate_rows_efb($form, $rows)['rows'], 'id_'); };
+t('9 every answer once', $ids(array($tx)), array('tx'));
+t('9 ... also the payment row', $ids(array(array('id_' => 'payment', 'type' => 'payment', 'name' => 'payment', 'amount' => 0, 'value' => '10'), $tx)), array('tx', 'payment'));
 
 echo "\nRESULTS: $passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

@@ -3000,7 +3000,7 @@ public function check_nonce_permission_efb($request) {
 				// request (a lost response, a double click) lands here. Answer it with
 				// the saved result, or say the request changed, instead of "expired".
 				if ($runtime_proof && (string) $runtime_proof['sid'] === (string) $session_id
-					&& ($this->operation_data['type'] ?? '') === 'form') {
+					&& $this->plain_send_efb()) {
 					$replay = \Emsfb\Form_Runtime::replay('form', $this->id, $this->operation_data);
 					if (is_wp_error($replay)) {
 						$replay_data = $replay->get_error_data();
@@ -3085,7 +3085,7 @@ public function check_nonce_permission_efb($request) {
 			}
 		}
 		$skip_captcha = $form_fields_array = $has_tracking_code  = $track_code = "";
-		if ($submission_type==='form') {
+		if ($this->plain_send_efb()) {
 			$replay=\Emsfb\Form_Runtime::replay('form',$this->id,$this->operation_data);
 			if (is_wp_error($replay)) wp_send_json_error(array('code'=>$replay->get_error_code(),'m'=>$replay->get_error_message()),$replay->get_error_data()['status']);
 			if ($replay instanceof \WP_REST_Response) wp_send_json($replay->get_data(),$replay->get_status());
@@ -3635,6 +3635,18 @@ public function check_nonce_permission_efb($request) {
 						if ($rpt_at_efb) $this->unique_pending_efb[$rpt_uk_efb]['f'] = $rpt_at_efb['field_id'];
 					}
 				}
+				/* An order that costs nothing is an ordinary entry (Payments\Service::free() works it out from the stored form and
+				 * the checked answers); from here on it is sent like any other form. Without a payment every other one is refused. */
+				$free_efb = null;
+				if ($submission_type === 'payment' && !$gate_followup_efb && class_exists('\\Emsfb\\Payments\\Service')
+					&& !self::pay_fields_off_efb($form_fields_array, $efb_logic_result) && $this->legacy_gateway_blocked_efb($form_fields_array) === '') {
+					$free_efb = $this->pay_free_efb($form_fields_array, $validated_items, $request_data, isset($_ignored_set) && is_array($_ignored_set) ? array_keys($_ignored_set) : array());
+					if ($free_efb) {
+						$submission_type = 'form';
+						$this->id = intval($request_data['id']);
+						array_splice($validated_items, -1, 0, array($free_efb['row'])); // before the page's link
+					}
+				}
 				if (!empty($this->gate_s0) && class_exists('\\Emsfb\\Form_Access')) $validated_items = \Emsfb\Form_Access::entry_rows($validated_items, $this->gate_fid); // P24: access_id
 				$this->value = $this->efb_encode_rows_for_storage_efb($validated_items);
 				$this->gate_items = $validated_items; // F11: the normalized e-mail for lim_email
@@ -3921,7 +3933,17 @@ public function check_nonce_permission_efb($request) {
 
 					switch ($submission_type) {
 						case "form":
+							// The code of an order it covers whole: used now, given back when the entry is not stored.
+							if (!empty($free_efb['coupon']) && !$is_spam_efb) {
+								$this->begin_operation_efb();
+								$used_efb = \Emsfb\Payments\Coupons::spend($free_efb['coupon'], $free_efb['email']);
+								if ($used_efb !== '') {
+									\Emsfb\Form_Runtime::abort($this->operation_key);
+									wp_send_json_success(array('success' => false, 'code' => $used_efb, 'm' => \Emsfb\Payments\Service::message($used_efb)), 200);
+								}
+							}
 							$track_code = $this->store_entry_efb($form_fields_array, $style_trackingCode);
+							if (!empty($free_efb['coupon'])) \Emsfb\Payments\Coupons::kept();
 							// F13: without a stored entry there is no response page to link to.
 							$entry_link_efb = (class_exists('\\Emsfb\\Privacy') && \Emsfb\Privacy::nostore($this->id, $form_fields_array)) ? '' : $url;
 							$nonce_token = wp_create_nonce($track_code);
@@ -4894,13 +4916,19 @@ public function check_nonce_permission_efb($request) {
 		\Emsfb\Upload_Guard::release_pending_uploads(array_unique($matches[0]));
 	}
 
+	/** A request that stores its entry by itself: a form, or a payment form sent without a payment (it costs nothing, or a rule hides the payment field). */
+	private function plain_send_efb() {
+		$t = $this->operation_data['type'] ?? '';
+		return $t === 'form' || ($t === 'payment' && empty($this->operation_data['payid']) && $this->pay_create_efb === null && $this->pay_quote_efb === null);
+	}
+
 	/**
 	 * Idempotency guard of a form submission (Form_Runtime): a replay of the same
 	 * request answers the first result instead of running twice. Shared by the stored
 	 * and the not-stored (F13 prv_nostore) paths.
 	 */
 	private function begin_operation_efb() {
-		if (($this->operation_data['type'] ?? '') === 'form' && class_exists('\\Emsfb\\Form_Runtime')) {
+		if (!$this->operation_key && $this->plain_send_efb() && class_exists('\\Emsfb\\Form_Runtime')) {
 			$guard = \Emsfb\Form_Runtime::begin('form',$this->id,$this->operation_data);
 			if (is_wp_error($guard)) wp_send_json_error(array('code'=>$guard->get_error_code(),'m'=>$guard->get_error_message()),$guard->get_error_data()['status']);
 			if ($guard instanceof \WP_REST_Response) wp_send_json($guard->get_data(),$guard->get_status());
@@ -8394,7 +8422,9 @@ public function check_nonce_permission_efb($request) {
 				if (isset($c['type']) && $c['type']==='payment'){
 					// The paid amount in its own currency, the same for every gateway; one that is not known never reads as 0.
 					$numberformat = class_exists('\Emsfb\Payment_Row') ? esc_html(Payment_Row::label($c)) : $this->email_escape_leaf_efb(trim(($c['paymentAmount'] ?? $c['total'] ?? '') . ' ' . ($c['paymentcurrency'] ?? '')));
-					if (($c['paymentGateway'] ?? '')==='stripe'){
+					if (($c['status'] ?? '')==='free'){
+						$addPair($lanText['payment'], '<span>'.$numberformat.'</span>'); // nothing had to be paid
+					} elseif (($c['paymentGateway'] ?? '')==='stripe'){
 						$addPair($lanText['payment'].' '.$lanText['id'], '<span>'.$this->email_escape_leaf_efb($c['paymentIntent'] ?? '').'</span>');
 						$addPair($lanText['methodPayment'], '<span>'.$this->email_escape_leaf_efb($c['paymentmethod'] ?? '').'</span>');
 						if (($c['paymentmethod'] ?? '')!=='charge'){
@@ -9195,7 +9225,8 @@ public function check_nonce_permission_efb($request) {
 								}
 								$item = $this->filter_attributes_by_type_efb($item,$f['type']);
 
-								$validated_item = $item;
+								// Another field's answer is stored by that field: here it was a second copy of the first one.
+								$validated_item = is_array($item) && $item['id_'] !== 'payment' && (string) $item['id_'] !== (string) ($f['id_'] ?? '') ? null : $item;
 								$still_processing = false;
 								$is_valid = 1;
 							} else {
@@ -10990,6 +11021,33 @@ public function check_nonce_permission_efb($request) {
 		return $this->get_form_public_efb($request);
 	}
 
+	/** The address in the form's own e-mail field (email_to). */
+	private function payer_email_efb($form, $rows) {
+		$to = $form[0]['email_to'] ?? '';
+		foreach ($rows as $r) if ($to !== '' && isset($r['id_'], $r['value']) && $r['id_'] == $to && is_string($r['value']) && is_email($r['value'])) $mail = $r['value'];
+		return $mail ?? '';
+	}
+
+	/** A payment form sent without a payment: Service::free()'s answer when the order costs nothing, else the visitor is told. payments/create and payments/quote of such an order are answered here. */
+	private function pay_free_efb($form, $rows, $request_data, $skip) {
+		$S = '\\Emsfb\\Payments\\Service';
+		$plain = $this->pay_quote_efb === null && $this->pay_create_efb === null;
+		if ($plain && $S::$request_coupon !== '' && !$S::rate_ok('pc', (int) apply_filters('efb_payment_create_per_minute', 10))) {
+			wp_send_json_error(array('code' => 'efb_rate_limited', 'm' => $S::message('rate_limited')), 429);
+		}
+		$free = $S::free(array('form' => $form, 'rows' => $rows, 'skip' => $skip, 'payer_email' => $this->payer_email_efb($form, $rows)));
+		if ($plain) $no = isset($free['row']) ? $S::free_after($request_data['id']) : $free;
+		elseif (!isset($free['row'])) return null;
+		elseif ($this->pay_create_efb !== null) $no = array('success' => false, 'code' => 'pay_free', 'm' => $S::message('pay_free'));
+		else {
+			$cur = $free['row']['paymentcurrency'];
+			$no = array('success' => true, 'quote' => array('free' => true, 'total_minor' => 0, 'currency' => $cur, 'amount' => \Emsfb\Payments\Money::format(0, $cur, determine_locale())));
+			if (!headers_sent()) nocache_headers();
+		}
+		if ($no) wp_send_json_success($no, 200);
+		return $free;
+	}
+
 	/** The quote answer of payments/quote, once the answers passed the submit's checks (the payment is not started). */
 	private function payment_quote_answer_efb($form_fields_array, $validated_items, $request_data) {
 		$ctx = is_array($this->pay_quote_efb) ? $this->pay_quote_efb : array();
@@ -11009,11 +11067,7 @@ public function check_nonce_permission_efb($request) {
 		$ctx = $this->pay_create_efb;
 		$form_id = intval($request_data['id']);
 		$this->id = $form_id;
-		$payer_email = '';
-		$email_to = isset($form_fields_array[0]['email_to']) ? $form_fields_array[0]['email_to'] : '';
-		foreach ($validated_items as $it) {
-			if (is_array($it) && isset($it['id_'], $it['value']) && $email_to !== '' && $it['id_'] == $email_to && is_string($it['value']) && is_email($it['value'])) $payer_email = $it['value'];
-		}
+		$payer_email = $this->payer_email_efb($form_fields_array, $validated_items);
 		$store_entry = function ($rows) use ($style_trackingCode, $form_id) {
 			$this->value = $this->efb_encode_rows_for_storage_efb($rows);
 			$track = $this->insert_message_db(2, false, $style_trackingCode);

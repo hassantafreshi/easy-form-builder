@@ -74,5 +74,8 @@ const card = viewer('fa_IR')(entry({ paymentGateway: 'persiaPay', total: 125000,
 t('fa: the card number and the date keep their own order', ['502229******5995', '2026/12/24 at 7:38'].map((x) => card.includes('<bdi>' + x + '</bdi>')), [true, true]);
 t('markup in an amount is not shown as markup', /<img/.test(viewer('en_US')(entry({ paymentGateway: 'x', paymentAmount: '<img src=x>', total: '<img src=x>', paymentcurrency: '<img src=x>', pay_uid: 'u', pay_tax: '<img src=x>' }))), false);
 t('an entry without a payment keeps the dollar', cell(viewer('en_US')([{ id_: 'p', type: 'prcfld', name: 'Ticket', value: '7', price: '7', amount: 2 }]), 'efb-msg-price-tag'), '$7.00');
+const free = viewer('en_US')(entry({ status: 'free', paymentAmount: '0.00', paymentcurrency: 'EUR', pay_coupon: 'ALL', pay_discount: '7.00', pay_subtotal: '7.00' }));
+t('an order that cost nothing: 0, "Nothing to pay" and what covered it; no gateway, id, date or price sum beside it',
+  [cell(free, 'efb-msg-payment-amount'), cell(free, 'efb-msg-payment-st'), /\(ALL\)/.test(plain(free)), /efb-msg-payment-(gw|id)"|efb-msg-total-amount|undefined/.test(free)], ['€0.00', 'Nothing to pay', true, false]);
 console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

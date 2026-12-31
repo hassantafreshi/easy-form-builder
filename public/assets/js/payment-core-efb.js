@@ -522,7 +522,7 @@
             if (low) out.push(base({ code: 'pay_amount_limit', level: 'warning', what: 'option', limit: 'min', amount_minor: low[0], limit_minor: min, currency: cur, label: low[1] }));
          }
          var zero = count === 1 && curOk && cur !== '' ? zeroTotal(form, r, types, required, cur, g.exponents) : null;
-         if (zero !== null) out.push(base({ code: 'pay_zero_total', level: zero === '' ? 'info' : 'warning', label: zero }));
+         if (zero !== null) out.push(base({ code: 'pay_zero_total', level: 'info', label: zero }));
          var own = sanitizeKey('pf_methods', get(r, 'pf_methods'));
          if (curOk && own !== '' && cur !== '' && Array.isArray(g.methods)) {
             var chosen = own.split(','), bad = [];
@@ -968,7 +968,7 @@
       if (ff !== '' || fp) q.fee_label = sanitizeKey('pay_fee_label', get(form0, 'pay_fee_label'));
       q.discount_minor = discount; q.tax_minor = tax; q.tax_inclusive_minor = taxIn; q.fee_minor = fee;
       q.total_minor = base + tax + fee;
-      if (q.total_minor <= 0 && !opts.zero_ok) return { ok: false, error: discount > 0 ? 'coupon_covers_all' : 'no_amount' };
+      if (q.total_minor <= 0 && !opts.zero_ok && !(opts.free && discount > 0)) return { ok: false, error: discount > 0 ? 'coupon_covers_all' : 'no_amount' };
       return q;
    }
 
@@ -1044,6 +1044,8 @@
          var ftype = String(field.type || '');
          if (PAY_TYPES.indexOf(ftype) === -1) continue;
          var ob = has(row, 'id_ob') && row.id_ob != null && typeof row.id_ob !== 'object' ? String(row.id_ob) : '';
+         // The "Other" answer of a priced choice has no price (as on the server).
+         if (ob === id + '_oth') continue;
          var key = id + '|' + (ftype === 'payCheckbox' ? ob : '');
          if (seen[key]) continue;
          seen[key] = true;
@@ -1136,9 +1138,11 @@
          return recurringQuote(rec, items, subtotal, currency, form0, ctx, supports);
       }
       var q = { ok: true, currency: currency, items: items, subtotal_minor: subtotal, discount_minor: 0, coupon: null, fee_minor: 0, tax_minor: 0, tax_inclusive_minor: 0, total_minor: subtotal, recurring: null };
-      if (q.total_minor <= 0) return err('no_amount');
-      q = adjust(q, form0, ctx.coupon || null);
+      if (q.total_minor <= 0 && !ctx.zero) return err('no_amount');
+      if (q.total_minor > 0) q = adjust(q, form0, ctx.coupon || null, { free: !!ctx.zero });
       if (!q.ok) return q;
+      // The page's other half: efb_zero_why_efb() (core-efb.js).
+      if (q.total_minor <= 0) return sanitizeKey('pf_amount', get(form.filter(function (f) { return f && ctx.field_id && String(f.id_) === String(ctx.field_id); })[0] || {}, 'pf_amount')) === 'donation' && !items.some(function (x) { return x.kind === 'donation'; }) ? err('no_amount', ctx.field_id) : q;
       var mins = supports.min_minor || {}, maxs = supports.max_minor || {};
       if (has(mins, currency) && q.total_minor < Number(mins[currency])) return { ok: false, error: 'below_min', limit_minor: Number(mins[currency]), currency: currency };
       if (has(maxs, currency) && q.total_minor > Number(maxs[currency])) return { ok: false, error: 'above_max', limit_minor: Number(maxs[currency]), currency: currency };

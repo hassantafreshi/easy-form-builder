@@ -42,7 +42,8 @@ class Pricing {
 	 * @param array $form  Stored form rows (associative arrays; row 0 = settings).
 	 * @param array $rows  Submitted (ideally already validated) rows.
 	 * @param array $ctx   field_id (the payment field), gateway (slug), supports (Gateway::supports()),
-	 *                     server_prices (bool, default true: run B7).
+	 *                     server_prices (bool, default true: run B7), zero (bool: an order that costs nothing is an answer,
+	 *                     total 0, unless zero_problem()), skip (ids of fields the form's rules hide).
 	 * @return array Quote, or ['ok' => false, 'error' => code, 'field_id' => id?]
 	 */
 	public static function quote( array $form, array $rows, array $ctx = array() ) {
@@ -187,19 +188,73 @@ class Pricing {
 			'total_minor'         => $subtotal,
 			'recurring'           => null,
 		);
-		if ( $q['total_minor'] <= 0 ) return self::err( 'no_amount' );
-		$q = self::adjust( $q, $form0, isset( $ctx['coupon'] ) && is_array( $ctx['coupon'] ) ? $ctx['coupon'] : null, $gateway );
+		$zero = ! empty( $ctx['zero'] );
+		if ( $q['total_minor'] <= 0 && ! $zero ) return self::err( 'no_amount' );
+		// Nothing priced at all: no fee, and a code is neither needed nor used.
+		if ( $q['total_minor'] > 0 ) $q = self::adjust( $q, $form0, isset( $ctx['coupon'] ) && is_array( $ctx['coupon'] ) ? $ctx['coupon'] : null, $gateway, array( 'free' => $zero ) );
 		if ( empty( $q['ok'] ) ) return $q;
 		$min_minor = isset( $supports['min_minor'][ $currency ] ) ? (int) $supports['min_minor'][ $currency ] : null;
 		$max_minor = isset( $supports['max_minor'][ $currency ] ) ? (int) $supports['max_minor'][ $currency ] : null;
-		if ( $min_minor !== null && $q['total_minor'] < $min_minor ) return self::err( 'below_min' ) + array( 'limit_minor' => $min_minor, 'currency' => $currency );
+		if ( $min_minor !== null && $q['total_minor'] > 0 && $q['total_minor'] < $min_minor ) return self::err( 'below_min' ) + array( 'limit_minor' => $min_minor, 'currency' => $currency );
 		if ( $max_minor !== null && $q['total_minor'] > $max_minor ) return self::err( 'above_max' ) + array( 'limit_minor' => $max_minor, 'currency' => $currency );
 		if ( function_exists( 'apply_filters' ) ) {
 			$f = apply_filters( 'efb_payment_quote', $q, $form, $rows, $ctx );
 			if ( is_array( $f ) && isset( $f['total_minor'] ) && is_int( $f['total_minor'] ) ) $q = $f;
 		}
+		if ( $zero && $q['total_minor'] <= 0 ) {
+			$bad = $q['total_minor'] < 0 ? array( 'no_amount', '' ) : self::zero_problem( $form, $rows, $ctx, $items );
+			if ( $bad ) return self::err( $bad[0], $bad[1] );
+		}
 		$q['hash'] = self::hash( $q );
 		return $q;
+	}
+
+	/** Why a total of 0 is not a free order, array( code, field id ), or null: a price that is not known, an empty required amount, nothing priced. */
+	private static function zero_problem( array $form, array $rows, array $ctx, array $items ) {
+		$on = function ( $f, $k ) { return in_array( $f[ $k ] ?? '', array( true, 1, '1', 'true' ), true ); };
+		$pf = (string) ( $ctx['field_id'] ?? '' );
+		$rules = array();
+		foreach ( (array) ( $form[0]['logic_rules'] ?? array() ) as $ru ) {
+			if ( ! is_array( $ru ) || ( array_key_exists( 'enabled', $ru ) && empty( $ru['enabled'] ) ) ) continue;
+			foreach ( (array) ( $ru['actions'] ?? array() ) as $a ) if ( is_array( $a ) && in_array( $a['type'] ?? '', array( 'calculate', 'set_value', 'copy_value' ), true ) ) $rules[] = (string) ( $a['target'] ?? '' );
+		}
+		$any = false;
+		foreach ( $form as $i => $f ) {
+			if ( $i < 1 || ! is_array( $f ) || ! isset( $f['id_'], $f['type'] ) || ! is_scalar( $f['id_'] ) ) continue;
+			$id = (string) $f['id_'];
+			$ty = $f['type'];
+			if ( $id === $pf && Field::sanitize_key( 'pf_amount', $f['pf_amount'] ?? '' ) === 'donation' ) {
+				if ( ! in_array( 'donation', array_column( $items, 'kind' ), true ) ) return array( 'no_amount', $id );
+				$any = true;
+			}
+			if ( ! in_array( $ty, self::PAY_TYPES, true ) && ! ( $ty === 'calc' && $on( $f, 'calc_as_price' ) ) ) continue;
+			$any = true;
+			if ( in_array( $id, array_map( 'strval', $ctx['skip'] ?? array() ), true ) ) continue;
+			$ruled = $ty === 'prcfld' && in_array( $id, $rules, true );
+			if ( ! empty( $ctx[ $ruled ? 'no_rules' : 'no_calc' ] ) && ( $ruled || $ty === 'calc' ) ) return array( 'price_not_computable', $id );
+			if ( $ty === 'calc' ) continue;
+			$mine = array_values( array_filter( $rows, function ( $r ) use ( $id ) { return (string) ( $r['id_'] ?? '' ) === $id; } ) );
+			$shut = $on( $f, 'disabled' ) || $on( $f, 'hidden' );
+			// What the owner put in a field the visitor cannot change is part of every order.
+			if ( ! $ruled && ( ( $shut && ! $mine && array_filter( (array) ( $f['value'] ?? '' ) ) ) || ( isset( $mine[1] ) && $ty !== 'payCheckbox' ) ) ) return array( 'invalid_selection', $id );
+			if ( $on( $f, 'required' ) && ( $ruled || ! $shut ) ) {
+				$v = (string) ( $mine[0]['value'] ?? '' );
+				if ( ! $mine || ( $ty === 'prcfld' && ! $ruled && (float) Money::latin_digits( $v !== '' ? $v : (string) ( $mine[0]['price'] ?? '' ) ) <= 0 ) ) return array( 'no_amount', $id );
+			}
+			$texts = array( '' );
+			if ( $ty === 'payMultiselect' ) foreach ( $form as $o ) if ( is_array( $o ) && (string) ( $o['parent'] ?? '' ) === $id ) $texts[] = html_entity_decode( (string) ( $o['value'] ?? '' ), ENT_QUOTES, 'UTF-8' );
+			// "Other", or a text that is not in the list: no price is known for it.
+			foreach ( $mine as $r ) {
+				if ( ( $r['id_ob'] ?? '' ) === $id . '_oth' || ( isset( $texts[1] ) && array_diff( array_map( function ( $x ) { return html_entity_decode( $x, ENT_QUOTES, 'UTF-8' ); }, explode( '@efb!', (string) ( $r['value'] ?? '' ) ) ), $texts ) ) ) return array( 'invalid_selection', $id );
+			}
+		}
+		return $any ? null : array( 'no_amount', '' );
+	}
+
+	/** The form without the framework's fee, tax, code and recurring settings: the older gateway fields do not know them. */
+	public static function plain_form( array $form ) {
+		$form[0] = array( 'paymentmethod' => 'charge' ) + array_filter( isset( $form[0] ) && is_array( $form[0] ) ? $form[0] : array(), function ( $k ) { return strpos( (string) $k, 'pay_' ) !== 0; }, ARRAY_FILTER_USE_KEY );
+		return $form;
 	}
 
 	/**
@@ -209,7 +264,7 @@ class Pricing {
 	 * payment, and the entry keeps the choices saved then), except an amount its price field does not allow.
 	 */
 	public static function covers( array $form, array $rows, $paid ) {
-		$form[0] = array( 'paymentmethod' => 'charge' ) + array_filter( isset( $form[0] ) && is_array( $form[0] ) ? $form[0] : array(), function ( $k ) { return strpos( (string) $k, 'pay_' ) !== 0; }, ARRAY_FILTER_USE_KEY );
+		$form = self::plain_form( $form );
 		$price = array();
 		foreach ( $form as $f ) {
 			if ( is_array( $f ) && ( $f['type'] ?? '' ) === 'prcfld' && isset( $f['id_'] ) ) $price[ (string) $f['id_'] ] = null;
@@ -305,7 +360,8 @@ class Pricing {
 		$sub = (int) $q['subtotal_minor'];
 		$discount = 0;
 		// $opts fee (false: no fee, a renewal), discount (the coupon's amount already known: every-payment
-		// mode on the first payment), zero_ok (a recurring first payment may be 0; then no fee either).
+		// mode on the first payment), zero_ok (a recurring first payment may be 0; then no fee either),
+		// free (a code that covers everything is an answer: the total is 0).
 		if ( is_array( $coupon ) && isset( $coupon['code'] ) && isset( $opts['discount'] ) ) {
 			$discount = min( max( 0, (int) $opts['discount'] ), $sub );
 			$q['coupon'] = array( 'code' => (string) $coupon['code'], 'kind' => ( $coupon['kind'] ?? '' ) === 'fixed' ? 'fixed' : 'percent' );
@@ -351,7 +407,7 @@ class Pricing {
 		$q['tax_inclusive_minor'] = $tax_in;
 		$q['fee_minor'] = $fee;
 		$q['total_minor'] = $base + $tax + $fee;
-		if ( $q['total_minor'] <= 0 && empty( $opts['zero_ok'] ) ) return self::err( $discount > 0 ? 'coupon_covers_all' : 'no_amount' );
+		if ( $q['total_minor'] <= 0 && empty( $opts['zero_ok'] ) && ( empty( $opts['free'] ) || $discount <= 0 ) ) return self::err( $discount > 0 ? 'coupon_covers_all' : 'no_amount' );
 		return $q;
 	}
 

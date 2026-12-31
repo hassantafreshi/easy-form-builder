@@ -52,7 +52,7 @@ const NOAMT = 'There is nothing to pay yet. Please choose an amount.';
 function page(opts) {
   const asset = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
   const form = [{ type: 'payment', currency: 'EUR', getway: 'efbmock', steps: 1 }, { type: 'step', id_: '1', step: 1 },
-    { id_: 'rad', type: 'payRadio', name: 'Plan', step: 1 }, { id_: 'ro1', parent: 'rad', type: 'option', value: 'Adult', price: '25' },
+    { id_: 'rad', type: 'payRadio', name: 'Plan', step: 1, required: '1' }, { id_: 'ro1', parent: 'rad', type: 'option', value: 'Adult', price: '25' },
     { id_: 'ro2', parent: 'rad', type: 'option', value: 'Child', price: '12.5' },
     { id_: 'pf', type: 'efbmock', name: 'Pay', step: 1, pf_amount: opts.donation ? 'donation' : '', pf_presets: opts.donation ? '10,20' : '', pf_other: opts.donation ? '1' : '' }];
   if (opts.logic) form[0].logic_rules = [{ id: 'r1', enabled: true, conditions: { items: [{ field: 'rad' }] }, actions: [{ type: 'calculate', target: 'prc' }] }], form.push({ id_: 'prc', type: 'prcfld', name: 'Price', step: 1 });

@@ -348,8 +348,8 @@ class Registry {
 			case 'pay_zero_total':
 				return isset( $w['label'] ) && $w['label'] !== ''
 					/* translators: %s: a choice of a payment form with the price 0 (e.g. Free ticket) */
-					? sprintf( __( 'The choice "%s" costs nothing. This form can only be sent with a payment, so a visitor whose total is 0 cannot send it. A rule that hides the payment field for this choice lets them send it without paying.', 'easy-form-builder' ), Field::text( str_replace( '@efb@dq#', '"', $w['label'] ), 80 ) )
-					: __( 'Every priced field of this form is optional. The form can only be sent with a payment, so a visitor who chooses nothing with a price cannot send it. Mark one of them Required if everyone has to pay.', 'easy-form-builder' );
+					? sprintf( __( 'The choice "%s" costs nothing. An order with a total of 0 is stored without a payment.', 'easy-form-builder' ), Field::text( str_replace( '@efb@dq#', '"', $w['label'] ), 80 ) )
+					: __( 'Every priced field of this form is optional. A visitor who chooses nothing with a price sends the form without a payment. Mark one of them Required if everyone has to pay.', 'easy-form-builder' );
 			case 'pay_legacy_toman':
 				// The older Persia Pay field on a Toman form sends ZarinPal the numbers as rials.
 				$shown = Money::format( $w['amount_minor'], 'IRT', '', $w['gateway'] );

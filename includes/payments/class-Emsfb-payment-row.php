@@ -6,6 +6,7 @@
  *  - the older Persia Pay field: total and paymentcurrency IRR (it always charges rials, on a Toman form too);
  *  - the payment framework: pay_uid, paymentAmount ("12.50", in the gateway's own decimals), paymentcurrency;
  *  - older rows with fewer keys. A row with only a total is Persia Pay's.
+ *  - an order that cost nothing: status "free", paymentAmount 0, paymentcurrency; no gateway.
  * Twin for the viewer: efbPayRowMoneyEfb() in response-viewer-efb.js.
  */
 namespace Emsfb;
@@ -95,9 +96,16 @@ class Payment_Row {
 		return trim( $num . ' ' . $m['currency'] );
 	}
 
-	/** text(), or the word for an amount the row does not hold. */
+	/** An order that cost nothing (Payments\Service::free()): there was no payment. */
+	public static function is_free( $row ) {
+		$row = (array) $row;
+		return ( $row['type'] ?? '' ) === 'payment' && ( $row['status'] ?? '' ) === 'free';
+	}
+
+	/** text(), or the word for an amount the row does not hold; an order that cost nothing says so, with the code that covered it. */
 	public static function label( $row, $locale = '' ) {
 		$t = self::text( $row, $locale );
+		if ( self::is_free( $row ) ) return implode( ' · ', array_filter( array( $t, self::map()['s']['free'], ( (array) $row )['pay_coupon'] ?? '' ), 'strlen' ) );
 		return $t !== '' ? $t : __( 'Unknown', 'easy-form-builder' );
 	}
 
@@ -144,7 +152,9 @@ class Payment_Row {
 		foreach ( array( 'created' => __( 'Created', 'easy-form-builder' ), 'pending' => __( 'Pending', 'easy-form-builder' ), 'authorized' => __( 'Authorized', 'easy-form-builder' ), 'paid' => __( 'Paid', 'easy-form-builder' ),
 			'failed' => __( 'Failed', 'easy-form-builder' ), 'canceled' => __( 'Canceled', 'easy-form-builder' ), 'expired' => __( 'Expired', 'easy-form-builder' ), 'refunded' => __( 'Refunded', 'easy-form-builder' ),
 			'partially_refunded' => __( 'Partially refunded', 'easy-form-builder' ) ) as $k => $v ) $s[ $k ] = html_entity_decode( (string) $v, ENT_QUOTES, 'UTF-8' );
+		$s['free'] = __( 'Nothing to pay', 'easy-form-builder' );
 		if ( function_exists( 'emsfb_phrase_or_existing_efb' ) ) {
+			$s['free'] = emsfb_phrase_or_existing_efb( $s['free'], 'Nothing to pay', array( array( __( 'Free', 'easy-form-builder' ), 'Free' ) ), '%s' );
 			$s['paid'] = emsfb_phrase_or_existing_efb( $s['paid'], 'Paid', array( array( __( 'Success payment', 'easy-form-builder' ), 'Success payment' ) ), '%s' );
 			if ( function_exists( 'emsfb_wp_phrase_efb' ) ) $s['pending'] = emsfb_phrase_or_existing_efb( $s['pending'], 'Pending', array( self::pending_word() ), '%s' );
 		}

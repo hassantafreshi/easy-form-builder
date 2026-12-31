@@ -588,7 +588,7 @@ class Portal_Core {
 			}
 		}
 		foreach ($e['rows'] as $r) {
-			if (!is_array($r) || ($r['type'] ?? '') !== 'payment') continue; // a payment of the legacy gateways (inside the answers)
+			if (!is_array($r) || ($r['type'] ?? '') !== 'payment' || ($r['status'] ?? '') === 'free') continue; // a payment of the legacy gateways (inside the answers)
 			// QA r20 M1: a framework payment is in the list above already; the row's own amount and currency ("paymentcurrency").
 			if ($out && !empty($r['pay_uid'])) continue;
 			$pm = self::row_money($r);
@@ -651,7 +651,7 @@ class Portal_Core {
 			return $o;
 		}
 		foreach ($rows as $r) {
-			if (!is_array($r) || ($r['type'] ?? '') !== 'payment') continue; // the older gateways (inside the answers)
+			if (!is_array($r) || ($r['type'] ?? '') !== 'payment' || ($r['status'] ?? '') === 'free') continue; // the older gateways (inside the answers)
 			$pm = self::row_money($r);
 			$cur = $pm['currency'];
 			$minor = class_exists('\\Emsfb\\Payments\\Money') && $pm['amount'] !== null ? (int) Payments\Money::from_decimal($pm['amount'], $cur) : 0;

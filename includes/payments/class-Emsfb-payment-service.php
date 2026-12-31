@@ -221,6 +221,9 @@ class Service {
 				return sprintf( /* translators: %s: the amount with its currency */ __( 'The amount must be at most %s.', 'easy-form-builder' ), isset( $extra['amount'] ) ? $extra['amount'] : '' );
 			case 'pwyw_out_of_range':
 				return __( 'Please choose a valid amount.', 'easy-form-builder' );
+			case 'pay_needed':
+				return __( 'Your payment has not been completed. Please pay before sending the form.', 'easy-form-builder' );
+			case 'pay_free':
 			case 'no_amount':
 				return __( 'There is nothing to pay yet. Please choose an amount.', 'easy-form-builder' );
 			case 'invalid_selection':
@@ -394,6 +397,59 @@ class Service {
 		if ( $code === '' || ! class_exists( __NAMESPACE__ . '\\Coupons' ) ) return null;
 		$c = Coupons::check( $code, $form, isset( $a['form_id'] ) ? (int) $a['form_id'] : 0, $email );
 		return empty( $c['ok'] ) ? array( 'error' => $c['error'] ) : $c['coupon'];
+	}
+
+	/**
+	 * A sent order that costs nothing is an ordinary entry, no payment. Decided here alone, from the stored form and the checked
+	 * answers, for every payment field the form's rules do not hide; what the page says about the amount is not read.
+	 *
+	 * @param array $a form, rows (validated), skip (ids the rules hide), payer_email.
+	 * @return array ['row' => the entry's payment row (status free), 'coupon' => id or 0, 'email'], or the refusal (fail()).
+	 */
+	public static function free( array $a ) {
+		$form = $a['form'];
+		$skip = array_map( 'strval', $a['skip'] );
+		if ( Field::recurring_of( $form[0] ?? null ) !== null ) return self::fail( 'pay_needed' );
+		$rows = array_values( array_filter( $a['rows'], function ( $r ) { return is_array( $r ) && ! in_array( $r['type'] ?? '', array( 'w_link', 'payment' ), true ); } ) );
+		$best = $coupon = null;
+		foreach ( $form as $i => $f ) {
+			if ( $i < 1 || ! is_string( $f['type'] ?? null ) || ! isset( $f['id_'] ) || in_array( (string) $f['id_'], $skip, true ) ) continue;
+			$old = in_array( strtolower( $f['type'] ), array( 'stripe', 'paypal', 'persiapay', 'zarinpal' ), true );
+			if ( ! $old && ! Readiness::is_payment_type( $f['type'] ) ) continue;
+			$gw = $old ? null : Registry::get( $f['type'] );
+			self::$gw_slug = $slug = $gw ? $gw->slug() : '';
+			$c = array( 'field_id' => (string) $f['id_'], 'gateway' => $slug, 'zero' => true, 'skip' => $skip, 'no_calc' => class_exists( '\Emsfb\Calc' ) && ! \Emsfb\Calc::plan_ok( 'calc_price' ), 'no_rules' => ! class_exists( '\Emsfb\Builder_Api' ) || \Emsfb\Builder_Api::logic_validator() === null );
+			if ( $gw ) $c['supports'] = array_merge( ( new Gateway_Defaults() )->supports(), (array) $gw->supports() );
+			$q = Pricing::quote( $old ? Pricing::plain_form( $form ) : $form, $rows, $c );
+			$used = null;
+			// A code only where there is something it can take off.
+			if ( ! $old && ( empty( $q['ok'] ) ? in_array( $q['error'], array( 'below_min', 'above_max' ), true ) : $q['total_minor'] > 0 ) ) {
+				$used = self::coupon_of( $a, $form );
+				if ( isset( $used['error'] ) ) return self::fail( $used['error'] );
+				if ( $used ) $q = Pricing::quote( $form, $rows, array( 'coupon' => $used ) + $c );
+			}
+			if ( empty( $q['ok'] ) ) return self::quote_fail( $q, '', $slug );
+			if ( $q['total_minor'] > 0 ) return self::fail( 'pay_needed' );
+			if ( ! $best || $used ) $best = array( $q, $f, $gw, $slug );
+			if ( $used ) $coupon = $used;
+		}
+		if ( ! $best ) return self::fail( 'pay_needed' );
+		list( $q, $f, $gw, $slug ) = $best;
+		try { $schema = $gw ? $gw->field_schema() : array(); } catch ( \Throwable $e ) { $schema = array(); }
+		$payer = Field::payer( $rows, Field::gateway_options( $f, $schema ), $a['payer_email'], $form );
+		return array( 'coupon' => $coupon ? (int) $coupon['id'] : 0, 'email' => strtolower( $payer['email'] ), 'row' => array(
+			'id_' => 'payment', 'name' => 'payment', 'amount' => 0, 'type' => 'payment', 'status' => 'free',
+			'paymentAmount' => Money::to_decimal_string( 0, $q['currency'], $slug ), 'paymentcurrency' => $q['currency'],
+		) + self::breakdown( $q, $slug ) );
+	}
+
+	/** The payment this visit started before an order that costs nothing (pay.prev): asked about and closed first, as in create(). null: go on. */
+	public static function free_after( $form_id ) {
+		$p = self::signed( self::$request_prev );
+		if ( ! $p || (int) $p['form_id'] !== (int) $form_id ) return null;
+		$was = self::earlier( $p, ! empty( self::$request_prev['sure'] ) );
+		if ( ! $was ) self::closed_now();
+		return $was;
 	}
 
 	/* --- create */

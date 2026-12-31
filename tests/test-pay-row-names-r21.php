@@ -75,7 +75,7 @@ t('de: pending, refunded', $n('stripe, pending', 'de_DE') . ' / ' . $n('mollie, 
 $GLOBALS['efb_loc'] = 'fa_IR';
 $map = Payment_Row::names_map();
 t('the list: the labels of the box', array($map['t'], $map['p']), array('وضعیت', 'درگاه پرداخت'));
-t('the list: every status of a payment', array_keys($map['s']), array('created', 'pending', 'authorized', 'paid', 'failed', 'canceled', 'expired', 'refunded', 'partially_refunded'));
+t('the list: every status of a payment, and an order that cost nothing', array_keys($map['s']), array('created', 'pending', 'authorized', 'paid', 'failed', 'canceled', 'expired', 'refunded', 'partially_refunded', 'free'));
 t('the list: registered gateways by their own name, the others of the add-on list by theirs', array($map['g']['mollie'], $map['g']['omise'], $map['g']['stripecheckout'], isset($map['g']['acmepay'])), array('Mollie', 'Omise', 'Stripe', false));
 t('the list: only real method ids, never "all"', array(array_keys($map['m']['mollie']), array_keys($map['m']['paytabs'])), array(array('ideal', 'creditcard'), array('creditcard', 'mada')));
 t('Mollie account not connected any more: the common methods still have names', implode(' / ', array_map(function ($m) use ($rows) { return Payment_Row::names(array('paymentGateway' => 'omise', 'method' => $m))['method']; }, array('ideal', 'creditcard', 'directdebit', 'applepay', 'Card', ''))), 'iDEAL / Card / SEPA Direct Debit / Apple Pay / Card / ');

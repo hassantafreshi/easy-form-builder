@@ -229,7 +229,55 @@ class Coupons {
 		// $upto_id counts only the rows stored up to that payment (the re-check after insert).
 		$and = (int) $upto_id > 0 ? $wpdb->prepare( ' AND id <= %d', (int) $upto_id ) : '';
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix, $and prepared
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` WHERE coupon_code = %s AND LOWER(payer_email) = %s AND status IN ('created','pending','authorized','paid','partially_refunded')", $code, strtolower( trim( (string) $email ) ) ) . $and );
+		$n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$t}` WHERE coupon_code = %s AND LOWER(payer_email) = %s AND status IN ('created','pending','authorized','paid','partially_refunded')", $code, strtolower( trim( (string) $email ) ) ) . $and );
+		$e = Store::table( 'emsfb_pmt_evt_' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		return $n + (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$e}` WHERE gateway = 'coupon' AND event_key LIKE %s", self::free_key( $code, $email ) . '%' ) );
+	}
+
+	/** The event of a use in an order that cost nothing: code and address as a hash (60 characters), then the number of the use (4). */
+	private static function free_key( $code, $email ) {
+		return substr( hash( 'sha256', 'free|' . $code . '|' . strtolower( trim( (string) $email ) ) ), 0, 60 );
+	}
+
+	/**
+	 * A code that covers a whole order is used at once: one use, and one of the address' own, each in one step (two orders at
+	 * the same moment cannot share the last one). '' or an error code. Given back at the end unless kept() was called.
+	 */
+	public static function spend( $id, $email = '' ) {
+		global $wpdb;
+		$c = self::get( $id );
+		if ( ! $c ) return 'coupon_invalid';
+		if ( $c['per_email'] > 0 ) {
+			if ( $email === '' ) return 'coupon_email_needed';
+			$left = $c['per_email'] - self::uses_by( $c['code'], $email );
+			for ( $i = 0; $left > 0 && $i < $c['per_email'] && ! self::$spent; $i++ ) {
+				$k = self::free_key( $c['code'], $email ) . sprintf( '%04d', $i );
+				if ( Store::claim_event( 'coupon', $k, array( 'source' => 'api', 'type' => 'coupon_use', 'note' => $c['code'] ) ) ) self::$spent = array( 0, $k );
+			}
+			if ( ! self::$spent ) return 'coupon_email_used';
+		}
+		$t = self::table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from $wpdb->prefix
+		if ( (int) $wpdb->query( $wpdb->prepare( "UPDATE `{$t}` SET used = used + 1 WHERE id = %d AND active = 1 AND (max_uses = 0 OR used + held < max_uses)", (int) $id ) ) !== 1 ) {
+			self::kept( false );
+			return 'coupon_used_up';
+		}
+		self::$spent = array( (int) $id, self::$spent ? self::$spent[1] : '' );
+		register_shutdown_function( array( __CLASS__, 'kept' ), false );
+		return '';
+	}
+
+	private static $spent = null;
+
+	/** The entry of spend() is stored ($yes), or was not after all: the use is given back. */
+	public static function kept( $yes = true ) {
+		global $wpdb;
+		$s = self::$spent;
+		self::$spent = null;
+		if ( $yes || ! $s ) return;
+		if ( $s[0] ) self::bump( $s[0], 'used', -1 );
+		if ( $s[1] !== '' ) $wpdb->delete( Store::table( 'emsfb_pmt_evt_' ), array( 'gateway' => 'coupon', 'event_key' => $s[1] ) );
 	}
 
 	/**

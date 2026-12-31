@@ -673,7 +673,7 @@ class Field {
 			}
 			// A visitor whose total can be 0 cannot send the form (it is only sent with a payment).
 			$zero = $count === 1 && $cur_ok && $cur !== '' ? self::zero_total( $form, $r, $types, $required, $cur ) : null;
-			if ( $zero !== null ) $out[] = $base + array( 'code' => 'pay_zero_total', 'level' => $zero === '' ? 'info' : 'warning', 'label' => $zero );
+			if ( $zero !== null ) $out[] = $base + array( 'code' => 'pay_zero_total', 'level' => 'info', 'label' => $zero );
 			// Methods the field offers that cannot take the form's currency (a method's extras name its currencies).
 			$own = self::sanitize_key( 'pf_methods', self::get( $r, 'pf_methods' ) );
 			if ( $cur_ok && $own !== '' && $cur !== '' && isset( $g['methods'] ) && is_array( $g['methods'] ) ) {

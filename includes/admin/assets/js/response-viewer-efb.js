@@ -1401,6 +1401,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
       // The paid amount of any gateway in its own currency; one that is not kept reads "Unknown", never 0 or NaN.
       const pmEfb = efbPayRowMoneyEfb(c), ptextEfb = (pmEfb.text || (efb_var.text && efb_var.text.payUnknown) || 'Unknown');
       const pvalEfb = (v) => (v === undefined || v === null || v === '' ? '—' : v); // an older row without this key
+      const freeEfb = c.status === 'free' && !c.pay_uid; // an order that cost nothing: no payment, so no gateway, id or date
       if(c.paymentGateway == "stripe" || c.paymentGateway == "paypal"){
         m += `<div class="efb efb-msg-payment">
             <div class="efb-msg-payment-header"><i class="bi bi-credit-card"></i> ${efb_var.text.payment}</div>
@@ -1412,7 +1413,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.methodPayment}</span><span class="efb-msg-payment-val"><span class="efb-msg-payment-badge">${pvalEfb(c.paymentmethod)}</span></span></div>
             ${c.paymentmethod != 'charge' ? `<div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.interval}</span><span class="efb-msg-payment-val text-capitalize">${pvalEfb(c.interval)}</span></div>` : ''}
             </div></div>`
-      }else if (c.pay_uid) {
+      }else if (c.pay_uid || freeEfb) {
         /* PAY00: a payment of a gateway add-on on the payment framework. The values
            were escaped with the whole entry above. */
         /* P2-PAY-A: the parts of the amount kept on the payment row (Payments\Service::breakdown()). */
@@ -1425,15 +1426,17 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
         if (c.sub_status) padj += `<div class="efb-msg-payment-item efb-msg-payment-sub"><span class="efb-msg-payment-label">${ptx.entSubStatus || 'Subscription status'}</span><span class="efb-msg-payment-val"><span class="efb-msg-payment-badge">${c.sub_state || c.sub_status}</span></span></div>`;
         if (c.sub_next && c.sub_next !== '-') padj += `<div class="efb-msg-payment-item efb-msg-payment-subnext"><span class="efb-msg-payment-label">${ptx.entSubNext || 'Next payment'}</span><span class="efb-msg-payment-val"><bdi dir="ltr">${c.sub_next}</bdi></span></div>`;
         if (c.pay_fee) padj += `<div class="efb-msg-payment-item efb-msg-payment-fee"><span class="efb-msg-payment-label">${c.pay_fee_label || ptx.entFee || 'Fee'}</span><span class="efb-msg-payment-val"><bdi>${pfmt(c.pay_fee)}</bdi></span></div>`;
-        m += `<div class="efb efb-msg-payment" data-pay-uid="${c.pay_uid}">
+        if (freeEfb && pnEfb.status === 'free') pnEfb.status = 'Nothing to pay';
+        const payEfb = (h) => (freeEfb ? '' : h);
+        m += `<div class="efb efb-msg-payment" data-pay-uid="${c.pay_uid || ''}">
             <div class="efb-msg-payment-header"><i class="bi bi-credit-card"></i> ${efb_var.text.payment} ${c.mode == 'test' ? '<span class="efb badge bg-warning text-dark ms-1">TEST</span>' : ''}</div>
             <div class="efb-msg-payment-grid">
-            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${pnEfb.label || efb_var.text.payment}</span><span class="efb-msg-payment-val efb-msg-payment-gw"><bdi>${pnEfb.gateway}${pnEfb.method ? ' · ' + pnEfb.method : ''}</bdi></span></div>
-            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payment} ${efb_var.text.id}</span><span class="efb-msg-payment-val efb-msg-payment-id"><bdi dir="ltr">${c.paymentIntent || '-'}</bdi></span></div>
+            ${payEfb(`<div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${pnEfb.label || efb_var.text.payment}</span><span class="efb-msg-payment-val efb-msg-payment-gw"><bdi>${pnEfb.gateway}${pnEfb.method ? ' · ' + pnEfb.method : ''}</bdi></span></div>
+            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payment} ${efb_var.text.id}</span><span class="efb-msg-payment-val efb-msg-payment-id"><bdi dir="ltr">${c.paymentIntent || '-'}</bdi></span></div>`)}
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.payAmount}</span><span class="efb-msg-payment-val efb-msg-payment-amount"><bdi>${ptextEfb}</bdi></span></div>
             ${padj}
             <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${pnEfb.title}</span><span class="efb-msg-payment-val"><span class="efb-msg-payment-badge efb-msg-payment-st">${pnEfb.status}</span></span></div>
-            <div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.ddate}</span><span class="efb-msg-payment-val"><bdi>${c.paymentCreated || ''}</bdi></span></div>
+            ${payEfb(`<div class="efb-msg-payment-item"><span class="efb-msg-payment-label">${efb_var.text.ddate}</span><span class="efb-msg-payment-val"><bdi>${c.paymentCreated || ''}</bdi></span></div>`)}
             </div></div>`
       }else {
         m += `<div class="efb efb-msg-payment">
@@ -1458,7 +1461,7 @@ function fun_emsFormBuilder_show_messages(content, by, userIp, track, date) {
   };
   m += efbRenderRowsEfb(rptEfb ? rptEfb.rest : content, false);
   m += '</div>';
-  if(totalpaid>0){
+  if (totalpaid > 0 && !content.some((c) => c && c.type === 'payment' && c.status === 'free')) {
     m +=`<div class="efb efb-msg-total">
     <div class="efb-msg-total-inner"><span class="efb-msg-total-label"><i class="bi bi-calculator"></i> ${efb_var.text.ttlprc}:</span><span class="efb-msg-total-amount"><bdi>${efbMoneyTextEfb(totalpaid, currency)}</bdi></span></div>
     </div>`

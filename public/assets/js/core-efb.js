@@ -1204,8 +1204,10 @@ async function actionSendData_emsFormBuilder(form_id=0) {
     efb_spam_add_to_request_efb(data, form_id);
     /* Owner rule (Conditional Logic): every gateway field is hidden by a rule or on a step the visitor's answers jumped
        over: no payment; the form is sent as an ordinary entry (the server computes the same from the answers). */
-    if (vj.type == "payment" && efb_pay_fields_skipped_efb(form_id)) {
+    const free = vj.type == "payment" && efb_order_free_efb(form_id);
+    if (vj.type == "payment" && (free || efb_pay_fields_skipped_efb(form_id))) {
       delete data.payid;
+      if (free && window.EFBPay) data.pay = window.EFBPay.extras(form_id); // costs nothing: an ordinary entry too, if the server says the same
       post_api_forms_efb(data, form_id);
       return;
     }
@@ -1238,6 +1240,38 @@ function efb_pay_fields_skipped_efb(form_id, rows) {
     const fs = body.querySelector('[data-step="step-' + x.step + '-efb"]');
     return !!fs && (fs.dataset.logicSkipped === '1' || fs.dataset.logicHidden === '1');
   });
+}
+/** Why a total of 0 is not a free order ([code, field]), null when it is one. For the button only: the server decides (Pricing::zero_problem()). */
+function efb_zero_why_efb(form_id, rows, sent) {
+  const on = (v) => [true, 1, '1', 'true'].includes(v), rules = JSON.stringify((rows[0] || {}).logic_rules || '');
+  let st = {}, any = false;
+  try { st = window.EFBConditionalLogic.getState(Number(form_id)) || {}; } catch (e) { /* no rules */ }
+  const out = [].concat(st.hidden_fields || [], st.ignored_fields || [], st.skipped_fields || []).map(String);
+  for (const f of rows.slice(1)) {
+    const calc = f && f.type === 'calc' && on(f.calc_as_price), id = f && String(f.id_);
+    if (!f || !(calc || /^(prcfld|pay(Radio|Select|Checkbox|Multiselect))$/.test(f.type))) continue;
+    any = true;
+    if (calc || !on(f.required) || on(f.disabled) || on(f.hidden) || out.includes(id)) continue;
+    const r = sent.find((x) => x && String(x.id_) === id);
+    if (!r || (f.type === 'prcfld' && !rules.includes(`"target":"${id}"`) && !(parseFloat(efb_ascii_digits_efb(String(r.value || r.price || 0))) > 0))) return ['no_amount', id];
+  }
+  return any ? null : ['no_amount', ''];
+}
+/** An order that costs nothing is sent as an ordinary form: the add-ons' payment fields (EFBPay), or an older Stripe, PayPal or Persia Pay field. */
+function efb_order_free_efb(form_id) {
+  if (window.EFBPay && window.EFBPay.free && window.EFBPay.free(form_id)) return true;
+  let rows = [];
+  try { rows = get_structure_by_form_id_efb(form_id) || []; } catch (e) { /* none */ }
+  const f0 = rows[0] || {}, sent = sendBack_emsFormBuilder_pub.filter((x) => x && (x.form_id == null || Number(x.form_id) === Number(form_id)));
+  return f0.type === 'payment' && ['', 'charge'].includes(f0.paymentmethod || '') && rows.some((x) => x && /^(paypal|stripe|persiapay|zarinpal)$/i.test(x.type))
+    && !sent.some((x) => x.id_ === 'payment' || Number(efb_ascii_digits_efb(String(x.price || (x.type === 'prcfld' && x.value) || 0)))) && !efb_zero_why_efb(form_id, rows, sent);
+}
+/** ... and its page: the older pay boxes keep the total, without what belongs to paying. */
+function efb_order_free_ui_efb(form_id) {
+  const body = document.getElementById('body_efb_' + form_id), free = efb_order_free_efb(form_id);
+  if (!body || body.classList.contains('efb-pay-free') === free) return;
+  body.classList.toggle('efb-pay-free', free);
+  body.querySelectorAll('#stripeCardSectionEfb, #btnStripeEfb, #paypal-button-container, #persiaPayEfb').forEach((x) => { x.hidden = free; x.style.display = free ? 'none' : ''; });
 }
 /**
  * F10: the amount of a payment-framework form for the review page, from the server (payments/quote): the same
@@ -3626,11 +3660,12 @@ async function efb_fetch_public_request_efb(url, options, operation, sid, fid) {
 	if (window.EFBRuntime && responseData?.data?.success === true) window.EFBRuntime.complete(Number(form_id)||0,'form');
     if (responseData?.data?.success === true) { try { sessionStorage.removeItem('efb_draft_' + Number(form_id)); } catch (e) {} if (typeof efb_partial_stop_efb === 'function') efb_partial_stop_efb(form_id); if (window.EFBAccess && typeof window.EFBAccess.tlDone === 'function') window.EFBAccess.tlDone(form_id); }
 
+    if (data.pay && responseData?.data?.success === false && window.EFBPay && window.EFBPay.refused(responseData.data, form_id)) return;
     await response_fill_form_efb(responseData, form_id);
     if (localStorage.getItem('sendback')) localStorage.removeItem('sendback');
     try { localStorage.removeItem('sendback_t'); } catch (e) {}
   } catch (error) {
-    if (runtime && data.type==='form') {
+    if (runtime && (data.type==='form' || (data.type==='payment' && !data.payid))) {
       const saved=await window.EFBRuntime.resolve(data,Number(form_id)||0,'form');
       if (saved) {
         window.EFBRuntime.complete(Number(form_id)||0,'form');
@@ -4506,8 +4541,8 @@ async function btn_navigate_handle_efb(form_id , form_type , btn_state,el){
         const scope = efb_explicit_sendback_scope_efb(x);
         return scope === null || scope === Number(form_id);
       });
-      payment_done_efb = paid;
-      if (!paid && btn_state != 'prev_efb' && Number(no_step) >= step_payment_exists) {
+      payment_done_efb = paid || efb_order_free_efb(form_id);
+      if (!payment_done_efb && btn_state != 'prev_efb' && Number(no_step) >= step_payment_exists) {
         const _pt = (typeof ajax_object_efm !== 'undefined' && ajax_object_efm.text) ? ajax_object_efm.text : {};
         alert_message_efb(_pt.paymentNotCompleted || 'Your payment has not been completed. Please pay before sending the form.', '', 10, 'warning');
         return false;

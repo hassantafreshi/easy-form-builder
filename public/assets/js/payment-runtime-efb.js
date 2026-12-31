@@ -236,8 +236,10 @@
    function refresh(el) {
       var s = structure(el.getAttribute('data-formid'));
       if (!s || !C()) return null;
-      var g = gw(el);
-      var qctx = { field_id: el.getAttribute('data-pf'), exponents: g.exponents, steps: g.steps, supports: { min_minor: g.min_minor || {}, max_minor: g.max_minor || {}, currencies: g.currencies || [] }, coupon: el._coupon || null };
+      var g = gw(el), fid = el.getAttribute('data-formid');
+      // While that payment waits, or "Try again" is for it, the order stays that payment's.
+      var kept = HELD[fid] || HELD[0] || (el._stored && el._retryable);
+      var qctx = { zero: !kept && !el._mustPay && !!root.efb_zero_why_efb, field_id: el.getAttribute('data-pf'), exponents: g.exponents, steps: g.steps, supports: { min_minor: g.min_minor || {}, max_minor: g.max_minor || {}, currencies: g.currencies || [] }, coupon: el._coupon || null };
       var q = C().quote(s, sendRows(el.getAttribute('data-formid')), qctx);
       // §25.2: a code that no longer fits the order (its minimum, or it covers everything) is shown, not applied.
       if (!q.ok && el._coupon && /^coupon_/.test(q.error)) {
@@ -249,12 +251,17 @@
          couponMsg(el, el._cpnText || '', 'ok');
       }
       el._cpnOff = !!q.couponOff;
+      var why = q.ok && q.total_minor === 0 && !q.recurring && root.efb_zero_why_efb(fid, s, sendRows(fid));
+      if (why && (why[1] || !q.items.length)) q = { ok: false, error: why[0], field_id: why[1] };
       el._q = q;
       if (el._zero && q.ok) { el._zero = false; status(el, '', ''); }
       var cur = q.currency || String((s[0] && s[0].currency) || '').toUpperCase();
+      // An order that costs nothing (the server decides again): the form's own Submit instead of Pay.
+      var free = !!(q.ok && q.total_minor === 0 && !q.recurring);
+      if (free !== !!el._free) { el._free = free; if (free) status(el, '', ''); markRequired(el); if (el._step) el._step(); }
       // QA3-001: back on a fresh page, the stored payment's amount.
       // While that payment waits, or "Try again" is for it, also when the empty form adds up to something (a fee); no amount until it is known.
-      var kept = HELD[el.getAttribute('data-formid')] || (el._stored && el._retryable), v = kept ? { items: [] } : q;
+      var v = kept ? { items: [] } : q;
       var total = v.ok ? fmt(el, q.total_minor, q.currency) : (el._stored ? fmt(el, el._stored.total_minor, el._stored.currency) : '');
       el.querySelectorAll('[data-pf-total],[data-pf-amount]').forEach(function (n) { n.textContent = total; });
       var ul = el.querySelector('[data-pf-lines]');
@@ -309,15 +316,20 @@
       // The Pay button replaces the form's Send on the field's step (QA3-015: also the last step's #next_efb, there only).
       var n = stepOf(el);
       // While a rule hides every payment field, the form has its own Send again (an ordinary entry, no payment).
-      if (body && (!n || n >= stepsOf(fid))) {
-         var onStep = function () {
+      // An order that costs nothing has it too.
+      var last = !n || n >= stepsOf(fid);
+      if (body) {
+         var onStep = el._step = function () {
             var off = false;
             try { off = !!(root.efb_pay_fields_skipped_efb && root.efb_pay_fields_skipped_efb(Number(fid))); } catch (e) { /* the Pay button */ }
+            var now = current(fid), free = !!(now && now._free);
+            body.classList.toggle('efb-pf-zero', free);
+            off = off || free || !last;
             body.classList.toggle('efb-pf-form', !off);
             body.classList.toggle('efb-pf-on-step', !off && (!n || String(body.dataset.currentstep || '1') === String(n)));
          };
          onStep();
-         if (typeof MutationObserver === 'function') new MutationObserver(onStep).observe(body, { attributes: true, subtree: true, attributeFilter: ['data-currentstep', 'aria-hidden', 'data-logic-hidden'] });
+         if (last && typeof MutationObserver === 'function') new MutationObserver(onStep).observe(body, { attributes: true, subtree: true, attributeFilter: ['data-currentstep', 'aria-hidden', 'data-logic-hidden'] });
       }
       var amount = el.querySelector('[data-pf-el="amount"]');
       if (amount) {
@@ -507,7 +519,7 @@
          if (!target) return;
          var f = s.find(function (x) { return x && String(x.id_) === target; });
          if (f && (f.required === true || f.required === 1 || f.required === '1')) return;
-         var on = d.required || (m.id !== '' && Array.isArray(d.required_for) && d.required_for.indexOf(m.id) !== -1);
+         var on = !el._free && (d.required || (m.id !== '' && Array.isArray(d.required_for) && d.required_for.indexOf(m.id) !== -1));
          var input = inputOf(el, target);
          if (input) input.setAttribute('aria-required', on ? 'true' : 'false');
          var star = document.getElementById(target + '_req');
@@ -544,6 +556,30 @@
       return null;
    }
 
+   /** The parts of a request that belong to the chosen field: its id, the code, a payment this visit started before. */
+   function extras(fid) {
+      var el = current(fid), was = wasOf(fid);
+      return el ? { field_id: el.getAttribute('data-pf'), coupon_code: el._coupon && !el._cpnOff ? el._coupon.code : '', prev: was ? refOf(was) : null } : {};
+   }
+   function wasOf(fid) { return Array.prototype.find.call(document.querySelectorAll('.efb-pf[data-formid="' + fid + '"]'), function (x) { return x._last; }); }
+
+   /** The order costs nothing now: core-efb.js sends the form as an ordinary one. */
+   function isFree(fid) { var el = current(fid); return !!(el && refresh(el) && el._free); }
+
+   /** The server did not take a form sent without a payment: true when it is said here (beside Pay, at the field, the code). */
+   function refused(d, fid) {
+      var el = current(fid);
+      if (!el || !d || !(d.code === 'pay_needed' || FIXABLE.test(d.code || '') || isEarlier(d))) return false;
+      if (d.code === 'pay_needed') el._mustPay = true; // until an answer changes
+      stay(el, fid);
+      if (isEarlier(d)) { var was = wasOf(fid) || el; earlier(was, fid, was._last, d); return true; }
+      if (/^coupon_/.test(d.code) && el._cpnRefused) { status(el, '', ''); el._cpnRefused(d.m); return true; }
+      refresh(el);
+      status(el, d.m, 'error');
+      if (d.field_id && d.field_id !== el.getAttribute('data-pf')) fieldMessage(el, d.field_id, d.m);
+      return true;
+   }
+
    /** QA r6 G1-2: a refusal the visitor can fix keeps the form: its step again, the sentence beside Pay. */
    var FIXABLE = /^(no_amount|invalid_selection|pwyw_out_of_range|below_min|above_max|method_(below_min|above_max|unavailable)|payer_(missing|invalid)|quote_changed|coupon_\w+)$/;
    function stay(el, fid) {
@@ -553,9 +589,8 @@
    }
 
    /**
-    * Pay with a total of 0. The form's own check first: what is missing is said at each field. Then the sentence beside
-    * Pay: nothing chosen yet (and the focus on the first thing to choose), or the answers cost nothing (a free choice, no
-    * priced field left to fill in) and there is nothing more to choose from here. refresh() takes it away with a total.
+    * Pay without an amount. The form's own check first: what is missing is said at each field. Then the sentence beside
+    * Pay, and at the price field that needs one, or the focus on the first thing to choose. refresh() takes it away with a total.
     */
    async function nothingToPay(el) {
       if (el._asking) return;
@@ -564,9 +599,10 @@
       try { if (typeof fun_validation_efb_v4 === 'function') ok = (await fun_validation_efb_v4(Number(el.getAttribute('data-formid')))) !== false; } catch (e) { /* the sentence below */ }
       el._asking = false;
       if (!ok) { status(el, '', ''); return; }
-      var c = firstChoice(el), free = sendRows(el.getAttribute('data-formid')).some(function (r) { return /^(pay(Radio|Select|Checkbox|Multiselect)|prcfld)$/.test(r.type || ''); });
-      status(el, (free || !c) && T('zeroTotal') ? T('zeroTotal') : T('noAmount'), 'error');
+      var c = firstChoice(el), at = (el._q || {}).field_id;
+      status(el, T('noAmount'), 'error');
       el._zero = true;
+      if (at && (structure(el.getAttribute('data-formid')) || []).some(function (x) { return x && x.type === 'prcfld' && String(x.id_) === at; }) && fieldMessage(el, at, T('noAmount'))) return;
       if (c) c.focus();
    }
 
@@ -679,7 +715,7 @@
       el._sid = data.sid;
       var q = refresh(el);
       // A payment this visit started before (Try again, then the form sent instead): the server asks about it first.
-      var was = Array.prototype.find.call(document.querySelectorAll('.efb-pf[data-formid="' + fid + '"]'), function (x) { return x._last; });
+      var was = wasOf(fid);
       var body = Object.assign({}, data, {
          pay: {
             prev: was ? refOf(was) : null,
@@ -729,6 +765,14 @@
             was = was || el; // not known here: the order whose answer was lost
             stay(was, fid);
             earlier(was, fid, was._last, d);
+            return false;
+         }
+         // It costs nothing after all (this page could not know): sent as an ordinary form.
+         if (d.code === 'pay_free' && !el._mustPay && typeof post_api_forms_efb === 'function') {
+            if (btn) { btn.removeAttribute('aria-busy'); btn.disabled = false; }
+            delete data.payid;
+            data.pay = extras(fid);
+            post_api_forms_efb(data, fid);
             return false;
          }
          if (d.code === 'quote_changed' && d.total_minor) {
@@ -1266,7 +1310,7 @@
    ['change', 'input', 'click', 'keyup'].forEach(function (t) { document.addEventListener(t, schedule, true); });
    ['change', 'input'].forEach(function (t) { document.addEventListener(t, function (e) {
       var n = e.isTrusted && e.target.closest ? e.target : null, body = n && n.closest('[id^="body_efb_"]');
-      if (body && (n.closest('[data-pf-other]') || !n.closest('.efb-pf,[data-pf-choose]'))) { TOUCHED[body.id.slice(9)] = true; body.querySelectorAll('.efb-pf[data-formid]').forEach(edited); }
+      if (body && (n.closest('[data-pf-other]') || !n.closest('.efb-pf,[data-pf-choose]'))) { TOUCHED[body.id.slice(9)] = true; body.querySelectorAll('.efb-pf[data-formid]').forEach(function (el) { el._mustPay = false; edited(el); }); }
    }, true); });
 
    root.EFBPay = {
@@ -1274,7 +1318,10 @@
       isGateway: function (slug) { return !!(V.gateways && Object.prototype.hasOwnProperty.call(V.gateways, slug)); },
       submit: submit,
       /** The phase-2 parts of a payments/quote request (F10 review page): the chosen gateway field and the code. */
-      extras: function (fid) { var el = current(fid); return el ? { field_id: el.getAttribute('data-pf'), coupon_code: el._coupon && !el._cpnOff ? el._coupon.code : '' } : {}; },
+      extras: extras,
+      /** An order that costs nothing: is it one now, and the answer of the server that refused it. */
+      free: isFree,
+      refused: refused,
       refresh: function (fid) { document.querySelectorAll('.efb-pf[data-formid="' + fid + '"]').forEach(refresh); },
       /** A gateway add-on's browser adapter: EFBPay.registerAdapter('<slug>', {prepare(ctx){…}, mount(ctx){…}}).
           prepare(ctx) (optional) runs before payments/create and resolves to {token, data}, null or false. */

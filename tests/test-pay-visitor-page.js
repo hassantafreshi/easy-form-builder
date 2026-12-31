@@ -62,7 +62,7 @@ const ORIGIN = 'https://site.example';
     }, { html, form, steps, fields });
     await page.addStyleTag({ content: JS('public/assets/css/payment-field-efb.css') });
     await page.addScriptTag({ content: JS('public/assets/js/payment-core-efb.js') });
-    await page.addScriptTag({ content: fn('efb_pay_fields_skipped_efb') + '\n' + extra });
+    await page.addScriptTag({ content: fn('efb_pay_fields_skipped_efb') + fn('efb_ascii_digits_efb') + '\n' + fn('efb_zero_why_efb') + '\n' + extra });
     await page.addScriptTag({ content: JS('public/assets/js/payment-runtime-efb.js') });
     await page.waitForFunction(() => document.querySelector('.efb-pf')._efbPay === true);
     page.on('dialog', (d) => d.dismiss());
@@ -166,17 +166,19 @@ const ORIGIN = 'https://site.example';
   await page.close();
 
   /* 4: Pay with a total of 0 */
-  const form4 = [form[0], { id_: 'r', type: 'payRadio', name: 'Entry', step: 1 }, { id_: 'r0', type: 'option', parent: 'r', value: 'Child', price: '0' }, { id_: 'r1', type: 'option', parent: 'r', value: 'Adult', price: '9' }, { id_: 'pf', type: 'gwa', name: 'Pay', step: 1 }];
+  const form4 = [form[0], { id_: 'r', type: 'payRadio', name: 'Entry', step: 1, required: '1' }, { id_: 'r0', type: 'option', parent: 'r', value: 'Child', price: '0' }, { id_: 'r1', type: 'option', parent: 'r', value: 'Adult', price: '9' }, { id_: 'pf', type: 'gwa', name: 'Pay', step: 1 }];
   page = await open({ form: form4, fields: '<div id="r"><input type="radio" id="r0"><input type="radio" id="r1"></div>', extra: 'window.formOk = false; window.checked = 0; async function fun_validation_efb_v4() { window.checked++; return window.formOk; }' });
-  await page.evaluate(() => { window.efb_pay_vars.text.zeroTotal = 'These answers cost nothing.'; });
   const press = async (ok) => { await page.evaluate((v) => { window.formOk = v; }, ok); await page.click('[data-pf-pay]'); await page.waitForTimeout(150); return page.evaluate(() => [window.checked, document.querySelector('[data-pf-status]').textContent]); };
   const choose = (id, value, price) => page.evaluate(([id, value, price]) => { window.sendBack_emsFormBuilder_pub = id ? [{ id_: 'r', id_ob: id, type: 'payRadio', name: 'Entry', value, price, form_id: 9 }] : []; window.EFBPay.refresh(9); }, [id, value, price]);
   t('4: something required is missing: said at the fields, not "choose an amount"', await press(false), [1, '']);
   t('4: nothing missing, nothing chosen: choose an amount', (await press(true))[1], 'There is nothing to pay yet.');
   await choose('r0', 'Child', '0');
-  t('4: a free choice: said as it is', (await press(true))[1], 'These answers cost nothing.');
+  await page.waitForTimeout(400);
+  const look = () => page.evaluate(() => [window.EFBPay.free(9), document.querySelector('[data-pf-pay]').offsetHeight > 0, document.querySelector('[data-pf-total]').textContent, document.querySelector('[data-pf-status]').textContent]);
+  t('4: a free choice: an ordinary form (no Pay), the total reads 0, nothing asked for any more', (await look()).map((x) => typeof x === 'string' ? x.replace(/[^0-9.]/g, '') : x), [true, false, '0.00', '']);
   await choose('r1', 'Adult', '9'); await page.waitForTimeout(400);
-  t('4: … and gone as soon as there is a total', await page.evaluate(() => document.querySelector('[data-pf-status]').textContent), '');
+  t('4: … Pay is back as soon as there is a total', (await look()).slice(0, 2), [false, true]);
+  t('4: … and the sentence gone', await page.evaluate(() => document.querySelector('[data-pf-status]').textContent), '');
   t('4: nothing was sent for a total of 0', page.calls.length, 0);
   await page.close();
 

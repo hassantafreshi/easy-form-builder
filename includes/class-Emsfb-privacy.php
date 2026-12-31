@@ -797,11 +797,11 @@ class Privacy {
 		return array($rows, $files);
 	}
 
-	/** Whether an entry is a payment record (a payment row, or a pending payment). */
+	/** Whether an entry is a payment record (a payment row, or a pending payment); an order that cost nothing is none. */
 	public static function is_payment_entry($rows, $read = null) {
 		if ((string) $read === '2') return true;
 		foreach ((array) $rows as $r) {
-			if (is_array($r) && isset($r['type']) && $r['type'] === 'payment') return true;
+			if (is_array($r) && isset($r['type']) && $r['type'] === 'payment' && ($r['status'] ?? '') !== 'free') return true;
 		}
 		return false;
 	}
@@ -1220,7 +1220,7 @@ class Privacy {
 		$v = isset($r['value']) ? $r['value'] : '';
 		if ($v === self::REDACTED) return $l['prvRedacted'];
 		// QA r20 M1: the paid amount and its currency (Persia Pay and the framework's rows have no "value").
-		if ($type === 'payment' && class_exists('\\Emsfb\\Payment_Row') && ($pay = Payment_Row::plain($r)) !== '') return $pay;
+		if ($type === 'payment' && class_exists('\\Emsfb\\Payment_Row') && ($pay = Payment_Row::plain($r)) !== '') return Payment_Row::is_free($r) ? Payment_Row::label($r) : $pay;
 		if ($type === 'maps' && is_array($v)) {
 			$out = array();
 			foreach ($v as $p) if (is_array($p)) $out[] = trim(implode(', ', array_filter(array(isset($p['lat']) ? $p['lat'] : '', isset($p['lng']) ? $p['lng'] : '', isset($p['address']) ? $p['address'] : ''), 'strlen')));

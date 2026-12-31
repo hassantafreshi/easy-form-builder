@@ -106,6 +106,8 @@
 .efb-pf-form #btn_send_efb { display: none !important; }
 /* A form with steps: on the step that holds the field, the last step's "Submit" (#next_efb) is the Pay button's job too. */
 .efb-pf-form.efb-pf-on-step #next_efb { display: none !important; }
+/* An order that costs nothing: the total stays, what belongs to paying is not shown (the form's own Submit sends it). */
+.efb-pf-zero :is([data-pf-el="test"], [data-pf-el="methods"], [data-pf-el="fields"], [data-pf-el="button"], [data-pf-el="secure"], [data-pf-el="logos"], [data-pf-choose]) { display: none !important; }
 .efb-pf-done #btn_send_efb, .efb-pf-done #next_efb, .efb-pf-done #prev_efb { display: none !important; }
 /* Phase 2: the discount code box, the summary's discount / tax / fee lines, the choice of gateway. */
 .efb-pf ul.efb-pf-adj[hidden] { display: none; }
