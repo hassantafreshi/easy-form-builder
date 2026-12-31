@@ -241,6 +241,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   valid value"). An emptied Form Name gets the former name back, and a form stored without one is called "Form" while
   it is read.
   Tests: `tests/test-form-heal.php`, `tests/test-form-heal-steps.js`, `tests/test-form-check-builder.js`.
+* Fixed (phone number with a national format): "+44 07700 900123" typed into a UK number became another number,
+  because the 0 after the country code was taken as a digit. The 0 is now the 0 the box already shows; the same for
+  every country with such a 0.
+  Test: tests/test-phone-mask-country-code.js.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

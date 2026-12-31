@@ -1017,7 +1017,16 @@
     if (fd.kind === 'numeric') { return { live: true, format: function (v) { return held && held() ? null : numLive(d, v); } }; }
     if (fd.kind === 'custom') { return { live: true, format: function (v) { return applyMask(d.mask, applyCase(d, v)); } }; }
     if (d.mask) {
-      return { live: true, format: function (v) { var n = toNationalDisplay(d, v); return n === null ? null : formatValue(d, n); } };
+      // +44 0 7700 ...: the box already took +44 for its 0, so the 0 typed after it is not one more digit of the number.
+      var trunk = (d.e164 && d.e164.trunk) || '', shown = trunk && applyMask(d.mask, trunk + '1').charAt(0) === trunk, cc = false;
+      return { live: true, format: function (v) {
+        var s = normalize(v, {}).replace(/[\s\-().\/]/g, ''), n;
+        if (s === '') { cc = false; }
+        if (trunk && cc && s.indexOf(shown ? trunk + trunk : trunk) === 0) { v = s.substr(trunk.length); if (shown) { return formatValue(d, v); } }
+        n = toNationalDisplay(d, v);
+        if (n !== null && /^(\+|00)/.test(s) && n !== normalize(v, {})) { cc = true; }
+        return n === null ? null : formatValue(d, n);
+      } };
     }
     if (d.formatter) { return { live: true, format: function (v) { return formatValue(d, v); } }; }
     return { live: false, format: function (v) { return formatValue(d, v); } }; // free shape: tidy on blur only
