@@ -25,6 +25,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   "Insert field" offers only fields that give a number, here and in the "Calculate" of a rule.
 * Fixed: a Conditional Logic rule that reads a switch, stars, a scale, a multiple select, a signature or a calculation runs
   at once, not after the next answer; a rule about a switch may name it "On" or 1.
+* Fixed: a priced list that a rule opens and closes again holds the owner's choice with its price once more; the page showed
+  nothing chosen and 0.00 while the owner's price was charged.
 * Changed: "Required" on a Matrix that is added new means an answer in every row; the message names the first row
   without one and the page moves to it. A Matrix already in a form keeps its rule (one answered row is enough), also in
   a copy, an export and an import. The switch is in the field's panel: "Every row needs an answer".
