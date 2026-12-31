@@ -43,6 +43,9 @@ $old = array(
 	'AdnADR' => array( 'vendor/address/routes-efb.php', 'vendor/address/class-Emsfb-address.php' ),
 	'AdnALT' => array( 'vendor/altcha/routes-efb.php', 'vendor/altcha/class-Emsfb-altcha-provider.php' ),
 	'AdnQCP' => array( 'vendor/question-captcha/routes-efb.php', 'vendor/question-captcha/class-Emsfb-question-captcha-provider.php' ),
+	'AdnOF'  => array( 'vendor/offline/json/countries.js', 'vendor/offline/json/countries.json' ), // data only
+	'AdnCLC' => array( 'vendor/calc/routes-efb.php', 'vendor/calc/class-Emsfb-calc-addon.php' ),
+	'AdnTSG' => array( 'vendor/typed-signature/routes-efb.php', 'vendor/typed-signature/class-Emsfb-typed-signature.php' ),
 	'AdnCTS' => array( 'vendor/turnstile/routes-efb.php', 'vendor/turnstile/class-Emsfb-turnstile-provider.php' ),
 );
 $tmp = rtrim( sys_get_temp_dir(), '/' ) . '/efb-r21-offer-' . getmypid();

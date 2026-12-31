@@ -119,7 +119,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | arabicdatepicker.zip | AdnADP | 1.0.4 | 4.3.1 | 189141 | `ef542c43f37ac44c43759c7df8b93477dfb65402240b4ceb00e46a11d3872e55` | changed |
    | autofill.zip | AdnATF | 1.0.1 | 4.3.1 | 851120 | `9c9e1f9237633b0ad201a49a518af3324c12e6b4df6390099a5ec508ded7d2ad` | changed |
    | booking.zip | AdnBEF | - | 4.4.0 | 6497 | `2a86586ea124d868e465c5d6eaaa9350fd6627b923a4ae0754975fa3a88ed23f` | new |
-   | calc.zip | AdnCLC | - | 4.4.0 | 79162 | `f269b346897fc5761df7ee6a483c09e13113614a092e9431b21dbe14a8ebd1ad` | new |
+   | calc.zip | AdnCLC | 1.0.1 | 4.4.0 | 79358 | `ab5e0efd7b22a6fbff546e52a72d9d1973e0eb72624ed08a9ed81e3d2ccb992d` | new |
    | drawing-board.zip | AdnDRW | 1.0.1 | 4.4.0 | 19075 | `0658c383623cb9da71189bfc628f53b041ca7cae49c277f00f02d958061697eb` | new |
    | favorite-fields.zip | AdnFAV | 1.0.1 | 4.4.0 | 16154 | `f5e3e817fbcde7243f735db35a121f4848c9e199b2c57d27b1a42c192435f2c9` | new |
    | fill-blanks.zip | AdnFIB | 1.0.2 | 4.4.0 | 20702 | `b2f23884cef37065c7e91c06e518ddca6ee906761c4ef51f0e93c08b8df181f7` | new |
@@ -130,7 +130,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | human-shield.zip | AdnHSH | 0.1.4 | 4.3.1 | 1157457 | `78c06c878e5fb0756b4d07d1921a32953412eb6cfef337d4b8b26419fc67d63d` | changed |
    | logic.zip | AdnSMF | 1.0.1 | 4.4.0 | 562163 | `adcfd1ab8bb25bdfa0e4792e1a5b52e0173bd7d25982984b74689d6111f4d47b` | changed |
    | mollie.zip | AdnMOL | 1.2.1 | 4.4.0 | 28001 | `6e7eea294a5996fbcc8477b7df2fd1f69d7d591fdc85c17fa3d65d8d7b29655b` | new |
-   | offline.zip | AdnOF | - | 4.3.1 | 1998551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | changed |
+   | offline.zip | AdnOF | 1.0.1 | 4.3.1 | 1999220 | `7a1952b94d199e16508039d43599842e2346560f084c114d4aef76df46194cf0` | changed |
    | omise.zip | AdnOMS | 1.0.1 | 4.4.0 | 25564 | `d190c6c2b5769bfcf961789b4ac471b67faa303315e1e74d3ab8339f9a9b7cef` | new |
    | paymob.zip | AdnPMB | 1.1.1 | 4.4.0 | 46525 | `946b4a2560067a46bbd9c5b4739fbd916da2fa075ed4015d3b35944497ad7734` | new |
    | paypal.zip | AdnPAP | 1.0.3 | 4.4.0 | 419250 | `429f1d6eeb7e531c41b4f34bf41a0295284f76db847a608fe0a9f449d76669c0` | changed |
@@ -144,11 +144,11 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | tappay.zip | AdnTAP | 1.0.1 | 4.4.0 | 25782 | `ff30788ff8e04caf95bfae73019cdc1ef72e358e82c1a290a37c609b729c69c1` | new |
    | telegram.zip | AdnTLG | 1.0.2 | 4.3.1 | 610978 | `205ded7e8dd413005fb05c559dd85d5f7025963eee5ca1200a58d3fed071adc8` | changed |
    | turnstile.zip | AdnCTS | 1.0.1 | 4.4.0 | 9477 | `5d77c9dd5f1cbdc36f61246f30cfb3da6dd18d4fe5ea1b6adc115ff70b71c909` | new |
-   | typed-signature.zip | AdnTSG | - | 4.4.0 | 115558 | `b79348776a4da6ca792d792ff5de03e630ea7c2ffb6fcb37348c3d7e87569dcc` | new |
+   | typed-signature.zip | AdnTSG | 1.0.1 | 4.4.0 | 115646 | `893e7dd5582d834d5c9fb146226defca1668aa09d1ebc40f6fc0f733e3012a16` | new |
    | xendit.zip | AdnXND | 1.1.2 | 4.4.0 | 39312 | `98df73e19a35e768508c9d99b03527225b9e1ac8a9b937ff1b16e85afb78531d` | new |
 
-   Folders with no zip: composer, tests, and import-export (it holds only a roadmap). offline is data only (JSON), with no
-   PHP file that could declare a version. `7.123.0` in `stripe/stripe-php/lib/Stripe.php` is the bundled Stripe SDK's
+   Folders with no zip: composer, tests, and import-export (it holds only a roadmap). offline is data only: its
+   version stands in the head of `offline/json/countries.js`, a file every copy has. `7.123.0` in `stripe/stripe-php/lib/Stripe.php` is the bundled Stripe SDK's
    version, not the add-on's.
 2. Merge `dev4` into the default branch of both repositories: `v4` in the core repository (it has no `main`), `main` in
    `vendores-efb`. The plugin sends owners to a page of the default branch
