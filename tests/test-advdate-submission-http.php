@@ -29,6 +29,7 @@ require __DIR__ . '/f11-http-lib.php';
 $H = new EfbF11Http();
 if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed\n"; exit(0); }
 
+$H->ctl('f12-setting', 'spam_honeypot=del&spam_min_time=0'); // the submits come at once: as spam they would take no place
 $H->ctl('f06-mu');
 $H->ctl('f06-reset');
 $H->ctl('f06-set', 'plan', '2');

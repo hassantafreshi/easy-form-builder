@@ -530,7 +530,7 @@ efb_i18n_assert( 'C3 no add-on key collides with a remaining core group key', ar
 // is the documented MULTI case (still read, in core English, by another add-on not yet migrated) - not an
 // accidental collision, as long as the group merge resolves to the provider's (translated) value, which is
 // checked separately below instead of being treated as a hard failure here.
-$efb_all_base_keys       = array();
+$efb_all_base            = array();
 $efb_collisions          = array();
 $efb_multi_shared        = array();
 foreach ( $efb_providers as $efb_slug => $efb_provider ) {
@@ -550,10 +550,12 @@ foreach ( $efb_providers as $efb_slug => $efb_provider ) {
 			$efb_multi_shared[] = array( $efb_slug, $efb_provider['group'], $efb_k );
 		}
 	}
-	foreach ( array_intersect( array_keys( $efb_p_base ), $efb_all_base_keys ) as $efb_k ) {
-		$efb_collisions[] = "{$efb_slug}:{$efb_k} (another provider's base)";
+	// Two add-ons may use one key for one and the same text (cpv_medium, "Medium", of ALTCHA and the Question CAPTCHA):
+	// whichever is read last says the same. Another text under the same key is a collision.
+	foreach ( array_intersect_key( $efb_p_base, $efb_all_base ) as $efb_k => $efb_text ) {
+		if ( $efb_text !== $efb_all_base[ $efb_k ] ) $efb_collisions[] = "{$efb_slug}:{$efb_k} (another provider's base)";
 	}
-	$efb_all_base_keys = array_merge( $efb_all_base_keys, array_keys( $efb_p_base ) );
+	$efb_all_base += $efb_p_base;
 }
 // calcField stays in core's base on purpose: the builder's Calculation tile (val-efb.js) is named by it while the
 // Numbers & Calculations add-on is off (SPLIT-C); the add-on's copy is the same English text.
