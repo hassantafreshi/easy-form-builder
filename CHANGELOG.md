@@ -145,6 +145,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   hidden group, capital letters of every alphabet, `<` and `>` in a text, Persian and Arabic digits, a rule that hides
   the field it asks about (the rules screen warns of it). A field that is hidden and shown again has its answer back.
   Next and Send name every empty required field.
+* Fixed: a rule that sets a list by the text of a choice ("VIP") ticks and stores that choice; it blocked the form or lost
+  the choice. "Set Value" now offers the choices of the list. "Copy value" from a ticked choice takes its text, not its
+  internal id, and a multiple select a rule closes and opens again still shows a choice with "&".
 * Fixed: a repeater marked "required" needs an answer in one of its rows; it was taken with every row empty.
 * Fixed: a payment form whose rule hides the payment field ("I pay at the door") has its Submit button and is stored
   without a payment.
