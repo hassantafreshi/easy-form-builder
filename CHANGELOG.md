@@ -50,6 +50,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   Tests: `tests/test-drafts-types-wp.php`, `tests/test-page-back-exact.js`.
 * Fixed: every file type a field lists is taken (`.webp`, `.m4a`, `.aac`, `.avi`, `.mkv`, `.rar`, `.7z`, `.tar`, `.tgz`, `.gz`,
   `.rtf`, `.csv`, `.bmp`, `.dotx`, `.pptm`): the browser goes by the extension, the server by the content as before.
+* Fixed: a drag and drop field takes a second file of every type of its list, also after the first one was removed (with "All
+  formats" it refused every picture until the page was loaded again).
 * Fixed: Send with a finished recording in a required recorder works; one that still runs or is paused ends and is sent; a
   new take during the upload is the one that is sent. Recordings in MP4 (Safari's) are accepted.
 * Fixed: a file taken away while it uploads does not come back, a refused second choice leaves the first file and says so, and

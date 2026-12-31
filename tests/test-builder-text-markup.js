@@ -59,13 +59,13 @@ check('a field: label, help and placeholder stay text', clean(h) && shown(h, T) 
 
 ctx.F = [R0(), { type: 'step', id_: '1', step: 1, name: 'S' }, { id_: 'f2', type: 'dadfile', name: 'File', file: 'customize', value: 'customize', file_ctype: 'pdf, jpg" x-bad="1', icon: 'bi-x', icon_color: 'a', button_color: 'b', required: 0 }];
 run('valj_efb = F'); h = run('ui_dadfile_efb(2, true)');
-check('a drag and drop field: the file types stay text', clean(h) && has(h, 'accept', 'pdf, jpg" x-bad="1'), String(h).slice(0, 200));
+check('a drag and drop field: the file types stay text', clean(h) && has(h, 'accept', '.pdf,.jpgxbad1'), String(h).slice(0, 200));
 run('F[2].file_ctype = "pdf, jpg"'); h = run('ui_dadfile_efb(2, true)');
 // the preview has no visitor's form list: the drop area must work with the builder's own
 { const on = {}, h6 = {}; const el = () => ({ classList: { add() {}, remove() {} }, hasAttribute: () => true, setAttribute() {}, addEventListener: (k, f) => { on[k] = f; }, querySelector: (q) => (q === 'h6' ? h6 : el()) });
   ctx.TXT = ctx.efb_var.text; const was = ctx.document.getElementById; ctx.document.getElementById = el; const r = run('valj_efb = F; efb_var.text = Object.assign({}, { dragAndDropA: "Drop", customize: "file" }); create_dadfile_efb("f2", 2, 0)'); if (on.dragleave) on.dragleave();
   check('the preview\'s drop area answers a dragged file', !/^ERROR/.test(String(r)) && h6.textContent === 'Drop file', r + ' ' + h6.textContent); ctx.document.getElementById = was; run('efb_var.text = TXT'); }
-check('a drag and drop field: ordinary file types are as before', has(h, 'accept', 'pdf, jpg') && shown(h, 'pdf, jpg'), String(h).slice(0, 200));
+check('a drag and drop field: ordinary file types are as before', has(h, 'accept', '.pdf,.jpg') && shown(h, 'pdf, jpg'), String(h).slice(0, 200));
 run('valj_efb = R');
 
 console.log('== Settings and dialogs');

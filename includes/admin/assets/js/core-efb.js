@@ -629,8 +629,7 @@ function valid_file_emsFormBuilder(id) {
   const el = document.getElementById(i);
   setTimeout(() => {
   if (el.files[0] && el.files[0].size < file_size) {
-    const filetype = el.files[0].type.length > 1 && file!='customize'  ? el.files[0].type : el.files[0].name.slice(el.files[0].name.lastIndexOf(".") + 1)
-    const r = validExtensions_efb_fun(file, filetype,indx)
+    const r = validExtensions_efb_fun(file, '', indx, el.files[0].name, el.getAttribute('accept'))
     if (r == true) {
       check = +1;
     }
