@@ -1059,6 +1059,15 @@
     });
     var h = attachMask(input, null, { format: f.format, live: f.live, maxlength: 0, inputmode: fd.def.inputmode || '', dir: 'ltr' });
     if (input.value) { var out = f.format(input.value); if (out !== null && out !== undefined) { input.value = out; } }
+    // The caret stands in front of the owner's "€" behind the number: Backspace took the sign, which came back, never a digit.
+    var tail = fd.kind === 'numeric' ? fd.def.suffix : '';
+    if (tail) {
+      var near = function () {
+        var end = input.value.length - tail.length;
+        if (input === (input.ownerDocument || {}).activeElement && end > 0 && input.value.slice(end) === tail && input.selectionStart === input.selectionEnd && input.selectionStart > end) { input.setSelectionRange(end, end); }
+      };
+      ['input', 'focus', 'click', 'keyup', 'beforeinput'].forEach(function (k) { input.addEventListener(k, near); });
+    }
     // Pasted text longer than the box ("12345678-Z" where 9 signs fit): the browser cuts it before the mask can drop the "-".
     input.addEventListener('paste', function (e) {
       var text = e.clipboardData && e.clipboardData.getData('text'), max = input.maxLength;

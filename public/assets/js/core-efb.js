@@ -5406,6 +5406,8 @@ async function handle_change_event_efb_v4(el ,form_id=0){
       const rte_efb = el.type == "textarea" && el.dataset && el.dataset.rte === '1' && window.EFBRichCore;
       value = rte_efb ? window.EFBRichCore.clean(el.value) : sanitize_text_efb(el.value,outp);
       if (rte_efb && window.EFBRichCore.plainLength(value) === 0) value = '';
+      // ".5" and "1e3", as the browser hands them over: calculations, the order and the entry read 0.5 and 1000.
+      if (el.type === 'number') value = value.replace(/^(-?)\./, (m, s) => s + '0.').replace(/^.*e.*$/i, (v) => (/^-?\d+(\.\d+)?$/.test(String(Number(v))) ? String(Number(v)) : v));
       if (value.length == 0 && el.id.endsWith('_chl')) { el.className = colorBorderChangerEfb(el.className, 'border-d'); const r = sendBack_emsFormBuilder_pub.find(x => x && x.id_ob == id_); if (r) delete r.qty; return; }
       if(value.length==0){ el_empty_value(id_); if (el.type === 'date') valid_typed_value_efb('date', el); return; }
       if(el.classList.contains("intlPhone")==true){

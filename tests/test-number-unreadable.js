@@ -37,7 +37,8 @@ const { check, done } = L.reporter();
   await type('a', '');
   check('emptied again: nothing is said, nothing holds', await msg('a') === '' && await go() === true, await msg('a'));
   await type('a', '1e3');
-  check('1e3 is a number', await msg('a') === '' && await kept('a') === '1e3', [await msg('a'), await kept('a')]);
+  check('1e3 is a number: 1000', await msg('a') === '' && await kept('a') === '1000', [await msg('a'), await kept('a')]);
+  for (const [v, w] of [['.5', '0.5'], ['-.25', '-0.25'], ['0.50', '0.50']]) { await type('a', v); check(`"${v}" is kept as ${w}`, await kept('a') === w, await kept('a')); }
   await type('a', '');
   let g = await paste('a', '5 x 10');
   check('"5 x 10" pasted is refused and said', g[0] && g[1] === '' && await msg('a') === said('Amount'), [g, await msg('a')]);

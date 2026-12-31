@@ -43,7 +43,7 @@ if (fs.existsSync(calc)) {
   cases.forEach((c, i) => { if (c.want === 'any') t('a line break never gets into a number', /^(false|-?\d+(\.\d+)?)$/.test(String(res[i])), true); else t(`${c.loc} ${JSON.stringify(c.f)}: the server stores ${c.v} as`, res[i], c.want); });
 
   /* 3 */
-  const V = [['12,50', 12.5], ['1,250', 1250], ['1,250.50', 1250.5], ['1.250,50', 1250.5], ['1,250,000', 1250000], ['0,125', 0.125], ['-3,5', -3.5], ['۱۲٫۵', 12.5], ['۱۲،۵', 12.5], ['1 250', 1250], ['1234,567', 1234.567]];
+  const V = [['12,50', 12.5], ['1,250', 1250], ['1,250.50', 1250.5], ['1.250,50', 1250.5], ['1,250,000', 1250000], ['0,125', 0.125], ['-3,5', -3.5], ['۱۲٫۵', 12.5], ['۱۲،۵', 12.5], ['1 250', 1250], ['1234,567', 1234.567], ['.5', 0.5], ['-.25', -0.25], ['٫۵', 0.5]];
   const pv = php(`define('EMSFB_PLUGIN_DIRECTORY','${root}/');require '${DIR}/class-Emsfb-calc.php';foreach($D as $c)$O[]=\\Emsfb\\Calc::value_of($c[0]);`, V);
   V.forEach(([s, n], i) => { t(`formula reads the text ${s} (page)`, C.valueOf(s), n); t(`formula reads the text ${s} (server)`, Number(pv[i]), n); });
 } else console.log('[SKIP] the Numbers & Calculations add-on is not in vendor/calc');

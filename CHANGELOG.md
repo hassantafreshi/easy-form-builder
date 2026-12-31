@@ -252,6 +252,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: a Ranking without items has no "Keep this order" button (pressing it refused the first Submit), and 5" typed
   in the builder is kept as 5″, so it stays apart from a choice typed as 5”.
   Tests: `tests/test-qa2-render.php`, `tests/test-builder-boxes-kept.js`.
+* Fixed (numbers): .5 typed into a formatted number box became 5 and .25 became 0.52; .5 in a plain one was shown but
+  could not be calculated with or paid. Backspace in a number with a sign behind it (12,50 EUR) took only the sign,
+  which came back.
+  Test: tests/test-number-formats-typing.js, tests/test-number-unreadable.js.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

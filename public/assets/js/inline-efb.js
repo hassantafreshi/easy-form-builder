@@ -502,6 +502,7 @@
       held.set(el, x);
     }
     let ch = one && ins ? norm(data) : '';
+    if (ch === o.dec && o.digits !== 0 && /^\s*-?\s*[.,\u066B]$/.test(v)) return stay(); // .5
     if (ch === '/' && /^(fa|ps|ur|ckb)/i.test(locale(el))) { el.value = v = v.replace('/', o.dec); ch = o.dec; }
     if (ch === '\u066B') ch = o.dec;
     const dot = o.dec.replace('.', '\\.');
