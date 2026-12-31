@@ -553,7 +553,10 @@ function efb_init_fields_in_efb(root) {
                if( indx==-1 ){
                   break;
                 }else if(!valj_efb[indx].hasOwnProperty('value') || String(valj_efb[indx].value).trim()==="" || el.dataset.efbUntouched){
-                  break; // the middle nobody chose is no answer
+                  // The middle nobody chose is no answer. Of a required slider it is: the number that is shown and sent counts
+                  // in the amount, the summary and the rules from the start, not only after Send.
+                  if (el.type === 'range' && indx > 0 && valj_efb[indx].required == true && !el.disabled && get_row_sendback_by_id_efb_v4(id, form_id) === -1) efb_slider_take_efb(el, form_id);
+                  break;
                 }
                 handle_change_event_efb_v4(el,form_id);
               }

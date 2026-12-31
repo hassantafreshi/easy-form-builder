@@ -200,6 +200,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   there. Something like 5-3 stays in the box and is said, it no longer becomes 53, and 12,5 in a box for whole numbers
   no longer becomes 125.
   Test: tests/test-number-formats-typing.js.
+* Fixed (slider): a required slider that nobody moved counted as 0 in the amount, the calculations and the rules of
+  the page while the number it shows (50) was sent and charged. Page, order and entry now use the number that is shown
+  from the start; an optional slider still shows a dash and has no answer until it is moved.
+  Test: tests/test-slider-and-default-values.js.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.
