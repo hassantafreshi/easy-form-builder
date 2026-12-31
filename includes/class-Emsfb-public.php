@@ -4139,6 +4139,8 @@ public function check_nonce_permission_efb($request) {
 								$amount = array_reduce($saved_payment_content, function ($carry, $item) {
 									return $carry + ($item['price'] ?? 0);
 								}, 0);
+								// A calculation saved with the order counts in the amount; the entry has the row of the checked answers.
+								$saved_payment_content = array_values(array_filter($saved_payment_content, function ($r) { return !is_array($r) || ($r['type'] ?? '') !== 'calc'; }));
 								if ($payment_gateway == "persiaPay") {
 									// SPLIT §5.2: the ZarinPal verification lives in the PersiaPay add-on (efb_legacy_payment_verify).
 									$result = apply_filters('efb_legacy_payment_verify', null, $payment_gateway, $request_data, $amount, array('track' => $id, 'table' => $table_name_, 'settings' => is_array($plugin_settings) ? $plugin_settings : (array) $plugin_settings, 'rows' => $saved_payment_content));
@@ -11048,24 +11050,28 @@ public function check_nonce_permission_efb($request) {
 	 * change (disabled; hidden, when no rule shows it and the page's address does not fill it) has the owner's value, whatever a
 	 * request sends for it or leaves out. The answers as they are when that makes no difference (or a look-up of API Autofill gave a hidden field its price).
 	 */
-	private function closed_rows_efb($form, $rows, $request_data, $skip, $logic) {
+	private function closed_rows_efb($form, $rows, $request_data, $skip, $logic, $sum = null) {
 		$on = static function ($f, $k) { return in_array($f[$k] ?? '', array(true, 1, '1', 'true'), true); };
 		$open = array_map('strval', array_merge($skip, (array) ($logic['written_fields'] ?? array())));
-		$sum = static function ($r) use ($form) { $q = \Emsfb\Payments\Pricing::quote($form, $r, array('zero' => true)); return isset($q['items']) ? array_sum(array_column($q['items'], 'total_minor')) : -1; };
+		$sum = $sum ?: static function ($r) use ($form) { $q = \Emsfb\Payments\Pricing::quote($form, $r, array('zero' => true)); return isset($q['items']) ? array_sum(array_column($q['items'], 'total_minor')) : -1; };
 		$filled = !empty($form[0]['autofill_conditions']) && $sum($rows) > 0;
 		$opts = $own_rows = $at = array();
 		$used = '';
 		foreach ($form as $f) if (is_array($f) && ($f['type'] ?? '') === 'option') $opts[(string) ($f['parent'] ?? '')][(string) ($f['id_'] ?? '')] = $f + array('value' => '');
 		elseif (is_array($f) && ($f['type'] ?? '') === 'calc') $used .= $f['formula'] ?? '';
+		if ($logic && func_num_args() > 5) $used .= wp_json_encode($form[0]['logic_rules'] ?? ''); // a price a rule works out, or that hangs on an answer
 		foreach ($form as $i => $f) {
 			$id = $i > 0 && is_array($f) && is_scalar($f['id_'] ?? null) ? (string) $f['id_'] : '';
-			if ($id === '' || in_array($id, $open, true) || (!preg_match('/^(prcfld|pay(Radio|Checkbox|Select|Multiselect))$/', $f['type'] ?? '') && !preg_match('/(\{(field:)?|\.)' . preg_quote($id, '/') . '[.}]/', $used))
+			if ($id === '' || in_array($id, $open, true) || (!preg_match('/^(prcfld|pay(Radio|Checkbox|Select|Multiselect))$/', $f['type'] ?? '') && !preg_match('/(\{(field:)?|\.|"field_id":")' . preg_quote($id, '/') . '[.}"]/', $used))
 				|| (!$on($f, 'disabled') && ($logic || $filled || !$on($f, 'hidden') || !empty($f['prefill_key'])))) continue;
 			$set = array_filter(array_map('strval', array_filter((array) ($f['value'] ?? ''), 'is_scalar')), 'strlen');
 			if (!$set) continue;
 			$own = array();
 			foreach ($opts[$id] ?? array() as $oid => $o) if (in_array((string) $oid, $set, true) || in_array((string) $o['value'], $set, true)) $own[] = array('id_ob' => (string) $oid, 'value' => (string) $o['value']) + (isset($o['price']) ? array('price' => $o['price']) : array());
-			if (!isset($opts[$id])) $own[] = array('id_ob' => $id . '_', 'value' => $this->default_value_efb(array('value' => reset($set)) + $f, $form, $request_data));
+			if (!isset($opts[$id])) {
+				$v = $this->default_value_efb(array('value' => reset($set)) + $f, $form, $request_data);
+				$own[] = array('id_ob' => $id . '_', 'value' => $v) + ($f['type'] === 'prcfld' ? array('price' => $v) : array());
+			}
 			elseif (preg_match('/multiselect$/i', $f['type'])) $own = array(array('ids' => implode(',', array_column($own, 'id_ob')), 'value' => implode('@efb!', array_column($own, 'value')) . '@efb!'));
 			$in = empty($f['group']) ? array(array()) : array();
 			foreach ($in ? array() : $rows as $r) if (($r['rg'] ?? '') === $f['group']) $in[$r['ri']] = array('rg' => $r['rg'], 'ri' => $r['ri']);

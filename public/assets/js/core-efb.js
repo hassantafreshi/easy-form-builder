@@ -792,7 +792,13 @@ function efb_init_fields_in_efb(root) {
       const ms_v = typeof ms_value_efb === 'function' ? ms_value_efb(msEl).trim() : msEl.innerHTML.trim().replaceAll(',', '@efb!');
       if (!ms_v || ms_v.trim() === efb_var.text.selectOption.trim()) continue;
       const ms_push = { id_: ms_vid, name: ms_ob_def.name, amount: ms_ob_def.amount, type: ms_ob_def.type, value: ms_v, session: sessionPub_emsFormBuilder, form_id: ms_fid };
+      if (ms_valj[0].type === 'payment' && msEl.classList.contains('payefb')) { // the default counts in the total, as a choice made by hand
+        const want = ms_select.split('@efb!').map((x) => x.trim()), picked = ms_valj.filter((x) => x.type === 'option' && x.parent === ms_vid && want.includes(String(x.id_)));
+        ms_push.price = picked.reduce((s, x) => s + (parseFloat(x.price) || 0), 0);
+        ms_push.ids = picked.map((x) => x.id_).join(',');
+      }
       fun_sendBack_emsFormBuilder(ms_push);
+      if (ms_push.price) fun_total_pay_efb(ms_fid);
     } catch(e) {  }
   }
 }

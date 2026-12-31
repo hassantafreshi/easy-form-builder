@@ -256,6 +256,18 @@ if (!function_exists('efb_legacy_server_price')) {
 	}
 }
 
+if (!function_exists('efb_legacy_order_rows')) {
+	/**
+	 * What an older Stripe, PayPal or Persia Pay order is priced from: the sent rows with the owner's values in the fields the
+	 * visitor cannot change (_Public::legacy_order_rows_efb()); the add-ons call it before they add up the price.
+	 * @return array{0: array, 1: array|null} the rows, and a refusal for the visitor (wp_send_json_success) or null.
+	 */
+	function efb_legacy_order_rows($rows, $form, $request = array()) {
+		$pub = class_exists('\\Emsfb\\_Public') ? \Emsfb\_Public::$instance_efb : null;
+		return $pub && is_array($rows) && is_array($form) ? $pub->legacy_order_rows_efb($rows, $form, is_array($request) ? $request : array()) : array($rows, null);
+	}
+}
+
 if (!function_exists('efb_legacy_open_order')) {
 	/**
 	 * SPLIT §5.2: the order of an older gateway field (Stripe, PayPal, Persia Pay) that form $form_id saved under $track

@@ -150,6 +150,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   without a payment.
 * Fixed: Pay without an amount says why, at the field that is missing: a required field, an empty price or donation, a
   price that cannot be worked out, or an amount too small for the currency.
+* Fixed: the older Stripe, PayPal and Persia Pay fields count a fee or choice the visitor cannot change (disabled, hidden)
+  always with the owner's value, and name a required price that has no answer, at the field. The amount of an order that
+  was filled in as shown stays the same. Persia Pay also charges a calculation that is used as the price, as the page
+  shows it. The default of a paid multiple select is in the total from the start. For add-ons: `efb_legacy_order_rows()`.
 * Fixed: a price the owner changes while a visitor has the form open is said in one sentence and shown in the total and
   on Pay. A visitor who comes back from the payment page, has not paid and chooses something else pays for what is
   chosen now.

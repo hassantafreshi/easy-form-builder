@@ -23,7 +23,8 @@ $GLOBALS['mails'] = array();
 $GLOBALS['opt'] = array('emsfb_pro' => 1);
 function get_option($k, $d = false) { return array_key_exists($k, $GLOBALS['opt']) ? $GLOBALS['opt'][$k] : $d; }
 function add_filter() {} function add_action() {} function apply_filters($h, $v) { return $v; }
-function esc_html__($t, $d = '') { return $t; }
+function esc_html__($t, $d = '') { return $t; } function __($t, $d = '') { return $t; }
+function esc_html($t) { return htmlspecialchars($t); } function wp_strip_all_tags($t) { return strip_tags($t); }
 function sanitize_text_field($s) { return is_scalar($s) ? trim(strip_tags((string) $s)) : ''; }
 function sanitize_url($s) { return (string) $s; }
 function get_bloginfo() { return 'Site'; }
@@ -142,6 +143,32 @@ $row = array_values(array_filter($GLOBALS['pz']['stored'] ?? array(), function (
 pz('the stored row is the form\'s own field with the amount billed', $row == array(array('id_' => 'tip', 'id_ob' => 'tip_', 'name' => 'Tip', 'amount' => 4, 'type' => 'prcfld', 'value' => '20000', 'price' => '20000', 'form_id' => 5)), $row);
 $r = pz_pay(pz_form(array(), array($tip_field)), array($tip('20000') + array('form_id' => 5), array('form_id' => 6, 'id_' => 'gift9') + $tip('30000')));
 pz('the answers of another form of the page are not billed', pz_amount() == 20000 && is_array($r) && $r['success'] === true, array(pz_amount(), $r));
+
+// A price the owner closed counts with the owner's value, and a required one without an answer is asked for by name.
+$fee = array('id_' => 'fee', 'type' => 'prcfld', 'name' => 'Service <b>fee</b>', 'step' => 1, 'amount' => 4, 'value' => '20000');
+foreach (array('disabled', 'hidden') as $k) foreach (array('left out' => array(), 'lowered' => array(array('id_' => 'fee') + $tip('1')), 'as the page has it' => array(array('id_' => 'fee') + $tip('20000'))) as $n => $rows) {
+	$r = pz_pay(pz_form(array(), array(array($k => '1') + $fee)), array_merge(array(array('price' => '70000') + $fish), $rows));
+	pz("a $k fee, $n: billed 70,000 + 20,000, and stored for the verify step", pz_amount() == 90000 && array_sum(array_column($GLOBALS['pz']['stored'], 'price')) == 90000 && !$GLOBALS['mails'], array(pz_amount(), $r));
+}
+$r = pz_pay(pz_form(array(), array(array('required' => '1', 'value' => '') + $fee)), array($fish));
+pz('a required price left out: its name, no bill', pz_amount() === null && ($r['field_id'] ?? '') === 'fee' && $r['m'] === 'Service fee: This field is required.', $r);
+$r = pz_pay(pz_form(array(), array($tip_field)), array($tip('500000')));
+pz('a refused price reads as a sentence', strpos($r['m'], '405') === false && strlen($r['m']) > 40, $r);
+
+// A calculation that is a price is in the bill, as the page shows it (Payments\Pricing asks the calculation add-on).
+eval('namespace Emsfb\Payments; class Pricing { static function computed_items($form, $rows) { return $GLOBALS["pz_calc"]; } }');
+$sum = function ($v) { return array('id_' => 'cal', 'id_ob' => 'cal_', 'type' => 'calc', 'name' => 'Nights', 'value' => $v, 'price' => $v); };
+$GLOBALS['pz_calc'] = array('ok' => true, 'items' => array(array('id' => 'cal', 'label' => 'Nights', 'value' => 30000)));
+$r = pz_pay(pz_form(), array(array('price' => '70000') + $fish, $sum('30000')));
+pz('a calculation of 30,000: billed 70,000 + 30,000, stored for the verify step, nobody warned', pz_amount() == 100000 && array_sum(array_column($GLOBALS['pz']['stored'], 'price')) == 100000 && !$GLOBALS['mails'], array(pz_amount(), $r));
+foreach (array('lowered' => array($sum('1')), 'left out' => array()) as $n => $rows) {
+	$r = pz_pay(pz_form(), array_merge(array($fish), $rows));
+	pz("a calculation $n: refused, no bill", pz_amount() === null && is_array($r) && $r['success'] === false, array(pz_amount(), $r));
+}
+$GLOBALS['pz_calc'] = array('ok' => false, 'error' => 'pay_calc_unavailable');
+$r = pz_pay(pz_form(), array($fish, $sum('30000')));
+pz('a calculation the site cannot compute: refused, no bill', pz_amount() === null && ($r['code'] ?? '') === 'pay_calc_unavailable', array(pz_amount(), $r));
+$GLOBALS['pz_calc'] = null;
 
 if (!$vf) {
 	echo "[SKIP] the Conditional Logic validator source was not found: computed-price checks skipped\n";
