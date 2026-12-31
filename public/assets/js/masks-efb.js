@@ -1020,11 +1020,12 @@
       // +44 0 7700 ...: the box already took +44 for its 0, so the 0 typed after it is not one more digit of the number.
       var trunk = (d.e164 && d.e164.trunk) || '', shown = trunk && applyMask(d.mask, trunk + '1').charAt(0) === trunk, cc = false;
       return { live: true, format: function (v) {
-        var s = normalize(v, {}).replace(/[\s\-().\/]/g, ''), n;
-        if (s === '') { cc = false; }
-        if (trunk && cc && s.indexOf(shown ? trunk + trunk : trunk) === 0) { v = s.substr(trunk.length); if (shown) { return formatValue(d, v); } }
+        var s = normalize(v, {}).replace(/[\s\-().\/]/g, ''), box = shown ? trunk : '', n;
+        // cc: +44 was typed just now and nothing behind it yet (a space or a bracket at most).
+        if (cc && trunk && s.indexOf(box + trunk) === 0 && s.indexOf('00' + d.e164.cc) !== 0) { v = s = s.substr(trunk.length); }
+        else if (v === '' || s !== box) { cc = false; }
         n = toNationalDisplay(d, v);
-        if (n !== null && /^(\+|00)/.test(s) && n !== normalize(v, {})) { cc = true; }
+        if (n !== null && /^(\+|00)/.test(s)) { cc = n === box; }
         return n === null ? null : formatValue(d, n);
       } };
     }
