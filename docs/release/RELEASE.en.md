@@ -133,14 +133,14 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | offline.zip | AdnOF | - | 4.3.1 | 1998551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | changed |
    | omise.zip | AdnOMS | 1.0.1 | 4.4.0 | 25564 | `d190c6c2b5769bfcf961789b4ac471b67faa303315e1e74d3ab8339f9a9b7cef` | new |
    | paymob.zip | AdnPMB | 1.1.1 | 4.4.0 | 46525 | `946b4a2560067a46bbd9c5b4739fbd916da2fa075ed4015d3b35944497ad7734` | new |
-   | paypal.zip | AdnPAP | 1.0.3 | 4.4.0 | 416446 | `57935aee4cdebca58c1be921061b53091eed2320591d6686bb88708338324969` | changed |
+   | paypal.zip | AdnPAP | 1.0.3 | 4.4.0 | 419250 | `429f1d6eeb7e531c41b4f34bf41a0295284f76db847a608fe0a9f449d76669c0` | changed |
    | payplug.zip | AdnPPG | 1.0.1 | 4.4.0 | 30940 | `130763710fc4a9cebcb6fd346594341404b53bcdba96505e3c9714ffdae06f2e` | new |
    | paytabs.zip | AdnPTB | 1.0.1 | 4.4.0 | 36213 | `890bd5bf272b6b959ec6828e0036a25b509be9c9e6e307ea6295a15914e453aa` | new |
    | persiadatepicker.zip | AdnPDP | 1.0.4 | 4.3.1 | 18283 | `03f79fdac2c3cf700c61765ac06b39b85467c740ed95bafb393ced77a169b5f7` | changed |
-   | persiapay.zip | AdnPPF | 1.0.9 | 4.4.0 | 71694 | `81ef5307e613ae6733970543a59c244afcce246c91df8dea6c01c2ae3a46cf83` | changed |
+   | persiapay.zip | AdnPPF | 1.0.9 | 4.4.0 | 74878 | `7a32fb5dff6b9435b61a4626d92f42f399d8bac8e58f9622edfd30c892acebd2` | changed |
    | question-captcha.zip | AdnQCP | 1.0.1 | 4.4.0 | 13478 | `bb233ac5de805c2fa268d4355e061c5a5b772da3d435ef5034a61f0587b94aad` | new |
    | smssended.zip | AdnSS | 1.0.1 | 4.3.1 | 406310 | `8eeef636b05cbd5480388c4710431cf6aecfc682238deb78b3a43433237f3115` | changed |
-   | stripe.zip | AdnSPF | 1.0.2 | 4.4.0 | 794275 | `88753338621d90465c32653f32b817da01fd6d56ebfabef2f92ba04c5fbf7af0` | changed |
+   | stripe.zip | AdnSPF | 1.0.2 | 4.4.0 | 797031 | `0a419bc871bf564c5dacd39cb52d305828d3f979fef224139cee98559a28a137` | changed |
    | tappay.zip | AdnTAP | 1.0.1 | 4.4.0 | 25782 | `ff30788ff8e04caf95bfae73019cdc1ef72e358e82c1a290a37c609b729c69c1` | new |
    | telegram.zip | AdnTLG | 1.0.2 | 4.3.1 | 610978 | `205ded7e8dd413005fb05c559dd85d5f7025963eee5ca1200a58d3fed071adc8` | changed |
    | turnstile.zip | AdnCTS | 1.0.1 | 4.4.0 | 9477 | `5d77c9dd5f1cbdc36f61246f30cfb3da6dd18d4fe5ea1b6adc115ff70b71c909` | new |

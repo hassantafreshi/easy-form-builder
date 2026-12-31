@@ -53,14 +53,14 @@
 | `offline.zip` | 1,998,551 | `6afbfbc17891ac45be9a576f56afbc5c5b96e0cc4df132df1fa1d2bfe71161b9` | — (AdnOF) | 4.3.1 | تغییر کرده |
 | `omise.zip` | 25,564 | `d190c6c2b5769bfcf961789b4ac471b67faa303315e1e74d3ab8339f9a9b7cef` | 1.0.1 (AdnOMS) | 4.4.0 | جدید |
 | `paymob.zip` | 46,525 | `946b4a2560067a46bbd9c5b4739fbd916da2fa075ed4015d3b35944497ad7734` | 1.1.1 (AdnPMB) | 4.4.0 | جدید |
-| `paypal.zip` | 416,446 | `57935aee4cdebca58c1be921061b53091eed2320591d6686bb88708338324969` | 1.0.3 (AdnPAP) | 4.4.0 | تغییر کرده |
+| `paypal.zip` | 419,250 | `429f1d6eeb7e531c41b4f34bf41a0295284f76db847a608fe0a9f449d76669c0` | 1.0.3 (AdnPAP) | 4.4.0 | تغییر کرده |
 | `payplug.zip` | 30,940 | `130763710fc4a9cebcb6fd346594341404b53bcdba96505e3c9714ffdae06f2e` | 1.0.1 (AdnPPG) | 4.4.0 | جدید |
 | `paytabs.zip` | 36,213 | `890bd5bf272b6b959ec6828e0036a25b509be9c9e6e307ea6295a15914e453aa` | 1.0.1 (AdnPTB) | 4.4.0 | جدید |
 | `persiadatepicker.zip` | 18,283 | `03f79fdac2c3cf700c61765ac06b39b85467c740ed95bafb393ced77a169b5f7` | 1.0.4 (AdnPDP) | 4.3.1 | تغییر کرده |
-| `persiapay.zip` | 71,694 | `81ef5307e613ae6733970543a59c244afcce246c91df8dea6c01c2ae3a46cf83` | 1.0.9 (AdnPPF) | 4.4.0 | تغییر کرده |
+| `persiapay.zip` | 74,878 | `7a32fb5dff6b9435b61a4626d92f42f399d8bac8e58f9622edfd30c892acebd2` | 1.0.9 (AdnPPF) | 4.4.0 | تغییر کرده |
 | `question-captcha.zip` | 13,478 | `bb233ac5de805c2fa268d4355e061c5a5b772da3d435ef5034a61f0587b94aad` | 1.0.1 (AdnQCP) | 4.4.0 | جدید |
 | `smssended.zip` | 406,310 | `8eeef636b05cbd5480388c4710431cf6aecfc682238deb78b3a43433237f3115` | 1.0.1 (AdnSS) | 4.3.1 | تغییر کرده |
-| `stripe.zip` | 794,275 | `88753338621d90465c32653f32b817da01fd6d56ebfabef2f92ba04c5fbf7af0` | 1.0.2 (AdnSPF) | 4.4.0 | تغییر کرده |
+| `stripe.zip` | 797,031 | `0a419bc871bf564c5dacd39cb52d305828d3f979fef224139cee98559a28a137` | 1.0.2 (AdnSPF) | 4.4.0 | تغییر کرده |
 | `tappay.zip` | 25,782 | `ff30788ff8e04caf95bfae73019cdc1ef72e358e82c1a290a37c609b729c69c1` | 1.0.1 (AdnTAP) | 4.4.0 | جدید |
 | `telegram.zip` | 610,978 | `205ded7e8dd413005fb05c559dd85d5f7025963eee5ca1200a58d3fed071adc8` | 1.0.2 (AdnTLG) | 4.3.1 | تغییر کرده |
 | `turnstile.zip` | 9,477 | `5d77c9dd5f1cbdc36f61246f30cfb3da6dd18d4fe5ea1b6adc115ff70b71c909` | 1.0.1 (AdnCTS) | 4.4.0 | جدید |
