@@ -2881,6 +2881,8 @@ function efb_len_edit_efb(el, row, key) {
   else row[key] = v;
   if (el.value !== v) el.value = v;
 }
+/* A choice by its code within its own list: two country or state lists of a form hold the same codes. */
+const efb_opt_at_efb = (id, parent) => { const own = valj_efb.findIndex((x) => x.id_op == id && x.parent == parent); return own !== -1 ? own : valj_efb.findIndex((x) => x.id_op == id); };
 let change_el_edit_Efb = (el) => {
   let lenV = valj_efb.length
   efb_box_text_efb(el);
@@ -4393,7 +4395,7 @@ let change_el_edit_Efb = (el) => {
         efb_map_view_edit_efb(el, valj_efb[indx]);
         break;
       case 'EditOption':
-        const iindx = valj_efb.findIndex(x => x.id_op == el.dataset.id);
+        const iindx = efb_opt_at_efb(el.dataset.id, el.dataset.parent);
 
         if (iindx != -1) {
           // An answer without a text cannot be stored: an emptied choice gets its text back.
@@ -4401,7 +4403,7 @@ let change_el_edit_Efb = (el) => {
           valj_efb[iindx].value = el.value;
           if (el.dataset.tag == "select" || el.dataset.tag == 'stateProvince' || el.dataset.tag == 'conturyList' ||  el.dataset.tag == 'cityList' ) {
 
-            const vl = document.querySelector(`#dropZoneEFB [data-op="${CSS.escape(el.dataset.id)}"]`); // the form's own choice (the panel's inputs carry the same id)
+            const list = document.getElementById(`${valj_efb[iindx].parent}_options`), vl = list && Array.from(list.options).find((x) => x.dataset.id === valj_efb[iindx].id_ || x.dataset.op === el.dataset.id); // the form's own choice
             if (vl) { vl.innerHTML = efb_esc_efb(el.value); vl.value = el.value; }
 
           }else if(el.dataset.tag == "imgRadio"){
@@ -4421,7 +4423,7 @@ let change_el_edit_Efb = (el) => {
 
         clss =el.dataset.parent
         c = valj_efb.findIndex(x=>x.id_==clss)
-        indx = valj_efb.findIndex(x => x.id_op == el.dataset.id);
+        indx = efb_opt_at_efb(el.dataset.id, el.dataset.parent);
 
         color = valj_efb[c].type.toLowerCase();
         const oi = valj_efb[c].value
@@ -4502,7 +4504,7 @@ let change_el_edit_Efb = (el) => {
           break;
          }
 
-         c= valj_efb.findIndex(x => x.id_op == el.dataset.id);
+         c= efb_opt_at_efb(el.dataset.id, el.dataset.parent);
 
         if (c != -1) {
           el.value =  el.value.replace(/[^a-zA-Z0-9_-]/g, '')
@@ -4513,7 +4515,7 @@ let change_el_edit_Efb = (el) => {
         break;
       case 'paymentOption':
         el.dataset.id;
-        const ipndx = valj_efb.findIndex(x => x.id_op == el.dataset.id);
+        const ipndx = efb_opt_at_efb(el.dataset.id, el.dataset.parent);
 
         if (ipndx != -1) {
           valj_efb[ipndx].price = el.value;
@@ -4576,7 +4578,7 @@ let change_el_edit_Efb = (el) => {
         efb_place_choose_efb(el, valj_efb[indx]);
         break;
       case 'imgRadio_url':
-        indx = valj_efb.findIndex(x => x.id_op == el.dataset.id);
+        indx = efb_opt_at_efb(el.dataset.id, el.dataset.parent);
 
         const ud = (url)=>{
           url = url.replace(/(http:\/\/)+/g, 'http:@efb@');
@@ -4588,7 +4590,7 @@ let change_el_edit_Efb = (el) => {
         document.getElementById(valj_efb[indx].id_+'_img').src = el.value;
         break;
       case 'imgRadio_sub_value':
-        indx = valj_efb.findIndex(x => x.id_op == el.dataset.id);
+        indx = efb_opt_at_efb(el.dataset.id, el.dataset.parent);
         valj_efb[indx].sub_value = el.value;
         document.getElementById(valj_efb[indx].id_+'_value_sub').innerHTML = efb_esc_efb(el.value);
         break;
@@ -5966,11 +5968,11 @@ const sort_obj_efb = () => {
 
 }
 
-const delete_option_efb = (id) => {
+const delete_option_efb = (id, parent) => {
   if (typeof efbHistHintEfb === 'function') efbHistHintEfb(efb_var.text.hDelOption || 'Delete option', 'delop|' + id);
   document.getElementById(`${id}-gs`).remove();
   if (document.getElementById(`${id}-v`)) document.getElementById(`${id}-v`).remove();
-  const indx = valj_efb.findIndex(x => x.id_op == id)
+  const indx = efb_opt_at_efb(id, parent)
   let ip = valj_efb.findIndex(x => x.id_ == valj_efb[indx].parent)
 
   if (indx != -1) {

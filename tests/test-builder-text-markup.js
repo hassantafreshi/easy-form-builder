@@ -73,7 +73,7 @@ h = run('add_option_edit_admin_efb("1", "f1", "radio", "o1", "radio", "o1", T, "
 check('the settings of a choice', clean(h) && has(h, 'value', T), String(h).slice(0, 160));
 ctx.B = 'o1\'"x-bad=1';
 h = run('add_option_edit_admin_efb("1", "f1", "radio", B, "radio", B, "V", "c", true, "", "payment", B, "")');
-check('a choice whose id holds a quote can still be edited and deleted', clean(h) && has(h, 'data-id', ctx.B) && tags(h).some((t) => /^delete_option_efb\(this\.dataset\.id\)$/.test(t.a.onclick || '')), String(h).slice(0, 160));
+check('a choice whose id holds a quote can still be edited and deleted', clean(h) && has(h, 'data-id', ctx.B) && tags(h).some((t) => /^delete_option_efb\(this\.dataset\.id, this\.dataset\.parent\)$/.test(t.a.onclick || '')), String(h).slice(0, 160));
 h = run('textEls("f1", "On", "text", T, "on", "f1-id")');
 check('the texts of a switch', clean(h) && has(h, 'value', T));
 run('var M = []; show_modal_efb = (b) => { M.push(b); return false; }; state_modal_show_efb = () => {}; window.scrollTo = () => {};');
@@ -127,9 +127,9 @@ for (const [n, c] of [['a ranking', 'efbRankingEl(P[2], {})'], ['a hidden field'
   h = run('valj_efb = P; ' + c); check(n + ': a stored "<" reads "<"', shown(h, 'Size <5 & B') && !shown(h, '&lt;'), String(h).slice(0, 200));
   ctx.P[2].name = ctx.P[2].message = ctx.P[3].value = T; h = run('valj_efb = P; ' + c); check(n + ': the text stays text', clean(h) && shown(h, T), String(h).slice(0, 200));
 }
-const inForm = { innerHTML: '', value: '' }; ctx.CSS = { escape: (v) => v };
-ctx.document.querySelector = (q) => (q === '#dropZoneEFB [data-op="o1"]' ? inForm : null);
-ctx.document.getElementById = () => any; ctx.setTimeout = (f) => { f(); return 0; };
+const inForm = { innerHTML: '', value: '', dataset: { op: 'o1', id: 'o1' } }; ctx.CSS = { escape: (v) => v };
+ctx.document.querySelector = () => null;
+ctx.document.getElementById = (i) => (i === 'f1_options' ? { options: [inForm] } : any); ctx.setTimeout = (f) => { f(); return 0; };
 ctx.P = [ctx.ROW0, step1, { id_: 'f1', dataId: 'f1-id', type: 'select' }, { id_: 'o1', id_op: 'o1', type: 'option', parent: 'f1', value: 'One' }];
 ctx.IN = Object.assign(box(), { id: 'EditOption', value: "Uno & it's", dataset: { id: 'o1', tag: 'select', parent: 'f1' }, hasAttribute: () => true });
 h = run('valj_efb = P; change_el_edit_Efb(IN)');

@@ -12,6 +12,8 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed: with two country, state or city lists in a form, a choice renamed, deleted, given a price or set as default in the
+  second one's panel changed the first list, without a word: both hold the same codes. Test: `tests/test-builder-two-same-lists.js`.
 * Fixed: a state or city name corrected in the settings panel right after another country or state was chosen is stored; the
   old name came back without a word unless the panel was closed first. Test: `tests/test-builder-place-map-date.js`.
 * Fixed: when the server refuses a form at one field, the page keeps the answer it still shows there (the stars of a Matrix or

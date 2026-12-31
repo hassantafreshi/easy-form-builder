@@ -2448,7 +2448,7 @@ function show_setting_window_efb(idset, opts) {
 
             for (let ob of obj_r_matrix) {
               let cont = ` <div class="efb  btn-edit-holder newop" id="deleteOption" data-parent_id="${efb_esc_efb(ob.parent)}">
-    <button type="button" id="deleteOption"  onclick="delete_option_efb(this.dataset.id)" data-parent="${el.id}" data-tag="${el.dataset.tag}"  data-id="${efb_esc_efb(ob.id_op)}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.delete}">
+    <button type="button" id="deleteOption"  onclick="delete_option_efb(this.dataset.id, this.dataset.parent)" data-parent="${el.id}" data-tag="${el.dataset.tag}"  data-id="${efb_esc_efb(ob.id_op)}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.delete}">
      <i class="efb  efb bi-x-lg text-danger"></i>
     </button>
     <button type="button" id="addOption" onclick="add_r_matrix_edit_pro_efb('${el.id.trim()}','${el.dataset.tag.trim()}' ,${valj_efb.length})" data-parent="${el.id}" data-tag="${el.dataset.tag}" data-id="${newRndmm}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.add}" >
@@ -3017,7 +3017,7 @@ const add_option_edit_admin_efb=(price,parentsID,t,idin,tag,id_ob,value,col,s,l_
   ${booking}
   ${s==true ? `<label  for="paymentOption" class="efb form-label mx-1 ${l_b} fs-6 col-sm-6 my-0 py-0"">${efb_var.text.price}</label><input type="number" placeholder="$"  value='${typeof price=="string" ? efb_esc_efb(price) : 0}' data-value="" min="0" step="any" data-efb-money id="paymentOption" data-parent="${efb_esc_efb(parentsID)}" data-id="${efb_esc_efb(idin)}" data-tag="${tag}-payment"  class="efb  ${ mobile_view_efb ? "col-sm-6" :"col-sm-2"} text-muted mb-1 fs-6 border-d rounded-4 elEdit">` :''}
   <div class="efb  btn-edit-holder ${ftyp=="payment" ||  ftyp=="smart" ?'pay':'newop' }" id="deleteOption" data-parent_id="${efb_esc_efb(parentsID)}">
-  <button type="button" id="deleteOption"  onclick="delete_option_efb(this.dataset.id)" data-parent="${efb_esc_efb(parentsID)}" data-tag="${tag}"  data-id="${efb_esc_efb(idin)}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.delete}">
+  <button type="button" id="deleteOption"  onclick="delete_option_efb(this.dataset.id, this.dataset.parent)" data-parent="${efb_esc_efb(parentsID)}" data-tag="${tag}"  data-id="${efb_esc_efb(idin)}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.delete}">
   <i class="efb  efb bi-x-lg text-danger"></i>
   </button>
   <button type="button" id="addOption" onclick="add_option_edit_pro_efb('${parentsID.trim()}','${tag.trim()}' ,${valj_efb.length})" data-parent="${efb_esc_efb(parentsID)}" data-tag="${tag}" data-id="${efb_esc_efb(idin)}" class="efb btn efb btn-edit btn-sm elEdit" data-bs-toggle="tooltip" title="${efb_var.text.add}" >
