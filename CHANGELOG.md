@@ -12,6 +12,10 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed, advanced date field: a Persian day typed in a Gregorian box (1405/10/25) is that day on a Persian page and said as
+  not right elsewhere, instead of being stored as the year 1405; words typed there no longer vanish without a word. A default of
+  a Persian or Hijri date field that is not a day of its calendar is said in the builder. Tests: `tests/test-page-date-answers.js`,
+  `tests/test-builder-place-map-date.js`.
 * Fixed: when the map library could not be loaded (blocked, connection cut), every field of the page was replaced by "Map Error"
   and the form could not be filled in; it is said at the map only, and two maps waiting for the library are both drawn. Test
   (add-ons): `tests/test-map-answer-browser.js`.

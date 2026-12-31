@@ -421,6 +421,13 @@
     var g = /^(persian|islamic)/.test(this.cal) ? C.engines.get('gregory').parse(text, this.pattern()) : null;
     if (g && g.y >= 1900 && g.y <= 2100) { return U.localToIso(g, 'gregory', 0); }
     var p = C.engines.get(this.cal).parse(text, this.pattern());
+    // 1300 to 1499 in a Gregorian box is the year of a Persian or Hijri calendar: on a Persian page that day, elsewhere no
+    // date (said at the field), unless the owner asks for days that long ago.
+    if (this.cal === 'gregory' && !(String(R.resolve(this.cfg, this.ctx()).min || '9') < '1500')) {
+      var pe = /^fa/i.test(String(this.cfg.locale || '')) ? C.engines.get('persian') : null, j = pe ? pe.parse(text, this.pattern()) : null;
+      if (j && j.y >= 1300 && j.y < 1500) { return U.localToIso(j, 'persian', 0); }
+      if (p && p.y >= 1300 && p.y < 1500) { return null; }
+    }
     return !p ? null : U.localToIso(p, this.cal, this.cfg.cal_hijri_adjust);
   };
   /** Mask: digits only, the pattern's separators inserted, local digits shown (F06 §5.4). */
@@ -439,6 +446,8 @@
       else if (next && next.lit !== undefined && !deleting && p + 2 < parts.length) { out += next.lit; p++; }
     }
     var shown = U.toDigits(out, this.cfg.digits);
+    // Words (tomorrow, a name of a month) cannot stay in the box: how a date is written is said when they go.
+    if (shown === '' && /[^\s0-9\/.\-]/.test(U.normalize(inp.value))) { this.showError(R.message({ code: 'invalid_format' }, this.cfg, this.cal, msgLang())); }
     if (shown !== inp.value) { inp.value = shown; try { inp.setSelectionRange(shown.length, shown.length); } catch (e) { /* not focused */ } }
   };
   Field.prototype.typedCommit = function () {

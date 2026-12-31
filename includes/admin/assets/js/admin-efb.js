@@ -3631,6 +3631,17 @@ let change_el_edit_Efb = (el) => {
             c = nr;
             if (el.value !== c) el.value = c;
           }
+          if (['pdate', 'ardate'].includes(valj_efb[indx].type) && c !== '' && !/\{/.test(c)) {
+            // A Persian or Hijri field opens with a day of its own calendar only: another one stood here and never on the page.
+            const own = efb_old_cal_day_efb(c, valj_efb[indx].type);
+            if (own === null) {
+              el.value = valj_efb[indx].value || '';
+              const name = '<b>' + efb_var.text.defaultValue + '</b>';
+              alert_message_efb('', String(efb_var.text.mskFormat_ || efb_var.text.mnvvXXX_).replace('%1$s', name).replace('%s', name).replace('%2$s', valj_efb[indx].type == 'pdate' ? '1405-10-25' : '1448-07-05'), 12, 'warning');
+              break;
+            }
+            el.value = c = own;
+          }
           document.getElementById(`${valj_efb[indx].id_}_`).value = c;
           valj_efb[indx].value = c;
            if(valj_efb[indx].type=='range'){
@@ -7993,6 +8004,15 @@ const add_new_option_view_select = (idin, value, id_ob, tag, parentsID) => {
   return op;
 }
 
+/* A day of the Persian (pdate) or Hijri (ardate) calendar as YYYY-MM-DD, else null: the rule of the page's
+ * efb_typed_date_efb() (core-efb.js), which the builder does not load. */
+function efb_old_cal_day_efb(v, type) {
+  const m = String(v).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6F0).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660).trim().match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const max = type !== 'pdate' ? 30 : mo <= 6 ? 31 : mo < 12 || [1, 5, 9, 13, 17, 22, 26, 30].includes(y % 33) ? 30 : 29;
+  return mo < 1 || mo > 12 || d < 1 || d > max || y > 1700 ? null : `${m[1]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
 function addNewElement(elementId, rndm, editState, previewSate) {
   // F10 phase 2: the "Drawing board" tile adds an e-signature with esign_board (the Drawing Board add-on draws its tools).
   const drawNewEfb = elementId === 'drawing' && editState == false;

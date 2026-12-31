@@ -13,7 +13,7 @@ const GEO = path.join(__dirname, 'fixtures', 'geo-mini');
 const c = makeChecker();
 
 (async () => {
-  const h = await openBuilder({ builder: true, pro: 1, packageType: 1, form: blankForm(), extraVar: { zone_area: 'http://site.test/geo/' }, text: { placeListFail: 'No list of %s.' } });
+  const h = await openBuilder({ builder: true, pro: 1, packageType: 1, addons: { AdnPDP: 1, AdnADP: 1 }, scripts: ['includes/admin/assets/js/pro_els-efb.js'], form: blankForm(), extraVar: { zone_area: 'http://site.test/geo/' }, text: { placeListFail: 'No list of %s.' } });
   const { page } = h;
   let wait = 0, block = false;
   await page.route('**/geo/**', async (r) => {
@@ -23,9 +23,9 @@ const c = makeChecker();
   });
   const ids = await page.evaluate(async () => {
     const f = efbBuilderApi.getForm(), out = {};
-    for (const t of ['stateProvince', 'cityList', 'maps', 'date']) {
+    for (const t of ['stateProvince', 'cityList', 'maps', 'date', 'pdate', 'ardate']) {
       const rows = efbBuilderApi.newItems(t); out[t] = rows[0].id_;
-      if (t !== 'maps' && t !== 'date') rows.push({ id_: t + 'o', dataId: t + 'o-id', parent: rows[0].id_, type: 'option', value: 'Old', id_op: 'old', n: 'Alt', l: 'Old' });
+      if (/List|Prov/.test(t)) rows.push({ id_: t + 'o', dataId: t + 'o-id', parent: rows[0].id_, type: 'option', value: 'Old', id_op: 'old', n: 'Alt', l: 'Old' });
       f.push(...rows.map((r) => Object.assign(r, { step: 1 })));
     }
     f.forEach((r, i) => { if (i > 1) r.amount = i; });
@@ -103,6 +103,11 @@ const c = makeChecker();
   c.check('a later one is kept', (await day('mLenEl', 'mlen', '2027-02-20')) === '2027-02-20|2027-02-20' && (await day('miLenEl', 'milen', '2027-03-01')) === '2027-01-17|2027-01-17!');
   c.check('1 = today, 0 and empty = no limit', (await day('miLenEl', 'milen', '1')) === '1|1' && (await day('mLenEl', 'mlen', '0')) === '|' && (await day('miLenEl', 'milen', '')) === '|');
 
+  for (const [t, ok, want] of [['pdate', '\u06f1\u06f4\u06f0\u06f5/\u06f1\u06f0/\u06f2\u06f5', '1405-10-25'], ['ardate', '1448.7.5', '1448-07-05']]) {
+    const def = async (v) => { await type(ids[t], 'valueEl', v); const said = await page.evaluate(() => { const a = [...document.querySelectorAll('.alert_item_efb')]; const x = a.map((e) => e.innerText).join(' '); a.forEach((e) => e.remove()); return /mskFormat_|correct format/.test(x); }); return ((await row(ids[t])).value || '') + (said ? '!' : ''); };
+    const got = [await def(ok), await def('today'), await def('2027-01-15'), await def('')];
+    c.check(`${t}: a default of its own calendar is kept, another one is said`, got.join() === [want, want + '!', want + '!', ''].join(), got);
+  }
   c.check('no script error', h.errors.length === 0, h.errors);
   await h.browser.close();
   c.done();
