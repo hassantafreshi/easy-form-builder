@@ -73,7 +73,10 @@ class Form_Heal {
 		$patch = self::patch(json_decode($plain, true));
 		if (!$patch) return $raw;
 		$rows = json_decode($plain); // objects: an empty {} stays one
-		foreach ($patch as $i => $set) foreach ($set as $k => $v) $rows[$i]->$k = $v;
+		foreach ($patch as $i => $set) {
+			if (is_array($rows[$i])) $rows[$i] = (object) $rows[$i]; // an empty row of an older form is stored as []
+			foreach ($set as $k => $v) $rows[$i]->$k = $v;
+		}
 		$out = json_encode($rows, JSON_UNESCAPED_UNICODE);
 		return $out === false ? $raw : ($plain === $raw ? $out : str_replace('"', '\\"', $out));
 	}

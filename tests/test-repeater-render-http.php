@@ -37,6 +37,9 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
  * Updated 2026-12-30 (--write): the icon rules come in alphabetical order (same set), a slider nobody has moved and the
  * empty choice of a drop-down carry the attributes of 4.4.0. Nothing else changed.
  *
+ * Updated for 8dbf1e16 (2026-12-31, --write): the button that waits for the form's scripts says after 8 seconds that the
+ * page should be loaded again (data-wait and onpointerdown). Nothing else changed.
+ *
  * Needs the e2e site: EFB_WP_LOAD=/path/wp-load.php, or EFB_E2E_SITE_DIR (tests/e2e-wp/README.md);
  * [SKIP] otherwise. Run: php tests/test-repeater-render-http.php [--write]
  */

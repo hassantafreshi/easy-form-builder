@@ -114,6 +114,9 @@ t('with an address it stays', H::rows($form(array(), array('thank_you' => 'rdrct
 $plain = json_encode($c['middle step deleted']); $esc = str_replace('"', '\\"', $plain);
 t('stored text: plain stays plain, escaped stays escaped', json_decode(H::json($plain), true) === H::rows($c['middle step deleted']) && strpos(H::json($esc), '\\"') !== false && emsfb_json_decode_efb(H::json($esc), true) === H::rows($c['middle step deleted']));
 t('stored text without anything to change: the very same text', H::json(json_encode($c['healthy'])) === json_encode($c['healthy']) && H::json('not json') === 'not json' && H::json('') === '' && H::json(null) === null);
+$gap = '[{"type":"form","steps":3},[],{"type":"step","id_":"1","step":1},[],{"id_":"lost","name":"no type"},{"type":"text","id_":"a","step":1}]';
+try { $got = H::json($gap); } catch (\Throwable $e) { $got = $e->getMessage(); }
+t('an empty row of an older form (stored as []) does not stop the page', json_decode($got, true) === H::rows(json_decode($gap, true)) && H::json($got) === $got, $got);
 t('an empty object and Persian text survive', strpos(H::json('[{"type":"form","steps":2,"x":{}},{"type":"step","id_":"1","step":1,"name":"نام"}]'), '"x":{}},{"type":"step","id_":"1","step":1,"name":"نام"}') !== false);
 t('hostile rows do no harm', H::patch('x') === array() && H::patch(array(1)) === array() && is_array(H::rows(array(array('logic_rules' => 'x', 'conditions' => 1, 'rePage' => array(), 'thank_you' => 'rdrct'), 'a', null, array('type' => array(), 'id_' => array()), array('type' => 'step')))));
 
