@@ -80,6 +80,15 @@ foreach (array('includes/data/name-address-efb.json', 'public/assets/json/calend
 	t("$f decodes to the same data, in the same order, as before its reformat", json_decode($old) !== null && json_encode(json_decode($old)) === json_encode(json_decode((string) $now)));
 }
 
+// The icon font is there once, as .woff2 (its .woff copy went: same glyph names, codes and widths; a browser that runs the
+// form's script, which has "?.", is years younger than .woff2). No style names a font file of the core that is not there.
+$gone = array();
+foreach (array_merge(glob("$root/includes/admin/assets/css/*.css"), glob("$root/public/assets/css/*.css"), array("$root/includes/class-Emsfb-public.php")) as $f) {
+	preg_match_all('~(?:\./|EMSFB_PLUGIN_URL\.\'includes/admin/assets/css/)(fonts/[\w.-]+)~', (string) file_get_contents($f), $m);
+	foreach ($m[1] as $u) if (!is_file("$root/includes/admin/assets/css/$u")) $gone[] = basename($f) . ": $u";
+}
+t('every font file a style of the core names is there', !$gone && is_file("$root/includes/admin/assets/css/fonts/bootstrap-icons.woff2"), implode(', ', $gone));
+
 if ($pass + $fail === 0 && $skip) echo "[SKIP] no original in git history here\n";
 echo "\nRESULTS: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);
