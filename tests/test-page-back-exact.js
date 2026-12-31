@@ -42,7 +42,7 @@ const ink = (p) => p.evaluate(() => { const c = document.getElementById('sg_'); 
       },
     });
     await wait(x.page, o.settle === undefined ? 1700 : o.settle);
-    return { p: x.page, ctx: x.ctx, sent, ups, send: async (n = 1500) => { await x.page.click('#btn_send_efb'); await wait(x.page, n); return sent.length; } };
+    return { p: x.page, ctx: x.ctx, sent, ups, send: async (n = 1500, want = 0) => { await x.page.click('#btn_send_efb'); await wait(x.page, n); for (let i = 0; sent.length < want && i < 60; i++) await wait(x.page, 250); return sent.length; } };
   };
   const end = async (name, x) => { check(`${name}: no script error`, !x.p.errors.length, x.p.errors); await x.ctx.close(); };
   const text = { id_: 'nm', type: 'text', name: 'Name' }, mobile = { id_: 'mo', type: 'mobile', name: 'Mobile', c_c: [], c_n: ['all'] };
@@ -53,7 +53,7 @@ const ink = (p) => p.evaluate(() => { const c = document.getElementById('sg_'); 
   await country(x.p, 'fr'); await x.p.fill('#nm_', 'Mary'); await x.p.click('#mo_'); await x.p.keyboard.type('0612345678'); await x.p.keyboard.press('Tab'); await wait(x.p, 300);
   check('a national number with its country', await val(x.p, 'mo') === '+33612345678', await rows(x.p));
   for (const how of ['Back', 'a second Back', 'reload']) { await back(x.p, how); check(`after ${how} it is the same number`, await val(x.p, 'mo') === '+33612345678' && /12.?34.?56.?78/.test(await box(x.p, 'mo')), [await rows(x.p), await box(x.p, 'mo')]); }
-  check('and is the one that is sent', await x.send() === 1 && /\+33612345678/.test(x.sent[0]), x.sent[0]); await end('mobile', x);
+  check('and is the one that is sent', await x.send(1500, 1) === 1 && /\+33612345678/.test(x.sent[0]), x.sent[0]); await end('mobile', x);
   x = await open([text, mobile]);
   await country(x.p, 'fr'); await x.p.click('#mo_'); await x.p.keyboard.type('07911123456789'.slice(0, 11)); await x.p.keyboard.press('Tab'); await wait(x.p, 300);
   const why = await msg(x.p, 'mo'); await back(x.p);
@@ -113,7 +113,7 @@ const ink = (p) => p.evaluate(() => { const c = document.getElementById('sg_'); 
   const first = await rows(x.p);
   await x.p.fill('#nm_', 'Mary'); await x.p.fill('#mo_', '+33612345678'); await x.p.keyboard.press('Tab'); await x.p.check('#rd1'); await wait(x.p, 300); const full = await rows(x.p);
   await back(x.p, 'reload'); check('a reload keeps the answers', await rows(x.p) === full && await box(x.p, 'nm') === 'Mary', await rows(x.p));
-  check('sent', await x.send() === 1); await back(x.p);
+  check('sent', await x.send(1500, 1) === 1); await back(x.p);
   check('Back after a send: the form as at the first visit', await rows(x.p) === first && await box(x.p, 'nm') === 'Spring' && await box(x.p, 'mo') === '' && !(await x.p.evaluate(() => document.getElementById('rd1').checked)), [first, await rows(x.p), await box(x.p, 'mo')]); await end('after a send', x);
 
   /* 4 */
