@@ -92,6 +92,8 @@ const HESTIA = `html{font-size:10px}.form-control{display:block;width:100%;paddi
   check("the theme's own buttons keep the theme's look, the form's keep the reset", ap.join() === 'none,none,none,button', ap);
 
   /* 5: the recorders */
+  // Chromium left the whole frame out (0 x 0, 9 of 99 loads on a slow machine) with a container query on the shell; without it 0 of 86
+  check('recorder: the frame does not depend on a container query', !/container-type|@container/.test(fs.readFileSync(A + 'recorder-efb.css', 'utf8').replace(/\/\*[^]*?\*\//g, '')));
   const btn = (c, a, off) => `<button type="button" class="efb efb-recorder-${c}-btn ${off ? 'd-none' : ''}" data-action="${a}"><i class="efb bi bi-mic">o</i></button>`;
   const rec = (kind, state) => `<div class="efb efb-recorder-shell ${kind} efb1" data-state="${state}"><div class="efb efb-recorder-frame">${kind === 'efb-recorder-audio' ? `<canvas class="efb efb-recorder-meter ${state === 'recording' ? '' : 'd-none'}" width="300" height="64"></canvas>` : '<video class="efb efb-recorder-video" controls></video><div class="efb efb-recorder-watermark"><span>Made by Easy Form Builder</span><span class="efb efb-recorder-domain">www.example-site.org</span></div>'}
     <div class="efb efb-recorder-idle-hint"><i class="efb bi bi-mic">o</i><span>Tap to start recording</span></div><div class="efb efb-recorder-timer ${state === 'idle' ? 'd-none' : ''}">00:07</div>${kind === 'efb-recorder-audio' && state === 'stopped' ? '<audio class="efb efb-recorder-audio-playback" controls></audio>' : ''}

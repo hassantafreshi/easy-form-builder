@@ -36,7 +36,7 @@
 
 .efb-recorder-audio .efb-recorder-frame {
 	min-height: 130px;
-	padding: 12px 0 76px; /* the buttons' row: the hint, the meter and the player stay above it */
+	padding: 44px 0 76px; /* the time and the credit line above, the buttons' row below the hint, the meter and the player */
 	background: linear-gradient(160deg, #241b33 0%, #14101d 100%);
 }
 
@@ -98,9 +98,11 @@
 	display: none;
 }
 
+/* On top in every width: the buttons need the lower row of a narrow box. No container query here: with
+   container-type on the shell Chromium now and then drew no frame at all (0 x 0) until the page was loaded again. */
 .efb-recorder-watermark {
 	position: absolute;
-	bottom: 10px;
+	top: 10px;
 	right: 12px;
 	z-index: 2;
 	display: flex;
@@ -121,13 +123,6 @@
 	font-size: 11px;
 	font-weight: 400;
 	opacity: .85;
-}
-
-/* A narrow box: the line moves up, the buttons need the whole lower row. */
-.efb-recorder-shell { container-type: inline-size; }
-@container (max-width: 460px) {
-	.efb-recorder-watermark { top: 10px; bottom: auto; }
-	.efb-recorder-audio .efb-recorder-frame { padding-top: 44px; } /* the time and the line stand above the player */
 }
 
 .efb-recorder-timer {
