@@ -475,6 +475,50 @@
     else { const n = readNumber(had + c, { money: money }); if (n) { t.raw = had + c; whole(el, n); } }
     return true;
   }
+  /*
+   * A text box with the owner's signs (a number format, a number mask) sets the thousands signs itself, so the other sign
+   * typed there went lost: 12.50 became 1250 where "," is the decimal sign. It stays until it is clear what it is (three
+   * digits behind it: thousands; fewer: decimals, read when the box is left), and so does what is no number (5-3).
+   * o: dec, digits (-1: any), tail (what is written behind the number). true: the box stays as it is typed.
+   */
+  const held = new WeakMap(), thousands = new WeakSet();
+  function holdNumber(el, e, o) {
+    const norm = (v) => ascii(v).replace(/[\u060C\uFF0C]/g, ',').replace(/[\u2212\u2010-\u2015\uFE63\uFF0D]/g, '-'), k = (e && e.inputType) || '', x = o.dec === ',' ? '.' : ',';
+    const word = e && e.type === 'compositionend', data = e && typeof e.data === 'string' ? e.data : '', one = !word && Array.from(data).length === 1;
+    const ins = word ? /[.,\u066B\u060C]/.test(data) : !k || /^insert/.test(k); // word: a phone's keyboard, done with a word
+    const cut = o.tail ? el.value.split(o.tail).join('') : el.value; // typed behind the "€"
+    const stay = () => { if (o.tail && el.value.indexOf(o.tail) !== -1) el.value = cut; return true; };
+    let v = norm(cut);
+    if (/\d[^\d]*-/.test(v)) return stay();
+    if (ins && !one) { // pasted, or filled in
+      if (!word && data && data.trim() !== el.value.trim()) return false; // into a number that stands there
+      const m = v.trim().match(/^(?:[A-Z]{3}\s?)?([^\p{L}]+?)(?:\s?[A-Z]{3})?$/u), n = readNumber(v, { comma: x === '.' }) === null && m && m[1] !== v.trim() ? m[1] : v;
+      if (/\p{L}/u.test(n) && !/^\P{L}*\d\P{L}*$/u.test(n.replace(/^\s*\p{L}+\.?\s*|\s*\p{L}+\.?\s*$/gu, ''))) return true; // 5 x 10
+      const r = v.lastIndexOf(x) > v.indexOf(o.dec) && v.indexOf(o.dec) !== -1 ? readNumber(n) : null; // 1,250.50 where 1.250,50 is written
+      if (r) { el.value = r.replace('.', o.dec); return false; }
+      if (n !== v) el.value = v = n;
+      const q = v.trim(), at = word || o.digits === 0 || v.indexOf(o.dec) !== -1 ? -1 : q.lastIndexOf(x), h = q.slice(0, at), d = q.slice(at + 1); // the whole number at once
+      if (at !== -1 && /^\d+$/.test(d) && /^\D*(\d*|\d{1,3}([.,]\d{3})+)$/.test(h) && (d.length !== 3 || /^\D*(0*|\d{4,})$/.test(h))) { el.value = h + o.dec + d; return false; }
+      held.set(el, x);
+    }
+    let ch = one && ins ? norm(data) : '';
+    if (ch === '/' && /^(fa|ps|ur|ckb)/i.test(locale(el))) { el.value = v = v.replace('/', o.dec); ch = o.dec; }
+    if (ch === '\u066B') ch = o.dec;
+    const dot = o.dec.replace('.', '\\.');
+    if (one && ins && new RegExp('^\\D*[1-9]\\d{0,2}(' + dot + '\\d{3})+' + (ch === x ? '[.,]$' : '$')).test(v)) { // the same, key by key
+      if (ch === x) el.value = v.replace(/[.,]/g, '') + o.dec;
+      else if (o.digits > 0 && o.digits < 3) return stay();
+      return false;
+    }
+    if ((ch === x && v.indexOf(o.dec) === -1) || (ch === o.dec && o.digits === 0)) held.set(el, ch);
+    const s = held.get(el), i = s ? v.lastIndexOf(s) : -1, head = v.slice(0, i), tail = v.slice(i + 1);
+    if (i === -1 || !/^\d*$/.test(tail) || (s === x && v.indexOf(o.dec) !== -1)) { held.delete(el); return false; }
+    if (s === o.dec || tail.length < 3) return stay();
+    held.delete(el);
+    if (tail.length !== 3 || (!thousands.has(el) && /^\D*(0*|\d{4,})$/.test(head))) el.value = head + o.dec + tail;
+    else thousands.add(el);
+    return false;
+  }
   function numbers(doc) {
     doc.addEventListener('focusin', (e) => start(e.target), true);
     doc.addEventListener('pointerdown', (e) => start(e.target, true), true);
@@ -533,6 +577,8 @@
       t.view = holds(el, n + '.') && /[^\d]$/.test(raw) ? n + '.' : n;
     }, true);
     doc.addEventListener('focusout', (e) => {
+      held.delete(e.target);
+      thousands.delete(e.target);
       const el = numBox(e.target), t = el && typed.get(el);
       if (!t) return;
       const txt = t.raw || (t.mid ? el.value.replace('.', t.mid) : ''), n = /[^\d\-.]/.test(txt) ? readNumber(txt, { money: isMoney(el) }) : null;
@@ -581,7 +627,7 @@
   const api = {
     version: 1,
     features: ['field_error', 'live_region', 'summary', 'focus', 'server_errors', 'timing', 'unsaved', 'digits', 'list', 'read_number'],
-    T, num, readNumber, unread, notNumber, list, plain, locale,
+    T, num, readNumber, unread, notNumber, holdNumber, list, plain, locale,
     setError, clearError, isShown, msgOf, hostOf, fieldId,
     live, announce, target, focusField, focusStep, summary, hideSummary, applyServer, labelOf,
     attach, watch, clean, isDirty, later, busy: () => down,

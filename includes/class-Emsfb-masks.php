@@ -1228,6 +1228,20 @@ class Masks {
 		return $def;
 	}
 
+	/**
+	 * The point typed where "," is the decimal sign (and the other way round): 12.50, 0.125, 1.250.5 can only mean decimals,
+	 * 1.250 is a thousand, 1.25.5 is no number ('x'). $s: digits and signs. Twin: soleDec().
+	 */
+	private static function sole_dec($s, $dec) {
+		$x = $dec === ',' ? '.' : ',';
+		$i = strrpos($s, $x);
+		if ($i === false || strpos($s, $dec) !== false || strpos($s, "\u{066B}") !== false) return $s;
+		$h = (string) substr($s, 0, $i);
+		$t = (string) substr($s, $i + 1);
+		if (!preg_match('/^\d+$/D', $t) || (strlen($t) === 3 && !preg_match('/^(0*|\d{4,})$/D', $h))) return $s;
+		return strpos($h, $x) === false || preg_match('/^\d{1,3}([.,]\d{2,3})*[.,]\d{3}$/D', $h) ? $h . $dec . $t : 'x';
+	}
+
 	private static function num_split($def, $raw) {
 		$s = (string) $raw;
 		if ($s !== '' && !preg_match('//u', $s)) {
@@ -1248,6 +1262,7 @@ class Masks {
 		if ($neg) {
 			$s = trim(substr($s, 1));
 		}
+		$s = self::sole_dec($s, $def['radix']);
 		$out = '';
 		$radix_at = -1;
 		foreach (preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) as $ch) {

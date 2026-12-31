@@ -1708,7 +1708,71 @@
     "type": "number"
    },
    "locale": "en_US",
-   "expect": "125"
+   "expect": "12.5"
+  },
+  {
+   "raw": "12.50",
+   "field": {
+    "type": "number"
+   },
+   "locale": "de_DE",
+   "expect": "12.5"
+  },
+  {
+   "raw": "1.250",
+   "field": {
+    "type": "number"
+   },
+   "locale": "de_DE",
+   "expect": "1250"
+  },
+  {
+   "raw": "1.250.5",
+   "field": {
+    "type": "number"
+   },
+   "locale": "de_DE",
+   "expect": "1250.5"
+  },
+  {
+   "raw": "1.25.5",
+   "field": {
+    "type": "number"
+   },
+   "locale": "de_DE",
+   "err": "nan"
+  },
+  {
+   "raw": "0,125",
+   "field": {
+    "type": "number"
+   },
+   "locale": "en_US",
+   "expect": "0.125"
+  },
+  {
+   "raw": "1,250",
+   "field": {
+    "type": "number"
+   },
+   "locale": "en_US",
+   "expect": "1250"
+  },
+  {
+   "raw": "1,250,5",
+   "field": {
+    "type": "number"
+   },
+   "locale": "en_US",
+   "expect": "1250.5"
+  },
+  {
+   "raw": "1250,125",
+   "field": {
+    "type": "number"
+   },
+   "locale": "en_US",
+   "expect": "1250.125"
   },
   {
    "raw": "1,2,3.4",

@@ -44,7 +44,7 @@ const ctx = {
 };
 ctx.window.EFBCalc = C;
 vm.createContext(ctx);
-vm.runInContext(grab('efb_num_check_efb') + grab('efb_num_limit_efb') + grab('valid_typed_value_efb') + 'this.check = efb_num_check_efb; this.valid = valid_typed_value_efb;', ctx);
+vm.runInContext(grab('efb_date_box_error_efb') + grab('efb_num_check_efb') + grab('efb_num_limit_efb') + grab('valid_typed_value_efb') + 'this.check = efb_num_check_efb; this.valid = valid_typed_value_efb;', ctx);
 
 // Typed numbers to canonical.
 let e = el('۱۲٫۵', { type: 'number', num_step: '0.5' }, 'fa_IR');

@@ -195,6 +195,11 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   field was optional, and a required one said "required". The field now says what is expected, with an example, and
   Send waits. A pasted "EUR 12,50" is 12.50; "5 x 10" is refused with that sentence and no longer 510.
   Test: `tests/test-number-unreadable.js`.
+* Fixed (numbers): in a box with a number format or a number mask, 12.50 typed where the comma is the decimal sign
+  became 1250 (and 12,50 became 1250 where the point is). It is now read as twelve and a half; 1.250 stays a thousand
+  there. Something like 5-3 stays in the box and is said, it no longer becomes 53, and 12,5 in a box for whole numbers
+  no longer becomes 125.
+  Test: tests/test-number-formats-typing.js.
 * Changed (faster pages): the plugin and its add-ons read their small options together, no longer look for their tables
   on every page, and translate a phrase only when it is asked for: with every add-on a page without a form needs no more
   database queries than without the plugin. A long form looks its payment gateways up once for each field type.

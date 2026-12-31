@@ -879,8 +879,19 @@
     if (def.radix === def.group || (def.group === '٬' && def.radix === ',')) { def.radix = def.group === '.' ? ',' : '.'; }
     return def;
   }
-  // Raw text -> { neg, int, hasRadix, dec } or null when a character does not belong to a number.
-  function numSplit(def, raw) {
+  /**
+   * The point typed where "," is the decimal sign (and the other way round): 12.50, 0.125, 1.250.5 can only mean decimals,
+   * 1.250 is a thousand, 1.25.5 is no number ('x'). s: digits and signs. Twin: Masks::sole_dec().
+   */
+  function soleDec(s, dec) {
+    var x = dec === ',' ? '.' : ',', i = s.lastIndexOf(x);
+    if (i === -1 || s.indexOf(dec) !== -1 || s.indexOf('\u066B') !== -1) { return s; }
+    var h = s.substr(0, i), t = s.substr(i + 1);
+    if (!/^\d+$/.test(t) || (t.length === 3 && !/^(0*|\d{4,})$/.test(h))) { return s; }
+    return h.indexOf(x) === -1 || /^\d{1,3}([.,]\d{2,3})*[.,]\d{3}$/.test(h) ? h + dec + t : 'x';
+  }
+  // Raw text -> { neg, int, hasRadix, dec } or null when a character does not belong to a number. sole: not while it is typed.
+  function numSplit(def, raw, sole) {
     var s = String(raw === null || raw === undefined ? '' : raw);
     s = s.replace(/٬/g, def.group === '٬' ? '٬' : '').replace(/٫/g, def.radix);
     s = normalizeDigits(s).replace(INVISIBLE_RE, '').replace(/[−‐-―﹣－]/g, '-');
@@ -889,6 +900,7 @@
     if (def.suffix && s.length >= def.suffix.length && s.substr(s.length - def.suffix.length) === def.suffix) { s = s.substr(0, s.length - def.suffix.length).trim(); }
     var neg = s.charAt(0) === '-';
     if (neg) { s = s.substr(1).trim(); }
+    if (sole) { s = soleDec(s, def.radix); }
     var out = '', radixAt = -1, ch;
     for (var i = 0; i < s.length; i++) {
       ch = s.charAt(i);
@@ -915,7 +927,7 @@
   /** numParse(def, raw) -> { ok, code: null|'empty'|'format'|'range', value: canonical decimal string }. */
   function numParse(def, raw) {
     if (Array.from(String(raw === null || raw === undefined ? '' : raw)).length > MAX_INPUT) { return { ok: false, code: 'format', value: '' }; }
-    var p = numSplit(def, raw);
+    var p = numSplit(def, raw, true);
     if (p !== null && p.int === '' && p.dec === '' && !p.hasRadix && !p.neg) { return { ok: false, code: 'empty', value: '' }; }
     if (p === null || (p.int === '' && p.dec === '') || p.dec.length > def.digits || (p.hasRadix && def.digits === 0)) {
       return { ok: false, code: 'format', value: '' };
@@ -1000,9 +1012,9 @@
     }
   }
   /** fieldFormatter(fd) -> { format(value) -> string|null, live } for attachMask(). */
-  function fieldFormatter(fd) {
+  function fieldFormatter(fd, held) {
     var d = fd.def;
-    if (fd.kind === 'numeric') { return { live: true, format: function (v) { return numLive(d, v); } }; }
+    if (fd.kind === 'numeric') { return { live: true, format: function (v) { return held && held() ? null : numLive(d, v); } }; }
     if (fd.kind === 'custom') { return { live: true, format: function (v) { return applyMask(d.mask, applyCase(d, v)); } }; }
     if (d.mask) {
       return { live: true, format: function (v) { var n = toNationalDisplay(d, v); return n === null ? null : formatValue(d, n); } };
@@ -1014,17 +1026,27 @@
   function bindField(input, fd) {
     if (input.getAttribute('data-efb-mask-bound') === '1') { return null; }
     input.setAttribute('data-efb-mask-bound', '1');
-    var f = fieldFormatter(fd);
+    var hold = false, f = fieldFormatter(fd, function () { return hold; });
     if (fd.kind === 'numeric') {
       input.value = numGiven(fd.def, input.value) || '';
       // Pasted or filled in as a whole, not typed sign by sign (before the live formatting reads it).
       var full = false;
       input.addEventListener('paste', function () { full = input.selectionStart === 0 && input.selectionEnd === input.value.length; });
-      input.addEventListener('input', function (e) {
+      var sign = function (e) {
+        if (e.isComposing) { return; }
+        var I = typeof self !== 'undefined' && self.EFBInline;
+        hold = !!(I && I.holdNumber && I.holdNumber(input, e, { dec: fd.def.radix, digits: fd.def.digits, tail: fd.def.suffix }));
+        if (hold || e.type === 'compositionend') { full = false; return; }
         if (full || !e.inputType || e.inputType === 'insertReplacementText') { var g = numGiven(fd.def, input.value); if (g) { input.value = g; } }
         full = false;
-      });
+      };
+      input.addEventListener('input', sign);
+      input.addEventListener('compositionend', sign);
     }
+    input.addEventListener('blur', function () { // 12.50 left there is 12,50
+      var p = hold ? numParse(fd.def, input.value) : null;
+      if (p && p.value) { hold = false; input.value = numFormat(fd.def, p.value); }
+    });
     var h = attachMask(input, null, { format: f.format, live: f.live, maxlength: 0, inputmode: fd.def.inputmode || '', dir: 'ltr' });
     if (input.value) { var out = f.format(input.value); if (out !== null && out !== undefined) { input.value = out; } }
     // Pasted text longer than the box ("12345678-Z" where 9 signs fit): the browser cuts it before the mask can drop the "-".
