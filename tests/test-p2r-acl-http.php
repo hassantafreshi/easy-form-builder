@@ -39,6 +39,7 @@ $cli = function ($file, $cmd, ...$args) use ($H) {
 $A = function (...$a) use ($cli) { return $cli('ctl-acl.php', ...$a); };
 $X = function (...$a) use ($cli) { return $cli('ctl-fxw1.php', ...$a); };
 $H->ctl('f11-mu');
+$H->ctl('f12-setting', 'spam_min_time=0'); // the submits come at once: as spam (a fresh site waits) they would not count
 $A('mu');
 $on = $A('on');
 if (empty($on['acl'])) $on = $A('on');

@@ -21,6 +21,7 @@ $fx = function ($cmd, ...$args) use ($H) {
 	return json_decode($lines ? end($lines) : '', true);
 };
 $H->ctl('f11-mu');
+$H->ctl('f12-setting', 'spam_min_time=0'); // the submits come at once: as spam (a fresh site waits) they would not count
 $H->ctl('plan', '3');
 $H->ctl('set-option', 'efb_e2e_f11_plan', '1');
 $RUN_IP = '198.51.' . mt_rand(1, 250) . '.' . mt_rand(1, 250);

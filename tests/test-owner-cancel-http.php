@@ -26,7 +26,7 @@ try {
 	$H->ctl('set-option', 'efb_e2e_f05_plan', 'open'); $H->ctl('set-option', 'efb_e2e_f06_plan', '2');
 	$H->ctl('set-option', 'efb_e2e_capture_mail', '1');
 	$smtp0 = $H->ctl('setting', 'smtp');
-	$H->ctl('f12-setting', 'smtp=1&secretKey=del&siteKey=del');
+	$H->ctl('f12-setting', 'smtp=1&secretKey=del&siteKey=del&spam_min_time=0'); // the submits come at once: as spam (a fresh site waits) they would take no place
 	$H->ctl('f06-set', 'booking', '0'); // the F06 Booking stand-in's one-place-per-date rule is not this test's
 	$c20('mu'); $c20('on', '1'); $c20('reset'); $c20('index'); $c20('bef', '1');
 	$F = $H->ctl('f03-form', 'Last seat ' . $run, json_encode(array(

@@ -244,11 +244,13 @@ $rawMu = array();
 foreach (glob(__DIR__ . '/test-*.{js,php}', GLOB_BRACE) as $file) {
 	$f = basename($file);
 	if (strpos($f, 'test-tests-keep-site-') === 0) continue;
+	// test-tests-guest-view-r21.php plays the owner: its file has to work for him and his visitors, temp_mu()'s only works for the run.
+	$owners = $f === 'test-tests-guest-view-r21.php';
 	$c = $code($f);
 	$keeps = (bool) preg_match('/(?:keepSite|->keep_site)\(\s*(?:\[|array\()[^\])]*[\'"]WPLANG[\'"]/', $c);
 	// A write that does not go through wp-env.js wpEval (its own `php -r` or `wp eval`) is not kept on the fly.
 	if (preg_match($langWrite, $c) && !$keeps && (preg_match('/execFileSync\(\s*PHP\s*,\s*\[\s*[\'"]-r[\'"]/', $c) || preg_match('/\$eval\s*=\s*function|shell_exec\(/', $c))) $own[] = $f;
-	if (preg_match('/file_put_contents\(\s*\$mu\b|writeFileSync\(\s*MU_FILE/', $c)) $rawMu[] = $f;
+	if (!$owners && preg_match('/file_put_contents\(\s*\$mu\b|writeFileSync\(\s*MU_FILE/', $c)) $rawMu[] = $f;
 }
 t('T4 every test that switches the language through its own PHP call keeps WPLANG itself (the others are kept on the first switch)', !$own, json_encode($own));
 t('T4 no test writes a temporary mu-plugin without a record (temp_mu / tempMu)', !$rawMu, json_encode($rawMu));

@@ -27,6 +27,7 @@ if ($why = $H->unavailable()) { echo "[SKIP] {$why}\nRESULTS: 0 passed, 0 failed
 
 $H->ctl('plan', '3');
 $H->ctl('f11-mu');
+$H->ctl('f12-setting', 'spam_min_time=0'); // the submits come at once: as spam (a fresh site waits) they would not count
 $entries = function ($fid) use ($H) { return (array) $H->ctl('entries', (string) $fid); };
 $form = function ($name, $fields, $row0 = '') use ($H) { return $H->ctl('f03-form', $name, json_encode($fields), $row0); };
 $sub = function ($F, $key, $v, $extra = array()) use ($H) {

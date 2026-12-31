@@ -34,6 +34,7 @@ class EfbOosSent extends Exception {}
 add_filter('pre_http_request', function ($p, $a, $u) { $GLOBALS['oos_http'][] = array($u, $a['body'] ?? ''); return array('headers' => array(), 'body' => '{"ok":true,"result":{"message_id":1}}', 'response' => array('code' => 200, 'message' => 'OK'), 'cookies' => array()); }, PHP_INT_MAX, 3); // last: also on a site that refuses outgoing requests
 add_filter('pre_wp_mail', '__return_true');
 add_filter('wp_die_ajax_handler', function () { return function () { throw new EfbOosSent(); }; });
+add_filter('pre_option_emsfb_pro', function () { return '1'; }); // the texts of an SMS or a Telegram message are Pro: only for this process
 // The site's bot, only for this process.
 add_filter('pre_option_emsfb_telegram_bot_token', function () { return $GLOBALS['oos_bot'] ?? '1:OOSSITEBOT'; });
 add_filter('pre_option_emsfb_telegram_chat_id', function () { return $GLOBALS['oos_chat'] ?? '-1OOSSITECHAT'; });
