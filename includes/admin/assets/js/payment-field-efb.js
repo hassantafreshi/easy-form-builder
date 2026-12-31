@@ -646,6 +646,14 @@
          repaint(row); changed();
          return;
       }
+      if (key === 'mobile_pf_hide') {
+         val = String(val).toLowerCase().split(/[\s,;،؛]+/).filter(Boolean).join(',');
+         if (e.type === 'change') {
+            // A word that is no part of the box is not stored: said here, the others are kept.
+            var no = val.split(',').some(function (x) { return x && C.HIDEABLE.indexOf(x) === -1; }), lb = document.querySelector('label[for="' + el.id + '"]');
+            boxError(el, no ? PT('mskFormat_', 'The %1$s field is not in the correct format (example: %2$s).').replace('%1$s', lb ? lb.textContent : '').replace('%2$s', 'summary, logos') : '');
+         }
+      }
       if ((e.type === 'input' && el.tagName === 'INPUT' && el.type !== 'color')) {
          // Typing: keep the half-typed text in the box, write only what is valid.
          var sv = C.sanitizeKey(key, val);

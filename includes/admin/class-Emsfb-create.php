@@ -326,7 +326,8 @@ class Create {
 			'onboarding_pending' => current_user_can('manage_options') && emsfb_onboarding_pending_efb(), // its e-mail check is the administrator's
 			// Hosting upload ceiling in MB - the builder warns when a field's
 			// max file size is configured above it (uploads would fail).
-			'upload_max'=>(int) floor(wp_max_upload_size() / MB_IN_BYTES)
+			'upload_max'=>(int) floor(wp_max_upload_size() / MB_IN_BYTES),
+			'post_max'=>(int) wp_convert_hr_to_bytes((string) ini_get('post_max_size')) /* a larger save reaches PHP empty */
 		), 'create');
 		wp_localize_script('Emsfb-admin-js','efb_var',$efb_var_data);
 		// F18: plan gate, upgrade dialog and in-page plan change (reads efb_var.capabilities).

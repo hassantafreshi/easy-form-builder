@@ -142,7 +142,7 @@
         <code class="efb fs-8 text-break flex-grow-1" dir="ltr" id="prefillExampleEl">${esc(exampleUrl(key))}</code>
         <button type="button" class="efb btn btn-sm btn-outline-secondary py-0 px-1" id="prefillCopyEl" onclick="efb_st_copy_example_efb()" aria-label="${esc(T('copy', 'Copy'))}"><i class="efb bi-clipboard" aria-hidden="true"></i></button>
       </div>
-      <div class="efb mx-1 my-2 ${r.type === 'hiddenField' ? 'd-none' : ''}">
+      <div class="efb mx-1 my-2 ${r.type === 'hiddenField' || !key ? 'd-none' : ''}" id="prefillLockBox">
         <button type="button" id="prefillLockEl" data-id="${esc(idset)}" data-key="prefill_lock" class="efb mx-0 btn h-s-efb btn-toggle efb-st-ctl ${lockOn ? 'active' : ''}" aria-pressed="${lockOn ? 'true' : 'false'}" onclick="efb_st_change_efb(this)">
           <div class="efb handle"></div>
         </button>
@@ -230,6 +230,10 @@
       if (ex) ex.textContent = exampleUrl(r.prefill_key || '');
       const exBox = document.getElementById('prefillExampleBox');
       if (exBox) exBox.classList.toggle('d-none', !r.prefill_key);
+      // Read-only after prefill belongs to a parameter: without one it is not offered (it was not stored).
+      const lockBox = document.getElementById('prefillLockBox'), lock = document.getElementById('prefillLockEl');
+      if (lockBox) lockBox.classList.toggle('d-none', !r.prefill_key || r.type === 'hiddenField');
+      if (lock && !r.prefill_lock) { lock.classList.remove('active'); lock.setAttribute('aria-pressed', 'false'); }
     }
     if (r.type === 'hiddenField') {
       const tl = document.getElementById('hdnTemplateLab');

@@ -12,6 +12,11 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed: a form larger than the host takes in one request (post_max_size) is said so on Save, with both sizes, instead of
+  "session expired"; WordPress' own error page is quoted with its reason, not "WordPress › Error"; after a cut connection the window
+  no longer asks to refresh the page next to "Try again". "Hide on phones" of a payment field names a word it does not know,
+  and "Make read-only after prefill" is offered with a parameter only (without one it was dropped). Tests:
+  `tests/test-builder-save-answers.js`, `tests/test-pay-panel-amounts.js`, `tests/test-smart-tags-builder.js`.
 * Fixed, advanced date field: a Persian day typed in a Gregorian box (1405/10/25) is that day on a Persian page and said as
   not right elsewhere, instead of being stored as the year 1405; words typed there no longer vanish without a word. A default of
   a Persian or Hijri date field that is not a day of its calendar is said in the builder. Tests: `tests/test-page-date-answers.js`,

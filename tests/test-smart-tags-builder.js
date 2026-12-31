@@ -119,6 +119,16 @@ const c = makeChecker();
     c.check('AutoPilot setHiddenField: a preset without its parameter / an unknown key → invalid_setting', ap.noParam === 'invalid_setting' && ap.key === 'invalid_setting', ap);
     c.check('AutoPilot setPrefill: key and lock', ap.pf && ap.pf.prefill_key === 'ref' && ap.pf.prefill_lock === '1', ap.pf);
     c.check('AutoPilot setForm: st_uses from the browser is dropped (the server computes it)', ap.stUses === undefined, ap.stUses);
+    const lk = await h.page.evaluate(async () => {
+      const was = document.getElementById('prefillBoxEl'); if (was) was.remove(); // the open panel's
+      const d = document.createElement('div'), id = 'pfLk', out = []; valj_efb.push({ id_: id, dataId: id + '-id', type: 'text', name: 'L', step: 1, amount: 99 });
+      d.innerHTML = efbPrefillEls(valj_efb.length - 1, id + '-id'); document.body.append(d);
+      const see = () => { const l = document.getElementById('prefillLockEl'); out.push([!document.getElementById('prefillLockBox').classList.contains('d-none'), l.classList.contains('active'), valj_efb.find((r) => r.id_ === id).prefill_lock === '1']); };
+      const type = (v) => { const e = document.getElementById('prefillKeyEl'); e.value = v; efb_st_change_efb(e); };
+      see(); type('ref_lk'); see(); document.getElementById('prefillLockEl').click(); see(); type(''); see(); d.remove(); valj_efb.pop();
+      return out;
+    });
+    c.check('read-only after prefill is offered with a parameter only, and goes with it', JSON.stringify(lk) === JSON.stringify([[false, false, false], [true, false, false], [true, true, true], [false, false, false]]), lk);
     c.check('no script error', h.errors.length === 0, h.errors);
   } finally {
     await h.browser.close();

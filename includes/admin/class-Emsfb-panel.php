@@ -306,6 +306,7 @@ class Panel_edit  {
 				'emailDelivery' => class_exists('\Emsfb\Email_Monitor') ? \Emsfb\Email_Monitor::get_delivery_state() : array(),
 				'onboarding_pending' => current_user_can('manage_options') && emsfb_onboarding_pending_efb(), // its e-mail check is the administrator's
 				'upload_max'=>(int) floor(wp_max_upload_size() / MB_IN_BYTES),
+			'post_max'=>(int) wp_convert_hr_to_bytes((string) ini_get('post_max_size')) /* a larger save reaches PHP empty */,
 			), 'panel');
 			wp_localize_script('Emsfb-admin-js','efb_var',$efb_var_data);
 			// F18: plan gate, upgrade dialog and in-page plan change (reads efb_var.capabilities).

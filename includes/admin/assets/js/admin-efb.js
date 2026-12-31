@@ -1065,7 +1065,7 @@ function efb_save_answer_efb(text) {
 /* The window after a save that did not work: why, and that the work is kept in this browser (when it is). */
 function efb_save_failed_efb(answer, text, status) {
   const signedOut = answer ? answer.code === 'session_expired' : /^\s*(0|-1)\s*$/.test(String(text));
-  const kept = store_form_efb() && (!answer || signedOut);
+  const kept = store_form_efb() && (!answer || signedOut || answer.keep === true);
   let m = answer ? (answer.m || efb_var.text.somethingWentWrongPleaseRefresh)
     : signedOut ? efb_var.text.sxnlex
     : status >= 400 ? String(efb_var.text.requestFailedCode || efb_var.text.somethingWentWrongPleaseRefresh).replace('%d', status) : (efb_var.text.noAnswerRetry || efb_var.text.offlineSend);
@@ -1075,10 +1075,12 @@ function efb_save_failed_efb(answer, text, status) {
     const doc = new DOMParser().parseFromString(String(text).slice(0, 20000), 'text/html');
     doc.querySelectorAll('script, style').forEach((el) => el.remove());
     const box = document.createElement('div');
-    box.textContent = (doc.title || (doc.body && doc.body.textContent) || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    // The title of WordPress' own error page is "WordPress › Error": what happened stands in its text.
+    const said = (doc.body && doc.body.textContent) || '';
+    box.textContent = (doc.title && !(/[\u203a\u2039]/.test(doc.title) && said.trim()) ? doc.title : said).replace(/\s+/g, ' ').trim().slice(0, 140);
     detail = box.innerHTML;
   }
-  show_message_result_form_set_EFB(0, m, { note: !kept ? '' : status ? efb_var.text.saveKept || efb_var.text.srvnsave : efb_var.text.srvnsave, detail: detail, retry: !answer || signedOut });
+  show_message_result_form_set_EFB(0, m, { note: kept ? efb_var.text.saveKept || efb_var.text.srvnsave : '', detail: detail, retry: !answer || signedOut || answer.keep === true });
 }
 
 /* The save on its way: {rows, draft, again}. One at a time: a double click, or Save again while a slow host still
@@ -1224,6 +1226,15 @@ async function  actionSendData_emsFormBuilder(saveMode, asked) {
         fun_pr(0);
       }
     };
+    // Over the host's post_max_size the request arrives empty, and WordPress would answer as if nobody were signed in.
+    const size = $.param(data).length, most = Number(efb_var.post_max) || 0;
+    if (most > 0 && size > most) {
+      efb_save_running_efb = null;
+      const mb = (n, up) => String((up ? Math.ceil(n / 104857.6) : Math.floor(n / 104857.6)) / 10);
+      efb_save_failed_efb({ keep: true, m: (efb_var.text.saveOverHost || 'This form needs %1$s MB, but your hosting accepts only %2$s MB in one request. Ask your hosting to raise post_max_size, then save again.').replace('%1$s', mb(size, true)).replace('%2$s', mb(most)) }, '', 1);
+      fun_pr(0);
+      return;
+    }
     $.ajax({ url: ajaxurl, type: 'POST', data: data, dataType: 'text', timeout: 120000 })
       .done((text, state, xhr) => answered(text, xhr.status))
       .fail((xhr) => answered(xhr.responseText || '', xhr.status));

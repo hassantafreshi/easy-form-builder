@@ -28,11 +28,12 @@ const OK = (d) => (r) => r.fulfill({ status: 200, contentType: 'application/json
 const NEW = (id) => OK({ success: true, r: 'insert', value: `[EMS_Form_Builder id=${id}]`, id });
 const UPD = (id) => OK({ success: true, r: 'updated', value: `[EMS_Form_Builder id=${id}]` });
 const page200 = (body, status) => (r) => r.fulfill({ status: status || 200, contentType: 'text/html; charset=UTF-8', body });
+const LIMIT = (n) => ({ post_max: n });
 const MINE = 'step text text';
 
 /** The builder with a new form of two text fields; answers: handlers of the save requests, in order (the last one stays). */
-async function open() {
-  const h = await openF18({ pro: 1, packageType: 3 });
+async function open(more) {
+  const h = await openF18(Object.assign({ pro: 1, packageType: 3 }, more || {}));
   const s = { h, page: h.page, sent: [], answers: [], key: '0' };
   await h.page.context().route('**/admin-ajax.php*', (r) => r.fallback());
   await h.page.route('**/admin-ajax.php*', async (r) => {
@@ -67,8 +68,8 @@ async function open() {
   return s;
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-async function part(name, fn) {
-  const s = await open();
+async function part(name, fn, more) {
+  const s = await open(more);
   try { await fn(s); } catch (e) { c.check(name + ': ran to its end', false, String((e && e.stack) || e).slice(0, 400)); }
   c.check(name + ': no script error', s.h.errors.length === 0, s.h.errors);
   await s.h.browser.close();
@@ -81,6 +82,7 @@ async function part(name, fn) {
       'nothing (200)': [page200(''), /No answer from the website/],
       '403': [page200('<h1>403 Forbidden</h1>', 403), /error 403.*403 Forbidden/],
       '500': [page200('<p>There has been a critical error on this website.</p>', 500), /error 500.*There has been a critical error/],
+      'WordPress\' own error page': [page200('<html><head><title>WordPress &rsaquo; Error</title></head><body id="error-page"><div class="wp-die-message"><p>There has been a critical error on this website.</p></div></body></html>', 500), /error 500.*There has been a critical error/],
       'a cut connection': [(r) => r.abort('connectionreset'), /No answer from the website/],
       '"0" (signed out)': [page200('0', 400), /session has expired/],
     };
@@ -88,7 +90,7 @@ async function part(name, fn) {
       s.answers = [fn];
       const w = await s.save();
       c.check('1 ' + name + ': the window says what happened', w.on && !w.wait && want.test(w.text), w);
-      c.check('1 ' + name + ': and that the work is kept, which it is; "interrupted" only for a cut line', /cut/.test(name) ? /connection was interrupted.*safely stored in your browser/.test(w.text) : /kept in this browser until it is saved/.test(w.text) && !/interrupted/.test(w.text) && same(await s.drafts(), ['0: ' + MINE]), await s.drafts());
+      c.check('1 ' + name + ': and that the work is kept, which it is; no "refresh the page" beside Try again', /kept in this browser until it is saved/.test(w.text) && !/interrupted/.test(w.text) && same(await s.drafts(), ['0: ' + MINE]), await s.drafts());
       await s.close();
     }
     s.answers = [NEW(11)];
@@ -102,6 +104,18 @@ async function part(name, fn) {
     const w = await s.win();
     c.check('1 Try again saves the form; its draft is gone', /id=11/.test(w.text) && same(await s.drafts(), []) && (await s.state()).id === 11, [w, await s.drafts()]);
   });
+
+  await part('1b', async (s) => {
+    s.answers = [NEW(11)]; s.sent.length = 0;
+    let w = await s.save();
+    c.check('1b more than the host takes in one request: size and limit are named, nothing about a session', /needs [\d.]+ MB.*accepts only [\d.]+ MB.*post_max_size/.test(w.text) && /kept in this browser/.test(w.text) && !/session/.test(w.text) && s.sent.length === 0, [w, s.sent.length]);
+    c.check('1b and the draft is there', same(await s.drafts(), ['0: ' + MINE]), await s.drafts());
+    c.check('1b Try again is there', await s.page.locator('#save-result-foot-efb button', { hasText: 'Try again' }).count() === 1);
+  }, { extraVar: LIMIT(300) });
+  await part('1c', async (s) => {
+    s.answers = [NEW(11)];
+    const w = await s.save(); c.check('1c under the limit it is saved', /id=11/.test(w.text), w);
+  }, { extraVar: LIMIT(8388608) });
 
   await part('2', async (s) => {
     const J = JSON.stringify({ success: true, data: { success: true, r: 'insert', value: '[EMS_Form_Builder id=12]', id: 12, warnings: [{ code: 'x', m: 'a "b" {c}', level: 'info' }] } });

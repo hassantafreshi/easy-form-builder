@@ -4241,6 +4241,8 @@ class efbFunction {
 
 			/* translators: the builder, after a sentence that says why a save did not work (an error of the host, a sign-in that ended). "this browser" = the one the owner uses now */
 			"saveKept" => static fn() => emsfb_phrase_or_existing_efb(esc_html__('Your form is not lost: it is kept in this browser until it is saved.','easy-form-builder'), 'Your form is not lost: it is kept in this browser until it is saved.', array(array(esc_html__('The connection was interrupted, but don\'t worry—your edits are safely stored in your browser. Refresh the page to continue working.','easy-form-builder'), esc_html('The connection was interrupted, but don\'t worry—your edits are safely stored in your browser. Refresh the page to continue working.'))), '%s'),
+			/* translators: the builder, a save the host cannot take. %1$s: size of this form in MB, %2$s: the host's limit in MB; post_max_size is the name of the setting and stays as it is */
+			"saveOverHost" => static fn() => esc_html__('This form needs %1$s MB, but your hosting accepts only %2$s MB in one request. Ask your hosting to raise post_max_size, then save again.','easy-form-builder'),
 			"srvnsave" => static fn() => esc_html__('The connection was interrupted, but don\'t worry—your edits are safely stored in your browser. Refresh the page to continue working.','easy-form-builder'),
 
 			"rasfmb" => static fn() => esc_html__('There is an auto-saved version of the form available. Do you want to restore it?','easy-form-builder'),
