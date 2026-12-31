@@ -76,6 +76,11 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   an entry shows the visitor's own file name also for a field of one file.
 * Fixed: a form with a file can be sent when the uploads folder has another address than the page (http in the settings and
   https on the page, a subdomain, a storage or CDN plugin).
+* Fixed: a field with "Disabled" on that a rule enables opens for the visitor, whatever its type (a text, a date, a file, a
+  signature, stars), its answer is stored, and it closes again when the rule no longer applies.
+* Fixed: a rule or a stored setting that requires a total or a payment field no longer stops the form, nor does a rule that
+  writes into a field that cannot take it (a file, a signature, words into a number); the rules screen does not offer it.
+* Fixed: a choice without any text in an older form is called by its place ("#3"), so the entry says which one was chosen.
 * Fixed: the CSS of a form keeps its quotes and `>` when its box is left; CSS already saved with other signs works again.
 * Fixed: an unsaved form survives a reload, a closed tab or another page. Every change in the builder is kept in the
   browser within three seconds and when the page is left (adding, moving or deleting a field kept nothing), and is

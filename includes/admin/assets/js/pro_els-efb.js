@@ -424,7 +424,7 @@ set_dadfile_fun_efb = (id, indx,form_id=0) => {
     let  dragbtntEfb = document.getElementById(`${id}_b`);
     let dragInptEfb = dropAreaEfb.querySelector("input");
     dropAreaEfb.classList.remove("active");
-    dragInptEfb.disabled = false;
+    dragInptEfb.disabled = dragbtntEfb.hasAttribute('disabled') || !!dragInptEfb.dataset.lgOff; // closed by its owner or by a rule
     // The browse button for the keyboard and a screen reader too (the file input itself is hidden).
     if (!dragbtntEfb.hasAttribute('disabled')) Object.entries({ role: 'button', tabindex: '0', 'aria-labelledby': `${id}_lab ${id}_b`, 'aria-describedby': `${id}_txt ${id}-des ${id}_-message` }).forEach((a) => dragbtntEfb.setAttribute(a[0], a[1]));
     dragbtntEfb.onclick = dragbtntEfb.onkeydown = (e) => {
@@ -452,6 +452,7 @@ set_dadfile_fun_efb = (id, indx,form_id=0) => {
     });
     dropAreaEfb.addEventListener("drop", (event) => {
       event.preventDefault();
+      if (dragInptEfb.disabled) return;
       const droppedFile = event.dataTransfer.files[0];
       document.getElementById(`${id}_`).files=event.dataTransfer.files;
       dropAreaEfb.classList.add("active");

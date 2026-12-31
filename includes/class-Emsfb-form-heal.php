@@ -14,6 +14,10 @@ namespace Emsfb;
  *  - values older versions stored without a check: a place without a name has its other name, a map asks for a whole number
  *    of places (0 = it only shows, so it is not required), a date limit is a day or none, a latest day before the earliest
  *    one is no limit. Twin: efbHealValuesEfb() (new-efb.js);
+ *  - what holds no answer of the visitor (a total, a payment, a text, a hidden field) is not required, by its own setting or by a
+ *    rule ("Required" of such a target becomes "Optional"): nobody could fill it;
+ *  - a choice that has no text at all is called by its place ("#3"), so the entry says which one was chosen; an empty line of
+ *    a drop-down list without a price stays the line for no answer. The builder shows the owner the empty text as it is;
  *  - "Redirect page" without an address shows the thank-you text with the code.
  */
 if (!defined('ABSPATH')) {
@@ -36,6 +40,13 @@ class Form_Heal {
 	const PLACES = array('stateProvince', 'statePro', 'cityList', 'city');
 	const COUNTED = array('checkbox', 'payCheckbox', 'chlCheckBox', 'multiselect', 'payMultiselect');
 
+	/** They take no answer from a visitor; the payment fields of every gateway are such rows too (no_answer()). */
+	const NO_ANSWER = array('ttlprc', 'hiddenField', 'heading', 'html', 'htmlCode', 'link', 'section', 'pdfview', 'payment', 'stripe', 'paypal', 'persiaPay', 'persiapay', 'zarinPal');
+
+	private static function no_answer($type) {
+		return in_array($type, self::NO_ANSWER, true) || (class_exists('\\Emsfb\\Payments\\Readiness') && Payments\Readiness::is_payment_type($type));
+	}
+
 	private static function on($v) {
 		return $v === true || $v === 1 || $v === '1' || $v === 'true';
 	}
@@ -51,6 +62,7 @@ class Form_Heal {
 		$values = self::values_patch($rows);
 		foreach ($values as $i => $set) foreach ($set as $k => $v) $rows[$i][$k] = $v;
 		foreach (array($values, self::reach_patch($rows)) as $patch) foreach ($patch as $i => $set) $out[$i] = (isset($out[$i]) ? $out[$i] : array()) + $set;
+		foreach (self::names_patch($rows) as $i => $set) $out[$i] = (isset($out[$i]) ? $out[$i] : array()) + $set;
 		return $out;
 	}
 
@@ -173,6 +185,24 @@ class Form_Heal {
 		return $out;
 	}
 
+	private static function names_patch(array $rows) {
+		$out = $kind = $at = array();
+		foreach ($rows as $i => $r) {
+			if ($i < 1 || !is_array($r) || !isset($r['type'], $r['id_']) || !is_scalar($r['id_'])) continue;
+			if (!self::child($r)) {
+				$kind[(string) $r['id_']] = $r['type'];
+				if ($r['type'] === 'yesNo') foreach (array(1, 2) as $n) if (isset($r["button_{$n}_text"]) && $r["button_{$n}_text"] === '') $out[$i]["button_{$n}_text"] = '#' . $n;
+				continue;
+			}
+			$p = isset($r['parent']) && is_scalar($r['parent']) ? (string) $r['parent'] : '';
+			$n = $at[$p][$r['type']] = ($at[$p][$r['type']] ?? 0) + 1;
+			if (!isset($kind[$p]) || (isset($r['value']) && (!is_scalar($r['value']) || trim((string) $r['value']) !== ''))) continue;
+			if (in_array($kind[$p], array('select', 'paySelect'), true) && !(isset($r['price']) && is_numeric($r['price']) && $r['price'] > 0)) continue;
+			$out[$i]['value'] = '#' . $n;
+		}
+		return $out;
+	}
+
 	private static function reach_patch(array $rows) {
 		$out = array(); $r0 = $rows[0]; $kids = array(); $names = array(); $grp = array(); $opens = array();
 		if (($r0['thank_you'] ?? '') === 'rdrct' && (!isset($r0['rePage']) || !is_scalar($r0['rePage']) || in_array(trim((string) $r0['rePage']), array('', 'null', 'undefined'), true))) $out[0]['thank_you'] = 'msg';
@@ -184,7 +214,17 @@ class Form_Heal {
 			}
 			if (!empty($r['cmp_grp']) && is_scalar($r['cmp_grp']) && (self::on($r['addr_lookup'] ?? '') || self::on($r['addr_locate'] ?? '') || !empty($r['addr_copy_from']))) $grp[(string) $r['cmp_grp']] = 1;
 		}
-		foreach (isset($r0['logic_rules']) && is_array($r0['logic_rules']) ? $r0['logic_rules'] : array() as $rule) {
+		$none = array();
+		foreach ($rows as $i => $r) if ($i > 0 && is_array($r) && isset($r['type'], $r['id_']) && is_scalar($r['id_']) && self::no_answer($r['type'])) {
+			$none[(string) $r['id_']] = 1;
+			if (self::on($r['required'] ?? false)) $out[$i]['required'] = 0;
+		}
+		$rules = isset($r0['logic_rules']) && is_array($r0['logic_rules']) ? $r0['logic_rules'] : array();
+		foreach ($rules as $n => $rule) foreach (is_array($rule) && isset($rule['actions']) && is_array($rule['actions']) ? $rule['actions'] : array() as $j => $a) {
+			if (is_array($a) && ($a['type'] ?? '') === 'set_required' && isset($a['target']) && is_scalar($a['target']) && isset($none[(string) $a['target']])) $rules[$n]['actions'][$j]['type'] = 'set_optional';
+		}
+		if ($none && $rules !== ($r0['logic_rules'] ?? array())) $out[0]['logic_rules'] = $rules;
+		foreach ($rules as $rule) {
 			if (!is_array($rule) || (isset($rule['enabled']) && !$rule['enabled'])) continue;
 			foreach (isset($rule['actions']) && is_array($rule['actions']) ? $rule['actions'] : array() as $a) {
 				if (is_array($a) && isset($a['type'], $a['target']) && is_scalar($a['target']) && in_array($a['type'], array('show_field', 'hide_field', 'enable_field', 'disable_field', 'set_value', 'copy_value', 'calculate'), true)) $opens[(string) $a['target']] = 1;

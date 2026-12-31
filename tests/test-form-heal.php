@@ -130,5 +130,19 @@ t('a form name of nothing or spaces is "Form"; any other stays', $nm('') === 'Fo
 t('... the stored text is untouched when there is a name', H::json('[{"type":"form","steps":1,"formName":"0"}]') === '[{"type":"form","steps":1,"formName":"0"}]');
 $src = file_get_contents("$root/includes/class-Emsfb-public.php");
 t('a page without a name is not refused for it (it is no answer of the visitor)', strpos($src, "empty(\$request_data['name'])") === false);
+/* What takes no answer is never required; a choice without any text has a name in the entry. */
+$rq = array('enabled' => true, 'actions' => array(array('type' => 'set_required', 'target' => 'f'), array('type' => 'set_required', 'target' => 'g'), array('type' => 'show_field', 'target' => 'f')));
+foreach (array('ttlprc', 'stripe', 'persiaPay', 'payment', 'hiddenField', 'heading') as $type) {
+	$r = H::rows($form(array('type' => $type), array('logic_rules' => array($rq)), array(array('type' => 'text', 'id_' => 'g', 'required' => 0))));
+	t("$type: not required, a rule cannot require it, the other actions stay", $r[2]['required'] === 0 && array_column($r[0]['logic_rules'][0]['actions'], 'type') === array('set_optional', 'set_required', 'show_field'), $r);
+}
+$r = $form(array('required' => 0), array('logic_rules' => array($rq)));
+t('a rule that requires a text field is left alone', H::patch($r) === array(), H::patch($r));
+$ch = function ($type, ...$opts) use ($form) { return array_column(array_slice(H::rows($form(array('type' => $type, 'required' => 0), array(), array_map(function ($o) { return (is_array($o) ? $o : array('value' => $o)) + array('type' => 'option', 'id_' => 'o' . uniqid(), 'parent' => 'f'); }, $opts))), 3), 'value'); };
+t('a choice without a text is called by its place', $ch('radio', 'A', '', ' ') === array('A', '#2', '#3') && $ch('imgRadio', array('value' => null), 'B') === array('#1', 'B'), $ch('radio', 'A', '', ' '));
+t('an empty line of a drop-down list stays, unless it costs something', $ch('select', '', 'B') === array('', 'B') && $ch('paySelect', array('value' => '', 'price' => '0'), array('value' => '', 'price' => '5')) === array('', '#2'));
+t('Yes / No without texts', array_intersect_key(H::rows($form(array('type' => 'yesNo', 'button_1_text' => '', 'button_2_text' => 'No')))[2], array('button_1_text' => 1, 'button_2_text' => 1)) === array('button_1_text' => '#1', 'button_2_text' => 'No'));
+t('a choice of no field is left alone', H::patch(array_merge($form(array('required' => 0)), array(array('type' => 'option', 'id_' => 'x', 'parent' => 'gone', 'value' => '')))) === array());
+
 echo "\nRESULTS: {$pass} passed, {$fail} failed\n";
 exit($fail ? 1 : 0);

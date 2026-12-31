@@ -659,7 +659,7 @@
       if (i < 1 || !r || !r.prefill_key || !inArr(PREFILL_TYPES, r.type) || r.type === 'hiddenField') return;
       var vals = q[r.prefill_key];
       if (!vals || !vals.length) return;
-      if (r.disabled == 1 || r.disabled === true) return;
+      if (r.disabled == 1 || r.disabled === true || r.lg_off) return;
       var box = root.EfbRules && root.EfbRules.isReadonly(r) ? byId(rootEl, r.id_ + '_') : null, before = box ? box.value : '';
       var ok = setField(fid, r, fields[r.id_] || { options: [] }, vals, rootEl, function () {
         var known = (rowsG() || []).some(function (x) { return x && x.id_ === r.id_ && Number(x.form_id) === Number(fid); });
