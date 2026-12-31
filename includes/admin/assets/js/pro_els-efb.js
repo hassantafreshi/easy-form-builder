@@ -801,7 +801,7 @@ load_intlTelInput_efb = (rndm, iVJ, tries = 0) => {
       };
       if (initialCountry) itiOptions.initialCountry = initialCountry;
       iti = window.intlTelInput.getInstance?.(el_mobile); // the form's inline script may have set it up already
-      if (iti?.ui?.telInput !== el_mobile) iti = window.intlTelInput(el_mobile, itiOptions);
+      if (iti?.ui?.telInput !== el_mobile) iti = (typeof efb_mobile_make_efb === 'function' ? efb_mobile_make_efb : window.intlTelInput)(el_mobile, itiOptions);
         forceIntlContainerRtlEfb(el_mobile);
       // Persian and Arabic-Indic digits (phone keyboards in Iran and the Arab world) to 0-9.
       el_mobile.addEventListener('input', function () {
@@ -1363,7 +1363,7 @@ fun_event_esign_efb=(id,form_id,disabled,v)=>{
     if (!canvas._efbInk) {
       ratio = efb_esign_fit_efb(canvas);
       canvas._efbInk = true;
-    }
+    } else ratio = Number(canvas._efbInk) > 1 ? canvas._efbInk : ratio; // a drawing put back after Back
     efb_esign_pen_efb(ctx, ratio); // also after the typed-signature add-on wiped the canvas
     c2d_contex_efb = ctx;
   }

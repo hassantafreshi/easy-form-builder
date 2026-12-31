@@ -12,7 +12,7 @@ if (!function_exists('is_rtl')) { function is_rtl() { return !empty($GLOBALS['ef
 if (!function_exists('wp_enqueue_script')) { function wp_enqueue_script() {} }
 if (!function_exists('wp_register_script')) { function wp_register_script() {} }
 if (!function_exists('wp_enqueue_style')) { function wp_enqueue_style() {} }
-if (!function_exists('apply_filters')) { function apply_filters($h, $v) { return $h === 'efb_f03_plan' ? 'free' : $v; } }
+if (!function_exists('apply_filters')) { function apply_filters($h, $v) { return $h === 'efb_f03_plan' ? 'free' : ($h === 'efb_upload_plan_ok' ? true : $v); } }
 if (!function_exists('number_format_i18n')) { function number_format_i18n($n) { return number_format((float) $n); } }
 if (!defined('EMSFB_PLUGIN_URL')) define('EMSFB_PLUGIN_URL', 'https://site.example/wp-content/plugins/easy-form-builder/');
 if (!defined('EMSFB_PLUGIN_VERSION')) define('EMSFB_PLUGIN_VERSION', 'test');

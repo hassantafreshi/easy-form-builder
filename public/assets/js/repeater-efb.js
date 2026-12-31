@@ -603,6 +603,8 @@
           var id = c + '_r' + n, kid = stru.filter(function (r) { return r && str(r.id_) === c; })[0] || {}, box = el.querySelector('[id="' + id + '"]');
           if (kid.type === 'calc' || (box && box.classList.contains('d-none'))) return false;
           if (['hiddenField', 'heading', 'html', 'link'].indexOf(kid.type) === -1 && box && !on(kid.disabled) && !on(kid.hidden)) can = true;
+          // A file on its way is an answer: Send waits for it.
+          if (typeof files_emsFormBuilder !== 'undefined' && files_emsFormBuilder.some(function (x) { return x && Number(x.state) === 1 && str(x.id_) === id && Number(x.form_id) === Number(fid); })) return true;
           return sendBack().some(function (x) {
             if (!x || Number(x.form_id) !== Number(fid) || str(x.id_) !== id) return false;
             return typeof root.is_required_value_filled_efb === 'function' ? root.is_required_value_filled_efb(x, x.type || '') : str(x.value) !== '';

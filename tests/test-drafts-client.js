@@ -69,7 +69,7 @@ const rows = [
 dom.l_ = el({ id: 'l_', closest: (sel) => (sel.indexOf('data-efb-logic-hidden') !== -1 ? {} : null) });
 vm.runInContext('sendBack_emsFormBuilder_pub = ' + JSON.stringify(rows) + ';', sb);
 const kept = sb.efb_draft_rows_efb(5);
-t('draft rows: only text and e-mail of this form, not hidden by logic', kept.map((r) => r.id_), ['a', 'j']);
+t('draft rows: text, e-mail and a typed price of this form, not hidden by logic', kept.map((r) => r.id_), ['a', 'i', 'j']);
 t('draft rows: only the keys a draft needs', Object.keys(kept[0]).sort(), ['form_id', 'id_', 'id_ob', 'type', 'value']);
 
 /* efb_apply_saved_rows_efb */

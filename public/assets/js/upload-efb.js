@@ -631,8 +631,8 @@
     if (!st) return null;
     var row = fieldRow(fieldId, formId) || {};
     var label = String(row.name || '');
-    if (busy(st)) return { code: 'uploading', message: T('fileWaitUploads', 'Please wait until the files finish uploading.') };
-    var n = count(fieldId, formId);
+    // Files on their way count: too few are said at once, not after the wait.
+    var n = st.items.filter(function (it) { return /^(done|queued|uploading|resizing)$/.test(it.state); }).length;
     var bad = st.items.find(function (it) { return it.state === 'error'; });
     if (bad) return { code: 'failed', message: bad.name + ': ' + (bad.err || T('fileFailed', 'Upload failed')) }; // its row has Try again and the X
     var required = row.required === 1 || row.required === '1' || row.required === true;
@@ -641,6 +641,7 @@
       return { code: 'min_files', message: T('minFilesMsg', 'Please attach at least %1$s files to %2$s.').replace('%1$s', num(min)).replace('%2$s', label) };
     }
     if (n > st.lim.max) return { code: 'max_files', message: T('maxFilesMsg', 'You can attach up to %1$s files to %2$s.').replace('%1$s', num(st.lim.max)).replace('%2$s', label) };
+    if (busy(st)) return { code: 'uploading', message: T('fileWaitUploads', 'Please wait until the files finish uploading.') };
     return null;
   }
 

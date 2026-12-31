@@ -25,6 +25,14 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   file whose upload failed was left out of the entry without a word; a recording that could not be uploaded left "Please Wait"
   for ever; a file the server refused blocked the form. Now the reason stands at the field with "Try again" and "Remove the
   file", Send stops there, and the same file can be chosen again. An answer with another plugin's text around it counts.
+* Fixed: coming back to a form (the browser's Back, a reload, a cancelled payment, a saved link), every box shows what is
+  sent. A mobile number keeps the country the visitor chose (Back made another number of it); a tip or another typed price
+  is there again; a chosen file is uploaded again, not only named in its box; a drawn or typed signature is back; a preset text or tick
+  the visitor took away stays away; after a sent form the page starts empty. A reload keeps the answers.
+  Test: `tests/test-page-back-exact.js`.
+* Fixed: a mobile box keeps the cursor and every digit typed while its country list is still loading.
+* Fixed: Send while the files of a field of several files are on their way waits and sends by itself, also in a required
+  repeater group. A file the server does not know any more is uploaded once more, and the form is sent with it.
 * Fixed: every file type a field lists is taken (`.webp`, `.m4a`, `.aac`, `.avi`, `.mkv`, `.rar`, `.7z`, `.tar`, `.tgz`, `.gz`,
   `.rtf`, `.csv`, `.bmp`, `.dotx`, `.pptm`): the browser goes by the extension, the server by the content as before.
 * Fixed: Send with a finished recording in a required recorder works; one that still runs or is paused ends and is sent; a

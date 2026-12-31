@@ -1986,16 +1986,34 @@ function efb_file_remove_efb(id, form_id, all) {
  * was loaded again) is asked for at its field: it is never left out unnoticed. only = one field.
  */
 function efb_files_again_efb(form_id, only) {
+  let sent = false;
   const ids = [...new Set(sendBack_emsFormBuilder_pub.filter((r) => r && r.value === '@file@' && Number(r.form_id) === Number(form_id) && (!only || r.id_ === only)).map((r) => r.id_))];
   ids.forEach((id) => {
     const key = `${Number(form_id) || 0}|${id}`, file = efb_file_ok_efb[key], rec = typeof EFB_REC_STATE !== 'undefined' ? EFB_REC_STATE[id] : null;
-    if (window.EFBUpload && EFBUpload.isMulti(id, form_id) && EFBUpload.again(id, form_id)) return;
+    if (window.EFBUpload && EFBUpload.isMulti(id, form_id) && EFBUpload.again(id, form_id)) { sent = true; return; }
     remove_sendback_rows_by_field_id_efb(id, form_id);
     delete efb_file_ok_efb[key];
-    if (rec && rec.file) { rec.uploadState = 'idle'; return; } // Send uploads a recording that is not there
-    if (file) valid_file_emsFormBuilder(id, 'msg', file, form_id);
+    if (rec && rec.file) { rec.uploadState = 'idle'; sent = true; return; } // Send uploads a recording that is not there
+    if (file) sent = valid_file_emsFormBuilder(id, 'msg', file, form_id);
     else if (efb_get_by_id_in_form_efb(form_id, `${id}_-message`)) efb_file_refused_efb(id, form_id, null, efb_var.text.fileNotOwned || 'This file could not be verified. Please attach it again.', efb_get_by_id_in_form_efb(form_id, `${id}_`));
   });
+  return sent;
+}
+const efb_file_retried_efb = {};
+/** After Back the browser names the chosen file in its box again: it is sent again, so what the box shows is what the form holds. */
+async function efb_files_shown_efb(form_id, rows) {
+  // It comes a moment after the other boxes.
+  const late = () => rows.some((r) => { const el = r && r.value === '@file@' && Number(r.form_id) === form_id && !(window.EFBUpload && EFBUpload.isMulti(r.id_, form_id)) ? document.getElementById(`${r.id_}_`) : null; return el && el.type === 'file' && !el.files.length; });
+  for (let i = 0; i < 10 && late(); i++) await new Promise((r) => setTimeout(r, 100));
+  document.querySelectorAll(`#body_efb_${Number(form_id)} input[type="file"].emsFormBuilder_v`).forEach((el) => {
+    const id = el.dataset.vid;
+    if (!el.files || !el.files.length || el.disabled || efb_file_entry_state_efb(id, form_id)) return;
+    if (window.EFBUpload && EFBUpload.isMulti(id, form_id)) el.value = ''; else valid_file_emsFormBuilder(id, 'msg', '', form_id);
+  });
+}
+/** A file of the field is on its way or there (a failed one has its reason and buttons at the field). */
+function efb_file_entry_state_efb(id, form_id) {
+  return Number((efb_file_entry_efb(id, form_id) || {}).state) > 0 || get_row_sendback_by_id_efb_v4(id, form_id) !== -1;
 }
 /** Whether Conditional Logic hides a field (or the section it is in): it neither holds Next / Send up nor is sent. */
 function efb_field_off_efb(form_id, id) {
@@ -2008,7 +2026,7 @@ async function efb_uploads_settle_efb(form_id) {
   while (files_emsFormBuilder.some((x) => mine(x) && Number(x.state) === 1)) await new Promise((r) => setTimeout(r, 300)); // each request ends by itself (its timeout)
   const bad = files_emsFormBuilder.find((x) => mine(x) && Number(x.state) === 3);
   if (bad) return bad.id_;
-  const many = window.EFBUpload ? (get_structure_by_form_id_efb(form_id) || []).find((r) => r && (r.type === 'file' || r.type === 'dadfile') && EFBUpload.isMulti(r.id_, form_id) && !efb_field_off_efb(form_id, r.id_) && (EFBUpload.check(r.id_, form_id) || {}).code === 'failed') : null;
+  const many = window.EFBUpload ? (get_structure_by_form_id_efb(form_id) || []).find((r) => r && (r.type === 'file' || r.type === 'dadfile') && EFBUpload.isMulti(r.id_, form_id) && !efb_field_off_efb(form_id, r.id_) && EFBUpload.check(r.id_, form_id)) : null;
   return many ? many.id_ : null;
 }
 /** Back from the send screen to the step of a field that holds the form up; its message is there. */
@@ -2359,30 +2377,54 @@ try {
   // Add-ons write the list too; whatever they stored is cleaned when the page is left.
   window.addEventListener('pagehide', efb_scrub_stored_passwords_efb);
 } catch (e) {}
-/* Back / Forward to a page the browser did not keep (the form page is sent with no-store): the answers of this page wait in
+/* Back / Forward to a page the browser did not keep, or a reload (the form page is sent with no-store): the answers of this page wait in
  * the tab (sessionStorage, same cleaning as above, gone after a send and with the tab) and are put back when the form is set up. */
 const efb_back_sent_efb = [];
 function efb_came_back_efb() {
   const nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-  return !!nav && nav.type === 'back_forward';
+  return !!nav && /^(back_forward|reload)$/.test(nav.type); // a reload keeps the answers too ("refresh the page and try again")
 }
 function efb_back_page_efb() { return location.pathname + location.search; }
 window.addEventListener('pagehide', function () {
   try {
-    const rows = Array.isArray(sendBack_emsFormBuilder_pub) ? sendBack_emsFormBuilder_pub.filter((r) => r && r.id_ && !efb_back_sent_efb.includes(Number(r.form_id))) : [];
+    const on = document.activeElement;
+    if (on && on.classList.contains('emsFormBuilder_v')) on.blur(); // what he was still typing is read too
     sessionStorage.removeItem('efb_back');
-    if (rows.length) sessionStorage.setItem('efb_back', JSON.stringify({ p: efb_back_page_efb(), t: Date.now(), rows: JSON.parse(efb_sendback_for_storage_efb(rows)) }));
-  } catch (e) { /* no storage, or too large (a signature): the browser's own refill stays */ }
+    if (window.EFB_NO_LOCAL_SAVE || !Array.isArray(sendBack_emsFormBuilder_pub)) return;
+    const rows = sendBack_emsFormBuilder_pub.filter((r) => r && r.id_ && !efb_back_sent_efb.includes(Number(r.form_id)));
+    const kept = rows.length ? JSON.parse(efb_sendback_for_storage_efb(rows)) : [], tel = {};
+    document.querySelectorAll('input.intlPhone').forEach((el) => { const i = efb_mobile_iti_efb(el), c = i && el.value !== '' ? i.getSelectedCountryData() : null; if (c && c.iso2) tel[el.id] = c.iso2; });
+    // up: forms that were set up; hid: answers never kept (a password); tel: the country chosen at each phone box.
+    const x = { p: efb_back_page_efb(), t: Date.now(), rows: kept, up: Object.keys(efb_seen_forms_efb), sent: efb_back_sent_efb, hid: rows.filter((r) => !kept.some((k) => k.id_ === r.id_)).map((r) => r.id_), tel: tel };
+    try { sessionStorage.setItem('efb_back', JSON.stringify(x)); } catch (e) { // too large: a signature is asked for again, by name
+      x.rows.forEach((r) => { if (r.type === 'esign') r.value = ''; });
+      sessionStorage.setItem('efb_back', JSON.stringify(x));
+    }
+  } catch (e) { /* no storage: the browser's own refill stays */ }
 });
-/** The answers of this page before the visitor left it, or null. */
+/** What this page held before the visitor left it, or null. */
 function efb_back_rows_efb() {
   try {
     const kept = JSON.parse(sessionStorage.getItem('efb_back') || 'null');
     sessionStorage.removeItem('efb_back');
-    return efb_came_back_efb() && kept && kept.p === efb_back_page_efb() && Date.now() - kept.t < EFB_STORED_ANSWERS_MAX_AGE_MS && Array.isArray(kept.rows) ? kept.rows : null;
+    return efb_came_back_efb() && kept && kept.p === efb_back_page_efb() && Date.now() - kept.t < EFB_STORED_ANSWERS_MAX_AGE_MS && Array.isArray(kept.rows) ? kept : null;
   } catch (e) { return null; }
 }
 const efb_back_at_load_efb = efb_back_rows_efb();
+/** A default the visitor had taken away (an unticked choice, an emptied text) is taken away again: it is not among his answers. */
+async function efb_undo_defaults_efb(fid, rows) {
+  for (const r of sendBack_emsFormBuilder_pub.filter((x) => x && Number(x.form_id) === Number(fid))) {
+    let n = r.id_ob ? document.getElementById(r.id_ob) || document.getElementById(r.id_ + '_') : null;
+    const tick = n && n.type === 'checkbox';
+    if (!n || efb_field_off_efb(fid, r.id_) || rows.some((x) => x.id_ === r.id_ && (!tick || !x.id_ob || x.id_ob === r.id_ob))) continue;
+    if (n.tagName === 'OPTION') n = n.closest('select');
+    if (tick || n.type === 'radio') n.checked = false;
+    else if (/^(SELECT|TEXTAREA|INPUT)$/.test(n.tagName) && n.type !== 'hidden' && n.type !== 'file') n.value = '';
+    else continue;
+    if (n.type === 'radio') remove_sendback_rows_by_field_id_efb(r.id_, fid);
+    else try { await handle_change_event_efb_v4(n, Number(fid)); } catch (e) { /* the form's own check */ }
+  }
+}
 /** After Back: every box, tick and mark that shows something the form does not know is read. */
 async function efb_read_shown_efb() {
   if (typeof sendBack_emsFormBuilder_pub === 'undefined' || typeof valj_efb === 'undefined') return;
@@ -2408,18 +2450,20 @@ function efb_offline_addon_active_efb() {
 const EFB_RESTORABLE_FIELD_TYPES = ['text', 'email', 'url', 'number', 'date', 'color', 'range', 'textarea', 'firstName', 'lastName', 'tel', 'radio', 'checkbox', 'select', 'pdate', 'ardate', 'mobile', 'address_line', 'postalcode', 'imgRadio', 'payRadio', 'payCheckbox', 'paySelect', 'prcfld'];
 async function efb_restore_offline_answers_efb() {
   const back = efb_back_at_load_efb;
-  const rows = back || efb_stored_answers_at_load_efb;
+  const rows = back ? back.rows : efb_stored_answers_at_load_efb;
   efb_stored_answers_at_load_efb = [];
-  if (!Array.isArray(rows) || rows.length === 0) return;
+  if (!back && (!Array.isArray(rows) || rows.length === 0)) return;
   if (efb_payment_return_pending_efb() || (!back && !efb_offline_addon_active_efb())) return;
   if (typeof get_structure_by_form_id_efb !== 'function') return;
-  const form_ids = [...new Set(rows.filter(r => r && typeof r === 'object' && r.form_id != null).map(r => Number(r.form_id)))];
+  const form_ids = back ? back.up.map(Number).filter((f) => !back.sent.includes(f)) : [...new Set(rows.filter(r => r && typeof r === 'object' && r.form_id != null).map(r => Number(r.form_id)))];
   for (const fid of form_ids) {
     let structure = null;
     try { structure = get_structure_by_form_id_efb(fid); } catch (e) { structure = null; }
     if (!Array.isArray(structure) || !structure[0]) continue;
     const head = structure[0];
     if (!back && (!(head.AfLnFrm === true || Number(head.AfLnFrm) === 1) || head.type === 'payment')) continue;
+    if (back) await efb_files_shown_efb(fid, rows);
+    if (back) await efb_undo_defaults_efb(fid, rows.concat(back.hid.map((id) => ({ id_: id }))));
     const skipped = await efb_apply_saved_rows_efb(fid, rows);
     // S21: answers that could not be shown are named, so the visitor fills them in again.
     const names = efb_skipped_names_efb(skipped, rows);
@@ -2476,6 +2520,28 @@ async function efb_restore_drawn_efb(row, fid) {
   if (qb && row.qty) { qb.disabled = false; qb.value = row.qty; await handle_change_event_efb_v4(qb, fid); }
   return true;
 }
+/** A signature (drawn or typed) or a drawing back on its canvas. */
+async function efb_restore_sign_efb(row, fid) {
+  const cv = document.getElementById(`${row.id_}_`), box = document.getElementById(`${row.id_}-sig-data`), v = String(row.value || '');
+  if (!cv || !box || typeof cv.getContext !== 'function' || !/^data:image\/png;base64,[\w+/=]+$/i.test(v)) return false;
+  if (row.sig_mode === 'type' && row.sig_text) { // the add-on writes the name again
+    const name = cv.parentNode.querySelector('.efb-sig-type');
+    if (!window.EFBSign || !name) return false;
+    EFBSign.setWay(cv, 'type');
+    name.value = row.sig_text;
+    return !!(await EFBSign.commit(cv, row.sig_text));
+  }
+  const img = new Image();
+  img.src = v;
+  try { await img.decode(); } catch (e) { return false; }
+  cv.width = img.naturalWidth;
+  cv.height = img.naturalHeight;
+  cv.getContext('2d').drawImage(img, 0, 0);
+  cv._efbInk = Math.min(2, Math.max(1, window.devicePixelRatio || 1)); // more lines go on the same picture (pro_els-efb.js)
+  box.value = v;
+  await fun_sendBack_emsFormBuilder(Object.assign({}, row, { session: sessionPub_emsFormBuilder, form_id: fid }));
+  return true;
+}
 async function efb_apply_saved_rows_efb(fid, rows) {
   fid = Number(fid);
   const skipped = [], phones = [];
@@ -2490,6 +2556,8 @@ async function efb_apply_saved_rows_efb(fid, rows) {
         continue;
       }
       if (['switch', 'pointr5', 'pointr10', 'r_matrix'].includes(row.type)) { if (!(await efb_restore_drawn_efb(row, fid))) skipped.push(row.id_); continue; }
+      if (row.type === 'esign') { if (!(await efb_restore_sign_efb(row, fid))) skipped.push(row.id_); continue; }
+      if (row.value === '@file@' && efb_file_entry_state_efb(row.id_, fid)) continue; // it is on its way again
       if (!row.id_ob) { if (['calc', 'ttlprc', 'repeater', 'hiddenField'].indexOf(String(row.type || '')) === -1) skipped.push(row.id_); continue; }
       // Yes / No through its own button, so the visitor sees what is chosen.
       const yn = row.type === 'yesNo' && /_[12]$/.test(row.id_ob) ? document.getElementById(row.id_ + '_b' + row.id_ob.slice(-2)) : null;
@@ -2521,7 +2589,7 @@ async function efb_apply_saved_rows_efb(fid, rows) {
         }
         continue;
       }
-      if (['calc', 'prcfld', 'ttlprc'].includes(row.type)) continue; // worked out again from the others
+      if (['calc', 'ttlprc'].includes(row.type)) continue; // worked out again from the others
       if (EFB_RESTORABLE_FIELD_TYPES.indexOf(String(row.type || '')) === -1) {
         let drawn = false;
         try { drawn = await efb_restore_drawn_efb(row, fid); } catch (e) { /* named below */ }
@@ -2535,6 +2603,7 @@ async function efb_apply_saved_rows_efb(fid, rows) {
       // F08 §4.5: a value from the page address wins over a saved draft.
       if (el && el.getAttribute && el.getAttribute('data-efb-prefilled') === '1') continue;
       if (el && !el.disabled && !el.readOnly && el.classList.contains('intlPhone') && typeof window.intlTelInput === 'function') { phones.push([row, el]); continue; }
+      if (el && row.type === 'prcfld' && (el.disabled || el.readOnly)) continue; // the owner's price stands there
       if (!el || el.disabled || el.readOnly || el.classList.contains('intlPhone')) { skipped.push(row.id_); continue; }
       if (el.dataset && el.dataset.formid && Number(el.dataset.formid) !== fid) continue;
       const tag = el.tagName;
@@ -2567,13 +2636,13 @@ async function efb_apply_saved_rows_efb(fid, rows) {
   return skipped;
 }
 /* A saved number back in a phone field with the country list: the country shows, and the one reader of the box stores the answer
- * (also while the widget or its number rules are still on their way). A number that stands there already is only read. */
+ * (also while the widget or its number rules are still on their way). The saved number wins over what stands there: a default,
+ * or the digits the browser put back without their country. */
 async function efb_restore_phone_efb(row, el, fid) {
-  if (el.value.trim() === '') {
-    if (!/^\+\d{5,}$/.test(String(row.value || ''))) return false;
+  if (/^\+\d{5,}$/.test(String(row.value || ''))) {
     const iti = efb_mobile_iti_efb(el);
     if (iti && window.intlTelInput.utils) iti.setNumber(row.value); else el.value = row.value;
-  }
+  } else if (el.value.trim() === '') return false;
   return (await efb_mobile_read_efb(el)) !== false;
 }
 /* A saved multiple select back in its list, by the choices the form has now; the prices are the form's own. */
@@ -2657,12 +2726,28 @@ async function response_fill_form_efb(res ,form_id=0) {
     /* Final submit succeeded — now it is safe to drop this form's stored values.
        Other forms on the same page keep their data untouched. */
     clear_sendback_rows_by_form_id_efb(form_id);
+    efb_back_sent_efb.push(form_id);
     efb_unsaved_clean_efb(form_id); // F16-G
+  } else if (res.data && res.data.code === 'efb_file_not_owned' && !efb_file_retried_efb[form_id + res.data.field_id] && !Number((efb_rows_efb(form_id)[0] || {}).captcha) && efb_files_again_efb(form_id, res.data.field_id)) {
+    // The file is at hand: it goes up once more and the form is sent again by itself; a CAPTCHA's answer is spent, so there he presses Send.
+    efb_file_retried_efb[form_id + res.data.field_id] = 1;
+    return endMessage_emsFormBuilder_view(Number((efb_rows_efb(form_id)[0] || {}).steps) || 1, form_id);
   } else if (res.data && res.data.field_id) {
     /* Validation failed for one specific field — remove only that field's rows
        (by id_, or by id_ob for chlCheckBox-style fields) so the rest of the
        already-filled-in form data survives and doesn't have to be re-entered. */
-    if (res.data.code === 'efb_file_not_owned') efb_files_again_efb(form_id, res.data.field_id);
+    if (res.data.code === 'efb_file_not_owned' && efb_files_again_efb(form_id, res.data.field_id)) {
+      const fid_efb = form_id, id_efb = res.data.field_id;
+      efb_uploads_settle_efb(form_id).then((held) => { // it is there again: said, or the red box would stand without a word
+        const f = efb_file_ok_efb[`${fid_efb}|${id_efb}`], msg = efb_get_by_id_in_form_efb(fid_efb, `${id_efb}_-message`);
+        if (held || !f || !msg) return;
+        const box = efb_get_by_id_in_form_efb(fid_efb, `${id_efb}_`);
+        if (box) box.classList.remove('border-danger');
+        msg.classList.remove('text-danger');
+        msg.textContent = `${f.name}: ${efb_plain_text_efb(efb_var.text.fileUploaded || 'Uploaded')}`;
+        show_msg_efb(msg);
+      });
+    }
     // F02: a verification refusal keeps the answer (the value is fine; it needs a code again).
     if (!(typeof res.data.code === 'string' && res.data.code.indexOf('efb_verify_') === 0)) remove_sendback_rows_by_field_id_efb(res.data.field_id, form_id);
     // F03: a field rule refused it on the server (e.g. a value already used): the field shows why.
@@ -3525,7 +3610,7 @@ async function efb_fetch_public_request_efb(url, options, operation, sid, fid) {
       throw unreadable;
     }
 	if (window.EFBRuntime && responseData?.data?.success === true) window.EFBRuntime.complete(Number(form_id)||0,'form');
-    if (responseData?.data?.success === true) { efb_back_sent_efb.push(Number(form_id)); try { sessionStorage.removeItem('efb_draft_' + Number(form_id)); } catch (e) {} if (typeof efb_partial_stop_efb === 'function') efb_partial_stop_efb(form_id); if (window.EFBAccess && typeof window.EFBAccess.tlDone === 'function') window.EFBAccess.tlDone(form_id); }
+    if (responseData?.data?.success === true) { try { sessionStorage.removeItem('efb_draft_' + Number(form_id)); } catch (e) {} if (typeof efb_partial_stop_efb === 'function') efb_partial_stop_efb(form_id); if (window.EFBAccess && typeof window.EFBAccess.tlDone === 'function') window.EFBAccess.tlDone(form_id); }
 
     await response_fill_form_efb(responseData, form_id);
     if (localStorage.getItem('sendback')) localStorage.removeItem('sendback');
@@ -3759,6 +3844,10 @@ async function efb_setup_forms_efb() {
     }
   }
 
+  // The browser refills its boxes right after DOMContentLoaded: first that, then the form is set up with them.
+  if (efb_came_back_efb()) await new Promise((r) => setTimeout(r, 60));
+  // Back to a form that was sent: as at the first visit, not half filled in by the browser.
+  if (efb_back_at_load_efb) efb_back_at_load_efb.sent.forEach((id) => document.querySelectorAll('#body_efb_' + Number(id) + ' form').forEach((f) => f.reset()));
   await createStepsOfPublic();
   /* Snapshot every confirmation step while it still holds the server-rendered
    * loading message. createStepsOfPublic() only reads the existing fields, so
@@ -5760,10 +5849,18 @@ async function efb_mobile_read_efb(el, judge) {
   }
   return true;
 }
+/** Sets the phone library up on a box; it moves the box, so the cursor and the marked text are put back at once. */
+function efb_mobile_make_efb(el, options) {
+  const on = document.activeElement === el, a = el.selectionStart, b = el.selectionEnd, iti = window.intlTelInput(el, options);
+  if (on) { el.focus({ preventScroll: true }); try { el.setSelectionRange(a, b); } catch (e) { /* the cursor is at the end */ } }
+  return iti;
+}
 /** A box whose phone library is set up (pro_els-efb.js or the form's own script, whichever is first). */
 function efb_mobile_bind_efb(el) {
   if (el._efbMobBound) return;
   el._efbMobBound = true;
+  const back = efb_back_at_load_efb, iti = efb_mobile_iti_efb(el);
+  if (back && back.tel[el.id] && iti && el.value.trim()[0] !== '+') iti.setCountry(back.tel[el.id]); // after Back: the country he had chosen
   el.addEventListener('blur', () => efb_mobile_read_efb(el));
   el.addEventListener('countrychange', () => { if (document.activeElement !== el && el.value.trim() !== '') efb_mobile_read_efb(el); });
   if (document.activeElement !== el && el.value.trim() !== '') efb_mobile_read_efb(el);
@@ -5899,6 +5996,7 @@ async function fun_validation_efb_v4(form_id) {
     if (row > 1 && current_s_efb == valj_efb[row].step && (valj_efb[row].type == 'file' || valj_efb[row].type == 'dadfile')
       && typeof window.EFBUpload !== 'undefined' && window.EFBUpload.isMulti(valj_efb[row].id_, form_id)) {
       const upChk = window.EFBUpload.check(valj_efb[row].id_, form_id);
+      if (upChk && upChk.code === 'uploading') continue; // Send waits for them (efb_uploads_settle_efb), as for a field of one file
       if (upChk) {
         const upMsgEl = efb_get_by_id_in_form_efb(form_id, `${valj_efb[row].id_}_-message`);
         if (upMsgEl) { upMsgEl.textContent = upChk.message; upMsgEl.setAttribute('role', 'alert'); show_msg_efb(upMsgEl); }
@@ -6573,7 +6671,7 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.
  * nonce, same origin). The resume token lives in sessionStorage of this tab only.
  * ------------------------------------------------------------------------------------------- */
 const EFB_DRAFT_NOT_SAVED = ['password', 'file', 'dadfile', 'esign', 'audio_recorder', 'video_recorder', 'screen_recorder', 'image', 'document', 'media', 'allformat', 'zip',
-  'stripe', 'paypal', 'persiaPay', 'persiapay', 'zarinPal', 'payment', 'captcha_v2', 'prcfld', 'ttlprc', 'html', 'heading', 'section', 'pdfview', 'link', 'step', 'steps', 'w_link'];
+  'stripe', 'paypal', 'persiaPay', 'persiapay', 'zarinPal', 'payment', 'captcha_v2', 'ttlprc', 'html', 'heading', 'section', 'pdfview', 'link', 'step', 'steps', 'w_link'];
 function efb_f11_text_efb(k, fb) {
   try { const t = (typeof ajax_object_efm !== 'undefined' && ajax_object_efm && ajax_object_efm.text) ? ajax_object_efm.text : null; if (t && t[k]) return t[k]; } catch (e) {}
   return fb;
@@ -6756,6 +6854,7 @@ async function efb_draft_resume_efb() {
     try { sessionStorage.setItem('efb_draft_' + fid, token); } catch (e) {}
     if (res.tl_token && window.EFBAccess && typeof window.EFBAccess.setToken === 'function') window.EFBAccess.setToken(fid, res.tl_token, true); // S25: the draft's start
     const rows = (res.rows || []).map((r) => Object.assign({}, r, { form_id: fid }));
+    await efb_undo_defaults_efb(fid, rows.concat((efb_rows_efb(fid) || []).filter((f) => f && (EFB_DRAFT_NOT_SAVED.includes(f.type) || f.type === 'prcfld'))));
     const skipped = await efb_apply_saved_rows_efb(fid, rows);
     // To the saved step: Next as the visitor would press it (every step is checked).
     for (let i = 1; i < Number(res.step || 1); i++) {

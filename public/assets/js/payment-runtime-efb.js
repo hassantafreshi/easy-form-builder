@@ -816,7 +816,7 @@
             var own = all.find(function (r) { return r.id_ === el.getAttribute('data-pf'); });
             old = {
                fid: String(fid),
-               rows: efb_draft_rows_efb(fid).filter(function (r) { return !secret(r); }).concat(all.filter(function (r) { return r.type === 'prcfld'; }).map(function (r) { return { id_: r.id_, id_ob: r.id_ob, name: r.name, type: r.type, value: r.value, form_id: r.form_id }; })),
+               rows: efb_draft_rows_efb(fid).filter(function (r) { return !secret(r); }),
                lost: all.filter(function (r) { return secret(r) || /^(password|file|dadfile|esign|(audio|video|screen)_recorder|image|document|media|allformat|zip)$/.test(r.type || ''); }).map(function (r) { return { id_: r.id_, name: r.name }; }),
                amount: own ? String(own.value) : '', method: el._method || '', coupon: el._coupon && !el._cpnOff ? el._coupon.code : ''
             };
@@ -834,7 +834,7 @@
       for (var n = 0; n < 400 && body.classList.contains('efb-waiting-' + fid); n++) await new Promise(function (r) { setTimeout(r, 50); });
       var rows = a.rows, focus = document.activeElement, has = function (list, x) { return list.some(function (r) { return r.id_ === x.id_; }); };
       if (TOUCHED[fid]) rows = rows.filter(function (r) { return !has(sendRows(fid), r); });
-      else await undoDefaults(fid, rows);
+      else if (typeof efb_undo_defaults_efb === 'function') await efb_undo_defaults_efb(fid, rows);
       var skipped = await efb_apply_saved_rows_efb(fid, rows);
       // Once more: a rule may have shown a field only after its answer was put back.
       if ((structure(fid) || [{}])[0].logic_rules) skipped = await efb_apply_saved_rows_efb(fid, rows);
@@ -858,21 +858,6 @@
       if (names && typeof efb_draft_banner_efb === 'function') efb_draft_banner_efb(fid, efb_f11_text_efb('draftRestoredSome', 'Most of your saved answers were restored. Please fill in again: %s. Also enter files and passwords again.').replace('%s', names), 'info', false);
       if (focus && focus !== document.activeElement && focus !== document.body && focus.focus) focus.focus({ preventScroll: true });
    }
-   /** A default he had taken away (an unticked extra, an emptied text) is not in the kept answers: taken away again. */
-   async function undoDefaults(fid, rows) {
-      var now = sendRows(fid).slice();
-      for (var i = 0; i < now.length; i++) {
-         var r = now[i], n = r.id_ob ? document.getElementById(r.id_ob) : null, tick = n && n.type === 'checkbox';
-         if (!n || rows.some(function (x) { return x.id_ === r.id_ && (!tick || x.id_ob === r.id_ob); })) continue;
-         if (n.tagName === 'OPTION') n = n.closest('select');
-         if (tick || n.type === 'radio') n.checked = false;
-         else if (/^(SELECT|TEXTAREA|INPUT)$/.test(n.tagName) && n.type !== 'hidden' && n.type !== 'file') n.value = '';
-         else continue;
-         if (n.type === 'radio') remove_sendback_rows_by_field_id_efb(r.id_, fid);
-         else try { await handle_change_event_efb_v4(n, Number(fid)); } catch (e) { /* the form's own check */ }
-      }
-   }
-
    /** What the server answered for a new attempt (create or retry): the provider's page, an adapter, or polling. */
    function follow(el, p, fid, same) {
       el._last = { uid: p.uid, sig: p.sig };

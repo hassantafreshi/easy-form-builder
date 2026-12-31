@@ -1761,7 +1761,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				}
 				/* pro_els-efb.js sets up the same field: the first one draws the country button */
 				const has = window.intlTelInput.getInstance?.(el_emsfb_%14$s);
-				const iti = has?.ui?.telInput === el_emsfb_%14$s ? has : window.intlTelInput(el_emsfb_%14$s, {
+				const iti = has?.ui?.telInput === el_emsfb_%14$s ? has : (typeof efb_mobile_make_efb === "function" ? efb_mobile_make_efb : window.intlTelInput)(el_emsfb_%14$s, {
 					onlyCountries: %11$s,
 					initialCountry: "%13$s",
 					nationalMode: true,

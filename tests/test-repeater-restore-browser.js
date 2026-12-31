@@ -125,6 +125,10 @@ const WANT = [{ name: 'Sara', meal: 'Halal', extras: 'e1' }, { name: 'Omid', mea
   check('a draft of 7 rows stops at the maximum (4): P0..P3', gotD.map((r) => r.name).join(',') === 'P0,P1,P2,P3', gotD);
   const same = await d.evaluate(() => { const rows = [{ id_: 'x', value: '1', form_id: 99 }]; return EFBRepeater.restore(99, rows) === rows; });
   check('a form without a group: restore gives back the same array', same === true);
+  // 4. A required group whose only answer is a file still on its way: Send waits for the file, the group is answered.
+  const e = await fresh(browser, errors);
+  const up = await e.evaluate(() => { valj_efb_new[0].form_structer.find((r) => r.id_ === 'trv').required = '1'; const c = () => (EFBRepeater.check(21, 'trv') || {}).code || ''; const out = [c()]; files_emsFormBuilder.push({ id_: 'nm_r0', state: 1, form_id: 21 }); out.push(c()); files_emsFormBuilder.at(-1).state = 3; out.push(c()); return out.join(); });
+  check('a required group: empty, a file on its way, a failed one', up === 'required,,required', up);
   check('no page error', errors.length === 0, errors.slice(0, 3));
   await browser.close();
   console.log(`\nRESULTS: ${pass} passed, ${fail} failed`);
