@@ -2395,6 +2395,15 @@ function Show_recovery_pass_efb() {
    fields can keep several rows for the same field (one per selected option, matched
    either by id_ or, for chlCheckBox, by id_ob referencing the parent field's id_) —
    so every matching row for that field must be removed, not just the first. */
+/* Whether the page still shows the answer the server refused: then the form keeps it too. The stars of a Matrix, a rating or
+   a signature stayed as they were while their answer was forgotten: Send asked for what was there, or left it out. */
+function efb_refused_shown_efb(form_id, id, code) {
+  const f = efb_rows_efb(form_id).find((r) => r && r.id_ === id.replace(/_r\d+$/, '')), at = (x) => efb_get_by_id_in_form_efb(form_id, id + x), box = at('_') || at('_options') || at('_yn') || at('-f');
+  if (!f || f.type === 'hiddenField' || !box || box.disabled) return false; // nothing a visitor could change
+  if (code.indexOf('efb_file_') === 0 || /^(file|dadfile|audio_recorder|video_recorder|screen_recorder)$/.test(f.type)) return /_(max_files|min_files|max_total)$/.test(code); // a list of files stays
+  if (code.indexOf('efb_choice_') === 0) return /^(ranking|(payM|m)ultiselect)$/.test(f.type); // EfbChoices.serverError() clears the others
+  return !(code.indexOf('efb_date_') === 0 && window.EFBCalendar && EFBCalendar.get && EFBCalendar.get(id, form_id));
+}
 function remove_sendback_rows_by_field_id_efb(field_id, form_id) {
   if (!field_id) return;
   let changed = false;
@@ -2841,9 +2850,8 @@ async function response_fill_form_efb(res ,form_id=0) {
     efb_file_retried_efb[form_id + res.data.field_id] = 1;
     return endMessage_emsFormBuilder_view(Number((efb_rows_efb(form_id)[0] || {}).steps) || 1, form_id);
   } else if (res.data && res.data.field_id) {
-    /* Validation failed for one specific field — remove only that field's rows
-       (by id_, or by id_ob for chlCheckBox-style fields) so the rest of the
-       already-filled-in form data survives and doesn't have to be re-entered. */
+    /* Validation failed for one specific field: its rows go only when its box is emptied too (efb_refused_shown_efb()),
+       the rest of the form's answers always stay. */
     if (res.data.code === 'efb_file_not_owned' && efb_files_again_efb(form_id, res.data.field_id)) {
       const fid_efb = form_id, id_efb = res.data.field_id;
       efb_uploads_settle_efb(form_id).then((held) => { // it is there again: said, or the red box would stand without a word
@@ -2857,7 +2865,7 @@ async function response_fill_form_efb(res ,form_id=0) {
       });
     }
     // F02: a verification refusal keeps the answer (the value is fine; it needs a code again).
-    if (!(typeof res.data.code === 'string' && res.data.code.indexOf('efb_verify_') === 0)) remove_sendback_rows_by_field_id_efb(res.data.field_id, form_id);
+    if (!efb_refused_shown_efb(form_id, res.data.field_id, String(res.data.code || ''))) remove_sendback_rows_by_field_id_efb(res.data.field_id, form_id);
     // F03: a field rule refused it on the server (e.g. a value already used): the field shows why.
     if (typeof res.data.code === 'string' && res.data.code.indexOf('efb_field_') === 0) efb_rules_server_error_efb(form_id, res.data.field_id, res.data.m);
     // F02: the field's code block goes back to "Send code" with the server's sentence.

@@ -12,6 +12,9 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed: when the server refuses a form at one field, the page keeps the answer it still shows there (the stars of a Matrix or
+  a rating, a signature, a map, yes / no, a list of several choices). They looked given but were forgotten, so Send asked for
+  them again or left them out. Test: `tests/test-refused-answer-kept.js`.
 * Fixed: a form and its duplicate (or two forms made from one template) on the same page are two forms: a tick, a list, a
   map point, a signature or a Matrix row given in the second one no longer changed or took away the answer in the first, and
   both are sent whole. A "save and continue" link of one of them no longer reads "expired" at the other.
