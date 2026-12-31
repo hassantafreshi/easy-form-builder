@@ -95,5 +95,14 @@ $d = function ($v) { $r = Field::submitted_row(array('value' => $v), array('id_'
 $t('the page\'s 12.50, and 12,50 of a page that was open before the update', array($d('12.50'), $d('12,50'), $d('۱۲٫۵'), $d('1,250.75')), array('12.50', '12.50', '12.5', '1250.75'));
 $t('1,250, a mark of the page and no numbers are refused', array($d('1,250'), $d("1.250\u{200B}"), $d('abc'), $d('-5'), $d('')), array_fill(0, 5, null));
 
+/* a price edited in an entry: "12,50" was refused, "1.250" was kept as 1.25 without a word */
+require_once dirname(__DIR__) . '/includes/admin/class-Emsfb-entries.php';
+$read = new ReflectionMethod('Emsfb\\Entries', 'typed_price');
+if (PHP_VERSION_ID < 80100) $read->setAccessible(true);
+$e = function ($v, $cur = 'EUR') use ($read) { return $read->invoke(null, $v, $cur); };
+$t('a price edited in an entry, as it is typed', array($e('12,50'), $e('12.5'), $e('1.250,50'), $e('1,250.50'), $e('۱۲٫۵'), $e('-5'), $e('')), array('12.50', '12.50', '1250.50', '1250.50', '12.50', '-5.00', ''));
+$t('what can be two amounts or is none is asked again', array($e('1,250'), $e('1.250'), $e('abc'), $e('12,50', 'JPY')), array(null, null, null, null));
+$t('no decimals in the currency, or three', array($e('1.250', 'JPY'), $e('1,250', 'IRR'), $e('1.250', 'KWD')), array('1250', '1250.00', '1.250'));
+
 echo "\nRESULTS: {$passed} passed, {$failed} failed\n";
 exit($failed ? 1 : 0);

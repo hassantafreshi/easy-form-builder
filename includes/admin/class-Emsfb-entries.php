@@ -1623,6 +1623,13 @@ class Entries {
 		return $out;
 	}
 
+	/** A price typed into an entry as its clean number (12,50 is 12.50); null = no amount, or one that can be two (1,250). */
+	private static function typed_price($v, $currency) {
+		$minus = preg_match('/^\s*-/', $v) ? '-' : '';
+		$n = Payments\Money::typed($minus ? preg_replace('/^\s*-/', '', $v) : $v, $currency);
+		return $n === null || $n === '' ? $n : $minus . $n;
+	}
+
 	/** The answer rows of a changed field as the browser sends them on a submit (the validator's input). */
 	private static function wire_rows(array $f, array $opts, $value) {
 		$base = array('id_' => (string) $f['id_'], 'name' => isset($f['name']) ? (string) $f['name'] : '', 'type' => (string) $f['type'], 'amount' => isset($f['amount']) ? (string) $f['amount'] : '0', 'session' => 'admin', 'form_id' => '');
@@ -1741,6 +1748,11 @@ class Entries {
 					continue;
 				}
 				return $fail('efb_entry_readonly', self::t('entReadOnly', 'This answer cannot be edited.'), $id, $ri);
+			}
+			if (($def['type'] ?? '') === 'prcfld' && isset($c['value']) && is_scalar($c['value']) && class_exists('\\Emsfb\\Payments\\Money')) {
+				$price = self::typed_price((string) $c['value'], (string) ($form[0]['currency'] ?? ''));
+				if ($price === null) return $fail('efb_entry_invalid', Payments\Money::typed_error((string) $mode['name'], $c['value'], (string) ($form[0]['currency'] ?? '')), $id, $ri);
+				$c['value'] = $price;
 			}
 			$wire = self::wire_rows($def, self::options_of($form, $id), isset($c['value']) ? $c['value'] : '');
 			if (!$wire) {
