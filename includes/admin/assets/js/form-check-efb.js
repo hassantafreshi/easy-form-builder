@@ -41,7 +41,8 @@
   function problems(rows) {
     const out = [];
     if (!Array.isArray(rows) || !rows[0] || typeof rows[0] !== 'object') return out;
-    const r0 = rows[0], kids = {}, names = {}, bare = {}, grp = {}, opens = {};
+    const r0 = rows[0], kids = {}, names = {}, bare = {}, grp = {}, opens = {}, shown = {};
+    let rules = 0; // of the add-on: with one, the page and the submit leave out what is hidden
     if (r0.thank_you === 'rdrct' && ['', 'null', 'undefined'].indexOf(text(r0.rePage)) !== -1) out.push({ code: 'redirect', id: 'formSet', dataId: 'formSet', name: '' });
     rows.forEach((r, i) => {
       if (i < 1 || !r || typeof r !== 'object') return;
@@ -50,14 +51,17 @@
     });
     arr(r0.logic_rules).forEach((rule) => {
       if (!rule || typeof rule !== 'object' || ('enabled' in rule && (!rule.enabled || rule.enabled === '0'))) return;
-      arr(rule.actions).forEach((a) => { if (a && OPENS.indexOf(a.type) !== -1) opens[a.target] = 1; });
+      if (arr(rule.actions).length && rule.conditions && arr(rule.conditions.items).length) rules++;
+      arr(rule.actions).forEach((a) => { if (a && OPENS.indexOf(a.type) !== -1) opens[a.target] = 1; if (a && a.type === 'show_field') shown[a.target] = 1; });
     });
-    arr(r0.conditions).forEach((c) => { if (c && c.id_) opens[c.id_] = 1; });
+    arr(r0.conditions).forEach((c) => { if (c && c.id_) { opens[c.id_] = shown[c.id_] = 1; if (on(c.state)) rules++; } });
     let above = false; // a country or state list above fills an empty list below it
     const autofill = Number(r0.autofill_id) > 0 || ('autofill_id' in r0 && on(r0.auto_fill)) || on(r0.autofill_api);
     rows.forEach((r, i) => {
-      if (i < 1 || !r || typeof r !== 'object' || INPUTS.indexOf(r.type) === -1) return;
+      if (i < 1 || !r || typeof r !== 'object') return;
       const put = (code, n) => out.push({ code: code, id: r.id_, dataId: r.dataId || r.id_ + '-id', name: text(r.name), n: n });
+      if (rules && r0.type === 'payment' && on(r.hidden) && !shown[r.id_] && (/^(prcfld|pay(Radio|Select|Checkbox|Multiselect))$/.test(r.type) || (r.type === 'calc' && on(r.calc_as_price)))) put('hiddenprice', r.type);
+      if (INPUTS.indexOf(r.type) === -1) return;
       const dyn = !!r.dyn_src && r.dyn_src !== '0', n = (kids[r.id_] || 0) + (on(r.op_other) ? 1 : 0), list = (LISTS.indexOf(r.type) !== -1 || (!above && PLACES.indexOf(r.type) !== -1 && !r.cmp_grp)) && !dyn;
       if (['conturyList', 'country', 'stateProvince', 'statePro'].indexOf(r.type) !== -1) above = true;
       if (list && n < 1) put('nochoice');
@@ -88,6 +92,7 @@
       case 'mapshow':
       case 'closed': return T('chkClosed', 'Visitors cannot fill this field, so it is not required.');
       case 'keyoff': return T('chkKeyOff', 'A disabled field is not filled from the page address.');
+      case 'hiddenprice': return T('chkHiddenPrice', 'This price is hidden, so it is not counted in a form with rules.') + (p.n === 'calc' ? '' : ' ' + T('chkHiddenPriceDo', 'To count it, show the field and disable it instead.'));
       case 'nochoice': return T('chkNoChoice', 'This field has no choices yet, so visitors can leave it empty.');
       case 'emptychoice': return T('chkEmptyChoice', 'A choice has no text. An answer without a text cannot be stored.');
       case 'min': return T('chkMin', 'At most %1$s can be chosen here, so a higher minimum counts as %2$s.').replace(/%(?:[12]\$)?s/g, String(p.n));
@@ -97,7 +102,7 @@
   }
 
   /** The notes of the open settings panel, each right after the control it is about. */
-  const AT = { mapshow: ['requiredEl', 'marksEl'], dates: ['mLenEl'], closed: ['requiredEl', 'hiddenEl', 'disabledEl', 'readonlyEl'], keyoff: ['prefillKeyEl'], nochoice: ['optionListeHeadfb'], emptychoice: ['optionListefb'], min: ['selectMultiSelectMinEl', 'chMinSelectEl'], redirect: ['thankYouredirectEl'] };
+  const AT = { mapshow: ['requiredEl', 'marksEl'], dates: ['mLenEl'], closed: ['requiredEl', 'hiddenEl', 'disabledEl', 'readonlyEl'], keyoff: ['prefillKeyEl'], hiddenprice: ['hiddenEl'], nochoice: ['optionListeHeadfb'], emptychoice: ['optionListefb'], min: ['selectMultiSelectMinEl', 'chMinSelectEl'], redirect: ['thankYouredirectEl'] };
   function refresh() {
     const panel = document.getElementById('sideMenuConEfb');
     if (!panel || typeof valj_efb === 'undefined') return;

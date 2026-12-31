@@ -247,6 +247,14 @@
          qctx.coupon = null;
          q = C().quote(s, sendRows(el.getAttribute('data-formid')), qctx);
          q.couponOff = true;
+      } else if (q.error === 'below_min' && el._coupon) {
+         // The code leaves less than can be paid: said at the code at once, and the order is shown (and paid) without it.
+         var full = C().quote(s, sendRows(fid), Object.assign({}, qctx, { coupon: null }));
+         if (full.ok) {
+            couponMsg(el, el._coupon.code + ': ' + T('min').replace('%s', fmt(el, q.limit_minor, q.currency)), 'error');
+            q = full;
+            q.couponOff = true;
+         }
       } else if (el._coupon && el._cpnOff) {
          couponMsg(el, el._cpnText || '', 'ok');
       }

@@ -39,6 +39,11 @@ global.efb_var = { text: { chkNoChoice: 'd&#039;abord &amp; plus', chkSaved: 'ذ
 t('the translated phrases are used, decoded once', C.savedNote(reach['no choices'].rows).includes('d&#39;abord &amp; plus') && C.savedNote(reach['no choices'].rows).includes('ذخیره شد') && C.sentence({ code: 'nochoice' }) === "d'abord & plus");
 delete global.efb_var;
 t('nothing to say: no note; a hidden required field is said at its switch, not after each save', C.savedNote(reach.open.rows) === '' && C.savedNote(reach.hidden.rows) === '');
+const rule = (type, target, more) => Object.assign({ enabled: true, conditions: { items: [{ field_id: 'k' }] }, actions: [{ type, target }] }, more), priced = (rules, ...r) => C.problems([{ type: 'payment', logic_rules: rules }].concat(r)).map((p) => p.code + ':' + p.id).join();
+const fee = { type: 'prcfld', id_: 'fee', name: 'Fee', hidden: 1, value: '20' }, sum = { type: 'calc', id_: 'sum', hidden: '1', calc_as_price: '1' };
+t('a hidden price in a form with rules is said (it is not counted there)', priced([rule('show_field', 'other')], fee, sum) === 'hiddenprice:fee,hiddenprice:sum' && C.savedNote([{ type: 'payment', logic_rules: [rule('show_field', 'other')] }, fee]).includes('disable it instead') && !C.savedNote([{ type: 'payment', logic_rules: [rule('show_field', 'other')] }, sum]).includes('disable'));
+t('... not without a rule, with a rule that is off, one that shows it, in an ordinary form, or for a calculation that is no price', [priced([], fee), priced([rule('show_field', 'x', { enabled: false })], fee), priced([rule('show_field', 'fee')], fee), priced([rule('show_field', 'x')], { ...fee, hidden: 0 }), priced([rule('show_field', 'x')], { ...sum, calc_as_price: '0', required: 1 }),
+  C.problems([{ type: 'form', logic_rules: [rule('show_field', 'x')] }, fee]).length].join('|') === '|||||0');
 t('odd rows do no harm', C.problems(null).length === 0 && C.problems([{ logic_rules: 'x', conditions: 1 }, null, 'a', { type: 'option' }, { type: 'radio', id_: 'z', value: {} }]).length === 1);
 
 /* 2. the settings panel's handlers, run as they stand */

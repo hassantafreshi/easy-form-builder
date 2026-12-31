@@ -228,7 +228,7 @@ class Service {
 				return __( 'There is nothing to pay yet. Please choose an amount.', 'easy-form-builder' );
 			case 'invalid_selection':
 			case 'price_not_computable':
-				return __( 'Invalid payment selection. Please review your choices and try again. If the problem persists, contact the site administrator.', 'easy-form-builder' );
+				return ( isset( $extra['label'] ) && $extra['label'] !== '' ? $extra['label'] . ': ' : '' ) . __( 'Invalid payment selection. Please review your choices and try again. If the problem persists, contact the site administrator.', 'easy-form-builder' );
 			case 'gateway_error':
 				return __( 'The payment could not be started. You have not been charged. Please try again in a moment.', 'easy-form-builder' );
 			case 'attempt_used':
@@ -342,7 +342,7 @@ class Service {
 		$coupon = self::coupon_of( $a, $form );
 		if ( isset( $coupon['error'] ) ) return self::fail( $coupon['error'] );
 		$quote = Pricing::quote( $form, isset( $a['rows'] ) && is_array( $a['rows'] ) ? $a['rows'] : array(), array( 'field_id' => (string) $field['id_'], 'gateway' => $gw->slug(), 'supports' => $sup, 'coupon' => $coupon ) );
-		if ( empty( $quote['ok'] ) ) return self::quote_fail( $quote, $locale, $gw->slug() );
+		if ( empty( $quote['ok'] ) ) return self::quote_fail( $quote, $locale, $gw->slug(), $form );
 		$out = array( 'total_minor' => (int) $quote['total_minor'], 'currency' => $quote['currency'], 'amount' => Money::format( (int) $quote['total_minor'], $quote['currency'], $locale, $gw->slug() ) );
 		foreach ( array( 'subtotal_minor', 'discount_minor', 'fee_minor', 'tax_minor', 'tax_inclusive_minor' ) as $k ) $out[ $k ] = (int) $quote[ $k ];
 		if ( ! empty( $quote['recurring'] ) ) {
@@ -381,9 +381,10 @@ class Service {
 		return $out;
 	}
 
-	/** A failed Pricing::quote() as an answer (a limit's amount in the text). */
-	private static function quote_fail( array $quote, $locale, $slug ) {
+	/** A failed Pricing::quote() as an answer (a limit's amount, the name of the field in the text). */
+	private static function quote_fail( array $quote, $locale, $slug, array $form = array() ) {
 		$extra = isset( $quote['field_id'] ) ? array( 'field_id' => $quote['field_id'] ) : array();
+		foreach ( $form as $f ) if ( isset( $extra['field_id'] ) && is_array( $f ) && (string) ( $f['id_'] ?? '' ) === $extra['field_id'] && is_scalar( $f['name'] ?? null ) ) $extra['label'] = Field::text( $f['name'], 60 );
 		if ( isset( $quote['limit_minor'] ) ) $extra['amount'] = Money::format( $quote['limit_minor'], $quote['currency'], $locale, $slug );
 		return self::fail( $quote['error'], $extra );
 	}
@@ -434,7 +435,7 @@ class Service {
 				if ( isset( $used['error'] ) ) return self::fail( $used['error'] );
 				if ( $used ) $q = Pricing::quote( $form, $rows, array( 'coupon' => $used ) + $c );
 			}
-			if ( empty( $q['ok'] ) ) return self::quote_fail( $q, '', $slug );
+			if ( empty( $q['ok'] ) ) return self::quote_fail( $q, '', $slug, $form );
 			if ( $q['total_minor'] > 0 ) return self::repriced( 'pay_needed', $q, '', $slug );
 			if ( ! $best || $used ) $best = array( $q, $f, $gw, $slug );
 			if ( $used ) $coupon = $used;
@@ -522,7 +523,7 @@ class Service {
 		$coupon = self::coupon_of( $a, $form );
 		if ( isset( $coupon['error'] ) ) return self::fail( $coupon['error'] );
 		$quote = Pricing::quote( $form, $a['rows'], array( 'field_id' => $fid, 'gateway' => $slug, 'supports' => $sup, 'coupon' => $coupon ) );
-		if ( empty( $quote['ok'] ) ) return self::quote_fail( $quote, isset( $a['locale'] ) ? $a['locale'] : '', $slug );
+		if ( empty( $quote['ok'] ) ) return self::quote_fail( $quote, isset( $a['locale'] ) ? $a['locale'] : '', $slug, $form );
 		$locale = isset( $a['locale'] ) && is_string( $a['locale'] ) && preg_match( '/^[a-z]{2,3}(_[A-Z]{2})?$/', $a['locale'] ) ? $a['locale'] : ( function_exists( 'determine_locale' ) ? determine_locale() : '' );
 		$method = isset( $a['method'] ) && is_string( $a['method'] ) && preg_match( '/^[a-z0-9_]{1,30}$/', $a['method'] ) ? $a['method'] : '';
 		// A recurring form needs Pro and a gateway that can run its setting; a first payment of 0 (trial) is

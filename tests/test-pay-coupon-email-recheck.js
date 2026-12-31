@@ -136,6 +136,17 @@ const read = (p) => p.evaluate(() => {
   await p.waitForTimeout(1400);
   let s = await read(p);
   t('rate limited: the visitor reads the server\'s wait sentence, not the stale refusal', s.msg === 'Too many tries. Please wait a minute.', s);
+  // A code that leaves less than the smallest amount (25.00 - 10 % with a limit of 23.00): said at the code at once, the order shown without it.
+  const total = () => p.evaluate(() => document.querySelector('[data-pf-total]').textContent);
+  for (const [min, want, said] of [[2300, '€25.00', 'ONEPER: At least €23.00.'], [2250, '€22.50', 'ONEPER applied'], [2600, '', 'ONEPER applied']]) {
+    await p.setContent(page('en'));
+    await p.evaluate((m) => { efb_pay_vars.gateways.efbmock.min_minor = { EUR: m }; efb_pay_vars.text.min = 'At least %s.'; }, min);
+    await p.fill('[data-pf-coupon]', 'ONEPER');
+    await p.click('[data-pf-coupon-apply]');
+    await p.waitForTimeout(300);
+    s = await read(p);
+    t(`a smallest amount of ${min / 100}: total "${want}", "${said}"`, (await total()) === want && s.msg.includes(said) && (s.invalid === 'true') === (min === 2300), [await total(), s]);
+  }
   t('no script errors', errs.length === 0, errs);
   await browser.close();
   console.log(`\nRESULTS: ${passed} passed, ${failed} failed`);

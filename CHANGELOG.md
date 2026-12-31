@@ -28,6 +28,9 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: a priced list that a rule opens and closes again holds the owner's choice with its price once more; the page showed
   nothing chosen and 0.00 while the owner's price was charged.
 * Fixed: with two payment forms on one page the total of each counts only its own form; both showed the sum of the two.
+* Fixed: a discount code that leaves less than the payment provider's smallest amount says so at the code at once, and the
+  order is shown and paid without it. An amount that cannot be worked out names its field.
+* New: the builder says beside "Hidden Field" and after a save that a hidden price is not counted in a form with rules.
 * Changed: "Required" on a Matrix that is added new means an answer in every row; the message names the first row
   without one and the page moves to it. A Matrix already in a form keeps its rule (one answered row is enough), also in
   a copy, an export and an import. The switch is in the field's panel: "Every row needs an answer".

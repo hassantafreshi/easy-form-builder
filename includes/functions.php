@@ -6568,6 +6568,10 @@ class efbFunction {
 			"mxRowsOne" => static fn() => esc_html__('An answer in one row is enough.','easy-form-builder'),
 			/* translators: builder, a note under "URL parameter for prefill" of a disabled field */
 			"chkKeyOff" => static fn() => esc_html__('A disabled field is not filled from the page address.','easy-form-builder'),
+			/* translators: builder, a note under the "Hidden Field" switch of a price field; "rules" = Conditional Logic rules */
+			"chkHiddenPrice" => static fn() => esc_html__('This price is hidden, so it is not counted in a form with rules.','easy-form-builder'),
+			/* translators: builder, after "This price is hidden, so it is not counted in a form with rules."; "disable" = the "Disabled" switch beside it */
+			"chkHiddenPriceDo" => static fn() => esc_html__('To count it, show the field and disable it instead.','easy-form-builder'),
 			/* translators: builder, a note beside a radio, checkbox, select, matrix or ranking field whose choices were all deleted */
 			"chkNoChoice" => static fn() => esc_html__('This field has no choices yet, so visitors can leave it empty.','easy-form-builder'),
 			/* translators: builder, a note beside the list of choices; "text" = the wording of one choice */

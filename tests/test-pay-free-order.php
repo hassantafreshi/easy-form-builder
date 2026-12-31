@@ -49,6 +49,8 @@ $t('an optional choice left out', $is($free($rows(''))), 'free');
 $p = $form; $p[] = array('id_' => 'amt', 'type' => 'prcfld', 'name' => 'Your price', 'required' => '1');
 foreach (array('0', '0.00', '۰', '') as $v) $t("a required price of \"$v\" is asked for", $is($free($rows('ro0', array(array('id_' => 'amt', 'type' => 'prcfld', 'value' => $v))), $p)), 'no_amount@amt');
 foreach (array('-5', 'NaN', '1e-9x', 'none') as $v) $t("a price of \"$v\" is never free", strpos($is($free($rows('ro0', array(array('id_' => 'amt', 'type' => 'prcfld', 'value' => $v))), $p)), '@amt') !== false, true);
+$t('the sentence names the field that could not be priced', strpos($free($rows('ro0', array(array('id_' => 'amt', 'type' => 'prcfld', 'value' => '-5'))), $p)['m'], 'Your price: Invalid payment selection.'), 0);
+$t('... a name with a tag in it is text', strpos($free($rows('ro0', array(array('id_' => 'amt', 'type' => 'prcfld', 'value' => '-5'))), array_replace($p, array(count($p) - 1 => array('name' => '<img src=x>Fee') + end($p))))['m'], '<') === false, true);
 $t('a price left out', $is($free($rows('ro0'), $p)), 'no_amount@amt');
 $t('a donation without an amount, and with 0', array($is($free($rows('ro0'), $with(6, array('pf_amount' => 'donation', 'pf_other' => '1')))), $is($free($rows('ro0', array(array('id_' => 'pf', 'type' => 'efbmock', 'value' => '0'))), $with(6, array('pf_amount' => 'donation', 'pf_other' => '1'))))), array('no_amount@pf', 'pwyw_out_of_range@pf'));
 $t('the field\'s fixed amount is a payment', $is($free($rows('ro0'), $with(6, array('pf_fixed' => '2')))), 'pay_needed');
