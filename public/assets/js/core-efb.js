@@ -892,8 +892,19 @@ async function fun_sendBack_emsFormBuilder(ob) {
   if (window.EFBSmart && ob.type !== 'hiddenField') { try { window.EFBSmart.refresh(Number(form_id), ob.id_); } catch (e) {} }
   // F04: the form's calc fields again (debounced; a calc result itself does not start another round).
   if (window.EFBCalc && window.EFBCalc.page && ob.type !== 'calc') { try { window.EFBCalc.page.schedule(Number(form_id)); } catch (e) {} }
+  // The rules that read this answer: a switch, stars, a scale, a multiple select, a signature or a calculation changes no box.
+  if (Number(form_id) > 0 && typeof efb_logic_after_store_efb === 'function') efb_logic_after_store_efb(Number(form_id), ob.type);
   // F09: a field that gives a repeater group its number of rows.
   if (window.EFBRepeater && ob.type !== 'repeater') { try { window.EFBRepeater.onAnswer(Number(form_id), ob); } catch (e) {} }
+}
+
+/** Conditional Logic again after an answer was stored. A calculation that a rule feeds and reads would go round for ever: ten rounds at most, till the visitor answers something. */
+function efb_logic_after_store_efb(form_id, type) {
+  const L = window.EFBConditionalLogic, seen = efb_logic_after_store_efb.rounds = efb_logic_after_store_efb.rounds || {};
+  if (!L || typeof L.evaluateDebounced !== 'function') return;
+  seen[form_id] = type === 'calc' ? (seen[form_id] || 0) + 1 : 0;
+  if (seen[form_id] > 10) return;
+  try { const rows = get_structure_by_form_id_efb(form_id); if (rows && L.hasActiveRules(rows)) L.evaluateDebounced(form_id, 20); } catch (e) { /* the answer is stored */ }
 }
 
 function yesNoGetEFB(v, id, idl, form_id=0) {
@@ -1288,7 +1299,7 @@ function efb_pay_fields_skipped_efb(form_id, rows) {
 }
 /** Why a total of 0 is not a free order ([code, field]), null when it is one. For the button only: the server decides (Pricing::zero_problem()). */
 function efb_zero_why_efb(form_id, rows, sent) {
-  const on = (v) => [true, 1, '1', 'true'].includes(v), ruled = (id) => (st.written_fields || []).some((x) => String(x) === id);
+  const on = (v) => [true, 1, '1', 'true'].includes(v), rules = JSON.stringify((rows[0] || {}).logic_rules || ''), ruled = (id) => (Array.isArray(st.written_fields) ? st.written_fields.some((x) => String(x) === id) : rules.includes(`"target":"${id}"`));
   let st = {}, any = false;
   try { st = window.EFBConditionalLogic.getState(Number(form_id)) || {}; } catch (e) { /* no rules */ }
   const out = [].concat(st.hidden_fields || [], st.ignored_fields || [], st.skipped_fields || []).map(String);

@@ -507,6 +507,8 @@ function fun_clear_esign_efb(id) {
     if (indx != -1) sendBack_emsFormBuilder_pub.splice(indx, 1)
     // F10-E: a typed name goes with the drawing.
     if (typeof window !== 'undefined' && window.EFBSign) window.EFBSign.cleared(id);
+    const box_efb = canvas.closest('[id^="body_efb_"]');
+    if (box_efb && typeof efb_logic_after_store_efb === 'function') efb_logic_after_store_efb(Number(box_efb.id.slice(9)), 'esign');
   }
   window.requestAnimFrame = ((callback) => {
     return window.requestAnimationFrame ||

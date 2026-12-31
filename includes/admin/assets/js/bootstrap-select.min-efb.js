@@ -224,6 +224,7 @@ document.addEventListener("click", (evnt) => {
                 if (typeof updateStepButtonState_efb === 'function') {
                     updateStepButtonState_efb(Number(ms_form_id));
                 }
+                if (typeof efb_logic_after_store_efb === 'function') efb_logic_after_store_efb(Number(ms_form_id), 'multiselect');
                 const pl = l.id.split('_');
                 const idm = pl[0] + '_-message';
                 const msgEl = document.getElementById(idm);

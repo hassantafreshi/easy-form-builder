@@ -20,6 +20,11 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 * Fixed: a price field that a Conditional Logic rule writes costs what the page shows also while the rule does not apply:
   the owner's value, or what the visitor typed. It was left out then, and an order of 35.00 could be stored without a
   payment. When the rule no longer applies, the amount from before it is back. Also for the older payment fields.
+* Fixed: a calculation that reads a switch or a yes / no counts 1 or 0, on the page and in the stored entry: such an order
+  could not be paid, and in an ordinary form the result was missing. A hidden field's number counts on the page, too.
+  "Insert field" offers only fields that give a number, here and in the "Calculate" of a rule.
+* Fixed: a Conditional Logic rule that reads a switch, stars, a scale, a multiple select, a signature or a calculation runs
+  at once, not after the next answer; a rule about a switch may name it "On" or 1.
 * Changed: "Required" on a Matrix that is added new means an answer in every row; the message names the first row
   without one and the page moves to it. A Matrix already in a form keeps its rule (one answered row is enough), also in
   a copy, an export and an import. The switch is in the field's panel: "Every row needs an answer".
