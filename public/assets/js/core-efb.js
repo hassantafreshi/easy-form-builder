@@ -6289,6 +6289,8 @@ function efb_na_text_efb() {
 /* WORLD-10: a field whose add-on script did not arrive (404, blocked) has nothing to fill in: no map drawn, a drawing board
  * that neither the add-on nor the plain pad has wired yet. It is said so, not "This field is required." */
 function efb_part_missing_efb(row, form_id) {
+  // A map is drawn a second after the page: until then it is on its way, not missing.
+  if (row.type === 'maps' && typeof efbCreateMap === 'function' && (window.L || window.efbLeafletLoading || performance.now() < 5000)) return false;
   if (row.type === 'maps') return Number(row.mark) > 0 && !Object.values(typeof maps_efb === 'object' && maps_efb || {}).some((m) => m && m.r && m.r.id_ === row.id_ && Number(m.form_id) === Number(form_id));
   const pad = row.type === 'esign' ? efb_get_by_id_in_form_efb(form_id, `${row.id_}_`) : null;
   return !!(pad && pad.dataset.board === '1' && !pad._efbSignBound);

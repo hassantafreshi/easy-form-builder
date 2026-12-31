@@ -986,6 +986,7 @@ body.efb-dlg-open {
  * Everything this system paints into the shell is measured border-box, the
  * same as it is inside a standalone .efb-dlg.
  */
+#settingModalEfb-body > *,
 #settingModalEfb-body .efb-dlg__centered,
 #settingModalEfb-body .efb-dlg__centered *,
 #settingModalEfb-body .efb-dlg__loading,
