@@ -6073,7 +6073,7 @@ fun_efb_add_el = (t, insertAfterEl) => {
           lastInsertedNode = _insertElHtml(el, insertAfterEl);
           insertAfterEl = lastInsertedNode;
         } else {
-          if (v > 0) dropZoneEFB.innerHTML += el; // row 0 is the form: its colours are read above, it has no box
+          dropZoneEFB.innerHTML += el;
         }
       }
     }
