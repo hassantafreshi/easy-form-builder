@@ -90,6 +90,12 @@ const efbProgArtEfb = {
     </svg>`
 };
 
+/** Required by its own switch, or by a rule of Conditional Logic. */
+function efb_may_be_required_efb(f) {
+  const rules = valj_efb[0] && valj_efb[0].logic_rules;
+  return Number(f.required) === 1 || (Array.isArray(rules) && rules.some((r) => r && Array.isArray(r.actions) && r.actions.some((a) => a && a.type === 'set_required' && a.target === f.id_)));
+}
+
 /**
  * One picker. `target` is the key it writes into valj_efb[0], which is also
  * what the click handler reads back, so adding a style is a matter of adding
@@ -860,7 +866,7 @@ function show_setting_window_efb(idset, opts) {
     <div class="efb handle"></div>
     </button>
     <label class="efb form-check-label pt-1" for="requiredEl">${efb_var.text.required}</label>
-    </div>${valj_efb[indx].type === 'table_matrix' ? `<div class="efb mx-1 my-3 ${Number(valj_efb[indx].required) == 1 ? '' : 'd-none'}" id="matrixRowsEfb">
+    </div>${valj_efb[indx].type === 'table_matrix' ? `<div class="efb mx-1 my-3 ${efb_may_be_required_efb(valj_efb[indx]) ? '' : 'd-none'}" id="matrixRowsEfb">
     <button type="button" id="matrixRowsEl" class="efb mx-0 btn h-s-efb btn-toggle ${Number(valj_efb[indx].req_rows) === 1 ? 'active' : ''}" data-toggle="button" aria-pressed="${Number(valj_efb[indx].req_rows) === 1}" autocomplete="off" data-id="${idset}" onclick="fun_switch_form_efb(this)"><div class="efb handle"></div></button>
     <label class="efb form-check-label pt-1" for="matrixRowsEl">${efb_var.text.mxRowsAll}</label>
     <small class="efb d-block text-darkb fs-7 my-1 mx-1 ${Number(valj_efb[indx].req_rows) === 1 ? 'd-none' : ''}" id="matrixRowsNoteEfb" role="status" dir="auto">${efb_var.text.mxRowsOne}</small>

@@ -279,7 +279,7 @@ function efb_own_ids_efb() {
   const go = window.fetch, send = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send = function (b) { return send.call(this, body(b)); };
   window.fetch = async function (url, opt) {
-    const b = opt && opt.body, said = `${typeof url === 'string' ? decodeURIComponent(url) : ''} ${typeof b === 'string' ? b : b && b.get ? 'form_id=' + (b.get('form_id') || b.get('fid')) : ''}`;
+    const b = opt && opt.body, said = `${typeof url === 'string' ? url.replace(/%2F/gi, '/') : ''} ${typeof b === 'string' ? b : b && b.get ? 'form_id=' + (b.get('form_id') || b.get('fid')) : ''}`;
     const r = await go.call(this, efb_plain_ids_efb(url), b ? Object.assign({}, opt, { body: body(b) }) : opt);
     const fid = (/[a-z0-9]zq(\d+)q/i.exec(said) || /\b(?:form_id|fid)\\?["']?[:=]\\?["']?(\d+)/.exec(said) || [])[1];
     if (/Emsfb\/v1\//.test(said) && efb_own_efb[fid]) {
@@ -2836,6 +2836,8 @@ async function response_fill_form_efb(res ,form_id=0) {
   if (res.data && res.data.field_id && res.data.row_index !== undefined && res.data.row_index !== null && window.EFBRepeater) {
     try { const rptVid = window.EFBRepeater.fieldAt(form_id, res.data.field_id, res.data.row_index); if (rptVid) res.data.field_id = rptVid; } catch (e) {}
   }
+  // The owner changed the form while this page was open: what is missing is not on it. The answers come back after the reload.
+  if (res.data && res.data.changed && res.data.field_id && ![String(res.data.field_id).replace(/_r\d+$/, ''), res.data.row_id || ''].every((id) => id === '' || efb_rows_efb(form_id).some((r) => r && r.id_ === id))) { res.data.m += `<br><bdi>${efb_esc_text_efb(res.data.changed)}</bdi>`; efb_back_keep_efb(); }
   if (res.data && res.data.code === 'efb_empty_form' && efb_empty_form_inline_efb(form_id, res.data.m)) return; // QA r6 G3-1
   if (res.data.success == true) {
     efb_hide_submit_ajax_badge_efb(form_id);
@@ -6383,7 +6385,8 @@ function efb_invalid_step_efb(form_id, first_id, only) {
   const id = items.length ? items[0].id : first_id;
   if (!id || id === 'null') return;
   smoothy_scroll_postion_efb(id, form_id);
-  const t = efb_field_target_efb(form_id, id);
+  const t = efb_field_target_efb(form_id, id), mx = t && t.closest && t.closest('.t-matrix[data-id]');
+  if (mx) smoothy_scroll_postion_efb(mx.id, form_id); // a long Matrix: to the row that is missing, not to its first one
   if (t) { try { t.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } }
 }
 

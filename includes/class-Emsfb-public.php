@@ -3421,7 +3421,8 @@ public function check_nonce_permission_efb($request) {
 							}
 						}
 					}
-					$response = [ 'success' => false, 'm' => $_req_msg, 'field_id' => $_req_check['missing_field'] ?? '' ];
+					$response = [ 'success' => false, 'm' => $_req_msg, 'field_id' => $_req_check['missing_field'] ?? '', 'changed' => $this->lanText['vrfRefresh'] ?? '' ]; // said when the open page has no such field or row
+					if ( isset( $_req_check['missing_row_id'] ) ) $response['row_id'] = $_req_check['missing_row_id'];
 					// F09: a field of a repeater row: its own id and the row (row_index from 0), "%1$s in row %2$s is required."
 					$rpt_at_efb = !empty($rpt_virtual_efb) ? \Emsfb\Repeater::locate($response['field_id'], $rpt_virtual_efb) : null;
 					if ($rpt_at_efb) {
@@ -9860,7 +9861,7 @@ public function check_nonce_permission_efb($request) {
 			if (!is_array($row) || empty($row['id_']) || !is_scalar($row['id_'])) continue;
 			$type = strtolower((string) (is_scalar($row['type'] ?? null) ? $row['type'] : ''));
 			$value = $row['value'] ?? '';
-			if ($type === 'r_matrix' && isset($row['id_ob']) && is_scalar($row['id_ob']) && is_scalar($value) && trim((string) $value) !== '') $matrix_rows[$row['id_'] . '|' . $row['id_ob']] = true;
+			if (($row['type'] ?? '') === 'r_matrix' && isset($row['id_ob']) && is_scalar($row['id_ob']) && is_scalar($value) && trim((string) $value) !== '') $matrix_rows[$row['id_'] . '|' . $row['id_ob']] = true;
 			if (in_array($type, $checkbox_types, true) && !empty($row['id_ob'])) {
 				$submitted_ids[$row['id_']] = true;
 			} elseif ((in_array($type, $radio_types, true) || $type === 'yesno') && !empty($row['id_ob'])) {
@@ -9884,12 +9885,15 @@ public function check_nonce_permission_efb($request) {
 			if (in_array($type, $plan_locked, true)) continue;
 			$required = $field['required'] ?? false;
 			$is_required = $required === true || $required === 1 || $required === '1' || $required === 'true';
-			// A Matrix with req_rows wants an answer in each row; the first one missing is named (efb_matrix_missing_efb() on the page).
-			if ($is_required && $type === 'table_matrix' && in_array($field['req_rows'] ?? 0, [1, '1', true], true)) {
+			// A Matrix is answered by its rows as they are stored, one of them, or each with req_rows: the first one missing is named (efb_matrix_missing_efb() on the page).
+			if ($is_required && $type === 'table_matrix') {
+				unset($submitted_ids[$field['id_']]);
 				foreach ($form_fields_array as $r) {
-					if (!is_array($r) || ($r['type'] ?? '') !== 'r_matrix' || (string) ($r['parent'] ?? '') !== (string) $field['id_'] || isset($matrix_rows[$field['id_'] . '|' . ($r['id_'] ?? '')])) continue;
+					if (!is_array($r) || ($r['type'] ?? '') !== 'r_matrix' || (string) ($r['parent'] ?? '') !== (string) $field['id_']) continue;
+					if (isset($matrix_rows[$field['id_'] . '|' . ($r['id_'] ?? '')])) { $submitted_ids[$field['id_']] = true; continue; }
+					if (!in_array($field['req_rows'] ?? 0, [1, '1', true], true)) continue;
 					$row_name = is_scalar($r['value'] ?? '') ? trim((string) ($r['value'] ?? '')) : '';
-					return ['valid' => false, 'missing_field' => $field['id_'], 'missing_row' => $row_name, 'missing_name' => implode(' › ', array_filter([$field['name'] ?? '', $row_name], 'strlen'))];
+					return ['valid' => false, 'missing_field' => $field['id_'], 'missing_row' => $row_name, 'missing_row_id' => $r['id_'] ?? '', 'missing_name' => implode(' › ', array_filter([$field['name'] ?? '', $row_name], 'strlen'))];
 				}
 			}
 			if ($is_required && !isset($submitted_ids[$field['id_']])) {

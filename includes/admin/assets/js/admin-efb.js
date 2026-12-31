@@ -3090,7 +3090,7 @@ let change_el_edit_Efb = (el) => {
         postId = document.getElementById(`${id}${postId}`)
         if(postId) postId.classList.toggle('required');
 
-        document.getElementById('matrixRowsEfb')?.classList.toggle('d-none', valj_efb[indx].required != 1);
+        document.getElementById('matrixRowsEfb')?.classList.toggle('d-none', !efb_may_be_required_efb(valj_efb[indx]));
         // Toggle customRequiredMsgWrapper visibility with fade animation
         const customMsgWrapper = document.querySelector('.customRequiredMsgWrapper');
         if(customMsgWrapper) {

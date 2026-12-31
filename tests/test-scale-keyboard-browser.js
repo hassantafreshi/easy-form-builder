@@ -39,7 +39,7 @@ $t->valj_efb = array((object) array('id_'=>'r1','parent'=>'m1','value'=>'Speed')
 $lab = function ($id, $s) { return '<label id="' . $id . '_labG">' . $s . '</label><small id="' . $id . '_-message"></small>'; };
 $wrap = function ($id, $h) { return '<div class="efbField" id="' . $id . '">' . $h . '</div>'; };
 echo $wrap('p5', $lab('p5', 'How easy') . $t->pointer5_el_pro_efb(true, $o(array('id_'=>'p5')), 9, 'Stars')) . $wrap('p10', $lab('p10', 'Recommend') . $t->pointer10_el_pro_efb(true, $o(array('id_'=>'p10')), 9))
-  . $wrap('m1', $t->table_matrix_el_pro_efb('table_matrix', $o(array('id_'=>'m1')), 'm1', 'start', true, '', $lab('m1', 'Rate'), '', '', 9, array('','','','col-md-12'), 'Stars') . '</div>')
+  . $wrap('m1', $t->table_matrix_el_pro_efb('table_matrix', $o(array('id_'=>'m1','req_rows'=>1)), 'm1', 'start', true, '', $lab('m1', 'Rate'), '', '', 9, array('','','','col-md-12'), 'Stars') . '</div>')
   . $wrap('d5', $lab('d5', 'Off') . $t->pointer5_el_pro_efb(true, $o(array('id_'=>'d5','disabled'=>1)), 9, 'Stars'));`;
 const HTML = execFileSync('php', ['-r', PHP, path.join(ROOT, 'includes/class-Emsfb-formbuilder.php')], { encoding: 'utf8' });
 const JS = fs.readFileSync(path.join(ROOT, 'includes/admin/assets/js/pro_els-efb.js'), 'utf8');

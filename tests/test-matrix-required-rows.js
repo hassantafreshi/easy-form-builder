@@ -56,6 +56,9 @@ const bad = (p) => p.evaluate(() => [...document.querySelectorAll('[role="radiog
   check('an empty answer, one for another field or of another shape is no answer', !s[1].valid && s[1].missing_row === 'Price' && s[2].missing_row === 'Taste' && s[3].missing_row === 'Taste', s);
   check('not shown on this plan: not asked for; an unreadable key: one row; no rows: as before', s[4].valid && s[5].valid && !s[6].valid && s[6].missing_row === undefined, s);
 
+  const u = server([[F({ req_rows: 1 }), [A('mx', 'q1'), A('mx', 'q2', '3', 'R_MATRIX'), A('mx', 'q3')]], [F({}), [A('mx', 'q1', '3', 'R_Matrix')]], [F({}), [A('mx', 'nothere')]], [F({}), [A('mx', 'q1', '3', 'text')]], [F({}), [A('mx', 'q2')]]]);
+  check('a row counts only as it is stored: its own type and a row of this Matrix', !u[0].valid && u[0].missing_row === 'Price' && u[0].missing_row_id === 'q2' && !u[1].valid && !u[2].valid && !u[3].valid && u[4].valid, u);
+
   /* the sentence follows the visitor, by keyboard, with the owner's own words, in steps, right to left */
   let x = await open(mx({ req_rows: 1, customRequiredMsg: 'Please rate it' }));
   await x.press(); check('the owner\'s own sentence, with the row', await msg(x.p) === 'Taste: Please rate it', await msg(x.p));
@@ -83,6 +86,20 @@ const bad = (p) => p.evaluate(() => [...document.querySelectorAll('[role="radiog
   const list = () => x.p.evaluate(() => { const e = document.querySelector('.efb-errsum:not(.d-none)'); return e ? [...e.querySelectorAll('a')].map((l) => l.textContent).join() : ''; });
   check('the list of errors goes on to it as well', await list() === 'Quality: رفتار چطور بود؟ این فیلد ضروری است.', await list());
   await star(x.p, 'q2', 3); await x.p.waitForTimeout(100); check('and goes away with the last answer', await list() === '' && await msg(x.p) === '', await list()); await end('rtl', x);
+  /* a long Matrix on a phone: the row that is missing is in sight, not the first one */
+  const many = Array.from({ length: 14 }, (_, i) => 'Question ' + (i + 1));
+  x = await open([{ id_: 'nm', type: 'text', name: 'Name' }, ...mx({ req_rows: 1 }, many)]); await x.p.setViewportSize({ width: 375, height: 700 });
+  for (let i = 1; i <= 14; i++) if (i !== 11) await star(x.p, 'q' + i, 3);
+  await x.press('#btn_send_efb', 2500);
+  const at = await x.p.evaluate(() => { const r = document.getElementById('q11').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; });
+  check('a long Matrix on a phone: the missing row is on the screen', await on(x.p) === 'q11' && at[0] > 0 && at[1] < at[2], at); await end('long', x);
+
+  /* the owner added a row while the page was open */
+  x = await open(mx({}));
+  const told = (d) => x.p.evaluate((d) => { let m = ''; const f = window.efb_server_field_efb, k = window.efb_back_keep_efb; window.kept = 0; window.efb_back_keep_efb = () => { window.kept++; }; window.efb_server_field_efb = (i, r) => { m = r.m; return true; }; response_fill_form_efb({ success: true, data: d }, 91); window.efb_server_field_efb = f; window.efb_back_keep_efb = k; return [m, window.kept]; }, d);
+  const no = { success: false, m: '<b>New</b>: This field is required.', field_id: 'mx', row_id: 'q9', changed: 'This form was updated. <i>Reload</i>.' };
+  check('a row that is not on the open page: the form has changed, the answers are kept for the reload', JSON.stringify(await told(no)) === JSON.stringify([no.m + '<br><bdi>This form was updated. &lt;i&gt;Reload&lt;/i&gt;.</bdi>', 1]), await told(no));
+  check('the same for a field; one that is there needs no such word', (await told({ ...no, field_id: 'new', row_id: undefined }))[0].includes('updated') && (await told({ ...no, row_id: 'q2' }))[0] === no.m && (await told({ ...no, row_id: undefined }))[0] === no.m); await end('changed', x);
   await b.close();
 
   /* 3 */
@@ -91,12 +108,16 @@ const bad = (p) => p.evaluate(() => [...document.querySelectorAll('[role="radiog
   const r = await h.page.evaluate(async () => {
     const wait = () => new Promise((ok) => setTimeout(ok, 400)), row = () => valj_efb.find((z) => z.id_ === 'mx'), out = { fresh: efbBuilderApi.newItems('table_matrix')[0].req_rows, opened: 'req_rows' in row() };
     const sw = document.createElement('button'); sw.id = 'matrixRowsEl'; sw.dataset.id = 'mx-id'; sw.className = 'active'; document.body.append(sw);
-    change_el_edit_Efb(sw); await wait(); out.on = row().req_rows; sw.className = ''; change_el_edit_Efb(sw); await wait(); out.off = row().req_rows; return out;
+    change_el_edit_Efb(sw); await wait(); out.on = row().req_rows; sw.className = ''; change_el_edit_Efb(sw); await wait(); out.off = row().req_rows;
+    const may = (o, rules) => { valj_efb[0].logic_rules = rules; return efb_may_be_required_efb(Object.assign({ id_: 'mx' }, o)); }, rule = (type, target) => [{ id: 'r1', actions: [{ type, target }] }];
+    out.may = [may({ required: 1 }), may({ required: 0 }), may({ required: 0 }, rule('set_required', 'mx')), may({}, rule('set_required', 'nm')), may({}, rule('show_field', 'mx')), may({}, [null, {}])].join(); return out;
   });
   check('a new Matrix has the key, an opened old one not; the switch sets it and takes it back', r.fresh === 1 && r.opened === false && r.on === 1 && r.off === 0, r);
+  check('the switch is there too when only a rule makes the Matrix required', r.may === 'true,false,true,false,false,false', r.may);
   await h.browser.close();
   const src = (f) => fs.readFileSync(path.join(L.ROOT, 'includes/admin/assets/js', f), 'utf8');
   check('the key is set in one place only, where a new Matrix gets its first rows', (src('admin-efb.js').match(/req_rows = 1;/g) || []).length === 1 && !/req_rows\s*=[^=]/.test(src('val-efb.js')));
+  check('to a screen reader every row is required only when it is', /!empty\(\$vj->required\) && \(\$vj->req_rows \?\? 0\) == 1 \? ' aria-required/.test(fs.readFileSync(path.join(L.ROOT, 'includes/class-Emsfb-formbuilder.php'), 'utf8')));
   const tpl = JSON.parse(fs.readFileSync(path.join(L.ROOT, 'includes/data/field-templates-efb.json'), 'utf8')).templates.table_matrix.rows[0];
   check('the server\'s copy of the new field has it too', tpl.req_rows === 1, tpl);
   done();

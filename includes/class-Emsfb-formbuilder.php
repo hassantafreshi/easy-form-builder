@@ -1667,7 +1667,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$disabled_preview,
 				$disabled,
 				$form_id,
-				!empty($vj->required) ? ' aria-required="true"' : ''
+				!empty($vj->required) && ($vj->req_rows ?? 0) == 1 ? ' aria-required="true"' : '' // else one row is enough
 			), $star);
 		}
 

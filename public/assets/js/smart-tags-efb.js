@@ -633,7 +633,7 @@
   function matchOption(options, v) {
     var n = norm(v);
     if (n === '') return null;
-    var order = [function (o) { return norm(o.value) !== '' && norm(o.value) === n; }, function (o) { return norm(o.id) === n; }, function (o) { return norm(o.label) === n; }];
+    var order = [function (o) { return norm(o.value) !== '' && norm(o.value) === n; }, function (o) { return norm(typeof efb_plain_ids_efb === 'function' ? efb_plain_ids_efb(o.id) : o.id) === n; }, function (o) { return norm(o.label) === n; }];
     for (var k = 0; k < order.length; k++) for (var i = 0; i < options.length; i++) if (order[k](options[i])) return options[i];
     return null;
   }
