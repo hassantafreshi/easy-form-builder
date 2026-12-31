@@ -75,6 +75,27 @@ const EFB_CALC_DIR = process.env.EFB_CALC_DIR || require('path').join(__dirname,
   await page.waitForTimeout(800);
   const canvas = await page.evaluate(() => ({ out: !!document.querySelector('#dropZoneEFB #tot_out[role="status"][aria-live="polite"]'), lo: !!document.querySelector('#dropZoneEFB #rg_lo'), hi: !!document.querySelector('#dropZoneEFB #rg_hi') }));
   c.check('the canvas draws the calc output and the two-handle slider', canvas.out && canvas.lo && canvas.hi, canvas);
+  // The panel: a formula with signs it does not know takes the place of the old one, as an unfinished one does.
+  const cid = await page.evaluate(async () => {
+    const f = efbBuilderApi.getForm().slice(0, 2), [n] = efbBuilderApi.newItems('number'), [x] = efbBuilderApi.newItems('calc');
+    n.id_ = 'price'; n.dataId = 'price-id'; x.formula = '{price}';
+    f.push(Object.assign(n, { step: 1 }), Object.assign(x, { step: 1 }));
+    await efbBuilderApi.setForm(f, { render: true });
+    efbBuilderApi.openSettings(x.id_);
+    return x.id_;
+  });
+  await page.waitForTimeout(500);
+  const panel = await page.evaluate(async (id) => {
+    const b = document.getElementById('calcFormulaEl'), out = [];
+    for (const v of ['{price}*2', '{price} < 5']) {
+      b.value = v; b.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise((d) => setTimeout(d, 260));
+      const r = valj_efb.find((x) => x.id_ === id);
+      out.push([r.formula, r.formula_err || '', b.value, document.getElementById('calcFormulaErrEl').textContent !== '']);
+    }
+    return out;
+  }, cid);
+  c.check('a formula with "<" is stored, marked and said, the old one is gone', JSON.stringify(panel) === JSON.stringify([['{price}*2', '', '{price}*2', false], ['{price} ＜ 5', '1', '{price} ＜ 5', true]]), panel);
   c.check('no page errors', h.errors.length === 0, h.errors);
   await h.browser.close();
   c.done();

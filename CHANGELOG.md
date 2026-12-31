@@ -12,6 +12,9 @@ state / city lists and Chart.js come with the plugin instead of from Google and 
 WordPress.org is not affected; to upload the zip by hand, PHP's `upload_max_filesize` and `post_max_size` have to be
 larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
 
+* Fixed: a new formula of a calculation with a sign it does not know (<, a quotation mark, €) is stored as it was typed and said
+  at each save, like an unfinished one. The save went through while the old formula, and an old price with it, stayed in force.
+  Such signs are kept as signs that look like them. Test: `tests/test-calc-save-roundtrip.php`, `tests/test-ap-calc.js`.
 * Fixed: with two country, state or city lists in a form, a choice renamed, deleted, given a price or set as default in the
   second one's panel changed the first list, without a word: both hold the same codes. Test: `tests/test-builder-two-same-lists.js`.
 * Fixed: a state or city name corrected in the settings panel right after another country or state was chosen is stored; the

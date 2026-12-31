@@ -61,7 +61,7 @@ for (let i = 0; i < 400; i++) nums.push({ raw: raws[i % raws.length] + (i % 11 =
 // Save rule of every F04 key (EFBCalc.sanitizeKey = Calc::sanitize_key) and the formula problems of whole forms.
 const keyVals = ['0.5', '۰٫۵', '0', '-1', '5', '1000000000', '0.0000001', '2', '6', '7', '', ' ', 'group', 'GROUP', 'none', '.', ',', 'momayez', '٫', '٬', "'", 'space', 'apos', 'arabic', 'auto', 'native', 'latin',
   'form', 'x', '1', 'true', 'on', true, false, 0, 1, 2.5, null, 'visible', 'hidden', 'zero', 'blank', 'single', 'dual', 'kg', 'تومان', '<b>$</b>', 'a"b<c>d`e', 'x'.repeat(30), 'line\nbreak\ttab',
-  '({price}+50)*{qty}', 'round({a}/3,2)', '{a} > 1', '۱۲+{a}', '{a}%2', "alert('x')", '{field:a}*1.5', '1'.repeat(2100), '-12.5', '1e5', '12abc', '٣٫٥'];
+  '({price}+50)*{qty}', 'round({a}/3,2)', '{a} > 1', '۱۲+{a}', '{a}%2', "alert('x')", '{field:a}*1.5', '1'.repeat(2100), '-12.5', '1e5', '12abc', '٣٫٥', '{a}*3 "euro"', '{a}*3 €', '{a} قیمت 😀 \\ & @!x @efb@ =|~`'];
 const keyCases = [];
 ['num_step', 'num_decimals', 'num_format', 'num_dec_sep', 'num_grp_sep', 'num_digits', 'num_prefix', 'num_suffix', 'num_currency', 'num_max_zero', 'formula', 'formula_err', 'calc_show', 'calc_empty', 'calc_as_price', 'range_mode', 'calc']
   .forEach((k) => keyVals.forEach((v) => keyCases.push([k, v, k === 'calc' ? 'option' : 'number'])));

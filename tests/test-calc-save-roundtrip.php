@@ -158,6 +158,11 @@ foreach (array('{a} > 1' => 'a comparison with >', '{a}%2' => 'a % sign', '"x"' 
 	// null: the payload itself does not survive the transport (the builder refuses " < > before that).
 	t('an injected formula is not stored as sent: ' . $why, $o !== null && $o[3]['formula'] === $bad, false);
 }
+foreach (array('{a} < 5' => '{a} ＜ 5', '{a}*3 & \'euro\'' => '{a}*3 ＆ ＇euro＇', '{a}*3 €' => '{a}*3 €', '<script>alert(\'1\')</script>{a}%2 @efb@ @!' => '＜script＞alert(＇1＇)＜/script＞{a}％2 ＠efb＠ ＠！') as $bad => $kept) {
+	$o = save_and_read($fn, builder_payload(form_with(array(fld('a', array('type' => 'number')), fld('c', array('type' => 'calc', 'formula' => $bad))))));
+	t('signs outside the grammar: the text is kept as an unfinished formula, harmless: ' . $bad, array($o[3]['formula'], $o[3]['formula_err'] ?? '', preg_match('/[<>"\'`\\\\&%@!=]/', $o[3]['formula'])), array($kept, '1', 0));
+	t('... and stays the same when it is saved again', save_and_read($fn, builder_payload($o))[3]['formula'], $kept);
+}
 $o = save_and_read($fn, builder_payload(form_with(array(fld('c', array('type' => 'calc', 'formula' => str_repeat('1+', 1001) . '1'))))));
 t('a formula over 2000 characters is emptied', $o[2]['formula'], '');
 

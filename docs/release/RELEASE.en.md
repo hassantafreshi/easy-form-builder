@@ -119,7 +119,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | arabicdatepicker.zip | AdnADP | 1.0.4 | 4.3.1 | 189141 | `ef542c43f37ac44c43759c7df8b93477dfb65402240b4ceb00e46a11d3872e55` | changed |
    | autofill.zip | AdnATF | 1.0.1 | 4.3.1 | 851120 | `9c9e1f9237633b0ad201a49a518af3324c12e6b4df6390099a5ec508ded7d2ad` | changed |
    | booking.zip | AdnBEF | - | 4.4.0 | 6497 | `2a86586ea124d868e465c5d6eaaa9350fd6627b923a4ae0754975fa3a88ed23f` | new |
-   | calc.zip | AdnCLC | - | 4.4.0 | 78950 | `2033856f86511d62c3c0db3edd8159b4b5ba72e671ef4dac0a97fc4b66887224` | new |
+   | calc.zip | AdnCLC | - | 4.4.0 | 79162 | `f269b346897fc5761df7ee6a483c09e13113614a092e9431b21dbe14a8ebd1ad` | new |
    | drawing-board.zip | AdnDRW | 1.0.1 | 4.4.0 | 19075 | `0658c383623cb9da71189bfc628f53b041ca7cae49c277f00f02d958061697eb` | new |
    | favorite-fields.zip | AdnFAV | 1.0.1 | 4.4.0 | 16154 | `f5e3e817fbcde7243f735db35a121f4848c9e199b2c57d27b1a42c192435f2c9` | new |
    | fill-blanks.zip | AdnFIB | 1.0.2 | 4.4.0 | 20702 | `b2f23884cef37065c7e91c06e518ddca6ee906761c4ef51f0e93c08b8df181f7` | new |
