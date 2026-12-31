@@ -501,7 +501,7 @@ class Admin {
         $date_chk_efb = class_exists('\\Emsfb\\Calendar') && is_array($valp) ? \Emsfb\Calendar::validate_rows($valp) : array('errors' => array(), 'warnings' => array());
         if ($date_chk_efb['errors']) return ['success' => false, 'm' => $date_chk_efb['errors'][0]['m'], 'code' => $date_chk_efb['errors'][0]['code'], 'path' => $date_chk_efb['errors'][0]['path'], 'errors' => $date_chk_efb['errors']];
         if (!empty($date_chk_efb['warnings'])) $save_warnings_efb = array_merge(isset($save_warnings_efb) ? $save_warnings_efb : array(), $date_chk_efb['warnings']);
-        if (\Emsfb\Form_Heal::nameless($valp[0]['formName'] ?? '')) $valp[0]['formName'] = \Emsfb\Form_Heal::nameless($name) ? \Emsfb\Form_Heal::no_name() : $name; // a form without a name could not be sent
+        if (class_exists('\Emsfb\Form_Heal') && \Emsfb\Form_Heal::nameless($valp[0]['formName'] ?? '')) $valp[0]['formName'] = \Emsfb\Form_Heal::nameless($name) ? \Emsfb\Form_Heal::no_name() : $name; // a form without a name could not be sent
         $valp = $efbFunction->sanitize_obj_msg_efb($valp);
         // F13: privacy keys follow the server rules (allow-lists, form type, existing email field).
         if (is_array($valp) && class_exists('\Emsfb\Privacy')) {
