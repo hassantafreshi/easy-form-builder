@@ -1247,10 +1247,28 @@ function efb_zero_why_efb(form_id, rows, sent) {
   let st = {}, any = false;
   try { st = window.EFBConditionalLogic.getState(Number(form_id)) || {}; } catch (e) { /* no rules */ }
   const out = [].concat(st.hidden_fields || [], st.ignored_fields || [], st.skipped_fields || []).map(String);
+  const said = (id) => sent.some((x) => x && String(x.id_).replace(/_r\d+$/, '') === id && String(x.value ?? '') !== '');
+  // The first typed answer a formula reads that is not there (a choice may be left out).
+  const open = (src, deep = 0) => {
+    for (const m of String(src || '').matchAll(/\{(?:field:)?([\w-]+)(?:\.([\w-]+))?/g)) {
+      const at = (id) => rows.find((y) => y && String(y.id_) === id) || {};
+      let x = m[1], g = at(x);
+      if (g.type === 'repeater' && at(m[2]).type && !out.includes(x) && String(g.min_rows ?? '1') !== '0') g = at(x = m[2]);
+      if (g.type === 'calc' && deep < 9) x = open(g.formula, deep + 1);
+      else if (!g.type || said(x) || out.includes(x) || /^(repeater|switch|yesNo|(pay|img|chl)?(radio|checkbox|select|multiselect))$/i.test(g.type)) x = '';
+      if (x) return x;
+    }
+    return '';
+  };
   for (const f of rows.slice(1)) {
     const calc = f && f.type === 'calc' && on(f.calc_as_price), id = f && String(f.id_);
     if (!f || !(calc || /^(prcfld|pay(Radio|Select|Checkbox|Multiselect))$/.test(f.type))) continue;
     any = true;
+    if (calc && !out.includes(id)) {
+      let no = open(f.formula);
+      try { no = no || (window.EFBCalc.evaluateForm(rows, sent, {})[id].value === '' ? id : ''); } catch (e) { /* the server says it */ }
+      if (no) return ['no_amount', no];
+    }
     if (calc || !on(f.required) || on(f.disabled) || on(f.hidden) || out.includes(id)) continue;
     const r = sent.find((x) => x && String(x.id_) === id);
     if (!r || (f.type === 'prcfld' && !rules.includes(`"target":"${id}"`) && !(parseFloat(efb_ascii_digits_efb(String(r.value || r.price || 0))) > 0))) return ['no_amount', id];

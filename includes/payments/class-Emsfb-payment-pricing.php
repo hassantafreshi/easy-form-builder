@@ -68,6 +68,7 @@ class Pricing {
 		}
 		$items = array();
 		$seen = array();
+		$near = ''; // the first field whose price is above 0 but rounds to 0 in this currency
 		foreach ( $rows as $row ) {
 			$id = isset( $row['id_'] ) && is_scalar( $row['id_'] ) ? (string) $row['id_'] : '';
 			if ( $id === '' || ! isset( $fields[ $id ] ) ) continue;
@@ -86,14 +87,14 @@ class Pricing {
 				case 'payCheckbox':
 					$opt = $ob !== '' && isset( $fields[ $ob ] ) ? $fields[ $ob ] : null;
 					if ( ! $opt || ( $opt['type'] ?? '' ) !== 'option' || (string) ( $opt['parent'] ?? '' ) !== $id ) return self::err( 'invalid_selection', $id );
-					$minor = self::price_minor( $opt, $currency, $gateway );
+					$minor = self::price_minor( $opt, $currency, $gateway, $near );
 					if ( $minor === null ) return self::err( 'invalid_selection', $id );
 					$items[] = self::item( $id . ( $ftype === 'payCheckbox' ? '|' . $ob : '' ), $label . ': ' . (string) ( $opt['value'] ?? '' ), $minor, 'option' );
 					break;
 				case 'paySelect':
 					$opt = self::option_by( $fields, $id, $ob, isset( $row['value'] ) ? $row['value'] : null );
 					if ( ! $opt ) return self::err( 'invalid_selection', $id );
-					$minor = self::price_minor( $opt, $currency, $gateway );
+					$minor = self::price_minor( $opt, $currency, $gateway, $near );
 					if ( $minor === null ) return self::err( 'invalid_selection', $id );
 					$items[] = self::item( $id, $label . ': ' . (string) ( $opt['value'] ?? '' ), $minor, 'option' );
 					break;
@@ -110,7 +111,7 @@ class Pricing {
 					}
 					if ( empty( $picked ) && ( $texts || $ids ) ) return self::err( 'invalid_selection', $id );
 					foreach ( $picked as $oid => $opt ) {
-						$minor = self::price_minor( $opt, $currency, $gateway );
+						$minor = self::price_minor( $opt, $currency, $gateway, $near );
 						if ( $minor === null ) return self::err( 'invalid_selection', $id );
 						$items[] = self::item( $id . '|' . $oid, $label . ': ' . (string) ( $opt['value'] ?? '' ), $minor, 'option' );
 					}
@@ -118,7 +119,7 @@ class Pricing {
 				case 'prcfld':
 					$v = isset( $row['value'] ) && is_scalar( $row['value'] ) && (string) $row['value'] !== '' ? $row['value'] : ( isset( $row['price'] ) ? $row['price'] : '' );
 					if ( $v === '' ) break;
-					$minor = Money::from_decimal( $v, $currency, $gateway );
+					$minor = self::rounded( $v, $currency, $gateway, $id, $near );
 					if ( $minor === null || $minor < 0 ) return self::err( 'invalid_selection', $id );
 					$min = isset( $field['milen'] ) && is_numeric( $field['milen'] ) ? Money::from_decimal( (string) $field['milen'], $currency, $gateway ) : null;
 					$max = isset( $field['mlen'] ) && is_numeric( $field['mlen'] ) && (float) $field['mlen'] > 0 ? Money::from_decimal( (string) $field['mlen'], $currency, $gateway ) : null;
@@ -136,7 +137,7 @@ class Pricing {
 		if ( $cp !== null ) {
 			if ( empty( $cp['ok'] ) ) return self::err( $cp['error'], isset( $cp['field_id'] ) ? $cp['field_id'] : '' );
 			foreach ( $cp['items'] as $ci ) {
-				$minor = Money::from_decimal( $ci['value'], $currency, $gateway );
+				$minor = self::rounded( $ci['value'], $currency, $gateway, $ci['id'], $near );
 				if ( $minor === null || $minor < 0 ) return self::err( 'invalid_selection', $ci['id'] );
 				if ( $minor > 0 ) $items[] = self::item( $ci['id'], $ci['label'], $minor, 'calc' );
 			}
@@ -189,7 +190,7 @@ class Pricing {
 			'recurring'           => null,
 		);
 		$zero = ! empty( $ctx['zero'] );
-		if ( $q['total_minor'] <= 0 && ! $zero ) return self::err( 'no_amount' );
+		if ( $q['total_minor'] <= 0 && ( $near !== '' || ! $zero ) ) return self::err( 'no_amount', $near );
 		// Nothing priced at all: no fee, and a code is neither needed nor used.
 		if ( $q['total_minor'] > 0 ) $q = self::adjust( $q, $form0, isset( $ctx['coupon'] ) && is_array( $ctx['coupon'] ) ? $ctx['coupon'] : null, $gateway, array( 'free' => $zero ) );
 		if ( empty( $q['ok'] ) ) return $q;
@@ -202,7 +203,7 @@ class Pricing {
 			if ( is_array( $f ) && isset( $f['total_minor'] ) && is_int( $f['total_minor'] ) ) $q = $f;
 		}
 		if ( $zero && $q['total_minor'] <= 0 ) {
-			$bad = $q['total_minor'] < 0 ? array( 'no_amount', '' ) : self::zero_problem( $form, $rows, $ctx, $items );
+			$bad = $q['total_minor'] < 0 ? array( 'no_amount', '' ) : self::zero_problem( $form, $rows, $ctx, $items, $cp['items'] ?? array() );
 			if ( $bad ) return self::err( $bad[0], $bad[1] );
 		}
 		$q['hash'] = self::hash( $q );
@@ -210,14 +211,32 @@ class Pricing {
 	}
 
 	/** Why a total of 0 is not a free order, array( code, field id ), or null: a price that is not known, an empty required amount, nothing priced. */
-	private static function zero_problem( array $form, array $rows, array $ctx, array $items ) {
+	private static function zero_problem( array $form, array $rows, array $ctx, array $items, array $calc = array() ) {
 		$on = function ( $f, $k ) { return in_array( $f[ $k ] ?? '', array( true, 1, '1', 'true' ), true ); };
 		$pf = (string) ( $ctx['field_id'] ?? '' );
 		$rules = array();
 		foreach ( (array) ( $form[0]['logic_rules'] ?? array() ) as $ru ) {
 			if ( ! is_array( $ru ) || ( array_key_exists( 'enabled', $ru ) && empty( $ru['enabled'] ) ) ) continue;
-			foreach ( (array) ( $ru['actions'] ?? array() ) as $a ) if ( is_array( $a ) && in_array( $a['type'] ?? '', array( 'calculate', 'set_value', 'copy_value' ), true ) ) $rules[] = (string) ( $a['target'] ?? '' );
+			foreach ( (array) ( $ru['actions'] ?? array() ) as $a ) if ( is_array( $a ) && in_array( $a['type'] ?? '', array( 'calculate', 'set_value', 'copy_value' ), true ) ) $rules[ (string) ( $a['target'] ?? '' ) ][] = $a['type'] === 'calculate' ? (string) ( $a['value'] ?? '' ) : '';
 		}
+		$ids = array_column( array_slice( $form, 1 ), null, 'id_' );
+		$skip = array_map( 'strval', $ctx['skip'] ?? array() );
+		$said = array();
+		foreach ( $rows as $r ) if ( is_scalar( $r['id_'] ?? null ) && (string) ( $r['value'] ?? '' ) !== '' ) $said[ (string) $r['id_'] ] = true;
+		// The first typed answer a formula reads that is not there, '' when it has them all (a choice may be left out).
+		$open = function ( $src, $deep = 0 ) use ( &$open, $ids, $skip, $said ) {
+			preg_match_all( '/\{(?:field:)?([\w-]+)(?:\.([\w-]+))?/', $src, $m, PREG_SET_ORDER );
+			foreach ( $m as $t ) {
+				$x = $t[1];
+				// A field in the rows of a repeater, which has at least one row; the group may be hidden.
+				if ( isset( $t[2], $ids[ $t[2] ] ) && ( $ids[ $x ]['type'] ?? '' ) === 'repeater' && ! in_array( $x, $skip, true ) && (string) ( $ids[ $x ]['min_rows'] ?? '1' ) !== '0' ) $x = $t[2];
+				$ty = $ids[ $x ]['type'] ?? '';
+				if ( $ty === 'calc' && $deep < 9 ) $x = $open( (string) ( $ids[ $x ]['formula'] ?? '' ), $deep + 1 );
+				elseif ( $ty === '' || isset( $said[ $x ] ) || in_array( $x, $skip, true ) || preg_match( '/^(repeater|switch|yesNo|(pay|img|chl)?(radio|checkbox|select|multiselect))$/i', $ty ) ) $x = '';
+				if ( $x !== '' ) return $x;
+			}
+			return '';
+		};
 		$any = false;
 		foreach ( $form as $i => $f ) {
 			if ( $i < 1 || ! is_array( $f ) || ! isset( $f['id_'], $f['type'] ) || ! is_scalar( $f['id_'] ) ) continue;
@@ -229,9 +248,12 @@ class Pricing {
 			}
 			if ( ! in_array( $ty, self::PAY_TYPES, true ) && ! ( $ty === 'calc' && $on( $f, 'calc_as_price' ) ) ) continue;
 			$any = true;
-			if ( in_array( $id, array_map( 'strval', $ctx['skip'] ?? array() ), true ) ) continue;
-			$ruled = $ty === 'prcfld' && in_array( $id, $rules, true );
+			if ( in_array( $id, $skip, true ) ) continue;
+			$ruled = $ty === 'prcfld' && isset( $rules[ $id ] );
 			if ( ! empty( $ctx[ $ruled ? 'no_rules' : 'no_calc' ] ) && ( $ruled || $ty === 'calc' ) ) return array( 'price_not_computable', $id );
+			$no = $ty === 'calc' ? $open( (string) ( $f['formula'] ?? '' ) ) : ( $ruled && isset( $said[ $id ] ) ? $open( implode( ' ', $rules[ $id ] ) ) : '' );
+			if ( $no === '' && $ty === 'calc' && ! in_array( $id, array_map( 'strval', array_column( $calc, 'id' ) ), true ) ) $no = $id; // no result ("blank")
+			if ( $no !== '' ) return array( 'no_amount', $no );
 			if ( $ty === 'calc' ) continue;
 			$mine = array_values( array_filter( $rows, function ( $r ) use ( $id ) { return (string) ( $r['id_'] ?? '' ) === $id; } ) );
 			$shut = $on( $f, 'disabled' ) || $on( $f, 'hidden' );
@@ -514,10 +536,17 @@ class Pricing {
 		return null;
 	}
 
-	private static function price_minor( array $opt, $currency, $gateway ) {
+	private static function price_minor( array $opt, $currency, $gateway, &$near ) {
 		if ( ! isset( $opt['price'] ) || ( is_string( $opt['price'] ) && trim( $opt['price'] ) === '' ) ) return 0;
-		$m = Money::from_decimal( is_string( $opt['price'] ) ? trim( $opt['price'] ) : $opt['price'], $currency, $gateway );
+		$m = self::rounded( is_string( $opt['price'] ) ? trim( $opt['price'] ) : $opt['price'], $currency, $gateway, (string) ( $opt['parent'] ?? '' ), $near );
 		return $m === null || $m < 0 ? null : $m;
+	}
+
+	/** Money::from_decimal(); $near = the first field whose amount is above 0 but too small for the currency (0.001 EUR, 0.4 JPY): 0 is not its price. */
+	private static function rounded( $v, $currency, $gateway, $id, &$near ) {
+		$m = Money::from_decimal( $v, $currency, $gateway );
+		if ( $m === 0 && $near === '' && preg_match( '/[1-9]/', Money::latin_digits( (string) $v ) ) ) $near = $id;
+		return $m;
 	}
 
 	private static function item( $id, $label, $minor, $kind ) {

@@ -3640,8 +3640,10 @@ public function check_nonce_permission_efb($request) {
 				 * the checked answers); from here on it is sent like any other form. Without a payment every other one is refused. */
 				$free_efb = null;
 				if ($submission_type === 'payment' && !$gate_followup_efb && class_exists('\\Emsfb\\Payments\\Service')
-					&& !self::pay_fields_off_efb($form_fields_array, $efb_logic_result) && $this->legacy_gateway_blocked_efb($form_fields_array) === '') {
-					$free_efb = $this->pay_free_efb($form_fields_array, $validated_items, $request_data, isset($_ignored_set) && is_array($_ignored_set) ? array_keys($_ignored_set) : array());
+					&& !self::pay_fields_off_efb($form_fields_array, $efb_logic_result ?? null) && $this->legacy_gateway_blocked_efb($form_fields_array) === '') {
+					$pay_skip_efb = isset($_ignored_set) && is_array($_ignored_set) ? array_keys($_ignored_set) : array();
+					$validated_items = $this->closed_rows_efb($form_fields_array, $validated_items, $request_data, $pay_skip_efb, $efb_logic_result ?? null);
+					$free_efb = $this->pay_free_efb($form_fields_array, $validated_items, $request_data, $pay_skip_efb);
 					if ($free_efb) {
 						$submission_type = 'form';
 						$this->id = intval($request_data['id']);
@@ -3927,7 +3929,7 @@ public function check_nonce_permission_efb($request) {
 					 * visitor's answers hide or jumped over (computed here from the answers, never told by the page): no
 					 * payment is taken; the entry is stored as an ordinary one. payments/create for such a field is refused. A
 					 * request that names an order (payid; it skipped the form gate above) stays a payment. */
-					if ($submission_type === 'payment' && !$gate_followup_efb && self::pay_fields_off_efb($form_fields_array, $efb_logic_result)) {
+					if ($submission_type === 'payment' && !$gate_followup_efb && self::pay_fields_off_efb($form_fields_array, $efb_logic_result ?? null)) {
 						if ($this->pay_create_efb !== null) wp_send_json_success(array('success' => false, 'code' => 'pay_field_skipped', 'm' => esc_html($this->lanText['pleaseEnterVaildValue'] ?? 'Please enter valid values')), 200);
 						$submission_type = 'form';
 					}
@@ -7230,16 +7232,19 @@ public function check_nonce_permission_efb($request) {
 			$this->readonly_own_efb[$id] = $own;
 		}
 		if (!$this->readonly_own_efb) return $rows;
-		$out = array();
+		$out = $missing = array();
+		// An order has them, also when the request leaves them out: a price may be worked out from one.
+		if (($fields[0]['type'] ?? '') === 'payment') foreach ($fields as $i => $f) if ($i > 0 && empty($f['group']) && ($this->readonly_own_efb[$f['id_'] ?? ''] ?? '') !== '') $missing[(string) $f['id_']] = array('id_' => (string) $f['id_'], 'name' => $f['name'] ?? '', 'id_ob' => $f['id_'] . '_', 'amount' => (string) ($f['amount'] ?? '0'), 'type' => $f['type'], 'value' => $this->readonly_own_efb[$f['id_']], 'session' => '', 'form_id' => (string) (int) $this->id);
 		foreach ($rows as $row) {
 			$id = is_array($row) && isset($row['id_']) && is_scalar($row['id_']) ? (string) $row['id_'] : '';
+			unset($missing[$id]);
 			if (isset($this->readonly_own_efb[$id])) {
 				if ($this->readonly_own_efb[$id] !== '') $row['value'] = $this->readonly_own_efb[$id];
 				elseif (!$filled) continue;
 			}
 			$out[] = $row;
 		}
-		return $out;
+		return array_merge($out, array_values($missing));
 	}
 
 	private static function clean_number_efb($v) {
@@ -11027,6 +11032,42 @@ public function check_nonce_permission_efb($request) {
 		$to = $form[0]['email_to'] ?? '';
 		foreach ($rows as $r) if ($to !== '' && isset($r['id_'], $r['value']) && $r['id_'] == $to && is_string($r['value']) && is_email($r['value'])) $mail = $r['value'];
 		return $mail ?? '';
+	}
+
+	/**
+	 * What an order costs is never less than the stored form says: a field that counts for the price and that the visitor cannot
+	 * change (disabled; hidden, when no rule shows it and the page's address does not fill it) has the owner's value, whatever a
+	 * request sends for it or leaves out. The answers as they are when that makes no difference (or a look-up of API Autofill gave a hidden field its price).
+	 */
+	private function closed_rows_efb($form, $rows, $request_data, $skip, $logic) {
+		$on = static function ($f, $k) { return in_array($f[$k] ?? '', array(true, 1, '1', 'true'), true); };
+		$open = array_map('strval', array_merge($skip, (array) ($logic['written_fields'] ?? array())));
+		$sum = static function ($r) use ($form) { $q = \Emsfb\Payments\Pricing::quote($form, $r, array('zero' => true)); return isset($q['items']) ? array_sum(array_column($q['items'], 'total_minor')) : -1; };
+		$filled = !empty($form[0]['autofill_conditions']) && $sum($rows) > 0;
+		$opts = $own_rows = $at = array();
+		$used = '';
+		foreach ($form as $f) if (is_array($f) && ($f['type'] ?? '') === 'option') $opts[(string) ($f['parent'] ?? '')][(string) ($f['id_'] ?? '')] = $f + array('value' => '');
+		elseif (is_array($f) && ($f['type'] ?? '') === 'calc') $used .= $f['formula'] ?? '';
+		foreach ($form as $i => $f) {
+			$id = $i > 0 && is_array($f) && is_scalar($f['id_'] ?? null) ? (string) $f['id_'] : '';
+			if ($id === '' || in_array($id, $open, true) || (!preg_match('/^(prcfld|pay(Radio|Checkbox|Select|Multiselect))$/', $f['type'] ?? '') && !preg_match('/(\{(field:)?|\.)' . preg_quote($id, '/') . '[.}]/', $used))
+				|| (!$on($f, 'disabled') && ($logic || $filled || !$on($f, 'hidden') || !empty($f['prefill_key'])))) continue;
+			$set = array_filter(array_map('strval', array_filter((array) ($f['value'] ?? ''), 'is_scalar')), 'strlen');
+			if (!$set) continue;
+			$own = array();
+			foreach ($opts[$id] ?? array() as $oid => $o) if (in_array((string) $oid, $set, true) || in_array((string) $o['value'], $set, true)) $own[] = array('id_ob' => (string) $oid, 'value' => (string) $o['value']) + (isset($o['price']) ? array('price' => $o['price']) : array());
+			if (!isset($opts[$id])) $own[] = array('id_ob' => $id . '_', 'value' => $this->default_value_efb(array('value' => reset($set)) + $f, $form, $request_data));
+			elseif (preg_match('/multiselect$/i', $f['type'])) $own = array(array('ids' => implode(',', array_column($own, 'id_ob')), 'value' => implode('@efb!', array_column($own, 'value')) . '@efb!'));
+			$in = empty($f['group']) ? array(array()) : array();
+			foreach ($in ? array() : $rows as $r) if (($r['rg'] ?? '') === $f['group']) $in[$r['ri']] = array('rg' => $r['rg'], 'ri' => $r['ri']);
+			$at[$id] = true;
+			foreach ($in as $ri) foreach ($own as $o) $own_rows[] = $o + $ri + array('id_' => $id, 'name' => $f['name'] ?? '', 'amount' => (string) ($f['amount'] ?? '0'), 'type' => $f['type'], 'session' => '', 'form_id' => (string) (int) $request_data['id']);
+		}
+		if (!$own_rows) return $rows;
+		$last = ($rows ? end($rows)['type'] ?? '' : '') === 'w_link' ? array(array_pop($rows)) : array(); // the page's link stays last
+		$own_rows = array_merge(array_values(array_filter($rows, static function ($r) use ($at) { return !is_array($r) || !isset($at[(string) ($r['id_'] ?? '')]); })), $own_rows, $last);
+		$rows = array_merge($rows, $last);
+		return $sum($own_rows) > $sum($rows) ? $own_rows : $rows;
 	}
 
 	/** A payment form sent without a payment: Service::free()'s answer when the order costs nothing, else the visitor is told. payments/create and payments/quote of such an order are answered here. */

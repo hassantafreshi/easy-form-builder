@@ -77,7 +77,7 @@ script-filled request) and answers with the same code and `field_id`.
 | A character the provider refuses (field_schema `reject`) | Payplug Oney: "+" in the e-mail ("Email addresses cannot contain a plus sign (+)") | `payer_invalid` (`format: chars`) | V, field | "This payment method does not accept + in "Email". Please enter it without +, or choose another payment method." |
 | The provider refuses a payer value at create (format it alone knows) | Paymob, Payplug, Tap (mapped by `Result::because('payer_invalid', key)`) | `payer_invalid` | V, field | as above |
 | A required amount is empty or 0 | all | `no_amount` | V | "There is nothing to pay yet. Please choose an amount." An order that costs nothing is no error: the form is stored without a payment (PAY00 25.10) |
-| Sent without a payment although the order has a price | all | `pay_needed` | V | "Your payment has not been completed. Please pay before sending the form." |
+| Sent without a payment although the order has a price | all | `pay_needed` | V | "The amount was updated to %s. Please check and press Pay again." with the amount; the page shows it and Pay takes it ("Your payment has not been completed. …" when no amount is known, e.g. a subscription) |
 | Amount below the gateway minimum / above the maximum after calculation | all | `below_min` / `above_max` | V | "The amount must be at least %s." / "…at most %s." |
 | Donation outside the field's own range | all | `pwyw_out_of_range` | V | "Please choose a valid amount." |
 | Method not available for the amount | Mollie (method limits), Payplug (Oney 100–3,000 EUR), Xendit (channel limits) | `method_below_min` / `method_above_max` | V (before create) | "Oney 3x accepts amounts from €100.00. Please choose another payment method." |

@@ -388,6 +388,12 @@ class Service {
 		return self::fail( $quote['error'], $extra );
 	}
 
+	/** The page showed another amount (a price was changed meanwhile), or nothing to pay: what it costs now, for the page to show. */
+	private static function repriced( $code, array $q, $locale, $slug ) {
+		return array( 'm' => self::message( 'quote_changed', array( 'amount' => Money::format( $q['total_minor'], $q['currency'], $locale ?: ( function_exists( 'determine_locale' ) ? determine_locale() : '' ), $slug ) ) ),
+			'total_minor' => $q['total_minor'], 'currency' => $q['currency'] ) + self::fail( $code );
+	}
+
 	/**
 	 * PAY00 §8.7: the coupon of a quote / create request (coupon_code), checked on the stored form: null without a
 	 * code, ['error' => code] when it cannot be used, else the Pricing ctx coupon (with its id).
@@ -429,7 +435,7 @@ class Service {
 				if ( $used ) $q = Pricing::quote( $form, $rows, array( 'coupon' => $used ) + $c );
 			}
 			if ( empty( $q['ok'] ) ) return self::quote_fail( $q, '', $slug );
-			if ( $q['total_minor'] > 0 ) return self::fail( 'pay_needed' );
+			if ( $q['total_minor'] > 0 ) return self::repriced( 'pay_needed', $q, '', $slug );
 			if ( ! $best || $used ) $best = array( $q, $f, $gw, $slug );
 			if ( $used ) $coupon = $used;
 		}
@@ -538,10 +544,7 @@ class Service {
 			if ( $bad ) return $bad;
 		}
 		if ( isset( $a['expected_minor'] ) && $a['expected_minor'] !== null && $a['expected_minor'] !== '' && (int) $a['expected_minor'] !== (int) $quote['total_minor'] ) {
-			$r = self::fail( 'quote_changed', array( 'amount' => Money::format( $quote['total_minor'], $quote['currency'], $locale, $slug ) ) );
-			$r['total_minor'] = $quote['total_minor'];
-			$r['currency'] = $quote['currency'];
-			return $r;
+			return self::repriced( 'quote_changed', $quote, $locale, $slug );
 		}
 
 		$uid = Store::new_uid();

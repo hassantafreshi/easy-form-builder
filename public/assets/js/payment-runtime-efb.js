@@ -239,7 +239,7 @@
       var g = gw(el), fid = el.getAttribute('data-formid');
       // While that payment waits, or "Try again" is for it, the order stays that payment's.
       var kept = HELD[fid] || HELD[0] || (el._stored && el._retryable);
-      var qctx = { zero: !kept && !el._mustPay && !!root.efb_zero_why_efb, field_id: el.getAttribute('data-pf'), exponents: g.exponents, steps: g.steps, supports: { min_minor: g.min_minor || {}, max_minor: g.max_minor || {}, currencies: g.currencies || [] }, coupon: el._coupon || null };
+      var qctx = { zero: !kept && !!root.efb_zero_why_efb, field_id: el.getAttribute('data-pf'), exponents: g.exponents, steps: g.steps, supports: { min_minor: g.min_minor || {}, max_minor: g.max_minor || {}, currencies: g.currencies || [] }, coupon: el._coupon || null };
       var q = C().quote(s, sendRows(el.getAttribute('data-formid')), qctx);
       // §25.2: a code that no longer fits the order (its minimum, or it covers everything) is shown, not applied.
       if (!q.ok && el._coupon && /^coupon_/.test(q.error)) {
@@ -253,6 +253,10 @@
       el._cpnOff = !!q.couponOff;
       var why = q.ok && q.total_minor === 0 && !q.recurring && root.efb_zero_why_efb(fid, s, sendRows(fid));
       if (why && (why[1] || !q.items.length)) q = { ok: false, error: why[0], field_id: why[1] };
+      // The server's amount for these answers, where this page's prices are out of date: until something with a price changes.
+      el._key = JSON.stringify([q.error, q.field_id, q.items, q.coupon, q.total_minor]);
+      if (el._must && el._must.key !== el._key) { el._must = null; status(el, '', ''); }
+      if (el._must) q = el._must.q;
       el._q = q;
       if (el._zero && q.ok) { el._zero = false; status(el, '', ''); }
       var cur = q.currency || String((s[0] && s[0].currency) || '').toUpperCase();
@@ -566,11 +570,18 @@
    /** The order costs nothing now: core-efb.js sends the form as an ordinary one. */
    function isFree(fid) { var el = current(fid); return !!(el && refresh(el) && el._free); }
 
+   /** What it costs now, in the server's words: shown, and what Pay agrees to (expected_minor). Without an amount: Pay asks the server. */
+   function must(el, d) {
+      refresh(el);
+      el._must = { key: el._key, q: d.total_minor > 0 && d.currency ? { ok: true, currency: d.currency, items: [], subtotal_minor: d.total_minor, total_minor: d.total_minor } : { ok: false, error: 'pay_needed' } };
+      refresh(el);
+   }
+
    /** The server did not take a form sent without a payment: true when it is said here (beside Pay, at the field, the code). */
    function refused(d, fid) {
       var el = current(fid);
       if (!el || !d || !(d.code === 'pay_needed' || FIXABLE.test(d.code || '') || isEarlier(d))) return false;
-      if (d.code === 'pay_needed') el._mustPay = true; // until an answer changes
+      if (d.code === 'pay_needed') must(el, d);
       stay(el, fid);
       if (isEarlier(d)) { var was = wasOf(fid) || el; earlier(was, fid, was._last, d); return true; }
       if (/^coupon_/.test(d.code) && el._cpnRefused) { status(el, '', ''); el._cpnRefused(d.m); return true; }
@@ -602,7 +613,7 @@
       var c = firstChoice(el), at = (el._q || {}).field_id;
       status(el, T('noAmount'), 'error');
       el._zero = true;
-      if (at && (structure(el.getAttribute('data-formid')) || []).some(function (x) { return x && x.type === 'prcfld' && String(x.id_) === at; }) && fieldMessage(el, at, T('noAmount'))) return;
+      if (at && (structure(el.getAttribute('data-formid')) || []).some(function (x) { return x && !/^(calc|pay.+)$/.test(x.type) && String(x.id_) === at; }) && at !== el.getAttribute('data-pf') && fieldMessage(el, at, T('noAmount'))) return;
       if (c) c.focus();
    }
 
@@ -768,16 +779,15 @@
             return false;
          }
          // It costs nothing after all (this page could not know): sent as an ordinary form.
-         if (d.code === 'pay_free' && !el._mustPay && typeof post_api_forms_efb === 'function') {
+         if (d.code === 'pay_free' && typeof post_api_forms_efb === 'function') {
+            el._must = null;
             if (btn) { btn.removeAttribute('aria-busy'); btn.disabled = false; }
             delete data.payid;
             data.pay = extras(fid);
             post_api_forms_efb(data, fid);
             return false;
          }
-         if (d.code === 'quote_changed' && d.total_minor) {
-            el.querySelectorAll('[data-pf-total],[data-pf-amount]').forEach(function (n) { n.textContent = fmt(el, d.total_minor, d.currency); });
-         }
+         if (d.code === 'quote_changed') must(el, d);
          var m = d.m || (json && json.data && json.data.m) || (d.code === 'efb_rate_limited' ? T('rateLimited') : noWord());
          fail(m, d.field_id ? { field_id: d.field_id } : {}, d.code);
          // The server's payer check (or the provider refusing a payer value): the message at that field too.
@@ -838,7 +848,7 @@
    /** The field's last payment, for a request that wants to start another one; sure: he said twice that he has not paid. */
    var refOf = function (el) { return { uid: el._last.uid, sig: el._last.sig, sure: el._sure ? 1 : 0 }; };
    /** The answers were changed after a payment that did not go through: Pay sends the form, not the stored entry. */
-   function edited(el) { if (el._retryable) { el._retryable = false; el._stored = null; if (el._cpnAgain) el._cpnAgain(); } }
+   function edited(el) { el._changed = true; if (el._retryable) { el._retryable = false; el._stored = null; if (el._cpnAgain) el._cpnAgain(); } }
 
    /* ---- the answers of a payment that did not go through --- */
 
@@ -906,6 +916,7 @@
    function follow(el, p, fid, same) {
       el._last = { uid: p.uid, sig: p.sig };
       el._sure = 0;
+      el._changed = false;
       track(el);
       keepOpen(null);
       el._pollUntil = p.poll_until || 0;
@@ -1157,7 +1168,9 @@
       if (!el) return;
       var s = el.querySelector('[data-pf-status]');
       status(el, st.message || T('fail'), 'error');
-      if (st.can_retry && s) {
+      // Answers changed while we waited: Pay (or Submit) sends the form as it is now, the server closes that payment first.
+      if (el._changed) { el._retryable = true; edited(el); }
+      else if (st.can_retry && s) {
          // A new attempt for the same entry when the page knows the last one; else the form is sent again.
          el._retryable = !!el._last;
          var b = document.createElement('button');
@@ -1310,7 +1323,7 @@
    ['change', 'input', 'click', 'keyup'].forEach(function (t) { document.addEventListener(t, schedule, true); });
    ['change', 'input'].forEach(function (t) { document.addEventListener(t, function (e) {
       var n = e.isTrusted && e.target.closest ? e.target : null, body = n && n.closest('[id^="body_efb_"]');
-      if (body && (n.closest('[data-pf-other]') || !n.closest('.efb-pf,[data-pf-choose]'))) { TOUCHED[body.id.slice(9)] = true; body.querySelectorAll('.efb-pf[data-formid]').forEach(function (el) { el._mustPay = false; edited(el); }); }
+      if (body && (n.closest('[data-pf-other]') || !n.closest('.efb-pf,[data-pf-choose]'))) { TOUCHED[body.id.slice(9)] = true; body.querySelectorAll('.efb-pf[data-formid]').forEach(edited); }
    }, true); });
 
    root.EFBPay = {

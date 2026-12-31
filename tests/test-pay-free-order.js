@@ -17,7 +17,9 @@ const multi = [{ id_: 'mul', type: 'payMultiselect', name: 'Add-ons' }, opt('m0'
 const price = (x) => [Object.assign({ id_: 'amt', type: 'prcfld', name: 'Your price' }, x || {})];
 const R0 = { id_: 'rad', id_ob: 'r0', type: 'payRadio', value: 'Free ticket', price: '0' }, R1 = { id_: 'rad', id_ob: 'r1', type: 'payRadio', value: 'Adult', price: '0' };
 const all = { code: 'ALL', kind: 'percent', pct: 10000 }, half = { code: 'HALF', kind: 'percent', pct: 5000 }, fixed = { code: 'FIX', kind: 'fixed', amount_minor: 3000 };
-const rule = (type) => ({ logic: '1', logic_rules: [{ id: 'r', enabled: true, conditions: { items: [{ field_id: 'q' }] }, actions: [{ type, target: 'amt' }] }] });
+const qty = [{ id_: 'qty', type: 'number', name: 'Nights' }], sum = (x) => [Object.assign({ id_: 'cal', type: 'calc', calc_as_price: '1', name: 'Sum', formula: '{qty}*10' }, x || {})];
+const rep = () => [{ id_: 'rep', type: 'repeater', name: 'People' }, { id_: 'n', type: 'number', name: 'Nights', group: 'rep' }];
+const rule = (type, value) => ({ logic: '1', logic_rules: [{ id: 'r', enabled: true, conditions: { items: [{ field_id: 'q' }] }, actions: [{ type, target: 'amt', value }] }] });
 const F = (...parts) => base(parts[0] && !Array.isArray(parts[0]) && !parts[0].id_ ? parts.shift() : null).concat(...parts, [pf()]);
 // name, form, rows, ctx, wanted (0 = free, a number = that total, 'code' or 'code@field' = refused)
 const C = [
@@ -50,6 +52,17 @@ const C = [
   ['... and nobody can work out here', F(rule('calculate'), price()), [{ id_: 'amt', type: 'prcfld', value: '0' }], { no_rules: true }, 'price_not_computable@amt'],
   ['a required price a rule left empty', F(rule('set_value'), price({ required: '1' })), [], {}, 'no_amount@amt'],
   ['a calculation nobody can work out here', F([{ id_: 'cal', type: 'calc', calc_as_price: '1', name: 'Sum' }]), [], { no_calc: true }, 'price_not_computable@cal'],
+  ['a price of 0.001 is not 0', F(price()), [{ id_: 'amt', type: 'prcfld', value: '0.001' }], {}, 'no_amount@amt'],
+  ['... nor ۰٫۴ where the currency has no decimals', F({ currency: 'JPY' }, price()), [{ id_: 'amt', type: 'prcfld', value: '0.4' }], {}, 'no_amount@amt'],
+  ['... nor a choice of 0.4', F({ currency: 'JPY' }, [{ id_: 'rad', type: 'payRadio', name: 'T' }, opt('r0', 'rad', 'Adult', '0.4')]), [R0], {}, 'no_amount@rad'],
+  ['... beside a real price it is what it was', F(radio(), price()), [R1, { id_: 'amt', type: 'prcfld', value: '0.001' }], {}, 2500],
+  ['a calculation whose number is not filled in names it', F(qty, sum()), [], {}, 'no_amount@qty'],
+  ['... also through another calculation', F(qty, [{ id_: 'two', type: 'calc', formula: '{qty}*2' }], sum({ formula: '{two} + {q2.count}' })), [], {}, 'no_amount@qty'],
+  ['... also written {field:id}', F(qty, sum({ formula: '{field:qty}*10' })), [], {}, 'no_amount@qty'],
+  ['... also in the rows of a repeater', F(rep(), sum({ formula: '{rep.n}*10' })), [], {}, 'no_amount@n'],
+  ['... not when a rule hides that number', F(radio(), qty, sum()), [R0], { skip: ['qty', 'cal'] }, 0],
+  ['a price a rule works out from a number that is not filled in', F(rule('calculate', '{qty}*10'), qty, price()), [{ id_: 'amt', type: 'prcfld', value: '0' }], {}, 'no_amount@qty'],
+  ['... and from one that is', F(rule('calculate', '{qty}*10'), qty, price()), [{ id_: 'amt', type: 'prcfld', value: '0' }, { id_: 'qty', type: 'number', value: '0' }], {}, 0],
   ['a code that covers everything', F(radio()), [R1], { coupon: all }, 0],
   ['a fixed code above the order', F(radio()), [R1], { coupon: fixed }, 0],
   ['a code that covers half', F(radio()), [R1], { coupon: half }, 1250],
@@ -73,7 +86,7 @@ C.forEach((c, i) => t(c[0] + ' → ' + (c[4] === 0 ? 'free' : c[4]), say(got[i])
 // The page (its button): the quote and efb_zero_why_efb() of core-efb.js. It says what the server says for every order an
 // honest visitor can make; what only a changed request or a page without an add-on can send, the server alone refuses.
 const SERVER = ['two answers for one choice (free, then priced)', 'the "Other" answer of a priced choice has no price', 'a list, one answer that is not in it',
-  'the owner\'s price in a closed field is part of the order', '... also in a hidden one', 'the owner\'s closed, priced choice', '... and nobody can work out here', 'a calculation nobody can work out here'];
+  'the owner\'s price in a closed field is part of the order', '... also in a hidden one', 'the owner\'s closed, priced choice', '... and nobody can work out here', 'a calculation nobody can work out here', 'a price a rule works out from a number that is not filled in'];
 const src = require('fs').readFileSync(require('path').join(__dirname, '../public/assets/js/core-efb.js'), 'utf8');
 const fn = (name) => { const i = src.indexOf('\nfunction ' + name + '('); if (i < 0) throw new Error(name); return src.slice(i, src.indexOf('\n}', i) + 2); };
 let hidden = [];
@@ -83,10 +96,12 @@ const off = C.filter((c, i) => (say(page(cases[i])) === c[4]) === SERVER.include
 t('the page says the same as the server, and leaves only the ' + SERVER.length + ' changed requests to it', !off.length, off.map((c) => c[0]).join(', '));
 t('... which it would send as free, so the server is asked and refuses', C.every((c, i) => !SERVER.includes(c[0]) || (page(cases[i]).ok && !got[i].ok)));
 const off2 = plain.filter((c, i) => norm(js(c)) !== norm(got[C.length + i]));
-t('the quote itself is the same on both sides when 0 is not asked about', !off2.length);
+t('the quote itself is the same on both sides when 0 is not asked about', !off2.length, JSON.stringify(off2.map((c) => [js(c), got[C.length + plain.indexOf(c)]])));
 t('without the question a total of 0 stays "no amount" (payments/create never starts one)', plain.every((c, i) => C[i][4] !== 0 || !got[C.length + i].ok), '');
 const used = got[C.findIndex((c) => c[0] === 'a code that covers everything')], not = got[C.findIndex((c) => c[0] === 'nothing priced: the code is not used')];
 t('the free order says which code covered what; an order that was free anyway uses none', used.coupon.code === 'ALL' && used.discount_minor === 2500 && not.coupon === null);
+const rf = F(rep(), sum({ formula: '{rep.n}*10' })), answer = [{ id_: 'n_r0', type: 'number', value: '0' }]; // (the page's id of a field in a row)
+t('a number in the row of a repeater that says 0 is an answer', String(why(9, rf, [])) === 'no_amount,n' && String(why(9, rf, answer)) !== 'no_amount,n');
 // The older payment fields (their pages have no payment-core-efb.js): the form's own Submit when nothing is to be paid.
 const older = (rows, row0, type) => {
   const form = base(row0).concat(radio(), [{ id_: 'old', type: type || 'stripe' }]);

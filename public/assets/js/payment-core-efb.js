@@ -1029,9 +1029,12 @@
          }
          return null;
       };
+      // The first field whose amount is above 0 but rounds to 0 in this currency: 0 is not its price.
+      var near = '';
+      var rounded = function (v, id) { var m = fromDecimal(v, currency); if (m === 0 && !near && /[1-9]/.test(latinDigits(String(v)))) near = id; return m; };
       var priceMinor = function (opt) {
          if (!has(opt, 'price') || (typeof opt.price === 'string' && ptrim(opt.price) === '')) return 0;
-         var m = fromDecimal(typeof opt.price === 'string' ? ptrim(opt.price) : opt.price, currency);
+         var m = rounded(typeof opt.price === 'string' ? ptrim(opt.price) : opt.price, String(opt.parent || ''));
          return m === null || m < 0 ? null : m;
       };
       var items = [], seen = {};
@@ -1080,7 +1083,7 @@
          } else if (ftype === 'prcfld') {
             var v = has(row, 'value') && row.value != null && typeof row.value !== 'object' && String(row.value) !== '' ? row.value : (has(row, 'price') ? row.price : '');
             if (v === '') continue;
-            minor = fromDecimal(v, currency);
+            minor = rounded(v, id);
             if (minor === null || minor < 0) return err('invalid_selection', id);
             var isNum = function (x) { return x != null && x !== '' && !isNaN(Number(x)); };
             var min = isNum(field.milen) ? fromDecimal(String(field.milen), currency) : null;
@@ -1102,7 +1105,7 @@
             if (cv && !cv.ok) return err('price_not_computable', String(cr.id_));
             if (!cv || cv.value === '') continue;
             if (/^-/.test(cv.value) && /[1-9]/.test(cv.value)) return err('invalid_selection', String(cr.id_));
-            var cm = fromDecimal(cv.value, currency);
+            var cm = rounded(cv.value, String(cr.id_));
             if (cm === null || cm < 0) return err('invalid_selection', String(cr.id_));
             if (cm > 0) items.push(item(String(cr.id_), String(cr.name || ''), cm, 'calc'));
          }
@@ -1138,7 +1141,7 @@
          return recurringQuote(rec, items, subtotal, currency, form0, ctx, supports);
       }
       var q = { ok: true, currency: currency, items: items, subtotal_minor: subtotal, discount_minor: 0, coupon: null, fee_minor: 0, tax_minor: 0, tax_inclusive_minor: 0, total_minor: subtotal, recurring: null };
-      if (q.total_minor <= 0 && !ctx.zero) return err('no_amount');
+      if (q.total_minor <= 0 && (near || !ctx.zero)) return err('no_amount', near);
       if (q.total_minor > 0) q = adjust(q, form0, ctx.coupon || null, { free: !!ctx.zero });
       if (!q.ok) return q;
       // The page's other half: efb_zero_why_efb() (core-efb.js).

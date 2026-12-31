@@ -5,7 +5,9 @@
  *  2 the answers come back after a cancelled or failed payment: kept in this tab for that payment only, without passwords,
  *    files and signatures; Pay still pays the stored order until the visitor changes an answer; gone once it is paid;
  *  3 a saved multiple select, and a priced choice the owner ticked beforehand, are in the order;
- *  4 Pay with a total of 0: what is missing is said at its field first, then why nothing can be paid.
+ *  4 Pay with a total of 0: what is missing is said at its field first, then why nothing can be paid;
+ *  5 what is chosen now is what is paid: a price the owner changed meanwhile is shown and can be paid at once, and answers
+ *    changed while an earlier payment was waiting are an order of their own (the earlier one is named to the server).
  *
  * Run: node tests/test-pay-visitor-page.js   (EFB_CHROMIUM picks a browser build)
  */
@@ -58,7 +60,7 @@ const ORIGIN = 'https://site.example';
       window.sendBack_emsFormBuilder_pub = [];
       window.logicState = {};
       window.EFBConditionalLogic = { getState: () => window.logicState };
-      window.efb_pay_vars = { rest: location.origin + '/wp-json/Emsfb/v1/payments/', locale: 'en_US', gateways: { gwa: { label: 'GWA', mode: 'test', flows: ['redirect'], min_minor: {}, max_minor: {}, currencies: [] } }, text: { noAmount: 'There is nothing to pay yet.', noScript: 'Cannot pay', fail: 'Failed', tryAgain: 'Try again', returnedCancel: 'You came back', checking: 'Checking' } };
+      window.efb_pay_vars = { rest: location.origin + '/wp-json/Emsfb/v1/payments/', locale: 'en_US', gateways: { gwa: { label: 'GWA', mode: 'test', flows: ['redirect'], min_minor: {}, max_minor: {}, currencies: [] } }, text: { noAmount: 'There is nothing to pay yet.', noScript: 'Cannot pay', fail: 'Failed', tryAgain: 'Try again', askNow: 'Check again', notPaid: 'I have not paid, start again', returnedCancel: 'You came back', checking: 'Checking' } };
     }, { html, form, steps, fields });
     await page.addStyleTag({ content: JS('public/assets/css/payment-field-efb.css') });
     await page.addScriptTag({ content: JS('public/assets/js/payment-core-efb.js') });
@@ -180,6 +182,35 @@ const ORIGIN = 'https://site.example';
   t('4: … Pay is back as soon as there is a total', (await look()).slice(0, 2), [false, true]);
   t('4: … and the sentence gone', await page.evaluate(() => document.querySelector('[data-pf-status]').textContent), '');
   t('4: nothing was sent for a total of 0', page.calls.length, 0);
+  await page.close();
+
+  /* 5: what is chosen now is what is paid */
+  const radios = '<div id="r"><input type="radio" name="r" id="r0"><input type="radio" name="r" id="r1"></div>', sends = "document.getElementById('btn_send_efb').addEventListener('click', () => window.EFBPay.submit({ sid: 'sid1', id: 9 }, 9));";
+  page = await open({ form: form4, fields: radios, extra: sends });
+  const amount = () => page.evaluate(() => [...document.querySelectorAll('[data-pf-total],[data-pf-pay]')].map((n) => n.textContent.replace(/[^0-9.]/g, '')));
+  const pay = async (a) => { page.answers = { create: { success: true, data: a } }; page.calls.length = 0; await page.click('[data-pf-pay]'); await page.waitForTimeout(250); return page.calls.map((c) => [c.route, c.body.pay.expected_minor]); };
+  const dearer = (code, total_minor) => ({ success: false, code, m: 'Now ' + total_minor, total_minor, currency: 'EUR' });
+  await choose('r0', 'Child', '0'); await page.waitForTimeout(400);
+  t('5: the server says a free choice costs something now: said here', await page.evaluate((d) => [window.EFBPay.free(9), window.EFBPay.refused(d, 9), window.EFBPay.free(9), document.querySelector('[data-pf-status]').textContent], dearer('pay_needed', 1200)), [true, true, false, 'Now 1200']);
+  t('5: … the total and Pay read that price', await amount(), ['12.00', '12.00']);
+  t('5: … and Pay agrees to it', await pay(dearer('quote_changed', 1300)), [['create', 1200]]);
+  t('5: dearer once more: shown', await amount(), ['13.00', '13.00']);
+  t('5: … and the next Pay agrees to the new price, not to the one of this page', await pay(dearer('quote_changed', 1300)), [['create', 1300]]);
+  await choose('r1', 'Adult', '9'); await page.waitForTimeout(400);
+  t('5: another choice has its own price', await amount(), ['9.00', '9.00']);
+  page.answers = { status: Object.assign({}, st, { state: 'pending', total_minor: 2500 }) };
+  await open({ back: page, query: '?' + new URLSearchParams({ efb_pay: again.efb_pay, efb_ps: sig }), form: form4, fields: radios, extra: sends });
+  await page.waitForTimeout(400);
+  await page.click('#r1'); await choose('r1', 'Adult', '9');
+  page.answers.status = Object.assign({}, st, { state: 'failed', total_minor: 2500 });
+  page.answers.retry = { success: true, data: { success: true, state: page.answers.status } };
+  await page.evaluate(() => [...document.querySelectorAll('.efb-pf button')].filter((b) => b.offsetHeight && /start again/i.test(b.textContent)).pop().click());
+  await page.waitForTimeout(1500);
+  t('5: chosen anew while an earlier payment was waiting: once that is over, the price of the choice', await amount(), ['9.00', '9.00']);
+  t('5: … no "Try again" for the earlier order', await page.evaluate(() => [...document.querySelectorAll('.efb-pf button')].filter((b) => b.offsetHeight && /try again/i.test(b.textContent)).length), 0);
+  page.answers.create = { success: true, data: { success: true, pay: order } }; page.calls.length = 0;
+  await Promise.all([page.waitForURL(ORIGIN + '/provider'), page.click('[data-pf-pay]')]);
+  t('5: … Pay sends the form as it is now and names the earlier payment', page.calls.filter((c) => c.route !== 'status').map((c) => [c.route, c.body.pay.expected_minor, c.body.pay.prev && c.body.pay.prev.uid]), [['create', 900, again.efb_pay]]);
   await page.close();
 
   await browser.close();
