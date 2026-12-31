@@ -55,7 +55,14 @@ $cli = getenv('EFB_E2E_WPCLI') ?: 'wp';
 $wp = function ($code) use ($cli, $site) {
 	return trim((string) shell_exec($cli . ' eval ' . escapeshellarg($code) . ' --path=' . escapeshellarg($site) . ' --allow-root 2>/dev/null'));
 };
-$snap = function () use ($H, $opt, $meta) { $s = $H->ctl('site-snap', 'efb_e2e_r18%,WPLANG,usermeta:' . $meta); return is_array($s) ? $s : array(); };
+// What the plugin noted about its language packs follows from the site's language (efb_e2e_site_follows()): putting the language back
+// plans one more look, which writes its time at any later page load. It is no setting of the owner's.
+$snap = function () use ($H, $opt, $meta) {
+	$s = $H->ctl('site-snap', 'efb_e2e_r18%,WPLANG,usermeta:' . $meta);
+	if (!is_array($s)) return array();
+	foreach (array_keys((array) ($s['options'] ?? array())) as $n) if (strpos((string) $n, 'emsfb_language_packs_') === 0) unset($s['options'][$n]);
+	return $s;
+};
 $same = function ($a, $b) { return isset($a['row'], $b['row']) && $a['row'] == $b['row'] && $a['options'] == $b['options'] && ($a['usermeta'] ?? null) == ($b['usermeta'] ?? null); };
 $diff = function ($a, $b) {
 	$out = array();
