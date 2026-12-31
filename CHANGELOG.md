@@ -39,6 +39,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   Test: `tests/test-upload-old-page-http.php`.
 * Fixed: Send in the first second of a page with a required map says that the field is required, not that this part of the
   form is not available. The windows of the builder ("An auto-saved version exists", delete, duplicate) stand in the middle.
+* Fixed: a saved link that cannot be read at the moment (a cut line, too many requests from one address) was called expired. The
+  form now says why, and reloading the page tries the link again. After Back or a reload a password to type again is named.
 * Fixed: every file type a field lists is taken (`.webp`, `.m4a`, `.aac`, `.avi`, `.mkv`, `.rar`, `.7z`, `.tar`, `.tgz`, `.gz`,
   `.rtf`, `.csv`, `.bmp`, `.dotx`, `.pptm`): the browser goes by the extension, the server by the content as before.
 * Fixed: Send with a finished recording in a required recorder works; one that still runs or is paused ends and is sent; a

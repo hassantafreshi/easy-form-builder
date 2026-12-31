@@ -2395,7 +2395,7 @@ window.addEventListener('pagehide', function () {
     const kept = rows.length ? JSON.parse(efb_sendback_for_storage_efb(rows)) : [], tel = {};
     document.querySelectorAll('input.intlPhone').forEach((el) => { const i = efb_mobile_iti_efb(el), c = i && el.value !== '' ? i.getSelectedCountryData() : null; if (c && c.iso2) tel[el.id] = c.iso2; });
     // up: forms that were set up; hid: answers never kept (a password); tel: the country chosen at each phone box.
-    const x = { p: efb_back_page_efb(), t: Date.now(), rows: kept, up: Object.keys(efb_seen_forms_efb), sent: efb_back_sent_efb, hid: rows.filter((r) => !kept.some((k) => k.id_ === r.id_)).map((r) => r.id_), tel: tel };
+    const x = { p: efb_back_page_efb(), t: Date.now(), rows: kept, up: Object.keys(efb_seen_forms_efb), sent: efb_back_sent_efb, hid: rows.filter((r) => !kept.some((k) => k.id_ === r.id_)).map((r) => ({ id_: r.id_, name: r.name, form_id: r.form_id })), tel: tel };
     try { sessionStorage.setItem('efb_back', JSON.stringify(x)); } catch (e) { // too large: a signature is asked for again, by name
       x.rows.forEach((r) => { if (r.type === 'esign') r.value = ''; });
       sessionStorage.setItem('efb_back', JSON.stringify(x));
@@ -2463,10 +2463,11 @@ async function efb_restore_offline_answers_efb() {
     const head = structure[0];
     if (!back && (!(head.AfLnFrm === true || Number(head.AfLnFrm) === 1) || head.type === 'payment')) continue;
     if (back) await efb_files_shown_efb(fid, rows);
-    if (back) await efb_undo_defaults_efb(fid, rows.concat(back.hid.map((id) => ({ id_: id }))));
-    const skipped = await efb_apply_saved_rows_efb(fid, rows);
+    if (back) await efb_undo_defaults_efb(fid, rows.concat(back.hid));
+    const gone = back ? back.hid.filter((h) => Number(h.form_id) === fid && !(document.getElementById(`${h.id_}_`) || {}).value) : [];
+    const skipped = (await efb_apply_saved_rows_efb(fid, rows)).concat(gone.map((h) => h.id_));
     // S21: answers that could not be shown are named, so the visitor fills them in again.
-    const names = efb_skipped_names_efb(skipped, rows);
+    const names = efb_skipped_names_efb(skipped, rows.concat(gone));
     if (names) efb_draft_banner_efb(fid, efb_f11_text_efb('draftRestoredSome', 'Most of your saved answers were restored. Please fill in again: %s. Also enter files and passwords again.').replace('%s', names), 'info', false);
   }
 }
@@ -6852,12 +6853,19 @@ async function efb_draft_resume_efb() {
     const rest = (typeof efb_var !== 'undefined' && efb_var.rest_url) ? efb_var.rest_url : '/wp-json/';
     let rt = null;
     try { rt = window.EFBRuntime ? await window.EFBRuntime.prepare(fid) : null; } catch (e) { rt = null; }
-    let res = null;
+    let res = null, st = 0;
     try {
       const r = await fetch(rest + 'Emsfb/v1/forms/draft/load', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': rt ? rt.nonce : (efb_var.nonce || ''), 'sid': rt ? rt.sid : '' }, body: JSON.stringify({ form_id: fid, resume_token: token }) });
-      res = r.ok ? await efb_json_efb(r) : null;
+      st = r.status;
+      res = await efb_json_efb(r);
     } catch (e) { res = null; }
-    if (!res || !res.success) { efb_draft_banner_efb(fid, efb_f11_text_efb('draftInvalid', 'This link has expired or is not valid.'), 'error', false); continue; }
+    // Not now (too many requests, a cut line, a server error) is not "expired": the link stays, a reload tries it again.
+    if (!st || st === 429 || st >= 500) {
+      try { const u = new URL(location.href); u.searchParams.set('efb_resume', token); history.replaceState(history.state, '', u.toString()); } catch (e) {}
+      efb_draft_banner_efb(fid, st === 429 && res && res.message ? res.message : efb_f11_text_efb('offlineSend', 'Please ensure that you have a stable internet connection and try again.'), 'error', false);
+      continue;
+    }
+    if (st !== 200 || !res || !res.success) { efb_draft_banner_efb(fid, efb_f11_text_efb('draftInvalid', 'This link has expired or is not valid.'), 'error', false); continue; }
     try { sessionStorage.setItem('efb_draft_' + fid, token); } catch (e) {}
     if (res.tl_token && window.EFBAccess && typeof window.EFBAccess.setToken === 'function') window.EFBAccess.setToken(fid, res.tl_token, true); // S25: the draft's start
     const rows = (res.rows || []).map((r) => Object.assign({}, r, { form_id: fid }));

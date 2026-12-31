@@ -30,10 +30,11 @@ const ink = (p) => p.evaluate(() => { const c = document.getElementById('sg_'); 
   const open = async (fields, o = {}) => {
     const sent = [], ups = [], refuse = (o.refuse || []).slice();
     const x = await L.open(b, { 81: { row0: Object.assign({ val_timing: 'blur' }, o.row0), fields } }, {
-      scripts: S, lang: 'en_GB', text: { fileUploaded: 'Uploaded', cpntl: 'Too long', cpnts: 'Too short', cpnnc: 'Not a number' }, before: '<script>pro_efb = true;</script>', ajax: { images: { utilsJs: 'http://site.test/r/includes/admin/assets/js/utils-efb.js' } },
+      scripts: S, lang: 'en_GB', query: o.query, text: { fileUploaded: 'Uploaded', cpntl: 'Too long', cpnts: 'Too short', cpnnc: 'Not a number' }, before: '<script>pro_efb = true;</script>', ajax: { images: { utilsJs: 'http://site.test/r/includes/admin/assets/js/utils-efb.js' } },
       submit: (d) => { sent.push(d); return refuse.length ? { success: true, data: refuse.shift() } : { success: true, data: { success: true, m: 'ok', track: 'T1' } }; },
       route: (rt, u) => {
         if (u.pathname === '/other') { rt.fulfill({ status: 200, contentType: 'text/html', body: '<p>other page</p>' }); return true; }
+        if (o.load && /draft(\/|%2F)load/.test(u.href)) { o.load(rt); return true; }
         if (!/file(\/|%2F)upload/.test(u.href)) return false;
         const n = ups.push(1), name = n + '-a.png';
         setTimeout(() => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { success: true, ID: 'id', file: { url: 'http://site.test/wp-content/uploads/' + name, type: 'image/png' }, name, type: 'image/png', ut: 'ut' + n, size: 9 } }) }).catch(() => {}), o.slow || 0);
@@ -77,6 +78,19 @@ const ink = (p) => p.evaluate(() => { const c = document.getElementById('sg_'); 
   check('a typed price is in a kept draft', await x.p.evaluate(() => efb_draft_rows_efb(81).some((r) => r.type === 'prcfld' && r.value === '12')));
   await x.p.evaluate(async () => { const r = efb_draft_rows_efb(81); document.getElementById('tp_').value = ''; remove_sendback_rows_by_field_id_efb('tp', 81); await efb_apply_saved_rows_efb(81, r); });
   check('and comes back from it', await box(x.p, 'tp') === '12' && await val(x.p, 'tp') === '12', await rows(x.p)); await end('price', x);
+
+  x = await open([text, { id_: 'pw', type: 'password', name: 'Secret word' }]);
+  await x.p.fill('#nm_', 'Mary'); await x.p.fill('#pw_', 'Visitor-pass-1'); await x.p.keyboard.press('Tab'); await wait(x.p, 300);
+  await back(x.p); const kept = await x.p.evaluate(() => JSON.stringify([Object.values(sessionStorage), Object.values(localStorage)]) + document.documentElement.innerHTML);
+  check('a password is never kept, and the form says that it is missing', await box(x.p, 'nm') === 'Mary' && await box(x.p, 'pw') === '' && !/Visitor-pass-1/.test(kept) && /Secret word/.test(await x.p.evaluate(() => (document.querySelector('.efb-draft-banner') || {}).innerText || '')), await rows(x.p)); await end('password', x);
+
+  // A saved link that cannot be read just now is not "expired": its reason, and the link stays in the address for a reload.
+  const link = 'a'.repeat(64);
+  for (const [how, say, stays] of [[429, /Too many/, true], [503, /connection/, true], ['cut', /connection/, true], [404, /expired/, false]]) {
+    x = await open([text], { row0: { draft_on: '1' }, query: '?efb_resume=' + link, load: (rt) => (how === 'cut' ? rt.abort('connectionreset') : rt.fulfill({ status: how, contentType: 'application/json', body: JSON.stringify({ code: 'c', message: how === 429 ? 'Too many requests.' : 'x' }) })) });
+    const seen = await x.p.evaluate(() => [(document.querySelector('.efb-draft-banner') || {}).innerText || '', location.search]);
+    check(`a saved link, answer ${how}: the reason${stays ? ', the link is kept' : ''}`, say.test(seen[0]) && (seen[1] !== '') === stays, seen); await x.ctx.close();
+  }
 
   /* 3 */
   x = await open([{ id_: 'nm', type: 'text', name: 'Name', value: 'Spring' }, mobile, { id_: 'rd', type: 'radio', name: 'Size' }, { id_: 'rd1', type: 'option', parent: 'rd', value: 'Small' }]);
