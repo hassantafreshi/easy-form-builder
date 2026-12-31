@@ -120,7 +120,7 @@ the reasons the remaining warnings stay are in [`plugin-check-waivers.md`](plugi
    | autofill.zip | AdnATF | 1.0.1 | 4.3.1 | 851120 | `9c9e1f9237633b0ad201a49a518af3324c12e6b4df6390099a5ec508ded7d2ad` | changed |
    | booking.zip | AdnBEF | - | 4.4.0 | 6497 | `2a86586ea124d868e465c5d6eaaa9350fd6627b923a4ae0754975fa3a88ed23f` | new |
    | calc.zip | AdnCLC | - | 4.4.0 | 78950 | `2033856f86511d62c3c0db3edd8159b4b5ba72e671ef4dac0a97fc4b66887224` | new |
-   | drawing-board.zip | AdnDRW | 1.0.1 | 4.4.0 | 18818 | `c49a0c9062ab52641817796d0ac62663710d0199d28d0e26355884a726431e85` | new |
+   | drawing-board.zip | AdnDRW | 1.0.1 | 4.4.0 | 19075 | `0658c383623cb9da71189bfc628f53b041ca7cae49c277f00f02d958061697eb` | new |
    | favorite-fields.zip | AdnFAV | 1.0.1 | 4.4.0 | 16154 | `f5e3e817fbcde7243f735db35a121f4848c9e199b2c57d27b1a42c192435f2c9` | new |
    | fill-blanks.zip | AdnFIB | 1.0.2 | 4.4.0 | 20702 | `b2f23884cef37065c7e91c06e518ddca6ee906761c4ef51f0e93c08b8df181f7` | new |
    | friendly-captcha.zip | AdnFRC | - | 4.4.0 | 8672 | `65a80bdd1cce3a80a5ffc7dfed0eac720251ea9c891c964cb2269f1b36fc4d8c` | new |

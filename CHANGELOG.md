@@ -33,7 +33,12 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   is there again; a chosen file is uploaded again, not only named in its box; a drawn or typed signature is back; a preset text or tick
   the visitor took away stays away; after a sent form the page starts empty. A reload keeps the answers.
   Test: `tests/test-page-back-exact.js`.
+* Fixed: Undo in a drawing board that was put back (the browser's Back, a reload, a saved link) takes only the new lines away.
+  It emptied the whole picture and with it the answer. Test: `tests/test-drawing-board-restored.js`.
 * Fixed: a mobile box keeps the cursor and every digit typed while its country list is still loading.
+* Fixed: a switch without words of its own (a form written by an assistant or brought in by an import) is stored as On or Off,
+  as the page shows it, not empty. Sending any kind of form, also a free order, leaves no PHP notice in the log.
+  Test: `tests/test-visitor-rows-wp.php`.
 * Fixed: Send while the files of a field of several files are on their way waits and sends by itself, also in a required
   repeater group. A file the server does not know any more is uploaded once more, and the form is sent with it.
 * Fixed: a form page that was open while the site was updated no longer loses its file without a word. The file is refused
